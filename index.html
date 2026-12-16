@@ -33,6 +33,7 @@
   --gold-soft:#F1E8D2;
   --r:11px;
   --shadow:0 1px 2px rgba(33,30,22,.05), 0 6px 20px -12px rgba(33,30,22,.18);
+  --shadow-sm:0 1px 2px rgba(33,30,22,.06), 0 3px 10px -6px rgba(33,30,22,.18);
   --shadow-lg:0 4px 10px rgba(33,30,22,.10), 0 24px 60px -24px rgba(33,30,22,.35);
   /* 两套字体链只在这里定义一次：前面是理想（装了思源/Noto），后面是本机一定有的。
      正文用黑体系保证小字号可读，标题与印章用宋体系拿"档案"的质感。 */
@@ -1787,7 +1788,7 @@ table.rank tr:last-child td{border-bottom:none;}
    现在：标题做成深色标题台，正文左对齐、放开到 1080，
    三个步骤各成一个 pane，正文一律给到 1.9 的行高。
    ============================================================ */
-.start{display:grid; align-items:start; justify-items:center; padding:30px 18px 60px;}
+.start{display:grid; grid-template-columns:minmax(0,1fr); align-items:start; justify-items:center; padding:30px 18px 60px;}
 .start-card{max-width:1080px; text-align:left;}
 
 /* --- 标题台 --- */
@@ -1882,6 +1883,109 @@ table.rank tr:last-child td{border-bottom:none;}
   .setup{padding:12px 13px 10px;}
   .sr-label{width:62px;}
   .sr-ctrl input{min-width:0; flex:1;}
+}
+
+/* ============================================================
+   十九·B、入局分步（0.18.38）
+   ------------------------------------------------------------
+   原先四件事（立档/定地/定岗/来路）在一条长页上排着，第一屏先填姓名，
+   真正决定这一局长相的"从哪一级进来"埋在两千像素底下 —— 顺序反了。
+   现在顺序按"决定什么"排：
+     壹 选起点 → 贰 定地 → 叁 分口与来路 → 肆 立档入局
+   右边一张随时改的履历草稿：年龄、单位、属性、人脉、在哪一格，点一格它就变。
+   窄屏草稿收在上头，一屏也看得见自己正在造的是个什么人。
+   ============================================================ */
+.start-card{max-width:1180px;}
+.wiz{margin-top:24px;}
+/* 窄屏只留一条"进度点 + 当前步 + 我是谁"，四张牌子横向滚会切掉一半，还压出一根粗滚动条 */
+.wiz-mini{display:none;}
+.wiz-steps{
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px;
+  position:sticky; top:0; z-index:30;
+  padding:9px 0 10px; margin:0 -2px;
+  background:linear-gradient(var(--paper) 82%,rgba(244,240,230,0));
+}
+.wstep{
+  display:flex; align-items:center; gap:10px; text-align:left;
+  padding:9px 11px; border:1px solid var(--line); border-radius:10px;
+  background:var(--paper-2); color:var(--ink-2); cursor:pointer;
+  transition:border-color .15s, box-shadow .15s;
+}
+.wstep:hover{border-color:var(--line-2); box-shadow:var(--shadow-sm);}
+.wstep i{
+  flex:none; width:26px; height:26px; border-radius:8px;
+  background:var(--paper-3); color:var(--ink-2);
+  font-style:normal; font-size:13px; font-weight:800; line-height:26px; text-align:center;
+}
+.wstep span{display:block; font-family:var(--serif); font-size:13.5px; font-weight:800; letter-spacing:1.5px; color:var(--navy);}
+.wstep em{display:block; font-style:normal; font-size:10.5px; color:var(--ink-3); letter-spacing:.4px; margin-top:2px; line-height:1.5;}
+.wstep.on{border-color:var(--seal); box-shadow:0 1px 0 rgba(176,58,46,.12),var(--shadow-sm); background:#FDF8F0;}
+.wstep.on i{background:var(--seal); color:#F7F2E6;}
+.wstep.done i{background:var(--navy); color:#F7F2E6;}
+.wiz-grid{display:grid; grid-template-columns:minmax(0,1fr) 302px; gap:24px; align-items:start; margin-top:14px;}
+.wiz-main{min-width:0;}
+.wiz-main > .pane{margin-top:0;}
+.wiz-side{position:sticky; top:84px; display:flex; flex-direction:column; gap:12px;}
+/* 履历草稿：像档案室桌上那张还没誊清的底稿 */
+.brief{
+  background:var(--paper-2); border:1px solid var(--line); border-radius:12px;
+  box-shadow:var(--shadow-sm); overflow:hidden;
+}
+.brief-h{
+  display:flex; align-items:baseline; gap:8px; padding:10px 14px 9px;
+  background:var(--navy); color:#F2ECDC;
+}
+.brief-h b{font-family:var(--serif); font-size:14px; letter-spacing:3px; font-weight:800;}
+.brief-h span{margin-left:auto; font-size:10px; letter-spacing:1px; color:#A9B8C8;}
+.brief-b{padding:12px 14px 13px;}
+.brief-name{font-family:var(--serif); font-size:22px; font-weight:900; letter-spacing:2px; color:var(--navy); line-height:1.3;}
+.brief-name em{font-style:normal; font-size:11px; font-weight:600; letter-spacing:1px; color:var(--ink-3); margin-left:7px;}
+.brief-wait{font-size:12px; color:var(--ink-3); line-height:1.9;}
+.brief-row{display:flex; gap:7px; flex-wrap:wrap; margin-top:8px;}
+.brief-row .pill{font-size:10.5px;}
+.brief-unit{margin-top:9px; font-family:var(--serif); font-size:12.5px; line-height:1.85; color:var(--ink); border-left:2px solid var(--seal); padding-left:9px;}
+.brief-sec{margin-top:4px; font-size:11.5px; color:var(--ink-2); line-height:1.8;}
+.brief-chips{display:grid; grid-template-columns:1fr 1fr; gap:5px 10px; margin-top:11px; padding-top:10px; border-top:1px dashed var(--line);}
+.brief-chips span{display:flex; align-items:baseline; justify-content:space-between; font-size:11px; color:var(--ink-2);}
+.brief-chips b{font-variant-numeric:tabular-nums; color:var(--navy); font-size:12px;}
+.brief-hand{margin-top:10px; display:flex; flex-wrap:wrap; gap:6px;}
+.brief-hand span{font-size:10.5px; color:var(--ink-2); background:var(--paper-3); border-radius:20px; padding:3px 9px;}
+.brief-note{margin-top:10px; font-size:11px; line-height:1.85; color:var(--ink-3); border-top:1px dashed var(--line); padding-top:9px;}
+.brief-note b{color:var(--seal);}
+.wiz-nav{display:flex; align-items:center; gap:10px; margin-top:20px; padding-top:14px; border-top:1px solid var(--line); flex-wrap:wrap;}
+.wiz-nav .wn-tip{margin-left:auto; font-size:11px; color:var(--ink-3); letter-spacing:.5px;}
+.wiz-nav .btn{min-width:104px;}
+@media (max-width:960px){
+  .wiz-steps{grid-template-columns:repeat(4,minmax(148px,1fr)); overflow-x:auto;
+    -webkit-overflow-scrolling:touch; scrollbar-width:thin;}
+  .wstep{min-width:148px;}
+  .wiz-grid{grid-template-columns:1fr;}
+  .wiz-side{position:static; order:-1;}
+  .brief-chips{grid-template-columns:1fr 1fr;}
+}
+@media (max-width:600px){
+  .wiz-steps{grid-template-columns:repeat(4,minmax(132px,1fr));}
+  .wstep{padding:8px 9px; gap:8px;}
+  .wstep em{display:none;}
+  .wstep i{width:22px; height:22px; line-height:22px; font-size:12px;}
+  .wiz-nav{gap:8px;}
+  .wiz-nav .wn-tip{flex-basis:100%; margin-left:0; order:3;}
+  /* 手机上把四张牌子换成一条进度点：不必横滚，当前步与"我是谁"始终在顶上 */
+  .wiz-steps{display:none;}
+  .wiz-mini{
+    display:flex; align-items:center; gap:9px;
+    position:sticky; top:0; z-index:30;
+    padding:10px 2px 11px; margin:0 -2px;
+    background:linear-gradient(var(--paper) 82%,rgba(244,240,230,0));
+  }
+  .wiz-mini .dots{display:flex; gap:5px; flex:none;}
+  .wiz-mini .dot{width:7px; height:7px; border-radius:50%; background:#D8D2C2;}
+  .wiz-mini .dot.done{background:var(--navy);}
+  .wiz-mini .dot.on{background:var(--seal); box-shadow:0 0 0 3px rgba(176,58,46,.16);}
+  .wiz-mini b{font-family:var(--serif); font-size:13.5px; letter-spacing:1px; color:var(--navy);}
+  .wiz-mini span{margin-left:auto; font-size:10.5px; color:var(--ink-3); letter-spacing:.3px; white-space:nowrap;}
+  /* 窄屏草稿挪到正文之后：点「下一步」先看到新一步，不必先翻过一整张草稿 */
+  .wiz-side{order:0;}
 }
 
 /* ============================================================
@@ -29816,7 +29920,7 @@ function homeExpect(){
 function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey){
   var origin=ORIGINS.filter(function(o){return o.key===originKey;})[0]||ORIGINS[0];
   if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED)HX_AUDIO.play("ui_folder");
-  /* 出身：入局页第三屏点的那一格，由那一边显式传进来。
+  /* 出身：入局页第三步（分口与来路）点的那一格，由那一边显式传进来。
      这里刻意不去读页面上的当前选择 —— 内置模拟跑的是平衡基线，
      基线不该跟着玩家刚点过的那一格漂移。没传就等于"档案上这一栏空着"，
      旧存档和模拟走的都是这一条路，开局数字与本表出现之前完全一致。 */
@@ -42174,11 +42278,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.18.37";
+var GAME_VERSION="0.18.38";
 var GAME_BUILD="2026-12-16";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.18.38",date:"2026-12-16",name:"入局四步",
+   lead:"开局不再是一条从头填到尾的长页。先选从哪一级进来，再看这块地，然后挑屋子与来路，最后才填姓名按印 —— 每一步只问一件事，右边一张履历草稿随点随改。",
+   groups:[
+    {kind:"new",items:[
+      "入局拆成四步：壹 选起点 · 贰 定地 · 叁 分口与来路 · 肆 立档入局。顶上四张牌子随时回退或跳步。",
+      "右边常驻一张「履历草稿」：年龄、报到单位、八项属性、现成人脉、所在格子，按真正开局那本账现算，进游戏分毫不差。",
+      "姓名一边输草稿一边换；点「代拟」也是当场落名。"
+    ]},
+    {kind:"tune",items:[
+      "原来第一屏先填姓名与种子，真正决定这一局长相的起点埋在两千像素底下；现在顺序反了过来，先定人，再定名。",
+      "窄屏上四张牌子换成一条进度点：第几步、起步年龄与人脉常驻顶上，草稿收在正文之后。"
+    ]}
+   ]},
   {v:"0.18.37",date:"2026-12-16",name:"设与建",
    lead:"地图从此不是一张行政区划图。点进任何一格，先把这里已经有的东西摊开，再问你要往哪里添。",
    groups:[
@@ -43422,10 +43539,22 @@ function pickHome(k){
 function onNameInput(v){
   _pcName=v;
   var el=document.getElementById("pcNameHint");
-  if(!el)return;
-  var msg=(typeof nameGuardMsg==="function")?nameGuardMsg(v):"";
-  el.textContent=msg||nameGuardHintText();
-  el.classList.toggle("sr-bad",!!msg);
+  if(el){
+    var msg=(typeof nameGuardMsg==="function")?nameGuardMsg(v):"";
+    el.textContent=msg||nameGuardHintText();
+    el.classList.toggle("sr-bad",!!msg);
+  }
+  /* 草稿上那行姓名跟着输入走。这里只改这一格，不重建 DOM —— 重建会把光标顶到末尾。 */
+  briefNameSync(v);
+}
+function briefNameSync(v){
+  var bn=document.querySelector(".brief-name");
+  if(!bn)return;
+  var em=bn.querySelector("em"), ageTxt=em?em.textContent:"";
+  var nm=cleanName(v);
+  bn.className="brief-name"+(nm?"":" brief-wait");
+  bn.textContent=nm||"姓名还没填";
+  if(ageTxt){var e2=document.createElement("em");e2.textContent=ageTxt;bn.appendChild(e2);}
 }
 function onSeedInput(v){ _seedTxt=v; }
 function pickGender(g){_genderPick=g;render();}
@@ -43462,6 +43591,7 @@ function rollName(){
   _pcName=nm;
   var el=document.getElementById("pcNameInput");
   if(el)el.value=nm;
+  briefNameSync(nm);
 }
 function rollSeed(){
   var n=String(Math.floor(Math.random()*900000)+100000);
@@ -44328,7 +44458,7 @@ function enterRowHtml(hk){
       +' · 来路'+(t?esc(t.name):"空着")+'</div>'
     +'<div class="btn-row">'
       +'<button class="btn seal" onclick="enterGameWithPlace(\''+hk+'\',\''+(_originPick||"township")+'\')">以这条履历入局</button>'
-      +'<span class="stat-help">姓名与种子取壹，属地与岗位取贰，来路取叁。</span>'
+      +'<span class="stat-help">起点取壹，属地取贰，分口与来路取叁，姓名与种子取肆。</span>'
     +'</div></div>';
 }
 
@@ -44353,53 +44483,144 @@ function heroHtml(){
     +'</header>';
 }
 
-function startHtml(){
-  var hk=_homePick||"jianglan";
-  var hr=homeRegion(hk);
-  var hp=regionByKey(hk)||MAP_REGIONS[0];
-  var tl=homeTalent(hk);
-  var idx=homeEconIndex(hk);
-  var diffTxt=idx>=1.08?"高难度 · 富庶地区":(idx>=0.97?"中等难度 · 发展平稳":(idx>=0.92?"偏难 · 欠发达地区":"高难度 · 贫困地区"));
-  var diffCls=idx>=1.08?"b":(idx>=0.97?"":"w");
-  var chips=MAP_REGIONS.slice().sort(function(a,b){return b.gdp-a.gdp;}).map(function(p,i){
-    return '<button class="'+(p.k===hk?"on":"")+'" onclick="pickHome(\''+p.k+'\')" title="GDP 全国第 '+(i+1)+' 名 · '
-      +esc(regionBand(p.k).n)+'"><i>'+(i+1)+'</i>'+esc(p.n)+'</button>';
+/* ============================================================
+   二十八·B、入局分步（0.18.38）
+   ------------------------------------------------------------
+   顺序按"决定什么"排：先挑起点（这一局最长的一笔），再点地，
+   然后挑屋子与来路，最后才填姓名种子、按印入局。
+   右边一张履历草稿随时改：年龄、单位、八项属性、人脉、在哪一格 ——
+   每个选择都当场在它身上看得见，不必等进游戏才知道自己造了个什么人。
+   ============================================================ */
+var _startStep=0;
+var START_STEPS=[
+  {t:"选起点", s:"从哪一级进来"},
+  {t:"定地", s:"报到在哪块地上"},
+  {t:"分口与来路", s:"哪间屋子 · 档案怎么写"},
+  {t:"立档入局", s:"姓名 · 种子 · 存档位"}
+];
+function startStepGo(i){
+  _startStep=clamp(i,0,START_STEPS.length-1);
+  render();
+  /* 落点在这张分步台案的顶上，而不是整页最顶：点「下一步」是为了看新的一步，
+     不是为了再看一遍标题台。牌子本身吸顶，滚到 wiz 顶上它就停在视口最上沿。 */
+  try{
+    var w=document.querySelector(".wiz");
+    if(w)w.scrollIntoView({behavior:"smooth",block:"start"});
+    else window.scrollTo(0,0);
+  }catch(e){window.scrollTo(0,0);}
+}
+function startNext(){if(_startStep<START_STEPS.length-1)startStepGo(_startStep+1);}
+function startBack(){if(_startStep>0)startStepGo(_startStep-1);}
+function wizStepsHtml(){
+  var no=["壹","贰","叁","肆"];
+  var B=startBriefStats(), n=originNode(_originPick);
+  var dots=START_STEPS.map(function(s,i){
+    return '<i class="dot'+(i<_startStep?" done":i===_startStep?" on":"")+'"></i>';
   }).join("");
-  return '<div class="start"><div class="start-card">'
-    +heroHtml()
-    /* 公告摆在最上面：一进页就先看见"这一版改了什么"，不用翻到页尾找。
-       它自己默认收起，只占一行。 */
-    +patchNotesHtml()
-    +'<section class="pane"><div class="pane-h"><span class="pane-n">壹</span><h2>立档</h2>'
-      +'<span class="pane-hint">性别 · 姓名 · 命运种子 · 存档位</span></div>'
-    +'<div class="setup">'
-      +'<div class="setup-row"><div class="sr-label">性别</div><div class="sr-ctrl">'
-        +'<div class="seg">'
-          +'<button class="'+(_genderPick==="男"?"on":"")+'" onclick="pickGender(\'男\')">男</button>'
-          +'<button class="'+(_genderPick==="女"?"on":"")+'" onclick="pickGender(\'女\')">女</button>'
-        +'</div><span class="sr-hint">只改部分事件的措辞，不动起步</span>'
-      +'</div></div>'
-      +'<div class="setup-row"><div class="sr-label">姓名</div><div class="sr-ctrl">'
-        +'<input id="pcNameInput" maxlength="5" placeholder="留空则由档案室代拟" value="'+esc(_pcName)+'" oninput="onNameInput(this.value)">'
-        +'<button class="sr-btn" onclick="rollName()">代拟</button>'
-        +'<span class="sr-hint" id="pcNameHint">'+esc(nameGuardHintText())+'</span>'
-      +'</div></div>'
-      +'<div class="setup-row"><div class="sr-label">命运种子</div><div class="sr-ctrl">'
-        +'<input id="seedInput" inputmode="numeric" placeholder="留空则每局都不一样" value="'+esc(_seedTxt)+'" oninput="onSeedInput(this.value)">'
-        +'<button class="sr-btn" onclick="rollSeed()">摇一个</button>'
-      +'</div></div>'
-      +'<div class="sr-note">同一个种子是同一个世界。想重走一条路就填同一个数；留空，每局都是新的命。</div>'
-    +'</div>'
-    /* 存档只有这一处：选档开局、载入旧局、导出导入全在同一个面板里。 */
-    +'<div class="pane-sub"><span class="ps-t">存档 · 卷宗</span>'
-      +'<span class="ps-hint">点「写这档」定下开局落在哪 · 旧局从这里载入</span></div>'
-    +'<div class="sl-wrap">'+slotPanelHtml(1)+'</div>'
-    +'</section>'
-    +'<section class="pane"><div class="pane-h"><span class="pane-n">贰</span><h2>定地 · 定岗</h2>'
-      +'<span class="pane-hint">选省 · 挑入行的年头 · 一级一级点到报到的那一处</span></div>'
-    +'<p class="pane-lede"><b>富庶的地方</b>起点高、增量薄，上头的尺子也更硬；'
+  var sub=(n?n.shortLabel:"")+(B.m?" · "+B.m.age+" 岁":"")+" · 人脉 "+B.conn;
+  return '<div class="wiz-mini"><span class="dots">'+dots+'</span>'
+    +'<b>'+esc(START_STEPS[_startStep].t)+'</b>'
+    +'<span>'+(_startStep+1)+"/"+START_STEPS.length+' · '+esc(sub)+'</span></div>'
+    +'<div class="wiz-steps">'+START_STEPS.map(function(s,i){
+    var on=(i===_startStep),done=(i<_startStep);
+    return '<button class="wstep'+(on?" on":"")+(done?" done":"")+'" onclick="startStepGo('+i+')">'
+      +'<i>'+(done?"✓":no[i])+'</i>'
+      +'<span>'+esc(s.t)+'<em>'+esc(s.s)+'</em></span></button>';
+  }).join("")+'</div>';
+}
+function wizNavHtml(){
+  var back=_startStep>0?'<button class="btn ghost" onclick="startBack()">上一步</button>':'';
+  var next=_startStep<START_STEPS.length-1
+    ?'<button class="btn seal" onclick="startNext()">下一步 · '+esc(START_STEPS[_startStep+1].t)+'</button>'
+    :'';
+  var tips=[
+    "这一格决定起步年龄、八项属性与手里那点关系。点牌子，细节在下面。",
+    "省、市、县、乡镇一级级点下去；方块面积是 GDP，底色是人均。",
+    "三间屋子与档案上的来路只改你这个人，不改这块地；来路可以不填。",
+    "最后填姓名与种子，选一档存档位，按下面那颗印入局。"
+  ];
+  return '<div class="wiz-nav">'+back+next
+    +'<span class="wn-tip">'+esc(tips[_startStep]||"")+'</span></div>';
+}
+/* 履历草稿与 startGame 用同一本账：起点属性 → 属地加减 → 来路 → 组合 → 分口。
+   不另算一套，否则草稿上写的数进游戏就对不上。 */
+function startBriefStats(){
+  var hk=_homePick||"jianglan";
+  var m=originMech(_originPick)||ORIGINS[0];
+  var sel=placeSelFor(hk);
+  var band=(m.place==="county")?"county":"town";
+  var ps=placeStart(hk,sel,band);
+  var tr=pcTraitOf(_traitPick);
+  var sec=nodeSec(originNode(_originPick));
+  var cb=(typeof originTraitCombo==="function")?originTraitCombo(_originPick,tr?tr.key:null):null;
+  var st=baseStats();
+  Object.keys(m.stats||{}).forEach(function(k){
+    if(k==="energyBonus")return;
+    st[k]=m.stats[k];
+  });
+  if(ps)Object.keys(ps.stats).forEach(function(k){st[k]=clamp((st[k]||0)+ps.stats[k],5,95);});
+  if(tr)Object.keys(tr.stats||{}).forEach(function(k){st[k]=clamp((st[k]||0)+tr.stats[k],5,95);});
+  if(cb&&cb.stats)Object.keys(cb.stats).forEach(function(k){st[k]=clamp((st[k]||0)+cb.stats[k],5,95);});
+  if(sec&&sec.tilt)Object.keys(sec.tilt).forEach(function(k){st[k]=clamp((st[k]||0)+sec.tilt[k],5,95);});
+  var conn=Math.max(0,((m.resources&&m.resources.conn)||0)+(ps?ps.conn:0)+((tr&&tr.conn)||0)+((cb&&cb.conn)||0));
+  return {m:m,sel:sel,band:band,ps:ps,tr:tr,sec:sec,st:st,conn:conn};
+}
+function startBriefHtml(){
+  var hk=_homePick||"jianglan";
+  var n=originNode(_originPick);
+  if(!n)return "";
+  var B=startBriefStats();
+  var ch=placeChain(hk,B.sel);
+  var nm=String(_pcName||"").trim();
+  var watch=!!(B.m.watched||(homeRegion(hk)&&homeRegion(hk).watched)||(B.tr&&B.tr.watched)||(B.ps&&B.ps.watched));
+  var chips=ORIGIN_STAT_ORDER.map(function(k){
+    return '<span>'+esc(statName(k))+'<b>'+Math.round(B.st[k]||0)+'</b></span>';
+  }).join("");
+  var hand='<span>起步 '+B.m.age+' 岁</span><span>现成人脉 '+B.conn+' 条</span>'
+    +(B.ps&&B.ps.proj?'<span>待接工程 '+B.ps.proj+' 项</span>':'')
+    +(watch?'<span>上任即被关注</span>':'');
+  return '<div class="brief">'
+    +'<div class="brief-h"><b>履历草稿</b><span>点一格，它跟着改</span></div>'
+    +'<div class="brief-b">'
+    +(nm?'<div class="brief-name">'+esc(nm)+'<em>'+esc(_genderPick||"男")+' · '+B.m.age+' 岁</em></div>'
+       :'<div class="brief-name brief-wait">姓名还没填<em>'+B.m.age+' 岁</em></div>')
+    +'<div class="brief-row"><span class="pill b">'+esc(n.shortLabel)+'</span>'
+      +'<span class="pill">'+esc(n.level)+'</span>'
+      +(B.sec?'<span class="pill">'+esc(B.sec.n)+'</span>':'')
+      +(B.tr?'<span class="pill y">来路 · '+esc(B.tr.name)+'</span>':'<span class="pill">来路空着</span>')+'</div>'
+    +'<div class="brief-unit">'+esc(originPlace(n,ch))+'</div>'
+    +'<div class="brief-sec">'+esc(ch.city)+' · '+esc(ch.county)+(B.band==="town"?' · '+esc(ch.town):'')+'</div>'
+    +'<div class="brief-chips">'+chips+'</div>'
+    +'<div class="brief-hand">'+hand+'</div>'
+    +'<div class="brief-note">'+(B.tr
+      ?'按这颗印报进去：'+esc(B.tr.line||"")
+      :'<b>来路那一栏还空着。</b>空着就没有哪一栏替你说话，也没有要还的人情。')+'</div>'
+    +'</div></div>';
+}
+function startStepBodyHtml(hk){
+  if(_startStep===0){
+    return '<section class="pane"><div class="pane-h"><span class="pane-n">壹</span><h2>选起点</h2>'
+      +'<span class="pane-hint">乡镇与县两级 · 市以上是走上去的</span></div>'
+      +'<p class="pane-lede">这一局最长的一笔在这里：<b>你从哪一级、以什么身份进来</b>。'
+      +'牌子上写着起步年龄与现成人脉；点定之后，下面的地、屋子、来路都跟着它走。</p>'
+      +originPickHtml(hk)+'</section>';
+  }
+  if(_startStep===1){
+    var hr=homeRegion(hk);
+    var hp=regionByKey(hk)||MAP_REGIONS[0];
+    var tl=homeTalent(hk);
+    var idx=homeEconIndex(hk);
+    var diffTxt=idx>=1.08?"高难度 · 富庶地区":(idx>=0.97?"中等难度 · 发展平稳":(idx>=0.92?"偏难 · 欠发达地区":"高难度 · 贫困地区"));
+    var diffCls=idx>=1.08?"b":(idx>=0.97?"":"w");
+    var chips=MAP_REGIONS.slice().sort(function(a,b){return b.gdp-a.gdp;}).map(function(p,i){
+      return '<button class="'+(p.k===hk?"on":"")+'" onclick="pickHome(\''+p.k+'\')" title="GDP 全国第 '+(i+1)+' 名 · '
+        +esc(regionBand(p.k).n)+'"><i>'+(i+1)+'</i>'+esc(p.n)+'</button>';
+    }).join("");
+    return '<section class="pane"><div class="pane-h"><span class="pane-n">贰</span><h2>定地</h2>'
+      +'<span class="pane-hint">选省 · 一级一级点到报到的那一处</span></div>'
+      +'<p class="pane-lede"><b>富庶的地方</b>起点高、增量薄，上头的尺子也更硬；'
       +'<b>欠发达的地方</b>一穷二白，动一动就看得出来。</p>'
-    +'<div class="geo-cols">'
+      +'<div class="geo-cols">'
       +'<div class="geo-map">'
         +mapSvgHtml(hk,hk,"pickHome","出生地")
         +'<div class="map-legend geo-legend">'+mapBandLegend()
@@ -44434,20 +44655,59 @@ function startHtml(){
     +'<div class="map-note">'+esc(GEO_NOTE)+'</div>'
     +placeDrillHtml(hk)
     +'<div class="mp-pick era-pick">'+startYearNoteHtml()+'</div>'
-    +'<div class="pane-sub"><span class="ps-t">起步的那一级</span>'
-      +'<span class="ps-hint">报到那天你坐在哪一处院子、哪一级上</span></div>'
-    +originPickHtml(hk)
-    +'<div class="pane-sub"><span class="ps-t">报到分口</span>'
+    +'</section>';
+  }
+  if(_startStep===2){
+    return '<section class="pane"><div class="pane-h"><span class="pane-n">叁</span><h2>分口与来路</h2>'
+      +'<span class="pane-hint">同一座院子里的哪一间 · 档案上那一栏怎么写</span></div>'
+      +'<div class="pane-sub"><span class="ps-t">报到分口</span>'
       +'<span class="ps-hint">同一片牌子底下，每天推门进去的是哪一间</span></div>'
     +secPickHtml(hk)
-    +'</section>'
-    +'<section class="pane"><div class="pane-h"><span class="pane-n">叁</span><h2>论来路</h2>'
-      +'<span class="pane-hint">档案上「出身」那一栏自己填 · 可不填</span></div>'
-    +'<p class="pane-lede">同一座院子，进法不止一种。<b>这一栏填的是档案上的「出身」：你从什么地方来，谁把你带进来的。</b>'
-      +'出身和你选的起点有的组合另有得失，选好之后写在下面。</p>'
+    +'<p class="pane-lede" style="margin-top:22px">同一座院子，进法不止一种。'
+      +'<b>这一栏填的是档案上的「出身」：你从什么地方来，谁把你带进来的。</b>'
+      +'出身和你选的起点有的组合另有得失，选好之后写在下面；不填就是空着，两头都没有。</p>'
     +traitPickHtml()
+    +'</section>';
+  }
+  return '<section class="pane"><div class="pane-h"><span class="pane-n">肆</span><h2>立档入局</h2>'
+    +'<span class="pane-hint">性别 · 姓名 · 命运种子 · 存档位</span></div>'
+    +'<div class="setup">'
+      +'<div class="setup-row"><div class="sr-label">性别</div><div class="sr-ctrl">'
+        +'<div class="seg">'
+          +'<button class="'+(_genderPick==="男"?"on":"")+'" onclick="pickGender(\'男\')">男</button>'
+          +'<button class="'+(_genderPick==="女"?"on":"")+'" onclick="pickGender(\'女\')">女</button>'
+        +'</div><span class="sr-hint">只改部分事件的措辞，不动起步</span>'
+      +'</div></div>'
+      +'<div class="setup-row"><div class="sr-label">姓名</div><div class="sr-ctrl">'
+        +'<input id="pcNameInput" maxlength="5" placeholder="留空则由档案室代拟" value="'+esc(_pcName)+'" oninput="onNameInput(this.value)">'
+        +'<button class="sr-btn" onclick="rollName()">代拟</button>'
+        +'<span class="sr-hint" id="pcNameHint">'+esc(nameGuardHintText())+'</span>'
+      +'</div></div>'
+      +'<div class="setup-row"><div class="sr-label">命运种子</div><div class="sr-ctrl">'
+        +'<input id="seedInput" inputmode="numeric" placeholder="留空则每局都不一样" value="'+esc(_seedTxt)+'" oninput="onSeedInput(this.value)">'
+        +'<button class="sr-btn" onclick="rollSeed()">摇一个</button>'
+      +'</div></div>'
+      +'<div class="sr-note">同一个种子是同一个世界。想重走一条路就填同一个数；留空，每局都是新的命。</div>'
+    +'</div>'
+    +'<div class="pane-sub"><span class="ps-t">存档 · 卷宗</span>'
+      +'<span class="ps-hint">点「写这档」定下开局落在哪 · 旧局从这里载入</span></div>'
+    +'<div class="sl-wrap">'+slotPanelHtml(1)+'</div>'
     +enterRowHtml(hk)
-    +'</section>'
+    +'</section>';
+}
+function startHtml(){
+  var hk=_homePick||"jianglan";
+  if(!(_startStep>=0&&_startStep<=START_STEPS.length-1))_startStep=0;
+  return '<div class="start"><div class="start-card">'
+    +heroHtml()
+    /* 公告摆在最上面：一进页就先看见"这一版改了什么"，不用翻到页尾找。
+       它自己默认收起，只占一行。 */
+    +patchNotesHtml()
+    +'<div class="wiz">'+wizStepsHtml()
+    +'<div class="wiz-grid"><div class="wiz-main">'
+      +startStepBodyHtml(hk)
+      +wizNavHtml()
+    +'</div><aside class="wiz-side">'+startBriefHtml()+'</aside></div></div>'
     +devBarHtml()
     +'<div class="disc">本作人物、地名、机构与事件均为虚构，与现实无关；含严肃写实与克制的讽刺笔法。</div>'
     +'</div></div></div>';
