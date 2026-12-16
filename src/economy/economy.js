@@ -140,9 +140,63 @@
     return { tax: estTax, employees: en.employees, invest: en.invest };
   }
 
+  /* ---------------- 同级转移支付 ----------------
+     同一层（全国各省 / 一省的地市 / 一市的县区 / 一县的乡镇）先按人头把
+     上年财力摊平：人均财力高的按差额上解，低的按差额与人口占比受助。
+     池子只在同级之间走，两头清账；上解最多当年收入的 6%，受助最多自身
+     收入的 18% —— 转移支付是兜底，不是替谁养家。
+     只读上年账本与人口、不抽随机数：同一种子算出来的每一笔都一样。 */
+  function transferPlan(list, year) {
+    var rows = (list || []).filter(function (r) {
+      return !r.isNation && fin(r.gdp, 0) > 0 && fin(r.pop, 0) > 0;
+    });
+    var out = {};
+    rows.forEach(function (r) { out[r.name] = { in: 0, out: 0 }; });
+    if (rows.length < 2) return out;
+    var caps = rows.map(function (r) {
+      var rev = fin(r.ledger && r.ledger.revenue, 0);
+      var pop = fin(r.pop, 1);
+      return { r: r, rev: rev, pop: pop, cap: rev / Math.max(pop, 1) };
+    });
+    var popAll = caps.reduce(function (a, x) { return a + x.pop; }, 0);
+    if (!(popAll > 0)) return out;
+    var avg = caps.reduce(function (a, x) { return a + x.cap * x.pop; }, 0) / popAll;
+    if (!(avg > 0)) return out;
+    var senders = [], takers = [];
+    caps.forEach(function (x) {
+      if (x.cap > avg * 1.06 && x.rev > 0) senders.push(x);
+      else if (x.cap < avg * 0.94 && x.rev > 0) takers.push(x);
+    });
+    if (!senders.length || !takers.length) return out;
+    function wantOut(x) { return Math.min((x.cap - avg) * x.pop, x.rev * 0.06); }
+    function needIn(x) { return (avg - x.cap) * x.pop; }
+    var needAll = takers.reduce(function (a, x) { return a + needIn(x); }, 0);
+    var pool = senders.reduce(function (a, x) { return a + wantOut(x); }, 0);
+    if (!(pool > 0) || !(needAll > 0)) return out;
+    var given = 0;
+    takers.forEach(function (x) {
+      var amt = Math.min(Math.round(pool * needIn(x) / needAll), Math.round(x.rev * 0.18));
+      out[x.r.name].in = amt; given += amt;
+    });
+    var factor = given > 0 ? given / pool : 0;
+    senders.forEach(function (x) {
+      out[x.r.name].out = Math.round(wantOut(x) * factor);
+    });
+    /* 四舍五入的零头让最大的贡献者吃下：两端必须相等，不能凭空生钱 */
+    var outAll = senders.reduce(function (a, x) { return a + out[x.r.name].out; }, 0);
+    var diff = given - outAll;
+    if (diff !== 0) {
+      var top = senders.slice().sort(function (a, b) { return wantOut(b) - wantOut(a); })[0];
+      out[top.r.name].out = Math.max(0, out[top.r.name].out + diff);
+    }
+    return out;
+  }
+
   /* ---------------- 通用辖区财政账本（省/市/县三级共用） ----------------
      收入按 GDP 税基派生（财政质量调节），支出按人口与民生水平派生，
      缺口七成进债务、盈余最多还掉四成五 —— 财政不是余额数字，是有收支的账。
+     转移支付（opts.transferIn / transferOut）在税基派生之后并入当年收支：
+     受助算收入，上解算支出，债务口径不另开一套。
      preview=true 只算不落账，供开局初始化与 UI 预估用。 */
   function fiscalOf(row, opts) {
     opts = opts || {};
@@ -151,19 +205,23 @@
     var finIdx = clamp(fin(dims.finance, 50), 0, 100);
     var liv = clamp(fin(dims.livelihood, 50), 0, 100);
     var taxBase = gdp * 10000 * 0.175 * (0.88 + finIdx / 100 * 0.28);
-    var revenue = Math.round(taxBase * (1 + clamp(fin(opts.taxMood, 0), -0.2, 0.2)));
+    var tIn = Math.max(0, Math.round(fin(opts.transferIn, 0)));
+    var tOut = Math.max(0, Math.round(fin(opts.transferOut, 0)));
+    var revenue = Math.round(taxBase * (1 + clamp(fin(opts.taxMood, 0), -0.2, 0.2))) + tIn;
     var debt = fin(led.debt, Math.round(gdp * 10000 * 0.30));
     var debtInterest = Math.round(debt * 0.045);
     var extra = fin(led.queueSpend, 0);                  /* 本年度预算追加（玩家编的盘子） */
-    var expenditure = Math.round(gdp * 10000 * 0.160 * (0.92 + liv / 100 * 0.16)) + debtInterest + extra;
+    var expenditure = Math.round(gdp * 10000 * 0.160 * (0.92 + liv / 100 * 0.16)) + debtInterest + extra + tOut;
     var balance = revenue - expenditure;
     var newDebt = Math.max(0, Math.round(debt + (balance < 0 ? -balance * 0.7 : -Math.min(debt, balance * 0.45))));
     var out = { revenue: revenue, expenditure: expenditure, balance: balance, debtInterest: debtInterest,
-      debt: opts.preview ? debt : newDebt, prevDebt: debt, extraSpend: extra, taxBase: Math.round(taxBase) };
+      debt: opts.preview ? debt : newDebt, prevDebt: debt, extraSpend: extra, taxBase: Math.round(taxBase),
+      transferIn: tIn, transferOut: tOut };
     if (!opts.preview) {
       led.queueSpend = 0;
       led.revenue = revenue; led.expenditure = expenditure; led.balance = balance;
       led.debt = newDebt; led.debtInterest = debtInterest; led.year = fin(opts.year, led.year);
+      led.transferIn = tIn; led.transferOut = tOut;
     }
     return out;
   }
@@ -192,9 +250,11 @@
     ["city", "county", "town"].forEach(function (tier) {
       var b = W && W[tier];
       if (!b || !b.list) return;
+      var T = transferPlan(b.list, year);
       b.list.forEach(function (row) {
         if (row.isNation || !(fin(row.gdp, 0) > 0)) return;
-        var f = fiscalOf(row, { year: year });
+        var t = T[row.name] || { in: 0, out: 0 };
+        var f = fiscalOf(row, { year: year, transferIn: t.in, transferOut: t.out });
         if (row.dims) row.dims.finance = clamp(fin(row.dims.finance, 50) + clamp(f.revenue > 0 ? f.balance / f.revenue * 4 : 0, -0.8, 0.8), 18, 90);
         n++;
       });
@@ -238,6 +298,7 @@
     if (!W || !W.prov || !W.prov.list) return { provinces: 0, enterprises: 0, tax: 0, output: 0 };
     var R = mulberry32Factory || rngFrom;
     var provN = 0, entN = 0, taxAll = 0, outAll = 0;
+    var TP = transferPlan(W.prov.list, year);
     W.prov.list.forEach(function (e) {
       if (e.isNation) return;
       provN++;
@@ -269,7 +330,8 @@
 
       /* ---- 省财政账本（万元）：税基按 GDP 派生，企业税源景气调节收入；刚性支出按人口与服务水平 ---- */
       var taxMood = fin(ledger.taxIncome, 0) > 0 ? clamp(sumTax / ledger.taxIncome - 1, -0.06, 0.06) : 0;
-      var f = fiscalOf(e, { taxMood: taxMood, year: year });
+      var tp = TP[e.name] || { in: 0, out: 0 };
+      var f = fiscalOf(e, { taxMood: taxMood, year: year, transferIn: tp.in, transferOut: tp.out });
       var revenue = f.revenue, expenditure = f.expenditure, balance = f.balance, debt = f.debt, debtInterest = f.debtInterest;
 
       /* ---- 因果：企业盈亏→经济活力；财政收支→财政质量；企业产出增长→GDP ---- */
@@ -336,6 +398,7 @@
     enterpriseForecast: enterpriseForecast, tickYear: tickYear, foundEnterprise: foundEnterprise,
     fiscalOf: fiscalOf, initFiscal: initFiscal, tickFiscal: tickFiscal,
     addBudgetSpend: addBudgetSpend, cityView: cityView,
+    transferPlan: transferPlan,
     provinceView: provinceView, _rngFrom: rngFrom, _hashStr: hashStr
   };
   root.HX = root.HX || {};
