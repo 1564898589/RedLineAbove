@@ -159,7 +159,13 @@ const FINISH = `(function(){
   var verdict=null;
   try{var vv=endingVerdict();verdict=(vv&&vv.lines?vv.lines:[]).map(function(x){return x.n+'：'+x.t;}).join("\\n");}catch(e){verdict="ERR:"+e.message;}
   var prof=null;
-  try{var p=buildProfile();prof={label:(typeof politicalLabelOf==="function"?politicalLabelOf(p):null),img:(p&&p.image)||null};}catch(e){}
+  try{
+    var p=buildProfile();
+    var ax=hxAxisEnsure().politicalAxis;   /* 标签轴：函数吃的是六轴坐标，不是 19 维画像 */
+    var pl=politicalLabelOf(ax,0);
+    var idl=factionIdentity(factionStandings(p));
+    prof={label:pl,img:(p&&p.image)||null,ident:idl.label,top:(idl.top||{}).n};
+  }catch(e){prof={err:e.message};}
   return {wall:Date.now()-P.t0,yeN:P.yeN,yeMs:P.yeMs,guard:P.guard,year:G.year,month:G.month,age:G.age,
     rank:G.rank,ended:G.ended,reason:G.endReason,promos:P.promos,reloaded:P.reloaded,P1:P.sig1,P2:P.sig2,
     sig1:P.sig1,sig2:P.sig2,hist:G.history.length,annals:(G.annals||[]).length,gz:(G.gazette||[]).length,
