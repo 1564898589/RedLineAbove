@@ -2570,6 +2570,12 @@ button:focus-visible, .pact:focus-visible{outline:1.5px dashed var(--navy); outl
 @media (prefers-reduced-motion:reduce){
   .dz-stamp.drop{animation:none; transform:rotate(-6deg); opacity:.92;}
 }
+/* 系统开了"减少动态效果"：整屏淡入、弹窗、抽屉、提示脉冲一律让位，
+   不只是那两处盖章。动画是装饰，不该挡系统设置。 */
+@media (prefers-reduced-motion:reduce){
+  .screen,.overlay,.modal,.side.open,.cer-sec.cer.anim,
+  .side-pulse,.card-pulse,.profile-detail{animation:none;}
+}
 
 /* 状态小签 */
 .dz-chip{
