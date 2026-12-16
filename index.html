@@ -94,6 +94,10 @@ button{font-family:inherit; cursor:pointer;}
 .layout{flex:1; max-width:1240px; width:100%; margin:0 auto; padding:18px; display:grid; grid-template-columns:minmax(0,1fr) 342px; gap:18px; align-items:start;}
 .main{min-width:0; display:flex; flex-direction:column; gap:16px;}
 .side{position:sticky; top:78px; display:flex; flex-direction:column; gap:13px;}
+/* 侧栏分组：把"要动手的"和"拿来查的"分开，卡片不再一条长蛇排下去 */
+.side-grp{display:flex; align-items:center; gap:8px; margin:2px 2px -3px;
+  font-size:10.5px; letter-spacing:2.5px; color:var(--ink-3);}
+.side-grp::after{content:""; flex:1; border-top:1px dashed var(--line);}
 
 /* ---------- 卡片 ---------- */
 .card{
@@ -172,7 +176,7 @@ button{font-family:inherit; cursor:pointer;}
 }
 .choice .ct{font-weight:500; color:var(--navy); display:block; margin-bottom:2px;}
 .choice .cd{font-size:12px; color:var(--ink-3);}
-.choice:hover{border-color:var(--navy); background:#fff; transform:translateY(-1px); box-shadow:var(--shadow);}
+.choice:hover{border-color:var(--navy); background:#fff; box-shadow:0 6px 18px rgba(39,56,75,.16);}
 .choice:active{transform:translateY(0);}
 .choice:disabled{opacity:.5; cursor:not-allowed; transform:none; box-shadow:none;}
 /* 够得着的那一格才给看后果：锁上的只留一句为什么。 */
@@ -191,7 +195,7 @@ button{font-family:inherit; cursor:pointer;}
 .act .at{font-size:13.5px; font-weight:600; color:var(--navy); display:flex; align-items:center; gap:7px;}
 .act .ad{font-size:11.5px; color:var(--ink-3); margin:4px 0 7px; min-height:30px;}
 .act .ae{font-size:11px; color:var(--gold); font-weight:500;}
-.act:hover{border-color:var(--navy); transform:translateY(-2px); box-shadow:var(--shadow);}
+.act:hover{border-color:var(--navy); box-shadow:0 6px 18px rgba(39,56,75,.16);}
 .act:active{transform:translateY(0);}
 .act:disabled{opacity:.45; cursor:not-allowed; transform:none; box-shadow:none;}
 .act .slot{position:absolute; top:0; left:0; width:3px; height:100%; background:var(--pine);}
@@ -559,7 +563,10 @@ button.sr-btn:active{transform:scale(.95);}
 
 /* ---------- 本月日程 ---------- */
 .sched-grid{display:flex;flex-direction:column;gap:8px;}
-.sched-week{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.sched-week{display:grid;grid-template-columns:40px repeat(3,1fr);gap:8px;align-items:stretch;}
+.sw-n{align-self:center;font-size:11px;color:var(--ink-2);text-align:right;padding-right:7px;
+  border-right:1px dashed var(--line);font-variant-numeric:tabular-nums;}
+.sched-week.past .sw-n{color:var(--ink-3);}
 .sched-cell{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:var(--paper-2);}
 .sched-cell .sc-part{font-size:10.5px;color:var(--ink-3);letter-spacing:1px;}
 .sched-cell .sc-act{font-size:12px;font-weight:600;margin-top:2px;color:var(--navy);min-height:17px;}
@@ -821,6 +828,10 @@ button.mini-btn:active{transform:scale(.96);}
 .bud-amt{font-variant-numeric:tabular-nums; font-weight:700; color:var(--navy); font-size:14px; min-width:74px; text-align:right;}
 .bud-bar{height:8px; border-radius:5px; background:var(--paper-3); overflow:hidden; margin-top:8px; border:1px solid var(--line);}
 .bud-bar i{display:block; height:100%;}
+/* 科目档位：四颗珠子，比一条整宽的进度条更贴合"最多加 4 档"的规矩 */
+.bud-lvl{display:flex; gap:6px; margin-top:9px;}
+.bud-lvl i{flex:0 0 30px; height:6px; border-radius:3px; background:var(--paper-3); border:1px solid var(--line);}
+.bud-lvl i.on{border-color:transparent;}
 .bud-fx{font-size:11px; color:var(--ink-2); margin-top:6px;}
 .bud-fx b{color:var(--pine);}
 .bud-fx b.neg{color:var(--seal);}
@@ -892,7 +903,7 @@ table.rank tr:last-child td{border-bottom:none;}
 .navbar{display:flex; gap:7px; flex-wrap:wrap; margin-bottom:2px;}
 .navbar .nb{flex:1; min-width:112px; border:1px solid var(--line); background:var(--paper-2); border-radius:10px;
   padding:10px 11px; text-align:left; transition:.15s; position:relative;}
-.navbar .nb:hover{border-color:var(--navy); transform:translateY(-2px); box-shadow:var(--shadow);}
+.navbar .nb:hover{border-color:var(--navy); box-shadow:0 5px 16px rgba(39,56,75,.16);}
 .navbar .nb .nbt{font-size:13px; font-weight:600; color:var(--navy); display:flex; align-items:center; gap:7px;}
 .navbar .nb .nbd{font-size:10.5px; color:var(--ink-3); margin-top:3px;}
 .navbar .nb .badge{position:absolute; top:-6px; right:-6px; background:var(--seal); color:#fff; font-size:10px;
@@ -911,6 +922,21 @@ table.rank tr:last-child td{border-bottom:none;}
 /* 空态 */
 .empty{border:1px dashed var(--line-2); border-radius:10px; padding:20px 14px; text-align:center;
   color:var(--ink-3); font-size:12.5px; background:var(--paper);}
+
+/* 编年史空态：图例 + 一年骨架页 */
+.an-empty{width:100%; max-width:660px; margin:4px auto 0;}
+.an-legend{display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin:2px 0 16px;}
+.an-lg{display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--ink-2);}
+.an-lg i{width:8px; height:8px; border-radius:2px; display:inline-block;}
+.an-skel{border:1px solid var(--line); border-radius:12px; background:var(--paper); padding:16px 20px 14px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.5);}
+.an-skel-h{font-size:14px; font-weight:700; color:var(--ink-3); border-left:3px solid var(--line-2);
+  padding-left:8px; margin-bottom:10px;}
+.an-skel-r{display:flex; gap:10px; align-items:center; padding:9px 0; border-bottom:1px dashed var(--line-2);}
+.an-skel-r:last-child{border-bottom:0;}
+.an-skel-k{flex:none; min-width:34px; font-size:12px; font-weight:600; opacity:.5;}
+.an-skel-l{height:9px; border-radius:5px; background:var(--paper-3); flex:none;}
+.an-note{margin-top:14px; text-align:center; color:var(--ink-3); font-size:12.5px;}
 
 @media (max-width:960px){
   .screen-in{padding:0 11px 40px;}
@@ -944,25 +970,30 @@ table.rank tr:last-child td{border-bottom:none;}
 .map-wrap{position:relative; border:1px solid var(--line-2); border-radius:12px;
   background:linear-gradient(180deg,#EDE7D8,#E4DDCB); padding:5px; box-shadow:inset 0 1px 0 rgba(255,255,255,.5);}
 .map-svg{display:block; width:100%; height:auto;}
-.mp-sea{fill:#E1DED0;}
-.mp-wave{fill:none; stroke:rgba(39,56,75,.16); stroke-width:1; stroke-linecap:round;}
+.mp-paper{fill:#F2EDDF;}
+.mp-sea{fill:#D9E3DC;}
+.mp-sea-deep{fill:#CCDAD2;}
+.mp-grat{fill:none; stroke:rgba(39,56,75,.055); stroke-width:.9;}
+.mp-wave{fill:none; stroke:rgba(39,56,75,.15); stroke-width:1; stroke-linecap:round;}
 .mp-sea-lbl{font-family:var(--serif); font-size:11px; letter-spacing:4px; fill:rgba(39,56,75,.4); pointer-events:none;}
 /* 陆地底：宽边压在省份填充下面，只在国界外缘露出来 */
-.mp-land{fill:#EFE9DA; stroke:rgba(39,56,75,.5); stroke-width:2.6; stroke-linejoin:round; pointer-events:none;}
-.mp-reg{cursor:pointer; stroke:rgba(250,247,238,.85); stroke-width:1.3; stroke-linejoin:round;
+.mp-land{fill:#EFE9DA; stroke:rgba(45,64,76,.55); stroke-width:3.2; stroke-linejoin:round; pointer-events:none;}
+.mp-reg{cursor:pointer; stroke:rgba(43,58,70,.4); stroke-width:1; stroke-linejoin:round;
   transition:fill-opacity .15s, filter .15s;}
 .mp-reg:hover{filter:brightness(1.07) saturate(1.05);}
 .mp-pick-line{fill:none; stroke:var(--seal); stroke-width:2.6; stroke-linejoin:round;}
 .mp-ridge{fill:none; stroke:rgba(39,56,75,.3); stroke-width:1.3; stroke-linecap:round; stroke-linejoin:round; pointer-events:none;}
-.mp-river{fill:none; stroke:rgba(39,56,75,.42); stroke-width:2.1; stroke-linecap:round; pointer-events:none;}
-.mp-river.tb{stroke-width:1.5; stroke:rgba(39,56,75,.32);}
+.mp-river{fill:none; stroke:rgba(58,86,96,.42); stroke-width:1.7; stroke-linecap:round; pointer-events:none;}
+.mp-river.tb{stroke-width:1.2; stroke:rgba(58,86,96,.3);}
 .mp-lake{fill:#C7D5D7; stroke:rgba(39,56,75,.3); stroke-width:1; pointer-events:none;}
-.mp-isle{fill:#E1DED0; stroke:rgba(39,56,75,.45); stroke-width:1.1; pointer-events:none;}
+.mp-isle{fill:#EDE7D7; stroke:rgba(39,56,75,.45); stroke-width:1; pointer-events:none;}
 .mp-frame{fill:none; stroke:rgba(39,56,75,.22); stroke-width:1; pointer-events:none;}
-.mp-name{font-family:var(--serif); font-size:14px; font-weight:700; letter-spacing:1px; pointer-events:none;}
-.mp-name.pick{fill:#F6F1E4; font-size:14.5px;}
+.mp-name{font-family:var(--serif); font-size:14px; font-weight:700; letter-spacing:1px; pointer-events:none;
+  paint-order:stroke; stroke-width:2.6px; stroke-linejoin:round;}
+.mp-name.pick{fill:#F6F1E4; font-size:14.5px; stroke:#27384B;}
 .mp-plate{fill:var(--navy); pointer-events:none;}
-.mp-cap{font-size:9.5px; opacity:.68; pointer-events:none; letter-spacing:.5px;}
+.mp-cap{font-size:9.5px; opacity:.68; pointer-events:none; letter-spacing:.5px;
+  paint-order:stroke; stroke-width:2px; stroke-linejoin:round;}
 .mp-here-lbl{font-size:10px; fill:#B03A2E; font-weight:700; pointer-events:none;}
 .mp-star{fill:#B03A2E; stroke:#F6F1E4; stroke-width:1.1;}
 .mp-capdot{fill:#F6F1E4; stroke:#27384B; stroke-width:1.4;}
@@ -2061,11 +2092,17 @@ table.rank tr:last-child td{border-bottom:none;}
 .pd-tip{margin-left:auto; font-size:11px; color:var(--ink-3); line-height:1.6;}
 .place-drill .pd-bed{fill:#E6DFCD; stroke:rgba(39,56,75,.16); stroke-width:1;}
 .place-drill .pd-cell{cursor:pointer;}
-.place-drill .pd-plate{stroke:rgba(250,247,238,.85); stroke-width:1.1; transition:stroke .14s, filter .14s;}
+.place-drill .pd-plate{stroke:rgba(43,58,70,.42); stroke-width:1; stroke-linejoin:round; transition:stroke .14s, filter .14s;}
 .place-drill .pd-cell:hover .pd-plate{filter:brightness(1.07);}
-.place-drill .pd-cell.on .pd-plate{stroke:var(--seal); stroke-width:2.4;}
-.place-drill .pd-t{font-family:var(--serif); font-size:12px; font-weight:700; letter-spacing:.5px; pointer-events:none;}
-.place-drill .pd-tv{font-family:var(--serif); font-size:11px; font-weight:700; letter-spacing:0; pointer-events:none;}
+.place-drill .pd-cell.on .pd-plate{stroke:var(--seal); stroke-width:2.2;}
+.place-drill .pd-t{font-family:var(--serif); font-size:12px; font-weight:700; letter-spacing:.5px; pointer-events:none;
+  paint-order:stroke; stroke-width:2.6px; stroke-linejoin:round;}
+.place-drill .pd-tv{font-family:var(--serif); font-size:11px; font-weight:700; letter-spacing:0; pointer-events:none;
+  paint-order:stroke; stroke-width:2.2px; stroke-linejoin:round;}
+.place-drill .pd-river{fill:none; stroke:rgba(58,86,96,.3); stroke-width:1.6; stroke-linecap:round; pointer-events:none;}
+.place-drill .pd-river.tb{stroke-width:1.1; stroke:rgba(58,86,96,.24);}
+.place-drill .pd-lake{fill:rgba(203,217,218,.72); stroke:rgba(58,86,96,.28); stroke-width:.8; pointer-events:none;}
+.place-drill .pd-hill{fill:none; stroke:rgba(39,56,75,.16); stroke-width:1.1; stroke-linecap:round; stroke-linejoin:round; pointer-events:none;}
 .place-drill .pd-seat{fill:none; stroke:rgba(39,56,75,.62); stroke-width:1.3; pointer-events:none;}
 .pd-cols{display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1fr); gap:10px; margin-top:12px;}
 .pd-col{border:1px solid var(--line); border-radius:11px; background:var(--paper-2); padding:9px 8px 10px;}
@@ -12765,19 +12802,24 @@ function provPopRank(k){
    先把全国的边界和省内分界拆成"缝"：四条南北向的竖缝 + 每列自己的东西向横缝。
    相邻两省引用同一条横缝（一个正着走、一个反着走），所以它们的界址是同一条线 ——
    图上不会出现省份互相不挨着、中间露出底色的情况。
-   竖缝上的取点用线性插值，横缝的端点因此一定落在竖缝上，三岔口自然对齐。 */
+   竖缝上的取点用线性插值，横缝的端点因此一定落在竖缝上，三岔口自然对齐。
+   东岸那一缝是照着真地图的样子手描的：北头一个海岬，中段一处深湾两处半岛，
+   南边一路收进东南角——有湾有岬，海岸线才不像块切好的板。 */
 var GEO_VS=[
  /* 西界（陆上边界） */
- [[64,30],[44,86],[58,142],[40,198],[54,254],[38,310],[52,366],[40,420],[58,452]],
+ [[78,30],[58,64],[44,112],[60,168],[40,222],[56,278],[38,330],[54,384],[44,432],[66,460]],
  /* 西列 | 中列 */
- [[236,30],[224,84],[240,140],[226,196],[242,252],[228,308],[240,364],[226,418],[236,452]],
+ [[232,30],[220,84],[238,140],[222,196],[240,252],[226,308],[238,364],[222,420],[234,452]],
  /* 中列 | 东列 */
- [[424,30],[436,84],[420,140],[434,196],[418,252],[432,308],[418,364],[432,418],[424,452]],
- /* 东岸（海岸线） */
- [[608,30],[634,80],[616,136],[640,192],[620,248],[644,304],[618,360],[636,416],[612,452]]
+ [[424,30],[438,88],[420,144],[436,200],[418,256],[434,312],[420,368],[436,422],[424,452]],
+ /* 东岸（海岸线）：岬—湾—岬—半岛—湾—半岛，收进东南角 */
+ [[596,28],[622,40],[630,54],[620,74],[612,92],[596,104],[584,116],[590,132],[600,144],
+  [622,158],[636,168],[642,192],[648,224],[638,238],[622,248],[606,258],[594,268],
+  [586,284],[582,300],[600,314],[616,322],[624,332],[634,348],[642,366],[636,380],
+  [630,396],[612,410],[594,422],[578,436],[560,450]]
 ];
 /* 每列的东西向分界（自上而下）。三列的行数不同，交界处自然形成 T 字岔口。 */
-var GEO_ROWS=[[46,170,308,436],[34,128,230,338,448],[44,170,306,434]];
+var GEO_ROWS=[[46,176,306,436],[32,124,226,334,448],[42,168,302,448]];
 /* 省 → [列, 行] */
 var GEO_MESH={xichuan:[0,0],yunling:[0,1],nanze:[0,2],
   beiyuan:[1,0],zhongjing:[1,1],zhongzhou:[1,2],jianglan:[1,3],
@@ -12804,10 +12846,10 @@ function _geoH(col,i){
   var k=col+":"+i;
   if(_geoHCache[k])return _geoHCache[k];
   var a=_seamAt(GEO_VS[col],GEO_ROWS[col][i]),b=_seamAt(GEO_VS[col+1],GEO_ROWS[col][i]);
-  var r=new RNG(4711+col*131+i*977),pts=[a],n=6,y=GEO_ROWS[col][i];
+  var r=new RNG(4711+col*131+i*977),pts=[a],n=7,y=GEO_ROWS[col][i];
   for(var j=1;j<n;j++){
     var t=j/n;
-    pts.push([Math.round(a[0]+(b[0]-a[0])*t),Math.round(y+r.range(-9,9))]);
+    pts.push([Math.round(a[0]+(b[0]-a[0])*t),Math.round(y+r.range(-6,6))]);
   }
   pts.push(b);
   _geoHCache[k]=pts;
@@ -12819,15 +12861,11 @@ function _regionPoly(col,row){
   var right=_seamClip(GEO_VS[col+1],yt,yb),left=_seamClip(GEO_VS[col],yt,yb);
   return top.concat(right.slice(1)).concat(bot.slice().reverse().slice(1)).concat(left.slice().reverse().slice(1,-1));
 }
-/* 用「过中点的二次曲线」把折线抹圆，得到有机边界 */
+/* 边界直接走折线：测绘出来的界线本来就带棱角，
+   再用二次曲线一抹圆，省界就成了拼图的花瓣，反而假。 */
 function _geoPath(pts){
-  var n=pts.length,d="";
-  for(var i=0;i<n;i++){
-    var p1=pts[i],p2=pts[(i+1)%n];
-    var mx=(p1[0]+p2[0])/2,my=(p1[1]+p2[1])/2;
-    if(i===0)d+="M"+mx.toFixed(1)+","+my.toFixed(1);
-    d+="Q"+p1[0]+","+p1[1]+" "+mx.toFixed(1)+","+my.toFixed(1);
-  }
+  var n=pts.length,d="M"+pts[0][0]+","+pts[0][1];
+  for(var i=1;i<n;i++)d+="L"+pts[i][0]+","+pts[i][1];
   return d+"Z";
 }
 function _geoCentroid(pts){
@@ -12846,12 +12884,13 @@ var GEO_LAND_PATH=MAP_REGIONS.map(function(p){return GEO_SHAPES[p.k].d;}).join("
 
 /* ---------- 富裕分档 ----------
    入局页的难度标签和地图底色必须同一个口径：不能图上看着深、字上写着穷。
-   分档阈值与 startHtml 的 diffTxt 一致（1.08 / 0.97 / 0.92）。 */
+   分档阈值与 startHtml 的 diffTxt 一致（1.08 / 0.97 / 0.92）。
+   色阶按图册的路子压了饱和度：深的不发黑、浅的不刺眼，叠字都压得住。 */
 var GEO_BANDS=[
-  {min:1.08,c:"#35635A",n:"富庶地区",ink:"#F4F0E6"},
-  {min:0.97,c:"#7C9C8B",n:"发展平稳",ink:"#F4F0E6"},
-  {min:0.92,c:"#B4BCA6",n:"欠发达地区",ink:"#27384B"},
-  {min:0,   c:"#DCCFB2",n:"贫困地区",ink:"#27384B"}
+  {min:1.08,c:"#74907E",n:"富庶地区",ink:"#F7F3E7"},
+  {min:0.97,c:"#9DB29D",n:"发展平稳",ink:"#1F2F39"},
+  {min:0.92,c:"#C8CBAE",n:"欠发达地区",ink:"#1F2F39"},
+  {min:0,   c:"#E4DBC2",n:"贫困地区",ink:"#1F2F39"}
 ];
 function econBand(idx){
   for(var i=0;i<GEO_BANDS.length;i++)if(idx>=GEO_BANDS[i].min)return GEO_BANDS[i];
@@ -42324,11 +42363,27 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.18.40";
+var GAME_VERSION="0.18.41";
 var GAME_BUILD="2026-12-16";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.18.41",date:"2026-12-16",name:"地图有真面孔",
+   lead:"地图不再是拼色块：全国图换了手描的海岸线与海域，下钻的每一层都按真实辖区的样子排开，穷富、大小、设施一眼可辨。",
+   groups:[
+    {kind:"new",items:[
+      "全国图重画：共边的省界、手描海岸线、分层的海域与贴岸波纹、经纬网，山河湖与岛屿各归其位。",
+      "下钻四层换成砖排辖区图：块面按本级 GDP 摊开、行间错缝，底色是本级人均相对上一级的贫富带，底纹带河山。",
+      "选起点页的每一格与主图下钻用同一张辖区图，贫富差异在开局第一眼就看得见。"
+    ]},
+    {kind:"tune",items:[
+      "预算页每科四颗档位珠，第二行补上「每档折钱」。",
+      "本月日程左侧标明第几周，过去的日子压暗。",
+      "侧栏分成「手上的事 / 案头材料」两组。",
+      "编年史空页给出版面骨架与五类图例。",
+      "悬停只起阴影不再位移，鼠标扫过不再抖。"
+    ]}
+   ]},
   {v:"0.18.40",date:"2026-12-16",name:"有下文，也有看不透的",
    lead:"一件事不再点完就散：你在卡上做的决定，过一两个月换一张卡回来。后果也不再一律写在脸上——纸上没写的那半页，可以先花一回精力打听出来。",
    groups:[
@@ -44040,45 +44095,108 @@ function placeSelFor(k){
   if(d<=2)return {city:city,county:county,town:null};
   return {city:city,county:county,town:drillTownOf(k,city,county)};
 }
-/* 方块摊派图（squarified treemap） */
-function tmWorst(row,L){
-  var s=0,mx=0,mn=1e18,i;
-  for(i=0;i<row.length;i++){s+=row[i].a;if(row[i].a>mx)mx=row[i].a;if(row[i].a<mn)mn=row[i].a;}
-  if(!s||!mx||!mn)return 1e18;
-  return Math.max(L*L*mx/(s*s),(s*s)/(L*L*mn));
+/* ---------- 下钻图：砖排辖区图 ----------
+   真辖区图靠三条：一块挨一块、界是两家共用的，行与行错缝砌，界线带手抖的折角。
+   做法与全国图同一套——先钉横埂（每行一道，行行错缝），再钉竖缝（缝在上下两头
+   各钉一点，中间抖两下），格子取围合的折线。相邻两块引用同一条缝，
+   拼起来不漏缝，三岔口自然对齐。块面宽度随经济量走（GDP 开三次方压差距），
+   穷县富县在图上是一眼能看出来的大小差，而不是一模一样的小方块。 */
+function pdEdgeY(seed,x0,x1,y,amp){
+  var n=Math.max(2,Math.round(Math.abs(x1-x0)/70)),r=new RNG(seed),pts=[];
+  for(var i=0;i<=n;i++){
+    var t=i/n;
+    pts.push([x0+(x1-x0)*t,(i===0||i===n)?y:y+r.range(-amp,amp)]);
+  }
+  return pts;
 }
-function tmSquarify(list,x,y,W,H){
-  var out=[],total=0,row=[],i;
-  for(i=0;i<list.length;i++)total+=(list[i].v>0?list[i].v:0);
-  if(!(total>0)||W<=0||H<=0)return out;
-  var items=[];
-  for(i=0;i<list.length;i++)
-    items.push({t:list[i],a:(list[i].v>0?list[i].v:0)/total*W*H});
-  items.sort(function(p,q){return q.a-p.a;});
-  var cx=x,cy=y,cw=W,ch=H;
-  function put(rw){
-    if(!rw.length)return;
-    var s=0,j;
-    for(j=0;j<rw.length;j++)s+=rw[j].a;
-    var horiz=cw<=ch,L=horiz?cw:ch,depth=s/L,o=0;
-    if(!(depth>0)){rw.length=0;return;}
-    for(j=0;j<rw.length;j++){
-      var len=rw[j].a/depth;
-      /* o 是这一带里已经排掉的长度：漏了它，同一带的方块会全叠在带子的起点上，
-         矮的那块盖住高的，只剩一条边露在外面，点也点不到。 */
-      out.push(horiz?{t:rw[j].t,x:cx+o,y:cy,w:len,h:depth}
-                    :{t:rw[j].t,x:cx,y:cy+o,w:depth,h:len});
-      o+=len;
+function pdEdgeX(seed,y0,y1,xa,xb,amp){
+  var n=3,r=new RNG(seed),pts=[];
+  for(var i=0;i<=n;i++){
+    var t=i/n,x=(i===0)?xa:((i===n)?xb:xa+(xb-xa)*t+r.range(-amp,amp));
+    pts.push([x,y0+(y1-y0)*t]);
+  }
+  return pts;
+}
+function pdAtX(pts,x){
+  for(var i=1;i<pts.length;i++){
+    var a=pts[i-1],b=pts[i];
+    if(x<=b[0]){var t=(x-a[0])/((b[0]-a[0])||1);return a[1]+(b[1]-a[1])*t;}
+  }
+  return pts[pts.length-1][1];
+}
+function pdAtY(pts,y){
+  for(var i=1;i<pts.length;i++){
+    var a=pts[i-1],b=pts[i];
+    if(y<=b[1]){var t=(y-a[1])/((b[1]-a[1])||1);return a[0]+(b[0]-a[0])*t;}
+  }
+  return pts[pts.length-1][0];
+}
+function pdSampX(pts,xa,xb,n){
+  var o=[];
+  for(var i=0;i<=n;i++){var x=xa+(xb-xa)*i/n;o.push([x,pdAtX(pts,x)]);}
+  return o;
+}
+function pdSampY(pts,ya,yb,n){
+  var o=[];
+  for(var i=0;i<=n;i++){var y=ya+(yb-ya)*i/n;o.push([pdAtY(pts,y),y]);}
+  return o;
+}
+function pdPolyStr(pts){
+  var d="";
+  for(var i=0;i<pts.length;i++)
+    d+=(i?"L":"M")+pts[i][0].toFixed(1)+","+pts[i][1].toFixed(1);
+  return d+"Z";
+}
+function pdBrickCells(tl){
+  var n=tl.length,out=[];
+  if(!n)return out;
+  var m=5,x0=m,x1=PD_W-m,y0=m,y1=PD_H-m;
+  var seed=strHash("brick|"+tl.map(function(e){return e.t.n;}).join("|"));
+  var rows=Math.max(1,Math.min(3,Math.round(Math.sqrt(n*(PD_H/PD_W))*1.3)));
+  if(rows>n)rows=n;
+  var base=Math.floor(n/rows),rem=n%rows,off=seed%rows,counts=[];
+  for(var r=0;r<rows;r++)
+    counts.push(base+((((r-off+rows)%rows)<rem)?1:0));
+  /* 横埂：上下两条贴着图框，中间几道抖着走 */
+  var ybs=[pdEdgeY(seed+1,x0,x1,y0,0)];
+  for(var r=1;r<rows;r++)
+    ybs.push(pdEdgeY(seed+3+r*7,x0,x1,y0+(y1-y0)*r/rows,6));
+  ybs.push(pdEdgeY(seed+2,x0,x1,y1,0));
+  var idx=0;
+  for(var r=0;r<rows;r++){
+    var cnt=counts[r],items=tl.slice(idx,idx+cnt);idx+=cnt;
+    var top=ybs[r],bot=ybs[r+1];
+    var ws=items.map(function(e){return Math.pow(Math.max(e.t.gdp||0,1),0.33);});
+    var sum=ws.reduce(function(a,b){return a+b;},0)||1;
+    var xt=[x0],acc=x0;
+    for(var j=0;j<cnt-1;j++){acc+=(x1-x0)*ws[j]/sum;xt.push(acc);}
+    xt.push(x1);
+    var rr=new RNG(seed+101+r*17);
+    var xb=xt.map(function(x,j){return (j===0||j===cnt)?x:x+rr.range(-9,9);});
+    var bounds=[];
+    for(var j=0;j<=cnt;j++){
+      var xa=xt[j],xbj=xb[j],ya=pdAtX(top,xa),yb=pdAtX(bot,xbj);
+      if(j===0)bounds.push([[x0,ya],[x0,yb]]);
+      else if(j===cnt)bounds.push([[x1,ya],[x1,yb]]);
+      else bounds.push(pdEdgeX(seed+211+r*37+j,ya,yb,xa,xbj,6));
     }
-    if(horiz){cy+=depth;ch-=depth;}else{cx+=depth;cw-=depth;}
-    rw.length=0;
+    for(var j=0;j<cnt;j++){
+      var L=bounds[j],R=bounds[j+1],Lp=L.length,Rp=R.length;
+      var nT=Math.max(1,Math.round((R[0][0]-L[0][0])/85));
+      var topPts=pdSampX(top,L[0][0],R[0][0],nT);
+      var botPts=pdSampX(bot,R[Rp-1][0],L[Lp-1][0],nT);
+      var rightPts=pdSampY(R,R[0][1],R[Rp-1][1],2);
+      var leftPts=pdSampY(L,L[Lp-1][1],L[0][1],2);
+      var poly=topPts.concat(rightPts.slice(1)).concat(botPts.slice(1))
+        .concat(leftPts.slice(1,-1));
+      var bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;
+      poly.forEach(function(p){
+        if(p[0]<bx0)bx0=p[0];if(p[0]>bx1)bx1=p[0];
+        if(p[1]<by0)by0=p[1];if(p[1]>by1)by1=p[1];
+      });
+      out.push({t:items[j].t,x:bx0,y:by0,w:bx1-bx0,h:by1-by0,pts:poly,d:pdPolyStr(poly)});
+    }
   }
-  for(i=0;i<items.length;i++){
-    var side=Math.min(cw,ch);
-    if(row.length&&tmWorst(row.concat([items[i]]),side)>tmWorst(row,side))put(row);
-    row.push(items[i]);
-  }
-  put(row);
   return out;
 }
 function pcOf(e){return (e.pop>0)?e.gdp/e.pop:0;}
@@ -44086,56 +44204,79 @@ function pdCellFill(e,mean){
   return econBand(mean>0&&pcOf(e)>0?pcOf(e)/mean:1);
 }
 var PD_W=680,PD_H=178;
-/* 一格方块：够宽就横排写名字，太窄就竖排一个字一个字码下去；
-   实在码不下就留白——名字在下面名单里，写个序号反倒被当成地名。 */
-function pdCellSvg(c,fn,selName){
-  var g=[],pad=1.2,cx=(c.x+c.w/2).toFixed(1);
-  var x=(c.x+pad).toFixed(1),y=(c.y+pad).toFixed(1);
-  var w=Math.max(c.w-pad*2,1).toFixed(1),h=Math.max(c.h-pad*2,1).toFixed(1);
+/* 一格辖区：够宽就横排写名字，太窄就竖排一个字一个字码下去；
+   实在码不下就留白——名字在下面名单里，写个序号反倒被当成地名。
+   part：下钻图上分两遍画 —— 先铺底（plate），地貌与线走完，再压字（mark）。
+   一条弧线从格心穿过去时，名字永远在它上头，读得清才谈得上比较大小。 */
+function pdCellSvg(c,fn,selName,part){
+  var cx=(c.x+c.w/2).toFixed(1);
   var on=(c.t.n===selName),bd=c.t.band,nm=c.t.n||"";
-  g.push('<g class="pd-cell'+(on?" on":"")+'" onclick="'+fn+'(\''+esc(nm)+'\')">'
-    +'<title>'+esc(nm+' · GDP '+fmtGdp(c.t.gdp)+' · 人均 '+Math.round(pcOf(c.t)*10)/10)
-    +(c.t.tag?(' · '+c.t.tag):(c.t.seat?' · 城关所在':''))+(on?' · 已选':'')+'</title>');
-  g.push('<rect class="pd-plate" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="4"'
-    +' fill="'+bd.c+'"/>');
+  var mk="";
   if(c.w>=52&&c.h>=26)
-    g.push('<text class="pd-t" x="'+cx+'" y="'+(c.y+c.h/2+(c.t.seat?-1:3.5)).toFixed(1)
-      +'" fill="'+bd.ink+'" text-anchor="middle">'+esc(nm)+'</text>');
+    mk+='<text class="pd-t" x="'+cx+'" y="'+(c.y+c.h/2+(c.t.seat?-1:3.5)).toFixed(1)
+      +'" fill="'+bd.ink+'" stroke="'+bd.c+'" text-anchor="middle">'+esc(nm)+'</text>';
   else if(c.w>=17&&nm&&c.h>=nm.length*12+6){
     var vs="";
     for(var i=0;i<nm.length;i++)
       vs+='<tspan x="'+cx+'" dy="'+(i?12:0)+'">'+esc(nm.charAt(i))+'</tspan>';
-    g.push('<text class="pd-tv" x="'+cx+'" y="'+(c.y+(c.h-nm.length*12)/2+9).toFixed(1)
-      +'" fill="'+bd.ink+'" text-anchor="middle">'+vs+'</text>');
+    mk+='<text class="pd-tv" x="'+cx+'" y="'+(c.y+(c.h-nm.length*12)/2+9).toFixed(1)
+      +'" fill="'+bd.ink+'" stroke="'+bd.c+'" text-anchor="middle">'+vs+'</text>';
   }
   if(c.w>=52&&c.h>=40&&(c.t.seat||c.t.tag))
-    g.push('<rect class="pd-seat" x="'+(c.x+c.w/2-3).toFixed(1)+'" y="'+(c.y+c.h/2+5).toFixed(1)
-      +'" width="6" height="6" rx="1"/>');
+    mk+='<rect class="pd-seat" x="'+(c.x+c.w/2-3).toFixed(1)+'" y="'+(c.y+c.h/2+5).toFixed(1)
+      +'" width="6" height="6" rx="1"/>';
   if(c.t.projN&&c.w>=24&&c.h>=18){
     var pw=Math.min(36,10+String(c.t.projN).length*7);
-    g.push('<g class="pd-proj" pointer-events="none"><title>你名下的在建项目：'+c.t.projN+' 条</title>'
+    mk+='<g class="pd-proj" pointer-events="none"><title>你名下的在建项目：'+c.t.projN+' 条</title>'
       +'<rect x="'+(c.x+c.w-pw-3).toFixed(1)+'" y="'+(c.y+3).toFixed(1)+'" width="'+pw.toFixed(1)+'" height="13" rx="3"/>'
-      +'<text x="'+(c.x+c.w-pw/2-3).toFixed(1)+'" y="'+(c.y+12.4).toFixed(1)+'" text-anchor="middle">工 '+c.t.projN+'</text></g>');
+      +'<text x="'+(c.x+c.w-pw/2-3).toFixed(1)+'" y="'+(c.y+12.4).toFixed(1)+'" text-anchor="middle">工 '+c.t.projN+'</text></g>';
   }
   if(c.t.facN&&c.w>=30&&c.h>=20){
     var fl="设 "+c.t.facN+(c.t.facB?(" · 建 "+c.t.facB):"");
     var fw=Math.min(58,8+fl.length*7.2);
-    g.push('<g class="pd-fac'+(c.t.facB?" on":"")+'" pointer-events="none">'
+    mk+='<g class="pd-fac'+(c.t.facB?" on":"")+'" pointer-events="none">'
       +'<title>'+esc(nm+'：公共设施 '+c.t.facN+' 处'+(c.t.facB?('，在建 '+c.t.facB+' 处'):''))+'</title>'
       +'<rect x="'+(c.x+3).toFixed(1)+'" y="'+(c.y+c.h-16).toFixed(1)+'" width="'+fw.toFixed(1)+'" height="13" rx="3"/>'
-      +'<text x="'+(c.x+3+fw/2).toFixed(1)+'" y="'+(c.y+c.h-6.6).toFixed(1)+'" text-anchor="middle">'+esc(fl)+'</text></g>');
+      +'<text x="'+(c.x+3+fw/2).toFixed(1)+'" y="'+(c.y+c.h-6.6).toFixed(1)+'" text-anchor="middle">'+esc(fl)+'</text></g>';
   }
-  g.push('</g>');
-  return g.join("");
+  /* 字那一层也带一份 title：徽标（工地/设施）压在字上，
+     找"哪一格挂着工地"的探针得从同一处读得到地名。 */
+  var ttl='<title>'+esc(nm+' · GDP '+fmtGdp(c.t.gdp)+' · 人均 '+Math.round(pcOf(c.t)*10)/10)
+    +(c.t.tag?(' · '+c.t.tag):(c.t.seat?' · 城关所在':''))+(on?' · 已选':'')+'</title>';
+  if(part==="mark")
+    return '<g class="pd-cell'+(on?" on":"")+'" pointer-events="none">'+ttl+mk+'</g>';
+  return '<g class="pd-cell'+(on?" on":"")+'" onclick="'+fn+'(\''+esc(nm)+'\')">'
+    +ttl+'<path class="pd-plate" d="'+c.d+'" fill="'+bd.c+'"/>'+(part==="plate"?"":mk)+'</g>';
 }
-/* 摊派图的一层：方块面积 = 本级 GDP，底色 = 人均相对本级均值。
+/* 下钻图的地貌：按这一层的地名定下一条河、一丛山、一汪水。
+   压得很淡——要的是"这是块地方"，不是风景画；名字与线都压在它上面。 */
+function pdTerrainSvg(cells){
+  if(!cells.length)return "";
+  var seed=strHash("terr|"+cells.map(function(c){return c.t.n;}).join("|"));
+  var r=new RNG(seed),g=[],W=PD_W,H=PD_H;
+  var y0=r.range(54,92),y1=r.range(96,136);
+  var xm=r.range(260,420);
+  g.push('<path class="pd-river" d="M-4,'+y0+'C'+r.range(100,180)+','+(y0+r.range(-24,24))
+    +' '+r.range(240,330)+','+(y1+r.range(-20,30))+' '+xm+','+y1
+    +'C'+r.range(500,560)+','+(y1+r.range(-18,26))+' 620,'+(y0+r.range(-10,20))+' 684,'+r.range(70,120)+'"/>');
+  g.push('<path class="pd-river tb" d="M'+r.range(150,240)+',-4C'+r.range(170,280)+','+r.range(30,60)
+    +' '+r.range(200,280)+','+r.range(60,90)+' '+xm+','+y1+'"/>');
+  var lx=r.range(0,1)?r.range(46,120):r.range(560,620);
+  g.push('<ellipse class="pd-lake" cx="'+lx+'" cy="'+(r.range(146,160))+
+    '" rx="'+r.range(16,26)+'" ry="'+r.range(8,12)+'"/>');
+  var hx=r.range(0,1)?r.range(40,110):r.range(570,640);
+  g.push('<path class="pd-hill" d="'+mpRidge(hx,r.range(30,60),r.range(34,52),r.range(10,14),2)
+    +mpRidge(hx+r.range(-30,30),r.range(120,150),r.range(30,46),r.range(9,13),2)+'"/>');
+  return '<g class="pd-terr" pointer-events="none">'+g.join("")+'</g>';
+}
+/* 摊派图的一层：块面 ≈ 本级 GDP，底色 = 人均相对本级均值。
    入局选点与全国地图下钻共用，两边同一口径。 */
 function pdCells(items){
   var mean=0,nn=0;
   items.forEach(function(e){if(pcOf(e)>0){mean+=pcOf(e);nn++;}});
   mean=nn?mean/nn:0;
-  return tmSquarify(items.map(function(e){return {n:e.n,gdp:e.gdp,pop:e.pop,pc:pcOf(e),
-    seat:!!e.seat,form:e.form,tag:e.tag,v:e.gdp,band:pdCellFill(e,mean)};}),4,4,PD_W-8,PD_H-8);
+  return pdBrickCells(items.map(function(e){return {t:{n:e.n,gdp:e.gdp,pop:e.pop,pc:pcOf(e),
+    seat:!!e.seat,form:e.form,tag:e.tag,band:pdCellFill(e,mean)}};}));
 }
 /* ---------- 摊派图上的线：你这一格 + 上级那一格到你这一格 ----------
    只在源头找得到的那两层画：省内那一层有省会，乡里那一层有城关；
@@ -44185,7 +44326,7 @@ function docShort(f){
   if(typeof GEO_COUNTRY!=="undefined"&&s.indexOf(GEO_COUNTRY)===0)s=s.slice(GEO_COUNTRY.length);
   return s.slice(0,6)||"公文";
 }
-var PD_CAP="方块大小 = GDP · 底色 = 人均相对同级均值";
+var PD_CAP="块面 ≈ 本级 GDP · 底色 = 人均相对同级均值";
 /* 读法那一句挪到图例行末尾：写在图里会压住最右下那一格的名字 */
 function pdCapSpan(cap){return cap?'<span class="pd-cap">'+esc(cap)+'</span>':'';}
 function pdFlowHtml(cells,d){
@@ -44194,14 +44335,16 @@ function pdFlowHtml(cells,d){
   var g=[pdCornerTicks(p.self)];
   if(!p.src)return g.join("");
   var A=pdCellPt(p.src),S=pdCellPt(p.self);
-  /* 一、公文：上级机关那一格 → 你这一格（虚朱，与全国图同一支笔） */
+  /* 一、公文：上级机关那一格 → 你这一格（虚朱，与全国图同一支笔）。
+     字压在这条线靠发文的这一头（t=0.3），让开格名与另一条标签。 */
   g.push('<path class="mp-case" d="'+mpArc(A,S,15)+'"/><path class="mp-doc" d="'+mpArc(A,S,15)+'"/>');
   g.push(mpArrowHead(A,S,15,"mp-doc-head"));
-  var q=mpArcMid(A,S,15);
   var ap=(G.appointments||[]),rec=ap.length?ap[ap.length-1]:null;
+  var q=mpArcPt(A,S,15,0.3);
   g.push('<text class="mp-flow-lbl doc" x="'+mpN(q[0])+'" y="'+mpN(q[1]-4)+'">'
     +esc(rec?docShort(rec.file):"公文")+'</text>');
-  /* 二、资源：这一格人均高于本级均值就往上进，低于就往下拨 */
+  /* 二、资源：这一格人均高于本级均值就往上进，低于就往下拨。
+     字压在靠收钱的那一头（t=0.7），与公文一字一头，互不叠。 */
   if(p.fund){
     var from=p.fund>0?S:A,to=p.fund>0?A:S;
     var dd=mpArc(from,to,-15);
@@ -44209,7 +44352,7 @@ function pdFlowHtml(cells,d){
     g.push('<path class="mp-fund" stroke-width="'
       +(1.6+Math.min(2.2,(Math.abs(p.fund)-1)*3)).toFixed(2)+'" d="'+dd+'"/>');
     g.push(mpArrowHead(from,to,-15,"mp-fund-head"));
-    var m=mpArcMid(from,to,-15);
+    var m=mpArcPt(from,to,-15,0.7);
     g.push('<text class="mp-flow-lbl fund" x="'+mpN(m[0])+'" y="'+mpN(m[1]+9)+'">'
       +(p.fund>0?"净上解":"净补助")+'</text>');
   }
@@ -44231,13 +44374,20 @@ function pdFlowLegend(cells,d){
 function placeMapSvg(cells,fn,selName,ctx){
   var W=PD_W,H=PD_H,dd=(ctx&&ctx.d)||0;
   var g=['<rect class="pd-bed" x="0" y="0" width="'+W+'" height="'+H+'" rx="10"/>'];
-  cells.forEach(function(c){g.push(pdCellSvg(c,fn,selName));});
-  /* 入局那一屏没有「上级那一格 → 你这一格」两条线可画，压角就交给选中那一格：
-     全国图、下钻图、选点页从此同一副角标，都指着你要去报到的地方。 */
-  if(!dd)cells.forEach(function(c){if(c.t.n===selName)g.push(pdCornerTicks(c));});
-  g.push(pdFlowHtml(cells,dd));
+  /* 三层画法：铺底 → 地貌与线 → 字。弧线、河道穿过哪一格都不要紧，格名压在最上头。 */
+  cells.forEach(function(c){g.push(pdCellSvg(c,fn,selName,"plate"));});
+  if(cells.length>1)g.push(pdTerrainSvg(cells));
+  if(dd){
+    g.push(pdFlowHtml(cells,dd));
+    cells.forEach(function(c){g.push(pdCellSvg(c,fn,selName,"mark"));});
+  }else{
+    cells.forEach(function(c){g.push(pdCellSvg(c,fn,selName,"mark"));});
+    /* 入局那一屏没有「上级那一格 → 你这一格」两条线可画，压角就交给选中那一格：
+       全国图、下钻图、选点页从此同一副角标，都指着你要去报到的地方。 */
+    cells.forEach(function(c){if(c.t.n===selName)g.push(pdCornerTicks(c));});
+  }
   return '<div class="map-wrap"><svg class="map-svg place-drill" viewBox="0 0 '+W+' '+H+'"'
-    +' preserveAspectRatio="xMidYMid meet" role="img" aria-label="属地摊派图：方块面积是本级 GDP，'
+    +' preserveAspectRatio="xMidYMid meet" role="img" aria-label="属地辖区图：块面按本级 GDP 摊开，'
     +'底色是人均相对本父级均值">'+g.join("")+'</svg></div>';
 }
 /* 一列候选：名字 + 人均条 + 位次，选中的一行高亮 */
@@ -44986,7 +45136,11 @@ function gameHtml(){
     +'</div>'
     /* 侧栏顺序（0.18.22）：近况数值卡永远在第一格——它是玩家长 glance 的那一张，
    不能随着游戏推进被后插进来的卡（倒计时/画像/危机）一路挤到下面去。 */
-+'<div class="side'+(_sideOpen?" open":"")+'" id="side">'+sideCloseHtml()+statCardHtml()+idCardHtml()+meetingCountdownHtml()+localCardHtml()+(typeof crCardHtml==="function"?crCardHtml():"")+clueCardHtml()+historyCardHtml()+(typeof ledgerCardHtml==="function"?ledgerCardHtml():"")+(typeof echoCardHtml==="function"?echoCardHtml():"")+(typeof profileCardHtml==="function"?profileCardHtml():"")+'</div>'
++'<div class="side'+(_sideOpen?" open":"")+'" id="side">'+sideCloseHtml()+statCardHtml()+idCardHtml()
+  +'<div class="side-grp">手上的事</div>'
+  +meetingCountdownHtml()+localCardHtml()+(typeof crCardHtml==="function"?crCardHtml():"")+clueCardHtml()
+  +'<div class="side-grp">案头材料</div>'
+  +historyCardHtml()+(typeof ledgerCardHtml==="function"?ledgerCardHtml():"")+(typeof echoCardHtml==="function"?echoCardHtml():"")+(typeof profileCardHtml==="function"?profileCardHtml():"")+'</div>'
     +'</div>'
     +personMenuHtml()
     +modalHtml();
@@ -45147,7 +45301,9 @@ function schedCardHtml(){
     +'<span class="tagline">'+esc(tierNameOf(ROLES[G.rank].tier))+' · '+absYear()+'年'+G.month+'月</span></div>'
     +'<div class="card-b"><div class="sched-grid">';
   for(var w=0;w<4;w++){
-    h+='<div class="sched-week">';
+    var wDone=(G.sched.cur>=(w+1)*3);
+    h+='<div class="sched-week'+(wDone?" past":"")+'">'
+      +'<span class="sw-n">第'+(w+1)+'周</span>';
     for(var p=0;p<3;p++){
       var idx=w*3+p,cell=G.sched.cells[idx];
       var cls="sched-cell p"+p;
@@ -46625,7 +46781,11 @@ function budgetHtml(){
         +'<span class="bud-amt">'+lv+' 档</span>'
         +'<button '+(lv>=4?"disabled":"")+' onclick="budAdj(\''+it.k+'\',1)">＋</button></span>')
       +'</div>'
-      +'<div class="bud-bar"><i style="width:'+(lv/4*100)+'%;background:'+col+'"></i></div>'
+      +'<div class="bud-lvl">'+(function(){
+          var s="";
+          for(var bi=0;bi<4;bi++)s+='<i'+(bi<lv?' class="on" style="background:'+col+'"':'')+'></i>';
+          return s;
+        })()+'</div>'
       +'<div class="bud-fx">'+lvlName+' · '+(fxLine||"无直接效果")+'</div>'
       +'</div>';
   }).join("");
@@ -46663,6 +46823,8 @@ function budgetHtml(){
       +'<div class="s">按本级账本结余与债务折算（财政健康系数 '+r1(p.health)+'）</div></div>'
     +'<div class="bh"><div class="k">职级带来的</div><div class="v">'+r1(p.post)+'</div>'
       +'<div class="s">手上这一级的高低</div></div>'
+    +'<div class="bh"><div class="k">每档折钱</div><div class="v">'+(sl?fmtWan((sl.revenue||0)*0.015):"—")+'</div>'
+      +'<div class="s">本级收入的 1.5% 记一档</div></div>'
     +fiscalNote
     +homeNote
     +'</div>';
@@ -46866,6 +47028,12 @@ function mpArcMid(p0,p1,bow){
   var c=mpArcCtrl(p0,p1,bow);
   return [0.25*p0[0]+0.5*c[0]+0.25*p1[0],0.25*p0[1]+0.5*c[1]+0.25*p1[1]];
 }
+/* 弧线上任意一点（二次贝塞尔）：标签不再一律钉在正中 ——
+   正中恰好压在某一格的名字上，公文与资源两条又常常同处一格。 */
+function mpArcPt(p0,p1,bow,t){
+  var c=mpArcCtrl(p0,p1,bow),u=1-t;
+  return [u*u*p0[0]+2*u*t*c[0]+t*t*p1[0],u*u*p0[1]+2*u*t*c[1]+t*t*p1[1]];
+}
 /* 箭头压在终点：沿曲线在终点那一段的切线摆一个小三角，不另外算方向 */
 function mpArrowHead(p0,p1,bow,cls){
   var c=mpArcCtrl(p0,p1,bow),dx=p1[0]-c[0],dy=p1[1]-c[1],L=Math.sqrt(dx*dx+dy*dy)||1;
@@ -47004,36 +47172,61 @@ function pdMarkProjects(cells,d){
   cells.forEach(function(c){if(c.t&&c.t.n===target){c.t.projN=n;hit=n;}});
   return hit;
 }
+/* 海面只铺在东边：先按海岸线勾出海域，再沿边铺一层深色 ——
+   靠岸一圈浅、往外一层深，真实的海图就是这么分层的。
+   西边与北边留纸底：那边是邻国的地，图册上不画别人的界。 */
+function mpCoast(){
+  var pts=GEO_VS[3],d="M"+pts[0][0]+","+pts[0][1];
+  for(var i=1;i<pts.length;i++)d+="L"+pts[i][0]+","+pts[i][1];
+  return d+"L676,480L676,0Z";
+}
+function mpWavePath(){
+  var d="";
+  for(var y=58;y<=446;y+=26){
+    if(y>210&&y<282)continue;   /* 给"东外海"三个字留一段空海面 */
+    var x0=_seamAt(GEO_VS[3],y)[0]+15;
+    for(var x=x0;x<=664;x+=22)d+="M"+x.toFixed(0)+","+y+"q5,-3 10,0";
+  }
+  return d;
+}
+function mpGraticule(){
+  var d="";
+  for(var x=20;x<676;x+=44)d+="M"+x+",0V480";
+  for(var y=20;y<480;y+=44)d+="M0,"+y+"H680";
+  return d;
+}
 function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
   var here=hereKey||playerRegionKey();
   var pick=pickKey||"";
   var fn=clickFn||"mapPick";
   var lbl=hereLabel||"你在这里";
   var g=[];
-  g.push('<rect class="mp-sea" x="0" y="0" width="680" height="480" rx="10"/>');
-  /* 海只画东边那一条，几道波纹点到为止 */
-  var wave="";
-  for(var wy=70;wy<452;wy+=28){
-    if(wy>226&&wy<302)continue;  /* 给"东外海"三个字让出一段空海面 */
-    for(var wx=650;wx<672;wx+=20)wave+="M"+wx+","+wy+"q5,-3 9,0";
-  }
-  g.push('<path class="mp-wave" d="'+wave+'"/>');
-  g.push('<text class="mp-sea-lbl" x="662" y="262" text-anchor="middle" transform="rotate(90 662 262)">东外海</text>');
+  g.push('<rect class="mp-paper" x="0" y="0" width="680" height="480" rx="10"/>');
+  g.push('<path class="mp-grat" d="'+mpGraticule()+'"/>');
+  var coast=mpCoast();
+  g.push('<path class="mp-sea" d="'+coast+'"/>');
+  g.push('<path class="mp-sea-deep" d="'+coast+'" transform="translate(11,0)"/>');
+  g.push('<path class="mp-wave" d="'+mpWavePath()+'"/>');
+  g.push('<text class="mp-sea-lbl" x="663" y="246" text-anchor="middle" transform="rotate(90 663 246)">东外海</text>');
   /* 陆地底：整体描一道宽边，各省的填充盖住内侧，只留外缘 —— 国界就这么出来 */
   g.push('<path class="mp-land" d="'+GEO_LAND_PATH+'"/>');
+  g.push('<path class="mp-isle" d="M650,190q7,-5 12,1q-3,8 -11,6z"/>'
+    +'<path class="mp-isle" d="M641,325q6,-4 10,1q-3,7 -9,5z"/>'
+    +'<path class="mp-isle" d="M601,449q6,-4 11,1q-3,7 -10,5z"/>');
   MAP_REGIONS.forEach(function(p){
     var sh=GEO_SHAPES[p.k];
     g.push('<path class="mp-reg" d="'+sh.d+'" fill="'+regionBand(p.k).c+'"'
       +' onclick="'+fn+'(\''+p.k+'\')"><title>'+esc(p.n)+' · '+esc(regionBand(p.k).n)+'</title></path>');
   });
-  /* 山河：西边的脊线、贯穿中部的大河、南边的湖、东岸的岛。
-     脊线一律压在各省下缘 —— 省名、省会、"你在这里"都在中部那一竖排上，
-     山画在它们旁边，字就不会骑在山脊上。 */
-  g.push('<path class="mp-ridge" d="'+mpRidge(148,144,118,20,3)+mpRidge(134,284,112,20,3)+'"/>');
-  g.push('<path class="mp-river" d="M118,182C170,196 206,186 244,204C286,224 318,214 356,232C404,254 438,248 478,268C528,292 566,296 616,318"/>');
-  g.push('<path class="mp-river tb" d="M296,58C306,102 300,140 322,170C336,192 348,220 356,232"/>');
-  g.push('<ellipse class="mp-lake" cx="95" cy="414" rx="21" ry="10"/>');
-  g.push('<path class="mp-isle" d="M654,190q9,-5 14,2q-4,8 -13,5z"/><path class="mp-isle" d="M648,236q7,-4 11,2q-3,7 -11,4z"/>');
+  /* 山河：西边两道脊、横贯全境的一条大河与两支源流、西南一湖。
+     河从西界一直流到东湾出海口，跨几个省——真地图上的水系就是跨省的。 */
+  g.push('<path class="mp-ridge" d="'+mpRidge(92,128,46,13,3)+mpRidge(84,232,44,12,3)
+    +mpRidge(94,344,44,12,2)+mpRidge(428,112,40,12,2)+'"/>');
+  g.push('<path class="mp-river" d="M44,270C90,282 128,274 168,284C214,296 236,286 276,298'
+    +'C318,308 344,302 384,306C428,310 470,298 512,300C548,302 566,296 584,294"/>');
+  g.push('<path class="mp-river tb" d="M384,58C378,96 388,128 384,160C380,196 390,230 384,258C380,272 378,290 376,303"/>');
+  g.push('<path class="mp-river tb" d="M258,448C268,414 282,388 296,362C310,338 322,320 336,303"/>');
+  g.push('<ellipse class="mp-lake" cx="100" cy="414" rx="20" ry="10"/>');
   /* 流动线压在省名底下：线穿过哪一格都不要紧，字都在它上头 */
   g.push(mapFlowSvg(here));
   /* 选中项：朱线勾边，压在省份之上 */
@@ -47049,9 +47242,9 @@ function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
       g.push('<rect class="mp-plate" x="'+(c[0]-w/2).toFixed(1)+'" y="'+(c[1]-16).toFixed(1)+'" width="'+w+'" height="25" rx="5" pointer-events="none"/>');
       g.push('<text class="mp-name pick" x="'+c[0]+'" y="'+(c[1]+2)+'" text-anchor="middle">'+esc(p.n)+'</text>');
     }else{
-      g.push('<text class="mp-name" x="'+c[0]+'" y="'+(c[1]+1)+'" text-anchor="middle" fill="'+ink+'">'+esc(p.n)+'</text>');
+      g.push('<text class="mp-name" x="'+c[0]+'" y="'+(c[1]+1)+'" text-anchor="middle" fill="'+ink+'" stroke="'+bd.c+'">'+esc(p.n)+'</text>');
     }
-    g.push('<text class="mp-cap" x="'+c[0]+'" y="'+(c[1]+19)+'" text-anchor="middle" fill="'+ink+'">'
+    g.push('<text class="mp-cap" x="'+c[0]+'" y="'+(c[1]+19)+'" text-anchor="middle" fill="'+ink+'" stroke="'+bd.c+'">'
       +esc(p.kind==="capital"?"中枢":p.cap)+'</text>');
     if(isHere){
       g.push('<circle class="mp-here-dot" cx="'+c[0]+'" cy="'+(c[1]+34)+'" r="4.6" pointer-events="none"/>');
@@ -53307,7 +53500,18 @@ function annalsHtml(){
     }).join("");
     return '<div style="margin:14px 0 6px"><div style="font-size:15px;font-weight:700;color:var(--navy);border-left:3px solid var(--pine);padding-left:8px">'+y+' 年</div>'
       +rows+'</div>';
-  }).join(""):'<div class="empty">编年史还是空的 —— 过完第一年就会在这里落第一页。</div>';
+  }).join(""):(function(){
+    var lg=Object.keys(ANNALS_KINDS).map(function(k){
+      return '<span class="an-lg"><i style="background:'+(kindCls[k]||"#27384B")+'"></i>'+ANNALS_KINDS[k]+'</span>';
+    }).join("");
+    var skel=[["政事","pol","72%"],["经济","econ","88%"],["人事","hr","56%"]].map(function(r){
+      return '<div class="an-skel-r"><span class="an-skel-k" style="color:'+kindCls[r[1]]+'">'+r[0]+'</span>'
+        +'<span class="an-skel-l" style="width:'+r[2]+'"></span></div>';
+    }).join("");
+    return '<div class="an-empty"><div class="an-legend">'+lg+'</div>'
+      +'<div class="an-skel"><div class="an-skel-h">第 1 年 · 待落笔</div>'+skel+'</div>'
+      +'<div class="an-note">编年史还是空的 —— 过完第一年就会在这里落第一页。</div></div>';
+  })();
   return '<div class="screen"><div class="screen-in">'
     +screenTop("国家编年史","一年一页 · 政事 / 经济 / 人事 / 派系 / 旧事 · 共 "+(G.annals||[]).length+" 条",
       '<button class="icon-btn" onclick="closeScreen()">返回</button>')
