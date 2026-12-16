@@ -12713,293 +12713,6 @@ function nationalPopLive(){
   return Math.round(s*10)/10;
 }
 
-/* ---------- 10 个省级区域（含首都特区） ----------
-   x0/y0/x1/y1 为示意地图上的布局框，运行时按固定种子抖动成有机轮廓。
-   布局：左列=西部三省，中列=北部/首都/中部/江澜省，右列=东部三省。
-   gdp/pop 是开局基准值；地图底色与榜单一律读 regionGdp()/regionPop() 的当年值。 */
-var MAP_REGIONS=[
- /* 中列（4 格，纵向最完整：北 → 首都 → 中 → 江澜） */
- {k:"beiyuan",  n:"北原省", dir:"北",   x0:235,y0:14, x1:445,y1:118,
-  gdp:25600,pop:3180, cap:"原州市", tone:"重工业与能源基地，转型包袱重"},
- {k:"zhongjing",n:"中京市", dir:"中北", x0:235,y0:128,x1:445,y1:232, kind:"capital",
-  gdp:42600,pop:2280, cap:"中京市", tone:"首都特区，中央机关所在地"},
- {k:"zhongzhou",n:"中州省", dir:"中",   x0:235,y0:242,x1:445,y1:346,
-  gdp:34500,pop:4080, cap:"郑原市", tone:"人口大省，农业与制造并重"},
- {k:"jianglan", n:"江澜省", dir:"中南", x0:235,y0:356,x1:445,y1:460,
-  gdp:38200,pop:4210, cap:"江阳市", tone:"山水相间、城乡并重"},
- /* 左列（西部 3 格） */
- {k:"xichuan",  n:"西川省", dir:"西北", x0:30, y0:14, x1:215,y1:146,
-  gdp:22100,pop:2950, cap:"川阳市", tone:"资源型省份，转型压力大"},
- {k:"yunling",  n:"云岭省", dir:"西",   x0:30, y0:162,x1:215,y1:294,
-  gdp:31400,pop:3860, cap:"岭州市", tone:"山区省份，交通是最大瓶颈"},
- {k:"nanze",    n:"南泽省", dir:"西南", x0:30, y0:310,x1:215,y1:442,
-  gdp:29500,pop:3640, cap:"泽州市", tone:"水网密布，生态屏障与粮食主产区"},
- /* 右列（东部 3 格） */
- {k:"donghai",  n:"东海省", dir:"东北", x0:465,y0:14, x1:650,y1:146,
-  gdp:46800,pop:4420, cap:"海陵市", tone:"沿海经济第一大省，外贸与制造双强"},
- {k:"haiyun",   n:"海云省", dir:"东",   x0:465,y0:162,x1:650,y1:294,
-  gdp:18700,pop:2140, cap:"云港市", tone:"海岛省份，旅游与渔业为主"},
- {k:"lingnan",  n:"岭南省", dir:"东南", x0:465,y0:310,x1:650,y1:442,
-  gdp:40300,pop:4520, cap:"梧江市", tone:"开放前沿，民营经济活跃"}
-];
-
-/* ---------- 县区 / 地市 经济人口数据 ----------
-   自洽约束：12 个县区合计 = 临川市；11 个地市合计 = 江澜省。
-   临川市 4180 亿 / 486 万人；江澜省 38200 亿 / 4210 万人。 */
-var COUNTY_ECON={
- "青溪县":    {gdp:386,pop:47.5},
- "临江县":    {gdp:452,pop:53.2},
- "白水县":    {gdp:268,pop:38.6},
- "和顺县":    {gdp:341,pop:44.1},
- "东岭县":    {gdp:238,pop:33.8},
- "梅溪县":    {gdp:407,pop:49.9},
- "石鼓县":    {gdp:221,pop:31.4},
- "云台县":    {gdp:310,pop:40.6},
- "南屏县":    {gdp:199,pop:28.2},
- "双桥区":    {gdp:556,pop:60.3},
- "平安县":    {gdp:288,pop:37.1},
- "临川经开区":{gdp:514,pop:21.3}
-};
-var CITY_ECON={
- "临川市":{gdp:4180,pop:486,cap:false},
- "河阳市":{gdp:3920,pop:452,cap:false},
- "明州市":{gdp:3460,pop:398,cap:false},
- "青州市":{gdp:2980,pop:342,cap:false},
- "雁城市":{gdp:2640,pop:305,cap:false},
- "江阳市":{gdp:5240,pop:468,cap:true},   /* 江澜省省会 */
- "梧山市":{gdp:2380,pop:276,cap:false},
- "南陵市":{gdp:3120,pop:356,cap:false},
- "白沙市":{gdp:2860,pop:329,cap:false},
- "云中市":{gdp:4210,pop:438,cap:false},
- "新丰市":{gdp:3210,pop:360,cap:false}
-};
-/* 首都与省会名录：地图打点用 */
-function provinceCapital(k){
-  var p=MAP_REGIONS.filter(function(x){return x.k===k;})[0];
-  return p?p.cap:"";
-}
-function isProvincialCapital(cityName){
-  return MAP_REGIONS.some(function(p){return p.cap===cityName;});
-}
-/* 玩家的属地链条（用于面包屑展示），随职务层级变化 */
-function geoChain(){
-  if(!G)return [WORLD.town,WORLD.county,WORLD.city,WORLD.province,GEO_COUNTRY];
-  var t=ROLES[G.rank].tier;
-  if(t==="town")  return [WORLD.town,WORLD.county,WORLD.city,WORLD.province,GEO_COUNTRY];
-  if(t==="county")return [WORLD.county,WORLD.city,WORLD.province,GEO_COUNTRY];
-  if(t==="city")  return [WORLD.city,WORLD.province,GEO_COUNTRY];
-  if(t==="prov")  return [WORLD.province,GEO_COUNTRY];
-  return [rolePlace(G.rank),"中京市",GEO_COUNTRY];
-}
-/* 该省在全国人口中的名次（按当前值） */
-function provPopRank(k){
-  var arr=MAP_REGIONS.slice().sort(function(a,b){return regionPop(b.k)-regionPop(a.k);});
-  for(var i=0;i<arr.length;i++)if(arr[i].k===k)return i+1;
-  return 0;
-}
-
-/* ---------- 地图几何：共边网格 ----------
-   先把全国的边界和省内分界拆成"缝"：四条南北向的竖缝 + 每列自己的东西向横缝。
-   相邻两省引用同一条横缝（一个正着走、一个反着走），所以它们的界址是同一条线 ——
-   图上不会出现省份互相不挨着、中间露出底色的情况。
-   竖缝上的取点用线性插值，横缝的端点因此一定落在竖缝上，三岔口自然对齐。
-   东岸那一缝是照着真地图的样子手描的：北头一个海岬，中段一处深湾两处半岛，
-   南边一路收进东南角——有湾有岬，海岸线才不像块切好的板。 */
-var GEO_VS=[
- /* 西界（陆上边界） */
- [[78,30],[58,64],[44,112],[60,168],[40,222],[56,278],[38,330],[54,384],[44,432],[66,460]],
- /* 西列 | 中列 */
- [[232,30],[220,84],[238,140],[222,196],[240,252],[226,308],[238,364],[222,420],[234,452]],
- /* 中列 | 东列 */
- [[424,30],[438,88],[420,144],[436,200],[418,256],[434,312],[420,368],[436,422],[424,452]],
- /* 东岸（海岸线）：岬—湾—岬—半岛—湾—半岛，收进东南角 */
- [[596,28],[622,40],[630,54],[620,74],[612,92],[596,104],[584,116],[590,132],[600,144],
-  [622,158],[636,168],[642,192],[648,224],[638,238],[622,248],[606,258],[594,268],
-  [586,284],[582,300],[600,314],[616,322],[624,332],[634,348],[642,366],[636,380],
-  [630,396],[612,410],[594,422],[578,436],[560,450]]
-];
-/* 每列的东西向分界（自上而下）。三列的行数不同，交界处自然形成 T 字岔口。 */
-var GEO_ROWS=[[46,176,306,436],[32,124,226,334,448],[42,168,302,448]];
-/* 省 → [列, 行] */
-var GEO_MESH={xichuan:[0,0],yunling:[0,1],nanze:[0,2],
-  beiyuan:[1,0],zhongjing:[1,1],zhongzhou:[1,2],jianglan:[1,3],
-  donghai:[2,0],haiyun:[2,1],lingnan:[2,2]};
-
-function _seamAt(vs,y){
-  if(y<=vs[0][1])return [vs[0][0],y];
-  for(var i=1;i<vs.length;i++){
-    if(y<=vs[i][1]){
-      var a=vs[i-1],b=vs[i],t=(y-a[1])/(b[1]-a[1]||1);
-      return [a[0]+(b[0]-a[0])*t,y];
-    }
-  }
-  return [vs[vs.length-1][0],y];
-}
-function _seamClip(vs,y0,y1){
-  var out=[_seamAt(vs,y0)];
-  for(var i=0;i<vs.length;i++)if(vs[i][1]>y0&&vs[i][1]<y1)out.push([vs[i][0],vs[i][1]]);
-  out.push(_seamAt(vs,y1));
-  return out;
-}
-var _geoHCache={};
-function _geoH(col,i){
-  var k=col+":"+i;
-  if(_geoHCache[k])return _geoHCache[k];
-  var a=_seamAt(GEO_VS[col],GEO_ROWS[col][i]),b=_seamAt(GEO_VS[col+1],GEO_ROWS[col][i]);
-  var r=new RNG(4711+col*131+i*977),pts=[a],n=7,y=GEO_ROWS[col][i];
-  for(var j=1;j<n;j++){
-    var t=j/n;
-    pts.push([Math.round(a[0]+(b[0]-a[0])*t),Math.round(y+r.range(-6,6))]);
-  }
-  pts.push(b);
-  _geoHCache[k]=pts;
-  return pts;
-}
-function _regionPoly(col,row){
-  var R=GEO_ROWS[col],yt=R[row],yb=R[row+1];
-  var top=_geoH(col,row),bot=_geoH(col,row+1);
-  var right=_seamClip(GEO_VS[col+1],yt,yb),left=_seamClip(GEO_VS[col],yt,yb);
-  return top.concat(right.slice(1)).concat(bot.slice().reverse().slice(1)).concat(left.slice().reverse().slice(1,-1));
-}
-/* 边界直接走折线：测绘出来的界线本来就带棱角，
-   再用二次曲线一抹圆，省界就成了拼图的花瓣，反而假。 */
-function _geoPath(pts){
-  var n=pts.length,d="M"+pts[0][0]+","+pts[0][1];
-  for(var i=1;i<n;i++)d+="L"+pts[i][0]+","+pts[i][1];
-  return d+"Z";
-}
-function _geoCentroid(pts){
-  var x=0,y=0;pts.forEach(function(p){x+=p[0];y+=p[1];});
-  return [x/pts.length,y/pts.length];
-}
-/* 预计算：每个区域的轮廓、路径、中心点（世界地图每局相同） */
-var GEO_SHAPES={};
-MAP_REGIONS.forEach(function(p){
-  var m=GEO_MESH[p.k]||[1,1];
-  var pts=_regionPoly(m[0],m[1]);
-  GEO_SHAPES[p.k]={pts:pts,d:_geoPath(pts),c:_geoCentroid(pts),col:m[0],row:m[1]};
-});
-/* 全国陆地轮廓：把每个省再描一遍宽边，拼成一块不透气的大陆底 */
-var GEO_LAND_PATH=MAP_REGIONS.map(function(p){return GEO_SHAPES[p.k].d;}).join(" ");
-
-/* ---------- 富裕分档 ----------
-   入局页的难度标签和地图底色必须同一个口径：不能图上看着深、字上写着穷。
-   分档阈值与 startHtml 的 diffTxt 一致（1.08 / 0.97 / 0.92）。
-   色阶按图册的路子压了饱和度：深的不发黑、浅的不刺眼，叠字都压得住。 */
-var GEO_BANDS=[
-  {min:1.08,c:"#74907E",n:"富庶地区",ink:"#F7F3E7"},
-  {min:0.97,c:"#9DB29D",n:"发展平稳",ink:"#1F2F39"},
-  {min:0.92,c:"#C8CBAE",n:"欠发达地区",ink:"#1F2F39"},
-  {min:0,   c:"#E4DBC2",n:"贫困地区",ink:"#1F2F39"}
-];
-function econBand(idx){
-  for(var i=0;i<GEO_BANDS.length;i++)if(idx>=GEO_BANDS[i].min)return GEO_BANDS[i];
-  return GEO_BANDS[GEO_BANDS.length-1];
-}
-function regionBand(k){return econBand(homeEconIndex(k));}
-
-/* 按 GDP 得到全国省级排名（1 = 最高，按当前值） */
-function provGdpRank(k){
-  var arr=MAP_REGIONS.slice().sort(function(a,b){return regionGdp(b.k)-regionGdp(a.k);});
-  for(var i=0;i<arr.length;i++)if(arr[i].k===k)return i+1;
-  return 0;
-}
-function regionByKey(k){return MAP_REGIONS.filter(function(x){return x.k===k;})[0];}
-/* 玩家当前所处的区域 key：从乡镇到主政一省都还在本省那一格，
-   进了中枢才挪到中京。以前省一级也算落首都，图上把"你在这里"
-   钉在你并不管的那块地上。口径与图上那条履历线共用 regionKeyOfRank。 */
-function playerRegionKey(){return regionKeyOfRank(G.rank);}
-
-/* ============================================================
-   十一·C、逐级下钻用的当年属地账
-   ------------------------------------------------------------
-   地图上从省一路点到乡镇，每一格都得有数。玩家自己那条链直接读榜单
-   （一年年演进的活账）；别省、别市、别县没有榜，就按它上级当年的总数
-   等比折回来。于是省 = Σ市、市 = Σ县、县 = Σ乡 在任意一局、任意一年都成立，
-   点开哪一格都对得上账 —— 否则"全国地图能下钻"就只是一张画。
-   ============================================================ */
-/* 把一份名录等比折到给定的总数上；取整的零头补给最大那一格，合计才一分不差。 */
-function scaleTo(list,tg,tp){
-  var g=0,q=0,big=null;
-  (list||[]).forEach(function(e){
-    g+=e.gdp;q+=e.pop;
-    if(e.gdp>0&&(!big||e.gdp>big.gdp))big=e;
-  });
-  if(!big||!(g>0)||!(q>0)||!(tg>0))return (list||[]).slice();
-  var kg=tg/g,kq=(tp>0&&q>0)?tp/q:kg,dg=0,dq=0;
-  var out=list.map(function(e){
-    var o=deep(e);
-    o.gdp=Math.round(e.gdp*kg*100)/100;o.pop=Math.round(e.pop*kq*100)/100;
-    dg+=o.gdp;dq+=o.pop;return o;
-  });
-  var hit=out.filter(function(e){return e.n===big.n;})[0];
-  if(hit){
-    hit.gdp=Math.round((hit.gdp+(tg-dg))*100)/100;
-    hit.pop=Math.round((hit.pop+(tp-dq))*100)/100;
-  }
-  return out;
-}
-function attachTier(list,tier){
-  list.forEach(function(e){e.tier=tier;});
-  return list;
-}
-/* 一个省当年的地市名录。entry 存在 = 这一行就在榜单上（有主官、有综合分）。 */
-function liveCitiesOf(k){
-  if(G&&G.juris&&G.juris.city&&k===WORLD.home)
-    return attachTier(G.juris.city.list.map(function(e){
-      return {n:e.name,gdp:e.gdp,pop:e.pop,entry:e};
-    }),"city");
-  return attachTier(scaleTo(citiesOfProvince(k),regionGdp(k),regionPop(k)),"city");
-}
-function cityEconLive(k,cityName){
-  var cs=liveCitiesOf(k),i;
-  for(i=0;i<cs.length;i++)if(cs[i].n===cityName)return cs[i];
-  return {n:cityName,gdp:0,pop:0};
-}
-function liveCountiesOf(k,cityName){
-  if(G&&G.juris&&G.juris.county&&k===WORLD.home&&cityName===WORLD.city)
-    return attachTier(G.juris.county.list.map(function(e){
-      return {n:e.name,gdp:e.gdp,pop:e.pop,entry:e};
-    }),"county");
-  var c=cityEconLive(k,cityName);
-  return attachTier(scaleTo(countiesOfCity(k,cityName),c.gdp,c.pop),"county");
-}
-function countyEconLive(k,cityName,countyName){
-  var cs=liveCountiesOf(k,cityName),i;
-  for(i=0;i<cs.length;i++)if(cs[i].n===countyName)return cs[i];
-  return {n:countyName,gdp:0,pop:0};
-}
-function liveTownsOf(k,cityName,countyName){
-  var ts=townsOfCounty(k,cityName,countyName);
-  if(G&&G.juris&&G.juris.town&&k===WORLD.home&&cityName===WORLD.city&&countyName===WORLD.county)
-    return attachTier(G.juris.town.list.map(function(e){
-      var t=null;ts.forEach(function(x){if(x.n===e.name)t=x;});
-      return {n:e.name,gdp:e.gdp,pop:e.pop,form:t?t.form:townFormOf(e.name),
-        seat:t?!!t.seat:false,entry:e};
-    }),"town");
-  var cty=countyEconLive(k,cityName,countyName);
-  return attachTier(scaleTo(ts,cty.gdp,cty.pop),"town");
-}
-function townEconLive(k,cityName,countyName,townName){
-  var ts=liveTownsOf(k,cityName,countyName),i;
-  for(i=0;i<ts.length;i++)if(ts[i].n===townName)return ts[i];
-  return {n:townName,gdp:0,pop:0};
-}
-/* 下钻的下一级：给出这一格的孩子（带 GDP / 人口 / 建制 / 是否在榜上）。 */
-function mapChildren(sel){
-  var k=sel.k;
-  if(!sel.city)return liveCitiesOf(k);
-  if(!sel.county)return liveCountiesOf(k,sel.city);
-  if(!sel.town)return liveTownsOf(k,sel.city,sel.county);
-  return [];
-}
-/* 本级在上级里的位次（按 GDP） */
-function siblingRank(list,name){
-  var arr=(list||[]).slice().sort(function(a,b){return b.gdp-a.gdp;});
-  for(var i=0;i<arr.length;i++)if(arr[i].n===name)return i+1;
-  return 0;
-}
-
 /* ============================================================
    十四·B、国家级内容（中央部委 / 政务院）
    只在 tier = nation / state 时可用
@@ -44045,406 +43758,6 @@ function originPickHtml(hk){
 }
 
 /* ============================================================
-   二十五·C、定地：省 › 市 › 县 › 乡镇，一级一级点下去
-   ------------------------------------------------------------
-   CK3 那套选点好在哪：地图能点，点下去就换一层，且每一层都当场告诉你
-   "这块地值多少、你排第几"。我们没有真实经纬度，也就不假装有 ——
-   按行政区划图的规矩，把上一级那块地按钱切成方块：
-     方块面积 = 本市/本县/本乡的 GDP
-     方块底色 = 人均相对本父级均值（沿用地图那四档色）
-   左边一列市、中一列县区、右一列乡镇，点到哪一格，上面的方块就切成那一级的孩子。
-   起点只允许落在县区与乡镇两层 —— 这与层级图上"市省中央是封住的台座"同一口径。
-   ============================================================ */
-var _placeSel={city:null,county:null,town:null};
-function resetPlaceSel(){_placeSel={city:null,county:null,town:null};}
-function drillCityOf(k){
-  var cs=citiesOfProvince(k),hit=null;
-  cs.forEach(function(c){if(_placeSel.city===c.n)hit=c.n;});
-  return hit||defaultCityOf(k);
-}
-function drillCountyOf(k,city){
-  var cts=countiesOfCity(k,city),hit=null;
-  cts.forEach(function(e){if(_placeSel.county===e.n)hit=e.n;});
-  if(hit)return hit;
-  return (city===defaultCityOf(k))?genLocalNames(k).county:cts[0].n;
-}
-function drillTownOf(k,city,county){
-  var ts=townsOfCounty(k,city,county),hit=null;
-  ts.forEach(function(t){if(_placeSel.town===t.n)hit=t.n;});
-  if(hit)return hit;
-  if(city===defaultCityOf(k)&&county===genLocalNames(k).county)return genLocalNames(k).town;
-  return ts[0].n;
-}
-function pickDrillCity(nm){_placeSel={city:nm,county:null,town:null};render();}
-function pickDrillCounty(nm){
-  _placeSel={city:drillCityOf(_homePick),county:nm,town:null};render();
-}
-function pickDrillTown(nm){
-  _placeSel={city:drillCityOf(_homePick),county:drillCountyOf(_homePick,drillCityOf(_homePick)),town:nm};
-  render();
-}
-/* 起点落在哪一层，取决于选的那条履历：乡镇基层要钻到乡，县机关到县就停 */
-function drillDepth(){
-  var n=originNode(_originPick);
-  return (n&&n.band==="county")?2:3;
-}
-/* 交给 applyHome 的那份选择：多出来的一律砍掉，免得县级的履历带着一个乡镇走 */
-function placeSelFor(k){
-  var d=drillDepth();
-  var city=drillCityOf(k),county=drillCountyOf(k,city);
-  if(d<=2)return {city:city,county:county,town:null};
-  return {city:city,county:county,town:drillTownOf(k,city,county)};
-}
-/* ---------- 下钻图：砖排辖区图 ----------
-   真辖区图靠三条：一块挨一块、界是两家共用的，行与行错缝砌，界线带手抖的折角。
-   做法与全国图同一套——先钉横埂（每行一道，行行错缝），再钉竖缝（缝在上下两头
-   各钉一点，中间抖两下），格子取围合的折线。相邻两块引用同一条缝，
-   拼起来不漏缝，三岔口自然对齐。块面宽度随经济量走（GDP 开三次方压差距），
-   穷县富县在图上是一眼能看出来的大小差，而不是一模一样的小方块。 */
-function pdEdgeY(seed,x0,x1,y,amp){
-  var n=Math.max(2,Math.round(Math.abs(x1-x0)/70)),r=new RNG(seed),pts=[];
-  for(var i=0;i<=n;i++){
-    var t=i/n;
-    pts.push([x0+(x1-x0)*t,(i===0||i===n)?y:y+r.range(-amp,amp)]);
-  }
-  return pts;
-}
-function pdEdgeX(seed,y0,y1,xa,xb,amp){
-  var n=3,r=new RNG(seed),pts=[];
-  for(var i=0;i<=n;i++){
-    var t=i/n,x=(i===0)?xa:((i===n)?xb:xa+(xb-xa)*t+r.range(-amp,amp));
-    pts.push([x,y0+(y1-y0)*t]);
-  }
-  return pts;
-}
-function pdAtX(pts,x){
-  for(var i=1;i<pts.length;i++){
-    var a=pts[i-1],b=pts[i];
-    if(x<=b[0]){var t=(x-a[0])/((b[0]-a[0])||1);return a[1]+(b[1]-a[1])*t;}
-  }
-  return pts[pts.length-1][1];
-}
-function pdAtY(pts,y){
-  for(var i=1;i<pts.length;i++){
-    var a=pts[i-1],b=pts[i];
-    if(y<=b[1]){var t=(y-a[1])/((b[1]-a[1])||1);return a[0]+(b[0]-a[0])*t;}
-  }
-  return pts[pts.length-1][0];
-}
-function pdSampX(pts,xa,xb,n){
-  var o=[];
-  for(var i=0;i<=n;i++){var x=xa+(xb-xa)*i/n;o.push([x,pdAtX(pts,x)]);}
-  return o;
-}
-function pdSampY(pts,ya,yb,n){
-  var o=[];
-  for(var i=0;i<=n;i++){var y=ya+(yb-ya)*i/n;o.push([pdAtY(pts,y),y]);}
-  return o;
-}
-function pdPolyStr(pts){
-  var d="";
-  for(var i=0;i<pts.length;i++)
-    d+=(i?"L":"M")+pts[i][0].toFixed(1)+","+pts[i][1].toFixed(1);
-  return d+"Z";
-}
-function pdBrickCells(tl){
-  var n=tl.length,out=[];
-  if(!n)return out;
-  var m=5,x0=m,x1=PD_W-m,y0=m,y1=PD_H-m;
-  var seed=strHash("brick|"+tl.map(function(e){return e.t.n;}).join("|"));
-  var rows=Math.max(1,Math.min(3,Math.round(Math.sqrt(n*(PD_H/PD_W))*1.3)));
-  if(rows>n)rows=n;
-  var base=Math.floor(n/rows),rem=n%rows,off=seed%rows,counts=[];
-  for(var r=0;r<rows;r++)
-    counts.push(base+((((r-off+rows)%rows)<rem)?1:0));
-  /* 横埂：上下两条贴着图框，中间几道抖着走 */
-  var ybs=[pdEdgeY(seed+1,x0,x1,y0,0)];
-  for(var r=1;r<rows;r++)
-    ybs.push(pdEdgeY(seed+3+r*7,x0,x1,y0+(y1-y0)*r/rows,6));
-  ybs.push(pdEdgeY(seed+2,x0,x1,y1,0));
-  var idx=0;
-  for(var r=0;r<rows;r++){
-    var cnt=counts[r],items=tl.slice(idx,idx+cnt);idx+=cnt;
-    var top=ybs[r],bot=ybs[r+1];
-    var ws=items.map(function(e){return Math.pow(Math.max(e.t.gdp||0,1),0.33);});
-    var sum=ws.reduce(function(a,b){return a+b;},0)||1;
-    var xt=[x0],acc=x0;
-    for(var j=0;j<cnt-1;j++){acc+=(x1-x0)*ws[j]/sum;xt.push(acc);}
-    xt.push(x1);
-    var rr=new RNG(seed+101+r*17);
-    var xb=xt.map(function(x,j){return (j===0||j===cnt)?x:x+rr.range(-9,9);});
-    var bounds=[];
-    for(var j=0;j<=cnt;j++){
-      var xa=xt[j],xbj=xb[j],ya=pdAtX(top,xa),yb=pdAtX(bot,xbj);
-      if(j===0)bounds.push([[x0,ya],[x0,yb]]);
-      else if(j===cnt)bounds.push([[x1,ya],[x1,yb]]);
-      else bounds.push(pdEdgeX(seed+211+r*37+j,ya,yb,xa,xbj,6));
-    }
-    for(var j=0;j<cnt;j++){
-      var L=bounds[j],R=bounds[j+1],Lp=L.length,Rp=R.length;
-      var nT=Math.max(1,Math.round((R[0][0]-L[0][0])/85));
-      var topPts=pdSampX(top,L[0][0],R[0][0],nT);
-      var botPts=pdSampX(bot,R[Rp-1][0],L[Lp-1][0],nT);
-      var rightPts=pdSampY(R,R[0][1],R[Rp-1][1],2);
-      var leftPts=pdSampY(L,L[Lp-1][1],L[0][1],2);
-      var poly=topPts.concat(rightPts.slice(1)).concat(botPts.slice(1))
-        .concat(leftPts.slice(1,-1));
-      var bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;
-      poly.forEach(function(p){
-        if(p[0]<bx0)bx0=p[0];if(p[0]>bx1)bx1=p[0];
-        if(p[1]<by0)by0=p[1];if(p[1]>by1)by1=p[1];
-      });
-      out.push({t:items[j].t,x:bx0,y:by0,w:bx1-bx0,h:by1-by0,pts:poly,d:pdPolyStr(poly)});
-    }
-  }
-  return out;
-}
-function pcOf(e){return (e.pop>0)?e.gdp/e.pop:0;}
-function pdCellFill(e,mean){
-  return econBand(mean>0&&pcOf(e)>0?pcOf(e)/mean:1);
-}
-var PD_W=680,PD_H=178;
-/* 一格辖区：够宽就横排写名字，太窄就竖排一个字一个字码下去；
-   实在码不下就留白——名字在下面名单里，写个序号反倒被当成地名。
-   part：下钻图上分两遍画 —— 先铺底（plate），地貌与线走完，再压字（mark）。
-   一条弧线从格心穿过去时，名字永远在它上头，读得清才谈得上比较大小。 */
-function pdCellSvg(c,fn,selName,part){
-  var cx=(c.x+c.w/2).toFixed(1);
-  var on=(c.t.n===selName),bd=c.t.band,nm=c.t.n||"";
-  var mk="";
-  if(c.w>=52&&c.h>=26)
-    mk+='<text class="pd-t" x="'+cx+'" y="'+(c.y+c.h/2+(c.t.seat?-1:3.5)).toFixed(1)
-      +'" fill="'+bd.ink+'" stroke="'+bd.c+'" text-anchor="middle">'+esc(nm)+'</text>';
-  else if(c.w>=17&&nm&&c.h>=nm.length*12+6){
-    var vs="";
-    for(var i=0;i<nm.length;i++)
-      vs+='<tspan x="'+cx+'" dy="'+(i?12:0)+'">'+esc(nm.charAt(i))+'</tspan>';
-    mk+='<text class="pd-tv" x="'+cx+'" y="'+(c.y+(c.h-nm.length*12)/2+9).toFixed(1)
-      +'" fill="'+bd.ink+'" stroke="'+bd.c+'" text-anchor="middle">'+vs+'</text>';
-  }
-  if(c.w>=52&&c.h>=40&&(c.t.seat||c.t.tag))
-    mk+='<rect class="pd-seat" x="'+(c.x+c.w/2-3).toFixed(1)+'" y="'+(c.y+c.h/2+5).toFixed(1)
-      +'" width="6" height="6" rx="1"/>';
-  if(c.t.projN&&c.w>=24&&c.h>=18){
-    var pw=Math.min(36,10+String(c.t.projN).length*7);
-    mk+='<g class="pd-proj" pointer-events="none"><title>你名下的在建项目：'+c.t.projN+' 条</title>'
-      +'<rect x="'+(c.x+c.w-pw-3).toFixed(1)+'" y="'+(c.y+3).toFixed(1)+'" width="'+pw.toFixed(1)+'" height="13" rx="3"/>'
-      +'<text x="'+(c.x+c.w-pw/2-3).toFixed(1)+'" y="'+(c.y+12.4).toFixed(1)+'" text-anchor="middle">工 '+c.t.projN+'</text></g>';
-  }
-  if(c.t.facN&&c.w>=30&&c.h>=20){
-    var fl="设 "+c.t.facN+(c.t.facB?(" · 建 "+c.t.facB):"");
-    var fw=Math.min(58,8+fl.length*7.2);
-    mk+='<g class="pd-fac'+(c.t.facB?" on":"")+'" pointer-events="none">'
-      +'<title>'+esc(nm+'：公共设施 '+c.t.facN+' 处'+(c.t.facB?('，在建 '+c.t.facB+' 处'):''))+'</title>'
-      +'<rect x="'+(c.x+3).toFixed(1)+'" y="'+(c.y+c.h-16).toFixed(1)+'" width="'+fw.toFixed(1)+'" height="13" rx="3"/>'
-      +'<text x="'+(c.x+3+fw/2).toFixed(1)+'" y="'+(c.y+c.h-6.6).toFixed(1)+'" text-anchor="middle">'+esc(fl)+'</text></g>';
-  }
-  /* 字那一层也带一份 title：徽标（工地/设施）压在字上，
-     找"哪一格挂着工地"的探针得从同一处读得到地名。 */
-  var ttl='<title>'+esc(nm+' · GDP '+fmtGdp(c.t.gdp)+' · 人均 '+Math.round(pcOf(c.t)*10)/10)
-    +(c.t.tag?(' · '+c.t.tag):(c.t.seat?' · 城关所在':''))+(on?' · 已选':'')+'</title>';
-  if(part==="mark")
-    return '<g class="pd-cell'+(on?" on":"")+'" pointer-events="none">'+ttl+mk+'</g>';
-  return '<g class="pd-cell'+(on?" on":"")+'" onclick="'+fn+'(\''+esc(nm)+'\')">'
-    +ttl+'<path class="pd-plate" d="'+c.d+'" fill="'+bd.c+'"/>'+(part==="plate"?"":mk)+'</g>';
-}
-/* 下钻图的地貌：按这一层的地名定下一条河、一丛山、一汪水。
-   压得很淡——要的是"这是块地方"，不是风景画；名字与线都压在它上面。 */
-function pdTerrainSvg(cells){
-  if(!cells.length)return "";
-  var seed=strHash("terr|"+cells.map(function(c){return c.t.n;}).join("|"));
-  var r=new RNG(seed),g=[],W=PD_W,H=PD_H;
-  var y0=r.range(54,92),y1=r.range(96,136);
-  var xm=r.range(260,420);
-  g.push('<path class="pd-river" d="M-4,'+y0+'C'+r.range(100,180)+','+(y0+r.range(-24,24))
-    +' '+r.range(240,330)+','+(y1+r.range(-20,30))+' '+xm+','+y1
-    +'C'+r.range(500,560)+','+(y1+r.range(-18,26))+' 620,'+(y0+r.range(-10,20))+' 684,'+r.range(70,120)+'"/>');
-  g.push('<path class="pd-river tb" d="M'+r.range(150,240)+',-4C'+r.range(170,280)+','+r.range(30,60)
-    +' '+r.range(200,280)+','+r.range(60,90)+' '+xm+','+y1+'"/>');
-  var lx=r.range(0,1)?r.range(46,120):r.range(560,620);
-  g.push('<ellipse class="pd-lake" cx="'+lx+'" cy="'+(r.range(146,160))+
-    '" rx="'+r.range(16,26)+'" ry="'+r.range(8,12)+'"/>');
-  var hx=r.range(0,1)?r.range(40,110):r.range(570,640);
-  g.push('<path class="pd-hill" d="'+mpRidge(hx,r.range(30,60),r.range(34,52),r.range(10,14),2)
-    +mpRidge(hx+r.range(-30,30),r.range(120,150),r.range(30,46),r.range(9,13),2)+'"/>');
-  return '<g class="pd-terr" pointer-events="none">'+g.join("")+'</g>';
-}
-/* 摊派图的一层：块面 ≈ 本级 GDP，底色 = 人均相对本级均值。
-   入局选点与全国地图下钻共用，两边同一口径。 */
-function pdCells(items){
-  var mean=0,nn=0;
-  items.forEach(function(e){if(pcOf(e)>0){mean+=pcOf(e);nn++;}});
-  mean=nn?mean/nn:0;
-  return pdBrickCells(items.map(function(e){return {t:{n:e.n,gdp:e.gdp,pop:e.pop,pc:pcOf(e),
-    seat:!!e.seat,form:e.form,tag:e.tag,band:pdCellFill(e,mean)}};}));
-}
-/* ---------- 摊派图上的线：你这一格 + 上级那一格到你这一格 ----------
-   只在源头找得到的那两层画：省内那一层有省会，乡里那一层有城关；
-   市与县之间那一层，市委大院落在哪一个县，名录里没有 ——
-   没有名录就不拿猜的画一条实线。 */
-function pdSelfName(d){return d===1?WORLD.city:(d===2?WORLD.county:WORLD.town);}
-function pdCellPt(c){return [c.x+c.w/2,c.y+c.h/2];}
-function pdSeatPair(cells,d){
-  var sn=pdSelfName(d),self=null,src=null;
-  cells.forEach(function(c){
-    if(c.t.n===sn)self=c;
-    if(d===1&&c.t.tag==="省会")src=c;
-    if(d===3&&c.t.seat)src=c;
-  });
-  return {self:self,src:src};
-}
-/* 四角压一道墨：档案里"就看这一页"的那副角标 */
-function pdCornerTicks(c){
-  var m=2.6,x=c.x+m,y=c.y+m,w=Math.max(c.w-m*2,4),h=Math.max(c.h-m*2,4);
-  if(w<14||h<12)return "";
-  var t=Math.max(3.4,Math.min(7.5,w/3,h/3)),g=[];
-  [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(function(p){
-    g.push('<path d="M'+(p[0]+p[2]*t).toFixed(1)+','+p[1].toFixed(1)+'H'+p[0].toFixed(1)
-      +'V'+(p[1]+p[3]*t).toFixed(1)+'"/>');
-  });
-  return '<g class="pd-tick" pointer-events="none">'+g.join("")+'</g>';
-}
-function pdFlowPlan(cells,d){
-  var p={self:null,src:null,fund:0};
-  if(!d||!G||!G.juris)return p;
-  var o=pdSeatPair(cells,d);
-  if(!o.self)return p;
-  p.self=o.self;
-  if(o.src&&o.src!==o.self)p.src=o.src;
-  if(!p.src)return p;
-  var mean=0,n=0;
-  cells.forEach(function(c){if(c.t.pc>0){mean+=c.t.pc;n++;}});
-  mean=n?mean/n:0;
-  var me=(o.self.t.pc||0),ratio=mean>0&&me>0?me/mean:1;
-  if(Math.abs(ratio-1)>=0.06)p.fund=ratio>1?ratio:-ratio;
-  return p;
-}
-/* 公文压在弧线上的那几个字：国名去掉，剩下的才是这份文件叫什么。
-   整份标题往图上写会横穿两格，头六个字又会把「景明共和国任命…」截成半句话。 */
-function docShort(f){
-  var s=String(f||"");
-  if(typeof GEO_COUNTRY!=="undefined"&&s.indexOf(GEO_COUNTRY)===0)s=s.slice(GEO_COUNTRY.length);
-  return s.slice(0,6)||"公文";
-}
-var PD_CAP="块面 ≈ 本级 GDP · 底色 = 人均相对同级均值";
-/* 读法那一句挪到图例行末尾：写在图里会压住最右下那一格的名字 */
-function pdCapSpan(cap){return cap?'<span class="pd-cap">'+esc(cap)+'</span>':'';}
-function pdFlowHtml(cells,d){
-  var p=pdFlowPlan(cells,d);
-  if(!p.self)return "";
-  var g=[pdCornerTicks(p.self)];
-  if(!p.src)return g.join("");
-  var A=pdCellPt(p.src),S=pdCellPt(p.self);
-  /* 一、公文：上级机关那一格 → 你这一格（虚朱，与全国图同一支笔）。
-     字压在这条线靠发文的这一头（t=0.3），让开格名与另一条标签。 */
-  g.push('<path class="mp-case" d="'+mpArc(A,S,15)+'"/><path class="mp-doc" d="'+mpArc(A,S,15)+'"/>');
-  g.push(mpArrowHead(A,S,15,"mp-doc-head"));
-  var ap=(G.appointments||[]),rec=ap.length?ap[ap.length-1]:null;
-  var q=mpArcPt(A,S,15,0.3);
-  g.push('<text class="mp-flow-lbl doc" x="'+mpN(q[0])+'" y="'+mpN(q[1]-4)+'">'
-    +esc(rec?docShort(rec.file):"公文")+'</text>');
-  /* 二、资源：这一格人均高于本级均值就往上进，低于就往下拨。
-     字压在靠收钱的那一头（t=0.7），与公文一字一头，互不叠。 */
-  if(p.fund){
-    var from=p.fund>0?S:A,to=p.fund>0?A:S;
-    var dd=mpArc(from,to,-15);
-    g.push('<path class="mp-case" d="'+dd+'"/>');
-    g.push('<path class="mp-fund" stroke-width="'
-      +(1.6+Math.min(2.2,(Math.abs(p.fund)-1)*3)).toFixed(2)+'" d="'+dd+'"/>');
-    g.push(mpArrowHead(from,to,-15,"mp-fund-head"));
-    var m=mpArcPt(from,to,-15,0.7);
-    g.push('<text class="mp-flow-lbl fund" x="'+mpN(m[0])+'" y="'+mpN(m[1]+9)+'">'
-      +(p.fund>0?"净上解":"净补助")+'</text>');
-  }
-  return '<g class="mp-flow" pointer-events="none">'+g.join("")+'</g>';
-}
-/* 摊派图下面的图例：画了几条说几条，没画的不占一行 */
-function pdFlowLegend(cells,d){
-  var p=pdFlowPlan(cells,d);
-  if(!p.self)return "";
-  var out=['<span><i class="lg-tick"></i>你任职的那一格</span>'];
-  if(p.src){
-    out.push('<span><i class="lg-doc"></i>公文 · 从'+(d===1?"省委":"县委")+'那一格过来</span>');
-    if(p.fund)out.push('<span><i class="lg-fund"></i>资源 · '+(p.fund>0?"往上进":"往下拨")+'</span>');
-  }
-  return out.join("");
-}
-/* ctx 只带一件事：现在摊开的是第几层（1=地市 2=县区 3=乡镇）。
-   入局那两屏没有它 —— 那时还没有履历，图上不该有你的线。 */
-function placeMapSvg(cells,fn,selName,ctx){
-  var W=PD_W,H=PD_H,dd=(ctx&&ctx.d)||0;
-  var g=['<rect class="pd-bed" x="0" y="0" width="'+W+'" height="'+H+'" rx="10"/>'];
-  /* 三层画法：铺底 → 地貌与线 → 字。弧线、河道穿过哪一格都不要紧，格名压在最上头。 */
-  cells.forEach(function(c){g.push(pdCellSvg(c,fn,selName,"plate"));});
-  if(cells.length>1)g.push(pdTerrainSvg(cells));
-  if(dd){
-    g.push(pdFlowHtml(cells,dd));
-    cells.forEach(function(c){g.push(pdCellSvg(c,fn,selName,"mark"));});
-  }else{
-    cells.forEach(function(c){g.push(pdCellSvg(c,fn,selName,"mark"));});
-    /* 入局那一屏没有「上级那一格 → 你这一格」两条线可画，压角就交给选中那一格：
-       全国图、下钻图、选点页从此同一副角标，都指着你要去报到的地方。 */
-    cells.forEach(function(c){if(c.t.n===selName)g.push(pdCornerTicks(c));});
-  }
-  return '<div class="map-wrap"><svg class="map-svg place-drill" viewBox="0 0 '+W+' '+H+'"'
-    +' preserveAspectRatio="xMidYMid meet" role="img" aria-label="属地辖区图：块面按本级 GDP 摊开，'
-    +'底色是人均相对本父级均值">'+g.join("")+'</svg></div>';
-}
-/* 一列候选：名字 + 人均条 + 位次，选中的一行高亮 */
-function pdColHtml(title,items,selName,fn,rankNote){
-  var mean=0,n=0;
-  items.forEach(function(e){if(pcOf(e)>0){mean+=pcOf(e);n++;}});
-  mean=n?mean/n:0;
-  var byPc=items.slice().sort(function(a,b){return pcOf(b)-pcOf(a);});
-  var rows=items.map(function(e,i){
-    var rank=1;for(var j=0;j<byPc.length;j++){if(byPc[j].n===e.n)rank=j+1;}
-    var bd=econBand(mean>0&&pcOf(e)>0?pcOf(e)/mean:1);
-    var pct=mean>0?clamp(pcOf(e)/mean,0,1.9)/1.9*100:50;
-    var tip=e.n+' · GDP '+fmtGdp(e.gdp)+' · 人均 '+Math.round(pcOf(e)*10)/10
-      +(e.seat?' · 城关所在':'')+(e.n===selName?' · 已选':'');
-    return '<button class="pd-row'+(e.n===selName?" on":"")+'" title="'+esc(tip)+'"'
-      +' onclick="'+fn+'(\''+esc(e.n)+'\')">'
-      +'<span class="pd-name"><b>'+esc(e.n)+'</b>'+(e.tag?'<em class="pd-seat-t">'+esc(e.tag)+'</em>':(e.seat?'<em class="pd-seat-t">城关</em>':""))+'</span>'
-      +'<span class="pd-meter"><b style="width:'+pct.toFixed(1)+'%;background:'+bd.c+'"></b></span>'
-      +'<span class="pd-rank">'+rank+'<small>/'+items.length+'</small></span>'
-      +'</button>';
-  }).join("");
-  return '<div class="pd-col"><div class="pd-col-h">'+esc(title)
-    +'<span>'+esc(rankNote||"")+'</span></div>'
-    +(items.length?'<div class="pd-rows">'+rows+'</div>'
-      :'<div class="pd-rows pd-empty">这一级还没有可点的地方。</div>')
-    +'</div>';
-}
-function placeDrillHtml(k){
-  var d=drillDepth();
-  var city=drillCityOf(k),county=drillCountyOf(k,city),town=drillTownOf(k,city,county);
-  var cs=citiesOfProvince(k),cts=countiesOfCity(k,city),ts=townsOfCounty(k,city,county);
-  /* 上面的方块切的是"你现在要点的那一层" */
-  var target=(d<=2)?{items:cts,fn:"pickDrillCounty",sel:county}
-                  :{items:ts,fn:"pickDrillTown",sel:town};
-  var cells=pdCells(target.items);
-  var crumbs=[esc((regionByKey(k)||{n:"本省"}).n)];
-  crumbs.push('<button class="'+(city?"on":"")+'" onclick="pickDrillCity(\''+esc(city)+'\')">'+esc(city)+'</button>');
-  /* 面包屑上已选的一律走"定下来了"的样式，只有最深处那一格是朱线：那才是你要去报到的地方 */
-  if(d>=2)crumbs.push('<button class="on" onclick="pickDrillCounty(\''+esc(county)+'\')">'+esc(county)+'</button>');
-  if(d>=3)crumbs.push('<button class="cur" onclick="pickDrillTown(\''+esc(town)+'\')">'+esc(town)+'</button>');
-  return '<div class="pd">'
-    +'<div class="pd-crumb"><span class="pd-cv">'+crumbs.join('<i>›</i>')+'</span>'
-      +'<span class="pd-tip">'+(d<=2?'县级起点：点到县（区）为止，报到那天你在县直机关。'
-        :'乡级起点：一路点到乡镇（街道），报到那天你就要去那个院子上班。')+'</span></div>'
-    +placeMapSvg(cells,target.fn,target.sel)
-    +'<div class="map-legend"><span><i class="lg-tick"></i>压角的这一格 · 报到去处</span>'+pdCapSpan(PD_CAP)+'</div>'
-    +mapFileBar((regionByKey(k)||{n:""}).n,"")
-    +'<div class="pd-cols">'
-      +pdColHtml("地市",cs,city,"pickDrillCity","按人均排序")
-      +(d>=2?pdColHtml(city+" · 县区",cts,county,"pickDrillCounty","县区综合排名"):"")
-      +(d>=3?pdColHtml(county+" · 乡镇街道",ts,town,"pickDrillTown","乡级位次"):"")
-    +'</div>'
-    +'<div class="map-note">城关那一格人多钱密，出了城关就是另一副样子。</div>'
-    +'</div>';
-}
-
-/* ============================================================
    二十五·D、论来路：档案上「出身」那一栏怎么写你
    ------------------------------------------------------------
    与贰的分工要一眼分得开：贰定的是"从哪一级、哪一块地起步、之前过了几年"，
@@ -46982,469 +46295,6 @@ function rankHtml(){
     +screenTop(rankTierLabel(v)+"排名",esc(rankScopeOf(board))+' · '+absYear()+'年 · 每年更新一次',
       '<button class="icon-btn" onclick="closeScreen()">返回</button>')
     +'<div class="screen-body">'+body+'</div></div></div>';
-}
-
-/* ============================================================
-   二十八·B、渲染 · 全国地图（一路往里点）
-   ------------------------------------------------------------
-   与入局那张图共用一套部件：同一份地名、同一套摊派方块、同一条人均底色口径。
-   入局是"挑一处落下去"，这一屏是"一处一处看进去"——
-   同一格点下去，两边看到的是同一个地方、同一本账。
-   ============================================================ */
-function mpStar(x,y,s){
-  var p=[];
-  for(var i=0;i<10;i++){
-    var a=-Math.PI/2+i*Math.PI/5,rr=(i%2===0)?s:s*0.44;
-    p.push((x+Math.cos(a)*rr).toFixed(1)+","+(y+Math.sin(a)*rr).toFixed(1));
-  }
-  return "M"+p.join("L")+"Z";
-}
-/* 山：一排人字脊线，用来标西部的高地 */
-function mpRidge(cx,cy,w,h,n){
-  var d="",step=w/n;
-  for(var i=0;i<n;i++){
-    var x=cx-w/2+i*step+step/2, top=cy-h*(i%2?0.34:0.5);
-    d+="M"+(x-step*0.5).toFixed(1)+","+(cy+h*0.3).toFixed(1)
-      +"L"+x.toFixed(1)+","+top.toFixed(1)
-      +"L"+(x+step*0.5).toFixed(1)+","+(cy+h*0.3).toFixed(1);
-  }
-  return d;
-}
-/* ---------- 图上的三条线：干部流动 · 公文往来 · 资源进出 ----------
-   三条线全部从已有的账里推，一个新字段都不加：
-   履历表给出省的那几站，任命文件上那一行发文机关给出这纸文从哪儿寄出，
-   本省人均与全国均值的差给出钱往哪个方向走。
-   推不出来的就不画 —— 一条没有来由的线，比图上一片空白更糟。 */
-function mpN(v){return (Math.round(fin(v,0)*10)/10).toFixed(1);}
-function mpArcCtrl(p0,p1,bow){
-  var dx=p1[0]-p0[0],dy=p1[1]-p0[1],L=Math.sqrt(dx*dx+dy*dy)||1;
-  return [(p0[0]+p1[0])/2-dy/L*bow,(p0[1]+p1[1])/2+dx/L*bow];
-}
-function mpArc(p0,p1,bow){
-  var c=mpArcCtrl(p0,p1,bow);
-  return "M"+mpN(p0[0])+","+mpN(p0[1])+"Q"+mpN(c[0])+","+mpN(c[1])+" "+mpN(p1[0])+","+mpN(p1[1]);
-}
-function mpArcMid(p0,p1,bow){
-  var c=mpArcCtrl(p0,p1,bow);
-  return [0.25*p0[0]+0.5*c[0]+0.25*p1[0],0.25*p0[1]+0.5*c[1]+0.25*p1[1]];
-}
-/* 弧线上任意一点（二次贝塞尔）：标签不再一律钉在正中 ——
-   正中恰好压在某一格的名字上，公文与资源两条又常常同处一格。 */
-function mpArcPt(p0,p1,bow,t){
-  var c=mpArcCtrl(p0,p1,bow),u=1-t;
-  return [u*u*p0[0]+2*u*t*c[0]+t*t*p1[0],u*u*p0[1]+2*u*t*c[1]+t*t*p1[1]];
-}
-/* 箭头压在终点：沿曲线在终点那一段的切线摆一个小三角，不另外算方向 */
-function mpArrowHead(p0,p1,bow,cls){
-  var c=mpArcCtrl(p0,p1,bow),dx=p1[0]-c[0],dy=p1[1]-c[1],L=Math.sqrt(dx*dx+dy*dy)||1;
-  dx=dx/L;dy=dy/L;
-  var s=7.2,wx=-dy*s*0.62,wy=dx*s*0.62,bx=p1[0]-dx*s*0.3,by=p1[1]-dy*s*0.3;
-  return '<path class="'+cls+'" d="M'+mpN(p1[0]+dx*s)+','+mpN(p1[1]+dy*s)
-    +'L'+mpN(bx+wx)+','+mpN(by+wy)+'L'+mpN(bx-wx)+','+mpN(by-wy)+'Z"/>';
-}
-/* 履历落在哪一省：从乡镇到主政一省都在本省这一格，进了部委才挪到中枢 */
-function regionKeyOfRank(rank){
-  var t=(ROLES[rank]||ROLES[0]).tier;
-  return (t==="nation"||t==="state")?"zhongjing":(WORLD.home||"jianglan");
-}
-/* 一个区域的落笔点：首都落在那颗星上，其余落在省名上方那一片空地 ——
-   线与名字都压在格子里，错开三十来像素才两样都读得清。 */
-function mpAnchor(k){
-  var sh=GEO_SHAPES[k];if(!sh)return null;
-  var p=regionByKey(k);
-  return [sh.c[0],sh.c[1]-((p&&p.kind==="capital")?27:33)];
-}
-/* 履历上的跨省站点：同省之内的连升不算一站，只留下换省那一次 */
-function careerStops(){
-  var out=[];
-  ((G&&G.history)||[]).forEach(function(h){
-    var k=regionKeyOfRank(fin(h.rank,0));
-    if(out.length&&out[out.length-1].k===k)return;
-    out.push({k:k,y:absYearOf(h.year)});
-  });
-  return out;
-}
-function mapFlowPlan(here){
-  var p={career:[],doc:null,fund:null};
-  if(!G||!G.juris||!here||!GEO_SHAPES[here])return p;
-  var ap=(G.appointments||[]),rec=ap.length?ap[ap.length-1]:null;
-  var stops=careerStops();
-  if(stops.length>1)p.career=stops;
-  if(here==="zhongjing")return p;   /* 人已在中枢：公文与属地资金都不再是两头 */
-  /* 公文线只有中枢发文的那一纸才从中京起笔；省委市委发的那些走下面那一层的图 */
-  if(rec&&/中央|全国/.test(String(rec.src||"")))p.doc={file:String(rec.file||"公文"),y:absYearOf(rec.year)};
-  var po=regionPop(here),NP=nationalPopLive();
-  var me=po>0?regionGdp(here)/po:0,np=NP>0?nationalGdpLive()/NP:0;
-  var ratio=np>0&&me>0?me/np:1;
-  if(Math.abs(ratio-1)>=0.06)p.fund={up:ratio>1,ratio:ratio};
-  return p;
-}
-function mapFlowSvg(here){
-  var p=mapFlowPlan(here),cen=mpAnchor("zhongjing"),loc=mpAnchor(here);
-  if(!cen||!loc)return "";
-  var g=[];
-  if(p.fund){
-    var from=p.fund.up?loc:cen,to=p.fund.up?cen:loc;
-    var w=(1.6+Math.min(2.2,Math.abs(p.fund.ratio-1)*3)).toFixed(2),d=mpArc(from,to,106);
-    g.push('<path class="mp-case" d="'+d+'"/><path class="mp-fund" stroke-width="'+w+'" d="'+d+'"/>');
-    g.push(mpArrowHead(from,to,106,"mp-fund-head"));
-    var mf=mpArcMid(from,to,106);
-    g.push('<text class="mp-flow-lbl fund" x="'+mpN(mf[0])+'" y="'+mpN(mf[1])+'">'
-      +(p.fund.up?"净上解":"净补助")+'</text>');
-  }
-  if(p.doc){
-    var dd=mpArc(cen,loc,-106);
-    g.push('<path class="mp-case" d="'+dd+'"/><path class="mp-doc" d="'+dd+'"/>');
-    g.push(mpArrowHead(cen,loc,-106,"mp-doc-head"));
-    var md=mpArcMid(cen,loc,-106);
-    g.push('<text class="mp-flow-lbl doc" x="'+mpN(md[0])+'" y="'+mpN(md[1])+'">'
-      +esc(docShort(p.doc.file))+'</text>');
-  }
-  if(p.career.length>1){
-    var pts=p.career.map(function(s){return mpAnchor(s.k)||loc;});
-    var cd="M"+mpN(pts[0][0])+","+mpN(pts[0][1]);
-    for(var i=1;i<pts.length;i++)cd+="L"+mpN(pts[i][0])+","+mpN(pts[i][1]);
-    g.push('<path class="mp-case wide" d="'+cd+'"/><path class="mp-career" d="'+cd+'"/>');
-    g.push(mpArrowHead(pts[pts.length-2],pts[pts.length-1],0,"mp-career-head"));
-    p.career.forEach(function(s,i){
-      g.push('<circle class="mp-career-dot" cx="'+mpN(pts[i][0])+'" cy="'+mpN(pts[i][1])+'" r="3.4"/>');
-      g.push('<text class="mp-flow-lbl" x="'+mpN(pts[i][0]+7)+'" y="'+mpN(pts[i][1]-3)+'">'+s.y+'</text>');
-    });
-  }
-  /* 没线可画就交白卷：吐一个空的 <g> 出去，自检台会当"这屏跑出了线"来读。 */
-  if(!g.length)return "";
-  return '<g class="mp-flow" pointer-events="none">'+g.join("")+'</g>';
-}
-/* 图下面那一行图例：画了几条线就说几条，没画的不占格子 */
-function mapFlowLegend(here){
-  var p=mapFlowPlan(here),out=[];
-  if(p.career.length>1)out.push('<span><i class="lg-career"></i>干部流动 · 边上是用到哪一年</span>');
-  if(p.doc)out.push('<span><i class="lg-doc"></i>公文 · 中枢发到你这一省的那一纸</span>');
-  if(p.fund)out.push('<span><i class="lg-fund"></i>资源 · 本省与中枢之间的钱往'+(p.fund.up?"上":"下")+'</span>');
-  if(!out.length&&here!=="zhongjing")out.push('<span>这一层眼下没有要走的线与文</span>');
-  return out.join("");
-}
-/* 右下角压一枚印：图也是档案的一页，画完了要落印。
-   海面那一角本来空着，线与字都不过那里。 */
-function mpSealSvg(){
-  return '<g class="mp-seal" transform="translate(651,431) rotate(-7) scale(1.55) translate(-12,-12)"'
-    +' pointer-events="none">'+MARK_SHAPES+'</g>';
-}
-/* 底色深浅 = 富裕分档（与入局页的难度标签同一口径） */
-/* ---------- 工地落图：只挂玩家实际辖区，不猜乡镇 ----------
-   项目本身没有经纬度，但它归谁管是明确的：干部在省里，工地就记在省这一格；
-   在地市/县/乡镇，记在对应的那一级。图上只报"在建几条"，不虚构地点。 */
-function projGeoSite(){
-  if(!G||!G.juris||typeof WORLD==="undefined")return null;
-  var t=(ROLES[G.rank]||ROLES[0]).tier;
-  var site={k:playerRegionKey(),city:null,county:null,town:null};
-  if(t==="prov"||t==="state"||t==="nation")return site;
-  site.city=WORLD.city;
-  if(t==="city")return site;
-  site.county=WORLD.county;
-  if(t==="county")return site;
-  site.town=WORLD.town;
-  return site;
-}
-function projActiveCount(){
-  var n=0;
-  ((G&&G.projects)||[]).forEach(function(p){if(p&&!p.done)n++;});
-  return n;
-}
-function projBadgeSvg(k){
-  var site=projGeoSite(),n=projActiveCount();
-  if(!site||site.k!==k||!n)return "";
-  var sh=GEO_SHAPES[k],c=sh&&sh.c;
-  if(!c)return "";
-  var label="工地 "+n,w=label.length*10+16;
-  var x=Math.min(c[0]+30,680-10-w),y=c[1]-24;
-  return '<g class="mp-proj" pointer-events="none"><title>你名下的在建项目：'+n+' 条，挂在'+esc(regionByKey(k).n)+'</title>'
-    +'<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="17" rx="4"/>'
-    +'<text x="'+(x+w/2).toFixed(1)+'" y="'+(y+12).toFixed(1)+'" text-anchor="middle">'+label+'</text></g>';
-}
-/* 下钻图上把同一个数压在对应那一格：省层压地市、市层压县区、县层压乡镇 */
-function pdMarkProjects(cells,d){
-  var site=projGeoSite(),n=projActiveCount();
-  if(!site||!n)return 0;
-  var target=d===1?site.city:(d===2?site.county:(d===3?site.town:null));
-  if(!target)return 0;
-  var hit=0;
-  cells.forEach(function(c){if(c.t&&c.t.n===target){c.t.projN=n;hit=n;}});
-  return hit;
-}
-/* 海面只铺在东边：先按海岸线勾出海域，再沿边铺一层深色 ——
-   靠岸一圈浅、往外一层深，真实的海图就是这么分层的。
-   西边与北边留纸底：那边是邻国的地，图册上不画别人的界。 */
-function mpCoast(){
-  var pts=GEO_VS[3],d="M"+pts[0][0]+","+pts[0][1];
-  for(var i=1;i<pts.length;i++)d+="L"+pts[i][0]+","+pts[i][1];
-  return d+"L676,480L676,0Z";
-}
-function mpWavePath(){
-  var d="";
-  for(var y=58;y<=446;y+=26){
-    if(y>210&&y<282)continue;   /* 给"东外海"三个字留一段空海面 */
-    var x0=_seamAt(GEO_VS[3],y)[0]+15;
-    for(var x=x0;x<=664;x+=22)d+="M"+x.toFixed(0)+","+y+"q5,-3 10,0";
-  }
-  return d;
-}
-function mpGraticule(){
-  var d="";
-  for(var x=20;x<676;x+=44)d+="M"+x+",0V480";
-  for(var y=20;y<480;y+=44)d+="M0,"+y+"H680";
-  return d;
-}
-function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
-  var here=hereKey||playerRegionKey();
-  var pick=pickKey||"";
-  var fn=clickFn||"mapPick";
-  var lbl=hereLabel||"你在这里";
-  var g=[];
-  g.push('<rect class="mp-paper" x="0" y="0" width="680" height="480" rx="10"/>');
-  g.push('<path class="mp-grat" d="'+mpGraticule()+'"/>');
-  var coast=mpCoast();
-  g.push('<path class="mp-sea" d="'+coast+'"/>');
-  g.push('<path class="mp-sea-deep" d="'+coast+'" transform="translate(11,0)"/>');
-  g.push('<path class="mp-wave" d="'+mpWavePath()+'"/>');
-  g.push('<text class="mp-sea-lbl" x="663" y="246" text-anchor="middle" transform="rotate(90 663 246)">东外海</text>');
-  /* 陆地底：整体描一道宽边，各省的填充盖住内侧，只留外缘 —— 国界就这么出来 */
-  g.push('<path class="mp-land" d="'+GEO_LAND_PATH+'"/>');
-  g.push('<path class="mp-isle" d="M650,190q7,-5 12,1q-3,8 -11,6z"/>'
-    +'<path class="mp-isle" d="M641,325q6,-4 10,1q-3,7 -9,5z"/>'
-    +'<path class="mp-isle" d="M601,449q6,-4 11,1q-3,7 -10,5z"/>');
-  MAP_REGIONS.forEach(function(p){
-    var sh=GEO_SHAPES[p.k];
-    g.push('<path class="mp-reg" d="'+sh.d+'" fill="'+regionBand(p.k).c+'"'
-      +' onclick="'+fn+'(\''+p.k+'\')"><title>'+esc(p.n)+' · '+esc(regionBand(p.k).n)+'</title></path>');
-  });
-  /* 山河：西边两道脊、横贯全境的一条大河与两支源流、西南一湖。
-     河从西界一直流到东湾出海口，跨几个省——真地图上的水系就是跨省的。 */
-  g.push('<path class="mp-ridge" d="'+mpRidge(92,128,46,13,3)+mpRidge(84,232,44,12,3)
-    +mpRidge(94,344,44,12,2)+mpRidge(428,112,40,12,2)+'"/>');
-  g.push('<path class="mp-river" d="M44,270C90,282 128,274 168,284C214,296 236,286 276,298'
-    +'C318,308 344,302 384,306C428,310 470,298 512,300C548,302 566,296 584,294"/>');
-  g.push('<path class="mp-river tb" d="M384,58C378,96 388,128 384,160C380,196 390,230 384,258C380,272 378,290 376,303"/>');
-  g.push('<path class="mp-river tb" d="M258,448C268,414 282,388 296,362C310,338 322,320 336,303"/>');
-  g.push('<ellipse class="mp-lake" cx="100" cy="414" rx="20" ry="10"/>');
-  /* 流动线压在省名底下：线穿过哪一格都不要紧，字都在它上头 */
-  g.push(mapFlowSvg(here));
-  /* 选中项：朱线勾边，压在省份之上 */
-  var ps=GEO_SHAPES[pick];
-  if(ps)g.push('<path class="mp-pick-line" d="'+ps.d+'" pointer-events="none"/>');
-  MAP_REGIONS.forEach(function(p){
-    var sh=GEO_SHAPES[p.k],bd=regionBand(p.k),c=sh.c;
-    var isPick=(p.k===pick),isHere=(p.k===here),ink=bd.ink;
-    if(p.kind==="capital")g.push('<path class="mp-star" d="'+mpStar(c[0],c[1]-27,7.2)+'" pointer-events="none"/>');
-    else g.push('<circle class="mp-capdot" cx="'+c[0]+'" cy="'+(c[1]-27)+'" r="3.6" pointer-events="none"/>');
-    if(isPick){
-      var w=p.n.length*15+24;
-      g.push('<rect class="mp-plate" x="'+(c[0]-w/2).toFixed(1)+'" y="'+(c[1]-16).toFixed(1)+'" width="'+w+'" height="25" rx="5" pointer-events="none"/>');
-      g.push('<text class="mp-name pick" x="'+c[0]+'" y="'+(c[1]+2)+'" text-anchor="middle">'+esc(p.n)+'</text>');
-    }else{
-      g.push('<text class="mp-name" x="'+c[0]+'" y="'+(c[1]+1)+'" text-anchor="middle" fill="'+ink+'" stroke="'+bd.c+'">'+esc(p.n)+'</text>');
-    }
-    g.push('<text class="mp-cap" x="'+c[0]+'" y="'+(c[1]+19)+'" text-anchor="middle" fill="'+ink+'" stroke="'+bd.c+'">'
-      +esc(p.kind==="capital"?"中枢":p.cap)+'</text>');
-    if(isHere){
-      g.push('<circle class="mp-here-dot" cx="'+c[0]+'" cy="'+(c[1]+34)+'" r="4.6" pointer-events="none"/>');
-      g.push('<text class="mp-here-lbl" x="'+(c[0]+10)+'" y="'+(c[1]+38)+'">'+esc(lbl)+'</text>');
-    }
-  });
-  g.push(projBadgeSvg(here));
-  g.push(mpSealSvg());
-  g.push('<rect class="mp-frame" x="4" y="4" width="672" height="472" rx="8"/>');
-  return '<div class="map-wrap"><svg class="map-svg" viewBox="0 0 680 480" preserveAspectRatio="xMidYMid meet"'
-    +' role="img" aria-label="虚构世界示意地图，非真实地图">'+g.join("")+'</svg></div>';
-}
-/* 分档图例：色块 + 档位，入局页和全国地图共用 */
-function mapBandLegend(){
-  return GEO_BANDS.slice().reverse().map(function(b){
-    return '<span><i style="background:'+b.c+'"></i>'+esc(b.n)+'</span>';
-  }).join("");
-}
-
-/* ---------- 走到哪一层：视图状态 ----------
-   d=0 整幅全国 · d=1 省内看地市 · d=2 市内看县区 · d=3 县内看乡镇（街道）。
-   只存"看到了哪一格"，不存任何事实，读老档没有它就从全国那层重新点开。 */
-function mapSelGet(){
-  if(!G.mapSel||!G.mapSel.k||!regionByKey(G.mapSel.k))
-    G.mapSel={k:playerRegionKey(),d:0,city:null,county:null,town:null};
-  var s=G.mapSel;
-  if(typeof s.d!=="number")s.d=0;
-  return s;
-}
-function mapPick(k){
-  if(!G)return;
-  G.mapSel={k:k,d:1,city:null,county:null,town:null};
-  save();render();
-}
-function mapGo(d){
-  var s=mapSelGet();
-  s.d=clamp(d,0,3);s.town=null;
-  if(s.d<2)s.county=null;
-  if(s.d<1)s.city=null;
-  if(s.d===0){G.mapSel=null;save();render();return;}
-  save();render();
-}
-function mapUp(){var s=mapSelGet();mapGo(s.town?2:s.d-1);}
-function mapEnterCity(n){var s=mapSelGet();s.city=n;s.county=null;s.town=null;s.d=2;save();render();}
-function mapEnterCounty(n){var s=mapSelGet();s.county=n;s.town=null;s.d=3;save();render();}
-function mapEnterTown(n){var s=mapSelGet();s.town=n;save();render();}
-function regionName(k){var p=regionByKey(k);return p?p.n:"";}
-/* 摊派图要的那一层：当前这一格的孩子；乡级到底，就摊它自己的兄弟给你看位置。 */
-function mapLayer(s){
-  if(s.d>=3)return {items:mapAnnotate(liveTownsOf(s.k,s.city,s.county),3),
-    fn:"mapEnterTown",cur:s.town||"",title:s.county+" · 乡镇（街道）",up:"mapEnterCounty"};
-  if(s.d===2)return {items:mapAnnotate(liveCountiesOf(s.k,s.city),2),
-    fn:"mapEnterCounty",cur:"",title:s.city+" · 县（区）",up:"mapEnterCity"};
-  if(s.d===1)return {items:mapAnnotate(liveCitiesOf(s.k),1),
-    fn:"mapEnterCity",cur:"",title:regionName(s.k)+" · 地市",up:"mapPick"};
-  return null;
-}
-/* 省会、乡级建制：名录只有名字与数字，图上的标记要当场补。 */
-function mapAnnotate(list,d){
-  list.forEach(function(e){
-    e.tag="";
-    if(d===1&&isProvincialCapital(e.n))e.tag="省会";
-    if(d===3){if(!e.form)e.form=townFormOf(e.n);if(e.seat&&!e.tag)e.tag="城关";}
-  });
-  return list;
-}
-/* 档号翻到眼前这一页：省卷按省的次序、市卷按这省的地市次序、县卷按这市的县区次序。
-   层级用一个字（国/省/市/县），落在图签上——你看到的是哪一页，号就对得上哪一页。 */
-function mapFileIdx(s){
-  function pos(list,v){
-    for(var i=0;i<list.length;i++){
-      var e=list[i];
-      if(e===v||(e&&(e.n===v||e.k===v)))return i+1;
-    }
-    return 1;
-  }
-  if(!s.d)return {w:GEO_COUNTRY,lv:"国",i:1};
-  if(s.d===1)return {w:regionName(s.k),lv:"省",i:pos(MAP_REGIONS,s.k)};
-  if(s.d===2)return {w:s.city,lv:"市",i:pos(liveCitiesOf(s.k),s.city)};
-  return {w:s.county,lv:"县",i:pos(liveCountiesOf(s.k,s.city),s.county)};
-}
-function mapCrumb(s){
-  var items=['<button class="'+(s.d===0?"cur":"")+'" onclick="mapGo(0)">全国</button>'];
-  if(s.d>=1)items.push('<button class="'+(s.d===1?"cur":"")+'" onclick="mapPick(\''+s.k+'\')">'+esc(regionName(s.k))+'</button>');
-  if(s.d>=2)items.push('<button class="'+(s.d===2&&!s.town?"cur":"")+'" onclick="mapEnterCity(\''+esc(s.city)+'\')">'+esc(s.city)+'</button>');
-  if(s.d>=3)items.push('<button class="'+(s.d===3&&!s.town?"cur":"")+'" onclick="mapEnterCounty(\''+esc(s.county)+'\')">'+esc(s.county)+'</button>');
-  if(s.town)items.push('<button class="cur" onclick="mapEnterTown(\''+esc(s.town)+'\')">'+esc(s.town)+'</button>');
-  return '<div class="pd-crumb"><span class="pd-cv">'+items.join('<i>›</i>')+'</span>'
-    +'<button class="btn ghost mp-up" onclick="mapUp()">退回上一级</button></div>';
-}
-function mpCell(k,v){
-  return '<div class="cell"><div class="k">'+esc(k)+'</div><div class="v">'+v+'</div></div>';
-}
-function pcTxt(e){return e.pop>0?((e.gdp/e.pop).toFixed(1)+"万"):"—";}
-/* 榜上那一行能给的信息：综合分、位次、主官。不在榜上的地方只有公报数字。 */
-function entryRows(entry){
-  if(!entry)return "";
-  var out="";
-  if(typeof entry.total==="number"&&entry.total>0)
-    out+=mpCell("综合分",esc(String(entry.total))+' <small>第 '+(entry.rank||"—")+'</small>');
-  var ch=entry.chiefId?findNpc(entry.chiefId):null;
-  if(ch)out+=mpCell("主官",esc(ch.name)+' <small>'+esc(ch.trait||"")+'</small>');
-  return out;
-}
-function herePill(entry,s){
-  if(!entry||!entry.self)return "";
-  if(entry.isNation)return '<span class="pill">你分管</span>';
-  if(entry.tier===boardKey())
-    return '<span class="pill b">'+(leadsLocalBoard()?"你主政":"你在这里")+'</span>';
-  return '<span class="pill">你的属地</span>';
-}
-/* 你现在站的这一格：说明 + 数字 + 往里走的入口 */
-function mapNodeHtml(s){
-  var bk=boardKey(),kv="",title="",pill="",note="";
-  if(s.d===0||!s.k)return "";
-  if(!s.city){
-    var p=regionByKey(s.k),pe=jurisRowOf("prov",p.n);
-    var rel=(s.k===G.home?"你的家乡省份":(p.kind==="capital"?"首都特区":"其他省份"));
-    pill='<span class="pill">'+esc(rel)+'</span>'+(pe&&pe.self?' <span class="pill b">你主政的省</span>':"");
-    title=esc(p.n);
-    kv=mpCell("GDP",esc(fmtGdp(regionGdp(s.k))))
-      +mpCell("全国名次",esc("第 "+provGdpRank(s.k)+" / "+MAP_REGIONS.length))
-      +mpCell("常住人口",esc(fmtPop(regionPop(s.k))))
-      +mpCell("人均 GDP",esc(regionPop(s.k)>0?((regionGdp(s.k)/regionPop(s.k)).toFixed(1)+"万"):"—"))
-      +entryRows(pe);
-    note=esc(p.tone)+'。省会 <b>'+esc(p.cap)+'</b>。';
-  }else if(!s.county){
-    var cs=mapAnnotate(liveCitiesOf(s.k),1),ci=null;
-    cs.forEach(function(e){if(e.n===s.city)ci=e;});
-    if(!ci)return "";
-    title=esc(ci.n);
-    pill=(isProvincialCapital(ci.n)?'<span class="pill">省会</span> ':'')
-      +(ci.entry&&ci.entry.self?'<span class="pill b">你在这里</span>':'');
-    kv=mpCell("GDP",esc(fmtGdp(ci.gdp)))
-      +mpCell("全省位次",esc("第 "+siblingRank(cs,ci.n)+" / "+cs.length))
-      +mpCell("常住人口",esc(fmtPop(ci.pop)))
-      +mpCell("人均 GDP",esc(pcTxt(ci)))
-      +entryRows(ci.entry);
-    note="往下点，看本市下辖的县区。";
-  }else if(!s.town){
-    var ct=mapAnnotate(liveCountiesOf(s.k,s.city),2),cn=null;
-    ct.forEach(function(e){if(e.n===s.county)cn=e;});
-    if(!cn)return "";
-    title=esc(cn.n);
-    pill=(cn.entry&&cn.entry.self)?'<span class="pill b">你在这里</span>':'';
-    kv=mpCell("GDP",esc(fmtGdp(cn.gdp)))
-      +mpCell("全市位次",esc("第 "+siblingRank(ct,cn.n)+" / "+ct.length))
-      +mpCell("常住人口",esc(fmtPop(cn.pop)))
-      +mpCell("人均 GDP",esc(pcTxt(cn)))
-      +entryRows(cn.entry);
-    note="往下点，看本县的乡镇（街道）。";
-  }else{
-    var ts=mapAnnotate(liveTownsOf(s.k,s.city,s.county),3),tn=null;
-    ts.forEach(function(e){if(e.n===s.town)tn=e;});
-    if(!tn)return "";
-    title=esc(tn.n);
-    pill='<span class="pill">'+esc(tn.form||"镇")+'</span>'
-      +(tn.seat?' <span class="pill y">城关所在</span>':'')
-      +(tn.entry&&tn.entry.self?' <span class="pill b">你在这里</span>':'');
-    kv=mpCell("GDP",esc(fmtGdp(tn.gdp)))
-      +mpCell("全县位次",esc("第 "+siblingRank(ts,tn.n)+" / "+ts.length))
-      +mpCell("常住人口",esc(fmtPop(tn.pop)))
-      +mpCell("人均 GDP",esc(pcTxt(tn)))
-      +entryRows(tn.entry);
-    note="乡级是最小的一格。";
-  }
-  var mine=(s.town&&s.town!==""&&s.town===WORLD.town&&bk==="town")
-        ||(!s.town&&s.county&&s.county===WORLD.county&&bk==="county")
-        ||(!s.county&&s.city&&s.city===WORLD.city&&bk==="city")
-        ||(!s.city&&regionName(s.k)===WORLD.province&&bk==="prov"&&!isNational());
-  var dims=(mine&&s.town&&bk==="town")?snapLocalDims():null;
-  var bar=dims?('<div class="sec-t" style="margin-top:12px">你这一级的考核态势</div>'
-    +RANK_DIM.map(function(d){
-      var v=dims[d.k];if(v===undefined)v=50;
-      var eff=d.neg?100-v:v,cls=eff>=60?"g":(eff>=42?"m":"b");
-      return '<div class="ps-row"><span class="ps-k">'+esc(d.n)+'</span>'
-        +'<div class="ps-bar"><i class="'+cls+'" style="width:'+Math.round(eff)+'%"></i></div>'
-        +'<span class="ps-v">'+Math.round(v)+'</span></div>';
-    }).join("")):"";
-  return '<div class="mp-info"><div class="sec-t">'+title+' '+pill+'</div>'
-    +'<div class="scene-text" style="font-size:13px">'+note+'</div>'
-    +'<div class="mp-kv">'+kv+'</div>'+bar+facPanelHtml(s)+'</div>';
-}
-function mapNationalTable(){
-  var gdpSorted=MAP_REGIONS.slice().sort(function(a,b){return regionGdp(b.k)-regionGdp(a.k);});
-  return gdpSorted.map(function(x,i){
-    var be=jurisRowOf("prov",x.n);
-    var tag=x.k===G.home?' <span class="pill b">你的省</span>':'';
-    return '<tr class="'+(G.mapSel&&G.mapSel.k===x.k?"me":"")+'">'
-      +'<td class="rk-no'+(i<3?" top":"")+'">'+(i+1)+'</td>'
-      +'<td><div class="rk-name">'+esc(x.n)+tag
-        +(x.kind==="capital"?' <span class="pill">首都</span>':"")+'</div>'
-      +'<div class="rk-chief">省会 '+esc(x.cap)+' · '+esc(x.dir)+'部</div></td>'
-      +'<td class="rk-gdp">'+esc(fmtGdp(regionGdp(x.k)))+'</td>'
-      +'<td class="rk-pop">'+esc(fmtPop(regionPop(x.k)))+'</td>'
-      +'<td class="rk-fac">'+hxProvFacCount(x.k)+' 处</td>'
-      +'<td class="rk-score">'+(be?be.total:"—")+'</td>'
-      +'<td><button class="btn ghost" onclick="mapPick(\''+x.k+'\')">进去看</button></td>'
-      +'</tr>';
-  }).join("");
 }
 
 /* ============================================================
@@ -75448,6 +74298,1170 @@ function debugCheckTrendLayer(){
 })();
 </script>
 <script id="hx-modules-begin">/* hx-build:auto — 由 _dev/build.mjs 生成，勿手改 */</script>
+<script data-build="world/map.js">
+/* ============================================================
+   世界与地图（由 index.html 原样迁出，_dev/build.mjs 内联）
+   ------------------------------------------------------------
+   ① 地理骨架与省级数据：GEO_VS/GEO_ROWS → GEO_SHAPES、贫富带、辖区取数；
+   ② 定地/下钻：砖排辖区图（自下而上按 GDP 摊块）；
+   ③ 全国地图屏：图册风渲染 + 逐级下钻 + 流向。
+   三块原来散在 index.html 三处，按运行期调用聚成一册；函数仍挂全局，
+   与旧标记同口径（_dev/build.mjs 注入在 </body> 前，boot 等 DOMContentLoaded）。
+   ============================================================ */
+/* ---------- 10 个省级区域（含首都特区） ----------
+   x0/y0/x1/y1 为示意地图上的布局框，运行时按固定种子抖动成有机轮廓。
+   布局：左列=西部三省，中列=北部/首都/中部/江澜省，右列=东部三省。
+   gdp/pop 是开局基准值；地图底色与榜单一律读 regionGdp()/regionPop() 的当年值。 */
+var MAP_REGIONS=[
+ /* 中列（4 格，纵向最完整：北 → 首都 → 中 → 江澜） */
+ {k:"beiyuan",  n:"北原省", dir:"北",   x0:235,y0:14, x1:445,y1:118,
+  gdp:25600,pop:3180, cap:"原州市", tone:"重工业与能源基地，转型包袱重"},
+ {k:"zhongjing",n:"中京市", dir:"中北", x0:235,y0:128,x1:445,y1:232, kind:"capital",
+  gdp:42600,pop:2280, cap:"中京市", tone:"首都特区，中央机关所在地"},
+ {k:"zhongzhou",n:"中州省", dir:"中",   x0:235,y0:242,x1:445,y1:346,
+  gdp:34500,pop:4080, cap:"郑原市", tone:"人口大省，农业与制造并重"},
+ {k:"jianglan", n:"江澜省", dir:"中南", x0:235,y0:356,x1:445,y1:460,
+  gdp:38200,pop:4210, cap:"江阳市", tone:"山水相间、城乡并重"},
+ /* 左列（西部 3 格） */
+ {k:"xichuan",  n:"西川省", dir:"西北", x0:30, y0:14, x1:215,y1:146,
+  gdp:22100,pop:2950, cap:"川阳市", tone:"资源型省份，转型压力大"},
+ {k:"yunling",  n:"云岭省", dir:"西",   x0:30, y0:162,x1:215,y1:294,
+  gdp:31400,pop:3860, cap:"岭州市", tone:"山区省份，交通是最大瓶颈"},
+ {k:"nanze",    n:"南泽省", dir:"西南", x0:30, y0:310,x1:215,y1:442,
+  gdp:29500,pop:3640, cap:"泽州市", tone:"水网密布，生态屏障与粮食主产区"},
+ /* 右列（东部 3 格） */
+ {k:"donghai",  n:"东海省", dir:"东北", x0:465,y0:14, x1:650,y1:146,
+  gdp:46800,pop:4420, cap:"海陵市", tone:"沿海经济第一大省，外贸与制造双强"},
+ {k:"haiyun",   n:"海云省", dir:"东",   x0:465,y0:162,x1:650,y1:294,
+  gdp:18700,pop:2140, cap:"云港市", tone:"海岛省份，旅游与渔业为主"},
+ {k:"lingnan",  n:"岭南省", dir:"东南", x0:465,y0:310,x1:650,y1:442,
+  gdp:40300,pop:4520, cap:"梧江市", tone:"开放前沿，民营经济活跃"}
+];
+
+/* ---------- 县区 / 地市 经济人口数据 ----------
+   自洽约束：12 个县区合计 = 临川市；11 个地市合计 = 江澜省。
+   临川市 4180 亿 / 486 万人；江澜省 38200 亿 / 4210 万人。 */
+var COUNTY_ECON={
+ "青溪县":    {gdp:386,pop:47.5},
+ "临江县":    {gdp:452,pop:53.2},
+ "白水县":    {gdp:268,pop:38.6},
+ "和顺县":    {gdp:341,pop:44.1},
+ "东岭县":    {gdp:238,pop:33.8},
+ "梅溪县":    {gdp:407,pop:49.9},
+ "石鼓县":    {gdp:221,pop:31.4},
+ "云台县":    {gdp:310,pop:40.6},
+ "南屏县":    {gdp:199,pop:28.2},
+ "双桥区":    {gdp:556,pop:60.3},
+ "平安县":    {gdp:288,pop:37.1},
+ "临川经开区":{gdp:514,pop:21.3}
+};
+var CITY_ECON={
+ "临川市":{gdp:4180,pop:486,cap:false},
+ "河阳市":{gdp:3920,pop:452,cap:false},
+ "明州市":{gdp:3460,pop:398,cap:false},
+ "青州市":{gdp:2980,pop:342,cap:false},
+ "雁城市":{gdp:2640,pop:305,cap:false},
+ "江阳市":{gdp:5240,pop:468,cap:true},   /* 江澜省省会 */
+ "梧山市":{gdp:2380,pop:276,cap:false},
+ "南陵市":{gdp:3120,pop:356,cap:false},
+ "白沙市":{gdp:2860,pop:329,cap:false},
+ "云中市":{gdp:4210,pop:438,cap:false},
+ "新丰市":{gdp:3210,pop:360,cap:false}
+};
+/* 首都与省会名录：地图打点用 */
+function provinceCapital(k){
+  var p=MAP_REGIONS.filter(function(x){return x.k===k;})[0];
+  return p?p.cap:"";
+}
+function isProvincialCapital(cityName){
+  return MAP_REGIONS.some(function(p){return p.cap===cityName;});
+}
+/* 玩家的属地链条（用于面包屑展示），随职务层级变化 */
+function geoChain(){
+  if(!G)return [WORLD.town,WORLD.county,WORLD.city,WORLD.province,GEO_COUNTRY];
+  var t=ROLES[G.rank].tier;
+  if(t==="town")  return [WORLD.town,WORLD.county,WORLD.city,WORLD.province,GEO_COUNTRY];
+  if(t==="county")return [WORLD.county,WORLD.city,WORLD.province,GEO_COUNTRY];
+  if(t==="city")  return [WORLD.city,WORLD.province,GEO_COUNTRY];
+  if(t==="prov")  return [WORLD.province,GEO_COUNTRY];
+  return [rolePlace(G.rank),"中京市",GEO_COUNTRY];
+}
+/* 该省在全国人口中的名次（按当前值） */
+function provPopRank(k){
+  var arr=MAP_REGIONS.slice().sort(function(a,b){return regionPop(b.k)-regionPop(a.k);});
+  for(var i=0;i<arr.length;i++)if(arr[i].k===k)return i+1;
+  return 0;
+}
+
+/* ---------- 地图几何：共边网格 ----------
+   先把全国的边界和省内分界拆成"缝"：四条南北向的竖缝 + 每列自己的东西向横缝。
+   相邻两省引用同一条横缝（一个正着走、一个反着走），所以它们的界址是同一条线 ——
+   图上不会出现省份互相不挨着、中间露出底色的情况。
+   竖缝上的取点用线性插值，横缝的端点因此一定落在竖缝上，三岔口自然对齐。
+   东岸那一缝是照着真地图的样子手描的：北头一个海岬，中段一处深湾两处半岛，
+   南边一路收进东南角——有湾有岬，海岸线才不像块切好的板。 */
+var GEO_VS=[
+ /* 西界（陆上边界） */
+ [[78,30],[58,64],[44,112],[60,168],[40,222],[56,278],[38,330],[54,384],[44,432],[66,460]],
+ /* 西列 | 中列 */
+ [[232,30],[220,84],[238,140],[222,196],[240,252],[226,308],[238,364],[222,420],[234,452]],
+ /* 中列 | 东列 */
+ [[424,30],[438,88],[420,144],[436,200],[418,256],[434,312],[420,368],[436,422],[424,452]],
+ /* 东岸（海岸线）：岬—湾—岬—半岛—湾—半岛，收进东南角 */
+ [[596,28],[622,40],[630,54],[620,74],[612,92],[596,104],[584,116],[590,132],[600,144],
+  [622,158],[636,168],[642,192],[648,224],[638,238],[622,248],[606,258],[594,268],
+  [586,284],[582,300],[600,314],[616,322],[624,332],[634,348],[642,366],[636,380],
+  [630,396],[612,410],[594,422],[578,436],[560,450]]
+];
+/* 每列的东西向分界（自上而下）。三列的行数不同，交界处自然形成 T 字岔口。 */
+var GEO_ROWS=[[46,176,306,436],[32,124,226,334,448],[42,168,302,448]];
+/* 省 → [列, 行] */
+var GEO_MESH={xichuan:[0,0],yunling:[0,1],nanze:[0,2],
+  beiyuan:[1,0],zhongjing:[1,1],zhongzhou:[1,2],jianglan:[1,3],
+  donghai:[2,0],haiyun:[2,1],lingnan:[2,2]};
+
+function _seamAt(vs,y){
+  if(y<=vs[0][1])return [vs[0][0],y];
+  for(var i=1;i<vs.length;i++){
+    if(y<=vs[i][1]){
+      var a=vs[i-1],b=vs[i],t=(y-a[1])/(b[1]-a[1]||1);
+      return [a[0]+(b[0]-a[0])*t,y];
+    }
+  }
+  return [vs[vs.length-1][0],y];
+}
+function _seamClip(vs,y0,y1){
+  var out=[_seamAt(vs,y0)];
+  for(var i=0;i<vs.length;i++)if(vs[i][1]>y0&&vs[i][1]<y1)out.push([vs[i][0],vs[i][1]]);
+  out.push(_seamAt(vs,y1));
+  return out;
+}
+var _geoHCache={};
+function _geoH(col,i){
+  var k=col+":"+i;
+  if(_geoHCache[k])return _geoHCache[k];
+  var a=_seamAt(GEO_VS[col],GEO_ROWS[col][i]),b=_seamAt(GEO_VS[col+1],GEO_ROWS[col][i]);
+  var r=new RNG(4711+col*131+i*977),pts=[a],n=7,y=GEO_ROWS[col][i];
+  for(var j=1;j<n;j++){
+    var t=j/n;
+    pts.push([Math.round(a[0]+(b[0]-a[0])*t),Math.round(y+r.range(-6,6))]);
+  }
+  pts.push(b);
+  _geoHCache[k]=pts;
+  return pts;
+}
+function _regionPoly(col,row){
+  var R=GEO_ROWS[col],yt=R[row],yb=R[row+1];
+  var top=_geoH(col,row),bot=_geoH(col,row+1);
+  var right=_seamClip(GEO_VS[col+1],yt,yb),left=_seamClip(GEO_VS[col],yt,yb);
+  return top.concat(right.slice(1)).concat(bot.slice().reverse().slice(1)).concat(left.slice().reverse().slice(1,-1));
+}
+/* 边界直接走折线：测绘出来的界线本来就带棱角，
+   再用二次曲线一抹圆，省界就成了拼图的花瓣，反而假。 */
+function _geoPath(pts){
+  var n=pts.length,d="M"+pts[0][0]+","+pts[0][1];
+  for(var i=1;i<n;i++)d+="L"+pts[i][0]+","+pts[i][1];
+  return d+"Z";
+}
+function _geoCentroid(pts){
+  var x=0,y=0;pts.forEach(function(p){x+=p[0];y+=p[1];});
+  return [x/pts.length,y/pts.length];
+}
+/* 预计算：每个区域的轮廓、路径、中心点（世界地图每局相同） */
+var GEO_SHAPES={};
+MAP_REGIONS.forEach(function(p){
+  var m=GEO_MESH[p.k]||[1,1];
+  var pts=_regionPoly(m[0],m[1]);
+  GEO_SHAPES[p.k]={pts:pts,d:_geoPath(pts),c:_geoCentroid(pts),col:m[0],row:m[1]};
+});
+/* 全国陆地轮廓：把每个省再描一遍宽边，拼成一块不透气的大陆底 */
+var GEO_LAND_PATH=MAP_REGIONS.map(function(p){return GEO_SHAPES[p.k].d;}).join(" ");
+
+/* ---------- 富裕分档 ----------
+   入局页的难度标签和地图底色必须同一个口径：不能图上看着深、字上写着穷。
+   分档阈值与 startHtml 的 diffTxt 一致（1.08 / 0.97 / 0.92）。
+   色阶按图册的路子压了饱和度：深的不发黑、浅的不刺眼，叠字都压得住。 */
+var GEO_BANDS=[
+  {min:1.08,c:"#74907E",n:"富庶地区",ink:"#F7F3E7"},
+  {min:0.97,c:"#9DB29D",n:"发展平稳",ink:"#1F2F39"},
+  {min:0.92,c:"#C8CBAE",n:"欠发达地区",ink:"#1F2F39"},
+  {min:0,   c:"#E4DBC2",n:"贫困地区",ink:"#1F2F39"}
+];
+function econBand(idx){
+  for(var i=0;i<GEO_BANDS.length;i++)if(idx>=GEO_BANDS[i].min)return GEO_BANDS[i];
+  return GEO_BANDS[GEO_BANDS.length-1];
+}
+function regionBand(k){return econBand(homeEconIndex(k));}
+
+/* 按 GDP 得到全国省级排名（1 = 最高，按当前值） */
+function provGdpRank(k){
+  var arr=MAP_REGIONS.slice().sort(function(a,b){return regionGdp(b.k)-regionGdp(a.k);});
+  for(var i=0;i<arr.length;i++)if(arr[i].k===k)return i+1;
+  return 0;
+}
+function regionByKey(k){return MAP_REGIONS.filter(function(x){return x.k===k;})[0];}
+/* 玩家当前所处的区域 key：从乡镇到主政一省都还在本省那一格，
+   进了中枢才挪到中京。以前省一级也算落首都，图上把"你在这里"
+   钉在你并不管的那块地上。口径与图上那条履历线共用 regionKeyOfRank。 */
+function playerRegionKey(){return regionKeyOfRank(G.rank);}
+
+/* ============================================================
+   十一·C、逐级下钻用的当年属地账
+   ------------------------------------------------------------
+   地图上从省一路点到乡镇，每一格都得有数。玩家自己那条链直接读榜单
+   （一年年演进的活账）；别省、别市、别县没有榜，就按它上级当年的总数
+   等比折回来。于是省 = Σ市、市 = Σ县、县 = Σ乡 在任意一局、任意一年都成立，
+   点开哪一格都对得上账 —— 否则"全国地图能下钻"就只是一张画。
+   ============================================================ */
+/* 把一份名录等比折到给定的总数上；取整的零头补给最大那一格，合计才一分不差。 */
+function scaleTo(list,tg,tp){
+  var g=0,q=0,big=null;
+  (list||[]).forEach(function(e){
+    g+=e.gdp;q+=e.pop;
+    if(e.gdp>0&&(!big||e.gdp>big.gdp))big=e;
+  });
+  if(!big||!(g>0)||!(q>0)||!(tg>0))return (list||[]).slice();
+  var kg=tg/g,kq=(tp>0&&q>0)?tp/q:kg,dg=0,dq=0;
+  var out=list.map(function(e){
+    var o=deep(e);
+    o.gdp=Math.round(e.gdp*kg*100)/100;o.pop=Math.round(e.pop*kq*100)/100;
+    dg+=o.gdp;dq+=o.pop;return o;
+  });
+  var hit=out.filter(function(e){return e.n===big.n;})[0];
+  if(hit){
+    hit.gdp=Math.round((hit.gdp+(tg-dg))*100)/100;
+    hit.pop=Math.round((hit.pop+(tp-dq))*100)/100;
+  }
+  return out;
+}
+function attachTier(list,tier){
+  list.forEach(function(e){e.tier=tier;});
+  return list;
+}
+/* 一个省当年的地市名录。entry 存在 = 这一行就在榜单上（有主官、有综合分）。 */
+function liveCitiesOf(k){
+  if(G&&G.juris&&G.juris.city&&k===WORLD.home)
+    return attachTier(G.juris.city.list.map(function(e){
+      return {n:e.name,gdp:e.gdp,pop:e.pop,entry:e};
+    }),"city");
+  return attachTier(scaleTo(citiesOfProvince(k),regionGdp(k),regionPop(k)),"city");
+}
+function cityEconLive(k,cityName){
+  var cs=liveCitiesOf(k),i;
+  for(i=0;i<cs.length;i++)if(cs[i].n===cityName)return cs[i];
+  return {n:cityName,gdp:0,pop:0};
+}
+function liveCountiesOf(k,cityName){
+  if(G&&G.juris&&G.juris.county&&k===WORLD.home&&cityName===WORLD.city)
+    return attachTier(G.juris.county.list.map(function(e){
+      return {n:e.name,gdp:e.gdp,pop:e.pop,entry:e};
+    }),"county");
+  var c=cityEconLive(k,cityName);
+  return attachTier(scaleTo(countiesOfCity(k,cityName),c.gdp,c.pop),"county");
+}
+function countyEconLive(k,cityName,countyName){
+  var cs=liveCountiesOf(k,cityName),i;
+  for(i=0;i<cs.length;i++)if(cs[i].n===countyName)return cs[i];
+  return {n:countyName,gdp:0,pop:0};
+}
+function liveTownsOf(k,cityName,countyName){
+  var ts=townsOfCounty(k,cityName,countyName);
+  if(G&&G.juris&&G.juris.town&&k===WORLD.home&&cityName===WORLD.city&&countyName===WORLD.county)
+    return attachTier(G.juris.town.list.map(function(e){
+      var t=null;ts.forEach(function(x){if(x.n===e.name)t=x;});
+      return {n:e.name,gdp:e.gdp,pop:e.pop,form:t?t.form:townFormOf(e.name),
+        seat:t?!!t.seat:false,entry:e};
+    }),"town");
+  var cty=countyEconLive(k,cityName,countyName);
+  return attachTier(scaleTo(ts,cty.gdp,cty.pop),"town");
+}
+function townEconLive(k,cityName,countyName,townName){
+  var ts=liveTownsOf(k,cityName,countyName),i;
+  for(i=0;i<ts.length;i++)if(ts[i].n===townName)return ts[i];
+  return {n:townName,gdp:0,pop:0};
+}
+/* 下钻的下一级：给出这一格的孩子（带 GDP / 人口 / 建制 / 是否在榜上）。 */
+function mapChildren(sel){
+  var k=sel.k;
+  if(!sel.city)return liveCitiesOf(k);
+  if(!sel.county)return liveCountiesOf(k,sel.city);
+  if(!sel.town)return liveTownsOf(k,sel.city,sel.county);
+  return [];
+}
+/* 本级在上级里的位次（按 GDP） */
+function siblingRank(list,name){
+  var arr=(list||[]).slice().sort(function(a,b){return b.gdp-a.gdp;});
+  for(var i=0;i<arr.length;i++)if(arr[i].n===name)return i+1;
+  return 0;
+}
+
+
+/* ============================================================
+   二十五·C、定地：省 › 市 › 县 › 乡镇，一级一级点下去
+   ------------------------------------------------------------
+   CK3 那套选点好在哪：地图能点，点下去就换一层，且每一层都当场告诉你
+   "这块地值多少、你排第几"。我们没有真实经纬度，也就不假装有 ——
+   按行政区划图的规矩，把上一级那块地按钱切成方块：
+     方块面积 = 本市/本县/本乡的 GDP
+     方块底色 = 人均相对本父级均值（沿用地图那四档色）
+   左边一列市、中一列县区、右一列乡镇，点到哪一格，上面的方块就切成那一级的孩子。
+   起点只允许落在县区与乡镇两层 —— 这与层级图上"市省中央是封住的台座"同一口径。
+   ============================================================ */
+var _placeSel={city:null,county:null,town:null};
+function resetPlaceSel(){_placeSel={city:null,county:null,town:null};}
+function drillCityOf(k){
+  var cs=citiesOfProvince(k),hit=null;
+  cs.forEach(function(c){if(_placeSel.city===c.n)hit=c.n;});
+  return hit||defaultCityOf(k);
+}
+function drillCountyOf(k,city){
+  var cts=countiesOfCity(k,city),hit=null;
+  cts.forEach(function(e){if(_placeSel.county===e.n)hit=e.n;});
+  if(hit)return hit;
+  return (city===defaultCityOf(k))?genLocalNames(k).county:cts[0].n;
+}
+function drillTownOf(k,city,county){
+  var ts=townsOfCounty(k,city,county),hit=null;
+  ts.forEach(function(t){if(_placeSel.town===t.n)hit=t.n;});
+  if(hit)return hit;
+  if(city===defaultCityOf(k)&&county===genLocalNames(k).county)return genLocalNames(k).town;
+  return ts[0].n;
+}
+function pickDrillCity(nm){_placeSel={city:nm,county:null,town:null};render();}
+function pickDrillCounty(nm){
+  _placeSel={city:drillCityOf(_homePick),county:nm,town:null};render();
+}
+function pickDrillTown(nm){
+  _placeSel={city:drillCityOf(_homePick),county:drillCountyOf(_homePick,drillCityOf(_homePick)),town:nm};
+  render();
+}
+/* 起点落在哪一层，取决于选的那条履历：乡镇基层要钻到乡，县机关到县就停 */
+function drillDepth(){
+  var n=originNode(_originPick);
+  return (n&&n.band==="county")?2:3;
+}
+/* 交给 applyHome 的那份选择：多出来的一律砍掉，免得县级的履历带着一个乡镇走 */
+function placeSelFor(k){
+  var d=drillDepth();
+  var city=drillCityOf(k),county=drillCountyOf(k,city);
+  if(d<=2)return {city:city,county:county,town:null};
+  return {city:city,county:county,town:drillTownOf(k,city,county)};
+}
+/* ---------- 下钻图：砖排辖区图 ----------
+   真辖区图靠三条：一块挨一块、界是两家共用的，行与行错缝砌，界线带手抖的折角。
+   做法与全国图同一套——先钉横埂（每行一道，行行错缝），再钉竖缝（缝在上下两头
+   各钉一点，中间抖两下），格子取围合的折线。相邻两块引用同一条缝，
+   拼起来不漏缝，三岔口自然对齐。块面宽度随经济量走（GDP 开三次方压差距），
+   穷县富县在图上是一眼能看出来的大小差，而不是一模一样的小方块。 */
+function pdEdgeY(seed,x0,x1,y,amp){
+  var n=Math.max(2,Math.round(Math.abs(x1-x0)/70)),r=new RNG(seed),pts=[];
+  for(var i=0;i<=n;i++){
+    var t=i/n;
+    pts.push([x0+(x1-x0)*t,(i===0||i===n)?y:y+r.range(-amp,amp)]);
+  }
+  return pts;
+}
+function pdEdgeX(seed,y0,y1,xa,xb,amp){
+  var n=3,r=new RNG(seed),pts=[];
+  for(var i=0;i<=n;i++){
+    var t=i/n,x=(i===0)?xa:((i===n)?xb:xa+(xb-xa)*t+r.range(-amp,amp));
+    pts.push([x,y0+(y1-y0)*t]);
+  }
+  return pts;
+}
+function pdAtX(pts,x){
+  for(var i=1;i<pts.length;i++){
+    var a=pts[i-1],b=pts[i];
+    if(x<=b[0]){var t=(x-a[0])/((b[0]-a[0])||1);return a[1]+(b[1]-a[1])*t;}
+  }
+  return pts[pts.length-1][1];
+}
+function pdAtY(pts,y){
+  for(var i=1;i<pts.length;i++){
+    var a=pts[i-1],b=pts[i];
+    if(y<=b[1]){var t=(y-a[1])/((b[1]-a[1])||1);return a[0]+(b[0]-a[0])*t;}
+  }
+  return pts[pts.length-1][0];
+}
+function pdSampX(pts,xa,xb,n){
+  var o=[];
+  for(var i=0;i<=n;i++){var x=xa+(xb-xa)*i/n;o.push([x,pdAtX(pts,x)]);}
+  return o;
+}
+function pdSampY(pts,ya,yb,n){
+  var o=[];
+  for(var i=0;i<=n;i++){var y=ya+(yb-ya)*i/n;o.push([pdAtY(pts,y),y]);}
+  return o;
+}
+function pdPolyStr(pts){
+  var d="";
+  for(var i=0;i<pts.length;i++)
+    d+=(i?"L":"M")+pts[i][0].toFixed(1)+","+pts[i][1].toFixed(1);
+  return d+"Z";
+}
+function pdBrickCells(tl){
+  var n=tl.length,out=[];
+  if(!n)return out;
+  var m=5,x0=m,x1=PD_W-m,y0=m,y1=PD_H-m;
+  var seed=strHash("brick|"+tl.map(function(e){return e.t.n;}).join("|"));
+  var rows=Math.max(1,Math.min(3,Math.round(Math.sqrt(n*(PD_H/PD_W))*1.3)));
+  if(rows>n)rows=n;
+  var base=Math.floor(n/rows),rem=n%rows,off=seed%rows,counts=[];
+  for(var r=0;r<rows;r++)
+    counts.push(base+((((r-off+rows)%rows)<rem)?1:0));
+  /* 横埂：上下两条贴着图框，中间几道抖着走 */
+  var ybs=[pdEdgeY(seed+1,x0,x1,y0,0)];
+  for(var r=1;r<rows;r++)
+    ybs.push(pdEdgeY(seed+3+r*7,x0,x1,y0+(y1-y0)*r/rows,6));
+  ybs.push(pdEdgeY(seed+2,x0,x1,y1,0));
+  var idx=0;
+  for(var r=0;r<rows;r++){
+    var cnt=counts[r],items=tl.slice(idx,idx+cnt);idx+=cnt;
+    var top=ybs[r],bot=ybs[r+1];
+    var ws=items.map(function(e){return Math.pow(Math.max(e.t.gdp||0,1),0.33);});
+    var sum=ws.reduce(function(a,b){return a+b;},0)||1;
+    var xt=[x0],acc=x0;
+    for(var j=0;j<cnt-1;j++){acc+=(x1-x0)*ws[j]/sum;xt.push(acc);}
+    xt.push(x1);
+    var rr=new RNG(seed+101+r*17);
+    var xb=xt.map(function(x,j){return (j===0||j===cnt)?x:x+rr.range(-9,9);});
+    var bounds=[];
+    for(var j=0;j<=cnt;j++){
+      var xa=xt[j],xbj=xb[j],ya=pdAtX(top,xa),yb=pdAtX(bot,xbj);
+      if(j===0)bounds.push([[x0,ya],[x0,yb]]);
+      else if(j===cnt)bounds.push([[x1,ya],[x1,yb]]);
+      else bounds.push(pdEdgeX(seed+211+r*37+j,ya,yb,xa,xbj,6));
+    }
+    for(var j=0;j<cnt;j++){
+      var L=bounds[j],R=bounds[j+1],Lp=L.length,Rp=R.length;
+      var nT=Math.max(1,Math.round((R[0][0]-L[0][0])/85));
+      var topPts=pdSampX(top,L[0][0],R[0][0],nT);
+      var botPts=pdSampX(bot,R[Rp-1][0],L[Lp-1][0],nT);
+      var rightPts=pdSampY(R,R[0][1],R[Rp-1][1],2);
+      var leftPts=pdSampY(L,L[Lp-1][1],L[0][1],2);
+      var poly=topPts.concat(rightPts.slice(1)).concat(botPts.slice(1))
+        .concat(leftPts.slice(1,-1));
+      var bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;
+      poly.forEach(function(p){
+        if(p[0]<bx0)bx0=p[0];if(p[0]>bx1)bx1=p[0];
+        if(p[1]<by0)by0=p[1];if(p[1]>by1)by1=p[1];
+      });
+      out.push({t:items[j].t,x:bx0,y:by0,w:bx1-bx0,h:by1-by0,pts:poly,d:pdPolyStr(poly)});
+    }
+  }
+  return out;
+}
+function pcOf(e){return (e.pop>0)?e.gdp/e.pop:0;}
+function pdCellFill(e,mean){
+  return econBand(mean>0&&pcOf(e)>0?pcOf(e)/mean:1);
+}
+var PD_W=680,PD_H=178;
+/* 一格辖区：够宽就横排写名字，太窄就竖排一个字一个字码下去；
+   实在码不下就留白——名字在下面名单里，写个序号反倒被当成地名。
+   part：下钻图上分两遍画 —— 先铺底（plate），地貌与线走完，再压字（mark）。
+   一条弧线从格心穿过去时，名字永远在它上头，读得清才谈得上比较大小。 */
+function pdCellSvg(c,fn,selName,part){
+  var cx=(c.x+c.w/2).toFixed(1);
+  var on=(c.t.n===selName),bd=c.t.band,nm=c.t.n||"";
+  var mk="";
+  if(c.w>=52&&c.h>=26)
+    mk+='<text class="pd-t" x="'+cx+'" y="'+(c.y+c.h/2+(c.t.seat?-1:3.5)).toFixed(1)
+      +'" fill="'+bd.ink+'" stroke="'+bd.c+'" text-anchor="middle">'+esc(nm)+'</text>';
+  else if(c.w>=17&&nm&&c.h>=nm.length*12+6){
+    var vs="";
+    for(var i=0;i<nm.length;i++)
+      vs+='<tspan x="'+cx+'" dy="'+(i?12:0)+'">'+esc(nm.charAt(i))+'</tspan>';
+    mk+='<text class="pd-tv" x="'+cx+'" y="'+(c.y+(c.h-nm.length*12)/2+9).toFixed(1)
+      +'" fill="'+bd.ink+'" stroke="'+bd.c+'" text-anchor="middle">'+vs+'</text>';
+  }
+  if(c.w>=52&&c.h>=40&&(c.t.seat||c.t.tag))
+    mk+='<rect class="pd-seat" x="'+(c.x+c.w/2-3).toFixed(1)+'" y="'+(c.y+c.h/2+5).toFixed(1)
+      +'" width="6" height="6" rx="1"/>';
+  if(c.t.projN&&c.w>=24&&c.h>=18){
+    var pw=Math.min(36,10+String(c.t.projN).length*7);
+    mk+='<g class="pd-proj" pointer-events="none"><title>你名下的在建项目：'+c.t.projN+' 条</title>'
+      +'<rect x="'+(c.x+c.w-pw-3).toFixed(1)+'" y="'+(c.y+3).toFixed(1)+'" width="'+pw.toFixed(1)+'" height="13" rx="3"/>'
+      +'<text x="'+(c.x+c.w-pw/2-3).toFixed(1)+'" y="'+(c.y+12.4).toFixed(1)+'" text-anchor="middle">工 '+c.t.projN+'</text></g>';
+  }
+  if(c.t.facN&&c.w>=30&&c.h>=20){
+    var fl="设 "+c.t.facN+(c.t.facB?(" · 建 "+c.t.facB):"");
+    var fw=Math.min(58,8+fl.length*7.2);
+    mk+='<g class="pd-fac'+(c.t.facB?" on":"")+'" pointer-events="none">'
+      +'<title>'+esc(nm+'：公共设施 '+c.t.facN+' 处'+(c.t.facB?('，在建 '+c.t.facB+' 处'):''))+'</title>'
+      +'<rect x="'+(c.x+3).toFixed(1)+'" y="'+(c.y+c.h-16).toFixed(1)+'" width="'+fw.toFixed(1)+'" height="13" rx="3"/>'
+      +'<text x="'+(c.x+3+fw/2).toFixed(1)+'" y="'+(c.y+c.h-6.6).toFixed(1)+'" text-anchor="middle">'+esc(fl)+'</text></g>';
+  }
+  /* 字那一层也带一份 title：徽标（工地/设施）压在字上，
+     找"哪一格挂着工地"的探针得从同一处读得到地名。 */
+  var ttl='<title>'+esc(nm+' · GDP '+fmtGdp(c.t.gdp)+' · 人均 '+Math.round(pcOf(c.t)*10)/10)
+    +(c.t.tag?(' · '+c.t.tag):(c.t.seat?' · 城关所在':''))+(on?' · 已选':'')+'</title>';
+  if(part==="mark")
+    return '<g class="pd-cell'+(on?" on":"")+'" pointer-events="none">'+ttl+mk+'</g>';
+  return '<g class="pd-cell'+(on?" on":"")+'" onclick="'+fn+'(\''+esc(nm)+'\')">'
+    +ttl+'<path class="pd-plate" d="'+c.d+'" fill="'+bd.c+'"/>'+(part==="plate"?"":mk)+'</g>';
+}
+/* 下钻图的地貌：按这一层的地名定下一条河、一丛山、一汪水。
+   压得很淡——要的是"这是块地方"，不是风景画；名字与线都压在它上面。 */
+function pdTerrainSvg(cells){
+  if(!cells.length)return "";
+  var seed=strHash("terr|"+cells.map(function(c){return c.t.n;}).join("|"));
+  var r=new RNG(seed),g=[],W=PD_W,H=PD_H;
+  var y0=r.range(54,92),y1=r.range(96,136);
+  var xm=r.range(260,420);
+  g.push('<path class="pd-river" d="M-4,'+y0+'C'+r.range(100,180)+','+(y0+r.range(-24,24))
+    +' '+r.range(240,330)+','+(y1+r.range(-20,30))+' '+xm+','+y1
+    +'C'+r.range(500,560)+','+(y1+r.range(-18,26))+' 620,'+(y0+r.range(-10,20))+' 684,'+r.range(70,120)+'"/>');
+  g.push('<path class="pd-river tb" d="M'+r.range(150,240)+',-4C'+r.range(170,280)+','+r.range(30,60)
+    +' '+r.range(200,280)+','+r.range(60,90)+' '+xm+','+y1+'"/>');
+  var lx=r.range(0,1)?r.range(46,120):r.range(560,620);
+  g.push('<ellipse class="pd-lake" cx="'+lx+'" cy="'+(r.range(146,160))+
+    '" rx="'+r.range(16,26)+'" ry="'+r.range(8,12)+'"/>');
+  var hx=r.range(0,1)?r.range(40,110):r.range(570,640);
+  g.push('<path class="pd-hill" d="'+mpRidge(hx,r.range(30,60),r.range(34,52),r.range(10,14),2)
+    +mpRidge(hx+r.range(-30,30),r.range(120,150),r.range(30,46),r.range(9,13),2)+'"/>');
+  return '<g class="pd-terr" pointer-events="none">'+g.join("")+'</g>';
+}
+/* 摊派图的一层：块面 ≈ 本级 GDP，底色 = 人均相对本级均值。
+   入局选点与全国地图下钻共用，两边同一口径。 */
+function pdCells(items){
+  var mean=0,nn=0;
+  items.forEach(function(e){if(pcOf(e)>0){mean+=pcOf(e);nn++;}});
+  mean=nn?mean/nn:0;
+  return pdBrickCells(items.map(function(e){return {t:{n:e.n,gdp:e.gdp,pop:e.pop,pc:pcOf(e),
+    seat:!!e.seat,form:e.form,tag:e.tag,band:pdCellFill(e,mean)}};}));
+}
+/* ---------- 摊派图上的线：你这一格 + 上级那一格到你这一格 ----------
+   只在源头找得到的那两层画：省内那一层有省会，乡里那一层有城关；
+   市与县之间那一层，市委大院落在哪一个县，名录里没有 ——
+   没有名录就不拿猜的画一条实线。 */
+function pdSelfName(d){return d===1?WORLD.city:(d===2?WORLD.county:WORLD.town);}
+function pdCellPt(c){return [c.x+c.w/2,c.y+c.h/2];}
+function pdSeatPair(cells,d){
+  var sn=pdSelfName(d),self=null,src=null;
+  cells.forEach(function(c){
+    if(c.t.n===sn)self=c;
+    if(d===1&&c.t.tag==="省会")src=c;
+    if(d===3&&c.t.seat)src=c;
+  });
+  return {self:self,src:src};
+}
+/* 四角压一道墨：档案里"就看这一页"的那副角标 */
+function pdCornerTicks(c){
+  var m=2.6,x=c.x+m,y=c.y+m,w=Math.max(c.w-m*2,4),h=Math.max(c.h-m*2,4);
+  if(w<14||h<12)return "";
+  var t=Math.max(3.4,Math.min(7.5,w/3,h/3)),g=[];
+  [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(function(p){
+    g.push('<path d="M'+(p[0]+p[2]*t).toFixed(1)+','+p[1].toFixed(1)+'H'+p[0].toFixed(1)
+      +'V'+(p[1]+p[3]*t).toFixed(1)+'"/>');
+  });
+  return '<g class="pd-tick" pointer-events="none">'+g.join("")+'</g>';
+}
+function pdFlowPlan(cells,d){
+  var p={self:null,src:null,fund:0};
+  if(!d||!G||!G.juris)return p;
+  var o=pdSeatPair(cells,d);
+  if(!o.self)return p;
+  p.self=o.self;
+  if(o.src&&o.src!==o.self)p.src=o.src;
+  if(!p.src)return p;
+  var mean=0,n=0;
+  cells.forEach(function(c){if(c.t.pc>0){mean+=c.t.pc;n++;}});
+  mean=n?mean/n:0;
+  var me=(o.self.t.pc||0),ratio=mean>0&&me>0?me/mean:1;
+  if(Math.abs(ratio-1)>=0.06)p.fund=ratio>1?ratio:-ratio;
+  return p;
+}
+/* 公文压在弧线上的那几个字：国名去掉，剩下的才是这份文件叫什么。
+   整份标题往图上写会横穿两格，头六个字又会把「景明共和国任命…」截成半句话。 */
+function docShort(f){
+  var s=String(f||"");
+  if(typeof GEO_COUNTRY!=="undefined"&&s.indexOf(GEO_COUNTRY)===0)s=s.slice(GEO_COUNTRY.length);
+  return s.slice(0,6)||"公文";
+}
+var PD_CAP="块面 ≈ 本级 GDP · 底色 = 人均相对同级均值";
+/* 读法那一句挪到图例行末尾：写在图里会压住最右下那一格的名字 */
+function pdCapSpan(cap){return cap?'<span class="pd-cap">'+esc(cap)+'</span>':'';}
+function pdFlowHtml(cells,d){
+  var p=pdFlowPlan(cells,d);
+  if(!p.self)return "";
+  var g=[pdCornerTicks(p.self)];
+  if(!p.src)return g.join("");
+  var A=pdCellPt(p.src),S=pdCellPt(p.self);
+  /* 一、公文：上级机关那一格 → 你这一格（虚朱，与全国图同一支笔）。
+     字压在这条线靠发文的这一头（t=0.3），让开格名与另一条标签。 */
+  g.push('<path class="mp-case" d="'+mpArc(A,S,15)+'"/><path class="mp-doc" d="'+mpArc(A,S,15)+'"/>');
+  g.push(mpArrowHead(A,S,15,"mp-doc-head"));
+  var ap=(G.appointments||[]),rec=ap.length?ap[ap.length-1]:null;
+  var q=mpArcPt(A,S,15,0.3);
+  g.push('<text class="mp-flow-lbl doc" x="'+mpN(q[0])+'" y="'+mpN(q[1]-4)+'">'
+    +esc(rec?docShort(rec.file):"公文")+'</text>');
+  /* 二、资源：这一格人均高于本级均值就往上进，低于就往下拨。
+     字压在靠收钱的那一头（t=0.7），与公文一字一头，互不叠。 */
+  if(p.fund){
+    var from=p.fund>0?S:A,to=p.fund>0?A:S;
+    var dd=mpArc(from,to,-15);
+    g.push('<path class="mp-case" d="'+dd+'"/>');
+    g.push('<path class="mp-fund" stroke-width="'
+      +(1.6+Math.min(2.2,(Math.abs(p.fund)-1)*3)).toFixed(2)+'" d="'+dd+'"/>');
+    g.push(mpArrowHead(from,to,-15,"mp-fund-head"));
+    var m=mpArcPt(from,to,-15,0.7);
+    g.push('<text class="mp-flow-lbl fund" x="'+mpN(m[0])+'" y="'+mpN(m[1]+9)+'">'
+      +(p.fund>0?"净上解":"净补助")+'</text>');
+  }
+  return '<g class="mp-flow" pointer-events="none">'+g.join("")+'</g>';
+}
+/* 摊派图下面的图例：画了几条说几条，没画的不占一行 */
+function pdFlowLegend(cells,d){
+  var p=pdFlowPlan(cells,d);
+  if(!p.self)return "";
+  var out=['<span><i class="lg-tick"></i>你任职的那一格</span>'];
+  if(p.src){
+    out.push('<span><i class="lg-doc"></i>公文 · 从'+(d===1?"省委":"县委")+'那一格过来</span>');
+    if(p.fund)out.push('<span><i class="lg-fund"></i>资源 · '+(p.fund>0?"往上进":"往下拨")+'</span>');
+  }
+  return out.join("");
+}
+/* ctx 只带一件事：现在摊开的是第几层（1=地市 2=县区 3=乡镇）。
+   入局那两屏没有它 —— 那时还没有履历，图上不该有你的线。 */
+function placeMapSvg(cells,fn,selName,ctx){
+  var W=PD_W,H=PD_H,dd=(ctx&&ctx.d)||0;
+  var g=['<rect class="pd-bed" x="0" y="0" width="'+W+'" height="'+H+'" rx="10"/>'];
+  /* 三层画法：铺底 → 地貌与线 → 字。弧线、河道穿过哪一格都不要紧，格名压在最上头。 */
+  cells.forEach(function(c){g.push(pdCellSvg(c,fn,selName,"plate"));});
+  if(cells.length>1)g.push(pdTerrainSvg(cells));
+  if(dd){
+    g.push(pdFlowHtml(cells,dd));
+    cells.forEach(function(c){g.push(pdCellSvg(c,fn,selName,"mark"));});
+  }else{
+    cells.forEach(function(c){g.push(pdCellSvg(c,fn,selName,"mark"));});
+    /* 入局那一屏没有「上级那一格 → 你这一格」两条线可画，压角就交给选中那一格：
+       全国图、下钻图、选点页从此同一副角标，都指着你要去报到的地方。 */
+    cells.forEach(function(c){if(c.t.n===selName)g.push(pdCornerTicks(c));});
+  }
+  return '<div class="map-wrap"><svg class="map-svg place-drill" viewBox="0 0 '+W+' '+H+'"'
+    +' preserveAspectRatio="xMidYMid meet" role="img" aria-label="属地辖区图：块面按本级 GDP 摊开，'
+    +'底色是人均相对本父级均值">'+g.join("")+'</svg></div>';
+}
+/* 一列候选：名字 + 人均条 + 位次，选中的一行高亮 */
+function pdColHtml(title,items,selName,fn,rankNote){
+  var mean=0,n=0;
+  items.forEach(function(e){if(pcOf(e)>0){mean+=pcOf(e);n++;}});
+  mean=n?mean/n:0;
+  var byPc=items.slice().sort(function(a,b){return pcOf(b)-pcOf(a);});
+  var rows=items.map(function(e,i){
+    var rank=1;for(var j=0;j<byPc.length;j++){if(byPc[j].n===e.n)rank=j+1;}
+    var bd=econBand(mean>0&&pcOf(e)>0?pcOf(e)/mean:1);
+    var pct=mean>0?clamp(pcOf(e)/mean,0,1.9)/1.9*100:50;
+    var tip=e.n+' · GDP '+fmtGdp(e.gdp)+' · 人均 '+Math.round(pcOf(e)*10)/10
+      +(e.seat?' · 城关所在':'')+(e.n===selName?' · 已选':'');
+    return '<button class="pd-row'+(e.n===selName?" on":"")+'" title="'+esc(tip)+'"'
+      +' onclick="'+fn+'(\''+esc(e.n)+'\')">'
+      +'<span class="pd-name"><b>'+esc(e.n)+'</b>'+(e.tag?'<em class="pd-seat-t">'+esc(e.tag)+'</em>':(e.seat?'<em class="pd-seat-t">城关</em>':""))+'</span>'
+      +'<span class="pd-meter"><b style="width:'+pct.toFixed(1)+'%;background:'+bd.c+'"></b></span>'
+      +'<span class="pd-rank">'+rank+'<small>/'+items.length+'</small></span>'
+      +'</button>';
+  }).join("");
+  return '<div class="pd-col"><div class="pd-col-h">'+esc(title)
+    +'<span>'+esc(rankNote||"")+'</span></div>'
+    +(items.length?'<div class="pd-rows">'+rows+'</div>'
+      :'<div class="pd-rows pd-empty">这一级还没有可点的地方。</div>')
+    +'</div>';
+}
+function placeDrillHtml(k){
+  var d=drillDepth();
+  var city=drillCityOf(k),county=drillCountyOf(k,city),town=drillTownOf(k,city,county);
+  var cs=citiesOfProvince(k),cts=countiesOfCity(k,city),ts=townsOfCounty(k,city,county);
+  /* 上面的方块切的是"你现在要点的那一层" */
+  var target=(d<=2)?{items:cts,fn:"pickDrillCounty",sel:county}
+                  :{items:ts,fn:"pickDrillTown",sel:town};
+  var cells=pdCells(target.items);
+  var crumbs=[esc((regionByKey(k)||{n:"本省"}).n)];
+  crumbs.push('<button class="'+(city?"on":"")+'" onclick="pickDrillCity(\''+esc(city)+'\')">'+esc(city)+'</button>');
+  /* 面包屑上已选的一律走"定下来了"的样式，只有最深处那一格是朱线：那才是你要去报到的地方 */
+  if(d>=2)crumbs.push('<button class="on" onclick="pickDrillCounty(\''+esc(county)+'\')">'+esc(county)+'</button>');
+  if(d>=3)crumbs.push('<button class="cur" onclick="pickDrillTown(\''+esc(town)+'\')">'+esc(town)+'</button>');
+  return '<div class="pd">'
+    +'<div class="pd-crumb"><span class="pd-cv">'+crumbs.join('<i>›</i>')+'</span>'
+      +'<span class="pd-tip">'+(d<=2?'县级起点：点到县（区）为止，报到那天你在县直机关。'
+        :'乡级起点：一路点到乡镇（街道），报到那天你就要去那个院子上班。')+'</span></div>'
+    +placeMapSvg(cells,target.fn,target.sel)
+    +'<div class="map-legend"><span><i class="lg-tick"></i>压角的这一格 · 报到去处</span>'+pdCapSpan(PD_CAP)+'</div>'
+    +mapFileBar((regionByKey(k)||{n:""}).n,"")
+    +'<div class="pd-cols">'
+      +pdColHtml("地市",cs,city,"pickDrillCity","按人均排序")
+      +(d>=2?pdColHtml(city+" · 县区",cts,county,"pickDrillCounty","县区综合排名"):"")
+      +(d>=3?pdColHtml(county+" · 乡镇街道",ts,town,"pickDrillTown","乡级位次"):"")
+    +'</div>'
+    +'<div class="map-note">城关那一格人多钱密，出了城关就是另一副样子。</div>'
+    +'</div>';
+}
+
+
+/* ============================================================
+   二十八·B、渲染 · 全国地图（一路往里点）
+   ------------------------------------------------------------
+   与入局那张图共用一套部件：同一份地名、同一套摊派方块、同一条人均底色口径。
+   入局是"挑一处落下去"，这一屏是"一处一处看进去"——
+   同一格点下去，两边看到的是同一个地方、同一本账。
+   ============================================================ */
+function mpStar(x,y,s){
+  var p=[];
+  for(var i=0;i<10;i++){
+    var a=-Math.PI/2+i*Math.PI/5,rr=(i%2===0)?s:s*0.44;
+    p.push((x+Math.cos(a)*rr).toFixed(1)+","+(y+Math.sin(a)*rr).toFixed(1));
+  }
+  return "M"+p.join("L")+"Z";
+}
+/* 山：一排人字脊线，用来标西部的高地 */
+function mpRidge(cx,cy,w,h,n){
+  var d="",step=w/n;
+  for(var i=0;i<n;i++){
+    var x=cx-w/2+i*step+step/2, top=cy-h*(i%2?0.34:0.5);
+    d+="M"+(x-step*0.5).toFixed(1)+","+(cy+h*0.3).toFixed(1)
+      +"L"+x.toFixed(1)+","+top.toFixed(1)
+      +"L"+(x+step*0.5).toFixed(1)+","+(cy+h*0.3).toFixed(1);
+  }
+  return d;
+}
+/* ---------- 图上的三条线：干部流动 · 公文往来 · 资源进出 ----------
+   三条线全部从已有的账里推，一个新字段都不加：
+   履历表给出省的那几站，任命文件上那一行发文机关给出这纸文从哪儿寄出，
+   本省人均与全国均值的差给出钱往哪个方向走。
+   推不出来的就不画 —— 一条没有来由的线，比图上一片空白更糟。 */
+function mpN(v){return (Math.round(fin(v,0)*10)/10).toFixed(1);}
+function mpArcCtrl(p0,p1,bow){
+  var dx=p1[0]-p0[0],dy=p1[1]-p0[1],L=Math.sqrt(dx*dx+dy*dy)||1;
+  return [(p0[0]+p1[0])/2-dy/L*bow,(p0[1]+p1[1])/2+dx/L*bow];
+}
+function mpArc(p0,p1,bow){
+  var c=mpArcCtrl(p0,p1,bow);
+  return "M"+mpN(p0[0])+","+mpN(p0[1])+"Q"+mpN(c[0])+","+mpN(c[1])+" "+mpN(p1[0])+","+mpN(p1[1]);
+}
+function mpArcMid(p0,p1,bow){
+  var c=mpArcCtrl(p0,p1,bow);
+  return [0.25*p0[0]+0.5*c[0]+0.25*p1[0],0.25*p0[1]+0.5*c[1]+0.25*p1[1]];
+}
+/* 弧线上任意一点（二次贝塞尔）：标签不再一律钉在正中 ——
+   正中恰好压在某一格的名字上，公文与资源两条又常常同处一格。 */
+function mpArcPt(p0,p1,bow,t){
+  var c=mpArcCtrl(p0,p1,bow),u=1-t;
+  return [u*u*p0[0]+2*u*t*c[0]+t*t*p1[0],u*u*p0[1]+2*u*t*c[1]+t*t*p1[1]];
+}
+/* 箭头压在终点：沿曲线在终点那一段的切线摆一个小三角，不另外算方向 */
+function mpArrowHead(p0,p1,bow,cls){
+  var c=mpArcCtrl(p0,p1,bow),dx=p1[0]-c[0],dy=p1[1]-c[1],L=Math.sqrt(dx*dx+dy*dy)||1;
+  dx=dx/L;dy=dy/L;
+  var s=7.2,wx=-dy*s*0.62,wy=dx*s*0.62,bx=p1[0]-dx*s*0.3,by=p1[1]-dy*s*0.3;
+  return '<path class="'+cls+'" d="M'+mpN(p1[0]+dx*s)+','+mpN(p1[1]+dy*s)
+    +'L'+mpN(bx+wx)+','+mpN(by+wy)+'L'+mpN(bx-wx)+','+mpN(by-wy)+'Z"/>';
+}
+/* 履历落在哪一省：从乡镇到主政一省都在本省这一格，进了部委才挪到中枢 */
+function regionKeyOfRank(rank){
+  var t=(ROLES[rank]||ROLES[0]).tier;
+  return (t==="nation"||t==="state")?"zhongjing":(WORLD.home||"jianglan");
+}
+/* 一个区域的落笔点：首都落在那颗星上，其余落在省名上方那一片空地 ——
+   线与名字都压在格子里，错开三十来像素才两样都读得清。 */
+function mpAnchor(k){
+  var sh=GEO_SHAPES[k];if(!sh)return null;
+  var p=regionByKey(k);
+  return [sh.c[0],sh.c[1]-((p&&p.kind==="capital")?27:33)];
+}
+/* 履历上的跨省站点：同省之内的连升不算一站，只留下换省那一次 */
+function careerStops(){
+  var out=[];
+  ((G&&G.history)||[]).forEach(function(h){
+    var k=regionKeyOfRank(fin(h.rank,0));
+    if(out.length&&out[out.length-1].k===k)return;
+    out.push({k:k,y:absYearOf(h.year)});
+  });
+  return out;
+}
+function mapFlowPlan(here){
+  var p={career:[],doc:null,fund:null};
+  if(!G||!G.juris||!here||!GEO_SHAPES[here])return p;
+  var ap=(G.appointments||[]),rec=ap.length?ap[ap.length-1]:null;
+  var stops=careerStops();
+  if(stops.length>1)p.career=stops;
+  if(here==="zhongjing")return p;   /* 人已在中枢：公文与属地资金都不再是两头 */
+  /* 公文线只有中枢发文的那一纸才从中京起笔；省委市委发的那些走下面那一层的图 */
+  if(rec&&/中央|全国/.test(String(rec.src||"")))p.doc={file:String(rec.file||"公文"),y:absYearOf(rec.year)};
+  var po=regionPop(here),NP=nationalPopLive();
+  var me=po>0?regionGdp(here)/po:0,np=NP>0?nationalGdpLive()/NP:0;
+  var ratio=np>0&&me>0?me/np:1;
+  if(Math.abs(ratio-1)>=0.06)p.fund={up:ratio>1,ratio:ratio};
+  return p;
+}
+function mapFlowSvg(here){
+  var p=mapFlowPlan(here),cen=mpAnchor("zhongjing"),loc=mpAnchor(here);
+  if(!cen||!loc)return "";
+  var g=[];
+  if(p.fund){
+    var from=p.fund.up?loc:cen,to=p.fund.up?cen:loc;
+    var w=(1.6+Math.min(2.2,Math.abs(p.fund.ratio-1)*3)).toFixed(2),d=mpArc(from,to,106);
+    g.push('<path class="mp-case" d="'+d+'"/><path class="mp-fund" stroke-width="'+w+'" d="'+d+'"/>');
+    g.push(mpArrowHead(from,to,106,"mp-fund-head"));
+    var mf=mpArcMid(from,to,106);
+    g.push('<text class="mp-flow-lbl fund" x="'+mpN(mf[0])+'" y="'+mpN(mf[1])+'">'
+      +(p.fund.up?"净上解":"净补助")+'</text>');
+  }
+  if(p.doc){
+    var dd=mpArc(cen,loc,-106);
+    g.push('<path class="mp-case" d="'+dd+'"/><path class="mp-doc" d="'+dd+'"/>');
+    g.push(mpArrowHead(cen,loc,-106,"mp-doc-head"));
+    var md=mpArcMid(cen,loc,-106);
+    g.push('<text class="mp-flow-lbl doc" x="'+mpN(md[0])+'" y="'+mpN(md[1])+'">'
+      +esc(docShort(p.doc.file))+'</text>');
+  }
+  if(p.career.length>1){
+    var pts=p.career.map(function(s){return mpAnchor(s.k)||loc;});
+    var cd="M"+mpN(pts[0][0])+","+mpN(pts[0][1]);
+    for(var i=1;i<pts.length;i++)cd+="L"+mpN(pts[i][0])+","+mpN(pts[i][1]);
+    g.push('<path class="mp-case wide" d="'+cd+'"/><path class="mp-career" d="'+cd+'"/>');
+    g.push(mpArrowHead(pts[pts.length-2],pts[pts.length-1],0,"mp-career-head"));
+    p.career.forEach(function(s,i){
+      g.push('<circle class="mp-career-dot" cx="'+mpN(pts[i][0])+'" cy="'+mpN(pts[i][1])+'" r="3.4"/>');
+      g.push('<text class="mp-flow-lbl" x="'+mpN(pts[i][0]+7)+'" y="'+mpN(pts[i][1]-3)+'">'+s.y+'</text>');
+    });
+  }
+  /* 没线可画就交白卷：吐一个空的 <g> 出去，自检台会当"这屏跑出了线"来读。 */
+  if(!g.length)return "";
+  return '<g class="mp-flow" pointer-events="none">'+g.join("")+'</g>';
+}
+/* 图下面那一行图例：画了几条线就说几条，没画的不占格子 */
+function mapFlowLegend(here){
+  var p=mapFlowPlan(here),out=[];
+  if(p.career.length>1)out.push('<span><i class="lg-career"></i>干部流动 · 边上是用到哪一年</span>');
+  if(p.doc)out.push('<span><i class="lg-doc"></i>公文 · 中枢发到你这一省的那一纸</span>');
+  if(p.fund)out.push('<span><i class="lg-fund"></i>资源 · 本省与中枢之间的钱往'+(p.fund.up?"上":"下")+'</span>');
+  if(!out.length&&here!=="zhongjing")out.push('<span>这一层眼下没有要走的线与文</span>');
+  return out.join("");
+}
+/* 右下角压一枚印：图也是档案的一页，画完了要落印。
+   海面那一角本来空着，线与字都不过那里。 */
+function mpSealSvg(){
+  return '<g class="mp-seal" transform="translate(651,431) rotate(-7) scale(1.55) translate(-12,-12)"'
+    +' pointer-events="none">'+MARK_SHAPES+'</g>';
+}
+/* 底色深浅 = 富裕分档（与入局页的难度标签同一口径） */
+/* ---------- 工地落图：只挂玩家实际辖区，不猜乡镇 ----------
+   项目本身没有经纬度，但它归谁管是明确的：干部在省里，工地就记在省这一格；
+   在地市/县/乡镇，记在对应的那一级。图上只报"在建几条"，不虚构地点。 */
+function projGeoSite(){
+  if(!G||!G.juris||typeof WORLD==="undefined")return null;
+  var t=(ROLES[G.rank]||ROLES[0]).tier;
+  var site={k:playerRegionKey(),city:null,county:null,town:null};
+  if(t==="prov"||t==="state"||t==="nation")return site;
+  site.city=WORLD.city;
+  if(t==="city")return site;
+  site.county=WORLD.county;
+  if(t==="county")return site;
+  site.town=WORLD.town;
+  return site;
+}
+function projActiveCount(){
+  var n=0;
+  ((G&&G.projects)||[]).forEach(function(p){if(p&&!p.done)n++;});
+  return n;
+}
+function projBadgeSvg(k){
+  var site=projGeoSite(),n=projActiveCount();
+  if(!site||site.k!==k||!n)return "";
+  var sh=GEO_SHAPES[k],c=sh&&sh.c;
+  if(!c)return "";
+  var label="工地 "+n,w=label.length*10+16;
+  var x=Math.min(c[0]+30,680-10-w),y=c[1]-24;
+  return '<g class="mp-proj" pointer-events="none"><title>你名下的在建项目：'+n+' 条，挂在'+esc(regionByKey(k).n)+'</title>'
+    +'<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="17" rx="4"/>'
+    +'<text x="'+(x+w/2).toFixed(1)+'" y="'+(y+12).toFixed(1)+'" text-anchor="middle">'+label+'</text></g>';
+}
+/* 下钻图上把同一个数压在对应那一格：省层压地市、市层压县区、县层压乡镇 */
+function pdMarkProjects(cells,d){
+  var site=projGeoSite(),n=projActiveCount();
+  if(!site||!n)return 0;
+  var target=d===1?site.city:(d===2?site.county:(d===3?site.town:null));
+  if(!target)return 0;
+  var hit=0;
+  cells.forEach(function(c){if(c.t&&c.t.n===target){c.t.projN=n;hit=n;}});
+  return hit;
+}
+/* 海面只铺在东边：先按海岸线勾出海域，再沿边铺一层深色 ——
+   靠岸一圈浅、往外一层深，真实的海图就是这么分层的。
+   西边与北边留纸底：那边是邻国的地，图册上不画别人的界。 */
+function mpCoast(){
+  var pts=GEO_VS[3],d="M"+pts[0][0]+","+pts[0][1];
+  for(var i=1;i<pts.length;i++)d+="L"+pts[i][0]+","+pts[i][1];
+  return d+"L676,480L676,0Z";
+}
+function mpWavePath(){
+  var d="";
+  for(var y=58;y<=446;y+=26){
+    if(y>210&&y<282)continue;   /* 给"东外海"三个字留一段空海面 */
+    var x0=_seamAt(GEO_VS[3],y)[0]+15;
+    for(var x=x0;x<=664;x+=22)d+="M"+x.toFixed(0)+","+y+"q5,-3 10,0";
+  }
+  return d;
+}
+function mpGraticule(){
+  var d="";
+  for(var x=20;x<676;x+=44)d+="M"+x+",0V480";
+  for(var y=20;y<480;y+=44)d+="M0,"+y+"H680";
+  return d;
+}
+function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
+  var here=hereKey||playerRegionKey();
+  var pick=pickKey||"";
+  var fn=clickFn||"mapPick";
+  var lbl=hereLabel||"你在这里";
+  var g=[];
+  g.push('<rect class="mp-paper" x="0" y="0" width="680" height="480" rx="10"/>');
+  g.push('<path class="mp-grat" d="'+mpGraticule()+'"/>');
+  var coast=mpCoast();
+  g.push('<path class="mp-sea" d="'+coast+'"/>');
+  g.push('<path class="mp-sea-deep" d="'+coast+'" transform="translate(11,0)"/>');
+  g.push('<path class="mp-wave" d="'+mpWavePath()+'"/>');
+  g.push('<text class="mp-sea-lbl" x="663" y="246" text-anchor="middle" transform="rotate(90 663 246)">东外海</text>');
+  /* 陆地底：整体描一道宽边，各省的填充盖住内侧，只留外缘 —— 国界就这么出来 */
+  g.push('<path class="mp-land" d="'+GEO_LAND_PATH+'"/>');
+  g.push('<path class="mp-isle" d="M650,190q7,-5 12,1q-3,8 -11,6z"/>'
+    +'<path class="mp-isle" d="M641,325q6,-4 10,1q-3,7 -9,5z"/>'
+    +'<path class="mp-isle" d="M601,449q6,-4 11,1q-3,7 -10,5z"/>');
+  MAP_REGIONS.forEach(function(p){
+    var sh=GEO_SHAPES[p.k];
+    g.push('<path class="mp-reg" d="'+sh.d+'" fill="'+regionBand(p.k).c+'"'
+      +' onclick="'+fn+'(\''+p.k+'\')"><title>'+esc(p.n)+' · '+esc(regionBand(p.k).n)+'</title></path>');
+  });
+  /* 山河：西边两道脊、横贯全境的一条大河与两支源流、西南一湖。
+     河从西界一直流到东湾出海口，跨几个省——真地图上的水系就是跨省的。 */
+  g.push('<path class="mp-ridge" d="'+mpRidge(92,128,46,13,3)+mpRidge(84,232,44,12,3)
+    +mpRidge(94,344,44,12,2)+mpRidge(428,112,40,12,2)+'"/>');
+  g.push('<path class="mp-river" d="M44,270C90,282 128,274 168,284C214,296 236,286 276,298'
+    +'C318,308 344,302 384,306C428,310 470,298 512,300C548,302 566,296 584,294"/>');
+  g.push('<path class="mp-river tb" d="M384,58C378,96 388,128 384,160C380,196 390,230 384,258C380,272 378,290 376,303"/>');
+  g.push('<path class="mp-river tb" d="M258,448C268,414 282,388 296,362C310,338 322,320 336,303"/>');
+  g.push('<ellipse class="mp-lake" cx="100" cy="414" rx="20" ry="10"/>');
+  /* 流动线压在省名底下：线穿过哪一格都不要紧，字都在它上头 */
+  g.push(mapFlowSvg(here));
+  /* 选中项：朱线勾边，压在省份之上 */
+  var ps=GEO_SHAPES[pick];
+  if(ps)g.push('<path class="mp-pick-line" d="'+ps.d+'" pointer-events="none"/>');
+  MAP_REGIONS.forEach(function(p){
+    var sh=GEO_SHAPES[p.k],bd=regionBand(p.k),c=sh.c;
+    var isPick=(p.k===pick),isHere=(p.k===here),ink=bd.ink;
+    if(p.kind==="capital")g.push('<path class="mp-star" d="'+mpStar(c[0],c[1]-27,7.2)+'" pointer-events="none"/>');
+    else g.push('<circle class="mp-capdot" cx="'+c[0]+'" cy="'+(c[1]-27)+'" r="3.6" pointer-events="none"/>');
+    if(isPick){
+      var w=p.n.length*15+24;
+      g.push('<rect class="mp-plate" x="'+(c[0]-w/2).toFixed(1)+'" y="'+(c[1]-16).toFixed(1)+'" width="'+w+'" height="25" rx="5" pointer-events="none"/>');
+      g.push('<text class="mp-name pick" x="'+c[0]+'" y="'+(c[1]+2)+'" text-anchor="middle">'+esc(p.n)+'</text>');
+    }else{
+      g.push('<text class="mp-name" x="'+c[0]+'" y="'+(c[1]+1)+'" text-anchor="middle" fill="'+ink+'" stroke="'+bd.c+'">'+esc(p.n)+'</text>');
+    }
+    g.push('<text class="mp-cap" x="'+c[0]+'" y="'+(c[1]+19)+'" text-anchor="middle" fill="'+ink+'" stroke="'+bd.c+'">'
+      +esc(p.kind==="capital"?"中枢":p.cap)+'</text>');
+    if(isHere){
+      g.push('<circle class="mp-here-dot" cx="'+c[0]+'" cy="'+(c[1]+34)+'" r="4.6" pointer-events="none"/>');
+      g.push('<text class="mp-here-lbl" x="'+(c[0]+10)+'" y="'+(c[1]+38)+'">'+esc(lbl)+'</text>');
+    }
+  });
+  g.push(projBadgeSvg(here));
+  g.push(mpSealSvg());
+  g.push('<rect class="mp-frame" x="4" y="4" width="672" height="472" rx="8"/>');
+  return '<div class="map-wrap"><svg class="map-svg" viewBox="0 0 680 480" preserveAspectRatio="xMidYMid meet"'
+    +' role="img" aria-label="虚构世界示意地图，非真实地图">'+g.join("")+'</svg></div>';
+}
+/* 分档图例：色块 + 档位，入局页和全国地图共用 */
+function mapBandLegend(){
+  return GEO_BANDS.slice().reverse().map(function(b){
+    return '<span><i style="background:'+b.c+'"></i>'+esc(b.n)+'</span>';
+  }).join("");
+}
+
+/* ---------- 走到哪一层：视图状态 ----------
+   d=0 整幅全国 · d=1 省内看地市 · d=2 市内看县区 · d=3 县内看乡镇（街道）。
+   只存"看到了哪一格"，不存任何事实，读老档没有它就从全国那层重新点开。 */
+function mapSelGet(){
+  if(!G.mapSel||!G.mapSel.k||!regionByKey(G.mapSel.k))
+    G.mapSel={k:playerRegionKey(),d:0,city:null,county:null,town:null};
+  var s=G.mapSel;
+  if(typeof s.d!=="number")s.d=0;
+  return s;
+}
+function mapPick(k){
+  if(!G)return;
+  G.mapSel={k:k,d:1,city:null,county:null,town:null};
+  save();render();
+}
+function mapGo(d){
+  var s=mapSelGet();
+  s.d=clamp(d,0,3);s.town=null;
+  if(s.d<2)s.county=null;
+  if(s.d<1)s.city=null;
+  if(s.d===0){G.mapSel=null;save();render();return;}
+  save();render();
+}
+function mapUp(){var s=mapSelGet();mapGo(s.town?2:s.d-1);}
+function mapEnterCity(n){var s=mapSelGet();s.city=n;s.county=null;s.town=null;s.d=2;save();render();}
+function mapEnterCounty(n){var s=mapSelGet();s.county=n;s.town=null;s.d=3;save();render();}
+function mapEnterTown(n){var s=mapSelGet();s.town=n;save();render();}
+function regionName(k){var p=regionByKey(k);return p?p.n:"";}
+/* 摊派图要的那一层：当前这一格的孩子；乡级到底，就摊它自己的兄弟给你看位置。 */
+function mapLayer(s){
+  if(s.d>=3)return {items:mapAnnotate(liveTownsOf(s.k,s.city,s.county),3),
+    fn:"mapEnterTown",cur:s.town||"",title:s.county+" · 乡镇（街道）",up:"mapEnterCounty"};
+  if(s.d===2)return {items:mapAnnotate(liveCountiesOf(s.k,s.city),2),
+    fn:"mapEnterCounty",cur:"",title:s.city+" · 县（区）",up:"mapEnterCity"};
+  if(s.d===1)return {items:mapAnnotate(liveCitiesOf(s.k),1),
+    fn:"mapEnterCity",cur:"",title:regionName(s.k)+" · 地市",up:"mapPick"};
+  return null;
+}
+/* 省会、乡级建制：名录只有名字与数字，图上的标记要当场补。 */
+function mapAnnotate(list,d){
+  list.forEach(function(e){
+    e.tag="";
+    if(d===1&&isProvincialCapital(e.n))e.tag="省会";
+    if(d===3){if(!e.form)e.form=townFormOf(e.n);if(e.seat&&!e.tag)e.tag="城关";}
+  });
+  return list;
+}
+/* 档号翻到眼前这一页：省卷按省的次序、市卷按这省的地市次序、县卷按这市的县区次序。
+   层级用一个字（国/省/市/县），落在图签上——你看到的是哪一页，号就对得上哪一页。 */
+function mapFileIdx(s){
+  function pos(list,v){
+    for(var i=0;i<list.length;i++){
+      var e=list[i];
+      if(e===v||(e&&(e.n===v||e.k===v)))return i+1;
+    }
+    return 1;
+  }
+  if(!s.d)return {w:GEO_COUNTRY,lv:"国",i:1};
+  if(s.d===1)return {w:regionName(s.k),lv:"省",i:pos(MAP_REGIONS,s.k)};
+  if(s.d===2)return {w:s.city,lv:"市",i:pos(liveCitiesOf(s.k),s.city)};
+  return {w:s.county,lv:"县",i:pos(liveCountiesOf(s.k,s.city),s.county)};
+}
+function mapCrumb(s){
+  var items=['<button class="'+(s.d===0?"cur":"")+'" onclick="mapGo(0)">全国</button>'];
+  if(s.d>=1)items.push('<button class="'+(s.d===1?"cur":"")+'" onclick="mapPick(\''+s.k+'\')">'+esc(regionName(s.k))+'</button>');
+  if(s.d>=2)items.push('<button class="'+(s.d===2&&!s.town?"cur":"")+'" onclick="mapEnterCity(\''+esc(s.city)+'\')">'+esc(s.city)+'</button>');
+  if(s.d>=3)items.push('<button class="'+(s.d===3&&!s.town?"cur":"")+'" onclick="mapEnterCounty(\''+esc(s.county)+'\')">'+esc(s.county)+'</button>');
+  if(s.town)items.push('<button class="cur" onclick="mapEnterTown(\''+esc(s.town)+'\')">'+esc(s.town)+'</button>');
+  return '<div class="pd-crumb"><span class="pd-cv">'+items.join('<i>›</i>')+'</span>'
+    +'<button class="btn ghost mp-up" onclick="mapUp()">退回上一级</button></div>';
+}
+function mpCell(k,v){
+  return '<div class="cell"><div class="k">'+esc(k)+'</div><div class="v">'+v+'</div></div>';
+}
+function pcTxt(e){return e.pop>0?((e.gdp/e.pop).toFixed(1)+"万"):"—";}
+/* 榜上那一行能给的信息：综合分、位次、主官。不在榜上的地方只有公报数字。 */
+function entryRows(entry){
+  if(!entry)return "";
+  var out="";
+  if(typeof entry.total==="number"&&entry.total>0)
+    out+=mpCell("综合分",esc(String(entry.total))+' <small>第 '+(entry.rank||"—")+'</small>');
+  var ch=entry.chiefId?findNpc(entry.chiefId):null;
+  if(ch)out+=mpCell("主官",esc(ch.name)+' <small>'+esc(ch.trait||"")+'</small>');
+  return out;
+}
+function herePill(entry,s){
+  if(!entry||!entry.self)return "";
+  if(entry.isNation)return '<span class="pill">你分管</span>';
+  if(entry.tier===boardKey())
+    return '<span class="pill b">'+(leadsLocalBoard()?"你主政":"你在这里")+'</span>';
+  return '<span class="pill">你的属地</span>';
+}
+/* 你现在站的这一格：说明 + 数字 + 往里走的入口 */
+function mapNodeHtml(s){
+  var bk=boardKey(),kv="",title="",pill="",note="";
+  if(s.d===0||!s.k)return "";
+  if(!s.city){
+    var p=regionByKey(s.k),pe=jurisRowOf("prov",p.n);
+    var rel=(s.k===G.home?"你的家乡省份":(p.kind==="capital"?"首都特区":"其他省份"));
+    pill='<span class="pill">'+esc(rel)+'</span>'+(pe&&pe.self?' <span class="pill b">你主政的省</span>':"");
+    title=esc(p.n);
+    kv=mpCell("GDP",esc(fmtGdp(regionGdp(s.k))))
+      +mpCell("全国名次",esc("第 "+provGdpRank(s.k)+" / "+MAP_REGIONS.length))
+      +mpCell("常住人口",esc(fmtPop(regionPop(s.k))))
+      +mpCell("人均 GDP",esc(regionPop(s.k)>0?((regionGdp(s.k)/regionPop(s.k)).toFixed(1)+"万"):"—"))
+      +entryRows(pe);
+    note=esc(p.tone)+'。省会 <b>'+esc(p.cap)+'</b>。';
+  }else if(!s.county){
+    var cs=mapAnnotate(liveCitiesOf(s.k),1),ci=null;
+    cs.forEach(function(e){if(e.n===s.city)ci=e;});
+    if(!ci)return "";
+    title=esc(ci.n);
+    pill=(isProvincialCapital(ci.n)?'<span class="pill">省会</span> ':'')
+      +(ci.entry&&ci.entry.self?'<span class="pill b">你在这里</span>':'');
+    kv=mpCell("GDP",esc(fmtGdp(ci.gdp)))
+      +mpCell("全省位次",esc("第 "+siblingRank(cs,ci.n)+" / "+cs.length))
+      +mpCell("常住人口",esc(fmtPop(ci.pop)))
+      +mpCell("人均 GDP",esc(pcTxt(ci)))
+      +entryRows(ci.entry);
+    note="往下点，看本市下辖的县区。";
+  }else if(!s.town){
+    var ct=mapAnnotate(liveCountiesOf(s.k,s.city),2),cn=null;
+    ct.forEach(function(e){if(e.n===s.county)cn=e;});
+    if(!cn)return "";
+    title=esc(cn.n);
+    pill=(cn.entry&&cn.entry.self)?'<span class="pill b">你在这里</span>':'';
+    kv=mpCell("GDP",esc(fmtGdp(cn.gdp)))
+      +mpCell("全市位次",esc("第 "+siblingRank(ct,cn.n)+" / "+ct.length))
+      +mpCell("常住人口",esc(fmtPop(cn.pop)))
+      +mpCell("人均 GDP",esc(pcTxt(cn)))
+      +entryRows(cn.entry);
+    note="往下点，看本县的乡镇（街道）。";
+  }else{
+    var ts=mapAnnotate(liveTownsOf(s.k,s.city,s.county),3),tn=null;
+    ts.forEach(function(e){if(e.n===s.town)tn=e;});
+    if(!tn)return "";
+    title=esc(tn.n);
+    pill='<span class="pill">'+esc(tn.form||"镇")+'</span>'
+      +(tn.seat?' <span class="pill y">城关所在</span>':'')
+      +(tn.entry&&tn.entry.self?' <span class="pill b">你在这里</span>':'');
+    kv=mpCell("GDP",esc(fmtGdp(tn.gdp)))
+      +mpCell("全县位次",esc("第 "+siblingRank(ts,tn.n)+" / "+ts.length))
+      +mpCell("常住人口",esc(fmtPop(tn.pop)))
+      +mpCell("人均 GDP",esc(pcTxt(tn)))
+      +entryRows(tn.entry);
+    note="乡级是最小的一格。";
+  }
+  var mine=(s.town&&s.town!==""&&s.town===WORLD.town&&bk==="town")
+        ||(!s.town&&s.county&&s.county===WORLD.county&&bk==="county")
+        ||(!s.county&&s.city&&s.city===WORLD.city&&bk==="city")
+        ||(!s.city&&regionName(s.k)===WORLD.province&&bk==="prov"&&!isNational());
+  var dims=(mine&&s.town&&bk==="town")?snapLocalDims():null;
+  var bar=dims?('<div class="sec-t" style="margin-top:12px">你这一级的考核态势</div>'
+    +RANK_DIM.map(function(d){
+      var v=dims[d.k];if(v===undefined)v=50;
+      var eff=d.neg?100-v:v,cls=eff>=60?"g":(eff>=42?"m":"b");
+      return '<div class="ps-row"><span class="ps-k">'+esc(d.n)+'</span>'
+        +'<div class="ps-bar"><i class="'+cls+'" style="width:'+Math.round(eff)+'%"></i></div>'
+        +'<span class="ps-v">'+Math.round(v)+'</span></div>';
+    }).join("")):"";
+  return '<div class="mp-info"><div class="sec-t">'+title+' '+pill+'</div>'
+    +'<div class="scene-text" style="font-size:13px">'+note+'</div>'
+    +'<div class="mp-kv">'+kv+'</div>'+bar+facPanelHtml(s)+'</div>';
+}
+function mapNationalTable(){
+  var gdpSorted=MAP_REGIONS.slice().sort(function(a,b){return regionGdp(b.k)-regionGdp(a.k);});
+  return gdpSorted.map(function(x,i){
+    var be=jurisRowOf("prov",x.n);
+    var tag=x.k===G.home?' <span class="pill b">你的省</span>':'';
+    return '<tr class="'+(G.mapSel&&G.mapSel.k===x.k?"me":"")+'">'
+      +'<td class="rk-no'+(i<3?" top":"")+'">'+(i+1)+'</td>'
+      +'<td><div class="rk-name">'+esc(x.n)+tag
+        +(x.kind==="capital"?' <span class="pill">首都</span>':"")+'</div>'
+      +'<div class="rk-chief">省会 '+esc(x.cap)+' · '+esc(x.dir)+'部</div></td>'
+      +'<td class="rk-gdp">'+esc(fmtGdp(regionGdp(x.k)))+'</td>'
+      +'<td class="rk-pop">'+esc(fmtPop(regionPop(x.k)))+'</td>'
+      +'<td class="rk-fac">'+hxProvFacCount(x.k)+' 处</td>'
+      +'<td class="rk-score">'+(be?be.total:"—")+'</td>'
+      +'<td><button class="btn ghost" onclick="mapPick(\''+x.k+'\')">进去看</button></td>'
+      +'</tr>';
+  }).join("");
+}
+
+
+</script>
 <script data-build="economy/economy.js">
 /* ============================================================
    HX.economy —— 省级经济账本 + 企业池 + 因果链（阶段3 / A+ 分层）
