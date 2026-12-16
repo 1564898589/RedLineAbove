@@ -978,6 +978,55 @@ table.rank tr:last-child td{border-bottom:none;}
 .mp-chain{font-size:11.5px; color:var(--ink-3); margin-top:8px;}
 .mp-chain b{color:var(--seal);}
 
+/* ---------- 辖区家当与建设（地图信息面板） ----------
+   这一块回答两个问题：这里已经有什么、还能建什么。
+   设施按种子派生（不进存档），企业读经济引擎，工地读项目与 G.hxFac。 */
+.fac-box{margin-top:16px; border-top:1px dashed var(--line); padding-top:12px;}
+.fac-grid{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+.fac-item{display:inline-flex; align-items:flex-start; gap:8px; border:1px solid var(--line);
+  border-radius:10px; background:var(--paper-2); padding:7px 10px; max-width:360px;}
+.fac-item b{font-size:12.5px; color:var(--navy); display:block; line-height:1.4;}
+.fac-item em{font-style:normal; font-size:10.5px; color:var(--ink-3); line-height:1.55; display:block;}
+.fac-sym{flex:none; width:24px; height:24px; border-radius:7px; background:var(--navy);
+  color:#F7F2E6; font-size:12px; font-weight:700; display:grid; place-items:center; margin-top:1px;}
+.fac-item.own .fac-sym{background:var(--seal);}
+.fac-sub{display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; margin-top:15px;
+  font-size:11.5px; color:var(--ink-3);}
+.fac-sub b{font-family:var(--serif); font-size:13px; color:var(--navy); letter-spacing:1.5px;}
+.fac-note{font-size:11.5px; color:var(--ink-3); line-height:1.7; margin-top:8px;}
+.fac-ents{display:grid; grid-template-columns:repeat(auto-fit,minmax(216px,1fr)); gap:8px; margin-top:9px;}
+.fac-ent{border:1px solid var(--line); border-radius:9px; padding:7px 10px; background:var(--paper-2);
+  font-size:11.5px; line-height:1.6;}
+.fac-ent b{display:block; color:var(--navy); font-size:12.5px;}
+.fac-ent span{color:var(--ink-2);}
+.fac-ent em{display:block; font-style:normal; color:var(--ink-3); font-size:10.5px;}
+.fac-ent.off{opacity:.55;}
+.fac-prog{margin-top:8px; border:1px solid var(--line); border-radius:9px; padding:8px 10px; background:var(--paper-2);}
+.fac-prog-h{display:flex; justify-content:space-between; gap:10px; font-size:11px; color:var(--ink-3);}
+.fac-prog-h b{color:var(--navy); font-size:12.5px;}
+.fac-bar{height:6px; border-radius:3px; background:rgba(39,56,75,.12); margin-top:6px; overflow:hidden;}
+.fac-bar i{display:block; height:100%; background:var(--seal); border-radius:3px; transition:width .2s;}
+.fac-cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(232px,1fr)); gap:9px; margin-top:10px;}
+.fac-card{border:1px solid var(--line); border-radius:11px; padding:10px 11px; background:var(--paper-2);
+  display:flex; flex-direction:column; gap:6px;}
+.fac-card.off{opacity:.52;}
+.fac-card-h{display:flex; align-items:center; gap:8px;}
+.fac-card-h b{font-size:13px; color:var(--navy);}
+.fac-card-h .fac-meta{margin-left:auto; font-size:10.5px; color:var(--ink-3); white-space:nowrap;}
+.fac-eff{display:flex; flex-wrap:wrap; gap:5px;}
+.fac-eff i{font-style:normal; font-size:10.5px; color:var(--ink-2); border:1px solid var(--line);
+  border-radius:5px; padding:1px 6px; background:var(--paper);}
+.fac-go{margin-top:2px; align-self:flex-start; font-size:11.5px; padding:5px 15px; border-radius:7px;
+  border:1px solid var(--seal); background:var(--seal); color:#F7F2E6; cursor:pointer;}
+.fac-go:hover{filter:brightness(1.06);}
+.fac-go:disabled{background:var(--line); border-color:var(--line); color:var(--ink-3); cursor:default;}
+.fac-card .fac-note{margin-top:0; font-size:10.5px;}
+/* 摊派图上的设施徽标：底在左下角，与右上角的工地徽标错开 */
+.pd-fac rect{fill:rgba(39,56,75,.78); stroke:rgba(253,251,245,.85); stroke-width:.8;}
+.pd-fac text{font-size:8.5px; font-weight:700; fill:#F7F2E6; letter-spacing:.3px;}
+.pd-fac.on rect{fill:#B03A2E;}
+.map-legend i.lg-fac{background:#27384B; border-color:#27384B;}
+
 /* ---------- 图上的线：干部流动 / 公文 / 资源 ----------
    三条线都走墨线：先铺一道纸色护边压在深底上，再走本色的细线。
    不加发光、不加渐变——这是一张图，不是一个仪表盘。 */
@@ -29909,6 +29958,8 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey){
     stats:st, local:null, hidden:baseHidden(),
     npc:{}, world:null, facts:[], fired:[], log:[], history:[],
     secrets:[], schemes:[], projects:[], clues:[], juris:null,
+    /* 你亲手建的辖区设施：只记你出过钱的那些，世界底子另按种子派生。 */
+    hxFac:{list:[],seq:0},
     budget:null, pendingBudget:true,
     queue:[], lowFamilyStreak:0, ended:null,
     sched:null, rel:{}, personView:null,
@@ -30958,6 +31009,8 @@ function startOfMonth(){
   /* 查办：月初递线索、把手上那几桩往前推一格。这一处是唯一开口的地方，
      和专项同一个口径 —— 别处不许再开第二处。 */
   checkCases();
+  /* 辖区的工程按月走：走到头的那一处竣工、记账。和查办同一个月初开口。 */
+  try{hxFacTick();}catch(e){}
   var st=G.stats,lo=G.local;
   G.energy=clamp(Math.round(BAL.energyBase+st.health*BAL.energyPerHealth+(G.energyBonus||0)),0,BAL.energyMax);
   var h=st.health;
@@ -34617,8 +34670,22 @@ function economyInit(){
     }
     /* 旧档的企业没有市归属：给本省企业按名字补一个，地图与市情才分得开 */
     if(e.name===WORLD.province&&myCities){
+      var hk=WORLD.home||G.home||playerRegionKey();
+      var ctCache={},twCache={};
       e.enterprises.forEach(function(en,idx){
         if(!en.city)en.city=myCities[(strHash(en.name)+idx)%myCities.length].name;
+        /* 再往下一层落到县与乡镇：辖区面板要按格名录，登记处与厂房总得对得上 */
+        try{
+          if(!en.county){
+            var cs=ctCache[en.city]||(ctCache[en.city]=liveCountiesOf(hk,en.city));
+            if(cs.length)en.county=cs[(strHash(en.name)+idx*7)%cs.length].n;
+          }
+          if(en.county&&!en.town){
+            var tk=en.city+"|"+en.county;
+            var ts=twCache[tk]||(twCache[tk]=liveTownsOf(hk,en.city,en.county));
+            if(ts.length)en.town=ts[(strHash(en.name)+idx*11)%ts.length].n;
+          }
+        }catch(err2){}
       });
     }
   });
@@ -41382,6 +41449,9 @@ var SAVE_DEFAULTS={
      开局都会把它们报成"没在册的一段"。补的是空容器不是内容：旧档没递过
      材料、没发过通知、没分裂过派系、没抽过肖像，空表就是它们的真实状态。 */
   reportRegistry:{}, noticeRegistry:{}, hxPortraitProfiles:{}, hxFacSplits:[],
+  /* 你亲手建的辖区设施。旧档补空表 = 这一局此前没建过东西 —— 不回填：
+     从家当反推"哪一处是他建的"是猜，世界底子本来就由种子派生。 */
+  hxFac:{list:[],seq:0},
   /* 举报状态版本号：只在第一次递材料时置 1（见递材料那一处），旧档补 0。 */
   hxStateV:0,
   /* 哪一个机制的「知道了」已经按过（见 _p11 的 MECH_TIPS）。旧档没有这一栏
@@ -42104,11 +42174,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.18.36";
-var GAME_BUILD="2026-10-07";
+var GAME_VERSION="0.18.37";
+var GAME_BUILD="2026-12-16";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.18.37",date:"2026-12-16",name:"设与建",
+   lead:"地图从此不是一张行政区划图。点进任何一格，先把这里已经有的东西摊开，再问你要往哪里添。",
+   groups:[
+    {kind:"new",items:[
+      "地图每一格左下角都标出公共设施存量，红色的是你正在盖的；点进去看得到一处卫生院、一所学校分别是哪一年盖的。",
+      "在你任职的那一格，可以亲自动手建八样东西：卫生院、中心校、自来水厂、农贸市场、乡道、标准厂房、文化礼堂、敬老院。",
+      "概算从本级财政走，工期按月往前推；竣工那天，民生与口碑才动。钱不够，年末照老规矩转成债务。",
+      "辖区面板里并排列着这一格的在册企业：行业、阶段、用工、营收；县与乡镇看得到挂在自己名下的厂子。"
+    ]},
+    {kind:"tune",items:[
+      "省情经济表上的企业，从此落到具体的县与乡镇，不再一律挂在市名下。"
+    ]}
+   ]},
   {v:"0.18.36",date:"2026-10-07",
    groups:[
     {kind:"new",items:[
@@ -43831,6 +43914,14 @@ function pdCellSvg(c,fn,selName){
     g.push('<g class="pd-proj" pointer-events="none"><title>你名下的在建项目：'+c.t.projN+' 条</title>'
       +'<rect x="'+(c.x+c.w-pw-3).toFixed(1)+'" y="'+(c.y+3).toFixed(1)+'" width="'+pw.toFixed(1)+'" height="13" rx="3"/>'
       +'<text x="'+(c.x+c.w-pw/2-3).toFixed(1)+'" y="'+(c.y+12.4).toFixed(1)+'" text-anchor="middle">工 '+c.t.projN+'</text></g>');
+  }
+  if(c.t.facN&&c.w>=30&&c.h>=20){
+    var fl="设 "+c.t.facN+(c.t.facB?(" · 建 "+c.t.facB):"");
+    var fw=Math.min(58,8+fl.length*7.2);
+    g.push('<g class="pd-fac'+(c.t.facB?" on":"")+'" pointer-events="none">'
+      +'<title>'+esc(nm+'：公共设施 '+c.t.facN+' 处'+(c.t.facB?('，在建 '+c.t.facB+' 处'):''))+'</title>'
+      +'<rect x="'+(c.x+3).toFixed(1)+'" y="'+(c.y+c.h-16).toFixed(1)+'" width="'+fw.toFixed(1)+'" height="13" rx="3"/>'
+      +'<text x="'+(c.x+3+fw/2).toFixed(1)+'" y="'+(c.y+c.h-6.6).toFixed(1)+'" text-anchor="middle">'+esc(fl)+'</text></g>');
   }
   g.push('</g>');
   return g.join("");
@@ -46809,7 +46900,7 @@ function mapNodeHtml(s){
     }).join("")):"";
   return '<div class="mp-info"><div class="sec-t">'+title+' '+pill+'</div>'
     +'<div class="scene-text" style="font-size:13px">'+note+'</div>'
-    +'<div class="mp-kv">'+kv+'</div>'+bar+'</div>';
+    +'<div class="mp-kv">'+kv+'</div>'+bar+facPanelHtml(s)+'</div>';
 }
 function mapNationalTable(){
   var gdpSorted=MAP_REGIONS.slice().sort(function(a,b){return regionGdp(b.k)-regionGdp(a.k);});
@@ -46823,10 +46914,388 @@ function mapNationalTable(){
       +'<div class="rk-chief">省会 '+esc(x.cap)+' · '+esc(x.dir)+'部</div></td>'
       +'<td class="rk-gdp">'+esc(fmtGdp(regionGdp(x.k)))+'</td>'
       +'<td class="rk-pop">'+esc(fmtPop(regionPop(x.k)))+'</td>'
+      +'<td class="rk-fac">'+hxProvFacCount(x.k)+' 处</td>'
       +'<td class="rk-score">'+(be?be.total:"—")+'</td>'
       +'<td><button class="btn ghost" onclick="mapPick(\''+x.k+'\')">进去看</button></td>'
       +'</tr>';
   }).join("");
+}
+
+/* ============================================================
+   二十五·E、辖区家当与建设
+   ------------------------------------------------------------
+   地图不能只有行政区色块。每一格都要答两件事：
+     ① 这里已经有什么 —— 公共设施（按种子派生：同一种子逐字节复现，
+        不进存档、不占档面）、企业（读经济引擎）、你手上的工地；
+     ② 还能建什么 —— 只落在你任职的这一级；概算从本级财政列支
+        （走 economy.addBudgetSpend，年末进账本，缺口按既有规则转债务），
+        工期按月走，竣工那天才把民生账记进 G.local。
+   自己建起来的设施进 G.hxFac（存档），跨任期还在图上；别人那一格的家当
+   只读不写 —— 那是这个世界的底子，不是玩家的账。
+   ============================================================ */
+var HX_FAC_TYPES=[
+  {k:"clinic", n:"卫生院", cn:"人民医院", mn:"市人民医院", pn:"省人民医院", sym:"卫",
+   cost:6000, mo:10, dims:{livelihood:2.2,safety:0.6},
+   line:"床位、全科医生与常用药补齐，常见病不再往城里跑。"},
+  {k:"school", n:"中心小学", cn:"第一中学", mn:"市第一中学", pn:"省属实验中学", sym:"学",
+   cost:9000, mo:12, dims:{livelihood:2.4,sentiment:-0.8},
+   line:"教室、宿舍与操场一并翻新，教师编制跟着落实。"},
+  {k:"water", n:"自来水厂", cn:"城区供水改造", mn:"市供水二厂", pn:"省域供水枢纽", sym:"水",
+   cost:8000, mo:14, dims:{livelihood:1.8,environment:1.5},
+   line:"管网换新、加压上坡，末梢的水压和水质一起补上。"},
+  {k:"market", n:"农贸市场", cn:"农贸市场", mn:"农产品批发市场", pn:"省域农产品集散中心", sym:"市",
+   cost:2600, mo:6, dims:{economy:1.2,livelihood:1.2},
+   line:"把马路市场搬进场子：摊位、检疫、冷链各归各位。"},
+  {k:"road", n:"乡道改造", cn:"县道改造", mn:"市域快速路", pn:"省道改扩建", sym:"路",
+   cost:5200, mo:8, dims:{economy:2.0,livelihood:0.7},
+   line:"路面硬化、错车点与路灯补齐，收购的车愿意开进来。"},
+  {k:"plant", n:"帮扶车间", cn:"产业园标准厂房", mn:"经开区标准厂房", pn:"省属产业园", sym:"厂",
+   cost:16000, mo:18, dims:{economy:3.0,finance:1.0},
+   line:"先把厂房和入园条件备好，招商才有东西可看。"},
+  {k:"culture", n:"文化礼堂", cn:"县文化馆", mn:"市图书馆", pn:"省文化中心", sym:"文",
+   cost:2200, mo:5, dims:{sentiment:-2.0,livelihood:0.4},
+   line:"戏台、书屋与活动室：闲话有地方去，怨气就少一层。"},
+  {k:"care", n:"敬老院", cn:"养老院", mn:"市养老中心", pn:"省级康养中心", sym:"养",
+   cost:4200, mo:9, dims:{livelihood:1.4,sentiment:-1.2},
+   line:"床位、护理与助餐：留守老人那本账有人接住一部分。"}
+];
+var HX_FAC_FLAVOR={
+  clinic:["门诊楼是八十年代盖的，去年刚换了门窗","全科医生一直没配齐，夜里靠值班的那一个","新添的彩超机是省里拨下来的"],
+  school:["教学楼翻修过两回，操场还是土的","这两年学生少了，教室空出两间","住校生的宿舍挤，冬天靠热水袋"],
+  water:["老管网一到夏天就爆管，抢修队随叫随到","高位水池扩容过一次，坡上的人家才吃上水","化验室一周出一次报告"],
+  market:["逢集那天马路堵到桥头，摊位一直摆不下","肉摊的检疫票贴在墙上，天天有人查","棚顶漏雨，摊主自己搭了塑料布"],
+  road:["会车要倒半里地，雨天一身泥","路基垫过两回，货车还是不愿意进来","路灯只装到村口那一段"],
+  plant:["厂房空了半边，等一家愿意来的企业","上一家租户走的时候欠了半年租金","入园的门槛不高，配套还在补"],
+  culture:["戏台一年用两回，平时锁着门","书屋的报架换过，来看的人不多","广场舞的音箱放在廊下"],
+  care:["二十几个床位，护工只有四个","食堂一天两顿，菜是从集上现买的","院子里的树是自己人栽的"]
+};
+var HX_FAC_ROSTER_CACHE={};
+function hxFacType(k){
+  for(var i=0;i<HX_FAC_TYPES.length;i++)if(HX_FAC_TYPES[i].k===k)return HX_FAC_TYPES[i];
+  return null;
+}
+function hxFacLvl(u){
+  if(!u)return 0;
+  return u.town?4:(u.county?3:(u.city?2:1));
+}
+function hxFacSame(a,b){
+  return !!a&&!!b&&a.k===b.k&&(a.city||"")===(b.city||"")&&(a.county||"")===(b.county||"")&&(a.town||"")===(b.town||"");
+}
+function hxFacUnitName(u){
+  if(!u)return "";
+  if(u.town)return u.town;
+  if(u.county)return u.county;
+  if(u.city)return u.city;
+  var p=regionByKey(u.k);return p?p.n:"";
+}
+function hxFacTypeName(t,lvl){
+  if(!t)return "";
+  return lvl<=1?t.pn:(lvl===2?t.mn:(lvl===3?t.cn:t.n));
+}
+function hxFacDimName(k){
+  for(var i=0;i<RANK_DIM.length;i++)if(RANK_DIM[i].k===k)return RANK_DIM[i].n;
+  return k;
+}
+function hxFacDimNeg(k){
+  for(var i=0;i<RANK_DIM.length;i++)if(RANK_DIM[i].k===k&&RANK_DIM[i].neg)return true;
+  return false;
+}
+/* 选择器 → 辖区单元。d=0（全国）没有单元。 */
+function hxFacUnitOfSel(s){
+  if(!s||!s.k)return null;
+  var u={k:s.k,city:null,county:null,town:null};
+  if(s.town){u.city=s.city;u.county=s.county;u.town=s.town;}
+  else if(s.county){u.city=s.city;u.county=s.county;}
+  else if(s.city){u.city=s.city;}
+  return u;
+}
+/* 你任职的这一格：只在 city/county/town 三级可建；省级以上由地市自己排。 */
+function hxFacMyUnit(){
+  if(!G)return null;
+  var t=(ROLES[G.rank]||ROLES[0]).tier;
+  if(t==="prov"||t==="nation"||t==="state")return null;
+  var u={k:playerRegionKey(),city:WORLD.city,county:null,town:null};
+  if(t==="city")return u;
+  u.county=WORLD.county;
+  if(t==="county")return u;
+  u.town=WORLD.town;
+  return u;
+}
+function hxFacMine(u){
+  var m=hxFacMyUnit();
+  return !!m&&hxFacSame(m,u);
+}
+function hxFacEnsure(){
+  if(!G)return;
+  if(!G.hxFac||typeof G.hxFac!=="object"||Array.isArray(G.hxFac))G.hxFac={list:[],seq:0};
+  if(!Array.isArray(G.hxFac.list))G.hxFac.list=[];
+  if(typeof G.hxFac.seq!=="number")G.hxFac.seq=G.hxFac.list.length;
+}
+/* 每一格原有的家当：纯派生，不进存档。同一颗种子、同一格，出来的逐字节一致。 */
+function hxFacRoster(u){
+  if(!G||!u||!u.k)return [];
+  var ck=[G.seed,u.k,u.city||"",u.county||"",u.town||""].join("|");
+  if(HX_FAC_ROSTER_CACHE[ck])return HX_FAC_ROSTER_CACHE[ck];
+  var lvl=hxFacLvl(u);
+  var r=new RNG(strHash("fac|"+ck));
+  var gdp=0;
+  try{
+    if(lvl===1)gdp=regionGdp(u.k)||0;
+    else if(lvl===2)gdp=cityEconLive(u.k,u.city).gdp||0;
+    else if(lvl===3)gdp=countyEconLive(u.k,u.city,u.county).gdp||0;
+    else gdp=townEconLive(u.k,u.city,u.county,u.town).gdp||0;
+  }catch(e){}
+  /* 家底厚的地方，家当更全；但每一格至少有一处，不留白图 */
+  var th=lvl===1?42000:(lvl===2?3800:(lvl===3?330:26));
+  var base=lvl===1?2:(lvl===2?2:(lvl===3?2:1));
+  var n=clamp(base+(gdp>th?1:0)+(r.chance(0.42)?1:0),1,4);
+  var forced=lvl===4?["clinic"]:["clinic","school"];
+  var picks=[],used={};
+  function take(k){
+    if(used[k]||picks.length>=n)return;
+    used[k]=1;
+    if(hxFacType(k))picks.push(k);
+  }
+  forced.forEach(take);
+  var pool=HX_FAC_TYPES.map(function(t){return t.k;});
+  var guard=0;
+  while(picks.length<n&&guard++<40)take(pool[r.range(0,pool.length-1)]);
+  var out=picks.map(function(k){
+    var t=hxFacType(k);
+    return {t:k,sym:t.sym,n:hxFacTypeName(t,lvl),
+      y:START_YEAR-2-r.range(2,26),
+      note:r.pick(HX_FAC_FLAVOR[k]||[""]),
+      key:"ro|"+ck+"|"+k};
+  });
+  HX_FAC_ROSTER_CACHE[ck]=out;
+  return out;
+}
+/* 某一格已经登记在册的设施（种子派生的家当 + 你这一任建成的）。 */
+function hxFacDoneAt(u){
+  hxFacEnsure();
+  var out=hxFacRoster(u).map(function(x){return {t:x.t,sym:x.sym,n:x.n,y:x.y,note:x.note,roster:true};});
+  G.hxFac.list.forEach(function(f){
+    if(f.st!=="done"||!hxFacSame(f.u,u))return;
+    var t=hxFacType(f.t);
+    if(!t)return;
+    out.push({t:f.t,sym:t.sym,n:hxFacTypeName(t,hxFacLvl(f.u)),y:f.doneY||absYear(),note:"你这一任建成 · 概算 "+comma(f.cost)+" 万元",own:true});
+  });
+  return out;
+}
+function hxFacIngAt(u){
+  hxFacEnsure();
+  return G.hxFac.list.filter(function(f){return f.st==="ing"&&hxFacSame(f.u,u);});
+}
+function hxFacTypeInUnit(u,k){
+  var done=hxFacDoneAt(u),ing=hxFacIngAt(u),i;
+  for(i=0;i<done.length;i++){
+    var t=done[i];if(t.roster&&t.t===k)return "done";
+  }
+  for(i=0;i<ing.length;i++)if(ing[i].t===k)return "ing";
+  if(G&&G.hxFac){
+    for(i=0;i<G.hxFac.list.length;i++){
+      var f=G.hxFac.list[i];
+      if(f.t===k&&f.st==="done"&&hxFacSame(f.u,u))return "done";
+    }
+  }
+  return "";
+}
+/* 建设：只落在你任职的那一级。钱走本级账本，年末见缺口。 */
+function facBuild(k){
+  var t=hxFacType(k);
+  if(!t||!G||G.ended)return;
+  var s=(typeof mapSelGet==="function")?mapSelGet():null;
+  var u=hxFacUnitOfSel(s);
+  if(!u){toast("先在地图里点进一个辖区");return;}
+  if(!hxFacMine(u)){toast("建设只能落在你任职的这一级");return;}
+  hxFacEnsure();
+  var lvl=hxFacLvl(u);
+  if(hxFacTypeInUnit(u,k)){toast("这一处已经有了，或者正在建");return;}
+  if(hxFacIngAt(u).length>=2){toast("手上已有两处在建，先把它们干完");return;}
+  var nm=hxFacTypeName(t,lvl);
+  if(typeof confirm2==="function"
+     &&!confirm2("在"+hxFacUnitName(u)+"建「"+nm+"」？\n概算 "+comma(t.cost)+" 万元，工期 "+t.mo+" 个月，从本级财政列支。"))return;
+  var f={id:"fac"+(++G.hxFac.seq),t:k,u:deep(u),cost:t.cost,mo:t.mo,left:t.mo,
+    st:"ing",y0:absYear(),m0:G.month};
+  G.hxFac.list.push(f);
+  try{economyFacSpend(t.cost);}catch(e){}
+  pushLog("开工·"+nm+"（"+hxFacUnitName(u)+"）：概算 "+comma(t.cost)+" 万元，工期 "+t.mo+" 个月","");
+  toast("已开工："+nm+"（"+t.mo+" 个月后竣工）");
+  save();render();
+}
+/* 当年的追加支出记进本级账本（与预算同一本账、同一套年末结算）。 */
+function economyFacSpend(amount){
+  if(!window.HX||!HX.economy||!G||!G.juris||!(amount>0))return;
+  var tier=(ROLES[G.rank]||ROLES[0]).tier;
+  try{HX.economy.addBudgetSpend(G.juris,tier,amount);}catch(e){}
+}
+function hxFacComplete(f){
+  f.st="done";f.doneY=absYear();
+  var t=hxFacType(f.t);
+  if(!t)return;
+  var lvl=hxFacLvl(f.u),nm=hxFacTypeName(t,lvl);
+  if(hxFacMine(f.u)){
+    var fx={},r=new RNG(G.seed+strHash(f.id)+G.year*13+G.month*7);
+    Object.keys(t.dims).forEach(function(k){fx[k]=t.dims[k];});
+    try{applyFx(fx,r);}catch(e){}
+    G.stats.achievement=clamp(G.stats.achievement+1,0,100);
+  }
+  pushLog("竣工·"+nm+"（"+hxFacUnitName(f.u)+"）："+(hxFacMine(f.u)?"民生账记进本级。":"交付当地。"),"good");
+}
+/* 月初一格：在建往前推一个月，走到头就竣工。 */
+function hxFacTick(){
+  if(!G)return;
+  hxFacEnsure();
+  var done=[];
+  G.hxFac.list.forEach(function(f){
+    if(f.st!=="ing")return;
+    f.left=Math.max(0,(f.left||0)-1);
+    if(f.left<=0)done.push(f);
+  });
+  done.forEach(hxFacComplete);
+  if(done.length)toast("工程竣工："+done.map(function(f){
+    var t=hxFacType(f.t);return t?hxFacTypeName(t,hxFacLvl(f.u)):"";
+  }).join("、"));
+}
+/* 建设卡上的效果小字：负向指标（治理/口碑）按"改善"读。 */
+function hxFacEffChips(t){
+  var out=[];
+  Object.keys(t.dims).forEach(function(k){
+    var v=t.dims[k],neg=hxFacDimNeg(k);
+    out.push('<i>'+esc(hxFacDimName(k))+(neg?' 改善 ':' +')+Math.abs(v)+'</i>');
+  });
+  return out.join("");
+}
+/* 这一格的企业：省/市两级登记在册；本省的企业细分到县与乡镇。 */
+function facEntHtml(s,u,lvl){
+  if(!G||!G.juris||!G.juris.prov)return "";
+  var pname=regionName(u.k);
+  var prow=G.juris.prov.list.filter(function(e){return !e.isNation&&e.name===pname;})[0];
+  var all=(prow&&prow.enterprises)||[];
+  var list=[],scope="";
+  if(lvl<=1){list=all.slice();scope="全省登记在册";}
+  else if(lvl===2){list=all.filter(function(en){return en.city===u.city;});scope=u.city+"登记在册";}
+  else if(lvl===3){list=all.filter(function(en){return en.city===u.city&&en.county===u.county;});scope=u.county+"登记在册";}
+  else {list=all.filter(function(en){return en.town===u.town;});scope=u.town+"登记在册";}
+  var alive=list.filter(function(en){return en.status!=="bankrupt";});
+  var h='<div class="fac-sub"><b>企业</b><span class="pill">'+alive.length+' 家在营 · '+list.length+' 家登记</span>'
+    +'<span>'+esc(scope)+'</span></div>';
+  if(!list.length){
+    var anyTown=all.some(function(en){return !!en.town;});
+    h+='<div class="fac-note">'+(lvl>=3
+      ?(anyTown?'这一格还没有登记在册的厂子 —— 邻镇的看上一级地市，或者等招商谈成的新企业。'
+               :'企业登记落在市与县两级，这一层还没有单列的厂子 —— 看上一级。')
+      :'这一处还没有成规模的企业。')+'</div>';
+    return h;
+  }
+  var top=list.slice().sort(function(a,b){
+    return (b.status==="active"?1:0)-(a.status==="active"?1:0)||(b.revenue||0)-(a.revenue||0);
+  }).slice(0,6);
+  h+='<div class="fac-ents">'+top.map(function(en){
+    var st=ECO_STAGE_N[en.stage]||en.stage;
+    return '<div class="fac-ent'+(en.status==="bankrupt"?" off":"")+'">'
+      +'<b>'+esc(en.name)+'</b>'
+      +'<span>'+esc(en.industryName||en.industry)+' · '+esc(st)+'</span>'
+      +'<em>'+(en.employees||0)+' 人 · 营收 '+comma(en.revenue||0)+' 万</em>'
+      +'</div>';
+  }).join("")+'</div>';
+  return h;
+}
+/* 你手上的工地：项目卡按"在你这一格"过滤，与全国图上的工地徽标同源。 */
+function facProjHtml(mine){
+  if(!mine||!G)return "";
+  var ps=(G.projects||[]).filter(function(p){return p&&!p.done;});
+  if(!ps.length)return "";
+  return '<div class="fac-sub"><b>你手上的工地</b><span class="pill y">在建 '+ps.length+'</span></div>'
+    +ps.map(function(p){
+      var pct=Math.round(clamp(p.progress||0,0,100));
+      return '<div class="fac-prog"><div class="fac-prog-h"><b>'+esc(p.name||"在建项目")+'</b>'
+        +'<span>'+pct+'% · '+(p.stageName||p.stage||"推进中")+'</span></div>'
+        +'<div class="fac-bar"><i style="width:'+pct+'%"></i></div></div>';
+    }).join("");
+}
+/* 地图信息面板里的"辖区家当与建设"整块。 */
+function facPanelHtml(s){
+  if(!G||!s||!s.k)return "";
+  var u=hxFacUnitOfSel(s);
+  if(!u)return "";
+  var lvl=hxFacLvl(u);
+  var done=hxFacDoneAt(u),ing=hxFacIngAt(u);
+  var mine=hxFacMine(u);
+  var h='<div class="fac-box"><div class="sec-t">辖区里的家当 '
+    +'<span class="pill">公共设施 '+(done.length+ing.length)+' 处</span>'
+    +(ing.length?'<span class="pill y">在建 '+ing.length+'</span>':'')
+    +(mine?'<span class="pill b">你管的就是这一格</span>':'')+'</div>';
+  h+='<div class="fac-grid">'+done.map(function(x){
+    return '<span class="fac-item'+(x.own?" own":"")+'"><i class="fac-sym">'+esc(x.sym)+'</i>'
+      +'<span><b>'+esc(x.n)+'</b><em>'+esc(String(x.y))+' 年 · '+esc(x.note)+'</em></span></span>';
+  }).join("")+'</div>';
+  if(ing.length){
+    h+='<div class="fac-sub"><b>在建</b><span>工期按月走，竣工那天才见效</span></div>'
+      +ing.map(function(f){
+        var t=hxFacType(f.t);if(!t)return "";
+        var pct=Math.round((f.mo-Math.max(0,f.left))/f.mo*100);
+        return '<div class="fac-prog"><div class="fac-prog-h"><b>'+esc(hxFacTypeName(t,lvl))+'</b>'
+          +'<span>还剩 '+Math.max(0,f.left)+' 个月 · 概算 '+comma(f.cost)+' 万元</span></div>'
+          +'<div class="fac-bar"><i style="width:'+pct+'%"></i></div></div>';
+      }).join("");
+  }
+  h+=facEntHtml(s,u,lvl);
+  h+=facProjHtml(mine);
+  if(mine){
+    h+='<div class="fac-sub"><b>能建什么</b><span>概算从本级财政列支，年末进账本；缺口按规定转债务。</span></div>'
+      +'<div class="fac-cards">'+HX_FAC_TYPES.map(function(t){
+        var st=hxFacTypeInUnit(u,t.k);
+        var full=ing.length>=2&&!st;
+        var why=st==="done"?"这一处已经有了":(st==="ing"?"正在建":(full?"手上已有两处在建":""));
+        return '<div class="fac-card'+(why?" off":"")+'">'
+          +'<div class="fac-card-h"><i class="fac-sym">'+esc(t.sym)+'</i><b>'+esc(hxFacTypeName(t,lvl))+'</b>'
+            +'<span class="fac-meta">'+comma(t.cost)+' 万 · '+t.mo+' 个月</span></div>'
+          +'<div class="fac-eff">'+hxFacEffChips(t)+'</div>'
+          +'<div class="fac-note">'+esc(t.line)+'</div>'
+          +(why?'<div class="fac-note">'+esc(why)+'</div>':'')
+          +'<button class="fac-go"'+(why?' disabled':' onclick="facBuild(\''+t.k+'\')"')+'>'
+            +(st==="done"?"已建成":(st==="ing"?"在建":"开工"))+'</button>'
+          +'</div>';
+      }).join("")+'</div>';
+  }else{
+    h+='<div class="fac-note">'
+      +(hxFacMyUnit()?'建设只落在你任职的那一级 —— 这一格不归你排。'
+        :'省级以上不直接排一处设施：这些工程由地市与县里自己报。')
+      +'</div>';
+  }
+  return h+'</div>';
+}
+/* 全国表上的设施计数：省本级 + 该省各市在册（含你自己建成的）。 */
+function hxProvFacCount(k){
+  var n=hxFacRoster({k:k,city:null,county:null,town:null}).length;
+  try{
+    liveCitiesOf(k).forEach(function(c){
+      var u={k:k,city:c.n};
+      n+=hxFacDoneAt(u).length;
+    });
+  }catch(e){}
+  return n;
+}
+/* 选择器对应的那一格有多少设施：给摊派图的格子挂徽标用。 */
+function pdMarkAssets(cells,s){
+  if(!G||!cells)return 0;
+  var built=((G.hxFac&&G.hxFac.list)||[]);
+  var tot=0;
+  cells.forEach(function(c){
+    if(!c.t)return;
+    var u={k:s.k,city:null,county:null,town:null};
+    if(s.d===1)u.city=c.t.n;
+    else if(s.d===2){u.city=s.city;u.county=c.t.n;}
+    else if(s.d===3){u.city=s.city;u.county=s.county;u.town=c.t.n;}
+    var ro=hxFacRoster(u).length;
+    var done=0,ing=0;
+    built.forEach(function(f){
+      if(f.u&&hxFacSame(f.u,u)){if(f.st==="ing")ing++;else done++;}
+    });
+    if(ro||done||ing){c.t.facN=ro+done;c.t.facB=ing;tot+=ro+done+ing;}
+  });
+  return tot;
 }
 
 function mapScreenHtml(){
@@ -46859,6 +47328,7 @@ function mapScreenHtml(){
       +'<span><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="3.2" fill="#F6F1E4" stroke="#27384B" stroke-width="1.3"/></svg> 省会</span>'
       +'<span><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.2" fill="#B03A2E" stroke="#FDFBF5" stroke-width="1.3"/></svg> 你在这里</span>'
       +(projActiveCount()?'<span><i class="lg-proj"></i>工地 · 在建 '+projActiveCount()+' 处</span>':'')
+      +'<span><i class="lg-fac"></i>公共设施 · 摊开看每一格的存量</span>'
       +mapFlowLegend(hk)
       +mapBandLegend()
       +'<span style="margin-left:auto">底色越深 · 经济总量越大</span>'
@@ -46867,15 +47337,18 @@ function mapScreenHtml(){
       +'<div class="map-note">'+esc(GEO_NOTE)+'</div>'
       +'<div class="sec-t" style="margin-top:18px">全国 GDP / 人口 排行</div>'
       +'<div class="rank-wrap"><table class="rank"><thead><tr>'
-      +'<th>名次</th><th>省级区域</th><th>GDP</th><th>人口</th><th>综合分</th><th></th>'
+      +'<th>名次</th><th>省级区域</th><th>GDP</th><th>人口</th><th>设施</th><th>综合分</th><th></th>'
       +'</tr></thead><tbody>'+mapNationalTable()+'</tbody></table></div>';
   }else{
     var cells=pdCells(layer.items);
     var projN=pdMarkProjects(cells,s.d);
+    var facN=pdMarkAssets(cells,s);
     body+=mapCrumb(s);
     body+=placeMapSvg(cells,layer.fn,layer.cur,{d:s.d});
     body+='<div class="map-legend">'+pdFlowLegend(cells,s.d)+pdCapSpan(PD_CAP)
-      +(projN?'<span><i class="lg-proj"></i>工地 · 在建 '+projN+' 处（压在你这一格）</span>':'')+'</div>'
+      +(projN?'<span><i class="lg-proj"></i>工地 · 在建 '+projN+' 处（压在你这一格）</span>':'')
+      +(facN?'<span><i class="lg-fac"></i>设 N · 公共设施 '+facN+' 处（红 = 在建）</span>':'')
+      +'</div>'
       +mapFileBar(layer.title,archiveNo(fr.w,fr.lv,fr.i));
     var cols="";
     cols+=pdColHtml(regionName(s.k)+" · 地市",mapAnnotate(liveCitiesOf(s.k),1),s.city,"mapEnterCity","按人均排序");
