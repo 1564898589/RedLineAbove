@@ -31189,6 +31189,9 @@ function yearEnd(){
   /* 经济引擎：企业池推进一年（企业→就业→税→省财政/经济），
      放在 rankUpdate 之前，名次才会读到企业带来的真实变化。 */
   try{economyYearTick();}catch(e){}
+  /* 派系变动：转投/分裂/散伙，也放在名次之前 ——
+     今年谁坐哪一边，要把动过之后的归属才算得进去。 */
+  try{hxFactionDriftTick(reports);}catch(e){}
   rankUpdate(reports);
   /* 你走之后，定下的事归下一任 —— 一年结一次，判据在 _p9 的离任交割那一层 */
   try{settleHandovers();}catch(e){}
@@ -41568,6 +41571,9 @@ function migrateSaveData(){
   /* 五·D 那一层的两栏（这个人归进哪一格、按什么归的）也在这里补：
      旧档没有这两栏等于还没归过，当场按今天档案上那一格归一次，不动任何数值。 */
   migrateVoiceKinds();
+  /* 分裂出去的派系定义存在档里（G.hxFacSplits），FACTIONS 只是运行期表：
+     读档当场挂回去，不然那几位 NPC 的归属会读成"务实派"。 */
+  if(typeof hxFacRestore==="function"){try{hxFacRestore();}catch(e){}}
 }
 /* 旧档里没有 amb 字段：反派按 authored 阶梯续上，固定人名与同职对手按现在的位子新起一条。
    已经过完的里程碑年不补票 —— 否则读档一瞬间就连升三级。 */
@@ -51413,7 +51419,8 @@ function deriveLeaderLean(p,upto){
   var t=ERA_TRAIT_LEAN[p.trait];
   if(t){eraLeanAdd(acc,t);ev.push("性子是「"+p.trait+"」那一类");}
   /* ② 圈子 */
-  var F=FACTIONS[p.faction],f=ERA_FAC_LEAN[p.faction];
+  var F=FACTIONS[p.faction],f=ERA_FAC_LEAN[p.faction]
+    ||ERA_FAC_LEAN[(FACTIONS[p.faction]||{}).home];
   if(f){eraLeanAdd(acc,f,0.8);if(F)ev.push("人归在"+F.n+"那一边");}
   /* ③ 手上管的那一行 */
   var lAx=eraLineAxOf((p.title||"")+(p.jur||"")+(p.place||""));
@@ -69116,6 +69123,210 @@ function hxFactionQuarterTick(out){
     }
   });
   if(G.factionLedger.length>60)G.factionLedger.splice(0,G.factionLedger.length-60);
+}
+
+/* ---------- 派系变动（P4 自主演化）：转投 / 分裂 / 散伙 ----------
+   红线：派系不能是贴在脸上、一局不变的名牌。这一层让归属真正会动，
+   动的每一步都有来路，也都查得到：
+     · 你的政治坐标在拉人（同一侧的人越靠越近）；
+     · 他记得的事在推人（受你提携/被你保过的往里走，挨过敲打的往外走）；
+     · 圈子自己会裂（一个派里两拨人坐标差得远，走远的那一拨另立门户）。
+   节奏是年度的、有上限的（每年最多 FAC_DRIFT_CAP 人转投、一次分裂），
+   逐笔进 factionLedger + 风闻；抽样种子只认 G.seed 与年份，
+   同一颗种子跑出来的还是同一个世界。 */
+var FAC_DRIFT_CAP=5;
+
+/* 动态派系（分裂出来的）定义随存档走：G.hxFacSplits 存，读档时挂回 FACTIONS。 */
+function hxFacRestore(){
+  if(!G)return;
+  if(!Array.isArray(G.hxFacSplits))G.hxFacSplits=[];
+  G.hxFacSplits.forEach(function(d){
+    if(!d.dead&&d.k&&d.def&&!FACTIONS[d.k])FACTIONS[d.k]=d.def;
+  });
+}
+/* 两套政治坐标的相似度：-1..1。玩家轴与某派底色同向时为正。 */
+function hxFacAxisSim(ax,base){
+  if(!ax||!base)return 0;
+  var dot=0,na=0,nb=0;
+  AXIS_KEYS.forEach(function(k){
+    var a=ax[k]||0,b=base[k]||0;
+    dot+=a*b;na+=a*a;nb+=b*b;
+  });
+  if(!na||!nb)return 0;
+  return dot/Math.sqrt(na*nb);
+}
+/* 记忆里那几件事：被提携/被保过 → +1；被敲打/被查过 → -1。 */
+function hxFacMemCue(n){
+  var good=false,bad=false;
+  (n.mem||[]).forEach(function(m){
+    var t=m.text||"";
+    if(/站你这边|站在你这边|作了保|受你提携|欠你一份前程|一起办事处/.test(t))good=true;
+    if(/敲打|威胁|顶了回去|这一笔记下了|查自己|立案核查/.test(t))bad=true;
+  });
+  return good&&!bad?1:(bad&&!good?-1:0);
+}
+/* 派系底色得分（与 factionFor 同口径，但不掷骰子：
+   这一层只判断"有没有理由动"，随机留给转投那一道闸）。 */
+function hxFacBaseScore(n){
+  var p=n.persona||{amb:.5,guile:.5,warm:.5,risk:.5};
+  var tb=n.toneBias||0;
+  return {
+    dev:  p.amb*1.45+p.risk*0.95+tb*0.50,
+    stab: (1-p.risk)*1.35+(1-p.amb)*0.60-tb*0.40,
+    live: p.warm*1.50+(1-Math.abs(tb))*0.30,
+    eco:  (n.probity!==undefined?n.probity:0.5)*1.70+p.guile*0.25,
+    prag: p.guile*1.10+p.amb*0.45
+  };
+}
+/* 一个 NPC 此刻各派的吸引力。只有候选里最高的一个超过现派 0.35 以上、
+   且至少有一条真实来路（记忆、或你的坐标吸力）时才动 —— 世界不无端洗牌。 */
+function hxFacDriftScores(n){
+  var sc=hxFacBaseScore(n),A=null,rel=null;
+  try{A=hxAxisEnsure();}catch(e){}
+  try{rel=G.rel&&G.rel[n.id];}catch(e){}
+  var trust=(rel&&rel.trust)||0;
+  if(A&&A.politicalAxis){
+    var pull=clamp(trust/100,0,1)*0.9+0.25;
+    FACTION_KEYS.forEach(function(f){
+      sc[f]=(sc[f]||0)+hxFacAxisSim(A.politicalAxis,FACTION_AXIS_BASE[f])*pull;
+    });
+  }
+  var cue=hxFacMemCue(n);
+  if(cue&&A&&A.politicalAxis){
+    var nearest=null,nv=-9;
+    FACTION_KEYS.forEach(function(f){
+      var v=hxFacAxisSim(A.politicalAxis,FACTION_AXIS_BASE[f]);
+      if(v>nv){nv=v;nearest=f;}
+    });
+    if(nearest){
+      if(cue>0)sc[nearest]=(sc[nearest]||0)+0.72+clamp(trust,0,100)/220;
+      else FACTION_KEYS.forEach(function(f){if(f!==nearest)sc[f]=(sc[f]||0)+0.30;});
+    }
+  }
+  /* 现派是分裂出来的小圈子时给一点黏性：没有更强来路就不往回并 */
+  var cur=n.faction;
+  if(cur&&sc[cur]===undefined)sc[cur]=0.55;
+  return sc;
+}
+/* 年度结算：转投 → 分裂 → 散伙。 */
+function hxFactionDriftTick(reports){
+  if(!G||G.ended||!G.world||!G.world.npcs)return;
+  hxFacRestore();
+  if(!G.factionLedger)G.factionLedger=[];
+  var r=new RNG(((G.seed^0x5f37)>>>0)+G.year*97+11);
+  var act=G.world.npcs.filter(function(x){return hxCanAct(x);});
+  var moved=0,notes=[];
+  act.forEach(function(n){
+    if(moved>=FAC_DRIFT_CAP||!n.faction)return;
+    if(!FACTIONS[n.faction])return;
+    var sc=hxFacDriftScores(n);
+    var cur=n.faction,curV=sc[cur]||0,best=cur,bv=curV;
+    Object.keys(sc).forEach(function(f){
+      if(!FACTIONS[f]||f===cur)return;
+      if(sc[f]>bv){bv=sc[f];best=f;}
+    });
+    if(best===cur||bv-curV<0.35)return;
+    var cue=hxFacMemCue(n);
+    var rel=G.rel&&G.rel[n.id];
+    if(!cue&&!(rel&&rel.trust>=35))return;   /* 没有来路就不动 */
+    if(!r.chance(0.45))return;
+    var from=n.faction;
+    n.faction=best;
+    try{n.focus=focusFor(n,best);}catch(e){}
+    n.note=(typeof absYear==="function"?absYear():G.year)+"年由"
+      +((FACTIONS[from]||{n:from}).n)+"转入"+((FACTIONS[best]||{n:best}).n);
+    G.factionLedger.push({y:G.year,m:G.month,f:best,act:"转投",t:n.id,from:from,
+      text:"由"+((FACTIONS[from]||{n:from}).n)+"转入"+((FACTIONS[best]||{n:best}).n)});
+    if(typeof remember==="function")
+      remember(n,"改投了"+((FACTIONS[best]||{n:best}).n)+"，旧圈子的人不大理他了。",null);
+    if(typeof pushRumor==="function")
+      pushRumor("insider",n.name+"近来与"+((FACTIONS[best]||{n:best}).n)+"的人走得近，原来的圈子倒少见他了。",1,[n.id]);
+    notes.push(n.name+"从"+((FACTIONS[from]||{n:from}).n)+"转入"+((FACTIONS[best]||{n:best}).n));
+    moved++;
+  });
+  /* 圈子会裂：成员够多、两拨人坐标差得开，走远的那一拨另立门户。
+     只从五个母派里分；分裂出去的小派不再二次分裂，免得一年一年越切越碎。 */
+  var split=null;
+  if(!G.hxFacLastSplit||G.year-G.hxFacLastSplit>=2){
+    var groups={};
+    act.forEach(function(n){
+      if(!n.faction||!FACTIONS[n.faction])return;
+      (groups[n.faction]||(groups[n.faction]=[])).push(n);
+    });
+    var keys=Object.keys(groups).sort();
+    for(var gi=0;gi<keys.length&&!split;gi++){
+      var fk=keys[gi],ms=groups[fk];
+      if(ms.length<9)continue;
+      var base=FACTION_AXIS_BASE[fk];
+      if(!base)continue;
+      var bestAx=null,bestSpread=-1,bestCut=0;
+      AXIS_KEYS.forEach(function(k){
+        var vals=ms.map(function(n){return (hxNpcAxisOf(n)||{})[k]||0;}).sort(function(a,b){return a-b;});
+        var lo=vals[0],hi=vals[vals.length-1];
+        if(hi-lo>bestSpread){bestSpread=hi-lo;bestAx=k;bestCut=(lo+hi)/2;}
+      });
+      if(!bestAx||bestSpread<80)continue;
+      var low=[],high=[];
+      ms.forEach(function(n){
+        var v=(hxNpcAxisOf(n)||{})[bestAx]||0;
+        (v<=bestCut?low:high).push(n);
+      });
+      if(low.length<3||high.length<3)continue;
+      function meanOf(g){var s=0;g.forEach(function(n){s+=(hxNpcAxisOf(n)||{})[bestAx]||0;});return s/g.length;}
+      var mLo=meanOf(low),mHi=meanOf(high);
+      if(mHi-mLo<60)continue;
+      var baseV=base[bestAx]||0;
+      var side=Math.abs(mLo-baseV)>=Math.abs(mHi-baseV)?low:high;
+      var key=fk+"_s"+G.year;
+      var def={k:key,n:(FACTIONS[fk].n||fk)+"·异议翼",
+        focus:(FACTIONS[fk].focus||[]).slice(),tone:fin(FACTIONS[fk].tone,0),
+        d:"由"+(FACTIONS[fk].n||fk)+"分裂而出，在"+AXIS_CN[bestAx]+"上与本体相左。",
+        dyn:true,home:fk};
+      FACTIONS[key]=def;
+      G.hxFacSplits.push({k:key,def:def,home:fk,y:G.year});
+      side.forEach(function(n){
+        var old=n.faction;
+        n.faction=key;
+        try{n.focus=focusFor(n,key);}catch(e){}
+        n.note=(typeof absYear==="function"?absYear():G.year)+"年随"+def.n+"另立门户";
+        G.factionLedger.push({y:G.year,m:G.month,f:key,act:"分裂",t:n.id,from:old,
+          text:"随"+def.n+"与"+(FACTIONS[fk].n||fk)+"分道"});
+      });
+      G.hxFacLastSplit=G.year;
+      if(typeof pushRumor==="function")
+        pushRumor("insider",(FACTIONS[fk].n||fk)+"里那几位不跟大流走了，另起了个名目，叫"+def.n+"。",1,
+          side.map(function(n){return n.id;}));
+      split={k:key,n:def.n,from:fk,size:side.length};
+    }
+  }
+  /* 散伙：分裂出去的小圈子撑不住（剩不到两人），并回母派。 */
+  Object.keys(FACTIONS).forEach(function(k){
+    var d=FACTIONS[k];
+    if(!d.dyn)return;
+    var members=act.filter(function(n){return n.faction===k;});
+    if(members.length>=2)return;
+    var house=(d.home&&FACTIONS[d.home])?d.home:"prag";
+    members.forEach(function(n){
+      n.faction=house;
+      try{n.focus=focusFor(n,house);}catch(e){}
+      n.note=(typeof absYear==="function"?absYear():G.year)+"年"+d.n+"散伙，回了"
+        +((FACTIONS[house]||{n:house}).n);
+      G.factionLedger.push({y:G.year,m:G.month,f:house,act:"散伙",t:n.id,from:k,
+        text:d.n+"散伙，并入"+((FACTIONS[house]||{n:house}).n)});
+    });
+    var rec=(G.hxFacSplits||[]).filter(function(x){return x.k===k;})[0];
+    if(rec)rec.dead=true;
+    if(FACTIONS[k])delete FACTIONS[k];
+    if(typeof pushRumor==="function")
+      pushRumor("insider",d.n+"没撑过一年，人又散了，聚不起来了。",1,[]);
+  });
+  if(G.factionLedger.length>120)G.factionLedger.splice(0,G.factionLedger.length-120);
+  if(reports&&(notes.length||split)){
+    var line="今年有人挪了位置";
+    if(notes.length)line+="："+notes.slice(0,3).join("；")+(notes.length>3?"等 "+notes.length+" 人":"");
+    if(split)line+="。"+split.n+"从"+((FACTIONS[split.from]||{n:split.from}).n)+"里分了出来，带走 "+split.size+" 人";
+    reports.push(line+"。");
+  }
 }
 
 /* ---------- 信息链分级（P3）：证据厚度 → 档案口径 ---------- */
