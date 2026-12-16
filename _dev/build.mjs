@@ -14,6 +14,7 @@ const SRC = join(ROOT, "src");
 // 清单：文件相对 src/ 的路径，按依赖顺序（底层先）。新模块加这里即被内联。
 const MODULES = [
   "economy/economy.js",
+  "events/chains.js",
 ];
 
 const BEGIN = '<script id="hx-modules-begin">/* hx-build:auto — 由 _dev/build.mjs 生成，勿手改 */</script>';
