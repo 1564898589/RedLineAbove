@@ -115,6 +115,15 @@ try {
   await send("Runtime.enable", {}, sessionId);
   const page = makePage(sessionId);
   const errors = [];
+  const dialogs = [];
+  /* 原生弹窗在 headless 里不会自己消失：游戏一调 confirm()/alert()，渲染进程就地阻塞、
+     CPU 归零，探针看着像"卡死"，其实是在等一个永远不会来点确定的人。
+     统一自动接受并记一笔；要拒绝的探针在自己页面里覆写 window.confirm。 */
+  page.onEvent("Page.javascriptDialogOpening", (p) => {
+    dialogs.push({ type: p.type, message: p.message });
+    send("Page.handleJavaScriptDialog", { accept: true }, sessionId).catch(() => {});
+  });
+  page.dialogs = dialogs;
   page.onEvent("Runtime.exceptionThrown", (p) => {
     errors.push((p.exceptionDetails.exception && p.exceptionDetails.exception.description) || p.exceptionDetails.text);
   });

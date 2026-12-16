@@ -100,6 +100,9 @@
     growth += fin(cl.grow, 0) + fin(indCl.grow, 0);
     if (favor) growth += fin(favor.grow, 0);
     en.revenue = Math.max(0, Math.round(en.revenue * (1 + growth)));
+    /* 承建的工程：政府工地上的钱进了这家企业的账（HX.dyn 每年结算一次） */
+    var contractWan = fin(en.contract && en.contract.wan, 0);
+    if (contractWan > 0) en.revenue = Math.round(en.revenue + contractWan);
 
     // 成本：人工 + 付息 + 经营（经营成本率 0.62~0.70，留出正常利润空间）
     var payroll = Math.round(en.employees * (4.6 + r() * 1.6));   // 万元/年
@@ -116,6 +119,7 @@
     var empMul = en.stage === "growing" ? 1.03 : en.stage === "mature" ? 1.005 : en.stage === "declining" ? 0.94 : 0.97;
     empMul += fin(cl.hire, 0) + fin(indCl.hire, 0);
     if (favor) empMul += fin(favor.hire, 0);
+    if (contractWan > 0) empMul += clamp(contractWan / Math.max(en.revenue, 1) * 0.3, 0, 0.08);
     if (en.profit < 0) empMul = Math.min(empMul, 0.96);
     var empTarget = Math.max(10, Math.round(en.employees * empMul * (0.99 + r() * 0.02)));
     en.employees = Math.round(en.employees + (empTarget - en.employees) * 0.6);

@@ -1,4 +1,5 @@
 // 阶段7：整体验收 —— 整局长跑（分步推进）到终局 + 中途读档 + 双路线结局分化
+import { AUTOPLAY_PICKER } from "./lib/autoplayer.mjs";
 const BASE = "http://127.0.0.1:8766/index.html";
 const results = [];
 function rec(n, ok, d) { results.push({ n, ok }); console.log((ok ? "PASS " : "FAIL ") + n + (d ? "  :: " + d : "")); }
@@ -22,24 +23,8 @@ const INIT = (policy) => `(function(){
 // 一步：推进若干动作（quantum），安全策略按 fx 评分取最稳，冒险策略取最险
 const STEP = (limitYear, quantum) => `(function(){
   var P=window.__P;if(!P)return {err:'no init'};
-  function fxScore(fx){
-    if(!fx)return 0;var s=0;
-    for(var k in fx){var v=fx[k];var mid=Array.isArray(v)?(v[0]+v[1])/2:+v;
-      if(typeof isNegKey==="function"&&isNegKey(k))mid=-mid;
-      if(k==="health")mid*=2;   /* 身体是本钱：和游戏授权的节奏层同一口径，先保命 */
-      s+=mid;}
-    return s;
-  }
-  function pickChoice(h){
-    var g=choiceGates(h.event),best=-1,bs=null;
-    for(var i=0;i<h.event.choices.length;i++){
-      if(g[i])continue;
-      if(h.event.choices[i].intelOnly&&!h.intel)continue;
-      var sc=fxScore(h.event.choices[i].fx);
-      if(best<0||(P.policy==='bold'?sc<bs:sc>bs)){best=i;bs=sc;}
-    }
-    return best<0?0:best;
-  }
+  ${AUTOPLAY_PICKER}
+  function pickChoice(h){ return hxPick(h,P.policy); }
   function sig(){return {rank:G.rank,year:G.year,month:G.month,age:G.age,
     hist:G.history.length,proj:((G.projects||[]).filter(function(p){return !p.done;})).length,
     annals:(G.annals||[]).length,gz:(G.gazette||[]).length,facts:(G.facts||[]).length,
@@ -139,7 +124,7 @@ const STEP = (limitYear, quantum) => `(function(){
       }
       var a=null,bestS=null;
       avail.forEach(function(x){
-        var sc=fxScore(x.fx);
+        var sc=hxScore(x.fx);
         if(a===null||(P.policy==='bold'?sc<bestS:sc>bestS)){a=x;bestS=sc;}
       });
       if(!a)a=avail[0]||pool[0];

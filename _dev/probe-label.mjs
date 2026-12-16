@@ -1,4 +1,5 @@
 // 画像标签区分度探针：同种子两条路线各跑 15 年，读政治轴与最终标签
+import { AUTOPLAY_PICKER } from "./lib/autoplayer.mjs";
 const BASE = "http://127.0.0.1:8766/index.html";
 function j(o) { return JSON.stringify(o); }
 
@@ -14,23 +15,8 @@ const INIT = (policy) => `(function(){
 
 const STEP = (limitYear, quantum) => `(function(){
   var P=window.__P;
-  function fxScore(fx){
-    if(!fx)return 0;var s=0;
-    for(var k in fx){var v=fx[k];var mid=Array.isArray(v)?(v[0]+v[1])/2:+v;
-      if(typeof isNegKey==="function"&&isNegKey(k))mid=-mid;
-      if(k==="health")mid*=2;
-      s+=mid;}
-    return s;
-  }
-  function pickChoice(h){
-    var g=choiceGates(h.event),best=-1,bs=null;
-    for(var i=0;i<h.event.choices.length;i++){
-      if(g[i])continue;
-      var sc=fxScore(h.event.choices[i].fx);
-      if(best<0||(P.policy==='bold'?sc<bs:sc>bs)){best=i;bs=sc;}
-    }
-    return best<0?0:best;
-  }
+  ${AUTOPLAY_PICKER}
+  function pickChoice(h){ return hxPick(h,P.policy); }
   function drain(){
     var n=0;
     while(G.queue.length&&n<300){
@@ -71,7 +57,7 @@ const STEP = (limitYear, quantum) => `(function(){
       var pool=ACTIONS.filter(function(a){return tt==='night'?a.time==='night':(a.time==='day'||a.time==='frag');});
       var avail=pool.filter(canDo);
       var a=null,bestS=null;
-      avail.forEach(function(x){var sc=fxScore(x.fx);
+      avail.forEach(function(x){var sc=hxScore(x.fx);
         if(a===null||(P.policy==='bold'?sc<bestS:sc>bestS)){a=x;bestS=sc;}});
       if(!a)a=avail[0]||pool[0];
       if(!a){P.errs.push('no-action');break;}

@@ -503,14 +503,281 @@
     maybeWhisper(G, en, owner);
   };
 
+  /* ---------------- 工地发包：项目 ↔ 企业 ↔ 人情 ----------------
+     工地开工前总要定一家承建单位。以前这一步是空的：项目自己长进度，
+     企业自己算营收，两边从不碰面。现在这一笔落在企业身上 ——
+     你定的那一家，今年多接一笔活、多雇几个人；你走的那条道（招标 /
+     直接发包 / 陪标），也各自往廉洁、审计、程序那几本账上落数。 */
+  var PROJ_IND = {
+    infra: ["manufacture", "service"],
+    livelihood: ["service", "manufacture"],
+    industry: ["tech", "manufacture", "energy"],
+    eco: ["service", "agri"]
+  };
+  function awardCandidates(G, p, row) {
+    var want = PROJ_IND[p && p.type] || [];
+    var ents = scopeEnts(G, row || provRow(G));
+    var fit = ents.filter(function (en) { return want.indexOf(en.industry) >= 0; });
+    if (!fit.length) fit = ents.slice();
+    /* 同一张工地的候选名单必须每次都一样：按企业 id 排序后取种子派生的名次 */
+    fit.sort(function (a, b) { return String(a.id) < String(b.id) ? -1 : 1; });
+    var r = rng(G.seed + "|award|" + (p ? p.id : "?"));
+    var out = fit.slice(0, 6);
+    for (var i = out.length - 1; i > 0; i--) {
+      var j = Math.floor(r() * (i + 1)), t = out[i]; out[i] = out[j]; out[j] = t;
+    }
+    /* 受过你照顾的那家排在前头 —— 不是照顾它，是你自己心里先想到了它 */
+    out.sort(function (a, b) {
+      var fa = (a.favor && a.favor.until >= G.year) ? 0 : 1;
+      var fb = (b.favor && b.favor.until >= G.year) ? 0 : 1;
+      return fa - fb;
+    });
+    return out.slice(0, 3);
+  }
+  function contractorLabel(way) {
+    return way === "bid" ? "公开招标" : way === "direct" ? "直接发包" : way === "ring" ? "几家陪标" : "未定";
+  }
+  function projAwardEvent(G, p) {
+    var cands = awardCandidates(G, p);
+    if (!cands.length) return null;
+    var top = cands[0];
+    var owner = ownerFor(top, G.seed);
+    var favored = top.favor && top.favor.until >= G.year;
+    var addr = owner.name + (owner.gender === "女" ? "女士" : "先生");
+    var cost = Math.round(fin(p.cost, 0));
+    var others = cands.slice(1).map(function (en) { return "「" + en.name + "」"; }).join("、");
+    return {
+      id: "proj_award:" + p.id,
+      title: "开工前的最后一道手续",
+      text: "「" + p.name + "」要动土了，概算 " + cost + " 万元，工期 " + (p.dueMonths || 12) +
+        " 个月。承建单位还没定下来。招标代理报上来三家：" +
+        "「" + top.name + "」（" + addr + "，" + (favored ? "去年在你这儿受过照顾" : "圈里说他做事" + owner.style) +
+        "）" + (others ? ("、" + others) : "") + "。秘书把话压低了：" +
+        (favored ? "那一家等这个工程等了半年，话都递到你这儿了。" : "三家报价差得不远，就看你走哪条道。"),
+      arg: p.id,
+      tier: "local",
+      choices: [
+        { t: "公开招标，按程序走", d: "慢两个月，账上干净",
+          fx: { procedure: [3, 6], peers: [1, 3], integrity: [1, 3], achievement: [-1, 0] },
+          runKey: "proj.bid" },
+        { t: "直接发包给「" + top.name + "」", d: "快，但这一笔记在账上", cls: favored ? "danger" : "",
+          fx: { integrity: favored ? [-10, -7] : [-6, -4], audit: favored ? [9, 14] : [5, 9], peers: [-3, -1] },
+          fact: { id: "proj_direct", title: "没走招标的那一个工程", detail: "「" + p.name + "」直接发包给了「" + top.name + "」", kind: favored ? "severe" : "governance", arm: [2, 5] },
+          runKey: "proj.direct" },
+        { t: "找两家来陪标", d: "程序齐了，里子是定的", cls: "danger",
+          fx: { integrity: [-9, -6], audit: [7, 12], discipline: [2, 4], procedure: [-4, -2] },
+          fact: { id: "proj_ring", title: "陪着走一趟的那两家", detail: "「" + p.name + "」的标是找人来陪的", kind: "severe", arm: [3, 6] },
+          runKey: "proj.ring" },
+        { t: "先不定，让招标代理再报一轮", d: "工期往后压，隐患往前挪",
+          fx: { procedure: [1, 3], integrity: [1, 2], achievement: [-3, -1] },
+          runKey: "proj.hold" }
+      ]
+    };
+  }
+  function setContractor(G, p, en, way) {
+    if (!p || !en) return null;
+    p.contractor = { enId: en.id, name: en.name, owner: (en.owner && en.owner.name) || "", way: way, year: G.year, paid: 0 };
+    return p.contractor;
+  }
+  function findProj(G, id) {
+    return ((G && G.projects) || []).filter(function (p) { return p && p.id === id; })[0] || null;
+  }
+  /* 月度：项目进到施工阶段还没定承建单位，就把那张手续推上桌 */
+  function maybeAward(G) {
+    if (!G || G.ended) return null;
+    if (G.queue && G.queue.length) return null;
+    var ps = G.projects || [];
+    for (var i = 0; i < ps.length; i++) {
+      var p = ps[i];
+      if (!p || p.done || p.ruined || p.stopped) continue;
+      if (p.contractor || p.awardSeen) continue;
+      var seq = fin(G.year, 1) * 12 + fin(G.month, 1);
+      if (fin(p.awardWait, 0) && seq < p.awardWait) continue;
+      if (fin(p.stageIdx, 0) < 2 || fin(p.progress, 0) < 25) continue;
+      p.awardSeen = 1;
+      var ev = projAwardEvent(G, p);
+      if (!ev || !root.queueEvent) continue;
+      root.queueEvent(ev);
+      pushFeed(G, "proj", "「" + p.name + "」要定承建单位了，桌上摆着三家。", true);
+      return ev;
+    }
+    return null;
+  }
+  /* 年度：工地上的钱，落到承建那一家企业的营收与用工上 */
+  function contractTick(G, reports) {
+    var D = ensure(G);
+    if (!D) return [];
+    var out = [];
+    var byEnt = {};
+    ((G.projects) || []).forEach(function (p) {
+      if (!p || !p.contractor) return;
+      var spent = fin(p.spent, 0), last = fin(p.spentLast, spent);
+      p.spentLast = spent;
+      var delta = Math.max(0, spent - last);
+      if (p.done || p.ruined || p.stopped) return;
+      if (delta <= 0) return;
+      var b = byEnt[p.contractor.enId] || (byEnt[p.contractor.enId] = { wan: 0, n: 0, names: [] });
+      /* 概算里真正变成承建单位营收的那一份：材料、人工、机械都在里头 */
+      b.wan += delta * 0.55;
+      b.n++;
+      if (b.names.indexOf(p.name) < 0) b.names.push(p.name);
+      p.contractor.paid = Math.round(fin(p.contractor.paid, 0) + delta);
+    });
+    Object.keys(byEnt).forEach(function (id) {
+      var en = findEnt(G, id);
+      if (!en) return;
+      var b = byEnt[id];
+      /* 承建方先撑不住：工地上的钱断在中间，隐患往上走，邸报要写一笔 */
+      if (en.status === "bankrupt") {
+        ((G.projects) || []).forEach(function (p) {
+          if (p && !p.done && !p.ruined && p.contractor && p.contractor.enId === id) {
+            p.risk = clamp(fin(p.risk, 0) + 8, 0, 100);
+            p.contractor.broken = 1;
+            pushNews(G, "「" + en.name + "」资金链断裂，承建的「" + p.name + "」停工待处置。");
+            if (G.local) {
+              G.local.petition = clamp(fin(G.local.petition, 0) + 1.2, 0, 100);
+              G.local.sentiment = clamp(fin(G.local.sentiment, 0) + 0.8, 0, 100);
+            }
+            out.push("承建「" + p.name + "」的「" + en.name + "」倒了，工地停在那儿，农民工的工资还欠着。");
+          }
+        });
+        return;
+      }
+      en.contract = { wan: Math.round(b.wan), n: b.n, names: b.names.slice(0, 3), year: G.year };
+      out.push("「" + en.name + "」今年承建 " + b.n + " 个工程，进账约 " + Math.round(b.wan) + " 万元。");
+      if (fin(en.risk, 0) > 72) {
+        ((G.projects) || []).forEach(function (p) {
+          if (p && !p.done && p.contractor && p.contractor.enId === id) {
+            p.risk = clamp(fin(p.risk, 0) + 6, 0, 100);
+            pushNews(G, "「" + en.name + "」承建的「" + p.name + "」进度放缓，施工方资金链吃紧。");
+          }
+        });
+        if (G.local) G.local.petition = clamp(fin(G.local.petition, 0) + 0.6, 0, 100);
+      }
+    });
+    /* 去年在手、今年散了的：合同字段收回去，不挂着旧账 */
+    try {
+      G.juris.prov.list.forEach(function (row) {
+        (row.enterprises || []).forEach(function (en) {
+          if (en.contract && !byEnt[en.id]) en.contract = null;
+        });
+      });
+    } catch (e) {}
+    if (out.length && reports) out.slice(0, 3).forEach(function (t) { reports.push("【工程发包】" + t); });
+    out.slice(0, 2).forEach(function (t) { pushFeed(G, "proj", t, false); });
+    return out;
+  }
+
   /* ---------------- 月度 ---------------- */
   function monthTick(G) {
     if (!G || G.ended) return;
     ensure(G);
     maybeGift(G);
+    maybeAward(G);
   }
 
+  /* ---------------- 发包那一张卡的四条道 ---------------- */
+  EVENT_RUNS["proj.bid"] = function (ev) {
+    var G = root.G, p = findProj(G, ev && ev.arg);
+    if (!G || !p) return;
+    var cands = awardCandidates(G, p);
+    if (!cands.length) return;
+    var r = rng(G.seed + "|awardpick|" + p.id);
+    var en = cands[Math.floor(r() * cands.length) % cands.length];
+    setContractor(G, p, en, "bid");
+    /* 走程序要花时间：工期往后压一个月，隐患反而降下来 */
+    p.dueMonths = fin(p.dueMonths, 12) + 1;
+    p.risk = clamp(fin(p.risk, 0) - 3, 0, 100);
+    try { if (root.behavAdd) root.behavAdd("procedure", 2); } catch (e) {}
+    pushNews(G, "「" + p.name + "」完成公开招标，「" + en.name + "」中标，概算 " + Math.round(fin(p.cost, 0)) + " 万元。");
+    pushFeed(G, "proj", "标是公开开的，中标的是「" + en.name + "」。工期多给一个月，账上没人挑得出话。", true);
+  };
+  EVENT_RUNS["proj.direct"] = function (ev) {
+    var G = root.G, p = findProj(G, ev && ev.arg);
+    if (!G || !p) return;
+    var cands = awardCandidates(G, p);
+    if (!cands.length) return;
+    var en = cands[0];
+    var owner = ownerFor(en, G.seed);
+    var favored = !!(en.favor && en.favor.until >= G.year);
+    setContractor(G, p, en, "direct");
+    p.progress = clamp(fin(p.progress, 0) + 6, 0, 100);
+    var D = ensure(G);
+    var kick = clamp(Math.round(fin(p.cost, 0) * (favored ? 0.012 : 0.006)), 5, 260);
+    if (D) D.cash = fin(D.cash, 0) + kick;
+    if (G.expose) G.expose.heat = clamp(fin(G.expose.heat, 0) + (favored ? 4 : 2), 0, 100);
+    if (favored) {
+      en.favor.until = G.year + 4;
+      en.favor.grow = fin(en.favor.grow, 0) + 0.004;
+      en.favorNote = "收过你的礼，也接过你的工程";
+    }
+    owner.like = fin(owner.like, 0) + (favored ? 22 : 10);
+    G.hidden.audit = clamp(fin(G.hidden.audit, 0) + (favored ? 5 : 2.5), 0, 100);
+    pushNews(G, "「" + p.name + "」未进入公开招标程序，由「" + en.name + "」直接承建。");
+    pushFeed(G, "proj", "你把「" + p.name + "」直接交给了「" + en.name + "」。工程动得快，抽屉里也多了一笔" + kick + " 万。", true);
+    maybeWhisper(G, en, owner);
+  };
+  EVENT_RUNS["proj.ring"] = function (ev) {
+    var G = root.G, p = findProj(G, ev && ev.arg);
+    if (!G || !p) return;
+    var cands = awardCandidates(G, p);
+    if (!cands.length) return;
+    var en = cands[0];
+    var owner = ownerFor(en, G.seed);
+    setContractor(G, p, en, "ring");
+    p.progress = clamp(fin(p.progress, 0) + 4, 0, 100);
+    p.risk = clamp(fin(p.risk, 0) + 3, 0, 100);
+    var D = ensure(G);
+    var kick = clamp(Math.round(fin(p.cost, 0) * 0.016), 8, 340);
+    if (D) D.cash = fin(D.cash, 0) + kick;
+    if (G.expose) G.expose.heat = clamp(fin(G.expose.heat, 0) + 6, 0, 100);
+    G.hidden.audit = clamp(fin(G.hidden.audit, 0) + 6, 0, 100);
+    owner.like = fin(owner.like, 0) + 30;
+    /* 陪着走一趟的那两家也记住了这一回 —— 下次他们要办事，你欠一句 */
+    cands.slice(1).forEach(function (x) {
+      var o = ownerFor(x, G.seed);
+      o.like = fin(o.like, 0) + 8;
+      x.ringYear = G.year;
+    });
+    pushNews(G, "「" + p.name + "」的招标材料已备案，中标单位「" + en.name + "」。");
+    pushFeed(G, "proj", "三家来投标，两家是陪着走的。纸面齐整，里子是你定的那一家。", true);
+    maybeWhisper(G, en, owner);
+    maybeWhisper(G, en, owner);
+  };
+  EVENT_RUNS["proj.hold"] = function (ev) {
+    var G = root.G, p = findProj(G, ev && ev.arg);
+    if (!G || !p) return;
+    /* 三个月后再来一遍：这张卡不是一次性的，工程在那儿等着 */
+    p.awardSeen = 0;
+    p.awardWait = fin(G.year, 1) * 12 + fin(G.month, 1) + 3;
+    p.risk = clamp(fin(p.risk, 0) + 2, 0, 100);
+    pushFeed(G, "proj", "你把「" + p.name + "」的发包压了下来。工地上的人还在等一张中标通知书。", true);
+  };
+
   /* ---------------- 只读视图 / 自检 ---------------- */
+  function contractInfo(G, p) {
+    if (!p || !p.contractor) return null;
+    var en = findEnt(G, p.contractor.enId);
+    return {
+      name: p.contractor.name, owner: p.contractor.owner, way: contractorLabel(p.contractor.way),
+      paid: fin(p.contractor.paid, 0), alive: !!(en && en.status !== "bankrupt"),
+      broken: !!p.contractor.broken,
+      favored: !!(en && en.favor && en.favor.until >= fin(G.year, 1))
+    };
+  }
+  function projAwardView(G) {
+    var ps = G.projects || [];
+    var live = ps.filter(function (p) { return p && !p.done && !p.ruined && !p.stopped; });
+    var byWay = { bid: 0, direct: 0, ring: 0, none: 0 };
+    var paid = 0;
+    live.forEach(function (p) {
+      if (!p.contractor) { byWay.none++; return; }
+      var k = byWay[p.contractor.way] === undefined ? "bid" : p.contractor.way;
+      byWay[k]++;
+      paid += fin(p.contractor.paid, 0);
+    });
+    return { live: live.length, byWay: byWay, paid: Math.round(paid) };
+  }
   function climateWords(c) {
     var w = [];
     function add(v, pos, neg) {
@@ -557,6 +824,7 @@
       prov: row.name, alive: alive, founded: fin(led.founded, 0), closed: fin(led.closed, 0),
       tax: Math.round(fin(led.taxIncome, 0)), margin: fin(led.margin, 0),
       favors: favors.length, gifts: fin(G.dyn.gifts, 0), cash: Math.round(fin(G.dyn.cash, 0)),
+      proj: projAwardView(G),
       climateWords: cv.words, localWords: cv.localWords, names: cv.names, feed: feed
     };
   }
@@ -576,9 +844,12 @@
         if (!c || typeof c.grow !== "number") flags.push("企业气候算不出来");
       }
       if (!root.EVENT_RUNS) flags.push("EVENT_RUNS 不在全局");
-      else ["biz.take", "biz.decline", "biz.deal"].forEach(function (k) {
+      else ["biz.take", "biz.decline", "biz.deal", "proj.bid", "proj.direct", "proj.ring", "proj.hold"].forEach(function (k) {
         if (typeof root.EVENT_RUNS[k] !== "function") flags.push("缺处理函数 " + k);
       });
+      try { contractTick(G, null); } catch (e) { flags.push("工程发包年度结算抛错：" + e.message); }
+      var pv = projAwardView(G);
+      if (!pv || typeof pv.live !== "number") flags.push("工程发包视图算不出来");
       /* 真算一遍：同一注骰子，带气候的那家企业营收必须更高 */
       var list = (HX.economy && HX.economy.INDUSTRY) || [];
       if (list.length) {
@@ -601,6 +872,9 @@
     policyShift: policyShift, budgetShift: budgetShift,
     monthTick: monthTick, yearTick: yearTick,
     maybeGift: maybeGift, giftEvent: giftEvent, findEnt: findEnt,
+    awardCandidates: awardCandidates, projAwardEvent: projAwardEvent, setContractor: setContractor,
+    maybeAward: maybeAward, contractTick: contractTick, contractInfo: contractInfo,
+    projAwardView: projAwardView, contractorLabel: contractorLabel,
     cardModel: cardModel, climateView: climateView, climateWords: climateWords,
     selfTest: selfTest,
     _blankClimate: blankClimate, _industryTax: industryTax, _giftValue: giftValue
