@@ -55,7 +55,29 @@ export default async function(page){
   await page.eval("(function(){var b=G.budget;BUDGET_ITEMS.forEach(function(it){b.items[it.k]=4;});b.total=999;confirmBudget();return true;})()");
   const spend=await page.eval("(function(){var r=selfJurisLedger();return {applied:!!(G.budget&&G.budget.applied),q:(r&&r.queueSpend)||0,rev:(r&&r.revenue)||0};})()");
   rec("预算档数折算成追加支出记入本级账", spend.applied===true&&spend.q>0, JSON.stringify(spend));
-  // 9) 无控制台异常
+  // 9) 企业池是动态的：多年推进有新设（不只开局那几十家）
+  const dyn1=await page.eval(`(function(){
+    window.confirm=function(){return true;};
+    startGame('county',777,'jianglan');
+    var tot0=G.juris.prov.list.filter(function(e){return !e.isNation;})
+      .reduce(function(a,e){return a+e.enterprises.length;},0);
+    for(var y=0;y<8;y++){rankUpdate([]);economyYearTick();}
+    var rows=G.juris.prov.list.filter(function(e){return !e.isNation;});
+    return {tot0:tot0,
+      tot:rows.reduce(function(a,e){return a+e.enterprises.length;},0),
+      founded:rows.reduce(function(a,e){return a+((e.ledger&&e.ledger.founded)||0);},0),
+      snap:rows.map(function(e){return (e.ledger&&e.ledger.founded)+"/"+((e.ledger&&e.ledger.closed)||0)+"/"+e.enterprises.length;}).join(",")};
+  })()`);
+  rec("企业池多年有新设（动态世界）", dyn1.founded>0 && dyn1.tot>dyn1.tot0, "开局"+dyn1.tot0+"家 → 8年后"+dyn1.tot+"家，8年新设"+dyn1.founded+"家");
+  const dyn2=await page.eval(`(function(){
+    window.confirm=function(){return true;};
+    startGame('county',777,'jianglan');
+    for(var y=0;y<8;y++){rankUpdate([]);economyYearTick();}
+    var rows=G.juris.prov.list.filter(function(e){return !e.isNation;});
+    return rows.map(function(e){return (e.ledger&&e.ledger.founded)+"/"+((e.ledger&&e.ledger.closed)||0)+"/"+e.enterprises.length;}).join(",");
+  })()`);
+  rec("新设/注销同种子逐字节复现", dyn1.snap===dyn2, dyn1.snap===dyn2?"同串":"不同");
+  // 10) 无控制台异常
   rec("运行时无控制台异常", page.errors.length===0, page.errors.slice(0,3).join(" | "));
   const f=results.filter(r=>!r.ok).length; console.log(`\nSUMMARY: ${results.length-f}/${results.length}`); if(f)process.exitCode=1;
 }

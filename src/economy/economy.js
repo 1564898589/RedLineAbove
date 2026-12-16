@@ -82,16 +82,23 @@
   }
 
   // 一家企业推进一年：成长/衰退/破产 + 产出
-  function tickEnterprise(en, ind, r, econFactor) {
+  // climate：政策/预算/辖区态势合成后的企业气候（HX.dyn 注入）；favor：受过照顾的企业
+  function tickEnterprise(en, ind, r, econFactor, climate, year) {
+    var cl = climate || {};
+    var indCl = (cl.byInd && cl.byInd[en.industry]) || {};
+    var favor = (en.favor && fin(en.favor.until, 0) >= fin(year, 0)) ? en.favor : null;
     var ageRamp = en.age < 3 ? (1.05 + en.age * 0.06) : (en.age < 9 ? 1.05 : 1.0);
     var market = 0.9 + econFactor * 0.2;           // 省经济活力带来的市场系数
-    var risk = clamp(en.risk + (r() - 0.55) * 8, 0, 100);
+    var risk = clamp(en.risk + (r() - 0.55) * 8 + fin(cl.risk, 0) + fin(indCl.risk, 0), 0, 100);
+    if (favor) risk -= fin(favor.riskCut, 0);
 
     // 营收按阶段与市场变化
     var growth = (r() - 0.48) * 0.10 + (market - 1) * 0.08;
     if (en.stage === "new" || en.stage === "growing") growth += 0.05;
     if (en.stage === "declining") growth -= 0.08;
     if (risk > 70) growth -= 0.10;
+    growth += fin(cl.grow, 0) + fin(indCl.grow, 0);
+    if (favor) growth += fin(favor.grow, 0);
     en.revenue = Math.max(0, Math.round(en.revenue * (1 + growth)));
 
     // 成本：人工 + 付息 + 经营（经营成本率 0.62~0.70，留出正常利润空间）
@@ -100,11 +107,15 @@
     var cost = payroll + interest + Math.round(en.revenue * (0.60 + ind.risk * 0.08));
     en.profit = en.revenue - cost;
 
-    // 税：亏损则免，盈利按行业税率（含一点韧性）
-    en.tax = en.profit > 0 ? Math.round(en.profit * ind.tax) : 0;
+    // 税：亏损则免，盈利按行业税率（含一点韧性）；气候的税负与照顾的减免都在这里落地
+    var taxRate = ind.tax * (1 + fin(cl.tax, 0) + fin(indCl.tax, 0));
+    if (favor) taxRate *= (1 - fin(favor.taxCut, 0));
+    en.tax = en.profit > 0 ? Math.round(en.profit * clamp(taxRate, 0.005, 0.25)) : 0;
 
     // 就业随经营阶段与盈亏变化（有粘性，不凭空无限扩张）
     var empMul = en.stage === "growing" ? 1.03 : en.stage === "mature" ? 1.005 : en.stage === "declining" ? 0.94 : 0.97;
+    empMul += fin(cl.hire, 0) + fin(indCl.hire, 0);
+    if (favor) empMul += fin(favor.hire, 0);
     if (en.profit < 0) empMul = Math.min(empMul, 0.96);
     var empTarget = Math.max(10, Math.round(en.employees * empMul * (0.99 + r() * 0.02)));
     en.employees = Math.round(en.employees + (empTarget - en.employees) * 0.6);
@@ -113,6 +124,10 @@
     if (en.profit < 0) risk += 6 + (-en.profit) / Math.max(en.revenue, 1) * 40;
     else risk -= 3;
     en.risk = clamp(Math.round(risk), 0, 100);
+
+    // 扩张：赚钱的成长/成熟企业把利润投回去，投资存量跟着涨
+    if (en.profit > 0 && (en.stage === "growing" || en.stage === "mature") && en.risk < 65)
+      en.invest = Math.round(en.invest * (1.02 + r() * 0.05));
 
     // 阶段迁移
     if (en.age === 0 && en.stage === "new") en.stage = "growing";
@@ -294,7 +309,8 @@
   }
 
   // 主 tick：推进各省企业池，汇总出省账本，并把企业经营/财政收支真正接回 dims 与 GDP
-  function tickYear(W, seed, year, mulberry32Factory) {
+  // opts.climateFor(row) 由 HX.dyn 提供：政策/预算/辖区态势合成的企业气候
+  function tickYear(W, seed, year, mulberry32Factory, opts) {
     if (!W || !W.prov || !W.prov.list) return { provinces: 0, enterprises: 0, tax: 0, output: 0 };
     var R = mulberry32Factory || rngFrom;
     var provN = 0, entN = 0, taxAll = 0, outAll = 0;
@@ -305,6 +321,8 @@
       if (!Array.isArray(e.enterprises)) e.enterprises = [];
       /* 没有企业池的省不归本模块接管：避免把别省的企业当成自己的账去改 dims */
       if (!e.enterprises.length) return;
+      var climate = null;
+      try { climate = opts && opts.climateFor ? opts.climateFor(e) : null; } catch (err) { climate = null; }
       var econFactor = clamp((fin(e.dims && e.dims.economy, 50)) / 50, 0.4, 1.8);
       var r = R(seed + "|" + e.name + "|" + year);
       var ledger = e.ledger || (e.ledger = {});
@@ -314,7 +332,7 @@
         if (en.status === "bankrupt") return;
         activeCount++;
         var ind = INDUSTRY.filter(function (x) { return x.k === en.industry; })[0] || INDUSTRY[0];
-        var out = tickEnterprise(en, ind, r, econFactor);
+        var out = tickEnterprise(en, ind, r, econFactor, climate, year);
         if (en.stage === "bankrupt") bankruptNow++;
         sumTax += out.tax; sumPay += out.payroll + out.interest; sumRev += out.revenue;
         sumProfit += fin(en.profit, 0); sumEmp += out.employees;
@@ -355,7 +373,35 @@
       ledger.sectorEmployment = sumEmp;
       ledger.jobsYoY = sumEmp - prevEmp;
       ledger.margin = Math.round(margin * 1000) / 1000;
-      ledger.alive = alive;
+      /* ---- 新设：企业池不是开局的死名单。地方活力高、存量薄、破产少的省份，
+             每年都有人来注册、办厂。新企业从筹建起，第二年才进正常经营。 ---- */
+      var want = clamp(0.16 + alive * 0.035 + (econFactor - 1) * 0.45 - bankruptNow * 0.30 +
+        fin(climate && climate.entry, 0), 0, 0.75);
+      want *= 0.6 + r();
+      var nNew = Math.floor(want) + (r() < (want - Math.floor(want)) ? 1 : 0);
+      if (nNew > 4) nNew = 4;
+      var names = {};
+      e.enterprises.forEach(function (x) { names[x.name] = 1; });
+      var founded = 0;
+      for (var ni = 0; ni < nNew; ni++) {
+        var nr = R(seed + "|newent|" + e.name + "|" + year + "|" + ni);
+        var cand = makeEnterprise(e.name, nr, { seq: e.enterprises.length });
+        var guard = 0;
+        while (names[cand.name] && guard < 12) {
+          cand = makeEnterprise(e.name, nr, { seq: e.enterprises.length + guard + 1 });
+          guard++;
+        }
+        if (names[cand.name]) cand.name = cand.name.slice(0, Math.max(2, cand.name.length - 2)) + "新设" + (ni + 1);
+        names[cand.name] = 1;
+        cand.id = "ent:" + e.name + ":n" + year + ":" + ni;
+        cand.stage = "new";
+        cand.age = 0;
+        e.enterprises.push(cand);
+        founded++;
+      }
+      ledger.founded = founded;
+      ledger.closed = bankruptNow;
+      ledger.alive = alive + founded;
       ledger.bankrupt = fin(ledger.bankrupt, 0) + bankruptNow;
       ledger.revenue = revenue;
       ledger.expenditure = expenditure;

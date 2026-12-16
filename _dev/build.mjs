@@ -15,6 +15,7 @@ const SRC = join(ROOT, "src");
 const MODULES = [
   "world/map.js",
   "economy/economy.js",
+  "world/dynamics.js",
   "events/chains.js",
 ];
 

@@ -535,6 +535,9 @@ function pdCells(items){
    没有名录就不拿猜的画一条实线。 */
 function pdSelfName(d){return d===1?WORLD.city:(d===2?WORLD.county:WORLD.town);}
 function pdCellPt(c){return [c.x+c.w/2,c.y+c.h/2];}
+/* 流向线的锚点：抬到格名上方。两条线各走一道：公文高、资源低一点，
+   同一条弦上画两笔会叠成一条，分层各有各的箭头才读得出谁进谁出。 */
+function pdFlowPt(c,k){return [c.x+c.w/2,c.y+c.h*(k||0.30)];}
 function pdSeatPair(cells,d){
   var sn=pdSelfName(d),self=null,src=null;
   cells.forEach(function(c){
@@ -585,26 +588,30 @@ function pdFlowHtml(cells,d){
   if(!p.self)return "";
   var g=[pdCornerTicks(p.self)];
   if(!p.src)return g.join("");
-  var A=pdCellPt(p.src),S=pdCellPt(p.self);
+  var A=pdFlowPt(p.src,0.22),S=pdFlowPt(p.self,0.22);
   /* 一、公文：上级机关那一格 → 你这一格（虚朱，与全国图同一支笔）。
      字压在这条线靠发文的这一头（t=0.3），让开格名与另一条标签。 */
-  g.push('<path class="mp-case" d="'+mpArc(A,S,15)+'"/><path class="mp-doc" d="'+mpArc(A,S,15)+'"/>');
-  g.push(mpArrowHead(A,S,15,"mp-doc-head"));
+  g.push('<path class="mp-case" d="'+mpArc(A,S,14)+'"/><path class="mp-doc" d="'+mpArc(A,S,14)+'"/>');
+  g.push(mpArrowHead(A,S,14,"mp-doc-head"));
   var ap=(G.appointments||[]),rec=ap.length?ap[ap.length-1]:null;
-  var q=mpArcPt(A,S,15,0.3);
-  g.push('<text class="mp-flow-lbl doc" x="'+mpN(q[0])+'" y="'+mpN(q[1]-4)+'">'
+  /* 两个标签各靠各的格：公文压发文那一头，资源压收付那一头。
+     两条弧几乎同宽，字要是一起落在中间就会叠成一团。 */
+  var close=Math.abs(S[0]-A[0])<90&&Math.abs(S[1]-A[1])<40;
+  var q=close?mpArcPt(A,S,14,0.5):mpArcPt(A,S,14,0.14);
+  g.push('<text class="mp-flow-lbl doc" x="'+mpN(q[0])+'" y="'+mpN(q[1]-(close?9:4))+'">'
     +esc(rec?docShort(rec.file):"公文")+'</text>');
   /* 二、资源：这一格人均高于本级均值就往上进，低于就往下拨。
      字压在靠收钱的那一头（t=0.7），与公文一字一头，互不叠。 */
   if(p.fund){
-    var from=p.fund>0?S:A,to=p.fund>0?A:S;
-    var dd=mpArc(from,to,-15);
+    var Fa=pdFlowPt(p.src,0.40),Fs=pdFlowPt(p.self,0.40);
+    var from=p.fund>0?Fs:Fa,to=p.fund>0?Fa:Fs;
+    var dd=mpArc(from,to,-14);
     g.push('<path class="mp-case" d="'+dd+'"/>');
     g.push('<path class="mp-fund" stroke-width="'
       +(1.6+Math.min(2.2,(Math.abs(p.fund)-1)*3)).toFixed(2)+'" d="'+dd+'"/>');
-    g.push(mpArrowHead(from,to,-15,"mp-fund-head"));
-    var m=mpArcPt(from,to,-15,0.7);
-    g.push('<text class="mp-flow-lbl fund" x="'+mpN(m[0])+'" y="'+mpN(m[1]+9)+'">'
+    g.push(mpArrowHead(from,to,-14,"mp-fund-head"));
+    var m=close?mpArcPt(from,to,-14,0.5):mpArcPt(from,to,-14,(p.fund>0?0.12:0.88));
+    g.push('<text class="mp-flow-lbl fund" x="'+mpN(m[0])+'" y="'+mpN(m[1]-8)+'">'
       +(p.fund>0?"净上解":"净补助")+'</text>');
   }
   return '<g class="mp-flow" pointer-events="none">'+g.join("")+'</g>';

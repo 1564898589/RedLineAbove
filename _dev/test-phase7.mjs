@@ -34,6 +34,7 @@ const STEP = (limitYear, quantum) => `(function(){
     var g=choiceGates(h.event),best=-1,bs=null;
     for(var i=0;i<h.event.choices.length;i++){
       if(g[i])continue;
+      if(h.event.choices[i].intelOnly&&!h.intel)continue;
       var sc=fxScore(h.event.choices[i].fx);
       if(best<0||(P.policy==='bold'?sc<bs:sc>bs)){best=i;bs=sc;}
     }
