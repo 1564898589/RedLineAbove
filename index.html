@@ -955,6 +955,11 @@ table.rank tr:last-child td{border-bottom:none;}
 .mp-star{fill:#B03A2E; stroke:#F6F1E4; stroke-width:1.1;}
 .mp-capdot{fill:#F6F1E4; stroke:#27384B; stroke-width:1.4;}
 .mp-here-dot{fill:#B03A2E; stroke:#FDFBF5; stroke-width:1.6;}
+.mp-proj rect{fill:#B03A2E; stroke:#FDFBF5; stroke-width:1.2;}
+.mp-proj text{font-size:10px; font-weight:700; fill:#FDFBF5; letter-spacing:.5px;}
+.pd-proj rect{fill:#B03A2E; stroke:rgba(253,251,245,.9); stroke-width:1;}
+.pd-proj text{font-size:9px; font-weight:700; fill:#FDFBF5;}
+.map-legend i.lg-proj{background:#B03A2E; border-color:#B03A2E;}
 .map-legend{display:flex; gap:14px; flex-wrap:wrap; align-items:center; font-size:11.5px; color:var(--ink-2); margin-top:8px;}
 .map-legend i{display:inline-block; width:11px; height:11px; margin-right:5px; vertical-align:-1px;
   border:1px solid rgba(39,56,75,.25); border-radius:2px;}
@@ -43809,6 +43814,12 @@ function pdCellSvg(c,fn,selName){
   if(c.w>=52&&c.h>=40&&(c.t.seat||c.t.tag))
     g.push('<rect class="pd-seat" x="'+(c.x+c.w/2-3).toFixed(1)+'" y="'+(c.y+c.h/2+5).toFixed(1)
       +'" width="6" height="6" rx="1"/>');
+  if(c.t.projN&&c.w>=24&&c.h>=18){
+    var pw=Math.min(36,10+String(c.t.projN).length*7);
+    g.push('<g class="pd-proj" pointer-events="none"><title>你名下的在建项目：'+c.t.projN+' 条</title>'
+      +'<rect x="'+(c.x+c.w-pw-3).toFixed(1)+'" y="'+(c.y+3).toFixed(1)+'" width="'+pw.toFixed(1)+'" height="13" rx="3"/>'
+      +'<text x="'+(c.x+c.w-pw/2-3).toFixed(1)+'" y="'+(c.y+12.4).toFixed(1)+'" text-anchor="middle">工 '+c.t.projN+'</text></g>');
+  }
   g.push('</g>');
   return g.join("");
 }
@@ -46516,6 +46527,47 @@ function mpSealSvg(){
     +' pointer-events="none">'+MARK_SHAPES+'</g>';
 }
 /* 底色深浅 = 富裕分档（与入局页的难度标签同一口径） */
+/* ---------- 工地落图：只挂玩家实际辖区，不猜乡镇 ----------
+   项目本身没有经纬度，但它归谁管是明确的：干部在省里，工地就记在省这一格；
+   在地市/县/乡镇，记在对应的那一级。图上只报"在建几条"，不虚构地点。 */
+function projGeoSite(){
+  if(!G||!G.juris||typeof WORLD==="undefined")return null;
+  var t=(ROLES[G.rank]||ROLES[0]).tier;
+  var site={k:playerRegionKey(),city:null,county:null,town:null};
+  if(t==="prov"||t==="state"||t==="nation")return site;
+  site.city=WORLD.city;
+  if(t==="city")return site;
+  site.county=WORLD.county;
+  if(t==="county")return site;
+  site.town=WORLD.town;
+  return site;
+}
+function projActiveCount(){
+  var n=0;
+  ((G&&G.projects)||[]).forEach(function(p){if(p&&!p.done)n++;});
+  return n;
+}
+function projBadgeSvg(k){
+  var site=projGeoSite(),n=projActiveCount();
+  if(!site||site.k!==k||!n)return "";
+  var sh=GEO_SHAPES[k],c=sh&&sh.c;
+  if(!c)return "";
+  var label="工地 "+n,w=label.length*10+16;
+  var x=Math.min(c[0]+30,680-10-w),y=c[1]-24;
+  return '<g class="mp-proj" pointer-events="none"><title>你名下的在建项目：'+n+' 条，挂在'+esc(regionByKey(k).n)+'</title>'
+    +'<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="17" rx="4"/>'
+    +'<text x="'+(x+w/2).toFixed(1)+'" y="'+(y+12).toFixed(1)+'" text-anchor="middle">'+label+'</text></g>';
+}
+/* 下钻图上把同一个数压在对应那一格：省层压地市、市层压县区、县层压乡镇 */
+function pdMarkProjects(cells,d){
+  var site=projGeoSite(),n=projActiveCount();
+  if(!site||!n)return 0;
+  var target=d===1?site.city:(d===2?site.county:(d===3?site.town:null));
+  if(!target)return 0;
+  var hit=0;
+  cells.forEach(function(c){if(c.t&&c.t.n===target){c.t.projN=n;hit=n;}});
+  return hit;
+}
 function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
   var here=hereKey||playerRegionKey();
   var pick=pickKey||"";
@@ -46570,6 +46622,7 @@ function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
       g.push('<text class="mp-here-lbl" x="'+(c[0]+10)+'" y="'+(c[1]+38)+'">'+esc(lbl)+'</text>');
     }
   });
+  g.push(projBadgeSvg(here));
   g.push(mpSealSvg());
   g.push('<rect class="mp-frame" x="4" y="4" width="672" height="472" rx="8"/>');
   return '<div class="map-wrap"><svg class="map-svg" viewBox="0 0 680 480" preserveAspectRatio="xMidYMid meet"'
@@ -46793,6 +46846,7 @@ function mapScreenHtml(){
       +'<span><svg width="12" height="12" viewBox="0 0 12 12"><path d="'+mpStar(6,6,5.2)+'" fill="#B03A2E" stroke="#F6F1E4" stroke-width=".9"/></svg> 首都</span>'
       +'<span><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="3.2" fill="#F6F1E4" stroke="#27384B" stroke-width="1.3"/></svg> 省会</span>'
       +'<span><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.2" fill="#B03A2E" stroke="#FDFBF5" stroke-width="1.3"/></svg> 你在这里</span>'
+      +(projActiveCount()?'<span><i class="lg-proj"></i>工地 · 在建 '+projActiveCount()+' 处</span>':'')
       +mapFlowLegend(hk)
       +mapBandLegend()
       +'<span style="margin-left:auto">底色越深 · 经济总量越大</span>'
@@ -46805,9 +46859,11 @@ function mapScreenHtml(){
       +'</tr></thead><tbody>'+mapNationalTable()+'</tbody></table></div>';
   }else{
     var cells=pdCells(layer.items);
+    var projN=pdMarkProjects(cells,s.d);
     body+=mapCrumb(s);
     body+=placeMapSvg(cells,layer.fn,layer.cur,{d:s.d});
-    body+='<div class="map-legend">'+pdFlowLegend(cells,s.d)+pdCapSpan(PD_CAP)+'</div>'
+    body+='<div class="map-legend">'+pdFlowLegend(cells,s.d)+pdCapSpan(PD_CAP)
+      +(projN?'<span><i class="lg-proj"></i>工地 · 在建 '+projN+' 处（压在你这一格）</span>':'')+'</div>'
       +mapFileBar(layer.title,archiveNo(fr.w,fr.lv,fr.i));
     var cols="";
     cols+=pdColHtml(regionName(s.k)+" · 地市",mapAnnotate(liveCitiesOf(s.k),1),s.city,"mapEnterCity","按人均排序");
