@@ -31235,6 +31235,9 @@ function yearEnd(){
      放在年结的最后，是因为它读的是全年结完之后的底账；判路一年只判一次，
      读档、刷新、重渲染都不会让它再响一遍。 */
   if(typeof crYearTick==="function"){try{crYearTick();}catch(e){}}
+  /* 编年史落页：放在所有年度结算之后，摘的就是这一年全部的账
+     （邸报/经济/派系台账/旧事回访），不与任何分支抢占执行顺序。 */
+  if(typeof hxAnnalsYear==="function"){try{hxAnnalsYear(reports);}catch(e){}}
   save();render();
 }
 function confirmYear(){
@@ -43289,6 +43292,7 @@ function renderInto(){
     if(G.screen==="dossier"){app.innerHTML=dossierScreenHtml();return;}
     if(G.screen==="handbook"){app.innerHTML=handbookScreenHtml();return;}
     if(G.screen==="gazette"){app.innerHTML=gazetteHtml();return;}
+    if(G.screen==="annals"){app.innerHTML=annalsHtml();return;}
     if(G.screen==="leadership"){app.innerHTML=leadershipScreenHtml();return;}
     if(G.screen==="election"){app.innerHTML=electionHtml();return;}
     if(G.screen==="charter"){app.innerHTML=charterScreenHtml();return;}
@@ -44469,6 +44473,8 @@ function navbarHtml(){
       +'<div class="nbd">本届班子 · '+(G.leadership?G.leadership.length:0)+' 个职位 · 每 5 年换届</div></button>'
     +'<button class="nb" onclick="openScreen(\'handbook\')">'+'<div class="nbt">'+iconFor("study")+'应知应会</div>'
       +'<div class="nbd">全册 '+HB_TOC.length+' 格 · 第 '+esc(GAME_VERSION)+' 版改了什么</div></button>'
+    +'<button class="nb" onclick="openScreen(\'annals\')">'+'<div class="nbt">'+iconFor("rank")+'国家编年史</div>'
+      +'<div class="nbd">已记 '+((G.annals||[]).length)+' 条 · 政事/经济/人事/派系/旧事</div></button>'
     +(charterUnlocked()||(G.charter&&G.charter.amended)
       ?('<button class="nb hot" onclick="charterOpen()"><div class="nbt">'+iconFor("seal")+'修宪 · 集权路线</div>'
         +'<div class="nbd">'+(G.charter&&G.charter.amended?('已通过 · 反对声浪 '+(G.charter.backlash||0)+' 级'):'程序之外的另一种走法')+'</div></button>')
@@ -52314,6 +52320,108 @@ function gazetteHtml(){
 function gzTypeLabel(t){
   return {congress:"大会",plenum:"全会",term:"换届",policy:"政策",
     personnel:"任免",local:"本省任免",notice:"通报",obituary:"讣告"}[t]||"要闻";
+}
+
+/* ============================================================
+   二十六·G  国家编年史（Annals）
+   ------------------------------------------------------------
+   邸报是"这一年出的报"（有两池上限，旧条目会被挤掉），
+   风闻是"眼下在传的话"；编年史是回头看的那一本 ——
+   每年落一页，按类归栏：政事 / 经济 / 人事 / 派系 / 旧事。
+   全部从当年真实发生的账上摘，不造句：没有的类目就不落栏。
+   ============================================================ */
+var ANNALS_KINDS={pol:"政事",econ:"经济",hr:"人事",fac:"派系",echo:"旧事"};
+function hxAnnalsLine(kind,text){
+  if(!G||!text)return;
+  if(!G.annals)G.annals=[];
+  var y=(typeof absYear==="function")?absYear():G.year;
+  G.annals.push({y:y,g:G.year,k:kind,t:String(text)});
+}
+function hxAnnalsYear(reports){
+  if(!G)return;
+  if(!G.annals)G.annals=[];
+  if(!G.annalsMeta)G.annalsMeta={};
+  var M=G.annalsMeta;
+  /* 政事：本年邸报里的国家级条目（大会/全会/换届/政策），最多两条 */
+  var bigs=(G.gazette||[]).filter(function(g){
+    return g.year===G.year&&["congress","plenum","term","policy"].indexOf(g.type)>=0;
+  }).slice(0,2);
+  bigs.forEach(function(g){hxAnnalsLine("pol",g.title+" —— "+g.text);});
+  if(!bigs.length&&G.lineKey&&FACTIONS[G.lineKey]&&G.lineYear===(typeof absYear==="function"?absYear():G.year))
+    hxAnnalsLine("pol","全会为全党定调："+FACTIONS[G.lineKey].n+"的路子。");
+  /* 人事：本年邸报里的任免通报（最多两条）+ 本级这一年真动过的职务 */
+  var hr=(G.gazette||[]).filter(function(g){
+    return g.year===G.year&&GZ_PERSONNEL[g.type];
+  }).slice(0,2);
+  hr.forEach(function(g){hxAnnalsLine("hr",g.title);});
+  var hist=(G.history||[]).filter(function(h){return h.year===G.year;});
+  if(hist.length){
+    var last=hist[hist.length-1],r=ROLES[last.rank]||{};
+    hxAnnalsLine("hr","本人任"+(last.title||r.title||"新职")+"（"+hist.map(function(h){return h.title;}).join(" → ")+"）");
+  }
+  /* 经济：全国 GDP 与增速、在营企业、破产、中央债 */
+  var nat=null;
+  try{
+    nat=G.juris.prov.list.filter(function(e){return e.isNation;})[0]||null;
+  }catch(e){}
+  if(nat){
+    var g1=Math.round(nat.gdp||0),g0=fin(M.gdp,g1);
+    var ents=0,bank=0,emp=0;
+    G.juris.prov.list.forEach(function(e){
+      if(e.isNation||!e.enterprises)return;
+      e.enterprises.forEach(function(en){
+        if(en.status!=="bankrupt"){ents++;emp+=(en.employees||0);}
+        else bank++;
+      });
+    });
+    var parts=["全国GDP "+(Math.round(g1/100)/100)+" 万亿元"+
+      (g0>0?("（"+(g1>=g0?"+":"")+Math.round((g1/g0-1)*1000)/10+"%）"):"")];
+    parts.push("在营企业 "+ents+" 家 · 本年破产 "+bank+" 家");
+    if(nat.ledger&&nat.ledger.debt)parts.push("中央债务 "+fmtWan(nat.ledger.debt));
+    hxAnnalsLine("econ",parts.join(" · "));
+    M.gdp=g1;
+  }
+  /* 派系：本年台账动作统计（转投/分裂/散伙）与分裂出去的派名 */
+  var fl=(G.factionLedger||[]).filter(function(x){return x.y===G.year;});
+  if(fl.length){
+    var cnt={};
+    fl.forEach(function(x){cnt[x.act]=(cnt[x.act]||0)+1;});
+    var seg=[];
+    if(cnt["转投"])seg.push("转投 "+cnt["转投"]+" 人");
+    if(cnt["分裂"])seg.push("分裂 "+cnt["分裂"]+" 起");
+    if(cnt["散伙"])seg.push("散伙 "+cnt["散伙"]+" 起");
+    if(seg.length)hxAnnalsLine("fac","派系动向："+seg.join(" · "));
+  }
+  /* 旧事：本年真被翻出来的历史回声 */
+  (G.echoes||[]).filter(function(e){return e.lastRevisitYear===G.year;}).slice(0,2).forEach(function(e){
+    hxAnnalsLine("echo","旧事重提："+(e.title||"")+(e.choiceText?("（当年选了「"+e.choiceText+"」）"):""));
+  });
+  if(G.annals.length>400)G.annals.splice(0,G.annals.length-400);
+  M.y=G.year;M.rank=G.rank;
+  if(reports)reports.push("编年史已记下这一年。");
+}
+function annalsHtml(){
+  var list=(G.annals||[]).slice().reverse();
+  var byY={},order=[];
+  list.forEach(function(e){
+    if(!byY[e.y]){byY[e.y]=[];order.push(e.y);}
+    byY[e.y].push(e);
+  });
+  order.sort(function(a,b){return b-a;});
+  var kindCls={pol:"#8C2F24",econ:"#1F5C43",hr:"#27384B",fac:"#6B4E2E",echo:"#5B4B8A"};
+  var body=order.length?order.map(function(y){
+    var rows=byY[y].map(function(e){
+      return '<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line-2);font-size:13px;line-height:1.6">'
+        +'<span style="flex:none;min-width:34px;font-weight:600;color:'+(kindCls[e.k]||"#27384B")+'">'+(ANNALS_KINDS[e.k]||"事")+'</span>'
+        +'<span style="color:var(--ink)">'+esc(e.t)+'</span></div>';
+    }).join("");
+    return '<div style="margin:14px 0 6px"><div style="font-size:15px;font-weight:700;color:var(--navy);border-left:3px solid var(--pine);padding-left:8px">'+y+' 年</div>'
+      +rows+'</div>';
+  }).join(""):'<div class="empty">编年史还是空的 —— 过完第一年就会在这里落第一页。</div>';
+  return '<div class="screen"><div class="screen-in">'
+    +screenTop("国家编年史","一年一页 · 政事 / 经济 / 人事 / 派系 / 旧事 · 共 "+(G.annals||[]).length+" 条",
+      '<button class="icon-btn" onclick="closeScreen()">返回</button>')
+    +'<div class="screen-body">'+body+'</div></div></div>';
 }
 
 /* ============================================================
