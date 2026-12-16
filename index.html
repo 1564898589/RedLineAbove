@@ -22725,7 +22725,7 @@ function endingVerdict(){
   function add(n,t,cond){L.push({n:n,t:t,cond:cond?1:0});}
 
   add("公开评价","以"+titleOf(G.rank)+"的身份离任。"+(me
-      ?("通报里，你主政的"+me.name+"在"+boardName()+"中位列第 "+me.rank+" 名；"):"")
+      ?("通报里，你"+(leadsLocalBoard()?"主政的":"任职的")+me.name+"在"+boardName()+"中位列第 "+me.rank+" 名；"):"")
     +"对外写的是数字：经济 "+Math.round(fin(G.local.economy,0))
     +"、民生 "+Math.round(fin(G.local.livelihood,0))
     +"、债务 "+Math.round(fin(G.local.debt,0))
@@ -49657,7 +49657,7 @@ function endingHtml(){
     +'<div class="everdict">'+esc(G.endReason||"")+'</div>'
     +'<div class="everdict" style="margin-top:12px">'+esc(endingFateLine(G.ended))+'</div>'
     +'<div class="everdict" style="margin-top:14px;font-size:12.5px">'+statLine+'</div>'
-    +(me?('<div class="everdict" style="font-size:12.5px">离任时，你主政的'+esc(me.name)+'在'+esc(boardName())+'中位列第 '+me.rank+' 名。</div>'):"")
+    +(me?('<div class="everdict" style="font-size:12.5px">离任时，你'+(leadsLocalBoard()?'主政的':'任职的')+esc(me.name)+'在'+esc(boardName())+'中位列第 '+me.rank+' 名。</div>'):"")
     +'</div>'
     +easterBox
     +pickBox

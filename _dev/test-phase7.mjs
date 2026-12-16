@@ -244,10 +244,11 @@ export default async function (page) {
       hasHist:t.indexOf('任职履历')>=0,htmlHist:(document.body.innerHTML||'').indexOf('任职履历')>=0,
       cards:document.querySelectorAll('.card').length,
       hasVerdict:/档案中的一句话|公开评价/.test(t),
+      chiefMisuse:(!/主持/.test(String((ROLES[G.rank]||{}).duty||''))&&t.indexOf('你主政的')>=0),
       pick:(typeof G.endPick==="number"?G.endPick:null),
       tHead:t.slice(0,200)};})()`);
-  rec("终局屏真实渲染", endUi.hasTitle === true && endUi.hasHist === true && endUi.hasVerdict === true,
-    j(endUi));
+  rec("终局屏真实渲染（且非主官职级不写成“主政”）", endUi.hasTitle === true && endUi.hasHist === true
+    && endUi.hasVerdict === true && endUi.chiefMisuse !== true, j(endUi));
 
   rec("运行时无控制台异常", page.errors.length === 0, page.errors.slice(0, 3).join(" | "));
 
