@@ -34627,7 +34627,6 @@ function economyYearTick(){
   try{HX.economy.tickFiscal(G.juris,G.year);}catch(e2){}
   /* 企业推动的 dims 已经写进各省行；这里让榜首等地重新排一次，名次才跟着变 */
   try{sortBoard(G.juris.prov);syncNationalTotals();}catch(e){}
-  G.econTick=res;
 }
 /* 当前任职那一级的 self 行与其账本：预算、市情、经济屏共用同一个口径 */
 function selfJurisRow(){
@@ -41372,6 +41371,13 @@ var SAVE_DEFAULTS={
   /* 选战里许出去的位置：每一笔都点着真有其人，「上门」那一层读它。
      老档没有这一栏等于这一局没许过，给空表，不回填。 */
   electPromised:[],
+  /* 举报/通知/分裂派系/肖像缓存：这四格都在用的时候才 `if(!G.x)` 建，
+     老档一路走到那一步才建也不会报错 —— 但补字段表里没登记，自检台每次
+     开局都会把它们报成"没在册的一段"。补的是空容器不是内容：旧档没递过
+     材料、没发过通知、没分裂过派系、没抽过肖像，空表就是它们的真实状态。 */
+  reportRegistry:{}, noticeRegistry:{}, hxPortraitProfiles:{}, hxFacSplits:[],
+  /* 举报状态版本号：只在第一次递材料时置 1（见递材料那一处），旧档补 0。 */
+  hxStateV:0,
   /* 哪一个机制的「知道了」已经按过（见 _p11 的 MECH_TIPS）。旧档没有这一栏
      等于这一局还没教过任何一件事 —— 补空表，不该替读过旧档的人抹掉那几句。 */
   mechSeen:{},
