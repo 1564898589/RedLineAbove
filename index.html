@@ -34359,15 +34359,34 @@ function ledgerCardHtml(){  if(!G||!G.agendaLedger||!G.agendaLedger.length)retur
 function budgetParts(){
   var t=ROLES[G.rank].tier;
   var base={town:7,county:11,city:15,prov:20,nation:24,state:26}[t]||9;
-  /* 本省税基：同一个班子泡在富省和穷省，能盘到的钱不是一回事。
-     富裕指数（家乡省份当前的 GDP / 江澜基准）只放大"本地挣来的那部分"，
-     不动层级底盘 —— 乡镇不会因为隔壁是沿海就变成市里的盘子。 */
+  /* 本地挣来的那部分改由本级账本决定：收入撑不撑得住支出、债务压不压得住，
+     编盘子的人先看账本，再看成绩单。没有账本时才退回旧口径。 */
   var idx=homeEconIdx();
   var rich=clamp(1+(idx-1)*0.45,0.72,1.28);
-  var own=(G.local.finance*0.08+G.local.economy*0.04)*rich;
+  var row=selfJurisRow();
+  var led=row&&row.ledger;
+  var health=1;
+  if(led&&led.revenue>0){
+    var br=clamp((led.balance||0)/led.revenue,-0.25,0.25);
+    var debtRate=row.gdp>0?clamp((led.debt||0)/(row.gdp*10000),0,1.2):0.3;
+    health=clamp(0.92+br*2.6-debtRate*0.30,0.35,1.18);
+  }else{
+    health=clamp(0.9+(G.local.finance-50)*0.004+(G.local.economy-50)*0.002,0.5,1.15);
+  }
+  var tierBase=Math.round(base*0.8);
+  var own=base*0.55*health*clamp(rich,0.85,1.15);
   var post=G.rank*0.7;
-  return {tierBase:base,homeIdx:idx,rich:rich,own:own,post:post,
-    total:Math.round(base+own+post)};
+  return {tierBase:tierBase,homeIdx:idx,rich:rich,own:own,post:post,health:health,
+    total:Math.max(6,Math.round(tierBase+own+post))};
+}
+/* 预算落账：每档折成本级收入的一个百分比追加支出，年末进账本、缺口转债务 */
+function economyBudgetSpend(used){
+  if(!window.HX||!HX.economy||!G||!G.juris||used<=0)return;
+  var led=selfJurisLedger();
+  var revenue=(led&&led.revenue)||0;
+  if(!revenue)return;
+  var unit=Math.round(revenue*0.015);
+  try{HX.economy.addBudgetSpend(G.juris,ROLES[G.rank].tier,used*unit);}catch(e){}
 }
 function budgetTotal(){return budgetParts().total;}
 function initBudget(){
@@ -34406,6 +34425,8 @@ function confirmBudget(){
   if(b.applied)return;
   var used=budgetUsed();
   if(used<b.total&&!confirm2("还有 "+(b.total-used)+" 档没有分配，没排下去的那几档留作预备费。确定提交吗？"))return;
+  /* 排下去的档数就是真花出去的钱：记进本级账本，年末结算见缺口 */
+  try{economyBudgetSpend(used);}catch(e){}
   var r=new RNG(G.seed+G.year*307+17);
   var lines=[];
   BUDGET_ITEMS.forEach(function(it){
@@ -34559,30 +34580,71 @@ function economyInit(){
   if(!window.HX||!HX.economy||!G||!G.juris||!G.juris.prov)return;
   var pb=G.juris.prov;
   HX.economy.ensurePools(G.juris);
+  var cities=(G.juris.city&&G.juris.city.list||[]).filter(function(c){return !c.isNation;});
+  var myCities=(WORLD.province&&cities.length)?cities:null;
+  function cityFor(provName,i){
+    if(!myCities||provName!==WORLD.province)return null;
+    return myCities[i%myCities.length].name;
+  }
   /* 只为"还没有企业"的省播种，读档时已有企业的不动 */
   pb.list.forEach(function(e){
-    if(e.isNation||e.enterprises.length)return;
-    var r=new RNG(G.seed+strHash(e.name)+9);
-    var n=2+Math.floor(r.next()*3);                 /* 每省 2-4 家 */
-    for(var i=0;i<n;i++){
-      HX.economy.foundEnterprise(G.juris,e.name,G.seed+strHash(e.name)+i*97,{
-        seq:i,industry:HX.economy.INDUSTRY[Math.floor(r.next()*HX.economy.INDUSTRY.length)].k});
+    if(e.isNation)return;
+    if(!e.enterprises.length){
+      var r=new RNG(G.seed+strHash(e.name)+9);
+      var n=2+Math.floor(r.next()*3);                 /* 每省 2-4 家 */
+      for(var i=0;i<n;i++){
+        HX.economy.foundEnterprise(G.juris,e.name,G.seed+strHash(e.name)+i*97,{
+          seq:i,city:cityFor(e.name,i),
+          industry:HX.economy.INDUSTRY[Math.floor(r.next()*HX.economy.INDUSTRY.length)].k});
+      }
+    }
+    /* 旧档的企业没有市归属：给本省企业按名字补一个，地图与市情才分得开 */
+    if(e.name===WORLD.province&&myCities){
+      e.enterprises.forEach(function(en,idx){
+        if(!en.city)en.city=myCities[(strHash(en.name)+idx)%myCities.length].name;
+      });
     }
   });
+  /* 期初账本：省/市/县每一行都有收入、支出、债务，预算与市情不再凭空造数 */
+  try{HX.economy.initFiscal(G.juris,G.year);}catch(err){}
 }
 function economyYearTick(){
   if(!window.HX||!HX.economy||!G||!G.juris||!G.juris.prov)return;
   HX.economy.ensurePools(G.juris.prov);
   var res=HX.economy.tickYear(G.juris,G.seed,G.year,mulberry32);
+  /* 市/县两级同步结算本级财政（省级已在 tickYear 里一并算过） */
+  try{HX.economy.tickFiscal(G.juris,G.year);}catch(e2){}
   /* 企业推动的 dims 已经写进各省行；这里让榜首等地重新排一次，名次才跟着变 */
   try{sortBoard(G.juris.prov);syncNationalTotals();}catch(e){}
   G.econTick=res;
 }
-/* 招商谈成后真正落地一家企业（替代"只加 GDP"） */
+/* 当前任职那一级的 self 行与其账本：预算、市情、经济屏共用同一个口径 */
+function selfJurisRow(){
+  var t=ROLES[G.rank]&&ROLES[G.rank].tier;
+  var b=G.juris&&G.juris[t];
+  if(b&&b.list)return b.list.filter(function(e){return e.self;})[0]||null;
+  /* 国家/中央岗位没有单列的榜：用全国行当本级账本 */
+  var pb=G.juris&&G.juris.prov;
+  return pb?pb.list.filter(function(e){return e.isNation;})[0]||null:null;
+}
+function selfJurisLedger(){
+  var row=selfJurisRow();
+  return row?(row.ledger||null):null;
+}
+/* 万元口径的紧凑写法：一万万以下按万，之上折亿 */
+function fmtWan(v){
+  v=Math.round(v||0);
+  var a=Math.abs(v);
+  if(a>=10000)return (Math.round(v/1000)/10)+" 亿";
+  return v+" 万";
+}
+/* 招商谈成后真正落地一家企业（替代"只加 GDP"）；本市谈成的项目落在本市 */
 function economyFoundOnNego(provName,industry,scale){
   if(!window.HX||!HX.economy||!G||!G.juris||!G.juris.prov)return null;
-  var en=HX.economy.foundEnterprise(G.juris,provName||WORLD.province||"江澜省",
-    G.seed+strHash(String(G.year)+":"+(provName||"")+":"+(industry||"")),{industry:industry,scale:scale});
+  var pn=provName||WORLD.province||"江澜省";
+  var en=HX.economy.foundEnterprise(G.juris,pn,
+    G.seed+strHash(String(G.year)+":"+pn+":"+(industry||"")),
+    {industry:industry,scale:scale,city:pn===WORLD.province?(WORLD.city||null):null});
   return en;
 }
 function economyNavHint(){
@@ -34618,11 +34680,12 @@ function economyHtml(){
     if(ents.length){
       body+='<div class="sec-t" style="margin-top:14px">企业名录 <span class="pill">'+ents.length+' 家 · 按营收</span></div>'
         +'<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:12.5px">'
-        +'<thead><tr><th style="text-align:left">企业</th><th>行业</th><th>阶段</th><th>员工</th><th>营收(万)</th><th>利润(万)</th><th>纳税(万)</th><th>风险</th></tr></thead><tbody>';
+        +'<thead><tr><th style="text-align:left">企业</th><th>所在地</th><th>行业</th><th>阶段</th><th>员工</th><th>营收(万)</th><th>利润(万)</th><th>纳税(万)</th><th>风险</th></tr></thead><tbody>';
       ents.forEach(function(en){
         var risk=en.risk>=70?'style="color:#B03A2E"':(en.risk>=45?'style="color:#9A6B1F"':"");
         body+='<tr>'
           +'<td style="text-align:left">'+esc(en.name)+'</td>'
+          +'<td>'+esc(en.city||en.prov||"—")+'</td>'
           +'<td>'+esc(en.industryName||en.industry)+'</td>'
           +'<td>'+(ECO_STAGE_N[en.stage]||en.stage)+'</td>'
           +'<td>'+en.employees+'</td>'
@@ -34638,6 +34701,50 @@ function economyHtml(){
     }else{
       body+='<div class="stat-help" style="margin-top:14px">本省暂无成规模企业。去招商谈判引进项目，落地后会在这里出现。</div>';
     }
+  }
+  /* 本级财政：你任职这一级的收支与债务，与预算页同一本账 */
+  var srow=selfJurisRow(),sl=selfJurisLedger();
+  if(srow&&sl){
+    body+='<div class="sec-t" style="margin-top:16px">本级财政账 <span class="pill">'+esc(srow.name)+'</span></div>'
+      +'<div class="result"><div class="scene-text" style="font-size:13px">'
+      +'收入 <b>'+fmtWan(sl.revenue||0)+'</b>，支出 <b>'+fmtWan(sl.expenditure||0)+'</b>，'
+      +'结余 <b'+(sl.balance<0?' style="color:#B03A2E"':'')+'>'+fmtWan(sl.balance||0)+'</b>，'
+      +'政府性债务 <b>'+fmtWan(sl.debt||0)+'</b>（年付息 '+fmtWan(sl.debtInterest||0)+'）。</div>'
+      +'<div class="stat-help" style="margin-top:8px">收入按本级 GDP 税基与财政质量派生，支出按人口与民生水平派生；'
+      +'企业税源景气会调节当年收入。预算里多排的档数记作追加支出，年末缺口七成转债务。</div></div>';
+  }
+  /* 市级财政：本省每个地市一本账，重点企业归属到市 */
+  var cityRows=(G.juris.city&&G.juris.city.list||[]).filter(function(x){return !x.isNation;});
+  if(cityRows.length){
+    body+='<div class="sec-t" style="margin-top:18px">市级财政 <span class="pill">'+cityRows.length+' 个地市 · 本级账</span></div>'
+      +'<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:12.5px">'
+      +'<thead><tr><th style="text-align:left">地市</th><th>GDP(亿)</th><th>收入</th><th>支出</th><th>结余</th><th>债务</th><th>在营企业</th></tr></thead><tbody>';
+    cityRows.forEach(function(c){
+      var L=c.ledger||{};
+      var entN=(prow&&prow.enterprises||[]).filter(function(en){return en.city===c.name&&en.status!=="bankrupt";}).length;
+      body+='<tr'+(c.self?' style="font-weight:700"':'')+'>'
+        +'<td style="text-align:left">'+esc(c.name)+(c.self?' · 你所在地':'')+'</td>'
+        +'<td>'+Math.round(c.gdp||0)+'</td>'
+        +'<td>'+fmtWan(L.revenue||0)+'</td>'
+        +'<td>'+fmtWan(L.expenditure||0)+'</td>'
+        +'<td'+(L.balance<0?' style="color:#B03A2E"':'')+'>'+fmtWan(L.balance||0)+'</td>'
+        +'<td>'+fmtWan(L.debt||0)+'</td>'
+        +'<td>'+entN+'</td></tr>';
+    });
+    body+='</tbody></table></div>';
+  }
+  /* 本市重点企业 */
+  var cv=(HX.economy&&WORLD.city)?HX.economy.cityView(G.juris,meProv,WORLD.city):null;
+  if(cv&&cv.enterprises.length){
+    body+='<div class="sec-t" style="margin-top:18px">'+esc(WORLD.city)+'重点企业 <span class="pill">'+cv.alive+' 家在营 · 就业 '+cv.employees+' 人</span></div>'
+      +'<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:12.5px">'
+      +'<thead><tr><th style="text-align:left">企业</th><th>行业</th><th>阶段</th><th>员工</th><th>营收(万)</th><th>纳税(万)</th></tr></thead><tbody>';
+    cv.enterprises.forEach(function(en){
+      body+='<tr><td style="text-align:left">'+esc(en.name)+'</td><td>'+esc(en.industryName||en.industry)+'</td>'
+        +'<td>'+(ECO_STAGE_N[en.stage]||en.stage)+'</td><td>'+en.employees+'</td>'
+        +'<td>'+Math.round(en.revenue)+'</td><td>'+Math.round(en.tax||0)+'</td></tr>';
+    });
+    body+='</tbody></table></div>';
   }
   /* 全国各省企业分布 */
   body+='<div class="sec-t" style="margin-top:18px">各省企业分布</div>'
@@ -46075,10 +46182,16 @@ function budgetHtml(){
   var ownShown=b.total-p.tierBase-p.post;
   var hreg=(typeof regionByKey==="function"&&G.home)?regionByKey(G.home):null;
   var hname=hreg&&hreg.n?hreg.n:(WORLD.province||"本省");
+  var sl=selfJurisLedger();
+  var fiscalNote=sl?('<div class="bh wide"><div class="k">本级财政账（上年结转）</div>'
+    +'<div class="v">收入 '+fmtWan(sl.revenue||0)+' · 支出 '+fmtWan(sl.expenditure||0)+'</div>'
+    +'<div class="s">结余 '+fmtWan(sl.balance||0)+'，政府性债务 '+fmtWan(sl.debt||0)
+    +'。今年排下去的档数按本级收入的 1.5%/档 记作追加支出，年末账上见缺口，缺口七成转债务。</div></div>')
+    :('<div class="bh wide"><div class="k">本级财政账</div><div class="v">尚未建账</div>'
+    +'<div class="s">'+"到任后的第一个年末会结算出本级收支。"+'</div></div>');
   var homeNote='<div class="bh wide"><div class="k">本省税基</div>'
     +'<div class="v">'+esc(hname)+' · '+vsTxt(p.homeIdx,"比开局时高 %","比开局时低 %","与开局时持平")+'</div>'
-    +'<div class="s">本省的经济这几年在动，本地挣来的那部分跟着放大或缩水（'
-    +(p.rich>1.005?"宽裕":p.rich<0.995?"吃紧":"持平")+'）。'
+    +'<div class="s">富裕税基放大"本地挣来的"那部分（当前系数 '+r1(p.rich)+'）。'
     +'同样一份成绩单，泡在富省与穷省，手里能盘到的档数不是一回事。</div></div>';
   var head='<div class="bud-head">'
     +'<div class="bh"><div class="k">可分配档数</div><div class="v">'+b.total+'</div></div>'
@@ -46088,9 +46201,10 @@ function budgetHtml(){
     +'<div class="bh"><div class="k">层级底盘</div><div class="v">'+p.tierBase+'</div>'
       +'<div class="s">'+esc(tierNameOf(ROLES[G.rank].tier))+'的固定盘子</div></div>'
     +'<div class="bh"><div class="k">本地挣来的</div><div class="v">'+r1(ownShown)+'</div>'
-      +'<div class="s">财政健康 '+Math.round(G.local.finance)+' 与经济 '+Math.round(G.local.economy)+'，按本省税基折算</div></div>'
+      +'<div class="s">按本级账本结余与债务折算（财政健康系数 '+r1(p.health)+'）</div></div>'
     +'<div class="bh"><div class="k">职级带来的</div><div class="v">'+r1(p.post)+'</div>'
       +'<div class="s">手上这一级的高低</div></div>'
+    +fiscalNote
     +homeNote
     +'</div>';
   var body;
@@ -73990,6 +74104,7 @@ function debugCheckTrendLayer(){
       industry: ind.k,
       industryName: ind.n,
       prov: provName,
+      city: opts.city || null,                          /* 市重点企业归属；省外企业暂不细分到市 */
       scale: scaleF,
       invest: invest,
       employees: employees,
@@ -74026,9 +74141,11 @@ function debugCheckTrendLayer(){
     // 税：亏损则免，盈利按行业税率（含一点韧性）
     en.tax = en.profit > 0 ? Math.round(en.profit * ind.tax) : 0;
 
-    // 就业随营收增减（滞后、有粘性）
-    var empTarget = Math.max(10, Math.round(en.employees * (0.94 + (en.revenue > 0 ? 0.08 : -0.4))));
-    en.employees = Math.round(en.employees + (empTarget - en.employees) * 0.5);
+    // 就业随经营阶段与盈亏变化（有粘性，不凭空无限扩张）
+    var empMul = en.stage === "growing" ? 1.03 : en.stage === "mature" ? 1.005 : en.stage === "declining" ? 0.94 : 0.97;
+    if (en.profit < 0) empMul = Math.min(empMul, 0.96);
+    var empTarget = Math.max(10, Math.round(en.employees * empMul * (0.99 + r() * 0.02)));
+    en.employees = Math.round(en.employees + (empTarget - en.employees) * 0.6);
 
     // 风险：亏损抬升，盈利下降
     if (en.profit < 0) risk += 6 + (-en.profit) / Math.max(en.revenue, 1) * 40;
@@ -74061,44 +74178,169 @@ function debugCheckTrendLayer(){
     return { tax: estTax, employees: en.employees, invest: en.invest };
   }
 
-  // 主 tick：推进所有省的企业池，汇总进省 ledger 与 dims/gdp，再由上层折回
+  /* ---------------- 通用辖区财政账本（省/市/县三级共用） ----------------
+     收入按 GDP 税基派生（财政质量调节），支出按人口与民生水平派生，
+     缺口七成进债务、盈余最多还掉四成五 —— 财政不是余额数字，是有收支的账。
+     preview=true 只算不落账，供开局初始化与 UI 预估用。 */
+  function fiscalOf(row, opts) {
+    opts = opts || {};
+    var led = row.ledger || (row.ledger = {});
+    var gdp = fin(row.gdp, 0), dims = row.dims || {};
+    var finIdx = clamp(fin(dims.finance, 50), 0, 100);
+    var liv = clamp(fin(dims.livelihood, 50), 0, 100);
+    var taxBase = gdp * 10000 * 0.175 * (0.88 + finIdx / 100 * 0.28);
+    var revenue = Math.round(taxBase * (1 + clamp(fin(opts.taxMood, 0), -0.2, 0.2)));
+    var debt = fin(led.debt, Math.round(gdp * 10000 * 0.30));
+    var debtInterest = Math.round(debt * 0.045);
+    var extra = fin(led.queueSpend, 0);                  /* 本年度预算追加（玩家编的盘子） */
+    var expenditure = Math.round(gdp * 10000 * 0.160 * (0.92 + liv / 100 * 0.16)) + debtInterest + extra;
+    var balance = revenue - expenditure;
+    var newDebt = Math.max(0, Math.round(debt + (balance < 0 ? -balance * 0.7 : -Math.min(debt, balance * 0.45))));
+    var out = { revenue: revenue, expenditure: expenditure, balance: balance, debtInterest: debtInterest,
+      debt: opts.preview ? debt : newDebt, prevDebt: debt, extraSpend: extra, taxBase: Math.round(taxBase) };
+    if (!opts.preview) {
+      led.queueSpend = 0;
+      led.revenue = revenue; led.expenditure = expenditure; led.balance = balance;
+      led.debt = newDebt; led.debtInterest = debtInterest; led.year = fin(opts.year, led.year);
+    }
+    return out;
+  }
+
+  // 开局/读档：为省/市/县/镇每一行建出期初账本（乡镇只做财政账，不跑企业引擎；全国行作为国家级账本）
+  function initFiscal(W, year) {
+    var n = 0;
+    ["prov", "city", "county", "town"].forEach(function (tier) {
+      var b = W && W[tier];
+      if (!b || !b.list) return;
+      b.list.forEach(function (row) {
+        if (row.isNation && tier !== "prov") return;
+        if (!row.ledger) row.ledger = { debt: Math.round(fin(row.gdp, 0) * 10000 * 0.30), queueSpend: 0 };
+        var f = fiscalOf(row, { preview: true, year: year });
+        var L = row.ledger;
+        if (L.revenue === undefined) { L.revenue = f.revenue; L.expenditure = f.expenditure; L.balance = f.balance; L.debtInterest = f.debtInterest; L.year = year; }
+        n++;
+      });
+    });
+    return n;
+  }
+
+  // 市/县/镇逐年结算（省级与国家级由 tickYear/tickFiscal 分工，避免重复扣账）
+  function tickFiscal(W, year) {
+    var n = 0;
+    ["city", "county", "town"].forEach(function (tier) {
+      var b = W && W[tier];
+      if (!b || !b.list) return;
+      b.list.forEach(function (row) {
+        if (row.isNation || !(fin(row.gdp, 0) > 0)) return;
+        var f = fiscalOf(row, { year: year });
+        if (row.dims) row.dims.finance = clamp(fin(row.dims.finance, 50) + clamp(f.revenue > 0 ? f.balance / f.revenue * 4 : 0, -0.8, 0.8), 18, 90);
+        n++;
+      });
+    });
+    /* 全国账本：只有国家级的岗位会用到，但不该永远是期初数 */
+    var pb = W && W.prov;
+    if (pb && pb.list) pb.list.forEach(function (row) {
+      if (!row.isNation || !(fin(row.gdp, 0) > 0)) return;
+      fiscalOf(row, { year: year });
+      n++;
+    });
+    return n;
+  }
+
+  // 玩家预算落账：按当年可用财力的比例计一笔追加支出，明年账上见
+  function addBudgetSpend(W, tier, amount) {
+    var b = W && W[tier];
+    if (!b || !b.list) return 0;
+    var row = b.list.filter(function (e) { return e.self; })[0];
+    if (!row) return 0;
+    if (!row.ledger) row.ledger = {};
+    row.ledger.queueSpend = Math.round(fin(row.ledger.queueSpend, 0) + Math.max(0, amount));
+    return row.ledger.queueSpend;
+  }
+
+  // 市级只读视图：本市重点企业 + 市财政
+  function cityView(W, provName, cityName) {
+    if (!W || !W.prov || !W.prov.list) return null;
+    var prow = W.prov.list.filter(function (x) { return !x.isNation && x.name === (provName || ""); })[0];
+    var city = W.city && W.city.list ? W.city.list.filter(function (x) { return x.name === cityName; })[0] : null;
+    var ents = ((prow && prow.enterprises) || []).filter(function (en) { return en.city === cityName; });
+    var alive = ents.filter(function (en) { return en.status !== "bankrupt"; });
+    var emp = 0, tax = 0, rev = 0;
+    alive.forEach(function (en) { emp += en.employees; tax += en.tax || 0; rev += en.revenue; });
+    return { name: cityName, city: city || null, fiscal: city && city.ledger ? city.ledger : null,
+      enterprises: ents, alive: alive.length, employees: emp, taxIncome: tax, output: rev };
+  }
+
+  // 主 tick：推进各省企业池，汇总出省账本，并把企业经营/财政收支真正接回 dims 与 GDP
   function tickYear(W, seed, year, mulberry32Factory) {
-    if (!W || !W.prov || !W.prov.list) return { provinces: 0, enterprises: 0 };
+    if (!W || !W.prov || !W.prov.list) return { provinces: 0, enterprises: 0, tax: 0, output: 0 };
     var R = mulberry32Factory || rngFrom;
-    var provN = 0, entN = 0;
+    var provN = 0, entN = 0, taxAll = 0, outAll = 0;
     W.prov.list.forEach(function (e) {
       if (e.isNation) return;
       provN++;
       if (!Array.isArray(e.enterprises)) e.enterprises = [];
+      /* 没有企业池的省不归本模块接管：避免把别省的企业当成自己的账去改 dims */
+      if (!e.enterprises.length) return;
       var econFactor = clamp((fin(e.dims && e.dims.economy, 50)) / 50, 0.4, 1.8);
       var r = R(seed + "|" + e.name + "|" + year);
-      var sumTax = 0, sumPay = 0, sumEmp = 0, sumRev = 0, alive = 0, invest = 0;
-      var activeCount = 0;
+      var ledger = e.ledger || (e.ledger = {});
+      var prevRev = fin(ledger.enterpriseOutput, 0), prevEmp = fin(ledger.sectorEmployment, 0);
+      var sumTax = 0, sumPay = 0, sumEmp = 0, sumRev = 0, sumProfit = 0, invest = 0, alive = 0, activeCount = 0, bankruptNow = 0;
       e.enterprises.forEach(function (en) {
-        if (en.status === "bankrupt") { return; }
+        if (en.status === "bankrupt") return;
         activeCount++;
         var ind = INDUSTRY.filter(function (x) { return x.k === en.industry; })[0] || INDUSTRY[0];
         var out = tickEnterprise(en, ind, r, econFactor);
-        sumTax += out.tax; sumPay += out.payroll + out.interest; sumRev += out.revenue; sumEmp += out.employees;
+        if (en.stage === "bankrupt") bankruptNow++;
+        sumTax += out.tax; sumPay += out.payroll + out.interest; sumRev += out.revenue;
+        sumProfit += fin(en.profit, 0); sumEmp += out.employees;
         if (en.status === "active") { alive++; invest += en.invest; }
       });
       entN += e.enterprises.length;
-      // 账本
-      var ledger = e.ledger || (e.ledger = {});
-      ledger.taxIncome = Math.round(sumTax);
-      ledger.payroll = Math.round(sumPay);
-      ledger.consumption = Math.round(sumRev * 0.42);   // 居民消费的粗估（企业营收的一部分转成消费）
-      ledger.investment = invest;
-      ledger.alive = alive;
-      // 因果链只对"有在营企业"的省生效；无企业的省不动其 dims（由世界模拟层另行驱动）
-      if (e.dims && activeCount > 0) {
-        var ecoShift = clamp(alive > 0 ? (0.15 + Math.log10(alive + 1) * 0.6) : -0.8, -2, 3);
-        var finShift = sumTax > 0 ? clamp(sumTax / Math.max(fin(e.gdp, 1), 1) * 60, 0, 3) : -0.5;
+      if (!activeCount) return;
+
+      var outputGrowth = prevRev > 0 ? (sumRev - prevRev) / prevRev : 0;
+      var empRate = prevEmp > 0 ? (sumEmp - prevEmp) / prevEmp : 0;
+      var margin = sumRev > 0 ? sumProfit / sumRev : 0;
+      var gdp = fin(e.gdp, 0);
+
+      /* ---- 省财政账本（万元）：税基按 GDP 派生，企业税源景气调节收入；刚性支出按人口与服务水平 ---- */
+      var taxMood = fin(ledger.taxIncome, 0) > 0 ? clamp(sumTax / ledger.taxIncome - 1, -0.06, 0.06) : 0;
+      var f = fiscalOf(e, { taxMood: taxMood, year: year });
+      var revenue = f.revenue, expenditure = f.expenditure, balance = f.balance, debt = f.debt, debtInterest = f.debtInterest;
+
+      /* ---- 因果：企业盈亏→经济活力；财政收支→财政质量；企业产出增长→GDP ---- */
+      var ecoShift = clamp(margin * 3 + outputGrowth * 1.5 + empRate * 0.8 - bankruptNow * 0.2, -0.8, 0.8);
+      var finShift = clamp((revenue > 0 ? balance / revenue : 0) * 4, -0.8, 0.8);
+      if (e.dims) {
         e.dims.economy = clamp(fin(e.dims.economy, 50) + ecoShift, 18, 90);
         e.dims.finance = clamp(fin(e.dims.finance, 50) + finShift, 18, 90);
       }
+      var gdpBoost = clamp(outputGrowth * 0.2 + margin * 0.015, -0.025, 0.025);
+      if (gdp > 0) e.gdp = Math.round(gdp * (1 + gdpBoost) * 10) / 10;
+
+      ledger.year = year;
+      ledger.taxIncome = Math.round(sumTax);
+      ledger.payroll = Math.round(sumPay);
+      ledger.residentIncome = Math.round(sumPay);          /* 工资总额 = 居民收入的主要来源 */
+      ledger.consumption = Math.round(sumPay * 0.62);      /* 工资大部分转成消费 */
+      ledger.investment = invest;
+      ledger.enterpriseOutput = Math.round(sumRev);
+      ledger.outputGrowth = Math.round(outputGrowth * 1000) / 1000;
+      ledger.sectorEmployment = sumEmp;
+      ledger.jobsYoY = sumEmp - prevEmp;
+      ledger.margin = Math.round(margin * 1000) / 1000;
+      ledger.alive = alive;
+      ledger.bankrupt = fin(ledger.bankrupt, 0) + bankruptNow;
+      ledger.revenue = revenue;
+      ledger.expenditure = expenditure;
+      ledger.balance = balance;
+      ledger.debt = debt;
+      ledger.debtInterest = debtInterest;
+      taxAll += ledger.taxIncome; outAll += ledger.enterpriseOutput;
     });
-    return { provinces: provN, enterprises: entN };
+    return { provinces: provN, enterprises: entN, tax: taxAll, output: outAll };
   }
 
   // 招商落地：在指定省建立企业（供 nego 流程调用）
@@ -74130,6 +74372,8 @@ function debugCheckTrendLayer(){
     INDUSTRY: INDUSTRY, STAGES: STAGES,
     ensurePools: ensurePools, makeEnterprise: makeEnterprise, tickEnterprise: tickEnterprise,
     enterpriseForecast: enterpriseForecast, tickYear: tickYear, foundEnterprise: foundEnterprise,
+    fiscalOf: fiscalOf, initFiscal: initFiscal, tickFiscal: tickFiscal,
+    addBudgetSpend: addBudgetSpend, cityView: cityView,
     provinceView: provinceView, _rngFrom: rngFrom, _hashStr: hashStr
   };
   root.HX = root.HX || {};

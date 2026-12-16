@@ -93,5 +93,81 @@ function fakeWorld(bare) {
   ok("无企业省不被他省企业直接改动", dongAfter.economy === dongBefore.economy || Math.abs(dongAfter.economy - dongBefore.economy) < 0.001, dongBefore.economy + "→" + dongAfter.economy);
 }
 
+// 8) 因果方向：企业普遍亏损 → 经济活力下降（不是"有企业就涨"）
+{
+  const W = fakeWorld(); eco.ensurePools(W);
+  for (let i = 0; i < 3; i++) {
+    const en = eco.foundEnterprise(W, "江澜省", 900 + i, { name: "亏" + i, industry: "manufacture" });
+    en.employees = 3000; en.revenue = 200; en.debt = 8000; en.risk = 40; en.stage = "mature"; en.age = 6;
+  }
+  const before = W.prov.list[0].dims.economy;
+  for (let y = 1; y <= 2; y++) eco.tickYear(W, 31, y);
+  const after = W.prov.list[0].dims.economy;
+  const led = W.prov.list[0].ledger;
+  ok("企业亏损推动经济活力下降", after < before, before.toFixed(2) + "→" + after.toFixed(2) + " margin=" + led.margin);
+}
+
+// 9) 财政赤字 → 省债上升；账本字段齐全
+{
+  const W = fakeWorld(); eco.ensurePools(W);
+  W.prov.list[0].dims.livelihood = 95;               // 高民生支出
+  eco.foundEnterprise(W, "江澜省", 77, { name: "某", industry: "service" });
+  eco.tickYear(W, 88, 1);
+  const led = W.prov.list[0].ledger;
+  const seedDebt = Math.round(40000 * 10000 * 0.30);
+  ok("赤字年度省债高于期初", led.balance < 0 && led.debt > seedDebt, "balance=" + led.balance + " debt=" + led.debt);
+  ok("账本九项齐全", ["revenue", "expenditure", "balance", "debt", "debtInterest", "residentIncome", "consumption", "investment", "enterpriseOutput"].every(k => typeof led[k] === "number"), JSON.stringify({ rev: led.revenue, exp: led.expenditure }));
+}
+
+// 10) 企业产出增长直接推动本省 GDP（东海省无企业，GDP 保持原值）
+{
+  const W = fakeWorld(); eco.ensurePools(W);
+  for (let i = 0; i < 3; i++) eco.foundEnterprise(W, "江澜省", 300 + i, { name: "增" + i, industry: "tech" });
+  const g0 = W.prov.list[0].gdp, dong0 = W.prov.list[1].gdp;
+  for (let y = 1; y <= 4; y++) eco.tickYear(W, 2024, y);
+  const g1 = W.prov.list[0].gdp, dong1 = W.prov.list[1].gdp;
+  ok("企业产出增长推高本省 GDP", g1 > g0 && dong1 === dong0, g0 + "→" + g1 + " / 东海 " + dong1);
+}
+
+// 11) 20 年长跑：无 NaN、dims 不越界、债务有限
+{
+  const W = fakeWorld(); eco.ensurePools(W);
+  for (let i = 0; i < 4; i++) eco.foundEnterprise(W, "江澜省", 500 + i, { name: "稳" + i });
+  let bad = "";
+  for (let y = 1; y <= 20; y++) {
+    eco.tickYear(W, 777, y);
+    const e = W.prov.list[0], L = e.ledger;
+    if (!isFinite(e.gdp) || e.gdp <= 0) bad = "gdp y" + y;
+    if (e.dims.economy < 18 || e.dims.economy > 90) bad = "eco y" + y + "=" + e.dims.economy;
+    if (e.dims.finance < 18 || e.dims.finance > 90) bad = "fin y" + y + "=" + e.dims.finance;
+    if (!isFinite(L.debt) || L.debt < 0) bad = "debt y" + y + "=" + L.debt;
+  }
+  ok("20 年推进数值稳定", bad === "", bad || ("gdp=" + W.prov.list[0].gdp + " debt=" + W.prov.list[0].ledger.debt));
+}
+
+// 12) 多级账本：省/市/县期初建账，市、县逐年推进
+{
+  const W = fakeWorld(); eco.ensurePools(W);
+  W.city = { list: [{ name: "明州市", isNation: false, gdp: 3000, pop: 400, dims: { economy: 50, finance: 50, livelihood: 50 } }] };
+  W.county = { list: [{ name: "石鼓县", isNation: false, gdp: 230, pop: 31, dims: { economy: 50, finance: 50, livelihood: 50 } }] };
+  const n = eco.initFiscal(W, 1);
+  ok("省/市/县期初账本建齐", n >= 4 && W.city.list[0].ledger.revenue > 0 && W.county.list[0].ledger.debt > 0, "n=" + n);
+  const d0 = W.city.list[0].ledger.debt;
+  for (let y = 2; y <= 4; y++) eco.tickFiscal(W, y);
+  ok("市县账本逐年推进", W.city.list[0].ledger.year === 4 && W.city.list[0].ledger.debt !== d0, "y=" + W.city.list[0].ledger.year + " debt=" + W.city.list[0].ledger.debt);
+}
+
+// 13) 预算追加记进本级账本，并在年末结算转为支出
+{
+  const W = fakeWorld(); eco.ensurePools(W);
+  W.prov.list[0].self = true;
+  eco.initFiscal(W, 1);
+  const rev = W.prov.list[0].ledger.revenue;
+  const q = eco.addBudgetSpend(W, "prov", Math.round(rev * 0.05));
+  eco.tickYear(W, 9, 2);
+  const L = W.prov.list[0].ledger;
+  ok("预算追加进入当年支出", q > 0 && L.expenditure > Math.round(rev * 0.16), "q=" + q + " exp=" + L.expenditure + " rev=" + rev);
+}
+
 console.log(`\n==== ${pass} passed, ${fail} failed ====`);
 if (fail) process.exitCode = 1;

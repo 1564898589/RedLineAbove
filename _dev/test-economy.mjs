@@ -26,7 +26,36 @@ export default async function(page){
   await page.eval("continueGame()");
   const snap2=await page.eval("G.juris.prov ? G.juris.prov.list.filter(e=>!e.isNation).reduce((a,e)=>a+(e.enterprises||[]).length,0) : -1");
   rec("存档往返企业池保留", snap===snap2, snap+" vs "+snap2);
-  // 5) 无控制台异常
+  // 5) 省账本九项 + 企业产出→GDP 联动（推进 2 年，账本与 gdp 都要动）
+  await page.eval("(function(){for(var y=0;y<2;y++){rankUpdate([]);economyYearTick();}return true;})()");
+  const led=await page.eval("(function(){var e=G.juris.prov.list.filter(function(x){return !x.isNation&&x.name===WORLD.province;})[0];return {led:e.ledger,gdp:e.gdp,eco:e.dims.economy,fin:e.dims.finance};})()");
+  const needKeys=["revenue","expenditure","balance","debt","debtInterest","residentIncome","consumption","investment","enterpriseOutput"];
+  rec("省账本九项齐全", needKeys.every(function(k){return typeof led.led[k]==="number";}), JSON.stringify({rev:led.led.revenue,exp:led.led.expenditure,debt:led.led.debt,out:led.led.enterpriseOutput}));
+  rec("企业产出增长已算进 GDP", led.led.enterpriseOutput>0 && led.led.outputGrowth!==0 && led.gdp>0, "out="+led.led.enterpriseOutput+" g="+led.led.outputGrowth+" gdp="+led.gdp);
+  // 6) 经济企业界面真实渲染（非占位）
+  await page.eval("(function(){G.screen='economy';render();return true;})()");
+  await page.waitFor("document.body.innerText.indexOf('企业名录')>=0");
+  const uiRows=await page.eval("document.querySelectorAll('.screen table tbody tr').length");
+  rec("经济企业界面渲染企业名录", uiRows>=5, "rows="+uiRows);
+  // 7) 市/县本级账本 + 企业市归属 + 市级财政表
+  const cityLed=await page.eval("G.juris.city.list.filter(function(e){return !e.isNation;}).map(function(c){return {n:c.name,rev:(c.ledger&&c.ledger.revenue)||0,debt:(c.ledger&&c.ledger.debt)||0};})");
+  rec("各地市有本级财政账本", cityLed.length>=5 && cityLed.every(function(c){return c.rev>0&&c.debt>0;}), "cities="+cityLed.length+" first="+JSON.stringify(cityLed[0]));
+  const cityTag=await page.eval("G.juris.prov.list.filter(function(e){return e.name===WORLD.province;})[0].enterprises.filter(function(en){return !!en.city;}).length");
+  rec("本省企业带市归属", cityTag>0, "tagged="+cityTag);
+  await page.waitFor("document.body.innerText.indexOf('市级财政')>=0");
+  const cityTbl=await page.eval("document.body.innerText.indexOf('重点企业')>=0");
+  rec("经济屏含市级财政与本市重点企业", cityTbl===true, "cityTbl="+cityTbl);
+  try{ await page.shot("_dev/shots/phase3/economy-screen.png"); }catch(e){}
+  await page.eval("(function(){closeScreen();return true;})()");
+  // 8) 预算页接本级账本：显示收支，提交后追加支出记进账
+  await page.eval("(function(){window.confirm=function(){return true;};openBudget();return true;})()");
+  await page.waitFor("document.body.innerText.indexOf('本级财政账')>=0");
+  rec("预算页显示本级财政账", true, "");
+  try{ await page.shot("_dev/shots/phase3/budget-screen.png"); }catch(e){}
+  await page.eval("(function(){var b=G.budget;BUDGET_ITEMS.forEach(function(it){b.items[it.k]=4;});b.total=999;confirmBudget();return true;})()");
+  const spend=await page.eval("(function(){var r=selfJurisLedger();return {applied:!!(G.budget&&G.budget.applied),q:(r&&r.queueSpend)||0,rev:(r&&r.revenue)||0};})()");
+  rec("预算档数折算成追加支出记入本级账", spend.applied===true&&spend.q>0, JSON.stringify(spend));
+  // 9) 无控制台异常
   rec("运行时无控制台异常", page.errors.length===0, page.errors.slice(0,3).join(" | "));
   const f=results.filter(r=>!r.ok).length; console.log(`\nSUMMARY: ${results.length-f}/${results.length}`); if(f)process.exitCode=1;
 }
