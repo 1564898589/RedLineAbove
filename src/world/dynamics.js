@@ -63,6 +63,138 @@
     en.owner = o;
     return o;
   }
+  /* 老板 → 真 NPC：第一次打交道时把 en.owner 落成 G.world.npcs 里的一个人。
+     此后 en.ownerId 指向他，en.owner 只当显示缓存；好感、记忆、人脉卡全走 NPC 那套。 */
+  var STYLE_TRAIT = { "稳健": "谨小慎微", "激进": "敢闯敢干", "吝啬": "爱惜羽毛", "豪爽": "性情中人", "精明": "老成持重", "念旧": "重情重义" };
+  function ownerNpc(G, en) {
+    if (!G || !en || !G.world || !G.world.npcs) return null;
+    if (en.ownerId) {
+      var ex = root.findNpc ? root.findNpc(en.ownerId) : null;
+      /* 当家人还在台上才算数：退了/走了/倒了，摊子已经换了人 */
+      if (ex && ex.alive !== false && ex.status !== "removed" && ex.status !== "dead" && ex.status !== "retire") return ex;
+      if (ex && (ex.status === "dead" || ex.status === "retire")) {
+        var nx = succeed(G, en, ex, ex.status === "dead" ? "die" : "retire");
+        if (nx) return nx;
+      }
+    }
+    var owner = en.owner || ownerFor(en, G.seed);
+    if (!owner || !owner.name) return null;
+    if (typeof root.makePerson !== "function") return null;
+    var r = root.RNG ? new root.RNG(G.seed + "|ownernpc|" + en.id) : rng(G.seed + "|ownernpc|" + en.id);
+    var npc = root.makePerson(r, {
+      id: "biz_" + en.id, name: owner.name, gender: owner.gender, age: owner.age,
+      tier: "biz", level: 0, title: en.name + "董事长",
+      trait: STYLE_TRAIT[owner.style] || "老成持重",
+      place: "", close: false
+    });
+    npc.biz = true;
+    npc.enId = en.id;
+    npc.status = "active";
+    npc.alive = true;
+    npc.terms = [{ y: G.year, title: npc.title }];
+    G.world.npcs.push(npc);
+    en.ownerId = npc.id;
+    if (root.getRel) {
+      var rel = root.getRel(npc.id);
+      rel.like = clamp(fin(owner.like, 0), -100, 100);
+      rel.trust = 20;
+      rel.known = 10;
+    }
+    return npc;
+  }
+  /* 企业主不是官：名册、职级表里都没有他这一格。level 记 0，
+     不参与提拔/退休/纪委那一套（见 bizTick 与 livingTickYear）。 */
+  function findEnterprise(G, id) {
+    if (!G || !G.juris || !G.juris.prov || !G.juris.prov.list || !id) return null;
+    var L = G.juris.prov.list, i, j, ens;
+    for (i = 0; i < L.length; i++) {
+      ens = L[i] && L[i].enterprises;
+      if (!ens) continue;
+      for (j = 0; j < ens.length; j++) if (ens[j] && ens[j].id === id) return ens[j];
+    }
+    return null;
+  }
+
+  /* 交班：老爷子退了或走了，摊子交给下一代 —— 新当家人进名册（还是 biz，
+     同姓，年纪轻一截），en.ownerId 改指他，en.owner 只更新显示缓存。
+     打过交道的人认得这是谁家的孩子：好感按四成带过来。 */
+  function succeed(G, en, old, why) {
+    if (!G || !en || !G.world || !G.world.npcs) return null;
+    if (typeof root.makePerson !== "function" || typeof root.RNG !== "function") return null;
+    var r = new root.RNG(G.seed + "|succ|" + en.id + "|" + (G.year || 0));
+    var g = r.chance(.65) ? "男" : "女";
+    var given = g === "男" ? GIVEN_M : GIVEN_F;
+    var sur = old && old.name ? String(old.name).slice(0, 1) : r.pick(SURNAMES);
+    var oa = old && old.age ? old.age : 55;
+    var age = clamp(oa - r.range(24, 32), 24, 52);
+    var id = "biz_" + en.id + "_s" + (G.year || 0);
+    if (root.findNpc && root.findNpc(id)) return root.findNpc(id);
+    var npc = root.makePerson(r, {
+      id: id, name: sur + r.pick(given), gender: g, age: age,
+      tier: "biz", level: 0, title: en.name + "董事长",
+      trait: r.pick(["谨小慎微", "敢闯敢干", "老成持重", "性情中人"]),
+      place: "", close: false
+    });
+    npc.biz = true;
+    npc.enId = en.id;
+    npc.status = "active";
+    npc.alive = true;
+    npc.terms = [{ y: G.year, title: npc.title }];
+    G.world.npcs.push(npc);
+    en.ownerId = npc.id;
+    en.owner = { name: npc.name, gender: npc.gender, age: npc.age, style: "稳健", like: 0 };
+    if (root.getRel) {
+      var rel = root.getRel(npc.id);
+      rel.trust = 15;
+      rel.known = 5;
+      var orel = old && old.id ? root.getRel(old.id) : null;
+      if (orel && fin(orel.known, 0) > 0) {
+        rel.like = clamp(Math.round(fin(orel.like, 0) * 0.4), -40, 40);
+        rel.known = clamp(fin(orel.known, 0), 5, 30);
+        if (root.remember) root.remember(npc, why === "die" ? "老爷子走了，他接了班" : "老爷子退下来，他接了班", "");
+      }
+    }
+    return npc;
+  }
+
+  /* 企业主的年度：不走提拔、到龄退休、纪委谈话那一套。
+     身子骨按年纪走；走了发一条商界讣闻，摊子交班；七十上下退居二线。 */
+  function bizTick(G, p, r, out) {
+    if (!G || !p || !p.biz) return null;
+    if (p.age >= 50) p.health = clamp(fin(p.health, 80) - r.range(0, 2), 0, 100);
+    if (p.health <= 10 || (p.health <= 28 && r.chance(.16))) {
+      p.alive = false; p.status = "dead"; p.note = G.year + "年去世";
+      var en = p.enId ? findEnterprise(G, p.enId) : null;
+      if (out) out.push({ kind: "death", depth: 0, related: [p.id],
+        text: "商界人物" + p.name + (en ? "（" + en.name + "）" : "") + "走了，名下的生意交给了家里人。" });
+      if (en) succeed(G, en, p, "die");
+      return "die";
+    }
+    /* 六十八往后一年比一年可能退下来：人还在名册上，头衔换成名誉董事长 */
+    if (p.age >= 68 && p.status === "active" && r.chance(.08 + (p.age - 68) * 0.04)) {
+      p.status = "retire";
+      p.title = String(p.title || "").replace(/董事长$/, "名誉董事长");
+      p.note = G.year + "年退居二线";
+      if (root.remember) root.remember(p, "退下来了，把摊子交给了小辈", "");
+      var en2 = p.enId ? findEnterprise(G, p.enId) : null;
+      if (en2) succeed(G, en2, p, "retire");
+      return "retire";
+    }
+    return null;
+  }
+  /* 老板的好感一本账：en.owner.like 是显示缓存，rel.like 是真账 ——
+     先落 NPC（新建时按旧缓存起账），再两边同一步长，只此一处改。 */
+  function touchOwner(G, en, likeDelta, knownDelta) {
+    var npc = ownerNpc(G, en);
+    var owner = ownerFor(en, G.seed);
+    owner.like = clamp(fin(owner.like, 0) + likeDelta, -100, 100);
+    if (npc && root.getRel) {
+      var rel = root.getRel(npc.id);
+      rel.like = clamp(fin(rel.like, 0) + likeDelta, -100, 100);
+      if (knownDelta) rel.known = clamp(fin(rel.known, 0) + knownDelta, 0, 100);
+    }
+    return npc;
+  }
   function ensureAll(G) {
     ensure(G);
     try {
@@ -466,11 +598,11 @@
   EVENT_RUNS["biz.take"] = function (ev) {
     var G = root.G, en = findEnt(G, ev && ev.arg);
     if (!G || !en) return;
-    var owner = ownerFor(en, G.seed);
-    var D = ensure(G);
+    var npc = touchOwner(G, en, 25, 5);
+    var owner = ownerFor(en, G.seed), D = ensure(G);
     en.favor = { until: G.year + 3, taxCut: 0.22, riskCut: 4, grow: 0.008, hire: 0.004 };
     en.favorNote = "收过你的礼";
-    owner.like = fin(owner.like, 0) + 25;
+    if (npc && root.remember) root.remember(npc, "送了一份礼给你", "good");
     D.gifts++;
     D.cash = fin(D.cash, 0) + giftValue(en);
     if (G.expose) G.expose.heat = clamp(fin(G.expose.heat, 0) + 3, 0, 100);
@@ -480,21 +612,22 @@
   EVENT_RUNS["biz.decline"] = function (ev) {
     var G = root.G, en = findEnt(G, ev && ev.arg);
     if (!G || !en) return;
+    var npc = touchOwner(G, en, -15, 0);
     var owner = ownerFor(en, G.seed);
     en.favor = null;
     en.favorNote = "";
-    owner.like = fin(owner.like, 0) - 15;
+    if (npc && root.remember) root.remember(npc, "你退回了他的礼", "");
     en.risk = clamp(fin(en.risk, 0) + 2, 0, 100);
     pushFeed(G, "bribe", "你把东西原样退了回去，登记本上多了一行。「" + owner.name + "」脸上的笑淡了半分。", true);
   };
   EVENT_RUNS["biz.deal"] = function (ev) {
     var G = root.G, en = findEnt(G, ev && ev.arg);
     if (!G || !en) return;
-    var owner = ownerFor(en, G.seed);
-    var D = ensure(G);
+    var npc = touchOwner(G, en, 40, 8);
+    var owner = ownerFor(en, G.seed), D = ensure(G);
     en.favor = { until: G.year + 4, taxCut: 0.38, riskCut: 8, grow: 0.016, hire: 0.01 };
     en.favorNote = "受你照顾";
-    owner.like = fin(owner.like, 0) + 40;
+    if (npc && root.remember) root.remember(npc, "你收了他的礼，也替他办了事", "good");
     D.gifts++;
     D.cash = fin(D.cash, 0) + giftValue(en) * 2;
     if (G.expose) G.expose.heat = clamp(fin(G.expose.heat, 0) + 5, 0, 100);
@@ -629,6 +762,20 @@
       var b = byEnt[id];
       /* 承建方先撑不住：工地上的钱断在中间，隐患往上走，邸报要写一笔 */
       if (en.status === "bankrupt") {
+        /* 老板也跟着倒了 */
+        var bnpc = en.ownerId && root.findNpc ? root.findNpc(en.ownerId) : null;
+        if (bnpc) {
+          bnpc.status = "removed";
+          bnpc.note = G.year + "年企业破产";
+          if (bnpc.mem) bnpc.mem.push({ text: "企业倒了，人也散了", year: G.year, month: G.month, cls: "bad" });
+          if (root.getRel) {
+            var rel = root.getRel(bnpc.id);
+            if (fin(rel.known, 0) > 0) {
+              pushFeed(G, "bribe", "你认识的「" + en.name + "」董事长" + bnpc.name + "，企业注销了。" +
+                (fin(rel.like, 0) > 20 ? "他托人带话，说日后有机会再合作。" : ""), true);
+            }
+          }
+        }
         ((G.projects) || []).forEach(function (p) {
           if (p && !p.done && !p.ruined && p.contractor && p.contractor.enId === id) {
             p.risk = clamp(fin(p.risk, 0) + 8, 0, 100);
@@ -685,10 +832,11 @@
     var r = rng(G.seed + "|awardpick|" + p.id);
     var en = cands[Math.floor(r() * cands.length) % cands.length];
     setContractor(G, p, en, "bid");
-    /* 走程序要花时间：工期往后压一个月，隐患反而降下来 */
     p.dueMonths = fin(p.dueMonths, 12) + 1;
     p.risk = clamp(fin(p.risk, 0) - 3, 0, 100);
     try { if (root.behavAdd) root.behavAdd("procedure", 2); } catch (e) {}
+    var npc = touchOwner(G, en, 0, 3);
+    if (npc && root.remember) root.remember(npc, "中了你的标", "");
     pushNews(G, "「" + p.name + "」完成公开招标，「" + en.name + "」中标，概算 " + Math.round(fin(p.cost, 0)) + " 万元。");
     pushFeed(G, "proj", "标是公开开的，中标的是「" + en.name + "」。工期多给一个月，账上没人挑得出话。", true);
   };
@@ -698,8 +846,9 @@
     var cands = awardCandidates(G, p);
     if (!cands.length) return;
     var en = cands[0];
-    var owner = ownerFor(en, G.seed);
     var favored = !!(en.favor && en.favor.until >= G.year);
+    var npc = touchOwner(G, en, favored ? 22 : 10, 5);
+    var owner = ownerFor(en, G.seed);
     setContractor(G, p, en, "direct");
     p.progress = clamp(fin(p.progress, 0) + 6, 0, 100);
     var D = ensure(G);
@@ -711,7 +860,7 @@
       en.favor.grow = fin(en.favor.grow, 0) + 0.004;
       en.favorNote = "收过你的礼，也接过你的工程";
     }
-    owner.like = fin(owner.like, 0) + (favored ? 22 : 10);
+    if (npc && root.remember) root.remember(npc, "你把工程直接给了他", favored ? "good" : "");
     G.hidden.audit = clamp(fin(G.hidden.audit, 0) + (favored ? 5 : 2.5), 0, 100);
     pushNews(G, "「" + p.name + "」未进入公开招标程序，由「" + en.name + "」直接承建。");
     pushFeed(G, "proj", "你把「" + p.name + "」直接交给了「" + en.name + "」。工程动得快，抽屉里也多了一笔" + kick + " 万。", true);
@@ -723,6 +872,7 @@
     var cands = awardCandidates(G, p);
     if (!cands.length) return;
     var en = cands[0];
+    var npc = touchOwner(G, en, 30, 5);
     var owner = ownerFor(en, G.seed);
     setContractor(G, p, en, "ring");
     p.progress = clamp(fin(p.progress, 0) + 4, 0, 100);
@@ -732,11 +882,10 @@
     if (D) D.cash = fin(D.cash, 0) + kick;
     if (G.expose) G.expose.heat = clamp(fin(G.expose.heat, 0) + 6, 0, 100);
     G.hidden.audit = clamp(fin(G.hidden.audit, 0) + 6, 0, 100);
-    owner.like = fin(owner.like, 0) + 30;
-    /* 陪着走一趟的那两家也记住了这一回 —— 下次他们要办事，你欠一句 */
+    if (npc && root.remember) root.remember(npc, "你让他中了标，另外两家是陪的", "good");
     cands.slice(1).forEach(function (x) {
-      var o = ownerFor(x, G.seed);
-      o.like = fin(o.like, 0) + 8;
+      var xn = touchOwner(G, x, 8, 3);
+      if (xn && root.remember) root.remember(xn, "陪了一趟标", "");
       x.ringYear = G.year;
     });
     pushNews(G, "「" + p.name + "」的招标材料已备案，中标单位「" + en.name + "」。");
@@ -840,6 +989,17 @@
           return en.status !== "bankrupt" && !(en.owner && en.owner.name);
         }).length;
         if (noOwner) flags.push(noOwner + " 家在营企业没有老板");
+        /* 企业主 → NPC 落地：抽一家在营企业试一遍 */
+        if (typeof root.makePerson === "function") {
+          var testEn = row.enterprises.filter(function (en) { return en.status !== "bankrupt"; })[0];
+          if (testEn) {
+            var tn = ownerNpc(G, testEn);
+            if (!tn) flags.push("ownerNpc 没生成 NPC");
+            else if (!tn.biz) flags.push("ownerNpc 生成的 NPC 没有 biz 标记");
+            else if (!testEn.ownerId) flags.push("ownerNpc 没回写 en.ownerId");
+            else if (tn.level !== 0) flags.push("企业主 NPC 的 level 不是 0（会被当成官）");
+          }
+        }
         var c = climateForRow(G, row);
         if (!c || typeof c.grow !== "number") flags.push("企业气候算不出来");
       }
@@ -867,7 +1027,8 @@
   }
 
   HX.dyn = {
-    ensure: ensure, ensureAll: ensureAll, ownerFor: ownerFor,
+    ensure: ensure, ensureAll: ensureAll, ownerFor: ownerFor, ownerNpc: ownerNpc,
+    bizTick: bizTick, succeed: succeed, findEnterprise: findEnterprise, touchOwner: touchOwner,
     climateForRow: climateForRow, localClimate: localClimate, storedClimate: storedClimate,
     policyShift: policyShift, budgetShift: budgetShift,
     monthTick: monthTick, yearTick: yearTick,
