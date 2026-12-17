@@ -1,0 +1,344 @@
+/* ============================================================
+   阶段21 · 朱批宣纸 v2（皮肤层）
+   ------------------------------------------------------------
+   只追加、不推翻：全部规则排在样式表末尾，最后生效。
+   凡是覆盖了带响应式断点的基础属性，都在本块末尾重写一遍断点，
+   否则窄屏会破版（smoke 有移动端硬约束）。
+   ============================================================ */
+
+/* ---------- 一、纸面与通用 ---------- */
+:root{
+  --r:13px;
+  --shadow:0 1px 2px rgba(35,28,16,.05), 0 12px 30px -20px rgba(35,28,16,.30);
+  --shadow-sm:0 1px 2px rgba(35,28,16,.05), 0 6px 16px -12px rgba(35,28,16,.22);
+  --shadow-lg:0 6px 16px -8px rgba(20,28,38,.30), 0 34px 80px -40px rgba(20,28,38,.45);
+}
+body{
+  background-color:#F5F0E4;
+  background-image:
+    radial-gradient(rgba(60,50,30,.05) 1px, transparent 1.3px),
+    repeating-linear-gradient(180deg, rgba(96,78,44,0) 0 31px, rgba(96,78,44,.05) 31px 32px),
+    radial-gradient(1200px 420px at 50% -120px, rgba(176,58,46,.07), rgba(176,58,46,0) 70%);
+  background-size:22px 22px, 100% 32px, 100% 100%;
+  background-position:0 0, 0 0, 50% 0;
+}
+
+/* ---------- 二、顶栏 ---------- */
+.topbar{
+  background:linear-gradient(180deg,#1D2A38,#26384A 58%,#213244);
+  border-bottom:0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 10px 30px -18px rgba(12,18,26,.75);
+}
+.topbar::after{content:""; display:block; height:3px;
+  background:linear-gradient(90deg,var(--seal),#C65B45 34%,var(--seal));}
+.topbar-in{max-width:1328px; padding:12px 20px;}
+.brand .seal-mark{
+  width:40px; height:40px; border-radius:11px; background:#F7F1E2;
+  border:1px solid rgba(0,0,0,.28);
+  box-shadow:0 2px 0 rgba(0,0,0,.20), inset 0 0 0 1px rgba(255,255,255,.55);
+}
+.brand h1{font-size:20px; letter-spacing:4px;}
+.brand .sub{font-size:10.5px; letter-spacing:3px; color:#9FB0C2;}
+.topbar .tb-meta{line-height:1.35;}
+.topbar .tb-meta b{display:block; font-family:var(--serif); font-size:13.5px; letter-spacing:1px; color:#F2EAD8;}
+.topbar .tb-sub{display:block; font-size:10.5px; color:#9DB0C3; letter-spacing:.4px; margin-top:2px;
+  font-variant-numeric:tabular-nums;}
+.icon-btn{border-radius:20px; padding:7px 13px; transition:background .18s ease, box-shadow .18s ease;}
+.icon-btn:hover{background:rgba(255,255,255,.16); box-shadow:0 6px 14px -8px rgba(0,0,0,.5);}
+.topbar .pace-chip{border-radius:20px;}
+
+/* ---------- 三、版心与卡片 ---------- */
+.layout{max-width:1328px;}
+.main{gap:18px;}
+.card{
+  border-color:#E2D9C4; border-radius:var(--r);
+  box-shadow:var(--shadow);
+}
+.card-h{
+  padding:12px 18px;
+  background:linear-gradient(180deg,#FFFDF7,#F7F2E6);
+  border-radius:var(--r) var(--r) 0 0;
+}
+.card-h h2{font-size:16px; letter-spacing:2px; position:relative; padding-left:11px; line-height:1.4;}
+.card-h h2::before{
+  content:""; position:absolute; left:0; top:50%; transform:translateY(-50%);
+  width:4px; height:15px; border-radius:2px; background:var(--seal);
+}
+.card-h .tagline{font-size:12px;}
+.card-b{padding:16px 18px;}
+.side-grp{letter-spacing:3px; color:#9A9482;}
+
+/* ---------- 四、按钮与选择 ---------- */
+.btn{
+  border-radius:10px; padding:10px 20px; font-weight:600; letter-spacing:1px;
+  box-shadow:0 1px 2px rgba(35,28,16,.10);
+  transition:background .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.btn:hover{box-shadow:0 8px 18px -10px rgba(39,56,75,.45);}
+.btn.seal{background:linear-gradient(180deg,#BC4436,#A23327); border-color:#8E2B21;}
+.btn.seal:hover{background:linear-gradient(180deg,#C64C3D,#A83A2D); box-shadow:0 8px 20px -8px rgba(176,58,46,.55);}
+.btn.ghost{border-color:var(--line-2);}
+.choice{border-radius:12px;}
+.choice:hover{box-shadow:0 12px 26px -16px rgba(39,56,75,.45);}
+
+/* ---------- 五、主屏导航与行动格 ---------- */
+.navbar{gap:8px;}
+.navbar .nb{
+  border-radius:12px; padding:11px 13px;
+  background:linear-gradient(180deg,#FFFDF8,#F7F2E6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75), 0 1px 2px rgba(35,28,16,.05);
+  transition:border-color .18s ease, box-shadow .18s ease;
+}
+.navbar .nb:hover{box-shadow:0 10px 24px -14px rgba(39,56,75,.5), inset 0 1px 0 rgba(255,255,255,.75);}
+.navbar .nb .nbt{font-size:13.5px; letter-spacing:.4px;}
+.navbar .nb .nbd{font-size:11px; margin-top:4px;}
+.navbar .nb.hot{background:linear-gradient(180deg,#FFF8EE,#FBEFE2);}
+.navbar .nb.hot::before{
+  content:""; position:absolute; left:12px; right:12px; top:0; height:2px;
+  border-radius:0 0 2px 2px; background:var(--seal);
+}
+.action-grid{gap:11px;}
+.act{
+  border-radius:12px; background:linear-gradient(180deg,#FFFDF8,#FAF5E9);
+  padding:12px 14px; padding-right:28px;
+  box-shadow:0 1px 2px rgba(35,28,16,.04);
+  transition:border-color .18s ease, box-shadow .18s ease;
+}
+.act:hover{box-shadow:0 12px 26px -16px rgba(39,56,75,.5);}
+.act .at{font-size:14px; letter-spacing:.3px;}
+.act .ad{font-size:12px;}
+.act .slot{width:4px; border-radius:4px 0 0 4px;}
+.act .act-q{background:#FFFDF6;}
+
+/* ---------- 六、空态与屏头 ---------- */
+.empty{border-radius:12px; padding:26px 16px; background:rgba(255,253,247,.6);}
+.screen-top{background:linear-gradient(180deg,#1D2A38,#283C50);}
+
+/* ---------- 七、开局页：标题台 ---------- */
+.start-card{max-width:1240px;}
+.hero{
+  position:relative; overflow:hidden; border-radius:20px;
+  border-color:#16212C;
+  background:linear-gradient(155deg,#2E4256 0%,#243547 55%,#1D2B39 100%);
+  padding:32px 36px 30px;
+}
+.hero::before{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:
+    radial-gradient(620px 320px at 86% -12%, rgba(176,58,46,.30), rgba(176,58,46,0) 70%),
+    repeating-linear-gradient(115deg, rgba(255,255,255,.022) 0 2px, rgba(255,255,255,0) 2px 9px);
+}
+.hero-wm{
+  position:absolute; right:2px; bottom:-74px; pointer-events:none; user-select:none;
+  font-family:var(--serif); font-size:300px; font-weight:900; line-height:1;
+  color:#B03A2E; opacity:.13; transform:rotate(-8deg);
+}
+.hero-top{position:relative;}
+.hero-kicker{font-size:11px; letter-spacing:8px; color:#96A9BC;}
+.hero-title{
+  font-size:clamp(40px,6vw,64px); letter-spacing:9px; line-height:1.04; margin-top:4px;
+  text-shadow:0 2px 18px rgba(8,14,20,.35);
+}
+.hero-rule{margin:20px 0 16px;}
+.hero-premise{font-size:17px; margin-bottom:8px;}
+.hero-lede{font-size:13.5px; max-width:680px;}
+.hero-facts{display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; position:relative;}
+.hero-facts span{
+  font-size:11.5px; letter-spacing:.5px; color:#CBD6E1;
+  border:1px solid rgba(255,255,255,.16); border-radius:20px; padding:4px 12px;
+  background:rgba(255,255,255,.05);
+}
+.hero-facts b{color:#F2E5C9; font-weight:600; font-variant-numeric:tabular-nums;}
+
+/* ---------- 八、开局页：分步牌 ---------- */
+.wiz-steps{gap:10px;}
+.wstep{border-radius:12px; border-color:#E0D7C1; padding:10px 12px;
+  transition:border-color .18s ease, box-shadow .18s ease, background .18s ease;}
+.wstep i{
+  width:28px; height:28px; border-radius:9px; line-height:28px;
+  font-family:var(--serif); letter-spacing:0;
+}
+.wstep span{letter-spacing:2px;}
+.wstep em{letter-spacing:.3px;}
+.wstep.on{
+  border-color:var(--seal); background:linear-gradient(180deg,#FFFBF2,#FCF3E6);
+  box-shadow:inset 0 2px 0 var(--seal), 0 14px 26px -20px rgba(176,58,46,.6);
+}
+.wstep.done i{background:var(--navy);}
+
+/* ---------- 九、开局页：履历草稿 ---------- */
+.brief{border-radius:14px; border-color:#DDD3BC; box-shadow:var(--shadow);}
+.brief-h{background:linear-gradient(180deg,#1F3042,#283C50); border-bottom:2px solid var(--seal);
+  padding:11px 15px 10px;}
+.brief-h b{letter-spacing:4px;}
+.brief-b{padding:13px 15px 14px;}
+.brief-name{font-size:24px;}
+.brief-unit{border-left-width:3px; padding-left:10px;}
+.brief-chips{gap:7px 12px;}
+.brief-chips span{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:7px;}
+.brief-chips em{font-style:normal; font-size:11px; color:var(--ink-2); white-space:nowrap;}
+.brief-chips .bcbar{display:block; height:4px; border-radius:3px; background:var(--paper-3);
+  overflow:hidden; box-shadow:inset 0 1px 1px rgba(35,28,16,.06);}
+.brief-chips .bcbar u{display:block; height:100%; border-radius:3px; text-decoration:none;
+  background:linear-gradient(90deg,#B03A2E,#CC6A50);}
+.brief-chips b{font-size:12px; min-width:2ch; text-align:right;}
+.brief-hand span{padding:4px 10px;}
+.brief-note{padding-top:10px;}
+.wiz-nav{margin-top:22px;}
+
+/* ---------- 十、开局页：起点阶梯与身份卡 ---------- */
+.og-stair{display:flex; gap:7px; align-items:stretch; flex-wrap:wrap; margin:2px 0 10px;}
+.og-rung{
+  flex:1; min-width:104px; display:flex; flex-direction:column; gap:2px;
+  padding:8px 11px 7px; border-radius:10px; border:1px solid var(--line);
+  background:var(--paper-2);
+}
+.og-rung b{font-family:var(--serif); font-size:13.5px; letter-spacing:2px; color:var(--navy);}
+.og-rung span{font-size:10.5px; color:var(--ink-3);}
+.og-rung.lock{
+  border-style:dashed; background:repeating-linear-gradient(135deg,var(--paper-2) 0 6px,#EDE6D4 6px 12px);
+}
+.og-rung.lock b{color:var(--ink-3);}
+.og-rung.live{border-color:rgba(176,58,46,.45); background:linear-gradient(180deg,#FFF9F0,#FBF1E6);}
+.og-rung.live b{color:var(--seal);}
+.og-note{font-size:11.5px; color:var(--ink-3); line-height:1.7; margin:0 0 13px;}
+.og-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px; margin-bottom:16px;}
+.og-card{
+  position:relative; display:flex; flex-direction:column; gap:5px; text-align:left;
+  padding:13px 14px 12px; border-radius:13px; border:1px solid #DFD5BE;
+  background:linear-gradient(180deg,#FFFDF8,#F9F4E8);
+  box-shadow:0 1px 2px rgba(35,28,16,.05);
+  transition:border-color .18s ease, box-shadow .18s ease;
+}
+.og-card:hover{border-color:var(--line-2); box-shadow:0 14px 28px -18px rgba(39,56,75,.5);}
+.og-card .og-top{display:flex; align-items:baseline; gap:8px;}
+.og-card .og-no{
+  font-family:var(--serif); font-style:normal; font-size:11px; letter-spacing:1px;
+  color:var(--seal); border:1px solid rgba(176,58,46,.4); border-radius:5px; padding:0 5px;
+  line-height:1.55; flex:none;
+}
+.og-card .og-name{font-family:var(--serif); font-size:15.5px; font-weight:800; letter-spacing:1px; color:var(--navy);}
+.og-card .og-sub{font-size:11px; color:var(--ink-3); font-variant-numeric:tabular-nums; letter-spacing:.3px;}
+.og-card .og-line{
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  font-size:11.5px; line-height:1.65; color:var(--ink-2); min-height:3.3em;
+}
+.og-card .og-foot{display:flex; align-items:center; gap:7px; margin-top:2px;}
+.og-card .og-dots{display:inline-flex; gap:3px;}
+.og-card .og-dots u{display:block; width:5px; height:5px; border-radius:1.5px; background:var(--pine);
+  text-decoration:none; opacity:.75;}
+.og-card .og-hand{font-size:10.5px; color:var(--ink-3); letter-spacing:.3px;}
+.og-card .og-badge{
+  margin-left:auto; font-style:normal; font-size:10px; letter-spacing:1.5px;
+  color:#F7F2E6; background:var(--seal); border-radius:20px; padding:1px 9px; display:none;
+}
+.og-card.on{border-color:var(--seal); background:linear-gradient(180deg,#FFF9F0,#FBEFE1);
+  box-shadow:inset 0 2px 0 var(--seal), 0 16px 30px -22px rgba(176,58,46,.65);}
+.og-card.on .og-name{color:var(--seal);}
+.og-card.on .og-badge{display:inline-block;}
+.og-card.on .og-no{background:var(--seal); color:#F7F2E6; border-color:var(--seal);}
+.og-detail{border-top:1px dashed var(--line); padding-top:15px;}
+
+/* ---------- 十一、开局页：来路牌组 ---------- */
+.tr-deck{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:14px;}
+.tr-card{
+  position:relative; display:flex; flex-direction:column; gap:4px; text-align:left;
+  padding:12px 13px 11px; border-radius:12px; border:1px solid #DFD5BE;
+  background:linear-gradient(180deg,#FFFDF8,#F9F4E8);
+  box-shadow:0 1px 2px rgba(35,28,16,.05);
+  transition:border-color .18s ease, box-shadow .18s ease;
+}
+.tr-card .trc-no{font-family:var(--serif); font-size:11px; letter-spacing:2px; color:var(--seal);}
+.tr-card .trc-name{font-family:var(--serif); font-size:15px; font-weight:800; letter-spacing:1px; color:var(--navy);}
+.tr-card .trc-fx{font-size:10.5px; color:var(--ink-3); line-height:1.55; min-height:2.6em;
+  font-variant-numeric:tabular-nums;}
+.tr-card:hover{border-color:var(--line-2); box-shadow:0 12px 24px -18px rgba(39,56,75,.5);}
+.tr-card.on{border-color:var(--seal); background:linear-gradient(180deg,#FFF9F0,#FBF0E4);
+  box-shadow:inset 0 2px 0 var(--seal), 0 14px 26px -20px rgba(176,58,46,.6);}
+.tr-card.on .trc-name{color:var(--seal);}
+.tr-card .trc-on{
+  display:none; position:absolute; top:10px; right:10px; font-style:normal;
+  font-size:10px; letter-spacing:1px; color:#F7F2E6; background:var(--seal);
+  border-radius:20px; padding:1px 8px;
+}
+.tr-card.on .trc-on{display:inline-block;}
+.tr-card.off{opacity:.55; border-style:dashed; cursor:not-allowed;
+  background:repeating-linear-gradient(135deg,var(--paper-2) 0 6px,#EFE9DB 6px 12px);}
+.tr-card.off:hover{box-shadow:none; border-color:#DFD5BE;}
+.tr-card .trc-x{position:absolute; top:8px; right:11px; font-size:15px; color:var(--seal); font-weight:700;}
+.tr-card.tr-blank .trc-name{font-family:var(--sans); font-size:13.5px; font-weight:600; letter-spacing:.5px; color:var(--ink-2);}
+.tr-card.tr-blank.on .trc-name{color:var(--ink);}
+
+/* ---------- 十二、开局页：分口与入局 ---------- */
+.sp-card{border-radius:12px; background:linear-gradient(180deg,#FFFDF8,#F8F3E7); border-color:#DFD5BE;}
+.mp-info .sec-t{font-size:16px;}
+.on-ac .on-col{border-radius:10px;}
+.enter-row{
+  border:1px solid rgba(176,58,46,.35); border-top:1px solid rgba(176,58,46,.35);
+  border-radius:14px; padding:16px 18px 15px;
+  background:linear-gradient(180deg,#FFF9F0,#FBF1E4);
+  box-shadow:var(--shadow-sm);
+}
+.enter-row .er-sum{font-size:13px; margin-bottom:11px;}
+.enter-row .btn.seal{padding:12px 26px; font-size:15px; letter-spacing:2px;}
+.setup-row input{border-radius:10px; border-color:#CFC5AC; background:#FFFDF8;}
+.setup-row input:focus{outline:none; border-color:var(--seal); box-shadow:0 0 0 3px rgba(176,58,46,.12);}
+
+/* ---------- 十三、数据表与结果面板 ---------- */
+.result{background:linear-gradient(180deg,#FFFDF8,#F8F3E7); border-color:#DFD5BE; box-shadow:var(--shadow-sm);}
+.rank-tbl{width:100%; border-collapse:collapse; margin-top:6px;}
+.rank-tbl th{
+  font-size:11px; letter-spacing:1px; font-weight:600; color:#8C8575; text-align:right;
+  padding:8px 10px; white-space:nowrap; border-bottom:2px solid var(--line-2);
+  background:linear-gradient(180deg,#FBF7EC,#F5EFDF);
+}
+.rank-tbl td{
+  padding:8px 10px; text-align:right; border-bottom:1px solid var(--line);
+  color:var(--ink-2); font-variant-numeric:tabular-nums; white-space:nowrap; vertical-align:top;
+}
+.rank-tbl tbody tr:hover td{background:rgba(176,58,46,.04);}
+.rank-tbl td:first-child{color:var(--ink); font-weight:500;}
+.rank-tbl .pill{padding:1px 7px; font-size:10px;}
+
+/* ---------- 十四、窄屏重写（覆盖本块的基础属性都要在这里再写一遍） ---------- */
+@media (min-width:768px) and (max-width:960px){
+  .layout{grid-template-columns:minmax(0,1fr) 264px; padding:14px; gap:14px;}
+  .topbar-in{padding:10px 14px;}
+  .og-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:767px){
+  .layout{grid-template-columns:1fr; padding:13px; gap:13px;}
+  .topbar-in{padding:10px 13px; gap:9px;}
+}
+@media (max-width:960px){
+  .navbar .nb{min-width:calc(50% - 4px); flex:0 0 calc(50% - 4px);}
+  .og-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:640px){
+  .hero{padding:22px 18px 20px; border-radius:16px;}
+  .hero-title{letter-spacing:4px; font-size:clamp(34px,11vw,46px);}
+  .hero-premise{font-size:14.5px;}
+  .hero-facts{gap:6px; margin-top:14px;}
+  .hero-facts span{font-size:10.5px; padding:3px 10px;}
+}
+@media (max-width:600px){
+  .wstep{padding:8px 9px; gap:8px;}
+  .wstep i{width:22px; height:22px; line-height:22px; font-size:12px;}
+  /* 窄屏台阶收成一行楼层条：只留层级名，封没封着看底纹 */
+  .og-stair{flex-wrap:nowrap; gap:5px;}
+  .og-rung{min-width:0; flex:1; align-items:center; padding:6px 4px 5px;}
+  .og-rung b{font-size:12px; letter-spacing:1px; white-space:nowrap;}
+  .og-rung span{display:none;}
+  .og-grid{grid-template-columns:1fr; gap:9px;}
+  .tr-deck{grid-template-columns:1fr 1fr; gap:8px;}
+  .hero-wm{display:none;}
+}
+@media (max-width:480px){
+  .navbar .nb{min-width:100%; flex:0 0 100%;}
+  .og-grid{grid-template-columns:1fr;}
+  .tr-deck{grid-template-columns:1fr;}
+  .hero-kicker{letter-spacing:5px;}
+}
+@media (prefers-reduced-motion: reduce){
+  .act, .navbar .nb, .og-card, .tr-card, .btn, .wstep, .icon-btn, .brief-chips .bcbar u{transition:none;}
+}

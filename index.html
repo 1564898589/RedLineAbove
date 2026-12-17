@@ -339,39 +339,6 @@ details.fold[open] summary::after{content:"收起";}
 .start-hero .slogan{color:var(--seal); font-size:14px; letter-spacing:4px; margin:12px 0 6px;}
 .start-hero .desc{color:var(--ink-2); font-size:13.5px; max-width:560px; margin:14px auto 0;}
 .start-hero .disc{color:var(--ink-3); font-size:11.5px; margin-top:16px;}
-/* ---------- 入局层级图（起点选择）：五级台座 + 履历牌 ---------- */
-.origin-ladder{font-family:var(--sans);}
-.ol-cap{font-size:10px; fill:var(--ink-3); letter-spacing:4px; pointer-events:none;}
-.ol-lead{stroke:var(--line); stroke-width:1;}
-.ol-lead.hot{stroke:var(--seal); stroke-width:1.2;}
-.ol-tick{fill:var(--paper-2); stroke:var(--line-2); stroke-width:1.4;}
-.ol-tick.hot{fill:var(--seal); stroke:var(--seal);}
-.ol-band{font-family:var(--serif); font-size:12.5px; font-weight:700; fill:var(--ink-3);
-  letter-spacing:2px; pointer-events:none;}
-.ol-band.hot{fill:var(--seal);}
-.ol-shelf{stroke:rgba(39,56,75,.26); stroke-width:1.2;}
-.ol-shelf.sealed{stroke:rgba(39,56,75,.15); cursor:pointer; transition:.14s;}
-.ol-shelf.sealed:hover{stroke:rgba(39,56,75,.4);}
-.ol-base{stroke:rgba(39,56,75,.45); stroke-width:1.6; stroke-linecap:round;}
-.ol-node{cursor:pointer;}
-.ol-plate{fill:#FBF8EF; stroke:var(--line-2); stroke-width:1.3; transition:.14s;}
-.ol-node:hover .ol-plate{stroke:var(--seal); fill:#FFFDF7;}
-.ol-tab{fill:rgba(39,56,75,.84); transition:.14s;}
-.ol-no{font-family:var(--serif); font-size:11px; font-weight:700; fill:#F2ECDD; pointer-events:none;}
-.ol-t{font-family:var(--serif); font-size:13.5px; font-weight:700; fill:var(--navy); pointer-events:none;}
-.ol-s{font-size:10px; fill:var(--ink-3); pointer-events:none;}
-.ol-pip{fill:var(--pine); opacity:.82; pointer-events:none;}
-.ol-node.sel .ol-plate{stroke:var(--seal); stroke-width:2.2; fill:#FFFDF7;}
-.ol-node.sel .ol-tab{fill:var(--seal);}
-.ol-node.sel .ol-t{fill:var(--seal);}
-.ol-caret{fill:var(--seal); pointer-events:none;}
-.ol-lk-t{font-family:var(--serif); font-size:12px; font-weight:700; fill:#9C9484;
-  letter-spacing:4px; pointer-events:none;}
-.ol-lk-s{font-size:10px; fill:#ADA698; pointer-events:none;}
-.ol-legend{margin-top:9px;}
-.ol-chips{margin-top:9px;}
-.ol-key-open{background:rgba(39,56,75,.12); border:1px solid rgba(39,56,75,.3);}
-.ol-key-seal{background:repeating-linear-gradient(45deg,#F6F2E7,#F6F2E7 2px,rgba(39,56,75,.18) 2px,rgba(39,56,75,.18) 3.6px);}
 .on-life{margin-top:10px; padding:11px 13px; border-left:3px solid var(--gold); background:var(--gold-soft);
   border-radius:0 9px 9px 0; font-size:12.5px; color:var(--ink-2); line-height:1.75;}
 .on-ac{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;}
@@ -409,13 +376,6 @@ details.fold[open] summary::after{content:"收起";}
 @media (max-width:480px){
   .on-ac{grid-template-columns:1fr;}
   .on-meta{grid-template-columns:1fr;}
-  .ol-t{font-size:20px;}
-  .ol-s{font-size:15px;}
-  .ol-no{font-size:16px;}
-  .ol-band{font-size:17px;letter-spacing:1px;}
-  .ol-lk-t{font-size:18px;letter-spacing:2px;}
-  .ol-lk-s{font-size:14.5px;}
-  .ol-cap{font-size:15px;}
 }
 .seed-row{display:flex; gap:8px; justify-content:center; align-items:center; margin-top:16px; font-size:12px; color:var(--ink-3); flex-wrap:wrap;}
 .seed-row input{border:1px solid var(--line); border-radius:8px; padding:7px 10px; font-size:12.5px; width:130px; background:var(--paper-2); color:var(--ink);}
@@ -2928,6 +2888,351 @@ button:focus-visible, .pact:focus-visible{outline:1.5px dashed var(--navy); outl
   .nt-org{font-size:13px;} .nt-title{font-size:14.5px;}
   .nt-p{font-size:12.5px; line-height:1.9;}
 }
+
+/* ============================================================
+   阶段21 · 朱批宣纸 v2（皮肤层）
+   ------------------------------------------------------------
+   只追加、不推翻：全部规则排在样式表末尾，最后生效。
+   凡是覆盖了带响应式断点的基础属性，都在本块末尾重写一遍断点，
+   否则窄屏会破版（smoke 有移动端硬约束）。
+   ============================================================ */
+
+/* ---------- 一、纸面与通用 ---------- */
+:root{
+  --r:13px;
+  --shadow:0 1px 2px rgba(35,28,16,.05), 0 12px 30px -20px rgba(35,28,16,.30);
+  --shadow-sm:0 1px 2px rgba(35,28,16,.05), 0 6px 16px -12px rgba(35,28,16,.22);
+  --shadow-lg:0 6px 16px -8px rgba(20,28,38,.30), 0 34px 80px -40px rgba(20,28,38,.45);
+}
+body{
+  background-color:#F5F0E4;
+  background-image:
+    radial-gradient(rgba(60,50,30,.05) 1px, transparent 1.3px),
+    repeating-linear-gradient(180deg, rgba(96,78,44,0) 0 31px, rgba(96,78,44,.05) 31px 32px),
+    radial-gradient(1200px 420px at 50% -120px, rgba(176,58,46,.07), rgba(176,58,46,0) 70%);
+  background-size:22px 22px, 100% 32px, 100% 100%;
+  background-position:0 0, 0 0, 50% 0;
+}
+
+/* ---------- 二、顶栏 ---------- */
+.topbar{
+  background:linear-gradient(180deg,#1D2A38,#26384A 58%,#213244);
+  border-bottom:0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 10px 30px -18px rgba(12,18,26,.75);
+}
+.topbar::after{content:""; display:block; height:3px;
+  background:linear-gradient(90deg,var(--seal),#C65B45 34%,var(--seal));}
+.topbar-in{max-width:1328px; padding:12px 20px;}
+.brand .seal-mark{
+  width:40px; height:40px; border-radius:11px; background:#F7F1E2;
+  border:1px solid rgba(0,0,0,.28);
+  box-shadow:0 2px 0 rgba(0,0,0,.20), inset 0 0 0 1px rgba(255,255,255,.55);
+}
+.brand h1{font-size:20px; letter-spacing:4px;}
+.brand .sub{font-size:10.5px; letter-spacing:3px; color:#9FB0C2;}
+.topbar .tb-meta{line-height:1.35;}
+.topbar .tb-meta b{display:block; font-family:var(--serif); font-size:13.5px; letter-spacing:1px; color:#F2EAD8;}
+.topbar .tb-sub{display:block; font-size:10.5px; color:#9DB0C3; letter-spacing:.4px; margin-top:2px;
+  font-variant-numeric:tabular-nums;}
+.icon-btn{border-radius:20px; padding:7px 13px; transition:background .18s ease, box-shadow .18s ease;}
+.icon-btn:hover{background:rgba(255,255,255,.16); box-shadow:0 6px 14px -8px rgba(0,0,0,.5);}
+.topbar .pace-chip{border-radius:20px;}
+
+/* ---------- 三、版心与卡片 ---------- */
+.layout{max-width:1328px;}
+.main{gap:18px;}
+.card{
+  border-color:#E2D9C4; border-radius:var(--r);
+  box-shadow:var(--shadow);
+}
+.card-h{
+  padding:12px 18px;
+  background:linear-gradient(180deg,#FFFDF7,#F7F2E6);
+  border-radius:var(--r) var(--r) 0 0;
+}
+.card-h h2{font-size:16px; letter-spacing:2px; position:relative; padding-left:11px; line-height:1.4;}
+.card-h h2::before{
+  content:""; position:absolute; left:0; top:50%; transform:translateY(-50%);
+  width:4px; height:15px; border-radius:2px; background:var(--seal);
+}
+.card-h .tagline{font-size:12px;}
+.card-b{padding:16px 18px;}
+.side-grp{letter-spacing:3px; color:#9A9482;}
+
+/* ---------- 四、按钮与选择 ---------- */
+.btn{
+  border-radius:10px; padding:10px 20px; font-weight:600; letter-spacing:1px;
+  box-shadow:0 1px 2px rgba(35,28,16,.10);
+  transition:background .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.btn:hover{box-shadow:0 8px 18px -10px rgba(39,56,75,.45);}
+.btn.seal{background:linear-gradient(180deg,#BC4436,#A23327); border-color:#8E2B21;}
+.btn.seal:hover{background:linear-gradient(180deg,#C64C3D,#A83A2D); box-shadow:0 8px 20px -8px rgba(176,58,46,.55);}
+.btn.ghost{border-color:var(--line-2);}
+.choice{border-radius:12px;}
+.choice:hover{box-shadow:0 12px 26px -16px rgba(39,56,75,.45);}
+
+/* ---------- 五、主屏导航与行动格 ---------- */
+.navbar{gap:8px;}
+.navbar .nb{
+  border-radius:12px; padding:11px 13px;
+  background:linear-gradient(180deg,#FFFDF8,#F7F2E6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75), 0 1px 2px rgba(35,28,16,.05);
+  transition:border-color .18s ease, box-shadow .18s ease;
+}
+.navbar .nb:hover{box-shadow:0 10px 24px -14px rgba(39,56,75,.5), inset 0 1px 0 rgba(255,255,255,.75);}
+.navbar .nb .nbt{font-size:13.5px; letter-spacing:.4px;}
+.navbar .nb .nbd{font-size:11px; margin-top:4px;}
+.navbar .nb.hot{background:linear-gradient(180deg,#FFF8EE,#FBEFE2);}
+.navbar .nb.hot::before{
+  content:""; position:absolute; left:12px; right:12px; top:0; height:2px;
+  border-radius:0 0 2px 2px; background:var(--seal);
+}
+.action-grid{gap:11px;}
+.act{
+  border-radius:12px; background:linear-gradient(180deg,#FFFDF8,#FAF5E9);
+  padding:12px 14px; padding-right:28px;
+  box-shadow:0 1px 2px rgba(35,28,16,.04);
+  transition:border-color .18s ease, box-shadow .18s ease;
+}
+.act:hover{box-shadow:0 12px 26px -16px rgba(39,56,75,.5);}
+.act .at{font-size:14px; letter-spacing:.3px;}
+.act .ad{font-size:12px;}
+.act .slot{width:4px; border-radius:4px 0 0 4px;}
+.act .act-q{background:#FFFDF6;}
+
+/* ---------- 六、空态与屏头 ---------- */
+.empty{border-radius:12px; padding:26px 16px; background:rgba(255,253,247,.6);}
+.screen-top{background:linear-gradient(180deg,#1D2A38,#283C50);}
+
+/* ---------- 七、开局页：标题台 ---------- */
+.start-card{max-width:1240px;}
+.hero{
+  position:relative; overflow:hidden; border-radius:20px;
+  border-color:#16212C;
+  background:linear-gradient(155deg,#2E4256 0%,#243547 55%,#1D2B39 100%);
+  padding:32px 36px 30px;
+}
+.hero::before{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:
+    radial-gradient(620px 320px at 86% -12%, rgba(176,58,46,.30), rgba(176,58,46,0) 70%),
+    repeating-linear-gradient(115deg, rgba(255,255,255,.022) 0 2px, rgba(255,255,255,0) 2px 9px);
+}
+.hero-wm{
+  position:absolute; right:2px; bottom:-74px; pointer-events:none; user-select:none;
+  font-family:var(--serif); font-size:300px; font-weight:900; line-height:1;
+  color:#B03A2E; opacity:.13; transform:rotate(-8deg);
+}
+.hero-top{position:relative;}
+.hero-kicker{font-size:11px; letter-spacing:8px; color:#96A9BC;}
+.hero-title{
+  font-size:clamp(40px,6vw,64px); letter-spacing:9px; line-height:1.04; margin-top:4px;
+  text-shadow:0 2px 18px rgba(8,14,20,.35);
+}
+.hero-rule{margin:20px 0 16px;}
+.hero-premise{font-size:17px; margin-bottom:8px;}
+.hero-lede{font-size:13.5px; max-width:680px;}
+.hero-facts{display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; position:relative;}
+.hero-facts span{
+  font-size:11.5px; letter-spacing:.5px; color:#CBD6E1;
+  border:1px solid rgba(255,255,255,.16); border-radius:20px; padding:4px 12px;
+  background:rgba(255,255,255,.05);
+}
+.hero-facts b{color:#F2E5C9; font-weight:600; font-variant-numeric:tabular-nums;}
+
+/* ---------- 八、开局页：分步牌 ---------- */
+.wiz-steps{gap:10px;}
+.wstep{border-radius:12px; border-color:#E0D7C1; padding:10px 12px;
+  transition:border-color .18s ease, box-shadow .18s ease, background .18s ease;}
+.wstep i{
+  width:28px; height:28px; border-radius:9px; line-height:28px;
+  font-family:var(--serif); letter-spacing:0;
+}
+.wstep span{letter-spacing:2px;}
+.wstep em{letter-spacing:.3px;}
+.wstep.on{
+  border-color:var(--seal); background:linear-gradient(180deg,#FFFBF2,#FCF3E6);
+  box-shadow:inset 0 2px 0 var(--seal), 0 14px 26px -20px rgba(176,58,46,.6);
+}
+.wstep.done i{background:var(--navy);}
+
+/* ---------- 九、开局页：履历草稿 ---------- */
+.brief{border-radius:14px; border-color:#DDD3BC; box-shadow:var(--shadow);}
+.brief-h{background:linear-gradient(180deg,#1F3042,#283C50); border-bottom:2px solid var(--seal);
+  padding:11px 15px 10px;}
+.brief-h b{letter-spacing:4px;}
+.brief-b{padding:13px 15px 14px;}
+.brief-name{font-size:24px;}
+.brief-unit{border-left-width:3px; padding-left:10px;}
+.brief-chips{gap:7px 12px;}
+.brief-chips span{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:7px;}
+.brief-chips em{font-style:normal; font-size:11px; color:var(--ink-2); white-space:nowrap;}
+.brief-chips .bcbar{display:block; height:4px; border-radius:3px; background:var(--paper-3);
+  overflow:hidden; box-shadow:inset 0 1px 1px rgba(35,28,16,.06);}
+.brief-chips .bcbar u{display:block; height:100%; border-radius:3px; text-decoration:none;
+  background:linear-gradient(90deg,#B03A2E,#CC6A50);}
+.brief-chips b{font-size:12px; min-width:2ch; text-align:right;}
+.brief-hand span{padding:4px 10px;}
+.brief-note{padding-top:10px;}
+.wiz-nav{margin-top:22px;}
+
+/* ---------- 十、开局页：起点阶梯与身份卡 ---------- */
+.og-stair{display:flex; gap:7px; align-items:stretch; flex-wrap:wrap; margin:2px 0 10px;}
+.og-rung{
+  flex:1; min-width:104px; display:flex; flex-direction:column; gap:2px;
+  padding:8px 11px 7px; border-radius:10px; border:1px solid var(--line);
+  background:var(--paper-2);
+}
+.og-rung b{font-family:var(--serif); font-size:13.5px; letter-spacing:2px; color:var(--navy);}
+.og-rung span{font-size:10.5px; color:var(--ink-3);}
+.og-rung.lock{
+  border-style:dashed; background:repeating-linear-gradient(135deg,var(--paper-2) 0 6px,#EDE6D4 6px 12px);
+}
+.og-rung.lock b{color:var(--ink-3);}
+.og-rung.live{border-color:rgba(176,58,46,.45); background:linear-gradient(180deg,#FFF9F0,#FBF1E6);}
+.og-rung.live b{color:var(--seal);}
+.og-note{font-size:11.5px; color:var(--ink-3); line-height:1.7; margin:0 0 13px;}
+.og-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px; margin-bottom:16px;}
+.og-card{
+  position:relative; display:flex; flex-direction:column; gap:5px; text-align:left;
+  padding:13px 14px 12px; border-radius:13px; border:1px solid #DFD5BE;
+  background:linear-gradient(180deg,#FFFDF8,#F9F4E8);
+  box-shadow:0 1px 2px rgba(35,28,16,.05);
+  transition:border-color .18s ease, box-shadow .18s ease;
+}
+.og-card:hover{border-color:var(--line-2); box-shadow:0 14px 28px -18px rgba(39,56,75,.5);}
+.og-card .og-top{display:flex; align-items:baseline; gap:8px;}
+.og-card .og-no{
+  font-family:var(--serif); font-style:normal; font-size:11px; letter-spacing:1px;
+  color:var(--seal); border:1px solid rgba(176,58,46,.4); border-radius:5px; padding:0 5px;
+  line-height:1.55; flex:none;
+}
+.og-card .og-name{font-family:var(--serif); font-size:15.5px; font-weight:800; letter-spacing:1px; color:var(--navy);}
+.og-card .og-sub{font-size:11px; color:var(--ink-3); font-variant-numeric:tabular-nums; letter-spacing:.3px;}
+.og-card .og-line{
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  font-size:11.5px; line-height:1.65; color:var(--ink-2); min-height:3.3em;
+}
+.og-card .og-foot{display:flex; align-items:center; gap:7px; margin-top:2px;}
+.og-card .og-dots{display:inline-flex; gap:3px;}
+.og-card .og-dots u{display:block; width:5px; height:5px; border-radius:1.5px; background:var(--pine);
+  text-decoration:none; opacity:.75;}
+.og-card .og-hand{font-size:10.5px; color:var(--ink-3); letter-spacing:.3px;}
+.og-card .og-badge{
+  margin-left:auto; font-style:normal; font-size:10px; letter-spacing:1.5px;
+  color:#F7F2E6; background:var(--seal); border-radius:20px; padding:1px 9px; display:none;
+}
+.og-card.on{border-color:var(--seal); background:linear-gradient(180deg,#FFF9F0,#FBEFE1);
+  box-shadow:inset 0 2px 0 var(--seal), 0 16px 30px -22px rgba(176,58,46,.65);}
+.og-card.on .og-name{color:var(--seal);}
+.og-card.on .og-badge{display:inline-block;}
+.og-card.on .og-no{background:var(--seal); color:#F7F2E6; border-color:var(--seal);}
+.og-detail{border-top:1px dashed var(--line); padding-top:15px;}
+
+/* ---------- 十一、开局页：来路牌组 ---------- */
+.tr-deck{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:14px;}
+.tr-card{
+  position:relative; display:flex; flex-direction:column; gap:4px; text-align:left;
+  padding:12px 13px 11px; border-radius:12px; border:1px solid #DFD5BE;
+  background:linear-gradient(180deg,#FFFDF8,#F9F4E8);
+  box-shadow:0 1px 2px rgba(35,28,16,.05);
+  transition:border-color .18s ease, box-shadow .18s ease;
+}
+.tr-card .trc-no{font-family:var(--serif); font-size:11px; letter-spacing:2px; color:var(--seal);}
+.tr-card .trc-name{font-family:var(--serif); font-size:15px; font-weight:800; letter-spacing:1px; color:var(--navy);}
+.tr-card .trc-fx{font-size:10.5px; color:var(--ink-3); line-height:1.55; min-height:2.6em;
+  font-variant-numeric:tabular-nums;}
+.tr-card:hover{border-color:var(--line-2); box-shadow:0 12px 24px -18px rgba(39,56,75,.5);}
+.tr-card.on{border-color:var(--seal); background:linear-gradient(180deg,#FFF9F0,#FBF0E4);
+  box-shadow:inset 0 2px 0 var(--seal), 0 14px 26px -20px rgba(176,58,46,.6);}
+.tr-card.on .trc-name{color:var(--seal);}
+.tr-card .trc-on{
+  display:none; position:absolute; top:10px; right:10px; font-style:normal;
+  font-size:10px; letter-spacing:1px; color:#F7F2E6; background:var(--seal);
+  border-radius:20px; padding:1px 8px;
+}
+.tr-card.on .trc-on{display:inline-block;}
+.tr-card.off{opacity:.55; border-style:dashed; cursor:not-allowed;
+  background:repeating-linear-gradient(135deg,var(--paper-2) 0 6px,#EFE9DB 6px 12px);}
+.tr-card.off:hover{box-shadow:none; border-color:#DFD5BE;}
+.tr-card .trc-x{position:absolute; top:8px; right:11px; font-size:15px; color:var(--seal); font-weight:700;}
+.tr-card.tr-blank .trc-name{font-family:var(--sans); font-size:13.5px; font-weight:600; letter-spacing:.5px; color:var(--ink-2);}
+.tr-card.tr-blank.on .trc-name{color:var(--ink);}
+
+/* ---------- 十二、开局页：分口与入局 ---------- */
+.sp-card{border-radius:12px; background:linear-gradient(180deg,#FFFDF8,#F8F3E7); border-color:#DFD5BE;}
+.mp-info .sec-t{font-size:16px;}
+.on-ac .on-col{border-radius:10px;}
+.enter-row{
+  border:1px solid rgba(176,58,46,.35); border-top:1px solid rgba(176,58,46,.35);
+  border-radius:14px; padding:16px 18px 15px;
+  background:linear-gradient(180deg,#FFF9F0,#FBF1E4);
+  box-shadow:var(--shadow-sm);
+}
+.enter-row .er-sum{font-size:13px; margin-bottom:11px;}
+.enter-row .btn.seal{padding:12px 26px; font-size:15px; letter-spacing:2px;}
+.setup-row input{border-radius:10px; border-color:#CFC5AC; background:#FFFDF8;}
+.setup-row input:focus{outline:none; border-color:var(--seal); box-shadow:0 0 0 3px rgba(176,58,46,.12);}
+
+/* ---------- 十三、数据表与结果面板 ---------- */
+.result{background:linear-gradient(180deg,#FFFDF8,#F8F3E7); border-color:#DFD5BE; box-shadow:var(--shadow-sm);}
+.rank-tbl{width:100%; border-collapse:collapse; margin-top:6px;}
+.rank-tbl th{
+  font-size:11px; letter-spacing:1px; font-weight:600; color:#8C8575; text-align:right;
+  padding:8px 10px; white-space:nowrap; border-bottom:2px solid var(--line-2);
+  background:linear-gradient(180deg,#FBF7EC,#F5EFDF);
+}
+.rank-tbl td{
+  padding:8px 10px; text-align:right; border-bottom:1px solid var(--line);
+  color:var(--ink-2); font-variant-numeric:tabular-nums; white-space:nowrap; vertical-align:top;
+}
+.rank-tbl tbody tr:hover td{background:rgba(176,58,46,.04);}
+.rank-tbl td:first-child{color:var(--ink); font-weight:500;}
+.rank-tbl .pill{padding:1px 7px; font-size:10px;}
+
+/* ---------- 十四、窄屏重写（覆盖本块的基础属性都要在这里再写一遍） ---------- */
+@media (min-width:768px) and (max-width:960px){
+  .layout{grid-template-columns:minmax(0,1fr) 264px; padding:14px; gap:14px;}
+  .topbar-in{padding:10px 14px;}
+  .og-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:767px){
+  .layout{grid-template-columns:1fr; padding:13px; gap:13px;}
+  .topbar-in{padding:10px 13px; gap:9px;}
+}
+@media (max-width:960px){
+  .navbar .nb{min-width:calc(50% - 4px); flex:0 0 calc(50% - 4px);}
+  .og-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:640px){
+  .hero{padding:22px 18px 20px; border-radius:16px;}
+  .hero-title{letter-spacing:4px; font-size:clamp(34px,11vw,46px);}
+  .hero-premise{font-size:14.5px;}
+  .hero-facts{gap:6px; margin-top:14px;}
+  .hero-facts span{font-size:10.5px; padding:3px 10px;}
+}
+@media (max-width:600px){
+  .wstep{padding:8px 9px; gap:8px;}
+  .wstep i{width:22px; height:22px; line-height:22px; font-size:12px;}
+  /* 窄屏台阶收成一行楼层条：只留层级名，封没封着看底纹 */
+  .og-stair{flex-wrap:nowrap; gap:5px;}
+  .og-rung{min-width:0; flex:1; align-items:center; padding:6px 4px 5px;}
+  .og-rung b{font-size:12px; letter-spacing:1px; white-space:nowrap;}
+  .og-rung span{display:none;}
+  .og-grid{grid-template-columns:1fr; gap:9px;}
+  .tr-deck{grid-template-columns:1fr 1fr; gap:8px;}
+  .hero-wm{display:none;}
+}
+@media (max-width:480px){
+  .navbar .nb{min-width:100%; flex:0 0 100%;}
+  .og-grid{grid-template-columns:1fr;}
+  .tr-deck{grid-template-columns:1fr;}
+  .hero-kicker{letter-spacing:5px;}
+}
+@media (prefers-reduced-motion: reduce){
+  .act, .navbar .nb, .og-card, .tr-card, .btn, .wstep, .icon-btn, .brief-chips .bcbar u{transition:none;}
+}
 </style>
 </head>
 
@@ -4533,14 +4838,6 @@ function originRoster(nk){
   }
   return names.filter(function(x){return x;}).join(" · ");
 }
-var ORIGIN_BANDS=[
-  {k:"nation", y:12,  n:"中央"},
-  {k:"prov",   y:90,  n:"省"},
-  {k:"city",   y:168, n:"市"},
-  {k:"county", y:246, n:"县"},
-  {k:"town",   y:324, n:"乡镇"}
-];
-var ORIGIN_BAND_H=62;
 
 /* ============================================================
    二·B、出生地（10 个省级区域，开局可选）
@@ -42155,11 +42452,25 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.18.43";
-var GAME_BUILD="2026-12-16";
+var GAME_VERSION="0.18.44";
+var GAME_BUILD="2026-12-17";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.18.44",date:"2026-12-17",name:"朱批纸面",
+   lead:"开局页与整部游戏的界面重排了一遍：先选人，再看账；纸面上加回了厚度，栏目标题带回一道朱批。六条起步履历、七栏来路与那一栏「不填」都做成了牌，点哪一张都当场看得见它改了你什么。",
+   groups:[
+    {kind:"new",items:[
+      "开局第一屏就能看见六张起步牌：身份、年龄、现成人脉排在一起，选中的那张带朱印。",
+      "起点上方那条五级台阶写明白了：乡镇与县级现在可选，市、省、中央是走上去的。",
+      "来路做成七张牌，外带一张「这一栏不填」；与起点对不上的牌当场划叉并写明理由。"
+    ]},
+    {kind:"tune",items:[
+      "整部游戏换了一套纸面：卡片回到该有的厚度，栏目标题带一道朱批条，主屏导航与行动格重排。",
+      "履历草稿的八项属性加了条形，点哪一格都能看出这一项高还是低。",
+      "窄屏上开局页收成一条进度点，草稿挪到正文后面。"
+    ]}
+   ]},
   {v:"0.18.43",date:"2026-12-16",name:"工地也要定人",
    lead:"每一条在建工地，开工前都要定一家承建单位。招标、直接发包、找人来陪标、先压着不定——四条道各有一本账，工程上的钱从此真的落到某一家企业头上。",
    groups:[
@@ -43600,19 +43911,6 @@ function loadTopHtml(){
     +'</span><button class="btn seal hero-re" onclick="reenterSlot('+i+')">载入</button>';
 }
 var ORIGIN_STAT_ORDER=["competence","popularity","peers","family","health","integrity","trust","achievement"];
-var OL_W=142,OL_H=46;
-/* 台座：每层梯形的下边半宽。越往上越窄，五级叠起来就是行政层级那座金字塔 ——
-   市/省/中央这三层现在走不通，就把它们画成"封着的楼层"，而不是三格空白方框。 */
-var OL_MID=378,OL_TAPER=18;
-var OL_HW={nation:150,prov:196,city:236,county:264,town:288};
-/* 层位越高压得越深：一眼看出"越往上越难挤进去" */
-var OL_INK={nation:.135,prov:.105,city:.078,county:.05,town:.028};
-/* 牌左边那一格序号：只圆左边的两个角，跟牌面咬在一起 */
-function olTabPath(x,y,w,h,r){
-  return "M"+(x+r)+","+y+"h"+(w-r)+"v"+h+"h-"+(w-r)
-    +"a"+r+","+r+" 0 0 1 -"+r+",-"+r+"v-"+(h-2*r)
-    +"a"+r+","+r+" 0 0 1 "+r+",-"+r+"z";
-}
 function originNode(k){
   for(var i=0;i<ORIGIN_NODES.length;i++){if(ORIGIN_NODES[i].key===k)return ORIGIN_NODES[i];}
   return null;
@@ -43620,10 +43918,6 @@ function originNode(k){
 function originMech(k){
   for(var i=0;i<ORIGINS.length;i++){if(ORIGINS[i].key===k)return ORIGINS[i];}
   return null;
-}
-function originBandY(band){
-  for(var i=0;i<ORIGIN_BANDS.length;i++){if(ORIGIN_BANDS[i].k===band)return ORIGIN_BANDS[i].y;}
-  return ORIGIN_BANDS[ORIGIN_BANDS.length-1].y;
 }
 function isLockedOrigin(n){return !!(n.locked||!originMech(n.key));}
 function pickOrigin(k){
@@ -43652,77 +43946,6 @@ function originMechLine(m){
   var conn=m.resources&&m.resources.conn?m.resources.conn:0;
   if(conn&&t.indexOf("人脉")<0)t+=(t?" · ":"")+"人脉 "+conn+" 条";
   return t;
-}
-function originShelfD(b){
-  var hw=OL_HW[b.k]||200, t=hw-OL_TAPER, y=b.y, yb=y+ORIGIN_BAND_H;
-  return "M"+(OL_MID-t)+","+y+"L"+(OL_MID+t)+","+y+"L"+(OL_MID+hw)+","+yb+"L"+(OL_MID-hw)+","+yb+"Z";
-}
-function bandIsSealed(b){
-  return ORIGIN_NODES.filter(function(n){return n.band===b.k&&!isLockedOrigin(n);}).length===0;
-}
-function originLadderSvg(){
-  var g=['<defs><pattern id="olHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
-    +'<rect width="7" height="7" fill="#F6F2E7"/>'
-    +'<line x1="0" y1="0" x2="0" y2="7" stroke="rgba(39,56,75,.15)" stroke-width="2.2"/>'
-    +'</pattern></defs>'];
-  var railTop=ORIGIN_BANDS[0].y+ORIGIN_BAND_H/2;
-  var railBot=ORIGIN_BANDS[ORIGIN_BANDS.length-1].y+ORIGIN_BAND_H/2;
-  var mid=(railTop+railBot)/2;
-  var pn=originNode(_originPick), pickHot=!!(pn&&!isLockedOrigin(pn));
-  g.push('<text class="ol-cap" x="16" y="'+mid+'" text-anchor="middle" transform="rotate(-90 16 '+mid+')">自下而上 · 逐级而升</text>');
-  ORIGIN_BANDS.forEach(function(b){
-    var cy=b.y+ORIGIN_BAND_H/2, hw=OL_HW[b.k]||200, sealed=bandIsSealed(b);
-    var hot=pickHot&&pn.band===b.k, sealKey=null;
-    if(sealed){for(var i=0;i<ORIGIN_NODES.length;i++){if(ORIGIN_NODES[i].band===b.k){sealKey=ORIGIN_NODES[i].key;break;}}}
-    g.push('<path class="ol-shelf'+(sealed?" sealed":"")+'"'
-      +(sealKey?' onclick="pickOrigin(\''+sealKey+'\')"':'')+' title="'
-      +esc(sealed?(b.n+" · 不是起步的地方"):b.n)+'" fill="'
-      +(sealed?"url(#olHatch)":"rgba(39,56,75,"+(OL_INK[b.k]||.05)+")")+'" d="'+originShelfD(b)+'"/>');
-    g.push('<line class="ol-lead'+(hot?" hot":"")+'" x1="78" y1="'+cy+'" x2="'+(OL_MID-hw+OL_TAPER/2)+'" y2="'+cy+'"/>');
-    g.push('<circle class="ol-tick'+(hot?" hot":"")+'" cx="78" cy="'+cy+'" r="3.4"/>');
-    g.push('<text class="ol-band'+(hot?" hot":"")+'" x="66" y="'+(cy+4.5)+'" text-anchor="end">'+esc(b.n)+'</text>');
-  });
-  g.push('<line class="ol-base" x1="62" y1="'+(ORIGIN_BANDS[ORIGIN_BANDS.length-1].y+ORIGIN_BAND_H+5)
-    +'" x2="672" y2="'+(ORIGIN_BANDS[ORIGIN_BANDS.length-1].y+ORIGIN_BAND_H+5)+'"/>');
-  /* 封着的三层：把那句行话写进去，让楼上的空气有意义 */
-  ORIGIN_NODES.forEach(function(n){
-    if(!isLockedOrigin(n))return;
-    var cy=originBandY(n.band)+ORIGIN_BAND_H/2;
-    g.push('<g class="ol-sealed">'
-      +'<text class="ol-lk-t" x="'+OL_MID+'" y="'+(cy-1)+'" text-anchor="middle">'+esc(n.shortLabel)+'</text>'
-      +'<text class="ol-lk-s" x="'+OL_MID+'" y="'+(cy+14)+'" text-anchor="middle">'+esc(n.line)+'</text></g>');
-  });
-  ORIGIN_NODES.forEach(function(n){
-    if(isLockedOrigin(n))return;
-    var m=originMech(n.key), y=originBandY(n.band);
-    var yTop=y+(ORIGIN_BAND_H-OL_H)/2, x=n.cx-OL_W/2, sel=(n.key===_originPick);
-    g.push('<g class="ol-node'+(sel?" sel":"")+'" onclick="pickOrigin(\''+n.key+'\')">'
-      +'<title>'+esc(n.label+' · '+m.age+' 岁起步')+'</title>');
-    g.push('<rect class="ol-plate" x="'+x+'" y="'+yTop+'" width="'+OL_W+'" height="'+OL_H+'" rx="6"/>');
-    g.push('<path class="ol-tab" d="'+olTabPath(x,yTop,23,OL_H,6)+'"/>');
-    g.push('<text class="ol-no" x="'+(x+11.5)+'" y="'+(yTop+OL_H/2+4)+'" text-anchor="middle">'+esc(n.no)+'</text>');
-    g.push('<text class="ol-t" x="'+(x+31)+'" y="'+(yTop+21)+'">'+esc(n.shortLabel)+'</text>');
-    g.push('<text class="ol-s" x="'+(x+31)+'" y="'+(yTop+36)+'">'+esc(m.age+' 岁起步')+'</text>');
-    /* 右边一列小方点：开局现成人脉的条数 */
-    var conn=(m.resources&&m.resources.conn)||0;
-    for(var i=0;i<conn;i++){
-      g.push('<rect class="ol-pip" x="'+(x+OL_W-7.4-i*6.2)+'" y="'+(yTop+31.5)+'" width="3.8" height="3.8" rx="1"/>');
-    }
-    if(sel)g.push('<path class="ol-caret" d="M'+(n.cx-6.5)+','+(yTop+OL_H+6.5)+'l6.5,-5.5l6.5,5.5z"/>');
-    g.push('</g>');
-  });
-  return '<div class="map-wrap"><svg class="map-svg origin-ladder" viewBox="0 0 680 392"'
-    +' preserveAspectRatio="xMidYMid meet" role="img" aria-label="入局层级图：五级台座自下而上，可选起点摆在乡镇与县两级">'
-    +g.join("")+'</svg></div>';
-}
-function originChipsHtml(){
-  var out=[];
-  ORIGIN_NODES.forEach(function(n){
-    if(isLockedOrigin(n))return;
-    out.push('<button class="'+(n.key===_originPick?"on":"")+'" onclick="pickOrigin(\''+n.key+'\')" '
-      +'title="'+esc(n.label)+'"><i>'+esc(n.no)+'</i>'+esc(n.shortLabel)+'</button>');
-  });
-  return out.join("");
 }
 function originDetailHtml(n,hk){
   var m=originMech(n.key);
@@ -43853,20 +44076,41 @@ function secPickHtml(hk){
       '派活的人、台账上谁的名字都不一样。</div>')
     +'</div>';
 }
+function ogCardHtml(n){
+  var m=originMech(n.key);
+  var conn=(m.resources&&m.resources.conn)||0;
+  var bandName=n.band==="county"?"县级":"乡镇";
+  var on=(n.key===_originPick), dots="";
+  for(var i=0;i<conn;i++)dots+='<u></u>';
+  return '<button class="og-card'+(on?" on":"")+'" onclick="pickOrigin(\''+n.key+'\')" title="'+esc(n.label)+'">'
+    +'<span class="og-top"><i class="og-no">'+esc(n.no)+'</i><b class="og-name">'+esc(m.name)+'</b></span>'
+    +'<span class="og-sub">'+esc(bandName)+' · '+m.age+' 岁起步</span>'
+    +'<span class="og-line">'+esc(n.line)+'</span>'
+    +'<span class="og-foot"><span class="og-dots">'+(dots||'<u style="visibility:hidden"></u>')+'</span>'
+      +'<span class="og-hand">'+(conn?('现成人脉 '+conn+' 条'):'报到时不带现成人脉')+'</span>'
+      +'<em class="og-badge">已选</em></span>'
+    +'</button>';
+}
 function originPickHtml(hk){
   var n=originNode(_originPick);
   if(!n||isLockedOrigin(n)){
     n=ORIGIN_NODES.filter(function(x){return !isLockedOrigin(x);})[0];
     _originPick=n.key;
   }
-  return originLadderSvg()
-    +'<div class="map-legend ol-legend">'
-      +'<span><i class="ol-key-open"></i>可选起点</span>'
-      +'<span><i class="ol-key-seal"></i>不是起步的地方</span>'
-      +'<span style="margin-left:auto">牌右边几个方点，是你报到那天就认得的人</span></div>'
-    +'<div class="mp-pick geo-chips ol-chips">'+originChipsHtml()+'</div>'
-    +'<div class="map-note">市、省、中央不是选出来的，是走上去的。</div>'
-    +originDetailHtml(n,hk);
+  var counts={};
+  ORIGIN_NODES.forEach(function(x){if(!isLockedOrigin(x))counts[x.band]=(counts[x.band]||0)+1;});
+  var rungs=[["nation","中央"],["prov","省"],["city","市"],["county","县级"],["town","乡镇"]]
+    .map(function(b){
+      var c=counts[b[0]]||0;
+      return '<div class="og-rung'+(c?" live":" lock")+'"><b>'+esc(b[1])+'</b><span>'
+        +(c?c+' 张起步牌':'不是起步的地方')+'</span></div>';
+    }).join("");
+  var cards=ORIGIN_NODES.filter(function(x){return !isLockedOrigin(x);})
+    .map(function(x){return ogCardHtml(x);}).join("");
+  return '<div class="og-stair">'+rungs+'</div>'
+    +'<div class="og-note">市、省、中央不是选出来的，是走上去的。点定一张牌，下面的细账跟着换。</div>'
+    +'<div class="og-grid">'+cards+'</div>'
+    +'<div class="og-detail">'+originDetailHtml(n,hk)+'</div>';
 }
 
 /* ============================================================
@@ -43924,14 +44168,33 @@ function traitActLines(t){
   }
   return grouped;
 }
+function traitFxText(t){
+  var out=[];
+  ORIGIN_STAT_ORDER.forEach(function(k){
+    if(typeof t.stats[k]==="number"&&t.stats[k])
+      out.push(statName(k)+(t.stats[k]>0?" +":" ")+t.stats[k]);
+  });
+  if(t.conn)out.push("人脉 "+(t.conn>0?"+":"")+t.conn);
+  if(t.heat)out.push("举报热值 +"+t.heat);
+  return out.slice(0,2).join(" · ")||"不改数字，只改别人怎么看你";
+}
 function traitChipsHtml(){
-  return PC_TRAITS.map(function(t){
-    var why=originTraitBlock(_originPick,t.key);
-    return '<button class="'+(t.key===_traitPick?"on":"")+(why?" off":"")+'"'
-      +' onclick="pickTrait(\''+t.key+'\')" '
-      +'title="'+esc(why?t.name+"："+why:t.name)+'"><i>'+esc(t.no)+'</i>'+esc(t.name)
-      +(why?'<span class="tr-x">×</span>':'')+'</button>';
+  var cards=PC_TRAITS.map(function(t){
+    var why=originTraitBlock(_originPick,t.key), on=(t.key===_traitPick);
+    return '<button class="tr-card'+(on?" on":"")+(why?" off":"")+'"'
+      +' onclick="pickTrait(\''+t.key+'\')" title="'+esc(why?t.name+"："+why:t.name)+'">'
+      +'<span class="trc-no">'+esc(t.no)+'</span>'
+      +'<span class="trc-name">'+esc(t.name)+'</span>'
+      +'<span class="trc-fx">'+esc(why?"和这条履历对不上":traitFxText(t))+'</span>'
+      +(on?'<em class="trc-on">已选</em>':'')
+      +(why?'<span class="trc-x">×</span>':'')
+      +'</button>';
   }).join("");
+  cards+='<button class="tr-card tr-blank'+(_traitPick===""?" on":"")+'" onclick="pickTrait(\'\')">'
+    +'<span class="trc-no">空白</span><span class="trc-name">这一栏不填</span>'
+    +'<span class="trc-fx">没有哪一栏替你说话，也没有要还的人情</span>'
+    +(_traitPick===""?'<em class="trc-on">已选</em>':'')+'</button>';
+  return cards;
 }
 /* 划叉的那几格，为什么叉 —— 这一屏的"逻辑"就靠这一行落地。
    不写出来的话，玩家只会觉得有些格子莫名其妙点不动。 */
@@ -44012,7 +44275,7 @@ function traitDetailHtml(){
     +'</div>';
 }
 function traitPickHtml(){
-  return '<div class="mp-pick geo-chips tr-chips">'+traitChipsHtml()+'</div>'
+  return '<div class="tr-deck">'+traitChipsHtml()+'</div>'
     +traitDetailHtml();
 }
 /* 身份卡上那一栏：入局时点定的出身要一直看得见。
@@ -44113,8 +44376,9 @@ function enterRowHtml(hk){
    现在按游戏标题页的做法排：印章在左、字标在右、朱线横贯、下面才是两句话。 */
 function heroHtml(){
   return '<header class="hero">'
+    +'<span class="hero-wm" aria-hidden="true">批</span>'
     +'<div class="hero-top">'
-      +'<span class="hero-mark">'+markSvg(52)+'</span>'
+      +'<span class="hero-mark">'+markSvg(56)+'</span>'
       +'<div class="hero-id">'
         +'<div class="hero-kicker">架空干部仕途模拟</div>'
         +'<h1 class="hero-title">红线之上</h1>'
@@ -44127,6 +44391,11 @@ function heroHtml(){
     +'<p class="hero-premise">从一级科员起步，走到你能走到的那一级。</p>'
     +'<p class="hero-lede">开会、表态、批预算、跑项目。往上走，政绩是一半，信任是另一半。'
       +'<b>你签下的每一个字，多年以后都可能被重新翻开。</b></p>'
+    +'<div class="hero-facts">'
+      +'<span><b>'+ORIGINS.length+'</b> 条起步履历</span>'
+      +'<span><b>'+PC_TRAITS.length+'</b> 栏来路</span>'
+      +'<span><b>一个</b>种子一个世界</span>'
+    +'</div>'
     +'</header>';
 }
 
@@ -44221,7 +44490,9 @@ function startBriefHtml(){
   var nm=String(_pcName||"").trim();
   var watch=!!(B.m.watched||(homeRegion(hk)&&homeRegion(hk).watched)||(B.tr&&B.tr.watched)||(B.ps&&B.ps.watched));
   var chips=ORIGIN_STAT_ORDER.map(function(k){
-    return '<span>'+esc(statName(k))+'<b>'+Math.round(B.st[k]||0)+'</b></span>';
+    var v=Math.round(B.st[k]||0);
+    return '<span><em>'+esc(statName(k))+'</em><i class="bcbar"><u style="width:'
+      +clamp(v,0,100)+'%"></u></i><b>'+v+'</b></span>';
   }).join("");
   var hand='<span>起步 '+B.m.age+' 岁</span><span>现成人脉 '+B.conn+' 条</span>'
     +(B.ps&&B.ps.proj?'<span>待接工程 '+B.ps.proj+' 项</span>':'')
@@ -44420,7 +44691,7 @@ function topbarHtml(){
     +'<span class="seal-mark">'+markSvg(24)+'</span>'
     +'<div><h1>红线之上</h1><div class="sub">架空仕途模拟</div></div></div>'
     +'<span class="spacer"></span>'
-    +'<div class="tb-meta"><b>'+esc(titleOf(G.rank))+'</b><br>'+G.age+'岁 · '+absYear()+'年'+G.month+'月 · '+versionTagHtml()+'</div>'
+    +'<div class="tb-meta"><b>'+esc(titleOf(G.rank))+'</b><span class="tb-sub">'+G.age+'岁 · '+absYear()+'年'+G.month+'月 · '+versionTagHtml()+'</span></div>'
     /* 节奏牌：三档随时换，一年只发一次预算的那一档也得有人能改回来。
        放在元信息这一行里而不是加第五颗顶栏按钮 —— 窄屏那一行本来就要换行。 */
     +'<span class="pace-chip tier" onclick="cyclePace()" title="'+esc(paceHint(paceKey()))+'">节奏·'+paceName()+'</span>'
