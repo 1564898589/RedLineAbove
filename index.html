@@ -950,6 +950,19 @@ table.rank tr:last-child td{border-bottom:none;}
 .mp-river.tb{stroke-width:1.2; stroke:rgba(58,86,96,.3);}
 .mp-lake{fill:#C7D5D7; stroke:rgba(39,56,75,.3); stroke-width:1; pointer-events:none;}
 .mp-isle{fill:#EDE7D7; stroke:rgba(39,56,75,.45); stroke-width:1; pointer-events:none;}
+/* 地貌：底色纹理与山河都裁在陆地轮廓里，峰峦分受光、背阴两半 */
+.mp-terr{pointer-events:none;}
+.mp-pk{fill:rgba(250,246,236,.8); stroke:rgba(45,62,74,.42); stroke-width:.85; stroke-linejoin:round;}
+.mp-pk-s{fill:rgba(39,56,75,.17); stroke:none;}
+/* 资源徽标：纸底小圆章，字是资源首字，悬停只换底色描边不挪位置 */
+.mp-res{cursor:pointer;}
+.mp-res circle{fill:#F8F3E5; stroke:rgba(45,64,76,.55); stroke-width:1.1; transition:fill .15s, stroke .15s;}
+.mp-res text{font-family:var(--serif); font-size:9px; font-weight:700; fill:#27384B; pointer-events:none; transition:fill .15s;}
+.mp-res:hover circle{fill:#fff; stroke:var(--seal); stroke-width:1.4;}
+.mp-res:hover text{fill:var(--seal);}
+.map-legend i.lg-res{display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px;
+  border-radius:50%; background:#F8F3E5; border:1px solid rgba(45,64,76,.55); color:#27384B;
+  font-family:var(--serif); font-size:8.5px; font-weight:700; font-style:normal; line-height:1; vertical-align:-2px;}
 .mp-frame{fill:none; stroke:rgba(39,56,75,.22); stroke-width:1; pointer-events:none;}
 .mp-name{font-family:var(--serif); font-size:14px; font-weight:700; letter-spacing:1px; pointer-events:none;
   paint-order:stroke; stroke-width:2.6px; stroke-linejoin:round;}
@@ -1278,6 +1291,8 @@ table.rank tr:last-child td{border-bottom:none;}
   .mp-cap{display:none;}
   .mp-here-lbl{font-size:15px;}
   .mp-star,.mp-diamond{transform-box:fill-box; transform-origin:center; transform:scale(1.7);}
+  .mp-res circle{stroke-width:2.4;}
+  .mp-res text{font-size:17px;}
   .map-legend{gap:10px; font-size:10.5px;}
 }
 
@@ -34941,6 +34956,14 @@ function economyYearTick(){
   }catch(e3){}
   /* 市/县两级同步结算本级财政（省级已在 tickYear 里一并算过） */
   try{HX.economy.tickFiscal(G.juris,G.year);}catch(e2){}
+  /* 资源禀赋：煤铁粮林这些家底，每年给本省 GDP 添一点自然增速（省名对资源表，对不上的不动） */
+  try{
+    G.juris.prov.list.forEach(function(e){
+      if(e.isNation||!e.name)return;
+      var gk=resGrowthOf(regionKeyByName(e.name));
+      if(gk>0)e.gdp=Math.round(e.gdp*(1+gk)*10)/10;
+    });
+  }catch(e5){}
   /* 企业推动的 dims 已经写进各省行；这里让榜首等地重新排一次，名次才跟着变 */
   try{sortBoard(G.juris.prov);syncNationalTotals();}catch(e){}
 }
@@ -35016,6 +35039,10 @@ function economyHtml(){
           +'</div>';
       }catch(e){}
     }
+    /* 资源禀赋：家底与它每年给全省 GDP 添的那一点自然增速 */
+    var rk=regionKeyByName(meProv),rg=resGrowthOf(rk);
+    body+='<div class="scene-text" style="font-size:12.5px;margin-top:6px">资源禀赋：<b>'+esc(resTextOf(rk))+'</b>'
+      +(rg>0?'（每年给全省 GDP 添 <b>'+resGrowthPct(rk)+'</b> 自然增速）':'')+'。</div>';
     body+='</div>';
     /* 企业明细表 */
     var ents=(prow.enterprises||[]).slice().sort(function(a,b){
@@ -42462,11 +42489,26 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.18.45";
+var GAME_VERSION="0.18.46";
 var GAME_BUILD="2026-12-17";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.18.46",date:"2026-12-17",name:"山河载物",
+   lead:"全国地图重画了：省界按相邻共边一块块拼出来，边线有自然的曲折，海云省独立成岛；图上添了山脉、林地、草原、荒漠与大江支流，每个省挂出自己的主要资源。资源第一次真的进了经济账，每年给全省 GDP 添一笔自然增速。",
+   groups:[
+    {kind:"new",items:[
+      "省界换成写实地图：十个省级区域按共边关系拼出轮廓，边界有自然弯折，省与省之间不再是直线格；海云省独立成岛，东外海画出海岸线与洋面。",
+      "地貌上了图：荒漠、林地、草原各有纹理，群峰连成山脉，一条大江带三条支流横贯腹地，西边两处湖泊。",
+      "每省挂出主要资源圆章，共 27 枚、14 类（煤炭、铁矿、稀土、天然气、盐业、有色金属、林木、旅游、水能、粮食、渔业、棉花、港口、茶叶），悬停看名，点圆章等同于点这个省；中京市没有工矿资源。",
+      "资源进了经济账：资源越多的省每年 GDP 额外多一笔自然增速——4 类 0.6%、3 类 0.45%、2 类 0.3%、1 类 0.15%，全国总盘按省汇总。",
+      "选省面板、经济企业页、开局定地页都写出该省的资源清单与年增率。"
+    ]},
+    {kind:"tune",items:[
+      "地图与定地图例各添一枚资源圆章样例。",
+      "省名与资源圆章逐省重排，避开山峰与地貌纹理；海域按海岸线逐行重排，不再有直边和露底。"
+    ]}
+   ]},
   {v:"0.18.45",date:"2026-12-17",name:"来路重铸",
    lead:"起点六牌与来路七格重写了一遍：六张牌各有各的处境与欠账，牌面直接写这条路的甜头和要还的账；七格来路的长期手感也拉开了——同一格动作，不同来路做出来不是一回事。",
    groups:[
@@ -44574,6 +44616,7 @@ function startStepBodyHtml(hk){
       +'<div class="geo-map">'
         +mapSvgHtml(hk,hk,"pickHome","出生地")
         +'<div class="map-legend geo-legend">'+mapBandLegend()
+          +'<span><i class="lg-res">煤</i>圆章 · 主要资源</span>'
           +'<span style="margin-left:auto">底色越深越富庶</span></div>'
         +'<div class="mp-pick geo-chips">'+chips+'</div>'
       +'</div>'
@@ -44593,6 +44636,8 @@ function startStepBodyHtml(hk){
         +'<div class="cell"><div class="k">GDP 全国名次</div><div class="v">第 '+provGdpRank(hp.k)+' <small>/ '+MAP_REGIONS.length+'</small></div></div>'
         +'<div class="cell"><div class="k">常住人口</div><div class="v">'+esc(fmtPop(hp.pop))+'</div></div>'
         +'<div class="cell"><div class="k">富裕程度</div><div class="v">'+vsTxt(idx,"高 %","低 %","持平")+' <small>（以江澜为基准）</small></div></div>'
+        +'<div class="cell"><div class="k">主要资源</div><div class="v" style="font-size:12.5px">'+esc(resTextOf(hp.k))
+          +(resGrowthOf(hp.k)>0?' <small>年增 '+resGrowthPct(hp.k)+'</small>':'')+'</div></div>'
         +'<div class="cell"><div class="k">成绩折算</div><div class="v">'+vsTxt(hr.achMul,"高 %","低 %","持平")+'</div></div>'
         +'<div class="cell"><div class="k">考核尺子</div><div class="v">'+vsTxt(hr.expect,"硬 %","松 %","持平")+'</div></div>'
       +'</div>'
@@ -47180,6 +47225,7 @@ function mapScreenHtml(){
       +'<span><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.2" fill="#B03A2E" stroke="#FDFBF5" stroke-width="1.3"/></svg> 你在这里</span>'
       +(projActiveCount()?'<span><i class="lg-proj"></i>工地 · 在建 '+projActiveCount()+' 处</span>':'')
       +'<span><i class="lg-fac"></i>公共设施 · 摊开看每一格的存量</span>'
+      +'<span><i class="lg-res">煤</i>主要资源 · 悬停看名</span>'
       +mapFlowLegend(hk)
       +mapBandLegend()
       +'<span style="margin-left:auto">底色越深 · 经济总量越大</span>'
@@ -74795,37 +74841,35 @@ function debugCheckTrendLayer(){
 /* ============================================================
    世界与地图（由 index.html 原样迁出，_dev/build.mjs 内联）
    ------------------------------------------------------------
-   ① 地理骨架与省级数据：GEO_VS/GEO_ROWS → GEO_SHAPES、贫富带、辖区取数；
+   ① 地理骨架与省级数据：GEO_N/GEO_B 共边图 → GEO_SHAPES、资源禀赋、贫富带、辖区取数；
    ② 定地/下钻：砖排辖区图（自下而上按 GDP 摊块）；
-   ③ 全国地图屏：图册风渲染 + 逐级下钻 + 流向。
+   ③ 全国地图屏：图册风渲染（地貌层 + 资源章）+ 逐级下钻 + 流向。
    三块原来散在 index.html 三处，按运行期调用聚成一册；函数仍挂全局，
    与旧标记同口径（_dev/build.mjs 注入在 </body> 前，boot 等 DOMContentLoaded）。
    ============================================================ */
 /* ---------- 10 个省级区域（含首都特区） ----------
-   x0/y0/x1/y1 为示意地图上的布局框，运行时按固定种子抖动成有机轮廓。
-   布局：左列=西部三省，中列=北部/首都/中部/江澜省，右列=东部三省。
+   x0/y0/x1/y1 是最初排布时的布局框（旧版网格用，留作参考）；
+   如今的省界由 GEO_B 的共边图编译出来（见下方「手绘共边图」），海云省独立成岛。
+   rl 是资源徽标那一排的中心（缺省落在省名正下方 c[1]+52）；lc 可覆盖省名中心。
    gdp/pop 是开局基准值；地图底色与榜单一律读 regionGdp()/regionPop() 的当年值。 */
 var MAP_REGIONS=[
- /* 中列（4 格，纵向最完整：北 → 首都 → 中 → 江澜） */
- {k:"beiyuan",  n:"北原省", dir:"北",   x0:235,y0:14, x1:445,y1:118,
+ {k:"beiyuan",  n:"北原省", dir:"北",   x0:235,y0:14, x1:445,y1:118, rl:[298,139],
   gdp:25600,pop:3180, cap:"原州市", tone:"重工业与能源基地，转型包袱重"},
  {k:"zhongjing",n:"中京市", dir:"中北", x0:235,y0:128,x1:445,y1:232, kind:"capital",
   gdp:42600,pop:2280, cap:"中京市", tone:"首都特区，中央机关所在地"},
  {k:"zhongzhou",n:"中州省", dir:"中",   x0:235,y0:242,x1:445,y1:346,
   gdp:34500,pop:4080, cap:"郑原市", tone:"人口大省，农业与制造并重"},
- {k:"jianglan", n:"江澜省", dir:"中南", x0:235,y0:356,x1:445,y1:460,
+ {k:"jianglan", n:"江澜省", dir:"中南", x0:235,y0:356,x1:445,y1:460, rl:[288,432],
   gdp:38200,pop:4210, cap:"江阳市", tone:"山水相间、城乡并重"},
- /* 左列（西部 3 格） */
- {k:"xichuan",  n:"西川省", dir:"西北", x0:30, y0:14, x1:215,y1:146,
+ {k:"xichuan",  n:"西川省", dir:"西北", x0:30, y0:14, x1:215,y1:146, rl:[144,134],
   gdp:22100,pop:2950, cap:"川阳市", tone:"资源型省份，转型压力大"},
- {k:"yunling",  n:"云岭省", dir:"西",   x0:30, y0:162,x1:215,y1:294,
+ {k:"yunling",  n:"云岭省", dir:"西",   x0:30, y0:162,x1:215,y1:294, rl:[196,262],
   gdp:31400,pop:3860, cap:"岭州市", tone:"山区省份，交通是最大瓶颈"},
  {k:"nanze",    n:"南泽省", dir:"西南", x0:30, y0:310,x1:215,y1:442,
   gdp:29500,pop:3640, cap:"泽州市", tone:"水网密布，生态屏障与粮食主产区"},
- /* 右列（东部 3 格） */
- {k:"donghai",  n:"东海省", dir:"东北", x0:465,y0:14, x1:650,y1:146,
+ {k:"donghai",  n:"东海省", dir:"东北", x0:465,y0:14, x1:650,y1:146, rl:[506,244],
   gdp:46800,pop:4420, cap:"海陵市", tone:"沿海经济第一大省，外贸与制造双强"},
- {k:"haiyun",   n:"海云省", dir:"东",   x0:465,y0:162,x1:650,y1:294,
+ {k:"haiyun",   n:"海云省", dir:"东",   x0:465,y0:162,x1:650,y1:294, rl:[635,314],
   gdp:18700,pop:2140, cap:"云港市", tone:"海岛省份，旅游与渔业为主"},
  {k:"lingnan",  n:"岭南省", dir:"东南", x0:465,y0:310,x1:650,y1:442,
   gdp:40300,pop:4520, cap:"梧江市", tone:"开放前沿，民营经济活跃"}
@@ -74886,89 +74930,141 @@ function provPopRank(k){
   return 0;
 }
 
-/* ---------- 地图几何：共边网格 ----------
-   先把全国的边界和省内分界拆成"缝"：四条南北向的竖缝 + 每列自己的东西向横缝。
-   相邻两省引用同一条横缝（一个正着走、一个反着走），所以它们的界址是同一条线 ——
-   图上不会出现省份互相不挨着、中间露出底色的情况。
-   竖缝上的取点用线性插值，横缝的端点因此一定落在竖缝上，三岔口自然对齐。
-   东岸那一缝是照着真地图的样子手描的：北头一个海岬，中段一处深湾两处半岛，
-   南边一路收进东南角——有湾有岬，海岸线才不像块切好的板。 */
-var GEO_VS=[
- /* 西界（陆上边界） */
- [[78,30],[58,64],[44,112],[60,168],[40,222],[56,278],[38,330],[54,384],[44,432],[66,460]],
- /* 西列 | 中列 */
- [[232,30],[220,84],[238,140],[222,196],[240,252],[226,308],[238,364],[222,420],[234,452]],
- /* 中列 | 东列 */
- [[424,30],[438,88],[420,144],[436,200],[418,256],[434,312],[420,368],[436,422],[424,452]],
- /* 东岸（海岸线）：岬—湾—岬—半岛—湾—半岛，收进东南角 */
- [[596,28],[622,40],[630,54],[620,74],[612,92],[596,104],[584,116],[590,132],[600,144],
-  [622,158],[636,168],[642,192],[648,224],[638,238],[622,248],[606,258],[594,268],
-  [586,284],[582,300],[600,314],[616,322],[624,332],[634,348],[642,366],[636,380],
-  [630,396],[612,410],[594,422],[578,436],[560,450]]
-];
-/* 每列的东西向分界（自上而下）。三列的行数不同，交界处自然形成 T 字岔口。 */
-var GEO_ROWS=[[46,176,306,436],[32,124,226,334,448],[42,168,302,448]];
-/* 省 → [列, 行] */
-var GEO_MESH={xichuan:[0,0],yunling:[0,1],nanze:[0,2],
-  beiyuan:[1,0],zhongjing:[1,1],zhongzhou:[1,2],jianglan:[1,3],
-  donghai:[2,0],haiyun:[2,1],lingnan:[2,2]};
-
-function _seamAt(vs,y){
-  if(y<=vs[0][1])return [vs[0][0],y];
-  for(var i=1;i<vs.length;i++){
-    if(y<=vs[i][1]){
-      var a=vs[i-1],b=vs[i],t=(y-a[1])/(b[1]-a[1]||1);
-      return [a[0]+(b[0]-a[0])*t,y];
-    }
-  }
-  return [vs[vs.length-1][0],y];
-}
-function _seamClip(vs,y0,y1){
-  var out=[_seamAt(vs,y0)];
-  for(var i=0;i<vs.length;i++)if(vs[i][1]>y0&&vs[i][1]<y1)out.push([vs[i][0],vs[i][1]]);
-  out.push(_seamAt(vs,y1));
-  return out;
-}
-var _geoHCache={};
-function _geoH(col,i){
-  var k=col+":"+i;
-  if(_geoHCache[k])return _geoHCache[k];
-  var a=_seamAt(GEO_VS[col],GEO_ROWS[col][i]),b=_seamAt(GEO_VS[col+1],GEO_ROWS[col][i]);
-  var r=new RNG(4711+col*131+i*977),pts=[a],n=7,y=GEO_ROWS[col][i];
-  for(var j=1;j<n;j++){
-    var t=j/n;
-    pts.push([Math.round(a[0]+(b[0]-a[0])*t),Math.round(y+r.range(-6,6))]);
-  }
-  pts.push(b);
-  _geoHCache[k]=pts;
-  return pts;
-}
-function _regionPoly(col,row){
-  var R=GEO_ROWS[col],yt=R[row],yb=R[row+1];
-  var top=_geoH(col,row),bot=_geoH(col,row+1);
-  var right=_seamClip(GEO_VS[col+1],yt,yb),left=_seamClip(GEO_VS[col],yt,yb);
-  return top.concat(right.slice(1)).concat(bot.slice().reverse().slice(1)).concat(left.slice().reverse().slice(1,-1));
-}
-/* 边界直接走折线：测绘出来的界线本来就带棱角，
-   再用二次曲线一抹圆，省界就成了拼图的花瓣，反而假。 */
-function _geoPath(pts){
-  var n=pts.length,d="M"+pts[0][0]+","+pts[0][1];
-  for(var i=1;i<n;i++)d+="L"+pts[i][0]+","+pts[i][1];
-  return d+"Z";
-}
-function _geoCentroid(pts){
-  var x=0,y=0;pts.forEach(function(p){x+=p[0];y+=p[1];});
-  return [x/pts.length,y/pts.length];
-}
+/* ---------- 地图几何：手绘共边图 ----------
+   十个省级区域不再排成方格：外轮廓一条线走下来，省与省之间共用同一条边线
+   （一条边被两侧省份各用一次、方向相反），拼出来严丝合缝，又不像切好的格子；
+   海云省单独成岛，浮在东外海里。边界只落几个关键点，细分之后沿垂直方向给一点
+   测绘抖动，再用样条顺过去——海岸圆缓、陆界带折，看上去才像一张手绘行政图。 */
+var GEO_N={
+ O1:[66,24],O5:[52,170],O7:[50,262],O12:[96,462],O15:[236,452],O19:[414,440],O25:[628,356],
+ O29:[604,252],O33:[584,142],O38:[530,24],O45:[210,22],
+ T1:[228,150],T1b:[322,166],T2:[380,112],T3:[262,296],T4:[272,372],T5:[438,338],
+ T6:[486,280],T7:[470,90],T8:[452,200]
+};
+/* 每条边：起点节点、[中间关键点…]、终点节点。外圈 11 条（只被一省引用），
+   内界 17 条（两省共用，方向相反）。 */
+var GEO_B={
+ w1:["O1",[[52,38],[46,64],[54,80],[44,102],[40,116],[46,134],[44,154]],"O5"],
+ w2:["O5",[[42,188],[34,204],[42,224],[36,240],[44,254]],"O7"],
+ w3:["O7",[[38,284],[44,300],[34,322],[48,340],[42,360],[52,382],[40,404],[54,424],[62,444],[76,456]],"O12"],
+ s1:["O12",[[118,454],[140,448],[162,460],[186,464],[210,454]],"O15"],
+ s2:["O15",[[262,458],[286,464],[310,452],[332,448],[360,458],[386,462],[402,452]],"O19"],
+ s3:["O19",[[436,450],[458,456],[480,444],[502,438],[526,448],[546,450],[566,440],[584,428],[596,412],[606,394],[618,376]],"O25"],
+ e1:["O25",[[614,344],[604,330],[612,316],[616,300],[602,290],[590,278],[596,264]],"O29"],
+ e2:["O29",[[590,240],[580,226],[588,212],[594,196],[580,184],[568,172],[576,156]],"O33"],
+ e3:["O33",[[572,130],[560,118],[570,104],[578,90],[564,78],[552,66],[560,54],[568,42],[548,32]],"O38"],
+ n1:["O38",[[484,16],[460,22],[436,26],[412,20],[390,16],[366,22],[344,26],[322,20],[300,18],[276,24],[254,28],[232,24]],"O45"],
+ n2:["O45",[[184,26],[158,28],[132,22],[108,20],[86,24]],"O1"],
+ b1:["O5",[[92,166],[128,158],[164,154],[198,146]],"T1"],
+ b2:["O45",[[226,48],[212,72],[222,98],[216,124]],"T1"],
+ b17:["T1",[[258,146],[286,156],[306,154]],"T1b"],
+ b3:["T1b",[[338,152],[350,136],[368,128]],"T2"],
+ b4:["T1b",[[310,196],[300,222],[274,246],[270,272]],"T3"],
+ b5:["O7",[[86,256],[124,266],[160,276],[198,272],[232,286]],"T3"],
+ b6:["T3",[[278,318],[268,336],[278,354]],"T4"],
+ b7:["T4",[[258,396],[252,414],[240,434]],"O15"],
+ b8:["T4",[[306,362],[340,350],[372,358],[406,352]],"T5"],
+ b9:["T5",[[446,364],[436,386],[424,406],[420,424]],"O19"],
+ b10:["T5",[[456,318],[462,300],[476,292]],"T6"],
+ b11:["T6",[[514,272],[536,280],[560,268],[584,262]],"O29"],
+ b12:["T6",[[478,252],[468,228],[462,214]],"T8"],
+ b13:["T8",[[470,172],[462,148],[472,122]],"T7"],
+ b14:["T7",[[498,98],[522,112],[548,114],[568,130]],"O33"],
+ b15:["T2",[[406,112],[430,98],[450,100]],"T7"],
+ b16:["T2",[[398,138],[418,148],[428,172],[444,188]],"T8"]
+};
+/* 一省一圈：顺着边线走，哪条边接哪条边由编译器自己认方向 */
+var GEO_CYC={
+ xichuan:["b2","b1","w1","n2"],
+ yunling:["b1","b17","b4","b5","w2"],
+ nanze:["b5","b6","b7","s1","w3"],
+ beiyuan:["b2","b17","b3","b15","b14","e3","n1"],
+ zhongjing:["b16","b13","b15"],
+ zhongzhou:["b4","b6","b8","b10","b12","b16","b3"],
+ donghai:["b14","e2","b11","b12","b13"],
+ jianglan:["b8","b9","s2","b7"],
+ lingnan:["b9","s3","e1","b11","b10"]
+};
+/* 海云省：主岛 + 两枚小屿（东外海） */
+var GEO_ISLAND={haiyun:{main:[[636,230],[652,236],[664,252],[668,276],[662,298],[652,320],[634,330],[615,326],[603,308],[602,284],[608,262],[620,242]],
+  isles:[[[646,342],[654,338],[660,344],[654,350],[644,348]],[[664,216],[670,222],[666,230],[660,224]]]}};
 /* 预计算：每个区域的轮廓、路径、中心点（世界地图每局相同） */
-var GEO_SHAPES={};
-MAP_REGIONS.forEach(function(p){
-  var m=GEO_MESH[p.k]||[1,1];
-  var pts=_regionPoly(m[0],m[1]);
-  GEO_SHAPES[p.k]={pts:pts,d:_geoPath(pts),c:_geoCentroid(pts),col:m[0],row:m[1]};
-});
-/* 全国陆地轮廓：把每个省再描一遍宽边，拼成一块不透气的大陆底 */
-var GEO_LAND_PATH=MAP_REGIONS.map(function(p){return GEO_SHAPES[p.k].d;}).join(" ");
+var GEO_SHAPES={},GEO_LAND_PATH="",GEO_COAST=[];
+(function(){
+  var dens={};
+  function subdivide(a,b,amp,r){
+    var dx=b[0]-a[0],dy=b[1]-a[1],L=Math.sqrt(dx*dx+dy*dy);
+    if(L<1)return [];
+    var n=Math.max(1,Math.round(L/15)),nx=-dy/L,nyL=dx/L,out=[];
+    for(var i=1;i<n;i++){
+      var t=i/n,w=r.range(-amp,amp)*Math.sin(Math.PI*t);
+      out.push([Math.round((a[0]+dx*t+nx*w)*10)/10,Math.round((a[1]+dy*t+nyL*w)*10)/10]);
+    }
+    return out;
+  }
+  function build(id,def,amp){
+    var key=[GEO_N[def[0]]].concat(def[1],[GEO_N[def[def.length-1]]]);
+    var r=new RNG(strHash("geo|"+id)),pts=[key[0]];
+    for(var i=0;i<key.length-1;i++){
+      pts=pts.concat(subdivide(key[i],key[i+1],amp,r));
+      pts.push(key[i+1]);
+    }
+    dens[id]=pts;
+  }
+  Object.keys(GEO_B).forEach(function(id){
+    var coast=(id[0]==="e"||id==="s3");
+    build(id,GEO_B[id],coast?2.6:4.2);
+  });
+  /* 样条：控制点顺着前后点切线走。相邻两省用的是同一条边的正/反点列，
+     曲线自然重合，不会一边拐淡一边拐浓。 */
+  function seg(pts){
+    var n=pts.length,out="";
+    for(var i=0;i<n-1;i++){
+      var p0=pts[i===0?0:i-1],p1=pts[i],p2=pts[i+1],p3=pts[i+2>=n?n-1:i+2];
+      var c1x=p1[0]+(p2[0]-p0[0])/6,c1y=p1[1]+(p2[1]-p0[1])/6;
+      var c2x=p2[0]-(p3[0]-p1[0])/6,c2y=p2[1]-(p3[1]-p1[1])/6;
+      out+="C"+q1(c1x)+","+q1(c1y)+" "+q1(c2x)+","+q1(c2y)+" "+q1(p2[0])+","+q1(p2[1]);
+    }
+    return out;
+  }
+  function q1(v){return Math.round(v*10)/10;}
+  var segF={},segR={};
+  Object.keys(dens).forEach(function(id){
+    var p=dens[id];segF[id]=seg(p);segR[id]=seg(p.slice().reverse());
+  });
+  function same(a,b){return Math.abs(a[0]-b[0])<0.01&&Math.abs(a[1]-b[1])<0.01;}
+  function centroid(pts){
+    var A=0,cx=0,cy=0,n=pts.length;
+    for(var i=0;i<n;i++){var a=pts[i],b=pts[(i+1)%n];var cr=a[0]*b[1]-b[0]*a[1];A+=cr;cx+=(a[0]+b[0])*cr;cy+=(a[1]+b[1])*cr;}
+    A/=2;if(!A)return [pts[0][0],pts[0][1]];
+    return [Math.round(cx/(6*A)),Math.round(cy/(6*A))];
+  }
+  MAP_REGIONS.forEach(function(p){
+    var cyc=GEO_CYC[p.k];if(!cyc)return;
+    var cur=null,d="",pts=[],start=null;
+    cyc.forEach(function(id){
+      var f=dens[id];
+      if(!cur){cur=f[0];start=f[0];pts=pts.concat(f);d="M"+q1(f[0][0])+","+q1(f[0][1])+segF[id];cur=f[f.length-1];return;}
+      if(same(cur,f[0])){pts=pts.concat(f.slice(1));d+=segF[id];cur=f[f.length-1];}
+      else if(same(cur,f[f.length-1])){var rv=f.slice().reverse();pts=pts.concat(rv.slice(1));d+=segR[id];cur=rv[rv.length-1];}
+      else console.error("GEO 断边："+p.k+" 在 "+id+" 接不上");
+    });
+    if(!same(cur,start))console.error("GEO 未闭合："+p.k);
+    GEO_SHAPES[p.k]={pts:pts,d:d+"Z",c:centroid(pts)};
+  });
+  var hi=GEO_ISLAND.haiyun,ip=hi.main.slice(),dd="M"+q1(ip[0][0])+","+q1(ip[0][1])+seg(ip)+"Z",extra="";
+  hi.isles.forEach(function(is){extra+="M"+is[0][0]+","+is[0][1];for(var i=1;i<is.length;i++)extra+="L"+is[i][0]+","+is[i][1];extra+="Z";});
+  GEO_SHAPES.haiyun={pts:ip,d:dd+extra,c:centroid(ip)};
+  GEO_LAND_PATH=MAP_REGIONS.map(function(p){return GEO_SHAPES[p.k].d;}).join(" ");
+  /* 海岸线：从东北角 O38 起，顺东岸到东南角，再沿南岸一路收进西南角 O12（南岸以南即是海） */
+  function pushAll(dst,id,rev){var p=dens[id];if(rev)p=p.slice().reverse();for(var i=(dst.length?1:0);i<p.length;i++)dst.push(p[i]);}
+  pushAll(GEO_COAST,"e3",true);
+  pushAll(GEO_COAST,"e2",true);
+  pushAll(GEO_COAST,"e1",true);
+  pushAll(GEO_COAST,"s3",true);
+  pushAll(GEO_COAST,"s2",true);
+  pushAll(GEO_COAST,"s1",true);
+})();
 
 /* ---------- 富裕分档 ----------
    入局页的难度标签和地图底色必须同一个口径：不能图上看着深、字上写着穷。
@@ -74985,6 +75081,42 @@ function econBand(idx){
   return GEO_BANDS[GEO_BANDS.length-1];
 }
 function regionBand(k){return econBand(homeEconIndex(k));}
+
+/* ---------- 省级资源禀赋 ----------
+   物产分布是这个虚构世界的一部分：每省一至四项，图上的小圆章、点开后的详情、
+   经济面板与开局面板都读这一份。经济引擎按项数给各省 GDP 添一点自然增速——
+   家底厚的省份跑得略快，但不至于把富省穷省的格局一年就翻过来。 */
+var RES_DEFS={
+  coal:{n:"煤炭",g:"煤"},iron:{n:"铁矿",g:"铁"},rare:{n:"稀土",g:"稀"},gas:{n:"天然气",g:"气"},
+  salt:{n:"盐业",g:"盐"},nonfer:{n:"有色金属",g:"铜"},timber:{n:"林木",g:"林"},tour:{n:"旅游",g:"游"},
+  hydro:{n:"水能",g:"电"},grain:{n:"粮食",g:"粮"},fish:{n:"渔业",g:"渔"},cotton:{n:"棉花",g:"棉"},
+  port:{n:"港口",g:"港"},tea:{n:"茶叶",g:"茶"}
+};
+var RES_BY_PROV={
+  beiyuan:["coal","iron","rare"], xichuan:["gas","coal","salt"], yunling:["nonfer","timber","tour"],
+  nanze:["grain","fish","hydro"], zhongzhou:["grain","cotton","coal"], jianglan:["hydro","timber","tea","tour"],
+  zhongjing:[], donghai:["port","salt","fish"], haiyun:["tour","fish"], lingnan:["port","tour","nonfer"]
+};
+function resListOf(k){
+  return (RES_BY_PROV[k]||[]).map(function(r){return {k:r,n:RES_DEFS[r].n,g:RES_DEFS[r].g};});
+}
+/* 资源年自然增速：四项 0.6%，三项 0.45%，两项 0.3%，一项 0.15%，没有为 0 */
+function resGrowthOf(k){
+  var n=(RES_BY_PROV[k]||[]).length;
+  return n>=4?0.006:n===3?0.0045:n===2?0.003:n===1?0.0015:0;
+}
+function resTextOf(k){
+  var l=resListOf(k);
+  return l.length?l.map(function(r){return r.n;}).join("、"):"无工矿资源";
+}
+function resGrowthPct(k){
+  var g=resGrowthOf(k);
+  return g>0?(Math.round(g*10000)/100)+"%":"";
+}
+function regionKeyByName(n){
+  for(var i=0;i<MAP_REGIONS.length;i++)if(MAP_REGIONS[i].n===n)return MAP_REGIONS[i].k;
+  return "";
+}
 
 /* 按 GDP 得到全国省级排名（1 = 最高，按当前值） */
 function provGdpRank(k){
@@ -75689,16 +75821,29 @@ function pdMarkProjects(cells,d){
    靠岸一圈浅、往外一层深，真实的海图就是这么分层的。
    西边与北边留纸底：那边是邻国的地，图册上不画别人的界。 */
 function mpCoast(){
-  var pts=GEO_VS[3],d="M"+pts[0][0]+","+pts[0][1];
+  var pts=GEO_COAST,d="M"+pts[0][0]+","+pts[0][1];
   for(var i=1;i<pts.length;i++)d+="L"+pts[i][0]+","+pts[i][1];
-  return d+"L676,480L676,0Z";
+  return d+"L96,480L676,480L676,0L530,0Z";
+}
+/* 某条纬线上海水从哪儿起：拿横线去切海岸点列，取最靠东的交点；
+   切不到（东南角以南）就退回 O19 那条竖线 */
+function mpSeaStartX(y){
+  var pts=GEO_COAST,mx=414;
+  for(var i=0;i<pts.length-1;i++){
+    var a=pts[i],b=pts[i+1];
+    if((a[1]<=y&&b[1]>y)||(b[1]<=y&&a[1]>y)){
+      var x=a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]);
+      if(x>mx)mx=x;
+    }
+  }
+  return mx;
 }
 function mpWavePath(){
   var d="";
-  for(var y=58;y<=446;y+=26){
-    if(y>210&&y<282)continue;   /* 给"东外海"三个字留一段空海面 */
-    var x0=_seamAt(GEO_VS[3],y)[0]+15;
-    for(var x=x0;x<=664;x+=22)d+="M"+x.toFixed(0)+","+y+"q5,-3 10,0";
+  for(var y=52;y<=468;y+=26){
+    var lim=(y>104&&y<196)?642:662;   /* 给"东外海"三个字留一段空海面 */
+    var x0=mpSeaStartX(y)+16;
+    for(var x=x0;x<=lim;x+=24)d+="M"+x.toFixed(0)+","+y+"q5,-3 10,0";
   }
   return d;
 }
@@ -75708,6 +75853,89 @@ function mpGraticule(){
   for(var y=20;y<480;y+=44)d+="M0,"+y+"H680";
   return d;
 }
+/* 地貌用的 <defs>：陆地裁切 + 三种纹样（戈壁点、草原草、林区树） */
+function mpDefsSvg(){
+  return '<defs>'
+    +'<clipPath id="mp-land-clip"><path d="'+GEO_LAND_PATH+'"/></clipPath>'
+    +'<pattern id="mp-pat-dot" width="7" height="7" patternUnits="userSpaceOnUse">'
+    +'<circle cx="2" cy="2" r=".9" fill="rgba(146,122,84,.42)"/><circle cx="5.4" cy="5.4" r=".8" fill="rgba(146,122,84,.3)"/></pattern>'
+    +'<pattern id="mp-pat-grass" width="13" height="9" patternUnits="userSpaceOnUse">'
+    +'<path d="M2,7.2l1.6,-3.2l1.6,3.2M8.4,7.2l1.4,-2.8l1.4,2.8" fill="none" stroke="rgba(92,118,82,.5)" stroke-width=".9" stroke-linecap="round"/></pattern>'
+    +'<pattern id="mp-pat-tree" width="12" height="12" patternUnits="userSpaceOnUse">'
+    +'<path d="M2.6,7.4l2.2,-4.4l2.2,4.4zM8.4,5.4l1.8,-3.6l1.8,3.6z" fill="rgba(74,104,80,.42)"/></pattern>'
+    +'</defs>';
+}
+/* 一枚山峰：三角两半，左受光右背阴 */
+function mpPeak(x,y,s){
+  var ay=(y-s*0.82).toFixed(1),by=(y+s*0.56).toFixed(1);
+  return '<path class="mp-pk" d="M'+x.toFixed(1)+','+ay+'L'+(x+s).toFixed(1)+','+by+'L'+(x-s).toFixed(1)+','+by+'Z"/>'
+    +'<path class="mp-pk-s" d="M'+x.toFixed(1)+','+ay+'L'+(x+s).toFixed(1)+','+by+'L'+(x+s*0.05).toFixed(1)+','+by+'Z"/>';
+}
+/* 一串山峰：沿折线撒 n 枚，固定种子错落大小 */
+function mpRange(seed,pts,n,s0){
+  var r=new RNG(seed),out="";
+  for(var i=0;i<n;i++){
+    var t=n>1?i/(n-1):.5,f=t*(pts.length-1),j=Math.min(pts.length-2,Math.floor(f)),u=f-j;
+    var x=pts[j][0]+(pts[j+1][0]-pts[j][0])*u+r.range(-5,5);
+    var y=pts[j][1]+(pts[j+1][1]-pts[j][1])*u+r.range(-4,4);
+    out+=mpPeak(x,y,s0*r.range(.72,1.2));
+  }
+  return out;
+}
+/* 地貌层：纹理（戈壁点、草原草、林区树）→ 山脉 → 水系，全部裁在陆地轮廓里；
+   纹理跨省界铺开，山河不认行政区划。 */
+function mpTerrainSvg(){
+  var g=['<g class="mp-terr" clip-path="url(#mp-land-clip)">'];
+  g.push('<ellipse cx="96" cy="46" rx="42" ry="17" fill="url(#mp-pat-dot)" opacity=".8"/>');
+  g.push('<ellipse cx="180" cy="138" rx="34" ry="15" fill="url(#mp-pat-dot)" opacity=".75"/>');
+  g.push('<ellipse cx="272" cy="50" rx="40" ry="14" fill="url(#mp-pat-grass)" opacity=".75"/>');
+  g.push('<ellipse cx="298" cy="108" rx="40" ry="11" fill="url(#mp-pat-grass)" opacity=".65"/>');
+  g.push('<ellipse cx="106" cy="226" rx="44" ry="34" fill="url(#mp-pat-tree)" opacity=".9"/>');
+  g.push('<ellipse cx="318" cy="256" rx="28" ry="42" fill="url(#mp-pat-grass)" opacity=".5"/>');
+  g.push('<ellipse cx="186" cy="424" rx="40" ry="19" fill="url(#mp-pat-tree)" opacity=".85"/>');
+  g.push('<ellipse cx="520" cy="404" rx="46" ry="25" fill="url(#mp-pat-tree)" opacity=".7"/>');
+  g.push('<g class="mp-pks">'
+    +mpRange(101,[[250,74],[318,92]],4,9)
+    +mpRange(102,[[446,64],[540,84]],5,9)
+    +mpRange(103,[[82,122],[104,152]],3,8)
+    +mpRange(104,[[74,196],[76,246]],3,8)
+    +mpRange(105,[[232,214],[250,240]],3,8)
+    +mpRange(106,[[286,212],[298,268]],4,8)
+    +mpRange(107,[[436,238],[452,268]],3,8)
+    +mpRange(108,[[316,354],[398,352]],4,8)
+    +mpRange(109,[[284,388],[288,426]],3,8)
+    +mpRange(110,[[84,336],[86,392]],3,8)
+    +mpRange(112,[[546,226],[566,242]],3,8)
+    +mpRange(113,[[456,392],[482,406]],3,7)
+    +mpRange(114,[[558,374],[588,390]],3,8)
+    +'</g>');
+  g.push('<path class="mp-river" d="M72,236C104,244 128,262 160,268C196,276 220,286 248,300C278,316 296,330 330,344C366,358 400,368 434,374C470,382 500,392 528,404C552,414 572,424 586,430"/>');
+  g.push('<path class="mp-river tb" d="M96,206C112,222 122,238 136,252C142,258 148,264 160,268"/>');
+  g.push('<path class="mp-river tb" d="M330,120C344,150 352,190 340,224C332,250 322,286 318,318C316,332 318,340 324,346"/>');
+  g.push('<path class="mp-river tb" d="M120,330C150,352 186,368 222,388C262,408 300,420 336,438C352,446 362,452 372,458"/>');
+  g.push('<ellipse class="mp-lake" cx="100" cy="414" rx="20" ry="10"/>');
+  g.push('<ellipse class="mp-lake" cx="396" cy="403" rx="14" ry="6"/>');
+  g.push('</g>');
+  return g.join("");
+}
+/* 资源徽标：省名底下排一行纸底圆章，一个字一门资源；悬停看全名，点一下等同点省 */
+function resRowPos(p){
+  if(p.rl)return p.rl;
+  var sh=GEO_SHAPES[p.k];
+  return sh?[sh.c[0],sh.c[1]+52]:null;
+}
+function resBadgesSvg(p,fn){
+  var list=resListOf(p.k);if(!list.length)return "";
+  var rp=resRowPos(p);if(!rp)return "";
+  var n=list.length,step=17,x0=rp[0]-(n-1)*step/2,y=rp[1],g=[];
+  list.forEach(function(r,i){
+    var x=x0+i*step;
+    g.push('<g class="mp-res" onclick="'+fn+'(\''+p.k+'\')"><title>'+esc(p.n)+' · '+esc(r.n)+'</title>'
+      +'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="8"/>'
+      +'<text x="'+x.toFixed(1)+'" y="'+(y+3.1).toFixed(1)+'" text-anchor="middle">'+r.g+'</text></g>');
+  });
+  return '<g class="mp-res-row">'+g.join("")+'</g>';
+}
 function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
   var here=hereKey||playerRegionKey();
   var pick=pickKey||"";
@@ -75715,38 +75943,31 @@ function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
   var lbl=hereLabel||"你在这里";
   var g=[];
   g.push('<rect class="mp-paper" x="0" y="0" width="680" height="480" rx="10"/>');
+  g.push(mpDefsSvg());
   g.push('<path class="mp-grat" d="'+mpGraticule()+'"/>');
   var coast=mpCoast();
   g.push('<path class="mp-sea" d="'+coast+'"/>');
   g.push('<path class="mp-sea-deep" d="'+coast+'" transform="translate(11,0)"/>');
   g.push('<path class="mp-wave" d="'+mpWavePath()+'"/>');
-  g.push('<text class="mp-sea-lbl" x="663" y="246" text-anchor="middle" transform="rotate(90 663 246)">东外海</text>');
+  g.push('<text class="mp-sea-lbl" x="665" y="150" text-anchor="middle" transform="rotate(90 665 150)">东外海</text>');
   /* 陆地底：整体描一道宽边，各省的填充盖住内侧，只留外缘 —— 国界就这么出来 */
   g.push('<path class="mp-land" d="'+GEO_LAND_PATH+'"/>');
-  g.push('<path class="mp-isle" d="M650,190q7,-5 12,1q-3,8 -11,6z"/>'
-    +'<path class="mp-isle" d="M641,325q6,-4 10,1q-3,7 -9,5z"/>'
-    +'<path class="mp-isle" d="M601,449q6,-4 11,1q-3,7 -10,5z"/>');
+  g.push('<path class="mp-isle" d="M480,464q6,-4 11,1q-3,7 -10,5z"/>'
+    +'<path class="mp-isle" d="M590,456q7,-5 12,1q-3,8 -11,6z"/>');
   MAP_REGIONS.forEach(function(p){
     var sh=GEO_SHAPES[p.k];
     g.push('<path class="mp-reg" d="'+sh.d+'" fill="'+regionBand(p.k).c+'"'
       +' onclick="'+fn+'(\''+p.k+'\')"><title>'+esc(p.n)+' · '+esc(regionBand(p.k).n)+'</title></path>');
   });
-  /* 山河：西边两道脊、横贯全境的一条大河与两支源流、西南一湖。
-     河从西界一直流到东湾出海口，跨几个省——真地图上的水系就是跨省的。 */
-  g.push('<path class="mp-ridge" d="'+mpRidge(92,128,46,13,3)+mpRidge(84,232,44,12,3)
-    +mpRidge(94,344,44,12,2)+mpRidge(428,112,40,12,2)+'"/>');
-  g.push('<path class="mp-river" d="M44,270C90,282 128,274 168,284C214,296 236,286 276,298'
-    +'C318,308 344,302 384,306C428,310 470,298 512,300C548,302 566,296 584,294"/>');
-  g.push('<path class="mp-river tb" d="M384,58C378,96 388,128 384,160C380,196 390,230 384,258C380,272 378,290 376,303"/>');
-  g.push('<path class="mp-river tb" d="M258,448C268,414 282,388 296,362C310,338 322,320 336,303"/>');
-  g.push('<ellipse class="mp-lake" cx="100" cy="414" rx="20" ry="10"/>');
+  /* 地貌：纹理、山脉、水系压在各省底色上、省名与流动线之下 */
+  g.push(mpTerrainSvg());
   /* 流动线压在省名底下：线穿过哪一格都不要紧，字都在它上头 */
   g.push(mapFlowSvg(here));
   /* 选中项：朱线勾边，压在省份之上 */
   var ps=GEO_SHAPES[pick];
   if(ps)g.push('<path class="mp-pick-line" d="'+ps.d+'" pointer-events="none"/>');
   MAP_REGIONS.forEach(function(p){
-    var sh=GEO_SHAPES[p.k],bd=regionBand(p.k),c=sh.c;
+    var sh=GEO_SHAPES[p.k],bd=regionBand(p.k),c=p.lc||sh.c;
     var isPick=(p.k===pick),isHere=(p.k===here),ink=bd.ink;
     if(p.kind==="capital")g.push('<path class="mp-star" d="'+mpStar(c[0],c[1]-27,7.2)+'" pointer-events="none"/>');
     else g.push('<circle class="mp-capdot" cx="'+c[0]+'" cy="'+(c[1]-27)+'" r="3.6" pointer-events="none"/>');
@@ -75763,6 +75984,7 @@ function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
       g.push('<circle class="mp-here-dot" cx="'+c[0]+'" cy="'+(c[1]+34)+'" r="4.6" pointer-events="none"/>');
       g.push('<text class="mp-here-lbl" x="'+(c[0]+10)+'" y="'+(c[1]+38)+'">'+esc(lbl)+'</text>');
     }
+    g.push(resBadgesSvg(p,fn));
   });
   g.push(projBadgeSvg(here));
   g.push(mpSealSvg());
@@ -75882,8 +76104,10 @@ function mapNodeHtml(s){
       +mpCell("全国名次",esc("第 "+provGdpRank(s.k)+" / "+MAP_REGIONS.length))
       +mpCell("常住人口",esc(fmtPop(regionPop(s.k))))
       +mpCell("人均 GDP",esc(regionPop(s.k)>0?((regionGdp(s.k)/regionPop(s.k)).toFixed(1)+"万"):"—"))
+      +mpCell("主要资源",'<span style="font-size:12.5px">'+esc(resTextOf(s.k))+'</span>')
       +entryRows(pe);
-    note=esc(p.tone)+'。省会 <b>'+esc(p.cap)+'</b>。';
+    note=esc(p.tone)+'。省会 <b>'+esc(p.cap)+'</b>。'
+      +(resGrowthOf(s.k)>0?('资源禀赋每年给全省 GDP 添 <b>'+resGrowthPct(s.k)+'</b> 自然增速。'):'');
   }else if(!s.county){
     var cs=mapAnnotate(liveCitiesOf(s.k),1),ci=null;
     cs.forEach(function(e){if(e.n===s.city)ci=e;});
