@@ -2988,8 +2988,9 @@ body{
   content:""; position:absolute; left:12px; right:12px; top:0; height:2px;
   border-radius:0 0 2px 2px; background:var(--seal);
 }
-.action-grid{gap:11px;}
+.action-grid{gap:11px; grid-template-columns:repeat(auto-fill,minmax(190px,1fr));}
 .act{
+  display:flex; flex-direction:column; align-items:stretch;
   border-radius:12px; background:linear-gradient(180deg,#FFFDF8,#FAF5E9);
   padding:12px 14px; padding-right:28px;
   box-shadow:0 1px 2px rgba(35,28,16,.04);
@@ -2998,6 +2999,8 @@ body{
 .act:hover{box-shadow:0 12px 26px -16px rgba(39,56,75,.5);}
 .act .at{font-size:14px; letter-spacing:.3px;}
 .act .ad{font-size:12px;}
+.act .ae{margin-top:auto; padding-top:7px;}
+.act .tpx-why{margin-top:4px;}
 .act .slot{width:4px; border-radius:4px 0 0 4px;}
 .act .act-q{background:#FFFDF6;}
 
@@ -3226,6 +3229,7 @@ body{
 }
 @media (max-width:480px){
   .navbar .nb{min-width:100%; flex:0 0 100%;}
+  .action-grid{grid-template-columns:1fr 1fr;}
   .og-grid{grid-template-columns:1fr;}
   .tr-deck{grid-template-columns:1fr;}
   .hero-kicker{letter-spacing:5px;}
@@ -4286,36 +4290,42 @@ function roleFocus(rank){
    大院），结果"有背景 + 寒门"这种自己打自己的组合点了就出来了。
    所以新增起点时只许改岗位与年月；要写家世，去 PC_TRAITS 那一条上写。 */
 var ORIGINS=[
-  {key:"township", name:"乡镇公务员", age:24, place:"town",
-   desc:"考公上岸即分到乡镇。离群众最近、事最多 —— 一进班子，摊子也比别人多一层。",
-   perk:"上任多接一条遗留工程 · 群众口碑高",
-   stats:{popularity:55,competence:42,family:55,health:80,integrity:70,peers:50,trust:44,achievement:32},
+  {key:"township", name:"乡镇新兵", age:24, place:"town",
+   pitch:"乡里十年没分来大学生。群众认你，县里还不认识你。",
+   desc:"报到那天，书记亲自下楼来接——乡里快十年没分来大学生了。群众肯跟你掏心窝子；县里，没有一个人记得你的名字。",
+   perk:"上任多接一条遗留工程 · 群众口碑高 · 县里没有熟人",
+   stats:{popularity:56,competence:42,trust:36,health:82,integrity:70,family:56,peers:46,achievement:30},
    resources:{conn:1}, proj:1},
-  {key:"county", name:"县级部门科员", age:25, place:"county",
-   desc:"进了县机关，材料与协调是日常，离领导最近、离群众稍远。",
-   perk:"上级信任高 · 材料能力强",
-   stats:{competence:58,trust:56,peers:52,health:74,integrity:66,popularity:40,achievement:34,family:52},
+  {key:"county", name:"机关笔杆子", age:25, place:"county",
+   pitch:"写了三年讲话稿。离权力最近，离群众最远。",
+   desc:"你在县府办写了三年材料，领导的讲话稿比他自己还熟。离权力最近，离群众最远——稿子里的“群众”两个字，你写过一千遍。",
+   perk:"上级信任高 · 材料能力强 · 群众基础薄",
+   stats:{competence:60,trust:60,peers:50,popularity:34,health:70,integrity:64,achievement:36,family:50},
    resources:{conn:2}},
   {key:"student", name:"选调生", age:23, place:"town",
-   desc:"应届一路过关的选调生，档案上写着“重点培养”。年轻，冲劲足。",
-   perk:"长得快 · 每级可少熬一年",
-   stats:{competence:58,health:84,energyBonus:6,integrity:72,trust:48,popularity:44,achievement:28,peers:48,family:58},
+   pitch:"名单上的“重点培养”。长得快，也一直被看着。",
+   desc:"名单上写着“重点培养”。同一批人散在各县，组织部的电话会定期打来。长得快，是因为每一步都有人看着。",
+   perk:"长得快 · 每级可少熬一年 · 精力起点高",
+   stats:{competence:54,health:84,energyBonus:8,integrity:74,trust:48,popularity:42,achievement:24,peers:44,family:58},
    resources:{conn:1}, growth:1},
   {key:"connected", name:"故旧先容", age:25, place:"county",
+   pitch:"有人替你开了口。人情要还，眼睛也多。",
    desc:"报到手续的备注栏里多了一行字。是谁开的口，纸面上看不出来——起步顺，认识的人多，盯着你的眼睛也多。",
-   perk:"认识的人多四个 · 起手就有人缘 · 但盯着你的也多",
-   stats:{trust:64,peers:46,family:60,integrity:60,competence:48,popularity:40,achievement:32,health:76},
-   resources:{conn:4}, watched:true},
-  {key:"tech", name:"专业技术干部", age:28, place:"county",
-   desc:"从业务岗位转任。专业能力强，人情世故要现学。",
-   perk:"专业技术 · 推进项目 +15%",
-   stats:{competence:66,trust:44,peers:40,health:72,integrity:74,popularity:46,achievement:38,family:60},
+   perk:"现成人脉 4 条 · 起手就有人缘 · 举报热值起手就高",
+   stats:{trust:64,peers:46,family:60,integrity:58,competence:46,popularity:38,achievement:30,health:74},
+   resources:{conn:4}, watched:true, heat:2},
+  {key:"tech", name:"技术官僚", age:28, place:"county",
+   pitch:"图纸和数据骗不了你；饭桌上该坐哪，得现学。",
+   desc:"从业务岗位转任。图纸、台账、检测数据骗不了你；饭桌上该坐哪一桌，你得现学。",
+   perk:"项目推进 +15% · 专业判断硬 · 会上分量低",
+   stats:{competence:68,trust:42,peers:38,health:70,integrity:74,popularity:44,achievement:40,family:58},
    resources:{conn:1}, skill:"pro"},
-  {key:"veteran", name:"基层老同志", age:33, place:"town",
-   desc:"在乡镇干了十来年才解决职级。经验足、路子熟、认识的人多，但年龄是硬账。",
-   perk:"经验足 · 人脉 +3 · 但年龄吃亏（33 岁起步）",
-   stats:{competence:56,popularity:58,peers:64,family:66,health:66,integrity:68,trust:42,achievement:46},
-   resources:{conn:3}, agePenalty:true}
+  {key:"veteran", name:"老乡镇", age:33, place:"town",
+   pitch:"十年乡镇熬出来的活地图。年龄是硬账。",
+   desc:"在乡里干了十来年才解决职级。谁家的地界、哪条路欠着工钱、哪个村主任服谁，都在你脑子里。年龄是硬账，路熟也是硬账。",
+   perk:"现成人脉 3 条 · 经验足 · 33 岁起步，每一步都拖不起",
+   stats:{competence:54,popularity:60,peers:68,family:68,health:60,integrity:66,trust:38,achievement:46},
+   resources:{conn:3}}
 ];
 
 /* ============================================================
@@ -4349,10 +4359,10 @@ var PC_TRAITS=[
   {key:"topscorer",no:"甲",name:"统考第一",short:"统考第一",
    line:"招录统考的笔试、面试都排第一。档案第一栏写着“第一名”，这三个字要在机关里跟你很多年。",
    whisper:"材料给他写，反正他考得上。",
-   stats:{competence:4,integrity:2,peers:-3,popularity:-2},
+   stats:{competence:5,integrity:2,peers:-3,popularity:-2},
    conn:0,watched:false,heat:0,rel:{trust:1,like:-2},
-   acts:[{act:"meeting",d:{competence:[1,2]}},{act:"desk",d:{competence:[1,1]}},
-         {act:"study",d:{competence:[1,2]}},{act:"research",d:{popularity:[-2,-1]}},
+   acts:[{act:"meeting",d:{competence:[1,2]}},{act:"desk",d:{competence:[2,3]}},
+         {act:"study",d:{competence:[2,3]}},{act:"research",d:{popularity:[-2,-1]}},
          {act:"reportup",d:{trust:[-1,0]}}],
    gives:["材料、台账、填报这一类活，别人要琢磨半天，你上手就有","上级看你的第一行字就是“第一名”，考察时这一栏不必解释"],
    takes:["机关里默认你是执笔的那个人：材料越写越好，人越坐越远","下乡、现场这些口不太轮得到你，口碑涨得比别人慢","“会考不会干”这句话，有人在考察谈话时当着你的面说过"],
@@ -4361,21 +4371,21 @@ var PC_TRAITS=[
   {key:"humble",no:"乙",name:"寒门子弟",short:"寒门",
    line:"祖上三代都在地里。“家庭成员”那一栏，一个职务也写不出来。",
    whisper:"他背景是干净，就是没人。",
-   stats:{integrity:4,popularity:3,trust:-3,peers:-4,family:-5},
+   stats:{integrity:5,popularity:4,trust:-3,peers:-4,family:-6},
    conn:-1,watched:false,heat:0,rel:{trust:-3,like:1},
-   acts:[{act:"petition",d:{popularity:[1,2]}},{act:"reportup",d:{trust:[0,1]}},
-         {act:"coordinate",d:{peers:[-1,0]}}],
+   acts:[{act:"petition",d:{popularity:[2,3]}},{act:"reportup",d:{trust:[0,1]}},
+         {act:"coordinate",d:{peers:[-1,0]}},{act:"banquet",d:{peers:[-2,-1]}}],
    gives:["廉洁的底盘高：你太清楚这一份工资意味着什么","群众说的话你听得懂，接访时不用人翻一层"],
    takes:["没有人替你说话。考察时那句“背景不清楚”，桌上没有人接","报到那天，身边人对你客气，也离你远","家里的事随时能拽住你：托你办的那一件，你办不办"],
    meaning:"第一代进城的人，两头都是外人。"},
 
-  {key:"lateedu",no:"丙",name:"仕而优则学",short:"补学",
+  {key:"lateedu",no:"丙",name:"补来的文凭",short:"补学",
    line:"人是先上岗的，文凭是一门一门考回来的。填表时那一栏要顿一下笔，读档时那一行要倒着看。",
    whisper:"第一学历？他那个是后来的。",
-   stats:{competence:3,popularity:4,peers:2,trust:-1},
+   stats:{competence:3,popularity:4,peers:3,trust:-1},
    conn:0,watched:false,heat:0,rel:{trust:-1,like:1},
-   acts:[{act:"study",d:{competence:[-1,-1]}},{act:"research",d:{popularity:[1,2],competence:[0,1]}},
-         {act:"coordinate",d:{peers:[1,1]}},{act:"desk",d:{achievement:[-1,0]}}],
+   acts:[{act:"study",d:{competence:[-2,-1]}},{act:"research",d:{popularity:[1,2],competence:[0,1]}},
+         {act:"coordinate",d:{peers:[1,2]}},{act:"desk",d:{achievement:[-1,0]}}],
    gives:["现场的事你不怕：话怎么说、口子怎么堵，是一次一次在现场学回来的","同僚不把你当外来的人——一起扛过事的就算自己人"],
    takes:["晚间那一格，别人坐得住，你坐不住：不是不想学，是白天已经被人用完了","审档的人不问你在哪儿念的，只把年份一行一行对上","提名的表上有一栏叫“全日制”，你只能空着"],
    meaning:"补上的那张纸一直都在，只是顺序被人念错过几回。"},
@@ -4383,7 +4393,7 @@ var PC_TRAITS=[
   {key:"floodrescue",no:"丁",name:"那年大水",short:"大水",
    line:"有一年汛期堤上裂口，你背着人从水里出来。立功登记表在档案里，那一身湿也留在了身上。",
    whisper:"那年堤上，是他背的。",
-   stats:{health:-6,popularity:5,trust:3,achievement:4,integrity:2},
+   stats:{health:-8,popularity:6,trust:3,achievement:4,integrity:2},
    conn:0,watched:false,heat:0,rel:{trust:2,like:3},
    acts:[{act:"rest",d:{health:[-2,-1]}},{act:"research",d:{popularity:[1,2]}},
          {act:"petition",d:{popularity:[0,2]}},{act:"desk",d:{achievement:[-1,0]}}],
@@ -4394,7 +4404,7 @@ var PC_TRAITS=[
   {key:"compound",no:"戊",name:"大院子弟",short:"大院",
    line:"在机关大院长大，家属院的孩子互相都认识。规矩不用人教，也早有人替你懂完了。",
    whisper:"他不用问是谁家的孩子，桌子那头就有人替他答。",
-   stats:{peers:4,trust:2,integrity:-2,popularity:-2},
+   stats:{peers:5,trust:2,integrity:-3,popularity:-3},
    conn:1,watched:true,heat:3,rel:{trust:2,like:0},
    acts:[{act:"meeting",d:{trust:[0,1]}},{act:"coordinate",d:{peers:[1,2]}},
          {act:"reportup",d:{trust:[1,1]}},{act:"research",d:{popularity:[-1,0]}}],
@@ -4405,7 +4415,7 @@ var PC_TRAITS=[
   {key:"ordinary",no:"己",name:"寻常人家",short:"寻常",
    line:"家里几代都是普通人。档案上那一栏写得出字，也写不出什么名堂。",
    whisper:"上下都够不着，也就上下都不欠。",
-   stats:{integrity:2,trust:-1,family:3},
+   stats:{integrity:2,trust:-1,family:4},
    conn:0,watched:false,heat:0,rel:{trust:0,like:1},
    acts:[{act:"family",d:{family:[1,2]}},{act:"petition",d:{popularity:[0,1]}}],
    gives:["查来路、点来路的那一类事，落不到你头上","后方是真稳：家里的话你听得进去，也答得上来"],
@@ -4415,9 +4425,9 @@ var PC_TRAITS=[
   {key:"alumni",no:"庚",name:"名校出身",short:"名校",
    line:"第一学历是那几所重点院校之一。招录表上“毕业院校”那一栏，多数人是照实一填，你的会先被人看见。",
    whisper:"他那个学校，一年在本省招不到三个。",
-   stats:{competence:3,trust:1,peers:-2,popularity:-2},
+   stats:{competence:4,trust:1,peers:-3,popularity:-2},
    conn:0,watched:false,heat:0,rel:{trust:1,like:-1},
-   acts:[{act:"study",d:{competence:[1,2]}},{act:"reportup",d:{trust:[0,1]}},
+   acts:[{act:"study",d:{competence:[2,3]}},{act:"reportup",d:{trust:[0,1]}},
          {act:"research",d:{popularity:[-2,-1]}},{act:"coordinate",d:{peers:[-1,0]}}],
    gives:["同一张录取名单上的人散在各处：材料递上去，有人认得那个校名","政策原文你读得比别人细，笔试那一关你从来不怕"],
    takes:["群众先看你鞋上有没有泥：名校两个字在田埂上不作数","同屋那位考了三回才进来，他记得你那一栏填的是什么","选调、引进这些通道认这张纸——也正因为认，你走别的路时总有人问为什么"],
@@ -4467,7 +4477,7 @@ var ORIGIN_TRAIT_READ={
   "county|alumni":"县机关里那张毕业院校栏，你是最亮的一个。材料递上去，先有人翻到那一栏。",
   "connected|alumni":"校名替你开过一次门，那一通电话又替你开了一次。两扇门开在同一张纸上，别人只看见一扇。",
   "tech|alumni":"业务上你是科班，学历上你是正途。两头都硬的人会上说话分量重，会下被掂量的次数也多。",
-  "veteran|alumni":"二十年前那张录取名单上有你。后来十来年没人再提它——再提，是在考察材料“基层经历扎实”那一行旁边。",
+  "veteran|alumni":"十几年前那张录取名单上有你。后来十来年没人再提它——再提，是在考察材料“基层经历扎实”那一行旁边。",
   "county|topscorer":"材料桌上那一沓，你写的被当范文传。范文写多了，出岔子时头一个被叫去问的也是你。",
   "veteran|humble":"十来年没人替你说过的话，群众替你说。考察表上“社会关系”那一栏，还是空的。",
   /* 下面这一批是把剩下的组合一次配齐的：乡镇那一格少四句、县机关少四句、
@@ -4611,7 +4621,7 @@ var ORIGIN_NODES=[
    meaning:"“培养”的好处和代价，是同一年交给你的。"},
 
   {key:"veteran", band:"town", cx:536, no:"03", shortLabel:"老同志",
-   label:"基层老同志", level:"乡科级副职候补 · 已解决职级", secs:["shb","ncb","jdb"],
+   label:"基层资深岗", level:"乡科级副职候补 · 已解决职级", secs:["shb","ncb","jdb"],
    line:"事情该怎么做你比谁都清楚，也更清楚事情通常不会只按一种方式发展。",
    life:"在乡镇待了十来年，分管过信访、安全生产。新来的镇长遇到难缠的户，还是会先来敲你的门。",
    pros:["谁好说话、谁不能说，你一眼就懂","同批干部的旧交情都还在","年龄让你说的话有点分量"],
@@ -26267,11 +26277,11 @@ var SIM_SUITE=[
   /* §15「至少测试 · 所有出生点」：入行路径六条各跑一整局。
      起点不同，报到单位、起始职级、身边名册、家里几口人、禀赋对不对口全不一样 ——
      以前十四组一律从乡镇起步，另外五条写坏了也没人报警。 */
-  {persona:"balanced",origin:"county",years:10,home:"nanze",note:"县级部门科员 10 年"},
+  {persona:"balanced",origin:"county",years:10,home:"nanze",note:"机关笔杆子 10 年"},
   {persona:"balanced",origin:"student",years:10,home:"donghai",note:"选调生 10 年"},
   {persona:"balanced",origin:"connected",years:10,home:"lingnan",note:"故旧先容 10 年"},
-  {persona:"balanced",origin:"tech",years:10,home:"beiyuan",note:"专业技术干部 10 年"},
-  {persona:"balanced",origin:"veteran",years:10,home:"zhongzhou",note:"基层老同志 10 年"},
+  {persona:"balanced",origin:"tech",years:10,home:"beiyuan",note:"技术官僚 10 年"},
+  {persona:"balanced",origin:"veteran",years:10,home:"zhongzhou",note:"老乡镇 10 年"},
   /* §15「科员到最高职位的长期流程」：四十年一整局。
      及格线定在副省长（职级 7）—— 一个打法正确的人四十年走到副部级，
      是这个梯子该有的样子；再往上不是不该到，是要看运气与派系。
@@ -30171,7 +30181,7 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey){
     /* 权谋层：修宪 / 检举 / 游说额度 */
     charter:{amended:false,stage:0,termLimitRemoved:false,powerConcentrated:false,backlash:0,tries:0},
     elect:{wins:0,fails:0,st:null},
-    expose:{heat:((tr&&tr.heat)?tr.heat:0)+((cb&&cb.heat)?cb.heat:0),reports:0,lastMonth:0,quiet:0},
+    expose:{heat:((tr&&tr.heat)?tr.heat:0)+((cb&&cb.heat)?cb.heat:0)+(origin.heat||0),reports:0,lastMonth:0,quiet:0},
     lobby:{used:0,quota:0,leak:0}
   };
   G.local=baseLocal();
@@ -42452,11 +42462,25 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.18.44";
+var GAME_VERSION="0.18.45";
 var GAME_BUILD="2026-12-17";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.18.45",date:"2026-12-17",name:"来路重铸",
+   lead:"起点六牌与来路七格重写了一遍：六张牌各有各的处境与欠账，牌面直接写这条路的甜头和要还的账；七格来路的长期手感也拉开了——同一格动作，不同来路做出来不是一回事。",
+   groups:[
+    {kind:"new",items:[
+      "六张起步牌换了名字与处境：乡镇新兵、机关笔杆子、选调生、故旧先容、技术官僚、老乡镇，牌面一句话写清这条路给你什么、欠着什么。",
+      "「故旧先容」那笔人情账落了地：上任时举报热值就是起手高一档，不只写在说明里。",
+      "出身牌面改成先亮最大的两笔得失，人脉与举报热值也排上牌面。"
+    ]},
+    {kind:"tune",items:[
+      "六个身份的开局数字重新校过：选调生的精力起点更高、老乡镇的身体底子更薄、技术官僚的群众基础更冷，六个身份各成一副面孔。",
+      "七格来路的长期修正重排：统考第一的材料与学习更硬、现场人缘更薄；寒门上了酒桌更吃亏；补学的人晚间更坐不住；大水落下的身体账更重。",
+      "「仕而优则学」改名「补来的文凭」——这一栏写的就是那张后补的纸。"
+    ]}
+   ]},
   {v:"0.18.44",date:"2026-12-17",name:"朱批纸面",
    lead:"开局页与整部游戏的界面重排了一遍：先选人，再看账；纸面上加回了厚度，栏目标题带回一道朱批。六条起步履历、七栏来路与那一栏「不填」都做成了牌，点哪一张都当场看得见它改了你什么。",
    groups:[
@@ -43955,6 +43979,7 @@ function originDetailHtml(n,hk){
   if(m.stats.energyBonus)chips+='<span>精力起点<b>+'+m.stats.energyBonus+'</b></span>';
   var meta=[];
   if(n.res)meta.push('<div class="on-row"><span class="on-k">开局手里</span>'+esc(n.res.join(" · "))+'</div>');
+  if(m.heat)meta.push('<div class="on-row"><span class="on-k">先挂着的账</span>举报热值 +'+m.heat+' 格起手——盯着你的人，报到那天就已经在了</div>');
   var rost=(typeof originRoster==="function")?originRoster(n.key):"";
   if(rost)meta.push('<div class="on-row"><span class="on-k">身边关系</span>'+esc(rost)+'</div>');
   if(n.routes)meta.push('<div class="on-row"><span class="on-k">能走的方向</span>'+esc(n.routes.join(" / "))+'</div>');
@@ -43965,7 +43990,8 @@ function originDetailHtml(n,hk){
   var ps=(typeof placeStart==="function")
     ?placeStart(hk,sel,(n.band==="county"?"county":"town")):null;
   return '<div class="mp-info">'
-    +'<div class="sec-t">'+esc(n.label)+' <span class="pill">'+esc(n.level)+'</span>'
+    +'<div class="sec-t">'+esc(m.name)
+      +' <span class="pill">'+(n.label&&n.label!==m.name?esc(n.label)+" · ":"")+esc(n.level)+'</span>'
       +' <span class="pill b">'+esc(ch?originPlace(n,ch):n.place)+'</span>'
       +' <span class="pill y">起步 '+m.age+' 岁</span></div>'
     +'<div class="scene-text" style="font-size:13px">'+esc(n.line)+'</div>'
@@ -44085,7 +44111,7 @@ function ogCardHtml(n){
   return '<button class="og-card'+(on?" on":"")+'" onclick="pickOrigin(\''+n.key+'\')" title="'+esc(n.label)+'">'
     +'<span class="og-top"><i class="og-no">'+esc(n.no)+'</i><b class="og-name">'+esc(m.name)+'</b></span>'
     +'<span class="og-sub">'+esc(bandName)+' · '+m.age+' 岁起步</span>'
-    +'<span class="og-line">'+esc(n.line)+'</span>'
+    +'<span class="og-line">'+esc(m.pitch||n.line)+'</span>'
     +'<span class="og-foot"><span class="og-dots">'+(dots||'<u style="visibility:hidden"></u>')+'</span>'
       +'<span class="og-hand">'+(conn?('现成人脉 '+conn+' 条'):'报到时不带现成人脉')+'</span>'
       +'<em class="og-badge">已选</em></span>'
@@ -44169,14 +44195,19 @@ function traitActLines(t){
   return grouped;
 }
 function traitFxText(t){
-  var out=[];
+  /* 牌面上先亮最大的两笔得失：加得最狠的那一项和收得最狠的那一项，
+     比按属性表顺序取前两条更能说明"这一格是个什么人"。 */
+  var stat=[];
   ORIGIN_STAT_ORDER.forEach(function(k){
-    if(typeof t.stats[k]==="number"&&t.stats[k])
-      out.push(statName(k)+(t.stats[k]>0?" +":" ")+t.stats[k]);
+    if(typeof t.stats[k]==="number"&&t.stats[k])stat.push([k,t.stats[k]]);
+  });
+  stat.sort(function(a,b){return Math.abs(b[1])-Math.abs(a[1]);});
+  var out=stat.slice(0,2).map(function(x){
+    return statName(x[0])+(x[1]>0?" +":" ")+x[1];
   });
   if(t.conn)out.push("人脉 "+(t.conn>0?"+":"")+t.conn);
   if(t.heat)out.push("举报热值 +"+t.heat);
-  return out.slice(0,2).join(" · ")||"不改数字，只改别人怎么看你";
+  return out.join(" · ")||"不改数字，只改别人怎么看你";
 }
 function traitChipsHtml(){
   var cards=PC_TRAITS.map(function(t){
@@ -44496,7 +44527,8 @@ function startBriefHtml(){
   }).join("");
   var hand='<span>起步 '+B.m.age+' 岁</span><span>现成人脉 '+B.conn+' 条</span>'
     +(B.ps&&B.ps.proj?'<span>待接工程 '+B.ps.proj+' 项</span>':'')
-    +(watch?'<span>上任即被关注</span>':'');
+    +(watch?'<span>上任即被关注</span>':'')
+    +(B.m.heat?'<span>举报热值 +'+B.m.heat+' 起手</span>':'');
   return '<div class="brief">'
     +'<div class="brief-h"><b>履历草稿</b><span>点一格，它跟着改</span></div>'
     +'<div class="brief-b">'
