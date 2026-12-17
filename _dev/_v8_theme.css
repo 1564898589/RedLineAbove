@@ -1,0 +1,208 @@
+
+/* ============================================================
+   V8-2 · 视觉体系「政务工作台」— 冷静、专业、克制
+   ------------------------------------------------------------
+   取代旧「朱批纸面」：冷灰画布 + 纯白卡片 + 深靛蓝单一主色；
+   朱红退为语义色，只留给红线、警示与纪委相关内容。
+   ============================================================ */
+:root{
+  --paper:#EEF1F4;
+  --paper-2:#FFFFFF;
+  --paper-3:#F4F6F9;
+  --ink:#16202A;
+  --ink-2:#4C5A69;
+  --ink-3:#8A96A3;
+  --line:#E3E8EE;
+  --line-2:#CBD4DE;
+  --seal:#C0392B;
+  --seal-soft:#FBEAE7;
+  --navy:#17324D;
+  --navy-soft:#E8F0F7;
+  --brand:#1E5A8A;
+  --brand-2:#16466D;
+  --brand-soft:#E8F0F7;
+  --pine:#1F7A5C;
+  --pine-soft:#E2F2EC;
+  --gold:#A86A16;
+  --gold-soft:#FBF1DF;
+  --r:12px;
+  --shadow:0 1px 2px rgba(15,30,45,.05), 0 10px 28px -22px rgba(15,30,45,.28);
+  --shadow-sm:0 1px 2px rgba(15,30,45,.06), 0 4px 12px -8px rgba(15,30,45,.22);
+  --shadow-lg:0 6px 16px rgba(15,30,45,.10), 0 28px 64px -28px rgba(15,30,45,.38);
+}
+body{
+  background:var(--paper);
+  background-image:none;
+  letter-spacing:.1px;
+}
+::selection{background:rgba(30,90,138,.20);}
+
+/* ---------- 顶栏：一条整块深靛蓝，去掉红色压条 ---------- */
+.topbar{
+  background:#12283F;
+  border-bottom:1px solid #0C1D2F;
+  box-shadow:0 6px 18px -14px rgba(8,18,30,.7);
+}
+.topbar::after{display:none;}
+.brand .seal-mark{
+  background:#FFFFFF; border:1px solid rgba(255,255,255,.16); border-radius:10px;
+  box-shadow:none;
+}
+.brand h1{font-family:var(--serif); font-size:19px; letter-spacing:3px; color:#F4F7FA;}
+.brand .sub{color:#8DA4BC; letter-spacing:2px;}
+.topbar .tb-meta b{font-family:var(--sans); font-size:13px; font-weight:600; letter-spacing:.4px; color:#F0F4F8;}
+.topbar .tb-sub{color:#8DA4BC;}
+.icon-btn{
+  background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); color:#E3EAF1;
+  border-radius:8px; transition:background .15s ease, border-color .15s ease;
+}
+.icon-btn:hover{background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.26); box-shadow:none;}
+.topbar .pace-chip{border-radius:8px;}
+
+/* ---------- 卡片：白底、发丝线、去掉渐变表头与朱红竖条 ---------- */
+.card{
+  background:var(--paper-2);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  box-shadow:var(--shadow);
+}
+.card-h{
+  background:#FFFFFF;
+  border-bottom:1px solid #EDF1F5;
+  padding:13px 18px;
+  border-radius:var(--r) var(--r) 0 0;
+}
+.card-h h2{
+  font-family:var(--sans); font-weight:700; font-size:15px; letter-spacing:.5px;
+  color:var(--ink); padding-left:12px;
+}
+.card-h h2::before{
+  width:3px; height:14px; border-radius:2px; background:var(--brand);
+}
+.card-h .tagline{color:var(--ink-3);}
+.card-b{padding:16px 18px;}
+.sec-t{font-family:var(--sans); font-weight:700; letter-spacing:.4px; color:var(--ink);}
+.sec-t::before{background:var(--brand);}
+.side-grp{color:#7A8794; letter-spacing:2px; font-weight:600;}
+.side-grp::after{border-top:1px solid var(--line);}
+
+/* ---------- 按钮：主操作 = 深靛蓝；朱红只做危险/红线 ---------- */
+.btn{
+  border-radius:9px; font-weight:600; letter-spacing:.4px;
+  background:var(--brand); border:1px solid var(--brand-2); color:#FFFFFF;
+  box-shadow:none;
+  transition:background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.btn:hover{background:var(--brand-2); border-color:var(--brand-2); box-shadow:0 6px 16px -10px rgba(22,70,109,.5);}
+.btn.seal{
+  background:var(--brand); border-color:var(--brand-2);
+  background-image:none;
+}
+.btn.seal:hover{
+  background:var(--brand-2); border-color:var(--brand-2);
+  background-image:none; box-shadow:0 6px 16px -10px rgba(22,70,109,.5);
+}
+.btn.ghost{background:#FFFFFF; border-color:var(--line-2); color:var(--navy);}
+.btn.ghost:hover{background:var(--brand-soft); border-color:#A9C2D8; color:var(--brand-2); box-shadow:none;}
+.choice{
+  background:#FFFFFF; border:1px solid var(--line); border-radius:11px;
+  transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.choice:hover{border-color:#A9C2D8; box-shadow:0 10px 24px -16px rgba(22,70,109,.4); background:#FAFCFE;}
+button:focus-visible, .btn:focus-visible, .choice:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{
+  outline:2px solid var(--brand); outline-offset:2px;
+}
+
+/* ---------- 主屏导航与行动格 ---------- */
+.navbar{gap:10px;}
+.navbar .nb{
+  background:#FFFFFF; border:1px solid var(--line); border-radius:11px;
+  box-shadow:0 1px 2px rgba(15,30,45,.04);
+  transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.navbar .nb:hover{border-color:#A9C2D8; box-shadow:0 10px 24px -16px rgba(22,70,109,.42);}
+.navbar .nb.hot{background:#F5FAFE; border-color:#C9DCEB;}
+.navbar .nb.hot::before{background:var(--brand); height:2px;}
+.act{
+  background:#FFFFFF; border:1px solid var(--line); border-radius:11px;
+  box-shadow:0 1px 2px rgba(15,30,45,.04);
+  transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.act:hover{border-color:#A9C2D8; box-shadow:0 10px 24px -16px rgba(22,70,109,.42); background:#FCFDFE;}
+.act .act-q{background:#F8FAFC;}
+.empty{background:#F7F9FB; border:1px dashed var(--line-2); border-radius:11px;}
+
+/* ---------- 屏头（全屏子页） ---------- */
+.screen-top{
+  background:#12283F; border-bottom:1px solid #0C1D2F; box-shadow:none;
+}
+.screen-top .st-t{font-family:var(--sans); font-weight:700; letter-spacing:.5px; color:#F4F7FA;}
+.screen-top .st-s{color:#9DB2C7;}
+
+/* ---------- 页签 ---------- */
+.tabs{gap:2px; border-bottom:1px solid var(--line);}
+.tab{border-radius:8px 8px 0 0; transition:background .15s ease, color .15s ease;}
+.tab.on{color:var(--brand-2); background:var(--brand-soft); border-bottom-color:var(--brand);}
+.tab:hover{background:var(--paper-3);}
+.pill{background:#EDF1F5; color:var(--ink-2);}
+
+/* ---------- 开局页：标题台换冷调 ---------- */
+.hero{
+  background:linear-gradient(155deg,#1C3C5E 0%,#15304C 55%,#0F2439 100%);
+  border-color:#0E2136; border-radius:18px;
+}
+.hero::before{
+  background:
+    radial-gradient(640px 320px at 86% -14%, rgba(92,164,228,.26), rgba(92,164,228,0) 70%),
+    linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0) 40%);
+}
+.hero-wm{color:#8FBEE6; opacity:.07;}
+.hero-kicker{color:#8FA9C2; letter-spacing:7px;}
+.hero-rule{
+  height:2px; background:linear-gradient(90deg,#5CA4E4, rgba(92,164,228,.12));
+}
+.hero-rule::after{background:#FFFFFF; box-shadow:0 0 0 3px rgba(92,164,228,.30);}
+.hero-premise{color:#EAF0F6;}
+.hero-lede{color:#A9BCCE;}
+.hero-lede b{color:#BFDDF6;}
+.hero-facts span{
+  color:#C9D8E6; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06);
+}
+.wstep{border-radius:11px; transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;}
+.wstep span{font-family:var(--sans); font-weight:700; letter-spacing:.6px; color:var(--ink);}
+.wstep.on{border-color:var(--brand); background:#F5FAFE; box-shadow:0 0 0 1px rgba(30,90,138,.18);}
+.wstep.on i{background:var(--brand); color:#FFFFFF;}
+.wstep.done i{background:#8FA6BC; color:#FFFFFF;}
+
+/* ---------- 邸报：保留报头宋体，纸面换白 ---------- */
+.gz-paper, .gazette-paper{background:#FFFFFF;}
+
+/* ---------- 页面进入动效：只动 transform / opacity ---------- */
+@keyframes v8rise{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+@keyframes v8fade{from{opacity:0;} to{opacity:1;}}
+.main > *{animation:v8rise .24s cubic-bezier(.2,.7,.3,1) both;}
+.main > *:nth-child(2){animation-delay:.035s;}
+.main > *:nth-child(3){animation-delay:.07s;}
+.main > *:nth-child(4){animation-delay:.10s;}
+.main > *:nth-child(n+5){animation-delay:.12s;}
+.side > *{animation:v8fade .26s ease both;}
+.screen-top ~ *{animation:v8fade .22s ease both;}
+
+/* ---------- 滚动条 ---------- */
+*{scrollbar-width:thin; scrollbar-color:#C3CDD8 transparent;}
+::-webkit-scrollbar{width:10px; height:10px;}
+::-webkit-scrollbar-thumb{background:#C3CDD8; border-radius:6px; border:2px solid var(--paper);}
+::-webkit-scrollbar-thumb:hover{background:#A6B4C3;}
+::-webkit-scrollbar-track{background:transparent;}
+
+@media (prefers-reduced-motion: reduce){
+  .main > *, .side > *, .screen-top ~ *{animation:none;}
+  *{transition:none !important;}
+}
+
+/* ---------- 邸报与档案页小处去朱红 ---------- */
+.gz-col-h::before{background:var(--brand);}
+.gz-rule span{background:var(--brand);}
+.gz-hl-kicker{color:var(--brand);}
+.gz-name{color:var(--navy);}
+.sec-t{letter-spacing:.4px;}

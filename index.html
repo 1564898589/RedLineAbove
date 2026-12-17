@@ -241,9 +241,9 @@ button{font-family:inherit; cursor:pointer;}
 .btn-row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
 
 /* ---------- 身份卡 ---------- */
-.idcard{background:linear-gradient(160deg,#2C4056,#243447); color:#EDE7D8; border:1px solid var(--navy);}
-.idcard .card-h{background:transparent; border-bottom:1px solid rgba(255,255,255,.12);}
-.idcard .card-h h2{color:#F4EEDD;}
+.idcard{background:#FFFFFF; color:var(--ink); border:1px solid var(--line);}
+.idcard .card-h{background:transparent; border-bottom:1px solid #EDF1F5;}
+.idcard .card-h h2{color:var(--ink);}
 .idpost{font-family:var(--serif); font-size:19px; font-weight:700; letter-spacing:1px;}
 .idplace{font-size:12.5px; color:#BFC8D2; margin-top:3px;}
 .idgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:rgba(255,255,255,.1); border-radius:9px; overflow:hidden; margin-top:12px;}
@@ -2779,7 +2779,7 @@ button:focus-visible, .pact:focus-visible{outline:1.5px dashed var(--navy); outl
 .modal{border-radius:var(--r);}
 
 /* 人物小头像：档案框 */
-.net-face{border:1px solid var(--line-2); background:#FCFAF3;}
+.net-face{border:1px solid var(--line); background:#F4F7FA;}
 
 /* ---------- 二、状态印章 ---------- */
 .dz-stamp{
@@ -3303,6 +3303,276 @@ body{
 @media (prefers-reduced-motion: reduce){
   .act, .navbar .nb, .og-card, .tr-card, .btn, .wstep, .icon-btn, .brief-chips .bcbar u{transition:none;}
 }
+
+/* ============================================================
+   V8-2 · 视觉体系「政务工作台」— 冷静、专业、克制
+   ------------------------------------------------------------
+   取代旧「朱批纸面」：冷灰画布 + 纯白卡片 + 深靛蓝单一主色；
+   朱红退为语义色，只留给红线、警示与纪委相关内容。
+   ============================================================ */
+:root{
+  --paper:#EEF1F4;
+  --paper-2:#FFFFFF;
+  --paper-3:#F4F6F9;
+  --ink:#16202A;
+  --ink-2:#4C5A69;
+  --ink-3:#8A96A3;
+  --line:#E3E8EE;
+  --line-2:#CBD4DE;
+  --seal:#C0392B;
+  --seal-soft:#FBEAE7;
+  --navy:#17324D;
+  --navy-soft:#E8F0F7;
+  --brand:#1E5A8A;
+  --brand-2:#16466D;
+  --brand-soft:#E8F0F7;
+  --pine:#1F7A5C;
+  --pine-soft:#E2F2EC;
+  --gold:#A86A16;
+  --gold-soft:#FBF1DF;
+  --r:12px;
+  --shadow:0 1px 2px rgba(15,30,45,.05), 0 10px 28px -22px rgba(15,30,45,.28);
+  --shadow-sm:0 1px 2px rgba(15,30,45,.06), 0 4px 12px -8px rgba(15,30,45,.22);
+  --shadow-lg:0 6px 16px rgba(15,30,45,.10), 0 28px 64px -28px rgba(15,30,45,.38);
+}
+body{
+  background:var(--paper);
+  background-image:none;
+  letter-spacing:.1px;
+}
+::selection{background:rgba(30,90,138,.20);}
+
+/* ---------- 顶栏：一条整块深靛蓝，去掉红色压条 ---------- */
+.topbar{
+  background:#12283F;
+  border-bottom:1px solid #0C1D2F;
+  box-shadow:0 6px 18px -14px rgba(8,18,30,.7);
+}
+.topbar::after{display:none;}
+.brand .seal-mark{
+  background:#FFFFFF; border:1px solid rgba(255,255,255,.16); border-radius:10px;
+  box-shadow:none;
+}
+.brand h1{font-family:var(--serif); font-size:19px; letter-spacing:3px; color:#F4F7FA;}
+.brand .sub{color:#8DA4BC; letter-spacing:2px;}
+.topbar .tb-meta b{font-family:var(--sans); font-size:13px; font-weight:600; letter-spacing:.4px; color:#F0F4F8;}
+.topbar .tb-sub{color:#8DA4BC;}
+.icon-btn{
+  background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); color:#E3EAF1;
+  border-radius:8px; transition:background .15s ease, border-color .15s ease;
+}
+.icon-btn:hover{background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.26); box-shadow:none;}
+.topbar .pace-chip{border-radius:8px;}
+
+/* ---------- 卡片：白底、发丝线、去掉渐变表头与朱红竖条 ---------- */
+.card{
+  background:var(--paper-2);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  box-shadow:var(--shadow);
+}
+.card-h{
+  background:#FFFFFF;
+  border-bottom:1px solid #EDF1F5;
+  padding:13px 18px;
+  border-radius:var(--r) var(--r) 0 0;
+}
+.card-h h2{
+  font-family:var(--sans); font-weight:700; font-size:15px; letter-spacing:.5px;
+  color:var(--ink); padding-left:12px;
+}
+.card-h h2::before{
+  width:3px; height:14px; border-radius:2px; background:var(--brand);
+}
+.card-h .tagline{color:var(--ink-3);}
+.card-b{padding:16px 18px;}
+.sec-t{font-family:var(--sans); font-weight:700; letter-spacing:.4px; color:var(--ink);}
+.sec-t::before{background:var(--brand);}
+.side-grp{color:#7A8794; letter-spacing:2px; font-weight:600;}
+.side-grp::after{border-top:1px solid var(--line);}
+
+/* ---------- 按钮：主操作 = 深靛蓝；朱红只做危险/红线 ---------- */
+.btn{
+  border-radius:9px; font-weight:600; letter-spacing:.4px;
+  background:var(--brand); border:1px solid var(--brand-2); color:#FFFFFF;
+  box-shadow:none;
+  transition:background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.btn:hover{background:var(--brand-2); border-color:var(--brand-2); box-shadow:0 6px 16px -10px rgba(22,70,109,.5);}
+.btn.seal{
+  background:var(--brand); border-color:var(--brand-2);
+  background-image:none;
+}
+.btn.seal:hover{
+  background:var(--brand-2); border-color:var(--brand-2);
+  background-image:none; box-shadow:0 6px 16px -10px rgba(22,70,109,.5);
+}
+.btn.ghost{background:#FFFFFF; border-color:var(--line-2); color:var(--navy);}
+.btn.ghost:hover{background:var(--brand-soft); border-color:#A9C2D8; color:var(--brand-2); box-shadow:none;}
+.choice{
+  background:#FFFFFF; border:1px solid var(--line); border-radius:11px;
+  transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.choice:hover{border-color:#A9C2D8; box-shadow:0 10px 24px -16px rgba(22,70,109,.4); background:#FAFCFE;}
+button:focus-visible, .btn:focus-visible, .choice:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{
+  outline:2px solid var(--brand); outline-offset:2px;
+}
+
+/* ---------- 主屏导航与行动格 ---------- */
+.navbar{gap:10px;}
+.navbar .nb{
+  background:#FFFFFF; border:1px solid var(--line); border-radius:11px;
+  box-shadow:0 1px 2px rgba(15,30,45,.04);
+  transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.navbar .nb:hover{border-color:#A9C2D8; box-shadow:0 10px 24px -16px rgba(22,70,109,.42);}
+.navbar .nb.hot{background:#F5FAFE; border-color:#C9DCEB;}
+.navbar .nb.hot::before{background:var(--brand); height:2px;}
+.act{
+  background:#FFFFFF; border:1px solid var(--line); border-radius:11px;
+  box-shadow:0 1px 2px rgba(15,30,45,.04);
+  transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.act:hover{border-color:#A9C2D8; box-shadow:0 10px 24px -16px rgba(22,70,109,.42); background:#FCFDFE;}
+.act .act-q{background:#F8FAFC;}
+.empty{background:#F7F9FB; border:1px dashed var(--line-2); border-radius:11px;}
+
+/* ---------- 屏头（全屏子页） ---------- */
+.screen-top{
+  background:#12283F; border-bottom:1px solid #0C1D2F; box-shadow:none;
+}
+.screen-top .st-t{font-family:var(--sans); font-weight:700; letter-spacing:.5px; color:#F4F7FA;}
+.screen-top .st-s{color:#9DB2C7;}
+
+/* ---------- 页签 ---------- */
+.tabs{gap:2px; border-bottom:1px solid var(--line);}
+.tab{border-radius:8px 8px 0 0; transition:background .15s ease, color .15s ease;}
+.tab.on{color:var(--brand-2); background:var(--brand-soft); border-bottom-color:var(--brand);}
+.tab:hover{background:var(--paper-3);}
+.pill{background:#EDF1F5; color:var(--ink-2);}
+
+/* ---------- 开局页：标题台换冷调 ---------- */
+.hero{
+  background:linear-gradient(155deg,#1C3C5E 0%,#15304C 55%,#0F2439 100%);
+  border-color:#0E2136; border-radius:18px;
+}
+.hero::before{
+  background:
+    radial-gradient(640px 320px at 86% -14%, rgba(92,164,228,.26), rgba(92,164,228,0) 70%),
+    linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0) 40%);
+}
+.hero-wm{color:#8FBEE6; opacity:.07;}
+.hero-kicker{color:#8FA9C2; letter-spacing:7px;}
+.hero-rule{
+  height:2px; background:linear-gradient(90deg,#5CA4E4, rgba(92,164,228,.12));
+}
+.hero-rule::after{background:#FFFFFF; box-shadow:0 0 0 3px rgba(92,164,228,.30);}
+.hero-premise{color:#EAF0F6;}
+.hero-lede{color:#A9BCCE;}
+.hero-lede b{color:#BFDDF6;}
+.hero-facts span{
+  color:#C9D8E6; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06);
+}
+.wstep{border-radius:11px; transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;}
+.wstep span{font-family:var(--sans); font-weight:700; letter-spacing:.6px; color:var(--ink);}
+.wstep.on{border-color:var(--brand); background:#F5FAFE; box-shadow:0 0 0 1px rgba(30,90,138,.18);}
+.wstep.on i{background:var(--brand); color:#FFFFFF;}
+.wstep.done i{background:#8FA6BC; color:#FFFFFF;}
+
+/* ---------- 邸报：保留报头宋体，纸面换白 ---------- */
+.gz-paper, .gazette-paper{background:#FFFFFF;}
+
+/* ---------- 页面进入动效：只动 transform / opacity ---------- */
+@keyframes v8rise{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+@keyframes v8fade{from{opacity:0;} to{opacity:1;}}
+.main > *{animation:v8rise .24s cubic-bezier(.2,.7,.3,1) both;}
+.main > *:nth-child(2){animation-delay:.035s;}
+.main > *:nth-child(3){animation-delay:.07s;}
+.main > *:nth-child(4){animation-delay:.10s;}
+.main > *:nth-child(n+5){animation-delay:.12s;}
+.side > *{animation:v8fade .26s ease both;}
+.screen-top ~ *{animation:v8fade .22s ease both;}
+
+/* ---------- 滚动条 ---------- */
+*{scrollbar-width:thin; scrollbar-color:#C3CDD8 transparent;}
+::-webkit-scrollbar{width:10px; height:10px;}
+::-webkit-scrollbar-thumb{background:#C3CDD8; border-radius:6px; border:2px solid var(--paper);}
+::-webkit-scrollbar-thumb:hover{background:#A6B4C3;}
+::-webkit-scrollbar-track{background:transparent;}
+
+@media (prefers-reduced-motion: reduce){
+  .main > *, .side > *, .screen-top ~ *{animation:none;}
+  *{transition:none !important;}
+}
+
+/* ---------- 邸报与档案页小处去朱红 ---------- */
+.gz-col-h::before{background:var(--brand);}
+.gz-rule span{background:var(--brand);}
+.gz-hl-kicker{color:var(--brand);}
+.gz-name{color:var(--navy);}
+.sec-t{letter-spacing:.4px;}
+
+
+/* ---------- V8-2 补丁：开局页与地图外框去旧纸色 ---------- */
+.map-wrap{background:#F7F9FB; border-color:var(--line); box-shadow:none; padding:6px;}
+.pane-n{background:var(--brand); color:#FFFFFF;}
+.wiz-steps{background:linear-gradient(var(--paper) 82%,rgba(238,241,244,0));}
+.wstep{background:#FFFFFF; border-color:var(--line);}
+.wstep:hover{border-color:#A9C2D8;}
+.wstep i{background:#EDF1F5; color:#5A6B7C; font-family:var(--sans); font-weight:700;}
+.wstep span{font-family:var(--sans); font-weight:700; letter-spacing:.6px; color:var(--ink);}
+.wstep.on{
+  border-color:var(--brand); background:#F5FAFE;
+  box-shadow:inset 0 2px 0 var(--brand), 0 12px 24px -20px rgba(22,70,109,.45);
+}
+.wstep.on i{background:var(--brand); color:#FFFFFF;}
+.wstep.done i{background:#8FA6BC; color:#FFFFFF;}
+.brief{border-color:var(--line); border-radius:14px;}
+.brief-h{background:#17324D; border-bottom:0; color:#F2F6FA;}
+.brief-h b{font-family:var(--sans); letter-spacing:1px; font-weight:700;}
+.brief-name{font-family:var(--sans); font-weight:700; font-size:22px; letter-spacing:.5px; color:var(--ink);}
+.brief-unit{font-family:var(--sans); border-left:2px solid var(--brand);}
+.brief-chips .bcbar{background:#E8EDF2; box-shadow:none;}
+.brief-chips .bcbar u{background:linear-gradient(90deg,#1E5A8A,#4E93C8);}
+.brief-note b{color:var(--brand);}
+.brief-hand span{background:#EDF1F5; color:var(--ink-2);}
+.og-rung{border-color:var(--line); background:#FFFFFF;}
+.og-rung b{font-family:var(--sans); font-weight:700; letter-spacing:.5px; color:var(--ink);}
+.og-rung.lock{background:repeating-linear-gradient(135deg,#F7F9FB 0 6px,#EEF2F6 6px 12px);}
+.og-rung.live{border-color:#9FC0DA; background:#F2F8FD;}
+.og-rung.live b{color:var(--brand-2);}
+.og-card{border-color:var(--line); background:#FFFFFF; box-shadow:0 1px 2px rgba(15,30,45,.04);}
+.og-card:hover{border-color:#A9C2D8; box-shadow:0 12px 26px -18px rgba(22,70,109,.42);}
+.og-card .og-no{font-family:var(--sans); color:var(--brand); border-color:#B9D0E3;}
+.og-card .og-name{font-family:var(--sans); font-weight:700; letter-spacing:.3px; color:var(--ink);}
+.og-card.on{border-color:var(--brand); background:#F5FAFE;
+  box-shadow:inset 0 2px 0 var(--brand), 0 14px 28px -22px rgba(22,70,109,.5);}
+.og-card.on .og-name{color:var(--brand-2);}
+.og-card.on .og-no{background:var(--brand); color:#FFFFFF; border-color:var(--brand);}
+.og-card .og-badge{background:var(--brand); color:#FFFFFF;}
+.tr-card{border-color:var(--line); background:#FFFFFF; box-shadow:0 1px 2px rgba(15,30,45,.04);}
+.tr-card .trc-no{font-family:var(--sans); color:var(--brand);}
+.tr-card .trc-name{font-family:var(--sans); font-weight:700; letter-spacing:.3px; color:var(--ink);}
+.tr-card:hover{border-color:#A9C2D8; box-shadow:0 12px 24px -18px rgba(22,70,109,.42);}
+.tr-card.on{border-color:var(--brand); background:#F5FAFE;
+  box-shadow:inset 0 2px 0 var(--brand), 0 12px 24px -20px rgba(22,70,109,.45);}
+.tr-card.on .trc-name{color:var(--brand-2);}
+.tr-card .trc-on{background:var(--brand); color:#FFFFFF;}
+.tr-card.off{background:repeating-linear-gradient(135deg,#F7F9FB 0 6px,#EEF2F6 6px 12px);}
+.tr-card.off:hover{border-color:var(--line);}
+.sp-card{background:#FFFFFF; border-color:var(--line);}
+.enter-row{border-color:#B9D0E3; background:#F5FAFE; border-radius:14px;}
+.setup-row input{border-color:var(--line-2); background:#FFFFFF;}
+.setup-row input:focus{border-color:var(--brand); box-shadow:0 0 0 3px rgba(30,90,138,.14);}
+.result{background:#FFFFFF; border-color:var(--line);}
+.rank-tbl th{color:#63707E; background:#F4F6F9; border-bottom:1px solid var(--line-2);}
+.rank-tbl tbody tr:hover td{background:rgba(30,90,138,.04);}
+.hero-facts b{color:#CFE6FA;}
+/* ---------- V8-2 补丁三：邸报白纸 + 班子名单卡 ---------- */
+.gazette{background:#FFFFFF; border-color:var(--line);}
+.net-row{background:#FFFFFF; border:1px solid var(--line); border-radius:10px; padding:10px 12px;}
+.net-name{color:var(--ink); font-weight:600;}
+.net-sub{border-top-color:var(--line);}
 </style>
 </head>
 
@@ -42540,11 +42810,26 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.18.47";
+var GAME_VERSION="0.18.48";
 var GAME_BUILD="2026-12-17";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.18.48",date:"2026-12-17",name:"清风桌面",
+   lead:"整套界面换了一副新面孔：冷灰工作台、纯白卡片、一条深靛蓝作主色，旧纸纹与朱红压条退场，朱红只留给红线、警示与纪委。开局页、主界面、干部档案、邸报、班子名单、地图工作台与人物肖像全部按新规范重排，页面进场带一道轻起的过渡。",
+   groups:[
+    {kind:"new",items:[
+      "新视觉体系「政务工作台」：冷灰画布配纯白卡片、发丝分隔线与深靛蓝主色；主操作按钮统一为靛蓝，朱红只作警示语义。",
+      "开局页重排：标题台换冷调深蓝，四步牌、起点阶梯、六张身份牌、七张来路牌与右侧履历草稿统一为白底蓝线，选中态改靛蓝高亮。",
+      "干部档案与人物肖像更新：肖像底色改为冷灰蓝渐变与白框，制服衬衫提亮；班子名单改为逐人白底卡片，肖像、职务、单位一屏可读。",
+      "邸报改为纯白报面，保留宋体报头；页签、空态、滚动条与焦点描边统一重做。",
+      "动效层：主栏卡片进场 240ms 轻起、侧栏与子页淡入，尊重系统「减少动态效果」设置。"
+    ]},
+    {kind:"tune",items:[
+      "去掉纸面底纹与顶栏红色压条；全站滚动条改细灰。",
+      "地图外框、工具条与图例随新配色统一，地图内容不受影响。"
+    ]}
+   ]},
   {v:"0.18.47",date:"2026-12-17",name:"真山真水",
    lead:"全国地图整个推倒重做：海岸线与岛链取自真实自然地理数据，陆地上压了高程山体晕渲，五大湖泊与三十六段河流按真实水系落笔；十个虚构省的省界按山河走向重划。地图第一次能放大、拖动、搜索定位，还能在经济、人口、地形、资源、设施五张图层之间切换。",
    groups:[
@@ -50655,7 +50940,7 @@ function portraitHtml(d,opt){
      性别只换发的形状，年龄只在鬓角与颅顶提一缕灰，等级与路线全部交给制服去说
      （肩章星数、翻领滚色、胸徽、制服深浅）。 */
   var sil=POR_SKIN, silSh=POR_SKIN_SH, silHi=POR_HAIR_GREY, hr=POR_HAIR;
-  var shirt="#F2EFE6", shirtSh="#DAD4C4";
+  var shirt="#F7FAFC", shirtSh="#D6DEE7";
 
   /* --- 制服：主体 + 肩缝暗部 + 衬衫领 + 翻领滚色 + 领带 + 肩章 + 胸徽 --- */
   var jacket='<path d="M6 170 C6 126 26 104 46.4 97 Q66 108 85.6 97 C106 104 126 126 126 170 Z" fill="'+sh[0]+'"/>'
@@ -50710,12 +50995,12 @@ function portraitHtml(d,opt){
   var svg='<svg viewBox="0 0 132 172" role="img" aria-label="'
     +esc(grade+(female?"女":"男")+"干部制服档案剪影")+'">'
     +'<defs><linearGradient id="'+uid+'bg" x1="0" y1="0" x2="0" y2="1">'
-      +'<stop offset="0" stop-color="#E8E5DA"/><stop offset="1" stop-color="#CBD0CE"/></linearGradient>'
+      +'<stop offset="0" stop-color="#E4ECF4"/><stop offset="1" stop-color="#C4D3E3"/></linearGradient>'
       +'<clipPath id="'+uid+'c"><rect x="1" y="1" width="130" height="170" rx="10"/></clipPath></defs>'
-    +'<rect x="1" y="1" width="130" height="170" rx="10" fill="#FCFAF3" stroke="#DED6C2"/>'
+    +'<rect x="1" y="1" width="130" height="170" rx="10" fill="#FFFFFF" stroke="#DCE4EC"/>'
     +'<g clip-path="url(#'+uid+'c)">'
       +'<rect x="1" y="1" width="130" height="170" fill="url(#'+uid+'bg)"/>'
-      +'<ellipse cx="66" cy="70" rx="52" ry="46" fill="#EFEDE4" opacity=".5"/>'
+      +'<ellipse cx="66" cy="70" rx="52" ry="46" fill="#FFFFFF" opacity=".55"/>'
       +head+body
     +'</g></svg>';
   if(opt.raw)return svg;
@@ -73735,7 +74020,7 @@ function debugCheckTrendLayer(){
   }
 
   function uniformSvg(u) {
-    var sh = u.sh, shirt = "#F2EFE6", shirtSh = "#DAD4C4";
+    var sh = u.sh, shirt = "#F7FAFC", shirtSh = "#D6DEE7";
     var jacket = '<path d="M6 170 C6 126 26 104 46.4 97 Q66 108 85.6 97 C106 104 126 126 126 170 Z" fill="' + sh[0] + '"/>'
       + '<path d="M6 170 C6 126 26 104 46.4 97 Q40 112 33 128 L20 170 Z" fill="' + sh[1] + '" opacity=".55"/>'
       + '<path d="M126 170 C126 126 106 104 85.6 97 Q92 112 99 128 L112 170 Z" fill="' + sh[1] + '" opacity=".38"/>';
@@ -73811,7 +74096,7 @@ function debugCheckTrendLayer(){
       var ex = 66 + dx, ey = 58.6;
       var tilt = (pr.eye.tilt || 0) * (dx < 0 ? -1 : 1) * .55;
       out += '<g transform="translate(' + ex + ',' + ey + ') rotate(' + tilt.toFixed(2) + ')">';
-      out += '<ellipse cx="0" cy="0" rx="' + pr.eye.rx + '" ry="' + pr.eye.ry + '" fill="#F4F0E6" stroke="' + skin.ln + '" stroke-width=".5"/>';
+      out += '<ellipse cx="0" cy="0" rx="' + pr.eye.rx + '" ry="' + pr.eye.ry + '" fill="#FFFFFF" stroke="' + skin.ln + '" stroke-width=".5"/>';
       out += '<circle cx="' + pr.gaze.dx.toFixed(2) + '" cy="' + pr.gaze.dy.toFixed(2) + '" r="1.3" fill="#2E2A26"/>';
       out += '<path d="M' + (-pr.eye.rx - .4) + ' ' + (-pr.eye.ry * (1 - lid)).toFixed(2) + ' Q0 ' + (-pr.eye.ry - 1.1) + ' ' + (pr.eye.rx + .4) + ' ' + (-pr.eye.ry * (1 - lid)).toFixed(2) + '" fill="none" stroke="#3A332C" stroke-width="1.1" stroke-linecap="round"/>';
       out += '<path d="M' + (-pr.eye.rx - .3) + ' ' + (pr.eye.ry * .9).toFixed(2) + ' Q0 ' + (pr.eye.ry + .5) + ' ' + (pr.eye.rx + .3) + ' ' + (pr.eye.ry * .9).toFixed(2) + '" fill="none" stroke="' + skin.ln + '" stroke-width=".6" opacity=".7"/>';
@@ -73879,14 +74164,14 @@ function debugCheckTrendLayer(){
     var svg = '<svg viewBox="0 0 132 172" role="img" aria-label="' + esc((n.name || "") + " " + grade + " 档案画像") + '">'
       + '<defs>'
       + '<linearGradient id="' + uid + 'bg" x1="0" y1="0" x2="0" y2="1">'
-      + '<stop offset="0" stop-color="#E9E5D8"/><stop offset="1" stop-color="#CDD2CF"/></linearGradient>'
+      + '<stop offset="0" stop-color="#E6EDF5"/><stop offset="1" stop-color="#C7D5E4"/></linearGradient>'
       + '<clipPath id="' + uid + 'c"><rect x="1" y="1" width="130" height="170" rx="' + (mat === "archival" ? 3 : 8) + '"/></clipPath>'
       + mat2.defs
       + '</defs>'
-      + '<rect x="1" y="1" width="130" height="170" rx="' + (mat === "archival" ? 3 : 8) + '" fill="#FCFAF3" stroke="#DED6C2"/>'
+      + '<rect x="1" y="1" width="130" height="170" rx="' + (mat === "archival" ? 3 : 8) + '" fill="#FFFFFF" stroke="#DCE4EC"/>'
       + '<g clip-path="url(#' + uid + 'c)">'
       + '<rect x="1" y="1" width="130" height="170" fill="url(#' + uid + 'bg)"/>'
-      + '<ellipse cx="66" cy="70" rx="52" ry="46" fill="#EFEDE4" opacity=".5"/>'
+      + '<ellipse cx="66" cy="70" rx="52" ry="46" fill="#FFFFFF" opacity=".55"/>'
       + (mat !== "modern" ? '<g filter="url(#' + uid + 'f)">' : '<g>')
       + body + headG
       + '</g>'
