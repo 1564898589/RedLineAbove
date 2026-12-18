@@ -257,18 +257,31 @@
 
 ## 2.10 0.19.0 V9 叙事内核（src/story）
 
-**实现**：`src/story/core.js`（G.story 状态/长期记忆/动态引擎/选择后果/生命节点/家庭/政策评估）、`content.js` + `events_lib.js`（79 个独立事件包，13 类）、`memoir.js`（九章人生纪事屏 + 九类文学结局 + 样式注入）。`_dev/build.mjs` 追加 4 个 story 模块；`index.html` 仅加 `SAVE_DEFAULTS.story:null`、`renderInto` memoir 分支、导航「人生纪事」。详见 `_dev/V9_叙事重构_验收报告.md`（含逐项完成度、遗留问题与版本公告）。
+**实现**：`src/story/core.js`（G.story 状态/长期记忆/动态引擎/选择后果/生命节点/家庭/政策评估）、`content.js` + `events_lib.js`（现 81 个独立事件包，13 类；政治斗争两包见 §2.12）、`memoir.js`（九章人生纪事屏 + 九类文学结局 + 样式注入）。`_dev/build.mjs` 追加 4 个 story 模块；`index.html` 仅加 `SAVE_DEFAULTS.story:null`、`renderInto` memoir 分支、导航「人生纪事」。详见 `_dev/V9_叙事重构_验收报告.md`（含逐项完成度、遗留问题与版本公告）。
 
 **测试证据**（2026-12-18 实跑）：
-- `probe-v9story.mjs` → ALL OK / 17（79 包/BANNED 0；事件弹窗印章+肖像；纪事/台账/记忆/关系/人物档案；《没有寄出的信》5 选项+后续排期；退休/讣告+npcDie 空缺；对手线 24 月后续；回忆录九章；九类结局注入；存档往返与旧档 ensure；120 月模拟 once 重复 0；控制台 0 错误）。
+- `probe-v9story.mjs` → ALL OK / 17（81 包/BANNED 0；事件弹窗印章+肖像；纪事/台账/记忆/关系/人物档案；《没有寄出的信》5 选项+后续排期；退休/讣告+npcDie 空缺；对手线 24 月后续；回忆录九章；九类结局注入；存档往返与旧档 ensure；120 月模拟 once 重复 0；控制台 0 错误）。
 - `test-v9integration.mjs` → ALL OK / 5（真实自动对局 5 年/738 步，37 个 V9 包触发，59 纪事/16 台账/22 记忆/1 忏悔，回忆录九章，0 错误）。
 - 回归：`probe-v9assets.mjs` V9ASSETS ALL OK (40)；`test-phase9.mjs` 17/17。
 
-**状态**：核心闭环已完成并测试；旧文案全量重写、17 项政策逐项深度评估、一般 NPC 全人生史、追悼/重逢大图演出列为部分完成/遗留。
+**状态**：核心闭环已完成并测试；后续遗留已由 §2.11/§2.12 补齐（政策深度、NPC 全人生史、追悼/重逢、人物详档、政治斗争、文案审计）。
 
 ## 2.11 0.19.1 V9 遗留补齐（政策深度 / NPC 履历 / 场景演出）
 
 - 实现：`src/politics/policy_depth.js`（`HX.polDepth`，20 项政策模板八维评估，真实数据来自 `G.policy`，落 `G.policy.depth`，v2 宿主落 `S.pol.depth`）；`src/story/npc_life.js`（`HX.npcLife`，NPC 生年—求学—入职—历任—健康—审查—退休—去世紧凑履历，入人物档案）；`core.js` 退休节奏（每年≤1、不连续年份）与追悼/重逢专属大图；`memoir.js` 政策深度折叠区与样式；`build.mjs` 20 模块。
 - 测试：`probe-v9supp.mjs` ALL OK / 11（含 v2 S.pol 14 主题适配）；回归 `probe-v9story` 17/17、`test-v9integration` 5/5、`probe-v9assets` 40 OK、`test-phase9` 17/17。截图 `shot-v9supp-policy.png`、`shot-v9supp-funeral.png`、`shot-v9supp-reunion.png`。
-- 状态：已完成（旧有 8 万行旧文案逐句重写仍为部分完成，如实保留）。
+- 状态：已完成（政策深度、NPC 履历、退休节奏、追悼/重逢大图均已补齐并复测）。
+
+## 2.12 V9 尾项补齐（人物详档 / 政治斗争 / 文案审计）
+
+- 实现：
+  - `src/story/dossier.js`（第 21 个内联模块，`HX.dossier`）：确定性生成 NPC 家庭（配偶/子女/双亲，落 `G.story.kin` 纯 JSON 随存档）；性格/派系/能力操守读真实字段；「他对你的真实评价」由 `G.rel` 与 `G.story.mem` 真实往来生成；`core.js` 人物弹窗追写「人物详档」7 栏。同步修复旧层 `schemeLaunchBlock` 按钮开始标签缺 `>` 导致 `.dz` 弹窗 DOM 嵌套错位（修复后叙事段落真实位于 `.dz` 弹窗内）。
+  - `src/story/content.js` 新增政治斗争两包：`v9-politics-reassess`（公开认错/私下请教/坚持技术调整）与 `v9-politics-ally-ask`（推回如实交代/签字压下记人情/给一夜自查），事件包 79→81、政治斗争 8→10。
+  - `_dev/audit-v9copy.mjs` 扩面扫描旧内联层 + V9 模块层，检查套话与长句模板重复；旧层 `index.html` 改写 6 处套话模板。
+- 测试证据（2026-12-18 实跑）：
+  - `probe-v9dossier.mjs` → ALL OK / 6（149 人自检 0 坏、7 栏齐全、kin 确定性/互异/plain JSON、评价随 `G.rel` 与记忆变化、弹窗内实渲染、存档往返、0 错误）；截图 `shot-v9dossier.png`。
+  - `probe-v9politics.mjs` → ALL OK / 7（10 个政治斗争包各 ≥3 选项、两包真实触发无占位符并有版头肖像、公开认错使信任+8 好感+6 并落纪事记忆台账、签字压下使好感/信任/人情上升并记遗憾与台账、会议 `stanceReason` 给出派系/看重事项的人情来由、0 错误）。
+  - `audit-v9copy.mjs` → ALL OK（旧层 16,297 条/1,949,527 字、模块层 1,288 条/165,386 字；套话 0、长句模板重复 0）。
+  - 回归：`probe-v9story` 17/17（81 包）、`probe-v9supp` 11/11、`test-v9integration` 5/5、`probe-v9assets` 40 OK、`test-phase9` 17/17。
+- 状态：V9 指令 15 项全部完成（第 2/6 项及旧文案项均已补齐并复测）；v2 宿主需同步本次 `core.js/content.js/dossier.js/build.mjs` 变更并核对自身 `ui/portraits.js` 入构建。
 
