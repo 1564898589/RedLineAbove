@@ -202,12 +202,15 @@ var HX_GD = (function () {
   }
 
   /* ---------- 层级取数与父级多边形 ---------- */
-  function staticItems(d, k, city, county) {
+  function staticItems(d, k, city, county, town) {
     if (d === 1) return citiesOfProvince(k);
     if (d === 2) return countiesOfCity(k, city);
-    return townsOfCounty(k, city, county);
+    if (d === 3) return townsOfCounty(k, city, county);
+    /* 0.18.55 全量村级：乡级再往下一级是该乡镇的村（社区），由 HX.village 全量生成 */
+    var V = (typeof window !== "undefined" && window.HX && window.HX.village) ? window.HX.village : null;
+    return V ? V.itemsFor(k, city, county, town) : [];
   }
-  function parentOf(d, k, city, county) {
+  function parentOf(d, k, city, county, town) {
     if (d === 1) {
       var pr = GEO_PROVS.filter(function (x) { return x.k === k; })[0];
       var best = null, ba = -1;
@@ -217,25 +220,26 @@ var HX_GD = (function () {
       });
       return best || null;
     }
-    var up, name = d === 2 ? city : county;
+    var up, name = d === 2 ? city : (d === 3 ? county : town);
     if (d === 2) up = geoCells(1, k, null, null);
-    else up = geoCells(2, k, city, null);
+    else if (d === 3) up = geoCells(2, k, city, null);
+    else up = geoCells(3, k, city, county, null);
     for (var i = 0; i < up.length; i++) if (up[i].t.n === name) return up[i].pts;
     return null;
   }
-  function geoCells(d, k, city, county) {
-    var key = "g|" + d + "|" + k + "|" + (city || "") + "|" + (county || "");
+  function geoCells(d, k, city, county, town) {
+    var key = "g|" + d + "|" + k + "|" + (city || "") + "|" + (county || "") + (d === 4 ? "|" + (town || "") : "");
     if (CACHE[key]) return CACHE[key];
-    var items = staticItems(d, k, city, county).slice();
-    var parent = parentOf(d, k, city, county);
+    var items = staticItems(d, k, city, county, town).slice();
+    var parent = parentOf(d, k, city, county, town);
     if (!parent || !items.length) { CACHE[key] = []; return []; }
-    var seed = "gd|" + d + "|" + k + "|" + (city || "") + "|" + (county || "") + "|" + items.map(function (e) { return e.n; }).join(",");
+    var seed = "gd|" + d + "|" + k + "|" + (city || "") + "|" + (county || "") + "|" + (d === 4 ? (town || "") + "|" : "") + items.map(function (e) { return e.n; }).join(",");
     var anchor = null, ai = 0;
     if (d === 1) {
       for (var i = 0; i < items.length; i++) if (isProvincialCapital(items[i].n)) { ai = i; break; }
       var pr = GEO_PROVS.filter(function (x) { return x.k === k; })[0];
       anchor = pr ? (pr.dot || pr.label) : null;
-    } else if (d === 3) {
+    } else if (d >= 3) {
       for (var j = 0; j < items.length; j++) if (items[j].seat) { ai = j; break; }
     }
     if (ai > 0) { var tmp = items[0]; items[0] = items[ai]; items[ai] = tmp; }
@@ -244,8 +248,8 @@ var HX_GD = (function () {
     return cells;
   }
   /* 给当前这一层配上活数据（GDP/人口按当前年份），并补上地名标记 */
-  function cells(d, k, city, county, items) {
-    var g = geoCells(d, k, city, county);
+  function cells(d, k, city, county, items, town) {
+    var g = geoCells(d, k, city, county, town);
     items = items || [];
     var mp = 0, np = 0, npop = 0;
     items.forEach(function (e) {
@@ -259,7 +263,7 @@ var HX_GD = (function () {
       for (var i = 0; i < items.length; i++) if (items[i].n === c.t.n) { live = items[i]; break; }
       var src = live || c.t;
       var pc = src.pop > 0 ? src.gdp / src.pop : 0;
-      var tag = (live && live.tag) || "";
+      var tag = (live && live.tag) || src.tag || "";
       if (!tag && d === 1 && isProvincialCapital(src.n)) tag = "省会";
       if (!tag && d === 3 && src.seat) tag = "城关";
       var t = {
@@ -277,10 +281,10 @@ var HX_GD = (function () {
     if (!G || !G.juris || ctx.pick) return;
     var site = (typeof projGeoSite === "function") ? projGeoSite() : null;
     var pn = (typeof projActiveCount === "function") ? projActiveCount() : 0;
-    var target = site ? (d === 1 ? site.city : (d === 2 ? site.county : site.town)) : null;
+    var target = site ? (d === 1 ? site.city : (d === 2 ? site.county : (d === 3 ? site.town : null))) : null;
     cs.forEach(function (c) {
       if (target && pn && c.t.n === target) c.t.projN = pn;
-      if (typeof hxFacRoster === "function" && typeof hxFacSame === "function") {
+      if (d <= 3 && typeof hxFacRoster === "function" && typeof hxFacSame === "function") {
         var u = { k: ctx.k, city: d === 1 ? c.t.n : ctx.city, county: d === 2 ? c.t.n : (d === 3 ? ctx.county : null), town: d === 3 ? c.t.n : null };
         try {
           var ro = hxFacRoster(u).length, done = 0, ing = 0;
@@ -469,7 +473,7 @@ var HX_GD = (function () {
       var ax = an[idx][0], ay = an[idx][1];
       var r = new RNG(strHash("urb|" + d + "|" + c.t.n));
       var ar = Math.sqrt(Math.max(Math.abs(polyArea(c.pts)), 1e-6)) * s;
-      var br = clp(ar * (d === 1 ? 0.16 : (d === 2 ? 0.2 : 0.22)), 4.2, d === 1 ? 22 : (d === 2 ? 14 : 11));
+      var br = clp(ar * (d === 1 ? 0.16 : (d === 2 ? 0.2 : (d === 3 ? 0.22 : 0.19))), 4.2, d === 1 ? 22 : (d === 2 ? 14 : (d === 3 ? 11 : 8)));
       var cap = d === 1 && (c.t.tag === "省会" || isProvincialCapital(c.t.n));
       if (cap) br = Math.min(br * 1.25, 26);
       blobR.push(br);
@@ -481,10 +485,10 @@ var HX_GD = (function () {
       }
       var bd = "M" + pp[0] + "L" + pp.slice(1).join("L") + "Z";
       var st = "";
-      if (d === 3 || (d === 2 && c.t.seat) || (d === 1 && cap)) {
+      if (d === 3 || (d === 4 && c.t.seat) || (d === 2 && c.t.seat) || (d === 1 && cap)) {
         var sr = br * 0.78, sl = [];
         var ang = r.next() * Math.PI, ca = Math.cos(ang), sa = Math.sin(ang);
-        var cnt = d === 3 ? 2 : (d === 2 ? 3 : 4);
+        var cnt = d === 3 ? 2 : (d === 4 ? 1 : (d === 2 ? 3 : 4));
         for (k = 0; k < cnt; k++) {
           var off = (k - (cnt - 1) / 2) * sr * 0.42;
           var len = sr * (0.62 + r.next() * 0.28);
@@ -501,6 +505,7 @@ var HX_GD = (function () {
         if (cap) sy = '<circle class="gd-sym-pin" r="7"/><circle class="gd-sym-pin in" r="5"/><path class="gd-star" d="' + starPath(3.5, 1.45) + '"/>';
         else sy = '<circle class="gd-sym-city" r="4.4"/><circle class="gd-sym-dot" r="1.7"/>';
       } else if (d === 2) sy = '<circle class="gd-sym-cty" r="3.7"/><circle class="gd-sym-dot" r="1.4"/>';
+      else if (d === 4) sy = c.t.seat ? '<circle class="gd-sym-vil" r="3.1"/><circle class="gd-sym-dot" r="1.2"/>' : '<circle class="gd-sym-vil dot" r="1.5"/>';
       else sy = c.t.seat ? '<circle class="gd-sym-town" r="3.6"/><circle class="gd-sym-dot" r="1.5"/>' : '<circle class="gd-sym-town dot" r="1.8"/>';
       syms.push('<g class="gd-symg" data-mx="' + r2(ax) + '" data-my="' + r2(ay) + '" transform="translate(' + r2(ax) + ',' + r2(ay) + ') scale(' + inv + ')">' + sy + '</g>');
     });
@@ -538,12 +543,20 @@ var HX_GD = (function () {
       });
       roads = '<path class="gd-road-case" vector-effect="non-scaling-stroke" d="' + rd + '"/><path class="gd-road d' + d + '" vector-effect="non-scaling-stroke" d="' + rd + '"/>';
     }
-    /* 聚落点：市层零星、县层每镇若干，放大以后带村名 */
-    if (d >= 2) {
+    /* 聚落点：市层零星、县层每镇若干（0.18.55 起写 HX.village 里该镇真实的村名），放大以后带村名 */
+    if (d >= 2 && d !== 4) {
+      var VM = (typeof window !== "undefined" && window.HX && window.HX.village) ? window.HX.village : null;
       cs.forEach(function (c, idx) {
         var ax = an[idx][0], ay = an[idx][1];
         var r = new RNG(strHash("vil|" + d + "|" + c.t.n));
         var want = d === 3 ? clp(Math.round(3 + c.t.popRatio * 3), 3, 8) : (c.t.popRatio > 1.0 ? 2 : 1);
+        var realV = null;
+        if (d === 3 && VM) {
+          try {
+            var vt = VM.forTown(ctx.k, ctx.city, ctx.county, c.t.n);
+            if (vt && vt.list && vt.list.length) realV = vt.list;
+          } catch (eV) { }
+        }
         var bb = polyBBox(c.pts), got = [], tries = 0;
         var minEdge = 5.5 * U, minAnch = blobR[idx] * U + 7 * U, minSep = 13 * U;
         while (got.length < want && tries++ < 90) {
@@ -559,9 +572,10 @@ var HX_GD = (function () {
           }
           if (!ok) continue;
           got.push([x, y]);
+          var vn = realV ? realV[got.length - 1].n : vilName(r);
           vils.push('<g class="gd-vilg" data-mx="' + r2(x) + '" data-my="' + r2(y) + '" transform="translate(' + r2(x) + ',' + r2(y) + ') scale(' + inv + ')">'
             + '<circle class="gd-vil-dot" r="1.7"/>'
-            + '<text class="gd-vil-lbl" x="4" y="3" style="display:none">' + esc(vilName(r)) + '</text></g>');
+            + '<text class="gd-vil-lbl" x="4" y="3" style="display:none">' + esc(vn) + '</text></g>');
         }
       });
     }
@@ -584,7 +598,7 @@ var HX_GD = (function () {
     return subs;
   }
   function labelMetrics(ctx) {
-    if (ctx.d === 3) return { name: 11.8, sub: 8.8, sep: "·", gap: 12, top: 3.2, subY: 16.5 };
+    if (ctx.d >= 3) return { name: 11.8, sub: 8.8, sep: "·", gap: 12, top: 3.2, subY: 16.5 };
     return { name: 13.5, sub: 10, sep: " · ", gap: 14, top: 3.5, subY: 18.5 };
   }
   function placeLabels(cs, ctx, s) {
@@ -594,7 +608,7 @@ var HX_GD = (function () {
       { x: 12, y: H - 48, w: 154, h: 42 }     /* 比例尺 */
     ];
     /* 各地块中心符号先占位，标注不压别人的城标 */
-    var symR = ctx.d === 3 ? 7 : 9;
+    var symR = ctx.d >= 3 ? 7 : 9;
     cs.forEach(function (c) {
       var ax = (c.cx - CUR.cx) * s + W / 2, ay = (c.cy - CUR.cy) * s + H / 2;
       obst.push({ x: ax - symR, y: ay - symR, w: symR * 2, h: symR * 2, wgt: 2.2 });
@@ -688,10 +702,11 @@ var HX_GD = (function () {
     return sb.join("");
   }
 
-  /* ---------- 邻域：这一层的同级邻居（市层邻市 / 县层邻县） ---------- */
+  /* ---------- 邻域：这一层的同级邻居（市层邻市 / 县层邻县 / 乡层邻乡） ---------- */
   function siblingCells(ctx) {
     if (ctx.d === 2) return geoCells(1, ctx.k, null, null).filter(function (c) { return c.t.n !== ctx.city; });
     if (ctx.d === 3) return geoCells(2, ctx.k, ctx.city, null).filter(function (c) { return c.t.n !== ctx.county; });
+    if (ctx.d === 4) return geoCells(3, ctx.k, ctx.city, ctx.county, null).filter(function (c) { return c.t.n !== ctx.town; });
     return [];
   }
 
@@ -840,11 +855,11 @@ var HX_GD = (function () {
   /* ---------- 主入口：返回 {html, legend, cells, projN, facN} ---------- */
   function render(opts) {
     opts = opts || {};
-    var ctx = { k: opts.k, city: opts.city || null, county: opts.county || null, d: opts.d || 1, fn: opts.fn || "", sel: opts.sel || "", pick: !!opts.pick, items: opts.items || [] };
-    var cs = cells(ctx.d, ctx.k, ctx.city, ctx.county, ctx.items);
+    var ctx = { k: opts.k, city: opts.city || null, county: opts.county || null, town: opts.town || null, d: opts.d || 1, fn: opts.fn || "", sel: opts.sel || "", pick: !!opts.pick, items: opts.items || [] };
+    var cs = cells(ctx.d, ctx.k, ctx.city, ctx.county, ctx.items, ctx.town);
     if (!cs.length) return { html: '<div class="empty">这一级还没有可画的地方。</div>', legend: "", cells: [], projN: 0, facN: 0 };
     decorate(cs, ctx.d, ctx);
-    var par = parentOf(ctx.d, ctx.k, ctx.city, ctx.county);
+    var par = parentOf(ctx.d, ctx.k, ctx.city, ctx.county, ctx.town);
     if (!par || par.length < 3) return { html: '<div class="empty">这块地方找不到地域底图。</div>', legend: "", cells: cs, projN: 0, facN: 0 };
     var pb = polyBBox(par), pcx = (pb.x0 + pb.x1) / 2, pcy = (pb.y0 + pb.y1) / 2;
     var padK = ctx.d >= 2 ? 0.08 : 0.12, padC = ctx.d >= 2 ? 4 : 6;
@@ -859,7 +874,7 @@ var HX_GD = (function () {
     var geo = (typeof GEO_BASE !== "undefined" && GEO_BASE) || { W: 960, H: 1034, rivers: [], lakes: [] };
     /* 地形栅格：覆盖整个视窗的世界矩形，按父级缓存 */
     var vx0 = pcx - (W / 2) / s, vy0 = pcy - (H / 2) / s, vw = W / s, vh = H / s;
-    var trKey = ctx.d + "|" + ctx.k + "|" + (ctx.city || "") + "|" + (ctx.county || "");
+    var trKey = ctx.d + "|" + ctx.k + "|" + (ctx.city || "") + "|" + (ctx.county || "") + (ctx.d === 4 ? "|" + (ctx.town || "") : "");
     var tr = terrainRaster(trKey, vx0, vy0, vw, vh);
     var hillImg = tr
       ? '<image class="mp-hill" href="' + tr.url + '" x="' + r2(vx0) + '" y="' + r2(vy0) + '" width="' + r2(vw) + '" height="' + r2(vh) + '" preserveAspectRatio="none"/>'

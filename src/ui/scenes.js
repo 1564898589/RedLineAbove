@@ -71,8 +71,8 @@
   }
   function regionBanner(sel) {
     var id = forRegion(sel);
-    var nm = (sel && (sel.town || sel.county || sel.city)) || "";
-    var unit = !sel || !sel.d ? "全国" : (sel.d >= 3 ? "乡镇（街道）" : sel.d === 2 ? "县（区）" : "地市");
+    var nm = (sel && (sel.village || sel.town || sel.county || sel.city)) || "";
+    var unit = !sel || !sel.d ? "全国" : (sel.d >= 4 ? "村（社区）" : (sel.d >= 3 ? "乡镇（街道）" : (sel.d === 2 ? "县（区）" : "地市")));
     return banner(id, { t: nm || (byId(id) ? byId(id).tags[0] : ""), s: unit + " · 实景索引", h: 170 });
   }
 

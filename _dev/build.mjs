@@ -16,6 +16,7 @@ const MODULES = [
   "data/geo_base.js",
   "data/scenes.js",
   "world/map.js",
+  "world/village.js",
   "world/drill.js",
   "world/transport.js",
   "world/admin.js",

@@ -10,7 +10,7 @@
 > 严禁「基本完成 / 大致完成 / 后续优化 / 已有雏形 / 暂时实现 / 理论上支持」等模糊说法。
 > 没有测试记录支撑的不标「验收通过」。
 >
-> 最后更新：2026-12-18（版本 0.18.54「舆图详绘」）
+> 最后更新：2026-12-18（版本 0.18.55「全量村级」）
 
 ## 一、需求来源索引
 
@@ -26,11 +26,11 @@
 
 | 状态 | 条数 |
 |---|---|
-| 未开始 | 13 |
+| 未开始 | 12 |
 | 开发中 | 10 |
 | 待测试 | 2 |
-| 部分完成 | 23 |
-| 验收通过 | 118 |
+| 部分完成 | 21 |
+| 验收通过 | 121 |
 | 受阻 | 0 |
 | 已批准调整 | 0 |
 | **合计** | **166** |
@@ -64,7 +64,7 @@
 
 | 编号 | 名称 | 原始要求 | 具体功能 | 依赖 | 实现方案 | 验收标准 | 状态 | 代码/文件 | 测试结果 |
 |---|---|---|---|---|---|---|---|---|---|
-| REQ-B01 | 逻辑与展示分离 | 核心逻辑与 UI 展示分离 | 模块放 src/，UI 归 index.html | — | 11 个模块内联构建 | 规则逻辑不写进渲染函数 | 部分完成 | `_dev/build.mjs`、src/* | 构建 11 模块 562.6 KB |
+| REQ-B01 | 逻辑与展示分离 | 核心逻辑与 UI 展示分离 | 模块放 src/，UI 归 index.html | — | 12 个模块内联构建 | 规则逻辑不写进渲染函数 | 部分完成 | `_dev/build.mjs`、src/* | 构建 11 模块 562.6 KB |
 | REQ-B02 | 地图渲染与模拟分离 | 地图渲染与世界模拟分离 | map/drill 与 economy/dynamics 分模块 | — | src/world/map.js、drill.js | 地图模块不写经济状态 | 验收通过 | src/world/map.js、src/world/drill.js | probe-v8map OK |
 | REQ-B03 | 人物行为与叙事分离 | 人物行为与叙事文本分离 | 行为在 dynamics，文本在事件/模板 | — | dynamics.js＋事件文本 | 改文本不改行为 | 部分完成 | src/world/dynamics.js、src/events/chains.js | 代码审查 |
 | REQ-B04 | 统一财政经济人口企业关系 | 统一数据关系 | 省账本/企业/人口共用同一数据结构 | 世界状态 | HX.economy 统一数据 | 同一数据源被各屏读取 | 验收通过 | src/economy/economy.js | test-economy 16/16 |
@@ -82,10 +82,10 @@
 | 编号 | 名称 | 原始要求 | 具体功能 | 依赖 | 实现方案 | 验收标准 | 状态 | 代码/文件 | 测试结果 |
 |---|---|---|---|---|---|---|---|---|---|
 | REQ-C01 | 每区独立数据 | 每个行政区独立数据＋唯一标识 | 省/市/县/乡/村 ID 与上级 ID | — | prov.list / cities / counties / towns | 同类区域状态互不共享 | 部分完成 | index.html、src/world/admin.js、src/world/drill.js | test-phase2 7/7；全量村级未做（REQ-V8-4） |
-| REQ-C02 | 六级层级 | 国家→省→市→县→乡镇→村庄 | 六级隶属关系 | 区划数据 | parentOf / 区划树 | 六级逐级可下钻可反查 | 部分完成 | src/world/drill.js、index.html | probe-v8drill ALL OK；村级 SEE REQ-C05 |
+| REQ-C02 | 六级层级 | 国家→省→市→县→乡镇→村庄 | 六级隶属关系 | 区划数据 | parentOf / 区划树＋0.18.55 第四层下钻（乡镇→村/社区） | 六级逐级可下钻可反查 | 验收通过 | src/world/village.js、src/world/drill.js、src/world/map.js、index.html | probe-v8village ALL OK（TOWN→D4→VPICK→BACK 往返；SWEEP 1,320 乡级全摊村）；probe-v8drill 12 组 ALL OK |
 | REQ-C03 | 地区字段齐全 | 每地区有 ID/上级/名称/位置/人口/经济/产业/财政/基建/建筑/机构/官员/发展/项目/社会 | 省市级字段较全，县乡简化 | 世界状态 | 数据结构见世界状态数据结构.md | 字段在册可取 | 部分完成 | `_dev/世界状态数据结构.md`、index.html | test-phase2 7/7 |
 | REQ-C04 | 省际独立发展 | 不同省独立发展，一省危机不自动复制 | 省级独立账本与危机判定 | 经济引擎 | economy.js 分省结算 | 单省扰动不扩散到其他省 | 验收通过 | src/economy/economy.js | test-economy 16/16（分省独立断言） |
-| REQ-C05 | 村级数据与点集 | 乡镇村庄：独立区划、人口、建筑、道路、公共设施、建设项目、发展状况 | 全量村级点（名称/所属/人口/设施） | 区划数据 | V8-4 计划：drill 生成村级点集 | 每乡镇可列村庄并上地图 | 未开始 | —（计划 src/world/drill.js） | — |
+| REQ-C05 | 村级数据与点集 | 乡镇村庄：独立区划、人口、建筑、道路、公共设施、建设项目、发展状况 | 全量村级点（名称/所属/人口/设施） | 区划数据 | 0.18.55 HX.village 确定性生成（省/市/县/镇名＋乡级底册人口定村数、人口与全部字段），不落存档；建筑以户数/居民点符号/设施表达 | 每乡镇可列村庄并上地图 | 验收通过 | src/world/village.js、src/world/drill.js、src/world/map.js、index.html | probe-v8village ALL OK（SELFTEST ok；DET；SWEEP 1,320 乡级 12,562 村无空无重；D4/VPICK/LAYOUT/BACK/D3NAMES）；shot-v8village 6 图 |
 | REQ-C06 | 国家级汇总 | 建立国家级汇总数据，由各地区合理汇总 | 全国 GDP/人口/财政由省汇总 | 经济引擎 | economy 全国行由省汇总 | 全国值＝各省之和/加权 | 验收通过 | src/economy/economy.js | probe-mapres 断言 8（全国行随省汇总） |
 | REQ-C07 | 本地区建医院不全国同涨 | 一地区建医院不让全国医疗容量同涨 | 设施记在本辖区 | fac | hxFacDoneAt / hxFacMine | 设施归属本辖区 | 验收通过 | index.html | test-fac 17/17 |
 
@@ -146,7 +146,7 @@
 | REQ-M03 | 地图·缩放 | 缩放操作 | 按钮缩放 1×–4×、滚轮朝光标缩放、倍率显示、复位 | 地图引擎 | map.js zoom / wheel | 缩放改 transform，标注反缩放 | 验收通过 | src/world/map.js、src/world/drill.js | probe-v8map 断言 2–3；probe-v8drill 工具条 |
 | REQ-M04 | 地图·拖动 | 拖动平移 | 指针按住拖动平移（下钻图与全国图） | 地图引擎 | pointer down/move/up | 拖动改视图坐标 | 验收通过 | src/world/map.js、src/world/drill.js | probe-v8map 断言 4；probe-v8drill |
 | REQ-M05 | 地图·下钻 | 国→省→市→县→乡镇逐层下钻与返回 | 点击/下钻/面包屑返回 | 区划 | mapSel {k,d,city,county,town} | 每层可下钻可返回，上级在册 | 验收通过 | src/world/drill.js、index.html | probe-v8drill ALL OK、probe-v8map 断言 7、shot-v8drill |
-| REQ-M06 | 地图·道路 | 道路要素（地图上道路网络） | 道路网络节点-边并上图 | 交通网络 | 交通网络普通/快速公路边（省内放射＋省际干道），参与 Dijkstra 通行时间与物流成本；省级下钻叠加在建/已建公路工程 | 道路连城乡镇并影响通行 | 部分完成 | src/world/transport.js（buildBase 公路边、mapOverlaySvg） | probe-v8transport ALL OK；普通公路网未单独成图层绘制，二级以下农村公路缺（REQ-C05） |
+| REQ-M06 | 地图·道路 | 道路要素（地图上道路网络） | 道路网络节点-边并上图 | 交通网络 | 交通网络普通/快速公路边（省内放射＋省际干道），参与 Dijkstra 通行时间与物流成本；省级下钻叠加在建/已建公路工程；0.18.55 村层已有通村道路里程/硬化率（HX.village.roads） | 道路连城乡镇并影响通行 | 部分完成 | src/world/transport.js（buildBase 公路边、mapOverlaySvg）、src/world/village.js | probe-v8transport ALL OK；普通公路网未单独成图层绘制（图上 `.gd-road` 为示意），待 REQ-M06 下一版 |
 | REQ-M07 | 地图·铁路 | 铁路/高铁线路与车站在地图上 | 铁路线路、车站、在建设/运营显示 | 交通网络、项目 | `transport.js`：BASE_RAIL 既有干线（棕虚线）＋线路列表（已建实线/在建虚线）＋两端 `.gd-station` 车站 | 项目建成后线路与车站上图 | 验收通过 | src/world/transport.js、src/world/drill.js、index.html | probe-v8transport：LINE 立项挂线（gd-transport＋building）、CHAIN 竣工通车（gd-tline built＋gd-station）、UI 面板与叠加 ALL OK；shot-v8transport OVERLAY lines 3/built 1/stations 2 |
 | REQ-M08 | 地图·河流 | 河流显示与走向 | 河流 36 条绘制，随缩放 | 自然地理 | geo_base 河流折线＋map.js 层；下钻图水系恒宽描边（vector-effect non-scaling-stroke） | 河流在图上可见 | 验收通过 | src/data/geo_base.js、src/world/map.js、src/world/drill.js | probe-v8map 断言 1（河流 36）；probe-v8drill ELEM（rivNS 河流 72 条恒宽） |
 | REQ-M09 | 地图·城市标记 | 城市/省会/城关标记 | 省会标记、城关标记、你在这里 | 区划 | map.js/drill.js 标注层；0.18.54 分级城标＋贪心避让（邻格标注/城标/比例尺/指北针/图框） | 标注随层级出现且不跑位 | 验收通过 | src/world/drill.js、src/world/map.js | probe-v8drill ELEM（11 标注互不重叠 mx 0、不压指北针/比例尺 ovN 0/ovS 0、缩放后字号不胀）；shot-v8drill |
@@ -162,7 +162,7 @@
 | REQ-M19 | 建设项目七阶段 | 立项/选址/预算/审批/资金/施工/完工/运营 | 项目全生命周期与分类 | 财政 | projects[]＋projaward | 各阶段状态可推进、可查 | 验收通过 | index.html | test-projaward 19/19 |
 | REQ-M20 | 项目完工上图并起作用 | 完成后真实显示在地图上；医院/学校/道路/工业园/住宅/水利有实际作用 | 完工计入辖区家当并给数值效果 | fac、drill | hxFacDoneAt＋fac 效果 | 完工后家当变、地图角标变 | 验收通过 | index.html、src/world/drill.js | test-fac 17/17、probe-v8drill |
 | REQ-M21 | 线性工程生命周期 | V8-4 线性工程（铁路/公路）从审批到运营 | 审批/预算/施工进度/开通运营 | 项目、交通 | `attachProject`（rail→hsr、hwy→expr，自动选改善走廊）＋既有项目卡流程＋`onProjectDone` 接入路网 | 铁路案例 11 环联测通过 | 验收通过 | src/world/transport.js、index.html（projNew/finishProject 挂钩） | probe-v8transport：立项/概算/投资进度/projAct 扣款/竣工/线路/车站/接入/通行时间/物流成本/沿线经济/财政考核逐环断言 ALL OK；发包审批既有 test-projaward 19/19 |
-| REQ-M22 | 城市规划与农村差异 | 城市与农村地图表现和发展逻辑不同 | 城/镇/乡/村不同设施与底色 | 下钻、fac | 下钻分四级、设施按层级换图；0.18.54 建成区城廓街巷＋乡村聚落（d3 每镇 3–8 个、d2 每县 1–2 个，放大 ≥1.5× 显村名） | 城乡层面表现明显不同 | 部分完成 | src/world/drill.js、src/ui/scenes.js | probe-v8drill ELEM（d3 聚落 60 点，放大全显 vshow 60、复位隐藏 vback 0）；shot-v8drill（d3/d3-zoom）；村级缺（REQ-C05） |
+| REQ-M22 | 城市规划与农村差异 | 城市与农村地图表现和发展逻辑不同 | 城/镇/乡/村不同设施与底色 | 下钻、fac | 下钻分五级（d0–d4）、设施按层级换图；0.18.54 城廓街巷＋乡村聚落；0.18.55 村层虚线轮廓小聚落＋社区/村两套设施与产业口径 | 城乡层面表现明显不同 | 验收通过 | src/world/drill.js、src/world/village.js、src/ui/scenes.js | probe-v8drill ELEM；probe-v8village D4（urb 10/sym 10/street 1/roadD4 1/vilDot 0）、SWEEP 镇/乡/街道＋社区/村分立；shot-v8village |
 | REQ-M23 | 地图·舆图详绘 | 下钻地图要像真地图：地形、路网、城廓、聚落、图饰齐全（用户 0.18.54 指示「地图太简陋，真实一点、丰富一点」） | 地形底图（分层设色＋晕渲＋8 档等高线）、建成区城廓与街巷、同层路网示意线、四级城标、乡村聚落、邻域虚线界与邻名、比例尺与指北针、标注贪心避让 | 自然地理、区划 | drill.js 渲染层重写（terrainRaster/overlayParts/placeLabels/furnHtml/siblingCells），同父级栅格缓存 ≤20 条，恒宽描边 | 三层（经济/人口/地形）均见上述要素；标注不压图饰；村名放大显示、邻名不随缩放胀大 | 验收通过 | src/world/drill.js、index.html（样式 .gd-urban/.gd-street/.gd-road/.gd-sym-*/.gd-vil-*/.gd-furn/.gd-scale-*/.gd-north-*） | probe-v8drill 12 组 ALL OK（ELEM：urb 10/sym 10/street 10/road 1/roadCase 1/vil 60/hillJpg/rivNS/mx 0/ovN 0/ovS 0/ch 21→22/vshow 60）；shot-v8drill 7 图（d1/d2/d3/d3-zoom/terrain/mobile/pick） |
 
 ### 3.8 财政·事件·叙事（SRC-01 §九）
@@ -238,7 +238,7 @@
 | REQ-V8-1 | 真实地理底图与地图引擎 | 推倒重做地图：真实底图＋引擎 | 见 REQ-M01..M18 | — | 0.18.47「真山真水」 | probe-v8map 9 组全 OK | 验收通过 | src/data/geo_base.js、src/world/map.js | probe-v8map OK、shot-v8map |
 | REQ-V8-2 | 画风·UI·肖像重做 | 新视觉体系＋动效层 | 见 REQ-U01..U08 | — | 0.18.48「清风桌面」 | 截图验收＋shot-* 全绿 | 验收通过 | index.html 样式表 | shot-screens、shot-start、CSSOM 实测 |
 | REQ-V8-3 | 党政运行与差异化职位 | 任务链＋14 路线本职要务 | 见 REQ-G08/G09 | — | 0.18.49「政务运行」 | probe-v8admin 全 OK | 验收通过 | src/world/admin.js | probe-v8admin ALL OK、shot-v8admin |
-| REQ-V8-4 | 全量辖区＋交通网络＋线性工程 | 省-市-县-乡-村全量；铁路/公路/水运/航空节点-边网络；项目生命周期；铁路案例联动链 | 见 REQ-C05、M06、M07、M16、M21 | 地图、项目、经济 | 0.18.50 真地图下钻＋0.18.52 交通网络与线性工程（111 节点/157 边/六类边）＋0.18.54 舆图详绘（下钻地图写实化） | 联动链测试 11 环（审批/预算/施工/线路/车站/接入/通行时间/物流成本/沿线经济/财政/考核） | 部分完成 | src/world/drill.js、src/world/transport.js | probe-v8drill 12 组 ALL OK（含 ELEM 舆图要素）；probe-v8transport ALL OK；剩余：全量村级（REQ-C05）未做 |
+| REQ-V8-4 | 全量辖区＋交通网络＋线性工程 | 省-市-县-乡-村全量；铁路/公路/水运/航空节点-边网络；项目生命周期；铁路案例联动链 | 见 REQ-C05、M06、M07、M16、M21 | 地图、项目、经济 | 0.18.50 真地图下钻＋0.18.52 交通网络与线性工程（111 节点/157 边/六类边）＋0.18.54 舆图详绘＋0.18.55 全量村级（五级下钻到村/社区） | 联动链测试 11 环（审批/预算/施工/线路/车站/接入/通行时间/物流成本/沿线经济/财政/考核） | 部分完成 | src/world/drill.js、src/world/transport.js、src/world/village.js | probe-v8drill 12 组 ALL OK；probe-v8transport ALL OK；probe-v8village ALL OK；剩余：普通公路网图层（REQ-M06） |
 | REQ-V8-5 | 企业·产业·招商·宏观经济 | 企业全生命周期补充＋招商全流程＋CPI/失业/进出口/投资消费 | 见 REQ-D08..D14 | 经济引擎 | V8-5 计划 | 联动链测试（招商案例） | 部分完成 | src/economy/economy.js（基础已有） | test-economy 16/16 |
 | REQ-V8-6 | 叙事·新闻·派系·NPC | 文案去 AI 腔、多主体新闻、派系深化、NPC 记忆驱动 | 见 REQ-G05/G06、F10/F11 | 事件、派系 | V8-6 计划 | 文案抽检＋套件 | 未开始 | —（基础系统已有） | test-chains 19/19、test-dynamics 18/18 |
 | REQ-V8-7 | 最高权力与制度后果 | 修宪六路线→真实机制（机构权限/人事/财政/监督/交接）；历史结局矩阵 | 制度实改 | 全部 | V8-7 计划 | 修宪案例链测试 | 未开始 | —（修宪屏与选举已有） | test-phase7 11/11（基础） |
@@ -302,11 +302,11 @@
 
 ## 五、未完成需求索引（与 ACCEPTANCE 末章同步）
 
-**未开始（13 条）**：REQ-C05 村级数据与点集；REQ-D08 CPI/通胀；REQ-D09 失业率；REQ-D10 进出口；REQ-D12 外资/合资/并购/撤资；REQ-D13 供应链；REQ-M10 地图·企业定位；REQ-G05 事件文案去 AI 腔；REQ-G06 多主体新闻；REQ-S05 V8-8 全量迁移自检；REQ-V8-6 叙事·新闻·派系·NPC；REQ-V8-7 最高权力与制度后果；REQ-V8-8 收束。
+**未开始（12 条）**：REQ-D08 CPI/通胀；REQ-D09 失业率；REQ-D10 进出口；REQ-D12 外资/合资/并购/撤资；REQ-D13 供应链；REQ-M10 地图·企业定位；REQ-G05 事件文案去 AI 腔；REQ-G06 多主体新闻；REQ-S05 V8-8 全量迁移自检；REQ-V8-6 叙事·新闻·派系·NPC；REQ-V8-7 最高权力与制度后果；REQ-V8-8 收束。
 
 **开发中（10 条）**：REQ-T04 仪表盘文档；REQ-P05 重要人物专属肖像；REQ-P06 普通 NPC 多样不重复；REQ-P08 肖像制作阶段纪律；REQ-V9-01 人物视觉体系；REQ-V10-04 五层验收链；REQ-V10-06 需求↔代码双向追踪；REQ-V10-09 每阶段反向审查 10 问；REQ-V10-14 总控仪表盘文档；REQ-V10-15 最终交付清单。
 （人物肖像相关按 V9 指令第一条保持非「验收通过」；文档类随每次交付补全。）
 
 **待测试（2 条）**：REQ-B05 模块明确接口；REQ-G04 AI 叙事不越权。
 
-**部分完成（23 条）**：REQ-A14 红线10 禁重复 AI 文本；REQ-B01 逻辑与展示分离；REQ-B03 人物行为与叙事分离；REQ-B06 禁模块随意改全局；REQ-C01 每区独立数据；REQ-C02 六级层级；REQ-C03 地区字段齐全；REQ-D11 投资与消费；REQ-D14 招商全流程；REQ-E05 人口迁移；REQ-F10 派系纲领/分裂重组深化；REQ-F11 NPC 记忆驱动深化；REQ-M06 地图·道路；REQ-M22 城市规划与农村差异；REQ-U10 动画与交互动效深化；REQ-P03 NPC 肖像匹配（库容 60 张，三档链）；REQ-V8-4 全量辖区＋交通网络＋线性工程（下钻与交通/铁路联动已完成，村级未做）；REQ-V8-5 企业·产业·招商·宏观经济（基础已有，新增项未开始）；REQ-V9-11 动画与交互；REQ-V9-12b 禁硬编码路径（剩余旧肖像路径走兼容层）；REQ-V10-05 功能验收证据；REQ-V10-08 九阶段依赖顺序；REQ-V10-10 全局联动测试 18 类（第 15 类修宪待 V8-7）。
+**部分完成（21 条）**：REQ-A14 红线10 禁重复 AI 文本；REQ-B01 逻辑与展示分离；REQ-B03 人物行为与叙事分离；REQ-B06 禁模块随意改全局；REQ-C01 每区独立数据；REQ-C03 地区字段齐全；REQ-D11 投资与消费；REQ-D14 招商全流程；REQ-E05 人口迁移；REQ-F10 派系纲领/分裂重组深化；REQ-F11 NPC 记忆驱动深化；REQ-M06 地图·道路；REQ-U10 动画与交互动效深化；REQ-P03 NPC 肖像匹配（库容 60 张，三档链）；REQ-V8-4 全量辖区＋交通网络＋线性工程（下钻与交通/铁路联动已完成，村级未做）；REQ-V8-5 企业·产业·招商·宏观经济（基础已有，新增项未开始）；REQ-V9-11 动画与交互；REQ-V9-12b 禁硬编码路径（剩余旧肖像路径走兼容层）；REQ-V10-05 功能验收证据；REQ-V10-08 九阶段依赖顺序；REQ-V10-10 全局联动测试 18 类（第 15 类修宪待 V8-7）。
