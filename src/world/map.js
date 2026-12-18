@@ -649,10 +649,11 @@ function placeDrillHtml(k){
   var d=drillDepth();
   var city=drillCityOf(k),county=drillCountyOf(k,city),town=drillTownOf(k,city,county);
   var cs=citiesOfProvince(k),cts=countiesOfCity(k,city),ts=townsOfCounty(k,city,county);
-  /* 上面的方块切的是"你现在要点的那一层" */
+  /* 上面的真地图切的是"你现在要点的那一层"（V8-1b：真底图 + 幂图剖分，不再是砖排方块） */
   var target=(d<=2)?{items:cts,fn:"pickDrillCounty",sel:county}
                   :{items:ts,fn:"pickDrillTown",sel:town};
-  var cells=pdCells(target.items);
+  var gr=(window.HX&&HX.drill)?HX.drill.render({k:k,city:city,county:county,d:d,items:target.items,fn:target.fn,sel:target.sel,pick:true}):null;
+  var mapHtml=gr?gr.html:placeMapSvg(pdCells(target.items),target.fn,target.sel);
   var crumbs=[esc((regionByKey(k)||{n:"本省"}).n)];
   crumbs.push('<button class="'+(city?"on":"")+'" onclick="pickDrillCity(\''+esc(city)+'\')">'+esc(city)+'</button>');
   /* 面包屑上已选的一律走"定下来了"的样式，只有最深处那一格是朱线：那才是你要去报到的地方 */
@@ -662,7 +663,7 @@ function placeDrillHtml(k){
     +'<div class="pd-crumb"><span class="pd-cv">'+crumbs.join('<i>›</i>')+'</span>'
       +'<span class="pd-tip">'+(d<=2?'县级起点：点到县（区）为止，报到那天你在县直机关。'
         :'乡级起点：一路点到乡镇（街道），报到那天你就要去那个院子上班。')+'</span></div>'
-    +placeMapSvg(cells,target.fn,target.sel)
+    +mapHtml
     +'<div class="map-legend"><span><i class="lg-tick"></i>压角的这一格 · 报到去处</span>'+pdCapSpan(PD_CAP)+'</div>'
     +mapFileBar((regionByKey(k)||{n:""}).n,"")
     +'<div class="pd-cols">'

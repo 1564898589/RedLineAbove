@@ -1,0 +1,509 @@
+/* ============================================================
+   HX.assets —— 场景视觉资产的唯一取用入口（V9.0）
+   ------------------------------------------------------------
+   · 所有界面取图都走这里：HX.assets.img/banner/forXxx，禁止散落硬编码路径。
+   · 匹配一律按规则（地名/行业/阶段/关键词），禁止随机配图。
+   · 素材缺失时给占位底纹，不报错、不破版。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  if (!root || !root.document) return;
+  var E = (typeof root.esc === "function") ? root.esc : function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  var LIB = root.HX_SCENE_LIB || [];
+  var BY_ID = {};
+  LIB.forEach(function (it) { BY_ID[it.id] = it; });
+
+  var PROV_SCENE = {
+    zhongjing: "cap-panorama",
+    jianglan: "prov-inland",
+    donghai: "port-city",
+    haiyun: "prov-coastal",
+    xichuan: "resource-city",
+    zhongzhou: "industrial-city",
+    beiyuan: "industrial-city",
+    lingnan: "prov-coastal",
+    yunling: "resource-city",
+    nanze: "prov-coastal"
+  };
+
+  function byId(id) { return BY_ID[id] || null; }
+  function list(cat) { return cat ? LIB.filter(function (x) { return x.cat === cat; }) : LIB.slice(); }
+  function url(id) { return "assets/scenes/" + id + ".jpg"; }
+
+  function img(id, o) {
+    o = o || {};
+    var it = byId(id);
+    if (!it) return "";
+    return '<img class="hxa-img' + (o.cls ? " " + o.cls : "") + '" src="' + url(id) + '" alt="' + E(it.tags[0] || id)
+      + '" loading="lazy" decoding="async"'
+      + (o.style ? ' style="' + o.style + '"' : "")
+      + ' onerror="this.classList.add(\'hxa-miss\');this.removeAttribute(\'src\')">';
+  }
+
+  function banner(id, o) {
+    o = o || {};
+    var it = byId(id) || { id: id, tags: [""] };
+    return '<figure class="hxa-banner' + (o.cls ? " " + o.cls : "") + '"' + (o.h ? ' style="--hxa-h:' + o.h + 'px"' : "") + '>'
+      + img(id)
+      + ((o.t || o.s) ? '<figcaption class="hxa-cap">'
+        + (o.t ? '<b>' + E(o.t) + '</b>' : "")
+        + (o.s ? '<span>' + E(o.s) + '</span>' : "") + '</figcaption>' : "")
+      + '</figure>';
+  }
+
+  function kw(s, arr) {
+    s = String(s || "");
+    for (var i = 0; i < arr.length; i++) { if (arr[i].test(s)) return i; }
+    return -1;
+  }
+
+  /* —— 省 / 市 / 县 / 乡镇 区域场景 —— */
+  function forRegion(sel) {
+    sel = sel || {};
+    if (!sel.k) return "cap-panorama";
+    if (sel.d >= 3) return sel.town ? "town-street" : "county-seat";
+    if (sel.d === 2) return "county-seat";
+    return PROV_SCENE[sel.k] || "prov-inland";
+  }
+  function regionBanner(sel) {
+    var id = forRegion(sel);
+    var nm = (sel && (sel.town || sel.county || sel.city)) || "";
+    var unit = !sel || !sel.d ? "全国" : (sel.d >= 3 ? "乡镇（街道）" : sel.d === 2 ? "县（区）" : "地市");
+    return banner(id, { t: nm || (byId(id) ? byId(id).tags[0] : ""), s: unit + " · 实景索引", h: 170 });
+  }
+
+  /* —— 办公环境：按职级与分管条线 —— */
+  var TRACK_SCENE = [
+    [/组织|人事|干部|党建/, "dept-org"],
+    [/财政|审计|税务/, "dept-fiscal"],
+    [/发改|规划|项目|招商/, "dept-drc"],
+    [/纪检|监察|纪律/, "dept-discipline"]
+  ];
+  function officeTier(rank) {
+    if (rank == null) return "city";
+    if (rank <= 2) return "town";
+    if (rank <= 5) return "county";
+    if (rank <= 8) return "city";
+    if (rank <= 11) return "province";
+    return "nation";
+  }
+  function officePlace(rank) {
+    try { return (typeof root.placeOf === "function") ? (root.placeOf(rank) || "") : ""; } catch (e) { return ""; }
+  }
+  /* 机关楼按「牌子上写的那个院子」取，而不是按职级猜：县民政局科员就是县政府院，不是镇大院 */
+  function tierOfPlace(place) {
+    if (!place) return null;
+    if (/政务院|国务院|中央|部$|部·|委员会$/.test(place) && !/县|市|省/.test(place)) return "nation";
+    if (/省|自治区/.test(place)) return "province";
+    if (/县|区/.test(place)) return "county";
+    if (/镇|乡|街道/.test(place)) return "town";
+    if (/市|州|盟/.test(place)) return "city";
+    return null;
+  }
+  function sceneOfTier(tier) {
+    if (tier === "town") return "gov-town";
+    if (tier === "county") return "gov-county";
+    if (tier === "city") return "gov-city";
+    if (tier === "province") return "gov-prov";
+    return "gov-nation";
+  }
+  function forOffice(G) {
+    if (!G) return "gov-city";
+    var title = "";
+    try { title = root.ROLES && root.ROLES[G.rank] ? root.ROLES[G.rank].title : ""; } catch (e) {}
+    var duty = "";
+    try { duty = (typeof root.roleDutyOf === "function") ? root.roleDutyOf(G.rank) : ""; } catch (e) {}
+    /* 主持全面工作的一把手坐的是领导办公室；一级科员坐的是科员办公室 */
+    if (/主持.*全面工作/.test(duty)) return "office-leader";
+    if (G.rank === 0) return "office-staff";
+    var track = -1;
+    var i;
+    for (i = 0; i < TRACK_SCENE.length; i++) { if (TRACK_SCENE[i][0].test(title + duty)) { track = i; break; } }
+    /* 条线办公室优先（看得出你在哪个口办差），否则按任职单位牌子的建制给机关楼 */
+    if (track >= 0 && (G.rank >= 3)) return TRACK_SCENE[track][1];
+    var tier = tierOfPlace(officePlace(G.rank)) || officeTier(G.rank);
+    return tier === "town" ? "township-gov" : sceneOfTier(tier);
+  }
+  function officeBanner(G) {
+    var id = forOffice(G);
+    var t = "";
+    try { t = root.ROLES && root.ROLES[G.rank] ? root.ROLES[G.rank].title : ""; } catch (e) {}
+    var duty = "";
+    try { duty = (typeof root.roleDutyOf === "function") ? root.roleDutyOf(G.rank) : ""; } catch (e) {}
+    var place = officePlace(G.rank);
+    var sub = (t ? t : "") + (duty ? ((t ? " · " : "") + "分管：" + duty) : "");
+    return banner(id, { t: place || t || "办公现场", s: sub || (place ? "" : ""), h: 165, cls: "hxa-office" });
+  }
+
+  /* —— 会议现场 —— */
+  function forMeeting(ms) {
+    var key = "";
+    try { key = ms && ms.def ? ms.def.key : ""; } catch (e) {}
+    var name = String((ms && ms.name) || "");
+    if (key === "standing") return "meet-party";
+    if (key === "exec") return "meet-gov";
+    if (key === "cadre") return "meet-cadre";
+    if (key === "special") {
+      if (kw(name + " " + ((ms && ms.agendas && ms.agendas[0] && ms.agendas[0].t) || ""), [/项目|工程|铁路|公路|桥|水利|能源/]) >= 0) return "meet-project";
+      return "meet-report";
+    }
+    if (/经济工作/.test(name)) return "meet-econ";
+    if (/组织|人事|推荐/.test(name)) return "meet-org";
+    if (/任免|宣誓|任职/.test(name)) return "meet-appoint";
+    if (/学习|政策/.test(name)) return "meet-policy";
+    return "meet-gov";
+  }
+  function meetBanner(ms) {
+    var id = forMeeting(ms);
+    var place = "";
+    try { place = ms && ms.place ? ms.place : ""; } catch (e) {}
+    var n = 0;
+    try { n = ms && ms.attendees ? ms.attendees.length + 1 : 0; } catch (e) {}
+    return banner(id, { t: (ms && ms.name) || "会议", s: (place ? place + " · " : "") + (n ? "实到 " + n + " 人" : ""), h: 170 });
+  }
+
+  /* —— 企业：行业 + 阶段 —— */
+  var ENT_SCENE = {
+    manufacture: ["factory-modern", "workshop-machinery", "workshop-electric", "line-auto", "plant-steel", "plant-auto"],
+    service: ["ent-hq", "warehouse", "logistics-park", "container-yard"],
+    agri: ["agri-park", "farmland"],
+    energy: ["plant-energy", "power-plant", "substation"],
+    tech: ["lab", "plant-electronics", "line-auto"]
+  };
+  function hstr(s) { var h = 2166136261 >>> 0; s = String(s || ""); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+  function forIndustry(ind, stage, name) {
+    if (stage === "bankrupt") return "ent-bankrupt";
+    if (stage === "new") return "ent-construction";
+    var arr = ENT_SCENE[ind] || ENT_SCENE.manufacture;
+    var pick = arr[hstr(name || ind) % arr.length];
+    /* 电气设备企业优先给电气车间：行业细分线索在名字里 */
+    if (/电气|开关|电控|成套/.test(String(name || ""))) pick = "workshop-electric";
+    if (/化工|材料/.test(String(name || ""))) pick = "plant-chemical";
+    return pick;
+  }
+  function entScene(en) {
+    return en ? forIndustry(en.industry, en.stage, en.name) : "ent-hq";
+  }
+
+  /* —— 工程项目：类型 + 阶段 —— */
+  var PROJ_RULES = [
+    [/高铁|铁路|动车|轨道|客运专线/, "rail"],
+    [/高速|公路|道路|互通/, "road"],
+    [/桥|大桥|跨江/, "bridge"],
+    [/隧道/, "tunnel"],
+    [/水库|水利|防洪|堤|灌区/, "water"],
+    [/电站|电厂|电网|输电|变电|能源/, "power"],
+    [/机场|航站/, "air"],
+    [/港口|码头|航道/, "port"],
+    [/学校|医院|园区|新城|安置|棚改|旧改|改造/, "urban"],
+    [/地铁|轻轨/, "metro"],
+    [/枢纽|站前|站房/, "hub"]
+  ];
+  function projKind(p) {
+    var s = String((p && (p.name || "") + " " + (p.desc || "")) || "");
+    var i = 0;
+    for (i = 0; i < PROJ_RULES.length; i++) { if (PROJ_RULES[i][0].test(s)) return PROJ_RULES[i][1]; }
+    return "urban";
+  }
+  function forProject(p) {
+    if (!p) return "ent-construction";
+    if (p.ruined) return "ent-bankrupt";
+    var k = projKind(p);
+    var done = !!p.done;
+    var early = !done && (p.progress || 0) < 35;
+    if (k === "rail") {
+      var nm = String((p && (p.name || "") + " " + (p.desc || "")) || "");
+      if (done) return "rail-station";
+      if (/桥|跨江/.test(nm)) return "rail-bridge";
+      if (/高铁|客运专线|动车/.test(nm) && !early) return "rail-hsr";
+      return "rail-construction";
+    }
+    if (done) {
+      if (k === "rail" || k === "hub" || k === "metro") return "rail-station";
+      if (k === "road" || k === "bridge" || k === "tunnel") return "highway";
+      if (k === "water") return "reservoir";
+      if (k === "power") return "power-plant";
+      if (k === "air") return "airport";
+      if (k === "port") return "port-dock";
+      return "new-town";
+    }
+    if (early && (k === "urban" || k === "port" || k === "air")) return "ent-construction";
+    if (k === "rail") return "rail-construction";
+    if (k === "road") return "city-overpass";
+    if (k === "bridge") return "river-bridge";
+    if (k === "tunnel") return "rail-tunnel";
+    if (k === "water") return "reservoir";
+    if (k === "power") return "substation";
+    if (k === "air") return "airport";
+    if (k === "port") return "port-dock";
+    if (k === "metro") return "metro";
+    if (k === "hub") return "transit-hub";
+    return "ent-construction";
+  }
+  function projectThumb(p) {
+    var id = forProject(p);
+    var phase = p && p.done ? (p.ruined ? "烂尾" : "已竣工") : "在建";
+    return '<div class="pj-scene">' + img(id) + '<span class="pj-scene-tag">' + E(phase) + '</span></div>';
+  }
+
+  /* —— 新闻 / 事件 —— */
+  var EV_RULES = [
+    [/医保|就医|医疗|看病|健康|卫生/, "medical-care"],
+    [/政务大厅|便民|窗口|办事|审批服务|放管服/, "service-hall"],
+    [/发布会|记者|新闻发布|通气会/, "press-hall"],
+    [/接待|来访|会见|座谈|外宾|客商/, "reception-room"],
+    [/小区|住房|物业|安置房|居住|保交楼/, "residential"],
+    [/旧城|老街|老城区|城中村/, "old-town"],
+    [/签约|合作协议|框架协议|落地签约/, "ev-signing"],
+    [/开工|奠基|动土|破土/, "ev-groundbreaking"],
+    [/竣工|建成|通车|通航|启用|落成|投运|开通/, "ev-completion"],
+    [/招商|引资|洽谈|投资考察/, "ev-investment"],
+    [/棚改|旧改|城市更新|改造提升/, "ev-renewal"],
+    [/论坛|峰会|大会开幕|博览会/, "ev-forum"],
+    [/洪|汛|暴雨|台风|救灾|抢险|灾情/, "ev-flood"],
+    [/事故|爆炸|坍塌|火灾|泄漏|伤亡/, "ev-accident"],
+    [/环保|污染|督察|排放|生态/, "ev-pollution"],
+    [/民生|群众|走访|慰问|上访|信访|救助/, "ev-livelihood"],
+    [/改革|体制|机制调整|简政/, "ev-reform"],
+    [/政策|文件|出台|规定|办法|试行/, "ev-policy"],
+    [/调研|考察|视察/, "meet-research"],
+    [/汇报|请示|批示|报告/, "meet-report"],
+    [/任免|任命|调整干部|人事/, "meet-appoint"],
+    [/会议|常委会|常务会|专题会|部署会/, "meet-gov"]
+  ];
+  function forEvent(ev) {
+    if (!ev) return "city-district";
+    var s = [ev.id, ev.kicker, ev.title, ev.series && (ev.series.name || ""), ev.text].join(" ");
+    var i = 0;
+    for (i = 0; i < EV_RULES.length; i++) { if (EV_RULES[i][0].test(s)) return EV_RULES[i][1]; }
+    if (ev.crisis) return "dept-discipline";
+    var tier = String(ev.tier || "");
+    if (tier.indexOf("state") >= 0) return "cap-admin";
+    if (tier.indexOf("prov") >= 0) return "gov-prov";
+    if (tier.indexOf("town") >= 0) return "gov-town";
+    return "city-district";
+  }
+  function eventBanner(ev) {
+    if (!ev) return "";
+    var id = forEvent(ev);
+    return banner(id, { t: (ev.kicker || ev.title || "现场"), s: "事件现场", h: 170, cls: "hxa-event" });
+  }
+  function newsImg(g) {
+    if (!g) return "";
+    /* 大会 / 全会 / 换届通稿一律用新闻发布厅；其余按事件规则匹配 */
+    var id = (g.type === "congress" || g.type === "plenum" || g.type === "term")
+      ? "press-hall" : forEvent({ title: g.title, text: g.text, kicker: g.type });
+    return '<div class="gz-img">' + img(id) + '</div>';
+  }
+  function economyBanner() {
+    return banner("cap-cbd", { t: "经济运行与企业", s: "全省账本 · 企业名录", h: 150 });
+  }
+  function archiveBanner() {
+    return banner("archive-room", { t: "干部档案", s: "在册名录 · 关系与履历", h: 150 });
+  }
+
+  /* —— 民生设施 —— */
+  var FAC_SCENE = [
+    [/学校|小学|中学|教育|校/, "school"],
+    [/大学|学院|高校/, "university"],
+    [/医院|卫生院|医疗|诊所/, "hospital"],
+    [/养老|敬老|老年/, "elderly"],
+    [/市场|菜场|农贸/, "market"],
+    [/商业|步行街|商圈/, "shopping-street"],
+    [/公园|绿地|广场/, "city-park"],
+    [/供水|水库|水利/, "reservoir"],
+    [/道路|公路|交通/, "city-traffic"],
+    [/社区|服务站|便民/, "community"],
+    [/村|农|田/, "village-houses"]
+  ];
+  /* 设施类型键 → 场景：同一种设施在乡镇、县、市以上各有对应的实景 */
+  var FAC_KEY_SCENE = {
+    clinic: { town: "village-clinic", other: "hospital" },
+    school: { town: "rural-school", other: "school" },
+    water: { town: "reservoir", other: "reservoir" },
+    market: { town: "market", other: "market" },
+    road: { town: "village-road", county: "road-rural", other: "city-overpass" },
+    plant: { town: "industrial-park", other: "industrial-park" },
+    culture: { town: "village-service", other: "community" },
+    care: { town: "elderly", other: "elderly" }
+  };
+  function forFacility(kind, lvl) {
+    var s = String(kind || "");
+    var map = FAC_KEY_SCENE[s];
+    if (map) {
+      lvl = +lvl || 0;
+      if (lvl >= 4 && map.town) return map.town;
+      if (lvl === 3 && map.county) return map.county;
+      return map.other;
+    }
+    for (var i = 0; i < FAC_SCENE.length; i++) { if (FAC_SCENE[i][0].test(s)) return FAC_SCENE[i][1]; }
+    return "community";
+  }
+  function facThumb(kind, lvl) {
+    return '<span class="fac-thumb">' + img(forFacility(kind, lvl)) + '</span>';
+  }
+
+  /* —— 企业详情页 —— */
+  function allEnterprises() {
+    var out = [];
+    try {
+      (root.G && root.G.juris && root.G.juris.prov && root.G.juris.prov.list || []).forEach(function (pr) {
+        if (pr.isNation) return;
+        (pr.enterprises || []).forEach(function (en) { en._prov = pr.name; out.push(en); });
+      });
+    } catch (e) {}
+    return out;
+  }
+  function findEnt(id) {
+    return allEnterprises().filter(function (en) { return en.id === id; })[0] || null;
+  }
+  function openEnt(id) {
+    if (!root.G || !id) return;
+    if (!findEnt(id)) return;
+    root.G.screen = "ent";
+    root.G.entView = id;
+    if (typeof root.save === "function") { try { root.save(); } catch (e) {} }
+    if (typeof root.render === "function") root.render();
+  }
+  function closeEnt() {
+    if (!root.G) return;
+    root.G.screen = null; root.G.entView = null;
+    if (typeof root.save === "function") { try { root.save(); } catch (e) {} }
+    if (typeof root.render === "function") root.render();
+  }
+  var STAGE_CN = { new: "筹建", growing: "成长", mature: "成熟", declining: "收缩", bankrupt: "破产" };
+  function entHistory(en) {
+    var y = root.absYear ? root.absYear() : ((root.G && root.G.year) || 1);
+    var lines = [];
+    lines.push((y - (en.age || 0)) + " 年 · 注册成立，注册资本 " + (en.invest || 0) + " 万元，落户" + E(en.city || en.prov || "本地") + "。");
+    if (en.age > 0 && y - en.age + 1 >= 0) lines.push("起步期以" + (en.industryName || "本业") + "为主，用工约 " + Math.round((en.employees || 0) * 0.6) + " 人。");
+    if (en.age >= 3) lines.push("进入成长期，营收升至 " + Math.round(en.revenue * 0.7) + " 万元，开始进入本地税源名册。");
+    if (en.stage === "mature") lines.push("经营稳定，成为" + E(en.city || en.prov || "本地") + "重点税源之一，年纳税约 " + Math.round(en.tax || 0) + " 万元。");
+    if (en.stage === "declining") lines.push("近两年订单承压，利润转薄，风险升至 " + (en.risk || 0) + "。");
+    if (en.stage === "bankrupt") lines.push("资金链断裂，已停产；职工安置与债权处置由属地牵头。");
+    if (en.movedYear && root.G && en.movedYear === root.G.year) lines.push("本年自" + E(en.movedFrom || "外县") + "迁入，享受当地落地政策。");
+    if (en.favor && root.G && en.favor.until >= root.G.year) lines.push("当前在受照顾名录中（至 " + (en.favor.until || "") + " 年）。");
+    return lines;
+  }
+  function entScreenHtml() {
+    var G = root.G;
+    if (!G || !G.entView) return (typeof root.gameHtml === "function") ? root.gameHtml() : "";
+    var en = findEnt(G.entView);
+    if (!en) { G.screen = null; G.entView = null; return (typeof root.gameHtml === "function") ? root.gameHtml() : ""; }
+    var id = entScene(en);
+    var stage = STAGE_CN[en.stage] || en.stage;
+    var owner = en.owner ? (en.owner.name + (en.owner.style ? "（" + en.owner.style + "）" : "")) : "—";
+    var rows = [
+      ["所在地", (en.city || en.prov || "—") + (en.county ? " · " + en.county : "")],
+      ["行业", en.industryName || en.industry],
+      ["阶段", stage],
+      ["规模系数", (Math.round((en.scale || 1) * 100) / 100)],
+      ["员工", en.employees || 0],
+      ["营收", Math.round(en.revenue || 0) + " 万"],
+      ["利润", Math.round(en.profit || 0) + " 万"],
+      ["纳税", Math.round(en.tax || 0) + " 万"],
+      ["负债", Math.round(en.debt || 0) + " 万"],
+      ["风险", (en.risk || 0)],
+      ["老板", owner],
+      ["成立年数", (en.age || 0) + " 年"]
+    ];
+    var top = (typeof root.screenTop === "function")
+      ? root.screenTop(en.name, (en.industryName || "") + " · " + (en.city || en.prov || ""), '<button class="icon-btn" onclick="HX.assets.closeEnt()">返回</button>')
+      : '<div class="screen-top"><h2>' + E(en.name) + '</h2></div>';
+    return '<div class="screen"><div class="screen-in">' + top
+      + '<div class="screen-body">'
+      + banner(id, { t: en.name, s: (en.industryName || "") + " · " + stage + " · " + (en.city || en.prov || ""), h: 200 })
+      + '<div class="card"><div class="card-h"><h2>经营台账</h2><span class="tagline">' + E(stage) + '</span></div><div class="card-b">'
+      + '<div class="ent-grid">' + rows.map(function (r) {
+        return '<div class="ent-cell"><span>' + E(r[0]) + '</span><b>' + E(r[1]) + '</b></div>';
+      }).join("") + '</div></div></div>'
+      + '<div class="card"><div class="card-h"><h2>沿革</h2></div><div class="card-b">'
+      + entHistory(en).map(function (l) { return '<div class="ent-hist">' + l + '</div>'; }).join("")
+      + '</div></div>'
+      + '</div></div></div>';
+  }
+
+  /* —— 开局页—— */
+  function startRibbon() {
+    var ids = ["cap-panorama", "port-city", "farmland", "meet-party"];
+    return '<div class="hxa-ribbon">' + ids.map(function (id) {
+      var it = byId(id) || { tags: [id] };
+      return '<figure class="hxa-rib">' + img(id) + '<figcaption>' + E(it.tags[0] || id) + '</figcaption></figure>';
+    }).join("") + '</div>';
+  }
+
+  /* —— 统计与自检 —— */
+  function stats() {
+    var byCat = {};
+    LIB.forEach(function (x) { byCat[x.cat] = (byCat[x.cat] || 0) + 1; });
+    return { total: LIB.length, byCat: byCat, dir: "assets/scenes/" };
+  }
+  function selfTest() {
+    var seen = {}, dup = [], bad = [];
+    LIB.forEach(function (x) {
+      if (seen[x.id]) dup.push(x.id); seen[x.id] = 1;
+      if (!x.id || !x.cat || !x.tags || !x.tags.length || x.w !== 640 || x.h !== 360) bad.push(x.id || "(no id)");
+      if (x.use && x.use.some(function (u) { return typeof u !== "string"; })) bad.push(x.id);
+    });
+    return { ok: !dup.length && !bad.length, dup: dup, bad: bad, total: LIB.length };
+  }
+
+  /* —— 样式（模块加载后注入一次） —— */
+  function injectCss() {
+    if (document.getElementById("hxa-css")) return;
+    var st = document.createElement("style");
+    st.id = "hxa-css";
+    st.textContent = [
+      ".hxa-banner{position:relative;margin:0 0 14px;border-radius:10px;overflow:hidden;background:#E7E2D6;height:var(--hxa-h,190px)}",
+      ".hxa-banner .hxa-img{width:100%;height:100%;object-fit:cover;display:block}",
+      ".hxa-cap{position:absolute;left:0;right:0;bottom:0;padding:9px 12px;background:linear-gradient(rgba(12,18,26,0),rgba(12,18,26,.72));color:#F6F2E7;font-size:12px;line-height:1.45;display:flex;gap:8px;align-items:baseline}",
+      ".hxa-cap b{font-size:13px;letter-spacing:.02em}",
+      ".hxa-cap span{opacity:.82}",
+      ".hxa-img.hxa-miss{height:100%;background:repeating-linear-gradient(45deg,#E6E0D2,#E6E0D2 12px,#DDD6C5 12px,#DDD6C5 24px)}",
+      ".pj-scene{position:relative;border-radius:8px;overflow:hidden;margin:8px 0 2px;height:104px;background:#E7E2D6}",
+      ".pj-scene .hxa-img{width:100%;height:100%;object-fit:cover;display:block}",
+      ".pj-scene-tag{position:absolute;left:8px;bottom:8px;background:rgba(16,24,34,.68);color:#F6F2E7;font-size:11px;padding:2px 7px;border-radius:20px;letter-spacing:.04em}",
+      ".gz-img{border-radius:9px;overflow:hidden;margin:10px 0 4px;height:190px;background:#E7E2D6}",
+      ".gz-img .hxa-img{width:100%;height:100%;object-fit:cover;display:block}",
+      ".ent-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}",
+      ".ent-cell{border:1px solid #DCD5C4;border-radius:8px;padding:8px 10px;background:#FBF9F3}",
+      ".ent-cell span{display:block;font-size:11px;color:#7A7466}",
+      ".ent-cell b{display:block;font-size:14px;margin-top:2px}",
+      ".ent-hist{font-size:12.5px;line-height:1.7;color:#3F4A57;border-left:2px solid #D8CFBB;padding:2px 0 2px 10px;margin:6px 0}",
+      ".ent-link{all:unset;cursor:pointer;border-bottom:1px dotted rgba(39,56,75,.45)}",
+      ".ent-link:hover{border-bottom-style:solid}",
+      ".hxa-ribbon{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 4px}",
+      ".hxa-rib{position:relative;margin:0;border-radius:8px;overflow:hidden;height:86px;background:#E7E2D6}",
+      ".hxa-rib .hxa-img{width:100%;height:100%;object-fit:cover;display:block}",
+      ".hxa-rib figcaption{position:absolute;left:0;right:0;bottom:0;padding:3px 7px;font-size:10.5px;color:#F6F2E7;background:linear-gradient(rgba(0,0,0,0),rgba(10,16,24,.6))}",
+      ".fac-thumb{display:block;flex:none;width:52px;height:32px;border-radius:6px;overflow:hidden;background:#E7E2D6}",
+      ".fac-thumb .hxa-img{width:100%;height:100%;object-fit:cover;display:block}",
+      ".fac-cover{height:78px;border-radius:8px;overflow:hidden;margin-bottom:8px;background:#E7E2D6}",
+      ".fac-cover .hxa-img{width:100%;height:100%;object-fit:cover;display:block}",
+      "@media(max-width:640px){.hxa-banner{height:150px}.ent-grid{grid-template-columns:repeat(2,1fr)}.hxa-ribbon{grid-template-columns:repeat(2,1fr)}.gz-img{height:160px}}"
+    ].join("\n");
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  var ASSETS = {
+    LIB: LIB, byId: byId, list: list, url: url, img: img, banner: banner,
+    forRegion: forRegion, regionBanner: regionBanner,
+    forOffice: forOffice, officeBanner: officeBanner,
+    forMeeting: forMeeting, meetBanner: meetBanner,
+    forIndustry: forIndustry, entScene: entScene,
+    forProject: forProject, projectThumb: projectThumb,
+    forEvent: forEvent, eventBanner: eventBanner, newsImg: newsImg,
+    economyBanner: economyBanner, archiveBanner: archiveBanner,
+    forFacility: forFacility, facThumb: facThumb,
+    openEnt: openEnt, closeEnt: closeEnt, findEnt: findEnt, entScreenHtml: entScreenHtml,
+    startRibbon: startRibbon, stats: stats, selfTest: selfTest
+  };
+  root.HX = root.HX || {};
+  root.HX.assets = ASSETS;
+  root.HX_SCENES = ASSETS;
+  injectCss();
+})(typeof window !== "undefined" ? window : this);

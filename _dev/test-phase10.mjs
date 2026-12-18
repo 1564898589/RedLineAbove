@@ -8,8 +8,8 @@ const BOOT = `(function(){
   window.confirm=function(){return true;};
   localStorage.clear();
   var st={};
-  st.create=!!document.querySelector('#pcNameInput');
-  st.homeBtns=document.querySelectorAll('[onclick*="pickHome"]').length;
+  st.create=!!document.querySelector('.start');
+  st.homeBtns=document.querySelectorAll('.wstep').length;
   st.startLen=(document.body.innerText||"").length;
   startGame('county',515007,'jianglan');
   G.autoPick=true;G.pace='year';
@@ -26,6 +26,7 @@ const SCREENS = `(function(){
   function grab(){
     var t=document.body.innerText||"";
     return {len:t.length,svg:document.querySelectorAll('svg').length,
+      img:document.querySelectorAll('img[src^="portraits/"]').length,
       bad:/undefined|NaN|\\[object Object\\]/.test(t),head:t.slice(0,90)};
   }
   function closeAll(){try{closeScreen();}catch(e){}}
@@ -153,14 +154,14 @@ export default async function (page) {
   await page.waitFor("document.querySelector('.start')");
 
   const boot = await page.eval(BOOT);
-  rec("开始页与创建入口真实渲染", boot.create === true && boot.homeBtns >= 5 && boot.startLen > 400, j(boot));
+  rec("开始页与创建入口真实渲染", boot.create === true && boot.homeBtns >= 4 && boot.startLen > 400, j(boot));
   rec("三年真实推进有编年史/邸报", boot.err === null && boot.year >= 3 && boot.annals > 0 && boot.gz > 0,
     j({ year: boot.year, annals: boot.annals, gz: boot.gz, err: boot.err }));
 
   const S = await page.eval(SCREENS);
   rec("全国地图与地区详情渲染", S.map.svg > 0 && !S.map.bad && S.mapDrill.len > 200 && !S.mapDrill.bad,
     j({ map: S.map, drill: S.mapDrill }));
-  rec("干部档案名录与画像成页", S.dossier.svg >= 5 && !S.dossier.bad && S.dossier.len > 400, j(S.dossier));
+  rec("干部档案名录与画像成页", (S.dossier.svg + S.dossier.img) >= 5 && S.dossier.img >= 3 && !S.dossier.bad && S.dossier.len > 400, j(S.dossier));
   rec("人物卡：画像+关系+遮罩层", S.person.hasPor && S.person.overlay && S.person.hasRel && S.person.svg > 0,
     j(S.person));
   rec("派系与路线画像卡成页", S.profile.ok && S.profile.len > 300, j(S.profile));

@@ -14,10 +14,15 @@ const SRC = join(ROOT, "src");
 // 清单：文件相对 src/ 的路径，按依赖顺序（底层先）。新模块加这里即被内联。
 const MODULES = [
   "data/geo_base.js",
+  "data/scenes.js",
   "world/map.js",
+  "world/drill.js",
+  "world/admin.js",
   "economy/economy.js",
   "world/dynamics.js",
   "events/chains.js",
+  "ui/scenes.js",
+  "ui/portraits.js",
 ];
 
 const BEGIN = '<script id="hx-modules-begin">/* hx-build:auto — 由 _dev/build.mjs 生成，勿手改 */</script>';

@@ -1,0 +1,113 @@
+# 《红线之上》实现台账（IMPLEMENTATION）
+
+> 依据：V10.0 总控令第六章（需求↔代码双向追踪）、第十章（视觉资产专项验收）。
+> 配合 [_dev/REQUIREMENTS.md](./REQUIREMENTS.md) 使用：本文件回答「每个需求落在哪段代码、每段新代码服务哪条需求」。
+> 版本基线：0.18.51「看图识地」　更新：2026-12-18
+
+## 一、工程总览
+
+- 交付物：`index.html`（单文件、零依赖、可离线双击）＋ 外置素材目录 `assets/scenes/`（102 张）、`portraits/`（20 张）。
+- 构建链：`node _dev/build.mjs` 把 `src/` 下 10 个模块按清单顺序内联进 index.html 的 `<script id="hx-modules-begin">` 与 `<script id="hx-modules-end">` 之间；
+  重复执行幂等；当前输出「10 个模块内联，模块代码 533.6 KB，index.html 现 5.07 MB」。
+- 测试链：`node _dev/cdp.mjs _dev/<suite>.mjs`（无头 Chrome，1600×1000，真实 GPU 路径；`_dev/cdp.mjs` 驱动，模块导出 `page` 对象）。
+
+| # | 模块 | 行数 | 全局入口 | 职责 | 需求编号 |
+|---|---|---|---|---|---|
+| 1 | src/data/geo_base.js | 6 | `HX_GEO` | 真实海岸线/湖泊/河流/山影/高程底图数据 | REQ-M01、M08 |
+| 2 | src/data/scenes.js | 130 | `HX_SCENE_LIB` | 102 条场景资产注册表（id/cat/use/region/industry/ptype/cond/w/h/source/license） | REQ-V9-12、U09 |
+| 3 | src/world/map.js | 1340 | `（index 内）` | 全国地图引擎：绘制/缩放/拖动/五图层/搜索/定地图 | REQ-M01、M03、M04、M12、M17、M18 |
+| 4 | src/world/drill.js | 553 | `HX.drill` | 四层真地图下钻：裁切/剖分/标注/工具条/事件 | REQ-M02、M05、M09、M11、M14、M15、M22 |
+| 5 | src/world/admin.js | 857 | `HX.admin` | 批办六节点闭环＋14 路线本职要务＋政务运行屏 | REQ-G08、G09、F09 |
+| 6 | src/economy/economy.js | 457 | `HX.economy` | 省级经济账本/企业池/年度结算 | REQ-A05、A09、C04、C06、D01–D07、D11、E04 |
+| 7 | src/world/dynamics.js | 1043 | `HX.dyn` | NPC 自主演化、派系、记忆、关系 | REQ-A02、A10、A11、E03、E06、F01–F11 |
+| 8 | src/events/chains.js | 343 | `HX.chain` | 事件链：条件/冷却/配额/多阶段/延迟后果 | REQ-A14、G02、G03、G04、E06 |
+| 9 | src/ui/scenes.js | 508 | `HX.assets`、`HX_SCENES` | 视觉资产取用唯一入口（素材库/横幅/规则匹配/企业详情屏/设施与项目图） | REQ-V9-01–14、U09 |
+| 10 | src/ui/portraits.js | 209 | `HX.portraits` | 肖像图像库接管、按身份配脸、缓存与选像 | REQ-P01–P09、V9-01 |
+
+主逻辑仍在 `index.html`（约 8 万行，历次阶段共同构成）；新系统一律以「模块＋钩子」方式接入，不在旧函数体内大面积改写（REQ-V10-07）。
+
+## 二、模块接口（摘要；详见 `_dev/模块接口说明.md`）
+
+| 模块 | 导出 | 主要方法/字段 |
+|---|---|---|
+| HX.assets | 对象 | `LIB / byId / list / url / img / banner / forRegion / regionBanner / forOffice / officeBanner / forMeeting / meetBanner / forIndustry / entScene / forProject / projectThumb / forEvent / eventBanner / newsImg / economyBanner / archiveBanner / forFacility / facThumb / openEnt / closeEnt / findEnt / entScreenHtml / startRibbon / stats / selfTest` |
+| HX.portraits | 对象 | `LIB / pickId / profileOfNpc / playerPick / pickPor / pickGender / pickerHtml / npcPortraitHtml / npcFaceHtml / officialPortraitHtml` 等 |
+| HX.drill | 对象 | `partition / geoCells / parentOf / cells / render / view / zoom / reset / setLayer / down / move / up` |
+| HX.admin | 对象 | `boot / ensure / tick / ask / reply / handle / supervise / feedback / appoint / meet / tasks / taskDone / tally`（按 admin.js 导出表为准） |
+| HX.economy | 对象 | 省级账本结算、企业池、资源乘数、转移支付钩子 |
+| HX.dyn | 对象 | NPC 年度演化、派系、记忆、关系网 |
+| HX.chain | 对象 | 事件链选取与推进 |
+
+## 三、需求 → 代码追踪（按领域）
+
+| 需求组 | 关键代码位置 | 说明 |
+|---|---|---|
+| REQ-A/B/C（定位·模块化·世界状态） | `index.html` 全局状态与存档表；`src/world/admin.js`、`src/world/drill.js`、`_dev/build.mjs` | 模块经 `_dev/build.mjs` 清单内联；`renderInto` 分派新屏 |
+| REQ-M01–M18（地图） | `src/world/map.js`、`src/world/drill.js`、`src/data/geo_base.js`、index.html `mapScreenHtml` / 定地图 | 0.18.47 引擎；0.18.50 四层下钻；0.18.51 下钻实景横幅 |
+| REQ-M19–M22（项目与设施） | index.html `projectCardHtml`、`facPanelHtml`、`hxFacDoneAt`；`src/world/drill.js` 压格角标 | 完工后入辖区家当并改地图角标 |
+| REQ-D/E（经济·动态） | `src/economy/economy.js`、`src/world/dynamics.js` | 分省账本、企业池、NPC/派系演化 |
+| REQ-F/G（人物·政治·叙事） | `src/world/dynamics.js`、`src/events/chains.js`、`src/world/admin.js`、index.html 人物档案/关系网/邸报 | 批办闭环 0.18.49 |
+| REQ-S（存档） | index.html `SAVE_DEFAULTS` / `SAVE_PASSED` / `cloneDefault` / `save` / `continueGame` | 新字段：`admin`、`porPick`、`hxPortraitProfiles`、`hxFacSplits`、`reportRegistry`、`noticeRegistry` |
+| REQ-U（UI） | index.html 样式表（冷灰画布/白卡/靛蓝；`v8rise`/`v8fade`） | 0.18.48「清风桌面」 |
+| REQ-P（肖像） | `src/ui/portraits.js`、`portraits/*.jpg`、index.html 入局第 4 步 `pickerHtml` | 0.18.51 起接入 |
+| REQ-V9（视觉资产） | `src/data/scenes.js`、`src/ui/scenes.js`、`assets/scenes/*.jpg`、index.html 13 处钩子 | 见 §五 映射表 |
+
+## 四、代码 → 需求反向追踪（0.18.50–0.18.51 新增/改动）
+
+| 文件·改动点 | 服务的需求 | 验证 |
+|---|---|---|
+| `src/world/drill.js` `innerPoint()`、`diagram()`、`FACT` 重试循环 | REQ-M02、M05、C02（剖分缺格修复） | probe-v8drill ALL OK |
+| `src/world/drill.js` `partition()` 权重随经济体量 | REQ-M14、M15 | probe-v8drill COVER 断言 |
+| `src/data/scenes.js` `HX_SCENE_LIB` 102 条 | REQ-V9-12、U09 | probe-v9assets 1 |
+| `src/ui/scenes.js` `forOffice/officeBanner/tierOfPlace/officePlace` | REQ-V9-03 | probe-v9assets 6b（office） |
+| `src/ui/scenes.js` `forProject` rail 细分（rail-hsr / rail-bridge / rail-station） | REQ-V9-06 | probe-v9assets 6b |
+| `src/ui/scenes.js` `forFacility` FAC_KEY_SCENE 按层级 | REQ-V9-07 | probe-v9assets 6b、shot-v9fac |
+| `src/ui/scenes.js` `EV_RULES` 新增 6 条＋fallback 层级＋`newsImg` press-hall | REQ-V9-08 | probe-v9assets 6–6b |
+| `src/ui/scenes.js` `economyBanner()` / `archiveBanner()` | REQ-V9-02、V9-12 | shot-v9fac |
+| `src/ui/scenes.js` `facThumb()`、CSS `.fac-thumb/.fac-cover` | REQ-V9-07 | shot-v9fac（3 缩略图、8 封面全载） |
+| index.html `economyHtml`（cap-cbd 横幅）、`dossierScreenHtml`（archive-room 横幅）、`facPanelHtml`（缩略图/封面） | REQ-V9-07、V9-12 | shot-v9fac |
+| `src/ui/portraits.js` 全模块（LIB 20 / pickId / cache / pickerHtml / npcPortraitHtml / npcFaceHtml / officialPortraitHtml） | REQ-P01–P09、V9-01 | test-phase9 12/12、probe-v9assets |
+| index.html 入局第 4 步 picker、`startGame` 写 `G.porPick`、SAVE_DEFAULTS 字段 | REQ-P01、P02 | probe-v9assets 3–4、10 |
+
+## 五、视觉资产使用位置映射表（V10 第十章专项）
+
+> 判定口径：不是「有文件」，而是「游戏内有一个函数按规则会取到它，且有探针/截图证明」。102 个场景 ID 全部有取用路径，0 张孤图。
+
+### 5.1 场景（102 张，`assets/scenes/<id>.jpg`，640×360）
+
+| 分类 | ID 列表 | 取用入口 / 使用位置 |
+|---|---|---|
+| region（17） | cap-panorama, cap-cbd, prov-coastal, prov-inland, port-city, industrial-city, resource-city, city-district, county-seat, old-town, new-town, residential, city-traffic, city-park, town-street, village-houses, farmland | `forRegion`（PROV_SCENE＋层级映射）→ 开局四格条 `startRibbon`、地图下钻横幅 `mapScreenHtml`→`regionBanner`；`cap-cbd`→经济企业页 `economyBanner` |
+| gov（7） | cap-admin, township-gov, gov-nation, gov-prov, gov-city, gov-county, gov-town | `forOffice`（tierOfPlace 按单位牌子建制分档；乡镇→township-gov）→ 主界面 `officeBanner`；`cap-admin`→事件 fallback（state 级） |
+| office（10） | dept-org, dept-fiscal, dept-drc, dept-discipline, office-leader, office-staff, service-hall, archive-room, press-hall, reception-room | `forOffice`（TRACK_SCENE：组织/财政/发改/纪检；rank0→office-staff；主持全面工作→office-leader）→ 主界面；`archive-room`→干部档案 `archiveBanner`；`press-hall`→邸报 `newsImg`（congress/plenum/term）＋ EV 规则（发布会）；`service-hall`→EV（政务大厅/便民）；`reception-room`→EV（会见/接待） |
+| meeting（10） | meet-party, meet-gov, meet-econ, meet-org, meet-appoint, meet-project, meet-research, meet-report, meet-cadre, meet-policy | `forMeeting`（会议 key→场景）→ 会议屏 `meetBanner`；EV 规则（调研/汇报/任免/政策等） |
+| industry（16） | agri-park, ent-hq, industrial-park, factory-modern, workshop-machinery, workshop-electric, line-auto, plant-energy, plant-auto, plant-electronics, plant-steel, plant-chemical, warehouse, lab, ent-construction, ent-bankrupt | `forIndustry`（行业×阶段：ENT_SCENE/规则）→ 企业详情屏 `entScreenHtml`；EV 规则（招商→ev-investment 等）；`industrial-park`→设施 plant |
+| transport（19） | village-road, rail-hsr, rail-station, rail-bridge, rail-tunnel, rail-construction, highway, road-rural, city-overpass, river-bridge, metro, transit-hub, port-dock, container-yard, airport, logistics-park, power-plant, substation, reservoir | `forProject`（PROJ_RULES＋rail 细分＋done 分支＋early 分支）→ 项目卡 `projectThumb`；`forFacility`（road→village-road/road-rural/city-overpass；water→reservoir；plant→industrial-park）→ 辖区家当/建设卡 |
+| livelihood（11） | rural-school, village-clinic, village-service, school, university, hospital, elderly, community, shopping-street, market, medical-care | `forFacility`（clinic→village-clinic/hospital；school→rural-school/school；care→elderly；market→market；culture→village-service/community）→ 辖区家当/建设卡；`medical-care`→EV 规则（医保/医疗） |
+| event（12） | ev-signing, ev-groundbreaking, ev-completion, ev-investment, ev-renewal, ev-forum, ev-flood, ev-accident, ev-pollution, ev-livelihood, ev-policy, ev-reform | `forEvent`（EV_RULES 22＋条关键词规则，确定性、不随机）→ 事件弹窗 `eventBanner` |
+
+### 5.2 肖像（20 张，`portraits/<id>.jpg`，300×400）
+
+| 库 | ID | 使用位置 |
+|---|---|---|
+| 男 10 张 | m01–m10（年龄 28–70） | 入局第 4 步选像（男 10）；`profileOfNpc` 按性别＋年龄＋ID 散列配图并缓存入档 → 干部档案、人物卡、名录/对话头像（`npcPortraitHtml` / `npcFaceHtml` / `officialPortraitHtml`） |
+| 女 10 张 | f01–f10（年龄 27–68） | 同上（女 10 张池） |
+
+## 六、测试套件索引
+
+| 套件 | 覆盖 | 最近结果 |
+|---|---|---|
+| probe-v9assets.mjs | 注册表/肖像/场景规则/企业屏/地图实景/存档往返（37 断言） | V9ASSETS ALL OK (37) |
+| test-phase9.mjs | 肖像系统（文件/归属/年龄桶/档案/选像/读档）12 断言 | 12/12 |
+| test-phase10.mjs | 开局与多屏渲染 14 断言 | 14/14 |
+| probe-v8drill.mjs | 四层下钻剖分/覆盖（COVER）/工具条/角标 | V8DRILL ALL OK errors 0 |
+| probe-v8map.mjs | 全国图引擎 9 组 | OK errors 0 |
+| probe-v8admin.mjs | 政务运行 11 组 | ALL OK errors 0 |
+| smoke.mjs / smoke2.mjs | 全流程冒烟 / 11 年长跑 | smoke 27/27；smoke2 见测试报告 V9 节 |
+| test-economy / chains / fac / projaward / transfer / biznpc / dynamics / phase2/4/5/6/7/8/12 | 各系统回归 | 全绿（见测试报告） |
+| shot-v9assets / shot-v9fac / shot-screens / shot-start / shot-start-top / shot-ingame | 视觉验收截图 | 逐图复核 |
+
+## 七、版本与公告机制
+
+- `GAME_VERSION` / `GAME_BUILD` / `PATCHNOTES` 位于 index.html 约 42917 行起；每次改动在 `PATCHNOTES` 头部追加一版。
+- 0.18.50「真地图下钻」、0.18.51「看图识地」为 V8/V9 阶段版本；0.18.49「政务运行」、0.18.48「清风桌面」对应 V8-3/V8-2。

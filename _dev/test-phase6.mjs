@@ -46,7 +46,7 @@ export default async function (page) {
     G.mapSel={k:s.k,d:1,city:null,county:null,town:null};render();
     var svg=document.querySelector('.map-svg');
     var badge=svg&&svg.querySelector('.pd-proj');
-    var cells=svg?Array.prototype.slice.call(svg.querySelectorAll('.pd-cell')):[];
+    var cells=svg?Array.prototype.slice.call(svg.querySelectorAll('.gd-lblg')):[];
     var hit=null;
     cells.forEach(function(c){
       var t=c.querySelector('title');
@@ -66,7 +66,7 @@ export default async function (page) {
     G.mapSel={k:s.k,d:2,city:s.city,county:null,town:null};render();
     var svg=document.querySelector('.map-svg');
     var badge=svg&&svg.querySelector('.pd-proj');
-    var cells=svg?Array.prototype.slice.call(svg.querySelectorAll('.pd-cell')):[];
+    var cells=svg?Array.prototype.slice.call(svg.querySelectorAll('.gd-lblg')):[];
     var hit=null;
     cells.forEach(function(c){
       var t=c.querySelector('title');

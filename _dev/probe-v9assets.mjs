@@ -1,0 +1,214 @@
+// V9 视觉资产接入验收：注册表 / 肖像 / 场景匹配 / 企业详情 / 地图实景 / 存档
+import fs from "node:fs";
+import path from "node:path";
+const BASE = "http://127.0.0.1:8766/index.html";
+
+export default async function (page) {
+  const out = [];
+  const ok = (name, cond, extra) => {
+    out.push((cond ? "OK   " : "FAIL ") + name + (extra !== undefined ? " · " + JSON.stringify(extra) : ""));
+  };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  await page.goto(BASE);
+  await page.eval("localStorage.clear()");
+  await page.goto(BASE);
+  await page.waitFor("document.querySelector('.start')");
+
+  /* 1) 注册表自检 + 文件核对 */
+  const st = await page.eval("HX.assets.selfTest()");
+  ok("registry selfTest", st.ok, st);
+  const stats = await page.eval("HX.assets.stats()");
+  ok("registry total", stats.total >= 100, stats);
+  const lib = await page.eval("HX.assets.LIB.map(function(x){return x.id;})");
+  const dir = path.resolve("assets/scenes");
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".jpg")).map((f) => f.replace(/\.jpg$/, "")) : [];
+  const missing = lib.filter((id) => files.indexOf(id) < 0);
+  const extra = files.filter((id) => lib.indexOf(id) < 0);
+  ok("scene files exist", missing.length === 0, { missing, extra });
+
+  /* 2) 开局页：四格实景条 */
+  await page.eval("(function(){window.scrollTo(0,0);return true;})()");
+  await sleep(900);
+  const rib = await page.eval(`(function(){
+    var r=document.querySelectorAll('.hxa-ribbon .hxa-rib img');
+    var ld=0;for(var i=0;i<r.length;i++){if(r[i].complete&&r[i].naturalWidth>0)ld++;}
+    return {n:r.length,loaded:ld};
+  })()`);
+  ok("start ribbon 4/4 loaded", rib.n === 4 && rib.loaded === 4, rib);
+
+  /* 3) 入局第四步：肖像选择 */
+  await page.eval("(function(){startStepGo(3);return true;})()");
+  await sleep(300);
+  let pk = await page.eval(`(function(){
+    var b=document.querySelectorAll('.ppick');
+    return {n:b.length,srcs:Array.from(b).map(function(x){return x.querySelector('img').getAttribute('src');})};
+  })()`);
+  ok("picker male 10", pk.n === 10 && pk.srcs.every((s) => /\/m\d\d\.jpg$/.test(s)), { n: pk.n });
+  await page.eval("(function(){pickGender('女');return true;})()");
+  await sleep(250);
+  pk = await page.eval(`(function(){
+    var b=document.querySelectorAll('.ppick');
+    return {n:b.length,fem:Array.from(b).every(function(x){return /\\/f\\d\\d\\.jpg$/.test(x.querySelector('img').getAttribute('src'));}),on:document.querySelectorAll('.ppick.on').length};
+  })()`);
+  ok("picker female 10 + one selected", pk.n === 10 && pk.fem && pk.on === 1, pk);
+  const picked = await page.eval("(function(){HX.portraits.pickPor('f03');return _porPick;})()");
+  ok("pickPor f03", picked === "f03");
+
+  /* 4) 入局：玩家肖像进入 G */
+  await page.eval("(function(){window.confirm=function(){return true;};startGame('county',515007,'jianglan');return true;})()");
+  await page.waitFor("G && G.juris && G.juris.prov");
+  await sleep(500);
+  const gm = await page.eval(`(function(){
+    var img=document.querySelector('.id-head .por-ph img');
+    return {por:G.porPick,src:img?img.getAttribute('src'):null,loaded:img?(img.complete&&img.naturalWidth>0):false,rank:G.rank};
+  })()`);
+  ok("player porPick f03 in G", gm.por === "f03", gm);
+  ok("id-card portrait image f03 loaded", gm.src === "portraits/f03.jpg" && gm.loaded, gm);
+
+  /* 5) NPC 肖像：稳定 + 图库 + 缓存 */
+  const npc = await page.eval(`(function(){
+    var boss=findNpc(G.npc.boss.wid); if(!boss)return {err:'no boss'};
+    var a=npcPortraitHtml(boss), b=npcPortraitHtml(boss);
+    var f1=npcFaceHtml(boss), f2=npcFaceHtml(boss);
+    var id=HX.portraits.profileOfNpc(boss);
+    return {same:a===b,faceSame:f1===f2,id:id,hasImg:/portraits\\/[mf]\\d\\d\\.jpg/.test(a),
+      faceImg:/portraits\\/[mf]\\d\\d\\.jpg/.test(f1),cache:G.hxPortraitProfiles&&G.hxPortraitProfiles[boss.id]&&G.hxPortraitProfiles[boss.id].por,
+      gender:boss.gender,age:boss.age,title:boss.title};
+  })()`);
+  ok("npc portrait image + stable", npc.hasImg && npc.faceImg && npc.same && npc.faceSame && npc.cache === npc.id, npc);
+  const ages = await page.eval(`(function(){
+    var a={id:'t-young',name:'年轻科员',gender:'男',age:26,title:'科员'};
+    var b={id:'t-old',name:'老领导',gender:'男',age:66,title:'省长'};
+    return {y:HX.portraits.profileOfNpc(a),o:HX.portraits.profileOfNpc(b)};
+  })()`);
+  ok("npc age buckets differ", ages.y !== ages.o, ages);
+
+  /* 6) 匹配规则（禁随机配图） */
+  const rules = await page.eval(`(function(){
+    return {
+      ev1:HX.assets.forEvent({title:'高铁正式通车',kicker:'重大项目',text:''}),
+      ev2:HX.assets.forEvent({title:'防汛抢险紧急部署',kicker:'汛情',text:''}),
+      ev3:HX.assets.forEvent({title:'招商项目集中签约',kicker:'招商',text:''}),
+      ent1:HX.assets.forIndustry('manufacture','bankrupt','云岭精工'),
+      ent2:HX.assets.forIndustry('tech','mature','华胥电子'),
+      pj1:HX.assets.forProject({name:'青澜城际铁路',progress:12,cost:9000}),
+      pj2:HX.assets.forProject({name:'青澜城际铁路',done:true,progress:100,cost:9000}),
+      mt1:HX.assets.forMeeting({def:{key:'standing'},name:'党委常委会'}),
+      mt2:HX.assets.forMeeting({def:{key:'exec'},name:'政府常务会'}),
+      rg1:HX.assets.forRegion({k:'jianglan',d:1}),
+      rg2:HX.assets.forRegion({k:'haiyun',d:1}),
+      rg3:HX.assets.forRegion({k:'jianglan',d:2,city:'青州市'}),
+      rg4:HX.assets.forRegion({k:'jianglan',d:3,city:'青州市',county:'枫鼓区',town:'云栖镇'}),
+      of1:HX.assets.forOffice({rank:0}),
+      of2:HX.assets.forOffice({rank:12})
+    };
+  })()`);
+  ok("event: completion", rules.ev1 === "ev-completion", rules.ev1);
+  ok("event: flood", rules.ev2 === "ev-flood", rules.ev2);
+  ok("event: signing", rules.ev3 === "ev-signing", rules.ev3);
+  ok("industry: bankrupt", rules.ent1 === "ent-bankrupt", rules.ent1);
+  ok("industry: tech/mature image", !!rules.ent2, rules.ent2);
+  ok("project: building rail", rules.pj1 === "rail-construction", rules.pj1);
+  ok("project: done rail", rules.pj2 === "rail-station", rules.pj2);
+  ok("meeting: standing", rules.mt1 === "meet-party", rules.mt1);
+  ok("meeting: exec", rules.mt2 === "meet-gov", rules.mt2);
+  ok("region: province levels", rules.rg1 === "prov-inland" && rules.rg2 === "prov-coastal", [rules.rg1, rules.rg2]);
+  ok("region: county/town", rules.rg3 === "county-seat" && rules.rg4 === "town-street", [rules.rg3, rules.rg4]);
+  ok("office tiers differ", rules.of1 !== rules.of2, [rules.of1, rules.of2]);
+
+  /* 6b) 第二轮规则：设施 / 高铁 / 铁路桥 / 新增事件关键词 / 发布厅 / 文种 */
+  const r2 = await page.eval(`(function(){
+    var rLead=ROLES.findIndex(function(x){return /主持.*全面工作/.test(x.duty||"");});
+    return {
+      fClinicTown:HX.assets.forFacility('clinic',4),
+      fClinicCity:HX.assets.forFacility('clinic',3),
+      fSchoolTown:HX.assets.forFacility('school',4),
+      fRoadTown:HX.assets.forFacility('road',4),
+      fRoadCounty:HX.assets.forFacility('road',3),
+      fPlant:HX.assets.forFacility('plant',3),
+      fCultureTown:HX.assets.forFacility('culture',4),
+      fCare:HX.assets.forFacility('care',4),
+      pHsr:HX.assets.forProject({name:'青澜至临川高铁客运专线',progress:60,cost:9000}),
+      pHsrDone:HX.assets.forProject({name:'青澜至临川高铁客运专线',done:true,progress:100,cost:9000}),
+      pRailBridge:HX.assets.forProject({name:'青澜跨江铁路大桥',progress:50,cost:9000}),
+      eMedical:HX.assets.forEvent({title:'医保支付方式改革推进会',kicker:'民生',text:''}),
+      eResid:HX.assets.forEvent({title:'老旧小区改造现场会',kicker:'民生',text:''}),
+      ePress:HX.assets.forEvent({title:'省政府新闻办召开新闻发布会',kicker:'发布',text:''}),
+      eHall:HX.assets.forEvent({title:'市政务大厅新址启用',kicker:'政务',text:''}),
+      eRecepHX:HX.assets.forEvent({title:'会见来青客商',kicker:'招商',text:''}),
+      gzCongress:HX.assets.newsImg({type:'congress',title:'全国人民代表大会开幕',text:''}),
+      oStaff:HX.assets.forOffice({rank:0}),
+      oLeader:rLead>=0?HX.assets.forOffice({rank:rLead}):'none'
+    };
+  })()`);
+  ok("facility: town vs city scenes", r2.fClinicTown === "village-clinic" && r2.fClinicCity === "hospital", [r2.fClinicTown, r2.fClinicCity]);
+  ok("facility: school/road/culture vary by level", r2.fSchoolTown === "rural-school" && r2.fRoadTown === "village-road" && r2.fRoadCounty === "road-rural" && r2.fCultureTown === "village-service", r2);
+  ok("facility: plant/care", r2.fPlant === "industrial-park" && r2.fCare === "elderly", [r2.fPlant, r2.fCare]);
+  ok("project: hsr under construction → rail-hsr / done → rail-station", r2.pHsr === "rail-hsr" && r2.pHsrDone === "rail-station", [r2.pHsr, r2.pHsrDone]);
+  ok("project: rail bridge → rail-bridge", r2.pRailBridge === "rail-bridge", r2.pRailBridge);
+  ok("event: medical / residential / press / hall / reception", r2.eMedical === "medical-care" && r2.eResid === "residential" && r2.ePress === "press-hall" && r2.eHall === "service-hall" && r2.eRecepHX === "reception-room", [r2.eMedical, r2.eResid, r2.ePress, r2.eHall, r2.eRecepHX]);
+  ok("gazette congress → press-hall", r2.gzCongress.indexOf("assets/scenes/press-hall.jpg") >= 0, r2.gzCongress.slice(0, 60));
+  ok("office: clerk → office-staff / leader → office-leader", r2.oStaff === "office-staff" && r2.oLeader === "office-leader", [r2.oStaff, r2.oLeader]);
+
+  /* 7) 事件弹窗实际出现现场图 */
+  await page.eval(`(function(){
+    G.queue=[{event:{id:'probe_ev',title:'青澜高铁正式通车',kicker:'重大项目 · 通车',text:'全线通车。',choices:[{t:'知道了',d:'',fx:{}}]}}];
+    render();return true;
+  })()`);
+  await sleep(700);
+  const em = await page.eval(`(function(){
+    var f=document.querySelector('.overlay .hxa-banner img');
+    return {has:!!f,src:f?f.getAttribute('src'):null,loaded:f?(f.complete&&f.naturalWidth>0):false};
+  })()`);
+  ok("event modal banner loaded", em.has && em.src === "assets/scenes/ev-completion.jpg" && em.loaded, em);
+  await page.eval("(function(){G.queue=[];render();return true;})()");
+
+  /* 8) 企业详情屏 */
+  const entId = await page.eval(`(function(){
+    var ps=G.juris.prov.list.filter(function(p){return !p.isNation&&p.enterprises&&p.enterprises.length;});
+    return ps.length?ps[0].enterprises[0].id:null;
+  })()`);
+  if (entId) {
+    await page.eval(`(function(){HX.assets.openEnt(${JSON.stringify(entId)});return true;})()`);
+    await sleep(600);
+    const ed = await page.eval(`(function(){
+      var b=document.querySelector('.screen-body .hxa-banner img');
+      return {screen:G.screen,grid:document.querySelectorAll('.ent-cell').length,hist:document.querySelectorAll('.ent-hist').length,
+        src:b?b.getAttribute('src'):null,loaded:b?(b.complete&&b.naturalWidth>0):false};
+    })()`);
+    ok("enterprise detail screen", ed.screen === "ent" && ed.grid >= 10 && ed.hist >= 1 && ed.loaded, ed);
+    await page.eval("(function(){HX.assets.closeEnt();return true;})()");
+    await sleep(200);
+  } else ok("enterprise detail screen", false, "no enterprise");
+
+  /* 9) 地图下钻实景 */
+  await page.eval("(function(){G.screen='map';G.mapSel={k:'jianglan',d:1,city:null,county:null,town:null};render();return true;})()");
+  await sleep(500);
+  const mm = await page.eval(`(function(){
+    var b=document.querySelector('.screen-body .hxa-banner img');
+    return {src:b?b.getAttribute('src'):null,loaded:b?(b.complete&&b.naturalWidth>0):false};
+  })()`);
+  ok("map province scene", mm.src === "assets/scenes/prov-inland.jpg" && mm.loaded, mm);
+  await page.eval("(function(){G.screen=null;render();return true;})()");
+
+  /* 10) 存档往返：porPick 与 NPC 缓存 */
+  const rt = await page.eval(`(function(){
+    save();
+    var pc=G.porPick, boss=findNpc(G.npc.boss.wid), bossPor=HX.portraits.profileOfNpc(boss);
+    G=null; continueGame();
+    var boss2=findNpc(G.npc.boss.wid);
+    var img=document.querySelector('.id-head .por-ph img');
+    return {pc:G.porPick,bossPorAfter:HX.portraits.profileOfNpc(boss2),same:pc===G.porPick,
+      src:img?img.getAttribute('src'):null};
+  })()`);
+  ok("save roundtrip porPick", rt.pc === "f03" && rt.src === "portraits/f03.jpg", rt);
+  ok("save roundtrip npc portrait stable", rt.bossPorAfter === npc.id, { before: npc.id, after: rt.bossPorAfter });
+
+  ok("no console errors", page.errors.length === 0, page.errors.slice(0, 5));
+
+  console.log(out.join("\n"));
+  const fails = out.filter((x) => x.indexOf("FAIL") === 0).length;
+  console.log("V9ASSETS", fails === 0 ? "ALL OK" : fails + " FAIL", "(" + out.length + ")");
+  return fails === 0;
+}
