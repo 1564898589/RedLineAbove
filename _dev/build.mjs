@@ -17,6 +17,7 @@ const MODULES = [
   "data/scenes.js",
   "world/map.js",
   "world/drill.js",
+  "world/transport.js",
   "world/admin.js",
   "economy/economy.js",
   "world/dynamics.js",

@@ -2,7 +2,7 @@
 
 > 依据：V10.0 总控令第四章（五层验收）、第五章（功能验收证据）、第七章（九阶段）、第八章（反向审查十问）、第九章（18 类联动）、第十四章（最终交付清单）。
 > 状态词只用：`未开始` `开发中` `待测试` `部分完成` `验收通过` `受阻` `已批准调整`。
-> 版本基线：0.18.51「看图识地」　更新：2026-12-18
+> 版本基线：0.18.52「交通成网」　更新：2026-12-18
 
 ## 一、九阶段依赖顺序（V10 第七章）
 
@@ -12,13 +12,13 @@
 | ② | 统一世界状态 / 时间 / 行政区划 / 地图 | 部分完成 | 分省账本（test-economy 16/16）、真实底图＋引擎（probe-v8map 9 组）、四层真地图下钻（probe-v8drill ALL OK，COVER 10/110/132/0 坏格） | 全量六级含村级（REQ-C05/C02）、县乡字段齐全（REQ-C03） |
 | ③ | 人物 / 职位 / 组织 / 干部 / 仕途 | 验收通过 | ROLES 15 级、路线、考核、交流、任命（test-phase4 18/18、test-phase6 9/9、test-phase9 12/12）；批办六节点与要务（probe-v8admin ALL OK）；肖像库接管（REQ-P01/P02/P04） | 肖像专属化仍在制作（REQ-P05/P06，开发中） |
 | ④ | 财政 / 企业 / 产业 / 人口 / 民生 | 部分完成 | 多级财政＋转移支付（test-transfer 10/10）、企业池生命周期（test-economy 16/16、test-biznpc 16/16）、设施建设（test-fac 17/17） | CPI/失业/进出口（REQ-D08/D09/D10）、外资合资并购撤资/供应链（D12/D13）、人口迁移体系（E05） |
-| ⑤ | 交通 / 重大项目 / 地图联动 | 部分完成 | 项目七阶段与工地压图（test-projaward 19/19、test-fac 17/17、probe-v8drill）、地图与项目/设施角标联动（REQ-M15 验收通过） | 交通节点-边网络与通行时间（REQ-M06/M07/M16/M21 未开始，REQ-V8-4 部分完成） |
+| ⑤ | 交通 / 重大项目 / 地图联动 | 部分完成 | 项目七阶段与工地压图（test-projaward 19/19、test-fac 17/17、probe-v8drill）、地图与项目/设施角标联动（REQ-M15 验收通过）；0.18.52 交通网络（111 节点/157 边/六类边）＋线性工程生命周期＋铁路 11 环联动链（probe-v8transport ALL OK） | 全量村级（REQ-C05 未开始）、普通公路网图层（REQ-M06 部分完成）、企业地图定位（REQ-M10 未开始） |
 | ⑥ | 事件 / 新闻 / 会议 / 汇报 / 政策 / 派系 | 部分完成 | 事件链（test-chains 19/19）、批办闭环（probe-v8admin）、派系与记忆（test-phase4 18/18、test-dynamics 18/18） | 文案去 AI 腔（REQ-G05）、多主体新闻（REQ-G06）、派系/记忆深化（F10/F11） |
 | ⑦ | 最高权力 / 修宪 / 制度改革 / 多重结局 | 部分完成 | 修宪屏、选举屏、多结局（test-phase6 9/9、test-phase7 11/11、shot-screens 13 屏） | 修宪六路线→机制实改（REQ-V8-7 未开始） |
 | ⑧ | 视觉资产接入 | 部分完成 | 102 场景全部有取用入口并通过规则断言（probe-v9assets 37 项 ALL OK）；20 肖像接入并随档（test-phase9 12/12）；三张新截图复核通过 | 人物肖像专属化/扩充（REQ-P05/P06/P08，开发中）；旧路径残留（REQ-V9-12b） |
 | ⑨ | UI 优化 / 动效 / 性能 / 长期模拟 / 完整验收 | 部分完成 | 新视觉体系验收（shot-screens、shot-start 15/15、shot-v9assets、shot-v9fac）；prefers-reduced-motion（test-phase10 14/14）；长跑 smoke2 | 18 类联动矩阵（REQ-V10-10）、迁移矩阵（REQ-S05）、V8-8 收束 |
 
-## 二、本轮（0.18.50 → 0.18.51）功能验收证据
+## 二、功能验收证据（0.18.50 → 0.18.52）
 
 ### 2.1 0.18.50 真地图下钻（V8-4 先行项）
 
@@ -54,6 +54,30 @@
 
 `_dev/_regress_v9.log`（临时日志）汇总：probe-v9assets 37 OK、test-phase9 12/12、test-phase10 14/14（已修正过期断言）、probe-v8drill ALL OK、probe-v8map OK、probe-v8admin ALL OK、probe-events ok、probe-identities PASS、test-phase2 7/7、test-phase4 18/18、test-phase5 12/12、test-phase6 9/9、test-phase7 11/11、test-phase8 10/10、test-phase12 7/7、test-fac 17/17、test-economy 16/16、test-chains 19/19、test-dynamics 18/18、test-projaward 19/19、test-transfer 10/10、test-biznpc 16/16。详细结果见 `_dev/测试报告.md` V9 节。
 
+
+### 2.4 0.18.52 交通成网（V8-4 交通网络与线性工程）
+
+- 功能：十省 111 个节点（110 地市＋中京市）与 157 条边（公路/快速路/既有铁路/高铁/水运/航空六类）组成路网；Dijkstra 求城际最短通行时间与三条枢纽（中京/中州/东海）出发的物流成本（元/吨）；铁路/高速公路项目立项自动挂线（自动挑「修了能省钱」的走廊），建成后接入路网、重算通行时间与物流成本并给沿线省 GDP 每年 +0.5%（连续 4 年）、企业记录 `logiCost/logiSaved`；省级下钻地图叠加交通层（既有干线棕虚线、已建线路实线、在建虚线、两端车站可悬停）；地图屏「交通网络」面板列出线路状态/里程/预计时间、当前省会到三大枢纽的最短路、全省物流成本均值。
+- 代码：`src/world/transport.js`（650 行，`HX.transport`）、`src/world/drill.js`（叠加层钩子）、`index.html`（projNew / finishProject / startGame / economyYearTick / mapScreenHtml / SAVE_DEFAULTS / HX_DEBUG.transport 注册）。
+- 证据：`probe-v8transport.mjs` → 12 组断言 `ALL OK`，errors 0：
+  - BOOT 路网：ver 0.18.52，nodes 111，edges 157，caps 10，kinds air,expr,hsr,rail,road,water，time0 93 分钟（中京→郑原 快速路），SHAPE_MISS []，selfTest []，SAVE_DEFAULTS.transport 在册。
+  - LINE 立项挂线：rail 模板立项 → 自动挂「郑原市—川阳市高速铁路」104 公里 2 站；叠加含 gd-transport 与 building 虚线。
+  - CHAIN 投资与进度：projAct('steady') → spent 3640 / cost 26000，进度 ≥95，调度格 key=project。
+  - CHAIN 竣工通车：projectsTick → done，线路 status=built，2 站，路网边存在，叠加 gd-tline built ＋ gd-station。
+  - CHAIN 通行时间下降：66 分钟（快速路）→ 25 分钟（高铁）。
+  - CHAIN 物流成本下降：川阳省 167.4 → 146.6 元/吨（Δ −20.8）。
+  - CHAIN 考核与财政记账：政绩 +15.8，spent/cost 记入项目账。
+  - YEAR 沿线经济 4 年：yearTick 连续 4 年 applied=2（两省各 +0.5%），第 5 年 applied=0，两省 5 年比 1.020，effectN=4。
+  - YEAR 企业物流成本：省企业行 logiCost 146.6 / logiSaved 20.8。
+  - YEAR 存档往返：JSON 克隆往返后城际时间一致（25→25），transport 序列化 3183 字符。
+  - UI 面板与叠加：screenHtml 含 交通网络/线路名/物流成本，drill.render d=1 含 gd-transport，openScreen('map') 含 交通网络，HX_DEBUG.transport().ok=true，横向溢出 0。
+- 截图：`shot-v8transport.mjs` → `_dev/shots/v8-transport-province.png`（江澜省下钻：棕色虚线既有铁路中州—江澜、红色实线已建高铁郑原—川阳、白圈车站，无破版）、`_dev/shots/v8-transport-panel.png`（地图屏「交通网络 · 线路与通行时间」面板：pill 徽标、里程、预计时间、最短路、物流成本均值），两图已人工复核；OVERLAY {has:true, lines:3, built:1, stations:2, panel:true, ovf:0}，errors 0。
+- 本轮发现并修复的真实缺陷：① 中京市（首都）不在 citiesOfProvince('zhongjing') 中 → 路网缺首都节点、中京到各省无时间（time0=0）。修复：`cityPos` 补 GEO_SHAPES[k].c、`buildBase` 补首都节点、`cityNamesOf` 用于物流成本聚合。② 物流 `logiSaved` 符号写反 → 改为 base−cost 正值。③ 物流成本按省聚合曾取不到城市名（节点 id 为 k|城名）→ 统一 cityNamesOf。④ 市/县级叠加放大后红弧横穿县域地块 → 叠加层只画省级（d===1），公告与截图同步。
+- 尚未达成的部分（如实保留）：全量村级（REQ-C05）；普通公路网单独图层（REQ-M06 部分完成，现只在路网计算与工程叠加中体现）。
+
+### 2.5 回归（0.18.52 批次）
+
+`_dev/_regress_v8_4.log`（临时日志）：probe-v8admin ALL OK、probe-v8drill ALL OK、probe-v8map OK、probe-v9assets 37 OK、test-economy 16/16、test-chains 19/19、test-projaward 19/19、test-phase4 18/18、test-phase9 12/12、test-dynamics 18/18、test-transfer 10/10、test-fac 17/17 —— 11 套件全部通过，无新增失败。`_dev/smoke2.mjs` 的 11 年长跑改为 12 段（每段 11 个月）驱动，语义不变，避免单次超长同步求值被外部超时掐断；重跑 **7/8 通过**，未过 1 项为「自动游玩耗时合理」（72410ms / 5280 帧，门槛 60000ms）。同种子 A/B（`_diag_perf.mjs`）显示交通模块不是原因：开交通 72620ms、关交通 89301ms（噪音内），耗时随年份增长（第 1 段 3.3s → 第 12 段 8.4s，NPC 160→453、企业池扩大）是长局自然变慢；登记 TD-16 待做年度 tick 优化，不改门槛不粉饰。
 ## 三、18 类全局联动测试矩阵（V10 第九章）
 
 | # | 联动类别 | 状态 | 证据 |
@@ -71,15 +95,15 @@
 | 11 | 批办闭环 → 信任/纪律/审计 | 验收通过 | probe-v8admin ALL OK |
 | 12 | 项目 → 地图角标 | 验收通过 | probe-v8drill、test-fac |
 | 13 | 经济 → 地图剖分分档 | 验收通过 | probe-v8drill COVER |
-| 14 | 铁路 → 通行时间 → 物流成本 → 沿线经济 | 未开始 | 无交通网络（REQ-V8-4） |
+| 14 | 铁路 → 通行时间 → 物流成本 → 沿线经济 | 验收通过 | probe-v8transport ALL OK（立项挂线→投资进度→竣工→线路/车站→接入路网→通行时间 66→25 分→物流成本 −20.8 元/吨→沿线 GDP 4 年 +2%→政绩与财政记账→存档往返） |
 | 15 | 修宪 → 机构机制 → 人事/财政 | 未开始 | 无（REQ-V8-7） |
 | 16 | 舆情/危机 → 仕途风险 | 验收通过 | test-phase7 11/11、probe-events |
 | 17 | 选举 → 权力交接 | 验收通过 | test-phase7 11/11、smoke2 长跑 |
 | 18 | 存档/读档/迁移 → 全部状态保持 | 验收通过 | test-phase8 10/10、probe-v9assets 往返 |
 
-进度：验收通过 14 / 部分完成 1 / 未开始 3。
+进度：验收通过 16 / 部分完成 1 / 未开始 1。（0.18.52 复核修正：此前写「14/1/3」与表内行数不符，实为 15/1/2；本次第 14 类转验收通过后为 16/1/1，剩余：第 1 类部分完成、第 15 类修宪待 V8-7。）
 
-## 四、每阶段反向审查十问（V10 第八章；本轮 0.18.51）
+## 四、每阶段反向审查十问（V10 第八章；0.18.51 批次）
 
 1. **有没有原始要求被漏掉？** 本轮逐条核对 V9 十四部分：11 项验收通过（部分由前轮完成），人物肖像 3 项（P05/P06/P08）保持「开发中」，未漏。
 2. **有没有把没做完的标成完成？** 人物肖像未标完成；REQ-V9-12b（禁硬编码路径）标「部分完成」并挂 TD-03。
@@ -92,20 +116,33 @@
 9. **文档是否同步？** 新增 REQUIREMENTS / IMPLEMENTATION / ACCEPTANCE / TECHNICAL_DEBT 四份；测试报告、阶段实施记录、V8_审查与路线、总控指令同步追加；PATCHNOTES 0.18.51 已写。
 10. **现场是否干净？** 临时诊断脚本与日志（`_dev/_diag_*`、`_dev/_regress_v*.log`）已登记在技术债 TD-06，不纳入版本库。
 
+### 本轮 0.18.52 反向审查十问
+
+1. **有没有原始要求被漏掉？** V8-4 逐项对照：全量辖区（省/市/县/乡已全，村未做→REQ-C05 保留未开始）、交通网络（六类边＋通行时间＋物流成本→完成）、线性工程生命周期（立项挂线→预算/成本→施工投资→竣工→线路/车站→接入路网→通行时间→物流成本→沿线经济→财政考核→存档往返→界面叠加→自检逐环有断言）；未漏项。
+2. **有没有把没做完的标成完成？** 村级未标；REQ-M06 道路标「部分完成」（普通公路网未单独成图层）；M07/M16/M21 逐一有 probe-v8transport 对应断言才标验收通过；REQ-V10-10 标「部分完成」（第 15 类修宪链未做）。
+3. **有没有用演示数据冒充真实数据？** 路网节点/里程来自既有 10 省 110 市真实人口/GDP 与真实地块裁切坐标；通行时间与物流成本由 Dijkstra 实算；经济后果（GDP 增速、企业 logiCost/logiSaved、政绩）全部写入真实状态字段而非展示层文案。
+4. **改动是否破坏既有玩法或存档？** 全部为钩子式接入（try/catch 包裹，旧档缺 transport 由 SAVE_DEFAULTS 补齐，SHAPE_MISS 为空）；既有项目卡/调度/考核/财政流程未改语义；回归 11 套件全过；存档往返断言一致。
+5. **有没有重复造轮子？** 通行时间与物流复用同一张路网图（graphOf 缓存）；线路复用既有项目系统（PROJ_TEMPLATES rail/hwy）而非另建「交通项目」；地图叠加走既有 drill.render 的 SVG 组而非第二套地图；面板复用既有 .sec-t/.pill/.mp-info 样式。
+6. **新代码是否都有测试？** probe-v8transport 12 组断言（含 HX_DEBUG.transport 自检）+ shot-v8transport 2 张截图复核；发现并修复 4 处真实缺陷（首都节点缺失、logiSaved 符号、物流聚合城市名、县级叠加红弧），均有回归断言锁定。
+7. **视觉素材是否都有实际使用位置？** 本轮未新增素材；铁路/高铁/公路项目卡沿用既有 forProject 规则映射（rail-hsr/rail-station/highway 等）。
+8. **体积与性能是否可控？** index 5.10 MB（红线 5.6 MB 内）；模块代码 562.6 KB（+29 KB）；路网构建与 Dijkstra 结果带缓存（BASE / graphOf sig / baseLogi），渲染只取一次叠加字符串；smoke2 分段重跑见测试报告。
+9. **文档是否同步？** REQUIREMENTS（M06/M07/M16/M21/V8-4/V10-10 与汇总 13/10/2/23/117＝165）、IMPLEMENTATION（11 模块、transport 接口与反向追踪）、ACCEPTANCE（本节 2.4/2.5、矩阵第 14 类）、TECHNICAL_DEBT（TD-09 关闭、TD-10 更新）、测试报告、阶段实施记录、V8_审查与路线、PATCHNOTES 0.18.52 全部更新。
+10. **现场是否干净？** 临时日志 `_dev/_regress_v*.log`、`_dev/_diag_*`、`_dev/_smoke2_rerun.log` 登记 TD-06 不纳入版本库；过期截图 v8-transport-city.png 已删；可复现的 probe-v8transport / shot-v8transport 入库。
+
 ## 五、最终交付清单（V10 第十四章，如实列未完成）
 
 **已完成且验收通过**：
-- 0.18.47 真山真水（V8-1）；0.18.48 清风桌面（V8-2）；0.18.49 政务运行（V8-3）；0.18.50 真地图下钻（V8-4 先行）；0.18.51 看图识地（V9 第一/二轮接线，37 断言）。
-- 102 场景全接入、20 肖像接入并可读档、地图四层下钻与五图层缩放拖动完整。
+- 0.18.47 真山真水（V8-1）；0.18.48 清风桌面（V8-2）；0.18.49 政务运行（V8-3）；0.18.50 真地图下钻（V8-4 先行）；0.18.51 看图识地（V9 第一/二轮接线，37 断言）；0.18.52 交通成网（V8-4 交通网络＋线性工程＋铁路联动链，12 组断言）。
+- 102 场景全接入、20 肖像接入并可读档、地图四层下钻与五图层缩放拖动完整、路网 111 节点/157 边＋铁路 11 环联动链完整。
 
 **未完成（保留在 REQUIREMENTS 中，不粉饰）**：
-1. V8-4 剩余：全量村级（REQ-C05）、交通节点-边网络与通行时间（REQ-M06/M07/M16/M21）、铁路案例 11 环联动链。
+1. V8-4 剩余：全量村级点集与村名/人口/设施（REQ-C05）；普通公路网单独图层化（REQ-M06 部分完成）；企业在地图上定位（REQ-M10，V8-5）。
 2. V8-5：CPI/失业/进出口（REQ-D08/D09/D10）、外资/合资/并购/撤资/供应链（REQ-D12/D13）、招商全流程补全（REQ-D14）。
 3. V8-6：文案去 AI 腔（REQ-G05）、多主体新闻（REQ-G06）、派系与记忆深化（REQ-F10/F11）。
 4. V8-7：修宪六路线 → 机制实改与结局矩阵（REQ-V8-7）。
 5. V8-8：迁移矩阵、收束体检（REQ-S05、REQ-V8-8）。
 6. V9 人物肖像：关键人物专属肖像（REQ-P05）、普通 NPC 扩充（REQ-P06）— 保持「开发中」，不标完成。
-7. V10 制度项：18 类联动矩阵补完（REQ-V10-10）、5 层验收逐条证据补齐（REQ-V10-05）。
+7. V10 制度项：联动矩阵第 15 类修宪链（REQ-V10-10 部分完成，随 V8-7）、5 层验收逐条证据继续补齐（REQ-V10-05）。
 8. 待测试 2 条：REQ-B05、REQ-G04。
 
-**下一步（依赖顺序）**：V8-4 全量辖区＋交通网络＋线性工程（含铁路联动链测试）。
+**下一步（依赖顺序）**：V8-4 全量村级（REQ-C05：按乡镇确定性生成村点集并接入下钻/设施/路网）→ V8-5 企业·产业·招商·宏观经济。

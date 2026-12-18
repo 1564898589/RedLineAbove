@@ -60,15 +60,30 @@ export default async function (page) {
   await page.goto("http://127.0.0.1:8765/index.html");
   await page.waitFor("document.querySelector('.start')");
 
-  const run = await page.eval(`(async()=>{
+  /* 11 年拆成 12 段、每段 11 个月：单次超长同步求值在无头 Chrome 里会久到被外部超时杀掉，
+     分段后语义不变（同一局、同一自动机），还能看出卡在哪一年。 */
+  await page.eval(`(async()=>{
     ${AUTOPLAY}
     window.__hxStuck=0;window.__hxStuckIds=[];
     startGame('connected', 2024, 'jianglan');
     drainAll();
-    var t0=performance.now();
-    var frames=autoplay(132); // 11 years
-    var t1=performance.now();
-    return {frames:frames,ms:Math.round(t1-t0),year:G.year,month:G.month,rank:G.rank,ended:!!G.ended,endReason:G.endReason||null,age:G.age,
+    window.__apPerf={frames:0,ms:0};
+    window.__apChunk=function(n){
+      var t0=performance.now();
+      var f=autoplay(n);
+      var t1=performance.now();
+      window.__apPerf.frames+=f; window.__apPerf.ms+=Math.round(t1-t0);
+      return {f:f,y:G.year,m:G.month,ended:!!G.ended};
+    };
+    return true;
+  })()`);
+  for (let ci = 0; ci < 12; ci++) {
+    const r = await page.eval("window.__apChunk(11)");
+    if (r.ended) break;
+  }
+  const run = await page.eval(`(async()=>{
+    var frames=window.__apPerf.frames, ms=window.__apPerf.ms;
+    return {frames:frames,ms:ms,year:G.year,month:G.month,rank:G.rank,ended:!!G.ended,endReason:G.endReason||null,age:G.age,
       stuck:window.__hxStuck,stuckIds:(window.__hxStuckIds||[]).slice(0,6),
       promos:G.history.length,projects:G.projects.filter(p=>!p.done).length,doneProjects:G.projects.filter(p=>p.done).length,facts:G.facts.length,fired:G.fired.length,npc:G.world.npcs.length,
       rumors:G.world.rumors.length,gazette:(G.gazette||[]).length,electLog:(G.electLog||[]).length,

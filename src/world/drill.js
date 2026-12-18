@@ -507,6 +507,13 @@ var HX_GD = (function () {
     });
     var selc = null; cs.forEach(function (c) { if (c.t.n === ctx.sel) selc = c; });
     if (selc) g.push('<path class="gd-sel" d="' + selc.d + '"/>');
+    /* V8-4：交通网络叠加层（既有干线 / 已通车 / 在建线路与车站），与地块同一投影、随缩放拖动 */
+    try {
+      if (typeof window !== "undefined" && window.HX && window.HX.transport && window.HX.transport.mapOverlaySvg) {
+        var trOv = window.HX.transport.mapOverlaySvg(ctx.d, ctx.k, ctx.city, cs);
+        if (trOv) g.push(trOv);
+      }
+    } catch (eTr) { }
     g.push('<path class="gd-par-bord" d="' + CUR.parD + '"/>');
     g.push('</g>');
     g.push('</g>');

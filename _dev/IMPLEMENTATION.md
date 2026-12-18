@@ -2,13 +2,13 @@
 
 > 依据：V10.0 总控令第六章（需求↔代码双向追踪）、第十章（视觉资产专项验收）。
 > 配合 [_dev/REQUIREMENTS.md](./REQUIREMENTS.md) 使用：本文件回答「每个需求落在哪段代码、每段新代码服务哪条需求」。
-> 版本基线：0.18.51「看图识地」　更新：2026-12-18
+> 版本基线：0.18.52「交通成网」　更新：2026-12-18
 
 ## 一、工程总览
 
 - 交付物：`index.html`（单文件、零依赖、可离线双击）＋ 外置素材目录 `assets/scenes/`（102 张）、`portraits/`（20 张）。
-- 构建链：`node _dev/build.mjs` 把 `src/` 下 10 个模块按清单顺序内联进 index.html 的 `<script id="hx-modules-begin">` 与 `<script id="hx-modules-end">` 之间；
-  重复执行幂等；当前输出「10 个模块内联，模块代码 533.6 KB，index.html 现 5.07 MB」。
+- 构建链：`node _dev/build.mjs` 把 `src/` 下 11 个模块按清单顺序内联进 index.html 的 `<script id="hx-modules-begin">` 与 `<script id="hx-modules-end">` 之间；
+  重复执行幂等；当前输出「11 个模块内联，模块代码 562.6 KB，index.html 现 5.10 MB」。
 - 测试链：`node _dev/cdp.mjs _dev/<suite>.mjs`（无头 Chrome，1600×1000，真实 GPU 路径；`_dev/cdp.mjs` 驱动，模块导出 `page` 对象）。
 
 | # | 模块 | 行数 | 全局入口 | 职责 | 需求编号 |
@@ -17,12 +17,13 @@
 | 2 | src/data/scenes.js | 130 | `HX_SCENE_LIB` | 102 条场景资产注册表（id/cat/use/region/industry/ptype/cond/w/h/source/license） | REQ-V9-12、U09 |
 | 3 | src/world/map.js | 1340 | `（index 内）` | 全国地图引擎：绘制/缩放/拖动/五图层/搜索/定地图 | REQ-M01、M03、M04、M12、M17、M18 |
 | 4 | src/world/drill.js | 553 | `HX.drill` | 四层真地图下钻：裁切/剖分/标注/工具条/事件 | REQ-M02、M05、M09、M11、M14、M15、M22 |
-| 5 | src/world/admin.js | 857 | `HX.admin` | 批办六节点闭环＋14 路线本职要务＋政务运行屏 | REQ-G08、G09、F09 |
-| 6 | src/economy/economy.js | 457 | `HX.economy` | 省级经济账本/企业池/年度结算 | REQ-A05、A09、C04、C06、D01–D07、D11、E04 |
-| 7 | src/world/dynamics.js | 1043 | `HX.dyn` | NPC 自主演化、派系、记忆、关系 | REQ-A02、A10、A11、E03、E06、F01–F11 |
-| 8 | src/events/chains.js | 343 | `HX.chain` | 事件链：条件/冷却/配额/多阶段/延迟后果 | REQ-A14、G02、G03、G04、E06 |
-| 9 | src/ui/scenes.js | 508 | `HX.assets`、`HX_SCENES` | 视觉资产取用唯一入口（素材库/横幅/规则匹配/企业详情屏/设施与项目图） | REQ-V9-01–14、U09 |
-| 10 | src/ui/portraits.js | 209 | `HX.portraits` | 肖像图像库接管、按身份配脸、缓存与选像 | REQ-P01–P09、V9-01 |
+| 5 | src/world/transport.js | 650 | `HX.transport` | 交通网络（111 节点/157 边/六类边）、Dijkstra 通行时间、三条枢纽物流成本、线性工程挂线与通车回写、沿线经济年推进、省级下钻叠加绘制、地图屏交通网络面板、自检 | REQ-M06、M07、M16、M21、V8-4、V10-10（第 14 类） |
+| 6 | src/world/admin.js | 857 | `HX.admin` | 批办六节点闭环＋14 路线本职要务＋政务运行屏 | REQ-G08、G09、F09 |
+| 7 | src/economy/economy.js | 457 | `HX.economy` | 省级经济账本/企业池/年度结算 | REQ-A05、A09、C04、C06、D01–D07、D11、E04 |
+| 8 | src/world/dynamics.js | 1043 | `HX.dyn` | NPC 自主演化、派系、记忆、关系 | REQ-A02、A10、A11、E03、E06、F01–F11 |
+| 9 | src/events/chains.js | 343 | `HX.chain` | 事件链：条件/冷却/配额/多阶段/延迟后果 | REQ-A14、G02、G03、G04、E06 |
+| 10 | src/ui/scenes.js | 508 | `HX.assets`、`HX_SCENES` | 视觉资产取用唯一入口（素材库/横幅/规则匹配/企业详情屏/设施与项目图） | REQ-V9-01–14、U09 |
+| 11 | src/ui/portraits.js | 209 | `HX.portraits` | 肖像图像库接管、按身份配脸、缓存与选像 | REQ-P01–P09、V9-01 |
 
 主逻辑仍在 `index.html`（约 8 万行，历次阶段共同构成）；新系统一律以「模块＋钩子」方式接入，不在旧函数体内大面积改写（REQ-V10-07）。
 
@@ -33,6 +34,7 @@
 | HX.assets | 对象 | `LIB / byId / list / url / img / banner / forRegion / regionBanner / forOffice / officeBanner / forMeeting / meetBanner / forIndustry / entScene / forProject / projectThumb / forEvent / eventBanner / newsImg / economyBanner / archiveBanner / forFacility / facThumb / openEnt / closeEnt / findEnt / entScreenHtml / startRibbon / stats / selfTest` |
 | HX.portraits | 对象 | `LIB / pickId / profileOfNpc / playerPick / pickPor / pickGender / pickerHtml / npcPortraitHtml / npcFaceHtml / officialPortraitHtml` 等 |
 | HX.drill | 对象 | `partition / geoCells / parentOf / cells / render / view / zoom / reset / setLayer / down / move / up` |
+| HX.transport | 对象 | `ensure / graphOf / base / cityPos / nodeId / capId / timeBetween / logiOfGraph / recomputeLogi / attachProject / onProjectDone / lines / yearTick / mapOverlaySvg / screenHtml / selfTest / modeName / speed / freight / baseRail / hubs`；`HX_DEBUG.transport()` 返回 `{ok,name:"交通网络",flags}` |
 | HX.admin | 对象 | `boot / ensure / tick / ask / reply / handle / supervise / feedback / appoint / meet / tasks / taskDone / tally`（按 admin.js 导出表为准） |
 | HX.economy | 对象 | 省级账本结算、企业池、资源乘数、转移支付钩子 |
 | HX.dyn | 对象 | NPC 年度演化、派系、记忆、关系网 |
@@ -43,16 +45,16 @@
 | 需求组 | 关键代码位置 | 说明 |
 |---|---|---|
 | REQ-A/B/C（定位·模块化·世界状态） | `index.html` 全局状态与存档表；`src/world/admin.js`、`src/world/drill.js`、`_dev/build.mjs` | 模块经 `_dev/build.mjs` 清单内联；`renderInto` 分派新屏 |
-| REQ-M01–M18（地图） | `src/world/map.js`、`src/world/drill.js`、`src/data/geo_base.js`、index.html `mapScreenHtml` / 定地图 | 0.18.47 引擎；0.18.50 四层下钻；0.18.51 下钻实景横幅 |
-| REQ-M19–M22（项目与设施） | index.html `projectCardHtml`、`facPanelHtml`、`hxFacDoneAt`；`src/world/drill.js` 压格角标 | 完工后入辖区家当并改地图角标 |
+| REQ-M01–M18（地图） | `src/world/map.js`、`src/world/drill.js`、`src/world/transport.js`、`src/data/geo_base.js`、index.html `mapScreenHtml` / 定地图 | 0.18.47 引擎；0.18.50 四层下钻；0.18.51 下钻实景横幅；0.18.52 省级下钻交通叠加＋地图屏交通网络面板（M06 部分、M07/M16 完成） |
+| REQ-M19–M22（项目与设施） | index.html `projectCardHtml`、`facPanelHtml`、`hxFacDoneAt`；`src/world/drill.js` 压格角标；`src/world/transport.js` `attachProject/onProjectDone` | 完工后入辖区家当并改地图角标；rail/hwy 线性工程挂线、通车接入路网 |
 | REQ-D/E（经济·动态） | `src/economy/economy.js`、`src/world/dynamics.js` | 分省账本、企业池、NPC/派系演化 |
 | REQ-F/G（人物·政治·叙事） | `src/world/dynamics.js`、`src/events/chains.js`、`src/world/admin.js`、index.html 人物档案/关系网/邸报 | 批办闭环 0.18.49 |
-| REQ-S（存档） | index.html `SAVE_DEFAULTS` / `SAVE_PASSED` / `cloneDefault` / `save` / `continueGame` | 新字段：`admin`、`porPick`、`hxPortraitProfiles`、`hxFacSplits`、`reportRegistry`、`noticeRegistry` |
+| REQ-S（存档） | index.html `SAVE_DEFAULTS` / `SAVE_PASSED` / `cloneDefault` / `save` / `continueGame` | 新字段：`admin`、`porPick`、`hxPortraitProfiles`、`hxFacSplits`、`reportRegistry`、`noticeRegistry`、`transport` |
 | REQ-U（UI） | index.html 样式表（冷灰画布/白卡/靛蓝；`v8rise`/`v8fade`） | 0.18.48「清风桌面」 |
 | REQ-P（肖像） | `src/ui/portraits.js`、`portraits/*.jpg`、index.html 入局第 4 步 `pickerHtml` | 0.18.51 起接入 |
 | REQ-V9（视觉资产） | `src/data/scenes.js`、`src/ui/scenes.js`、`assets/scenes/*.jpg`、index.html 13 处钩子 | 见 §五 映射表 |
 
-## 四、代码 → 需求反向追踪（0.18.50–0.18.51 新增/改动）
+## 四、代码 → 需求反向追踪（0.18.50–0.18.52 新增/改动）
 
 | 文件·改动点 | 服务的需求 | 验证 |
 |---|---|---|
@@ -68,6 +70,15 @@
 | index.html `economyHtml`（cap-cbd 横幅）、`dossierScreenHtml`（archive-room 横幅）、`facPanelHtml`（缩略图/封面） | REQ-V9-07、V9-12 | shot-v9fac |
 | `src/ui/portraits.js` 全模块（LIB 20 / pickId / cache / pickerHtml / npcPortraitHtml / npcFaceHtml / officialPortraitHtml） | REQ-P01–P09、V9-01 | test-phase9 12/12、probe-v9assets |
 | index.html 入局第 4 步 picker、`startGame` 写 `G.porPick`、SAVE_DEFAULTS 字段 | REQ-P01、P02 | probe-v9assets 3–4、10 |
+| `src/world/transport.js` `buildBase()`（十省节点＋首都节点＋六类边 111/157）＋`cityPos()` 补首都、`cityNamesOf()` | REQ-M06、M07、C01、C02、V8-4 | probe-v8transport BOOT（nodes 111/edges 157/kinds 六类/miss []/selftest []） |
+| `src/world/transport.js` `graphOf()`（缓存路网＋已建线路边）、`dijkstra/dijkstraAll/timeBetweenG/timeBetween` | REQ-M16、V8-4 | probe-v8transport BOOT time0 93；CHAIN 通行时间 66→25 |
+| `src/world/transport.js` `logiOfGraph/recomputeLogi`（三枢纽物流成本、省/市聚合、企业 `logiCost/logiSaved`） | REQ-M16、V8-4、V10-10 #14 | probe-v8transport CHAIN 物流 −20.8 元/吨；YEAR 企业 logiSaved 20.8 |
+| `src/world/transport.js` `attachProject`（rail→hsr / hwy→expr，自动挑改善走廊）、`onProjectDone`（建线入网、重算物流） | REQ-M21、M07、V8-4 | probe-v8transport LINE（郑原—川阳高铁 104 km 2 站）、CHAIN 竣工通车 |
+| `src/world/transport.js` `lines()`、`yearTick()`（沿线两省 GDP 每年 +0.5%，4 年） | REQ-V8-4、V10-10 #14 | probe-v8transport YEAR（applied=2×4、第 5 年 0、ratio 1.020、effectN 4） |
+| `src/world/transport.js` `mapOverlaySvg()`（仅 d===1：既有铁路棕虚线、已建实线、在建虚线、两端 `.gd-station`）＋`src/world/drill.js` render 内钩子 | REQ-M07、M16、M06 | probe-v8transport LINE/CHAIN/UI；shot-v8transport OVERLAY {lines:3,built:1,stations:2} |
+| `src/world/transport.js` `screenHtml()`（地图屏「交通网络」面板）＋`index.html mapScreenHtml` d===0 与下钻两支插入 | REQ-M16、M21、V8-4 | probe-v8transport UI（screenHtml/openScreen map 均含交通网络，ovf 0）；shot-v8transport 面板截图 |
+| `index.html` 钩子：`startGame`→ensure、`projNew`→attachProject、`finishProject`→onProjectDone、`economyYearTick`→yearTick、SAVE_DEFAULTS.transport、HX_DEBUG.transport | REQ-V8-4、V10-10 #14、REQ-B06 | probe-v8transport 12 组 ALL OK；SAVE 往返一致 |
+| `_dev/smoke2.mjs` 11 年自动局改为 12 段（每段 11 个月）分期驱动，语义不变 | REQ-V10-13（测试稳定性） | 见测试报告 V8-4 节 |
 
 ## 五、视觉资产使用位置映射表（V10 第十章专项）
 
@@ -100,6 +111,8 @@
 | probe-v9assets.mjs | 注册表/肖像/场景规则/企业屏/地图实景/存档往返（37 断言） | V9ASSETS ALL OK (37) |
 | test-phase9.mjs | 肖像系统（文件/归属/年龄桶/档案/选像/读档）12 断言 | 12/12 |
 | test-phase10.mjs | 开局与多屏渲染 14 断言 | 14/14 |
+| probe-v8transport.mjs | 路网（111/157/六类）/立项挂线/投资进度/竣工通车/通行时间/物流成本/沿线经济/存档往返/面板与叠加/自检 12 组 | ALL OK errors 0 |
+| shot-v8transport.mjs | 省级下钻交通叠加＋地图屏交通网络面板 2 图 | OVERLAY lines 3/built 1/stations 2/ovf 0；errors 0 |
 | probe-v8drill.mjs | 四层下钻剖分/覆盖（COVER）/工具条/角标 | V8DRILL ALL OK errors 0 |
 | probe-v8map.mjs | 全国图引擎 9 组 | OK errors 0 |
 | probe-v8admin.mjs | 政务运行 11 组 | ALL OK errors 0 |
@@ -110,4 +123,4 @@
 ## 七、版本与公告机制
 
 - `GAME_VERSION` / `GAME_BUILD` / `PATCHNOTES` 位于 index.html 约 42917 行起；每次改动在 `PATCHNOTES` 头部追加一版。
-- 0.18.50「真地图下钻」、0.18.51「看图识地」为 V8/V9 阶段版本；0.18.49「政务运行」、0.18.48「清风桌面」对应 V8-3/V8-2。
+- 0.18.50「真地图下钻」、0.18.51「看图识地」、0.18.52「交通成网」为 V8/V9 阶段版本；0.18.49「政务运行」、0.18.48「清风桌面」对应 V8-3/V8-2。
