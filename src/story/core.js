@@ -504,7 +504,30 @@
     }
     var head = '<div class="v9-ev-head"><span class="v9-seal">' + esc(th.seal) + '</span>'
       + '<div class="v9-ev-meta"><b>' + esc(th.label) + '</b><span>' + esc(v.cat || "") + '</span></div>' + por + '</div>';
-    var out = h.replace('<div class="scene-text"', head + '<div class="scene-text"');
+    var banner = "";
+    if (npc && (v.theme === "funeral" || v.theme === "reunion") && typeof npcPortraitHtml === "function") {
+      try {
+        var lf = (HX.npcLife && HX.npcLife.ensure) ? HX.npcLife.ensure(npc) : null;
+        var dyr = (HX.npcLife && HX.npcLife.deadYear) ? HX.npcLife.deadYear(npc) : 0;
+        var by = lf && lf.b ? (lf.b + "—" + (dyr || absY())) : "";
+        if (!dyr && npc.alive !== false) by = lf && lf.b ? (lf.b + " 年生") : "";
+        var sum = (HX.npcLife && HX.npcLife.summary) ? HX.npcLife.summary(npc) : "";
+        var big = '<div class="v9-sb-por">' + npcPortraitHtml(npc, { w: 112, label: false }) + '</div>';
+        if (v.theme === "funeral") {
+          banner = '<div class="v9-scene-banner v9-scene-funeral">' + big
+            + '<div class="v9-sb-txt"><span class="v9-sb-stamp">追悼</span><b>' + esc(npc.name || "") + '</b>'
+            + '<p class="v9-sb-meta">' + esc(by + (npc.age != null ? " · 享年 " + npc.age + " 岁" : "")) + '</p>'
+            + '<p>' + esc(sum) + '</p><p class="v9-sb-line">白菊放在遗像旁，灵堂里很静，只有纸灰落在门口。</p></div>'
+            + '<span class="v9-sb-ribbon">沉痛送别</span></div>';
+        } else {
+          banner = '<div class="v9-scene-banner v9-scene-reunion">' + big
+            + '<div class="v9-sb-txt"><span class="v9-sb-stamp">重逢</span><b>' + esc(npc.name || "") + '</b>'
+            + '<p class="v9-sb-meta">' + esc(by) + '</p>'
+            + '<p>' + esc(sum) + '</p><p class="v9-sb-line">多年不见，先认出的不是脸，是说话前那一下停顿。</p></div></div>';
+        }
+      } catch (e) { banner = ""; }
+    }
+    var out = h.replace('<div class="scene-text"', head + banner + '<div class="scene-text"');
     if (out.indexOf('class="modal"') >= 0) out = out.replace('class="modal"', 'class="modal v9-ev"');
     return out;
   }
@@ -547,7 +570,9 @@
       + '</div>'
       + (n.bg ? '<p class="v9-pm-bg">' + esc(n.bg) + '</p>' : '')
       + '</div>';
-    return html + lines.join("");
+    var lifeH = "";
+    try { if (HX.npcLife && HX.npcLife.dossierHtml) lifeH = HX.npcLife.dossierHtml(n); } catch (e) {}
+    return html + lifeH + lines.join("");
   }
 
   /* ---------- 年度：地方记忆快照 / 人物档案补全 / 时代政策评述 ---------- */
@@ -591,8 +616,10 @@
     ensure();
     try { snapshotLocal(); } catch (e) {}
     try { evaluateTerms(); } catch (e) {}
+    try { if (HX.polDepth && HX.polDepth.refresh) HX.polDepth.refresh(G); } catch (e) {}
     try { closeAging(); } catch (e) {}
     try { duePromises(); } catch (e) {}
+    try { if (HX.npcLife && HX.npcLife.syncAll) HX.npcLife.syncAll(G); } catch (e) {}
   }
   function closeAging() {
     var g = G, s = ensure();
@@ -600,6 +627,7 @@
     var ids = [];
     ["boss", "disc", "rival"].forEach(function (k) { if (fam[k] && fam[k].wid) ids.push(fam[k].wid); });
     (fam.peers || []).concat(fam.staff || []).forEach(function (x) { if (x && x.wid) ids.push(x.wid); });
+    var cur = absY(), retCands = [];
     ids.forEach(function (id) {
       var n = (typeof findNpc === "function") ? findNpc(id) : null;
       if (!n || n.close !== true) return;
@@ -608,15 +636,28 @@
       n.age = (+n.age || 45) + 1;
       if (n.age >= 50 && n.health == null) n.health = 70;
       if (n.health != null && n.age >= 50) n.health = clamp(n.health - (Math.random() < 0.3 ? 1 : 0), 0, 100);
-      if (n.status === "active" && n.age >= 63) {
-        n.status = "retire"; n.note = absY() + "年退休";
-        onLife("retire", n, { close: true });
-      }
-      if (n.alive !== false && n.age >= 70 && (n.health == null ? 62 : n.health) < 55 && rnd(n.id + ":" + absY())() < 0.16) {
-        n.alive = false; n.status = "dead"; n.note = absY() + "年去世";
-        onLife("death", n, { close: true });
+      if (n.status === "active" && n.age >= 63) retCands.push(n);
+      if (n.alive !== false && n.age >= 70 && (n.health == null ? 62 : n.health) < 55 && rnd(n.id + ":" + cur)() < 0.16) {
+        if (!s.pendingLife.some(function (x) { return x.kind === "death" && x.npcId === n.id; })) {
+          n.alive = false; n.status = "dead"; n.note = cur + "年去世";
+          onLife("death", n, { close: true });
+        }
       }
     });
+    /* 身边人退休一年至多一位、且不连续两年办：避免一届任期内扎堆上演送别。 */
+    if (retCands.length) {
+      retCands.sort(function (a, b) { return (b.age - a.age) || String(a.id).localeCompare(String(b.id)); });
+      var lastY = +s.lastCloseRetireY || 0, picked = null;
+      for (var i = 0; i < retCands.length; i++) {
+        var n = retCands[i];
+        if (cur - lastY >= 2 && (n.age >= 66 || n.age >= 64 || rnd(n.id + ":ret:" + cur)() < 0.5)) { picked = n; break; }
+      }
+      if (picked && !s.pendingLife.some(function (x) { return x.kind === "retire" && x.npcId === picked.id; })) {
+        picked.status = "retire"; picked.note = cur + "年退休";
+        s.lastCloseRetireY = cur;
+        onLife("retire", picked, { close: true });
+      }
+    }
   }
   function duePromises() {
     var s = ensure(), y = absY();
@@ -656,7 +697,7 @@
     pushChron: pushChron, addMem: addMem, ledger: ledger, addPromise: addPromise, addRegret: addRegret,
     onLife: onLife, install: install, esc: esc, clamp: clamp, tmpl: tmpl, ym: ym, absY: absY, rnd: rnd,
     personStoryHtml: personStoryHtml, applyChoiceMeta: applyChoiceMeta,
-    decorateEventHtml: decorateEventHtml, installDone: false
+    decorateEventHtml: decorateEventHtml, _closeAging: closeAging, _yearTick: yearTick, installDone: false
   };
   install();
 })(window);

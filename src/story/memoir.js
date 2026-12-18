@@ -124,6 +124,8 @@
           + '</div>');
       });
     }
+    var depth = (HX.polDepth && HX.polDepth.itemsHtml) ? HX.polDepth.itemsHtml(G, true) : "";
+    if (depth) out.push('<div class="v9-depth-head">逐项政策深度评估（背景·分歧·执行差异·真实数据·群体反应·短期与长期后果·后世评价）</div>' + depth);
     return out.length ? out.join("") : '<p class="v9-mem-empty">这一届的事，还压在案头，没来得及被人翻看。</p>';
   }
   function localHtml() {
@@ -283,6 +285,14 @@
     '.v9-tag{display:inline-block;font-size:10.5px;padding:1px 6px;margin-left:6px;border:1px solid #c9bfa9;border-radius:2px;color:#7c705b}',
     '.v9-tag.ok{border-color:#6f9a86;color:#3E6B5E}.v9-tag.warn{border-color:#c38e52;color:#A9792B}',
     '.v9-pol-item{border-bottom:1px dashed var(--line,#DED6C2);padding:6px 0;font-size:12.5px}.v9-pol-item p{margin:3px 0}.v9-pol-verdict{color:var(--seal,#B03A2E)}.v9-pol-gap{color:#7a6b55}',
+    '.v9-depth-head{font-size:12px;color:var(--seal,#B03A2E);margin:10px 0 4px;letter-spacing:1px}.v9-depth-item{border:1px solid var(--line,#DED6C2);background:#fff;margin:5px 0;padding:4px 8px;font-size:12.5px}.v9-depth-item summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center}.v9-depth-status{font-size:11px;color:#8a7f6c}.v9-depth-body p{margin:4px 0;line-height:1.65;font-size:12px;color:#4d463a}.v9-depth-body label{display:inline-block;min-width:68px;color:var(--seal,#B03A2E);font-weight:600}',
+    '.v9-scene-banner{display:flex;align-items:center;gap:16px;margin:8px 0 14px;padding:12px 16px;border:1px solid var(--line,#DED6C2);background:#FCFAF3;position:relative;overflow:hidden}',
+    '.v9-sb-por{flex:0 0 auto;border:3px solid #FBF7EE;box-shadow:0 2px 10px rgba(60,45,30,.18)}.v9-scene-funeral .v9-sb-por img{filter:grayscale(1) contrast(1.05)}.v9-scene-reunion .v9-sb-por img{filter:sepia(.25) saturate(.9)}',
+    '.v9-sb-txt{flex:1;min-width:0;font-family:"Songti SC","SimSun",serif}.v9-sb-txt b{display:block;font-size:17px;letter-spacing:2px;margin:2px 0}.v9-sb-txt p{margin:3px 0;font-size:12px;line-height:1.6;color:#5b5345}.v9-sb-meta{color:#8a7f6c}.v9-sb-line{font-style:italic;color:#6f6553}',
+    '.v9-sb-stamp{display:inline-block;font-size:11px;letter-spacing:3px;padding:2px 8px;border:1px solid var(--seal,#B03A2E);color:var(--seal,#B03A2E);font-family:"Songti SC",serif}',
+    '.v9-scene-funeral{border-left:4px solid #2b2b2b;background:linear-gradient(90deg,#F2EEE4,#FCFAF3)}.v9-sb-ribbon{position:absolute;right:-28px;top:10px;transform:rotate(32deg);background:#2b2b2b;color:#F6F1E4;font-size:10px;letter-spacing:2px;padding:2px 28px}',
+    '.v9-scene-reunion{border-left:4px solid var(--seal,#B03A2E)}',
+    '.v9-life-list{list-style:none;margin:4px 0 0;padding:0;border-left:2px solid var(--line,#DED6C2)}.v9-life-list li{padding:3px 0 3px 12px;font-size:12px;color:#4d463a;position:relative}.v9-life-list li:before{content:"";position:absolute;left:-4px;top:9px;width:6px;height:6px;border-radius:50%;background:#B03A2E}.v9-life-list em{font-style:normal;color:#8a7f6c;margin-right:5px}.v9-life-code{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:#EFE8D8;color:#6b5f4a;font-size:11px;margin-right:6px}.v9-life-code.k-dead{background:#2b2b2b;color:#F6F1E4}.v9-life-code.k-retire{background:#B03A2E;color:#fff}',
     '.v9-chapter{margin:22px 0 16px}.v9-ch-head{margin-bottom:8px}.v9-ch-num{font-size:11px;color:var(--seal,#B03A2E);letter-spacing:1px}',
     '.v9-ch-head h3{font-family:"Songti SC",serif;font-size:19px;margin:2px 0;letter-spacing:2px}.v9-ch-head p{font-size:12px;color:#8a7f6c;margin:0}',
     '.v9-mem-list{list-style:none;margin:0;padding:0;border-left:2px solid var(--line,#DED6C2)}',
