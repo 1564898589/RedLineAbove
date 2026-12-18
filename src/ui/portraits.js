@@ -18,12 +18,17 @@
     });
   };
 
-  var LIB = [], BY = {}, CHAIN = {}, ROOTS = [];
+  var LIB = [], BY = {}, CHAIN = {}, ROOTS = [], NAMED_ROOTS = {};
+  /* 固定姓名 → 肖像链 root：用户提供的八张照片，按姓名固定出图；
+     不参与随机 NPC 分配、也不进玩家选像池（避免同一张脸又落到别的名字上）。 */
+  var NAMED = { "曹逸凡": "m15", "陈世斌": "m16", "曹征圣": "m17", "刘芮州": "m18", "张正宇": "m19", "周均谕": "m20",
+    "陈嘉豪": "m21", "李昊轩": "m22" };
   /* 三档链：ids = [青年, 中年, 老年] 的设定年龄（null 表示该档缺图） */
-  function def(rootId, g, ages) {
+  function def(rootId, g, ages, named) {
     var sfx = ["", "_2", "_3"], tiers = ["y", "m", "o"], ch = {};
     CHAIN[rootId] = ch;
-    ROOTS.push({ root: rootId, g: g });
+    ROOTS.push({ root: rootId, g: g, named: !!named });
+    if (named) NAMED_ROOTS[rootId] = true;
     for (var i = 0; i < 3; i++) {
       if (ages[i] == null) continue;
       var id = rootId + sfx[i];
@@ -37,16 +42,23 @@
     LIB.push(e); BY[rootId] = e; ROOTS.push({ root: rootId, g: g });
     CHAIN[rootId] = {}; CHAIN[rootId][tier] = rootId;
   }
-  /* 男：9 条三档链 + 3 张单档老年 */
+  /* 男：11 条三档链 + 3 张单档老年 */
   def("m01", "男", [28, 44, 64]); def("m02", "男", [32, 46, 66]); def("m03", "男", [29, 44, 64]);
   def("m04", "男", [29, 42, 62]); def("m05", "男", [30, 54, 70]); def("m09", "男", [36, 48, 68]);
   def("m10", "男", [31, 50, 66]); def("m11", "男", [27, 42, 64]); def("m12", "男", [29, 42, 64]);
+  def("m13", "男", [33, 48, 65]); def("m14", "男", [29, 46, 64]);
   solo("m06", "男", 58, "o"); solo("m07", "男", 66, "o"); solo("m08", "男", 70, "o");
-  /* 女：9 条三档链 + 3 张单档老年 */
+  /* 女：11 条三档链 + 3 张单档老年 */
   def("f01", "女", [27, 42, 62]); def("f02", "女", [31, 44, 64]); def("f03", "女", [29, 43, 64]);
   def("f04", "女", [29, 43, 64]); def("f05", "女", [30, 52, 68]); def("f09", "女", [35, 46, 66]);
   def("f10", "女", [31, 47, 66]); def("f11", "女", [26, 42, 62]); def("f12", "女", [30, 44, 62]);
+  def("f13", "女", [35, 47, 64]); def("f14", "女", [28, 45, 64]);
   solo("f06", "女", 56, "o"); solo("f07", "女", 63, "o"); solo("f08", "女", 68, "o");
+  /* 八张按真实姓名固定的三档链（曹逸凡 / 陈世斌 / 曹征圣 / 刘芮州 / 张正宇 / 周均谕 / 陈嘉豪 / 李昊轩） */
+  def("m15", "男", [29, 46, 66], true); def("m16", "男", [28, 45, 65], true);
+  def("m17", "男", [29, 46, 66], true); def("m18", "男", [28, 45, 65], true);
+  def("m19", "男", [29, 46, 66], true); def("m20", "男", [29, 46, 66], true);
+  def("m21", "男", [29, 46, 66], true); def("m22", "男", [29, 46, 66], true);
 
   function tierOf(age) {
     age = (age == null || isNaN(+age) || +age <= 0) ? 34 : +age;
@@ -55,8 +67,8 @@
   function hstr(s) { var h = 2166136261 >>> 0; s = String(s || ""); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
   function poolOf(g, t) {
     var out = [];
-    for (var i = 0; i < LIB.length; i++) if (LIB[i].g === g && LIB[i].tier === t) out.push(LIB[i]);
-    return out.length ? out : LIB.filter(function (x) { return x.g === g; });
+    for (var i = 0; i < LIB.length; i++) if (LIB[i].g === g && LIB[i].tier === t && !NAMED_ROOTS[LIB[i].root]) out.push(LIB[i]);
+    return out.length ? out : LIB.filter(function (x) { return x.g === g && !NAMED_ROOTS[x.root]; });
   }
   /* 档内选图：只在年龄相符的那一档里选，绝不让青年落到中老年脸 */
   function pickId(gender, age, salt) {
@@ -69,6 +81,48 @@
       if (d < bd) { bd = d; best = pool[i]; }
     }
     return best.id;
+  }
+  /* 统计已缓存人物在同性别、同年龄档里各 root 出现过几次 */
+  function usedRoots(gender, tier, cache, selfId) {
+    var used = {};
+    if (!cache) return used;
+    for (var k in cache) {
+      if (!Object.prototype.hasOwnProperty.call(cache, k) || k === selfId) continue;
+      var c = cache[k];
+      if (!c || !c.por || !BY[c.por]) continue;
+      var e = BY[c.por];
+      if (e.g !== gender || e.tier !== tier) continue;
+      var rid = c.root || e.root;
+      if (NAMED_ROOTS[rid]) continue;
+      used[rid] = (used[rid] || 0) + 1;
+    }
+    return used;
+  }
+  /* 优先用没被同档 NPC 占过的脸；池子用尽后按使用次数均摊，并保持确定性 */
+  function pickFresh(gender, age, salt, used) {
+    var pool = poolOf(gender, tierOf(age)), best = pool[0], bs = 1e9;
+    for (var i = 0; i < pool.length; i++) {
+      var e = pool[i], rid = e.root, u = used[rid] || 0;
+      var score = u * 1000 + Math.abs(e.age - age) * 3 + (hstr(salt + "|" + rid) % 17);
+      if (score < bs) { bs = score; best = e; }
+    }
+    return best;
+  }
+  /* 旧存档里按旧哈希算法分配的缓存脸：一次性按“少用优先”重排，避免开局班子撞脸 */
+  function reconcile(cache) {
+    if (!cache || cache.__v === 2) return;
+    var used = {};
+    for (var k in cache) {
+      if (k === "__v" || !Object.prototype.hasOwnProperty.call(cache, k)) continue;
+      var c = cache[k];
+      if (!c || !c.root || !c.por || !BY[c.por] || NAMED_ROOTS[c.root]) continue;
+      var e = BY[c.por], gk = e.g + "|" + e.tier, map = used[gk] || (used[gk] = {});
+      var chosen = pickFresh(e.g, e.age, "fix:" + k + ":" + e.g, map);
+      c.root = chosen.root;
+      c.por = chosen.id;
+      map[chosen.root] = (map[chosen.root] || 0) + 1;
+    }
+    cache.__v = 2;
   }
   function url(id) { return "portraits/" + id + ".jpg"; }
 
@@ -85,8 +139,19 @@
       if (root.G && !root.G.hxPortraitProfiles) root.G.hxPortraitProfiles = {};
       cache = root.G && root.G.hxPortraitProfiles ? root.G.hxPortraitProfiles : null;
     } catch (e) {}
+    if (cache) reconcile(cache);
     var gender = n.gender || (n.female ? "女" : "男");
     var age = npcAge(n), tier = tierOf(age);
+    /* 固定姓名：先于缓存与随机分配，始终用这个姓名绑定的那张脸及其年龄档 */
+    var nroot = (n.name && NAMED[n.name]) ? NAMED[n.name] : null;
+    if (nroot && CHAIN[nroot]) {
+      var nid = CHAIN[nroot][tier] || CHAIN[nroot].y || CHAIN[nroot].m || CHAIN[nroot].o;
+      if (cache && n.id) {
+        var old = cache[n.id];
+        if (!old || old.por !== nid || old.root !== nroot) cache[n.id] = { por: nid, root: nroot, age0: age };
+      }
+      return nid;
+    }
     var c = (cache && n.id) ? cache[n.id] : null;
     var rootId = null;
     if (c) {
@@ -96,7 +161,9 @@
     var id = (rootId && CHAIN[rootId][tier]) ? CHAIN[rootId][tier] : null;
     if (!id) {
       /* 首次登场，或旧底图只有单档（无青年/中年版）→ 从当前年龄对应档池里定 root */
-      id = pickId(gender, age, "npc:" + (n.id || n.name || "") + ":" + (n.title || "") + ":" + gender);
+      var used = usedRoots(gender, tier, cache, n.id);
+      var chosen = pickFresh(gender, age, "npc:" + (n.id || n.name || "") + ":" + (n.title || "") + ":" + gender, used);
+      id = chosen.id;
       rootId = BY[id].root;
     }
     if (cache && n.id && (!c || c.por !== id || c.root !== rootId)) cache[n.id] = { por: id, root: rootId, age0: age };
@@ -145,8 +212,9 @@
     var line = opt.line;
     if (line === undefined) {
       try {
-        line = '<b>' + E(grade) + '</b>' + (typeof root.porInsigniaLabel === "function" ? " · " + E(root.porInsigniaLabel(grade)) : "")
-          + '<br>' + (typeof root.porTrackShort === "function" ? E(root.porTrackShort(d.track)) : "") + ' · 档案照';
+        line = '<b>' + E(grade) + '</b>'
+          + (typeof root.porTrackShort === "function" ? " · " + E(root.porTrackShort(d.track)) : "")
+          + ' · 档案照';
       } catch (e) { line = E(grade); }
     }
     return '<div class="por hxp2' + (opt.compact ? " compact" : "") + '"' + pw + '>' + ph
@@ -194,7 +262,7 @@
     var t = tierOf(age);
     var cur = (root._porPick && BY[root._porPick]) ? BY[root._porPick].root : null;
     var list = [];
-    for (var i = 0; i < ROOTS.length; i++) if (ROOTS[i].g === g && CHAIN[ROOTS[i].root][t]) list.push(ROOTS[i].root);
+    for (var i = 0; i < ROOTS.length; i++) if (ROOTS[i].g === g && CHAIN[ROOTS[i].root][t] && !ROOTS[i].named) list.push(ROOTS[i].root);
     if (!cur) cur = BY[pickId(g, age, "pc:" + (root._pcName || "") + ":" + (root._originPick || ""))].root;
     return '<div class="porpick">' + list.map(function (rid) {
       var id = CHAIN[rid][t], e = BY[id];
@@ -212,7 +280,7 @@
   var API = {
     LIB: LIB, pickId: pickId, url: url, profileOfNpc: profileOfNpc, playerPick: playerPick,
     pickerHtml: pickerHtml, pickPor: pickPor, tierOf: tierOf, rootOf: function (id) { return BY[id] ? BY[id].root : null; },
-    CHAIN: CHAIN, ROOTS: ROOTS,
+    CHAIN: CHAIN, ROOTS: ROOTS, NAMED: NAMED,
     portraitHtml: portraitHtml, officialPortraitHtml: officialPortraitHtml,
     npcPortraitHtml: npcPortraitHtml, npcFaceHtml: npcFaceHtml
   };

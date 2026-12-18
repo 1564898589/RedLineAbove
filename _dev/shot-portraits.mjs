@@ -1,5 +1,5 @@
 // 肖像三档年龄截图：选像（男/女）/ 老化展示条 / 玩家主卡 25→47→62 岁换像
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export default async function (page) {
   await page.goto(BASE);

@@ -1,7 +1,7 @@
 // V9 视觉资产接入验收：注册表 / 肖像 / 场景匹配 / 企业详情 / 地图实景 / 存档
 import fs from "node:fs";
 import path from "node:path";
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 
 export default async function (page) {
   const out = [];
@@ -44,14 +44,14 @@ export default async function (page) {
     var b=document.querySelectorAll('.ppick');
     return {n:b.length,srcs:Array.from(b).map(function(x){return x.querySelector('img').getAttribute('src');})};
   })()`);
-  ok("picker male 9", pk.n === 9 && pk.srcs.every((s) => /\/m\d\d\.jpg$/.test(s)), { n: pk.n });
+  ok("picker male 11", pk.n === 11 && pk.srcs.every((s) => /\/m\d\d\.jpg$/.test(s)), { n: pk.n });
   await page.eval("(function(){pickGender('女');return true;})()");
   await sleep(250);
   pk = await page.eval(`(function(){
     var b=document.querySelectorAll('.ppick');
     return {n:b.length,fem:Array.from(b).every(function(x){return /\\/f\\d\\d\\.jpg$/.test(x.querySelector('img').getAttribute('src'));}),on:document.querySelectorAll('.ppick.on').length};
   })()`);
-  ok("picker female 9 + one selected", pk.n === 9 && pk.fem && pk.on === 1, pk);
+  ok("picker female 11 + one selected", pk.n === 11 && pk.fem && pk.on === 1, pk);
   const picked = await page.eval("(function(){HX.portraits.pickPor('f03');return _porPick;})()");
   ok("pickPor f03", picked === "f03");
 
@@ -84,6 +84,38 @@ export default async function (page) {
     return {y:HX.portraits.profileOfNpc(a),o:HX.portraits.profileOfNpc(b)};
   })()`);
   ok("npc age buckets differ", ages.y !== ages.o, ages);
+  const uniq = await page.eval(`(function(){
+    var seen={}, ids=[], names=[];
+    for(var i=0;i<10;i++){
+      var n={id:'uniq-probe-'+i,name:'测试'+i,gender:'男',age:30,title:'科员'};
+      var id=HX.portraits.profileOfNpc(n), r=HX.portraits.rootOf(id);
+      seen[r]=(seen[r]||0)+1; ids.push(r); names.push(n.id);
+    }
+    if(G.hxPortraitProfiles) names.forEach(function(k){delete G.hxPortraitProfiles[k];});
+    return {n:ids.length,roots:Object.keys(seen).length,ids:ids};
+  })()`);
+  ok("npc unique faces: 10 same-cohort = 10 roots", uniq.roots === 10, uniq);
+  const labelProbe = await page.eval(`(function(){
+    var h=npcPortraitHtml({id:'label-probe',name:'标签',gender:'男',age:30,title:'科员'},{w:84,label:true});
+    var d=document.createElement('div');d.innerHTML=h;var t=d.textContent||"";
+    if(G.hxPortraitProfiles) delete G.hxPortraitProfiles['label-probe'];
+    return {text:t,clean:t.indexOf('肩章')<0&&t.indexOf('档案照')>=0};
+  })()`);
+  ok("portrait label has no uniform jargon", labelProbe.clean, labelProbe);
+
+  /* 5b) 固定姓名 → 专属三档肖像（m15–m19），选像池仍为 11 */
+  const named = await page.eval(`(function(){
+    var map=HX.portraits.NAMED, out={}, bad=[];
+    [['曹逸凡','m15'],['陈世斌','m16'],['曹征圣','m17'],['刘芮州','m18'],['张正宇','m19'],['周均谕','m20'],['陈嘉豪','m21'],['李昊轩','m22']].forEach(function(p){
+      var nm=p[0], root=p[1], t={id:'nm-'+root,name:nm,gender:'男',age:29,title:'科员'};
+      var y=HX.portraits.profileOfNpc(t); t.age=46; var m=HX.portraits.profileOfNpc(t); t.age=62; var o=HX.portraits.profileOfNpc(t);
+      out[nm]=[y,m,o];
+      if(map[nm]!==root||y!==root||!m||!o||m.indexOf(root)!==0||o.indexOf(root)!==0)bad.push(nm+':'+[y,m,o]);
+      if(G.hxPortraitProfiles) delete G.hxPortraitProfiles[t.id];
+    });
+    return {out:out,bad:bad};
+  })()`);
+  ok("named faces fixed by name across age tiers", named.bad.length === 0, named.bad);
 
   /* 6) 匹配规则（禁随机配图） */
   const rules = await page.eval(`(function(){

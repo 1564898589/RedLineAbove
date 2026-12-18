@@ -1,5 +1,5 @@
 // 阶段9：人物肖像系统验收（V9 三档年龄图库版：ID 绑定 / 稳定 / 年龄档 / 同脸随龄换档 / 旧档迁移 / 选像 / 落档）
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const fs = await import("node:fs");
 const path = await import("node:path");
 const results = [];
@@ -102,12 +102,12 @@ const CACHE_LIB_SYNC = `(function(){
 export default async function (page) {
   const dir = path.resolve("portraits");
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^[mf]\d\d(_[23])?\.jpg$/.test(f)).map((f) => f.replace(/\.jpg$/, "")) : [];
-  const chains = ["m01","m02","m03","m04","m05","m09","m10","m11","m12","f01","f02","f03","f04","f05","f09","f10","f11","f12"];
+  const chains = ["m01","m02","m03","m04","m05","m09","m10","m11","m12","m13","m14","f01","f02","f03","f04","f05","f09","f10","f11","f12","f13","f14","m15","m16","m17","m18","m19","m20","m21","m22"];
   const solos = ["m06","m07","m08","f06","f07","f08"];
   const need = [];
   chains.forEach((r) => need.push(r, r + "_2", r + "_3"));
   solos.forEach((r) => need.push(r));
-  rec("肖像图库 60 张齐备（18 组青年/中年/老年三档链 + 6 张单档老年）", need.every((x) => files.indexOf(x) >= 0) && files.length === 60, j({ have: files.length, missing: need.filter((x) => files.indexOf(x) < 0) }));
+  rec("肖像图库 96 张齐备（30 组青年/中年/老年三档链 + 6 张单档老年）", need.every((x) => files.indexOf(x) >= 0) && files.length === 96, j({ have: files.length, missing: need.filter((x) => files.indexOf(x) < 0) }));
 
   await page.goto(BASE); await page.eval("localStorage.clear()"); await page.goto(BASE);
   await page.waitFor("document.querySelector('.start')");
@@ -125,6 +125,35 @@ export default async function (page) {
   rec("档案卡画像与名录小头像同源", A.sameSrc.has && A.sameSrc.equal, j(A.sameSrc));
   rec("玩家官方肖像：所选 m05 按当前年龄取档，46 岁→m05_2，62 岁→m05_3", A.official.has0 && A.official.has8 && A.official.src0 === A.official.exp.y && A.official.por === "m05" && A.official.p46 === A.official.exp.m && A.official.p62 === A.official.exp.o, j(A.official));
   rec("肖像参数已落档（按 ID 缓存）", A.cache.size >= 10, j(A.cache));
+
+  // ---------- 固定姓名 → 专属三档脸（五张用户提供照片，不参与随机分配） ----------
+  const named = await page.eval(`(function(){
+    var map=HX.portraits.NAMED, res={mismatch:[],tierBad:[],leak:[],fixed:[]};
+    ['曹逸凡','陈世斌','曹征圣','刘芮州','张正宇','周均谕','陈嘉豪','李昊轩'].forEach(function(nm){
+      var r=map[nm]; if(!r){res.mismatch.push(nm+':no-map');return;}
+      var t={id:'nm-'+nm,name:nm,gender:'男',age:29,title:'科员'};
+      var y=HX.portraits.profileOfNpc(t); t.age=46; var m=HX.portraits.profileOfNpc(t); t.age=64; var o=HX.portraits.profileOfNpc(t);
+      if(HX.portraits.rootOf(y)!==r||HX.portraits.rootOf(m)!==r||HX.portraits.rootOf(o)!==r)res.mismatch.push(nm+':'+[y,m,o]);
+      if(HX.portraits.tierOf(29)!=='y'||y!==r||m!==(HX.portraits.CHAIN[r].m)||o!==(HX.portraits.CHAIN[r].o))res.tierBad.push(nm+':'+[y,m,o]);
+      if(G.hxPortraitProfiles)delete G.hxPortraitProfiles[t.id];
+      var n=G.world.npcs.filter(function(x){return x.name===nm;})[0];
+      res.fixed.push({name:nm,found:!!n,root:n?HX.portraits.rootOf(HX.portraits.profileOfNpc(n)):null,gender:n?n.gender:null,age:n?n.age:null});
+    });
+    /* 固定脸不参与随机分配：同档随机 10 人不得落到 m15–m19，且 10 人 10 张不同脸 */
+    var used={}, probeIds=[];
+    for(var i=0;i<10;i++){
+      var p={id:'nm-rand-'+i,name:'路人'+i,gender:'男',age:30,title:'科员'};
+      var id=HX.portraits.profileOfNpc(p), r=HX.portraits.rootOf(id);
+      used[r]=(used[r]||0)+1; probeIds.push(p.id);
+      if(r==='m15'||r==='m16'||r==='m17'||r==='m18'||r==='m19'||r==='m20'||r==='m21'||r==='m22')res.leak.push(r);
+    }
+    probeIds.forEach(function(k){if(G.hxPortraitProfiles)delete G.hxPortraitProfiles[k];});
+    res.randRoots=Object.keys(used).length;
+    res.everyFixedFound=res.fixed.every(function(x){return x.found&&x.root===map[x.name];});
+    return res;
+  })()`);
+  rec("固定姓名八张脸：曹逸凡m15 / 陈世斌m16 / 曹征圣m17 / 刘芮州m18 / 张正宇m19 / 周均谕m20 / 陈嘉豪m21 / 李昊轩m22 按年龄换档不换脸", named.mismatch.length === 0 && named.tierBad.length === 0 && named.everyFixedFound, j({ mismatch: named.mismatch, tierBad: named.tierBad, fixed: named.fixed }));
+  rec("专属八张脸不泄漏给随机 NPC、随机派脸尽量分散（149 人存量下 10 人≥8 张不同脸）", named.leak.length === 0 && named.randRoots >= 8, j({ leak: named.leak, randRoots: named.randRoots }));
 
   // ---------- 读档后仍一致（NPC + 玩家选像） ----------
   const after = await page.eval(`(function(){
@@ -168,7 +197,7 @@ export default async function (page) {
     var f=chk();
     var on=document.querySelectorAll('.ppick.on').length;
     return {male:m.n,female:f.n,pathOk:m.ok&&f.ok,young:m.young&&f.young,on:on};})()`);
-  rec("入局第四步选像：男 9 张 / 女 9 张 / 全是青年档 / 默认选中 1 张", pk.male === 9 && pk.female === 9 && pk.pathOk === true && pk.young === true && pk.on === 1, j(pk));
+  rec("入局第四步选像：男 11 张 / 女 11 张 / 全是青年档 / 默认选中 1 张", pk.male === 11 && pk.female === 11 && pk.pathOk === true && pk.young === true && pk.on === 1, j(pk));
 
   rec("运行时无控制台异常", page.errors.length === 0, page.errors.slice(0, 3).join(" | "));
 
