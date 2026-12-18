@@ -284,4 +284,5 @@
   - `audit-v9copy.mjs` → ALL OK（旧层 16,297 条/1,949,527 字、模块层 1,288 条/165,386 字；套话 0、长句模板重复 0）。
   - 回归：`probe-v9story` 17/17（81 包）、`probe-v9supp` 11/11、`test-v9integration` 5/5、`probe-v9assets` 40 OK、`test-phase9` 17/17。
 - 状态：V9 指令 15 项全部完成（第 2/6 项及旧文案项均已补齐并复测）；v2 宿主需同步本次 `core.js/content.js/dossier.js/build.mjs` 变更并核对自身 `ui/portraits.js` 入构建。
+- v2 同步（v2-work `92b732f`，未推送，主仓只读核验存在）：v2 已把 `ui/portraits.js` 加入构建（24 模块，96 张全登记），并补齐真实页面接线——收件箱对 V9 待处置条目调用 `decorateEventHtml` 使 `.v9-ev-head/.v9-ev-por` 与追悼/重逢 `.v9-scene-banner` 真正渲染；`ensureCast` 补 `gender` 防女 NPC 取男像；`G.hxPortraitProfiles` 随存档往返；`.por.hxp2` 覆盖大空框（版头 68×91、大图 112×149）。v2 `_dev/shot-v2e.mjs` 实跑 0 console 错误：版头与追悼/重逢肖像 `naturalWidth=300`（300×400）、无 `undefined`、缺图隐藏、存读一致；v2 `t-v9story/t-v9supp/t-open1/t-careers/t-pol-ev/t-save/t-save-matrix/t-loop` 全绿，`shot-v2`~`shot-v2e` 均 0 console 错误；`V2_STATUS.md` 已记录。主仓验收报告「三之补三」已记。
 
