@@ -48,6 +48,14 @@ export default async function (page) {
   await openMap({ k: "jianglan", d: 3, city: "青州市", county: "枫鼓区", town: null });
   await info("d3");
   await page.shot("_dev/shots/v8drill-d3.png");
+  // 3b) 放大 2× —— 城关街巷与村名聚落
+  await page.eval("(function(){HX.drill.zoom(1.25);HX.drill.zoom(1.25);return true;})()");
+  await sleep(320);
+  const zv = await page.eval("(function(){var svg=document.getElementById('gd-map-svg');var v=svg.querySelectorAll('.gd-vilg').length;var show=[].filter.call(svg.querySelectorAll('.gd-vil-lbl'),function(t){return t.style.display!=='none';});return {z:HX.drill.view.z,vil:v,vilShow:show.length,first:show.length?show[0].textContent:''};})()");
+  console.log("SHOT", JSON.stringify(Object.assign({ tag: "d3-zoom" }, zv)));
+  await page.shot("_dev/shots/v8drill-d3-zoom.png");
+  await page.eval("(function(){HX.drill.reset();return true;})()");
+  await sleep(200);
 
   // 4) 地形层（市层）
   await openMap({ k: "jianglan", d: 2, city: "青州市", county: null, town: null });

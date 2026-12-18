@@ -90,7 +90,7 @@ export default async function (page) {
   const nTown = await page.eval("liveTownsOf('jianglan',G.mapSel.city,G.mapSel.county).length");
   console.log("L3", JSON.stringify({ cells: f3.cells, lbls: f3.lbls, land: f3.land, river: f3.river, lake: f3.lake, hill: f3.hill, here: f3.here, seatT: f3.seatT, areaRatio: f3.areaRatio, minArea: f3.minArea, maxArea: f3.maxArea }));
   chk("L3", f3.svg && f3.cells === nTown && f3.lbls === nTown && f3.cells === 10 && f3.land === 2 && f3.river === 72 && f3.lake === 10 && f3.hill === 2 &&
-    f3.parHead === 'M' && !f3.nan && f3.fs === '13.5px' && f3.areaRatio > 0.94 && f3.areaRatio < 1.06 && f3.minArea > 0 && f3.seatT >= 1, f3);
+    f3.parHead === 'M' && !f3.nan && f3.fs === '11.8px' && f3.areaRatio > 0.94 && f3.areaRatio < 1.06 && f3.minArea > 0 && f3.seatT >= 1, f3);
 
   // ---------- 4) 你所在的那一格：跳回自己县 → 有「你在这里」/角标/公文；点乡镇 → 选中高亮 ----------
   const selfF = await page.eval(`(function(){
@@ -158,6 +158,57 @@ export default async function (page) {
   console.log("LAYER", JSON.stringify(lay));
   chk("LAYER", lay.a.layer === 'terrain' && lay.a.fill === 'rgba(0,0,0,0)' && lay.a.hill === '1' && lay.a.on === '地形' && /真底图/.test(lay.a.note) &&
     lay.b.layer === 'pop' && /^#/.test(lay.b.fill) && lay.b.on === '人口' && lay.c.layer === 'econ' && /^#/.test(lay.c.fill) && lay.same, lay);
+
+  // ---------- 6b) 舆图要素（0.18.54）：地形栅格 · 城廓街巷 · 路网 · 符号 · 聚落 · 邻域 · 图饰 · 标注避让 ----------
+  await page.eval("(function(){G.screen='map';G.mapSel={k:'jianglan',d:3,city:'青州市',county:'枫鼓区',town:null};render();return true;})()");
+  await page.waitFor("document.getElementById('gd-map-svg')");
+  const el = await page.eval(`(function(){
+    var svg=document.getElementById('gd-map-svg');
+    var n=svg.querySelectorAll('.gd-cell').length;
+    var hill=svg.querySelector('.mp-hill');
+    var rvs=[].slice.call(svg.querySelectorAll('.mp-river'));
+    var sc=[].map.call(svg.querySelectorAll('.gd-scale-t'),function(t){return t.textContent;});
+    var labs=[].map.call(svg.querySelectorAll('.gd-lblg'),function(g){
+      var r=g.querySelector('g').getBoundingClientRect();
+      return {n:g.getAttribute('data-n'),x:r.left,y:r.top,w:r.width,h:r.height};
+    });
+    var mx=0,pair='',i,j;
+    for(i=0;i<labs.length;i++)for(j=i+1;j<labs.length;j++){
+      var a=labs[i],b=labs[j];
+      var ox=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x);
+      var oy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);
+      if(ox>0&&oy>0){var rt=ox*oy/Math.min(a.w*a.h,b.w*b.h);if(rt>mx){mx=rt;pair=a.n+'|'+b.n;}}
+    }
+    var nb=(svg.querySelector('.gd-north-bg')||{}).getBoundingClientRect?svg.querySelector('.gd-north-bg').getBoundingClientRect():null;
+    var sb=(svg.querySelector('.gd-scale-bg')||{}).getBoundingClientRect?svg.querySelector('.gd-scale-bg').getBoundingClientRect():null;
+    var ovN=0,ovS=0;
+    function hit(r,q){if(!r||!q)return 0;var ox=Math.min(r.right,q.right)-Math.max(r.left,q.left);var oy=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top);return (ox>0&&oy>0)?1:0;}
+    labs.forEach(function(l){ovN+=hit({left:l.x,right:l.x+l.w,top:l.y,bottom:l.y+l.h},nb);ovS+=hit({left:l.x,right:l.x+l.w,top:l.y,bottom:l.y+l.h},sb);});
+    var cl=svg.querySelector('.gd-ctx-lbl');var ch0=cl?cl.getBoundingClientRect().height:0;
+    HX.drill.zoom(1.25);HX.drill.zoom(1.25);
+    var ch1=cl?cl.getBoundingClientRect().height:0;
+    var vshow=[].filter.call(svg.querySelectorAll('.gd-vil-lbl'),function(t){return t.style.display!=='none';}).length;
+    var vtot=svg.querySelectorAll('.gd-vilg').length;
+    HX.drill.reset();
+    var vback=[].filter.call(svg.querySelectorAll('.gd-vil-lbl'),function(t){return t.style.display!=='none';}).length;
+    return {d:svg.getAttribute('data-d'),cells:n,
+      urb:svg.querySelectorAll('.gd-urbg').length,sym:svg.querySelectorAll('.gd-symg').length,
+      street:svg.querySelectorAll('.gd-street').length,road:svg.querySelectorAll('.gd-road').length,roadCase:svg.querySelectorAll('.gd-road-case').length,
+      vil:vtot,furn:svg.querySelectorAll('.gd-furn').length,sc:sc,north:(svg.querySelector('.gd-north-t')||{}).textContent||'',
+      sib:svg.querySelectorAll('.gd-ctx-sib').length,lbl:svg.querySelectorAll('.gd-ctx-lbl').length,
+      hillJpg:/^data:image\\/jpeg/.test((hill&&hill.getAttribute('href'))||''),
+      rivNS:rvs.length>0&&rvs.every(function(p){return p.getAttribute('vector-effect')==='non-scaling-stroke';}),
+      mx:Math.round(mx*100)/100,pair:pair,ovN:ovN,ovS:ovS,
+      ch0:Math.round(ch0*10)/10,ch1:Math.round(ch1*10)/10,vshow:vshow,vback:vback};
+  })()`);
+  console.log("ELEM", JSON.stringify(el));
+  chk("ELEM", el.d === '3' && el.cells === 10 && el.urb === 10 && el.sym === 10 && el.street === 10 &&
+    el.road === 1 && el.roadCase === 1 && el.vil >= 30 && el.furn === 1 &&
+    el.sc.some(function(x){return /公里/.test(x);}) && el.north === '北' &&
+    el.sib === 11 && el.lbl === 11 && el.hillJpg && el.rivNS &&
+    el.ovN === 0 && el.ovS === 0 && el.mx < 0.35 && el.ch0 > 8 && Math.abs(el.ch1 - el.ch0) < 2.5 &&
+    el.vshow === el.vil && el.vshow > 0 && el.vback === 0, el);
+  await page.eval("(function(){G.mapSel={k:'jianglan',d:3,city:WORLD.city,county:WORLD.county,town:null};render();return true;})()");
 
   // ---------- 7) 全量覆盖：10 省 × 11 市 全剖；江澜 12 市 × 12 县 × 10 镇 全剖，面积守恒、无空块、无 NaN ----------
   const cover = await page.eval(`(function(){

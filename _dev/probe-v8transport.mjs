@@ -30,7 +30,8 @@ export default async function (page) {
       saved:!!(typeof SAVE_DEFAULTS!=='undefined'&&SAVE_DEFAULTS.transport), hasT:!!G.transport};
   })()`);
   console.log("BOOT", JSON.stringify({ ver: boot.ver, nodes: boot.nodes, edges: boot.edges, kinds: boot.kinds, caps: boot.caps, time0: boot.time0, legs: boot.legs, miss: boot.miss, selftest: boot.selftest }));
-  chk("BOOT 路网", boot.ver === "0.18.52" && boot.hx && boot.nodes >= 110 && boot.caps >= 10 && boot.edges >= 150 &&
+  const gv = await page.eval("GAME_VERSION");
+  chk("BOOT 路网", boot.ver === gv && boot.hx && boot.nodes >= 110 && boot.caps >= 10 && boot.edges >= 150 &&
     boot.kinds.join(",") === "air,expr,hsr,rail,road,water" && boot.time0 > 0 && boot.legs.length >= 1 &&
     boot.miss.length === 0 && boot.selftest.length === 0 && boot.saved, boot);
 

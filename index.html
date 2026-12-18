@@ -3632,18 +3632,52 @@ button:focus-visible, .btn:focus-visible, .choice:focus-visible, input:focus-vis
 /* ---------- V8-1b · 真地图下钻（省/市/区县/乡镇全层：真底图裁剪 + 幂图剖分） ---------- */
 #gd-map-svg{touch-action:none;cursor:grab;}
 #gd-map-svg:active{cursor:grabbing;}
-.gd-ctx .mp-land{fill:#E7E2D4;stroke:rgba(45,64,76,.34);stroke-width:2.2;}
-.gd-ctx .mp-hill{opacity:.16;}
-.gd-ctx .mp-river{opacity:.4;}
-.gd-ctx .mp-lake{opacity:.5;}
+.gd-ctx .mp-land{fill:#E7E2D4;stroke:rgba(45,64,76,.34);stroke-width:1.4px;vector-effect:non-scaling-stroke;}
+.gd-ctx .mp-hill{opacity:.5;}
+#gd-map-svg .mp-hill{opacity:.84;}
+#gd-map-svg .gd-ctx .mp-hill{opacity:.5;}
+#gd-map-svg[data-layer="terrain"] .mp-hill{opacity:1;}
+.gd-ctx .mp-river{opacity:.45;}
+.gd-ctx .mp-lake{opacity:.55;}
 .map-svg[data-layer="terrain"] .gd-ctx{opacity:.55;}
-.gd-ctx .gd-ctx-bord{opacity:.32;}
-.gd-cell{cursor:pointer;stroke:rgba(43,58,70,.55);stroke-width:1.2;stroke-linejoin:round;fill-opacity:.68;transition:fill-opacity .15s ease,filter .15s ease;}
+.gd-ctx .gd-ctx-bord{opacity:.34;stroke-width:1.1px;}
+.gd-cell{cursor:pointer;stroke:rgba(43,58,70,.55);stroke-width:1.2px;stroke-linejoin:round;fill-opacity:.68;vector-effect:non-scaling-stroke;transition:fill-opacity .15s ease,filter .15s ease;}
 .gd-cell:hover{fill-opacity:.86;filter:brightness(1.04);}
 .map-svg[data-layer="terrain"] .gd-cell{fill-opacity:0;}
 .map-svg[data-layer="terrain"] .gd-cell:hover{fill-opacity:.10;filter:none;}
-.gd-sel{fill:none;stroke:var(--seal);stroke-width:2.6;stroke-linejoin:round;pointer-events:none;}
-.gd-par-bord{fill:none;stroke:rgba(43,58,70,.78);stroke-width:1.8;stroke-linejoin:round;pointer-events:none;}
+.gd-sel{fill:none;stroke:var(--seal);stroke-width:2.6px;stroke-linejoin:round;pointer-events:none;vector-effect:non-scaling-stroke;}
+.gd-par-bord{fill:none;stroke:rgba(43,58,70,.78);stroke-width:1.8px;stroke-linejoin:round;pointer-events:none;vector-effect:non-scaling-stroke;}
+/* 0.18.54 舆图详绘：邻域 · 城廓 · 街巷 · 路网 · 符号 · 聚落 · 图饰 */
+.gd-ctx-sib{fill:none;stroke:rgba(43,58,70,.4);stroke-width:1.1px;stroke-dasharray:4 3;stroke-linejoin:round;pointer-events:none;vector-effect:non-scaling-stroke;}
+.gd-ctx-lbl{font-family:var(--serif);font-weight:600;fill:rgba(45,64,76,.5);pointer-events:none;letter-spacing:.5px;paint-order:stroke;stroke:rgba(238,232,216,.55);stroke-width:2.2px;stroke-linejoin:round;}
+.gd-urbg,.gd-symg,.gd-vilg{pointer-events:none;}
+.gd-urban{fill:rgba(196,120,94,.24);stroke:rgba(150,84,62,.5);stroke-width:1;stroke-linejoin:round;}
+.gd-street{fill:none;stroke:rgba(255,250,240,.82);stroke-width:.85;stroke-linecap:round;}
+.gd-road-case{fill:none;stroke:#F6F1E2;stroke-width:4.4px;stroke-linecap:round;stroke-linejoin:round;opacity:.82;vector-effect:non-scaling-stroke;}
+.gd-road{fill:none;stroke:#9A7647;stroke-width:1.55px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.9;}
+.gd-road.d2{stroke-width:1.3px;stroke:#94744B;}
+.gd-road.d3{stroke-width:1.1px;stroke:#8E7250;}
+.map-svg[data-layer="terrain"] .gd-road-case{opacity:.95;}
+.gd-sym-pin{fill:#FBF6EA;stroke:#8E2B21;stroke-width:1.6;}
+.gd-sym-pin.in{fill:none;stroke:#8E2B21;stroke-width:1;}
+.gd-star{fill:#B03A2E;stroke:#8E2B21;stroke-width:.6;stroke-linejoin:round;}
+.gd-sym-city{fill:#FBF6EA;stroke:#2B4050;stroke-width:1.5;}
+.gd-sym-cty{fill:#FBF6EA;stroke:#2B4050;stroke-width:1.4;}
+.gd-sym-dot{fill:#2B4050;}
+.gd-sym-town{fill:#FBF6EA;stroke:#2B4050;stroke-width:1.3;}
+.gd-sym-town.dot{fill:#324a5c;stroke:#F7F4EC;stroke-width:1;}
+.gd-vil-dot{fill:#5F5646;stroke:#F7F4EC;stroke-width:.8;}
+.gd-vil-lbl{font-family:var(--serif);font-size:8.6px;fill:#4B5A63;letter-spacing:.2px;paint-order:stroke;stroke:#F7F4EC;stroke-width:2.4px;stroke-linejoin:round;}
+.gd-furn{pointer-events:none;}
+.gd-scale-bg{fill:rgba(251,247,236,.8);stroke:rgba(43,58,70,.22);stroke-width:1;}
+.gd-scale-seg{fill:#2C3F4F;}
+.gd-scale-seg.alt{fill:#F7F3E7;}
+.gd-scale-box{fill:none;stroke:#2C3F4F;stroke-width:1;}
+.gd-scale-t{font-size:9.5px;font-weight:600;fill:#2C3F4F;paint-order:stroke;stroke:#F7F4EC;stroke-width:2.4px;letter-spacing:.3px;}
+.gd-north-bg{fill:rgba(251,247,236,.82);stroke:rgba(43,58,70,.28);stroke-width:1;}
+.gd-north-n{fill:#2C3F4F;}
+.gd-north-s{fill:#F7F3E7;stroke:#2C3F4F;stroke-width:.7;stroke-linejoin:round;}
+.gd-north-t{font-family:var(--serif);font-size:10px;font-weight:700;fill:#2C3F4F;}
 .gd-lblg .gd-name{font-family:var(--serif);font-size:13.5px;font-weight:700;fill:#1F2F39;paint-order:stroke;stroke:#F7F4EC;stroke-width:3.4px;stroke-linejoin:round;letter-spacing:.5px;}
 .gd-lblg .gd-name.on{fill:#7E241B;stroke:#FBF5E6;}
 .gd-lblg .gd-onplate{fill:#FBF5E6;fill-opacity:.92;stroke:var(--seal);stroke-width:1.4;}
@@ -3652,6 +3686,8 @@ button:focus-visible, .btn:focus-visible, .choice:focus-visible, input:focus-vis
 .gd-lblg .gd-sub .prj{fill:#B03A2E;font-weight:700;}
 .gd-lblg .gd-sub .fac{fill:#3B556B;}
 .gd-lblg .gd-sub .sep{fill:#8A97A0;}
+#gd-map-svg[data-d="3"] .gd-lblg .gd-name{font-size:11.8px;stroke-width:3px;letter-spacing:.2px;}
+#gd-map-svg[data-d="3"] .gd-lblg .gd-sub{font-size:8.8px;stroke-width:2.4px;}
 .gd-tick-p{fill:none;stroke:var(--seal);stroke-width:2;stroke-linecap:butt;}
 .gd-bar{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-top:6px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--paper-2);}
 .gd-lays{display:inline-flex;gap:4px;}
@@ -42925,11 +42961,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.18.53";
+var GAME_VERSION="0.18.54";
 var GAME_BUILD="2026-12-18";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.18.54",date:"2026-12-18",name:"舆图详绘",
+   lead:"省、市、区县、乡镇四层下钻地图换了画法：以前只是把父级地盘切成几块涂上颜色，现在每一层都是一张拿得出手的舆图——真实海岸水系打底，按同一套地貌生成晕渲与等高线，格子里画出城廓街巷、连通各城的公路、城标与乡村聚落，四周露出邻近的县市，角上配比例尺与指北针。放大到 1.5 倍以上，乡镇里的村庄名字会自己浮出来。",
+   groups:[
+    {kind:"new",items:[
+      "地形底图：海岸线、河流与湖泊沿用真实地理数据；地形晕渲与八档等高线（计曲线加深）按同一套地貌生成，同一片地方在任何一层看到的是同一座山、同一条河。",
+      "城廓与街巷：每个地块中心按体量画出建成区轮廓，省会与县市驻地里画出街巷；省会（省层）、地市（市层）、县区（县层）、城关镇（乡层）各有不同符号。",
+      "路网：同层各地块之间按最近距离连出公路并加少量联络线，路带描边，缩放时线宽不变；切换层级时路网随地块一起重画。",
+      "邻域：市层看得见邻市、县层看得见邻县（虚线界加淡色名），省层标出邻省名——点进来先知道这块地在哪；邻域名和本级标注一样不随缩放变大。",
+      "聚落：县层每镇 3–8 个、市层每县 1–2 个村庄聚落点；放大到 1.5 倍以上自动显示村名，缩回去收起。",
+      "图饰：左下角按本层像素换算的比例尺（取整公里），右上角指北针；标注按地块大小依次摆位，避让邻居、城标、比例尺与指北针。",
+      "三套图层（经济 / 人口 / 地形）共用上述要素；地形层下地形底图不再被色块盖住，等高线与山影完整露出。"
+    ]}
+   ]},
   {v:"0.18.53",date:"2026-12-18",name:"岁有其像",
    lead:"人会长大，也会老。这一版肖像从每人一张变成每人一条三档年龄链：同一个人的青年、中年、老年三张是同一张脸的自然老去；随年龄增长，档案、名册与档案卡上的像自动换到相符的那一档——二十多岁不会再顶着两鬓斑白的老脸，六十岁的领导也不会还是入职时那张照片。",
    groups:[
@@ -76903,12 +76952,21 @@ function mapNationalTable(){
 </script>
 <script data-build="world/drill.js">
 /* ============================================================
-   真地图下钻（V8-1b）
+   真地图下钻（V8-1b；0.18.54「舆图详绘」重写渲染层）
    ------------------------------------------------------------
    全国层已经用 GEO_BASE（Natural Earth 海岸线 + 高程晕渲 + 水系）。
    省 / 市 / 区县 / 乡镇每一层不再用砖排方块：同一幅真底图裁到父级地域，
    子级地域是在父级多边形里做加权幂图剖分（面积随经济体量走，Lloyd 松弛两轮），
    再按人均相对同级均值上色。自然地理是真的，行政区划与数字仍是虚构模拟。
+
+   0.18.54 起每一层按「一张真地图该有的东西」来画：
+   · 地形底：世界坐标值噪声分层设色 + 西北向晕渲 + 等高线（8 档，计曲线加深），
+     画在画布上按父级缓存；同一条经纬坐标在任何一层看到的是同一片山河。
+   · 邻域：整幅陆地压淡露出邻居；市层看见邻市、县层看见邻县（虚线界 + 淡名）。
+   · 要素：真实湖泊河流 → 建成区城廓与街巷 → 路网（最小生成树 + 联络线）→
+     城关/省会/县市符号 → 乡镇村庄聚落点（放大到 1.5× 才出村名）。
+   · 图饰：比例尺（按本层像素换算取整公里）与指北针画在屏幕像素里。
+   · 标注：按地块大小贪心摆位，四向候选 + 远置两档，避让邻居、图饰与画框。
    入局定地（placeDrillHtml）与全国地图下钻（mapScreenHtml）共用这一套。
    ============================================================ */
 var HX_GD = (function () {
@@ -76917,6 +76975,8 @@ var HX_GD = (function () {
   var CUR = null;        /* 当前这一屏：{s, cx, cy, parD, par} */
   var DRAG = null, NOCLICK = 0;
   var CACHE = {};
+  var TR = {};           /* 地形栅格缓存：父级键 → {url} */
+  var KM_PER_U = 4.4;    /* 一图单位约合公里（本世界虚构尺度） */
 
   function clp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function num(v, d) { return typeof v === "number" && isFinite(v) ? v : d; }
@@ -76977,6 +77037,19 @@ var HX_GD = (function () {
     var d = "M" + r2(p[0][0]) + "," + r2(p[0][1]);
     for (var i = 1; i < p.length; i++) d += "L" + r2(p[i][0]) + "," + r2(p[i][1]);
     return d + "Z";
+  }
+  function ptSegMin(x, y, poly) {
+    var mn = 1e18;
+    for (var i = 0; i < poly.length; i++) {
+      var a = poly[i], b = poly[(i + 1) % poly.length];
+      var vx = b[0] - a[0], vy = b[1] - a[1];
+      var t = ((x - a[0]) * vx + (y - a[1]) * vy) / ((vx * vx + vy * vy) || 1e-9);
+      t = t < 0 ? 0 : (t > 1 ? 1 : t);
+      var dx = x - (a[0] + vx * t), dy = y - (a[1] + vy * t);
+      var d = dx * dx + dy * dy;
+      if (d < mn) mn = d;
+    }
+    return Math.sqrt(mn);
   }
 
   /* ---------- 加权幂图剖分：n 个中心，各占一块，面积随 weight 走 ---------- */
@@ -77148,7 +77221,7 @@ var HX_GD = (function () {
         band: econBand(meanPc > 0 && pc > 0 ? pc / meanPc : 1),
         popRatio: meanPop > 0 ? (src.pop || 0) / meanPop : 1
       };
-      return { t: t, pts: c.pts, d: c.d, x: c.x, y: c.y, w: c.w, h: c.h, cx: c.cx, cy: c.cy };
+      return { t: t, pts: c.pts, d: c.d, x: c.x, y: c.y, w: c.w, h: c.h, cx: c.cx, cy: c.cy, area: c.area };
     });
   }
 
@@ -77181,39 +77254,399 @@ var HX_GD = (function () {
     return t.band.c;
   }
   function layerNote(layer) {
-    if (layer === "terrain") return "真底图裁到本级 · 地貌晕渲（高程与河流为真实数据）· 地块按经济体量剖分";
-    if (layer === "pop") return "真底图裁到本级 · 底色越深常住人口越多 · 地块按经济体量剖分";
+    if (layer === "terrain") return "真底图裁到本级 · 地形晕渲与等高线按地貌示意生成（计曲线加深）· 水系为真实走向";
+    if (layer === "pop") return "真底图裁到本级 · 底色越深常住人口越多 · 路网、城廓与聚落为示意";
     if (layer === "res") return "真底图裁到本级 · 经济底色 · 资源禀赋在省层看";
     if (layer === "fac") return "真底图裁到本级 · 经济底色 · 设施徽标见各地块名下";
-    return "真底图裁到本级 · 地块 ≈ 经济体量 · 底色 = 人均相对同级均值";
+    return "真底图裁到本级 · 地块 ≈ 经济体量 · 底色 = 人均相对同级均值 · 路网/城廓/聚落为示意";
   }
   function selfNameOf(d) {
     return (typeof pdSelfName === "function") ? pdSelfName(d) : "";
   }
 
-  /* ---------- 标注：名字 / 建制 / 工地与设施 / 你在这里 ---------- */
-  function labelHtml(c, ctx, inv) {
-    var on = c.t.n === ctx.sel;
+  /* ============================================================
+     地形栅格：世界坐标值噪声 → 分层设色 + 晕渲 + 等高线
+     同一世界坐标在任何一层都是同一片山河；按父级缓存一次。
+     ============================================================ */
+  var NT = (function () {
+    var r = new RNG(0x51E7A3), a = [], i, j, t;
+    for (i = 0; i < 256; i++) a.push(i);
+    for (i = 255; i > 0; i--) { j = Math.floor(r.next() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; }
+    var p = new Uint8Array(512);
+    for (i = 0; i < 512; i++) p[i] = a[i & 255];
+    return p;
+  })();
+  function vn(ix, iy) { return NT[(NT[ix & 255] + (iy & 255)) & 255] / 255; }
+  function vnz(x, y) {
+    var x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    var ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    var a = vn(x0, y0), b = vn(x0 + 1, y0), c = vn(x0, y0 + 1), d = vn(x0 + 1, y0 + 1);
+    return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+  }
+  function elev(x, y) {
+    var s = 0, amp = 0.5, f = 1 / 58, n = 0, o;
+    for (o = 0; o < 6; o++) {
+      s += amp * vnz(x * f + o * 19.7, y * f - o * 7.3);
+      n += amp; amp *= 0.5; f *= 2.05;
+    }
+    var e = s / n;
+    return e * 0.72 + 0.28 * Math.pow(vnz(x / 150 + 3.1, y / 150 - 1.7), 1.2);
+  }
+  var RAMP = [
+    [0.00, 209, 218, 197], [0.28, 224, 222, 201], [0.52, 228, 214, 180],
+    [0.76, 211, 189, 152], [1.00, 192, 165, 128]
+  ];
+  function rampAt(t) {
+    var i = 0;
+    while (i < RAMP.length - 2 && t > RAMP[i + 1][0]) i++;
+    var a = RAMP[i], b = RAMP[i + 1], u = clp((t - a[0]) / (b[0] - a[0]), 0, 1);
+    return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u];
+  }
+  function terrainRaster(key, x0, y0, ww, wh) {
+    if (TR[key] !== undefined) return TR[key];
+    var out = null;
+    try {
+      if (typeof document === "undefined") return null;
+      var cw = 1020, ch = Math.round(cw * H / W);
+      var cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+      var ctx = cv.getContext("2d"); if (!ctx) return null;
+      var gw = 255, gh = Math.round(gw * H / W);
+      var stepX = ww / gw, stepY = wh / gh;
+      var E = new Float32Array(gw * gh), gx, gy, mn = 9, mx = -9;
+      for (gy = 0; gy < gh; gy++) {
+        for (gx = 0; gx < gw; gx++) {
+          var e = elev(x0 + (gx + 0.5) * stepX, y0 + (gy + 0.5) * stepY);
+          E[gy * gw + gx] = e; if (e < mn) mn = e; if (e > mx) mx = e;
+        }
+      }
+      var rng = mx - mn; if (rng < 1e-6) rng = 1;
+      var img = ctx.createImageData(cw, ch), D = img.data, px, py;
+      var sx = gw / cw, sy = gh / ch;
+      for (py = 0; py < ch; py++) {
+        var fy = (py + 0.5) * sy - 0.5; if (fy < 0) fy = 0;
+        var y1 = Math.floor(fy), ty = fy - y1, y2 = Math.min(gh - 1, y1 + 1);
+        if (y1 > gh - 1) y1 = gh - 1;
+        for (px = 0; px < cw; px++) {
+          var fx = (px + 0.5) * sx - 0.5; if (fx < 0) fx = 0;
+          var x1 = Math.floor(fx), tx = fx - x1, x2 = Math.min(gw - 1, x1 + 1);
+          if (x1 > gw - 1) x1 = gw - 1;
+          var i00 = y1 * gw + x1, i10 = y1 * gw + x2, i01 = y2 * gw + x1, i11 = y2 * gw + x2;
+          var e00 = E[i00], e10 = E[i10], e01 = E[i01], e11 = E[i11];
+          var ev = (e00 * (1 - tx) + e10 * tx) * (1 - ty) + (e01 * (1 - tx) + e11 * tx) * ty;
+          var ddx = (e10 - e00) * (1 - ty) + (e11 - e01) * ty;
+          var ddy = (e01 - e00) * (1 - tx) + (e11 - e10) * tx;
+          var t = (ev - mn) / rng; if (t < 0) t = 0; else if (t > 1) t = 1;
+          var c = rampAt(t);
+          var lit = 1 + (-(ddx / stepX) * 0.62 - (ddy / stepY) * 0.62) * 2.4;
+          if (lit < 0.78) lit = 0.78; else if (lit > 1.18) lit = 1.18;
+          var o = (py * cw + px) * 4;
+          var r0 = c[0] * lit, g0 = c[1] * lit, b0 = c[2] * lit;
+          D[o] = r0 > 255 ? 255 : r0; D[o + 1] = g0 > 255 ? 255 : g0; D[o + 2] = b0 > 255 ? 255 : b0; D[o + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      /* 等高线：在高程网上做行进方格，7 档，每 2 档一条计曲线 */
+      var NL = 8, li, lv;
+      var sxp = cw / gw, syp = ch / gh;
+      for (li = 1; li < NL; li++) {
+        lv = mn + rng * (li / NL);
+        ctx.beginPath();
+        for (gy = 0; gy < gh - 1; gy++) {
+          for (gx = 0; gx < gw - 1; gx++) {
+            var iA = gy * gw + gx, v0 = E[iA], v1 = E[iA + 1], v2 = E[iA + gw + 1], v3 = E[iA + gw];
+            var m = (v0 >= lv ? 1 : 0) | (v1 >= lv ? 2 : 0) | (v2 >= lv ? 4 : 0) | (v3 >= lv ? 8 : 0);
+            if (m === 0 || m === 15) continue;
+            var tAx = (gx + (lv - v0) / ((v1 - v0) || 1e-9)) * sxp, tAy = gy * syp;
+            var tBx = (gx + 1) * sxp, tBy = (gy + (lv - v1) / ((v2 - v1) || 1e-9)) * syp;
+            var tDx = (gx + (lv - v3) / ((v2 - v3) || 1e-9)) * sxp, tDy = (gy + 1) * syp;
+            var tEx = gx * sxp, tEy = (gy + (lv - v0) / ((v3 - v0) || 1e-9)) * syp;
+            if (m === 1 || m === 14) { ctx.moveTo(tEx, tEy); ctx.lineTo(tAx, tAy); }
+            else if (m === 2 || m === 13) { ctx.moveTo(tAx, tAy); ctx.lineTo(tBx, tBy); }
+            else if (m === 3 || m === 12) { ctx.moveTo(tEx, tEy); ctx.lineTo(tBx, tBy); }
+            else if (m === 4 || m === 11) { ctx.moveTo(tBx, tBy); ctx.lineTo(tDx, tDy); }
+            else if (m === 6 || m === 9) { ctx.moveTo(tAx, tAy); ctx.lineTo(tDx, tDy); }
+            else if (m === 7 || m === 8) { ctx.moveTo(tEx, tEy); ctx.lineTo(tDx, tDy); }
+            else if (m === 5) { ctx.moveTo(tEx, tEy); ctx.lineTo(tAx, tAy); ctx.moveTo(tBx, tBy); ctx.lineTo(tDx, tDy); }
+            else if (m === 10) { ctx.moveTo(tAx, tAy); ctx.lineTo(tBx, tBy); ctx.moveTo(tEx, tEy); ctx.lineTo(tDx, tDy); }
+          }
+        }
+        var major = (li % 2 === 0);
+        ctx.strokeStyle = major ? "rgba(106,80,50,0.40)" : "rgba(124,96,64,0.22)";
+        ctx.lineWidth = major ? 1.3 : 0.8;
+        ctx.stroke();
+      }
+      out = { url: cv.toDataURL("image/jpeg", 0.8) };
+    } catch (e) { out = null; }
+    TR[key] = out;
+    var ks = Object.keys(TR);
+    if (ks.length > 20) delete TR[ks[0]];
+    return out;
+  }
+
+  /* ============================================================
+     地图要素：城廓 · 路网 · 符号 · 聚落
+     ============================================================ */
+  function anchorOf(c) {
+    if (inPoly(c.cx, c.cy, c.pts)) return [c.cx, c.cy];
+    var n = c.pts.length, i, sx = 0, sy = 0;
+    for (i = 0; i < n; i++) { sx += c.pts[i][0]; sy += c.pts[i][1]; }
+    var mx = sx / n, my = sy / n;
+    if (inPoly(mx, my, c.pts)) return [mx, my];
+    var bb = polyBBox(c.pts), bx = (bb.x0 + bb.x1) / 2, by = (bb.y0 + bb.y1) / 2;
+    if (inPoly(bx, by, c.pts)) return [bx, by];
+    for (i = 0; i < n; i++) {
+      var px = c.pts[i][0] * 0.72 + mx * 0.28, py = c.pts[i][1] * 0.72 + my * 0.28;
+      if (inPoly(px, py, c.pts)) return [px, py];
+    }
+    return [bx, by];
+  }
+  function starPath(R, r) {
+    var d = "";
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r : R;
+      d += (i ? "L" : "M") + (Math.cos(a) * rad).toFixed(2) + "," + (Math.sin(a) * rad).toFixed(2);
+    }
+    return d + "Z";
+  }
+  var VIL_A = "上东西南北新石柳河溪岭桥湾坪塘坳青白松柏梅桃杨槐桐枫".split("");
+  var VIL_B = "河溪岭桥湾坪塘坳滩岗坡林泉源渡口".split("");
+  var VIL_S = ["村", "庄", "湾", "铺", "岗", "寨", "坊"];
+  function vilName(r) {
+    return r.pick(VIL_A) + (r.chance(0.5) ? r.pick(VIL_B) : "") + r.pick(VIL_S);
+  }
+  function overlayParts(cs, ctx, s, U, inv) {
+    var d = ctx.d, n = cs.length, i, j;
+    var an = cs.map(anchorOf);
+    var blobs = [], roads = "", syms = [], vils = [], blobR = [];
+    cs.forEach(function (c, idx) {
+      var ax = an[idx][0], ay = an[idx][1];
+      var r = new RNG(strHash("urb|" + d + "|" + c.t.n));
+      var ar = Math.sqrt(Math.max(Math.abs(polyArea(c.pts)), 1e-6)) * s;
+      var br = clp(ar * (d === 1 ? 0.16 : (d === 2 ? 0.2 : 0.22)), 4.2, d === 1 ? 22 : (d === 2 ? 14 : 11));
+      var cap = d === 1 && (c.t.tag === "省会" || isProvincialCapital(c.t.n));
+      if (cap) br = Math.min(br * 1.25, 26);
+      blobR.push(br);
+      var pp = [], m = 9 + Math.floor(r.next() * 3), k;
+      for (k = 0; k < m; k++) {
+        var a = k / m * Math.PI * 2 + (r.next() - 0.5) * 0.28;
+        var rr = br * (0.74 + r.next() * 0.34);
+        pp.push((Math.cos(a) * rr * 1.08).toFixed(1) + "," + (Math.sin(a) * rr * 0.92).toFixed(1));
+      }
+      var bd = "M" + pp[0] + "L" + pp.slice(1).join("L") + "Z";
+      var st = "";
+      if (d === 3 || (d === 2 && c.t.seat) || (d === 1 && cap)) {
+        var sr = br * 0.78, sl = [];
+        var ang = r.next() * Math.PI, ca = Math.cos(ang), sa = Math.sin(ang);
+        var cnt = d === 3 ? 2 : (d === 2 ? 3 : 4);
+        for (k = 0; k < cnt; k++) {
+          var off = (k - (cnt - 1) / 2) * sr * 0.42;
+          var len = sr * (0.62 + r.next() * 0.28);
+          var mx0 = ca * len, my0 = sa * len, px0 = -sa * off, py0 = ca * off;
+          sl.push([px0 - mx0, py0 - my0, px0 + mx0, py0 + my0]);
+          var len2 = sr * (0.5 + r.next() * 0.3), off2 = (k - (cnt - 1) / 2) * sr * 0.4;
+          sl.push([-sa * len2 + ca * off2, ca * len2 + sa * off2, sa * len2 + ca * off2, -ca * len2 + sa * off2]);
+        }
+        st = '<path class="gd-street" d="' + sl.map(function (q) { return "M" + q[0].toFixed(1) + "," + q[1].toFixed(1) + "L" + q[2].toFixed(1) + "," + q[3].toFixed(1); }).join("") + '"/>';
+      }
+      blobs.push('<g class="gd-urbg" data-mx="' + r2(ax) + '" data-my="' + r2(ay) + '" transform="translate(' + r2(ax) + ',' + r2(ay) + ') scale(' + inv + ')"><path class="gd-urban" d="' + bd + '"/>' + st + '</g>');
+      var sy;
+      if (d === 1) {
+        if (cap) sy = '<circle class="gd-sym-pin" r="7"/><circle class="gd-sym-pin in" r="5"/><path class="gd-star" d="' + starPath(3.5, 1.45) + '"/>';
+        else sy = '<circle class="gd-sym-city" r="4.4"/><circle class="gd-sym-dot" r="1.7"/>';
+      } else if (d === 2) sy = '<circle class="gd-sym-cty" r="3.7"/><circle class="gd-sym-dot" r="1.4"/>';
+      else sy = c.t.seat ? '<circle class="gd-sym-town" r="3.6"/><circle class="gd-sym-dot" r="1.5"/>' : '<circle class="gd-sym-town dot" r="1.8"/>';
+      syms.push('<g class="gd-symg" data-mx="' + r2(ax) + '" data-my="' + r2(ay) + '" transform="translate(' + r2(ax) + ',' + r2(ay) + ') scale(' + inv + ')">' + sy + '</g>');
+    });
+    /* 路网：最小生成树 + 少量联络线（让路成网不成树），每条略弯 */
+    if (n >= 2) {
+      function E2(a, b) { var dx = an[a][0] - an[b][0], dy = an[a][1] - an[b][1]; return Math.sqrt(dx * dx + dy * dy); }
+      var edges = [], inSet = { 0: 1 }, cnt = 1, guard = 0;
+      while (cnt < n && guard++ < 60) {
+        var bi = -1, bj = -1, bdt = 1e18;
+        for (i = 0; i < n; i++) if (inSet[i]) for (j = 0; j < n; j++) if (!inSet[j]) { var dd = E2(i, j); if (dd < bdt) { bdt = dd; bi = i; bj = j; } }
+        if (bj < 0) break;
+        edges.push([bi, bj]); inSet[bj] = 1; cnt++;
+      }
+      var rr = new RNG(strHash("roadx|" + d + "|" + ctx.k + "|" + (ctx.city || "") + "|" + (ctx.county || "")));
+      function hasE(a, b) {
+        for (var q = 0; q < edges.length; q++) {
+          if ((edges[q][0] === a && edges[q][1] === b) || (edges[q][0] === b && edges[q][1] === a)) return true;
+        }
+        return false;
+      }
+      for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) {
+        if (hasE(i, j)) continue;
+        var dj = E2(i, j), near = 1e18, k2;
+        for (k2 = 0; k2 < n; k2++) if (k2 !== i && k2 !== j) { var dn = Math.min(E2(i, k2), E2(j, k2)); if (dn < near) near = dn; }
+        if (dj < near * 1.5 && rr.chance(0.42)) edges.push([i, j]);
+      }
+      var rd = "";
+      edges.forEach(function (e) {
+        var A = an[e[0]], B = an[e[1]];
+        var mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
+        var dx = B[0] - A[0], dy = B[1] - A[1], len = Math.sqrt(dx * dx + dy * dy) || 1e-6;
+        var bw = (rr.next() * 0.5 + 0.1) * (rr.chance(0.5) ? 1 : -1) * Math.min(len * 0.16, 60 * U);
+        var qx = mx - dy / len * bw, qy = my + dx / len * bw;
+        rd += "M" + r2(A[0]) + "," + r2(A[1]) + "Q" + r2(qx) + "," + r2(qy) + " " + r2(B[0]) + "," + r2(B[1]);
+      });
+      roads = '<path class="gd-road-case" vector-effect="non-scaling-stroke" d="' + rd + '"/><path class="gd-road d' + d + '" vector-effect="non-scaling-stroke" d="' + rd + '"/>';
+    }
+    /* 聚落点：市层零星、县层每镇若干，放大以后带村名 */
+    if (d >= 2) {
+      cs.forEach(function (c, idx) {
+        var ax = an[idx][0], ay = an[idx][1];
+        var r = new RNG(strHash("vil|" + d + "|" + c.t.n));
+        var want = d === 3 ? clp(Math.round(3 + c.t.popRatio * 3), 3, 8) : (c.t.popRatio > 1.0 ? 2 : 1);
+        var bb = polyBBox(c.pts), got = [], tries = 0;
+        var minEdge = 5.5 * U, minAnch = blobR[idx] * U + 7 * U, minSep = 13 * U;
+        while (got.length < want && tries++ < 90) {
+          var x = bb.x0 + r.next() * bb.w, y = bb.y0 + r.next() * bb.h;
+          if (!inPoly(x, y, c.pts)) continue;
+          if (ptSegMin(x, y, c.pts) < minEdge) continue;
+          var dax = x - ax, day = y - ay;
+          if (Math.sqrt(dax * dax + day * day) < minAnch) continue;
+          var ok = true, q;
+          for (q = 0; q < got.length; q++) {
+            var gx = got[q][0] - x, gy = got[q][1] - y;
+            if (Math.sqrt(gx * gx + gy * gy) < minSep) { ok = false; break; }
+          }
+          if (!ok) continue;
+          got.push([x, y]);
+          vils.push('<g class="gd-vilg" data-mx="' + r2(x) + '" data-my="' + r2(y) + '" transform="translate(' + r2(x) + ',' + r2(y) + ') scale(' + inv + ')">'
+            + '<circle class="gd-vil-dot" r="1.7"/>'
+            + '<text class="gd-vil-lbl" x="4" y="3" style="display:none">' + esc(vilName(r)) + '</text></g>');
+        }
+      });
+    }
+    return { blobs: blobs.join(""), roads: roads, syms: syms.join(""), vils: vils.join("") };
+  }
+
+  /* ---------- 标注摆位：按地块大小贪心避让（屏幕像素，缩放不变） ---------- */
+  function ovl(x, y, w, h, b) {
+    var ox = Math.min(x + w, b.x + b.w) - Math.max(x, b.x);
+    var oy = Math.min(y + h, b.y + b.h) - Math.max(y, b.y);
+    return (ox > 0 && oy > 0) ? ox * oy : 0;
+  }
+  function subParts(c, ctx) {
+    var subs = [];
     var here = (!ctx.pick && G && G.juris && d_self(ctx) && c.t.n === d_self(ctx));
+    if (c.t.tag) subs.push({ cls: "", t: c.t.tag });
+    if (here) subs.push({ cls: "here", t: "你在这里" });
+    if (c.t.projN) subs.push({ cls: "prj pd-proj", t: "工地 " + c.t.projN });
+    if (c.t.facN) subs.push({ cls: "fac pd-fac", t: c.t.facB ? "设施 " + c.t.facN + "·建" + c.t.facB : "设施 " + c.t.facN });
+    return subs;
+  }
+  function labelMetrics(ctx) {
+    if (ctx.d === 3) return { name: 11.8, sub: 8.8, sep: "·", gap: 12, top: 3.2, subY: 16.5 };
+    return { name: 13.5, sub: 10, sep: " · ", gap: 14, top: 3.5, subY: 18.5 };
+  }
+  function placeLabels(cs, ctx, s) {
+    var fm = labelMetrics(ctx);
+    var obst = [
+      { x: W - 48, y: 6, w: 44, h: 48 },      /* 指北针 */
+      { x: 12, y: H - 48, w: 154, h: 42 }     /* 比例尺 */
+    ];
+    /* 各地块中心符号先占位，标注不压别人的城标 */
+    var symR = ctx.d === 3 ? 7 : 9;
+    cs.forEach(function (c) {
+      var ax = (c.cx - CUR.cx) * s + W / 2, ay = (c.cy - CUR.cy) * s + H / 2;
+      obst.push({ x: ax - symR, y: ay - symR, w: symR * 2, h: symR * 2, wgt: 2.2 });
+    });
+    var order = cs.map(function (c, i) { return i; }).sort(function (a, b) { return (cs[b].area || 0) - (cs[a].area || 0); });
+    var pos = new Array(cs.length);
+    order.forEach(function (i) {
+      var c = cs[i];
+      var name = String(c.t.n);
+      var subs = subParts(c, ctx);
+      var subTxt = subs.map(function (x) { return x.t; }).join(fm.sep);
+      var w = Math.max(name.length * fm.name + 10, subTxt.length * fm.sub * 0.98 + 8);
+      var h = subs.length ? (fm.subY + fm.sub + 1) : (fm.name + 2);
+      var cyOff = subs.length ? 6 : -2.5;
+      var sx0 = (c.cx - CUR.cx) * s + W / 2, sy0 = (c.cy - CUR.cy) * s + H / 2;
+      var g = fm.gap, hy = g + h / 2;
+      var cand = [
+        [0, hy], [0, -hy],
+        [g - 2 + w / 2, 0], [-(g - 2 + w / 2), 0],
+        [w / 2 + 4, hy * 0.86], [-(w / 2 + 4), hy * 0.86],
+        [w / 2 + 4, -hy * 0.86], [-(w / 2 + 4), -hy * 0.86],
+        [0, hy + 18], [0, -(hy + 18)],
+        [0, hy + 36], [0, -(hy + 36)]
+      ];
+      var best = null, bs = 1e18;
+      for (var ci = 0; ci < cand.length; ci++) {
+        var bx = sx0 + cand[ci][0] - w / 2, by = sy0 + cand[ci][1] - h / 2;
+        var score = ci * 0.7;
+        if (bx < 8) score += (8 - bx) * 40;
+        if (by < 8) score += (8 - by) * 40;
+        if (bx + w > W - 8) score += (bx + w - W + 8) * 40;
+        if (by + h > H - 8) score += (by + h - H + 8) * 40;
+        for (var k = 0; k < obst.length; k++) score += ovl(bx, by, w, h, obst[k]) * (obst[k].wgt || 6);
+        if (score < bs) { bs = score; best = [cand[ci][0], cand[ci][1] - cyOff]; }
+      }
+      pos[i] = { dx: best[0], dy: best[1] };
+      obst.push({ x: sx0 + best[0] - w / 2, y: sy0 + best[1] + cyOff - h / 2, w: w, h: h });
+    });
+    return pos;
+  }
+
+  /* ---------- 标注：名字 / 建制 / 工地与设施 / 你在这里 ---------- */
+  function labelHtml(c, ctx, inv, pl) {
+    var on = c.t.n === ctx.sel;
     var tip = c.t.n + ' · GDP ' + fmtGdp(c.t.gdp) + ' · 人均 ' + (Math.round(c.t.pc * 10) / 10)
       + (c.t.tag ? (' · ' + c.t.tag) : (c.t.seat ? ' · 城关所在' : '')) + (on ? ' · 已选' : '');
     if (c.t.projN) tip += ' · 工地 ' + c.t.projN;
     if (c.t.facN) tip += ' · 设施 ' + c.t.facN;
+    var fm = labelMetrics(ctx);
     var g = [];
     g.push('<g class="gd-lblg" data-n="' + esc(c.t.n) + '" data-mx="' + r2(c.cx) + '" data-my="' + r2(c.cy) + '" transform="translate(' + r2(c.cx) + ',' + r2(c.cy) + ') scale(' + inv + ')" pointer-events="none">');
     g.push('<title>' + esc(tip) + '</title>');
-    if (on) g.push('<rect class="gd-onplate" x="' + (-(String(c.t.n).length * 15 + 14) / 2) + '" y="-15" width="' + (String(c.t.n).length * 15 + 14) + '" height="21" rx="5"/>');
-    g.push('<text class="gd-name' + (on ? ' on' : '') + '" y="1" text-anchor="middle">' + esc(c.t.n) + '</text>');
-    var subs = [];
-    if (c.t.tag) subs.push('<tspan>' + esc(c.t.tag) + '</tspan>');
-    if (here) subs.push('<tspan class="here">你在这里</tspan>');
-    if (c.t.projN) subs.push('<tspan class="prj pd-proj">工地 ' + c.t.projN + '</tspan>');
-    if (c.t.facN) subs.push('<tspan class="fac pd-fac">' + (c.t.facB ? '设施 ' + c.t.facN + '·建' + c.t.facB : '设施 ' + c.t.facN) + '</tspan>');
-    if (subs.length) g.push('<text class="gd-sub" y="17" text-anchor="middle">' + subs.join('<tspan class="sep"> · </tspan>') + '</text>');
-    g.push('</g>');
+    g.push('<g transform="translate(' + r2(pl ? pl.dx : 0) + ',' + r2(pl ? pl.dy : 0) + ')">');
+    if (on) g.push('<rect class="gd-onplate" x="' + (-(String(c.t.n).length * fm.name + 14) / 2) + '" y="-13" width="' + (String(c.t.n).length * fm.name + 14) + '" height="20" rx="5"/>');
+    g.push('<text class="gd-name' + (on ? ' on' : '') + '" y="' + fm.top + '" text-anchor="middle">' + esc(c.t.n) + '</text>');
+    var subs = subParts(c, ctx);
+    if (subs.length) {
+      var ss = subs.map(function (x) { return '<tspan' + (x.cls ? ' class="' + x.cls + '"' : '') + '>' + esc(x.t) + '</tspan>'; }).join('<tspan class="sep">' + fm.sep + '</tspan>');
+      g.push('<text class="gd-sub" y="' + fm.subY + '" text-anchor="middle">' + ss + '</text>');
+    }
+    g.push('</g></g>');
     return g.join("");
   }
   function d_self(ctx) { return selfNameOf(ctx.d); }
+
+  /* ---------- 图饰：比例尺与指北针（屏幕像素） ---------- */
+  function furnHtml(s) {
+    var pxPerKm = s / KM_PER_U;
+    var nice = [1, 2, 5, 10, 20, 25, 50, 100, 150, 200, 300, 500, 1000, 2000];
+    var km = 0, i;
+    for (i = 0; i < nice.length; i++) { if (nice[i] * pxPerKm >= 54 && nice[i] * pxPerKm <= 124) { km = nice[i]; break; } }
+    if (!km) {
+      var bd = 1e9;
+      for (i = 0; i < nice.length; i++) { var dd = Math.abs(nice[i] * pxPerKm - 86); if (dd < bd) { bd = dd; km = nice[i]; } }
+    }
+    var L = km * pxPerKm, x0 = 26, y0 = H - 24, sh = 5;
+    var sb = [];
+    sb.push('<g class="gd-furn" pointer-events="none">');
+    sb.push('<g class="gd-scale" transform="translate(' + x0 + ',' + (y0 - 20) + ')">');
+    sb.push('<rect class="gd-scale-bg" x="-8" y="-18" width="' + r2(L + 40) + '" height="38" rx="6"/>');
+    for (i = 0; i < 4; i++) sb.push('<rect class="gd-scale-seg' + (i % 2 ? ' alt' : '') + '" x="' + r2(i * L / 4) + '" y="0" width="' + r2(L / 4) + '" height="' + sh + '"/>');
+    sb.push('<rect class="gd-scale-box" x="0" y="0" width="' + r2(L) + '" height="' + sh + '"/>');
+    sb.push('<text class="gd-scale-t" x="0" y="-6">0</text>');
+    sb.push('<text class="gd-scale-t" x="' + r2(L) + '" y="-6" text-anchor="end">' + km + ' 公里</text>');
+    sb.push('</g>');
+    sb.push('<g class="gd-north" transform="translate(' + (W - 30) + ',40)">');
+    sb.push('<circle class="gd-north-bg" r="15"/>');
+    sb.push('<path class="gd-north-n" d="M0,-9 L-4,7 L0,3 Z"/><path class="gd-north-s" d="M0,-9 L4,7 L0,3 Z"/>');
+    sb.push('<text class="gd-north-t" x="0" y="-18" text-anchor="middle">北</text>');
+    sb.push('</g></g>');
+    return sb.join("");
+  }
+
+  /* ---------- 邻域：这一层的同级邻居（市层邻市 / 县层邻县） ---------- */
+  function siblingCells(ctx) {
+    if (ctx.d === 2) return geoCells(1, ctx.k, null, null).filter(function (c) { return c.t.n !== ctx.city; });
+    if (ctx.d === 3) return geoCells(2, ctx.k, ctx.city, null).filter(function (c) { return c.t.n !== ctx.county; });
+    return [];
+  }
 
   /* ---------- 角标与流向线：画在屏幕像素里（外层再 scale(inv) 抵消视图缩放） ---------- */
   /* 线画在"静止时的屏幕像素"里：外层 #gd-view 有 translate(T)·scale(S)，
@@ -77287,11 +77720,13 @@ var HX_GD = (function () {
     var g = document.getElementById("gd-view");
     if (g) g.setAttribute("transform", viewTr(VIEW.z));
     var inv = (1 / (CUR.s * VIEW.z)).toFixed(4);
-    var lbls = svg.querySelectorAll(".gd-lblg");
+    var lbls = svg.querySelectorAll(".gd-lblg,.gd-symg,.gd-urbg,.gd-vilg,.gd-ctx-lbl");
     for (var i = 0; i < lbls.length; i++) {
       var e = lbls[i];
       e.setAttribute("transform", "translate(" + e.getAttribute("data-mx") + "," + e.getAttribute("data-my") + ") scale(" + inv + ")");
     }
+    var vl = svg.querySelectorAll(".gd-vil-lbl"), showV = VIEW.z >= 1.5;
+    for (var k = 0; k < vl.length; k++) vl[k].style.display = showV ? "" : "none";
     var fl = svg.querySelectorAll("#gd-view > .mp-flow");
     for (var j = 0; j < fl.length; j++) fl[j].setAttribute("transform", flowTr(CUR.s));
     var zv = document.getElementById("gd-zoom-val"); if (zv) zv.textContent = VIEW.z.toFixed(1) + "×";
@@ -77365,41 +77800,62 @@ var HX_GD = (function () {
     var par = parentOf(ctx.d, ctx.k, ctx.city, ctx.county);
     if (!par || par.length < 3) return { html: '<div class="empty">这块地方找不到地域底图。</div>', legend: "", cells: cs, projN: 0, facN: 0 };
     var pb = polyBBox(par), pcx = (pb.x0 + pb.x1) / 2, pcy = (pb.y0 + pb.y1) / 2;
-    var padX = pb.w * 0.12 + 6, padY = pb.h * 0.12 + 6;
+    var padK = ctx.d >= 2 ? 0.08 : 0.12, padC = ctx.d >= 2 ? 4 : 6;
+    var padX = pb.w * padK + padC, padY = pb.h * padK + padC;
     var s = Math.min(W / (pb.w + padX * 2), H / (pb.h + padY * 2));
     if (!isFinite(s) || s <= 0) s = 1;
     VIEW.z = 1; VIEW.px = 0; VIEW.py = 0;
     CUR = { s: s, cx: pcx, cy: pcy, par: par, parD: polyStr(par) };
     var inv = (1 / s).toFixed(4);
+    var U = 1 / s;
     var layer = (typeof _mpLayer !== "undefined") ? _mpLayer : "econ";
     var geo = (typeof GEO_BASE !== "undefined" && GEO_BASE) || { W: 960, H: 1034, rivers: [], lakes: [] };
+    /* 地形栅格：覆盖整个视窗的世界矩形，按父级缓存 */
+    var vx0 = pcx - (W / 2) / s, vy0 = pcy - (H / 2) / s, vw = W / s, vh = H / s;
+    var trKey = ctx.d + "|" + ctx.k + "|" + (ctx.city || "") + "|" + (ctx.county || "");
+    var tr = terrainRaster(trKey, vx0, vy0, vw, vh);
+    var hillImg = tr
+      ? '<image class="mp-hill" href="' + tr.url + '" x="' + r2(vx0) + '" y="' + r2(vy0) + '" width="' + r2(vw) + '" height="' + r2(vh) + '" preserveAspectRatio="none"/>'
+      : '<image class="mp-hill" href="' + geo.hill.png + '" x="0" y="0" width="' + geo.W + '" height="' + geo.H + '" preserveAspectRatio="none"/>';
     var g = [];
     g.push(mpDefsSvg());
     g.push('<defs><clipPath id="gd-parent-clip"><path d="' + CUR.parD + '"/></clipPath></defs>');
     g.push('<rect class="mp-sea-bg" x="0" y="0" width="' + W + '" height="' + H + '"/>');
     g.push('<path class="mp-grat" d="' + mpGraticule() + '"/>');
     g.push('<g id="gd-view" transform="' + viewTr(1) + '">');
-    /* 一、远底：整幅陆地压淡，标出这一块在什么位置 */
+    /* 一、邻域：整幅陆地压淡，露一圈邻居，标出这一块在什么位置 */
     g.push('<g class="gd-ctx">');
     g.push('<path class="mp-land gd-ctx-land" d="' + GEO_LAND_PATH + '"/>');
-    g.push('<image class="mp-hill gd-ctx-hill" href="' + geo.hill.png + '" x="0" y="0" width="' + geo.W + '" height="' + geo.H + '" preserveAspectRatio="none"/>');
-    (geo.lakes || []).forEach(function (l) { g.push('<path class="mp-lake" d="' + mpPathOf(l.pts) + '"/>'); });
+    g.push('<g clip-path="url(#mp-land-clip)">' + hillImg + '</g>');
+    (geo.lakes || []).forEach(function (l) { g.push('<path class="mp-lake" vector-effect="non-scaling-stroke" d="' + mpPathOf(l.pts) + '"/>'); });
     (geo.rivers || []).forEach(function (rv) {
-      g.push('<path class="mp-river" style="stroke-width:' + (rv.w * 2.3).toFixed(2) + '" d="M' + rv.pts.map(function (q) { return q[0] + "," + q[1]; }).join("L") + '"/>');
+      g.push('<path class="mp-river" vector-effect="non-scaling-stroke" style="stroke-width:' + (rv.w * 2.3).toFixed(2) + '" d="M' + rv.pts.map(function (q) { return q[0] + "," + q[1]; }).join("L") + '"/>');
     });
     g.push('<g clip-path="url(#mp-land-clip)">');
     MAP_REGIONS.forEach(function (p) {
       var sh = GEO_SHAPES[p.k]; if (!sh) return;
-      g.push('<path class="mp-bord gd-ctx-bord" d="' + sh.d + '"/>');
+      g.push('<path class="mp-bord gd-ctx-bord" vector-effect="non-scaling-stroke" d="' + sh.d + '"/>');
     });
+    /* 同级邻居（市层邻市 / 县层邻县）：虚线界 + 淡名；省层给邻省淡名 */
+    siblingCells(ctx).forEach(function (c2) {
+      g.push('<path class="gd-ctx-sib" d="' + c2.d + '"/>');
+      if (ctx.d >= 2) g.push('<g class="gd-ctx-lbl" data-mx="' + r2(c2.cx) + '" data-my="' + r2(c2.cy) + '" transform="translate(' + r2(c2.cx) + ',' + r2(c2.cy) + ') scale(' + inv + ')"><text font-size="10" y="3" text-anchor="middle">' + esc(c2.t.n) + '</text></g>');
+    });
+    if (ctx.d === 1) {
+      MAP_REGIONS.forEach(function (p) {
+        if (p.k === ctx.k) return;
+        var sh = GEO_SHAPES[p.k]; if (!sh) return;
+        g.push('<g class="gd-ctx-lbl" data-mx="' + r2(sh.c[0]) + '" data-my="' + r2(sh.c[1]) + '" transform="translate(' + r2(sh.c[0]) + ',' + r2(sh.c[1]) + ') scale(' + inv + ')"><text font-size="11" y="3" text-anchor="middle">' + esc(p.n) + '</text></g>');
+      });
+    }
     g.push('</g></g>');
-    /* 二、本级底图：同一幅真地形，裁到父级地域 */
+    /* 二、本级：同一幅真地形裁到父级地域；水系 → 地块 → 城廓/路网/符号/聚落 → 选线 */
     g.push('<g clip-path="url(#gd-parent-clip)">');
     g.push('<path class="mp-land" d="' + GEO_LAND_PATH + '"/>');
-    g.push('<image class="mp-hill" href="' + geo.hill.png + '" x="0" y="0" width="' + geo.W + '" height="' + geo.H + '" preserveAspectRatio="none"/>');
-    (geo.lakes || []).forEach(function (l) { g.push('<path class="mp-lake" d="' + mpPathOf(l.pts) + '"><title>' + esc(l.n || "湖泊") + '</title></path>'); });
+    g.push('<g clip-path="url(#mp-land-clip)">' + hillImg + '</g>');
+    (geo.lakes || []).forEach(function (l) { g.push('<path class="mp-lake" vector-effect="non-scaling-stroke" d="' + mpPathOf(l.pts) + '"><title>' + esc(l.n || "湖泊") + '</title></path>'); });
     (geo.rivers || []).forEach(function (rv) {
-      g.push('<path class="mp-river" style="stroke-width:' + (rv.w * 2.3).toFixed(2) + '" d="M' + rv.pts.map(function (q) { return q[0] + "," + q[1]; }).join("L") + '"/>');
+      g.push('<path class="mp-river" vector-effect="non-scaling-stroke" style="stroke-width:' + (rv.w * 2.3).toFixed(2) + '" d="M' + rv.pts.map(function (q) { return q[0] + "," + q[1]; }).join("L") + '"/>');
     });
     g.push('<g clip-path="url(#mp-land-clip)">');
     cs.forEach(function (c) {
@@ -77409,6 +77865,8 @@ var HX_GD = (function () {
       g.push('<path class="gd-cell' + (on ? ' on' : '') + '" data-n="' + esc(c.t.n) + '" fill="' + cellFill(c.t, layer) + '" d="' + c.d + '"'
         + (ctx.fn ? (' onclick="' + ctx.fn + '(\'' + esc(c.t.n) + '\')"') : '') + '><title>' + esc(tip) + '</title></path>');
     });
+    var ovp = overlayParts(cs, ctx, s, U, inv);
+    g.push(ovp.blobs); g.push(ovp.roads); g.push(ovp.syms);
     var selc = null; cs.forEach(function (c) { if (c.t.n === ctx.sel) selc = c; });
     if (selc) g.push('<path class="gd-sel" d="' + selc.d + '"/>');
     /* V8-4：交通网络叠加层（既有干线 / 已通车 / 在建线路与车站），与地块同一投影、随缩放拖动 */
@@ -77418,17 +77876,20 @@ var HX_GD = (function () {
         if (trOv) g.push(trOv);
       }
     } catch (eTr) { }
+    g.push('</g>');
     g.push('<path class="gd-par-bord" d="' + CUR.parD + '"/>');
     g.push('</g>');
-    g.push('</g>');
-    /* 三、标注与线 */
-    cs.forEach(function (c) { g.push(labelHtml(c, ctx, inv)); });
+    /* 三、标注与线（聚落放在裁剪组外：点仍落在格内，村名可越界不被裁半截） */
+    g.push(ovp.vils);
+    var places = placeLabels(cs, ctx, s);
+    cs.forEach(function (c, i2) { g.push(labelHtml(c, ctx, inv, places[i2])); });
     g.push(flowHtml(cs, ctx, s));
     g.push('</g>');
+    g.push(furnHtml(s));
     g.push(mpSealSvg());
     g.push('<rect class="mp-frame" x="4" y="4" width="672" height="472" rx="8"/>');
-    var aria = "本地地图：海岸线与地形为真实自然地理数据，行政边界、地名与区划为虚构模拟";
-    var svg = '<svg id="gd-map-svg" class="map-svg place-drill" data-layer="' + layer + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + aria + '"'
+    var aria = "本地地图：海岸线与水系为真实自然地理数据，地形晕渲与等高线按地貌示意生成；行政边界、地名、区划与道路为虚构模拟";
+    var svg = '<svg id="gd-map-svg" class="map-svg place-drill" data-layer="' + layer + '" data-d="' + ctx.d + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + aria + '"'
       + ' onpointerdown="HX.drill.down(event)" onpointermove="HX.drill.move(event)" onpointerup="HX.drill.up(event)" onpointercancel="HX.drill.up(event)">'
       + g.join("") + '</svg>';
     var lays = [["econ", "经济"], ["pop", "人口"], ["terrain", "地形"]].map(function (x) {
