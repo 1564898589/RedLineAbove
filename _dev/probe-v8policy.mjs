@@ -22,6 +22,9 @@ export default async function (page) {
     var nav=[].map.call(document.querySelectorAll('.navbar .nb'),function(b){return (b.querySelector('.nbt')||{}).textContent||'';});
     return {ver:GAME_VERSION,hx:!!(window.HX&&HX.policy),navHas:nav.some(function(x){return x.indexOf('时代政策')>=0;}),
       terms:P.terms.length,idx:t.idx,title:t.program.title,bg:t.program.background,
+      legacy:t.program.legacyRead,
+      tasks:t.program.tasks,
+      deptPlans:t.program.depts.every(function(d){return d.planTxt&&d.planTxt.length>4;}),
       hasStrat:!!(t.program.strategy&&t.program.strategy.line),goals:t.program.goals.length,depts:t.program.depts.length,
       projects:t.program.projects.length,stageGoals:t.program.stageGoals.length,risks:t.program.risks.length,
       themes:t.themes.length,themeWhy:(t.themes||[]).every(function(x){return x.why&&x.need&&x.benefit&&x.cost&&x.risk&&x.duration&&x.exit;}),
@@ -43,6 +46,9 @@ export default async function (page) {
     boot.themeScores === 8 && boot.polN >= 3 && boot.actN >= 1 && boot.recs.every(function (x) { return x === "提出"; }) &&
     boot.argued && boot.approved && boot.budgets.every(function (b) { return b > 0; }) &&
     boot.regionalN === boot.provN && boot.regionalN >= 8 && boot.miss.length === 0 &&
+    boot.legacy && boot.legacy.lowDims && boot.legacy.lowDims.length === 2 &&
+    boot.bg.indexOf("上届移交存量") >= 0 && boot.tasks.some(function (x) { return x.indexOf("交接任务") >= 0; }) &&
+    boot.deptPlans &&
     boot.st.ok === true && boot.qs === 0, boot);
 
   // 2) 确定性：同一种子重新开局，主题/纲领/政策完全一致
@@ -185,6 +191,7 @@ export default async function (page) {
       idem:JSON.stringify(before)===JSON.stringify(after)&&JSON.stringify(after)===JSON.stringify(after2),
       repHas:rep.indexOf('时代政策')>=0,rep:rep.slice(0,220),
       hist:P.history.length,lastYear:P.lastYear,
+      transmitOK:act.every(function(p){return p.lastTransmit&&p.lastTransmit.budget>0&&p.lastTransmit.projects>=1&&typeof p.lastTransmit.pop==='number'&&p.lastTransmit.goalChg&&p.lastTransmit.service&&p.lastTransmit.goalChg.name;}),
       recImplemented:act.every(function(p){return p.records.some(function(x){return x.phase==='实施'&&x.y===G.startYear+G.year-1;});})};
     return r;
   })()`);
@@ -194,7 +201,7 @@ export default async function (page) {
     y1.badReason.length === 0 && y1.varied >= 1 && y1.reasonsN >= 3 &&
     y1.ages === y1.ages.split(",").map(function () { return "1"; }).join(",") &&
     y1.lagBad.length === 0 && y1.premature.length === 0 && y1.effNow >= 0 &&
-    y1.idem && y1.repHas && y1.hist === 1 && y1.lastYear === 2 && y1.recImplemented, y1);
+    y1.idem && y1.repHas && y1.hist === 1 && y1.lastYear === 2 && y1.transmitOK && y1.recImplemented, y1);
 
   // 6) 推到第 6 年：第 4 年届中评估、第 6 年任期总结+新届+跨届接续
   const long = await page.eval(`(function(){

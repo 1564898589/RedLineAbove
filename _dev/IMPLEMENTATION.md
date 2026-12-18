@@ -147,7 +147,7 @@
 ## 八、0.19.0 时代政策（2026-12-18）
 
 ### 8.1 模块与挂载
-- 新模块 `src/world/policy.js`（ES5 IIFE，约 1120 行，`window.HX.policy`），`_dev/build.mjs` 将其排在 `economy/economy.js` 之后、`economy/macro.js` 之前；构建 14 模块 810.9 KB，`index.html` 5.37 MB。
+- 新模块 `src/world/policy.js`（ES5 IIFE，约 1400 行，`window.HX.policy`），`_dev/build.mjs` 将其排在 `economy/economy.js` 之后、`economy/macro.js` 之前；构建 14 模块 832.5 KB，`index.html` 5.39 MB。
 - 挂载点：`startGame` 尾部 `HX.policy.boot(G)`；`continueGame` `HX.policy.ensure(G)`；`yearEnd` 在 `settleHandovers()` 后 `HX.policy.tick(G, reports)`，在换届块内 `HX.policy.termHook(G, reports)`；`renderInto` 分派 `G.screen==="policy"` → `HX.policy.screenHtml()`；`navbarHtml` 新增「时代政策」入口；`SAVE_DEFAULTS.policy` 入默认表；`HX_DEBUG.policy()` 自检；`GAME_VERSION=0.19.0` / `GAME_BUILD=2026-12-18`；PATCHNOTES 头部追加 0.19.0 公告。
 
 ### 8.2 数据结构 `G.policy`
@@ -179,3 +179,9 @@
 ### 8.6 测试索引
 - `_dev/probe-v8policy.mjs`（10 组）：BOOT/DET/SCREEN/OPS/Y1/LONG/ARCH/Y7/MIG/INHERIT 全 OK。
 - 回归：smoke 27/27、probe-v8macro/admin/transport/village/road ALL OK、test-phase10 14/14、test-phase12 7/7。
+
+### 8.7 数据可视化与第七章补强（2026-12-18）
+- 可视化全部内嵌 SVG（policy.js 内 `vizRadar/vizSpark/vizRankBars/vizGauge/vizDonut/vizBudgetBars`）：总览七维雷达（接任 vs 当前/任末）＋七维差值卡、任内 GDP/财政收入/人口/债务率走势小图；时代主题必要度横向条形＋排序依据；施政目标与单项政策目标环形仪表；预算执行政策累计计划/到位对比图＋部门预算占比环形图；中期评估结论环形图＋平均进度/到位率仪表；区域执行地图保留。
+- `buildProgram` 新增 `legacyOf` → `program.legacyRead`（在建/完工项目、已竣工/在建设施、上届政策地方反馈次数与涉及政策数、上届领导/换任、接任短板两项），写入纲领背景文字与「交接任务」；`closeTerm` 新增 `summary.stocks` 并写入 `summary.impact` 离任移交存量。
+- `refreshProgram` 为每个部门生成年度计划 `dept.planTxt` 并在预算卡部门分工显示；`tick` 为每项活跃政策写 `p.lastTransmit`（年度预算到位→重点工程数→全国人口及年度增速→首个七维目标较任初变化→民生/生态/平安分值），政策详情卡展示「传导记录」。
+- 截图脚本 `_dev/shot-v8policy.mjs` 输出 6 图至 `_dev/shots/v8policy/`，无横向溢出、无 undefined/NaN。

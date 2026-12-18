@@ -11,9 +11,9 @@
 
 | 状态 | 条数 |
 |---|---|
-| 已实现且验证通过 | 40 |
+| 已实现且验证通过 | 42 |
 | 已实现但未验证 | 3 |
-| 部分实现 | 29 |
+| 部分实现 | 27 |
 | 实现质量不合格 | 2 |
 | 尚未实现 | 6 |
 | 外部条件阻塞 | 1 |
@@ -30,7 +30,7 @@
 | 编号 | 内容 | 所属系统 | 实现文件 | 数据结构 | 玩家入口 | 关联系统 | 验收标准 | 实际测试结果 | 当前状态 |
 |---|---|---|---|---|---|---|---|---|---|
 | M01-01 | 完全架空现代国家，不混入真实国名/人名/机构设定 | 世界观 | `src/data/geo_base.js`、`index.html` | GEO_NOTE、虚拟十省 | 开局/地图 | 地图、人物、事件 | 全库无真实国家/人名作为设定 | `_dev/probe-identities.mjs` 通过；地图页虚构声明可见 | 已实现且验证通过 |
-| M01-02 | 保留成熟模块、单文件离线可运行 | 工程 | `index.html`、`_dev/build.mjs` | 14 模块内联，5.37 MB | 双击 `index.html` | 全部系统 | 零依赖、无外链运行时 | 构建输出 14 模块 810.9 KB，index 5.37 MB；全部探针经本地静态服务走同一文件 | 已实现且验证通过 |
+| M01-02 | 保留成熟模块、单文件离线可运行 | 工程 | `index.html`、`_dev/build.mjs` | 14 模块内联，5.39 MB | 双击 `index.html` | 全部系统 | 零依赖、无外链运行时 | 构建输出 14 模块 832.5 KB，index 5.39 MB；全部探针经本地静态服务走同一文件 | 已实现且验证通过 |
 | M01-03 | 禁止只 UI 不接数据、假数据、空按钮、假测试 | 工程纪律 | `_dev/probe-v8policy.mjs`、各 probe | `page.eval` 状态断言 | — | 测试体系 | 新功能必须有真实状态变化断言 | 政策 10 组断言覆盖状态/账本/幂等/交接；回归 8 套全绿 | 已实现且验证通过 |
 | M01-04 | 历史指令与旧会话上下文可追溯 | 工程 | `_dev/总控指令.md`、`_dev/V8_审查与路线.md`、本文件 | 文档索引 | — | 需求总账 | 历史要求可查，不可查的明确标注 | 本会话仅有 19 章新指令与仓内 V8/V9/V10 文档；更早会话原文不可访问 | 外部条件阻塞 |
 
@@ -94,11 +94,11 @@
 | M07-03 | 领导治理特质影响决策（预算上限、调整阈值、跨届容忍） | 时代政策 | `src/world/policy.js` `leaderProfile/leaderFromLeadership/createPolicy/buildMidReview/openTerm` | `leaderProfile`：style/traits/label/bias/budgetCapShare/adjustThreshold/inheritTolerance | 时代政策-总览 | 人事、财政 | 不同特质产生不同预算/调整/接续结果 | BOOT 显示性格与预算上限；特质分支已接入但未做同局对照测试 | 已实现但未验证 |
 | M07-04 | 施政纲领与真实指标挂钩及完整政策数据结构 | 时代政策 | `buildProgram/createPolicy` | `program.goals`、`policies[]`（id/name/tplId/themeId/stage/lag/dur/budgetAlloc/spent/goals/records/costs/risks/related/conflicts） | 时代政策-施政目标/政策详情 | 财政、经济 | 每项政策字段齐全，目标基准来自真实快照 | BOOT/LONG 断言；`selfTest` ok；`policyEval` 输出进度 | 已实现且验证通过 |
 | M07-05 | 生命周期：提出→论证→批准→实施→评估→调整/暂停/结束 | 时代政策 | `createPolicy/tick/adjustPolicy/pausePolicy/resumePolicy/terminatePolicy/closeTerm` | `records[]`、`p.stage`、`STAGE_N` | 政策详情生命周期 | 财政、历史 | 每阶段有记录，非法流转被拒 | OPS 记录「提出/论证/批准/实施/调整」；ARCH/LONG 有评估/交接；暂停/恢复/终止测试通过 | 已实现且验证通过 |
-| M07-06 | 传导链：国家战略→部门计划→地方安排→预算→项目/企业→人口服务→地方反馈 | 时代政策/经济 | `buildProgram/refreshProgram/tick/act` | `program.depts/fiscal/projects`、`p.regional`、`ledger.queueSpend`、`regional.feedback` | 时代政策各卡 | 部门、地方、财政、项目、企业、人口 | 每环有真实数据且与下一环一致 | 预算与省份 queueSpend 精确相等（Y1 9,157,242）；项目/部门/反馈有断言；企业/人口服务层的逐环联动仅部分绑定 | 部分实现 |
+| M07-06 | 传导链：国家战略→部门计划→地方安排→预算→项目/企业→人口服务→地方反馈 | 时代政策/经济 | `buildProgram/refreshProgram/tick/act` | `program.depts[].planTxt`（年度计划）、`program.depts/fiscal/projects`、`p.regional`、`ledger.queueSpend`、`regional.feedback`、`p.lastTransmit` | 时代政策各卡 | 部门、地方、财政、项目、企业、人口 | 每环有真实数据且与下一环一致 | 预算与省份 queueSpend 精确相等（Y1 9,157,242）；部门年度计划/项目/反馈有断言；`p.lastTransmit` 记录预算→重点工程→全国人口/七维年度结果并在政策详情展示（BOOT deptPlans、Y1 transmitOK） | 已实现且验证通过 |
 | M07-07 | 地方执行差异及原因：完整/部分/延迟/调整/暂缓/待启动/未安排 | 时代政策 | `tick` 省级执行循环、`initRegional` | `p.regional[prov]`：status/reason/exec/spend/alloc/budgetFit/... | 时代政策-区域执行地图/列表 | 财政、地方 | 同政策各省状态不同且原因含真实数值 | Y1：complete 35/adjusted 15/pending 10，`varied=5`，`reasonsN=25`，`badReason=[]`；SCREEN 区域地图可选省 | 已实现且验证通过 |
 | M07-08 | 滞后期（短/中/长；教育不瞬时出人才，未建成基建不见效） | 时代政策 | `TPL[].lag`、`tick` `p.age>p.lag` 门槛与 ramp | `effectFromYear/effectFromAbs`、模板 lag（含 edu/infra/rail/tech/population=3–4） | 政策详情 | 教育、基建、经济 | 滞后期满前不得计效果，且见效年=创建年+lag+1 | Y1 `lagBad=[]`、`premature=[]`；LONG `effBad=[]`；selfTest 含滞后断言 | 已实现且验证通过 |
 | M07-09 | 政策组合冲突与取舍，不保证全成功 | 时代政策 | `activeConflictMap/applyPolicyEffect/tick` | `conflicts/side`、`conflictMul`、`adjustThreshold` | 时代政策-风险/政策详情 | 经济、财政 | 冲突降低效果；部分政策调整或未达成 | LONG：4 项达成、1 项调整后跨届继续、1 项终止；ARCH 显示遗留问题 2 项 | 已实现且验证通过 |
-| M07-10 | 跨届接续：继续/调整/暂停/终止，且研究上届在建项目/基础设施/人口/产业/公共服务/机构人事/地方反馈/历史 | 时代政策 | `openTerm` 交接逻辑、`closeTerm` 总结 | `inherit`、`summary.inherited/impact/legacy`、`P.history` | 时代政策-档案/总览 | 财政、项目、人事、历史 | 四种决定均能发生且已建资产/债务/记录不清零；纲领背景读取上届现状 | LONG 实际产生 continue；`INHERIT` 受控用例验证 continue/adjust/pause/terminate 四分支；背景读取 GDP/人口/债务/七维/企业/增速，**未逐项引用在建项目/设施/机构人事** | 部分实现 |
+| M07-10 | 跨届接续：继续/调整/暂停/终止，且研究上届在建项目/基础设施/人口/产业/公共服务/机构人事/地方反馈/历史 | 时代政策 | `buildProgram/legacyOf` 交接逻辑、`closeTerm` 总结 | `program.legacyRead`（在建/完工项目、已竣工/在建设施、上届地方反馈、上届领导、接任短板）、`inherit`、`summary.inherited/impact/stocks/legacy`、`P.history` | 时代政策-档案/总览 | 财政、项目、人事、历史 | 四种决定均能发生且已建资产/债务/记录不清零；纲领背景读取上届现状 | LONG 实际产生 continue；`INHERIT` 受控用例验证四分支；背景写入上届移交存量/交接任务，`summary.stocks` 写入离任存量（BOOT legacy/bg/tasks、LONG impact/stocks） | 已实现且验证通过 |
 | M07-11 | 届中评估与任期总结均来自真实记录 | 时代政策 | `buildMidReview/closeTerm/policyEval` | `term.midReview`、`term.summary`（verdict/achievements/shortfalls/legacy/impact/policies/gdpChg） | 时代政策-中期评估/政策档案 | 历史、财政 | 结论含进度/预算/问题/调整与总结 | LONG：届中 goal 0.7223、adj 1；期末 verdict 总体达标、4/6 达成、遗留 2、impact 非空；ARCH 可读 | 已实现且验证通过 |
 | M07-12 | 玩家按职级参与（反馈/本地方案/本省调整/建议调整/新增议题/暂停恢复终止） | 时代政策 | `playerLevel/act/OP_REQ/availableTemplatesForNew` | `policy.ops[]`、`regional.feedback/execBonus/allocMul/intensity` | 政策详情操作按钮 | 职位、财政 | 权限不足提示明确；合法操作写入记录并生效 | OPS：a1 拒绝、a2 反馈（+4%）、a2dup 拒绝、a3/a4 通过、a5 拒绝、a6 调整采纳（预算×0.85）、a7 新增立项、a8/a9 暂停恢复、a10 终止；ops=11 okN=8 | 已实现且验证通过 |
 | M07-13 | 政策界面：本届总览/时代主题/目标/清单/详情/区域地图/预算/风险/中期评估/档案；每项解释为什么/谁/成本/困难地区/实际变化 | 时代政策 UI | `screenHtml/overviewCard/themesCard/goalsHtml/policyListCard/policyDetailCard/regionMapCard/budgetCard/risksCard/midReviewCard/archiveCard` | 只读渲染真实 G.policy 与快照 | 导航「时代政策」 | UI、政策 | 十块齐全；无占位文本/NaN/undefined；不横向溢出；切省/切届可用 | SCREEN：10 卡、10 个 SVG rect、10 项关键词全 true、hasLife/hasLock/hasFb true、bad=false、ovf=0、选省成功；ARCH 切届通过 | 已实现且验证通过 |
@@ -163,7 +163,7 @@
 | M14-01 | 版本号/结构版本/迁移器/旧档兼容 | 存档 | `index.html` SAVE_DEFAULTS/SAVE_PASSED、`HX_DEBUG.migration` | 默认表补齐机制 | 读档 | 全部 | 旧档读入缺字段补齐、类型正确 | `smoke 27/27`、`test-phase8 10/10`、`MIG ok` | 已实现且验证通过 |
 | M14-02 | 多槽存档、手动/自动存、校验 | 存档 | `index.html` | slots | 存档屏 | 全部 | 存读往返一致 | `test-phase12 7/7` | 已实现且验证通过 |
 | M14-03 | 版本迁移矩阵（历史各版本档逐个读入） | 存档 | — | — | 读档 | 全部 | 版本矩阵自动扫 | 无历史真实档样本 | 尚未实现 |
-| M14-04 | 项目体积红线与离线单文件 | 工程 | `_dev/build.mjs`、`index.html` | 内联 14 模块 | 双击 | 全部 | index ≤5.6 MB、资源外置 | 构建 5.37 MB、模块 810.9 KB | 已实现且验证通过 |
+| M14-04 | 项目体积红线与离线单文件 | 工程 | `_dev/build.mjs`、`index.html` | 内联 14 模块 | 双击 | 全部 | index ≤5.6 MB、资源外置 | 构建 5.39 MB、模块 832.5 KB | 已实现且验证通过 |
 
 ### 第十五章 测试与质量验收
 
@@ -206,12 +206,12 @@
 ## 三、当前明确缺口（下一批按依赖顺序）
 
 1. **地图图层 ≥11**：现 5 主图层＋交通/公路叠加，需拆出/新增真实图层（如路网、铁路、水系、项目、政策执行、资源、生态、企业分布等）并逐层断言，解除 M04-04 不合格。
-2. **跨届接续深度**：`buildProgram`/`openTerm` 需显式读取上届在建项目、基础设施、公共服务短板、机构人事与地方反馈并写入纲领背景/任务（M07-10 部分实现）。
-3. **政策传导链**：部门计划与人口服务层需更细的逐环数据绑定（M07-06 部分实现）。
-4. **开局七步流程**：现四步牌式，需重做为 7 步、可回退、每步说明影响（M05-04）。
-5. **企业→地图定位**（M04-07）。
-6. **修宪制度后果**（M10-02）、**去 AI 腔文案专项**（M11-03）、**多主体新闻**（M11-04）、**版本迁移矩阵**（M14-03）。
-7. **七场景验收与最终交付报告**（M15-02、M18-01）。
+2. **开局七步流程**：现四步牌式，需重做为 7 步、可回退、每步说明影响（M05-04）。
+3. **企业→地图定位**（M04-07）。
+4. **修宪制度后果**（M10-02）、**去 AI 腔文案专项**（M11-03）、**多主体新闻**（M11-04）、**版本迁移矩阵**（M14-03）。
+5. **七场景验收与最终交付报告**（M15-02、M18-01）。
+
+已补强：第七章跨届接续读取（M07-10）与传导链/部门年度计划（M07-06）转为已实现且验证通过；时代政策页七维等数据改为 SVG 可视化（雷达图、任内走势、主题必要度条形、目标环形仪表、预算到位对比、部门/中期环形分布），截图 `_dev/shots/v8policy/`、探针 SCREEN svg=40、无溢出/占位。
 
 ## 四、最近验证命令
 

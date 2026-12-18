@@ -1064,7 +1064,22 @@
     }
     push(hist, { y: G.year, absY: snap.absY, gdp: snap.gdp, pop: snap.pop, debt: snap.debt, rev: snap.rev, dims: snap.dims, debtRatio: snap.debtRatio, growth: snap.growth, popGrowth: snap.popGrowth }, 90);
 
-    active.forEach(function (p) { p.lastEval = policyEval(G, p, snap); p.lastEvalState = { y: G.year, absY: snap.absY }; });
+    active.forEach(function (p) {
+      p.lastEval = policyEval(G, p, snap);
+      p.lastEvalState = { y: G.year, absY: snap.absY };
+      var goalDim = null, goalChg = null;
+      (p.goals || []).forEach(function (gd) {
+        if (!goalDim && gd.k && gd.k !== "gdp" && gd.k !== "debtRatio" && snap.dims && snap.dims[gd.k] !== undefined) goalDim = gd;
+      });
+      if (goalDim) goalChg = { k: goalDim.k, name: DIM_NAME[goalDim.k] || goalDim.name, delta: r1(fin(snap.dims[goalDim.k], 0) - fin(goalDim.base, 0)) };
+      p.lastTransmit = {
+        y: absYOf(G, G.year), g: G.year, budget: fin(p.yearSpend, 0),
+        projects: ((TPL[p.tplId] || {}).projects || []).length,
+        pop: snap.pop, popGrowth: snap.popGrowth,
+        goalChg: goalChg,
+        service: snap.dims ? { livelihood: r1(snap.dims.livelihood), environment: r1(snap.dims.environment), safety: r1(snap.dims.safety) } : null
+      };
+    });
 
     if (doneYears === 3 && !term.midReview) {
       try { buildMidReview(G, term, snap, reports); } catch (e) {}
@@ -1224,6 +1239,10 @@
     var avgProg = adopted.length ? adopted.reduce(function (a, b) { return a + clamp(b.progress, 0, 1); }, 0) / adopted.length : 0;
     var verdict = avgProg >= 0.65 ? "总体达标" : (avgProg >= 0.4 ? "部分达标" : "未达预期");
     var goalsMet = results.filter(function (r) { return r.verdict === "达成"; }).length;
+    var pjAct = 0, pjDone = 0;
+    (G.projects || []).forEach(function (p) { if (p && p.done) pjDone++; else if (p) pjAct++; });
+    var fcDone = 0, fcIng = 0;
+    ((G.hxFac && G.hxFac.list) || []).forEach(function (f) { if (!f) return; if (f.st === "done") fcDone++; else if (f.st === "ing") fcIng++; });
     var summary = {
       y: absYOf(G, G.year), g: G.year, verdict: verdict,
       gdpBefore: gdpBefore, gdpAfter: gdpAfter, gdpChg: r1(gdpChg),
@@ -1231,7 +1250,9 @@
       dimsBefore: dimsBefore, dimsAfter: dimsAfter,
       budget: { planned: planned, spent: spent, exec: planned > 0 ? r4(spent / planned) : 0 },
       policies: results, achievements: achievements, shortfalls: shortfalls, legacy: legacy, inherited: [],
-      impact: "本届形成的产能、设施、制度与支出责任随换届保留，不因人事更替清零；任内已花预算 " + fmtWan(spent) + "。"
+      stocks: { projectsActive: pjAct, projectsDone: pjDone, facDone: fcDone, facIng: fcIng },
+      impact: "本届形成的产能、设施、制度与支出责任随换届保留，不因人事更替清零；任内已花预算 " + fmtWan(spent) +
+        "。离任移交存量：在建项目 " + pjAct + " 个、已完工 " + pjDone + " 个；辖区设施已竣工 " + fcDone + " 处、在建 " + fcIng + " 处。"
     };
     term.summary = summary;
     term.endSnap = cloneSnap(snap);
@@ -1242,16 +1263,50 @@
     return summary;
   }
 
+  function legacyOf(G, term, snap, leader) {
+    var P = G.policy || {};
+    var pAct = 0, pDone = 0;
+    (G.projects || []).forEach(function (p) { if (p && p.done) pDone++; else if (p) pAct++; });
+    var fDone = 0, fIng = 0;
+    ((G.hxFac && G.hxFac.list) || []).forEach(function (f) { if (!f) return; if (f.st === "done") fDone++; else if (f.st === "ing") fIng++; });
+    var fb = 0, fbPol = 0;
+    Object.keys(P.policies || {}).forEach(function (id) {
+      var q = P.policies[id]; if (!q || fin(q.termIdx, 0) >= term.idx || !q.regional) return;
+      var any = 0;
+      Object.keys(q.regional).forEach(function (pn) {
+        var r = q.regional[pn];
+        if (r && fin(r.feedback, 0) > 0) { fb += fin(r.feedback, 0); any++; }
+      });
+      if (any) fbPol++;
+    });
+    var prev = (P.terms || []).filter(function (t) { return t.idx === term.idx - 1; })[0];
+    var prevLeader = prev && prev.leader ? prev.leader.name : "";
+    var low = DIMS.map(function (k) { return { k: k, v: fin(snap.dims[k], 50) }; }).sort(function (a, b) { return a.v - b.v; }).slice(0, 2);
+    return {
+      projectsActive: pAct, projectsDone: pDone, facDone: fDone, facIng: fIng,
+      feedbackCount: Math.round(fb), feedbackPolicies: fbPol,
+      prevLeader: prevLeader, leaderChanged: prevLeader ? (prevLeader !== leader.name) : true,
+      lowDims: low.map(function (x) { return { k: x.k, name: DIM_NAME[x.k], v: r1(x.v) }; })
+    };
+  }
   function buildProgram(G, term, themes, snap, leader) {
     var t0 = themes[0] || {}, t1 = themes[1] || {};
     var title = (leader.style || "统筹") + "·" + (t0.short || "施政") + (t1.short ? ("+" + t1.short) : "");
+    var legacy = legacyOf(G, term, snap, leader);
     var background = "第" + (term.idx + 1) + "届中央领导集体于 " + term.absStart + " 年接任。接任底账：全国 GDP " +
       fmtG(snap.gdp) + "、人口 " + fmtPop(snap.pop) + "，政府债务率 " + pct(snap.debtRatio) +
       "，经济活力 " + num1(snap.dims.economy) + "、财政质量 " + num1(snap.dims.finance) + "、民生保障 " + num1(snap.dims.livelihood) +
       "、生态环境 " + num1(snap.dims.environment) + "、平安建设 " + num1(snap.dims.safety) + "、治理压力 " + num1(snap.dims.petition) +
       "、口碑压力 " + num1(snap.dims.sentiment) + "；在册企业 " + snap.ents + " 家（存活 " + snap.entAlive + " 家）；" +
-      (snap.growth !== null && snap.growth !== undefined ? ("上年 GDP 增速 " + pct(snap.growth) + "。") : "首年接任，无上年同比。");
+      (snap.growth !== null && snap.growth !== undefined ? ("上年 GDP 增速 " + pct(snap.growth) + "。") : "首年接任，无上年同比。") +
+      " 上届移交存量：在建项目 " + legacy.projectsActive + " 个、已完工 " + legacy.projectsDone + " 个；辖区公共服务设施已竣工 " + legacy.facDone +
+      " 处、在建 " + legacy.facIng + " 处；上届政策累计地方反馈 " + legacy.feedbackCount + " 次（涉及 " + legacy.feedbackPolicies + " 项）；" +
+      (legacy.prevLeader ? ("上一届领导集体：" + legacy.prevLeader + (legacy.leaderChanged ? "（本届换任）" : "（连任）")) : "首任开局，无上届交接") +
+      "；接任短板：" + legacy.lowDims.map(function (x) { return x.name + " " + num1(x.v) + " 分"; }).join("、") + "。";
     var tasks = themes.map(function (t, i) { return "任务" + (i + 1) + "（" + t.type + "）：" + t.task + "（依据：" + t.why + "）"; });
+    tasks.push("交接任务：承接在建项目 " + legacy.projectsActive + " 个与在建设施 " + legacy.facIng + " 处，优先补齐" +
+      legacy.lowDims.map(function (x) { return x.name; }).join("、") + "短板" +
+      (legacy.feedbackCount > 0 ? ("，回应上届收集的 " + legacy.feedbackCount + " 条地方反馈") : "") + "。");
     var philosophy = "执政底色：" + (leader.traits || []).slice(0, 3).map(function (x) { return x.n; }).join("、") +
       "。发展理念：" + (t0.id === "growth" ? "在发展中保障和改善民生，兼顾速度与质量" :
         t0.id === "livelihood" ? "民生优先，把有限财力用在群众最急需处" :
@@ -1292,7 +1347,7 @@
     return {
       title: title, background: background, tasks: tasks, philosophy: philosophy, strategy: strategy,
       goals: goals, depts: [], fiscal: { capacity: snap.rev, committed: 0, share: 0, debtRatio: snap.debtRatio, plan: [] },
-      projects: [], stageGoals: stageGoals, risks: risks
+      projects: [], stageGoals: stageGoals, risks: risks, legacyRead: legacy
     };
   }
 
@@ -1305,9 +1360,18 @@
       var act = isActive(p), alloc = act ? fin(p.budgetAlloc, 0) : 0;
       if (act) committed += alloc;
       plan.push({ id: p.id, name: p.name, dept: p.dept, alloc: p.budgetAlloc || 0, spent: p.spent || 0, stage: p.stage, stageLabel: STAGE_N[p.stage] || p.stage, active: act, themeId: p.themeId });
-      var dm = deptMap[p.dept] || (deptMap[p.dept] = { dept: p.dept, duty: (TPL[p.tplId] && TPL[p.tplId].lead) || "按职责分工落实", budget: 0, count: 0, active: 0 });
-      dm.count++; if (act) { dm.active++; dm.budget += alloc; }
       var tpl = TPL[p.tplId] || {};
+      var dm = deptMap[p.dept] || (deptMap[p.dept] = { dept: p.dept, duty: tpl.lead || "按职责分工落实", budget: 0, count: 0, active: 0, plan: [] });
+      dm.count++;
+      if (act) {
+        dm.active++; dm.budget += alloc;
+        var goalTxt = (p.goals || []).slice(0, 2).map(function (g) {
+          return g.name + (g.k === "gdp" ? " " + fmtG(g.target) : (g.k === "debtRatio" ? " ≤" + pct(g.target) : " " + num1(g.target)));
+        }).join("、");
+        dm.plan.push("《" + p.name + "》年度预算 " + fmtWan(alloc) + "，阶段“" + (STAGE_N[p.stage] || p.stage) + "”，推进" +
+          ((tpl.projects && tpl.projects.length) ? tpl.projects.slice(0, 2).join("、") : "年度任务") +
+          (goalTxt ? ("，目标 " + goalTxt) : ""));
+      }
       (tpl.projects || []).forEach(function (nm) {
         projects.push({
           name: nm, policyId: p.id, policyName: p.name, dept: p.dept, stage: p.stage, stageLabel: STAGE_N[p.stage] || p.stage,
@@ -1316,7 +1380,10 @@
       });
     });
     Object.keys(deptMap).sort().forEach(function (k) { depts.push(deptMap[k]); });
-    depts.forEach(function (d) { d.share = committed > 0 ? r4(d.budget / committed) : 0; });
+    depts.forEach(function (d) {
+      d.share = committed > 0 ? r4(d.budget / committed) : 0;
+      d.planTxt = (d.plan || []).join("；") || "本年度无在办政策，按职责做好常规管理与跨届事项交接。";
+    });
     prog.depts = depts;
     prog.fiscal = { capacity: term.accession ? term.accession.rev : 0, committed: committed, share: term.accession && term.accession.rev > 0 ? r4(committed / term.accession.rev) : 0, debtRatio: term.accession ? term.accession.debtRatio : 0, plan: plan };
     prog.projects = projects;
@@ -1635,32 +1702,201 @@
     if (/批准|达成/.test(phase)) return "up";
     return "";
   }
-  function overviewCard(G, term, curTerm, snap) {
+  function vizRadar(dimsA, dimsB, labelA, labelB) {
+    var W = 560, H = 360, cx = 280, cy = 180, R = 112, n = DIMS.length;
+    function pt(i, r) { var a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }
+    var g = "";
+    [20, 40, 60, 80, 100].forEach(function (v) {
+      var ps = [];
+      for (var i = 0; i < n; i++) { var p = pt(i, R * v / 100); ps.push(p[0].toFixed(1) + "," + p[1].toFixed(1)); }
+      g += '<polygon points="' + ps.join(" ") + '" fill="none" stroke="#DED6C2" stroke-width="1"/>';
+    });
+    for (var i = 0; i < n; i++) {
+      var p = pt(i, R);
+      g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="#DED6C2" stroke-width="1"/>';
+    }
+    function poly(dims) {
+      var ps = [];
+      for (var i = 0; i < n; i++) {
+        var v = clamp(fin((dims || {})[DIMS[i]], 0), 0, 100);
+        var p = pt(i, R * v / 100);
+        ps.push(p[0].toFixed(1) + "," + p[1].toFixed(1));
+      }
+      return ps.join(" ");
+    }
+    g += '<polygon points="' + poly(dimsA) + '" fill="rgba(176,58,46,0.10)" stroke="#B03A2E" stroke-width="2" stroke-dasharray="5 4"/>';
+    g += '<polygon points="' + poly(dimsB) + '" fill="rgba(62,107,94,0.20)" stroke="#3E6B5E" stroke-width="2.5"/>';
+    for (var i = 0; i < n; i++) {
+      var v2 = clamp(fin((dimsB || {})[DIMS[i]], 0), 0, 100);
+      var p2 = pt(i, R * v2 / 100);
+      g += '<circle cx="' + p2[0].toFixed(1) + '" cy="' + p2[1].toFixed(1) + '" r="4" fill="#3E6B5E" stroke="#FBF7EE" stroke-width="1.5"/>';
+      var lp = pt(i, R + 24);
+      var lp2 = pt(i, R + 38);
+      var cos = Math.cos(-Math.PI / 2 + i * 2 * Math.PI / n);
+      var anchor = cos > 0.25 ? "start" : (cos < -0.25 ? "end" : "middle");
+      g += '<text x="' + lp[0].toFixed(1) + '" y="' + lp[1].toFixed(1) + '" text-anchor="' + anchor + '" font-size="12" fill="#545B63" font-weight="600">' + esc(DIM_NAME[DIMS[i]]) + '</text>';
+      g += '<text x="' + lp2[0].toFixed(1) + '" y="' + lp2[1].toFixed(1) + '" text-anchor="' + anchor + '" font-size="11" fill="#8C8F93">' + num1(fin((dimsB || {})[DIMS[i]], 0)) + '</text>';
+    }
+    g += '<rect x="14" y="12" width="16" height="8" rx="2" fill="rgba(176,58,46,0.10)" stroke="#B03A2E" stroke-dasharray="4 3"/>'
+      + '<text x="36" y="20" font-size="11.5" fill="#545B63">' + esc(labelA) + '</text>'
+      + '<rect x="118" y="12" width="16" height="8" rx="2" fill="rgba(62,107,94,0.20)" stroke="#3E6B5E"/>'
+      + '<text x="140" y="20" font-size="11.5" fill="#545B63">' + esc(labelB) + '</text>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="七维指标雷达图" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto">' + g + '</svg>';
+  }
+  function vizSpark(values, color) {
+    var vals = (values || []).map(function (v) { return fin(v, 0); });
+    if (!vals.length) return "";
+    if (vals.length === 1) vals = [vals[0], vals[0]];
+    var W = 170, H = 48, pad = 6, min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+    if (max === min) max = min + 1;
+    var pts = [], i;
+    for (i = 0; i < vals.length; i++) {
+      var x = pad + (W - pad * 2) * (vals.length === 1 ? 0.5 : i / (vals.length - 1));
+      var y = H - pad - (H - pad * 2) * ((vals[i] - min) / (max - min));
+      pts.push([x, y]);
+    }
+    var pl = pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
+    var area = "M" + pts[0][0].toFixed(1) + "," + (H - pad) + " L" + pl.replace(/ /g, " L") + " L" + pts[pts.length - 1][0].toFixed(1) + "," + (H - pad) + " Z";
+    var last = pts[pts.length - 1];
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true" style="width:100%;height:48px;display:block;overflow:visible">'
+      + '<line x1="' + pad + '" y1="' + (H - pad) + '" x2="' + (W - pad) + '" y2="' + (H - pad) + '" stroke="#DED6C2" stroke-dasharray="3 3"/>'
+      + '<path d="' + area + '" fill="' + color + '" fill-opacity="0.10"/>'
+      + '<polyline points="' + pl + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
+      + '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="3.2" fill="' + color + '" stroke="#FBF7EE" stroke-width="1.5"/>'
+      + '</svg>';
+  }
+  function vizRankBars(items) {
+    var arr = items || []; if (!arr.length) return "";
+    var W = 680, rowH = 30, H = arr.length * rowH + 6, left = 108, maxW = 500;
+    var g = "";
+    arr.forEach(function (t, i) {
+      var y = 6 + i * rowH, sc = clamp(fin(t.score, 0), 0, 100), w = maxW * sc / 100;
+      var col = i === 0 ? "#B03A2E" : (i === 1 ? "#A9792B" : (i === 2 ? "#3E6B5E" : "#8A826F"));
+      g += '<text x="0" y="' + (y + 14) + '" font-size="12" fill="' + (i < 3 ? "#21262C" : "#545B63") + '" font-weight="' + (i < 3 ? "700" : "400") + '">' + esc(t.name) + '</text>'
+        + '<rect x="' + left + '" y="' + (y + 3) + '" width="' + maxW + '" height="14" rx="4" fill="#EFE9DB"/>'
+        + '<rect x="' + left + '" y="' + (y + 3) + '" width="' + Math.max(2, w).toFixed(1) + '" height="14" rx="4" fill="' + col + '"/>'
+        + '<text x="' + (left + maxW + 8) + '" y="' + (y + 14) + '" font-size="11.5" fill="#545B63">' + Math.round(sc) + '</text>';
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="主题必要度条形图" style="width:100%;height:auto;display:block;margin-bottom:6px">' + g + '</svg>';
+  }
+  function vizGauge(progress, color) {
+    var p = clamp(fin(progress, 0), 0, 1), c = 2 * Math.PI * 38;
+    return '<svg viewBox="0 0 96 96" aria-hidden="true" style="width:86px;height:86px;flex:none;display:block">'
+      + '<circle cx="48" cy="48" r="38" fill="none" stroke="#EFE9DB" stroke-width="10"/>'
+      + '<circle cx="48" cy="48" r="38" fill="none" stroke="' + color + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (c * p).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 48 48)"/>'
+      + '<text x="48" y="53" text-anchor="middle" font-size="21" font-weight="700" fill="#21262C">' + Math.round(p * 100) + '%</text>'
+      + '</svg>';
+  }
+  var VIZ_COLORS = ["#3E6B5E", "#A9792B", "#B03A2E", "#5B7C99", "#8A6F4E", "#7A8B6F", "#9C6B98", "#4F6B80"];
+  function vizDonut(items, centerTop, centerSub) {
+    var arr = (items || []).filter(function (x) { return fin(x.value, 0) > 0; });
+    var total = arr.reduce(function (a, b) { return a + fin(b.value, 0); }, 0);
+    if (!total) return '<div class="empty">暂无数据</div>';
+    var W = 200, H = 200, cx = 100, cy = 100, r = 70, c = 2 * Math.PI * r, acc = 0, g = "";
+    g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#EFE9DB" stroke-width="26"/>';
+    arr.forEach(function (it, i) {
+      var frac = fin(it.value, 0) / total, len = c * frac, gap = c - len;
+      g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + (it.color || VIZ_COLORS[i % VIZ_COLORS.length]) + '" stroke-width="26" stroke-dasharray="' + len.toFixed(1) + ' ' + gap.toFixed(1) + '" stroke-dashoffset="' + (-acc).toFixed(1) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')"><title>' + esc(it.name + "：" + (it.text || it.value)) + '</title></circle>';
+      acc += len;
+    });
+    g += '<text x="100" y="98" text-anchor="middle" font-size="18" font-weight="700" fill="#21262C">' + esc(centerTop || String(Math.round(total))) + '</text>'
+      + '<text x="100" y="116" text-anchor="middle" font-size="11" fill="#8C8F93">' + esc(centerSub || "合计") + '</text>';
+    var legend = arr.map(function (it, i) {
+      return '<div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-2);margin:3px 0"><i style="width:10px;height:10px;border-radius:2px;background:' + (it.color || VIZ_COLORS[i % VIZ_COLORS.length]) + ';flex:none"></i><span style="flex:1">' + esc(it.name) + '</span><b>' + esc(it.text || String(it.value)) + '</b></div>';
+    }).join("");
+    return '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">'
+      + '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="分布环形图" style="width:170px;height:170px;flex:none;display:block">' + g + '</svg>'
+      + '<div style="flex:1;min-width:150px">' + legend + '</div></div>';
+  }
+  function vizBudgetBars(rows) {
+    var arr = rows || []; if (!arr.length) return "";
+    var maxV = 1;
+    arr.forEach(function (r) { maxV = Math.max(maxV, fin(r.plan, 0), fin(r.spent, 0)); });
+    var W = 680, rowH = 46, H = arr.length * rowH + 22, g = "";
+    g += '<rect x="160" y="3" width="10" height="8" rx="2" fill="#D8CFB8"/><text x="174" y="11" font-size="11" fill="#545B63">累计计划</text>'
+      + '<rect x="240" y="3" width="10" height="8" rx="2" fill="#3E6B5E"/><text x="254" y="11" font-size="11" fill="#545B63">累计到位</text>';
+    arr.forEach(function (r, i) {
+      var y = 22 + i * rowH, maxW = 420, pw = maxW * fin(r.plan, 0) / maxV, sw = maxW * fin(r.spent, 0) / maxV;
+      var name = r.name.length > 11 ? r.name.slice(0, 11) + "…" : r.name;
+      g += '<text x="0" y="' + (y + 12) + '" font-size="11.5" fill="#21262C">' + esc(name) + '<title>' + esc(r.name) + '</title></text>'
+        + '<rect x="160" y="' + (y + 2) + '" width="' + Math.max(1, pw).toFixed(1) + '" height="9" rx="3" fill="#D8CFB8"/>'
+        + '<rect x="160" y="' + (y + 14) + '" width="' + Math.max(1, sw).toFixed(1) + '" height="9" rx="3" fill="#3E6B5E"/>'
+        + '<text x="' + (160 + maxW + 8) + '" y="' + (y + 14) + '" font-size="11" fill="#545B63">' + Math.round(fin(r.rate, 0) * 100) + '%</text>';
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="政策预算到位对比图" style="width:100%;height:auto;display:block;margin-bottom:8px">' + g + '</svg>';
+  }
+  function termSeries(P, term, G, key, accVal, endVal) {
+    var pts = [{ label: String(term.absStart), v: accVal }];
+    var endG = term.summary ? term.summary.g : G.year;
+    (P.history || []).forEach(function (h) {
+      if (h.g >= term.entryYear && h.g <= endG && h[key] !== undefined && h[key] !== null) {
+        pts.push({ label: h.absY !== undefined ? String(h.absY) : String(h.g), v: h[key] });
+      }
+    });
+    if (!pts.length || Math.abs(fin(pts[pts.length - 1].v, 0) - fin(endVal, 0)) > 1e-6) {
+      pts.push({ label: term.summary ? String(term.absEnd) : String(term.absEnd), v: endVal });
+    }
+    return pts;
+  }
+  function overviewCard(G, term, curTerm, snap, P) {
     var L = term.leader || {}, prog = term.program || {};
     var acc = term.accession || snap;
-    var members = (term.members || []).slice(0, 8).map(function (m) { return esc(m.post) + "：" + esc(m.name); }).join(" · ") || "—";
+    var afterSnap = term.summary ? (term.endSnap || { gdp: term.summary.gdpAfter, dims: term.summary.dimsAfter, debtRatio: term.summary.debtRatioAfter, rev: acc.rev, pop: acc.pop, entAlive: acc.entAlive, ents: acc.ents }) : (term.idx === curTerm.idx ? snap : acc);
     var after = term.summary ? term.summary.dimsAfter : (term.idx === curTerm.idx ? snap.dims : acc.dims);
+    var members = (term.members || []).slice(0, 8).map(function (m) { return esc(m.post) + "：" + esc(m.name); }).join(" · ") || "—";
     var gdpNow = term.summary ? term.summary.gdpAfter : (term.idx === curTerm.idx ? snap.gdp : acc.gdp);
     var debtNow = term.summary ? term.summary.debtRatioAfter : (term.idx === curTerm.idx ? snap.debtRatio : acc.debtRatio);
-    var dimTbl = DIMS.map(function (k) {
-      return '<div class="era-row"><i>' + esc(DIM_NAME[k]) + '</i>' + num1(acc.dims[k]) + ' → ' + num1(after[k]) + ' 分</div>';
+    var labelB = term.idx === curTerm.idx ? "当前" : "任末";
+    var radar = vizRadar(acc.dims, after, "接任 " + term.absStart + " 年", labelB + " " + (term.summary ? term.absEnd : (snap.absY || absY())) + " 年");
+    var deltaCells = DIMS.map(function (k) {
+      var a = fin(acc.dims[k], 50), b = fin(after[k], 50), d = r1(b - a);
+      var good = isNegDim(k) ? d <= 0 : d >= 0;
+      var col = d === 0 ? "var(--ink-3)" : (good ? "var(--pine)" : "var(--seal)");
+      var arrow = d > 0 ? "▲ +" : (d < 0 ? "▼ " : "— ");
+      return '<div style="padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper-2)">'
+        + '<div style="font-size:11.5px;color:var(--ink-2)">' + esc(DIM_NAME[k]) + '</div>'
+        + '<div style="font-size:15px;font-weight:700;color:' + col + '">' + num1(b) + ' <span style="font-size:11px;font-weight:600">' + arrow + num1(Math.abs(d)) + '</span></div>'
+        + '<div style="font-size:10.5px;color:var(--ink-3)">接任 ' + num1(a) + '</div></div>';
     }).join("");
+    function kpi(label, key, fmt, goodUp, color) {
+      var startV = key === "debtRatio" ? fin(acc.debtRatio, 0) : fin(acc[key], 0);
+      var endV = key === "debtRatio" ? fin(afterSnap.debtRatio, 0) : fin(afterSnap[key], 0);
+      var pts = termSeries(P, term, G, key, startV, endV);
+      var vals = pts.map(function (p) { return p.v; });
+      var d = endV - startV;
+      var rel = key === "debtRatio" ? d : (startV > 0 ? (endV / startV - 1) : 0);
+      var good = goodUp ? d >= 0 : d <= 0;
+      var col = Math.abs(rel) < 1e-9 ? "var(--ink-3)" : (good ? "var(--pine)" : "var(--seal)");
+      var dTxt = key === "debtRatio" ? ((rel >= 0 ? "+" : "") + (rel * 100).toFixed(1) + " 个百分点") : ((rel >= 0 ? "+" : "") + (rel * 100).toFixed(1) + "%");
+      return '<div style="padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper-2)">'
+        + '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><span style="font-size:11.5px;color:var(--ink-2)">' + esc(label) + '</span><b style="font-size:14px">' + fmt(endV) + '</b></div>'
+        + '<div style="font-size:11px;color:' + col + ';margin:1px 0 3px">较接任 ' + dTxt + '</div>'
+        + vizSpark(vals, color) + '</div>';
+    }
+    var kpis = kpi("全国 GDP", "gdp", fmtG, true, "#3E6B5E")
+      + kpi("财政收入", "rev", fmtWan, true, "#A9792B")
+      + kpi("全国人口", "pop", fmtPop, true, "#5B7C99")
+      + kpi("政府债务率", "debtRatio", pct, false, "#B03A2E");
     var body = '<div class="net-row"><div class="net-info"><div class="net-name">' + esc(L.name) + ' · ' + esc(L.post) + ' ' + chip(L.label || "领导气质", "g") + '</div>'
       + '<div class="net-role">' + esc((L.traits || []).map(function (x) { return x.n; }).join("、")) + '</div></div></div>'
       + '<div class="era-row"><i>任期</i>第 ' + (term.idx + 1) + ' 届（' + term.absStart + '–' + term.absEnd + ' 年，游戏第 ' + term.startYear + '–' + term.endYear + ' 年）'
       + (term.idx === curTerm.idx ? (' · 本届' + (term.partialEntry ? "（中途接档）" : "")) : ' · 已归档') + '</div>'
       + '<div class="era-row"><i>领导集体</i>' + members + '</div>'
       + '<div class="era-row"><i>接任底账</i>GDP ' + fmtG(acc.gdp) + ' · 人口 ' + fmtPop(acc.pop) + ' · 债务率 ' + pct(acc.debtRatio) + ' · 企业 ' + acc.entAlive + '／' + acc.ents + ' 家存活</div>'
-      + '<div class="era-row"><i>任末／当前</i>GDP ' + fmtG(gdpNow) + ' · 债务率 ' + pct(debtNow) +'</div>'
-      + '<div class="era-row"><i>时代背景</i>' + esc(prog.background || "") + '</div>'
-      + '<div class="era-row"><i>发展理念</i>' + esc(prog.philosophy || "") + '</div>'
-      + '<div class="era-row"><i>国家战略</i><b>' + esc(prog.strategy ? prog.strategy.name : "") + '</b> —— ' + esc(prog.strategy ? prog.strategy.line : "") + '</div>'
-      + '<div class="era-row"><i>执政特质</i>' + (L.traits || []).map(function (x) { return '<b>' + esc(x.n) + '</b>：' + esc(x.d); }).join("；") + '</div>'
+      + '<div class="era-row"><i>任末／当前</i>GDP ' + fmtG(gdpNow) + ' · 债务率 ' + pct(debtNow) + '</div>'
+      + '<div class="sec-t" style="margin-top:12px">任内核心指标走势（接任 → ' + esc(labelB) + '）</div>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;margin-bottom:10px">' + kpis + '</div>'
+      + '<div class="sec-t" style="margin-top:12px">七维治理指标雷达图（接任 vs ' + esc(labelB) + '）</div>'
+      + radar
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:4px 0 10px">' + deltaCells + '</div>'
+      + '<div class="era-row"><i>时代背景</i><span style="flex:1;min-width:0">' + esc(prog.background || "") + '</span></div>'
+      + '<div class="era-row"><i>发展理念</i><span style="flex:1;min-width:0">' + esc(prog.philosophy || "") + '</span></div>'
+      + '<div class="era-row"><i>国家战略</i><span style="flex:1;min-width:0"><b>' + esc(prog.strategy ? prog.strategy.name : "") + '</b> —— ' + esc(prog.strategy ? prog.strategy.line : "") + '</span></div>'
+      + '<div class="era-row"><i>执政特质</i><span style="flex:1;min-width:0">' + (L.traits || []).map(function (x) { return '<b>' + esc(x.n) + '</b>：' + esc(x.d); }).join("；") + '</span></div>'
       + '<div class="sec-t" style="margin-top:10px">主要历史任务</div>'
       + (prog.tasks || []).map(function (t) { return '<div class="scene-text" style="font-size:12.5px;margin:2px 0 4px 8px">• ' + esc(t) + '</div>'; }).join("")
       + '<div class="sec-t" style="margin-top:10px">阶段目标</div>'
-      + (prog.stageGoals || []).map(function (s) { return '<div class="scene-text" style="font-size:12.5px;margin:2px 0 4px 8px"><b>' + esc(s.span) + '</b>：' + esc(s.text) + '</div>'; }).join("")
-      + '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;color:var(--ink-2)">七维指标变化（接任 → 当前／任末）</summary>' + dimTbl + '</details>';
+      + (prog.stageGoals || []).map(function (s) { return '<div class="scene-text" style="font-size:12.5px;margin:2px 0 4px 8px"><b>' + esc(s.span) + '</b>：' + esc(s.text) + '</div>'; }).join("");
     return card("本届总览 · 领导集体与施政纲领", body, chip(term.idx === curTerm.idx ? "当前任期" : "档案", term.idx === curTerm.idx ? "g" : ""));
   }
   function themesCard(term) {
@@ -1675,7 +1911,7 @@
     var all = (term.themeScores || []).map(function (t, i) {
       return '<div class="era-row' + (i < 3 ? "" : " cold") + '"><i>' + (i + 1) + '. ' + esc(t.name) + '</i>' + t.score + ' 分 · ' + esc(t.why) + '</div>';
     }).join("");
-    return card("时代主题（由接任时的真实条件推出）", list + '<details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;color:var(--ink-2)">八类主题必要度排序与依据</summary>' + all + '</details>');
+    return card("时代主题（由接任时的真实条件推出）", list + '<div class="sec-t" style="margin-top:10px">八类主题必要度分布</div>' + vizRankBars(term.themeScores) + all);
   }
   function snapForGoal(term, snap, curTerm) {
     if (term.summary) {
@@ -1690,11 +1926,15 @@
       var st = goalState(g, sn);
       var w = clamp(st.progress * 100, 0, 100);
       var col = st.met ? "var(--pine)" : (st.progress >= 0.5 ? "var(--gold)" : "var(--seal)");
-      return '<div class="stat" style="margin-bottom:8px"><div class="st"><span>' + esc(g.name) + ' ' + chip(st.met ? "达标" : (st.progress >= 0.5 ? "推进中" : "滞后"), st.met ? "g" : (st.progress >= 0.5 ? "y" : "b")) + '</span><b>' + Math.round(st.progress * 100) + '%</b></div>'
+      var colHex = st.met ? "#3E6B5E" : (st.progress >= 0.5 ? "#A9792B" : "#B03A2E");
+      return '<div class="stat" style="margin-bottom:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--paper-2)">'
+        + '<div style="display:flex;align-items:center;gap:10px">' + vizGauge(st.progress, colHex)
+        + '<div style="flex:1;min-width:0"><div class="st" style="margin-bottom:4px"><span>' + esc(g.name) + '</span>' + chip(st.met ? "达标" : (st.progress >= 0.5 ? "推进中" : "滞后"), st.met ? "g" : (st.progress >= 0.5 ? "y" : "b")) + '</div>'
         + '<div class="bar"><i style="width:' + w + '%;background:' + col + '"></i></div>'
-        + '<div class="stat-help">任初 ' + (g.k === "gdp" ? fmtG(g.base) : (g.k === "debtRatio" ? pct(g.base) : num1(g.base))) + ' → 目标 ' + (g.k === "gdp" ? fmtG(g.target) : (g.k === "debtRatio" ? pct(g.target) : num1(g.target))) + '；' + esc(st.label) + '</div></div>';
+        + '<div class="stat-help" style="margin-top:5px">任初 ' + (g.k === "gdp" ? fmtG(g.base) : (g.k === "debtRatio" ? pct(g.base) : num1(g.base))) + ' → 目标 ' + (g.k === "gdp" ? fmtG(g.target) : (g.k === "debtRatio" ? pct(g.target) : num1(g.target))) + '；' + esc(st.label) + '</div></div></div></div>';
     }).join("");
-    return card("施政目标与指标进度", rows || '<div class="empty">未设目标</div>');
+    var grid = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px">' + rows + '</div>';
+    return card("施政目标与指标进度", rows ? grid : '<div class="empty">未设目标</div>');
   }
   function policyListCard(G, viewTerm, curTerm, P, snap, terms) {
     var tabs = terms.map(function (t) {
@@ -1764,9 +2004,11 @@
     var goals = (ev.goals && ev.goals.length ? ev.goals : (p.goals || []).map(function (g) { var st = goalState(g, snap); return { k: g.k, name: g.name, base: g.base, target: g.target, actual: st.cur, progress: st.progress, met: st.met, label: st.label }; }));
     var goalsHtml = goals.map(function (g) {
       var col = g.met ? "var(--pine)" : (g.progress >= 0.5 ? "var(--gold)" : "var(--seal)");
-      return '<div class="stat" style="margin-bottom:6px"><div class="st"><span>' + esc(g.name) + ' ' + chip(g.met ? "达标" : (g.progress >= 0.5 ? "推进中" : "滞后"), g.met ? "g" : (g.progress >= 0.5 ? "y" : "b")) + '</span><b>' + Math.round(clamp(g.progress, 0, 1) * 100) + '%</b></div>'
+      var colHex = g.met ? "#3E6B5E" : (g.progress >= 0.5 ? "#A9792B" : "#B03A2E");
+      return '<div class="stat" style="margin-bottom:6px"><div style="display:flex;align-items:center;gap:8px">' + vizGauge(g.progress, colHex)
+        + '<div style="flex:1;min-width:0"><div class="st"><span>' + esc(g.name) + ' ' + chip(g.met ? "达标" : (g.progress >= 0.5 ? "推进中" : "滞后"), g.met ? "g" : (g.progress >= 0.5 ? "y" : "b")) + '</span></div>'
         + '<div class="bar"><i style="width:' + clamp(g.progress * 100, 0, 100) + '%;background:' + col + '"></i></div>'
-        + '<div class="stat-help">' + esc(g.label || ("任初 " + g.base + " → 目标 " + g.target)) + '</div></div>';
+        + '<div class="stat-help">' + esc(g.label || ("任初 " + g.base + " → 目标 " + g.target)) + '</div></div></div></div>';
     }).join("");
     var recs = (p.records || []).slice(-14).map(function (r) {
       return '<div class="log-item ' + evtClass(r.phase) + '"><span class="when">' + r.y + '年</span><span class="what"><b>' + esc(r.phase) + '</b> ' + esc(r.text) + '</span></div>';
@@ -1782,8 +2024,13 @@
       + '<div class="era-row"><i>实施范围</i>' + esc(p.scope) + '</div>'
       + '<div class="era-row"><i>政策背景</i>' + esc(p.background) + '</div>'
       + '<div class="era-row"><i>周期与滞后</i>本轮周期 ' + p.dur + ' 年 · 见效滞后期 ' + p.lag + ' 年 · 已实施 ' + fin(p.age, 0) + ' 年' + (p.age <= p.lag && isActive(p) ? '（尚未到见效期，只有投入）' : '') + '</div>'
-      + '<div class="era-row"><i>目标进度</i>' + goalsHtml + '</div>'
+      + '<div class="era-row"><i>目标进度</i><div style="flex:1;min-width:0">' + goalsHtml + '</div></div>'
       + '<div class="era-row"><i>预算</i>年度需求 ' + fmtWan(p.budgetNeed) + ' · 批准年度 ' + fmtWan(p.budgetAlloc) + ' · 累计支出 ' + fmtWan(p.spent) + ' · 占财政收入 ' + pct(p.costs ? p.costs.revenueShare : 0) + '</div>'
+      + (p.lastTransmit ? ('<div class="era-row"><i>传导记录（' + p.lastTransmit.y + '年）</i>财政预算到位 ' + fmtWan(p.lastTransmit.budget) + ' → 推进重点工程 ' + p.lastTransmit.projects + ' 项 → 全国人口 ' + fmtPop(p.lastTransmit.pop) +
+          (p.lastTransmit.popGrowth !== null && p.lastTransmit.popGrowth !== undefined ? ('（年度 ' + pct(p.lastTransmit.popGrowth) + '）') : '') +
+          (p.lastTransmit.goalChg ? (' → ' + esc(p.lastTransmit.goalChg.name) + '较任初 ' + (p.lastTransmit.goalChg.delta >= 0 ? "+" : "") + num1(p.lastTransmit.goalChg.delta) + ' 分') : '') +
+          (p.lastTransmit.service ? ('；民生保障 ' + num1(p.lastTransmit.service.livelihood) + '、生态环境 ' + num1(p.lastTransmit.service.environment) + '、平安建设 ' + num1(p.lastTransmit.service.safety) + ' 分') : '') +
+          '（人口与七维为全国年度结果，预算经省级财政账本传导至全国）</div>') : '')
       + '<div class="era-row"><i>预期收益</i>' + esc(er.pos.join("；") || "—") + '</div>'
       + '<div class="era-row cold"><i>代价与副作用</i>' + esc((er.neg.join("；") || "—") + (p.risks && p.risks.length ? ("；风险：" + p.risks.join("；")) : "")) + '</div>'
       + '<div class="era-row"><i>调整条件</i>' + esc(p.adjustCond || "—") + '</div>'
@@ -1838,6 +2085,7 @@
       + list);
   }
   function budgetCard(G, viewTerm, curTerm, P, snap) {
+    var polRows = [];
     var rowsHtml = (viewTerm.policies || []).map(function (id) {
       var p = P.policies[id]; if (!p) return "";
       var archived = viewTerm.idx !== curTerm.idx && viewTerm.summary;
@@ -1845,19 +2093,28 @@
       (p.yearLog || []).forEach(function (l) { yrPlan += fin(l.planned, 0); yrSpend += fin(l.spend, 0); });
       var exec = yrPlan > 0 ? yrSpend / yrPlan : 0;
       var ev = evalForUI(G, p, snap, archived);
+      polRows.push({ name: p.name, plan: yrPlan, spent: yrSpend, rate: exec });
       return '<tr><td>' + esc(p.name) + '</td><td>' + fmtWan(p.budgetAlloc || 0) + '</td><td>' + fmtWan(yrPlan) + '</td><td>' + fmtWan(yrSpend) + '</td><td>' + Math.round(Math.min(1, exec) * 100) + '%</td><td>' + fmtWan(p.spent || 0) + '</td><td>' + esc(STAGE_N[p.stage] || p.stage) + ' · ' + esc(ev.verdict || "") + '</td></tr>';
     }).join("");
     var plan = (viewTerm.program && viewTerm.program.fiscal) || { committed: 0, capacity: 0, share: 0, plan: [] };
     var acc = viewTerm.accession || snap;
     var debtNow = viewTerm.summary ? viewTerm.summary.debtRatioAfter : (viewTerm.idx === curTerm.idx ? snap.debtRatio : acc.debtRatio);
-    var depts = (viewTerm.program && viewTerm.program.depts || []).map(function (d) {
-      return '<div class="era-row"><i>' + esc(d.dept) + '</i>' + esc(d.duty) + ' ' + chip("在办 " + d.active + "／共 " + d.count + " 项", "") + ' 年度预算 ' + fmtWan(d.budget) + '（占政策预算 ' + Math.round(fin(d.share, 0) * 100) + '%）</div>';
+    var deptArr = viewTerm.program && viewTerm.program.depts || [];
+    var depts = deptArr.map(function (d) {
+      return '<div class="era-row"><i>' + esc(d.dept) + '</i><span style="flex:1;min-width:0">' + esc(d.duty) + ' ' + chip("在办 " + d.active + "／共 " + d.count + " 项", "") + ' 年度预算 ' + fmtWan(d.budget) + '（占政策预算 ' + Math.round(fin(d.share, 0) * 100) + '%）'
+        + '<div class="stat-help">年度计划：' + esc(d.planTxt || "本年度无在办政策") + '</div></span></div>';
     }).join("");
+    var deptItems = deptArr.map(function (d, i) {
+      return { name: d.dept, value: fin(d.budget, 0), text: fmtWan(d.budget), color: VIZ_COLORS[i % VIZ_COLORS.length] };
+    });
     var projects = (viewTerm.program && viewTerm.program.projects || []).map(function (pj) {
       return '<div class="era-row"><i>' + esc(pj.name) + '</i>' + chip(pj.stageLabel, pj.stage === "ended" ? "b" : "y") + ' ' + esc(pj.status) + ' · ' + esc(pj.dept) + ' · 所属政策《' + esc(pj.policyName) + '》</div>';
     }).join("");
     var body = '<div class="era-row"><i>年度政策预算</i>已批准实施 ' + fmtWan(plan.committed) + ' · 占接任年度财政收入 ' + pct(plan.share) + '（接任财政收入 ' + fmtWan(plan.capacity) + '）</div>'
       + '<div class="era-row"><i>债务反馈</i>接任债务率 ' + pct(acc.debtRatio) + ' → 当前／任末 ' + pct(debtNow) + '；政策追加支出通过省级财政账本 queueSpend 计入下一年度支出并影响债务与财政质量。</div>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:10px 0">'
+      + '<div><div class="sec-t">政策预算到位对比（累计计划 vs 累计到位）</div>' + (polRows.length ? vizBudgetBars(polRows) : '<div class="empty">暂无政策</div>') + '</div>'
+      + '<div><div class="sec-t">部门年度预算占比</div>' + (deptItems.length ? vizDonut(deptItems, fmtWan(plan.committed), "政策总预算") : '<div class="empty">暂无分工</div>') + '</div></div>'
       + '<div class="rank-wrap"><table class="rank"><thead><tr><th>政策</th><th>批准年度预算</th><th>累计计划</th><th>累计到位</th><th>到位率</th><th>累计支出</th><th>状态</th></tr></thead><tbody>'
       + (rowsHtml || '<tr><td colspan="7">暂无政策</td></tr>') + '</tbody></table></div>'
       + '<div class="sec-t" style="margin-top:12px">部门分工</div>' + (depts || '<div class="empty">暂无分工</div>')
@@ -1887,9 +2144,21 @@
     var rowsHtml = (mr.policyRows || []).map(function (r) {
       return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.stage) + '</td><td>' + Math.round(fin(r.progress, 0) * 100) + '%</td><td>' + esc(r.verdict || "") + '</td><td>' + Math.round(fin(r.exec, 0) * 100) + '%</td><td>' + fmtWan(r.spent || 0) + '</td></tr>';
     }).join("");
+    var verdicts = {};
+    (mr.policyRows || []).forEach(function (r) { var v = r.verdict || "未评估"; verdicts[v] = (verdicts[v] || 0) + 1; });
+    var vItems = Object.keys(verdicts).map(function (k, i) {
+      return { name: k + " " + verdicts[k] + " 项", value: verdicts[k], text: verdicts[k] + " 项", color: /达成/.test(k) && k.indexOf("未") < 0 ? "#3E6B5E" : (k.indexOf("部分") >= 0 ? "#A9792B" : "#B03A2E") };
+    });
+    var midCharts = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:10px 0">'
+      + '<div><div class="sec-t">政策评估结论分布</div>' + (vItems.length ? vizDonut(vItems, String((mr.policyRows || []).length), "项政策") : '<div class="empty">暂无数据</div>') + '</div>'
+      + '<div><div class="sec-t">中期关键指标</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+      + '<div style="text-align:center;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--paper-2)">' + vizGauge(mr.goalAvg, "#3E6B5E") + '<div style="font-size:11.5px;color:var(--ink-2)">平均目标进度</div></div>'
+      + '<div style="text-align:center;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--paper-2)">' + vizGauge(mr.budgetExec, "#A9792B") + '<div style="font-size:11.5px;color:var(--ink-2)">预算到位率</div></div>'
+      + '</div></div></div>';
     var body = '<div class="era-row"><i>结论</i><b>' + esc(mr.verdict) + '</b> · 平均目标进度 ' + Math.round(fin(mr.goalAvg, 0) * 100) + '% · 预算到位率 ' + Math.round(fin(mr.budgetExec, 0) * 100) + '%</div>'
       + (mr.issues && mr.issues.length ? ('<div class="era-row cold"><i>发现问题</i>' + mr.issues.map(esc).join("；") + '</div>') : '<div class="era-row"><i>发现问题</i>未发现重大偏离</div>')
       + (mr.adjustments && mr.adjustments.length ? ('<div class="era-row"><i>评估调整</i>' + mr.adjustments.map(esc).join("；") + '</div>') : '<div class="era-row"><i>评估调整</i>本次无需调整</div>')
+      + midCharts
       + '<div class="rank-wrap"><table class="rank"><thead><tr><th>政策</th><th>阶段</th><th>目标进度</th><th>评估</th><th>执行率</th><th>累计支出</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
     return card("中期评估 · " + mr.label, body);
   }
@@ -1953,7 +2222,7 @@
     var top = root.screenTop("时代政策", absY() + "年 · 第 " + (curTerm.idx + 1) + " 届领导集体 · " + curTerm.program.title + " · 你可参与层级：" + LEVEL_NAME[playerLevel(G)],
       '<button class="icon-btn" onclick="closeScreen()">返回</button>');
     var body = ( _uiMsg ? '<div class="era-row"><i>操作回执</i>' + esc(_uiMsg) + '</div>' : "")
-      + overviewCard(G, viewTerm, curTerm, snap)
+      + overviewCard(G, viewTerm, curTerm, snap, P)
       + themesCard(viewTerm)
       + goalsHtml(G, viewTerm, snap, curTerm)
       + policyListCard(G, viewTerm, curTerm, P, snap, terms)

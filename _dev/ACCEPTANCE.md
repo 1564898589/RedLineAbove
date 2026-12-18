@@ -249,4 +249,8 @@
   - INHERIT：受控触发 continue/adjust/pause/terminate 四分支全部符合预期。
 - 回归全绿：smoke 27/27；probe-v8macro/admin/transport/village/road 均 ALL OK；test-phase10 14/14；test-phase12 7/7。
 
-**状态与缺口**：M07-01..05、07..09、11..14 已实现且验证通过；M07-06（传导链部门计划/人口服务层）与 M07-10（跨届显式引用在建项目/设施/机构人事）为部分实现，已如实记入 `docs/MASTER_REQUIREMENTS.md`。校准说明：自然趋势常量按本作底账实测（游戏自然漂移很大），改基础经济模型后需重跑 probe-v8policy 校准趋势常量。
+**状态与缺口**：M07-01..14 已实现且验证通过。校准说明：自然趋势常量按本作底账实测（游戏自然漂移很大），改基础经济模型后需重跑 probe-v8policy 校准趋势常量。
+
+**补强复验（2026-12-18 同日）**：
+- `probe-v8policy.mjs` 再跑 **ALL OK**：BOOT 断言 `program.legacyRead.lowDims` 两项、背景含「上届移交存量」、任务含「交接任务」、`deptPlans` 年度计划齐全；Y1 断言 `lastTransmit`（预算>0、项目数≥1、人口、七维目标变化、民生/生态/平安）齐全；LONG/INHERIT 保持全绿；SCREEN `svg=40`、10 卡齐全、无占位、溢出 0。
+- `node _dev/cdp.mjs _dev/shot-v8policy.mjs` 输出 6 张截图至 `_dev/shots/v8policy/`：七维雷达图＋差值卡、任内 GDP/财政收入/人口/债务率走势、八类主题必要度条形图、施政目标环形仪表、预算到位对比＋部门环形分布、中期评估环形分布；实看无挤压（部门分工/国家战略/执政特质已用 span 收拢 flex 子项）。

@@ -64,7 +64,7 @@
 
 | 编号 | 名称 | 原始要求 | 具体功能 | 依赖 | 实现方案 | 验收标准 | 状态 | 代码/文件 | 测试结果 |
 |---|---|---|---|---|---|---|---|---|---|
-| REQ-B01 | 逻辑与展示分离 | 核心逻辑与 UI 展示分离 | 模块放 src/，UI 归 index.html | — | 14 个模块内联构建（含 village/policy/macro 等） | 规则逻辑不写进渲染函数 | 部分完成 | `_dev/build.mjs`、src/* | 构建 14 模块 810.9 KB，index 5.37 MB |
+| REQ-B01 | 逻辑与展示分离 | 核心逻辑与 UI 展示分离 | 模块放 src/，UI 归 index.html | — | 14 个模块内联构建（含 village/policy/macro 等） | 规则逻辑不写进渲染函数 | 部分完成 | `_dev/build.mjs`、src/* | 构建 14 模块 832.5 KB，index 5.39 MB |
 | REQ-B02 | 地图渲染与模拟分离 | 地图渲染与世界模拟分离 | map/drill 与 economy/dynamics 分模块 | — | src/world/map.js、drill.js | 地图模块不写经济状态 | 验收通过 | src/world/map.js、src/world/drill.js | probe-v8map OK |
 | REQ-B03 | 人物行为与叙事分离 | 人物行为与叙事文本分离 | 行为在 dynamics，文本在事件/模板 | — | dynamics.js＋事件文本 | 改文本不改行为 | 部分完成 | src/world/dynamics.js、src/events/chains.js | 代码审查 |
 | REQ-B04 | 统一财政经济人口企业关系 | 统一数据关系 | 省账本/企业/人口共用同一数据结构 | 世界状态 | HX.economy 统一数据 | 同一数据源被各屏读取 | 验收通过 | src/economy/economy.js | test-economy 16/16 |
