@@ -44,14 +44,14 @@ export default async function (page) {
     var b=document.querySelectorAll('.ppick');
     return {n:b.length,srcs:Array.from(b).map(function(x){return x.querySelector('img').getAttribute('src');})};
   })()`);
-  ok("picker male 10", pk.n === 10 && pk.srcs.every((s) => /\/m\d\d\.jpg$/.test(s)), { n: pk.n });
+  ok("picker male 9", pk.n === 9 && pk.srcs.every((s) => /\/m\d\d\.jpg$/.test(s)), { n: pk.n });
   await page.eval("(function(){pickGender('女');return true;})()");
   await sleep(250);
   pk = await page.eval(`(function(){
     var b=document.querySelectorAll('.ppick');
     return {n:b.length,fem:Array.from(b).every(function(x){return /\\/f\\d\\d\\.jpg$/.test(x.querySelector('img').getAttribute('src'));}),on:document.querySelectorAll('.ppick.on').length};
   })()`);
-  ok("picker female 10 + one selected", pk.n === 10 && pk.fem && pk.on === 1, pk);
+  ok("picker female 9 + one selected", pk.n === 9 && pk.fem && pk.on === 1, pk);
   const picked = await page.eval("(function(){HX.portraits.pickPor('f03');return _porPick;})()");
   ok("pickPor f03", picked === "f03");
 
@@ -61,10 +61,11 @@ export default async function (page) {
   await sleep(500);
   const gm = await page.eval(`(function(){
     var img=document.querySelector('.id-head .por-ph img');
-    return {por:G.porPick,src:img?img.getAttribute('src'):null,loaded:img?(img.complete&&img.naturalWidth>0):false,rank:G.rank};
+    var exp=HX.portraits.CHAIN[G.porPick]&&HX.portraits.CHAIN[G.porPick][HX.portraits.tierOf(G.age)];
+    return {por:G.porPick,exp:exp,src:img?img.getAttribute('src'):null,loaded:img?(img.complete&&img.naturalWidth>0):false,rank:G.rank};
   })()`);
   ok("player porPick f03 in G", gm.por === "f03", gm);
-  ok("id-card portrait image f03 loaded", gm.src === "portraits/f03.jpg" && gm.loaded, gm);
+  ok("id-card portrait image f03 loaded", gm.src === "portraits/" + gm.exp + ".jpg" && gm.loaded, gm);
 
   /* 5) NPC 肖像：稳定 + 图库 + 缓存 */
   const npc = await page.eval(`(function(){
@@ -72,8 +73,8 @@ export default async function (page) {
     var a=npcPortraitHtml(boss), b=npcPortraitHtml(boss);
     var f1=npcFaceHtml(boss), f2=npcFaceHtml(boss);
     var id=HX.portraits.profileOfNpc(boss);
-    return {same:a===b,faceSame:f1===f2,id:id,hasImg:/portraits\\/[mf]\\d\\d\\.jpg/.test(a),
-      faceImg:/portraits\\/[mf]\\d\\d\\.jpg/.test(f1),cache:G.hxPortraitProfiles&&G.hxPortraitProfiles[boss.id]&&G.hxPortraitProfiles[boss.id].por,
+    return {same:a===b,faceSame:f1===f2,id:id,hasImg:/portraits\\/[mf]\\d\\d(?:_[23])?\\.jpg/.test(a),
+      faceImg:/portraits\\/[mf]\\d\\d(?:_[23])?\\.jpg/.test(f1),cache:G.hxPortraitProfiles&&G.hxPortraitProfiles[boss.id]&&G.hxPortraitProfiles[boss.id].por,
       gender:boss.gender,age:boss.age,title:boss.title};
   })()`);
   ok("npc portrait image + stable", npc.hasImg && npc.faceImg && npc.same && npc.faceSame && npc.cache === npc.id, npc);
@@ -199,10 +200,11 @@ export default async function (page) {
     G=null; continueGame();
     var boss2=findNpc(G.npc.boss.wid);
     var img=document.querySelector('.id-head .por-ph img');
-    return {pc:G.porPick,bossPorAfter:HX.portraits.profileOfNpc(boss2),same:pc===G.porPick,
+    var exp=HX.portraits.CHAIN[G.porPick]&&HX.portraits.CHAIN[G.porPick][HX.portraits.tierOf(G.age)];
+    return {pc:G.porPick,exp:exp,bossPorAfter:HX.portraits.profileOfNpc(boss2),same:pc===G.porPick,
       src:img?img.getAttribute('src'):null};
   })()`);
-  ok("save roundtrip porPick", rt.pc === "f03" && rt.src === "portraits/f03.jpg", rt);
+  ok("save roundtrip porPick", rt.pc === "f03" && rt.src === "portraits/" + rt.exp + ".jpg", rt);
   ok("save roundtrip npc portrait stable", rt.bossPorAfter === npc.id, { before: npc.id, after: rt.bossPorAfter });
 
   ok("no console errors", page.errors.length === 0, page.errors.slice(0, 5));

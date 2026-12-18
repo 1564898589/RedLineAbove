@@ -1,9 +1,12 @@
 /* ============================================================
-   HX.portraits —— 人物肖像：图像库接管 + 入职选像（V9.0，制作中）
+   HX.portraits —— 人物肖像：三档年龄图库 + 随年龄换像（V9.0，制作中）
    ------------------------------------------------------------
-   · 素材：portraits/m01..m10 / f01..f10（300×400，统一画风）
-   · 同一人物始终对应同一张：优先 G.hxPortraitProfiles[id] 缓存，
-     并写入存档；玩家本人用 G.porPick（入局第四步选择）。
+   · 素材：portraits/<root>.jpg（青年）/ <root>_2.jpg（中年）/ <root>_3.jpg（老年），
+     300×400 统一画风；同一 root 三张是同一张脸的不同年龄。
+   · 档位：青年 ≤37 岁、中年 38–54 岁、老年 ≥55 岁（tierOf）。
+   · 同一人物始终同一张脸：G.hxPortraitProfiles[n.id] 缓存 root（写入存档），
+     每次出图按当前年龄取该 root 对应档的那张；年龄跨档自动换像、不换脸。
+   · 玩家本人：G.porPick 存所选 root（入局第四步），同样随年龄换档。
    · 旧 SVG 肖像系统（HX_PORTRAITS）保留为缺图兜底，不删除。
    ============================================================ */
 (function (root) {
@@ -15,35 +18,66 @@
     });
   };
 
-  var LIB = [
-    { id: "m01", g: "男", age: 28 }, { id: "m02", g: "男", age: 32 }, { id: "m03", g: "男", age: 42 },
-    { id: "m04", g: "男", age: 46 }, { id: "m05", g: "男", age: 54 }, { id: "m06", g: "男", age: 58 },
-    { id: "m07", g: "男", age: 66 }, { id: "m08", g: "男", age: 70 }, { id: "m09", g: "男", age: 36 },
-    { id: "m10", g: "男", age: 48 },
-    { id: "f01", g: "女", age: 27 }, { id: "f02", g: "女", age: 31 }, { id: "f03", g: "女", age: 40 },
-    { id: "f04", g: "女", age: 44 }, { id: "f05", g: "女", age: 52 }, { id: "f06", g: "女", age: 56 },
-    { id: "f07", g: "女", age: 63 }, { id: "f08", g: "女", age: 68 }, { id: "f09", g: "女", age: 35 },
-    { id: "f10", g: "女", age: 47 }
-  ];
-  var BY = {};
-  LIB.forEach(function (x) { BY[x.id] = x; });
+  var LIB = [], BY = {}, CHAIN = {}, ROOTS = [];
+  /* 三档链：ids = [青年, 中年, 老年] 的设定年龄（null 表示该档缺图） */
+  function def(rootId, g, ages) {
+    var sfx = ["", "_2", "_3"], tiers = ["y", "m", "o"], ch = {};
+    CHAIN[rootId] = ch;
+    ROOTS.push({ root: rootId, g: g });
+    for (var i = 0; i < 3; i++) {
+      if (ages[i] == null) continue;
+      var id = rootId + sfx[i];
+      var e = { id: id, g: g, age: ages[i], tier: tiers[i], root: rootId };
+      LIB.push(e); BY[id] = e; ch[tiers[i]] = id;
+    }
+  }
+  /* 单档底图：仅有一张（id 即 root），不可随年龄换档，只用于该档的池子 */
+  function solo(rootId, g, age, tier) {
+    var e = { id: rootId, g: g, age: age, tier: tier, root: rootId };
+    LIB.push(e); BY[rootId] = e; ROOTS.push({ root: rootId, g: g });
+    CHAIN[rootId] = {}; CHAIN[rootId][tier] = rootId;
+  }
+  /* 男：9 条三档链 + 3 张单档老年 */
+  def("m01", "男", [28, 44, 64]); def("m02", "男", [32, 46, 66]); def("m03", "男", [29, 44, 64]);
+  def("m04", "男", [29, 42, 62]); def("m05", "男", [30, 54, 70]); def("m09", "男", [36, 48, 68]);
+  def("m10", "男", [31, 50, 66]); def("m11", "男", [27, 42, 64]); def("m12", "男", [29, 42, 64]);
+  solo("m06", "男", 58, "o"); solo("m07", "男", 66, "o"); solo("m08", "男", 70, "o");
+  /* 女：9 条三档链 + 3 张单档老年 */
+  def("f01", "女", [27, 42, 62]); def("f02", "女", [31, 44, 64]); def("f03", "女", [29, 43, 64]);
+  def("f04", "女", [29, 43, 64]); def("f05", "女", [30, 52, 68]); def("f09", "女", [35, 46, 66]);
+  def("f10", "女", [31, 47, 66]); def("f11", "女", [26, 42, 62]); def("f12", "女", [30, 44, 62]);
+  solo("f06", "女", 56, "o"); solo("f07", "女", 63, "o"); solo("f08", "女", 68, "o");
 
+  function tierOf(age) {
+    age = (age == null || isNaN(+age) || +age <= 0) ? 34 : +age;
+    return age < 38 ? "y" : (age < 55 ? "m" : "o");
+  }
   function hstr(s) { var h = 2166136261 >>> 0; s = String(s || ""); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+  function poolOf(g, t) {
+    var out = [];
+    for (var i = 0; i < LIB.length; i++) if (LIB[i].g === g && LIB[i].tier === t) out.push(LIB[i]);
+    return out.length ? out : LIB.filter(function (x) { return x.g === g; });
+  }
+  /* 档内选图：只在年龄相符的那一档里选，绝不让青年落到中老年脸 */
   function pickId(gender, age, salt) {
     var g = (gender === "女") ? "女" : "男";
-    var pool = LIB.filter(function (x) { return x.g === g; });
-    age = (age == null || isNaN(age)) ? 40 : +age;
-    /* 年龄差为主，散列为辅：同岁的人分到不同张，年龄段相近的人不会撞成一张 */
-    var seeds = hstr(salt);
-    var best = null, bd = 1e9;
+    age = (age == null || isNaN(+age)) ? 34 : +age;
+    var pool = poolOf(g, tierOf(age));
+    var seeds = hstr(salt), best = pool[0], bd = 1e9;
     for (var i = 0; i < pool.length; i++) {
-      var d = Math.abs(pool[i].age - age) * 10 + ((seeds + i * 7919) % 10);
+      var d = Math.abs(pool[i].age - age) * 3 + ((seeds + i * 7919) % 10);
       if (d < bd) { bd = d; best = pool[i]; }
     }
-    return best ? best.id : "m03";
+    return best.id;
   }
   function url(id) { return "portraits/" + id + ".jpg"; }
 
+  function npcAge(n) {
+    var age = (n.age != null) ? n.age : null;
+    if (age == null && n.birth && root.absYear) { try { age = root.absYear() - n.birth; } catch (e) {} }
+    if (age == null || isNaN(+age)) age = 32;
+    return +age;
+  }
   function profileOfNpc(n) {
     if (!n) return null;
     var cache = null;
@@ -51,25 +85,38 @@
       if (root.G && !root.G.hxPortraitProfiles) root.G.hxPortraitProfiles = {};
       cache = root.G && root.G.hxPortraitProfiles ? root.G.hxPortraitProfiles : null;
     } catch (e) {}
-    if (cache && n.id && cache[n.id] && BY[cache[n.id].por]) return cache[n.id].por;
     var gender = n.gender || (n.female ? "女" : "男");
-    var age = (n.age != null) ? n.age : null;
-    if (age == null && n.birth && root.absYear) { try { age = root.absYear() - n.birth; } catch (e) {} }
-    if (age == null) age = 45;
-    var id = pickId(gender, age, "npc:" + (n.id || n.name || "") + ":" + (n.title || "") + ":" + gender);
-    if (cache && n.id) cache[n.id] = { por: id, age0: age };
+    var age = npcAge(n), tier = tierOf(age);
+    var c = (cache && n.id) ? cache[n.id] : null;
+    var rootId = null;
+    if (c) {
+      if (c.root && CHAIN[c.root]) rootId = c.root;
+      else if (c.por && BY[c.por]) rootId = BY[c.por].root;   /* 旧存档 {por} → root 迁移 */
+    }
+    var id = (rootId && CHAIN[rootId][tier]) ? CHAIN[rootId][tier] : null;
+    if (!id) {
+      /* 首次登场，或旧底图只有单档（无青年/中年版）→ 从当前年龄对应档池里定 root */
+      id = pickId(gender, age, "npc:" + (n.id || n.name || "") + ":" + (n.title || "") + ":" + gender);
+      rootId = BY[id].root;
+    }
+    if (cache && n.id && (!c || c.por !== id || c.root !== rootId)) cache[n.id] = { por: id, root: rootId, age0: age };
     return id;
   }
   function playerPick() {
+    var pick = null;
     try {
-      if (root.G && root.G.porPick && BY[root.G.porPick]) return root.G.porPick;
-      if (root._porPick && BY[root._porPick]) return root._porPick;
+      if (root.G && root.G.porPick && BY[root.G.porPick]) pick = root.G.porPick;
+      else if (root._porPick && BY[root._porPick]) pick = root._porPick;
     } catch (e) {}
     var g = "男", age = 34;
-    try { g = root.G ? root.G.gender : root._genderPick; } catch (e) {}
-    try { age = root.G ? root.G.age : 34; } catch (e) {}
+    try { g = (root.G ? root.G.gender : root._genderPick) || "男"; } catch (e) {}
+    try { if (root.G && root.G.age != null && !isNaN(+root.G.age)) age = +root.G.age; } catch (e) {}
+    if (pick) {
+      var ch = CHAIN[BY[pick].root];
+      return ch[tierOf(age)] || pick;   /* 单档底图（仅老年）保持原图 */
+    }
     var salt = "pc:" + ((root.G && root.G.pcName) || root._pcName || "") + ":" + ((root.G && root.G.seed) || "");
-    return pickId(g || "男", age, salt);
+    return pickId(g, age, salt);
   }
 
   function imgTag(id, cls, opt) {
@@ -139,31 +186,33 @@
     return '<div class="net-face">' + imgTag(id, "net-face-img", { top: true, alt: (n && n.name) || "人物" }) + '</div>';
   }
 
-  /* —— 入局选像 —— */
+  /* —— 入局选像：只列与入局年龄同档（青年）的底图 —— */
   function pickerHtml() {
     var g = (root._genderPick === "女") ? "女" : "男";
-    var cur = (root._porPick && BY[root._porPick]) ? root._porPick : null;
-    var pool = LIB.filter(function (x) { return x.g === g; });
-    if (!cur) {
-      var age = 34;
-      try { age = (root.originMech && root._originPick) ? (root.originMech(root._originPick) || {}).age : 34; } catch (e) {}
-      cur = pickId(g, age, "pc:" + (root._pcName || "") + ":" + (root._originPick || ""));
-    }
-    return '<div class="porpick">' + pool.map(function (x) {
-      return '<button class="ppick' + (x.id === cur ? " on" : "") + '" onclick="HX.portraits.pickPor(\'' + x.id + '\')" title="' + E(x.g + " · 约 " + x.age + " 岁") + '">'
-        + '<img src="' + url(x.id) + '" alt="" loading="lazy">'
-        + '<em>' + x.age + '</em></button>';
-    }).join("") + '</div><span class="sr-hint">同一个人从档案到任免始终是这一张；以后只随年龄与身份换装，不换脸。</span>';
+    var age = 34;
+    try { age = (root.originMech && root._originPick) ? (root.originMech(root._originPick) || {}).age : 34; } catch (e) {}
+    var t = tierOf(age);
+    var cur = (root._porPick && BY[root._porPick]) ? BY[root._porPick].root : null;
+    var list = [];
+    for (var i = 0; i < ROOTS.length; i++) if (ROOTS[i].g === g && CHAIN[ROOTS[i].root][t]) list.push(ROOTS[i].root);
+    if (!cur) cur = BY[pickId(g, age, "pc:" + (root._pcName || "") + ":" + (root._originPick || ""))].root;
+    return '<div class="porpick">' + list.map(function (rid) {
+      var id = CHAIN[rid][t], e = BY[id];
+      return '<button class="ppick' + (rid === cur ? " on" : "") + '" onclick="HX.portraits.pickPor(\'' + rid + '\')" title="' + E(e.g + " · 约 " + e.age + " 岁") + '">'
+        + '<img src="' + url(id) + '" alt="" loading="lazy">'
+        + '<em>' + e.age + '</em></button>';
+    }).join("") + '</div><span class="sr-hint">同一个人从入职到退休始终是同一张脸：随年龄增长自动换成年长档的肖像（青年 → 中年 → 老年）。</span>';
   }
   function pickPor(id) {
     if (!BY[id]) return;
-    root._porPick = id;
+    root._porPick = BY[id].root;
     if (typeof root.render === "function") root.render();
   }
 
   var API = {
     LIB: LIB, pickId: pickId, url: url, profileOfNpc: profileOfNpc, playerPick: playerPick,
-    pickerHtml: pickerHtml, pickPor: pickPor,
+    pickerHtml: pickerHtml, pickPor: pickPor, tierOf: tierOf, rootOf: function (id) { return BY[id] ? BY[id].root : null; },
+    CHAIN: CHAIN, ROOTS: ROOTS,
     portraitHtml: portraitHtml, officialPortraitHtml: officialPortraitHtml,
     npcPortraitHtml: npcPortraitHtml, npcFaceHtml: npcFaceHtml
   };

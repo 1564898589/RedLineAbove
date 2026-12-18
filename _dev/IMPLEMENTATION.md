@@ -2,13 +2,13 @@
 
 > 依据：V10.0 总控令第六章（需求↔代码双向追踪）、第十章（视觉资产专项验收）。
 > 配合 [_dev/REQUIREMENTS.md](./REQUIREMENTS.md) 使用：本文件回答「每个需求落在哪段代码、每段新代码服务哪条需求」。
-> 版本基线：0.18.52「交通成网」　更新：2026-12-18
+> 版本基线：0.18.53「岁有其像」　更新：2026-12-18
 
 ## 一、工程总览
 
-- 交付物：`index.html`（单文件、零依赖、可离线双击）＋ 外置素材目录 `assets/scenes/`（102 张）、`portraits/`（20 张）。
+- 交付物：`index.html`（单文件、零依赖、可离线双击）＋ 外置素材目录 `assets/scenes/`（102 张）、`portraits/`（60 张，三档年龄链）。
 - 构建链：`node _dev/build.mjs` 把 `src/` 下 11 个模块按清单顺序内联进 index.html 的 `<script id="hx-modules-begin">` 与 `<script id="hx-modules-end">` 之间；
-  重复执行幂等；当前输出「11 个模块内联，模块代码 562.6 KB，index.html 现 5.10 MB」。
+  重复执行幂等；当前输出「11 个模块内联，模块代码 565.2 KB，index.html 现 5.10 MB」。
 - 测试链：`node _dev/cdp.mjs _dev/<suite>.mjs`（无头 Chrome，1600×1000，真实 GPU 路径；`_dev/cdp.mjs` 驱动，模块导出 `page` 对象）。
 
 | # | 模块 | 行数 | 全局入口 | 职责 | 需求编号 |
@@ -23,7 +23,7 @@
 | 8 | src/world/dynamics.js | 1043 | `HX.dyn` | NPC 自主演化、派系、记忆、关系 | REQ-A02、A10、A11、E03、E06、F01–F11 |
 | 9 | src/events/chains.js | 343 | `HX.chain` | 事件链：条件/冷却/配额/多阶段/延迟后果 | REQ-A14、G02、G03、G04、E06 |
 | 10 | src/ui/scenes.js | 508 | `HX.assets`、`HX_SCENES` | 视觉资产取用唯一入口（素材库/横幅/规则匹配/企业详情屏/设施与项目图） | REQ-V9-01–14、U09 |
-| 11 | src/ui/portraits.js | 209 | `HX.portraits` | 肖像图像库接管、按身份配脸、缓存与选像 | REQ-P01–P09、V9-01 |
+| 11 | src/ui/portraits.js | 260 | `HX.portraits` | 三档年龄链图库（18 链＋6 单档／60 张）、档位取像、缓存 root 随龄换档、玩家选像随龄、旧档迁移 | REQ-P01–P09、V9-01 |
 
 主逻辑仍在 `index.html`（约 8 万行，历次阶段共同构成）；新系统一律以「模块＋钩子」方式接入，不在旧函数体内大面积改写（REQ-V10-07）。
 
@@ -68,7 +68,9 @@
 | `src/ui/scenes.js` `economyBanner()` / `archiveBanner()` | REQ-V9-02、V9-12 | shot-v9fac |
 | `src/ui/scenes.js` `facThumb()`、CSS `.fac-thumb/.fac-cover` | REQ-V9-07 | shot-v9fac（3 缩略图、8 封面全载） |
 | index.html `economyHtml`（cap-cbd 横幅）、`dossierScreenHtml`（archive-room 横幅）、`facPanelHtml`（缩略图/封面） | REQ-V9-07、V9-12 | shot-v9fac |
-| `src/ui/portraits.js` 全模块（LIB 20 / pickId / cache / pickerHtml / npcPortraitHtml / npcFaceHtml / officialPortraitHtml） | REQ-P01–P09、V9-01 | test-phase9 12/12、probe-v9assets |
+| `src/ui/portraits.js` 全模块（CHAIN/ROOTS/tierOf/pickId/playerPick/profileOfNpc/pickerHtml/npcPortraitHtml/npcFaceHtml/officialPortraitHtml）；0.18.53 三档年龄链重写 | REQ-P01–P09、V9-01 | test-phase9 15/15、probe-v9assets 37 OK、shot-portraits |
+| `src/ui/portraits.js` `CHAIN`（18 条 root→{y,m,o}）＋`tierOf`（≤37/38–54/≥55）＋`pickId` 只在该档池选 | REQ-P03、P06 | test-phase9 档位严格（354 抽样 badTier 0）、全体 NPC 档位吻合 |
+| `src/ui/portraits.js` `profileOfNpc` 缓存 {por,root,age0} 并按当前年龄取档；旧 `{por}` 迁移；`playerPick` 按 `G.age` 取同链档 | REQ-P02、P03、P01 | test-phase9 随龄换档（29→46→64）、旧档迁移、玩家 m05→m05_2→m05_3、读档不变 |
 | index.html 入局第 4 步 picker、`startGame` 写 `G.porPick`、SAVE_DEFAULTS 字段 | REQ-P01、P02 | probe-v9assets 3–4、10 |
 | `src/world/transport.js` `buildBase()`（十省节点＋首都节点＋六类边 111/157）＋`cityPos()` 补首都、`cityNamesOf()` | REQ-M06、M07、C01、C02、V8-4 | probe-v8transport BOOT（nodes 111/edges 157/kinds 六类/miss []/selftest []） |
 | `src/world/transport.js` `graphOf()`（缓存路网＋已建线路边）、`dijkstra/dijkstraAll/timeBetweenG/timeBetween` | REQ-M16、V8-4 | probe-v8transport BOOT time0 93；CHAIN 通行时间 66→25 |
@@ -97,19 +99,21 @@
 | livelihood（11） | rural-school, village-clinic, village-service, school, university, hospital, elderly, community, shopping-street, market, medical-care | `forFacility`（clinic→village-clinic/hospital；school→rural-school/school；care→elderly；market→market；culture→village-service/community）→ 辖区家当/建设卡；`medical-care`→EV 规则（医保/医疗） |
 | event（12） | ev-signing, ev-groundbreaking, ev-completion, ev-investment, ev-renewal, ev-forum, ev-flood, ev-accident, ev-pollution, ev-livelihood, ev-policy, ev-reform | `forEvent`（EV_RULES 22＋条关键词规则，确定性、不随机）→ 事件弹窗 `eventBanner` |
 
-### 5.2 肖像（20 张，`portraits/<id>.jpg`，300×400）
+### 5.2 肖像（60 张，`portraits/<root>.jpg` 青年 / `<root>_2.jpg` 中年 / `<root>_3.jpg` 老年，300×400，共 913 KB）
 
 | 库 | ID | 使用位置 |
 |---|---|---|
-| 男 10 张 | m01–m10（年龄 28–70） | 入局第 4 步选像（男 10）；`profileOfNpc` 按性别＋年龄＋ID 散列配图并缓存入档 → 干部档案、人物卡、名录/对话头像（`npcPortraitHtml` / `npcFaceHtml` / `officialPortraitHtml`） |
-| 女 10 张 | f01–f10（年龄 27–68） | 同上（女 10 张池） |
+| 男三档链 9 条 | m01 m02 m03 m04 m05 m09 m10 m11 m12（29/46/64 岁一带，同 root 同脸） | 入局第 4 步选像（男 9 张青年档）；`profileOfNpc` 按性别＋年龄档选链并缓存 root → 干部档案、人物卡、名录/对话头像（`npcPortraitHtml` / `npcFaceHtml`）；玩家证件像/职级像（`officialPortraitHtml`）随 `G.age` 换档 |
+| 女三档链 9 条 | f01 f02 f03 f04 f05 f09 f10 f11 f12 | 同上（女 9 张青年档） |
+| 单档老年 6 张 | m06 m07 m08 f06 f07 f08 | 老年档池补充（55 岁及以上新登场人物可用，不参与跨档） |
 
 ## 六、测试套件索引
 
 | 套件 | 覆盖 | 最近结果 |
 |---|---|---|
 | probe-v9assets.mjs | 注册表/肖像/场景规则/企业屏/地图实景/存档往返（37 断言） | V9ASSETS ALL OK (37) |
-| test-phase9.mjs | 肖像系统（文件/归属/年龄桶/档案/选像/读档）12 断言 | 12/12 |
+| test-phase9.mjs | 肖像三档年龄链（60 张齐备/性别与档位吻合/随龄换档/档位严格/旧档迁移/档案同源/选像 9+9/读档）15 断言 | 15/15 |
+| shot-portraits.mjs | 选像（男/女）/老化展示条/玩家证件像 25→47→62 岁 5 图 | por-* errors 0 |
 | test-phase10.mjs | 开局与多屏渲染 14 断言 | 14/14 |
 | probe-v8transport.mjs | 路网（111/157/六类）/立项挂线/投资进度/竣工通车/通行时间/物流成本/沿线经济/存档往返/面板与叠加/自检 12 组 | ALL OK errors 0 |
 | shot-v8transport.mjs | 省级下钻交通叠加＋地图屏交通网络面板 2 图 | OVERLAY lines 3/built 1/stations 2/ovf 0；errors 0 |

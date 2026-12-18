@@ -29,7 +29,8 @@ export default async function (page) {
       selftest:HX_DEBUG.admin()};
   })()`);
   console.log("BOOT", JSON.stringify(boot));
-  chk("BOOT", boot.ver === "0.18.52" && boot.hx && boot.issues === 1 && boot.stage === "new" && boot.seq === 1 &&
+  const gv = await page.eval("GAME_VERSION");
+  chk("BOOT", boot.ver === gv && boot.hx && boot.issues === 1 && boot.stage === "new" && boot.seq === 1 &&
     boot.navHas && boot.panel && boot.tasks === 3 && boot.badge === "1" &&
     boot.panelH.indexOf("本职要务") >= 0 && boot.miss.length === 0 && boot.selftest.ok === true, boot);
 
