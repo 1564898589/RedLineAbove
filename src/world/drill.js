@@ -24,6 +24,7 @@ var HX_GD = (function () {
   var CACHE = {};
   var TR = {};           /* 地形栅格缓存：父级键 → {url} */
   var KM_PER_U = 4.4;    /* 一图单位约合公里（本世界虚构尺度） */
+  var HW_ON = true;      /* 普通公路网图层开关（工具栏「公路」按钮） */
 
   function clp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function num(v, d) { return typeof v === "number" && isFinite(v) ? v : d; }
@@ -782,7 +783,7 @@ var HX_GD = (function () {
     var g = document.getElementById("gd-view");
     if (g) g.setAttribute("transform", viewTr(VIEW.z));
     var inv = (1 / (CUR.s * VIEW.z)).toFixed(4);
-    var lbls = svg.querySelectorAll(".gd-lblg,.gd-symg,.gd-urbg,.gd-vilg,.gd-ctx-lbl");
+    var lbls = svg.querySelectorAll(".gd-lblg,.gd-symg,.gd-urbg,.gd-vilg,.gd-ctx-lbl,.gd-hwtag");
     for (var i = 0; i < lbls.length; i++) {
       var e = lbls[i];
       e.setAttribute("transform", "translate(" + e.getAttribute("data-mx") + "," + e.getAttribute("data-my") + ") scale(" + inv + ")");
@@ -931,10 +932,10 @@ var HX_GD = (function () {
     g.push(ovp.blobs); g.push(ovp.roads); g.push(ovp.syms);
     var selc = null; cs.forEach(function (c) { if (c.t.n === ctx.sel) selc = c; });
     if (selc) g.push('<path class="gd-sel" d="' + selc.d + '"/>');
-    /* V8-4：交通网络叠加层（既有干线 / 已通车 / 在建线路与车站），与地块同一投影、随缩放拖动 */
+    /* V8-4/0.18.56：普通公路网图层（高速/国道/省道/县道/乡道/村道）＋ 省级铁路线路与车站，同一投影、随缩放拖动 */
     try {
       if (typeof window !== "undefined" && window.HX && window.HX.transport && window.HX.transport.mapOverlaySvg) {
-        var trOv = window.HX.transport.mapOverlaySvg(ctx.d, ctx.k, ctx.city, cs);
+        var trOv = window.HX.transport.mapOverlaySvg(ctx.d, ctx.k, ctx.city, cs, ctx.county, ctx.town, inv);
         if (trOv) g.push(trOv);
       }
     } catch (eTr) { }
@@ -951,7 +952,7 @@ var HX_GD = (function () {
     g.push(mpSealSvg());
     g.push('<rect class="mp-frame" x="4" y="4" width="672" height="472" rx="8"/>');
     var aria = "本地地图：海岸线与水系为真实自然地理数据，地形晕渲与等高线按地貌示意生成；行政边界、地名、区划与道路为虚构模拟";
-    var svg = '<svg id="gd-map-svg" class="map-svg place-drill" data-layer="' + layer + '" data-d="' + ctx.d + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + aria + '"'
+    var svg = '<svg id="gd-map-svg" class="map-svg place-drill" data-layer="' + layer + '" data-d="' + ctx.d + '" data-hw="' + (HW_ON ? "on" : "off") + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + aria + '"'
       + ' onpointerdown="HX.drill.down(event)" onpointermove="HX.drill.move(event)" onpointerup="HX.drill.up(event)" onpointercancel="HX.drill.up(event)">'
       + g.join("") + '</svg>';
     var lays = [["econ", "经济"], ["pop", "人口"], ["terrain", "地形"]].map(function (x) {
@@ -959,6 +960,7 @@ var HX_GD = (function () {
     }).join("");
     var bar = '<div class="gd-bar">'
       + '<span class="gd-lays">' + lays + '</span>'
+      + '<button class="gd-hwbtn' + (HW_ON ? ' on' : '') + '" onclick="HX.drill.toggleHighway()" title="显示/隐藏普通公路网图层（高速/国道/省道/县道/乡道/村道）">公路</button>'
       + '<span class="gd-zooms"><button onclick="HX.drill.zoom(0.8)" title="缩小">－</button><button onclick="HX.drill.zoom(1.25)" title="放大">＋</button><button onclick="HX.drill.reset()" title="复位视图">复位</button><span id="gd-zoom-val">1.0×</span></span>'
       + '<span class="gd-lay-note">' + esc(layerNote(layer)) + '</span></div>';
     var projN = 0, facN = 0;
@@ -977,6 +979,8 @@ var HX_GD = (function () {
     zoom: function (f) { zoomAt(f); },
     reset: function () { VIEW.z = 1; VIEW.px = 0; VIEW.py = 0; applyView(); },
     setLayer: function (l) { if (typeof _mpLayer !== "undefined") _mpLayer = l; if (typeof window !== "undefined" && typeof window.render === "function") window.render(); },
+    toggleHighway: function () { HW_ON = !HW_ON; if (typeof window !== "undefined" && typeof window.render === "function") window.render(); },
+    highway: function () { return HW_ON; },
     down: down, move: move, up: up
   };
   if (typeof window !== "undefined") {

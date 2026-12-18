@@ -152,15 +152,27 @@
       seen[e.id] = 1;
       edges.push(e);
     }
-    /* 省内：地市 → 省会（普通公路；GDP 前二加高速） */
+    /* 省内：地市 → 省会（普通公路标国道；GDP 前二加高速）＋地市间就近接省道（0.18.56 路网成图） */
     regions().forEach(function (p) {
       var cap = capOf(p.k); if (!cap) return;
       var list = nodes.filter(function (n) { return n.k === p.k && !n.cap; })
         .sort(function (x, y) { return y.gdp - x.gdp; });
       list.forEach(function (n, i) {
         var km = kmOf(n.id, cap);
-        addEdge({ id: "rd:" + n.id + "-" + cap, kind: "road", a: n.id, b: cap, km: km });
-        if (i < 2) addEdge({ id: "ex:" + n.id + "-" + cap, kind: "expr", a: n.id, b: cap, km: km });
+        addEdge({ id: "rd:" + n.id + "-" + cap, kind: "road", a: n.id, b: cap, km: km, lv: "nat" });
+        if (i < 2) addEdge({ id: "ex:" + n.id + "-" + cap, kind: "expr", a: n.id, b: cap, km: km, lv: "expr" });
+      });
+      /* 省道：按 GDP 序挨个并入「已连网集合」，每个地市连最近的一个，连成一张真正的网 */
+      var linked = [cap];
+      list.forEach(function (n) {
+        var best = null, bd = 1e18;
+        linked.forEach(function (id) {
+          if (id === cap && (seen["rd:" + n.id + "-" + cap] || seen["rd:" + cap + "-" + n.id])) return;
+          var dd = kmOf(n.id, id);
+          if (dd < bd) { bd = dd; best = id; }
+        });
+        if (best) addEdge({ id: "rd:" + n.id + "-" + best, kind: "road", a: n.id, b: best, km: bd, lv: "prov" });
+        linked.push(n.id);
       });
     });
     /* 省际：省会之间按距离连高速 / 国道 */
@@ -171,7 +183,7 @@
         if (!a || !b) continue;
         var km = kmOf(a, b);
         var kind = km <= 154 ? "expr" : (km <= 286 ? "road" : null);
-        if (kind) addEdge({ id: (kind === "expr" ? "ex:" : "rd:") + a + "-" + b, kind: kind, a: a, b: b, km: km });
+        if (kind) addEdge({ id: (kind === "expr" ? "ex:" : "rd:") + a + "-" + b, kind: kind, a: a, b: b, km: km, lv: kind === "expr" ? "expr" : "nat" });
       }
     }
     /* 既有铁路 / 水运 / 民航 */
@@ -503,7 +515,7 @@
     return { applied: applied, upliftPct: Math.round(upliftPct * 10) / 10 };
   }
 
-  /* ---------- 地图叠加（下钻 SVG 组内的线路层；clip 到当前父级地域） ---------- */
+  /* ---------- 地图叠加（下钻 SVG 组内的普通公路网＋线路层；同一投影、随缩放拖动） ---------- */
   function curvePath(x1, y1, x2, y2, bend) {
     var mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
     var dx = x2 - x1, dy = y2 - y1;
@@ -512,49 +524,201 @@
     var cx = mx + ox * (bend || 0), cy = my + oy * (bend || 0);
     return "M" + x1.toFixed(1) + "," + y1.toFixed(1) + "Q" + cx.toFixed(1) + "," + cy.toFixed(1) + " " + x2.toFixed(1) + "," + y2.toFixed(1);
   }
-  function mapOverlaySvg(d, k, city, cs) {
-    if (!root.HX || !HX.transport) return "";
-    if (d !== 1) return ""; /* 只在省级下钻叠加：市/县/乡层视野放大后线路会盖住地块 */
-    var G = root.G;
-    if (!G) return "";
-    var T = ensure(G);
-    var g = [];
-    var all = lines(G);
-    var b = buildBase();
-    /* 既有铁路干线（细、暗） */
-    BASE_RAIL.forEach(function (t) {
-      if (t[0] !== k && t[1] !== k) return;
-      var a = capId(t[0]), c = capId(t[1]);
-      if (!a || !c) return;
-      var A = b.byId[a], C = b.byId[c];
-      if (!A || !C) return;
-      var pa = cityPos(t[0])[A.city] || [A.x, A.y], pc = cityPos(t[1])[C.city] || [C.x, C.y];
-      g.push('<path class="gd-tline rail-base" d="' + curvePath(pa[0], pa[1], pc[0], pc[1], (t[0] < t[1] ? 10 : -10))
-        + '" fill="none" stroke="#8a6d4b" stroke-width="1.3" stroke-opacity=".55" stroke-dasharray="4 3"/>');
-    });
-    /* 在建 / 已通车线路 */
-    all.forEach(function (l) {
-      if (l.a !== k && l.b !== k) return;
-      var A = b.byId[capId(l.a)], C = b.byId[capId(l.b)];
-      if (!A || !C) return;
-      var pa = cityPos(l.a)[A.city] || [A.x, A.y], pc = cityPos(l.b)[C.city] || [C.x, C.y];
-      var built = l.status === "built";
-      var col = built ? (l.kind === "hsr" ? "#b3261e" : "#1d5f8a") : "#c9772a";
-      var dd = built ? "" : ' stroke-dasharray="6 4"';
-      g.push('<path class="gd-tline ' + (built ? "built" : "building") + ' ' + esc(l.kind) + '" d="'
-        + curvePath(pa[0], pa[1], pc[0], pc[1], (l.a < l.b ? 14 : -14))
-        + '" fill="none" stroke="' + col + '" stroke-width="' + (built ? 2.4 : 1.8) + '" stroke-linecap="round" stroke-opacity=".85"' + dd + '>'
-        + '<title>' + esc(l.name) + (built ? " · 已通车" : (" · 在建 " + l.progress + "%")) + ' · ' + l.km + ' 公里 · 约 '
-        + Math.round(minOf(l.kind, l.km)) + ' 分钟</title></path>');
-      /* 车站（两端省会节点） */
-      [[pa, l.from], [pc, l.to]].forEach(function (q) {
-        g.push('<g class="gd-station" data-n="' + esc(q[1]) + '">'
-          + '<circle cx="' + q[0][0].toFixed(1) + '" cy="' + q[0][1].toFixed(1) + '" r="' + (built ? 3.4 : 2.8) + '" fill="#fff" stroke="' + col + '" stroke-width="1.8"/>'
-          + '<title>' + esc(q[1]) + (built ? '站 · ' : '站（在建）· ') + esc(l.name) + '</title></g>');
+  /* ---- 普通公路网图层（0.18.56 路网成图）：高速/国道/省道/县道/乡道/村道 逐级成网 ---- */
+  var CLS_CN = { expr: "高速", nat: "国道", prov: "省道", county: "县道", town: "乡道", vil: "村道" };
+  var CLS_PFX = { expr: "G", nat: "G", prov: "S", county: "X", town: "Y", vil: "C" };
+  var CLS_KMH = { expr: 95, nat: 55, prov: 55, county: 55, town: 55, vil: 55 };
+  var HW_DRAW = ["vil", "town", "county", "prov", "nat", "expr"];
+  function lcg(seed) {
+    var s = (seed >>> 0) || 1;
+    return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function hwPad(cls, v) {
+    var two = (cls === "expr" || cls === "prov");
+    return CLS_PFX[cls] + (two ? ("0" + v).slice(-2) : String(v));
+  }
+  function hwNum(cls, seed, used) {
+    var h = strHash0(seed), two = (cls === "expr" || cls === "prov");
+    var v = two ? (10 + (h % 90)) : (100 + (h % 900));
+    var lim = two ? 99 : 999, num = hwPad(cls, v), guard = 0;
+    while (used[num] && guard++ < 90) { v = v >= lim ? (two ? 10 : 100) : v + 1; num = hwPad(cls, v); }
+    used[num] = 1;
+    return num;
+  }
+  function roadMeta(cls, seed, used, A, B, km) {
+    var num = hwNum(cls, seed, used);
+    var min = Math.round(km / CLS_KMH[cls] * 60);
+    var t = min >= 60 ? (Math.floor(min / 60) + " 小时" + (min % 60 ? (" " + (min % 60) + " 分") : "")) : (min + " 分钟");
+    return { num: num, name: CLS_CN[cls] + num, km: km, min: min,
+      tip: CLS_CN[cls] + num + " · " + A + "—" + B + " · " + km + " 公里 · 约 " + t };
+  }
+  function geoNet(cs, seedStr) {
+    var n = cs.length, an = cs.map(function (c) { return [c.cx, c.cy]; });
+    function dst(i, j) { var dx = an[i][0] - an[j][0], dy = an[i][1] - an[j][1]; return Math.sqrt(dx * dx + dy * dy); }
+    var seat = -1, bp = -1;
+    cs.forEach(function (c, i) { if (c.t.seat && seat < 0) seat = i; });
+    if (seat < 0) cs.forEach(function (c, i) { var w = (c.t.pop || 0) * 1e6 + (c.t.gdp || 0); if (w > bp) { bp = w; seat = i; } });
+    if (seat < 0) seat = 0;
+    var inSet = {}, edges = [], cnt = 1, guard = 0, i, j;
+    inSet[seat] = 1;
+    while (cnt < n && guard++ < 400) {
+      var bi = -1, bj = -1, bdt = 1e18;
+      for (i = 0; i < n; i++) if (inSet[i]) for (j = 0; j < n; j++) if (!inSet[j]) { var dd = dst(i, j); if (dd < bdt) { bdt = dd; bi = i; bj = j; } }
+      if (bj < 0) break;
+      edges.push({ a: bi, b: bj, w: bdt }); inSet[bj] = 1; cnt++;
+    }
+    var rnd = lcg(strHash0(seedStr)), have = {};
+    edges.forEach(function (e) { have[Math.min(e.a, e.b) + "-" + Math.max(e.a, e.b)] = 1; });
+    var want = n - 1 + Math.max(1, Math.floor(n / 4)), tries = 0;
+    while (Object.keys(have).length < want && tries++ < 24) {
+      var xa = Math.floor(rnd() * n), xb = Math.floor(rnd() * n);
+      if (xa === xb) continue;
+      var hk = Math.min(xa, xb) + "-" + Math.max(xa, xb);
+      if (have[hk]) continue;
+      var dl = dst(xa, xb);
+      if (!(dl > 0) || dl > bdt * 2.2) continue;
+      have[hk] = 1; edges.push({ a: xa, b: xb, w: dl });
+    }
+    return { an: an, edges: edges, seat: seat };
+  }
+  /* 逐级路网：d=1 省层用基础图（高速/国道/省道）；d=2 市层（国道/省道）；d=3 县层（县道/乡道）；d=4 乡层（村道，按每村通村路里程/硬化率） */
+  function roadNet(d, k, city, county, town, cs) {
+    var out = { nodes: [], edges: [], cls: {} };
+    HW_DRAW.forEach(function (x) { out.cls[x] = 0; });
+    if (!cs || cs.length < 2) return out;
+    var used = {}, i;
+    if (d === 1) {
+      var b = buildBase(), idx = {};
+      cs.forEach(function (c, q) { idx[k + "|" + c.t.n] = q; out.nodes.push([c.cx, c.cy]); });
+      var p0 = regionOf(k);
+      if (p0 && p0.cap && idx[k + "|" + p0.cap] === undefined) {
+        var sh0 = (root.GEO_SHAPES || {})[k];
+        if (sh0 && sh0.c) { idx[k + "|" + p0.cap] = out.nodes.length; out.nodes.push([sh0.c[0], sh0.c[1]]); }
+      }
+      b.edges.forEach(function (e) {
+        if (!e.lv) return;
+        if (e.a.indexOf(k + "|") !== 0 || e.b.indexOf(k + "|") !== 0) return;
+        var ia = idx[e.a], ib = idx[e.b];
+        if (ia === undefined || ib === undefined) return;
+        var meta = roadMeta(e.lv, e.id, used, e.a.split("|")[1], e.b.split("|")[1], e.km);
+        out.edges.push({ cls: e.lv, a: ia, b: ib, w: 0, km: e.km, min: meta.min, num: meta.num, name: meta.name, tip: meta.tip, hard: 100 });
+      });
+    } else if (d === 2 || d === 3) {
+      var net = geoNet(cs, "hw|" + d + "|" + k + "|" + (city || "") + "|" + (county || ""));
+      net.edges.forEach(function (e, q) {
+        var A = cs[e.a].t.n, B = cs[e.b].t.n;
+        var km = Math.max(d === 2 ? 4 : 3, Math.round(e.w * KM_PER_PX));
+        var onSeat = e.a === net.seat || e.b === net.seat;
+        var cls = d === 2 ? (onSeat ? "nat" : "prov") : (onSeat ? "county" : "town");
+        var meta = roadMeta(cls, "hw|" + d + "|" + k + "|" + (city || "") + "|" + (county || "") + "|" + q, used, A, B, km);
+        out.edges.push({ cls: cls, a: e.a, b: e.b, w: e.w, km: km, min: meta.min, num: meta.num, name: meta.name, tip: meta.tip, hard: 100 });
+      });
+    } else if (d === 4) {
+      var VM = root.HX && HX.village;
+      var vt = null;
+      if (VM) { try { vt = VM.forTown(k, city, county, town); } catch (eV) { vt = null; } }
+      var cidx = {}, seatI = -1;
+      cs.forEach(function (c, q) { cidx[c.t.n] = q; if (c.t.seat && seatI < 0) seatI = q; });
+      if (vt && vt.list && vt.list.length && seatI >= 0) {
+        var sName = vt.seat || cs[seatI].t.n;
+        vt.list.forEach(function (v, q) {
+          if (v.seat) return;
+          var ib = cidx[v.n];
+          if (ib === undefined) { out.miss = (out.miss || 0) + 1; return; }
+          var km = Math.max(1, Math.round((v.roads && v.roads.km) || 1)), hard = (v.roads && v.roads.hard) || 0;
+          var meta = roadMeta("vil", "vil|" + k + "|" + city + "|" + county + "|" + town + "|" + v.n, used, sName, v.n, km);
+          out.edges.push({ cls: "vil", a: seatI, b: ib, w: 0, km: km, min: meta.min, num: meta.num, name: meta.name, tip: meta.tip + " · 硬化率 " + hard + "%", hard: hard });
+        });
+      }
+    }
+    out.edges.forEach(function (e) { out.cls[e.cls] = (out.cls[e.cls] || 0) + 1; });
+    return out;
+  }
+  function hwSvg(d, k, city, county, town, cs, inv) {
+    var net = roadNet(d, k, city, county, town, cs);
+    if (!net.edges.length) return "";
+    var an = (net.nodes && net.nodes.length) ? net.nodes : cs.map(function (c) { return [c.cx, c.cy]; });
+    var g = ['<g class="gd-highway" data-n="' + net.edges.length + '">'];
+    var tags = [], bendK = d === 1 ? 1 : (d === 2 ? 0.6 : (d === 3 ? 0.4 : 0.28));
+    HW_DRAW.forEach(function (cls) {
+      net.edges.forEach(function (e, ei) {
+        if (e.cls !== cls) return;
+        var A = an[e.a], B = an[e.b];
+        var dx = B[0] - A[0], dy = B[1] - A[1], len = Math.sqrt(dx * dx + dy * dy) || 1e-6;
+        var bend = ((e.a + e.b + ei) % 2 ? 1 : -1) * Math.min(len * 0.14, 9 * bendK);
+        var qx = (A[0] + B[0]) / 2 - dy / len * bend, qy = (A[1] + B[1]) / 2 + dx / len * bend;
+        var dd = "M" + A[0].toFixed(1) + "," + A[1].toFixed(1) + "Q" + qx.toFixed(1) + "," + qy.toFixed(1) + " " + B[0].toFixed(1) + "," + B[1].toFixed(1);
+        g.push('<path class="gd-hw-case ' + cls + '" vector-effect="non-scaling-stroke" d="' + dd + '"/>');
+        g.push('<path class="gd-hw ' + cls + '" vector-effect="non-scaling-stroke" d="' + dd + '"><title>' + esc(e.tip) + '</title></path>');
+        if ((d === 1 && cls !== "vil") || (d === 2 && cls === "nat")) {
+          var txx = (A[0] + qx * 2 + B[0]) / 4, tyy = (A[1] + qy * 2 + B[1]) / 4;
+          /* 路号牌避开城标/县标处的名称标注密集区 */
+          var minD = d === 1 ? 20 : 0, clear = true;
+          for (var ai = 0; ai < an.length; ai++) {
+            var adx = an[ai][0] - txx, ady = an[ai][1] - tyy;
+            if (adx * adx + ady * ady < minD * minD) { clear = false; break; }
+          }
+          if (clear) tags.push({ cls: cls, num: e.num, x: txx, y: tyy, ord: cls === "expr" ? 0 : (cls === "nat" ? 1 : 2) });
+        }
       });
     });
-    if (!g.length) return "";
-    return '<g class="gd-transport" pointer-events="auto">' + g.join("") + '</g>';
+    /* 路号牌：省层给 高速/国道/省道，市层给国道；按等级排，封顶 12 枚防挤 */
+    tags.sort(function (a, b) { return a.ord - b.ord; });
+    tags.slice(0, d === 1 ? 12 : 4).forEach(function (t) {
+      var X = t.x.toFixed(1), Y = t.y.toFixed(1);
+      g.push('<g class="gd-hwtag ' + t.cls + '" data-mx="' + X + '" data-my="' + Y + '" transform="translate(' + X + ',' + Y + ') scale(' + (inv || 1) + ')">'
+        + '<rect x="-13" y="-6" width="26" height="12" rx="3" vector-effect="non-scaling-stroke"/>'
+        + '<text y="2.8" text-anchor="middle">' + esc(t.num) + '</text></g>');
+    });
+    g.push('</g>');
+    return g.join("");
+  }
+  function mapOverlaySvg(d, k, city, cs, county, town, inv) {
+    if (!root.HX || !HX.transport) return "";
+    var hw = hwSvg(d, k, city, county, town, cs, inv);
+    var g = [];
+    if (d === 1) {
+      var G = root.G;
+      if (G) {
+        var T = ensure(G);
+        var all = lines(G);
+        var b = buildBase();
+        /* 既有铁路干线（细、暗） */
+        BASE_RAIL.forEach(function (t) {
+          if (t[0] !== k && t[1] !== k) return;
+          var a = capId(t[0]), c = capId(t[1]);
+          if (!a || !c) return;
+          var A = b.byId[a], C = b.byId[c];
+          if (!A || !C) return;
+          var pa = cityPos(t[0])[A.city] || [A.x, A.y], pc = cityPos(t[1])[C.city] || [C.x, C.y];
+          g.push('<path class="gd-tline rail-base" d="' + curvePath(pa[0], pa[1], pc[0], pc[1], (t[0] < t[1] ? 10 : -10))
+            + '" fill="none" stroke="#8a6d4b" stroke-width="1.3" stroke-opacity=".55" stroke-dasharray="4 3"/>');
+        });
+        /* 在建 / 已通车线路 */
+        all.forEach(function (l) {
+          if (l.a !== k && l.b !== k) return;
+          var A2 = b.byId[capId(l.a)], C2 = b.byId[capId(l.b)];
+          if (!A2 || !C2) return;
+          var pa2 = cityPos(l.a)[A2.city] || [A2.x, A2.y], pc2 = cityPos(l.b)[C2.city] || [C2.x, C2.y];
+          var built = l.status === "built";
+          var col = built ? (l.kind === "hsr" ? "#b3261e" : "#1d5f8a") : "#c9772a";
+          var dd2 = built ? "" : ' stroke-dasharray="6 4"';
+          g.push('<path class="gd-tline ' + (built ? "built" : "building") + ' ' + esc(l.kind) + '" d="'
+            + curvePath(pa2[0], pa2[1], pc2[0], pc2[1], (l.a < l.b ? 14 : -14))
+            + '" fill="none" stroke="' + col + '" stroke-width="' + (built ? 2.4 : 1.8) + '" stroke-linecap="round" stroke-opacity=".85"' + dd2 + '>'
+            + '<title>' + esc(l.name) + (built ? " · 已通车" : (" · 在建 " + l.progress + "%")) + ' · ' + l.km + ' 公里 · 约 '
+            + Math.round(minOf(l.kind, l.km)) + ' 分钟</title></path>');
+          /* 车站（两端省会节点） */
+          [[pa2, l.from], [pc2, l.to]].forEach(function (q) {
+            g.push('<g class="gd-station" data-n="' + esc(q[1]) + '">'
+              + '<circle cx="' + q[0][0].toFixed(1) + '" cy="' + q[0][1].toFixed(1) + '" r="' + (built ? 3.4 : 2.8) + '" fill="#fff" stroke="' + col + '" stroke-width="1.8"/>'
+              + '<title>' + esc(q[1]) + (built ? '站 · ' : '站（在建）· ') + esc(l.name) + '</title></g>');
+          });
+        });
+      }
+    }
+    if (!hw && !g.length) return "";
+    return '<g class="gd-transport" pointer-events="auto">' + hw + g.join("") + '</g>';
   }
 
   /* ---------- 界面：地图屏「交通网络」卡片 ---------- */
@@ -609,6 +773,34 @@
           + (lg.delta < 0 ? ('，降 ' + Math.abs(lg.delta) + ' 元/吨') : '') + '）</div>';
       }
     }
+    /* 普通公路网（0.18.56）：逐级路网条数与代表性示例（省→市→县→乡四层） */
+    try {
+      var dcl = (root.HX && HX.drill) ? HX.drill : null;
+      if (dcl && dcl.geoCells) {
+        var cs1 = dcl.geoCells(1, kk) || [];
+        if (cs1.length) {
+          var rn1 = roadNet(1, kk, null, null, null, cs1);
+          var rn2 = null, rn3 = null, rn4 = null, cityNm = cs1[0].t.n, ctyNm = "", townNm = "";
+          var cs2 = dcl.geoCells(2, kk, cityNm) || [];
+          if (cs2.length) {
+            rn2 = roadNet(2, kk, cityNm, null, null, cs2);
+            ctyNm = cs2[0].t.n;
+            var cs3 = dcl.geoCells(3, kk, cityNm, ctyNm) || [];
+            if (cs3.length) {
+              rn3 = roadNet(3, kk, cityNm, ctyNm, null, cs3);
+              townNm = cs3[0].t.n;
+              var cs4 = dcl.geoCells(4, kk, cityNm, ctyNm, townNm) || [];
+              if (cs4.length) rn4 = roadNet(4, kk, cityNm, ctyNm, townNm, cs4);
+            }
+          }
+          html += '<div class="kp-row" style="margin-top:8px"><b>普通公路网</b>：本省高速 <b>' + rn1.cls.expr + '</b> 条 · 国道 <b>' + rn1.cls.nat + '</b> 条 · 省道 <b>' + rn1.cls.prov + '</b> 条'
+            + (rn2 ? ('；' + esc(cityNm) + ' 市域 国道 ' + rn2.cls.nat + ' · 省道 ' + rn2.cls.prov) : '')
+            + (rn3 ? ('；' + esc(ctyNm) + ' 县 县道 ' + rn3.cls.county + ' · 乡道 ' + rn3.cls.town) : '')
+            + (rn4 ? ('；' + esc(townNm) + ' 村道 ' + rn4.cls.vil) : '')
+            + '（地图下钻逐级按颜色绘出，悬停看路号/里程/约需时间；工具栏「公路」可开关该图层）</div>';
+        }
+      }
+    } catch (eR) { }
     html += '</div>';
     return html;
   }
@@ -631,6 +823,15 @@
         T.lines.forEach(function (l) { if (!(l.km > 0)) flags.push("线路缺里程：" + l.id); });
       }
       if (typeof root.SAVE_DEFAULTS !== "undefined" && !("transport" in root.SAVE_DEFAULTS)) flags.push("G.transport 没登记进 SAVE_DEFAULTS");
+      /* 普通公路网（0.18.56）：省层路网非空、每条有路号/名/里程、两次生成一致 */
+      var gd = (root.HX && HX.drill && HX.drill.geoCells) ? HX.drill.geoCells(1, "zhongjing") : [];
+      if (gd && gd.length) {
+        var rn = roadNet(1, "zhongjing", null, null, null, gd), rnB = roadNet(1, "zhongjing", null, null, null, gd);
+        if (!rn.edges.length) flags.push("普通公路网为空");
+        ["expr", "nat", "prov"].forEach(function (cc) { if (!rn.cls[cc]) flags.push("普通公路网缺等级：" + cc); });
+        rn.edges.forEach(function (e) { if (!(e.km > 0) || !/^[GS]\d+$/.test(e.num || "") || !e.name) flags.push("公路缺字段：" + (e.num || "?")); });
+        if (JSON.stringify(rn) !== JSON.stringify(rnB)) flags.push("普通公路网不确定");
+      }
     } catch (e) {
       flags.push("自检异常：" + (e && e.message || e));
     }
@@ -642,6 +843,7 @@
     capId: capId, timeBetween: timeBetween, logiOfGraph: logiOfGraph, recomputeLogi: recomputeLogi,
     attachProject: attachProject, onProjectDone: onProjectDone, lines: lines, yearTick: yearTick,
     mapOverlaySvg: mapOverlaySvg, screenHtml: screenHtml, selfTest: selfTest,
+    roadNet: roadNet, roadSvg: hwSvg, roadCls: CLS_CN, hwOn: true,
     modeName: MODE_N, speed: SPEED, freight: FREIGHT, baseRail: BASE_RAIL, hubs: HUBS
   };
   if (typeof root.hxTransportAttach === "undefined") {
