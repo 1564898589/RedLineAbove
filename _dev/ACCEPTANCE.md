@@ -254,3 +254,14 @@
 **补强复验（2026-12-18 同日）**：
 - `probe-v8policy.mjs` 再跑 **ALL OK**：BOOT 断言 `program.legacyRead.lowDims` 两项、背景含「上届移交存量」、任务含「交接任务」、`deptPlans` 年度计划齐全；Y1 断言 `lastTransmit`（预算>0、项目数≥1、人口、七维目标变化、民生/生态/平安）齐全；LONG/INHERIT 保持全绿；SCREEN `svg=40`、10 卡齐全、无占位、溢出 0。
 - `node _dev/cdp.mjs _dev/shot-v8policy.mjs` 输出 6 张截图至 `_dev/shots/v8policy/`：七维雷达图＋差值卡、任内 GDP/财政收入/人口/债务率走势、八类主题必要度条形图、施政目标环形仪表、预算到位对比＋部门环形分布、中期评估环形分布；实看无挤压（部门分工/国家战略/执政特质已用 span 收拢 flex 子项）。
+
+## 2.10 0.19.0 V9 叙事内核（src/story）
+
+**实现**：`src/story/core.js`（G.story 状态/长期记忆/动态引擎/选择后果/生命节点/家庭/政策评估）、`content.js` + `events_lib.js`（79 个独立事件包，13 类）、`memoir.js`（九章人生纪事屏 + 九类文学结局 + 样式注入）。`_dev/build.mjs` 追加 4 个 story 模块；`index.html` 仅加 `SAVE_DEFAULTS.story:null`、`renderInto` memoir 分支、导航「人生纪事」。详见 `_dev/V9_叙事重构_验收报告.md`（含逐项完成度、遗留问题与版本公告）。
+
+**测试证据**（2026-12-18 实跑）：
+- `probe-v9story.mjs` → ALL OK / 17（79 包/BANNED 0；事件弹窗印章+肖像；纪事/台账/记忆/关系/人物档案；《没有寄出的信》5 选项+后续排期；退休/讣告+npcDie 空缺；对手线 24 月后续；回忆录九章；九类结局注入；存档往返与旧档 ensure；120 月模拟 once 重复 0；控制台 0 错误）。
+- `test-v9integration.mjs` → ALL OK / 5（真实自动对局 5 年/738 步，37 个 V9 包触发，59 纪事/16 台账/22 记忆/1 忏悔，回忆录九章，0 错误）。
+- 回归：`probe-v9assets.mjs` V9ASSETS ALL OK (40)；`test-phase9.mjs` 17/17。
+
+**状态**：核心闭环已完成并测试；旧文案全量重写、17 项政策逐项深度评估、一般 NPC 全人生史、追悼/重逢大图演出列为部分完成/遗留。
