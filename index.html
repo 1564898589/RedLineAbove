@@ -9795,7 +9795,7 @@ function worldName(r,gender){
   }while((_usedNames[n]||nameGuardHit(n))&&t<200);
   _usedNames[n]=1;return n;
 }
-function goalFor(age){return age>=56?"平安到站":age>=48?"再进一步、稳妥落地":"更上一层";}
+function goalFor(age){return age>=56?"平安到站":age>=48?"再挪半步，稳妥落地":"把手上的事做扎实";}
 
 /* 人物档案：一个完整的人，而不是一个名字 */
 function makePerson(r,opt){
@@ -10750,7 +10750,7 @@ var AGENDAS=[
  stake:"改革试点是加分项，但只有真干才能加分。",
  tier:["county","city","prov"], w:8,
  options:[
-  {t:"主动认领、扎实推进",d:"把试点做成样板。",tone:1,
+  {t:"主动认领试点，按期交账",d:"把试点做成能验收的样板。",tone:1,
    fx:{achievement:10,trust:6,competence:3,peers:-3}},
   {t:"稳妥配合、不冒头",d:"跟着走，不出错。",tone:0,
    fx:{achievement:3,trust:1}},
@@ -12944,7 +12944,7 @@ var EVENTS=[
  title:"要不要接改革试点",
  text:"上级拿出一项改革试点，要动既得利益、容错也有限；干成了是大亮点，干砸了要担责。",
  choices:[
-  {t:"主动认领、扎实推进", d:"成了是你的，砸了也是你的", fx:{achievement:[9,12],trust:[5,8]}, fact:{id:"reform",title:"牵头改革试点",detail:"地方改革者",kind:"good",arm:[3,5]}},
+  {t:"主动认领试点，按期交账", d:"成了是你的，砸了也是你的", fx:{achievement:[9,12],trust:[5,8]}, fact:{id:"reform",title:"牵头改革试点",detail:"地方改革者",kind:"good",arm:[3,5]}},
   {t:"稳妥配合、不冒头", d:"活干了，名字不在前头", fx:{achievement:[2,4]}},
   {t:"怕担责、推掉", d:"试点给了别人，别人升了", fx:{trust:[-4,-2]}}]},
 
@@ -32521,7 +32521,7 @@ function promote(d){
       "你交流到"+G.ministry.n+"，任"+role.title+"。\n\n分管领域："+G.ministry.tone
       +"\n所属路线："+trackName(G.track)
       +"\n主责方向："+G.ministry.focus.map(function(k){return statName(k);}).join("、")
-      +"\n\n这些指标既是你的抓手，也是你的成绩单——主责方向的行动效果与考核权重都会明显倾斜。",
+      +"\n\n这些指标既是你要抓的事，也是你交出的成绩单——主责方向的行动效果与考核权重都会明显倾斜。",
       true,function(){if(!G.ended&&!G.queue.length)openBudget();});
   }
   G.history.push({year:G.year,age:G.age,rank:G.rank,title:titleOf(G.rank),place:placeOf(G.rank)});
@@ -46940,8 +46940,8 @@ function schemeLaunchBlock(n){
       : ('startScheme(\''+d.key+'\',\''+n.id+'\')');
     var rate=(d.key==="sow")?'挑一条线':((typeof hxSchemeRateTxt==="function")?hxSchemeRateTxt(pw,n):('成的把握 '+pw+'%'));
     return '<button class="pact launch'+(d.evil?' evil':'')+(d.grave?' grave':'')+(ok?'':' locked')+'" '
-      +(ok?'onclick="'+act+'"':'')
-      +'<div class="pact-top"><span class="pact-name">'+esc(d.name)+'</span>'
+      +(ok?'onclick="'+act+'" ':'')
+      +'><div class="pact-top"><span class="pact-name">'+esc(d.name)+'</span>'
       +'<span class="pact-rate">'+(ok?rate:esc(d.lockShort||"条件不足"))+'</span></div>'
       +'<div class="pact-desc">'+esc(d.desc)+'</div>'
       +(d.grave?'<div class="pact-warn">'+esc(ok?(d.riskTxt||"重罪，后果不可逆"):(d.reqTxt||""))+'</div>':'')
@@ -51753,7 +51753,7 @@ var ERAS=[
   sleep:["env_debt","grievance","fake_docs","kin_business"],
   cue:"土地承诺和项目配套缺少后续核查。部分工程尚未开工，原先的承诺已进入地方账目。"},
  {id:"attract", name:"招商引资", mat:0,
-  thrust:"本届班子以引进资金为主要抓手。准入门槛下调，服务围绕项目设置，本地企业排序靠后。",
+  thrust:"本届班子把引进资金列为头等大事。准入门槛下调，服务围绕项目设置，本地企业排序靠后。",
   praise:["economy","finance"],
   watch:["bribe","collusion","kin_business"],
   sleep:["env_debt","site_risk"],
@@ -52203,7 +52203,7 @@ var POLICY_POOL=[
  {id:"pol_rural", era:["quality","discipline","storm","rigor","longterm","open","poverty","harvest","state"], hl:"rural", name:"乡村振兴示范任务", hand:"那几个示范点",send:"示范的牌子往哪几块挂、钱从哪本账出，这一份先定全国的规矩。",
   text:"上级选定你辖内若干村作为乡村振兴示范点，要求环境整治、产业培育双达标。",
   choices:[
-   {t:"真金白银投入、久久为功", d:"群众得实惠", fx:{livelihood:[7,10],popularity:[4,6],finance:[-3,-2]}},
+   {t:"钱投到村小、卫生院和产业路", d:"不搞花架子，群众得实惠", fx:{livelihood:[7,10],popularity:[4,6],finance:[-3,-2]}},
    {t:"抓几个亮点、以点带面", d:"有面子，里子一般", fx:{livelihood:[2,4],achievement:[2,3]}},
    {t:"把资金堆到门面工程", d:"政绩工程", fx:{achievement:[4,6],livelihood:[1,2]}, fact:{id:"grievance",title:"华而不实的示范点",detail:"资金错配，群众不满",kind:"social",arm:[2,4]}, gate:{fac:"develop"}, cls:"danger"}]},
  {id:"pol_budget", era:["storm","rigor","longterm","audit","longnow"], hl:"thrift", name:"财政过紧日子", hand:"压支出那本账",send:"过紧日子这句话要对全国说：压哪几笔、省下的填哪里，明年报告上见。",
@@ -86748,7 +86748,9 @@ var HX_GD = (function () {
       + '</div>';
     var lifeH = "";
     try { if (HX.npcLife && HX.npcLife.dossierHtml) lifeH = HX.npcLife.dossierHtml(n); } catch (e) {}
-    return html + lifeH + lines.join("");
+    var detailed = "";
+    try { if (HX.dossier && HX.dossier.dossierHtml) detailed = HX.dossier.dossierHtml(n); } catch (e) {}
+    return html + detailed + lifeH + lines.join("");
   }
 
   /* ---------- 年度：地方记忆快照 / 人物档案补全 / 时代政策评述 ---------- */
@@ -87518,6 +87520,43 @@ var HX_GD = (function () {
         v9: { chron: { cat: "斗争", title: "改而不提", text: "整改{NAME}报告所指问题，但未公开其来源。", tags: ["对手", "分寸"], ch: 4 }, mem: { k: "改了", t: "问题改了，但没人知道是谁先捅出来的。", w: 2 } } },
       { t: "认为是刻意找茬，压着不办", d: "这种时候认了，就是示弱。", fx: { reputation: 1, achievement: -1 },
         v9: { chron: { cat: "斗争", title: "压着不办", text: "将{NAME}报告所指问题视为找茬，未予整改。", tags: ["对手", "意气"], ch: 4 }, regret: { text: "{NAME}指出的那些问题，后来果真出了事。", w: 3, tag: "enemy" }, mem: { k: "成见", t: "他把问题摆到了桌面上，你却当成了攻讦。", w: -2 } } }
+    ]
+  });
+  def({
+    id: "v9-politics-reassess", cat: "政治斗争", theme: "office", title: "当初被他拦下的那件事",
+    kicker: "对手 · 重估", cooldown: 44, weight: 1.4,
+    when: function (c) { return years(c) >= 3 && c.active.length > 0; },
+    bind: function (c) {
+      var x = c.close.filter(function (y) { return y.role === "对手"; })[0];
+      var n = x ? x.n : c.active[Math.floor(S.rnd(c.seed + "reassess")() * c.active.length) % c.active.length];
+      if (!n) return null; return { NPC_ID: n.id, NAME: n.name, ROLE: x ? "对手" : "同僚", PLACE: n.place || "原籍" };
+    },
+    text: "整理旧档时，你翻出三年前一份论证材料。落款是{NAME}，标题旁边有你当时用红笔批的四个字：“依据不足”。\n那年会上你当众把他的意见驳了回去，项目还是上了。如今回头看，他担心的配套、资金和后续维护，一条一条都应了。\n他这些年没再提过这件事，见你仍旧点头问好。",
+    choices: [
+      { t: "把材料带到会上，公开承认当初判断有误，请他牵头整改", d: "认一句错，比他背后让你三回更难。", fx: { integrity: 3, competence: 2, peers: 1 },
+        v9: { chron: { cat: "斗争", title: "公开重估", text: "会上公开承认三年前驳{NAME}意见有误，并请其牵头整改。", tags: ["对手", "重估", "担责"], ch: 4 }, mem: { k: "认错", t: "你当众认了当年驳他意见的判断失误，还登门请他牵头整改。", w: 4 }, rel: { like: 6, trust: 8 }, ledger: { type: "decision", title: "重估旧决策", text: "公开重估三年前被{NAME}反对过的项目并请其牵头整改。", tags: ["纳谏", "重估"] } } },
+      { t: "私下请他坐下来听听意见，不在会上公开认错", d: "事情要改，脸面也得留。", fx: { integrity: 1, competence: 1 },
+        v9: { chron: { cat: "斗争", title: "私下请教", text: "私下约谈{NAME}听取对旧事的意见，未在会上公开认错。", tags: ["对手", "私下"], ch: 4 }, mem: { k: "私谈", t: "你关起门来向他讨教，他谈得实在，却没提当年那四个字。", w: 3 }, rel: { like: 2, trust: 3 } } },
+      { t: "只在技术上修修补补，坚持当初上项目的决定", d: "项目已经上了，翻账只会动摇军心。", fx: { achievement: 1, integrity: -2 },
+        v9: { chron: { cat: "斗争", title: "只作技术调整", text: "对旧项目只作技术性修补，未重估当初驳倒{NAME}的判断。", tags: ["对手", "坚持"], ch: 4 }, regret: { text: "{NAME}当年被驳回去的那份意见，后来一条条都应了。", w: 3, tag: "pol" }, mem: { k: "未改", t: "他当年说对了，你却只在技术上打了补丁。", w: -2 }, rel: { trust: -2 } } }
+    ]
+  });
+  def({
+    id: "v9-politics-ally-ask", cat: "政治斗争", theme: "night", title: "盟友递来的一份情况说明",
+    kicker: "盟友 · 交换", cooldown: 40, weight: 1.3,
+    when: function (c) { return years(c) >= 2 && c.close.length > 0; },
+    bind: function (c) {
+      var x = c.close.filter(function (y) { return y.role === "同僚"; })[0] || c.close[0];
+      return { NPC_ID: x.n.id, NAME: x.n.name, ROLE: x.role };
+    },
+    text: "夜里{NAME}登门，手里拿着一份已经拟好的情况说明。他分管的条线上出了笔糊涂账，上级要来核查。\n“就是程序上差了一道手续，钱没进私人兜里。”他把纸推到你面前，“你签个字，帮我把这一关过了，往后你的事我绝无二话。”\n灯下那页纸写得很周全，周全得不像临时赶出来的。",
+    choices: [
+      { t: "把纸推回去，要求他如实向组织说明，自己不作掩饰", d: "盟友不是拿来垫背的，也不该拿来遮丑。", fx: { integrity: 3, peers: -1 },
+        v9: { chron: { cat: "斗争", title: "推回说明", text: "拒绝为{NAME}签情况说明，要求其如实向组织交代。", tags: ["盟友", "规矩"], ch: 4 }, mem: { k: "没签", t: "他把情况说明递到你灯下，你没有签。", w: 2 }, rel: { trust: -2, like: -1 } } },
+      { t: "签了字，把这件事压下来，记下这份人情", d: "拉一把，也许换来一个真正靠得住的人。", fx: { peers: 3, integrity: -4 },
+        v9: { chron: { cat: "斗争", title: "签字担保", text: "为{NAME}签下情况说明，将分管条线糊涂账压下。", tags: ["盟友", "交换"], ch: 4 }, mem: { k: "签了字", t: "你替他签了那张情况说明，他连说了三声谢。", w: 3 }, rel: { like: 6, trust: 4, favor: 3 }, regret: { text: "{NAME}递来的那张情况说明，字是你签的，账却记在了你的名下。", w: 3, tag: "pol" }, ledger: { type: "decision", title: "签字担保盟友", text: "为{NAME}分管条线程序问题签字说明。", tags: ["盟友", "风险"] } } },
+      { t: "不签字，但给他一夜时间自己去补说明、主动交代", d: "既不一同沉下去，也不把人往绝路上逼。", fx: { integrity: 2, competence: 1 },
+        v9: { chron: { cat: "斗争", title: "给一夜时间", text: "拒签情况说明，限{NAME}当夜自行向组织补报如实交代。", tags: ["盟友", "分寸"], ch: 4 }, mem: { k: "一夜", t: "你没签那张纸，只给了他当夜自己去交代的时间。", w: 3 }, rel: { trust: 2, like: 1 } } }
     ]
   });
 })(window);
@@ -89068,6 +89107,252 @@ var HX_GD = (function () {
   };
   HX.npcLife = API;
   try { install(); } catch (e) {}
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+<script data-build="story/dossier.js">
+/* V9 人物完整档案：在既有 NPC 真实字段（trait/persona/faction/focus/bottom/
+   health/probity/risk/terms/goal/mem）之上，补出家庭、性格、派系立场、能力操守与
+   「他对你的真实评价」。家庭成员按 NPC id 与局种子确定性生成并落在 G.story.kin，
+   不消耗世界 RNG、不改 NPC 既有字段；所有内容均为纯 JSON，随存档往返。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  if (HX.dossier) return;
+
+  var SUR = "王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾肖田董袁潘于蒋蔡余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦方白邹孟熊秦邱江尹薛段雷侯龙史陶黎贺顾毛郝龚邵万钱严武戴莫孔向汤";
+  var GIV = "国华建军明伟芳秀英敏静丽强磊军洋勇艳杰娟涛超霞平刚桂兰文辉力鹏华宇浩晨欣怡雨涵子轩嘉怡思远志强海燕春梅玉兰红梅晓东立新";
+  var FOCUS_CN = { economy: "经济", achievement: "政绩", petition: "信访", safety: "安全", livelihood: "民生", popularity: "口碑", environment: "生态", competence: "能力", finance: "财政", audit: "审计", debt: "债务", trust: "上级信任" };
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+  function curG() { return root.G; }
+  function nid(n) { return n && (n.id || n.wid) || ""; }
+  function hash(s) {
+    var h = 2166136261;
+    s = String(s || "");
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rng(seed) {
+    var h = hash(seed);
+    return function () { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; };
+  }
+  function pick(r, arr) { return arr[Math.floor(r() * arr.length) % arr.length]; }
+  function genName(r, surname) {
+    var g = pick(r, ["男", "女"]);
+    var len = r() < 0.6 ? 2 : 1;
+    var name = surname + GIV[Math.floor(r() * GIV.length) % GIV.length];
+    if (len === 2) name += GIV[Math.floor(r() * GIV.length) % GIV.length];
+    return { name: name, gender: g };
+  }
+  function surnameOf(n) {
+    var nm = String((n && n.name) || "");
+    if (!nm) return "王";
+    if (SUR.indexOf(nm[0]) >= 0) return nm[0];
+    return pick(rng(nid(n) + "|sur"), SUR.split(""));
+  }
+  function childLife(age, r) {
+    if (age < 7) return "学龄前，跟着家里";
+    if (age < 13) return "读小学";
+    if (age < 16) return "读初中";
+    if (age < 19) return pick(r, ["读高中", "读中专"]);
+    if (age < 23) return pick(r, ["读大学", "在外地读大专", "刚参加工作"]);
+    if (age < 32) return pick(r, ["在县里上班", "在外地打工，逢年过节回来", "已成家另过", "在省城工作"]);
+    return pick(r, ["在外地安家", "在本地做小生意", "在县里单位上班", "常年在外跑车"]);
+  }
+
+  function ensureKinStore(G) {
+    G = G || curG(); if (!G) return null;
+    if (HX.story && HX.story.ensure) { try { HX.story.ensure(G); } catch (e) {} }
+    var s = G.story || (G.story = {});
+    if (!s.kin) s.kin = {};
+    return s.kin;
+  }
+
+  function kinOf(n, G) {
+    if (!n) return null;
+    G = G || curG();
+    var store = ensureKinStore(G); if (!store) return null;
+    var id = nid(n); if (!id) return null;
+    if (store[id]) return store[id];
+    var age = Math.max(20, +n.age || 45);
+    var r = rng(id + "|kin|" + ((G && G.seed) || 0));
+    var surn = surnameOf(n);
+    var base = { v: 1 };
+    /* 配偶：适婚年龄以上大概率有；年龄相差不超过几岁 */
+    if (age >= 25 && r() < 0.88) {
+      var sp = genName(r, r() < 0.55 ? surn : pick(r, SUR.split("")));
+      var spAge = Math.max(21, age + Math.floor(r() * 9) - 5);
+      var spState = spAge >= 60 ? "退休在家" : (r() < 0.45 ? "在职" : (r() < 0.5 ? "操持家务" : "打零工"));
+      var spHealth = spAge >= 68 && r() < 0.5 ? "身体不大好，常年吃药" : (r() < 0.15 ? "有些慢性病" : "身体尚可");
+      base.spouse = { name: sp.name, age: spAge, status: spState, health: spHealth };
+      /* 子女：随年龄档分布，不凭空造出大龄未婚无米之炊 */
+      var maxAge = age - 23;
+      var want = 0;
+      if (maxAge >= 0) {
+        if (age < 30) want = r() < 0.35 ? 1 : 0;
+        else if (age < 40) want = 1 + (r() < 0.35 ? 1 : 0);
+        else if (age < 55) want = 1 + (r() < 0.55 ? 1 : 0) + (r() < 0.15 ? 1 : 0);
+        else want = r() < 0.8 ? 2 : 1;
+        if (want > 3) want = 3;
+      }
+      var kids = [];
+      for (var i = 0; i < want; i++) {
+        var cAge = Math.max(0, Math.min(maxAge, Math.floor(r() * (maxAge + 1))));
+        var cn = genName(r, n.gender === "女" && i === 0 && r() < 0.2 ? pick(r, SUR.split("")) : surn);
+        kids.push({ name: cn.name, gender: cn.gender, age: cAge, life: childLife(cAge, r) });
+      }
+      kids.sort(function (a, b) { return b.age - a.age; });
+      base.children = kids;
+    } else {
+      base.spouse = null; base.children = [];
+    }
+    /* 父母：年长些的多已送走，年轻的父母尚在老家 */
+    if (age >= 58) base.parents = { alive: false, note: "双亲均已过世" };
+    else if (age >= 46) base.parents = r() < 0.35 ? { alive: true, note: "双亲尚在老家，年事已高，逢年过节回去看看" } : { alive: false, note: "双亲均已过世" };
+    else base.parents = { alive: true, note: r() < 0.5 ? "父母尚在老家，身体硬朗" : "母亲帮着带孩子，父亲还在乡下" };
+    try {
+      var keys = Object.keys(store);
+      if (keys.length > 600) { keys.sort(); for (var k = 0; k < keys.length - 520; k++) delete store[keys[k]]; }
+      store[id] = base;
+    } catch (e) {}
+    return base;
+  }
+
+  function traitText(n) {
+    var p = n.persona || {};
+    var bits = [];
+    if (n.trait) bits.push("性情属" + n.trait);
+    if (p.amb >= 0.62) bits.push("心里有往上走的劲");
+    else if (p.amb <= 0.38) bits.push("不争不抢，守好眼前一摊");
+    if (p.guile >= 0.62) bits.push("话不说透，账算得细");
+    else if (p.guile <= 0.38) bits.push("直来直去，藏不住事");
+    if (p.warm >= 0.62) bits.push("待人热络，肯替人垫一句话");
+    else if (p.warm <= 0.38) bits.push("面上客气，心里有杆秤");
+    if (p.risk >= 0.62) bits.push("遇事敢拍板，也容易冒进");
+    else if (p.risk <= 0.38) bits.push("步子求稳，宁慢不险");
+    return bits.join("；") || "性情未见记载";
+  }
+  function factionText(n) {
+    var fn = "", fd = "";
+    try { if (typeof factionName === "function") fn = factionName(n); } catch (e) {}
+    try { if (typeof factionOf === "function") { var f = factionOf(n); fd = (f && (f.d || f.desc)) || ""; } } catch (e) {}
+    if (!fn && n.faction) fn = n.faction;
+    var focus = [];
+    (n.focus || []).forEach(function (k) { if (FOCUS_CN[k]) focus.push(FOCUS_CN[k]); });
+    var out = "属" + (fn || "务实派") + (focus.length ? "，平时最在意" + focus.join("、") : "");
+    if (fd) out += "。" + fd;
+    var b = null;
+    try { if (typeof bottomOf === "function") b = bottomOf(n); } catch (e) {}
+    out += b ? ("他的底线：" + b.n + "——" + (b.d || "")) : "底线未见明说，要看具体事情。";
+    return out;
+  }
+  function abilityText(n) {
+    var prob = n.probity != null ? n.probity : null;
+    var risk = n.risk != null ? n.risk : null;
+    var lv = n.level != null ? ("层级 " + n.level) : "";
+    var out = [];
+    if (prob != null) out.push(prob >= 0.75 ? "操守上爱惜羽毛，不肯轻易伸手" : (prob >= 0.5 ? "守规矩，但人情往来推不掉" : "手底下不算干净，做事得留个心眼"));
+    if (risk != null) out.push(risk >= 65 ? "出事的风险不小，经不起细查" : (risk >= 40 ? "有些把柄，平时还算收敛" : "底子较稳，查不出大毛病"));
+    if (lv) out.push(lv);
+    return out.join("；") + "。";
+  }
+  function assess(n, G) {
+    G = G || curG();
+    var rel = null;
+    try { if (typeof getRel === "function") rel = getRel(nid(n)); } catch (e) {}
+    if (!rel && G && G.rel) rel = G.rel[nid(n)] || null;
+    var like = rel && rel.like != null ? +rel.like : 0;
+    var trust = rel && rel.trust != null ? +rel.trust : 30;
+    var fear = rel ? (+rel.fear || 0) : 0;
+    var favor = rel ? (+rel.favor || 0) : 0;
+    var mem = (G && G.story && G.story.mem && G.story.mem[nid(n)]) || [];
+    var pos = 0, neg = 0, lastPos = "", lastNeg = "";
+    mem.forEach(function (x) {
+      var k = String(x.k || ""), t = k + " " + String(x.t || "");
+      if (/帮助|支持|提携|护|兑现|承诺|帮|信任|推荐|情/.test(t)) { pos++; if (!lastPos) lastPos = x.t || k; }
+      if (/否定|压|驳|弃|冷|食言|不给|挡|争|反对|批/.test(t)) { neg++; if (!lastNeg) lastNeg = x.t || k; }
+    });
+    var s = [];
+    if (mem.length) s.push("他一共记得你 " + mem.length + " 件事：" + (lastPos ? "念着「" + String(lastPos).slice(0, 26) + "」" : "") + (lastPos && lastNeg ? "，也记着「" : (lastNeg ? "记着「" : "")) + (lastNeg ? String(lastNeg).slice(0, 26) + "」" : "") + "。");
+    else s.push("你和他之间尚未共过什么大事，印象还停在场面上的点头之交。");
+    var band;
+    if (like >= 35 && trust >= 55) band = "打心底认你这个人，背后愿意替你说句公道话。";
+    else if (like >= 12) band = "对你印象不错，工作上是肯配合的。";
+    else if (like <= -35) band = "心里对你有气，只是当差的脸面上不撕破。";
+    else if (like <= -12) band = "对你存着看法，面上过得去，事情上未必尽力。";
+    else band = "说不上亲近也说不上疏远，先看你怎么办事。";
+    if (trust >= 60) band += "信得过你的承诺。";
+    else if (trust <= 20) band += "对你话里的分寸一直留着戒心。";
+    if (fear >= 30) band += "畏惧你手里的权，不敢正面顶。";
+    if (favor >= 15) band += "手里还记着你给的人情。";
+    if (pos > neg + 1) band += "过往几件事上，你站过他。";
+    else if (neg > pos + 1) band += "过往几件事上，你驳过他的面子。";
+    s.push(band);
+    if (n.closeTag) {
+      var map = { boss: "身边人里的老领导", disc: "同路起步的老同事", rival: "一直较着劲的对手", peer: "同僚", staff: "替你办事的人" };
+      if (map[n.closeTag]) s.push("身份：" + map[n.closeTag] + "。");
+    }
+    return { text: s.join(""), like: like, trust: trust, pos: pos, neg: neg, memLen: mem.length };
+  }
+
+  function dossierHtml(n, G) {
+    try {
+      if (!n) return "";
+      G = G || curG();
+      var kin = kinOf(n, G);
+      var fam = "未详";
+      if (kin) {
+        var parts = [];
+        if (kin.spouse) parts.push("配偶 " + kin.spouse.name + "（" + kin.spouse.age + " 岁，" + kin.spouse.status + "，" + kin.spouse.health + "）");
+        else parts.push("身边没有配偶");
+        if (kin.children && kin.children.length) {
+          parts.push("子女 " + kin.children.length + " 人：" + kin.children.map(function (c) { return c.name + "（" + c.age + " 岁，" + c.life + "）"; }).join("、"));
+        } else parts.push("膝下无子女");
+        if (kin.parents) parts.push(kin.parents.note || (kin.parents.alive ? "父母尚在" : "双亲已故"));
+        fam = parts.join("；");
+      }
+      var as = assess(n, G);
+      var html = '<div class="v9-pm-sec v9-dossier"><h4>人物详档</h4>'
+        + '<div class="v9-pm-grid">'
+        + '<div><label>家庭</label>' + esc(fam) + '</div>'
+        + '<div><label>性格</label>' + esc(traitText(n)) + '</div>'
+        + '<div><label>派系</label>' + esc(factionText(n)) + '</div>'
+        + '<div><label>能力与操守</label>' + esc(abilityText(n)) + '</div>'
+        + '<div><label>目标</label>' + esc(n.goal || "守好手里这份差事") + '</div>'
+        + '<div><label>健康</label>' + esc((n.health != null ? (n.health <= 30 ? "身子已不大撑得住" : (n.health <= 55 ? "常年带病，精神尚可" : "康健")) : "未详") + (n.alive === false ? " · 已故" : (n.status === "retire" ? " · 已退休" : (n.status === "removed" ? " · 已去职" : " · 在职")))) + '</div>'
+        + '</div>'
+        + '<p class="v9-pm-bg"><b>他对你的真实评价：</b>' + esc(as.text) + '</p>'
+        + '</div>';
+      return html;
+    } catch (e) { return ""; }
+  }
+
+  function selfTest(G) {
+    G = G || curG();
+    var npcs = (G && G.world && G.world.npcs) || [];
+    var bad = [], checked = 0, withSpouse = 0, withChild = 0;
+    npcs.slice(0, 300).forEach(function (n) {
+      if (!n) return;
+      checked++;
+      var k = kinOf(n, G);
+      if (!k || !k.parents) { bad.push(nid(n)); return; }
+      if (k.spouse) withSpouse++;
+      if (k.children && k.children.length) withChild++;
+      var as = assess(n, G);
+      if (!as || as.text.length < 10) bad.push(nid(n));
+      var h = dossierHtml(n, G);
+      ["家庭", "性格", "派系", "能力与操守", "目标", "健康", "他对你的真实评价"].forEach(function (lb) { if (h.indexOf(lb) < 0) bad.push(nid(n) + ":" + lb); });
+    });
+    var stored = false, plain = false;
+    try {
+      stored = !!(G && G.story && G.story.kin && Object.keys(G.story.kin).length > 0);
+      plain = JSON.stringify({ kin: G.story && G.story.kin }).indexOf("function") < 0;
+    } catch (e) {}
+    return { ok: bad.length === 0 && checked > 0, checked: checked, withSpouse: withSpouse, withChild: withChild, bad: bad.slice(0, 5), stored: stored, plain: plain };
+  }
+
+  HX.dossier = { v: 1, kinOf: kinOf, assess: assess, dossierHtml: dossierHtml, traitText: traitText, factionText: factionText, abilityText: abilityText, selfTest: selfTest };
 })(typeof window !== "undefined" ? window : this);
 
 </script>

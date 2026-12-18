@@ -638,4 +638,41 @@
         v9: { chron: { cat: "斗争", title: "压着不办", text: "将{NAME}报告所指问题视为找茬，未予整改。", tags: ["对手", "意气"], ch: 4 }, regret: { text: "{NAME}指出的那些问题，后来果真出了事。", w: 3, tag: "enemy" }, mem: { k: "成见", t: "他把问题摆到了桌面上，你却当成了攻讦。", w: -2 } } }
     ]
   });
+  def({
+    id: "v9-politics-reassess", cat: "政治斗争", theme: "office", title: "当初被他拦下的那件事",
+    kicker: "对手 · 重估", cooldown: 44, weight: 1.4,
+    when: function (c) { return years(c) >= 3 && c.active.length > 0; },
+    bind: function (c) {
+      var x = c.close.filter(function (y) { return y.role === "对手"; })[0];
+      var n = x ? x.n : c.active[Math.floor(S.rnd(c.seed + "reassess")() * c.active.length) % c.active.length];
+      if (!n) return null; return { NPC_ID: n.id, NAME: n.name, ROLE: x ? "对手" : "同僚", PLACE: n.place || "原籍" };
+    },
+    text: "整理旧档时，你翻出三年前一份论证材料。落款是{NAME}，标题旁边有你当时用红笔批的四个字：“依据不足”。\n那年会上你当众把他的意见驳了回去，项目还是上了。如今回头看，他担心的配套、资金和后续维护，一条一条都应了。\n他这些年没再提过这件事，见你仍旧点头问好。",
+    choices: [
+      { t: "把材料带到会上，公开承认当初判断有误，请他牵头整改", d: "认一句错，比他背后让你三回更难。", fx: { integrity: 3, competence: 2, peers: 1 },
+        v9: { chron: { cat: "斗争", title: "公开重估", text: "会上公开承认三年前驳{NAME}意见有误，并请其牵头整改。", tags: ["对手", "重估", "担责"], ch: 4 }, mem: { k: "认错", t: "你当众认了当年驳他意见的判断失误，还登门请他牵头整改。", w: 4 }, rel: { like: 6, trust: 8 }, ledger: { type: "decision", title: "重估旧决策", text: "公开重估三年前被{NAME}反对过的项目并请其牵头整改。", tags: ["纳谏", "重估"] } } },
+      { t: "私下请他坐下来听听意见，不在会上公开认错", d: "事情要改，脸面也得留。", fx: { integrity: 1, competence: 1 },
+        v9: { chron: { cat: "斗争", title: "私下请教", text: "私下约谈{NAME}听取对旧事的意见，未在会上公开认错。", tags: ["对手", "私下"], ch: 4 }, mem: { k: "私谈", t: "你关起门来向他讨教，他谈得实在，却没提当年那四个字。", w: 3 }, rel: { like: 2, trust: 3 } } },
+      { t: "只在技术上修修补补，坚持当初上项目的决定", d: "项目已经上了，翻账只会动摇军心。", fx: { achievement: 1, integrity: -2 },
+        v9: { chron: { cat: "斗争", title: "只作技术调整", text: "对旧项目只作技术性修补，未重估当初驳倒{NAME}的判断。", tags: ["对手", "坚持"], ch: 4 }, regret: { text: "{NAME}当年被驳回去的那份意见，后来一条条都应了。", w: 3, tag: "pol" }, mem: { k: "未改", t: "他当年说对了，你却只在技术上打了补丁。", w: -2 }, rel: { trust: -2 } } }
+    ]
+  });
+  def({
+    id: "v9-politics-ally-ask", cat: "政治斗争", theme: "night", title: "盟友递来的一份情况说明",
+    kicker: "盟友 · 交换", cooldown: 40, weight: 1.3,
+    when: function (c) { return years(c) >= 2 && c.close.length > 0; },
+    bind: function (c) {
+      var x = c.close.filter(function (y) { return y.role === "同僚"; })[0] || c.close[0];
+      return { NPC_ID: x.n.id, NAME: x.n.name, ROLE: x.role };
+    },
+    text: "夜里{NAME}登门，手里拿着一份已经拟好的情况说明。他分管的条线上出了笔糊涂账，上级要来核查。\n“就是程序上差了一道手续，钱没进私人兜里。”他把纸推到你面前，“你签个字，帮我把这一关过了，往后你的事我绝无二话。”\n灯下那页纸写得很周全，周全得不像临时赶出来的。",
+    choices: [
+      { t: "把纸推回去，要求他如实向组织说明，自己不作掩饰", d: "盟友不是拿来垫背的，也不该拿来遮丑。", fx: { integrity: 3, peers: -1 },
+        v9: { chron: { cat: "斗争", title: "推回说明", text: "拒绝为{NAME}签情况说明，要求其如实向组织交代。", tags: ["盟友", "规矩"], ch: 4 }, mem: { k: "没签", t: "他把情况说明递到你灯下，你没有签。", w: 2 }, rel: { trust: -2, like: -1 } } },
+      { t: "签了字，把这件事压下来，记下这份人情", d: "拉一把，也许换来一个真正靠得住的人。", fx: { peers: 3, integrity: -4 },
+        v9: { chron: { cat: "斗争", title: "签字担保", text: "为{NAME}签下情况说明，将分管条线糊涂账压下。", tags: ["盟友", "交换"], ch: 4 }, mem: { k: "签了字", t: "你替他签了那张情况说明，他连说了三声谢。", w: 3 }, rel: { like: 6, trust: 4, favor: 3 }, regret: { text: "{NAME}递来的那张情况说明，字是你签的，账却记在了你的名下。", w: 3, tag: "pol" }, ledger: { type: "decision", title: "签字担保盟友", text: "为{NAME}分管条线程序问题签字说明。", tags: ["盟友", "风险"] } } },
+      { t: "不签字，但给他一夜时间自己去补说明、主动交代", d: "既不一同沉下去，也不把人往绝路上逼。", fx: { integrity: 2, competence: 1 },
+        v9: { chron: { cat: "斗争", title: "给一夜时间", text: "拒签情况说明，限{NAME}当夜自行向组织补报如实交代。", tags: ["盟友", "分寸"], ch: 4 }, mem: { k: "一夜", t: "你没签那张纸，只给了他当夜自己去交代的时间。", w: 3 }, rel: { trust: 2, like: 1 } } }
+    ]
+  });
 })(window);

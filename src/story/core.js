@@ -572,7 +572,9 @@
       + '</div>';
     var lifeH = "";
     try { if (HX.npcLife && HX.npcLife.dossierHtml) lifeH = HX.npcLife.dossierHtml(n); } catch (e) {}
-    return html + lifeH + lines.join("");
+    var detailed = "";
+    try { if (HX.dossier && HX.dossier.dossierHtml) detailed = HX.dossier.dossierHtml(n); } catch (e) {}
+    return html + detailed + lifeH + lines.join("");
   }
 
   /* ---------- 年度：地方记忆快照 / 人物档案补全 / 时代政策评述 ---------- */
