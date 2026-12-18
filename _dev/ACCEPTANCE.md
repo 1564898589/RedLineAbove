@@ -268,7 +268,7 @@
 
 ## 2.11 0.19.1 V9 遗留补齐（政策深度 / NPC 履历 / 场景演出）
 
-- 实现：`src/politics/policy_depth.js`（`HX.polDepth`，20 项政策模板八维评估，真实数据来自 `G.policy`，落 `G.policy.depth`）；`src/story/npc_life.js`（`HX.npcLife`，NPC 生年—求学—入职—历任—健康—审查—退休—去世紧凑履历，入人物档案）；`core.js` 退休节奏（每年≤1、不连续年份）与追悼/重逢专属大图；`memoir.js` 政策深度折叠区与样式；`build.mjs` 20 模块。
-- 测试：`probe-v9supp.mjs` ALL OK / 10；回归 `probe-v9story` 17/17、`test-v9integration` 5/5、`probe-v9assets` 40 OK、`test-phase9` 17/17。截图 `shot-v9supp-policy.png`、`shot-v9supp-funeral.png`、`shot-v9supp-reunion.png`。
+- 实现：`src/politics/policy_depth.js`（`HX.polDepth`，20 项政策模板八维评估，真实数据来自 `G.policy`，落 `G.policy.depth`，v2 宿主落 `S.pol.depth`）；`src/story/npc_life.js`（`HX.npcLife`，NPC 生年—求学—入职—历任—健康—审查—退休—去世紧凑履历，入人物档案）；`core.js` 退休节奏（每年≤1、不连续年份）与追悼/重逢专属大图；`memoir.js` 政策深度折叠区与样式；`build.mjs` 20 模块。
+- 测试：`probe-v9supp.mjs` ALL OK / 11（含 v2 S.pol 14 主题适配）；回归 `probe-v9story` 17/17、`test-v9integration` 5/5、`probe-v9assets` 40 OK、`test-phase9` 17/17。截图 `shot-v9supp-policy.png`、`shot-v9supp-funeral.png`、`shot-v9supp-reunion.png`。
 - 状态：已完成（旧有 8 万行旧文案逐句重写仍为部分完成，如实保留）。
 

@@ -138,6 +138,26 @@ export default async function (page) {
   ok("reunion event renders dedicated reunion banner with portrait", reu.has && reu.stamp === '重逢' && reu.img && reu.txt > 60, reu);
   await page.eval("(function(){for(var i=0;i<10&&G.queue&&G.queue.length;i++){try{choose(0);}catch(e){}}return true;})()");
 
+  /* 7) v2 宿主政策适配：S.pol 14 主题，落 S.pol.depth */
+  const v2 = await page.eval(`(function(){
+    if(!HX.polDepth)return {err:'no polDepth'};
+    var S={day:365*3+1,sat:55,policy:{welfare:0.26,investRate:0.58,adminSave:0.16},nat:{grp:105,pop:1},pol:{
+      term:{no:1,startYear:2027,endYear:2032,title:'2027—2032 年国家发展纲要'},
+      guides:[{no:1,themes:['infra','edu']}],
+      factions:[{k:'dev',name:'发展建设',influence:32.5},{k:'welfare',name:'民生保障',influence:27}],
+      policies:[
+        {id:'P01',k:'infra',name:'基础设施攻坚',lean:'dev',desc:'交通、市政、水利等重大项目集中建设',stage:'evaluate',startYear:2027,stageYear:2029,age:2,renews:0,score:72,note:'',evals:[{year:2029,score:72,text:'经济增速 4.2%，群众满意度变化 1.5'}]},
+        {id:'P02',k:'edu',name:'教育优质均衡',lean:'welfare',desc:'扩大学位供给、改善乡村学校条件',stage:'adopt',startYear:2028,stageYear:2028,age:1,renews:0,score:null,note:'',evals:[]}
+      ]
+    }};
+    var d=HX.polDepth.refresh(S), st=HX.polDepth.selfTest(S), its=HX.polDepth.items(S);
+    var inf=d.items.infra, edu=d.items.edu, care=d.items.care;
+    return {ok:st.ok,total:st.total,implemented:st.implemented,items:its.length,
+      stored:!!(S.pol.depth&&S.pol.depth.items&&Object.keys(S.pol.depth.items).length===14),plain:JSON.stringify(S.pol.depth).indexOf('function')<0,
+      infraScore:inf.score,infraVerdict:inf.verdict,infraData:inf.dataImpact,infraDiff:inf.execDiff,
+      eduStage:edu.status,careUnimpl:care.status,careImpl:care.implemented};
+  })()`);
+  ok("v2 S.pol: 14 themes depth with real stage/score/factions & plain JSON", v2.ok && v2.total === 14 && v2.items === 14 && v2.implemented === 2 && v2.stored && v2.plain && v2.infraScore === 72 && /满意度 55/.test(v2.infraData || '') && /影响力 32\.5/.test(v2.infraDiff || '') && v2.careUnimpl === '未立项' && v2.careImpl === false, v2);
   ok("no console/runtime errors", page.errors.length === 0, page.errors.slice(0, 4));
   console.log(out.join("\n"));
   const fails = out.filter((x) => x.startsWith("FAIL"));

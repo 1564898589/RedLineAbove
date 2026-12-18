@@ -169,6 +169,36 @@
     }
   };
 
+  /* v2（hongxzs_v2）政策体系：14 类施政主题，政策状态存 S.pol；同一套评估维度换用该体系的真实字段。
+     主仓无 HX.pol 时此表仍可独立工作（用于探针与宿主降级）。 */
+  var V2_THEMES = {
+    infra: { k: "infra", name: "基础设施攻坚", lean: "dev" }, park: { k: "park", name: "产业园区建设", lean: "dev" },
+    invest: { k: "invest", name: "招商引资提质", lean: "dev" }, edu: { k: "edu", name: "教育优质均衡", lean: "welfare" },
+    health: { k: "health", name: "基层医疗补短", lean: "welfare" }, care: { k: "care", name: "养老托育扩面", lean: "welfare" },
+    fiscal: { k: "fiscal", name: "财政收支提质", lean: "fiscal" }, debt: { k: "debt", name: "债务风险化解", lean: "fiscal" },
+    biz: { k: "biz", name: "营商环境优化", lean: "reform" }, digital: { k: "digital", name: "数字政务提效", lean: "reform" },
+    soe: { k: "soe", name: "国有企业改革深化", lean: "reform" }, rural: { k: "rural", name: "乡村振兴示范", lean: "welfare" },
+    eco: { k: "eco", name: "生态治理攻坚", lean: "reform" }, talent: { k: "talent", name: "人才引育留用", lean: "dev" }
+  };
+  var V2_LIFE = { proposal: "研议提出", trial: "试点试行", adopt: "全面实施", evaluate: "中期评估", renew: "续期深化", sunset: "调整退出" };
+  var V2_LEAN = { dev: "发展建设", welfare: "民生保障", fiscal: "稳健财政", reform: "改革创新" };
+  var V2DOC = {
+    infra: { debate: "基建拉增长最快，也最容易被质疑铺摊子、增隐性债务；争的是先修桥还是先补管网。", win: "建筑与建材行业、沿线县市、通勤群众", lose: "背债的县级财政、被挤占的民生支出", short: "投资与用工立竿见影，当期增长数字好看。", long: "路通桥通若引来产业就是厚家底；若车流稀少，养护费与利息将成多年负担。", legacy: "后世走过那座桥的人很少知道是谁拍的板，账本上却记得这笔钱是谁借的。" },
+    park: { debate: "园区能聚产业，也怕圈地晒太阳；争论在财政先垫基建还是等企业自带厂房。", win: "入园制造企业、园区周边就业的年轻人", lose: "被征地的近郊农户、被挤占的其他支出", short: "标准厂房与配套电力开工，固投数字先起。", long: "若招来真实链条，三五年后税基变厚；若只挂招牌，空置厂房与维护费留给下任。", legacy: "后世看园区晚上亮几盏灯，就知道这项政策是实干还是做样子。" },
+    invest: { debate: "招商引资见效快，争的是给土地还是给税收优惠，以及引来的项目会不会水土不服。", win: "外来投资企业、本地配套小厂、新增就业者", lose: "没有议价能力的中小商户、被让利透支的财政", short: "签约与开工消息密集，协议投资额先冲高。", long: "真落地的项目会带来税源与产业链；只签不落的框架协议会在几年后露馅。", legacy: "后世核算招商成果，只认厂房里开没开工，不认当年的签约仪式。" },
+    edu: { debate: "教育投入是共识，争的是钱先给城区名校还是先补乡村薄弱校。", win: "乡村学龄儿童、基层教师、职教学生", lose: "短期内看不到政绩反馈的任期、被调剂的短期项目", short: "校舍与实训基地开工，只见投入不见产出。", long: "十数年后人手素质与产业适配会替这一届说话。", legacy: "后世往往不记得剪彩，只记得哪一届把村小漏雨的屋顶修好了。" },
+    health: { debate: "县域医共体方向无争议，分歧在编制与薪酬谁出、设备进了门有没有人会用。", win: "乡镇居民、慢性病患者、基层医护", lose: "虹吸病人的城市三甲、配套紧张的县财政", short: "卫生院设备到位，群众看病先少跑一段路。", long: "基层首诊立起来后，医保支出与因病致贫会下降；人才不留则设备吃灰。", legacy: "后人看乡镇卫生院夜里还有没有值班医生，不看墙上有没有新牌子。" },
+    care: { debate: "养老托育是刚需，争的是政府直接办还是补贴社会力量，运营亏损由谁兜底。", win: "双职工家庭、年轻父母、社区老年居民、照护从业者", lose: "承担长期运营补贴的县区财政", short: "社区站点开工，预约排队现象先缓解一部分。", long: "服务网络成形后家庭照护负担下降；只建不管则空置与高收费并存。", legacy: "后世看年轻父母下班能不能按时接孩子，独居老人有没有人上门。" },
+    fiscal: { debate: "培育税源与压减支出孰轻孰重，会上分歧最大；也争着要不要动部门手里的项目钱。", win: "长期财政健康、后任主政者、纳税企业", lose: "依赖转移支付与项目补贴的乡镇、被压缩的经费单位", short: "压一般性支出，部门叫苦，财政账面先好看一点。", long: "收支结构理顺则抗风险能力增强；只压支出不培育税源，公共服务会慢慢缺位。", legacy: "后世翻财政账，看的是钱花得有没有名堂，不是年底结余好不好看。" },
+    debt: { debate: "化债力度之争：一派要趁早挤脓包，一派担心抽走项目资金导致增长失速。", win: "长期财政健康、后任、持有地方债的金融机构", lose: "在建项目承包商、依赖项目补贴的县市、短期增长", short: "新增项目压减、资金腾挪还债，投资与增速短期承压。", long: "债务率降下来，未来才能腾出钱办民生；只展期不追责，风险只是往后挪。", legacy: "后世记得谁在任上把利息压住了，也记得谁把雷留到了下一届。" },
+    biz: { debate: "优化营商环境方向一致，分歧在于部门肯不肯放审批权、数据肯不肯共享。", win: "办事企业、创业者、外来投资者", lose: "被削权的审批部门、被压缩的基层临时岗", short: "窗口合并、材料精简，办事时长先缩短。", long: "制度性交易成本降下来会成为长期竞争力；只改牌子不改流程则照旧多跑腿。", legacy: "后世评价这项改革，看办一件事跑几个门，不看墙上挂了几块牌子。" },
+    digital: { debate: "数字政务能提效，也怕变成多头填表、数字留痕；争的是数据归谁管、基层减负还是加码。", win: "需要线上办事的群众企业、被减表的基层窗口", lose: "靠数据垄断掌握权力的部门、不会用智能机的老人", short: "系统上线、事项网办率提高，基层同时要学多套新平台。", long: "数据真正打通后行政成本长期下降；若只建系统不并流程，指尖形式主义会反噬。", legacy: "后世看群众一件事能不能一次办成，不看大厅里摆了几块智慧大屏。" },
+    soe: { debate: "国企改革触及利益最深：一派主张重组减亏，一派担心失业与国有资产流失。", win: "有竞争力的国资业务板块、债权人、地方财政", lose: "被重组企业的冗员、依赖补贴与垄断资源的旧业务", short: "重组与清退启动，职工安置与债务处置压力集中显现。", long: "机制理顺后国资收益反哺财政；只换牌子则亏损照旧。", legacy: "后世翻国资账，看那些企业自己能不能活，不是换过几任董事长。" },
+    rural: { debate: "乡村振兴投入大、见效慢，争的是先修路饮水还是先搞产业，示范村与普通村怎么分钱。", win: "农村居民、种养大户、返乡创业青年", lose: "被集中资源打造示范村挤占的普通村、短期财政", short: "道路、饮水与人居环境项目开工，村容先起变化。", long: "基础设施与产业留人，乡村才不至于空心；只刷墙造景，几年后照样衰败。", legacy: "后世看村里还有没有年轻人回来，看自来水通不通，不看示范牌坊多高。" },
+    eco: { debate: "环保指标与增长目标常打架：一派要关停整改，一派主张给企业过渡期与技术资金。", win: "沿河沿湖居民、绿色产业、生态旅游从业者", lose: "被限产整改的纳税大户、依赖高污染企业的乡镇就业", short: "整改令下，局部税收与就业承压，水质空气数据先改善。", long: "生态底线守住后绿色产业才能进来；一刀切断了生计则会积压反弹与信访。", legacy: "后世看这条河清不清，就能猜出那一届环保是真干还是走过场。" },
+    talent: { debate: "引才投入回报慢，争的是给安家费还是给平台与岗位，以及本地培养与外部引进如何平衡。", win: "高层次人才、高新技术企业、青年创业团队", lose: "短期看不到成果的政绩考核、被挤占的普惠经费", short: "人才公寓与项目资助落地，引进数字先上升。", long: "人才与平台沉淀后产业创新能力增强；只给钱不给舞台，引来的人会再走。", legacy: "后世评人才政策，看十年后有没有一项产业是当初引进的人撑起来的。" }
+  };
+
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
   function fin(v, d) { v = +v; return isFinite(v) ? v : (d || 0); }
   function absY(G) { return ((G && G.startYear) || 2000) + (((G && G.year) || 1) - 1); }
@@ -290,33 +320,106 @@
     return G.policy;
   }
 
-  function refresh(G) {
-    G = G || root.G;
-    if (!G) return null;
+  function isV2(x) {
+    return !!(x && x.pol && Array.isArray(x.pol.policies));
+  }
+  function v2Themes(S) {
+    var th = (HX.pol && HX.pol.THEMES) ? HX.pol.THEMES : V2_THEMES;
+    return Object.keys(th).map(function (k) { return { k: k, name: th[k].name || k, lean: th[k].lean || "", desc: th[k].desc || "" }; });
+  }
+  function v2Latest(S, k) {
+    var list = (S.pol.policies || []).filter(function (p) { return p && p.k === k; });
+    if (!list.length) return null;
+    list.sort(function (a, b) { return (fin(b.startYear, 0) - fin(a.startYear, 0)) || (fin(b.age, 0) - fin(a.age, 0)); });
+    return list[0];
+  }
+  function v2Year(S) {
+    try { if (root.HX && HX.util && typeof HX.util.yearOf === "function" && S.day != null) return HX.util.yearOf(S.day); } catch (e) {}
+    return (S.pol && S.pol.term && S.pol.term.endYear) ? S.pol.term.endYear : 0;
+  }
+  function buildV2One(S, th) {
+    var d = V2DOC[th.k] || {};
+    var p = v2Latest(S, th.k);
+    var base = { tplId: th.k, key: th.k, name: th.name, theme: th.lean || "", dept: V2_LEAN[th.lean] || "政务院", y: v2Year(S),
+      background: (th.desc || (p && p.desc) || "") + "（v2 施政主题：" + (V2_LEAN[th.lean] || th.lean || "综合") + "）",
+      debate: d.debate || "文件内外对节奏与代价有不同看法。", win: d.win || "", lose: d.lose || "" };
+    if (!p) {
+      base.status = "未立项"; base.stage = ""; base.implemented = false;
+      base.execDiff = "全国尚未就这一主题立项，无阶段记录。";
+      base.dataImpact = "尚未立项，无评估得分与实施年限。";
+      base.groupReaction = "尚未进入公众视野；相关群体只在讨论中提及。";
+      base.shortTerm = "未启动，无当期影响。"; base.longTerm = "未实施，无长期后果。";
+      base.legacy = "未及实施，史志只留下议题名称。";
+      return base;
+    }
+    var evs = p.evals || [], lastEv = evs.length ? evs[evs.length - 1] : null;
+    var sc = (p.score != null) ? fin(p.score, 0) : (lastEv && lastEv.score != null ? fin(lastEv.score, 0) : null);
+    var prog = sc != null ? clamp(sc / 100, 0, 1) : (p.stage === "sunset" ? 0.2 : (p.stage === "proposal" ? 0.1 : (p.stage === "trial" ? 0.35 : 0.5)));
+    var stCn = V2_LIFE[p.stage] || p.stage || "在办";
+    var leanName = V2_LEAN[p.lean] || p.lean || "";
+    var fac = (S.pol.factions || []).filter(function (f) { return f.k === p.lean; })[0] || null;
+    var inGuide = false;
+    try { var g = (S.pol.guides || []).filter(function (x) { return x.no === S.pol.term.no; })[0] || (S.pol.guides || [])[(S.pol.guides || []).length - 1]; inGuide = !!(g && (g.themes || []).indexOf(th.k) >= 0); } catch (e) {}
+    base.implemented = true; base.status = stCn; base.stage = p.stage || ""; base.outcome = p.stage === "sunset" ? "调整退出" : "";
+    base.verdict = sc != null ? (sc >= 70 ? "成效显著" : (sc >= 58 ? "总体平稳" : "成效不足")) : "尚未评估";
+    base.progress = prog; base.score = sc; base.years = fin(p.age, 0); base.exec = sc != null ? clamp(sc / 100, 0, 1) : 0;
+    base.renews = fin(p.renews, 0); base.byPlayer = !!p.byPlayer;
+    base.execDiff = "全国统一实施（v2 口径：施政主题「" + th.name + "」属" + leanName + "倾向"
+      + (fac ? "，该倾向影响力 " + fac.influence : "") + "）；本期纲要" + (inGuide ? "列为重点方向" : "未列重点方向")
+      + "；阶段：" + stCn + "，续期 " + fin(p.renews, 0) + " 次。";
+    base.dataImpact = "起步 " + fin(p.startYear, 0) + " 年，实施 " + fin(p.age, 0) + " 年；"
+      + (sc != null ? ("中期评估 " + sc + " 分（" + base.verdict + "）" + (lastEv && lastEv.text ? "：" + lastEv.text : "")) : "尚未到中期评估，暂无评分")
+      + "；全国满意度 " + (S.sat != null ? fin(S.sat, 0) : "—") + "，宏观政策参数 民生投入 " + (S.policy && S.policy.welfare != null ? S.policy.welfare : "—")
+      + " / 投资强度 " + (S.policy && S.policy.investRate != null ? S.policy.investRate : "—") + " / 支出压减 " + (S.policy && S.policy.adminSave != null ? S.policy.adminSave : "—") + "。";
+    if (p.stage === "sunset") base.groupReaction = "受益群体失望，认为政策半途而止；" + (d.lose || "承担成本者") + "则松了口气。";
+    else if (sc != null && sc >= 70) base.groupReaction = "受益群体评价偏正面：" + (d.win || "群众") + "先感到便利；" + (d.lose || "承担成本者") + "仍有怨言但声势较弱。";
+    else if (p.stage === "proposal" || (sc != null && sc < 58)) base.groupReaction = "受益群体觉得雷声大雨点小；" + (d.lose || "成本承担者") + "的不满更直接。";
+    else base.groupReaction = "受益群体与承担成本者各有说法：" + (d.win || "受益者") + "认为方向对，进度慢；" + (d.lose || "承担者") + "担心代价被低估。";
+    base.shortTerm = (d.short || "项目启动，投入先行。") + " 实际：处于" + stCn + "阶段，实施 " + fin(p.age, 0) + " 年。";
+    base.longTerm = (d.long || "效果需数年方显。") + " 现状：" + (p.stage === "sunset" ? "已调整退出（" + (sc != null ? sc + " 分" : "未评估") + "）。" : ("仍在" + stCn + (sc != null ? "，评估 " + sc + " 分" : "，尚未到评估期") + "，须留待后任检验。"));
+    base.legacy = (d.legacy || "后世自有公论。") + (p.stage === "sunset" ? "半途而止，后任提起时多带几分惋惜或庆幸。" : (sc != null && sc >= 70 ? "评估记录为成效显著，后来者多半沿用其框架。" : "真正的评价要等这一届把账交出去。"));
+    return base;
+  }
+  function refresh(S) {
+    var x = S || root.G;
+    if (!x) return null;
+    if (isV2(x)) {
+      try {
+        var arr = {}, done = 0;
+        v2Themes(x).forEach(function (th) { var it = buildV2One(x, th); arr[th.k] = it; if (it.implemented) done++; });
+        x.pol.depth = { v: 1, y: v2Year(x), total: Object.keys(arr).length, implemented: done, items: arr };
+        return x.pol.depth;
+      } catch (e) { return null; }
+    }
     try {
-      var P = ensureStore(G);
-      var snap = (HX.policy && typeof HX.policy.snapshot === "function") ? HX.policy.snapshot(G) : null;
-      var items = {}, done = 0;
+      var P = ensureStore(x);
+      var snap = (HX.policy && typeof HX.policy.snapshot === "function") ? HX.policy.snapshot(x) : null;
+      var items = {}, done2 = 0;
       templates().forEach(function (tpl) {
-        var it = buildOne(G, tpl, snap);
+        var it = buildOne(x, tpl, snap);
         items[tpl.id] = it;
-        if (it.implemented) done++;
+        if (it.implemented) done2++;
       });
-      P.depth = { v: 1, y: absY(G), total: templates().length, implemented: done, items: items };
+      P.depth = { v: 1, y: absY(x), total: templates().length, implemented: done2, items: items };
       return P.depth;
     } catch (e) { return null; }
   }
 
   function ensureDepth(G) {
-    G = G || root.G;
     if (!G) return null;
+    if (isV2(G)) {
+      if (!G.pol.depth || !G.pol.depth.items || G.pol.depth.v !== 1) return refresh(G);
+      return G.pol.depth;
+    }
     if (!G.policy || !G.policy.depth || !G.policy.depth.items || G.policy.depth.v !== 1) return refresh(G);
     return G.policy.depth;
   }
 
   function items(G) {
+    G = G || root.G;
     var d = ensureDepth(G);
     if (!d) return [];
+    if (isV2(G)) return v2Themes(G).map(function (th) { return d.items[th.k]; }).filter(Boolean);
     return templates().map(function (t) { return d.items[t.id]; }).filter(Boolean);
   }
 
@@ -327,8 +430,9 @@
 
   function selfTest(G) {
     G = G || root.G;
-    var tpls = templates(), its = items(G), bad = [];
-    if (tpls.length < 17) bad.push("政策模板不足 17 项：" + tpls.length);
+    var v2 = isV2(G);
+    var tpls = v2 ? v2Themes(G) : templates(), its = items(G), bad = [];
+    if (tpls.length < (v2 ? 14 : 17)) bad.push("政策模板不足：" + tpls.length);
     if (its.length !== tpls.length) bad.push("深度评估条目与模板不一致：" + its.length + "/" + tpls.length);
     its.forEach(function (it) {
       ["background", "debate", "execDiff", "dataImpact", "groupReaction", "shortTerm", "longTerm", "legacy"].forEach(function (k) {
@@ -358,7 +462,7 @@
 
   var API = {
     v: 1, refresh: refresh, ensure: ensureDepth, items: items, get: get,
-    selfTest: selfTest, itemsHtml: itemsHtml, DOC: DOC, templates: templates
+    selfTest: selfTest, itemsHtml: itemsHtml, DOC: DOC, V2DOC: V2DOC, templates: templates, isV2: isV2
   };
   HX.polDepth = API;
   HX.policyDepth = API;
@@ -367,8 +471,19 @@
   function install() {
     if (API._installed) return;
     API._installed = true;
-    var S = HX.story;
-    if (S && typeof S.polDepthRefresh === "function") { try { S.polDepthRefresh(); } catch (e) {} }
+    /* v2 宿主：包装 HX.pol.yearTick，在每年政策推进后刷新 S.pol.depth */
+    try {
+      if (HX.pol && typeof HX.pol.yearTick === "function" && !HX.pol.yearTick._depthWrapped) {
+        var origY = HX.pol.yearTick;
+        var wy = function (S, W) {
+          var r = origY.apply(this, arguments);
+          try { if (isV2(S)) refresh(S); } catch (e) {}
+          return r;
+        };
+        wy._depthWrapped = true; wy._depthOrig = origY;
+        HX.pol.yearTick = wy;
+      }
+    } catch (e) {}
   }
   API.install = install;
   try { install(); } catch (e) {}
