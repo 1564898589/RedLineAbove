@@ -21,6 +21,8 @@ const MODULES = [
   "world/transport.js",
   "world/admin.js",
   "economy/economy.js",
+  "world/policy.js",
+  "economy/macro.js",
   "world/dynamics.js",
   "events/chains.js",
   "ui/scenes.js",

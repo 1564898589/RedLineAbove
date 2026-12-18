@@ -30,6 +30,7 @@
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function fin(v, d) { return (v === undefined || v === null || isNaN(v)) ? d : v; }
+  function aliveEnt(en) { return !!en && (!en.status || en.status === "active"); }
   function hashStr(s) { var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
   function rngFrom(s) {
     // 与游戏一致的 mulberry32 语义；若外部传入 mulberry32 优先用外部
@@ -89,7 +90,7 @@
     var favor = (en.favor && fin(en.favor.until, 0) >= fin(year, 0)) ? en.favor : null;
     var ageRamp = en.age < 3 ? (1.05 + en.age * 0.06) : (en.age < 9 ? 1.05 : 1.0);
     var market = 0.9 + econFactor * 0.2;           // 省经济活力带来的市场系数
-    var risk = clamp(en.risk + (r() - 0.55) * 8 + fin(cl.risk, 0) + fin(indCl.risk, 0), 0, 100);
+    var risk = clamp(en.risk + (r() - 0.55) * 8 + fin(cl.risk, 0) + fin(indCl.risk, 0) + fin(en.supplyRisk, 0), 0, 100);
     if (favor) risk -= fin(favor.riskCut, 0);
 
     // 营收按阶段与市场变化
@@ -98,6 +99,7 @@
     if (en.stage === "declining") growth -= 0.08;
     if (risk > 70) growth -= 0.10;
     growth += fin(cl.grow, 0) + fin(indCl.grow, 0);
+    growth += fin(en.tradeShock, 0) + fin(en.supplyCut, 0);
     if (favor) growth += fin(favor.grow, 0);
     en.revenue = Math.max(0, Math.round(en.revenue * (1 + growth)));
     /* 承建的工程：政府工地上的钱进了这家企业的账（HX.dyn 每年结算一次） */
@@ -305,7 +307,7 @@
     var prow = W.prov.list.filter(function (x) { return !x.isNation && x.name === (provName || ""); })[0];
     var city = W.city && W.city.list ? W.city.list.filter(function (x) { return x.name === cityName; })[0] : null;
     var ents = ((prow && prow.enterprises) || []).filter(function (en) { return en.city === cityName; });
-    var alive = ents.filter(function (en) { return en.status !== "bankrupt"; });
+    var alive = ents.filter(aliveEnt);
     var emp = 0, tax = 0, rev = 0;
     alive.forEach(function (en) { emp += en.employees; tax += en.tax || 0; rev += en.revenue; });
     return { name: cityName, city: city || null, fiscal: city && city.ledger ? city.ledger : null,
@@ -333,7 +335,7 @@
       var prevRev = fin(ledger.enterpriseOutput, 0), prevEmp = fin(ledger.sectorEmployment, 0);
       var sumTax = 0, sumPay = 0, sumEmp = 0, sumRev = 0, sumProfit = 0, invest = 0, alive = 0, activeCount = 0, bankruptNow = 0;
       e.enterprises.forEach(function (en) {
-        if (en.status === "bankrupt") return;
+        if (!aliveEnt(en)) return;
         activeCount++;
         var ind = INDUSTRY.filter(function (x) { return x.k === en.industry; })[0] || INDUSTRY[0];
         var out = tickEnterprise(en, ind, r, econFactor, climate, year);
@@ -435,7 +437,7 @@
     if (!W || !W.prov || !W.prov.list) return null;
     var e = W.prov.list.filter(function (x) { return !x.isNation && x.name === provName; })[0];
     if (!e) return null;
-    var ents = (e.enterprises || []).filter(function (x) { return x.status !== "bankrupt"; });
+    var ents = (e.enterprises || []).filter(aliveEnt);
     var byStage = {}; STAGES.forEach(function (s) { byStage[s] = 0; });
     var empTotal = 0, taxTotal = 0;
     ents.forEach(function (en) { byStage[en.stage] = (byStage[en.stage] || 0) + 1; empTotal += en.employees; taxTotal += (en.tax || 0); });

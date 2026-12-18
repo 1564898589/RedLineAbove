@@ -143,3 +143,39 @@
 
 - `GAME_VERSION` / `GAME_BUILD` / `PATCHNOTES` 位于 index.html 约 42917 行起；每次改动在 `PATCHNOTES` 头部追加一版。
 - 0.18.50「真地图下钻」、0.18.51「看图识地」、0.18.52「交通成网」、0.18.53「岁有其像」、0.18.54「舆图详绘」、0.18.55「全量村级」为 V8/V9 阶段版本；0.18.49「政务运行」、0.18.48「清风桌面」对应 V8-3/V8-2。
+
+## 八、0.19.0 时代政策（2026-12-18）
+
+### 8.1 模块与挂载
+- 新模块 `src/world/policy.js`（ES5 IIFE，约 1120 行，`window.HX.policy`），`_dev/build.mjs` 将其排在 `economy/economy.js` 之后、`economy/macro.js` 之前；构建 14 模块 810.9 KB，`index.html` 5.37 MB。
+- 挂载点：`startGame` 尾部 `HX.policy.boot(G)`；`continueGame` `HX.policy.ensure(G)`；`yearEnd` 在 `settleHandovers()` 后 `HX.policy.tick(G, reports)`，在换届块内 `HX.policy.termHook(G, reports)`；`renderInto` 分派 `G.screen==="policy"` → `HX.policy.screenHtml()`；`navbarHtml` 新增「时代政策」入口；`SAVE_DEFAULTS.policy` 入默认表；`HX_DEBUG.policy()` 自检；`GAME_VERSION=0.19.0` / `GAME_BUILD=2026-12-18`；PATCHNOTES 头部追加 0.19.0 公告。
+
+### 8.2 数据结构 `G.policy`
+`{v:1, terms:[], policies:{}, order:[], log:[], ops:[], history:[], lastYear:0, seq:0}`
+- `terms[]`：`id/idx/startYear/endYear/absStart/absEnd/entryYear/partialEntry/leader/members/accession/themes/themeScores/policies/inherit/midReview/summary/createdAt`；
+  - `leader`：`leaderProfile`（style/traits/label/bias/budgetCapShare/adjustThreshold/inheritTolerance/members）；
+  - `accession`：全国加权快照（y/absY/gdp/pop/debt/rev/exp/dims/ents/entAlive/debtRatio/growth/popGrowth）；
+  - `themes`：从 8 主题 `THEMES` 按真实条件打分取前 3（growth/livelihood/infra/green/safety/reform/open/aging），每项含 why/need/benefit/cost/risk/duration/exit；
+  - `program`：title/background/tasks/philosophy/strategy/goals/depts/fiscal/projects/stageGoals/risks；
+  - `midReview`：第 3 年结算后生成（goalAvg/budgetExec/issues/adjustments/policyRows/verdict）；`summary`：期末 verdict/achievements/shortfalls/legacy/impact/policies/继承。
+- `policies[id]`：`id/name/tplId/themeId/dept/lead/via/termIdx/lag/dur/stage/budgetAlloc/spent/costs/goals/records/yearLog/regional/metrics/effectFromYear/outcome/adjustCount/pause/inherit/result/lastEval`；
+  - `regional[省名]`：`status/reason/exec/spend/alloc/budgetFit/execBonus/allocMul/intensity/feedback/lastFbYear/lastPlanYear/lastAdjYear/plan`；
+  - `goals[]`：基准/目标/额外增量/`baseYear/planYears/trend`，按“剔除自然趋势后的超额”计进度（GDP 趋势 6%/年，七维趋势按维度基准 1.35–2.98 分/年；债务率按相对接任压降上限 0.85 计）。
+- 20 个政策模板 `TPL`（含滞后 lag 1–4 年、部门、风险、冲突、关联、项目、收益/代价），8 个主题 `THEMES`。
+
+### 8.3 年度 tick 与幂等
+- `P.lastYear===G.year` 直接返回；活跃政策按省份分配计划（人口×需求系数×预算力度×强度）、受省财政收入 7.5% 上限约束；结合财政质量、债务率、执行力、±5% 噪声与玩家反馈加成，判定 complete/partial/delayed/adjusted/paused/pending，原因字符串带真实数字；
+- 支出写入 `row.ledger.queueSpend`（随后由 `fiscalOf` 计入支出并清零，Y1 断言政策支出合计与省 queueSpend 合计精确相等）；
+- `p.age>p.lag` 才设 `effectFromYear=G.year`（=createdYear+lag+1），按 `0.55+0.45*(age-lag)/(dur-lag)` ramp 与执行率、冲突系数作用到七维/人口/GDP/债务；玩家所在省另按 0.45 系数写 `G.local`；
+- 失败规则：连续低执行按领导者调整阈值转调整，二次不达标或容忍度低则暂停；`age>=dur && 达成且全部目标达成` 才提前收官；
+- 第 3 年届中评估（问题/调整/结论）；期末 `closeTerm` 形成总结与遗留问题；换届 `openTerm` 对上届未完结政策逐项决定 continue/adjust/pause/terminate 并写回上届 `summary.impact`。
+
+### 8.4 玩家参与
+- 权限按 `ROLES[G.rank].tier` 映射 5 级（乡镇县区/地市/省/部委/国家），`OP_REQ`：feedback1、localPlan2、adjustProv3、proposeAdjust/proposeNew4、pause/terminate/resume5；越级返回「权限不足：…」并写 ops；合法操作写记录并影响区域执行参数或政策阶段。
+
+### 8.5 界面
+- 十块：本届总览（接任底账/领导特质/主题/接续/历史）、时代主题（8 主题分与 why）、施政目标（超额进度条/目标）、政策清单（届次 tab/查看）、政策详情（背景/目标/预算/收益代价/调整退出/关联冲突/生命周期记录/省级执行/操作按钮/未解锁说明/归档提示）、区域执行地图（SVG 省域按状态着色+图例+原因列表+选省明细）、预算执行（财政容量/承诺占比/政策表/部门分工/项目）、风险、中期评估、政策档案（历届切换/任期总结/长期影响/政策结果表）。
+
+### 8.6 测试索引
+- `_dev/probe-v8policy.mjs`（10 组）：BOOT/DET/SCREEN/OPS/Y1/LONG/ARCH/Y7/MIG/INHERIT 全 OK。
+- 回归：smoke 27/27、probe-v8macro/admin/transport/village/road ALL OK、test-phase10 14/14、test-phase12 7/7。

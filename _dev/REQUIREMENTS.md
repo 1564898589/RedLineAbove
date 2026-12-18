@@ -10,7 +10,7 @@
 > 严禁「基本完成 / 大致完成 / 后续优化 / 已有雏形 / 暂时实现 / 理论上支持」等模糊说法。
 > 没有测试记录支撑的不标「验收通过」。
 >
-> 最后更新：2026-12-18（版本 0.18.55「全量村级」）
+> 最后更新：2026-12-18（版本 0.19.0「时代政策」；19 章新总控口径见 `docs/MASTER_REQUIREMENTS.md`，本表为旧 V10 逐条清单）
 
 ## 一、需求来源索引
 
@@ -64,7 +64,7 @@
 
 | 编号 | 名称 | 原始要求 | 具体功能 | 依赖 | 实现方案 | 验收标准 | 状态 | 代码/文件 | 测试结果 |
 |---|---|---|---|---|---|---|---|---|---|
-| REQ-B01 | 逻辑与展示分离 | 核心逻辑与 UI 展示分离 | 模块放 src/，UI 归 index.html | — | 12 个模块内联构建 | 规则逻辑不写进渲染函数 | 部分完成 | `_dev/build.mjs`、src/* | 构建 11 模块 562.6 KB |
+| REQ-B01 | 逻辑与展示分离 | 核心逻辑与 UI 展示分离 | 模块放 src/，UI 归 index.html | — | 14 个模块内联构建（含 village/policy/macro 等） | 规则逻辑不写进渲染函数 | 部分完成 | `_dev/build.mjs`、src/* | 构建 14 模块 810.9 KB，index 5.37 MB |
 | REQ-B02 | 地图渲染与模拟分离 | 地图渲染与世界模拟分离 | map/drill 与 economy/dynamics 分模块 | — | src/world/map.js、drill.js | 地图模块不写经济状态 | 验收通过 | src/world/map.js、src/world/drill.js | probe-v8map OK |
 | REQ-B03 | 人物行为与叙事分离 | 人物行为与叙事文本分离 | 行为在 dynamics，文本在事件/模板 | — | dynamics.js＋事件文本 | 改文本不改行为 | 部分完成 | src/world/dynamics.js、src/events/chains.js | 代码审查 |
 | REQ-B04 | 统一财政经济人口企业关系 | 统一数据关系 | 省账本/企业/人口共用同一数据结构 | 世界状态 | HX.economy 统一数据 | 同一数据源被各屏读取 | 验收通过 | src/economy/economy.js | test-economy 16/16 |
@@ -146,7 +146,7 @@
 | REQ-M03 | 地图·缩放 | 缩放操作 | 按钮缩放 1×–4×、滚轮朝光标缩放、倍率显示、复位 | 地图引擎 | map.js zoom / wheel | 缩放改 transform，标注反缩放 | 验收通过 | src/world/map.js、src/world/drill.js | probe-v8map 断言 2–3；probe-v8drill 工具条 |
 | REQ-M04 | 地图·拖动 | 拖动平移 | 指针按住拖动平移（下钻图与全国图） | 地图引擎 | pointer down/move/up | 拖动改视图坐标 | 验收通过 | src/world/map.js、src/world/drill.js | probe-v8map 断言 4；probe-v8drill |
 | REQ-M05 | 地图·下钻 | 国→省→市→县→乡镇逐层下钻与返回 | 点击/下钻/面包屑返回 | 区划 | mapSel {k,d,city,county,town} | 每层可下钻可返回，上级在册 | 验收通过 | src/world/drill.js、index.html | probe-v8drill ALL OK、probe-v8map 断言 7、shot-v8drill |
-| REQ-M06 | 地图·道路 | 道路要素（地图上道路网络） | 道路网络节点-边并上图 | 交通网络 | 交通网络普通/快速公路边（省内放射＋省际干道），参与 Dijkstra 通行时间与物流成本；省级下钻叠加在建/已建公路工程；0.18.55 村层已有通村道路里程/硬化率（HX.village.roads） | 道路连城乡镇并影响通行 | 部分完成 | src/world/transport.js（buildBase 公路边、mapOverlaySvg）、src/world/village.js | probe-v8transport ALL OK；普通公路网未单独成图层绘制（图上 `.gd-road` 为示意），待 REQ-M06 下一版 |
+| REQ-M06 | 地图·道路 | 道路要素（地图上道路网络） | 六等级普通公路网（高速/国道/省道/县道/乡道/村道）逐级下钻绘制＋路号牌＋公路图层开关＋地图屏统计 | 交通网络 | 0.18.56 普通公路网图层（HX.transport 公路生成与 drill 逐级绘制），保留 Dijkstra 干道与工程叠加 | 道路连城乡镇并影响通行，六等级可开关可统计 | 验收通过 | src/world/transport.js、src/world/drill.js、index.html | probe-v8road 10 组 ALL OK |
 | REQ-M07 | 地图·铁路 | 铁路/高铁线路与车站在地图上 | 铁路线路、车站、在建设/运营显示 | 交通网络、项目 | `transport.js`：BASE_RAIL 既有干线（棕虚线）＋线路列表（已建实线/在建虚线）＋两端 `.gd-station` 车站 | 项目建成后线路与车站上图 | 验收通过 | src/world/transport.js、src/world/drill.js、index.html | probe-v8transport：LINE 立项挂线（gd-transport＋building）、CHAIN 竣工通车（gd-tline built＋gd-station）、UI 面板与叠加 ALL OK；shot-v8transport OVERLAY lines 3/built 1/stations 2 |
 | REQ-M08 | 地图·河流 | 河流显示与走向 | 河流 36 条绘制，随缩放 | 自然地理 | geo_base 河流折线＋map.js 层；下钻图水系恒宽描边（vector-effect non-scaling-stroke） | 河流在图上可见 | 验收通过 | src/data/geo_base.js、src/world/map.js、src/world/drill.js | probe-v8map 断言 1（河流 36）；probe-v8drill ELEM（rivNS 河流 72 条恒宽） |
 | REQ-M09 | 地图·城市标记 | 城市/省会/城关标记 | 省会标记、城关标记、你在这里 | 区划 | map.js/drill.js 标注层；0.18.54 分级城标＋贪心避让（邻格标注/城标/比例尺/指北针/图框） | 标注随层级出现且不跑位 | 验收通过 | src/world/drill.js、src/world/map.js | probe-v8drill ELEM（11 标注互不重叠 mx 0、不压指北针/比例尺 ovN 0/ovS 0、缩放后字号不胀）；shot-v8drill |

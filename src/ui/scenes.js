@@ -411,6 +411,11 @@
       ["老板", owner],
       ["成立年数", (en.age || 0) + " 年"]
     ];
+    var fSh = Math.round(en.foreignShare || 0);
+    var ownTxt = en.ownership === "foreign" ? ("外资 · " + (en.foreignFrom || "境外资本") + "持股 " + fSh + "%")
+      : en.ownership === "jv" ? ("合资 · 外资持股 " + fSh + "%") : "内资";
+    var acts = (en.corpActions || []).slice(-4).reverse();
+    var supTxt = (en.supplyCut && en.supplyCut < 0) ? ("受上游断供拖累（下年营收约 " + Math.round(en.supplyCut * 100) + "%）") : "供应链正常";
     var top = (typeof root.screenTop === "function")
       ? root.screenTop(en.name, (en.industryName || "") + " · " + (en.city || en.prov || ""), '<button class="icon-btn" onclick="HX.assets.closeEnt()">返回</button>')
       : '<div class="screen-top"><h2>' + E(en.name) + '</h2></div>';
@@ -421,6 +426,23 @@
       + '<div class="ent-grid">' + rows.map(function (r) {
         return '<div class="ent-cell"><span>' + E(r[0]) + '</span><b>' + E(r[1]) + '</b></div>';
       }).join("") + '</div></div></div>'
+      + '<div class="card"><div class="card-h"><h2>资本 · 贸易 · 定位</h2><span class="tagline">' + E(ownTxt) + '</span></div><div class="card-b">'
+      + '<div class="ent-grid">'
+      + '<div class="ent-cell"><span>所有制</span><b>' + E(ownTxt) + '</b></div>'
+      + '<div class="ent-cell"><span>外资持股</span><b>' + fSh + '%</b></div>'
+      + '<div class="ent-cell"><span>本年出口</span><b>' + Math.round(en.exports || 0) + ' 万</b></div>'
+      + '<div class="ent-cell"><span>出口占比</span><b>' + Math.round((en.exportShare || 0) * 100) + '%</b></div>'
+      + '<div class="ent-cell"><span>供应链</span><b>' + E(supTxt) + '</b></div>'
+      + '<div class="ent-cell"><span>子公司</span><b>' + ((en.subsidiaries || []).length) + ' 家</b></div>'
+      + '</div>'
+      + (acts.length ? '<div class="stat-help" style="margin-top:8px">' + acts.map(function (a) { return E((a.year || "") + " 年 · " + (a.note || a.type)); }).join("<br>") + '</div>' : "")
+      + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">'
+      + '<button class="btn ghost" onclick="macroLocateEnt(\'' + E(en.id || "") + '\')">在地图上定位注册地</button>'
+      + '<button class="btn ghost" onclick="macroEntAct(\'fdi\',\'' + E(en.id || "") + '\')">引进外资</button>'
+      + '<button class="btn ghost" onclick="macroEntAct(\'jv\',\'' + E(en.id || "") + '\')">推动合资</button>'
+      + '<button class="btn ghost" onclick="macroEntAct(\'mna\',\'' + E(en.id || "") + '\')">实施并购</button>'
+      + '<button class="btn ghost" onclick="macroEntAct(\'divest\',\'' + E(en.id || "") + '\')">有序撤资</button>'
+      + '</div></div></div>'
       + '<div class="card"><div class="card-h"><h2>沿革</h2></div><div class="card-b">'
       + entHistory(en).map(function (l) { return '<div class="ent-hist">' + l + '</div>'; }).join("")
       + '</div></div>'
