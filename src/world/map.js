@@ -2155,6 +2155,14 @@ function mapNationalTable(){
   return gdpSorted.map(function(x,i){
     var be=jurisRowOf("prov",x.n);
     var tag=x.k===G.home?' <span class="pill b">你的省</span>':'';
+    /* 企业 / 自给率读省域行同一套数据（与「企业」「财政」图层同源），没有行时留白不编数 */
+    var row=mpProvRow(x.k),m=row||{};
+    var ents=row?((m.enterprises||[]).filter(function(e){return e&&e.status==="active";})).length:null;
+    var led=m.ledger||{},rev=Number(led.revenue)||0,exp=Number(led.expenditure)||0;
+    var self=(row&&exp>0)?Math.round(rev/exp*100):null;
+    var rkTxt=(be&&be.rank)?("第 "+be.rank+" 名"):"—";
+    var d=(be&&be.prevRank>0&&be.rank)?(be.prevRank-be.rank):0;
+    var chg=d>0?('<span class="rk-chg up">↑'+d+'</span>'):(d<0?('<span class="rk-chg down">↓'+(-d)+'</span>'):'<span class="rk-chg flat">—</span>');
     return '<tr class="'+(G.mapSel&&G.mapSel.k===x.k?"me":"")+'">'
       +'<td class="rk-no'+(i<3?" top":"")+'">'+(i+1)+'</td>'
       +'<td><div class="rk-name">'+esc(x.n)+tag
@@ -2162,8 +2170,11 @@ function mapNationalTable(){
       +'<div class="rk-chief">省会 '+esc(x.cap)+' · '+esc(x.dir)+'部</div></td>'
       +'<td class="rk-gdp">'+esc(fmtGdp(regionGdp(x.k)))+'</td>'
       +'<td class="rk-pop">'+esc(fmtPop(regionPop(x.k)))+'</td>'
+      +'<td class="rk-ent">'+(ents===null?'—':(ents+' 家'))+'</td>'
       +'<td class="rk-fac">'+hxProvFacCount(x.k)+' 处</td>'
+      +'<td class="rk-fisc">'+(self===null?'—':(self+'%'))+'</td>'
       +'<td class="rk-score">'+(be?be.total:"—")+'</td>'
+      +'<td class="rk-rk">'+rkTxt+' '+chg+'</td>'
       +'<td><button class="btn ghost" onclick="mapPick(\''+x.k+'\')">进去看</button></td>'
       +'</tr>';
   }).join("");

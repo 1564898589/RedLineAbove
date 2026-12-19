@@ -810,6 +810,8 @@ table.rank tr:last-child td{border-bottom:none;}
 .rk-name{font-weight:600; color:var(--navy); white-space:nowrap;}
 .rk-chief{font-size:11px; color:var(--ink-3);}
 .rk-score{font-variant-numeric:tabular-nums; font-weight:700; color:var(--navy);}
+.rk-ent,.rk-fisc{font-variant-numeric:tabular-nums; color:var(--ink-2);}
+.rk-rk{font-size:11.5px; color:var(--ink-2); font-variant-numeric:tabular-nums; white-space:nowrap;}
 .rk-chg{font-size:11px; font-variant-numeric:tabular-nums; width:52px;}
 .rk-chg.up{color:var(--pine);} .rk-chg.down{color:var(--seal);} .rk-chg.flat{color:var(--ink-3);}
 .rk-mini{display:flex; gap:3px; align-items:flex-end; height:20px;}
@@ -44186,6 +44188,7 @@ var PATCHNOTES=[
       "派系跨派回响：跨派联动次年，按当时选择的态度再落一张三选一后续事件卡——「走近之后，联名成了惯例」（联名固定／只批这一件／当面挑明）、「划清界限之后，下面的人开始站队」（按分工办事／写进流程／叫来各让一步）、「两边都留了余地之后，来问你的口风」（事情过去就过去／透话还能合作／各管一摊）；结果写「回响」台账并三年内微调该对合流指数（ally +0.04／split −0.04），同步编发《公共评论》评论稿并进入地图派系动向提示条。",
       "修复政策屏「区域执行地图」：原先按 32 省旧布局框（坐标超出 680×470）画方块，省份互相重叠且右侧、下方被裁掉；现改为按真实省域多边形（与全国地图同一份省界几何）着色并标省名，画幅取底图 960×1034，选中省份加粗描边，悬停看状态与执行率；同时完成 390px 移动端 14 屏逐屏溢出检测（政策、经济、推演、干部档案、会议文件、现场直播、居民家庭、编年史、回忆录、派系、国际、指挥中心、历史年表、新闻），除可横向滚动的表格与滚动快讯外无裁切。",
       "报道页地名直达地图：稿件「地点」行命中真实省名或省会名时变为可点链接，正文下方新增「相关地区」栏（取 related.regions 与地点，去重列出省份胶囊），点地名切到全国地图并进入该省，看这一省的图层、家底与督查提示；认不出的地名保持纯文字，不做猜测。",
+      "全国地图「GDP / 人口 排行」表加厚：新增「企业」（在营企业数）、「自给率」（财政收入／支出）两列，与省域行、「企业」「财政」图层同源；「综合分」旁新增「位次」列，显示省域评估名次及较上年的升降（↑／↓／—）。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -49356,8 +49359,8 @@ function mapScreenHtml(){
       +((window.HX&&HX.transport&&HX.transport.screenHtml)?HX.transport.screenHtml(s):"")
       +'<div class="map-note">'+esc(GEO_NOTE)+'</div>'
       +'<div class="sec-t" style="margin-top:18px">全国 GDP / 人口 排行</div>'
-      +'<div class="rank-wrap"><table class="rank"><thead><tr>'
-      +'<th>名次</th><th>省级区域</th><th>GDP</th><th>人口</th><th>设施</th><th>综合分</th><th></th>'
+      +'<div class="rank-wrap"><table class="rank" style="min-width:840px"><thead><tr>'
+      +'<th>名次</th><th>省级区域</th><th>GDP</th><th>人口</th><th>企业</th><th>设施</th><th>自给率</th><th>综合分</th><th>位次</th><th></th>'
       +'</tr></thead><tbody>'+mapNationalTable()+'</tbody></table></div>';
   }else{
     /* V8-1b：省/市/区县/乡镇全层真底图下钻（HX.drill）；模块缺席时退回旧砖排图 */
@@ -80756,6 +80759,14 @@ function mapNationalTable(){
   return gdpSorted.map(function(x,i){
     var be=jurisRowOf("prov",x.n);
     var tag=x.k===G.home?' <span class="pill b">你的省</span>':'';
+    /* 企业 / 自给率读省域行同一套数据（与「企业」「财政」图层同源），没有行时留白不编数 */
+    var row=mpProvRow(x.k),m=row||{};
+    var ents=row?((m.enterprises||[]).filter(function(e){return e&&e.status==="active";})).length:null;
+    var led=m.ledger||{},rev=Number(led.revenue)||0,exp=Number(led.expenditure)||0;
+    var self=(row&&exp>0)?Math.round(rev/exp*100):null;
+    var rkTxt=(be&&be.rank)?("第 "+be.rank+" 名"):"—";
+    var d=(be&&be.prevRank>0&&be.rank)?(be.prevRank-be.rank):0;
+    var chg=d>0?('<span class="rk-chg up">↑'+d+'</span>'):(d<0?('<span class="rk-chg down">↓'+(-d)+'</span>'):'<span class="rk-chg flat">—</span>');
     return '<tr class="'+(G.mapSel&&G.mapSel.k===x.k?"me":"")+'">'
       +'<td class="rk-no'+(i<3?" top":"")+'">'+(i+1)+'</td>'
       +'<td><div class="rk-name">'+esc(x.n)+tag
@@ -80763,8 +80774,11 @@ function mapNationalTable(){
       +'<div class="rk-chief">省会 '+esc(x.cap)+' · '+esc(x.dir)+'部</div></td>'
       +'<td class="rk-gdp">'+esc(fmtGdp(regionGdp(x.k)))+'</td>'
       +'<td class="rk-pop">'+esc(fmtPop(regionPop(x.k)))+'</td>'
+      +'<td class="rk-ent">'+(ents===null?'—':(ents+' 家'))+'</td>'
       +'<td class="rk-fac">'+hxProvFacCount(x.k)+' 处</td>'
+      +'<td class="rk-fisc">'+(self===null?'—':(self+'%'))+'</td>'
       +'<td class="rk-score">'+(be?be.total:"—")+'</td>'
+      +'<td class="rk-rk">'+rkTxt+' '+chg+'</td>'
       +'<td><button class="btn ghost" onclick="mapPick(\''+x.k+'\')">进去看</button></td>'
       +'</tr>';
   }).join("");
