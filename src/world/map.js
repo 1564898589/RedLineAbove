@@ -980,7 +980,7 @@ var MP_TGT=null,MP_ANIM=null,_mpHoverK=null,_mpLastPt=null,_mpDiveLock=0,_mpWhee
 var MP_LAYERS=[
   {k:"econ",n:"经济"},{k:"pop",n:"人口"},{k:"terrain",n:"地形"},{k:"res",n:"资源"},{k:"fac",n:"设施"},
   {k:"fiscal",n:"财政"},{k:"ent",n:"企业"},{k:"proj",n:"项目"},{k:"road",n:"公路"},
-  {k:"rail",n:"铁路"},{k:"policy",n:"政策"},{k:"eco",n:"生态"},{k:"live",n:"民生"},{k:"watch",n:"督查"}
+  {k:"rail",n:"铁路"},{k:"policy",n:"政策"},{k:"eco",n:"生态"},{k:"live",n:"民生"},{k:"safe",n:"平安"},{k:"watch",n:"督查"}
 ];
 var _mpLayer="econ",_mpDrag=null,_mpNoClick=0,MP_ENTRY=false,_mpPtrs={},_mpPinch=null;
 function mpGeom(){return (typeof GEO_BASE!=="undefined"&&GEO_BASE)||{W:960,H:1034,polys:[],provs:[],rivers:[],lakes:[]};}
@@ -1356,12 +1356,13 @@ function mpLayerMetric(k,layer){
     return {n:ins*2+done,title:"专项督查 在查 "+ins+" 项 · 已通报 "+done+" 项",
       note:"底色越深 · 专项督查事项越多"};
   }
-  if(layer==="eco"||layer==="live"){
-    var key=layer==="eco"?"environment":"livelihood";
+  if(layer==="eco"||layer==="live"||layer==="safe"){
+    var key=layer==="eco"?"environment":(layer==="live"?"livelihood":"safety");
     var v=(row&&row.dims&&row.dims[key]!==undefined)?Number(row.dims[key]):null;
     if(v===null||isNaN(v))v=null;
-    return {n:v===null?0:v,title:(v===null?"暂无年度评估数据":(layer==="eco"?"生态环境":"民生保障")+" "+Math.round(v)+" 分"),
-      note:layer==="eco"?"底色越深 · 生态环境评分越高":"底色越深 · 民生保障评分越高"};
+    var lnm=layer==="eco"?"生态环境":(layer==="live"?"民生保障":"平安建设");
+    return {n:v===null?0:v,title:(v===null?"暂无年度评估数据":lnm+" "+Math.round(v)+" 分"),
+      note:"底色越深 · "+lnm+"评分越高"};
   }
   return {n:0,title:"",note:""};
 }
@@ -1378,6 +1379,7 @@ function mpLayScale(v,mode){
   if(mode==="policy")return v>=0.8?"#7e9a8a":(v>=0.6?"#9ab5a2":(v>=0.4?"#bfcdb2":(v>=0.2?"#d8d6b9":"#e7dfcc")));
   if(mode==="eco")return v>=68?"#79957a":(v>=58?"#9db090":(v>=48?"#c0c7a4":(v>=38?"#d9d5b8":"#e5dfcc")));
   if(mode==="live")return v>=68?"#8a9a7e":(v>=58?"#aab59b":(v>=48?"#c8c9ae":(v>=38?"#ddd6bd":"#e6dfcd")));
+  if(mode==="safe")return v>=68?"#7b8a97":(v>=58?"#98a7b3":(v>=48?"#bac4cc":(v>=38?"#d5d8d9":"#e5e3da")));
   if(mode==="watch")return v>=4?"#b58a6a":(v>=2?"#cfa98a":(v>=1?"#e0c6ac":"#ece3d4"));
   return "#e4dfca";
 }
@@ -1446,6 +1448,8 @@ function mpLayLegend(layer){
     arr=[{c:"#79957a",t:"≥68 分"},{c:"#9db090",t:"58–67"},{c:"#c0c7a4",t:"48–57"},{c:"#d9d5b8",t:"38–47"},{c:"#e5dfcc",t:"<38"}];
   } else if(layer==="live"){
     arr=[{c:"#8a9a7e",t:"≥68 分"},{c:"#aab59b",t:"58–67"},{c:"#c8c9ae",t:"48–57"},{c:"#ddd6bd",t:"38–47"},{c:"#e6dfcd",t:"<38"}];
+  } else if(layer==="safe"){
+    arr=[{c:"#7b8a97",t:"≥68 分"},{c:"#98a7b3",t:"58–67"},{c:"#bac4cc",t:"48–57"},{c:"#d5d8d9",t:"38–47"},{c:"#e5e3da",t:"<38"}];
   } else if(layer==="watch"){
     arr=[{c:"#b58a6a",t:"≥4 项"},{c:"#cfa98a",t:"2–3 项"},{c:"#e0c6ac",t:"1 项"},{c:"#ece3d4",t:"无"}];
   }
