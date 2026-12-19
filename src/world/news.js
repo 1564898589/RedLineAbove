@@ -820,7 +820,7 @@
   }
 
   /* 年度年报用：督办台账这一年办了多少事（写入 reports，供年度报告与考核材料引用） */
-  function watchYearNote(G, year) {
+  function watchYearNote(G, year, doneOnly) {
     try {
       var N = G && G.news;
       if (!N || !N.watch || !N.watch.length) return "";
@@ -833,6 +833,7 @@
         if (w.status !== "closed") open++;
       });
       var curOpen = year === cur ? open : 0;
+      if (doneOnly && !listed && !closed && !insp) return "";
       if (!listed && !closed && !insp && !curOpen) return "";
       var txt = "督办台账：本年列入 " + listed + " 项";
       if (insp) txt += "、转专项督查 " + insp + " 项";
@@ -865,10 +866,19 @@
     } catch (e) {
       N.lastYear = year;
     } finally { N._ticking = false; }
-    if (reports && reports.push) {
-      reports.push("新闻中心本年编发 " + N.items.filter(function (x) { return x.year === year; }).length + " 条稿件。");
-      var yn = watchYearNote(G, year);
-      if (yn) reports.push(yn);
+    if (reports && reports.push) reports.push("新闻中心本年编发 " + N.items.filter(function (x) { return x.year === year; }).length + " 条稿件。");
+    var yn = watchYearNote(G, year), ynGz = watchYearNote(G, year, true);
+    if (yn) {
+      if (reports && reports.push) reports.push(yn);
+      /* 年度公报（邸报）也记一笔（仅当年有列入/督查/办结时）；次年由 genGazette 编成新闻稿 */
+      try {
+        if (ynGz && typeof root.pushGazette === "function") {
+          var gzTitle = "年度督办台账办理情况通报";
+          if (!(typeof root.gzSeen === "function" && root.gzSeen(gzTitle))) {
+            root.pushGazette("notice", gzTitle, ynGz, { year: year, month: 12 });
+          }
+        }
+      } catch (eGz) { }
     }
   }
 
