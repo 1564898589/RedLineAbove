@@ -44138,6 +44138,7 @@ var PATCHNOTES=[
       "督办 → 专项督查闭环（新闻→政策→省域联动）：督办台账内可「转专项督查」（耗 6 精力），按报道主题识别督查重点（生态环境／平安建设／民生保障／财政质量／经济活力／治理压力）并定位报道涉及省域，对相关省份的对应评估维度做一次真实修正（+3／-3／+2，封顶 0–100），同时编发「专项督查组进驻」稿并挂进原稿后续发展；督查中事项两个月后由月度钩子自动发出「专项督查通报」（整改完成率 70%–94%，按主题衔接在施政策写入正文）并办结，给口碑、信任、政绩与能力奖励（每项一次），也可提前手工办结；报道页与督办台账均显示督查中状态、督查重点、涉及地区与督查稿／通报入口。",
       "督查通报 → 政策衔接：督查中／已办结的督办事项若命中在施的相关政策，原稿、督查稿与督查通报页显示「政策衔接：政策名（阶段）」，职级与条件具备时可直接「提出政策调整建议」（复用政策屏同一套 `canOp/uiAct` 权限与执行率门槛，采纳后政策转入调整并记入政策台账）；回应稿／督查稿／督查通报页另显示「督办关联」栏（督办状态、查看原稿、督查重点与涉及地区）。",
       "督办台账年度统计：每年年结时把本年列入数、转专项督查数、办结数、在办数写进年度报告（如「督办台账：本年列入 3 项、转专项督查 1 项、办结 2 项，在办 1 项。」），无记录年份不输出；列入／督查／办结年份随督办事项存档。",
+      "地图新增第 14 个图层「督查」：读取新闻督办台账里已转专项督查的事项，按督查涉及地区归省着色（在查按两项、已通报按一项计），省份标题显示该省「在查 X 项 · 已通报 Y 项」，与督办→专项督查→通报闭环同源；原有 13 个图层不变。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -79531,7 +79532,7 @@ var MP_TGT=null,MP_ANIM=null,_mpHoverK=null,_mpLastPt=null,_mpDiveLock=0,_mpWhee
 var MP_LAYERS=[
   {k:"econ",n:"经济"},{k:"pop",n:"人口"},{k:"terrain",n:"地形"},{k:"res",n:"资源"},{k:"fac",n:"设施"},
   {k:"fiscal",n:"财政"},{k:"ent",n:"企业"},{k:"proj",n:"项目"},{k:"road",n:"公路"},
-  {k:"rail",n:"铁路"},{k:"policy",n:"政策"},{k:"eco",n:"生态"},{k:"live",n:"民生"}
+  {k:"rail",n:"铁路"},{k:"policy",n:"政策"},{k:"eco",n:"生态"},{k:"live",n:"民生"},{k:"watch",n:"督查"}
 ];
 var _mpLayer="econ",_mpDrag=null,_mpNoClick=0,MP_ENTRY=false,_mpPtrs={},_mpPinch=null;
 function mpGeom(){return (typeof GEO_BASE!=="undefined"&&GEO_BASE)||{W:960,H:1034,polys:[],provs:[],rivers:[],lakes:[]};}
@@ -79884,6 +79885,22 @@ function mpLayerMetric(k,layer){
     return {n:avg,title:cnt?("本届政策执行均分 "+Math.round(avg*100)+" · 完整 "+done+" 项 · 调整 "+adj+" 项 · 未完成 "+pause+" 项"):"本届尚无已落地的政策执行记录",
       note:"底色越深 · 本届政策在本省执行进度越高"};
   }
+  if(layer==="watch"){
+    /* 专项督查落图：读新闻督办台账里已转督查的事项，按 inspectRegion 归省 */
+    var ins=0, done=0;
+    try{
+      var gg=(typeof G!=="undefined"&&G)||null;
+      var ws=(gg&&gg.news&&gg.news.watch)||[];
+      ws.forEach(function(w){
+        if(!w||!w.inspected)return;
+        var regs=String(w.inspectRegion||"").split("、");
+        if(regs.indexOf(p.n)<0)return;
+        if(w.status==="inspected")ins++;else done++;
+      });
+    }catch(e){}
+    return {n:ins*2+done,title:"专项督查 在查 "+ins+" 项 · 已通报 "+done+" 项",
+      note:"底色越深 · 专项督查事项越多"};
+  }
   if(layer==="eco"||layer==="live"){
     var key=layer==="eco"?"environment":"livelihood";
     var v=(row&&row.dims&&row.dims[key]!==undefined)?Number(row.dims[key]):null;
@@ -79906,6 +79923,7 @@ function mpLayScale(v,mode){
   if(mode==="policy")return v>=0.8?"#7e9a8a":(v>=0.6?"#9ab5a2":(v>=0.4?"#bfcdb2":(v>=0.2?"#d8d6b9":"#e7dfcc")));
   if(mode==="eco")return v>=68?"#79957a":(v>=58?"#9db090":(v>=48?"#c0c7a4":(v>=38?"#d9d5b8":"#e5dfcc")));
   if(mode==="live")return v>=68?"#8a9a7e":(v>=58?"#aab59b":(v>=48?"#c8c9ae":(v>=38?"#ddd6bd":"#e6dfcd")));
+  if(mode==="watch")return v>=4?"#b58a6a":(v>=2?"#cfa98a":(v>=1?"#e0c6ac":"#ece3d4"));
   return "#e4dfca";
 }
 function mpLayerFill(k,layer){

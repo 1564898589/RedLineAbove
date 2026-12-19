@@ -980,7 +980,7 @@ var MP_TGT=null,MP_ANIM=null,_mpHoverK=null,_mpLastPt=null,_mpDiveLock=0,_mpWhee
 var MP_LAYERS=[
   {k:"econ",n:"经济"},{k:"pop",n:"人口"},{k:"terrain",n:"地形"},{k:"res",n:"资源"},{k:"fac",n:"设施"},
   {k:"fiscal",n:"财政"},{k:"ent",n:"企业"},{k:"proj",n:"项目"},{k:"road",n:"公路"},
-  {k:"rail",n:"铁路"},{k:"policy",n:"政策"},{k:"eco",n:"生态"},{k:"live",n:"民生"}
+  {k:"rail",n:"铁路"},{k:"policy",n:"政策"},{k:"eco",n:"生态"},{k:"live",n:"民生"},{k:"watch",n:"督查"}
 ];
 var _mpLayer="econ",_mpDrag=null,_mpNoClick=0,MP_ENTRY=false,_mpPtrs={},_mpPinch=null;
 function mpGeom(){return (typeof GEO_BASE!=="undefined"&&GEO_BASE)||{W:960,H:1034,polys:[],provs:[],rivers:[],lakes:[]};}
@@ -1333,6 +1333,22 @@ function mpLayerMetric(k,layer){
     return {n:avg,title:cnt?("本届政策执行均分 "+Math.round(avg*100)+" · 完整 "+done+" 项 · 调整 "+adj+" 项 · 未完成 "+pause+" 项"):"本届尚无已落地的政策执行记录",
       note:"底色越深 · 本届政策在本省执行进度越高"};
   }
+  if(layer==="watch"){
+    /* 专项督查落图：读新闻督办台账里已转督查的事项，按 inspectRegion 归省 */
+    var ins=0, done=0;
+    try{
+      var gg=(typeof G!=="undefined"&&G)||null;
+      var ws=(gg&&gg.news&&gg.news.watch)||[];
+      ws.forEach(function(w){
+        if(!w||!w.inspected)return;
+        var regs=String(w.inspectRegion||"").split("、");
+        if(regs.indexOf(p.n)<0)return;
+        if(w.status==="inspected")ins++;else done++;
+      });
+    }catch(e){}
+    return {n:ins*2+done,title:"专项督查 在查 "+ins+" 项 · 已通报 "+done+" 项",
+      note:"底色越深 · 专项督查事项越多"};
+  }
   if(layer==="eco"||layer==="live"){
     var key=layer==="eco"?"environment":"livelihood";
     var v=(row&&row.dims&&row.dims[key]!==undefined)?Number(row.dims[key]):null;
@@ -1355,6 +1371,7 @@ function mpLayScale(v,mode){
   if(mode==="policy")return v>=0.8?"#7e9a8a":(v>=0.6?"#9ab5a2":(v>=0.4?"#bfcdb2":(v>=0.2?"#d8d6b9":"#e7dfcc")));
   if(mode==="eco")return v>=68?"#79957a":(v>=58?"#9db090":(v>=48?"#c0c7a4":(v>=38?"#d9d5b8":"#e5dfcc")));
   if(mode==="live")return v>=68?"#8a9a7e":(v>=58?"#aab59b":(v>=48?"#c8c9ae":(v>=38?"#ddd6bd":"#e6dfcd")));
+  if(mode==="watch")return v>=4?"#b58a6a":(v>=2?"#cfa98a":(v>=1?"#e0c6ac":"#ece3d4"));
   return "#e4dfca";
 }
 function mpLayerFill(k,layer){
