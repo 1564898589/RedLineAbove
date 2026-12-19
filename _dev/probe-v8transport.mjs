@@ -1,7 +1,7 @@
 // V8-4 交通网络探针：路网（110 节点 / 五类边 / 通行时间 / 物流成本）·
 // 跨省高速铁路立项→投资→施工→竣工→线路/车站接入→通行时间下降→物流成本下降→沿线 GDP→考核与财政记账→
 // 存档往返→地图叠加/地图屏面板/下钻渲染·自检
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 let bad = 0;
 function chk(name, cond, extra) {
   console.log(name + " EXPECT " + (cond ? "OK" : "MISMATCH") + (extra !== undefined ? (" " + JSON.stringify(extra)) : ""));

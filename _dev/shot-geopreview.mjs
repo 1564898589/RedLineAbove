@@ -1,5 +1,5 @@
 // 地理底图预览截图（数据管线调试用）
-const BASE = "http://127.0.0.1:8766";
+const BASE = process.env.HX_BASE_ROOT || "http://127.0.0.1:8770";
 export default async function (page) {
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1300, height: 1420, deviceScaleFactor: 1, mobile: false });
   await page.goto(BASE + "/_dev/geo_src/" + (process.env.GEO_PREV || "preview-coast.html"));

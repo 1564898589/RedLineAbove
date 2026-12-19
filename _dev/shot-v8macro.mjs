@@ -1,5 +1,5 @@
 // 0.18.57 画面：宏观账本 / 招商全流程 / 供应链 / 企业详情定位与涉外操作 / 地图定位高亮
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export default async function (page) {
   await page.goto(BASE);

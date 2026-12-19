@@ -1,6 +1,6 @@
 // 0.18.55 全量村级（REQ-C05 / REQ-C02）探针：
 // 村级数据全量确定性 + 下钻第四层（乡镇 → 村/社区）地图 / 列表 / 面板 / 选中 / 返回
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 let bad = 0;
 function chk(name, cond, extra) {
   console.log(name + " EXPECT " + (cond ? "OK" : "MISMATCH") + (extra !== undefined ? (" " + JSON.stringify(extra)) : ""));

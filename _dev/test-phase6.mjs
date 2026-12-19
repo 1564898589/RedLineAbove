@@ -1,5 +1,5 @@
 // 阶段6：地图与建设 —— 在建项目真实落到全国地图与下钻图上
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const results = [];
 function rec(n, ok, d) { results.push({ n, ok }); console.log((ok ? "PASS " : "FAIL ") + n + (d ? "  :: " + d : "")); }
 

@@ -1,5 +1,5 @@
 // 阶段21：标题台与窄屏首屏取证（不点任何选择，只看第一眼）
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const results = [];
 function rec(n, ok, d){ results.push({n, ok}); console.log((ok?"PASS ":"FAIL ")+n+(d?"  :: "+d:"")); }
 

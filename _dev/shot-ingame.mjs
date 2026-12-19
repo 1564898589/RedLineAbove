@@ -1,5 +1,5 @@
 // 巡检：局内行动区 + 事件选择卡 + 窄屏主屏
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 export default async function (page) {
   await page.goto(BASE);
   await page.eval("localStorage.clear()");

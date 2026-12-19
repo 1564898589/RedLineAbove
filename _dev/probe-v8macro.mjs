@@ -1,7 +1,7 @@
 // V8-5 宏观经济探针：CPC/通胀 · 失业率 · 进出口 · 投资消费独立建模 ·
 // 企业涉外生命周期(外资/合资/并购/撤资) · 供应链上游断供 · 招商全流程(线索→洽谈→签约→落地→达产→退出) ·
 // 招商谈判联动 · 企业地图定位高亮 · 存档往返 · 自检 · UI 渲染
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 let bad = 0;
 function chk(name, cond, extra) {
   console.log(name + " EXPECT " + (cond ? "OK" : "MISMATCH") + (extra !== undefined ? (" " + JSON.stringify(extra)) : ""));

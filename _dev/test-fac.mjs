@@ -1,5 +1,5 @@
 // 辖区家当与建设（0.18.37）：种子家当 / 面板 / 开工扣账 / 竣工生效 / 存读档 / 地图徽标
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const results = [];
 function rec(n, ok, d) { results.push({ n, ok }); console.log((ok ? "PASS " : "FAIL ") + n + (d ? "  :: " + d : "")); }
 function j(o) { return JSON.stringify(o); }

@@ -885,7 +885,11 @@ function mpDefsSvg(){
    屏幕上字号恒定，放大以后仍是同一副字。 */
 var MP_VW=680,MP_VH=480,MP_FIT=480/((typeof GEO_BASE!=="undefined"&&GEO_BASE.H)||1034);
 var MP_VIEW={z:1,px:0,py:0};
-var MP_LAYERS=[{k:"econ",n:"经济"},{k:"pop",n:"人口"},{k:"terrain",n:"地形"},{k:"res",n:"资源"},{k:"fac",n:"设施"}];
+var MP_LAYERS=[
+  {k:"econ",n:"经济"},{k:"pop",n:"人口"},{k:"terrain",n:"地形"},{k:"res",n:"资源"},{k:"fac",n:"设施"},
+  {k:"fiscal",n:"财政"},{k:"ent",n:"企业"},{k:"proj",n:"项目"},{k:"road",n:"公路"},
+  {k:"rail",n:"铁路"},{k:"policy",n:"政策"},{k:"eco",n:"生态"},{k:"live",n:"民生"}
+];
 var _mpLayer="econ",_mpDrag=null,_mpNoClick=0;
 function mpGeom(){return (typeof GEO_BASE!=="undefined"&&GEO_BASE)||{W:960,H:1034,polys:[],provs:[],rivers:[],lakes:[]};}
 function mpPathOf(pts){
@@ -989,6 +993,95 @@ function mpLocate(q){
   }
   if(note)note.textContent="已定位："+hit.n+" · "+hit.cap;
 }
+function mpProvRow(k){
+  try{
+    var p=regionByKey(k);
+    if(!p||typeof G==="undefined"||!G||!G.juris||!G.juris.prov||!G.juris.prov.list)return null;
+    return G.juris.prov.list.filter(function(e){return !e.isNation&&e.name===p.n;})[0]||null;
+  }catch(e){return null;}
+}
+function mpLayerMetric(k,layer){
+  var p=regionByKey(k)||{n:k,cap:""},row=mpProvRow(k),m=row||{};
+  if(layer==="fiscal"){
+    var led=m.ledger||{},rev=Number(led.revenue)||0,exp=Number(led.expenditure)||0;
+    var ratio=exp>0?rev/exp:1;
+    return {n:ratio,title:"财政自给率 "+Math.round(ratio*100)+"% · 收入 "+mpWan(rev)+" · 支出 "+mpWan(exp),
+      note:"底色越深 · 财政收入对支出的覆盖越稳"};
+  }
+  if(layer==="ent"){
+    var n=((m.enterprises||[]).filter(function(e){return e&&e.status==="active";})).length;
+    return {n:n,title:"在营企业 "+n+" 家 · 其中外资 "+((m.enterprises||[]).filter(function(e){return e&&e.status==="active"&&Number(e.foreignShare)>0;})).length+" 家",
+      note:"底色越深 · 在营企业越多"};
+  }
+  if(layer==="proj"){
+    var here=(typeof WORLD!=="undefined"&&WORLD&&WORLD.province===p.n);
+    var n=here?(((typeof G!=="undefined"&&G&&G.projects)||[]).filter(function(x){return x&&!x.done;})).length:0;
+    return {n:n,title:"在建项目 "+n+" 个"+(here?"":" · 不在你当前任职省"),note:"底色越深 · 你这一省在手在建项目越多"};
+  }
+  if(layer==="road"||layer==="rail"){
+    var n=0,km=0;
+    try{
+      var tr=(typeof window!=="undefined"&&window.HX&&HX.transport);
+      if(tr&&tr.graphOf){
+        var g=tr.graphOf((typeof G!=="undefined")?G:null);
+        (g.edges||[]).forEach(function(e){
+          var A=g.byId&&g.byId[e.a],B=g.byId&&g.byId[e.b];
+          var touch=(A&&A.k===k)||(B&&B.k===k);
+          if(!touch)return;
+          var kd=String(e.kind||"");
+          if(layer==="road"&&(kd==="road"||kd==="expr")){n++;km+=Number(e.km)||0;}
+          if(layer==="rail"&&(kd==="rail"||kd==="hsr")){n++;km+=Number(e.km)||0;}
+        });
+      }
+    }catch(e){}
+    return layer==="road"
+      ?{n:n,title:"普通公路 "+n+" 条 · 约 "+Math.round(km)+" 公里（含过境）",note:"底色越深 · 境内及过境公路越密"}
+      :{n:n,title:"铁路 "+n+" 条 · 约 "+Math.round(km)+" 公里（含过境）",note:"底色越深 · 铁路线路越多"};
+  }
+  if(layer==="policy"){
+    var ex=0,cnt=0,done=0,adj=0,pause=0;
+    try{
+      var P=(typeof G!=="undefined"&&G&&G.policy)||null;
+      var terms=(P&&P.terms)||[];
+      var last=terms[terms.length-1];
+      ((last&&last.policies)||[]).forEach(function(id){
+        var pol=P.policies&&P.policies[id];
+        var r=pol&&pol.regional&&pol.regional[p.n];
+        if(!r)return;
+        cnt++;
+        var v=Number(r.exec)||0;if(v>1.2)v=v/100;
+        ex+=v;
+        if(r.status==="complete")done++;else if(r.status==="adjusted")adj++;else if(r.status==="paused"||r.status==="pending")pause++;
+      });
+    }catch(e){}
+    var avg=cnt?ex/cnt:0;
+    return {n:avg,title:cnt?("本届政策执行均分 "+Math.round(avg*100)+" · 完整 "+done+" 项 · 调整 "+adj+" 项 · 未完成 "+pause+" 项"):"本届尚无已落地的政策执行记录",
+      note:"底色越深 · 本届政策在本省执行进度越高"};
+  }
+  if(layer==="eco"||layer==="live"){
+    var key=layer==="eco"?"environment":"livelihood";
+    var v=(row&&row.dims&&row.dims[key]!==undefined)?Number(row.dims[key]):null;
+    if(v===null||isNaN(v))v=null;
+    return {n:v===null?0:v,title:(v===null?"暂无年度评估数据":(layer==="eco"?"生态环境":"民生保障")+" "+Math.round(v)+" 分"),
+      note:layer==="eco"?"底色越深 · 生态环境评分越高":"底色越深 · 民生保障评分越高"};
+  }
+  return {n:0,title:"",note:""};
+}
+function mpWan(v){
+  v=Number(v)||0;
+  return Math.abs(v)>=10000?((v/10000).toFixed(1)+" 亿元"):(Math.round(v)+" 万元");
+}
+function mpLayScale(v,mode){
+  v=Number(v)||0;
+  if(mode==="fiscal")return v>=1?"#7f9a7e":(v>=0.85?"#9bb091":(v>=0.72?"#bcc7a4":(v>=0.6?"#d3d4b3":"#e3dcc5")));
+  if(mode==="ent")return v>=220?"#7f98ab":(v>=160?"#9fb4bf":(v>=100?"#c2c9bf":(v>=40?"#d9d5bc":"#e7e1cd")));
+  if(mode==="proj")return v>=6?"#a77f62":(v>=4?"#c19c78":(v>=2?"#d6bd96":(v>=1?"#e5d7b9":"#ebe5d4")));
+  if(mode==="road"||mode==="rail")return v>=10?"#8e7c9e":(v>=6?"#ad9bb8":(v>=3?"#c9bdd0":(v>=1?"#dfd7e3":"#eae5d8")));
+  if(mode==="policy")return v>=0.8?"#7e9a8a":(v>=0.6?"#9ab5a2":(v>=0.4?"#bfcdb2":(v>=0.2?"#d8d6b9":"#e7dfcc")));
+  if(mode==="eco")return v>=68?"#79957a":(v>=58?"#9db090":(v>=48?"#c0c7a4":(v>=38?"#d9d5b8":"#e5dfcc")));
+  if(mode==="live")return v>=68?"#8a9a7e":(v>=58?"#aab59b":(v>=48?"#c8c9ae":(v>=38?"#ddd6bd":"#e6dfcd")));
+  return "#e4dfca";
+}
 function mpLayerFill(k,layer){
   layer=layer||_mpLayer;
   if(layer==="econ")return regionBand(k).c;
@@ -1001,8 +1094,11 @@ function mpLayerFill(k,layer){
     var n=(RES_BY_PROV[k]||[]).length;
     return n>=4?"#93b07e":(n===3?"#aec292":(n===2?"#c6cfa6":(n===1?"#dad9bb":"#e6e0cc")));
   }
-  var f=(typeof hxProvFacCount==="function")?hxProvFacCount(k):0;
-  return f>=18?"#8fa48f":(f>=10?"#aabf9f":(f>=4?"#c9d1b4":"#e4dfca"));
+  if(layer==="fac"){
+    var f=(typeof hxProvFacCount==="function")?hxProvFacCount(k):0;
+    return f>=18?"#8fa48f":(f>=10?"#aabf9f":(f>=4?"#c9d1b4":"#e4dfca"));
+  }
+  return mpLayScale(mpLayerMetric(k,layer).n,layer);
 }
 function mpLayerTitle(k,layer){
   layer=layer||_mpLayer;
@@ -1011,14 +1107,16 @@ function mpLayerTitle(k,layer){
   if(layer==="pop")return p.n+" · 常住人口 "+fmtPop(regionPop(k));
   if(layer==="terrain")return p.n+" · 陆域约 "+Math.round(sh.a||0)+" 平方公里";
   if(layer==="res")return p.n+" · "+resTextOf(k);
-  return p.n+" · 公共设施 "+((typeof hxProvFacCount==="function")?hxProvFacCount(k):0)+" 处";
+  if(layer==="fac")return p.n+" · 公共设施 "+((typeof hxProvFacCount==="function")?hxProvFacCount(k):0)+" 处";
+  return p.n+" · "+mpLayerMetric(k,layer).title;
 }
 function mpLayerNote(layer){
   if(layer==="econ")return "底色 = 富裕分档 · 全国 GDP "+fmtGdp(nationalGdpLive());
   if(layer==="pop")return "底色越深 · 常住人口越多";
   if(layer==="terrain")return "地貌晕渲 · 真实地形";
   if(layer==="res")return "底色越深 · 资源禀赋越多";
-  return "底色越深 · 公共设施越多";
+  if(layer==="fac")return "底色越深 · 公共设施越多";
+  return mpLayerMetric("jianglan",layer).note||"底色越深 · 指标越高";
 }
 function mpSetLayer(layer){
   _mpLayer=layer;

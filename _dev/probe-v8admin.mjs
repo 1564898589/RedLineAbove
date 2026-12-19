@@ -1,5 +1,5 @@
 // V8-3 政务运行探针：批办闭环六节点 · 批示/承办/督办/反馈等次 · 报喜翻车 · 延期 · 逾期 · 本职要务 · 路线/正副职差异 · 自检
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 let bad = 0;
 function chk(name, cond, extra) {
   console.log(name + " EXPECT " + (cond ? "OK" : "MISMATCH") + (extra !== undefined ? (" " + JSON.stringify(extra)) : ""));

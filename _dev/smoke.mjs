@@ -3,7 +3,7 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const OUT = join(process.cwd(), "_dev", "shots", "phase0");
 mkdirSync(OUT, { recursive: true });
 

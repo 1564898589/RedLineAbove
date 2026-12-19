@@ -1,5 +1,5 @@
 // 地图特写：新几何 + 地貌 + 资源层
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 export default async function (page) {
   await page.goto(BASE);
   await page.eval("localStorage.clear()");
@@ -36,7 +36,7 @@ export default async function (page) {
   await page.eval("localStorage.clear()");
   await page.goto(BASE + "#/start");
   await page.waitFor("document.querySelector('.start')");
-  await page.eval("(function(){startStepGo(1);return true;})()");
+  await page.eval("(function(){startStepGo(4);return true;})()");
   await page.waitFor("document.querySelector('.geo-map .map-svg')");
   await new Promise(r => setTimeout(r, 300));
   const sc = await page.eval(`(function(){var el=document.querySelector('.geo-map .map-svg');if(!el)return null;el.scrollIntoView({block:'center'});var r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};})()`);

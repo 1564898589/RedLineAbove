@@ -1,5 +1,5 @@
 // 阶段8：总控 #6 NPC 自主晋升/退休/撤职 + #13 旧档正确迁移
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const results = [];
 function rec(n, ok, d) { results.push({ n, ok }); console.log((ok ? "PASS " : "FAIL ") + n + (d ? "  :: " + d : "")); }
 function j(o) { return JSON.stringify(o); }

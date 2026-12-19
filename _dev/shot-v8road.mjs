@@ -1,5 +1,5 @@
 // 0.18.56 画面：普通公路网图层（省/市/县/村 四层下钻）＋ 公路开关（隐藏态）＋ 窄屏
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export default async function (page) {
   await page.goto(BASE);

@@ -38,7 +38,7 @@ export default async function (page) {
   ok("start ribbon 4/4 loaded", rib.n === 4 && rib.loaded === 4, rib);
 
   /* 3) 入局第四步：肖像选择 */
-  await page.eval("(function(){startStepGo(3);return true;})()");
+  await page.eval("(function(){startStepGo(5);return true;})()");
   await sleep(300);
   let pk = await page.eval(`(function(){
     var b=document.querySelectorAll('.ppick');

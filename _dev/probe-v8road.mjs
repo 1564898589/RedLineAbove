@@ -1,6 +1,6 @@
 // 0.18.56 路网成图（REQ-M06）探针：
 // 普通公路网（高速/国道/省道/县道/乡道/村道）逐级数据 + 地图图层 + 路号牌 + 开关 + 地图屏统计
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 let bad = 0;
 function chk(name, cond, extra) {
   console.log(name + " EXPECT " + (cond ? "OK" : "MISMATCH") + (extra !== undefined ? (" " + JSON.stringify(extra)) : ""));

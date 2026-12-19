@@ -182,7 +182,7 @@ export default async function (page) {
   await page.eval("localStorage.clear()");
   await page.goto(BASE);
   await page.waitFor("document.querySelector('.start')");
-  await page.eval("(function(){startStepGo(3);return true;})()");
+  await page.eval("(function(){startStepGo(5);return true;})()");
   const pk = await page.eval(`(function(){
     function chk(){
       var a=document.querySelectorAll('.ppick'), ok=true, young=true;

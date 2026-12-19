@@ -1,5 +1,5 @@
 // 巡检：局内全部独立大屏（榜单/地图/经济/档案/手册/邸报/年鉴/班子/上级/退路/存档/章程）
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 export default async function (page) {
   await page.goto(BASE);
   await page.eval("localStorage.clear()");

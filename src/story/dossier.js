@@ -131,7 +131,10 @@
     if (fd) out += "。" + fd;
     var b = null;
     try { if (typeof bottomOf === "function") b = bottomOf(n); } catch (e) {}
-    out += b ? ("他的底线：" + b.n + "——" + (b.d || "")) : "底线未见明说，要看具体事情。";
+    if (b) {
+      if (!/[。！？]$/.test(out)) out += "。";
+      out += "他的底线：" + b.n + "——" + (b.d || "");
+    } else out += "底线未见明说，要看具体事情。";
     return out;
   }
   function abilityText(n) {
@@ -143,6 +146,11 @@
     if (risk != null) out.push(risk >= 65 ? "出事的风险不小，经不起细查" : (risk >= 40 ? "有些把柄，平时还算收敛" : "底子较稳，查不出大毛病"));
     if (lv) out.push(lv);
     return out.join("；") + "。";
+  }
+  function clipMem(s, n) {
+    s = String(s || "").replace(/\s+/g, " ").trim();
+    if (s.length <= n) return s;
+    return s.slice(0, n).replace(/[\s。，、；：！？]+$/, "");
   }
   function assess(n, G) {
     G = G || curG();
@@ -161,7 +169,7 @@
       if (/否定|压|驳|弃|冷|食言|不给|挡|争|反对|批/.test(t)) { neg++; if (!lastNeg) lastNeg = x.t || k; }
     });
     var s = [];
-    if (mem.length) s.push("他一共记得你 " + mem.length + " 件事：" + (lastPos ? "念着「" + String(lastPos).slice(0, 26) + "」" : "") + (lastPos && lastNeg ? "，也记着「" : (lastNeg ? "记着「" : "")) + (lastNeg ? String(lastNeg).slice(0, 26) + "」" : "") + "。");
+    if (mem.length) s.push("他一共记得你 " + mem.length + " 件事：" + (lastPos ? "念着「" + clipMem(lastPos, 26) + "」" : "") + (lastPos && lastNeg ? "，也记着「" : (lastNeg ? "记着「" : "")) + (lastNeg ? clipMem(lastNeg, 26) + "」" : "") + "。");
     else s.push("你和他之间尚未共过什么大事，印象还停在场面上的点头之交。");
     var band;
     if (like >= 35 && trust >= 55) band = "打心底认你这个人，背后愿意替你说句公道话。";

@@ -1,5 +1,5 @@
 // 0.18.55 画面：第四层下钻（乡镇 → 村/社区）桌面 / 选中村详情 / 镇层面板进村按钮 / 窄屏
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export default async function (page) {
   await page.goto(BASE);

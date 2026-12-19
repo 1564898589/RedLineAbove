@@ -1,5 +1,5 @@
 // V9 视觉资产截图：开局实景条 / 选像 / 办公横幅+档案肖像 / 事件现场图 / 企业详情 / 地图实景 / 邸报
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export default async function (page) {
   await page.goto(BASE);
@@ -9,7 +9,7 @@ export default async function (page) {
   await sleep(900);
   await page.shot("_dev/shots/v9-start.png");
 
-  await page.eval("(function(){startStepGo(3);return true;})()");
+  await page.eval("(function(){startStepGo(5);return true;})()");
   await sleep(600);
   const el = await page.eval("(function(){var e=document.querySelector('.setup');if(e)e.scrollIntoView({block:'start'});return true;})()");
   await sleep(350);

@@ -1041,7 +1041,7 @@ table.rank tr:last-child td{border-bottom:none;}
 /* 地图工具条：图层切换 · 地名定位 · 缩放复位 · 当前图层说明 */
 .mp-bar{display:flex; align-items:center; gap:8px 10px; flex-wrap:wrap; margin-top:6px; padding:6px 8px;
   border:1px solid var(--line); border-radius:10px; background:var(--paper-2); font-size:11.5px; color:var(--ink-2);}
-.mp-lays{display:inline-flex; gap:2px; border:1px solid var(--line); border-radius:8px; padding:2px; background:var(--paper-3,#ece5d2);}
+.mp-lays{display:inline-flex; flex-wrap:wrap; gap:2px; border:1px solid var(--line); border-radius:8px; padding:2px; background:var(--paper-3,#ece5d2);}
 .mp-lays button{font:inherit; font-size:11.5px; line-height:1.4; border:0; background:none; color:var(--ink-2); padding:4px 9px; border-radius:6px; cursor:pointer;}
 .mp-lays button:hover{background:rgba(255,255,255,.62);}
 .mp-lays button.on{background:var(--navy); color:#F6F1E4;}
@@ -1979,7 +1979,7 @@ table.rank tr:last-child td{border-bottom:none;}
 /* 窄屏只留一条"进度点 + 当前步 + 我是谁"，四张牌子横向滚会切掉一半，还压出一根粗滚动条 */
 .wiz-mini{display:none;}
 .wiz-steps{
-  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px;
+  display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px;
   position:sticky; top:0; z-index:30;
   padding:9px 0 10px; margin:0 -2px;
   background:linear-gradient(var(--paper) 82%,rgba(244,240,230,0));
@@ -2034,10 +2034,16 @@ table.rank tr:last-child td{border-bottom:none;}
 .wiz-nav{display:flex; align-items:center; gap:10px; margin-top:20px; padding-top:14px; border-top:1px solid var(--line); flex-wrap:wrap;}
 .wiz-nav .wn-tip{margin-left:auto; font-size:11px; color:var(--ink-3); letter-spacing:.5px;}
 .wiz-nav .btn{min-width:104px;}
-@media (max-width:960px){
-  .wiz-steps{grid-template-columns:repeat(4,minmax(148px,1fr)); overflow-x:auto;
+@media (max-width:1100px){
+  .wiz-steps{grid-template-columns:repeat(7,minmax(128px,1fr)); overflow-x:auto;
     -webkit-overflow-scrolling:touch; scrollbar-width:thin;}
-  .wstep{min-width:148px;}
+  .wstep{min-width:128px;}
+  .wstep em{display:none;}
+}
+@media (max-width:960px){
+  .wiz-steps{grid-template-columns:repeat(7,minmax(132px,1fr)); overflow-x:auto;
+    -webkit-overflow-scrolling:touch; scrollbar-width:thin;}
+  .wstep{min-width:132px;}
   .wiz-grid{grid-template-columns:1fr;}
   .wiz-side{position:static; order:-1;}
   .brief-chips{grid-template-columns:1fr 1fr;}
@@ -3153,6 +3159,71 @@ body{
 .brief-hand span{padding:4px 10px;}
 .brief-note{padding-top:10px;}
 .wiz-nav{margin-top:22px;}
+/* 七步开局：每一步写明这一步改什么 */
+.step-impact{display:flex; gap:8px; align-items:baseline; margin:10px 0 12px; padding:8px 11px;
+  border:1px solid var(--line); border-left:3px solid var(--seal); border-radius:8px;
+  background:var(--paper-2); font-size:12px; line-height:1.65; color:var(--ink-2);}
+.step-impact b{flex:none; font-size:11px; letter-spacing:1px; color:var(--seal);}
+/* 出身背景：世界概览 / 四格家庭成长 / 教育履历 / 入职七件事 / 人物预览 */
+.bg-world{border:1px solid var(--line); border-radius:12px; padding:12px 14px; background:linear-gradient(180deg,#FFFDF8,#F9F4E8);}
+.bg-world .bw-lead{font-size:13px; line-height:1.8; color:var(--ink-2); margin-bottom:9px;}
+.bg-world .mp-kv{margin-top:2px;}
+.bg-world-note{margin-top:8px; font-size:12px; line-height:1.7; color:var(--ink-2); padding-top:8px; border-top:1px dashed var(--line);}
+.era-pick{margin-top:12px;}
+.bg-group{margin-top:14px; border:1px solid var(--line); border-radius:12px; background:#FFFDF8; overflow:hidden;}
+.bg-gh{display:flex; align-items:baseline; gap:9px; padding:10px 13px 2px;}
+.bg-gh b{font-family:var(--serif); font-size:14px; letter-spacing:1.5px; color:var(--navy);}
+.bg-gh span{font-size:11px; color:var(--ink-3);}
+.bg-gl{font-size:11.5px; line-height:1.65; color:var(--ink-3); padding:0 13px 8px;}
+.bg-cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(118px,1fr)); gap:8px; padding:0 12px 10px;}
+.bg-card{display:flex; flex-direction:column; gap:2px; text-align:left; padding:9px 10px; border-radius:10px;
+  border:1px solid var(--line); background:var(--paper-2); cursor:pointer; transition:border-color .15s ease, background .15s ease;}
+.bg-card b{font-family:var(--serif); font-size:13px; letter-spacing:.8px; color:var(--navy);}
+.bg-card span{font-size:10.5px; line-height:1.5; color:var(--ink-3);}
+.bg-card:hover{border-color:var(--line-2);}
+.bg-card.on{border-color:var(--seal); background:#FDF8F0; box-shadow:0 0 0 1px rgba(176,58,46,.16);}
+.bg-card.on b{color:var(--seal);}
+.bg-detail{border-top:1px dashed var(--line); padding:10px 13px 12px; background:#FCF8EF;}
+.bg-dt{font-family:var(--serif); font-size:13.5px; font-weight:800; letter-spacing:1px; color:var(--navy); margin-bottom:5px;}
+.bg-act-row{margin-top:6px; font-size:11.5px; line-height:1.65; color:var(--ink-2); padding:5px 8px; border-radius:7px; background:#FFFDF8; border:1px solid var(--line);}
+.bg-act-row b{font-family:var(--serif); color:var(--navy); margin-right:7px;}
+.bg-timeline{margin-top:14px; border:1px solid var(--line); border-radius:12px; padding:11px 13px; background:#FFFDF8;}
+.bg-timeline .bt-t{font-family:var(--serif); font-size:13.5px; font-weight:800; letter-spacing:1px; color:var(--navy); margin-bottom:6px;}
+.bg-timeline ol{list-style:none; margin:0; padding:0; position:relative;}
+.bg-timeline ol:before{content:""; position:absolute; left:4px; top:8px; bottom:8px; width:1px; background:var(--line-2);}
+.bg-timeline li{display:flex; gap:10px; align-items:baseline; padding:4px 0 4px 15px; position:relative; font-size:12px; line-height:1.65; color:var(--ink-2);}
+.bg-timeline li:before{content:""; position:absolute; left:1px; top:11px; width:7px; height:7px; border-radius:50%; background:var(--seal); border:1px solid #FFFDF8;}
+.bg-timeline li b{flex:none; min-width:4.2em; font-size:11.5px; color:var(--seal); font-variant-numeric:tabular-nums;}
+.bg-timeline .bt-note{margin-top:7px; padding-top:7px; border-top:1px dashed var(--line); font-size:11.5px; line-height:1.7; color:var(--ink-3);}
+.entry-plan{margin-top:14px; border:1px solid var(--line); border-radius:12px; padding:11px 13px; background:linear-gradient(180deg,#FFFDF8,#F9F4E8);}
+.entry-plan.off{border-color:rgba(176,58,46,.45);}
+.entry-plan .ep-t{font-family:var(--serif); font-size:14px; font-weight:800; letter-spacing:1px; color:var(--navy); margin-bottom:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.entry-plan .ep-block{margin-bottom:8px; padding:7px 9px; border-radius:8px; background:#FDF0EC; border:1px solid rgba(176,58,46,.35); font-size:12px; line-height:1.65; color:var(--seal);}
+.entry-plan .ep-row{font-size:12px; line-height:1.7; color:var(--ink-2); padding:5px 0; border-top:1px dashed var(--line);}
+.entry-plan .ep-row>b,.entry-plan .ep-cols b{display:block; font-size:11px; letter-spacing:1px; color:var(--ink-3); margin-bottom:2px;}
+.entry-plan .ep-row ul,.entry-plan .ep-cols ul{margin:0; padding-left:1.15em;}
+.entry-plan .ep-cols{display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:6px 0; border-top:1px dashed var(--line); font-size:12px; line-height:1.7; color:var(--ink-2);}
+.og-card.off{opacity:.72; border-style:dashed;}
+.og-card .og-block{font-style:normal; color:var(--seal); font-weight:700;}
+.pv-wrap{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:14px; align-items:start;}
+.pv-card{border:1px solid var(--line); border-radius:13px; padding:13px 15px; background:linear-gradient(180deg,#FFFDF8,#F9F4E8);}
+.pv-h{font-family:var(--serif); font-size:16px; font-weight:800; letter-spacing:1px; color:var(--navy); display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.pv-unit{font-size:12px; color:var(--ink-3); margin:3px 0 8px;}
+.pv-hand{font-size:11.5px; color:var(--ink-2); margin:7px 0 8px; font-variant-numeric:tabular-nums;}
+.pv-stats{grid-template-columns:1fr 1fr; gap:6px 14px;}
+.v9-bg-sum{margin-top:7px;}
+.v9-bg-sum .bg-tags{display:flex; flex-wrap:wrap; gap:5px 7px; margin-bottom:6px;}
+.v9-bg-sum .bg-tags span{display:inline-flex; gap:5px; align-items:baseline; font-size:11.5px; padding:3px 8px; border-radius:6px; background:var(--paper-2); border:1px solid var(--line); color:var(--ink-2);}
+.v9-bg-sum .bg-tags em{font-style:normal; font-size:10px; color:var(--ink-3);}
+.v9-bg-sum .bg-tl{list-style:none; margin:4px 0; padding:0 0 0 12px; border-left:2px solid var(--line-2);}
+.v9-bg-sum .bg-tl li{font-size:11.5px; line-height:1.7; color:var(--ink-2);}
+.v9-bg-sum .bg-tl li b{color:var(--seal); margin-right:6px; font-variant-numeric:tabular-nums;}
+.v9-bg-sum .bg-line{font-size:11.5px; line-height:1.7; color:var(--ink-2);}
+.v9-bg-sum .bg-grow{font-size:11.5px; line-height:1.7; color:var(--navy); margin-top:3px;}
+@media (max-width:860px){
+  .pv-wrap{grid-template-columns:1fr;}
+  .entry-plan .ep-cols{grid-template-columns:1fr;}
+}
 
 /* ---------- 十、开局页：起点阶梯与身份卡 ---------- */
 .og-stair{display:flex; gap:7px; align-items:stretch; flex-wrap:wrap; margin:2px 0 10px;}
@@ -4797,43 +4868,465 @@ function roleFocus(rank){
    大院），结果"有背景 + 寒门"这种自己打自己的组合点了就出来了。
    所以新增起点时只许改岗位与年月；要写家世，去 PC_TRAITS 那一条上写。 */
 var ORIGINS=[
-  {key:"township", name:"乡镇新兵", age:24, place:"town",
+  {key:"township", name:"乡镇新兵", age:24, place:"town", workYears:2,
+   priorWork:"毕业后在县里一家企业办公室做了两年文书，跑过镇上的报表和材料。",
+   initialJob:"乡镇党政办一级科员（按所选分口定岗）",
    pitch:"乡里十年没分来大学生。群众认你，县里还不认识你。",
    desc:"报到那天，书记亲自下楼来接——乡里快十年没分来大学生了。群众肯跟你掏心窝子；县里，没有一个人记得你的名字。",
    perk:"上任多接一条遗留工程 · 群众口碑高 · 县里没有熟人",
    stats:{popularity:56,competence:42,trust:36,health:82,integrity:70,family:56,peers:46,achievement:30},
    resources:{conn:1}, proj:1},
-  {key:"county", name:"机关笔杆子", age:25, place:"county",
+  {key:"county", name:"机关笔杆子", age:25, place:"county", workYears:3,
+   priorWork:"在县委办信息科借调三年，跟着老秘书写了三年讲话稿和信息简报。",
+   initialJob:"县府办综合科一级科员",
    pitch:"写了三年讲话稿。离权力最近，离群众最远。",
    desc:"你在县府办写了三年材料，领导的讲话稿比他自己还熟。离权力最近，离群众最远——稿子里的“群众”两个字，你写过一千遍。",
    perk:"上级信任高 · 材料能力强 · 群众基础薄",
    stats:{competence:60,trust:60,peers:50,popularity:34,health:70,integrity:64,achievement:36,family:50},
    resources:{conn:2}},
-  {key:"student", name:"选调生", age:23, place:"town",
+  {key:"student", name:"选调生", age:23, place:"town", workYears:1,
+   priorWork:"应届毕业即通过选调生统一考试，在市委党校参加了三个月岗前培训。",
+   initialJob:"下派乡镇一级科员（选调生）",
    pitch:"名单上的“重点培养”。长得快，也一直被看着。",
    desc:"名单上写着“重点培养”。同一批人散在各县，组织部的电话会定期打来。长得快，是因为每一步都有人看着。",
    perk:"长得快 · 每级可少熬一年 · 精力起点高",
    stats:{competence:54,health:84,energyBonus:8,integrity:74,trust:48,popularity:42,achievement:24,peers:44,family:58},
    resources:{conn:1}, growth:1},
-  {key:"connected", name:"故旧先容", age:25, place:"county",
+  {key:"connected", name:"故旧先容", age:25, place:"county", workYears:3,
+   priorWork:"在县直部门做过三年编外文书，转正的手续一直卡着，直到有人替你开口。",
+   initialJob:"县直机关一级科员（按所选分口定岗）",
    pitch:"有人替你开了口。人情要还，眼睛也多。",
    desc:"报到手续的备注栏里多了一行字。是谁开的口，纸面上看不出来——起步顺，认识的人多，盯着你的眼睛也多。",
    perk:"现成人脉 4 条 · 起手就有人缘 · 举报热值起手就高",
    stats:{trust:64,peers:46,family:60,integrity:58,competence:46,popularity:38,achievement:30,health:74},
    resources:{conn:4}, watched:true, heat:2},
-  {key:"tech", name:"技术官僚", age:28, place:"county",
+  {key:"tech", name:"技术官僚", age:28, place:"county", workYears:6,
+   priorWork:"在县水利局技术股做了六年技术员，画过图纸、验过工程量、守过汛期。",
+   initialJob:"县直业务部门一级科员（技术岗）",
    pitch:"图纸和数据骗不了你；饭桌上该坐哪，得现学。",
    desc:"从业务岗位转任。图纸、台账、检测数据骗不了你；饭桌上该坐哪一桌，你得现学。",
    perk:"项目推进 +15% · 专业判断硬 · 会上分量低",
    stats:{competence:68,trust:42,peers:38,health:70,integrity:74,popularity:44,achievement:40,family:58},
    resources:{conn:1}, skill:"pro"},
-  {key:"veteran", name:"老乡镇", age:33, place:"town",
+  {key:"veteran", name:"老乡镇", age:33, place:"town", workYears:11,
+   priorWork:"当兵三年、回乡后一直在乡里做事，包过村、守过卡口，前后十一年。",
+   initialJob:"乡镇一级科员（安排任前基层经历）",
    pitch:"十年乡镇熬出来的活地图。年龄是硬账。",
    desc:"在乡里干了十来年才解决职级。谁家的地界、哪条路欠着工钱、哪个村主任服谁，都在你脑子里。年龄是硬账，路熟也是硬账。",
    perk:"现成人脉 3 条 · 经验足 · 33 岁起步，每一步都拖不起",
    stats:{competence:54,popularity:60,peers:68,family:68,health:60,integrity:66,trust:38,achievement:46},
    resources:{conn:3}}
 ];
+
+/* ============================================================
+   一·Z、开局出身模型（总控第5章）：家庭成长、城乡、经济、资源、家风、
+   教育经历、专业方向与入职途径。六维取定后与起点路线合成一个完整的人：
+   年龄 = 毕业年龄 + 路线要求的工作年限，每一格都落进履历时间线。
+   背景不是永久标签：学习与工作积累到里程会补短板（见 bgAfterAction），
+   学习成本与办事效率也随背景不同（actCostOf / bgActFx）。
+   ============================================================ */
+var BG_URBAN=[
+  {k:"rural",n:"农村",d:"在村里长到十八岁，放学到地里帮过手，村干部和乡亲的办事路数从小就看在眼里。",
+   stats:{health:2,popularity:3,peers:-2,trust:-1},
+   acts:[{act:"petition",d:{popularity:[1,1]}},{act:"research",d:{popularity:[1,1]}}],
+   gives:["接访、下村不用人教，群众的话你听得懂","身体底子好，跑现场扛得住"],
+   takes:["机关里的规矩得从头学","县里市里没有从小认识的人"]},
+  {k:"town",n:"乡镇",d:"在镇上长大，街上的干部、供销社和学校都熟，见惯了基层怎么运转。",
+   stats:{popularity:2,competence:1,family:1,peers:-1,achievement:-1},
+   acts:[{act:"coordinate",d:{peers:[0,1]}},{act:"research",d:{competence:[0,1]}}],
+   gives:["基层办事的门道熟","群众不太见外"],
+   takes:["往县以上走，起点人脉薄","大场面见得少"]},
+  {k:"county",n:"县城",d:"在县城机关家属区和学校之间长大，规矩、会议和人情往来不算陌生。",
+   stats:{competence:2,trust:1,popularity:-1,health:-1},
+   acts:[{act:"desk",d:{competence:[0,1]}},{act:"reportup",d:{trust:[0,1]}}],
+   gives:["公文和会议那一套上手快","县直机关里有人先认得你"],
+   takes:["离村里的事远一层","坐得多，身板不如乡下长大的"]},
+  {k:"city",n:"城市",d:"在地级市里长大，见过大机关的楼和项目园区，眼界宽，脚上的泥少。",
+   stats:{competence:2,trust:2,peers:1,health:-2,family:-2},conn:1,
+   acts:[{act:"invest",d:{achievement:[0,1]}},{act:"enterprise",d:{achievement:[0,1]}}],
+   gives:["视野宽，招商和企业的事不难谈","城里有一批旧关系"],
+   takes:["基层的苦活从零补起","离家远，家里搭不上手"]}
+];
+var BG_ECON=[
+  {k:"poor",n:"拮据",d:"家里供你读书已经尽力，学费靠助学贷款和假期工，报到时行李只有一只旧箱子。",
+   stats:{integrity:2,popularity:1,health:-2,family:-2,peers:-1},learn:1,
+   acts:[{act:"desk",d:{achievement:[1,1]}}],
+   gives:["廉洁的底线扎得深","知道一分钱掰成两半花"],
+   takes:["家里帮不上钱也帮不上时间","晚间学习还要顾兼职，坐不住整晚"]},
+  {k:"basic",n:"温饱",d:"父母务农或打零工，日子不宽裕但过得去，从小知道挣工资不容易。",
+   stats:{integrity:1,family:1,popularity:-1,achievement:-1},
+   gives:["肯下笨功夫","对钱和账敏感"],
+   takes:["没有余钱替你铺路","见识和圈子停在本地"]},
+  {k:"well",n:"小康",d:"家里有稳定收入，能供你安安静静念完书，找工作时不必先考虑养家。",
+   stats:{family:2,competence:1,popularity:-1,integrity:-1},
+   gives:["读书和备考的时间充裕","家里能帮衬首付和安家"],
+   takes:["对缺钱的滋味隔了一层","少了那股非往上走不可的狠劲"]},
+  {k:"rich",n:"优渥",d:"家里经商或有多处产业，从小到大没为钱发过愁，饭局和人情所见不少。",
+   stats:{family:3,trust:1,peers:1,popularity:-2,integrity:-2},conn:1,heat:1,learn:-1,
+   acts:[{act:"banquet",d:{peers:[0,1]}},{act:"invest",d:{achievement:[0,1]}}],
+   gives:["家底厚，请客办事不拮据","饭桌上的人情世故懂得早"],
+   takes:["群众先盯你“来镀金的”","廉洁那一栏容易被人打问号"]}
+];
+var BG_RES=[
+  {k:"none",n:"无依无靠",d:"亲戚里没有一个在机关吃公粮，报到手续全靠自己跑，遇到坎只能自己扛。",
+   stats:{integrity:2,competence:1,peers:-2,family:-2,trust:-1},
+   gives:["一身干净，不怕查来路","逼自己把本事练硬"],
+   takes:["有事没人递话","同僚之间的人情要自己从头攒"]},
+  {k:"kin",n:"乡邻亲友",d:"叔伯邻里里有人在乡里县里做普通工作，逢年过节有人提醒你机关里的规矩。",
+   stats:{family:2,popularity:2,trust:-1,achievement:-1},conn:1,
+   acts:[{act:"visit",d:{peers:[0,1]}}],
+   gives:["办事前能问着熟人","乡亲把你当自家人"],
+   takes:["熟人多了，捎话求事的也多","有些门路只在县里管用，往上走就断了"]},
+  {k:"system",n:"体制内人脉",d:"父母或近亲在机关事业单位任职，报到前有几顿饭是长辈带着敬酒认人的。",
+   stats:{trust:2,peers:1,popularity:-2,integrity:-1},conn:2,heat:1,
+   acts:[{act:"reportup",d:{trust:[0,1]}}],
+   gives:["机关里的世故不用现学","关键处有人提前给你递个信"],
+   takes:["人们先记住你家的姓","一举一动都有人往家里传"]},
+  {k:"business",n:"经商家族",d:"家里开店办厂，从小听着货进钱出，朋友里有人跑供销、有人做工程。",
+   stats:{family:2,achievement:1,peers:1,integrity:-2,trust:-1},conn:1,learn:-1,
+   acts:[{act:"enterprise",d:{achievement:[1,1]}},{act:"invest",d:{achievement:[0,1]}}],
+   gives:["懂企业算账，招商时说得上话","家里能介绍老板认识"],
+   takes:["政商之间的界线稍不留神就踩","有人盯着你和家里的生意"]}
+];
+var BG_ENV=[
+  {k:"plain",n:"严实本分",d:"家里规矩严，饭桌上不许顶嘴，做人第一条是不占公家便宜。",
+   stats:{integrity:3,family:1,popularity:-1,peers:-1,achievement:-1},
+   acts:[{act:"inspect",d:{integrity:[0,1]}}],
+   gives:["做事守规矩，查账查不倒你","长辈的话你一直记着"],
+   takes:["不会来事，饭局上放不开","遇事先想稳，机会面前慢半拍"]},
+  {k:"scholar",n:"书香重教",d:"家里书多，父母是教师或医生，从小被要求把书念好、把字写好。",
+   stats:{competence:3,integrity:1,popularity:-1,family:-1,health:-1},learn:-1,
+   acts:[{act:"desk",d:{competence:[0,1]}},{act:"study",d:{competence:[0,1]}}],
+   gives:["材料读得快、写得好","文字和政策功底扎实"],
+   takes:["不善应酬，场面上的话生硬","盯书久了，身板单薄"]},
+  {k:"cadre",n:"干部大院",d:"在机关大院里长大，叔叔阿姨都是楼里的干部，开会的腔调从小听熟。",
+   stats:{trust:2,peers:2,popularity:-2,integrity:-1},conn:1,heat:1,watched:true,learn:-1,
+   acts:[{act:"meeting",d:{trust:[0,1]}},{act:"coordinate",d:{peers:[1,1]}}],
+   gives:["机关门道无师自通","长辈的熟人遍布好几层"],
+   takes:["一进院子就挂着“谁家孩子”","稍有差错议论传得最快"]},
+  {k:"merchant",n:"商户忙碌",d:"家里做小买卖，父母早出晚归，从小自己热饭、自己拿主意。",
+   stats:{achievement:1,popularity:1,peers:1,family:-2,competence:-1},
+   acts:[{act:"family",d:{family:[0,1]}}],
+   gives:["独立早，遇事不慌","会算账、会打交道"],
+   takes:["家里顾不上你，亲情那栏偏薄","静下心读书的习惯差一点"]}
+];
+var BG_EDU=[
+  {k:"zhongzhuan",n:"中专",gradAge:19,years:3,school:"地区中专学校",learn:1,
+   stats:{health:1,peers:1,competence:-2,trust:-2},
+   gives:["手上功夫实在，早早会做事","同龄人里最早领工资"],
+   takes:["选调、县府办门槛过不了","理论功底薄，写大材料吃力"]},
+  {k:"dazhuan",n:"大专",gradAge:21,years:3,school:"省属专科学校",learn:0,
+   stats:{peers:1,competence:-1,trust:-1},
+   gives:["上手快，不挑活","比中专多一跳的学历资格"],
+   takes:["选调通道仍然关着","研究生的岗位够不着"]},
+  {k:"bachelor",n:"本科",gradAge:22,years:4,school:"省属重点大学",learn:0,
+   stats:{competence:2,trust:1,peers:-1,health:-1},
+   gives:["选调、机关招录的资格齐备","底子宽，跨口学得快"],
+   takes:["同批人里学历不稀奇","年纪比中专先上岗的大一两岁"]},
+  {k:"master",n:"硕士",gradAge:25,years:3,school:"重点高校研究生院",learn:-1,
+   stats:{competence:4,trust:1,peers:-2,health:-1,achievement:-1},
+   gives:["专业分析硬，写文章有底","选调培养很欢迎"],
+   takes:["起步晚两三年","同屋资历比你深，开口先被当学生看"]}
+];
+var BG_MAJOR=[
+  {k:"human",n:"人文社科",d:"读的是中文、历史、哲学或公共管理，写材料是看家本事。",
+   stats:{competence:1,popularity:1,trust:-1},
+   acts:[{act:"desk",d:{competence:[1,1]}},{act:"meeting",d:{trust:[0,1]}}],
+   gives:["讲话稿、汇报材料写得顺","看文件抓得住重点"],
+   takes:["表格、预算和工程图纸要现学","容易成“写材料的”，离现场远"]},
+  {k:"econ",n:"经济财政",d:"读的是财政、金融或经济管理，预算表、产业链和招商数据不陌生。",
+   stats:{achievement:2,competence:1,popularity:-1,integrity:-1},
+   acts:[{act:"invest",d:{achievement:[1,2]}},{act:"inspect",d:{achievement:[0,1]}}],
+   gives:["看钱账和项目回报眼睛毒","谈企业、谈产业不外行"],
+   takes:["被人认作“管钱的”，盯着你的人多","群众工作要补课"]},
+  {k:"eng",n:"理工工程",d:"读的是工科，图纸、工期和质量标准看得懂，习惯用数据说话。",
+   stats:{competence:2,achievement:1,peers:-1,popularity:-1},
+   acts:[{act:"research",d:{competence:[1,1]}},{act:"coordinate",d:{achievement:[0,1]}}],
+   gives:["项目论证、工程监管难不倒你","流程和数字上不容易被糊弄"],
+   takes:["群众话和场面话都得现学","说话直，容易得罪人"]},
+  {k:"agri",n:"农林医学",d:"读的是农学、林学、水利或医卫，懂农时、懂技术推广。",
+   stats:{health:2,popularity:2,competence:1,trust:-1,peers:-1},
+   acts:[{act:"research",d:{popularity:[1,1]}},{act:"petition",d:{health:[0,1]}}],
+   gives:["下乡下田像回自己家","技术推广、卫健的事说得上话"],
+   takes:["机关材料那一套弱一些","往上走常被归到“业务口”"]},
+  {k:"law",n:"法学",d:"读的是法学，条文、程序、边界感刻在脑子里，办事先想合不合规。",
+   stats:{integrity:2,competence:1,trust:1,popularity:-2,peers:-1},
+   acts:[{act:"inspect",d:{integrity:[1,1]}},{act:"coordinate",d:{integrity:[0,1]}}],
+   gives:["程序上挑不出毛病","查账、审合同有硬功夫"],
+   takes:["有时显得太较真","群众觉得你讲条文不讲情面"]}
+];
+var BG_DIMS=[["urban","城乡背景",BG_URBAN],["econ","家庭经济条件",BG_ECON],
+  ["res","家庭资源",BG_RES],["env","成长环境与家风",BG_ENV],
+  ["edu","教育经历",BG_EDU],["major","专业方向",BG_MAJOR]];
+var BG_DEFAULT={urban:"county",econ:"basic",res:"kin",env:"plain",edu:"bachelor",major:"human"};
+var ORIGIN_ENTRY={
+  township:{cond:"中专及以上，不限专业，年龄不超过 35 岁",
+    post:"乡镇党政办一级科员（可自选分口）",
+    work:["办文办会、包村入户","信访接待与矛盾调处","惠农资金和项目落地"],
+    adv:["第一年就攒满基层工作经历","群众口碑起得快","具体事务的来龙去脉摸得清"],
+    lim:["离决策中心远，被看见得慢","县里没有现成人脉","往上走要先离开最熟的岗"],
+    sw:"任一级科员满 2 年、考核称职以上，可参加县直遴选或转任",
+    future:"乡镇领导职务、县直部门、选调培养序列"},
+  county:{cond:"大专及以上，不限专业",
+    post:"县府办综合科一级科员",
+    work:["讲话稿、汇报材料与信息简报","会务组织与公文流转","督查督办和综合协调"],
+    adv:["上级信任和材料能力起点高","离领导近，消息早"],
+    lim:["群众基础薄，基层经历少","坐得多，健康透支"],
+    sw:"任满 3 年可下派乡镇挂职，或转任业务科室",
+    future:"县直科室负责人、下派乡镇、省市机关遴选"},
+  student:{cond:"全日制本科及以上（应届或择业期内），党员和学生干部优先",
+    post:"下派乡镇一级科员（选调生）",
+    work:["驻村锻炼与入户走访","乡镇综合事务","组织部门交办的调研和材料"],
+    adv:["晋升年限可缩短一年","组织部跟踪培养","培训和轮岗先给机会"],
+    lim:["每一步都有人看着","同届之间比较时间长","做得好被当成应该"],
+    sw:"服务期满 2 年可留任乡镇领导职务或调入县直机关",
+    future:"乡镇班子、县直机关、上级机关选调"},
+  connected:{cond:"中专及以上，不限专业，入职前有人替你开口",
+    post:"县直机关一级科员（按所选分口定岗）",
+    work:["机关综合事务","领导交办事项","协调联络与接待"],
+    adv:["现成人脉 4 条","起步顺、有人缘","消息比同批人灵通"],
+    lim:["人情要还，举报热值起手高","上任就在关注名单上","一旦出事牵连深"],
+    sw:"任满 3 年可转任其他部门或下派乡镇",
+    future:"县直部门、乡镇领导职务、省市机关"},
+  tech:{cond:"大专及以上，且专业为理工工程或农林医学",
+    post:"县直业务部门一级科员（技术岗）",
+    work:["项目论证与图纸审核","工程进度和质量监管","检测数据与台账核验"],
+    adv:["项目推进效率高，专业判断硬","质量把关不易被糊弄"],
+    lim:["会上分量低，组织协调要现学","人脉少","跨口调动受专业限制"],
+    sw:"任满 2 年可挂职或转任综合岗，补齐组织协调经历",
+    future:"业务科室负责人、项目指挥部、技术型领导岗位"},
+  veteran:{cond:"中专及以上，不限专业，有两年以上基层或部队经历",
+    post:"乡镇一级科员（安排任前基层经历）",
+    work:["包村联户","项目征迁和群众工作","应急处突与值班值守"],
+    adv:["经验足，群众口碑高","现成人脉 3 条","现场处置有底气"],
+    lim:["起步年龄偏大，晋升窗口紧","学历短板要补","容易被习惯性留在原地"],
+    sw:"任满 2 年可参加县直遴选，或选任乡镇副职",
+    future:"乡镇领导职务、县直综合部门、专项工作专班"}
+};
+var _bgPick={urban:"county",econ:"basic",res:"kin",env:"plain",edu:"bachelor",major:"human"};
+function bgList(dim){for(var i=0;i<BG_DIMS.length;i++)if(BG_DIMS[i][0]===dim)return BG_DIMS[i][2];return [];}
+function bgItem(dim,k){var l=bgList(dim);for(var i=0;i<l.length;i++)if(l[i].k===k)return l[i];return null;}
+function bgPickClean(p){
+  var out={};
+  BG_DIMS.forEach(function(d){var it=bgItem(d[0],p&&p[d[0]]);out[d[0]]=it?it.k:BG_DEFAULT[d[0]];});
+  return out;
+}
+function curBgPick(){return bgPickClean(_bgPick);}
+function bgEffects(p){
+  var q=bgPickClean(p),st={},conn=0,heat=0,watched=false,learn=0,acts=[];
+  BG_DIMS.forEach(function(d){
+    var it=bgItem(d[0],q[d[0]]); if(!it)return;
+    Object.keys(it.stats||{}).forEach(function(k){st[k]=(st[k]||0)+(it.stats[k]||0);});
+    if(it.conn)conn+=it.conn;
+    if(it.heat)heat+=it.heat;
+    if(it.watched)watched=true;
+    if(it.learn)learn+=it.learn;
+    (it.acts||[]).forEach(function(a){acts.push(a);});
+  });
+  return {pick:q,stats:st,conn:conn,heat:heat,watched:watched,learn:learn,acts:acts};
+}
+function originWorkYears(o){
+  if(!o)return 0;
+  if(typeof o.workYears==="number")return o.workYears;
+  return Math.max(0,(o.age||22)-22);
+}
+function bgAgeOf(p,o){
+  var q=bgPickClean(p),ed=bgItem("edu",q.edu);
+  return (ed?ed.gradAge:22)+originWorkYears(o);
+}
+function bgTimeline(p,o){
+  var q=bgPickClean(p),ed=bgItem("edu",q.edu)||{n:"本科",gradAge:22,years:4,school:"省属重点大学"},
+      mj=bgItem("major",q.major)||{n:"人文社科"}, age=(ed.gradAge||22)+originWorkYears(o);
+  return [
+    {y:(ed.gradAge||22)-(ed.years||4),t:"考入"+ed.school},
+    {y:ed.gradAge||22,t:ed.n+"毕业 · "+mj.n+"方向"},
+    {y:ed.gradAge||22,t:"入职前："+(o.priorWork||"备考待业")},
+    {y:age,t:"报到："+(o.initialJob||(o.name||"一级科员"))}
+  ];
+}
+function bgResolve(p,originKey,originObj){
+  var q=bgPickClean(p), o=originObj||originMech(originKey)||ORIGINS[0], e=bgEffects(q);
+  var ed=bgItem("edu",q.edu), mj=bgItem("major",q.major);
+  var labels={};
+  BG_DIMS.forEach(function(d){var it=bgItem(d[0],q[d[0]]);labels[d[0]]=it?it.n:"";});
+  return {
+    pick:q,urban:q.urban,econ:q.econ,res:q.res,env:q.env,edu:q.edu,major:q.major,
+    labels:labels,eduLabel:ed?ed.n:"",majorLabel:mj?mj.n:"",majorShort:mj?mj.n:"",
+    gradAge:ed?ed.gradAge:22,workYears:originWorkYears(o),age:bgAgeOf(q,o),
+    route:o.key,routeName:o.name,initialJob:o.initialJob||"",priorWork:o.priorWork||"",
+    timeline:bgTimeline(q,o),neutral:false,growth:{study:0,work:0,milestone:0}
+  };
+}
+function bgRouteBlock(originKey,p){
+  var q=bgPickClean(p), ed=bgItem("edu",q.edu), mj=bgItem("major",q.major);
+  var en=ed?ed.n:"", mn=mj?mj.n:"";
+  if(originKey==="student"&&q.edu!=="bachelor"&&q.edu!=="master")
+    return "选调生只招全日制本科及以上应届毕业生，「"+en+"」过不了资格审查";
+  if(originKey==="county"&&q.edu==="zhongzhuan")
+    return "县府办招录要求大专及以上，「中专」学历报不了名";
+  if(originKey==="tech"&&q.edu==="zhongzhuan")
+    return "县直技术岗要求大专及以上，「中专」学历对不上";
+  if(originKey==="tech"&&q.major!=="eng"&&q.major!=="agri")
+    return "技术岗要求理工工程或农林医学专业，「"+mn+"」不对口";
+  return "";
+}
+function bgTraitBlockWhy(tKey){
+  var q=bgPickClean(_bgPick);
+  if(!tKey)return "";
+  if(tKey==="humble"&&(q.env==="cadre"||q.res==="system"||q.res==="business"))
+    return "选的是机关大院或体制内人脉，和「寒门子弟」写不到一张表上";
+  if(tKey==="compound"&&q.env!=="cadre")
+    return "「大院子弟」要在机关大院里长大，眼下的成长环境对不上";
+  if(tKey==="lateedu"&&q.edu==="master")
+    return "已经是全日制硕士，档案里谈不上「补来的文凭」";
+  if(tKey==="alumni"&&(q.edu==="zhongzhuan"||q.edu==="dazhuan"))
+    return "「名校出身」要重点院校全日制本科，眼下的学历栏对不上";
+  return "";
+}
+function bgTraitBlocked(oKey,tKey){
+  return originTraitBlock(oKey,tKey)||bgTraitBlockWhy(tKey);
+}
+function bgEnsureRoute(){
+  var why=bgRouteBlock(_originPick,_bgPick);
+  if(!why)return "";
+  var old=originMech(_originPick),pick=null;
+  for(var i=0;i<ORIGINS.length;i++){
+    if(!bgRouteBlock(ORIGINS[i].key,_bgPick)){pick=ORIGINS[i].key;break;}
+  }
+  _originPick=pick||"township";_secPick="";
+  return "所选学历/专业不符合「"+(old?old.name:"")+"」的进入条件 —— "+why+"。已改回「"+(originMech(_originPick)||{}).name+"」";
+}
+function pickBg(dim,key){
+  if(!bgItem(dim,key))return;
+  _bgPick[dim]=key;
+  var msg=bgEnsureRoute();
+  if(msg){if(typeof toast==="function")toast(msg);}
+  if(_traitPick&&bgTraitBlockWhy(_traitPick)){
+    var t=pcTraitOf(_traitPick);
+    if(typeof toast==="function")toast("「"+(t?t.name:"")+"」和新的家庭/学历背景对不上 —— "+bgTraitBlockWhy(_traitPick));
+    _traitPick="";
+  }
+  render();
+}
+function bgOfG(){return (G&&G.bg&&!G.bg.neutral)?G.bg:null;}
+function bgGameEff(){var b=bgOfG();return b?bgEffects(b):null;}
+function bgActFx(actKey,fx){
+  var b=bgOfG(); if(!b||!fx)return fx;
+  return bgMergeFx(bgEffects(b).acts,actKey,fx);
+}
+function bgMergeFx(acts,actKey,fx){
+  var mods=[];
+  for(var q=0;q<(acts||[]).length;q++){var m=acts[q];if(m.act===actKey&&m.d)mods.push(m.d);}
+  if(!mods.length)return fx;
+  var out={};
+  for(var k in fx){
+    var v=fx[k];
+    if(!v||v.length!==2){out[k]=v;continue;}
+    var lo=v[0],hi=v[1],hit=false;
+    for(var i=0;i<mods.length;i++){var d=mods[i][k];if(d&&d.length===2){lo+=d[0];hi+=d[1];hit=true;}}
+    out[k]=hit?[lo,hi]:v;
+  }
+  return out;
+}
+function pcTraitBgFx(actKey,fx){
+  var t=(typeof pcTraitFx==="function")?pcTraitFx(actKey,fx):fx;
+  return bgActFx(actKey,t);
+}
+function bgLearnDelta(){
+  var b=bgOfG(); if(!b)return 0;
+  return bgEffects(b).learn||0;
+}
+function actCostOf(a){
+  if(!a)return 0;
+  var c=a.cost;
+  if(a.key==="study"&&c>0){
+    var d=bgLearnDelta();
+    if(G&&G.bg&&G.bg.growth&&G.bg.growth.study>=10)d=Math.min(d,0);
+    c=clamp(c+d,1,8);
+  }
+  return c;
+}
+function bgAfterAction(a,d){
+  var b=bgOfG(); if(!b)return;
+  if(!b.growth||typeof b.growth!=="object")b.growth={study:0,work:0,milestone:0};
+  var g=b.growth, key=a&&a.key;
+  if(key==="study")g.study=(g.study||0)+1;
+  else if(key&&["desk","overtime","research","coordinate","petition","inspect","visit","reportup","enterprise"].indexOf(key)>=0)
+    g.work=(g.work||0)+1;
+  var m=Math.floor((g.study||0)/10)+Math.floor((g.work||0)/12);
+  if(m>(g.milestone||0)){
+    g.milestone=m;
+    var sb=bgShortBoard(b);
+    if(sb&&G.stats&&typeof G.stats[sb.k]==="number"){
+      G.stats[sb.k]=clamp(G.stats[sb.k]+1,5,95);
+      if(typeof pushLog==="function")pushLog("这几个月学下来、干下来，"+sb.t+"（"+statName(sb.k)+" +1）","up");
+    }
+  }
+}
+function bgShortBoard(b){
+  var q=bgPickClean(b);
+  if(q.urban==="rural"||q.urban==="town")return {k:"trust",t:"县里的看法开始松动"};
+  if(q.res==="none")return {k:"peers",t:"同僚开始把你当自己人"};
+  if(q.edu==="zhongzhuan"||q.edu==="dazhuan")return {k:"competence",t:"补上的本事写进了实绩"};
+  if(q.major==="eng"||q.major==="human"||q.major==="law")return {k:"popularity",t:"群众工作不再隔一层"};
+  if(q.major==="econ")return {k:"integrity",t:"钱账和人情之间守住了线"};
+  if(q.urban==="city")return {k:"popularity",t:"脚上的泥多了一层"};
+  var best="achievement",lv=999;
+  ORIGIN_STAT_ORDER.forEach(function(k){if((G.stats[k]||0)<lv){lv=G.stats[k]||0;best=k;}});
+  return {k:best,t:"短板补上了一截"};
+}
+/* 背景在事件选项里的条件：写作时用 bgOpts(G) 或前端的 bgLabelOf */
+function bgHas(key,val){var b=bgOfG();return !!(b&&b[key]===val);}
+function bgTagText(inGame){
+  var b=inGame?bgOfG():bgPickClean(_bgPick);
+  if(!b){return {urban:"",econ:"",res:"",env:"",edu:"",major:""};}
+  if(inGame&&b.labels)return b.labels;
+  var out={};BG_DIMS.forEach(function(d){var it=bgItem(d[0],b[d[0]]);out[d[0]]=it?it.n:"";});
+  return out;
+}
+function bgSummaryHtml(inGame){
+  var o=inGame?(G&&originMech(G.origin)):originMech(_originPick);
+  if(!o)o=ORIGINS[0];
+  var b=inGame?bgOfG():null;
+  var p=inGame?(b?b:null):curBgPick();
+  var eff=p?bgEffects(p):null;
+  var age=p?bgAgeOf(p,o):o.age;
+  var tl=p?bgTimeline(p,o):[];
+  var tags=bgTagText(true&&inGame);
+  var rows=[];
+  if(p){
+    BG_DIMS.forEach(function(d){
+      var it=bgItem(d[0],p[d[0]]);if(!it)return;
+      rows.push('<span><em>'+esc(d[1])+'</em>'+esc(it.n)+'</span>');
+    });
+  }
+  var tlH=tl.map(function(x){return '<li><b>'+x.y+' 岁</b>'+esc(x.t)+'</li>';}).join("");
+  var gr=(inGame&&b&&b.growth)?'<div class="bg-grow">学习积累 '+((b.growth.study||0))+' 次 · 工作积累 '+((b.growth.work||0))+' 次 · 补齐短板 '+((b.growth.milestone||0))+' 次</div>':"";
+  return '<div class="v9-bg-sum">'
+    +'<div class="bg-tags">'+(rows.join("")||'<span>旧档未记录出身背景</span>')+'</div>'
+    +(tlH?'<ul class="bg-tl">'+tlH+'</ul>':"")
+    +'<div class="bg-line">起步 '+age+' 岁 · 入职途径 '+esc(o.name)+' · 初始岗位 '+esc(o.initialJob||"一级科员")+'</div>'
+    +(eff&&eff.learn?'<div class="bg-line">晚间学习精力消耗 '+(3+eff.learn)+'（常人 3）</div>':"")
+    +gr+'</div>';
+}
+function entryPlanHtml(originKey){
+  var en=ORIGIN_ENTRY[originKey]||ORIGIN_ENTRY.township;
+  var m=originMech(originKey)||ORIGINS[0];
+  var block=bgRouteBlock(originKey,_bgPick);
+  var li=function(a){return (a||[]).map(function(s){return '<li>'+esc(s)+'</li>';}).join("");};
+  return '<div class="entry-plan'+(block?" off":"")+'">'
+    +'<div class="ep-t">入职途径七件事 · '+esc(m.name)
+      +(block?'<span class="pill w">与所选学历/专业不符</span>':'<span class="pill b">条件相符</span>')+'</div>'
+    +(block?'<div class="ep-block">'+esc(block)+'。在第二步换学历/专业，或换一条途径。</div>':"")
+    +'<div class="ep-row"><b>进入条件</b>'+esc(en.cond)+'</div>'
+    +'<div class="ep-row"><b>初始岗位</b>'+esc(en.post)+'（'+bgAgeOf(_bgPick,m)+' 岁报到）</div>'
+    +'<div class="ep-row"><b>可接触工作</b><ul>'+li(en.work)+'</ul></div>'
+    +'<div class="ep-cols"><div><b>优势</b><ul>'+li(en.adv)+'</ul></div>'
+      +'<div><b>限制</b><ul>'+li(en.lim)+'</ul></div></div>'
+    +'<div class="ep-row"><b>转换条件</b>'+esc(en.sw)+'</div>'
+    +'<div class="ep-row"><b>后续空间</b>'+esc(en.future)+'</div>'
+    +'</div>';
+}
 
 /* ============================================================
    一·A、出身（玩家自己填的那一栏）
@@ -30517,8 +31010,12 @@ function homeExpect(){
   var h=homeRegion(G.home);return h&&h.expect?h.expect:1;
 }
 
-function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey){
+function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
   var origin=ORIGINS.filter(function(o){return o.key===originKey;})[0]||ORIGINS[0];
+  /* 出身背景（第5章）：由入局页第六步之前的四步选出来，第七参显式传进来。
+     不传就是旧入口/内置模拟：中性背景，不改属性、年龄、人脉与热值。 */
+  var bgR=(bgOpts&&typeof bgOpts==="object")?bgResolve(bgOpts,origin.key,origin):null;
+  var bgE=bgR?bgEffects(bgR):null;
   if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED)HX_AUDIO.play("ui_folder");
   /* 出身：入局页第三步（分口与来路）点的那一格，由那一边显式传进来。
      这里刻意不去读页面上的当前选择 —— 内置模拟跑的是平衡基线，
@@ -30603,6 +31100,10 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey){
     if(k==="energyBonus"){energyBonus=origin.stats[k];return;}
     st[k]=origin.stats[k];
   });
+  /* 家庭、城乡、学历、专业这一层叠在起点之上：每一项都给一点也收一点。 */
+  if(bgE)Object.keys(bgE.stats).forEach(function(k){
+    st[k]=clamp((st[k]||0)+bgE.stats[k],5,95);
+  });
   /* 这一处地方的账，叠在履历起点之上：富地方的实绩基数就摆在那儿，
      穷地方的口碑是自己走出来的。有得有失，没有哪一格是白给。 */
   if(pstart)Object.keys(pstart.stats).forEach(function(k){
@@ -30626,16 +31127,17 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey){
   });
   G={
     seed:seed, origin:origin.key, originName:origin.name,
+    bg:bgR,
     trait:tr?tr.key:null,
     sec:sec?sec.k:"",
     watched:!!origin.watched||!!homeRegion(hk).watched||!!(pstart&&pstart.watched)
-      ||!!(tr&&tr.watched),
+      ||!!(tr&&tr.watched)||!!(bgE&&bgE.watched),
     home:hk, pcName:pcName, gender:(typeof _genderPick!=="undefined"&&_genderPick)?_genderPick:"男",
     /* 肖像：入局第四步选的那一张（V9 视觉资产）；旧档没有这一格，读档后按性别与年龄自动选 */
     porPick:(typeof _porPick!=="undefined"&&_porPick)?_porPick:null,
     /* 开局选中的那条属地链；老档没有这一格，读进来按 WORLD 现名兜底（见 startPlace） */
     place:psel,
-    rank:0, age:origin.age, year:1, month:1, tenure:0, terms:0,
+    rank:0, age:bgR?bgR.age:origin.age, year:1, month:1, tenure:0, terms:0,
     /* 这一局的开局年：入局挑的那一代的头一年（见 _p17 的时代表）。
        日历上别处一律走 absYear()/absYearOf() 读它，不许再就近加 2000。
        旧档没有这一格 → 补 START_YEAR，读进来的老局照旧落在第一代，一年都不差。 */
@@ -30645,7 +31147,7 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey){
        人脉再按选中的地方校一格：城关人多、乡下人少；
        出身最后校一格：寒门是真的少一条线，大院子弟是真的多一条线。 */
     conn:Math.max(0,(origin.resources&&origin.resources.conn?origin.resources.conn:0)
-      +(pstart?pstart.conn:0)+(tr&&tr.conn?tr.conn:0)+(cb&&cb.conn?cb.conn:0)),
+      +(bgE?bgE.conn:0)+(pstart?pstart.conn:0)+(tr&&tr.conn?tr.conn:0)+(cb&&cb.conn?cb.conn:0)),
     growth:!!origin.growth, skill:origin.skill||null,
     ministry:null, dept:null, track:null, prevRank:0,
     /* 为官的路子：开局没有。这一栏是干出来的，不是入局时填的。 */
@@ -30696,7 +31198,7 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey){
     /* 权谋层：修宪 / 检举 / 游说额度 */
     charter:{amended:false,stage:0,termLimitRemoved:false,powerConcentrated:false,backlash:0,tries:0},
     elect:{wins:0,fails:0,st:null},
-    expose:{heat:((tr&&tr.heat)?tr.heat:0)+((cb&&cb.heat)?cb.heat:0)+(origin.heat||0),reports:0,lastMonth:0,quiet:0},
+    expose:{heat:((tr&&tr.heat)?tr.heat:0)+((cb&&cb.heat)?cb.heat:0)+(origin.heat||0)+((bgE&&bgE.heat)?bgE.heat:0),reports:0,lastMonth:0,quiet:0},
     lobby:{used:0,quota:0,leak:0}
   };
   G.local=baseLocal();
@@ -30796,7 +31298,7 @@ function canDo(a){
      判断与按钮置灰必须走同一个函数，否则会出现"点得动但做了没用"。 */
   if(a.top&&typeof topActionBlock==="function"&&topActionBlock(a))return false;
   if(a.cost<0)return G.energy<98;
-  return G.energy>=a.cost;
+  return G.energy>=actCostOf(a);
 }
 /* 正国级专属行动为什么不可用（给按钮上的一行提示用） */
 function actionBlockWhy(a){
@@ -30831,11 +31333,12 @@ function perform(key){
      按钮走的是 actionView 的口径名，从前这两处用本体名，
      于是总理点了「向中央报告工作」，近况里给他记回「向上汇报」。 */
   var v=(typeof actionView==="function")?(actionView(a)||a):a;
+  var _cost=actCostOf(a);
   if(!canDo(a)){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED)HX_AUDIO.choice("deny");if(a.cost<0)toast("你已经歇够了，不必再歇");else toast("精神还没回过来，晚上歇一觉再看");return;}
   if(a.open==="meeting"){openMeetingPicker();return;}
   var r=new RNG(G.seed+G.year*131+G.month*17+G.sched.cur*29+key.length);
-  if(key==="invest"&&G.energy>=a.cost&&r.chance(0.34)){
-    G.energy=clamp(G.energy-a.cost,0,100);
+  if(key==="invest"&&G.energy>=_cost&&r.chance(0.34)){
+    G.energy=clamp(G.energy-_cost,0,100);
     G.sched.cells[G.sched.cur]={key:a.key,name:v.name};
     /* 这条分支在 applyFx 之前就跳走了，行为账要自己记上，
        否则"招商"这类最看得出台度的动作反而记不到。 */
@@ -30844,17 +31347,19 @@ function perform(key){
     openFlow("nego",true);return;
   }
   var _h0=G.stats.health,_p0=G.stats.peers;
-  G.energy=clamp(G.energy-a.cost,0,100);
+  G.energy=clamp(G.energy-_cost,0,100);
   if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED)HX_AUDIO.play("ui_confirm");
   if(a.hp)G.stats.health=clamp(G.stats.health+a.hp,0,100);
   if(key==="overtime"||key==="banquet")G.monthHeavy=(G.monthHeavy||0)+1;
   if(a.peersFx)G.stats.peers=clamp(G.stats.peers+a.peersFx,0,100);
   /* 出身改的是这一格动作的"成色"，不改它动哪几项指标，也不改抽取次数：
      榜首的人晚间学习更进得去，抢险的人睡一觉回不满。没选出身时原样返回。 */
-  var _d=applyFx(typeof pcTraitFx==="function"?pcTraitFx(key,a.fx):a.fx,r);
+  var _d=applyFx(typeof pcTraitBgFx==="function"?pcTraitBgFx(key,a.fx):(typeof pcTraitFx==="function"?pcTraitFx(key,a.fx):a.fx),r);
   /* 身体与同僚这两项由行动直接改，不走 fx 表 —— 本格结算那一句里也得有它们。 */
   if(G.stats.health!==_h0)_d.push({k:"health",d:G.stats.health-_h0});
   if(G.stats.peers!==_p0)_d.push({k:"peers",d:G.stats.peers-_p0});
+  /* 背景成长：学习与工作积累到里程，补上出身短板（背景不永久锁死）。 */
+  if(typeof bgAfterAction==="function")bgAfterAction(a,_d);
   /* 行为记账：行动自带的标签优先，再从它真实改动的指标反推。
      放在 applyFx 之后、topActionAfter 之前 —— 专属行动的大牌后果
      由 topActionAfter 自己补记，这里不重复算。 */
@@ -42374,6 +42879,8 @@ var SAVE_DEFAULTS={
   apprHist:[], trImp:null,
   prevRank:0, energy:66, conn:0, growth:false, skill:null,
   autoResting:false, ceremonyCount:0,
+  /* 结局与到龄退休（V9）：结局选择、标记与留任/退出口径，旧档没有等于尚未走到结局页。 */
+  endPick:null, endMark:"", endLeft:0, retirePlan:null, retireSealed:0,
   /* 节奏三档（见 _p8 的节奏层）。旧档一律补「逐格」而不是新局的默认档：
      读到旧档的人本来就在自己点每一格，替他改成系统批办是改他的玩法，不是补字段。 */
   pace:"fine", stopLeft:PACE_BUDGET, autoAns:0, paceHold:false,
@@ -42410,6 +42917,9 @@ var SAVE_DEFAULTS={
   /* V9 叙事内核：长期记忆/纪事/忏悔/承诺/遗愿/政策评估（见 src/story/core.js）。
      旧档补 null，首次载入时由 HX.story.ensure 按空档案建起，不替人回填未经历的过去。 */
   story:null,
+  /* 第5章出身背景：家庭、城乡、学历、专业与履历时间线。旧档与旧入口补 null（中性），
+     读档不重算开局属性，档案卡里如实写“旧档未记录出身背景”。 */
+  bg:null,
   /* 你亲手建的辖区设施。旧档补空表 = 这一局此前没建过东西 —— 不回填：
      从家当反推"哪一处是他建的"是猜，世界底子本来就由种子派生。 */
   hxFac:{list:[],seq:0},
@@ -44825,6 +45335,8 @@ function pickOrigin(k){
   var n=originNode(k);
   if(!n)return;
   if(isLockedOrigin(n)){toast("这一级不是起步的地方 —— 只能往上走进去");return;}
+  var rb=bgRouteBlock(k,_bgPick);
+  if(rb){toast(rb);return;}
   _originPick=k;
   /* 起点一改，分口就得跟着重挑：镇党政办没有「秘书股」，县民政局也没有「民政所」挂在镇里。
      不清这一格，牌子上写的还是上一处的屋子，点「以这条履历入局」才换成真的 —— 那是骗人。 */
@@ -44832,7 +45344,7 @@ function pickOrigin(k){
   /* 起点一改，来路那一栏可能当场就不成立了。收回并说清为什么 ——
      留一格划了叉的旧选择在上面，玩家不知道它已经不生效了。 */
   if(_traitPick){
-    var why=originTraitBlock(k,_traitPick);
+    var why=bgTraitBlocked(k,_traitPick);
     if(why){
       var t=pcTraitOf(_traitPick);
       _traitPick="";
@@ -44870,7 +45382,7 @@ function originDetailHtml(n,hk){
     +'<div class="sec-t">'+esc(m.name)
       +' <span class="pill">'+(n.label&&n.label!==m.name?esc(n.label)+" · ":"")+esc(n.level)+'</span>'
       +' <span class="pill b">'+esc(ch?originPlace(n,ch):n.place)+'</span>'
-      +' <span class="pill y">起步 '+m.age+' 岁</span></div>'
+      +' <span class="pill y">起步 '+bgAgeOf(curBgPick(),m)+' 岁</span></div>'
     +'<div class="scene-text" style="font-size:13px">'+esc(n.line)+'</div>'
     +'<div class="on-life">'+esc(n.life)+'</div>'
     +'<div class="on-ac"><div class="on-col plus"><div class="on-col-t">这一条路给你</div><ul>'+li(n.pros)+'</ul></div>'
@@ -44923,7 +45435,7 @@ function placeAccountHtml(n,ps){
    走一个函数而不是在 onclick 里拼 JSON —— 属性里转义一次就多漏一次。 */
 function enterGameWithPlace(hk,originKey){
   var sel=(typeof placeSelFor==="function")?placeSelFor(hk):null;
-  startGame(originKey,null,hk,sel,_traitPick,_secPick);
+  startGame(originKey,null,hk,sel,_traitPick,_secPick,curBgPick());
 }
 /* ---------- 开局那一句 ----------
    从前这一屏是一排六个年头加一张牌面：挑了哪一年，就等于提前看完了
@@ -44984,11 +45496,13 @@ function ogCardHtml(n){
   var conn=(m.resources&&m.resources.conn)||0;
   var bandName=n.band==="county"?"县级":"乡镇";
   var on=(n.key===_originPick), dots="";
+  var age=bgAgeOf(curBgPick(),m), block=bgRouteBlock(n.key,_bgPick);
   for(var i=0;i<conn;i++)dots+='<u></u>';
-  return '<button class="og-card'+(on?" on":"")+'" onclick="pickOrigin(\''+n.key+'\')" title="'+esc(n.label)+'">'
+  return '<button class="og-card'+(on?" on":"")+(block?" off":"")+'" onclick="pickOrigin(\''+n.key+'\')" title="'
+    +esc(block||n.label)+'">'
     +'<span class="og-top"><i class="og-no">'+esc(n.no)+'</i><b class="og-name">'+esc(m.name)+'</b></span>'
-    +'<span class="og-sub">'+esc(bandName)+' · '+m.age+' 岁起步</span>'
-    +'<span class="og-line">'+esc(m.pitch||n.line)+'</span>'
+    +'<span class="og-sub">'+esc(bandName)+' · '+age+' 岁起步'+(block?' · <em class="og-block">资格不符</em>':'')+'</span>'
+    +'<span class="og-line">'+esc(block||m.pitch||n.line)+'</span>'
     +'<span class="og-foot"><span class="og-dots">'+(dots||'<u style="visibility:hidden"></u>')+'</span>'
       +'<span class="og-hand">'+(conn?('现成人脉 '+conn+' 条'):'报到时不带现成人脉')+'</span>'
       +'<em class="og-badge">已选</em></span>'
@@ -45028,7 +45542,7 @@ function originPickHtml(hk){
 var _traitPick="";
 function pickTrait(k){
   if(_traitPick===k){_traitPick="";render();return;}   /* 再点一次取消：让人看得见"不填"这条路 */
-  var why=originTraitBlock(_originPick,k);
+  var why=bgTraitBlocked(_originPick,k);
   if(why){toast(why);return;}                          /* 说不通的组合点不动，理由就是这一句 */
   _traitPick=k;
   render();
@@ -45088,7 +45602,7 @@ function traitFxText(t){
 }
 function traitChipsHtml(){
   var cards=PC_TRAITS.map(function(t){
-    var why=originTraitBlock(_originPick,t.key), on=(t.key===_traitPick);
+    var why=bgTraitBlocked(_originPick,t.key), on=(t.key===_traitPick);
     return '<button class="tr-card'+(on?" on":"")+(why?" off":"")+'"'
       +' onclick="pickTrait(\''+t.key+'\')" title="'+esc(why?t.name+"："+why:t.name)+'">'
       +'<span class="trc-no">'+esc(t.no)+'</span>'
@@ -45107,10 +45621,10 @@ function traitChipsHtml(){
 /* 划叉的那几格，为什么叉 —— 这一屏的"逻辑"就靠这一行落地。
    不写出来的话，玩家只会觉得有些格子莫名其妙点不动。 */
 function traitBlockedNote(){
-  var bad=PC_TRAITS.filter(function(t){return originTraitBlock(_originPick,t.key);});
+  var bad=PC_TRAITS.filter(function(t){return bgTraitBlocked(_originPick,t.key);});
   if(!bad.length)return "";
-  return '<div class="op-note tr-blocked">划叉的 '+bad.length+' 格和你选的起点对不上，选不了：'
-    +bad.map(function(t){return '「'+esc(t.name)+'」——'+esc(originTraitBlock(_originPick,t.key));}).join("　")
+  return '<div class="op-note tr-blocked">划叉的 '+bad.length+' 格和你选的起点/背景对不上，选不了：'
+    +bad.map(function(t){return '「'+esc(t.name)+'」——'+esc(bgTraitBlocked(_originPick,t.key));}).join("　")
     +'</div>';
 }
 /* 两条并起来读出来的那一句。没有专条就不硬凑。 */
@@ -45202,6 +45716,13 @@ function idTraitRowHtml(){
 }
 /* 身份卡上「路子」那一栏：组织上给你归的那一档，得让玩家看得见才叫分化。
    没定档的时候把眼下最像的那条摆出来，读者才知道这一栏是干出来的，不是恩赐的。 */
+function idBgRowHtml(){
+  var b=bgOfG();
+  if(!b)return '<div class="dk" style="margin-top:6px">出身背景</div>'
+    +'<div class="dv">旧档未记录出身背景；往后靠学习和工作照样能补短板。</div>';
+  return '<div class="dk" style="margin-top:6px">出身背景</div>'
+    +'<div class="dv">'+bgSummaryHtml(true)+'</div>';
+}
 function idStyleRowHtml(){
   var s=playStyleOf();
   if(!s){
@@ -45269,14 +45790,20 @@ function enterRowHtml(hk){
   var n=originNode(_originPick),t=pcTraitOf(_traitPick);
   var sel=(typeof placeSelFor==="function")?placeSelFor(hk):null;
   var ch=(typeof placeChain==="function")?placeChain(hk,sel):null;
+  var B=startBriefStats();
+  var tags=[];
+  BG_DIMS.forEach(function(d){
+    var it=bgItem(d[0],B.bgP[d[0]]);if(it)tags.push(it.n);
+  });
   return '<div class="enter-row">'
     +'<div class="er-sum"><span class="er-k">这一局</span>'
       +esc(n?n.label:"")+' · '+(ch?esc(originPlace(n,ch)):"")
-      +' · '+START_YEAR+'年入行'
-      +' · 来路'+(t?esc(t.name):"空着")+'</div>'
+      +' · '+B.age+'岁起步 · '+START_YEAR+'年入行'
+      +' · 来路'+(t?esc(t.name):"空着")
+      +' · 背景'+esc(tags.join("／"))+'</div>'
     +'<div class="btn-row">'
       +'<button class="btn seal" onclick="enterGameWithPlace(\''+hk+'\',\''+(_originPick||"township")+'\')">以这条履历入局</button>'
-      +'<span class="stat-help">起点取壹，属地取贰，分口与来路取叁，姓名与种子取肆。</span>'
+      +'<span class="stat-help">前六步的选择会原样带进游戏：出身标签、履历时间线、报到岗位与属性，都能在干部身份卡里回看。</span>'
     +'</div></div>';
 }
 
@@ -45317,10 +45844,13 @@ function heroHtml(){
    ============================================================ */
 var _startStep=0;
 var START_STEPS=[
-  {t:"选起点", s:"从哪一级进来"},
-  {t:"定地", s:"报到在哪块地上"},
-  {t:"分口与来路", s:"哪间屋子 · 档案怎么写"},
-  {t:"立档入局", s:"姓名 · 种子 · 存档位"}
+  {t:"世界与时代背景", s:"这是怎样一个时代"},
+  {t:"家庭与成长环境", s:"城乡 · 家底 · 资源 · 家风"},
+  {t:"教育与职业经历", s:"学历 · 专业 · 履历时间线"},
+  {t:"入职途径", s:"六条路 · 资格与去处"},
+  {t:"地区与岗位", s:"哪块地 · 哪间屋子"},
+  {t:"人物预览", s:"姓名 · 相貌 · 完整档案"},
+  {t:"确认进入游戏", s:"存档位 · 种子 · 按印入局"}
 ];
 function startStepGo(i){
   _startStep=clamp(i,0,START_STEPS.length-1);
@@ -45336,12 +45866,12 @@ function startStepGo(i){
 function startNext(){if(_startStep<START_STEPS.length-1)startStepGo(_startStep+1);}
 function startBack(){if(_startStep>0)startStepGo(_startStep-1);}
 function wizStepsHtml(){
-  var no=["壹","贰","叁","肆"];
+  var no=["壹","贰","叁","肆","伍","陆","柒"];
   var B=startBriefStats(), n=originNode(_originPick);
   var dots=START_STEPS.map(function(s,i){
     return '<i class="dot'+(i<_startStep?" done":i===_startStep?" on":"")+'"></i>';
   }).join("");
-  var sub=(n?n.shortLabel:"")+(B.m?" · "+B.m.age+" 岁":"")+" · 人脉 "+B.conn;
+  var sub=(n?n.shortLabel:"")+" · "+B.age+" 岁 · 人脉 "+B.conn;
   return '<div class="wiz-mini"><span class="dots">'+dots+'</span>'
     +'<b>'+esc(START_STEPS[_startStep].t)+'</b>'
     +'<span>'+(_startStep+1)+"/"+START_STEPS.length+' · '+esc(sub)+'</span></div>'
@@ -45358,10 +45888,13 @@ function wizNavHtml(){
     ?'<button class="btn seal" onclick="startNext()">下一步 · '+esc(START_STEPS[_startStep+1].t)+'</button>'
     :'';
   var tips=[
-    "这一格决定起步年龄、八项属性与手里那点关系。点牌子，细节在下面。",
-    "省、市、县、乡镇一级级点下去；方块面积是 GDP，底色是人均。",
-    "三间屋子与档案上的来路只改你这个人，不改这块地；来路可以不填。",
-    "最后填姓名与种子，选一档存档位，按下面那颗印入局。"
+    "先看这个虚构国家与时代：省情、经济体量和你入职的年份，都写在这一屏。",
+    "城乡、家底、资源、家风四格：决定起步属性偏向、办事效率与学习成本，每一项都给一点收一点。",
+    "学历与专业决定报到年龄、能报哪条入职途径，也决定哪类事情你上手就比别人快。",
+    "六条入职途径逐条写明：进入条件、初始岗位、可接触工作、优势、限制、转换条件与后续空间。",
+    "先选省再逐级点到市、县、乡镇；同一座院子里选一间屋子，决定谁给你派活。",
+    "把前面所有选择合成的完整人物摆出来：履历时间线、八项属性、人脉、机会与限制，还能改姓名性别肖像。",
+    "选一档存档位、填命运种子（或留空），按印入局；入局后全部选择都能在干部身份卡里回看。"
   ];
   return '<div class="wiz-nav">'+back+next
     +'<span class="wn-tip">'+esc(tips[_startStep]||"")+'</span></div>';
@@ -45377,17 +45910,22 @@ function startBriefStats(){
   var tr=pcTraitOf(_traitPick);
   var sec=nodeSec(originNode(_originPick));
   var cb=(typeof originTraitCombo==="function")?originTraitCombo(_originPick,tr?tr.key:null):null;
+  var bgP=curBgPick(), bgE=bgEffects(bgP);
   var st=baseStats();
   Object.keys(m.stats||{}).forEach(function(k){
     if(k==="energyBonus")return;
     st[k]=m.stats[k];
   });
+  Object.keys(bgE.stats).forEach(function(k){st[k]=clamp((st[k]||0)+bgE.stats[k],5,95);});
   if(ps)Object.keys(ps.stats).forEach(function(k){st[k]=clamp((st[k]||0)+ps.stats[k],5,95);});
   if(tr)Object.keys(tr.stats||{}).forEach(function(k){st[k]=clamp((st[k]||0)+tr.stats[k],5,95);});
   if(cb&&cb.stats)Object.keys(cb.stats).forEach(function(k){st[k]=clamp((st[k]||0)+cb.stats[k],5,95);});
   if(sec&&sec.tilt)Object.keys(sec.tilt).forEach(function(k){st[k]=clamp((st[k]||0)+sec.tilt[k],5,95);});
-  var conn=Math.max(0,((m.resources&&m.resources.conn)||0)+(ps?ps.conn:0)+((tr&&tr.conn)||0)+((cb&&cb.conn)||0));
-  return {m:m,sel:sel,band:band,ps:ps,tr:tr,sec:sec,st:st,conn:conn};
+  var conn=Math.max(0,((m.resources&&m.resources.conn)||0)+bgE.conn+(ps?ps.conn:0)+((tr&&tr.conn)||0)+((cb&&cb.conn)||0));
+  var heat=(m.heat||0)+bgE.heat+((tr&&tr.heat)||0)+((cb&&cb.heat)||0);
+  var watch=!!(m.watched||bgE.watched||(homeRegion(hk)&&homeRegion(hk).watched)||(tr&&tr.watched)||(ps&&ps.watched));
+  var age=bgAgeOf(bgP,m);
+  return {m:m,sel:sel,band:band,ps:ps,tr:tr,sec:sec,st:st,conn:conn,heat:heat,watch:watch,age:age,bgP:bgP,bgE:bgE};
 }
 function startBriefHtml(){
   var hk=_homePick||"jianglan";
@@ -45396,25 +45934,27 @@ function startBriefHtml(){
   var B=startBriefStats();
   var ch=placeChain(hk,B.sel);
   var nm=String(_pcName||"").trim();
-  var watch=!!(B.m.watched||(homeRegion(hk)&&homeRegion(hk).watched)||(B.tr&&B.tr.watched)||(B.ps&&B.ps.watched));
+  var watch=B.watch;
   var chips=ORIGIN_STAT_ORDER.map(function(k){
     var v=Math.round(B.st[k]||0);
     return '<span><em>'+esc(statName(k))+'</em><i class="bcbar"><u style="width:'
       +clamp(v,0,100)+'%"></u></i><b>'+v+'</b></span>';
   }).join("");
-  var hand='<span>起步 '+B.m.age+' 岁</span><span>现成人脉 '+B.conn+' 条</span>'
+  var hand='<span>起步 '+B.age+' 岁</span><span>现成人脉 '+B.conn+' 条</span>'
     +(B.ps&&B.ps.proj?'<span>待接工程 '+B.ps.proj+' 项</span>':'')
     +(watch?'<span>上任即被关注</span>':'')
-    +(B.m.heat?'<span>举报热值 +'+B.m.heat+' 起手</span>':'');
+    +(B.heat?'<span>举报热值 +'+B.heat+' 起手</span>':'');
   return '<div class="brief">'
     +'<div class="brief-h"><b>履历草稿</b><span>点一格，它跟着改</span></div>'
     +'<div class="brief-b">'
-    +(nm?'<div class="brief-name">'+esc(nm)+'<em>'+esc(_genderPick||"男")+' · '+B.m.age+' 岁</em></div>'
-       :'<div class="brief-name brief-wait">姓名还没填<em>'+B.m.age+' 岁</em></div>')
+    +(nm?'<div class="brief-name">'+esc(nm)+'<em>'+esc(_genderPick||"男")+' · '+B.age+' 岁</em></div>'
+       :'<div class="brief-name brief-wait">姓名还没填<em>'+B.age+' 岁</em></div>')
     +'<div class="brief-row"><span class="pill b">'+esc(n.shortLabel)+'</span>'
       +'<span class="pill">'+esc(n.level)+'</span>'
       +(B.sec?'<span class="pill">'+esc(B.sec.n)+'</span>':'')
-      +(B.tr?'<span class="pill y">来路 · '+esc(B.tr.name)+'</span>':'<span class="pill">来路空着</span>')+'</div>'
+      +(B.tr?'<span class="pill y">来路 · '+esc(B.tr.name)+'</span>':'<span class="pill">来路空着</span>')
+      +'<span class="pill">'+esc((bgItem("edu",B.bgE.pick.edu)||{}).n||"")+'</span>'
+      +'<span class="pill">'+esc((bgItem("major",B.bgE.pick.major)||{}).n||"")+'</span></div>'
     +'<div class="brief-unit">'+esc(originPlace(n,ch))+'</div>'
     +'<div class="brief-sec">'+esc(ch.city)+' · '+esc(ch.county)+(B.band==="town"?' · '+esc(ch.town):'')+'</div>'
     +'<div class="brief-chips">'+chips+'</div>'
@@ -45424,15 +45964,167 @@ function startBriefHtml(){
       :'<b>来路那一栏还空着。</b>空着就没有哪一栏替你说话，也没有要还的人情。')+'</div>'
     +'</div></div>';
 }
+function stepImpactHtml(txt){
+  return '<div class="step-impact"><b>这一步影响</b><span>'+esc(txt)+'</span></div>';
+}
+function worldIntroHtml(hk){
+  var hp=regionByKey(hk)||MAP_REGIONS[0];
+  var hr=homeRegion(hk)||{};
+  var gdp=0,pop=0;
+  MAP_REGIONS.forEach(function(x){gdp+=(+x.gdp||0);pop+=(+x.pop||0);});
+  var prov=(window.WORLD&&WORLD.province)?WORLD.province:"江澜省";
+  return '<div class="bg-world">'
+    +'<div class="bw-lead">一个架空的共和国，沿海与内陆共 '+MAP_REGIONS.length+' 个省级单位，'+esc(prov)+'是其中之一。'
+    +'经济在增长，老问题也在：基层财政、项目债务、群众信访，每一件都压在具体的人身上。</div>'
+    +'<div class="mp-kv">'
+    +'<div class="cell"><div class="k">时代</div><div class="v">公元 '+START_YEAR+' 年</div></div>'
+    +'<div class="cell"><div class="k">省份</div><div class="v">'+MAP_REGIONS.length+' 个 <small>省级单位</small></div></div>'
+    +'<div class="cell"><div class="k">经济总量</div><div class="v">'+esc(fmtGdp(gdp))+'</div></div>'
+    +'<div class="cell"><div class="k">常住人口</div><div class="v">'+esc(fmtPop(pop))+'</div></div>'
+    +'<div class="cell"><div class="k">你将来工作的一省</div><div class="v">'+esc(hp.n)+' <small>'+esc(hr.tag||"")+'</small></div></div>'
+    +'</div>'
+    +(hr.note?'<div class="bg-world-note">'+esc(hr.note)+'</div>':"")
+    +'</div>';
+}
+function bgStatsChips(it){
+  var parts=[];
+  ORIGIN_STAT_ORDER.forEach(function(k){
+    var v=it.stats&&it.stats[k];
+    if(v)parts.push('<span'+(v<0?' class="dn"':'')+'>'+esc(statName(k))+'<b>'+(v>0?"+":"")+v+'</b></span>');
+  });
+  if(it.conn)parts.push('<span>现成人脉<b>+'+it.conn+'</b></span>');
+  if(it.heat)parts.push('<span class="dn">举报热值<b>+'+it.heat+'</b></span>');
+  if(it.learn)parts.push('<span'+(it.learn>0?' class="dn"':'')+'>晚间学习消耗<b>'+(it.learn>0?"+":"")+it.learn+'</b></span>');
+  return parts.join("");
+}
+function bgActLines(it){
+  var out=[];
+  (it.acts||[]).forEach(function(m){
+    var a=null;for(var j=0;j<ACTIONS.length;j++)if(ACTIONS[j].key===m.act){a=ACTIONS[j];break;}
+    if(!a)return;
+    var seg=[];
+    Object.keys(m.d||{}).forEach(function(k){
+      var base=a.fx&&a.fx[k];if(!base||base.length!==2)return;var d=m.d[k];
+      seg.push(esc(statName(k))+' '+(base[0]>=0?"+":"")+base[0]+'~'+(base[1]>=0?"+":"")+base[1]+' → '+(base[0]+d[0]>=0?"+":"")+(base[0]+d[0])+'~'+(base[1]+d[1]>=0?"+":"")+(base[1]+d[1]));
+    });
+    if(seg.length)out.push('<div class="bg-act-row"><b>'+esc(a.name)+'</b>'+seg.join(" · ")+'</div>');
+  });
+  return out.join("");
+}
+function bgGroupHtml(dim,title,sub,lede){
+  var l=bgList(dim), cur=bgPickClean(_bgPick)[dim], it=bgItem(dim,cur)||l[0];
+  var cards=l.map(function(x){
+    return '<button class="bg-card'+(x.k===it.k?" on":"")+'" onclick="pickBg(\''+dim+'\',\''+x.k+'\')">'
+      +'<b>'+esc(x.n)+'</b><span>'+esc(x.gives?x.gives[0]:(x.d||""))+'</span></button>';
+  }).join("");
+  var li=function(a){return (a||[]).map(function(s){return '<li>'+esc(s)+'</li>';}).join("");};
+  return '<div class="bg-group">'
+    +'<div class="bg-gh"><b>'+esc(title)+'</b><span>'+esc(sub)+'</span></div>'
+    +(lede?'<div class="bg-gl">'+esc(lede)+'</div>':"")
+    +'<div class="bg-cards">'+cards+'</div>'
+    +'<div class="bg-detail"><div class="bg-dt">'+esc(it.n)+'</div>'
+    +(it.d?'<div class="scene-text" style="font-size:13px">'+esc(it.d)+'</div>':"")
+    +'<div class="on-ac"><div class="on-col plus"><div class="on-col-t">给你</div><ul>'+li(it.gives)+'</ul></div>'
+    +'<div class="on-col minus"><div class="on-col-t">收走</div><ul>'+li(it.takes)+'</ul></div></div>'
+    +'<div class="on-stats">'+bgStatsChips(it)+'</div>'
+    +bgActLines(it)+'</div></div>';
+}
+function bgTimelineHtml(){
+  var o=originMech(_originPick)||ORIGINS[0], b=curBgPick();
+  var tl=bgTimeline(b,o), age=bgAgeOf(b,o);
+  var ed=bgItem("edu",b.edu)||{gradAge:22};
+  return '<div class="bg-timeline"><div class="bt-t">履历时间线</div>'
+    +'<ol>'+tl.map(function(x){return '<li><b>'+x.y+' 岁</b><span>'+esc(x.t)+'</span></li>';}).join("")+'</ol>'
+    +'<div class="bt-note">报到年龄 '+age+' 岁 ＝ 毕业年龄 '+(ed.gradAge||22)+' 岁 ＋ 入职途径要求的工作年限 '+originWorkYears(o)+' 年。'
+    +'学历与专业不是永久标签：学习积累 10 次或工作积累 12 次会补上一项短板。</div></div>';
+}
+function previewStatsHtml(B){
+  return '<div class="pv-stats brief-chips">'+ORIGIN_STAT_ORDER.map(function(k){
+    var v=Math.round(B.st[k]||0);
+    return '<span><em>'+esc(statName(k))+'</em><i class="bcbar"><u style="width:'
+      +clamp(v,0,100)+'%"></u></i><b>'+v+'</b></span>';
+  }).join("")+'</div>';
+}
+function nameGenderPortraitHtml(){
+  return '<div class="setup-row"><div class="sr-label">姓名</div><div class="sr-ctrl">'
+    +'<input id="pcNameInput" maxlength="5" placeholder="留空则由档案室代拟" value="'+esc(_pcName)+'" oninput="onNameInput(this.value)">'
+    +'<button class="sr-btn" onclick="rollName()">代拟</button>'
+    +'<span class="sr-hint" id="pcNameHint">'+esc(nameGuardHintText())+'</span>'
+    +'</div></div>'
+    +'<div class="setup-row"><div class="sr-label">性别</div><div class="sr-ctrl"><div class="seg">'
+    +'<button class="'+(_genderPick==="男"?"on":"")+'" onclick="pickGender(\'男\')">男</button>'
+    +'<button class="'+(_genderPick==="女"?"on":"")+'" onclick="pickGender(\'女\')">女</button>'
+    +'</div><span class="sr-hint">只改称谓与部分事件措辞，不动数值</span></div></div>'
+    +'<div class="setup-row"><div class="sr-label">肖像</div><div class="sr-ctrl">'
+    +((window.HX&&HX.portraits)?HX.portraits.pickerHtml():"")+'</div></div>'
+    +'<div class="sr-note">选像是在给档案留一张脸：随年龄换档，同一张脸不换人。</div>';
+}
+function previewStepHtml(hk){
+  var n=originNode(_originPick)||ORIGIN_NODES[0];
+  var B=startBriefStats(), ch=placeChain(hk,B.sel);
+  var en=ORIGIN_ENTRY[_originPick]||ORIGIN_ENTRY.township;
+  var li=function(a){return (a||[]).map(function(s){return '<li>'+esc(s)+'</li>';}).join("");};
+  return '<div class="pv-wrap">'
+    +'<div class="pv-card"><div class="pv-h">'+esc(n.label)+' · '+esc(B.m.name)+' <span class="pill">'+B.age+' 岁</span></div>'
+    +'<div class="pv-unit">'+esc(originPlace(n,ch))+' · '+esc(B.sec?B.sec.n:"报到分口")+'</div>'
+    +bgSummaryHtml(false)
+    +'<div class="pv-hand">起步 '+B.age+' 岁 · 现成人脉 '+B.conn+' 条'+(B.heat?' · 举报热值 +'+B.heat:'')+(B.watch?' · 上任即被关注':'')+'</div>'
+    +previewStatsHtml(B)
+    +'<div class="on-ac"><div class="on-col plus"><div class="on-col-t">机会</div><ul>'+li(n.pros)+li(en.adv)+'</ul></div>'
+      +'<div class="on-col minus"><div class="on-col-t">限制与可转换</div><ul>'+li(n.cons)+li(en.lim)
+      +'<li>转换：'+esc(en.sw)+'</li><li>后续：'+esc(en.future)+'</li></ul></div></div>'
+    +'</div>'
+    +'<div class="setup">'+nameGenderPortraitHtml()+'</div>'
+    +'</div>';
+}
 function startStepBodyHtml(hk){
   if(_startStep===0){
-    return '<section class="pane"><div class="pane-h"><span class="pane-n">壹</span><h2>选起点</h2>'
-      +'<span class="pane-hint">乡镇与县两级 · 市以上是走上去的</span></div>'
-      +'<p class="pane-lede">这一局最长的一笔在这里：<b>你从哪一级、以什么身份进来</b>。'
-      +'牌子上写着起步年龄与现成人脉；点定之后，下面的地、屋子、来路都跟着它走。</p>'
-      +originPickHtml(hk)+'</section>';
+    return '<section class="pane"><div class="pane-h"><span class="pane-n">壹</span><h2>世界与时代背景</h2>'
+      +'<span class="pane-hint">虚构国家 · 省情与年头</span></div>'
+      +'<p class="pane-lede">这是<b>红线之上</b>的世界：一个架空的共和国，十几个省各有各的家底与难处。'
+      +'你不必先记数字，先知道自己在什么年月、什么地方、走进哪一扇门。</p>'
+      +stepImpactHtml("这一步只交代虚构国家、省情与时代起点，不改任何数值；后面每一格选择的账，都落在这个时代里。")
+      +worldIntroHtml(hk)
+      +'<div class="mp-pick era-pick">'+startYearNoteHtml()+'</div>'
+      +'</section>';
   }
   if(_startStep===1){
+    return '<section class="pane"><div class="pane-h"><span class="pane-n">贰</span><h2>家庭与成长环境</h2>'
+      +'<span class="pane-hint">城乡 · 家底 · 资源 · 家风</span></div>'
+      +'<p class="pane-lede">出身不是一道分数：<b>在哪儿长大、家里什么条件、有没有人能递上话、从小被教成什么样</b>，'
+      +'四格各给一点也各收一点。它们改你的起步禀赋，也改你办事的效率和晚间坐下来读书的成本。</p>'
+      +stepImpactHtml("家庭与成长四格决定起步属性偏向、办事效率与晚间学习的精力消耗；每一项都给一点收一点，往后靠学习和工作也能补上短板。")
+      +bgGroupHtml("urban","城乡背景","在哪里长大","同样的单位，农村、乡镇、县城和城市长大的孩子，起点不一样。")
+      +bgGroupHtml("econ","家庭经济条件","家里宽不宽裕","家底改的不是工资，是你读书和办事时手里有多少余地。")
+      +bgGroupHtml("res","家庭资源","家里有没有人能递上话","资源这一栏决定起步人脉，也决定别人先怎么打听你。")
+      +bgGroupHtml("env","成长环境与家风","在什么氛围里长大","家风决定你先信什么、先怕什么，也和第三栏的档案来路互相约束。")
+      +'</section>';
+  }
+  if(_startStep===2){
+    return '<section class="pane"><div class="pane-h"><span class="pane-n">叁</span><h2>教育与职业经历</h2>'
+      +'<span class="pane-hint">学历 · 专业 · 履历时间线</span></div>'
+      +'<p class="pane-lede">哪一年毕业、念的什么专业，决定你<b>报到时几岁、能报哪条入职途径、哪些事上手就比别人快</b>。'
+      +'下面按“毕业年龄＋工作年限”排出完整时间线，年份和岁数不会互相打架。</p>'
+      +stepImpactHtml("学历与专业决定报到年龄、哪些入职途径能报，也给特定工作带来效率与学习成本差异；专业不对口可以靠日后的学习和工作补。")
+      +bgGroupHtml("edu","教育经历","最高全日制学历","学历越高起步越晚，能报的途径也越多。")
+      +bgGroupHtml("major","专业方向","念的是什么","专业决定你第一年最顺手的那类事，以及故事里能选的处理办法。")
+      +bgTimelineHtml()
+      +'<div class="pane-sub"><span class="ps-t">档案来路</span>'
+      +'<span class="ps-hint">家里是什么人 · 可以空着 · 与上面的背景互相约束</span></div>'
+      +traitPickHtml()
+      +'</section>';
+  }
+  if(_startStep===3){
+    return '<section class="pane"><div class="pane-h"><span class="pane-n">肆</span><h2>入职途径</h2>'
+      +'<span class="pane-hint">六条路 · 资格与去处</span></div>'
+      +'<p class="pane-lede">同一座城，进来的门不止一扇。每条路都写清<b>进入条件、初始岗位、能接触的工作、优势、限制、转换条件和后续空间</b>；'
+      +'学历或专业对不上的路会当场标出理由。</p>'
+      +stepImpactHtml("入职途径决定报到年龄、初始岗位与可接触的工作，也决定起步属性、人脉和后续能转到哪些岗。")
+      +originPickHtml(hk)
+      +entryPlanHtml(_originPick)
+      +'</section>';
+  }
+  if(_startStep===4){
     var hr=homeRegion(hk);
     var hp=regionByKey(hk)||MAP_REGIONS[0];
     var tl=homeTalent(hk);
@@ -45443,13 +46135,14 @@ function startStepBodyHtml(hk){
       return '<button class="'+(p.k===hk?"on":"")+'" onclick="pickHome(\''+p.k+'\')" title="GDP 全国第 '+(i+1)+' 名 · '
         +esc(regionBand(p.k).n)+'"><i>'+(i+1)+'</i>'+esc(p.n)+'</button>';
     }).join("");
-    return '<section class="pane"><div class="pane-h"><span class="pane-n">贰</span><h2>定地</h2>'
-      +'<span class="pane-hint">选省 · 一级一级点到报到的那一处</span></div>'
+    return '<section class="pane"><div class="pane-h"><span class="pane-n">伍</span><h2>地区与岗位</h2>'
+      +'<span class="pane-hint">哪块地 · 哪间屋子</span></div>'
       +'<p class="pane-lede"><b>富庶的地方</b>起点高、增量薄，上头的尺子也更硬；'
-      +'<b>欠发达的地方</b>一穷二白，动一动就看得出来。</p>'
+      +'<b>欠发达的地方</b>一穷二白，动一动就看得出来。再往下一级，点出你报到的具体单位。</p>'
+      +stepImpactHtml("省决定起点贫富、成绩折算与考核松紧；逐级点下去决定报到单位，分口只调办事侧重和起步修正。")
       +'<div class="geo-cols">'
       +'<div class="geo-map">'
-        +mapSvgHtml(hk,hk,"pickHome","出生地")
+        +mapSvgHtml(hk,hk,"pickHome","报到省份")
         +'<div class="map-legend geo-legend">'+mapBandLegend()
           +'<span><i class="lg-res">煤</i>圆章 · 主要资源</span>'
           +'<span style="margin-left:auto">底色越深越富庶</span></div>'
@@ -45484,50 +46177,36 @@ function startStepBodyHtml(hk){
     +'</div>'
     +'<div class="map-note">'+esc(GEO_NOTE)+'</div>'
     +placeDrillHtml(hk)
-    +'<div class="mp-pick era-pick">'+startYearNoteHtml()+'</div>'
-    +'</section>';
-  }
-  if(_startStep===2){
-    return '<section class="pane"><div class="pane-h"><span class="pane-n">叁</span><h2>分口与来路</h2>'
-      +'<span class="pane-hint">同一座院子里的哪一间 · 档案上那一栏怎么写</span></div>'
-      +'<div class="pane-sub"><span class="ps-t">报到分口</span>'
+    +'<div class="pane-sub"><span class="ps-t">报到分口</span>'
       +'<span class="ps-hint">同一片牌子底下，每天推门进去的是哪一间</span></div>'
     +secPickHtml(hk)
-    +'<p class="pane-lede" style="margin-top:22px">同一座院子，进法不止一种。'
-      +'<b>这一栏填的是档案上的「出身」：你从什么地方来，谁把你带进来的。</b>'
-      +'出身和你选的起点有的组合另有得失，选好之后写在下面；不填就是空着，两头都没有。</p>'
-    +traitPickHtml()
     +'</section>';
   }
-  return '<section class="pane"><div class="pane-h"><span class="pane-n">肆</span><h2>立档入局</h2>'
-    +'<span class="pane-hint">性别 · 姓名 · 命运种子 · 存档位</span></div>'
-    +'<div class="setup">'
-      +'<div class="setup-row"><div class="sr-label">性别</div><div class="sr-ctrl">'
-        +'<div class="seg">'
-          +'<button class="'+(_genderPick==="男"?"on":"")+'" onclick="pickGender(\'男\')">男</button>'
-          +'<button class="'+(_genderPick==="女"?"on":"")+'" onclick="pickGender(\'女\')">女</button>'
-        +'</div><span class="sr-hint">只改部分事件的措辞，不动起步</span>'
-      +'</div></div>'
-      +'<div class="setup-row"><div class="sr-label">肖像</div><div class="sr-ctrl">'
-        +((window.HX&&HX.portraits)?HX.portraits.pickerHtml():"")
-      +'</div></div>'
-      +'<div class="setup-row"><div class="sr-label">姓名</div><div class="sr-ctrl">'
-        +'<input id="pcNameInput" maxlength="5" placeholder="留空则由档案室代拟" value="'+esc(_pcName)+'" oninput="onNameInput(this.value)">'
-        +'<button class="sr-btn" onclick="rollName()">代拟</button>'
-        +'<span class="sr-hint" id="pcNameHint">'+esc(nameGuardHintText())+'</span>'
-      +'</div></div>'
-      +'<div class="setup-row"><div class="sr-label">命运种子</div><div class="sr-ctrl">'
-        +'<input id="seedInput" inputmode="numeric" placeholder="留空则每局都不一样" value="'+esc(_seedTxt)+'" oninput="onSeedInput(this.value)">'
-        +'<button class="sr-btn" onclick="rollSeed()">摇一个</button>'
-      +'</div></div>'
-      +'<div class="sr-note">同一个种子是同一个世界。想重走一条路就填同一个数；留空，每局都是新的命。</div>'
-    +'</div>'
+  if(_startStep===5){
+    return '<section class="pane"><div class="pane-h"><span class="pane-n">陆</span><h2>人物预览</h2>'
+      +'<span class="pane-hint">完整履历 · 可回看修改</span></div>'
+      +'<p class="pane-lede">这一步把你前面所有选择合成<b>一个完整的人</b>：出身标签、履历时间线、八项属性、人脉、机会与限制。'
+      +'哪一格不满意，点上方步骤牌回去改；这里只补姓名、性别和肖像。</p>'
+      +stepImpactHtml("这里把家庭、教育、入职途径、地区岗位合成一份完整档案；姓名性别肖像只改称谓和相貌，都不动数值。")
+      +previewStepHtml(hk)
+      +'</section>';
+  }
+  return '<section class="pane"><div class="pane-h"><span class="pane-n">柒</span><h2>确认进入游戏</h2>'
+    +'<span class="pane-hint">存档位 · 种子 · 按印入局</span></div>'
+    +'<p class="pane-lede">最后定两件事：这一局落在哪一档存档位，以及这一局的世界种子。'
+    +'按印之后，前六步的选择全部带进游戏，并能在干部身份卡里回看。</p>'
     +'<div class="pane-sub"><span class="ps-t">存档 · 卷宗</span>'
-      +'<span class="ps-hint">点「写这档」定下开局落在哪 · 旧局从这里载入</span></div>'
+    +'<span class="ps-hint">点「写这档」定下开局落在哪 · 旧局从这里载入</span></div>'
     +'<div class="sl-wrap">'+slotPanelHtml(1)+'</div>'
+    +'<div class="setup"><div class="setup-row"><div class="sr-label">命运种子</div><div class="sr-ctrl">'
+      +'<input id="seedInput" inputmode="numeric" placeholder="留空则每局都不一样" value="'+esc(_seedTxt)+'" oninput="onSeedInput(this.value)">'
+      +'<button class="sr-btn" onclick="rollSeed()">摇一个</button>'
+    +'</div></div><div class="sr-note">同一个种子是同一个世界。想重走一条路就填同一个数；留空，每局都是新的命。</div></div>'
+    +stepImpactHtml("选定这一局写入哪一档和命运种子；按印入局后，前六步的全部选择带进游戏并落在档案里。")
     +enterRowHtml(hk)
     +'</section>';
 }
+
 function startHtml(){
   var hk=_homePick||"jianglan";
   if(!(_startStep>=0&&_startStep<=START_STEPS.length-1))_startStep=0;
@@ -45776,11 +46455,12 @@ function gameHtml(){
      一个可见的小入口，两端都能用，而且玩家一眼就知道"这里能问清楚"。 */
 function renderActBtn(a,v,ok,why,vwhy){
   var brief='<span class="act-q" onclick="event.stopPropagation();openActionBrief(\''+a.key+'\')" title="办之前，先看清楚">?</span>';
+  var cc=(typeof actCostOf==="function")?actCostOf(a):a.cost;
   return '<button class="act" '+(ok?"":"disabled")+' onclick="perform(\''+a.key+'\')">'
     +(ok?brief:"")
     +'<div class="at">'+iconFor(a.icon||a.key)+esc(v.name)+(a.once?'<span class="tpx-once">大牌</span>':"")+'</div>'
     +'<div class="ad">'+esc(v.desc)+'</div>'
-    +'<div class="ae">'+(a.cost<0?("养回精力 "+(-a.cost)):("费精力 "+a.cost))+'</div>'
+    +'<div class="ae">'+(cc<0?("养回精力 "+(-cc)):("费精力 "+cc))+'</div>'
     +(vwhy?('<div class="ad tpx-why">'+esc(vwhy)+'</div>'):"")
     +(why?('<div class="ad tpx-why">'+esc(why)+'</div>'):"")
     +'</button>';
@@ -46496,6 +47176,7 @@ function idCardHtml(){
       +'<div class="dk" style="margin-top:6px">主责方向</div><div class="dv focus">'+esc(focusTxt)+'</div>'
       +(G.ministry?'<div class="dk" style="margin-top:6px">分管领域</div><div class="dv">'+esc(G.ministry.tone)+'</div>':"")
       +idTraitRowHtml()
+      +idBgRowHtml()
       +idStyleRowHtml()
     +'</div>'
     +famCardHtml()
@@ -55646,6 +56327,30 @@ var PERSON_SAY={
       {s:"这一件我不发表。不是不敢，是说了没用。",g:"他笑了一下，笑完接着看自己的纸。"},
       {s:"你要怎么办，你定。定完别回头找我。"},
       {s:"我们这种人，走一步得把后头那几步都想好。你想了几步？",addr:1}]
+  },
+  /* 直来直去，先给自己划边，答应下来的事咬着牙也办。 */
+  "陈嘉豪":{
+    cover:[
+      {s:"先把丑话说在头里：我答应的事，只答应我做得到的。",g:"他把袖口往上捋了捋，像是在先给自己定个尺寸。"},
+      {s:"你要我帮，就把话说明白。绕三圈，我反倒不敢接。"}],
+    probe:[
+      {s:"这事卡在谁手里？你告诉我个名字，我去问。",g:"他眉头一皱，身子往前探了探。"},
+      {s:"你刚才说了一半。后半截是还没想好，还是不想说？"}],
+    sting:[
+      {s:"别拿场面话糊弄我。真到办不成那天，丢人的是我。",g:"他把手里的本子往桌上一扣。"},
+      {s:"这么办不行。你要觉得行，你先把后果写下来给我看看。",addr:1}]
+  },
+  /* 慢声细语，凡事留三分余地，可真话还是肯替人递一半。 */
+  "李昊轩":{
+    cover:[
+      {s:"你先坐，喝口水。事情再多，也有个先来后到。",g:"他把桌上的文件收成一摞，替人腾出一块地方。"},
+      {s:"我不急着应你。等我问清楚两头，再给你一句准话。"}],
+    apart:[
+      {s:"这一步不是不能走，是眼下走，代价要落在旁人头上。",g:"他说得很慢，像在替你把每一步都掂一遍。"},
+      {s:"你信得过我，我记着。可这件事我还是要照规矩问到底。"}],
+    lift:[
+      {s:"你把最难的那一句先摆出来，我反倒觉得你是个能共事的人。",addr:1},
+      {s:"真话我来替你说一半。剩下那一半，得你自己站出去讲。",g:"他抬手朝门外指了指，又轻轻放下。"}]
   }
 };
 
@@ -76744,7 +77449,11 @@ function mpDefsSvg(){
    屏幕上字号恒定，放大以后仍是同一副字。 */
 var MP_VW=680,MP_VH=480,MP_FIT=480/((typeof GEO_BASE!=="undefined"&&GEO_BASE.H)||1034);
 var MP_VIEW={z:1,px:0,py:0};
-var MP_LAYERS=[{k:"econ",n:"经济"},{k:"pop",n:"人口"},{k:"terrain",n:"地形"},{k:"res",n:"资源"},{k:"fac",n:"设施"}];
+var MP_LAYERS=[
+  {k:"econ",n:"经济"},{k:"pop",n:"人口"},{k:"terrain",n:"地形"},{k:"res",n:"资源"},{k:"fac",n:"设施"},
+  {k:"fiscal",n:"财政"},{k:"ent",n:"企业"},{k:"proj",n:"项目"},{k:"road",n:"公路"},
+  {k:"rail",n:"铁路"},{k:"policy",n:"政策"},{k:"eco",n:"生态"},{k:"live",n:"民生"}
+];
 var _mpLayer="econ",_mpDrag=null,_mpNoClick=0;
 function mpGeom(){return (typeof GEO_BASE!=="undefined"&&GEO_BASE)||{W:960,H:1034,polys:[],provs:[],rivers:[],lakes:[]};}
 function mpPathOf(pts){
@@ -76848,6 +77557,95 @@ function mpLocate(q){
   }
   if(note)note.textContent="已定位："+hit.n+" · "+hit.cap;
 }
+function mpProvRow(k){
+  try{
+    var p=regionByKey(k);
+    if(!p||typeof G==="undefined"||!G||!G.juris||!G.juris.prov||!G.juris.prov.list)return null;
+    return G.juris.prov.list.filter(function(e){return !e.isNation&&e.name===p.n;})[0]||null;
+  }catch(e){return null;}
+}
+function mpLayerMetric(k,layer){
+  var p=regionByKey(k)||{n:k,cap:""},row=mpProvRow(k),m=row||{};
+  if(layer==="fiscal"){
+    var led=m.ledger||{},rev=Number(led.revenue)||0,exp=Number(led.expenditure)||0;
+    var ratio=exp>0?rev/exp:1;
+    return {n:ratio,title:"财政自给率 "+Math.round(ratio*100)+"% · 收入 "+mpWan(rev)+" · 支出 "+mpWan(exp),
+      note:"底色越深 · 财政收入对支出的覆盖越稳"};
+  }
+  if(layer==="ent"){
+    var n=((m.enterprises||[]).filter(function(e){return e&&e.status==="active";})).length;
+    return {n:n,title:"在营企业 "+n+" 家 · 其中外资 "+((m.enterprises||[]).filter(function(e){return e&&e.status==="active"&&Number(e.foreignShare)>0;})).length+" 家",
+      note:"底色越深 · 在营企业越多"};
+  }
+  if(layer==="proj"){
+    var here=(typeof WORLD!=="undefined"&&WORLD&&WORLD.province===p.n);
+    var n=here?(((typeof G!=="undefined"&&G&&G.projects)||[]).filter(function(x){return x&&!x.done;})).length:0;
+    return {n:n,title:"在建项目 "+n+" 个"+(here?"":" · 不在你当前任职省"),note:"底色越深 · 你这一省在手在建项目越多"};
+  }
+  if(layer==="road"||layer==="rail"){
+    var n=0,km=0;
+    try{
+      var tr=(typeof window!=="undefined"&&window.HX&&HX.transport);
+      if(tr&&tr.graphOf){
+        var g=tr.graphOf((typeof G!=="undefined")?G:null);
+        (g.edges||[]).forEach(function(e){
+          var A=g.byId&&g.byId[e.a],B=g.byId&&g.byId[e.b];
+          var touch=(A&&A.k===k)||(B&&B.k===k);
+          if(!touch)return;
+          var kd=String(e.kind||"");
+          if(layer==="road"&&(kd==="road"||kd==="expr")){n++;km+=Number(e.km)||0;}
+          if(layer==="rail"&&(kd==="rail"||kd==="hsr")){n++;km+=Number(e.km)||0;}
+        });
+      }
+    }catch(e){}
+    return layer==="road"
+      ?{n:n,title:"普通公路 "+n+" 条 · 约 "+Math.round(km)+" 公里（含过境）",note:"底色越深 · 境内及过境公路越密"}
+      :{n:n,title:"铁路 "+n+" 条 · 约 "+Math.round(km)+" 公里（含过境）",note:"底色越深 · 铁路线路越多"};
+  }
+  if(layer==="policy"){
+    var ex=0,cnt=0,done=0,adj=0,pause=0;
+    try{
+      var P=(typeof G!=="undefined"&&G&&G.policy)||null;
+      var terms=(P&&P.terms)||[];
+      var last=terms[terms.length-1];
+      ((last&&last.policies)||[]).forEach(function(id){
+        var pol=P.policies&&P.policies[id];
+        var r=pol&&pol.regional&&pol.regional[p.n];
+        if(!r)return;
+        cnt++;
+        var v=Number(r.exec)||0;if(v>1.2)v=v/100;
+        ex+=v;
+        if(r.status==="complete")done++;else if(r.status==="adjusted")adj++;else if(r.status==="paused"||r.status==="pending")pause++;
+      });
+    }catch(e){}
+    var avg=cnt?ex/cnt:0;
+    return {n:avg,title:cnt?("本届政策执行均分 "+Math.round(avg*100)+" · 完整 "+done+" 项 · 调整 "+adj+" 项 · 未完成 "+pause+" 项"):"本届尚无已落地的政策执行记录",
+      note:"底色越深 · 本届政策在本省执行进度越高"};
+  }
+  if(layer==="eco"||layer==="live"){
+    var key=layer==="eco"?"environment":"livelihood";
+    var v=(row&&row.dims&&row.dims[key]!==undefined)?Number(row.dims[key]):null;
+    if(v===null||isNaN(v))v=null;
+    return {n:v===null?0:v,title:(v===null?"暂无年度评估数据":(layer==="eco"?"生态环境":"民生保障")+" "+Math.round(v)+" 分"),
+      note:layer==="eco"?"底色越深 · 生态环境评分越高":"底色越深 · 民生保障评分越高"};
+  }
+  return {n:0,title:"",note:""};
+}
+function mpWan(v){
+  v=Number(v)||0;
+  return Math.abs(v)>=10000?((v/10000).toFixed(1)+" 亿元"):(Math.round(v)+" 万元");
+}
+function mpLayScale(v,mode){
+  v=Number(v)||0;
+  if(mode==="fiscal")return v>=1?"#7f9a7e":(v>=0.85?"#9bb091":(v>=0.72?"#bcc7a4":(v>=0.6?"#d3d4b3":"#e3dcc5")));
+  if(mode==="ent")return v>=220?"#7f98ab":(v>=160?"#9fb4bf":(v>=100?"#c2c9bf":(v>=40?"#d9d5bc":"#e7e1cd")));
+  if(mode==="proj")return v>=6?"#a77f62":(v>=4?"#c19c78":(v>=2?"#d6bd96":(v>=1?"#e5d7b9":"#ebe5d4")));
+  if(mode==="road"||mode==="rail")return v>=10?"#8e7c9e":(v>=6?"#ad9bb8":(v>=3?"#c9bdd0":(v>=1?"#dfd7e3":"#eae5d8")));
+  if(mode==="policy")return v>=0.8?"#7e9a8a":(v>=0.6?"#9ab5a2":(v>=0.4?"#bfcdb2":(v>=0.2?"#d8d6b9":"#e7dfcc")));
+  if(mode==="eco")return v>=68?"#79957a":(v>=58?"#9db090":(v>=48?"#c0c7a4":(v>=38?"#d9d5b8":"#e5dfcc")));
+  if(mode==="live")return v>=68?"#8a9a7e":(v>=58?"#aab59b":(v>=48?"#c8c9ae":(v>=38?"#ddd6bd":"#e6dfcd")));
+  return "#e4dfca";
+}
 function mpLayerFill(k,layer){
   layer=layer||_mpLayer;
   if(layer==="econ")return regionBand(k).c;
@@ -76860,8 +77658,11 @@ function mpLayerFill(k,layer){
     var n=(RES_BY_PROV[k]||[]).length;
     return n>=4?"#93b07e":(n===3?"#aec292":(n===2?"#c6cfa6":(n===1?"#dad9bb":"#e6e0cc")));
   }
-  var f=(typeof hxProvFacCount==="function")?hxProvFacCount(k):0;
-  return f>=18?"#8fa48f":(f>=10?"#aabf9f":(f>=4?"#c9d1b4":"#e4dfca"));
+  if(layer==="fac"){
+    var f=(typeof hxProvFacCount==="function")?hxProvFacCount(k):0;
+    return f>=18?"#8fa48f":(f>=10?"#aabf9f":(f>=4?"#c9d1b4":"#e4dfca"));
+  }
+  return mpLayScale(mpLayerMetric(k,layer).n,layer);
 }
 function mpLayerTitle(k,layer){
   layer=layer||_mpLayer;
@@ -76870,14 +77671,16 @@ function mpLayerTitle(k,layer){
   if(layer==="pop")return p.n+" · 常住人口 "+fmtPop(regionPop(k));
   if(layer==="terrain")return p.n+" · 陆域约 "+Math.round(sh.a||0)+" 平方公里";
   if(layer==="res")return p.n+" · "+resTextOf(k);
-  return p.n+" · 公共设施 "+((typeof hxProvFacCount==="function")?hxProvFacCount(k):0)+" 处";
+  if(layer==="fac")return p.n+" · 公共设施 "+((typeof hxProvFacCount==="function")?hxProvFacCount(k):0)+" 处";
+  return p.n+" · "+mpLayerMetric(k,layer).title;
 }
 function mpLayerNote(layer){
   if(layer==="econ")return "底色 = 富裕分档 · 全国 GDP "+fmtGdp(nationalGdpLive());
   if(layer==="pop")return "底色越深 · 常住人口越多";
   if(layer==="terrain")return "地貌晕渲 · 真实地形";
   if(layer==="res")return "底色越深 · 资源禀赋越多";
-  return "底色越深 · 公共设施越多";
+  if(layer==="fac")return "底色越深 · 公共设施越多";
+  return mpLayerMetric("jianglan",layer).note||"底色越深 · 指标越高";
 }
 function mpSetLayer(layer){
   _mpLayer=layer;
@@ -80671,7 +81474,7 @@ var HX_GD = (function () {
         }
         if (names[cand.name]) cand.name = cand.name.slice(0, Math.max(2, cand.name.length - 2)) + "新设" + (ni + 1);
         names[cand.name] = 1;
-        cand.id = "ent:" + e.name + ":n" + year + ":" + ni;
+        cand.id = "ent:" + e.name + ":n" + year + ":" + e.enterprises.length;
         cand.stage = "new";
         cand.age = 0;
         e.enterprises.push(cand);
@@ -87559,6 +88362,54 @@ var HX_GD = (function () {
         v9: { chron: { cat: "斗争", title: "给一夜时间", text: "拒签情况说明，限{NAME}当夜自行向组织补报如实交代。", tags: ["盟友", "分寸"], ch: 4 }, mem: { k: "一夜", t: "你没签那张纸，只给了他当夜自己去交代的时间。", w: 3 }, rel: { trust: 2, like: 1 } } }
     ]
   });
+  /* ============ 七、出身背景落在具体事上 ============ */
+  def({
+    id: "v9-bg-first-task", cat: "日常政务", theme: "field", title: "报到后第一件手头活",
+    kicker: "出身 · 上手", cooldown: 30, weight: 1.8,
+    when: function (c) { return !!(c.G.bg && !c.G.bg.neutral && c.active.length > 0); },
+    bind: function (c) {
+      var x = c.active[0] || c.close[0];
+      var b = c.G.bg;
+      return { NPC_ID: (x && x.n) ? x.n.id : "", NAME: (x && x.n) ? x.n.name : "带你的老同志",
+        MAJOR: b.majorLabel || "你所学的方向",
+        URBAN: (b.labels && b.labels.urban) || "", ECON: (b.labels && b.labels.econ) || "" };
+    },
+    text: "报到没几天，{NAME}把一摞材料放到你桌上：一件拖了半年的基层小事，手续、账目、几户人家的说法混在一起，前头经办的人调走了，没人愿意接。\n“你是{MAJOR}出身，先看看怎么弄。”他没多说，只把门带上。\n纸页边角都卷了，你知道这事办得好不好，会被人记很久。",
+    choices: [
+      { t: "先把来龙去脉按时间顺序理成一份清单，再逐项去问", d: "不急着下结论，先把事情看清楚。", fx: { competence: 1, integrity: 1 },
+        v9: { chron: { cat: "履职", title: "第一件活", text: "把一件拖了半年的基层小事按时间线理清，逐项核实。", tags: ["上手", "从实"], ch: 3 }, mem: { k: "头一件活", t: "你把那摞卷边的材料从头理了一遍。", w: 2 } } },
+      { t: "照着图纸和规范，把工程量与手续重新核一遍", d: "数字对不上，后头都白搭。", show: function (c) { return !!(c.G.bg && (c.G.bg.major === "eng" || c.G.bg.major === "agri")); }, fx: { competence: 2, achievement: 1 },
+        v9: { chron: { cat: "履职", title: "重核工程量", text: "凭专业底子重核工程量和手续，找出几处前后打架的数字。", tags: ["专业", "上手"], ch: 3 }, ledger: { type: "decision", title: "第一件活按专业办", text: "用工程口径重核工程量并纠正错漏。", tags: ["专业"] }, mem: { k: "看图纸", t: "你没绕弯子，直接摊开图纸一项项对。", w: 2 } } },
+      { t: "把涉及到的几户人请到一张桌上，先把话讲开", d: "事情卡住，多半是人心没通。", show: function (c) { return !!(c.G.bg && (c.G.bg.major === "human" || c.G.bg.major === "law")); }, fx: { popularity: 2, trust: 1 },
+        v9: { chron: { cat: "履职", title: "一张桌上", text: "把当事几方请到一起，逐条把旧账和诉求讲开。", tags: ["群众", "专业"], ch: 3 }, mem: { k: "讲开", t: "你把人约到一张桌上，话说开了，气也顺了些。", w: 2 } } },
+      { t: "把拖下来的账目和预算拆到每一笔，列出结清方案", d: "账怕算，算清了就有路。", show: function (c) { return !!(c.G.bg && c.G.bg.major === "econ"); }, fx: { competence: 2, integrity: 1 },
+        v9: { chron: { cat: "履职", title: "拆账", text: "将遗留账目拆到每一笔，列出可执行的结清方案。", tags: ["专业", "账目"], ch: 3 }, ledger: { type: "decision", title: "第一件活清账", text: "逐笔拆清遗留账目并定结清方案。", tags: ["账目"] }, mem: { k: "算账", t: "你把那本糊涂账一页页拆明白了。", w: 2 } } },
+      { t: "先蹲到村口和巷子里听几天，再回来动笔", d: "话在纸上，理在门口。", show: function (c) { return !!(c.G.bg && (c.G.bg.urban === "rural" || c.G.bg.urban === "town")); }, fx: { popularity: 2, trust: 1 },
+        v9: { chron: { cat: "履职", title: "蹲在门口", text: "先到村口和巷子里听了几天，再回桌上写处理方案。", tags: ["基层", "群众"], ch: 3 }, mem: { k: "蹲点", t: "你没急着写材料，先去门口坐了几天。", w: 2 } } },
+      { t: "找一份别处办过的成例，照着列一张对照表", d: "先看别人怎么走的，少踩一道坑。", show: function (c) { return !!(c.G.bg && c.G.bg.urban === "city"); }, fx: { competence: 2 },
+        v9: { chron: { cat: "履职", title: "对照表", text: "调来外地成例，按流程列出对照表逐项对照办理。", tags: ["上手", "成例"], ch: 3 }, mem: { k: "找成例", t: "你先去找了别的城市办过的旧案来对照。", w: 2 } } }
+    ]
+  });
+  def({
+    id: "v9-bg-growth", cat: "日常政务", theme: "night", title: "短板补上一截以后",
+    kicker: "出身 · 成长", cooldown: 36, weight: 1.5,
+    when: function (c) { return !!(c.G.bg && !c.G.bg.neutral && c.G.bg.growth && (c.G.bg.growth.milestone || 0) >= 1); },
+    bind: function (c) {
+      var x = c.active[0] || c.close[0];
+      var b = c.G.bg;
+      return { NPC_ID: x ? x.n.id : "", NAME: x ? x.n.name : "带你的老同志",
+        LEARN: "学习 " + (b.growth.study || 0) + " 次 · 工作 " + (b.growth.work || 0) + " 次" };
+    },
+    text: "这一年的夜里和桌边没有白熬。{LEARN}，从前别人一提就露怯的那一摊事，如今你也能接过来讲上几句。\n{NAME}在会上点了你的名，让你把最近经手的事说给大家听。\n出身写在档案第一页，可后头的页是你自己一笔一笔写下来的。",
+    choices: [
+      { t: "把自己怎么补上来的讲出来，也把仍不会的事说明白", d: "会了就说会，没会的不装。", fx: { competence: 1, integrity: 1 },
+        v9: { chron: { cat: "成长", title: "补上来的那一截", text: "会上如实讲明自己补上的短板与仍不熟悉的地方。", tags: ["成长", "短板"], ch: 3 }, mem: { k: "补短板", t: "你没遮掩自己出身哪一栏弱，只把补上来的事讲了。", w: 3 } } },
+      { t: "主动请缨去接那件从前轮不到自己的难事", d: "既然学了，就去试真格的。", fx: { achievement: 2, competence: 1 },
+        v9: { chron: { cat: "成长", title: "接过难事", text: "主动请缨接手一件从前因出身背景轮不到自己的难事。", tags: ["成长", "试手"], ch: 3 }, mem: { k: "主动请缨", t: "你把补上来的本事拿去试了真格的。", w: 3 } } },
+      { t: "把补上来的方法写成一份短稿，留给后头新来的人", d: "自己走过弯路，别让下一个人再走。", fx: { peers: 2, popularity: 1 },
+        v9: { chron: { cat: "成长", title: "留一份短稿", text: "把补短板的方法写成短稿，供新来的同志参考。", tags: ["成长", "传帮带"], ch: 3 }, mem: { k: "写短稿", t: "你把自己补短板的路子写下来留给了新人。", w: 2 } } }
+    ]
+  });
 })(window);
 
 </script>
@@ -89244,7 +90095,10 @@ var HX_GD = (function () {
     if (fd) out += "。" + fd;
     var b = null;
     try { if (typeof bottomOf === "function") b = bottomOf(n); } catch (e) {}
-    out += b ? ("他的底线：" + b.n + "——" + (b.d || "")) : "底线未见明说，要看具体事情。";
+    if (b) {
+      if (!/[。！？]$/.test(out)) out += "。";
+      out += "他的底线：" + b.n + "——" + (b.d || "");
+    } else out += "底线未见明说，要看具体事情。";
     return out;
   }
   function abilityText(n) {
@@ -89256,6 +90110,11 @@ var HX_GD = (function () {
     if (risk != null) out.push(risk >= 65 ? "出事的风险不小，经不起细查" : (risk >= 40 ? "有些把柄，平时还算收敛" : "底子较稳，查不出大毛病"));
     if (lv) out.push(lv);
     return out.join("；") + "。";
+  }
+  function clipMem(s, n) {
+    s = String(s || "").replace(/\s+/g, " ").trim();
+    if (s.length <= n) return s;
+    return s.slice(0, n).replace(/[\s。，、；：！？]+$/, "");
   }
   function assess(n, G) {
     G = G || curG();
@@ -89274,7 +90133,7 @@ var HX_GD = (function () {
       if (/否定|压|驳|弃|冷|食言|不给|挡|争|反对|批/.test(t)) { neg++; if (!lastNeg) lastNeg = x.t || k; }
     });
     var s = [];
-    if (mem.length) s.push("他一共记得你 " + mem.length + " 件事：" + (lastPos ? "念着「" + String(lastPos).slice(0, 26) + "」" : "") + (lastPos && lastNeg ? "，也记着「" : (lastNeg ? "记着「" : "")) + (lastNeg ? String(lastNeg).slice(0, 26) + "」" : "") + "。");
+    if (mem.length) s.push("他一共记得你 " + mem.length + " 件事：" + (lastPos ? "念着「" + clipMem(lastPos, 26) + "」" : "") + (lastPos && lastNeg ? "，也记着「" : (lastNeg ? "记着「" : "")) + (lastNeg ? clipMem(lastNeg, 26) + "」" : "") + "。");
     else s.push("你和他之间尚未共过什么大事，印象还停在场面上的点头之交。");
     var band;
     if (like >= 35 && trust >= 55) band = "打心底认你这个人，背后愿意替你说句公道话。";

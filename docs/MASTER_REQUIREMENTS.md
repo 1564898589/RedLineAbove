@@ -11,15 +11,15 @@
 
 | 状态 | 条数 |
 |---|---|
-| 已实现且验证通过 | 42 |
-| 已实现但未验证 | 3 |
-| 部分实现 | 27 |
-| 实现质量不合格 | 2 |
-| 尚未实现 | 6 |
+| 已实现且验证通过 | 48 |
+| 已实现但未验证 | 2 |
+| 部分实现 | 25 |
+| 实现质量不合格 | 0 |
+| 尚未实现 | 5 |
 | 外部条件阻塞 | 1 |
 | **合计** | **81** |
 
-本轮新增/变化聚焦第七章：`src/world/policy.js` 作为独立核心模块挂载 `window.HX.policy`，接入开局/读档/年终结算/换届/渲染/导航/存档默认表；`_dev/probe-v8policy.mjs` 10 组 ALL OK；既有 8 套回归全绿。
+本轮新增/变化聚焦第五章开局重做：`index.html` 增六维出身背景（城乡/家底/资源/家风/学历/专业，各 4–5 档有给有收）、履历时间线（毕业年龄＋入职途径年限）、六条入职途径七件事（进入条件/初始岗位/可接触工作/优势/限制/转换条件/后续空间）与资格拦截、七步开局流程（世界与时代背景→家庭与成长环境→教育与职业经历→入职途径→地区与岗位→人物预览→确认进入游戏）；`G.bg` 入档并进 `SAVE_DEFAULTS`，背景影响属性/动作效率/晚间学习消耗/故事选项，学习 10 次或工作 12 次补短板；旧六参 `startGame` 保持中性兼容。`_dev/probe-v8start.mjs` 15 组 ALL OK，`_dev/shot-start.mjs` 19/19，`_dev/audit-v9copy.mjs` ALL OK，V8/V9/phase 回归全绿。
 
 ---
 
@@ -59,21 +59,21 @@
 | M04-01 | 国家→省→市→县→乡镇→村的完整行政层级 | 地图/区划 | `src/world/map.js`、`drill.js`、`village.js` | `mapSel.k/d/city/county/town/village`，1,320 乡级 12,562 村/社区 | 地图点击/下钻/返回 | 经济、政策 | 每级可下钻可返回、上级在册 | `probe-v8village` D4/BACK/SWEEP、`probe-v8drill` 12 组、`probe-v8road` 全 OK | 已实现且验证通过 |
 | M04-02 | 每个地区有独立身份与字段（人口/经济/财政/设施/机构/官员/项目等） | 区划 | `src/world/admin.js`、`drill.js`、`src/economy/economy.js` | 省行含 ledger/gdp/pop/dims/enterprises；县乡字段较简 | 地图详情/经济页 | 经济、政策 | 各级字段在册可取，同级互不复制 | 省/市/县字段由旧 test-phase2/economy 覆盖；村级字段以确定性生成较简 | 部分实现 |
 | M04-03 | 地图操作：缩放/拖动/选择/返回/定位/搜索/详情/密度随缩放 | 地图 | `src/world/map.js`、`drill.js` | zoom/pan/mapSel/mpLocate | 地图屏 | 全部 | 所有操作真实改视图或选择状态 | `probe-v8map` 9 组 OK、`probe-v8drill` ALL OK | 已实现且验证通过 |
-| M04-04 | 至少 11 个真实地图图层 | 地图 | `src/world/map.js`、`drill.js`、`transport.js` | 现为经济/人口/地形/资源/设施 5 层＋交通/公路叠加 | 地图工具栏 | 交通、项目、政策 | 图层可切换且含义真实，数量≥11 | `probe-v8map` 断言 5 只验证 5 层；公路/交通为叠加而非独立图层 | 实现质量不合格 |
+| M04-04 | 至少 11 个真实地图图层 | 地图 | `src/world/map.js` `MP_LAYERS/mpLayerMetric/mpLayerFill/mpLayerNote` | 13 层：经济/人口/地形/资源/设施/财政/企业/项目/公路/铁路/政策/生态/民生 | 地图工具栏 | 交通、项目、政策、企业、财政 | 图层可切换且含义真实，数量≥11 | `probe-v8map` LAYER COUNT `{n:13, distinctNotes:13, distinctFills:13, allLayersOk:true}`、`LAYERS EXPECT OK`、0 console 错误；13 层逐一真实读 G 数据并给出含数值标题/说明 | 已实现且验证通过 |
 | M04-05 | 地理差异（沿海/内陆/山区/平原、资源、交通、城乡） | 地图/数据 | `src/data/geo_base.js`、`drill.js` | 真实自然地理底图＋虚构省界 | 地图 | 经济 | 地图表现与数据差异一致 | `probe-v8drill` ELEM（地形/水系/聚落/邻域）；经济差异 test-economy | 部分实现 |
 | M04-06 | 地图操作/建设改变真实状态 | 地图/项目/设施 | `src/world/drill.js`、`transport.js`、`index.html` | fac、projects、交通线路 | 建设/地图 | 项目、交通、政策 | 建项目/通车后地图与账本变化 | `probe-v8transport` CHAIN、`test-fac 17/17`、`probe-v8drill` | 已实现且验证通过 |
-| M04-07 | 企业在地图上定位 | 地图/企业 | — | 现仅企业详情文字 | 企业详情 | 企业、地图 | 点企业定位注册地 | 无测试与入口 | 尚未实现 |
+| M04-07 | 企业在地图上定位 | 地图/企业 | `index.html` `macroLocateEnt`、`src/economy/macro.js` `locate`、`src/ui/scenes.js` 企业详情按钮 | `G.mapSel.focusEnt/focusName`、下钻 `d=3 city/county/town` | 企业详情「在地图上定位注册地」/企业列表「地图」 | 企业、地图 | 点企业定位注册地 | `probe-v8macro` M10 EXPECT OK：按钮存在且 `macroLocateEnt` 切到地图屏、`sel.focusEnt===企业 id`、下钻至镇级、`.gd-sel` 高亮 1 处、面包屑含省/市/县/镇、0 console 错误 | 已实现且验证通过 |
 | M04-08 | 世界稳定可扩展（新增政策/项目不破地图与存档） | 世界状态 | `index.html`、`_dev/build.mjs`、`src/world/policy.js` | SAVE_DEFAULTS/SAVE_PASSED 白名单 | 读档/开局 | 全部 | 新增模块不破坏旧档和地图 | `smoke 27/27`、`MIG ok:true`、`HX_DEBUG.policy().ok` | 已实现且验证通过 |
 
 ### 第五章 开局身份、出身与人生路线
 
 | 编号 | 内容 | 所属系统 | 实现文件 | 数据结构 | 玩家入口 | 关联系统 | 验收标准 | 实际测试结果 | 当前状态 |
 |---|---|---|---|---|---|---|---|---|---|
-| M05-01 | 出身设定：家庭/城乡/经济/教育/专业/初职/履历/入口/年龄/资历/地区/岗位/能力/关系/机会限制 | 开局 | `index.html` startHtml/startGame | 身份卡、来路、角色属性 | 新开局 | 人物、职位 | 各要素有选项且入人物档案 | 现有六身份牌/七来路牌，出生地与家庭等字段部分存在 | 部分实现 |
-| M05-02 | 出身真实影响玩法且不永久锁死 | 开局/规则 | `index.html` | 能力/关系/机会修正 | 开局后 | 职位、仕途 | 不同出身可测出不同数值/机会 | 旧 smoke/test-phase 覆盖基础；未逐项对照出身差异 | 已实现但未验证 |
-| M05-03 | 多种进入仕途路线 | 开局/仕途 | `index.html` | 考录/选调/企业转任等来路牌 | 开局 | 职位 | 不同来路进入不同起点 | 现有来路选择，缺少逐路线验收断言 | 部分实现 |
-| M05-04 | 七步开局流程（每步可返回、说明影响） | 开局 UI | `index.html` | 现为四步牌式流程 | 新开局 | 开局 | 7 步且每步可回退并说明影响 | 当前为 4 步，不满足 7 步要求 | 实现质量不合格 |
-| M05-05 | 开局→能力→任务→路线闭环 | 开局/仕途 | `index.html`、`src/world/admin.js` | 能力、路线、任务 | 工作台 | 职位、任务 | 开局选择改变任务与路线 | 旧 admin 探针覆盖路线要务；开局链路未专项验证 | 部分实现 |
+| M05-01 | 出身设定：家庭/城乡/经济/教育/专业/初职/履历/入口/年龄/资历/地区/岗位/能力/关系/机会限制 | 开局 | `index.html` BG_DIMS/startGame/idBgRowHtml | G.bg（labels/timeline/growth）入 SAVE_DEFAULTS | 新开局七步+身份卡 | 人物、职位、故事 | 各要素有选项且入人物档案 | `probe-v8start` 六维 24 档有给有收、学历＋入职年限推年龄与时间线、G.bg 入档并在身份卡显示；`shot-start` 19/19 | 已实现且验证通过 |
+| M05-02 | 出身真实影响玩法且不永久锁死 | 开局/规则 | `index.html` bgEffects/pcTraitBgFx/actCostOf/bgAfterAction；`src/story/content.js` v9-bg-* | 属性、conn/heat/learn、acts、growth | 开局后/工作台/事件 | 职位、仕途 | 不同出身可测出不同数值/机会 | `probe-v8start`：城乡/家底改属性与效率，晚间学习 3→5，故事选项按专业/城乡增减，学习 10 次补齐短板 +1；旧入口保持中性 | 已实现且验证通过 |
+| M05-03 | 多种进入仕途路线 | 开局/仕途 | `index.html` ORIGINS/ORIGIN_ENTRY/bgRouteBlock/entryPlanHtml | 六条途径七要素＋资格规则 | 开局第四步 | 职位 | 不同来路进入不同起点 | `probe-v8start`：六条途径均具备七要素与 workYears/priorWork/initialJob，中专拦选调/县府办，人文社科拦技术岗，pickOrigin 不可绕过；`shot-start` 带入职关与分口 | 已实现且验证通过 |
+| M05-04 | 七步开局流程（每步可返回、说明影响） | 开局 UI | `index.html` START_STEPS/startStepBodyHtml | 正文7步：世界与时代背景→家庭与成长环境→教育与职业经历→入职途径→地区与岗位→人物预览→确认进入游戏 | 新开局 | 开局 | 7 步且每步可回退并说明影响 | `probe-v8start` 七步顺序/回退/单屏断言；`shot-start` 7 步截图与 7 条不同“这一步影响” | 已实现且验证通过 |
+| M05-05 | 开局→能力→任务→路线闭环 | 开局/仕途 | `index.html`、`src/world/admin.js`、`src/story/content.js` | 能力、背景事件、路线要务 | 工作台 | 职位、任务 | 开局选择改变任务与路线 | 开局→能力/背景事件/短板成长由 `probe-v8start` 断言；路线任务由 `probe-v8admin` 覆盖，但跨模块链路的专项联动断言仍待补 | 部分实现 |
 
 ### 第六章 职位体系与不同岗位独立玩法
 
@@ -205,21 +205,21 @@
 
 ## 三、当前明确缺口（下一批按依赖顺序）
 
-1. **地图图层 ≥11**：现 5 主图层＋交通/公路叠加，需拆出/新增真实图层（如路网、铁路、水系、项目、政策执行、资源、生态、企业分布等）并逐层断言，解除 M04-04 不合格。
-2. **开局七步流程**：现四步牌式，需重做为 7 步、可回退、每步说明影响（M05-04）。
-3. **企业→地图定位**（M04-07）。
-4. **修宪制度后果**（M10-02）、**去 AI 腔文案专项**（M11-03）、**多主体新闻**（M11-04）、**版本迁移矩阵**（M14-03）。
-5. **七场景验收与最终交付报告**（M15-02、M18-01）。
+1. **修宪制度后果**（M10-02）、**去 AI 腔文案专项**（M11-03）、**多主体新闻**（M11-04）、**版本迁移矩阵**（M14-03）。
+2. **七场景验收与最终交付报告**（M15-02、M18-01）。
 
-已补强：第七章跨届接续读取（M07-10）与传导链/部门年度计划（M07-06）转为已实现且验证通过；时代政策页七维等数据改为 SVG 可视化（雷达图、任内走势、主题必要度条形、目标环形仪表、预算到位对比、部门/中期环形分布），截图 `_dev/shots/v8policy/`、探针 SCREEN svg=40、无溢出/占位。
+已补强：地图 13 个真实图层（M04-04，`probe-v8map` `{n:13,distinctNotes:13,distinctFills:13,allLayersOk:true}`）与企业→地图定位（M04-07，`probe-v8macro` M10 EXPECT OK，切地图屏并高亮注册地/镇级下钻）均已实跑通过；开局重做（M05-01～04）按第五章七步与六维出身背景完成，`probe-v8start` 15 组 ALL OK、`shot-start` 19/19；经济 tick 重复执行时新设企业 ID 由序号改为当前企业池长度，修复同省重号导致的并购目标引用错位（`probe-v8macro` 回归 ALL OK）；第七章跨届接续读取（M07-10）与传导链/部门年度计划（M07-06）转为已实现且验证通过；时代政策页七维等数据改为 SVG 可视化，探针 SCREEN svg=40。
 
 ## 四、最近验证命令
 
 ```bash
 node _dev/build.mjs
-node _dev/cdp.mjs _dev/probe-v8policy.mjs     # 10 组 ALL OK
-node _dev/cdp.mjs _dev/smoke.mjs               # 27/27
-node _dev/cdp.mjs _dev/probe-v8macro.mjs       # ALL OK
+node _dev/cdp.mjs _dev/probe-v8start.mjs       # 15 组 ALL OK
+node _dev/cdp.mjs _dev/shot-start.mjs          # 19/19
+node _dev/audit-v9copy.mjs                     # COPY AUDIT ALL OK
+node _dev/cdp.mjs _dev/probe-v8policy.mjs      # 10 组 ALL OK
+node _dev/cdp.mjs _dev/probe-v8map.mjs         # 13 图层 LAYERS EXPECT OK
+node _dev/cdp.mjs _dev/probe-v8macro.mjs       # ALL OK（M10 企业定位 EXPECT OK）
 node _dev/cdp.mjs _dev/probe-v8admin.mjs       # ALL OK
 node _dev/cdp.mjs _dev/probe-v8transport.mjs   # ALL OK
 node _dev/cdp.mjs _dev/probe-v8village.mjs     # ALL OK

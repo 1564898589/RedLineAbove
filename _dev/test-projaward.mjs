@@ -1,5 +1,5 @@
 // 阶段19：工程发包闭环 —— 项目定承建单位、四条道各有一本账、工地上的钱进企业账
-const BASE="http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const results=[]; function rec(n,ok,d){results.push({n,ok}); console.log((ok?"PASS ":"FAIL ")+n+(d?"  :: "+d:""));}
 function j(o){return JSON.stringify(o);}
 

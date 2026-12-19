@@ -1,5 +1,5 @@
 // V8-1b 全层真地图下钻探针：省 / 市 / 区县 / 乡镇 每一层都是真底图裁剪 + 幂图剖分
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 let bad = 0;
 function chk(name, cond, extra) {
   console.log(name + " EXPECT " + (cond ? "OK" : "MISMATCH") + (extra !== undefined ? (" " + JSON.stringify(extra)) : ""));
@@ -261,7 +261,7 @@ export default async function (page) {
   await page.eval("localStorage.clear()");
   await page.goto(BASE + "#/start");
   await page.waitFor("document.querySelector('.start')");
-  await page.eval("(function(){startStepGo(1);return true;})()");
+  await page.eval("(function(){startStepGo(4);return true;})()");
   await page.waitFor("document.querySelector('.geo-map')");
   // 滚到下钻图
   await page.eval("(function(){var el=document.querySelector('.pd .map-svg');if(el)el.scrollIntoView({block:'center'});return true;})()");

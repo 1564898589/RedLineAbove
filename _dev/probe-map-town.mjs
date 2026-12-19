@@ -1,5 +1,5 @@
 // 探针：地图层与辖区名册是否对得上（云栖镇去哪了）
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 export default async function (page) {
   await page.goto(BASE);
   await page.eval("localStorage.clear()");

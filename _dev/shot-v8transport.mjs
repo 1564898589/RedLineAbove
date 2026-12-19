@@ -1,5 +1,5 @@
 // V8-4 交通网络截图：省域下钻叠加线路与车站 · 地图屏「交通网络」面板 · 通车后市级车站标记
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export default async function (page) {
   await page.goto(BASE);

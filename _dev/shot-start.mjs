@@ -1,5 +1,5 @@
-// 入局分步视觉取证：桌面四步 + 移动端两步；顺带断言履历草稿随选择变
-const BASE = "http://127.0.0.1:8766/index.html";
+// 入局分步视觉取证：桌面七步（每步可回退并说明影响）+ 移动端两步；顺带断言履历草稿随选择变
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const results = [];
 function rec(n, ok, d) { results.push({ n, ok }); console.log((ok ? "PASS " : "FAIL ") + n + (d ? "  :: " + d : "")); }
 
@@ -12,7 +12,7 @@ export default async function (page) {
       brief:!!document.querySelector('.wiz-side .brief'),
       step0:!!document.querySelector('.wiz-main .pane'),
       sideSticky:getComputedStyle(document.querySelector('.wiz-side')).position};})()`);
-  rec("四步导航与草稿栏就位", boot.steps === 4 && boot.brief && boot.step0, JSON.stringify(boot));
+  rec("七步导航与草稿栏就位", boot.steps === 7 && boot.brief && boot.step0, JSON.stringify(boot));
   rec("草稿栏随页吸顶", boot.sideSticky === "sticky", boot.sideSticky);
 
   // 草稿随起点变：记下乡镇的属性，再点到县机关
@@ -26,21 +26,26 @@ export default async function (page) {
     JSON.stringify({b1, changed: b0 !== b1.chips}));
   await page.eval("pickOrigin('township')"); await new Promise(r => setTimeout(r, 80));
 
-  // 四步桌面取证
-  for (let i = 0; i < 4; i++) {
+  // 七步桌面取证：每步只亮一处、只有一屏，且有「这一步影响」说明
+  const stepImpacts = [];
+  for (let i = 0; i < 7; i++) {
     await page.eval(`startStepGo(${i})`);
     await new Promise(r => setTimeout(r, 560));
-    const cur = await page.eval("(function(){return {on:document.querySelectorAll('.wstep.on').length, main:document.querySelectorAll('.wiz-main .pane').length};})()");
-    rec("第 " + (i + 1) + " 步只亮一处、只有一屏", cur.on === 1 && cur.main === 1, JSON.stringify(cur));
+    const cur = await page.eval("(function(){return {on:document.querySelectorAll('.wstep.on').length, main:document.querySelectorAll('.wiz-main .pane').length, impact:(document.querySelector('.step-impact')&&document.querySelector('.step-impact').textContent||''), back:!!document.querySelector('.wiz-nav .btn.ghost')};})()");
+    stepImpacts.push(cur.impact);
+    rec("第 " + (i + 1) + " 步只亮一处、只有一屏并写明影响", cur.on === 1 && cur.main === 1 && cur.impact.indexOf('这一步影响') >= 0 && (i === 0 || cur.back), JSON.stringify(cur));
     await page.shot(`_dev/shots/wiz-${i + 1}.png`);
   }
+  rec("七步说明各不相同", new Set(stepImpacts).size === 7, stepImpacts.length);
 
-  // 第三步：点一间屋子、填一栏来路，草稿应出现分口与来路
+  // 第三、四步：点一间屋子、填一栏来路，草稿应出现分口与来路
   await page.eval("startStepGo(2)");
   await new Promise(r => setTimeout(r, 150));
-  const secKey = await page.eval("(function(){var s=secList(originNode(_originPick))[1]||secList(originNode(_originPick))[0];pickSec(s.k);return s.k;})()");
-  await new Promise(r => setTimeout(r, 120));
   const trKey = await page.eval("(function(){var t=PC_TRAITS[1];pickTrait(t.key);return t.key;})()");
+  await new Promise(r => setTimeout(r, 120));
+  await page.eval("startStepGo(4)");
+  await new Promise(r => setTimeout(r, 120));
+  const secKey = await page.eval("(function(){var s=secList(originNode(_originPick))[1]||secList(originNode(_originPick))[0];pickSec(s.k);return s.k;})()");
   await new Promise(r => setTimeout(r, 150));
   const b2 = await page.eval(`(function(){
     var ps=document.querySelectorAll('.brief-row .pill');
@@ -49,8 +54,8 @@ export default async function (page) {
   rec("分口与来路写进草稿", b2.hasSec && b2.hasTr && b2.pills.length >= 4, JSON.stringify(b2));
   await page.shot("_dev/shots/wiz-3-filled.png");
 
-  // 第四步：填名，草稿显示姓名；再算一次草稿与 startGame 是否相符
-  await page.eval("startStepGo(3)");
+  // 第六步：填名，草稿显示姓名；再算一次草稿与 startGame 是否相符
+  await page.eval("startStepGo(5)");
   await new Promise(r => setTimeout(r, 150));
   await page.eval("onNameInput('林砚')"); await new Promise(r => setTimeout(r, 100));
   const nm = await page.eval("document.querySelector('.brief-name').textContent");
@@ -58,16 +63,16 @@ export default async function (page) {
 
   const match = await page.eval(`(function(){
     var B=startBriefStats();
-    startGame(_originPick, 424242, _homePick, placeSelFor(_homePick), _traitPick, _secPick);
+    startGame(_originPick, 424242, _homePick, placeSelFor(_homePick), _traitPick, _secPick, curBgPick());
     var out={};ORIGIN_STAT_ORDER.forEach(function(k){
       out[k]=[Math.round(B.st[k]),Math.round(G.stats[k])];});
     var bad=ORIGIN_STAT_ORDER.filter(function(k){return out[k][0]!==out[k][1];});
     var conn=[B.conn,G.conn];
-    var res={bad:bad,conn:conn,age:[B.m.age,G.age],
+    var res={bad:bad,conn:conn,age:[B.age,G.age],bg:!!G.bg&&G.bg.age===G.age,
       unit:B.sel?[B.sel.city,B.sel.county]:null};
     G=null;localStorage.clear();
     return res;})()`);
-  rec("草稿属性/人脉/年龄与真正开局一致", match.bad.length === 0 && match.conn[0] === match.conn[1] && match.age[0] === match.age[1], JSON.stringify(match));
+  rec("草稿属性/人脉/年龄与真正开局一致", match.bad.length === 0 && match.conn[0] === match.conn[1] && match.age[0] === match.age[1] && match.bg, JSON.stringify(match));
 
   // 移动端：第一、二步各一屏
   await page.goto(BASE); await page.waitFor("document.querySelector('.start')");
@@ -107,13 +112,13 @@ export default async function (page) {
     if(tr)pickTrait(tr.key);
     pickHome('donghai');
     onNameInput('顾行舟');
-    startStepGo(3);
+    startStepGo(6);
     var btn=document.querySelector('.enter-row .btn.seal');
     if(!btn)return {err:'no enter button'};
     btn.click();
     return {origin:G&&G.origin,sec:G&&G.sec,trait:G&&G.trait,home:G&&G.home,name:G&&G.pcName,
       wantSec:s.k,wantTr:tr?tr.key:null};})()`);
-  rec("按印入局带上四步的选择", ent.origin === "county" && ent.sec === ent.wantSec && ent.trait === ent.wantTr
+  rec("按印入局带上七步的选择", ent.origin === "county" && ent.sec === ent.wantSec && ent.trait === ent.wantTr
     && ent.home === "donghai" && ent.name === "顾行舟", JSON.stringify(ent));
 
   rec("运行时无控制台异常", page.errors.length === 0, page.errors.slice(0, 3).join(" | "));

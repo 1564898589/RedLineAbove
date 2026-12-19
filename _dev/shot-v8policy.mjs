@@ -1,5 +1,5 @@
 // 0.19.0 画面验收：时代政策页数据可视化（雷达/走势/条形/环形/仪表/预算对比）
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export default async function (page) {
   await page.goto(BASE);

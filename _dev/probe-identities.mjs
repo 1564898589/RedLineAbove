@@ -1,5 +1,5 @@
 // 身份/来路重做验收：并读自检、六牌七格新内容、故旧热值、特质修正、截图
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 export default async function (page) {
   const rec = (name, ok, info) => console.log((ok ? "PASS " : "FAIL ") + name + (info ? " :: " + info : ""));
   await page.goto(BASE);

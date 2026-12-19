@@ -1,6 +1,6 @@
 // 阶段4：政治与派系 —— 记忆驱动互动 / 政治坐标分化 / 派系转投·分裂·散伙
 // 全部断言跑在真实一局里（startGame → 真实月推 → 读档往返），不写占位。
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const results = [];
 function rec(n, ok, d) { results.push({ n, ok }); console.log((ok ? "PASS " : "FAIL ") + n + (d ? "  :: " + d : "")); }
 

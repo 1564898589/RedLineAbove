@@ -1,5 +1,5 @@
 // 性能探针：20 年存档上的 render / 地图 / save / 存档体积
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 function j(o) { return JSON.stringify(o); }
 
 const INIT = `(function(){

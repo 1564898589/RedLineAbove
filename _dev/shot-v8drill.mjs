@@ -1,5 +1,5 @@
 // V8-1b 画面：省 / 市 / 区县 三层真地图下钻 · 地形层 · 入局定地 · 窄屏
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export default async function (page) {
   await page.goto(BASE);
@@ -81,7 +81,7 @@ export default async function (page) {
   await page.goto("about:blank");
   await page.goto(BASE + "#/start");
   await page.waitFor("document.querySelector('.start')");
-  await page.eval("(function(){startStepGo(1);return true;})()");
+  await page.eval("(function(){startStepGo(4);return true;})()");
   await page.waitFor("document.querySelector('.geo-map')");
   await page.eval("(function(){var el=document.querySelector('.pd .map-wrap');if(el)el.scrollIntoView({block:'center'});return true;})()");
   await sleep(420);

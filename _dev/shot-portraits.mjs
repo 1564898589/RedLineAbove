@@ -6,7 +6,7 @@ export default async function (page) {
   await page.eval("localStorage.clear()");
   await page.goto(BASE);
   await page.waitFor("document.querySelector('.start')");
-  await page.eval("(function(){startStepGo(3);return true;})()");
+  await page.eval("(function(){startStepGo(5);return true;})()");
   await sleep(1100);
   const pr = await page.eval("(function(){var e=document.querySelector('.porpick');var r=e.getBoundingClientRect();window.scrollTo(0,r.top+window.scrollY-110);return {top:r.top,h:r.height,n:e.querySelectorAll('.ppick').length};})()");
   console.log("PORPICK", JSON.stringify(pr));

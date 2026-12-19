@@ -399,7 +399,7 @@
         }
         if (names[cand.name]) cand.name = cand.name.slice(0, Math.max(2, cand.name.length - 2)) + "新设" + (ni + 1);
         names[cand.name] = 1;
-        cand.id = "ent:" + e.name + ":n" + year + ":" + ni;
+        cand.id = "ent:" + e.name + ":n" + year + ":" + e.enterprises.length;
         cand.stage = "new";
         cand.age = 0;
         e.enterprises.push(cand);

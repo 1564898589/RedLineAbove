@@ -1,5 +1,5 @@
 // 0.19.0 时代政策探针：开届纲领 · 主题推导与确定性 · 完整界面 · 生命周期/滞后期 · 省级差异 · 预算入账 · 幂等 · 届中评估 · 换届交接与归档 · 玩家职级 · 自检 · 迁移
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 let bad = 0;
 function chk(name, cond, extra) {
   console.log(name + " EXPECT " + (cond ? "OK" : "MISMATCH") + (extra !== undefined ? (" " + JSON.stringify(extra)) : ""));

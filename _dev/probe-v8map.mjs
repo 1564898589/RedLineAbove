@@ -1,5 +1,5 @@
 // V8 地图探针：真实底图结构 · 缩放 · 拖动 · 图层 · 搜索 · 点击下钻 · 自检 · 入局页紧凑图
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 export default async function (page) {
   await page.goto(BASE);
   await page.eval("localStorage.clear()");
@@ -21,7 +21,7 @@ export default async function (page) {
   })()`);
   console.log("DOM", JSON.stringify(dom));
   const okDom = dom.svg && dom.reg === 10 && dom.bord === 10 && dom.lbl >= 10 && dom.lake === 5 && dom.river === 36 &&
-    dom.hill === 1 && dom.res === 27 && dom.resRow === 9 && dom.bar && dom.lays.length === 5 && dom.lays[0].indexOf('*') > 0 && dom.layer === 'econ';
+    dom.hill === 1 && dom.res === 27 && dom.resRow === 9 && dom.bar && dom.lays.length >= 13 && dom.lays[0].indexOf('*') > 0 && dom.layer === 'econ';
   console.log("DOM EXPECT", okDom ? "OK" : "MISMATCH");
 
   // 1) 缩放按钮 + 标注反向缩放
@@ -68,18 +68,25 @@ export default async function (page) {
   console.log("DRAG", JSON.stringify(drag));
   console.log("DRAG EXPECT", (drag.ax !== drag.bx && drag.ay !== drag.by) ? "OK" : "MISMATCH");
 
-  // 4) 图层切换：填充色变、说明变、地形层山影全显（等过渡结束再量）
+  // 4) 图层切换：>=13 个真实图层逐一可切、填充/说明/标题随层变，地形层山影全显
+  const layerKeys = ['econ', 'pop', 'terrain', 'res', 'fac', 'fiscal', 'ent', 'proj', 'road', 'rail', 'policy', 'eco', 'live'];
   const layers = {};
-  for (const l of ['pop', 'terrain', 'res', 'fac', 'econ']) {
+  for (const l of layerKeys) {
     await page.eval("(function(){mpResetView();mpSetLayer('" + l + "');return true;})()");
     await new Promise(r => setTimeout(r, 320));
     layers[l] = await page.eval("(function(){var svg=document.getElementById('mp-map-svg');var e=svg.querySelector('.mp-reg[data-k=\"zhongjing\"]');return {layer:svg.getAttribute('data-layer'),fill:e.getAttribute('fill'),hill:getComputedStyle(svg.querySelector('.mp-hill')).opacity,regop:getComputedStyle(e).fillOpacity,note:document.getElementById('mp-layer-note').textContent,on:[].filter.call(document.querySelectorAll('.mp-lay'),function(b){return b.classList.contains('on');}).length};})()");
   }
   console.log("LAYERS", JSON.stringify(layers));
   const lk = layers;
-  const okLayers = lk.pop.layer === 'pop' && lk.pop.fill !== lk.econ.fill && lk.terrain.hill === '1' && Number(lk.terrain.regop) === 0 &&
+  const allLayersOk = layerKeys.every((l) => lk[l] && lk[l].layer === l && lk[l].on === 1 &&
+    lk[l].fill && lk[l].fill !== 'NaN' && lk[l].note && lk[l].note.indexOf('undefined') < 0 && lk[l].note.indexOf('NaN') < 0);
+  const distinctNotes = new Set(layerKeys.map((l) => lk[l].note)).size;
+  const distinctFills = new Set(layerKeys.map((l) => lk[l].fill)).size;
+  const okLayers = allLayersOk && distinctNotes >= 12 && distinctFills >= 10 &&
+    lk.pop.fill !== lk.econ.fill && lk.terrain.hill === '1' && Number(lk.terrain.regop) === 0 &&
     lk.res.fill !== lk.pop.fill && lk.fac.fill !== lk.res.fill && lk.econ.layer === 'econ' && lk.econ.on === 1 &&
     /人口/.test(lk.pop.note) && /地形/.test(lk.terrain.note);
+  console.log("LAYER COUNT", JSON.stringify({ n: dom.lays.length, distinctNotes, distinctFills, allLayersOk }));
   console.log("LAYERS EXPECT", okLayers ? "OK" : "MISMATCH");
 
   // 5) 搜索定位
@@ -134,7 +141,7 @@ export default async function (page) {
   await page.eval("localStorage.clear()");
   await page.goto(BASE + "#/start");
   await page.waitFor("document.querySelector('.start')");
-  await page.eval("(function(){startStepGo(1);return true;})()");
+  await page.eval("(function(){startStepGo(4);return true;})()");
   await page.waitFor("document.querySelector('.geo-map .map-svg')");
   const start = await page.eval(`(function(){
     var svg=document.querySelector('.geo-map .map-svg');

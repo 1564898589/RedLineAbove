@@ -1,6 +1,6 @@
 // 阶段7：整体验收 —— 整局长跑（分步推进）到终局 + 中途读档 + 双路线结局分化
 import { AUTOPLAY_PICKER } from "./lib/autoplayer.mjs";
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const results = [];
 function rec(n, ok, d) { results.push({ n, ok }); console.log((ok ? "PASS " : "FAIL ") + n + (d ? "  :: " + d : "")); }
 function j(o) { return JSON.stringify(o); }

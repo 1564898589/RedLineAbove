@@ -1,5 +1,5 @@
 // 阶段10B：界面与动效验收 —— 七类界面真实渲染 + 动画运行/合成属性/帧时序/减少动态
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const results = [];
 function rec(n, ok, d) { results.push({ n, ok }); console.log((ok ? "PASS " : "FAIL ") + n + (d ? "  :: " + d : "")); }
 function j(o) { return JSON.stringify(o); }

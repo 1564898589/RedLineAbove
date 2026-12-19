@@ -1,5 +1,5 @@
 // 阶段20：企业主 ↔ 人脉/NPC 统一（落名册、真好感、真记忆、交班、破产带走当家人）
-const BASE="http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const results=[]; function rec(n,ok,d){results.push({n,ok}); console.log((ok?"PASS ":"FAIL ")+n+(d?"  :: "+d:""));}
 function j(o){return JSON.stringify(o);}
 

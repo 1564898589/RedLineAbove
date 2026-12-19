@@ -1,6 +1,6 @@
 // 画像标签区分度探针：同种子两条路线各跑 15 年，读政治轴与最终标签
 import { AUTOPLAY_PICKER } from "./lib/autoplayer.mjs";
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 function j(o) { return JSON.stringify(o); }
 
 const INIT = (policy) => `(function(){

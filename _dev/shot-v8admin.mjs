@@ -1,5 +1,5 @@
 // V8-3 画面：主界面本职要务卡 / 政务运行全屏（批件四阶段）/ 窄屏
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 export default async function (page) {
   await page.goto(BASE);
   await page.eval("localStorage.clear()");

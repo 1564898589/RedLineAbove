@@ -675,4 +675,52 @@
         v9: { chron: { cat: "斗争", title: "给一夜时间", text: "拒签情况说明，限{NAME}当夜自行向组织补报如实交代。", tags: ["盟友", "分寸"], ch: 4 }, mem: { k: "一夜", t: "你没签那张纸，只给了他当夜自己去交代的时间。", w: 3 }, rel: { trust: 2, like: 1 } } }
     ]
   });
+  /* ============ 七、出身背景落在具体事上 ============ */
+  def({
+    id: "v9-bg-first-task", cat: "日常政务", theme: "field", title: "报到后第一件手头活",
+    kicker: "出身 · 上手", cooldown: 30, weight: 1.8,
+    when: function (c) { return !!(c.G.bg && !c.G.bg.neutral && c.active.length > 0); },
+    bind: function (c) {
+      var x = c.active[0] || c.close[0];
+      var b = c.G.bg;
+      return { NPC_ID: (x && x.n) ? x.n.id : "", NAME: (x && x.n) ? x.n.name : "带你的老同志",
+        MAJOR: b.majorLabel || "你所学的方向",
+        URBAN: (b.labels && b.labels.urban) || "", ECON: (b.labels && b.labels.econ) || "" };
+    },
+    text: "报到没几天，{NAME}把一摞材料放到你桌上：一件拖了半年的基层小事，手续、账目、几户人家的说法混在一起，前头经办的人调走了，没人愿意接。\n“你是{MAJOR}出身，先看看怎么弄。”他没多说，只把门带上。\n纸页边角都卷了，你知道这事办得好不好，会被人记很久。",
+    choices: [
+      { t: "先把来龙去脉按时间顺序理成一份清单，再逐项去问", d: "不急着下结论，先把事情看清楚。", fx: { competence: 1, integrity: 1 },
+        v9: { chron: { cat: "履职", title: "第一件活", text: "把一件拖了半年的基层小事按时间线理清，逐项核实。", tags: ["上手", "从实"], ch: 3 }, mem: { k: "头一件活", t: "你把那摞卷边的材料从头理了一遍。", w: 2 } } },
+      { t: "照着图纸和规范，把工程量与手续重新核一遍", d: "数字对不上，后头都白搭。", show: function (c) { return !!(c.G.bg && (c.G.bg.major === "eng" || c.G.bg.major === "agri")); }, fx: { competence: 2, achievement: 1 },
+        v9: { chron: { cat: "履职", title: "重核工程量", text: "凭专业底子重核工程量和手续，找出几处前后打架的数字。", tags: ["专业", "上手"], ch: 3 }, ledger: { type: "decision", title: "第一件活按专业办", text: "用工程口径重核工程量并纠正错漏。", tags: ["专业"] }, mem: { k: "看图纸", t: "你没绕弯子，直接摊开图纸一项项对。", w: 2 } } },
+      { t: "把涉及到的几户人请到一张桌上，先把话讲开", d: "事情卡住，多半是人心没通。", show: function (c) { return !!(c.G.bg && (c.G.bg.major === "human" || c.G.bg.major === "law")); }, fx: { popularity: 2, trust: 1 },
+        v9: { chron: { cat: "履职", title: "一张桌上", text: "把当事几方请到一起，逐条把旧账和诉求讲开。", tags: ["群众", "专业"], ch: 3 }, mem: { k: "讲开", t: "你把人约到一张桌上，话说开了，气也顺了些。", w: 2 } } },
+      { t: "把拖下来的账目和预算拆到每一笔，列出结清方案", d: "账怕算，算清了就有路。", show: function (c) { return !!(c.G.bg && c.G.bg.major === "econ"); }, fx: { competence: 2, integrity: 1 },
+        v9: { chron: { cat: "履职", title: "拆账", text: "将遗留账目拆到每一笔，列出可执行的结清方案。", tags: ["专业", "账目"], ch: 3 }, ledger: { type: "decision", title: "第一件活清账", text: "逐笔拆清遗留账目并定结清方案。", tags: ["账目"] }, mem: { k: "算账", t: "你把那本糊涂账一页页拆明白了。", w: 2 } } },
+      { t: "先蹲到村口和巷子里听几天，再回来动笔", d: "话在纸上，理在门口。", show: function (c) { return !!(c.G.bg && (c.G.bg.urban === "rural" || c.G.bg.urban === "town")); }, fx: { popularity: 2, trust: 1 },
+        v9: { chron: { cat: "履职", title: "蹲在门口", text: "先到村口和巷子里听了几天，再回桌上写处理方案。", tags: ["基层", "群众"], ch: 3 }, mem: { k: "蹲点", t: "你没急着写材料，先去门口坐了几天。", w: 2 } } },
+      { t: "找一份别处办过的成例，照着列一张对照表", d: "先看别人怎么走的，少踩一道坑。", show: function (c) { return !!(c.G.bg && c.G.bg.urban === "city"); }, fx: { competence: 2 },
+        v9: { chron: { cat: "履职", title: "对照表", text: "调来外地成例，按流程列出对照表逐项对照办理。", tags: ["上手", "成例"], ch: 3 }, mem: { k: "找成例", t: "你先去找了别的城市办过的旧案来对照。", w: 2 } } }
+    ]
+  });
+  def({
+    id: "v9-bg-growth", cat: "日常政务", theme: "night", title: "短板补上一截以后",
+    kicker: "出身 · 成长", cooldown: 36, weight: 1.5,
+    when: function (c) { return !!(c.G.bg && !c.G.bg.neutral && c.G.bg.growth && (c.G.bg.growth.milestone || 0) >= 1); },
+    bind: function (c) {
+      var x = c.active[0] || c.close[0];
+      var b = c.G.bg;
+      return { NPC_ID: x ? x.n.id : "", NAME: x ? x.n.name : "带你的老同志",
+        LEARN: "学习 " + (b.growth.study || 0) + " 次 · 工作 " + (b.growth.work || 0) + " 次" };
+    },
+    text: "这一年的夜里和桌边没有白熬。{LEARN}，从前别人一提就露怯的那一摊事，如今你也能接过来讲上几句。\n{NAME}在会上点了你的名，让你把最近经手的事说给大家听。\n出身写在档案第一页，可后头的页是你自己一笔一笔写下来的。",
+    choices: [
+      { t: "把自己怎么补上来的讲出来，也把仍不会的事说明白", d: "会了就说会，没会的不装。", fx: { competence: 1, integrity: 1 },
+        v9: { chron: { cat: "成长", title: "补上来的那一截", text: "会上如实讲明自己补上的短板与仍不熟悉的地方。", tags: ["成长", "短板"], ch: 3 }, mem: { k: "补短板", t: "你没遮掩自己出身哪一栏弱，只把补上来的事讲了。", w: 3 } } },
+      { t: "主动请缨去接那件从前轮不到自己的难事", d: "既然学了，就去试真格的。", fx: { achievement: 2, competence: 1 },
+        v9: { chron: { cat: "成长", title: "接过难事", text: "主动请缨接手一件从前因出身背景轮不到自己的难事。", tags: ["成长", "试手"], ch: 3 }, mem: { k: "主动请缨", t: "你把补上来的本事拿去试了真格的。", w: 3 } } },
+      { t: "把补上来的方法写成一份短稿，留给后头新来的人", d: "自己走过弯路，别让下一个人再走。", fx: { peers: 2, popularity: 1 },
+        v9: { chron: { cat: "成长", title: "留一份短稿", text: "把补短板的方法写成短稿，供新来的同志参考。", tags: ["成长", "传帮带"], ch: 3 }, mem: { k: "写短稿", t: "你把自己补短板的路子写下来留给了新人。", w: 2 } } }
+    ]
+  });
 })(window);

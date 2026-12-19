@@ -1,5 +1,5 @@
 // 阶段16：连载事件与信息不完整（then 下文 · 打听遮账 · intelOnly · 读档 · 不代答）
-const BASE = "http://127.0.0.1:8766/index.html";
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
 const results = [];
 function rec(n, ok, d) { results.push({ n, ok }); console.log((ok ? "PASS " : "FAIL ") + n + (d ? "  :: " + d : "")); }
 
