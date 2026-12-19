@@ -1417,6 +1417,41 @@ function mpLayerNote(layer){
   if(layer==="fac")return "底色越深 · 公共设施越多";
   return mpLayerMetric("P06",layer).note||"底色越深 · 指标越高";
 }
+/* 图层图例：与 mpLayerFill / mpLayScale 同一套色阶，浅→深逐档标出来 */
+function mpLayLegend(layer){
+  layer=layer||_mpLayer;
+  var arr=[];
+  if(layer==="terrain")return "";
+  if(layer==="econ"){
+    try{
+      (GEO_BANDS||[]).slice().reverse().forEach(function(b){if(b)arr.push({c:b.c,t:b.n});});
+    }catch(e){}
+  } else if(layer==="pop"){
+    arr=[{c:"#7f98ab",t:"偏多"},{c:"#9fb4bf",t:"持平"},{c:"#c2c9bf",t:"偏少"},{c:"#ded8c4",t:"稀少"}];
+  } else if(layer==="res"){
+    arr=[{c:"#93b07e",t:"≥4 种"},{c:"#aec292",t:"3 种"},{c:"#c6cfa6",t:"2 种"},{c:"#dad9bb",t:"1 种"},{c:"#e6e0cc",t:"无"}];
+  } else if(layer==="fac"){
+    arr=[{c:"#8fa48f",t:"≥18 处"},{c:"#aabf9f",t:"10–17"},{c:"#c9d1b4",t:"4–9"},{c:"#e4dfca",t:"<4"}];
+  } else if(layer==="fiscal"){
+    arr=[{c:"#7f9a7e",t:"≥100%"},{c:"#9bb091",t:"85–99%"},{c:"#bcc7a4",t:"72–84%"},{c:"#d3d4b3",t:"60–71%"},{c:"#e3dcc5",t:"<60%"}];
+  } else if(layer==="ent"){
+    arr=[{c:"#7f98ab",t:"≥220 家"},{c:"#9fb4bf",t:"160–219"},{c:"#c2c9bf",t:"100–159"},{c:"#d9d5bc",t:"40–99"},{c:"#e7e1cd",t:"<40"}];
+  } else if(layer==="proj"){
+    arr=[{c:"#a77f62",t:"≥6 个"},{c:"#c19c78",t:"4–5"},{c:"#d6bd96",t:"2–3"},{c:"#e5d7b9",t:"1 个"},{c:"#ebe5d4",t:"0"}];
+  } else if(layer==="road"||layer==="rail"){
+    arr=[{c:"#8e7c9e",t:"≥10 条"},{c:"#ad9bb8",t:"6–9"},{c:"#c9bdd0",t:"3–5"},{c:"#dfd7e3",t:"1–2"},{c:"#eae5d8",t:"0"}];
+  } else if(layer==="policy"){
+    arr=[{c:"#7e9a8a",t:"≥80%"},{c:"#9ab5a2",t:"60–79%"},{c:"#bfcdb2",t:"40–59%"},{c:"#d8d6b9",t:"20–39%"},{c:"#e7dfcc",t:"<20%"}];
+  } else if(layer==="eco"){
+    arr=[{c:"#79957a",t:"≥68 分"},{c:"#9db090",t:"58–67"},{c:"#c0c7a4",t:"48–57"},{c:"#d9d5b8",t:"38–47"},{c:"#e5dfcc",t:"<38"}];
+  } else if(layer==="live"){
+    arr=[{c:"#8a9a7e",t:"≥68 分"},{c:"#aab59b",t:"58–67"},{c:"#c8c9ae",t:"48–57"},{c:"#ddd6bd",t:"38–47"},{c:"#e6dfcd",t:"<38"}];
+  } else if(layer==="watch"){
+    arr=[{c:"#b58a6a",t:"≥4 项"},{c:"#cfa98a",t:"2–3 项"},{c:"#e0c6ac",t:"1 项"},{c:"#ece3d4",t:"无"}];
+  }
+  if(!arr.length)return "";
+  return arr.map(function(x){return '<span class="mp-lg"><i style="background:'+x.c+'"></i>'+esc(x.t)+'</span>';}).join("");
+}
 function mpSetLayer(layer){
   _mpLayer=layer;
   var svg=document.getElementById("mp-map-svg");if(!svg)return;
@@ -1432,6 +1467,8 @@ function mpSetLayer(layer){
     if(btns[j].getAttribute("data-layer")===layer)btns[j].classList.add("on");else btns[j].classList.remove("on");
   }
   var note=document.getElementById("mp-layer-note");if(note)note.textContent=mpLayerNote(layer);
+  var leg=document.getElementById("mp-layer-leg");
+  if(leg){var lh=mpLayLegend(layer);leg.innerHTML=lh;leg.style.display=lh?"":"none";}
   if(_mpHoverK)mpHudShow(_mpHoverK);
 }
 /* 全国图也该有图上该有的两件东西：比例尺与指北针。比例按当前缩放现算。 */
@@ -1474,13 +1511,15 @@ function mpBarHtml(){
   }).join("");
   var opts="";
   MAP_REGIONS.forEach(function(p){opts+='<option value="'+esc(p.n)+'"></option><option value="'+esc(p.cap)+'"></option>';});
+  var leg0=mpLayLegend(_mpLayer);
   return '<div class="mp-bar">'
     +'<span class="mp-lays">'+btns+'</span>'
     +'<span class="mp-searchwrap"><input id="mp-loc-in" class="mp-search" list="mp-loc-list" placeholder="搜省 / 省会" autocomplete="off" onkeydown="if(event.key===\'Enter\'){mpLocate(this.value);}"><datalist id="mp-loc-list">'+opts+'</datalist>'
     +'<button class="mp-go" onclick="mpLocate(document.getElementById(\'mp-loc-in\').value)">定位</button></span>'
     +'<span class="mp-zooms"><button onclick="mpZoom(0.74)" title="缩小">－</button><button onclick="mpZoom(1.35)" title="放大">＋</button><button onclick="mpResetView()" title="复位视图">复位</button><span id="mp-zoom-val">'+MP_VIEW.z.toFixed(1)+'×</span></span>'
     +'<span class="mp-lay-note" id="mp-layer-note">'+esc(mpLayerNote(_mpLayer))+'</span>'
-    +'</div>';
+    +'</div>'
+    +'<div class="mp-lay-leg" id="mp-layer-leg"'+(leg0?'':' style="display:none"')+'>'+leg0+'</div>';
 }
 /* 资源徽标：省名底下排一行纸底圆章，一个字一门资源；悬停看全名，点一下等同点省。
    坐标是标注组内的屏幕像素，不随缩放放大。 */
