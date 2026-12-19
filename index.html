@@ -44185,6 +44185,7 @@ var PATCHNOTES=[
       "全国地图新增「派系动向」提示条：地图页卷宗条下方汇总五派当前合流／角力对数，并列出近一年派系台账里的「合流」「跨派」「回响」「剧情收尾」动态（最多 3 条，悬停看年月与原文），点条目直达对应新闻稿、无稿时进派系格局屏，点右侧按钮直达派系格局；派系动态入新闻同步限定只编发近一年内的台账条目，旧存档补稿不再把陈年台账当新闻。",
       "派系跨派回响：跨派联动次年，按当时选择的态度再落一张三选一后续事件卡——「走近之后，联名成了惯例」（联名固定／只批这一件／当面挑明）、「划清界限之后，下面的人开始站队」（按分工办事／写进流程／叫来各让一步）、「两边都留了余地之后，来问你的口风」（事情过去就过去／透话还能合作／各管一摊）；结果写「回响」台账并三年内微调该对合流指数（ally +0.04／split −0.04），同步编发《公共评论》评论稿并进入地图派系动向提示条。",
       "修复政策屏「区域执行地图」：原先按 32 省旧布局框（坐标超出 680×470）画方块，省份互相重叠且右侧、下方被裁掉；现改为按真实省域多边形（与全国地图同一份省界几何）着色并标省名，画幅取底图 960×1034，选中省份加粗描边，悬停看状态与执行率；同时完成 390px 移动端 14 屏逐屏溢出检测（政策、经济、推演、干部档案、会议文件、现场直播、居民家庭、编年史、回忆录、派系、国际、指挥中心、历史年表、新闻），除可横向滚动的表格与滚动快讯外无裁切。",
+      "报道页地名直达地图：稿件「地点」行命中真实省名或省会名时变为可点链接，正文下方新增「相关地区」栏（取 related.regions 与地点，去重列出省份胶囊），点地名切到全国地图并进入该省，看这一省的图层、家底与督查提示；认不出的地名保持纯文字，不做猜测。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -96101,6 +96102,9 @@ var HX_GD = (function () {
       ".nws-wh{font-size:13.5px;font-weight:600;line-height:1.5;color:var(--ink,#27384B);cursor:pointer;margin-top:2px}",
       ".nws-wh:hover{color:var(--seal,#8C3A2B)}",
       ".nws-wbtns{display:flex;gap:6px;flex-wrap:wrap}",
+      ".nws-locs{display:inline-flex;flex-wrap:wrap;gap:4px 6px}",
+      ".nws-loc{display:inline-block;cursor:pointer;font-size:12px;padding:2px 9px;border-radius:10px;background:#fff;border:1px solid var(--line,#D8CFBB);color:var(--ink-2,#4A5666)}",
+      ".nws-loc:hover{border-color:var(--seal,#8C3A2B);color:var(--seal,#8C3A2B)}",
       ".nws-wmore{padding:8px 12px;border-top:1px solid var(--line-2,#EDE7D8);display:flex;justify-content:center}",
       "@media(max-width:720px){.nws-hero{grid-template-columns:1fr}.nws-art{padding:14px 14px}.nws-art h1{font-size:21px}}"
     ].join("\n");
@@ -96139,6 +96143,28 @@ var HX_GD = (function () {
       + '</div></div>';
   }
 
+  /* ---------- 报道里的地名 → 地图该省（新闻 → 地图联动） ----------
+     只认 MAP_REGIONS 里真实存在的省名 / 省键 / 省会名，认不出来就按纯文字显示，不猜。 */
+  function regionHit(name) {
+    var regs = root.MAP_REGIONS || [];
+    var s = String(name || "").trim();
+    if (!s) return null;
+    for (var i = 0; i < regs.length; i++) {
+      var m = regs[i];
+      if (!m) continue;
+      if (m.n === s || m.k === s || m.cap === s) return m;
+    }
+    return null;
+  }
+  function openRegion(name) {
+    var gg = root.G; if (!gg) return;
+    var m = regionHit(name); if (!m) return;
+    gg.screen = "map";
+    if (typeof root.mapPick === "function") { root.mapPick(m.k); return; }
+    gg.mapSel = { k: m.k, d: 1, city: null, county: null, town: null, village: null };
+    if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
+    if (typeof root.render === "function") root.render();
+  }
   function articleHtml(G, N, it) {
     var A = root.HX && root.HX.assets;
     var imgId = it.img || (A && A.forEvent ? A.forEvent({ title: it.title, text: (it.sub || "") + " " + (it.body || []).join(" "), kicker: it.cat }) : "");
@@ -96213,6 +96239,23 @@ var HX_GD = (function () {
         + '<span class="nws-src">相关派系：' + esc(it.related.facNames || "") + '</span>'
         + '<button class="nws-wbtn ghost" onclick="HX.factions.open()">查看派系格局</button></div>';
     }
+    /* 相关地区：报道里点到真实存在的省名／省会名时，给一个直达地图该省的入口 */
+    var regNames = [], regSeen = {};
+    function pushReg(n) {
+      var m = regionHit(n); if (!m) return;
+      if (regSeen[m.n]) return; regSeen[m.n] = 1; regNames.push(m.n);
+    }
+    ((it.related && it.related.regions) || []).forEach(pushReg);
+    if (it.place) pushReg(it.place);
+    var regionBox = regNames.length ? '<div class="nws-watch"><b>相关地区</b>'
+      + '<span class="nws-locs">' + regNames.map(function (n) { return '<a class="nws-loc" title="在地图上查看' + esc(n) + '" onclick="HX.news.openRegion(\'' + esc(n) + '\')">' + esc(n) + ' ↗</a>'; }).join("") + '</span>'
+      + '<span class="nws-src">点地名进地图看这一省的图层与家底</span></div>' : "";
+    var ph = it.place ? regionHit(it.place) : null;
+    var placeHtml = it.place
+      ? (ph
+        ? '<a class="nws-loc" title="在地图上查看' + esc(ph.n) + '" onclick="HX.news.openRegion(\'' + esc(ph.n) + '\')">' + esc(it.place) + ' ↗</a>'
+        : esc(it.place))
+      : "";
     return '<div class="nws-wrap">'
       + '<div class="nws-tabs" style="margin-bottom:10px"><button class="nws-tab" onclick="HX.news.back()">← 返回新闻中心</button></div>'
       + '<article class="nws-art">'
@@ -96221,13 +96264,13 @@ var HX_GD = (function () {
       + (it.sub ? '<div class="nws-sub">' + esc(it.sub) + '</div>' : '')
       + '<div class="nws-meta"><span>' + esc(o ? o.name : outletName(it.outlet)) + (o ? '（' + esc(o.kind) + '）' : '') + '</span>'
       + '<span>' + esc(dateTxt(it)) + '</span>'
-      + (it.place ? '<span>地点：' + esc(it.place) + '</span>' : '')
+      + (it.place ? '<span>地点：' + placeHtml + '</span>' : '')
       + '<span>本台报道</span></div>'
       + img
       + (it.body || []).map(function (p) { return '<p class="nws-p">' + esc(p) + '</p>'; }).join("")
       + (facts ? '<div class="nws-facts">' + facts + '</div>' : '')
       + (o ? '<p class="nws-p" style="font-size:12.5px;color:var(--ink-3,#7A7466);text-indent:0">媒体立场：' + esc(o.stance) + '。</p>' : '')
-      + watchBox + relBox + facBox
+      + watchBox + relBox + facBox + regionBox
       + follow + relHtml
       + '</article></div>';
   }
@@ -96396,7 +96439,7 @@ var HX_GD = (function () {
     ensure: ensure, tick: tick, monthTick: monthTick, add: add, publish: add,
     watch: watch, replyWatch: replyWatch, closeWatch: closeWatch, inspectWatch: inspectWatch,
     uiWatch: uiWatch, uiReplyWatch: uiReplyWatch, uiCloseWatch: uiCloseWatch, uiInspectWatch: uiInspectWatch,
-    _tickInspect: tickInspect, _watchDimOf: watchDimOf, _policyLink: policyLinkHtml,
+    _tickInspect: tickInspect, _watchDimOf: watchDimOf, _policyLink: policyLinkHtml, openRegion: openRegion, _regionHit: regionHit,
     yearNote: watchYearNote,
     _watchOf: watchOf, _watchStatus: watchStatusTxt,
     _genFactions: genFactions,

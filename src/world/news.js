@@ -1054,6 +1054,9 @@
       ".nws-wh{font-size:13.5px;font-weight:600;line-height:1.5;color:var(--ink,#27384B);cursor:pointer;margin-top:2px}",
       ".nws-wh:hover{color:var(--seal,#8C3A2B)}",
       ".nws-wbtns{display:flex;gap:6px;flex-wrap:wrap}",
+      ".nws-locs{display:inline-flex;flex-wrap:wrap;gap:4px 6px}",
+      ".nws-loc{display:inline-block;cursor:pointer;font-size:12px;padding:2px 9px;border-radius:10px;background:#fff;border:1px solid var(--line,#D8CFBB);color:var(--ink-2,#4A5666)}",
+      ".nws-loc:hover{border-color:var(--seal,#8C3A2B);color:var(--seal,#8C3A2B)}",
       ".nws-wmore{padding:8px 12px;border-top:1px solid var(--line-2,#EDE7D8);display:flex;justify-content:center}",
       "@media(max-width:720px){.nws-hero{grid-template-columns:1fr}.nws-art{padding:14px 14px}.nws-art h1{font-size:21px}}"
     ].join("\n");
@@ -1092,6 +1095,28 @@
       + '</div></div>';
   }
 
+  /* ---------- 报道里的地名 → 地图该省（新闻 → 地图联动） ----------
+     只认 MAP_REGIONS 里真实存在的省名 / 省键 / 省会名，认不出来就按纯文字显示，不猜。 */
+  function regionHit(name) {
+    var regs = root.MAP_REGIONS || [];
+    var s = String(name || "").trim();
+    if (!s) return null;
+    for (var i = 0; i < regs.length; i++) {
+      var m = regs[i];
+      if (!m) continue;
+      if (m.n === s || m.k === s || m.cap === s) return m;
+    }
+    return null;
+  }
+  function openRegion(name) {
+    var gg = root.G; if (!gg) return;
+    var m = regionHit(name); if (!m) return;
+    gg.screen = "map";
+    if (typeof root.mapPick === "function") { root.mapPick(m.k); return; }
+    gg.mapSel = { k: m.k, d: 1, city: null, county: null, town: null, village: null };
+    if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
+    if (typeof root.render === "function") root.render();
+  }
   function articleHtml(G, N, it) {
     var A = root.HX && root.HX.assets;
     var imgId = it.img || (A && A.forEvent ? A.forEvent({ title: it.title, text: (it.sub || "") + " " + (it.body || []).join(" "), kicker: it.cat }) : "");
@@ -1166,6 +1191,23 @@
         + '<span class="nws-src">相关派系：' + esc(it.related.facNames || "") + '</span>'
         + '<button class="nws-wbtn ghost" onclick="HX.factions.open()">查看派系格局</button></div>';
     }
+    /* 相关地区：报道里点到真实存在的省名／省会名时，给一个直达地图该省的入口 */
+    var regNames = [], regSeen = {};
+    function pushReg(n) {
+      var m = regionHit(n); if (!m) return;
+      if (regSeen[m.n]) return; regSeen[m.n] = 1; regNames.push(m.n);
+    }
+    ((it.related && it.related.regions) || []).forEach(pushReg);
+    if (it.place) pushReg(it.place);
+    var regionBox = regNames.length ? '<div class="nws-watch"><b>相关地区</b>'
+      + '<span class="nws-locs">' + regNames.map(function (n) { return '<a class="nws-loc" title="在地图上查看' + esc(n) + '" onclick="HX.news.openRegion(\'' + esc(n) + '\')">' + esc(n) + ' ↗</a>'; }).join("") + '</span>'
+      + '<span class="nws-src">点地名进地图看这一省的图层与家底</span></div>' : "";
+    var ph = it.place ? regionHit(it.place) : null;
+    var placeHtml = it.place
+      ? (ph
+        ? '<a class="nws-loc" title="在地图上查看' + esc(ph.n) + '" onclick="HX.news.openRegion(\'' + esc(ph.n) + '\')">' + esc(it.place) + ' ↗</a>'
+        : esc(it.place))
+      : "";
     return '<div class="nws-wrap">'
       + '<div class="nws-tabs" style="margin-bottom:10px"><button class="nws-tab" onclick="HX.news.back()">← 返回新闻中心</button></div>'
       + '<article class="nws-art">'
@@ -1174,13 +1216,13 @@
       + (it.sub ? '<div class="nws-sub">' + esc(it.sub) + '</div>' : '')
       + '<div class="nws-meta"><span>' + esc(o ? o.name : outletName(it.outlet)) + (o ? '（' + esc(o.kind) + '）' : '') + '</span>'
       + '<span>' + esc(dateTxt(it)) + '</span>'
-      + (it.place ? '<span>地点：' + esc(it.place) + '</span>' : '')
+      + (it.place ? '<span>地点：' + placeHtml + '</span>' : '')
       + '<span>本台报道</span></div>'
       + img
       + (it.body || []).map(function (p) { return '<p class="nws-p">' + esc(p) + '</p>'; }).join("")
       + (facts ? '<div class="nws-facts">' + facts + '</div>' : '')
       + (o ? '<p class="nws-p" style="font-size:12.5px;color:var(--ink-3,#7A7466);text-indent:0">媒体立场：' + esc(o.stance) + '。</p>' : '')
-      + watchBox + relBox + facBox
+      + watchBox + relBox + facBox + regionBox
       + follow + relHtml
       + '</article></div>';
   }
@@ -1349,7 +1391,7 @@
     ensure: ensure, tick: tick, monthTick: monthTick, add: add, publish: add,
     watch: watch, replyWatch: replyWatch, closeWatch: closeWatch, inspectWatch: inspectWatch,
     uiWatch: uiWatch, uiReplyWatch: uiReplyWatch, uiCloseWatch: uiCloseWatch, uiInspectWatch: uiInspectWatch,
-    _tickInspect: tickInspect, _watchDimOf: watchDimOf, _policyLink: policyLinkHtml,
+    _tickInspect: tickInspect, _watchDimOf: watchDimOf, _policyLink: policyLinkHtml, openRegion: openRegion, _regionHit: regionHit,
     yearNote: watchYearNote,
     _watchOf: watchOf, _watchStatus: watchStatusTxt,
     _genFactions: genFactions,
