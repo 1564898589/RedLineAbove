@@ -1047,9 +1047,11 @@ table.rank tr:last-child td{border-bottom:none;}
   pointer-events:none; transition:opacity .16s ease, transform .16s ease; backdrop-filter:blur(3px);}
 .mp-hud.on{opacity:1; transform:none;}
 .mp-hud-h{display:flex; align-items:baseline; gap:7px;}
-.mp-hud-h b{font-family:var(--serif); font-size:14px; color:var(--navy); letter-spacing:.5px;}
-.mp-hud-h em{font-style:normal; font-size:10.5px; color:var(--ink-3); border:1px solid var(--line); border-radius:999px; padding:1px 6px;}
-.mp-hud-rk{margin-left:auto; font-size:10.5px; color:var(--seal); font-variant-numeric:tabular-nums;}
+.mp-hud-h b{font-family:var(--serif); font-size:14px; color:var(--navy); letter-spacing:.5px; white-space:nowrap;}
+.mp-hud-h em{font-style:normal; font-size:10.5px; color:var(--ink-3); border:1px solid var(--line); border-radius:999px; padding:1px 6px; white-space:nowrap;}
+.mp-hud-rk{margin-left:auto; font-size:10.5px; color:var(--seal); font-variant-numeric:tabular-nums; white-space:nowrap;}
+.mp-hud-rk i{font-style:normal; margin-left:3px; font-size:10px;}
+.mp-hud-rk i.up{color:var(--pine);} .mp-hud-rk i.down{color:var(--seal);}
 .mp-hud-g{display:grid; grid-template-columns:1fr 1fr; gap:5px 10px; margin-top:7px;}
 .mp-hud-g span{display:flex; justify-content:space-between; align-items:baseline; gap:6px; font-size:10.5px; color:var(--ink-3);}
 .mp-hud-g b{font-size:11.5px; color:var(--ink); font-variant-numeric:tabular-nums;}
@@ -1064,7 +1066,8 @@ table.rank tr:last-child td{border-bottom:none;}
 .mp-depth-chip span{font-weight:700; color:var(--navy); letter-spacing:.4px;}
 .mp-depth-chip em{font-style:normal;}
 @media (max-width:720px){
-  .mp-hud{width:174px; padding:7px 9px 7px; left:8px; top:8px;}
+  .mp-hud{width:206px; padding:7px 9px 7px; left:8px; top:8px;}
+  .mp-hud-h{gap:5px;} .mp-hud-h b{font-size:13px;}
   .mp-hud-g{gap:3px 8px; margin-top:5px;}
   .mp-hud-g span{font-size:9.5px;} .mp-hud-g b{font-size:10.5px;}
   .mp-hud-tip{font-size:9.5px; margin-top:5px; padding-top:4px;}
@@ -44190,6 +44193,7 @@ var PATCHNOTES=[
       "报道页地名直达地图：稿件「地点」行命中真实省名或省会名时变为可点链接，正文下方新增「相关地区」栏（取 related.regions 与地点，去重列出省份胶囊），点地名切到全国地图并进入该省，看这一省的图层、家底与督查提示；认不出的地名保持纯文字，不做猜测。",
       "全国地图「GDP / 人口 排行」表加厚：新增「企业」（在营企业数）、「自给率」（财政收入／支出）两列，与省域行、「企业」「财政」图层同源；「综合分」旁新增「位次」列，显示省域评估名次及较上年的升降（↑／↓／—）。",
       "派系格局屏「派系动态纪要」每条挂「看报道」入口：合流／跨派／回响／剧情收尾条目按新闻稿 eventKey 回查对应报道，点开直达新闻中心报道页；未编发稿件的条目（联名、角力等）不显示入口。",
+      "地图悬停读数与「位次」口径对齐：标题右侧改显省级综合评估位次（与「辖区排名」屏、全国排行表「位次」列同源），带较上年的升降箭头，悬停说明含综合分与 GDP／人口全国名次；读数区补「GDP 位次」「人口位次」两格共六格；无评估行时回退显示 GDP 全国名次；同步修正 390px 移动端读数面板过窄导致的标题折行。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -79681,6 +79685,19 @@ function mpGdpRank(k){
   for(var i=0;i<a.length;i++)if(a[i].k===k)return i+1;
   return 0;
 }
+function mpPopRank(k){
+  var a=MAP_REGIONS.slice().sort(function(x,y){return regionPop(y.k)-regionPop(x.k);});
+  for(var i=0;i<a.length;i++)if(a[i].k===k)return i+1;
+  return 0;
+}
+/* 省级评估行：与「辖区排名」屏、全国排行表「位次」列同源（jurisRowOf("prov",省名)） */
+function mpProvEval(p){
+  try{
+    if(typeof jurisRowOf!=="function")return null;
+    var be=jurisRowOf("prov",p.n);
+    return (be&&be.rank)?be:null;
+  }catch(eB){ return null; }
+}
 function mpHudShow(k){
   var hud=document.getElementById("mp-hud");if(!hud)return;
   if(!k){hud.classList.remove("on");return;}
@@ -79688,10 +79705,13 @@ function mpHudShow(k){
   var row=mpProvRow(k),ents=0,fdi=0;
   if(row&&row.enterprises)row.enterprises.forEach(function(e){if(e&&e.status==="active"){ents++;if(Number(e.foreignShare)>0)fdi++;}});
   var bd=regionBand(k);
+  var grk=mpGdpRank(k),prk=mpPopRank(k);
   var gg;
   if(row){
     gg='<span><i>GDP</i><b>'+esc(fmtGdp(regionGdp(k)))+'</b></span>'
+      +'<span><i>GDP 位次</i><b>第 '+grk+'</b></span>'
       +'<span><i>常住</i><b>'+esc(fmtPop(regionPop(k)))+'</b></span>'
+      +'<span><i>人口位次</i><b>第 '+prk+'</b></span>'
       +'<span><i>在营企业</i><b>'+ents+'</b></span>'
       +'<span><i>外资</i><b>'+fdi+'</b></span>';
   }else{
@@ -79701,6 +79721,18 @@ function mpHudShow(k){
       +'<span><i>人均</i><b>'+(pc?pc.toFixed(1):"—")+'</b></span>'
       +'<span><i>档位</i><b>'+esc(bd.n)+'</b></span>';
   }
+  var be=mpProvEval(p);
+  var rkHtml;
+  if(be){
+    var d=(be.prevRank>0&&be.rank)?(be.prevRank-be.rank):0;
+    var ar=d>0?('<i class="up">↑'+d+'</i>'):(d<0?('<i class="down">↓'+(-d)+'</i>'):'');
+    var tt='省级综合评估第 '+be.rank+' 位（综合分 '+be.total+'）'
+      +(d>0?('，较上年上升 '+d+' 位'):(d<0?('，较上年下降 '+(-d)+' 位'):'，与上年持平'))
+      +' · GDP 全国第 '+grk+' · 人口全国第 '+prk;
+    rkHtml='<span class="mp-hud-rk" title="'+esc(tt)+'">位次 第 '+be.rank+ar+'</span>';
+  }else{
+    rkHtml='<span class="mp-hud-rk">全国第 '+grk+'</span>';
+  }
   var lt="";
   try{ lt=mpLayerTitle(k,_mpLayer)||""; }catch(eLm){ lt=""; }
   if(p.n&&lt.indexOf(p.n+" · ")===0)lt=lt.slice((p.n+" · ").length);
@@ -79708,7 +79740,7 @@ function mpHudShow(k){
   for(var li=0;li<MP_LAYERS.length;li++)if(MP_LAYERS[li].k===_mpLayer)layN=MP_LAYERS[li].n;
   var lh=lt?'<div class="mp-hud-lay"><i>'+esc(layN||"图层")+'</i>'+esc(lt)+'</div>':'';
   hud.innerHTML='<div class="mp-hud-h"><b>'+esc(p.n)+'</b><em>'+esc(bd.n)+'</em>'
-    +'<span class="mp-hud-rk">全国第 '+mpGdpRank(k)+'</span></div>'
+    +rkHtml+'</div>'
     +'<div class="mp-hud-g">'+gg+'</div>'
     +lh
     +'<div class="mp-hud-tip" id="mp-hud-tip"></div>';

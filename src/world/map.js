@@ -1076,6 +1076,19 @@ function mpGdpRank(k){
   for(var i=0;i<a.length;i++)if(a[i].k===k)return i+1;
   return 0;
 }
+function mpPopRank(k){
+  var a=MAP_REGIONS.slice().sort(function(x,y){return regionPop(y.k)-regionPop(x.k);});
+  for(var i=0;i<a.length;i++)if(a[i].k===k)return i+1;
+  return 0;
+}
+/* 省级评估行：与「辖区排名」屏、全国排行表「位次」列同源（jurisRowOf("prov",省名)） */
+function mpProvEval(p){
+  try{
+    if(typeof jurisRowOf!=="function")return null;
+    var be=jurisRowOf("prov",p.n);
+    return (be&&be.rank)?be:null;
+  }catch(eB){ return null; }
+}
 function mpHudShow(k){
   var hud=document.getElementById("mp-hud");if(!hud)return;
   if(!k){hud.classList.remove("on");return;}
@@ -1083,10 +1096,13 @@ function mpHudShow(k){
   var row=mpProvRow(k),ents=0,fdi=0;
   if(row&&row.enterprises)row.enterprises.forEach(function(e){if(e&&e.status==="active"){ents++;if(Number(e.foreignShare)>0)fdi++;}});
   var bd=regionBand(k);
+  var grk=mpGdpRank(k),prk=mpPopRank(k);
   var gg;
   if(row){
     gg='<span><i>GDP</i><b>'+esc(fmtGdp(regionGdp(k)))+'</b></span>'
+      +'<span><i>GDP 位次</i><b>第 '+grk+'</b></span>'
       +'<span><i>常住</i><b>'+esc(fmtPop(regionPop(k)))+'</b></span>'
+      +'<span><i>人口位次</i><b>第 '+prk+'</b></span>'
       +'<span><i>在营企业</i><b>'+ents+'</b></span>'
       +'<span><i>外资</i><b>'+fdi+'</b></span>';
   }else{
@@ -1096,6 +1112,18 @@ function mpHudShow(k){
       +'<span><i>人均</i><b>'+(pc?pc.toFixed(1):"—")+'</b></span>'
       +'<span><i>档位</i><b>'+esc(bd.n)+'</b></span>';
   }
+  var be=mpProvEval(p);
+  var rkHtml;
+  if(be){
+    var d=(be.prevRank>0&&be.rank)?(be.prevRank-be.rank):0;
+    var ar=d>0?('<i class="up">↑'+d+'</i>'):(d<0?('<i class="down">↓'+(-d)+'</i>'):'');
+    var tt='省级综合评估第 '+be.rank+' 位（综合分 '+be.total+'）'
+      +(d>0?('，较上年上升 '+d+' 位'):(d<0?('，较上年下降 '+(-d)+' 位'):'，与上年持平'))
+      +' · GDP 全国第 '+grk+' · 人口全国第 '+prk;
+    rkHtml='<span class="mp-hud-rk" title="'+esc(tt)+'">位次 第 '+be.rank+ar+'</span>';
+  }else{
+    rkHtml='<span class="mp-hud-rk">全国第 '+grk+'</span>';
+  }
   var lt="";
   try{ lt=mpLayerTitle(k,_mpLayer)||""; }catch(eLm){ lt=""; }
   if(p.n&&lt.indexOf(p.n+" · ")===0)lt=lt.slice((p.n+" · ").length);
@@ -1103,7 +1131,7 @@ function mpHudShow(k){
   for(var li=0;li<MP_LAYERS.length;li++)if(MP_LAYERS[li].k===_mpLayer)layN=MP_LAYERS[li].n;
   var lh=lt?'<div class="mp-hud-lay"><i>'+esc(layN||"图层")+'</i>'+esc(lt)+'</div>':'';
   hud.innerHTML='<div class="mp-hud-h"><b>'+esc(p.n)+'</b><em>'+esc(bd.n)+'</em>'
-    +'<span class="mp-hud-rk">全国第 '+mpGdpRank(k)+'</span></div>'
+    +rkHtml+'</div>'
     +'<div class="mp-hud-g">'+gg+'</div>'
     +lh
     +'<div class="mp-hud-tip" id="mp-hud-tip"></div>';
