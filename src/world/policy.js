@@ -2089,16 +2089,30 @@
     if (!p) return "";
     var mapReg = root.MAP_REGIONS || [];
     var reg = p.regional || {};
+    /* 32 省的旧布局框（m.x0..x1）只到 680×470 以内且彼此重叠；
+       这里改画真实省域多边形（GEO_SHAPES，与全国地图同一份几何），viewBox 取底图 960×1034。 */
+    var SH = root.GEO_SHAPES || {};
+    var GW = (root.GEO_BASE && root.GEO_BASE.W) || 960, GH = (root.GEO_BASE && root.GEO_BASE.H) || 1034;
     var rects = mapReg.map(function (m) {
       var r = reg[m.n] || { status: "none", reason: "尚未安排", exec: 0, spend: 0, alloc: 0 };
       var st = r.status || "none";
       var fill = STATUS_C[st] || STATUS_C.none;
       var sel = _selRegion === m.n;
+      var tip = esc(m.n + " · " + (STATUS_N[st] || "") + (r.exec !== undefined ? (" · 执行 " + Math.round(fin(r.exec, 0) * 100) + "%") : "") + "：" + (r.reason || ""));
+      var sh = SH[m.k];
+      if (sh && sh.d) {
+        return '<g style="cursor:pointer" onclick="HX.policy.uiPickRegion(\'' + esc(m.n) + '\')">'
+          + '<path d="' + sh.d + '" fill="' + fill + '" fill-opacity="' + (sel ? 0.96 : 0.84) + '" stroke="' + (sel ? "#27384B" : "#F6F1E4") + '" stroke-width="' + (sel ? 5 : 1.8) + '"/>'
+          + '<title>' + tip + '</title></g>';
+      }
       return '<g style="cursor:pointer" onclick="HX.policy.uiPickRegion(\'' + esc(m.n) + '\')">'
-        + '<rect x="' + m.x0 + '" y="' + m.y0 + '" width="' + (m.x1 - m.x0) + '" height="' + (m.y1 - m.y0) + '" rx="6" fill="' + fill + '" fill-opacity="' + (sel ? 0.96 : 0.80) + '" stroke="' + (sel ? "#27384B" : "#F6F1E4") + '" stroke-width="' + (sel ? 3 : 1.5) + '"/>'
-        + '<text x="' + ((m.x0 + m.x1) / 2) + '" y="' + ((m.y0 + m.y1) / 2 - 3) + '" text-anchor="middle" font-size="13" fill="#FBF7EE" font-weight="700">' + esc(m.n) + '</text>'
-        + '<text x="' + ((m.x0 + m.x1) / 2) + '" y="' + ((m.y0 + m.y1) / 2 + 13) + '" text-anchor="middle" font-size="10" fill="#F3EEE2">' + esc(STATUS_N[st] || "") + (r.exec !== undefined ? (" · " + Math.round(fin(r.exec, 0) * 100) + "%") : "") + '</text>'
-        + '<title>' + esc(m.n + " · " + (STATUS_N[st] || "") + "：" + (r.reason || "")) + '</title></g>';
+        + '<rect x="' + m.x0 + '" y="' + m.y0 + '" width="' + (m.x1 - m.x0) + '" height="' + (m.y1 - m.y0) + '" rx="6" fill="' + fill + '" fill-opacity="' + (sel ? 0.96 : 0.84) + '" stroke="' + (sel ? "#27384B" : "#F6F1E4") + '" stroke-width="' + (sel ? 3 : 1.5) + '"/>'
+        + '<title>' + tip + '</title></g>';
+    }).join("");
+    var labels = mapReg.map(function (m) {
+      var sh = SH[m.k]; if (!sh || !sh.c) return "";
+      var sel = _selRegion === m.n;
+      return '<text x="' + sh.c[0].toFixed(1) + '" y="' + (sh.c[1] + 8).toFixed(1) + '" text-anchor="middle" font-size="22" font-weight="' + (sel ? "700" : "600") + '" fill="#FBF7EE" stroke="#2B3542" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke" style="pointer-events:none">' + esc(m.n) + '</text>';
     }).join("");
     var legend = ["complete", "partial", "delayed", "adjusted", "paused", "pending"].map(function (k) {
       return '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;font-size:11.5px"><i style="display:inline-block;width:11px;height:11px;border-radius:2px;background:' + STATUS_C[k] + '"></i>' + STATUS_N[k] + '</span>';
@@ -2122,8 +2136,8 @@
     }
     return card("区域执行地图 · " + p.name + "（按省份着色，点击查看原因）",
       '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">'
-      + '<svg viewBox="0 0 680 470" style="width:100%;max-width:640px;height:auto;background:#F7F3E8;border:1px solid var(--line);border-radius:8px">' + rects + '</svg>'
-      + '<div style="flex:1;min-width:260px"><div style="margin-bottom:6px">' + legend + '</div><div class="map-note">颜色 = 本省对该政策的年度执行判断；数字为执行率。原因均由该省财政质量、经济活力、债务率与政策匹配度算出。</div></div></div>'
+      + '<svg viewBox="0 0 ' + GW + ' ' + GH + '" role="img" aria-label="区域执行地图" style="width:100%;max-width:480px;height:auto;background:#E6ECE8;border:1px solid var(--line);border-radius:8px">' + rects + labels + '</svg>'
+      + '<div style="flex:1;min-width:260px"><div style="margin-bottom:6px">' + legend + '</div><div class="map-note">颜色 = 本省对该政策的年度执行判断；悬停看状态与执行率，下方列表逐省列出原因（由该省财政质量、经济活力、债务率与政策匹配度算出）。</div></div></div>'
       + (selTxt || '<div class="map-note" style="margin-top:8px">点击地图上任一省份，查看该省对各项政策的落实状态与原因。</div>')
       + list);
   }
