@@ -1146,6 +1146,7 @@ table.rank tr:last-child td{border-bottom:none;}
 .mp-fb-it.merge{border-color:#c9a08e; background:#fbf1ec;}
 .mp-fb-it.cross{border-color:#d3c39a; background:#faf5e6;}
 .mp-fb-it.story{border-color:#a9bfc4; background:#eff6f7;}
+.mp-fb-it.echo{border-color:#c2b3cf; background:#f5f1f8;}
 .mp-fb-go{font:inherit; font-size:11.5px; border:1px solid #8C3A2B; border-radius:7px; padding:4px 10px; background:#fff; cursor:pointer; color:#7d3529; margin-left:auto;}
 .mp-fb-go:hover{background:#f6e8e2;}
 
@@ -44181,7 +44182,8 @@ var PATCHNOTES=[
       "移动端适配修补：窄屏（≤640px）横幅字幕改为上下两行排布，标题与副标题不再挤在一行；窄屏（≤720px）地图隐藏「全国总览」小胶囊，避免遮挡图层图例。",
       "督办台账支持展开全部与预计通报时间：台账超过 6 项时底部出现「展开其余 N 项／收起」按钮（展开后最多列 12 项）；督查中事项的「待通报」改为「预计 Y 年 M 月通报」（按 inspectDue 换算）。",
       "运行指挥中心新增「派系格局」与「专项督查」两张速览卡：派系格局显示五派占比条、合流／角力对数并可跳转派系屏；专项督查显示督办台账总数、在查／已通报／待批转计数与在查事项（点事项直达督查稿，可跳地图督查图层）；同时修复指挥中心「最新快讯」点标题只设阅读视图不切屏的问题。",
-      "全国地图新增「派系动向」提示条：地图页卷宗条下方汇总五派当前合流／角力对数，并列出近一年派系台账里的「合流」「跨派」「剧情收尾」动态（最多 3 条，悬停看年月与原文），点条目直达对应新闻稿、无稿时进派系格局屏，点右侧按钮直达派系格局；派系动态入新闻同步限定只编发近一年内的台账条目，旧存档补稿不再把陈年台账当新闻。",
+      "全国地图新增「派系动向」提示条：地图页卷宗条下方汇总五派当前合流／角力对数，并列出近一年派系台账里的「合流」「跨派」「回响」「剧情收尾」动态（最多 3 条，悬停看年月与原文），点条目直达对应新闻稿、无稿时进派系格局屏，点右侧按钮直达派系格局；派系动态入新闻同步限定只编发近一年内的台账条目，旧存档补稿不再把陈年台账当新闻。",
+      "派系跨派回响：跨派联动次年，按当时选择的态度再落一张三选一后续事件卡——「走近之后，联名成了惯例」（联名固定／只批这一件／当面挑明）、「划清界限之后，下面的人开始站队」（按分工办事／写进流程／叫来各让一步）、「两边都留了余地之后，来问你的口风」（事情过去就过去／透话还能合作／各管一摊）；结果写「回响」台账并三年内微调该对合流指数（ally +0.04／split −0.04），同步编发《公共评论》评论稿并进入地图派系动向提示条。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -80099,6 +80101,7 @@ function mpFacKindOf(L){
   var act=String(L.act||"");
   if(act==="合流")return "merge";
   if(act==="跨派")return "cross";
+  if(act==="回响")return "echo";
   if(act==="剧情"&&String(L.res||"")==="st3")return "story";
   return "";
 }
@@ -80116,7 +80119,7 @@ function mpFacArticleId(L){
     var kind=mpFacKindOf(L);
     if(!kind)return "";
     var y=Number(L.y)||0,a=String(L.a||""),b=String(L.b||"");
-    var want=kind==="story"?("fac:story:"+a+":"+y):(kind==="merge"?("fac:merge:"+a+":"+b+":"+y):("fac:cross:"+a+":"+b+":"+y));
+    var want=kind==="story"?("fac:story:"+a+":"+y):(kind==="merge"?("fac:merge:"+a+":"+b+":"+y):(kind==="echo"?("fac:echo:"+a+":"+b+":"+y):("fac:cross:"+a+":"+b+":"+y)));
     for(var i=items.length-1;i>=0;i--){var it=items[i];if(it&&it.eventKey===want)return it.id;}
   }catch(e){}
   return "";
@@ -80152,6 +80155,7 @@ function mpFactionBarHtml(){
       var txt;
       if(kind==="merge")txt="合流 · "+fn(a)+"×"+fn(b);
       else if(kind==="cross"){var res=String(L.res||"");txt="跨派 · "+fn(a)+"→"+fn(b)+" · "+(res==="split"?"划清界限":(res==="ally"?"靠拢":"留有余地"));}
+      else if(kind==="echo"){var resE=String(L.res||"");txt="回响 · "+fn(a)+"↔"+fn(b)+" · "+(resE==="split"?"写进流程":(resE==="ally"?"越走越近":"各留余地"));}
       else txt="剧情 · "+fn(a)+"「"+mpFacSeriesName(a)+"」收尾";
       var aid=mpFacArticleId(L);
       var ay=(typeof absYearOf==="function")?absYearOf(L.y):(Number(L.y)||0);
@@ -95412,6 +95416,7 @@ var HX_GD = (function () {
       if (act === "合流") kind = "merge";
       else if (act === "跨派") kind = "cross";
       else if (act === "剧情" && res === "st3") kind = "story";
+      else if (act === "回响") kind = "echo";
       if (!kind) continue;
       var key = fin(L.y, 0) + "|" + fin(L.m, 0) + "|" + act + "|" + String(L.a || "") + "|" + String(L.b || "") + "|" + res + "|" + String(L.text || "").slice(0, 24);
       if (seenSet[key]) continue;
@@ -95452,7 +95457,7 @@ var HX_GD = (function () {
           related: { faction: a, facAct: "跨派", facNames: an + " · " + bn },
           eventKey: "fac:cross:" + a + ":" + b + ":" + ly
         });
-      } else {
+      } else if (kind === "story") {
         var sn = seriesOf(a);
         add(G, {
           cat: "politics", importance: 1, outlet: "dfrb", year: ly, month: lm,
@@ -95466,6 +95471,27 @@ var HX_GD = (function () {
           facts: [{ k: "派系", v: an }, { k: "剧情线", v: sn }, { k: "进展", v: "收尾" }],
           related: { faction: a, facAct: "剧情收尾", facNames: an },
           eventKey: "fac:story:" + a + ":" + ly
+        });
+      } else {
+        /* 跨派回响：跨派联动次年的后续表态，发《公共评论》评论稿 */
+        var ln3 = seriesOf(a);
+        var tend3 = res === "split" ? "把界限写进了流程" : (res === "ally" ? "越走越近，联名成了惯例" : "各留余地，观望的人还在等");
+        add(G, {
+          cat: "politics", importance: 1, outlet: "ggpl", year: ly, month: lm,
+          title: an + "与" + bn + "「" + ln3 + "」后续：" + tend3,
+          sub: txt,
+          body: [
+            "「" + ln3 + "」一事收尾之后，围绕" + an + "与" + bn + "的来往又有了下文：" + txt + "。",
+            res === "split"
+              ? "两派把界限又往前推了一步。有人说，把话写进流程，省得下头的人天天猜；也有人担心，界限划得太清，往后要一起办的事就不好办了。"
+              : (res === "ally"
+                ? "两派越走越近，联名已经从一次性的配合变成了惯例。旁观的人开始把两家放在一起算，也有人提醒，走得近，账也要算清楚。"
+                : "两边都留了余地，没有把话说死。观望的人还在等，看下一次遇到分歧时，两边到底往哪边走。"),
+            outletLine("ggpl")
+          ],
+          facts: [{ k: "派系", v: an }, { k: "另一派", v: bn }, { k: "剧情线", v: ln3 }, { k: "走向", v: res === "split" ? "写进流程" : (res === "ally" ? "越走越近" : "各留余地") }],
+          related: { faction: a, facAct: "回响", facNames: an + " · " + bn },
+          eventKey: "fac:echo:" + a + ":" + b + ":" + ly
         });
       }
     }
@@ -97637,6 +97663,11 @@ var HX_GD = (function () {
             if (L.res === "ally") seep += 0.06;
             else if (L.res === "split") seep -= 0.06;
           }
+          /* 跨派回响：跨派联动次年的后续表态，三年内再微调两派合流指数 */
+          if (L.act === "回响" && ((L.a === a && L.b === b) || (L.a === b && L.b === a))) {
+            if (L.res === "ally") seep += 0.04;
+            else if (L.res === "split") seep -= 0.04;
+          }
         });
         var score = Math.max(-1, Math.min(1, base + sat + Math.min(0.18, seep)));
         var lab = labelOf(score);
@@ -97673,6 +97704,7 @@ var HX_GD = (function () {
     maybeEvent(G, al);
     maybeStory(G, st);
     maybeCross(G, st, al);
+    maybeEcho(G, st, al);
   }
 
   /* ---------- 派系主动提案 / 施压事件（把合流与角力接入事件链） ----------
@@ -98206,6 +98238,94 @@ var HX_GD = (function () {
     return ((G.queue || []).length > n0) ? ev : null;
   }
 
+  /* ---------- 跨派回响：跨派联动次年，按当时选的态度再落一张后续事件卡 ----------
+     读前一年（或前年）的「跨派」台账条目，同一对派系只回响一次、每年最多一次；
+     结果写「回响」台账（res: ally / neutral / split），三年内微调该对合流指数 ±0.04。 */
+  ER["fac.echo.rec"] = function (ev, c) {
+    var G = root.G; if (!G) return;
+    var raw = String((c && c.arg) || (ev && ev.arg) || ""), parts = raw.split("|");
+    if (parts.length < 4) return;
+    var a = parts[0], b = parts[1], res = parts[2], txt = parts.slice(3).join("|");
+    if (!F()[a] || !F()[b] || !txt) return;
+    pushFacLedger(G, "回响", txt, a, b, res);
+    if (typeof root.pushLog === "function") { try { root.pushLog("派系回响 · " + facName(a) + "与" + facName(b), res === "split" ? "warn" : ""); } catch (e) { } }
+  };
+  function maybeEcho(G, st, al) {
+    if (!G || G.ended || !root.queueEvent) return null;
+    if (fin(G.year, 0) < 5) return null;
+    if (storyPending(G)) return null;
+    var ledger = G.factionLedger || [];
+    if (ledger.some(function (L) { return L && L.y === G.year && L.act === "回响"; })) return null;
+    var src = null;
+    for (var i = ledger.length - 1; i >= 0; i--) {
+      var L = ledger[i];
+      if (!L || L.act !== "跨派" || !L.a || !L.b || !F()[L.a] || !F()[L.b]) continue;
+      if (fin(L.y, 0) > G.year - 1 || fin(L.y, 0) < G.year - 2) continue;
+      if (ledger.some(function (x) { return x && x.act === "回响" && ((x.a === L.a && x.b === L.b) || (x.a === L.b && x.b === L.a)); })) continue;
+      src = L; break;
+    }
+    if (!src) return null;
+    var a = String(src.a), b = String(src.b), an = facName(a), bn = facName(b);
+    var prev = String(src.res || "neutral");
+    var line = storySeriesName(a);
+    var ev = null;
+    if (prev === "ally") {
+      ev = {
+        id: "fac_e:" + G.year, once: true, arg: a + "|" + b + "|ally",
+        title: an + "与" + bn + "走近之后，联名成了惯例",
+        text: an + "与" + bn + "自「" + line + "」之后走到了一起，如今会前先对口径已经成了惯例。这一回，两派把一份联名建议直接摆到你桌上，等你点头。",
+        choices: [
+          { t: "点头，把联名固定成惯例", d: "两派合流，往后省不少口舌",
+            fx: { peers: [2, 4], achievement: [0, 2], integrity: [-1, 1] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|ally|默许" + an + "与" + bn + "把联名固定成惯例" },
+          { t: "只批这一件，不让他们养成惯例", d: "事归事，规矩归规矩",
+            fx: { competence: [1, 3], trust: [0, 2] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|neutral|只批" + an + "与" + bn + "这一件联名，不让他们养成惯例" },
+          { t: "把两派叫到一起，当面把话挑明", d: "走近可以，别拿联名当筹码",
+            fx: { integrity: [2, 4], peers: [-2, 0] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|split|把" + an + "与" + bn + "叫到一起，当面把联名的事挑明" }
+        ]
+      };
+    } else if (prev === "split") {
+      ev = {
+        id: "fac_e:" + G.year, once: true, arg: a + "|" + b + "|split",
+        title: "划清界限之后，" + an + "与" + bn + "下面的人开始站队",
+        text: an + "与" + bn + "上次把界限划清之后，下面的处室跟着分了两边：同一份材料，一边签、一边压；开会时谁也不接谁的话。事情眼看要挂起来。",
+        choices: [
+          { t: "按分工办事，谁的活谁签字", d: "不划线，只认分工",
+            fx: { competence: [2, 4], achievement: [0, 2] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|neutral|按分工办事，谁的活谁签字，不搞划线" },
+          { t: "支持把界限写进流程，各管一摊", d: "把丑话写进制度里",
+            fx: { integrity: [1, 3], peers: [-1, 1] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|split|把" + an + "与" + bn + "的界限写进流程，各管一摊" },
+          { t: "把两派的人叫来，各让一步", d: "事情还得有人一起办",
+            fx: { peers: [2, 4], energy: [-4, -2], integrity: [0, 2] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|ally|把" + an + "与" + bn + "的人叫来，各让一步，重新搭伙" }
+        ]
+      };
+    } else {
+      ev = {
+        id: "fac_e:" + G.year, once: true, arg: a + "|" + b + "|neutral",
+        title: "两边都留了余地之后，" + an + "与" + bn + "的人来问你的口风",
+        text: an + "与" + bn + "上次在「" + line + "」之后各自留了余地，观望的人不少。如今两派的人都来问你的口风：往后到底是各走各的，还是还有得谈。",
+        choices: [
+          { t: "告诉他们，事情办完就过去了", d: "别急着划线",
+            fx: { competence: [1, 3], trust: [0, 2] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|neutral|让" + an + "与" + bn + "别急着划线，事情办完就过去了" },
+          { t: "透个话：两派能合作的地方还多", d: "给个台阶，看他们接不接",
+            fx: { peers: [1, 3], achievement: [0, 2] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|ally|向" + an + "与" + bn + "透话，两派能合作的地方还多" },
+          { t: "当面把话说明：各管一摊", d: "别互相试探",
+            fx: { integrity: [2, 4], peers: [-1, 1] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|split|当面把话说明：" + an + "与" + bn + "各管一摊，别互相试探" }
+        ]
+      };
+    }
+    var n0 = (G.queue || []).length;
+    try { root.queueEvent(ev); } catch (e) { return null; }
+    return ((G.queue || []).length > n0) ? ev : null;
+  }
+
   /* ---------- 界面 ---------- */
   function injectCss() {
     if (typeof document === "undefined" || document.getElementById("hx-fac-css")) return;
@@ -98301,7 +98421,7 @@ var HX_GD = (function () {
     return '<div class="screen"><div class="screen-in">' + top
       + '<div class="screen-body"><div class="fac-wrap">'
       + '<div class="fac-grid">' + cards + '</div>'
-      + '<div class="fac-box"><h3>联盟与角力（合流指数 = 纲领底分 + 在施政策满意度 + 近年人员渗透与跨派联动）</h3>' + pairs + '</div>'
+      + '<div class="fac-box"><h3>联盟与角力（合流指数 = 纲领底分 + 在施政策满意度 + 近年人员渗透与跨派/回响联动）</h3>' + pairs + '</div>'
       + '<div class="fac-box"><h3>派系动态纪要</h3><div class="fac-log">' + logs + '</div></div>'
       + '<div class="stat-help" style="margin-top:10px">实力按在册干部人数计；对在施政策的态度只统计实施中或调整中的政策；信任取自你与本派在册成员的关系均值。合流指数 ≥ 0.55 且两派合计占在册干部 35% 以上时，年度结算会记一笔「合流」并写进年报与风闻。</div>'
       + '</div></div></div></div>';
@@ -98324,7 +98444,7 @@ var HX_GD = (function () {
   }
 
   HX.factions = {
-    stats: stats, alliances: alliances, tick: tick, maybeEvent: maybeEvent, maybeStory: maybeStory, maybeCross: maybeCross, storyState: storyState, _storySeriesName: storySeriesName,
+    stats: stats, alliances: alliances, tick: tick, maybeEvent: maybeEvent, maybeStory: maybeStory, maybeCross: maybeCross, maybeEcho: maybeEcho, storyState: storyState, _storySeriesName: storySeriesName,
     screenHtml: screenHtml, open: open, navHint: navHint,
     PLATFORM: PLATFORM, BASE: BASE, _labelOf: labelOf, STORY: STORY, registerStory: registerStory
   };

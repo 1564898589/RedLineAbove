@@ -1502,6 +1502,7 @@ function mpFacKindOf(L){
   var act=String(L.act||"");
   if(act==="合流")return "merge";
   if(act==="跨派")return "cross";
+  if(act==="回响")return "echo";
   if(act==="剧情"&&String(L.res||"")==="st3")return "story";
   return "";
 }
@@ -1519,7 +1520,7 @@ function mpFacArticleId(L){
     var kind=mpFacKindOf(L);
     if(!kind)return "";
     var y=Number(L.y)||0,a=String(L.a||""),b=String(L.b||"");
-    var want=kind==="story"?("fac:story:"+a+":"+y):(kind==="merge"?("fac:merge:"+a+":"+b+":"+y):("fac:cross:"+a+":"+b+":"+y));
+    var want=kind==="story"?("fac:story:"+a+":"+y):(kind==="merge"?("fac:merge:"+a+":"+b+":"+y):(kind==="echo"?("fac:echo:"+a+":"+b+":"+y):("fac:cross:"+a+":"+b+":"+y)));
     for(var i=items.length-1;i>=0;i--){var it=items[i];if(it&&it.eventKey===want)return it.id;}
   }catch(e){}
   return "";
@@ -1555,6 +1556,7 @@ function mpFactionBarHtml(){
       var txt;
       if(kind==="merge")txt="合流 · "+fn(a)+"×"+fn(b);
       else if(kind==="cross"){var res=String(L.res||"");txt="跨派 · "+fn(a)+"→"+fn(b)+" · "+(res==="split"?"划清界限":(res==="ally"?"靠拢":"留有余地"));}
+      else if(kind==="echo"){var resE=String(L.res||"");txt="回响 · "+fn(a)+"↔"+fn(b)+" · "+(resE==="split"?"写进流程":(resE==="ally"?"越走越近":"各留余地"));}
       else txt="剧情 · "+fn(a)+"「"+mpFacSeriesName(a)+"」收尾";
       var aid=mpFacArticleId(L);
       var ay=(typeof absYearOf==="function")?absYearOf(L.y):(Number(L.y)||0);

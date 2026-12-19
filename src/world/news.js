@@ -384,6 +384,7 @@
       if (act === "合流") kind = "merge";
       else if (act === "跨派") kind = "cross";
       else if (act === "剧情" && res === "st3") kind = "story";
+      else if (act === "回响") kind = "echo";
       if (!kind) continue;
       var key = fin(L.y, 0) + "|" + fin(L.m, 0) + "|" + act + "|" + String(L.a || "") + "|" + String(L.b || "") + "|" + res + "|" + String(L.text || "").slice(0, 24);
       if (seenSet[key]) continue;
@@ -424,7 +425,7 @@
           related: { faction: a, facAct: "跨派", facNames: an + " · " + bn },
           eventKey: "fac:cross:" + a + ":" + b + ":" + ly
         });
-      } else {
+      } else if (kind === "story") {
         var sn = seriesOf(a);
         add(G, {
           cat: "politics", importance: 1, outlet: "dfrb", year: ly, month: lm,
@@ -438,6 +439,27 @@
           facts: [{ k: "派系", v: an }, { k: "剧情线", v: sn }, { k: "进展", v: "收尾" }],
           related: { faction: a, facAct: "剧情收尾", facNames: an },
           eventKey: "fac:story:" + a + ":" + ly
+        });
+      } else {
+        /* 跨派回响：跨派联动次年的后续表态，发《公共评论》评论稿 */
+        var ln3 = seriesOf(a);
+        var tend3 = res === "split" ? "把界限写进了流程" : (res === "ally" ? "越走越近，联名成了惯例" : "各留余地，观望的人还在等");
+        add(G, {
+          cat: "politics", importance: 1, outlet: "ggpl", year: ly, month: lm,
+          title: an + "与" + bn + "「" + ln3 + "」后续：" + tend3,
+          sub: txt,
+          body: [
+            "「" + ln3 + "」一事收尾之后，围绕" + an + "与" + bn + "的来往又有了下文：" + txt + "。",
+            res === "split"
+              ? "两派把界限又往前推了一步。有人说，把话写进流程，省得下头的人天天猜；也有人担心，界限划得太清，往后要一起办的事就不好办了。"
+              : (res === "ally"
+                ? "两派越走越近，联名已经从一次性的配合变成了惯例。旁观的人开始把两家放在一起算，也有人提醒，走得近，账也要算清楚。"
+                : "两边都留了余地，没有把话说死。观望的人还在等，看下一次遇到分歧时，两边到底往哪边走。"),
+            outletLine("ggpl")
+          ],
+          facts: [{ k: "派系", v: an }, { k: "另一派", v: bn }, { k: "剧情线", v: ln3 }, { k: "走向", v: res === "split" ? "写进流程" : (res === "ally" ? "越走越近" : "各留余地") }],
+          related: { faction: a, facAct: "回响", facNames: an + " · " + bn },
+          eventKey: "fac:echo:" + a + ":" + b + ":" + ly
         });
       }
     }

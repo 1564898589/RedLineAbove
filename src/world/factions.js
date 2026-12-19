@@ -184,6 +184,11 @@
             if (L.res === "ally") seep += 0.06;
             else if (L.res === "split") seep -= 0.06;
           }
+          /* 跨派回响：跨派联动次年的后续表态，三年内再微调两派合流指数 */
+          if (L.act === "回响" && ((L.a === a && L.b === b) || (L.a === b && L.b === a))) {
+            if (L.res === "ally") seep += 0.04;
+            else if (L.res === "split") seep -= 0.04;
+          }
         });
         var score = Math.max(-1, Math.min(1, base + sat + Math.min(0.18, seep)));
         var lab = labelOf(score);
@@ -220,6 +225,7 @@
     maybeEvent(G, al);
     maybeStory(G, st);
     maybeCross(G, st, al);
+    maybeEcho(G, st, al);
   }
 
   /* ---------- 派系主动提案 / 施压事件（把合流与角力接入事件链） ----------
@@ -753,6 +759,94 @@
     return ((G.queue || []).length > n0) ? ev : null;
   }
 
+  /* ---------- 跨派回响：跨派联动次年，按当时选的态度再落一张后续事件卡 ----------
+     读前一年（或前年）的「跨派」台账条目，同一对派系只回响一次、每年最多一次；
+     结果写「回响」台账（res: ally / neutral / split），三年内微调该对合流指数 ±0.04。 */
+  ER["fac.echo.rec"] = function (ev, c) {
+    var G = root.G; if (!G) return;
+    var raw = String((c && c.arg) || (ev && ev.arg) || ""), parts = raw.split("|");
+    if (parts.length < 4) return;
+    var a = parts[0], b = parts[1], res = parts[2], txt = parts.slice(3).join("|");
+    if (!F()[a] || !F()[b] || !txt) return;
+    pushFacLedger(G, "回响", txt, a, b, res);
+    if (typeof root.pushLog === "function") { try { root.pushLog("派系回响 · " + facName(a) + "与" + facName(b), res === "split" ? "warn" : ""); } catch (e) { } }
+  };
+  function maybeEcho(G, st, al) {
+    if (!G || G.ended || !root.queueEvent) return null;
+    if (fin(G.year, 0) < 5) return null;
+    if (storyPending(G)) return null;
+    var ledger = G.factionLedger || [];
+    if (ledger.some(function (L) { return L && L.y === G.year && L.act === "回响"; })) return null;
+    var src = null;
+    for (var i = ledger.length - 1; i >= 0; i--) {
+      var L = ledger[i];
+      if (!L || L.act !== "跨派" || !L.a || !L.b || !F()[L.a] || !F()[L.b]) continue;
+      if (fin(L.y, 0) > G.year - 1 || fin(L.y, 0) < G.year - 2) continue;
+      if (ledger.some(function (x) { return x && x.act === "回响" && ((x.a === L.a && x.b === L.b) || (x.a === L.b && x.b === L.a)); })) continue;
+      src = L; break;
+    }
+    if (!src) return null;
+    var a = String(src.a), b = String(src.b), an = facName(a), bn = facName(b);
+    var prev = String(src.res || "neutral");
+    var line = storySeriesName(a);
+    var ev = null;
+    if (prev === "ally") {
+      ev = {
+        id: "fac_e:" + G.year, once: true, arg: a + "|" + b + "|ally",
+        title: an + "与" + bn + "走近之后，联名成了惯例",
+        text: an + "与" + bn + "自「" + line + "」之后走到了一起，如今会前先对口径已经成了惯例。这一回，两派把一份联名建议直接摆到你桌上，等你点头。",
+        choices: [
+          { t: "点头，把联名固定成惯例", d: "两派合流，往后省不少口舌",
+            fx: { peers: [2, 4], achievement: [0, 2], integrity: [-1, 1] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|ally|默许" + an + "与" + bn + "把联名固定成惯例" },
+          { t: "只批这一件，不让他们养成惯例", d: "事归事，规矩归规矩",
+            fx: { competence: [1, 3], trust: [0, 2] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|neutral|只批" + an + "与" + bn + "这一件联名，不让他们养成惯例" },
+          { t: "把两派叫到一起，当面把话挑明", d: "走近可以，别拿联名当筹码",
+            fx: { integrity: [2, 4], peers: [-2, 0] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|split|把" + an + "与" + bn + "叫到一起，当面把联名的事挑明" }
+        ]
+      };
+    } else if (prev === "split") {
+      ev = {
+        id: "fac_e:" + G.year, once: true, arg: a + "|" + b + "|split",
+        title: "划清界限之后，" + an + "与" + bn + "下面的人开始站队",
+        text: an + "与" + bn + "上次把界限划清之后，下面的处室跟着分了两边：同一份材料，一边签、一边压；开会时谁也不接谁的话。事情眼看要挂起来。",
+        choices: [
+          { t: "按分工办事，谁的活谁签字", d: "不划线，只认分工",
+            fx: { competence: [2, 4], achievement: [0, 2] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|neutral|按分工办事，谁的活谁签字，不搞划线" },
+          { t: "支持把界限写进流程，各管一摊", d: "把丑话写进制度里",
+            fx: { integrity: [1, 3], peers: [-1, 1] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|split|把" + an + "与" + bn + "的界限写进流程，各管一摊" },
+          { t: "把两派的人叫来，各让一步", d: "事情还得有人一起办",
+            fx: { peers: [2, 4], energy: [-4, -2], integrity: [0, 2] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|ally|把" + an + "与" + bn + "的人叫来，各让一步，重新搭伙" }
+        ]
+      };
+    } else {
+      ev = {
+        id: "fac_e:" + G.year, once: true, arg: a + "|" + b + "|neutral",
+        title: "两边都留了余地之后，" + an + "与" + bn + "的人来问你的口风",
+        text: an + "与" + bn + "上次在「" + line + "」之后各自留了余地，观望的人不少。如今两派的人都来问你的口风：往后到底是各走各的，还是还有得谈。",
+        choices: [
+          { t: "告诉他们，事情办完就过去了", d: "别急着划线",
+            fx: { competence: [1, 3], trust: [0, 2] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|neutral|让" + an + "与" + bn + "别急着划线，事情办完就过去了" },
+          { t: "透个话：两派能合作的地方还多", d: "给个台阶，看他们接不接",
+            fx: { peers: [1, 3], achievement: [0, 2] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|ally|向" + an + "与" + bn + "透话，两派能合作的地方还多" },
+          { t: "当面把话说明：各管一摊", d: "别互相试探",
+            fx: { integrity: [2, 4], peers: [-1, 1] },
+            runKey: "fac.echo.rec", arg: a + "|" + b + "|split|当面把话说明：" + an + "与" + bn + "各管一摊，别互相试探" }
+        ]
+      };
+    }
+    var n0 = (G.queue || []).length;
+    try { root.queueEvent(ev); } catch (e) { return null; }
+    return ((G.queue || []).length > n0) ? ev : null;
+  }
+
   /* ---------- 界面 ---------- */
   function injectCss() {
     if (typeof document === "undefined" || document.getElementById("hx-fac-css")) return;
@@ -848,7 +942,7 @@
     return '<div class="screen"><div class="screen-in">' + top
       + '<div class="screen-body"><div class="fac-wrap">'
       + '<div class="fac-grid">' + cards + '</div>'
-      + '<div class="fac-box"><h3>联盟与角力（合流指数 = 纲领底分 + 在施政策满意度 + 近年人员渗透与跨派联动）</h3>' + pairs + '</div>'
+      + '<div class="fac-box"><h3>联盟与角力（合流指数 = 纲领底分 + 在施政策满意度 + 近年人员渗透与跨派/回响联动）</h3>' + pairs + '</div>'
       + '<div class="fac-box"><h3>派系动态纪要</h3><div class="fac-log">' + logs + '</div></div>'
       + '<div class="stat-help" style="margin-top:10px">实力按在册干部人数计；对在施政策的态度只统计实施中或调整中的政策；信任取自你与本派在册成员的关系均值。合流指数 ≥ 0.55 且两派合计占在册干部 35% 以上时，年度结算会记一笔「合流」并写进年报与风闻。</div>'
       + '</div></div></div></div>';
@@ -871,7 +965,7 @@
   }
 
   HX.factions = {
-    stats: stats, alliances: alliances, tick: tick, maybeEvent: maybeEvent, maybeStory: maybeStory, maybeCross: maybeCross, storyState: storyState, _storySeriesName: storySeriesName,
+    stats: stats, alliances: alliances, tick: tick, maybeEvent: maybeEvent, maybeStory: maybeStory, maybeCross: maybeCross, maybeEcho: maybeEcho, storyState: storyState, _storySeriesName: storySeriesName,
     screenHtml: screenHtml, open: open, navHint: navHint,
     PLATFORM: PLATFORM, BASE: BASE, _labelOf: labelOf, STORY: STORY, registerStory: registerStory
   };
