@@ -44136,6 +44136,7 @@ var PATCHNOTES=[
       "新增「新闻中心」（导航栏进入）：七家虚构媒体（中枢日报、地方日报、财经观察、环球通讯社、产业前沿、民生周刊、公共评论）分八个频道加历史档案；稿件不预写，由年度经济核算、财政账本、企业进出、政策操作、涉外事件、年度公报与人物任免自动编发，重大事件（重要度≥3）自动生成另一家媒体的不同视角次稿；稿件带标题、副题、正文、关键数据、地点、关联对象与后续追踪，同事件旧稿自动挂上「后续发展」，年度快照供趋势图使用；每月还会按真实状态编发一条月度简讯（工程进度／企业动态／居民账本／地区财政／国际产业），随月份推进持续更新。",
       "新闻督办台账（新闻→玩法联动）：重要报道（重要度≥3、非次稿）可在正文页列入督办；新闻中心顶部显示督办台账，可「批转核查」（耗 4 精力，自动编发一篇同事件回应稿并挂进原稿的后续发展）或「标记办结」，状态分待批转／已回应／已办结，随新闻存档。重要度 4 以上的重大报道会自动列入督办（最多 3 项自动条目，标「重大报道自动列入」）；已回应的督办事项标记办结时给少量口碑与信任（每项一次）。",
       "督办 → 专项督查闭环（新闻→政策→省域联动）：督办台账内可「转专项督查」（耗 6 精力），按报道主题识别督查重点（生态环境／平安建设／民生保障／财政质量／经济活力／治理压力）并定位报道涉及省域，对相关省份的对应评估维度做一次真实修正（+3／-3／+2，封顶 0–100），同时编发「专项督查组进驻」稿并挂进原稿后续发展；督查中事项两个月后由月度钩子自动发出「专项督查通报」（整改完成率 70%–94%，按主题衔接在施政策写入正文）并办结，给口碑、信任、政绩与能力奖励（每项一次），也可提前手工办结；报道页与督办台账均显示督查中状态、督查重点、涉及地区与督查稿／通报入口。",
+      "督查通报 → 政策衔接：督查中／已办结的督办事项若命中在施的相关政策，原稿、督查稿与督查通报页显示「政策衔接：政策名（阶段）」，职级与条件具备时可直接「提出政策调整建议」（复用政策屏同一套 `canOp/uiAct` 权限与执行率门槛，采纳后政策转入调整并记入政策台账）；回应稿／督查稿／督查通报页另显示「督办关联」栏（督办状态、查看原稿、督查重点与涉及地区）。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -86594,6 +86595,7 @@ var HX_GD = (function () {
     policyEval: policyEval, activeConflictMap: activeConflictMap,
     THEMES: THEMES, TPL: TPL, STAGE_N: STAGE_N, STATUS_N: STATUS_N, DIM_NAME: DIM_NAME,
     playerLevel: playerLevel, OP_REQ: OP_REQ, OP_LABEL: OP_LABEL, LEVEL_NAME: LEVEL_NAME,
+    canOp: canOp,
     currentTerm: function (G) { return currentTerm(ensure(G)); },
     _empty: emptyPolicy
   };
@@ -95480,6 +95482,39 @@ var HX_GD = (function () {
     try { if (typeof root.pushLog === "function") root.pushLog("转专项督查 · " + short, "warn"); } catch (e) { }
     return { ok: true, msg: "已转专项督查（耗 6 精力）：" + regTxt + " · " + dim.d };
   }
+  /* 督办 → 政策衔接：督查事项若命中在施的相关政策，在报道页给出「提出政策调整建议」入口
+     （复用 policy.js 的 canOp/uiAct，权限、执行率门槛与政策屏完全同源） */
+  function policyLinkHtml(G, w) {
+    try {
+      if (!G || !w || !w.inspected || !w.inspectDim) return "";
+      var dim = null;
+      for (var i = 0; i < WATCH_DIM.length; i++) if (WATCH_DIM[i].k === w.inspectDim) dim = WATCH_DIM[i];
+      if (!dim) return "";
+      var pol = activePolicyFor(G, dim.tpl);
+      if (!pol) return "";
+      var api = root.HX && root.HX.policy;
+      var stName = (api && api.STAGE_N && api.STAGE_N[pol.stage]) || pol.stage || "";
+      var html = '<span class="nws-src">政策衔接：' + esc(pol.name || "相关政策") + '（' + esc(stName) + '）</span>';
+      if (api && typeof api.canOp === "function" && typeof api.uiAct === "function") {
+        var c = api.canOp(G, pol, "proposeAdjust", pol.id);
+        if (c && c.ok) {
+          html += '<button class="nws-wbtn" onclick="HX.policy.uiAct(\'proposeAdjust\',\'' + esc(pol.id) + '\')">' + esc((api.OP_LABEL && api.OP_LABEL.proposeAdjust) || "提出政策调整建议") + '</button>';
+        } else {
+          html += '<span class="nws-src">' + esc((c && c.why) || "暂不具备调整条件") + '</span>';
+        }
+      }
+      return html;
+    } catch (e) { return ""; }
+  }
+  function watchByRel(N, newsId) {
+    var ws = (N && N.watch) || [];
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i];
+      if (!w) continue;
+      if (w.inspectNewsId === newsId || w.followNewsId === newsId || w.replyNewsId === newsId) return w;
+    }
+    return null;
+  }
   /* 月度钩子：到期的督查事项自动发「专项督查通报」并办结（每项只发一次） */
   function tickInspect(G, N, year, month) {
     var ws = (N && N.watch) || [], now = ymOf(G), done = 0;
@@ -95712,10 +95747,23 @@ var HX_GD = (function () {
         watchBox = '<div class="nws-watch"><b>督办台账</b><span class="nws-wst ' + esc(w.status) + '">' + esc(watchStatusTxt(w.status)) + '</span>'
           + (w.inspected ? '<span class="nws-src">督查重点：' + esc(w.inspectDimName || "") + (w.inspectRegion ? " · 涉及 " + esc(w.inspectRegion) : "") + '</span>' : "")
           + wBtns
+          + (w.inspected ? policyLinkHtml(G, w) : "")
           + '</div>';
       } else {
         watchBox = '<div class="nws-watch"><button class="nws-wbtn" onclick="HX.news.uiWatch(\'' + esc(it.id) + '\')">列入督办台账</button>'
           + '<span class="nws-src">重要报道可列入督办：批转核查会编发回应稿；转专项督查会进驻涉及地区、修正省域评估，两个月后通报办结。</span></div>';
+      }
+    }
+    /* 回应稿 / 督查稿 / 督查通报：显示所属督办事项与政策衔接入口 */
+    var relBox = "";
+    if (!it.same && !watchOf(N, it.id)) {
+      var wr = watchByRel(N, it.id);
+      if (wr) {
+        relBox = '<div class="nws-watch"><b>督办关联</b><span class="nws-wst ' + esc(wr.status) + '">' + esc(watchStatusTxt(wr.status)) + '</span>'
+          + '<button class="nws-wbtn ghost" onclick="HX.news.openArticle(\'' + esc(wr.newsId) + '\')">查看原稿</button>'
+          + (wr.inspected ? '<span class="nws-src">督查重点：' + esc(wr.inspectDimName || "") + (wr.inspectRegion ? " · 涉及 " + esc(wr.inspectRegion) : "") + '</span>' : "")
+          + policyLinkHtml(G, wr)
+          + '</div>';
       }
     }
     return '<div class="nws-wrap">'
@@ -95732,7 +95780,7 @@ var HX_GD = (function () {
       + (it.body || []).map(function (p) { return '<p class="nws-p">' + esc(p) + '</p>'; }).join("")
       + (facts ? '<div class="nws-facts">' + facts + '</div>' : '')
       + (o ? '<p class="nws-p" style="font-size:12.5px;color:var(--ink-3,#7A7466);text-indent:0">媒体立场：' + esc(o.stance) + '。</p>' : '')
-      + watchBox
+      + watchBox + relBox
       + follow + relHtml
       + '</article></div>';
   }
@@ -95853,7 +95901,7 @@ var HX_GD = (function () {
     ensure: ensure, tick: tick, monthTick: monthTick, add: add, publish: add,
     watch: watch, replyWatch: replyWatch, closeWatch: closeWatch, inspectWatch: inspectWatch,
     uiWatch: uiWatch, uiReplyWatch: uiReplyWatch, uiCloseWatch: uiCloseWatch, uiInspectWatch: uiInspectWatch,
-    _tickInspect: tickInspect, _watchDimOf: watchDimOf,
+    _tickInspect: tickInspect, _watchDimOf: watchDimOf, _policyLink: policyLinkHtml,
     _watchOf: watchOf, _watchStatus: watchStatusTxt,
     screenHtml: screenHtml, openArticle: openArticle, back: back, setTab: setTab,
     _outlets: outlets, _CAT_NAME: CAT_NAME

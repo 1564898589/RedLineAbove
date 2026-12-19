@@ -2355,6 +2355,7 @@
     policyEval: policyEval, activeConflictMap: activeConflictMap,
     THEMES: THEMES, TPL: TPL, STAGE_N: STAGE_N, STATUS_N: STATUS_N, DIM_NAME: DIM_NAME,
     playerLevel: playerLevel, OP_REQ: OP_REQ, OP_LABEL: OP_LABEL, LEVEL_NAME: LEVEL_NAME,
+    canOp: canOp,
     currentTerm: function (G) { return currentTerm(ensure(G)); },
     _empty: emptyPolicy
   };

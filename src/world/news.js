@@ -717,6 +717,39 @@
     try { if (typeof root.pushLog === "function") root.pushLog("转专项督查 · " + short, "warn"); } catch (e) { }
     return { ok: true, msg: "已转专项督查（耗 6 精力）：" + regTxt + " · " + dim.d };
   }
+  /* 督办 → 政策衔接：督查事项若命中在施的相关政策，在报道页给出「提出政策调整建议」入口
+     （复用 policy.js 的 canOp/uiAct，权限、执行率门槛与政策屏完全同源） */
+  function policyLinkHtml(G, w) {
+    try {
+      if (!G || !w || !w.inspected || !w.inspectDim) return "";
+      var dim = null;
+      for (var i = 0; i < WATCH_DIM.length; i++) if (WATCH_DIM[i].k === w.inspectDim) dim = WATCH_DIM[i];
+      if (!dim) return "";
+      var pol = activePolicyFor(G, dim.tpl);
+      if (!pol) return "";
+      var api = root.HX && root.HX.policy;
+      var stName = (api && api.STAGE_N && api.STAGE_N[pol.stage]) || pol.stage || "";
+      var html = '<span class="nws-src">政策衔接：' + esc(pol.name || "相关政策") + '（' + esc(stName) + '）</span>';
+      if (api && typeof api.canOp === "function" && typeof api.uiAct === "function") {
+        var c = api.canOp(G, pol, "proposeAdjust", pol.id);
+        if (c && c.ok) {
+          html += '<button class="nws-wbtn" onclick="HX.policy.uiAct(\'proposeAdjust\',\'' + esc(pol.id) + '\')">' + esc((api.OP_LABEL && api.OP_LABEL.proposeAdjust) || "提出政策调整建议") + '</button>';
+        } else {
+          html += '<span class="nws-src">' + esc((c && c.why) || "暂不具备调整条件") + '</span>';
+        }
+      }
+      return html;
+    } catch (e) { return ""; }
+  }
+  function watchByRel(N, newsId) {
+    var ws = (N && N.watch) || [];
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i];
+      if (!w) continue;
+      if (w.inspectNewsId === newsId || w.followNewsId === newsId || w.replyNewsId === newsId) return w;
+    }
+    return null;
+  }
   /* 月度钩子：到期的督查事项自动发「专项督查通报」并办结（每项只发一次） */
   function tickInspect(G, N, year, month) {
     var ws = (N && N.watch) || [], now = ymOf(G), done = 0;
@@ -949,10 +982,23 @@
         watchBox = '<div class="nws-watch"><b>督办台账</b><span class="nws-wst ' + esc(w.status) + '">' + esc(watchStatusTxt(w.status)) + '</span>'
           + (w.inspected ? '<span class="nws-src">督查重点：' + esc(w.inspectDimName || "") + (w.inspectRegion ? " · 涉及 " + esc(w.inspectRegion) : "") + '</span>' : "")
           + wBtns
+          + (w.inspected ? policyLinkHtml(G, w) : "")
           + '</div>';
       } else {
         watchBox = '<div class="nws-watch"><button class="nws-wbtn" onclick="HX.news.uiWatch(\'' + esc(it.id) + '\')">列入督办台账</button>'
           + '<span class="nws-src">重要报道可列入督办：批转核查会编发回应稿；转专项督查会进驻涉及地区、修正省域评估，两个月后通报办结。</span></div>';
+      }
+    }
+    /* 回应稿 / 督查稿 / 督查通报：显示所属督办事项与政策衔接入口 */
+    var relBox = "";
+    if (!it.same && !watchOf(N, it.id)) {
+      var wr = watchByRel(N, it.id);
+      if (wr) {
+        relBox = '<div class="nws-watch"><b>督办关联</b><span class="nws-wst ' + esc(wr.status) + '">' + esc(watchStatusTxt(wr.status)) + '</span>'
+          + '<button class="nws-wbtn ghost" onclick="HX.news.openArticle(\'' + esc(wr.newsId) + '\')">查看原稿</button>'
+          + (wr.inspected ? '<span class="nws-src">督查重点：' + esc(wr.inspectDimName || "") + (wr.inspectRegion ? " · 涉及 " + esc(wr.inspectRegion) : "") + '</span>' : "")
+          + policyLinkHtml(G, wr)
+          + '</div>';
       }
     }
     return '<div class="nws-wrap">'
@@ -969,7 +1015,7 @@
       + (it.body || []).map(function (p) { return '<p class="nws-p">' + esc(p) + '</p>'; }).join("")
       + (facts ? '<div class="nws-facts">' + facts + '</div>' : '')
       + (o ? '<p class="nws-p" style="font-size:12.5px;color:var(--ink-3,#7A7466);text-indent:0">媒体立场：' + esc(o.stance) + '。</p>' : '')
-      + watchBox
+      + watchBox + relBox
       + follow + relHtml
       + '</article></div>';
   }
@@ -1090,7 +1136,7 @@
     ensure: ensure, tick: tick, monthTick: monthTick, add: add, publish: add,
     watch: watch, replyWatch: replyWatch, closeWatch: closeWatch, inspectWatch: inspectWatch,
     uiWatch: uiWatch, uiReplyWatch: uiReplyWatch, uiCloseWatch: uiCloseWatch, uiInspectWatch: uiInspectWatch,
-    _tickInspect: tickInspect, _watchDimOf: watchDimOf,
+    _tickInspect: tickInspect, _watchDimOf: watchDimOf, _policyLink: policyLinkHtml,
     _watchOf: watchOf, _watchStatus: watchStatusTxt,
     screenHtml: screenHtml, openArticle: openArticle, back: back, setTab: setTab,
     _outlets: outlets, _CAT_NAME: CAT_NAME
