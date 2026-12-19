@@ -8,6 +8,9 @@
      · 态度：对在施政策「支持 / 抵触」逐项列出
      · 联盟：两两合流指数（纲领底分 + 在施政策满意度 + 近年人员渗透）
      · 年度钩子 tick()：出现「合流」时写入 factionLedger 与年报，并推风闻
+     · 派系主动事件：合流→联名建议；角力→会上对峙（maybeEvent）
+     · 派系专属剧情线：五派各一条三段连载（签约额 / 隐患清单 / 菜篮子 / 排污口 / 沉没成本），
+       每年最多起一条，进度与取舍写 factionLedger（act:"剧情"，res:"st1/st2/st3"），不新增存档字段
    挂载：window.HX.factions，入口 G.screen='factions'
    ============================================================ */
 (function (root) {
@@ -210,6 +213,7 @@
       }
     }
     maybeEvent(G, al);
+    maybeStory(G, st);
   }
 
   /* ---------- 派系主动提案 / 施压事件（把合流与角力接入事件链） ----------
@@ -310,6 +314,347 @@
     return ((G.queue || []).length > n0) ? ev : null;
   }
 
+  /* ---------- 派系专属剧情线（五派各一条，每局每条只走一次） ----------
+     每条三段：上门递话 → 事情摆到桌面 → 收尾与回响。
+     用 HX.chain 的 then 排后续卡（next 月回来），卡上不写函数字段；
+     事件对象 push 进全局 EVENTS 但带 chainOnly / tier:[] / w:0，不进随机池。
+     进度与取舍记在 factionLedger（act:"剧情"），不新增存档字段。 */
+  var STORY = [
+    /* ===== 发展派 · 签约额 ===== */
+    { id: "fac_st_dev_1", chainOnly: true, mustAsk: true, tier: [], once: true, w: 0,
+      kicker: "招商签约", series: { name: "签约额", no: 1 },
+      title: "一份注了水的签约清单",
+      text: "招商口的同志把季度签约清单放在你桌上，指着最后三行：三家公司名字各不相同，法人代表却是同一个人。他说，先把签约额报上去，资金到位是下一步的事——「发展派几位老同志都在看这个数，面上好看，市里也好交代。」",
+      choices: [
+        { t: "按实数上报，把这三家核掉", d: "数字难看，账是真的",
+          fx: { integrity: [4, 6], competence: [2, 4], achievement: [-2, 0], peers: [-3, -1] },
+          runKey: "fac.st.rec", arg: "dev|把注水的三家关联公司从签约清单里核掉，按实数上报",
+          then: { id: "fac_st_dev_2", after: 1 } },
+        { t: "先签框架协议，注明「意向」", d: "留了余地，也留了话柄",
+          fx: { competence: [1, 3], achievement: [1, 2], audit: [2, 4] },
+          runKey: "fac.st.rec", arg: "dev|把三家关联公司改列为意向框架协议，暂不计入签约额",
+          then: { id: "fac_st_dev_2", after: 1 } },
+        { t: "先报上去，资金到位再说", d: "数字上去了，窟窿留下了", cls: "danger",
+          fx: { achievement: [2, 4], integrity: [-5, -3], audit: [4, 7], peers: [2, 3] },
+          runKey: "fac.st.rec", arg: "dev|默许招商口把三家空壳公司的签约额先报了上去",
+          then: { id: "fac_st_dev_2", after: 1 } }
+      ] },
+    { id: "fac_st_dev_2", chainOnly: true, mustAsk: true, tier: [], once: true, w: 0,
+      kicker: "招商签约", series: { name: "签约额", no: 2 },
+      title: "通报出来以后",
+      text: "季度通报贴出来，签约额排在全市第二。没过半个月，省里转来一份核查函：名单上一家企业在邻市也被点过名，注册资本至今没有实缴，问的是「签约项目真实性」。招商口的人来打招呼：能不能统一口径，说成「框架协议，尚在履约」。",
+      choices: [
+        { t: "如实说明，该核减的核减", d: "核查函面前，口径救不了人",
+          fx: { integrity: [4, 6], achievement: [-2, 0], audit: [-2, 0], peers: [-3, -1] },
+          runKey: "fac.st.rec", arg: "dev|核查函面前如实说明签约项目情况，主动申请核减",
+          then: { id: "fac_st_dev_3", after: 1 } },
+        { t: "把责任落到经办人头上", d: "保住了口径，丢了一个人",
+          fx: { audit: [3, 5], integrity: [-3, -1], peers: [-3, -1], suspicion: [2, 4] },
+          runKey: "fac.st.rec", arg: "dev|把签约清单失实的责任落到经办人头上",
+          then: { id: "fac_st_dev_3", after: 1 } },
+        { t: "自己带队去把实缴资金追回来", d: "补窟窿，比解释管用",
+          fx: { competence: [3, 5], energy: [-6, -4], achievement: [1, 2] },
+          runKey: "fac.st.rec", arg: "dev|带队赴企业追缴实缴资金，把签约额补实",
+          then: { id: "fac_st_dev_3", after: 1 } }
+      ] },
+    { id: "fac_st_dev_3", chainOnly: true, mustAsk: true, tier: [], once: true, w: 0,
+      kicker: "招商签约", series: { name: "签约额", no: 3 },
+      title: "年底核账",
+      text: "年底一核账，三家公司只有一笔资金到账，规划中的厂房还是一片空地。发展派的人说「明年一定补上」，务实派在会上要求按实际到位核减、全市通报。两边都等着你拍板。",
+      choices: [
+        { t: "按实际到位核减，全市通报", d: "面子丢了，底数实了",
+          fx: { integrity: [3, 5], competence: [2, 4], achievement: [-1, 1], peers: [-2, 0] },
+          runKey: "fac.st.rec", arg: "dev|年底按实际到位核减签约额并全市通报" },
+        { t: "再给半年宽限，到期再说", d: "把难题往后推半年",
+          fx: { peers: [1, 3], achievement: [0, 1], audit: [2, 4] },
+          runKey: "fac.st.rec", arg: "dev|给三家企业半年宽限，暂不核减签约额" },
+        { t: "引入第三方重组，把空地真正建起来", d: "不核减，但要真见厂房",
+          fx: { competence: [3, 5], achievement: [2, 4], energy: [-6, -4], audit: [-2, 0] },
+          runKey: "fac.st.rec", arg: "dev|引入第三方重组三家关联公司，限期把厂房建起来" }
+      ] },
+
+    /* ===== 稳定派 · 隐患清单 ===== */
+    { id: "fac_st_stab_1", chainOnly: true, mustAsk: true, tier: [], once: true, w: 0,
+      kicker: "安全隐患", series: { name: "隐患清单", no: 1 },
+      title: "压下来的隐患清单",
+      text: "稳定派的同志送来一份安全生产隐患清单，二十三处，其中六处在开发区那家利税大户的车间：消防通道被货堆堵死，配电室没有防火分隔。整改要停产两周。企业老板托人带话：停一周就丢两个大客户。",
+      choices: [
+        { t: "停产整改，一处不落", d: "宁可少收两个月的税",
+          fx: { integrity: [3, 5], popularity: [-2, 0], peers: [-2, 0], achievement: [-1, 1] },
+          runKey: "fac.st.rec", arg: "stab|要求开发区利税大户停产两周、逐项整改二十三处隐患",
+          then: { id: "fac_st_stab_2", after: 1 } },
+        { t: "边生产边整改，只封隐患车间", d: "折中，往往两头都不放心",
+          fx: { competence: [2, 4], audit: [2, 4], achievement: [1, 2] },
+          runKey: "fac.st.rec", arg: "stab|允许企业边生产边整改，只封停隐患车间",
+          then: { id: "fac_st_stab_2", after: 1 } },
+        { t: "先下整改通知，期限放到下季度", d: "通知下了，隐患还在", cls: "danger",
+          fx: { peers: [2, 3], audit: [5, 8], suspicion: [3, 5] },
+          runKey: "fac.st.rec", arg: "stab|把整改期限放宽到下季度，暂不停产",
+          then: { id: "fac_st_stab_2", after: 1 } }
+      ] },
+    { id: "fac_st_stab_2", chainOnly: true, mustAsk: true, tier: [], once: true, w: 0,
+      kicker: "安全隐患", series: { name: "隐患清单", no: 2 },
+      title: "夜里的烟",
+      text: "一个月后的夜里，开发区车间冒起黑烟，消防车去了四辆。明火扑灭得快，没有人员死亡，两名工人吸入烟尘住了院。稳定派的人赶到现场，脸色很难看：「省里明天就要问，这个口子当初是谁松的。」",
+      choices: [
+        { t: "主动向省里报告，揽下责任", d: "自己先开口，比被问出来强",
+          fx: { integrity: [4, 6], trust: [-2, 0], suspicion: [-3, -1], peers: [-2, 0] },
+          runKey: "fac.st.rec", arg: "stab|车间起火后主动向省里报告并揽下监管责任",
+          then: { id: "fac_st_stab_3", after: 1 } },
+        { t: "先按事故程序处置，责任后说", d: "先救火，再论责",
+          fx: { competence: [2, 4], audit: [2, 4], suspicion: [1, 3] },
+          runKey: "fac.st.rec", arg: "stab|按事故程序先处置现场，责任认定待调查结论",
+          then: { id: "fac_st_stab_3", after: 1 } },
+        { t: "连夜部署全区排查，把整改做实", d: "趁热打铁，把账补上",
+          fx: { competence: [3, 5], energy: [-6, -4], achievement: [1, 3], audit: [-3, -1] },
+          runKey: "fac.st.rec", arg: "stab|连夜部署全区安全隐患大排查",
+          then: { id: "fac_st_stab_3", after: 1 } }
+      ] },
+    { id: "fac_st_stab_3", chainOnly: true, mustAsk: true, tier: [], once: true, w: 0,
+      kicker: "安全隐患", series: { name: "隐患清单", no: 3 },
+      title: "调查结论",
+      text: "调查组待了五天，结论写得克制：企业主体责任未落实，属地监管存在薄弱环节。稳定派希望在整改会上把话说重一点、把制度补起来；也有人提醒，年底考核在即，通报太狠会扣分。",
+      choices: [
+        { t: "公开通报，举一反三建制度", d: "把一次事故变成一套规矩",
+          fx: { integrity: [3, 5], competence: [2, 4], popularity: [1, 3], peers: [-2, 0] },
+          runKey: "fac.st.rec", arg: "stab|公开通报事故并建立安全隐患月度排查制度" },
+        { t: "内部处理，不扩大范围", d: "大事化小，考核保住",
+          fx: { peers: [2, 3], suspicion: [2, 4], audit: [3, 5] },
+          runKey: "fac.st.rec", arg: "stab|对事故作内部处理，不公开通报" },
+        { t: "借机关停一批小散乱企业", d: "一刀下去，干净也伤人",
+          fx: { integrity: [2, 4], achievement: [2, 4], popularity: [-3, -1], petition: [2, 4] },
+          runKey: "fac.st.rec", arg: "stab|以事故整改为契机关停一批小散乱企业" }
+      ] },
+
+    /* ===== 民生派 · 菜篮子 ===== */
+    { id: "fac_st_live_1", chainOnly: true, mustAsk: true, tier: [], once: true, w: 0,
+      kicker: "菜篮子", series: { name: "菜篮子", no: 1 },
+      title: "菜市场里的账",
+      text: "民生派的几位干部带着一份报告来找你：城西三座老菜场，区里打算拆掉一座建商业综合体，周边两万户居民买菜要多走两公里。投资方是区里好不容易招来的。他们只求你在会上说一句：先建后拆。",
+      choices: [
+        { t: "答应先建后拆", d: "两万户的菜篮子，比工期要紧",
+          fx: { popularity: [3, 5], petition: [-4, -1], achievement: [-2, 0], peers: [1, 3] },
+          runKey: "fac.st.rec", arg: "live|在会上拍板：城西老菜场先建后拆",
+          then: { id: "fac_st_live_2", after: 1 } },
+        { t: "让投资方补建临时菜场再动工", d: "两头都不得罪，两头都要盯",
+          fx: { competence: [2, 4], popularity: [1, 3], peers: [-1, 1] },
+          runKey: "fac.st.rec", arg: "live|要求投资方先补建临时菜场再动工",
+          then: { id: "fac_st_live_2", after: 1 } },
+        { t: "按原计划推进，配套另说", d: "工期不等人，居民再忍一忍", cls: "danger",
+          fx: { achievement: [2, 4], popularity: [-4, -2], petition: [3, 6] },
+          runKey: "fac.st.rec", arg: "live|按原计划推进综合体项目，菜场配套另行安排",
+          then: { id: "fac_st_live_2", after: 1 } }
+      ] },
+    { id: "fac_st_live_2", chainOnly: true, mustAsk: true, tier: [], once: true, w: 0,
+      kicker: "菜篮子", series: { name: "菜篮子", no: 2 },
+      title: "过渡菜场的价签",
+      text: "临时菜场搭起来了，租金比原来贵了一倍，摊主把青菜价签翻了两成。居民把电话打到民生热线，本地小报的记者也来问「过渡期要多久」。民生派把一摞投诉单放在你面前，没说话。",
+      choices: [
+        { t: "财政补贴摊位租金三个月", d: "先让菜价降下来",
+          fx: { popularity: [2, 4], petition: [-4, -1], achievement: [-2, 0] },
+          runKey: "fac.st.rec", arg: "live|财政补贴过渡菜场摊位租金三个月",
+          then: { id: "fac_st_live_3", after: 1 } },
+        { t: "约谈市场方，把租金降下来", d: "该压的价，不该财政全兜",
+          fx: { competence: [2, 4], popularity: [1, 3], peers: [-1, 1] },
+          runKey: "fac.st.rec", arg: "live|约谈市场运营方，压降过渡菜场摊位租金",
+          then: { id: "fac_st_live_3", after: 1 } },
+        { t: "组织平价直供，先把菜价稳住", d: "菜直接从地里来，少过一道手",
+          fx: { competence: [2, 4], popularity: [2, 4], energy: [-5, -3] },
+          runKey: "fac.st.rec", arg: "live|组织蔬菜平价直供进过渡菜场",
+          then: { id: "fac_st_live_3", after: 1 } }
+      ] },
+    { id: "fac_st_live_3", chainOnly: true, mustAsk: true, tier: [], once: true, w: 0,
+      kicker: "菜篮子", series: { name: "菜篮子", no: 3 },
+      title: "回访",
+      text: "新菜场开业，你去回访。菜是新鲜了，价格却没完全降下来：摊位租金定多少，市场方和摊主各说各的理。民生派的人小声说：「公益性菜场，租金得有个说法。」",
+      choices: [
+        { t: "定公益性菜场租金指导价", d: "把公益性写在价签上",
+          fx: { popularity: [2, 4], integrity: [1, 3], achievement: [-1, 1] },
+          runKey: "fac.st.rec", arg: "live|出台公益性菜场租金指导价" },
+        { t: "交给市场定价，政府只做监管", d: "价由市场定，账由政府看",
+          fx: { competence: [1, 3], achievement: [1, 2], popularity: [-2, 0] },
+          runKey: "fac.st.rec", arg: "live|菜场租金交给市场定价，政府只做价格监管" },
+        { t: "以奖代补，达标就返租金", d: "不压价，用奖励换价格",
+          fx: { competence: [2, 4], popularity: [1, 3], audit: [-2, 0] },
+          runKey: "fac.st.rec", arg: "live|对公益性菜场实行以奖代补、达标返还租金" }
+      ] },
+
+    /* ===== 环保派 · 排污口 ===== */
+    { id: "fac_st_eco_1", chainOnly: true, mustAsk: true, tier: [], once: true, w: 0,
+      kicker: "排污口", series: { name: "排污口", no: 1 },
+      title: "河边的取样瓶",
+      text: "环保派的人拎着一只取样瓶来找你：下游支流监测点化学需氧量连续两月超标，上游是一家化工园区，也是县里的支柱。他把瓶子放在你桌上：「红线就是红线。可你要真查，这个月的财政账就吃紧。」",
+      choices: [
+        { t: "连夜突击取样，按程序查封", d: "红线碰不得，账再紧也得查",
+          fx: { integrity: [4, 6], popularity: [1, 3], achievement: [-2, 0], peers: [-2, 0] },
+          runKey: "fac.st.rec", arg: "eco|连夜突击取样，按程序查封化工园区排污口",
+          then: { id: "fac_st_eco_2", after: 1 } },
+        { t: "先下整改通知，限期三十天", d: "给整改留时间，也给台账留时间",
+          fx: { competence: [2, 4], achievement: [0, 2] },
+          runKey: "fac.st.rec", arg: "eco|向化工园区下达限期三十天整改通知",
+          then: { id: "fac_st_eco_2", after: 1 } },
+        { t: "先把数据压一压，等考核过了再说", d: "考核是眼前的，河是长远的", cls: "danger",
+          fx: { achievement: [2, 4], integrity: [-5, -3], audit: [4, 7], suspicion: [3, 5] },
+          runKey: "fac.st.rec", arg: "eco|暂缓上报支流超标数据，等年度考核后再处理",
+          then: { id: "fac_st_eco_2", after: 1 } }
+      ] },
+    { id: "fac_st_eco_2", chainOnly: true, mustAsk: true, tier: [], once: true, w: 0,
+      kicker: "排污口", series: { name: "排污口", no: 2 },
+      title: "停工的日子",
+      text: "园区停工整改，三百多号工人堵在厂门口要工资。园区主任带着报表来：停工一天，产值和税收各少多少。环保派的人站在门外没走，工人在楼下也没走。",
+      choices: [
+        { t: "整改不松口，工资财政先垫", d: "红线不退，工资不欠",
+          fx: { integrity: [3, 5], popularity: [1, 3], achievement: [-2, 0], energy: [-5, -3] },
+          runKey: "fac.st.rec", arg: "eco|坚持园区停工整改，协调财政先行垫付工人工资",
+          then: { id: "fac_st_eco_3", after: 2 } },
+        { t: "允许限负荷边改边产", d: "产量压下来，机器不停",
+          fx: { competence: [2, 4], achievement: [1, 3], audit: [2, 4] },
+          runKey: "fac.st.rec", arg: "eco|允许园区限负荷边整改边生产",
+          then: { id: "fac_st_eco_3", after: 2 } },
+        { t: "限时整改，达标即复工", d: "把时间表钉在墙上",
+          fx: { competence: [2, 4], integrity: [2, 4], energy: [-5, -3] },
+          runKey: "fac.st.rec", arg: "eco|要求园区限时整改，验收达标即复工",
+          then: { id: "fac_st_eco_3", after: 2 } }
+      ] },
+    { id: "fac_st_eco_3", chainOnly: true, mustAsk: true, tier: [], once: true, w: 0,
+      kicker: "排污口", series: { name: "排污口", no: 3 },
+      title: "督察组来了",
+      text: "省里环保督察组进驻，调阅这三十天的监测台账。环保派提前给你透了句话：「台账是死的，人是活的，怎么交，你定。」",
+      choices: [
+        { t: "台账全部如实交出", d: "经得起查的，才是自己的账",
+          fx: { integrity: [4, 6], audit: [-2, 0], suspicion: [-3, -1], achievement: [-1, 1] },
+          runKey: "fac.st.rec", arg: "eco|向省环保督察组如实交出三十天监测台账" },
+        { t: "只交整改报告，台账另行请示", d: "话留三分，风险也留三分",
+          fx: { suspicion: [3, 5], audit: [3, 5], integrity: [-2, 0] },
+          runKey: "fac.st.rec", arg: "eco|向督察组只交整改报告，监测台账另行请示" },
+        { t: "主动申请把园区列为重点监管", d: "把自家门口挂上牌子",
+          fx: { integrity: [2, 4], competence: [2, 4], achievement: [-1, 1], popularity: [1, 2] },
+          runKey: "fac.st.rec", arg: "eco|主动申请将化工园区列为省级重点监管对象" }
+      ] },
+
+    /* ===== 务实派 · 沉没成本 ===== */
+    { id: "fac_st_prag_1", chainOnly: true, mustAsk: true, tier: [], once: true, w: 0,
+      kicker: "半拉子工程", series: { name: "沉没成本", no: 1 },
+      title: "一张算不过来的表",
+      text: "务实派的同志把一张表摊在你面前：去年立项的十一个工程里，有三个配套资金至今没到位，其中一个已经停了工，光利息一年就多出不少。他拿笔敲了敲表格最后一行：「继续垫，还是趁早停，你给个话。」",
+      choices: [
+        { t: "停掉一个，把钱挪给能完工的", d: "断一个，保十个",
+          fx: { competence: [3, 5], achievement: [1, 2], audit: [-2, 0], peers: [-2, 0] },
+          runKey: "fac.st.rec", arg: "prag|停掉一个停工工程，把资金挪给能按期完工的项目",
+          then: { id: "fac_st_prag_2", after: 1 } },
+        { t: "向上打报告，申请追加预算", d: "把缺口交给上面定",
+          fx: { peers: [1, 3], achievement: [0, 1], audit: [2, 4], suspicion: [1, 2] },
+          runKey: "fac.st.rec", arg: "prag|向上级打报告，为停工工程申请追加预算",
+          then: { id: "fac_st_prag_2", after: 1 } },
+        { t: "让业主单位自筹，边筹边干", d: "谁的项目谁想办法",
+          fx: { competence: [2, 4], achievement: [1, 2], audit: [2, 4] },
+          runKey: "fac.st.rec", arg: "prag|要求业主单位自筹资金、边筹边干",
+          then: { id: "fac_st_prag_2", after: 1 } }
+      ] },
+    { id: "fac_st_prag_2", chainOnly: true, mustAsk: true, tier: [], once: true, w: 0,
+      kicker: "半拉子工程", series: { name: "沉没成本", no: 2 },
+      title: "停工的工地",
+      text: "停工的消息传出去，农民工工资和材料款一起找上门。施工方说：只要再拨一笔就能封顶。务实派的人把你拉到一边：「这是沉没成本，再往里填，填不满。」",
+      choices: [
+        { t: "财政先垫工资，工程依法清算", d: "人的账先结，工程的账慢算",
+          fx: { integrity: [3, 5], popularity: [1, 2], achievement: [-2, 0], energy: [-5, -3] },
+          runKey: "fac.st.rec", arg: "prag|财政先行垫付农民工工资，工程依法清算",
+          then: { id: "fac_st_prag_3", after: 1 } },
+        { t: "找新投资方接盘", d: "换个东家，也许能封顶",
+          fx: { competence: [2, 4], energy: [-6, -4], achievement: [1, 3], audit: [1, 3] },
+          runKey: "fac.st.rec", arg: "prag|为停工工程寻找新投资方接盘续建",
+          then: { id: "fac_st_prag_3", after: 1 } },
+        { t: "对外先不说停，内部悄悄算账", d: "拖一天，债多一天", cls: "danger",
+          fx: { achievement: [1, 2], suspicion: [3, 5], integrity: [-2, 0] },
+          runKey: "fac.st.rec", arg: "prag|暂不公开停工消息，内部重新核算资金缺口",
+          then: { id: "fac_st_prag_3", after: 1 } }
+      ] },
+    { id: "fac_st_prag_3", chainOnly: true, mustAsk: true, tier: [], once: true, w: 0,
+      kicker: "半拉子工程", series: { name: "沉没成本", no: 3 },
+      title: "审计进场",
+      text: "审计局对这笔工程开展专项审计。进点会上，审计组长只提了一个要求：把当时定下来的测算依据和会议记录都调出来。务实派的人提醒你：底稿交得越全，越经得起查；也越容易查出当时是谁拍的板。",
+      choices: [
+        { t: "主动交出当时的测算底稿", d: "账是自己的，不怕翻",
+          fx: { integrity: [3, 5], audit: [-2, 0], suspicion: [-3, -1] },
+          runKey: "fac.st.rec", arg: "prag|向审计组主动交出工程当时的测算底稿" },
+        { t: "请审计往前追溯决策程序", d: "把程序也摊在灯下",
+          fx: { competence: [2, 4], integrity: [1, 2], peers: [-2, 0] },
+          runKey: "fac.st.rec", arg: "prag|请审计组对工程决策程序往前追溯" },
+        { t: "先内部整改，再向审计说明", d: "先把能补的补上",
+          fx: { audit: [2, 4], competence: [1, 3], suspicion: [1, 3] },
+          runKey: "fac.st.rec", arg: "prag|先内部整改工程资金问题，再向审计组说明" }
+      ] }
+  ];
+  ER["fac.st.rec"] = function (ev, c) {
+    var G = root.G; if (!G) return;
+    var raw = String((c && c.arg) || (ev && ev.arg) || "");
+    var i = raw.indexOf("|");
+    if (i <= 0) return;
+    var k = raw.slice(0, i), txt = raw.slice(i + 1);
+    if (!F()[k] || !txt) return;
+    var eid = String((ev && ev.id) || "");
+    var step = /_3$/.test(eid) ? "st3" : (/_2$/.test(eid) ? "st2" : "st1");
+    pushFacLedger(G, "剧情", txt, k, "", step);
+    if (step === "st3" && typeof root.pushLog === "function") { try { root.pushLog("派系剧情线收尾 · " + facName(k), ""); } catch (e) { } }
+  };
+  function registerStory() {
+    if (!root.EVENTS || typeof root.EVENTS.push !== "function") return 0;
+    var have = {};
+    root.EVENTS.forEach(function (e) { if (e && e.id) have[e.id] = 1; });
+    var n = 0;
+    STORY.forEach(function (e) { if (e && e.id && !have[e.id]) { root.EVENTS.push(e); n++; } });
+    return n;
+  }
+  function storyPending(G) {
+    var i;
+    var pd = (G && G.pending) || [];
+    for (i = 0; i < pd.length; i++) if (pd[i] && String(pd[i].id || "").indexOf("fac_st_") === 0) return true;
+    var q = (G && G.queue) || [];
+    for (i = 0; i < q.length; i++) if (q[i] && q[i].event && String(q[i].event.id || "").indexOf("fac_st_") === 0) return true;
+    return false;
+  }
+  /* none / active / done：按 factionLedger 的「剧情」条目与 pending 判定 */
+  function storyState(G, k) {
+    var ls = (G && G.factionLedger) || [], any = false;
+    for (var i = 0; i < ls.length; i++) {
+      var L = ls[i];
+      if (!L || L.act !== "剧情" || L.f !== k) continue;
+      if (L.res === "st3") return "done";
+      any = true;
+    }
+    if (any) return "active";
+    var pd = (G && G.pending) || [];
+    for (var j = 0; j < pd.length; j++) if (pd[j] && String(pd[j].id || "").indexOf("fac_st_" + k + "_") === 0) return "active";
+    return "none";
+  }
+  /* 年度钩子调用：每年最多起一条新线，五派每条一局只走一次；
+     优先给「对你在册成员平均信任较高、占比也不低」的那一派。 */
+  function maybeStory(G, st) {
+    if (!G || G.ended || !root.queueEvent) return null;
+    if (fin(G.year, 0) < 3) return null;
+    if (!STORY.length) return null;
+    if (storyPending(G)) return null;
+    var ledger = G.factionLedger || [];
+    if (ledger.some(function (L) { return L && L.y === G.year && L.act === "剧情" && L.res === "st1"; })) return null;
+    st = st || stats(G);
+    var best = null;
+    (st.list || []).forEach(function (r) {
+      if (r.dyn) return;
+      if (r.members < 4 || r.share < 0.10) return;
+      if (storyState(G, r.k) !== "none") return;
+      if (r.trustN && r.trust < 30) return;
+      var sc = (r.trustN ? r.trust : 30) + r.share * 100;
+      if (!best || sc > best.sc) best = { k: r.k, sc: sc };
+    });
+    if (!best) return null;
+    var ev = null, want = "fac_st_" + best.k + "_1";
+    STORY.forEach(function (x) { if (x.id === want) ev = x; });
+    if (!ev) return null;
+    var n0 = (G.queue || []).length;
+    try { root.queueEvent(ev); } catch (e) { return null; }
+    return ((G.queue || []).length > n0) ? ev : null;
+  }
+
   /* ---------- 界面 ---------- */
   function injectCss() {
     if (typeof document === "undefined" || document.getElementById("hx-fac-css")) return;
@@ -375,6 +720,9 @@
         ? ('支持 ' + r.support.length + ' 项 · 抵触 ' + r.oppose.length + ' 项'
           + (r.oppose.length ? ('（' + esc(r.oppose.slice(0, 2).join("、")) + '）') : ""))
         : "对当前在施政策无明确表态";
+      var ss = storyState(G, r.k);
+      var stTag = ss === "done" ? '<span class="fac-tag good">剧情线已收尾</span>'
+        : (ss === "active" ? '<span class="fac-tag">剧情线推进中</span>' : "");
       return '<div class="fac-card" style="border-top:3px solid ' + pf.color + '">'
         + '<h3>' + esc(r.n) + (r.dyn ? ' <span class="fac-tag">分裂翼</span>' : "") + '</h3>'
         + '<div class="fac-motto">「' + esc(pf.motto) + '」</div>'
@@ -384,7 +732,7 @@
         + ' · 对你在册成员平均信任 <b>' + (r.trustN ? r.trust : "—") + '</b>（' + r.relLabel + '）</div>'
         + '<ul class="fac-planks">' + (pf.planks || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>'
         + '<div class="fac-meta" style="margin-top:6px">在施政策态度：' + esc(att) + '</div>'
-        + '<div class="fac-tags">' + prefer + avoid + bottom + '</div>'
+        + '<div class="fac-tags">' + prefer + avoid + bottom + stTag + '</div>'
         + '</div>';
     }).join("");
     var pairs = al.map(function (x) {
@@ -419,12 +767,15 @@
       var al = alliances(G, st);
       var m = al.filter(function (x) { return x.label === "合流"; }).length;
       var rv = al.filter(function (x) { return x.label === "角力"; }).length;
-      return "五派纲领与联盟 · 在册 " + st.total + " 人 · 合流 " + m + " 对 · 角力 " + rv + " 对";
+      var sd = (st.list || []).filter(function (r) { return storyState(G, r.k) === "done"; }).length;
+      return "五派纲领与联盟 · 在册 " + st.total + " 人 · 合流 " + m + " 对 · 角力 " + rv + " 对 · 剧情线 " + sd + "/5";
     } catch (e) { return "五派纲领与联盟博弈"; }
   }
 
   HX.factions = {
-    stats: stats, alliances: alliances, tick: tick, maybeEvent: maybeEvent, screenHtml: screenHtml, open: open, navHint: navHint,
-    PLATFORM: PLATFORM, BASE: BASE, _labelOf: labelOf
+    stats: stats, alliances: alliances, tick: tick, maybeEvent: maybeEvent, maybeStory: maybeStory, storyState: storyState,
+    screenHtml: screenHtml, open: open, navHint: navHint,
+    PLATFORM: PLATFORM, BASE: BASE, _labelOf: labelOf, STORY: STORY, registerStory: registerStory
   };
+  registerStory();
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
