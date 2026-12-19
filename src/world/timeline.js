@@ -121,6 +121,9 @@
       ".tl-filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}",
       ".tl-f{all:unset;cursor:pointer;padding:4px 11px;border-radius:20px;font-size:12.5px;border:1px solid var(--line,#D8CFBB);background:#fff;color:var(--ink-2,#4A5666)}",
       ".tl-f.on{background:var(--seal,#8C3A2B);color:#fff;border-color:var(--seal,#8C3A2B)}",
+      ".tl-f.tl-exp{margin-left:auto;border-color:var(--seal,#8C3A2B);color:var(--seal,#8C3A2B);background:#fff}",
+      ".tl-f.tl-exp:hover{background:var(--seal-soft,#F6EEE4)}",
+      ".tl-f.tl-exp.ghost{margin-left:0;border-color:var(--line,#D8CFBB);color:var(--ink-2,#4A5666)}",
       ".tl-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:14px}",
       ".tl-stat{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:10px;padding:8px 10px}",
       ".tl-stat span{display:block;font-size:11px;color:var(--ink-3,#7A7466)}",
@@ -164,7 +167,10 @@
       + '</div>';
     var filters = '<div class="tl-filters">' + FILTERS.map(function (f) {
       return '<button class="tl-f' + (curFilter === f[0] ? " on" : "") + '" onclick="HX.timeline.setFilter(\'' + f[0] + '\')">' + esc(f[1]) + '</button>';
-    }).join("") + '</div>';
+    }).join("")
+      + '<button class="tl-f tl-exp" onclick="HX.timeline.exportMd()" title="把整份年表导出为 Markdown 文件">导出年表</button>'
+      + '<button class="tl-f tl-exp ghost" onclick="HX.timeline.copyMd()" title="复制整份年表到剪贴板">复制</button>'
+      + '</div>';
     var list = all.filter(function (x) { return filterItem(x, curFilter); });
     var body;
     if (!list.length) {
@@ -220,8 +226,72 @@
     if (typeof root.render === "function") root.render();
   }
 
+  /* ---------- 年表导出：把整份时间轴（不受筛选影响）写成 Markdown 文本 ---------- */
+  function exportText(G) {
+    G = G || root.G; if (!G) return "";
+    var all = collect(G);
+    var nowY = curAbsYear();
+    var startY = all.length ? Math.min.apply(null, all.map(function (x) { return x.y; })) : nowY;
+    var endY = all.length ? Math.max.apply(null, all.map(function (x) { return x.y; })) : nowY;
+    function cnt(k) { return all.filter(function (x) { return x.k === k; }).length; }
+    var nm = G.pcName || "（未署名）";
+    var post = "";
+    try { if (typeof root.titleOf === "function") post = root.titleOf(G.rank) || ""; } catch (e) { }
+    var L = [];
+    L.push("# 《红线之上》· 东澜共和国历史年表");
+    L.push("");
+    L.push("- 姓名：" + nm + (post ? "（" + post + "）" : ""));
+    L.push("- 时间跨度：" + startY + "–" + endY + " 年（共 " + (endY - startY + 1) + " 年）");
+    L.push("- 记录总数：" + all.length + " 条（履历 " + cnt("self") + " · 政事 " + cnt("politics") + " · 经济 " + cnt("economy") + " · 人事 " + cnt("personnel") + " · 重要报道 " + cnt("news") + " · 现场直播 " + cnt("live") + " · 国际事件 " + cnt("intl") + " · 竣工工程 " + cnt("project") + "）");
+    L.push("- 导出时点：" + nowY + " 年" + (G.month ? " " + fin(G.month, 1) + " 月" : ""));
+    L.push("");
+    var byY = {};
+    all.forEach(function (x) { (byY[x.y] = byY[x.y] || []).push(x); });
+    var years = Object.keys(byY).map(Number).sort(function (a, b) { return a - b; });
+    years.forEach(function (y) {
+      var arr = byY[y].slice().sort(function (a, b) { return fin(a.m, 99) - fin(b.m, 99); });
+      L.push("## " + y + " 年");
+      arr.forEach(function (x) {
+        L.push("- " + (x.m ? x.m + " 月 " : "") + "【" + (KIND_LABEL[x.k] || x.k) + "】" + String(x.t || "").replace(/\s+/g, " "));
+      });
+      L.push("");
+    });
+    if (!all.length) L.push("（暂无记录）");
+    return L.join("\n");
+  }
+  function exportMd() {
+    var G = root.G; if (!G) return;
+    var txt = exportText(G);
+    try {
+      var U = root.URL || (root.window && root.window.URL);
+      var blob = new root.Blob(["\ufeff" + txt], { type: "text/markdown;charset=utf-8" });
+      var url = U.createObjectURL(blob);
+      var a = root.document.createElement("a");
+      a.href = url;
+      a.download = "红线之上_历史年表_" + (G.pcName || "履历") + "_第" + fin(G.year, 1) + "年.md";
+      root.document.body.appendChild(a); a.click();
+      setTimeout(function () { try { root.document.body.removeChild(a); U.revokeObjectURL(url); } catch (e) { } }, 400);
+      if (typeof root.toast === "function") root.toast("历史年表已导出");
+    } catch (e) {
+      if (typeof root.toast === "function") root.toast("当前环境不支持导出，请改用「复制」");
+    }
+  }
+  function copyMd() {
+    var G = root.G; if (!G) return;
+    var txt = exportText(G);
+    try {
+      if (root.navigator && root.navigator.clipboard && root.navigator.clipboard.writeText) {
+        root.navigator.clipboard.writeText(txt);
+        if (typeof root.toast === "function") root.toast("历史年表已复制到剪贴板");
+        return;
+      }
+    } catch (e) { }
+    if (typeof root.toast === "function") root.toast("当前环境不支持复制，请用「导出年表」");
+  }
+
   HX.timeline = {
     screenHtml: screenHtml, setFilter: setFilter, openNews: openNews, openLive: openLive,
+    exportText: exportText, exportMd: exportMd, copyMd: copyMd,
     _collect: collect, _filters: FILTERS, _setYear: function (y) { curYear = y; }, _state: function () { return { f: curFilter }; }
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
