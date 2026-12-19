@@ -1124,6 +1124,16 @@ table.rank tr:last-child td{border-bottom:none;}
 .mp-lay-leg{display:flex; flex-wrap:wrap; align-items:center; gap:3px 11px; margin-top:5px; padding:0 3px; font-size:10.5px; color:var(--ink-3);}
 .mp-lg{display:inline-flex; align-items:center; gap:4px; white-space:nowrap;}
 .mp-lg i{display:inline-block; width:11px; height:11px; border-radius:3px; border:1px solid rgba(0,0,0,.14);}
+.mp-wbar{display:flex; align-items:center; gap:8px 10px; flex-wrap:wrap; margin-top:8px; padding:8px 10px;
+  border:1px solid #e0c6ac; border-left:3px solid #b58a6a; border-radius:9px; background:#faf5ec; font-size:12px; color:var(--ink);}
+.mp-wbar b{color:#8a5a34; letter-spacing:.04em;}
+.mp-wb-n{color:var(--ink-2); font-variant-numeric:tabular-nums;}
+.mp-wb-ls{display:inline-flex; flex-wrap:wrap; gap:4px 6px; flex:1 1 200px; min-width:0;}
+.mp-wb-it{display:inline-block; max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  padding:1px 8px; border-radius:10px; background:#fff; border:1px solid #e0c6ac; cursor:pointer; font-size:11.5px; color:#5b4632;}
+.mp-wb-it:hover{border-color:#b58a6a; color:#8a5a34;}
+.mp-wb-go{font:inherit; font-size:11.5px; border:1px solid #b58a6a; border-radius:7px; padding:4px 10px; background:#fff; cursor:pointer; color:#8a5a34; margin-left:auto;}
+.mp-wb-go:hover{background:#f3e7d6;}
 
 /* ---------- 辖区家当与建设（地图信息面板） ----------
    这一块回答两个问题：这里已经有什么、还能建什么。
@@ -44150,6 +44160,7 @@ var PATCHNOTES=[
       "新闻中心新增搜索：顶部搜索栏按标题／副题／正文／地点检索全部稿件（英文不区分大小写，最多列 60 条），显示「搜索「关键词」 · 共 N 条」；无命中给出提示；按回车或点「搜索」生效，点「清除」或切换标签页即恢复原列表。",
       "派系动态入新闻：派系台账新落下的「合流」「跨派联动」「剧情线收尾」三类条目自动编发新闻稿（合流→《中枢日报》要闻；跨派→《公共评论》评论稿，按 ally／neutral／split 写走向；剧情收尾→地方媒体回顾稿），月度与年度钩子均会补发、同一台账条目只发一次；报道页底部新增「派系动态」栏，可一键跳到派系格局屏。",
       "地图图层图例：工具条下方按当前图层列出同一套色阶的色块与档位（经济→富裕分档、督查→≥4 项／2–3 项／1 项／无、财政→自给率分档、企业／项目／公路铁路／政策／生态／民生等），切换图层即时刷新；地形层不显示图例。",
+      "省域督查提示栏：地图下钻到省（市／县／镇）时，若本省有专项督查事项，在卷宗条下给出「在查 X 项 · 已通报 Y 项」与在查事项条目（重点 · 标题，点条目直接打开督查稿），并给「查看督办台账」按钮直达新闻中心；无督查事项的省份不显示。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -49344,6 +49355,7 @@ function mapScreenHtml(){
         +'</div>';
     }
     body+=mapFileBar(layer.title,archiveNo(fr.w,fr.lv,fr.i));
+    body+=(typeof mpWatchBarHtml==="function"?mpWatchBarHtml(s.k):"");
     var cols="";
     cols+=pdColHtml(regionName(s.k)+" · 地市",mapAnnotate(liveCitiesOf(s.k),1),s.city,"mapEnterCity","按人均排序");
     if(s.d>=2)cols+=pdColHtml(s.city+" · 县区",mapAnnotate(liveCountiesOf(s.k,s.city),2),s.county,"mapEnterCounty","全市位次");
@@ -80014,6 +80026,43 @@ function mpLayLegend(layer){
   }
   if(!arr.length)return "";
   return arr.map(function(x){return '<span class="mp-lg"><i style="background:'+x.c+'"></i>'+esc(x.t)+'</span>';}).join("");
+}
+/* ---------- 省域督查提示栏：下钻到省域时，把本省在查/已通报的专项督查事项亮出来 ----------
+   读 G.news.watch 的 inspectRegion，与地图「督查」图层同一口径；点条目回原文，点按钮进新闻中心。 */
+function mpWatchBarHtml(k){
+  try{
+    var p=regionByKey(k); if(!p) return "";
+    var gg=(typeof G!=="undefined")?G:null;
+    var ws=((gg&&gg.news&&gg.news.watch)||[]).filter(function(w){
+      if(!w||!w.inspected)return false;
+      return String(w.inspectRegion||"").split("、").indexOf(p.n)>=0;
+    });
+    if(!ws.length)return "";
+    var ins=[],done=[];
+    ws.forEach(function(w){ if(w.status==="inspected")ins.push(w);else done.push(w); });
+    var rows=ins.slice(0,3).map(function(w){
+      var nid=w.inspectNewsId||w.newsId||"";
+      return '<span class="mp-wb-it" onclick="mpOpenWatchArticle(\''+esc(nid)+'\')">'+esc(w.inspectDimName||"专项督查")+' · '+esc(w.title||"")+'</span>';
+    }).join("");
+    return '<div class="mp-wbar"><b>专项督查</b><span class="mp-wb-n">在查 '+ins.length+' 项 · 已通报 '+done.length+' 项</span>'
+      +(rows?'<span class="mp-wb-ls">'+rows+'</span>':'')
+      +'<button class="mp-wb-go" onclick="mpOpenWatch()">查看督办台账</button></div>';
+  }catch(e){return "";}
+}
+function mpOpenWatchArticle(id){
+  try{
+    if(typeof G==="undefined"||!G||!id)return;
+    G.screen="news";
+    if(window.HX&&HX.news&&HX.news.openArticle){HX.news.openArticle(id);return;}
+    if(typeof render==="function")render();
+  }catch(e){}
+}
+function mpOpenWatch(){
+  try{
+    if(typeof G==="undefined"||!G)return;
+    G.screen="news";
+    if(typeof render==="function")render();
+  }catch(e){}
 }
 function mpSetLayer(layer){
   _mpLayer=layer;

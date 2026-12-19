@@ -1452,6 +1452,43 @@ function mpLayLegend(layer){
   if(!arr.length)return "";
   return arr.map(function(x){return '<span class="mp-lg"><i style="background:'+x.c+'"></i>'+esc(x.t)+'</span>';}).join("");
 }
+/* ---------- 省域督查提示栏：下钻到省域时，把本省在查/已通报的专项督查事项亮出来 ----------
+   读 G.news.watch 的 inspectRegion，与地图「督查」图层同一口径；点条目回原文，点按钮进新闻中心。 */
+function mpWatchBarHtml(k){
+  try{
+    var p=regionByKey(k); if(!p) return "";
+    var gg=(typeof G!=="undefined")?G:null;
+    var ws=((gg&&gg.news&&gg.news.watch)||[]).filter(function(w){
+      if(!w||!w.inspected)return false;
+      return String(w.inspectRegion||"").split("、").indexOf(p.n)>=0;
+    });
+    if(!ws.length)return "";
+    var ins=[],done=[];
+    ws.forEach(function(w){ if(w.status==="inspected")ins.push(w);else done.push(w); });
+    var rows=ins.slice(0,3).map(function(w){
+      var nid=w.inspectNewsId||w.newsId||"";
+      return '<span class="mp-wb-it" onclick="mpOpenWatchArticle(\''+esc(nid)+'\')">'+esc(w.inspectDimName||"专项督查")+' · '+esc(w.title||"")+'</span>';
+    }).join("");
+    return '<div class="mp-wbar"><b>专项督查</b><span class="mp-wb-n">在查 '+ins.length+' 项 · 已通报 '+done.length+' 项</span>'
+      +(rows?'<span class="mp-wb-ls">'+rows+'</span>':'')
+      +'<button class="mp-wb-go" onclick="mpOpenWatch()">查看督办台账</button></div>';
+  }catch(e){return "";}
+}
+function mpOpenWatchArticle(id){
+  try{
+    if(typeof G==="undefined"||!G||!id)return;
+    G.screen="news";
+    if(window.HX&&HX.news&&HX.news.openArticle){HX.news.openArticle(id);return;}
+    if(typeof render==="function")render();
+  }catch(e){}
+}
+function mpOpenWatch(){
+  try{
+    if(typeof G==="undefined"||!G)return;
+    G.screen="news";
+    if(typeof render==="function")render();
+  }catch(e){}
+}
 function mpSetLayer(layer){
   _mpLayer=layer;
   var svg=document.getElementById("mp-map-svg");if(!svg)return;
