@@ -80,6 +80,7 @@
     if (!N.seen) N.seen = {};
     if (!N.seen.polRec) N.seen.polRec = {};
     if (!N.seen.gaz) N.seen.gaz = [];
+    if (!Array.isArray(N.seen.fac)) N.seen.fac = [];
     if (N.seen.ops === undefined) N.seen.ops = 0;
     if (N.seen.intl === undefined) N.seen.intl = 0;
     if (!N.tab) N.tab = "home";
@@ -355,6 +356,91 @@
     N.seen.intl = last;
   }
 
+  /* ---------- 派系动态入新闻（读 factionLedger，不新增存档字段） ----------
+     合流 / 跨派联动 / 剧情线收尾三类条目各编一篇稿；以 N.seen.fac 去重，
+     月度过钩与年度钩都调，条目一落台账当月就能见报。 */
+  function genFactions(G, N, year) {
+    var ledger = (G && G.factionLedger) || [];
+    if (!ledger.length) return;
+    var seen = N.seen.fac || (N.seen.fac = []);
+    var seenSet = {};
+    seen.forEach(function (k) { seenSet[k] = 1; });
+    var F = root.FACTIONS || {};
+    function fn(k) { return (F[k] && F[k].n) || k || "某派"; }
+    function seriesOf(k) {
+      var arr = (root.HX && root.HX.factions && root.HX.factions.STORY) || [];
+      for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === "fac_st_" + k + "_3" && arr[i].series && arr[i].series.name) return arr[i].series.name;
+      return "剧情线";
+    }
+    var added = 0;
+    for (var i = ledger.length - 1; i >= 0 && added < 3; i--) {
+      var L = ledger[i];
+      if (!L) continue;
+      var act = String(L.act || ""), res = String(L.res || "");
+      var kind = "";
+      if (act === "合流") kind = "merge";
+      else if (act === "跨派") kind = "cross";
+      else if (act === "剧情" && res === "st3") kind = "story";
+      if (!kind) continue;
+      var key = fin(L.y, 0) + "|" + fin(L.m, 0) + "|" + act + "|" + String(L.a || "") + "|" + String(L.b || "") + "|" + res + "|" + String(L.text || "").slice(0, 24);
+      if (seenSet[key]) continue;
+      seenSet[key] = 1; seen.push(key); added++;
+      var a = String(L.a || ""), b = String(L.b || ""), txt = String(L.text || "").replace(/[。；;]+$/, "");
+      var an = fn(a), bn = fn(b), ly = fin(L.y, year), lm = fin(L.m, 1);
+      if (kind === "merge") {
+        add(G, {
+          cat: "politics", importance: 2, outlet: "zsrb", year: ly, month: lm,
+          title: an + "与" + bn + "走向合流",
+          sub: "两派在预算与项目上的口径明显靠近",
+          body: [
+            txt + "。",
+            "接近两派的人士说，所谓合流不是签了字，而是彼此开始替对方说话：预算会上递话、项目清单上互相照应，表态的顺序也渐渐一致。",
+            outletLine("ggpl")
+          ],
+          facts: [{ k: "派系", v: an }, { k: "另一派", v: bn }, { k: "动态", v: "合流" }],
+          related: { faction: a, facAct: "合流", facNames: an + " · " + bn },
+          eventKey: "fac:merge:" + a + ":" + b + ":" + ly
+        });
+      } else if (kind === "cross") {
+        var ln = seriesOf(a);
+        var tend = res === "split" ? "划清了界限" : (res === "ally" ? "走到了一起" : "各自留了余地");
+        add(G, {
+          cat: "politics", importance: 1, outlet: "ggpl", year: ly, month: lm,
+          title: an + "与" + bn + "在「" + ln + "」之后" + tend,
+          sub: txt,
+          body: [
+            "「" + ln + "」一事收尾之后，" + bn + "的人找上了" + an + "：" + txt + "。",
+            res === "split"
+              ? "两边把话挑明了，界限划在哪里，往后就按这个来。有评论认为，把丑话说在前面，未必是坏事。"
+              : (res === "ally"
+                ? "两边顺势站到了一起。有人提醒，走近容易，往后遇到分歧时怎么收场才是真考验。"
+                : "事情办完就收了手，没有往外扩，也没有把话接死。两边都留了余地，观望的人不少。"),
+            outletLine("ggpl")
+          ],
+          facts: [{ k: "派系", v: an }, { k: "另一派", v: bn }, { k: "剧情线", v: ln }, { k: "走向", v: res === "split" ? "划清界限" : (res === "ally" ? "靠拢" : "留有余地") }],
+          related: { faction: a, facAct: "跨派", facNames: an + " · " + bn },
+          eventKey: "fac:cross:" + a + ":" + b + ":" + ly
+        });
+      } else {
+        var sn = seriesOf(a);
+        add(G, {
+          cat: "politics", importance: 1, outlet: "dfrb", year: ly, month: lm,
+          title: an + "的「" + sn + "」一事收尾",
+          sub: "处理结果是：" + txt,
+          body: [
+            "围绕「" + sn + "」的这桩事，前后拖了不短的时间，最终的处理是：" + txt + "。",
+            "对当事人来说，事情办完了，但留下的印象还在：同一条线上的人会记住这个结果，看风向的人也会。",
+            outletLine("dfrb")
+          ],
+          facts: [{ k: "派系", v: an }, { k: "剧情线", v: sn }, { k: "进展", v: "收尾" }],
+          related: { faction: a, facAct: "剧情收尾", facNames: an },
+          eventKey: "fac:story:" + a + ":" + ly
+        });
+      }
+    }
+    if (seen.length > 200) seen.splice(0, seen.length - 200);
+  }
+
   function genSociety(G, N, prev, cur, year) {
     var rows = provRows(G);
     if (rows.length < 2) return;
@@ -413,6 +499,8 @@
     var r = mRng(fin(G.seed, 0) + "|nwsM|" + key);
     /* 到期的专项督查事项：发通报并自动办结（不依赖本月简讯是否发稿） */
     try { tickInspect(G, N, year, month); } catch (eIns) { }
+    /* 派系台账新落下的动态（合流 / 跨派 / 剧情收尾）当月见报 */
+    try { genFactions(G, N, year); } catch (eFacN) { }
     /* 惰性补齐国际与家庭样本，月度简讯才有更多真实来源可选 */
     try { if (root.HX && root.HX.intl && root.HX.intl.ensure) root.HX.intl.ensure(G); } catch (e1) { }
     try { if (root.HX && root.HX.hh && root.HX.hh.ensure) root.HX.hh.ensure(G); } catch (e2) { }
@@ -855,6 +943,7 @@
       genPolicy(G, N, year);
       genGazette(G, N, year);
       genIntl(G, N, year);
+      genFactions(G, N, year);
       genSociety(G, N, prev, cur, year);
       N.lastSnap = cur;
       N.lastYear = year;
@@ -1044,6 +1133,13 @@
           + '</div>';
       }
     }
+    /* 派系动态稿：给一个直达派系格局的入口 */
+    var facBox = "";
+    if (it.related && it.related.faction) {
+      facBox = '<div class="nws-watch"><b>派系动态</b><span class="nws-wst">' + esc(it.related.facAct || "动态") + '</span>'
+        + '<span class="nws-src">相关派系：' + esc(it.related.facNames || "") + '</span>'
+        + '<button class="nws-wbtn ghost" onclick="HX.factions.open()">查看派系格局</button></div>';
+    }
     return '<div class="nws-wrap">'
       + '<div class="nws-tabs" style="margin-bottom:10px"><button class="nws-tab" onclick="HX.news.back()">← 返回新闻中心</button></div>'
       + '<article class="nws-art">'
@@ -1058,7 +1154,7 @@
       + (it.body || []).map(function (p) { return '<p class="nws-p">' + esc(p) + '</p>'; }).join("")
       + (facts ? '<div class="nws-facts">' + facts + '</div>' : '')
       + (o ? '<p class="nws-p" style="font-size:12.5px;color:var(--ink-3,#7A7466);text-indent:0">媒体立场：' + esc(o.stance) + '。</p>' : '')
-      + watchBox + relBox
+      + watchBox + relBox + facBox
       + follow + relHtml
       + '</article></div>';
   }
@@ -1209,6 +1305,7 @@
     _tickInspect: tickInspect, _watchDimOf: watchDimOf, _policyLink: policyLinkHtml,
     yearNote: watchYearNote,
     _watchOf: watchOf, _watchStatus: watchStatusTxt,
+    _genFactions: genFactions,
     screenHtml: screenHtml, openArticle: openArticle, back: back, setTab: setTab, setQuery: setQuery, _search: searchHtml,
     _outlets: outlets, _CAT_NAME: CAT_NAME
   };
