@@ -703,27 +703,51 @@
     });
     var pick = rival || ally;
     if (!pick) return null;
-    var a = done.f, b = pick.other, an = facName(a), bn = facName(b);
+    var a = done.f, an = facName(a);
     var line = storySeriesName(a);
     var take = String(done.text || "").replace(/[。；;]+$/, "");
-    var ev = {
-      id: "fac_x:" + G.year, once: true, arg: a + "|" + b,
-      title: rival ? ("「" + line + "」收尾之后，" + bn + "把话顶了回来") : ("「" + line + "」收尾之后，" + bn + "来探口风"),
-      text: rival
-        ? (an + "的「" + line + "」收了尾：" + take + "。" + bn + "的人随后在会上把话顶了回来——同样的办法，凭什么只用在" + an + "盯着的那件事上？他们要求照着办，至少要个说法。")
-        : (an + "的「" + line + "」收了尾：" + take + "。" + bn + "的人第二天就来探口风：想把你这次的做法，写进两派下一份联名建议里。"),
-      choices: [
-        { t: "顺着他们的意思，把做法往外推", d: "多一个朋友，也多一笔人情",
-          fx: { peers: [1, 3], achievement: [0, 2], integrity: [-1, 1] },
-          runKey: "fac.x.rec", arg: a + "|" + b + "|ally|顺着" + bn + "的意思，把「" + line + "」的做法往外推" },
-        { t: "只把这一件办完，不往外扩", d: "事情到这儿为止",
-          fx: { competence: [1, 3], trust: [0, 2] },
-          runKey: "fac.x.rec", arg: a + "|" + b + "|neutral|只把「" + line + "」这一件办完，不往外扩" },
-        { t: "当场回绝，把界限划清", d: "不给把柄，也不留话头",
-          fx: { integrity: [2, 4], peers: [-2, 0] },
-          runKey: "fac.x.rec", arg: a + "|" + b + "|split|当场回绝" + bn + "，把「" + line + "」的界限划清" }
-      ]
-    };
+    var ev = null;
+    if (rival && ally) {
+      /* 两派同时在场：对头在会上发难，盟友私下探口风，三个选项各对一边 */
+      var bnR = facName(rival.other), bnA = facName(ally.other);
+      ev = {
+        id: "fac_x:" + G.year, once: true, arg: a + "|" + rival.other,
+        title: "「" + line + "」收尾之后，" + bnR + "把话顶了回来，" + bnA + "来探口风",
+        text: an + "的「" + line + "」收了尾：" + take + "。" + bnR + "的人随后在会上把话顶了回来——同样的办法，凭什么只用在" + an + "盯着的那件事上？"
+          + "与此同时，" + bnA + "的人私下探了口风：想把你这次的做法，写进两派下一份联名建议里。一边要说法，一边递梯子，都等着你开口。",
+        choices: [
+          { t: "顺着" + bnA + "的意思，把做法往外推", d: "多一个朋友，也多一笔人情",
+            fx: { peers: [1, 3], achievement: [0, 2], integrity: [-1, 1] },
+            runKey: "fac.x.rec", arg: a + "|" + ally.other + "|ally|顺着" + bnA + "的意思，把「" + line + "」的做法往外推" },
+          { t: "只把这一件办完，两边都不接话", d: "事情到这儿为止",
+            fx: { competence: [1, 3], trust: [0, 2] },
+            runKey: "fac.x.rec", arg: a + "|" + rival.other + "|neutral|只把「" + line + "」这一件办完，不往外扩" },
+          { t: "当场回绝" + bnR + "，把界限划清", d: "不给把柄，也不留话头",
+            fx: { integrity: [2, 4], peers: [-2, 0] },
+            runKey: "fac.x.rec", arg: a + "|" + rival.other + "|split|当场回绝" + bnR + "，把「" + line + "」的界限划清" }
+        ]
+      };
+    } else {
+      var b = pick.other, bn = facName(b);
+      ev = {
+        id: "fac_x:" + G.year, once: true, arg: a + "|" + b,
+        title: rival ? ("「" + line + "」收尾之后，" + bn + "把话顶了回来") : ("「" + line + "」收尾之后，" + bn + "来探口风"),
+        text: rival
+          ? (an + "的「" + line + "」收了尾：" + take + "。" + bn + "的人随后在会上把话顶了回来——同样的办法，凭什么只用在" + an + "盯着的那件事上？他们要求照着办，至少要个说法。")
+          : (an + "的「" + line + "」收了尾：" + take + "。" + bn + "的人第二天就来探口风：想把你这次的做法，写进两派下一份联名建议里。"),
+        choices: [
+          { t: "顺着他们的意思，把做法往外推", d: "多一个朋友，也多一笔人情",
+            fx: { peers: [1, 3], achievement: [0, 2], integrity: [-1, 1] },
+            runKey: "fac.x.rec", arg: a + "|" + b + "|ally|顺着" + bn + "的意思，把「" + line + "」的做法往外推" },
+          { t: "只把这一件办完，不往外扩", d: "事情到这儿为止",
+            fx: { competence: [1, 3], trust: [0, 2] },
+            runKey: "fac.x.rec", arg: a + "|" + b + "|neutral|只把「" + line + "」这一件办完，不往外扩" },
+          { t: "当场回绝，把界限划清", d: "不给把柄，也不留话头",
+            fx: { integrity: [2, 4], peers: [-2, 0] },
+            runKey: "fac.x.rec", arg: a + "|" + b + "|split|当场回绝" + bn + "，把「" + line + "」的界限划清" }
+        ]
+      };
+    }
     var n0 = (G.queue || []).length;
     try { root.queueEvent(ev); } catch (e) { return null; }
     return ((G.queue || []).length > n0) ? ev : null;

@@ -44161,6 +44161,7 @@ var PATCHNOTES=[
       "派系动态入新闻：派系台账新落下的「合流」「跨派联动」「剧情线收尾」三类条目自动编发新闻稿（合流→《中枢日报》要闻；跨派→《公共评论》评论稿，按 ally／neutral／split 写走向；剧情收尾→地方媒体回顾稿），月度与年度钩子均会补发、同一台账条目只发一次；报道页底部新增「派系动态」栏，可一键跳到派系格局屏。",
       "地图图层图例：工具条下方按当前图层列出同一套色阶的色块与档位（经济→富裕分档、督查→≥4 项／2–3 项／1 项／无、财政→自给率分档、企业／项目／公路铁路／政策／生态／民生等），切换图层即时刷新；地形层不显示图例。",
       "省域督查提示栏：地图下钻到省（市／县／镇）时，若本省有专项督查事项，在卷宗条下给出「在查 X 项 · 已通报 Y 项」与在查事项条目（重点 · 标题，点条目直接打开督查稿），并给「查看督办台账」按钮直达新闻中心；无督查事项的省份不显示。",
+      "派系跨派联动新增「两派同时在场」分支：某派剧情线收尾后，若既有对头（角力指数 ≤ -0.15）又有盟友（合流指数最高者），事件卡改为对头在会上发难、盟友私下探口风，三个选项各对一边——顺着盟友往外推（记盟友 ally）、只办这一件两边都不接话（记对头 neutral）、当场回绝对头划清界限（记对头 split）。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -97924,27 +97925,51 @@ var HX_GD = (function () {
     });
     var pick = rival || ally;
     if (!pick) return null;
-    var a = done.f, b = pick.other, an = facName(a), bn = facName(b);
+    var a = done.f, an = facName(a);
     var line = storySeriesName(a);
     var take = String(done.text || "").replace(/[。；;]+$/, "");
-    var ev = {
-      id: "fac_x:" + G.year, once: true, arg: a + "|" + b,
-      title: rival ? ("「" + line + "」收尾之后，" + bn + "把话顶了回来") : ("「" + line + "」收尾之后，" + bn + "来探口风"),
-      text: rival
-        ? (an + "的「" + line + "」收了尾：" + take + "。" + bn + "的人随后在会上把话顶了回来——同样的办法，凭什么只用在" + an + "盯着的那件事上？他们要求照着办，至少要个说法。")
-        : (an + "的「" + line + "」收了尾：" + take + "。" + bn + "的人第二天就来探口风：想把你这次的做法，写进两派下一份联名建议里。"),
-      choices: [
-        { t: "顺着他们的意思，把做法往外推", d: "多一个朋友，也多一笔人情",
-          fx: { peers: [1, 3], achievement: [0, 2], integrity: [-1, 1] },
-          runKey: "fac.x.rec", arg: a + "|" + b + "|ally|顺着" + bn + "的意思，把「" + line + "」的做法往外推" },
-        { t: "只把这一件办完，不往外扩", d: "事情到这儿为止",
-          fx: { competence: [1, 3], trust: [0, 2] },
-          runKey: "fac.x.rec", arg: a + "|" + b + "|neutral|只把「" + line + "」这一件办完，不往外扩" },
-        { t: "当场回绝，把界限划清", d: "不给把柄，也不留话头",
-          fx: { integrity: [2, 4], peers: [-2, 0] },
-          runKey: "fac.x.rec", arg: a + "|" + b + "|split|当场回绝" + bn + "，把「" + line + "」的界限划清" }
-      ]
-    };
+    var ev = null;
+    if (rival && ally) {
+      /* 两派同时在场：对头在会上发难，盟友私下探口风，三个选项各对一边 */
+      var bnR = facName(rival.other), bnA = facName(ally.other);
+      ev = {
+        id: "fac_x:" + G.year, once: true, arg: a + "|" + rival.other,
+        title: "「" + line + "」收尾之后，" + bnR + "把话顶了回来，" + bnA + "来探口风",
+        text: an + "的「" + line + "」收了尾：" + take + "。" + bnR + "的人随后在会上把话顶了回来——同样的办法，凭什么只用在" + an + "盯着的那件事上？"
+          + "与此同时，" + bnA + "的人私下探了口风：想把你这次的做法，写进两派下一份联名建议里。一边要说法，一边递梯子，都等着你开口。",
+        choices: [
+          { t: "顺着" + bnA + "的意思，把做法往外推", d: "多一个朋友，也多一笔人情",
+            fx: { peers: [1, 3], achievement: [0, 2], integrity: [-1, 1] },
+            runKey: "fac.x.rec", arg: a + "|" + ally.other + "|ally|顺着" + bnA + "的意思，把「" + line + "」的做法往外推" },
+          { t: "只把这一件办完，两边都不接话", d: "事情到这儿为止",
+            fx: { competence: [1, 3], trust: [0, 2] },
+            runKey: "fac.x.rec", arg: a + "|" + rival.other + "|neutral|只把「" + line + "」这一件办完，不往外扩" },
+          { t: "当场回绝" + bnR + "，把界限划清", d: "不给把柄，也不留话头",
+            fx: { integrity: [2, 4], peers: [-2, 0] },
+            runKey: "fac.x.rec", arg: a + "|" + rival.other + "|split|当场回绝" + bnR + "，把「" + line + "」的界限划清" }
+        ]
+      };
+    } else {
+      var b = pick.other, bn = facName(b);
+      ev = {
+        id: "fac_x:" + G.year, once: true, arg: a + "|" + b,
+        title: rival ? ("「" + line + "」收尾之后，" + bn + "把话顶了回来") : ("「" + line + "」收尾之后，" + bn + "来探口风"),
+        text: rival
+          ? (an + "的「" + line + "」收了尾：" + take + "。" + bn + "的人随后在会上把话顶了回来——同样的办法，凭什么只用在" + an + "盯着的那件事上？他们要求照着办，至少要个说法。")
+          : (an + "的「" + line + "」收了尾：" + take + "。" + bn + "的人第二天就来探口风：想把你这次的做法，写进两派下一份联名建议里。"),
+        choices: [
+          { t: "顺着他们的意思，把做法往外推", d: "多一个朋友，也多一笔人情",
+            fx: { peers: [1, 3], achievement: [0, 2], integrity: [-1, 1] },
+            runKey: "fac.x.rec", arg: a + "|" + b + "|ally|顺着" + bn + "的意思，把「" + line + "」的做法往外推" },
+          { t: "只把这一件办完，不往外扩", d: "事情到这儿为止",
+            fx: { competence: [1, 3], trust: [0, 2] },
+            runKey: "fac.x.rec", arg: a + "|" + b + "|neutral|只把「" + line + "」这一件办完，不往外扩" },
+          { t: "当场回绝，把界限划清", d: "不给把柄，也不留话头",
+            fx: { integrity: [2, 4], peers: [-2, 0] },
+            runKey: "fac.x.rec", arg: a + "|" + b + "|split|当场回绝" + bn + "，把「" + line + "」的界限划清" }
+        ]
+      };
+    }
     var n0 = (G.queue || []).length;
     try { root.queueEvent(ev); } catch (e) { return null; }
     return ((G.queue || []).length > n0) ? ev : null;
