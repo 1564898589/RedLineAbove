@@ -179,6 +179,11 @@
         ledger.forEach(function (L) {
           if (!L || fin(L.y, 0) < st.year - 3) return;
           if ((L.act === "转投") && ((L.from === a && L.f === b) || (L.from === b && L.f === a))) seep += 0.06;
+          /* 跨派联动：剧情线收尾后的跟进态度，三年内微调两派合流指数 */
+          if (L.act === "跨派" && ((L.a === a && L.b === b) || (L.a === b && L.b === a))) {
+            if (L.res === "ally") seep += 0.06;
+            else if (L.res === "split") seep -= 0.06;
+          }
         });
         var score = Math.max(-1, Math.min(1, base + sat + Math.min(0.18, seep)));
         var lab = labelOf(score);
@@ -214,6 +219,7 @@
     }
     maybeEvent(G, al);
     maybeStory(G, st);
+    maybeCross(G, st, al);
   }
 
   /* ---------- 派系主动提案 / 施压事件（把合流与角力接入事件链） ----------
@@ -655,6 +661,74 @@
     return ((G.queue || []).length > n0) ? ev : null;
   }
 
+  /* ---------- 跨派联动：某派剧情线收尾后，最近的一派对头/盟友来跟进 ----------
+     不新增存档字段：以 factionLedger 的「剧情 st3」条目为触发凭据，「跨派」条目做冷却与关系微调。 */
+  function storySeriesName(k) {
+    var nm = "剧情线";
+    STORY.forEach(function (x) { if (x && x.id === "fac_st_" + k + "_3" && x.series && x.series.name) nm = x.series.name; });
+    return nm;
+  }
+  ER["fac.x.rec"] = function (ev, c) {
+    var G = root.G; if (!G) return;
+    var raw = String((c && c.arg) || (ev && ev.arg) || ""), parts = raw.split("|");
+    if (parts.length < 4) return;
+    var a = parts[0], b = parts[1], res = parts[2], txt = parts.slice(3).join("|");
+    if (!F()[a] || !F()[b] || !txt) return;
+    pushFacLedger(G, "跨派", txt, a, b, res);
+    if (typeof root.pushLog === "function") { try { root.pushLog("跨派联动 · " + facName(a) + "与" + facName(b), res === "split" ? "warn" : ""); } catch (e) { } }
+  };
+  function maybeCross(G, st, al) {
+    if (!G || G.ended || !root.queueEvent) return null;
+    if (fin(G.year, 0) < 4) return null;
+    if (storyPending(G)) return null;
+    var ledger = G.factionLedger || [];
+    if (ledger.some(function (L) { return L && L.y === G.year && L.act === "跨派"; })) return null;
+    var done = null;
+    for (var i = ledger.length - 1; i >= 0; i--) {
+      var L = ledger[i];
+      if (!L || L.act !== "剧情" || L.res !== "st3" || !L.f || !F()[L.f]) continue;
+      if (fin(L.y, 0) < G.year - 1) continue;
+      if (ledger.some(function (x) { return x && x.act === "跨派" && x.f === L.f; })) continue;
+      done = L; break;
+    }
+    if (!done) return null;
+    al = al || alliances(G, st || stats(G));
+    var rival = null, ally = null;
+    al.forEach(function (p) {
+      if (!p || (p.a !== done.f && p.b !== done.f)) return;
+      var other = p.a === done.f ? p.b : p.a;
+      if (!F()[other]) return;
+      if (p.score <= -0.15) { if (!rival || p.score < rival.p.score) rival = { p: p, other: other }; }
+      else { if (!ally || p.score > ally.p.score) ally = { p: p, other: other }; }
+    });
+    var pick = rival || ally;
+    if (!pick) return null;
+    var a = done.f, b = pick.other, an = facName(a), bn = facName(b);
+    var line = storySeriesName(a);
+    var take = String(done.text || "").replace(/[。；;]+$/, "");
+    var ev = {
+      id: "fac_x:" + G.year, once: true, arg: a + "|" + b,
+      title: rival ? ("「" + line + "」收尾之后，" + bn + "把话顶了回来") : ("「" + line + "」收尾之后，" + bn + "来探口风"),
+      text: rival
+        ? (an + "的「" + line + "」收了尾：" + take + "。" + bn + "的人随后在会上把话顶了回来——同样的办法，凭什么只用在" + an + "盯着的那件事上？他们要求照着办，至少要个说法。")
+        : (an + "的「" + line + "」收了尾：" + take + "。" + bn + "的人第二天就来探口风：想把你这次的做法，写进两派下一份联名建议里。"),
+      choices: [
+        { t: "顺着他们的意思，把做法往外推", d: "多一个朋友，也多一笔人情",
+          fx: { peers: [1, 3], achievement: [0, 2], integrity: [-1, 1] },
+          runKey: "fac.x.rec", arg: a + "|" + b + "|ally|顺着" + bn + "的意思，把「" + line + "」的做法往外推" },
+        { t: "只把这一件办完，不往外扩", d: "事情到这儿为止",
+          fx: { competence: [1, 3], trust: [0, 2] },
+          runKey: "fac.x.rec", arg: a + "|" + b + "|neutral|只把「" + line + "」这一件办完，不往外扩" },
+        { t: "当场回绝，把界限划清", d: "不给把柄，也不留话头",
+          fx: { integrity: [2, 4], peers: [-2, 0] },
+          runKey: "fac.x.rec", arg: a + "|" + b + "|split|当场回绝" + bn + "，把「" + line + "」的界限划清" }
+      ]
+    };
+    var n0 = (G.queue || []).length;
+    try { root.queueEvent(ev); } catch (e) { return null; }
+    return ((G.queue || []).length > n0) ? ev : null;
+  }
+
   /* ---------- 界面 ---------- */
   function injectCss() {
     if (typeof document === "undefined" || document.getElementById("hx-fac-css")) return;
@@ -750,7 +824,7 @@
     return '<div class="screen"><div class="screen-in">' + top
       + '<div class="screen-body"><div class="fac-wrap">'
       + '<div class="fac-grid">' + cards + '</div>'
-      + '<div class="fac-box"><h3>联盟与角力（合流指数 = 纲领底分 + 在施政策满意度 + 近年人员渗透）</h3>' + pairs + '</div>'
+      + '<div class="fac-box"><h3>联盟与角力（合流指数 = 纲领底分 + 在施政策满意度 + 近年人员渗透与跨派联动）</h3>' + pairs + '</div>'
       + '<div class="fac-box"><h3>派系动态纪要</h3><div class="fac-log">' + logs + '</div></div>'
       + '<div class="stat-help" style="margin-top:10px">实力按在册干部人数计；对在施政策的态度只统计实施中或调整中的政策；信任取自你与本派在册成员的关系均值。合流指数 ≥ 0.55 且两派合计占在册干部 35% 以上时，年度结算会记一笔「合流」并写进年报与风闻。</div>'
       + '</div></div></div></div>';
@@ -773,7 +847,7 @@
   }
 
   HX.factions = {
-    stats: stats, alliances: alliances, tick: tick, maybeEvent: maybeEvent, maybeStory: maybeStory, storyState: storyState,
+    stats: stats, alliances: alliances, tick: tick, maybeEvent: maybeEvent, maybeStory: maybeStory, maybeCross: maybeCross, storyState: storyState, _storySeriesName: storySeriesName,
     screenHtml: screenHtml, open: open, navHint: navHint,
     PLATFORM: PLATFORM, BASE: BASE, _labelOf: labelOf, STORY: STORY, registerStory: registerStory
   };
