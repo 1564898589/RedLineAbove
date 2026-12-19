@@ -1134,6 +1134,20 @@ table.rank tr:last-child td{border-bottom:none;}
 .mp-wb-it:hover{border-color:#b58a6a; color:#8a5a34;}
 .mp-wb-go{font:inherit; font-size:11.5px; border:1px solid #b58a6a; border-radius:7px; padding:4px 10px; background:#fff; cursor:pointer; color:#8a5a34; margin-left:auto;}
 .mp-wb-go:hover{background:#f3e7d6;}
+.mp-fbar{display:flex; align-items:center; gap:8px 10px; flex-wrap:wrap; margin-top:8px; padding:8px 10px;
+  border:1px solid #d9c9b4; border-left:3px solid #8C3A2B; border-radius:9px; background:#faf6ee; font-size:12px; color:var(--ink);}
+.mp-fbar b{color:#7d3529; letter-spacing:.04em;}
+.mp-fb-n{color:var(--ink-2); font-variant-numeric:tabular-nums;}
+.mp-fb-ls{display:inline-flex; flex-wrap:wrap; gap:4px 6px; flex:1 1 200px; min-width:0;}
+.mp-fb-none{color:var(--ink-3); font-size:11.5px; flex:1 1 200px;}
+.mp-fb-it{display:inline-block; max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  padding:1px 8px; border-radius:10px; background:#fff; border:1px solid #d9c9b4; cursor:pointer; font-size:11.5px; color:#5b4632;}
+.mp-fb-it:hover{border-color:#8C3A2B; color:#7d3529;}
+.mp-fb-it.merge{border-color:#c9a08e; background:#fbf1ec;}
+.mp-fb-it.cross{border-color:#d3c39a; background:#faf5e6;}
+.mp-fb-it.story{border-color:#a9bfc4; background:#eff6f7;}
+.mp-fb-go{font:inherit; font-size:11.5px; border:1px solid #8C3A2B; border-radius:7px; padding:4px 10px; background:#fff; cursor:pointer; color:#7d3529; margin-left:auto;}
+.mp-fb-go:hover{background:#f6e8e2;}
 
 /* ---------- 辖区家当与建设（地图信息面板） ----------
    这一块回答两个问题：这里已经有什么、还能建什么。
@@ -44167,6 +44181,7 @@ var PATCHNOTES=[
       "移动端适配修补：窄屏（≤640px）横幅字幕改为上下两行排布，标题与副标题不再挤在一行；窄屏（≤720px）地图隐藏「全国总览」小胶囊，避免遮挡图层图例。",
       "督办台账支持展开全部与预计通报时间：台账超过 6 项时底部出现「展开其余 N 项／收起」按钮（展开后最多列 12 项）；督查中事项的「待通报」改为「预计 Y 年 M 月通报」（按 inspectDue 换算）。",
       "运行指挥中心新增「派系格局」与「专项督查」两张速览卡：派系格局显示五派占比条、合流／角力对数并可跳转派系屏；专项督查显示督办台账总数、在查／已通报／待批转计数与在查事项（点事项直达督查稿，可跳地图督查图层）；同时修复指挥中心「最新快讯」点标题只设阅读视图不切屏的问题。",
+      "全国地图新增「派系动向」提示条：地图页卷宗条下方汇总五派当前合流／角力对数，并列出近一年派系台账里的「合流」「跨派」「剧情收尾」动态（最多 3 条，悬停看年月与原文），点条目直达对应新闻稿、无稿时进派系格局屏，点右侧按钮直达派系格局；派系动态入新闻同步限定只编发近一年内的台账条目，旧存档补稿不再把陈年台账当新闻。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -49333,6 +49348,7 @@ function mapScreenHtml(){
       +mapFlowLegend(hk)
       +'</div>'
       +mapFileBar("",archiveNo(fr.w,fr.lv,fr.i))
+      +((typeof mpFactionBarHtml==="function")?mpFactionBarHtml():"")
       +((window.HX&&HX.transport&&HX.transport.screenHtml)?HX.transport.screenHtml(s):"")
       +'<div class="map-note">'+esc(GEO_NOTE)+'</div>'
       +'<div class="sec-t" style="margin-top:18px">全国 GDP / 人口 排行</div>'
@@ -80074,6 +80090,80 @@ function mpOpenWatch(){
     if(typeof render==="function")render();
   }catch(e){}
 }
+/* ---------- 派系动向提示条（全国地图页） ----------
+   派系是主张之争，不按省界分地盘，所以不往省标上硬压角标；
+   读 G.factionLedger 里近一年的「合流 / 跨派 / 剧情收尾」条目，
+   配五派两两合流/角力对数；点条目进对应新闻稿，没有稿时进派系格局。 */
+function mpFacKindOf(L){
+  if(!L)return "";
+  var act=String(L.act||"");
+  if(act==="合流")return "merge";
+  if(act==="跨派")return "cross";
+  if(act==="剧情"&&String(L.res||"")==="st3")return "story";
+  return "";
+}
+function mpFacSeriesName(k){
+  try{
+    var arr=(typeof HX!=="undefined"&&HX.factions&&HX.factions.STORY)||[];
+    for(var i=0;i<arr.length;i++)if(arr[i]&&arr[i].id==="fac_st_"+k+"_3"&&arr[i].series&&arr[i].series.name)return arr[i].series.name;
+  }catch(e){}
+  return "剧情线";
+}
+function mpFacArticleId(L){
+  try{
+    var gg=(typeof G!=="undefined")?G:null;
+    var items=(gg&&gg.news&&gg.news.items)||[];
+    var kind=mpFacKindOf(L);
+    if(!kind)return "";
+    var y=Number(L.y)||0,a=String(L.a||""),b=String(L.b||"");
+    var want=kind==="story"?("fac:story:"+a+":"+y):(kind==="merge"?("fac:merge:"+a+":"+b+":"+y):("fac:cross:"+a+":"+b+":"+y));
+    for(var i=items.length-1;i>=0;i--){var it=items[i];if(it&&it.eventKey===want)return it.id;}
+  }catch(e){}
+  return "";
+}
+function mpOpenFac(id){
+  try{
+    if(typeof G==="undefined"||!G)return;
+    if(id&&window.HX&&HX.news&&HX.news.openArticle){G.screen="news";HX.news.openArticle(id);return;}
+    if(window.HX&&HX.factions&&HX.factions.open){HX.factions.open();return;}
+    G.screen="factions";if(typeof render==="function")render();
+  }catch(e){}
+}
+function mpFactionBarHtml(){
+  try{
+    var gg=(typeof G!=="undefined")?G:null;
+    if(!gg)return "";
+    var facs=(typeof HX!=="undefined"&&HX.factions)||null;
+    if(!facs||!facs.alliances||typeof FACTIONS==="undefined")return "";
+    var F=FACTIONS;
+    function fn(k){return (F[k]&&F[k].n)||k||"某派";}
+    var al=[];try{al=facs.alliances(gg)||[];}catch(eA){al=[];}
+    var m=0,rv=0;
+    al.forEach(function(p){if(!p)return;if(p.label==="合流")m++;else if(p.label==="角力")rv++;});
+    var ledger=gg.factionLedger||[],cy=Number(gg.year)||0;
+    var rows=[],seen={};
+    for(var i=ledger.length-1;i>=0&&rows.length<3;i--){
+      var L=ledger[i],kind=mpFacKindOf(L);
+      if(!kind)continue;
+      if((Number(L.y)||0)<cy-1)continue;
+      var a=String(L.a||""),b=String(L.b||"");
+      var key=kind+"|"+a+"|"+b+"|"+String(L.text||"").slice(0,24);
+      if(seen[key])continue;seen[key]=1;
+      var txt;
+      if(kind==="merge")txt="合流 · "+fn(a)+"×"+fn(b);
+      else if(kind==="cross"){var res=String(L.res||"");txt="跨派 · "+fn(a)+"→"+fn(b)+" · "+(res==="split"?"划清界限":(res==="ally"?"靠拢":"留有余地"));}
+      else txt="剧情 · "+fn(a)+"「"+mpFacSeriesName(a)+"」收尾";
+      var aid=mpFacArticleId(L);
+      var ay=(typeof absYearOf==="function")?absYearOf(L.y):(Number(L.y)||0);
+      var tip=ay+" 年 "+(Number(L.m)||1)+" 月 · "+String(L.text||"")+(aid?"（点击看报道）":"（点击看派系格局）");
+      rows.push('<span class="mp-fb-it '+kind+'" title="'+esc(tip)+'" onclick="mpOpenFac(\''+esc(aid)+'\')">'+esc(txt)+'</span>');
+    }
+    var sum='<span class="mp-fb-n">合流 '+m+' 对 · 角力 '+rv+' 对</span>';
+    var ls=rows.length?('<span class="mp-fb-ls">'+rows.join("")+'</span>'):'<span class="mp-fb-none">近一年没有新的派系动向</span>';
+    return '<div class="mp-fbar"><b>派系动向</b>'+sum+ls
+      +'<button class="mp-fb-go" onclick="mpOpenFac(\'\')">查看派系格局</button></div>';
+  }catch(e){return "";}
+}
 function mpSetLayer(layer){
   _mpLayer=layer;
   var svg=document.getElementById("mp-map-svg");if(!svg)return;
@@ -95315,6 +95405,8 @@ var HX_GD = (function () {
     for (var i = ledger.length - 1; i >= 0 && added < 3; i--) {
       var L = ledger[i];
       if (!L) continue;
+      /* 只编发近一年内的台账条目：与地图「派系动向」同一时间窗，避免旧存档补稿时把陈年条目当新闻 */
+      if (fin(L.y, 0) < fin(year, 0) - 1) continue;
       var act = String(L.act || ""), res = String(L.res || "");
       var kind = "";
       if (act === "合流") kind = "merge";

@@ -377,6 +377,8 @@
     for (var i = ledger.length - 1; i >= 0 && added < 3; i--) {
       var L = ledger[i];
       if (!L) continue;
+      /* 只编发近一年内的台账条目：与地图「派系动向」同一时间窗，避免旧存档补稿时把陈年条目当新闻 */
+      if (fin(L.y, 0) < fin(year, 0) - 1) continue;
       var act = String(L.act || ""), res = String(L.res || "");
       var kind = "";
       if (act === "合流") kind = "merge";

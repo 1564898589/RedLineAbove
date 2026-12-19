@@ -1493,6 +1493,80 @@ function mpOpenWatch(){
     if(typeof render==="function")render();
   }catch(e){}
 }
+/* ---------- 派系动向提示条（全国地图页） ----------
+   派系是主张之争，不按省界分地盘，所以不往省标上硬压角标；
+   读 G.factionLedger 里近一年的「合流 / 跨派 / 剧情收尾」条目，
+   配五派两两合流/角力对数；点条目进对应新闻稿，没有稿时进派系格局。 */
+function mpFacKindOf(L){
+  if(!L)return "";
+  var act=String(L.act||"");
+  if(act==="合流")return "merge";
+  if(act==="跨派")return "cross";
+  if(act==="剧情"&&String(L.res||"")==="st3")return "story";
+  return "";
+}
+function mpFacSeriesName(k){
+  try{
+    var arr=(typeof HX!=="undefined"&&HX.factions&&HX.factions.STORY)||[];
+    for(var i=0;i<arr.length;i++)if(arr[i]&&arr[i].id==="fac_st_"+k+"_3"&&arr[i].series&&arr[i].series.name)return arr[i].series.name;
+  }catch(e){}
+  return "剧情线";
+}
+function mpFacArticleId(L){
+  try{
+    var gg=(typeof G!=="undefined")?G:null;
+    var items=(gg&&gg.news&&gg.news.items)||[];
+    var kind=mpFacKindOf(L);
+    if(!kind)return "";
+    var y=Number(L.y)||0,a=String(L.a||""),b=String(L.b||"");
+    var want=kind==="story"?("fac:story:"+a+":"+y):(kind==="merge"?("fac:merge:"+a+":"+b+":"+y):("fac:cross:"+a+":"+b+":"+y));
+    for(var i=items.length-1;i>=0;i--){var it=items[i];if(it&&it.eventKey===want)return it.id;}
+  }catch(e){}
+  return "";
+}
+function mpOpenFac(id){
+  try{
+    if(typeof G==="undefined"||!G)return;
+    if(id&&window.HX&&HX.news&&HX.news.openArticle){G.screen="news";HX.news.openArticle(id);return;}
+    if(window.HX&&HX.factions&&HX.factions.open){HX.factions.open();return;}
+    G.screen="factions";if(typeof render==="function")render();
+  }catch(e){}
+}
+function mpFactionBarHtml(){
+  try{
+    var gg=(typeof G!=="undefined")?G:null;
+    if(!gg)return "";
+    var facs=(typeof HX!=="undefined"&&HX.factions)||null;
+    if(!facs||!facs.alliances||typeof FACTIONS==="undefined")return "";
+    var F=FACTIONS;
+    function fn(k){return (F[k]&&F[k].n)||k||"某派";}
+    var al=[];try{al=facs.alliances(gg)||[];}catch(eA){al=[];}
+    var m=0,rv=0;
+    al.forEach(function(p){if(!p)return;if(p.label==="合流")m++;else if(p.label==="角力")rv++;});
+    var ledger=gg.factionLedger||[],cy=Number(gg.year)||0;
+    var rows=[],seen={};
+    for(var i=ledger.length-1;i>=0&&rows.length<3;i--){
+      var L=ledger[i],kind=mpFacKindOf(L);
+      if(!kind)continue;
+      if((Number(L.y)||0)<cy-1)continue;
+      var a=String(L.a||""),b=String(L.b||"");
+      var key=kind+"|"+a+"|"+b+"|"+String(L.text||"").slice(0,24);
+      if(seen[key])continue;seen[key]=1;
+      var txt;
+      if(kind==="merge")txt="合流 · "+fn(a)+"×"+fn(b);
+      else if(kind==="cross"){var res=String(L.res||"");txt="跨派 · "+fn(a)+"→"+fn(b)+" · "+(res==="split"?"划清界限":(res==="ally"?"靠拢":"留有余地"));}
+      else txt="剧情 · "+fn(a)+"「"+mpFacSeriesName(a)+"」收尾";
+      var aid=mpFacArticleId(L);
+      var ay=(typeof absYearOf==="function")?absYearOf(L.y):(Number(L.y)||0);
+      var tip=ay+" 年 "+(Number(L.m)||1)+" 月 · "+String(L.text||"")+(aid?"（点击看报道）":"（点击看派系格局）");
+      rows.push('<span class="mp-fb-it '+kind+'" title="'+esc(tip)+'" onclick="mpOpenFac(\''+esc(aid)+'\')">'+esc(txt)+'</span>');
+    }
+    var sum='<span class="mp-fb-n">合流 '+m+' 对 · 角力 '+rv+' 对</span>';
+    var ls=rows.length?('<span class="mp-fb-ls">'+rows.join("")+'</span>'):'<span class="mp-fb-none">近一年没有新的派系动向</span>';
+    return '<div class="mp-fbar"><b>派系动向</b>'+sum+ls
+      +'<button class="mp-fb-go" onclick="mpOpenFac(\'\')">查看派系格局</button></div>';
+  }catch(e){return "";}
+}
 function mpSetLayer(layer){
   _mpLayer=layer;
   var svg=document.getElementById("mp-map-svg");if(!svg)return;
