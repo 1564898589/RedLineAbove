@@ -33,7 +33,8 @@
     for (var i = 0; i < rs.length; i++) if (rs[i].k === k) return rs[i].coastal ? 1 : 0;
     return 0;
   }
-  var FDI_SRC = ["港资", "新资", "欧资", "美资", "日资", "韩资", "澳资"];
+  /* 外资来源（0.21.1 改架空口径）：对应世界里的七个主要经济体，不再用现实地名。顺序与旧表一致，哈希取值不变 */
+  var FDI_SRC = ["沧澜资", "银杉资", "艾瑟兰资", "维朗资", "曦和资", "洛迦资", "北原资"];
   var PM_A = ["华辰", "远洋", "金石", "绿洲", "星桥", "瑞丰", "天成", "启明", "云谷", "海拓", "恒信", "中科", "博雅", "联创"];
   var PM_B = ["智造", "储能", "半导体", "生物医药", "现代物流", "数字文旅", "精密装备", "新材料", "绿色食品", "跨境电商", "通用航空", "工业软件"];
 
@@ -638,6 +639,28 @@
   }
 
   /* 外部气候：只认当年由 HX.intlSim 折算出来的那一份（外需 / 关税 / 协定 / 制裁 / 能源粮价 / 汇率 / 外资 / 信心） */
+  /* 潜在增速（0.21.1）：人均产出离前沿越远，追赶越快；到了前沿只剩前沿自己的速度。
+     前沿取本作世界里的高收入国（开局现价人均约 30 万，实际年增 2%）。人均用不变价（扣 CPI）比，
+     通胀泡不掉「差距」。名义增速 = 实际 × 物价：与各国现价口径、本省账本的现价口径一致。
+     这里给的是「净基准」：在施政策、投资消费偏离、资源与交通红利是各地按治理水平另外拿到的
+     加成（正常经营一年合计约 2.5 个百分点，见 econGrowth / policy / macro），所以净基准要把它扣掉——
+     开局不变价人均 7.75 万时净基准约 2.3%，加上加成实际增速约 4.5%–5.5%；
+     到了前沿净基准 −0.5%，加成照拿，实际增速约 2%，正好是前沿自己的速度。 */
+  var FRONTIER_PC = 30, FRONTIER_G = -0.5, CONV_W = 2.1;
+  function potential(G) {
+    var M = ensure(G);
+    if (!G) return { real: 2.3, nom: 2.3, infl: 0, pc: 0, frontier: FRONTIER_PC, gap: 1.35 };
+    var gdp = 0, pop = 0;
+    provRows(G).forEach(function (r) { gdp += fin(r.gdp, 0); pop += fin(r.pop, 0); });
+    var n = M.nation || {}, cpi = fin(n.cpi, 100) || 100;
+    var pc = pop > 0 ? gdp / pop / (cpi / 100) : 0;
+    var t = Math.max(0, fin(G.year, 1) - 1);
+    var frontier = FRONTIER_PC * Math.pow(1 + FRONTIER_G / 100, t);
+    var gap = pc > 0.05 ? Math.log(frontier / pc) : 1.35;
+    var real = clamp(FRONTIER_G + CONV_W * gap, -1, 6);
+    var infl = clamp(fin(n.inflation, 3), -2, 25);
+    return { real: r1(real), nom: r1((1 + real / 100) * (1 + infl / 100) * 100 - 100), infl: infl, pc: r1(pc), frontier: r1(frontier), gap: r2(gap) };
+  }
   function extClimate(G) {
     try {
       var I = G && G.intl;
@@ -709,8 +732,10 @@
       var defRatio = 0;
       if (fin(led.revenue, 0) > 0 && fin(led.balance, 0) < 0) defRatio = clamp(-fin(led.balance, 0) / led.revenue, 0, 1);
 
-      /* 1) CPI 与通胀：工资、产出、财政缺口推动，平滑惯性 */
-      var targetInf = 1.7 + outG * 22 + wageG * 26 + defRatio * 2.2 + (econ - 50) * 0.012 + extInfl + (r() - 0.5) * 0.7;
+      /* 1) CPI 与通胀（0.21.1 改口径）：预期惯性 + 菲利普斯（失业低于 5.5% 抬物价、高于则压）
+         + 财政缺口 + 景气过热 + 输入性成本。原先把名义产出与工资增速整项加进来（9% × 0.22 + 9% × 0.26），
+         等于把实际增长也当成通胀，二十年全国物价涨到 3 倍。 */
+      var targetInf = 1.8 + clamp(5.5 - fin(prev.unemployment, 5), -4, 4) * 0.25 + clamp(outG, 0, 0.2) * 6 + defRatio * 2.2 + (econ - 50) * 0.012 + extInfl + (r() - 0.5) * 0.7;
       var inflation = r2(clamp(fin(prev.inflation, 1.8) * 0.5 + targetInf * 0.5, -1.5, 12));
       var cpi = r2(fin(prev.cpi, 100) * (1 + inflation / 100));
       var realIncome = Math.round(payroll / (cpi / 100));
@@ -747,7 +772,7 @@
       var empRate = clamp(jobsYoY / Math.max(1, empNow - jobsYoY), -0.2, 0.2);
       var closed = fin(led.closed, 0), aliveN = Math.max(1, fin(led.alive, 0) + closed);
       var bRate = clamp(closed / aliveN, 0, 0.5);
-      var uTarget = 5.1 + (50 - econ) * 0.055 + (inflation - 2) * 0.45 + bRate * 16 - empRate * 20 - outG * 9 - (ext ? ext.demand * 0.08 * extOpen : 0) + (r() - 0.5) * 0.5;
+      var uTarget = 6.8 + (50 - econ) * 0.055 + (inflation - 2) * 0.45 + bRate * 16 - empRate * 20 - outG * 9 - (ext ? ext.demand * 0.08 * extOpen : 0) + (r() - 0.5) * 0.5;
       var u = r2(clamp(prevU * 0.74 + uTarget * 0.26, 2.0, 16));
       var lfr = clamp(fin(prev.laborForceRate, 58) + (r() - 0.5) * 0.6, 50, 68);
       var labor = Math.round(pop * lfr / 100);
@@ -768,7 +793,8 @@
       var tradeBalance = exports - imports;
       var invRate = r3(inv / gWan), consRate = r3(cons / gWan);
       var tradeBoost = clamp(tradeBalance / gWan * 0.15, -0.012, 0.012);
-      var adjBase = clamp((invRate - 0.38) * 0.10 + (consRate - 0.55) * 0.06 + tradeBoost, -0.012, 0.012);
+      /* 需求偏离：投资率、消费率相对本国常态（0.47 / 0.55）的高低才是加减分——水平本身不另算一层无条件增速 */
+      var adjBase = clamp((invRate - 0.47) * 0.10 + (consRate - 0.55) * 0.06 + tradeBoost, -0.012, 0.012);
       /* 外部净影响（协定收益 + 外需 − 制裁/战事拖累）按本省外向度打折后进入增速，上下限 ±3% */
       var extG = ext ? ext.net / 100 * extOpen * 0.6 : 0;
       var growthAdj = clamp(adjBase + extG, -0.03, 0.03);
@@ -783,6 +809,7 @@
       }
 
       var ss = supplyStat[e.name] || { links: 0, disrupted: 0 };
+      led.growthAdj = Math.round(growthAdj * 1000) / 1000;
       led.cpi = cpi; led.inflation = inflation; led.realIncome = realIncome; led.realIncomeYoY = realIncomeYoY;
       led.unemployment = u; led.laborForceRate = lfr; led.employed = employed; led.unemployed = unemployed;
       led.exports = exports; led.imports = imports; led.tradeBalance = tradeBalance;
@@ -978,7 +1005,7 @@
   }
 
   var API = {
-    ensure: ensure, yearTick: yearTick, ensureSupply: ensureSupply, evalSupply: evalSupply, extClimate: extClimate,
+    ensure: ensure, yearTick: yearTick, ensureSupply: ensureSupply, evalSupply: evalSupply, extClimate: extClimate, potential: potential,
     findEnterprise: findEnterprise, exportShareOf: exportShareOf,
     corpAct: corpAct, applyCorpAction: applyCorpAction,
     canCorpAct: canCorpAct, CORP_ACT_META: CORP_ACT_META, corpLvl: corpLvl,

@@ -219,7 +219,7 @@
   /* ---------------- 对比表 ---------------- */
   U.tableHtml = function (I, ui) {
     var k = (ui && ui.sort) || "gdp", rows = U.filtered(I, ui), o = I.own;
-    var ownRow = { co: { id: "own", name: root.GEO_COUNTRY || "东澜", short: "东澜", cont: "own", tier: "own", flag: ["#8C3A2B", "#E8C56A"] }, c: { gdp: o.gdp, pop: o.pop, g: o.growth * 100, infl: 0, mil: o.mil, tech: o.tech, stability: 90, rel: 100, treaties: {} } };
+    var ownRow = { co: { id: "own", name: root.GEO_COUNTRY || "东澜", short: "东澜", cont: "own", tier: "own", flag: ["#8C3A2B", "#E8C56A"] }, c: { gdp: o.gdp, pop: o.pop, g: (o.growth - ((root.G && root.G.macro && root.G.macro.nation && fin(root.G.macro.nation.inflation, 0)) || 0) / 100) * 100, infl: 0, mil: o.mil, tech: o.tech, stability: 90, rel: 100, treaties: {} } };
     var val = function (r) { var c = r.c; return { gdp: c.gdp, pop: c.pop, pc: c.gdp / c.pop, rel: c.rel, mil: c.mil, tech: c.tech, g: c.g }[k] || 0; };
     var all = rows.map(function (co) { return { co: co, c: I.c[co.id] }; });
     var ownIdx = 0; all.forEach(function (r, i) { if (k === "rel" ? false : val(r) > val(ownRow)) ownIdx = i + 1; });

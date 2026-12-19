@@ -156,6 +156,25 @@ export default async function (page) {
           var html=document.getElementById("app").innerHTML;
           var mk=${JSON.stringify(markers)}[sc];
           if(!(html.length>1200 && html.indexOf(mk)>=0)) screenBad.push(sc+":"+html.length+"/"+mk);
+          /* 0.21.1：国际世界屏点开后，把六个页签逐个点一遍，再点第一张国家卡片进详情——每一步都必须真的换内容 */
+          if(sc==="intl"){
+            var tabs=document.querySelectorAll(".itl-tab");
+            if(tabs.length!==6) screenBad.push("intl:tabs="+tabs.length);
+            var seenTab={};
+            for(var ti=0;ti<tabs.length;ti++){
+              tabs[ti].click();
+              var onN=document.querySelectorAll(".itl-tab.on").length, wrap=document.querySelector(".itl-wrap");
+              var sig=wrap?String(wrap.innerHTML.length)+":"+(document.querySelectorAll(".itl-card").length)+":"+(document.querySelectorAll(".itl-table").length)+":"+(document.querySelectorAll(".itl-org").length)+":"+(document.querySelectorAll(".itl-logrow").length):-1;
+              seenTab[sig]=1;
+              if(onN!==1||!wrap||wrap.innerHTML.length<400) screenBad.push("intl:tab"+ti);
+            }
+            if(Object.keys(seenTab).length<5) screenBad.push("intl:tabs-alike="+Object.keys(seenTab).length);
+            tabs[1].click();
+            var card=document.querySelector(".itl-grid .itl-card");
+            if(!card) screenBad.push("intl:nocard");
+            else { card.click(); if(!document.querySelector(".itl-detail")) screenBad.push("intl:nodetail");
+              else { var x=document.querySelector(".itl-x"); if(x) x.click(); if(document.querySelector(".itl-detail")) screenBad.push("intl:noclose"); } }
+          }
           if(!clickOn("closeScreen()")){ G.screen=null; render(); }
         }
         return {ok:true, key:key, origin:_originPick, year:endYear, month:G.month, ended:ended, steps:stepsDone, guard:guard,

@@ -350,6 +350,9 @@
     var R = mulberry32Factory || rngFrom;
     var provN = 0, entN = 0, taxAll = 0, outAll = 0;
     var TP = transferPlan(W.prov.list, year);
+    /* 全国企业部门的产出增速常态（上年实测，首年按开局口径 8.5%）：
+       企业产出只在「快于全国企业部门」时才给本省 GDP 加分，水平本身不叠成无条件增速（0.21.1） */
+    var entNorm = clamp(fin(W._entNorm, 0.085), -0.3, 0.3), entOutNow = 0, entOutPrev = 0;
     W.prov.list.forEach(function (e) {
       if (e.isNation) return;
       provN++;
@@ -377,6 +380,7 @@
       if (!activeCount) return;
 
       var outputGrowth = prevRev > 0 ? (sumRev - prevRev) / prevRev : 0;
+      entOutNow += sumRev; entOutPrev += prevRev;
       var empRate = prevEmp > 0 ? (sumEmp - prevEmp) / prevEmp : 0;
       var margin = sumRev > 0 ? sumProfit / sumRev : 0;
       var gdp = fin(e.gdp, 0);
@@ -394,8 +398,11 @@
         e.dims.economy = clamp(fin(e.dims.economy, 50) + ecoShift, 18, 90);
         e.dims.finance = clamp(fin(e.dims.finance, 50) + finShift, 18, 90);
       }
-      var gdpBoost = clamp(outputGrowth * 0.2 + margin * 0.015, -0.025, 0.025);
-      if (gdp > 0) e.gdp = Math.round(gdp * (1 + gdpBoost) * 10) / 10;
+      /* 企业 → GDP（0.21.1 改两遍）：这里先记下本省企业产出增速与利润率，等各省都结完，
+         再按「当年全国企业部门的增速」算相对表现落到 GDP（见循环后的第二遍）。
+         基准增速在 rankUpdate 的潜在增速里，这里只记相对表现。 */
+      ledger._og = outputGrowth; ledger._mg = Math.round(margin * 1000) / 1000;
+      ledger.marginPrev = fin(ledger.margin, margin);
 
       ledger.year = year;
       ledger.taxIncome = Math.round(sumTax);
@@ -448,6 +455,17 @@
       ledger.debtInterest = debtInterest;
       taxAll += ledger.taxIncome; outAll += ledger.enterpriseOutput;
     });
+    /* 第二遍：企业产出快于当年全国企业部门 → 本省 GDP 加分；利润率比去年改善 → 小幅加分。
+       用当年全国均值当基准，企业部门整体快慢不再叠成本省的无条件增速。 */
+    var normNow = (entOutPrev > 0 && entOutNow > 0) ? clamp(entOutNow / entOutPrev - 1, -0.3, 0.3) : entNorm;
+    W.prov.list.forEach(function (e) {
+      if (e.isNation || !e.ledger || e.ledger._og === undefined) return;
+      var gb = clamp((e.ledger._og - normNow) * 0.25 + (e.ledger._mg - fin(e.ledger.marginPrev, e.ledger._mg)) * 0.015, -0.03, 0.03);
+      e.ledger.gdpBoostEnt = Math.round(gb * 1000) / 1000;
+      if (e.gdp > 0) e.gdp = Math.round(e.gdp * (1 + gb) * 10) / 10;
+      delete e.ledger._og; delete e.ledger._mg;
+    });
+    W._entNorm = normNow;
     return { provinces: provN, enterprises: entN, tax: taxAll, output: outAll };
   }
 

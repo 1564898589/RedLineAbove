@@ -84,29 +84,16 @@ export default async function (page) {
   /* 6. 模拟：用自动玩家真实推进 20 年（行动 → 月结 → 年结），检验世界引擎与宏观传导 */
   const sim = await page.eval(`(async function () {
     window.__realConfirm = window.confirm; window.confirm = function () { return true; };
-    var I = HX.intl.ensure(G), out = [], bad = [], errs = [], target = G.year + 20, guard = 0, y0 = G.year; G.queue = [];
-    function fillAndSubmitBudget(){ var b=G.budget; if(!b){openBudget();b=G.budget;} BUDGET_ITEMS.forEach(function(it){var cur=b.items[it.k]||0;if(cur<2){try{budAdj(it.k,2-cur);}catch(e){}}}); if(!b.applied)confirmBudget(); closeBudget(); }
-    function drain(){ var n=0; while(G.queue.length&&n<400){ n++; var h=G.queue[0];
-      try{ if(h.tip)closeTip(); else if(h.event)(function(){var h=G.queue[0];if(!h||!h.event)return;var g=choiceGates(h.event),ci=0;for(var i=0;i<h.event.choices.length;i++){if(!g[i]){ci=i;break;}}if(h._done){choose(ci);return;}choose(ci);if(G.queue[0]===h&&h.event&&h._done)choose(ci);})();
-        else if(h.flow){ if(h.flow.done)flowNext(); else flowPick(0); } else if(h.yearReport)confirmYear(); else if(h.endMonthConfirm)confirmEndMonth(true); else if(h.personResult)closePersonResult(); else G.queue.shift(); }
-      catch(e){ errs.push('queue:'+e.message); G.queue.shift(); } } }
-    while (G.year < target && guard < 12000) { guard++;
-      if (G.ended) break;
-      try {
-        if (G.screen === 'election') { if (G.elect && G.elect.st) { if (G.elect.st.phase === 'campaign') { if (G.elect.st.result) electFinish(); else electVote(); } else electFinish(); } else { G.screen = null; render(); } continue; }
-        if (G.screen === 'budget') { if (!G.budget) openBudget(); fillAndSubmitBudget(); continue; }
-        if (G.screen) { closeScreen(); continue; }
-        if (G.queue.length) { drain(); continue; }
-        G.energy = 100;
-        if (G.pendingBudget && G.month === 1) { fillAndSubmitBudget(); continue; }
-        var tt = curTimeType(), pool = ACTIONS.filter(function (a) { return tt === 'night' ? a.time === 'night' : (a.time === 'day' || a.time === 'frag'); });
-        var a = pool.filter(function (x) { return canDo(x) && !(x.hp < 0 && G.stats.health < 70); })[0] || pool.filter(canDo)[0] || pool[0];
-        perform(a.key);
-      } catch (e) { errs.push('loop:' + e.message); break; }
-      if (guard % 60 === 0) await new Promise(function (r) { setTimeout(r, 0); });
-    }
-    window.confirm = window.__realConfirm;
-    try { G.queue = []; drain(); } catch (e) { }
+    var I = HX.intl.ensure(G), bad = [], errs = [], y0 = G.year;
+    G.queue = []; G.screen = null; G.ended = null;
+    /* 0.21.1 起交给内置模拟台（「按部就班」打法）推进。原先这里是脚本自己写的循环：每月点第一个能点的行动、
+       事件卡取第一个可选项——科员连着两年不称职要辞退（0.21.1 规则），那种打法第 9 年就被清退，20 年跑不满。
+       模拟台同样走真实的行动 → 月结 → 年结，只是选行动与选项时按打法权重来；不渲染、不写档，跑完装回。 */
+    var _r = window.render, _s = window.save, rep;
+    window.render = function () { }; window.save = function () { };
+    try { rep = simRunYears(20, { persona: "steady" }); } finally { window.render = _r; window.save = _s; window.confirm = window.__realConfirm; }
+    if (rep.stopped) errs.push('stopped:' + rep.at);
+    if (rep.ended) errs.push('ended:' + rep.ended);
     for (var y = y0; y < G.year; y++) {
       var c = I.climate;
       ['oil','food','fx','tension','gTrade'].forEach(function(k){ if(!isFinite(I.w[k])) bad.push('w.'+k); });
@@ -120,7 +107,7 @@ export default async function (page) {
     var intlNews = (G.news.items || []).filter(function (n) { return n.eventKey && n.eventKey.indexOf('intl:') === 0; }).length;
     var provRows = G.juris.prov.list.filter(function (r) { return !r.isNation; });
     var gdpNow = provRows.reduce(function (a, r) { return a + r.gdp; }, 0), macroN = (G.macro && G.macro.nation) || {};
-    return { years: G.year - y0, guard: guard, ended: G.ended ? String(G.ended).slice(0, 30) : null, rank: G.rank, errs: errs, bad: bad, self: f, chron: chron,
+    return { years: G.year - y0, guard: rep.guard, ended: G.ended ? String(G.ended).slice(0, 30) : null, rank: G.rank, errs: errs, bad: bad, self: f, chron: chron,
       led: { extDemand: led.extDemand, extEnergy: led.extEnergy, extNet: led.extNet }, kinds: Object.keys(cats).length, kindCount: cats, intlNews: intlNews,
       gdp: Math.round(gdpNow), infl: macroN.inflation, unemp: macroN.unemployment, climate: I.climate };
   })()`);

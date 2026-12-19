@@ -917,6 +917,7 @@
   /* ============================================================
      八、年度推进（幂等：每年只结算一次）
      ============================================================ */
+  var POL_GDP_CAP = 0.008;
   function applyPolicyEffect(G, p, row, mult) {
     var eff = p.effect || {}, rd = row.dims || (row.dims = {});
     DIMS.forEach(function (k) {
@@ -925,7 +926,15 @@
       var imp = (isNegDim(k) ? -v : v) * mult;
       rd[k] = clamp(fin(rd[k], 50) + imp, 18, 90);
     });
-    if (eff.gdpPct) row.gdp = Math.round(clamp(fin(row.gdp, 0) * (1 + eff.gdpPct * mult), 0, 1e9) * 10) / 10;
+    if (eff.gdpPct) {
+      /* 同一地区同一年，所有在施政策的 GDP 额外增速合计封顶 0.8%（0.21.1）：
+         单项政策照常有用，头三项基本足额，再往上边际递减——不至于每多推一项就永久多涨一截，
+         三十多年后本国占世界的比例被政策一项项顶到四分之一。 */
+      var stG = (row._polG && row._polG.y === G.year) ? row._polG : (row._polG = { y: G.year, v: 0 });
+      var useG = Math.max(0, Math.min(eff.gdpPct * mult, POL_GDP_CAP - stG.v));
+      stG.v += useG;
+      if (useG > 0) row.gdp = Math.round(clamp(fin(row.gdp, 0) * (1 + useG), 0, 1e9) * 10) / 10;
+    }
     if (eff.popPct) row.pop = Math.round(clamp(fin(row.pop, 0) * (1 + eff.popPct * mult), 0, 1e9) * 10) / 10;
     if (eff.debtReduce) {
       var L = row.ledger || (row.ledger = {});
@@ -950,6 +959,7 @@
     var term = P.terms[P.terms.length - 1];
     var rs = rows(G);
     if (!term || !rs.length) { P.lastYear = G.year; return; }
+    rs.forEach(function (row) { delete row._polG; });   /* 政策 GDP 增速的本年累计（见 applyPolicyEffect），年初清零、不入长期状态 */
     var evEvery = every();
     var doneYears = clamp(G.year - fin(term.entryYear, term.startYear), 0, evEvery);
     var events = [];

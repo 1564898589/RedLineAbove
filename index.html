@@ -6674,7 +6674,10 @@ var BAL={
      副国级往上的几场大会表决、正国级的权力台、修宪与一肩挑，玩家一辈子都碰不到。
      "越往上越难"这一头，往后交给提名概率、同批竞争分和大会投票去表达。 */
   promoApprFloor:function(rank){return Math.min(46+rank*3.0,70);},
-  promoTrustFloor:function(rank){return 46+rank*1.2;},
+  /* 上级信任门槛（0.21.1 调数体检）：基层那几级降到 36 起，逐级 +2，到部约与原来持平（正国级 62）。
+     原式 46 起、每级 +1.2：事件卡里用上级信任换政绩与口碑的选项很多（一年十几次、每次 -2 左右），
+     只埋头办事、不常汇报的打法信任常年在 20-35，连第一步都迈不出去，十八年后直接「平调多年」。 */
+  promoTrustFloor:function(rank){return 36+rank*2.0;},
   promoIntegFloor:function(rank){return 44+rank*1.4;},
   promoChance:0.70,
   demoteAppr:42,
@@ -26501,7 +26504,15 @@ var SIM_PERSONAS={
       invest:2,enterprise:1.6,visit:2,petition:1,family:1.4,rest:1.4,banquet:0.4,inspect:1.8,overtime:2},
     chW:{achievement:2,trust:1.8,competence:1.4,economy:1.2,popularity:1,integrity:1.2,
       discipline:-4,audit:-3.4,debt:-1.6,sentiment:-1,petition:-1},
-    riskTol:0.3}
+    riskTol:0.3},
+  /* 正常经营（0.21.1 体检用）：手头的活照做、定期向上汇报、不沾风险——
+     介于「只埋头办文」(balanced) 与「稳步登顶」(climber) 之间，当「普通玩家的正常打法」这把尺 */
+  steady:{label:"按部就班",
+    actW:{desk:2.4,study:2.2,reportup:2.4,meeting:2.2,research:2,coordinate:1.8,convene:2,petition:1,inspect:1.2,
+      family:1.2,rest:1.2,overtime:1.4,banquet:0.6,invest:1,enterprise:1.2,visit:1.2},
+    chW:{trust:1.4,achievement:1.2,competence:1,integrity:0.8,popularity:0.8,family:0.5,health:0.5,
+      discipline:-2.4,audit:-2,debt:-1.2,petition:-1,sentiment:-1},
+    riskTol:0.25}
 };
 /* 行动 key 的兜底匹配：职级专属行动（ta_/te_/mk_）没有逐条权重，
    按"越贴合当前层级的行动越该做"给一个基础分即可。 */
@@ -31494,7 +31505,7 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
     porPick:(typeof _porPick!=="undefined"&&_porPick)?_porPick:null,
     /* 开局选中的那条属地链；老档没有这一格，读进来按 WORLD 现名兜底（见 startPlace） */
     place:psel,
-    rank:0, age:bgR?bgR.age:origin.age, year:1, month:1, tenure:0, terms:0,
+    rank:0, age:bgR?bgR.age:origin.age, startAge:bgR?bgR.age:origin.age, year:1, month:1, tenure:0, terms:0,
     /* 这一局的开局年：入局挑的那一代的头一年（见 _p17 的时代表）。
        日历上别处一律走 absYear()/absYearOf() 读它，不许再就近加 2000。
        旧档没有这一格 → 补 START_YEAR，读进来的老局照旧落在第一代，一年都不差。 */
@@ -32917,6 +32928,7 @@ function confirmYear(){
   if(!head)return;
   var d=head.decision;
   G.tenure++;
+  if(d.action!=="fire")G.fireStreak=0;
   /* 近三年这一层（见 _p29l）：年报只是预告，点下"知道"的这一刻才落档。
      影响期在落档之后、分支之前消耗 —— 反过来写，今年刚挨的那一下会被当场烧掉一次，
      等于罚了个空。 */
@@ -32952,7 +32964,12 @@ function confirmYear(){
     G.stats.trust=clamp(G.stats.trust-12,0,100);
     trMark("punish");
     if(G.hidden.discipline>84){endGame("fall",d.reason);return;}
-    pushLog("年度考核：受到组织处理","bad");
+    /* 0.21.1 数值体检：科员没有级可降。原先这里只记一笔「受到组织处理」，第二年照旧、
+       第十五年还照旧，直到十八年平调才收场。现在与降级同一把尺：连着两年不称职，按规定辞退。 */
+    G.fireStreak=(G.fireStreak||0)+1;
+    if(G.fireStreak>=2){endGame("demote","连续两年年度考核不称职，按规定予以辞退。");return;}
+    pushLog("年度考核：受到组织处理——再有一年不称职，按规定辞退","bad");
+    toast("受到组织处理：再有一年不称职将按规定辞退");
   }else{
     if(d.meritSave){
       /* 抵掉这一次降职：账扣在这里，改口在 planDecision 已经写在决策上了 */
@@ -33065,6 +33082,11 @@ function ratingOf(a){return a>=80?"优秀":a>=66?"称职":a>=50?"基本称职":"
    现实里绝大多数干部，就是安安静静地停在某一级上的。 */
 function promoAgeCapFor(rank,appr){
   var cap=(BAL.promoAgeCap&&BAL.promoAgeCap[rank]!==undefined)?BAL.promoAgeCap[rank]:99;
+  /* 0.21.1 数值体检：起步晚的人，第一格的年龄线跟着报到年龄后移。
+     老乡镇 33 岁报到、原线 35 岁，年度考核只轮得上一次，掷不过就从此「已过晋升年龄上限」，
+     哪怕信任 79、考核 67 也一辈子停在科员。现在谁都至少有三次机会。
+     旧存档没有 startAge，用「现在的岁数 − 已过年数」倒推。 */
+  if(rank===0&&G){var _sa=fin(G.startAge,0);if(!(_sa>0))_sa=G.age-Math.max(0,fin(G.year,1)-1);if(_sa+4>cap)cap=_sa+4;}
   if(appr>=BAL.promoBreakB)cap+=BAL.promoAgeRelax;  /* 特别优秀的，可以放宽两年 */
   return cap;
 }
@@ -36769,8 +36791,11 @@ function econGrowth(e,r,pcMean){
      于是选海岛省会让榜上十个省一起提速，跟注释说的恰好相反。 */
   var pc=(e.pop>0?e.gdp/e.pop:0);
   var gap=(pcMean>0&&pc>0)?(pcMean/pc):1;
-  var catchUp=1+(clamp(gap,0.6,1.6)-1)*0.42;
-  return (0.026+(eco-50)*0.00052+r.range(-55,95)/10000)*catchUp;
+  var catchUp=1+(clamp(gap,0.75,1.3)-1)*0.5;
+  /* 基准增速（0.21.1）：全国潜在增速（现价口径＝实际 × 物价，见 HX.macro.potential），
+     随不变价人均收入向前沿收敛而回落；本辖区只在活力与追赶项上加减。 */
+  var pot=((typeof HX!=="undefined")&&HX.macro&&HX.macro.potential)?HX.macro.potential(G).nom:8.5;
+  return clamp((pot/100+(eco-50)*0.00010+r.range(-40,40)/10000)*catchUp,0,0.2);
 }
 /* 榜上的主官不能一退到底。
    chiefId 从前只在建榜时写一次，以后没人改：跑到第二十年，整张榜上
@@ -43366,6 +43391,9 @@ var SAVE_DEFAULTS={
   news:null, intl:null, hh:null, live:null, entConfirm:null, pmConfirm:null,
   /* 计数与状态位 */
   stall:0, demoteCount:0, flatCount:0, lowFamilyStreak:0, monthHeavy:0,
+  /* 0.21.1：报到年龄（开局记下；旧档补 0，用「现在的岁数 − 已过年数」倒推，见 promoAgeCapFor）
+     与科员「连着两年不称职」的计数（见 confirmYear 的 fire 分支）。 */
+  startAge:0, fireStreak:0,
   /* 历年考核优秀攒下的底子（见 _p8 的 confirmYear）：一年最多记一回，攒到三回。
      旧档没有这一格补 0 —— 别补 1，凭空替人在组织上存了一笔成绩。 */
   merit:0,
@@ -44162,11 +44190,32 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.21.0";
+var GAME_VERSION="0.21.1";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.21.1",date:"2026-12-20",name:"数值体检",
+   lead:"这一版不添新屏，专门给数字做了一次体检：七种打法、六种出身、八十四段各走四十年的仕途摆在一起，看物价、债务、人口、世界格局和升迁节奏会不会在二三十年后走形。查出四处走形——物价二十年翻三倍、经济增速层层叠加、基层那几步迈不出去、踩了红线却在「组织处理」里空转十几年——都改在算式和规则里，改完再跑一遍同样的八十四段仕途作证。",
+   groups:[
+    {kind:"new",items:[
+      "数值与难度体检探针（可随时重跑）：借游戏自带的模拟台，一次跑完 7 种打法 × 6 种出身 × 2 个种子共 84 段仕途，每段 40 年。逐年核对省份账本、全国宏观、33 国世界与个人八项属性：无 NaN、无负值、无卡死。结果：通胀 1.7%–4.2%（中位 3.5%），四十年物价涨到 4 倍；失业 3.2%–4.9%；各省债务不超过年收入的 1.8 倍；本国占世界经济一成到一成七；没有一国独大，也没有一国崩盘。",
+      "结局可达性探针（可随时重跑）：25 种结局逐个走游戏里真实的触发路径——年结终局判定、去留安排、清算分支、到龄改道——全部落到对应的那一格；顺带跑了自带的五项终局自检。",
+      "模拟台新增「按部就班」打法：手头的活照做、定期向上汇报、不沾风险，当普通玩家正常经营的那把尺。"
+    ]},
+    {kind:"tune",items:[
+      "物价：通胀目标改为「预期惯性 + 失业率偏离 + 财政缺口 + 景气过热 + 输入性成本」。原先把名义产出与工资增速整项算成通胀，二十年物价翻到三倍；现在正常年份 2%–4%，能源粮食冲击与赤字年份才抬头。失业率基准按同一口径调到 4%–5%。",
+      "增速：经济总量明确为现价口径，名义增速 = 潜在增速（实际 × 物价）+ 相对表现与需求偏离。潜在增速随不变价人均收入向前沿靠拢而回落：开局实际约 5%，二十年后约 3%，到了前沿约 2%。企业产出只在快于当年全国企业部门时才给本省加分；投资率、消费率相对本国常态的偏离才是加减分，水平本身不再叠成无条件增速。",
+      "政策：同一地区同一年所有在施政策的 GDP 额外增速合计封顶 0.8%——单项政策照常有用，叠起来不再一年一年顶到本国占世界四分之一。",
+      "升迁门槛：上级信任门槛基层几级降到 36 起、逐级 +2，到部级与原来持平。原先 46 起：事件卡里拿信任换政绩与口碑的选项很多，只埋头办事的打法信任常年在 20–35，连第一步都迈不出去。现在同一种打法多数能走到县处级以上；按部就班、常汇报的打法最高职级中位到部长一级，十二段里有十一段走到省部级；稳步登顶的打法十二段里有六段走到正国级以上，乡镇出身走到最高一格，农家出身走到总理。年报的晋升评估卡在信任不够时多一句话，写明信任靠什么攒。",
+      "起步晚的年龄线：第一格的晋升年龄线随报到年龄后移。老乡镇 33 岁报到、原线 35 岁，年度考核只轮得上一次，掷不过就一辈子停在科员；现在谁都至少轮得上三次。",
+      "辞退：科员没有级可降。原先连年考核不称职只记一笔「受到组织处理」，照旧留任；现在与降级同一把尺——连着两年不称职，按规定辞退。"
+    ]},
+    {kind:"fix",items:[
+      "外资来源改为本作世界口径（沧澜、银杉、艾瑟兰、维朗、曦和、洛迦、北原），不再出现现实地名。",
+      "对比表里本国行的增速按实际口径显示（名义增速扣除物价），与各国同一把尺。"
+    ]}
+   ]},
   {v:"0.21.0",date:"2026-12-20",name:"世界扩容",
    lead:"这一版把外面的世界从一个布景，扩成了会自己往前走的世界：五个大洲、三十三个各有盘算的国家、五个国际组织，每年按各自的国情与恩怨往前走一段；它们的好与坏，会顺着贸易、能源、投资和战争，传到你管的省份、企业和物价上。",
    groups:[
@@ -52129,6 +52178,7 @@ function promoAuditHtml(head){
     /* 门槛齐了才轮到这一格：桌上那几个具名的人谁开了口。前面几行说的是"够不够格"，
        这一行说的是"今年有没有人替你说话"——同一张纸上两件事，缺一个都读不出为什么。 */
     +(d.voice?('<div class="pa-note">会上：'+esc(voiceLine(d.voice))+'</div>'):"")
+    +(G.stats.trust<au.trustFloor?'<div class="pa-note">信任靠平时积攒：常向上汇报；拿信任去换政绩和口碑的选项，账都记在这一行。</div>':"")
     +'<div class="pa-note">年龄和人脉不是硬门槛，只决定“同样分数下谁先上”。</div>';
   var ttl=(d.action==="promote"||d.action==="elect")
     ? "晋升评估 · 拟任「"+esc(d.toTitle||"")+"」" : "晋升评估 · 本轮未获提拔";
@@ -84737,6 +84787,9 @@ var HX_GD = (function () {
     var R = mulberry32Factory || rngFrom;
     var provN = 0, entN = 0, taxAll = 0, outAll = 0;
     var TP = transferPlan(W.prov.list, year);
+    /* 全国企业部门的产出增速常态（上年实测，首年按开局口径 8.5%）：
+       企业产出只在「快于全国企业部门」时才给本省 GDP 加分，水平本身不叠成无条件增速（0.21.1） */
+    var entNorm = clamp(fin(W._entNorm, 0.085), -0.3, 0.3), entOutNow = 0, entOutPrev = 0;
     W.prov.list.forEach(function (e) {
       if (e.isNation) return;
       provN++;
@@ -84764,6 +84817,7 @@ var HX_GD = (function () {
       if (!activeCount) return;
 
       var outputGrowth = prevRev > 0 ? (sumRev - prevRev) / prevRev : 0;
+      entOutNow += sumRev; entOutPrev += prevRev;
       var empRate = prevEmp > 0 ? (sumEmp - prevEmp) / prevEmp : 0;
       var margin = sumRev > 0 ? sumProfit / sumRev : 0;
       var gdp = fin(e.gdp, 0);
@@ -84781,8 +84835,11 @@ var HX_GD = (function () {
         e.dims.economy = clamp(fin(e.dims.economy, 50) + ecoShift, 18, 90);
         e.dims.finance = clamp(fin(e.dims.finance, 50) + finShift, 18, 90);
       }
-      var gdpBoost = clamp(outputGrowth * 0.2 + margin * 0.015, -0.025, 0.025);
-      if (gdp > 0) e.gdp = Math.round(gdp * (1 + gdpBoost) * 10) / 10;
+      /* 企业 → GDP（0.21.1 改两遍）：这里先记下本省企业产出增速与利润率，等各省都结完，
+         再按「当年全国企业部门的增速」算相对表现落到 GDP（见循环后的第二遍）。
+         基准增速在 rankUpdate 的潜在增速里，这里只记相对表现。 */
+      ledger._og = outputGrowth; ledger._mg = Math.round(margin * 1000) / 1000;
+      ledger.marginPrev = fin(ledger.margin, margin);
 
       ledger.year = year;
       ledger.taxIncome = Math.round(sumTax);
@@ -84835,6 +84892,17 @@ var HX_GD = (function () {
       ledger.debtInterest = debtInterest;
       taxAll += ledger.taxIncome; outAll += ledger.enterpriseOutput;
     });
+    /* 第二遍：企业产出快于当年全国企业部门 → 本省 GDP 加分；利润率比去年改善 → 小幅加分。
+       用当年全国均值当基准，企业部门整体快慢不再叠成本省的无条件增速。 */
+    var normNow = (entOutPrev > 0 && entOutNow > 0) ? clamp(entOutNow / entOutPrev - 1, -0.3, 0.3) : entNorm;
+    W.prov.list.forEach(function (e) {
+      if (e.isNation || !e.ledger || e.ledger._og === undefined) return;
+      var gb = clamp((e.ledger._og - normNow) * 0.25 + (e.ledger._mg - fin(e.ledger.marginPrev, e.ledger._mg)) * 0.015, -0.03, 0.03);
+      e.ledger.gdpBoostEnt = Math.round(gb * 1000) / 1000;
+      if (e.gdp > 0) e.gdp = Math.round(e.gdp * (1 + gb) * 10) / 10;
+      delete e.ledger._og; delete e.ledger._mg;
+    });
+    W._entNorm = normNow;
     return { provinces: provN, enterprises: entN, tax: taxAll, output: outAll };
   }
 
@@ -85804,6 +85872,7 @@ var HX_GD = (function () {
   /* ============================================================
      八、年度推进（幂等：每年只结算一次）
      ============================================================ */
+  var POL_GDP_CAP = 0.008;
   function applyPolicyEffect(G, p, row, mult) {
     var eff = p.effect || {}, rd = row.dims || (row.dims = {});
     DIMS.forEach(function (k) {
@@ -85812,7 +85881,15 @@ var HX_GD = (function () {
       var imp = (isNegDim(k) ? -v : v) * mult;
       rd[k] = clamp(fin(rd[k], 50) + imp, 18, 90);
     });
-    if (eff.gdpPct) row.gdp = Math.round(clamp(fin(row.gdp, 0) * (1 + eff.gdpPct * mult), 0, 1e9) * 10) / 10;
+    if (eff.gdpPct) {
+      /* 同一地区同一年，所有在施政策的 GDP 额外增速合计封顶 0.8%（0.21.1）：
+         单项政策照常有用，头三项基本足额，再往上边际递减——不至于每多推一项就永久多涨一截，
+         三十多年后本国占世界的比例被政策一项项顶到四分之一。 */
+      var stG = (row._polG && row._polG.y === G.year) ? row._polG : (row._polG = { y: G.year, v: 0 });
+      var useG = Math.max(0, Math.min(eff.gdpPct * mult, POL_GDP_CAP - stG.v));
+      stG.v += useG;
+      if (useG > 0) row.gdp = Math.round(clamp(fin(row.gdp, 0) * (1 + useG), 0, 1e9) * 10) / 10;
+    }
     if (eff.popPct) row.pop = Math.round(clamp(fin(row.pop, 0) * (1 + eff.popPct * mult), 0, 1e9) * 10) / 10;
     if (eff.debtReduce) {
       var L = row.ledger || (row.ledger = {});
@@ -85837,6 +85914,7 @@ var HX_GD = (function () {
     var term = P.terms[P.terms.length - 1];
     var rs = rows(G);
     if (!term || !rs.length) { P.lastYear = G.year; return; }
+    rs.forEach(function (row) { delete row._polG; });   /* 政策 GDP 增速的本年累计（见 applyPolicyEffect），年初清零、不入长期状态 */
     var evEvery = every();
     var doneYears = clamp(G.year - fin(term.entryYear, term.startYear), 0, evEvery);
     var events = [];
@@ -87300,7 +87378,8 @@ var HX_GD = (function () {
     for (var i = 0; i < rs.length; i++) if (rs[i].k === k) return rs[i].coastal ? 1 : 0;
     return 0;
   }
-  var FDI_SRC = ["港资", "新资", "欧资", "美资", "日资", "韩资", "澳资"];
+  /* 外资来源（0.21.1 改架空口径）：对应世界里的七个主要经济体，不再用现实地名。顺序与旧表一致，哈希取值不变 */
+  var FDI_SRC = ["沧澜资", "银杉资", "艾瑟兰资", "维朗资", "曦和资", "洛迦资", "北原资"];
   var PM_A = ["华辰", "远洋", "金石", "绿洲", "星桥", "瑞丰", "天成", "启明", "云谷", "海拓", "恒信", "中科", "博雅", "联创"];
   var PM_B = ["智造", "储能", "半导体", "生物医药", "现代物流", "数字文旅", "精密装备", "新材料", "绿色食品", "跨境电商", "通用航空", "工业软件"];
 
@@ -87905,6 +87984,28 @@ var HX_GD = (function () {
   }
 
   /* 外部气候：只认当年由 HX.intlSim 折算出来的那一份（外需 / 关税 / 协定 / 制裁 / 能源粮价 / 汇率 / 外资 / 信心） */
+  /* 潜在增速（0.21.1）：人均产出离前沿越远，追赶越快；到了前沿只剩前沿自己的速度。
+     前沿取本作世界里的高收入国（开局现价人均约 30 万，实际年增 2%）。人均用不变价（扣 CPI）比，
+     通胀泡不掉「差距」。名义增速 = 实际 × 物价：与各国现价口径、本省账本的现价口径一致。
+     这里给的是「净基准」：在施政策、投资消费偏离、资源与交通红利是各地按治理水平另外拿到的
+     加成（正常经营一年合计约 2.5 个百分点，见 econGrowth / policy / macro），所以净基准要把它扣掉——
+     开局不变价人均 7.75 万时净基准约 2.3%，加上加成实际增速约 4.5%–5.5%；
+     到了前沿净基准 −0.5%，加成照拿，实际增速约 2%，正好是前沿自己的速度。 */
+  var FRONTIER_PC = 30, FRONTIER_G = -0.5, CONV_W = 2.1;
+  function potential(G) {
+    var M = ensure(G);
+    if (!G) return { real: 2.3, nom: 2.3, infl: 0, pc: 0, frontier: FRONTIER_PC, gap: 1.35 };
+    var gdp = 0, pop = 0;
+    provRows(G).forEach(function (r) { gdp += fin(r.gdp, 0); pop += fin(r.pop, 0); });
+    var n = M.nation || {}, cpi = fin(n.cpi, 100) || 100;
+    var pc = pop > 0 ? gdp / pop / (cpi / 100) : 0;
+    var t = Math.max(0, fin(G.year, 1) - 1);
+    var frontier = FRONTIER_PC * Math.pow(1 + FRONTIER_G / 100, t);
+    var gap = pc > 0.05 ? Math.log(frontier / pc) : 1.35;
+    var real = clamp(FRONTIER_G + CONV_W * gap, -1, 6);
+    var infl = clamp(fin(n.inflation, 3), -2, 25);
+    return { real: r1(real), nom: r1((1 + real / 100) * (1 + infl / 100) * 100 - 100), infl: infl, pc: r1(pc), frontier: r1(frontier), gap: r2(gap) };
+  }
   function extClimate(G) {
     try {
       var I = G && G.intl;
@@ -87976,8 +88077,10 @@ var HX_GD = (function () {
       var defRatio = 0;
       if (fin(led.revenue, 0) > 0 && fin(led.balance, 0) < 0) defRatio = clamp(-fin(led.balance, 0) / led.revenue, 0, 1);
 
-      /* 1) CPI 与通胀：工资、产出、财政缺口推动，平滑惯性 */
-      var targetInf = 1.7 + outG * 22 + wageG * 26 + defRatio * 2.2 + (econ - 50) * 0.012 + extInfl + (r() - 0.5) * 0.7;
+      /* 1) CPI 与通胀（0.21.1 改口径）：预期惯性 + 菲利普斯（失业低于 5.5% 抬物价、高于则压）
+         + 财政缺口 + 景气过热 + 输入性成本。原先把名义产出与工资增速整项加进来（9% × 0.22 + 9% × 0.26），
+         等于把实际增长也当成通胀，二十年全国物价涨到 3 倍。 */
+      var targetInf = 1.8 + clamp(5.5 - fin(prev.unemployment, 5), -4, 4) * 0.25 + clamp(outG, 0, 0.2) * 6 + defRatio * 2.2 + (econ - 50) * 0.012 + extInfl + (r() - 0.5) * 0.7;
       var inflation = r2(clamp(fin(prev.inflation, 1.8) * 0.5 + targetInf * 0.5, -1.5, 12));
       var cpi = r2(fin(prev.cpi, 100) * (1 + inflation / 100));
       var realIncome = Math.round(payroll / (cpi / 100));
@@ -88014,7 +88117,7 @@ var HX_GD = (function () {
       var empRate = clamp(jobsYoY / Math.max(1, empNow - jobsYoY), -0.2, 0.2);
       var closed = fin(led.closed, 0), aliveN = Math.max(1, fin(led.alive, 0) + closed);
       var bRate = clamp(closed / aliveN, 0, 0.5);
-      var uTarget = 5.1 + (50 - econ) * 0.055 + (inflation - 2) * 0.45 + bRate * 16 - empRate * 20 - outG * 9 - (ext ? ext.demand * 0.08 * extOpen : 0) + (r() - 0.5) * 0.5;
+      var uTarget = 6.8 + (50 - econ) * 0.055 + (inflation - 2) * 0.45 + bRate * 16 - empRate * 20 - outG * 9 - (ext ? ext.demand * 0.08 * extOpen : 0) + (r() - 0.5) * 0.5;
       var u = r2(clamp(prevU * 0.74 + uTarget * 0.26, 2.0, 16));
       var lfr = clamp(fin(prev.laborForceRate, 58) + (r() - 0.5) * 0.6, 50, 68);
       var labor = Math.round(pop * lfr / 100);
@@ -88035,7 +88138,8 @@ var HX_GD = (function () {
       var tradeBalance = exports - imports;
       var invRate = r3(inv / gWan), consRate = r3(cons / gWan);
       var tradeBoost = clamp(tradeBalance / gWan * 0.15, -0.012, 0.012);
-      var adjBase = clamp((invRate - 0.38) * 0.10 + (consRate - 0.55) * 0.06 + tradeBoost, -0.012, 0.012);
+      /* 需求偏离：投资率、消费率相对本国常态（0.47 / 0.55）的高低才是加减分——水平本身不另算一层无条件增速 */
+      var adjBase = clamp((invRate - 0.47) * 0.10 + (consRate - 0.55) * 0.06 + tradeBoost, -0.012, 0.012);
       /* 外部净影响（协定收益 + 外需 − 制裁/战事拖累）按本省外向度打折后进入增速，上下限 ±3% */
       var extG = ext ? ext.net / 100 * extOpen * 0.6 : 0;
       var growthAdj = clamp(adjBase + extG, -0.03, 0.03);
@@ -88050,6 +88154,7 @@ var HX_GD = (function () {
       }
 
       var ss = supplyStat[e.name] || { links: 0, disrupted: 0 };
+      led.growthAdj = Math.round(growthAdj * 1000) / 1000;
       led.cpi = cpi; led.inflation = inflation; led.realIncome = realIncome; led.realIncomeYoY = realIncomeYoY;
       led.unemployment = u; led.laborForceRate = lfr; led.employed = employed; led.unemployed = unemployed;
       led.exports = exports; led.imports = imports; led.tradeBalance = tradeBalance;
@@ -88245,7 +88350,7 @@ var HX_GD = (function () {
   }
 
   var API = {
-    ensure: ensure, yearTick: yearTick, ensureSupply: ensureSupply, evalSupply: evalSupply, extClimate: extClimate,
+    ensure: ensure, yearTick: yearTick, ensureSupply: ensureSupply, evalSupply: evalSupply, extClimate: extClimate, potential: potential,
     findEnterprise: findEnterprise, exportShareOf: exportShareOf,
     corpAct: corpAct, applyCorpAction: applyCorpAction,
     canCorpAct: canCorpAct, CORP_ACT_META: CORP_ACT_META, corpLvl: corpLvl,
@@ -96331,7 +96436,7 @@ var HX_GD = (function () {
   /* ---------------- 对比表 ---------------- */
   U.tableHtml = function (I, ui) {
     var k = (ui && ui.sort) || "gdp", rows = U.filtered(I, ui), o = I.own;
-    var ownRow = { co: { id: "own", name: root.GEO_COUNTRY || "东澜", short: "东澜", cont: "own", tier: "own", flag: ["#8C3A2B", "#E8C56A"] }, c: { gdp: o.gdp, pop: o.pop, g: o.growth * 100, infl: 0, mil: o.mil, tech: o.tech, stability: 90, rel: 100, treaties: {} } };
+    var ownRow = { co: { id: "own", name: root.GEO_COUNTRY || "东澜", short: "东澜", cont: "own", tier: "own", flag: ["#8C3A2B", "#E8C56A"] }, c: { gdp: o.gdp, pop: o.pop, g: (o.growth - ((root.G && root.G.macro && root.G.macro.nation && fin(root.G.macro.nation.inflation, 0)) || 0) / 100) * 100, infl: 0, mil: o.mil, tech: o.tech, stability: 90, rel: 100, treaties: {} } };
     var val = function (r) { var c = r.c; return { gdp: c.gdp, pop: c.pop, pc: c.gdp / c.pop, rel: c.rel, mil: c.mil, tech: c.tech, g: c.g }[k] || 0; };
     var all = rows.map(function (co) { return { co: co, c: I.c[co.id] }; });
     var ownIdx = 0; all.forEach(function (r, i) { if (k === "rel" ? false : val(r) > val(ownRow)) ownIdx = i + 1; });

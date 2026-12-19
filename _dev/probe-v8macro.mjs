@@ -88,6 +88,9 @@ export default async function (page) {
     sup);
 
   // 4) 企业涉外四种行为（人工操作 + 字段/台账/行为记录）
+  //    这四项与招商线索按设计有职权门槛（引进外资／合资需地市级，并购／撤资需省级，见 CORP_ACT_META）：
+  //    开局是科员，直接测必然被挡。第 4–8 段按省级职权测，第 9 段存档往返前还原成开局职级。
+  await page.eval("(function(){window.__rk0=G.rank;G.rank=7;return G.rank;})()");
   const corp = await page.eval(`(function(){
     var row=G.juris.prov.list.filter(function(x){return !x.isNation&&x.name===WORLD.province;})[0];
     var alive=row.enterprises.filter(function(e){return e.status==='active';});
@@ -118,22 +121,25 @@ export default async function (page) {
     corp.views.fdi >= 1 && corp.views.jv >= 1 && corp.views.mna >= 1 && corp.views.divest >= 1 && corp.self.length === 0, corp);
 
   // 5) 招商全流程：线索→洽谈→签约→落地→达产→退出（逐步操作，落地真实企业）
+  //    新增线索要精力、一个月只许一条、推进也是一月一步：上面几年账本是在同一个月里反复结的，
+  //    年结自动落下的那条线索还占着「本月」。这里挪到下一个月、补满精力再测；每推进一步也换到下个月。
+  await page.eval("(function(){G.month++;G.energy=100;return G.month;})()");
   const promo = await page.eval(`(function(){
-    var it=HX.macro.addLead(G,{});
+    var it=HX.macro.addLead(G,{}); function adv(){G.month++;G.energy=100;return HX.macro.advancePromote(G,it.id,{});}
     var seq=[it.stage];
     var steps=[];
     for(var i=0;i<5;i++){
-      var res=HX.macro.advancePromote(G,it.id,{});
+      var res=adv();
       steps.push({ok:res.ok,stage:it.stage,msg:res.msg});
       if(it.stage==='talk' && res.ok){
         // 如果签约随机没过，重试一次（确定性）
       }
     }
     // 若签约首轮未过，补一次
-    if(it.stage==='talk'){ var rr=HX.macro.advancePromote(G,it.id,{}); steps.push({ok:rr.ok,stage:it.stage,msg:rr.msg}); }
-    if(it.stage==='talk'){ var rr2=HX.macro.advancePromote(G,it.id,{}); steps.push({ok:rr2.ok,stage:it.stage,msg:rr2.msg}); }
+    if(it.stage==='talk'){ var rr=adv(); steps.push({ok:rr.ok,stage:it.stage,msg:rr.msg}); }
+    if(it.stage==='talk'){ var rr2=adv(); steps.push({ok:rr2.ok,stage:it.stage,msg:rr2.msg}); }
     for(var j=0;j<5 && it.stage!=='exit';j++){
-      var r2=HX.macro.advancePromote(G,it.id,{});
+      var r2=adv();
       steps.push({ok:r2.ok,stage:it.stage,msg:r2.msg});
     }
     var ent=it.entId?HX.macro.findEnterprise(G,it.entId):null;
@@ -150,9 +156,11 @@ export default async function (page) {
     { seq: stSeq, steps: promo.steps, ent: promo.entName, entStage: promo.entStage });
 
   // 6) 招商谈判三步式剧本联动：绑定线索→走完 nego→自动入「签约/落地」台账且企业挂上
+  //    换到下一个月再增一条线索（同月不重复），精力补满
+  await page.eval("(function(){G.month++;G.energy=100;return G.month;})()");
   const nego = await page.eval(`(function(){
-    var it=HX.macro.addLead(G,{});
-    HX.macro.advancePromote(G,it.id,{}); // lead→talk
+    var it=HX.macro.addLead(G,{}); function adv(){G.month++;G.energy=100;return HX.macro.advancePromote(G,it.id,{});}
+    adv(); // lead→talk
     macroUiNego(it.id);
     var f=G.queue[0]&&G.queue[0].flow;
     if(!f||f.kind!=='nego')return {bad:'no flow',q:G.queue.length};
@@ -212,6 +220,7 @@ export default async function (page) {
   chk("经济屏渲染宏观/招商/供应链/涉外面板", ui.macro && ui.inv && ui.supply && ui.promote && ui.corp && ui.rows >= 5, ui);
 
   // 9) 存档往返：G.macro（省级指标/供应链/招商/行为计数）完整保留
+  await page.eval("(function(){G.rank=window.__rk0;return G.rank;})()");
   const save = await page.eval(`(function(){
     var M=HX.macro.ensure(G);
     var snap={prov:Object.keys(M.prov).length,
