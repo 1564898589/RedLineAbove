@@ -1,7 +1,7 @@
 # 美术资产包 · 资产登记（art-assets 分支）
 
 > 用途：为 32 省世界（东澜共和国）的省域地图/下钻屏补齐按"省域类型"取景的实景照片，替换旧十省 `PROV_SCENE` 死映射。
-> 全部图片为 ImageGen 生成（source:"aigen"，license:"project"），1792×1024 原图裁切缩放为 640×360 JPG（16:9，与现有 102 张场景库同一规格）。
+> 全部图片为 ImageGen 生成（source:"aigen"，license:"project"），1792×1024 原图按 16:9 裁切后以 lanczos 缩放为 **1280×720 JPG（q:v 2 高画质，单张约 130–400 KB，49 张共约 14 MB）**——不再降采样到 640×360，避免在放大版地图/横幅里糊。注册表 `w:1280, h:720`；`HX.assets.selfTest` 同时接受 640×360（旧 102 张）与 1280×720（本次 49 张）。
 > 媒体已登记进 `src/data/scenes.js` 的 `HX_SCENE_LIB`（A2 节，26 条，cat:"region"，use:["map","province"]，cond 与 v2 `TRAITS` key 同名）。
 
 ## 包 1 · 省域类型场景（26 张）
@@ -22,7 +22,7 @@
 | rich | 财政富裕地区 | prov-rich-a / prov-rich-b | 商业中心蓝调夜景 / 富裕新区园区 |
 | transfer | 转移支付依赖地区 | prov-transfer-a / prov-transfer-b | 山区县城主街 / 新修盘山公路与学校 |
 
-文件：`assets/scenes/prov-<trait>-a.jpg` / `prov-<trait>-b.jpg`（26 张，共约 1.7 MB）。
+文件：`assets/scenes/prov-<trait>-a.jpg` / `prov-<trait>-b.jpg`（26 张，共约 7.5 MB，1280×720）。
 注册表条目：`src/data/scenes.js` 内 `/* —— A2 省域产业类型场景 —— */` 段，字段与旧条目一致（region:null，industry/ptype 按画面对应，cond= trait key）。
 
 ## 接线建议（给主线合入方）
@@ -74,7 +74,8 @@ ch1 青年背影站在县委旧楼前 · ch2 雨后乡间土路与自行车 · c
 
 ## 本地验证（art worktree，未提交 index.html）
 
-- 包 2/3：`node _dev/build.mjs` 后跑 `_dev/probe-art-assets.mjs`：**ARTASSETS ALL OK (8)**（selfTest ok total=151；scene files 与注册表一一对应 missing/extra 均空；49 个新 id（26 省域 + 14 事件 + 9 回忆录）全部登记；V9_SCENE 14 主题齐全；storyBanner/memoirImg 返回正确；49 张新图经 HTTP 全部真实加载成功；0 console 错误）；回归 `probe-v9assets` 40 项 ALL OK。
+- 包 2/3：`node _dev/build.mjs` 后跑 `_dev/probe-art-assets.mjs`：**ARTASSETS ALL OK (9)**（selfTest ok total=151；scene files 与注册表一一对应 missing/extra 均空；49 个新 id（26 省域 + 14 事件 + 9 回忆录）全部登记且 w=1280/h=720；V9_SCENE 14 主题齐全；storyBanner/memoirImg 返回正确；49 张新图经 HTTP 全部真实加载成功；0 console 错误）；回归 `probe-v9assets` 40 项 ALL OK。
+- 2026-12-19 画质升级：49 张原图（`vibe_images/*.png` 1792×1024）重新 `crop=1792:1008:0:8,scale=1280:720:flags=lanczos -q:v 2` 导出，替换原 640×360 版本；注册表 49 条改 `w:1280,h:720`；selfTest 双尺寸兼容；`probe-art-assets` 新增“49 new entries registered 1280x720”断言，9 项全绿。注意：FFmpeg 老版本可能出现 `crop: Invalid too big` 的报错——`1008` 高度用 `1080-72` 方式重算，勿手输错。
 - 验证端口 8780（8770 被占，未动）；验证后还原 `index.html`。
 
 ## 未做 / 后续可选包

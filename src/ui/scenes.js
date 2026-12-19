@@ -486,7 +486,8 @@
     var seen = {}, dup = [], bad = [];
     LIB.forEach(function (x) {
       if (seen[x.id]) dup.push(x.id); seen[x.id] = 1;
-      if (!x.id || !x.cat || !x.tags || !x.tags.length || x.w !== 640 || x.h !== 360) bad.push(x.id || "(no id)");
+      var szOk = (x.w === 640 && x.h === 360) || (x.w === 1280 && x.h === 720);
+      if (!x.id || !x.cat || !x.tags || !x.tags.length || !szOk) bad.push(x.id || "(no id)");
       if (x.use && x.use.some(function (u) { return typeof u !== "string"; })) bad.push(x.id);
     });
     return { ok: !dup.length && !bad.length, dup: dup, bad: bad, total: LIB.length };

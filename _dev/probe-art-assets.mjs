@@ -35,6 +35,13 @@ export default async function (page) {
   const notInLib = newIds.filter((id) => lib.indexOf(id) < 0);
   ok("26+14+9=49 new ids registered", newIds.length === 49 && notInLib.length === 0, { n: newIds.length, notInLib });
 
+  const dims = await page.eval(`(function(){
+    var ids = ${JSON.stringify(newIds)};
+    var bad = ids.filter(function (id) { var x = HX.assets.byId(id); return !x || x.w !== 1280 || x.h !== 720; });
+    return { bad: bad, n: ids.length };
+  })()`);
+  ok("49 new entries registered 1280x720", dims.bad.length === 0, dims);
+
   const map = await page.eval("HX.assets.V9_SCENE");
   const mapBad = themeKeys.filter((t) => map[t] !== "v9-ev-" + t);
   ok("V9_SCENE covers 14 themes", mapBad.length === 0, { mapBad });
