@@ -77,7 +77,7 @@
     var treaties = 0, wars = 0, sanctions = 0;
     if (I && I.c) Object.keys(I.c).forEach(function (id) {
       var c = I.c[id]; if (!c) return;
-      if (c.treaties) treaties += (c.treaties.trade ? 1 : 0) + (c.treaties.invest ? 1 : 0) + (c.treaties.tech ? 1 : 0);
+      if (c.treaties) treaties += (c.treaties.trade ? 1 : 0) + (c.treaties.invest ? 1 : 0) + (c.treaties.tech ? 1 : 0) + (c.treaties.energy ? 1 : 0);
       if (c.war && c.war.status === "ongoing") wars++;
       if (c.sanction) sanctions++;
     });

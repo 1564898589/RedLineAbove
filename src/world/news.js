@@ -343,6 +343,7 @@
     var last = fin(N.seen.intl, 0);
     I.log.forEach(function (e) {
       if (!e || fin(e.id, 0) <= last) return;
+      if (fin(e.importance, 2) < 2) { last = Math.max(last, fin(e.id, 0)); return; }
       add(G, {
         cat: e.cat || "intl", importance: fin(e.importance, 2), outlet: e.outlet || (e.cat === "breaking" ? "hqss" : "hqss"),
         title: e.title, sub: e.sub || "",
@@ -625,13 +626,13 @@
       if (st) {
         made = {
           cat: "intl", importance: 1, outlet: "hqss", ticker: true, year: year, month: month,
-          title: co.name + "产业动态：" + co.industry + "景气平稳，与我国双边关系 " + Math.round(fin(st.rel, 0)) + " / 100",
+          title: co.name + "产业动态：" + co.industry.split(" · ")[0] + (fin(st.g, 3) >= 4 ? "扩张" : (fin(st.g, 3) >= 1 ? "平稳" : "走弱")) + "，与我国双边关系 " + Math.round(fin(st.rel, 0)) + " / 100",
           sub: "环球通讯社月度观察：" + co.capital + " · " + co.system,
           body: [
-            "据" + co.name + "方面公布的信息，其" + co.industry + "领域运行总体平稳，当前经济总量约 " + Math.round(fin(st.gdp, 0)) + " 亿元，科技水平指数 " + Math.round(fin(st.tech, 0)) + "。",
+            "据" + co.name + "方面公布的信息，其" + co.industry + "等领域本年增速 " + (fin(st.g, 0) >= 0 ? "+" : "") + Math.round(fin(st.g, 0) * 10) / 10 + "%，通胀 " + Math.round(fin(st.infl, 0) * 10) / 10 + "%，科技水平指数 " + Math.round(fin(st.tech, 0)) + "。", 
             "该国核心关切为「" + co.interest + "」。当前与我国双边关系 " + Math.round(fin(st.rel, 0)) + " / 100" + (st.treaties && (st.treaties.trade || st.treaties.invest || st.treaties.tech) ? "，已签有贸易/投资/科技协定。" : "，尚未签署专项协定。")
           ],
-          facts: [{ k: "国家", v: co.name }, { k: "双边关系", v: Math.round(fin(st.rel, 0)) + " / 100" }, { k: "GDP", v: Math.round(fin(st.gdp, 0)) + " 亿元" }],
+          facts: [{ k: "国家", v: co.name }, { k: "双边关系", v: Math.round(fin(st.rel, 0)) + " / 100" }, { k: "经济总量", v: (fin(st.gdp, 0) >= 10000 ? Math.round(fin(st.gdp, 0) / 1000) / 10 + " 万亿" : Math.round(fin(st.gdp, 0)) + " 亿") + "（" + Math.round(fin(st.pop, 0) / 100) / 100 + " 亿人）" }],
           related: { country: co.id }, eventKey: "mintl:" + co.id + ":" + year
         };
       }

@@ -209,3 +209,16 @@ var HX_SCENE_LIB = [
   { id:"biz-negotiation", cat:"event", use:["event","news","intl"], tags:["谈判","商务","备忘录"], region:null, industry:null, ptype:null, cond:"negotiation", w:1280, h:720, source:"aigen", license:"project" },
   { id:"city-night", cat:"region", use:["map","province","news"], tags:["城市夜景","灯光","江景"], region:null, industry:null, ptype:null, cond:"night", w:1280, h:720, source:"aigen", license:"project" }
 ];
+/* J3 国际世界扩容（V14）：新增长的二十余国首都全景为程序化矢量图（HX.intlArt.capitalUri），
+   不落位图、不引外链，逐国按产业/地理/时段生成；此处按国家表自动登记，资源库与配图规则同一来源。 */
+(function () {
+  var ID = (typeof window !== "undefined") && window.HX && window.HX.intlData;
+  if (!ID || !ID.COUNTRIES || typeof HX_SCENE_LIB === "undefined") return;
+  var IND = { manu: "manufacture", agri: "agri", energy: "energy", tech: "tech", svc: "service" };
+  ID.COUNTRIES.forEach(function (co) {
+    var id = "intl-cap-" + co.id;
+    if (HX_SCENE_LIB.some(function (x) { return x.id === id; })) return;
+    HX_SCENE_LIB.push({ id: id, cat: "intl", use: ["intl", "news"], tags: [co.name, co.capital, co.industry.split(" · ")[0], "首都"],
+      region: null, industry: IND[co.exp] || null, ptype: co.geo === "island" ? "port" : null, cond: "capital", w: 1280, h: 720, source: "svg", license: "project" });
+  });
+})();

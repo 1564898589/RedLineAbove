@@ -42,6 +42,11 @@
     o = o || {};
     var it = byId(id);
     if (!it) return "";
+    /* 程序化矢量资产（source:"svg"）：由 HX.intlArt 生成 data URI，零请求、零外链 */
+    if (it.source === "svg" && root.HX && HX.intlArt && /^intl-cap-/.test(id)) {
+      var uri = HX.intlArt.capitalUri(id.replace(/^intl-cap-/, ""));
+      if (uri) return '<img class="hxa-img" src="' + uri + '" alt="' + E(it.tags[0] || id) + '" decoding="async"' + (o.style ? ' style="' + o.style + '"' : "") + '>';
+    }
     return '<img class="hxa-img' + (o.cls ? " " + o.cls : "") + '" src="' + url(id) + '" alt="' + E(it.tags[0] || id)
       + '" loading="lazy" decoding="async"'
       + (o.style ? ' style="' + o.style + '"' : "")
@@ -57,6 +62,19 @@
         + (o.t ? '<b>' + E(o.t) + '</b>' : "")
         + (o.s ? '<span>' + E(o.s) + '</span>' : "") + '</figcaption>' : "")
       + '</figure>';
+  }
+
+  /* 各国首都图规则（国名｜简称｜首都 → intl-cap-<id>）：按国家表统一生成并插在「谈判/夜景」之前，
+     保持「国事访问/协定/战争」三图优先；在 EV_RULES 定义之后调用（见下方）。 */
+  function insertCountryRules() {
+    var ID = root.HX && root.HX.intlData, at = -1, i;
+    if (!ID || !ID.COUNTRIES || typeof EV_RULES === "undefined") return;
+    for (i = 0; i < EV_RULES.length; i++) if (EV_RULES[i][1] === "biz-negotiation") { at = i; break; }
+    if (at < 0) return;
+    ID.COUNTRIES.forEach(function (co) {
+      if (!BY_ID["intl-cap-" + co.id]) return;
+      EV_RULES.splice(at++, 0, [new RegExp(co.name + "|" + co.short + "|" + co.capital), "intl-cap-" + co.id]);
+    });
   }
 
   function kw(s, arr) {
@@ -274,16 +292,7 @@
     [/峰会|国际会议|国事访问|外长|建交|双边会谈|外交斡旋|元首会晤/, "intl-summit"],
     [/和平条约|经贸协定|投资协定|科技协定|条约|协定|外交签约|和约/, "intl-treaty"],
     [/宣战|战争|交战|边境冲突|停火|停战|和谈|军事对峙|军演/, "intl-war"],
-    [/北原联合体|铁枢城/, "intl-cap-beiyuan"],
-    [/沧澜共和国|澜港/, "intl-cap-canglan"],
-    [/赤砂联邦|砾城/, "intl-cap-chisha"],
-    [/银杉王国|银都/, "intl-cap-yinshan"],
-    [/翠洲联盟|禾城/, "intl-cap-cuizhou"],
-    [/霜原公国|雪枢/, "intl-cap-shuangyuan"],
-    [/南屿群岛国|珊瑚港/, "intl-cap-nanyu"],
-    [/铁岭汗国|黑石城/, "intl-cap-tieling"],
-    [/白鲸自治领|鲸湾/, "intl-cap-baijing"],
-    [/云台城邦|云台城/, "intl-cap-yuntai"],
+    /* 各国首都图规则（国名｜简称｜首都 → intl-cap-<id>）由 insertCountryRules 按国家表插在此处 */
     [/谈判|商务洽谈|备忘录|合资经营|并购重组|协议磋商/, "biz-negotiation"],
     [/夜景|夜市|灯光秀|不夜城|江景/, "city-night"],
     [/居民|家庭收支|家庭|物价|菜价|教育负担|医疗负担|满意度|晚饭/, "hh-life"],
@@ -310,6 +319,7 @@
     [/任免|任命|调整干部|人事/, "meet-appoint"],
     [/会议|常委会|常务会|专题会|部署会/, "meet-gov"]
   ];
+  insertCountryRules();
   function forEvent(ev) {
     if (!ev) return "city-district";
     var s = [ev.id, ev.kicker, ev.title, ev.series && (ev.series.name || ""), ev.text].join(" ");

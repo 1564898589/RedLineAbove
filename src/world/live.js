@@ -278,7 +278,7 @@
     var rel = Math.round(fin(st.rel, 30));
     var score = war ? Math.round(fin(st.war.score, 0)) : 0;
     var title = war ? ("战事进入第 " + Math.max(1, year - fin(st.war.startYear, year) + 1) + " 个年头：" + target.name + "方向战况胶着")
-      : (sanc ? ("制裁与反制持续：" + target.name + "调整对华用出口与投资限制") : (target.name + "边境摩擦升级：双方互相召见使节"));
+      : (sanc ? ("制裁与反制持续：" + target.name + "收紧对本国的出口与投资限制") : (target.name + "边境摩擦升级：双方互相召见使节"));
     var st4 = war ? { tag: "和谈", head: "停火与和谈呼声上升，战局进入关键窗口", text: "随着战事消耗加大，国际社会停火呼声上升。当前战果指数 " + score + "，" + (score >= 20 ? "我方处于有利位置，可推动和平条约。" : "尚未达到对方接受和谈的门槛，短期内仍将维持僵持。"), ticker: "停火呼声上升，战局指数 " + score, map: "地图变化：交战区域态势标注更新" }
       : { tag: "评估", head: "对峙持续：危机进入消耗阶段", text: "双方尚未找到体面的下台阶。观察人士指出，此类对峙往往以长期消耗收场，真正决定走向的是各自国内的经济承受力。", ticker: "对峙进入消耗阶段", map: "地图变化：双边关系图层维持低位" };
     return {

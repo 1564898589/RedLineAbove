@@ -20,12 +20,17 @@ export default async function (page) {
   ok("registry selfTest", st.ok, st);
   const stats = await page.eval("HX.assets.stats()");
   ok("registry total", stats.total >= 100, stats);
-  const lib = await page.eval("HX.assets.LIB.map(function(x){return x.id;})");
+  /* 0.21.0 起：source:"svg" 的场景（各国首都）由程序生成 data URI，不占 assets/scenes 文件；其余仍逐个对文件 */
+  const libAll = await page.eval("HX.assets.LIB.map(function(x){return {id:x.id,src:x.source||''};})");
+  const lib = libAll.filter((x) => x.src !== "svg").map((x) => x.id);
+  const svgIds = libAll.filter((x) => x.src === "svg").map((x) => x.id);
   const dir = path.resolve("assets/scenes");
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".jpg")).map((f) => f.replace(/\.jpg$/, "")) : [];
   const missing = lib.filter((id) => files.indexOf(id) < 0);
   const extra = files.filter((id) => lib.indexOf(id) < 0);
-  ok("scene files exist", missing.length === 0, { missing, extra });
+  ok("scene files exist", missing.length === 0, { missing, extra, svg: svgIds.length });
+  const svgBad = await page.eval(`(function(){return HX.assets.LIB.filter(function(x){return x.source==='svg';}).filter(function(x){var h=HX.assets.img(x.id);return !/data:image\\/svg\\+xml/.test(h)||h.length<800;}).map(function(x){return x.id;});})()`);
+  ok("svg scenes render as inline data URI", svgIds.length > 0 && svgBad.length === 0, { n: svgIds.length, bad: svgBad });
 
   /* 2) 开局页：四格实景条 */
   await page.eval("(function(){window.scrollTo(0,0);return true;})()");
@@ -44,14 +49,18 @@ export default async function (page) {
     var b=document.querySelectorAll('.ppick');
     return {n:b.length,srcs:Array.from(b).map(function(x){return x.querySelector('img').getAttribute('src');})};
   })()`);
-  ok("picker male 11", pk.n === 11 && pk.srcs.every((s) => /\/m\d\d\.jpg$/.test(s)), { n: pk.n });
+  /* 肖像库扩充后候选不再固定为 11 张、且混入童年肖像（k 系列）：断言「成年肖像 ≥ 11 张、其余为童年肖像、没有异性」 */
+  const adult = (re) => pk.srcs.filter((s) => re.test(s)).length;
+  const kid = pk.srcs.filter((s) => /\/k\d\d\.jpg$/.test(s)).length;
+  ok("picker male >=11 adult + kids only", pk.n >= 11 && adult(/\/m\d\d\.jpg$/) >= 11 && adult(/\/m\d\d\.jpg$/) + kid === pk.n, { n: pk.n, kid });
   await page.eval("(function(){pickGender('女');return true;})()");
   await sleep(250);
   pk = await page.eval(`(function(){
     var b=document.querySelectorAll('.ppick');
-    return {n:b.length,fem:Array.from(b).every(function(x){return /\\/f\\d\\d\\.jpg$/.test(x.querySelector('img').getAttribute('src'));}),on:document.querySelectorAll('.ppick.on').length};
+    return {n:b.length,srcs:Array.from(b).map(function(x){return x.querySelector('img').getAttribute('src');}),on:document.querySelectorAll('.ppick.on').length};
   })()`);
-  ok("picker female 11 + one selected", pk.n === 11 && pk.fem && pk.on === 1, pk);
+  const fA = pk.srcs.filter((s) => /\/f\d\d\.jpg$/.test(s)).length, fK = pk.srcs.filter((s) => /\/k\d\d\.jpg$/.test(s)).length;
+  ok("picker female >=11 adult + kids only + one selected", pk.n >= 11 && fA >= 11 && fA + fK === pk.n && pk.on === 1, { n: pk.n, adult: fA, kid: fK, on: pk.on });
   const picked = await page.eval("(function(){HX.portraits.pickPor('f03');return _porPick;})()");
   ok("pickPor f03", picked === "f03");
 

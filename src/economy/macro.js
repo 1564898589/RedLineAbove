@@ -12,6 +12,8 @@
    · economy.tickEnterprise 读 en.tradeShock / en.supplyCut / en.supplyRisk（年度气候）；
    · economy.tickYear 跳过 status!=="active" 的企业（并购/撤资后退出经营池）；
    · economyYearTick 尾部调用 HX.macro.yearTick(G)；
+   · 国际世界的「外部气候」（G.intl.climate，由 HX.intlSim 年初折算）在这里按各省口岸、
+     产业外向度与能源企业占比差异化传导到物价、出口、企业订单、投资、失业与 GDP 增速；
    · flowFinish("nego") 调 HX.macro.onNegoResult 把谈成项目接进招商台账。
    全模块确定性（rngFrom 同种子同结果），不改 UI；UI 读只读视图。
    挂载：window.HX.macro
@@ -635,11 +637,21 @@
     return !!id;
   }
 
+  /* 外部气候：只认当年由 HX.intlSim 折算出来的那一份（外需 / 关税 / 协定 / 制裁 / 能源粮价 / 汇率 / 外资 / 信心） */
+  function extClimate(G) {
+    try {
+      var I = G && G.intl;
+      if (root.HX && HX.intlSim && I && I.climate && I.climate.y === fin(G.year, 0) && typeof I.climate.net === "number") return I.climate;
+    } catch (e) { }
+    return null;
+  }
+
   /* ---------------- 年度推进：宏观账本 + 供应链 + 企业生命周期 + 招商线索 ---------------- */
   function yearTick(G) {
     if (!G || !G.juris || !G.juris.prov) return null;
     var M = ensure(G); if (!M) return null;
     var year = fin(G.year, 0);
+    var ext = extClimate(G);
     var rows = provRows(G);
     rows.forEach(function (row) {
       if (!row.ledger) row.ledger = {};
@@ -675,6 +687,21 @@
       var g = Math.max(1, fin(e.gdp, 1));
       var outG = clamp(fin(led.outputGrowth, 0), -0.2, 0.2);
       var gWan = Math.max(1, g * 10000);
+      /* 外部气候的省份敏感度：口岸、企业外向度越高越吃外需；能源企业越多越受能源价格抬举 */
+      var eList = [], revAll = 0, wAll = 0, eN = 0, eEnergy = 0;
+      (e.enterprises || []).forEach(function (en) {
+        if (en.status !== "active") return;
+        eN++;
+        if (en.industry === "energy") eEnergy++;
+        var shr = exportShareOf(G, en);
+        var rev = Math.max(0, fin(en.revenue, 0));
+        eList.push({ en: en, shr: shr, w: rev * shr });
+        revAll += rev; wAll += rev * shr;
+      });
+      var mixShare = revAll > 0 ? wAll / revAll : 0.12;
+      var eShare = eN ? eEnergy / eN : 0;
+      var extOpen = clamp(0.55 + mixShare * 1.6 + (isPort(k) ? 0.45 : 0), 0.45, 1.5);
+      var extInfl = ext ? ((ext.energy - 100) * 0.018 * (0.7 + 0.3 * (1 - eShare)) + (ext.food - 100) * 0.012) : 0;
       /* 居民部门可支配收入估算：企业工资只是其中一小块，其余由 GDP 口径的家户收入补足（0.70） */
       var payroll = Math.round(Math.max(fin(led.residentIncome, fin(led.payroll, 0)), gWan * 0.70));
       var prevNom = Math.max(1, fin(prev.nominalResident, payroll || 1));
@@ -683,7 +710,7 @@
       if (fin(led.revenue, 0) > 0 && fin(led.balance, 0) < 0) defRatio = clamp(-fin(led.balance, 0) / led.revenue, 0, 1);
 
       /* 1) CPI 与通胀：工资、产出、财政缺口推动，平滑惯性 */
-      var targetInf = 1.7 + outG * 22 + wageG * 26 + defRatio * 2.2 + (econ - 50) * 0.012 + (r() - 0.5) * 0.7;
+      var targetInf = 1.7 + outG * 22 + wageG * 26 + defRatio * 2.2 + (econ - 50) * 0.012 + extInfl + (r() - 0.5) * 0.7;
       var inflation = r2(clamp(fin(prev.inflation, 1.8) * 0.5 + targetInf * 0.5, -1.5, 12));
       var cpi = r2(fin(prev.cpi, 100) * (1 + inflation / 100));
       var realIncome = Math.round(payroll / (cpi / 100));
@@ -700,22 +727,18 @@
 
       /* 3) 进出口：出口按 GDP×行业外向度组合×口岸开放度建模，再按企业外向权重分摊到企业出口额；
          进口按消费+投资派生；同步写入企业下年贸易气候（tradeShock） */
-      var eList = [], revAll = 0, wAll = 0;
-      (e.enterprises || []).forEach(function (en) {
-        if (en.status !== "active") return;
-        var shr = exportShareOf(G, en);
-        var rev = Math.max(0, fin(en.revenue, 0));
-        eList.push({ en: en, shr: shr, w: rev * shr });
-        revAll += rev; wAll += rev * shr;
-      });
-      var mixShare = revAll > 0 ? wAll / revAll : 0.12;
       var exportRatio = clamp(0.08 + mixShare * 0.85 + portBonus * 0.12 + logiFactor * 0.05 +
         (econ - 50) * 0.001 + (r() - 0.5) * 0.02, 0.03, 0.55) * tradeOpen;
-      var exports = Math.round(gWan * exportRatio);
+      /* 出口量随外需、关税与汇率变动；企业下年的订单气候同步写入 tradeShock */
+      var extMult = ext ? clamp(1 + ext.demand * 0.012 * extOpen + ext.tariff * 0.01 - Math.max(0, ext.fx - 100) * 0.0012 * extOpen, 0.7, 1.3) : 1;
+      var exports = Math.round(gWan * exportRatio * extMult);
       eList.forEach(function (x) {
         x.en.exportShare = x.shr;
         x.en.exports = wAll > 0 ? Math.round(exports * x.w / wAll) : 0;
-        x.en.tradeShock = r3(clamp(x.shr * 0.6 * (tradeOpen - 1) * 0.20 + (r() - 0.5) * 0.02 * x.shr * 4, -0.035, 0.045));
+        var extShock = ext ? (ext.demand * 0.004 * extOpen * x.shr
+          + (x.en.industry === "energy" ? (ext.energy - 100) * 0.0012 : -(ext.energy - 100) * 0.0003)
+          + (x.en.industry === "agri" ? (ext.food - 100) * 0.0008 : 0)) : 0;
+        x.en.tradeShock = r3(clamp(x.shr * 0.6 * (tradeOpen - 1) * 0.20 + (r() - 0.5) * 0.02 * x.shr * 4 + extShock, -0.06, 0.07));
       });
 
       /* 4) 失业率：就业变动、破产、景气、通胀与投资共同建模（不拿人数除总人口） */
@@ -724,7 +747,7 @@
       var empRate = clamp(jobsYoY / Math.max(1, empNow - jobsYoY), -0.2, 0.2);
       var closed = fin(led.closed, 0), aliveN = Math.max(1, fin(led.alive, 0) + closed);
       var bRate = clamp(closed / aliveN, 0, 0.5);
-      var uTarget = 5.1 + (50 - econ) * 0.055 + (inflation - 2) * 0.45 + bRate * 16 - empRate * 20 - outG * 9 + (r() - 0.5) * 0.5;
+      var uTarget = 5.1 + (50 - econ) * 0.055 + (inflation - 2) * 0.45 + bRate * 16 - empRate * 20 - outG * 9 - (ext ? ext.demand * 0.08 * extOpen : 0) + (r() - 0.5) * 0.5;
       var u = r2(clamp(prevU * 0.74 + uTarget * 0.26, 2.0, 16));
       var lfr = clamp(fin(prev.laborForceRate, 58) + (r() - 0.5) * 0.6, 50, 68);
       var labor = Math.round(pop * lfr / 100);
@@ -734,7 +757,7 @@
       /* 5) 投资/消费独立建模：政府投资+全社会投资存量；居民可支配收入×边际消费倾向 */
       var govInv = Math.round(gWan * 0.07 * (0.78 + clamp(fin(e.dims && e.dims.finance, 50), 0, 100) / 100 * 0.44));
       var invBase = Math.max(fin(led.investment, 0), gWan * 0.32);
-      var invMul = clamp(1 + (econ - 50) * 0.004 + (inflation - 2.2) * 0.008 + (r() - 0.5) * 0.06 - (u - 5.5) * 0.008, 0.72, 1.32);
+      var invMul = clamp(1 + (econ - 50) * 0.004 + (inflation - 2.2) * 0.008 + (r() - 0.5) * 0.06 - (u - 5.5) * 0.008 + (ext ? ext.fdi * 0.0012 * extOpen : 0), 0.72, 1.32);
       var inv = Math.round(Math.max(0, (invBase + govInv) * invMul));
       var propensity = clamp(0.74 + (5.5 - u) * 0.012 + clamp(realIncomeYoY, -0.08, 0.08) * 0.5 -
         (inflation - 2) * 0.008 + (econ - 50) * 0.0015 + (r() - 0.5) * 0.02, 0.55, 0.88);
@@ -745,14 +768,17 @@
       var tradeBalance = exports - imports;
       var invRate = r3(inv / gWan), consRate = r3(cons / gWan);
       var tradeBoost = clamp(tradeBalance / gWan * 0.15, -0.012, 0.012);
-      var growthAdj = clamp((invRate - 0.38) * 0.10 + (consRate - 0.55) * 0.06 + tradeBoost, -0.012, 0.012);
+      var adjBase = clamp((invRate - 0.38) * 0.10 + (consRate - 0.55) * 0.06 + tradeBoost, -0.012, 0.012);
+      /* 外部净影响（协定收益 + 外需 − 制裁/战事拖累）按本省外向度打折后进入增速，上下限 ±3% */
+      var extG = ext ? ext.net / 100 * extOpen * 0.6 : 0;
+      var growthAdj = clamp(adjBase + extG, -0.03, 0.03);
       e.gdp = Math.round(Math.max(1, g * (1 + growthAdj)) * 10) / 10;
 
       /* 6) 反馈 dims：贸易/需求→经济活力；实际收入/失业/通胀→民生 */
       if (e.dims) {
-        var ecoShift = clamp(tradeBoost * 22 + clamp((invRate - 0.30) * 0.8 + (consRate - 0.55) * 0.5, -0.6, 0.6) * 0.25, -0.5, 0.5);
+        var ecoShift = clamp(tradeBoost * 22 + clamp((invRate - 0.30) * 0.8 + (consRate - 0.55) * 0.5, -0.6, 0.6) * 0.25 + extG * 20, -0.9, 0.9);
         e.dims.economy = clamp(fin(e.dims.economy, 50) + ecoShift, 18, 90);
-        var livShift = clamp(realIncomeYoY * 4 - (u - prevU) * 0.5 - Math.max(0, inflation - 3.5) * 0.2, -1.0, 0.8);
+        var livShift = clamp(realIncomeYoY * 4 - (u - prevU) * 0.5 - Math.max(0, inflation - 3.5) * 0.2 - Math.max(0, extInfl - 0.5) * 0.4, -1.2, 0.8);
         e.dims.livelihood = clamp(fin(e.dims.livelihood, 50) + livShift, 18, 90);
       }
 
@@ -764,6 +790,7 @@
       led.investment = inv; led.consumption = cons;
       led.investmentRate = invRate; led.consumptionRate = consRate;
       led.supplyLinks = ss.links; led.supplyDisrupted = ss.disrupted;
+      led.extDemand = ext ? r2(ext.demand) : 0; led.extEnergy = ext ? Math.round(ext.energy) : 100; led.extNet = r2(extG * 100);
 
       M.prov[e.name] = {
         name: e.name, year: year, cpi: cpi, inflation: inflation,
@@ -951,7 +978,7 @@
   }
 
   var API = {
-    ensure: ensure, yearTick: yearTick, ensureSupply: ensureSupply, evalSupply: evalSupply,
+    ensure: ensure, yearTick: yearTick, ensureSupply: ensureSupply, evalSupply: evalSupply, extClimate: extClimate,
     findEnterprise: findEnterprise, exportShareOf: exportShareOf,
     corpAct: corpAct, applyCorpAction: applyCorpAction,
     canCorpAct: canCorpAct, CORP_ACT_META: CORP_ACT_META, corpLvl: corpLvl,
