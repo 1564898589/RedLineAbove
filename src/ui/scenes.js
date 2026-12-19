@@ -292,6 +292,24 @@
     var id = forEvent(ev);
     return banner(id, { t: (ev.kicker || ev.title || "现场"), s: "事件现场", h: 170, cls: "hxa-event" });
   }
+  var V9_SCENE = {
+    office: "v9-ev-office", meeting: "v9-ev-meeting", field: "v9-ev-field", village: "v9-ev-village",
+    factory: "v9-ev-factory", disaster: "v9-ev-disaster", home: "v9-ev-home", night: "v9-ev-night",
+    funeral: "v9-ev-funeral", reunion: "v9-ev-reunion", memory: "v9-ev-memory", policy: "v9-ev-policy",
+    town: "v9-ev-town", street: "v9-ev-street"
+  };
+  function storyScene(ev) {
+    var v = (ev && ev._v9) || ev || {};
+    return V9_SCENE[v.theme] || "ev-policy";
+  }
+  function storyBanner(ev) {
+    var v = (ev && ev._v9) || ev || {};
+    return banner(storyScene(ev), { t: (v.cat || "叙事现场"), s: "往事现场", h: 170, cls: "hxa-story" });
+  }
+  function memoirImg(n) {
+    var id = "mem-ch" + n;
+    return BY_ID[id] ? img(id) : "";
+  }
   function newsImg(g) {
     if (!g) return "";
     /* 大会 / 全会 / 换届通稿一律用新闻发布厅；其余按事件规则匹配 */
@@ -519,6 +537,7 @@
     forIndustry: forIndustry, entScene: entScene,
     forProject: forProject, projectThumb: projectThumb,
     forEvent: forEvent, eventBanner: eventBanner, newsImg: newsImg,
+    V9_SCENE: V9_SCENE, storyScene: storyScene, storyBanner: storyBanner, memoirImg: memoirImg,
     economyBanner: economyBanner, archiveBanner: archiveBanner,
     forFacility: forFacility, facThumb: facThumb,
     openEnt: openEnt, closeEnt: closeEnt, findEnt: findEnt, entScreenHtml: entScreenHtml,

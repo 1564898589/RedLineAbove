@@ -42,7 +42,42 @@
 - `node _dev/build.mjs`（21 模块）→ 临时构建产物 `index.html`；本地静态服（8780 端口，8770 被占用未动）跑 `probe-v9assets.mjs`：**V9ASSETS ALL OK (40)**，`registry selfTest ok total=128`（region 43），`scene files exist {missing:[],extra:[]}`，0 console 错误。
 - 验证后已还原 `index.html`，本分支只提交 26 张 jpg + `src/data/scenes.js` A2 段 + 本文件。
 
+## 包 2 · V9 叙事事件现场（14 张，`v9-ev-<theme>.jpg`）
+
+对应 `src/story/core.js` THEME 的 14 个主题 key，克制文学纪实风，取图接口已加在 `src/ui/scenes.js`：
+
+| theme | 画面 | theme | 画面 |
+|---|---|---|---|
+| office | 黄昏机关楼道，门内暖光与文件堆 | night | 深夜办公室台灯、摊开的文件、冷茶 |
+| meeting | 空会议室长桌、搪瓷茶杯 | funeral | 追思厅白菊与挽带（无遗像人脸） |
+| field | 县城早市街巷，干部夹着本子走访 | reunion | 老茶馆木窗、两只盖碗茶冒着热气 |
+| village | 雨后山村院坝、炊烟与远山 | memory | 旧相册、旧信捆、钢笔与老花镜 |
+| factory | 车间旁的图纸桌与安全帽 | policy | 深夜桌上文件（红头模糊不可读）、钢笔老花镜 |
+| disaster | 雨夜堤坝沙袋抢险、头灯暖光 | town | 落日下新区塔吊与未完工楼盘 |
+| home | 老家属楼夜里的餐桌与暖灯 | street | 清晨老街早点摊蒸笼热气 |
+
+取图：`HX.assets.storyScene(ev)` → id；`HX.assets.storyBanner(ev)` → `<figure>` 横幅（h:170，cls:hxa-story），theme 不认识时回退 `ev-policy`。
+
+## 包 3 · 回忆录九章旧照（9 张，`mem-ch1..9.jpg`）
+
+对应 `src/story/memoir.js` CHAPTERS 1–9（初入仕途 / 基层历练 / 第一次重大改革 / 政治风波 / 主政一方 / 时代转折 / 权力与责任 / 离任与交接 / 晚年回望），早期胶片褪色质感、轻微颗粒：
+ch1 青年背影站在县委旧楼前 · ch2 雨后乡间土路与自行车 · ch3 红头文件夹与钢笔的签字桌 · ch4 暮色里散着文件的空会议室 · ch5 江城跨河大桥航拍 · ch6 旧砖厂房与新建玻璃展馆 · ch7 深夜顶楼办公室（只亮一盏台灯）· ch8 清空的办公桌、纸箱与一串钥匙 · ch9 秋日湖边木椅上的白发背影。
+取图：`HX.assets.memoirImg(n)` → `<img>` 片段（n=1..9，越界返回空）。
+
+## 接线建议（V9 事件 / 回忆录，2 行）
+
+1. `src/story/core.js` `decorateEventHtml(h, ev)`：现有 `funeral/reunion` 专属卡保留；其余主题在 `var banner = "";` 之后补
+   `if (!banner && HX.assets && HX.assets.storyBanner) banner = HX.assets.storyBanner(ev);`
+2. `src/story/memoir.js` `screenHtml()` 的章节循环里，在 `.v9-ch-head` 内插入
+   `'<div class="v9-ch-photo" style="height:96px;border-radius:8px;overflow:hidden;margin:6px 0;background:#E7E2D6">'+HX.assets.memoirImg(c.n)+'</div>'`
+   （样式类可放进 memoir 的注入 CSS：`.v9-ch-photo .hxa-img{width:100%;height:100%;object-fit:cover;display:block}`）。
+
+## 本地验证（art worktree，未提交 index.html）
+
+- 包 2/3：`node _dev/build.mjs` 后跑 `_dev/probe-art-assets.mjs`：**ARTASSETS ALL OK (8)**（selfTest ok total=151；scene files 与注册表一一对应 missing/extra 均空；49 个新 id（26 省域 + 14 事件 + 9 回忆录）全部登记；V9_SCENE 14 主题齐全；storyBanner/memoirImg 返回正确；49 张新图经 HTTP 全部真实加载成功；0 console 错误）；回归 `probe-v9assets` 40 项 ALL OK。
+- 验证端口 8780（8770 被占，未动）；验证后还原 `index.html`。
+
 ## 未做 / 后续可选包
 
-- V9 叙事事件现场大图（深夜、忏悔、追悼、重逢、公开检讨、故地重游、初次上任等）——尚未开工，待主线事件渲染接线方式确认后按同规格补。
-- 旧照片时间线 / 回忆录配图、肖像扩充（更多脸型、三档同脸）——尚未开工。
+- 肖像扩充（更多脸型、三档同脸）——需先与 opencode 确认肖像命名与 CHAIN 结构再补。
+- 32 省地图专有底纹/图例素材——待地图渲染方案定型后按需补。

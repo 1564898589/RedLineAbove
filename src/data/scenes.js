@@ -47,6 +47,33 @@ var HX_SCENE_LIB = [
   { id:"prov-transfer-a", cat:"region", use:["map","province"], tags:["转移支付","县城","山区"], region:null, industry:null, ptype:null, cond:"transfer", w:640, h:360, source:"aigen", license:"project" },
   { id:"prov-transfer-b", cat:"region", use:["map","province"], tags:["转移支付","乡村公路","学校"], region:null, industry:null, ptype:"road", cond:"transfer", w:640, h:360, source:"aigen", license:"project" },
 
+  /* —— A3 V9 叙事事件现场（14 类 theme，克制文学纪实风）—— */
+  { id:"v9-ev-office", cat:"event", use:["event","story"], tags:["机关","楼道","加班"], region:null, industry:null, ptype:null, cond:"v9_office", w:640, h:360, source:"aigen", license:"project" },
+  { id:"v9-ev-meeting", cat:"event", use:["event","story"], tags:["会议","空会议室","长桌"], region:null, industry:null, ptype:null, cond:"v9_meeting", w:640, h:360, source:"aigen", license:"project" },
+  { id:"v9-ev-field", cat:"event", use:["event","story"], tags:["基层","县域","走访"], region:null, industry:null, ptype:null, cond:"v9_field", w:640, h:360, source:"aigen", license:"project" },
+  { id:"v9-ev-village", cat:"event", use:["event","story"], tags:["乡野","院坝","山村"], region:null, industry:null, ptype:null, cond:"v9_village", w:640, h:360, source:"aigen", license:"project" },
+  { id:"v9-ev-factory", cat:"event", use:["event","story"], tags:["企业","车间","图纸"], region:null, industry:null, ptype:null, cond:"v9_factory", w:640, h:360, source:"aigen", license:"project" },
+  { id:"v9-ev-disaster", cat:"event", use:["event","story"], tags:["险情","防汛","抢险"], region:null, industry:null, ptype:null, cond:"v9_disaster", w:640, h:360, source:"aigen", license:"project" },
+  { id:"v9-ev-home", cat:"event", use:["event","story"], tags:["家事","家属楼","夜灯"], region:null, industry:null, ptype:null, cond:"v9_home", w:640, h:360, source:"aigen", license:"project" },
+  { id:"v9-ev-night", cat:"event", use:["event","story"], tags:["深夜","台灯","文件"], region:null, industry:null, ptype:null, cond:"v9_night", w:640, h:360, source:"aigen", license:"project" },
+  { id:"v9-ev-funeral", cat:"event", use:["event","story"], tags:["送别","花圈","挽带"], region:null, industry:null, ptype:null, cond:"v9_funeral", w:640, h:360, source:"aigen", license:"project" },
+  { id:"v9-ev-reunion", cat:"event", use:["event","story"], tags:["重逢","老茶馆","旧窗"], region:null, industry:null, ptype:null, cond:"v9_reunion", w:640, h:360, source:"aigen", license:"project" },
+  { id:"v9-ev-memory", cat:"event", use:["event","story"], tags:["旧事","相册","旧信"], region:null, industry:null, ptype:null, cond:"v9_memory", w:640, h:360, source:"aigen", license:"project" },
+  { id:"v9-ev-policy", cat:"event", use:["event","story"], tags:["政务","文件","批注"], region:null, industry:null, ptype:null, cond:"v9_policy", w:640, h:360, source:"aigen", license:"project" },
+  { id:"v9-ev-town", cat:"event", use:["event","story"], tags:["城建","塔吊","新区"], region:null, industry:null, ptype:null, cond:"v9_town", w:640, h:360, source:"aigen", license:"project" },
+  { id:"v9-ev-street", cat:"event", use:["event","story"], tags:["街巷","早市","小城"], region:null, industry:null, ptype:null, cond:"v9_street", w:640, h:360, source:"aigen", license:"project" },
+
+  /* —— A4 回忆录九章旧照（v9 人生纪事各章头图）—— */
+  { id:"mem-ch1", cat:"event", use:["memoir","story"], tags:["回忆录","初入仕途","旧照"], region:null, industry:null, ptype:null, cond:"memoir_ch1", w:640, h:360, source:"aigen", license:"project" },
+  { id:"mem-ch2", cat:"event", use:["memoir","story"], tags:["回忆录","基层历练","土路"], region:null, industry:null, ptype:null, cond:"memoir_ch2", w:640, h:360, source:"aigen", license:"project" },
+  { id:"mem-ch3", cat:"event", use:["memoir","story"], tags:["回忆录","重大改革","签字"], region:null, industry:null, ptype:null, cond:"memoir_ch3", w:640, h:360, source:"aigen", license:"project" },
+  { id:"mem-ch4", cat:"event", use:["memoir","story"], tags:["回忆录","政治风波","会议室"], region:null, industry:null, ptype:null, cond:"memoir_ch4", w:640, h:360, source:"aigen", license:"project" },
+  { id:"mem-ch5", cat:"event", use:["memoir","story"], tags:["回忆录","主政一方","江城"], region:null, industry:null, ptype:null, cond:"memoir_ch5", w:640, h:360, source:"aigen", license:"project" },
+  { id:"mem-ch6", cat:"event", use:["memoir","story"], tags:["回忆录","时代转折","新旧"], region:null, industry:null, ptype:null, cond:"memoir_ch6", w:640, h:360, source:"aigen", license:"project" },
+  { id:"mem-ch7", cat:"event", use:["memoir","story"], tags:["回忆录","权力责任","深夜"], region:null, industry:null, ptype:null, cond:"memoir_ch7", w:640, h:360, source:"aigen", license:"project" },
+  { id:"mem-ch8", cat:"event", use:["memoir","story"], tags:["回忆录","离任交接","钥匙"], region:null, industry:null, ptype:null, cond:"memoir_ch8", w:640, h:360, source:"aigen", license:"project" },
+  { id:"mem-ch9", cat:"event", use:["memoir","story"], tags:["回忆录","晚年回望","长椅"], region:null, industry:null, ptype:null, cond:"memoir_ch9", w:640, h:360, source:"aigen", license:"project" },
+
   /* —— B 城市与城区 —— */
   { id:"city-district", cat:"region", use:["map","city"], tags:["市区","大道","地市"], region:null, industry:null, ptype:null, cond:"city", w:640, h:360, source:"aigen", license:"project" },
   { id:"county-seat", cat:"region", use:["map","county"], tags:["县城","街区","县"], region:null, industry:null, ptype:null, cond:"county", w:640, h:360, source:"aigen", license:"project" },
