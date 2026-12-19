@@ -1067,7 +1067,7 @@ table.rank tr:last-child td{border-bottom:none;}
   .mp-hud-g span{font-size:9.5px;} .mp-hud-g b{font-size:10.5px;}
   .mp-hud-tip{font-size:9.5px; margin-top:5px; padding-top:4px;}
   .map-wrap .mp-bar{padding-bottom:28px;}
-  .mp-depth-chip{font-size:9.5px; padding:3px 7px; right:8px; bottom:6px;}
+  .mp-depth-chip{display:none;}
   .mp-depth-chip em{display:none;}
 }
 .mp-bord{fill:none; stroke:rgba(43,58,70,.55); stroke-width:1.9; stroke-linejoin:round; pointer-events:none;}
@@ -44164,6 +44164,7 @@ var PATCHNOTES=[
       "派系跨派联动新增「两派同时在场」分支：某派剧情线收尾后，若既有对头（角力指数 ≤ -0.15）又有盟友（合流指数最高者），事件卡改为对头在会上发难、盟友私下探口风，三个选项各对一边——顺着盟友往外推（记盟友 ally）、只办这一件两边都不接话（记对头 neutral）、当场回绝对头划清界限（记对头 split）。",
       "历史年表支持导出：年表屏筛选行右侧新增「导出年表」（把整份时间轴按年份导出为 Markdown 文件，含姓名／职务、时间跨度、分类统计与逐条记录，不受当前筛选影响）与「复制」（复制全文到剪贴板）。",
       "地图新增第 15 个图层「平安」：读省域年度评估的平安建设评分（dims.safety），按 ≥68／58–67／48–57／38–47／<38 五档着色，悬停读数、图层图例与说明文字同步显示；无评估数据时标「暂无年度评估数据」。",
+      "移动端适配修补：窄屏（≤640px）横幅字幕改为上下两行排布，标题与副标题不再挤在一行；窄屏（≤720px）地图隐藏「全国总览」小胶囊，避免遮挡图层图例。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -89887,7 +89888,7 @@ var HX_GD = (function () {
       ".fac-thumb .hxa-img{width:100%;height:100%;object-fit:cover;display:block}",
       ".fac-cover{height:78px;border-radius:8px;overflow:hidden;margin-bottom:8px;background:#E7E2D6}",
       ".fac-cover .hxa-img{width:100%;height:100%;object-fit:cover;display:block}",
-      "@media(max-width:640px){.hxa-banner{height:150px}.ent-grid{grid-template-columns:repeat(2,1fr)}.hxa-ribbon{grid-template-columns:repeat(2,1fr)}.gz-img{height:160px}}"
+      "@media(max-width:640px){.hxa-banner{height:150px}.hxa-cap{flex-direction:column;gap:1px;align-items:flex-start;padding:8px 10px}.hxa-cap b{font-size:12.5px}.hxa-cap span{font-size:11px}.ent-grid{grid-template-columns:repeat(2,1fr)}.hxa-ribbon{grid-template-columns:repeat(2,1fr)}.gz-img{height:160px}}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(st);
   }

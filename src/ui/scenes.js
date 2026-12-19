@@ -601,7 +601,7 @@
       ".fac-thumb .hxa-img{width:100%;height:100%;object-fit:cover;display:block}",
       ".fac-cover{height:78px;border-radius:8px;overflow:hidden;margin-bottom:8px;background:#E7E2D6}",
       ".fac-cover .hxa-img{width:100%;height:100%;object-fit:cover;display:block}",
-      "@media(max-width:640px){.hxa-banner{height:150px}.ent-grid{grid-template-columns:repeat(2,1fr)}.hxa-ribbon{grid-template-columns:repeat(2,1fr)}.gz-img{height:160px}}"
+      "@media(max-width:640px){.hxa-banner{height:150px}.hxa-cap{flex-direction:column;gap:1px;align-items:flex-start;padding:8px 10px}.hxa-cap b{font-size:12.5px}.hxa-cap span{font-size:11px}.ent-grid{grid-template-columns:repeat(2,1fr)}.hxa-ribbon{grid-template-columns:repeat(2,1fr)}.gz-img{height:160px}}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(st);
   }
