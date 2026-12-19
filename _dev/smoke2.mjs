@@ -53,11 +53,12 @@ function autoplay(months){
 }
 `;
 
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8765/index.html";
 export default async function (page) {
   const results = [];
-  await page.goto("http://127.0.0.1:8765/index.html");
+  await page.goto(BASE);
   await page.eval(`(async()=>{localStorage.clear();return true;})()`);
-  await page.goto("http://127.0.0.1:8765/index.html");
+  await page.goto(BASE);
   await page.waitFor("document.querySelector('.start')");
 
   /* 11 年拆成 12 段、每段 11 个月：单次超长同步求值在无头 Chrome 里会久到被外部超时杀掉，

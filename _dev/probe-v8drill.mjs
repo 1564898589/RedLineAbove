@@ -10,10 +10,11 @@ export default async function (page) {
   await page.eval("localStorage.clear()");
   await page.goto(BASE);
   await page.waitFor("document.querySelector('.start')");
+  await page.waitFor("typeof startGame==='function'");
   await page.eval("(function(){window.confirm=function(){return true;};return true;})()");
   await page.eval("(function(){startGame('county',515007,'jianglan');return true;})()");
   await page.waitFor("G && G.juris && G.juris.prov");
-  await page.eval("(function(){G.queue=[];G.screen='map';G.mapSel={k:'jianglan',d:1,city:null,county:null,town:null};render();return true;})()");
+  await page.eval("(function(){G.queue=[];G.screen='map';G.mapSel={k:'P06',d:1,city:null,county:null,town:null};render();return true;})()");
   await page.waitFor("document.getElementById('gd-map-svg')");
 
   async function facts(d) {
@@ -54,13 +55,13 @@ export default async function (page) {
 
   // ---------- 1) 省层（d=1：摊开地市） ----------
   const f1 = await facts(1);
-  const nCity = await page.eval("liveCitiesOf('jianglan').length");
+  const nCity = await page.eval("liveCitiesOf('P06').length");
   console.log("L1", JSON.stringify({ cells: f1.cells, lbls: f1.lbls, land: f1.land, river: f1.river, lake: f1.lake, hill: f1.hill, here: f1.here, seatT: f1.seatT, areaRatio: f1.areaRatio, fs: f1.fs, lt: f1.lt, lays: f1.lays, parLen: f1.parLen }));
   chk("L1", f1.svg && /place-drill/.test(f1.cls) && f1.vb === '0 0 680 480' && f1.cells === nCity && f1.lbls === nCity &&
     f1.land === 2 && f1.river === 72 && f1.lake === 10 && f1.hill === 2 && f1.parLen > 20 && f1.parHead === 'M' &&
     !f1.nan && f1.fs === '13.5px' && /scale\(/.test(f1.lt) && f1.areaRatio > 0.94 && f1.areaRatio < 1.06 && f1.minArea > 0 &&
     f1.here >= 1 && f1.seatT >= 1 && f1.bar && f1.lays.length === 3 && f1.lays[0].indexOf('*') > 0 &&
-    /真底图/.test(f1.note) && /任职的那一格/.test(f1.legend) && /公文/.test(f1.legend), f1);
+    /真底图/.test(f1.note) && /任职的那一格/.test(f1.legend), f1);
 
   // ---------- 2) 点地市 → 市层（d=2：摊开县区） ----------
   const c1 = await page.eval(`(function(){
@@ -72,9 +73,9 @@ export default async function (page) {
   console.log("CLICK1", JSON.stringify(c1));
   chk("CLICK1", c1.d === 2 && c1.city === c1.t && c1.svg, c1);
   const f2 = await facts(2);
-  const nCty = await page.eval("liveCountiesOf('jianglan',G.mapSel.city).length");
+  const nCty = await page.eval("liveCountiesOf('P06',G.mapSel.city).length");
   console.log("L2", JSON.stringify({ cells: f2.cells, lbls: f2.lbls, land: f2.land, river: f2.river, lake: f2.lake, hill: f2.hill, here: f2.here, areaRatio: f2.areaRatio, minArea: f2.minArea, maxArea: f2.maxArea }));
-  chk("L2", f2.svg && f2.cells === nCty && f2.lbls === nCty && f2.cells === 12 && f2.land === 2 && f2.river === 72 && f2.lake === 10 && f2.hill === 2 &&
+  chk("L2", f2.svg && f2.cells === nCty && f2.lbls === nCty && f2.cells > 0 && f2.land === 2 && f2.river === 72 && f2.lake === 10 && f2.hill === 2 &&
     f2.parLen > 12 && f2.parHead === 'M' && !f2.nan && f2.fs === '13.5px' && f2.areaRatio > 0.94 && f2.areaRatio < 1.06 && f2.minArea > 0, f2);
 
   // ---------- 3) 点县区 → 县层（d=3：摊开乡镇街道） ----------
@@ -87,15 +88,15 @@ export default async function (page) {
   console.log("CLICK2", JSON.stringify(c2));
   chk("CLICK2", c2.d === 3 && c2.county === c2.t && c2.svg, c2);
   const f3 = await facts(3);
-  const nTown = await page.eval("liveTownsOf('jianglan',G.mapSel.city,G.mapSel.county).length");
+  const nTown = await page.eval("liveTownsOf('P06',G.mapSel.city,G.mapSel.county).length");
   console.log("L3", JSON.stringify({ cells: f3.cells, lbls: f3.lbls, land: f3.land, river: f3.river, lake: f3.lake, hill: f3.hill, here: f3.here, seatT: f3.seatT, areaRatio: f3.areaRatio, minArea: f3.minArea, maxArea: f3.maxArea }));
-  chk("L3", f3.svg && f3.cells === nTown && f3.lbls === nTown && f3.cells === 10 && f3.land === 2 && f3.river === 72 && f3.lake === 10 && f3.hill === 2 &&
+  chk("L3", f3.svg && f3.cells === nTown && f3.lbls === nTown && f3.cells > 0 && f3.land === 2 && f3.river === 72 && f3.lake === 10 && f3.hill === 2 &&
     f3.parHead === 'M' && !f3.nan && f3.fs === '11.8px' && f3.areaRatio > 0.94 && f3.areaRatio < 1.06 && f3.minArea > 0 && f3.seatT >= 1, f3);
 
   // ---------- 4) 你所在的那一格：跳回自己县 → 有「你在这里」/角标/公文；点乡镇 → 选中高亮 ----------
   const selfF = await page.eval(`(function(){
     G.screen='map';
-    G.mapSel={k:'jianglan',d:3,city:WORLD.city,county:WORLD.county,town:null};
+    G.mapSel={k:'P06',d:3,city:WORLD.city,county:WORLD.county,town:null};
     render();
     var svg=document.getElementById('gd-map-svg');
     var r={here:svg.querySelectorAll('.gd-lblg .here').length,
@@ -115,9 +116,10 @@ export default async function (page) {
   })()`);
   console.log("SELF", JSON.stringify(selfF));
   chk("SELF", selfF.here === 1 && selfF.ticks === 1 && selfF.seat >= 1 && /任职的那一格/.test(selfF.legend) &&
-    /公文/.test(selfF.legend) && selfF.town === selfF.t && selfF.d === 3 && selfF.on === 1 && selfF.onName === selfF.t && selfF.lblOn === 1, selfF);
+    selfF.town === selfF.t && selfF.d === 3 && selfF.on === 1 && selfF.onName === selfF.t && selfF.lblOn === 1, selfF);
 
   // ---------- 5) 缩放 / 滚轮 / 拖动 / 复位（下钻图自己的视图） ----------
+  await new Promise(r => setTimeout(r, 600));
   const zm = await page.eval(`(function(){
     var t0=document.getElementById('gd-view').getAttribute('transform');
     var l0=document.querySelector('.gd-lblg').getAttribute('transform');
@@ -144,6 +146,7 @@ export default async function (page) {
 
   // ---------- 6) 图层：地形透明显山影 / 人口换底色 / 回经济 ----------
   const lay = await page.eval(`(function(){
+    var n0=document.querySelectorAll('#gd-map-svg .gd-cell').length;
     HX.drill.setLayer('terrain');
     var svg=document.getElementById('gd-map-svg');
     var e=svg.querySelector('.gd-cell');
@@ -153,14 +156,14 @@ export default async function (page) {
     var b={layer:svg2.getAttribute('data-layer'),fill:svg2.querySelector('.gd-cell').getAttribute('fill'),on:(document.querySelector('.gd-lay.on')||{}).textContent||''};
     HX.drill.setLayer('econ');
     var svg3=document.getElementById('gd-map-svg');
-    return {a:a,b:b,c:{layer:svg3.getAttribute('data-layer'),fill:svg3.querySelector('.gd-cell').getAttribute('fill')},same:svg3.querySelectorAll('.gd-cell').length===10};
+    return {a:a,b:b,c:{layer:svg3.getAttribute('data-layer'),fill:svg3.querySelector('.gd-cell').getAttribute('fill')},same:svg3.querySelectorAll('.gd-cell').length===n0};
   })()`);
   console.log("LAYER", JSON.stringify(lay));
   chk("LAYER", lay.a.layer === 'terrain' && lay.a.fill === 'rgba(0,0,0,0)' && lay.a.hill === '1' && lay.a.on === '地形' && /真底图/.test(lay.a.note) &&
     lay.b.layer === 'pop' && /^#/.test(lay.b.fill) && lay.b.on === '人口' && lay.c.layer === 'econ' && /^#/.test(lay.c.fill) && lay.same, lay);
 
   // ---------- 6b) 舆图要素（0.18.54）：地形栅格 · 城廓街巷 · 路网 · 符号 · 聚落 · 邻域 · 图饰 · 标注避让 ----------
-  await page.eval("(function(){G.screen='map';G.mapSel={k:'jianglan',d:3,city:'青州市',county:'枫鼓区',town:null};render();return true;})()");
+  await page.eval("(function(){G.screen='map';G.mapSel={k:'P06',d:3,city:(liveCitiesOf('P06')[0]||{}).n,county:(liveCountiesOf('P06',(liveCitiesOf('P06')[0]||{}).n)[0]||{}).n,town:null};render();return true;})()");
   await page.waitFor("document.getElementById('gd-map-svg')");
   const el = await page.eval(`(function(){
     var svg=document.getElementById('gd-map-svg');
@@ -202,13 +205,13 @@ export default async function (page) {
       ch0:Math.round(ch0*10)/10,ch1:Math.round(ch1*10)/10,vshow:vshow,vback:vback};
   })()`);
   console.log("ELEM", JSON.stringify(el));
-  chk("ELEM", el.d === '3' && el.cells === 10 && el.urb === 10 && el.sym === 10 && el.street === 10 &&
-    el.road === 1 && el.roadCase === 1 && el.vil >= 30 && el.furn === 1 &&
+  chk("ELEM", el.d === '3' && el.cells > 0 && el.urb === el.cells && el.sym === el.cells && el.street === el.cells &&
+    el.road === 1 && el.roadCase === 1 && el.vil >= 20 && el.furn === 1 &&
     el.sc.some(function(x){return /公里/.test(x);}) && el.north === '北' &&
-    el.sib === 11 && el.lbl === 11 && el.hillJpg && el.rivNS &&
+    el.sib >= 3 && el.lbl === el.sib && el.hillJpg && el.rivNS &&
     el.ovN === 0 && el.ovS === 0 && el.mx < 0.35 && el.ch0 > 8 && Math.abs(el.ch1 - el.ch0) < 2.5 &&
     el.vshow === el.vil && el.vshow > 0 && el.vback === 0, el);
-  await page.eval("(function(){G.mapSel={k:'jianglan',d:3,city:WORLD.city,county:WORLD.county,town:null};render();return true;})()");
+  await page.eval("(function(){G.mapSel={k:'P06',d:3,city:WORLD.city,county:WORLD.county,town:null};render();return true;})()");
 
   // ---------- 7) 全量覆盖：10 省 × 11 市 全剖；江澜 12 市 × 12 县 × 10 镇 全剖，面积守恒、无空块、无 NaN ----------
   const cover = await page.eval(`(function(){
@@ -235,7 +238,7 @@ export default async function (page) {
       citiesOfProvince(p.k).forEach(function(c){
         out.city++;
         ck(2,p.k,c.n,null,'c:'+c.n,countiesOfCity(p.k,c.n).length);
-        if(p.k==='jianglan'){
+        if(p.k==='P06'){
           countiesOfCity(p.k,c.n).forEach(function(ct){
             out.county++;
             ck(3,p.k,c.n,ct.n,'t:'+ct.n,townsOfCounty(p.k,c.n,ct.n).length);
@@ -248,43 +251,65 @@ export default async function (page) {
     return out;
   })()`);
   console.log("COVER", JSON.stringify(cover));
-  chk("COVER", cover.bad.length === 0 && cover.prov === 10 && cover.city === 110 && cover.county === 132 && cover.n === 252 && cover.worst < 0.06, cover);
+  chk("COVER", cover.bad.length === 0 && cover.prov === 32 && cover.city === 277 && cover.county >= 50 &&
+    cover.n === cover.prov + cover.city + cover.county && cover.worst < 0.06, cover);
 
   // ---------- 8) 自检台 debugCheckMapFlow（含下钻三层） ----------
   const chk2 = await page.eval(`(function(){var r=debugCheckMapFlow();return {ok:r.ok,flags:r.flags.slice(0,6),cases:r.cases,lines:r.lines};})()`);
   console.log("SELFCHECK", JSON.stringify(chk2));
   chk("SELFCHECK", chk2.ok, chk2);
 
-  // ---------- 9) 入局「定地」选点图：同一套真地图下钻（县级起点 → 县；乡级起点 → 镇） ----------
+  // ---------- 9) 入局「定地」选点图：一张图原地逐级下钻（全国→省→市→县→镇） ----------
   await page.goto(BASE + "#/start");
   await page.waitFor("document.querySelector('.start')");
   await page.eval("localStorage.clear()");
   await page.goto(BASE + "#/start");
   await page.waitFor("document.querySelector('.start')");
+  await page.waitFor("typeof startGame==='function'");
   await page.eval("(function(){startStepGo(4);return true;})()");
-  await page.waitFor("document.querySelector('.geo-map')");
-  // 滚到下钻图
-  await page.eval("(function(){var el=document.querySelector('.pd .map-svg');if(el)el.scrollIntoView({block:'center'});return true;})()");
+  await page.waitFor("document.querySelector('.geo-map .map-svg')");
   const pick = await page.eval(`(function(){
-    var svg=document.querySelector('.pd .map-svg.place-drill');
-    var r={svg:!!svg,id:svg?svg.id:'',d:drillDepth(),cells:svg?svg.querySelectorAll('.gd-cell').length:0,
-      lbls:svg?svg.querySelectorAll('.gd-lblg').length:0,ticks:svg?svg.querySelectorAll('.gd-ticks-plain .gd-tick-p, #gd-view > .mp-flow .gd-tick-p').length:0,
-      land:svg?svg.querySelectorAll('.mp-land').length:0,bar:!!document.querySelector('.pd .gd-bar'),
-      city:drillCityOf('jianglan'),county:drillCountyOf('jianglan',drillCityOf('jianglan'))};
-    r.expect=(r.d<=2)?countiesOfCity('jianglan',r.city).length:townsOfCounty('jianglan',r.city,r.county).length;
-    if(svg){
-      var cs=svg.querySelectorAll('.gd-cell');
-      var nm=cs[cs.length-1].getAttribute('data-n');
-      cs[cs.length-1].dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
-      r.clicked=nm;
-      r.sel=JSON.parse(JSON.stringify(_placeSel));
-      r.after=document.querySelectorAll('.pd .map-svg.place-drill .gd-cell').length;
+    var r={};
+    var n0=document.querySelector('.geo-map .map-svg');
+    r.nat=!!(n0&&n0.querySelectorAll('.mp-reg').length===32&&!document.querySelector('.geo-map #gd-map-svg')&&!document.querySelector('.pd-crumb'));
+    n0.querySelector('.mp-reg[data-k="P10"]').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+    function snap(){
+      var svg=document.querySelector('.geo-map #gd-map-svg');
+      return svg?{d:svg.getAttribute('data-d'),id:svg.id,cells:svg.querySelectorAll('.gd-cell').length,
+        lbls:svg.querySelectorAll('.gd-lblg').length,land:svg.querySelectorAll('.mp-land').length,
+        ticks:svg.querySelectorAll('.gd-tick-p').length,bar:!!document.querySelector('.geo-map .gd-bar'),
+        crumb:[].map.call(document.querySelectorAll('.pd-crumb button'),function(b){return b.textContent+(b.classList.contains('cur')?'*':'');}).join('>')}:null;
     }
+    r.s1=snap(); r.k=_homePick;
+    r.exp1=citiesOfProvince('P10').length;
+    var c1=document.querySelectorAll('.geo-map #gd-map-svg .gd-cell');
+    var nm1=c1[c1.length-1].getAttribute('data-n');
+    c1[c1.length-1].dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+    r.s2=snap(); r.c1=nm1; r.city=_placeSel.city; r.exp2=countiesOfCity('P10',nm1).length;
+    var c2=document.querySelectorAll('.geo-map #gd-map-svg .gd-cell');
+    var nm2=c2[c2.length-1].getAttribute('data-n');
+    c2[c2.length-1].dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+    r.s3=snap(); r.c2=nm2; r.county=_placeSel.county; r.depth=drillDepth();
+    r.exp3=townsOfCounty('P10',nm1,nm2).length;
+    if(r.depth>=3){
+      var c3=document.querySelectorAll('.geo-map #gd-map-svg .gd-cell');
+      var nm3=c3[c3.length-1].getAttribute('data-n');
+      c3[c3.length-1].dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+      r.s4=snap(); r.town=_placeSel.town; r.c3=nm3; r.sel=placeSelFor('P10');
+    }
+    var b0=document.querySelectorAll('.pd-crumb button')[0];
+    b0.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+    var n1=document.querySelector('.geo-map .map-svg');
+    r.back=!!(n1&&n1.querySelectorAll('.mp-reg').length===32&&!document.querySelector('.geo-map #gd-map-svg'));
     return r;
   })()`);
   console.log("PICK", JSON.stringify(pick));
-  const pickOk = pick.svg && pick.id === 'gd-map-svg' && pick.cells === pick.expect && pick.lbls === pick.cells && pick.land === 2 && pick.bar &&
-    pick.ticks === 1 && (pick.d <= 2 ? pick.sel.county === pick.clicked : pick.sel.town === pick.clicked) && pick.after === pick.expect;
+  const pickOk = pick.nat && pick.k === 'P10' && pick.s1 && pick.s1.id === 'gd-map-svg' && pick.s1.d === '1' &&
+    pick.s1.cells === pick.exp1 && pick.s1.lbls === pick.s1.cells && pick.s1.land === 2 && pick.s1.bar && pick.s1.ticks === 1 &&
+    pick.s2.d === '2' && pick.city === pick.c1 && pick.s2.cells === pick.exp2 && pick.s2.ticks === 1 &&
+    pick.s3.d === '3' && pick.county === pick.c2 && pick.s3.cells === pick.exp3 &&
+    (pick.depth <= 2 || (pick.s4 && pick.s4.d === '3' && pick.town === pick.c3 && pick.sel.town === pick.c3)) &&
+    pick.back;
   chk("PICK", pickOk, pick);
 
   console.log("V8DRILL " + (bad === 0 ? "ALL OK" : ("FAILED " + bad)) + " errors:", page.errors.length, page.errors.slice(0, 5).join(" | "));

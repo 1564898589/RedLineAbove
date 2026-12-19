@@ -7,6 +7,8 @@
    三块原来散在 index.html 三处，按运行期调用聚成一册；函数仍挂全局，
    与旧标记同口径（_dev/build.mjs 注入在 </body> 前，boot 等 DOMContentLoaded）。
    ============================================================ */
+/* 首都与家乡的键以 hx32 的 32 省世界为准（P01 首都 / P06 默认家乡） */
+function capK(){ return (typeof HX!=="undefined"&&HX.hx32&&HX.hx32.CAPITAL_ID)||"P01"; }
 /* ---------- 10 个省级区域（含首都特区） ----------
    x0/y0/x1/y1 是最初排布时的布局框（留作参考）；
    V8-1 起省界取自 GEO_BASE 的十省多边形（虚构行政区划），海云省独立成岛。
@@ -15,11 +17,11 @@
 var MAP_REGIONS=[
  {k:"beiyuan",  n:"北原省", dir:"北",   x0:235,y0:14, x1:445,y1:118, rl:[298,139],
   gdp:25600,pop:3180, cap:"原州市", tone:"重工业与能源基地，转型包袱重"},
- {k:"zhongjing",n:"中京市", dir:"中北", x0:235,y0:128,x1:445,y1:232, kind:"capital",
+ {k:"P01",n:"中京市", dir:"中北", x0:235,y0:128,x1:445,y1:232, kind:"capital",
   gdp:42600,pop:2280, cap:"中京市", tone:"首都特区，中央机关所在地"},
  {k:"zhongzhou",n:"中州省", dir:"中",   x0:235,y0:242,x1:445,y1:346,
   gdp:34500,pop:4080, cap:"郑原市", tone:"人口大省，农业与制造并重"},
- {k:"jianglan", n:"江澜省", dir:"中南", x0:235,y0:356,x1:445,y1:460, rl:[288,432],
+ {k:"P06", n:"江澜省", dir:"中南", x0:235,y0:356,x1:445,y1:460, rl:[288,432],
   gdp:38200,pop:4210, cap:"江阳市", tone:"山水相间、城乡并重"},
  {k:"xichuan",  n:"西川省", dir:"西北", x0:30, y0:14, x1:215,y1:146, rl:[144,134],
   gdp:22100,pop:2950, cap:"川阳市", tone:"资源型省份，转型压力大"},
@@ -298,14 +300,53 @@ function drillTownOf(k,city,county){
   if(city===defaultCityOf(k)&&county===genLocalNames(k).county)return genLocalNames(k).town;
   return ts[0].n;
 }
-function pickDrillCity(nm){_placeSel={city:nm,county:null,town:null};render();}
+/* 入局选点只有一张图：全国 → 省内地市 → 市内县区 → 县内乡镇，原地换层 */
+var _homeDrillLv=0;
+function homeDrillLv(){
+  var d=drillDepth();
+  if(_homeDrillLv<1)return 0;
+  return _homeDrillLv>d?d:_homeDrillLv;
+}
+function homeDrillGo(lv){
+  lv=clamp(lv,0,drillDepth());
+  var cur=homeDrillLv();
+  if(lv!==cur&&!window.__hxMapDive){
+    try{
+      var s=(cur>0&&window.HX&&HX.drill&&HX.drill.viewScale)?HX.drill.viewScale():((typeof mpViewS==="function")?mpViewS():0);
+      if(s>0)window.__hxMapDive={s:s,t:Date.now(),k:_homePick};
+    }catch(e){}
+  }
+  _homeDrillLv=lv;render();
+}
+function pickDrillCity(nm){
+  _placeSel={city:nm,county:null,town:null};
+  _homeDrillLv=Math.min(2,drillDepth());render();
+}
 function pickDrillCounty(nm){
-  _placeSel={city:drillCityOf(_homePick),county:nm,town:null};render();
+  _placeSel={city:drillCityOf(_homePick),county:nm,town:null};
+  _homeDrillLv=Math.min(3,drillDepth());render();
 }
 function pickDrillTown(nm){
   _placeSel={city:drillCityOf(_homePick),county:drillCountyOf(_homePick,drillCityOf(_homePick)),town:nm};
-  render();
+  _homeDrillLv=Math.min(3,drillDepth());render();
 }
+/* 入局选点与全国地图共用手势：每次换层先记下当前视觉尺度，下一层按同一尺度起镜再收回适配 */
+(function(){
+  function wrapDive(n){
+    var f=window[n];if(typeof f!=="function"||f._hxDive)return;
+    var w=function(){
+      try{
+        if(!window.__hxMapDive){
+          var s=(window.HX&&HX.drill&&HX.drill.viewScale)?HX.drill.viewScale():((typeof mpViewS==="function")?mpViewS():0);
+          if(s>0)window.__hxMapDive={s:s,t:Date.now(),k:_homePick};
+        }
+      }catch(e){}
+      return f.apply(this,arguments);
+    };
+    w._hxDive=1;window[n]=w;
+  }
+  ["pickDrillCity","pickDrillCounty","pickDrillTown"].forEach(wrapDive);
+})();
 /* 起点落在哪一层，取决于选的那条履历：乡镇基层要钻到乡，县机关到县就停 */
 function drillDepth(){
   var n=originNode(_originPick);
@@ -546,7 +587,7 @@ function pdFlowPlan(cells,d){
   return p;
 }
 /* 公文压在弧线上的那几个字：国名去掉，剩下的才是这份文件叫什么。
-   整份标题往图上写会横穿两格，头六个字又会把「景明共和国任命…」截成半句话。 */
+   整份标题往图上写会横穿两格，头六个字又会把国名加任命截成半句话。 */
 function docShort(f){
   var s=String(f||"");
   if(typeof GEO_COUNTRY!=="undefined"&&s.indexOf(GEO_COUNTRY)===0)s=s.slice(GEO_COUNTRY.length);
@@ -674,6 +715,54 @@ function placeDrillHtml(k){
     +'<div class="map-note">城关那一格人多钱密，出了城关就是另一副样子。</div>'
     +'</div>';
 }
+/* 入局选点那一步的图：先摊全国，点省就在原地切成省内地市，再点市出县区、点县出乡镇。
+   同一块图位、同一套真底图与图例，不再把全国图与下钻图并排成两副相貌。 */
+function homePickMapHtml(k){
+  var lv=homeDrillLv();
+  if(lv<=0){
+    return mapSvgHtml(k,k,"pickHome","报到省份")
+      +'<div class="map-legend geo-legend">'+mapBandLegend()
+      +'<span><i class="lg-res">煤</i>圆章 · 主要资源</span>'
+      +'<span style="margin-left:auto">底色越深越富庶</span></div>';
+  }
+  var city=drillCityOf(k),county=drillCountyOf(k,city),town=drillTownOf(k,city,county);
+  var target;
+  if(lv===1)target={items:citiesOfProvince(k),fn:"pickDrillCity",sel:city};
+  else if(lv===2)target={items:countiesOfCity(k,city),fn:"pickDrillCounty",sel:county};
+  else target={items:townsOfCounty(k,city,county),fn:"pickDrillTown",sel:town};
+  var gr=(window.HX&&HX.drill)?HX.drill.render({
+    k:k,city:lv>=2?city:null,county:lv>=3?county:null,town:lv>=3?town:null,
+    d:lv,items:target.items,fn:target.fn,sel:target.sel,pick:true}):null;
+  if(!gr||!gr.cells.length)return placeDrillHtml(k);
+  var pn=(regionByKey(k)||{n:"本省"}).n;
+  var crumbs=['<button class="on" onclick="homeDrillGo(0)">全国</button>',
+    '<button class="'+(lv===1?"cur":"on")+'" onclick="homeDrillGo(1)">'+esc(pn)+'</button>'];
+  if(lv>=2)crumbs.push('<button class="'+(lv===2?"cur":"on")+'" onclick="homeDrillGo(2)">'+esc(city)+'</button>');
+  if(lv>=3){
+    crumbs.push('<button class="on" onclick="homeDrillGo(3)">'+esc(county)+'</button>');
+    crumbs.push('<button class="cur" onclick="homeDrillGo(3)">'+esc(town)+'</button>');
+  }
+  return '<div class="pd pd-pickmap">'
+    +'<div class="pd-crumb"><span class="pd-cv">'+crumbs.join('<i>›</i>')+'</span>'
+      +'<span class="pd-tip">'+(drillDepth()<=2?'县级起点：点到县（区）为止，报到那天你在县直机关。'
+        :'乡级起点：一路点到乡镇（街道），报到那天你就要去那个院子上班。')+'</span></div>'
+    +gr.html
+    +'<div class="map-legend"><span><i class="lg-tick"></i>压角的这一格 · 报到去处</span>'+pdCapSpan(PD_CAP)+'</div>'
+    +mapFileBar(pn,"")
+    +'</div>';
+}
+function homePlaceColsHtml(k){
+  var d=drillDepth();
+  var city=drillCityOf(k),county=drillCountyOf(k,city),town=drillTownOf(k,city,county);
+  return '<div class="pd">'
+    +'<div class="pd-cols">'
+      +pdColHtml("地市",citiesOfProvince(k),city,"pickDrillCity","按人均排序")
+      +(d>=2?pdColHtml(city+" · 县区",countiesOfCity(k,city),county,"pickDrillCounty","县区综合排名"):"")
+      +(d>=3?pdColHtml(county+" · 乡镇街道",townsOfCounty(k,city,county),town,"pickDrillTown","乡级位次"):"")
+    +'</div>'
+    +'<div class="map-note">城关那一格人多钱密，出了城关就是另一副样子。</div>'
+    +'</div>';
+}
 
 
 /* ============================================================
@@ -737,7 +826,7 @@ function mpArrowHead(p0,p1,bow,cls,sz){
 /* 履历落在哪一省：从乡镇到主政一省都在本省这一格，进了部委才挪到中枢 */
 function regionKeyOfRank(rank){
   var t=(ROLES[rank]||ROLES[0]).tier;
-  return (t==="nation"||t==="state")?"zhongjing":(WORLD.home||"jianglan");
+  return (t==="nation"||t==="state")?capK():(WORLD.home||"P06");
 }
 /* 一个区域的落笔点：首都落在那颗星上，其余落在省名上方那一片空地 ——
    线与名字都压在格子里，错开三十来像素才两样都读得清。 */
@@ -761,7 +850,7 @@ function mapFlowPlan(here){
   var ap=(G.appointments||[]),rec=ap.length?ap[ap.length-1]:null;
   var stops=careerStops();
   if(stops.length>1)p.career=stops;
-  if(here==="zhongjing")return p;   /* 人已在中枢：公文与属地资金都不再是两头 */
+  if(here===capK())return p;   /* 人已在中枢：公文与属地资金都不再是两头 */
   /* 公文线只有中枢发文的那一纸才从中京起笔；省委市委发的那些走下面那一层的图 */
   if(rec&&/中央|全国/.test(String(rec.src||"")))p.doc={file:String(rec.file||"公文"),y:absYearOf(rec.year)};
   var po=regionPop(here),NP=nationalPopLive();
@@ -771,7 +860,7 @@ function mapFlowPlan(here){
   return p;
 }
 function mapFlowSvg(here){
-  var p=mapFlowPlan(here),cen=mpAnchor("zhongjing"),loc=mpAnchor(here);
+  var p=mapFlowPlan(here),cen=mpAnchor(capK()),loc=mpAnchor(here);
   if(!cen||!loc)return "";
   var invS=(1/mpViewS()).toFixed(4);
   function flbl(cls,x,y,dxp,dyp,txt){
@@ -815,7 +904,7 @@ function mapFlowLegend(here){
   if(p.career.length>1)out.push('<span><i class="lg-career"></i>干部流动 · 边上是用到哪一年</span>');
   if(p.doc)out.push('<span><i class="lg-doc"></i>公文 · 中枢发到你这一省的那一纸</span>');
   if(p.fund)out.push('<span><i class="lg-fund"></i>资源 · 本省与中枢之间的钱往'+(p.fund.up?"上":"下")+'</span>');
-  if(!out.length&&here!=="zhongjing")out.push('<span>这一层眼下没有要走的线与文</span>');
+  if(!out.length&&here!==capK())out.push('<span>这一层眼下没有干部流动、公文或资金往来要画</span>');
   return out.join("");
 }
 /* 右下角压一枚印：图也是档案的一页，画完了要落印。
@@ -876,6 +965,8 @@ function mpDefsSvg(){
     +'<clipPath id="mp-land-clip"><path d="'+GEO_LAND_PATH+'"/></clipPath>'
     +'<linearGradient id="mp-sea-grad" x1="0" y1="0" x2="0" y2="1">'
     +'<stop offset="0" stop-color="#d3dfda"/><stop offset=".55" stop-color="#c7d8d4"/><stop offset="1" stop-color="#b9cecc"/></linearGradient>'
+    +'<radialGradient id="mp-vig" cx=".5" cy=".46" r=".72">'
+    +'<stop offset=".62" stop-color="#2b3c48" stop-opacity="0"/><stop offset="1" stop-color="#2b3c48" stop-opacity=".16"/></radialGradient>'
     +'</defs>';
 }
 
@@ -885,12 +976,13 @@ function mpDefsSvg(){
    屏幕上字号恒定，放大以后仍是同一副字。 */
 var MP_VW=680,MP_VH=480,MP_FIT=480/((typeof GEO_BASE!=="undefined"&&GEO_BASE.H)||1034);
 var MP_VIEW={z:1,px:0,py:0};
+var MP_TGT=null,MP_ANIM=null,_mpHoverK=null,_mpLastPt=null,_mpDiveLock=0,_mpWheelTimer=0,_mpHudLock=0;
 var MP_LAYERS=[
   {k:"econ",n:"经济"},{k:"pop",n:"人口"},{k:"terrain",n:"地形"},{k:"res",n:"资源"},{k:"fac",n:"设施"},
   {k:"fiscal",n:"财政"},{k:"ent",n:"企业"},{k:"proj",n:"项目"},{k:"road",n:"公路"},
   {k:"rail",n:"铁路"},{k:"policy",n:"政策"},{k:"eco",n:"生态"},{k:"live",n:"民生"}
 ];
-var _mpLayer="econ",_mpDrag=null,_mpNoClick=0;
+var _mpLayer="econ",_mpDrag=null,_mpNoClick=0,MP_ENTRY=false,_mpPtrs={},_mpPinch=null;
 function mpGeom(){return (typeof GEO_BASE!=="undefined"&&GEO_BASE)||{W:960,H:1034,polys:[],provs:[],rivers:[],lakes:[]};}
 function mpPathOf(pts){
   var d="M"+pts[0][0]+","+pts[0][1];
@@ -914,35 +1006,203 @@ function mpApplyView(){
   var g=document.getElementById("mp-view");
   if(g)g.setAttribute("transform","translate("+(MP_VW/2+v.px-G.W/2*s).toFixed(2)+","+(MP_VH/2+v.py-G.H/2*s).toFixed(2)+") scale("+s.toFixed(4)+")");
   var inv=(1/s).toFixed(4),lbls=svg.querySelectorAll(".mp-lblg");
+  var detail=v.z>=1.6,deep=v.z>=2.35;
+  if(svg.classList){svg.classList.toggle("mp-detail",detail);svg.classList.toggle("mp-deep",deep);}
+  var lay=(detail||MP_ANIM)?null:mpOverviewLayout(svg.getAttribute("data-pick")||"",svg.getAttribute("data-here")||"",false);
   for(var i=0;i<lbls.length;i++){
-    var e=lbls[i];
-    e.setAttribute("transform","translate("+e.getAttribute("data-mx")+","+e.getAttribute("data-my")+") scale("+inv+")");
+    var e=lbls[i],k=e.getAttribute("data-k"),off=(lay&&lay[k])||{dx:+e.getAttribute("data-ox")||0,dy:+e.getAttribute("data-oy")||0};
+    var mx=+e.getAttribute("data-mx"),my=+e.getAttribute("data-my");
+    if(!MP_ANIM){e.setAttribute("data-ox",off.dx);e.setAttribute("data-oy",off.dy);}
+    e.setAttribute("transform","translate("+(mx+off.dx*inv).toFixed(2)+","+(my+off.dy*inv).toFixed(2)+") scale("+inv+")");
+    var ln=e.querySelector(".mp-lead");
+    if(ln){ln.setAttribute("x1",-off.dx);ln.setAttribute("y1",-off.dy);ln.style.display=(off.dx||off.dy)?"":"none";}
   }
   var zv=document.getElementById("mp-zoom-val");if(zv)zv.textContent=v.z.toFixed(1)+"×";
+  var dep=document.getElementById("mp-depth");
+  if(dep){
+    var md=svg.getAttribute("data-mode");
+    dep.textContent=v.z<1.8?"全国总览":(v.z<2.6?"近景 · 省界":(md==="pick"?"再放大一点进省":"放大 · 滚轮进省"));
+  }
+  mpHudTip();
 }
-function mpZoomAt(f,vx,vy){
-  var v=MP_VIEW,z0=v.z,z1=clamp(z0*f,1,6);
+function mpReduced(){try{return window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){return false;}}
+function mpEaseOut(t){return 1-Math.pow(1-t,3);}
+function mpStopAnim(){if(MP_ANIM){cancelAnimationFrame(MP_ANIM);MP_ANIM=null;}}
+function mpAnimTo(z,px,py,ms,cb){
+  mpStopAnim();
+  if(mpReduced()||!ms){MP_VIEW.z=z;MP_VIEW.px=px;MP_VIEW.py=py;mpClampView();mpApplyView();if(cb)cb();return;}
+  var z0=MP_VIEW.z,x0=MP_VIEW.px,y0=MP_VIEW.py,t0=0;
+  function step(t){
+    if(!t0)t0=t;
+    var k=Math.min(1,(t-t0)/ms),e=mpEaseOut(k);
+    MP_VIEW.z=z0+(z-z0)*e;MP_VIEW.px=x0+(px-x0)*e;MP_VIEW.py=y0+(py-y0)*e;
+    mpApplyView();
+    if(k<1)MP_ANIM=requestAnimationFrame(step);else{MP_ANIM=null;MP_TGT=null;mpClampView();mpApplyView();if(cb)cb();}
+  }
+  MP_ANIM=requestAnimationFrame(step);
+}
+function mpPointIn(pts,x,y){
+  var ins=false;
+  for(var i=0,j=pts.length-1;i<pts.length;j=i++){
+    var xi=pts[i][0],yi=pts[i][1],xj=pts[j][0],yj=pts[j][1];
+    if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/((yj-yi)||1e-9)+xi))ins=!ins;
+  }
+  return ins;
+}
+function mpProvAt(vx,vy){
+  var m=mpViewToMap(vx,vy);
+  for(var i=0;i<MAP_REGIONS.length;i++){
+    var p=MAP_REGIONS[i],sh=GEO_SHAPES[p.k];
+    if(sh&&mpPointIn(sh.pts,m[0],m[1]))return p;
+  }
+  return null;
+}
+function mpZoomAt(f,vx,vy,ms){
+  var cur=MP_TGT||MP_VIEW,z0=cur.z,z1=clamp(z0*f,1,6);
   if(Math.abs(z1-z0)<0.001)return;
   if(vx===undefined||vx===null){vx=MP_VW/2;vy=MP_VH/2;}
-  var m=mpViewToMap(vx,vy),s=MP_FIT*z1,G=mpGeom();
-  v.z=z1;v.px=vx-MP_VW/2-(m[0]-G.W/2)*s;v.py=vy-MP_VH/2-(m[1]-G.H/2)*s;
-  mpClampView();mpApplyView();
+  var s0=MP_FIT*z0,G=mpGeom();
+  var mx=(vx-(MP_VW/2+cur.px))/s0+G.W/2,my=(vy-(MP_VH/2+cur.py))/s0+G.H/2;
+  var s=MP_FIT*z1;
+  MP_TGT={z:z1,px:Math.max(-1600,Math.min(1600,vx-MP_VW/2-(mx-G.W/2)*s)),py:Math.max(-1200,Math.min(1200,vy-MP_VH/2-(my-G.H/2)*s))};
+  var tgt=MP_TGT;
+  mpAnimTo(tgt.z,tgt.px,tgt.py,ms||150);
 }
 function mpZoom(f){mpZoomAt(f);}
-function mpResetView(){MP_VIEW.z=1;MP_VIEW.px=0;MP_VIEW.py=0;mpApplyView();}
+function mpResetView(){mpStopAnim();MP_TGT=null;mpAnimTo(1,0,0,260);}
+/* ---------- 悬停读数：指到哪一省，就把这一省的家底亮在图上 ---------- */
+function mpGdpRank(k){
+  var a=MAP_REGIONS.slice().sort(function(x,y){return regionGdp(y.k)-regionGdp(x.k);});
+  for(var i=0;i<a.length;i++)if(a[i].k===k)return i+1;
+  return 0;
+}
+function mpHudShow(k){
+  var hud=document.getElementById("mp-hud");if(!hud)return;
+  if(!k){hud.classList.remove("on");return;}
+  var p=regionByKey(k);if(!p)return;
+  var row=mpProvRow(k),ents=0,fdi=0;
+  if(row&&row.enterprises)row.enterprises.forEach(function(e){if(e&&e.status==="active"){ents++;if(Number(e.foreignShare)>0)fdi++;}});
+  var bd=regionBand(k);
+  var gg;
+  if(row){
+    gg='<span><i>GDP</i><b>'+esc(fmtGdp(regionGdp(k)))+'</b></span>'
+      +'<span><i>常住</i><b>'+esc(fmtPop(regionPop(k)))+'</b></span>'
+      +'<span><i>在营企业</i><b>'+ents+'</b></span>'
+      +'<span><i>外资</i><b>'+fdi+'</b></span>';
+  }else{
+    var pc=(regionPop(k)>0)?regionGdp(k)/regionPop(k):0;
+    gg='<span><i>GDP</i><b>'+esc(fmtGdp(regionGdp(k)))+'</b></span>'
+      +'<span><i>常住</i><b>'+esc(fmtPop(regionPop(k)))+'</b></span>'
+      +'<span><i>人均</i><b>'+(pc?pc.toFixed(1):"—")+'</b></span>'
+      +'<span><i>档位</i><b>'+esc(bd.n)+'</b></span>';
+  }
+  hud.innerHTML='<div class="mp-hud-h"><b>'+esc(p.n)+'</b><em>'+esc(bd.n)+'</em>'
+    +'<span class="mp-hud-rk">全国第 '+mpGdpRank(k)+'</span></div>'
+    +'<div class="mp-hud-g">'+gg+'</div>'
+    +'<div class="mp-hud-tip" id="mp-hud-tip"></div>';
+  hud.classList.add("on");
+  mpHudTip(true);
+}
+function mpHudTip(force){
+  var tip=document.getElementById("mp-hud-tip");if(!tip)return;
+  var k=_mpHoverK;if(!k)return;
+  var p=regionByKey(k);if(!p)return;
+  var txt;
+  if(MP_VIEW.z>=3.05)txt='即将进入 <b>'+esc(p.n)+'</b>';
+  else if(MP_VIEW.z>=2.1)txt='继续放大进入 <b>'+esc(p.n)+'</b> · 或点一下';
+  else txt='点一下进入 <b>'+esc(p.n)+'</b> · 或滚轮放大';
+  if(tip.getAttribute("data-t")!==txt){tip.innerHTML=txt;tip.setAttribute("data-t",txt);}
+}
+function mpSetHover(k){
+  if(k===_mpHoverK){if(k)mpHudTip();return;}
+  _mpHoverK=k||null;
+  var svg=document.getElementById("mp-map-svg");
+  if(svg){
+    var regs=svg.querySelectorAll(".mp-reg");
+    for(var i=0;i<regs.length;i++)regs[i].classList.toggle("hov",regs[i].getAttribute("data-k")===k);
+    var lbs=svg.querySelectorAll(".mp-lblg[data-k]");
+    for(var j=0;j<lbs.length;j++)lbs[j].classList.toggle("hov",lbs[j].getAttribute("data-k")===k);
+  }
+  mpHudShow(k);
+}
+function mpHover(ev){
+  if(_mpDrag||mpPtrCnt()>1)return;
+  var svg=document.getElementById("mp-map-svg");if(!svg)return;
+  var p=mpSvgPt(svg,ev);_mpLastPt=p;
+  var prov=mpProvAt(p[0],p[1]);
+  mpSetHover(prov?prov.k:null);
+}
+function mpHoverOut(){if(!_mpDrag)mpSetHover(null);}
+/* 悬停/放大到阈值，一路放大就自然进省；不必先松手再点一下。
+   入局选省那张全国图也走同一套：放大到 3× 自动进省，回缩到边界自动退回全国。 */
+function mpScheduleDive(){
+  if(_mpWheelTimer)clearTimeout(_mpWheelTimer);
+  _mpWheelTimer=setTimeout(function(){
+    _mpWheelTimer=0;
+    if(Date.now()<_mpDiveLock)return;
+    if(MP_VIEW.z<3.05||_mpDrag||mpPtrCnt()>1)return;
+    var pt=_mpLastPt||[MP_VW/2,MP_VH/2];
+    var prov=mpProvAt(pt[0],pt[1])||mpProvAt(MP_VW/2,MP_VH/2);
+    if(!prov)return;
+    var svg=document.getElementById("mp-map-svg");
+    var mode=svg&&svg.getAttribute("data-mode");
+    _mpDiveLock=Date.now()+1300;
+    try{window.__hxMapDive={s:mpViewS(),t:Date.now(),k:prov.k};}catch(e){}
+    if(mode==="pick"){ if(typeof pickHome==="function")pickHome(prov.k); }
+    else if(typeof mapPick==="function")mapPick(prov.k);
+  },190);
+}
 function mpSvgPt(svg,ev){
   var r=svg.getBoundingClientRect();
   return [(ev.clientX-r.left)/(r.width||1)*MP_VW,(ev.clientY-r.top)/(r.height||1)*MP_VH];
+}
+function mpPtrCnt(){var n=0;for(var k in _mpPtrs)if(_mpPtrs.hasOwnProperty(k))n++;return n;}
+function mpPinchPair(){var ks=[];for(var k in _mpPtrs)if(_mpPtrs.hasOwnProperty(k))ks.push(_mpPtrs[k]);return ks.length>=2?[ks[0],ks[1]]:null;}
+function mpStartPinch(svg){
+  var pr=mpPinchPair();if(!pr||!svg)return;
+  mpStopAnim();MP_TGT=null;
+  var r=svg.getBoundingClientRect();
+  var cx=(pr[0][0]+pr[1][0])/2-r.left,cy=(pr[0][1]+pr[1][1])/2-r.top;
+  var vx=cx/(r.width||1)*MP_VW,vy=cy/(r.height||1)*MP_VH;
+  var dx=pr[0][0]-pr[1][0],dy=pr[0][1]-pr[1][1];
+  var dist=Math.sqrt(dx*dx+dy*dy)||1;
+  var G=mpGeom(),s=mpViewS();
+  var mx=(vx-(MP_VW/2+MP_VIEW.px))/s+G.W/2,my=(vy-(MP_VH/2+MP_VIEW.py))/s+G.H/2;
+  _mpPinch={d0:dist,z0:MP_VIEW.z,mx:mx,my:my,svg:svg};
+  _mpNoClick=Date.now()+400;
 }
 function mpDown(ev){
   var svg=ev.currentTarget;
   if(!svg||!svg.getBoundingClientRect)return;
   if(ev.button!==undefined&&ev.button!==0)return;
-  var p=mpSvgPt(svg,ev);
-  _mpDrag={svg:svg,x:p[0],y:p[1],px:MP_VIEW.px,py:MP_VIEW.py,moved:false};
+  if(ev.pointerId!==undefined)_mpPtrs[ev.pointerId]=[ev.clientX,ev.clientY];
   try{svg.setPointerCapture(ev.pointerId);}catch(e){}
+  if(mpPtrCnt()>=2){_mpDrag=null;mpStartPinch(svg);return;}
+  var p=mpSvgPt(svg,ev);
+  mpStopAnim();MP_TGT=null;mpHudShow(null);
+  _mpDrag={svg:svg,x:p[0],y:p[1],px:MP_VIEW.px,py:MP_VIEW.py,moved:false};
 }
 function mpMove(ev){
+  if(ev.pointerId!==undefined&&_mpPtrs[ev.pointerId])_mpPtrs[ev.pointerId]=[ev.clientX,ev.clientY];
+  if(mpPtrCnt()>=2){
+    var svgP=(_mpPinch&&_mpPinch.svg)||document.getElementById("mp-map-svg");if(!svgP)return;
+    if(!_mpPinch)mpStartPinch(svgP);
+    if(!_mpPinch)return;
+    var pr=mpPinchPair();if(!pr)return;
+    var r=svgP.getBoundingClientRect();
+    var pdx=pr[0][0]-pr[1][0],pdy=pr[0][1]-pr[1][1];
+    var dist=Math.sqrt(pdx*pdx+pdy*pdy)||1;
+    var z1=clamp(_mpPinch.z0*dist/_mpPinch.d0,1,6);
+    var cx=(pr[0][0]+pr[1][0])/2-r.left,cy=(pr[0][1]+pr[1][1])/2-r.top;
+    var vx=cx/(r.width||1)*MP_VW,vy=cy/(r.height||1)*MP_VH;
+    var G=mpGeom(),s=MP_FIT*z1;
+    MP_VIEW.z=z1;
+    MP_VIEW.px=vx-MP_VW/2-(_mpPinch.mx-G.W/2)*s;
+    MP_VIEW.py=vy-MP_VH/2-(_mpPinch.my-G.H/2)*s;
+    mpClampView();mpApplyView();_mpLastPt=[vx,vy];mpScheduleDive();
+    if(ev.cancelable)ev.preventDefault();
+    return;
+  }
   var d=_mpDrag;if(!d)return;
   var p=mpSvgPt(d.svg,ev),dx=p[0]-d.x,dy=p[1]-d.y;
   if(!d.moved){
@@ -954,7 +1214,9 @@ function mpMove(ev){
   if(ev.cancelable)ev.preventDefault();
 }
 function mpUp(ev){
-  var d=_mpDrag;if(!d)return;
+  if(ev&&ev.pointerId!==undefined)delete _mpPtrs[ev.pointerId];
+  if(mpPtrCnt()<2)_mpPinch=null;
+  var d=_mpDrag;if(!d){if(ev&&ev.pointerType&&ev.pointerType!=="mouse")_mpNoClick=Date.now();return;}
   _mpDrag=null;
   try{d.svg.releasePointerCapture(ev.pointerId);}catch(e){}
   if(d.moved){_mpNoClick=Date.now();if(ev.cancelable)ev.preventDefault();ev.stopPropagation();}
@@ -964,7 +1226,20 @@ function mpWheel(ev){
   if(!t||!t.closest||!t.closest("#mp-map-svg"))return;
   ev.preventDefault();
   var svg=document.getElementById("mp-map-svg"),p=mpSvgPt(svg,ev);
-  mpZoomAt(Math.exp(-ev.deltaY*0.0014),p[0],p[1]);
+  _mpLastPt=p;
+  var prov=mpProvAt(p[0],p[1]);
+  if(prov)mpSetHover(prov.k);
+  mpZoomAt(Math.exp(-ev.deltaY*0.0014),p[0],p[1],130);
+  mpScheduleDive();
+}
+function mpDblZoom(ev){
+  var svg=document.getElementById("mp-map-svg");if(!svg)return;
+  var r=svg.getBoundingClientRect();
+  var vx=(ev.clientX-r.left)/(r.width||1)*MP_VW,vy=(ev.clientY-r.top)/(r.height||1)*MP_VH;
+  _mpLastPt=[vx,vy];
+  mpZoomAt(1.7,vx,vy,220);
+  var prov=mpProvAt(vx,vy);if(prov)mpSetHover(prov.k);
+  mpScheduleDive();
 }
 function mpLocate(q){
   q=String(q||"").trim();if(!q)return;
@@ -1116,7 +1391,7 @@ function mpLayerNote(layer){
   if(layer==="terrain")return "地貌晕渲 · 真实地形";
   if(layer==="res")return "底色越深 · 资源禀赋越多";
   if(layer==="fac")return "底色越深 · 公共设施越多";
-  return mpLayerMetric("jianglan",layer).note||"底色越深 · 指标越高";
+  return mpLayerMetric("P06",layer).note||"底色越深 · 指标越高";
 }
 function mpSetLayer(layer){
   _mpLayer=layer;
@@ -1133,6 +1408,40 @@ function mpSetLayer(layer){
     if(btns[j].getAttribute("data-layer")===layer)btns[j].classList.add("on");else btns[j].classList.remove("on");
   }
   var note=document.getElementById("mp-layer-note");if(note)note.textContent=mpLayerNote(layer);
+}
+/* 全国图也该有图上该有的两件东西：比例尺与指北针。比例按当前缩放现算。 */
+function mpFurnSvg(s){
+  var pxPerKm=s/4.4,nice=[20,50,100,150,200,300,500,1000,2000],km=0,i,best=1e9;
+  for(i=0;i<nice.length;i++){
+    var w=nice[i]*pxPerKm;
+    if(w>=54&&w<=124){km=nice[i];break;}
+    if(Math.abs(w-86)<best){best=Math.abs(w-86);km=nice[i];}
+  }
+  var L=km*pxPerKm,x0=24,y0=452,sh=5;
+  var out=['<g class="gd-furn mp-furn" pointer-events="none">'];
+  out.push('<g class="gd-scale" transform="translate('+x0+','+(y0-20)+')">');
+  out.push('<rect class="gd-scale-bg" x="-8" y="-18" width="'+(L+40).toFixed(1)+'" height="38" rx="6"/>');
+  for(i=0;i<4;i++)out.push('<rect class="gd-scale-seg'+(i%2?' alt':'')+'" x="'+(i*L/4).toFixed(1)+'" y="0" width="'+(L/4).toFixed(1)+'" height="'+sh+'"/>');
+  out.push('<rect class="gd-scale-box" x="0" y="0" width="'+L.toFixed(1)+'" height="'+sh+'"/>');
+  out.push('<text class="gd-scale-t" x="0" y="-6">0</text>');
+  out.push('<text class="gd-scale-t" x="'+L.toFixed(1)+'" y="-6" text-anchor="end">'+km+' 公里</text>');
+  out.push('</g>');
+  out.push('<g class="gd-north" transform="translate(650,40)">');
+  out.push('<circle class="gd-north-bg" r="15"/>');
+  out.push('<path class="gd-north-n" d="M0,-9 L-4,7 L0,3 Z"/><path class="gd-north-s" d="M0,-9 L4,7 L0,3 Z"/>');
+  out.push('<text class="gd-north-t" x="0" y="-18" text-anchor="middle">北</text>');
+  out.push('</g></g>');
+  return out.join("");
+}
+function mpHudBox(){
+  return '<div class="mp-hud" id="mp-hud" aria-live="polite"></div>'
+    +'<div class="mp-depth-chip"><span id="mp-depth">全国总览</span><em>滚轮缩放 · 拖动平移 · 点省进入</em></div>';
+}
+function mpEntryBarHtml(){
+  return '<div class="mp-bar mp-bar-entry">'
+    +'<span class="mp-entry-hint">滚轮或双指放大 · 拖动平移 · 放大到 3× 自动进省，也可直接点省份</span>'
+    +'<span class="mp-zooms"><button onclick="mpZoom(0.74)" title="缩小">－</button><button onclick="mpZoom(1.35)" title="放大">＋</button><button onclick="mpResetView()" title="复位视图">复位</button><span id="mp-zoom-val">'+MP_VIEW.z.toFixed(1)+'×</span></span>'
+    +'</div>';
 }
 function mpBarHtml(){
   var btns=MP_LAYERS.map(function(l){
@@ -1152,7 +1461,7 @@ function mpBarHtml(){
    坐标是标注组内的屏幕像素，不随缩放放大。 */
 function resBadgesSvg(p,fn){
   var list=resListOf(p.k);if(!list.length)return "";
-  var n=list.length,step=17,x0=-(n-1)*step/2,y=53,g=[];
+  var n=list.length,step=17,x0=-(n-1)*step/2,y=46,g=[];
   list.forEach(function(r,i){
     var x=x0+i*step;
     g.push('<g class="mp-res" onclick="'+fn+'(\''+p.k+'\')"><title>'+esc(p.n)+' · '+esc(r.n)+'</title>'
@@ -1161,25 +1470,154 @@ function resBadgesSvg(p,fn){
   });
   return '<g class="mp-res-row">'+g.join("")+'</g>';
 }
-/* 一个省的标注组：星/省会点、省名、省会名、你在这里、资源章、工地签。
-   以省会标注点为原点，屏幕像素为坐标；整组随缩放反向缩放。 */
-function mpLabelSvg(p,here,pick,fn,lbl,inv){
+/* 全国总览 32 省名字挤成一团：总览只留省名，按面积优先贪心避让，
+   真挪了位置的拉一根细引线回到省中点；省名框用固定字宽估算。 */
+function mpNameBoxW(n){return n.length*11.2+8;}
+function mpOverviewLayout(pick,here,compact){
+  var G=mpGeom(),W=G.W||960,H=G.H||1034;
+  var s=compact?MP_FIT:mpViewS();
+  var tx=compact?(MP_VW/2-W/2*s):(MP_VW/2+MP_VIEW.px-W/2*s);
+  var ty=compact?(MP_VH/2-H/2*s):(MP_VH/2+MP_VIEW.py-H/2*s);
+  var vw=compact?680:MP_VW,vh=compact?480:MP_VH;
+  var items=[];
+  MAP_REGIONS.forEach(function(p,i){
+    var sh=GEO_SHAPES[p.k];if(!sh)return;
+    var ax=tx+sh.c[0]*s,ay=ty+sh.c[1]*s;
+    if(ax<-50||ax>vw+50||ay<-50||ay>vh+50)return;
+    var pr=(p.k===pick)?3:((p.k===here)?2:(p.kind==="capital"?1:0));
+    items.push({p:p,ax:ax,ay:ay,pr:pr,a:sh.a||0,i:i});
+  });
+  items.sort(function(x,y){return (y.pr-x.pr)||(y.a-x.a)||(x.i-y.i);});
+  var ring=[[0,0]],radii=[26,44,64,86,110];
+  var els=[[1,0],[0,1],[-1,0],[0,-1],[.707,.707],[-.707,.707],[.707,-.707],[-.707,-.707],[1,.45],[-1,.45],[1,-.45],[-1,-.45],[.45,1],[-.45,1],[.45,-1],[-.45,-1]];
+  radii.forEach(function(r){els.forEach(function(e){ring.push([e[0]*r,e[1]*r*0.78]);});});
+  var placed=[],out={};
+  items.forEach(function(it){
+    var w=mpNameBoxW(it.p.n),isHere=(it.p.k===here),isPick=(it.p.k===pick);
+    if(isPick)w=Math.max(w,it.p.n.length*13+14);
+    var top=(isHere?-24:(isPick?-4:-6)),bot=(isPick?30:23);
+    var best=null,bestOv=1e9;
+    for(var c=0;c<ring.length;c++){
+      var dx=ring[c][0],dy=ring[c][1];
+      var x0=it.ax+dx-w/2,x1=it.ax+dx+w/2,y0=it.ay+dy+top,y1=it.ay+dy+bot;
+      if(isHere){x0-=12;x1+=12;y0-=6;}
+      if(x0<2||x1>vw-2||y0<2||y1>vh-2)continue;
+      var ov=0;
+      for(var j=0;j<placed.length;j++){
+        var b=placed[j];
+        var ox=Math.min(x1,b.x1)-Math.max(x0,b.x0),oy=Math.min(y1,b.y1)-Math.max(y0,b.y0);
+        if(ox>0&&oy>0)ov+=ox*oy;
+      }
+      if(ov<bestOv){bestOv=ov;best={dx:dx,dy:dy,x0:x0,x1:x1,y0:y0,y1:y1};}
+      if(ov===0)break;
+    }
+    if(!best)best={dx:0,dy:0,x0:it.ax-w/2,x1:it.ax+w/2,y0:it.ay+top,y1:it.ay+bot};
+    placed.push(best);
+    out[it.p.k]={dx:Math.round(best.dx),dy:Math.round(best.dy)};
+  });
+  return out;
+}
+/* 民航小飞机（指向东北，机场符号） */
+var MP_PLANE="M0,-5.2 L1.2,-1.2 L5.4,1 L5.4,2.2 L1.2,1.1 L.8,3.9 L2.5,5.1 L2.5,5.9 L0,5.3 L-2.5,5.9 L-2.5,5.1 L-.8,3.9 L-1.2,1.1 L-5.4,2.2 L-5.4,1 L-1.2,-1.2 Z";
+/* 全国干线交通：铁路（普速虚线 / 高铁朱红）、省际高速、民航大弧、沿海水运。
+   取数就是 HX.transport 的那张基础图（通行的同一张网），图上不加新口径；
+   高速另补每省到最近两省的通道，让路网在图上真正成网而不是几根飞线。 */
+function mpTransCurve(p0,p1,bow){
+  var dx=p1[0]-p0[0],dy=p1[1]-p0[1],L=Math.sqrt(dx*dx+dy*dy)||1;
+  var c=mpArcCtrl(p0,p1,Math.max(-L*0.3,Math.min(L*0.3,bow)));
+  return "M"+mpN(p0[0])+","+mpN(p0[1])+"Q"+mpN(c[0])+","+mpN(c[1])+" "+mpN(p1[0])+","+mpN(p1[1]);
+}
+function mpTransportSvg(){
+  if(typeof HX==="undefined"||!HX.transport||!HX.transport.base)return "";
+  var b;try{b=HX.transport.base();}catch(e){return "";}
+  if(!b||!b.nodes||!b.byId)return "";
+  var caps=[];
+  b.nodes.forEach(function(n){
+    if(n.cap&&isFinite(n.x)&&isFinite(n.y))caps.push({k:n.k,x:n.x,y:n.y});
+  });
+  if(caps.length<2)return "";
+  var out=[],drawn={};
+  function once(kind,a,b){
+    var key=kind+"|"+(a<b?a+"-"+b:b+"-"+a);
+    if(drawn[key])return false;drawn[key]=1;return true;
+  }
+  /* 一、民航：虚线大弧压底 */
+  (b.edges||[]).forEach(function(e){
+    if(e.kind!=="air")return;
+    var A=b.byId[e.a],B=b.byId[e.b];
+    if(!A||!B||!A.cap||!B.cap||A.k===B.k||!once("air",A.k,B.k))return;
+    var bow=(A.k<B.k?1:-1)*Math.min(52,24+Math.abs(A.x-B.x)*0.06);
+    out.push('<path class="mp-air" d="'+mpTransCurve([A.x,A.y],[B.x,B.y],bow)+'"><title>'+esc(A.city+" — "+B.city+" · 民航航线")+'</title></path>');
+  });
+  /* 二、沿海水运 */
+  (b.edges||[]).forEach(function(e){
+    if(e.kind!=="water")return;
+    var A=b.byId[e.a],B=b.byId[e.b];
+    if(!A||!B||!A.cap||!B.cap||A.k===B.k||!once("water",A.k,B.k))return;
+    out.push('<path class="mp-water" d="'+mpTransCurve([A.x,A.y],[B.x,B.y],(A.k<B.k?-1:1)*20)+'"><title>'+esc(A.city+" — "+B.city+" · 沿海航线")+'</title></path>');
+  });
+  /* 三、省际高速：基础图里的省际高速 + 每省连最近两省 */
+  var gap={};
+  function express(A,B,bow){
+    var key=A.k<B.k?A.k+"-"+B.k:B.k+"-"+A.k;
+    if(gap[key]||drawn["expr|"+key])return;gap[key]=1;drawn["expr|"+key]=1;
+    var d=mpTransCurve([A.x,A.y],[B.x,B.y],bow);
+    out.push('<path class="mp-tr-case" d="'+d+'"/><path class="mp-express" d="'+d+'"><title>'+esc(A.city+" — "+B.city+" · 高速公路")+'</title></path>');
+  }
+  (b.edges||[]).forEach(function(e){
+    if(e.kind!=="expr")return;
+    var A=b.byId[e.a],B=b.byId[e.b];
+    if(!A||!B||!A.cap||!B.cap||A.k===B.k)return;
+    express(A,B,(A.k<B.k?1:-1)*10);
+  });
+  caps.forEach(function(A){
+    var near=caps.filter(function(B){return B.k!==A.k;}).sort(function(p,q){
+      return (p.x-A.x)*(p.x-A.x)+(p.y-A.y)*(p.y-A.y)-((q.x-A.x)*(q.x-A.x)+(q.y-A.y)*(q.y-A.y));
+    });
+    near.slice(0,2).forEach(function(B){express(A,B,(A.k<B.k?1:-1)*12);});
+  });
+  /* 四、铁路：普速虚线，高铁朱红实线 */
+  (b.edges||[]).forEach(function(e){
+    if(e.kind!=="rail"&&e.kind!=="hsr")return;
+    var A=b.byId[e.a],B=b.byId[e.b];
+    if(!A||!B||!A.cap||!B.cap||A.k===B.k||!once(e.kind,A.k,B.k))return;
+    var d=mpTransCurve([A.x,A.y],[B.x,B.y],(A.k<B.k?1:-1)*(e.kind==="hsr"?28:20));
+    var nm=(e.kind==="hsr"?"高速铁路":"普速铁路");
+    if(e.kind==="hsr")out.push('<path class="mp-tr-case" d="'+d+'"/>');
+    out.push('<path class="'+(e.kind==="hsr"?"mp-hsr":"mp-rail")+'" d="'+d+'"><title>'+esc(A.city+" — "+B.city+" · "+nm)+'</title></path>');
+  });
+  if(!out.length)return "";
+  return '<g class="mp-transport" pointer-events="auto">'+out.join("")+'</g>';
+}
+/* 一个省的标注组：省标（星/圆点）落在省域中心上，省名与省会名在下方排开，
+   民航小飞机贴在省标旁，你在这里另起一行，资源章压在最下面。
+   整组随缩放反向缩放，屏幕上字号恒定。 */
+function mpLabelSvg(p,here,pick,fn,lbl,inv,off){
   var sh=GEO_SHAPES[p.k];if(!sh)return "";
   var c=sh.c,bd=regionBand(p.k),isPick=(p.k===pick),isHere=(p.k===here),ink=bd.ink;
-  var g=['<g class="mp-lblg" data-k="'+p.k+'" data-mx="'+c[0]+'" data-my="'+c[1]+'" transform="translate('+c[0]+','+c[1]+') scale('+inv+')">'];
-  if(p.kind==="capital")g.push('<path class="mp-star" d="'+mpStar(0,-27,7.4)+'" pointer-events="none"/>');
-  else g.push('<circle class="mp-capdot" cx="0" cy="-27" r="3.6" pointer-events="none"/>');
+  var ox=(off&&off.dx)||0,oy=(off&&off.dy)||0;
+  var g=['<g class="mp-lblg" data-k="'+p.k+'" data-mx="'+c[0]+'" data-my="'+c[1]+'" data-ox="'+ox+'" data-oy="'+oy+'" transform="translate('+(c[0]+ox*inv).toFixed(2)+','+(c[1]+oy*inv).toFixed(2)+') scale('+inv+')">'];
+  if(ox||oy)g.push('<line class="mp-lead" x1="'+(-ox)+'" y1="'+(-oy)+'" x2="0" y2="0"/>');
+  if(p.kind==="capital"){
+    g.push('<circle class="mp-star-bg" cx="0" cy="0" r="7.2" pointer-events="none"/>');
+    g.push('<path class="mp-star" d="'+mpStar(0,0,5.4)+'" pointer-events="none"/>');
+  }else{
+    g.push('<circle class="mp-capdot" cx="0" cy="0" r="3.4" pointer-events="none"/>');
+    g.push('<circle class="mp-capdot-in" cx="0" cy="0" r="1.3" pointer-events="none"/>');
+  }
+  /* 省会机场：小飞机符号 */
+  g.push('<path class="mp-airport-p" d="'+MP_PLANE+'" transform="translate(10.5,-5) rotate(38) scale(.66)" pointer-events="none"><title>'+esc(p.cap)+'机场</title></path>');
   if(isPick){
     var w=p.n.length*15+24;
-    g.push('<rect class="mp-plate" x="'+(-w/2).toFixed(1)+'" y="-16" width="'+w+'" height="25" rx="5" pointer-events="none"/>');
-    g.push('<text class="mp-name pick" x="0" y="2" text-anchor="middle">'+esc(p.n)+'</text>');
+    g.push('<rect class="mp-plate" x="'+(-w/2).toFixed(1)+'" y="6" width="'+w+'" height="23" rx="5" pointer-events="none"/>');
+    g.push('<text class="mp-name pick" x="0" y="23.5" text-anchor="middle">'+esc(p.n)+'</text>');
   }else{
-    g.push('<text class="mp-name" x="0" y="1" text-anchor="middle" fill="'+ink+'" stroke="'+bd.c+'">'+esc(p.n)+'</text>');
+    g.push('<text class="mp-name" x="0" y="20" text-anchor="middle" fill="'+ink+'" stroke="'+bd.c+'">'+esc(p.n)+'</text>');
   }
-  g.push('<text class="mp-cap" x="0" y="18" text-anchor="middle" fill="'+ink+'" stroke="'+bd.c+'">'+esc(p.kind==="capital"?"中枢":p.cap)+'</text>');
+  g.push('<text class="mp-cap" x="0" y="33" text-anchor="middle" fill="'+ink+'" stroke="'+bd.c+'">'+esc(p.kind==="capital"?"中枢":p.cap)+'</text>');
   if(isHere){
-    g.push('<circle class="mp-here-dot" cx="0" cy="34" r="4.6" pointer-events="none"/>');
-    g.push('<text class="mp-here-lbl" x="10" y="38">'+esc(lbl)+'</text>');
+    g.push('<circle class="mp-here-dot" cx="0" cy="-12" r="3.6" pointer-events="none"/>');
+    g.push('<text class="mp-here-lbl" x="0" y="-20" text-anchor="middle">'+esc(lbl)+'</text>');
   }
   g.push(resBadgesSvg(p,fn));
   g.push(projBadgeSvg(p.k));
@@ -1192,25 +1630,48 @@ function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
   var fn=clickFn||"mapPick";
   var lbl=hereLabel||"你在这里";
   var compact=(fn==="pickHome");
+  MP_ENTRY=compact;
+  if(compact)_mpLayer="econ";
   var G=mpGeom(),W=G.W||960,H=G.H||1034;
-  var s=compact?MP_FIT:mpViewS();
-  var tx=compact?(MP_VW/2-W/2*s):(MP_VW/2+MP_VIEW.px-W/2*s);
-  var ty=compact?(MP_VH/2-H/2*s):(MP_VH/2+MP_VIEW.py-H/2*s);
+  /* 从省/市退回全国时，先把镜头架在原来的视觉尺度上，再缓缓收回到全国总览：
+     进出两级之间比例不断档，看起来像同一张图在缩放。入局选省那张全国图也走同一套。 */
+  var hyd=false;
+  if(typeof window!=="undefined"&&window.__hxMapDive){
+    var dv=window.__hxMapDive;
+    if(dv&&dv.s>0&&Date.now()-dv.t<2600){
+      hyd=true;
+      var hz=clamp(dv.s/MP_FIT,1,3.4);MP_VIEW.z=hz;
+      var hsh=dv.k&&GEO_SHAPES&&GEO_SHAPES[dv.k];
+      var hs=MP_FIT*hz;
+      if(hsh&&hsh.c){MP_VIEW.px=clamp((MP_VW/2-hsh.c[0])*hs,-1600,1600);MP_VIEW.py=clamp((MP_VH/2-hsh.c[1])*hs,-1200,1200);}
+      else{MP_VIEW.px=0;MP_VIEW.py=0;}
+    }
+    try{window.__hxMapDive=null;}catch(e){}
+  }
+  if(compact&&!hyd){mpStopAnim();MP_TGT=null;MP_VIEW.z=1;MP_VIEW.px=0;MP_VIEW.py=0;_mpHoverK=null;}
+  var s=mpViewS();
+  var tx=MP_VW/2+MP_VIEW.px-W/2*s;
+  var ty=MP_VH/2+MP_VIEW.py-H/2*s;
   var inv=(1/s).toFixed(4);
+  var overview=MP_VIEW.z<1.6;
+  var lay=overview?mpOverviewLayout(pick,here,false):null;
   var g=[];
   g.push(mpDefsSvg());
   g.push('<rect class="mp-sea-bg" x="0" y="0" width="'+MP_VW+'" height="'+MP_VH+'"/>');
   g.push('<path class="mp-grat" d="'+mpGraticule()+'"/>');
   g.push('<g id="mp-view" transform="translate('+tx.toFixed(2)+','+ty.toFixed(2)+') scale('+s.toFixed(4)+')">');
-  g.push('<path class="mp-halo" d="'+GEO_LAND_PATH+'" stroke-width="40"/>');
-  g.push('<path class="mp-halo in" d="'+GEO_LAND_PATH+'" stroke-width="18"/>');
+  g.push('<path class="mp-shelf" d="'+GEO_LAND_PATH+'" stroke-width="64"/>');
+  g.push('<path class="mp-halo" d="'+GEO_LAND_PATH+'" stroke-width="20"/>');
+  g.push('<path class="mp-halo in" d="'+GEO_LAND_PATH+'" stroke-width="7"/>');
   g.push('<path class="mp-land" d="'+GEO_LAND_PATH+'"/>');
   g.push('<g clip-path="url(#mp-land-clip)">');
   g.push('<image class="mp-hill" href="'+G.hill.png+'" x="0" y="0" width="'+W+'" height="'+H+'" preserveAspectRatio="none"/>');
   MAP_REGIONS.forEach(function(p){
     var sh=GEO_SHAPES[p.k];if(!sh)return;
-    g.push('<path class="mp-reg" data-k="'+p.k+'" d="'+sh.d+'" fill="'+mpLayerFill(p.k,_mpLayer)+'" onclick="'+fn+'(\''+p.k+'\')"><title>'+esc(mpLayerTitle(p.k,_mpLayer))+'</title></path>');
+    g.push('<path class="mp-reg" data-k="'+p.k+'" d="'+sh.d+'" fill="'+mpLayerFill(p.k,_mpLayer)+'" onclick="'+fn+'(&#39;'+p.k+'&#39;)"><title>'+esc(mpLayerTitle(p.k,_mpLayer))+'</title></path>');
   });
+  /* 设色层之上再压一层晕渲（multiply）：省色变淡彩，山川起伏透出来 */
+  g.push('<image class="mp-shade" href="'+G.hill.png+'" x="0" y="0" width="'+W+'" height="'+H+'" preserveAspectRatio="none"/>');
   MAP_REGIONS.forEach(function(p){
     var sh=GEO_SHAPES[p.k];if(!sh)return;
     g.push('<path class="mp-bord" d="'+sh.d+'"/>');
@@ -1222,20 +1683,25 @@ function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
     g.push('<path class="mp-river" style="stroke-width:'+(r.w*2.3).toFixed(2)+'" d="M'+r.pts.map(function(q){return q[0]+","+q[1];}).join("L")+'"/>');
   });
   g.push('</g>');
+  g.push(mpTransportSvg());
   var ps=GEO_SHAPES[pick];
   if(ps)g.push('<path class="mp-pick-line" d="'+ps.d+'" clip-path="url(#mp-land-clip)" pointer-events="none"/>');
   g.push(mapFlowSvg(here));
-  MAP_REGIONS.forEach(function(p){g.push(mpLabelSvg(p,here,pick,fn,lbl,inv));});
+  MAP_REGIONS.forEach(function(p){g.push(mpLabelSvg(p,here,pick,fn,lbl,inv,lay?lay[p.k]:null));});
   g.push('</g>');
   g.push(mpSealSvg());
+  g.push(mpFurnSvg(s));
+  g.push('<path class="mp-vignette" d="M0,0H680V480H0Z"/>');
   g.push('<rect class="mp-frame" x="4" y="4" width="672" height="472" rx="8"/>');
-  var aria="景明共和国地图：海岸线与地形为真实自然地理数据，省界、地名与区划为虚构模拟";
-  if(compact){
-    return '<div class="map-wrap"><svg class="map-svg" data-layer="econ" viewBox="0 0 680 480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+aria+'">'+g.join("")+'</svg></div>';
-  }
-  return '<div class="map-wrap"><svg id="mp-map-svg" class="map-svg" data-layer="'+_mpLayer+'" viewBox="0 0 680 480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+aria+'"'
-    +' onpointerdown="mpDown(event)" onpointermove="mpMove(event)" onpointerup="mpUp(event)" onpointercancel="mpUp(event)">'+g.join("")+'</svg>'
-    +mpBarHtml()+'</div>';
+  var aria=(typeof GEO_COUNTRY!=="undefined"?GEO_COUNTRY:"东澜共和国")+"地图：海岸线与地形为真实自然地理数据，省界、地名与区划为虚构模拟";
+  if(hyd)setTimeout(function(){mpAnimTo(1,0,0,460);},50);
+  if(compact)setTimeout(function(){
+    var svg=document.getElementById("mp-map-svg");
+    if(svg&&svg.getAttribute("data-mode")==="pick")mpApplyView();
+  },0);
+  var attrs=' id="mp-map-svg" class="map-svg'+(MP_VIEW.z>=1.6?' mp-detail':'')+(MP_VIEW.z>=2.35?' mp-deep':'')+'" data-here="'+esc(here)+'" data-pick="'+esc(pick)+'" data-layer="'+_mpLayer+'" data-mode="'+(compact?'pick':'map')+'" viewBox="0 0 680 480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+aria+'"'
+    +' onpointerdown="mpDown(event)" onpointermove="mpMove(event);mpHover(event)" onpointerup="mpUp(event)" onpointercancel="mpUp(event)" onpointerleave="mpHoverOut()" ondblclick="mpDblZoom(event)"';
+  return '<div class="map-wrap"><svg'+attrs+'>'+g.join("")+'</svg>'+mpHudBox()+(compact?mpEntryBarHtml():mpBarHtml())+'</div>';
 }
 document.addEventListener("wheel",mpWheel,{passive:false});
 document.addEventListener("click",function(ev){
@@ -1243,6 +1709,23 @@ document.addEventListener("click",function(ev){
     ev.stopPropagation();ev.preventDefault();
   }
 },true);
+/* 每一次换层（点省/点市/面包屑/退回上一级）都记下当时的视觉尺度，
+   下一层按这个尺度起镜，再收进本层视野。 */
+function hxWrapMapNavigation(){
+  var dsc=function(){try{return (window.HX&&HX.drill&&HX.drill.viewScale)?HX.drill.viewScale():0;}catch(e){return 0;}};
+  function wrap(n,scale){
+    var f=window[n];
+    if(typeof f!=="function"||f._hxNav)return;
+    var w=function(){
+      try{if(!window.__hxMapDive){var s=scale();if(s>0)window.__hxMapDive={s:s,t:Date.now()};}}catch(e){}
+      return f.apply(this,arguments);
+    };
+    w._hxNav=1;window[n]=w;
+  }
+  wrap("mapPick",function(){return mpViewS();});
+  ["mapGo","mapEnterCity","mapEnterCounty","mapEnterTown","mapEnterVillage"].forEach(function(n){wrap(n,dsc);});
+}
+setTimeout(hxWrapMapNavigation,0);
 
 /* 分档图例：色块 + 档位，入局页和全国地图共用 */
 function mapBandLegend(){
@@ -1417,7 +1900,7 @@ function mapNodeHtml(s){
         +mpCell("耕地",esc(vsel.land+" 亩"))
         +mpCell("集体经济",esc(vsel.inc+" 万元"))
         +mpCell("人均产值",esc(vsel.pc.toFixed(1)+" 万"))
-        +mpCell("发展指数",esc(vsel.score+" · "+vsel.tier))
+        +mpCell("发展指数",esc(vsel.score+" 分"))
         +mpCell("特色产业",'<span style="font-size:12.5px">'+esc(vsel.ind)+'</span>')
         +mpCell(vsel.form==="社区"?"网格数":"村民小组",esc(vsel.groups+" 个"))
         +mpCell("通村道路",esc(vsel.roads.km+" 公里 · 硬化 "+vsel.roads.hard+"%"))

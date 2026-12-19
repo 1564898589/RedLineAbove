@@ -14,7 +14,7 @@ export default async function(page){
   // 1) 结构：10 省 + 全国行
   const provN = await page.eval("G.juris.prov.list.filter(e=>!e.isNation).length");
   const hasNat = await page.eval("!!G.juris.prov.list.find(e=>e.isNation)");
-  rec("省级榜 10 省 + 全国行", provN===10 && hasNat, "prov="+provN+" nat="+hasNat);
+  rec("省级榜 32 省 + 全国行", provN===32 && hasNat, "prov="+provN+" nat="+hasNat);
 
   // 2) 全国 = Σ省（容差 <0.1%）
   const sumCheck = await page.eval(`(function(){var b=G.juris.prov,nat=b.list.find(e=>e.isNation);var s=0;b.list.forEach(e=>{if(!e.isNation)s+=e.gdp;});return {sum:Math.round(s*10)/10,nat:nat.gdp,rel:Math.abs(s-nat.gdp)/Math.max(nat.gdp,1)};})()`);

@@ -30,6 +30,7 @@ const MODULES = [
   "economy/macro.js",
   "world/dynamics.js",
   "events/chains.js",
+  "ui/viz.js",
   "ui/scenes.js",
   "ui/portraits.js",
   "story/core.js",
@@ -40,6 +41,14 @@ const MODULES = [
   "story/npc_life.js",
   "story/dossier.js",
   "world/hx32.js",
+  "world/intl.js",
+  "world/households.js",
+  "world/command.js",
+  "world/forecast.js",
+  "world/news.js",
+  "world/live.js",
+  "world/timeline.js",
+  "world/factions.js",
 ];
 
 const BEGIN = '<script id="hx-modules-begin">/* hx-build:auto — 由 _dev/build.mjs 生成，勿手改 */</script>';

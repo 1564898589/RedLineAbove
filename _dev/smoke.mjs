@@ -170,7 +170,9 @@ export default async function (page) {
         if(G.pendingBudget&&G.month===1){fillAndSubmitBudget();continue;}
         var tt=curTimeType();
         var pool=ACTIONS.filter(function(a){return tt==='night'?a.time==='night':(a.time==='day'||a.time==='frag');});
-        var a=pool.filter(canDo)[0]||pool[0];
+        /* 自动玩家不能靠硬灌精力连刷伤身动作（如应酬）把角色喝死：健康低于 70 时跳过 hp<0 的行动，
+           否则十年长跑在第二年就因“死亡结局”提前结束，等于没测到十年。 */
+        var a=pool.filter(function(x){return canDo(x)&&!(x.hp<0&&G.stats.health<70);})[0]||pool.filter(canDo)[0]||pool[0];
         perform(a.key);
         if(G.rank!==lastRank){promos++;lastRank=G.rank;}
       }catch(e){errs.push('loop:'+e.message);break;}
@@ -179,9 +181,14 @@ export default async function (page) {
     return {year:G.year,rank:G.rank,ended:G.ended,age:G.age,guard:guard,promos:promos,
       facts:G.facts.length,fired:G.fired.length,npcs:G.world.npcs.length,rumors:G.world.rumors.length,
       debt:Math.round(G.local.debt),finance:Math.round(G.local.finance),energy:Math.round(G.energy),
-      history:G.history.length,errs:errs.slice(0,5),gazette:(G.gazette||[]).length,leadership:G.leadership.length};
+      history:G.history.length,errs:errs.slice(0,5),gazette:(G.gazette||[]).length,leadership:G.leadership.length,
+      live:(G.live&&G.live.ev)?G.live.ev.length:0, liveEnded:(G.live&&G.live.ev)?G.live.ev.filter(function(x){return x.ended;}).length:0,
+      news:(G.news&&G.news.items)?G.news.items.length:0, intlLog:(G.intl&&G.intl.log)?G.intl.log.length:0,
+      hhProv:(G.hh&&G.hh.prov)?Object.keys(G.hh.prov).length:0};
   })()`);
   rec("十年连续运行无异常", longRes.errs.length === 0, JSON.stringify(longRes));
+  rec("十年长跑后 V13 系统持续产出", longRes.live >= 5 && longRes.liveEnded >= 3 && longRes.news >= 20 && longRes.intlLog >= 10 && longRes.hhProv >= 5,
+    "live=" + longRes.live + "(收官" + longRes.liveEnded + ") news=" + longRes.news + " intlLog=" + longRes.intlLog + " hhProv=" + longRes.hhProv);
   await page.eval("render()");
   await page.shot(join(OUT, "09-after-10y.png"));
 

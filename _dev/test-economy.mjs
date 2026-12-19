@@ -3,11 +3,11 @@ const results=[]; function rec(n,ok,d){results.push({n,ok}); console.log((ok?"PA
 export default async function(page){
   await page.goto(BASE); await page.eval("localStorage.clear()"); await page.goto(BASE);
   await page.waitFor("document.querySelector('.start')");
-  await page.eval("startGame('county',12345,'jianglan')");
+  await page.eval("startGame('county',12345,'P06')");
   await page.waitFor("G && G.juris && G.juris.prov");
   // 1) 开局后每省有企业实体
   const ent0=await page.eval("(function(){var b=G.juris.prov.list.filter(e=>!e.isNation);return {prov:b.length, total:b.reduce((a,e)=>a+(e.enterprises||[]).length,0), sample:b[0]&&b[0].enterprises[0]&&{name:b[0].enterprises[0].name,ind:b[0].enterprises[0].industry,emp:b[0].enterprises[0].employees}};})()");
-  rec("开局各省建企业池并播种实体", ent0.total>=20 && ent0.prov===10, JSON.stringify(ent0));
+  rec("开局各省建企业池并播种实体", ent0.total>=300 && ent0.prov===32, JSON.stringify(ent0));
   // 2) 推进 3 年：企业成长、账本有税
   const before=await page.eval("JSON.stringify(G.juris.prov.list.filter(e=>!e.isNation).map(e=>({n:e.name,ents:(e.enterprises||[]).length,emp:(e.enterprises||[]).reduce((a,x)=>a+x.employees,0)})))");
   await page.eval(`(function(){window.confirm=function(){return true;};for(var y=0;y<3;y++){rankUpdate([]);economyYearTick();}return true;})()`);

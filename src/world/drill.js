@@ -19,8 +19,8 @@
 var HX_GD = (function () {
   var W = 680, H = 480;
   var VIEW = { z: 1, px: 0, py: 0 };
-  var CUR = null;        /* 当前这一屏：{s, cx, cy, parD, par} */
-  var DRAG = null, NOCLICK = 0;
+  var CUR = null;        /* 当前这一屏：{s, cx, cy, parD, par, d, pick, fn} */
+  var DRAG = null, NOCLICK = 0, VIEW_ANIM = null, EXITLOCK = 0, AUTO_TIMER = 0, LASTPT = null, LASTLB = null, LBPT = null;
   var CACHE = {};
   var TR = {};           /* 地形栅格缓存：父级键 → {url} */
   var KM_PER_U = 4.4;    /* 一图单位约合公里（本世界虚构尺度） */
@@ -345,8 +345,9 @@ var HX_GD = (function () {
     return e * 0.72 + 0.28 * Math.pow(vnz(x / 150 + 3.1, y / 150 - 1.7), 1.2);
   }
   var RAMP = [
-    [0.00, 209, 218, 197], [0.28, 224, 222, 201], [0.52, 228, 214, 180],
-    [0.76, 211, 189, 152], [1.00, 192, 165, 128]
+    [0.00, 233, 234, 216], [0.16, 220, 227, 200], [0.34, 227, 221, 190],
+    [0.52, 229, 211, 172], [0.70, 215, 194, 156], [0.85, 202, 177, 140],
+    [1.00, 182, 156, 122]
   ];
   function rampAt(t) {
     var i = 0;
@@ -389,8 +390,8 @@ var HX_GD = (function () {
           var ddy = (e01 - e00) * (1 - tx) + (e11 - e10) * tx;
           var t = (ev - mn) / rng; if (t < 0) t = 0; else if (t > 1) t = 1;
           var c = rampAt(t);
-          var lit = 1 + (-(ddx / stepX) * 0.62 - (ddy / stepY) * 0.62) * 2.4;
-          if (lit < 0.78) lit = 0.78; else if (lit > 1.18) lit = 1.18;
+          var lit = 1 + (-(ddx / stepX) * 0.62 - (ddy / stepY) * 0.62) * 3.15;
+          if (lit < 0.72) lit = 0.72; else if (lit > 1.24) lit = 1.24;
           var o = (py * cw + px) * 4;
           var r0 = c[0] * lit, g0 = c[1] * lit, b0 = c[2] * lit;
           D[o] = r0 > 255 ? 255 : r0; D[o + 1] = g0 > 255 ? 255 : g0; D[o + 2] = b0 > 255 ? 255 : b0; D[o + 3] = 255;
@@ -460,6 +461,18 @@ var HX_GD = (function () {
     }
     return d + "Z";
   }
+  /* 闭合多边形改圆滑轮廓：过各边中点、以原顶点为控制点 */
+  function smoothPoly(pp) {
+    var n = pp.length, d = "", i;
+    function mid(a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+    var m0 = mid(pp[0], pp[1]);
+    d = "M" + m0[0].toFixed(1) + "," + m0[1].toFixed(1);
+    for (i = 1; i <= n; i++) {
+      var p = pp[i % n], q = pp[(i + 1) % n], mq = mid(p, q);
+      d += "Q" + p[0].toFixed(1) + "," + p[1].toFixed(1) + " " + mq[0].toFixed(1) + "," + mq[1].toFixed(1);
+    }
+    return d + "Z";
+  }
   var VIL_A = "上东西南北新石柳河溪岭桥湾坪塘坳青白松柏梅桃杨槐桐枫".split("");
   var VIL_B = "河溪岭桥湾坪塘坳滩岗坡林泉源渡口".split("");
   var VIL_S = ["村", "庄", "湾", "铺", "岗", "寨", "坊"];
@@ -482,9 +495,9 @@ var HX_GD = (function () {
       for (k = 0; k < m; k++) {
         var a = k / m * Math.PI * 2 + (r.next() - 0.5) * 0.28;
         var rr = br * (0.74 + r.next() * 0.34);
-        pp.push((Math.cos(a) * rr * 1.08).toFixed(1) + "," + (Math.sin(a) * rr * 0.92).toFixed(1));
+        pp.push([Math.cos(a) * rr * 1.08, Math.sin(a) * rr * 0.92]);
       }
-      var bd = "M" + pp[0] + "L" + pp.slice(1).join("L") + "Z";
+      var bd = smoothPoly(pp);
       var st = "";
       if (d === 3 || (d === 4 && c.t.seat) || (d === 2 && c.t.seat) || (d === 1 && cap)) {
         var sr = br * 0.78, sl = [];
@@ -503,7 +516,8 @@ var HX_GD = (function () {
       blobs.push('<g class="gd-urbg" data-mx="' + r2(ax) + '" data-my="' + r2(ay) + '" transform="translate(' + r2(ax) + ',' + r2(ay) + ') scale(' + inv + ')"><path class="gd-urban" d="' + bd + '"/>' + st + '</g>');
       var sy;
       if (d === 1) {
-        if (cap) sy = '<circle class="gd-sym-pin" r="7"/><circle class="gd-sym-pin in" r="5"/><path class="gd-star" d="' + starPath(3.5, 1.45) + '"/>';
+        if (cap) sy = '<circle class="gd-sym-pin" r="7"/><circle class="gd-sym-pin in" r="5"/><path class="gd-star" d="' + starPath(3.5, 1.45) + '"/>'
+          + '<path class="gd-airp" transform="translate(11,-6.5) rotate(36) scale(.8)" d="' + MP_PLANE + '"><title>机场</title></path>';
         else sy = '<circle class="gd-sym-city" r="4.4"/><circle class="gd-sym-dot" r="1.7"/>';
       } else if (d === 2) sy = '<circle class="gd-sym-cty" r="3.7"/><circle class="gd-sym-dot" r="1.4"/>';
       else if (d === 4) sy = c.t.seat ? '<circle class="gd-sym-vil" r="3.1"/><circle class="gd-sym-dot" r="1.2"/>' : '<circle class="gd-sym-vil dot" r="1.5"/>';
@@ -536,11 +550,14 @@ var HX_GD = (function () {
       var rd = "";
       edges.forEach(function (e) {
         var A = an[e[0]], B = an[e[1]];
-        var mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
         var dx = B[0] - A[0], dy = B[1] - A[1], len = Math.sqrt(dx * dx + dy * dy) || 1e-6;
+        var ux = dx / len, uy = dy / len, px = -uy, py = ux;
         var bw = (rr.next() * 0.5 + 0.1) * (rr.chance(0.5) ? 1 : -1) * Math.min(len * 0.16, 60 * U);
-        var qx = mx - dy / len * bw, qy = my + dx / len * bw;
-        rd += "M" + r2(A[0]) + "," + r2(A[1]) + "Q" + r2(qx) + "," + r2(qy) + " " + r2(B[0]) + "," + r2(B[1]);
+        var bw2 = bw * 0.32 + (rr.next() - 0.5) * len * 0.03;
+        rd += "M" + r2(A[0]) + "," + r2(A[1])
+          + "C" + r2(A[0] + ux * len * 0.34 + px * bw) + "," + r2(A[1] + uy * len * 0.34 + py * bw)
+          + " " + r2(A[0] + ux * len * 0.68 + px * bw2) + "," + r2(A[1] + uy * len * 0.68 + py * bw2)
+          + " " + r2(B[0]) + "," + r2(B[1]);
       });
       roads = '<path class="gd-road-case" vector-effect="non-scaling-stroke" d="' + rd + '"/><path class="gd-road d' + d + '" vector-effect="non-scaling-stroke" d="' + rd + '"/>';
     }
@@ -595,7 +612,7 @@ var HX_GD = (function () {
     if (c.t.tag) subs.push({ cls: "", t: c.t.tag });
     if (here) subs.push({ cls: "here", t: "你在这里" });
     if (c.t.projN) subs.push({ cls: "prj pd-proj", t: "工地 " + c.t.projN });
-    if (c.t.facN) subs.push({ cls: "fac pd-fac", t: c.t.facB ? "设施 " + c.t.facN + "·建" + c.t.facB : "设施 " + c.t.facN });
+    else if (c.t.facN && ctx.d >= 2) subs.push({ cls: "fac pd-fac", t: c.t.facB ? "设施 " + c.t.facN + "·建" + c.t.facB : "设施 " + c.t.facN });
     return subs;
   }
   function labelMetrics(ctx) {
@@ -608,13 +625,28 @@ var HX_GD = (function () {
       { x: W - 48, y: 6, w: 44, h: 48 },      /* 指北针 */
       { x: 12, y: H - 48, w: 154, h: 42 }     /* 比例尺 */
     ];
+    /* 邻域淡名（邻镇/邻县名）也占一块，本级标注尽量不压上去 */
+    siblingCells(ctx).forEach(function (c2) {
+      var w2 = String(c2.t.n).length * 10 + 8, h2 = 14;
+      obst.push({
+        x: (c2.cx - CUR.cx) * s + W / 2 - w2 / 2,
+        y: (c2.cy - CUR.cy) * s + H / 2 - h2 / 2 - 3,
+        w: w2, h: h2, wgt: 1.2
+      });
+    });
     /* 各地块中心符号先占位，标注不压别人的城标 */
     var symR = ctx.d >= 3 ? 7 : 9;
+    var hereN = d_self(ctx);
     cs.forEach(function (c) {
       var ax = (c.cx - CUR.cx) * s + W / 2, ay = (c.cy - CUR.cy) * s + H / 2;
       obst.push({ x: ax - symR, y: ay - symR, w: symR * 2, h: symR * 2, wgt: 2.2 });
     });
-    var order = cs.map(function (c, i) { return i; }).sort(function (a, b) { return (cs[b].area || 0) - (cs[a].area || 0); });
+    /* 你在这里/已选先摆：最好的位置留给最要紧的那一格，其余按地块大小排 */
+    var order = cs.map(function (c, i) { return i; }).sort(function (a, b) {
+      var pa = (String(cs[a].t.n) === hereN || String(cs[a].t.n) === ctx.sel) ? 1 : 0;
+      var pb = (String(cs[b].t.n) === hereN || String(cs[b].t.n) === ctx.sel) ? 1 : 0;
+      return pb - pa || (cs[b].area || 0) - (cs[a].area || 0);
+    });
     var pos = new Array(cs.length);
     order.forEach(function (i) {
       var c = cs[i];
@@ -632,21 +664,53 @@ var HX_GD = (function () {
         [w / 2 + 4, hy * 0.86], [-(w / 2 + 4), hy * 0.86],
         [w / 2 + 4, -hy * 0.86], [-(w / 2 + 4), -hy * 0.86],
         [0, hy + 18], [0, -(hy + 18)],
-        [0, hy + 36], [0, -(hy + 36)]
+        [0, hy + 36], [0, -(hy + 36)],
+        [w / 2 + 10, hy + 18], [-(w / 2 + 10), hy + 18],
+        [w / 2 + 10, -(hy + 18)], [-(w / 2 + 10), -(hy + 18)],
+        [0, hy + 54], [0, -(hy + 54)]
       ];
-      var best = null, bs = 1e18;
+      var best = null, bs = 1e18, bestOv = 0;
       for (var ci = 0; ci < cand.length; ci++) {
         var bx = sx0 + cand[ci][0] - w / 2, by = sy0 + cand[ci][1] - h / 2;
-        var score = ci * 0.7;
+        var score = ci * 0.7, ovA = 0;
         if (bx < 8) score += (8 - bx) * 40;
         if (by < 8) score += (8 - by) * 40;
         if (bx + w > W - 8) score += (bx + w - W + 8) * 40;
         if (by + h > H - 8) score += (by + h - H + 8) * 40;
-        for (var k = 0; k < obst.length; k++) score += ovl(bx, by, w, h, obst[k]) * (obst[k].wgt || 6);
-        if (score < bs) { bs = score; best = [cand[ci][0], cand[ci][1] - cyOff]; }
+        for (var k = 0; k < obst.length; k++) {
+          var a = ovl(bx, by, w, h, obst[k]);
+          if (a > 0) ovA += a;
+          score += a * (obst[k].wgt || 6);
+        }
+        if (score < bs) { bs = score; best = [cand[ci][0], cand[ci][1] - cyOff]; bestOv = ovA; }
       }
-      pos[i] = { dx: best[0], dy: best[1] };
-      obst.push({ x: sx0 + best[0] - w / 2, y: sy0 + best[1] + cyOff - h / 2, w: w, h: h });
+      /* 实在摆不开：先把副标题藏掉只留地名，仍压着就淡一档——字号与格线不动 */
+      var tight = false, faint = false;
+      var wUse = w, hUse = h;
+      if (subs.length && bestOv > w * h * 0.16) {
+        tight = true;
+        wUse = name.length * fm.name + 10; hUse = fm.name + 2;
+        var bs2 = 1e18, best2 = best, ov2 = 0;
+        for (var cj = 0; cj < cand.length; cj++) {
+          var bx2 = sx0 + cand[cj][0] - wUse / 2, by2 = sy0 + cand[cj][1] - hUse / 2;
+          var sc2 = cj * 0.7, oa2 = 0;
+          if (bx2 < 8) sc2 += (8 - bx2) * 40;
+          if (by2 < 8) sc2 += (8 - by2) * 40;
+          if (bx2 + wUse > W - 8) sc2 += (bx2 + wUse - W + 8) * 40;
+          if (by2 + hUse > H - 8) sc2 += (by2 + hUse - H + 8) * 40;
+          for (var k2 = 0; k2 < obst.length; k2++) {
+            var a2 = ovl(bx2, by2, wUse, hUse, obst[k2]);
+            if (a2 > 0) oa2 += a2;
+            sc2 += a2 * (obst[k2].wgt || 6);
+          }
+          if (sc2 < bs2) { bs2 = sc2; best2 = [cand[cj][0], cand[cj][1] - cyOff]; ov2 = oa2; }
+        }
+        best = best2;
+        if (ov2 > wUse * hUse * 0.3) faint = true;
+        bestOv = ov2;
+      } else if (bestOv > w * h * 0.3) faint = true;
+      pos[i] = { dx: best[0], dy: best[1], tight: tight, faint: faint };
+      obst.push({ x: sx0 + best[0] - wUse / 2, y: sy0 + best[1] + cyOff - hUse / 2, w: wUse, h: hUse });
     });
     return pos;
   }
@@ -660,7 +724,9 @@ var HX_GD = (function () {
     if (c.t.facN) tip += ' · 设施 ' + c.t.facN;
     var fm = labelMetrics(ctx);
     var g = [];
-    g.push('<g class="gd-lblg" data-n="' + esc(c.t.n) + '" data-mx="' + r2(c.cx) + '" data-my="' + r2(c.cy) + '" transform="translate(' + r2(c.cx) + ',' + r2(c.cy) + ') scale(' + inv + ')" pointer-events="none">');
+    var cls = 'gd-lblg' + (pl && pl.tight ? ' tight' : '') + (pl && pl.faint ? ' faint' : '');
+    g.push('<g class="' + cls + '" data-n="' + esc(c.t.n) + '" data-mx="' + r2(c.cx) + '" data-my="' + r2(c.cy) + '" transform="translate(' + r2(c.cx) + ',' + r2(c.cy) + ') scale(' + inv + ')"'
+      + (ctx.fn ? ' onclick="' + ctx.fn + '(\'' + esc(c.t.n) + '\')"' : '') + ' pointer-events="' + (ctx.fn ? 'all' : 'none') + '">');
     g.push('<title>' + esc(tip) + '</title>');
     g.push('<g transform="translate(' + r2(pl ? pl.dx : 0) + ',' + r2(pl ? pl.dy : 0) + ')">');
     if (on) g.push('<rect class="gd-onplate" x="' + (-(String(c.t.n).length * fm.name + 14) / 2) + '" y="-13" width="' + (String(c.t.n).length * fm.name + 14) + '" height="20" rx="5"/>');
@@ -777,6 +843,22 @@ var HX_GD = (function () {
     var s = CUR.s * z;
     return "translate(" + (W / 2 + VIEW.px - CUR.cx * s).toFixed(2) + "," + (H / 2 + VIEW.py - CUR.cy * s).toFixed(2) + ") scale(" + s.toFixed(4) + ")";
   }
+  function reduced() { try { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
+  function stopAnim() { if (VIEW_ANIM) { cancelAnimationFrame(VIEW_ANIM); VIEW_ANIM = null; } }
+  function animateTo(z, ms) {
+    stopAnim();
+    if (reduced() || !ms) { VIEW.z = z; VIEW.px = 0; VIEW.py = 0; clampView(); applyView(); return; }
+    var z0 = VIEW.z, x0 = VIEW.px, y0 = VIEW.py, t0 = 0;
+    function step(t) {
+      if (!t0) t0 = t;
+      var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      VIEW.z = z0 + (z - z0) * e; VIEW.px = x0 * (1 - e); VIEW.py = y0 * (1 - e);
+      applyView();
+      if (k < 1) VIEW_ANIM = requestAnimationFrame(step);
+      else { VIEW_ANIM = null; VIEW.z = z; VIEW.px = 0; VIEW.py = 0; clampView(); applyView(); }
+    }
+    VIEW_ANIM = requestAnimationFrame(step);
+  }
   function applyView() {
     if (!CUR) return;
     var svg = document.getElementById("gd-map-svg"); if (!svg) return;
@@ -793,6 +875,10 @@ var HX_GD = (function () {
     var fl = svg.querySelectorAll("#gd-view > .mp-flow");
     for (var j = 0; j < fl.length; j++) fl[j].setAttribute("transform", flowTr(CUR.s));
     var zv = document.getElementById("gd-zoom-val"); if (zv) zv.textContent = VIEW.z.toFixed(1) + "×";
+    var dp = document.getElementById("gd-depth");
+    if (dp) dp.textContent = CUR.d === 1 ? (VIEW.z >= 2.6 ? "放大到 3.4× 自动进市" : "省内看地市")
+      : CUR.d === 2 ? (VIEW.z >= 2.6 ? "放大到 3.4× 自动进县" : "市内看县区")
+      : CUR.d === 3 ? "县内看乡镇（街道）" : "乡镇看村（社区）";
   }
   function clampView() {
     VIEW.z = clp(VIEW.z, 1, 4);
@@ -801,8 +887,21 @@ var HX_GD = (function () {
   }
   function zoomAt(f, vx, vy) {
     if (!CUR) return;
-    var z0 = VIEW.z, z1 = clp(z0 * f, 1, 4);
-    if (Math.abs(z1 - z0) < 0.001) return;
+    var z0 = VIEW.z, z1 = z0 * f;
+    /* 缩到本层边界还继续往回缩：自然退回上一级，而不是卡在 1× */
+    if (z1 < 0.94 && CUR.d >= 1) {
+      if (Date.now() < EXITLOCK) return true;
+      EXITLOCK = Date.now() + 900;
+      try { window.__hxMapDive = { s: CUR.s * VIEW.z, t: Date.now(), k: CUR.k }; } catch (e) { }
+      if (CUR.pick) {
+        if (typeof homeDrillGo === "function") homeDrillGo(CUR.d - 1);
+        return true;
+      }
+      if (typeof mapUp === "function") mapUp();
+      return true;
+    }
+    z1 = clp(z1, 1, 4);
+    if (Math.abs(z1 - z0) < 0.001) return false;
     if (vx === undefined || vx === null) { vx = W / 2; vy = H / 2; }
     var s = CUR.s;
     var gx = CUR.cx + (vx - W / 2 - VIEW.px) / (s * z0);
@@ -811,6 +910,7 @@ var HX_GD = (function () {
     VIEW.px = vx - W / 2 - (gx - CUR.cx) * s * z1;
     VIEW.py = vy - H / 2 - (gy - CUR.cy) * s * z1;
     clampView(); applyView();
+    return false;
   }
   function svgPt(svg, ev) {
     var r = svg.getBoundingClientRect();
@@ -821,6 +921,7 @@ var HX_GD = (function () {
     if (!svg || !svg.getBoundingClientRect) return;
     if (ev.button !== undefined && ev.button !== 0) return;
     var p = svgPt(svg, ev);
+    stopAnim();
     DRAG = { svg: svg, x: p[0], y: p[1], px: VIEW.px, py: VIEW.py, moved: false };
     try { svg.setPointerCapture(ev.pointerId); } catch (e) { }
   }
@@ -843,7 +944,31 @@ var HX_GD = (function () {
     if (!t || !t.closest || !t.closest("#gd-map-svg")) return;
     ev.preventDefault();
     var svg = document.getElementById("gd-map-svg"), p = svgPt(svg, ev);
-    zoomAt(Math.exp(-ev.deltaY * 0.0014), p[0], p[1]);
+    LASTPT = [ev.clientX, ev.clientY];
+    /* 记下滚轮前压在指针下的地名：放大后标注会随锚点漂开几个像素，进层时仍按最初指向的那一格 */
+    var hit0 = ev.target && ev.target.closest ? ev.target.closest(".gd-lblg") : null;
+    var n0 = hit0 && hit0.getAttribute("data-n");
+    if (n0) { LASTLB = n0; LBPT = [ev.clientX, ev.clientY]; }
+    else if (LBPT && (Math.abs(ev.clientX - LBPT[0]) > 4 || Math.abs(ev.clientY - LBPT[1]) > 4)) { LASTLB = null; LBPT = null; }
+    var exited = zoomAt(Math.exp(-ev.deltaY * 0.0014), p[0], p[1]);
+    if (AUTO_TIMER) { clearTimeout(AUTO_TIMER); AUTO_TIMER = 0; }
+    if (exited) { LASTLB = null; LBPT = null; return; }
+    AUTO_TIMER = setTimeout(function () {
+      AUTO_TIMER = 0;
+      if (!CUR || CUR.d < 1 || VIEW.z < 3.35 || !CUR.fn) return;
+      var maxD = CUR.pick ? (typeof drillDepth === "function" ? drillDepth() : 3) : 2;
+      if (CUR.d >= maxD) return;
+      if (Date.now() < EXITLOCK) return;
+      var el = LASTPT && document.elementFromPoint(LASTPT[0], LASTPT[1]);
+      var lb = el && el.closest ? el.closest(".gd-lblg") : null;
+      var nm = lb && lb.getAttribute("data-n");
+      if (!nm && el && el.closest) { var ce = el.closest(".gd-cell"); if (ce) nm = ce.getAttribute("data-n"); }
+      if (!nm && LASTLB && LASTPT && LBPT && Math.abs(LASTPT[0] - LBPT[0]) < 6 && Math.abs(LASTPT[1] - LBPT[1]) < 6) nm = LASTLB;
+      if (!nm) return;
+      EXITLOCK = Date.now() + 1200;
+      try { window.__hxMapDive = { s: CUR.s * VIEW.z, t: Date.now(), k: CUR.k }; } catch (e) { }
+      if (typeof window[CUR.fn] === "function") window[CUR.fn](nm);
+    }, 240);
   }
   document.addEventListener("wheel", wheel, { passive: false });
   /* 拖完松手那一下的 click 不算"点选"；程序合成的 click（isTrusted=false）不拦 */
@@ -867,9 +992,15 @@ var HX_GD = (function () {
     var padX = pb.w * padK + padC, padY = pb.h * padK + padC;
     var s = Math.min(W / (pb.w + padX * 2), H / (pb.h + padY * 2));
     if (!isFinite(s) || s <= 0) s = 1;
-    VIEW.z = 1; VIEW.px = 0; VIEW.py = 0;
-    CUR = { s: s, cx: pcx, cy: pcy, par: par, parD: polyStr(par) };
-    var inv = (1 / s).toFixed(4);
+    var inh = null;
+    try {
+      var dv = window.__hxMapDive;
+      if (dv && dv.s > 0 && Date.now() - dv.t < 2600) inh = clp(dv.s / s, 0.5, 1.28);
+      window.__hxMapDive = null;
+    } catch (e) { }
+    VIEW.z = inh == null ? 1 : inh; VIEW.px = 0; VIEW.py = 0;
+    CUR = { k: ctx.k, s: s, cx: pcx, cy: pcy, par: par, parD: polyStr(par), d: ctx.d, pick: !!ctx.pick, fn: ctx.fn || "" };
+    var inv = (1 / (s * VIEW.z)).toFixed(4);
     var U = 1 / s;
     var layer = (typeof _mpLayer !== "undefined") ? _mpLayer : "econ";
     var geo = (typeof GEO_BASE !== "undefined" && GEO_BASE) || { W: 960, H: 1034, rivers: [], lakes: [] };
@@ -880,6 +1011,10 @@ var HX_GD = (function () {
     var hillImg = tr
       ? '<image class="mp-hill" href="' + tr.url + '" x="' + r2(vx0) + '" y="' + r2(vy0) + '" width="' + r2(vw) + '" height="' + r2(vh) + '" preserveAspectRatio="none"/>'
       : '<image class="mp-hill" href="' + geo.hill.png + '" x="0" y="0" width="' + geo.W + '" height="' + geo.H + '" preserveAspectRatio="none"/>';
+    /* 地块之上的晕渲：设色半透明，靠这层把起伏压回来 */
+    var shadeImg = tr
+      ? '<image class="mp-shade" href="' + tr.url + '" x="' + r2(vx0) + '" y="' + r2(vy0) + '" width="' + r2(vw) + '" height="' + r2(vh) + '" preserveAspectRatio="none"/>'
+      : '<image class="mp-shade" href="' + geo.hill.png + '" x="0" y="0" width="' + geo.W + '" height="' + geo.H + '" preserveAspectRatio="none"/>';
     var g = [];
     g.push(mpDefsSvg());
     g.push('<defs><clipPath id="gd-parent-clip"><path d="' + CUR.parD + '"/></clipPath></defs>');
@@ -904,6 +1039,7 @@ var HX_GD = (function () {
       g.push('<path class="gd-ctx-sib" d="' + c2.d + '"/>');
       if (ctx.d >= 2) g.push('<g class="gd-ctx-lbl" data-mx="' + r2(c2.cx) + '" data-my="' + r2(c2.cy) + '" transform="translate(' + r2(c2.cx) + ',' + r2(c2.cy) + ') scale(' + inv + ')"><text font-size="10" y="3" text-anchor="middle">' + esc(c2.t.n) + '</text></g>');
     });
+    if (inh != null) setTimeout(function () { animateTo(1, 420); }, 60);
     if (ctx.d === 1) {
       MAP_REGIONS.forEach(function (p) {
         if (p.k === ctx.k) return;
@@ -929,8 +1065,27 @@ var HX_GD = (function () {
         + (ctx.fn ? (' onclick="' + ctx.fn + '(\'' + esc(c.t.n) + '\')"') : '') + '><title>' + esc(tip) + '</title></path>');
     });
     var ovp = overlayParts(cs, ctx, s, U, inv);
+    g.push(shadeImg);
     g.push(ovp.blobs); g.push(ovp.roads); g.push(ovp.syms);
     var selc = null; cs.forEach(function (c) { if (c.t.n === ctx.sel) selc = c; });
+    /* 企业定位（REQ-M10）：从企业页「在地图上看看」进来时，把这家企业钉在它所在的格子上 */
+    try {
+      if (typeof G !== "undefined" && G && G.mapSel && G.mapSel.focusEnt && window.HX && HX.macro && HX.macro.findEnterprise) {
+        var fen = HX.macro.findEnterprise(G, G.mapSel.focusEnt);
+        if (fen) {
+          var want = ctx.d >= 4 ? fen.village : ctx.d >= 3 ? fen.town : ctx.d >= 2 ? fen.county : fen.city;
+          var hitc = null;
+          cs.forEach(function (c) { if (!hitc && want && c.t.n === want) hitc = c; });
+          if (!hitc && ctx.d >= 2) hitc = cs[0];
+          if (hitc) {
+            g.push('<g class="gd-entpin" data-ent="' + esc(fen.id) + '" data-mx="' + r2(hitc.cx) + '" data-my="' + r2(hitc.cy) + '" transform="translate(' + r2(hitc.cx) + ',' + r2(hitc.cy) + ') scale(' + inv + ')">'
+              + '<path class="gd-entpin-head" d="M0,-18 C7.6,-18 11,-11 9.8,-5.4 C8.6,-1 3.4,5.4 0,10 C-3.4,5.4 -8.6,-1 -9.8,-5.4 C-11,-11 -7.6,-18 0,-18Z"/>'
+              + '<circle class="gd-entpin-dot" cx="0" cy="-7" r="2.8"/>'
+              + '<text class="gd-entpin-lbl" y="27" text-anchor="middle">' + esc(fen.name) + '</text></g>');
+          }
+        }
+      }
+    } catch (eEnt) { }
     if (selc) g.push('<path class="gd-sel" d="' + selc.d + '"/>');
     /* V8-4/0.18.56：普通公路网图层（高速/国道/省道/县道/乡道/村道）＋ 省级铁路线路与车站，同一投影、随缩放拖动 */
     try {
@@ -961,7 +1116,8 @@ var HX_GD = (function () {
     var bar = '<div class="gd-bar">'
       + '<span class="gd-lays">' + lays + '</span>'
       + '<button class="gd-hwbtn' + (HW_ON ? ' on' : '') + '" onclick="HX.drill.toggleHighway()" title="显示/隐藏普通公路网图层（高速/国道/省道/县道/乡道/村道）">公路</button>'
-      + '<span class="gd-zooms"><button onclick="HX.drill.zoom(0.8)" title="缩小">－</button><button onclick="HX.drill.zoom(1.25)" title="放大">＋</button><button onclick="HX.drill.reset()" title="复位视图">复位</button><span id="gd-zoom-val">1.0×</span></span>'
+      + '<span class="gd-zooms"><button onclick="HX.drill.zoom(0.8)" title="缩小">－</button><button onclick="HX.drill.zoom(1.25)" title="放大">＋</button><button onclick="HX.drill.reset()" title="复位视图">复位</button><span id="gd-zoom-val">' + VIEW.z.toFixed(1) + '×</span></span>'
+      + '<span class="gd-depth" id="gd-depth"></span>'
       + '<span class="gd-lay-note">' + esc(layerNote(layer)) + '</span></div>';
     var projN = 0, facN = 0;
     cs.forEach(function (c) { if (c.t.projN) projN += c.t.projN; if (c.t.facN) facN += c.t.facN; });
@@ -976,8 +1132,9 @@ var HX_GD = (function () {
     parentOf: parentOf,
     partition: partition,
     view: VIEW,
+    viewScale: function () { return CUR ? CUR.s * VIEW.z : 0; },
     zoom: function (f) { zoomAt(f); },
-    reset: function () { VIEW.z = 1; VIEW.px = 0; VIEW.py = 0; applyView(); },
+    reset: function () { stopAnim(); VIEW.z = 1; VIEW.px = 0; VIEW.py = 0; applyView(); },
     setLayer: function (l) { if (typeof _mpLayer !== "undefined") _mpLayer = l; if (typeof window !== "undefined" && typeof window.render === "function") window.render(); },
     toggleHighway: function () { HW_ON = !HW_ON; if (typeof window !== "undefined" && typeof window.render === "function") window.render(); },
     highway: function () { return HW_ON; },

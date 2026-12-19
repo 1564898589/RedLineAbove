@@ -182,5 +182,18 @@ var HX_SCENE_LIB = [
   { id:"ev-pollution", cat:"event", use:["event","news"], tags:["污染","环保","督察"], region:null, industry:null, ptype:null, cond:"pollution", w:640, h:360, source:"aigen", license:"project" },
   { id:"ev-livelihood", cat:"event", use:["event","news"], tags:["民生","走访","群众"], region:null, industry:null, ptype:null, cond:"livelihood", w:640, h:360, source:"aigen", license:"project" },
   { id:"ev-policy", cat:"event", use:["event","news"], tags:["政策","发布","文件"], region:null, industry:null, ptype:null, cond:"policy", w:640, h:360, source:"aigen", license:"project" },
-  { id:"ev-reform", cat:"event", use:["event","news"], tags:["改革","会议","部署"], region:null, industry:null, ptype:null, cond:"reform", w:640, h:360, source:"aigen", license:"project" }
+  { id:"ev-reform", cat:"event", use:["event","news"], tags:["改革","会议","部署"], region:null, industry:null, ptype:null, cond:"reform", w:640, h:360, source:"aigen", license:"project" },
+
+  /* —— J 国际与世界（V13） —— */
+  { id:"intl-summit", cat:"intl", use:["intl","news"], tags:["国际峰会","外交","国事访问","会谈"], region:null, industry:null, ptype:null, cond:"summit", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-treaty", cat:"intl", use:["intl","news"], tags:["条约","外交签约","协定","和平条约"], region:null, industry:null, ptype:null, cond:"treaty", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-war", cat:"intl", use:["intl","news"], tags:["战争","边境","军事冲突","停火"], region:null, industry:null, ptype:null, cond:"war", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-capital-a", cat:"intl", use:["intl","news"], tags:["外国首都","工业城市","天际线"], region:null, industry:null, ptype:null, cond:"capital_a", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-capital-b", cat:"intl", use:["intl","news"], tags:["外国首都","海港","议会"], region:null, industry:null, ptype:null, cond:"capital_b", w:1280, h:720, source:"aigen", license:"project" },
+
+  /* —— K 国家运行与居民生活（V13） —— */
+  { id:"command-center", cat:"gov", use:["command"], tags:["运行指挥中心","调度","数据大屏"], region:null, industry:null, ptype:null, cond:"command", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"hh-life", cat:"livelihood", use:["hh","news"], tags:["居民生活","家庭","晚饭"], region:null, industry:null, ptype:null, cond:"family", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"biz-negotiation", cat:"event", use:["event","news","intl"], tags:["谈判","商务","备忘录"], region:null, industry:null, ptype:null, cond:"negotiation", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"city-night", cat:"region", use:["map","province","news"], tags:["城市夜景","灯光","江景"], region:null, industry:null, ptype:null, cond:"night", w:1280, h:720, source:"aigen", license:"project" }
 ];

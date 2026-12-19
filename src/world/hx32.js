@@ -59,6 +59,9 @@
     var i = Math.round(((a + 360) % 360) / 45) % 8;
     return names[i];
   };
+  var terrTxt = function (pv) {
+    return { plain: "地处平原", hill: "丘陵起伏", mountain: "山多地少", coast: "地处沿海平原" }[pv.terrain] || (pv.terrainLabel ? "地势" + pv.terrainLabel : "");
+  };
   var MAP_REGIONS32 = W.provinces.map(function (pv) {
     var tr = pv.traitLabel || pv.trait || "";
     var res = (pv.resources || []).join("、");
@@ -66,7 +69,7 @@
       k: pv.id, n: pv.name, cap: pv.capName, kind: pv.id === CAPITAL_ID ? "capital" : (pv.kind === "直辖市" ? "muni" : ""),
       dir: compDir(pv.pole), x0: pv.bbox.x0, y0: pv.bbox.y0, x1: pv.bbox.x1, y1: pv.bbox.y1,
       gdp: gdpOf(pv.id), pop: popOf(pv.id),
-      tone: tr + (pv.terrainLabel ? "，" + pv.terrainLabel : "") + (res ? "；资源：" + res : ""),
+      tone: tr + (terrTxt(pv) ? ("，" + terrTxt(pv)) : "") + (res ? ("；资源：" + res) : ""),
       trait: pv.trait, terrain: pv.terrain, coastal: !!pv.coastal, areaKm2: pv.areaKm2
     };
   });
@@ -159,7 +162,7 @@
     var res = (pv.resources || []).join("、");
     return {
       k: pv.id, tag: pv.traitLabel || pv.kind, talent: th.talent,
-      note: (pv.traitLabel || pv.kind) + (pv.terrainLabel ? "，" + pv.terrainLabel : "") + (res ? "；家底有" + res : "") + "。",
+      note: (terrTxt(pv) ? (terrTxt(pv) + "，") : "") + (pv.traitLabel || pv.kind) + (res ? ("；家底有" + res) : "") + "。",
       base: th.base, achMul: achMul, expect: expect, watched: pv.id === CAPITAL_ID,
       name: pv.name, kind: pv.kind, cap: pv.capName, gdp: gdpOf(pv.id), pop: popOf(pv.id)
     };
@@ -223,6 +226,20 @@
         form: t.kind, kind: t.kind, seat: idx === 0, _tw: t, urban: t.urban, roads: t.roadHard
       };
     });
+    /* 按人口平摊会让同县各镇人均财力一模一样，转移支付成了摆设；给每个镇一个确定性经济强度，按原总量归一，全县 GDP 不变 */
+    if (arr.length > 1 && cGdp > 0) {
+      var facs = arr.map(function (a) {
+        var h = 0, str = String(a.n || a.id || "");
+        for (var i = 0; i < str.length; i++) h = (h * 131 + str.charCodeAt(i)) & 0x7fffffff;
+        return 0.72 + (h % 1000) / 1000 * 0.62;
+      });
+      var wSum = 0;
+      arr.forEach(function (a, i) { wSum += facs[i] * a._tw.pop; });
+      if (wSum > 0) arr.forEach(function (a, i) {
+        a.gdp = cGdp * (a._tw.pop * facs[i]) / wSum;
+        a.pc = a.pop > 0 ? a.gdp / a.pop : 0;
+      });
+    }
     cacheTowns[key] = arr;
     return arr;
   }

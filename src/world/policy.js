@@ -859,6 +859,7 @@
       p.stage = "implementing";
       addRecord(G, p, "实施", "进入实施阶段：由" + tpl.dept + "下达年度计划，各省按财力与条件编报落实安排。");
       initRegional(G, term, p);
+      try { if (root.HX && root.HX.live && root.HX.live.fromPolicy) root.HX.live.fromPolicy(G, p); } catch (eLv) { }
     }
     p.costs.budgetAlloc = p.budgetAlloc;
     p.costs.spent = p.spent;
@@ -1974,12 +1975,54 @@
     if (eff.debtReduce) pos.push("债务削减 " + (eff.debtReduce * 100).toFixed(1) + "% GDP／年");
     return { pos: pos, neg: neg };
   }
+  /* 与 act() 同源的前置条件：界面按它渲染禁用态与原因，act() 仍独立复核 */
+  function canOp(G, p, op, arg) {
+    var lvl = playerLevel(G);
+    var req = OP_REQ[op] || 1;
+    if (lvl < req) return { ok: false, why: "需" + LEVEL_NAME[req] };
+    var P = ensure(G), term = currentTerm(P);
+    if (!term) return { ok: false, why: "当前没有在任领导集体" };
+    if (op === "proposeNew") {
+      var tpl = TPL[arg];
+      if (!tpl) return { ok: false, why: "没有这项政策模板" };
+      var dup = (term.policies || []).map(function (id) { return P.policies[id]; }).filter(function (x) { return x && x.tplId === tpl.id && (isActive(x) || x.stage === "adjusting"); })[0];
+      if (dup) return { ok: false, why: "《" + tpl.name + "》已在实施，不能重复立项" };
+      return { ok: true, why: "" };
+    }
+    if (!p) return { ok: false, why: "没有选定政策" };
+    var prov = playerProv(), row = provRow(G, prov);
+    var region = p.regional ? p.regional[prov] : null;
+    if (op === "feedback" || op === "localPlan" || op === "adjustProv") {
+      if (!row || !region) return { ok: false, why: "你所在的" + (prov || "辖区") + "没有这项政策的执行记录" };
+      if (p.stage === "ended" || p.stage === "paused") {
+        if (!(op === "localPlan" && p.stage === "paused")) return { ok: false, why: "当前为「" + (STAGE_N[p.stage] || p.stage) + "」，不能办理" };
+      }
+      if (op === "feedback" && region.lastFbYear === G.year) return { ok: false, why: "今年已报送过基层反馈" };
+      if (op === "localPlan" && region.lastPlanYear === G.year) return { ok: false, why: "今年已报送过本市落实方案" };
+      if (op === "adjustProv" && region.lastAdjYear === G.year) return { ok: false, why: "今年已调整过本省执行安排" };
+      return { ok: true, why: "" };
+    }
+    if (op === "proposeAdjust") {
+      if (!isActive(p)) return { ok: false, why: "不在实施阶段，无需调整" };
+      var ev = p.lastEval || policyEval(G, p, snapshot(G));
+      var badExec = fin(p.lastExec, 1) < 0.75;
+      if (!(badExec || ev.progressAvg < 0.55)) return { ok: false, why: "执行率 " + Math.round(fin(p.lastExec, 1) * 100) + "%、目标进度 " + Math.round(ev.progressAvg * 100) + "%，运行尚可" };
+      return { ok: true, why: "" };
+    }
+    if (op === "pause") { if (!isActive(p)) return { ok: false, why: "不在实施阶段，无法暂停" }; return { ok: true, why: "" }; }
+    if (op === "resume") { if (p.stage !== "paused") return { ok: false, why: "不是暂停状态" }; return { ok: true, why: "" }; }
+    if (op === "terminate") { if (p.stage === "ended") return { ok: false, why: "已经结束" }; return { ok: true, why: "" }; }
+    return { ok: true, why: "" };
+  }
   function actionButtons(G, p, term) {
     var lvl = playerLevel(G), out = [];
     function opBtn(op, label, arg, req) {
       req = req || OP_REQ[op];
-      if (lvl >= req) out.push('<button class="mini-btn" onclick="HX.policy.uiAct(\'' + op + '\',\'' + esc(arg) + '\')">' + esc(label || OP_LABEL[op]) + '</button>');
-      else out.push('<span class="pill" title="' + esc("需" + LEVEL_NAME[req]) + '">' + esc((label || OP_LABEL[op]) + "（未解锁：需" + LEVEL_NAME[req] + "）") + '</span>');
+      var lb = label || OP_LABEL[op];
+      if (lvl < req) { out.push('<span class="pill" title="' + esc("需" + LEVEL_NAME[req]) + '">' + esc(lb + "（未解锁：需" + LEVEL_NAME[req] + "）") + '</span>'); return; }
+      var c = canOp(G, p, op, arg);
+      if (c.ok) out.push('<button class="mini-btn" onclick="HX.policy.uiAct(\'' + op + '\',\'' + esc(arg) + '\')">' + esc(lb) + '</button>');
+      else out.push('<button class="mini-btn" disabled title="' + esc(c.why) + '">' + esc(lb) + '（' + esc(c.why) + '）</button>');
     }
     if (p.stage !== "ended") {
       opBtn("feedback", "报送基层执行反馈", p.id);

@@ -25,7 +25,12 @@
   var EXPORT_PROP = { manufacture: 0.30, service: 0.07, agri: 0.10, energy: 0.20, tech: 0.34 };
   var UP_IND = { energy: 1, agri: 1, manufacture: 1, tech: 1 };
   var DOWN_IND = { manufacture: 1, service: 1, tech: 1 };
-  var PORT_BASE = { donghai: 1, haiyun: 1, lingnan: 1 };
+  function isPort(k) {
+    if (!k) return 0;
+    var rs = regions();
+    for (var i = 0; i < rs.length; i++) if (rs[i].k === k) return rs[i].coastal ? 1 : 0;
+    return 0;
+  }
   var FDI_SRC = ["港资", "新资", "欧资", "美资", "日资", "韩资", "澳资"];
   var PM_A = ["华辰", "远洋", "金石", "绿洲", "星桥", "瑞丰", "天成", "启明", "云谷", "海拓", "恒信", "中科", "博雅", "联创"];
   var PM_B = ["智造", "储能", "半导体", "生物医药", "现代物流", "数字文旅", "精密装备", "新材料", "绿色食品", "跨境电商", "通用航空", "工业软件"];
@@ -108,7 +113,7 @@
       unemployment: u, laborForceRate: lfr, employed: Math.max(0, Math.round(pop * lfr / 100) - unemployed), unemployed: unemployed,
       exports: 0, imports: 0, tradeBalance: 0, tradeOpen: 0,
       investmentRate: 0, consumptionRate: 0, inv: Math.round(gWan0 * 0.38), cons: Math.round(hh0 * 0.74),
-      port: PORT_BASE[k] ? 1 : 0, logiCost: 0, supplyLinks: 0, supplyDisrupted: 0
+      port: isPort(k) ? 1 : 0, logiCost: 0, supplyLinks: 0, supplyDisrupted: 0
     };
   }
   function ensure(G) {
@@ -173,7 +178,8 @@
         }
       });
     });
-    if (M.supply.links.length > 160) M.supply.links.splice(0, M.supply.links.length - 160);
+    /* 32 省各十多家企业，上下游链接上千条；上限留足，别把某几个省的整段链条裁掉 */
+    if (M.supply.links.length > 1600) M.supply.links.splice(0, M.supply.links.length - 1600);
     return M.supply;
   }
   function upstreamBroken(G, id) {
@@ -266,11 +272,13 @@
       }
       if (!tgt || tgt.id === en.id || tgt.status !== "active") return { ok: false, msg: "没有可并购的同省同业标的" };
       if (fin(tgt.revenue, 0) > fin(en.revenue, 0) * 1.6) return { ok: false, msg: tgt.name + " 体量过大，暂无力并购" };
+      /* 先取标的的存量再注销：原来先清员工再相加，员工数永远不增长 */
+      var tgtEmp = fin(tgt.employees, 0), tgtInv = fin(tgt.invest, 0), tgtRev = fin(tgt.revenue, 0);
       tgt.status = "merged"; tgt.mergedInto = en.id; tgt.mergedYear = year;
-      tgt.stage = "bankrupt"; tgt.employees = 0; tgt.tax = 0;
-      en.employees = Math.round(fin(en.employees, 0) + fin(tgt.employees, 0) * 0.75);
-      en.invest = Math.round(fin(en.invest, 0) + fin(tgt.invest, 0) * 0.65);
-      en.revenue = Math.round(fin(en.revenue, 0) + fin(tgt.revenue, 0) * 0.7);
+      tgt.stage = "merged"; tgt.employees = 0; tgt.tax = 0;
+      en.employees = Math.round(fin(en.employees, 0) + tgtEmp * 0.75);
+      en.invest = Math.round(fin(en.invest, 0) + tgtInv * 0.65);
+      en.revenue = Math.round(fin(en.revenue, 0) + tgtRev * 0.7);
       if (!Array.isArray(en.subsidiaries)) en.subsidiaries = [];
       en.subsidiaries.push({ id: tgt.id, name: tgt.name, year: year });
       pushCorp(en, year, "mna", "并购" + tgt.name + "，承接其产能与员工");
@@ -301,7 +309,7 @@
     if (!ents.length) return;
     var econ = fin(row.dims && row.dims.economy, 50);
     var k = regionKeyOfName(row.name);
-    var port = PORT_BASE[k] ? 1 : 0;
+    var port = isPort(k) ? 1 : 0;
     var open = clamp((econ - 35) / 60, 0.1, 1);
     /* 外资进入：口岸与开放度越高越容易招来外资 */
     var pFdi = clamp(0.03 + port * 0.12 * open + (econ - 50) * 0.0012, 0.01, 0.22);
@@ -344,14 +352,78 @@
     }
   }
   function en2risk(list) { var s = 0; list.forEach(function (e) { s += fin(e.risk, 0); }); return list.length ? s / list.length : 0; }
+  /* ---------------- 玩家操作门槛：职级 / 精力 / 每家每年一次 / 条件 ----------------
+     与 UI 同源：界面用 canCorpAct 渲染禁用态，corpAct 再用同一把尺子复核，
+     不存在“按钮可点但点了只弹一句错”，也不存在连点复利。 */
+  var CORP_ACT_META = {
+    fdi: { lvl: 2, energy: 6, label: "引进外资" },
+    jv: { lvl: 2, energy: 6, label: "推动合资" },
+    mna: { lvl: 3, energy: 10, label: "实施并购" },
+    divest: { lvl: 3, energy: 6, label: "有序撤资" }
+  };
+  function corpLvl(G) {
+    var tier = (root.ROLES && root.ROLES[G.rank] && root.ROLES[G.rank].tier) || "town";
+    if (tier === "town" || tier === "county") return 1;
+    if (tier === "city") return 2;
+    if (tier === "prov") return 3;
+    if (tier === "nation") return 4;
+    if (tier === "state") return 5;
+    return 1;
+  }
+  function corpLvlName(n) { return ["", "乡镇/县区级", "地市级", "省级", "部委级", "国家级"][n] || ""; }
+  function ymOf(G) { return fin(G.year, 0) * 12 + fin(G.month, 1); }
+  function corpActUsed(G, en, type) {
+    var y = String(fin(G.year, 0));
+    return !!(en && en.corpPlayerActs && en.corpPlayerActs[y] && en.corpPlayerActs[y][type]);
+  }
+  function mnaTargetOf(G, en) {
+    if (!en) return null;
+    var pool = allEnts(G).filter(function (x) { return x.prov === en.prov && x.id !== en.id && isAlive(x) && x.industry === en.industry; });
+    pool.sort(function (a, b) { return fin(a.revenue, 0) - fin(b.revenue, 0); });
+    return pool[0] || null;
+  }
+  function canCorpAct(G, type, en) {
+    var M = ensure(G); if (!M) return { ok: false, why: "世界未就绪" };
+    var meta = CORP_ACT_META[type];
+    if (!meta) return { ok: false, why: "未知的企业行为类型：" + type };
+    if (!en) return { ok: false, why: "找不到目标企业" };
+    if (en.status !== "active") return { ok: false, why: en.name + " 已不在经营状态" };
+    if (corpActUsed(G, en, type)) return { ok: false, why: en.name + " 今年已办理过「" + meta.label + "」，下一年再议" };
+    if (corpLvl(G) < meta.lvl) return { ok: false, why: "需" + corpLvlName(meta.lvl) + "及以上职权才能" + meta.label };
+    if (fin(G.energy, 0) < meta.energy) return { ok: false, why: "精力不足：「" + meta.label + "」需 " + meta.energy + " 精力（现有 " + Math.round(fin(G.energy, 0)) + "）" };
+    if (type === "fdi") {
+      if (fin(en.foreignShare, 0) >= 100) return { ok: false, why: en.name + " 外资持股已至 100%，无进一步引资空间" };
+    } else if (type === "jv") {
+      if (en.ownership === "jv" || fin(en.foreignShare, 0) >= 50) return { ok: false, why: en.name + " 已是合资企业（外资持股 " + Math.round(fin(en.foreignShare, 0)) + "%），无需再改组" };
+    } else if (type === "mna") {
+      var tgt = mnaTargetOf(G, en);
+      if (!tgt) return { ok: false, why: "没有可并购的同省同业标的" };
+      if (fin(tgt.revenue, 0) > fin(en.revenue, 0) * 1.6) return { ok: false, why: tgt.name + " 体量过大，暂无力并购" };
+      return { ok: true, why: "", target: tgt, energy: meta.energy, lvl: meta.lvl, label: meta.label };
+    } else if (type === "divest") {
+      if (fin(en.foreignShare, 0) <= 0) return { ok: false, why: en.name + " 没有外资股份，无资可撤" };
+    }
+    return { ok: true, why: "", energy: meta.energy, lvl: meta.lvl, label: meta.label };
+  }
   function corpAct(G, type, entId, opts) {
     var M = ensure(G); if (!M) return { ok: false, msg: "世界未就绪" };
     var en = findEnterprise(G, entId);
     if (!en) return { ok: false, msg: "找不到企业" };
-    if (en.status !== "active") return { ok: false, msg: en.name + " 已不在经营状态" };
     var row = provRow(G, en.prov);
     if (!row) return { ok: false, msg: "找不到所属省份" };
-    return applyCorpAction(G, type, en, row, opts);
+    var can = canCorpAct(G, type, en);
+    if (!can.ok) return { ok: false, msg: can.why };
+    var res = applyCorpAction(G, type, en, row, opts);
+    if (res.ok) {
+      G.energy = clamp(fin(G.energy, 0) - can.energy, 0, 100);
+      var y = String(fin(G.year, 0));
+      if (!en.corpPlayerActs) en.corpPlayerActs = {};
+      if (!en.corpPlayerActs[y]) en.corpPlayerActs[y] = {};
+      en.corpPlayerActs[y][type] = 1;
+      res.msg = res.msg + "（耗 " + can.energy + " 精力）";
+      res.energy = can.energy;
+    }
+    return res;
   }
   /* ---------------- 招商全流程：线索→洽谈→签约→落地→达产→退出 ---------------- */
   var PROMOTE_STAGES = ["lead", "talk", "sign", "land", "ramp", "exit"];
@@ -368,9 +440,23 @@
     for (var i = 0; i < Math.min(over, exited.length); i++) drop[exited[i].id] = 1;
     M.promote.items = items.filter(function (x) { return !drop[x.id]; });
   }
+  var PROMOTE_ADD_ENERGY = 5, PROMOTE_STEP_ENERGY = 6, PROMOTE_OPEN_MAX = 8;
+  function canAddLead(G) {
+    var M = ensure(G); if (!M) return { ok: false, why: "世界未就绪" };
+    var ym = ymOf(G);
+    if (M.promote.lastAddYM === ym) return { ok: false, why: "本月已新增过招商线索，下个月再议" };
+    var open = M.promote.items.filter(function (x) { return x.status === "open"; }).length;
+    if (open >= PROMOTE_OPEN_MAX) return { ok: false, why: "在办招商项目已有 " + open + " 个，先推进或结项再增线索" };
+    if (fin(G.energy, 0) < PROMOTE_ADD_ENERGY) return { ok: false, why: "精力不足：新增线索需 " + PROMOTE_ADD_ENERGY + " 精力" };
+    return { ok: true, why: "", energy: PROMOTE_ADD_ENERGY };
+  }
   function addLead(G, opts) {
     opts = opts || {};
     var M = ensure(G); if (!M) return null;
+    if (!opts.auto) {
+      var gate = canAddLead(G);
+      if (!gate.ok) return null;
+    }
     var rows = provRows(G); if (!rows.length) return null;
     var prov = opts.prov || (root.WORLD && root.WORLD.province) || rows[0].name;
     var row = provRow(G, prov); if (!row) return null;
@@ -395,7 +481,20 @@
     M.promote.items.push(item);
     logAction(G, M, { prov: prov, type: "pm:lead", itemId: id, note: "新增招商线索：" + name + "（" + IND_CN[ind] + "）" });
     prunePromote(M);
+    if (!opts.auto) {
+      G.energy = clamp(fin(G.energy, 0) - PROMOTE_ADD_ENERGY, 0, 100);
+      M.promote.lastAddYM = ymOf(G);
+    }
     return item;
+  }
+  function canAdvancePromote(G, id) {
+    var M = ensure(G); if (!M) return { ok: false, why: "世界未就绪" };
+    var item = M.promote.items.filter(function (x) { return x.id === id; })[0];
+    if (!item) return { ok: false, why: "找不到招商项目" };
+    if (item.stage === "exit" || item.status === "exited") return { ok: false, why: item.name + " 已退出招商流程" };
+    if (item.lastStepYM === ymOf(G)) return { ok: false, why: item.name + " 本月已推进过一轮，下个月再谈" };
+    if (fin(G.energy, 0) < PROMOTE_STEP_ENERGY) return { ok: false, why: "精力不足：推进一轮需 " + PROMOTE_STEP_ENERGY + " 精力" };
+    return { ok: true, why: "", energy: PROMOTE_STEP_ENERGY };
   }
   function advancePromote(G, id, opts) {
     opts = opts || {};
@@ -403,6 +502,12 @@
     var item = M.promote.items.filter(function (x) { return x.id === id; })[0];
     if (!item) return { ok: false, msg: "找不到招商项目" };
     if (item.stage === "exit" || item.status === "exited") return { ok: false, msg: item.name + " 已退出招商流程" };
+    if (!opts.auto) {
+      var gate = canAdvancePromote(G, id);
+      if (!gate.ok) return { ok: false, msg: gate.why };
+      G.energy = clamp(fin(G.energy, 0) - PROMOTE_STEP_ENERGY, 0, 100);
+      item.lastStepYM = ymOf(G);
+    }
     var next = PROMOTE_NEXT[item.stage], year = fin(G.year, 0);
     var row = provRow(G, item.prov), note = "";
     if (next === "talk") {
@@ -410,7 +515,7 @@
     } else if (next === "sign") {
       var econ = fin(row && row.dims && row.dims.economy, 50);
       var rr = rngFrom(fin(G.seed, 0) + "|pmsign|" + item.id + "|" + year + "|" + (item.history.length));
-      var meter = Math.round(42 + econ * 0.4 + (PORT_BASE[regionKeyOfName(item.prov)] ? 6 : 0) + (rr() - 0.5) * 16);
+      var meter = Math.round(42 + econ * 0.4 + (isPort(regionKeyOfName(item.prov)) ? 6 : 0) + (rr() - 0.5) * 16);
       if (meter < 42) {
         item.history.push({ stage: "talk", year: year, note: "本轮洽谈诚意不足（" + meter + " 分），继续跟进" });
         item.note = "本轮洽谈未达签约线";
@@ -473,7 +578,7 @@
       var open = M.promote.items.filter(function (x) { return x.prov === row.name && x.status === "open"; }).length;
       if (open >= 3) return;
       var econ = fin(row.dims && row.dims.economy, 50);
-      var port = PORT_BASE[regionKeyOfName(row.name)] ? 1 : 0;
+      var port = isPort(regionKeyOfName(row.name)) ? 1 : 0;
       var chance = clamp(0.18 + (econ - 50) * 0.003 + port * 0.12, 0.06, 0.48);
       if ((open === 0 && row.name === wp) || r() < chance) addLead(G, { prov: row.name });
     });
@@ -536,7 +641,6 @@
     var M = ensure(G); if (!M) return null;
     var year = fin(G.year, 0);
     var rows = provRows(G);
-    ensureSupply(G);
     rows.forEach(function (row) {
       if (!row.ledger) row.ledger = {};
       ["fdiIn", "jvCount", "mnaCount", "divestCount", "supplyLinks", "supplyDisrupted"].forEach(function (k) {
@@ -559,6 +663,7 @@
       }
     } catch (errTr) { }
     var supplyStat = evalSupply(G, M);
+    ensureSupply(G);
     var nat = { popW: 0, cpiW: 0, infW: 0, uW: 0, labW: 0, exports: 0, imports: 0, inv: 0, cons: 0, gdp: 0 };
     rows.forEach(function (e) {
       var led = e.ledger || (e.ledger = {});
@@ -589,7 +694,7 @@
       if (k && transLogi[k]) logiCost = fin(transLogi[k].cost, 0);
       var logiRef = logiCost > 0 ? logiCost : 42;
       var logiFactor = clamp((55 - logiRef) / 120, -0.15, 0.3);
-      var port = PORT_BASE[k] ? 1 : 0;
+      var port = isPort(k) ? 1 : 0;
       var portBonus = port * (0.22 + clamp((60 - logiRef) / 150, -0.08, 0.25));
       var tradeOpen = clamp(0.85 + portBonus + logiFactor * 0.45 + (econ - 50) * 0.003 + (r() - 0.5) * 0.04, 0.55, 1.35);
 
@@ -793,7 +898,7 @@
     var en = findEnterprise(G, entId); if (!en) return null;
     var regs = regions();
     var k = regionKeyOfName(en.prov);
-    if (!k) k = (root.WORLD && root.WORLD.home) || "jianglan";
+    if (!k) k = (root.WORLD && root.WORLD.home) || "P06";
     var p = regs.filter(function (x) { return x.k === k; })[0] || {};
     var sel = { k: k, d: 1, city: null, county: null, town: null, village: null, focusEnt: entId, focusName: en.name };
     if (en.city) {
@@ -849,7 +954,9 @@
     ensure: ensure, yearTick: yearTick, ensureSupply: ensureSupply, evalSupply: evalSupply,
     findEnterprise: findEnterprise, exportShareOf: exportShareOf,
     corpAct: corpAct, applyCorpAction: applyCorpAction,
+    canCorpAct: canCorpAct, CORP_ACT_META: CORP_ACT_META, corpLvl: corpLvl,
     addLead: addLead, advancePromote: advancePromote, exitPromote: exitPromote,
+    canAddLead: canAddLead, canAdvancePromote: canAdvancePromote,
     onNegoResult: onNegoResult, bindPromote: bindPromote, promoteAuto: promoteAuto,
     locate: locate, provView: provView, nationView: nationView, supplyView: supplyView,
     promoteView: promoteView, corpView: corpView, selfTest: selfTest,

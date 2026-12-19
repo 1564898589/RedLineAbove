@@ -215,14 +215,21 @@ export default async function (page) {
     await sleep(200);
   } else ok("enterprise detail screen", false, "no enterprise");
 
-  /* 9) 地图下钻实景 */
-  await page.eval("(function(){G.screen='map';G.mapSel={k:'jianglan',d:1,city:null,county:null,town:null};render();return true;})()");
+  /* 9) 地图下钻实景：32 省按省域类型取 1280×720 实景，且 13 类 traits 全部有图 */
+  await page.eval("(function(){G.screen='map';G.mapSel={k:'P06',d:1,city:null,county:null,town:null};render();return true;})()");
   await sleep(500);
   const mm = await page.eval(`(function(){
     var b=document.querySelector('.screen-body .hxa-banner img');
-    return {src:b?b.getAttribute('src'):null,loaded:b?(b.complete&&b.naturalWidth>0):false};
+    var id=HX.assets.forRegion({k:'P06',d:1});
+    var bad=[];
+    (MAP_REGIONS||[]).forEach(function(p){
+      var x=HX.assets.forRegion({k:p.k,d:1});
+      if(!/^prov-(metro|coastalmfg|porttrade|logi|tech|heavy|energy|agri|eco|tourism|outflow|rich|transfer)-[ab]$/.test(x))bad.push(p.k+':'+x);
+      else if(!HX.assets.byId(x))bad.push(p.k+':missing:'+x);
+    });
+    return {src:b?b.getAttribute('src'):null,loaded:b?(b.complete&&b.naturalWidth>0):false,id:id,bad:bad};
   })()`);
-  ok("map province scene", mm.src === "assets/scenes/prov-inland.jpg" && mm.loaded, mm);
+  ok("map province scene", mm.loaded && mm.src === "assets/scenes/" + mm.id + ".jpg" && /^prov-/.test(mm.id) && mm.bad.length === 0, mm);
   await page.eval("(function(){G.screen=null;render();return true;})()");
 
   /* 10) 存档往返：porPick 与 NPC 缓存 */

@@ -105,8 +105,11 @@ export default async function (page) {
   // ---------- 2. 旧档迁移：剥掉阶段3–7 的字段与关系字段，读档后全量重建 ----------
   const mig = await page.eval(`(function(){
     var legacy=JSON.parse(JSON.stringify(G));
+    /* 旧档里没有终局标记与连降计数：无人值守长跑可能把自己跑到停职，
+       那不是旧档的状态，续跑测试要按旧档口径剥掉，否则读档即终局、一年都推不动 */
     ['annals','annalsMeta','gazette','echoes','projects','projLog','budget','sched','rel',
-     'fam','juris','dept','track','trackPick','trackHistory','pickState','secrets'].forEach(function(k){delete legacy[k];});
+     'fam','juris','dept','track','trackPick','trackHistory','pickState','secrets',
+     'ended','demoteCount'].forEach(function(k){delete legacy[k];});
     if(legacy.world&&legacy.world.bonds)legacy.world.bonds.forEach(function(x){delete x.src;delete x.ev;delete x.w;});
     localStorage.setItem(slotKey(1),JSON.stringify(legacy));
     localStorage.setItem(slotPtrKey('_cur'),'1');

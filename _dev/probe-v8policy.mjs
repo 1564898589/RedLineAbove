@@ -236,7 +236,7 @@ export default async function (page) {
     long.t0.ach + long.t0.short > 0 && long.t0.impact.length > 0 && long.t0.polRes === long.t0.polN &&
     long.t0.mr && long.t0.mr.v && long.t0.mr.rows >= 1 &&
     long.t1 && long.t1.idx === 1 && long.t1.polN >= 1 && long.t1.inh >= 1 && long.t1.deps >= 1 && long.t1.themes === 3 &&
-    long.t1.newPols.every(function (p) { return p.via === "program" && (p.y === 6 || p.y < 6); }) &&
+    long.t1.newPols.every(function (p) { return (p.via === "program" || p.via === "player") && (p.y === 6 || p.y < 6); }) &&
     long.t1.newPols.some(function (p) { return p.y === 6; }) &&
     long.carried.length >= 1 && long.carried.every(function (c) { return c.from === 0 && c.to === 1 && c.hasRec && c.result; }) &&
     kept.every(function (c) { return /implementing|adjusting/.test(c.stage) && c.inTerm1; }) &&

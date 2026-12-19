@@ -10,14 +10,21 @@ export default async function (page) {
   await page.eval("(function(){startGame('county',515007,'jianglan');return true;})()");
   await page.waitFor("G && G.juris && G.juris.prov");
   await page.eval("(function(){G.queue=[];G.energy=80;render();return true;})()");
+  const PROV = await page.eval("playerRegionKey()");
   const CITY = await page.eval("WORLD.city");
   const COUNTY = await page.eval("WORLD.county");
   const TOWN = await page.eval("WORLD.town");
 
-  async function openMap(sel) {
+  async function openMap(depth, village) {
     await page.eval(`(function(){
       if(typeof closeScreen==='function')closeScreen();
-      G.screen='map';G.mapSel=${JSON.stringify(sel)};render();
+      G.screen='map';
+      mapPick(${JSON.stringify(PROV)});
+      mapEnterCity(${JSON.stringify(CITY)});
+      mapEnterCounty(${JSON.stringify(COUNTY)});
+      mapEnterTown(${JSON.stringify(TOWN)});
+      ${depth >= 4 ? "mapGoVillage();" : ""}
+      ${village ? "mapEnterVillage(" + JSON.stringify(village) + ");" : ""}
       var el=document.querySelector('.map-wrap');if(el)el.scrollIntoView({block:'center'});
       return true;
     })()`);
@@ -37,20 +44,20 @@ export default async function (page) {
   }
 
   // 1) 镇层选中：面板带「进村看看」按钮
-  await openMap({ k: "jianglan", d: 3, city: CITY, county: COUNTY, town: TOWN, village: null });
+  await openMap(3, null);
   await info("d3-town");
   await page.eval("(function(){var e=document.querySelector('.mp-info');if(e)e.scrollIntoView({block:'center'});return true;})()");
   await sleep(320);
   await page.shot("_dev/shots/v8village-d3-town.png");
 
   // 2) 村层总览：云栖镇 10 个村（社区）
-  await openMap({ k: "jianglan", d: 4, city: CITY, county: COUNTY, town: TOWN, village: null });
+  await openMap(4, null);
   await info("d4");
   await page.shot("_dev/shots/v8village-d4.png");
 
   // 3) 选中一个村：详情面板（数据 / 设施 / 项目）
-  const vn = await page.eval("(function(){var r=HX.village.forTown('jianglan'," + JSON.stringify(CITY) + "," + JSON.stringify(COUNTY) + "," + JSON.stringify(TOWN) + ");return r.list[3].n;})()");
-  await openMap({ k: "jianglan", d: 4, city: CITY, county: COUNTY, town: TOWN, village: vn });
+  const vn = await page.eval("(function(){var r=HX.village.forTown(" + JSON.stringify(PROV) + "," + JSON.stringify(CITY) + "," + JSON.stringify(COUNTY) + "," + JSON.stringify(TOWN) + ");return r.list[3].n;})()");
+  await openMap(4, vn);
   await info("d4-pick");
   await page.shot("_dev/shots/v8village-d4-pick.png");
   await page.eval("(function(){var e=document.querySelector('.mp-info');if(e)e.scrollIntoView({block:'center'});return true;})()");
@@ -58,7 +65,7 @@ export default async function (page) {
   await page.shot("_dev/shots/v8village-d4-panel.png");
 
   // 4) 放大 2×：村名始终可读不胀
-  await openMap({ k: "jianglan", d: 4, city: CITY, county: COUNTY, town: TOWN, village: null });
+  await openMap(4, null);
   await page.eval("(function(){HX.drill.zoom(1.25);HX.drill.zoom(1.25);return true;})()");
   await sleep(340);
   await page.shot("_dev/shots/v8village-d4-zoom.png");
@@ -66,7 +73,7 @@ export default async function (page) {
   await sleep(200);
 
   // 5) 窄屏 390：村层
-  await openMap({ k: "jianglan", d: 4, city: CITY, county: COUNTY, town: TOWN, village: null });
+  await openMap(4, null);
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await sleep(460);
   await info("d4-mobile");

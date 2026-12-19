@@ -161,6 +161,7 @@
     var chHtml = CHAPTERS.map(function (c) {
       var arr = d.byCh[c.n] || [];
       return '<section class="v9-chapter"><div class="v9-ch-head"><span class="v9-ch-num">第' + CN_NUM[c.n - 1] + '章</span><h3>' + esc(c.t) + '</h3><p>' + esc(c.sub) + '</p></div>'
+        + '<div class="v9-ch-photo">' + ((typeof HX !== "undefined" && HX.assets && HX.assets.memoirImg) ? HX.assets.memoirImg(c.n) : "") + '</div>'
         + (arr.length ? '<ul class="v9-mem-list">' + arr.map(entryHtml).join("") + '</ul>'
           : '<p class="v9-mem-empty">此章尚无记载。有些年份不是没发生什么，只是还没被写下来。</p>')
         + '</section>';
@@ -294,6 +295,7 @@
     '.v9-scene-reunion{border-left:4px solid var(--seal,#B03A2E)}',
     '.v9-life-list{list-style:none;margin:4px 0 0;padding:0;border-left:2px solid var(--line,#DED6C2)}.v9-life-list li{padding:3px 0 3px 12px;font-size:12px;color:#4d463a;position:relative}.v9-life-list li:before{content:"";position:absolute;left:-4px;top:9px;width:6px;height:6px;border-radius:50%;background:#B03A2E}.v9-life-list em{font-style:normal;color:#8a7f6c;margin-right:5px}.v9-life-code{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:#EFE8D8;color:#6b5f4a;font-size:11px;margin-right:6px}.v9-life-code.k-dead{background:#2b2b2b;color:#F6F1E4}.v9-life-code.k-retire{background:#B03A2E;color:#fff}',
     '.v9-chapter{margin:22px 0 16px}.v9-ch-head{margin-bottom:8px}.v9-ch-num{font-size:11px;color:var(--seal,#B03A2E);letter-spacing:1px}',
+    '.v9-ch-photo{height:96px;border-radius:8px;overflow:hidden;margin:6px 0 2px;background:#E7E2D6}.v9-ch-photo .hxa-img{width:100%;height:100%;object-fit:cover;display:block}',
     '.v9-ch-head h3{font-family:"Songti SC",serif;font-size:19px;margin:2px 0;letter-spacing:2px}.v9-ch-head p{font-size:12px;color:#8a7f6c;margin:0}',
     '.v9-mem-list{list-style:none;margin:0;padding:0;border-left:2px solid var(--line,#DED6C2)}',
     '.v9-mem-li{position:relative;padding:5px 0 5px 16px;font-size:13px}.v9-mem-li:before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--paper,#F4F0E6);border:2px solid var(--seal,#B03A2E)}',

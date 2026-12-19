@@ -13,7 +13,7 @@ export default async function (page) {
   await page.goto(BASE);
   await page.waitFor("document.querySelector('.start')");
   await page.eval("(function(){window.confirm=function(){return true;};return true;})()");
-  await page.eval("(function(){startGame('county',20261218,'jianglan');return true;})()");
+  await page.eval("(function(){startGame('county',20261218,'P06');return true;})()");
   await page.waitFor("G && G.juris && G.juris.prov");
   await page.eval("(function(){G.queue=[];render();return true;})()");
 
@@ -27,7 +27,7 @@ export default async function (page) {
       cpi:pv&&pv.cpi, u:pv&&pv.unemployment, lfr:pv&&pv.laborForceRate,
       miss:miss, self:HX.macro.selfTest(G), saved:!!(SAVE_DEFAULTS&&SAVE_DEFAULTS.macro)};
   })()`);
-  chk("BOOT 宏观模块/省级账本/存档登记", boot.hx && boot.provN === 10 && boot.hasNat &&
+  chk("BOOT 宏观模块/省级账本/存档登记", boot.hx && boot.provN >= 32 && boot.hasNat &&
     boot.cpi === 100 && boot.u >= 2.5 && boot.u <= 9 && boot.lfr >= 50 &&
     boot.miss.length === 0 && boot.self.length === 0 && boot.saved, boot);
 
@@ -61,7 +61,7 @@ export default async function (page) {
   chk("D11 投资/消费独立入账并影响 GDP", yres.led.inv > 0 && yres.led.cons > 0 && yres.led.ir > 0 && yres.led.cr > 0 &&
     s4.gdp !== s0.gdp && yres.nat.investmentRate > 0 && yres.nat.consumptionRate > 0,
     { inv: yres.led.inv, cons: yres.led.cons, ir: yres.led.ir, cr: yres.led.cr, gdp0: s0.gdp, gdp4: s4.gdp });
-  chk("全国汇总按人口加权一致", yres.nat.provCount === 10 && yres.nat.cpi > 100 && yres.nat.unemployment >= 2 && yres.nat.unemployment <= 16, yres.nat);
+  chk("全国汇总按人口加权一致", yres.nat.provCount >= 32 && yres.nat.cpi > 100 && yres.nat.unemployment >= 2 && yres.nat.unemployment <= 16, yres.nat);
 
   // 3) 供应链：链接存在；令上游破产后下游断供（supplyCut/supplyRisk + 账本计数 + 企业下年增速受罚）
   const sup = await page.eval(`(function(){
@@ -96,16 +96,19 @@ export default async function (page) {
     var dom=alive.filter(function(e){return !(e.foreignShare>0)&&e.id!==a.id&&e.id!==c.id;})[0]||b;
     var fdi=HX.macro.corpAct(G,'fdi',a.id,{});
     var fdiOk=!!(fdi.ok&&fdi.en.ownership==='foreign'&&fdi.en.foreignShare>0&&(fdi.en.corpActions||[]).length>0);
-    var jv=HX.macro.corpAct(G,'jv',dom.id,{});
-    var jvOk=!!(jv.ok&&jv.en.ownership==='jv'&&jv.en.foreignShare>0);
-    // 并购：找一个 buyer + 同业小厂
-    var buyer=alive.filter(function(e){return e.status==='active'&&e.revenue>500;})[0]||a;
-    var target=alive.filter(function(e){return e.id!==buyer.id&&e.status==='active'&&e.industry===buyer.industry;})[0]
-      ||alive.filter(function(e){return e.id!==buyer.id&&e.status==='active';})[0];
-    var mna=target?HX.macro.corpAct(G,'mna',buyer.id,{targetId:target.id}):{ok:false,msg:'no target'};
-    var mnaOk=!!(mna.ok&&target&&target.status==='merged'&&target.mergedInto===buyer.id&&buyer.subsidiaries.length>=1);
+    // 撤资须先有外资：同一企业先引外资再撤出，再引回以便后续并购逻辑可继续
     var div=HX.macro.corpAct(G,'divest',a.id,{});
     var divOk=!!(div.ok&&div.en.foreignShare===0&&div.en.ownership==='domestic');
+    HX.macro.corpAct(G,'fdi',a.id,{});
+    var jv=HX.macro.corpAct(G,'jv',dom.id,{});
+    var jvOk=!!(jv.ok&&jv.en.ownership==='jv'&&jv.en.foreignShare>0);
+    // 并购：买方取体量最大，目标取同业最小（避免「体量过大」规则拦截）
+    var buyer=alive.slice().sort(function(x,y){return y.revenue-x.revenue;})[0]||a;
+    var target=alive.filter(function(e){return e.id!==buyer.id&&e.status==='active'&&e.industry===buyer.industry;})
+      .sort(function(x,y){return x.revenue-y.revenue;})[0];
+    if(!target){var cand2=alive.filter(function(e){return e.id!==buyer.id&&e.status==='active';}).sort(function(x,y){return x.revenue-y.revenue;});target=cand2[0];}
+    var mna=target?HX.macro.corpAct(G,'mna',buyer.id,{targetId:target.id}):{ok:false,msg:'no target'};
+    var mnaOk=!!(mna.ok&&target&&target.status==='merged'&&target.mergedInto===buyer.id&&buyer.subsidiaries.length>=1);
     return {fdi:fdiOk,jv:jvOk,mna:mnaOk,div:divOk,
       msgs:{fdi:fdi.msg,jv:jv.msg,mna:mna.msg,div:div.msg},
       led:{fdi:row.ledger.fdiIn,jv:row.ledger.jvCount,mna:row.ledger.mnaCount,div:row.ledger.divestCount},

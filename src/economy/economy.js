@@ -22,6 +22,31 @@
     { k: "tech", n: "科技", base: 1.20, jobs: 1.05, tax: 0.065, risk: 0.46 }
   ];
   var STAGES = ["new", "growing", "mature", "declining", "bankrupt"];
+  /* 省级产业的底子：按省禀赋（hx32 的 13 类 trait）偏科，不搞每省一模一样的行业抽签 */
+  var TRAIT_MIX = {
+    metro:       { manufacture: 0.18, service: 0.34, agri: 0.10, energy: 0.10, tech: 0.28 },
+    rich:        { manufacture: 0.24, service: 0.30, agri: 0.12, energy: 0.12, tech: 0.22 },
+    coastal_mfg: { manufacture: 0.44, service: 0.18, agri: 0.10, energy: 0.10, tech: 0.18 },
+    port_trade:  { manufacture: 0.30, service: 0.32, agri: 0.14, energy: 0.12, tech: 0.12 },
+    logi:        { manufacture: 0.24, service: 0.34, agri: 0.18, energy: 0.12, tech: 0.12 },
+    tech:        { manufacture: 0.18, service: 0.22, agri: 0.08, energy: 0.08, tech: 0.44 },
+    heavy:       { manufacture: 0.40, service: 0.14, agri: 0.10, energy: 0.28, tech: 0.08 },
+    energy:      { manufacture: 0.22, service: 0.14, agri: 0.12, energy: 0.46, tech: 0.06 },
+    agri:        { manufacture: 0.18, service: 0.22, agri: 0.40, energy: 0.10, tech: 0.10 },
+    eco:         { manufacture: 0.12, service: 0.30, agri: 0.32, energy: 0.10, tech: 0.16 },
+    tourism:     { manufacture: 0.14, service: 0.44, agri: 0.18, energy: 0.12, tech: 0.12 },
+    outflow:     { manufacture: 0.20, service: 0.28, agri: 0.34, energy: 0.10, tech: 0.08 },
+    transfer:    { manufacture: 0.20, service: 0.18, agri: 0.30, energy: 0.22, tech: 0.10 }
+  };
+  var MIX_FLAT = { manufacture: 0.30, service: 0.28, agri: 0.18, energy: 0.12, tech: 0.12 };
+
+  /* 省级企业名额：按 GDP 定 8~16 家，省再穷也不是只剩两三家 */
+  function provQuota(gdp) { return clamp(Math.round(fin(gdp, 0) / 1500), 8, 16); }
+  function pickIndustryOf(trait, r) {
+    var w = TRAIT_MIX[trait] || MIX_FLAT, x = r(), acc = 0, i;
+    for (i = 0; i < INDUSTRY.length; i++) { acc += fin(w[INDUSTRY[i].k], 0); if (x < acc) return INDUSTRY[i]; }
+    return INDUSTRY[INDUSTRY.length - 1];
+  }
   var NAME_A = ["云岭", "东华", "澜江", "中州", "南泽", "海云", "岭南", "西川", "北原", "江海",
     "青禾", "华胥", "越山", "临川", "松岭", "启元", "恒泰", "汇通", "博远", "正维"];
   var NAME_B = ["实业", "科技", "建设", "新能源", "生物", "智能", "精工", "文旅", "物流", "农业",
@@ -52,15 +77,16 @@
   // 生成一家企业；seedKey 保证同种子同名同位次可复现
   function makeEnterprise(provName, r, opts) {
     opts = opts || {};
-    var ind = opts.industry ? INDUSTRY.filter(function (x) { return x.k === opts.industry; })[0] : INDUSTRY[Math.floor(r() * INDUSTRY.length)];
+    var ind = opts.industry ? INDUSTRY.filter(function (x) { return x.k === opts.industry; })[0] : pickIndustryOf(opts.trait, r);
     if (!ind) ind = INDUSTRY[0];
     var nm = (opts.name) || (NAME_A[Math.floor(r() * NAME_A.length)] + NAME_B[Math.floor(r() * NAME_B.length)] + NAME_C[Math.floor(r() * NAME_C.length)]);
     var scaleF = opts.scale || (0.6 + r() * 1.2);           // 规模系数
-    var invest = Math.round((800 + r() * 4200) * scaleF);   // 万元
-    var employees = Math.round((60 + r() * 900) * scaleF);
+    /* 规模上下限：小到一家乡镇厂，大到一省龙头，不出现"几家小作坊撑起一省"或天文数字 */
+    var invest = clamp(Math.round((800 + r() * 4200) * scaleF), 300, 23000);   // 万元
+    var employees = clamp(Math.round((60 + r() * 900) * scaleF), 30, 4400);
     // 营收锚定在人工成本的 2.6~4.2 倍（真实制造/服务企业的营收/工资比），避免一开局就永远亏损
     var payroll0 = employees * (4.6 + r() * 1.6);
-    var revenue0 = Math.round(payroll0 * (2.6 + r() * 1.6));
+    var revenue0 = clamp(Math.round(payroll0 * (2.6 + r() * 1.6)), 400, 80000);
     return {
       id: "ent:" + provName + ":" + (opts.seq || Math.floor(r() * 1e6)),
       name: nm,
@@ -139,7 +165,10 @@
     if (en.age === 0 && en.stage === "new") en.stage = "growing";
     else if (en.stage === "growing" && en.age >= 3 && en.profit > 0) en.stage = "mature";
     else if (en.stage === "mature" && en.profit < 0 && en.risk > 55) en.stage = "declining";
-    else if (en.stage === "declining" && (en.profit < 0 && en.risk > 75)) en.stage = "bankrupt";
+    /* 自然淘汰：高风险企业每年 3%~7% 撑不下去（风险越高越接近上限），
+       企业池才有新陈代谢，不是一池子企业永远在营 */
+    var bRate = 0.03 + clamp((en.risk - 55) / 45, 0, 1) * 0.04;
+    if ((en.stage === "declining" || en.stage === "mature") && en.risk > 55 && r() < bRate) en.stage = "bankrupt";
 
     if (en.stage === "bankrupt" || (en.revenue <= 0 && en.debt > en.invest * 0.9)) {
       en.stage = "bankrupt";
@@ -379,22 +408,25 @@
       ledger.sectorEmployment = sumEmp;
       ledger.jobsYoY = sumEmp - prevEmp;
       ledger.margin = Math.round(margin * 1000) / 1000;
-      /* ---- 新设：企业池不是开局的死名单。地方活力高、存量薄、破产少的省份，
-             每年都有人来注册、办厂。新企业从筹建起，第二年才进正常经营。 ---- */
-      var want = clamp(0.16 + alive * 0.035 + (econFactor - 1) * 0.45 - bankruptNow * 0.30 +
-        fin(climate && climate.entry, 0), 0, 0.75);
+      /* ---- 新设：企业池不是开局的死名单。按省级名额（8~16 家）补齐缺口，
+             地方活力高补得快、破产多补得慢；每年一省最多新设 2 家。 ---- */
+      var quota = provQuota(gdp);
+      var gap = Math.max(0, quota - alive);
+      var want = clamp(0.05 + gap * 0.35 + (econFactor - 1) * 0.45 - bankruptNow * 0.35 +
+        fin(climate && climate.entry, 0), 0, 2.0);
       want *= 0.6 + r();
       var nNew = Math.floor(want) + (r() < (want - Math.floor(want)) ? 1 : 0);
-      if (nNew > 4) nNew = 4;
+      if (nNew > 2) nNew = 2;
+      if (nNew > gap) nNew = gap;
       var names = {};
       e.enterprises.forEach(function (x) { names[x.name] = 1; });
       var founded = 0;
       for (var ni = 0; ni < nNew; ni++) {
         var nr = R(seed + "|newent|" + e.name + "|" + year + "|" + ni);
-        var cand = makeEnterprise(e.name, nr, { seq: e.enterprises.length });
+        var cand = makeEnterprise(e.name, nr, { seq: e.enterprises.length, trait: e.trait });
         var guard = 0;
         while (names[cand.name] && guard < 12) {
-          cand = makeEnterprise(e.name, nr, { seq: e.enterprises.length + guard + 1 });
+          cand = makeEnterprise(e.name, nr, { seq: e.enterprises.length + guard + 1, trait: e.trait });
           guard++;
         }
         if (names[cand.name]) cand.name = cand.name.slice(0, Math.max(2, cand.name.length - 2)) + "新设" + (ni + 1);
@@ -426,7 +458,12 @@
     if (!e) return null;
     if (!Array.isArray(e.enterprises)) e.enterprises = [];
     var r = rngFrom(seed + "|found|" + provName + "|" + e.enterprises.length);
+    var used = {};
+    if (opts && opts.avoid) Object.keys(opts.avoid).forEach(function (k) { used[k] = 1; });
+    e.enterprises.forEach(function (x) { used[x.name] = 1; });
     var en = makeEnterprise(provName, r, opts || {});
+    for (var g = 0; used[en.name] && g < 20; g++) en = makeEnterprise(provName, r, opts || {});
+    if (opts && opts.avoid) opts.avoid[en.name] = 1;
     en.seq = e.enterprises.length;
     e.enterprises.push(en);
     return en;
@@ -445,7 +482,8 @@
   }
 
   var API = {
-    INDUSTRY: INDUSTRY, STAGES: STAGES,
+    INDUSTRY: INDUSTRY, STAGES: STAGES, TRAIT_MIX: TRAIT_MIX,
+    provQuota: provQuota, pickIndustryOf: pickIndustryOf,
     ensurePools: ensurePools, makeEnterprise: makeEnterprise, tickEnterprise: tickEnterprise,
     enterpriseForecast: enterpriseForecast, tickYear: tickYear, foundEnterprise: foundEnterprise,
     fiscalOf: fiscalOf, initFiscal: initFiscal, tickFiscal: tickFiscal,

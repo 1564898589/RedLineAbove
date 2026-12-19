@@ -5,6 +5,7 @@ export default async function (page) {
   await page.eval("localStorage.clear()");
   await page.goto(BASE);
   await page.waitFor("document.querySelector('.start')");
+  await page.waitFor("typeof startGame==='function'");
   await page.eval("startGame('county',515007,'jianglan')");
   await page.waitFor("G && G.juris && G.juris.prov");
   await page.eval("(function(){window.confirm=function(){return true;};G.queue=[];G.screen='map';render();mapPick('jianglan');mapEnterCity(WORLD.city);mapEnterCounty(WORLD.county);return true;})()");

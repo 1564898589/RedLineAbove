@@ -12,7 +12,7 @@
 | ② | 统一世界状态 / 时间 / 行政区划 / 地图 | 部分完成 | 分省账本（test-economy 16/16）、真实底图＋引擎（probe-v8map 9 组）、四层真地图下钻（probe-v8drill ALL OK，COVER 10/110/132/0 坏格；0.18.54 舆图详绘：地形/城廓/路网/聚落/图饰/标注避让，ELEM 组全 OK）＋0.18.55 五级下钻到村/社区（probe-v8village ALL OK） | 全量六级含村级（REQ-C05/C02）、县乡字段齐全（REQ-C03） |
 | ③ | 人物 / 职位 / 组织 / 干部 / 仕途 | 验收通过 | ROLES 15 级、路线、考核、交流、任命（test-phase4 18/18、test-phase6 9/9、test-phase9 15/15）；批办六节点与要务（probe-v8admin ALL OK）；肖像库接管（REQ-P01/P02/P04） | 肖像专属化仍在制作（REQ-P05/P06，开发中） |
 | ④ | 财政 / 企业 / 产业 / 人口 / 民生 | 部分完成 | 多级财政＋转移支付（test-transfer 10/10）、企业池生命周期（test-economy 16/16、test-biznpc 16/16）、设施建设（test-fac 17/17） | CPI/失业/进出口（REQ-D08/D09/D10）、外资合资并购撤资/供应链（D12/D13）、人口迁移体系（E05） |
-| ⑤ | 交通 / 重大项目 / 地图联动 | 部分完成 | 项目七阶段与工地压图（test-projaward 19/19、test-fac 17/17、probe-v8drill）、地图与项目/设施角标联动（REQ-M15 验收通过）；0.18.52 交通网络（111 节点/157 边/六类边）＋线性工程生命周期＋铁路 11 环联动链（probe-v8transport ALL OK） | 全量村级（REQ-C05 未开始）、普通公路网图层（REQ-M06 部分完成）、企业地图定位（REQ-M10 未开始） |
+| ⑤ | 交通 / 重大项目 / 地图联动 | 部分完成 | 项目七阶段与工地压图（test-projaward 19/19、test-fac 17/17、probe-v8drill）、地图与项目/设施角标联动（REQ-M15 验收通过）；0.18.52 交通网络（111 节点/157 边/六类边）＋线性工程生命周期＋铁路 11 环联动链（probe-v8transport ALL OK）；企业地图定位（REQ-M10 验收通过，probe-entmap ALL OK） | 普通公路网图层（REQ-M06 部分完成） |
 | ⑥ | 事件 / 新闻 / 会议 / 汇报 / 政策 / 派系 | 部分完成 | 事件链（test-chains 19/19）、批办闭环（probe-v8admin）、派系与记忆（test-phase4 18/18、test-dynamics 18/18） | 文案去 AI 腔（REQ-G05）、多主体新闻（REQ-G06）、派系/记忆深化（F10/F11） |
 | ⑦ | 最高权力 / 修宪 / 制度改革 / 多重结局 | 部分完成 | 修宪屏、选举屏、多结局（test-phase6 9/9、test-phase7 11/11、shot-screens 13 屏） | 修宪六路线→机制实改（REQ-V8-7 未开始） |
 | ⑧ | 视觉资产接入 | 部分完成 | 102 场景全部有取用入口并通过规则断言（probe-v9assets 37 项 ALL OK）；60 肖像三档年龄链接入并随档（test-phase9 15/15、probe-v9assets 37 OK）；三张新截图复核通过 | 人物肖像专属化/扩充（REQ-P05/P06/P08，开发中）；旧路径残留（REQ-V9-12b） |
@@ -108,7 +108,7 @@
   - ZOOM（1.56→2.19→1 复位）、LAYER（三图层切换）、COVER、SELFCHECK ok、PICK（入局定地图点选乡镇）均 OK，errors 0。
 - 截图：`shot-v8drill.mjs` 7 图逐图人工复核 — `_dev/shots/v8drill-d1.png`（江澜省 11 地市：地形晕渲＋城廓路网图标齐全）、`v8drill-d2.png`（青州市 12 县区）、`v8drill-d3.png`（枫鼓区 10 乡镇街道，标注可读不拥挤）、`v8drill-d3-zoom.png`（放大 1.5625× 显示 60 个村名）、`v8drill-terrain.png`（地形图层等高线）、`v8drill-mobile.png`（390 窄屏无溢出）、`v8drill-pick.png`（入局定地图真地图）。本轮经截图发现并修复：邻域省界/水系放大后变粗、格界过粗、d3 标注拥挤、街巷过密像噪点、邻名随缩放胀大、村名被父界裁半截。
 - 回归（0.18.54 批次，重建后全部实跑）：probe-v8drill ALL OK（12 组）、probe-v8map OK、probe-v8transport ALL OK、probe-v8admin ALL OK、probe-v9assets ALL OK（37）、test-phase6 9/9、test-phase7 11/11、test-phase8 10/10、test-phase9 15/15、test-phase10 14/14、test-phase12 7/7、smoke 27/27；probe-map-chain/dom/town 无 FAIL/Error。`probe-v8transport.mjs` 原硬编码 `boot.ver === "0.18.52"` 改为与运行时 `GAME_VERSION` 比对，避免升版误报。
-- 尚未达成（如实保留）：全量村级数据与点集（REQ-C05 未开始，现为每镇 3–8 个示意聚落）；普通公路网单独图层（REQ-M06 部分完成，现 `.gd-road` 为同层示意线、不入路网计算）；企业地图定位（REQ-M10 未开始）。
+- 尚未达成（如实保留）：全量村级数据与点集（REQ-C05 未开始，现为每镇 3–8 个示意聚落）；普通公路网单独图层（REQ-M06 部分完成，现 `.gd-road` 为同层示意线、不入路网计算）。企业地图定位已于 0.18.56 验收通过（probe-entmap ALL OK）。
 
 ### 2.8 0.18.55 全量村级（V8-4 全量辖区收官）
 
@@ -121,7 +121,7 @@
 - 证据：`probe-v8village.mjs` 10 组 ALL OK errors 0（含 SWEEP 1,320 乡级 → 12,562 村/社区、0 空 0 重 0 合计错；D4 10 格 10 标注、street 1、sib 9、mx 0.01、ovN 0/ovS 0、fs 11.8px；VPICK 设施 7/项目 2 与数据逐项相等；BACK 两级往返）；`shot-v8village.mjs` 6 图人工复核（桌面 d4 全要素、选中村情页、镇层按钮、1.56× 缩放、390 窄屏 0 溢出）。
 - 回归（重建后实跑）：probe-v8drill ALL OK、probe-v8map OK、probe-v8transport ALL OK、probe-v8admin ALL OK、probe-v9assets ALL OK(37)、test-fac 17/17、smoke 27/27、test-phase2 7/7、test-phase6 9/9、test-phase8 10/10、test-phase10 14/14、test-phase12 7/7、test-economy 16/16、test-dynamics 18/18。
 - 代码：`src/world/village.js`（新增 289 行）、`src/world/drill.js`（972 → 987 行）、`src/world/map.js`（1340 → 1409 行）、`src/ui/scenes.js`（regionBanner 单位）、`_dev/build.mjs`（12 模块）、index.html（面板/CSS/HX_DEBUG/版本 0.18.55＋PATCHNOTES「全量村级」）。
-- 须诚实的三点：① 村（社区）数据是按真实区划结构**确定性生成**的模拟数据（与乡镇/县市数字同一套虚构世界观），不是实际普查数据；② 村层路网是示意 MST 细线（`.gd-road.d4`），通村道路里程与硬化率是每村独立指标，未与交通引擎 Dijkstra 相连；③ 普通公路网独立图层（REQ-M06）与企业地图定位（REQ-M10，V8-5）仍未做。
+- 须诚实的三点：① 村（社区）数据是按真实区划结构**确定性生成**的模拟数据（与乡镇/县市数字同一套虚构世界观），不是实际普查数据；② 村层路网是示意 MST 细线（`.gd-road.d4`），通村道路里程与硬化率是每村独立指标，未与交通引擎 Dijkstra 相连；③ 普通公路网独立图层（REQ-M06）仍未做（企业地图定位 REQ-M10 已验收）。
 
 ## 三、18 类全局联动测试矩阵（V10 第九章）
 
@@ -218,18 +218,19 @@
 **已完成且验收通过**：
 - 0.18.47 真山真水（V8-1）；0.18.48 清风桌面（V8-2）；0.18.49 政务运行（V8-3）；0.18.50 真地图下钻（V8-4 先行）；0.18.51 看图识地（V9 第一/二轮接线，37 断言）；0.18.52 交通成网（V8-4 交通网络＋线性工程＋铁路联动链，12 组断言）；0.18.53 岁有其像（肖像 60 张三档年龄链＋随龄换像，test-phase9 15/15）；0.18.54 舆图详绘（下钻地图地形/城廓/路网/聚落/图饰/标注避让，probe-v8drill 12 组含 ELEM ALL OK，shot-v8drill 7 图）；0.18.55 全量村级（五级下钻到村/社区，probe-v8village 10 组 ALL OK，shot-v8village 6 图）。
 - 102 场景全接入、60 肖像（18 条三档链）接入并可读档随龄换档、地图五级下钻（省/市/县/乡/村/社区）与五图层缩放拖动完整（0.18.54 舆图详绘＋0.18.55 全量村级）、路网 111 节点/157 边＋铁路 11 环联动链完整。
+- 2026-12-19：宏观账本（CPI/通胀、失业、进出口、投资消费）、企业涉外四行为与供应链、招商六段台账全项验收（probe-v8macro SUMMARY ALL OK）；普通公路网六等级图层验收（probe-v8road 10 组 ALL OK）；HX_DEBUG.all 八项子检全绿（_dbg-all SUB 全 true、ROWS BAD []）。
 
 **未完成（保留在 REQUIREMENTS 中，不粉饰）**：
-1. V8-4 剩余：普通公路网单独图层化（REQ-M06 部分完成）；企业在地图上定位（REQ-M10，V8-5）。（全量村级 REQ-C05 已于 0.18.55 验收通过）
-2. V8-5：CPI/失业/进出口（REQ-D08/D09/D10）、外资/合资/并购/撤资/供应链（REQ-D12/D13）、招商全流程补全（REQ-D14）。
-3. V8-6：文案去 AI 腔（REQ-G05）、多主体新闻（REQ-G06）、派系与记忆深化（REQ-F10/F11）。
-4. V8-7：修宪六路线 → 机制实改与结局矩阵（REQ-V8-7）。
-5. V8-8：迁移矩阵、收束体检（REQ-S05、REQ-V8-8）。
-6. V9 人物肖像：关键人物专属肖像（REQ-P05）、更多底链扩充（REQ-P06）— 保持「开发中」，不标完成（0.18.53 已扩到 60 张三档年龄链）。
-7. V10 制度项：联动矩阵第 15 类修宪链（REQ-V10-10 部分完成，随 V8-7）、5 层验收逐条证据继续补齐（REQ-V10-05）。
-8. 待测试 2 条：REQ-B05、REQ-G04。
+1. V8-6：文案去 AI 腔（REQ-G05）、多主体新闻（REQ-G06）、派系与记忆深化（REQ-F10/F11）。
+2. V8-7：修宪六路线 → 机制实改与结局矩阵（REQ-V8-7）。
+3. V8-8：迁移矩阵、收束体检（REQ-S05、REQ-V8-8）。
+4. V9 人物肖像：关键人物专属肖像（REQ-P05）、更多底链扩充（REQ-P06）— 保持「开发中」，不标完成（0.18.53 已扩到 60 张三档年龄链）。
+5. V10 制度项：联动矩阵第 15 类修宪链（REQ-V10-10 部分完成，随 V8-7）、5 层验收逐条证据继续补齐（REQ-V10-05）。
+6. 待测试 2 条：REQ-B05、REQ-G04。
 
-**下一步（依赖顺序）**：普通公路网图层（REQ-M06）→ V8-5 企业·产业·招商·宏观经济（含 REQ-M10 企业地图定位）→ V8-6 叙事·新闻·派系·NPC → V8-7 修宪六路线机制 → V8-8 收束。
+**2026-12-19 补记**：V8-4（含 REQ-M06 普通公路网图层）与 V8-5（REQ-D08–D14：CPI、失业、进出口、投资消费、外资/合资/并购/撤资、供应链、招商六段）经 probe-v8macro/probe-v8road 实跑全 OK，状态改为验收通过；同时修复 HX_DEBUG 八项自检（traitEcho 确定性、handbook 文案触发、secPick 经开区、socialPressure 省情覆盖与去重、talent 事件/路线、eraLayer 四十年），_dbg-all 全绿。REQUIREMENTS 汇总随之为 6/10/2/16/132＝166。
+
+**下一步（依赖顺序）**：V8-6 叙事·新闻·派系·NPC → V8-7 修宪六路线机制 → V8-8 收束。
 
 ## 2.9 0.19.0 时代政策（第七章重点）
 
@@ -286,3 +287,25 @@
 - 状态：V9 指令 15 项全部完成（第 2/6 项及旧文案项均已补齐并复测）；v2 宿主需同步本次 `core.js/content.js/dossier.js/build.mjs` 变更并核对自身 `ui/portraits.js` 入构建。
 - v2 同步（v2-work `92b732f`，未推送，主仓只读核验存在）：v2 已把 `ui/portraits.js` 加入构建（24 模块，96 张全登记），并补齐真实页面接线——收件箱对 V9 待处置条目调用 `decorateEventHtml` 使 `.v9-ev-head/.v9-ev-por` 与追悼/重逢 `.v9-scene-banner` 真正渲染；`ensureCast` 补 `gender` 防女 NPC 取男像；`G.hxPortraitProfiles` 随存档往返；`.por.hxp2` 覆盖大空框（版头 68×91、大图 112×149）。v2 `_dev/shot-v2e.mjs` 实跑 0 console 错误：版头与追悼/重逢肖像 `naturalWidth=300`（300×400）、无 `undefined`、缺图隐藏、存读一致；v2 `t-v9story/t-v9supp/t-open1/t-careers/t-pol-ev/t-save/t-save-matrix/t-loop` 全绿，`shot-v2`~`shot-v2e` 均 0 console 错误；`V2_STATUS.md` 已记录。主仓验收报告「三之补三」已记。
 
+
+## 2.13 整合批次（2026-12-19）：地图逐层可点与文字避让 / 企业定位 / 32 省数据尺度
+
+- 起因：用户要求「地图要方便点击，一层层的」「现在字都挤在一起，美观一点」；同时核对 32 省世界下企业/NPC/镇级经济尺度不出现极端值。
+- 下钻地图（`src/world/drill.js` + index.html CSS）：
+  - `.gd-lblg` 标注组整组可点（`cursor:pointer`，`onclick="ctx.fn(name)"` 逐层下钻），`.gd-cell` 地块可点；点「中城市」实测 `G.mapSel.d=2/city=中城市`，errors 0。
+  - 避让分级：贪心优先占位（`prior` 候选 + 18 方向），挤不下时 `.tight` 隐藏副名、次选 `.faint` 淡化，主名始终保留；d1–d4 截图标注无重叠。
+- 全国图（`src/world/map.js` + CSS）：
+  - 总览档（`MP_VIEW.z<1.6`）只画省名：`mpOverviewLayout` 以当前视口坐标做贪心矩形避让（pick/here/省会优先），放不下时按方向偏移并画 `.mp-lead` 引线；省会名、资源徽章、工程角标在缩放 ≥1.6（`mp-detail`）恢复显示。
+  - 「你在这里」「所选省」标签框按名宽预留（here 框向右 72/向下 44 viewBox 单位），修复压字；截图 `_dev/shots/nat-32.png`、`nat-zoom.png` 复核干净。
+- 企业地图定位（REQ-M10 验收通过）：`HX.macro.locate` 按企业 city/county/town 定层，drill.js 画 `.gd-entpin` 企业钉＋企业名，同时只留 1 枚、离开地图即清除；`probe-entmap.mjs` ALL OK（定位层正确、钉 1 枚、名字同企业、data-mx 有值、离开无残留、errors 0）。
+- 32 省数据尺度（`src/world/hx32.js`）：同县各镇原先按人口平摊 GDP，人均财力几乎一样，转移支付无收无支；改为「人口 × 确定性因子（镇名哈希 0.72–1.34）」后按全县 GDP 归一，县 GDP 不变、镇间人均拉开真实差距；`test-transfer` 10/10（省/市/县/镇四层均有 in/out/pay/recv）。
+- 旧档续跑测试修正（`_dev/test-phase8.mjs`）：无人值守长跑可能自己走到「两年不称职」终局；旧档（阶段 3 之前）本无终局与连降计数，迁移时按旧档口径剥掉 `ended/demoteCount` 再读档续跑，`test-phase8` 10/10（from 22 → to 24、annals 10、gz 28、errs 0）。
+- 回归（本次实跑）：test-economy 16/16、test-phase2 7/7、test-phase4 18/18、test-phase5 12/12、test-phase6 9/9、test-phase8 10/10、test-phase10 14/14、test-phase12 7/7、test-fac 17/17、test-transfer 10/10、test-projaward 19/19、test-biznpc 16/16、test-chains 19/19、test-dynamics 18/18、test-v9integration 5/5；probe-entmap ALL OK、probe-v8drill ALL OK。
+
+### 2.13 补记（文案与界面修补）
+- 乱码：`{NAME}/{NPC_AGE}/{TITLE}` 字面量出现在事件弹窗——根因是 readyPack 未走自定义 bind，已修；probe-v9text 断言通过。
+- 制服术语：「肩章无星」改「素色无饰」；全仓库不再出现该词。
+- 人物档案弹窗：先开口一句话移到身份区下方，不再是接触区最底的一段孤引文；档案编号 NaN 修复（HX-14459）。
+- 事件弹窗：去掉与事件现场图重复的第二张往事图，只留一张。
+- 来路牌面：去掉划叉灰格与甲乙丙丁编号，对不上的收进一行注记并去掉重复冠名。
+- 验证：probe-v9text ALL OK、probe-v9story 17/17、probe-v9politics 7/7、audit-v9copy ALL OK。

@@ -74,9 +74,9 @@ export default async function (page) {
   const live = await page.eval(`(function(){
     window.confirm=function(){return true;};
     pickBg('urban','rural');pickBg('econ','poor');pickBg('res','none');pickBg('env','plain');pickBg('edu','zhongzhuan');pickBg('major','human');
-    _originPick='township';_traitPick='';_secPick='';_homePick='jianglan';
+    _originPick='township';_traitPick='';_secPick='';_homePick='P06';
     var B=startBriefStats();
-    startGame('township',424242,'jianglan',placeSelFor('jianglan'),'','',curBgPick());
+    startGame('township',424242,'P06',placeSelFor('P06'),'','',curBgPick());
     var stStartOk=ORIGIN_STAT_ORDER.every(function(k){return Math.round(B.st[k])===Math.round(G.stats[k]);});
     if(G.queue)for(var i=0;i<200&&G.queue.length;i++){try{if(G.queue[0].event)choose(0);else G.queue.shift();}catch(e){G.queue.shift();}}
     var bg=G.bg;
@@ -173,7 +173,7 @@ export default async function (page) {
     var keys=bg?Object.keys(bg):[];
     var neutral=null;
     var old=JSON.parse(JSON.stringify(G));G=null;
-    startGame('connected',424242,'jianglan');
+    startGame('connected',424242,'P06');
     neutral={bg:G.bg,age:G.age,id:typeof idBgRowHtml==='function'?idBgRowHtml():''};
     return {bg:!!bg,keys:keys,pure:pure,neutralBg:neutral.bg,neutralAge:neutral.age,
       neutralId:/旧档未记录/.test(neutral.id)};

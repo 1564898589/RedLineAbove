@@ -15,8 +15,10 @@ export default async function (page) {
   // 2) 六张新牌
   const names = await page.eval("ORIGINS.map(function(o){return o.name})");
   rec("六张起步牌换名", names.join(",") === "乡镇新兵,机关笔杆子,选调生,故旧先容,技术官僚,老乡镇", names.join(","));
+  await page.eval("(function(){startStepGo(3);return true;})()");
+  await new Promise(r => setTimeout(r, 250));
   await page.eval("pickOrigin('connected')");
-  await new Promise(r => setTimeout(r, 200));
+  await new Promise(r => setTimeout(r, 250));
   const cards = await page.eval("(function(){return Array.prototype.map.call(document.querySelectorAll('.og-card'),function(c){return c.querySelector('.og-name').textContent+'|'+c.querySelector('.og-line').textContent;});})()");
   rec("牌面显示新名字与一句话处境", cards.length === 6 && cards.some(c => c.indexOf("故旧先容|有人替你开了口") === 0), JSON.stringify(cards));
   const heatRow = await page.eval("(function(){var r=document.querySelector('.mp-info');var m=(r&&r.textContent)||'';return m.indexOf('举报热值 +2')>=0;})()");
@@ -25,7 +27,7 @@ export default async function (page) {
   rec("细则抬头是身份名+处境", hdr.indexOf("故旧先容") === 0, hdr);
   await page.shot("_dev/shots/ident-origins.png");
 
-  // 3) 七格来路：牌面亮最大两项 + 改名
+  // 3) 七项特质：牌面亮最大两项 + 改名
   const fx = await page.eval("PC_TRAITS.map(function(t){return t.name+'='+traitFxText(t)})");
   console.log("FX :: " + fx.join("  /  "));
   const late = fx.some(s => s.indexOf("补来的文凭=") === 0);
@@ -38,14 +40,14 @@ export default async function (page) {
   await page.eval("pickTrait('topscorer')");
   await new Promise(r => setTimeout(r, 200));
   const trCards = await page.eval("document.querySelectorAll('.tr-card').length");
-  rec("来路牌数与旧一致（7+不填）", trCards === 8, String(trCards));
+  rec("特质牌数为随机 5 项＋不填", trCards === 6, String(trCards));
   await page.shot("_dev/shots/ident-traits.png");
 
   // 4) 故旧先容：举报热值真的从开局挂上
   await page.eval("localStorage.clear()");
   await page.goto(BASE);
   await page.waitFor("document.querySelector('.start')");
-  await page.eval("startGame('connected',424242,'jianglan')");
+  await page.eval("startGame('connected',424242,'P06')");
   await page.waitFor("G && G.juris");
   const heatNow = await page.eval("({heat:G.expose&&G.expose.heat,watched:!!G.watched})");
   rec("故旧先容起手举报热值 2、在关注名单上", heatNow.heat === 2 && heatNow.watched === true, JSON.stringify(heatNow));
@@ -54,7 +56,7 @@ export default async function (page) {
   await page.eval("localStorage.clear()");
   await page.goto(BASE);
   await page.waitFor("document.querySelector('.start')");
-  await page.eval("startGame('county',424242,'jianglan',null,'topscorer')");
+  await page.eval("startGame('county',424242,'P06',null,'topscorer')");
   await page.waitFor("G && G.juris");
   const mod = await page.eval("pcTraitFx('desk',{competence:[1,2],achievement:[1,2]})");
   rec("统考第一的处理日常加成上浮", JSON.stringify(mod.competence) === "[3,5]" && JSON.stringify(mod.achievement) === "[1,2]", JSON.stringify(mod));

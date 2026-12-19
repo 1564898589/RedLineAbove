@@ -290,7 +290,9 @@
     var total = 0; cands.forEach(function (x) { total += x.w; });
     var r = rnd(c.seed + "pick")() * total, acc = 0, chosen = cands[0].p;
     for (var j = 0; j < cands.length; j++) { acc += cands[j].w; if (r <= acc) { chosen = cands[j].p; break; } }
-    var bind = buildBind(chosen, c);
+    /* 带自定义 bind 的包（如六条跨年代线）在 readyPack 这条路上也要走 bind，
+       否则占位符 {NAME}/{NPC_AGE} 不会替换，弹窗里就是生字面量。 */
+    var bind = chosen.bind ? chosen.bind(c) : buildBind(chosen, c);
     if (bind === null) return null;
     return fire(chosen, c, bind, { npcId: bind.NPC_ID || "" });
   }
@@ -526,6 +528,11 @@
             + '<p>' + esc(sum) + '</p><p class="v9-sb-line">多年不见，先认出的不是脸，是说话前那一下停顿。</p></div></div>';
         }
       } catch (e) { banner = ""; }
+    }
+    /* 弹窗本身已经按事件配了现场图（hxa-banner）就不再叠第二张往事图，
+       两张整幅大图上下压着，一屏上半截全是照片。 */
+    if (!banner && h.indexOf('hxa-banner') < 0 && typeof HX !== "undefined" && HX.assets && HX.assets.storyBanner) {
+      try { banner = HX.assets.storyBanner(ev); } catch (e) { banner = ""; }
     }
     var out = h.replace('<div class="scene-text"', head + banner + '<div class="scene-text"');
     if (out.indexOf('class="modal"') >= 0) out = out.replace('class="modal"', 'class="modal v9-ev"');

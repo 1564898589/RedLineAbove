@@ -62,11 +62,26 @@
   }
 
   /* —— 省 / 市 / 县 / 乡镇 区域场景 —— */
+  var TRAIT_SCENE = {
+    metro: "prov-metro", coastal_mfg: "prov-coastalmfg", port_trade: "prov-porttrade",
+    logi: "prov-logi", tech: "prov-tech", heavy: "prov-heavy", energy: "prov-energy",
+    agri: "prov-agri", eco: "prov-eco", tourism: "prov-tourism", outflow: "prov-outflow",
+    rich: "prov-rich", transfer: "prov-transfer"
+  };
+  function provTraitOf(k) {
+    try {
+      var rs = root.MAP_REGIONS || [];
+      for (var i = 0; i < rs.length; i++) if (rs[i].k === k) return rs[i].trait || "";
+    } catch (e) {}
+    return "";
+  }
   function forRegion(sel) {
     sel = sel || {};
     if (!sel.k) return "cap-panorama";
     if (sel.d >= 3) return sel.town ? "town-street" : "county-seat";
     if (sel.d === 2) return "county-seat";
+    var tr = provTraitOf(sel.k);
+    if (tr && TRAIT_SCENE[tr]) return TRAIT_SCENE[tr] + (hstr(sel.k) % 2 ? "-b" : "-a");
     return PROV_SCENE[sel.k] || "prov-inland";
   }
   function regionBanner(sel) {
@@ -252,6 +267,12 @@
 
   /* —— 新闻 / 事件 —— */
   var EV_RULES = [
+    [/峰会|国际会议|国事访问|外长|建交|双边会谈|外交斡旋|元首会晤/, "intl-summit"],
+    [/和平条约|经贸协定|投资协定|科技协定|条约|协定|外交签约|和约/, "intl-treaty"],
+    [/宣战|战争|交战|边境冲突|停火|和谈|军事对峙|军演/, "intl-war"],
+    [/谈判|商务洽谈|备忘录|合资经营|并购重组|协议磋商/, "biz-negotiation"],
+    [/夜景|夜市|灯光秀|不夜城|江景/, "city-night"],
+    [/居民|家庭收支|家庭|物价|菜价|教育负担|医疗负担|满意度|晚饭/, "hh-life"],
     [/医保|就医|医疗|看病|健康|卫生/, "medical-care"],
     [/政务大厅|便民|窗口|办事|审批服务|放管服/, "service-hall"],
     [/发布会|记者|新闻发布|通气会/, "press-hall"],
@@ -454,13 +475,54 @@
       + '<div class="ent-cell"><span>子公司</span><b>' + ((en.subsidiaries || []).length) + ' 家</b></div>'
       + '</div>'
       + (acts.length ? '<div class="stat-help" style="margin-top:8px">' + acts.map(function (a) { return E((a.year || "") + " 年 · " + (a.note || a.type)); }).join("<br>") + '</div>' : "")
-      + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">'
-      + '<button class="btn ghost" onclick="macroLocateEnt(\'' + E(en.id || "") + '\')">在地图上定位注册地</button>'
-      + '<button class="btn ghost" onclick="macroEntAct(\'fdi\',\'' + E(en.id || "") + '\')">引进外资</button>'
-      + '<button class="btn ghost" onclick="macroEntAct(\'jv\',\'' + E(en.id || "") + '\')">推动合资</button>'
-      + '<button class="btn ghost" onclick="macroEntAct(\'mna\',\'' + E(en.id || "") + '\')">实施并购</button>'
-      + '<button class="btn ghost" onclick="macroEntAct(\'divest\',\'' + E(en.id || "") + '\')">有序撤资</button>'
-      + '</div></div></div>'
+      + (function () {
+        /* 四个涉外/并购动作：门槛、代价、禁用原因与确认层都在这里显式渲染，
+           与 HX.macro.canCorpAct 同源；不可用时置灰并把原因写在 title/行内。 */
+        var can = (root.HX && root.HX.macro && root.HX.macro.canCorpAct) ? root.HX.macro.canCorpAct : null;
+        var defs = [["fdi", "引进外资"], ["jv", "推动合资"], ["mna", "实施并购"], ["divest", "有序撤资"]];
+        var cf = (typeof G !== "undefined" && G && G.entConfirm && G.entConfirm.id === en.id) ? G.entConfirm : null;
+        var h = '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">'
+          + '<button class="btn ghost" onclick="macroLocateEnt(\'' + E(en.id || "") + '\')">在地图上定位注册地</button>';
+        var whyL = [];
+        defs.forEach(function (d) {
+          var c = can ? can(G, d[0], en) : { ok: true, energy: 0 };
+          if (c.ok) {
+            h += '<button class="btn ghost" onclick="macroEntAct(\'' + d[0] + '\',\'' + E(en.id || "") + '\')">'
+              + d[1] + '（' + c.energy + ' 精力）</button>';
+          } else {
+            whyL.push(d[1] + "：" + c.why);
+            h += '<button class="btn ghost" disabled title="' + E(c.why) + '">' + d[1] + '（不可用）</button>';
+          }
+        });
+        h += '</div>';
+        if (whyL.length) h += '<div class="stat-help" style="margin-top:6px;color:#8A5A22">' + whyL.map(function (x) { return E(x); }).join("<br>") + '</div>';
+        if (cf) {
+          var cc = can ? can(G, cf.type, en) : { ok: true, energy: 0, target: null };
+          if (cf.type === "mna") {
+            var tgt = cc.target;
+            h += '<div class="card" style="margin-top:10px;border-color:#B03A2E"><div class="card-b">'
+              + '<div style="font-size:13px;line-height:1.75"><b>确认实施并购？</b><br>'
+              + '标的：<b>' + E(tgt ? tgt.name : "（无可用标的）") + '</b>'
+              + (tgt ? '（营收 ' + Math.round(tgt.revenue || 0) + ' 万、员工 ' + (tgt.employees || 0) + ' 人、风险 ' + (tgt.risk || 0) + '）' : '') + '<br>'
+              + '并购后：' + E(en.name) + ' 员工 ' + (en.employees || 0) + ' → ' + Math.round((en.employees || 0) + (tgt ? (tgt.employees || 0) * 0.75 : 0))
+              + '，营收 ' + Math.round(en.revenue || 0) + ' → ' + Math.round((en.revenue || 0) + (tgt ? (tgt.revenue || 0) * 0.7 : 0)) + ' 万；'
+              + '标的企业法人注销、不再经营。</div>'
+              + '<div style="display:flex;gap:8px;margin-top:8px">'
+              + '<button class="btn seal" onclick="macroEntActConfirm()">确认执行（' + (cc.energy || 0) + ' 精力）</button>'
+              + '<button class="btn ghost" onclick="macroEntActCancel()">取消</button></div></div></div>';
+          } else {
+            h += '<div class="card" style="margin-top:10px;border-color:#B03A2E"><div class="card-b">'
+              + '<div style="font-size:13px;line-height:1.75"><b>确认有序撤资？</b><br>'
+              + '外资股东（' + E(en.foreignFrom || "境外资本") + '，持股 ' + Math.round(en.foreignShare || 0) + '%）退出，' + E(en.name) + ' 转为内资；'
+              + '投资额 ' + Math.round(en.invest || 0) + ' → ' + Math.round((en.invest || 0) * 0.85) + ' 万，经营风险 +10。</div>'
+              + '<div style="display:flex;gap:8px;margin-top:8px">'
+              + '<button class="btn seal" onclick="macroEntActConfirm()">确认执行（' + (cc.energy || 0) + ' 精力）</button>'
+              + '<button class="btn ghost" onclick="macroEntActCancel()">取消</button></div></div></div>';
+          }
+        }
+        return h;
+      })()
+      + '</div></div>'
       + '<div class="card"><div class="card-h"><h2>沿革</h2></div><div class="card-b">'
       + entHistory(en).map(function (l) { return '<div class="ent-hist">' + l + '</div>'; }).join("")
       + '</div></div>'

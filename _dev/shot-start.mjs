@@ -22,7 +22,7 @@ export default async function (page) {
   const b1 = await page.eval(`(function(){return {chips:document.querySelector('.brief-chips').textContent,
     unit:document.querySelector('.brief-unit').textContent,
     age:document.querySelector('.brief-name em').textContent};})()`);
-  rec("换起点，草稿当场改（属性/单位/年龄）", b0 !== b1.chips && /县/.test(b1.unit) && /25/.test(b1.age),
+  rec("换起点，草稿当场改（属性/单位/年龄）", b0 !== b1.chips && /[县区]/.test(b1.unit) && /25/.test(b1.age),
     JSON.stringify({b1, changed: b0 !== b1.chips}));
   await page.eval("pickOrigin('township')"); await new Promise(r => setTimeout(r, 80));
 
@@ -110,7 +110,7 @@ export default async function (page) {
     var tr=null;
     for(var i=0;i<PC_TRAITS.length;i++){if(!originTraitBlock('county',PC_TRAITS[i].key)){tr=PC_TRAITS[i];break;}}
     if(tr)pickTrait(tr.key);
-    pickHome('donghai');
+    pickHome('P10');
     onNameInput('顾行舟');
     startStepGo(6);
     var btn=document.querySelector('.enter-row .btn.seal');
@@ -119,7 +119,7 @@ export default async function (page) {
     return {origin:G&&G.origin,sec:G&&G.sec,trait:G&&G.trait,home:G&&G.home,name:G&&G.pcName,
       wantSec:s.k,wantTr:tr?tr.key:null};})()`);
   rec("按印入局带上七步的选择", ent.origin === "county" && ent.sec === ent.wantSec && ent.trait === ent.wantTr
-    && ent.home === "donghai" && ent.name === "顾行舟", JSON.stringify(ent));
+    && ent.home === "P10" && ent.name === "顾行舟", JSON.stringify(ent));
 
   rec("运行时无控制台异常", page.errors.length === 0, page.errors.slice(0, 3).join(" | "));
   console.log("SUMMARY: " + results.filter(r => r.ok).length + "/" + results.length);

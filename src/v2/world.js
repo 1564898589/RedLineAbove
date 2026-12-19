@@ -23,6 +23,12 @@
     transfer: { label: "转移支付依赖地区", pc: 48000, coastal: false, sectors: [0.16, 0.05, 0.13, 0.07, 0.05, 0.09, 0.08, 0.02, 0.06, 0.29] }
   };
   var PROV_TRAITS = ["metro", "metro", "metro", "metro", "metro", "coastal_mfg", "coastal_mfg", "coastal_mfg", "coastal_mfg", "coastal_mfg", "port_trade", "port_trade", "port_trade", "logi", "logi", "tech", "tech", "heavy", "heavy", "heavy", "energy", "energy", "agri", "agri", "agri", "eco", "eco", "tourism", "outflow", "outflow", "rich", "transfer"];
+  /* 省级区域的体貌用词：城市的「旅游城市」「科技创新城市」放到省名后面不通，省级单用一套 */
+  var PROV_LABELS = {
+    metro: "都市核心区", coastal_mfg: "沿海工业省份", port_trade: "港口贸易省份", logi: "内陆枢纽省份",
+    tech: "科教资源省份", heavy: "老工业省份", energy: "能源资源省份", agri: "农业主产省份",
+    eco: "生态涵养省份", tourism: "文旅省份", outflow: "劳务输出省份", rich: "财政殷实省份", transfer: "转移支付省份"
+  };
   var TERRAIN_CN = { plain: "平原", hill: "丘陵", mountain: "山地", coast: "沿海平原" };
   var RES_BY_TRAIT = {
     agri: ["农业耕地", "水资源", "林地"], energy: ["煤炭", "水能", "风能", "矿产"], heavy: ["铁矿", "石灰石", "煤炭"],
@@ -114,7 +120,7 @@
       var rain = Math.round(520 + 760 * (pole[0] - 160) / 740 + 420 * (pole[1] - 110) / 520 + r.range(-90, 90));
       var rec = {
         id: id, seq: i + 1, name: pd.def.name, short: pd.def.short, kind: pd.kind, capName: pd.def.cap,
-        trait: trKey, traitLabel: tr.label, poly: pd.cell.poly, pole: pole, bbox: pd.cell.bbox,
+        trait: trKey, traitLabel: pd.kind === "直辖市" ? "直辖市" : (PROV_LABELS[trKey] || tr.label), poly: pd.cell.poly, pole: pole, bbox: pd.cell.bbox,
         areaKm2: Math.round(pd.cell.areaPx * km2PerPx), terrain: terrain, terrainLabel: TERRAIN_CN[terrain], coastal: coastal,
         climate: { temp: temp, rain: rain }, resources: (RES_BY_TRAIT[trKey] || []).concat(coastal ? ["渔业"] : []),
         cities: [], capitalCityId: null
@@ -173,7 +179,10 @@
         var poly = parts[k];
         var pl = geo.pole(poly), bb = geo.bbox(poly);
         var ctype;
-        if (pv.kind === "直辖市") ctype = "区";
+        /* 每个市留一个经开区：县级建制不只有县、区、县级市，
+           开发区的牌子与主官称呼在落点时是另一套，地图上也得真找得到。 */
+        if (k === parts.length - 1) ctype = "经开区";
+        else if (pv.kind === "直辖市") ctype = "区";
         else if (k === 0 && ct.isCapital) ctype = "区";
         else if (k <= 1 && rc.chance(0.6)) ctype = "区";
         else if (rc.chance(0.25)) ctype = "县级市";

@@ -32,20 +32,46 @@
   var AIR_WAIT = 120;                 /* 候机 + 安检 + 两端接驳（分钟） */
   var FREIGHT = { road: 0.9, expr: 0.65, rail: 0.35, hsr: 0.45, water: 0.15 }; /* 元/吨·公里 */
   var MODE_N = { road: "公路", expr: "高速公路", rail: "普速铁路", hsr: "高速铁路", water: "水运", air: "民航" };
-  var HUBS = ["zhongjing", "zhongzhou", "donghai"];
 
-  /* 既有干线（避免与地理完全脱节，按地图方位成环成链） */
-  var BASE_RAIL = [
-    ["beiyuan", "zhongjing", "rail"], ["zhongjing", "zhongzhou", "rail"],
-    ["zhongzhou", "jianglan", "rail"], ["zhongjing", "donghai", "hsr"],
-    ["donghai", "haiyun", "rail"], ["xichuan", "yunling", "rail"],
-    ["yunling", "nanze", "rail"], ["zhongjing", "lingnan", "hsr"]
-  ];
-  var BASE_WATER = [["donghai", "haiyun"], ["donghai", "lingnan"], ["haiyun", "lingnan"]];
-  var BASE_AIR = [["zhongjing", "donghai"], ["zhongjing", "lingnan"], ["zhongjing", "xichuan"],
-    ["zhongjing", "haiyun"], ["zhongjing", "beiyuan"], ["donghai", "lingnan"],
-    ["donghai", "xichuan"], ["donghai", "yunling"], ["lingnan", "xichuan"],
-    ["lingnan", "yunling"], ["lingnan", "nanze"], ["zhongzhou", "yunling"]];
+  /* 枢纽与既有干线按 32 省实时几何推导（模块加载早于 hx32，不能在这里固化 key） */
+  function capKeyOf(rs) {
+    for (var i = 0; i < rs.length; i++) if (rs[i].kind === "capital") return rs[i].k;
+    return rs.length ? rs[0].k : "";
+  }
+  function hubsOf() {
+    var rs = regions().slice();
+    if (!rs.length) return [];
+    var ck = capKeyOf(rs);
+    var rest = rs.filter(function (p) { return p.k !== ck; })
+      .sort(function (a, b) { return (b.gdp || 0) - (a.gdp || 0); });
+    return [ck].concat(rest.slice(0, 2).map(function (p) { return p.k; }));
+  }
+  function cxyOf(p) { return [(p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2]; }
+  function baseLinks() {
+    var rs = regions().slice(), out = [];
+    if (!rs.length) return out;
+    var ck = capKeyOf(rs);
+    var byGdp = rs.slice().sort(function (a, b) { return (b.gdp || 0) - (a.gdp || 0); });
+    var gdpTop = byGdp.slice(0, 8).map(function (p) { return p.k; });
+    /* 铁路干线：东西向成链，相邻两省连普速；两端都在 GDP 前八的相邻对升高铁 */
+    var we = rs.slice().sort(function (a, b) { return cxyOf(a)[0] - cxyOf(b)[0]; });
+    for (var i = 0; i < we.length - 1; i++) {
+      var A = we[i].k, B = we[i + 1].k;
+      var kind = (gdpTop.indexOf(A) >= 0 && gdpTop.indexOf(B) >= 0) ? "hsr" : "rail";
+      out.push([A, B, kind]);
+    }
+    /* 首都枢纽：到 GDP 前六省各一条，前两条为高铁 */
+    gdpTop.filter(function (k) { return k !== ck; }).slice(0, 6).forEach(function (k, ix) {
+      out.push([ck, k, ix < 2 ? "hsr" : "rail"]);
+    });
+    /* 水运：沿海省份按南北相连 */
+    var coast = rs.filter(function (p) { return p.coastal; }).sort(function (a, b) { return cxyOf(a)[1] - cxyOf(b)[1]; });
+    for (var w = 0; w < coast.length - 1; w++) out.push([coast[w].k, coast[w + 1].k, "water"]);
+    /* 民航：首都 ↔ GDP 前十；最富两省互飞 */
+    byGdp.slice(0, 10).forEach(function (p) { if (p.k !== ck) out.push([ck, p.k, "air"]); });
+    if (byGdp.length > 1) out.push([byGdp[0].k, byGdp[1].k, "air"]);
+    return out;
+  }
 
   function strHash0(s) {
     if (typeof root.strHash === "function") return root.strHash(s);
@@ -186,18 +212,11 @@
         if (kind) addEdge({ id: (kind === "expr" ? "ex:" : "rd:") + a + "-" + b, kind: kind, a: a, b: b, km: km, lv: kind === "expr" ? "expr" : "nat" });
       }
     }
-    /* 既有铁路 / 水运 / 民航 */
-    BASE_RAIL.forEach(function (t) {
+    /* 既有铁路 / 水运 / 民航（按 32 省几何生成） */
+    baseLinks().forEach(function (t) {
       var a = capOf(t[0]), b = capOf(t[1]); if (!a || !b) return;
-      addEdge({ id: t[2] + ":" + a + "-" + b, kind: t[2], a: a, b: b, km: kmOf(a, b) });
-    });
-    BASE_WATER.forEach(function (t) {
-      var a = capOf(t[0]), b = capOf(t[1]); if (!a || !b) return;
-      addEdge({ id: "wt:" + a + "-" + b, kind: "water", a: a, b: b, km: kmOf(a, b) });
-    });
-    BASE_AIR.forEach(function (t) {
-      var a = capOf(t[0]), b = capOf(t[1]); if (!a || !b) return;
-      addEdge({ id: "air:" + a + "-" + b, kind: "air", a: a, b: b, km: kmOf(a, b) });
+      var pre = t[2] === "water" ? "wt:" : (t[2] + ":");
+      addEdge({ id: pre + a + "-" + b, kind: t[2], a: a, b: b, km: kmOf(a, b) });
     });
     BASE = { nodes: nodes, byId: byId, edges: edges };
     return BASE;
@@ -320,7 +339,7 @@
 
   /* ---------- 物流成本（元/吨，到最近枢纽；不含民航） ---------- */
   function logiOfGraph(g) {
-    var hubs = HUBS.map(function (k) {
+    var hubs = hubsOf().map(function (k) {
       var p = regionOf(k); return p ? (k + "|" + p.cap) : null;
     }).filter(Boolean);
     var best = {};
@@ -645,13 +664,18 @@
         if (e.cls !== cls) return;
         var A = an[e.a], B = an[e.b];
         var dx = B[0] - A[0], dy = B[1] - A[1], len = Math.sqrt(dx * dx + dy * dy) || 1e-6;
+        var ux = dx / len, uy = dy / len, pxn = -uy, pyn = ux;
         var bend = ((e.a + e.b + ei) % 2 ? 1 : -1) * Math.min(len * 0.14, 9 * bendK);
-        var qx = (A[0] + B[0]) / 2 - dy / len * bend, qy = (A[1] + B[1]) / 2 + dx / len * bend;
-        var dd = "M" + A[0].toFixed(1) + "," + A[1].toFixed(1) + "Q" + qx.toFixed(1) + "," + qy.toFixed(1) + " " + B[0].toFixed(1) + "," + B[1].toFixed(1);
+        var bend2 = bend * 0.34 + (((e.a * 7 + e.b * 13) % 5) - 2) * len * 0.012;
+        var c1x = A[0] + ux * len * 0.34 + pxn * bend, c1y = A[1] + uy * len * 0.34 + pyn * bend;
+        var c2x = A[0] + ux * len * 0.68 + pxn * bend2, c2y = A[1] + uy * len * 0.68 + pyn * bend2;
+        var dd = "M" + A[0].toFixed(1) + "," + A[1].toFixed(1)
+          + "C" + c1x.toFixed(1) + "," + c1y.toFixed(1) + " " + c2x.toFixed(1) + "," + c2y.toFixed(1)
+          + " " + B[0].toFixed(1) + "," + B[1].toFixed(1);
         g.push('<path class="gd-hw-case ' + cls + '" vector-effect="non-scaling-stroke" d="' + dd + '"/>');
         g.push('<path class="gd-hw ' + cls + '" vector-effect="non-scaling-stroke" d="' + dd + '"><title>' + esc(e.tip) + '</title></path>');
         if ((d === 1 && cls !== "vil") || (d === 2 && cls === "nat")) {
-          var txx = (A[0] + qx * 2 + B[0]) / 4, tyy = (A[1] + qy * 2 + B[1]) / 4;
+          var txx = (A[0] + B[0]) / 2 + pxn * bend * 0.75, tyy = (A[1] + B[1]) / 2 + pyn * bend * 0.75;
           /* 路号牌避开城标/县标处的名称标注密集区 */
           var minD = d === 1 ? 20 : 0, clear = true;
           for (var ai = 0; ai < an.length; ai++) {
@@ -684,7 +708,7 @@
         var all = lines(G);
         var b = buildBase();
         /* 既有铁路干线（细、暗） */
-        BASE_RAIL.forEach(function (t) {
+        baseLinks().filter(function (t) { return t[2] === "rail" || t[2] === "hsr"; }).forEach(function (t) {
           if (t[0] !== k && t[1] !== k) return;
           var a = capId(t[0]), c = capId(t[1]);
           if (!a || !c) return;
@@ -760,7 +784,8 @@
     var p = regionOf(kk);
     if (p) {
       var from = capId(kk);
-      var tos = ["zhongjing", "donghai", "zhongzhou"].filter(function (x) { return x !== kk; });
+      var tos = [capKeyOf(regions())].concat(regions().slice().sort(function (a, b) { return (b.gdp || 0) - (a.gdp || 0); }).map(function (x) { return x.k; }))
+        .filter(function (x, i, arr) { return x && x !== kk && arr.indexOf(x) === i; }).slice(0, 3);
       html += '<div class="kp-row" style="margin-top:8px"><b>' + esc(p.cap) + ' 出发最短路</b>：' + tos.map(function (tk) {
         var tp = regionOf(tk); if (!tp) return "";
         var res = timeBetween(G, from, capId(tk));
@@ -816,7 +841,18 @@
       var kinds = {};
       g.edges.forEach(function (e) { kinds[e.kind] = 1; });
       ["road", "expr", "rail", "hsr", "air"].forEach(function (kk) { if (!kinds[kk]) flags.push("缺交通方式：" + kk); });
-      var t = timeBetween(G, capId("zhongjing"), capId("donghai"));
+      var rsT = regions().slice();
+      var ck = capKeyOf(rsT);
+      var cc0 = null;
+      for (var qi = 0; qi < rsT.length; qi++) if (rsT[qi].k === ck) cc0 = cxyOf(rsT[qi]);
+      var far = rsT.filter(function (p) { return p.k !== ck; }).sort(function (a, b) {
+        if (!cc0) return 0;
+        var ca = cxyOf(a), cb = cxyOf(b);
+        var da = Math.abs(ca[0] - cc0[0]) + Math.abs(ca[1] - cc0[1]);
+        var db = Math.abs(cb[0] - cc0[0]) + Math.abs(cb[1] - cc0[1]);
+        return db - da;
+      })[0];
+      var t = timeBetween(G, capId(ck), capId(far ? far.k : ck));
       if (!t || !(t.min > 0)) flags.push("省会间通行时间缺失");
       var T = ensure(G);
       if (T && T.lines) {
@@ -824,9 +860,12 @@
       }
       if (typeof root.SAVE_DEFAULTS !== "undefined" && !("transport" in root.SAVE_DEFAULTS)) flags.push("G.transport 没登记进 SAVE_DEFAULTS");
       /* 普通公路网（0.18.56）：省层路网非空、每条有路号/名/里程、两次生成一致 */
-      var gd = (root.HX && HX.drill && HX.drill.geoCells) ? HX.drill.geoCells(1, "zhongjing") : [];
+      var gk1 = capKeyOf(regions());
+      var rsG = regions();
+      for (var gi = 0; gi < rsG.length; gi++) { if (citiesOf(rsG[gi].k).length >= 3) { gk1 = rsG[gi].k; break; } }
+      var gd = (root.HX && HX.drill && HX.drill.geoCells) ? HX.drill.geoCells(1, gk1) : [];
       if (gd && gd.length) {
-        var rn = roadNet(1, "zhongjing", null, null, null, gd), rnB = roadNet(1, "zhongjing", null, null, null, gd);
+        var rn = roadNet(1, gk1, null, null, null, gd), rnB = roadNet(1, gk1, null, null, null, gd);
         if (!rn.edges.length) flags.push("普通公路网为空");
         ["expr", "nat", "prov"].forEach(function (cc) { if (!rn.cls[cc]) flags.push("普通公路网缺等级：" + cc); });
         rn.edges.forEach(function (e) { if (!(e.km > 0) || !/^[GS]\d+$/.test(e.num || "") || !e.name) flags.push("公路缺字段：" + (e.num || "?")); });
@@ -844,7 +883,7 @@
     attachProject: attachProject, onProjectDone: onProjectDone, lines: lines, yearTick: yearTick,
     mapOverlaySvg: mapOverlaySvg, screenHtml: screenHtml, selfTest: selfTest,
     roadNet: roadNet, roadSvg: hwSvg, roadCls: CLS_CN, hwOn: true,
-    modeName: MODE_N, speed: SPEED, freight: FREIGHT, baseRail: BASE_RAIL, hubs: HUBS
+    modeName: MODE_N, speed: SPEED, freight: FREIGHT, baseRail: function () { return baseLinks().filter(function (t) { return t[2] === "rail" || t[2] === "hsr"; }); }, hubs: hubsOf
   };
   if (typeof root.hxTransportAttach === "undefined") {
     root.hxTransportAttach = function (p, G) { return attachProject(G || root.G, p); };

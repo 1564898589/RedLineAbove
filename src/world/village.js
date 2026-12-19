@@ -237,7 +237,7 @@
         });
       });
       /* 本省全部县×镇也过一遍（玩家实际会点到的地方） */
-      var hk = (typeof playerRegionKey === "function") ? playerRegionKey() : "jianglan";
+      var hk = (typeof playerRegionKey === "function") ? playerRegionKey() : "P06";
       citiesOfProvince(hk).slice(0, 2).forEach(function (c) {
         countiesOfCity(hk, c.n).forEach(function (ct) {
           (townsOfCounty(hk, c.n, ct.n) || []).forEach(function (t) { towns.push([hk, c.n, ct.n, t.n]); });

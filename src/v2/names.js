@@ -94,17 +94,23 @@
     town: function (r, usedLocal) {
       for (var i = 0; i < 60; i++) {
         var t = r.chance(0.5) ? "镇" : (r.chance(0.5) ? "乡" : "街道");
-        var n = TOWN_P[r.int(0, TOWN_P.length - 1)] + TOWN_S[r.int(0, TOWN_S.length - 1)] + t;
-        if (!usedLocal || !usedLocal[n]) { if (usedLocal) usedLocal[n] = 1; return { name: n, kind: t }; }
+        var base = TOWN_P[r.int(0, TOWN_P.length - 1)] + TOWN_S[r.int(0, TOWN_S.length - 1)];
+        var n = base + t;
+        if (!usedLocal || (!usedLocal[n] && !usedLocal["基" + base])) {
+          if (usedLocal) { usedLocal[n] = 1; usedLocal["基" + base] = 1; }
+          return { name: n, kind: t };
+        }
       }
       return { name: "城关" + (usedLocal ? Object.keys(usedLocal).length : 1) + r.pick(["镇", "乡", "街道"]), kind: "镇" };
     },
     village: function (r, usedLocal) {
       for (var i = 0; i < 40; i++) {
         var isCom = r.chance(0.22);
-        var n = r.chance(0.6)
-          ? VIL_P[r.int(0, VIL_P.length - 1)] + VIL_SUF[r.int(0, VIL_SUF.length - 1)] + (isCom ? "社区" : "村")
-          : VIL_P[r.int(0, VIL_P.length - 1)] + r.pick(HAMLET) + (isCom ? "社区" : "村");
+        var base = r.chance(0.6)
+          ? VIL_P[r.int(0, VIL_P.length - 1)] + VIL_SUF[r.int(0, VIL_SUF.length - 1)]
+          : VIL_P[r.int(0, VIL_P.length - 1)] + r.pick(HAMLET);
+        base = base.replace(/村$/, "");
+        var n = base + (isCom ? "社区" : "村");
         if (!usedLocal || !usedLocal[n]) { if (usedLocal) usedLocal[n] = 1; return { name: n, kind: isCom ? "社区" : "村" }; }
       }
       return { name: "新村" + (usedLocal ? Object.keys(usedLocal).length : 1) + "村", kind: "村" };

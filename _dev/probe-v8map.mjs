@@ -5,7 +5,8 @@ export default async function (page) {
   await page.eval("localStorage.clear()");
   await page.goto(BASE);
   await page.waitFor("document.querySelector('.start')");
-  await page.eval("startGame('county',515007,'jianglan')");
+  await page.waitFor("typeof startGame==='function'");
+  await page.eval("startGame('county',515007,'P06')");
   await page.waitFor("G && G.juris && G.juris.prov");
   await page.eval("(function(){window.confirm=function(){return true;};G.queue=[];G.screen='map';render();return true;})()");
   await page.waitFor("document.getElementById('mp-map-svg')");
@@ -20,19 +21,21 @@ export default async function (page) {
       view:document.getElementById('mp-view').getAttribute('transform')};
   })()`);
   console.log("DOM", JSON.stringify(dom));
-  const okDom = dom.svg && dom.reg === 10 && dom.bord === 10 && dom.lbl >= 10 && dom.lake === 5 && dom.river === 36 &&
-    dom.hill === 1 && dom.res === 27 && dom.resRow === 9 && dom.bar && dom.lays.length >= 13 && dom.lays[0].indexOf('*') > 0 && dom.layer === 'econ';
+  const okDom = dom.svg && dom.reg === 32 && dom.bord === 32 && dom.lbl >= 32 && dom.lake === 5 && dom.river === 36 &&
+    dom.hill === 1 && dom.res >= 64 && dom.resRow === 32 && dom.bar && dom.lays.length >= 13 && dom.lays[0].indexOf('*') > 0 && dom.layer === 'econ';
   console.log("DOM EXPECT", okDom ? "OK" : "MISMATCH");
 
   // 1) 缩放按钮 + 标注反向缩放
-  const zoom = await page.eval(`(function(){
-    var t0=document.getElementById('mp-view').getAttribute('transform');var lb0=document.querySelector('.mp-lblg[data-k="jianglan"]').getAttribute('transform');
+  const zoom = await page.eval(`(async function(){
+    var t0=document.getElementById('mp-view').getAttribute('transform');var lb0=document.querySelector('.mp-lblg[data-k="P06"]').getAttribute('transform');
     mpZoom(1.35);mpZoom(1.35);
+    await new Promise(r=>setTimeout(r,320));
     var t1=document.getElementById('mp-view').getAttribute('transform');
-    var lb=document.querySelector('.mp-lblg[data-k="jianglan"]').getAttribute('transform');
+    var lb=document.querySelector('.mp-lblg[data-k="P06"]').getAttribute('transform');
     var zv=document.getElementById('mp-zoom-val').textContent;
     var z1=MP_VIEW.z;
     mpResetView();
+    await new Promise(r=>setTimeout(r,480));
     var t2=document.getElementById('mp-view').getAttribute('transform');
     return {t0:t0,t1:t1,lb:lb,lb0:lb0,zv:zv,z1:z1,t2:t2,z2:MP_VIEW.z};
   })()`);
@@ -40,22 +43,25 @@ export default async function (page) {
   console.log("ZOOM EXPECT", (zoom.z1 > 1.8 && zoom.t1 !== zoom.t0 && zoom.lb !== zoom.lb0 && /scale\(/.test(zoom.lb) && zoom.z2 === 1 && zoom.t2 === zoom.t0) ? "OK" : "MISMATCH");
 
   // 2) 滚轮朝光标缩放
-  const wheel = await page.eval(`(function(){
+  const wheel = await page.eval(`(async function(){
     var svg=document.getElementById('mp-map-svg'),r=svg.getBoundingClientRect();
     var ev=new WheelEvent('wheel',{deltaY:-260,clientX:r.left+r.width*0.3,clientY:r.top+r.height*0.4,bubbles:true,cancelable:true});
     svg.dispatchEvent(ev);
-    var z=MP_VIEW.z,px=MP_VIEW.px,py=MP_VIEW.py;
+    await new Promise(r=>setTimeout(r,260));
+    var z=MP_VIEW.z,px=MP_VIEW.px,py=MP_VIEW.py,def=ev.defaultPrevented;
     mpResetView();
-    return {z:z,px:px,py:py,def:ev.defaultPrevented};
+    await new Promise(r=>setTimeout(r,480));
+    return {z:z,px:px,py:py,def:def};
   })()`);
   console.log("WHEEL", JSON.stringify(wheel));
   console.log("WHEEL EXPECT", (wheel.z > 1.1 && wheel.def) ? "OK" : "MISMATCH");
 
   // 3) 指针拖动平移（先放大到 2x 再拖）
-  const drag = await page.eval(`(function(){
+  const drag = await page.eval(`(async function(){
     var svg=document.getElementById('mp-map-svg'),r=svg.getBoundingClientRect();
     var cx=r.left+r.width/2,cy=r.top+r.height/2;
     mpZoomAt(2,340,240);
+    await new Promise(r=>setTimeout(r,260));
     var b=MP_VIEW.px, by=MP_VIEW.py;
     function pe(t,x,y){return new PointerEvent(t,{clientX:x,clientY:y,bubbles:true,cancelable:true,pointerId:1,button:0,buttons:t==='pointerup'?0:1});}
     svg.dispatchEvent(pe('pointerdown',cx,cy));
@@ -74,7 +80,7 @@ export default async function (page) {
   for (const l of layerKeys) {
     await page.eval("(function(){mpResetView();mpSetLayer('" + l + "');return true;})()");
     await new Promise(r => setTimeout(r, 320));
-    layers[l] = await page.eval("(function(){var svg=document.getElementById('mp-map-svg');var e=svg.querySelector('.mp-reg[data-k=\"zhongjing\"]');return {layer:svg.getAttribute('data-layer'),fill:e.getAttribute('fill'),hill:getComputedStyle(svg.querySelector('.mp-hill')).opacity,regop:getComputedStyle(e).fillOpacity,note:document.getElementById('mp-layer-note').textContent,on:[].filter.call(document.querySelectorAll('.mp-lay'),function(b){return b.classList.contains('on');}).length};})()");
+    layers[l] = await page.eval("(function(){var svg=document.getElementById('mp-map-svg');var e=svg.querySelector('.mp-reg[data-k=\"P01\"]');return {layer:svg.getAttribute('data-layer'),fill:e.getAttribute('fill'),hill:getComputedStyle(svg.querySelector('.mp-hill')).opacity,regop:getComputedStyle(e).fillOpacity,note:document.getElementById('mp-layer-note').textContent,on:[].filter.call(document.querySelectorAll('.mp-lay'),function(b){return b.classList.contains('on');}).length};})()");
   }
   console.log("LAYERS", JSON.stringify(layers));
   const lk = layers;
@@ -91,7 +97,7 @@ export default async function (page) {
 
   // 5) 搜索定位
   const locate = await page.eval(`(function(){
-    mpLocate('云岭');
+    mpLocate('岭西');
     var sel=document.querySelectorAll('.mp-reg.sel');
     var a={z:MP_VIEW.z,sel:sel.length?sel[0].getAttribute('data-k'):'',note:document.getElementById('mp-layer-note').textContent};
     var tr=document.getElementById('mp-view').getAttribute('transform');
@@ -102,7 +108,7 @@ export default async function (page) {
     return {a:a,b:b,tr:tr,stillSel:sc};
   })()`);
   console.log("LOCATE", JSON.stringify(locate));
-  console.log("LOCATE EXPECT", (locate.a.z === 2 && locate.a.sel === 'yunling' && /已定位/.test(locate.a.note) && /没找到/.test(locate.b.note)) ? "OK" : "MISMATCH");
+  console.log("LOCATE EXPECT", (locate.a.z === 2 && locate.a.sel === 'P07' && /已定位/.test(locate.a.note) && /没找到/.test(locate.b.note)) ? "OK" : "MISMATCH");
 
   await new Promise(r => setTimeout(r, 200));
   await page.shot("_dev/shots/map-v8.png");
@@ -110,16 +116,17 @@ export default async function (page) {
   await page.eval("(function(){mpSetLayer('pop');return true;})()");
   // 6) 点省进入下钻（用真实 click 事件）
   const pick = await page.eval(`(function(){
-    var e=document.querySelector('.mp-reg[data-k="yunling"]');
+    var e=document.querySelector('.mp-reg[data-k="P07"]');
     e.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
     return {k:G.mapSel&&G.mapSel.k,d:G.mapSel&&G.mapSel.d,drill:!!document.querySelector('.map-svg.place-drill')};
   })()`);
   console.log("PICK", JSON.stringify(pick));
-  console.log("PICK EXPECT", (pick.k === 'yunling' && pick.d === 1 && pick.drill) ? "OK" : "MISMATCH");
+  console.log("PICK EXPECT", (pick.k === 'P07' && pick.d === 1 && pick.drill) ? "OK" : "MISMATCH");
 
   // 7) 回全国层：图层选择要保留
-  const back = await page.eval(`(function(){
+  const back = await page.eval(`(async function(){
     G.screen='map';mapGo(0);render();
+    await new Promise(r=>setTimeout(r,560));
     var svg=document.getElementById('mp-map-svg');
     return {svg:!!svg,layer:svg?svg.getAttribute('data-layer'):'',z:MP_VIEW.z};
   })()`);
@@ -135,24 +142,31 @@ export default async function (page) {
   console.log("SELFCHECK", JSON.stringify(chk));
   console.log("SELFCHECK EXPECT", chk.ok ? "OK" : "MISMATCH");
 
-  // 9) 入局页紧凑图：无工具条、点省换选中
+  // 9) 入局页：全国图点省，原地切成该省地市图（同一块图位，不再两副图）
   await page.goto(BASE + "#/start");
   await page.waitFor("document.querySelector('.start')");
+  await page.waitFor("typeof startGame==='function'");
   await page.eval("localStorage.clear()");
   await page.goto(BASE + "#/start");
   await page.waitFor("document.querySelector('.start')");
+  await page.waitFor("typeof startGame==='function'");
   await page.eval("(function(){startStepGo(4);return true;})()");
   await page.waitFor("document.querySelector('.geo-map .map-svg')");
   const start = await page.eval(`(function(){
     var svg=document.querySelector('.geo-map .map-svg');
     var bar=!!document.querySelector('.geo-map .mp-bar');
-    var pick0=(svg.querySelector('.mp-name.pick')||{}).textContent||'';
-    svg.querySelector('.mp-reg[data-k="donghai"]').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
-    var pick1=(document.querySelector('.geo-map .mp-name.pick')||{}).textContent||'';
-    return {bar:bar,pick0:pick0,pick1:pick1,reg:svg.querySelectorAll('.mp-reg').length,res:svg.querySelectorAll('.mp-res').length};
+    var reg=svg.querySelectorAll('.mp-reg').length, res=svg.querySelectorAll('.mp-res').length;
+    var maps0=document.querySelectorAll('.geo-map .map-svg').length;
+    svg.querySelector('.mp-reg[data-k="P10"]').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+    var dsvg=document.querySelector('.geo-map #gd-map-svg');
+    return {bar:bar,reg:reg,res:res,maps0:maps0,k:_homePick,d:dsvg?dsvg.getAttribute('data-d'):'',
+      cells:dsvg?dsvg.querySelectorAll('.gd-cell').length:0,exp:citiesOfProvince('P10').length,
+      maps1:document.querySelectorAll('.map-svg').length,
+      crumb:[].map.call(document.querySelectorAll('.pd-crumb button'),function(b){return b.textContent;}).join('>')};
   })()`);
   console.log("START", JSON.stringify(start));
-  console.log("START EXPECT", (!start.bar && start.pick0 === '江澜省' && start.pick1 === '东海省' && start.reg === 10) ? "OK" : "MISMATCH");
+  console.log("START EXPECT", (!start.bar && start.reg === 32 && start.maps0 === 1 && start.k === 'P10' && start.d === '1' &&
+    start.cells === start.exp && start.maps1 === 1 && start.crumb === '全国>望海省') ? "OK" : "MISMATCH");
 
   console.log("V8MAP OK errors:", page.errors.length, page.errors.slice(0, 5).join(" | "));
   return true;

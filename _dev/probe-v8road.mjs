@@ -11,8 +11,9 @@ export default async function (page) {
   await page.eval("localStorage.clear()");
   await page.goto(BASE);
   await page.waitFor("document.querySelector('.start')");
+  await page.waitFor("typeof startGame==='function'");
   await page.eval("(function(){window.confirm=function(){return true;};return true;})()");
-  await page.eval("(function(){startGame('county',515007,'jianglan');return true;})()");
+  await page.eval("(function(){startGame('county',515007,'P06');return true;})()");
   await page.waitFor("G && G.juris && G.juris.prov");
 
   // ---------- 1) 自检（含普通公路网三项） ----------
@@ -29,8 +30,8 @@ export default async function (page) {
       var kk=e.kind+'|'+(e.a<e.b?(e.a+'|'+e.b):(e.b+'|'+e.a));
       if(pair[kk])dup++; pair[kk]=1;
     });
-    var t=HX.transport.timeBetween(G,'zhongjing|'+MAP_REGIONS.filter(function(p){return p.k==='zhongjing';})[0].cap,'donghai|'+MAP_REGIONS.filter(function(p){return p.k==='donghai';})[0].cap);
-    var jl=b.edges.filter(function(e){return e.a.indexOf('jianglan|')===0&&e.b.indexOf('jianglan|')===0&&e.lv;}).length;
+    var t=HX.transport.timeBetween(G,HX.transport.capId('P01'),HX.transport.capId('P10'));
+    var jl=b.edges.filter(function(e){return e.lv&&(String(e.a).indexOf('P06|')===0||String(e.b).indexOf('P06|')===0);}).length;
     return {nodes:b.nodes.length,edges:b.edges.length,kinds:kinds,lv:lv,dup:dup,tMin:t?Math.round(t.min):0,jl:jl};
   })()`);
   console.log("BASE", JSON.stringify(base));
@@ -39,9 +40,9 @@ export default async function (page) {
 
   // ---------- 3) 省层路网（d=1）：高速/国道/省道三级齐全，路号/名/里程合法且确定 ----------
   const d1 = await page.eval(`(function(){
-    var cs=HX.drill.geoCells(1,'jianglan');
-    var a=HX.transport.roadNet(1,'jianglan',null,null,null,cs);
-    var b=HX.transport.roadNet(1,'jianglan',null,null,null,cs);
+    var cs=HX.drill.geoCells(1,'P06');
+    var a=HX.transport.roadNet(1,'P06',null,null,null,cs);
+    var b=HX.transport.roadNet(1,'P06',null,null,null,cs);
     var names=cs.map(function(c){return c.t.n;});
     var bad=[], nums={}, dup=0;
     a.edges.forEach(function(e){
@@ -57,14 +58,14 @@ export default async function (page) {
       nat:a.edges.filter(function(e){return e.cls==='nat';}).slice(0,3).map(function(e){return e.tip;})};
   })()`);
   console.log("D1", JSON.stringify({ n: d1.n, edges: d1.edges, cls: d1.cls, same: d1.same, bad: d1.bad, dup: d1.dup, ex: d1.ex.slice(0, 3), nat: d1.nat.slice(0, 1) }));
-  chk("D1", d1.n >= 10 && d1.edges >= d1.n && d1.cls.expr > 0 && d1.cls.nat > 0 && d1.cls.prov > 0 &&
+  chk("D1", d1.n >= 6 && d1.edges >= d1.n && d1.cls.expr > 0 && d1.cls.nat > 0 && d1.cls.prov > 0 &&
     d1.same && d1.bad.length === 0 && d1.dup === 0 && /^G\d+/.test(d1.ex[0] || ''), d1);
 
   // ---------- 4) 市层（d=2）：国道（连市辖区/驻地）＋省道（县区间），成网 ----------
   const d2 = await page.eval(`(function(){
-    var city=WORLD.city, cs=HX.drill.geoCells(2,'jianglan',city);
-    var a=HX.transport.roadNet(2,'jianglan',city,null,null,cs);
-    var b=HX.transport.roadNet(2,'jianglan',city,null,null,cs);
+    var city=WORLD.city, cs=HX.drill.geoCells(2,'P06',city);
+    var a=HX.transport.roadNet(2,'P06',city,null,null,cs);
+    var b=HX.transport.roadNet(2,'P06',city,null,null,cs);
     var bad=[], names=cs.map(function(c){return c.t.n;}), nums={}, dup=0;
     a.edges.forEach(function(e){
       if(!(e.km>=4&&e.min>0))bad.push('km');
@@ -80,8 +81,8 @@ export default async function (page) {
 
   // ---------- 5) 县层（d=3）：县道（连驻地镇）＋乡道（镇间），成网 ----------
   const d3 = await page.eval(`(function(){
-    var city=WORLD.city, county=WORLD.county, cs=HX.drill.geoCells(3,'jianglan',city,county);
-    var a=HX.transport.roadNet(3,'jianglan',city,county,null,cs);
+    var city=WORLD.city, county=WORLD.county, cs=HX.drill.geoCells(3,'P06',city,county);
+    var a=HX.transport.roadNet(3,'P06',city,county,null,cs);
     var bad=[];
     a.edges.forEach(function(e){ if(!(e.km>=3&&e.min>0&&/^[XY]\\d{3}$/.test(e.num||'')))bad.push(e.num+'/'+e.km); });
     return {n:cs.length,edges:a.edges.length,cls:a.cls,bad:bad.slice(0,5),
@@ -93,10 +94,10 @@ export default async function (page) {
   // ---------- 6) 村层（d=4）：村道按每村通村路里程/硬化率逐一成边（除驻地村外一个不少） ----------
   const d4 = await page.eval(`(function(){
     var city=WORLD.city, county=WORLD.county;
-    var cs3=HX.drill.geoCells(3,'jianglan',city,county), town=cs3[0].t.n;
-    var cs=HX.drill.geoCells(4,'jianglan',city,county,town);
-    var vt=HX.village.forTown('jianglan',city,county,town);
-    var a=HX.transport.roadNet(4,'jianglan',city,county,town,cs);
+    var cs3=HX.drill.geoCells(3,'P06',city,county), town=cs3[0].t.n;
+    var cs=HX.drill.geoCells(4,'P06',city,county,town);
+    var vt=HX.village.forTown('P06',city,county,town);
+    var a=HX.transport.roadNet(4,'P06',city,county,town,cs);
     var byName={}; vt.list.forEach(function(v){byName[v.n]=v;});
     var cidx={}; cs.forEach(function(c,q){cidx[c.t.n]=q;});
     var bad=[], seat=-1;
@@ -134,14 +135,14 @@ export default async function (page) {
         tip:t0?t0.textContent.slice(0,40):'',cells:svg.querySelectorAll('.gd-cell').length};
     }
     G.screen='map';
-    G.mapSel={k:'jianglan',d:1,city:null,county:null,town:null,village:null};render();
+    G.mapSel={k:'P06',d:1,city:null,county:null,town:null,village:null};render();
     var a=shot();
-    G.mapSel={k:'jianglan',d:2,city:WORLD.city,county:null,town:null,village:null};render();
+    G.mapSel={k:'P06',d:2,city:WORLD.city,county:null,town:null,village:null};render();
     var b=shot();
-    G.mapSel={k:'jianglan',d:3,city:WORLD.city,county:WORLD.county,town:null,village:null};render();
+    G.mapSel={k:'P06',d:3,city:WORLD.city,county:WORLD.county,town:null,village:null};render();
     var c=shot();
-    var cs3=HX.drill.geoCells(3,'jianglan',WORLD.city,WORLD.county), tw=cs3[0].t.n;
-    G.mapSel={k:'jianglan',d:4,city:WORLD.city,county:WORLD.county,town:tw,village:null};render();
+    var cs3=HX.drill.geoCells(3,'P06',WORLD.city,WORLD.county), tw=cs3[0].t.n;
+    G.mapSel={k:'P06',d:4,city:WORLD.city,county:WORLD.county,town:tw,village:null};render();
     var e=shot();
     /* 开关：点「公路」按钮 → 图层隐藏；再点恢复 */
     HX.drill.toggleHighway();
@@ -152,7 +153,7 @@ export default async function (page) {
     var svg2=document.getElementById('gd-map-svg');
     var on={d:svg2.getAttribute('data-hw'),btn:!!document.querySelector('.gd-hwbtn.on'),disp:getComputedStyle(svg2.querySelector('.gd-highway')).display};
     /* 省层缩放：路号牌随缩放保持屏幕大小（data-mx + inv） */
-    G.mapSel={k:'jianglan',d:1,city:null,county:null,town:null,village:null};render();
+    G.mapSel={k:'P06',d:1,city:null,county:null,town:null,village:null};render();
     var tag=document.querySelector('#gd-map-svg .gd-hwtag');
     var h0=tag?tag.getBoundingClientRect().height:0;
     HX.drill.zoom(1.25);HX.drill.zoom(1.25);
@@ -174,7 +175,7 @@ export default async function (page) {
 
   // ---------- 8) 地图屏「交通网络」面板补普通公路网统计 ----------
   const scr = await page.eval(`(function(){
-    var h=HX.transport.screenHtml({k:'jianglan'});
+    var h=HX.transport.screenHtml({k:'P06'});
     var t=h.replace(/<[^>]+>/g,''), i=t.indexOf('普通公路网');
     return {has:h.indexOf('普通公路网')>=0,txt:i>=0?t.slice(i,i+170):'',hasToggle:h.indexOf('「公路」')>=0};
   })()`);

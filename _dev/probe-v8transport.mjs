@@ -21,7 +21,7 @@ export default async function (page) {
   const boot = await page.eval(`(function(){
     var T=HX.transport, b=T.base();
     var kinds={}; b.edges.forEach(function(e){kinds[e.kind]=1;});
-    var t=T.timeBetween(G,'zhongjing|中京市','zhongzhou|郑原市');
+    var t=T.timeBetween(G,T.capId('P01'),T.capId('P10'));
     return {ver:GAME_VERSION,hx:!!T,nodes:b.nodes.length,edges:b.edges.length,kinds:Object.keys(kinds).sort(),
       caps:b.nodes.filter(function(n){return n.cap;}).length,
       time0:t?t.min:0,legs:t?t.legs.map(function(l){return l.kind;}):[],
