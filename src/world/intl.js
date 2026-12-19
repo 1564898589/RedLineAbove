@@ -257,8 +257,13 @@
       ".itl-card{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:12px;padding:12px 13px;cursor:pointer;transition:border-color .15s}",
       ".itl-card:hover{border-color:var(--seal,#8C3A2B)}",
       ".itl-card.on{border-color:var(--seal,#8C3A2B);box-shadow:0 0 0 2px rgba(140,58,43,.12)}",
-      ".itl-flag{width:44px;height:28px;border-radius:4px;overflow:hidden;display:inline-flex;flex-direction:column;border:1px solid rgba(0,0,0,.15);vertical-align:middle;margin-right:8px}",
+      ".itl-flag{position:relative;width:44px;height:28px;border-radius:4px;overflow:hidden;display:inline-flex;flex-direction:column;border:1px solid rgba(0,0,0,.15);vertical-align:middle;margin-right:8px;background:#EEE}",
       ".itl-flag i{flex:1;display:block}",
+      ".itl-flag img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block}",
+      ".itl-flag.lg{width:64px;height:40px;margin-right:10px}",
+      ".itl-cover{position:relative;height:96px;margin:-12px -13px 10px;overflow:hidden;background:#E7E2D6}",
+      ".itl-cover img{width:100%;height:100%;object-fit:cover;display:block}",
+      ".itl-cover-tag{position:absolute;left:8px;bottom:6px;font-size:10.5px;color:#F6F2E7;background:rgba(16,24,34,.55);padding:1px 7px;border-radius:10px;letter-spacing:.04em}",
       ".itl-name{font-size:15px;font-weight:700;color:var(--ink,#27384B)}",
       ".itl-sub{font-size:11.5px;color:var(--ink-3,#7A7466);margin-top:2px}",
       ".itl-relbar{height:6px;border-radius:3px;background:#EDE7D8;margin:8px 0 4px;overflow:hidden}",
@@ -283,8 +288,14 @@
     (document.head || document.documentElement).appendChild(st);
   }
 
-  function flagHtml(co) {
-    return '<span class="itl-flag">' + co.flag.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join("") + '</span>';
+  /* 国旗：优先用 assets/flags/<id>.png（原创几何徽记）；图缺失时保留三色条兜底，不破版 */
+  function flagHtml(co, lg) {
+    var stripes = co.flag.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join("");
+    var A = root.HX && root.HX.assets;
+    var src = (A && A.flagUrl) ? A.flagUrl(co.id) : ("assets/flags/" + co.id + ".png");
+    return '<span class="itl-flag' + (lg ? " lg" : "") + '">' + stripes
+      + '<img src="' + esc(src) + '" alt="' + esc(co.short || co.name) + '国旗" loading="lazy" decoding="async" onerror="this.remove()">'
+      + '</span>';
   }
   function relColor(v) { return v >= 60 ? "#2F6B52" : (v >= 35 ? "#A9792B" : "#B03A2E"); }
   function stanceOf(c) {
@@ -298,7 +309,11 @@
   function cardHtml(co, c, sel) {
     var st = stanceOf(c);
     var tr = (c.treaties.trade ? "贸" : "") + (c.treaties.invest ? "投" : "") + (c.treaties.tech ? "科" : "");
+    var A = root.HX && root.HX.assets;
+    var capId = (A && A.intlCap) ? A.intlCap(co.id) : "";
+    var cover = (capId && A.img) ? '<div class="itl-cover">' + A.img(capId) + '<span class="itl-cover-tag">' + esc(co.capital) + '</span></div>' : "";
     return '<div class="itl-card' + (sel === co.id ? " on" : "") + '" onclick="HX.intl.select(\'' + co.id + '\')">'
+      + cover
       + '<div>' + flagHtml(co) + '<span class="itl-name">' + esc(co.name) + '</span><span class="itl-chip ' + st[1] + '">' + esc(st[0]) + '</span></div>'
       + '<div class="itl-sub">' + esc(co.capital) + ' · ' + esc(co.system) + ' · ' + esc(co.leader) + '</div>'
       + '<div class="itl-relbar"><i style="width:' + clamp(c.rel, 0, 100) + '%;background:' + relColor(c.rel) + '"></i></div>'
@@ -323,12 +338,13 @@
             : ('已签和平条约（' + absY(c.war.endYear || c.war.startYear) + ' 年）'))) + '</div>';
     }
     var hist = (c.history || []).slice(-5).reverse().map(function (h) { return '<div class="itl-sub">' + absY(h.year) + ' 年 · ' + esc(h.msg) + '</div>'; }).join("");
-    var hsum = 0; for (var hi = 0; hi < co.id.length; hi++) hsum = (hsum * 31 + co.id.charCodeAt(hi)) | 0;
-    var pic = (c.war && c.war.status === "ongoing") ? "intl-war"
-      : ((c.treaties.invest || c.treaties.trade || c.treaties.tech) ? "intl-treaty"
-        : (Math.abs(hsum) % 2 ? "intl-capital-a" : "intl-capital-b"));
-    var picBanner = (root.HX && root.HX.assets && root.HX.assets.banner) ? root.HX.assets.banner(pic, { t: co.name, s: co.capital + " · " + (stanceOf(c)[0]), h: 150 }) : "";
-    return '<div class="itl-detail">' + picBanner + '<h3>' + flagHtml(co) + esc(co.name) + ' <span class="itl-sub" style="font-weight:400">' + esc(co.system) + ' · 首都 ' + esc(co.capital) + '</span></h3>'
+    /* 国家专属首都实景：平时/战时分开取图；旧版 intl-capital-a/b 仅作未登记国家的兜底 */
+    var A = root.HX && root.HX.assets;
+    var capId = (A && A.intlCap) ? A.intlCap(co.id) : "";
+    var warOn = !!(c.war && c.war.status === "ongoing");
+    var pic = warOn ? "intl-war" : (capId || "intl-capital-a");
+    var picBanner = (A && A.banner) ? A.banner(pic, { t: co.name, s: co.capital + " · " + (warOn ? "战争进行中" : stanceOf(c)[0]), h: 150 }) : "";
+    return '<div class="itl-detail">' + picBanner + '<h3>' + flagHtml(co, true) + esc(co.name) + ' <span class="itl-sub" style="font-weight:400">' + esc(co.system) + ' · 首都 ' + esc(co.capital) + '</span></h3>'
       + '<div class="itl-sub">领导人：' + esc(co.leader) + ' ｜ 核心利益：' + esc(co.interest) + ' ｜ 国家特征：' + esc(co.trait) + '</div>'
       + '<div class="itl-sub" style="margin-top:4px">产业结构：' + esc(co.industry) + ' ｜ 稳定度 ' + Math.round(c.stability) + ' ｜ 双边关系 ' + Math.round(c.rel) + ' / 100</div>'
       + warTxt
@@ -377,6 +393,6 @@
   HX.intl = {
     ensure: ensure, yearTick: yearTick, canAct: canAct, act: act,
     screenHtml: screenHtml, select: select, uiAct: uiAct,
-    COUNTRIES: COUNTRIES, ACTS: ACTS, _lvl: lvl
+    COUNTRIES: COUNTRIES, ACTS: ACTS, _lvl: lvl, flagHtml: flagHtml
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

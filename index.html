@@ -44142,7 +44142,9 @@ var PATCHNOTES=[
       "新增「政策情景推演」：在施政策按延续／加力／收缩三种情景推演预算、累计支出、预期效果区间与风险，列出假设条件与 ±25% 不确定性，并支持对拟提请的新政策先做预演。",
       "新增「现场直播」（导航栏进入）：八类重大事件——国际峰会、重大会议、城市庆典、重大工程竣工、自然灾害、大型产业项目、国际危机、重大人物活动——由真实世界状态生成（竣工项目、涉外行动、战争、企业投资、地区数据、年度报告关键词），每场分若干阶段按游戏月份逐步解锁现场报道、人物发言、最新消息与地图变化，全部阶段结束后自动收官、写出后续结果并向新闻中心投一篇追踪稿；国事访问、签约、宣战、制裁、停火、和平条约办理后即时开播；政策获批实施与重大工程竣工也会自动开播「政策发布」或「重大工程竣工」现场，按对象去重（施政纲领同年系统政策最多开播一场，避免开年刷屏）。",
       "开局出身由六类扩到十类：新增工薪子弟、农家子弟、教师家庭、经商子弟，各有独立初始属性、入局卡与人生路线。",
-      "新增九张原创配图并接入资源库与配图规则：国际峰会、外交签约、边境战事、运行指挥中心、居民家庭、外国首都（两张）、商务谈判、城市夜景；新闻、国际世界（国家详情按战争/协定/平时切换战事图、签约图与首都图）、指挥中心、居民家庭页按内容自动匹配。",
+      "新增十九张原创场景配图并接入资源库与配图规则：国际峰会、外交签约、边境战事、运行指挥中心、居民家庭、十国首都实景（每个虚构国家一张专属首都图）、商务谈判、城市夜景；新闻、国际世界、指挥中心、居民家庭页按内容自动匹配。",
+      "十国首都实景与国旗接入：十个国家各配一张 1280×720 原创首都实景（北原·铁枢城重工业、沧澜·澜港海港金融、赤砂·砾城能源、银杉·银都金融、翠洲·禾城农业、霜原·雪枢科研、南屿·珊瑚港群岛、铁岭·黑石城采矿、白鲸·鲸湾航运、云台·云台城数字会展），登记进场景资源库；国际世界列表卡片以首都实景作封面，国家详情横幅按国家取图（战时切换边境战事图），国事访问直播与相关新闻配图也取对方首都实景；十面原创几何徽记国旗（assets/flags/<国家>.png）用于国家卡片与详情标题，图片缺失时自动回退到原三色条。",
+      "人物肖像扩充：新增 k01–k08 八条通用三档年龄链（男五女三，共 24 张），进入随机 NPC 选像池与入局选像池，同一人物随年龄在青年／中年／老年三档间换像不换脸（k05 老年档为老花镜造型）；原有 96 张肖像与八条固定姓名链不变。",
       "新增「历史年表」：把国家编年史、个人履历、新闻中心（重要度≥2）、现场直播、国际大事记与竣工工程汇成一条按年份排列的统一时间轴，可按个人履历／政事／经济／人事／国际／工程／新闻／直播筛选，新闻与直播条目可直接点开原文或现场；只读聚合，不新增存档字段。",
       "新增「派系格局」（导航栏进入）：五派（发展派、稳定派、民生派、环保派、务实派）各有纲领（口号、三条主张、偏好与忌讳的政策、不可交易的底线），按在册干部人数实时统计实力与占比、今年转入转出、对在施政策的支持与抵触逐项列出、对你在册成员的平均信任；两两合流指数＝纲领底分＋在施政策满意度＋近年人员渗透，分合流／默契／观望／角力四档；年度结算出现「合流」（指数≥0.55 且两派合计占在册干部 35% 以上）会记入派系台账、年报与风闻；合流或角力的两派还会把事摆到你桌上——「两派联手递来一份联名建议」（接下／只谈条件／当面回绝）或「两派在会上顶了起来」（和稀泥／按数据支持一方／让他们自己协商），选择会落到属性与派系台账，同一类事一年只来一件；你对联名建议的取舍（接下／只谈条件／当面回绝）还会影响该派成员在随后四个月会议表决中的党鞭位移（+0.10／+0.04／−0.06），并在逐人表态里写明原因。只读聚合既有数据，不新增存档字段。",
       "新增按钮禁用态与二次确认：企业引进外资／合资／并购／撤资、招商加线索与推进、选战名额与老领导信任、政策操作，门槛不足时置灰并写明原因；并购与撤资需二次确认并列出前后数值。",
@@ -78523,6 +78525,18 @@ var HX_SCENE_LIB = [
   { id:"intl-capital-a", cat:"intl", use:["intl","news"], tags:["外国首都","工业城市","天际线"], region:null, industry:null, ptype:null, cond:"capital_a", w:1280, h:720, source:"aigen", license:"project" },
   { id:"intl-capital-b", cat:"intl", use:["intl","news"], tags:["外国首都","海港","议会"], region:null, industry:null, ptype:null, cond:"capital_b", w:1280, h:720, source:"aigen", license:"project" },
 
+  /* —— J2 国际世界十国首都实景（V13 补齐：每个虚构国家一张专属首都图，1280×720） —— */
+  { id:"intl-cap-beiyuan", cat:"intl", use:["intl","news"], tags:["北原联合体","铁枢城","重工业","首都"], region:null, industry:"manufacture", ptype:null, cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-canglan", cat:"intl", use:["intl","news"], tags:["沧澜共和国","澜港","海港","金融","首都"], region:null, industry:"service", ptype:"port", cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-chisha", cat:"intl", use:["intl","news"], tags:["赤砂联邦","砾城","能源","石化","首都"], region:null, industry:"energy", ptype:null, cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-yinshan", cat:"intl", use:["intl","news"], tags:["银杉王国","银都","金融","精密仪器","首都"], region:null, industry:"service", ptype:null, cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-cuizhou", cat:"intl", use:["intl","news"], tags:["翠洲联盟","禾城","农业","田园","首都"], region:null, industry:"agri", ptype:null, cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-shuangyuan", cat:"intl", use:["intl","news"], tags:["霜原公国","雪枢","科研","寒地","首都"], region:null, industry:"tech", ptype:null, cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-nanyu", cat:"intl", use:["intl","news"], tags:["南屿群岛国","珊瑚港","群岛","港口","首都"], region:null, industry:"service", ptype:"port", cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-tieling", cat:"intl", use:["intl","news"], tags:["铁岭汗国","黑石城","采矿","钢铁","首都"], region:null, industry:"energy", ptype:null, cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-baijing", cat:"intl", use:["intl","news"], tags:["白鲸自治领","鲸湾","航运","渔港","首都"], region:null, industry:"service", ptype:"port", cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-yuntai", cat:"intl", use:["intl","news"], tags:["云台城邦","云台城","数字","会展","首都"], region:null, industry:"tech", ptype:null, cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+
   /* —— K 国家运行与居民生活（V13） —— */
   { id:"command-center", cat:"gov", use:["command"], tags:["运行指挥中心","调度","数据大屏"], region:null, industry:null, ptype:null, cond:"command", w:1280, h:720, source:"aigen", license:"project" },
   { id:"hh-life", cat:"livelihood", use:["hh","news"], tags:["居民生活","家庭","晚饭"], region:null, industry:null, ptype:null, cond:"family", w:1280, h:720, source:"aigen", license:"project" },
@@ -89168,6 +89182,10 @@ var HX_GD = (function () {
   function byId(id) { return BY_ID[id] || null; }
   function list(cat) { return cat ? LIB.filter(function (x) { return x.cat === cat; }) : LIB.slice(); }
   function url(id) { return "assets/scenes/" + id + ".jpg"; }
+  /* 国旗：assets/flags/<国家id>.png（512×320，原创几何徽记）；取不到时由界面回退到配色条 */
+  function flagUrl(id) { return "assets/flags/" + id + ".png"; }
+  /* 十国首都专属实景：intl-cap-<国家id>，未登记时返回空串由调用方兜底 */
+  function intlCap(id) { var k = "intl-cap-" + id; return BY_ID[k] ? k : ""; }
 
   function img(id, o) {
     o = o || {};
@@ -89404,7 +89422,17 @@ var HX_GD = (function () {
   var EV_RULES = [
     [/峰会|国际会议|国事访问|外长|建交|双边会谈|外交斡旋|元首会晤/, "intl-summit"],
     [/和平条约|经贸协定|投资协定|科技协定|条约|协定|外交签约|和约/, "intl-treaty"],
-    [/宣战|战争|交战|边境冲突|停火|和谈|军事对峙|军演/, "intl-war"],
+    [/宣战|战争|交战|边境冲突|停火|停战|和谈|军事对峙|军演/, "intl-war"],
+    [/北原联合体|铁枢城/, "intl-cap-beiyuan"],
+    [/沧澜共和国|澜港/, "intl-cap-canglan"],
+    [/赤砂联邦|砾城/, "intl-cap-chisha"],
+    [/银杉王国|银都/, "intl-cap-yinshan"],
+    [/翠洲联盟|禾城/, "intl-cap-cuizhou"],
+    [/霜原公国|雪枢/, "intl-cap-shuangyuan"],
+    [/南屿群岛国|珊瑚港/, "intl-cap-nanyu"],
+    [/铁岭汗国|黑石城/, "intl-cap-tieling"],
+    [/白鲸自治领|鲸湾/, "intl-cap-baijing"],
+    [/云台城邦|云台城/, "intl-cap-yuntai"],
     [/谈判|商务洽谈|备忘录|合资经营|并购重组|协议磋商/, "biz-negotiation"],
     [/夜景|夜市|灯光秀|不夜城|江景/, "city-night"],
     [/居民|家庭收支|家庭|物价|菜价|教育负担|医疗负担|满意度|晚饭/, "hh-life"],
@@ -89729,6 +89757,7 @@ var HX_GD = (function () {
 
   var ASSETS = {
     LIB: LIB, byId: byId, list: list, url: url, img: img, banner: banner,
+    flagUrl: flagUrl, intlCap: intlCap,
     forRegion: forRegion, regionBanner: regionBanner,
     forOffice: forOffice, officeBanner: officeBanner,
     forMeeting: forMeeting, meetBanner: meetBanner,
@@ -89809,6 +89838,11 @@ var HX_GD = (function () {
   def("m17", "男", [29, 46, 66], true); def("m18", "男", [28, 45, 65], true);
   def("m19", "男", [29, 46, 66], true); def("m20", "男", [29, 46, 66], true);
   def("m21", "男", [29, 46, 66], true); def("m22", "男", [29, 46, 66], true);
+  /* V13 扩充：k01–k08 八条通用三档链（男 5 / 女 3），进随机池与入局选像池，不绑定姓名。
+     k05 老年档为老花镜造型，仍属同一张脸。 */
+  def("k01", "男", [28, 45, 65]); def("k02", "男", [30, 48, 66]);
+  def("k04", "男", [31, 46, 65]); def("k06", "男", [32, 47, 66]); def("k07", "男", [28, 44, 64]);
+  def("k03", "女", [27, 44, 63]); def("k05", "女", [30, 47, 66]); def("k08", "女", [29, 45, 65]);
 
   function tierOf(age) {
     age = (age == null || isNaN(+age) || +age <= 0) ? 34 : +age;
@@ -94088,8 +94122,13 @@ var HX_GD = (function () {
       ".itl-card{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:12px;padding:12px 13px;cursor:pointer;transition:border-color .15s}",
       ".itl-card:hover{border-color:var(--seal,#8C3A2B)}",
       ".itl-card.on{border-color:var(--seal,#8C3A2B);box-shadow:0 0 0 2px rgba(140,58,43,.12)}",
-      ".itl-flag{width:44px;height:28px;border-radius:4px;overflow:hidden;display:inline-flex;flex-direction:column;border:1px solid rgba(0,0,0,.15);vertical-align:middle;margin-right:8px}",
+      ".itl-flag{position:relative;width:44px;height:28px;border-radius:4px;overflow:hidden;display:inline-flex;flex-direction:column;border:1px solid rgba(0,0,0,.15);vertical-align:middle;margin-right:8px;background:#EEE}",
       ".itl-flag i{flex:1;display:block}",
+      ".itl-flag img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block}",
+      ".itl-flag.lg{width:64px;height:40px;margin-right:10px}",
+      ".itl-cover{position:relative;height:96px;margin:-12px -13px 10px;overflow:hidden;background:#E7E2D6}",
+      ".itl-cover img{width:100%;height:100%;object-fit:cover;display:block}",
+      ".itl-cover-tag{position:absolute;left:8px;bottom:6px;font-size:10.5px;color:#F6F2E7;background:rgba(16,24,34,.55);padding:1px 7px;border-radius:10px;letter-spacing:.04em}",
       ".itl-name{font-size:15px;font-weight:700;color:var(--ink,#27384B)}",
       ".itl-sub{font-size:11.5px;color:var(--ink-3,#7A7466);margin-top:2px}",
       ".itl-relbar{height:6px;border-radius:3px;background:#EDE7D8;margin:8px 0 4px;overflow:hidden}",
@@ -94114,8 +94153,14 @@ var HX_GD = (function () {
     (document.head || document.documentElement).appendChild(st);
   }
 
-  function flagHtml(co) {
-    return '<span class="itl-flag">' + co.flag.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join("") + '</span>';
+  /* 国旗：优先用 assets/flags/<id>.png（原创几何徽记）；图缺失时保留三色条兜底，不破版 */
+  function flagHtml(co, lg) {
+    var stripes = co.flag.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join("");
+    var A = root.HX && root.HX.assets;
+    var src = (A && A.flagUrl) ? A.flagUrl(co.id) : ("assets/flags/" + co.id + ".png");
+    return '<span class="itl-flag' + (lg ? " lg" : "") + '">' + stripes
+      + '<img src="' + esc(src) + '" alt="' + esc(co.short || co.name) + '国旗" loading="lazy" decoding="async" onerror="this.remove()">'
+      + '</span>';
   }
   function relColor(v) { return v >= 60 ? "#2F6B52" : (v >= 35 ? "#A9792B" : "#B03A2E"); }
   function stanceOf(c) {
@@ -94129,7 +94174,11 @@ var HX_GD = (function () {
   function cardHtml(co, c, sel) {
     var st = stanceOf(c);
     var tr = (c.treaties.trade ? "贸" : "") + (c.treaties.invest ? "投" : "") + (c.treaties.tech ? "科" : "");
+    var A = root.HX && root.HX.assets;
+    var capId = (A && A.intlCap) ? A.intlCap(co.id) : "";
+    var cover = (capId && A.img) ? '<div class="itl-cover">' + A.img(capId) + '<span class="itl-cover-tag">' + esc(co.capital) + '</span></div>' : "";
     return '<div class="itl-card' + (sel === co.id ? " on" : "") + '" onclick="HX.intl.select(\'' + co.id + '\')">'
+      + cover
       + '<div>' + flagHtml(co) + '<span class="itl-name">' + esc(co.name) + '</span><span class="itl-chip ' + st[1] + '">' + esc(st[0]) + '</span></div>'
       + '<div class="itl-sub">' + esc(co.capital) + ' · ' + esc(co.system) + ' · ' + esc(co.leader) + '</div>'
       + '<div class="itl-relbar"><i style="width:' + clamp(c.rel, 0, 100) + '%;background:' + relColor(c.rel) + '"></i></div>'
@@ -94154,12 +94203,13 @@ var HX_GD = (function () {
             : ('已签和平条约（' + absY(c.war.endYear || c.war.startYear) + ' 年）'))) + '</div>';
     }
     var hist = (c.history || []).slice(-5).reverse().map(function (h) { return '<div class="itl-sub">' + absY(h.year) + ' 年 · ' + esc(h.msg) + '</div>'; }).join("");
-    var hsum = 0; for (var hi = 0; hi < co.id.length; hi++) hsum = (hsum * 31 + co.id.charCodeAt(hi)) | 0;
-    var pic = (c.war && c.war.status === "ongoing") ? "intl-war"
-      : ((c.treaties.invest || c.treaties.trade || c.treaties.tech) ? "intl-treaty"
-        : (Math.abs(hsum) % 2 ? "intl-capital-a" : "intl-capital-b"));
-    var picBanner = (root.HX && root.HX.assets && root.HX.assets.banner) ? root.HX.assets.banner(pic, { t: co.name, s: co.capital + " · " + (stanceOf(c)[0]), h: 150 }) : "";
-    return '<div class="itl-detail">' + picBanner + '<h3>' + flagHtml(co) + esc(co.name) + ' <span class="itl-sub" style="font-weight:400">' + esc(co.system) + ' · 首都 ' + esc(co.capital) + '</span></h3>'
+    /* 国家专属首都实景：平时/战时分开取图；旧版 intl-capital-a/b 仅作未登记国家的兜底 */
+    var A = root.HX && root.HX.assets;
+    var capId = (A && A.intlCap) ? A.intlCap(co.id) : "";
+    var warOn = !!(c.war && c.war.status === "ongoing");
+    var pic = warOn ? "intl-war" : (capId || "intl-capital-a");
+    var picBanner = (A && A.banner) ? A.banner(pic, { t: co.name, s: co.capital + " · " + (warOn ? "战争进行中" : stanceOf(c)[0]), h: 150 }) : "";
+    return '<div class="itl-detail">' + picBanner + '<h3>' + flagHtml(co, true) + esc(co.name) + ' <span class="itl-sub" style="font-weight:400">' + esc(co.system) + ' · 首都 ' + esc(co.capital) + '</span></h3>'
       + '<div class="itl-sub">领导人：' + esc(co.leader) + ' ｜ 核心利益：' + esc(co.interest) + ' ｜ 国家特征：' + esc(co.trait) + '</div>'
       + '<div class="itl-sub" style="margin-top:4px">产业结构：' + esc(co.industry) + ' ｜ 稳定度 ' + Math.round(c.stability) + ' ｜ 双边关系 ' + Math.round(c.rel) + ' / 100</div>'
       + warTxt
@@ -94208,7 +94258,7 @@ var HX_GD = (function () {
   HX.intl = {
     ensure: ensure, yearTick: yearTick, canAct: canAct, act: act,
     screenHtml: screenHtml, select: select, uiAct: uiAct,
-    COUNTRIES: COUNTRIES, ACTS: ACTS, _lvl: lvl
+    COUNTRIES: COUNTRIES, ACTS: ACTS, _lvl: lvl, flagHtml: flagHtml
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
@@ -96096,7 +96146,9 @@ var HX_GD = (function () {
     var rel = Math.round(fin(st.rel, 40));
     var base = { year: fin(G.year, 0), month: fin(G.month, 1), place: co.capital, eventKey: key };
     if (k === "visit") {
-      base.kind = "summit"; base.img = "intl-summit"; base.cat = "intl"; base.outlet = "hqss";
+      /* 国事访问发生在对方首都：优先用该国专属首都实景，未登记时退回通用峰会图 */
+      var capImg = (root.HX && root.HX.assets && root.HX.assets.intlCap && root.HX.assets.intlCap(co.id)) || "intl-summit";
+      base.kind = "summit"; base.img = capImg; base.cat = "intl"; base.outlet = "hqss";
       base.title = "国事访问进行时：" + co.capital + "迎接我方代表团，双边关系升至 " + rel;
       base.sub = "国际访问 · " + co.capital + " · 现场持续更新";
       base.stages = [
@@ -96105,7 +96157,7 @@ var HX_GD = (function () {
         { at: 1, tag: "成果", head: "访问结束：双边关系升至 " + rel + "，多项共识写入联合新闻稿", text: "访问结束，双方发表联合新闻稿。当前双边关系指数 " + rel + " / 100。分析人士认为，后续落实仍取决于两国国内议程。", ticker: "访问结束，双边关系升至 " + rel, map: "地图变化：双边关系图层刷新" }
       ];
       base.total = 1;
-      base.result = { head: "后续结果", text: "访问结束，双边关系升至 " + rel + " / 100，为后续贸易、投资与科技协定铺路。", facts: [{ k: "国家", v: co.name }, { k: "双边关系", v: rel + " / 100" }], news: { cat: "intl", title: "我方代表团结束对" + co.name + "国事访问：双边关系升至 " + rel, sub: "双方同意扩大合作，保持沟通", body: ["我方代表团结束对" + co.name + "的国事访问。", "访问期间，双方围绕" + co.interest + "等议题举行会谈。", "访问后双边关系指数升至 " + rel + " / 100。"], outlet: "hqss", importance: 3, img: "intl-summit", ticker: true, facts: [{ k: "双边关系", v: rel + " / 100" }] } };
+      base.result = { head: "后续结果", text: "访问结束，双边关系升至 " + rel + " / 100，为后续贸易、投资与科技协定铺路。", facts: [{ k: "国家", v: co.name }, { k: "双边关系", v: rel + " / 100" }], news: { cat: "intl", title: "我方代表团结束对" + co.name + "国事访问：双边关系升至 " + rel, sub: "双方同意扩大合作，保持沟通", body: ["我方代表团结束对" + co.name + "的国事访问。", "访问期间，双方围绕" + co.interest + "等议题举行会谈。", "访问后双边关系指数升至 " + rel + " / 100。"], outlet: "hqss", importance: 3, img: capImg, ticker: true, facts: [{ k: "双边关系", v: rel + " / 100" }] } };
       return start(G, base);
     }
     if (k === "trade" || k === "invest" || k === "tech") {

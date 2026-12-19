@@ -459,7 +459,9 @@
     var rel = Math.round(fin(st.rel, 40));
     var base = { year: fin(G.year, 0), month: fin(G.month, 1), place: co.capital, eventKey: key };
     if (k === "visit") {
-      base.kind = "summit"; base.img = "intl-summit"; base.cat = "intl"; base.outlet = "hqss";
+      /* 国事访问发生在对方首都：优先用该国专属首都实景，未登记时退回通用峰会图 */
+      var capImg = (root.HX && root.HX.assets && root.HX.assets.intlCap && root.HX.assets.intlCap(co.id)) || "intl-summit";
+      base.kind = "summit"; base.img = capImg; base.cat = "intl"; base.outlet = "hqss";
       base.title = "国事访问进行时：" + co.capital + "迎接我方代表团，双边关系升至 " + rel;
       base.sub = "国际访问 · " + co.capital + " · 现场持续更新";
       base.stages = [
@@ -468,7 +470,7 @@
         { at: 1, tag: "成果", head: "访问结束：双边关系升至 " + rel + "，多项共识写入联合新闻稿", text: "访问结束，双方发表联合新闻稿。当前双边关系指数 " + rel + " / 100。分析人士认为，后续落实仍取决于两国国内议程。", ticker: "访问结束，双边关系升至 " + rel, map: "地图变化：双边关系图层刷新" }
       ];
       base.total = 1;
-      base.result = { head: "后续结果", text: "访问结束，双边关系升至 " + rel + " / 100，为后续贸易、投资与科技协定铺路。", facts: [{ k: "国家", v: co.name }, { k: "双边关系", v: rel + " / 100" }], news: { cat: "intl", title: "我方代表团结束对" + co.name + "国事访问：双边关系升至 " + rel, sub: "双方同意扩大合作，保持沟通", body: ["我方代表团结束对" + co.name + "的国事访问。", "访问期间，双方围绕" + co.interest + "等议题举行会谈。", "访问后双边关系指数升至 " + rel + " / 100。"], outlet: "hqss", importance: 3, img: "intl-summit", ticker: true, facts: [{ k: "双边关系", v: rel + " / 100" }] } };
+      base.result = { head: "后续结果", text: "访问结束，双边关系升至 " + rel + " / 100，为后续贸易、投资与科技协定铺路。", facts: [{ k: "国家", v: co.name }, { k: "双边关系", v: rel + " / 100" }], news: { cat: "intl", title: "我方代表团结束对" + co.name + "国事访问：双边关系升至 " + rel, sub: "双方同意扩大合作，保持沟通", body: ["我方代表团结束对" + co.name + "的国事访问。", "访问期间，双方围绕" + co.interest + "等议题举行会谈。", "访问后双边关系指数升至 " + rel + " / 100。"], outlet: "hqss", importance: 3, img: capImg, ticker: true, facts: [{ k: "双边关系", v: rel + " / 100" }] } };
       return start(G, base);
     }
     if (k === "trade" || k === "invest" || k === "tech") {

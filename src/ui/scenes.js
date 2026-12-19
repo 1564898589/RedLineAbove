@@ -33,6 +33,10 @@
   function byId(id) { return BY_ID[id] || null; }
   function list(cat) { return cat ? LIB.filter(function (x) { return x.cat === cat; }) : LIB.slice(); }
   function url(id) { return "assets/scenes/" + id + ".jpg"; }
+  /* 国旗：assets/flags/<国家id>.png（512×320，原创几何徽记）；取不到时由界面回退到配色条 */
+  function flagUrl(id) { return "assets/flags/" + id + ".png"; }
+  /* 十国首都专属实景：intl-cap-<国家id>，未登记时返回空串由调用方兜底 */
+  function intlCap(id) { var k = "intl-cap-" + id; return BY_ID[k] ? k : ""; }
 
   function img(id, o) {
     o = o || {};
@@ -269,7 +273,17 @@
   var EV_RULES = [
     [/峰会|国际会议|国事访问|外长|建交|双边会谈|外交斡旋|元首会晤/, "intl-summit"],
     [/和平条约|经贸协定|投资协定|科技协定|条约|协定|外交签约|和约/, "intl-treaty"],
-    [/宣战|战争|交战|边境冲突|停火|和谈|军事对峙|军演/, "intl-war"],
+    [/宣战|战争|交战|边境冲突|停火|停战|和谈|军事对峙|军演/, "intl-war"],
+    [/北原联合体|铁枢城/, "intl-cap-beiyuan"],
+    [/沧澜共和国|澜港/, "intl-cap-canglan"],
+    [/赤砂联邦|砾城/, "intl-cap-chisha"],
+    [/银杉王国|银都/, "intl-cap-yinshan"],
+    [/翠洲联盟|禾城/, "intl-cap-cuizhou"],
+    [/霜原公国|雪枢/, "intl-cap-shuangyuan"],
+    [/南屿群岛国|珊瑚港/, "intl-cap-nanyu"],
+    [/铁岭汗国|黑石城/, "intl-cap-tieling"],
+    [/白鲸自治领|鲸湾/, "intl-cap-baijing"],
+    [/云台城邦|云台城/, "intl-cap-yuntai"],
     [/谈判|商务洽谈|备忘录|合资经营|并购重组|协议磋商/, "biz-negotiation"],
     [/夜景|夜市|灯光秀|不夜城|江景/, "city-night"],
     [/居民|家庭收支|家庭|物价|菜价|教育负担|医疗负担|满意度|晚饭/, "hh-life"],
@@ -594,6 +608,7 @@
 
   var ASSETS = {
     LIB: LIB, byId: byId, list: list, url: url, img: img, banner: banner,
+    flagUrl: flagUrl, intlCap: intlCap,
     forRegion: forRegion, regionBanner: regionBanner,
     forOffice: forOffice, officeBanner: officeBanner,
     forMeeting: forMeeting, meetBanner: meetBanner,

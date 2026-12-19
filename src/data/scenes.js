@@ -191,6 +191,18 @@ var HX_SCENE_LIB = [
   { id:"intl-capital-a", cat:"intl", use:["intl","news"], tags:["外国首都","工业城市","天际线"], region:null, industry:null, ptype:null, cond:"capital_a", w:1280, h:720, source:"aigen", license:"project" },
   { id:"intl-capital-b", cat:"intl", use:["intl","news"], tags:["外国首都","海港","议会"], region:null, industry:null, ptype:null, cond:"capital_b", w:1280, h:720, source:"aigen", license:"project" },
 
+  /* —— J2 国际世界十国首都实景（V13 补齐：每个虚构国家一张专属首都图，1280×720） —— */
+  { id:"intl-cap-beiyuan", cat:"intl", use:["intl","news"], tags:["北原联合体","铁枢城","重工业","首都"], region:null, industry:"manufacture", ptype:null, cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-canglan", cat:"intl", use:["intl","news"], tags:["沧澜共和国","澜港","海港","金融","首都"], region:null, industry:"service", ptype:"port", cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-chisha", cat:"intl", use:["intl","news"], tags:["赤砂联邦","砾城","能源","石化","首都"], region:null, industry:"energy", ptype:null, cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-yinshan", cat:"intl", use:["intl","news"], tags:["银杉王国","银都","金融","精密仪器","首都"], region:null, industry:"service", ptype:null, cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-cuizhou", cat:"intl", use:["intl","news"], tags:["翠洲联盟","禾城","农业","田园","首都"], region:null, industry:"agri", ptype:null, cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-shuangyuan", cat:"intl", use:["intl","news"], tags:["霜原公国","雪枢","科研","寒地","首都"], region:null, industry:"tech", ptype:null, cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-nanyu", cat:"intl", use:["intl","news"], tags:["南屿群岛国","珊瑚港","群岛","港口","首都"], region:null, industry:"service", ptype:"port", cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-tieling", cat:"intl", use:["intl","news"], tags:["铁岭汗国","黑石城","采矿","钢铁","首都"], region:null, industry:"energy", ptype:null, cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-baijing", cat:"intl", use:["intl","news"], tags:["白鲸自治领","鲸湾","航运","渔港","首都"], region:null, industry:"service", ptype:"port", cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"intl-cap-yuntai", cat:"intl", use:["intl","news"], tags:["云台城邦","云台城","数字","会展","首都"], region:null, industry:"tech", ptype:null, cond:"capital", w:1280, h:720, source:"aigen", license:"project" },
+
   /* —— K 国家运行与居民生活（V13） —— */
   { id:"command-center", cat:"gov", use:["command"], tags:["运行指挥中心","调度","数据大屏"], region:null, industry:null, ptype:null, cond:"command", w:1280, h:720, source:"aigen", license:"project" },
   { id:"hh-life", cat:"livelihood", use:["hh","news"], tags:["居民生活","家庭","晚饭"], region:null, industry:null, ptype:null, cond:"family", w:1280, h:720, source:"aigen", license:"project" },
