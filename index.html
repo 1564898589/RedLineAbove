@@ -44135,6 +44135,7 @@ var PATCHNOTES=[
     {kind:"new",items:[
       "新增「新闻中心」（导航栏进入）：七家虚构媒体（中枢日报、地方日报、财经观察、环球通讯社、产业前沿、民生周刊、公共评论）分八个频道加历史档案；稿件不预写，由年度经济核算、财政账本、企业进出、政策操作、涉外事件、年度公报与人物任免自动编发，重大事件（重要度≥3）自动生成另一家媒体的不同视角次稿；稿件带标题、副题、正文、关键数据、地点、关联对象与后续追踪，同事件旧稿自动挂上「后续发展」，年度快照供趋势图使用；每月还会按真实状态编发一条月度简讯（工程进度／企业动态／居民账本／地区财政／国际产业），随月份推进持续更新。",
       "新闻督办台账（新闻→玩法联动）：重要报道（重要度≥3、非次稿）可在正文页列入督办；新闻中心顶部显示督办台账，可「批转核查」（耗 4 精力，自动编发一篇同事件回应稿并挂进原稿的后续发展）或「标记办结」，状态分待批转／已回应／已办结，随新闻存档。重要度 4 以上的重大报道会自动列入督办（最多 3 项自动条目，标「重大报道自动列入」）；已回应的督办事项标记办结时给少量口碑与信任（每项一次）。",
+      "督办 → 专项督查闭环（新闻→政策→省域联动）：督办台账内可「转专项督查」（耗 6 精力），按报道主题识别督查重点（生态环境／平安建设／民生保障／财政质量／经济活力／治理压力）并定位报道涉及省域，对相关省份的对应评估维度做一次真实修正（+3／-3／+2，封顶 0–100），同时编发「专项督查组进驻」稿并挂进原稿后续发展；督查中事项两个月后由月度钩子自动发出「专项督查通报」（整改完成率 70%–94%，按主题衔接在施政策写入正文）并办结，给口碑、信任、政绩与能力奖励（每项一次），也可提前手工办结；报道页与督办台账均显示督查中状态、督查重点、涉及地区与督查稿／通报入口。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -95173,6 +95174,8 @@ var HX_GD = (function () {
     N.lastMonth = key;
     var year = fin(G.year, 0), month = fin(G.month, 1);
     var r = mRng(fin(G.seed, 0) + "|nwsM|" + key);
+    /* 到期的专项督查事项：发通报并自动办结（不依赖本月简讯是否发稿） */
+    try { tickInspect(G, N, year, month); } catch (eIns) { }
     /* 惰性补齐国际与家庭样本，月度简讯才有更多真实来源可选 */
     try { if (root.HX && root.HX.intl && root.HX.intl.ensure) root.HX.intl.ensure(G); } catch (e1) { }
     try { if (root.HX && root.HX.hh && root.HX.hh.ensure) root.HX.hh.ensure(G); } catch (e2) { }
@@ -95289,9 +95292,10 @@ var HX_GD = (function () {
 
   /* ---------- 新闻督办台账（新闻 → 玩法联动） ----------
      重要报道（重要度≥3、非次稿）可在正文页列入督办台账；
-     台账内可「批转核查」（耗 4 精力，生成一篇同事件回应稿并挂进原稿后续发展）或「标记办结」。
+     台账内可「批转核查」（耗 4 精力，生成一篇同事件回应稿并挂进原稿后续发展）或「标记办结」；
+     也可「转专项督查」（耗 6 精力，进驻报道涉及省域、按主题修正省域评估维度，两个月后自动发督查通报并办结）。
      状态存于 G.news.watch（随新闻存档，不新增顶层字段）。 */
-  var WATCH_ST = { open: "待批转", replied: "已回应", closed: "已办结" };
+  var WATCH_ST = { open: "待批转", replied: "已回应", inspected: "督查中", closed: "已办结" };
   function watchStatusTxt(s) { return WATCH_ST[s] || "待批转"; }
   function watchOf(N, newsId) {
     if (!N || !N.watch) return null;
@@ -95322,6 +95326,7 @@ var HX_GD = (function () {
     if (it.same) return { ok: false, msg: "次稿不单列督办" };
     if (fin(it.importance, 1) < 3) return { ok: false, msg: "仅重要度 3 以上的报道可列入督办" };
     if (watchOf(N, id)) return { ok: false, msg: "该报道已在督办台账中" };
+    if (!it.eventKey) it.eventKey = "watch:" + it.id;
     N.watch.unshift({
       id: "w" + (++N.watchSeq), newsId: id, eventKey: it.eventKey || "",
       title: it.title, cat: it.cat, year: fin(it.year, 0), month: fin(it.month, 1),
@@ -95329,6 +95334,17 @@ var HX_GD = (function () {
     });
     if (N.watch.length > 12) N.watch.length = 12;
     return { ok: true, msg: "已列入督办台账" };
+  }
+  /* 把后续稿挂进原稿「后续发展」（老存档里 w.eventKey 为空、原稿也没 eventKey 时兜底） */
+  function linkFollow(G, w, art) {
+    if (!w || !art) return;
+    var N = ensure(G); if (!N) return;
+    var src = (N.items || []).filter(function (x) { return x.id === w.newsId; })[0];
+    if (!src) return;
+    if (!src.follow) src.follow = [];
+    if (!src.follow.some(function (f) { return f && f.id === art.id; })) {
+      src.follow.push({ id: art.id, year: fin(art.year, 0), month: fin(art.month, 1), title: art.title });
+    }
   }
   function replyWatch(G, wid) {
     var N = ensure(G); if (!N) return { ok: false, msg: "未就绪" };
@@ -95353,6 +95369,7 @@ var HX_GD = (function () {
       year: fin(G.year, 0), month: fin(G.month, 1)
     });
     w.replyNewsId = rep ? rep.id : "";
+    linkFollow(G, w, rep);
     return { ok: true, msg: "已批转核查，回应稿已编发（耗 4 精力）" };
   }
   function closeWatch(G, wid) {
@@ -95362,17 +95379,143 @@ var HX_GD = (function () {
     if (w.status === "closed") return { ok: false, msg: "该事项已办结" };
     var was = w.status;
     w.status = "closed";
-    /* 已回应再办结：督办闭环落地，给一点口碑与信任（每项只记一次） */
-    if (was === "replied" && !w.rewarded) {
-      w.rewarded = true;
-      try {
-        if (root.applyFx && root.RNG) {
-          root.applyFx({ popularity: [1, 2], trust: [0, 1] }, new root.RNG(fin(G.seed, 0) + fin(G.year, 0) * 17 + fin(G.month, 1) * 7 + w.id.length));
-        }
-        if (typeof root.pushLog === "function") root.pushLog("督办办结 · " + (w.title.length > 16 ? w.title.slice(0, 16) + "…" : w.title), "good");
-      } catch (eRw) { }
-    }
+    /* 已回应或已督查再办结：督办闭环落地，给一点口碑与信任（每项只记一次） */
+    if ((was === "replied" || was === "inspected") && !w.rewarded) rewardWatch(G, w);
     return { ok: true, msg: "已标记办结" };
+  }
+  /* ---------- 督办 → 专项督查（新闻 → 政策 / 省域治理联动） ----------
+     对督办事项「转专项督查」：耗 6 精力，派督查组进驻报道涉及地区，
+     按报道主题落到省域评估维度（生态/安全/民生/财政/经济/治理压力）做一次真实修正，
+     并挂一条回应稿；两个月后月度钩子自动发「专项督查通报」并办结（每项只奖一次）。
+     督查重点还会对照在施的相关政策写入通报，形成新闻—督办—政策—省域的闭环。
+     状态存于 G.news.watch（随新闻存档，不新增顶层字段）。 */
+  function ymOf(G) { return fin(G && G.year, 0) * 12 + fin(G && G.month, 1); }
+  var WATCH_DIM = [
+    { k: "environment", d: "生态环境", add: 3, re: /生态|环保|污染|环境|排污|督察|排放/, tpl: ["p_green", "p_energy"] },
+    { k: "safety", d: "平安建设", add: 3, re: /安全|事故|隐患|消防|汛|洪|灾|抢险|坍塌/, tpl: ["p_safety"] },
+    { k: "petition", d: "治理压力", add: -3, re: /信访|投诉|举报|舆情|上访/, tpl: ["p_admin"] },
+    { k: "finance", d: "财政质量", add: 2, re: /财政|债务|预算|税收|转移支付|三保/, tpl: ["p_finance_risk", "p_tax_cut"] },
+    { k: "economy", d: "经济活力", add: 2, re: /经济|企业|招商|项目|产业|GDP|投资|园区|开工|竣工/, tpl: ["p_industry", "p_infra", "p_rail", "p_tech"] },
+    { k: "livelihood", d: "民生保障", add: 3, re: /民生|医院|医疗|学校|教育|养老|菜|物价|住房|就业|低保/, tpl: ["p_edu", "p_health", "p_housing", "p_pension", "p_childcare"] }
+  ];
+  function watchDimOf(text) {
+    for (var i = 0; i < WATCH_DIM.length; i++) if (WATCH_DIM[i].re.test(String(text || ""))) return WATCH_DIM[i];
+    return WATCH_DIM[5];
+  }
+  function watchRegionsOf(G, it, w) {
+    var rows = provRows(G), out = [];
+    var cand = (it && it.related && it.related.regions) || [];
+    rows.forEach(function (r) { if (r && cand.indexOf(r.name) >= 0 && out.indexOf(r.name) < 0) out.push(r.name); });
+    if (!out.length) {
+      var txt = [w && w.title, it && it.title, it && it.sub, it && (it.body || []).join(" ")].join(" ");
+      rows.forEach(function (r) { if (r && r.name && txt.indexOf(r.name) >= 0 && out.indexOf(r.name) < 0) out.push(r.name); });
+    }
+    return out;
+  }
+  function activePolicyFor(G, tpls) {
+    var P = G && G.policy && G.policy.policies, hit = null;
+    if (!P) return null;
+    Object.keys(P).forEach(function (id) {
+      if (hit) return;
+      var p = P[id];
+      if (!p) return;
+      if (p.stage !== "implementing" && p.stage !== "adjusting") return;
+      if ((tpls || []).indexOf(p.tplId) >= 0) hit = p;
+    });
+    return hit;
+  }
+  function rewardWatch(G, w) {
+    if (!w || w.rewarded) return;
+    w.rewarded = true;
+    try {
+      var fx = { popularity: [1, 2], trust: [0, 1] };
+      if (w.inspected) { fx.achievement = [1, 2]; fx.competence = [0, 1]; }
+      if (root.applyFx && root.RNG) {
+        root.applyFx(fx, new root.RNG(fin(G.seed, 0) + fin(G.year, 0) * 17 + fin(G.month, 1) * 7 + String(w.id || "").length));
+      }
+      if (typeof root.pushLog === "function") root.pushLog("督办办结 · " + (String(w.title || "").length > 16 ? w.title.slice(0, 16) + "…" : w.title), "good");
+    } catch (e) { }
+  }
+  function inspectWatch(G, wid) {
+    var N = ensure(G); if (!N) return { ok: false, msg: "未就绪" };
+    var w = N.watch.filter(function (x) { return x.id === wid; })[0];
+    if (!w) return { ok: false, msg: "督办事项不存在" };
+    if (w.status === "closed") return { ok: false, msg: "该事项已办结" };
+    if (w.inspected) return { ok: false, msg: "该事项已转专项督查" };
+    if (fin(G.energy, 0) < 6) return { ok: false, msg: "精力不足：转专项督查需 6 精力" };
+    var it = (N.items || []).filter(function (x) { return x.id === w.newsId; })[0] || null;
+    var txt = [w.title, it && it.sub, it && (it.body || []).join(" ")].join(" ");
+    var dim = watchDimOf(txt);
+    var regs = watchRegionsOf(G, it, w);
+    var rows = provRows(G), hitNames = [];
+    rows.forEach(function (r) {
+      if (!r || !r.dims) return;
+      if (regs.indexOf(r.name) < 0) return;
+      r.dims[dim.k] = clamp(fin(r.dims[dim.k], 50) + dim.add, 0, 100);
+      if (hitNames.indexOf(r.name) < 0) hitNames.push(r.name);
+    });
+    G.energy = clamp(fin(G.energy, 0) - 6, 0, 100);
+    w.inspected = true; w.status = "inspected";
+    w.inspectDim = dim.k; w.inspectDimName = dim.d;
+    w.inspectRegion = hitNames.join("、");
+    w.inspectDue = ymOf(G) + 2;
+    var pol = activePolicyFor(G, dim.tpl);
+    var short = String(w.title || "").length > 20 ? w.title.slice(0, 20) + "…" : w.title;
+    var regTxt = hitNames.length ? hitNames.join("、") : "相关地区";
+    var rep = add(G, {
+      cat: w.cat || "nation", importance: 2, outlet: "zsrb", ticker: true,
+      title: "专项督查组进驻" + (hitNames.length ? "：" + regTxt + "启动" + dim.d + "专项核查" : "：就「" + short + "」开展实地核查"),
+      sub: "督办跟进 · 专项督查 · 预计两个月内通报整改结果",
+      body: [
+        "针对此前报道「" + w.title + "」，已派出专项督查组进驻" + regTxt + "，围绕" + dim.d + "开展实地核查。",
+        (pol ? "督查组要求结合正在实施的「" + (pol.name || "相关") + "」政策，逐项对照政策目标查找执行偏差，形成问题清单并限期整改。" : "督查组将调阅台账、走访现场，形成问题清单并督促限期整改。"),
+        "整改结果将在两个月内以督查通报形式向社会公布。"
+      ],
+      eventKey: w.eventKey || ("watch:" + w.id),
+      facts: [{ k: "来源报道", v: short }, { k: "督查方式", v: "专项督查" }, { k: "督查重点", v: dim.d }, { k: "涉及地区", v: regTxt }],
+      year: fin(G.year, 0), month: fin(G.month, 1)
+    });
+    w.inspectNewsId = rep ? rep.id : "";
+    linkFollow(G, w, rep);
+    try { if (typeof root.pushLog === "function") root.pushLog("转专项督查 · " + short, "warn"); } catch (e) { }
+    return { ok: true, msg: "已转专项督查（耗 6 精力）：" + regTxt + " · " + dim.d };
+  }
+  /* 月度钩子：到期的督查事项自动发「专项督查通报」并办结（每项只发一次） */
+  function tickInspect(G, N, year, month) {
+    var ws = (N && N.watch) || [], now = ymOf(G), done = 0;
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i];
+      if (!w || !w.inspected || w.followDone || w.status === "closed") continue;
+      if (fin(w.inspectDue, 0) > now) continue;
+      var dim = null;
+      for (var j = 0; j < WATCH_DIM.length; j++) if (WATCH_DIM[j].k === w.inspectDim) dim = WATCH_DIM[j];
+      if (!dim) dim = WATCH_DIM[5];
+      var rnd = mRng(fin(G.seed, 0) + "|insp|" + w.id);
+      var rate = 70 + Math.floor(rnd() * 25);
+      var pol = activePolicyFor(G, dim.tpl);
+      var short = String(w.title || "").length > 20 ? w.title.slice(0, 20) + "…" : w.title;
+      var regTxt = w.inspectRegion || "相关地区";
+      var art = add(G, {
+        cat: w.cat || "nation", importance: 2, outlet: "zsrb", ticker: true,
+        title: "专项督查通报：" + regTxt + dim.d + "问题整改完成率 " + rate + "%",
+        sub: "督办闭环 · " + (rate >= 85 ? "整改总体到位，个别问题挂牌督办" : "多数问题已整改，仍有事项限期补课"),
+        body: [
+          "专项督查组通报：针对「" + w.title + "」的" + dim.d + "专项督查已完成，问题清单逐项销号，整改完成率 " + rate + "%。",
+          (rate >= 85 ? "通报指出，多数问题已整改到位，对个别反复出现的问题实行挂牌督办。" : "通报指出，仍有部分事项未按期整改，已责成有关方面限期补课并报送说明。"),
+          (pol ? "督查组同时要求把整改成果与「" + (pol.name || "相关") + "」政策落实衔接起来，避免一阵风式整改。" : "督查组要求举一反三，把整改成果固化为日常制度。")
+        ],
+        eventKey: w.eventKey || ("watch:" + w.id),
+        facts: [{ k: "来源报道", v: short }, { k: "整改完成率", v: rate + "%" }, { k: "督查重点", v: dim.d }, { k: "涉及地区", v: regTxt }],
+        year: year, month: month
+      });
+      w.followDone = true;
+      w.followNewsId = art ? art.id : "";
+      w.status = "closed";
+      linkFollow(G, w, art);
+      rewardWatch(G, w);
+      done++;
+    }
+    return done;
   }
   function uiWatch(id) {
     var G = root.G; if (!G) return;
@@ -95391,6 +95534,13 @@ var HX_GD = (function () {
   function uiCloseWatch(wid) {
     var G = root.G; if (!G) return;
     var r = closeWatch(G, wid);
+    try { if (typeof root.toast === "function") root.toast(r.msg); } catch (e) { }
+    if (r.ok) { try { if (typeof root.save === "function") root.save(); } catch (e) { } }
+    if (typeof root.render === "function") root.render();
+  }
+  function uiInspectWatch(wid) {
+    var G = root.G; if (!G) return;
+    var r = inspectWatch(G, wid);
     try { if (typeof root.toast === "function") root.toast(r.msg); } catch (e) { }
     if (r.ok) { try { if (typeof root.save === "function") root.save(); } catch (e) { } }
     if (typeof root.render === "function") root.render();
@@ -95469,7 +95619,7 @@ var HX_GD = (function () {
       ".nws-wbtn{all:unset;cursor:pointer;font-size:12.5px;padding:5px 11px;border-radius:8px;background:var(--seal,#8C3A2B);color:#fff;border:1px solid var(--seal,#8C3A2B)}",
       ".nws-wbtn.ghost{background:#fff;color:var(--ink-2,#4A5666);border-color:var(--line,#D8CFBB)}",
       ".nws-wst{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;margin-right:6px;background:#EDE7D8;color:#5A5445}",
-      ".nws-wst.open{background:#F6E4E1;color:#B03A2E}.nws-wst.replied{background:#E7EEF6;color:#2E4A6B}.nws-wst.closed{background:#E5F0EA;color:#2F6B52}",
+      ".nws-wst.open{background:#F6E4E1;color:#B03A2E}.nws-wst.replied{background:#E7EEF6;color:#2E4A6B}.nws-wst.closed{background:#E5F0EA;color:#2F6B52}.nws-wst.inspected{background:#F4EFE2;color:#8A6A2F}",
       ".nws-wbox{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:12px;overflow:hidden;margin-bottom:12px}",
       ".nws-whead{display:flex;align-items:baseline;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line-2,#EDE7D8);font-size:13px;color:var(--ink,#27384B)}",
       ".nws-wrow{display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line-2,#EDE7D8);flex-wrap:wrap}",
@@ -95541,16 +95691,31 @@ var HX_GD = (function () {
     if (!it.same && fin(it.importance, 1) >= 3) {
       var w = watchOf(N, it.id);
       if (w) {
+        var wBtns = "";
+        if (w.status === "open") {
+          wBtns = '<button class="nws-wbtn" onclick="HX.news.uiReplyWatch(\'' + esc(w.id) + '\')">批转核查（4 精力）</button>'
+            + '<button class="nws-wbtn" onclick="HX.news.uiInspectWatch(\'' + esc(w.id) + '\')">转专项督查（6 精力）</button>'
+            + '<button class="nws-wbtn ghost" onclick="HX.news.uiCloseWatch(\'' + esc(w.id) + '\')">标记办结</button>';
+        } else if (w.status === "replied") {
+          wBtns = (w.replyNewsId ? '<button class="nws-wbtn ghost" onclick="HX.news.openArticle(\'' + esc(w.replyNewsId) + '\')">查看回应稿</button>' : "")
+            + '<button class="nws-wbtn" onclick="HX.news.uiInspectWatch(\'' + esc(w.id) + '\')">转专项督查（6 精力）</button>'
+            + '<button class="nws-wbtn ghost" onclick="HX.news.uiCloseWatch(\'' + esc(w.id) + '\')">标记办结</button>';
+        } else if (w.status === "inspected") {
+          wBtns = (w.inspectNewsId ? '<button class="nws-wbtn ghost" onclick="HX.news.openArticle(\'' + esc(w.inspectNewsId) + '\')">查看督查稿</button>' : "")
+            + (w.replyNewsId ? '<button class="nws-wbtn ghost" onclick="HX.news.openArticle(\'' + esc(w.replyNewsId) + '\')">查看回应稿</button>' : "")
+            + '<button class="nws-wbtn ghost" onclick="HX.news.uiCloseWatch(\'' + esc(w.id) + '\')">标记办结</button>';
+        } else {
+          wBtns = (w.followNewsId ? '<button class="nws-wbtn" onclick="HX.news.openArticle(\'' + esc(w.followNewsId) + '\')">查看督查通报</button>' : "")
+            + (w.replyNewsId ? '<button class="nws-wbtn ghost" onclick="HX.news.openArticle(\'' + esc(w.replyNewsId) + '\')">查看回应稿</button>' : "")
+            + (w.inspectNewsId ? '<button class="nws-wbtn ghost" onclick="HX.news.openArticle(\'' + esc(w.inspectNewsId) + '\')">查看督查稿</button>' : "");
+        }
         watchBox = '<div class="nws-watch"><b>督办台账</b><span class="nws-wst ' + esc(w.status) + '">' + esc(watchStatusTxt(w.status)) + '</span>'
-          + (w.status === "open"
-            ? '<button class="nws-wbtn" onclick="HX.news.uiReplyWatch(\'' + esc(w.id) + '\')">批转核查（4 精力）</button>'
-              + '<button class="nws-wbtn ghost" onclick="HX.news.uiCloseWatch(\'' + esc(w.id) + '\')">标记办结</button>'
-            : (w.replyNewsId ? '<button class="nws-wbtn ghost" onclick="HX.news.openArticle(\'' + esc(w.replyNewsId) + '\')">查看回应稿</button>' : "")
-              + (w.status === "replied" ? '<button class="nws-wbtn ghost" onclick="HX.news.uiCloseWatch(\'' + esc(w.id) + '\')">标记办结</button>' : ""))
+          + (w.inspected ? '<span class="nws-src">督查重点：' + esc(w.inspectDimName || "") + (w.inspectRegion ? " · 涉及 " + esc(w.inspectRegion) : "") + '</span>' : "")
+          + wBtns
           + '</div>';
       } else {
         watchBox = '<div class="nws-watch"><button class="nws-wbtn" onclick="HX.news.uiWatch(\'' + esc(it.id) + '\')">列入督办台账</button>'
-          + '<span class="nws-src">重要报道可列入督办：批转核查后会编发回应稿，并挂进本稿的后续发展。</span></div>';
+          + '<span class="nws-src">重要报道可列入督办：批转核查会编发回应稿；转专项督查会进驻涉及地区、修正省域评估，两个月后通报办结。</span></div>';
       }
     }
     return '<div class="nws-wrap">'
@@ -95603,20 +95768,30 @@ var HX_GD = (function () {
       var btns = "";
       if (w.status === "open") {
         btns = '<button class="nws-wbtn" onclick="HX.news.uiReplyWatch(\'' + esc(w.id) + '\')">批转核查（4 精力）</button>'
+          + '<button class="nws-wbtn" onclick="HX.news.uiInspectWatch(\'' + esc(w.id) + '\')">转专项督查（6 精力）</button>'
           + '<button class="nws-wbtn ghost" onclick="HX.news.uiCloseWatch(\'' + esc(w.id) + '\')">标记办结</button>';
       } else if (w.status === "replied") {
         btns = (w.replyNewsId ? '<button class="nws-wbtn ghost" onclick="HX.news.openArticle(\'' + esc(w.replyNewsId) + '\')">查看回应稿</button>' : "")
+          + '<button class="nws-wbtn" onclick="HX.news.uiInspectWatch(\'' + esc(w.id) + '\')">转专项督查（6 精力）</button>'
           + '<button class="nws-wbtn ghost" onclick="HX.news.uiCloseWatch(\'' + esc(w.id) + '\')">标记办结</button>';
+      } else if (w.status === "inspected") {
+        btns = (w.inspectNewsId ? '<button class="nws-wbtn ghost" onclick="HX.news.openArticle(\'' + esc(w.inspectNewsId) + '\')">查看督查稿</button>' : "")
+          + '<button class="nws-wbtn ghost" onclick="HX.news.uiCloseWatch(\'' + esc(w.id) + '\')">标记办结</button>';
+      } else {
+        btns = (w.followNewsId ? '<button class="nws-wbtn" onclick="HX.news.openArticle(\'' + esc(w.followNewsId) + '\')">查看督查通报</button>' : "")
+          + (w.inspectNewsId ? '<button class="nws-wbtn ghost" onclick="HX.news.openArticle(\'' + esc(w.inspectNewsId) + '\')">查看督查稿</button>' : "");
       }
       return '<div class="nws-wrow">'
         + '<div style="flex:1;min-width:0"><span class="nws-wst ' + esc(w.status) + '">' + esc(watchStatusTxt(w.status)) + '</span>'
         + (w.auto ? '<span class="nws-src">重大报道自动列入</span>' : "")
-        + '<span class="nws-src">' + esc(fin(w.year, 0) ? absY(w.year) + " 年 " + fin(w.month, 1) + " 月" : "") + '</span>'
+        + (w.inspected ? '<span class="nws-src">督查重点：' + esc(w.inspectDimName || "") + (w.inspectRegion ? " · 涉及 " + esc(w.inspectRegion) : "") + (w.status === "inspected" ? " · 待通报" : "") + '</span>' : "")
+        + '<span class="nws-src">' + esc(fin(w.year, 0) ? " · " + absY(w.year) + " 年 " + fin(w.month, 1) + " 月" : "") + '</span>'
         + '<div class="nws-wh" onclick="HX.news.openArticle(\'' + esc(w.newsId) + '\')">' + esc(w.title) + '</div></div>'
         + '<div class="nws-wbtns">' + btns + '</div></div>';
     }).join("");
     var openN = ws.filter(function (w) { return w.status === "open"; }).length;
-    return '<div class="nws-wbox"><div class="nws-whead"><b>督办台账</b><span class="nws-src">共 ' + ws.length + ' 项 · 待批转 ' + openN + ' 项</span></div>'
+    var inspN = ws.filter(function (w) { return w.status === "inspected"; }).length;
+    return '<div class="nws-wbox"><div class="nws-whead"><b>督办台账</b><span class="nws-src">共 ' + ws.length + ' 项 · 待批转 ' + openN + ' 项' + (inspN ? ' · 督查中 ' + inspN + ' 项' : '') + '</span></div>'
       + '<div class="nws-wlist">' + rows + '</div></div>';
   }
 
@@ -95676,8 +95851,9 @@ var HX_GD = (function () {
 
   HX.news = {
     ensure: ensure, tick: tick, monthTick: monthTick, add: add, publish: add,
-    watch: watch, replyWatch: replyWatch, closeWatch: closeWatch,
-    uiWatch: uiWatch, uiReplyWatch: uiReplyWatch, uiCloseWatch: uiCloseWatch,
+    watch: watch, replyWatch: replyWatch, closeWatch: closeWatch, inspectWatch: inspectWatch,
+    uiWatch: uiWatch, uiReplyWatch: uiReplyWatch, uiCloseWatch: uiCloseWatch, uiInspectWatch: uiInspectWatch,
+    _tickInspect: tickInspect, _watchDimOf: watchDimOf,
     _watchOf: watchOf, _watchStatus: watchStatusTxt,
     screenHtml: screenHtml, openArticle: openArticle, back: back, setTab: setTab,
     _outlets: outlets, _CAT_NAME: CAT_NAME
