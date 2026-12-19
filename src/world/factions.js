@@ -880,7 +880,9 @@
       ".fac-lab.rival{background:#F7E6E2;color:#9C3B2E}",
       ".fac-log{font-size:12.5px;line-height:1.8;color:#2B3542}",
       ".fac-log div{padding:2px 0;border-bottom:1px dashed #F0EADB}",
-      ".fac-log div:last-child{border-bottom:0}"
+      ".fac-log div:last-child{border-bottom:0}",
+      ".fac-log .fac-log-link{all:unset;cursor:pointer;margin-left:6px;font-size:11.5px;color:var(--seal,#8C3A2B);border-bottom:1px dashed var(--seal,#8C3A2B)}",
+      ".fac-log .fac-log-link:hover{color:#B03A2E}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(s);
   }
@@ -937,7 +939,9 @@
     }).join("");
     var logs = (G.factionLedger || []).slice(-12).reverse().map(function (L) {
       var t = (L.y !== undefined) ? ((typeof root.absYearOf === "function" ? root.absYearOf(L.y) : L.y) + " 年 " + fin(L.m, 1) + " 月") : "";
-      return '<div><span style="color:var(--ink-3,#7A7466)">' + esc(t) + '</span> · <b>' + esc(L.act || "动态") + '</b> · ' + esc(L.text || "") + '</div>';
+      var aid = articleOf(G, L);
+      var link = aid ? '<button class="fac-log-link" onclick="HX.factions.openNews(\'' + esc(aid) + '\')">看报道</button>' : "";
+      return '<div><span style="color:var(--ink-3,#7A7466)">' + esc(t) + '</span> · <b>' + esc(L.act || "动态") + '</b> · ' + esc(L.text || "") + link + '</div>';
     }).join("") || '<div class="fac-log"><div>暂无派系动态记录。</div></div>';
     return '<div class="screen"><div class="screen-in">' + top
       + '<div class="screen-body"><div class="fac-wrap">'
@@ -946,6 +950,36 @@
       + '<div class="fac-box"><h3>派系动态纪要</h3><div class="fac-log">' + logs + '</div></div>'
       + '<div class="stat-help" style="margin-top:10px">实力按在册干部人数计；对在施政策的态度只统计实施中或调整中的政策；信任取自你与本派在册成员的关系均值。合流指数 ≥ 0.55 且两派合计占在册干部 35% 以上时，年度结算会记一笔「合流」并写进年报与风闻。</div>'
       + '</div></div></div></div>';
+  }
+
+  /* 派系纪要 → 对应新闻稿：按 news.js 编发派系动态稿时的 eventKey 口径回查，找不到稿就不给入口 */
+  function articleOf(G, L) {
+    try {
+      if (!L) return "";
+      var act = String(L.act || ""), res = String(L.res || "");
+      var kind = act === "合流" ? "merge" : (act === "跨派" ? "cross" : (act === "回响" ? "echo" : ((act === "剧情" && res === "st3") ? "story" : "")));
+      if (!kind) return "";
+      var y = fin(L.y, 0), a = String(L.a || ""), b = String(L.b || "");
+      var want = kind === "story" ? ("fac:story:" + a + ":" + y)
+        : (kind === "merge" ? ("fac:merge:" + a + ":" + b + ":" + y)
+          : (kind === "echo" ? ("fac:echo:" + a + ":" + b + ":" + y) : ("fac:cross:" + a + ":" + b + ":" + y)));
+      var items = (G && G.news && G.news.items) || [];
+      for (var i = items.length - 1; i >= 0; i--) {
+        var it = items[i];
+        if (it && it.eventKey === want) return it.id;
+      }
+    } catch (e) { }
+    return "";
+  }
+  function openNews(id) {
+    var G = root.G; if (!G || !id) return;
+    if (root.HX && root.HX.news && root.HX.news.openArticle) {
+      G.screen = "news";
+      root.HX.news.openArticle(id);
+      return;
+    }
+    G.screen = "news";
+    if (typeof root.render === "function") root.render();
   }
 
   function open() {
@@ -966,7 +1000,7 @@
 
   HX.factions = {
     stats: stats, alliances: alliances, tick: tick, maybeEvent: maybeEvent, maybeStory: maybeStory, maybeCross: maybeCross, maybeEcho: maybeEcho, storyState: storyState, _storySeriesName: storySeriesName,
-    screenHtml: screenHtml, open: open, navHint: navHint,
+    screenHtml: screenHtml, open: open, navHint: navHint, openNews: openNews, _articleOf: articleOf,
     PLATFORM: PLATFORM, BASE: BASE, _labelOf: labelOf, STORY: STORY, registerStory: registerStory
   };
   registerStory();

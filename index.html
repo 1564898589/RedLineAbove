@@ -44189,6 +44189,7 @@ var PATCHNOTES=[
       "修复政策屏「区域执行地图」：原先按 32 省旧布局框（坐标超出 680×470）画方块，省份互相重叠且右侧、下方被裁掉；现改为按真实省域多边形（与全国地图同一份省界几何）着色并标省名，画幅取底图 960×1034，选中省份加粗描边，悬停看状态与执行率；同时完成 390px 移动端 14 屏逐屏溢出检测（政策、经济、推演、干部档案、会议文件、现场直播、居民家庭、编年史、回忆录、派系、国际、指挥中心、历史年表、新闻），除可横向滚动的表格与滚动快讯外无裁切。",
       "报道页地名直达地图：稿件「地点」行命中真实省名或省会名时变为可点链接，正文下方新增「相关地区」栏（取 related.regions 与地点，去重列出省份胶囊），点地名切到全国地图并进入该省，看这一省的图层、家底与督查提示；认不出的地名保持纯文字，不做猜测。",
       "全国地图「GDP / 人口 排行」表加厚：新增「企业」（在营企业数）、「自给率」（财政收入／支出）两列，与省域行、「企业」「财政」图层同源；「综合分」旁新增「位次」列，显示省域评估名次及较上年的升降（↑／↓／—）。",
+      "派系格局屏「派系动态纪要」每条挂「看报道」入口：合流／跨派／回响／剧情收尾条目按新闻稿 eventKey 回查对应报道，点开直达新闻中心报道页；未编发稿件的条目（联名、角力等）不显示入口。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -98431,7 +98432,9 @@ var HX_GD = (function () {
       ".fac-lab.rival{background:#F7E6E2;color:#9C3B2E}",
       ".fac-log{font-size:12.5px;line-height:1.8;color:#2B3542}",
       ".fac-log div{padding:2px 0;border-bottom:1px dashed #F0EADB}",
-      ".fac-log div:last-child{border-bottom:0}"
+      ".fac-log div:last-child{border-bottom:0}",
+      ".fac-log .fac-log-link{all:unset;cursor:pointer;margin-left:6px;font-size:11.5px;color:var(--seal,#8C3A2B);border-bottom:1px dashed var(--seal,#8C3A2B)}",
+      ".fac-log .fac-log-link:hover{color:#B03A2E}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(s);
   }
@@ -98488,7 +98491,9 @@ var HX_GD = (function () {
     }).join("");
     var logs = (G.factionLedger || []).slice(-12).reverse().map(function (L) {
       var t = (L.y !== undefined) ? ((typeof root.absYearOf === "function" ? root.absYearOf(L.y) : L.y) + " 年 " + fin(L.m, 1) + " 月") : "";
-      return '<div><span style="color:var(--ink-3,#7A7466)">' + esc(t) + '</span> · <b>' + esc(L.act || "动态") + '</b> · ' + esc(L.text || "") + '</div>';
+      var aid = articleOf(G, L);
+      var link = aid ? '<button class="fac-log-link" onclick="HX.factions.openNews(\'' + esc(aid) + '\')">看报道</button>' : "";
+      return '<div><span style="color:var(--ink-3,#7A7466)">' + esc(t) + '</span> · <b>' + esc(L.act || "动态") + '</b> · ' + esc(L.text || "") + link + '</div>';
     }).join("") || '<div class="fac-log"><div>暂无派系动态记录。</div></div>';
     return '<div class="screen"><div class="screen-in">' + top
       + '<div class="screen-body"><div class="fac-wrap">'
@@ -98497,6 +98502,36 @@ var HX_GD = (function () {
       + '<div class="fac-box"><h3>派系动态纪要</h3><div class="fac-log">' + logs + '</div></div>'
       + '<div class="stat-help" style="margin-top:10px">实力按在册干部人数计；对在施政策的态度只统计实施中或调整中的政策；信任取自你与本派在册成员的关系均值。合流指数 ≥ 0.55 且两派合计占在册干部 35% 以上时，年度结算会记一笔「合流」并写进年报与风闻。</div>'
       + '</div></div></div></div>';
+  }
+
+  /* 派系纪要 → 对应新闻稿：按 news.js 编发派系动态稿时的 eventKey 口径回查，找不到稿就不给入口 */
+  function articleOf(G, L) {
+    try {
+      if (!L) return "";
+      var act = String(L.act || ""), res = String(L.res || "");
+      var kind = act === "合流" ? "merge" : (act === "跨派" ? "cross" : (act === "回响" ? "echo" : ((act === "剧情" && res === "st3") ? "story" : "")));
+      if (!kind) return "";
+      var y = fin(L.y, 0), a = String(L.a || ""), b = String(L.b || "");
+      var want = kind === "story" ? ("fac:story:" + a + ":" + y)
+        : (kind === "merge" ? ("fac:merge:" + a + ":" + b + ":" + y)
+          : (kind === "echo" ? ("fac:echo:" + a + ":" + b + ":" + y) : ("fac:cross:" + a + ":" + b + ":" + y)));
+      var items = (G && G.news && G.news.items) || [];
+      for (var i = items.length - 1; i >= 0; i--) {
+        var it = items[i];
+        if (it && it.eventKey === want) return it.id;
+      }
+    } catch (e) { }
+    return "";
+  }
+  function openNews(id) {
+    var G = root.G; if (!G || !id) return;
+    if (root.HX && root.HX.news && root.HX.news.openArticle) {
+      G.screen = "news";
+      root.HX.news.openArticle(id);
+      return;
+    }
+    G.screen = "news";
+    if (typeof root.render === "function") root.render();
   }
 
   function open() {
@@ -98517,7 +98552,7 @@ var HX_GD = (function () {
 
   HX.factions = {
     stats: stats, alliances: alliances, tick: tick, maybeEvent: maybeEvent, maybeStory: maybeStory, maybeCross: maybeCross, maybeEcho: maybeEcho, storyState: storyState, _storySeriesName: storySeriesName,
-    screenHtml: screenHtml, open: open, navHint: navHint,
+    screenHtml: screenHtml, open: open, navHint: navHint, openNews: openNews, _articleOf: articleOf,
     PLATFORM: PLATFORM, BASE: BASE, _labelOf: labelOf, STORY: STORY, registerStory: registerStory
   };
   registerStory();
