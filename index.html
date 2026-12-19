@@ -44137,6 +44137,7 @@ var PATCHNOTES=[
       "新闻督办台账（新闻→玩法联动）：重要报道（重要度≥3、非次稿）可在正文页列入督办；新闻中心顶部显示督办台账，可「批转核查」（耗 4 精力，自动编发一篇同事件回应稿并挂进原稿的后续发展）或「标记办结」，状态分待批转／已回应／已办结，随新闻存档。重要度 4 以上的重大报道会自动列入督办（最多 3 项自动条目，标「重大报道自动列入」）；已回应的督办事项标记办结时给少量口碑与信任（每项一次）。",
       "督办 → 专项督查闭环（新闻→政策→省域联动）：督办台账内可「转专项督查」（耗 6 精力），按报道主题识别督查重点（生态环境／平安建设／民生保障／财政质量／经济活力／治理压力）并定位报道涉及省域，对相关省份的对应评估维度做一次真实修正（+3／-3／+2，封顶 0–100），同时编发「专项督查组进驻」稿并挂进原稿后续发展；督查中事项两个月后由月度钩子自动发出「专项督查通报」（整改完成率 70%–94%，按主题衔接在施政策写入正文）并办结，给口碑、信任、政绩与能力奖励（每项一次），也可提前手工办结；报道页与督办台账均显示督查中状态、督查重点、涉及地区与督查稿／通报入口。",
       "督查通报 → 政策衔接：督查中／已办结的督办事项若命中在施的相关政策，原稿、督查稿与督查通报页显示「政策衔接：政策名（阶段）」，职级与条件具备时可直接「提出政策调整建议」（复用政策屏同一套 `canOp/uiAct` 权限与执行率门槛，采纳后政策转入调整并记入政策台账）；回应稿／督查稿／督查通报页另显示「督办关联」栏（督办状态、查看原稿、督查重点与涉及地区）。",
+      "督办台账年度统计：每年年结时把本年列入数、转专项督查数、办结数、在办数写进年度报告（如「督办台账：本年列入 3 项、转专项督查 1 项、办结 2 项，在办 1 项。」），无记录年份不输出；列入／督查／办结年份随督办事项存档。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -95332,7 +95333,7 @@ var HX_GD = (function () {
     N.watch.unshift({
       id: "w" + (++N.watchSeq), newsId: id, eventKey: it.eventKey || "",
       title: it.title, cat: it.cat, year: fin(it.year, 0), month: fin(it.month, 1),
-      status: "open", reply: "", replyNewsId: ""
+      status: "open", reply: "", replyNewsId: "", byYear: fin(G.year, 0)
     });
     if (N.watch.length > 12) N.watch.length = 12;
     return { ok: true, msg: "已列入督办台账" };
@@ -95381,6 +95382,7 @@ var HX_GD = (function () {
     if (w.status === "closed") return { ok: false, msg: "该事项已办结" };
     var was = w.status;
     w.status = "closed";
+    if (!w.closedYear) w.closedYear = fin(G.year, 0);
     /* 已回应或已督查再办结：督办闭环落地，给一点口碑与信任（每项只记一次） */
     if ((was === "replied" || was === "inspected") && !w.rewarded) rewardWatch(G, w);
     return { ok: true, msg: "已标记办结" };
@@ -95461,6 +95463,7 @@ var HX_GD = (function () {
     w.inspectDim = dim.k; w.inspectDimName = dim.d;
     w.inspectRegion = hitNames.join("、");
     w.inspectDue = ymOf(G) + 2;
+    w.inspectYear = fin(G.year, 0);
     var pol = activePolicyFor(G, dim.tpl);
     var short = String(w.title || "").length > 20 ? w.title.slice(0, 20) + "…" : w.title;
     var regTxt = hitNames.length ? hitNames.join("、") : "相关地区";
@@ -95546,6 +95549,7 @@ var HX_GD = (function () {
       w.followDone = true;
       w.followNewsId = art ? art.id : "";
       w.status = "closed";
+      w.closedYear = fin(year, fin(G.year, 0));
       linkFollow(G, w, art);
       rewardWatch(G, w);
       done++;
@@ -95581,6 +95585,29 @@ var HX_GD = (function () {
     if (typeof root.render === "function") root.render();
   }
 
+  /* 年度年报用：督办台账这一年办了多少事（写入 reports，供年度报告与考核材料引用） */
+  function watchYearNote(G, year) {
+    try {
+      var N = G && G.news;
+      if (!N || !N.watch || !N.watch.length) return "";
+      var listed = 0, closed = 0, insp = 0, open = 0, cur = fin(G.year, 0);
+      N.watch.forEach(function (w) {
+        if (!w) return;
+        if (fin(w.byYear, fin(w.year, -1)) === year) listed++;
+        if (fin(w.inspectYear, -1) === year) insp++;
+        if (w.status === "closed" && fin(w.closedYear, w.rewarded ? fin(w.year, -1) : -1) === year) closed++;
+        if (w.status !== "closed") open++;
+      });
+      var curOpen = year === cur ? open : 0;
+      if (!listed && !closed && !insp && !curOpen) return "";
+      var txt = "督办台账：本年列入 " + listed + " 项";
+      if (insp) txt += "、转专项督查 " + insp + " 项";
+      txt += "、办结 " + closed + " 项";
+      if (curOpen) txt += "，在办 " + curOpen + " 项";
+      return txt + "。";
+    } catch (e) { return ""; }
+  }
+
   function tick(G, reports) {
     var N = ensure(G); if (!N) return;
     var year = fin(G.year, 0);
@@ -95604,7 +95631,11 @@ var HX_GD = (function () {
     } catch (e) {
       N.lastYear = year;
     } finally { N._ticking = false; }
-    if (reports && reports.push) reports.push("新闻中心本年编发 " + N.items.filter(function (x) { return x.year === year; }).length + " 条稿件。");
+    if (reports && reports.push) {
+      reports.push("新闻中心本年编发 " + N.items.filter(function (x) { return x.year === year; }).length + " 条稿件。");
+      var yn = watchYearNote(G, year);
+      if (yn) reports.push(yn);
+    }
   }
 
   /* ---------- 界面 ---------- */
@@ -95902,6 +95933,7 @@ var HX_GD = (function () {
     watch: watch, replyWatch: replyWatch, closeWatch: closeWatch, inspectWatch: inspectWatch,
     uiWatch: uiWatch, uiReplyWatch: uiReplyWatch, uiCloseWatch: uiCloseWatch, uiInspectWatch: uiInspectWatch,
     _tickInspect: tickInspect, _watchDimOf: watchDimOf, _policyLink: policyLinkHtml,
+    yearNote: watchYearNote,
     _watchOf: watchOf, _watchStatus: watchStatusTxt,
     screenHtml: screenHtml, openArticle: openArticle, back: back, setTab: setTab,
     _outlets: outlets, _CAT_NAME: CAT_NAME

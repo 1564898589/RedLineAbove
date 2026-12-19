@@ -567,7 +567,7 @@
     N.watch.unshift({
       id: "w" + (++N.watchSeq), newsId: id, eventKey: it.eventKey || "",
       title: it.title, cat: it.cat, year: fin(it.year, 0), month: fin(it.month, 1),
-      status: "open", reply: "", replyNewsId: ""
+      status: "open", reply: "", replyNewsId: "", byYear: fin(G.year, 0)
     });
     if (N.watch.length > 12) N.watch.length = 12;
     return { ok: true, msg: "已列入督办台账" };
@@ -616,6 +616,7 @@
     if (w.status === "closed") return { ok: false, msg: "该事项已办结" };
     var was = w.status;
     w.status = "closed";
+    if (!w.closedYear) w.closedYear = fin(G.year, 0);
     /* 已回应或已督查再办结：督办闭环落地，给一点口碑与信任（每项只记一次） */
     if ((was === "replied" || was === "inspected") && !w.rewarded) rewardWatch(G, w);
     return { ok: true, msg: "已标记办结" };
@@ -696,6 +697,7 @@
     w.inspectDim = dim.k; w.inspectDimName = dim.d;
     w.inspectRegion = hitNames.join("、");
     w.inspectDue = ymOf(G) + 2;
+    w.inspectYear = fin(G.year, 0);
     var pol = activePolicyFor(G, dim.tpl);
     var short = String(w.title || "").length > 20 ? w.title.slice(0, 20) + "…" : w.title;
     var regTxt = hitNames.length ? hitNames.join("、") : "相关地区";
@@ -781,6 +783,7 @@
       w.followDone = true;
       w.followNewsId = art ? art.id : "";
       w.status = "closed";
+      w.closedYear = fin(year, fin(G.year, 0));
       linkFollow(G, w, art);
       rewardWatch(G, w);
       done++;
@@ -816,6 +819,29 @@
     if (typeof root.render === "function") root.render();
   }
 
+  /* 年度年报用：督办台账这一年办了多少事（写入 reports，供年度报告与考核材料引用） */
+  function watchYearNote(G, year) {
+    try {
+      var N = G && G.news;
+      if (!N || !N.watch || !N.watch.length) return "";
+      var listed = 0, closed = 0, insp = 0, open = 0, cur = fin(G.year, 0);
+      N.watch.forEach(function (w) {
+        if (!w) return;
+        if (fin(w.byYear, fin(w.year, -1)) === year) listed++;
+        if (fin(w.inspectYear, -1) === year) insp++;
+        if (w.status === "closed" && fin(w.closedYear, w.rewarded ? fin(w.year, -1) : -1) === year) closed++;
+        if (w.status !== "closed") open++;
+      });
+      var curOpen = year === cur ? open : 0;
+      if (!listed && !closed && !insp && !curOpen) return "";
+      var txt = "督办台账：本年列入 " + listed + " 项";
+      if (insp) txt += "、转专项督查 " + insp + " 项";
+      txt += "、办结 " + closed + " 项";
+      if (curOpen) txt += "，在办 " + curOpen + " 项";
+      return txt + "。";
+    } catch (e) { return ""; }
+  }
+
   function tick(G, reports) {
     var N = ensure(G); if (!N) return;
     var year = fin(G.year, 0);
@@ -839,7 +865,11 @@
     } catch (e) {
       N.lastYear = year;
     } finally { N._ticking = false; }
-    if (reports && reports.push) reports.push("新闻中心本年编发 " + N.items.filter(function (x) { return x.year === year; }).length + " 条稿件。");
+    if (reports && reports.push) {
+      reports.push("新闻中心本年编发 " + N.items.filter(function (x) { return x.year === year; }).length + " 条稿件。");
+      var yn = watchYearNote(G, year);
+      if (yn) reports.push(yn);
+    }
   }
 
   /* ---------- 界面 ---------- */
@@ -1137,6 +1167,7 @@
     watch: watch, replyWatch: replyWatch, closeWatch: closeWatch, inspectWatch: inspectWatch,
     uiWatch: uiWatch, uiReplyWatch: uiReplyWatch, uiCloseWatch: uiCloseWatch, uiInspectWatch: uiInspectWatch,
     _tickInspect: tickInspect, _watchDimOf: watchDimOf, _policyLink: policyLinkHtml,
+    yearNote: watchYearNote,
     _watchOf: watchOf, _watchStatus: watchStatusTxt,
     screenHtml: screenHtml, openArticle: openArticle, back: back, setTab: setTab,
     _outlets: outlets, _CAT_NAME: CAT_NAME
