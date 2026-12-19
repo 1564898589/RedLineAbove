@@ -44166,6 +44166,7 @@ var PATCHNOTES=[
       "地图新增第 15 个图层「平安」：读省域年度评估的平安建设评分（dims.safety），按 ≥68／58–67／48–57／38–47／<38 五档着色，悬停读数、图层图例与说明文字同步显示；无评估数据时标「暂无年度评估数据」。",
       "移动端适配修补：窄屏（≤640px）横幅字幕改为上下两行排布，标题与副标题不再挤在一行；窄屏（≤720px）地图隐藏「全国总览」小胶囊，避免遮挡图层图例。",
       "督办台账支持展开全部与预计通报时间：台账超过 6 项时底部出现「展开其余 N 项／收起」按钮（展开后最多列 12 项）；督查中事项的「待通报」改为「预计 Y 年 M 月通报」（按 inspectDue 换算）。",
+      "运行指挥中心新增「派系格局」与「专项督查」两张速览卡：派系格局显示五派占比条、合流／角力对数并可跳转派系屏；专项督查显示督办台账总数、在查／已通报／待批转计数与在查事项（点事项直达督查稿，可跳地图督查图层）；同时修复指挥中心「最新快讯」点标题只设阅读视图不切屏的问题。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -94714,10 +94715,46 @@ var HX_GD = (function () {
     }).join("") || '<div class="stat-help">当前没有在办工程。可在「全国地图」与「政务运行」中推动建设项目。</div>';
 
     var newsHtml = (N && N.items && N.items.length) ? N.items.slice(0, 6).map(function (x) {
-      return '<div><a onclick="HX.news.openArticle(\'' + esc(x.id) + '\')">' + esc(x.title) + '</a> <span class="stat-help">· ' + esc((HX.news._CAT_NAME && HX.news._CAT_NAME[x.cat]) || x.cat) + '</span></div>';
+      return '<div><a onclick="G.screen=\'news\';HX.news.openArticle(\'' + esc(x.id) + '\')">' + esc(x.title) + '</a> <span class="stat-help">· ' + esc((HX.news._CAT_NAME && HX.news._CAT_NAME[x.cat]) || x.cat) + '</span></div>';
     }).join("") : '<div class="stat-help">尚无新闻稿件，推进一年后自动编发。</div>';
 
     var mig = (H && H.lastMig && H.lastMig.year) ? (H.lastMig.year + " 年净流入居前：" + (H.lastMig.gain.map(function (x) { return x.name + " +" + x.n + " 万"; }).join("、") || "—")) : "推进一年后生成人口流动数据";
+
+    /* 派系格局速览：只读 HX.factions.stats / alliances，与派系屏同一口径 */
+    var facHtml = "";
+    try {
+      var FX = root.HX && root.HX.factions;
+      if (FX && FX.stats) {
+        var fst = FX.stats(G), fal = FX.alliances ? FX.alliances(G, fst) : [];
+        var mN = 0, rN = 0;
+        fal.forEach(function (x) { if (x && x.label === "合流") mN++; else if (x && x.label === "角力") rN++; });
+        var fb = (fst.list || []).slice(0, 5).map(function (r) {
+          var sh = Math.round(fin(r.share, 0) * 100);
+          var col = (FX.PLATFORM && FX.PLATFORM[r.home || r.k] && FX.PLATFORM[r.home || r.k].color) || "#8C3A2B";
+          return '<div class="cmd-row"><span class="nm" style="width:64px">' + esc(r.n || r.k) + '</span><div class="bar"><i style="width:' + clamp(sh, 0, 100) + '%;background:' + col + '"></i></div><span class="vv">' + sh + '%</span></div>';
+        }).join("");
+        facHtml = '<div class="cmd-card"><h3>派系格局 <em>在册 ' + fst.total + ' 人</em></h3>' + (fb || '<div class="stat-help">尚未形成派系分布。</div>')
+          + '<div class="cmd-tags" style="margin-top:8px"><span class="cmd-tag">合流 ' + mN + ' 对</span><span class="cmd-tag">角力 ' + rN + ' 对</span></div>'
+          + '<div style="display:flex;gap:14px;margin-top:10px"><button class="cmd-link" onclick="openScreen(\'factions\')">查看派系格局 →</button></div></div>';
+      }
+    } catch (eFac) { }
+
+    /* 专项督查速览：读 G.news.watch，与地图督查图层同一口径 */
+    var watchHtml = "";
+    try {
+      var ws = ((G.news && G.news.watch) || []);
+      var wIns = ws.filter(function (w) { return w && w.inspected && w.status === "inspected"; });
+      var wDone = ws.filter(function (w) { return w && w.inspected && w.status !== "inspected"; });
+      var wOpen = ws.filter(function (w) { return w && w.status === "open"; });
+      var wRows = wIns.slice(0, 3).map(function (w) {
+        var nid = w.inspectNewsId || w.newsId || "";
+        return '<div><a onclick="G.screen=\'news\';HX.news.openArticle(\'' + esc(nid) + '\')">' + esc(w.title || "督办事项") + '</a> <span class="stat-help">· ' + esc(w.inspectDimName || "专项督查") + (w.inspectRegion ? " · " + esc(w.inspectRegion) : "") + '</span></div>';
+      }).join("");
+      watchHtml = '<div class="cmd-card"><h3>专项督查 <em>督办台账 ' + ws.length + ' 项</em></h3>'
+        + '<div class="cmd-tags"><span class="cmd-tag">在查 ' + wIns.length + ' 项</span><span class="cmd-tag">已通报 ' + wDone.length + ' 项</span><span class="cmd-tag">待批转 ' + wOpen.length + ' 项</span></div>'
+        + '<div class="cmd-news" style="margin-top:8px">' + (wRows || '<div class="stat-help">眼下没有在查的专项督查事项。重要报道可列入督办，再转专项督查。</div>') + '</div>'
+        + '<div style="display:flex;gap:14px;margin-top:10px"><button class="cmd-link" onclick="openScreen(\'news\')">进入新闻中心 →</button><button class="cmd-link" onclick="openScreen(\'map\')">在地图上查看督查 →</button></div></div>';
+    } catch (eW) { }
 
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function" ? root.screenTop("国家运行指挥中心", esc(root.GEO_COUNTRY || "本国") + " · " + absYear() + " 年 · 实时总览", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
@@ -94747,6 +94784,7 @@ var HX_GD = (function () {
       + '<button class="cmd-link" onclick="openScreen(\'forecast\')">政策情景推演 →</button>'
       + '</div></div>'
       + '</div>'
+      + ((facHtml || watchHtml) ? ('<div class="cmd-2col">' + (facHtml || '<div class="cmd-card"><h3>派系格局</h3><div class="stat-help">派系数据尚未就绪。</div></div>') + (watchHtml || '<div class="cmd-card"><h3>专项督查</h3><div class="stat-help">新闻督办数据尚未就绪。</div></div>') + '</div>') : '')
       + '</div></div></div></div>';
   }
   HX.command = { screenHtml: screenHtml };

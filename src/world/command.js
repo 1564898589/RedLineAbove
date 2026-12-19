@@ -124,10 +124,46 @@
     }).join("") || '<div class="stat-help">当前没有在办工程。可在「全国地图」与「政务运行」中推动建设项目。</div>';
 
     var newsHtml = (N && N.items && N.items.length) ? N.items.slice(0, 6).map(function (x) {
-      return '<div><a onclick="HX.news.openArticle(\'' + esc(x.id) + '\')">' + esc(x.title) + '</a> <span class="stat-help">· ' + esc((HX.news._CAT_NAME && HX.news._CAT_NAME[x.cat]) || x.cat) + '</span></div>';
+      return '<div><a onclick="G.screen=\'news\';HX.news.openArticle(\'' + esc(x.id) + '\')">' + esc(x.title) + '</a> <span class="stat-help">· ' + esc((HX.news._CAT_NAME && HX.news._CAT_NAME[x.cat]) || x.cat) + '</span></div>';
     }).join("") : '<div class="stat-help">尚无新闻稿件，推进一年后自动编发。</div>';
 
     var mig = (H && H.lastMig && H.lastMig.year) ? (H.lastMig.year + " 年净流入居前：" + (H.lastMig.gain.map(function (x) { return x.name + " +" + x.n + " 万"; }).join("、") || "—")) : "推进一年后生成人口流动数据";
+
+    /* 派系格局速览：只读 HX.factions.stats / alliances，与派系屏同一口径 */
+    var facHtml = "";
+    try {
+      var FX = root.HX && root.HX.factions;
+      if (FX && FX.stats) {
+        var fst = FX.stats(G), fal = FX.alliances ? FX.alliances(G, fst) : [];
+        var mN = 0, rN = 0;
+        fal.forEach(function (x) { if (x && x.label === "合流") mN++; else if (x && x.label === "角力") rN++; });
+        var fb = (fst.list || []).slice(0, 5).map(function (r) {
+          var sh = Math.round(fin(r.share, 0) * 100);
+          var col = (FX.PLATFORM && FX.PLATFORM[r.home || r.k] && FX.PLATFORM[r.home || r.k].color) || "#8C3A2B";
+          return '<div class="cmd-row"><span class="nm" style="width:64px">' + esc(r.n || r.k) + '</span><div class="bar"><i style="width:' + clamp(sh, 0, 100) + '%;background:' + col + '"></i></div><span class="vv">' + sh + '%</span></div>';
+        }).join("");
+        facHtml = '<div class="cmd-card"><h3>派系格局 <em>在册 ' + fst.total + ' 人</em></h3>' + (fb || '<div class="stat-help">尚未形成派系分布。</div>')
+          + '<div class="cmd-tags" style="margin-top:8px"><span class="cmd-tag">合流 ' + mN + ' 对</span><span class="cmd-tag">角力 ' + rN + ' 对</span></div>'
+          + '<div style="display:flex;gap:14px;margin-top:10px"><button class="cmd-link" onclick="openScreen(\'factions\')">查看派系格局 →</button></div></div>';
+      }
+    } catch (eFac) { }
+
+    /* 专项督查速览：读 G.news.watch，与地图督查图层同一口径 */
+    var watchHtml = "";
+    try {
+      var ws = ((G.news && G.news.watch) || []);
+      var wIns = ws.filter(function (w) { return w && w.inspected && w.status === "inspected"; });
+      var wDone = ws.filter(function (w) { return w && w.inspected && w.status !== "inspected"; });
+      var wOpen = ws.filter(function (w) { return w && w.status === "open"; });
+      var wRows = wIns.slice(0, 3).map(function (w) {
+        var nid = w.inspectNewsId || w.newsId || "";
+        return '<div><a onclick="G.screen=\'news\';HX.news.openArticle(\'' + esc(nid) + '\')">' + esc(w.title || "督办事项") + '</a> <span class="stat-help">· ' + esc(w.inspectDimName || "专项督查") + (w.inspectRegion ? " · " + esc(w.inspectRegion) : "") + '</span></div>';
+      }).join("");
+      watchHtml = '<div class="cmd-card"><h3>专项督查 <em>督办台账 ' + ws.length + ' 项</em></h3>'
+        + '<div class="cmd-tags"><span class="cmd-tag">在查 ' + wIns.length + ' 项</span><span class="cmd-tag">已通报 ' + wDone.length + ' 项</span><span class="cmd-tag">待批转 ' + wOpen.length + ' 项</span></div>'
+        + '<div class="cmd-news" style="margin-top:8px">' + (wRows || '<div class="stat-help">眼下没有在查的专项督查事项。重要报道可列入督办，再转专项督查。</div>') + '</div>'
+        + '<div style="display:flex;gap:14px;margin-top:10px"><button class="cmd-link" onclick="openScreen(\'news\')">进入新闻中心 →</button><button class="cmd-link" onclick="openScreen(\'map\')">在地图上查看督查 →</button></div></div>';
+    } catch (eW) { }
 
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function" ? root.screenTop("国家运行指挥中心", esc(root.GEO_COUNTRY || "本国") + " · " + absYear() + " 年 · 实时总览", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
@@ -157,6 +193,7 @@
       + '<button class="cmd-link" onclick="openScreen(\'forecast\')">政策情景推演 →</button>'
       + '</div></div>'
       + '</div>'
+      + ((facHtml || watchHtml) ? ('<div class="cmd-2col">' + (facHtml || '<div class="cmd-card"><h3>派系格局</h3><div class="stat-help">派系数据尚未就绪。</div></div>') + (watchHtml || '<div class="cmd-card"><h3>专项督查</h3><div class="stat-help">新闻督办数据尚未就绪。</div></div>') + '</div>') : '')
       + '</div></div></div></div>';
   }
   HX.command = { screenHtml: screenHtml };
