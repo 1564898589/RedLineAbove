@@ -930,6 +930,9 @@
       ".nws-wbtn.ghost{background:#fff;color:var(--ink-2,#4A5666);border-color:var(--line,#D8CFBB)}",
       ".nws-wst{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;margin-right:6px;background:#EDE7D8;color:#5A5445}",
       ".nws-wst.open{background:#F6E4E1;color:#B03A2E}.nws-wst.replied{background:#E7EEF6;color:#2E4A6B}.nws-wst.closed{background:#E5F0EA;color:#2F6B52}.nws-wst.inspected{background:#F4EFE2;color:#8A6A2F}",
+      ".nws-search{display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap}",
+      ".nws-q{flex:1;max-width:320px;padding:6px 10px;border:1px solid var(--line,#D8CFBB);border-radius:8px;font-size:13px;background:#fff;color:var(--ink,#27384B)}",
+      ".nws-q:focus{outline:none;border-color:var(--seal,#8C3A2B)}",
       ".nws-wbox{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:12px;overflow:hidden;margin-bottom:12px}",
       ".nws-whead{display:flex;align-items:baseline;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line-2,#EDE7D8);font-size:13px;color:var(--ink,#27384B)}",
       ".nws-wrow{display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line-2,#EDE7D8);flex-wrap:wrap}",
@@ -1118,6 +1121,19 @@
       + '<div class="nws-wlist">' + rows + '</div></div>';
   }
 
+  /* 新闻中心搜索：标题 / 副题 / 正文 / 地点，忽略大小写，最多列 60 条 */
+  function searchHtml(G, N, q) {
+    var k = String(q || "").toLowerCase();
+    var list = (N.items || []).filter(function (x) {
+      if (!x) return false;
+      var txt = [x.title, x.sub, (x.body || []).join(" "), x.place].join(" ").toLowerCase();
+      return txt.indexOf(k) >= 0;
+    }).slice(0, 60);
+    if (!list.length) return '<div class="nws-list"><div style="padding:16px;color:var(--ink-3,#7A7466);font-size:13px">没有找到包含「' + esc(q) + '」的稿件。</div></div>';
+    return '<div class="nws-year">搜索「' + esc(q) + '」<span style="font-weight:400;font-size:12px;color:var(--ink-3,#7A7466)"> · 共 ' + list.length + ' 条</span></div>'
+      + '<div class="nws-list">' + list.map(rowHtml).join("") + '</div>';
+  }
+
   function screenHtml() {
     var G = root.G;
     if (!G) return "";
@@ -1135,21 +1151,35 @@
       N.view = null;
     }
     var tab = N.tab || "home";
+    var q = String(N.q || "").trim();
     var ticker = (N.items || []).filter(function (x) { return x.ticker || x.importance >= 2; }).slice(0, 6);
     if (!ticker.length) ticker = (N.items || []).slice(0, 5);
     var tickHtml = ticker.length ? '<div class="nws-ticker"><b>滚动快讯</b>' + ticker.map(function (x) {
       return '<span onclick="HX.news.openArticle(\'' + esc(x.id) + '\')">' + esc(dateTxt(x)) + ' · ' + esc(x.title) + '</span>';
     }).join("") + '</div>' : "";
     var tabs = TABS.map(function (t) {
-      return '<button class="nws-tab' + (tab === t[0] ? " on" : "") + '" onclick="HX.news.setTab(\'' + t[0] + '\')">' + esc(t[1]) + '</button>';
+      return '<button class="nws-tab' + (!q && tab === t[0] ? " on" : "") + '" onclick="HX.news.setTab(\'' + t[0] + '\')">' + esc(t[1]) + '</button>';
     }).join("");
-    var body = listByTab(G, N, tab);
+    var searchBar = '<div class="nws-search"><input id="nws-q" class="nws-q" placeholder="搜标题 / 正文 / 地点" value="' + esc(q) + '" onkeydown="if(event.key===\'Enter\'){HX.news.setQuery(this.value);}">'
+      + '<button class="nws-wbtn" onclick="HX.news.setQuery(document.getElementById(\'nws-q\').value)">搜索</button>'
+      + (q ? '<button class="nws-wbtn ghost" onclick="HX.news.setQuery(\'\')">清除</button>' : "")
+      + '</div>';
+    var body = q ? searchHtml(G, N, q) : listByTab(G, N, tab);
     var total = (N.items || []).length;
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function" ? root.screenTop("新闻中心", "中枢通讯 · 今日 " + absY(G.year) + " 年 " + fin(G.month, 1) + " 月 · 累计 " + total + " 条", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
-      + '<div class="screen-body"><div class="nws-wrap">' + tickHtml + watchListHtml(G, N) + '<div class="nws-tabs">' + tabs + '</div>' + body
+      + '<div class="screen-body"><div class="nws-wrap">' + tickHtml + watchListHtml(G, N) + searchBar + '<div class="nws-tabs">' + tabs + '</div>' + body
       + '<div class="stat-help" style="margin-top:12px">所有稿件均由游戏内真实状态生成：经济、财政、企业、政策台账、年度公报与涉外事件；同一事件的不同媒体视角共用同一组事实。</div>'
       + '</div></div></div></div>';
+  }
+
+  function setQuery(q) {
+    var G = root.G; if (!G) return;
+    var N = ensure(G);
+    N.q = String(q === undefined || q === null ? "" : q).trim();
+    N.view = null;
+    if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
+    if (typeof root.render === "function") root.render();
   }
 
   function openArticle(id) {
@@ -1167,7 +1197,7 @@
   }
   function setTab(t) {
     var G = root.G; if (!G) return;
-    var N = ensure(G); N.tab = t; N.view = null;
+    var N = ensure(G); N.tab = t; N.view = null; N.q = "";
     if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
     if (typeof root.render === "function") root.render();
   }
@@ -1179,7 +1209,7 @@
     _tickInspect: tickInspect, _watchDimOf: watchDimOf, _policyLink: policyLinkHtml,
     yearNote: watchYearNote,
     _watchOf: watchOf, _watchStatus: watchStatusTxt,
-    screenHtml: screenHtml, openArticle: openArticle, back: back, setTab: setTab,
+    screenHtml: screenHtml, openArticle: openArticle, back: back, setTab: setTab, setQuery: setQuery, _search: searchHtml,
     _outlets: outlets, _CAT_NAME: CAT_NAME
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
