@@ -34484,7 +34484,7 @@ function attendeeStance(attId,optIdx){
      但条款只是把反对变贵，不是把反对变没 —— 见 charterStanceShift。 */
   s+=charterStanceShift(n);
   /* 第六股力量：本派近四个月的季度动作在对题会议上的党鞭位移（抬人/递保/
-     弃车/要表态），让派系台账真正改得动票 —— 见 factionWhipShift。 */
+     弃车/要表态/联名/跨派联动/跨派回响），让派系台账真正改得动票 —— 见 factionWhipShift。 */
   s+=factionWhipShift(n,ag,opt);
   var th=(BAL.meetStanceTh!==undefined?BAL.meetStanceTh:0.16);
   if(s>=th)return "support";
@@ -44194,6 +44194,7 @@ var PATCHNOTES=[
       "全国地图「GDP / 人口 排行」表加厚：新增「企业」（在营企业数）、「自给率」（财政收入／支出）两列，与省域行、「企业」「财政」图层同源；「综合分」旁新增「位次」列，显示省域评估名次及较上年的升降（↑／↓／—）。",
       "派系格局屏「派系动态纪要」每条挂「看报道」入口：合流／跨派／回响／剧情收尾条目按新闻稿 eventKey 回查对应报道，点开直达新闻中心报道页；未编发稿件的条目（联名、角力等）不显示入口。",
       "地图悬停读数与「位次」口径对齐：标题右侧改显省级综合评估位次（与「辖区排名」屏、全国排行表「位次」列同源），带较上年的升降箭头，悬停说明含综合分与 GDP／人口全国名次；读数区补「GDP 位次」「人口位次」两格共六格；无评估行时回退显示 GDP 全国名次；同步修正 390px 移动端读数面板过窄导致的标题折行。",
+      "派系取舍影响会议表决：近四个月里「跨派联动」「跨派回响」的收尾结果接入会议党鞭——你顺着两派的意思（+0.10）或把界限划清（−0.10）会让这两派在调子同向的议题上更愿意帮腔或往后撤，只让两派办这一件为 +0.04；逐人表态里会点名是哪一笔派系动态在起作用；同时修正「联名」分支读取派系调子时取错字段（原读不到调子，保守派方向算反）。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -72360,7 +72361,8 @@ function hxSchemeRateTxt(power,n){
      这一项的权重，方向仍严格锚定 agendaAffinity（不会凭空翻面）；
    · factionWhipShift：近四个月本派的季度动作，在对题的会议上产生有界的
      "党鞭"位移 —— 抬人/递保/弃车看议题是否点到当事人，要表态则按本派
-     路线放大抱团；
+     路线放大抱团；「联名」「跨派联动」「跨派回响」的取舍按本派调子同向
+     加减（接过/顺着 +0.10，只谈条件/只办一件 +0.04，回绝/划清 −0.06/−0.10）；
    · hxSeatFactionWord：本派近期动员过、且你的立场与该派关切同向时，
      他在晋升考察里替你说话的分量多一分，反向则压你。
    全部只读既有 G 字段（factionLedger / politicalAxis / hxNpcGoals），
@@ -72405,7 +72407,9 @@ function hxWhipRead(n,ag,opt){
     for(var i=0;i<G.factionLedger.length;i++){
       var L=G.factionLedger[i];
       var isBloc=(L.act==="联名"&&(L.a===f||L.b===f));
-      if(L.f!==f&&!isBloc)continue;
+      /* 跨派联动 / 跨派回响：条目只有 a/b 两派，没有 f —— 两派的人都要认这一笔 */
+      var isPair=((L.act==="跨派"||L.act==="回响")&&(L.a===f||L.b===f));
+      if(L.f!==f&&!isBloc&&!isPair)continue;
       if(typeof L.m!=="number"||now-(L.y*12+L.m)>4)continue;
       var namesTarget=L.t&&ag.subject&&ag.subject.indexOf(L.t)>=0;
       var add=0,tier=0;
@@ -72425,18 +72429,27 @@ function hxWhipRead(n,ag,opt){
         else if(L.act==="弃车")add=0.05*toneSign;
       }else if(L.act==="联名"&&(L.a===f||L.b===f)&&toneSign!==0){
         /* 两派联名：你接过（accept）→ 与本派调子同向的题他们更愿意帮腔；
-           只谈条件（terms）→ 轻微；当面回绝（decline）→ 反向一点。 */
+           只谈条件（terms）→ 轻微；当面回绝（decline）→ 反向一点。
+           调子取 FACTIONS[f].tone（派系自有口径）；PLATFORM 上没有 tone，回落到 0。 */
         var pf=(window.HX&&HX.factions&&HX.factions.PLATFORM)?HX.factions.PLATFORM[f]:null;
         if(pf){
-          var align=((fin(pf.tone,0)>=0)?1:-1)*toneSign;
+          var align=((facTone>=0)?1:-1)*toneSign;
           var credit=L.res==="accept"?0.10:(L.res==="terms"?0.04:(L.res==="decline"?-0.06:0));
           add=credit*align;
           if(add)tier=4;
         }
+      }else if(isPair&&toneSign!==0){
+        /* 跨派联动 / 回响的收尾结果：你顺着两派的意思（ally）→ 这一季在对题的题上更愿意帮腔；
+           只让两派办这一件（neutral）→ 轻微；当面划清（split）→ 往后撤一点。
+           方向与本派调子同向才加分（同 联名 的口径）。 */
+        var align2=((facTone>=0)?1:-1)*toneSign;
+        var credit2=L.res==="ally"?0.10:(L.res==="neutral"?0.04:(L.res==="split"?-0.10:0));
+        add=credit2*align2;
+        if(add)tier=5;
       }
       if(!add)continue;
       s+=add;
-      if(!best||Math.abs(add)>Math.abs(best.a))best={act:L.act,a:add,t:L.t,tier:tier};
+      if(!best||Math.abs(add)>Math.abs(best.a))best={act:L.act,a:add,t:L.t,tier:tier,res:L.res};
     }
     r.s=clamp(s,-0.22,0.22);r.hit=best;
     return r;
@@ -72460,6 +72473,13 @@ function factionWhipWhy(n,ag,opt,st){
       var d4=h.a>0?1:-1;
       if(d4>0){if(st==="oppose")return "";return "你接过他们两派的联名建议，这一题他"+(st==="swing"?"没唱反调":"跟着附和");}
       if(st==="support")return "";return "你回绝过他们两派的联名建议，这一题他"+(st==="swing"?"不想把话说死":"往后撤");
+    }
+    if(tier===5){
+      var d5=h.a>0?1:-1;
+      var nm5=(h.act==="回响")?"派系回响":"跨派联动";
+      var pre5=h.res==="ally"?("上次"+nm5+"你顺了两派的意思，"):(h.res==="split"?("上次"+nm5+"你把界限划清了，"):("上次"+nm5+"你只让两派办这一件，"));
+      if(d5>0){if(st==="oppose")return "";return pre5+"这一题他"+(st==="swing"?"没唱反调":"跟着附和");}
+      if(st==="support")return "";return pre5+"这一题他"+(st==="swing"?"不想把话说死":"往后撤");
     }
     if(!nm)return "";
     var fact=h.act==="推举"?("这一季刚抬过"+nm)
