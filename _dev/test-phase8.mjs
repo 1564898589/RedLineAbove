@@ -24,7 +24,7 @@ const STEP = (limitYear, quantum) => `(function(){
       n++;var h=G.queue[0];
       try{
         if(h.tip)closeTip();
-        else if(h.event){if(!h._done){var g=choiceGates(h.event),ci=0;for(var i=0;i<h.event.choices.length;i++){if(!g[i]){ci=i;break;}}
+        else if(h.event){if(!h._done){var g=choiceGates(h.event),ci=-1;for(var i=0;i<h.event.choices.length;i++){if(!g[i]&&!h.event.choices[i].to){ci=i;break;}}if(ci<0){for(var i=0;i<h.event.choices.length;i++){if(!g[i]){ci=i;break;}}}if(ci<0)ci=0;
           choose(ci);if(G.queue[0]===h&&h.event)choose(ci);}}
         else if(h.flow){if(h.flow.done)flowNext();else flowPick(0);}
         else if(h.yearReport)confirmYear();
