@@ -44165,6 +44165,7 @@ var PATCHNOTES=[
       "历史年表支持导出：年表屏筛选行右侧新增「导出年表」（把整份时间轴按年份导出为 Markdown 文件，含姓名／职务、时间跨度、分类统计与逐条记录，不受当前筛选影响）与「复制」（复制全文到剪贴板）。",
       "地图新增第 15 个图层「平安」：读省域年度评估的平安建设评分（dims.safety），按 ≥68／58–67／48–57／38–47／<38 五档着色，悬停读数、图层图例与说明文字同步显示；无评估数据时标「暂无年度评估数据」。",
       "移动端适配修补：窄屏（≤640px）横幅字幕改为上下两行排布，标题与副标题不再挤在一行；窄屏（≤720px）地图隐藏「全国总览」小胶囊，避免遮挡图层图例。",
+      "督办台账支持展开全部与预计通报时间：台账超过 6 项时底部出现「展开其余 N 项／收起」按钮（展开后最多列 12 项）；督查中事项的「待通报」改为「预计 Y 年 M 月通报」（按 inspectDue 换算）。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -94987,6 +94988,7 @@ var HX_GD = (function () {
     if (N.lastMonth === undefined) N.lastMonth = "";
     if (!Array.isArray(N.watch)) N.watch = [];
     if (N.watchSeq === undefined) N.watchSeq = 0;
+    if (N.watchAll === undefined) N.watchAll = false;
     return N;
   }
 
@@ -95928,6 +95930,7 @@ var HX_GD = (function () {
       ".nws-wh{font-size:13.5px;font-weight:600;line-height:1.5;color:var(--ink,#27384B);cursor:pointer;margin-top:2px}",
       ".nws-wh:hover{color:var(--seal,#8C3A2B)}",
       ".nws-wbtns{display:flex;gap:6px;flex-wrap:wrap}",
+      ".nws-wmore{padding:8px 12px;border-top:1px solid var(--line-2,#EDE7D8);display:flex;justify-content:center}",
       "@media(max-width:720px){.nws-hero{grid-template-columns:1fr}.nws-art{padding:14px 14px}.nws-art h1{font-size:21px}}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(st);
@@ -96085,7 +96088,9 @@ var HX_GD = (function () {
   function watchListHtml(G, N) {
     var ws = N.watch || [];
     if (!ws.length) return "";
-    var rows = ws.slice(0, 6).map(function (w) {
+    var showAll = !!N.watchAll;
+    var shown = showAll ? ws.slice(0, 12) : ws.slice(0, 6);
+    var rows = shown.map(function (w) {
       var btns = "";
       if (w.status === "open") {
         btns = '<button class="nws-wbtn" onclick="HX.news.uiReplyWatch(\'' + esc(w.id) + '\')">批转核查（4 精力）</button>'
@@ -96105,15 +96110,34 @@ var HX_GD = (function () {
       return '<div class="nws-wrow">'
         + '<div style="flex:1;min-width:0"><span class="nws-wst ' + esc(w.status) + '">' + esc(watchStatusTxt(w.status)) + '</span>'
         + (w.auto ? '<span class="nws-src">重大报道自动列入</span>' : "")
-        + (w.inspected ? '<span class="nws-src">督查重点：' + esc(w.inspectDimName || "") + (w.inspectRegion ? " · 涉及 " + esc(w.inspectRegion) : "") + (w.status === "inspected" ? " · 待通报" : "") + '</span>' : "")
+        + (w.inspected ? '<span class="nws-src">督查重点：' + esc(w.inspectDimName || "") + (w.inspectRegion ? " · 涉及 " + esc(w.inspectRegion) : "") + (w.status === "inspected" ? " · " + dueTxt(w) : "") + '</span>' : "")
         + '<span class="nws-src">' + esc(fin(w.year, 0) ? " · " + absY(w.year) + " 年 " + fin(w.month, 1) + " 月" : "") + '</span>'
         + '<div class="nws-wh" onclick="HX.news.openArticle(\'' + esc(w.newsId) + '\')">' + esc(w.title) + '</div></div>'
         + '<div class="nws-wbtns">' + btns + '</div></div>';
     }).join("");
     var openN = ws.filter(function (w) { return w.status === "open"; }).length;
     var inspN = ws.filter(function (w) { return w.status === "inspected"; }).length;
+    var more = "";
+    if (ws.length > 6) {
+      more = '<div class="nws-wmore"><button class="nws-wbtn ghost" onclick="HX.news.toggleWatchAll()">'
+        + (showAll ? "收起" : "展开其余 " + Math.min(12, ws.length - 6) + " 项") + '</button></div>';
+    }
     return '<div class="nws-wbox"><div class="nws-whead"><b>督办台账</b><span class="nws-src">共 ' + ws.length + ' 项 · 待批转 ' + openN + ' 项' + (inspN ? ' · 督查中 ' + inspN + ' 项' : '') + '</span></div>'
-      + '<div class="nws-wlist">' + rows + '</div></div>';
+      + '<div class="nws-wlist">' + rows + '</div>' + more + '</div>';
+  }
+  /* 督查中事项的预计通报时间：inspectDue 存的是 年*12+月 的整数序号 */
+  function dueTxt(w) {
+    var d = fin(w && w.inspectDue, 0);
+    if (!d) return "待通报";
+    var y = Math.floor((d - 1) / 12), m = ((d - 1) % 12) + 1;
+    return "预计 " + absY(y) + " 年 " + m + " 月通报";
+  }
+  function toggleWatchAll() {
+    var G = root.G; if (!G) return;
+    var N = ensure(G);
+    N.watchAll = !N.watchAll;
+    if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
+    if (typeof root.render === "function") root.render();
   }
 
   /* 新闻中心搜索：标题 / 副题 / 正文 / 地点，忽略大小写，最多列 60 条 */
@@ -96205,7 +96229,7 @@ var HX_GD = (function () {
     yearNote: watchYearNote,
     _watchOf: watchOf, _watchStatus: watchStatusTxt,
     _genFactions: genFactions,
-    screenHtml: screenHtml, openArticle: openArticle, back: back, setTab: setTab, setQuery: setQuery, _search: searchHtml,
+    screenHtml: screenHtml, openArticle: openArticle, back: back, setTab: setTab, setQuery: setQuery, toggleWatchAll: toggleWatchAll, _search: searchHtml, _dueTxt: dueTxt,
     _outlets: outlets, _CAT_NAME: CAT_NAME
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

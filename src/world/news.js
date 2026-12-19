@@ -88,6 +88,7 @@
     if (N.lastMonth === undefined) N.lastMonth = "";
     if (!Array.isArray(N.watch)) N.watch = [];
     if (N.watchSeq === undefined) N.watchSeq = 0;
+    if (N.watchAll === undefined) N.watchAll = false;
     return N;
   }
 
@@ -1029,6 +1030,7 @@
       ".nws-wh{font-size:13.5px;font-weight:600;line-height:1.5;color:var(--ink,#27384B);cursor:pointer;margin-top:2px}",
       ".nws-wh:hover{color:var(--seal,#8C3A2B)}",
       ".nws-wbtns{display:flex;gap:6px;flex-wrap:wrap}",
+      ".nws-wmore{padding:8px 12px;border-top:1px solid var(--line-2,#EDE7D8);display:flex;justify-content:center}",
       "@media(max-width:720px){.nws-hero{grid-template-columns:1fr}.nws-art{padding:14px 14px}.nws-art h1{font-size:21px}}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(st);
@@ -1186,7 +1188,9 @@
   function watchListHtml(G, N) {
     var ws = N.watch || [];
     if (!ws.length) return "";
-    var rows = ws.slice(0, 6).map(function (w) {
+    var showAll = !!N.watchAll;
+    var shown = showAll ? ws.slice(0, 12) : ws.slice(0, 6);
+    var rows = shown.map(function (w) {
       var btns = "";
       if (w.status === "open") {
         btns = '<button class="nws-wbtn" onclick="HX.news.uiReplyWatch(\'' + esc(w.id) + '\')">批转核查（4 精力）</button>'
@@ -1206,15 +1210,34 @@
       return '<div class="nws-wrow">'
         + '<div style="flex:1;min-width:0"><span class="nws-wst ' + esc(w.status) + '">' + esc(watchStatusTxt(w.status)) + '</span>'
         + (w.auto ? '<span class="nws-src">重大报道自动列入</span>' : "")
-        + (w.inspected ? '<span class="nws-src">督查重点：' + esc(w.inspectDimName || "") + (w.inspectRegion ? " · 涉及 " + esc(w.inspectRegion) : "") + (w.status === "inspected" ? " · 待通报" : "") + '</span>' : "")
+        + (w.inspected ? '<span class="nws-src">督查重点：' + esc(w.inspectDimName || "") + (w.inspectRegion ? " · 涉及 " + esc(w.inspectRegion) : "") + (w.status === "inspected" ? " · " + dueTxt(w) : "") + '</span>' : "")
         + '<span class="nws-src">' + esc(fin(w.year, 0) ? " · " + absY(w.year) + " 年 " + fin(w.month, 1) + " 月" : "") + '</span>'
         + '<div class="nws-wh" onclick="HX.news.openArticle(\'' + esc(w.newsId) + '\')">' + esc(w.title) + '</div></div>'
         + '<div class="nws-wbtns">' + btns + '</div></div>';
     }).join("");
     var openN = ws.filter(function (w) { return w.status === "open"; }).length;
     var inspN = ws.filter(function (w) { return w.status === "inspected"; }).length;
+    var more = "";
+    if (ws.length > 6) {
+      more = '<div class="nws-wmore"><button class="nws-wbtn ghost" onclick="HX.news.toggleWatchAll()">'
+        + (showAll ? "收起" : "展开其余 " + Math.min(12, ws.length - 6) + " 项") + '</button></div>';
+    }
     return '<div class="nws-wbox"><div class="nws-whead"><b>督办台账</b><span class="nws-src">共 ' + ws.length + ' 项 · 待批转 ' + openN + ' 项' + (inspN ? ' · 督查中 ' + inspN + ' 项' : '') + '</span></div>'
-      + '<div class="nws-wlist">' + rows + '</div></div>';
+      + '<div class="nws-wlist">' + rows + '</div>' + more + '</div>';
+  }
+  /* 督查中事项的预计通报时间：inspectDue 存的是 年*12+月 的整数序号 */
+  function dueTxt(w) {
+    var d = fin(w && w.inspectDue, 0);
+    if (!d) return "待通报";
+    var y = Math.floor((d - 1) / 12), m = ((d - 1) % 12) + 1;
+    return "预计 " + absY(y) + " 年 " + m + " 月通报";
+  }
+  function toggleWatchAll() {
+    var G = root.G; if (!G) return;
+    var N = ensure(G);
+    N.watchAll = !N.watchAll;
+    if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
+    if (typeof root.render === "function") root.render();
   }
 
   /* 新闻中心搜索：标题 / 副题 / 正文 / 地点，忽略大小写，最多列 60 条 */
@@ -1306,7 +1329,7 @@
     yearNote: watchYearNote,
     _watchOf: watchOf, _watchStatus: watchStatusTxt,
     _genFactions: genFactions,
-    screenHtml: screenHtml, openArticle: openArticle, back: back, setTab: setTab, setQuery: setQuery, _search: searchHtml,
+    screenHtml: screenHtml, openArticle: openArticle, back: back, setTab: setTab, setQuery: setQuery, toggleWatchAll: toggleWatchAll, _search: searchHtml, _dueTxt: dueTxt,
     _outlets: outlets, _CAT_NAME: CAT_NAME
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
