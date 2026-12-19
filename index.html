@@ -1054,6 +1054,8 @@ table.rank tr:last-child td{border-bottom:none;}
 .mp-hud-g i{font-style:normal;}
 .mp-hud-tip{margin-top:7px; padding-top:6px; border-top:1px dashed var(--line); font-size:10.5px; color:var(--ink-2); line-height:1.5;}
 .mp-hud-tip b{color:var(--seal);}
+.mp-hud-lay{margin-top:6px; font-size:10.5px; color:var(--ink-2); line-height:1.5;}
+.mp-hud-lay i{font-style:normal; color:var(--seal); border:1px solid var(--line); border-radius:999px; padding:0 5px; margin-right:4px; font-size:10px;}
 .mp-depth-chip{position:absolute; right:12px; bottom:10px; z-index:4; display:flex; align-items:baseline; gap:7px;
   padding:4px 9px; border:1px solid rgba(39,56,75,.2); border-radius:999px; background:rgba(251,247,236,.9);
   pointer-events:none; font-size:10.5px; color:var(--ink-3);}
@@ -44140,6 +44142,7 @@ var PATCHNOTES=[
       "督办台账年度统计：每年年结时把本年列入数、转专项督查数、办结数、在办数写进年度报告（如「督办台账：本年列入 3 项、转专项督查 1 项、办结 2 项，在办 1 项。」），无记录年份不输出；列入／督查／办结年份随督办事项存档。",
       "地图新增第 14 个图层「督查」：读取新闻督办台账里已转专项督查的事项，按督查涉及地区归省着色（在查按两项、已通报按一项计），省份标题显示该省「在查 X 项 · 已通报 Y 项」，与督办→专项督查→通报闭环同源；原有 13 个图层不变。",
       "派系跨派联动：某派剧情线收尾后，次年由最对头的派系（角力指数 ≤ -0.15 取最低者，否则取合流指数最高者）上门跟进，生成一张三选一事件卡（顺着往外推／只办这一件不往外扩／当场回绝划界限），选择写入派系台账「跨派」条目；三年内「跨派」态度会对该派对合流指数微调（ally +0.06／split −0.06），与人员渗透同一口径计入「联盟与角力」。",
+      "地图悬停读数显示当前图层指标：指到任一省份，读数卡片在原 GDP／常住／企业／外资之外增加一行「图层名 + 该省在该图层的指标」（如经济→富裕分档与 GDP、人口→常住人口、督查→在查/已通报数量），切换图层时即时刷新。",
       "新增「国际世界」：十个原创架空国家（北原联合体、沧澜共和国、赤砂联邦、银杉王国、翠洲联盟、霜原公国、南屿群岛国、铁岭汗国、白鲸自治领、云台城邦），各有首都、制度、产业、领导人、核心利益、国旗配色与国力数据；九项外交行动（国事访问、贸易协定、投资合作、科技合作、国际援助、经济制裁、宣战、停火、和平条约）按职级开放、每年每国限一次、消耗精力，按钮不可用时写明原因。",
       "国际世界按年自主演变：关系向基准回归、国力增长、战争推进战果（≥20 可提和平条约、≥60 对方求和、≤-60 被迫停火）、国家间 AI 事件；贸易/投资/科技协定与制裁、战争按系数传导到全国 GDP（+0.15%／+0.10%／+0.10%／-0.10%／-0.40%），每年写入国际大事记。",
       "新增「居民家庭」：每省三户家庭样本（成员、收入、消费、教育医疗负担、满意度），收入随本省企业产出与民生状况逐年变化，人口按吸引力模型净流入或净流出并回写各省人口。",
@@ -79649,9 +79652,16 @@ function mpHudShow(k){
       +'<span><i>人均</i><b>'+(pc?pc.toFixed(1):"—")+'</b></span>'
       +'<span><i>档位</i><b>'+esc(bd.n)+'</b></span>';
   }
+  var lt="";
+  try{ lt=mpLayerTitle(k,_mpLayer)||""; }catch(eLm){ lt=""; }
+  if(p.n&&lt.indexOf(p.n+" · ")===0)lt=lt.slice((p.n+" · ").length);
+  var layN="";
+  for(var li=0;li<MP_LAYERS.length;li++)if(MP_LAYERS[li].k===_mpLayer)layN=MP_LAYERS[li].n;
+  var lh=lt?'<div class="mp-hud-lay"><i>'+esc(layN||"图层")+'</i>'+esc(lt)+'</div>':'';
   hud.innerHTML='<div class="mp-hud-h"><b>'+esc(p.n)+'</b><em>'+esc(bd.n)+'</em>'
     +'<span class="mp-hud-rk">全国第 '+mpGdpRank(k)+'</span></div>'
     +'<div class="mp-hud-g">'+gg+'</div>'
+    +lh
     +'<div class="mp-hud-tip" id="mp-hud-tip"></div>';
   hud.classList.add("on");
   mpHudTip(true);
@@ -79978,6 +79988,7 @@ function mpSetLayer(layer){
     if(btns[j].getAttribute("data-layer")===layer)btns[j].classList.add("on");else btns[j].classList.remove("on");
   }
   var note=document.getElementById("mp-layer-note");if(note)note.textContent=mpLayerNote(layer);
+  if(_mpHoverK)mpHudShow(_mpHoverK);
 }
 /* 全国图也该有图上该有的两件东西：比例尺与指北针。比例按当前缩放现算。 */
 function mpFurnSvg(s){

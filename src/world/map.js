@@ -1096,9 +1096,16 @@ function mpHudShow(k){
       +'<span><i>人均</i><b>'+(pc?pc.toFixed(1):"—")+'</b></span>'
       +'<span><i>档位</i><b>'+esc(bd.n)+'</b></span>';
   }
+  var lt="";
+  try{ lt=mpLayerTitle(k,_mpLayer)||""; }catch(eLm){ lt=""; }
+  if(p.n&&lt.indexOf(p.n+" · ")===0)lt=lt.slice((p.n+" · ").length);
+  var layN="";
+  for(var li=0;li<MP_LAYERS.length;li++)if(MP_LAYERS[li].k===_mpLayer)layN=MP_LAYERS[li].n;
+  var lh=lt?'<div class="mp-hud-lay"><i>'+esc(layN||"图层")+'</i>'+esc(lt)+'</div>':'';
   hud.innerHTML='<div class="mp-hud-h"><b>'+esc(p.n)+'</b><em>'+esc(bd.n)+'</em>'
     +'<span class="mp-hud-rk">全国第 '+mpGdpRank(k)+'</span></div>'
     +'<div class="mp-hud-g">'+gg+'</div>'
+    +lh
     +'<div class="mp-hud-tip" id="mp-hud-tip"></div>';
   hud.classList.add("on");
   mpHudTip(true);
@@ -1425,6 +1432,7 @@ function mpSetLayer(layer){
     if(btns[j].getAttribute("data-layer")===layer)btns[j].classList.add("on");else btns[j].classList.remove("on");
   }
   var note=document.getElementById("mp-layer-note");if(note)note.textContent=mpLayerNote(layer);
+  if(_mpHoverK)mpHudShow(_mpHoverK);
 }
 /* 全国图也该有图上该有的两件东西：比例尺与指北针。比例按当前缩放现算。 */
 function mpFurnSvg(s){
