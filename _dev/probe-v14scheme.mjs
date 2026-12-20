@@ -46,7 +46,7 @@ export default async function (page) {
       /* 偶尔抽到走漏风声就换个月份重来，保证跨阶段那次 tick 收尾仍在施 */
       function cross(prog){
         for(var k=0;k<24;k++){
-          s.status='active';s.progress=prog;G.month=(G.month%12)+1;schemesTick();
+          s.status='active';s.progress=prog;s.dec=null;G.month=(G.month%12)+1;schemesTick();
           if(s.status==='active')return true;
         }
         return false;
@@ -147,7 +147,7 @@ export default async function (page) {
     try{
       var s=(G.schemes||[]).filter(function(x){return x.id===${JSON.stringify(created && created.id || "")};})[0];
       if(!s)return {err:'no scheme'};
-      s.status='active';s.progress=96;s.power=80;s.evil=false;s.leak=0;s.agents=[];s.witness=[];
+      s.status='active';s.progress=96;s.power=80;s.evil=false;s.leak=0;s.agents=[];s.witness=[];s.dec=null;
       var done=false;
       for(var i=0;i<6&&!done;i++){
         G.month=(G.month%12)+1;s.progress=96;schemesTick();

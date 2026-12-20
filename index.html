@@ -586,7 +586,12 @@ button.sr-btn:active{transform:scale(.95);}
 .sch-prog i{display:block;height:100%;border-radius:6px;background:var(--navy);}
 .sch-item.evil .sch-prog i{background:var(--seal);}
 .sch-meta{font-size:10.5px;color:var(--ink-3);margin-top:6px;}
+.sch-meta .sm-hot{color:var(--seal);font-weight:700;}
 .sch-btns{display:flex;gap:6px;margin-top:9px;}
+.sch-dec{margin-top:9px;border:1px solid var(--gold);border-radius:8px;background:var(--gold-soft);padding:9px 10px;}
+.sch-dec .sdec-t{font-size:12.5px;font-weight:700;color:var(--gold);}
+.sch-dec .sdec-d{font-size:11px;color:var(--ink-2);margin:4px 0 7px;line-height:1.55;}
+.sch-dec .ibtn-row{flex-wrap:wrap;}
 .pact.launch.evil .pact-name{color:var(--seal);}
 .sch-launch{margin-top:4px;}
 
@@ -41600,23 +41605,40 @@ function schemesTick(){
   if(!G.schemes)return;
   G.schemes.filter(function(s){return s.status==="active";}).forEach(function(s){
     s.months++;
+    /* 走到岔口、还等你拿主意的那一计，原地停住：这一个月不推进、不多露痕迹，
+       月份照涨（人还惦记着这件事），但盘子不动。 */
+    if(s.dec)return;
     var ph0=(s.phase==="prep"||s.phase==="exec"||s.phase==="finalize")?s.phase:schemePhaseOf(s);
     var gain=18+s.agents.length*7+(new RNG(strHash(s.id)+G.year*31+G.month)).range(-4,9);
     s.progress=clamp(s.progress+gain);
     var ph1=schemePhaseOf(s);
-    if(ph1!==ph0&&(ph1==="exec"||ph1==="finalize"))schemeAddIntel(s);
+    var crossed=(ph1!==ph0&&(ph1==="exec"||ph1==="finalize"));
+    if(crossed)schemeAddIntel(s);
     s.phase=ph1;
     s.exposure=clamp((Number(s.exposure)||0)+1+s.agents.length*0.7+(s.evil?0.8:0),0,100);
     schemeSyncWitness(s);
+    if(s.exposure>=90){schemeFail(s,"他起了疑心，看出有人在背后做文章");return;}
     var leakRng=new RNG(strHash(s.id)+G.year*53+G.month*7+1);
     if(leakRng.chance(s.agents.length*.04+(s.leak||0)+(s.evil?0.05:0.02))){schemeFail(s,"走漏风声");return;}
-    if(s.progress>=100)schemeResolve(s);
+    if(s.progress>=100){schemeResolve(s);return;}
+    /* 刚摸到新底细的那一刻，路怎么走该由你定：加码、收着点，还是再摸底。 */
+    if(crossed){s.dec=ph1;schemeDecisionTip(s);}
   });
+}
+function schemeDecisionTip(s){
+  var last=(Array.isArray(s.intel)&&s.intel.length)?s.intel[s.intel.length-1]:"";
+  var msg=s.dec==="finalize"
+    ? "「"+last+"」——该摸的都摸到了。收网前这一步最险，是趁热打铁，还是再稳一稳、把脚印擦掉些？\n去「在施谋划」里定下来，这一计才会往下走。"
+    : "「"+last+"」——这一层底摸清了。接下来是加码往前推，还是收着点、别让他起疑？\n去「在施谋划」里定下来，这一计才会往下走。";
+  enqueueTip("谋划·该拿个主意了",msg,true);
 }
 function schemeResolve(s){
   var n=findNpc(s.target),rel=getRel(s.target);
   if(!n){finishScheme(s,s.tname+"已不在其位，这一计落了空。");return;}
-  var r=new RNG(strHash(s.id)+G.year*13+3),ok=r.chance(s.power/100);
+  var r=new RNG(strHash(s.id)+G.year*13+3);
+  /* 起疑超过一半，成的事就打折扣：他若早有提防，你再周密的安排也只是半成。 */
+  var rate=s.power-Math.max(0,(Number(s.exposure)||0)-50)*0.5;
+  var ok=r.chance(clamp(rate,5,92)/100);
   if(!ok){schemeFail(s,"谋划败露");return;}
   if(s.key==="sway"){rel.like=clamp(rel.like+30,-100,100);rel.trust=clamp(rel.trust+25,0,100);rel.favor+=2;
     remember(n,"被拉拢，关系转近。","good");
@@ -41726,6 +41748,37 @@ function abortScheme(id){
   var s=G.schemes.filter(function(x){return x.id===id;})[0];if(!s||s.status!=="active")return;
   s.status="aborted";s.msg="你自己收了手。已搭进去的精力和人情打了水漂，好在没再扩大。";schemeStamp(s);
   enqueueTip("中止谋划 · "+s.name,s.msg,true);
+}
+/* ---------- 谋划 · 中途定夺 ----------
+   每摸到一层新底细（进执行、进收网），路怎么走就摆在你面前：
+   加码推进、收着点、再摸一层底。三格都是真账 ——
+   把握、起疑、进度当场变；拖着不定，这一计就停在原地。 */
+function schemeDecide(id,how){
+  var s=G.schemes.filter(function(x){return x.id===id;})[0];
+  if(!s||s.status!=="active"||!s.dec)return;
+  var msg="";
+  if(how==="push"){
+    s.power=clamp(s.power+7,5,85);
+    s.exposure=clamp((Number(s.exposure)||0)+9,0,100);
+    s.progress=clamp(s.progress+6);
+    msg="你把手上的路子都用上了，往前多推了一截。成的把握到 "+s.power+"%，可动静也大了——他那边起疑到 "
+      +Math.round(s.exposure)+"。疑心过了头，他早晚会回过味来。";
+  }else if(how==="hold"){
+    s.exposure=clamp((Number(s.exposure)||0)-12,0,100);
+    s.power=clamp(s.power-2,5,85);
+    msg="你按兵不动，把这阵子露在外面的手都缩了回来。起疑降到 "+Math.round(s.exposure)
+      +"，只是这一耽搁，势头弱了些，成的把握折到 "+s.power+"%。";
+  }else if(how==="probe"){
+    schemeAddIntel(s);
+    s.power=clamp(s.power+3,5,85);
+    s.exposure=clamp((Number(s.exposure)||0)+4,0,100);
+    var last=(s.intel||[])[s.intel.length-1];
+    msg="你不急着动手，又摸了一层底："+(last||"把眼下这摊事理得更细了")+"。把握 +3，起疑也跟着添了一点。";
+  }else return;
+  s.dec=null;
+  pushLog("谋划·"+s.name+"："+({push:"加码",hold:"缓一缓",probe:"再摸一层"}[how]||"定夺"),"scheme");
+  enqueueTip("谋划定夺 · "+s.name,msg,true);
+  save();render();
 }
 /* ---------- 谋划 · 拉帮手 ----------
    旧实现的问题：自动挑关系最好的人、且必然成功，点几下就能把身边人全拉进来。
@@ -45716,11 +45769,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.62.0";
+var GAME_VERSION="0.63.0";
 var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.63.0",date:"2026-12-21",name:"谋划走到半路要拿主意：加码、缓一缓，还是再摸一层底",
+   lead:"计谋不再是一条道走到黑。每摸到一层新底细——刚进执行、临近收网——这一计会停下来，等你在「谋划」卡里定夺。三格都是真账：加码推得快但对方起疑跟着涨，缓一缓把疑心压下去但势头会弱，再摸一层能添一条情报。对方疑心过了头，他会先回过味来，这一计当场败露。",
+   groups:[
+    {kind:"new",items:[
+      "执行期与收网期各一次「拿主意」：定夺之前这一计停在原地，定下来才继续推进。",
+      "三格选择：加码（把握 +7、起疑 +9、进度 +6）、缓一缓（起疑 -12、把握 -2）、再摸一层（添一条情报、把握 +3、起疑 +4）。"
+    ]},
+    {kind:"tune",items:[
+      "谋划卡里常显「他的起疑 X/100」，过 60 标红；起疑到 90 这一计当场败露（他起了疑心）。",
+      "收网时起疑超过 50 的，每多一点成的把握折半分——早有提防的人，再周密的安排也只是半成。"
+    ]}
+   ]},
   {v:"0.62.0",date:"2026-12-21",name:"谋划打底：每一条计谋开始记下走到哪一步、知道多少、对方起了多少疑心",
    lead:"这一版是给计谋层打地基，不改界面上的玩法：定下的一计从此记着自己在哪个阶段（准备、执行、收网）、手里攒下了哪几条情报、对方起了多少疑心、有谁知情。旧存档读进来会自动补齐这些栏位，该在施的照旧在施。",
    groups:[
@@ -49826,13 +49891,30 @@ function schemeCardHtml(){
       return '<button class="ibtn" onclick="addAgent(\''+s.id+'\',\''+n.id+'\')">'
         +esc(n.name)+' <span class="tagline">'+esc(n.title)+'</span> <b>'+agentRate(n,s.evil)+'%</b></button>';
     }).join(""):'<span class="stat-help">这桩事上，眼下没人肯替你去办——关系还没到那一步。</span>';
+    var expN=Math.round(Number(s.exposure)||0);
+    var decHtml="";
+    if(s.dec){
+      var lastI=(s.intel&&s.intel.length)?s.intel[s.intel.length-1]:"";
+      var decD=s.dec==="finalize"
+        ?("「"+esc(lastI)+"」都到手了，收网这一步最险。趁热打铁，还是再稳一稳、把脚印擦掉些？")
+        :("「"+esc(lastI)+"」——这层底摸清了。是加码往前推，还是收着点、别让他起疑？");
+      decHtml='<div class="sch-dec"><div class="sdec-t">该拿个主意了</div><div class="sdec-d">'+decD
+        +'<br>这一计停在原地，定下来才往下走；起疑过了头，他会先回过味来。</div>'
+        +'<div class="ibtn-row">'
+        +'<button class="ibtn" onclick="schemeDecide(\''+s.id+'\',\'push\')">加码 <span class="tagline">把握 +7 · 起疑 +9</span></button>'
+        +'<button class="ibtn" onclick="schemeDecide(\''+s.id+'\',\'hold\')">缓一缓 <span class="tagline">起疑 -12 · 把握 -2</span></button>'
+        +'<button class="ibtn" onclick="schemeDecide(\''+s.id+'\',\'probe\')">再摸一层 <span class="tagline">添情报 · 把握 +3</span></button>'
+        +'</div></div>';
+    }
     return '<div class="sch-item'+(s.evil?' evil':'')+'">'
       +'<div class="sch-top"><span class="sch-name">'+esc(s.name)+'</span><span class="sch-t">'+esc(s.tname)+'</span>'
       +'<span class="sch-pow">成的把握 '+s.power+'%</span></div>'
       +'<div class="sch-prog"><i style="width:'+Math.round(s.progress)+'%"></i></div>'
       +'<div class="sch-meta">已进行 '+s.months+' 月 · 帮手 '+s.agents.length+'/'+cap+' 人'
+        +' · <span'+(expN>=60?' class="sm-hot"':'')+'>他的起疑 '+expN+'/100</span>'
         +((s.leak||0)>0?' · 风透出去的可能 +'+Math.round((s.leak||0)*100)+'%':'')
         +(s.evil?' · 走的是邪道，风也紧':'')+'</div>'
+      +decHtml
       +'<div class="sch-btns"><button class="ibtn danger" onclick="abortScheme(\''+s.id+'\')">中止</button></div>'
       +'<div class="sch-agents"><div class="stat-help" style="margin:6px 0 4px">拉人入伙（各人另算一次把握，越往后添的分量越薄，上限 '+cap+' 人）：</div>'
         +'<div class="ibtn-row">'+candHtml+'</div></div>'
