@@ -45318,11 +45318,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.34.0";
+var GAME_VERSION="0.35.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.35.0",date:"2026-12-20",name:"新闻的来源与可信度：每条稿都写明是怎么来的",
+   lead:"同一件事，拿到手的渠道不一样，可信的程度也不一样。这次新闻中心的每条稿都标明来源与可信度：官方通稿（高）、部门通报 / 记者走访 / 驻外电讯（较高）、外媒转引（待核实）、坊间传闻（未证实）。正文写明这条稿子是怎么来的，列表卡与正文页一眼看得出；旧存档里的旧稿按所在媒体自动归类。",
+   groups:[
+    {kind:"new",items:[
+      "六类来源、可信度四档：官方通稿（发布机关审阅后统一播发，事实与口径以此为准，代价与不同意见通常不写）、部门通报（按台账汇总、未经第三方复核）、记者走访、驻外电讯、外媒转引（待核实）、坊间传闻（未证实，只有单一来源，只可当个风向看）。",
+      "各类稿件按实际来路归档：统计核算与财政稿为部门通报，政策与年度公报为官方通稿，民生与企业走访为记者走访，涉外大事为驻外电讯，月度外方产业动态为外媒转引，派系合流与跨派动向为坊间传闻。",
+      "新闻中心列表卡与正文页都显示来源标签（四档样式不同：通稿加粗、较高实线、待核实虚线、未证实红色虚线），正文附「这条稿子是怎么来的」说明。"
+    ]},
+    {kind:"fix",items:[
+      "旧存档兼容：旧稿没有来源字段，按所在媒体自动归类（中枢日报→官方通稿、地方与民生媒体→记者走访、财经与产业媒体→部门通报、环球通讯社→驻外电讯），不迁移存档。"
+    ]}
+   ]},
   {v:"0.34.0",date:"2026-12-20",name:"人物说话：按位子与分管口分层的口风",
    lead:"一个人能说出什么事，先看他在哪个位子、管哪一摊。这次把「旁敲侧击」打听来的口风按人物的层级（乡镇/县市/地市/省/部委）与分管口（发展项目、财政钱袋子、信访维稳、安全生产、民生保障、口碑舆情、生态环保、业务能力、考核政绩、人事、廉洁等）分开：乡镇干部说得出村里的账和地里的秸秆，全省的项目盘子怎么分，他只能听说。人物卡与人物详档新增「认知范围」一行，把这个口径当面写给玩家；同一句话不对同一个人说第二遍，客套与口风都记账，说满一轮才重新开口。",
    groups:[
@@ -101032,6 +101044,27 @@ var HX_GD = (function () {
     }[id] || "";
   }
 
+  /* 新闻来源与可信度（0.35.0）：每条稿都写明是怎么来的。
+     可信度分五档：3 高 / 2 较高 / 1 待核实 / 0 未证实，是「这条稿离事实有多近」，不是对媒体的评级。 */
+  var SRC = {
+    tonggao: { n: "官方通稿", lv: 3, lvN: "高", d: "发布机关审阅后统一播发，事实与口径以此为准；代价与不同意见通常不写。" },
+    tongbao: { n: "部门通报", lv: 2, lvN: "较高", d: "主管部门按台账汇总报送，数字经过整理，未经第三方复核。" },
+    jizhe: { n: "记者走访", lv: 2, lvN: "较高", d: "记者从现场采访回来写的：看得到细节，看不到全貌。" },
+    waidian: { n: "驻外电讯", lv: 2, lvN: "较高", d: "通讯社驻外记者据当地公开信息与驻在国口径综合。" },
+    zhuanyin: { n: "外媒转引", lv: 1, lvN: "待核实", d: "转引外方公布的口径或境外媒体报道，未经独立核实。" },
+    chuanwen: { n: "坊间传闻", lv: 0, lvN: "未证实", d: "来自匿名人士或机关里的转述，单一来源，未获任何一方证实，只能当个风向看。" }
+  };
+  var SRC_BY_OUTLET = { zsrb: "tonggao", dfrb: "jizhe", cjgc: "tongbao", hqss: "waidian", cygc: "tongbao", mszk: "jizhe", ggpl: "jizhe" };
+  function srcOf(it) {
+    var k = it && it.src;
+    if (!k || !SRC[k]) k = SRC_BY_OUTLET[it && it.outlet] || "tonggao";
+    return SRC[k] ? k : "tonggao";
+  }
+  function srcMeta(it) {
+    var k = srcOf(it), s = SRC[k];
+    return { k: k, n: s.n, lv: s.lv, lvN: s.lvN, d: s.d };
+  }
+
   function ensure(G) {
     if (!G) return null;
     if (!G.news || typeof G.news !== "object") {
@@ -101073,6 +101106,7 @@ var HX_GD = (function () {
       sub: o.sub || "",
       body: (o.body || []).slice(),
       outlet: outletId,
+      src: (o.src && SRC[o.src]) ? o.src : (SRC_BY_OUTLET[outletId] || "tonggao"),
       year: year, month: month, abs: absY(year),
       place: o.place || "",
       people: o.people || [],
@@ -101104,7 +101138,9 @@ var HX_GD = (function () {
         title: o.altTitle || it.title,
         sub: o.altSub || ("另一种视角：" + it.sub),
         body: [o.altLead || ("同一件事，" + outlets()[altId].name + "把目光放在了别处。")].concat(it.body.slice(0, 1), [outletLine(altId)]),
-        outlet: altId, year: year, month: month, abs: it.abs,
+        outlet: altId,
+        src: (o.altSrc && SRC[o.altSrc]) ? o.altSrc : (SRC_BY_OUTLET[altId] || it.src),
+        year: year, month: month, abs: it.abs,
         place: it.place, people: it.people, related: it.related, eventKey: it.eventKey,
         facts: it.facts, importance: it.importance, img: it.img, ticker: false, same: it.id, follow: []
       };
@@ -101356,7 +101392,7 @@ var HX_GD = (function () {
       var an = fn(a), bn = fn(b), ly = fin(L.y, year), lm = fin(L.m, 1);
       if (kind === "merge") {
         add(G, {
-          cat: "politics", importance: 2, outlet: "zsrb", year: ly, month: lm,
+          cat: "politics", importance: 2, outlet: "zsrb", src: "chuanwen", year: ly, month: lm,
           title: an + "与" + bn + "走向合流",
           sub: "两派在预算与项目上的口径明显靠近",
           body: [
@@ -101372,7 +101408,7 @@ var HX_GD = (function () {
         var ln = seriesOf(a);
         var tend = res === "split" ? "划清了界限" : (res === "ally" ? "走到了一起" : "各自留了余地");
         add(G, {
-          cat: "politics", importance: 1, outlet: "ggpl", year: ly, month: lm,
+          cat: "politics", importance: 1, outlet: "ggpl", src: "chuanwen", year: ly, month: lm,
           title: an + "与" + bn + "在「" + ln + "」之后" + tend,
           sub: txt,
           body: [
@@ -101391,7 +101427,7 @@ var HX_GD = (function () {
       } else if (kind === "story") {
         var sn = seriesOf(a);
         add(G, {
-          cat: "politics", importance: 1, outlet: "dfrb", year: ly, month: lm,
+          cat: "politics", importance: 1, outlet: "dfrb", src: "chuanwen", year: ly, month: lm,
           title: an + "的「" + sn + "」一事收尾",
           sub: "处理结果是：" + txt,
           body: [
@@ -101408,7 +101444,7 @@ var HX_GD = (function () {
         var ln3 = seriesOf(a);
         var tend3 = res === "split" ? "把界限写进了流程" : (res === "ally" ? "越走越近，联名成了惯例" : "各留余地，观望的人还在等");
         add(G, {
-          cat: "politics", importance: 1, outlet: "ggpl", year: ly, month: lm,
+          cat: "politics", importance: 1, outlet: "ggpl", src: "chuanwen", year: ly, month: lm,
           title: an + "与" + bn + "「" + ln3 + "」后续：" + tend3,
           sub: txt,
           body: [
@@ -101587,7 +101623,7 @@ var HX_GD = (function () {
       var st = G.intl.c[co.id];
       if (st) {
         made = {
-          cat: "intl", importance: 1, outlet: "hqss", ticker: true, year: year, month: month,
+          cat: "intl", importance: 1, outlet: "hqss", src: "zhuanyin", ticker: true, year: year, month: month,
           title: co.name + "产业动态：" + co.industry.split(" · ")[0] + (fin(st.g, 3) >= 4 ? "扩张" : (fin(st.g, 3) >= 1 ? "平稳" : "走弱")) + "，与我国双边关系 " + Math.round(fin(st.rel, 0)) + " / 100",
           sub: "环球通讯社月度观察：" + co.capital + " · " + co.system,
           body: [
@@ -101981,6 +102017,13 @@ var HX_GD = (function () {
       ".nws-body{padding:11px 13px}",
       ".nws-cat{display:inline-block;font-size:11px;letter-spacing:.05em;padding:1px 7px;border-radius:4px;background:var(--seal-soft,#F6EEE4);color:var(--seal,#8C3A2B);margin-right:6px}",
       ".nws-src{font-size:11.5px;color:var(--ink-3,#7A7466)}",
+    ".nws-srcchip{display:inline-block;font-size:10.5px;line-height:1.5;padding:1px 6px;margin-left:6px;border-radius:4px;border:1px solid var(--line,#DDD6C6);color:var(--ink-2,#55503F);background:var(--paper-2,rgba(0,0,0,.02));letter-spacing:.02em;white-space:nowrap}",
+    ".nws-srcchip.lv3{font-weight:600;color:var(--ink,#27384B);border-color:var(--ink,#27384B)}",
+    ".nws-srcchip.lv2{color:var(--ink-2,#55503F);border-color:var(--ink-3,#7A7466)}",
+    ".nws-srcchip.lv1{border-style:dashed;color:#8A6A2E;border-color:#C9A86A;background:#FBF6E9}",
+    ".nws-srcchip.lv0{border-style:dashed;color:var(--seal,#8C3A2B);border-color:var(--seal,#8C3A2B);background:var(--seal-soft,#F6EEE4)}",
+    ".nws-srcnote{font-size:12.5px;color:var(--ink-3,#7A7466);line-height:1.7;margin:10px 0 6px;padding:6px 10px;border-left:2px solid var(--line,#DDD6C6);background:var(--paper-2,rgba(0,0,0,.015));text-indent:0}",
+    ".nws-srcnote b{color:var(--ink-2,#55503F);font-weight:600}",
       ".nws-h{font-size:17px;font-weight:700;line-height:1.45;margin:6px 0 4px;color:var(--ink,#27384B)}",
       ".nws-hero .nws-card:first-child .nws-h{font-size:21px}",
       ".nws-sub{font-size:12.5px;color:var(--ink-2,#4A5666);line-height:1.6}",
@@ -102039,11 +102082,15 @@ var HX_GD = (function () {
   function outletName(id) { var o = outlets()[id]; return o ? o.name : id; }
   function dateTxt(it) { return absY(it.year) + " 年 " + fin(it.month, 1) + " 月"; }
 
+  function srcChip(it) {
+    var sm = srcMeta(it);
+    return '<span class="nws-srcchip lv' + sm.lv + '" title="' + esc(sm.d) + '">来源：' + esc(sm.n) + '</span>';
+  }
   function cardHtml(it, hero) {
     var h = '<div class="nws-card" onclick="HX.news.openArticle(\'' + esc(it.id) + '\')">'
       + imgHtml(it, "nws-pic")
       + '<div class="nws-body">'
-      + '<span class="nws-cat">' + esc(CAT_NAME[it.cat] || "要闻") + '</span><span class="nws-src">' + esc(outletName(it.outlet)) + ' · ' + esc(dateTxt(it)) + '</span>'
+      + '<span class="nws-cat">' + esc(CAT_NAME[it.cat] || "要闻") + '</span><span class="nws-src">' + esc(outletName(it.outlet)) + ' · ' + esc(dateTxt(it)) + '</span>' + srcChip(it)
       + '<div class="nws-h">' + esc(it.title) + '</div>'
       + (it.sub ? '<div class="nws-sub">' + esc(it.sub) + '</div>' : '')
       + '</div></div>';
@@ -102052,7 +102099,7 @@ var HX_GD = (function () {
   function rowHtml(it) {
     return '<div class="nws-row" onclick="HX.news.openArticle(\'' + esc(it.id) + '\')">'
       + '<div style="flex:1;min-width:0"><span class="nws-cat">' + esc(CAT_NAME[it.cat] || "要闻") + '</span>'
-      + '<span class="nws-src">' + esc(outletName(it.outlet)) + ' · ' + esc(dateTxt(it)) + '</span>'
+      + '<span class="nws-src">' + esc(outletName(it.outlet)) + ' · ' + esc(dateTxt(it)) + '</span>' + srcChip(it)
       + '<div class="nws-h">' + esc(it.title) + '</div>'
       + (it.sub ? '<div class="nws-sub">' + esc(it.sub) + '</div>' : '')
       + '</div></div>';
@@ -102171,6 +102218,7 @@ var HX_GD = (function () {
         ? '<a class="nws-loc" title="在地图上查看' + esc(ph.n) + '" onclick="HX.news.openRegion(\'' + esc(ph.n) + '\')">' + esc(it.place) + ' ↗</a>'
         : esc(it.place))
       : "";
+    var sm = srcMeta(it);
     return '<div class="nws-wrap">'
       + '<div class="nws-tabs" style="margin-bottom:10px"><button class="nws-tab" onclick="HX.news.back()">← 返回新闻中心</button></div>'
       + '<article class="nws-art">'
@@ -102180,10 +102228,11 @@ var HX_GD = (function () {
       + '<div class="nws-meta"><span>' + esc(o ? o.name : outletName(it.outlet)) + (o ? '（' + esc(o.kind) + '）' : '') + '</span>'
       + '<span>' + esc(dateTxt(it)) + '</span>'
       + (it.place ? '<span>地点：' + placeHtml + '</span>' : '')
-      + '<span>本台报道</span></div>'
+      + '<span class="nws-srcchip lv' + sm.lv + '">来源：' + esc(sm.n) + ' · 可信度 ' + esc(sm.lvN) + '</span></div>'
       + img
       + (it.body || []).map(function (p) { return '<p class="nws-p">' + esc(p) + '</p>'; }).join("")
       + (facts ? '<div class="nws-facts">' + facts + '</div>' : '')
+      + '<p class="nws-srcnote"><b>这条稿子是怎么来的</b>：' + esc(sm.n) + '（可信度 ' + esc(sm.lvN) + '）—— ' + esc(sm.d) + '</p>'
       + (o ? '<p class="nws-p" style="font-size:12.5px;color:var(--ink-3,#7A7466);text-indent:0">媒体立场：' + esc(o.stance) + '。</p>' : '')
       + watchBox + relBox + facBox + regionBox
       + follow + relHtml
@@ -102317,7 +102366,7 @@ var HX_GD = (function () {
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function" ? root.screenTop("新闻中心", "中枢通讯 · 今日 " + absY(G.year) + " 年 " + fin(G.month, 1) + " 月 · 累计 " + total + " 条", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
       + '<div class="screen-body"><div class="nws-wrap">' + tickHtml + watchListHtml(G, N) + searchBar + '<div class="nws-tabs">' + tabs + '</div>' + body
-      + '<div class="stat-help" style="margin-top:12px">所有稿件均由游戏内真实状态生成：经济、财政、企业、政策台账、年度公报与涉外事件；同一事件的不同媒体视角共用同一组事实。</div>'
+      + '<div class="stat-help" style="margin-top:12px">所有稿件均由游戏内真实状态生成：经济、财政、企业、政策台账、年度公报与涉外事件；同一事件的不同媒体视角共用同一组事实。每条稿都标明来源与可信度：官方通稿（高）、部门通报与记者走访与驻外电讯（较高）、外媒转引（待核实）、坊间传闻（未证实）。</div>'
       + '</div></div></div></div>';
   }
 
@@ -102359,7 +102408,8 @@ var HX_GD = (function () {
     _watchOf: watchOf, _watchStatus: watchStatusTxt,
     _genFactions: genFactions,
     screenHtml: screenHtml, openArticle: openArticle, back: back, setTab: setTab, setQuery: setQuery, toggleWatchAll: toggleWatchAll, _search: searchHtml, _dueTxt: dueTxt,
-    _outlets: outlets, _CAT_NAME: CAT_NAME
+    _outlets: outlets, _CAT_NAME: CAT_NAME,
+    _SRC: SRC, _SRC_BY_OUTLET: SRC_BY_OUTLET, _srcOf: srcOf, _srcMeta: srcMeta
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
