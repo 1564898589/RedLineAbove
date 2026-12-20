@@ -587,6 +587,14 @@ button.sr-btn:active{transform:scale(.95);}
 .sch-item.evil .sch-prog i{background:var(--seal);}
 .sch-meta{font-size:10.5px;color:var(--ink-3);margin-top:6px;}
 .sch-meta .sm-hot{color:var(--seal);font-weight:700;}
+.sch-phase{font-size:10px;padding:1px 7px;border-radius:5px;border:1px solid var(--line-2);color:var(--ink-2);background:#fff;font-weight:600;letter-spacing:1px;}
+.sch-phase.ph-exec{border-color:var(--gold);color:var(--gold);background:var(--gold-soft);}
+.sch-phase.ph-fin{border-color:var(--seal);color:var(--seal);background:var(--seal-soft);}
+.sch-intel{margin-top:8px;border-top:1px dashed var(--line);padding-top:7px;}
+.sch-intel .si-h{font-size:10.5px;font-weight:600;color:var(--ink-3);letter-spacing:1px;}
+.sch-intel ul{margin:4px 0 0;padding-left:16px;font-size:11.5px;line-height:1.6;color:var(--ink-2);}
+.sch-intel li{margin:2px 0;}
+.sch-wit{font-size:11px;color:var(--ink-3);margin-top:6px;line-height:1.55;}
 .sch-btns{display:flex;gap:6px;margin-top:9px;}
 .sch-dec{margin-top:9px;border:1px solid var(--gold);border-radius:8px;background:var(--gold-soft);padding:9px 10px;}
 .sch-dec .sdec-t{font-size:12.5px;font-weight:700;color:var(--gold);}
@@ -41851,6 +41859,7 @@ function schemeAftermath(s,ok){
       schemeLater("gather_after",s,3+(Math.abs(Number(s.months)||0)%3));
     }else{
       schemeStory("仕途","有人在翻你的旧底",s.tname+"没有明着问，只托人四处打听：前阵子是谁在翻他的账。",["谋划","反查"]);
+      if(t)schemeMemToward(t,"反查","近来有人在暗地里翻我的旧账，风声已经传到我耳朵里。",-2);
       schemeLater("gather_back",s,3);
     }
   }else if(key==="marginalize"){
@@ -41862,10 +41871,12 @@ function schemeAftermath(s,ok){
         }
       });
       schemeStory("仕途","动了人家的位子",s.tname+"被明升暗降，同一派的人嘴上不说，心里都记下了。",["谋划","排挤"]);
+      if(t)schemeMemToward(t,"失位","位子忽然被挪了，明升暗降，背后像有人在使劲。",-2);
       pushRumor("insider","风闻 "+s.tname+" 调了闲职，原来那一摊的人脸色都不太好看。",1,[s.target]);
       if(hurt===0)G.stats.peers=clamp(G.stats.peers-3,0,100);
     }else{
       schemeStory("仕途","有人把你的手挡了回来",s.tname+"还在位上，你伸过去的手被他不动声色地拨开了。",["谋划","报复"]);
+      if(t)schemeMemToward(t,"挡了一手","有人伸手来动我的位子，被我不动声色挡了回去。",-2);
       schemeLater("marg_back",s,2+(Math.abs(Number(s.months)||0)%2));
     }
   }else if(key==="sow"){
@@ -41891,6 +41902,7 @@ function schemeAftermath(s,ok){
       G.hidden.discipline=clamp(G.hidden.discipline+5,0,100);
       try{hxHeatAdd(4);}catch(e){}
       schemeStory("仕途","罗织败露",s.tname+"知道了是谁在背后做文章，已经托人递了话上去。",["谋划","构陷"]);
+      if(t)schemeMemToward(t,"被罗织","有人罗织材料告我的黑状，让我查了出来。",-3);
       pushRumor("insider","风闻 "+s.tname+" 晓得了是谁在背后动笔，脸色很不好看。",1,[s.target]);
     }
   }else if(key==="poison"||key==="ambush"){
@@ -41902,6 +41914,7 @@ function schemeAftermath(s,ok){
       if(third){r3=getRel(third.id);r3.like=clamp(r3.like-35,-100,100);r3.fear=clamp(r3.fear+10,0,100);
         pushRumor("insider","风闻 "+third.name+" 最近逢人就问 "+s.tname+" 那件事的底细。",2,[s.target,third.id]);}
       schemeStory("生死","他活着知道了整件事",s.tname+"活着知道了，身边的人也知道了。从今往后，这件事不会只剩你一个人记着。",["谋划","重罪"]);
+      if(t)schemeMemToward(t,"劫后余生","那件事险些要了我的命，我活着知道是谁干的。",-3);
       schemeRegret("那件事 "+s.tname+" 活着知道了。往后的每一天，都得防着。",4);
     }
   }else if(key==="plant"){
@@ -41912,6 +41925,7 @@ function schemeAftermath(s,ok){
       G.hidden.discipline=clamp(G.hidden.discipline+5,0,100);
       try{hxHeatAdd(4);}catch(e){}
       schemeStory("仕途","栽赃败露",s.tname+"发现了那笔说不清的东西，也知道是谁的手笔。",["谋划","栽赃"]);
+      if(t)schemeMemToward(t,"被栽赃","有人把说不清的东西塞进了我名下，让我抓了出来。",-3);
       pushRumor("insider","风闻 "+s.tname+" 找了几个人问：那笔钱是谁经手的。",1,[s.target]);
     }
   }
@@ -41950,11 +41964,13 @@ function schemeAfterFire(a){
       t.status="investigate";t.note=absYear()+"年接受谈话";
       t.probity=clamp(t.probity-0.08,0,1);
       schemeStory("仕途","一纸材料立住了",a.tname+"那件事有了初步结论，问题不小。",["谋划","构陷"]);
+      schemeMemToward(t,"立案","有人递了材料告我，这件事有了初步结论。",-2);
       pushRumor("investigate","风闻 "+a.tname+" 的事有了初步结论，据说问题不小。",0,[t.id]);
     }else{
       t.status="active";
       rel.like=clamp(rel.like-25,-100,100);
       schemeStory("仕途","一纸材料没能扳倒他",a.tname+"被找去谈了几回话，最后澄清了，人又回到了岗位上。",["谋划","构陷"]);
+      schemeMemToward(t,"澄清","有人递材料告我，谈了几回话总算澄清了。",-2);
       pushRumor("investigate","风闻 "+a.tname+" 被找去谈了几回话，最后澄清了，人又回到了岗位上。",0,[t.id]);
       schemeRegret("你递上去的那份材料，最后只换来一句“澄清”。",2);
     }
@@ -41969,12 +41985,14 @@ function schemeAfterFire(a){
     if(t.probity<0.5){
       t.probity=clamp(t.probity-0.10,0,1);
       schemeStory("仕途","那笔钱有了说法",a.tname+"名下那笔钱的事，最后没有人再替他解释。",["谋划","栽赃"]);
+      schemeMemToward(t,"说不清的钱","名下那笔钱的事，最后没人替我解释。",-2);
       pushRumor("investigate","风闻 "+a.tname+" 名下那笔钱的事，最近有了说法。",0,[t.id]);
     }else{
       G.hidden.suspicion=clamp((G.hidden.suspicion||0)+8,0,100);
       G.hidden.discipline=clamp(G.hidden.discipline+6,0,100);
       rel2.like=clamp(rel2.like-30,-100,100);
       schemeStory("仕途","账查清了",a.tname+"名下那笔钱的来路查清楚了，有人说是后来放进去的。",["谋划","栽赃"]);
+      schemeMemToward(t,"栽赃澄清","名下那笔钱的来路查清了，是有人后来放进去的。",-2);
       pushRumor("investigate","风闻那笔钱的来路总算查清了，有人说是后来放进去的。",1,[t.id]);
       schemeRegret("东西是你放进去的，人家查清了。这件事从此有头有尾。",3);
     }
@@ -45980,11 +45998,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.66.0";
+var GAME_VERSION="0.67.0";
 var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.67.0",date:"2026-12-21",name:"谋划摊在明面上：走到哪一步、摸到了什么、谁还记着",
+   lead:"在施的谋划不再只有一条进度和一句起疑。每一计现在都写着走到哪一阶段——还在准备、已经动手、还是到了收网的时候；下面摊开的是已经摸到的底细、谁在替你办这件事，以及对方起了多少疑心。事情落定以后，他记得什么、年表里划过哪一笔，也都能回头查到。",
+   groups:[
+    {kind:"new",items:[
+      "谋划卡上每一条在施的谋划都标出阶段（准备 / 执行 / 收网），并列出已摸到的底细和知情者；起疑仍常显，过了 60 标红。",
+      "历史年表新增「谋划」筛选：每一次谋划的当场留痕与几个月后的后续（靠山按下、材料结论、旧事重提）按年月排进年表，可与编年史、履历对照着看。",
+      "被人暗算或被人保下之后，对方会在「他记得的事」里留下这一笔：挡回去的一手、被罗织的黑状、说不清的钱、案子的结论、劫后余生。"
+    ]},
+    {kind:"tune",items:[
+      "排挤、构陷、栽赃、重罪落空或延迟落地时，目标该记住的事都补记进档案；只是补记，不改成败判定与数值。"
+    ]}
+   ]},
   {v:"0.66.0",date:"2026-12-21",name:"暗处的手：谁在背后给你使绊子，看得见才防得住",
    lead:"有人冲你来了，不该干等着。主屏多了一张「暗处的手」：跟你不睦的人正在背后推的事、有人在给你身边的人使绊子，只要风声到了你耳朵里，就摆在这张卡上。该怎么回手，各要各的代价——打听耗精力，查账要托人，指控得有材料，保人要花人情，开会整顿则要拿自己的口碑去换。",
    groups:[
@@ -50154,14 +50184,26 @@ function schemeCardHtml(){
         +'<button class="ibtn" onclick="schemeDecide(\''+s.id+'\',\'probe\')">再摸一层 <span class="tagline">添情报 · 把握 +3</span></button>'
         +'</div></div>';
     }
+    var ph=(s.phase==="exec"||s.phase==="finalize")?s.phase:schemePhaseOf(s);
+    var phName=({prep:"准备",exec:"执行",finalize:"收网"})[ph];
+    var phCls=ph==="finalize"?" ph-fin":(ph==="exec"?" ph-exec":"");
+    var intel=Array.isArray(s.intel)?s.intel:[];
+    var intelHtml=intel.length
+      ?('<ul>'+intel.map(function(t){return '<li>'+esc(t)+'</li>';}).join("")+'</ul>')
+      :'<div class="sch-wit">还在摸底，眼下没摸到能摆上桌的东西。</div>';
+    var witIds=Array.isArray(s.witness)?s.witness:[];
+    var witNames=witIds.map(function(id){var n=findNpc(id);return n?n.name:"";}).filter(Boolean);
     return '<div class="sch-item'+(s.evil?' evil':'')+'">'
       +'<div class="sch-top"><span class="sch-name">'+esc(s.name)+'</span><span class="sch-t">'+esc(s.tname)+'</span>'
+      +'<span class="sch-phase'+phCls+'">'+phName+'</span>'
       +'<span class="sch-pow">成的把握 '+s.power+'%</span></div>'
       +'<div class="sch-prog"><i style="width:'+Math.round(s.progress)+'%"></i></div>'
       +'<div class="sch-meta">已进行 '+s.months+' 月 · 帮手 '+s.agents.length+'/'+cap+' 人'
         +' · <span'+(expN>=60?' class="sm-hot"':'')+'>他的起疑 '+expN+'/100</span>'
         +((s.leak||0)>0?' · 风透出去的可能 +'+Math.round((s.leak||0)*100)+'%':'')
         +(s.evil?' · 走的是邪道，风也紧':'')+'</div>'
+      +'<div class="sch-intel"><div class="si-h">已摸到的底细</div>'+intelHtml+'</div>'
+      +'<div class="sch-wit">知情者：'+(witNames.length?esc(witNames.join("、")):'只有你自己')+'。知道的人越多，风声越难捂住。</div>'
       +decHtml
       +'<div class="sch-btns"><button class="ibtn danger" onclick="abortScheme(\''+s.id+'\')">中止</button></div>'
       +'<div class="sch-agents"><div class="stat-help" style="margin:6px 0 4px">拉人入伙（各人另算一次把握，越往后添的分量越薄，上限 '+cap+' 人）：</div>'
@@ -108042,18 +108084,18 @@ var HX_GD = (function () {
 
   var FILTERS = [
     ["all", "全部"], ["self", "个人履历"], ["politics", "政事"], ["economy", "经济"],
-    ["personnel", "人事"], ["intl", "国际"], ["project", "工程"], ["news", "新闻"], ["live", "直播"]
+    ["personnel", "人事"], ["scheme", "谋划"], ["intl", "国际"], ["project", "工程"], ["news", "新闻"], ["live", "直播"]
   ];
   var curFilter = "all";
   var curYear = null; /* null = 全部年份 */
 
   var KIND_LABEL = {
     self: "履历", politics: "政事", economy: "经济", personnel: "人事", faction: "派系",
-    old: "旧事", intl: "国际", project: "工程", news: "新闻", live: "直播"
+    old: "旧事", scheme: "谋划", intl: "国际", project: "工程", news: "新闻", live: "直播"
   };
   var KIND_CLASS = {
     self: "self", politics: "pol", economy: "eco", personnel: "per", faction: "fac",
-    old: "old", intl: "intl", project: "prj", news: "news", live: "live"
+    old: "old", scheme: "pol", intl: "intl", project: "prj", news: "news", live: "live"
   };
 
   /* 把编年史里的 kind 归一化到筛选键 */
@@ -108110,6 +108152,14 @@ var HX_GD = (function () {
       if (!p || !p.done || p.ruined || p.stopped) return;
       out.push({ y: absY(fin(p.doneYear, 1)), m: null, k: "project", t: "竣工：" + (p.name || "工程"), ref: null });
     });
+    /* 7. 谋划因果链：故事层纪事里的当场留痕与延迟后续 */
+    var st = G.story;
+    if (st && Array.isArray(st.chron)) {
+      st.chron.forEach(function (e) {
+        if (!e || e.kind !== "scheme" || !e.title) return;
+        out.push({ y: fin(e.y, absY(1)), m: fin(e.m, 0), k: "scheme", t: String(e.title) + "：" + String(e.text || ""), ref: null });
+      });
+    }
     return out;
   }
 
@@ -108119,6 +108169,7 @@ var HX_GD = (function () {
     if (f === "self") return it.k === "self";
     if (f === "economy") return it.k === "economy";
     if (f === "personnel") return it.k === "personnel";
+    if (f === "scheme") return it.k === "scheme";
     if (f === "intl") return it.k === "intl";
     if (f === "project") return it.k === "project";
     if (f === "news") return it.k === "news";
@@ -108218,7 +108269,7 @@ var HX_GD = (function () {
     return '<div class="screen"><div class="screen-in">' + top
       + '<div class="screen-body"><div class="tl-wrap">'
       + stats + filters + body
-      + '<div class="stat-help" style="margin-top:12px">本页只读聚合：编年史、个人履历、新闻中心（重要度≥2）、现场直播、国际大事记与竣工工程；点新闻、直播或国际条目可直接跳转原文／现场／大事记。</div>'
+      + '<div class="stat-help" style="margin-top:12px">本页只读聚合：编年史、个人履历、新闻中心（重要度≥2）、现场直播、国际大事记、竣工工程与谋划因果链（当场留痕与延迟后续）；点新闻、直播或国际条目可直接跳转原文／现场／大事记。</div>'
       + '</div></div></div></div>';
   }
 
