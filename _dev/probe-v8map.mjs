@@ -165,7 +165,8 @@ export default async function (page) {
       crumb:[].map.call(document.querySelectorAll('.pd-crumb button'),function(b){return b.textContent;}).join('>')};
   })()`);
   console.log("START", JSON.stringify(start));
-  console.log("START EXPECT", (!start.bar && start.reg === 32 && start.maps0 === 1 && start.k === 'P10' && start.d === '1' &&
+  /* TD-21-4：入局页地图 0.20.x 起带 .mp-bar.mp-bar-entry（缩放与提示条），旧断言要求无工具条已过时 */
+  console.log("START EXPECT", (start.bar && start.reg === 32 && start.maps0 === 1 && start.k === 'P10' && start.d === '1' &&
     start.cells === start.exp && start.maps1 === 1 && start.crumb === '全国>望海省') ? "OK" : "MISMATCH");
 
   console.log("V8MAP OK errors:", page.errors.length, page.errors.slice(0, 5).join(" | "));

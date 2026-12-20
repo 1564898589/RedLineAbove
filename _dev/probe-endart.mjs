@@ -69,6 +69,22 @@ export default async function (page) {
   })()`);
   rec("390px 下画面不溢出（宽度 ≤ 视口、无横向滚动）", mob.has && mob.w <= 390 && mob.right <= 391 && mob.docOver <= 1, mob);
   await page.send("Emulation.clearDeviceMetricsOverride");
+  // 写实插画接入位：填入图片路径即替换矢量场景，图片失败自动回退
+  const art = await page.eval(`(async function(){
+    function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+    function st(){ var img=document.querySelector(".eart .ea-img"), svg=document.querySelector(".eart .ea-svg"), em=document.querySelector(".eart-cap em"); return { img: !!img, svg: !!svg, svgDisp: svg ? svg.style.display : null, cap: em ? em.textContent : "" }; }
+    var o = {};
+    G.ended = "fall"; G.retireSealed = 1; G.endPick = 0; render();
+    HX.endArt.setArt("fall", "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400"><rect width="1200" height="400" fill="teal"/></svg>'));
+    render(); await sleep(250); o.okCase = st();
+    HX.endArt.setArt("fall", "data:image/png;base64,AAAA");
+    render(); await sleep(350); o.badCase = st();
+    HX.endArt.setArt("fall", null); render(); await sleep(60); o.restored = st();
+    return o;
+  })()`);
+  rec("接入位：填图片路径 → 出 img 并隐藏矢量、题注改「原创插画」", art.okCase.img === true && art.okCase.svgDisp === "none" && art.okCase.cap === "原创插画 · 随本局历程生成", art.okCase);
+  rec("回退：图片加载失败 → 移除 img 并恢复矢量场景与题注", art.badCase.img === false && art.badCase.svgDisp === "" && art.badCase.cap === "原创矢量场景 · 随本局历程生成", art.badCase);
+  rec("清空接入位后恢复纯矢量", art.restored.img === false && art.restored.svg === true && art.restored.svgDisp === "", art.restored);
   rec("全程无控制台异常", page.errors.length === 0, page.errors.slice(0, 3));
   console.log("SUMMARY: " + pass + "/" + (pass + fail) + " passed");
 }

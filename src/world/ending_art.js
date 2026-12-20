@@ -262,6 +262,23 @@
     }
   };
 
+  /* 写实插画接入位：外部出图（_dev/美术出图指令_给外部AI.md）交付后在此填路径，
+     例：ART.peak = "assets/endings/end-peak.jpg"；为 null 时用矢量场景，图片加载失败自动回退矢量 */
+  var ART = { peak: null, fall: null, retire: null, reform: null, develop: null, people: null, death: null, family: null };
+  function setArt(fam, file) { if (Object.prototype.hasOwnProperty.call(ART, fam)) ART[fam] = file || null; }
+  function imgOk(img) {
+    var d = img.parentNode; if (!d) return;
+    var s = d.querySelector(".ea-svg"); if (s) s.style.display = "none";
+    if (d.classList) d.classList.add("has-img");
+  }
+  function imgErr(img) {
+    var d = img.parentNode; if (!d) return;
+    var s = d.querySelector(".ea-svg"); if (s) s.style.display = "";
+    var em = d.querySelector(".eart-cap em"); if (em) em.textContent = "原创矢量场景 · 随本局历程生成";
+    if (d.classList) d.classList.remove("has-img");
+    img.remove();
+  }
+
   function svgFor(ended, G) {
     var key = String(ended || "");
     var fam = FAMILY[key] || "retire";
@@ -273,9 +290,16 @@
   }
   function html(ended, G) {
     var fam = FAMILY[String(ended || "")] || "retire";
-    return '<div class="eart" data-fam="' + fam + '">' + svgFor(ended, G)
-      + '<div class="eart-cap"><span>结局画面 · ' + (FAMILY_NAME[fam] || "结局") + '</span><em>原创矢量场景 · 随本局历程生成</em></div></div>';
+    var file = ART[fam];
+    var media = file
+      ? ('<img class="ea-img" src="' + String(file).replace(/"/g, "&quot;") + '" alt="结局画面：' + (FAMILY_NAME[fam] || "结局")
+        + '" onload="HX.endArt._imgOk(this)" onerror="HX.endArt._imgErr(this)">'
+        + svgFor(ended, G).replace('class="ea-svg"', 'class="ea-svg" style="display:none"'))
+      : svgFor(ended, G);
+    var note = file ? "原创插画 · 随本局历程生成" : "原创矢量场景 · 随本局历程生成";
+    return '<div class="eart" data-fam="' + fam + '">' + media
+      + '<div class="eart-cap"><span>结局画面 · ' + (FAMILY_NAME[fam] || "结局") + '</span><em>' + note + '</em></div></div>';
   }
 
-  HX.endArt = { svgFor: svgFor, html: html, FAMILY: FAMILY, FAMILY_NAME: FAMILY_NAME, families: Object.keys(SCENES), _hash: hash };
+  HX.endArt = { svgFor: svgFor, html: html, FAMILY: FAMILY, FAMILY_NAME: FAMILY_NAME, families: Object.keys(SCENES), _hash: hash, setArt: setArt, ART: ART, _imgOk: imgOk, _imgErr: imgErr };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

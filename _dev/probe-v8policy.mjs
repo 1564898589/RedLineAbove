@@ -40,7 +40,8 @@ export default async function (page) {
       qs:G.juris.prov.list.filter(function(x){return !x.isNation;}).reduce(function(a,x){return a+((x.ledger&&x.ledger.queueSpend)||0);},0)};
   })()`);
   console.log("BOOT", JSON.stringify(boot));
-  chk("BOOT", boot.ver === "0.19.0" && boot.hx && boot.navHas && boot.terms === 1 && boot.idx === 0 &&
+  /* TD-21-4：版本断言改为「形如 x.y.z」，不再钉死 0.19.0 */
+  chk("BOOT", /^0\.\d+\.\d+$/.test(String(boot.ver)) && boot.hx && boot.navHas && boot.terms === 1 && boot.idx === 0 &&
     !!boot.title && boot.bg.indexOf("GDP") >= 0 && boot.hasStrat && boot.goals >= 3 && boot.depts >= 1 &&
     boot.projects >= 2 && boot.stageGoals === 3 && boot.risks >= 2 && boot.themes === 3 && boot.themeWhy &&
     boot.themeScores === 8 && boot.polN >= 3 && boot.actN >= 1 && boot.recs.every(function (x) { return x === "提出"; }) &&
@@ -146,7 +147,8 @@ export default async function (page) {
   const y1 = await page.eval(`(function(){
     var P=G.policy,t=HX.policy.currentTerm(G);
     G.queue=[]; G.year++; G.month=1; yearEnd();
-    var rep=(G.queue[0]&&G.queue[0].reports||[]).join(' '); G.queue=[];
+    /* TD-21-4：年结后队列首项不再固定是年报（0.20.x 起会先压入别的条目），汇总全部带 reports 的队头 */
+    var rep=G.queue.filter(function(x){return x&&x.reports;}).map(function(x){return x.reports.join(' ');}).join(' '); G.queue=[];
     var pols=t.policies.map(function(id){return P.policies[id];});
     var act=pols.filter(function(p){return p&&/implementing|adjusting/.test(p.stage);});
     var sumSpend=act.reduce(function(a,p){return a+(p.yearSpend||0);},0);
@@ -267,7 +269,8 @@ export default async function (page) {
   // 8) 场景：换届后新届第一年（第 7 年）新政策与接续政策都能执行并记账
   const y7 = await page.eval(`(function(){
     G.queue=[]; G.year++; G.month=1; yearEnd();
-    var rep=(G.queue[0]&&G.queue[0].reports||[]).join(' '); G.queue=[];
+    /* TD-21-4：年结后队列首项不再固定是年报（0.20.x 起会先压入别的条目），汇总全部带 reports 的队头 */
+    var rep=G.queue.filter(function(x){return x&&x.reports;}).map(function(x){return x.reports.join(' ');}).join(' '); G.queue=[];
     var P=G.policy,t=P.terms[1];
     var pols=t.policies.map(function(id){return P.policies[id];});
     var act=pols.filter(function(p){return p&&/implementing|adjusting/.test(p.stage);});

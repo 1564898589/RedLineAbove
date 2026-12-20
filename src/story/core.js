@@ -644,7 +644,7 @@
       if (!n._v9age) n._v9age = 1;
       n.age = (+n.age || 45) + 1;
       if (n.age >= 50 && n.health == null) n.health = 70;
-      if (n.health != null && n.age >= 50) n.health = clamp(n.health - (Math.random() < 0.3 ? 1 : 0), 0, 100);
+      if (n.health != null && n.age >= 50) n.health = clamp(n.health - (rnd(n.id + ":health:" + cur)() < 0.3 ? 1 : 0), 0, 100);
       if (n.status === "active" && n.age >= 63) retCands.push(n);
       if (n.alive !== false && n.age >= 70 && (n.health == null ? 62 : n.health) < 55 && rnd(n.id + ":" + cur)() < 0.16) {
         if (!s.pendingLife.some(function (x) { return x.kind === "death" && x.npcId === n.id; })) {

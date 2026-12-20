@@ -442,6 +442,8 @@ button.sr-btn:active{transform:scale(.95);}
 .ending .ebanner{text-align:center; padding:34px 26px; border-radius:14px; border:1px solid var(--line);}
 .ending .eart{margin:0 0 12px; border-radius:14px; overflow:hidden; overflow:clip; contain:paint; border:1px solid var(--line); background:#101722;}
 .ending .eart svg{display:block; width:100%; height:auto; aspect-ratio:1200/400;}
+.ending .eart .ea-img{display:block; width:100%; height:auto; aspect-ratio:1200/400; object-fit:cover;}
+.ending .eart.has-img svg{display:none;}
 .ending .eart-cap{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:7px 12px; font-size:11.5px; color:#CFC7B4; background:#0E141C;}
 .ending .eart-cap em{font-style:normal; opacity:.75;}
 .ending .ek{letter-spacing:4px; font-size:12px;}
@@ -26573,14 +26575,21 @@ function simSandbox(fn){
   /* 三个槽一起快照：模拟期间玩家可能正停在二、三号槽上，
      只护住一号槽（SAVE_KEY）会让推演把当前那档写脏。 */
   var snapSlots=(typeof saveSlotSnapshots==="function")?saveSlotSnapshots():null;
-  var realConfirm=null,realRender=null,realSave=null;
+  var realConfirm=null,realRender=null,realSave=null,realRandom=Math.random;
   try{realConfirm=window.confirm;window.confirm=function(){return true;};}catch(e){}
   try{realRender=render;render=function(){};}catch(e){}
   try{realSave=save;save=function(){};}catch(e){}
+  /* TD-23-2：沙箱里把 Math.random 换成定种伪随机（xorshift32）。
+     游戏主体走的是种子 RNG，但仍有零星几处直接调 Math.random（身边人健康衰减、
+     反查城府判定、随机取名等）——它们会让同一 (打法,出身,种子,省份) 的重跑
+     随机流每次不同，长跑探针的分布断言就在边际上偶发抖动。沙箱内统一收口，
+     退出时原样还回；玩家正常那一局不受影响。 */
+  try{var _simRs=0x9E3779B9;Math.random=function(){_simRs^=_simRs<<13;_simRs^=_simRs>>>17;_simRs^=_simRs<<5;return (_simRs>>>0)/4294967296;};}catch(e){}
   var out=null,err=null;
   try{out=fn();}
   catch(e){err=e;}
   finally{
+    try{if(realRandom)Math.random=realRandom;}catch(e){}
     try{if(realConfirm)window.confirm=realConfirm;}catch(e){}
     try{if(realRender)render=realRender;}catch(e){}
     try{if(realSave)save=realSave;}catch(e){}
@@ -44207,11 +44216,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.23.0";
+var GAME_VERSION="0.23.1";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.23.1",date:"2026-12-20",name:"验收收口",
+   lead:"这一版把最终验收过了一遍：八十四局长跑连跑三遍结果逐位一致，两处早已过时的旧探针断言校准回来，结局页也先留好了写实插画的接入位——图到位就换上，没到位或加载失败就自动退回矢量画面。",
+   groups:[
+    {kind:"fix",items:[
+      "长跑结果可复现：模拟沙箱内改用定种随机，身边人健康衰减与城府反查也不再每次掷骰——同一套打法、出身、种子与省份连跑三次，八十四局 × 四十年逐位一致（22/22），不再出现偶发掉项。",
+      "校准两处过时的探针断言：政策探针不再把版本号钉死在 0.19.0、年结年报从整个队头汇总；地图探针承认入局页地图自带的缩放工具条。两探针现均全段通过。"
+    ]},
+    {kind:"new",items:[
+      "结局页预留写实插画接入位：八族画面各登记一个图片文件位，图片加载成功即替换矢量场景并把题注改为「原创插画」，加载失败自动退回矢量画面并恢复题注。"
+    ]}
+   ]},
   {v:"0.23.0",date:"2026-12-20",name:"结局画面",
    lead:"这一版给每一种收场配了一张自己的画：二十五种结局归成八个画面族——权力巅峰、红线之后、退场、改革、上行、人民立场、燃尽、家庭——结局页一打开先看到那一幕的矢量场景，轮廓随你的结局键与这一局的种子生成，同一份存档每次打开都一样。顺手修了手机窄屏上一处把纪律文书撑宽的毛病。",
    groups:[
@@ -77360,7 +77380,11 @@ function debugCheckTrendLayer(){
         try {
           var tn = findNpc(s.sid);
           var guile = (tn && tn.persona) ? tn.persona.guile : 0.5;
-          if (Math.random() < guile * 0.5) {
+          /* TD-23-2：同一事项同一年月判定固定，不再每次掷骰 */
+          var _gs = "hxrev:" + s.id + ":" + G.year + ":" + G.month, _gh = 2166136261;
+          for (var _gi = 0; _gi < _gs.length; _gi++) { _gh ^= _gs.charCodeAt(_gi); _gh = Math.imul(_gh, 16777619); }
+          _gh ^= _gh << 13; _gh ^= _gh >>> 17; _gh ^= _gh << 5;
+          if (((_gh >>> 0) % 10000) / 10000 < guile * 0.5) {
             remember(tn, "查出那页材料是你递的——这笔账记下了。", "bad");
             if (!G.hxNpcSchemes) G.hxNpcSchemes = [];
             G.hxNpcSchemes.push({ id: "hxrev-" + s.id, by: s.sid, key: "revenge",
@@ -91625,7 +91649,7 @@ var HX_GD = (function () {
       if (!n._v9age) n._v9age = 1;
       n.age = (+n.age || 45) + 1;
       if (n.age >= 50 && n.health == null) n.health = 70;
-      if (n.health != null && n.age >= 50) n.health = clamp(n.health - (Math.random() < 0.3 ? 1 : 0), 0, 100);
+      if (n.health != null && n.age >= 50) n.health = clamp(n.health - (rnd(n.id + ":health:" + cur)() < 0.3 ? 1 : 0), 0, 100);
       if (n.status === "active" && n.age >= 63) retCands.push(n);
       if (n.alive !== false && n.age >= 70 && (n.health == null ? 62 : n.health) < 55 && rnd(n.id + ":" + cur)() < 0.16) {
         if (!s.pendingLife.some(function (x) { return x.kind === "death" && x.npcId === n.id; })) {
@@ -101375,6 +101399,23 @@ var HX_GD = (function () {
     }
   };
 
+  /* 写实插画接入位：外部出图（_dev/美术出图指令_给外部AI.md）交付后在此填路径，
+     例：ART.peak = "assets/endings/end-peak.jpg"；为 null 时用矢量场景，图片加载失败自动回退矢量 */
+  var ART = { peak: null, fall: null, retire: null, reform: null, develop: null, people: null, death: null, family: null };
+  function setArt(fam, file) { if (Object.prototype.hasOwnProperty.call(ART, fam)) ART[fam] = file || null; }
+  function imgOk(img) {
+    var d = img.parentNode; if (!d) return;
+    var s = d.querySelector(".ea-svg"); if (s) s.style.display = "none";
+    if (d.classList) d.classList.add("has-img");
+  }
+  function imgErr(img) {
+    var d = img.parentNode; if (!d) return;
+    var s = d.querySelector(".ea-svg"); if (s) s.style.display = "";
+    var em = d.querySelector(".eart-cap em"); if (em) em.textContent = "原创矢量场景 · 随本局历程生成";
+    if (d.classList) d.classList.remove("has-img");
+    img.remove();
+  }
+
   function svgFor(ended, G) {
     var key = String(ended || "");
     var fam = FAMILY[key] || "retire";
@@ -101386,11 +101427,18 @@ var HX_GD = (function () {
   }
   function html(ended, G) {
     var fam = FAMILY[String(ended || "")] || "retire";
-    return '<div class="eart" data-fam="' + fam + '">' + svgFor(ended, G)
-      + '<div class="eart-cap"><span>结局画面 · ' + (FAMILY_NAME[fam] || "结局") + '</span><em>原创矢量场景 · 随本局历程生成</em></div></div>';
+    var file = ART[fam];
+    var media = file
+      ? ('<img class="ea-img" src="' + String(file).replace(/"/g, "&quot;") + '" alt="结局画面：' + (FAMILY_NAME[fam] || "结局")
+        + '" onload="HX.endArt._imgOk(this)" onerror="HX.endArt._imgErr(this)">'
+        + svgFor(ended, G).replace('class="ea-svg"', 'class="ea-svg" style="display:none"'))
+      : svgFor(ended, G);
+    var note = file ? "原创插画 · 随本局历程生成" : "原创矢量场景 · 随本局历程生成";
+    return '<div class="eart" data-fam="' + fam + '">' + media
+      + '<div class="eart-cap"><span>结局画面 · ' + (FAMILY_NAME[fam] || "结局") + '</span><em>' + note + '</em></div></div>';
   }
 
-  HX.endArt = { svgFor: svgFor, html: html, FAMILY: FAMILY, FAMILY_NAME: FAMILY_NAME, families: Object.keys(SCENES), _hash: hash };
+  HX.endArt = { svgFor: svgFor, html: html, FAMILY: FAMILY, FAMILY_NAME: FAMILY_NAME, families: Object.keys(SCENES), _hash: hash, setArt: setArt, ART: ART, _imgOk: imgOk, _imgErr: imgErr };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
 </script>
