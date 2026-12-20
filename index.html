@@ -45998,11 +45998,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.67.0";
+var GAME_VERSION="0.68.0";
 var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.68.0",date:"2026-12-21",name:"国家性格：同一场世界，不一样的脾气",
+   lead:"列国不再只是体量和军力的差别。同样是面对危机、谈判和结盟，有的国家先算账，有的国家先亮拳头，有的只想守住均势。33 个建交国现在各自带着一种国家性格，它不写在新闻里，却会落到军费、结盟、贸易与制裁开战的判断里。",
+   groups:[
+    {kind:"new",items:[
+      "33 国各有八类国家性格之一——贸易立国、军事强国、均势外交、和平主义、资源立国、科技立国、地区强国、机会主义，并分普通与鲜明两档。",
+      "国家详情新增「国家性格」一行与头部标签，和原有的国家特征散文并列可读；性格不是台词，是模拟里真正起作用的秉性。",
+      "性格进入既有判定：军费目标随军事、和平性格抬高或压低；结盟更看均势与和平，疏远机会主义；贸易安排更偏向贸易立国与科技立国，避开军事强国；制裁与开战倾向则向军事强国、机会主义倾斜，和平主义更克制。"
+    ]},
+    {kind:"tune",items:[
+      "同一串随机数下，不同性格的国家行为分布已可区分：贸易立国更容易签成贸易安排，均势更常结盟，军事强国更常制裁与开战。",
+      "国家特征散文原样保留只作阅读；旧存档无需迁移，性格直接取自静态国家表，读档后沿原世界状态继续。"
+    ]}
+   ]},
   {v:"0.67.0",date:"2026-12-21",name:"谋划摊在明面上：走到哪一步、摸到了什么、谁还记着",
    lead:"在施的谋划不再只有一条进度和一句起疑。每一计现在都写着走到哪一阶段——还在准备、已经动手、还是到了收网的时候；下面摊开的是已经摸到的底细、谁在替你办这件事，以及对方起了多少疑心。事情落定以后，他记得什么、年表里划过哪一笔，也都能回头查到。",
    groups:[
@@ -83841,6 +83854,36 @@ var GEO_BASE={"src":"Natural Earth 1:50m（公有领域）· AWS Terrain Tiles (
       trait: "窄长的沿海国家，制造业增速全东洲最快，承接了大量自东澜转出的加工订单" }
   ];
 
+  /* 国家性格：trait 是给人看的散文，nature 才是模拟里真正起作用的秉性。
+     八类各有四个权重：mil（军费目标）/ ally（结盟倾向）/ trade（贸易开放）/ sanc、war（危机反应）。
+     强度 natureW 1–2，2 表示这类秉性更鲜明，权重按倍数放大。 */
+  var NATURES = {
+    trade: { n: "贸易立国", ally: 1, trade: 5, sanc: -1, war: -1, mil: -2 },
+    military: { n: "军事强国", ally: 0, trade: -2, sanc: 5, war: 4, mil: 6 },
+    balance: { n: "均势外交", ally: 3, trade: 2, sanc: -1, war: -1, mil: 1 },
+    peace: { n: "和平主义", ally: 2, trade: 2, sanc: -4, war: -3, mil: -4 },
+    resource: { n: "资源立国", ally: 0, trade: 1, sanc: 1, war: 1, mil: 2 },
+    tech: { n: "科技立国", ally: 2, trade: 4, sanc: 0, war: 0, mil: 0 },
+    regional: { n: "地区强国", ally: 2, trade: 1, sanc: 2, war: 2, mil: 3 },
+    opportunist: { n: "机会主义", ally: -2, trade: 0, sanc: 3, war: 2, mil: 1 }
+  };
+  var NATURE_OF = {
+    tieling: ["military", 2], cuizhou: ["peace", 1], chisha: ["resource", 2], canglan: ["trade", 2],
+    yinshan: ["tech", 1], shuangyuan: ["tech", 2], baijing: ["trade", 1], yuntai: ["balance", 1],
+    nanyu: ["trade", 1], cangwu: ["peace", 1], hanhai: ["resource", 1], jinchuan: ["regional", 1],
+    beiyuan: ["military", 2], songling: ["balance", 1], bingjiao: ["peace", 1],
+    weilan: ["military", 2], aiselan: ["trade", 2], luojia: ["balance", 2], yinhai: ["trade", 1],
+    alma: ["resource", 2], shenghui: ["peace", 1],
+    nanan: ["resource", 1], yunling: ["resource", 1], hezhou: ["balance", 1], chilin: ["resource", 1],
+    jiajiao: ["regional", 1], zhusha: ["resource", 2],
+    xihe: ["tech", 2], linhan: ["tech", 2], fanhe: ["regional", 2], jinxiang: ["balance", 1],
+    bihuan: ["resource", 2], lanmei: ["opportunist", 2]
+  };
+  COUNTRIES.forEach(function (co) {
+    var q = NATURE_OF[co.id] || ["balance", 1];
+    co.nature = q[0]; co.natureW = q[1];
+  });
+
   /* 世仇对：历史积怨未解的对手，关系长期为负、易升级为制裁与战争（世界地图上以红色虚线相连） */
   var FEUD = {
     "chisha|zhusha": "近海油气田与能源定价权", "cuizhou|tieling": "跨境河流上游筑坝与粮食过境通道",
@@ -83874,7 +83917,7 @@ var GEO_BASE={"src":"Natural Earth 1:50m（公有领域）· AWS Terrain Tiles (
 
   HX.intlData = {
     CONTINENTS: CONTINENTS, TIERS: TIERS, COUNTRIES: COUNTRIES, NAME_POOLS: NAME_POOLS,
-    ORGS: ORGS, WORLD_REST: WORLD_REST, OLD_BASE: OLD_BASE, FEUD: FEUD
+    NATURES: NATURES, ORGS: ORGS, WORLD_REST: WORLD_REST, OLD_BASE: OLD_BASE, FEUD: FEUD
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
@@ -103365,6 +103408,23 @@ var HX_GD = (function () {
   function devOf(c) { var pc = pcOf(c); return pc > 13 ? 2 : (pc > 3.2 ? 1 : 0); }
   function sizeF(I, c) { return clamp(Math.pow(fin(c.gdp, 1) / 473000, 0.6), 0.15, 2.6); }
   function compF(co) { return COMP[co.exp] || 1; }
+  /* 国家性格：把 nature 折成既有判定上的小权重，trait 散文不参与计算 */
+  function natBias(co, key, wf) {
+    var n = D.NATURES && D.NATURES[co && co.nature];
+    if (!n) return 0;
+    return fin(n[key], 0) * clamp(fin(co.natureW, 1), 0.5, 2) * fin(wf, 1);
+  }
+  function milTarget(co, rel, wars) {
+    return clamp(fin(co.mil, 40) + clamp(fin(rel, 0), -0.4, 0.4) * 2 + (wars ? 6 : 0) + natBias(co, "mil", 0.5), 10, 97);
+  }
+  function allyChance(a, b) { return clamp(0.14 + natBias(a, "ally", 0.005) + natBias(b, "ally", 0.005), 0.04, 0.3); }
+  function tradeChance(a, b) { return clamp(0.03 + natBias(a, "trade", 0.002) + natBias(b, "trade", 0.002), 0.005, 0.12); }
+  function sancChance(agg) { return clamp(0.10 + natBias(agg, "sanc", 0.006), 0.02, 0.35); }
+  function warChance(a, b, ctx) {
+    ctx = ctx || {};
+    return clamp(0.05 + Math.max(0, fin(ctx.tension, 0) - 40) / 900 + (ctx.sameCont ? 0.05 : 0) + (ctx.feud ? 0.04 : 0)
+      + (natBias(a, "war", 0.003) + natBias(b, "war", 0.003)) * 0.5, 0.01, 0.25);
+  }
   function phaseOf(W) {
     if (W.shock) return W.shock;
     if (W.cyc > 0.55) return "繁荣"; if (W.cyc > 0.15) return "扩张"; if (W.cyc > -0.2) return "平稳"; if (W.cyc > -0.55) return "放缓"; return "衰退";
@@ -103598,7 +103658,7 @@ var HX_GD = (function () {
       c.debt = clamp(c.debt + deficit, 3, 140);
       /* 军力目标只随「相对本国的经济体量变化」微调（以开局为基准，现价口径两边同步膨胀不改变判定） */
       var rel = I.own.gdp0 > 0 && I.own.gdp > 0 ? (c.gdp / Math.max(1, I.own.gdp)) / (co.gdp / I.own.gdp0) - 1 : 0;
-      var milT = clamp(co.mil + clamp(rel, -0.4, 0.4) * 2 + (wars ? 6 : 0), 10, 97);
+      var milT = S.milTarget(co, rel, wars);
       c.mil = clamp(c.mil + (milT - c.mil) * 0.08 + (r() - 0.5) * 0.8, 5, 98);
       c.tech = clamp(c.tech + (0.35 + (dev === 2 ? 0.55 : 0.15) + r() * 0.5) * (1 - c.tech / 96) * 2, 5, 97);
       var stT = clamp(56 + (g - 3) * 1.2 - (c.infl > 10 ? 6 : 0) - (c.debt > 100 ? 6 : 0) - wars * 10 - Math.min(3, sancIn) * 4 + (c.stability < 30 ? 20 : 0), 8, 98);
@@ -103644,6 +103704,7 @@ var HX_GD = (function () {
   S.fin = fin; S.clamp = clamp; S.r1 = r1; S.r2 = r2; S.rng = rng; S.pick = pick; S.absY = absY; S.provRows = provRows;
   S.pairKey = pairKey; S.pairOf = pairOf; S.eachPair = eachPair; S.warsOf = warsOf; S.activeWars = activeWars; S.sanctionsOn = sanctionsOn;
   S.pcOf = pcOf; S.sancFade = sancFade; S.devOf = devOf; S.sizeF = sizeF; S.compF = compF; S.phaseOf = phaseOf; S.emit = emit; S.ownLvl = ownLvl; S.ownName = ownName;
+  S.natBias = natBias; S.milTarget = milTarget; S.allyChance = allyChance; S.tradeChance = tradeChance; S.sancChance = sancChance; S.warChance = warChance;
   S.newState = newState; S.ensure = ensure; S.potGrowth = potGrowth; S.logPush = logPush;
   S.stepGlobal = stepGlobal; S.startShock = startShock; S.stepCountries = stepCountries;
   S.C = C; S.BY = BY; S.ORGS = ORGS; S.FEUD = D.FEUD || {};
@@ -103726,7 +103787,7 @@ var HX_GD = (function () {
       if (p.rel < -62 && (p.sanc || feud)) {
         var big = ca.gdp >= cb.gdp ? a : b, small = big === a ? b : a, deter = false;
         for (var i = 0; i < N; i++) { var x = C[i]; if (x.id === a.id || x.id === b.id) continue; if (pairOf(I, small.id, x.id).ally && I.c[x.id].gdp > I.c[big.id].gdp * 2) { deter = true; break; } }
-        if (!deter && r() < 0.05 + Math.max(0, W.tension - 40) / 900 + (a.cont === b.cont ? 0.05 : 0) + (feud ? 0.04 : 0)) {
+        if (!deter && r() < S.warChance(a, b, { tension: W.tension, feud: !!feud, sameCont: a.cont === b.cont })) {
           p.war = { on: true, since: year, yr: 0, score: 0, cas: 0 }; p.ally = 0; p.trade = 0; p.rel = -100;
           newWars++; TMP.kick += 8;
           L({ title: a.name + "与" + b.name + "爆发边境战争", sub: "导火索：" + (feud || FUSE[a.ik] || FUSE[b.ik] || "边境争端") + "；两国关系 " + relNow,
@@ -103754,7 +103815,7 @@ var HX_GD = (function () {
         return;
       }
       /* —— 制裁 —— */
-      if (p.rel < -42 && !p.sanc && r() < 0.10) {
+      if (p.rel < -42 && !p.sanc && r() < S.sancChance(ca.gdp >= cb.gdp ? a : b)) {
         var agg = ca.gdp >= cb.gdp ? a : b, tgt = agg === a ? b : a;
         p.sanc = agg.id + ">" + tgt.id; p.sancY = year; p.rel = clamp(p.rel - 6, -100, 100); TMP.kick += 1;
         L({ title: agg.name + "宣布对" + tgt.name + "实施经济制裁", sub: "冻结资产、限制出口与投融资，两国关系 " + relNow,
@@ -103771,7 +103832,7 @@ var HX_GD = (function () {
         return;
       }
       /* —— 结盟：有共同对手、关系够热 —— */
-      if (p.rel > 52 && !p.ally && sh && r() < 0.14) {
+      if (p.rel > 52 && !p.ally && sh && r() < S.allyChance(a, b)) {
         p.ally = year;
         L({ title: a.name + "与" + b.name + "签署共同防御条约", sub: "两国关系 " + relNow + "，面对共同压力走到一起",
           body: [a.name + "与" + b.name + "在" + a.capital + "签署共同防御条约，约定一方受攻击时另一方提供支援。", "条约还包括联合演习、情报共享与军购便利安排。观察人士认为，这是两国面对共同对手抱团取暖的结果。"],
@@ -103794,7 +103855,7 @@ var HX_GD = (function () {
         return;
       }
       /* —— 贸易便利化安排 —— */
-      if (p.rel > 30 && !p.trade && !p.sanc && r() < 0.03) {
+      if (p.rel > 30 && !p.trade && !p.sanc && r() < S.tradeChance(a, b)) {
         p.trade = year; TMP.drag[a.id] = (TMP.drag[a.id] || 0) + 0.15; TMP.drag[b.id] = (TMP.drag[b.id] || 0) + 0.15;
         minor.push({ w: 1, o: { title: a.name + "与" + b.name + "签署贸易便利化安排", sub: "涉及" + a.industry.split(" · ")[0] + "与" + b.industry.split(" · ")[0] + "，互降部分关税", body: [a.name + "与" + b.name + "签署贸易便利化安排，双方同意降低部分商品关税并简化通关程序。", "据测算，安排生效后双边贸易额有望逐年增长。"], importance: 1, place: a.capital, related: { country: a.id, country2: b.id }, facts: [] } });
         return;
@@ -105069,7 +105130,8 @@ var HX_GD = (function () {
     }
     var rh = c.relHist || [], d5 = rh.length > 5 ? c.rel - rh[rh.length - 6] : (rh.length > 1 ? c.rel - rh[0] : 0);
     var al = S.alliesOf(I, id).length;
-    var info = [["首都", co.capital], ["制度", co.system], ["领导人", c.lead + (c.leadSince ? "（" + S.absY(c.leadSince) + " 年起在任）" : "")], ["主要产业", co.industry], ["核心利益", co.interest], ["国家特征", co.trait]];
+    var nat = (D.NATURES && D.NATURES[co.nature]) || null, natName = nat ? nat.n : "—";
+    var info = [["首都", co.capital], ["制度", co.system], ["领导人", c.lead + (c.leadSince ? "（" + S.absY(c.leadSince) + " 年起在任）" : "")], ["主要产业", co.industry], ["核心利益", co.interest], ["国家性格", natName + ((co.natureW || 1) > 1 ? "（鲜明）" : "")], ["国家特征", co.trait]];
     var stats = [["人口", fmtPop(c.pop)], ["经济总量", fmtGdp(c.gdp), "世界第 " + gdpRank(I, c.gdp) + " 位"], ["人均产出", fmtPc(c.gdp / c.pop)], ["本年增速", sgn(c.g) + "%", c.g >= 0 ? "pos" : "neg"],
       ["通胀", S.r1(c.infl) + "%"], ["政府债务率", Math.round(c.debt) + "%"], ["军力", Math.round(c.mil) + " / 100"], ["科技", Math.round(c.tech) + " / 100"],
       ["稳定度", Math.round(c.stability) + " / 100", c.stability < 35 ? "neg" : ""], ["对东澜关系", Math.round(c.rel) + " / 100", c.rel >= 60 ? "pos" : (c.rel < 35 ? "neg" : "")], ["近 " + Math.min(5, Math.max(1, rh.length)) + " 年关系变化", (d5 >= 0 ? "+" : "") + Math.round(d5), d5 > 0 ? "pos" : (d5 < 0 ? "neg" : "")], ["盟友", al + " 国"]];
@@ -105091,7 +105153,7 @@ var HX_GD = (function () {
     var hist = (c.history || []).slice(-5).reverse().map(function (h) { return '<div class="itl-sub">' + S.absY(h.year) + ' 年 · ' + esc(h.msg) + '</div>'; }).join("");
     return '<div class="itl-detail" id="itl-detail">' + pic
       + '<div class="itl-dh">' + I2.flagHtml(co, true) + '<h3>' + esc(co.name) + '</h3>'
-      + '<span class="itl-tag ' + st[1] + '">' + esc(st[0]) + '</span><span class="itl-tag">' + esc(U.tierName(co)) + '</span><span class="itl-tag">' + esc(U.contName(co)) + '</span>'
+      + '<span class="itl-tag ' + st[1] + '">' + esc(st[0]) + '</span><span class="itl-tag">' + esc(U.tierName(co)) + '</span><span class="itl-tag">' + esc(U.contName(co)) + '</span><span class="itl-tag">' + esc(natName) + '</span>'
       + (c.bloc ? '<span class="itl-tag blk">' + esc(c.bloc === "oya" ? "环洋同盟" : "铁枢条约组织") + '</span>' : "") + (co.hca ? '<span class="itl-tag">中洲经合</span>' : "") + (co.res >= 0.1 ? '<span class="itl-tag">能源出口国</span>' : "")
       + '<button class="itl-x" onclick="HX.intl.clearSel()" title="关闭详情">收起</button></div>'
       + (function () {

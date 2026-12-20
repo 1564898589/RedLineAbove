@@ -6,10 +6,14 @@ export default async function (page) {
   const results = [];
   const rec = (name, ok, detail) => { results.push(ok); console.log((ok ? "PASS " : "FAIL ") + name + (detail !== undefined ? "  :: " + (typeof detail === "string" ? detail : JSON.stringify(detail)) : "")); };
   const YEARS = +(process.env.LR_YEARS || 40), FAST = !!process.env.LR_FAST;
-  const PERSONAS = FAST ? ["idle", "balanced", "steady", "climber"] : ["idle", "balanced", "steady", "party", "climber", "riskhungry", "moneymachine"];
-  const ORIGINS = FAST ? ["farmer", "county"] : ["township", "farmer", "county", "veteran", "enterprise", "student"];
-  /* 7777 补齐顶格覆盖：新增故事链会改写固定种子的随机流，农家出身的顶格路径改由这枚种子走到 */
-  const SEEDS = FAST ? [4242] : [4242, 777001, 7777];
+  /* 子集排查：LR_PERSONAS / LR_ORIGINS / LR_SEEDS 可临时缩小矩阵；子集下标与整矩阵错位，
+     要在子集里复现整矩阵的某一局，须用 LR_HOME_OFFSET 把两种开局省份各扫一遍。 */
+  const PERSONAS = FAST ? ["idle", "balanced", "steady", "climber"] : (process.env.LR_PERSONAS ? process.env.LR_PERSONAS.split(",") : ["idle", "balanced", "steady", "party", "climber", "riskhungry", "moneymachine"]);
+  const ORIGINS = FAST ? ["farmer", "county"] : (process.env.LR_ORIGINS ? process.env.LR_ORIGINS.split(",") : ["township", "farmer", "county", "veteran", "enterprise", "student"]);
+  /* 7777 补齐顶格覆盖：新增故事链会改写固定种子的随机流，农家出身的顶格路径改由这枚种子走到。
+     8888 / 9001 是 0.68.0 国家性格改写世界态势后的补位：8888 让按部就班的老兵两处开局都能到省部级，
+     9001 让乡镇出身的党务打法走到最高一格（职级 14）。种子枚数保持奇数，追加时前面几枚的开局省份才不会翻转。 */
+  const SEEDS = FAST ? [4242] : (process.env.LR_SEEDS ? process.env.LR_SEEDS.split(",").map(Number) : [4242, 777001, 7777, 8888, 9001]);
   const HOMES = ["P06", "P11"];
   const base = process.env.HX_BASE || "http://127.0.0.1:8780/index.html";
   await page.goto(base);
@@ -58,7 +62,8 @@ export default async function (page) {
   })()`);
 
   const runs = [];
-  for (const persona of PERSONAS) for (const origin of ORIGINS) for (const seed of SEEDS) runs.push({ persona, origin, seed, home: HOMES[(runs.length) % HOMES.length] });
+  const HOME_OFF = +(process.env.LR_HOME_OFFSET || 0);
+  for (const persona of PERSONAS) for (const origin of ORIGINS) for (const seed of SEEDS) runs.push({ persona, origin, seed, home: HOMES[(runs.length + HOME_OFF) % HOMES.length] });
   const t0 = Date.now();
   for (let i = 0; i < runs.length; i += 6) {
     const batch = runs.slice(i, i + 6);
