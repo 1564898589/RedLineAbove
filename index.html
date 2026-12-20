@@ -32606,6 +32606,8 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
     sumDocs:[],
     /* 工作汇报（0.45.0）：向上级报送的汇报材料，向上汇报一次落一月一份 */
     repDocs:[],
+    /* 通报（0.46.0）：以单位名义印发的年度通报（表彰/批评/情况），确认年报按年度落一份 */
+    noticeDocs:[],
     energy:66, energyBonus:energyBonus, monthHeavy:0,
     stats:st, local:null, hidden:baseHidden(),
     npc:{}, world:null, facts:[], fired:[], log:[], history:[],
@@ -34012,7 +34014,10 @@ function yearEnd(){
   /* 工作总结（0.44.0）：以单位名义印发的年度总结，每年一份 */
   var sumDoc=null;
   try{if(typeof sumDocFor==="function")sumDoc=sumDocFor({});}catch(eSm){}
-  G.queue.push({yearReport:true,reports:reports,appr:appr,decision:decision,apDoc:apDoc,dutyDoc:dutyDoc,talkDoc:talkDoc,deptDoc:deptDoc,invDoc:invDoc,sumDoc:sumDoc});
+  /* 通报（0.46.0）：以单位名义印发的年度通报（表彰/批评/情况），每年一份 */
+  var noticeDoc=null;
+  try{if(typeof noticeDocFor==="function")noticeDoc=noticeDocFor({appr:appr,rating:decision.rating});}catch(eNt){}
+  G.queue.push({yearReport:true,reports:reports,appr:appr,decision:decision,apDoc:apDoc,dutyDoc:dutyDoc,talkDoc:talkDoc,deptDoc:deptDoc,invDoc:invDoc,sumDoc:sumDoc,noticeDoc:noticeDoc});
   /* 定档放在年报入队**之后**：先看完这一年，组织上再给你归那一栏。
      所以这一格的影响从下一届考核起算 —— 评语是事后写的，不是事前许的愿。 */
   if(typeof playStyleTick==="function")playStyleTick();
@@ -34099,6 +34104,16 @@ function confirmYear(){
     if(!hasSm){
       G.sumDocs.push(head.sumDoc);
       while(G.sumDocs.length>(typeof SUMDOC_MAX==="number"?SUMDOC_MAX:24))G.sumDocs.shift();
+    }
+  }
+  /* 通报落档（0.46.0）：一年一份 */
+  if(head.noticeDoc){
+    if(!Array.isArray(G.noticeDocs))G.noticeDocs=[];
+    var hasNt=false;
+    G.noticeDocs.forEach(function(x){if(x&&x.id===head.noticeDoc.id)hasNt=true;});
+    if(!hasNt){
+      G.noticeDocs.push(head.noticeDoc);
+      while(G.noticeDocs.length>(typeof NOTICEDOC_MAX==="number"?NOTICEDOC_MAX:24))G.noticeDocs.shift();
     }
   }
   trRecord(head.appr,d.rating);
@@ -44836,6 +44851,8 @@ var SAVE_DEFAULTS={
   sumDocs:[],
   /* 工作汇报（0.45.0）：一月一份，旧档没有就是还没向上报过，补空表 */
   repDocs:[],
+  /* 通报（0.46.0）：一年一份，旧档没有就是还没印发过，补空表 */
+  noticeDocs:[],
   prevRank:0, energy:66, conn:0, growth:false, skill:null,
   autoResting:false, ceremonyCount:0,
   /* 结局与到龄退休（V9）：结局选择、标记与留任/退出口径，旧档没有等于尚未走到结局页。 */
@@ -45626,11 +45643,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.45.0";
+var GAME_VERSION="0.46.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.46.0",date:"2026-12-20",name:"通报：以单位名义印发的年度通报，表彰、批评、情况三种文种按真账定",
+   lead:"年终单位还要发一份《通报》。发不发哪种，看这一年真实的账：考核优秀、拿过表彰、得分够高的年头说的是「表彰通报」；考核基本称职及以下、纪律审计风险高、逾期空转件多、压着两条以上重隐患的年头说的是「批评通报」；两头都不占就发「情况通报」，如实通报进展、问题与下一步。红头是本级单位，主送「全区各单位 / 全市各单位」，文号「岭山府通〔年〕第 1 号」，文种一栏直接写明是哪一种。确认年报后按年度落档，一年一份，近况栏回看、按年翻，旧存档自动补空表。",
+   groups:[
+    {kind:"new",items:[
+      "新增《通报》：随年报生成，按这一年真账自动定文种——表彰通报（考核优秀 / 有表彰 / 得分≥82）、批评通报（考核基本称职及以下 / 纪律审计风险≥55 / 逾期≥3 件次 / 空转≥10 件 / 两条以上重隐患）、情况通报（其余）。",
+      "三种文种正文各异：表彰通报写总体情况、表彰事项、希望和要求；批评通报写基本情况、存在的问题、整改要求；情况通报写总体进展、存在的问题、下一步工作要求。数字全取自批办台账、辖区指标、实绩与表彰记录。",
+      "红头随层级（镇政府 / 区政府 / 市政府 / 省政府 / 部委 / 政务院），主送「{辖区}各单位」，文号「{地名简称}通〔年〕第 1 号」，文种与签发人在信息栏写明。",
+      "年报上新增「通报 · 文种」入口；近况栏新增「通报 · 年度 + 文种」回看链接，档案内按年上下翻，最多保留 24 份；确认年报后一年落一份。"
+    ]},
+    {kind:"fix",items:[
+      "旧存档缺通报档案时自动补空表，回看不报错、近况栏不画链接。"
+    ]}
+   ]},
   {v:"0.45.0",date:"2026-12-20",name:"工作汇报：向上汇报带上去的那份材料，进展、问题、求支持、打算都有账",
    lead:"向上汇报这一格办完，带上去的不再只是一句话，而是一份《工作汇报》。发文机关是本级（区政府、镇政府、市政府、省政府、部委、政务院），主送是往上那一级（市政府 / 省政府 / 国务院 / 党中央；正国三职按制度口径送全国议会或中央委员会），文号「岭山府呈〔年〕第 3 号」，报送日期就是当月。正文四段：一、主要工作进展（截至本月的批办台账数字与办实率、辖区八项主要指标带档位、重点实绩与获得肯定）；二、存在的主要问题；三、需上级支持事项（从债务、财政、产业、信访等真实短板里挑）；四、下一步工作打算。一个月落一份，同月再进领导办公室不重复落账，近况栏回看、按月前后翻，旧存档自动补空表。",
    groups:[
@@ -54020,6 +54050,8 @@ function modalHtml(){
   if(typeof _sumDoc!=="undefined"&&_sumDoc)return sumDocHtml(_sumDoc);
   /* 工作汇报（0.45.0）：近况栏打开，关闭回到原屏 */
   if(typeof _repDoc!=="undefined"&&_repDoc)return repDocHtml(_repDoc);
+  /* 通报（0.46.0）：年报或近况栏打开，关闭回到原屏 */
+  if(typeof _noticeDoc!=="undefined"&&_noticeDoc)return noticeDocHtml(_noticeDoc);
   if(!G.queue.length){
     /* ★ 批次 4：行动预览卡不占事件队列 —— 它是"看"，不是"遭遇"。
        走队列会把随机事件序列顶掉（前面"关口不占队列"的同一课）。 */
@@ -54241,6 +54273,7 @@ function yearReportHtml(head){
     +(head.deptDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openDeptDoc(\'__live\')">部门报告 · '+esc(head.deptDoc.deptShort)+'</button></div>'):"")
     +(head.invDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openInvDoc(\'__live\')">调查材料 · '+esc(head.invDoc.kindName)+'</button></div>'):"")
     +(head.sumDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openSumDoc(\'__live\')">工作总结 · '+esc(head.sumDoc.short)+'</button></div>'):"")
+    +(head.noticeDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openNoticeDoc(\'__live\')">通报 · '+esc(head.noticeDoc.kindName)+'</button></div>'):"")
     +rankLine+reports+outcome
     +promoAuditHtml(head)
     +placeScorecardHtml()
@@ -77798,7 +77831,8 @@ function trSideHtml(){
   var iv=(G.invDocs&&Array.isArray(G.invDocs))?G.invDocs:[];
   var sm=(G.sumDocs&&Array.isArray(G.sumDocs))?G.sumDocs:[];
   var rp=(G.repDocs&&Array.isArray(G.repDocs))?G.repDocs:[];
-  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length&&!dy.length&&!tk.length&&!ap.length&&!dd.length&&!iv.length&&!sm.length&&!rp.length)return "";
+  var nt=(G.noticeDocs&&Array.isArray(G.noticeDocs))?G.noticeDocs:[];
+  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length&&!dy.length&&!tk.length&&!ap.length&&!dd.length&&!iv.length&&!sm.length&&!rp.length&&!nt.length)return "";
   var rows='<div class="energy-wrap" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);">'
     +'<span style="font-size:11.5px;color:var(--ink-3);letter-spacing:1px;">近三年</span>'+mechChipHtml("recent3");
   rows+=t.cards.length
@@ -77855,6 +77889,12 @@ function trSideHtml(){
     rows+='<div class="delta-note" style="margin-top:6px;">'
       +'<a href="javascript:void(0)" onclick="openRepDoc('+JSON.stringify(lastRp.id)+')" '
       +'style="color:var(--seal);">工作汇报 · '+esc(lastRp.ay)+'年'+esc(lastRp.month)+'月 报'+esc(lastRp.toShort||lastRp.to)+'</a></div>';
+  }
+  if(nt.length){
+    var lastNt=nt[nt.length-1];
+    rows+='<div class="delta-note" style="margin-top:6px;">'
+      +'<a href="javascript:void(0)" onclick="openNoticeDoc('+JSON.stringify(lastNt.id)+')" '
+      +'style="color:var(--seal);">通报 · '+esc(lastNt.ay)+'年度 '+esc(lastNt.kindName)+'</a></div>';
   }
   if(md.length){
     var lastMd=md[md.length-1];
@@ -80259,6 +80299,160 @@ function repDocOnReport(v){
   var H=window.HX=window.HX||{};
   H.repdoc={docFor:repDocFor,html:repDocHtml,metaOf:repMetaOf,open:openRepDoc,close:closeRepDoc,step:repDocStep,onReport:repDocOnReport,
     get:function(){return _repDoc;}};
+})();
+
+/* ============================================================
+   叁拾陆 —— 通报（0.46.0）
+   ------------------------------------------------------------
+   以单位名义印发的年度通报。按这一年的真底账定文种：
+   · 表彰通报 —— 考核优秀、拿到表彰、或得分够高；
+   · 批评通报 —— 考核基本称职及以下、纪律/审计风险高、逾期空转件多、隐患压身；
+   · 情况通报 —— 两头都不占的年头，如实通报进展、问题与下一步。
+   和部门报告、工作总结一样随年报生成、确认后按年度落档，一年多一份。
+   ============================================================ */
+var NOTICEDOC_MAX=24;
+var NOTICE_KIND_NAME={praise:"表彰通报",criticize:"批评通报",briefing:"情况通报"};
+function noticeKindOf(opts){
+  opts=opts||{};
+  var rating=opts.rating||"";
+  var appr=(opts.appr!==undefined)?fin(opts.appr,0):0;
+  if(!rating&&Array.isArray(G.apprHist)&&G.apprHist.length)rating=G.apprHist[G.apprHist.length-1].r||"";
+  if(opts.appr===undefined&&Array.isArray(G.apprHist)&&G.apprHist.length)appr=fin(G.apprHist[G.apprHist.length-1].a,0);
+  var tl=(G.admin&&G.admin.tally)?G.admin.tally:{};
+  var risk=Math.max(fin(G.hidden&&G.hidden.discipline,0),fin(G.hidden&&G.hidden.audit,0));
+  var sev=((G.facts||[]).filter(function(f){return f&&f.kind==="severe";})).length;
+  var ay=absYear();
+  var honors=(typeof sumHonorsOf==="function")?sumHonorsOf(ay):[];
+  if(rating==="不称职"||rating==="基本称职"||risk>=55||fin(tl.overdue,0)>=3||fin(tl.empty,0)>=10||sev>=2)return "criticize";
+  if(rating==="优秀"||honors.length>0||appr>=82)return "praise";
+  return "briefing";
+}
+function noticeDocFor(opts){
+  opts=opts||{};
+  var ay=absYear();
+  var rank=(typeof G.rank==="number")?G.rank:3;
+  var info=sumUnitInfo(rank);
+  var tier=(ROLES[rank]&&ROLES[rank].tier)||"county";
+  var scopeWord=(tier==="nation")?"部属各单位":(tier==="state"?"全国各单位":(info.scope+"各单位"));
+  var scopePlain=(tier==="nation")?"部属单位":(tier==="state"?"全国":info.scope);
+  var kind=noticeKindOf(opts);
+  var kindName=NOTICE_KIND_NAME[kind];
+  var tl=(G.admin&&G.admin.tally)?G.admin.tally:{opened:0,closed:0,real:0,half:0,empty:0,overdue:0,tasks:0};
+  var idx=(typeof dutyIndexRows==="function")?dutyIndexRows():[];
+  var merits=(typeof dutyMerits==="function")?dutyMerits():[];
+  var honors=(typeof sumHonorsOf==="function")?sumHonorsOf(ay):[];
+  var rating=opts.rating||"";
+  var appr=0;
+  if(opts.appr!==undefined)appr=fin(opts.appr,0);
+  else if(Array.isArray(G.apprHist)&&G.apprHist.length)appr=fin(G.apprHist[G.apprHist.length-1].a,0);
+  if(!rating&&Array.isArray(G.apprHist)&&G.apprHist.length)rating=G.apprHist[G.apprHist.length-1].r||"";
+  var rate=fin(tl.closed,0)>0?Math.round(fin(tl.real,0)/fin(tl.closed,0)*100):0;
+  var liveN=((G.admin&&G.admin.issues)||[]).filter(function(it){return it&&it.stage!=="closed";}).length;
+
+  var title, opening, sections;
+  if(kind==="praise"){
+    title="关于表彰"+ay+"年度工作先进单位的通报";
+    opening="一年来，"+scopeWord+"认真落实上级部署，攻坚克难，各项工作取得新的成效。为激励先进、推动工作，经研究，决定对下列事项予以通报表彰。";
+    var s1=[];
+    if(fin(tl.opened,0)>0||fin(tl.closed,0)>0)s1.push("全年批办台账累计登记 "+fin(tl.opened,0)+" 件，办结 "+fin(tl.closed,0)+" 件，办实率 "+rate+"%，整体运行平稳。");
+    if(appr)s1.push("年度考核得分 "+appr+" 分"+(rating?("，等次为"+rating):"")+"。");
+    merits.forEach(function(m){s1.push("重点实绩："+m);});
+    if(!s1.length)s1.push("各单位履职尽责，日常工作平稳有序推进。");
+    var s2=[];
+    honors.forEach(function(h){s2.push("获得表彰："+h);});
+    if(!s2.length)s2.push("经综合评定，对年度工作成绩突出的单位予以通报表彰（名单略）。");
+    var s3=["希望受表彰单位珍惜荣誉、再接再厉；"+scopeWord+"要对标先进、比学赶超，把各项任务落到实处。"];
+    sections=[{h:"一、总体情况",lines:s1},{h:"二、表彰事项",lines:s2},{h:"三、希望和要求",lines:s3}];
+  } else if(kind==="criticize"){
+    title="关于"+ay+"年度部分工作落实不力问题的批评通报";
+    opening="近期，"+scopeWord+"在督查督办中发现，部分单位存在工作落实不到位的问题。为严肃纪律、督促整改，经研究，现予以通报批评。";
+    var c1=[];
+    if(fin(tl.opened,0)>0||fin(tl.closed,0)>0)c1.push("全年批办台账累计登记 "+fin(tl.opened,0)+" 件，办结 "+fin(tl.closed,0)+" 件，逾期 "+fin(tl.overdue,0)+" 件次。");
+    if(appr)c1.push("年度考核得分 "+appr+" 分"+(rating?("，等次为"+rating):"")+"。");
+    if(!c1.length)c1.push("年度考核与台账核查中发现了落实不力的情况。");
+    var c2=(typeof sumGapsOf==="function")?sumGapsOf(tl):[];
+    var c3=["被通报单位要对照问题逐条整改，明确责任人和完成时限，整改情况书面报告。"];
+    if(typeof dutyNextSteps==="function"){(dutyNextSteps()||[]).forEach(function(s){if(s&&c3.length<5)c3.push(s);});}
+    sections=[{h:"一、基本情况",lines:c1},{h:"二、存在的问题",lines:c2},{h:"三、整改要求",lines:c3.slice(0,5)}];
+  } else {
+    title="关于"+ay+"年度重点工作推进情况的通报";
+    opening="现将"+ay+"年度"+scopePlain+"重点工作推进情况通报如下。";
+    var b1=[];
+    if(fin(tl.opened,0)>0||fin(tl.closed,0)>0)b1.push("全年批办台账累计登记 "+fin(tl.opened,0)+" 件，办结 "+fin(tl.closed,0)+" 件，办实率 "+rate+"%。");
+    if(idx&&idx.length)b1.push(scopePlain+"主要指标："+idx.slice(0,6).map(function(x){return x.l+" "+x.s+"（"+x.gn+"）";}).join("、")+"。");
+    merits.forEach(function(m){b1.push("重点实绩："+m);});
+    if(!b1.length)b1.push("各项工作按计划推进，日常事务平稳有序。");
+    var b2=(typeof sumGapsOf==="function")?sumGapsOf(tl):[];
+    var b3=(typeof sumNextOf==="function")?sumNextOf(tl,liveN):[];
+    sections=[{h:"一、总体进展",lines:b1},{h:"二、存在的问题",lines:b2},{h:"三、下一步工作要求",lines:b3}];
+  }
+  return {
+    id:"nt"+ay, ay:ay, kind:kind, kindName:kindName,
+    from:info.unit, to:scopeWord, short:info.short,
+    no:info.noPre+"通〔"+ay+"〕第 1 号",
+    title:title, date:ay+"年12月",
+    signer:(G.pcName||""),
+    opening:opening, sections:sections,
+    sign:{org:info.unit, date:ay+"年12月", stamp:info.short}
+  };
+}
+function noticeDocHtml(doc){
+  if(!doc)return "";
+  var list=(G&&Array.isArray(G.noticeDocs))?G.noticeDocs:[];
+  var idx=-1;list.forEach(function(x,i){if(x&&x.id===doc.id)idx=i;});
+  var nav=(idx>=0&&list.length>1)
+    ?('<button class="icon-btn" onclick="noticeDocStep(-1)">上一年度</button><button class="icon-btn" onclick="noticeDocStep(1)">下一年度</button>')
+    :"";
+  var cells=lvdCell("发文机关",doc.from)
+    +lvdCell("主送单位",doc.to)
+    +lvdCell("文　　号",doc.no)
+    +lvdCell("印发日期",doc.date)
+    +lvdCell("文　　种",doc.kindName)
+    +lvdCell("签 发 人",doc.signer||"—");
+  var lis=function(arr){return (arr||[]).map(function(s){return '<div class="lvd-li">'+esc(s)+'</div>';}).join("");};
+  var secs=(doc.sections||[]).map(function(sec){
+    return '<div class="lvd-sec">'+esc(sec.h)+'</div>'+lis(sec.lines);
+  }).join("");
+  return '<div class="overlay"><div class="modal lvd-modal">'
+    +'<div class="card-h"><h2>通报</h2><span class="right" style="display:flex;gap:6px;align-items:center;">'+nav
+    +'<button class="icon-btn" onclick="closeNoticeDoc()">关闭</button></span></div>'
+    +'<div class="card-b"><div class="lvdoc dsr-report"><div class="lvd-paper">'
+    +'<div class="lvd-red">'+esc(doc.from)+'</div>'
+    +'<div class="lvd-no">'+esc(doc.no)+'</div>'
+    +'<div class="lvd-title">'+esc(doc.title)+'</div>'
+    +'<div class="lvd-grid">'+cells+'</div>'
+    +'<div class="lvd-note">'+esc(doc.opening)+'</div>'+secs
+    +'<div class="lvd-sign">'+esc(doc.sign.org)+'　'+esc(doc.sign.date)
+    +'<span class="lvd-stamp">'+esc(doc.sign.stamp)+'</span></div>'
+    +'</div></div></div></div></div>';
+}
+var _noticeDoc=null;
+function openNoticeDoc(y){
+  var list=(G&&Array.isArray(G.noticeDocs))?G.noticeDocs:[];
+  var d=null;
+  if(y!==undefined&&y!==null&&y!=="__live"&&y!=="__last"){
+    list.some(function(x){if(x&&x.id===y){d=x;return true;}return false;});
+  }
+  if(!d&&y!=="__last"&&G&&G.queue&&G.queue[0]&&G.queue[0].noticeDoc)d=G.queue[0].noticeDoc;
+  if(!d&&list.length)d=list[list.length-1];
+  if(!d)return false;
+  _noticeDoc=d;render();return true;
+}
+function closeNoticeDoc(){_noticeDoc=null;render();}
+function noticeDocStep(delta){
+  if(!_noticeDoc)return;
+  var list=(G&&Array.isArray(G.noticeDocs))?G.noticeDocs:[];
+  var i=-1;list.forEach(function(x,ix){if(x&&x.id===_noticeDoc.id)i=ix;});
+  if(i<0){toast("这一份还没落档");return;}
+  var j=i+delta;
+  if(j<0){toast("已经是最早一份了");return;}
+  if(j>=list.length){toast("已经是最新一份了");return;}
+  _noticeDoc=list[j];render();
+}
+(function(){
+  var H=window.HX=window.HX||{};
+  H.noticedoc={docFor:noticeDocFor,html:noticeDocHtml,kindOf:noticeKindOf,open:openNoticeDoc,close:closeNoticeDoc,step:noticeDocStep,
+    get:function(){return _noticeDoc;}};
 })();
 
 </script>
