@@ -32608,6 +32608,8 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
     repDocs:[],
     /* 通报（0.46.0）：以单位名义印发的年度通报（表彰/批评/情况），确认年报按年度落一份 */
     noticeDocs:[],
+    /* 请示与批复（0.47.0）：办文时遇真困难递上去的请示，次月上级批复回来落同一件 */
+    askDocs:[],
     energy:66, energyBonus:energyBonus, monthHeavy:0,
     stats:st, local:null, hidden:baseHidden(),
     npc:{}, world:null, facts:[], fired:[], log:[], history:[],
@@ -32841,6 +32843,9 @@ function perform(key){
   /* 工作汇报（0.45.0）：向上汇报这一格办完，把带上去的汇报材料当真造一份、
      按月份落档。一个月只有一份——同月再汇报，手上那份已经报过，不重复落账。 */
   if(key==="reportup"&&typeof repDocOnReport==="function"){try{repDocOnReport(v);}catch(eRD){}}
+  /* 请示与批复（0.47.0）：处理日常时遇到实际困难（重大隐患 / 财政债务吃紧 / 跨部门在办件），
+     起草一份请示递上去；一个月只递一件，次月由上级批复回来。 */
+  if(key==="desk"&&typeof askDocOnDesk==="function"){try{askDocOnDesk(v);}catch(eAD){}}
   /* 项目类行动要真的落到工地上。以前"推进重点项目"办完只涨三个指标，
      项目卡上一格进度、一笔投入都没动 —— 那就是"行动格体会不到作用"。
      近况一句排在行动名之后：先看见自己干了什么，再看见工地动了没有。 */
@@ -33645,6 +33650,8 @@ function advanceMonth(){
   if(window.HX&&HX.viz&&HX.viz.recordTrend){try{HX.viz.recordTrend(G);}catch(e){}}
   G.prevSnap={stats:deep(G.stats),local:deep(G.local)};
   G.month++;
+  /* 请示批复（0.47.0）：上个月递上去的请示，这个月上级给回话 */
+  if(typeof askMonthResolve==="function"){try{askMonthResolve();}catch(eAK){}}
   if(G.month>12){G.month=1;G.year++;G.age++;livingTickYear();yearEnd();return;}
   if(digest)G.queue.push({endMonthConfirm:true,remain:0,digest:digest});
   startOfMonth();
@@ -44853,6 +44860,8 @@ var SAVE_DEFAULTS={
   repDocs:[],
   /* 通报（0.46.0）：一年一份，旧档没有就是还没印发过，补空表 */
   noticeDocs:[],
+  /* 请示与批复（0.47.0）：旧档没有就是还没递过请示，补空表 */
+  askDocs:[],
   prevRank:0, energy:66, conn:0, growth:false, skill:null,
   autoResting:false, ceremonyCount:0,
   /* 结局与到龄退休（V9）：结局选择、标记与留任/退出口径，旧档没有等于尚未走到结局页。 */
@@ -45643,11 +45652,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.46.0";
+var GAME_VERSION="0.47.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.47.0",date:"2026-12-20",name:"请示与批复：办文时递上去的请示，次月上级批复回来，有来有往",
+   lead:"处理日常时手上真遇到难处，就起草一份《请示》递上去：压着重大风险隐患报风险处置，债务吃紧或财政困难报资金支持，手上有跨部门在办件报协调——一个月只递一件，写清真实数字和事项。次月月初上级给回话，按真实的信任、政绩、廉洁、同僚评价和债务财政状况定「同意 / 原则同意 / 不同意」，批复原文（含来文事项与批复意见）落在同一件档案里，带来的财政、债务、安全、信访、同僚评价等后果随批复落地。近况栏「请示批复」随时回看，按件前后翻，旧存档自动补空表。",
+   groups:[
+    {kind:"new",items:[
+      "新增《请示》与《批复》闭环：处理日常（desk）时按真实困难自动起草请示——在册重大隐患→风险处置，债务≥70 或财政<50→资金支持，跨部门在办件→跨部门协调；每月最多递一件，待批复期间不重复递。",
+      "次月月初上级批复：按信任 45% + 政绩 20% + 廉洁 20% + 同僚 15% 的综合分与真实债务/财政定「同意 / 原则同意 / 不同意」（债务≥90 从严），并落地真后果（财政/债务/安全/信访/同僚/政绩/信任）。",
+      "请示红头是本级单位、主送上一级（县政府/市政府/省政府/国务院/党中央），文号「{简称}请〔年〕第 {月} 号」；批复红头是上级机关、主送本单位，文号「{上级简称}复〔年〕第 {月} 号」，标题「关于…的批复」。",
+      "近况栏新增「请示批复 · 年+月 已批复/待批复」回看链接，整页可在请示与批复间切换查看（待批显示请示原文，已批显示批复原文并附来文事项），按件上一件/下一件前后翻，最多保留 24 件。"
+    ]},
+    {kind:"fix",items:[
+      "旧存档缺请示批复档案时自动补空表，回看不报错、近况栏不画链接。"
+    ]}
+   ]},
   {v:"0.46.0",date:"2026-12-20",name:"通报：以单位名义印发的年度通报，表彰、批评、情况三种文种按真账定",
    lead:"年终单位还要发一份《通报》。发不发哪种，看这一年真实的账：考核优秀、拿过表彰、得分够高的年头说的是「表彰通报」；考核基本称职及以下、纪律审计风险高、逾期空转件多、压着两条以上重隐患的年头说的是「批评通报」；两头都不占就发「情况通报」，如实通报进展、问题与下一步。红头是本级单位，主送「全区各单位 / 全市各单位」，文号「岭山府通〔年〕第 1 号」，文种一栏直接写明是哪一种。确认年报后按年度落档，一年一份，近况栏回看、按年翻，旧存档自动补空表。",
    groups:[
@@ -54052,6 +54074,8 @@ function modalHtml(){
   if(typeof _repDoc!=="undefined"&&_repDoc)return repDocHtml(_repDoc);
   /* 通报（0.46.0）：年报或近况栏打开，关闭回到原屏 */
   if(typeof _noticeDoc!=="undefined"&&_noticeDoc)return noticeDocHtml(_noticeDoc);
+  /* 请示与批复（0.47.0）：近况栏打开，关闭回到原屏 */
+  if(typeof _askDoc!=="undefined"&&_askDoc)return askDocHtml(_askDoc);
   if(!G.queue.length){
     /* ★ 批次 4：行动预览卡不占事件队列 —— 它是"看"，不是"遭遇"。
        走队列会把随机事件序列顶掉（前面"关口不占队列"的同一课）。 */
@@ -77832,7 +77856,8 @@ function trSideHtml(){
   var sm=(G.sumDocs&&Array.isArray(G.sumDocs))?G.sumDocs:[];
   var rp=(G.repDocs&&Array.isArray(G.repDocs))?G.repDocs:[];
   var nt=(G.noticeDocs&&Array.isArray(G.noticeDocs))?G.noticeDocs:[];
-  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length&&!dy.length&&!tk.length&&!ap.length&&!dd.length&&!iv.length&&!sm.length&&!rp.length&&!nt.length)return "";
+  var ak=(G.askDocs&&Array.isArray(G.askDocs))?G.askDocs:[];
+  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length&&!dy.length&&!tk.length&&!ap.length&&!dd.length&&!iv.length&&!sm.length&&!rp.length&&!nt.length&&!ak.length)return "";
   var rows='<div class="energy-wrap" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);">'
     +'<span style="font-size:11.5px;color:var(--ink-3);letter-spacing:1px;">近三年</span>'+mechChipHtml("recent3");
   rows+=t.cards.length
@@ -77895,6 +77920,12 @@ function trSideHtml(){
     rows+='<div class="delta-note" style="margin-top:6px;">'
       +'<a href="javascript:void(0)" onclick="openNoticeDoc('+JSON.stringify(lastNt.id)+')" '
       +'style="color:var(--seal);">通报 · '+esc(lastNt.ay)+'年度 '+esc(lastNt.kindName)+'</a></div>';
+  }
+  if(ak.length){
+    var lastAk=ak[ak.length-1];
+    rows+='<div class="delta-note" style="margin-top:6px;">'
+      +'<a href="javascript:void(0)" onclick="openAskDoc('+JSON.stringify(lastAk.id)+')" '
+      +'style="color:var(--seal);">请示批复 · '+esc(lastAk.ay)+'年'+esc(lastAk.month)+'月 '+esc(lastAk.reply?'已批复':'待批复')+'</a></div>';
   }
   if(md.length){
     var lastMd=md[md.length-1];
@@ -80453,6 +80484,302 @@ function noticeDocStep(delta){
   var H=window.HX=window.HX||{};
   H.noticedoc={docFor:noticeDocFor,html:noticeDocHtml,kindOf:noticeKindOf,open:openNoticeDoc,close:closeNoticeDoc,step:noticeDocStep,
     get:function(){return _noticeDoc;}};
+})();
+
+/* ============================================================
+   叁拾柒 —— 请示与批复（0.47.0）
+   ------------------------------------------------------------
+   正式文书往来闭环：处理日常时手上遇到真困难，就起草一份《请示》递上去
+   （重大隐患 / 财政债务吃紧 / 跨部门在办件），一个月只递一件；
+   次月月初上级给回话，按真实的信任、政绩、廉洁、同僚评价与债务财政状况
+   定「同意 / 原则同意 / 不同意」，批复原文落在同一件档案里，数值后果随批复落地。
+   重放逐字一致，无函数可存档。
+   ============================================================ */
+var ASK_MAX=24;
+var ASK_KIND_NAME={fund:"资金支持",hazard:"风险处置",coord:"跨部门协调"};
+var ASK_DEC_NAME={approved:"同意",partial:"原则同意",rejected:"不同意"};
+function askKindOf(){
+  var f=(G.facts||[]).filter(function(x){return x&&x.kind==="severe";});
+  if(f.length>=1)return "hazard";
+  var l=G.local||{};
+  if(fin(l.debt,0)>=70||fin(l.finance,0)<50)return "fund";
+  var tk=(typeof curTrackKey==="function")?curTrackKey():(G.track||"");
+  var cross=((G.admin&&G.admin.issues)||[]).filter(function(it){
+    return it&&it.stage!=="closed"&&it.track&&it.track!==tk;
+  }).length;
+  if(cross>=1)return "coord";
+  return "";
+}
+function askPrefixOf(to){
+  if(!to)return "上级";
+  if(/全国议会$/.test(to))return "国会";
+  if(/中央委员会$/.test(to))return "中委";
+  if(/^国务院$/.test(to))return "国办";
+  if(/^党中央$/.test(to))return "中办";
+  var nm=to.replace(/人民政府$/,"").replace(/[省市县区]$/,"");
+  return nm||"上级";
+}
+function askDocFor(opts){
+  opts=opts||{};
+  var kind=opts.kind||askKindOf();
+  if(!kind)return null;
+  var ay=absYear(), mm=G.month;
+  var rank=(typeof G.rank==="number")?G.rank:3;
+  var info=sumUnitInfo(rank);
+  var tier=(ROLES[rank]&&ROLES[rank].tier)||"county";
+  var scopePlain=(tier==="nation")?"部属单位":(tier==="state"?"全国":info.scope);
+  var meta=repMetaOf(rank);
+  var l=G.local||{};
+  var title, matters;
+  if(kind==="fund"){
+    title="关于请求给予"+scopePlain+"财政支持的请示";
+    matters=[
+      "截至"+ay+"年"+mm+"月，"+scopePlain+"政府债务压力为 "+Math.round(fin(l.debt,0))+"，财政健康为 "+Math.round(fin(l.finance,0))+"，收支平衡压力较大。"
+    ];
+    if(fin(l.finance,0)<50)matters.push("财政自给水平偏低，保基本民生、保工资、保运转支出紧张。");
+    if(fin(l.debt,0)>=70)matters.push("现有债务进入偿债高峰，靠本级财力难以在短期内有效缓释。");
+    matters.push("恳请上级在转移支付、专项资金安排和政府债务化解上给予支持。");
+  } else if(kind==="hazard"){
+    var sev=(G.facts||[]).filter(function(x){return x&&x.kind==="severe";});
+    title="关于请求支持处置重大风险隐患的请示";
+    matters=[
+      "目前"+scopePlain+"在册重大风险隐患 "+sev.length+" 处："+sev.slice(0,3).map(function(x){return x.title||"未命名隐患";}).join("、")+"。",
+      "当前平安建设 "+Math.round(fin(l.safety,0))+"、信访压力 "+Math.round(fin(l.petition,0))+"，处置力量和专业支撑不足。",
+      "恳请上级在应急处置上给予指导和必要支持，确保风险隐患按期销号。"
+    ];
+  } else {
+    var tk=(typeof curTrackKey==="function")?curTrackKey():(G.track||"");
+    var cross=((G.admin&&G.admin.issues)||[]).filter(function(it){return it&&it.stage!=="closed"&&it.track&&it.track!==tk;});
+    title="关于请求协调解决跨部门事项的请示";
+    matters=[
+      "目前在办跨部门事项 "+cross.length+" 件："+cross.slice(0,3).map(function(x){return x.t||"未命名事项";}).join("；")+"。",
+      "上述事项涉及多条线职责交叉，单靠本单位推动难度较大。",
+      "恳请上级出面协调，明确牵头单位和办理时限。"
+    ];
+  }
+  return {
+    id:"qs"+ay+"-"+repPad2(mm), ay:ay, month:mm, kind:kind, kindName:ASK_KIND_NAME[kind],
+    ask:{
+      from:info.unit, to:meta.to, toShort:meta.toShort,
+      no:info.noPre+"请〔"+ay+"〕第 "+mm+" 号",
+      title:title, date:ay+"年"+mm+"月", signer:G.pcName||"",
+      opening:"现将有关情况请示如下：",
+      matters:matters, closing:"妥否，请批示。",
+      sign:{org:info.unit, date:ay+"年"+mm+"月", stamp:info.short}
+    },
+    reply:null
+  };
+}
+function askScore(rec){
+  var st=G.stats||{};
+  return fin(st.trust,50)*0.45+fin(st.achievement,50)*0.20+fin(st.integrity,50)*0.20+fin(st.peers,50)*0.15;
+}
+function askDecide(rec){
+  var sc=askScore(rec), l=G.local||{}, st=G.stats||{};
+  var kind=rec.kind;
+  if(kind==="fund"){
+    if(fin(l.debt,0)>=90)return sc>=78?"partial":"rejected";
+    if(sc>=62)return "approved";
+    if(sc>=46)return "partial";
+    return "rejected";
+  }
+  if(kind==="hazard"){
+    if(sc>=55)return "approved";
+    if(sc>=40)return "partial";
+    return "rejected";
+  }
+  if(sc>=48||fin(st.peers,0)>=60)return "approved";
+  if(sc>=35)return "partial";
+  return "rejected";
+}
+function askReplyItems(rec,dec){
+  var k=rec.kind, out=[];
+  if(k==="fund"){
+    if(dec==="approved"){
+      out=["一、同意在财政转移支付和专项资金安排上给予倾斜支持，并统筹帮助化解部分政府债务。",
+           "二、请严格按照财政资金管理规定使用资金，专款专用，不得挤占挪用。",
+           "三、请同步抓好增收节支，压减一般性支出，坚决遏制新增隐性债务。"];
+    } else if(dec==="partial"){
+      out=["一、原则同意给予适当支持，具体额度和方式由财政等部门按程序研究确定。",
+           "二、解决财政困难根本上要靠自身努力，请大力压减一般性支出、盘活存量资金。",
+           "三、要严控新增债务，稳妥有序化解存量债务。"];
+    } else {
+      out=["一、你单位当前债务压力较大，暂不同意新增资金支持事项。",
+           "二、请立足自身挖潜，统筹盘活存量资产资源，兜牢基层'三保'底线。",
+           "三、待债务风险降至合理区间后，再按程序重新报批。"];
+    }
+  } else if(k==="hazard"){
+    if(dec==="approved"){
+      out=["一、同意启动应急处置，由上级统筹给予必要的力量和资金支持。",
+           "二、请你单位主要负责同志靠前指挥，落实清单管理、逐项销号。",
+           "三、处置进展和重大问题要及时报告。"];
+    } else if(dec==="partial"){
+      out=["一、原则同意你所报处置方案，支持做好风险管控工作。",
+           "二、所需资金和力量以你单位为主统筹解决，上级视情给予指导。",
+           "三、请把责任落实到岗到人，确保不出问题。"];
+    } else {
+      out=["一、你单位要立足自身力量先行处置，严格落实属地责任。",
+           "二、上级暂不安排专项支持，请进一步细化方案后再行报告。"];
+    }
+  } else {
+    if(dec==="approved"){
+      out=["一、同意由上级出面协调，相关单位要积极配合、限期办结。",
+           "二、请你单位牵头抓好落实，及时反馈办理进展。",
+           "三、对推诿扯皮的，将予以通报批评。"];
+    } else if(dec==="partial"){
+      out=["一、原则同意协调，请由你单位牵头，主动与相关单位对接会商。",
+           "二、确有困难的，再专题报告。"];
+    } else {
+      out=["一、此类事项由你单位按职责自行协调解决，暂不列入上级协调事项。",
+           "二、请加强沟通，依法依规推进。"];
+    }
+  }
+  return out;
+}
+function askApplyReply(rec,dec){
+  var l=G.local, st=G.stats;
+  if(!l||!st)return;
+  function bump(obj,key,d){
+    if(!obj||obj[key]===undefined)return;
+    obj[key]=clamp(fin(obj[key],0)+d,0,100);
+  }
+  var k=rec.kind;
+  if(k==="fund"){
+    if(dec==="approved"){bump(l,"finance",3);bump(l,"debt",-2);}
+    else if(dec==="partial"){bump(l,"finance",1);bump(l,"debt",-1);}
+    else{bump(st,"trust",-1);}
+  } else if(k==="hazard"){
+    if(dec==="approved"){bump(l,"safety",2);bump(l,"petition",-1);}
+    else if(dec==="partial"){bump(l,"safety",1);}
+    else{bump(st,"trust",-1);}
+  } else {
+    if(dec==="approved"){bump(st,"peers",2);bump(st,"achievement",1);}
+    else if(dec==="partial"){bump(st,"peers",1);}
+    else{bump(st,"trust",-1);}
+  }
+}
+function askBossName(){
+  try{if(G.npc&&G.npc.boss&&G.npc.boss.name)return G.npc.boss.name;}catch(e){}
+  return "";
+}
+function askReplyFor(rec,ry,rm){
+  var dec=askDecide(rec);
+  var ask=rec.ask||{};
+  var from=ask.to||"上级机关", stamp=ask.toShort||"上级";
+  var rep={
+    from:from, fromShort:stamp, to:ask.from,
+    no:askPrefixOf(from)+"复〔"+ry+"〕第 "+rm+" 号",
+    title:String(ask.title||"请示事项").replace(/的请示$/,"的批复"),
+    date:ry+"年"+rm+"月",
+    signer:askBossName()||"—",
+    decision:dec, decisionName:ASK_DEC_NAME[dec],
+    opening:"你单位《"+ask.title+"》（"+ask.no+"）收悉。经研究，现批复如下：",
+    items:askReplyItems(rec,dec),
+    closing:"此复。",
+    sign:{org:from, date:ry+"年"+rm+"月", stamp:stamp}
+  };
+  askApplyReply(rec,dec);
+  return rep;
+}
+function askMonthResolve(){
+  if(!G||!Array.isArray(G.askDocs)||!G.askDocs.length)return 0;
+  var ry=absYear(), rm=G.month;
+  if(rm>12){rm=1;ry=ry+1;}
+  var n=0;
+  G.askDocs.forEach(function(rec){
+    if(!rec||rec.reply)return;
+    rec.reply=askReplyFor(rec,ry,rm);
+    n++;
+    G.log.unshift({when:ry+"年"+rm+"月",
+      text:"批复 · 《"+rec.reply.title+"》已下达（"+rec.reply.decisionName+"）",
+      cls:rec.reply.decision==="approved"?"up":(rec.reply.decision==="rejected"?"warn":"")});
+    if(G.log.length>70)G.log.pop();
+  });
+  return n;
+}
+function askDocOnDesk(v){
+  if(!G)return;
+  if(!Array.isArray(G.askDocs))G.askDocs=[];
+  var ay=absYear(), id="qs"+ay+"-"+repPad2(G.month);
+  var has=false;
+  G.askDocs.forEach(function(x){if(x&&(x.id===id||!x.reply))has=true;});
+  if(has)return;
+  var kind=askKindOf();
+  if(!kind)return;
+  var d=askDocFor({kind:kind});
+  if(!d)return;
+  G.askDocs.push(d);
+  while(G.askDocs.length>ASK_MAX)G.askDocs.shift();
+  pushLog("请示件 · 《"+d.ask.title+"》已报送"+d.ask.to,"");
+  if(typeof toast==="function")toast("请示件已报送"+d.ask.to+"，待批复");
+}
+function askDocHtml(rec){
+  if(!rec)return "";
+  var list=(G&&Array.isArray(G.askDocs))?G.askDocs:[];
+  var idx=-1;list.forEach(function(x,i){if(x&&x.id===rec.id)idx=i;});
+  var nav=(idx>=0&&list.length>1)
+    ?('<button class="icon-btn" onclick="askDocStep(-1)">上一件</button><button class="icon-btn" onclick="askDocStep(1)">下一件</button>')
+    :"";
+  var answered=!!rec.reply;
+  var d=answered?rec.reply:rec.ask;
+  var kindLabel=answered?"批复":"请示";
+  var cells=lvdCell("发文机关",d.from)
+    +lvdCell("主送单位",d.to)
+    +lvdCell("文　　号",d.no)
+    +lvdCell("印发日期",d.date)
+    +lvdCell("文　　种",kindLabel)
+    +lvdCell("签 发 人",d.signer||"—");
+  var lis=function(arr){return (arr||[]).map(function(s){return '<div class="lvd-li">'+esc(s)+'</div>';}).join("");};
+  var secsHtml="";
+  if(answered){
+    secsHtml='<div class="lvd-sec">一、来文事项</div>'+lis(rec.ask.matters)
+      +'<div class="lvd-sec">二、批复意见</div>'+lis(rec.reply.items)
+      +'<div class="lvd-note">'+esc(rec.reply.closing)+'</div>';
+  } else {
+    secsHtml='<div class="lvd-sec">一、请示事项</div>'+lis(rec.ask.matters)
+      +'<div class="lvd-note">'+esc(rec.ask.closing)+'</div>'
+      +'<div class="lvd-note">上级尚未批复，待次月回话。</div>';
+  }
+  return '<div class="overlay"><div class="modal lvd-modal">'
+    +'<div class="card-h"><h2>请示批复</h2><span class="right" style="display:flex;gap:6px;align-items:center;">'+nav
+    +'<button class="icon-btn" onclick="closeAskDoc()">关闭</button></span></div>'
+    +'<div class="card-b"><div class="lvdoc dsr-report"><div class="lvd-paper">'
+    +'<div class="lvd-red">'+esc(d.from)+'</div>'
+    +'<div class="lvd-no">'+esc(d.no)+'</div>'
+    +'<div class="lvd-title">'+esc(d.title)+'</div>'
+    +'<div class="lvd-grid">'+cells+'</div>'
+    +'<div class="lvd-note">'+esc(answered?rec.reply.opening:rec.ask.opening)+'</div>'+secsHtml
+    +'<div class="lvd-sign">'+esc(d.sign.org)+'　'+esc(d.sign.date)
+    +'<span class="lvd-stamp">'+esc(d.sign.stamp)+'</span></div>'
+    +'</div></div></div></div></div>';
+}
+var _askDoc=null;
+function openAskDoc(y){
+  var list=(G&&Array.isArray(G.askDocs))?G.askDocs:[];
+  var d=null;
+  if(y!==undefined&&y!==null&&y!=="__live"&&y!=="__last"){
+    list.some(function(x){if(x&&x.id===y){d=x;return true;}return false;});
+  }
+  if(!d&&list.length)d=list[list.length-1];
+  if(!d)return false;
+  _askDoc=d;render();return true;
+}
+function closeAskDoc(){_askDoc=null;render();}
+function askDocStep(delta){
+  if(!_askDoc)return;
+  var list=(G&&Array.isArray(G.askDocs))?G.askDocs:[];
+  var i=-1;list.forEach(function(x,ix){if(x&&x.id===_askDoc.id)i=ix;});
+  if(i<0){toast("这一件还没落档");return;}
+  var j=i+delta;
+  if(j<0){toast("已经是最早一件了");return;}
+  if(j>=list.length){toast("已经是最新一件了");return;}
+  _askDoc=list[j];render();
+}
+(function(){
+  var H=window.HX=window.HX||{};
+  H.askdoc={docFor:askDocFor,html:askDocHtml,kindOf:askKindOf,decide:askDecide,resolve:askMonthResolve,onDesk:askDocOnDesk,
+    open:openAskDoc,close:closeAskDoc,step:askDocStep,
+    get:function(){return _askDoc;}};
 })();
 
 </script>
