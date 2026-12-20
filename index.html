@@ -32598,6 +32598,8 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
     talkDocs:[],
     /* 任免通知（0.41.0）：任职通知、调任通知、晋升通知各落一份 */
     aptDocs:[],
+    /* 部门报告（0.42.0）：随年报生成，确认年报按年度落一份 */
+    deptDocs:[],
     energy:66, energyBonus:energyBonus, monthHeavy:0,
     stats:st, local:null, hidden:baseHidden(),
     npc:{}, world:null, facts:[], fired:[], log:[], history:[],
@@ -33986,7 +33988,10 @@ function yearEnd(){
         talkDoc=talkDocFor({kind:"remind",appr:appr,rating:decision.rating});
     }
   }catch(eTk){}
-  G.queue.push({yearReport:true,reports:reports,appr:appr,decision:decision,apDoc:apDoc,dutyDoc:dutyDoc,talkDoc:talkDoc});
+  /* 部门报告（0.42.0）：分管部门年末呈上来的那一份，数据、问题、下一步、请求协调都在里面 */
+  var deptDoc=null;
+  try{if(typeof deptDocFor==="function")deptDoc=deptDocFor({appr:appr,rating:decision.rating,decision:decision,apDoc:apDoc});}catch(eDp){}
+  G.queue.push({yearReport:true,reports:reports,appr:appr,decision:decision,apDoc:apDoc,dutyDoc:dutyDoc,talkDoc:talkDoc,deptDoc:deptDoc});
   /* 定档放在年报入队**之后**：先看完这一年，组织上再给你归那一栏。
      所以这一格的影响从下一届考核起算 —— 评语是事后写的，不是事前许的愿。 */
   if(typeof playStyleTick==="function")playStyleTick();
@@ -34043,6 +34048,16 @@ function confirmYear(){
     if(!hasTk){
       G.talkDocs.push(head.talkDoc);
       while(G.talkDocs.length>(typeof TALKDOC_MAX==="number"?TALKDOC_MAX:24))G.talkDocs.shift();
+    }
+  }
+  /* 部门报告落档（0.42.0）：一年一份 */
+  if(head.deptDoc){
+    if(!Array.isArray(G.deptDocs))G.deptDocs=[];
+    var hasDp=false;
+    G.deptDocs.forEach(function(x){if(x&&x.id===head.deptDoc.id)hasDp=true;});
+    if(!hasDp){
+      G.deptDocs.push(head.deptDoc);
+      while(G.deptDocs.length>(typeof DEPTDOC_MAX==="number"?DEPTDOC_MAX:24))G.deptDocs.shift();
     }
   }
   trRecord(head.appr,d.rating);
@@ -44772,6 +44787,8 @@ var SAVE_DEFAULTS={
   talkDocs:[],
   /* 任免通知（0.41.0）：按次存，最多 24 份；旧档没有就是还没发过通知，补空表 */
   aptDocs:[],
+  /* 部门报告（0.42.0）：一年一份，旧档没有就是还没收到过，补空表 */
+  deptDocs:[],
   prevRank:0, energy:66, conn:0, growth:false, skill:null,
   autoResting:false, ceremonyCount:0,
   /* 结局与到龄退休（V9）：结局选择、标记与留任/退出口径，旧档没有等于尚未走到结局页。 */
@@ -45562,11 +45579,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.41.0";
+var GAME_VERSION="0.42.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.42.0",date:"2026-12-20",name:"部门报告：分管部门年末呈文，数据、问题、下一步、请求协调一样不少",
+   lead:"年终不止组织考你的那几张表，分管部门也会把这一年的账呈上来。报告按你的工作路线与层级出具：县里发改线是「岭山区发展和改革局」，省财政线是省财政厅，乡镇是经发办，部委是办公厅，中枢是政务院办公厅或中央办公厅；文号「岭山发改〔年〕第 1 号」。正文四段：主要工作进展摆出批办台账（登记、办结、办实、半办成、空转、逾期）、年内本部门办结件与在办件、辖区八项年末指标与档位、竣工项目；存在的主要问题逐条写逾期、在办未结、空转、未销号隐患与最弱短板；下一步对在办件定人定时、空转回炉、补短板盯项目；需要领导协调解决的事项从在办件、最弱指标、审计整改、隐患督办里取。随年报生成，年报上可点开，确认后按年度落档（最多 24 份），近况栏随时回看，旧存档自动补空表。",
+   groups:[
+    {kind:"new",items:[
+      "新增《部门报告》：分管部门向领导呈报的年度重点工作情况报告，报送机关随工作路线与职级层级生成（属地乡镇 / 县 / 市 / 省按路线为党政办、发改、财政、民政、政法、宣传、农业农村、组织各口；部委为部门办公厅；中枢为政务院办公厅 / 中央办公厅 / 国家主席府办公厅），文号「{地名简称}{口别}〔年〕第 1 号」。",
+      "报告正文四段：一、主要工作进展（批办台账累计登记/办结/办实/半办成/空转/逾期、年内本部门线办结件、在办件、辖区八项年末指标与档位、竣工记录与完工项目）；二、存在的主要问题（逾期件次、在办未结、空转、未销号隐患、纪律与审计风险、最弱指标）；三、下一步工作安排（在办件定人定时、空转回炉、短板动作、隐患销号、在建项目盯节点）；四、需要领导协调解决的事项（在办件请求出面、最弱指标请求支持、审计整改请求审定、隐患请求牵头督办；无则如实写暂无）。",
+      "年报弹窗新增「部门报告 · 发改局」等入口；近况栏新增「部门报告 · 年度 + 部门」回看链接；档案内可上一年度 / 下一年度前后翻，按年度落档最多保留 24 份。",
+      "同一份输入重放逐字一致，文书不含函数可存档；在办件与办结件只取本部门所在这条线，不把别的线混进来。"
+    ]},
+    {kind:"fix",items:[
+      "旧存档缺部门报告档案时自动补空表，回看不报错、近况栏不画链接。"
+    ]}
+   ]},
   {v:"0.41.0",date:"2026-12-20",name:"任免通知：晋升、调任、任职三种红头通知随换岗落档",
    lead:"职务一变，组织部的红头文件跟着到。提拔有《晋升通知》：写清原任什么、新任什么，点出在上一岗位任职几年、上年度考核多少分什么等次、符合晋升条件，请按时到任履职；平调交流有《调任通知》：写明因工作需要，注明此次为同级交流调整、原岗位工作按程序移交，按时到新岗位报到；降职有《任职通知》：经研究决定改任新职、免去原职，按组织安排办理交接。三种通知的发文机关随新任层级走（县委组织部 / 市委组织部 / 省委组织部 / 中央组织部），文号「组任〔年〕第 N 号」按年度顺序排，表头八格列出姓名、性别、出生年份、发文日期、原任职务与原单位、新任职务与新单位；同一输入重放逐字一致。任命仪式第二段与近况栏都能直接翻看，落档最多保留 24 份，旧存档自动补空表。",
    groups:[
@@ -53894,6 +53924,8 @@ function modalHtml(){
   if(typeof _talkDoc!=="undefined"&&_talkDoc)return talkDocHtml(_talkDoc);
   /* 任免通知（0.41.0）：任命仪式或近况栏打开，关闭回到原屏 */
   if(typeof _aptDoc!=="undefined"&&_aptDoc)return aptDocHtml(_aptDoc);
+  /* 部门报告（0.42.0）：年报或近况栏打开，关闭回到原屏 */
+  if(typeof _deptDoc!=="undefined"&&_deptDoc)return deptDocHtml(_deptDoc);
   if(!G.queue.length){
     /* ★ 批次 4：行动预览卡不占事件队列 —— 它是"看"，不是"遭遇"。
        走队列会把随机事件序列顶掉（前面"关口不占队列"的同一课）。 */
@@ -54112,6 +54144,7 @@ function yearReportHtml(head){
     +(head.apDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openAppDoc('+JSON.stringify(head.apDoc.ay)+')">考核登记表 · 组织评语</button></div>'):"")
     +(head.dutyDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openDutyDoc(\'__live\')">述职报告 · 本人</button></div>'):"")
     +(head.talkDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openTalkDoc(\'__live\')">谈话记录 · '+esc(head.talkDoc.kindName)+'</button></div>'):"")
+    +(head.deptDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openDeptDoc(\'__live\')">部门报告 · '+esc(head.deptDoc.deptShort)+'</button></div>'):"")
     +rankLine+reports+outcome
     +promoAuditHtml(head)
     +placeScorecardHtml()
@@ -77665,7 +77698,8 @@ function trSideHtml(){
   var dy=(G.dutyDocs&&Array.isArray(G.dutyDocs))?G.dutyDocs:[];
   var tk=(G.talkDocs&&Array.isArray(G.talkDocs))?G.talkDocs:[];
   var ap=(G.aptDocs&&Array.isArray(G.aptDocs))?G.aptDocs:[];
-  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length&&!dy.length&&!tk.length&&!ap.length)return "";
+  var dd=(G.deptDocs&&Array.isArray(G.deptDocs))?G.deptDocs:[];
+  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length&&!dy.length&&!tk.length&&!ap.length&&!dd.length)return "";
   var rows='<div class="energy-wrap" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);">'
     +'<span style="font-size:11.5px;color:var(--ink-3);letter-spacing:1px;">近三年</span>'+mechChipHtml("recent3");
   rows+=t.cards.length
@@ -77698,6 +77732,12 @@ function trSideHtml(){
     rows+='<div class="delta-note" style="margin-top:6px;">'
       +'<a href="javascript:void(0)" onclick="openAptDoc('+JSON.stringify(lastAp.id)+')" '
       +'style="color:var(--seal);">任免通知 · '+esc(lastAp.date)+' '+esc(lastAp.kindName)+'（'+esc(lastAp.toPost)+'）</a></div>';
+  }
+  if(dd.length){
+    var lastDd=dd[dd.length-1];
+    rows+='<div class="delta-note" style="margin-top:6px;">'
+      +'<a href="javascript:void(0)" onclick="openDeptDoc('+JSON.stringify(lastDd.id)+')" '
+      +'style="color:var(--seal);">部门报告 · '+esc(lastDd.ay)+'年度 '+esc(lastDd.deptShort)+'</a></div>';
   }
   if(md.length){
     var lastMd=md[md.length-1];
@@ -79379,6 +79419,213 @@ function aptDocStep(delta){
   var H=window.HX=window.HX||{};
   H.appointdoc={docFor:aptDocFor,html:aptDocHtml,archive:aptDocArchive,open:openAptDoc,close:closeAptDoc,step:aptDocStep,
     get:function(){return _aptDoc;}};
+})();
+
+/* ============================================================
+   叁拾贰 —— 部门报告（0.42.0）
+   ------------------------------------------------------------
+   年终不只有组织考你的那几张表，还有分管部门呈上来的
+   《部门报告》：本部门这一年干了什么，数据摆在台面上，
+   问题不绕弯子，下一步有具体动作，要领导出面协调的
+   单独列一条。随年报生成（head.deptDoc），确认年报时
+   按年度落 G.deptDocs（最多 24 份）。
+   ============================================================ */
+var DEPTDOC_MAX=24;
+var DPT_CODE={party:"办",drc:"发改",fiscal:"财政",social:"民政",law:"政法",prop:"宣传",agri:"农业",org:"组织"};
+var DPT_TOWN={
+  party:["党政办公室","党政办","办"],
+  drc:["经济发展办公室","经发办","经发"],
+  fiscal:["财政所","财政所","财政"],
+  social:["社会事务办公室","社事办","社事"],
+  law:["社会治安综合治理办公室","综治办","综治"],
+  prop:["党建宣传办公室","宣传办","宣办"],
+  agri:["农业农村综合服务中心","农业站","农服"],
+  org:["党建工作办公室","党建办","党建"]
+};
+function dptShortName(nm){return String(nm||"").replace(/(省|市|区|县)$/,"")||String(nm||"");}
+function deptReportInfo(rank){
+  var r=ROLES[rank]||ROLES[0], t=r.tier;
+  var j=(typeof jurisNow==="function")?jurisNow():{town:WORLD.town,county:WORLD.county,city:WORLD.city,prov:WORLD.province};
+  var tk=(typeof curTrackKey==="function")?curTrackKey():"party";
+  if(!TRACK_MAP[tk])tk="party";
+  var code=DPT_CODE[tk]||"办";
+  var org="",stamp="",noPre="";
+  if(t==="town"){
+    var tn=j.town||"镇";
+    var a=DPT_TOWN[tk]||DPT_TOWN.party;
+    org=tn+a[0];stamp=a[1];noPre=dptShortName(tn)+a[2];
+  }else if(t==="county"||t==="city"||t==="prov"){
+    var nm=(t==="county"?j.county:(t==="city"?j.city:j.prov))||"";
+    if(tk==="party"){org=nm+"委办公室";stamp="办公室";}
+    else if(tk==="org"){org=nm+"委组织部";stamp="组织部";}
+    else if(tk==="prop"){org=nm+"委宣传部";stamp="宣传部";}
+    else if(tk==="law"){org=nm+"委政法委员会";stamp="政法委";}
+    else if(tk==="drc"){org=nm+(t==="county"?"发展和改革局":"发展和改革委员会");stamp=(t==="county"?"发改局":"发改委");}
+    else if(tk==="fiscal"){org=nm+(t==="prov"?"财政厅":"财政局");stamp=(t==="prov"?"财政厅":"财政局");}
+    else if(tk==="social"){org=nm+(t==="prov"?"民政厅":"民政局");stamp=(t==="prov"?"民政厅":"民政局");}
+    else if(tk==="agri"){org=nm+(t==="prov"?"农业农村厅":"农业农村局");stamp=(t==="prov"?"农业厅":"农业局");}
+    else {org=nm+"委办公室";stamp="办公室";}
+    noPre=dptShortName(nm)+code;
+  }else if(t==="nation"){
+    var dk=(typeof curDeptKey==="function")?curDeptKey():null;
+    var dn=(dk&&DEPT_MAP[dk])?DEPT_MAP[dk].n:"有关部门";
+    org=dn+"办公厅";stamp="办公厅";noPre="部办";
+  }else{
+    if(rank>=14)org="中央办公厅";
+    else if(rank===13)org="国家主席府办公厅";
+    else org="政务院办公厅";
+    stamp="办公厅";noPre="国办";
+  }
+  return {org:org,stamp:stamp,noPre:noPre,track:tk,trackName:trackName(tk),tone:(TRACK_MAP[tk]||{}).tone||""};
+}
+function dptAdmin(){
+  try{
+    if(window.HX&&HX.admin&&typeof HX.admin.ensure==="function")return HX.admin.ensure(G);
+  }catch(e){}
+  return (G&&G.admin&&Array.isArray(G.admin.issues))?G.admin:null;
+}
+function dptIssues(tk){
+  var A=dptAdmin(), live=[], closed=[];
+  if(A&&Array.isArray(A.issues)){
+    A.issues.forEach(function(it){
+      if(!it)return;
+      if(it.stage==="closed"){if(it.track===tk)closed.push(it.t);}
+      else if(it.track===tk)live.push(it);
+    });
+  }
+  return {live:live,closed:closed,tally:(A&&A.tally)?A.tally:null};
+}
+function dptGapsOf(head,dx){
+  var out=[];
+  var tl=dx.tally;
+  if(tl&&fin(tl.overdue,0)>0)out.push("截至年末，批办件累计逾期 "+fin(tl.overdue,0)+" 件次，督办问效还不够紧。");
+  if(dx.live.length)out.push("目前仍有 "+dx.live.length+" 件批办件在办："+dx.live.slice(0,3).map(function(x){return x.t;}).join("、")+(dx.live.length>3?"等":"")+"，尚未办结。");
+  if(tl&&fin(tl.empty,0)>0)out.push("已办结的件里有 "+fin(tl.empty,0)+" 件空转，以材料代替落实的情况没有完全杜绝。");
+  var g=(typeof dutyGaps==="function")?dutyGaps(head&&head.apDoc||null):[];
+  g.forEach(function(s){
+    if(s&&out.indexOf(s)<0&&out.length<4)out.push(s);
+  });
+  if(!out.length)out.push("对照上级要求和群众期盼，工作还有差距：抓落实的韧劲还不够，办法也不多。");
+  return out.slice(0,4);
+}
+function dptNextOf(dx){
+  var out=[];
+  if(dx.live.length)out.push("对尚未办结的 "+dx.live.length+" 件批办件，逐件明确承办责任人和办结时限，办结后据实反馈。");
+  if(dx.tally&&fin(dx.tally.empty,0)>0)out.push("对已办结但空转的事项回炉重新交办，不以材料代替落实。");
+  var n=(typeof dutyNextSteps==="function")?dutyNextSteps():[];
+  n.forEach(function(s){if(s&&out.indexOf(s)<0&&out.length<5)out.push(s);});
+  return out.slice(0,5);
+}
+function dptReqOf(dx){
+  var out=[];
+  if(dx.live.length)out.push("在办的「"+dx.live[0].t+"」涉及跨部门协调，恳请领导出面协调推动。");
+  var w=(typeof dutyWeakDims==="function")?dutyWeakDims()[0]:null;
+  if(w&&w.good<50)out.push(w.l+"仍是本年的短板，恳请领导在资源统筹和部门配合上给予支持。");
+  if(fin(G.hidden&&G.hidden.audit,0)>=45)out.push("审计指出事项的整改需要多个部门配合，恳请领导审定整改方案。");
+  var sev=(G.facts||[]).filter(function(f){return f&&f.kind==="severe";});
+  if(sev.length)out.push("尚未销号的 "+sev.length+" 处隐患涉及多个单位，恳请领导牵头督办。");
+  if(!out.length)out.push("本年度暂无需要领导专门协调的事项；如遇跨部门事项，将按程序另行书面请示。");
+  return out.slice(0,3);
+}
+function deptDocFor(head){
+  head=head||{};
+  var ay=absYear();
+  var info=deptReportInfo(G.rank);
+  var dx=dptIssues(info.track);
+  var tl=dx.tally;
+  var tallyLine="";
+  if(tl&&fin(tl.opened,0)>0)
+    tallyLine="截至年末，批办台账累计登记 "+fin(tl.opened,0)+" 件，办结 "+fin(tl.closed,0)+" 件（办实 "+fin(tl.real,0)+" 件、半办成 "+fin(tl.half,0)+" 件、空转 "+fin(tl.empty,0)+" 件），逾期 "+fin(tl.overdue,0)+" 件次。";
+  var closedLine=dx.closed.length?("年内办结的本部门批办件："+dx.closed.slice(-5).join("、")+"。"):"";
+  var liveLine=dx.live.length?("目前在办 "+dx.live.length+" 件："+dx.live.slice(0,3).map(function(x){return x.t;}).join("、")+(dx.live.length>3?"等":"")+"。"):"";
+  var merits=(typeof dutyMerits==="function")?dutyMerits():[];
+  var idx=(typeof dutyIndexRows==="function")?dutyIndexRows():[];
+  return {
+    id:"dp"+ay, ay:ay, date:ay+"年12月",
+    org:info.org, stamp:info.stamp, deptShort:info.stamp,
+    no:info.noPre+"〔"+ay+"〕第 1 号",
+    to:String(G.pcName||"")+"（"+titleOf(G.rank)+"）",
+    track:info.track, trackName:info.trackName,
+    duty:(typeof curDuty==="function")?curDuty():"",
+    title:"关于"+ay+"年度重点工作情况的报告",
+    opening:"本年度，"+info.org+"围绕"+info.tone+"，主要做了以下工作。",
+    index:idx, tallyLine:tallyLine, closedLine:closedLine, liveLine:liveLine,
+    merits:merits,
+    gaps:dptGapsOf(head,dx),
+    nextSteps:dptNextOf(dx),
+    requests:dptReqOf(dx),
+    sign:{org:info.org, date:ay+"年12月", stamp:info.stamp}
+  };
+}
+function deptDocHtml(doc){
+  if(!doc)return "";
+  var list=(G&&Array.isArray(G.deptDocs))?G.deptDocs:[];
+  var idx=-1;list.forEach(function(x,i){if(x&&x.id===doc.id)idx=i;});
+  var nav=(idx>=0&&list.length>1)
+    ?('<button class="icon-btn" onclick="deptDocStep(-1)">上一年度</button><button class="icon-btn" onclick="deptDocStep(1)">下一年度</button>')
+    :"";
+  var cells=lvdCell("报送机关",doc.org)
+    +lvdCell("文　　号",doc.no)
+    +lvdCell("报送日期",doc.date)
+    +lvdCell("报送对象",doc.to)
+    +lvdCell("工作路线",doc.trackName||"—")
+    +lvdCell("分管工作",doc.duty||"—");
+  var idxHtml=(doc.index||[]).map(function(x){
+    return '<div class="lvd-row"><b>'+esc(x.l)+'</b><i>'+(x.neg?"压力 ":"")+x.s+'</i><em>'+esc(x.gn)+'</em></div>';
+  }).join("");
+  var lis=function(arr){return (arr||[]).map(function(s){return '<div class="lvd-li">'+esc(s)+'</div>';}).join("");};
+  var meritHtml=(doc.merits&&doc.merits.length)
+    ?lis(doc.merits)
+    :'<div class="lvd-note">本年度以日常审批、协调与督办事务为主，未留下成文的竣工项目记录。</div>';
+  return '<div class="overlay"><div class="modal lvd-modal">'
+    +'<div class="card-h"><h2>部门报告</h2><span class="right" style="display:flex;gap:6px;align-items:center;">'+nav
+    +'<button class="icon-btn" onclick="closeDeptDoc()">关闭</button></span></div>'
+    +'<div class="card-b"><div class="lvdoc dsr-report"><div class="lvd-paper">'
+    +'<div class="lvd-red">'+esc(doc.org)+'</div>'
+    +'<div class="lvd-no">'+esc(doc.no)+'</div>'
+    +'<div class="lvd-title">'+esc(doc.title)+'</div>'
+    +'<div class="lvd-grid">'+cells+'</div>'
+    +'<div class="lvd-sec">一、主要工作进展</div>'
+    +'<div class="lvd-note">'+esc(doc.opening)+'</div>'
+    +(doc.tallyLine?('<div class="lvd-li">'+esc(doc.tallyLine)+'</div>'):"")
+    +(doc.closedLine?('<div class="lvd-li">'+esc(doc.closedLine)+'</div>'):"")
+    +(doc.liveLine?('<div class="lvd-li">'+esc(doc.liveLine)+'</div>'):"")
+    +'<div class="dsr-sub">本辖区主要指标（年末）</div>'+idxHtml
+    +'<div class="dsr-sub">重点工作进展</div>'+meritHtml
+    +'<div class="lvd-sec">二、存在的主要问题</div>'+lis(doc.gaps)
+    +'<div class="lvd-sec">三、下一步工作安排</div>'+lis(doc.nextSteps)
+    +'<div class="lvd-sec">四、需要领导协调解决的事项</div>'+lis(doc.requests)
+    +'<div class="lvd-sign">'+esc(doc.sign.org)+'　'+esc(doc.sign.date)
+    +'<span class="lvd-stamp">'+esc(doc.sign.stamp)+'</span></div>'
+    +'</div></div></div></div></div>';
+}
+var _deptDoc=null;
+function openDeptDoc(y){
+  var list=(G&&Array.isArray(G.deptDocs))?G.deptDocs:[];
+  var d=null;
+  if(y!==undefined&&y!==null&&y!=="__live"&&y!=="__last"){
+    list.some(function(x){if(x&&x.id===y){d=x;return true;}return false;});
+  }
+  if(!d&&y!=="__last"&&G&&G.queue&&G.queue[0]&&G.queue[0].deptDoc)d=G.queue[0].deptDoc;
+  if(!d&&list.length)d=list[list.length-1];
+  if(!d)return false;
+  _deptDoc=d;render();return true;
+}
+function closeDeptDoc(){_deptDoc=null;render();}
+function deptDocStep(delta){
+  if(!_deptDoc)return;
+  var list=(G&&Array.isArray(G.deptDocs))?G.deptDocs:[];
+  var i=-1;list.forEach(function(x,ix){if(x&&x.id===_deptDoc.id)i=ix;});
+  if(i<0){toast("这一份还没落档");return;}
+  var j=i+delta;
+  if(j<0){toast("已经是最早一份了");return;}
+  if(j>=list.length){toast("已经是最新一份了");return;}
+  _deptDoc=list[j];render();
+}
+(function(){
+  var H=window.HX=window.HX||{};
+  H.deptdoc={docFor:deptDocFor,html:deptDocHtml,orgOf:deptReportInfo,open:openDeptDoc,close:closeDeptDoc,step:deptDocStep,
+    get:function(){return _deptDoc;}};
 })();
 
 </script>
