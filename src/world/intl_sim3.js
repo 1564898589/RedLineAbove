@@ -58,6 +58,7 @@
 
   function stepOwnRelations(G, I, r, L, minor, year) {
     var TMP = S.TMP, o = I.own, lv = ownLvl(G), offer = null;
+    function W(o) { var e = L(o); try { if (e && root.HX && root.HX.live && root.HX.live.fromWorld) root.HX.live.fromWorld(G, e); } catch (eLv) { } return e; }
     C.forEach(function (co) {
       var c = I.c[co.id];
       /* —— 与东澜交战中：战果按双方军力逐年推进 —— */
@@ -68,32 +69,32 @@
         c.g = r1(fin(c.g, 2) - 1.5); c.gdp = Math.max(50, Math.round(c.gdp * 0.985)); c.stability = clamp(c.stability - 3, 5, 99);
         if (c.war.score >= 60 && !c.war._sue) {
           c.war._sue = true;
-          L({ title: co.name + "提出停战谈判", sub: "战局对其不利，对方通过中间方传话；战果指数 " + Math.round(c.war.score), body: [co.name + "方面通过中立国传话，表示愿意就停火与和平安排进行谈判。", "目前战果指数为 " + Math.round(c.war.score) + "，我方占据主动。"], cat: "breaking", importance: 2, place: co.capital, related: { country: co.id }, facts: [{ k: "战果", v: Math.round(c.war.score) }], kind: "war" });
+          W({ title: co.name + "提出停战谈判", sub: "战局对其不利，对方通过中间方传话；战果指数 " + Math.round(c.war.score), body: [co.name + "方面通过中立国传话，表示愿意就停火与和平安排进行谈判。", "目前战果指数为 " + Math.round(c.war.score) + "，我方占据主动。"], cat: "breaking", importance: 2, place: co.capital, related: { country: co.id }, facts: [{ k: "战果", v: Math.round(c.war.score) }], kind: "war" });
         }
         if (c.war.score <= -60) {
           c.war.status = "ceasefire"; o.prestige = clamp(o.prestige - 5, 0, 100);
-          L({ title: co.name + "战场取得优势，我方被迫停火", sub: "战局不利：战果指数 " + Math.round(c.war.score), body: ["战事持续，我方在战场上陷入被动，被迫接受停火安排。", "停火后战线冻结，战争造成的财政与民生损失已经形成。"], cat: "breaking", importance: 3, place: co.capital, related: { country: co.id }, facts: [{ k: "战果", v: Math.round(c.war.score) }], kind: "war" });
+          W({ title: co.name + "战场取得优势，我方被迫停火", sub: "战局不利：战果指数 " + Math.round(c.war.score), body: ["战事持续，我方在战场上陷入被动，被迫接受停火安排。", "停火后战线冻结，战争造成的财政与民生损失已经形成。"], cat: "breaking", importance: 3, place: co.capital, related: { country: co.id }, facts: [{ k: "战果", v: Math.round(c.war.score) }], kind: "war" });
         } else if (c.war.battles >= 6) {
           c.war.status = "ceasefire";
-          L({ title: "与" + co.name + "的战事进入僵局，双方同意停火", sub: "战争已持续 " + c.war.battles + " 年，战果指数 " + Math.round(c.war.score), body: ["经过多年消耗，双方均无力取得决定性突破，在中间方斡旋下同意停火。", "战后关系仍处低位，和平条约有待后续谈判。"], cat: "breaking", importance: 3, place: co.capital, related: { country: co.id }, facts: [{ k: "战果", v: Math.round(c.war.score) }], kind: "war" });
+          W({ title: "与" + co.name + "的战事进入僵局，双方同意停火", sub: "战争已持续 " + c.war.battles + " 年，战果指数 " + Math.round(c.war.score), body: ["经过多年消耗，双方均无力取得决定性突破，在中间方斡旋下同意停火。", "战后关系仍处低位，和平条约有待后续谈判。"], cat: "breaking", importance: 3, place: co.capital, related: { country: co.id }, facts: [{ k: "战果", v: Math.round(c.war.score) }], kind: "war" });
         }
       }
       /* —— 东澜制裁它，它反制 —— */
       if (c.sanction && !c.sanctionBy && c.retY !== year && r() < 0.6) {
         c.retY = year; c.sanctionBy = true; TMP.kick += 1.5;
-        L({ title: co.name + "宣布对东澜实施反制措施", sub: "针对东澜此前对其制裁，限制" + co.industry.split(" · ")[0] + "对东澜出口与投资", body: [co.name + "政府宣布对东澜实施反制，涉及" + co.industry.split(" · ")[0] + "等领域的出口与投资限制。", "东澜相关行业的进口成本与供应链稳定性将受到影响。"], cat: "breaking", importance: 3, place: co.capital, related: { country: co.id }, month: 1 + Math.floor(r() * 12), facts: [{ k: "双边关系", v: Math.round(c.rel) }], kind: "retaliate" });
+        W({ title: co.name + "宣布对东澜实施反制措施", sub: "针对东澜此前对其制裁，限制" + co.industry.split(" · ")[0] + "对东澜出口与投资", body: [co.name + "政府宣布对东澜实施反制，涉及" + co.industry.split(" · ")[0] + "等领域的出口与投资限制。", "东澜相关行业的进口成本与供应链稳定性将受到影响。"], cat: "breaking", importance: 3, place: co.capital, related: { country: co.id }, month: 1 + Math.floor(r() * 12), facts: [{ k: "双边关系", v: Math.round(c.rel) }], kind: "retaliate" });
         alliesOf(I, co.id).forEach(function (xid) { I.c[xid].rel = clamp(I.c[xid].rel - 8, 0, 100); });
         emit(G, "retaliate", { id: co.id, first: false });
       }
       /* —— 关系跌到冰点的大国主动制裁东澜 —— */
       if (!c.sanctionBy && !c.sanction && c.rel < 12 && c.gdp > 25000 && !co.hca && !(c.war && c.war.status === "ongoing") && r() < 0.08) {
         c.sanctionBy = true; TMP.kick += 2;
-        L({ title: co.name + "宣布对东澜实施经济制裁", sub: "双边关系 " + Math.round(c.rel) + "，限制" + co.industry.split(" · ")[0] + "等领域对东澜出口", body: [co.name + "以「安全关切」为由，宣布对东澜部分行业实施出口与投资限制。", "东澜外交部表示强烈反对，称将采取必要措施维护本国企业权益。"], cat: "breaking", importance: 3, place: co.capital, related: { country: co.id }, month: 1 + Math.floor(r() * 12), facts: [{ k: "双边关系", v: Math.round(c.rel) }], kind: "retaliate" });
+        W({ title: co.name + "宣布对东澜实施经济制裁", sub: "双边关系 " + Math.round(c.rel) + "，限制" + co.industry.split(" · ")[0] + "等领域对东澜出口", body: [co.name + "以「安全关切」为由，宣布对东澜部分行业实施出口与投资限制。", "东澜外交部表示强烈反对，称将采取必要措施维护本国企业权益。"], cat: "breaking", importance: 3, place: co.capital, related: { country: co.id }, month: 1 + Math.floor(r() * 12), facts: [{ k: "双边关系", v: Math.round(c.rel) }], kind: "retaliate" });
         emit(G, "retaliate", { id: co.id, first: true });
       }
       if (c.sanctionBy && c.rel > 35 && !c.sanction) {
         c.sanctionBy = false;
-        L({ title: co.name + "宣布解除对东澜的经济制裁", sub: "双边关系回升至 " + Math.round(c.rel) + "，经贸往来逐步恢复", body: [co.name + "宣布解除此前对东澜实施的经济制裁，相关出口与投资限制同步取消。", "两国商界对此表示欢迎，预计双边贸易将在两年内恢复到制裁前水平。"], importance: 2, place: co.capital, related: { country: co.id }, month: 1 + Math.floor(r() * 12), facts: [{ k: "双边关系", v: Math.round(c.rel) }], kind: "lift" });
+        W({ title: co.name + "宣布解除对东澜的经济制裁", sub: "双边关系回升至 " + Math.round(c.rel) + "，经贸往来逐步恢复", body: [co.name + "宣布解除此前对东澜实施的经济制裁，相关出口与投资限制同步取消。", "两国商界对此表示欢迎，预计双边贸易将在两年内恢复到制裁前水平。"], importance: 2, place: co.capital, related: { country: co.id }, month: 1 + Math.floor(r() * 12), facts: [{ k: "双边关系", v: Math.round(c.rel) }], kind: "lift" });
       }
       /* —— 对东澜关系回归 —— */
       var tone = (c.bloc && I.orgs[c.bloc] && typeof I.orgs[c.bloc].tone === "number") ? I.orgs[c.bloc].tone : 0;
@@ -126,7 +127,7 @@
     if (offer && r() < 0.4) {
       I.c[offer.id].lastOffer = year;
       if (lv >= 3) emit(G, "offer", offer);
-      else if (r() < 0.6) treatyOn(G, I, offer.id, offer.kind, 1 + Math.floor(r() * 12));
+      else if (r() < 0.6) { var te = treatyOn(G, I, offer.id, offer.kind, 1 + Math.floor(r() * 12)); try { if (te && root.HX && root.HX.live && root.HX.live.fromWorld) root.HX.live.fromWorld(G, te); } catch (eLv) { } }
     }
     /* —— 调停请求：别国的战争打到第二年，双方与东澜关系都不差 —— */
     var med = null;

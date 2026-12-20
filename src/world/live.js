@@ -532,6 +532,51 @@
     return null;
   }
 
+  /* 世界主动发生的大事即时开播：对东澜制裁/反制、解除制裁、自动签协定、被迫或僵局停火、斡旋成功。
+     内容直接取国际大事记条目（标题/正文/地点/事实），不另编数字；玩家亲自办的外交行动已由 fromIntl 开播，不重复。 */
+  var WORLD_LIVE = {
+    retaliate: { kind: "crisis", img: "intl-treaty", tag: "制裁", name: "制裁与反制", minImp: 3 },
+    lift: { kind: "summit", img: "intl-treaty", tag: "解禁", name: "解除制裁", minImp: 2 },
+    treaty: { kind: "summit", img: "intl-treaty", tag: "签约", name: "国际签约", minImp: 2 },
+    war: { kind: "crisis", img: "intl-war", tag: "停火", name: "战事停火", minImp: 2 },
+    peace: { kind: "crisis", img: "intl-treaty", tag: "和谈", name: "和平斡旋", minImp: 2 }
+  };
+  function fromWorld(G, e) {
+    if (!G || !e || !e.title) return null;
+    var wl = WORLD_LIVE[e.kind]; if (!wl) return null;
+    if (fin(e.importance, 1) < wl.minImp) return null;
+    var L = ensure(G);
+    var key = "wlog:" + (e.eventKey || e.id);
+    if (L.ev.some(function (x) { return x.eventKey === key; })) return null;
+    var year = fin(e.year, fin(G.year, 0));
+    if (L.ev.filter(function (x) { return x.world && x.year === year; }).length >= 2) return null;
+    if (L.ev.filter(function (x) { return !x.ended; }).length >= 6) return null;
+    var body = (e.body && e.body.length ? e.body : [e.title]).filter(function (x) { return !!x; });
+    var tags = [wl.tag, "各方反应", "后续"];
+    var factsTxt = (e.facts && e.facts.length) ? e.facts.map(function (f) { return f.k + " " + f.v; }).join("；") : "";
+    var heads = [e.title, e.sub || "各方反应", factsTxt || "事态进展"];
+    var st = [];
+    for (var i = 0; i < Math.min(body.length, 3); i++) {
+      st.push({
+        at: i === 0 ? 0 : (i === 1 ? 0 : 1),
+        tag: tags[i] || "进展",
+        head: heads[i] || "事态进展",
+        text: body[i],
+        ticker: i === 0 ? (e.sub || e.title) : undefined,
+        map: i === 0 ? ("地图变化：" + (e.place || "相关地区") + "相关标注更新") : undefined
+      });
+    }
+    var base = {
+      year: year, month: fin(e.month, fin(G.month, 6)), place: e.place || "",
+      eventKey: key, kind: wl.kind, kindName: wl.name, img: wl.img, cat: "intl", outlet: e.outlet || "hqss",
+      title: e.title, sub: e.sub || "", stages: st, total: 1,
+      result: { head: "后续结果", text: body[body.length - 1] || e.sub || e.title, facts: e.facts || [] }
+    };
+    var ev = start(G, base);
+    if (ev) { ev.world = true; ev.worldKind = e.kind; }
+    return ev;
+  }
+
   /* 政策获批实施即时开播（新闻→玩法联动）：createPolicy 批准分支调用，按政策 id 去重 */
   function moneyTxt(v) {
     v = fin(v, 0);
@@ -775,7 +820,7 @@
   }
 
   HX.live = {
-    ensure: ensure, start: start, sync: sync, tick: tick, monthTick: monthTick, fromIntl: fromIntl, fromPolicy: fromPolicy, fromProject: fromProject,
+    ensure: ensure, start: start, sync: sync, tick: tick, monthTick: monthTick, fromIntl: fromIntl, fromWorld: fromWorld, fromPolicy: fromPolicy, fromProject: fromProject,
     screenHtml: screenHtml, select: select, back: back,
     KINDS: KINDS, _gen: GENS, _curAbs: curAbs, _revealed: revealedCount
   };

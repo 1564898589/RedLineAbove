@@ -142,6 +142,7 @@
         bump(G, "achievement", 2); bump(G, "trust", 1);
         msg = "斡旋成功：" + co.name + "与" + oc.name + "同意停火，本国威望 +" + 6;
         lp({ title: "在" + me + "斡旋下，" + co.name + "与" + oc.name + "签署停火协定", sub: "战争历时 " + w.p.war.yr + " 年，双方代表团在东澜的调解下回到谈判桌", body: ["经过多轮穿梭外交，" + co.name + "与" + oc.name + "同意立即停火，并在停火线设立缓冲区。", "双方对东澜的斡旋表示感谢；国际舆论认为，这是东澜国际影响力上升的标志。", "战后重建与难民安置，将由国际组织与东澜共同协调。"], place: "中京市", related: { country: co.id, country2: o }, month: month, cat: "breaking", importance: 3, facts: [{ k: "调停方", v: me }, { k: "历时", v: w.p.war.yr + " 年" }], eventKey: "intl:mediate:" + id + ":" + o + ":" + year, kind: "peace" });
+        try { if (HX.live && HX.live.fromWorld) HX.live.fromWorld(G, I.log[I.log.length - 1]); } catch (eLv) { }
       } else {
         I.own.prestige = clamp(I.own.prestige - 2, 0, 100); c.rel = clamp(c.rel - 2, 0, 100);
         msg = "斡旋未果：交战双方各不让步，本国威望 −2";

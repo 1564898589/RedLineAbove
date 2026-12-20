@@ -88,7 +88,7 @@
     if (G.intl && G.intl.log && G.intl.log.length) {
       G.intl.log.forEach(function (e) {
         if (!e || !e.title) return;
-        out.push({ y: absY(fin(e.year, 1)), m: fin(e.month, 0), k: "intl", t: e.title, ref: null });
+        out.push({ y: absY(fin(e.year, 1)), m: fin(e.month, 0), k: "intl", t: e.title, ref: { type: "intl", id: e.id } });
       });
     }
     /* 6. 竣工工程 */
@@ -193,6 +193,7 @@
             var t = esc(x.t);
             if (x.ref && x.ref.type === "news") t = '<span class="tl-link" onclick="HX.timeline.openNews(\'' + esc(x.ref.id) + '\')">' + t + '</span>';
             else if (x.ref && x.ref.type === "live") t = '<span class="tl-link" onclick="HX.timeline.openLive(\'' + esc(x.ref.id) + '\')">' + t + '</span>';
+            else if (x.ref && x.ref.type === "intl") t = '<span class="tl-link" onclick="HX.timeline.openIntl()">' + t + '</span>';
             return '<div class="tl-item ' + (KIND_CLASS[x.k] || "") + '">' + m + tag + '<span class="tl-t">' + t + '</span></div>';
           }).join("") + '</div>';
       }).join("");
@@ -203,7 +204,7 @@
     return '<div class="screen"><div class="screen-in">' + top
       + '<div class="screen-body"><div class="tl-wrap">'
       + stats + filters + body
-      + '<div class="stat-help" style="margin-top:12px">本页只读聚合：编年史、个人履历、新闻中心（重要度≥2）、现场直播、国际大事记与竣工工程；点新闻或直播条目可直接跳转原文/现场。</div>'
+      + '<div class="stat-help" style="margin-top:12px">本页只读聚合：编年史、个人履历、新闻中心（重要度≥2）、现场直播、国际大事记与竣工工程；点新闻、直播或国际条目可直接跳转原文／现场／大事记。</div>'
       + '</div></div></div></div>';
   }
 
@@ -215,6 +216,13 @@
     var G = root.G; if (!G) return;
     G.screen = "news";
     try { if (root.HX && root.HX.news) { root.HX.news.ensure(G).view = id; } } catch (e) { }
+    if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
+    if (typeof root.render === "function") root.render();
+  }
+  function openIntl() {
+    var G = root.G; if (!G) return;
+    G.screen = "intl";
+    try { if (root.HX && root.HX.intl && root.HX.intl.setView) root.HX.intl.setView("log"); } catch (e) { }
     if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
     if (typeof root.render === "function") root.render();
   }
@@ -290,7 +298,7 @@
   }
 
   HX.timeline = {
-    screenHtml: screenHtml, setFilter: setFilter, openNews: openNews, openLive: openLive,
+    screenHtml: screenHtml, setFilter: setFilter, openNews: openNews, openLive: openLive, openIntl: openIntl,
     exportText: exportText, exportMd: exportMd, copyMd: copyMd,
     _collect: collect, _filters: FILTERS, _setYear: function (y) { curYear = y; }, _state: function () { return { f: curFilter }; }
   };
