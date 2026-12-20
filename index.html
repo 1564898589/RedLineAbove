@@ -45661,11 +45661,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.56.0";
-var GAME_BUILD="2026-12-20";
+var GAME_VERSION="0.57.0";
+var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.57.0",date:"2026-12-21",name:"异国腔调：三十三国各按各的性子说话，国际新闻写明是谁、何时、在哪儿",
+   lead:"同一件事，宪章体讲程序，铁腕体讲底线，商窗体算账。三十三国各有各的外交腔调；事件写进大事记时，当事国与回应国按自己的风格补一句公开表态。年份、月份、地点与涉及国家照旧记在世界日志里。",
+   groups:[
+    {kind:"new",items:[
+      "六种外交腔调：宪章体、宣言体、商窗体、铁腕体、含蓄体、质朴体；三十三国各有归属，条约、制裁、战事、停和、内政与一般交涉各备两套措辞。",
+      "国际大事记的每条涉国事件自动附上当事国与回应国的公开表态，措辞随国别与事类变化，不再千篇一律。"
+    ]},
+    {kind:"tune",items:[
+      "措辞按国别与事类确定，不消耗随机数，长局推演结果不变；只补公开表态段落，数值与后果不变。"
+    ]}
+   ]},
   {v:"0.56.0",date:"2026-12-20",name:"薄卡补全：最后十二张短卡补齐，全书故事卡都在百二十字以上",
    lead:"第五轮把余下 109 到 119 字的十二张也补齐：长明灯、老槐树、挽联、作业本、烟灰、青石板，各补了一笔。至此全部可触发故事卡都在一百二十字以上。选项与后果照旧。",
    groups:[
@@ -102569,10 +102580,11 @@ var HX_GD = (function () {
     var e = {
       id: ++I.logSeq, year: year, month: clamp(Math.round(fin(o.month, 6)), 1, 12),
       cat: o.cat || "intl", title: o.title, sub: o.sub || "",
-      body: o.body || [o.title], place: o.place || "", related: o.related || {},
+      body: (o.body || [o.title]).slice(), place: o.place || "", related: o.related || {},
       importance: clamp(Math.round(fin(o.importance, 2)), 1, 3), outlet: o.outlet || (o.cat === "breaking" ? "hqss" : "hqss"),
       facts: o.facts || [], eventKey: o.eventKey || "", kind: o.kind || ""
     };
+    if (S.dipAttach) S.dipAttach(e);
     I.log.push(e);
     if (I.log.length > 200) I.log.splice(0, I.log.length - 200);
     return e;
@@ -103340,9 +103352,125 @@ var HX_GD = (function () {
     return f;
   }
 
+  /* ---------------- 各国腔调（对外公开表态） ---------------- */
+  var DIP_STYLES = { charter: "宪章体", manifest: "宣言体", ledger: "商窗体", steel: "铁腕体", courteous: "含蓄体", sturdy: "质朴体" };
+  var DIP_STYLE = {
+    tieling: "steel", beiyuan: "steel", bingjiao: "steel", weilan: "steel", aiselan: "steel",
+    luojia: "steel", yinhai: "steel", shenghui: "steel", linhan: "steel", fanhe: "steel",
+    canglan: "charter", shuangyuan: "charter", baijing: "charter", yuntai: "charter", jinchuan: "charter", songling: "charter",
+    cuizhou: "manifest", nanyu: "manifest", alma: "manifest", nanan: "manifest",
+    chisha: "ledger", yinshan: "ledger", yunling: "ledger", jiajiao: "ledger", zhusha: "ledger", bihuan: "ledger",
+    xihe: "courteous", lanmei: "courteous", hanhai: "courteous", cangwu: "courteous",
+    hezhou: "sturdy", chilin: "sturdy", jinxiang: "sturdy"
+  };
+  var DIP_FRAME = { charter: "外交部发表书面声明称", manifest: "政府发言人公开表示", ledger: "商务部门在记者会上表示",
+    steel: "国防部门发表强硬声明称", courteous: "外交部发言人表示", sturdy: "当地媒体引述官方表态称" };
+  var DIP_REPLY = { charter: "随即发表书面声明回应", manifest: "发言人回应称", ledger: "业界回应称",
+    steel: "军方回应称", courteous: "方面回应表示", sturdy: "当地舆论回应称" };
+  var DIP_TONE = {
+    charter: {
+      treaty: ["我国已按约完成国内核准程序，并递交批准书。协定自公布之日起生效，各方应据此履行相关义务。", "条约文本经双方逐条核对，权利义务对等。执行情况将按年度提交审议，接受各方查阅。"],
+      sanction: ["我方依据现行规则采取对等措施，范围限于通告所列事项，不针对普通民众。", "有关措施已履行必要程序。我方保留在规则框架内进一步调整的权利。"],
+      war: ["我方呼吁各方立即停止敌对行动，回到既有安全机制框架内解决分歧。", "依据现行公约，武力不得作为解决争端的手段。我方主张交由中立机构调查事实。"],
+      peace: ["停火安排应当得到完整执行，核验工作由与会各方共同参与。", "停战文本已逐条商定，监督机制与联络渠道同步设立，各方均应受其约束。"],
+      internal: ["国内局势正在依照法定程序处理，有关部门将持续公布进展。", "相关事项已进入法定程序，各界可依据公开渠道了解后续安排。"],
+      general: ["有关问题应在公认原则基础上，通过协商与对话妥善处理。", "我方主张按既有约定办理，不宜单方面改变现状。"]
+    },
+    manifest: {
+      treaty: ["今天签下的不只是文件，更是对开放与合作的再一次确认。我们欢迎所有愿意平等相待的伙伴。", "这份协议向世界发出了清楚的信息：愿意合作的人会有朋友，选择封闭的人只会更孤单。"],
+      sanction: ["面对不公正的限制，我们不会沉默，也不会退让半步。", "他们以为压力能让我们低头，但历史一次次证明，这样的算盘打错了。"],
+      war: ["我们坚信，任何靠武力改变现状的企图，都得不到时代的承认。", "炮声盖不住人民的呼声。我们站在和平与正义的一边，毫不动摇。"],
+      peace: ["和平不是退让换来的，而是各方选择克制的共同结果。我们愿意为此尽一份力。", "今天我们选择握手，但不会忘记是谁把战火点燃。和平需要所有人共同守护。"],
+      internal: ["人民的意愿高于一切。我们对本国的道路充满信心。", "风雨只会让我们更团结。任何风浪，都动摇不了我们对未来的信念。"],
+      general: ["世界足够大，容得下各国共同发展，而不是零和的较量。", "原则不能交易，公道自在人心。我们支持一切有利于和平的努力。"]
+    },
+    ledger: {
+      treaty: ["协议落地后，关税和通关成本都会降下来。企业关心的是订单，我们会把这笔账算清楚。", "测算下来，双方一年能多做的买卖很可观。合同签了，接下来就是交货和结汇。"],
+      sanction: ["限制清单已经列出，相关进出口和结算都会受影响。损失有多大，双方心里都有数。", "关税加上去，报价就得重算。买单的是企业，最后也少不了消费者。"],
+      war: ["冲突每拖一天，航道和保费就涨一分。我们的建议很简单：先坐下来谈生意。", "订单已经因为局势推迟了。打仗的钱，最后都要从别的地方省出来。"],
+      peace: ["停火后运价回落是确定的，谁先恢复贸易，谁就先拿到订单。", "港口一恢复，货就能走。做买卖的人，最盼的就是安安稳稳。"],
+      internal: ["市场波动在预期之内，财政与汇率有足够余地应对。", "汇率和物价有波动，但基本面还在。我们正在盯紧资金流向。"],
+      general: ["生意归生意，账要一笔一笔算。", "合则两利，斗则两伤。这话放在账本上，最容易看明白。"]
+    },
+    steel: {
+      treaty: ["协议是在对等基础上签的。凡涉及主权与安全的条款，我方一条也不会松。", "可以谈，可以签，但前提是尊重彼此的安全关切。这一点没有讨价还价的余地。"],
+      sanction: ["对方的压力吓不倒我们。我们有足够的手段，让代价由挑事的一方承担。", "制裁吓不退任何人。谁想试试我们的底线，大可以放马过来。"],
+      war: ["我们的耐心是有限度的。任何越线行为，都将遭到坚决回击。", "军队已进入戒备状态。我们不希望战事扩大，但也从不惧怕应战。"],
+      peace: ["停火可以谈，但底线不容谈判。我们的安全关切必须写进纸面。", "枪声可以停，前提是对方的承诺有人担保、有人监督。"],
+      internal: ["局势尽在掌握。任何破坏秩序的行为，都将依法处置。", "我们绝不允许一小撮人把国家拖入混乱。秩序必须恢复。"],
+      general: ["我们从不挑事，但也不怕事。", "话放到明面上：尊重是相互的，底线是清楚的。"]
+    },
+    courteous: {
+      treaty: ["双方本着相互尊重的精神达成安排，后续事宜可有条不紊地落实。", "这份安排体现了两国长久以来的互信，愿它为彼此带来实实在在的好处。"],
+      sanction: ["我们希望有关方面审慎行事，不要把分歧扩大到不应波及的领域。", "分歧应当通过对话化解。单方面的举措，恐怕无助于问题的解决。"],
+      war: ["有关各方应保持克制，尽早回到对话的轨道上来。", "兵戈相见，终究不是办法。我们愿为缓和局势尽一份绵薄之力。"],
+      peace: ["相向而行，方能行稳致远。我们乐见各方为此作出积极努力。", "和平的消息令人欣慰。愿各方珍惜这来之不易的局面，把承诺落到实处。"],
+      internal: ["国内各项事务正有序推进，我们愿同外界保持良好沟通。", "一时之困，不足为虑。我们有信心把眼前的事情一件件办好。"],
+      general: ["凡事好商量，关键是要拿出诚意来。", "我们留意到有关表态，愿在相互尊重的基础上继续沟通。"]
+    },
+    sturdy: {
+      treaty: ["文件签了，接下来就看怎么落实。对老百姓来说，物价稳、路子通最要紧。", "协议不协议，最后得看日子有没有好过一点。这话实在。"],
+      sanction: ["你限制我，我也只能还手。到头来，市场上东西贵了，吃亏的还是普通人。", "地里的收成、厂里的活计，不能因为几句狠话就没人管。"],
+      war: ["打仗没有赢家。家里少了劳力，地里荒了，这不是谁喊几句口号就能补回来的。", "前线的消息传到村里，家家户户都揪着心。日子已经够难了。"],
+      peace: ["停火是好事，打下去日子过不下去。希望这回能说到做到。", "能不打就不打。老百姓盼的就是安稳过日子。"],
+      internal: ["眼下日子紧一点，但总能过下去。大家最盼的是安稳。", "市集上人还是那些人，货还是那些货。只要不乱，日子就有奔头。"],
+      general: ["话不多说，事情总要一件一件办。", "咱们讲的是实在。狠话听多了，不如看看谁真把事情办成了。"]
+    }
+  };
+  function dipHash(str) {
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h;
+  }
+  function dipStyleOf(co) {
+    if (typeof co === "string") co = BY[co];
+    if (!co) return "courteous";
+    if (DIP_STYLE[co.id]) return DIP_STYLE[co.id];
+    if (co.bl === "oya" || fin(co.mil, 0) >= 66) return "steel";
+    if (co.tier === "super" || co.tier === "city") return "charter";
+    if (co.cont === "zhong") return "courteous";
+    if (co.exp === "agri" || co.exp === "energy") return "sturdy";
+    return "ledger";
+  }
+  function dipCatOf(e) {
+    var t = String((e.title || "") + " " + (e.sub || "")) + " " + String(e.kind || "");
+    if (/停火|停战|和谈|和平|斡旋|调停/.test(t)) return "peace";
+    if (e.kind === "treaty" || /协定|条约|结盟|同盟|加入|合作|贸易安排|关税减让/.test(t)) return "treaty";
+    if (/制裁|禁运|冻结|反制|关税战/.test(t)) return "sanction";
+    if (e.kind === "war" || /战争|开战|冲突|交火|入侵|占领|事端/.test(t)) return "war";
+    if (/大选|政局|抗议|骚乱|危机|债务|衰退|灾害|疫病|接管|权力交接/.test(t)) return "internal";
+    return "general";
+  }
+  function dipTone(style, cat) {
+    var g = DIP_TONE[style];
+    return g ? (g[cat] || g.general) : null;
+  }
+  function dipAttach(e) {
+    if (!e || e.tone) return e;
+    var rel = e.related || {}, ids = [];
+    [rel.country, rel.country2].forEach(function (id) {
+      if (id && id !== "own" && ids.indexOf(id) < 0) ids.push(id);
+    });
+    if (!ids.length) return e;
+    e.body = (e.body || []).slice();
+    var cat = dipCatOf(e), at = Math.min(2, e.body.length), tone = [];
+    ids.slice(0, 2).forEach(function (id) {
+      var co = BY[id]; if (!co) return;
+      var st = dipStyleOf(co), arr = dipTone(st, cat);
+      var line = arr[dipHash(e.id + "|" + id + "|" + cat) % arr.length];
+      var frame = tone.length ? DIP_REPLY[st] : DIP_FRAME[st];
+      e.body.splice(at + tone.length, 0, co.name + " " + frame + "：“" + line + "”");
+      tone.push({ id: id, style: st, line: line });
+    });
+    if (tone.length) e.tone = tone;
+    return e;
+  }
+
   S.partnerWeight = partnerWeight; S.weightTotal = weightTotal;
   S.treatyOn = treatyOn; S.treatyGain = treatyGain; S.alliesOf = alliesOf; S.updateOwn = updateOwn;
   S.stepOwnRelations = stepOwnRelations; S.computeClimate = computeClimate; S.updateStanding = updateStanding; S.snapshot = snapshot;
+  S.dipAttach = dipAttach; S.dipStyleOf = dipStyleOf; S.dipCatOf = dipCatOf; S.dipTone = dipTone;
+  S.DIP_STYLES = DIP_STYLES; S.DIP_STYLE = DIP_STYLE; S.DIP_FRAME = DIP_FRAME; S.DIP_REPLY = DIP_REPLY; S.DIP_TONE = DIP_TONE;
   S.yearTick = yearTick; S.worldStats = worldStats; S.pairList = pairList; S.selfTest = selfTest; S.reportLine = reportLine;
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
