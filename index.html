@@ -702,6 +702,10 @@ button.mini-btn:active{transform:scale(.96);}
 .rumor-tag.r2{color:var(--seal);border-color:var(--seal);background:var(--seal-soft);}
 .rumor-text{color:var(--ink-2);flex:1;min-width:0;}
 .rumor-when{flex:none;color:var(--ink-3);font-size:11px;font-variant-numeric:tabular-nums;margin-top:1px;}
+.hx-watch-row{flex-wrap:wrap;align-items:center;gap:8px;}
+.hx-watch-text{flex:1 1 200px;min-width:0;}
+.hx-watch-btns{display:flex;flex-wrap:wrap;gap:6px;flex:0 0 auto;}
+.hx-watch-btns .mini-btn{white-space:nowrap;}
 
 /* ---------- 干部履历表 ---------- */
 .dq-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:9px;overflow:hidden;}
@@ -45976,11 +45980,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.65.0";
+var GAME_VERSION="0.66.0";
 var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.66.0",date:"2026-12-21",name:"暗处的手：谁在背后给你使绊子，看得见才防得住",
+   lead:"有人冲你来了，不该干等着。主屏多了一张「暗处的手」：跟你不睦的人正在背后推的事、有人在给你身边的人使绊子，只要风声到了你耳朵里，就摆在这张卡上。该怎么回手，各要各的代价——打听耗精力，查账要托人，指控得有材料，保人要花人情，开会整顿则要拿自己的口碑去换。",
+   groups:[
+    {kind:"new",items:[
+      "「暗处的手」卡片：有人冲你立暗账、有人给你的靠山盟友使绊子时，卡片把人和事列出来；按钮暂时用不了，会写明差在哪（精力不够 / 交情不到 / 材料不足 / 人情不够）。",
+      "五种回应各有代价：探底细（6 精力，看清进度，他知道你在打听）；调查取证（10 精力，摸出材料或给旧材料添页，他会被惊动）；反击指控（8 精力，手上材料够分量才动得了，耗材料、伤好感，他会记仇）；出面保人（花对方欠你的人情，替盟友担下来）；内部整顿（职级够了才能开会，半年一次，压一压在办的手，伤同僚口碑与声望）。",
+      "被反击的人不会白挨：胆子小的收手，中等的换个对象，记仇的会反过来给你立一笔暗账；这些都会落进风闻。"
+    ]},
+    {kind:"tune",items:[
+      "看清过的暗账与耗剩的材料随存档保留；交情不到时，暗账的进度只给一个约数，托不动人去查实。"
+    ]}
+   ]},
   {v:"0.65.0",date:"2026-12-21",name:"他们也在背后动手：看你身边的人不顺眼的，未必只有你",
    lead:"你不下场的时候，风也没停。看谁特别不顺眼、谁挡了自己往上走的路，那些阴狠的人也各自打着算盘：使绊子、分差事、递材料、翻旧账，一样一样往那些人的身上招呼。你会从风闻里隐约听出来是谁动的手——敲打一下，是收手还是记恨，就看那人是什么德行。",
    groups:[
@@ -49591,6 +49607,7 @@ function gameHtml(){
     +schemeCardHtml()
     +logCardHtml()
     +rumorCardHtml()
+    +(typeof hxPlotWatchCardHtml==="function"?hxPlotWatchCardHtml():"")
     +'</div>'
     /* 侧栏顺序（0.18.22）：近况数值卡永远在第一格——它是玩家长 glance 的那一张，
    不能随着游戏推进被后插进来的卡（倒计时/画像/危机）一路挤到下面去。 */
@@ -74947,6 +74964,197 @@ function hxNpcSchemeCounter(sid){
   }
   if(plot)hxPlotCountered(plot,by);
   save();render();
+}
+/* ---------- 反制面板（P1e）：五类入口各有代价 ----------
+   识别看情报等级、调查耗精力、保护耗人情、反击要证据、内部整伤士气；
+   每一步 NPC 都有反应：畏惧、急着办事、换目标、记仇反扑。 */
+function hxWatchSchemes(){
+  var out=[];
+  (G.hxNpcSchemes||[]).forEach(function(s){
+    if(s.status!=="active")return;
+    var by=findNpc(s.by); if(!by||by.alive===false)return;
+    var lvl=callSafe(intelLevel,by);
+    if(!(lvl>=2||s.progress>=70))return;
+    out.push({s:s,by:by,lvl:lvl||0});
+  });
+  return out;
+}
+function hxWatchPlots(){
+  var out=[];
+  (G.npcPlots||[]).forEach(function(s){
+    if(s.status!=="active")return;
+    var tg=findNpc(s.target), by=findNpc(s.by);
+    if(!tg||!by)return;
+    var allied=bondsOf(PC_ID).some(function(b){
+      var o=b.type==="patron"||b.type==="ally"?findNpc(otherOf(b,PC_ID)):null;
+      return !!o&&o.id===tg.id;});
+    if(!allied)return;
+    out.push({s:s,by:by,tg:tg,seen:!!s.seen});
+  });
+  return out;
+}
+function hxPlotProbe(sid){
+  var G=window.G; if(!G)return;
+  var by=findNpc(sid); if(!by)return;
+  var s=(G.hxNpcSchemes||[]).filter(function(x){return x.by===sid&&x.status==="active";})[0];
+  if(!s)return;
+  if(intelLevel(by)<1){toast("跟他还说不出三句话，打听不出什么");return;}
+  if(G.energy<6){toast("精力不够，这趟打听跑不动");return;}
+  G.energy-=6;
+  s.known=true;
+  var rel=getRel(sid); rel.fear=clamp(rel.fear+3,0,100);
+  remember(by,"这几天好像有人在暗中打听我的底细。",null);
+  toast("探到了底：这桩事是他自己在推，进度也摸清了。");
+  save();render();
+}
+function hxPlotDig(sid){
+  var G=window.G; if(!G)return;
+  var by=findNpc(sid); if(!by)return;
+  var s=(G.hxNpcSchemes||[]).filter(function(x){return x.by===sid&&x.status==="active";})[0];
+  var plot=(G.npcPlots||[]).filter(function(x){return x.by===sid&&x.status==="active";})[0];
+  if(!s&&!plot)return;
+  if(intelLevel(by)<2){toast("交情还没到能托人查账的地步");return;}
+  if(G.energy<10){toast("精力不够，查不下去了");return;}
+  G.energy-=10;
+  var sec=G.secrets.filter(function(x){return x.sid===sid&&!x.dead;})
+    .sort(function(a,b){return (b.evidence||0)-(a.evidence||0);})[0];
+  if(sec)sec.evidence=clamp((sec.evidence||0)+12,0,100);
+  else G.secrets.push({id:"sk"+(++G.world.seq),sid:sid,name:by.name,type:pickSecretType(by,new RNG(strHash(sid)+G.year*97+G.month)),
+    evidence:25,hook:0,covered:false,dead:false,year:G.year,src:"顺着风声查的",said:"",heard:0,jur:by.jur||""});
+  if(s){s.progress=clamp(s.progress-20,0,100);s.known=true;}
+  if(plot){plot.progress=clamp(plot.progress-20,0,100);plot.seen=true;}
+  /* 他察觉有人在查，反倒急了：手上的事推快一截 */
+  if(s)s.progress=clamp(s.progress+8,0,100);
+  var rel=getRel(sid); rel.fear=clamp(rel.fear+5,0,100);
+  remember(by,"有人在翻我几年的旧账。","bad");
+  pushRumor("insider","有人顺着风声，把"+by.name+"几年的旧账翻出来对了一遍。",1,[sid]);
+  toast("查到了一页能摆上桌的东西；他也察觉了，手脚反倒快了几分。");
+  save();render();
+}
+function hxSecretOnSid(sid){
+  var best=null,bw=0;
+  G.secrets.forEach(function(x){
+    if(x.dead||x.sid!==sid)return;
+    if((x.evidence||0)>bw){bw=x.evidence||0;best=x;}
+  });
+  return best;
+}
+function hxPlotStrike(sid){
+  var G=window.G; if(!G)return;
+  var by=findNpc(sid); if(!by)return;
+  var s=(G.hxNpcSchemes||[]).filter(function(x){return x.by===sid&&x.status==="active";})[0];
+  if(!s)return;
+  var sec=hxSecretOnSid(sid);
+  if(!sec||(sec.evidence||0)<30){toast("手里没有够分量的材料，反咬回去站不住");return;}
+  if(G.energy<8){toast("精力不够，这一手使不出去");return;}
+  G.energy-=8;
+  sec.evidence=clamp((sec.evidence||0)-25,0,100);
+  s.status="aborted";s.known=true;
+  by.plotRisk=clamp((by.plotRisk||0)+10,0,20);
+  var rel=getRel(sid); rel.like=clamp(rel.like-20,-100,100); rel.fear=clamp(rel.fear+15,0,100);
+  remember(by,"被人反手告了一状，材料直接递了上去。","bad");
+  pushRumor("insider","有人把材料递了上去，矛头对着"+by.name+"。",1,[sid]);
+  var pr=hxPlotP(by.persona);
+  if((by.villain||pr.risk>=.6)&&!(G.hxNpcSchemes||[]).some(function(x){return x.by===sid&&x.status==="active";})){
+    hxNpcSchemesEnsure().hxNpcSchemes.push({id:"hxrev"+sid+G.year,by:sid,months:0,progress:30,grudge:true,status:"active"});
+    remember(by,"这一状我记下了。","bad");
+    pushRumor("insider","有风声说，"+by.name+"在打听是谁递的材料——看样子不打算算了。",1,[sid]);
+  }
+  toast("材料递了上去，他那边的风头被压住，但这梁子结死了。");
+  save();render();
+}
+function hxPlotShield(tid){
+  var G=window.G; if(!G)return;
+  var tg=findNpc(tid); if(!tg)return;
+  var relT=getRel(tid);
+  if((relT.favor||0)<12){toast("他那边欠你的人情还不够开这个口");return;}
+  var plots=(G.npcPlots||[]).filter(function(x){return x.target===tid&&x.status==="active";});
+  if(!plots.length)return;
+  relT.favor=clamp((relT.favor||0)-12,-100,100);
+  relT.like=clamp((relT.like||0)+6,-100,100);
+  var n=0;
+  plots.forEach(function(s){
+    var by=findNpc(s.by); if(!by)return;
+    s.progress=clamp(s.progress-45,0,100);
+    n++;
+    if(s.progress<25){
+      s.status="withdrawn";s.seen=true;
+      remember(by,"他身后有人出面担了一句话，只得收手。","bad");
+    }else if(!hxPlotRetarget(s,by)){
+      s.status="withdrawn";s.seen=true;
+      remember(by,"他身后有人出面担了一句话，只得收手。","bad");
+    }else{
+      remember(by,"他背后那层关系太硬，换个人下手。",null);
+    }
+  });
+  if(n){
+    pushRumor("insider","有人出面替"+tg.name+"担了一句话，底下使绊子的手一时收了。",1,[tid]);
+    toast("话递到了，那边的手暂时收了。");
+    save();render();
+  }
+}
+function hxOrgSweep(){
+  var G=window.G; if(!G)return;
+  if((G.rank||0)<2){toast("这个层级还开不了这样的会");return;}
+  if(G.orgSweepAm&&monthSeq()-G.orgSweepAm<6*12){toast("刚整过一轮，这会儿再开会，人心更散");return;}
+  if(G.energy<12){toast("精力不够，这会开不下来");return;}
+  G.energy-=12;
+  G.orgSweepAm=monthSeq();
+  G.stats.peers=clamp(G.stats.peers-8,0,100);
+  G.stats.popularity=clamp(G.stats.popularity-4,0,100);
+  var n=0;
+  (G.npcPlots||[]).forEach(function(s){
+    if(s.status!=="active")return;
+    var by=findNpc(s.by); if(!by)return;
+    s.progress=clamp(s.progress-25,0,100);n++;
+    var rel=getRel(s.by); rel.fear=clamp(rel.fear+4,0,100);
+    remember(by,"上头的风紧了，手上的事得先收着。",null);
+  });
+  (G.hxNpcSchemes||[]).forEach(function(s){
+    if(s.status!=="active")return;
+    var by=findNpc(s.by); if(!by)return;
+    s.progress=clamp(s.progress-15,0,100);n++;
+    var rel=getRel(s.by); rel.fear=clamp(rel.fear+4,0,100);
+  });
+  if(n)pushRumor("insider","机关里开了一次会，话说得很硬，下面一时安静了不少。",0,[]);
+  toast("会开完了：手底下安静了些，同僚嘴上不说，心里未必舒坦。");
+  save();render();
+}
+function hxPlotWatchCardHtml(){
+  var G=window.G; if(!G||G.ended)return "";
+  var sch=hxWatchSchemes(), pls=hxWatchPlots();
+  if(!sch.length&&!pls.length)return "";
+  function btn(label,onclick,ok,why){
+    return ok?('<button class="mini-btn" onclick="'+onclick+'">'+label+'</button>')
+             :('<button class="mini-btn" disabled title="'+esc(why)+'">'+label+'</button>');
+  }
+  var rows="";
+  sch.forEach(function(w){
+    var p=w.s.known?Math.round(w.s.progress):(Math.round(w.s.progress/10)*10);
+    var sec=hxSecretOnSid(w.s.by);
+    rows+='<div class="rumor-row hx-watch-row"><span class="rumor-tag" style="color:var(--seal);border-color:var(--seal)">暗账</span>'
+      +'<span class="hx-watch-text">'+esc(w.by.name)+'在背后推一桩针对你的事'+(w.s.grudge?'（这一笔是结过仇的）':'')+'，进度约 '+p+'%。</span>'
+      +'<span class="hx-watch-btns">'
+      +btn('探底细 6',"hxPlotProbe('"+w.s.by+"')",(w.lvl>=1&&G.energy>=6),(w.lvl>=1?'精力不够':'跟他不熟，打听不出深浅'))
+      +btn('调查取证 10',"hxPlotDig('"+w.s.by+"')",(w.lvl>=2&&G.energy>=10),(w.lvl>=2?'精力不够':'交情不到，托不动人'))
+      +btn('反击指控 8',"hxPlotStrike('"+w.s.by+"')",(!!sec&&(sec.evidence||0)>=30&&G.energy>=8),
+        (!sec||(sec.evidence||0)<30)?'手里没有够分量的材料':'精力不够')
+      +'</span></div>';
+  });
+  pls.forEach(function(w){
+    var nm=w.seen?esc(w.by.name):'有人';
+    var fav=(getRel(w.tg.id).favor||0);
+    rows+='<div class="rumor-row hx-watch-row"><span class="rumor-tag" style="color:var(--gold);border-color:var(--gold)">你的人</span>'
+      +'<span class="hx-watch-text">'+nm+'近来在给'+esc(w.tg.name)+'使绊子'+(w.seen?'':'，是谁还没看清')+'。</span>'
+      +'<span class="hx-watch-btns">'+btn('出面保人（耗人情 12）',"hxPlotShield('"+w.tg.id+"')",fav>=12,'他那边欠你的人情不够（手里 '+Math.floor(fav)+'）')+'</span>'
+      +'</div>';
+  });
+  var sweepOk=((G.rank||0)>=2&&G.energy>=12&&!(G.orgSweepAm&&monthSeq()-G.orgSweepAm<6*12));
+  var sweepWhy=(G.rank||0)<2?'这个层级开不了这样的会':(G.energy<12?'精力不够':'刚整过一轮，这会儿再开会人心更散');
+  return '<div class="card"><div class="card-h"><h2>暗处的手</h2><span class="right">看得见的，才防得住</span></div>'
+    +'<div class="card-b"><div class="rumor-list">'+rows+'</div>'
+    +'<div class="btn-row" style="margin-top:10px">'+btn('内部整顿（精力 12 · 伤士气）',"hxOrgSweep()",sweepOk,sweepWhy)+'</div>'
+    +'</div></div>';
 }
 /* ---------- 派系季度行动（P5）：季初一次真实动作 + 台账 + 风闻 ---------- */
 function hxFactionQuarterTick(out){
