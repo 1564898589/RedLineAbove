@@ -40564,11 +40564,85 @@ function investigateTick(){
     out.forEach(function(x){pushRumor(x.kind,x.text,x.depth,x.related);});
   });
 }
+/* ---------- P2b 人口队列（0.69.0）----------
+   每年按各省登记人口与出生率记下一批「新生儿样本」：每省一条，带出生年、
+   家庭门第、天资与秉性，w 记这一条代表多少万人。样本成年（22 年）之前
+   一直躺在队列里，由职业分流那一层决定谁进机关、谁进厂 —— 本层只负责
+   生与长，不建 NPC；骰子用自己的一年一种籽，不碰人物与世界的两条随机流。 */
+var COHORT_KEEP=22, COHORT_CAP=900, COHORT_RATE=11.5; /* 出生率 11.5‰ */
+/* 门第影响天资的起点：干部与教师家的孩子读书条件好，农家孩子多从地里出来，
+   但都不是定数 —— 天资里还有一大截是骰子。dev=1 的门第随富裕程度变多。 */
+var COHORT_FAM=[
+  {n:"干部家庭", w:6,  pot:14, dev:1},
+  {n:"教师家庭", w:8,  pot:11, dev:1},
+  {n:"工人家庭", w:20, pot:2,  dev:1},
+  {n:"农家",     w:42, pot:-5, dev:0},
+  {n:"商贩人家", w:12, pot:3,  dev:1},
+  {n:"军属",     w:7,  pot:6,  dev:0}
+];
+function cohortEnsure(){
+  if(!G||!G.world)return null;
+  if(!Array.isArray(G.world.cohorts))G.world.cohorts=[];
+  if(typeof G.world.cohortSeq!=="number"||!isFinite(G.world.cohortSeq))G.world.cohortSeq=0;
+  if(!G.world.cohortStat||typeof G.world.cohortStat!=="object")G.world.cohortStat={born:0,grad:0};
+  return G.world;
+}
+function cohortRegions(){
+  var rows=(G.juris&&G.juris.prov&&G.juris.prov.list)||[], out=[];
+  rows.forEach(function(x){
+    if(!x||x.isNation)return;
+    var pop=fin(x.pop,0); if(pop<=0)return;
+    var reg=(typeof MAP_REGIONS!=="undefined"&&MAP_REGIONS)?MAP_REGIONS.filter(function(p){return p.n===x.name;})[0]:null;
+    out.push({k:(reg&&reg.k)||x.name,pop:pop,gdp:fin(x.gdp,0)});
+  });
+  if(!out.length&&typeof MAP_REGIONS!=="undefined")MAP_REGIONS.forEach(function(p){
+    if(p&&p.pop>0)out.push({k:p.k,pop:p.pop,gdp:fin(p.gdp,0)});
+  });
+  return out;
+}
+function cohortFamPick(r,perCap){
+  var ws=COHORT_FAM.map(function(f){return Math.max(0.5,f.w*(f.dev?(0.55+0.45*perCap):(1.45-0.45*perCap)));});
+  var tot=ws.reduce(function(a,b){return a+b;},0), t=r.next()*tot;
+  for(var i=0;i<ws.length;i++){t-=ws[i];if(t<=0)return COHORT_FAM[i];}
+  return COHORT_FAM[COHORT_FAM.length-1];
+}
+function cohortTick(){
+  var W=cohortEnsure(); if(!W)return;
+  var ay=absYear(), keep=[];
+  /* ① 长一岁：够岁数的出列。这里只记一笔，接走人是职业分流那一层的事。 */
+  W.cohorts.forEach(function(c){
+    if(!c||typeof c.y!=="number")return;
+    if(ay-c.y>=COHORT_KEEP){W.cohortStat.grad++;return;}
+    keep.push(c);
+  });
+  /* ② 今年只生一次：一年一种籽，与人物推演、世界演进两条流互不相干。 */
+  if(!keep.some(function(c){return c.y===ay;})){
+    var r=new RNG(strHash("cohort|"+fin(G.seed,0)+"|"+ay));
+    var regs=cohortRegions();
+    regs.forEach(function(x){
+      var perCap=clamp((x.gdp>0?x.gdp/x.pop:9)/9,0.45,1.8);
+      var fam=cohortFamPick(r,perCap);
+      var pot=clamp(Math.round(30+fam.pot+(perCap-1)*9+r.range(-12,12)),5,96);
+      keep.push({id:"k"+(++W.cohortSeq),y:ay,p:x.k,sex:r.chance(.515)?"男":"女",
+        fam:fam.n,pot:pot,trait:r.pick(TRAITS),w:+(x.pop*COHORT_RATE/1000).toFixed(1)});
+      W.cohortStat.born++;
+    });
+  }
+  /* ③ 队列上限兜底：真到了顶，先出列最老的（并记账），不让存档无限长。 */
+  if(keep.length>COHORT_CAP){
+    var dropN=keep.length-COHORT_CAP;
+    keep.splice(0,dropN);
+    W.cohortStat.grad+=dropN;
+  }
+  W.cohorts=keep;
+}
 function livingTickYear(){
   /* 家口跟着长一岁：父母更老，分居的年头更久，两口子那点话也更少。
      放在世界闸门之前 —— 家里有没有人，跟世界搭没搭起来是两件事。 */
   if(typeof famTickYear==="function"){try{famTickYear();}catch(e){}}
   if(!G.world)return;
+  /* 新一代先出生：人口队列只记账，不建 NPC，也不动下面任何一个随机流。 */
+  try{cohortTick();}catch(eCoh){}
   /* 争同一格的人头要在世界自己动之前先数一遍：收年再对一次，
      才知道今年从这一格动走的是哪几个（见十·F 顺位册）。 */
   peerMarkYear();
@@ -45484,6 +45558,9 @@ function migrateSaveData(){
      旧档没有这两栏等于还没归过，当场按今天档案上那一格归一次，不动任何数值。 */
   migrateVoiceKinds();
   migrateSchemes();
+  /* 人口队列是后加的一层：老档没有这几格就当场建空，第一次年结开始记新生代 ——
+     不给旧档回填"那年出生过谁"，那是猜出来的底账。 */
+  if(typeof cohortEnsure==="function")cohortEnsure();
   if(typeof HX!=="undefined"&&HX.npcLife&&HX.npcLife.syncAll){try{HX.npcLife.syncAll(G);}catch(e){}}
   /* 分裂出去的派系定义存在档里（G.hxFacSplits），FACTIONS 只是运行期表：
      读档当场挂回去，不然那几位 NPC 的归属会读成"务实派"。 */
@@ -45998,11 +46075,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.68.0";
+var GAME_VERSION="0.69.0";
 var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.69.0",date:"2026-12-21",
+   lead:"这一版先把账记在后台：每年按各省人口与出生率，登记一批新生代的来处——哪一省、什么家世、天资高低。等他们成年，再由后面的版本分流进各行各业与仕途。本版不改任何数值与判定。",
+   groups:[
+    {kind:"new",items:[
+      "后台新增新生代名册：每年按各省人口与出生率登记一批新生儿样本，带出生年、所在省份、家世、天资与秉性；二十二岁成年出列，名册只留最近二十二届，不建人物、不动现有推演。",
+      "名册随存档保存、用独立的随机流；旧存档读入后从当年开始记，不回填往年。"
+    ]}
+   ]},
   {v:"0.68.0",date:"2026-12-21",name:"国家性格：同一场世界，不一样的脾气",
    lead:"列国不再只是体量和军力的差别。同样是面对危机、谈判和结盟，有的国家先算账，有的国家先亮拳头，有的只想守住均势。33 个建交国现在各自带着一种国家性格，它不写在新闻里，却会落到军费、结盟、贸易与制裁开战的判断里。",
    groups:[
