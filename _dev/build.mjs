@@ -21,6 +21,7 @@ const MODULES = [
   "v2/geo.js",
   "v2/world.js",
   "data/scenes.js",
+  "world/ext_art.js",
   "world/map.js",
   "world/village.js",
   "world/drill.js",

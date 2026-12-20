@@ -19,6 +19,10 @@
       ".itl-dh h3{margin:0;font-size:18px;color:var(--ink,#27384B)}",
       ".itl-x{all:unset;cursor:pointer;margin-left:auto;border:1px solid var(--line,#D8CFBB);border-radius:8px;padding:2px 9px;font-size:12px;background:#FBF9F3;color:var(--ink,#27384B)}",
       ".itl-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px;margin:8px 0;font-size:12.5px;line-height:1.6}",
+      ".itl-leadbox{display:flex;gap:12px;align-items:flex-start;margin:8px 0}",
+      ".itl-leadimg{width:96px;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--line,#D8CFBB);flex:none;background:#F4EFE2;display:block}",
+      ".itl-leadbox .itl-info{flex:1;min-width:0;margin:0}",
+      "@media(max-width:520px){.itl-leadimg{width:72px;height:90px}}",
       ".itl-info div{min-width:0}.itl-info span{color:var(--ink-3,#7A7466);margin-right:4px}.itl-info b{color:var(--ink,#27384B);font-weight:600;overflow-wrap:anywhere}",
       ".itl-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:10px 0;background:#FBF9F3;border:1px solid var(--line-2,#EDE7D8);border-radius:10px;padding:10px}",
       ".itl-stats div{min-width:0}.itl-stats span{display:block;font-size:11px;color:var(--ink-3,#7A7466);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
@@ -119,7 +123,19 @@
       + '<span class="itl-tag ' + st[1] + '">' + esc(st[0]) + '</span><span class="itl-tag">' + esc(U.tierName(co)) + '</span><span class="itl-tag">' + esc(U.contName(co)) + '</span>'
       + (c.bloc ? '<span class="itl-tag blk">' + esc(c.bloc === "oya" ? "环洋同盟" : "铁枢条约组织") + '</span>' : "") + (co.hca ? '<span class="itl-tag">中洲经合</span>' : "") + (co.res >= 0.1 ? '<span class="itl-tag">能源出口国</span>' : "")
       + '<button class="itl-x" onclick="HX.intl.clearSel()" title="关闭详情">收起</button></div>'
-      + '<div class="itl-info">' + info.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>'; }).join("") + '</div>'
+      + (function () {
+        var X = root.HX && root.HX.extArt, leadPic = "";
+        if (X) {
+          if (X.has("leader", id)) leadPic = X.url("leader", id);
+          else {
+            X.probe("leader", id, function (ok) { if (ok) X.rerenderIf(function () { return root.G && root.G.screen === "intl"; }); });
+            if (X.has("leader", id)) leadPic = X.url("leader", id);
+          }
+        }
+        var grid = '<div class="itl-info">' + info.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>'; }).join("") + '</div>';
+        if (!leadPic) return grid;
+        return '<div class="itl-leadbox"><img class="itl-leadimg" src="' + esc(leadPic) + '" alt="' + esc(co.name) + ' 领导人肖像" loading="lazy" onerror="this.remove()"><div style="flex:1;min-width:0">' + grid + '</div></div>';
+      })()
       + '<div class="itl-stats">' + stats.map(function (x) { return '<div title="' + esc(x[2] ? String(x[2]).replace(/^(pos|neg)$/, "") : "") + '"><span>' + esc(x[0]) + '</span><b class="' + (x[2] === "pos" ? "itl-pos" : (x[2] === "neg" ? "itl-neg" : "")) + '">' + esc(x[1]) + '</b>' + (x[2] && x[2] !== "pos" && x[2] !== "neg" ? '<span style="margin-top:1px">' + esc(x[2]) + '</span>' : "") + '</div>'; }).join("") + '</div>'
       + (warOn || (c.war && c.war.status === "ceasefire") ? '<div class="itl-sub" style="margin-top:6px;color:#B03A2E"><b>' + (warOn ? "与本国交战中" : "与本国停火中") + '</b>：' + S.absY(c.war.startYear) + ' 年爆发，战果指数 ' + Math.round(fin(c.war.score, 0)) + '（≥20 可提和平条约，≤-60 将被迫停火）</div>' : "")
       + '<div class="itl-2col"><div class="itl-box"><h4>对东澜关系走势 <em class="stat-help">近 ' + rh.length + ' 年</em></h4>' + U.spark(rh, 240, 46, relColor(c.rel), 0, 100) + '<div class="stat-help">绿色 ≥60 友好 · 琥珀 35–59 一般 · 红色 &lt;35 冷淡。关系受对方立场、领导人倾向、协定、制裁与盟友牵连影响。</div></div>'

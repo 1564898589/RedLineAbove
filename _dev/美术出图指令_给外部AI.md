@@ -1,7 +1,7 @@
 # 美术出图指令（给外部出图 AI · 直接整篇复制即可）
 
 > 用途：给《红线之上》补写实美术资产。**本文件由项目主线维护，出图方只需按「第一批」清单出图并按文件名交付。**
-> 交付后由主线登记 `_dev/ART_ASSETS.md` 并接入（结局画面已在 `src/world/ending_art.js` 预留接入位 `ART`，填路径即替换矢量场景，缺图自动回退）。
+> 交付后**不用改代码**：按约定文件名放进对应目录即可，游戏首次用到时自动探测、自动启用（0.25.0 起 `HX.extArt` 统一接入：结局画面／世界地图底图／剧情插画／领导人肖像）；缺图或加载失败自动保持现有矢量画面。
 
 ---
 
@@ -79,13 +79,14 @@
 - 六大主题曲封面／曲目卡插画（正方形 512×512，命名 `assets/music/<track-id>.jpg`，id 见 `src/world/music.js` 的 `TRACKS`）。
 - 重要 NPC 剧情立绘（按 `portraits/` 现有 `f01..fNN` 规则）。
 
-## 四、交付与接入（主线做，出图方只需按文件名交）
+## 四、交付与接入（出图方只需按文件名交，主线零改代码）
 
 1. 出图方：按上表文件名放到 `assets/endings/`、`assets/world/`、`assets/scenes/`、`portraits/`，打包回传即可；不要改 `index.html` 与 `src/`。
-2. 主线接入：
-   - 结局画面：在 `src/world/ending_art.js` 的 `ART` 表把对应族填成 `"assets/endings/end-<族>.jpg"` → `node _dev/build.mjs`；图片加载失败会自动回退到现有矢量场景（`onerror` 换回 `.ea-svg`）。
-   - 其余资产：登记进 `src/data/scenes.js`（或 `portraits` 表）与 `_dev/ART_ASSETS.md`，补尺寸与授权来源。
-   - 验收：`probe-endart.mjs`（结局画面）、`probe-v9assets.mjs`（资产加载）全绿；截图复核桌面与 390px。
+2. 主线接入（0.25.0 起自动，无需改代码）：
+   - 约定路径由 `src/world/ext_art.js`（`HX.extArt`）统一登记：结局 `assets/endings/end-<族>.jpg`、世界地图底图 `assets/world/world-bg.jpg`、剧情插画 `assets/scenes/story-<key>.jpg`（key：visit／flood／vote／talk／nego／road／treaty／retire）、领导人肖像 `portraits/intl-<国家 id>.jpg`。
+   - 文件放进目录、把 `index.html` 与图片一起部署即可：游戏首次用到时探测一次，命中即自动启用——结局页换成写实插画并把题注改「原创插画」；地图海洋底色上垫底图；走访／防汛／表决／谈话／招商／通车／签约／退休八类事件改用对应剧情插画；国际详情页出现领导人肖像（窄屏缩到 72px）。异步探到会自动重画补上。
+   - 未交付或加载失败：静默回退现有矢量／程序化画面，不报错、不弹窗、不破版；也可在 `src/world/ending_art.js` 的 `ART` 表显式登记覆盖（`setArt(fam,file)`）。
+   - 验收：`probe-extart.mjs`（17/17，四类接入位 + 桩探针）、`probe-endart.mjs`（12/12）、`probe-v9assets.mjs`（41 项）全绿；截图复核桌面与 390px；补 `_dev/ART_ASSETS.md` 登记尺寸与授权来源。
 
 ## 五、自检清单（出图方交付前逐条打勾）
 

@@ -41,7 +41,7 @@
   function img(id, o) {
     o = o || {};
     var it = byId(id);
-    if (!it) return "";
+    if (!it) { if (/^story-/.test(id)) it = { id: id, tags: ["剧情插画"] }; else return ""; }
     /* 程序化矢量资产（source:"svg"）：由 HX.intlArt 生成 data URI，零请求、零外链 */
     if (it.source === "svg" && root.HX && HX.intlArt && /^intl-cap-/.test(id)) {
       var uri = HX.intlArt.capitalUri(id.replace(/^intl-cap-/, ""));
@@ -320,9 +320,30 @@
     [/会议|常委会|常务会|专题会|部署会/, "meet-gov"]
   ];
   insertCountryRules();
+  /* 外部交付关键剧情插画（assets/scenes/story-<key>.jpg）：文件到位才启用，未交付时完全走原规则 */
+  var STORY_RULES = [
+    ["visit", /走访|慰问|下访|访贫|入户/],
+    ["flood", /洪|汛|暴雨|台风|抢险|救灾/],
+    ["vote", /表决|票决/],
+    ["talk", /纪委|谈话|约谈|函询|诫勉/],
+    ["nego", /招商|引资|谈判|洽谈/],
+    ["road", /通车|竣工|贯通/],
+    ["treaty", /签约|条约|协定|外交签约/],
+    ["retire", /退休|还乡|离任/]
+  ];
   function forEvent(ev) {
     if (!ev) return "city-district";
     var s = [ev.id, ev.kicker, ev.title, ev.series && (ev.series.name || ""), ev.text].join(" ");
+    var X = root.HX && root.HX.extArt;
+    if (X) {
+      for (var j = 0; j < STORY_RULES.length; j++) {
+        if (!STORY_RULES[j][1].test(s)) continue;
+        var sk = STORY_RULES[j][0];
+        if (X.has("story", sk)) return "story-" + sk;
+        X.probe("story", sk);   /* 首次匹配时探一次；命中后即改用插画（异步命中则下次渲染生效，不强行重画，避免打断输入） */
+        if (X.has("story", sk)) return "story-" + sk;
+      }
+    }
     var i = 0;
     for (i = 0; i < EV_RULES.length; i++) { if (EV_RULES[i][0].test(s)) return EV_RULES[i][1]; }
     if (ev.crisis) return "dept-discipline";

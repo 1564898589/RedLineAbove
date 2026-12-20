@@ -1,4 +1,4 @@
-// probe-music.mjs —— 音乐鉴赏室回归：目录/页签/收藏/试听/停止/旧档兜底/两首已上线音频可加载与时长（正式探针，随回归保留）
+// probe-music.mjs —— 音乐鉴赏室回归：目录/页签/收藏/试听/停止/旧档兜底/两首已上线音频可加载与时长/外部交付自动探测（正式探针，随回归保留）
 export default async function (page) {
   const base = process.env.HX_BASE || "http://127.0.0.1:8780/index.html";
   await page.goto(base);
@@ -85,6 +85,72 @@ export default async function (page) {
   rec("停止：调 stopMusic 且不再显示正在播放", r.calls3.length === 2 && r.calls3[1][0] === "stop" && r.playing2 === false, r.calls3);
   rec("旧档兜底：musicRoom 缺失时 ensure 建默认结构；SAVE_DEFAULTS 已登记", r.ensureOld === true && r.hasSaveDef === true, { ensureOld: r.ensureOld, hasSaveDef: r.hasSaveDef });
   rec("导航提示文案", typeof r.navHint === "string" && r.navHint.indexOf("已上线 2 首") >= 0, r.navHint);
+
+  // 外部交付自动探测：用桩模拟 music/shanhe.mp3 到位 → 自动转已上线、可试听、计数与提示同步
+  const p = await page.eval(`(function(){
+    var out = {};
+    HX.music._resetProbe();
+    var calls = [], shanheCalls = 0;
+    HX.music._setProbe(function(src, ok, err){
+      calls.push(src);
+      if (src === "music/shanhe.mp3") { shanheCalls++; ok(96.4); } else { err(); }
+    });
+    out.candList = HX.music.candList(HX.music.byId("shanhe"));
+    out.candListReady = HX.music.candList(HX.music.byId("cold-water"));
+    // 重渲音乐屏会顺带触发探测
+    G.screen = "music"; location.hash = "#/game"; render();
+    out.callsN = calls.length;
+    out.shanheCalls = shanheCalls;
+    out.readyCount = HX.music.readyCount();
+    out.pendingCount = HX.music.pendingCount();
+    out.eff = HX.music.eff(HX.music.byId("shanhe"));
+    out.readyN = document.querySelectorAll(".mus-pill.ready").length;
+    out.pendingN = document.querySelectorAll(".mus-pill.pending").length;
+    var card = document.querySelector('.mus-card[data-id="shanhe"]');
+    out.cardReady = !!card && card.innerHTML.indexOf("已上线") >= 0 && card.innerHTML.indexOf("▶ 试听") >= 0;
+    out.cardFile = !!card && card.innerHTML.indexOf("music/shanhe.mp3") >= 0 && card.innerHTML.indexOf("1:36") >= 0;
+    out.navHint = HX.music.navHint();
+    out.noteTxt = document.querySelector(".mus-note") ? document.querySelector(".mus-note").textContent.slice(0, 90) : "";
+    // 不重复探测
+    HX.music.probe(); HX.music.probe(); out.callsAfter = calls.length;
+    // 试听走全局控制器
+    window.__calls = [];
+    window.__pm = window.playMusic; window.__sm = window.stopMusic;
+    window.playMusic = function(src, loop){ window.__calls.push(["play", src, !!loop]); MUSIC.src = src; MUSIC.playing = true; };
+    window.stopMusic = function(){ window.__calls.push(["stop"]); MUSIC.playing = false; MUSIC.src = null; };
+    out.playOk = HX.music.play("shanhe");
+    out.playCalls = window.__calls.slice();
+    out.playing = HX.music.isPlaying(HX.music.byId("shanhe"));
+    HX.music.stop();
+    window.playMusic = window.__pm; window.stopMusic = window.__sm; delete window.__pm; delete window.__sm;
+    // 备用 .ogg：只认 music/ending-*.ogg 的场景换成 shanhe 的 .ogg
+    HX.music._resetProbe();
+    var oggCalls = [];
+    HX.music._setProbe(function(src, ok, err){ oggCalls.push(src); if (src === "music/shanhe.ogg") ok(61.2); else err(); });
+    HX.music.probe(true);
+    out.oggCalls = oggCalls.filter(function(s){ return s.indexOf("shanhe") >= 0; });
+    out.oggEff = HX.music.eff(HX.music.byId("shanhe"));
+    out.oggReady = HX.music.readyCount();
+    // 复位：回到登记状态 2 首，probed 归零
+    HX.music._resetProbe();
+    HX.music._setProbe(function(src, ok, err){ err(); });
+    HX.music.probe(true);
+    out.resetReady = HX.music.readyCount();
+    out.resetPending = HX.music.pendingCount();
+    HX.music._resetProbe();
+    HX.music._setProbe(function(src, ok, err){ err(); });
+    render();
+    out.backReadyN = document.querySelectorAll(".mus-pill.ready").length;
+    out.backPendingN = document.querySelectorAll(".mus-pill.pending").length;
+    return out;
+  })()`);
+  rec("候选命名：music/<id>.mp3 备用 .ogg", Array.isArray(p.candList) && p.candList.join(",") === "music/shanhe.mp3,music/shanhe.ogg", { cand: p.candList, ready: p.candListReady });
+  rec("自动探测：桩模拟 music/shanhe.mp3 到位 → 已上线 3 首（待制作 25）", p.readyCount === 3 && p.pendingCount === 25 && p.eff && p.eff.ready === true && p.eff.file === "music/shanhe.mp3" && p.eff.dur === 96.4, { ready: p.readyCount, pending: p.pendingCount, eff: p.eff, calls: p.callsN, shanheCalls: p.shanheCalls });
+  rec("探测命中后卡片转「已上线」可试听、显示文件与时长、提示同步", p.readyN === 3 && p.pendingN === 25 && p.cardReady === true && p.cardFile === true && p.navHint.indexOf("已上线 3 首") >= 0 && p.noteTxt.indexOf("已上线 3 首") >= 0, { ready: p.readyN, pending: p.pendingN, cardReady: p.cardReady, cardFile: p.cardFile, nav: p.navHint, note: p.noteTxt });
+  rec("探测只做一次（重复调 probe 不再发请求）", p.callsN === 51 && p.shanheCalls === 1 && p.callsAfter === 51, { callsN: p.callsN, shanheCalls: p.shanheCalls, after: p.callsAfter });
+  rec("探测到的曲目可试听：走 playMusic(music/shanhe.mp3) 并标正在播放", p.playOk === true && p.playCalls.length === 1 && p.playCalls[0][1] === "music/shanhe.mp3" && p.playing === true, { playOk: p.playOk, calls: p.playCalls, playing: p.playing });
+  rec("备用扩展名：.mp3 失败自动试 .ogg 并登记", p.oggCalls.length === 2 && p.oggCalls[0] === "music/shanhe.mp3" && p.oggCalls[1] === "music/shanhe.ogg" && p.oggEff && p.oggEff.ready === true && p.oggEff.file === "music/shanhe.ogg" && p.oggReady === 3, { calls: p.oggCalls, eff: p.oggEff, ready: p.oggReady });
+  rec("复位：清空探测结果后回到登记态 2 已上线 / 26 待制作", p.resetReady === 2 && p.resetPending === 26 && p.backReadyN === 2 && p.backPendingN === 26, { resetReady: p.resetReady, resetPending: p.resetPending, backReadyN: p.backReadyN, backPendingN: p.backPendingN });
   rec("全程无控制台异常", page.errors.length === 0, page.errors.slice(0, 3));
   console.log("SUMMARY: " + pass + "/" + (pass + fail) + " passed");
 }

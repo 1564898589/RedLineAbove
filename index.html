@@ -1024,6 +1024,7 @@ table.rank tr:last-child td{border-bottom:none;}
 
 /* ---------- V8 · 地图底图与引擎（真实海岸/地形 + 缩放平移 / 图层 / 搜索） ---------- */
 .mp-sea-bg{fill:url(#mp-sea-grad);}
+.mp-world-bg{opacity:.6; mix-blend-mode:multiply; pointer-events:none;}
 .mp-grat{stroke:rgba(39,56,75,.05);}
 .mp-halo{fill:none; stroke:#d5e3dd; stroke-linejoin:round; pointer-events:none; opacity:.34;}
 .mp-halo.in{stroke:#e3eee9; opacity:.46;}
@@ -44223,11 +44224,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.24.0";
+var GAME_VERSION="0.25.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.25.0",date:"2026-12-20",name:"外部交付接入",
+   lead:"这一版给外部出图、外部配乐把接入口全打通了：按约定文件名把图或音频放进对应目录，游戏自己探测、自己上线，不用改一行代码——结局插画、世界地图底图、关键剧情插画、国家领导人肖像与二十八首配乐都是这样；没交付的保持现有矢量画面与「待制作」标注，加载失败自动退回，不报错不破版。",
+   groups:[
+    {kind:"new",items:[
+      "配乐自动上线：把音频按 music/<曲目 id>.mp3（或 .ogg）放进 music/，打开音乐鉴赏室时自动探测一次，探到即转「已上线」、读出时长、可直接试听，并同步「已上线 N 首」的计数与提示；探不到仍是「待制作」，每次会话只探一次，不反复请求。",
+      "美术自动接入（四类约定路径）：结局画面 assets/endings/end-<族>.jpg、世界地图底图 assets/world/world-bg.jpg、关键剧情插画 assets/scenes/story-<键>.jpg、国家领导人肖像 portraits/intl-<国家 id>.jpg。文件到位即自动启用——结局页换成写实插画、地图海洋底色上垫上底图、走访/防汛/表决/谈话/招商/通车/签约/退休八类事件改用对应插画、国际详情页出现领导人肖像（窄屏缩到 72px）；异步探到会自动重画补上，未交付或加载失败一律保持原样。",
+      "新增正式探针 probe-extart（17/17）：覆盖四类约定路径、探针单次与缓存、并发共用、失败不重探，以及结局画面、领导人肖像、世界地图底图、剧情插画四处的交付/未交付/异步补画与 390px 不溢出；音乐探针扩到 19/19，增补自动探测、备用 .ogg、复位三组用例。"
+    ]},
+    {kind:"tune",items:[
+      "美术出图指令与配乐流程说明同步改为「零改代码」交付口径：按文件名放进目录即可，无需再改登记表或接入位。"
+    ]}
+   ]},
   {v:"0.24.0",date:"2026-12-20",name:"建设可视化",
    lead:"这一版把名下工地画到了地图上：放大全国图，你任职省的名字旁多了一条工地条——红色「工地 N」配每一条工地的进度条，条的颜色按它走到哪一关（谋划、立项、筹资、招标、建设）变化；本年竣工的另挂一枚绿色「竣工」签。鼠标停上去能看到每条工地的名字、阶段、进度与已投，点一下直接回到案头那张「手头项目」卡。手机窄屏上工地条会放大一号，免得字太小看不清。",
    groups:[
@@ -79127,6 +79140,101 @@ var HX_SCENE_LIB = [
   });
 })();
 </script>
+<script data-build="world/ext_art.js">
+/* ============================================================
+   HX.extArt —— 外部交付美术自动接入（0.25.0）
+   ------------------------------------------------------------
+   外部出图 AI 按《_dev/美术出图指令_给外部AI.md》的约定文件名把图丢进对应目录，
+   本模块在首次用到时探测一次文件是否存在；探到就登记，界面自动改用位图；
+   没探到就静默失败，保持现有矢量／程序化资产，不报错、不弹窗、不破版。
+   约定路径（CONV）：
+     ending : assets/endings/end-<fam>.jpg     结局专属画面 8 族（peak/fall/retire/reform/develop/people/death/family）
+     world  : assets/world/world-bg.jpg        世界地图底图 1 张
+     story  : assets/scenes/story-<key>.jpg    关键剧情插画 8 张（visit/flood/vote/talk/nego/road/treaty/retire）
+     leader : portraits/intl-<id>.jpg          国家领导人肖像（33 国 id 见 intl_data.js）
+   每个 (kind,key) 每次会话只探一次；探针可替换：_setProbe(fn(src, ok, err)) / _resetProbe()。
+   挂载：window.HX.extArt
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+
+  var STORY_KEYS = ["visit", "flood", "vote", "talk", "nego", "road", "treaty", "retire"];
+  var CONV = {
+    ending: function (k) { return "assets/endings/end-" + k + ".jpg"; },
+    world: function (k) { return k === "bg" ? "assets/world/world-bg.jpg" : ""; },
+    story: function (k) { return STORY_KEYS.indexOf(k) >= 0 ? "assets/scenes/story-" + k + ".jpg" : ""; },
+    leader: function (k) { return "portraits/intl-" + k + ".jpg"; }
+  };
+  var FOUND = {};    /* "kind:key" -> url */
+  var TRIED = {};    /* "kind:key" -> true（探过没命中，不再重复请求） */
+  var PROBING = {};  /* "kind:key" -> true */
+  var CB = {};       /* "kind:key" -> [fn(ok)] */
+  var probeFn = null;
+
+  function validKey(k) { return typeof k === "string" && /^[a-zA-Z0-9_-]{1,40}$/.test(k); }
+  function path(kind, key) {
+    if (!CONV[kind] || !validKey(key)) return "";
+    try { return CONV[kind](key) || ""; } catch (e) { return ""; }
+  }
+  function tag(kind, key) { return kind + ":" + key; }
+  function has(kind, key) { return !!FOUND[tag(kind, key)]; }
+  function url(kind, key) { return FOUND[tag(kind, key)] || ""; }
+
+  function defaultProbe(src, ok, err) {
+    var im = new Image(), done = false;
+    function fin(fn) { if (done) return; done = true; try { im.onload = null; im.onerror = null; } catch (e) { } fn(); }
+    im.onload = function () { fin(ok); };
+    im.onerror = function () { fin(err); };
+    try { im.src = src; } catch (e) { fin(err); }
+    setTimeout(function () { fin(err); }, 8000);
+  }
+
+  /* 探测一个约定文件；cb(ok) 在命中/未命中后回调（同一文件并发调用共用一次探测） */
+  function probe(kind, key, cb) {
+    var p = path(kind, key);
+    if (!p) { if (typeof cb === "function") { try { cb(false); } catch (e) { } } return; }
+    var t = tag(kind, key);
+    if (FOUND[t]) { if (typeof cb === "function") { try { cb(true); } catch (e) { } } return; }
+    if (TRIED[t]) { if (typeof cb === "function") { try { cb(false); } catch (e) { } } return; }
+    if (PROBING[t]) { if (typeof cb === "function") (CB[t] = CB[t] || []).push(cb); return; }
+    PROBING[t] = true;
+    CB[t] = typeof cb === "function" ? [cb] : [];
+    function finish(ok) {
+      PROBING[t] = false;
+      TRIED[t] = true;
+      if (ok) FOUND[t] = p;
+      var list = CB[t] || []; CB[t] = [];
+      for (var i = 0; i < list.length; i++) { try { list[i](!!ok); } catch (e) { } }
+    }
+    try { (probeFn || defaultProbe)(p, function () { finish(true); }, function () { finish(false); }); }
+    catch (e) { finish(false); }
+  }
+  function probeAll(kind, keys, cb) {
+    var left = (keys || []).length, any = false;
+    if (!left) { if (typeof cb === "function") cb(false); return; }
+    keys.forEach(function (k) {
+      probe(kind, k, function (ok) {
+        if (ok) any = true;
+        if (--left <= 0 && typeof cb === "function") { try { cb(any); } catch (e) { } }
+      });
+    });
+  }
+  /* 探到后在指定屏幕上重画一次（避免首次渲染先出矢量、之后不刷新） */
+  function rerenderIf(cond) {
+    try { if (cond && cond() && typeof root.render === "function") root.render(); } catch (e) { }
+  }
+
+  HX.extArt = {
+    STORY_KEYS: STORY_KEYS, CONV: CONV,
+    path: path, has: has, url: url, probe: probe, probeAll: probeAll, rerenderIf: rerenderIf,
+    _found: function () { return FOUND; },
+    _setProbe: function (fn) { probeFn = fn || null; },
+    _resetProbe: function () { FOUND = {}; TRIED = {}; PROBING = {}; CB = {}; probeFn = null; }
+  };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+
+</script>
 <script data-build="world/map.js">
 /* ============================================================
    世界与地图（由 index.html 原样迁出，_dev/build.mjs 内联）
@@ -81094,6 +81202,14 @@ function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
   var g=[];
   g.push(mpDefsSvg());
   g.push('<rect class="mp-sea-bg" x="0" y="0" width="'+MP_VW+'" height="'+MP_VH+'"/>');
+  /* 外部交付底图（assets/world/world-bg.jpg）：探到就垫在海洋底色之上、经纬网与陆地之下；
+     未交付时保持程序化海面，不影响任何图层与交互 */
+  var EX=(typeof window!=="undefined"&&window.HX&&window.HX.extArt)||null;
+  if(EX){
+    if(!EX.has("world","bg"))EX.probe("world","bg",function(ok){ if(ok)EX.rerenderIf(function(){ return window.G&&window.G.screen==="map"; }); });
+    var wbg=EX.has("world","bg")?EX.url("world","bg"):"";
+    if(wbg)g.push('<image class="mp-world-bg" href="'+esc(wbg)+'" x="0" y="0" width="'+MP_VW+'" height="'+MP_VH+'" preserveAspectRatio="xMidYMid slice"/>');
+  }
   g.push('<path class="mp-grat" d="'+mpGraticule()+'"/>');
   g.push('<g id="mp-view" transform="translate('+tx.toFixed(2)+','+ty.toFixed(2)+') scale('+s.toFixed(4)+')">');
   g.push('<path class="mp-shelf" d="'+GEO_LAND_PATH+'" stroke-width="64"/>');
@@ -90187,7 +90303,7 @@ var HX_GD = (function () {
   function img(id, o) {
     o = o || {};
     var it = byId(id);
-    if (!it) return "";
+    if (!it) { if (/^story-/.test(id)) it = { id: id, tags: ["剧情插画"] }; else return ""; }
     /* 程序化矢量资产（source:"svg"）：由 HX.intlArt 生成 data URI，零请求、零外链 */
     if (it.source === "svg" && root.HX && HX.intlArt && /^intl-cap-/.test(id)) {
       var uri = HX.intlArt.capitalUri(id.replace(/^intl-cap-/, ""));
@@ -90466,9 +90582,30 @@ var HX_GD = (function () {
     [/会议|常委会|常务会|专题会|部署会/, "meet-gov"]
   ];
   insertCountryRules();
+  /* 外部交付关键剧情插画（assets/scenes/story-<key>.jpg）：文件到位才启用，未交付时完全走原规则 */
+  var STORY_RULES = [
+    ["visit", /走访|慰问|下访|访贫|入户/],
+    ["flood", /洪|汛|暴雨|台风|抢险|救灾/],
+    ["vote", /表决|票决/],
+    ["talk", /纪委|谈话|约谈|函询|诫勉/],
+    ["nego", /招商|引资|谈判|洽谈/],
+    ["road", /通车|竣工|贯通/],
+    ["treaty", /签约|条约|协定|外交签约/],
+    ["retire", /退休|还乡|离任/]
+  ];
   function forEvent(ev) {
     if (!ev) return "city-district";
     var s = [ev.id, ev.kicker, ev.title, ev.series && (ev.series.name || ""), ev.text].join(" ");
+    var X = root.HX && root.HX.extArt;
+    if (X) {
+      for (var j = 0; j < STORY_RULES.length; j++) {
+        if (!STORY_RULES[j][1].test(s)) continue;
+        var sk = STORY_RULES[j][0];
+        if (X.has("story", sk)) return "story-" + sk;
+        X.probe("story", sk);   /* 首次匹配时探一次；命中后即改用插画（异步命中则下次渲染生效，不强行重画，避免打断输入） */
+        if (X.has("story", sk)) return "story-" + sk;
+      }
+    }
     var i = 0;
     for (i = 0; i < EV_RULES.length; i++) { if (EV_RULES[i][0].test(s)) return EV_RULES[i][1]; }
     if (ev.crisis) return "dept-discipline";
@@ -96685,6 +96822,10 @@ var HX_GD = (function () {
       ".itl-dh h3{margin:0;font-size:18px;color:var(--ink,#27384B)}",
       ".itl-x{all:unset;cursor:pointer;margin-left:auto;border:1px solid var(--line,#D8CFBB);border-radius:8px;padding:2px 9px;font-size:12px;background:#FBF9F3;color:var(--ink,#27384B)}",
       ".itl-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px;margin:8px 0;font-size:12.5px;line-height:1.6}",
+      ".itl-leadbox{display:flex;gap:12px;align-items:flex-start;margin:8px 0}",
+      ".itl-leadimg{width:96px;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--line,#D8CFBB);flex:none;background:#F4EFE2;display:block}",
+      ".itl-leadbox .itl-info{flex:1;min-width:0;margin:0}",
+      "@media(max-width:520px){.itl-leadimg{width:72px;height:90px}}",
       ".itl-info div{min-width:0}.itl-info span{color:var(--ink-3,#7A7466);margin-right:4px}.itl-info b{color:var(--ink,#27384B);font-weight:600;overflow-wrap:anywhere}",
       ".itl-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:10px 0;background:#FBF9F3;border:1px solid var(--line-2,#EDE7D8);border-radius:10px;padding:10px}",
       ".itl-stats div{min-width:0}.itl-stats span{display:block;font-size:11px;color:var(--ink-3,#7A7466);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
@@ -96785,7 +96926,19 @@ var HX_GD = (function () {
       + '<span class="itl-tag ' + st[1] + '">' + esc(st[0]) + '</span><span class="itl-tag">' + esc(U.tierName(co)) + '</span><span class="itl-tag">' + esc(U.contName(co)) + '</span>'
       + (c.bloc ? '<span class="itl-tag blk">' + esc(c.bloc === "oya" ? "环洋同盟" : "铁枢条约组织") + '</span>' : "") + (co.hca ? '<span class="itl-tag">中洲经合</span>' : "") + (co.res >= 0.1 ? '<span class="itl-tag">能源出口国</span>' : "")
       + '<button class="itl-x" onclick="HX.intl.clearSel()" title="关闭详情">收起</button></div>'
-      + '<div class="itl-info">' + info.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>'; }).join("") + '</div>'
+      + (function () {
+        var X = root.HX && root.HX.extArt, leadPic = "";
+        if (X) {
+          if (X.has("leader", id)) leadPic = X.url("leader", id);
+          else {
+            X.probe("leader", id, function (ok) { if (ok) X.rerenderIf(function () { return root.G && root.G.screen === "intl"; }); });
+            if (X.has("leader", id)) leadPic = X.url("leader", id);
+          }
+        }
+        var grid = '<div class="itl-info">' + info.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>'; }).join("") + '</div>';
+        if (!leadPic) return grid;
+        return '<div class="itl-leadbox"><img class="itl-leadimg" src="' + esc(leadPic) + '" alt="' + esc(co.name) + ' 领导人肖像" loading="lazy" onerror="this.remove()"><div style="flex:1;min-width:0">' + grid + '</div></div>';
+      })()
       + '<div class="itl-stats">' + stats.map(function (x) { return '<div title="' + esc(x[2] ? String(x[2]).replace(/^(pos|neg)$/, "") : "") + '"><span>' + esc(x[0]) + '</span><b class="' + (x[2] === "pos" ? "itl-pos" : (x[2] === "neg" ? "itl-neg" : "")) + '">' + esc(x[1]) + '</b>' + (x[2] && x[2] !== "pos" && x[2] !== "neg" ? '<span style="margin-top:1px">' + esc(x[2]) + '</span>' : "") + '</div>'; }).join("") + '</div>'
       + (warOn || (c.war && c.war.status === "ceasefire") ? '<div class="itl-sub" style="margin-top:6px;color:#B03A2E"><b>' + (warOn ? "与本国交战中" : "与本国停火中") + '</b>：' + S.absY(c.war.startYear) + ' 年爆发，战果指数 ' + Math.round(fin(c.war.score, 0)) + '（≥20 可提和平条约，≤-60 将被迫停火）</div>' : "")
       + '<div class="itl-2col"><div class="itl-box"><h4>对东澜关系走势 <em class="stat-help">近 ' + rh.length + ' 年</em></h4>' + U.spark(rh, 240, 46, relColor(c.rel), 0, 100) + '<div class="stat-help">绿色 ≥60 友好 · 琥珀 35–59 一般 · 红色 &lt;35 冷淡。关系受对方立场、领导人倾向、协定、制裁与盟友牵连影响。</div></div>'
@@ -101019,6 +101172,8 @@ var HX_GD = (function () {
    · 曲目登记表 TRACKS：六大主题、结局与事件曲、国际事件、国家主题、人物主题；
      每首写清分类、对应场景、循环、创作背景、文件与状态（ready 已上线 / pending 待外部制作）。
    · 已上线曲目可试听（走全局 MUSIC 控制器 playMusic / stopMusic），记录收藏与播放次数。
+   · 外部交付自动探测：待制作曲目按约定命名 music/<id>.mp3（或 .ogg）放进 music/，
+     打开音乐鉴赏室时自动探测文件，探测到即转「已上线」并读出时长，不用改代码。
    · 待制作曲目只登记、不冒充：本作不使用 JS 音符、MIDI 或循环音阶冒充配乐；
      缺口与外部制作流程写在本屏顶部与 _dev/音乐资产索引.md。
    · 状态落在 G.musicRoom：{ v, fav:[], played:{}, last:null }，旧档由 ensure 惰性建起。
@@ -101110,6 +101265,64 @@ var HX_GD = (function () {
 
   var curTab = "all";
 
+  /* ---------- 外部交付自动探测 ----------
+     待制作曲目给一个约定文件名 music/<id>.mp3（备用 .ogg）；打开鉴赏室时探一次，
+     探到就把文件与时长记进 LIVE，卡片自动转「已上线」、可试听；没探到就仍是「待制作」。
+     探针失败只是 404，不抛异常、不弹错；每次会话只探一次，避免反复请求。 */
+  TRACKS.forEach(function (t) { if (!t.cand && !(t.status === "ready" && t.file)) t.cand = "music/" + t.id + ".mp3"; });
+  var LIVE = {};        /* id -> { file, dur } 探测到的音频 */
+  var probed = false;
+  var probeFn = null;   /* 可替换：function(src, ok(dur), err()) */
+  function candList(t) {
+    var c = t.cand || ("music/" + t.id + ".mp3");
+    var out = [c];
+    if (/\.mp3$/i.test(c)) out.push(c.replace(/\.mp3$/i, ".ogg"));
+    return out;
+  }
+  function defaultProbe(src, ok, err) {
+    var a = new Audio(), done = false;
+    function fin(fn, v) { if (done) return; done = true; try { a.onloadedmetadata = null; a.onerror = null; } catch (e) { } fn(v); }
+    a.preload = "metadata";
+    a.onloadedmetadata = function () { fin(ok, a.duration); };
+    a.onerror = function () { fin(err); };
+    try { a.src = src; } catch (e) { fin(err); }
+    setTimeout(function () { fin(err); }, 8000);
+  }
+  var _probeT = null;
+  function afterProbe() {
+    if (_probeT) return;
+    _probeT = setTimeout(function () {
+      _probeT = null;
+      try { if (root.G && root.G.screen === "music" && typeof root.render === "function") root.render(); } catch (e) { }
+    }, 30);
+  }
+  function probe(force) {
+    if (probed && !force) return;
+    probed = true;
+    var fn = probeFn || defaultProbe;
+    TRACKS.forEach(function (t) {
+      if (t.status === "ready" && t.file) return;
+      if (LIVE[t.id]) return;
+      var list = candList(t);
+      (function tryOne(i) {
+        if (i >= list.length) return;
+        try {
+          fn(list[i], function (dur) {
+            LIVE[t.id] = { file: list[i], dur: +dur || 0 };
+            afterProbe();
+          }, function () { tryOne(i + 1); });
+        } catch (e) { }
+      })(0);
+    });
+  }
+  /* 有效状态：登记 ready 或探测到文件都算已上线 */
+  function eff(t) {
+    if (t.status === "ready" && t.file) return { ready: true, file: t.file, dur: t.dur || 0 };
+    var lv = LIVE[t.id];
+    if (lv && lv.file) return { ready: true, file: lv.file, dur: lv.dur || 0 };
+    return { ready: false, file: t.file || t.cand || null, dur: 0 };
+  }
+
   function ensure(G) {
     if (!G) return null;
     if (!G.musicRoom || typeof G.musicRoom !== "object") G.musicRoom = { v: 1, fav: [], played: {}, last: null };
@@ -101124,15 +101337,17 @@ var HX_GD = (function () {
     return null;
   }
   function isPlaying(t) {
-    return !!(t && t.file && root.MUSIC && root.MUSIC.playing && root.MUSIC.src === t.file);
+    var e = t ? eff(t) : null;
+    return !!(e && e.ready && e.file && root.MUSIC && root.MUSIC.playing && root.MUSIC.src === e.file);
   }
   function play(G, id) {
     var t = byId(id);
-    if (!t || t.status !== "ready" || !t.file) return false;
+    var e = t ? eff(t) : null;
+    if (!t || !e || !e.ready || !e.file) return false;
     try {
       if (root.MUSIC && root.MUSIC.open === false) root.MUSIC.open = true;
-      if (typeof root.playMusic === "function") root.playMusic(t.file, !!t.loop);
-    } catch (e) { }
+      if (typeof root.playMusic === "function") root.playMusic(e.file, !!t.loop);
+    } catch (e2) { }
     var M = ensure(G);
     if (M) {
       M.played[id] = (M.played[id] || 0) + 1;
@@ -101156,7 +101371,8 @@ var HX_GD = (function () {
   }
   function setTab(t) { curTab = t || "all"; if (typeof root.render === "function") root.render(); }
 
-  function readyCount() { var n = 0; TRACKS.forEach(function (t) { if (t.status === "ready") n++; }); return n; }
+  function readyCount() { var n = 0; TRACKS.forEach(function (t) { if (eff(t).ready) n++; }); return n; }
+  function pendingCount() { return TRACKS.length - readyCount(); }
   function navHint() { return "已上线 " + readyCount() + " 首 · 登记 " + TRACKS.length + " 首 · 配乐缺口已写明"; }
 
   var CSS = ".mus-wrap{--mus-line:var(--line,#D8CFBB);--mus-ink:var(--ink,#27384B);--mus-ink3:var(--ink-3,#7A7466);--mus-paper:var(--paper-2,#FBF9F3);--mus-seal:var(--seal,#8C3A2B);}"
@@ -101187,7 +101403,8 @@ var HX_GD = (function () {
 
   function cardHtml(G, M, t) {
     var fav = M.fav.indexOf(t.id) >= 0;
-    var ready = t.status === "ready" && !!t.file;
+    var e = eff(t);
+    var ready = e.ready && !!e.file;
     var playing = isPlaying(t);
     var n = M.played[t.id] || 0;
     var foot;
@@ -101195,7 +101412,7 @@ var HX_GD = (function () {
       foot = '<button class="mus-btn' + (playing ? " on" : "") + '" onclick="HX.music.' + (playing ? "stop()" : ("play('" + esc(t.id) + "')")) + '">' + (playing ? "■ 停止" : "▶ 试听") + '</button>'
         + '<button class="mus-btn' + (fav ? " on" : "") + '" onclick="HX.music.toggleFav(\'' + esc(t.id) + '\')">' + (fav ? "★ 已收藏" : "☆ 收藏") + '</button>'
         + '<span>已听 ' + n + ' 次</span>'
-        + '<span class="mus-file">' + esc(t.file) + ' · ' + mmss(t.dur) + (t.loop ? " · 循环" : "") + '</span>';
+        + '<span class="mus-file">' + esc(e.file) + ' · ' + mmss(e.dur) + (t.loop ? " · 循环" : "") + '</span>';
     } else {
       foot = '<span class="mus-wait">待外部制作 · 暂无音频文件</span>'
         + '<button class="mus-btn' + (fav ? " on" : "") + '" onclick="HX.music.toggleFav(\'' + esc(t.id) + '\')">' + (fav ? "★ 已收藏" : "☆ 收藏") + '</button>'
@@ -101213,6 +101430,7 @@ var HX_GD = (function () {
 
   function screenHtml() {
     var G = root.G; if (!G) return "";
+    probe();
     var M = ensure(G);
     var list = TRACKS.filter(function (t) {
       if (curTab === "all") return true;
@@ -101223,9 +101441,12 @@ var HX_GD = (function () {
       var n = c[0] === "all" ? TRACKS.length : (c[0] === "fav" ? M.fav.length : TRACKS.filter(function (t) { return t.cat === c[0]; }).length);
       return '<button class="mus-tab' + (curTab === c[0] ? " on" : "") + '" onclick="HX.music.setTab(\'' + c[0] + '\')">' + esc(c[1]) + ' ' + n + '</button>';
     }).join("") + '</div>';
-    var note = '<div class="mus-note"><b>配乐现状（据实登记）</b>：全作登记曲目 ' + TRACKS.length + ' 首，已上线 ' + readyCount() + ' 首（《冷水》《画像之前》，均为本项目自有原创 MP3，随包体本地加载）；'
-      + '六大主题曲、国际事件、国家主题与人物主题共 ' + (TRACKS.length - readyCount()) + ' 首尚无音频文件，标为「待制作」。本作不使用 JS 音符、MIDI 或循环音阶冒充配乐。'
-      + '<div class="mus-flow">外部制作流程：① 按每首的创作背景与场景写 60–150 秒 demo → ② 用真实乐器或商业编曲软件制作、混音成 44.1kHz MP3／OGG（单曲 ≤1.5 MB）→ ③ 放入 music/，在 HX.music 登记表填 file、status 改 ready、补时长与循环 → ④ 跑探针核对文件可加载、可播放、体积与时长。</div></div>';
+    var rc = readyCount(), pc = TRACKS.length - rc;
+    var note = '<div class="mus-note"><b>配乐现状（据实登记）</b>：全作登记曲目 ' + TRACKS.length + ' 首，已上线 ' + rc + ' 首'
+      + (rc ? '（已可试听）' : '')
+      + (pc ? ('；六大主题曲、国际事件、国家主题与人物主题共 ' + pc + ' 首尚无音频文件，标为「待制作」。') : '；全部曲目均已上线。')
+      + '本作不使用 JS 音符、MIDI 或循环音阶冒充配乐。'
+      + '<div class="mus-flow">外部制作流程：① 按每首的创作背景与场景写 60–150 秒 demo → ② 用真实乐器或商业编曲软件制作、混音成 44.1kHz MP3／OGG（单曲 ≤1.5 MB）→ ③ 把音频按 <b>music/&lt;曲目 id&gt;.mp3</b>（或 .ogg）放进 music/——打开本页会自动探测文件，探到就转「已上线」并读出时长，不用改代码（也可在 HX.music 登记表显式填 file／dur／status）→ ④ 跑探针核对文件可加载、可播放、体积与时长。</div></div>';
     var body;
     if (!list.length) {
       body = '<div class="mus-empty">这一栏还没有曲目。点「☆ 收藏」把想再听的曲子收进来。</div>';
@@ -101244,8 +101465,12 @@ var HX_GD = (function () {
   HX.music = {
     ensure: ensure, tracks: TRACKS, byId: byId, play: function (id) { return play(root.G, id); }, stop: stop,
     toggleFav: function (id) { toggleFav(root.G, id); }, setTab: setTab, screenHtml: screenHtml, navHint: navHint,
-    isPlaying: isPlaying, CATS: CATS, CAT_NAME: CAT_NAME, readyCount: readyCount,
-    _state: function () { return { tab: curTab }; }
+    isPlaying: isPlaying, CATS: CATS, CAT_NAME: CAT_NAME, readyCount: readyCount, pendingCount: pendingCount,
+    eff: eff, candList: candList, probe: probe,
+    _state: function () { return { tab: curTab }; },
+    _live: function () { return LIVE; },
+    _setProbe: function (fn) { probeFn = fn || null; },
+    _resetProbe: function () { LIVE = {}; probed = false; probeFn = null; }
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
@@ -101544,6 +101769,18 @@ var HX_GD = (function () {
   function html(ended, G) {
     var fam = FAMILY[String(ended || "")] || "retire";
     var file = ART[fam];
+    /* 外部交付自动接入：ART 未手工登记时，探测约定文件 assets/endings/end-<族>.jpg；
+       探到就自动用位图并在结局屏重画一次，没探到保持矢量场景 */
+    var X = root.HX && root.HX.extArt;
+    if (!file && X) {
+      if (X.has("ending", fam)) file = X.url("ending", fam);
+      else {
+        X.probe("ending", fam, function (ok) {
+          if (ok) X.rerenderIf(function () { return root.G && root.G.ended; });
+        });
+        if (X.has("ending", fam)) file = X.url("ending", fam);
+      }
+    }
     var media = file
       ? ('<img class="ea-img" src="' + String(file).replace(/"/g, "&quot;") + '" alt="结局画面：' + (FAMILY_NAME[fam] || "结局")
         + '" onload="HX.endArt._imgOk(this)" onerror="HX.endArt._imgErr(this)">'

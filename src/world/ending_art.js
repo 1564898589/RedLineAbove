@@ -291,6 +291,18 @@
   function html(ended, G) {
     var fam = FAMILY[String(ended || "")] || "retire";
     var file = ART[fam];
+    /* 外部交付自动接入：ART 未手工登记时，探测约定文件 assets/endings/end-<族>.jpg；
+       探到就自动用位图并在结局屏重画一次，没探到保持矢量场景 */
+    var X = root.HX && root.HX.extArt;
+    if (!file && X) {
+      if (X.has("ending", fam)) file = X.url("ending", fam);
+      else {
+        X.probe("ending", fam, function (ok) {
+          if (ok) X.rerenderIf(function () { return root.G && root.G.ended; });
+        });
+        if (X.has("ending", fam)) file = X.url("ending", fam);
+      }
+    }
     var media = file
       ? ('<img class="ea-img" src="' + String(file).replace(/"/g, "&quot;") + '" alt="结局画面：' + (FAMILY_NAME[fam] || "结局")
         + '" onload="HX.endArt._imgOk(this)" onerror="HX.endArt._imgErr(this)">'

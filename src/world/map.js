@@ -1964,6 +1964,14 @@ function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
   var g=[];
   g.push(mpDefsSvg());
   g.push('<rect class="mp-sea-bg" x="0" y="0" width="'+MP_VW+'" height="'+MP_VH+'"/>');
+  /* 外部交付底图（assets/world/world-bg.jpg）：探到就垫在海洋底色之上、经纬网与陆地之下；
+     未交付时保持程序化海面，不影响任何图层与交互 */
+  var EX=(typeof window!=="undefined"&&window.HX&&window.HX.extArt)||null;
+  if(EX){
+    if(!EX.has("world","bg"))EX.probe("world","bg",function(ok){ if(ok)EX.rerenderIf(function(){ return window.G&&window.G.screen==="map"; }); });
+    var wbg=EX.has("world","bg")?EX.url("world","bg"):"";
+    if(wbg)g.push('<image class="mp-world-bg" href="'+esc(wbg)+'" x="0" y="0" width="'+MP_VW+'" height="'+MP_VH+'" preserveAspectRatio="xMidYMid slice"/>');
+  }
   g.push('<path class="mp-grat" d="'+mpGraticule()+'"/>');
   g.push('<g id="mp-view" transform="translate('+tx.toFixed(2)+','+ty.toFixed(2)+') scale('+s.toFixed(4)+')">');
   g.push('<path class="mp-shelf" d="'+GEO_LAND_PATH+'" stroke-width="64"/>');

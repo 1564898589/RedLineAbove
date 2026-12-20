@@ -4,6 +4,8 @@
    · 曲目登记表 TRACKS：六大主题、结局与事件曲、国际事件、国家主题、人物主题；
      每首写清分类、对应场景、循环、创作背景、文件与状态（ready 已上线 / pending 待外部制作）。
    · 已上线曲目可试听（走全局 MUSIC 控制器 playMusic / stopMusic），记录收藏与播放次数。
+   · 外部交付自动探测：待制作曲目按约定命名 music/<id>.mp3（或 .ogg）放进 music/，
+     打开音乐鉴赏室时自动探测文件，探测到即转「已上线」并读出时长，不用改代码。
    · 待制作曲目只登记、不冒充：本作不使用 JS 音符、MIDI 或循环音阶冒充配乐；
      缺口与外部制作流程写在本屏顶部与 _dev/音乐资产索引.md。
    · 状态落在 G.musicRoom：{ v, fav:[], played:{}, last:null }，旧档由 ensure 惰性建起。
@@ -95,6 +97,64 @@
 
   var curTab = "all";
 
+  /* ---------- 外部交付自动探测 ----------
+     待制作曲目给一个约定文件名 music/<id>.mp3（备用 .ogg）；打开鉴赏室时探一次，
+     探到就把文件与时长记进 LIVE，卡片自动转「已上线」、可试听；没探到就仍是「待制作」。
+     探针失败只是 404，不抛异常、不弹错；每次会话只探一次，避免反复请求。 */
+  TRACKS.forEach(function (t) { if (!t.cand && !(t.status === "ready" && t.file)) t.cand = "music/" + t.id + ".mp3"; });
+  var LIVE = {};        /* id -> { file, dur } 探测到的音频 */
+  var probed = false;
+  var probeFn = null;   /* 可替换：function(src, ok(dur), err()) */
+  function candList(t) {
+    var c = t.cand || ("music/" + t.id + ".mp3");
+    var out = [c];
+    if (/\.mp3$/i.test(c)) out.push(c.replace(/\.mp3$/i, ".ogg"));
+    return out;
+  }
+  function defaultProbe(src, ok, err) {
+    var a = new Audio(), done = false;
+    function fin(fn, v) { if (done) return; done = true; try { a.onloadedmetadata = null; a.onerror = null; } catch (e) { } fn(v); }
+    a.preload = "metadata";
+    a.onloadedmetadata = function () { fin(ok, a.duration); };
+    a.onerror = function () { fin(err); };
+    try { a.src = src; } catch (e) { fin(err); }
+    setTimeout(function () { fin(err); }, 8000);
+  }
+  var _probeT = null;
+  function afterProbe() {
+    if (_probeT) return;
+    _probeT = setTimeout(function () {
+      _probeT = null;
+      try { if (root.G && root.G.screen === "music" && typeof root.render === "function") root.render(); } catch (e) { }
+    }, 30);
+  }
+  function probe(force) {
+    if (probed && !force) return;
+    probed = true;
+    var fn = probeFn || defaultProbe;
+    TRACKS.forEach(function (t) {
+      if (t.status === "ready" && t.file) return;
+      if (LIVE[t.id]) return;
+      var list = candList(t);
+      (function tryOne(i) {
+        if (i >= list.length) return;
+        try {
+          fn(list[i], function (dur) {
+            LIVE[t.id] = { file: list[i], dur: +dur || 0 };
+            afterProbe();
+          }, function () { tryOne(i + 1); });
+        } catch (e) { }
+      })(0);
+    });
+  }
+  /* 有效状态：登记 ready 或探测到文件都算已上线 */
+  function eff(t) {
+    if (t.status === "ready" && t.file) return { ready: true, file: t.file, dur: t.dur || 0 };
+    var lv = LIVE[t.id];
+    if (lv && lv.file) return { ready: true, file: lv.file, dur: lv.dur || 0 };
+    return { ready: false, file: t.file || t.cand || null, dur: 0 };
+  }
+
   function ensure(G) {
     if (!G) return null;
     if (!G.musicRoom || typeof G.musicRoom !== "object") G.musicRoom = { v: 1, fav: [], played: {}, last: null };
@@ -109,15 +169,17 @@
     return null;
   }
   function isPlaying(t) {
-    return !!(t && t.file && root.MUSIC && root.MUSIC.playing && root.MUSIC.src === t.file);
+    var e = t ? eff(t) : null;
+    return !!(e && e.ready && e.file && root.MUSIC && root.MUSIC.playing && root.MUSIC.src === e.file);
   }
   function play(G, id) {
     var t = byId(id);
-    if (!t || t.status !== "ready" || !t.file) return false;
+    var e = t ? eff(t) : null;
+    if (!t || !e || !e.ready || !e.file) return false;
     try {
       if (root.MUSIC && root.MUSIC.open === false) root.MUSIC.open = true;
-      if (typeof root.playMusic === "function") root.playMusic(t.file, !!t.loop);
-    } catch (e) { }
+      if (typeof root.playMusic === "function") root.playMusic(e.file, !!t.loop);
+    } catch (e2) { }
     var M = ensure(G);
     if (M) {
       M.played[id] = (M.played[id] || 0) + 1;
@@ -141,7 +203,8 @@
   }
   function setTab(t) { curTab = t || "all"; if (typeof root.render === "function") root.render(); }
 
-  function readyCount() { var n = 0; TRACKS.forEach(function (t) { if (t.status === "ready") n++; }); return n; }
+  function readyCount() { var n = 0; TRACKS.forEach(function (t) { if (eff(t).ready) n++; }); return n; }
+  function pendingCount() { return TRACKS.length - readyCount(); }
   function navHint() { return "已上线 " + readyCount() + " 首 · 登记 " + TRACKS.length + " 首 · 配乐缺口已写明"; }
 
   var CSS = ".mus-wrap{--mus-line:var(--line,#D8CFBB);--mus-ink:var(--ink,#27384B);--mus-ink3:var(--ink-3,#7A7466);--mus-paper:var(--paper-2,#FBF9F3);--mus-seal:var(--seal,#8C3A2B);}"
@@ -172,7 +235,8 @@
 
   function cardHtml(G, M, t) {
     var fav = M.fav.indexOf(t.id) >= 0;
-    var ready = t.status === "ready" && !!t.file;
+    var e = eff(t);
+    var ready = e.ready && !!e.file;
     var playing = isPlaying(t);
     var n = M.played[t.id] || 0;
     var foot;
@@ -180,7 +244,7 @@
       foot = '<button class="mus-btn' + (playing ? " on" : "") + '" onclick="HX.music.' + (playing ? "stop()" : ("play('" + esc(t.id) + "')")) + '">' + (playing ? "■ 停止" : "▶ 试听") + '</button>'
         + '<button class="mus-btn' + (fav ? " on" : "") + '" onclick="HX.music.toggleFav(\'' + esc(t.id) + '\')">' + (fav ? "★ 已收藏" : "☆ 收藏") + '</button>'
         + '<span>已听 ' + n + ' 次</span>'
-        + '<span class="mus-file">' + esc(t.file) + ' · ' + mmss(t.dur) + (t.loop ? " · 循环" : "") + '</span>';
+        + '<span class="mus-file">' + esc(e.file) + ' · ' + mmss(e.dur) + (t.loop ? " · 循环" : "") + '</span>';
     } else {
       foot = '<span class="mus-wait">待外部制作 · 暂无音频文件</span>'
         + '<button class="mus-btn' + (fav ? " on" : "") + '" onclick="HX.music.toggleFav(\'' + esc(t.id) + '\')">' + (fav ? "★ 已收藏" : "☆ 收藏") + '</button>'
@@ -198,6 +262,7 @@
 
   function screenHtml() {
     var G = root.G; if (!G) return "";
+    probe();
     var M = ensure(G);
     var list = TRACKS.filter(function (t) {
       if (curTab === "all") return true;
@@ -208,9 +273,12 @@
       var n = c[0] === "all" ? TRACKS.length : (c[0] === "fav" ? M.fav.length : TRACKS.filter(function (t) { return t.cat === c[0]; }).length);
       return '<button class="mus-tab' + (curTab === c[0] ? " on" : "") + '" onclick="HX.music.setTab(\'' + c[0] + '\')">' + esc(c[1]) + ' ' + n + '</button>';
     }).join("") + '</div>';
-    var note = '<div class="mus-note"><b>配乐现状（据实登记）</b>：全作登记曲目 ' + TRACKS.length + ' 首，已上线 ' + readyCount() + ' 首（《冷水》《画像之前》，均为本项目自有原创 MP3，随包体本地加载）；'
-      + '六大主题曲、国际事件、国家主题与人物主题共 ' + (TRACKS.length - readyCount()) + ' 首尚无音频文件，标为「待制作」。本作不使用 JS 音符、MIDI 或循环音阶冒充配乐。'
-      + '<div class="mus-flow">外部制作流程：① 按每首的创作背景与场景写 60–150 秒 demo → ② 用真实乐器或商业编曲软件制作、混音成 44.1kHz MP3／OGG（单曲 ≤1.5 MB）→ ③ 放入 music/，在 HX.music 登记表填 file、status 改 ready、补时长与循环 → ④ 跑探针核对文件可加载、可播放、体积与时长。</div></div>';
+    var rc = readyCount(), pc = TRACKS.length - rc;
+    var note = '<div class="mus-note"><b>配乐现状（据实登记）</b>：全作登记曲目 ' + TRACKS.length + ' 首，已上线 ' + rc + ' 首'
+      + (rc ? '（已可试听）' : '')
+      + (pc ? ('；六大主题曲、国际事件、国家主题与人物主题共 ' + pc + ' 首尚无音频文件，标为「待制作」。') : '；全部曲目均已上线。')
+      + '本作不使用 JS 音符、MIDI 或循环音阶冒充配乐。'
+      + '<div class="mus-flow">外部制作流程：① 按每首的创作背景与场景写 60–150 秒 demo → ② 用真实乐器或商业编曲软件制作、混音成 44.1kHz MP3／OGG（单曲 ≤1.5 MB）→ ③ 把音频按 <b>music/&lt;曲目 id&gt;.mp3</b>（或 .ogg）放进 music/——打开本页会自动探测文件，探到就转「已上线」并读出时长，不用改代码（也可在 HX.music 登记表显式填 file／dur／status）→ ④ 跑探针核对文件可加载、可播放、体积与时长。</div></div>';
     var body;
     if (!list.length) {
       body = '<div class="mus-empty">这一栏还没有曲目。点「☆ 收藏」把想再听的曲子收进来。</div>';
@@ -229,7 +297,11 @@
   HX.music = {
     ensure: ensure, tracks: TRACKS, byId: byId, play: function (id) { return play(root.G, id); }, stop: stop,
     toggleFav: function (id) { toggleFav(root.G, id); }, setTab: setTab, screenHtml: screenHtml, navHint: navHint,
-    isPlaying: isPlaying, CATS: CATS, CAT_NAME: CAT_NAME, readyCount: readyCount,
-    _state: function () { return { tab: curTab }; }
+    isPlaying: isPlaying, CATS: CATS, CAT_NAME: CAT_NAME, readyCount: readyCount, pendingCount: pendingCount,
+    eff: eff, candList: candList, probe: probe,
+    _state: function () { return { tab: curTab }; },
+    _live: function () { return LIVE; },
+    _setProbe: function (fn) { probeFn = fn || null; },
+    _resetProbe: function () { LIVE = {}; probed = false; probeFn = null; }
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
