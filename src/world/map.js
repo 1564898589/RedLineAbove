@@ -491,7 +491,9 @@ function pdCellSvg(c,fn,selName,part){
       +'" width="6" height="6" rx="1"/>';
   if(c.t.projN&&c.w>=24&&c.h>=18){
     var pw=Math.min(36,10+String(c.t.projN).length*7);
-    mk+='<g class="pd-proj" pointer-events="none"><title>你名下的在建项目：'+c.t.projN+' 条</title>'
+    var ptip="你名下的在建项目："+c.t.projN+" 条";
+    try{var pseg=mpProjStageTxt(mpProjSummary());if(pseg)ptip+="（"+pseg+"）";}catch(eP){}
+    mk+='<g class="pd-proj" pointer-events="none"><title>'+esc(ptip)+'</title>'
       +'<rect x="'+(c.x+c.w-pw-3).toFixed(1)+'" y="'+(c.y+3).toFixed(1)+'" width="'+pw.toFixed(1)+'" height="13" rx="3"/>'
       +'<text x="'+(c.x+c.w-pw/2-3).toFixed(1)+'" y="'+(c.y+12.4).toFixed(1)+'" text-anchor="middle">工 '+c.t.projN+'</text></g>';
   }
@@ -934,13 +936,104 @@ function projActiveCount(){
   ((G&&G.projects)||[]).forEach(function(p){if(p&&!p.done)n++;});
   return n;
 }
+/* ---------- 建设可视化：工地条（项目从立项到竣工在图上可见） ----------
+   读 G.projects 与 G.hxFac：在建的按阶段上色、按进度填条；本年竣工的单独挂「竣工」签；
+   只在近景（z≥1.6）出现在你任职省的标注旁，点一下回到案头「手头项目」那张卡。
+   阶段色与 PROJ_STAGES（谋划／立项／筹资／招标／建设）一一对应，竣工用绿签。 */
+var MP_STAGE_COL=["#8d9aa6","#b9974a","#c98a3e","#c1703a","#B03A2E"];
+function mpProjStage(p){
+  var si=(p&&p.stageIdx!==undefined&&p.stageIdx!==null)?Math.round(p.stageIdx):Math.floor((Number(p&&p.progress)||0)/100*PROJ_STAGES.length);
+  return clamp(si,0,4);
+}
+function mpProjSummary(){
+  var live=[],done=[],byStage=[0,0,0,0,0];
+  ((G&&G.projects)||[]).forEach(function(p){
+    if(!p)return;
+    if(p.done){
+      if(!p.ruined&&!p.stopped)done.push(p);
+      return;
+    }
+    live.push(p);
+    byStage[mpProjStage(p)]++;
+  });
+  return {live:live,done:done,byStage:byStage,n:live.length};
+}
+function mpProjStageTxt(st){
+  var seg=[];
+  ["谋划","立项","筹资","招标","建设"].forEach(function(nm,i){if(st.byStage[i])seg.push(nm+" "+st.byStage[i]);});
+  return seg.join(" · ");
+}
+function mpProjTip(st,k){
+  var out=["你名下在建项目 "+st.n+" 条，挂在"+((regionByKey(k)||{}).n||"")];
+  st.live.slice(0,6).forEach(function(p){
+    out.push("· "+p.name+" · "+PROJ_STAGES[mpProjStage(p)]+" · 进度 "+Math.round(Number(p.progress)||0)+"% · 已投 "+Math.round(Number(p.spent)||0)+" 万");
+  });
+  if(st.n>6)out.push("… 另有 "+(st.n-6)+" 条");
+  st.done.forEach(function(p){
+    var yy=(typeof absYearOf==="function")?absYearOf(p.doneYear):((G.startYear||2000)+(p.doneYear||G.year)-1);
+    out.push("· 已竣工："+p.name+"（"+yy+"年）");
+  });
+  var ing=0;
+  try{((G&&G.hxFac&&G.hxFac.list)||[]).forEach(function(f){if(f&&f.st==="ing"&&f.u&&f.u.k===k)ing++;});}catch(e){}
+  if(ing)out.push("在建设施 "+ing+" 处");
+  return out.join("\n");
+}
+/* 窄屏（≤640px）地图整幅缩到约一半宽，标注单位跟着变小：工地条按 1.7 倍画，
+   字用内联 style 覆盖 CSS（表现属性压不过样式表），放大后仍与 10px 字号等大。 */
+function mpProjSc(){
+  try{return (typeof window!=="undefined"&&window.innerWidth&&window.innerWidth<=640)?1.7:1;}catch(e){return 1;}
+}
 function projBadgeSvg(k){
-  var site=projGeoSite(),n=projActiveCount();
-  if(!site||site.k!==k||!n)return "";
-  var label="工地 "+n,w=label.length*10+16,x=24,y=-50;
-  return '<g class="mp-proj" pointer-events="none"><title>你名下的在建项目：'+n+' 条，挂在'+esc(regionByKey(k).n)+'</title>'
-    +'<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="17" rx="4"/>'
-    +'<text x="'+(x+w/2).toFixed(1)+'" y="'+(y+12).toFixed(1)+'" text-anchor="middle">'+label+'</text></g>';
+  var site=projGeoSite(),st=mpProjSummary();
+  if(!site||site.k!==k||(!st.n&&!st.done.length))return "";
+  var sc=mpProjSc(),fs=(10*sc).toFixed(1),fsm=(9*sc).toFixed(1);
+  var fh=17*sc,x=24,y=-64*sc,g=[],tip=mpProjTip(st,k),cur=0;
+  g.push('<g class="mp-proj" onclick="mapGoProj(event)"><title>'+esc(tip)+'</title>');
+  if(st.n){
+    var lab="工地 "+st.n,dw=(lab.length*10+14)*sc;
+    g.push('<rect class="mp-proj-h" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+dw.toFixed(1)+'" height="'+fh.toFixed(1)+'" rx="'+(4*sc).toFixed(1)+'"/>');
+    g.push('<text class="mp-proj-ht" x="'+(x+dw/2).toFixed(1)+'" y="'+(y+fh*12/17).toFixed(1)+'" text-anchor="middle" style="font-size:'+fs+'px">'+lab+'</text>');
+    cur=dw;
+  }
+  if(st.done.length){
+    var dl="竣工 "+st.done.length,ddw=(dl.length*10+14)*sc,dx=x+(cur?cur+4*sc:0);
+    g.push('<rect class="mp-proj-d" x="'+dx.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+ddw.toFixed(1)+'" height="'+fh.toFixed(1)+'" rx="'+(4*sc).toFixed(1)+'"/>');
+    g.push('<text class="mp-proj-dt" x="'+(dx+ddw/2).toFixed(1)+'" y="'+(y+fh*12/17).toFixed(1)+'" text-anchor="middle" style="font-size:'+fs+'px">'+dl+'</text>');
+  }
+  if(st.n){
+    var bw=92*sc,rowH=6*sc,barH=4*sc,by=y+fh+4*sc,show=st.live.slice(0,6);
+    show.forEach(function(p,i){
+      var pr=clamp(Number(p.progress)||0,4,100),yy=by+i*rowH;
+      g.push('<rect class="mp-proj-tr" x="'+x.toFixed(1)+'" y="'+yy.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+barH.toFixed(1)+'" rx="'+(barH/2).toFixed(1)+'"/>');
+      g.push('<rect class="mp-proj-f" x="'+x.toFixed(1)+'" y="'+yy.toFixed(1)+'" width="'+(bw*pr/100).toFixed(1)+'" height="'+barH.toFixed(1)+'" rx="'+(barH/2).toFixed(1)+'" fill="'+MP_STAGE_COL[mpProjStage(p)]+'"/>');
+    });
+    if(st.n>6)g.push('<text class="mp-proj-more" x="'+(x+bw).toFixed(1)+'" y="'+(by+show.length*rowH+9*sc).toFixed(1)+'" text-anchor="end" style="font-size:'+fsm+'px">+'+(st.n-6)+'</text>');
+  }
+  g.push('</g>');
+  return g.join("");
+}
+/* 图上点工地：回案头并滚到「手头项目」卡，闪一下边框告诉你落在哪儿 */
+function mapGoProj(ev){
+  try{if(ev&&ev.stopPropagation)ev.stopPropagation();}catch(e){}
+  try{if(ev&&ev.preventDefault)ev.preventDefault();}catch(e){}
+  if(typeof G==="undefined"||!G)return;
+  G.screen=null;G.flow=null;
+  try{save();}catch(e){}
+  render();
+  setTimeout(function(){
+    try{
+      var cs=document.querySelectorAll(".card");
+      for(var i=0;i<cs.length;i++){
+        var h=cs[i].querySelector(".card-h h2");
+        if(h&&h.textContent==="手头项目"){
+          if(cs[i].scrollIntoView)cs[i].scrollIntoView({behavior:"smooth",block:"center"});
+          cs[i].classList.add("pj-flash");
+          setTimeout(function(){try{cs[i].classList.remove("pj-flash");}catch(e){}},1400);
+          break;
+        }
+      }
+    }catch(e){}
+  },80);
 }
 /* 下钻图上把同一个数压在对应那一格：省层压地市、市层压县区、县层压乡镇 */
 function pdMarkProjects(cells,d){
@@ -1325,8 +1418,12 @@ function mpLayerMetric(k,layer){
   }
   if(layer==="proj"){
     var here=(typeof WORLD!=="undefined"&&WORLD&&WORLD.province===p.n);
-    var n=here?(((typeof G!=="undefined"&&G&&G.projects)||[]).filter(function(x){return x&&!x.done;})).length:0;
-    return {n:n,title:"在建项目 "+n+" 个"+(here?"":" · 不在你当前任职省"),note:"底色越深 · 你这一省在手在建项目越多"};
+    if(here){
+      var pst=mpProjSummary(),pseg=mpProjStageTxt(pst);
+      return {n:pst.n,title:"在建项目 "+pst.n+" 个"+(pseg?("（"+pseg+"）"):"")+(pst.done.length?(" · 本年竣工 "+pst.done.length+" 个"):""),
+        note:"底色越深 · 你这一省在手在建项目越多"};
+    }
+    return {n:0,title:"在建项目 0 个 · 不在你当前任职省（工地只挂在你任职的省）",note:"底色越深 · 你这一省在手在建项目越多"};
   }
   if(layer==="road"||layer==="rail"){
     var n=0,km=0;
