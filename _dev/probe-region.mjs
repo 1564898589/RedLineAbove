@@ -154,6 +154,15 @@ export default async function (page) {
     out.indTip=fi.tip.indexOf('工业基础')>=0;
     mpSetLayer('talent');var ft=grab('P06');
     out.talTip=ft.tip.indexOf('科技人才')>=0;
+    /* 统一「交通」图层：公路+铁路合算条数与里程 */
+    var hasTraffic=lays.indexOf('traffic')>=0;
+    mpSetLayer('traffic');var ftr=grab('P06'),legTr=document.getElementById('mp-layer-leg'),noteTr=document.getElementById('mp-layer-note');
+    out.hasTraffic=hasTraffic;
+    out.trTip=ftr.tip;out.trChanged=ftr.fill!==f1.fill;
+    out.trLeg=legTr?legTr.textContent:'';out.trNote=noteTr?noteTr.textContent:'';
+    /* 人口图层悬停给人口密度 */
+    mpSetLayer('pop');var fp=grab('P06'),notePop=document.getElementById('mp-layer-note');
+    out.popTip=fp.tip;out.popNote=notePop?notePop.textContent:'';
     mpSetLayer('potential');
     return out;
   })()`);
@@ -161,6 +170,14 @@ export default async function (page) {
     map1.has && map1.changed && map1.potTip && map1.indTip && map1.talTip && map1.legend.length > 4 && map1.note.indexOf('综合潜力') >= 0 && map1.nreg === 32,
     { has: map1.has, changed: map1.changed, potTip: map1.potTip, indTip: map1.indTip, talTip: map1.talTip, legend: map1.legend, colors: map1.colors });
   chk("MAP 潜力图层按真实分值着色（≥4 档颜色）", map1.colors >= 4, { colors: map1.colors });
+  chk("MAP 统一「交通」图层：公路+铁路合算（悬停给合计条数与里程、图例说明在位、填色随层变）",
+    map1.hasTraffic && map1.trChanged && map1.trTip.indexOf("公路") >= 0 && map1.trTip.indexOf("铁路") >= 0
+      && map1.trTip.indexOf("合计") >= 0 && map1.trTip.indexOf("公里") >= 0 && map1.trLeg.indexOf("条") >= 0
+      && map1.trNote.indexOf("公路与铁路") >= 0,
+    { has: map1.hasTraffic, changed: map1.trChanged, tip: map1.trTip, leg: map1.trLeg, note: map1.trNote });
+  chk("MAP 人口图层给出人口密度（悬停含 人/平方公里，说明栏注明相对全国均值）",
+    map1.popTip.indexOf("密度") >= 0 && map1.popTip.indexOf("人/平方公里") >= 0 && map1.popNote.indexOf("相对全国均值") >= 0,
+    { tip: map1.popTip, note: map1.popNote });
   await page.eval("(function(){window.scrollTo(0,0);return true;})()");
   await sleep(150);
   await page.shot("_dev/shots/region-map-pot.png");
@@ -177,6 +194,10 @@ export default async function (page) {
       cons:t.indexOf('制约因素')>=0,cells:cellsCount(),radar:!!(i&&i.querySelector('.rg-rad svg')),
       norm:t.indexOf('区位与自然条件')>=0&&t.indexOf('地形')>=0&&t.indexOf('年降水')>=0,
       grade:t.indexOf(pf.grade)>=0,rank:t.indexOf('/ 32')>=0,
+      led:t.indexOf('省域台账')>=0&&t.indexOf('财政自给率')>=0&&t.indexOf('在营企业')>=0&&t.indexOf('产业构成')>=0
+        &&t.indexOf('人口密度')>=0&&t.indexOf('人/平方公里')>=0&&t.indexOf('公共设施')>=0,
+      ledNum:t.indexOf(mpLayerMetric('P06','road').title)>=0&&t.indexOf(mpLayerMetric('P06','rail').title)>=0
+        &&t.indexOf(mpWan(Number(((mpProvRow('P06')||{}).ledger||{}).revenue)||0))>=0,
       inDz:!!(i&&i.closest('.mp-info')),
       sw:document.documentElement.scrollWidth,iw:window.innerWidth};
     function cellsCount(){return i?i.querySelectorAll('.rg-top ~ .mp-kv .cell').length:0;}
@@ -184,6 +205,8 @@ export default async function (page) {
   chk("PANEL 省面板含地区禀赋七块（雷达、发展路径、当前/潜力双轨、余量评语、七类条形、制约、自然条件）",
     pan.has && pan.rg && pan.path && pan.dual && pan.dims && pan.bars === 7 && pan.cons && pan.radar && pan.norm && pan.grade && pan.rank,
     pan);
+  chk("PANEL 省域台账与图层同源（财政收支/自给率、在营企业与产业构成、人口密度、公路铁路条数里程、设施数）",
+    pan.led && pan.ledNum, { led: pan.led, ledNum: pan.ledNum });
   chk("PANEL 桌面宽无横向溢出", pan.sw <= pan.iw + 1, { sw: pan.sw, iw: pan.iw });
   await sleep(200);
   await page.shot("_dev/shots/region-panel-desk.png");

@@ -45095,11 +45095,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.32.0";
+var GAME_VERSION="0.33.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.33.0",date:"2026-12-20",name:"地图图层补全：统一的交通层与省域台账",
+   lead:"八类指定图层全部在位：自然资源、产业、人口密度、GDP、财政收入、交通、科技人才、发展潜力。原先把公路与铁路分开看，这次合出统一的「交通」图层（公路+铁路合算条数与里程、五档着色与图例）；人口图层悬停直接给出每平方公里人口密度；省面板在地图数字之下新增「省域台账」，把财政收支与自给率、在营企业与产业构成、人口密度、公路铁路条数里程、公共设施数收进同一块，全部与地图图层同源。",
+   groups:[
+    {kind:"new",items:[
+      "统一「交通」图层：按本省境内及过境公路（含高速/省道类通道）与铁路（普速/高铁）合计条数分五档着色，悬停写明公路几条、铁路几条、合计与总里程，配同色阶图例与说明。",
+      "人口图层悬停加上人口密度（人/平方公里，按省陆域面积实算），图例与说明改为相对全国均值的人口疏密口径。",
+      "省面板新增「省域台账」：财政收入、财政支出、财政自给率、在营企业（其中外资）、产业构成（制造能源/科技/其他）、人口密度、公路、铁路、公共设施数量，数值与「财政」「企业」「交通」「设施」图层同源同口径。"
+    ]},
+    {kind:"tune",items:[
+      "全国地图图层按钮增至 19 个，公路、铁路保留原层，新增的「交通」层与二者并列可切换。"
+    ]}
+   ]},
   {v:"0.32.0",date:"2026-12-20",name:"地区动态事件：省域的十一种变数",
    lead:"各省不再只是静态禀赋，会按真实条件遇到十一种地区动态事件：发现资源、港口扩容、产业衰退、资源枯竭、持续缺水、农业灾害、人才流动、交通枢纽、产业转型、区域竞争、地方债务风险。哪省遇、遇什么、何时遇，都由省份的禀赋、区位、产业与财政条件决定，每年最多两起并进当年年报；事件同时给出短期增速与长期禀赋后果，直接落进省情档案与当年 GDP。省部级以上可在省地图面板里应对属自己权限的省份（应对消耗精力、短期增幅并给长期补偿），科员到市级只能看事件与后果说明，不能替省做主。",
    groups:[
@@ -82352,7 +82364,7 @@ var MP_TGT=null,MP_ANIM=null,_mpHoverK=null,_mpLastPt=null,_mpDiveLock=0,_mpWhee
 var MP_LAYERS=[
   {k:"econ",n:"经济"},{k:"pop",n:"人口"},{k:"terrain",n:"地形"},{k:"res",n:"资源"},{k:"fac",n:"设施"},
   {k:"fiscal",n:"财政"},{k:"ent",n:"企业"},{k:"proj",n:"项目"},{k:"road",n:"公路"},
-  {k:"rail",n:"铁路"},{k:"policy",n:"政策"},{k:"eco",n:"生态"},{k:"live",n:"民生"},{k:"safe",n:"平安"},{k:"watch",n:"督查"},
+  {k:"rail",n:"铁路"},{k:"traffic",n:"交通"},{k:"policy",n:"政策"},{k:"eco",n:"生态"},{k:"live",n:"民生"},{k:"safe",n:"平安"},{k:"watch",n:"督查"},
   {k:"ind",n:"产业"},{k:"talent",n:"科技人才"},{k:"potential",n:"发展潜力"}
 ];
 var _mpLayer="econ",_mpDrag=null,_mpNoClick=0,MP_ENTRY=false,_mpPtrs={},_mpPinch=null;
@@ -82705,8 +82717,8 @@ function mpLayerMetric(k,layer){
     }
     return {n:0,title:"在建项目 0 个 · 不在你当前任职省（工地只挂在你任职的省）",note:"底色越深 · 你这一省在手在建项目越多"};
   }
-  if(layer==="road"||layer==="rail"){
-    var n=0,km=0;
+  if(layer==="road"||layer==="rail"||layer==="traffic"){
+    var n=0,km=0,roadN=0,roadKm=0,railN=0,railKm=0;
     try{
       var tr=(typeof window!=="undefined"&&window.HX&&HX.transport);
       if(tr&&tr.graphOf){
@@ -82715,12 +82727,18 @@ function mpLayerMetric(k,layer){
           var A=g.byId&&g.byId[e.a],B=g.byId&&g.byId[e.b];
           var touch=(A&&A.k===k)||(B&&B.k===k);
           if(!touch)return;
-          var kd=String(e.kind||"");
-          if(layer==="road"&&(kd==="road"||kd==="expr")){n++;km+=Number(e.km)||0;}
-          if(layer==="rail"&&(kd==="rail"||kd==="hsr")){n++;km+=Number(e.km)||0;}
+          var kd=String(e.kind||""),eKm=Number(e.km)||0;
+          var isRoad=(kd==="road"||kd==="expr"),isRail=(kd==="rail"||kd==="hsr");
+          if(isRoad){roadN++;roadKm+=eKm;}
+          if(isRail){railN++;railKm+=eKm;}
+          if(layer==="road"&&isRoad){n++;km+=eKm;}
+          if(layer==="rail"&&isRail){n++;km+=eKm;}
         });
       }
     }catch(e){}
+    if(layer==="traffic")
+      return {n:roadN+railN,title:"公路 "+roadN+" 条 · 铁路 "+railN+" 条 · 合计 "+(roadN+railN)+" 条 · 约 "+Math.round(roadKm+railKm)+" 公里（含过境）",
+        note:"底色越深 · 公路与铁路合起来在本省越密"};
     return layer==="road"
       ?{n:n,title:"普通公路 "+n+" 条 · 约 "+Math.round(km)+" 公里（含过境）",note:"底色越深 · 境内及过境公路越密"}
       :{n:n,title:"铁路 "+n+" 条 · 约 "+Math.round(km)+" 公里（含过境）",note:"底色越深 · 铁路线路越多"};
@@ -82795,6 +82813,7 @@ function mpLayScale(v,mode){
   if(mode==="ent")return v>=220?"#7f98ab":(v>=160?"#9fb4bf":(v>=100?"#c2c9bf":(v>=40?"#d9d5bc":"#e7e1cd")));
   if(mode==="proj")return v>=6?"#a77f62":(v>=4?"#c19c78":(v>=2?"#d6bd96":(v>=1?"#e5d7b9":"#ebe5d4")));
   if(mode==="road"||mode==="rail")return v>=10?"#8e7c9e":(v>=6?"#ad9bb8":(v>=3?"#c9bdd0":(v>=1?"#dfd7e3":"#eae5d8")));
+  if(mode==="traffic")return v>=36?"#6f8f95":(v>=30?"#8ca9ad":(v>=24?"#adc2c2":(v>=16?"#cbd5cf":"#e3e3d8")));
   if(mode==="policy")return v>=0.8?"#7e9a8a":(v>=0.6?"#9ab5a2":(v>=0.4?"#bfcdb2":(v>=0.2?"#d8d6b9":"#e7dfcc")));
   if(mode==="eco")return v>=68?"#79957a":(v>=58?"#9db090":(v>=48?"#c0c7a4":(v>=38?"#d9d5b8":"#e5dfcc")));
   if(mode==="live")return v>=68?"#8a9a7e":(v>=58?"#aab59b":(v>=48?"#c8c9ae":(v>=38?"#ddd6bd":"#e6dfcd")));
@@ -82827,7 +82846,11 @@ function mpLayerTitle(k,layer){
   layer=layer||_mpLayer;
   var p=regionByKey(k)||{n:k,cap:""},sh=GEO_SHAPES[k]||{};
   if(layer==="econ")return p.n+" · "+regionBand(k).n+" · GDP "+fmtGdp(regionGdp(k));
-  if(layer==="pop")return p.n+" · 常住人口 "+fmtPop(regionPop(k));
+  if(layer==="pop"){
+    var sh0=(typeof GEO_SHAPES!=="undefined")?GEO_SHAPES[k]:null;
+    var dens=(sh0&&sh0.a>0)?Math.round(regionPop(k)*10000/sh0.a):null;
+    return p.n+" · 常住人口 "+fmtPop(regionPop(k))+(dens!==null?(" · 密度 "+dens+" 人/平方公里"):"");
+  }
   if(layer==="terrain")return p.n+" · 陆域约 "+Math.round(sh.a||0)+" 平方公里";
   if(layer==="res")return p.n+" · "+resTextOf(k);
   if(layer==="fac")return p.n+" · 公共设施 "+((typeof hxProvFacCount==="function")?hxProvFacCount(k):0)+" 处";
@@ -82835,7 +82858,7 @@ function mpLayerTitle(k,layer){
 }
 function mpLayerNote(layer){
   if(layer==="econ")return "底色 = 富裕分档 · 全国 GDP "+fmtGdp(nationalGdpLive());
-  if(layer==="pop")return "底色越深 · 常住人口越多";
+  if(layer==="pop")return "底色越深 · 常住人口相对全国均值越密（悬停看人口密度）";
   if(layer==="terrain")return "地貌晕渲 · 真实地形";
   if(layer==="res")return "底色越深 · 资源禀赋越多";
   if(layer==="fac")return "底色越深 · 公共设施越多";
@@ -82851,7 +82874,7 @@ function mpLayLegend(layer){
       (GEO_BANDS||[]).slice().reverse().forEach(function(b){if(b)arr.push({c:b.c,t:b.n});});
     }catch(e){}
   } else if(layer==="pop"){
-    arr=[{c:"#7f98ab",t:"偏多"},{c:"#9fb4bf",t:"持平"},{c:"#c2c9bf",t:"偏少"},{c:"#ded8c4",t:"稀少"}];
+    arr=[{c:"#7f98ab",t:"偏密"},{c:"#9fb4bf",t:"持平"},{c:"#c2c9bf",t:"偏疏"},{c:"#ded8c4",t:"稀少"}];
   } else if(layer==="res"){
     arr=[{c:"#93b07e",t:"≥4 种"},{c:"#aec292",t:"3 种"},{c:"#c6cfa6",t:"2 种"},{c:"#dad9bb",t:"1 种"},{c:"#e6e0cc",t:"无"}];
   } else if(layer==="fac"){
@@ -82870,6 +82893,8 @@ function mpLayLegend(layer){
     arr=[{c:"#a77f62",t:"≥6 个"},{c:"#c19c78",t:"4–5"},{c:"#d6bd96",t:"2–3"},{c:"#e5d7b9",t:"1 个"},{c:"#ebe5d4",t:"0"}];
   } else if(layer==="road"||layer==="rail"){
     arr=[{c:"#8e7c9e",t:"≥10 条"},{c:"#ad9bb8",t:"6–9"},{c:"#c9bdd0",t:"3–5"},{c:"#dfd7e3",t:"1–2"},{c:"#eae5d8",t:"0"}];
+  } else if(layer==="traffic"){
+    arr=[{c:"#6f8f95",t:"≥36 条"},{c:"#8ca9ad",t:"30–35"},{c:"#adc2c2",t:"24–29"},{c:"#cbd5cf",t:"16–23"},{c:"#e3e3d8",t:"<16"}];
   } else if(layer==="policy"){
     arr=[{c:"#7e9a8a",t:"≥80%"},{c:"#9ab5a2",t:"60–79%"},{c:"#bfcdb2",t:"40–59%"},{c:"#d8d6b9",t:"20–39%"},{c:"#e7dfcc",t:"<20%"}];
   } else if(layer==="eco"){
@@ -83458,6 +83483,38 @@ function herePill(entry,s){
     return '<span class="pill b">'+(leadsLocalBoard()?"你主政":"你在这里")+'</span>';
   return '<span class="pill">你的属地</span>';
 }
+/* 省域台账：把地图各图层背后的真实读数收进面板 —— 财政、企业与产业、人口密度、交通、设施，
+   口径与「财政」「企业」「交通」「设施」等图层同一份数据（mpProvRow / HX.transport / hxProvFacCount），不另起炉灶。 */
+function mpProvLedgerHtml(k){
+  var row=mpProvRow(k);
+  if(!row)return "";
+  var m=row||{},led=m.ledger||{};
+  var rev=Number(led.revenue)||0,exp=Number(led.expenditure)||0;
+  var ratio=exp>0?Math.round(rev/exp*100):null;
+  var ents=(m.enterprises||[]).filter(function(e){return e&&(!e.status||e.status==="active");});
+  var foreign=0,indN=0,tecN=0,othN=0;
+  ents.forEach(function(e){
+    if(Number(e.foreignShare)>0)foreign++;
+    if(e.industry==="manufacture"||e.industry==="energy")indN++;
+    else if(e.industry==="tech")tecN++;
+    else othN++;
+  });
+  var sh=(typeof GEO_SHAPES!=="undefined")?GEO_SHAPES[k]:null;
+  var dens=(sh&&sh.a>0)?Math.round(regionPop(k)*10000/sh.a):null;
+  var road=mpLayerMetric(k,"road"),rail=mpLayerMetric(k,"rail");
+  var fac=(typeof hxProvFacCount==="function")?hxProvFacCount(k):0;
+  var kv=""
+    +mpCell("财政收入",esc(mpWan(rev)))
+    +mpCell("财政支出",esc(mpWan(exp)))
+    +mpCell("财政自给率",ratio===null?"—":esc(ratio+"%"))
+    +mpCell("在营企业",esc(ents.length+" 家 · 外资 "+foreign+" 家"))
+    +mpCell("产业构成",esc("制造能源 "+indN+" · 科技 "+tecN+" · 其他 "+othN))
+    +(dens!==null?mpCell("人口密度",esc(dens+" 人/平方公里")):"")
+    +mpCell("公路",'<span style="font-size:12.5px">'+esc(road.title)+'</span>')
+    +mpCell("铁路",'<span style="font-size:12.5px">'+esc(rail.title)+'</span>')
+    +mpCell("公共设施",esc(fac+" 处"));
+  return '<div class="rg-h sec-t">省域台账 <span class="pill">与图层同源</span></div><div class="mp-kv">'+kv+'</div>';
+}
 /* 你现在站的这一格：说明 + 数字 + 往里走的入口 */
 function mapNodeHtml(s){
   var bk=boardKey(),kv="",title="",pill="",note="",vbtn="";
@@ -83583,9 +83640,10 @@ function mapNodeHtml(s){
         +'<span class="ps-v">'+Math.round(v)+'</span></div>';
     }).join("")):"";
   var rgPanel=(!s.city&&window.HX&&HX.region&&HX.region.panelHtml)?HX.region.panelHtml(s.k):'';
+  var ledger=(!s.city)?mpProvLedgerHtml(s.k):'';
   return '<div class="mp-info"><div class="sec-t">'+title+' '+pill+'</div>'
     +'<div class="scene-text" style="font-size:13px">'+note+'</div>'
-    +'<div class="mp-kv">'+kv+'</div>'+rgPanel+bar+vbtn+facPanelHtml(s)+'</div>';
+    +'<div class="mp-kv">'+kv+'</div>'+ledger+rgPanel+bar+vbtn+facPanelHtml(s)+'</div>';
 }
 function mapNationalTable(){
   var gdpSorted=MAP_REGIONS.slice().sort(function(a,b){return regionGdp(b.k)-regionGdp(a.k);});
