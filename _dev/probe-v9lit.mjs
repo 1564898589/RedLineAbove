@@ -1,11 +1,15 @@
-// 0.52.0 薄卡加厚：12 张最短事件卡补足场景/对白/未了结的钩子，桌面与 390 实渲染复核
+// 0.52.0/0.53.0 薄卡加厚：两轮共 24 张最短事件卡补足场景/对白/未了结的钩子，桌面与 390 实渲染复核
 // 用法：HX_BASE=http://127.0.0.1:8780/index.html node _dev/cdp.mjs _dev/probe-v9lit.mjs
 const BASE = process.env.HX_BASE || "http://127.0.0.1:8780/index.html";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TARGETS = ["v9-rel-04","v9-hid-01","v9-pol-04","v9-gov-03","v9-eco-03","v9-rel-01",
-  "v9-fam-04","v9-career-02","v9-gov-05","v9-liv-04","v9-pol-03","v9-hid-02"];
+  "v9-fam-04","v9-career-02","v9-gov-05","v9-liv-04","v9-pol-03","v9-hid-02",
+  "v9-fam-03","v9-local-03","v9-pol-01","v9-death-02","v9-scene-apology","v9-scene-night",
+  "v9-gov-01","v9-gov-07","v9-career-01","v9-eco-04","v9-career-04","v9-fam-02"];
 const VOICE = ["自家鸡下的","纸霉味","牵头单位不是自己","小刘抱着","工钱也欠着","实在没别的路了",
-  "那条鱼","纸角还带着体温","两个字：难缠","这是给人喝的","就想听句实话","被雨水冲出几道白印"];
+  "那条鱼","纸角还带着体温","两个字：难缠","这是给人喝的","就想听句实话","被雨水冲出几道白印",
+  "你表弟不挑","几十车货往哪儿放","明年的窟窿谁补","想看看你们","手心里全是汗","续了半杯热水",
+  "这事你定","先按往年的写法","把笔帽拧开","就是账不好做","绿萝带走不","把袋子放在台阶上"];
 let bad = 0;
 function chk(name, cond, extra) {
   console.log(name + " EXPECT " + (cond ? "OK" : "MISMATCH") + (extra !== undefined ? (" " + JSON.stringify(extra)) : ""));
@@ -43,20 +47,20 @@ export default async function (page) {
   })()`);
 
   const short = TARGETS.filter(id => !lit[id] || lit[id].len < 120 || lit[id].np < 3 || lit[id].brace || lit[id].choices !== 3);
-  chk("DEEP 12 张薄卡加厚：每张 ≥120 字、≥3 段、无占位符、三选项在位",
+  chk("DEEP 24 张薄卡加厚（两轮）：每张 ≥120 字、≥3 段、无占位符、三选项在位",
     short.length === 0, { failures: short.map(id => ({ id, v: lit[id] })) });
   const voiced = TARGETS.filter(id => lit[id] && lit[id].q >= 1);
-  chk("DIALOGUE 其中至少 8 张写进了人物原话（引号对白），不再全是旁白", voiced.length >= 8,
+  chk("DIALOGUE 其中至少 20 张写进了人物原话（引号对白），不再全是旁白", voiced.length >= 20,
     { voiced: voiced.length, ids: voiced });
   const voiceMissing = TARGETS.filter((id, i) => !lit[id] || !lit[id].text || lit[id].text.indexOf(VOICE[i]) < 0);
-  chk("VOICE 新增对白与细节全部入文（12 处锚点）", voiceMissing.length === 0, { missing: voiceMissing });
+  chk("VOICE 新增对白与细节全部入文（24 处锚点）", voiceMissing.length === 0, { missing: voiceMissing });
   const rhythm = TARGETS.filter(id => lit[id] && (lit[id].ns < 4 || lit[id].mx > 52));
   chk("RHYTHM 句数与句长：每张 ≥4 句、最长句 ≤52 字，不靠长句堆篇幅", rhythm.length === 0,
     { bad: rhythm.map(id => ({ id, ns: lit[id].ns, mx: lit[id].mx })) });
 
   await page.eval("(function(){if(G.queue)G.queue.length=0;G.screen=null;location.hash='#/game';G.year=4;G.month=6;return true;})()");
   const fired = await page.eval(`(function(){
-    var S=HX.story, c=S.ctx(), p=S.packById['v9-liv-04'];
+    var S=HX.story, c=S.ctx(), p=S.packById['v9-fam-03'];
     var ev=S.fire(p,c,{},{}); render();
     var lines=String(ev.text).split('\\n').filter(function(x){return x.trim().length>0;});
     return {lines:lines.length,text:ev.text};
@@ -72,7 +76,7 @@ export default async function (page) {
       choices:m?m.querySelectorAll('.choices > *').length:0,sw:document.documentElement.scrollWidth,iw:window.innerWidth};
   })()`);
   const fsD = parseFloat(desk.font) || 0, lhD = parseFloat(desk.lh) || 0, inD = parseFloat(desk.indent) || 0;
-  chk("UI 桌面：加厚后的饮水事件按 3 段排版（缩进/两端对齐/行距），三选项在位、无横向溢出",
+  chk("UI 桌面：二轮加厚的表叔求职事件按 3 段排版（缩进/两端对齐/行距），三选项在位、无横向溢出",
     desk.has && desk.pCount === fired.lines && desk.noBrace && fsD >= 15 && lhD / fsD >= 1.8 &&
     inD >= fsD * 1.9 && desk.align === "justify" && desk.choices === 3 && desk.sw <= desk.iw + 1,
     { pCount: desk.pCount, lines: fired.lines, font: desk.font, ratio: +(lhD / fsD).toFixed(2), indent: desk.indent, choices: desk.choices, sw: desk.sw, iw: desk.iw });
