@@ -12,8 +12,8 @@ export default async function (page) {
   const keys = await page.eval("ORIGIN_NODES.filter(function(x){return !isLockedOrigin(x);}).map(function(x){return x.key;})");
   rec("起点卡数量", keys.length >= 8, keys.join(","));
 
-  const screens = ["news", "intl", "live", "timeline", "command", "policy", "factions", "dossier", "map", "economy", "admin", "annals", "memoir"];
-  const markers = { news: "nws-wrap", intl: "intl-", live: "lv-wrap", timeline: "tl-wrap", command: "cmd-", policy: "时代政策", factions: "fac-wrap", dossier: "dos-", map: "map-", economy: "经济企业", admin: "adm-", annals: "国家编年史", memoir: "mem-" };
+  const screens = ["news", "intl", "live", "timeline", "command", "policy", "factions", "dossier", "map", "economy", "admin", "annals", "memoir", "music"];
+  const markers = { news: "nws-wrap", intl: "intl-", live: "lv-wrap", timeline: "tl-wrap", command: "cmd-", policy: "时代政策", factions: "fac-wrap", dossier: "dos-", map: "map-", economy: "经济企业", admin: "adm-", annals: "国家编年史", memoir: "mem-", music: "mus-wrap" };
   const perOrigin = [];
 
   for (const key of keys) {
@@ -188,7 +188,7 @@ export default async function (page) {
 
   rec("10 类出身均可用真实点击走完七步开局并入局", perOrigin.every(x => x.ok) && perOrigin.length === keys.length, perOrigin.filter(x => !x.ok).map(x => (x.key || "?") + ":" + x.stage + ":" + x.err).join(" | ") || (perOrigin.length + " 类全部入局"));
   rec("每类出身纯点击推进 2 年且无卡死/无提前终局", perOrigin.every(x => x.ok && !x.ended && x.year >= 3 && x.steps > 0), perOrigin.map(x => (x.key || "?") + ":y" + x.year + "/步" + (x.steps || 0) + "/粘" + (x.stuck || 0)).join(" "));
-  rec("每类出身均能逐屏点开并返回", perOrigin.every(x => x.ok && (!x.screenBad || x.screenBad.length === 0)), perOrigin.filter(x => x.screenBad && x.screenBad.length).map(x => x.key + ":" + x.screenBad.join(",")).join(" | ") || "13 屏全开");
+  rec("每类出身均能逐屏点开并返回", perOrigin.every(x => x.ok && (!x.screenBad || x.screenBad.length === 0)), perOrigin.filter(x => x.screenBad && x.screenBad.length).map(x => x.key + ":" + x.screenBad.join(",")).join(" | ") || "14 屏全开");
   rec("推进过程无控制台异常", (page.errors || []).length === 0, (page.errors || []).slice(0, 4).join(" | "));
 
   const fails = out.filter(x => !x.ok).length;

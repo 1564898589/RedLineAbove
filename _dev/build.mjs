@@ -56,6 +56,7 @@ const MODULES = [
   "world/live.js",
   "world/timeline.js",
   "world/factions.js",
+  "world/music.js",
 ];
 
 const BEGIN = '<script id="hx-modules-begin">/* hx-build:auto — 由 _dev/build.mjs 生成，勿手改 */</script>';
