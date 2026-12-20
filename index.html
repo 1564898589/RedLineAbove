@@ -4899,6 +4899,41 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
   .apd-stamp{display:none;}
 }
 
+/* 会议纪要（0.37.0）：红头文件版式 */
+.mtd-modal{max-width:760px;}
+.mtd-modal .card-b{max-height:80vh;overflow-y:auto;}
+.mtd-paper{background:var(--paper-2);border:1px solid var(--line);border-radius:10px;padding:18px 22px;}
+.mtd-red{text-align:center;font-size:20px;font-weight:700;letter-spacing:4px;color:var(--seal);padding-bottom:8px;border-bottom:2px solid var(--seal);line-height:1.5;}
+.mtd-no{text-align:center;font-size:10.5px;color:var(--ink-3);margin-top:6px;font-variant-numeric:tabular-nums;}
+.mtd-title{text-align:center;font-size:17px;font-weight:600;letter-spacing:2px;color:var(--ink);margin:10px 0 6px;line-height:1.5;}
+.mtd-grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-left:1px solid var(--line);margin:10px 0;}
+.mtd-cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 9px;min-width:0;}
+.mtd-cell.full{grid-column:1/-1;}
+.mtd-k{font-size:10.5px;color:var(--ink-3);letter-spacing:1px;}
+.mtd-v{font-size:12.5px;color:var(--ink);line-height:1.65;overflow-wrap:anywhere;}
+.mtd-sec{margin:14px 0 5px;font-size:12px;font-weight:600;letter-spacing:2px;color:var(--navy);}
+.mtd-sec:before{content:"";display:inline-block;width:3px;height:12px;background:var(--seal);margin-right:6px;vertical-align:-1px;}
+.mtd-item{padding:8px 0;border-bottom:1px dashed var(--line);}
+.mtd-item:last-child{border-bottom:0;}
+.mtd-h{font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.6;}
+.mtd-h i{font-style:normal;color:var(--seal);margin-right:5px;font-variant-numeric:tabular-nums;}
+.mtd-p{font-size:12px;color:var(--ink-2);line-height:1.75;margin-top:2px;}
+.mtd-vote{margin-top:4px;font-size:11.5px;color:var(--ink-2);line-height:1.7;font-variant-numeric:tabular-nums;}
+.mtd-pass{color:var(--pine);font-weight:600;}
+.mtd-fail{color:var(--seal);font-weight:600;}
+.mtd-wait{color:#8A6A2E;font-weight:600;}
+.mtd-dec{font-size:12.5px;line-height:1.85;color:var(--ink-2);padding-left:14px;position:relative;}
+.mtd-dec:before{content:"";position:absolute;left:3px;top:.66em;width:5px;height:5px;background:var(--gold);border-radius:1px;}
+.mtd-note{font-size:12px;line-height:1.8;color:var(--ink-2);margin-top:4px;}
+.mtd-sign{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px 16px;margin-top:16px;font-size:12px;color:var(--ink-2);position:relative;padding-right:4px;}
+.mtd-stamp{position:absolute;right:80px;bottom:-8px;border:1.5px dashed var(--seal);color:var(--seal);font-size:10.5px;letter-spacing:2px;padding:9px 5px;border-radius:50%;transform:rotate(-12deg);opacity:.7;pointer-events:none;}
+@media (max-width:760px){
+  .mtd-paper{padding:14px 12px;}
+  .mtd-red{font-size:16px;letter-spacing:2px;}
+  .mtd-title{font-size:15px;}
+  .mtd-stamp{display:none;}
+}
+
 @media (prefers-reduced-motion:reduce){
   .nb, .icon-btn, .tb-chip, .nav-toggle, .act, .btn, .card{transition:none !important;}
 }
@@ -36169,8 +36204,8 @@ function meetActDefer(){
   var cost=r.range(1,Math.max(1,BAL.meetDeferTrust||2));
   G.stats.trust=clamp(G.stats.trust-cost,0,100);
   ms.deferCount=(ms.deferCount||0)+1;
-  ms.history.push({t:ag.t,vote:null,deferred:true});
   ms.lastAct={kind:"defer",t:ag.t,cost:cost};
+  ms.history.push(meetHistoryItem(ms));
   try{agendaLedgerDefer(ms,ag);}catch(e){}
   pushLog(ms.name+"·"+ag.t+"：暂缓表决（上级信任 -"+cost+"）","warn");
   if(ms.hostId){var b=findNpc(ms.hostId);if(b)remember(b,"你在会上把一项议题按了下来，他记下了这份回避。","warn");}
@@ -36277,7 +36312,7 @@ function meetActShift(){
 function meetingNext(){
   var ms=G.meetState;if(!ms)return;
   if(ms.phase==="result"){
-    ms.history.push({t:ms.agendas[ms.idx].t,vote:ms.lastVote});
+    ms.history.push(meetHistoryItem(ms));
     ms.idx++;
     ms.lobbied={};ms.lastLobby=null;ms.lastVote=null;
     ms.amended=false;ms.traded=false;ms.shifted=false;ms.lastAct=null;
@@ -36292,8 +36327,10 @@ function closeMeeting(){
   /* 刚表完决断就点离席：这一笔已经结算进台账了，不补进记录的话
      散会页会报"共议 0 项"，玩家会以为自己那一下没算。 */
   if(ms&&ms.phase==="result"&&ms.lastVote&&ms.agendas[ms.idx]){
-    ms.history.push({t:ms.agendas[ms.idx].t,vote:ms.lastVote});
+    ms.history.push(meetHistoryItem(ms));
   }
+  /* 散会前把这一场落成一份纪要（0.37.0）：空会（一条议题都没议完就离席）不落 */
+  try{if(ms&&typeof meetDocArchive==="function")meetDocArchive(ms);}catch(eDoc){}
   G.meetState=null;G.screen=null;
   var pass=ms?ms.history.filter(function(h){return h.vote&&h.vote.pass;}).length:0;
   var all=ms?ms.history.length:0;
@@ -44577,6 +44614,8 @@ var SAVE_DEFAULTS={
      从分数反推"他那年是不是称职"是猜 —— 所以给空表，不回填。
      考核登记表（0.36.0）按考核年度存一份，旧档没有就是没考过那一年的表，补空。 */
   apprHist:[], trImp:null, apprDocs:{},
+  /* 会议纪要（0.37.0）按场次存，最多 24 份；旧档没有就是还没开过会落过纪要，补空表 */
+  meetDocs:[],
   prevRank:0, energy:66, conn:0, growth:false, skill:null,
   autoResting:false, ceremonyCount:0,
   /* 结局与到龄退休（V9）：结局选择、标记与留任/退出口径，旧档没有等于尚未走到结局页。 */
@@ -45367,11 +45406,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.36.0";
+var GAME_VERSION="0.37.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.37.0",date:"2026-12-20",name:"会议纪要：每场会散场都留一份红头文件",
+   lead:"会开完了不该只剩一句「会议结束」。每一场会散场时按真实会场生成一份《会议纪要》：红头机关与「会纪〔年〕第 N 号」文号随会议层级与会种变，写清时间地点、主持人、记录人、应到实到、缺席与出席人员；逐项议题列明议题说明、表决票数（赞成/反对/弃权/回避/未到）、门槛与通过与否、表决方案，以及会上是否协商修改、交换支持或报请集体决策；再逐条成文「会议决议」与「落实要求」，落款盖办公室章。散会页可直接翻看这一场，落档后近况栏随时回看上期。",
+   groups:[
+    {kind:"new",items:[
+      "每场会散场生成一份《会议纪要》并按场次落档（最多保留 24 份），旧存档自动补空表。",
+      "纪要文头与会种对应：党委口的会是党委办公室、政府口的是政府办公室，乡镇为党政办公室，省部与中央按机关换名；文号「会纪〔年〕第 N 号」。",
+      "逐项议题写明表决票数、门槛、通过或未通过、表决方案；被暂缓的议题写明暂缓表决，非决策性会议（民主生活会、汇报会、协商会议等）写明不作决议、意见按程序办理。",
+      "散会页新增「会议纪要」入口可直接打开本场纪要；已落档的纪要从近况栏「会议纪要」链接回看。"
+    ]},
+    {kind:"fix",items:[
+      "旧存档兼容：没有会议档案时回看不报错、近况栏不画链接、不出现空字或乱码。"
+    ]}
+   ]},
   {v:"0.36.0",date:"2026-12-20",name:"考核结果是一份文书：考核登记表与组织评语",
    lead:"一年干得怎么样，不该只剩一个分数。年终考核过后会出一份《年度考核登记表》：表头写清发文机关、文号、姓名职务、任职单位、分管工作与任现职时间；表里逐项打分并给出档位评语，附民主测评四项占比；「主要实绩」与「存在不足」从这一年真正办过的批办件、项目、辖区排名、短板里取；「组织评语」按岗位站位（科员办具体事、县长算三本账、省长管全省的盘子）与分管口来写，最后写明等次去向（提拔、留任、诫勉、调整、辞退各有说法）。表随年报一起送到手里，确认后按年度落档，随时能从「近况」回看。",
    groups:[
@@ -47280,7 +47332,7 @@ function renderInto(){
   if(!app)return;
   if(h==="#/game"&&G){
     if(G.ended){app.innerHTML=endScreenHtml();return;}
-    if(G.screen==="meeting"&&G.meetState){app.innerHTML=meetingHtml();return;}
+    if(G.screen==="meeting"&&G.meetState){app.innerHTML=meetingHtml()+((typeof _meetDoc!=="undefined"&&_meetDoc)?meetDocHtml(_meetDoc):"");return;}
     if(G.screen==="crisis"){app.innerHTML=crisisScreenHtml();return;}
     if(G.screen==="crforce"){app.innerHTML=crForceScreenHtml();return;}
     if(G.screen==="meetpick"){app.innerHTML=meetPickHtml();return;}
@@ -50310,7 +50362,8 @@ function meetingHtml(){
         var cls=h.deferred?"warn":(h.vote&&h.vote.pass?"up":"warn");
         return '<div class="log-item '+cls+'"><span class="when">'+lbl+'</span>'
           +'<span class="what">'+esc(h.t)+(h.vote?'（'+h.vote.sup+' 赞成 / '+h.vote.opp+' 反对'+(h.vote.need?'，门槛 '+h.vote.need:'')+'）':'（本次未表决）')+'</span></div>';
-      }).join("");
+      }).join("")
+      +(ms.history.length?'<div style="margin-top:12px"><button class="mini-btn" onclick="openMeetDoc(\'__live\')">会议纪要</button></div>':"");
   }
   var right='<button class="icon-btn" onclick="if(confirm(\'离开会议将放弃未审议的议题，确定吗？\'))closeMeeting()">离席</button>';
   if(ms.phase!=="agenda")right='<button class="icon-btn" onclick="meetingNext()">'+(ms.phase==="done"?"结束会议":"下一项议题")+'</button>'+right;
@@ -53622,6 +53675,8 @@ function handbookScreenHtml(){
 function modalHtml(){
   /* 考核登记表压在最上：关闭后回到原来那一屏（年报/近况） */
   if(typeof _apDoc!=="undefined"&&_apDoc)return appDocHtml(_apDoc);
+  /* 会议纪要同一层：散会页或近况栏打开，关闭回到原屏（0.37.0） */
+  if(typeof _meetDoc!=="undefined"&&_meetDoc)return meetDocHtml(_meetDoc);
   if(!G.queue.length){
     /* ★ 批次 4：行动预览卡不占事件队列 —— 它是"看"，不是"遭遇"。
        走队列会把随机事件序列顶掉（前面"关口不占队列"的同一课）。 */
@@ -77386,7 +77441,8 @@ function trSideHtml(){
   if(!G)return "";
   var t=trTrend(), b=trBlock(), cp=trCohortPhrase();
   var ks=(G.apprDocs&&typeof G.apprDocs==="object")?Object.keys(G.apprDocs).sort():[];
-  if(!t.n&&!b.yes&&!cp&&!ks.length)return "";
+  var md=(G.meetDocs&&Array.isArray(G.meetDocs))?G.meetDocs:[];
+  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length)return "";
   var rows='<div class="energy-wrap" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);">'
     +'<span style="font-size:11.5px;color:var(--ink-3);letter-spacing:1px;">近三年</span>'+mechChipHtml("recent3");
   rows+=t.cards.length
@@ -77402,6 +77458,12 @@ function trSideHtml(){
     rows+='<div class="delta-note" style="margin-top:6px;">'
       +'<a href="javascript:void(0)" onclick="openAppDoc('+JSON.stringify(ks[ks.length-1])+')" '
       +'style="color:var(--seal);">考核登记表 · '+esc(ks[ks.length-1])+'年度</a></div>';
+  if(md.length){
+    var lastMd=md[md.length-1];
+    rows+='<div class="delta-note" style="margin-top:6px;">'
+      +'<a href="javascript:void(0)" onclick="openMeetDoc('+JSON.stringify(lastMd.id)+')" '
+      +'style="color:var(--seal);">会议纪要 · '+esc(lastMd.date)+' '+esc(lastMd.name)+'</a></div>';
+  }
   return rows+mechNoteHtml("recent3")+'</div>';
 }
 
@@ -77905,6 +77967,218 @@ function closeAppDoc(){_apDoc=null;render();}
   var H=window.HX=window.HX||{};
   H.apprdoc={docFor:apprDocFor,html:appDocHtml,open:openAppDoc,close:closeAppDoc,
     band:apprBandOf,poll:apprPollOf,org:apprOrgOf,get:function(){return _apDoc;}};
+})();
+
+/* ============================================================
+   贰拾玖·陆 —— 会议纪要（0.37.0）
+   ------------------------------------------------------------
+   会开完了不该只剩一句 toast。每一场会散场时按真实会场生
+   成一份《会议纪要》：红头、文号、时间地点、主持人记录人、
+   应到实到与缺席、列席人员、逐项议题的表决票数与方案、会
+   议决议、落实要求、落款。档案按时间存进 G.meetDocs，随时
+   可从近况栏或散会页回看，旧存档自动补空表。
+   ============================================================ */
+var MEETDOC_MAX=24;
+function meetDocTitle(name){
+  name=String(name||"会议");
+  if(/会议$/.test(name))return name+"纪要";
+  if(/(常委会|常务会)$/.test(name))return name+"会议纪要";
+  if(/会$/.test(name))return name+"纪要";
+  return name+"会议纪要";
+}
+function meetDocOrg(ms){
+  var tier=ROLES[G.rank].tier, geo=meetGeoName()||"本级";
+  if(ms.key==="npc")return "全国人民议会办公厅";
+  if(ms.key==="plenum")return "中央委员会办公厅";
+  if(ms.key==="cppcc")return (tier==="state"?"全国":geo)+"协商会议秘书处";
+  if(ms.key==="parlia")return geo+"人民议会办公厅";
+  if(tier==="state")return "政务院办公厅";
+  if(tier==="nation")return ((G.ministry&&G.ministry.n)||"部")+"办公厅";
+  if(tier==="town")return geo+"党政办公室";
+  if(ms.key==="exec"||ms.key==="report")return geo+"政府办公室";
+  return geo+"党委办公室";
+}
+function meetDocRecorder(){
+  var tier=ROLES[G.rank].tier;
+  var cands=((G.npc&&G.npc.staff)||[]).concat((G.npc&&G.npc.peers)||[]);
+  for(var i=0;i<cands.length;i++){
+    var n=findNpc(cands[i]&&cands[i].wid);
+    if(n&&n.alive!==false&&n.status==="active"&&n.tier===tier)return n.name+"（"+n.title+"）";
+  }
+  return "办公室文秘";
+}
+/* 一条议题的历史条目：标题、议题说明、表决票数与方案、会上的动作。
+   meetingNext / closeMeeting / meetActDefer 三处都从这里落，散会后的纪要才读得到。 */
+function meetHistoryItem(ms){
+  var ag=ms.agendas[ms.idx]||{};
+  var v=ms.lastVote;
+  var o=(v&&ag.options&&ag.options[v.optIdx])||null;
+  return {t:ag.t||"",aid:ag.id||"",topic:ag.topic||"",
+    point:ag.d||"",subj:ag.subjectName||"",
+    opt:o?o.t:"",optD:o?o.d:"",
+    vote:v?{optIdx:v.optIdx,sup:v.sup,opp:v.opp,abs:v.abs,gone:v.gone,rec:v.rec,pass:!!v.pass,
+      margin:v.margin,need:v.need,barLabel:v.barLabel||"",body:v.body,present:v.present}:null,
+    deferred:!v,amended:!!ms.amended,traded:!!ms.traded,shifted:!!ms.shifted,
+    act:ms.lastAct?JSON.parse(JSON.stringify(ms.lastAct)):null};
+}
+function meetDocDecisions(items,decide){
+  if(!decide)return [];
+  var out=[];
+  (items||[]).forEach(function(it){
+    if(it.deferred){out.push("对《"+it.t+"》暂缓表决，提请下次会议再议。");return;}
+    if(!it.vote)return;
+    if(it.vote.pass)out.push("同意《"+it.t+"》，按「"+(it.opt||"方案")+"」的意见组织实施。");
+    else out.push("《"+it.t+"》未获通过，该方案暂不实施，会后继续研究论证。");
+  });
+  if(!out.length)out.push("本次会议未形成决议事项。");
+  return out;
+}
+function meetDocWork(decide,passed){
+  if(!decide)return "本次会议不作决议；会上提出的意见建议，由本级机关整理后按程序转有关方面参考。";
+  if(!passed)return "本次会议无通过事项。已否决或暂缓的议题按程序另行研究，办公室负责整理归档。";
+  return "会议决定事项按分工交有关部门办理，办理情况在下次会议或书面反馈；办公室负责跟踪督办。";
+}
+function meetDocFor(ms){
+  if(!ms)return null;
+  var ay=absYear(), m=fin(G.month,1);
+  var tier=ROLES[G.rank].tier;
+  var hist=(ms.history||[]).slice();
+  var roll=(ms.roll&&ms.roll.length)?ms.roll:(ms.attendees||[]);
+  var here={};(ms.attendees||[]).forEach(function(id){here[id]=1;});
+  var att=[G.pcName+"（"+titleOf(G.rank)+"）"];
+  (ms.attendees||[]).forEach(function(id){
+    var n=findNpc(id);if(n)att.push(n.name+"（"+n.title+"）");
+  });
+  var abs=[];
+  roll.forEach(function(id){
+    if(here[id])return;
+    var n=findNpc(id);abs.push(n?n.name+"（"+n.title+"）":"（姓名不详）");
+  });
+  var host="";
+  if(ms.def&&ms.def.hostTag==="self")host=G.pcName+"（"+titleOf(G.rank)+"）";
+  else if(ms.hostId){var hn=findNpc(ms.hostId);if(hn)host=hn.name+"（"+hn.title+"）";}
+  if(!host)host=G.pcName+"（"+titleOf(G.rank)+"）";
+  var decide=meetDecides(ms);
+  var items=hist.map(function(h){
+    var v=h.vote||null;
+    return {t:h.t||"",aid:h.aid||"",point:h.point||"",subj:h.subj||"",
+      opt:h.opt||"",optD:h.optD||"",deferred:!!h.deferred,
+      vote:v?{sup:fin(v.sup,0),opp:fin(v.opp,0),abs:fin(v.abs,0),rec:fin(v.rec,0),gone:fin(v.gone,0),
+        pass:!!v.pass,margin:fin(v.margin,0),need:fin(v.need,0),barLabel:v.barLabel||"",
+        body:fin(v.body,0),present:fin(v.present,0)}:null,
+      amended:!!h.amended,traded:!!h.traded,shifted:!!h.shifted,act:h.act||null};
+  });
+  var passed=items.filter(function(x){return x.vote&&x.vote.pass;}).length;
+  var failed=items.filter(function(x){return x.vote&&!x.vote.pass;}).length;
+  var deferredN=items.filter(function(x){return x.deferred;}).length;
+  var org=meetDocOrg(ms);
+  return {id:"m"+ay+"-"+m+"-"+((((G.seed>>>0)+ay*31+m*7)%899)+101),
+    ay:ay,y:G.year,m:m,date:ay+"年"+m+"月",
+    no:"会纪〔"+ay+"〕第 "+(((G.seed>>>0)+ay*53+m*17)%89+11)+" 号",
+    title:meetDocTitle(ms.name),name:ms.name,org:org,place:ms.place||"",
+    host:host,recorder:meetDocRecorder(),
+    body:fin(ms.body,att.length),present:(ms.attendees||[]).length+1,
+    att:att,abs:abs,items:items,decide:decide,
+    passed:passed,failed:failed,deferredN:deferredN,
+    decisions:meetDocDecisions(items,decide),
+    work:meetDocWork(decide,passed),
+    sign:{org:org,date:ay+"年"+m+"月"}};
+}
+function meetDocArchive(ms){
+  if(!G||!ms||!ms.history||!ms.history.length)return null;
+  var d=meetDocFor(ms);
+  if(!G.meetDocs||!Array.isArray(G.meetDocs))G.meetDocs=[];
+  G.meetDocs.push(d);
+  while(G.meetDocs.length>MEETDOC_MAX)G.meetDocs.shift();
+  return d;
+}
+function mtdCell(k,v,full){
+  return '<div class="mtd-cell'+(full?" full":"")+'"><div class="mtd-k">'+esc(k)+'</div><div class="mtd-v">'+esc(v||"—")+'</div></div>';
+}
+function meetDocHtml(doc){
+  if(!doc)return "";
+  var list=(G&&Array.isArray(G.meetDocs))?G.meetDocs:[];
+  var idx=-1;list.forEach(function(x,i){if(x.id===doc.id)idx=i;});
+  var nav=(idx>=0&&list.length>1)
+    ?('<button class="icon-btn" onclick="meetDocStep(-1)">上一份</button><button class="icon-btn" onclick="meetDocStep(1)">下一份</button>')
+    :"";
+  var cells=mtdCell("会议时间",doc.date)+mtdCell("会议地点",doc.place||"—")
+    +mtdCell("主持人",doc.host||"—")+mtdCell("记录人",doc.recorder||"—")
+    +mtdCell("应到 / 实到",doc.body+" 人 / "+doc.present+" 人")
+    +mtdCell("缺席",doc.abs.length?doc.abs.join("、"):"无")
+    +mtdCell("出席人员",doc.att.join("、")||"—",true);
+  var CN="一二三四五六七八九十";
+  var itemsHtml=(doc.items||[]).map(function(it,i){
+    var num=(CN[i]||String(i+1))+"、";
+    var v=it.vote;
+    var vh="";
+    if(it.deferred){
+      vh='<div class="mtd-vote"><span class="mtd-wait">暂缓表决</span>　本议题本次会议未作表决'
+        +(doc.decide?"，按程序另行研究。":"。")+'</div>';
+    }else if(v){
+      vh='<div class="mtd-vote">表决：赞成 '+v.sup+' · 反对 '+v.opp+' · 弃权 '+v.abs
+        +(v.rec?' · 回避 '+v.rec:'')+(v.gone?' · 未到 '+v.gone:'')
+        +'　｜　门槛 '+v.need+' 票（'+esc(v.barLabel||"应到过半")+'）'
+        +'　｜　<span class="'+(v.pass?"mtd-pass":"mtd-fail")+'">'+(v.pass?"通过":"未通过")+'</span></div>'
+        +'<div class="mtd-vote">表决方案：'+(it.opt?('「'+esc(it.opt)+'」'+(it.optD?('——'+esc(it.optD)):'')):'（未记）')+'</div>';
+    }
+    var acts=[];
+    if(it.amended)acts.push("会上作了妥协修改");
+    if(it.traded)acts.push("会下交换了支持");
+    if(it.shifted)acts.push("报请集体决策");
+    if(it.act&&it.act.kind==="defer")acts.push("由主持人按下暂缓");
+    var actLine=acts.length?'<div class="mtd-vote">会议过程：'+esc(acts.join("；"))+'</div>':"";
+    return '<div class="mtd-item"><div class="mtd-h"><i>'+num+'</i>'+esc(it.t)+'</div>'
+      +(it.subj?'<div class="mtd-p">涉及人员：'+esc(it.subj)+'</div>':"")
+      +(it.point?'<div class="mtd-p">议题说明：'+esc(it.point)+'</div>':"")
+      +vh+actLine+'</div>';
+  }).join("");
+  var decHtml=doc.decide
+    ?('<div class="mtd-sec">会议决议</div>'+doc.decisions.map(function(s){return '<div class="mtd-dec">'+esc(s)+'</div>';}).join(""))
+    :('<div class="mtd-sec">会议意见</div><div class="mtd-note">本次会议为'+esc(doc.name)+'，不作决议；会上提出的意见建议，由本级机关整理后按程序办理。</div>');
+  return '<div class="overlay"><div class="modal mtd-modal">'
+    +'<div class="card-h"><h2>会议纪要</h2><span class="right" style="display:flex;gap:6px;align-items:center;">'+nav
+    +'<button class="icon-btn" onclick="closeMeetDoc()">关闭</button></span></div>'
+    +'<div class="card-b"><div class="mtdoc"><div class="mtd-paper">'
+    +'<div class="mtd-red">'+esc(doc.org)+'</div>'
+    +'<div class="mtd-no">'+esc(doc.no)+'</div>'
+    +'<div class="mtd-title">'+esc(doc.title)+'</div>'
+    +'<div class="mtd-grid">'+cells+'</div>'
+    +'<div class="mtd-sec">议题与表决</div>'+itemsHtml
+    +decHtml
+    +'<div class="mtd-sec">落实要求</div><div class="mtd-note">'+esc(doc.work)+'</div>'
+    +'<div class="mtd-sign">'+esc("记录人："+doc.recorder)+'　'+esc(doc.sign.org)+'　'+esc(doc.sign.date)
+    +'<span class="mtd-stamp">办公室</span></div>'
+    +'</div></div></div></div></div>';
+}
+var _meetDoc=null;
+function openMeetDoc(id){
+  if(id==="__live"&&G&&G.meetState){_meetDoc=meetDocFor(G.meetState);render();return true;}
+  var list=(G&&Array.isArray(G.meetDocs))?G.meetDocs:[];
+  var d=null;
+  if(id!==undefined&&id!==null&&id!=="__live"){
+    list.some(function(x){if(x.id===id){d=x;return true;}return false;});
+  }
+  if(!d&&list.length)d=list[list.length-1];
+  if(!d)return false;
+  _meetDoc=d;render();return true;
+}
+function closeMeetDoc(){_meetDoc=null;render();}
+function meetDocStep(delta){
+  if(!_meetDoc)return;
+  var list=(G&&Array.isArray(G.meetDocs))?G.meetDocs:[];
+  var i=-1;list.forEach(function(x,ix){if(x.id===_meetDoc.id)i=ix;});
+  if(i<0){toast("这一份还没落档，散会后可翻看往期");return;}
+  var j=i+delta;
+  if(j<0){toast("已经是最早一份纪要了");return;}
+  if(j>=list.length){toast("已经是最新一份纪要了");return;}
+  _meetDoc=list[j];render();
+}
+(function(){
+  var H=window.HX=window.HX||{};
+  H.meetdoc={docFor:meetDocFor,html:meetDocHtml,title:meetDocTitle,org:meetDocOrg,
+    archive:meetDocArchive,open:openMeetDoc,close:closeMeetDoc,step:meetDocStep,
+    get:function(){return _meetDoc;}};
 })();
 
 </script>
