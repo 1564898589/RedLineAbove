@@ -4237,6 +4237,65 @@ body.nav-min .main.has-nav > .navbar .nb .badge{
 .screen-top .st-t{font-family:var(--serif); font-size:16.5px; letter-spacing:1.6px; color:#F2F6FA;}
 .screen-top .st-s{color:#8DA4BC;}
 
+/* ---------- 主屏工作区：日程 / 行动 / 右栏（0.28.1） ---------- */
+.sched-pg{height:4px; border-radius:2px; background:var(--paper-3); overflow:hidden; margin:0 0 14px;
+  box-shadow:inset 0 0 0 1px var(--line);}
+.sched-pg i{display:block; height:100%; border-radius:2px; background:var(--brand); transition:width .3s ease;}
+.sched-grid{gap:7px;}
+.sched-week{grid-template-columns:42px repeat(3,1fr); gap:7px; align-items:center;}
+.sched-week .sw-n{font-size:11.5px; font-weight:600; color:var(--ink-2); letter-spacing:.5px;}
+.sched-cell{
+  position:relative; min-height:54px; padding:7px 10px 8px; border-radius:10px;
+  display:flex; flex-direction:column; justify-content:center;
+  background:var(--paper-2); border:1px solid var(--line);
+  transition:border-color .15s ease, background .15s ease;
+}
+.sched-cell .sc-part{font-size:10.5px; letter-spacing:1.2px; color:var(--ink-3); line-height:1.2;}
+.sched-cell .sc-act{font-size:13px; font-weight:600; margin-top:3px; min-height:0; line-height:1.35; color:var(--navy);}
+.sched-cell .sc-act.empty{font-weight:400; color:var(--ink-3); border:0; background:transparent; padding:0; margin-top:3px; border-radius:0;}
+.sched-cell .sc-act.hint{color:var(--brand); font-weight:600;}
+.sched-cell.done, .sched-cell.p2.done{background:var(--paper-3); border-color:var(--line);}
+.sched-cell.done .sc-act{color:var(--ink-2); font-weight:500;}
+.sched-cell.done .sc-part::after{content:"· 已毕"; color:var(--ink-3); letter-spacing:.5px;}
+.sched-cell.p2{background:var(--paper-2);}
+.sched-cell.now, .sched-cell.p2.now{
+  background:var(--brand-soft); border-color:#9DBBD4;
+  box-shadow:0 0 0 3px rgba(30,90,138,.08);
+}
+.sched-cell.now .sc-part{color:var(--brand); font-weight:600;}
+.sched-cell.now::before{content:""; position:absolute; left:10px; right:10px; top:-1px; height:2px;
+  border-radius:0 0 2px 2px; background:var(--brand);}
+.sched-tip{margin-top:12px; color:var(--ink-3); font-size:11.5px;}
+
+.action-grid{gap:12px; grid-template-columns:repeat(auto-fill,minmax(200px,1fr));}
+.act{padding:13px 15px; padding-right:30px; border:1px solid var(--line); border-radius:var(--r);
+  background:#FDFCF8; transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;}
+.act:hover{border-color:#9DBBD4; background:#FFFFFF;}
+.act:disabled{background:var(--paper-3);}
+.act .at{font-size:14.5px; letter-spacing:.2px; gap:8px;}
+.act .at svg{width:16px; height:16px;}
+.act .ad{font-size:12px; color:var(--ink-2); line-height:1.55; margin:5px 0 8px;}
+.act .ae{font-size:11px; color:#8A6A2A; font-weight:600;}
+.act .slot{width:3px;}
+.act .act-q{background:#FFFFFF;}
+
+/* 右栏：收起入口做轻，不再占一整条 */
+@media (min-width:768px){
+  .side{max-height:calc(100vh - var(--tb-h) - 30px); top:calc(var(--tb-h) + 16px); padding-right:4px;}
+  .btn.ghost.side-close{
+    justify-content:flex-end; height:20px; padding:0 3px; margin-bottom:-6px;
+    background:transparent; border:0; box-shadow:none; color:var(--ink-3);
+    font-size:11px; font-weight:500; letter-spacing:.3px;
+  }
+  .btn.ghost.side-close:hover{background:transparent; color:var(--brand);}
+}
+.stat-radar svg{max-width:100%; height:auto;}
+.energy-top{font-size:12px; color:var(--ink-2);}
+.energy-top b{font-variant-numeric:tabular-nums; color:var(--ink);}
+.stat-list{gap:8px 16px;}
+.stat .st{font-size:12px;}
+.stat .st b{font-variant-numeric:tabular-nums;}
+
 @media (prefers-reduced-motion:reduce){
   .nb, .icon-btn, .tb-chip, .nav-toggle, .act, .btn, .card{transition:none !important;}
 }
@@ -44451,11 +44510,25 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.28.0";
+var GAME_VERSION="0.28.1";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.28.1",date:"2026-12-20",name:"案头重排：日程与手头的事一屏看全",
+   lead:"日程卡十二个空格子以前套着空态框、占掉半屏，手头能做的事被挤到下一屏。这版把十二段压成四行紧凑槽位，顶上加了月进度线，当前时段用靛蓝标出来；右栏的「收起近况」也从一条空按钮收成右上角一行小字。",
+   groups:[
+    {kind:"fix",items:[
+      "本月日程的空格子不再套一层虚线大框，格子矮了一半，日程与手头要办的事能同屏看到。"
+    ]},
+    {kind:"new",items:[
+      "日程卡头写明本月已排几段，卡内多了一条月进度线；走过的时段标「已毕」，当前时段整格高亮并带顶线。"
+    ]},
+    {kind:"tune",items:[
+      "右栏「收起近况」改成右上角一行小字，不再占一整条；行动卡片的边框、说明文字与精力提示统一。",
+      "次级文字加深一档，小字在暖灰底上更好认。"
+    ]}
+   ]},
   {v:"0.28.0",date:"2026-12-20",name:"界面重构第一批：国家工作台",
    lead:"主屏换了骨架：顶部不再是一排十九个功能格子，而是一条国家条；导航收进左侧，可收成只剩图标的一列；中间是手头的事，右边仍是近况与案头。配色从冷灰转回暖灰纸面，重点色只留给该提醒的地方。功能入口一个没少，只是换了摆法。",
    groups:[
@@ -47753,9 +47826,11 @@ function closeScreen(){G.screen=null;G.flow=null;save();render();}
 
 /* ---------- 日程 ---------- */
 function schedCardHtml(){
+  var curN=Math.max(0,Math.min(12,G.sched.cur||0));
   var h='<div class="card"><div class="card-h"><h2>本月日程</h2>'
-    +'<span class="tagline">'+esc(tierNameOf(ROLES[G.rank].tier))+' · '+absYear()+'年'+G.month+'月</span></div>'
-    +'<div class="card-b"><div class="sched-grid">';
+    +'<span class="tagline">'+esc(tierNameOf(ROLES[G.rank].tier))+' · '+absYear()+'年'+G.month+'月 · 已排 '+curN+'/12 段</span></div>'
+    +'<div class="card-b"><div class="sched-pg" title="本月已排 '+curN+' / 12 段"><i style="width:'+Math.round(curN/12*100)+'%"></i></div>'
+    +'<div class="sched-grid">';
   for(var w=0;w<4;w++){
     var wDone=(G.sched.cur>=(w+1)*3);
     h+='<div class="sched-week'+(wDone?" past":"")+'">'
