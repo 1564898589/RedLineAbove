@@ -135,10 +135,8 @@
       }
     } catch (e2) {}
 
-    var potential = 0.20 * e.nat + 0.16 * e.loc + 0.12 * e.agri + 0.18 * e.ind + 0.20 * e.sci + 0.08 * e.biz + 0.06 * e.cult;
-    potential -= Math.min(8, constraints.length * 2);
-    potential = clamp(rnd(potential), 15, 95);
-    var grade = potential >= 78 ? "优势突出" : (potential >= 66 ? "潜力较好" : (potential >= 54 ? "中规中矩" : "禀赋受限"));
+    var potential = calcPotential(e, constraints);
+    var grade = gradeOf(potential);
     var pf = {
       k: k, n: pv.name, trait: trait, traitLabel: pv.traitLabel || trait,
       terrain: terr, terrainLabel: pv.terrainLabel || terr, coastal: !!pv.coastal,
@@ -146,9 +144,38 @@
       citiesN: ncity, res: res, endow: e, potential: potential, grade: grade,
       path: PATH[trait] || PATH.logi, constraints: constraints
     };
+    try { applyOverlay(k, pf); } catch (eO) {}
     _cache[k] = pf;
     return pf;
   }
+
+  function calcPotential(e, constraints) {
+    var p = 0.20 * e.nat + 0.16 * e.loc + 0.12 * e.agri + 0.18 * e.ind + 0.20 * e.sci + 0.08 * e.biz + 0.06 * e.cult;
+    p -= Math.min(8, constraints.length * 2);
+    return clamp(rnd(p), 15, 95);
+  }
+  function gradeOf(p) { return p >= 78 ? "优势突出" : (p >= 66 ? "潜力较好" : (p >= 54 ? "中规中矩" : "禀赋受限")); }
+
+  /* 动态事件叠加：永久禀赋增减 + 进行中的短板；不改动底表，清缓存即回原始口径 */
+  function applyOverlay(k, pf) {
+    var G = (typeof root !== "undefined" && root.G) || null;
+    var st = G && G.regEv && G.regEv.byProv && G.regEv.byProv[k];
+    if (!st) return;
+    var changed = false;
+    if (st.perm) {
+      ORDER.forEach(function (d) { if (st.perm[d]) { pf.endow[d] = clamp(pf.endow[d] + st.perm[d], 12, 96); changed = true; } });
+    }
+    var ay = absYear(G);
+    (st.active || []).forEach(function (ev) {
+      if (!ev || ev.until < ay) return;
+      if (ev.cons && !pf.constraints.some(function (c) { return c.k === ev.cons.k; })) { pf.constraints.push(ev.cons); changed = true; }
+    });
+    if (changed) {
+      pf.potential = calcPotential(pf.endow, pf.constraints);
+      pf.grade = gradeOf(pf.potential);
+    }
+  }
+  function invalidate() { _cache = {}; _provCache = null; }
 
   function all() {
     if (_provCache) return _provCache;
@@ -201,7 +228,16 @@
     if (l && l.revenue > 0 && l.expenditure > 0) {
       rate *= clamp(0.8 + 0.3 * (l.revenue / l.expenditure - 0.7), 0.75, 1.15);
     }
-    return clamp(rate, 0, 0.028);
+    try {
+      var G = (typeof root !== "undefined" && root.G) || null;
+      var st = G && G.regEv && G.regEv.byProv && G.regEv.byProv[k];
+      if (st) {
+        var ay = absYear(G), add = 0;
+        (st.active || []).forEach(function (ev) { if (ev && ev.until >= ay) add += (+ev.mod || 0); });
+        rate += add;
+      }
+    } catch (eM) {}
+    return clamp(rate, 0, 0.03);
   }
   /* 当前发展水平：从省域行 GDP/人口 与全国均值比，纯动态、不写回 */
   function currentOf(k) {
@@ -301,6 +337,7 @@
       + '<div class="cell"><div class="k">陆域面积</div><div class="v">' + esc(Math.round(pf.areaKm2) + " 平方公里") + '</div></div>'
       + '<div class="cell"><div class="k">沿海</div><div class="v">' + esc(pf.coastal ? "沿海省份" : "内陆省份") + '</div></div>'
       + '</div>'
+      + (((typeof window !== "undefined") && window.HX && HX.regEv && HX.regEv.panelHtml) ? (function () { try { return HX.regEv.panelHtml(k); } catch (eEv) { return ""; } })() : "")
       + '<p class="rg-note">' + (rate > 0 ? ('资源禀赋不直接当 GDP 加成：它先落到相关产业与在营企业上，再按企业与财政的转化能力折算，全省每年自然增速约 <b>' + (Math.round(rate * 10000) / 100) + '%</b>，并随企业结构与财况浮动。') : '缺少可转化的工矿与农业资源，经济增长主要靠后天产业与投资。') + '</p>';
   }
 
@@ -321,6 +358,6 @@
   HX.region = {
     v: 1, ORDER: ORDER, DIMN: DIMN, profile: profile, all: all, rankOf: rankOf,
     baseGrowth: baseGrowth, growthRate: growthRate, currentOf: currentOf, gapText: gapText,
-    projBias: projBias, panelHtml: panelHtml, selfTest: selfTest
+    projBias: projBias, panelHtml: panelHtml, selfTest: selfTest, invalidate: invalidate
   };
 })(typeof window !== "undefined" ? window : this);
