@@ -45661,11 +45661,25 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.48.0";
+var GAME_VERSION="0.49.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.49.0",date:"2026-12-20",name:"回声四则：迟来的平反、多年后的重逢、没兑现的旧诺、一封普通人的来信",
+   lead:"四种故事各自跨年生长：老案复查有了结论，一年后还会有人把布包送到你手上；说好再聚的那顿饭，两年后成行，或者只剩一张讣告；笔记本里翻出的旧诺，到期会回来问一次，托人带话之后还有一场迟到的践诺；一封写在作业本背面的来信，会带着第二封信和多年后的村史室一起回来。处理方式不同，回来的句子和去的地方也不同。",
+   groups:[
+    {kind:"new",items:[
+      "迟来的平反：复查结论落地一年后还有回响——归档旧案卷宗、在会上不点名讲一次，或收进抽屉，各有不同的信与纪事。",
+      "多年后的重逢：约好再聚的那顿饭拖了两年；人还在，是旧照片与老街小馆；人不在了，换成讣告、送还照片和另一套选择。",
+      "没法兑现的旧诺：到期会从笔记本里翻出来回响一次；选择托人带话，两年后还有一场迟到的践诺，补办或致歉都能把这份亏欠了结。",
+      "一封普通人的来信：作业本背面的校舍来信，一年后等来第二封（房梁、新窗或一纸“已答复”），多年后再回到村史室，见到那个考上师范的孩子。"
+    ]},
+    {kind:"fix",items:[
+      "补上几处事件里没有替换成真名的人名与地名，弹窗不再出现字面占位。",
+      "旧诺到期只回响一次，避免多段旧诺在同一年反复弹窗。"
+    ]}
+   ]},
   {v:"0.48.0",date:"2026-12-20",name:"函与复函：平行机关之间的商洽往来，发出去的信有回音",
    lead:"召集部门会商的时候，如果手上有跨分口的在办件，就当场拟一份《商洽函》发往上一级对口部门，把事项来由、涉及职责和商请事项写清楚，一个月只发一件。次月月初对方机关复函，按真实的同僚评价、信任与政绩定「同意 / 部分同意 / 不同意」，同意则那件批办件的推进支持真的加一格，复函原文（含来函事项与复函意见）落在同一份档案里。近况栏「往来函」随时回看，按件前后翻，旧存档自动补空表。",
    groups:[
@@ -98129,7 +98143,7 @@ var HX_GD = (function () {
       var p = (c.st.promises || []).filter(function (x) { return x.id === (it && it.promiseId) && !x.done; })[0];
       if (!p) return false; it._p = p; return true;
     },
-    bind: function (c, it) { return { NAME: (it._p && it._p.who) || "故人", PROMISE: (it._p && it._p.text) || "答应过的事", DUE: String((it._p && it._p.dueY) || S.absY()) }; },
+    bind: function (c, it) { return { NAME: (it._p && it._p.who) || "答应过的人", PROMISE: (it._p && it._p.text) || "答应过的事", DUE: String((it._p && it._p.dueY) || S.absY()) }; },
     text: "整理旧笔记本时，翻出一行字：{PROMISE}。落款的日子是{DUE}年。\n说这话的时候，你大概以为来日方长。后来调任、开会、应付检查，这句话被压在了文件底下。\n{NAME}没有来催过。是没放在心上，还是知道催也没用？你一时不敢确定。",
     choices: [
       { t: "现在就打电话，把这件事补上", d: "迟了几年，总比一直不办强。", fx: { trust: 2, family: 1 },
@@ -98137,10 +98151,27 @@ var HX_GD = (function () {
       { t: "先问问对方现在还需要什么", d: "别拿自己以为的好去还愿。", fx: { family: 2, trust: 2 },
         v9: { chron: { cat: "承诺", title: "问明所需", text: "为旧诺“{PROMISE}”先问{NAME}如今所需。", tags: ["承诺", "体面"], ch: 9 }, promiseDone: true, mem: { k: "尊重", t: "你没有自作主张，先问了他们真正想要什么。", w: 3 } } },
       { t: "托人带句话，这笔人情记着", d: "眼下实在抽不开身。", fx: { integrity: -1 },
-        v9: { chron: { cat: "承诺", title: "话未落地", text: "旧诺“{PROMISE}”仍未兑现，只托人带话。", tags: ["承诺", "遗憾"], ch: 9 }, regret: { text: "答应{NAME}的事，到最后还是只停在一句话上。", w: 3, tag: "promise" }, mem: { k: "空诺", t: "那句承诺又往后推了一次。", w: -3 } } }
+        v9: { chron: { cat: "承诺", title: "话未落地", text: "旧诺“{PROMISE}”仍未兑现，只托人带话。", tags: ["承诺", "遗憾"], ch: 9 }, regret: { text: "答应{NAME}的事，到最后还是只停在一句话上。", w: 3, tag: "promise" }, mem: { k: "空诺", t: "那句承诺又往后推了一次。", w: -3 }, schedule: { pid: "v9-promise-late", after: 24, meta: { who: "{NAME}", promise: "{PROMISE}" } } } }
     ]
   });
 
+  def({
+    id: "v9-promise-late", cat: "人物关系", theme: "reunion", title: "那句一直没兑现的话",
+    kicker: "旧诺 · 后来", once: true, cooldown: 0, priority: 5, scheduledOnly: true,
+    when: function () { return true; },
+    bind: function (c, it) {
+      return { NAME: (it && it.who) || "答应过的人", PROMISE: (it && it.promise) || "答应过的事" };
+    },
+    text: "又过了一两年，那句“{PROMISE}”还是没有下文。\n{NAME}那边再没托人来问，你也一次次把这件事往后放。\n直到一次路过{HOME}，你在车上忽然想起，才发现连从哪儿补起都说不清。\n手机里存着{NAME}的号码，拨到一半，又挂了。",
+    choices: [
+      { t: "现在就去把这件事办到底，办成什么样都给个回话", d: "晚了几年，也比永远不办好。", fx: { integrity: 2, trust: 2 },
+        v9: { chron: { cat: "承诺", title: "迟到的补办", text: "多年后补办旧诺“{PROMISE}”并回话给{NAME}。", tags: ["承诺", "补办"], ch: 9 }, ledger: { type: "promise", title: "迟到践诺", text: "补办旧诺“{PROMISE}”并向{NAME}回话。", tags: ["承诺"], status: "resolved" }, promiseDone: true, regretDone: "promise", mem: { k: "迟到", t: "那句拖了多年的承诺，最后还是补上了。", w: 3 } } },
+      { t: "写一封信，把没办成的缘由和歉意说清楚", d: "办不成，也要让人知道你没忘。", fx: { integrity: 2, trust: 1 },
+        v9: { chron: { cat: "承诺", title: "致歉信", text: "就未能兑现的旧诺“{PROMISE}”写信向{NAME}致歉。", tags: ["承诺", "致歉"], ch: 9 }, ledger: { type: "promise", title: "旧诺致歉", text: "为“{PROMISE}”向{NAME}写信说明并致歉。", tags: ["承诺", "致歉"], status: "closed" }, promiseDone: true, regretDone: "promise", mem: { k: "说明", t: "你把没办成的原因写清楚，寄了过去。", w: 2 } } },
+      { t: "这段事就到这里，不再提", d: "提起只会让两边都难堪。", fx: { reputation: 1 },
+        v9: { chron: { cat: "承诺", title: "不再提", text: "旧诺“{PROMISE}”最终没有兑现，也不再向{NAME}提起。", tags: ["承诺", "空诺"], ch: 9 }, regret: { text: "答应{NAME}的“{PROMISE}”，到最后也没有个说法。", w: 4, tag: "promise" } } }
+    ]
+  });
   /* ============ 二、忏悔与道德抉择 ============ */
   def({
     id: "v9-confess-letters", cat: "忏悔抉择", theme: "night", title: "那些没有寄出的信",
@@ -98173,9 +98204,9 @@ var HX_GD = (function () {
     text: "几个月后，有了回音。\n{NAME}托人带话来。当年的事，有人记得，也有人不愿再提。\n翻旧账从来不是把纸面翻过来那么简单——它要动到活人的日子，也要动到你自己当年签下的字。\n夜里你把调查材料又看了一遍，在最后一页空白处，写下了自己的名字。",
     choices: [
       { t: "把结果向当事人当面说清楚", d: "对错都要有个交代。", fx: { integrity: 3, trust: 2 },
-        v9: { chron: { cat: "忏悔", title: "当面交代", text: "旧案有了结果，向{NAME}当面说明。", tags: ["忏悔", "交代"], ch: 7 }, mem: { k: "交代", t: "你亲自去说明了旧案的处理结果。", w: 3 }, ledger: { type: "confession", title: "旧案交代", text: "向当事方说明了旧案处理结果。", tags: ["忏悔", "交代"], status: "resolved" }, arc: { id: "justice", step: 2, flags: { face: true } }, regretDone: "letters" } },
+        v9: { chron: { cat: "忏悔", title: "当面交代", text: "旧案有了结果，向{NAME}当面说明。", tags: ["忏悔", "交代"], ch: 7 }, mem: { k: "交代", t: "你亲自去说明了旧案的处理结果。", w: 3 }, ledger: { type: "confession", title: "旧案交代", text: "向当事方说明了旧案处理结果。", tags: ["忏悔", "交代"], status: "resolved" }, arc: { id: "confess_letters", step: 2, flags: { face: true } }, regretDone: "letters" } },
       { t: "按程序公开结果，接受评议", d: "让制度来收尾，而不是靠个人情面。", fx: { reputation: 2, integrity: 2 },
-        v9: { chron: { cat: "忏悔", title: "公开结果", text: "将旧案结果按程序公开，接受评议。", tags: ["忏悔", "公开"], ch: 7 }, ledger: { type: "confession", title: "旧案公开", text: "旧案处理结果按程序公开。", tags: ["忏悔", "公开"], status: "resolved" }, arc: { id: "justice", step: 2, flags: { public: true } }, regretDone: "letters" } },
+        v9: { chron: { cat: "忏悔", title: "公开结果", text: "将旧案结果按程序公开，接受评议。", tags: ["忏悔", "公开"], ch: 7 }, ledger: { type: "confession", title: "旧案公开", text: "旧案处理结果按程序公开。", tags: ["忏悔", "公开"], status: "resolved" }, arc: { id: "confess_letters", step: 2, flags: { public: true } }, regretDone: "letters" } },
       { t: "此事到此为止，不必再翻", d: "能做的已经做了，再多说只会伤人。", fx: { trust: -1 },
         v9: { chron: { cat: "忏悔", title: "止于此处", text: "旧案后续未再公开，止于内部。", tags: ["忏悔", "未尽"], ch: 7 }, regret: { text: "旧案虽有回音，却没能给所有人一个明白。", w: 3, tag: "letters" } } }
     ]
@@ -98228,6 +98259,10 @@ var HX_GD = (function () {
     id: "v9-confess-friend", cat: "忏悔抉择", theme: "office", title: "夹在中间的那份材料",
     kicker: "派系 · 故人", cooldown: 48, weight: 1.5,
     when: function (c) { return c.close.length > 0 && years(c) >= 2; },
+    bind: function (c) {
+      var x = c.close.filter(function (y) { return y.role === "同僚" || y.role === "对手"; })[0] || c.close[0];
+      if (!x) return null; return { NPC_ID: x.n.id, NAME: x.n.name, ROLE: x.role };
+    },
     text: "一份关于{NAME}的匿名材料转到你桌上。内容有真有假，但足够让他停职配合调查一段时间。\n你知道他背后那些人一直盯着他的位子，也知道这时候把材料压下来，将来查起来你也脱不了干系。\n桌上电话响了，是{NAME}打来的。他第一句问的是：“你信吗？”",
     choices: [
       { t: "按程序办理，同时给他请一位知情律师", d: "不徇私，也不落井下石。", fx: { integrity: 3, peers: -1 },
@@ -98367,11 +98402,47 @@ var HX_GD = (function () {
     text: "在省城开会的间隙，有人在大厅里叫住了你。一回头才认出是{NAME}——头发白了些，背也有些驼，笑起来还是老样子。\n他说退休后帮着带孙子，偶尔翻起当年一起熬夜材料的照片，还念起你的名字。\n“那时候你脾气倔，我们都说你要吃亏。”他笑着说，“现在看，你还真没变。”",
     choices: [
       { t: "推掉晚上的应酬，和他吃一顿饭", d: "有些饭，错过就没有下一顿。", fx: { family: 2, trust: 2, energy: -2 },
-        v9: { chron: { cat: "故人", title: "重逢", text: "与老同事{NAME}重逢并一起吃了顿饭。", tags: ["重逢", "故人"], ch: 9 }, mem: { k: "重逢", t: "多年后重逢，你们聊起当年熬夜写材料的日子。", w: 3 }, rel: { like: 4, trust: 3 } } },
+        v9: { chron: { cat: "故人", title: "重逢", text: "与老同事{NAME}重逢并一起吃了顿饭。", tags: ["重逢", "故人"], ch: 9 }, mem: { k: "重逢", t: "多年后重逢，你们聊起当年熬夜写材料的日子。", w: 3 }, rel: { like: 4, trust: 3 }, schedule: { pid: "v9-reunion-later", after: 24, meta: { npcId: "{NPC_ID}" } } } },
       { t: "留个新号码，约好改日登门", d: "把联系续上。", fx: { peers: 1 },
-        v9: { chron: { cat: "故人", title: "续上联系", text: "与老同事{NAME}重逢，互留了联系方式。", tags: ["重逢"], ch: 9 }, mem: { k: "重逢", t: "重逢时你留了新的号码。", w: 2 }, rel: { like: 2 } } },
+        v9: { chron: { cat: "故人", title: "续上联系", text: "与老同事{NAME}重逢，互留了联系方式。", tags: ["重逢"], ch: 9 }, mem: { k: "重逢", t: "重逢时你留了新的号码。", w: 2 }, rel: { like: 2 }, schedule: { pid: "v9-reunion-later", after: 30, meta: { npcId: "{NPC_ID}" } } } },
       { t: "寒暄几句，赶下一场会", d: "时间不由自己。", fx: { achievement: 1 },
         v9: { chron: { cat: "故人", title: "匆匆一叙", text: "与老同事{NAME}在会场匆匆一叙。", tags: ["重逢", "匆忙"], ch: 9 }, mem: { k: "匆忙", t: "那次重逢只说了几句话。", w: 1 } } }
+    ]
+  });
+  def({
+    id: "v9-reunion-later", cat: "人物关系", theme: "reunion", title: "说好再聚的那顿饭",
+    kicker: "旧人 · 后来", once: true, cooldown: 0, priority: 3, scheduledOnly: true,
+    when: function () { return true; },
+    bind: function (c, it) {
+      var id = it && it.npcId;
+      var n = id && typeof findNpc === "function" ? findNpc(id) : null;
+      if (!n) return null;
+      var dead = n.alive === false;
+      var b = { NAME: n.name || "老同事", TITLE: n.title || "老同事", DEAD: dead ? 1 : 0 };
+      if (dead) {
+        b.OUT = "说好再聚的那顿饭，最后没能吃成。";
+        b.WHY = "消息是从讣告上看到的，落款写着他这一辈子待过的几个单位，最后一个是你们当年一起待过的地方。";
+        b.LINE = "你坐在车里，把那张讣告又看了一遍，抬眼看窗外，街灯一盏盏亮起来。";
+      } else {
+        b.NPC_ID = n.id;
+        b.OUT = "说好再聚的那顿饭，拖了两年才成行。";
+        b.WHY = "他挑了一家老街上的小馆子，点的还是当年加班后常吃的那几样。吃到一半，他从包里掏出一沓旧照片。";
+        b.LINE = "“那时候觉得日子长得没边。”他把照片推过来，“现在回头看，也就那么几年。”\n窗外街灯一盏盏亮起来，你们谁都没急着走。";
+      }
+      return b;
+    },
+    text: "{OUT}\n{WHY}\n{LINE}",
+    choices: [
+      { t: "把这顿饭吃到最后，把旧照片一张张看完", d: "照片里的人，有的已经不在了。", show: function (c, tok) { return !tok.DEAD; }, fx: { family: 2, trust: 2 },
+        v9: { chron: { cat: "故人", title: "老照片", text: "与{NAME}补上那顿约了两年的饭，并看完旧照片。", tags: ["重逢", "故人"], ch: 9 }, mem: { k: "那顿饭", t: "那顿拖了两年的饭，你们吃到了打烊。", w: 4 }, rel: { like: 4, trust: 3 } } },
+      { t: "承认这些年确实疏远了，往后多走动", d: "人走散了，可以再走近。", show: function (c, tok) { return !tok.DEAD; }, fx: { integrity: 2, trust: 1 },
+        v9: { chron: { cat: "故人", title: "把话说开", text: "与{NAME}承认多年疏远，约定往后常来往。", tags: ["重逢", "坦白"], ch: 9 }, mem: { k: "疏远", t: "你承认这些年是自己先走远的。", w: 3 }, rel: { like: 5, trust: 2 }, promise: { who: "{NAME}", text: "往后每年和{NAME}见一面", years: 1, tag: "friend" } } },
+      { t: "去他家里看看，把照片还给家属", d: "总得有个人把话带到。", show: function (c, tok) { return !!tok.DEAD; }, fx: { family: 2, integrity: 2 },
+        v9: { chron: { cat: "故人", title: "送还照片", text: "{NAME}去世后，把旧照片送还其家属。", tags: ["故人", "送别"], ch: 9 }, ledger: { type: "decision", title: "送还旧照片", text: "把{NAME}的旧照片送还家属。", tags: ["故人"] } } },
+      { t: "托人送一个花圈，落款写自己的名字", d: "人能做的，也就这些了。", show: function (c, tok) { return !!tok.DEAD; }, fx: { reputation: 1 },
+        v9: { chron: { cat: "故人", title: "迟到的花圈", text: "得知{NAME}去世后，托人送去花圈。", tags: ["故人", "送别"], ch: 9 }, regret: { text: "说好再聚的那顿饭没吃成，你只送到一个花圈。", w: 3, tag: "friend" } } },
+      { t: "把旧事放下，各自安好", d: "这些年，谁都在往前赶。", show: function (c, tok) { return !tok.DEAD; }, fx: { reputation: 1 },
+        v9: { chron: { cat: "故人", title: "各自安好", text: "与{NAME}的这顿饭吃完，各自回到自己的日子。", tags: ["重逢", "散场"], ch: 9 }, mem: { k: "散场", t: "那顿饭吃完，你们在街口分了手。", w: 1 } } }
     ]
   });
   def({
@@ -98427,9 +98498,9 @@ var HX_GD = (function () {
     text: "半年后，复查有了结论：{OUT}。\n{NAME}如今住在{PLACE}老城的一间平房里，屋里最显眼的是墙上发黄的先进工作者奖状。\n听说结论送达那天，他戴上老花镜，把纸从头到尾看了两遍，很久没说话。\n有人来问你的意见：后续怎么处理，要不要公开？",
     choices: [
       { t: "按政策恢复名誉，妥善安排其晚年生活", d: "该还的，一样不能少。", fx: { integrity: 4, popularity: 2 },
-        v9: { chron: { cat: "旧案", title: "平反", text: "正式纠正{NAME}的旧处分并恢复名誉。", tags: ["迟来正义", "纠正"], ch: 6 }, arc: { id: "justice", step: 2, flags: { restored: true } }, ledger: { type: "decision", title: "纠正旧处分", text: "纠正{NAME}当年错误处分并恢复名誉。", tags: ["迟来正义"], status: "resolved" }, mem: { k: "公道", t: "迟来的结论送到老人手里，他看了两遍。", w: 4 } } },
+        v9: { chron: { cat: "旧案", title: "平反", text: "正式纠正{NAME}的旧处分并恢复名誉。", tags: ["迟来正义", "纠正"], ch: 6 }, arc: { id: "justice", step: 2, flags: { restored: true } }, ledger: { type: "decision", title: "纠正旧处分", text: "纠正{NAME}当年错误处分并恢复名誉。", tags: ["迟来正义"], status: "resolved" }, mem: { k: "公道", t: "迟来的结论送到老人手里，他看了两遍。", w: 4 }, schedule: { pid: "v9-justice-late", after: 12, meta: { branch: "restored" } } } },
       { t: "纠正处分，但不公开，避免牵连当年同事", d: "给老人一个交代，也给旁人留条路。", fx: { integrity: 2, peers: 2 },
-        v9: { chron: { cat: "旧案", title: "内部纠正", text: "纠正{NAME}旧处分但未公开。", tags: ["迟来正义", "克制"], ch: 6 }, arc: { id: "justice", step: 2, flags: { quiet: true } }, ledger: { type: "decision", title: "内部纠正", text: "内部纠正旧处分，未公开相关责任。", tags: ["迟来正义"], status: "resolved" } } },
+        v9: { chron: { cat: "旧案", title: "内部纠正", text: "纠正{NAME}旧处分但未公开。", tags: ["迟来正义", "克制"], ch: 6 }, arc: { id: "justice", step: 2, flags: { quiet: true } }, ledger: { type: "decision", title: "内部纠正", text: "内部纠正旧处分，未公开相关责任。", tags: ["迟来正义"], status: "resolved" }, schedule: { pid: "v9-justice-late", after: 12, meta: { branch: "quiet" } } } },
       { t: "只让信访办回一封信，案子不再重提", d: "到此为止，别再翻起浪来。", fx: { reputation: 1, integrity: -3 },
         v9: { chron: { cat: "旧案", title: "一封信的结尾", text: "复查结论未落实，仅由信访办回信了结。", tags: ["迟来正义", "未尽"], ch: 6 }, arc: { id: "justice", step: 2, flags: { done_min: true } }, regret: { text: "{NAME}等了多年的公道，最后只等到一封格式回信。", w: 5, tag: "justice" } } }
     ]
@@ -98440,6 +98511,7 @@ var HX_GD = (function () {
     when: function (c) {
       var a = c.st.arcs.justice; return a && a.step === 1 && a.flags && a.flags.refuse && years(c) >= 5;
     },
+    bind: function (c) { return { NAME: "老秦", PLACE: c.G.home || "原籍" }; },
     text: "又过了几年，信访办转来消息：{NAME}已在去年冬天病逝。\n他留下的遗物里有一只铁皮盒，装着当年写的反映材料、几份申诉信，还有你回的那封劝他放下的信，被平整地压在盒底。\n他的女儿托人带了一句话：“父亲到走都没弄明白，当年到底是谁错了。”\n旧案卷宗就在档案室第三排。",
     choices: [
       { t: "现在重新立案复查，给逝者一个交代", d: "人已经不在了，可事情还在。", fx: { integrity: 4 },
@@ -98448,6 +98520,28 @@ var HX_GD = (function () {
         v9: { chron: { cat: "旧案", title: "铁皮盒", text: "将{NAME}遗物中的反映材料复印留档并归还家属。", tags: ["迟来正义", "遗物"], ch: 9 }, mem: { k: "遗物", t: "那只铁皮盒里的材料，你让人复印留了档。", w: 3 }, regretDone: "justice" } },
       { t: "事情已经过去，安抚家属即可", d: "再翻出来，大家都难做。", fx: { reputation: 1, integrity: -2 },
         v9: { chron: { cat: "旧案", title: "人去案息", text: "{NAME}去世后，旧案未再复查。", tags: ["迟来正义", "遗憾"], ch: 9 }, regret: { text: "{NAME}带着那封没有等到答复的信走了。", w: 5, tag: "justice" } } }
+    ]
+  });
+  def({
+    id: "v9-justice-late", cat: "历史特殊", theme: "memory", title: "那份结论过了一年",
+    kicker: "旧案 · 回响", once: true, cooldown: 0, priority: 4, scheduledOnly: true,
+    when: function () { return true; },
+    bind: function (c, it) {
+      var b = (it && ((it.meta && it.meta.branch) || it.branch)) || "restored";
+      it._b = b;
+      return { NAME: "老秦", PLACE: c.G.home || "原籍",
+        OUT: b === "restored"
+          ? "结论送达一年后，老秦托人捎来一个布包。里面是当年那张处分决定书的复印件，背面用钢笔写着两行字：问题查清了，我这辈子没白等。\n随信还有一句话：不必再为他做什么，只希望以后像他这样的人，能早点等到答复。\n信访办的年轻人把信放在你桌上，问：这封信要不要归档。"
+          : "结论内部纠正一年后，老秦没有再来信。托去探望的人回来说，老人身体还算硬朗，只是把那纸结论压在枕头底下，谁来都不让看。\n他说公开不公开他都明白，只是想让当年的同事知道：他不是胡说的。\n这层意思，一直没有人替他传出去。" };
+    },
+    text: "旧案了结已经一年。\n{OUT}",
+    choices: [
+      { t: "把这封信连同结论一起归进旧案卷宗，注明来信人", d: "让后来翻卷宗的人看得到这一步。", fx: { integrity: 3 },
+        v9: { chron: { cat: "旧案", title: "卷宗里的回信", text: "{NAME}的回音与纠正结论一并归入旧案卷宗。", tags: ["迟来正义", "归档"], ch: 6 }, ledger: { type: "confession", title: "旧案归档", text: "将{NAME}的回音与结论一并归档。", tags: ["迟来正义"], status: "resolved" }, regretDone: "justice" } },
+      { t: "在干部会上把这件旧案当例子讲一次，不点名", d: "让还在位的人知道，旧账是有人翻的。", fx: { integrity: 2, peers: 1 },
+        v9: { chron: { cat: "旧案", title: "会上说旧案", text: "在干部会上以不点名的方式讲起{NAME}的旧案。", tags: ["迟来正义", "告诫"], ch: 6 }, ledger: { type: "decision", title: "旧案入教材", text: "将旧案作为干部教育材料使用。", tags: ["迟来正义", "教育"] }, mem: { k: "旧案", t: "你在会上讲起那件旧案，没有点名，台下却都听懂了。", w: 3 } } },
+      { t: "把信收进抽屉，这件事到此为止", d: "人已经安顿好，再翻动没有意义。", fx: { reputation: 1 },
+        v9: { chron: { cat: "旧案", title: "收进抽屉", text: "{NAME}的回音被收进抽屉，旧案不再提起。", tags: ["迟来正义", "止步"], ch: 6 }, regret: { text: "{NAME}等到结论后捎来的那句话，你没有让它传出去。", w: 3, tag: "justice" } } }
     ]
   });
   def({
@@ -98583,6 +98677,67 @@ var HX_GD = (function () {
     ]
   });
 
+  /* —— 一个普通人的来信：一封信进系统，两三年里由寄信人自己把结果写回来 —— */
+  def({
+    id: "v9-letter-citizen", cat: "基层民生", theme: "memory", title: "一封写在作业本背面的信",
+    kicker: "来信 · 山坳", cooldown: 0, weight: 2.4,
+    when: function (c) { return years(c) >= 1 && !c.st.seen["v9-letter-citizen"]; },
+    bind: function () { return { NAME: "民办教师 周明礼", PLACE: "岭山深处的柳溪村" }; },
+    text: "收发室转来一封没有正式抬头的信，信封边角被雨洇过，里面是一页作业本纸。\n写信的是{PLACE}的{NAME}，教了二十多年书。他说学校后墙去年汛期塌了一角，孩子们挤在祠堂里上课；他往乡里跑了三趟，答复都是“再等等”。\n信末附了一张照片：十几个孩子挤在一条长凳上，黑板用砖头垫着一只脚。\n最后一行写得歪斜：我知道这不是大事，可孩子们的冬天要到了。",
+    choices: [
+      { t: "当天批给教育部门，限期核实并报方案", d: "先把最冷的那间教室保住。", fx: { integrity: 2, popularity: 2 },
+        v9: { chron: { cat: "来信", title: "批办村小校舍", text: "批办{NAME}反映的柳溪村小学校舍问题。", tags: ["来信", "校舍"], ch: 2 }, ledger: { type: "decision", title: "批办群众来信", text: "将柳溪村小学校舍问题批给教育部门限期核实。", tags: ["来信", "校舍"] }, schedule: { pid: "v9-letter-citizen-2", after: 10, meta: { branch: "assigned" } } } },
+      { t: "抽个周末自己先去村里看一眼", d: "信里写得再细，也不如站在墙根下看。", fx: { popularity: 3, trust: 1 },
+        v9: { chron: { cat: "来信", title: "先去看一眼", text: "为{NAME}的来信，抽周末到柳溪村查看校舍。", tags: ["来信", "走访"], ch: 2 }, local: { key: "home", t: "柳溪村小学的教室后墙塌了一角" }, schedule: { pid: "v9-letter-citizen-2", after: 8, meta: { branch: "visit" } } } },
+      { t: "按一般群众来信登记转办，附一纸答复", d: "信太多，总得有个轻重。", fx: { reputation: 1, integrity: -1 },
+        v9: { chron: { cat: "来信", title: "来信登记", text: "{NAME}的来信被按一般群众来信转办。", tags: ["来信", "转办"], ch: 2 }, regret: { text: "柳溪村那位老师写来的信，最后只换到一页格式答复。", w: 3, tag: "citizen" }, schedule: { pid: "v9-letter-citizen-2", after: 12, meta: { branch: "filed" } } } }
+    ]
+  });
+  def({
+    id: "v9-letter-citizen-2", cat: "基层民生", theme: "memory", title: "第二封来信",
+    kicker: "来信 · 一年后", once: true, cooldown: 0, priority: 4, scheduledOnly: true,
+    when: function () { return true; },
+    bind: function (c, it) {
+      var b = (it && ((it.meta && it.meta.branch) || it.branch)) || "assigned";
+      it._b = b;
+      var OUT = b === "assigned"
+        ? "半年多后，教育部门的报告上来了：鉴定、招标、施工，一项项列得齐全。\n随报告转来的还有周明礼的第二封信。他说墙修好了，孩子们搬回了教室；只是新墙刷得太白，孩子们不敢往上贴画。\n他另外提了一句：村里还有两间教室的房梁裂了，报告里没写。"
+        : (b === "visit"
+          ? "你去过柳溪村之后，乡里很快动了工。入冬前周明礼又来信，说墙修好了，还添了两扇窗。\n信里夹着一张新照片：孩子们站在新墙前面，还是那条长凳，这次摆在了院子里晒太阳。\n他在信末问：您能不能再来一趟，看看孩子们上课。"
+          : "那封信转下去之后，一直没有下文。年底整理信访件时，你在登记簿上看到那一栏写着“已答复”。\n后来听说，柳溪村的教室是村里自己凑钱修的，墙砌得有些歪，但总算不透风。\n周明礼没有再来信。");
+      return { NAME: "民办教师 周明礼", PLACE: "柳溪村", OUT: OUT, B: b };
+    },
+    text: "一年将尽，关于柳溪村小学的那件事有了回音。\n{OUT}",
+    choices: [
+      { t: "再批一笔钱，把另外两间教室的房梁也换了", d: "既然知道了，就不能当没看见。", fx: { integrity: 2, achievement: 1, finance: -1 },
+        v9: { chron: { cat: "来信", title: "换房梁", text: "批钱为柳溪村小学另外两间教室更换房梁。", tags: ["来信", "校舍"], ch: 5 }, ledger: { type: "decision", title: "村小房梁", text: "对柳溪村小学两间教室房梁作更换处理。", tags: ["来信", "校舍"] }, schedule: { pid: "v9-letter-citizen-3", after: 24, meta: { branch: "repaired" } } } },
+      { t: "亲自回一封信，把能办的和办不了的说清楚", d: "别让写信的人总猜。", fx: { integrity: 2, trust: 1 },
+        v9: { chron: { cat: "来信", title: "回信说清楚", text: "亲自回信向{NAME}说明柳溪村校舍问题的处理与难处。", tags: ["来信", "回信"], ch: 5 }, ledger: { type: "decision", title: "给来信人回信", text: "向柳溪村来信人说明处理结果与边界。", tags: ["来信"] }, regretDone: "citizen", schedule: { pid: "v9-letter-citizen-3", after: 18, meta: { branch: "replied" } } } },
+      { t: "事情办到这一步，可以收尾了", d: "该做的做了，剩下的不是一封信能解决的。", fx: { reputation: 1 },
+        v9: { chron: { cat: "来信", title: "来信收尾", text: "柳溪村来信事项告一段落，未再跟进校舍后续。", tags: ["来信", "收尾"], ch: 5 }, regret: { text: "柳溪村那两间裂了房梁的教室，你知道，却没有再问。", w: 3, tag: "citizen" } } }
+    ]
+  });
+  def({
+    id: "v9-letter-citizen-3", cat: "基层民生", theme: "village", title: "村史室里的那间教室",
+    kicker: "来信 · 多年后", once: true, cooldown: 0, priority: 4, scheduledOnly: true,
+    when: function () { return true; },
+    bind: function (c, it) {
+      var b = (it && ((it.meta && it.meta.branch) || it.branch)) || "repaired";
+      var OUT = b === "replied"
+        ? "那年冬天回出去的信，他收着了，一直压在村小办公室的玻璃板底下。"
+        : "另外两间教室的房梁换上了新木料，刷了防虫的漆。";
+      return { NAME: "周明礼", PLACE: "柳溪村", OUT: OUT, B: b };
+    },
+    text: "又过了一年多。整理旧信时，你翻出柳溪村那几页作业本纸，纸已经发脆。\n{OUT}\n听说{NAME}去年退了，村小并到了镇中心小学，柳溪村的教室改成了村史室。\n他托人捎来一句话：那些孩子里有一个考上了师范，说以后要回来教书。\n来人问，这件事还要不要往上报。",
+    choices: [
+      { t: "把这几封信整理归档，写进这一届的工作记录", d: "一封信办到哪一步，都有据可查。", fx: { integrity: 2 },
+        v9: { chron: { cat: "来信", title: "信入卷宗", text: "将柳溪村来信与办理经过整理归档。", tags: ["来信", "归档"], ch: 5 }, ledger: { type: "decision", title: "来信归档", text: "柳溪村来信及办理过程归入工作记录。", tags: ["来信", "档案"], status: "resolved" }, local: { key: "home", t: "柳溪村旧教室改成村史室，来信被归了档" }, regretDone: "citizen" } },
+      { t: "托人给那个考上师范的孩子带句话，让他安心读书", d: "信里办成的事，最后落在一个孩子身上。", fx: { popularity: 2, family: 1 },
+        v9: { chron: { cat: "来信", title: "给孩子的回话", text: "托人给柳溪村考上师范的孩子带话。", tags: ["来信", "孩子"], ch: 5 }, local: { key: "home", t: "柳溪村有个孩子考上师范，说以后回来教书" }, regretDone: "citizen" } },
+      { t: "事情到这里就够了，让它留在村史室里", d: "有些事办完，就该退到背景里去。", fx: { reputation: 1 },
+        v9: { chron: { cat: "来信", title: "留在村史室", text: "柳溪村来信旧事不再上报，留在村史室。", tags: ["来信", "放下"], ch: 5 }, regret: { text: "柳溪村那几封信，最后和旧课桌一起留在了村史室。", w: 2, tag: "citizen" } } }
+    ]
+  });
   /* ============ 五、跨届政策记忆与地方历史 ============ */
   def({
     id: "v9-policy-legacy", cat: "时代政策", theme: "policy", title: "后任怎么评这一届",

@@ -8,7 +8,8 @@ export default async function (page) {
   const YEARS = +(process.env.LR_YEARS || 40), FAST = !!process.env.LR_FAST;
   const PERSONAS = FAST ? ["idle", "balanced", "steady", "climber"] : ["idle", "balanced", "steady", "party", "climber", "riskhungry", "moneymachine"];
   const ORIGINS = FAST ? ["farmer", "county"] : ["township", "farmer", "county", "veteran", "enterprise", "student"];
-  const SEEDS = FAST ? [4242] : [4242, 777001];
+  /* 7777 补齐顶格覆盖：新增故事链会改写固定种子的随机流，农家出身的顶格路径改由这枚种子走到 */
+  const SEEDS = FAST ? [4242] : [4242, 777001, 7777];
   const HOMES = ["P06", "P11"];
   const base = process.env.HX_BASE || "http://127.0.0.1:8780/index.html";
   await page.goto(base);
