@@ -4517,6 +4517,126 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
   .budx-foot-b .btn{flex:1 1 auto;}
 }
 
+/* ---------- 人物与政治：干部档案 / 中央领导 / 政务运行（0.29.0） ---------- */
+/* 档案：封面先答"我是谁、干到什么程度"，正文按时间走，旁证收右栏 */
+.dosx-hero{display:grid; grid-template-columns:auto minmax(0,1fr);
+  grid-template-areas:"por id" "por mets"; column-gap:18px; row-gap:0; align-items:start;
+  background:#FDFCF8; border:1px solid var(--line); border-radius:var(--r-lg);
+  padding:18px 20px; box-shadow:var(--shadow-sm);}
+.dosx-por{grid-area:por; display:flex; flex-direction:column; gap:8px; align-items:center;}
+.dosx-por .por{--pw:136px; margin:0;}
+.dosx-por .por-tag{max-width:152px; text-align:center; line-height:1.5;}
+.dosx-id{grid-area:id; min-width:0;}
+.dosx-k{font-size:11px; letter-spacing:1.5px; color:var(--ink-3);}
+.dosx-name{font-family:var(--serif); font-size:30px; line-height:1.25; font-weight:700;
+  color:var(--navy); letter-spacing:3px; margin-top:2px;}
+.dosx-post{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; margin-top:4px;
+  font-size:14px; font-weight:600; color:var(--ink);}
+.dosx-post span{font-size:12px; font-weight:400; color:var(--ink-3);}
+.dosx-tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:9px;}
+.dosx-tag{font-size:11px; padding:2px 9px; border-radius:20px; background:var(--brand-soft); color:var(--brand);}
+.dosx-tag.sub{background:var(--paper-3); color:var(--ink-2);}
+.dosx-mets{grid-area:mets; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px;
+  margin-top:14px; padding-top:12px; border-top:1px solid var(--line);}
+.dosx-m{display:flex; flex-direction:column; gap:2px; min-width:0;}
+.dosx-m span{font-size:10.5px; color:var(--ink-3);}
+.dosx-m b{font-size:14px; color:var(--navy); font-weight:700; font-variant-numeric:tabular-nums;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.dosx-cols{display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:18px; margin-top:16px; align-items:start;}
+.dosx-main{min-width:0; display:flex; flex-direction:column; gap:18px;}
+.dosx-side{min-width:0; display:flex; flex-direction:column; gap:14px; position:sticky; top:12px;}
+.dosx-sec{min-width:0;}
+.dosx-sec>.sec-t{margin-bottom:8px;}
+.dosx-card{border:1px solid var(--line); border-radius:var(--r); background:#FDFCF8;
+  padding:12px 14px; box-shadow:var(--shadow-sm);}
+.dosx-card .mp-info{margin-top:4px;}
+.dosx-rels{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
+.dosx-rels .net-row{background:#FDFCF8; border:1px solid var(--line); border-radius:10px;
+  padding:8px 10px; margin:0; align-items:flex-start;}
+.dosx-rels .net-row .mini-btn{margin-left:auto; flex:none; padding:6px 10px; font-size:12px;}
+.dosx-roster{display:flex; flex-direction:column; gap:2px; max-height:440px; overflow-y:auto;
+  margin-top:6px; padding-right:2px;}
+.dosx-roster .net-row{background:transparent; border:0; border-bottom:1px dashed var(--line);
+  border-radius:0; padding:7px 0; margin:0; align-items:flex-start; flex-wrap:nowrap;}
+.dosx-roster .net-row:last-child{border-bottom:0;}
+.dosx-roster .net-row .mini-btn{margin-left:auto; flex:none; padding:5px 10px;
+  font-size:11.5px; border-radius:7px;}
+.dosx-roster .net-face{width:38px; height:49px;}
+
+/* 中央领导：届次读数在上，席位名单与定调桌子分左右两栏 */
+.ldx-head{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:16px;}
+.ldx-stat{display:flex; flex-direction:column; gap:2px; min-width:0;
+  background:#FDFCF8; border:1px solid var(--line); border-radius:var(--r);
+  padding:10px 12px; box-shadow:var(--shadow-sm);}
+.ldx-stat span{font-size:10.5px; letter-spacing:1px; color:var(--ink-3);}
+.ldx-stat b{font-size:16px; color:var(--navy); font-weight:700; font-variant-numeric:tabular-nums;}
+.ldx-stat em{font-style:normal; font-size:11px; color:var(--ink-3); line-height:1.45;}
+.ldx-cols{display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:18px; align-items:start;}
+.ldx-main,.ldx-side{min-width:0;}
+.ldx-side>.sec-t{margin-bottom:8px;}
+.ldx-list{gap:8px;}
+.ldx-row{background:#FDFCF8; border:1px solid var(--line); border-radius:var(--r);
+  padding:10px 12px; margin:0; align-items:flex-start;}
+.ldx-post{font-size:14px; font-weight:700; color:var(--navy); display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+.ldx-name{font-size:12px; color:var(--ink-2); margin-top:3px;}
+.ldx-name span{color:var(--ink-3); margin-left:6px; font-size:11.5px;}
+.ldx-vote{display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 8px; font-size:11px;
+  color:var(--ink-3); background:var(--paper-3); border-radius:8px; padding:4px 9px;}
+.ldx-vote b{font-size:11.5px; color:var(--ink-2); font-weight:600;}
+.ldx-vote .up{color:var(--pine);}
+.ldx-vote .opp{color:var(--seal);}
+.ldx-notes{display:flex; flex-direction:column; gap:5px; margin-top:12px; padding-top:10px;
+  border-top:1px dashed var(--line);}
+.ldx-side .cab-lean{border:1px solid var(--line); border-radius:var(--r);
+  background:#FDFCF8; padding:4px 12px; margin-top:0; box-shadow:var(--shadow-sm);}
+.ldx-side .cab-row:last-child{border-bottom:0;}
+.ldx-side .era-sheet-box{background:#FDFCF8; border:1px solid var(--line);
+  border-radius:10px; padding:6px 10px;}
+
+/* 政务运行：读数、要务、在办，已办结收进可展开的抽屉 */
+.adm-work{margin:0 0 4px;}
+.adm-work .card-b{padding:14px 16px 16px;}
+.adm-work .adm-sec{margin-top:0;}
+.adm-sum{margin-bottom:16px;}
+.adm-tile{background:#FDFCF8; box-shadow:var(--shadow-sm); display:flex; flex-direction:column; gap:2px;}
+.adm-tile b{font-family:var(--serif); font-size:26px; line-height:1.2;}
+.adm-tile>span{font-size:11.5px; color:var(--ink-3); line-height:1.45;}
+.adm-sec>.pill{margin-left:auto;}
+.ad-issue{position:relative; overflow:hidden; background:#FDFCF8; box-shadow:var(--shadow-sm);}
+.ad-issue::before{content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--brand); opacity:.55;}
+.ad-issue.od::before{background:var(--seal); opacity:.8;}
+.adm-closed{margin:4px 0 6px;}
+.adm-closed>summary{list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px;
+  font-size:13px; font-weight:700; color:var(--navy); padding:10px 2px; border-bottom:1px solid var(--line);}
+.adm-closed>summary::-webkit-details-marker{display:none;}
+.adm-closed>summary::before{content:"\203A"; display:inline-block; color:var(--ink-3);
+  transition:transform .15s ease; transform:rotate(0);}
+.adm-closed[open]>summary::before{transform:rotate(90deg);}
+.adm-closed[open]>summary{border-bottom:1px solid var(--line-2);}
+.adm-closed>summary>.pill{margin-left:auto; font-weight:500;}
+.adm-closed-list{padding-top:12px;}
+
+@media (max-width:1180px){
+  .dosx-cols{grid-template-columns:1fr;}
+  .dosx-side{position:static;}
+  .ldx-head{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .ldx-cols{grid-template-columns:1fr;}
+}
+@media (max-width:760px){
+  .dosx-hero{grid-template-columns:auto minmax(0,1fr);
+    grid-template-areas:"por id" "mets mets"; padding:14px 16px; gap:12px;}
+  .dosx-por{gap:6px;}
+  .dosx-por .por{--pw:96px;}
+  .dosx-por .por-tag{font-size:9.5px; max-width:108px; padding:2px 7px;}
+  .dosx-name{font-size:24px; letter-spacing:2px;}
+  .dosx-mets{grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:2px; padding-top:10px;}
+  .dosx-rels{grid-template-columns:1fr;}
+  .ldx-head{grid-template-columns:1fr 1fr; gap:8px;}
+  .ldx-stat{padding:8px 10px;}
+  .ldx-stat b{font-size:14px;}
+  .ldx-vote{width:100%;}
+}
+
 @media (prefers-reduced-motion:reduce){
   .nb, .icon-btn, .tb-chip, .nav-toggle, .act, .btn, .card{transition:none !important;}
 }
@@ -44731,11 +44851,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.28.2";
+var GAME_VERSION="0.29.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.29.0",date:"2026-12-20",name:"人物屏重排：档案、班子与政务运行",
+   lead:"这一版改三张跟人打交道的屏：干部档案、中央领导和政务运行。档案按封面、正文、旁栏重排；领导班子多了届次读数与定调桌子分栏；批件里的已办结收进可展开的抽屉，在办的事不再被旧卷宗挤走。功能与按钮一个没少。",
+   groups:[
+    {kind:"new",items:[
+      "干部档案换成一张封面：相片、姓名、职务、路线与出身签，加上考核预估、辖区排名、年龄、任现职、第几年度五项读数；履历、在手项目、未结隐患、已结事项与身边人关系走正文，出生地禀赋与同层级干部名录收进右栏。",
+      "同层级干部名录每人配了相片，名单限高可滚，不再把整页拉长。",
+      "中央领导顶上四格读数：本届届次与定调人、下次换届年份、班子席位是否坐齐、桌上几派；左边是带表决记录与相片的班子名单，右边是定调子的那几张桌子与三项遗留说明。",
+      "政务运行把本职要务收进一张卡，在办批件左侧加一道状态色边，逾期件单独标数；已办结的批件收进可展开的抽屉，抽屉栏直接写着实、半、空各几件。"
+    ]},
+    {kind:"tune",items:[
+      "窄屏上档案封面改成相片在左、身份在右、五项读数横排到底；领导读数四格改两列，名单与桌子单列；政务运行四格读数两列、表态方案单列。"
+    ]}
+   ]},
   {v:"0.28.2",date:"2026-12-20",name:"流程屏重排：预算、排名与会议",
    lead:"这一版动的是三张最常打开的全屏：预算、排名和会议。它们原先共用一套通用卡片的摆法，现在各自按手头的事重新排；入口、数字与按钮的动作都没有变。",
    groups:[
@@ -50335,23 +50468,10 @@ function dossierScreenHtml(){
   var me=myJurisdiction();
   var hr=homeRegion(G.home),tl=homeTalent(G.home);
   var homeProv=(regionByKey(G.home)||{}).n||"";
-  function cell(k,v){return '<div class="c"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>';}
-  var info='<div class="kv">'
-    +cell("姓名",esc(G.pcName||"—"))
-    +cell("现任职务",esc(titleOf(G.rank)))
-    +cell("所在路线",esc(trackName(curTrackKey()))+(curDeptKey()?(" · "+esc(deptName(curDeptKey()))):""))
-    +cell("单位",esc(placeOf(G.rank)))
-    +cell("出生地",esc(homeProv)+(hr?' · '+esc(hr.tag):""))
-    +cell("年龄",G.age+" 岁")
-    +cell("任现职",(G.tenure+1)+" 年")
-    +cell("第几年度",G.year)
-    +cell("考核预估",computeAppraisal()+"（"+ratingOf(computeAppraisal())+"）")
-    +cell("辖区排名",me?("第"+me.rank+" / "+G.juris[boardKey()].list.length):"—")
-    +'</div>';
   /* 出生地禀赋：让玩家随时能回看"我这一局是在什么底子上起步的" */
   var fitR=(hr&&hr.talent&&typeof routesForTalent==="function")?routesForTalent(hr.talent):[];
   var fitTxt=fitR.length?fitR.map(function(x){return x.n+"（"+statName(x.dim)+"）";}).join("、"):"";
-  var homeBlock=hr?('<div class="sec-t" style="margin-top:16px">出生地禀赋</div>'
+  var homeBlock=hr?('<div class="sec-t">出生地禀赋</div>'
     +'<div class="mp-info">'
     +'<div class="sec-t">'+esc(homeProv)+' <span class="pill">'+esc(hr.tag)+'</span>'
       +(tl?' <span class="pill y">禀赋 · '+esc(tl.n)+'</span>':'')+'</div>'
@@ -50388,8 +50508,9 @@ function dossierScreenHtml(){
   }).join(""):'<div class="empty">已办结的事项会记在这里。眼下还没有结掉的那一笔。</div>';
   /* 关系网 */
   var close=[G.npc.boss,G.npc.disc,G.npc.rival].concat(G.npc.peers,G.npc.staff||[]).filter(Boolean);
+  var relN=0;
   var rels=close.map(function(p){
-    var n=findNpc(p.wid);if(!n)return "";
+    var n=findNpc(p.wid);if(!n)return "";relN++;
     var rel=getRel(p.wid);
     return '<div class="net-row with-face">'+npcFaceHtml(n)
       +'<div class="net-info"><div class="net-name">'+esc(n.name)+'</div>'
@@ -50400,28 +50521,47 @@ function dossierScreenHtml(){
   var tier=role.tier;
   var world=G.world.npcs.filter(function(x){return x.alive&&x.tier===tier&&!x.close&&x.status==="active";}).slice(0,24);
   var worldRows=world.map(function(n){
-    return '<div class="net-row"><div class="net-info"><div class="net-name">'+esc(n.name)+'</div>'
+    return '<div class="net-row with-face">'+npcFaceHtml(n)+'<div class="net-info"><div class="net-name">'+esc(n.name)+'</div>'
       +'<div class="net-role">'+esc(npcTitleOf(n))+' · '+n.age+'岁 · '+esc(n.trait)+' · '
       +'操守 '+(intelMask(n,1,probityWord(n.probity)))
       +srcTag("eye")+'</div></div>'
       +'<button class="mini-btn" onclick="openPerson(\''+n.id+'\')">接触</button></div>';
   }).join("");
-  var body='<div class="sec-t">基本信息</div>'
-    +'<div class="dos-head">'+officialPortraitHtml(G.rank,{age:G.age,label:false})
-      +'<div class="dos-kv">'+info
-      +'<div class="por-tag">'+esc(insigniaOf(role.grade))+' · '+esc(porTrackShort(curTrackKey()))+'制服</div></div></div>'
-    +'<div class="sec-t" style="margin-top:16px">任职履历</div>'
-    +mapFileBar("",archiveNo("中央组织部","干",G.history.length))
-    +hist
-    +homeBlock
-    +'<div class="sec-t" style="margin-top:16px">在手项目</div><div class="log">'+projs+'</div>'
-    +'<div class="sec-t" style="margin-top:16px">未结隐患</div><div class="clues">'+facts+'</div>'
-    +'<div class="sec-t" style="margin-top:16px">已结事项</div><div class="log">'+fired+'</div>'
+  /* 档案按封面、正文、旁证三块排：封面先答"这个人是谁、干到什么程度"，
+     正文按时间与手头的事往下走，出生地禀赋与同层名录收在右栏随时能对照。 */
+  var appraisal=computeAppraisal();
+  var rankTxt=me?("第"+me.rank+" / "+G.juris[boardKey()].list.length):"—";
+  function met(k,v){return '<div class="dosx-m"><span>'+k+'</span><b>'+v+'</b></div>';}
+  var hero='<div class="dos-head dosx-hero">'
+    +'<div class="dosx-por">'+officialPortraitHtml(G.rank,{age:G.age,label:false})
+      +'<div class="por-tag">'+esc(insigniaOf(role.grade))+' · '+esc(porTrackShort(curTrackKey()))+'制服</div></div>'
+    +'<div class="dosx-id">'
+      +'<div class="dosx-k">干部档案 · 第 '+G.year+' 年度</div>'
+      +'<div class="dosx-name">'+esc(G.pcName||"—")+'</div>'
+      +'<div class="dosx-post">'+esc(titleOf(G.rank))+'<span>'+esc(placeOf(G.rank))+'</span></div>'
+      +'<div class="dosx-tags"><span class="dosx-tag">'+esc(trackName(curTrackKey()))+(curDeptKey()?(" · "+esc(deptName(curDeptKey()))):"")+'</span>'
+        +'<span class="dosx-tag sub">出生 '+esc(homeProv)+(hr?' · '+esc(hr.tag):"")+'</span></div>'
+    +'</div>'
+    +'<div class="dosx-mets">'+met("考核预估",esc(appraisal+"（"+ratingOf(appraisal)+"）"))
+      +met("辖区排名",rankTxt)+met("年龄",G.age+" 岁")
+      +met("任现职",(G.tenure+1)+" 年")+met("第几年度",G.year+" 年")+'</div>'
+    +'</div>';
+  var main=''
+    +'<section class="dosx-sec"><div class="sec-t">任职履历 <span class="pill">'+G.history.length+' 站</span></div>'
+      +mapFileBar("",archiveNo("中央组织部","干",G.history.length))+hist+'</section>'
+    +'<section class="dosx-sec"><div class="sec-t">在手项目 <span class="pill">'+G.projects.length+' 处</span></div><div class="log">'+projs+'</div></section>'
+    +'<section class="dosx-sec"><div class="sec-t">未结隐患 <span class="pill">'+G.facts.length+' 笔</span></div><div class="clues">'+facts+'</div></section>'
+    +'<section class="dosx-sec"><div class="sec-t">已结事项 <span class="pill">'+G.fired.length+' 件</span></div><div class="log">'+fired+'</div></section>'
     +(typeof h4DossierBlock==="function"?h4DossierBlock():"")
     +(typeof rhpDossierBlock==="function"?rhpDossierBlock():"")
-    +'<div class="sec-t" style="margin-top:16px">身边人关系</div><div class="net-list">'+rels+'</div>'
-    +'<div class="sec-t" style="margin-top:16px">同层级干部名录 <span class="pill">'+esc(tierNameOf(tier))+' · 共 '+world.length+' 人可见</span></div>'
-    +'<div class="net-list">'+(worldRows||'<div class="empty">这一层还没有你能搭得上话的干部。</div>')+'</div>';
+    +'<section class="dosx-sec"><div class="sec-t">身边人关系 <span class="pill">'+relN+' 人</span></div>'
+      +'<div class="dosx-rels">'+rels+'</div></section>';
+  var side='<aside class="dosx-side">'
+    +'<div class="dosx-card">'+homeBlock+'</div>'
+    +'<div class="dosx-card"><div class="sec-t">同层级干部名录 <span class="pill">'+esc(tierNameOf(tier))+' · '+world.length+' 人可见</span></div>'
+      +'<div class="dosx-roster">'+(worldRows||'<div class="empty">这一层还没有你能搭得上话的干部。</div>')+'</div></div>'
+    +'</aside>';
+  var body=hero+'<div class="dosx-cols"><div class="dosx-main">'+main+'</div>'+side+'</div>';
   return '<div class="screen"><div class="screen-in">'
     +screenTop("干部档案",absYear()+'年'+G.month+'月 · '+esc(titleOf(G.rank)),'<button class="icon-btn" onclick="closeScreen()">返回</button>')
     +'<div class="screen-body">'+((window.HX&&HX.assets)?HX.assets.archiveBanner():"")+body+'</div></div></div>';
@@ -50442,17 +50582,19 @@ function leadershipScreenHtml(){
   if(!G.leadership)return gameHtml();
   var nextTerm=absYear()+1;
   while(!isQuintYear(nextTerm))nextTerm++;   /* 换届与换代同拍 */
+  var cab=eraCabinetOf(eraTermOf(absYear()));
   var rows=G.leadership.map(function(L,i){
     var p=L.npc;
-    if(!p)return '<div class="net-row"><div class="net-info"><div class="net-name">'
-      +esc(L.post)+'</div><div class="net-role">这一格此刻没有人</div></div>'
+    if(!p)return '<div class="ldx-row net-row"><div class="net-info"><div class="ldx-post">'
+      +esc(L.post)+'</div><div class="ldx-name">这一格此刻没有人</div></div>'
       +'<span class="net-chip">'+esc(L.dept)+'</span></div>';
     var v=L.vote;
-    return '<div class="net-row with-face">'+npcFaceHtml(p)
-      +'<div class="net-info"><div class="net-name">'+esc(L.post)
+    return '<div class="ldx-row net-row with-face">'+npcFaceHtml(p)
+      +'<div class="net-info"><div class="ldx-post">'+esc(L.post)
         +(L.acting?'<span class="pill">代理</span>':'')+'</div>'
-      +'<div class="net-role">'+esc(p.name)+' · '+p.age+'岁 · '+esc(p.trait)+(p.status!=="active"?" · "+statusLabel(p.status):"")
-        +(v?' · '+v.y+'年定：'+v.sup+' 支持 '+v.opp+' 反对':"")+'</div></div>'
+      +'<div class="ldx-name">'+esc(p.name)+'<span>'+p.age+'岁 · '+esc(p.trait)
+        +(p.status!=="active"?" · "+statusLabel(p.status):"")+'</span></div></div>'
+      +(v?('<div class="ldx-vote"><b>'+v.y+' 年定</b><span class="up">支持 '+v.sup+'</span><span class="opp">反对 '+v.opp+'</span></div>'):'')
       +'<span class="net-chip">'+esc(L.dept)+'</span>'
       +'<button class="mini-btn" onclick="openPerson(\''+p.id+'\')">接触</button></div>';
   }).join("");
@@ -50465,17 +50607,28 @@ function leadershipScreenHtml(){
   var spTxt=sp?(sp.push.who+"（"+sp.push.txt+"）在推，"+sp.block.who+"（"+sp.block.txt+"）顶着")
     :(nSeat<3?"椅子没坐齐，先不分两头":"这一届桌上没分出两头");
   var debts=(typeof eraDebts==="function")?eraDebts():[];
-  var body='<div class="sec-t">本届中央领导班子 <span class="pill">'+absYear()+' 年 · 下次换届 '+nextTerm+' 年</span></div>'
-    +'<div class="net-list">'+rows+'</div>'
-    +'<div class="sec-t" style="margin-top:16px">定调子的那几张桌子 <span class="pill">'
-      +esc(eraSlotOf(eraTermOf(absYear())).span)+' · '+esc(eraSetBy(eraSlotOf(eraTermOf(absYear()))))+'</span></div>'
-    +'<div class="cab-lean">'+(cabLeanRowsHtml()||'<div class="empty">这一届的名单还没排出来。</div>')
-      +(typeof lineLeanCabRowHtml==="function"?lineLeanCabRowHtml():"")+'</div>'
-    +'<div class="era-row"><i>桌上的派系</i>'+esc(facTxt)+'</div>'
-    +'<div class="era-row"><i>本阶段的两端</i>'+esc(spTxt)+'</div>'
-    +'<div class="era-row cold"><i>上一届遗留</i>'+esc(debts.length?debts.slice(0,4).join(" · "):"暂时没翻出什么账")+'</div>'
-    +'<details class="era-sheet-box"><summary>本届班子的倾向评估</summary>'
-      +eraSheetHtml(eraTermOf(absYear()),6)+'</details>'
+  var slot=eraSlotOf(eraTermOf(absYear()));
+  var body='<div class="ldx-head">'
+    +'<div class="ldx-stat"><span>本届</span><b>'+esc(slot.span)+'</b><em>'+esc(eraSetBy(slot))+' 定调</em></div>'
+    +'<div class="ldx-stat"><span>下次换届</span><b>'+nextTerm+' 年</b><em>换届重排名单，中间变动看邸报</em></div>'
+    +'<div class="ldx-stat"><span>班子席位</span><b>'+cab.n+' / '+cab.want+'</b><em>'
+      +(cab.missing.length?('空着：'+esc(cab.missing.join("、"))):"席位都坐了人")+'</em></div>'
+    +'<div class="ldx-stat"><span>桌上派系</span><b>'+facs.length+' 派</b><em>'+esc(facTxt)+'</em></div>'
+    +'</div>'
+    +'<div class="ldx-cols">'
+    +'<div class="ldx-main"><div class="sec-t">本届中央领导班子 <span class="pill">'+G.leadership.length+' 格 · '+absYear()+' 年</span></div>'
+      +'<div class="net-list ldx-list">'+rows+'</div></div>'
+    +'<aside class="ldx-side"><div class="sec-t">定调子的那几张桌子 <span class="pill">'+esc(slot.span)+'</span></div>'
+      +'<div class="cab-lean">'+(cabLeanRowsHtml()||'<div class="empty">这一届的名单还没排出来。</div>')
+        +(typeof lineLeanCabRowHtml==="function"?lineLeanCabRowHtml():"")+'</div>'
+      +'<div class="ldx-notes">'
+        +'<div class="era-row"><i>桌上的派系</i>'+esc(facTxt)+'</div>'
+        +'<div class="era-row"><i>本阶段的两端</i>'+esc(spTxt)+'</div>'
+        +'<div class="era-row cold"><i>上一届遗留</i>'+esc(debts.length?debts.slice(0,4).join(" · "):"暂时没翻出什么账")+'</div>'
+      +'</div>'
+      +'<details class="era-sheet-box"><summary>本届班子的倾向评估</summary>'
+        +eraSheetHtml(eraTermOf(absYear()),6)+'</details>'
+    +'</aside></div>'
     +'<div class="map-note">换届时才重排这一份；中间的人事变动，看「风闻 · 邸报」。</div>';
   return '<div class="screen"><div class="screen-in">'
     +screenTop("中央领导",absYear()+'年 · 现任领导班子','<button class="icon-btn" onclick="closeScreen()">返回</button>')
@@ -86264,23 +86417,26 @@ var HX_GD = (function () {
       + '<div class="adm-tile"><b>' + A.tally.closed + '</b><span>累计办结（实 ' + A.tally.real + " · 半 " + A.tally.half + " · 空 " + A.tally.empty + "）</span></div>"
       + "</div>";
 
-    body += '<div class="adm-sec">本职要务 · ' + esc0(m.trackName) + "（" + esc0(pack.n) + "）</div>";
-    body += '<div class="card" style="margin-bottom:6px"><div class="card-b">'
+    body += '<div class="adm-work card"><div class="card-b">'
+      + '<div class="adm-sec">本职要务 · ' + esc0(m.trackName) + "（" + esc0(pack.n) + "）</div>"
       + '<div class="adm-tone">' + esc0(m.tone) + (m.deptName ? (" · 所在部门：" + esc0(m.deptName)) : "")
       + " · " + (m.chief ? "正职（主持全面工作）" : "副职（分管领域）")
       + " · 本月已办 " + doneN + "/" + pack.tasks.length + " · 累计办理 " + A.tally.tasks + " 项</div>"
       + taskButtonsHtml(A, am) + "</div></div>";
 
-    body += '<div class="adm-sec">在办批件（' + live.length + "）</div>";
+    body += '<div class="adm-sec">在办批件（' + live.length + "）"
+      + (od ? ('<span class="pill">逾期 ' + od + " 件</span>") : "") + "</div>";
     body += live.length ? live.map(function (it) { return issueHtml(it, am); }).join("")
       : '<div class="ad-empty">本月没有在办批件。新问题会在月初登记上门；没有消息，就是最好的消息。</div>';
 
-    body += '<div class="adm-sec">已办结（' + closed.length + "）</div>";
+    body += '<details class="adm-closed"' + (live.length ? "" : " open") + "><summary>已办结（" + closed.length + " 件）"
+      + '<span class="pill">实 ' + A.tally.real + " · 半 " + A.tally.half + " · 空 " + A.tally.empty + "</span></summary>";
     if (closed.length) {
-      body += closed.slice(0, 8).map(function (it) { return issueHtml(it, am); }).join("");
+      body += '<div class="adm-closed-list">' + closed.slice(0, 8).map(function (it) { return issueHtml(it, am); }).join("") + "</div>";
     } else {
       body += '<div class="ad-empty">还没有办结的批件。走完 请示 → 批示 → 承办 → 督办 → 反馈，这里会记下办结等次。</div>';
     }
+    body += "</details>";
 
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function"
