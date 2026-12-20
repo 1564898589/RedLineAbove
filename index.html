@@ -32604,6 +32604,8 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
     invDocs:[],
     /* 工作总结（0.44.0）：以单位名义印发的年度总结，确认年报按年度落一份 */
     sumDocs:[],
+    /* 工作汇报（0.45.0）：向上级报送的汇报材料，向上汇报一次落一月一份 */
+    repDocs:[],
     energy:66, energyBonus:energyBonus, monthHeavy:0,
     stats:st, local:null, hidden:baseHidden(),
     npc:{}, world:null, facts:[], fired:[], log:[], history:[],
@@ -32834,6 +32836,9 @@ function perform(key){
   var _sn=fxSenseLine(_d);
   var _res=(typeof v.effects==="string"&&v.effects)?v.effects:_sn;
   pushLog(slotLabel(G.sched.cur)+"·"+v.name+(_res?("，"+_res):""),_sn?fxSenseCls(_d):"");
+  /* 工作汇报（0.45.0）：向上汇报这一格办完，把带上去的汇报材料当真造一份、
+     按月份落档。一个月只有一份——同月再汇报，手上那份已经报过，不重复落账。 */
+  if(key==="reportup"&&typeof repDocOnReport==="function"){try{repDocOnReport(v);}catch(eRD){}}
   /* 项目类行动要真的落到工地上。以前"推进重点项目"办完只涨三个指标，
      项目卡上一格进度、一笔投入都没动 —— 那就是"行动格体会不到作用"。
      近况一句排在行动名之后：先看见自己干了什么，再看见工地动了没有。 */
@@ -44829,6 +44834,8 @@ var SAVE_DEFAULTS={
   invDocs:[],
   /* 工作总结（0.44.0）：一年一份，旧档没有就是还没印发过，补空表 */
   sumDocs:[],
+  /* 工作汇报（0.45.0）：一月一份，旧档没有就是还没向上报过，补空表 */
+  repDocs:[],
   prevRank:0, energy:66, conn:0, growth:false, skill:null,
   autoResting:false, ceremonyCount:0,
   /* 结局与到龄退休（V9）：结局选择、标记与留任/退出口径，旧档没有等于尚未走到结局页。 */
@@ -45619,11 +45626,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.44.0";
+var GAME_VERSION="0.45.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.45.0",date:"2026-12-20",name:"工作汇报：向上汇报带上去的那份材料，进展、问题、求支持、打算都有账",
+   lead:"向上汇报这一格办完，带上去的不再只是一句话，而是一份《工作汇报》。发文机关是本级（区政府、镇政府、市政府、省政府、部委、政务院），主送是往上那一级（市政府 / 省政府 / 国务院 / 党中央；正国三职按制度口径送全国议会或中央委员会），文号「岭山府呈〔年〕第 3 号」，报送日期就是当月。正文四段：一、主要工作进展（截至本月的批办台账数字与办实率、辖区八项主要指标带档位、重点实绩与获得肯定）；二、存在的主要问题；三、需上级支持事项（从债务、财政、产业、信访等真实短板里挑）；四、下一步工作打算。一个月落一份，同月再进领导办公室不重复落账，近况栏回看、按月前后翻，旧存档自动补空表。",
+   groups:[
+    {kind:"new",items:[
+      "新增《工作汇报》：向上汇报办完，按当月真实账目造一份汇报材料落档。发文机关随层级（镇政府 / 区政府或县政府 / 市政府 / 省政府 / 部委 / 政务院），主送往上那一级（县政府 / 市政府 / 省政府 / 国务院 / 党中央，正国三职送全国议会或中央委员会），文号「{地名简称}呈〔年〕第 {月} 号」。",
+      "正文四段：一、主要工作进展（截至本月批办台账登记 / 办结 / 办实 / 半办成 / 空转 / 逾期与办实率、辖区八项主要指标与档位、上年重点实绩、当年获得肯定）；二、存在的主要问题（逾期、空转、半截件与短板）；三、需上级支持事项（债务、财政、产业、信访里挑出真实待协调的事）；四、下一步工作打算。",
+      "近况栏新增「工作汇报 · 年 + 月 报 + 主送单位」回看链接；档案内可上一期 / 下一期前后翻，按月落档最多保留 24 份；同月只落一份，再汇报不重复记账。",
+      "同一份输入重放逐字一致，文书不含函数可存档；清爽状态如实退到日常事务与泛论，不编数字。"
+    ]},
+    {kind:"fix",items:[
+      "旧存档缺工作汇报档案时自动补空表，回看不报错、近况栏不画链接。"
+    ]}
+   ]},
   {v:"0.44.0",date:"2026-12-20",name:"工作总结：以单位名义印发的年度总结，指标、台账、实绩、困难、打算样样有数",
    lead:"年终除了本人述职、部门呈文，单位还要向上级报一份《工作总结》。这份以单位名义印发：区政府、镇政府、市政府、省政府，部委是发展改革部、中枢是政务院，文号「岭山府〔年〕第 1 号」「东澜政〔年〕第 1 号」「中浦镇政〔年〕第 1 号」，起草机关是办公室（乡镇党政办公室 / 省办公厅），签发人是本人。正文四段：一、主要指标完成情况（开头讲全年工作总基调，八项辖区年末指标带档位）；二、主要工作及成效（批办台账登记、办结、办实、半办成、空转、逾期与办实率，建成投用项目与竣工记录，当年获得的表彰肯定）；三、存在的困难和问题（逾期、空转、半截件，未销号隐患、纪律审计风险、最弱指标、考核短板）；四、下一年度工作打算（在办件定人定时、空转回炉、最弱两项具体动作、隐患销号清单、在建项目盯节点）。随年报生成可点开，确认后按年度落档（最多 24 份），近况栏随时回看，旧存档自动补空表。",
    groups:[
@@ -53998,6 +54018,8 @@ function modalHtml(){
   if(typeof _invDoc!=="undefined"&&_invDoc)return invDocHtml(_invDoc);
   /* 工作总结（0.44.0）：年报或近况栏打开，关闭回到原屏 */
   if(typeof _sumDoc!=="undefined"&&_sumDoc)return sumDocHtml(_sumDoc);
+  /* 工作汇报（0.45.0）：近况栏打开，关闭回到原屏 */
+  if(typeof _repDoc!=="undefined"&&_repDoc)return repDocHtml(_repDoc);
   if(!G.queue.length){
     /* ★ 批次 4：行动预览卡不占事件队列 —— 它是"看"，不是"遭遇"。
        走队列会把随机事件序列顶掉（前面"关口不占队列"的同一课）。 */
@@ -77775,7 +77797,8 @@ function trSideHtml(){
   var dd=(G.deptDocs&&Array.isArray(G.deptDocs))?G.deptDocs:[];
   var iv=(G.invDocs&&Array.isArray(G.invDocs))?G.invDocs:[];
   var sm=(G.sumDocs&&Array.isArray(G.sumDocs))?G.sumDocs:[];
-  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length&&!dy.length&&!tk.length&&!ap.length&&!dd.length&&!iv.length&&!sm.length)return "";
+  var rp=(G.repDocs&&Array.isArray(G.repDocs))?G.repDocs:[];
+  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length&&!dy.length&&!tk.length&&!ap.length&&!dd.length&&!iv.length&&!sm.length&&!rp.length)return "";
   var rows='<div class="energy-wrap" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);">'
     +'<span style="font-size:11.5px;color:var(--ink-3);letter-spacing:1px;">近三年</span>'+mechChipHtml("recent3");
   rows+=t.cards.length
@@ -77826,6 +77849,12 @@ function trSideHtml(){
     rows+='<div class="delta-note" style="margin-top:6px;">'
       +'<a href="javascript:void(0)" onclick="openSumDoc('+JSON.stringify(lastSm.id)+')" '
       +'style="color:var(--seal);">工作总结 · '+esc(lastSm.ay)+'年度 '+esc(lastSm.short)+'</a></div>';
+  }
+  if(rp.length){
+    var lastRp=rp[rp.length-1];
+    rows+='<div class="delta-note" style="margin-top:6px;">'
+      +'<a href="javascript:void(0)" onclick="openRepDoc('+JSON.stringify(lastRp.id)+')" '
+      +'style="color:var(--seal);">工作汇报 · '+esc(lastRp.ay)+'年'+esc(lastRp.month)+'月 报'+esc(lastRp.toShort||lastRp.to)+'</a></div>';
   }
   if(md.length){
     var lastMd=md[md.length-1];
@@ -80072,6 +80101,164 @@ function sumDocStep(delta){
   var H=window.HX=window.HX||{};
   H.sumdoc={docFor:sumDocFor,html:sumDocHtml,unitOf:sumUnitInfo,open:openSumDoc,close:closeSumDoc,step:sumDocStep,
     get:function(){return _sumDoc;}};
+})();
+
+/* ============================================================
+   叁拾伍 —— 工作汇报（0.45.0）
+   ------------------------------------------------------------
+   向上级报送的汇报材料。和年度工作总结不同：这份是一事的、
+   按月的、往上一级送的口径 —— 向上汇报这一格办完就造一份，
+   带上去的东西（台账、指标、实绩、问题、打算、求支持的事）
+   都要有真账，不能空喊表态。
+   一个月只落一份：同月再进领导办公室，手上那份已经报过，
+   不重复落账。随近况栏回看，可按月份前后翻。
+   ============================================================ */
+var REPDOC_MAX=24;
+function repPad2(n){n=Math.round(fin(n,0));return (n<10?"0":"")+n;}
+function repGovOf(nm,def){if(!nm)return def;return /人民政府$/.test(nm)?nm:(nm+"人民政府");}
+/* 报送对象：本级往上送的那一级。正国三职按各自的制度口径送。 */
+function repMetaOf(rank){
+  var j=(typeof jurisNow==="function")?jurisNow():{town:"",county:"",city:"",prov:""};
+  var t=(ROLES[rank]&&ROLES[rank].tier)||"county";
+  var post=(typeof topPost==="function")?topPost(rank):null;
+  if(post&&post.key){
+    if(post.key==="premier"||post.key==="chair")return {to:"全国议会",toShort:"全国议会"};
+    if(post.key==="gensec")return {to:"中央委员会",toShort:"中央委员会"};
+  }
+  if(t==="town"){var cn=j.county||"";return {to:repGovOf(cn,"县人民政府"),toShort:(/区$/.test(cn)?"区政府":"县政府")};}
+  if(t==="county"){return {to:repGovOf(j.city,"市人民政府"),toShort:"市政府"};}
+  if(t==="city"){return {to:repGovOf(j.prov,"省人民政府"),toShort:"省政府"};}
+  if(t==="prov")return {to:"国务院",toShort:"国务院"};
+  return {to:"党中央",toShort:"党中央"};
+}
+/* 需要上级支持的事：从真实短板里挑，不要一水儿的"恳请关心支持"。 */
+function repRequestsOf(rank,liveN){
+  var l=(G&&G.local)||{},out=[];
+  if(fin(l.debt,0)>=70)out.push("恳请在政府债务化解上给予政策和资金支持，帮助缓释偿债压力。");
+  if(fin(l.finance,0)<50)out.push("恳请在财政转移支付和专项资金安排上予以倾斜支持。");
+  if(fin(l.economy,0)<50)out.push("恳请在重大产业项目布局上给予支持，帮助增强发展后劲。");
+  if(fin(l.petition,0)>=60||fin(l.sentiment,0)<45)out.push("恳请在信访积案化解、矛盾调处上给予业务指导和帮助。");
+  if(liveN>0)out.push("对在办的 "+liveN+" 件跨层级事项，恳请上级帮助协调、加快办理。");
+  if(!out.length)out.push("恳请上级一如既往地关心支持，在政策、项目、资金上多予指导。");
+  return out.slice(0,4);
+}
+function repProgressOf(info,tl,idx,merits,honors){
+  var out=[];
+  if(fin(tl.opened,0)>0||fin(tl.closed,0)>0){
+    out.push("截至本月，批办台账累计登记 "+fin(tl.opened,0)+" 件，办结 "+fin(tl.closed,0)+" 件，其中办实 "+fin(tl.real,0)+" 件、半办成 "+fin(tl.half,0)+" 件、空转 "+fin(tl.empty,0)+" 件，逾期 "+fin(tl.overdue,0)+" 件次。");
+  }
+  if(fin(tl.closed,0)>0){
+    out.push("已办结事项办实率 "+Math.round(fin(tl.real,0)/fin(tl.closed,0)*100)+"%。");
+  }
+  if(idx&&idx.length){
+    var seg=idx.slice(0,8).map(function(x){return x.l+" "+x.s+"（"+x.gn+"）";}).join("、");
+    out.push(info.scope+"主要指标："+seg+"。");
+  }
+  (merits||[]).forEach(function(s){out.push("重点实绩："+s);});
+  (honors||[]).forEach(function(s){out.push("获得肯定："+s);});
+  if(!out.length)out.push("本月以日常批阅、协调督办事务为主，各项工作按计划推进。");
+  return out.slice(0,6);
+}
+function repDocFor(opts){
+  opts=opts||{};
+  var ay=absYear();
+  var rank=(typeof G.rank==="number")?G.rank:3;
+  var info=sumUnitInfo(rank);
+  var meta=repMetaOf(rank);
+  var month=Math.round(fin(G.month,1));
+  var tl=(G.admin&&G.admin.tally)?G.admin.tally:{opened:0,closed:0,real:0,half:0,empty:0,overdue:0,tasks:0};
+  var liveN=((G.admin&&G.admin.issues)||[]).filter(function(it){return it&&it.stage!=="closed";}).length;
+  var idx=(typeof dutyIndexRows==="function")?dutyIndexRows():[];
+  var merits=(typeof dutyMerits==="function")?dutyMerits():[];
+  var honors=(typeof sumHonorsOf==="function")?sumHonorsOf(ay):[];
+
+  var opening="现将"+ay+"年"+month+"月主要工作情况汇报如下，请予审示。";
+  return {
+    id:"rp"+ay+"-"+repPad2(month), ay:ay, month:month,
+    from:info.unit, to:meta.to, toShort:meta.toShort, short:info.short,
+    date:ay+"年"+month+"月",
+    no:info.noPre+"呈〔"+ay+"〕第 "+month+" 号",
+    title:"关于"+ay+"年"+month+"月工作情况的汇报",
+    signer:(G.pcName||""),
+    opening:opening,
+    progress:repProgressOf(info,tl,idx,merits,honors),
+    problems:(typeof sumGapsOf==="function")?sumGapsOf(tl):[],
+    requests:repRequestsOf(rank,liveN),
+    next:(typeof sumNextOf==="function")?sumNextOf(tl,liveN):[],
+    sign:{org:info.unit, date:ay+"年"+month+"月", stamp:info.short}
+  };
+}
+function repDocHtml(doc){
+  if(!doc)return "";
+  var list=(G&&Array.isArray(G.repDocs))?G.repDocs:[];
+  var idx=-1;list.forEach(function(x,i){if(x&&x.id===doc.id)idx=i;});
+  var nav=(idx>=0&&list.length>1)
+    ?('<button class="icon-btn" onclick="repDocStep(-1)">上一期</button><button class="icon-btn" onclick="repDocStep(1)">下一期</button>')
+    :"";
+  var cells=lvdCell("报送机关",doc.from)
+    +lvdCell("主送机关",doc.to)
+    +lvdCell("文　　号",doc.no)
+    +lvdCell("报送日期",doc.date)
+    +lvdCell("签 发 人",doc.signer||"—")
+    +lvdCell("期　　次",doc.ay+"年第 "+doc.month+" 期");
+  var lis=function(arr){return (arr||[]).map(function(s){return '<div class="lvd-li">'+esc(s)+'</div>';}).join("");};
+  return '<div class="overlay"><div class="modal lvd-modal">'
+    +'<div class="card-h"><h2>工作汇报</h2><span class="right" style="display:flex;gap:6px;align-items:center;">'+nav
+    +'<button class="icon-btn" onclick="closeRepDoc()">关闭</button></span></div>'
+    +'<div class="card-b"><div class="lvdoc dsr-report"><div class="lvd-paper">'
+    +'<div class="lvd-red">'+esc(doc.from)+'</div>'
+    +'<div class="lvd-no">'+esc(doc.no)+'</div>'
+    +'<div class="lvd-title">'+esc(doc.title)+'</div>'
+    +'<div class="lvd-grid">'+cells+'</div>'
+    +'<div class="lvd-sec">一、主要工作进展</div>'
+    +'<div class="lvd-note">'+esc(doc.opening)+'</div>'+lis(doc.progress)
+    +'<div class="lvd-sec">二、存在的主要问题</div>'+lis(doc.problems)
+    +'<div class="lvd-sec">三、需上级支持事项</div>'+lis(doc.requests)
+    +'<div class="lvd-sec">四、下一步工作打算</div>'+lis(doc.next)
+    +'<div class="lvd-sign">'+esc(doc.sign.org)+'　'+esc(doc.sign.date)
+    +'<span class="lvd-stamp">'+esc(doc.sign.stamp)+'</span></div>'
+    +'</div></div></div></div></div>';
+}
+var _repDoc=null;
+function openRepDoc(y){
+  var list=(G&&Array.isArray(G.repDocs))?G.repDocs:[];
+  var d=null;
+  if(y!==undefined&&y!==null&&y!=="__live"&&y!=="__last"){
+    list.some(function(x){if(x&&x.id===y){d=x;return true;}return false;});
+  }
+  if(!d&&list.length)d=list[list.length-1];
+  if(!d)return false;
+  _repDoc=d;render();return true;
+}
+function closeRepDoc(){_repDoc=null;render();}
+function repDocStep(delta){
+  if(!_repDoc)return;
+  var list=(G&&Array.isArray(G.repDocs))?G.repDocs:[];
+  var i=-1;list.forEach(function(x,ix){if(x&&x.id===_repDoc.id)i=ix;});
+  if(i<0){toast("这一份还没落档");return;}
+  var j=i+delta;
+  if(j<0){toast("已经是最早一份了");return;}
+  if(j>=list.length){toast("已经是最新一份了");return;}
+  _repDoc=list[j];render();
+}
+/* 向上汇报这一格办完，把带上去的汇报材料当真造一份、按月份落档。 */
+function repDocOnReport(v){
+  if(!G||G.ended)return;
+  var d=repDocFor({});
+  if(!d)return;
+  if(!Array.isArray(G.repDocs))G.repDocs=[];
+  var hit=false;
+  G.repDocs.forEach(function(x){if(x&&x.id===d.id)hit=true;});
+  if(hit)return;
+  G.repDocs.push(d);
+  while(G.repDocs.length>REPDOC_MAX)G.repDocs.shift();
+  pushLog("汇报材料 · 《"+d.title+"》已报送"+(v&&v.name?("（"+v.name+"）"):""),"");
+  if(typeof toast==="function")toast("汇报材料已归档，可在近况栏回看");
+}
+(function(){
+  var H=window.HX=window.HX||{};
+  H.repdoc={docFor:repDocFor,html:repDocHtml,metaOf:repMetaOf,open:openRepDoc,close:closeRepDoc,step:repDocStep,onReport:repDocOnReport,
+    get:function(){return _repDoc;}};
 })();
 
 </script>
