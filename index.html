@@ -32610,6 +32610,8 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
     noticeDocs:[],
     /* 请示与批复（0.47.0）：办文时遇真困难递上去的请示，次月上级批复回来落同一件 */
     askDocs:[],
+    /* 平行机关往来函（0.48.0）：召集会商时发商洽函，次月对方机关复函 */
+    letterDocs:[],
     energy:66, energyBonus:energyBonus, monthHeavy:0,
     stats:st, local:null, hidden:baseHidden(),
     npc:{}, world:null, facts:[], fired:[], log:[], history:[],
@@ -32846,6 +32848,9 @@ function perform(key){
   /* 请示与批复（0.47.0）：处理日常时遇到实际困难（重大隐患 / 财政债务吃紧 / 跨部门在办件），
      起草一份请示递上去；一个月只递一件，次月由上级批复回来。 */
   if(key==="desk"&&typeof askDocOnDesk==="function"){try{askDocOnDesk(v);}catch(eAD){}}
+  /* 往来函（0.48.0）：召集部门会商时若手上有跨分口在办件，当场拟函商洽对方机关；
+     一个月只发一件，未复函期间不重复发。 */
+  if(key==="coordinate"&&typeof letterOnCoord==="function"){try{letterOnCoord(v);}catch(eLT){}}
   /* 项目类行动要真的落到工地上。以前"推进重点项目"办完只涨三个指标，
      项目卡上一格进度、一笔投入都没动 —— 那就是"行动格体会不到作用"。
      近况一句排在行动名之后：先看见自己干了什么，再看见工地动了没有。 */
@@ -33652,6 +33657,8 @@ function advanceMonth(){
   G.month++;
   /* 请示批复（0.47.0）：上个月递上去的请示，这个月上级给回话 */
   if(typeof askMonthResolve==="function"){try{askMonthResolve();}catch(eAK){}}
+  /* 往来函（0.48.0）：上个月发出去的商洽函，这个月对方机关复函 */
+  if(typeof letterMonthResolve==="function"){try{letterMonthResolve();}catch(eLT){}}
   if(G.month>12){G.month=1;G.year++;G.age++;livingTickYear();yearEnd();return;}
   if(digest)G.queue.push({endMonthConfirm:true,remain:0,digest:digest});
   startOfMonth();
@@ -44862,6 +44869,8 @@ var SAVE_DEFAULTS={
   noticeDocs:[],
   /* 请示与批复（0.47.0）：旧档没有就是还没递过请示，补空表 */
   askDocs:[],
+  /* 往来函（0.48.0）：旧档没有就是还没发过函，补空表 */
+  letterDocs:[],
   prevRank:0, energy:66, conn:0, growth:false, skill:null,
   autoResting:false, ceremonyCount:0,
   /* 结局与到龄退休（V9）：结局选择、标记与留任/退出口径，旧档没有等于尚未走到结局页。 */
@@ -45652,11 +45661,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.47.0";
+var GAME_VERSION="0.48.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.48.0",date:"2026-12-20",name:"函与复函：平行机关之间的商洽往来，发出去的信有回音",
+   lead:"召集部门会商的时候，如果手上有跨分口的在办件，就当场拟一份《商洽函》发往上一级对口部门，把事项来由、涉及职责和商请事项写清楚，一个月只发一件。次月月初对方机关复函，按真实的同僚评价、信任与政绩定「同意 / 部分同意 / 不同意」，同意则那件批办件的推进支持真的加一格，复函原文（含来函事项与复函意见）落在同一份档案里。近况栏「往来函」随时回看，按件前后翻，旧存档自动补空表。",
+   groups:[
+    {kind:"new",items:[
+      "新增《商洽函》与《复函》闭环：召集部门会商（coordinate）时若手上有跨分口在办件，自动起草商洽函发往对方机关（镇→区县局、区县→市直部门、市→省厅、省与部委→中央对口部门）；每月最多发一件，未复函期间不重复发。",
+      "次月月初对方机关复函：按同僚评价 60% + 信任 20% + 政绩 20% 的综合分定「同意 / 部分同意 / 不同意」，并落地真后果——同意则那件批办件的推进支持 +1，不同意则同僚评价 -1，全程记入该件批办件的办理记录。",
+      "函件红头是本级单位、主送对方机关，文号「{简称}函〔年〕第 {月} 号」；复函红头是对方机关、主送本单位，文号「{对方简称}函〔年〕第 {月} 号」，标题「关于…的复函」。",
+      "近况栏新增「往来函 · 年+月 已复函/待复函」回看链接，整页可在函与复函间切换查看（待复显示函告事项，已复显示复函原文并附来函事项），按件上一件/下一件前后翻，最多保留 24 件。"
+    ]},
+    {kind:"fix",items:[
+      "旧存档缺往来函档案时自动补空表，回看不报错、近况栏不画链接。"
+    ]}
+   ]},
   {v:"0.47.0",date:"2026-12-20",name:"请示与批复：办文时递上去的请示，次月上级批复回来，有来有往",
    lead:"处理日常时手上真遇到难处，就起草一份《请示》递上去：压着重大风险隐患报风险处置，债务吃紧或财政困难报资金支持，手上有跨部门在办件报协调——一个月只递一件，写清真实数字和事项。次月月初上级给回话，按真实的信任、政绩、廉洁、同僚评价和债务财政状况定「同意 / 原则同意 / 不同意」，批复原文（含来文事项与批复意见）落在同一件档案里，带来的财政、债务、安全、信访、同僚评价等后果随批复落地。近况栏「请示批复」随时回看，按件前后翻，旧存档自动补空表。",
    groups:[
@@ -54076,6 +54098,8 @@ function modalHtml(){
   if(typeof _noticeDoc!=="undefined"&&_noticeDoc)return noticeDocHtml(_noticeDoc);
   /* 请示与批复（0.47.0）：近况栏打开，关闭回到原屏 */
   if(typeof _askDoc!=="undefined"&&_askDoc)return askDocHtml(_askDoc);
+  /* 往来函（0.48.0）：近况栏打开，关闭回到原屏 */
+  if(typeof _letterDoc!=="undefined"&&_letterDoc)return letterDocHtml(_letterDoc);
   if(!G.queue.length){
     /* ★ 批次 4：行动预览卡不占事件队列 —— 它是"看"，不是"遭遇"。
        走队列会把随机事件序列顶掉（前面"关口不占队列"的同一课）。 */
@@ -77857,7 +77881,8 @@ function trSideHtml(){
   var rp=(G.repDocs&&Array.isArray(G.repDocs))?G.repDocs:[];
   var nt=(G.noticeDocs&&Array.isArray(G.noticeDocs))?G.noticeDocs:[];
   var ak=(G.askDocs&&Array.isArray(G.askDocs))?G.askDocs:[];
-  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length&&!dy.length&&!tk.length&&!ap.length&&!dd.length&&!iv.length&&!sm.length&&!rp.length&&!nt.length&&!ak.length)return "";
+  var lt=(G.letterDocs&&Array.isArray(G.letterDocs))?G.letterDocs:[];
+  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length&&!dy.length&&!tk.length&&!ap.length&&!dd.length&&!iv.length&&!sm.length&&!rp.length&&!nt.length&&!ak.length&&!lt.length)return "";
   var rows='<div class="energy-wrap" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);">'
     +'<span style="font-size:11.5px;color:var(--ink-3);letter-spacing:1px;">近三年</span>'+mechChipHtml("recent3");
   rows+=t.cards.length
@@ -77926,6 +77951,12 @@ function trSideHtml(){
     rows+='<div class="delta-note" style="margin-top:6px;">'
       +'<a href="javascript:void(0)" onclick="openAskDoc('+JSON.stringify(lastAk.id)+')" '
       +'style="color:var(--seal);">请示批复 · '+esc(lastAk.ay)+'年'+esc(lastAk.month)+'月 '+esc(lastAk.reply?'已批复':'待批复')+'</a></div>';
+  }
+  if(lt.length){
+    var lastLt=lt[lt.length-1];
+    rows+='<div class="delta-note" style="margin-top:6px;">'
+      +'<a href="javascript:void(0)" onclick="openLetterDoc('+JSON.stringify(lastLt.id)+')" '
+      +'style="color:var(--seal);">往来函 · '+esc(lastLt.ay)+'年'+esc(lastLt.month)+'月 '+esc(lastLt.reply?'已复函':'待复函')+'</a></div>';
   }
   if(md.length){
     var lastMd=md[md.length-1];
@@ -80780,6 +80811,252 @@ function askDocStep(delta){
   H.askdoc={docFor:askDocFor,html:askDocHtml,kindOf:askKindOf,decide:askDecide,resolve:askMonthResolve,onDesk:askDocOnDesk,
     open:openAskDoc,close:closeAskDoc,step:askDocStep,
     get:function(){return _askDoc;}};
+})();
+
+/* ============================================================
+   叁拾捌 —— 函与复函（0.48.0）
+   ------------------------------------------------------------
+   平行机关往来：召集部门会商时，若手上有跨分口的在办件，
+   当场拟一份《商洽函》发往对方机关（上一级对口部门），
+   次月对方复函「同意 / 部分同意 / 不同意」。
+   同意则那件批办件的推进支持真的加一格，意见、来文事项
+   与落款全部落在同一份档案里。重放逐字一致，无函数可存档。
+   ============================================================ */
+var LETTER_MAX=24;
+var LETTER_DEC_NAME={approved:"同意",partial:"部分同意",rejected:"不同意"};
+function letterTrackOf(){
+  return (typeof curTrackKey==="function")?curTrackKey():(G.track||"");
+}
+function letterIssueOf(){
+  var tk=letterTrackOf();
+  var arr=((G.admin&&G.admin.issues)||[]).filter(function(it){
+    return it&&it.stage!=="closed"&&it.track&&it.track!==tk;
+  });
+  return arr[0]||null;
+}
+function letterKindOf(){return letterIssueOf()?"consult":"";}
+function letterPeerShortName(lv,tk){
+  var m={party:"政府办公室",drc:"发改委",fiscal:(lv==="prov"?"财政厅":"财政局"),
+    social:(lv==="prov"?"民政厅":"民政局"),law:(lv==="prov"?"应急管理厅":"应急管理局"),
+    prop:"宣传部",agri:(lv==="prov"?"农业农村厅":"农业农村局"),org:"组织部"};
+  return m[tk]||"办公室";
+}
+function letterPeerOf(track){
+  var tk=(track&&TRACK_MAP[track])?track:"party";
+  var j=(typeof jurisNow==="function")?jurisNow():{};
+  var rank=(typeof G.rank==="number")?G.rank:3;
+  var tier=(ROLES[rank]&&ROLES[rank].tier)||"county";
+  if(tier==="prov"||tier==="state"||tier==="nation"){
+    var dk=(typeof curDeptKey==="function")?curDeptKey():null;
+    var cand=DEPTS.filter(function(d){return d.track===tk;});
+    var pick=cand.filter(function(d){return d.k!==dk;})[0]||cand[0]||null;
+    var unitN=pick?pick.n:"政务院办公厅";
+    return {unit:unitN,short:unitN,noPre:unitN.replace(/(部|委员会|总局)$/,"")||unitN};
+  }
+  var lv="county", nm=j.county||"县";
+  if(tier==="county"){lv="city";nm=j.city||"市";}
+  else if(tier==="city"){lv="prov";nm=j.prov||"省";}
+  var names={party:"人民政府办公室",drc:(lv==="county"?"发展和改革局":"发展和改革委员会"),
+    fiscal:(lv==="prov"?"财政厅":"财政局"),social:(lv==="prov"?"民政厅":"民政局"),
+    law:(lv==="prov"?"应急管理厅":"应急管理局"),prop:"委宣传部",
+    agri:(lv==="prov"?"农业农村厅":"农业农村局"),org:"委组织部"};
+  var lvShort=(lv==="county")?(/县$/.test(nm)?"县":"区"):(lv==="prov"?"省":"市");
+  var sn=(typeof dptShortName==="function")?dptShortName(nm):nm;
+  return {unit:nm+(names[tk]||"人民政府办公室"),
+    short:lvShort+letterPeerShortName(lv,tk),
+    noPre:sn+(DPT_CODE[tk]||"办")};
+}
+function letterSignerOf(seed){
+  var sur="王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑";
+  var gv=["建国","海峰","志远","文清","立新","永强","秀兰","玉梅","国庆","振华","明远","建华"];
+  var h=0,str=String(seed||"");
+  for(var i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))>>>0;
+  return sur.charAt(h%sur.length)+gv[Math.floor(h/7)%gv.length];
+}
+function letterIssueLog(it,t){
+  if(it&&Array.isArray(it.log))it.log.push({am:(typeof absM==="function"?absM():0),t:t});
+}
+function letterDocFor(opts){
+  opts=opts||{};
+  var it=opts.issue||letterIssueOf();
+  if(!it)return null;
+  var ay=absYear(), mm=G.month;
+  var rank=(typeof G.rank==="number")?G.rank:3;
+  var info=sumUnitInfo(rank);
+  var peer=letterPeerOf(it.track);
+  var title="关于商请配合办理"+it.t+"事项的函";
+  var matters=[
+    "第 "+it.no+" 号批办件《"+it.t+"》涉及多个部门职责，目前由本单位牵头推进，单靠一方难以按期办结。",
+    "该事项分管口为"+trackName(it.track)+"，与贵单位职责直接相关。",
+    "商请贵单位明确一名联络员，就职责分工、办理时限提出意见，并于本月内函复我单位。"
+  ];
+  return {
+    id:"lf"+ay+"-"+repPad2(mm), ay:ay, month:mm, kind:"consult", kindName:"商洽函",
+    issue:{no:it.no,t:it.t,track:it.track},
+    fn:{
+      from:info.unit, to:peer.unit, toShort:peer.short, peerPre:peer.noPre,
+      no:info.noPre+"函〔"+ay+"〕第 "+mm+" 号",
+      title:title, date:ay+"年"+mm+"月", signer:G.pcName||"",
+      opening:"现将有关情况函告如下：",
+      matters:matters, closing:"专此函达，请予函复。",
+      sign:{org:info.unit, date:ay+"年"+mm+"月", stamp:info.short}
+    },
+    reply:null
+  };
+}
+function letterScore(){
+  var st=G.stats||{};
+  return fin(st.peers,50)*0.6+fin(st.trust,50)*0.2+fin(st.achievement,50)*0.2;
+}
+function letterDecide(rec){
+  var sc=letterScore();
+  if(sc>=58)return "approved";
+  if(sc>=40)return "partial";
+  return "rejected";
+}
+function letterReplyItems(rec,dec){
+  if(dec==="approved"){
+    return ["一、同意就上述事项建立会商机制，由我单位相关处（科）室明确专人对接。",
+            "二、请贵单位明确牵头责任和办理时限，我单位按职责配合落实。",
+            "三、办理中的重要情况，双方及时互通。"];
+  }
+  if(dec==="partial"){
+    return ["一、原则同意配合办理，具体分工待双方会商后明确。",
+            "二、涉及资金、编制等事项，请按程序另行报批。"];
+  }
+  return ["一、经研究，该事项不属于我单位职责范围，建议由贵单位按职责办理。",
+          "二、如确需协调，请报请上级机关明确。"];
+}
+function letterApplyReply(rec,dec){
+  var it=null;
+  ((G.admin&&G.admin.issues)||[]).forEach(function(x){
+    if(x&&rec.issue&&x.no===rec.issue.no)it=x;
+  });
+  var peer=(rec.fn&&rec.fn.to)||"对方机关";
+  if(dec==="approved"){
+    if(it){it.support=fin(it.support,0)+1;letterIssueLog(it,"与"+peer+"函商一致，对方同意配合（推进支持 +1）");}
+  } else if(dec==="partial"){
+    letterIssueLog(it,peer+"复函原则同意配合，具体分工待会商");
+  } else {
+    letterIssueLog(it,peer+"复函不同意配合，建议按职责办理");
+    if(G.stats)G.stats.peers=clamp(fin(G.stats.peers,50)-1,0,100);
+  }
+}
+function letterReplyFor(rec,ry,rm){
+  var dec=letterDecide(rec), f=rec.fn||{};
+  var rep={
+    from:f.to, fromShort:f.toShort, to:f.from,
+    no:(f.peerPre||"对方")+"函〔"+ry+"〕第 "+rm+" 号",
+    title:String(f.title||"商洽事项").replace(/的函$/,"的复函"),
+    date:ry+"年"+rm+"月",
+    signer:letterSignerOf(String(f.to||"")+"|"+ry+"-"+rm),
+    decision:dec, decisionName:LETTER_DEC_NAME[dec],
+    opening:"贵单位《"+f.title+"》（"+f.no+"）收悉。经研究，现函复如下：",
+    items:letterReplyItems(rec,dec),
+    closing:"专此函复。",
+    sign:{org:f.to, date:ry+"年"+rm+"月", stamp:f.toShort}
+  };
+  letterApplyReply(rec,dec);
+  return rep;
+}
+function letterMonthResolve(){
+  if(!G||!Array.isArray(G.letterDocs)||!G.letterDocs.length)return 0;
+  var ry=absYear(), rm=G.month;
+  if(rm>12){rm=1;ry=ry+1;}
+  var n=0;
+  G.letterDocs.forEach(function(rec){
+    if(!rec||rec.reply)return;
+    rec.reply=letterReplyFor(rec,ry,rm);
+    n++;
+    G.log.unshift({when:ry+"年"+rm+"月",
+      text:"复函 · 《"+rec.reply.title+"》已收悉（"+rec.reply.decisionName+"）",
+      cls:rec.reply.decision==="approved"?"up":(rec.reply.decision==="rejected"?"warn":"")});
+    if(G.log.length>70)G.log.pop();
+  });
+  return n;
+}
+function letterOnCoord(){
+  if(!G)return;
+  if(!Array.isArray(G.letterDocs))G.letterDocs=[];
+  var ay=absYear(), id="lf"+ay+"-"+repPad2(G.month);
+  var has=false;
+  G.letterDocs.forEach(function(x){if(x&&(x.id===id||!x.reply))has=true;});
+  if(has)return;
+  var d=letterDocFor({});
+  if(!d)return;
+  G.letterDocs.push(d);
+  while(G.letterDocs.length>LETTER_MAX)G.letterDocs.shift();
+  pushLog("函件 · 《"+d.fn.title+"》已发"+d.fn.to,"");
+  if(typeof toast==="function")toast("商洽函已发"+d.fn.to+"，待复函");
+}
+function letterDocHtml(rec){
+  if(!rec)return "";
+  var list=(G&&Array.isArray(G.letterDocs))?G.letterDocs:[];
+  var idx=-1;list.forEach(function(x,i){if(x&&x.id===rec.id)idx=i;});
+  var nav=(idx>=0&&list.length>1)
+    ?('<button class="icon-btn" onclick="letterDocStep(-1)">上一件</button><button class="icon-btn" onclick="letterDocStep(1)">下一件</button>')
+    :"";
+  var answered=!!rec.reply;
+  var d=answered?rec.reply:rec.fn;
+  var kindLabel=answered?"复函":"函";
+  var cells=lvdCell("发文机关",d.from)
+    +lvdCell("主送单位",d.to)
+    +lvdCell("文　　号",d.no)
+    +lvdCell("印发日期",d.date)
+    +lvdCell("文　　种",kindLabel)
+    +lvdCell("签 发 人",d.signer||"—");
+  var lis=function(arr){return (arr||[]).map(function(s){return '<div class="lvd-li">'+esc(s)+'</div>';}).join("");};
+  var secsHtml="";
+  if(answered){
+    secsHtml='<div class="lvd-sec">一、来函事项</div>'+lis(rec.fn.matters)
+      +'<div class="lvd-sec">二、复函意见</div>'+lis(rec.reply.items)
+      +'<div class="lvd-note">'+esc(rec.reply.closing)+'</div>';
+  } else {
+    secsHtml='<div class="lvd-sec">一、函告事项</div>'+lis(rec.fn.matters)
+      +'<div class="lvd-note">'+esc(rec.fn.closing)+'</div>'
+      +'<div class="lvd-note">对方机关尚未复函，待次月回话。</div>';
+  }
+  return '<div class="overlay"><div class="modal lvd-modal">'
+    +'<div class="card-h"><h2>往来函</h2><span class="right" style="display:flex;gap:6px;align-items:center;">'+nav
+    +'<button class="icon-btn" onclick="closeLetterDoc()">关闭</button></span></div>'
+    +'<div class="card-b"><div class="lvdoc dsr-report"><div class="lvd-paper">'
+    +'<div class="lvd-red">'+esc(d.from)+'</div>'
+    +'<div class="lvd-no">'+esc(d.no)+'</div>'
+    +'<div class="lvd-title">'+esc(d.title)+'</div>'
+    +'<div class="lvd-grid">'+cells+'</div>'
+    +'<div class="lvd-note">'+esc(answered?rec.reply.opening:rec.fn.opening)+'</div>'+secsHtml
+    +'<div class="lvd-sign">'+esc(d.sign.org)+'　'+esc(d.sign.date)
+    +'<span class="lvd-stamp">'+esc(d.sign.stamp)+'</span></div>'
+    +'</div></div></div></div></div>';
+}
+var _letterDoc=null;
+function openLetterDoc(y){
+  var list=(G&&Array.isArray(G.letterDocs))?G.letterDocs:[];
+  var d=null;
+  if(y!==undefined&&y!==null&&y!=="__live"&&y!=="__last"){
+    list.some(function(x){if(x&&x.id===y){d=x;return true;}return false;});
+  }
+  if(!d&&list.length)d=list[list.length-1];
+  if(!d)return false;
+  _letterDoc=d;render();return true;
+}
+function closeLetterDoc(){_letterDoc=null;render();}
+function letterDocStep(delta){
+  if(!_letterDoc)return;
+  var list=(G&&Array.isArray(G.letterDocs))?G.letterDocs:[];
+  var i=-1;list.forEach(function(x,ix){if(x&&x.id===_letterDoc.id)i=ix;});
+  if(i<0){toast("这一件还没落档");return;}
+  var j=i+delta;
+  if(j<0){toast("已经是最早一件了");return;}
+  if(j>=list.length){toast("已经是最新一件了");return;}
+  _letterDoc=list[j];render();
+}
+(function(){
+  var H=window.HX=window.HX||{};
+  H.letterdoc={docFor:letterDocFor,html:letterDocHtml,kindOf:letterKindOf,peerOf:letterPeerOf,
+    decide:letterDecide,resolve:letterMonthResolve,onCoord:letterOnCoord,
+    open:openLetterDoc,close:closeLetterDoc,step:letterDocStep,
+    get:function(){return _letterDoc;}};
 })();
 
 </script>
