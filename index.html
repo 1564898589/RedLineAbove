@@ -32620,7 +32620,7 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
     energy:66, energyBonus:energyBonus, monthHeavy:0,
     stats:st, local:null, hidden:baseHidden(),
     npc:{}, world:null, facts:[], fired:[], log:[], history:[],
-    secrets:[], schemes:[], schemeAfter:[], projects:[], clues:[], juris:null,
+    secrets:[], schemes:[], schemeAfter:[], npcPlots:[], projects:[], clues:[], juris:null,
     /* 你亲手建的辖区设施：只记你出过钱的那些，世界底子另按种子派生。 */
     hxFac:{list:[],seq:0},
     budget:null, pendingBudget:true,
@@ -40592,8 +40592,9 @@ function livingTickYear(){
     var rivalPush=bondsOfType(p.id,"rival").reduce(function(s,x){return s+(x.w||0.5);},0);
     var allyGuard=bondsOfType(p.id,"ally").concat(bondsOfType(p.id,"sworn"))
       .reduce(function(s,x){return s+(x.w||0.5);},0);
-    var fallP=clamp((p.risk-45)/90+rivalPush*0.12-allyGuard*0.02-0.1,0,0.5);
-    if(p.risk>=55&&r.chance(fallP)){startInvestigation(p,r,out);return;}
+    var _rk=(p.risk||0)+(p.plotRisk||0);
+    var fallP=clamp((_rk-45)/90+rivalPush*0.12-allyGuard*0.02-0.1,0,0.5);
+    if(_rk>=55&&r.chance(fallP)){startInvestigation(p,r,out);return;}
     /* 靠山越硬，提拔越稳；门生越多，手底下越有人可用 */
     var patrons=bondsOfType(p.id,"patron").filter(function(x){return x.b===p.id;})
       .map(function(x){return {n:findNpc(x.a),w:x.w||0.5};})
@@ -41601,6 +41602,7 @@ function migrateSchemes(){
     schemeSyncWitness(s);
   });
   if(!Array.isArray(G.schemeAfter))G.schemeAfter=[];
+  if(!Array.isArray(G.npcPlots))G.npcPlots=[];
 }
 function schemesTick(){
   if(!G.schemes)return;
@@ -45203,7 +45205,7 @@ var SAVE_DEFAULTS={
   endReason:null, prevTrack:null, prevSnap:null,
   lineKey:null, lineYear:null, tab:"overview", rankTab:"total",
   /* 列表与账表 */
-  facts:[], fired:[], history:[], log:[], secrets:[], schemes:[], clues:[], schemeAfter:[],
+  facts:[], fired:[], history:[], log:[], secrets:[], schemes:[], clues:[], schemeAfter:[], npcPlots:[],
   trackHistory:[], queue:[], appointments:[], calMissed:[],
   actRecords:[], electLog:[], gazette:[], statTrend:[],
   /* 世界闭环（HX.dyn）：政策/预算落成的企业气候，以及回执、商情、饭局账。
@@ -45276,6 +45278,7 @@ var SAVE_DEFAULTS={
      首月行动时自动填充。 */
   hxNpcGoals:{},
   hxNpcSchemes:[],
+  npcPlots:[],
   /* 派系季度行动台账（P5）：只记条目，封顶 60 条由行动处自行裁旧。
      旧档没有这一栏 = 尚未发生过任何季度动作，给空即可。 */
   factionLedger:[],
@@ -45973,11 +45976,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.64.0";
+var GAME_VERSION="0.65.0";
 var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.65.0",date:"2026-12-21",name:"他们也在背后动手：看你身边的人不顺眼的，未必只有你",
+   lead:"你不下场的时候，风也没停。看谁特别不顺眼、谁挡了自己往上走的路，那些阴狠的人也各自打着算盘：使绊子、分差事、递材料、翻旧账，一样一样往那些人的身上招呼。你会从风闻里隐约听出来是谁动的手——敲打一下，是收手还是记恨，就看那人是什么德行。",
+   groups:[
+    {kind:"new",items:[
+      "NPC 会按各自的秉性自己起意施谋：阴狠寡廉的偏爱罗织构陷，温厚的多只是挑几句闲话；一次只起一桩，得手了换个对象接着来。",
+      "挑人不看亲疏，只看位置：结过仇的、同派里争同一个位子的、以及你身边的靠山与盟友，都在他们的算计里。",
+      "被敲打之后分三种反应：胆子小的当场收手；胆子中等的换个对象继续；胆大的记下这一笔，反过来给你立暗账。",
+      "在办的谋划会随存档保留；风闻里能看出动向（谁挡了谁的路、谁不打算算了）。"
+    ]},
+    {kind:"tune",items:[
+      "谋划落地的影响都收敛在“位子与名声”这一层：差事被分走、旧话被人做文章、材料递上去落下结论；构陷成事只落在本来就不干净的人身上。"
+    ]}
+   ]},
   {v:"0.64.0",date:"2026-12-21",name:"谋划的后果会晚一步来：他不动声色、有人替他把事按下、旧事多年后又被提起",
    lead:"一计落定不再只是得手或败露一句话。按计谋种类，当场会留下不同的痕迹：有人替你在会上说了句话、同派的人记下了你、两边起了疑；还有些后果要过几个月才落地——靠山出面把材料按下，罗织的材料有了结论，几年前的旧事被重新提起。这些都会写进纪事与风闻，也会改到旁人跟你的关系。",
    groups:[
@@ -74637,6 +74653,194 @@ function hxCanAct(n){ return !!(n&&n.alive!==false&&n.status==="active"); }
 /* NPC 对玩家的暗账：够得着 + (旧怨 | 手里有你的材料 | 目标=打击) 才会立 */
 function hxNpcSchemesEnsure(){var G=window.G;if(!G)return null;
   if(!G.hxNpcSchemes)G.hxNpcSchemes=[];return G;}
+/* NPC 对 NPC 的自主施谋（P1d）：脾气/心机/野心决定使哪一种手段（挑拨/排挤/
+   构陷/摸底），目标优先挑宿敌、同派竞争位子的人、以及玩家身边的靠山盟友；
+   每桩按月推进、留痕（纪事在风闻与关系变化里），得手后会换个目标再下一城；
+   被玩家敲打后按胆量分野：胆小收手、中等换人下手、胆大记仇反过来盯上玩家。 */
+var HX_PLOT_KEYS=["sow","margin","frame","dig"];
+function hxPlotsEnsure(){var G=window.G;if(!G)return null;
+  if(!Array.isArray(G.npcPlots))G.npcPlots=[];return G;}
+function hxPlotP(p){p=p||{};return {amb:p.amb==null?.5:p.amb,guile:p.guile==null?.5:p.guile,
+  warm:p.warm==null?.5:p.warm,risk:p.risk==null?.5:p.risk};}
+function hxPlotPickKey(n){
+  var G=window.G, pr=hxPlotP(n.persona), w={
+    sow:pr.guile*.8+(1-pr.warm)*.5,
+    margin:pr.amb*.9+(1-pr.warm)*.3,
+    frame:(n.villain?1.1:0)+((n.probity!=null&&n.probity<.5)?.7:0)+pr.guile*.4,
+    dig:pr.guile*.6+pr.risk*.4
+  };
+  var tot=0;HX_PLOT_KEYS.forEach(function(k){w[k]=Math.max(0,w[k]);tot+=w[k];});
+  var u=new RNG(strHash(n.id)+G.year*29+G.month*7).next()*tot;
+  for(var i=0;i<HX_PLOT_KEYS.length;i++){var k=HX_PLOT_KEYS[i];u-=w[k];if(u<=0)return k;}
+  return "dig";
+}
+function hxPlotTargets(n,key){
+  var G=window.G, out=[];
+  function push(x,w){
+    if(!x||x.id===n.id||x.id===PC_ID||!hxCanAct(x))return;
+    var hit=out.filter(function(o){return o.n.id===x.id;})[0];
+    if(hit){if(w>hit.w)hit.w=w;return;}
+    out.push({n:x,w:w});
+  }
+  G.world.npcs.forEach(function(x){
+    var rival=bondsOf(n.id).some(function(b){return b.type==="rival"&&(b.a===x.id||b.b===x.id);});
+    if(rival)push(x,2);
+  });
+  G.world.npcs.forEach(function(x){
+    if(!x.faction||x.faction!==n.faction)return;
+    if(Math.abs(npcRankFine(x)-npcRankFine(n))<=1)push(x,key==="margin"?2.4:1.2);
+  });
+  bondsOf(PC_ID).forEach(function(b){
+    if(b.type!=="patron"&&b.type!=="ally")return;
+    push(findNpc(otherOf(b,PC_ID)),(key==="dig"||key==="sow")?2.6:1.6);
+  });
+  return out;
+}
+function hxPlotStart(n,key,tg){
+  var G=hxPlotsEnsure(); if(!G||G.npcPlots.length>=36)return null;
+  G.npcPlotSeq=(G.npcPlotSeq||0)+1;
+  var s={id:"np"+G.npcPlotSeq,by:n.id,byName:n.name,key:key,tname:tg.n.name,target:tg.n.id,
+    progress:0,months:0,retarget:0,status:"active",grudge:false,countered:false};
+  G.npcPlots.push(s);
+  return s;
+}
+function hxPlotRetarget(s,n){
+  var G=window.G, key=hxPlotPickKey(n);
+  var ts=hxPlotTargets(n,key).filter(function(x){return x.n.id!==s.target;});
+  if(!ts.length)return false;
+  var tot=0;ts.forEach(function(x){tot+=x.w;});
+  var u=new RNG(strHash(s.id)+s.months*13+G.year).next()*tot, tg=ts[ts.length-1];
+  for(var i=0;i<ts.length;i++){u-=ts[i].w;if(u<=0){tg=ts[i];break;}}
+  s.key=key;s.target=tg.n.id;s.tname=tg.n.name;s.progress=0;s.months=0;
+  s.retarget++;s.countered=false;
+  return true;
+}
+function hxPlotMem(n,kind,text,w){
+  try{if(window.HX&&HX.story&&HX.story.addMemQuiet)HX.story.addMemQuiet(n,kind,text,w);}catch(e){}
+}
+function hxPlotResolve(s,by,tg,out){
+  var G=window.G; s.status="done";
+  var pr=hxPlotP(by.persona);
+  if(s.key==="sow"){
+    var th=null;
+    bondsOf(tg.id).forEach(function(b){
+      if(th||(b.type!=="friend"&&b.type!=="ally"))return;
+      var o=otherOf(b,tg.id);
+      if(o&&o.id!==by.id&&hxCanAct(o))th=o;
+    });
+    if(th){
+      weakenBond(tg.id,th.id,0.12);
+      hxPlotMem(tg,"受人离间","有人在"+th.name+"面前提了我的旧话，这情分淡了。",-2);
+      out.push({kind:"insider",depth:1,related:[by.id,tg.id,th.id],
+        text:by.name+"在两处饭局上把话递得恰到好处——"+tg.name+"和"+th.name+"眼下生分了。"});
+    }else{
+      tg.plotRisk=clamp((tg.plotRisk||0)+2,0,20);
+      out.push({kind:"insider",depth:1,related:[by.id,tg.id],
+        text:"有人拿"+tg.name+"从前的几句旧话做文章，传得不算小。"});
+    }
+  }else if(s.key==="margin"){
+    tg.plotRisk=clamp((tg.plotRisk||0)+4,0,20);
+    hxPlotMem(tg,"位子受挤","手上的差事被人分走了几块。",-2);
+    out.push({kind:"insider",depth:1,related:[by.id,tg.id],
+      text:"据说"+tg.name+"手上的差事被分走了几块，背后有人递了话。"});
+  }else if(s.key==="frame"){
+    if(tg.probity!=null&&tg.probity<.3){
+      tg.status="investigate";
+      tg.plotRisk=clamp((tg.plotRisk||0)+8,0,20);
+      if(!tg.note)tg.note="有人递了材料，立案核查。";
+      out.push({kind:"insider",depth:0,related:[by.id,tg.id],
+        text:"一纸材料递上去，"+tg.name+"的事有了初步结论，人被叫去谈话了。"});
+    }else{
+      tg.plotRisk=clamp((tg.plotRisk||0)+4,0,20);
+      hxPlotMem(tg,"被人写材料","有人写材料告了我，好在事情澄清楚了。",-2);
+      out.push({kind:"insider",depth:0,related:[by.id,tg.id],
+        text:"有人给"+tg.name+"递了一纸材料，查下来站不住，反倒传开了。"});
+    }
+  }else{
+    tg.plotRisk=clamp((tg.plotRisk||0)+3,0,20);
+    out.push({kind:"insider",depth:1,related:[by.id,tg.id],
+      text:"有人翻出了"+tg.name+"的一页旧账，翻的人没露面。"});
+  }
+  var allied=bondsOf(PC_ID).some(function(b){
+    var o=b.type==="patron"||b.type==="ally"?findNpc(otherOf(b,PC_ID)):null;
+    return !!o&&o.id===tg.id;});
+  if(allied&&typeof enqueueTip==="function")
+    enqueueTip("有人动了你的人","听说"+tg.name+"那边近来被人使了绊子，是谁动的手还不清楚。",false);
+  /* 得手之后：敢下手的换个目标再下一城，谨慎的见好就收 */
+  if(s.retarget<2&&(by.villain||pr.risk>=.35)){hxPlotRetarget(s,by);s.status="active";}
+  else s.status="rest";
+}
+function hxPlotsTick(out,r){
+  var G=hxPlotsEnsure(); if(!G||!G.world)return;
+  /* 用独立的随机流，别从世界主随机里抽签——否则会重洗整局 NPC 的行动顺序 */
+  G.plotTickSeq=(G.plotTickSeq||0)+1;
+  G.world.npcs.forEach(function(x){if(x.plotRisk>0)x.plotRisk=Math.max(0,x.plotRisk-1);});
+  var lr=new RNG(strHash("plots")+ (G.year||0)*37 + (G.month||0)*11 + G.plotTickSeq*7);
+  if(G.npcPlots.length>28){
+    var drop=0;
+    G.npcPlots=G.npcPlots.filter(function(s){
+      if(s.status!=="active"&&drop<8){drop++;return false;}
+      return true;
+    });
+  }
+  G.npcPlots.slice().forEach(function(s){
+    if(s.status!=="active")return;
+    var by=findNpc(s.by), tg=findNpc(s.target);
+    if(!by||!hxCanAct(by)||!tg||!hxCanAct(tg)){s.status="dead";return;}
+    s.months++;
+    var pr=hxPlotP(by.persona);
+    s.progress=clamp(s.progress+6+Math.round(pr.guile*8)+(new RNG(strHash(s.id)+G.year*17+s.months).range(-2,5)),0,100);
+    if(s.progress>=100)hxPlotResolve(s,by,tg,out);
+  });
+  var started=0;
+  G.world.npcs.forEach(function(n){
+    if(started>=1)return;
+    if(!hxCanAct(n)||n.id===PC_ID)return;
+    if(G.npcPlots.some(function(s){return s.by===n.id&&s.status==="active";}))return;
+    var goal=hxGoalOf(n), pr=hxPlotP(n.persona);
+    var itch=goal.w.strike+(n.villain?.15:0)+goal.w.cover*.4;
+    if(itch<.16)return;
+    if(!lr.chance(.05+pr.guile*.04))return;
+    var key=hxPlotPickKey(n), ts=hxPlotTargets(n,key);
+    if(!ts.length)return;
+    var tot=0;ts.forEach(function(x){tot+=x.w;});
+    var u=lr.next()*tot, pick=ts[ts.length-1];
+    for(var i=0;i<ts.length;i++){u-=ts[i].w;if(u<=0){pick=ts[i];break;}}
+    if(!hxPlotStart(n,key,pick))return;
+    started++;
+    out.push({kind:"insider",depth:1,related:[n.id,pick.n.id],
+      text:"茶余饭后有人提起，"+pick.n.name+"近来好像挡了谁的路。"});
+  });
+}
+/* 被玩家敲打：胆大的记仇反扑，中等的换人下手，胆小的收手 */
+function hxPlotCountered(s,by){
+  var G=window.G, pr=hxPlotP(by.persona);
+  s.progress=clamp(s.progress-40,0,100);
+  s.countered=true;
+  if(s.progress>=30){
+    remember(by,"察觉有人在暗处扫了自己一眼，手脚收了几分。",null);
+    return;
+  }
+  if(by.villain||pr.risk>=.6){
+    s.status="retaliate";
+    hxNpcSchemesEnsure().hxNpcSchemes.push({id:"hxrev"+s.id,by:s.by,months:0,progress:35,grudge:true,status:"active"});
+    remember(by,"这一笔我记下了。","bad");
+    pushRumor("insider","有风声说，"+by.name+"最近在打听是谁的手笔——看样子不打算算了。",1,[by.id]);
+  }else if(pr.risk>=.35){
+    if(hxPlotRetarget(s,by)){
+      s.status="active";s.progress=15;
+      remember(by,"此路不通，换个人下手。",null);
+      pushRumor("insider","有人瞥见"+by.name+"换了处走动，先前那件事倒不提了。",1,[by.id]);
+    }else{
+      s.status="withdrawn";
+      remember(by,"被敲打了，收了手。","bad");
+    }
+  }else{
+    s.status="withdrawn";
+    remember(by,"被敲打了，收了手。","bad");
+    pushRumor("insider","据说"+by.name+"那边忽然安静了，像是被谁按住了。",1,[by.id]);
+  }
+}
 function hxNpcActTick(out){
   var G=window.G; if(!G||!G.world||G.ended)return;
   hxNpcSchemesEnsure();
@@ -74689,6 +74893,8 @@ function hxNpcActTick(out){
         text:"有句闲话这几天传得广："+n.name+"反倒四处打听别人的事。"});
     }
   });
+  /* NPC 之间的自主施谋：推进在办的一桩，偶尔另起一桩 */
+  if(typeof hxPlotsTick==="function")hxPlotsTick(out,r);
   /* NPC 对玩家的暗账推进 */
   (G.hxNpcSchemes||[]).forEach(function(s){
     if(s.status!=="active")return;
@@ -74724,18 +74930,22 @@ function callSafe(f){try{return f.apply(null,[].slice.call(arguments,1));}catch(
 function hxNpcSchemeCounter(sid){
   var G=window.G; if(!G)return;
   var by=findNpc(sid); if(!by)return;
+  var s=(G.hxNpcSchemes||[]).filter(function(x){return x.by===sid&&x.status==="active";})[0];
+  var plot=(G.npcPlots||[]).filter(function(x){return x.by===sid&&x.status==="active";})[0];
+  if(!s&&!plot)return;
   if(G.energy<8){toast("精力不够，压不动这一场");return;}
   G.energy-=8;
-  var s=(G.hxNpcSchemes||[]).filter(function(x){return x.by===sid&&x.status==="active";})[0];
-  if(!s)return;
-  s.progress=clamp(s.progress-35,0,100);
   var rel=getRel(sid); rel.fear=clamp(rel.fear+10,0,100);
   var hp=hxRelPol(sid); if(hp)hp.leverageUsed=true;
-  if(s.progress<30){s.status="aborted";
-    remember(by,"暗账被搅了，只得收手。","bad");
-    pushRumor("insider","据说"+by.name+"近来收声了——不知被谁敲打了一下。",1,[sid]);}
-  else{remember(by,"察觉你在暗处使力，动作收敛了几分。",null);}
-  pushRumor("insider","有人在暗处动了"+by.name+"的盘子，动静不小。",1,[sid]);
+  if(s){
+    s.progress=clamp(s.progress-35,0,100);
+    if(s.progress<30){s.status="aborted";
+      remember(by,"暗账被搅了，只得收手。","bad");
+      pushRumor("insider","据说"+by.name+"近来收声了——不知被谁敲打了一下。",1,[sid]);}
+    else{remember(by,"察觉你在暗处使力，动作收敛了几分。",null);}
+    pushRumor("insider","有人在暗处动了"+by.name+"的盘子，动静不小。",1,[sid]);
+  }
+  if(plot)hxPlotCountered(plot,by);
   save();render();
 }
 /* ---------- 派系季度行动（P5）：季初一次真实动作 + 台账 + 风闻 ---------- */
@@ -97898,6 +98108,21 @@ var HX_GD = (function () {
     if (n && typeof remember === "function") { try { remember(n, (n.name || "") + "：" + text.slice(0, 80), "v9"); } catch (e) {} }
     return arr;
   }
+  /* 只进故事层记忆，不动人物档案那 14 格 —— 旁人之间的恩怨不该把"你做过的事"挤出去 */
+  function addMemQuiet(npcOrId, kind, text, weight) {
+    var s = ensure(); if (!G) return null;
+    var id = typeof npcOrId === "string" ? npcOrId : (npcOrId && npcOrId.id);
+    if (!id) return null;
+    var arr = s.mem[id] || (s.mem[id] = []);
+    arr.unshift({ k: kind || "经历", t: String(text || "").slice(0, 180), y: absY(), m: G.month || 1, w: weight || 1 });
+    if (arr.length > 12) s.mem[id] = arr.slice(0, 12);
+    var keys = Object.keys(s.mem);
+    if (keys.length > 260) {
+      keys.sort(function (a, b) { return (s.mem[a][0] ? s.mem[a][0].y : 0) - (s.mem[b][0] ? s.mem[b][0].y : 0); });
+      for (var i = 0; i < keys.length - 220; i++) delete s.mem[keys[i]];
+    }
+    return arr;
+  }
   function ledger(type, title, text, opt) {
     opt = opt || {};
     var s = ensure();
@@ -98538,7 +98763,7 @@ var HX_GD = (function () {
   HX.story = {
     _core: true, ensure: ensure, emptyState: emptyState, def: def, packs: packs, packById: packById,
     tick: tick, fire: fire, ctx: ctx, selfTest: selfTest, cats: cats, THEME: THEME, BANNED: BANNED,
-    pushChron: pushChron, addMem: addMem, ledger: ledger, addPromise: addPromise, addRegret: addRegret,
+    pushChron: pushChron, addMem: addMem, addMemQuiet: addMemQuiet, ledger: ledger, addPromise: addPromise, addRegret: addRegret,
     onLife: onLife, install: install, esc: esc, clamp: clamp, tmpl: tmpl, ym: ym, absY: absY, rnd: rnd,
     personStoryHtml: personStoryHtml, applyChoiceMeta: applyChoiceMeta,
     decorateEventHtml: decorateEventHtml, _closeAging: closeAging, _yearTick: yearTick, installDone: false
