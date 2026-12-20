@@ -4013,6 +4013,233 @@ button:focus-visible, .btn:focus-visible, .choice:focus-visible, input:focus-vis
   .viz-rings{grid-template-columns:repeat(2,1fr);}
   .viz-brow{grid-template-columns:16px 46px 1fr 46px;}
 }
+
+/* ============================================================
+   视觉体系 v2 · 国家治理工作台（全局框架）
+   ------------------------------------------------------------
+   在 V8-2 冷灰白之上做三件事，不改任何模块的命名空间：
+   1) 中性色转暖灰纸面，白卡仍是白卡，蓝只做结构，金只做提醒；
+   2) 主屏从"19 格导航铺满顶部"改成左侧可收导航 + 中央工作区 + 右栏；
+   3) 顶栏合成一条国家条：国名/年月/官阶 + 财政 + 通知 + 推进操作。
+   ============================================================ */
+:root{
+  --paper:#EFEDE7;
+  --paper-3:#F6F4EE;
+  --ink:#1C2227;
+  --ink-2:#4A525A;
+  --ink-3:#6B7278;
+  --line:#E3E0D5;
+  --line-2:#CFCABA;
+  --brand:#1E5A8A;
+  --brand-2:#16466D;
+  --brand-soft:#EAF1F7;
+  --navy:#1B344D;
+  --gold:#A9792B;
+  --gold-soft:#F5EBD8;
+  --r:12px;
+  --r-sm:8px;
+  --r-lg:16px;
+  --tb-h:62px;
+  --shadow-sm:0 1px 2px rgba(40,36,24,.05), 0 3px 10px -6px rgba(40,36,24,.14);
+  --shadow:0 1px 2px rgba(40,36,24,.05), 0 10px 26px -20px rgba(40,36,24,.30);
+  --shadow-lg:0 2px 6px rgba(40,36,24,.06), 0 30px 64px -30px rgba(40,36,24,.38);
+}
+body{
+  background:var(--paper);
+  background-image:radial-gradient(rgba(90,78,52,.022) 1px, transparent 1px);
+  background-size:26px 26px;
+  letter-spacing:.1px;
+}
+button{font-family:inherit;}
+:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
+.tnum, .tb-chip b, .kv b, .fxc, .cp, .viz-brv, .viz-brk{font-variant-numeric:tabular-nums;}
+
+/* ---------- 顶栏：一条国家条 ---------- */
+.topbar{
+  background:linear-gradient(180deg,#142C44,#102439);
+  border-bottom:1px solid #0B1C2C;
+  box-shadow:0 8px 24px -20px rgba(8,18,30,.85);
+}
+.topbar-in{
+  max-width:1440px; height:var(--tb-h); padding:0 22px; gap:12px;
+  display:flex; align-items:center;
+}
+.brand{gap:10px; min-width:0;}
+.brand .seal-mark{width:34px; height:34px; border-radius:9px;}
+.brand h1{font-size:18px; letter-spacing:2.5px;}
+.brand .sub{font-size:10.5px; letter-spacing:1.5px; color:#89A0B6;}
+.tb-div{flex:none; width:1px; height:28px; background:rgba(255,255,255,.13);}
+.tb-country{display:flex; flex-direction:column; min-width:0; line-height:1.32;}
+.tb-country .tcc{font-size:12.5px; font-weight:600; letter-spacing:1px; color:#F2F6FA; white-space:nowrap;}
+.tb-country .tcs{font-size:11px; color:#8DA4BC; white-space:nowrap; font-variant-numeric:tabular-nums;}
+.topbar .spacer{flex:1 1 auto;}
+.tb-chip{
+  display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 11px; flex:none;
+  border-radius:8px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.06);
+  color:#DCE5EE; font-size:11.5px; white-space:nowrap; transition:background .15s ease, border-color .15s ease;
+}
+.tb-chip:hover{background:rgba(255,255,255,.13); border-color:rgba(255,255,255,.24);}
+.tb-chip .lb{color:#8DA4BC; font-size:11px; letter-spacing:.5px;}
+.tb-chip b{font-weight:600; color:#F3F7FA; font-size:12px;}
+.tb-chip.warn{border-color:rgba(232,196,132,.42); background:rgba(201,150,60,.14);}
+.tb-chip.warn b{color:#EDCB93;}
+.tb-chip .cnt{min-width:17px; height:17px; border-radius:9px; background:var(--seal); color:#fff;
+  font-size:10.5px; display:grid; place-items:center; padding:0 5px; font-variant-numeric:tabular-nums;}
+.tb-chip .dot{width:7px; height:7px; border-radius:50%; background:var(--seal); display:none;}
+.tb-acts{display:flex; align-items:center; gap:6px; flex:none;}
+.icon-btn{
+  height:30px; display:inline-flex; align-items:center; padding:0 11px; border-radius:8px;
+  font-size:12px; letter-spacing:.3px; background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.12); color:#DCE5EE; transition:background .15s ease, border-color .15s ease;
+}
+.icon-btn:hover{background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.24);}
+.topbar .pace-chip{height:30px; display:inline-flex; align-items:center; padding:0 10px; border-radius:8px; font-size:11.5px;}
+
+/* ---------- 主布局：左导航 / 中工作区 / 右栏 ---------- */
+@media (min-width:1320px){
+  .layout{max-width:1440px; padding:20px 22px 40px; gap:20px; grid-template-columns:minmax(0,1fr) 344px;}
+  .main.has-nav{
+    display:grid; grid-template-columns:228px minmax(0,1fr);
+    column-gap:20px; row-gap:16px; align-items:start;
+  }
+  .main.has-nav > *{grid-column:2; min-width:0;}
+  .main.has-nav > .navbar{grid-column:1; grid-row:1 / span 200;}
+  .main.has-nav > .navbar{
+    position:sticky; top:calc(var(--tb-h) + 16px); z-index:20;
+    display:flex; flex-direction:column; gap:2px; flex-wrap:nowrap;
+    margin:0; padding:8px 7px 10px; max-height:calc(100vh - var(--tb-h) - 32px);
+    overflow-y:auto; overflow-x:hidden; scrollbar-width:thin;
+    background:var(--paper-2); border:1px solid var(--line); border-radius:var(--r-lg);
+    box-shadow:var(--shadow-sm);
+  }
+  .side{top:calc(var(--tb-h) + 16px);}
+  .main.has-nav > .navbar::-webkit-scrollbar{width:6px;}
+  .main.has-nav > .navbar::-webkit-scrollbar-thumb{background:var(--line-2); border-radius:3px;}
+}
+/* 导航项：左栏形态（仅桌面左栏断点内生效） */
+@media (min-width:1320px){
+.main.has-nav > .navbar .nav-toggle{
+  order:-9; display:flex; align-items:center; gap:8px; width:100%; height:34px; margin-bottom:4px;
+  padding:0 9px; border:0; border-radius:8px; background:transparent; color:var(--ink-3);
+  font-size:11.5px; letter-spacing:1px; text-align:left; transition:background .15s ease, color .15s ease;
+}
+.main.has-nav > .navbar .nav-toggle:hover{background:var(--paper-3); color:var(--ink);}
+.main.has-nav > .navbar .nav-toggle svg{flex:none;}
+.main.has-nav > .navbar .nav-gh{
+  padding:12px 9px 4px; font-size:10px; font-weight:700; letter-spacing:2.5px; color:#96907E;
+  border-top:1px solid var(--line); margin-top:4px;
+}
+.main.has-nav > .navbar .nav-grp:first-of-type .nav-gh{border-top:0; margin-top:0; padding-top:2px;}
+.main.has-nav > .navbar .nb{
+  flex:none; width:100%; min-width:0; position:relative; text-align:left;
+  display:flex; align-items:center; gap:8px;
+  padding:8px 9px; border:0; border-radius:9px; background:transparent; box-shadow:none;
+  transition:background .14s ease, color .14s ease;
+}
+.main.has-nav > .navbar .nb::before{display:none;}
+.main.has-nav > .navbar .nb .nbt{flex:1; min-width:0; font-size:12.8px; font-weight:500; letter-spacing:.2px; color:var(--ink-2); gap:9px;}
+.main.has-nav > .navbar .nb .nbt svg{width:16px; height:16px; opacity:.82;}
+.main.has-nav > .navbar .nb .nbd{display:none;}
+.main.has-nav > .navbar .nb .badge{
+  position:static; margin-left:auto; min-width:18px; height:18px; border-radius:9px;
+  background:var(--seal); color:#fff; font-size:10px; display:grid; place-items:center; padding:0 5px;
+}
+.main.has-nav > .navbar .nb:hover{background:var(--paper-3);}
+.main.has-nav > .navbar .nb:hover .nbt{color:var(--ink);}
+.main.has-nav > .navbar .nb.hot{background:var(--gold-soft);}
+.main.has-nav > .navbar .nb.hot .nbt{color:#7C5717; font-weight:600;}
+.main.has-nav > .navbar .nb.hot .nbt svg{opacity:1;}
+
+/* 收起态：只剩图标一列 */
+body.nav-min .main.has-nav{grid-template-columns:56px minmax(0,1fr);}
+body.nav-min .main.has-nav > .navbar{padding:8px 5px;}
+body.nav-min .main.has-nav > .navbar .nav-gh,
+body.nav-min .main.has-nav > .navbar .nbl,
+body.nav-min .main.has-nav > .navbar .nav-toggle .nv-txt{display:none;}
+body.nav-min .main.has-nav > .navbar .nav-toggle{justify-content:center; padding:0;}
+body.nav-min .main.has-nav > .navbar .nav-grp:not(:first-of-type){border-top:1px solid var(--line); margin-top:5px; padding-top:5px;}
+body.nav-min .main.has-nav > .navbar .nb{justify-content:center; padding:9px 0;}
+body.nav-min .main.has-nav > .navbar .nb .nbt{justify-content:center;}
+body.nav-min .main.has-nav > .navbar .nb .badge{
+  min-width:8px; height:8px; padding:0; font-size:0; position:absolute; top:5px; right:9px;
+}
+}
+
+/* 导航悬浮说明：左栏收起后照样看得到每格在说什么 */
+#nav-tip{
+  position:fixed; z-index:96; display:none; max-width:238px; pointer-events:none;
+  background:#1A232C; color:#DDE5EC; border:1px solid rgba(255,255,255,.10);
+  border-radius:9px; padding:8px 11px; box-shadow:0 18px 40px -18px rgba(0,0,0,.55);
+  font-size:11.5px; line-height:1.55;
+}
+#nav-tip b{display:block; color:#F3F7FA; font-size:12px; font-weight:600; margin-bottom:2px;}
+#nav-tip.on{display:block;}
+
+/* ---------- 窄屏：导航回到一条可横滑的常用条 ---------- */
+@media (max-width:1319px){
+  .main.has-nav{display:flex; flex-direction:column; gap:16px;}
+  .main.has-nav > .navbar{
+    display:flex; flex-direction:row; flex-wrap:nowrap; gap:6px;
+    margin:0; padding:0 0 2px; overflow-x:auto; overflow-y:hidden;
+    scrollbar-width:thin; -webkit-overflow-scrolling:touch;
+  }
+  .main.has-nav > .navbar .nav-toggle,
+  .main.has-nav > .navbar .nav-gh{display:none;}
+  .main.has-nav > .navbar .nav-grp{display:contents;}
+  .main.has-nav > .navbar .nb{
+    flex:0 0 auto; min-width:0; padding:8px 12px; border-radius:9px;
+    display:flex; align-items:center; gap:6px;
+    border:1px solid var(--line); background:var(--paper-2); box-shadow:none;
+  }
+  .main.has-nav > .navbar .nb .nbt{flex:none; font-size:12.5px;}
+  .main.has-nav > .navbar .nb.hot::before{display:none;}
+  .main.has-nav > .navbar .nb.hot{background:var(--gold-soft); border-color:#E4CFA6;}
+  .main.has-nav > .navbar .nb .nbd{display:none;}
+  .main.has-nav > .navbar .nb .badge{position:static; margin-left:2px;}
+  .main.has-nav > .navbar::-webkit-scrollbar{height:5px;}
+  .main.has-nav > .navbar::-webkit-scrollbar-thumb{background:var(--line-2); border-radius:3px;}
+}
+@media (max-width:900px){
+  .tb-country{display:none;}
+  .tb-div{display:none;}
+  .topbar-in{padding:0 14px; gap:8px;}
+}
+@media (max-width:640px){
+  .tb-chip.tb-fin{display:none;}
+  .topbar .pace-chip{display:none;}
+  .brand .sub{display:none;}
+  .brand h1{font-size:16px; letter-spacing:2px;}
+  .icon-btn{font-size:11.5px; padding:0 9px;}
+}
+@media (max-width:480px){
+  .topbar-in{flex-wrap:wrap; height:auto; min-height:var(--tb-h); padding:8px 12px; row-gap:6px;}
+  .topbar-in .spacer{flex:1 1 52px; height:auto;}
+  .tb-chip{height:28px;}
+}
+
+/* ---------- 组件收敛：卡片/表头/按钮/标签 ---------- */
+.card{border-radius:var(--r);}
+.card-h{padding:12px 16px; background:#FCFBF7; border-bottom:1px solid var(--line);}
+.card-h h2{font-family:var(--serif); font-size:15.5px; letter-spacing:1.2px; color:var(--navy);}
+.card-h h2::before{background:var(--brand); width:3px; height:13px;}
+.card-b{padding:16px 18px;}
+.btn{padding:9px 18px; font-size:13.5px; border-radius:9px;}
+.btn.ghost{background:#FBFAF5;}
+.btn.ghost:hover{background:var(--brand-soft);}
+.act{border-radius:var(--r); background:#FDFCF8;}
+.act:hover{box-shadow:var(--shadow);}
+.side-grp{letter-spacing:2.5px; color:#8E8877;}
+.empty{background:#FAF9F4;}
+.tab{border-radius:8px 8px 0 0;}
+.screen-in{max-width:1140px;}
+.screen-top{background:linear-gradient(180deg,#142C44,#102439); border-bottom:1px solid #0B1C2C;
+  padding:10px 18px; min-height:52px;}
+.screen-top .st-t{font-family:var(--serif); font-size:16.5px; letter-spacing:1.6px; color:#F2F6FA;}
+.screen-top .st-s{color:#8DA4BC;}
+
+@media (prefers-reduced-motion:reduce){
+  .nb, .icon-btn, .tb-chip, .nav-toggle, .act, .btn, .card{transition:none !important;}
+}
 </style>
 </head>
 
@@ -44224,11 +44451,25 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.27.3";
+var GAME_VERSION="0.28.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.28.0",date:"2026-12-20",name:"界面重构第一批：国家工作台",
+   lead:"主屏换了骨架：顶部不再是一排十九个功能格子，而是一条国家条；导航收进左侧，可收成只剩图标的一列；中间是手头的事，右边仍是近况与案头。配色从冷灰转回暖灰纸面，重点色只留给该提醒的地方。功能入口一个没少，只是换了摆法。",
+   groups:[
+    {kind:"new",items:[
+      "顶部国家条：国名、年月、官阶与年龄放在第一眼的位置，旁边是本年财政（已排几档或待编制）与通知（会议、预算、在办政务合在一声提醒里，点一下直达最该办的那件）。",
+      "左侧导航按「会务与日常 / 治理与调度 / 人与格局 / 世界与史料 / 案头与制度」分成五组；鼠标停在某格上会浮出这格的说明，点左上角「导航」可收成只有图标的一列，收起后悬停照样有说明。",
+      "窄屏与平板不再把导航铺满整屏：变成一条能左右滑动的常用条，会议、预算等待办仍带角标。",
+      "卡片、按钮、各屏标题栏的边角、分隔线与层次统一；暖灰底上白卡更清楚，深靛蓝仍是唯一结构色。"
+    ]},
+    {kind:"tune",items:[
+      "收起左侧导航的选择会被记住，下次打开还是你上次的样子。",
+      "键盘操作时的聚焦框改成靛蓝描边，焦点在哪一眼能看清。"
+    ]}
+   ]},
   {v:"0.27.3",date:"2026-12-20",name:"地图缩放修复：一路滚到底",
    lead:"地图上连续滚轮放大时，从省进市那一下会短暂锁住镜头，紧接着滚到县的门槛就被吞掉——看着像「放大到头了」。这一版让镜头锁到期后自动再判一次，市内继续滚轮能顺着进县。",
    groups:[
@@ -47104,23 +47345,88 @@ function mapFileBar(where,no){
     +(live?'<span class="mf-seal">'+markSvg(16)+'</span>':"")
     +'</div>';
 }
+function tbFinHtml(){
+  var b=(G&&G.budget)||null;
+  if(!b)return '<button class="tb-chip tb-fin warn" onclick="openBudget()" title="本年预算还没编，钱怎么分要你拍板"><span class="lb">财政</span><b>待编制</b></button>';
+  var used=(typeof budgetUsed==="function")?budgetUsed():0;
+  var tip=b.applied?("本年预算已下达，共 "+b.total+" 档"):("已排 "+used+' / '+b.total+' 档，还没提交');
+  return '<button class="tb-chip tb-fin'+(b.applied?"":" warn")+'" onclick="openBudget()" title="'+esc(tip)+'"><span class="lb">财政</span><b>'+used+'/'+b.total+' 档</b></button>';
+}
+function hxNotiList(){
+  var items=[];
+  if(typeof meetingDue==="function"&&meetingDue())items.push({t:"有会议该上了",go:"openMeetingPicker()"});
+  if(G&&G.pendingBudget)items.push({t:"年度预算待编制",go:"openBudget()"});
+  var adm=(window.HX&&HX.admin&&G&&!G.ended)?HX.admin.ensure(G):null;
+  if(adm){
+    var n=adm.issues.filter(function(x){return x&&x.stage!=="closed";}).length;
+    if(n)items.push({t:n+" 件政务在办",go:"openScreen('admin')"});
+  }
+  return items;
+}
+function tbNotiHtml(){
+  var items=hxNotiList();
+  var title=items.length?items.map(function(x){return x.t;}).join("；"):"眼下没有新的待办";
+  return '<button class="tb-chip tb-noti'+(items.length?"":" dim")+'" onclick="hxNotiGo()" title="'+esc(title)+'"><span class="lb">通知</span>'
+    +(items.length?('<span class="cnt">'+items.length+'</span>'):'<b>无</b>')+'</button>';
+}
+function hxNotiGo(){
+  var items=hxNotiList();
+  if(!items.length){toast("眼下没有新的待办");return;}
+  var go=items[0].go;
+  if(/openMeetingPicker/.test(go))openMeetingPicker();
+  else if(/openBudget/.test(go))openBudget();
+  else openScreen('admin');
+}
+function navMinToggle(){
+  var on=!document.body.classList.contains("nav-min");
+  document.body.classList.toggle("nav-min",on);
+  try{localStorage.setItem("hx-nav-min",on?"1":"0");}catch(e){}
+  navTipHide();
+}
+var _navTipEl=null;
+function navTipShow(el){
+  var d=el.querySelector(".nbd");
+  if(!d)return;
+  var n=el.querySelector(".nbt");
+  if(!_navTipEl){
+    _navTipEl=document.createElement("div");
+    _navTipEl.id="nav-tip";
+    document.body.appendChild(_navTipEl);
+  }
+  _navTipEl.innerHTML="<b>"+esc(n?n.textContent.trim():"")+"</b><span>"+esc(d.textContent.trim())+"</span>";
+  _navTipEl.classList.add("on");
+  var r=el.getBoundingClientRect();
+  var tw=_navTipEl.offsetWidth,th=_navTipEl.offsetHeight;
+  var x=r.right+10,y=r.top+r.height/2-th/2;
+  if(x+tw>window.innerWidth-8)x=r.left-tw-10;
+  y=Math.max(8,Math.min(y,window.innerHeight-th-8));
+  _navTipEl.style.left=Math.round(x)+"px";
+  _navTipEl.style.top=Math.round(y)+"px";
+}
+function navTipHide(){if(_navTipEl)_navTipEl.classList.remove("on");}
+try{if(localStorage.getItem("hx-nav-min")==="1")document.body.classList.add("nav-min");}catch(e){}
 function topbarHtml(){
-  var role=ROLES[G.rank];
   return '<div class="topbar"><div class="topbar-in"><div class="brand">'
     +'<span class="seal-mark">'+markSvg(24)+'</span>'
     +'<div><h1>红线之上</h1><div class="sub">架空仕途模拟</div></div></div>'
+    +'<span class="tb-div"></span>'
+    +'<div class="tb-country"><span class="tcc">'+esc(GEO_COUNTRY)+'</span>'
+    +'<span class="tcs">'+absYear()+'年'+G.month+'月 · '+esc(titleOf(G.rank))+' · '+G.age+'岁</span></div>'
     +'<span class="spacer"></span>'
-    +'<div class="tb-meta"><b>'+esc(titleOf(G.rank))+'</b><span class="tb-sub">'+G.age+'岁 · '+absYear()+'年'+G.month+'月 · '+versionTagHtml()+'</span></div>'
-    /* 节奏牌：三档随时换，一年只发一次预算的那一档也得有人能改回来。
-       放在元信息这一行里而不是加第五颗顶栏按钮 —— 窄屏那一行本来就要换行。 */
+    +tbFinHtml()
+    +tbNotiHtml()
+    /* 节奏牌：三档随时换，一年只发一次预算的那一档也得有人能改回来。 */
     +'<span class="pace-chip tier" onclick="cyclePace()" title="'+esc(paceHint(paceKey()))+'">节奏·'+paceName()+'</span>'
     +(paceKey()==="fine"?"":"<span class=\"pace-chip"+(paceHeld()?" held":"")
       +"\" onclick=\"paceHoldToggle()\" title=\""+(paceHeld()?"接着往下走":"先停在这儿，看一眼手头的")+"\">"
       +(paceHeld()?"已暂停":"暂停推进")+"</span>")
+    +'<span class="tb-div"></span>'
+    +'<div class="tb-acts">'
     +'<button class="icon-btn" onclick="toggleSide()">近况</button>'
     +'<button class="icon-btn" onclick="manualSave()">保存</button>'
     +'<button class="icon-btn" onclick="openScreen(\'slots\')">存档</button>'
     +'<button class="icon-btn" onclick="goStart()">回标题</button>'
+    +'</div>'
     +'</div></div>';
 }
 var ICONS={
@@ -47160,8 +47466,16 @@ var ICONS={
 };
 function iconFor(k,color){return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="'+(color||"#27384B")+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none">'+(ICONS[k]||"")+'</svg>';}
 
+function nbBtn(o){
+  return '<button class="nb'+(o.hot?" hot":"")+'" onclick="'+o.go+'"'
+    +' onmouseenter="navTipShow(this)" onmouseleave="navTipHide()" onfocus="navTipShow(this)" onblur="navTipHide()">'
+    +'<div class="nbt">'+iconFor(o.icon)+'<span class="nbl">'+o.label+'</span></div>'
+    +'<div class="nbd">'+o.desc+'</div>'+(o.badge||"")+'</button>';
+}
+function navGrp(title,btns){
+  return '<div class="nav-grp"><div class="nav-gh">'+title+'</div>'+btns.join("")+'</div>';
+}
 function navbarHtml(){
-  var canMeet=meetingAvailable().length>0;
   var meetBadge=meetingDue()?'<span class="badge">会</span>':"";
   var budBadge=(G.pendingBudget?'<span class="badge">待编</span>':"");
   var riskCnt=G.facts.filter(function(f){return f.kind==="severe";}).length;
@@ -47170,61 +47484,61 @@ function navbarHtml(){
   var _adm=(window.HX&&HX.admin&&!G.ended)?HX.admin.ensure(G):null;
   var admLive=_adm?_adm.issues.filter(function(x){return x&&x.stage!=="closed";}).length:0;
   var admBadge=admLive?'<span class="badge">'+admLive+'</span>':"";
-  return '<div class="navbar">'
-    +'<button class="nb'+(meetBadge?" hot":"")+'" onclick="openMeetingPicker()">'+'<div class="nbt">'+iconFor("convene")+'上会议事</div>'
-      +'<div class="nbd">'+meetingAvailable().length+' 类会议可选 · 定下来的事记进台账</div>'+meetBadge+'</button>'
-    +'<button class="nb'+(budBadge?" hot":"")+'" onclick="openBudget()">'+'<div class="nbt">'+iconFor("budget")+'财政预算</div>'
-      +'<div class="nbd">'+budgetTotal()+' 档可分配 · '+BUDGET_ITEMS.length+' 个科目</div>'+budBadge+'</button>'
-    +'<button class="nb" onclick="openScreen(\'rank\')">'+'<div class="nbt">'+iconFor("rank")+esc(rankTierLabel(boardKey()))+'排名</div>'
-      +'<div class="nbd">'+esc(boardName())+'</div></button>'
-    +'<button class="nb" onclick="openScreen(\'map\')">'+'<div class="nbt">'+iconFor("map")+'全国地图</div>'
-      +'<div class="nbd">'+esc(GEO_COUNTRY)+' · '+MAP_REGIONS.length+' 个省级区域</div></button>'
-    +'<button class="nb" onclick="openScreen(\'economy\')">'+'<div class="nbt">'+iconFor("map")+'经济企业</div>'
-      +'<div class="nbd">'+economyNavHint()+'</div></button>'
-    +'<button class="nb" onclick="openScreen(\'command\')">'+'<div class="nbt">'+iconFor("rank")+'运行总览</div>'
-      +'<div class="nbd">指挥中心 · 经济/财政/民生/国际/快讯</div></button>'
-    +'<button class="nb" onclick="openScreen(\'news\')">'+'<div class="nbt">'+iconFor("people")+'新闻中心</div>'
-      +'<div class="nbd">中枢通讯 · '+((G.news&&G.news.items)?G.news.items.length:0)+' 条稿件 · 动态报道</div></button>'
-    +'<button class="nb" onclick="openScreen(\'intl\')">'+'<div class="nbt">'+iconFor("seal")+'国际世界</div>'
-      +'<div class="nbd">'+((window.HX&&HX.intl&&HX.intl.COUNTRIES)?HX.intl.COUNTRIES.length:10)+' 个建交国 · 外交与战事</div></button>'
-    +'<button class="nb" onclick="openScreen(\'live\')">'+'<div class="nbt">'+iconFor("inspect")+'现场直播</div>'
-      +'<div class="nbd">重大事件时间线 · '+((G.live&&G.live.ev)?G.live.ev.filter(function(x){return !x.ended;}).length:0)+' 场直播中 · 累计 '+((G.live&&G.live.ev)?G.live.ev.length:0)+' 场</div></button>'
-    +'<button class="nb" onclick="openScreen(\'timeline\')">'+'<div class="nbt">'+iconFor("rank")+'历史年表</div>'
-      +'<div class="nbd">编年史 · 履历 · 新闻 · 直播 · 国际 · 工程按年聚合</div></button>'
-    +'<button class="nb" onclick="openScreen(\'music\')">'+'<div class="nbt">'+iconFor("study")+'音乐鉴赏室</div>'
-      +'<div class="nbd">'+esc((window.HX&&HX.music&&HX.music.navHint)?HX.music.navHint():"原创配乐与曲目档案")+'</div></button>'
-    +'<button class="nb'+(admBadge?" hot":"")+'" onclick="openScreen(\'admin\')">'+'<div class="nbt">'+iconFor("inspect")+'政务运行</div>'
-      +'<div class="nbd">在办 '+admLive+' 件 · 已办结 '+(_adm?_adm.tally.closed:0)+' 件 · 本职要务</div>'+admBadge+'</button>'
-    +'<button class="nb" onclick="openScreen(\'dossier\')">'+'<div class="nbt">'+iconFor("people")+'干部档案</div>'
-      +'<div class="nbd">项目 '+actCnt+' · 隐患 '+riskCnt+' · 把柄 '+intelCnt+'</div></button>'
-    +'<button class="nb" onclick="openScreen(\'leadership\')">'+'<div class="nbt">'+iconFor("seal")+'中央领导</div>'
-      +'<div class="nbd">本届班子 · '+(G.leadership?G.leadership.length:0)+' 个职位 · 每 5 年换届</div></button>'
-    +'<button class="nb" onclick="openScreen(\'factions\')">'+'<div class="nbt">'+iconFor("people")+'派系格局</div>'
-      +'<div class="nbd">'+esc((window.HX&&HX.factions&&HX.factions.navHint)?HX.factions.navHint(G):"五派纲领与联盟博弈")+'</div></button>'
-    +'<button class="nb" onclick="openScreen(\'policy\')">'+'<div class="nbt">'+iconFor("seal")+'时代政策</div>'
-      +'<div class="nbd">'+esc((window.HX&&HX.policy&&HX.policy.navHint)?HX.policy.navHint(G):"历届领导集体与时代政策")+'</div></button>'
-    +'<button class="nb" onclick="openScreen(\'handbook\')">'+'<div class="nbt">'+iconFor("study")+'应知应会</div>'
-      +'<div class="nbd">全册 '+HB_TOC.length+' 格 · 第 '+esc(GAME_VERSION)+' 版改了什么</div></button>'
-    +'<button class="nb" onclick="openScreen(\'annals\')">'+'<div class="nbt">'+iconFor("rank")+'国家编年史</div>'
-      +'<div class="nbd">已记 '+((G.annals||[]).length)+' 条 · 政事/经济/人事/派系/旧事</div></button>'
-    +'<button class="nb" onclick="openScreen(\'memoir\')">'+'<div class="nbt">'+iconFor("people")+'人生纪事</div>'
-      +'<div class="nbd">九章回忆录 · 故人/承诺/忏悔/时代账</div></button>'
-    +(charterUnlocked()||(G.charter&&G.charter.amended)
-      ?('<button class="nb hot" onclick="charterOpen()"><div class="nbt">'+iconFor("seal")+'修宪 · 集权路线</div>'
-        +'<div class="nbd">'+(G.charter&&G.charter.amended?('已通过 · 反对声浪 '+(G.charter.backlash||0)+' 级'):'程序之外的另一种走法')+'</div></button>')
-      :'')
-    +((typeof isTopRank==="function"&&isTopRank())
-      ?(function(){
-          var p=topPost();if(!p)return "";
-          var avg=Math.round(topPowerAvg());
-          var low=(BAL.topCrisisLine!==undefined?BAL.topCrisisLine:45);
-          var bad=p.powers.filter(function(x){return (topPowerEnsure()[x.k]||0)<low;}).length;
-          return '<button class="nb'+(bad?" hot":"")+'" onclick="openScreen(\'top\')">'
-            +'<div class="nbt">'+iconFor("seal")+esc(p.post)+' · 职权</div>'
-            +'<div class="nbd">'+esc(p.tag)+' · 均值 '+avg
-            +(bad?(' · '+bad+' 项低于警戒线'):"")+'</div></button>';
-        })()
-      :"")
+  var liveN=((G.live&&G.live.ev)?G.live.ev.filter(function(x){return !x.ended;}).length:0);
+  var liveAll=((G.live&&G.live.ev)?G.live.ev.length:0);
+  var newsN=((G.news&&G.news.items)?G.news.items.length:0);
+  var toggle='<button class="nav-toggle" onclick="navMinToggle()" title="收起或展开导航栏">'
+    +'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
+    +'<span class="nv-txt">导航</span></button>';
+  var seat=[
+    nbBtn({go:"openMeetingPicker()",icon:"convene",label:"上会议事",desc:meetingAvailable().length+" 类会议可选 · 定下来的事记进台账",badge:meetBadge,hot:!!meetBadge}),
+    nbBtn({go:"openScreen('admin')",icon:"inspect",label:"政务运行",desc:"在办 "+admLive+" 件 · 已办结 "+(_adm?_adm.tally.closed:0)+" 件 · 本职要务",badge:admBadge,hot:!!admLive}),
+    nbBtn({go:"openScreen('live')",icon:"inspect",label:"现场直播",desc:"重大事件时间线 · "+liveN+" 场直播中 · 累计 "+liveAll+" 场"}),
+    nbBtn({go:"openScreen('news')",icon:"people",label:"新闻中心",desc:"中枢通讯 · "+newsN+" 条稿件 · 动态报道"})
+  ];
+  var gov=[
+    nbBtn({go:"openBudget()",icon:"budget",label:"财政预算",desc:budgetTotal()+" 档可分配 · "+BUDGET_ITEMS.length+" 个科目",badge:budBadge,hot:!!budBadge}),
+    nbBtn({go:"openScreen('economy')",icon:"map",label:"经济企业",desc:economyNavHint()}),
+    nbBtn({go:"openScreen('command')",icon:"rank",label:"运行总览",desc:"指挥中心 · 经济/财政/民生/国际/快讯"}),
+    nbBtn({go:"openScreen('map')",icon:"map",label:"全国地图",desc:esc(GEO_COUNTRY)+" · "+MAP_REGIONS.length+" 个省级区域"}),
+    nbBtn({go:"openScreen('rank')",icon:"rank",label:esc(rankTierLabel(boardKey()))+"排名",desc:esc(boardName())})
+  ];
+  var folk=[
+    nbBtn({go:"openScreen('dossier')",icon:"people",label:"干部档案",desc:"项目 "+actCnt+" · 隐患 "+riskCnt+" · 把柄 "+intelCnt}),
+    nbBtn({go:"openScreen('leadership')",icon:"seal",label:"中央领导",desc:"本届班子 · "+(G.leadership?G.leadership.length:0)+" 个职位 · 每 5 年换届"}),
+    nbBtn({go:"openScreen('factions')",icon:"people",label:"派系格局",desc:esc((window.HX&&HX.factions&&HX.factions.navHint)?HX.factions.navHint(G):"五派纲领与联盟博弈")}),
+    nbBtn({go:"openScreen('policy')",icon:"seal",label:"时代政策",desc:esc((window.HX&&HX.policy&&HX.policy.navHint)?HX.policy.navHint(G):"历届领导集体与时代政策")})
+  ];
+  var world=[
+    nbBtn({go:"openScreen('intl')",icon:"seal",label:"国际世界",desc:((window.HX&&HX.intl&&HX.intl.COUNTRIES)?HX.intl.COUNTRIES.length:10)+" 个建交国 · 外交与战事"}),
+    nbBtn({go:"openScreen('timeline')",icon:"rank",label:"历史年表",desc:"编年史 · 履历 · 新闻 · 直播 · 国际 · 工程按年聚合"}),
+    nbBtn({go:"openScreen('annals')",icon:"rank",label:"国家编年史",desc:"已记 "+((G.annals||[]).length)+" 条 · 政事/经济/人事/派系/旧事"}),
+    nbBtn({go:"openScreen('memoir')",icon:"people",label:"人生纪事",desc:"九章回忆录 · 故人/承诺/忏悔/时代账"})
+  ];
+  var desk=[
+    nbBtn({go:"openScreen('handbook')",icon:"study",label:"应知应会",desc:"全册 "+HB_TOC.length+" 格 · 第 "+esc(GAME_VERSION)+" 版改了什么"}),
+    nbBtn({go:"openScreen('music')",icon:"study",label:"音乐鉴赏室",desc:esc((window.HX&&HX.music&&HX.music.navHint)?HX.music.navHint():"原创配乐与曲目档案")})
+  ];
+  if(charterUnlocked()||(G.charter&&G.charter.amended)){
+    desk.push(nbBtn({go:"charterOpen()",icon:"seal",label:"修宪 · 集权路线",hot:true,
+      desc:(G.charter&&G.charter.amended?('已通过 · 反对声浪 '+(G.charter.backlash||0)+' 级'):'程序之外的另一种走法')}));
+  }
+  if(typeof isTopRank==="function"&&isTopRank()){
+    var p=topPost();
+    if(p){
+      var avg=Math.round(topPowerAvg());
+      var low=(BAL.topCrisisLine!==undefined?BAL.topCrisisLine:45);
+      var bad=p.powers.filter(function(x){return (topPowerEnsure()[x.k]||0)<low;}).length;
+      desk.push(nbBtn({go:"openScreen('top')",icon:"seal",label:esc(p.post)+" · 职权",hot:!!bad,
+        desc:esc(p.tag)+" · 均值 "+avg+(bad?(" · "+bad+" 项低于警戒线"):"")}));
+    }
+  }
+  return '<div class="navbar">'+toggle
+    +navGrp("会务与日常",seat)
+    +navGrp("治理与调度",gov)
+    +navGrp("人与格局",folk)
+    +navGrp("世界与史料",world)
+    +navGrp("案头与制度",desk)
     +'</div>';
 }
 function gameHtml(){
@@ -47246,7 +47560,7 @@ function gameHtml(){
   var hiddenActs=avail?avail.hidden:[];
   var headTitle=tt==="night"?"今晚怎么安排":"这个时段做什么";
   return topbarHtml()
-   +'<div class="layout"><div class="main">'
+   +'<div class="layout"><div class="main has-nav">'
     +navbarHtml()
     +schedCardHtml()
     +((window.HX&&HX.admin&&HX.admin.panelHtml)?HX.admin.panelHtml():"")
