@@ -32620,7 +32620,7 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
     energy:66, energyBonus:energyBonus, monthHeavy:0,
     stats:st, local:null, hidden:baseHidden(),
     npc:{}, world:null, facts:[], fired:[], log:[], history:[],
-    secrets:[], schemes:[], projects:[], clues:[], juris:null,
+    secrets:[], schemes:[], schemeAfter:[], projects:[], clues:[], juris:null,
     /* 你亲手建的辖区设施：只记你出过钱的那些，世界底子另按种子派生。 */
     hxFac:{list:[],seq:0},
     budget:null, pendingBudget:true,
@@ -41600,9 +41600,11 @@ function migrateSchemes(){
     if(!Array.isArray(s.witness))s.witness=[];
     schemeSyncWitness(s);
   });
+  if(!Array.isArray(G.schemeAfter))G.schemeAfter=[];
 }
 function schemesTick(){
   if(!G.schemes)return;
+  schemesAfterTick();
   G.schemes.filter(function(s){return s.status==="active";}).forEach(function(s){
     s.months++;
     /* 走到岔口、还等你拿主意的那一计，原地停住：这一个月不推进、不多露痕迹，
@@ -41634,7 +41636,7 @@ function schemeDecisionTip(s){
 }
 function schemeResolve(s){
   var n=findNpc(s.target),rel=getRel(s.target);
-  if(!n){finishScheme(s,s.tname+"已不在其位，这一计落了空。");return;}
+  if(!n){finishScheme(s,s.tname+"已不在其位，这一计落了空。",true);return;}
   var r=new RNG(strHash(s.id)+G.year*13+3);
   /* 起疑超过一半，成的事就打折扣：他若早有提防，你再周密的安排也只是半成。 */
   var rate=s.power-Math.max(0,(Number(s.exposure)||0)-50)*0.5;
@@ -41658,7 +41660,7 @@ function schemeResolve(s){
        玩法效果由关系网本身承担，这正是"关系网有用"的意思。 */
     var t2=s.sowTarget?findNpc(s.sowTarget):null;
     if(!t2||!t2.alive){
-      finishScheme(s,"你要拆的那一环已经不在了，这一计落了空。");return;
+      finishScheme(s,"你要拆的那一环已经不在了，这一计落了空。",true);return;
     }
     var rb=weakenBond(s.target,s.sowTarget,0.35);
     var tyName=rb?(BOND_NAME[rb.type]||"关系"):"关系";
@@ -41715,7 +41717,7 @@ function schemeResolve(s){
   }
 }
 function schemeStamp(s){s.endY=G.year;s.endM=G.month;s.endA=absYear();}
-function finishScheme(s,msg){s.status="done";s.msg=msg;schemeStamp(s);enqueueTip("计谋得手 · "+s.name,msg,true);}
+function finishScheme(s,msg,voided){s.status="done";s.msg=msg;schemeStamp(s);enqueueTip("计谋得手 · "+s.name,msg,true);if(!voided)schemeAftermath(s,true);}
 function schemeFail(s,why){
   s.status="failed";s.msg=why;schemeStamp(s);var n=findNpc(s.target);
   if(n){var rel=getRel(s.target);
@@ -41738,11 +41740,13 @@ function schemeFail(s,why){
     enqueueTip("重罪败露 · "+s.name,
       why+"，"+s.tname+"活着知道了整件事。他手上有东西，你手上有把柄——从今往后，你们之间只剩你死我活。"
       +"（嫌疑 +"+Math.round(gc.susp*1.6)+"，纪律风险大幅上升）",false);
+    schemeAftermath(s,false);
     return;
   }
   var fmsg=why+"，"+s.tname+"知道了你在背后动手。"+(s.evil?"罗织构陷败露，你的处境很是凶险——他要反告你，组织那边也盯上了你。":"前功尽弃，还结了个死仇。");
   s.msg=fmsg;
   enqueueTip((s.evil?"构陷":"谋划")+"败露 · "+s.tname,fmsg,false);
+  schemeAftermath(s,false);
 }
 function abortScheme(id){
   var s=G.schemes.filter(function(x){return x.id===id;})[0];if(!s||s.status!=="active")return;
@@ -41780,6 +41784,206 @@ function schemeDecide(id,how){
   enqueueTip("谋划定夺 · "+s.name,msg,true);
   save();render();
 }
+/* ---------- P1c 计谋结果分支与后续链 ----------
+   一计落定不再只是一句「得手/败露」：
+     ① 当场留痕——纪事、风闻、对局外人的关系、对派系同僚的牵扯，按计谋种类分开写；
+     ② 后续链——有些事的后果不是当天来的，记进 G.schemeAfter，过几个月再落地
+        （靠山出面按下材料 / 被反查 / 当众被顶 / 假材料有了结论 / 旧事重提）。
+   每一条都落到 G.story 的纪事或记忆，并改到某个局外人或同派的人。 */
+function schemeYm(){return (G.year||1)*12+(G.month||1);}
+function schemeThird(s){
+  var t=findNpc(s.target);if(!t)return null;
+  var cands=[];
+  try{
+    (typeof bondsOf==="function"?bondsOf(t.id):[]).forEach(function(b){
+      var o=otherOf(b,t.id);if(o===PC_ID||o===t.id)return;
+      var n=findNpc(o);if(n&&n.alive)cands.push(n);
+    });
+  }catch(e){}
+  if(!cands.length){
+    G.world.npcs.forEach(function(n){
+      if(n&&n.alive&&n.id!==t.id&&n.id!==PC_ID&&n.faction&&n.faction===t.faction)cands.push(n);
+    });
+  }
+  return cands.length?cands[0]:null;
+}
+function schemeStory(cat,title,text,tags){
+  try{if(window.HX&&HX.story&&HX.story.pushChron)HX.story.pushChron("scheme",cat,title,text,{tags:tags||["谋划"],ch:7});}catch(e){}
+}
+function schemeMemToward(n,kind,text,w){
+  try{if(n&&window.HX&&HX.story&&HX.story.addMem)HX.story.addMem(n,kind,text,w);}catch(e){}
+}
+function schemeRegret(text,w){
+  try{if(window.HX&&HX.story&&HX.story.addRegret)HX.story.addRegret(text,w||2,"scheme");}catch(e){}
+}
+function schemeLater(kind,s,months,extra){
+  if(!Array.isArray(G.schemeAfter))G.schemeAfter=[];
+  if(G.schemeAfter.length>=12)G.schemeAfter.shift();
+  G.schemeAfter.push({id:"sa"+(++G.world.seq),kind:kind,due:schemeYm()+months,sid:s.id,key:s.key,
+    tid:s.target,tname:s.tname,third:(extra&&extra.third)||null});
+}
+function schemeAftermath(s,ok){
+  if(!s||!G)return;
+  var t=findNpc(s.target),third=schemeThird(s),r3,key=s.key;
+  if(key==="sway"){
+    if(ok){
+      G.stats.peers=clamp(G.stats.peers+3,0,100);
+      schemeStory("人际","会上有人替你说了句话",s.tname+"在几个人面前提了你一句好话，说得很轻，听的人却记住了。",["谋划","拉拢"]);
+      if(third){r3=getRel(third.id);r3.like=clamp(r3.like-7,-100,100);
+        pushRumor("insider","风闻 "+s.tname+" 近来和 "+third.name+" 那位不常走动了，有人说是因为你。",2,[s.target,third.id]);}
+      schemeLater("sway_after",s,4);
+    }else{
+      schemeStory("人际","他像是知道了什么",s.tname+"没有声张，只是从那以后，你的电话他接得慢了。",["谋划","察觉"]);
+      if(t)schemeMemToward(t,"察觉","有人想拉拢我，又忽然收了手。",-1);
+      if(third){r3=getRel(third.id);r3.like=clamp(r3.like-10,-100,100);
+        pushRumor("insider","风闻 "+s.tname+" 和 "+third.name+" 私下碰过一面，谈了什么没人知道。",2,[s.target,third.id]);}
+      else pushRumor("insider","风闻 "+s.tname+" 最近嘴上不说，心里却对某个人留了意。",2,[s.target]);
+    }
+  }else if(key==="gather"){
+    if(ok){
+      schemeStory("仕途","翻出一页旧账","你的人在"+s.tname+"经手的那几笔旧账里，翻出了一页能站住脚的。",["谋划","查账"]);
+      schemeLater("gather_after",s,3+(Math.abs(Number(s.months)||0)%3));
+    }else{
+      schemeStory("仕途","有人在翻你的旧底",s.tname+"没有明着问，只托人四处打听：前阵子是谁在翻他的账。",["谋划","反查"]);
+      schemeLater("gather_back",s,3);
+    }
+  }else if(key==="marginalize"){
+    if(ok){
+      var hurt=0;
+      G.world.npcs.forEach(function(n){
+        if(n&&n.alive&&n.id!==s.target&&n.id!==PC_ID&&n.faction&&t&&n.faction===t.faction){
+          var rr=getRel(n.id);rr.like=clamp(rr.like-8,-100,100);hurt++;
+        }
+      });
+      schemeStory("仕途","动了人家的位子",s.tname+"被明升暗降，同一派的人嘴上不说，心里都记下了。",["谋划","排挤"]);
+      pushRumor("insider","风闻 "+s.tname+" 调了闲职，原来那一摊的人脸色都不太好看。",1,[s.target]);
+      if(hurt===0)G.stats.peers=clamp(G.stats.peers-3,0,100);
+    }else{
+      schemeStory("仕途","有人把你的手挡了回来",s.tname+"还在位上，你伸过去的手被他不动声色地拨开了。",["谋划","报复"]);
+      schemeLater("marg_back",s,2+(Math.abs(Number(s.months)||0)%2));
+    }
+  }else if(key==="sow"){
+    var t2=s.sowTarget?findNpc(s.sowTarget):null;
+    if(ok){
+      schemeStory("人际","两边都起了疑","话递过去之后，"+s.tname+(t2?"和"+t2.name:"")+"之间再没能像从前那样说话。",["谋划","离间"]);
+      if(third){r3=getRel(third.id);r3.like=clamp(r3.like-8,-100,100);
+        pushRumor("insider","风闻 "+s.tname+(t2?" 和 "+t2.name:"")+" 生了嫌隙，夹在中间那位两头不讨好。",1,[s.target,s.sowTarget,third.id]);}
+      else pushRumor("insider","风闻 "+s.tname+(t2?" 和 "+t2.name:"")+" 之间近来少了走动。",1,[s.target,s.sowTarget]);
+      if(t)schemeMemToward(t,"生隙","和老关系之间忽然隔了一层，说不清是谁先冷下来的。",-1);
+    }else{
+      if(t){var rl=getRel(t.id);rl.like=clamp(rl.like-18,-100,100);
+        schemeMemToward(t,"对账","递到耳边的话，被我和"+(t2?t2.name:"对方")+"当面一对，全对不上。",-2);}
+      if(t2){var rl2=getRel(t2.id);rl2.like=clamp(rl2.like-18,-100,100);}
+      schemeStory("人际","挑拨落了空",s.tname+(t2?"和"+t2.name:"")+"把话一对，谁在中间递话，心里都有了数。",["谋划","离间"]);
+      pushRumor("insider","风闻有人在 "+s.tname+(t2?" 和 "+t2.name:"")+" 之间递过话，被两人对了出来。",2,[s.target,s.sowTarget]);
+    }
+  }else if(key==="fabricate"){
+    if(ok){
+      schemeStory("仕途","材料递上去了","那叠罗织的材料摆上了核查组的桌子，接下来就看查的人信几分。",["谋划","构陷"]);
+      schemeLater("fabricate_after",s,3+(Math.abs(Number(s.months)||0)%3));
+    }else{
+      G.hidden.discipline=clamp(G.hidden.discipline+5,0,100);
+      try{hxHeatAdd(4);}catch(e){}
+      schemeStory("仕途","罗织败露",s.tname+"知道了是谁在背后做文章，已经托人递了话上去。",["谋划","构陷"]);
+      pushRumor("insider","风闻 "+s.tname+" 晓得了是谁在背后动笔，脸色很不好看。",1,[s.target]);
+    }
+  }else if(key==="poison"||key==="ambush"){
+    if(ok){
+      schemeStory("生死",key==="poison"?"一桩没有结论的事":"一场没有人追问的意外",
+        s.tname+(key==="poison"?"走得很突然，讣告上只写了“抢救无效”。":"出了那场意外，认定书很快就下来了。")+"没有人多问，你却记住了那些日子。",["谋划","重罪"]);
+      schemeLater("grave_old",s,12+(Math.abs(Number(s.months)||0)%9));
+    }else{
+      if(third){r3=getRel(third.id);r3.like=clamp(r3.like-35,-100,100);r3.fear=clamp(r3.fear+10,0,100);
+        pushRumor("insider","风闻 "+third.name+" 最近逢人就问 "+s.tname+" 那件事的底细。",2,[s.target,third.id]);}
+      schemeStory("生死","他活着知道了整件事",s.tname+"活着知道了，身边的人也知道了。从今往后，这件事不会只剩你一个人记着。",["谋划","重罪"]);
+      schemeRegret("那件事 "+s.tname+" 活着知道了。往后的每一天，都得防着。",4);
+    }
+  }else if(key==="plant"){
+    if(ok){
+      schemeStory("仕途","东西放进去了","那点东西在"+s.tname+"名下落了地，接下来就看查的人怎么认。",["谋划","栽赃"]);
+      schemeLater("plant_after",s,3+(Math.abs(Number(s.months)||0)%3));
+    }else{
+      G.hidden.discipline=clamp(G.hidden.discipline+5,0,100);
+      try{hxHeatAdd(4);}catch(e){}
+      schemeStory("仕途","栽赃败露",s.tname+"发现了那笔说不清的东西，也知道是谁的手笔。",["谋划","栽赃"]);
+      pushRumor("insider","风闻 "+s.tname+" 找了几个人问：那笔钱是谁经手的。",1,[s.target]);
+    }
+  }
+}
+function schemeAfterFire(a){
+  var t=findNpc(a.tid),third=a.third?findNpc(a.third):null;
+  if(a.kind==="sway_after"){
+    G.stats.peers=clamp(G.stats.peers+2,0,100);
+    schemeStory("人际","说话有了分量",(a.tname||"他")+"那一摊的人，如今也会听你把话说完。",["谋划","拉拢"]);
+    pushRumor("insider","风闻有几位干部在会上开始先看你的脸色，再说自己的话。",1,[a.tid]);
+  }else if(a.kind==="gather_after"){
+    var sec=G.secrets.filter(function(x){return x.sid===a.tid&&!x.dead;})[0];
+    if(third){
+      if(sec)sec.evidence=clamp(sec.evidence-12,0,100);
+      var rt=getRel(third.id);rt.like=clamp(rt.like-10,-100,100);
+      schemeStory("仕途","有人替他把事按下了",third.name+"托人递了话，那叠材料被退了回来，查不下去了。",["谋划","查账"]);
+      pushRumor("insider","风闻有人替 "+a.tname+" 把事按了下去，那叠材料到底没翻上去。",1,[a.tid,third.id]);
+    }else{
+      if(sec)sec.evidence=clamp(sec.evidence+8,0,100);
+      schemeStory("仕途","旧账又添一页",a.tname+"的事没人替他说话，查账的人又往深处多翻了一页。",["谋划","查账"]);
+      pushRumor("insider","风闻 "+a.tname+" 的旧账又被人翻出一页，这回没人拦。",1,[a.tid]);
+    }
+  }else if(a.kind==="gather_back"){
+    G.stats.peers=clamp(G.stats.peers-4,0,100);
+    schemeStory("仕途","有人在反过来查你","打听的人回来说，"+a.tname+"那头也在问：前阵子翻账的，究竟是谁的人。",["谋划","反查"]);
+    pushRumor("insider","风闻有人在四处打听，前阵子是谁在翻 "+a.tname+" 的底。",2,[a.tid]);
+  }else if(a.kind==="marg_back"){
+    G.stats.trust=clamp(G.stats.trust-3,0,100);
+    G.stats.peers=clamp(G.stats.peers-4,0,100);
+    schemeStory("仕途","被人当众顶了一句",a.tname+"在会上不点名地顶了你一句，说你手伸得太长。",["谋划","报复"]);
+    pushRumor("insider","风闻 "+a.tname+" 在会上的话里有话，听得懂的人都往你这边看了一眼。",1,[a.tid]);
+  }else if(a.kind==="fabricate_after"){
+    if(!t||!t.alive)return;
+    var rel=getRel(t.id);
+    if(t.probity<0.5){
+      t.status="investigate";t.note=absYear()+"年接受谈话";
+      t.probity=clamp(t.probity-0.08,0,1);
+      schemeStory("仕途","一纸材料立住了",a.tname+"那件事有了初步结论，问题不小。",["谋划","构陷"]);
+      pushRumor("investigate","风闻 "+a.tname+" 的事有了初步结论，据说问题不小。",0,[t.id]);
+    }else{
+      t.status="active";
+      rel.like=clamp(rel.like-25,-100,100);
+      schemeStory("仕途","一纸材料没能扳倒他",a.tname+"被找去谈了几回话，最后澄清了，人又回到了岗位上。",["谋划","构陷"]);
+      pushRumor("investigate","风闻 "+a.tname+" 被找去谈了几回话，最后澄清了，人又回到了岗位上。",0,[t.id]);
+      schemeRegret("你递上去的那份材料，最后只换来一句“澄清”。",2);
+    }
+  }else if(a.kind==="grave_old"){
+    G.hidden.suspicion=clamp((G.hidden.suspicion||0)+3,0,100);
+    schemeStory("生死","旧事重提",a.tname+"那件事过去很久了，近来不知怎么又被人私下提起。",["谋划","重罪"]);
+    pushRumor("insider","风闻几年前 "+a.tname+" 那桩旧事，近来又有人在私下议论。",2,[a.tid]);
+    schemeRegret(a.tname+" 的事过去很久了，偶尔夜里还会被人提起。",3);
+  }else if(a.kind==="plant_after"){
+    if(!t||!t.alive)return;
+    var rel2=getRel(t.id);
+    if(t.probity<0.5){
+      t.probity=clamp(t.probity-0.10,0,1);
+      schemeStory("仕途","那笔钱有了说法",a.tname+"名下那笔钱的事，最后没有人再替他解释。",["谋划","栽赃"]);
+      pushRumor("investigate","风闻 "+a.tname+" 名下那笔钱的事，最近有了说法。",0,[t.id]);
+    }else{
+      G.hidden.suspicion=clamp((G.hidden.suspicion||0)+8,0,100);
+      G.hidden.discipline=clamp(G.hidden.discipline+6,0,100);
+      rel2.like=clamp(rel2.like-30,-100,100);
+      schemeStory("仕途","账查清了",a.tname+"名下那笔钱的来路查清楚了，有人说是后来放进去的。",["谋划","栽赃"]);
+      pushRumor("investigate","风闻那笔钱的来路总算查清了，有人说是后来放进去的。",1,[t.id]);
+      schemeRegret("东西是你放进去的，人家查清了。这件事从此有头有尾。",3);
+    }
+  }
+}
+function schemesAfterTick(){
+  if(!G||!Array.isArray(G.schemeAfter)||!G.schemeAfter.length)return;
+  var now=schemeYm(),keep=[];
+  G.schemeAfter.forEach(function(a){
+    if(!a||a.due>now){keep.push(a);return;}
+    try{schemeAfterFire(a);}catch(e){}
+  });
+  G.schemeAfter=keep;
+}
+
 /* ---------- 谋划 · 拉帮手 ----------
    旧实现的问题：自动挑关系最好的人、且必然成功，点几下就能把身边人全拉进来。
    现在：① 帮手上限随层级与能力提升（1~4 人）；② 每次都要过成功率；
@@ -44999,7 +45203,7 @@ var SAVE_DEFAULTS={
   endReason:null, prevTrack:null, prevSnap:null,
   lineKey:null, lineYear:null, tab:"overview", rankTab:"total",
   /* 列表与账表 */
-  facts:[], fired:[], history:[], log:[], secrets:[], schemes:[], clues:[],
+  facts:[], fired:[], history:[], log:[], secrets:[], schemes:[], clues:[], schemeAfter:[],
   trackHistory:[], queue:[], appointments:[], calMissed:[],
   actRecords:[], electLog:[], gazette:[], statTrend:[],
   /* 世界闭环（HX.dyn）：政策/预算落成的企业气候，以及回执、商情、饭局账。
@@ -45769,11 +45973,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.63.0";
+var GAME_VERSION="0.64.0";
 var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.64.0",date:"2026-12-21",name:"谋划的后果会晚一步来：他不动声色、有人替他把事按下、旧事多年后又被提起",
+   lead:"一计落定不再只是得手或败露一句话。按计谋种类，当场会留下不同的痕迹：有人替你在会上说了句话、同派的人记下了你、两边起了疑；还有些后果要过几个月才落地——靠山出面把材料按下，罗织的材料有了结论，几年前的旧事被重新提起。这些都会写进纪事与风闻，也会改到旁人跟你的关系。",
+   groups:[
+    {kind:"new",items:[
+      "八类计谋各有自己的当场后果：拉拢成则同僚不快、败则他不动声色地疏远你；排挤成则同派记恨、败则日后当众顶你；离间成则夹在中间的人两头不讨好、败则两边对出口风；罗织与栽赃败露会引来反查与话风。",
+      "后续链：查实旧账后靠山可能出面把材料按下或无人替他说话；构陷、栽赃过几个月会有结论（坐实或澄清，澄清会结下仇怨并留一笔愧疚）；重罪得手一年多后旧事会被人私下重提。"
+    ]},
+    {kind:"tune",items:[
+      "后续链记进存档，最多同时挂 12 桩，到期在当月自动落地；纪事进回忆录、风闻进邸报。"
+    ]}
+   ]},
   {v:"0.63.0",date:"2026-12-21",name:"谋划走到半路要拿主意：加码、缓一缓，还是再摸一层底",
    lead:"计谋不再是一条道走到黑。每摸到一层新底细——刚进执行、临近收网——这一计会停下来，等你在「谋划」卡里定夺。三格都是真账：加码推得快但对方起疑跟着涨，缓一缓把疑心压下去但势头会弱，再摸一层能添一条情报。对方疑心过了头，他会先回过味来，这一计当场败露。",
    groups:[
