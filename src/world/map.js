@@ -1839,7 +1839,7 @@ function mpTransportSvg(){
   if(!b||!b.nodes||!b.byId)return "";
   var caps=[];
   b.nodes.forEach(function(n){
-    if(n.cap&&isFinite(n.x)&&isFinite(n.y))caps.push({k:n.k,x:n.x,y:n.y});
+    if(n.cap&&isFinite(n.x)&&isFinite(n.y))caps.push({k:n.k,x:n.x,y:n.y,city:n.city||n.name||n.k});
   });
   if(caps.length<2)return "";
   var out=[],drawn={};
@@ -1868,7 +1868,7 @@ function mpTransportSvg(){
     var key=A.k<B.k?A.k+"-"+B.k:B.k+"-"+A.k;
     if(gap[key]||drawn["expr|"+key])return;gap[key]=1;drawn["expr|"+key]=1;
     var d=mpTransCurve([A.x,A.y],[B.x,B.y],bow);
-    out.push('<path class="mp-tr-case" d="'+d+'"/><path class="mp-express" d="'+d+'"><title>'+esc(A.city+" — "+B.city+" · 高速公路")+'</title></path>');
+    out.push('<path class="mp-tr-case" d="'+d+'"/><path class="mp-express" d="'+d+'"><title>'+esc((A.city||A.k)+" — "+(B.city||B.k)+" · 高速公路")+'</title></path>');
   }
   (b.edges||[]).forEach(function(e){
     if(e.kind!=="expr")return;

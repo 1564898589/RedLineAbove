@@ -44224,11 +44224,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.25.0";
+var GAME_VERSION="0.25.1";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.25.1",date:"2026-12-20",name:"V14 审计第一批",
+   lead:"这一版开始按《终极完整版总控》逐模块实测开局流程，顺手修了三处实测出来的毛病：地图交通线提示里的 undefined、履历草稿与入局分口对不上、入职途径文案还写着「六条」；外部交付的第一批 25 张美术素材也在这一版上线。",
+   groups:[
+    {kind:"fix",items:[
+      "开局第四步「地区与岗位」的交通线提示里，跨省高速出现「高速公路undefined — undefined」：给交通节点补上城市名兜底，地图上所有交通线提示都能读出两端地名。",
+      "履历草稿不跟第三步选的分口走：草稿一直按默认分口算属性，进游戏才按你点的那间屋子算，两边对不上；现在草稿与入局同一口径，选哪间屋子，草稿上的属性与分口都跟着变。",
+      "入职途径文案还写着「六条路」「六条入职途径」，实际牌面已是十张（乡镇新兵、机关笔杆子、选调生、故旧先容、技术官僚、老乡镇、工薪子弟、农家子弟、教师家庭、经商子弟），统一改为「十条路」。"
+    ]},
+    {kind:"new",items:[
+      "外部交付第一批美术素材上线：结局专属画面 8 张（八族）、世界地图底图 1 张、剧情插画 8 张、国家领导人肖像 8 张，按约定文件名自动启用；交付的艾瑟兰肖像文件名与游戏国家 id 不一致，已更名对齐。"
+    ]}
+   ]},
   {v:"0.25.0",date:"2026-12-20",name:"外部交付接入",
    lead:"这一版给外部出图、外部配乐把接入口全打通了：按约定文件名把图或音频放进对应目录，游戏自己探测、自己上线，不用改一行代码——结局插画、世界地图底图、关键剧情插画、国家领导人肖像与二十八首配乐都是这样；没交付的保持现有矢量画面与「待制作」标注，加载失败自动退回，不报错不破版。",
    groups:[
@@ -46582,7 +46594,7 @@ var START_STEPS=[
   {t:"世界与时代背景", s:"这是怎样一个时代"},
   {t:"家庭与成长环境", s:"城乡 · 家底 · 资源 · 家风"},
   {t:"教育与职业经历", s:"学历 · 专业 · 履历时间线"},
-  {t:"入职途径", s:"六条路 · 资格与去处"},
+  {t:"入职途径", s:"十条路 · 资格与去处"},
   {t:"地区与岗位", s:"哪块地 · 哪间屋子"},
   {t:"人物预览", s:"姓名 · 相貌 · 完整档案"},
   {t:"确认进入游戏", s:"存档位 · 种子 · 按印入局"}
@@ -46626,7 +46638,7 @@ function wizNavHtml(){
     "先看这个国度与年头：三十二个省级区域的家底、你报到的省份和入职的年份，都写在这一屏。",
     "城乡、家底、资源、家风四格：决定起步属性偏向、办事效率与学习成本，每一项都给一点收一点。",
     "学历与专业决定报到年龄、能报哪条入职途径，也决定哪类事情你上手就比别人快。",
-    "六条入职途径逐条写明：进入条件、初始岗位、可接触工作、优势、限制、转换条件与后续空间。",
+    "十条入职途径逐条写明：进入条件、初始岗位、可接触工作、优势、限制、转换条件与后续空间。",
     "先选省再逐级点到市、县、乡镇；同一座院子里选一间屋子，决定谁给你派活。",
     "把前面所有选择合成的完整人物摆出来：履历时间线、八项属性、人脉、机会与限制，还能改姓名性别肖像。",
     "选一档存档位、填命运种子（或留空），按印入局；入局后全部选择都能在干部身份卡里回看。"
@@ -46643,7 +46655,7 @@ function startBriefStats(){
   var band=(m.place==="county")?"county":"town";
   var ps=placeStart(hk,sel,band);
   var tr=pcTraitOf(_traitPick);
-  var sec=nodeSec(originNode(_originPick));
+  var sec=(typeof secOfNode==="function"&&secOfNode(_originPick,_secPick))||nodeSec(originNode(_originPick));
   var cb=(typeof originTraitCombo==="function")?originTraitCombo(_originPick,tr?tr.key:null):null;
   var bgP=curBgPick(), bgE=bgEffects(bgP);
   var st=baseStats();
@@ -46854,7 +46866,7 @@ function startStepBodyHtml(hk){
   }
   if(_startStep===3){
     return '<section class="pane"><div class="pane-h"><span class="pane-n">肆</span><h2>入职途径</h2>'
-      +'<span class="pane-hint">六条路 · 资格与去处</span></div>'
+      +'<span class="pane-hint">十条路 · 资格与去处</span></div>'
       +'<p class="pane-lede">同一座城，进来的门不止一扇。每条路都写清<b>进入条件、初始岗位、能接触的工作、优势、限制、转换条件和后续空间</b>；'
       +'学历或专业对不上的路会当场标出理由。</p>'
       +stepImpactHtml("入职途径决定报到年龄、初始岗位与可接触的工作，也决定起步属性、人脉和后续能转到哪些岗。")
@@ -81077,7 +81089,7 @@ function mpTransportSvg(){
   if(!b||!b.nodes||!b.byId)return "";
   var caps=[];
   b.nodes.forEach(function(n){
-    if(n.cap&&isFinite(n.x)&&isFinite(n.y))caps.push({k:n.k,x:n.x,y:n.y});
+    if(n.cap&&isFinite(n.x)&&isFinite(n.y))caps.push({k:n.k,x:n.x,y:n.y,city:n.city||n.name||n.k});
   });
   if(caps.length<2)return "";
   var out=[],drawn={};
@@ -81106,7 +81118,7 @@ function mpTransportSvg(){
     var key=A.k<B.k?A.k+"-"+B.k:B.k+"-"+A.k;
     if(gap[key]||drawn["expr|"+key])return;gap[key]=1;drawn["expr|"+key]=1;
     var d=mpTransCurve([A.x,A.y],[B.x,B.y],bow);
-    out.push('<path class="mp-tr-case" d="'+d+'"/><path class="mp-express" d="'+d+'"><title>'+esc(A.city+" — "+B.city+" · 高速公路")+'</title></path>');
+    out.push('<path class="mp-tr-case" d="'+d+'"/><path class="mp-express" d="'+d+'"><title>'+esc((A.city||A.k)+" — "+(B.city||B.k)+" · 高速公路")+'</title></path>');
   }
   (b.edges||[]).forEach(function(e){
     if(e.kind!=="expr")return;
