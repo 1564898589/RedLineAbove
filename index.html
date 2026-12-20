@@ -41453,7 +41453,8 @@ function startScheme(key,tid,other){
     y:G.year,m:G.month,
     hostile:def.hostile,evil:!!def.evil,grave:!!def.grave,
     sowTarget:(key==="sow"&&other)?other:null,
-    progress:8,power:power,agents:[],status:"active",months:0,leak:gc?gc.leak:0};
+    progress:8,power:power,agents:[],status:"active",months:0,leak:gc?gc.leak:0,
+    phase:"prep",intel:[],exposure:0,witness:[]};
   G.schemes.push(sc);G.personView=null;
   pushLog("定下一计："+def.name+"·"+n.name,"scheme");
   if(key==="sow"){
@@ -41549,12 +41550,64 @@ function coverClues(){
     enqueueTip("打点失手","你找的人不牢靠。话递出去了，反倒让更多人知道你在意这件事。（嫌疑 +4）",false);
   }
 }
+/* ---------- P1a 计谋阶段数据模型 ----------
+   每条计谋带四个字段，供后续执行期决策、结果分支与反制面板读取：
+     phase    准备 prep → 执行 exec → 收网 finalize（由进度推导）
+     intel    已掌握的情报条目（每到一阶段添一条）
+     exposure 目标起疑的程度 0–100（先只累计，暂不改判定）
+     witness  知情的人（拉入的帮手同步记名）
+   本批只加字段与状态机，不改变现有得手/败露的判定与文案。 */
+var SCHEME_INTEL={
+  sway:["摸清了他的脾性与忌讳","知道他眼下最在意的那件事","打听清楚他家里近来的难处"],
+  gather:["摸清了他经手的那几笔账","晓得那些票据平时收在哪儿","理清了他常跟哪几个人来往"],
+  marginalize:["记下了他手头真正管用的那摊事","知道他跟哪位领导走得近","摸清了他手下谁还肯听话"],
+  sow:["知道了他们之间结下的那段旧怨","晓得哪句话最能戳到痛处","摸清了两头各自的疑心"],
+  fabricate:["找好了能递话的渠道","物色到一两个肯作证的边角人","摸清了他平日哪些空子能钻"],
+  poison:["摸清了他每天的饮食起居","晓得他常吃的那几样东西","找到了能碰到他碗筷的空当"],
+  ambush:["摸清了他常走的那条路","知道他哪天出门、身边带几个人","看好了那段少有人走的路口"],
+  plant:["晓得了那间办公室几点没人","摸清了他经手材料放在哪一格","找好了能把东西递进去的人"]
+};
+function schemePhaseOf(s){
+  if(!s)return "prep";
+  var p=Number(s.progress)||0;
+  return p>=80?"finalize":(p>=34?"exec":"prep");
+}
+function schemeAddIntel(s){
+  if(!s)return;
+  if(!Array.isArray(s.intel))s.intel=[];
+  var pool=SCHEME_INTEL[s.key]||[];
+  for(var i=0;i<pool.length;i++){
+    if(s.intel.indexOf(pool[i])<0){s.intel.push(pool[i]);return;}
+  }
+}
+function schemeSyncWitness(s){
+  if(!s)return;
+  if(!Array.isArray(s.witness))s.witness=[];
+  (s.agents||[]).forEach(function(id){if(s.witness.indexOf(id)<0)s.witness.push(id);});
+}
+function migrateSchemes(){
+  if(!G||!Array.isArray(G.schemes))return;
+  G.schemes.forEach(function(s){
+    if(!s||typeof s!=="object")return;
+    if(s.phase!=="prep"&&s.phase!=="exec"&&s.phase!=="finalize")s.phase=schemePhaseOf(s);
+    if(!Array.isArray(s.intel))s.intel=[];
+    if(typeof s.exposure!=="number"||!isFinite(s.exposure))s.exposure=0;
+    if(!Array.isArray(s.witness))s.witness=[];
+    schemeSyncWitness(s);
+  });
+}
 function schemesTick(){
   if(!G.schemes)return;
   G.schemes.filter(function(s){return s.status==="active";}).forEach(function(s){
     s.months++;
+    var ph0=(s.phase==="prep"||s.phase==="exec"||s.phase==="finalize")?s.phase:schemePhaseOf(s);
     var gain=18+s.agents.length*7+(new RNG(strHash(s.id)+G.year*31+G.month)).range(-4,9);
     s.progress=clamp(s.progress+gain);
+    var ph1=schemePhaseOf(s);
+    if(ph1!==ph0&&(ph1==="exec"||ph1==="finalize"))schemeAddIntel(s);
+    s.phase=ph1;
+    s.exposure=clamp((Number(s.exposure)||0)+1+s.agents.length*0.7+(s.evil?0.8:0),0,100);
+    schemeSyncWitness(s);
     var leakRng=new RNG(strHash(s.id)+G.year*53+G.month*7+1);
     if(leakRng.chance(s.agents.length*.04+(s.leak||0)+(s.evil?0.05:0.02))){schemeFail(s,"走漏风声");return;}
     if(s.progress>=100)schemeResolve(s);
@@ -41718,6 +41771,7 @@ function addAgent(sid,aid){
   if(ok){
     var gain=agentGain(s.agents.length);
     s.agents.push(cand.id);
+    schemeSyncWitness(s);
     s.power=clamp(s.power+gain,5,80);
     rel.like=clamp(rel.like+2,-100,100);
     remember(cand,"参与了针对"+s.tname+"的谋划。","scheme");
@@ -45147,6 +45201,7 @@ function migrateSaveData(){
   /* 五·D 那一层的两栏（这个人归进哪一格、按什么归的）也在这里补：
      旧档没有这两栏等于还没归过，当场按今天档案上那一格归一次，不动任何数值。 */
   migrateVoiceKinds();
+  migrateSchemes();
   if(typeof HX!=="undefined"&&HX.npcLife&&HX.npcLife.syncAll){try{HX.npcLife.syncAll(G);}catch(e){}}
   /* 分裂出去的派系定义存在档里（G.hxFacSplits），FACTIONS 只是运行期表：
      读档当场挂回去，不然那几位 NPC 的归属会读成"务实派"。 */
@@ -45661,11 +45716,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.61.0";
+var GAME_VERSION="0.62.0";
 var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.62.0",date:"2026-12-21",name:"谋划打底：每一条计谋开始记下走到哪一步、知道多少、对方起了多少疑心",
+   lead:"这一版是给计谋层打地基，不改界面上的玩法：定下的一计从此记着自己在哪个阶段（准备、执行、收网）、手里攒下了哪几条情报、对方起了多少疑心、有谁知情。旧存档读进来会自动补齐这些栏位，该在施的照旧在施。",
+   groups:[
+    {kind:"tune",items:[
+      "计谋数据模型：每条谋划新增阶段（准备/执行/收网，按进度推导）、已掌握情报条目、目标起疑度、知情者名单四栏；进度跨过节点时自动添一条对应的情报。",
+      "拉人入伙成功时，这名帮手自动记进知情者名单；旧存档读入时按进度与已拉帮手补齐四栏，存读档原样保留。"
+    ]}
+   ]},
   {v:"0.61.0",date:"2026-12-21",name:"文书入口：主屏「近三年」栏的考核表、述职报告等链接点得开了",
    lead:"主屏「近三年」栏里那一排文书入口（考核登记表、述职报告、谈话记录、会议纪要等），先前生成的链接引号写岔了，点下去没有反应，只在后台报一笔错。现在逐个改成合法写法，点开就能翻到对应的红头文书；顺手给地图的缩放和「定位」在边界处补了一句提示，不再闷声不动。",
    groups:[
