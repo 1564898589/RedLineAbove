@@ -70,7 +70,7 @@ export default async function (page) {
     if (st.nat) { nat = st; break; }
     cur = await center();
   }
-  await sleep(420);
+  await sleep(700); // 回到全国后镜头 50ms 后才启动 460ms 收镜，420ms 会读到动画中途的 1.05×
   const backN = await page.eval(`(function(){return {nat:!!document.getElementById('mp-map-svg'),z:MP_VIEW.z,hasHud:!!document.getElementById('mp-hud')};})()`);
   chk("BACK 连续缩回逐级退到全国", !!nat && backN.nat && Math.abs(backN.z - 1) < 0.03 && backN.hasHud, { d: nat && nat.d, z: backN.z });
 

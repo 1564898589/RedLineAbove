@@ -44224,11 +44224,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.27.2";
+var GAME_VERSION="0.27.3";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.27.3",date:"2026-12-20",name:"地图缩放修复：一路滚到底",
+   lead:"地图上连续滚轮放大时，从省进市那一下会短暂锁住镜头，紧接着滚到县的门槛就被吞掉——看着像「放大到头了」。这一版让镜头锁到期后自动再判一次，市内继续滚轮能顺着进县。",
+   groups:[
+    {kind:"fix",items:[
+      "地图连续滚轮放大：从省进市后继续放大，能自动进县，不再需要在市这一层停一下再滚。",
+      "全国地图下钻允许滚轮进入县一级（原先只到市，县只能点进去）。"
+    ]}
+   ]},
   {v:"0.27.2",date:"2026-12-20",name:"人物系统体检：没有改动玩法的一版",
    lead:"这一版没有动玩法，只把人物系统里已经做好的东西逐项跑了一遍：肖像、性格、关系名分、多年旧事、每人的一生履历。结论是它们都在真实运转，所以没有修复项。公告照发，是为了让版本号与体检记录对得上。",
    groups:[
@@ -83721,22 +83729,29 @@ var HX_GD = (function () {
     var exited = zoomAt(Math.exp(-ev.deltaY * 0.0014), p[0], p[1]);
     if (AUTO_TIMER) { clearTimeout(AUTO_TIMER); AUTO_TIMER = 0; }
     if (exited) { LASTLB = null; LBPT = null; return; }
-    AUTO_TIMER = setTimeout(function () {
-      AUTO_TIMER = 0;
-      if (!CUR || CUR.d < 1 || VIEW.z < 3.35 || !CUR.fn) return;
-      var maxD = CUR.pick ? (typeof drillDepth === "function" ? drillDepth() : 3) : 2;
-      if (CUR.d >= maxD) return;
-      if (Date.now() < EXITLOCK) return;
-      var el = LASTPT && document.elementFromPoint(LASTPT[0], LASTPT[1]);
-      var lb = el && el.closest ? el.closest(".gd-lblg") : null;
-      var nm = lb && lb.getAttribute("data-n");
-      if (!nm && el && el.closest) { var ce = el.closest(".gd-cell"); if (ce) nm = ce.getAttribute("data-n"); }
-      if (!nm && LASTLB && LASTPT && LBPT && Math.abs(LASTPT[0] - LBPT[0]) < 6 && Math.abs(LASTPT[1] - LBPT[1]) < 6) nm = LASTLB;
-      if (!nm) return;
-      EXITLOCK = Date.now() + 1200;
-      try { window.__hxMapDive = { s: CUR.s * VIEW.z, t: Date.now(), k: CUR.k }; } catch (e) { }
-      if (typeof window[CUR.fn] === "function") window[CUR.fn](nm);
-    }, 240);
+    AUTO_TIMER = setTimeout(diveTick, 240);
+  }
+  /* 连续滚轮从省一路放大到市、再到县时，进市那一下会把 EXITLOCK 锁 1.2 秒；
+     锁未到期就返回，会让紧接着滚到阈值的情况再也进不去县。
+     这里改成：锁未到期就排队等它到期再判一次，而不是直接放弃。 */
+  function diveTick() {
+    AUTO_TIMER = 0;
+    if (!CUR || CUR.d < 1 || VIEW.z < 3.35 || !CUR.fn) return;
+    var maxD = CUR.pick ? (typeof drillDepth === "function" ? drillDepth() : 3) : 3;
+    if (CUR.d >= maxD) return;
+    if (Date.now() < EXITLOCK) {
+      AUTO_TIMER = setTimeout(diveTick, EXITLOCK - Date.now() + 40);
+      return;
+    }
+    var el = LASTPT && document.elementFromPoint(LASTPT[0], LASTPT[1]);
+    var lb = el && el.closest ? el.closest(".gd-lblg") : null;
+    var nm = lb && lb.getAttribute("data-n");
+    if (!nm && el && el.closest) { var ce = el.closest(".gd-cell"); if (ce) nm = ce.getAttribute("data-n"); }
+    if (!nm && LASTLB && LASTPT && LBPT && Math.abs(LASTPT[0] - LBPT[0]) < 6 && Math.abs(LASTPT[1] - LBPT[1]) < 6) nm = LASTLB;
+    if (!nm) return;
+    EXITLOCK = Date.now() + 1200;
+    try { window.__hxMapDive = { s: CUR.s * VIEW.z, t: Date.now(), k: CUR.k }; } catch (e) { }
+    if (typeof window[CUR.fn] === "function") window[CUR.fn](nm);
   }
   document.addEventListener("wheel", wheel, { passive: false });
   /* 拖完松手那一下的 click 不算"点选"；程序合成的 click（isTrusted=false）不拦 */

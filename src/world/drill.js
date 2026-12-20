@@ -939,6 +939,28 @@ var HX_GD = (function () {
     try { d.svg.releasePointerCapture(ev.pointerId); } catch (e) { }
     if (d.moved) { NOCLICK = Date.now(); if (ev.cancelable) ev.preventDefault(); ev.stopPropagation(); }
   }
+  /* 连续滚轮从省一路放大到市、再到县时，进市那一下会把 EXITLOCK 锁 1.2 秒；
+     锁未到期就返回，会让紧接着滚到阈值的情况再也进不去县。
+     这里改成：锁未到期就排队等它到期再判一次，而不是直接放弃。 */
+  function diveTick() {
+    AUTO_TIMER = 0;
+    if (!CUR || CUR.d < 1 || VIEW.z < 3.35 || !CUR.fn) return;
+    var maxD = CUR.pick ? (typeof drillDepth === "function" ? drillDepth() : 3) : 3;
+    if (CUR.d >= maxD) return;
+    if (Date.now() < EXITLOCK) {
+      AUTO_TIMER = setTimeout(diveTick, EXITLOCK - Date.now() + 40);
+      return;
+    }
+    var el = LASTPT && document.elementFromPoint(LASTPT[0], LASTPT[1]);
+    var lb = el && el.closest ? el.closest(".gd-lblg") : null;
+    var nm = lb && lb.getAttribute("data-n");
+    if (!nm && el && el.closest) { var ce = el.closest(".gd-cell"); if (ce) nm = ce.getAttribute("data-n"); }
+    if (!nm && LASTLB && LASTPT && LBPT && Math.abs(LASTPT[0] - LBPT[0]) < 6 && Math.abs(LASTPT[1] - LBPT[1]) < 6) nm = LASTLB;
+    if (!nm) return;
+    EXITLOCK = Date.now() + 1200;
+    try { window.__hxMapDive = { s: CUR.s * VIEW.z, t: Date.now(), k: CUR.k }; } catch (e) { }
+    if (typeof window[CUR.fn] === "function") window[CUR.fn](nm);
+  }
   function wheel(ev) {
     var t = ev.target;
     if (!t || !t.closest || !t.closest("#gd-map-svg")) return;
@@ -953,22 +975,7 @@ var HX_GD = (function () {
     var exited = zoomAt(Math.exp(-ev.deltaY * 0.0014), p[0], p[1]);
     if (AUTO_TIMER) { clearTimeout(AUTO_TIMER); AUTO_TIMER = 0; }
     if (exited) { LASTLB = null; LBPT = null; return; }
-    AUTO_TIMER = setTimeout(function () {
-      AUTO_TIMER = 0;
-      if (!CUR || CUR.d < 1 || VIEW.z < 3.35 || !CUR.fn) return;
-      var maxD = CUR.pick ? (typeof drillDepth === "function" ? drillDepth() : 3) : 2;
-      if (CUR.d >= maxD) return;
-      if (Date.now() < EXITLOCK) return;
-      var el = LASTPT && document.elementFromPoint(LASTPT[0], LASTPT[1]);
-      var lb = el && el.closest ? el.closest(".gd-lblg") : null;
-      var nm = lb && lb.getAttribute("data-n");
-      if (!nm && el && el.closest) { var ce = el.closest(".gd-cell"); if (ce) nm = ce.getAttribute("data-n"); }
-      if (!nm && LASTLB && LASTPT && LBPT && Math.abs(LASTPT[0] - LBPT[0]) < 6 && Math.abs(LASTPT[1] - LBPT[1]) < 6) nm = LASTLB;
-      if (!nm) return;
-      EXITLOCK = Date.now() + 1200;
-      try { window.__hxMapDive = { s: CUR.s * VIEW.z, t: Date.now(), k: CUR.k }; } catch (e) { }
-      if (typeof window[CUR.fn] === "function") window[CUR.fn](nm);
-    }, 240);
+    AUTO_TIMER = setTimeout(diveTick, 240);
   }
   document.addEventListener("wheel", wheel, { passive: false });
   /* 拖完松手那一下的 click 不算"点选"；程序合成的 click（isTrusted=false）不拦 */
