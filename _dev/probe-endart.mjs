@@ -69,7 +69,6 @@ export default async function (page) {
   })()`);
   rec("390px 下画面不溢出（宽度 ≤ 视口、无横向滚动）", mob.has && mob.w <= 390 && mob.right <= 391 && mob.docOver <= 1, mob);
   await page.send("Emulation.clearDeviceMetricsOverride");
-  await page.shot("_dev/_shot-endart-m.png");
   rec("全程无控制台异常", page.errors.length === 0, page.errors.slice(0, 3));
   console.log("SUMMARY: " + pass + "/" + (pass + fail) + " passed");
 }
