@@ -1385,6 +1385,13 @@ table.rank tr:last-child td{border-bottom:none;}
 .bond-type.good{background:var(--pine-soft); color:var(--pine);}
 .bond-name{font-weight:700; color:var(--ink); white-space:nowrap;}
 .bond-role{flex:1; color:var(--ink-3); font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+/* 窄屏：职务与近况另起一行写全。一行里塞「类型 · 姓名 · 岭山区 · 议会主任 · 共事 3 个月…」只剩 135px，
+   省略号把最有用的那句近况截掉了（0.21.2 扫描修） */
+@media (max-width:640px){
+  .bond-row{flex-wrap:wrap; row-gap:1px;}
+  .bond-name{flex:1 1 auto;}
+  .bond-role{flex:1 1 100%; order:6; white-space:normal; overflow:visible; text-overflow:clip; line-height:1.4;}
+}
 /* 关系强度：让"这层关系有多硬"一眼可见，而不是藏在数据里 */
 .bond-w{flex:0 0 auto; font-size:11px; font-weight:700; color:var(--ink-2);
   min-width:34px; text-align:right; font-variant-numeric:tabular-nums;}
@@ -2758,6 +2765,8 @@ details.id-fold[open] summary.card-h{border-bottom-color:rgba(255,255,255,.12);}
 .cpg-hand{display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;}
 
 /* ---------- 政治画像展开/收起按钮 ---------- */
+/* 直接摆在侧栏里时两侧没有卡内边距可抵，负外边距只会让侧栏多出一条横向滚动（0.21.2 扫描修） */
+.side>.profile-expand{margin-left:0; margin-right:0;}
 .profile-expand{
   display:block;
   text-align:center;
@@ -44190,11 +44199,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.21.1";
+var GAME_VERSION="0.21.2";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.21.2",date:"2026-12-20",
+   lead:"这一版只修界面：把全部三十一屏在桌面与手机两档宽度下逐屏过了一遍，修掉两处窄屏上把字挤没的地方，其余各屏没有溢出、遮挡与横向滚动。",
+   groups:[
+    {kind:"fix",items:[
+      "手机窄屏下，主界面「我的关系网」每一行把职务与近况另起一行写全，不再被省略号截掉后半句。",
+      "侧栏里的「展开全部」不再把侧栏撑出一条横向滚动。"
+    ]}
+   ]},
   {v:"0.21.1",date:"2026-12-20",name:"数值体检",
    lead:"这一版不添新屏，专门给数字做了一次体检：七种打法、六种出身、八十四段各走四十年的仕途摆在一起，看物价、债务、人口、世界格局和升迁节奏会不会在二三十年后走形。查出四处走形——物价二十年翻三倍、经济增速层层叠加、基层那几步迈不出去、踩了红线却在「组织处理」里空转十几年——都改在算式和规则里，改完再跑一遍同样的八十四段仕途作证。",
    groups:[
