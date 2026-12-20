@@ -4859,6 +4859,46 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
   .polx-dsec-t{font-size:12px;}
 }
 
+/* 考核登记表（0.36.0）：一张纸，不是一块卡片 */
+.apd-modal{max-width:760px;}
+.apd-modal .card-b{max-height:80vh;overflow-y:auto;}
+.apd-paper{background:var(--paper-2);border:1px solid var(--line);border-radius:10px;padding:18px 20px;}
+.apd-head{text-align:center;border-bottom:2px solid var(--seal);padding-bottom:10px;margin-bottom:10px;}
+.apd-org{font-size:11px;letter-spacing:3px;color:var(--seal);font-weight:600;}
+.apd-no{font-size:10.5px;color:var(--ink-3);margin-top:2px;font-variant-numeric:tabular-nums;}
+.apd-title{font-size:19px;font-weight:600;letter-spacing:2px;margin:9px 0 4px;color:var(--ink);line-height:1.5;}
+.apd-sub{font-size:11px;color:var(--ink-3);letter-spacing:1px;}
+.apd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin:10px 0;}
+.apd-cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 8px;min-width:0;}
+.apd-cell.full{grid-column:1/-1;}
+.apd-k{font-size:10.5px;color:var(--ink-3);letter-spacing:1px;}
+.apd-v{font-size:12.5px;color:var(--ink);overflow-wrap:anywhere;line-height:1.6;}
+.apd-sec{margin:14px 0 4px;font-size:12px;font-weight:600;letter-spacing:2px;color:var(--navy);}
+.apd-sec:before{content:"";display:inline-block;width:3px;height:12px;background:var(--seal);margin-right:6px;vertical-align:-1px;}
+.apd-row{padding:7px 0;border-bottom:1px dashed var(--line);}
+.apd-row:last-child{border-bottom:0;}
+.apd-row-h{display:flex;align-items:baseline;gap:8px;font-size:12.5px;}
+.apd-row-h b{font-weight:600;color:var(--ink-2);flex:none;}
+.apd-row-h i{font-style:normal;color:var(--ink-3);font-variant-numeric:tabular-nums;}
+.apd-band{margin-left:auto;font-size:10.5px;letter-spacing:1px;border:1px solid var(--line);border-radius:9px;padding:0 6px;color:var(--ink-2);flex:none;}
+.apd-band.g3{color:var(--pine);border-color:#BFD3C8;background:#EDF4EF;}
+.apd-band.g2{color:var(--navy);border-color:#C9D2DC;background:#F0F3F7;}
+.apd-band.g1{color:#8A6A2E;border-color:#DCC79A;background:#FBF6E9;}
+.apd-band.g0{color:var(--seal);border-color:#E4BDB2;background:var(--seal-soft);}
+.apd-row em{display:block;font-style:normal;font-size:12px;color:var(--ink-2);line-height:1.65;margin-top:2px;}
+.apd-li{position:relative;padding-left:14px;font-size:12.5px;line-height:1.75;color:var(--ink-2);}
+.apd-li:before{content:"";position:absolute;left:3px;top:.62em;width:5px;height:5px;background:var(--gold);border-radius:1px;}
+.apd-com{font-size:13px;line-height:1.95;text-indent:2em;color:var(--ink);margin:2px 0;}
+.apd-decision{border:1px solid #DCC79A;background:var(--gold-soft);border-radius:8px;padding:8px 11px;font-size:12.5px;color:var(--ink-2);margin-top:8px;line-height:1.75;}
+.apd-sign{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px 18px;margin-top:16px;font-size:12px;color:var(--ink-2);position:relative;padding-right:4px;}
+.apd-stamp{position:absolute;right:88px;bottom:-6px;border:1.5px dashed var(--seal);color:var(--seal);font-size:10.5px;letter-spacing:2px;padding:9px 5px;border-radius:50%;transform:rotate(-12deg);opacity:.7;pointer-events:none;}
+@media (max-width:760px){
+  .apd-grid{grid-template-columns:1fr 1fr;}
+  .apd-paper{padding:14px 12px;}
+  .apd-title{font-size:16px;}
+  .apd-stamp{display:none;}
+}
+
 @media (prefers-reduced-motion:reduce){
   .nb, .icon-btn, .tb-chip, .nav-toggle, .act, .btn, .card{transition:none !important;}
 }
@@ -33803,7 +33843,10 @@ function yearEnd(){
   var trTxt=trNote(appr);
   if(trTxt)reports.push(trTxt);
   var decision=planDecision(appr);
-  G.queue.push({yearReport:true,reports:reports,appr:appr,decision:decision});
+  /* 考核结果是一份文书（0.36.0）：随年报生成，confirmYear 落档 */
+  var apDoc=null;
+  try{if(typeof apprDocFor==="function")apDoc=apprDocFor({appr:appr,rating:decision.rating,decision:decision});}catch(eAp){}
+  G.queue.push({yearReport:true,reports:reports,appr:appr,decision:decision,apDoc:apDoc});
   /* 定档放在年报入队**之后**：先看完这一年，组织上再给你归那一栏。
      所以这一格的影响从下一届考核起算 —— 评语是事后写的，不是事前许的愿。 */
   if(typeof playStyleTick==="function")playStyleTick();
@@ -33837,6 +33880,11 @@ function confirmYear(){
   /* 近三年这一层（见 _p29l）：年报只是预告，点下"知道"的这一刻才落档。
      影响期在落档之后、分支之前消耗 —— 反过来写，今年刚挨的那一下会被当场烧掉一次，
      等于罚了个空。 */
+  /* 考核登记表落档：一年一张，按考核年度存（0.36.0） */
+  if(head.apDoc){
+    if(!G.apprDocs||typeof G.apprDocs!=="object"||Array.isArray(G.apprDocs))G.apprDocs={};
+    G.apprDocs[head.apDoc.ay]=head.apDoc;
+  }
   trRecord(head.appr,d.rating);
   trTickImpact();
   /* 优秀考评攒下来的底子：一年只记一回，攒到三回为止（近况栏那一格）。 */
@@ -44526,8 +44574,9 @@ var SAVE_DEFAULTS={
   merit:0,
   /* 近三年那三张成绩单与影响期（见 _p29l）：一年落一张，一年烧一次。
      旧档没有这一栏 = 这一层的账从读档这今年开始记，之前的年头已经无从查证，
-     从分数反推"他那年是不是称职"是猜 —— 所以给空表，不回填。 */
-  apprHist:[], trImp:null,
+     从分数反推"他那年是不是称职"是猜 —— 所以给空表，不回填。
+     考核登记表（0.36.0）按考核年度存一份，旧档没有就是没考过那一年的表，补空。 */
+  apprHist:[], trImp:null, apprDocs:{},
   prevRank:0, energy:66, conn:0, growth:false, skill:null,
   autoResting:false, ceremonyCount:0,
   /* 结局与到龄退休（V9）：结局选择、标记与留任/退出口径，旧档没有等于尚未走到结局页。 */
@@ -45318,11 +45367,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.35.0";
+var GAME_VERSION="0.36.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.36.0",date:"2026-12-20",name:"考核结果是一份文书：考核登记表与组织评语",
+   lead:"一年干得怎么样，不该只剩一个分数。年终考核过后会出一份《年度考核登记表》：表头写清发文机关、文号、姓名职务、任职单位、分管工作与任现职时间；表里逐项打分并给出档位评语，附民主测评四项占比；「主要实绩」与「存在不足」从这一年真正办过的批办件、项目、辖区排名、短板里取；「组织评语」按岗位站位（科员办具体事、县长算三本账、省长管全省的盘子）与分管口来写，最后写明等次去向（提拔、留任、诫勉、调整、辞退各有说法）。表随年报一起送到手里，确认后按年度落档，随时能从「近况」回看。",
+   groups:[
+    {kind:"new",items:[
+      "每年年终考核后出一份《年度考核登记表》：发文机关随层级换（县委组织部 / 市委组织部 / 省委组织部 / 中央组织部），文号、表头信息、考核组落款与印章齐全。",
+      "「分项评鉴」逐项取真实状态打分并给出 4 档评语：政治素质、履职实绩、业务能力、作风与群众口碑、班子协作、廉洁自律，再按分管口加上分管的一摊（发展项目、财政、债务、民生、生态、安全、信访、口碑等）。",
+      "民主测评给出参加人数与优秀 / 称职 / 基本称职 / 不称职四项占比；「主要实绩」与「存在不足」据这一年的批办件、项目、辖区排名与最短板来写；「组织评语」按岗位层级与分管口成文；「等次与组织意见」写清提拔、留任、诫勉、影响期未满、降职、辞退等去向。",
+      "年报弹窗上新增「考核登记表 · 组织评语」入口，确认年报后登记表按考核年度落档；近况栏可随时回看已落档的那一张。"
+    ]},
+    {kind:"fix",items:[
+      "旧存档兼容：老档没有考核档案，读档时自动补为空表；没有落档时近况栏不画回看入口，也不报错。"
+    ]}
+   ]},
   {v:"0.35.0",date:"2026-12-20",name:"新闻的来源与可信度：每条稿都写明是怎么来的",
    lead:"同一件事，拿到手的渠道不一样，可信的程度也不一样。这次新闻中心的每条稿都标明来源与可信度：官方通稿（高）、部门通报 / 记者走访 / 驻外电讯（较高）、外媒转引（待核实）、坊间传闻（未证实）。正文写明这条稿子是怎么来的，列表卡与正文页一眼看得出；旧存档里的旧稿按所在媒体自动归类。",
    groups:[
@@ -53558,6 +53620,8 @@ function handbookScreenHtml(){
    三十、渲染 · 模态（事件 / 提示 / 人物结果 / 年度 / 剧本）
    ============================================================ */
 function modalHtml(){
+  /* 考核登记表压在最上：关闭后回到原来那一屏（年报/近况） */
+  if(typeof _apDoc!=="undefined"&&_apDoc)return appDocHtml(_apDoc);
   if(!G.queue.length){
     /* ★ 批次 4：行动预览卡不占事件队列 —— 它是"看"，不是"遭遇"。
        走队列会把随机事件序列顶掉（前面"关口不占队列"的同一课）。 */
@@ -53773,6 +53837,7 @@ function yearReportHtml(head){
   return '<div class="overlay"><div class="modal"><div class="card-h"><h2>'+absYear()+'年度 · 考核与回顾</h2></div>'
     +'<div class="card-b">'
     +'<div class="scene-kicker">年度考核得分 '+head.appr+' · '+esc(d.rating)+'</div>'
+    +(head.apDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openAppDoc('+JSON.stringify(head.apDoc.ay)+')">考核登记表 · 组织评语</button></div>'):"")
     +rankLine+reports+outcome
     +promoAuditHtml(head)
     +placeScorecardHtml()
@@ -77320,7 +77385,8 @@ function trNote(live){
 function trSideHtml(){
   if(!G)return "";
   var t=trTrend(), b=trBlock(), cp=trCohortPhrase();
-  if(!t.n&&!b.yes&&!cp)return "";
+  var ks=(G.apprDocs&&typeof G.apprDocs==="object")?Object.keys(G.apprDocs).sort():[];
+  if(!t.n&&!b.yes&&!cp&&!ks.length)return "";
   var rows='<div class="energy-wrap" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);">'
     +'<span style="font-size:11.5px;color:var(--ink-3);letter-spacing:1px;">近三年</span>'+mechChipHtml("recent3");
   rows+=t.cards.length
@@ -77332,6 +77398,10 @@ function trSideHtml(){
       +'</div>')
     :('<b>还没有一张单子</b><div class="delta-note" style="margin-top:4px;">考察要看近三年，'
       +(b.yes?esc(trBlockWhy())+'。':'年底才落第一张。')+'</div>');
+  if(ks.length)
+    rows+='<div class="delta-note" style="margin-top:6px;">'
+      +'<a href="javascript:void(0)" onclick="openAppDoc('+JSON.stringify(ks[ks.length-1])+')" '
+      +'style="color:var(--seal);">考核登记表 · '+esc(ks[ks.length-1])+'年度</a></div>';
   return rows+mechNoteHtml("recent3")+'</div>';
 }
 
@@ -77506,6 +77576,336 @@ function debugCheckTrendLayer(){
     detail:"三张单子 · 影响期四档 · 同批人读名册 · 自检 "+rows.length+" 组",
     flags:flags.slice(0,8),rows:rows};
 }
+
+/* ============================================================
+   贰拾玖·伍 —— 考核结果文书（0.36.0）
+   ============================================================
+   年度考核从前只印一个分数与一个等次。指令②把「考核结果」列进
+   仕途与工作文本：它应当是一份正式的登记表 —— 谁考、怎么考、
+   考成什么样、哪一块短、组织怎么定、谁签的字。
+
+   这一层只读真状态：分项分数取 G.stats / G.local；民主测评按
+   口碑与班子关系折算且四项相加恒为 100；主要实绩取批办件台账、
+   项目累计账与辖区名次；存在不足取未结隐患、纪律与审计线索。
+   写不出处的话不进这一份表。
+
+   落档：yearEnd 生成一张随年报带走（G.queue[0].apDoc），
+   confirmYear 落 G.apprDocs（按考核年度存，旧档补空）。
+   近三年那一格与年报都能重新翻开；不混进任何旧字段。 */
+var APP_BAND_NAME=["较差","一般","良好","优秀"];
+function apprBandOf(v){v=fin(v,50);return v>=80?3:v>=66?2:v>=50?1:0;}
+var APP_BASE_DIMS=[
+  {k:"zhengzhi",l:"政治素质",
+   v:function(){return clamp(Math.round(fin(G.stats.trust,50)*0.55+fin(G.stats.integrity,50)*0.25
+     +(100-fin(G.hidden.discipline,0))*0.2),0,100);},
+   n:["对上级部署的理解执行还停在转文件上，请示报告也不够及时。",
+      "大是大非上没有问题，日常请示报告偶有迟报。",
+      "执行上级部署不含糊，重大事项请示报告及时。",
+      "政治上靠得住，交办的急难事不讨价还价，个人有关事项报告没有出过岔子。"]},
+  {k:"achievement",l:"履职实绩",
+   v:function(){return fin(G.stats.achievement,50);},
+   n:["年度任务完成得不理想，几项重点工作没有拿出结果。",
+      "摊子铺得开，收口的不多，成绩更多停在过程上。",
+      "年度任务按节点推进，个别事项比计划慢了半拍。",
+      "年度硬指标完成得扎实，几件拖了多年的事在这一年收了口。"]},
+  {k:"competence",l:"业务能力",
+   v:function(){return fin(G.stats.competence,50);},
+   n:["业务底子偏薄，处理复杂事项时依赖身边人。",
+      "常规业务能应付，碰到跨部门的难题办法不多。",
+      "业务上拿得起放得下，遇到新问题肯钻研。",
+      "熟悉本口业务，复杂局面能拿出两套以上办法。"]},
+  {k:"zuofeng",l:"作风与群众口碑",
+   v:function(){return clamp(Math.round(fin(G.stats.popularity,50)*0.7
+     +(100-fin(G.local.sentiment,50))*0.3),0,100);},
+   n:["群众上门的事压得久，口碑这一块要补。",
+      "坐机关多、下基层少，群众工作的热度一般。",
+      "作风务实，群众来访接待及时。",
+      "下去得多，群众认得这张脸，反映的事有回音。"]},
+  {k:"peers",l:"班子协作",
+   v:function(){return fin(G.stats.peers,50);},
+   n:["班子内部关系紧张，协调事项要靠上级出面。",
+      "各管一摊，横向沟通少一些，遇到交叉事项容易推。",
+      "与班子成员相处有分寸，重大事项通气及时。",
+      "班子内部配合顺畅，会上有不同意见也摆在桌面上。"]},
+  {k:"integrity",l:"廉洁自律",
+   v:function(){return clamp(Math.round(fin(G.stats.integrity,50)*0.75
+     +(100-fin(G.hidden.audit,0))*0.15+(100-fin(G.hidden.discipline,0))*0.10),0,100);},
+   n:["廉洁自律方面有反映，需要组织提醒。",
+      "廉洁上无大问题，个别事项的边界要把得更严。",
+      "廉洁上没有发现明显问题。",
+      "个人干净，身边人和分管领域没有反映。"]}
+];
+var APP_LOCAL_DIMS=[
+  {k:"economy",l:"经济活力",neg:false,
+   n:["经济活力偏弱，企业和项目两头都吃紧。",
+      "经济指标平平，新的增长点还没有形成。",
+      "经济盘子稳中有进，招商与项目落地按计划走。",
+      "本域经济活力足，新上的项目与在营企业都在往上走。"]},
+  {k:"finance",l:"财政健康",neg:false,
+   n:["财政收支矛盾突出，保运转的压力传导到了基层。",
+      "财政紧平衡，靠上级转移支付兜底的部分偏多。",
+      "财政运行平稳，重点支出有保障。",
+      "财政盘子守得住，收入和支出两头都算得清。"]},
+  {k:"debt",l:"债务压力",neg:true,
+   n:["债务压力大，偿债来源还没落实，风险要摆在明面上。",
+      "债务压力不小，化解还要靠时间和上级支持。",
+      "债务风险总体可控，个别平台要盯紧。",
+      "债务规模可控，到期偿付都有安排。"]},
+  {k:"livelihood",l:"民生福祉",neg:false,
+   n:["民生短板明显，群众对上学、看病、养老的意见集中。",
+      "民生欠账还不少，群众反映的几件事没有排上。",
+      "民生投入有保障，基本公共服务运转正常。",
+      "民生实事办得实，几件群众急难愁盼的事落了地。"]},
+  {k:"environment",l:"生态环境",neg:false,
+   n:["生态环境欠账多，突出问题被上级点过名。",
+      "环境问题时有反复，整改还停在台账上。",
+      "环境质量总体稳定，个别断面和点位还要盯。",
+      "生态环境质量稳中向好，整改事项按期销号。"]},
+  {k:"safety",l:"平安建设",neg:false,
+   n:["安全底线守得不牢，事故苗头反复出现。",
+      "安全隐患还不少，整改闭环不完整。",
+      "安全形势总体平稳，隐患排查按计划推进。",
+      "平安建设抓得紧，全年没有出大的事故。"]},
+  {k:"petition",l:"信访压力",neg:true,
+   n:["信访压力大，几件积案长期没有化解。",
+      "信访压力不小，重复访和越级访时有发生。",
+      "信访形势平稳，重点积案有进展。",
+      "信访存量压得下去，新案化解及时。"]},
+  {k:"sentiment",l:"舆情温度",neg:true,
+   n:["负面舆情集中，回应口径没有跟上。",
+      "舆情温度偏高，回应慢半拍的情况有过。",
+      "舆论场基本平稳，个别话题有波动。",
+      "舆情总体平稳，敏感话题处置及时。"]}
+];
+function apprLocalDim(k){
+  for(var i=0;i<APP_LOCAL_DIMS.length;i++)if(APP_LOCAL_DIMS[i].k===k)return APP_LOCAL_DIMS[i];
+  return null;
+}
+function apprOrgOf(rank){
+  var t=(ROLES[rank]||ROLES[0]).tier;
+  if(t==="state"||t==="nation")return "中央组织部";
+  if(t==="prov")return (WORLD.province||"省")+"委组织部";
+  if(t==="city")return (WORLD.city||"市")+"委组织部";
+  return (WORLD.county||"县")+"委组织部";
+}
+function apprDocNo(){
+  var y=absYear();
+  return "组考〔"+y+"〕第 "+((((G.seed>>>0)+y*37)%89)+11)+" 号";
+}
+function apprPollOf(appr,rating){
+  var pop=fin(G.stats.popularity,50),pe=fin(G.stats.peers,50);
+  var respect=Math.round(pop*0.6+pe*0.4);
+  var a=clamp(Math.round(fin(appr,50)*0.5+(respect-50)*0.2),6,80);
+  var d=rating==="不称职"?clamp(Math.round((60-respect)/6)+2,2,15):(respect<40?3:respect<55?1:0);
+  var c=rating==="基本称职"?clamp(Math.round((70-fin(appr,50))/3)+2,3,15)
+    :clamp(Math.round((70-respect)/10),0,8);
+  var b=100-a-c-d;
+  if(b<0){a=Math.max(0,a+b);b=0;}
+  return {n:40+(G.rank+1)*9+Math.min(40,fin(G.tenure,0)*4),a:a,b:b,c:c,d:d};
+}
+function apprRowsOf(){
+  var rows=[],seen={};
+  APP_BASE_DIMS.forEach(function(d){
+    var v=clamp(Math.round(d.v()),0,100),g=apprBandOf(v);
+    seen[d.k]=1;
+    rows.push({k:d.k,l:d.l,s:v,g:g,gn:APP_BAND_NAME[g],n:d.n[g]});
+  });
+  (typeof focusOf==="function"?focusOf():[]).forEach(function(k){
+    if(seen[k])return;
+    var d=apprLocalDim(k);
+    if(!d)return;
+    var raw=fin((G.local&&k in G.local)?G.local[k]:((G.stats&&k in G.stats)?G.stats[k]:50),50);
+    var good=d.neg?100-raw:raw,g=apprBandOf(good);
+    seen[k]=1;
+    rows.push({k:k,l:d.l,s:Math.round(raw),g:g,gn:APP_BAND_NAME[g],n:d.n[g],neg:!!d.neg});
+  });
+  return rows;
+}
+function apprOpening(){
+  var r=ROLES[G.rank]||ROLES[0],t=r.tier;
+  if(G.rank===0)return "该同志在乡镇机关做具体事务，办文办会、跑腿落实，是机关里最靠前的一双手。";
+  if(G.rank===2)return "该同志主持镇政府全面工作，上面的千条线要在这一层落到一根针上。";
+  if(G.rank===4)return "该同志主持县政府全面工作，发展、民生、稳定三本账都要在县这一级算平。";
+  if(G.rank===6)return "该同志主持市政府全面工作，产业、财政与城市建设几副担子一起挑。";
+  if(G.rank===8)return "该同志主持省政府全面工作，全省的盘子与中央的要求要在这一层对上。";
+  if(G.rank===10)return "该同志主持一个部委的全面工作，政策出了部委就落到全国。";
+  if(G.rank===12)return "该同志主持政务院全面工作，每一项数字后面都写着执行到省。";
+  if(G.rank>=13)return "该同志处在国家治理的最高一层，签下的每一笔都关系全局。";
+  var m={town:"该同志在乡镇分管一摊，具体事多、直接面对群众。",
+    county:"该同志在县里分管一摊，上面的要求与下面的实情都要在这一层对上。",
+    city:"该同志在地市分管一摊，部门之间的协调是日常功课。",
+    prov:"该同志在省里分管一摊，政策与全省的盘子要对得上。",
+    nation:"该同志在部委分管一个领域，政策与监管的全国尺度要拿得准。"};
+  return m[t]||m.county;
+}
+function apprPickRows(rows){
+  var best=null,weak=null;
+  rows.forEach(function(r){
+    if(!best||r.g>best.g||(r.g===best.g&&r.s>best.s))best=r;
+    if(!weak||r.g<weak.g||(r.g===weak.g&&r.s<weak.s))weak=r;
+  });
+  return {best:best,weak:weak};
+}
+function apprCommentOf(doc){
+  var pw=apprPickRows(doc.rows),best=pw.best,weak=pw.weak;
+  var out=[apprOpening()];
+  var s2="一年来，"+(best?best.l+"一项最为突出（"+best.gn+"）":"各项工作按部就班");
+  if(weak&&best&&weak.l!==best.l){
+    s2+="；"+weak.l+"相对短一些（"+weak.gn+"），"+weak.n;
+  }else{
+    s2+="；短板不明显，仍要防松劲。";
+  }
+  out.push(s2);
+  if(fin(G.hidden.discipline,0)>=45)
+    out.push("群众反映的线索还没有完全说清，组织上要求主动说明情况。");
+  else if(fin(G.hidden.audit,0)>=45)
+    out.push("审计发现的问题要盯住整改，不能停在台账上。");
+  else if(fin(G.stats.integrity,50)>=70&&fin(G.stats.peers,50)>=55)
+    out.push("为人处事有分寸，班子和下属都愿意跟他说实话。");
+  else if(fin(G.stats.peers,50)<45)
+    out.push("班子内部的沟通还要更主动一些。");
+  else
+    out.push("日常工作踏实，交给他的事能按时回话。");
+  out.push("综合民主测评、个别谈话与实绩核查，考核等次建议评为「"+doc.rating+"」。");
+  return out;
+}
+function apprOpinionOf(doc){
+  var d=doc.decision||{};
+  if(d.action==="promote")return "经组织研究，拟提拔为"+d.toTitle+"，按程序办理任职手续。";
+  if(d.action==="elect")return "经组织研究，提名为"+((ROLES[d.target]||{}).title||"上一级职务")+"候选人，按程序提交选举。";
+  if(d.action==="top")return "已到本路线的高处，继续按职责分工做好工作。";
+  if(d.action==="demote")return (d.reason||"年度考核不称职，被调整职务")+"，按有关规定办理。";
+  if(d.action==="fire")return (d.reason||"年度考核不称职")+"，按有关规定办理。";
+  if(d.meritSave)return doc.rating+"，念在历年考核优秀，予以诫勉，暂不调整职务。";
+  if(d.trBlocked)return "今年影响期未满，不列入考察；继续担任现职，影响期满后按规定办理。";
+  return "继续担任现职。";
+}
+function apprMeritsOf(rows){
+  var out=[],t=G.admin&&G.admin.tally;
+  if(t&&fin(t.opened,0)>0)
+    out.push("任现职以来经手批办件 "+t.opened+" 件，办结 "+t.closed+" 件"
+      +(fin(t.real,0)?"，其中办实 "+t.real+" 件":"")+"。");
+  var pl=G.projLog||{},pn=0;
+  Object.keys(pl).forEach(function(k){pn+=fin(pl[k],0);});
+  var cur=G.projects||[],done=cur.filter(function(p){return p&&p.done;}).length;
+  if(pn||done)out.push("经手项目 "+(pn||cur.length)+" 个"+(done?"，已完工 "+done+" 个":"")+"。");
+  var me=null;
+  try{me=(typeof myJurisdiction==="function")?myJurisdiction():null;}catch(e){me=null;}
+  if(me&&me.rank)
+    out.push("在"+boardName()+"中位列第 "+me.rank+" 名（"+n1(me.total)+" 分）。");
+  var top=null;
+  rows.forEach(function(r){if(!top||r.s>top.s)top=r;});
+  if(top)out.push("分项中"+top.l+"最突出，指数 "+top.s+"。");
+  return out.slice(0,4);
+}
+function apprGapsOf(rows){
+  var out=[];
+  var sev=(G.facts||[]).filter(function(f){return f&&f.kind==="severe";}).length;
+  if(sev)out.push("手上还有 "+sev+" 处未了结的隐患，年内要逐项销号。");
+  if(fin(G.hidden.discipline,0)>=45)out.push("群众反映的线索还没有完全说清，需要主动向组织说明。");
+  if(fin(G.hidden.audit,0)>=45)out.push("审计发现的问题整改还要盯，不能停在台账上。");
+  var pw=apprPickRows(rows),weak=pw.weak;
+  if(weak&&weak.g<=1)out.push(weak.l+"是这一年相对短的一块："+weak.n);
+  if(!out.length)out.push("未发现影响使用的突出问题；在"+(weak?weak.l:"日常履职")+"上仍需持续用力。");
+  return out.slice(0,3);
+}
+function apprDocFor(head){
+  head=head||{};
+  var appr=clamp(Math.round((head.appr===undefined)?computeAppraisal():fin(head.appr,0)),0,100);
+  var decision=head.decision||{action:"stay",rating:ratingOf(appr)};
+  var rating=head.rating||decision.rating||ratingOf(appr);
+  var r=ROLES[G.rank]||ROLES[0];
+  var boss=G.npc&&G.npc.boss?String(G.npc.boss.name||""):"";
+  var members=[];
+  if(G.npc&&G.npc.peers&&G.npc.peers[0])members.push(String(G.npc.peers[0].name||""));
+  if(G.npc&&G.npc.disc&&String(G.npc.disc.name||"")!==members[0])members.push(String(G.npc.disc.name||""));
+  members=members.filter(function(x){return !!x;});
+  var since=absYear();
+  if(G.history&&G.history.length&&G.history[G.history.length-1])
+    since=absYearOf(G.history[G.history.length-1].year);
+  var doc={
+    ay:absYear(), y:G.year, no:apprDocNo(), org:apprOrgOf(G.rank),
+    name:String(G.pcName||""), gender:String(G.gender||"男"),
+    birth:absYear()-fin(G.age,30),
+    post:titleOf(G.rank), unit:placeOf(G.rank), duty:curDuty(),
+    track:trackName(curTrackKey()), since:since,
+    tier:r.tier, tierName:TIER_NAME[r.tier]||"",
+    appr:appr, rating:rating, decision:decision,
+    rows:apprRowsOf(), poll:apprPollOf(appr,rating),
+    sign:{who:boss,members:members,date:absYear()+"年12月"}
+  };
+  doc.merits=apprMeritsOf(doc.rows);
+  doc.gaps=apprGapsOf(doc.rows);
+  doc.comment=apprCommentOf(doc);
+  doc.opinion=apprOpinionOf(doc);
+  return doc;
+}
+function apdCell(k,v,full){
+  return '<div class="apd-cell'+(full?" full":"")+'"><div class="apd-k">'+esc(k)+'</div>'
+    +'<div class="apd-v">'+esc(v)+'</div></div>';
+}
+function appDocHtml(doc){
+  if(!doc)return "";
+  var rows=doc.rows.map(function(r){
+    return '<div class="apd-row"><div class="apd-row-h"><b>'+esc(r.l)+'</b>'
+      +'<i>'+(r.neg?"压力 ":"")+r.s+'</i>'
+      +'<span class="apd-band g'+r.g+'">'+esc(r.gn)+'</span></div>'
+      +'<em>'+esc(r.n)+'</em></div>';
+  }).join("");
+  var merits=doc.merits.map(function(s){return '<div class="apd-li">'+esc(s)+'</div>';}).join("");
+  var gaps=doc.gaps.map(function(s){return '<div class="apd-li">'+esc(s)+'</div>';}).join("");
+  var com=doc.comment.map(function(s){return '<p class="apd-com">'+esc(s)+'</p>';}).join("");
+  var pd=doc.poll;
+  var sign='考核组组长：'+esc(doc.sign.who||"考核组")
+    +(doc.sign.members.length?("　成员："+doc.sign.members.map(esc).join("、")):"")
+    +'　'+esc(doc.sign.date);
+  return '<div class="overlay"><div class="modal apd-modal">'
+    +'<div class="card-h"><h2>考核登记表</h2><span class="right">'
+    +'<button class="icon-btn" onclick="closeAppDoc()">关闭</button></span></div>'
+    +'<div class="card-b"><div class="apdoc"><div class="apd-paper">'
+    +'<div class="apd-head"><div class="apd-org">'+esc(doc.org)+'</div>'
+    +'<div class="apd-no">'+esc(doc.no)+'</div>'
+    +'<div class="apd-title">'+esc((doc.name?doc.name+"同志　":"")+doc.ay+" 年度考核登记表")+'</div>'
+    +'<div class="apd-sub">'+esc(doc.tierName)+' · 考核年度 '+doc.ay+'</div></div>'
+    +'<div class="apd-grid">'
+    +apdCell("姓　　名",doc.name||"（未填）")
+    +apdCell("性　　别",doc.gender)
+    +apdCell("出生年份",doc.birth+" 年")
+    +apdCell("现任职务",doc.post)
+    +apdCell("任职单位",doc.unit)
+    +apdCell("分管工作",doc.duty)
+    +apdCell("任现职时间",doc.since+" 年")
+    +apdCell("工作路线",doc.track||"—")
+    +apdCell("考核得分",doc.appr+" 分 · 等次「"+doc.rating+"」",true)
+    +apdCell("民主测评","参加测评 "+pd.n+" 人：优秀 "+pd.a+"% · 称职 "+pd.b+"% · 基本称职 "+pd.c+"% · 不称职 "+pd.d+"%",true)
+    +'</div>'
+    +'<div class="apd-sec">分项评鉴</div>'+rows
+    +'<div class="apd-sec">主要实绩</div>'+merits
+    +'<div class="apd-sec">存在不足</div>'+gaps
+    +'<div class="apd-sec">组织评语</div>'+com
+    +'<div class="apd-sec">等次与组织意见</div>'
+    +'<div class="apd-decision">'+esc(doc.opinion)+'</div>'
+    +'<div class="apd-sign">'+sign+'<span class="apd-stamp">考核组</span></div>'
+    +'</div></div></div></div></div>';
+}
+var _apDoc=null;
+function openAppDoc(y){
+  var d=null;
+  if(y!==undefined&&y!==null&&G&&G.apprDocs&&G.apprDocs[y])d=G.apprDocs[y];
+  if(!d&&G&&G.queue&&G.queue[0]&&G.queue[0].apDoc)d=G.queue[0].apDoc;
+  if(!d&&G&&G.apprDocs){
+    var ks=Object.keys(G.apprDocs).sort();
+    if(ks.length)d=G.apprDocs[ks[ks.length-1]];
+  }
+  if(!d)return false;
+  _apDoc=d;render();return true;
+}
+function closeAppDoc(){_apDoc=null;render();}
+(function(){
+  var H=window.HX=window.HX||{};
+  H.apprdoc={docFor:apprDocFor,html:appDocHtml,open:openAppDoc,close:closeAppDoc,
+    band:apprBandOf,poll:apprPollOf,org:apprOrgOf,get:function(){return _apDoc;}};
+})();
 
 </script>
 <script data-hx="1">
