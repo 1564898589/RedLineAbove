@@ -17,7 +17,7 @@ export default async function (page) {
 
   /* 1) 渲染：34 个国家节点 + 本国实形 + 首都点 + 标签 */
   const r1 = await page.eval(`(function(){var q=function(s){return document.querySelectorAll(s).length;};var svg=document.querySelector('.wm-svg');return {map:q('.wm-svg'),nd:q('.itl-map .nd'),own:q('.wm-own'),terr:q('.wm-terr'),cap:q('.wm-cap'),star:q('.wm-star'),cg:q('.wm-cg'),prov:q('.wm-prov'),lb:q('.wm-labels text'),base:q('.wm-base'),vb:svg?svg.getAttribute('viewBox'):'',cls:svg?svg.getAttribute('class'):''};})()`);
-  rec("世界地图渲染：1 张图、34 个国家节点（33 国 + 东澜实形）、33 个首都点、星标与 32 省界就位", r1.map === 1 && r1.nd === 34 && r1.own === 1 && r1.terr === 33 && r1.cap === 33 && r1.star === 1 && r1.prov === 32 && r1.cg === 5 && r1.base === 0, r1);
+  rec("世界地图渲染：1 张图、34 个国家节点（33 国 + 东澜实形）、33 个首都点、星标与 32 省界就位、桌面写实底图已接入", r1.map === 1 && r1.nd === 34 && r1.own === 1 && r1.terr === 33 && r1.cap === 33 && r1.star === 1 && r1.prov === 32 && r1.cg === 5 && r1.base === 1 && /wm-based/.test(r1.cls), r1);
   rec("默认总览：桌面 1000×562，国名与大洲/海域标签齐全（≥ 28 条）", r1.vb === "0 0 1000 562" && r1.lb >= 28, { vb: r1.vb, labels: r1.lb });
 
   /* 2) 东澜实形 = 全国地图同一份几何 */
