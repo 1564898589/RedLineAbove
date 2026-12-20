@@ -137,6 +137,8 @@
     return p.join(' ');
   }
   U.mapSvg = function (G, I, sel) {
+    /* 0.26.0 起世界地图改用 HX.worldMap（五大洲 + 34 国疆域）；旧气泡图仅作兜底 */
+    if (HX.worldMap && HX.worldMap.svg) return HX.worldMap.svg(G, I, sel);
     var cp = isCompact(), fs = cp ? 13 : 11;
     var pos = function (co) { return co.cont === "dong" && cp ? [co.x + DX.x, co.y + DX.y] : [co.x, co.y]; };
     var out = '<svg class="itl-map' + (cp ? " cp" : "") + '" viewBox="' + (cp ? "0 0 640 940" : "0 0 1000 560") + '" role="img" aria-label="世界地图：圆点大小为经济体量，颜色为对东澜关系，星标为本国">';

@@ -2313,3 +2313,14 @@ function mapNationalTable(){
   }).join("");
 }
 
+
+
+/* 世界地图点「东澜」进来时：地图屏「返回」回到国际世界（世界地图仍停在东澜放大处）；
+   其他入口进来的照旧回主界面。 */
+function mapBack(){
+  if(typeof window!=="undefined"&&window.__hxMapFromIntl){
+    window.__hxMapFromIntl=0;
+    if(typeof openScreen==="function"){openScreen("intl");return;}
+  }
+  closeScreen();
+}

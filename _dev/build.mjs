@@ -16,6 +16,7 @@ const MODULES = [
   "v2/core.js",
   "data/geo_base.js",
   "world/intl_data.js",
+  "world/world_map.js",
   "v2/names.js",
   "v2/geo_elev.js",
   "v2/geo.js",
