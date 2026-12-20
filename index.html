@@ -4637,6 +4637,186 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
   .ldx-vote{width:100%;}
 }
 
+/* ---------- 政治屏：时代政策 / 派系格局（0.29.1） ---------- */
+.polx-screen .screen-in{max-width:1240px;}
+.polx-wrap{min-width:0;}
+.polx-msg{display:flex; gap:8px; align-items:baseline; background:var(--gold-soft); border:1px solid #E8D8B4;
+  border-radius:var(--r-sm); padding:9px 13px; font-size:12.5px; color:var(--ink); margin-bottom:12px;}
+.polx-msg b{color:var(--gold); font-size:11px; letter-spacing:1.5px; flex:none;}
+.polx-hero{display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:16px; align-items:start;}
+.polx-hero>.card{min-width:0;}
+.polx-term .card-b{padding:16px 18px;}
+.polx-term-top{display:grid; grid-template-columns:215px minmax(0,1fr); gap:18px; align-items:start;}
+.polx-leader{border-right:1px dashed var(--line); padding-right:16px; min-width:0;}
+.polx-k{font-size:11px; letter-spacing:1.2px; color:var(--ink-3);}
+.polx-lname{font-family:var(--serif); font-size:26px; font-weight:700; color:var(--navy); letter-spacing:2px; margin-top:3px;}
+.polx-lpost{display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12.5px; color:var(--ink-2); margin-top:4px;}
+.polx-ltrait{font-size:11.5px; color:var(--ink-3); margin-top:4px;}
+.polx-ldesc{font-size:11.5px; color:var(--ink-3); line-height:1.6; margin-top:6px;}
+.polx-ptitle{font-family:var(--serif); font-size:20px; font-weight:700; color:var(--navy); letter-spacing:1px; line-height:1.35;}
+.polx-pline{display:flex; gap:9px; font-size:12px; color:var(--ink-2); line-height:1.65; margin-top:6px;}
+.polx-pline i{flex:none; width:56px; font-style:normal; color:var(--ink-3);}
+.polx-pstrat{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 9px; margin-top:9px;
+  padding:8px 11px; background:var(--brand-soft); border-radius:9px; font-size:12px; color:var(--brand-2); line-height:1.6;}
+.polx-pstrat b{color:var(--brand); font-size:12.5px;}
+.polx-termbar{display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:14px;
+  padding-top:11px; border-top:1px solid var(--line);}
+.polx-tt{font-size:11px; color:var(--ink-3); margin-left:2px;}
+.polx-tabs{margin-left:auto; display:flex; gap:6px; flex-wrap:wrap;}
+.polx-tab{font-size:11.5px; padding:5px 11px; border-radius:20px; border:1px solid var(--line-2);
+  background:#FDFCF8; color:var(--ink-2);}
+.polx-tab em{font-style:normal; font-size:10px; color:var(--ink-3); margin-left:4px;}
+.polx-tab.on{background:var(--navy); border-color:var(--navy); color:#F6F2E7;}
+.polx-tab.on em{color:#D8CFBB;}
+.polx-tab em.old{color:var(--gold);}
+.polx-kv{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 16px;}
+.polx-kv>div{display:flex; gap:8px; font-size:12px; color:var(--ink-2); line-height:1.6;
+  padding:5px 0; border-bottom:1px dashed var(--line); min-width:0;}
+.polx-kv>div:last-child{border-bottom:0;}
+.polx-kv i{flex:none; width:76px; font-style:normal; color:var(--ink-3); white-space:nowrap;}
+.polx-kv span{flex:1; min-width:0;}
+.polx-kv .cold i{color:var(--seal);}
+.polx-term-kv{margin-top:10px; grid-template-columns:1fr;}
+.polx-term-kv i{width:76px;}
+.polx-lists{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:10px;}
+.polx-list-t{font-size:11px; letter-spacing:1.5px; color:var(--ink-3); margin-bottom:5px;}
+.polx-li{position:relative; padding-left:11px; font-size:12px; color:var(--ink-2); line-height:1.65; margin:2px 0;}
+.polx-li::before{content:""; position:absolute; left:0; top:8px; width:5px; height:5px;
+  border-radius:50%; background:var(--gold); opacity:.7;}
+.polx-li b{color:var(--navy); margin-right:6px;}
+.polx-li.empty-li{color:var(--ink-3);}
+.polx-li.empty-li::before{display:none;}
+.polx-vitals .card-b{padding:14px 16px;}
+.pv-kpis{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+.pv-tile{border:1px solid var(--line); border-radius:10px; background:#FDFCF8; padding:9px 10px; min-width:0;}
+.pv-tile-k{display:flex; justify-content:space-between; align-items:baseline; gap:6px; font-size:11px; color:var(--ink-3);}
+.pv-tile-k b{font-size:14px; color:var(--navy); font-variant-numeric:tabular-nums; white-space:nowrap;}
+.pv-tile-d{font-size:10.5px; margin:1px 0 2px;}
+.polx-radar-t{font-size:11.5px; color:var(--ink-3); margin:12px 0 2px; letter-spacing:.4px;}
+.polx-delta{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:8px;}
+.pv-dm{border:1px solid var(--line); border-radius:8px; padding:6px 8px; background:var(--paper-3); min-width:0;}
+.pv-dm-k{font-size:10.5px; color:var(--ink-3);}
+.pv-dm-v{font-size:14px; font-weight:700; font-variant-numeric:tabular-nums;}
+.pv-dm-v span{font-size:10.5px; font-weight:600;}
+.pv-dm-b{font-size:10px; color:var(--ink-3);}
+.polx-cols{display:grid; grid-template-columns:minmax(0,1fr) 384px; gap:16px; align-items:start; margin-top:16px;}
+.polx-main,.polx-side{min-width:0; display:flex; flex-direction:column; gap:16px;}
+.polx-goals{display:grid; grid-template-columns:1fr; gap:8px;}
+.polx-goal{display:flex; gap:12px; align-items:center; border:1px solid var(--line);
+  border-radius:10px; background:#FDFCF8; padding:8px 12px;}
+.polx-goal-b{flex:1; min-width:0;}
+.polx-goal-t{display:flex; align-items:center; gap:8px; margin-bottom:5px;}
+.polx-goal-t b{font-size:13px; color:var(--navy);}
+.polx-dgoals{display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:10px;}
+.polx-goal.sm{padding:6px 10px;}
+.polx-goal.sm svg{width:70px; height:70px;}
+.polx-pol{display:flex; gap:10px; align-items:center; border:1px solid var(--line); border-radius:10px;
+  padding:9px 12px; background:#FDFCF8; margin-bottom:8px;}
+.polx-pol:last-of-type{margin-bottom:0;}
+.polx-pol.on{border-color:#C9A15B; background:var(--seal-soft);}
+.polx-pol-b{flex:1; min-width:0;}
+.polx-pol-top{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+.polx-pol-top b{font-size:13.5px; color:var(--navy);}
+.polx-pol-meta{display:flex; flex-wrap:wrap; gap:2px 12px; font-size:11px; color:var(--ink-3); margin-top:2px;}
+.polx-pol-prog{display:flex; align-items:center; gap:9px; margin-top:6px;}
+.polx-pol-prog .bar{flex:1;}
+.polx-pol-prog span{font-size:11px; color:var(--ink-2); white-space:nowrap;}
+.polx-pol .mini-btn{flex:none;}
+.polx-dsec{border-top:1px dashed var(--line); padding-top:10px; margin-top:10px;}
+.polx-dsec:first-child{border-top:0; padding-top:0; margin-top:0;}
+.polx-dsec-t{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-family:var(--serif);
+  font-size:13px; font-weight:700; color:var(--navy); margin-bottom:7px;}
+.polx-dsec-t::before{content:""; width:3px; height:12px; background:var(--gold); border-radius:2px;}
+.polx-dsec-sub{font-family:var(--sans); font-weight:400; font-size:10.5px; color:var(--ink-3); letter-spacing:0;}
+.polx-chips{display:inline-flex; gap:5px; flex-wrap:wrap; margin-left:auto;}
+.polx-bg{display:flex; gap:9px; font-size:12px; color:var(--ink-2); line-height:1.7; margin-top:6px;}
+.polx-bg i{flex:none; width:58px; font-style:normal; color:var(--ink-3);}
+.polx-bg span{flex:1; min-width:0;}
+.polx-budgetline{font-size:12px; color:var(--ink-2); background:var(--paper-3); border-radius:8px;
+  padding:7px 10px; line-height:1.6;}
+.polx-budgetline b{color:var(--navy); font-variant-numeric:tabular-nums;}
+.polx-trans{font-size:11.5px; color:var(--ink-2); line-height:1.7; margin-top:7px;}
+.polx-trans b{color:var(--navy); margin-right:6px;}
+.polx-trans-note{display:block; font-size:10.5px; color:var(--ink-3); margin-top:2px;}
+.polx-log{max-height:260px;}
+.polx-mapgrid{display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:16px; align-items:start;}
+.polx-mapbox svg{width:100%; height:auto; display:block; background:#E6ECE8; border:1px solid var(--line); border-radius:10px;}
+.polx-legend{display:flex; flex-wrap:wrap; gap:4px 0; margin-top:8px;}
+.polx-legend span{margin-right:10px; font-size:11.5px;}
+.polx-mapside{min-width:0;}
+.polx-maplist{margin-top:8px; max-height:360px; overflow-y:auto; padding-right:3px;}
+.polx-maprow{display:flex; align-items:center; flex-wrap:wrap; gap:5px 8px; padding:6px 8px;
+  border-bottom:1px dashed var(--line); font-size:12px; color:var(--ink-2); border-radius:6px;}
+.polx-maprow i{width:9px; height:9px; border-radius:2px; flex:none;}
+.polx-maprow b{color:var(--navy); font-size:12.5px; min-width:64px;}
+.polx-maprow.on{background:var(--seal-soft);}
+.polx-maprow-x{font-size:11px; color:var(--ink-2);}
+.polx-maprow-r{flex-basis:100%; font-size:11px; color:var(--ink-3); line-height:1.55;}
+.polx-themes{display:flex; flex-direction:column; gap:10px;}
+.polx-theme{border:1px solid var(--line); border-radius:10px; background:#FDFCF8; padding:9px 11px;}
+.polx-theme.lead{border-color:#D8BE8C; background:#FBF6EA;}
+.polx-th-top{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+.polx-th-no{width:18px; height:18px; border-radius:50%; background:var(--paper-3); color:var(--ink-3);
+  font-size:10.5px; display:inline-flex; align-items:center; justify-content:center; flex:none;}
+.polx-theme.lead .polx-th-no{background:var(--gold); color:#fff;}
+.polx-th-top b{font-size:13px; color:var(--navy);}
+.polx-th-bar{height:5px; background:#EDE7D8; border-radius:3px; overflow:hidden; margin:6px 0 5px;}
+.polx-th-bar i{display:block; height:100%; background:var(--gold);}
+.polx-th-why{font-size:11.5px; color:var(--ink-2); line-height:1.6;}
+.polx-th-need{display:flex; gap:5px; flex-wrap:wrap; font-size:10.5px; color:var(--ink-3); margin-top:4px;}
+.polx-th-need span{border:1px solid var(--line); border-radius:10px; padding:0 6px; margin-left:2px;}
+.polx-th-more{margin-top:5px;}
+.polx-th-more>summary{list-style:none; cursor:pointer; font-size:10.5px; color:var(--ink-3);}
+.polx-th-more>summary::-webkit-details-marker{display:none;}
+.polx-th-more>summary::before{content:"\203A"; display:inline-block; margin-right:4px; transition:transform .15s ease;}
+.polx-th-more[open]>summary::before{transform:rotate(90deg);}
+.polx-th-more .polx-kv{margin-top:5px; grid-template-columns:1fr;}
+.polx-sub-t{font-size:10.5px; letter-spacing:1.5px; color:var(--ink-3); margin:12px 0 6px;}
+.polx-score{display:flex; align-items:baseline; gap:7px; font-size:11.5px; color:var(--ink-2);
+  padding:3px 0; border-bottom:1px dashed var(--line);}
+.polx-score:last-child{border-bottom:0;}
+.polx-score i{font-style:normal; width:14px; color:var(--ink-3); font-size:10.5px; flex:none;}
+.polx-score b{color:var(--ink-2); font-weight:600; min-width:74px;}
+.polx-score span{color:var(--ink-3); font-variant-numeric:tabular-nums; flex:none;}
+.polx-score{align-items:flex-start;}
+.polx-score em{font-style:normal; color:var(--ink-3); font-size:10.5px; flex:1; min-width:0; white-space:normal; line-height:1.5;}
+.polx-score.hot b{color:var(--navy);}
+.polx-risk{display:flex; gap:8px; font-size:12px; color:var(--ink-2); line-height:1.65;
+  padding:6px 0; border-bottom:1px dashed var(--line);}
+.polx-risk:last-of-type{border-bottom:0;}
+.polx-risk b{flex:none; font-size:10.5px; color:var(--gold); border:1px solid #E4CFA4;
+  background:var(--gold-soft); border-radius:10px; padding:1px 7px; font-weight:600; align-self:flex-start;}
+.polx-risk.bad b{color:var(--seal); border-color:#E4BDB2; background:var(--seal-soft);}
+.polx-budget-charts{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:14px; margin:10px 0;}
+.polx-arch{display:grid; grid-template-columns:minmax(0,0.9fr) minmax(0,1.4fr); gap:16px; align-items:start;}
+.polx-arch-list .net-row{border-bottom:1px dashed var(--line); padding:8px 0; margin:0; align-items:flex-start;}
+.polx-arch-list .net-row:last-child{border-bottom:0;}
+.polx-arch-list .mini-btn{margin-left:auto; flex:none;}
+.polx-arch-det{min-width:0;}
+
+@media (max-width:1180px){
+  .polx-hero{grid-template-columns:1fr;}
+  .polx-cols{grid-template-columns:1fr;}
+  .polx-arch{grid-template-columns:1fr;}
+  .polx-budget-charts{grid-template-columns:1fr;}
+}
+@media (max-width:760px){
+  .polx-term-top{grid-template-columns:1fr; gap:10px;}
+  .polx-leader{border-right:0; border-bottom:1px dashed var(--line); padding:0 0 10px;}
+  .polx-lname{font-size:22px;}
+  .polx-ptitle{font-size:17px;}
+  .polx-kv{grid-template-columns:1fr;}
+  .polx-lists{grid-template-columns:1fr;}
+  .polx-tabs{margin-left:0; width:100%;}
+  .polx-delta{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .polx-mapgrid{grid-template-columns:1fr;}
+  .polx-maplist{max-height:none;}
+  .polx-goal svg{width:66px; height:66px;}
+  .polx-pol{flex-wrap:wrap;}
+  .polx-pol .mini-btn{margin-left:auto;}
+  .polx-dsec-t{font-size:12px;}
+}
+
 @media (prefers-reduced-motion:reduce){
   .nb, .icon-btn, .tb-chip, .nav-toggle, .act, .btn, .card{transition:none !important;}
 }
@@ -44851,11 +45031,26 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.29.0";
+var GAME_VERSION="0.29.1";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.29.1",date:"2026-12-20",name:"政治屏重排：时代政策与派系格局",
+   lead:"这一版动两张治理大盘：时代政策与派系格局。政策屏把本届领导集体、施政纲领和七维走势提到封面，施政目标、政策清单、政策详情与区域执行地图收进主栏，时代主题、风险与中期评估做了旁栏，预算与历届档案压到页底；派系屏顶上加了一条五派力量条，五张派系卡按占比排序，联盟角力与动态纪要收进右栏。所有查看、参与、点省、切届次的动作一个没变。",
+   groups:[
+    {kind:"new",items:[
+      "时代政策换成一张封面：左边是本届领导集体、作风与施政纲领，右边是 GDP、财政收入、人口、债务率四项走势与七维治理雷达；任期页签挪到封面上，切历届只需一点。",
+      "施政目标改成带进度环的列表，政策清单每行带阶段、年度预算、累计支出与执行进度条；点开后详情分基本盘、目标与钱、预期与约束、生命周期记录与可参与环节五段。",
+      "区域执行地图改成左图右表：左边按省着色、点省看原因，右边列出三十二省的执行进度与到位率；图例收进图框下方。",
+      "派系格局顶上加一条五段力量占比条与图例，旁边四格读数：在册干部、合流、角力与剧情线；五张派系卡按占比排序，列出纲领、在施政策、态度与底线签。",
+      "联盟角力收进右栏并按分值排出十对关系，附派系动态纪要（近几条）。"
+    ]},
+    {kind:"tune",items:[
+      "窄屏上政策封面、分栏与派系卡片全部改为单列，四项走势与七格差值两列排，宽屏表格与地图不再越界。",
+      "时代主题必要度分布的说明文字改为自动换行，不再截断。"
+    ]}
+   ]},
   {v:"0.29.0",date:"2026-12-20",name:"人物屏重排：档案、班子与政务运行",
    lead:"这一版改三张跟人打交道的屏：干部档案、中央领导和政务运行。档案按封面、正文、旁栏重排；领导班子多了届次读数与定调桌子分栏；批件里的已办结收进可展开的抽屉，在办的事不再被旧卷宗挤走。功能与按钮一个没少。",
    groups:[
@@ -88725,8 +88920,8 @@ var HX_GD = (function () {
      ============================================================ */
   var _sel = null, _selTerm = null, _selRegion = null, _uiMsg = "";
   function chip(text, cls) { return '<span class="pill' + (cls ? " " + cls : "") + '">' + esc(text) + '</span>'; }
-  function card(title, body, right) {
-    return '<div class="card"><div class="card-h"><h2>' + esc(title) + '</h2>' + (right || "") + '</div><div class="card-b">' + body + '</div></div>';
+  function card(title, body, right, cls) {
+    return '<div class="card' + (cls ? " " + cls : "") + '"><div class="card-h"><h2>' + esc(title) + '</h2>' + (right || "") + '</div><div class="card-b">' + body + '</div></div>';
   }
   function evtClass(phase) {
     if (/结束|终止|未通过/.test(phase)) return "bad";
@@ -88870,7 +89065,14 @@ var HX_GD = (function () {
     }
     return pts;
   }
-  function overviewCard(G, term, curTerm, snap, P) {
+  function termTabsHtml(terms, curTerm, viewTerm) {
+    return (terms || []).map(function (t) {
+      var on = t.idx === viewTerm.idx;
+      return '<button class="mini-btn polx-tab' + (on ? " on" : "") + '" onclick="HX.policy.uiPickTerm(' + t.idx + ')">'
+        + '第' + (t.idx + 1) + '届' + (t.idx === curTerm.idx ? '<em>本届</em>' : '<em class="old">档案</em>') + '</button>';
+    }).join("");
+  }
+  function overviewCard(G, term, curTerm, snap, P, terms) {
     var L = term.leader || {}, prog = term.program || {};
     var acc = term.accession || snap;
     var afterSnap = term.summary ? (term.endSnap || { gdp: term.summary.gdpAfter, dims: term.summary.dimsAfter, debtRatio: term.summary.debtRatioAfter, rev: acc.rev, pop: acc.pop, entAlive: acc.entAlive, ents: acc.ents }) : (term.idx === curTerm.idx ? snap : acc);
@@ -88885,10 +89087,10 @@ var HX_GD = (function () {
       var good = isNegDim(k) ? d <= 0 : d >= 0;
       var col = d === 0 ? "var(--ink-3)" : (good ? "var(--pine)" : "var(--seal)");
       var arrow = d > 0 ? "▲ +" : (d < 0 ? "▼ " : "— ");
-      return '<div style="padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper-2)">'
-        + '<div style="font-size:11.5px;color:var(--ink-2)">' + esc(DIM_NAME[k]) + '</div>'
-        + '<div style="font-size:15px;font-weight:700;color:' + col + '">' + num1(b) + ' <span style="font-size:11px;font-weight:600">' + arrow + num1(Math.abs(d)) + '</span></div>'
-        + '<div style="font-size:10.5px;color:var(--ink-3)">接任 ' + num1(a) + '</div></div>';
+      return '<div class="pv-dm">'
+        + '<div class="pv-dm-k">' + esc(DIM_NAME[k]) + '</div>'
+        + '<div class="pv-dm-v" style="color:' + col + '">' + num1(b) + ' <span>' + arrow + num1(Math.abs(d)) + '</span></div>'
+        + '<div class="pv-dm-b">接任 ' + num1(a) + '</div></div>';
     }).join("");
     function kpi(label, key, fmt, goodUp, color) {
       var startV = key === "debtRatio" ? fin(acc.debtRatio, 0) : fin(acc[key], 0);
@@ -88900,50 +89102,74 @@ var HX_GD = (function () {
       var good = goodUp ? d >= 0 : d <= 0;
       var col = Math.abs(rel) < 1e-9 ? "var(--ink-3)" : (good ? "var(--pine)" : "var(--seal)");
       var dTxt = key === "debtRatio" ? ((rel >= 0 ? "+" : "") + (rel * 100).toFixed(1) + " 个百分点") : ((rel >= 0 ? "+" : "") + (rel * 100).toFixed(1) + "%");
-      return '<div style="padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper-2)">'
-        + '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><span style="font-size:11.5px;color:var(--ink-2)">' + esc(label) + '</span><b style="font-size:14px">' + fmt(endV) + '</b></div>'
-        + '<div style="font-size:11px;color:' + col + ';margin:1px 0 3px">较接任 ' + dTxt + '</div>'
+      return '<div class="pv-tile">'
+        + '<div class="pv-tile-k"><span>' + esc(label) + '</span><b>' + fmt(endV) + '</b></div>'
+        + '<div class="pv-tile-d" style="color:' + col + '">较接任 ' + dTxt + '</div>'
         + vizSpark(vals, color) + '</div>';
     }
     var kpis = kpi("全国 GDP", "gdp", fmtG, true, "#3E6B5E")
       + kpi("财政收入", "rev", fmtWan, true, "#A9792B")
       + kpi("全国人口", "pop", fmtPop, true, "#5B7C99")
       + kpi("政府债务率", "debtRatio", pct, false, "#B03A2E");
-    var body = '<div class="net-row"><div class="net-info"><div class="net-name">' + esc(L.name) + ' · ' + esc(L.post) + ' ' + chip(L.label || "领导气质", "g") + '</div>'
-      + '<div class="net-role">' + esc((L.traits || []).map(function (x) { return x.n; }).join("、")) + '</div></div></div>'
-      + '<div class="era-row"><i>任期</i>第 ' + (term.idx + 1) + ' 届（' + term.absStart + '–' + term.absEnd + ' 年，游戏第 ' + term.startYear + '–' + term.endYear + ' 年）'
-      + (term.idx === curTerm.idx ? (' · 本届' + (term.partialEntry ? "（中途接档）" : "")) : ' · 已归档') + '</div>'
-      + '<div class="era-row"><i>领导集体</i>' + members + '</div>'
-      + '<div class="era-row"><i>接任底账</i>GDP ' + fmtG(acc.gdp) + ' · 人口 ' + fmtPop(acc.pop) + ' · 债务率 ' + pct(acc.debtRatio) + ' · 企业 ' + acc.entAlive + '／' + acc.ents + ' 家存活</div>'
-      + '<div class="era-row"><i>任末／当前</i>GDP ' + fmtG(gdpNow) + ' · 债务率 ' + pct(debtNow) + '</div>'
-      + '<div class="sec-t" style="margin-top:12px">任内核心指标走势（接任 → ' + esc(labelB) + '）</div>'
-      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;margin-bottom:10px">' + kpis + '</div>'
-      + '<div class="sec-t" style="margin-top:12px">七维治理指标雷达图（接任 vs ' + esc(labelB) + '）</div>'
+    var termCard = '<div class="polx-term-top">'
+      + '<div class="polx-leader">'
+      + '<div class="polx-k">第 ' + (term.idx + 1) + ' 届领导集体 · ' + esc(term.absStart) + '–' + esc(term.absEnd) + ' 年</div>'
+      + '<div class="polx-lname">' + esc(L.name) + '</div>'
+      + '<div class="polx-lpost">' + esc(L.post) + ' ' + chip(L.label || "领导气质", "g") + '</div>'
+      + (L.traits && L.traits.length ? ('<div class="polx-ldesc">' + L.traits.map(function (x) { return '<b>' + esc(x.n) + '</b>：' + esc(String(x.d || "").replace(/。$/, "")); }).join("；") + '。</div>') : "")
+      + '</div>'
+      + '<div class="polx-prog">'
+      + '<div class="polx-ptitle">' + esc(prog.title || "") + '</div>'
+      + '<div class="polx-pline"><i>时代背景</i><span>' + esc(prog.background || "") + '</span></div>'
+      + '<div class="polx-pline"><i>发展理念</i><span>' + esc(prog.philosophy || "") + '</span></div>'
+      + '<div class="polx-pstrat"><b>' + esc(prog.strategy ? prog.strategy.name : "") + '</b><span>' + esc(prog.strategy ? prog.strategy.line : "") + '</span></div>'
+      + '</div></div>'
+      + '<div class="polx-termbar">'
+      + chip(term.idx === curTerm.idx ? "当前任期" : "档案", term.idx === curTerm.idx ? "g" : "")
+      + (term.partialEntry ? chip("中途接档", "y") : "")
+      + '<span class="polx-tt">任期 ' + esc(term.absStart) + '–' + esc(term.absEnd) + ' 年 · 游戏第 ' + term.startYear + '–' + term.endYear + ' 年</span>'
+      + '<div class="polx-tabs">' + termTabsHtml(terms, curTerm, term) + '</div></div>'
+      + '<div class="polx-kv polx-term-kv">'
+      + '<div><i>领导集体</i><span>' + members + '</span></div>'
+      + '<div><i>接任底账</i><span>GDP ' + fmtG(acc.gdp) + ' · 人口 ' + fmtPop(acc.pop) + ' · 债务率 ' + pct(acc.debtRatio) + ' · 企业 ' + acc.entAlive + '／' + acc.ents + ' 家存活</span></div>'
+      + '<div><i>任末／当前</i><span>GDP ' + fmtG(gdpNow) + ' · 债务率 ' + pct(debtNow) + '</span></div>'
+      + '</div>'
+      + '<div class="polx-lists">'
+      + '<div><div class="polx-list-t">主要历史任务</div>'
+      + ((prog.tasks || []).map(function (t) { return '<div class="polx-li">' + esc(t) + '</div>'; }).join("") || '<div class="polx-li empty-li">未列</div>') + '</div>'
+      + '<div><div class="polx-list-t">阶段目标</div>'
+      + ((prog.stageGoals || []).map(function (s) { return '<div class="polx-li"><b>' + esc(s.span) + '</b>' + esc(s.text) + '</div>'; }).join("") || '<div class="polx-li empty-li">未列</div>') + '</div>'
+      + '</div>';
+    var vitalsCard = '<div class="pv-kpis">' + kpis + '</div>'
+      + '<div class="polx-radar-t">任内核心指标走势（接任 → ' + esc(labelB) + '）· 七维治理雷达</div>'
       + radar
-      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:4px 0 10px">' + deltaCells + '</div>'
-      + '<div class="era-row"><i>时代背景</i><span style="flex:1;min-width:0">' + esc(prog.background || "") + '</span></div>'
-      + '<div class="era-row"><i>发展理念</i><span style="flex:1;min-width:0">' + esc(prog.philosophy || "") + '</span></div>'
-      + '<div class="era-row"><i>国家战略</i><span style="flex:1;min-width:0"><b>' + esc(prog.strategy ? prog.strategy.name : "") + '</b> —— ' + esc(prog.strategy ? prog.strategy.line : "") + '</span></div>'
-      + '<div class="era-row"><i>执政特质</i><span style="flex:1;min-width:0">' + (L.traits || []).map(function (x) { return '<b>' + esc(x.n) + '</b>：' + esc(x.d); }).join("；") + '</span></div>'
-      + '<div class="sec-t" style="margin-top:10px">主要历史任务</div>'
-      + (prog.tasks || []).map(function (t) { return '<div class="scene-text" style="font-size:12.5px;margin:2px 0 4px 8px">• ' + esc(t) + '</div>'; }).join("")
-      + '<div class="sec-t" style="margin-top:10px">阶段目标</div>'
-      + (prog.stageGoals || []).map(function (s) { return '<div class="scene-text" style="font-size:12.5px;margin:2px 0 4px 8px"><b>' + esc(s.span) + '</b>：' + esc(s.text) + '</div>'; }).join("");
-    return card("本届总览 · 领导集体与施政纲领", body, chip(term.idx === curTerm.idx ? "当前任期" : "档案", term.idx === curTerm.idx ? "g" : ""));
+      + '<div class="polx-delta">' + deltaCells + '</div>';
+    return card("本届总览 · 领导集体与施政纲领", termCard, "", "polx-term")
+      + card("任内走势 · 七维治理雷达", vitalsCard, chip(term.idx === curTerm.idx ? "当前任期" : "档案", term.idx === curTerm.idx ? "g" : ""), "polx-vitals");
   }
   function themesCard(term) {
     var list = (term.themes || []).map(function (t, i) {
-      return '<div class="era-row"><i>主线 ' + (i + 1) + '</i><b>' + esc(t.name) + '</b> ' + chip(t.type, i === 0 ? "b" : "") + ' ' + chip("必要度 " + t.score + " 分", "y") + '</div>'
-        + '<div class="scene-text" style="font-size:12.5px;margin:2px 0 4px 8px"><b>为何是它：</b>' + esc(t.why) + '</div>'
-        + '<div class="scene-text" style="font-size:12.5px;margin:2px 0 4px 8px"><b>历史任务：</b>' + esc(t.task) + '　<b>战略方向：</b>' + esc(t.strategy) + '</div>'
-        + '<div class="scene-text" style="font-size:12px;margin:2px 0 4px 8px;color:var(--ink-2)"><b>资源需要：</b>' + esc(t.need.budget) + '；人才 ' + esc(t.need.talent) + '；周期 ' + esc(t.need.time) + '</div>'
-        + '<div class="scene-text" style="font-size:12px;margin:2px 0 4px 8px;color:var(--ink-2)"><b>好处：</b>' + esc(t.benefit) + '　<b>代价：</b>' + esc(t.cost) + '</div>'
-        + '<div class="scene-text" style="font-size:12px;margin:2px 0 8px 8px;color:var(--ink-2)"><b>风险：</b>' + esc(t.risk) + '　<b>适用周期：</b>' + esc(t.duration) + '　<b>退出条件：</b>' + esc(t.exit) + '</div>';
+      return '<div class="polx-theme' + (i === 0 ? " lead" : "") + '">'
+        + '<div class="polx-th-top"><span class="polx-th-no">' + (i + 1) + '</span><b>' + esc(t.name) + '</b>' + chip(t.type, i === 0 ? "b" : "") + chip("必要度 " + t.score + " 分", "y") + '</div>'
+        + '<div class="polx-th-bar"><i style="width:' + clamp(fin(t.score, 0), 0, 100) + '%"></i></div>'
+        + '<div class="polx-th-why">' + esc(t.why) + '</div>'
+        + '<div class="polx-th-need"><span>资源</span>' + esc(t.need.budget) + '<span>人才</span>' + esc(t.need.talent) + '</div>'
+        + '<details class="polx-th-more"><summary>任务 · 好处 · 代价 · 风险</summary><div class="polx-kv">'
+        + '<div><i>历史任务</i><span>' + esc(t.task) + '</span></div>'
+        + '<div><i>战略方向</i><span>' + esc(t.strategy) + '</span></div>'
+        + '<div><i>周期</i><span>' + esc(t.need.time) + '</span></div>'
+        + '<div><i>好处</i><span>' + esc(t.benefit) + '</span></div>'
+        + '<div><i>代价</i><span>' + esc(t.cost) + '</span></div>'
+        + '<div><i>风险</i><span>' + esc(t.risk) + '</span></div>'
+        + '<div><i>适用周期</i><span>' + esc(t.duration) + '</span></div>'
+        + '<div><i>退出条件</i><span>' + esc(t.exit) + '</span></div>'
+        + '</div></details></div>';
     }).join("");
     var all = (term.themeScores || []).map(function (t, i) {
-      return '<div class="era-row' + (i < 3 ? "" : " cold") + '"><i>' + (i + 1) + '. ' + esc(t.name) + '</i>' + t.score + ' 分 · ' + esc(t.why) + '</div>';
+      return '<div class="polx-score' + (i < 3 ? " hot" : "") + '"><i>' + (i + 1) + '</i><b>' + esc(t.name) + '</b><span>' + t.score + ' 分</span><em>' + esc(t.why) + '</em></div>';
     }).join("");
-    return card("时代主题（由接任时的真实条件推出）", list + '<div class="sec-t" style="margin-top:10px">八类主题必要度分布</div>' + vizRankBars(term.themeScores) + all);
+    return card("时代主题（由接任时的真实条件推出）", '<div class="polx-themes">' + list + '</div>'
+      + '<div class="polx-sub-t">八类主题必要度分布</div>' + vizRankBars(term.themeScores) + all, "", "polx-themes-card");
   }
   function snapForGoal(term, snap, curTerm) {
     if (term.summary) {
@@ -88959,34 +89185,35 @@ var HX_GD = (function () {
       var w = clamp(st.progress * 100, 0, 100);
       var col = st.met ? "var(--pine)" : (st.progress >= 0.5 ? "var(--gold)" : "var(--seal)");
       var colHex = st.met ? "#3E6B5E" : (st.progress >= 0.5 ? "#A9792B" : "#B03A2E");
-      return '<div class="stat" style="margin-bottom:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--paper-2)">'
-        + '<div style="display:flex;align-items:center;gap:10px">' + vizGauge(st.progress, colHex)
-        + '<div style="flex:1;min-width:0"><div class="st" style="margin-bottom:4px"><span>' + esc(g.name) + '</span>' + chip(st.met ? "达标" : (st.progress >= 0.5 ? "推进中" : "滞后"), st.met ? "g" : (st.progress >= 0.5 ? "y" : "b")) + '</div>'
+      return '<div class="polx-goal">' + vizGauge(st.progress, colHex)
+        + '<div class="polx-goal-b"><div class="polx-goal-t"><b>' + esc(g.name) + '</b>' + chip(st.met ? "达标" : (st.progress >= 0.5 ? "推进中" : "滞后"), st.met ? "g" : (st.progress >= 0.5 ? "y" : "b")) + '</div>'
         + '<div class="bar"><i style="width:' + w + '%;background:' + col + '"></i></div>'
-        + '<div class="stat-help" style="margin-top:5px">任初 ' + (g.k === "gdp" ? fmtG(g.base) : (g.k === "debtRatio" ? pct(g.base) : num1(g.base))) + ' → 目标 ' + (g.k === "gdp" ? fmtG(g.target) : (g.k === "debtRatio" ? pct(g.target) : num1(g.target))) + '；' + esc(st.label) + '</div></div></div></div>';
+        + '<div class="stat-help">任初 ' + (g.k === "gdp" ? fmtG(g.base) : (g.k === "debtRatio" ? pct(g.base) : num1(g.base))) + ' → 目标 ' + (g.k === "gdp" ? fmtG(g.target) : (g.k === "debtRatio" ? pct(g.target) : num1(g.target))) + '；' + esc(st.label) + '</div></div></div>';
     }).join("");
-    var grid = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px">' + rows + '</div>';
-    return card("施政目标与指标进度", rows ? grid : '<div class="empty">未设目标</div>');
+    var grid = '<div class="polx-goals">' + rows + '</div>';
+    return card("施政目标与指标进度", rows ? grid : '<div class="empty">未设目标</div>', "", "polx-goals-card");
   }
   function policyListCard(G, viewTerm, curTerm, P, snap, terms) {
-    var tabs = terms.map(function (t) {
-      var on = t.idx === viewTerm.idx;
-      return '<button class="mini-btn' + (on ? " on" : "") + '" onclick="HX.policy.uiPickTerm(' + t.idx + ')">第' + (t.idx + 1) + '届' + (t.idx === curTerm.idx ? "（本届）" : " · 已归档") + '</button>';
-    }).join(" ");
     var list = (viewTerm.policies || []).map(function (id) {
       var p = P.policies[id]; if (!p) return "";
       var archived = viewTerm.summary !== null && viewTerm.idx !== curTerm.idx;
       var ev = evalForUI(G, p, snap, archived);
       var sel = _sel === p.id;
       var inherit = p.inherit && p.inherit.toTerm === viewTerm.idx ? ' ' + chip("上届" + ({ continue: "继续", adjust: "调整", pause: "暂停", terminate: "终止", }[p.inherit.decision] || ""), "y") : "";
-      return '<div class="net-row" style="' + (sel ? "border-color:var(--seal);background:var(--seal-soft)" : "") + '">'
-        + '<div class="net-info"><div class="net-name">' + esc(p.name) + ' ' + chip(STAGE_N[p.stage] || p.stage, p.stage === "ended" ? "b" : (p.stage === "paused" ? "b" : (isActive(p) ? "g" : "y"))) + ' ' + chip(p.themeId ? (THEME_NAME(p.themeId)) : "政策", "") + inherit + '</div>'
-        + '<div class="net-role">' + esc(p.dept) + ' · 目标进度 ' + Math.round(fin(ev.progressAvg, 0) * 100) + '%（' + esc(ev.verdict || "") + '） · 年度预算 ' + fmtWan(p.budgetAlloc || 0) + ' · 累计支出 ' + fmtWan(p.spent || 0) + ' · ' + esc(p.scope) + '</div></div>'
+      var prog = clamp(fin(ev.progressAvg, 0), 0, 1);
+      var pc = prog >= 0.95 ? "var(--pine)" : (prog >= 0.5 ? "var(--gold)" : "var(--seal)");
+      return '<div class="polx-pol' + (sel ? " on" : "") + '">'
+        + '<div class="polx-pol-b"><div class="polx-pol-top"><b>' + esc(p.name) + '</b>'
+        + chip(STAGE_N[p.stage] || p.stage, p.stage === "ended" ? "b" : (p.stage === "paused" ? "b" : (isActive(p) ? "g" : "y")))
+        + chip(p.themeId ? (THEME_NAME(p.themeId)) : "政策", "") + inherit + '</div>'
+        + '<div class="polx-pol-meta"><span>' + esc(p.dept) + '</span><span>年度预算 ' + fmtWan(p.budgetAlloc || 0) + '</span><span>累计支出 ' + fmtWan(p.spent || 0) + '</span><span>' + esc(p.scope) + '</span></div>'
+        + '<div class="polx-pol-prog"><div class="bar sm"><i style="width:' + Math.round(prog * 100) + '%;background:' + pc + '"></i></div>'
+        + '<span>' + Math.round(fin(ev.progressAvg, 0) * 100) + '% · ' + esc(ev.verdict || "") + '</span></div></div>'
         + '<button class="mini-btn' + (sel ? " on" : "") + '" onclick="HX.policy.uiPick(\'' + p.id + '\')">' + (sel ? "已选" : "查看") + '</button></div>';
     }).join("");
     return card("政策清单 · 第 " + (viewTerm.idx + 1) + " 届（" + (viewTerm.idx === curTerm.idx ? "本届" : "历史档案") + "）",
-      '<div class="btn-row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">' + tabs + '</div>' + (list || '<div class="empty">本届没有立项政策</div>')
-      + '<div class="map-note" style="margin-top:8px">点「查看」看单项政策的生命周期、预算执行、区域落实与可参与的环节。</div>');
+      (list || '<div class="empty">本届没有立项政策</div>')
+      + '<div class="map-note" style="margin-top:10px">点「查看」看单项政策的生命周期、预算执行、区域落实与可参与的环节。</div>', "", "polx-list-card");
   }
   var _themeNameCache = null;
   function THEME_NAME(id) {
@@ -89079,10 +89306,10 @@ var HX_GD = (function () {
     var goalsHtml = goals.map(function (g) {
       var col = g.met ? "var(--pine)" : (g.progress >= 0.5 ? "var(--gold)" : "var(--seal)");
       var colHex = g.met ? "#3E6B5E" : (g.progress >= 0.5 ? "#A9792B" : "#B03A2E");
-      return '<div class="stat" style="margin-bottom:6px"><div style="display:flex;align-items:center;gap:8px">' + vizGauge(g.progress, colHex)
-        + '<div style="flex:1;min-width:0"><div class="st"><span>' + esc(g.name) + ' ' + chip(g.met ? "达标" : (g.progress >= 0.5 ? "推进中" : "滞后"), g.met ? "g" : (g.progress >= 0.5 ? "y" : "b")) + '</span></div>'
+      return '<div class="polx-goal sm">' + vizGauge(g.progress, colHex)
+        + '<div class="polx-goal-b"><div class="polx-goal-t"><b>' + esc(g.name) + '</b>' + chip(g.met ? "达标" : (g.progress >= 0.5 ? "推进中" : "滞后"), g.met ? "g" : (g.progress >= 0.5 ? "y" : "b")) + '</div>'
         + '<div class="bar"><i style="width:' + clamp(g.progress * 100, 0, 100) + '%;background:' + col + '"></i></div>'
-        + '<div class="stat-help">' + esc(g.label || ("任初 " + g.base + " → 目标 " + g.target)) + '</div></div></div></div>';
+        + '<div class="stat-help">' + esc(g.label || ("任初 " + g.base + " → 目标 " + g.target)) + '</div></div></div>';
     }).join("");
     var recs = (p.records || []).slice(-14).map(function (r) {
       return '<div class="log-item ' + evtClass(r.phase) + '"><span class="when">' + r.y + '年</span><span class="what"><b>' + esc(r.phase) + '</b> ' + esc(r.text) + '</span></div>';
@@ -89090,31 +89317,39 @@ var HX_GD = (function () {
     var er = effRows(p);
     var c = countStatuses(p.regional);
     var statTxt = ["complete", "partial", "delayed", "adjusted", "paused", "pending"].filter(function (k) { return c[k]; }).map(function (k) { return STATUS_N[k] + " " + c[k] + " 省"; }).join(" · ") || "尚未开展年度执行";
-    var body = '<div class="era-row"><i>状态</i>' + chip(STAGE_N[p.stage] || p.stage, p.stage === "ended" ? "b" : (isActive(p) ? "g" : "y"))
-      + (p.outcome ? (" " + chip(p.outcome, "b")) : "") + ' ' + chip(ev.verdict || "", ev.verdict === "达成" ? "g" : "y")
-      + (p.via === "player" ? ' ' + chip("玩家提请", "y") : "")
-      + (p.inherit ? (' ' + chip("跨届：" + p.inherit.why, "y")) : "") + '</div>'
-      + '<div class="era-row"><i>牵头部门</i>' + esc(p.dept) + (p.lead ? ("（" + esc(p.lead) + "）") : "") + '</div>'
-      + '<div class="era-row"><i>实施范围</i>' + esc(p.scope) + '</div>'
-      + '<div class="era-row"><i>政策背景</i>' + esc(p.background) + '</div>'
-      + '<div class="era-row"><i>周期与滞后</i>本轮周期 ' + p.dur + ' 年 · 见效滞后期 ' + p.lag + ' 年 · 已实施 ' + fin(p.age, 0) + ' 年' + (p.age <= p.lag && isActive(p) ? '（尚未到见效期，只有投入）' : '') + '</div>'
-      + '<div class="era-row"><i>目标进度</i><div style="flex:1;min-width:0">' + goalsHtml + '</div></div>'
-      + '<div class="era-row"><i>预算</i>年度需求 ' + fmtWan(p.budgetNeed) + ' · 批准年度 ' + fmtWan(p.budgetAlloc) + ' · 累计支出 ' + fmtWan(p.spent) + ' · 占财政收入 ' + pct(p.costs ? p.costs.revenueShare : 0) + '</div>'
-      + (p.lastTransmit ? ('<div class="era-row"><i>传导记录（' + p.lastTransmit.y + '年）</i>财政预算到位 ' + fmtWan(p.lastTransmit.budget) + ' → 推进重点工程 ' + p.lastTransmit.projects + ' 项 → 全国人口 ' + fmtPop(p.lastTransmit.pop) +
+    var body = '<div class="polx-dsec"><div class="polx-dsec-t">基本盘'
+      + '<span class="polx-chips">' + chip(STAGE_N[p.stage] || p.stage, p.stage === "ended" ? "b" : (isActive(p) ? "g" : "y"))
+      + (p.outcome ? chip(p.outcome, "b") : "") + chip(ev.verdict || "", ev.verdict === "达成" ? "g" : "y")
+      + (p.via === "player" ? chip("玩家提请", "y") : "")
+      + (p.inherit ? chip("跨届：" + p.inherit.why, "y") : "") + '</span></div>'
+      + '<div class="polx-kv">'
+      + '<div><i>牵头部门</i><span>' + esc(p.dept) + (p.lead ? ("（" + esc(p.lead) + "）") : "") + '</span></div>'
+      + '<div><i>实施范围</i><span>' + esc(p.scope) + '</span></div>'
+      + '<div><i>周期与滞后</i><span>本轮周期 ' + p.dur + ' 年 · 见效滞后期 ' + p.lag + ' 年 · 已实施 ' + fin(p.age, 0) + ' 年' + (p.age <= p.lag && isActive(p) ? '（尚未到见效期，只有投入）' : '') + '</span></div>'
+      + '<div><i>省级执行</i><span>' + esc(statTxt) + '</span></div>'
+      + '</div>'
+      + '<div class="polx-bg"><i>政策背景</i><span>' + esc(p.background) + '</span></div></div>'
+      + '<div class="polx-dsec"><div class="polx-dsec-t">目标与钱</div>'
+      + '<div class="polx-dgoals">' + goalsHtml + '</div>'
+      + '<div class="polx-budgetline">年度需求 <b>' + fmtWan(p.budgetNeed) + '</b> · 批准年度 <b>' + fmtWan(p.budgetAlloc) + '</b> · 累计支出 <b>' + fmtWan(p.spent) + '</b> · 占财政收入 ' + pct(p.costs ? p.costs.revenueShare : 0) + '</div>'
+      + (p.lastTransmit ? ('<div class="polx-trans"><b>' + p.lastTransmit.y + ' 年传导</b>财政预算到位 ' + fmtWan(p.lastTransmit.budget) + ' → 推进重点工程 ' + p.lastTransmit.projects + ' 项 → 全国人口 ' + fmtPop(p.lastTransmit.pop) +
           (p.lastTransmit.popGrowth !== null && p.lastTransmit.popGrowth !== undefined ? ('（年度 ' + pct(p.lastTransmit.popGrowth) + '）') : '') +
           (p.lastTransmit.goalChg ? (' → ' + esc(p.lastTransmit.goalChg.name) + '较任初 ' + (p.lastTransmit.goalChg.delta >= 0 ? "+" : "") + num1(p.lastTransmit.goalChg.delta) + ' 分') : '') +
           (p.lastTransmit.service ? ('；民生保障 ' + num1(p.lastTransmit.service.livelihood) + '、生态环境 ' + num1(p.lastTransmit.service.environment) + '、平安建设 ' + num1(p.lastTransmit.service.safety) + ' 分') : '') +
-          '（人口与七维为全国年度结果，预算经省级财政账本传导至全国）</div>') : '')
-      + '<div class="era-row"><i>预期收益</i>' + esc(er.pos.join("；") || "—") + '</div>'
-      + '<div class="era-row cold"><i>代价与副作用</i>' + esc((er.neg.join("；") || "—") + (p.risks && p.risks.length ? ("；风险：" + p.risks.join("；")) : "")) + '</div>'
-      + '<div class="era-row"><i>调整条件</i>' + esc(p.adjustCond || "—") + '</div>'
-      + '<div class="era-row"><i>退出条件</i>' + esc(p.exitCond || "—") + '</div>'
-      + '<div class="era-row"><i>关联政策</i>相关：' + esc((p.related || []).join("、") || "—") + '；冲突：' + esc((p.conflicts || []).join("、") || "无") + '</div>'
-      + '<div class="era-row"><i>省级执行</i>' + esc(statTxt) + '</div>'
-      + '<div class="sec-t" style="margin-top:10px">生命周期记录（提出 → 论证 → 批准 → 实施 → 评估 → 调整/暂停/结束）</div>'
-      + '<div class="log">' + (recs || '<div class="empty">暂无记录</div>') + '</div>'
-      + ((!archived && viewTerm.idx === curTerm.idx) ? ('<div class="sec-t" style="margin-top:10px">你可以参与的环节（按职级解锁）</div>' + actionButtons(G, p, curTerm)) : '<div class="map-note" style="margin-top:8px">该届已归档：以上为任期末评估与历史记录，不能对已结束任期操作。</div>');
-    return card("政策详情 · " + p.name, body, chip("第 " + (viewTerm.idx + 1) + " 届", ""));
+          '<span class="polx-trans-note">人口与七维为全国年度结果，预算经省级财政账本传导至全国</span></div>') : '')
+      + '</div>'
+      + '<div class="polx-dsec"><div class="polx-dsec-t">预期与约束</div>'
+      + '<div class="polx-kv polx-kv-wide">'
+      + '<div><i>预期收益</i><span>' + esc(er.pos.join("；") || "—") + '</span></div>'
+      + '<div class="cold"><i>代价与副作用</i><span>' + esc((er.neg.join("；") || "—") + (p.risks && p.risks.length ? ("；风险：" + p.risks.join("；")) : "")) + '</span></div>'
+      + '<div><i>调整条件</i><span>' + esc(p.adjustCond || "—") + '</span></div>'
+      + '<div><i>退出条件</i><span>' + esc(p.exitCond || "—") + '</span></div>'
+      + '<div><i>关联政策</i><span>相关：' + esc((p.related || []).join("、") || "—") + '；冲突：' + esc((p.conflicts || []).join("、") || "无") + '</span></div>'
+      + '</div></div>'
+      + '<div class="polx-dsec"><div class="polx-dsec-t">生命周期记录<span class="polx-dsec-sub">提出 → 论证 → 批准 → 实施 → 评估 → 调整/暂停/结束</span></div>'
+      + '<div class="log polx-log">' + (recs || '<div class="empty">暂无记录</div>') + '</div></div>'
+      + ((!archived && viewTerm.idx === curTerm.idx) ? ('<div class="polx-dsec polx-acts"><div class="polx-dsec-t">你可以参与的环节（按职级解锁）</div>' + actionButtons(G, p, curTerm) + '</div>') : '<div class="map-note" style="margin-top:8px">该届已归档：以上为任期末评估与历史记录，不能对已结束任期操作。</div>');
+    return card("政策详情 · " + p.name, body, chip("第 " + (viewTerm.idx + 1) + " 届", ""), "polx-detail");
   }
   function regionMapCard(G, viewTerm, curTerm, p, snap, archived) {
     if (!p) return "";
@@ -89151,9 +89386,12 @@ var HX_GD = (function () {
     var list = mapReg.map(function (m) {
       var r = reg[m.n] || { status: "none", reason: "尚未安排", exec: 0, spend: 0, alloc: 0, budgetFit: 0 };
       var st = r.status || "none";
-      return '<div class="net-row"' + (_selRegion === m.n ? ' style="border-color:var(--seal);background:var(--seal-soft)"' : '') + '>'
-        + '<div class="net-info"><div class="net-name">' + esc(m.n) + ' ' + chip(STATUS_N[st] || st, st === "complete" ? "g" : (st === "paused" ? "b" : "y")) + ' ' + chip("执行 " + Math.round(fin(r.exec, 0) * 100) + "%") + '</div>'
-        + '<div class="net-role">年度计划 ' + fmtWan(r.alloc || 0) + ' · 实际到位 ' + fmtWan(r.spend || 0) + ' · 预算到位率 ' + pct(r.budgetFit || 0) + '：' + esc(r.reason || "") + '</div></div></div>';
+      var dot = STATUS_C[st] || STATUS_C.none;
+      return '<div class="polx-maprow' + (_selRegion === m.n ? " on" : "") + '">'
+        + '<i style="background:' + dot + '"></i><b>' + esc(m.n) + '</b>'
+        + chip(STATUS_N[st] || st, st === "complete" ? "g" : (st === "paused" ? "b" : "y"))
+        + '<span class="polx-maprow-x">执行 ' + Math.round(fin(r.exec, 0) * 100) + '%</span>'
+        + '<span class="polx-maprow-r">计划 ' + fmtWan(r.alloc || 0) + ' · 到位 ' + fmtWan(r.spend || 0) + ' · 到位率 ' + pct(r.budgetFit || 0) + '：' + esc(r.reason || "") + '</span></div>';
     }).join("");
     var selTxt = "";
     if (_selRegion) {
@@ -89166,11 +89404,12 @@ var HX_GD = (function () {
       selTxt = '<div class="sec-t" style="margin-top:10px">' + esc(_selRegion) + ' · 各项政策落实情况</div>' + rowsTxt;
     }
     return card("区域执行地图 · " + p.name + "（按省份着色，点击查看原因）",
-      '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">'
-      + '<svg viewBox="0 0 ' + GW + ' ' + GH + '" role="img" aria-label="区域执行地图" style="width:100%;max-width:480px;height:auto;background:#E6ECE8;border:1px solid var(--line);border-radius:8px">' + rects + labels + '</svg>'
-      + '<div style="flex:1;min-width:260px"><div style="margin-bottom:6px">' + legend + '</div><div class="map-note">颜色 = 本省对该政策的年度执行判断；悬停看状态与执行率，下方列表逐省列出原因（由该省财政质量、经济活力、债务率与政策匹配度算出）。</div></div></div>'
-      + (selTxt || '<div class="map-note" style="margin-top:8px">点击地图上任一省份，查看该省对各项政策的落实状态与原因。</div>')
-      + list);
+      '<div class="polx-mapgrid">'
+      + '<div class="polx-mapbox"><svg viewBox="0 0 ' + GW + ' ' + GH + '" role="img" aria-label="区域执行地图">' + rects + labels + '</svg>'
+      + '<div class="polx-legend">' + legend + '</div></div>'
+      + '<div class="polx-mapside"><div class="map-note" style="margin-top:0">颜色 = 本省对该政策的年度执行判断；悬停看状态与执行率，列表逐省列出原因（由该省财政质量、经济活力、债务率与政策匹配度算出）。</div>'
+      + '<div class="polx-maplist">' + list + '</div></div></div>'
+      + (selTxt || '<div class="map-note" style="margin-top:10px">点击地图上任一省份，查看该省对各项政策的落实情况与原因。</div>'), "", "polx-map-card");
   }
   function budgetCard(G, viewTerm, curTerm, P, snap) {
     var polRows = [];
@@ -89200,18 +89439,18 @@ var HX_GD = (function () {
     }).join("");
     var body = '<div class="era-row"><i>年度政策预算</i>已批准实施 ' + fmtWan(plan.committed) + ' · 占接任年度财政收入 ' + pct(plan.share) + '（接任财政收入 ' + fmtWan(plan.capacity) + '）</div>'
       + '<div class="era-row"><i>债务反馈</i>接任债务率 ' + pct(acc.debtRatio) + ' → 当前／任末 ' + pct(debtNow) + '；政策追加支出通过省级财政账本 queueSpend 计入下一年度支出并影响债务与财政质量。</div>'
-      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:10px 0">'
+      + '<div class="polx-budget-charts">'
       + '<div><div class="sec-t">政策预算到位对比（累计计划 vs 累计到位）</div>' + (polRows.length ? vizBudgetBars(polRows) : '<div class="empty">暂无政策</div>') + '</div>'
       + '<div><div class="sec-t">部门年度预算占比</div>' + (deptItems.length ? vizDonut(deptItems, fmtWan(plan.committed), "政策总预算") : '<div class="empty">暂无分工</div>') + '</div></div>'
       + '<div class="rank-wrap"><table class="rank"><thead><tr><th>政策</th><th>批准年度预算</th><th>累计计划</th><th>累计到位</th><th>到位率</th><th>累计支出</th><th>状态</th></tr></thead><tbody>'
       + (rowsHtml || '<tr><td colspan="7">暂无政策</td></tr>') + '</tbody></table></div>'
       + '<div class="sec-t" style="margin-top:12px">部门分工</div>' + (depts || '<div class="empty">暂无分工</div>')
       + '<div class="sec-t" style="margin-top:12px">重点工程</div>' + (projects || '<div class="empty">暂无重点工程</div>');
-    return card("预算执行 · 部门分工 · 重点工程", body);
+    return card("预算执行 · 部门分工 · 重点工程", body, "", "polx-budget");
   }
   function risksCard(G, viewTerm, curTerm, P) {
     var prog = viewTerm.program || {};
-    var risks = (prog.risks || []).map(function (r) { return '<div class="era-row cold"><i>风险</i>' + esc(r) + '</div>'; }).join("");
+    var risks = (prog.risks || []).map(function (r) { return '<div class="polx-risk"><b>风险</b><span>' + esc(r) + '</span></div>'; }).join("");
     var actives = (viewTerm.policies || []).map(function (id) { return P.policies[id]; }).filter(isActive);
     var conf = [];
     actives.forEach(function (p) {
@@ -89219,15 +89458,15 @@ var HX_GD = (function () {
         actives.forEach(function (q) { if (q.tplId === cid && q.id > p.id) conf.push("《" + p.name + "》与《" + q.name + "》目标相左，同时实施时双方效率按约八五折上下折减（当前折减系数以年度结算记录为准）。"); });
       });
     });
-    var body = risks + (conf.length ? ('<div class="sec-t" style="margin-top:8px">政策组合冲突与权衡</div>' + conf.map(function (x) { return '<div class="era-row cold"><i>冲突</i>' + esc(x) + '</div>'; }).join("")) : "")
+    var body = risks + (conf.length ? ('<div class="polx-sub-t">政策组合冲突与权衡</div>' + conf.map(function (x) { return '<div class="polx-risk bad"><b>冲突</b><span>' + esc(x) + '</span></div>'; }).join("")) : "")
       + '<div class="map-note" style="margin-top:8px">政策不是必然成功：若连续两年平均执行率低于本届门槛，系统评估将自动压减调整或暂停；目标未达也会如实写入评估与任期总结。</div>';
-    return card("实施风险与政策组合权衡", body || '<div class="empty">暂无风险提示</div>');
+    return card("实施风险与政策组合权衡", body || '<div class="empty">暂无风险提示</div>', "", "polx-risk-card");
   }
   function midReviewCard(G, viewTerm, curTerm) {
     var mr = viewTerm.midReview;
     if (!mr) {
       var note = viewTerm.idx === curTerm.idx ? "届中评估将在第 3 年结算后自动生成（含目标进度、预算到位率、问题与调整）。" : "该届未及开展届中评估（中途接档或任期不足）。";
-      return card("中期评估", '<div class="empty">' + esc(note) + '</div>');
+      return card("中期评估", '<div class="empty">' + esc(note) + '</div>', "", "polx-mid-card");
     }
     var rowsHtml = (mr.policyRows || []).map(function (r) {
       return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.stage) + '</td><td>' + Math.round(fin(r.progress, 0) * 100) + '%</td><td>' + esc(r.verdict || "") + '</td><td>' + Math.round(fin(r.exec, 0) * 100) + '%</td><td>' + fmtWan(r.spent || 0) + '</td></tr>';
@@ -89248,7 +89487,7 @@ var HX_GD = (function () {
       + (mr.adjustments && mr.adjustments.length ? ('<div class="era-row"><i>评估调整</i>' + mr.adjustments.map(esc).join("；") + '</div>') : '<div class="era-row"><i>评估调整</i>本次无需调整</div>')
       + midCharts
       + '<div class="rank-wrap"><table class="rank"><thead><tr><th>政策</th><th>阶段</th><th>目标进度</th><th>评估</th><th>执行率</th><th>累计支出</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
-    return card("中期评估 · " + mr.label, body);
+    return card("中期评估 · " + mr.label, body, "", "polx-mid-card");
   }
   function archiveCard(G, terms, curTerm) {
     var past = terms.filter(function (t) { return t.idx !== curTerm.idx || t.summary; });
@@ -89281,7 +89520,9 @@ var HX_GD = (function () {
         det = '<div class="map-note" style="margin-top:10px">第 ' + (ft.idx + 1) + ' 届仍在任，任期总结将在换届时写入档案。</div>';
       }
     }
-    return card("政策档案 · 历届任期总结与遗留问题", (list || '<div class="empty">尚无往届档案</div>') + det);
+    return card("政策档案 · 历届任期总结与遗留问题",
+      '<div class="polx-arch"><div class="polx-arch-list">' + (list || '<div class="empty">尚无往届档案</div>') + '</div>'
+      + '<div class="polx-arch-det">' + (det || '<div class="map-note" style="margin-top:0">先任满一届，这里才会有可查的任期总结；点左侧某一届打开。</div>') + '</div></div>', "", "polx-arch-card");
   }
 
   function screenHtml() {
@@ -89309,18 +89550,25 @@ var HX_GD = (function () {
     var archived = viewTerm.idx !== curTerm.idx && !!viewTerm.summary;
     var top = root.screenTop("时代政策", absY() + "年 · 第 " + (curTerm.idx + 1) + " 届领导集体 · " + curTerm.program.title + " · 你可参与层级：" + LEVEL_NAME[playerLevel(G)],
       '<button class="icon-btn" onclick="closeScreen()">返回</button>');
-    var body = ( _uiMsg ? '<div class="era-row"><i>操作回执</i>' + esc(_uiMsg) + '</div>' : "")
-      + overviewCard(G, viewTerm, curTerm, snap, P)
-      + themesCard(viewTerm)
+    var body = '<div class="polx-wrap">'
+      + ( _uiMsg ? '<div class="polx-msg"><b>操作回执</b>' + esc(_uiMsg) + '</div>' : "")
+      + '<div class="polx-hero">' + overviewCard(G, viewTerm, curTerm, snap, P, terms) + '</div>'
+      + '<div class="polx-cols">'
+      + '<div class="polx-main">'
       + goalsHtml(G, viewTerm, snap, curTerm)
       + policyListCard(G, viewTerm, curTerm, P, snap, terms)
       + (selP ? policyDetailCard(G, viewTerm, curTerm, selP, snap, P) : "")
       + (selP ? regionMapCard(G, viewTerm, curTerm, selP, snap, archived) : "")
-      + budgetCard(G, viewTerm, curTerm, P, snap)
+      + '</div>'
+      + '<aside class="polx-side">'
+      + themesCard(viewTerm)
       + risksCard(G, viewTerm, curTerm, P)
       + midReviewCard(G, viewTerm, curTerm)
-      + archiveCard(G, terms, curTerm);
-    return '<div class="screen"><div class="screen-in">' + top + '<div class="screen-body">' + body + '</div></div></div>';
+      + '</aside></div>'
+      + budgetCard(G, viewTerm, curTerm, P, snap)
+      + archiveCard(G, terms, curTerm)
+      + '</div>';
+    return '<div class="screen polx-screen"><div class="screen-in">' + top + '<div class="screen-body">' + body + '</div></div></div>';
   }
   function uiPick(id) { _sel = id; _uiMsg = ""; if (root.render) root.render(); }
   function uiPickTerm(i) { _selTerm = (i === currentTerm(ensure(root.G)).idx) ? null : i; _sel = null; _uiMsg = ""; if (root.render) root.render(); }
@@ -102803,36 +103051,65 @@ var HX_GD = (function () {
     var s = document.createElement("style");
     s.id = "hx-fac-css";
     s.textContent = [
-      ".fac-wrap{max-width:1040px;margin:0 auto}",
-      ".fac-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:14px}",
-      ".fac-card{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:12px;padding:12px 14px}",
-      ".fac-card h3{margin:0 0 2px;font-size:15px;color:var(--ink,#27384B)}",
-      ".fac-motto{font-size:12px;color:var(--seal,#8C3A2B);margin-bottom:6px}",
-      ".fac-bar{height:8px;background:#EDE7D8;border-radius:4px;overflow:hidden;margin:4px 0 8px}",
-      ".fac-bar i{display:block;height:100%;background:var(--seal,#8C3A2B)}",
-      ".fac-meta{font-size:12px;color:var(--ink-2,#4A5568);line-height:1.7}",
-      ".fac-planks{margin:6px 0 0;padding-left:16px;font-size:12.5px;line-height:1.75;color:#2B3542}",
+      ".fac-wrap{max-width:1200px;margin:0 auto}",
+      ".facx-head{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:center;margin-bottom:16px;background:#FDFCF8;border:1px solid var(--line,#E3E0D5);border-radius:var(--r-lg,16px);padding:16px 18px;box-shadow:var(--shadow-sm,0 1px 2px rgba(35,28,16,.08))}",
+      ".facx-sharebar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#EFE9DB;gap:2px}",
+      ".facx-sharebar i{display:block;height:100%}",
+      ".facx-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:11px}",
+      ".facx-lg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2,#4A525A)}",
+      ".facx-lg i{width:10px;height:10px;border-radius:3px;flex:none}",
+      ".facx-lg b{font-variant-numeric:tabular-nums;color:var(--navy,#1B344D)}",
+      ".facx-lg em{font-style:normal;font-size:11px;color:var(--ink-3,#6B7278)}",
+      ".facx-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}",
+      ".facx-stat{background:var(--paper-3,#F6F4EE);border:1px solid var(--line,#E3E0D5);border-radius:10px;padding:7px 10px;display:flex;flex-direction:column;gap:1px}",
+      ".facx-stat span{font-size:10.5px;color:var(--ink-3,#6B7278)}",
+      ".facx-stat b{font-family:var(--serif);font-size:18px;color:var(--navy,#1B344D);line-height:1.25}",
+      ".facx-stat em{font-style:normal;font-size:10.5px;color:var(--ink-3,#6B7278)}",
+      ".facx-cols{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}",
+      ".facx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}",
+      ".fac-card{background:#FDFCF8;border:1px solid var(--line,#E3E0D5);border-top:3px solid var(--fc,#8C3A2B);border-radius:var(--r,12px);padding:12px 14px;box-shadow:var(--shadow-sm,0 1px 2px rgba(35,28,16,.08))}",
+      ".fac-card h3{margin:0 0 2px;font-size:15px;color:var(--navy,#1B344D);display:flex;align-items:center;gap:6px;flex-wrap:wrap}",
+      ".facx-card-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}",
+      ".facx-share{text-align:right;flex:none}",
+      ".facx-share b{display:block;font-family:var(--serif);font-size:20px;color:var(--fc,#8C3A2B);line-height:1.1;font-variant-numeric:tabular-nums}",
+      ".facx-share span{font-size:10.5px;color:var(--ink-3,#6B7278)}",
+      ".fac-motto{font-size:12px;color:var(--seal,#8C3A2B);margin:1px 0 8px}",
+      ".fac-bar{height:7px;background:#EDE7D8;border-radius:4px;overflow:hidden;margin:0 0 8px}",
+      ".fac-bar i{display:block;height:100%}",
+      ".fac-meta{font-size:12px;color:var(--ink-2,#4A525A);line-height:1.7}",
+      ".facx-meta{display:flex;flex-wrap:wrap;gap:2px 14px;margin-bottom:4px}",
+      ".fac-planks{margin:4px 0 6px;padding-left:16px;font-size:12.5px;line-height:1.7;color:#2B3542}",
+      ".fac-planks li{margin:1px 0}",
+      ".facx-att{font-size:12px;color:var(--ink-2,#4A525A);background:var(--paper-3,#F6F4EE);border-radius:8px;padding:5px 9px;margin:6px 0 2px;line-height:1.6}",
+      ".facx-att span{color:var(--ink-3,#6B7278);margin-right:6px;font-size:11px}",
       ".fac-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}",
       ".fac-tag{font-size:11px;padding:1px 7px;border-radius:10px;background:#F1ECE0;color:#4A5568}",
       ".fac-tag.good{background:#E7F1E9;color:#2F6B4F}",
       ".fac-tag.bad{background:#F7E6E2;color:#9C3B2E}",
-      ".fac-box{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:12px;padding:12px 14px;margin-bottom:14px}",
-      ".fac-box h3{margin:0 0 8px;font-size:14px;color:var(--ink,#27384B)}",
-      ".fac-pair{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #EDE7D8;font-size:12.5px}",
+      ".facx-side{display:flex;flex-direction:column;gap:12px;min-width:0}",
+      ".fac-box{background:#FDFCF8;border:1px solid var(--line,#E3E0D5);border-radius:var(--r,12px);padding:12px 14px;box-shadow:var(--shadow-sm,0 1px 2px rgba(35,28,16,.08))}",
+      ".fac-box h3{margin:0 0 8px;font-size:14px;color:var(--navy,#1B344D);display:flex;align-items:center;gap:8px}",
+      ".fac-box h3 .pill{margin-left:auto;font-weight:400}",
+      ".facx-box-sub{font-size:11px;color:var(--ink-3,#6B7278);line-height:1.55;margin:-4px 0 8px}",
+      ".fac-pair{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #EDE7D8;font-size:12.5px;flex-wrap:wrap}",
       ".fac-pair:last-child{border-bottom:0}",
-      ".fac-pair b{min-width:120px}",
-      ".fac-pair .fac-bar{flex:1;margin:0}",
-      ".fac-pair .fac-sc{width:42px;text-align:right;font-variant-numeric:tabular-nums}",
+      ".fac-pair b{min-width:104px;color:var(--navy,#1B344D)}",
+      ".fac-pair .fac-bar{flex:1;margin:0;min-width:60px}",
+      ".fac-pair .fac-sc{width:42px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2,#4A525A)}",
+      ".fac-pair .fac-meta{min-width:72px;font-size:11px;color:var(--ink-3,#6B7278)}",
       ".fac-lab{font-size:11px;padding:1px 7px;border-radius:10px;min-width:36px;text-align:center}",
       ".fac-lab.merge{background:#B03A2E;color:#fff}",
       ".fac-lab.tacit{background:#E7F1E9;color:#2F6B4F}",
       ".fac-lab.watch{background:#F1ECE0;color:#6B6456}",
       ".fac-lab.rival{background:#F7E6E2;color:#9C3B2E}",
-      ".fac-log{font-size:12.5px;line-height:1.8;color:#2B3542}",
-      ".fac-log div{padding:2px 0;border-bottom:1px dashed #F0EADB}",
+      ".fac-log{font-size:12.5px;line-height:1.7;color:#2B3542;max-height:330px;overflow-y:auto;padding-right:2px}",
+      ".fac-log div{padding:3px 0;border-bottom:1px dashed #F0EADB}",
       ".fac-log div:last-child{border-bottom:0}",
       ".fac-log .fac-log-link{all:unset;cursor:pointer;margin-left:6px;font-size:11.5px;color:var(--seal,#8C3A2B);border-bottom:1px dashed var(--seal,#8C3A2B)}",
-      ".fac-log .fac-log-link:hover{color:#B03A2E}"
+      ".fac-log .fac-log-link:hover{color:#B03A2E}",
+      ".facx-note{margin-top:12px;line-height:1.7}",
+      "@media(max-width:1180px){.facx-head{grid-template-columns:1fr}.facx-cols{grid-template-columns:1fr}.facx-side{position:static}.facx-side .fac-log{max-height:none}}",
+      "@media(max-width:760px){.facx-grid{grid-template-columns:1fr}.facx-sharebar{height:12px}.fac-pair b{min-width:100%}.fac-card{padding:11px 12px}}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(s);
   }
@@ -102846,7 +103123,27 @@ var HX_GD = (function () {
     var top = (typeof root.screenTop === "function")
       ? root.screenTop("派系格局", "五派纲领 · 实力对比 · 联盟与角力 · 在册干部 " + st.total + " 人", '<button class="icon-btn" onclick="closeScreen()">返回</button>')
       : "";
-    var cards = st.list.map(function (r) {
+    var sorted = st.list.slice().sort(function (a, b) { return b.share - a.share; });
+    var segs = sorted.map(function (r) {
+      var pf = platformOf(r.k);
+      return '<i style="width:' + Math.max(0, r.share * 100).toFixed(1) + '%;background:' + pf.color + '" title="' + esc(r.n + " " + pct(r.share)) + '"></i>';
+    }).join("");
+    var legend = sorted.map(function (r) {
+      var pf = platformOf(r.k);
+      return '<span class="facx-lg"><i style="background:' + pf.color + '"></i>' + esc(r.n) + '<b>' + pct(r.share) + '</b><em>' + r.members + ' 人</em></span>';
+    }).join("");
+    var mergeN = al.filter(function (x) { return x.label === "合流"; }).length;
+    var rivalN = al.filter(function (x) { return x.label === "角力"; }).length;
+    var doneN = st.list.filter(function (r) { return storyState(G, r.k) === "done"; }).length;
+    var head = '<div class="facx-head">'
+      + '<div class="facx-shares"><div class="facx-sharebar">' + segs + '</div><div class="facx-legend">' + legend + '</div></div>'
+      + '<div class="facx-stats">'
+      + '<div class="facx-stat"><span>在册干部</span><b>' + st.total + ' 人</b><em>五派合计</em></div>'
+      + '<div class="facx-stat"><span>合流</span><b>' + mergeN + ' 对</b><em>倾向走近</em></div>'
+      + '<div class="facx-stat"><span>角力</span><b>' + rivalN + ' 对</b><em>公开较劲</em></div>'
+      + '<div class="facx-stat"><span>剧情线</span><b>' + doneN + ' / 5</b><em>已收尾</em></div>'
+      + '</div></div>';
+    var cards = sorted.map(function (r) {
       var pf = platformOf(r.k);
       var prefer = (pf.prefer || []).map(function (id) {
         var t = (HX.policy && HX.policy.TPL && HX.policy.TPL[id]) ? HX.policy.TPL[id].name : id;
@@ -102867,15 +103164,16 @@ var HX_GD = (function () {
       var ss = storyState(G, r.k);
       var stTag = ss === "done" ? '<span class="fac-tag good">剧情线已收尾</span>'
         : (ss === "active" ? '<span class="fac-tag">剧情线推进中</span>' : "");
-      return '<div class="fac-card" style="border-top:3px solid ' + pf.color + '">'
-        + '<h3>' + esc(r.n) + (r.dyn ? ' <span class="fac-tag">分裂翼</span>' : "") + '</h3>'
+      return '<div class="fac-card" style="--fc:' + pf.color + '">'
+        + '<div class="facx-card-top"><div>'
+        + '<h3>' + esc(r.n) + (r.dyn ? '<span class="fac-tag">分裂翼</span>' : "") + '</h3>'
         + '<div class="fac-motto">「' + esc(pf.motto) + '」</div>'
+        + '</div><div class="facx-share"><b>' + pct(r.share) + '</b><span>在册 ' + r.members + ' 人</span></div></div>'
         + '<div class="fac-bar"><i style="width:' + Math.round(r.share * 100) + '%;background:' + pf.color + '"></i></div>'
-        + '<div class="fac-meta">在册 <b>' + r.members + '</b> 人 · 占 <b>' + pct(r.share) + '</b>'
-        + ' · 今年转入 ' + r.inYear + ' / 转出 ' + r.outYear
-        + ' · 对你在册成员平均信任 <b>' + (r.trustN ? r.trust : "—") + '</b>（' + r.relLabel + '）</div>'
+        + '<div class="fac-meta facx-meta"><span>今年转入 <b>' + r.inYear + '</b> / 转出 <b>' + r.outYear + '</b></span>'
+        + '<span>平均信任 <b>' + (r.trustN ? r.trust : "—") + '</b>（' + r.relLabel + '）</span></div>'
         + '<ul class="fac-planks">' + (pf.planks || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>'
-        + '<div class="fac-meta" style="margin-top:6px">在施政策态度：' + esc(att) + '</div>'
+        + '<div class="facx-att"><span>在施政策</span>' + esc(att) + '</div>'
         + '<div class="fac-tags">' + prefer + avoid + bottom + stTag + '</div>'
         + '</div>';
     }).join("");
@@ -102885,20 +103183,26 @@ var HX_GD = (function () {
         + '<span class="fac-lab ' + x.cls + '">' + x.label + '</span>'
         + '<div class="fac-bar"><i style="width:' + w + '%;background:' + (x.score >= 0 ? "#2F6B4F" : "#B03A2E") + '"></i></div>'
         + '<span class="fac-sc">' + (x.score >= 0 ? "+" : "") + x.score.toFixed(2) + '</span>'
-        + '<span class="fac-meta" style="min-width:120px">合计占 ' + pct(x.power) + '</span></div>';
+        + '<span class="fac-meta">合计占 ' + pct(x.power) + '</span></div>';
     }).join("");
     var logs = (G.factionLedger || []).slice(-12).reverse().map(function (L) {
       var t = (L.y !== undefined) ? ((typeof root.absYearOf === "function" ? root.absYearOf(L.y) : L.y) + " 年 " + fin(L.m, 1) + " 月") : "";
       var aid = articleOf(G, L);
       var link = aid ? '<button class="fac-log-link" onclick="HX.factions.openNews(\'' + esc(aid) + '\')">看报道</button>' : "";
       return '<div><span style="color:var(--ink-3,#7A7466)">' + esc(t) + '</span> · <b>' + esc(L.act || "动态") + '</b> · ' + esc(L.text || "") + link + '</div>';
-    }).join("") || '<div class="fac-log"><div>暂无派系动态记录。</div></div>';
+    }).join("") || '<div>暂无派系动态记录。</div>';
     return '<div class="screen"><div class="screen-in">' + top
       + '<div class="screen-body"><div class="fac-wrap">'
-      + '<div class="fac-grid">' + cards + '</div>'
-      + '<div class="fac-box"><h3>联盟与角力（合流指数 = 纲领底分 + 在施政策满意度 + 近年人员渗透与跨派/回响联动）</h3>' + pairs + '</div>'
-      + '<div class="fac-box"><h3>派系动态纪要</h3><div class="fac-log">' + logs + '</div></div>'
-      + '<div class="stat-help" style="margin-top:10px">实力按在册干部人数计；对在施政策的态度只统计实施中或调整中的政策；信任取自你与本派在册成员的关系均值。合流指数 ≥ 0.55 且两派合计占在册干部 35% 以上时，年度结算会记一笔「合流」并写进年报与风闻。</div>'
+      + head
+      + '<div class="facx-cols">'
+      + '<div class="facx-grid">' + cards + '</div>'
+      + '<aside class="facx-side">'
+      + '<div class="fac-box"><h3>联盟与角力<span class="pill">' + al.length + ' 对</span></h3>'
+      + '<div class="facx-box-sub">合流指数 = 纲领底分 + 在施政策满意度 + 近年人员渗透与跨派/回响联动；≥ 0.55 且两派合计占在册干部 35% 以上，年度结算记一笔「合流」并写进年报与风闻。</div>'
+      + pairs + '</div>'
+      + '<div class="fac-box"><h3>派系动态纪要<span class="pill">近 ' + Math.min(12, (G.factionLedger || []).length) + ' 条</span></h3><div class="fac-log">' + logs + '</div></div>'
+      + '</aside></div>'
+      + '<div class="stat-help facx-note">实力按在册干部人数计；对在施政策的态度只统计实施中或调整中的政策；信任取自你与本派在册成员的关系均值。</div>'
       + '</div></div></div></div>';
   }
 
