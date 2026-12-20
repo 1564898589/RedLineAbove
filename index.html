@@ -45661,11 +45661,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.50.0";
+var GAME_VERSION="0.51.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.51.0",date:"2026-12-20",name:"长事件排版：自然段成段、首行缩进两字、宋体行距拉开",
+   lead:"故事事件的正文不再是一整块由换行撑开的字：每一段单独成段，首行缩进两字、两端对齐，宋体行距拉到两倍；标题也换成宋体并拉开字距，桌面与窄屏都按同一套版式读。",
+   groups:[
+    {kind:"tune",items:[
+      "事件弹窗正文按空行分段排版：每段首行缩进两字、两端对齐，行距由 1.9 倍调到 2 倍，字号微调到 15.5px（窄屏 15px），长段文字不再挤成一团。",
+      "事件标题改为宋体并拉开字距，与正文同属一组书卷式版式；主事件库与选项、数值标签的原有样式不受影响。"
+    ]}
+   ]},
   {v:"0.50.0",date:"2026-12-20",name:"文本体检：老同志交接不再露出占位符，全量文案过十二道闸",
    lead:"把玩家能看到的事件与故事文案整本过了一遍：该换成人名职务的地方有没有漏换、同一句话有没有在不同事件里一字不差地重复、标点与时代词有没有走样。查出并修掉了几处，剩下的都立成了可复跑的检查，往后每批改动都先过这一道。",
    groups:[
@@ -97878,7 +97886,14 @@ var HX_GD = (function () {
     if (!banner && h.indexOf('hxa-banner') < 0 && typeof HX !== "undefined" && HX.assets && HX.assets.storyBanner) {
       try { banner = HX.assets.storyBanner(ev); } catch (e) { banner = ""; }
     }
-    var out = h.replace('<div class="scene-text"', head + banner + '<div class="scene-text"');
+    /* 长事件按自然段拆成 <p>，每段首行缩进两字、两端对齐；正文在 eventHtml 里已转义，这里只按换行切段，不再解包。 */
+    var prose = h.replace(/<div class="scene-text"[^>]*>([\s\S]*?)<\/div>/, function (m, inner) {
+      if (inner.indexOf("<") >= 0) return m;
+      var lines = inner.split(/\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 0; });
+      if (!lines.length) return m;
+      return '<div class="scene-text v9-prose">' + lines.map(function (x) { return '<p>' + x + '</p>'; }).join("") + '</div>';
+    });
+    var out = prose.replace('<div class="scene-text', head + banner + '<div class="scene-text');
     if (out.indexOf('class="modal"') >= 0) out = out.replace('class="modal"', 'class="modal v9-ev"');
     return out;
   }
@@ -99716,7 +99731,11 @@ var HX_GD = (function () {
   }
 
   var CSS = [
-    '.v9-ev .scene-text{font-family:"Songti SC","SimSun",Georgia,serif;line-height:1.9;letter-spacing:.2px}',
+    '.v9-ev .scene-text{font-family:"Songti SC","SimSun",Georgia,serif;line-height:2;letter-spacing:.3px;font-size:15.5px;color:#2f2a22;margin-top:4px}',
+    '.v9-prose p{margin:0 0 .55em;text-indent:2em;text-align:justify;text-justify:inter-ideograph}',
+    '.v9-prose p:last-child{margin-bottom:0}',
+    '.v9-ev .card-h h2{font-family:"Songti SC","SimSun",serif;letter-spacing:1.5px}',
+    '@media(max-width:480px){.v9-ev .scene-text{font-size:15px;line-height:1.95;letter-spacing:.2px}.v9-prose p{margin-bottom:.45em}}',
     '.v9-ev-head{display:flex;align-items:center;gap:12px;margin:6px 0 12px;padding:8px 12px;border-left:3px solid var(--seal,#B03A2E);background:linear-gradient(90deg,rgba(176,58,46,.06),transparent)}',
     '.v9-seal{width:32px;height:32px;border:1px solid var(--seal,#B03A2E);color:var(--seal,#B03A2E);display:flex;align-items:center;justify-content:center;font-family:"Songti SC",serif;font-weight:700;border-radius:4px;flex:none}',
     '.v9-ev-meta{display:flex;flex-direction:column;line-height:1.3}.v9-ev-meta b{font-size:13px;color:var(--ink,#21262C)}.v9-ev-meta span{font-size:11px;color:#7a7160}',
