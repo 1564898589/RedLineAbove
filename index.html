@@ -45661,11 +45661,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.59.0";
+var GAME_VERSION="0.60.0";
 var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.60.0",date:"2026-12-21",name:"人物档案：只记得公事往来的人，评语不再写成半句话",
+   lead:"人物档案里那句「他一共记得你几件事」，过去只挑得出帮过或得罪过的记忆；若只一起办过公事，会剩下一个空冒号。现在改成照实说：都是公事上的往来，谈不上恩，也谈不上怨。",
+   groups:[
+    {kind:"fix",items:[
+      "人物详档「他对你的真实评价」：只记公事往来时改写为完整一句，不再出现「件事：。」的空冒号。"
+    ]},
+    {kind:"tune",items:[
+      "补一条文本-玩法闭环校验：真实抉择的数值、关系、承诺、纪事与回忆录、档案、政策评述逐环对得上，存读档后仍在。"
+    ]}
+   ]},
   {v:"0.59.0",date:"2026-12-21",name:"纪事与档案：回忆录和人物档案的正文也按书页读",
    lead:"人生纪事里每一条记下的年份、事由和经过，还有人物档案里的一生履历与往来记录，过去是十二三号字的密排；现在正文一律宋体、行距加宽、首行缩进，一页一页看得下去。只是排版，记录本身一字未改。",
    groups:[
@@ -100853,7 +100863,13 @@ var HX_GD = (function () {
       if (/否定|压|驳|弃|冷|食言|不给|挡|争|反对|批/.test(t)) { neg++; if (!lastNeg) lastNeg = x.t || k; }
     });
     var s = [];
-    if (mem.length) s.push("他一共记得你 " + mem.length + " 件事：" + (lastPos ? "念着「" + clipMem(lastPos, 26) + "」" : "") + (lastPos && lastNeg ? "，也记着「" : (lastNeg ? "记着「" : "")) + (lastNeg ? clipMem(lastNeg, 26) + "」" : "") + "。");
+    if (mem.length) {
+      var qp = [];
+      if (lastPos) qp.push("念着「" + clipMem(lastPos, 26) + "」");
+      if (lastNeg) qp.push("记着「" + clipMem(lastNeg, 26) + "」");
+      if (qp.length) s.push("他一共记得你 " + mem.length + " 件事：" + qp.join("，也") + "。");
+      else s.push("他一共记得你 " + mem.length + " 件事，都是公事上的往来，谈不上恩，也谈不上怨。");
+    }
     else s.push("你和他之间尚未共过什么大事，印象还停在场面上的点头之交。");
     var band;
     if (like >= 35 && trust >= 55) band = "打心底认你这个人，背后愿意替你说句公道话。";
