@@ -45661,11 +45661,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.49.0";
+var GAME_VERSION="0.50.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.50.0",date:"2026-12-20",name:"文本体检：老同志交接不再露出占位符，全量文案过十二道闸",
+   lead:"把玩家能看到的事件与故事文案整本过了一遍：该换成人名职务的地方有没有漏换、同一句话有没有在不同事件里一字不差地重复、标点与时代词有没有走样。查出并修掉了几处，剩下的都立成了可复跑的检查，往后每批改动都先过这一道。",
+   groups:[
+    {kind:"fix",items:[
+      "老同志退休交接的事件里，正文原本会出现一段没替换掉的占位字样；现在扉页、免职通知与档案里落的是这位老同志真实的职务名。",
+      "解除制裁与工程竣工两类新闻里，各有一句整句与另一条新闻完全相同的表述，已分别改写为贴合具体场景的说法。",
+      "作风建设两起事件用了同一句选项副注，第二处改写，不再重复。"
+    ]}
+   ]},
   {v:"0.49.0",date:"2026-12-20",name:"回声四则：迟来的平反、多年后的重逢、没兑现的旧诺、一封普通人的来信",
    lead:"四种故事各自跨年生长：老案复查有了结论，一年后还会有人把布包送到你手上；说好再聚的那顿饭，两年后成行，或者只剩一张讣告；笔记本里翻出的旧诺，到期会回来问一次，托人带话之后还有一场迟到的践诺；一封写在作业本背面的来信，会带着第二封信和多年后的村史室一起回来。处理方式不同，回来的句子和去的地方也不同。",
    groups:[
@@ -77490,7 +77499,7 @@ var FENG_EVENTS=[
    fx:{integrity:[4,6],audit:[2,4],popularity:[2,4],petition:[-3,-1]},runKey:"feng_red.a",feng:[["waste",-10]]},
   {t:"只说自己不知道，牌子交给办公室核",d:"核到什么程度由旁人定",
    fx:{trust:[1,2],audit:[3,5],sentiment:[2,5],integrity:[-2,1]},runKey:"feng_red.b",feng:[["waste",6]]},
-  {t:"按立下的那条章程办，婚丧那一档自己先报",d:"手上先要有那条章程",
+  {t:"按立下的那条章程办，婚丧那一档自己先报",d:"自己先报，别人才无话可说",
    gate:{rule:"style"},fx:{integrity:[3,5],popularity:[1,3],peers:[-3,-1]},runKey:"feng_red.c",feng:[["waste",-12]]}]}
 ];
 EVENTS=EVENTS.concat(FENG_EVENTS);
@@ -98091,7 +98100,7 @@ var HX_GD = (function () {
     bind: function (c, it) {
       var n = (typeof findNpc === "function") ? findNpc(it.npcId) : null;
       if (!n) return null;
-      return { NPC_ID: n.id, NAME: n.name, TITLE: n.title || "干部", ROLE: "老同志", NPC_AGE: n.age || 60, PLACE: n.place || n.home || "原籍" };
+      return { NPC_ID: n.id, NAME: n.name, TITLE: n.title || "干部", ROLE: "老同志", NPC_AGE: n.age || 60, TERM: n.title || "原职", PLACE: n.place || n.home || "原籍" };
     },
     text: "{NAME}的办公室清空了。书柜最上层留着几本翻毛了边的旧笔记本，扉页写着“{TERM}”——那一年他刚到任。\n组织上免去他{TERM}职务的通知已下发，新来的还没宣布。钥匙交到行政处时，他多问了一句：“院里那台旧打印机，还能修吗？”\n他回{PLACE}养老。临走前在楼道里碰见你，说：“以后开会，少说两句漂亮话，多下去走走。”",
     choices: [
@@ -103041,7 +103050,7 @@ var HX_GD = (function () {
       }
       if (c.sanctionBy && c.rel > 35 && !c.sanction) {
         c.sanctionBy = false;
-        W({ title: co.name + "宣布解除对东澜的经济制裁", sub: "双边关系回升至 " + Math.round(c.rel) + "，经贸往来逐步恢复", body: [co.name + "宣布解除此前对东澜实施的经济制裁，相关出口与投资限制同步取消。", "两国商界对此表示欢迎，预计双边贸易将在两年内恢复到制裁前水平。"], importance: 2, place: co.capital, related: { country: co.id }, month: 1 + Math.floor(r() * 12), facts: [{ k: "双边关系", v: Math.round(c.rel) }], kind: "lift" });
+        W({ title: co.name + "宣布解除对东澜的经济制裁", sub: "双边关系回升至 " + Math.round(c.rel) + "，经贸往来逐步恢复", body: [co.name + "宣布解除此前对东澜实施的经济制裁，相关出口与投资限制同步取消。", "商界人士称，被冻结的结算渠道有望重新打通，但订单回流还要看接下来几个季度的实际走势。"], importance: 2, place: co.capital, related: { country: co.id }, month: 1 + Math.floor(r() * 12), facts: [{ k: "双边关系", v: Math.round(c.rel) }], kind: "lift" });
       }
       /* —— 对东澜关系回归 —— */
       var tone = (c.bloc && I.orgs[c.bloc] && typeof I.orgs[c.bloc].tone === "number") ? I.orgs[c.bloc].tone : 0;
@@ -106764,7 +106773,7 @@ var HX_GD = (function () {
       result: {
         head: "后续结果", text: p.name + "已交付投运，进入运营期。项目能否兑现预期效益，取决于后续运维与周边配套；相关支出将列入地方财政常年账目。",
         facts: [{ k: "项目", v: p.name }, { k: "工期", v: months + " 个月" }, { k: "地点", v: place }],
-        news: { cat: "local", title: p.name + "正式竣工投运", sub: "历时 " + months + " 个月，项目转入运营期", body: [p.name + "今日在" + place + "举行竣工仪式并正式交付投运。", (p.desc || "该工程为当地重点建设项目。") + "建设期间带动了周边用工与采购。", "主管部门表示，项目投运后的运维支出将纳入地方财政常年预算，实际效益需数年观察。"], outlet: "dfrb", importance: 2, img: "ev-completion", ticker: true, facts: [{ k: "项目", v: p.name }, { k: "工期", v: months + " 个月" }] }
+        news: { cat: "local", title: p.name + "正式竣工投运", sub: "历时 " + months + " 个月，项目转入运营期", body: [p.name + "今日在" + place + "举行竣工仪式并正式交付投运。", (p.desc || "该工程为当地重点建设项目。") + "建设期间带动了周边用工与采购。", "财政部门已按年度安排运维经费，项目效益如何，要看随后几个完整年度的运行数据。"], outlet: "dfrb", importance: 2, img: "ev-completion", ticker: true, facts: [{ k: "项目", v: p.name }, { k: "工期", v: months + " 个月" }] }
       }
     };
     return start(G, base);
