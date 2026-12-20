@@ -10361,11 +10361,16 @@ function ceremonyHtml(head){
       return '<div class="cer-kv"><b>'+esc(x[0])+'</b><span>'+esc(String(x[1]||"—"))+'</span></div>';}).join("")
     +sign+'</div><div class="cer-p">'+esc(c.lead)+'</div>'
     +((function(){
-      /* 任前谈话记录（0.40.0）：只认刚为这次晋升落档的那一份，对不上新职的不画按钮 */
+      /* 任前谈话记录（0.40.0）与晋升通知（0.41.0）：只认刚为这次晋升落档的那一份，对不上新职的不画按钮 */
       if(c.fell)return "";
+      var out="";
       var tk=(G&&Array.isArray(G.talkDocs))?G.talkDocs[G.talkDocs.length-1]:null;
-      if(!tk||tk.kind!=="pre"||tk.toTitle!==titleOf(G.rank))return "";
-      return '<div class="btn-row" style="margin-top:6px;"><button class="mini-btn" onclick="openTalkDoc(\'__last\')">任前谈话记录</button></div>';
+      if(tk&&tk.kind==="pre"&&tk.toTitle===titleOf(G.rank))
+        out+='<button class="mini-btn" onclick="openTalkDoc(\'__last\')">任前谈话记录</button>';
+      var ap=(G&&Array.isArray(G.aptDocs))?G.aptDocs[G.aptDocs.length-1]:null;
+      if(ap&&ap.kind==="promote"&&ap.toPost===titleOf(G.rank))
+        out+='<button class="mini-btn" onclick="openAptDoc(\'__last\')">晋升通知</button>';
+      return out?('<div class="btn-row" style="margin-top:6px;gap:8px;">'+out+'</div>'):"";
     })())+'</div>';
   /* 阶段三：权力变化（新增 / 失去 / 新行动格 / 新可接触人物 / 新可见信息 / 新风险） */
   function list(v,empty){return (v&&v.length)?('<ul class="cer-ul">'+v.map(function(x){
@@ -32591,6 +32596,8 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
     dutyDocs:[],
     /* 领导谈话记录（0.40.0）：任前谈话、诫勉谈话、提醒谈话各落一份 */
     talkDocs:[],
+    /* 任免通知（0.41.0）：任职通知、调任通知、晋升通知各落一份 */
+    aptDocs:[],
     energy:66, energyBonus:energyBonus, monthHeavy:0,
     stats:st, local:null, hidden:baseHidden(),
     npc:{}, world:null, facts:[], fired:[], log:[], history:[],
@@ -34355,6 +34362,8 @@ function flatTransfer(){
     msg="交流到另一个同级辖区任职，仍任"+titleOf(G.rank)+"，但手里的家底得重新攒。";
   }
   /* 换个地方，等于把地方态势打回基准：旧政绩带不走，旧包袱也不带走 */
+  /* 调任通知（0.41.0）要写原单位，换辖区前先记下 */
+  var aptFromPost=titleOf(G.rank),aptFromPlace=placeOf(G.rank),aptTenure=G.tenure||0;
   try{leaveDocArchive({kind:"flat",toTitle:titleOf(G.rank)});}catch(eLv){}
   var bl=baseLocal();
   Object.keys(bl).forEach(function(k){
@@ -34368,6 +34377,7 @@ function flatTransfer(){
     if(_fmv)msg+="（任职地变更为"+_fmv+"）";
   }
   try{G.postSnap=postSnapTake();}catch(eLv){G.postSnap=null;}
+  try{if(typeof aptDocArchive==="function")aptDocArchive({kind:"transfer",fromRank:G.rank,toRank:G.rank,fromPost:aptFromPost,fromPlace:aptFromPlace,tenure:aptTenure});}catch(eAp){}
   pushLog("平调交流：换一个环境","");
   toast("组织安排平调交流");
   enqueueTip("平调交流",msg+"\n\n平调不是处分，但也不是进步。同一级别上换过两次岗位还是不动，组织对你的判断基本就定了。",false);
@@ -34417,10 +34427,13 @@ function stallTick(d){
 function doDemote(){
   if(G.rank<=0)return;
   var old=G.rank;
+  /* 任职通知（0.41.0）：降职另行任职也要发一纸通知，原职原单位先记下 */
+  var aptFromPost=titleOf(G.rank),aptFromPlace=placeOf(G.rank),aptTenure=G.tenure||0;
   try{leaveDocArchive({kind:"demote",toTitle:ROLES[G.rank-1]?ROLES[G.rank-1].title:""});}catch(eLv){}
   G.rank--;G.tenure=0;
   G.prevRank=old;
   try{G.postSnap=postSnapTake();}catch(eLv){G.postSnap=null;}
+  try{if(typeof aptDocArchive==="function")aptDocArchive({kind:"assign",fromRank:old,toRank:G.rank,fromPost:aptFromPost,fromPlace:aptFromPlace,tenure:aptTenure});}catch(eAp){}
   pushLog("降级：改任"+ROLES[G.rank].title,"bad");
   toast("年度考核不称职，被降级使用");
   enqueueTip("降级使用",
@@ -34488,6 +34501,8 @@ function promote(d){
   var oldDept=(typeof curDeptKey==="function")?curDeptKey():null;
   /* 离开旧职之前，先让组织把这一段写成离任评价（0.38.0）。
      这一页读的全是此刻还挂在旧职务上的真状态；职级一改就再也凑不出来。 */
+  /* 任免通知（0.41.0）要写清"原任什么、新任什么"，改职级之前先把原职原单位记下 */
+  var oldTitleApt=titleOf(G.rank),oldPlaceApt=placeOf(G.rank),oldTenureApt=G.tenure||0;
   try{leaveDocArchive({kind:"promote",toTitle:titleOf(target)});}catch(eLv){}
   /* 到任前先谈话（0.40.0）：任前谈话记录在这一刻落档，读的是离开旧职、尚未改职级时的状态 */
   try{if(typeof talkDocArchive==="function")talkDocArchive({kind:"pre",targetRank:target,toTitle:titleOf(target)});}catch(eTk){}
@@ -34564,6 +34579,8 @@ function promote(d){
   }
   /* 新岗位从这一刻起算家底（0.38.0）：下一段的离任评价拿它当"任期前" */
   try{G.postSnap=postSnapTake();}catch(eLv){G.postSnap=null;}
+  /* 晋升通知（0.41.0）：新职新单位都已落定，这时发文才对得上 */
+  try{if(typeof aptDocArchive==="function")aptDocArchive({kind:"promote",fromRank:oldRank,fromPost:oldTitleApt,fromPlace:oldPlaceApt,tenure:oldTenureApt,toRank:G.rank});}catch(eAp){}
   /* 结识：升到正科（镇长）前后，与那位同岁的同期干部有了交集 */
   if(G.rank===2&&!G.flags.metVillain){
     G.flags.metVillain=true;
@@ -44753,6 +44770,8 @@ var SAVE_DEFAULTS={
   dutyDocs:[],
   /* 领导谈话记录（0.40.0）：按次存，最多 24 份；旧档没有就是还没谈过，补空表 */
   talkDocs:[],
+  /* 任免通知（0.41.0）：按次存，最多 24 份；旧档没有就是还没发过通知，补空表 */
+  aptDocs:[],
   prevRank:0, energy:66, conn:0, growth:false, skill:null,
   autoResting:false, ceremonyCount:0,
   /* 结局与到龄退休（V9）：结局选择、标记与留任/退出口径，旧档没有等于尚未走到结局页。 */
@@ -45543,11 +45562,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.40.0";
+var GAME_VERSION="0.41.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.41.0",date:"2026-12-20",name:"任免通知：晋升、调任、任职三种红头通知随换岗落档",
+   lead:"职务一变，组织部的红头文件跟着到。提拔有《晋升通知》：写清原任什么、新任什么，点出在上一岗位任职几年、上年度考核多少分什么等次、符合晋升条件，请按时到任履职；平调交流有《调任通知》：写明因工作需要，注明此次为同级交流调整、原岗位工作按程序移交，按时到新岗位报到；降职有《任职通知》：经研究决定改任新职、免去原职，按组织安排办理交接。三种通知的发文机关随新任层级走（县委组织部 / 市委组织部 / 省委组织部 / 中央组织部），文号「组任〔年〕第 N 号」按年度顺序排，表头八格列出姓名、性别、出生年份、发文日期、原任职务与原单位、新任职务与新单位；同一输入重放逐字一致。任命仪式第二段与近况栏都能直接翻看，落档最多保留 24 份，旧存档自动补空表。",
+   groups:[
+    {kind:"new",items:[
+      "新增《任免通知》三种：晋升通知（提拔）、调任通知（平调交流）、任职通知（降职改任），均读真实职务、单位、任职年限与上年度考核成文。",
+      "通知整页沿用红头文书版式：发文机关红头、文号「组任〔年〕第 N 号」、标题「关于某某同志晋升职务 / 调任 / 任职的通知」、八格信息栏（姓名、性别、出生年份、发文日期、原任职务、原任职单位、新任职务、新任职单位）、正文（依据段、任免段、晋升条件 / 同级交流说明、交接要求）、主送机关、落款与组织部印章。",
+      "提拔时在职务落定后落档晋升通知（原职原单位取改职级之前、新职新单位取落定之后）；平调交流落档调任通知（原单位取换辖区之前）；降职落档任职通知；文号按年度内份数递增、同类续号不撞号。",
+      "任命仪式第二段新增「晋升通知」入口；近况栏新增任免通知最近一份回看链接；档案内可上一份 / 下一份前后翻，按次落档最多保留 24 份。"
+    ]},
+    {kind:"fix",items:[
+      "旧存档缺任免通知档案时自动补空表，回看不报错、近况栏不画链接。"
+    ]}
+   ]},
   {v:"0.40.0",date:"2026-12-20",name:"领导谈话记录：任前、诫勉、提醒三种谈话都留档",
    lead:"组织找你谈话，不再只是一句弹窗。提拔到任前有《任前谈话记录》：谈话人取你的直接领导，开场点明拟任职务与单位，先回顾上一岗考核分与办件台账，再交代新岗位分管口与主责方向、廉洁风险与规矩，本人表态落在新职与最弱一项上。年度考核定为「基本称职」或「不称职」（含念在历年优秀予以诫勉、暂不调职的）时有《诫勉谈话记录》：写清考核等次与分数，点出最弱两项、未销号隐患以及纪律、审计风险，限期 3 个月逐项整改书面报组织部，本人态度随廉洁状态变。考核称职以上但隐患、纪律风险、审计风险或曝光热度抬头时有《提醒谈话记录》：逐条指出苗头与短板，说明提醒不是不信任。三种记录都读真实状态成文，同一输入重放逐字一致；确认年报时按次落档（最多 24 份），任命仪式第二段、年报弹窗与近况栏都能直接翻看，档案内可前后翻，旧存档自动补空表。",
    groups:[
@@ -53860,6 +53892,8 @@ function modalHtml(){
   if(typeof _dutyDoc!=="undefined"&&_dutyDoc)return dutyDocHtml(_dutyDoc);
   /* 领导谈话记录（0.40.0）：年报、任命仪式或近况栏打开，关闭回到原屏 */
   if(typeof _talkDoc!=="undefined"&&_talkDoc)return talkDocHtml(_talkDoc);
+  /* 任免通知（0.41.0）：任命仪式或近况栏打开，关闭回到原屏 */
+  if(typeof _aptDoc!=="undefined"&&_aptDoc)return aptDocHtml(_aptDoc);
   if(!G.queue.length){
     /* ★ 批次 4：行动预览卡不占事件队列 —— 它是"看"，不是"遭遇"。
        走队列会把随机事件序列顶掉（前面"关口不占队列"的同一课）。 */
@@ -77630,7 +77664,8 @@ function trSideHtml(){
   var lv=(G.leaveDocs&&Array.isArray(G.leaveDocs))?G.leaveDocs:[];
   var dy=(G.dutyDocs&&Array.isArray(G.dutyDocs))?G.dutyDocs:[];
   var tk=(G.talkDocs&&Array.isArray(G.talkDocs))?G.talkDocs:[];
-  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length&&!dy.length&&!tk.length)return "";
+  var ap=(G.aptDocs&&Array.isArray(G.aptDocs))?G.aptDocs:[];
+  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length&&!dy.length&&!tk.length&&!ap.length)return "";
   var rows='<div class="energy-wrap" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);">'
     +'<span style="font-size:11.5px;color:var(--ink-3);letter-spacing:1px;">近三年</span>'+mechChipHtml("recent3");
   rows+=t.cards.length
@@ -77657,6 +77692,12 @@ function trSideHtml(){
     rows+='<div class="delta-note" style="margin-top:6px;">'
       +'<a href="javascript:void(0)" onclick="openTalkDoc('+JSON.stringify(lastTk.id)+')" '
       +'style="color:var(--seal);">谈话记录 · '+esc(lastTk.date)+' '+esc(lastTk.kindName)+'</a></div>';
+  }
+  if(ap.length){
+    var lastAp=ap[ap.length-1];
+    rows+='<div class="delta-note" style="margin-top:6px;">'
+      +'<a href="javascript:void(0)" onclick="openAptDoc('+JSON.stringify(lastAp.id)+')" '
+      +'style="color:var(--seal);">任免通知 · '+esc(lastAp.date)+' '+esc(lastAp.kindName)+'（'+esc(lastAp.toPost)+'）</a></div>';
   }
   if(md.length){
     var lastMd=md[md.length-1];
@@ -79172,6 +79213,172 @@ function talkDocStep(delta){
   var H=window.HX=window.HX||{};
   H.talkdoc={docFor:talkDocFor,html:talkDocHtml,archive:talkDocArchive,open:openTalkDoc,close:closeTalkDoc,step:talkDocStep,
     get:function(){return _talkDoc;}};
+})();
+
+/* ============================================================
+   叁拾壹 —— 任免通知（0.41.0）
+   ------------------------------------------------------------
+   提拔发晋升通知、平调发调任通知、降职另行任职发任职通知。
+   发文机关随新任层级，主送与版记写全；原任、新任、任职
+   年限与上年度考核都从真实状态里取，同一输入重放逐字一致，
+   不含函数可存档；随换岗自动落档 G.aptDocs（最多 24 份）。
+   ============================================================ */
+var APTDOC_MAX=24;
+var APT_KIND_NAME={assign:"任职通知",transfer:"调任通知",promote:"晋升通知"};
+var APT_TITLE_SUF={assign:"任职",transfer:"调任",promote:"晋升职务"};
+function aptOrgOf(rank){
+  var t=(ROLES[rank]||ROLES[0]).tier;
+  if(t==="state"||t==="nation")return "中央组织部";
+  var j=(typeof jurisNow==="function")?jurisNow():WORLD;
+  if(t==="prov")return (j.prov||"省")+"委组织部";
+  if(t==="city")return (j.city||"市")+"委组织部";
+  return (j.county||"县")+"委组织部";
+}
+function aptLastAppr(){
+  var h=(G&&Array.isArray(G.apprHist))?G.apprHist:[];
+  if(h.length){
+    var x=h[h.length-1];
+    return {appr:x.a,rating:x.r||"",year:x.y};
+  }
+  try{
+    var a=computeAppraisal();
+    return {appr:Math.round(a),rating:(typeof ratingOf==="function"?ratingOf(a):""),year:null};
+  }catch(e){return {appr:null,rating:"",year:null};}
+}
+function aptDocFor(opts){
+  opts=opts||{};
+  var kind=opts.kind||"assign";
+  if(!APT_KIND_NAME[kind])kind="assign";
+  var ay=absYear(), mo=G.month||1, date=ay+"年"+mo+"月";
+  var fromRank=(typeof opts.fromRank==="number")?opts.fromRank:G.rank;
+  var toRank=(typeof opts.toRank==="number")?opts.toRank:G.rank;
+  var fromPost=opts.fromPost||(fromRank===toRank?titleOf(toRank):titleOf(fromRank));
+  var fromPlace=opts.fromPlace||(typeof placeOf==="function"?placeOf(fromRank):"");
+  var toPost=opts.toPost||titleOf(toRank);
+  var toPlace=opts.toPlace||placeOf(toRank);
+  var name=G.pcName||"该同志";
+  var birth=ay-(G.age||30);
+  var tenure=(typeof opts.tenure==="number")?opts.tenure:(G.tenure||0);
+  var la=aptLastAppr();
+  var appr=(typeof opts.appr==="number")?opts.appr:la.appr;
+  var rating=opts.rating||la.rating||"";
+  var seq=Math.max(1,Math.round(fin(opts.seq,1)));
+  var yseq=Math.max(1,Math.round(fin(opts.yearSeq,seq)));
+  var org=aptOrgOf(toRank);
+  var body=[];
+  if(kind==="promote"){
+    body.push({t:"basis",s:"根据年度考核结果和干部考察情况，经研究决定："});
+    body.push({t:"appoint",s:name+" 同志任 "+toPost+"（"+toPlace+"）；免去其 "+fromPost+"（"+fromPlace+"）职务。"});
+    if(appr!==null&&appr!==undefined&&appr!==""){
+      body.push({t:"basis2",s:"该同志在"+fromPost+"任上"+(tenure>0?("任职 "+tenure+" 年"):"任职不足一年")+"，上年度考核 "+appr+" 分"+(rating?("（"+rating+"）"):"")+"，符合晋升条件。"});
+    }
+    body.push({t:"req",s:"请按有关规定办理工作交接手续，于接到通知后按时到任履职。"});
+  }else if(kind==="transfer"){
+    body.push({t:"basis",s:"因工作需要，经研究决定："});
+    body.push({t:"appoint",s:name+" 同志任 "+toPost+"（"+toPlace+"）；免去其 "+fromPost+"（"+fromPlace+"）职务。"});
+    body.push({t:"note",s:"此次为同级交流调整，原岗位工作请按程序移交。"});
+    body.push({t:"req",s:"请按有关规定办理工作交接手续，按时到新岗位报到。"});
+  }else{
+    body.push({t:"basis",s:"经研究决定："});
+    body.push({t:"appoint",s:name+" 同志任 "+toPost+"（"+toPlace+"）；免去其 "+fromPost+"（"+fromPlace+"）职务。"});
+    body.push({t:"req",s:"请按组织安排办理工作交接，到新岗位履职。"});
+  }
+  return {
+    id:"apt"+ay+"-"+kind+(seq>1?("-"+seq):""),
+    ay:ay, y:G.year, m:mo, date:date, kind:kind, kindName:APT_KIND_NAME[kind],
+    title:"关于"+name+"同志"+APT_TITLE_SUF[kind]+"的通知",
+    org:org, no:"组任〔"+ay+"〕第 "+yseq+" 号",
+    name:name, gender:G.gender||"", birth:birth,
+    fromRank:fromRank, toRank:toRank, fromPost:fromPost, fromPlace:fromPlace,
+    toPost:toPost, toPlace:toPlace, tenure:tenure,
+    appr:(appr===undefined?null:appr), rating:rating,
+    body:body,
+    to:"主送："+(toPlace||"有关单位"),
+    sign:{org:org, date:date, stamp:"组织部"}
+  };
+}
+function aptDocArchive(opts){
+  if(!G||G.ended)return null;
+  opts=opts||{};
+  if(!Array.isArray(G.aptDocs))G.aptDocs=[];
+  var ay=absYear(), yseq=0, seq=0, k=opts.kind||"assign";
+  G.aptDocs.forEach(function(x){
+    if(!x)return;
+    if(x.ay===ay){
+      yseq++;
+      if(x.kind===k)seq++;
+    }
+  });
+  var o={};
+  Object.keys(opts).forEach(function(key){o[key]=opts[key];});
+  o.kind=k; o.seq=seq+1; o.yearSeq=yseq+1;
+  var d=aptDocFor(o);
+  G.aptDocs.push(d);
+  while(G.aptDocs.length>APTDOC_MAX)G.aptDocs.shift();
+  return d;
+}
+function aptDocHtml(doc){
+  if(!doc)return "";
+  var list=(G&&Array.isArray(G.aptDocs))?G.aptDocs:[];
+  var idx=-1;list.forEach(function(x,i){if(x&&x.id===doc.id)idx=i;});
+  var nav=(idx>=0&&list.length>1)
+    ?('<button class="icon-btn" onclick="aptDocStep(-1)">上一份</button><button class="icon-btn" onclick="aptDocStep(1)">下一份</button>')
+    :"";
+  var cells=lvdCell("姓　　名",doc.name||"（未填）")
+    +lvdCell("性　　别",doc.gender)
+    +lvdCell("出生年份",doc.birth+" 年")
+    +lvdCell("发文日期",doc.date)
+    +lvdCell("原任职务",doc.fromPost)
+    +lvdCell("原任职单位",doc.fromPlace)
+    +lvdCell("新任职务",doc.toPost)
+    +lvdCell("新任职单位",doc.toPlace);
+  var body=(doc.body||[]).map(function(p){
+    if(p.t==="basis")return '<div class="lvd-note" style="margin:10px 0 4px;color:var(--ink-2);font-size:12.5px;line-height:1.9;">'+esc(p.s)+'</div>';
+    if(p.t==="appoint")return '<div class="lvd-li" style="font-size:13px;font-weight:600;color:var(--ink);line-height:1.95;margin:4px 0;">'+esc(p.s)+'</div>';
+    if(p.t==="basis2")return '<div class="lvd-li">'+esc(p.s)+'</div>';
+    if(p.t==="note")return '<div class="lvd-note" style="margin:4px 0;">'+esc(p.s)+'</div>';
+    return '<div class="lvd-li">'+esc(p.s)+'</div>';
+  }).join("");
+  return '<div class="overlay"><div class="modal lvd-modal">'
+    +'<div class="card-h"><h2>任免通知</h2><span class="right" style="display:flex;gap:6px;align-items:center;">'+nav
+    +'<button class="icon-btn" onclick="closeAptDoc()">关闭</button></span></div>'
+    +'<div class="card-b"><div class="lvdoc"><div class="lvd-paper">'
+    +'<div class="lvd-red">'+esc(doc.org)+'</div>'
+    +'<div class="lvd-no">'+esc(doc.no)+'</div>'
+    +'<div class="lvd-title">'+esc(doc.title)+'</div>'
+    +'<div class="lvd-grid">'+cells+'</div>'
+    +body
+    +'<div class="lvd-note" style="margin-top:10px;">'+esc(doc.to)+'</div>'
+    +'<div class="lvd-sign">'+esc(doc.sign.org)+'　'+esc(doc.sign.date)
+    +'<span class="lvd-stamp">'+esc(doc.sign.stamp)+'</span></div>'
+    +'</div></div></div></div></div>';
+}
+var _aptDoc=null;
+function openAptDoc(id){
+  var list=(G&&Array.isArray(G.aptDocs))?G.aptDocs:[];
+  var d=null;
+  if(id!==undefined&&id!==null&&id!=="__last"){
+    list.some(function(x){if(x&&x.id===id){d=x;return true;}return false;});
+  }
+  if(!d&&list.length)d=list[list.length-1];
+  if(!d)return false;
+  _aptDoc=d;render();return true;
+}
+function closeAptDoc(){_aptDoc=null;render();}
+function aptDocStep(delta){
+  if(!_aptDoc)return;
+  var list=(G&&Array.isArray(G.aptDocs))?G.aptDocs:[];
+  var i=-1;list.forEach(function(x,ix){if(x&&x.id===_aptDoc.id)i=ix;});
+  if(i<0){toast("这一份还没落档");return;}
+  var j=i+delta;
+  if(j<0){toast("已经是最早一份了");return;}
+  if(j>=list.length){toast("已经是最新一份了");return;}
+  _aptDoc=list[j];render();
+}
+(function(){
+  var H=window.HX=window.HX||{};
+  H.appointdoc={docFor:aptDocFor,html:aptDocHtml,archive:aptDocArchive,open:openAptDoc,close:closeAptDoc,step:aptDocStep,
+    get:function(){return _aptDoc;}};
 })();
 
 </script>

@@ -296,9 +296,47 @@
 - 谈话触发只在「提拔」与「年度考核」两处；平调交流、降职、日常提醒没有自动生成谈话。
 - 同一年同类谈话重复时 id 按 `-2`、`-3` 序号排；近况栏只给最近一次回看链接，更多需在记录里用「上一次/下一次」翻看（与考核登记表 / 会议纪要 / 离任评价 / 述职报告同口径）。
 
+## 0.41.0 任免通知（仕途与工作文本）
+
+### 原状
+
+指令② §5 列举的「任职通知 / 调任通知 / 晋升通知」此前完全缺失：提拔、平调、降职只弹提示与落离任评价，没有任何一份组织部红头文书；文种口径（晋升条件 / 同级交流 / 经研究决定改任）无处体现。
+
+### 本批改造
+
+1. 常量与取数：`APTDOC_MAX=24`；`APT_KIND_NAME={assign:"任职通知",transfer:"调任通知",promote:"晋升通知"}`；`APT_TITLE_SUF={assign:"任职",transfer:"调任",promote:"晋升职务"}`；`aptOrgOf(rank)`（发文机关随层级，地名取 `jurisNow()`，如「海平县委组织部」「岭山区委组织部」）；`aptLastAppr()`（上年度考核取 `G.apprHist` 末条 `{a,r,y}`，无记录则 `computeAppraisal()`+`ratingOf()`）。
+2. `aptDocFor(opts)` 三种通知纯数据成文（无函数、同输入重放逐字一致，id `apt+年度+-+kind[+-seq]`，文号「组任〔年〕第 N 号」，标题「关于某某同志 + 晋升职务/调任/任职 + 的通知」）：
+   - **晋升通知**（promote）：4 段——依据「根据年度考核结果和干部考察情况，经研究决定：」；「某某 同志任 新职（新单位）；免去其 原职（原单位）职务。」；「该同志在原职任上任职 N 年（不足一年则写「任职不足一年」），上年度考核 X 分（等次），符合晋升条件。」；「请按有关规定办理工作交接手续，于接到通知后按时到任履职。」
+   - **调任通知**（transfer）：4 段——「因工作需要，经研究决定：」；任免段；「此次为同级交流调整，原岗位工作请按程序移交。」；「请按有关规定办理工作交接手续，按时到新岗位报到。」
+   - **任职通知**（assign，降职改任）：3 段——「经研究决定：」；任免段；「请按组织安排办理工作交接，到新岗位履职。」
+   - 表头：`ay/y/m/date`、`name/gender/birth=ay-age`、`fromRank/toRank/fromPost/fromPlace/toPost/toPlace/tenure`、`appr/rating`、`org/no/title`、`to`（主送：新单位）、`sign{org,date,stamp:"组织部"}`。
+3. 落档：`aptDocArchive(opts)` 按当年份数自动续号（`组任〔年〕第 N 号`，同类按 `-seq` 续 id 防撞号）后落 `G.aptDocs`（上限 24，返回落档文档）；G 字面量与 `SAVE_DEFAULTS` 注册 `aptDocs:[]`，旧档 `backfillSave` 自动补空表。
+4. 触发接线：
+   - `promote()`：改职级之前记 `oldTitleApt/oldPlaceApt/oldTenureApt`，新职新单位与 `postSnap` 落定后调 `aptDocArchive({kind:"promote",...})`；
+   - `flatTransfer()`：换辖区前记 `aptFromPost/aptFromPlace/aptTenure`，换后调 `aptDocArchive({kind:"transfer",fromRank:toRank:G.rank,...})`；
+   - `doDemote()`：改职级前记原职原单位，改后调 `aptDocArchive({kind:"assign",fromRank:old,toRank:G.rank,...})`。
+5. 界面：`aptDocHtml(doc)` 红头文书整页（复用 `.lvd-*` 版式：红头机关、文号、居中标题、两列八格信息栏：姓名/性别/出生年份/发文日期/原任职务/原任职单位/新任职务/新任职单位、正文（依据段作说明行、任免段加粗正文行、其余条款行）、主送机关、落款机关+日期+组织部圆形印章、上一份/下一份/关闭）；`openAptDoc(id)`（`'__last'` 或 fallback 最近一份 / 精确 id，找不到返回 false）/`closeAptDoc`/`aptDocStep(±1)`；`HX.appointdoc` 导出。
+6. 入口：`modalHtml` 顶层加 `_aptDoc`；`ceremonyHtml` 第二段仅在刚为这次晋升落档（最近一份 `kind==="promote"` 且 `toPost===titleOf(G.rank)`）时出「晋升通知」按钮（`openAptDoc('__last')`）；`trSideHtml` 近况栏加「任免通知 · 日期 类别（新任职务）」回看链接（无记录不画、不抛错）。
+
+### 验证
+
+- `_dev/probe-appointdoc.mjs`（新，正式）15 项 **ALL OK**：
+  - DOC：开局台账（`aptDocs` 空表、职级职务地名可读）；晋升通知表头（id `apt2001-promote`、文号「组任〔2001〕第 2 号」、标题、发文机关随层级、主送、落款印章）；正文四段（依据 / 任新职免原职 / 任职 4 年上年度 78 分称职符合晋升条件 / 交接按时到任；重放逐字一致无函数）；调任通知（「因工作需要」、注明同级交流、按时到新岗位报到、不夹晋升口径）；任职通知（文号第 5 号、经研究决定、3 段、不夹同级交流或晋升条件）。
+  - ARCH：提拔（副区长→区长，改职级后落档，原职/年限/考核对得上，与重放逐字一致，任命队列头带仪式）；平调交流落调任通知（原单位=换辖区前、新单位=换后、年限带入、文号第 1 号）；降职落任职通知（原职区长→副区长、文号接续第 2 号不撞号）；沙箱真实提拔（晋升通知随换岗落档，新任职务/年限/正文/编号对得上且无函数）；旧档缺 `aptDocs` 补空表、无记录回看返回 false、近况栏不画链接不抛错。
+  - UI：任命仪式第二段「晋升通知」入口无溢出；任免通知整页（红头+文号+标题、8 格信息栏、3 条款+2 说明行、免去其/交接/符合晋升条件/姓名/主送/组织部齐全、无溢出）；落款与印章在位且在纸张范围内；关闭任免通知仍停在任命仪式上；390 窄屏整页完整无溢出；近况栏回看链接无脏字；零报错。
+- 截图复核：`_dev/shots/aptdoc-desk.png`、`aptdoc-bottom.png`、`aptdoc-390.png`（gitignore）。
+- 回归：`probe-talkdoc` ALL OK、`probe-apprdoc` ALL OK、`probe-meetdoc` ALL OK、`probe-leavedoc` ALL OK、`probe-dutydoc` ALL OK、`probe-migrate` 6/6、`probe-newsrc` ALL OK、`probe-npclife` ALL OK、`probe-uiflow` ALL OK、`probe-v9text` ALL OK、`probe-longrun` 22/22。
+
+### 未做 / 边界（如实）
+
+- 只在提拔 / 平调 / 降职三处发通知；开局初任、职务不变的其他岗位调整（如仅换分管口）不发通知；平调副职跨辖区遇 `jurisNow` 未覆盖的层级时原/新单位以 `placeOf` 实值为准。
+- 晋升通知里的上年度考核取 `G.apprHist` 末条，开局无考核记录则沿用 `computeAppraisal()` 当年推算值，不编造不存在的年份。
+- 文号「组任〔年〕第 N 号」按年度内已落档份数确定性递增，不模拟与外部文号的全局总序号。
+- 印章为固定「组织部」字样，不随发文机关细分到组织部内设科室。
+- 近况栏只给最近一份回看链接，更多需在通知页里用「上一份/下一份」翻看（与考核登记表 / 会议纪要 / 离任评价 / 述职报告 / 谈话记录同口径）。
+
 ## 待办（指令② 余项）
 
-- 正式文书文种（通报/请示/批复/函/任免/纪要等）与文书往来闭环。
-- 部门报告 / 工作总结 / 调查材料。
+- 正式文书文种往来闭环（通报/请示/批复/函等）与部门报告 / 工作总结 / 调查材料。
 - 四类故事方向（迟来的平反 / 多年后的重逢 / 无法兑现的承诺 / 一个普通人的来信）与跨年故事链审计补强。
 - 事件文学质量、动态文本随状态同步、多国文风、文本-玩法闭环、UI 文本呈现、反模板与 13 项 QA 清单逐项核。
