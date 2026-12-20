@@ -40177,7 +40177,7 @@ function livingTickYear(){
   var out=[];
   G.world.npcs.forEach(function(p){
     if(!p.alive)return;
-    p.age++;
+    var _ayL=absYear(); if(p._agedY!==_ayL){p.age++;p._agedY=_ayL;}
     /* 有成长线的人先按自己的阶梯走，再谈随机的病与落马 */
     if(p.amb)ambitionTick(p,out);
     if(p.close)return;
@@ -44518,6 +44518,7 @@ function migrateSaveData(){
   /* 五·D 那一层的两栏（这个人归进哪一格、按什么归的）也在这里补：
      旧档没有这两栏等于还没归过，当场按今天档案上那一格归一次，不动任何数值。 */
   migrateVoiceKinds();
+  if(typeof HX!=="undefined"&&HX.npcLife&&HX.npcLife.syncAll){try{HX.npcLife.syncAll(G);}catch(e){}}
   /* 分裂出去的派系定义存在档里（G.hxFacSplits），FACTIONS 只是运行期表：
      读档当场挂回去，不然那几位 NPC 的归属会读成"务实派"。 */
   if(typeof hxFacRestore==="function"){try{hxFacRestore();}catch(e){}}
@@ -45031,11 +45032,27 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.29.1";
+var GAME_VERSION="0.30.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.30.0",date:"2026-12-20",name:"人物履历 v2：从出生写到现在",
+   lead:"人物档案里的「一生履历」重做了底层生成逻辑。开局前几十年的前史按出生年、学历、层级与年龄推出：出生、求学、参加工作、逐级任职，最后落到现职；现职任命年写回任职记录，不再出现「两千年前出生、两千年参加工作」的怪事。升迁、退休、审查、去世照旧当场追加，年龄每年只长一岁；旧档读入时自动补齐。",
+   groups:[
+    {kind:"new",items:[
+      "每位干部的一生履历从出生写起：出生年按年龄反推，求学于适龄之年，参加工作不早于学历完成，随后沿基层到高层的阶梯逐级任职，任命年份与年龄门槛匹配，直到现在的职务。",
+      "现职任命年回写到任职记录（相对年口径不变），履历栏与「一生履历」两处年份从此一致。",
+      "升迁、到龄退休、接受组织审查、去世各只记一次，不再年年重复；条数上限提到四十条，出生与求学、参加工作三条永不被挤掉。",
+      "档案摘要改为动态年龄：卒年与享年、今年几岁按当前年份现算。"
+    ]},
+    {kind:"fix",items:[
+      "修复同一人每年长两岁的重复加龄，改为每年只长一岁。",
+      "修复履历截断时把出生那条砍掉的问题。",
+      "固定人物被重新设定年龄后，履历按新年龄自动重建，不再出现生年与岁数对不上。",
+      "人物档案顶部的任职记录年份不再露出负数或零，统一显示公历年份。"
+    ]}
+   ]},
   {v:"0.29.1",date:"2026-12-20",name:"政治屏重排：时代政策与派系格局",
    lead:"这一版动两张治理大盘：时代政策与派系格局。政策屏把本届领导集体、施政纲领和七维走势提到封面，施政目标、政策清单、政策详情与区域执行地图收进主栏，时代主题、风险与中期评估做了旁栏，预算与历届档案压到页底；派系屏顶上加了一条五派力量条，五张派系卡按占比排序，联盟角力与动态纪要收进右栏。所有查看、参与、点省、切届次的动作一个没变。",
    groups:[
@@ -49285,7 +49302,7 @@ function npcTrackHtml(n){
   if(terms.length<2&&!n.fixed&&!n.villain&&!n.close)return "";
   var rows=terms.map(function(t,i){
     return '<div class="trk-row'+(i===terms.length-1?" last":"")+'">'
-      +'<span class="trk-y">'+(absYearOf(t.y||1))+'</span>'
+      +'<span class="trk-y">'+(absYearOf(t.y==null?1:t.y))+'</span>'
       +'<span class="trk-t">'+esc(t.title)+'</span></div>';
   }).join("");
   var cmp="";
@@ -77805,7 +77822,7 @@ function debugCheckTrendLayer(){
       return i === 0 || t.title !== n.terms[i - 1].title;
     });
     var rows = terms.map(function (t, i) {
-      var y = call(window.absYearOf, t.y || 1);
+      var y = call(window.absYearOf, t.y == null ? 1 : t.y);
       return '<div class="trk-row' + (i === terms.length - 1 ? " last" : "") + '">'
         + '<span class="trk-y">' + esc(y) + '</span>'
         + '<span class="trk-t">' + esc(t.title) + '</span></div>';
@@ -93830,7 +93847,7 @@ var HX_GD = (function () {
   function personStoryHtml(n) {
     var s = ensure(), mem = s.mem[n.id] || [];
     var rel = (typeof getRel === "function") ? getRel(n.id) : null;
-    var terms = (n.terms || []).slice(-4).map(function (t) { return (t.y || "") + " " + (t.title || ""); }).join("；");
+    var terms = (n.terms || []).slice(-4).map(function (t) { var yy = t.y == null ? 1 : t.y; var ay = (typeof absYearOf === "function") ? absYearOf(yy) : (((G && G.startYear) || 2000) + yy - 1); return ay + "年 " + (t.title || ""); }).join("；");
     var health = (n.health != null) ? (n.health <= 30 ? "身子已不大撑得住" : (n.health <= 55 ? "常年带病，精神尚可" : "康健")) : "";
     var status = n.alive === false ? "已故" : (n.status === "retire" ? "已退休" : (n.status === "removed" ? "已去职" : "在职"));
     var lines = [];
@@ -93922,7 +93939,8 @@ var HX_GD = (function () {
       if (!n || n.close !== true) return;
       if (n.alive === false) return;
       if (!n._v9age) n._v9age = 1;
-      n.age = (+n.age || 45) + 1;
+      var _ayC = absYear();
+      if (n._agedY !== _ayC) { n.age = (+n.age || 45) + 1; n._agedY = _ayC; }
       if (n.age >= 50 && n.health == null) n.health = 70;
       if (n.health != null && n.age >= 50) n.health = clamp(n.health - (rnd(n.id + ":health:" + cur)() < 0.3 ? 1 : 0), 0, 100);
       if (n.status === "active" && n.age >= 63) retCands.push(n);
@@ -96067,17 +96085,24 @@ var HX_GD = (function () {
 
 </script>
 <script data-build="story/npc_life.js">
-/* V9 一般 NPC 全人生史：为每个干部保留一份由真实字段推导并随事件追加的简洁生年档案
-   （出生—求学—入职—历任—健康转差—审查—退休—去世），不额外消耗世界生成的 RNG，
-   不改既有字段；沿存档以紧凑数组保存，并在人物档案与纪念场景中展示。 */
+/* V9 一般 NPC 全人生史 v2：为每个干部保留一份由真实字段推导、随事件追加的完整生年档案
+   （出生—求学—入职—逐级任职—现职—健康转差—审查—退休—去世）。
+   与 v1 的区别：开局前几十年的前史按出生年/学历/层级/年龄推出，现职的真实任命年写回 terms[0].y；
+   不消耗世界生成的 RNG（只用 id 哈希），不改既有数值字段；存档以紧凑数组保存，旧档读档即补齐。 */
 (function (root) {
   "use strict";
   var HX = root.HX = root.HX || {};
   var CODE = { born: "生", school: "学", work: "工", post: "任", sick: "病", probe: "查", retire: "退", dead: "逝", gone: "去" };
+  var LIFE_V = 2, CAP = 40;
 
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
   function absYear(G) { return ((G && G.startYear) || 2000) + (((G && G.year) || 1) - 1); }
   function curG() { return root.G; }
+  function h32(s) {
+    var h = 2166136261 >>> 0; s = String(s || "");
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
 
   function schoolYears(edu) {
     edu = String(edu || "");
@@ -96086,11 +96111,36 @@ var HX_GD = (function () {
     if (/中专|高中|职高/.test(edu)) return 19;
     return 18;
   }
-  function firstTermYear(G, n) {
-    var t = (n.terms && n.terms[0]) || null;
-    var sy = (G && G.startYear) || 2000;
-    if (t && t.y) return sy + (t.y - 1);
-    return (n.life && n.life.b ? n.life.b + schoolYears(n.edu) : sy);
+
+  /* 层级阶梯：从基层起步，逐级向上；现职另记在 terms 上，不混进阶梯 */
+  var LADDER = {
+    county: [["县直机关科员", 22], ["副科长", 27], ["科室负责人", 31], ["乡镇党委副书记", 35], ["县局副局长", 39], ["县局局长", 43], ["县政府办主任", 46], ["副县长", 49]],
+    city: [["县直机关科员", 22], ["乡镇副镇长", 28], ["乡镇党委书记", 32], ["县政府办主任", 36], ["县局局长", 40], ["县委副书记", 44], ["市局副局长", 47], ["市政府副秘书长", 50], ["副市长", 52]],
+    prov: [["县直机关科员", 22], ["乡镇党委书记", 30], ["县长", 35], ["县委书记", 39], ["副市长", 43], ["市长", 47], ["市委书记", 51], ["副省长", 54], ["省委常委", 56]],
+    nation: [["县直机关科员", 22], ["县委书记", 33], ["市长", 40], ["市委书记", 45], ["副省长", 50], ["省长", 53], ["省委书记", 56], ["国务委员", 59]],
+    state: [["县直机关科员", 22], ["县委书记", 33], ["市长", 40], ["市委书记", 45], ["副省长", 50], ["省长", 53], ["省委书记", 56], ["国务委员", 59], ["中央部委部长", 61], ["中央政治局委员", 63]]
+  };
+  var LADDER_EDU = [["中学教师", 23], ["教研组长", 30], ["年级主任", 35], ["教导主任", 40], ["副校长", 45], ["校长", 49], ["教育部门负责人", 52]];
+  var LADDER_BIZ = [["技术员", 23], ["班组长", 28], ["部门经理", 33], ["分公司负责人", 38], ["副总经理", 43], ["总经理", 47], ["董事长", 51]];
+  var LADDER_OTHER = [["基层职员", 22], ["业务骨干", 28], ["科室负责人", 33], ["部门副职", 38], ["部门正职", 43], ["分管负责人", 47]];
+
+  function ladderFor(n) {
+    var t = String((n && n.title) || "");
+    if (n && n.close) {
+      if (/教授|老师|教师|校长|教研|院长/.test(t) || /教师|教育/.test(String(n.bg || ""))) return LADDER_EDU;
+      if (/董事长|总经理|老板|经理|董事|公司|厂|商/.test(t)) return LADDER_BIZ;
+      return (n.tier && LADDER[n.tier]) ? LADDER[n.tier] : LADDER_OTHER;
+    }
+    return LADDER[n.tier] || LADDER.county;
+  }
+  function seniorCap(n, age) {
+    var l = ladderFor(n).length - 1;
+    var t = String((n && n.title) || "");
+    var head = /总书记|主席|总理|委员长|议长|书记|省长|市长|县长|区长|镇长|部长|主任|局长|厅长|院长|校长|经理|老板|董事|总编/.test(t);
+    if (age >= 58) return l;
+    if (age >= 47) return Math.min(l, 6);
+    if (age >= 37) return Math.min(l, head ? 4 : 3);
+    return Math.min(l, head ? 2 : 1);
   }
 
   function pushStage(n, y, code, txt) {
@@ -96101,32 +96151,15 @@ var HX_GD = (function () {
       if (arr[i][0] === y && arr[i][1] === code && (txt === undefined || arr[i][2] === txt)) return;
     }
     arr.push([y, code, txt === undefined ? "" : String(txt).slice(0, 24), 1]);
-    if (arr.length > 26) arr.splice(0, arr.length - 26);
-  }
-
-  function ensure(n, G) {
-    if (!n) return null;
-    G = G || curG();
-    if (!n.life || n.life.v !== 1) {
-      var now = absYear(G);
-      var birth = now - (n.age || 45) + 1;
-      n.life = { v: 1, b: birth, s: [] };
-      pushStage(n, birth, "born", (n.home || n.place || "乡里"));
-      pushStage(n, birth + schoolYears(n.edu), "school", (n.edu || "求学"));
-      var terms = n.terms || [];
-      if (!terms.length) {
-        pushStage(n, Math.min(now, birth + schoolYears(n.edu) + 1), "work", (n.title || "干部"));
-      } else {
-        terms.forEach(function (t, i) {
-          if (!t) return;
-          var y = Math.min(now, ((G && G.startYear) || 2000) + ((t.y || 1) - 1));
-          if (i === 0) pushStage(n, y, "work", (t.title || n.title || "干部"));
-          else pushStage(n, y, "post", t.title || "");
-        });
+    arr.sort(function (a, b) { return a[0] - b[0]; });
+    /* 只砍最近的旧动态节点，出生那一条（最新的起点）永远保留 */
+    if (arr.length > CAP) {
+      for (var k = 1; k < arr.length && arr.length > CAP; ) {
+        if (arr[k][1] !== "born" && arr[k][1] !== "school" && arr[k][1] !== "work") arr.splice(k, 1);
+        else k++;
       }
+      while (arr.length > CAP) arr.splice(1, 1);
     }
-    syncState(n, G);
-    return n.life;
   }
 
   function lastCode(n, code) {
@@ -96134,6 +96167,8 @@ var HX_GD = (function () {
     for (var i = arr.length - 1; i >= 0; i--) if (arr[i][1] === code) return arr[i];
     return null;
   }
+
+  /* 状态类节点：一次性结局只记一次；病/查保留年距节流 */
   function syncState(n, G) {
     if (!n || !n.life) return;
     G = G || curG();
@@ -96146,9 +96181,85 @@ var HX_GD = (function () {
       var lp = lastCode(n, "probe");
       if (!lp || now - lp[0] >= 2) pushStage(n, now, "probe", "接受组织审查");
     }
-    if (n.status === "removed") pushStage(n, now, "gone", "被免职");
-    if (n.status === "retire" && n.alive !== false) pushStage(n, now, "retire", "到龄退休");
-    if (n.alive === false) pushStage(n, now, "dead", "去世");
+    if (n.status === "removed" && !lastCode(n, "gone")) pushStage(n, now, "gone", "被免职");
+    if (n.status === "retire" && n.alive !== false && !lastCode(n, "retire")) pushStage(n, now, "retire", "到龄退休");
+    if (n.alive === false && !lastCode(n, "dead")) pushStage(n, now, "dead", "去世");
+  }
+
+  function buildLife(n, G) {
+    var now = absYear(G), sy = (G && G.startYear) || 2000;
+    var age = Math.max(16, Math.round(+n.age || 45));
+    var birth = now - age;
+    var old = (n.life && n.life.s) ? n.life.s : null;
+    n.life = { v: LIFE_V, b: birth, s: [], w: 0, y0: 0 };
+    pushStage(n, birth, "born", (n.home || n.place || "乡里"));
+    var eduEnd = birth + schoolYears(n.edu);
+    if (eduEnd > now - 1) eduEnd = now - 1;
+    pushStage(n, eduEnd, "school", (n.edu || "求学"));
+
+    var hv = h32(String(n.id || n.name || "npc") + "|life2");
+    var work = eduEnd + (hv % 3);
+    if (work > now - 17) work = Math.max(eduEnd, now - 17);
+    var lad = ladderFor(n);
+    var cap = seniorCap(n, age);
+    var senior = /总书记|主席|总理|委员长|议长|省长|省委书记|市长|市委书记|部长|主任|局长|厅长/.test(String(n.title || ""));
+    var ap = now - (1 + ((hv >>> 3) % (senior ? 7 : 4)));
+    if (ap < work + 2) ap = Math.min(now, work + 2);
+    if (ap > now) ap = now;
+    var span = ap - work;
+    pushStage(n, work, "work", lad[0][0]);
+    var prevY = work;
+    for (var k = 1; k <= cap; k++) {
+      var floorY = birth + lad[k][1];
+      var step = 2 + ((hv >>> (k + 4)) % 3);
+      var yk = Math.max(prevY + step, floorY);
+      if (yk >= ap - 1 || yk > now - 1) break;
+      pushStage(n, yk, "post", lad[k][0]);
+      prevY = yk;
+    }
+
+    var terms = n.terms || [];
+    if (terms.length) {
+      var t0 = terms[0] || {};
+      if (t0.y === 1 || t0.y === undefined || t0.y === null) {
+        var yrel = ap - sy + 1;
+        if (yrel === 0) yrel = -1;
+        t0.y = yrel;
+        terms[0] = t0;
+      }
+      pushStage(n, ap, "post", t0.title || n.title || "干部");
+      for (var ti = 1; ti < terms.length; ti++) {
+        var tt = terms[ti]; if (!tt) continue;
+        var ty = Math.min(now, sy + ((tt.y || 1) - 1));
+        pushStage(n, ty, "post", tt.title || "");
+      }
+    } else {
+      pushStage(n, ap, "post", n.title || "干部");
+    }
+    n.life.w = work; n.life.y0 = ap;
+
+    if (old && old.length) {
+      for (var oi = 0; oi < old.length; oi++) {
+        var st = old[oi];
+        if (st && (st[1] === "sick" || st[1] === "probe" || st[1] === "retire" || st[1] === "dead" || st[1] === "gone")) pushStage(n, st[0], st[1], st[2]);
+      }
+    }
+  }
+
+  function ensure(n, G) {
+    if (!n) return null;
+    G = G || curG();
+    if (!n.life || n.life.v !== LIFE_V) buildLife(n, G);
+    else if (n.age != null && Math.abs(ageOf(n, G) - n.age) > 1) buildLife(n, G);
+    syncState(n, G);
+    return n.life;
+  }
+
+  function ageOf(n, G) {
+    if (!n) return 0;
+    G = G || curG();
+    if (n.life && n.life.b) return Math.max(0, absYear(G) - n.life.b);
+    return Math.round(+n.age || 0);
   }
 
   function syncAll(G) {
@@ -96161,10 +96272,10 @@ var HX_GD = (function () {
 
   function stageText(n, st) {
     var y = st[0], k = st[1], t = st[2] || "";
-    if (k === "born") return y + "年，" + (t ? "生于" + t : "出生");
-    if (k === "school") return y + "年，" + (t || "求学") + "（学历）";
+    if (k === "born") return y + "年，在" + (t || "此地") + "出生";
+    if (k === "school") return y + "年，" + (t || "求学") + "毕业";
     if (k === "work") return y + "年，参加工作，任" + t;
-    if (k === "post") return y + "年，任" + t;
+    if (k === "post") return y + "年，" + (t || "任职");
     if (k === "sick") return y + "年，" + t;
     if (k === "probe") return y + "年，" + t;
     if (k === "retire") return y + "年，" + t;
@@ -96184,12 +96295,12 @@ var HX_GD = (function () {
   }
   function summary(n, G) {
     var arr = stages(n, G);
-    var age = n && n.age != null ? n.age : null;
+    var age = ageOf(n, G);
     var dy = deadYear(n);
     var dead = n.alive === false || !!dy;
     var status = dead ? "已故" : (n.status === "retire" ? "退休" : (n.status === "active" ? "在职" : "去职"));
     return (n.home || n.place || "未详") + "人，" + (n.life.b || "") + "年生，"
-      + (dead ? ("卒于 " + (dy || absYear(G)) + " 年" + (age != null ? "，享年 " + age + " 岁" : "")) : (age != null ? ("今年 " + age + " 岁") : "")) + "，" + status
+      + (dead ? ("卒于 " + (dy || absYear(G)) + " 年，享年 " + age + " 岁") : ("今年 " + age + " 岁")) + "，" + status
       + "。曾任" + ((n.terms || []).slice(-2).map(function (t) { return t.title || ""; }).filter(Boolean).join("、") || n.title || "干部")
       + "；履历 " + arr.length + " 条。";
   }
@@ -96197,7 +96308,7 @@ var HX_GD = (function () {
   function dossierHtml(n, G) {
     try {
       ensure(n, G);
-      var arr = stages(n, G).slice(-14);
+      var arr = stages(n, G).slice(-16);
       if (!arr.length) return "";
       return '<div class="v9-pm-sec v9-life"><h4>一生履历</h4>'
         + '<p class="v9-pm-bg">' + esc(summary(n, G)) + '</p>'
@@ -96243,7 +96354,8 @@ var HX_GD = (function () {
       pushStage(p, absYear(curG()), "dead", "去世");
     });
     wrapGlobal("startInvestigation", function (res, args) {
-      var p = args[0]; if (!p || !p.life) return;
+      var p = args[0]; if (!p) return;
+      ensure(p, curG());
       pushStage(p, absYear(curG()), "probe", "接受组织审查");
     });
     wrapGlobal("livingTickYear", function () { try { syncAll(curG()); } catch (e) {} });
@@ -96252,7 +96364,7 @@ var HX_GD = (function () {
   }
 
   var API = {
-    v: 1, ensure: ensure, syncAll: syncAll, stages: stages, summary: summary,
+    v: LIFE_V, ensure: ensure, syncAll: syncAll, stages: stages, summary: summary, ageOf: ageOf,
     dossierHtml: dossierHtml, pushStage: pushStage, install: install, deadYear: deadYear,
     selfTest: function (G) {
       G = G || curG();
@@ -96261,6 +96373,7 @@ var HX_GD = (function () {
       npcs.slice(0, 300).forEach(function (n) {
         var l = ensure(n, G);
         if (!l || !l.b || !l.s || l.s.length < 2) { bad.push(n.id); return; }
+        if (l.v === LIFE_V && n.age != null && Math.abs(ageOf(n, G) - n.age) > 1) { bad.push(n.id + ":age"); return; }
         withLife++;
       });
       return { ok: bad.length === 0, checked: Math.min(300, npcs.length), withLife: withLife, bad: bad.slice(0, 5) };
@@ -96269,7 +96382,6 @@ var HX_GD = (function () {
   HX.npcLife = API;
   try { install(); } catch (e) {}
 })(typeof window !== "undefined" ? window : this);
-
 </script>
 <script data-build="story/dossier.js">
 /* V9 人物完整档案：在既有 NPC 真实字段（trait/persona/faction/focus/bottom/
