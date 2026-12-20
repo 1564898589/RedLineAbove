@@ -91,3 +91,13 @@ ch1 青年背影站在县委旧楼前 · ch2 雨后乡间土路与自行车 · c
 - 场景库登记：`src/data/scenes.js` 末尾自动登记 `intl-cap-<id>`（`source:"svg"`），场景库共 193 条；`src/ui/scenes.js` 按 `source:"svg"` 走矢量输出，并自动插入「国名／简称／首都 → 首都图」配图规则。
 - 验证：`_dev/probe-intl.mjs` 美术段 4/4；`_dev/probe-v9assets.mjs`「svg scenes render as inline data URI」。
 - 后续可选：其余没有实景的省域／事件场景也可用同一套矢量办法补齐；各国首领肖像是下一块缺口。
+
+## 包 5 · 程序生成矢量资产：结局专属画面（0.23.0「结局画面」，不占图片额度）
+
+- 生成器：`src/world/ending_art.js`（`HX.endArt`），零依赖、零外链、零请求，运行时生成内联 SVG；`endingHtml()` 顶部经 `HX.endArt.html(G.ended, G)` 接入。
+- 画面族 8 个、覆盖 25 种结局：`peak` 权力巅峰（supreme/head/peak/charter_king）、`fall` 红线之后（fall/purge/retire_invest/martyr）、`retire` 退场（retire/step_back/step_down/flatline/sidelined/sideline_top/demote/recluse）、`reform` 改革（reformer/legacy/whistle）、`develop` 上行（top/sea）、`people` 人民立场（people/revere）、`death` 燃尽（death）、`family` 家庭（family）。
+- 规格：`viewBox 0 0 1200 400`（3:1），带 `width/height` 属性与 `aria-label="结局画面：族名"`；页面上宽 100%、`aspect-ratio:1200/400`，桌面约 678×226、390px 下 364×121；容器 `.eart` 带圆角与 `contain:paint`。
+- 变化：天际线高低、星点、雨丝、落叶、飞鸟按（结局键 + 存档 seed + 年份）确定性生成——同档同结局一致，不同局不同；未登记结局键回落 `retire` 族。
+- 画面题注：`结局画面 · 族名` + `原创矢量场景 · 随本局历程生成`。
+- 验证：`_dev/probe-endart.mjs`（正式探针）9/9——25 结局全部有画面、8 族互不相同、确定性、种子变化、未知键兜底、桌面与 390px 渲染无横向溢出、无控制台异常；截图复核 `fall / peak / retire / people` 四族可辨。
+- 缺口：仍为矢量场景而非手绘／AI 插画；世界地图背景、剧情插画等其它美术缺口未动（见 `_dev/TECHNICAL_DEBT.md` TD-23-1）。
