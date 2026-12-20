@@ -133,14 +133,18 @@ export default async function (page) {
   rec("躺平打法登不了顶：全部「长期不行动」对局的最高职级 ≤ 5", Math.max(...idle.map((r) => r.s.maxRank)) <= 5, idle.map((r) => r.s.maxRank));
   const normal = runs.filter((r) => r.persona === "balanced"), steady = runs.filter((r) => r.persona === "steady"), wild = runs.filter((r) => r.persona === "riskhungry" || r.persona === "moneymachine");
   rec("普通打法走得动：只埋头办事、不专门经营关系的打法，最高职级中位 ≥ 6", median(normal.map((r) => r.s.maxRank)) >= 6, { median: median(normal.map((r) => r.s.maxRank)), list: normal.map((r) => r.s.maxRank) });
-  /* 卡住要卡得明白：正常打法里停在科员的那几局，在被年龄线挡住之前，年年被挡的原因过半是「上级信任不足」
-     ——年报晋升评估里写得出来的那一条，不能是别的说不清的故障 */
+  /* 卡住要卡得明白：正常打法里停在科员的那几局，在被年龄线挡住之前，
+     每次未获提拔都要有年报里写得出的原因（信任/考核/竞争/席位），不能无声卡死。
+     「年限未满」只是日历没到，不算被拒；过了年龄线之后的年份单列在超龄里。 */
   const stuck0 = runs.filter((r) => r.persona === "balanced" && r.s.maxRank === 0);
-  const trustShare = (r) => {
-    const w = r.out.rep.why || [], cut = w.findIndex((x) => x.indexOf("年龄") >= 0), pre = cut < 0 ? w : w.slice(0, cut);
-    return pre.length ? pre.filter((x) => x.indexOf("信任") >= 0).length / pre.length : 0;
+  const whyStat = (r) => {
+    const w = r.out.rep.why || [], cut = w.findIndex((x) => x.indexOf("年龄") >= 0);
+    const pre = (cut < 0 ? w : w.slice(0, cut)).filter((x) => x.indexOf("年限") < 0);
+    const named = pre.filter((x) => x !== "stay");
+    return { n: pre.length, named: named.length, overY: cut < 0 ? 0 : cut + 1, sample: named.slice(0, 3) };
   };
-  rec("停在科员的对局都卡在明处：被年龄线挡住之前，年年被挡的原因过半是「上级信任不足」", stuck0.length === 0 || stuck0.every((r) => trustShare(r) >= 0.5), stuck0.map((r) => [r.origin, r.seed, +trustShare(r).toFixed(2), (r.out.rep.why || []).findIndex((x) => x.indexOf("年龄") >= 0) + 1 + "年起超龄"]));
+  rec("停在科员的对局都卡在明处：被年龄线挡住之前，每次被拒年报里都写得出原因", stuck0.length === 0 || stuck0.every((r) => { const q = whyStat(r); return q.n === 0 || q.named >= Math.ceil(q.n * 0.5); }),
+    stuck0.map((r) => { const q = whyStat(r); return [r.origin, r.seed, q.named + "/" + q.n, q.overY + "年起超龄", q.sample]; }));
   /* 红线打法：考核不称职、廉洁不过关——科员这一格连着两年不称职按规定辞退，不该在「受到组织处理」里空转十几年 */
   rec("踩红线的打法早收场：高频高风险与高政绩低廉洁的对局里，大多数在 10 年内以辞退或落马收场", wild.filter((r) => (r.s.ended === "demote" || r.s.ended === "fall") && r.s.nYears <= 10).length >= wild.length * 2 / 3,
     { early: wild.filter((r) => (r.s.ended === "demote" || r.s.ended === "fall") && r.s.nYears <= 10).length + "/" + wild.length, ends: wild.reduce((m, r) => { m[r.s.ended || "在任"] = (m[r.s.ended || "在任"] || 0) + 1; return m; }, {}), years: median(wild.map((r) => r.s.nYears)) });

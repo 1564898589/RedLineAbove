@@ -27693,6 +27693,26 @@ var _simPersona=SIM_PERSONAS.balanced;
 function simPersona(){return _simPersona;}
 
 /* 本月该做的一个动作；返回 false 表示这个月可以收尾了 */
+/* 批办件（HX.admin）：模拟里的人跟真人走同一条公开入口——请示、承办、督办、据实反馈，
+   每步占一个时段。模拟台原先不接手，逾期每件都扣上级信任，勤恳打法也被拖死在科员。 */
+function simAdminDrive(){
+  try{
+    if(!(window.HX&&HX.admin&&HX.admin.act&&HX.admin.ensure))return false;
+    var p=simPersona();
+    if(p&&p.alwaysRest)return false;
+    if(fin(G.energy,0)<12)return false;
+    var A=HX.admin.ensure(G);
+    var list=(A&&A.issues||[]).filter(function(it){return it&&it.stage!=="closed";});
+    if(!list.length)return false;
+    list.sort(function(a,b){return (a.due||0)-(b.due||0);});
+    var it=list[0],ok=false;
+    if(it.stage==="new")ok=HX.admin.act(it.no,"pet",1);
+    else if(it.stage==="inst")ok=HX.admin.act(it.no,"run",1);
+    else if(it.stage==="run")ok=HX.admin.act(it.no,"sup",fin(G.energy,0)>=24?0:1);
+    else if(it.stage==="fb")ok=HX.admin.act(it.no,"fb",0);
+    return !!ok;
+  }catch(e){return false;}
+}
 function simStepAction(){
   var p=simPersona();
   var av=(typeof getAvailableActions==="function")?getAvailableActions():null;
@@ -27947,6 +27967,7 @@ function simRunYears(years,opt){
         if(_ew&&_ew.renew){renewTerm();}
       }
       if(G.sched.cur>=12){advanceMonth();}
+      else if(simAdminDrive()){advanceSlot();}
       else if(!simStepAction()){advanceSlot();}   /* 这个时段无事可做：直接交出去 */
       if(G.sched.cur>=12&&!G.queue.length&&!G.pendingBudget)advanceMonth();
     }
