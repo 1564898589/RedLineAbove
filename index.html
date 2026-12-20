@@ -4977,6 +4977,23 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
 @media (max-width:760px){
   .dsr-title{font-size:15px;letter-spacing:1px;}
 }
+.tkd-modal{max-width:760px;}
+.tkd-modal .card-b{max-height:80vh;overflow-y:auto;}
+.tkd-top{text-align:center;padding-bottom:8px;border-bottom:2px solid var(--navy);}
+.tkd-kicker{font-size:10.5px;letter-spacing:1.5px;color:var(--ink-3);}
+.tkd-title{font-size:17px;font-weight:700;letter-spacing:2px;color:var(--ink);margin:5px 0 2px;line-height:1.5;}
+.tkd-sub{font-size:11.5px;color:var(--ink-3);line-height:1.6;}
+.tkd-body{margin-top:6px;}
+.tkd-line{font-size:12.5px;line-height:1.85;color:var(--ink-2);margin:6px 0;padding-left:2px;}
+.tkd-line b{color:var(--ink);font-weight:600;margin-right:2px;}
+.tkd-me{padding-left:14px;border-left:2px solid var(--line);}
+.tkd-signs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:16px;padding-top:10px;border-top:1px dashed var(--line);}
+.tkd-sl{font-size:11px;color:var(--ink-3);}
+.tkd-sl b{display:block;margin-top:3px;font-size:12.5px;color:var(--ink);font-weight:600;}
+@media (max-width:760px){
+  .tkd-title{font-size:15px;letter-spacing:1px;}
+  .tkd-signs{grid-template-columns:1fr;}
+}
 
 @media (prefers-reduced-motion:reduce){
   .nb, .icon-btn, .tb-chip, .nav-toggle, .act, .btn, .card{transition:none !important;}
@@ -10342,7 +10359,14 @@ function ceremonyHtml(head){
       +'<span class="cer-src">'+esc(rec.src)+'</span></div>'
     +(c.lines||kv).map(function(x){
       return '<div class="cer-kv"><b>'+esc(x[0])+'</b><span>'+esc(String(x[1]||"—"))+'</span></div>';}).join("")
-    +sign+'</div><div class="cer-p">'+esc(c.lead)+'</div></div>';
+    +sign+'</div><div class="cer-p">'+esc(c.lead)+'</div>'
+    +((function(){
+      /* 任前谈话记录（0.40.0）：只认刚为这次晋升落档的那一份，对不上新职的不画按钮 */
+      if(c.fell)return "";
+      var tk=(G&&Array.isArray(G.talkDocs))?G.talkDocs[G.talkDocs.length-1]:null;
+      if(!tk||tk.kind!=="pre"||tk.toTitle!==titleOf(G.rank))return "";
+      return '<div class="btn-row" style="margin-top:6px;"><button class="mini-btn" onclick="openTalkDoc(\'__last\')">任前谈话记录</button></div>';
+    })())+'</div>';
   /* 阶段三：权力变化（新增 / 失去 / 新行动格 / 新可接触人物 / 新可见信息 / 新风险） */
   function list(v,empty){return (v&&v.length)?('<ul class="cer-ul">'+v.map(function(x){
     return '<li>'+esc(x)+'</li>';}).join("")+'</ul>'):'<span class="cer-none">'+empty+'</span>';}
@@ -32565,6 +32589,8 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
     postSnap:null, leaveDocs:[],
     /* 年度述职报告（0.39.0）：随年报生成，确认年报按年度落一份 */
     dutyDocs:[],
+    /* 领导谈话记录（0.40.0）：任前谈话、诫勉谈话、提醒谈话各落一份 */
+    talkDocs:[],
     energy:66, energyBonus:energyBonus, monthHeavy:0,
     stats:st, local:null, hidden:baseHidden(),
     npc:{}, world:null, facts:[], fired:[], log:[], history:[],
@@ -33942,7 +33968,18 @@ function yearEnd(){
   /* 述职报告（0.39.0）：跟年报一起生成，确认年报时按年度落档 */
   var dutyDoc=null;
   try{if(typeof dutyDocFor==="function")dutyDoc=dutyDocFor({appr:appr,rating:decision.rating,decision:decision,apDoc:apDoc});}catch(eDy){}
-  G.queue.push({yearReport:true,reports:reports,appr:appr,decision:decision,apDoc:apDoc,dutyDoc:dutyDoc});
+  /* 领导谈话记录（0.40.0）：考核在基本称职及以下或风险抬头时，组织要找本人谈一次话 */
+  var talkDoc=null;
+  try{
+    if(typeof talkDocFor==="function"){
+      var sevN=((G.facts||[]).filter(function(f){return f&&f.kind==="severe";})).length;
+      if(decision.rating==="基本称职"||decision.rating==="不称职"||decision.meritSave)
+        talkDoc=talkDocFor({kind:"warn",appr:appr,rating:decision.rating});
+      else if(G.hidden.discipline>=45||G.hidden.audit>=45||sevN>=1||G.expose.heat>=50)
+        talkDoc=talkDocFor({kind:"remind",appr:appr,rating:decision.rating});
+    }
+  }catch(eTk){}
+  G.queue.push({yearReport:true,reports:reports,appr:appr,decision:decision,apDoc:apDoc,dutyDoc:dutyDoc,talkDoc:talkDoc});
   /* 定档放在年报入队**之后**：先看完这一年，组织上再给你归那一栏。
      所以这一格的影响从下一届考核起算 —— 评语是事后写的，不是事前许的愿。 */
   if(typeof playStyleTick==="function")playStyleTick();
@@ -33989,6 +34026,16 @@ function confirmYear(){
     if(!hasDy){
       G.dutyDocs.push(head.dutyDoc);
       while(G.dutyDocs.length>(typeof DUTYDOC_MAX==="number"?DUTYDOC_MAX:24))G.dutyDocs.shift();
+    }
+  }
+  /* 谈话记录落档（0.40.0）：一次一份 */
+  if(head.talkDoc){
+    if(!Array.isArray(G.talkDocs))G.talkDocs=[];
+    var hasTk=false;
+    G.talkDocs.forEach(function(x){if(x&&x.id===head.talkDoc.id)hasTk=true;});
+    if(!hasTk){
+      G.talkDocs.push(head.talkDoc);
+      while(G.talkDocs.length>(typeof TALKDOC_MAX==="number"?TALKDOC_MAX:24))G.talkDocs.shift();
     }
   }
   trRecord(head.appr,d.rating);
@@ -34442,6 +34489,8 @@ function promote(d){
   /* 离开旧职之前，先让组织把这一段写成离任评价（0.38.0）。
      这一页读的全是此刻还挂在旧职务上的真状态；职级一改就再也凑不出来。 */
   try{leaveDocArchive({kind:"promote",toTitle:titleOf(target)});}catch(eLv){}
+  /* 到任前先谈话（0.40.0）：任前谈话记录在这一刻落档，读的是离开旧职、尚未改职级时的状态 */
+  try{if(typeof talkDocArchive==="function")talkDocArchive({kind:"pre",targetRank:target,toTitle:titleOf(target)});}catch(eTk){}
   G.rank++;G.tenure=0;
   var role=ROLES[G.rank];
   /* 异地交流（0.18.21）：升任正职或跨入更高一层，人跟着位子走。
@@ -44702,6 +44751,8 @@ var SAVE_DEFAULTS={
   leaveDocs:[], postSnap:null,
   /* 述职报告（0.39.0）：一年一份，旧档没有就是还没交过，补空表 */
   dutyDocs:[],
+  /* 领导谈话记录（0.40.0）：按次存，最多 24 份；旧档没有就是还没谈过，补空表 */
+  talkDocs:[],
   prevRank:0, energy:66, conn:0, growth:false, skill:null,
   autoResting:false, ceremonyCount:0,
   /* 结局与到龄退休（V9）：结局选择、标记与留任/退出口径，旧档没有等于尚未走到结局页。 */
@@ -45492,11 +45543,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.39.0";
+var GAME_VERSION="0.40.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.40.0",date:"2026-12-20",name:"领导谈话记录：任前、诫勉、提醒三种谈话都留档",
+   lead:"组织找你谈话，不再只是一句弹窗。提拔到任前有《任前谈话记录》：谈话人取你的直接领导，开场点明拟任职务与单位，先回顾上一岗考核分与办件台账，再交代新岗位分管口与主责方向、廉洁风险与规矩，本人表态落在新职与最弱一项上。年度考核定为「基本称职」或「不称职」（含念在历年优秀予以诫勉、暂不调职的）时有《诫勉谈话记录》：写清考核等次与分数，点出最弱两项、未销号隐患以及纪律、审计风险，限期 3 个月逐项整改书面报组织部，本人态度随廉洁状态变。考核称职以上但隐患、纪律风险、审计风险或曝光热度抬头时有《提醒谈话记录》：逐条指出苗头与短板，说明提醒不是不信任。三种记录都读真实状态成文，同一输入重放逐字一致；确认年报时按次落档（最多 24 份），任命仪式第二段、年报弹窗与近况栏都能直接翻看，档案内可前后翻，旧存档自动补空表。",
+   groups:[
+    {kind:"new",items:[
+      "新增《领导谈话记录》三种：任前谈话（提拔到任前）、诫勉谈话（年度考核基本称职及以下或从轻发落）、提醒谈话（考核称职以上但隐患、纪律风险 ≥45、审计风险 ≥45 或曝光热度 ≥50 抬头），均由真实考核分、等次、台账、辖区指标、隐患与风险写成。",
+      "谈话记录表头含：存档机关（随层级换，如县委 / 市委 / 省委组织部、中央组织部）与存档联、谈话时间地点、谈话人（直接领导，无则机关负责同志）、记录人（办公室 / 组织口人员，无则办公室文秘）、谈话对象与现任职务单位、谈话类别（含考核分与等次）；正文为谈话人与本人的对白，末尾三方签字与落款日期。",
+      "提拔时在改职级之前落档任前谈话，任命仪式第二段出现「任前谈话记录」入口；年度考核触发谈话时年报出现「谈话记录 · 诫勉谈话 / 提醒谈话」入口；近况栏新增最近一次谈话回看链接；档案内可上一次 / 下一次前后翻。",
+      "确认年报时按次落档（最多保留 24 份），同一份记录重放逐字一致、不含函数；同一年同类重复谈话自动按序号编号。"
+    ]},
+    {kind:"fix",items:[
+      "旧存档缺谈话记录档案时自动补空表，回看不报错、近况栏不画链接。"
+    ]}
+   ]},
   {v:"0.39.0",date:"2026-12-20",name:"述职报告：本人第一人称的年终交账",
    lead:"到年底交账的不只是组织发的考核表，还有你自己写的那一份《述职报告》。报告随年报一起生成：表头写清呈报机关、述职人、职务单位、分管工作与任现职时间；「履职与工作进展」摆出年度考核与较上年的增幅、在班子里的排名与得分、经手批办件的台账、本辖区八项指标与档位，以及这一年的竣工通车投产验收与完工项目；「存在的主要问题」从重大心事、纪律审计风险、分管口最弱一项与考核表短板里取；「下一步工作安排」对最弱两项各有具体动作，隐患、在建项目与审计风险有人盯；「廉洁自律情况」与「接受评议情况」（参加人数、满意率、满意/基本满意/不满意票数与评议意见）如实成文，评议意见随考核等次变；落款为述职人本人与日期。确认年报后按年度落档，近况栏随时回看。",
    groups:[
@@ -53794,6 +53858,8 @@ function modalHtml(){
   if(typeof _leaveDoc!=="undefined"&&_leaveDoc)return leaveDocHtml(_leaveDoc);
   /* 述职报告（0.39.0）：年报或近况栏打开，关闭回到原屏 */
   if(typeof _dutyDoc!=="undefined"&&_dutyDoc)return dutyDocHtml(_dutyDoc);
+  /* 领导谈话记录（0.40.0）：年报、任命仪式或近况栏打开，关闭回到原屏 */
+  if(typeof _talkDoc!=="undefined"&&_talkDoc)return talkDocHtml(_talkDoc);
   if(!G.queue.length){
     /* ★ 批次 4：行动预览卡不占事件队列 —— 它是"看"，不是"遭遇"。
        走队列会把随机事件序列顶掉（前面"关口不占队列"的同一课）。 */
@@ -54011,6 +54077,7 @@ function yearReportHtml(head){
     +'<div class="scene-kicker">年度考核得分 '+head.appr+' · '+esc(d.rating)+'</div>'
     +(head.apDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openAppDoc('+JSON.stringify(head.apDoc.ay)+')">考核登记表 · 组织评语</button></div>'):"")
     +(head.dutyDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openDutyDoc(\'__live\')">述职报告 · 本人</button></div>'):"")
+    +(head.talkDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openTalkDoc(\'__live\')">谈话记录 · '+esc(head.talkDoc.kindName)+'</button></div>'):"")
     +rankLine+reports+outcome
     +promoAuditHtml(head)
     +placeScorecardHtml()
@@ -77562,7 +77629,8 @@ function trSideHtml(){
   var md=(G.meetDocs&&Array.isArray(G.meetDocs))?G.meetDocs:[];
   var lv=(G.leaveDocs&&Array.isArray(G.leaveDocs))?G.leaveDocs:[];
   var dy=(G.dutyDocs&&Array.isArray(G.dutyDocs))?G.dutyDocs:[];
-  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length&&!dy.length)return "";
+  var tk=(G.talkDocs&&Array.isArray(G.talkDocs))?G.talkDocs:[];
+  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length&&!dy.length&&!tk.length)return "";
   var rows='<div class="energy-wrap" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);">'
     +'<span style="font-size:11.5px;color:var(--ink-3);letter-spacing:1px;">近三年</span>'+mechChipHtml("recent3");
   rows+=t.cards.length
@@ -77583,6 +77651,12 @@ function trSideHtml(){
     rows+='<div class="delta-note" style="margin-top:6px;">'
       +'<a href="javascript:void(0)" onclick="openDutyDoc('+JSON.stringify(lastDy.ay)+')" '
       +'style="color:var(--seal);">述职报告 · '+esc(lastDy.ay)+'年度</a></div>';
+  }
+  if(tk.length){
+    var lastTk=tk[tk.length-1];
+    rows+='<div class="delta-note" style="margin-top:6px;">'
+      +'<a href="javascript:void(0)" onclick="openTalkDoc('+JSON.stringify(lastTk.id)+')" '
+      +'style="color:var(--seal);">谈话记录 · '+esc(lastTk.date)+' '+esc(lastTk.kindName)+'</a></div>';
   }
   if(md.length){
     var lastMd=md[md.length-1];
@@ -78879,6 +78953,225 @@ function dutyDocStep(delta){
   var H=window.HX=window.HX||{};
   H.dutydoc={docFor:dutyDocFor,html:dutyDocHtml,open:openDutyDoc,close:closeDutyDoc,step:dutyDocStep,
     poll:dutyPollOf,get:function(){return _dutyDoc;}};
+})();
+
+/* ============================================================
+   叁拾 —— 领导谈话记录（0.40.0）
+   ------------------------------------------------------------
+   谈话不是过场几句。提拔前的任前谈话、年度考核在基本称职
+   及以下的诫勉谈话、纪律审计风险抬头时的提醒谈话，都要落成
+   一份《谈话记录》：时间地点、谈话人、记录人、谈话对象、
+   谈了什么、本人怎么表态、双方签字。内容读的是此刻的真账，
+   同一份输入重放逐字一致。档案按次存进 G.talkDocs。
+   ============================================================ */
+var TALKDOC_MAX=24;
+var TALK_KIND_NAME={pre:"任前谈话",warn:"诫勉谈话",remind:"提醒谈话"};
+var TK_DIM_LABEL={economy:"经济活力",finance:"财政健康",debt:"债务压力",livelihood:"民生福祉",
+  environment:"生态环境",safety:"平安建设",petition:"信访压力",sentiment:"舆情温度"};
+var TK_DIM_NEG={debt:1,petition:1,sentiment:1};
+var TK_DIRT_IDS=["bribe","collusion","coverup","nepotism","kin_business","fake_docs","deletion","biz_promise"];
+function tkOrgOf(rank){
+  try{if(typeof apprOrgOf==="function")return apprOrgOf(rank===undefined?G.rank:rank);}catch(e){}
+  return "组织部";
+}
+function tkDimsSorted(){
+  var out=[];
+  Object.keys(TK_DIM_LABEL).forEach(function(k){
+    var v=fin(G.local&&G.local[k],50);
+    out.push({k:k,l:TK_DIM_LABEL[k],v:v,neg:!!TK_DIM_NEG[k],good:TK_DIM_NEG[k]?100-v:v});
+  });
+  out.sort(function(a,b){return a.good-b.good;});
+  return out;
+}
+function tkSevere(){
+  return ((G.facts||[]).filter(function(f){return f&&f.kind==="severe";})).map(function(f){return f.title||"未结事项";});
+}
+function tkDirt(){
+  return (G.facts||[]).filter(function(f){return f&&TK_DIRT_IDS.indexOf(f.id)>=0;});
+}
+function tkTallyLine(){
+  var t=(G.admin&&G.admin.tally)?G.admin.tally:null;
+  if(!t||!(t.opened>0))return "";
+  return "经手批办件 "+t.opened+" 件、办结 "+fin(t.closed,0)+" 件";
+}
+function tkPersonBoss(){
+  var b=(G.npc&&G.npc.boss)?G.npc.boss:null;
+  if(b&&b.name)return {name:b.name,role:b.role||"分管领导"};
+  return null;
+}
+function tkRecorder(){
+  var tier=(ROLES[G.rank]||ROLES[0]).tier;
+  var staff=(G.npc&&G.npc.staff)||[];
+  var cands=staff.concat((G.npc&&G.npc.peers)||[]);
+  if(typeof findNpc==="function"){
+    var fallback=null;
+    for(var i=0;i<cands.length;i++){
+      var n=findNpc(cands[i]&&cands[i].wid);
+      if(!n||n.alive===false||n.status!=="active"||n.tier!==tier)continue;
+      /* 记录人得是办公室/组织口的人，同僚（比如财政局长）不替书记做谈话记录 */
+      if(/办公室|秘书|组织|纪检|人事|综合|政研|编办/.test(String(n.title||"")))return n.name+"（"+n.title+"）";
+      if(!fallback&&i<staff.length)fallback=n;
+    }
+    if(fallback)return fallback.name+"（"+fallback.title+"）";
+  }
+  return "办公室文秘";
+}
+function tkWho(org){
+  var b=tkPersonBoss();
+  return b?b:{name:org+"负责同志",role:"代表组织"};
+}
+/* 一份谈话记录：纯数据，无函数，同输入重放逐字一致。
+   opts.kind = pre（任前谈话，配 targetRank/toTitle）/ warn（诫勉谈话）/ remind（提醒谈话） */
+function talkDocFor(opts){
+  opts=opts||{};
+  var kind=TALK_KIND_NAME[opts.kind]?opts.kind:"pre";
+  var kindName=TALK_KIND_NAME[kind];
+  var ay=absYear(), m=fin(G.month,1), date=ay+"年"+m+"月";
+  var target=(kind==="pre"&&typeof opts.targetRank==="number")?opts.targetRank:(G.rank+1);
+  var toTitle=(kind==="pre")?(opts.toTitle||titleOf(target)):"";
+  var toPlace=(kind==="pre")?(opts.toPlace||((typeof rolePlace==="function")?rolePlace(target):"")):"";
+  var org=tkOrgOf(kind==="pre"?target:G.rank);
+  var talker=tkWho(org), recorder=tkRecorder();
+  var appr=(typeof opts.appr==="number")?opts.appr:((typeof computeAppraisal==="function")?computeAppraisal():70);
+  var rating=opts.rating||((typeof ratingOf==="function")?ratingOf(appr):"称职");
+  var dims=tkDimsSorted(), weak=dims[0], sev=tkSevere(), tally=tkTallyLine();
+  var disc=fin(G.hidden&&G.hidden.discipline,0), audit=fin(G.hidden&&G.hidden.audit,0);
+  var heat=fin(G.expose&&G.expose.heat,0);
+  var integrity=fin(G.stats&&G.stats.integrity,60);
+  var ach=fin(G.stats&&G.stats.achievement,60);
+  var dirt=tkDirt().length;
+  var body=[];
+  if(kind==="pre"){
+    var nf=(((ROLES[target]||{}).focus)||[]).slice(0,2).map(function(k){
+      try{return statName(k);}catch(e){return k;}
+    }).filter(function(x){return !!x;}).join("、");
+    var newDuty=(typeof roleDutyOf==="function")?roleDutyOf(target):"";
+    var risky=(disc>=45||audit>=45||dirt>=1);
+    body.push({who:"t",text:"经组织研究，拟提任你为"+toTitle+(toPlace?"（"+toPlace+"）":"")+"，任命文件按程序下达。今天请你来，是代表组织在你到任前谈几句。"});
+    body.push({who:"t",text:"先说你这一年。在"+titleOf(G.rank)+"任上，年度考核 "+appr+" 分，等次「"+rating+"」"+(tally?("；"+tally):"")+"。"+(ach>=72?"这份成绩组织上是认的，不是靠资历排上来的。":"组织上综合看了你的表现和班子需要，才把你放到这个位子上。")});
+    body.push({who:"t",text:"到了新岗位，"+newDuty+"。"+(nf?nf+"这几条是主责，心里要有本账。":"")+"分管的口子宽了，请示汇报的规矩不能松，重大事项该报的要报。"});
+    body.push({who:"t",text:risky?"还有一条丑话说在前头：今年账上纪律和审计的风险还没销干净，到了新位子，请客送礼、打招呼办事这些事一律不能沾，程序上的事按程序走。":(integrity>=68?"廉洁这条线你一直守得住。位子高了，围着你的人会多起来，这条线不能松。":"廉洁自律这根弦要绷紧，手要干净，事要按程序。")});
+    body.push({who:"t",text:"有困难可以向组织反映，但不要把矛盾上交；班子里的关系，要靠干事处出来。"});
+    body.push({who:"m",text:"感谢组织的信任和提醒。到"+toTitle+"岗位上，我一定把"+(nf||"主责工作")+"抓在手上"+(weak.good<55?("，尤其是"+weak.l+"这一块，我先把底数摸清、把短板补上"):"")+"。"+(integrity>=65?"廉洁自律按规矩来，请组织监督。":"我一定严格要求自己，请组织看我的行动。")});
+  }else if(kind==="warn"){
+    var probs=[];
+    dims.slice(0,2).forEach(function(d){if(d.good<52)probs.push("“"+d.l+"”只有 "+d.v+" 分");});
+    if(sev.length)probs.push("手上还有 "+sev.length+" 件未销号的重大问题（"+sev.slice(0,2).join("、")+"）");
+    if(disc>=45)probs.push("纪律风险已经抬到 "+disc+"，有些事到了不能不说的地步");
+    if(audit>=45)probs.push("审计关注的事项（"+audit+"）还没有交代清楚");
+    if(!probs.length)probs.push("“"+weak.l+"”只有 "+weak.v+" 分，这一年手上的事推进得不够");
+    body.push({who:"t",text:"经组织研究，你今年的年度考核定为「"+rating+"」（"+appr+" 分）。按照有关规定，今天代表组织与你作一次诫勉谈话。"});
+    body.push({who:"t",text:"考核反映出来的问题很具体："+probs.slice(0,3).join("；")+"。"});
+    body.push({who:"t",text:"要求你从今天起，3 个月内逐项拿出整改措施，书面报"+org+"；这期间手上在建的事项照常推进，但不能再用老办法应付。"});
+    body.push({who:"m",text:(integrity<50||dirt>=1)?"我接受组织的批评。该退的退、该停的停，整改情况按时书面报告。":"我完全接受组织的批评。这些问题我照单认领，逐项列出整改措施，3 个月内书面报告。"});
+    body.push({who:"t",text:"组织看你的整改。明年这个时候，我们还要再谈一次。"});
+  }else{
+    var pts=[];
+    if(sev.length)pts.push("手上有 "+sev.length+" 件未销号的重大问题（"+sev.slice(0,2).join("、")+"），拖得越久越被动，要逐件销号");
+    if(disc>=45)pts.push("纪律风险这一项是 "+disc+"，风闻板上的话不是空穴来风，该收的手要收");
+    if(audit>=45)pts.push("审计关注的事项（"+audit+"）要随时准备说得清");
+    if(heat>=50)pts.push("曝光热度到了 "+heat+"，有些场合说话办事要留分寸");
+    if(weak.good<52)pts.push("“"+weak.l+"”只有 "+weak.v+" 分，是眼下最短的一块");
+    if(!pts.length)pts.push("工作方法上有几处还可以再细一些");
+    body.push({who:"t",text:"今天请你来，是就几个苗头性问题给你提个醒。你今年的年度考核是「"+rating+"」（"+appr+" 分），总体是好的，组织上也是认可的。"});
+    body.push({who:"t",text:"但是有几件事要当面说清："+pts.slice(0,3).map(function(p,i){return "（"+"一二三".charAt(i)+"）"+p;}).join("；")+"。"});
+    body.push({who:"t",text:"提醒不是不信任。说轻了怕你听不进去，说重了是让你早点把口子堵上。"});
+    body.push({who:"m",text:"感谢组织提醒。这些问题我虚心接受，回去逐项对照检查，该整改的立即整改，不拖到出事以后再补。"});
+    body.push({who:"t",text:"好，今天就谈到这里。有情况随时向组织报告。"});
+  }
+  var seq=fin(opts.seq,1);
+  return {
+    id:"tk"+ay+"-"+kind+(seq>1?("-"+seq):""),
+    ay:ay, y:G.year, m:m, date:date,
+    kind:kind, kindName:kindName, title:kindName+"记录", org:org,
+    place:org+"谈话室",
+    talker:{name:talker.name, role:talker.role},
+    recorder:recorder,
+    target:{name:G.pcName||"你", post:titleOf(G.rank), unit:placeOf(G.rank)},
+    appr:appr, rating:rating,
+    fromPost:titleOf(G.rank), toTitle:toTitle, toPlace:toPlace,
+    body:body,
+    sign:{talker:talker.name, target:(G.pcName||"你"), recorder:recorder, date:date}
+  };
+}
+function talkDocArchive(opts){
+  if(!G)return null;
+  if(!Array.isArray(G.talkDocs))G.talkDocs=[];
+  var o=opts||{};
+  var kind=TALK_KIND_NAME[o.kind]?o.kind:"pre";
+  var base="tk"+absYear()+"-"+kind, n=0;
+  G.talkDocs.forEach(function(x){if(x&&x.id&&(x.id===base||x.id.indexOf(base+"-")===0))n++;});
+  var doc=talkDocFor({kind:kind,targetRank:o.targetRank,toTitle:o.toTitle,toPlace:o.toPlace,appr:o.appr,rating:o.rating,seq:n+1});
+  G.talkDocs.push(doc);
+  while(G.talkDocs.length>TALKDOC_MAX)G.talkDocs.shift();
+  return doc;
+}
+function talkDocHtml(doc){
+  if(!doc)return "";
+  var nav="";
+  var list=(G&&Array.isArray(G.talkDocs))?G.talkDocs:[];
+  var inArch=false;list.forEach(function(x){if(x&&x.id===doc.id)inArch=true;});
+  if(inArch&&list.length>1){
+    nav='<button class="mini-btn" onclick="talkDocStep(-1)">上一次</button>'
+      +'<button class="mini-btn" onclick="talkDocStep(1)">下一次</button>';
+  }
+  var cells=[
+    ["谈话时间",doc.date],["谈话地点",doc.place],
+    ["谈话人",doc.talker.name+(doc.talker.role?"（"+doc.talker.role+"）":"")],["记录人",doc.recorder],
+    ["谈话对象",doc.target.name],["现任职务",doc.target.post],
+    ["任职单位",doc.target.unit]
+  ].map(function(x){return lvdCell(x[0],x[1]);}).join("")
+    +lvdCell("谈话类别",doc.kindName+"（年度考核 "+doc.appr+" 分 · "+doc.rating+"）",true);
+  var talkName=doc.talker.name;
+  var lines=doc.body.map(function(x){
+    var who=x.who==="m"?(doc.target.name+"："):(talkName+"：");
+    return '<div class="tkd-line '+(x.who==="m"?"tkd-me":"tkd-talk")+'"><b>'+esc(who)+'</b><span>'+esc(x.text)+'</span></div>';
+  }).join("");
+  return '<div class="overlay"><div class="modal tkd-modal">'
+    +'<div class="card-h"><h2>谈话记录</h2><span class="right" style="display:flex;gap:6px;align-items:center;">'+nav
+    +'<button class="icon-btn" onclick="closeTalkDoc()">关闭</button></span></div>'
+    +'<div class="card-b"><div class="tkd-report"><div class="lvd-paper">'
+    +'<div class="tkd-top"><div class="tkd-kicker">'+esc(doc.org)+' · 存档联</div>'
+    +'<div class="tkd-title">'+esc(doc.title)+'</div>'
+    +'<div class="tkd-sub">'+esc(doc.date+" · "+doc.place)+'</div></div>'
+    +'<div class="lvd-grid">'+cells+'</div>'
+    +'<div class="lvd-sec">谈话内容</div>'
+    +'<div class="tkd-body">'+lines+'</div>'
+    +'<div class="tkd-signs">'
+    +'<div class="tkd-sl"><span>谈话人（签字）</span><b>'+esc(doc.sign.talker)+'</b></div>'
+    +'<div class="tkd-sl"><span>谈话对象（签字）</span><b>'+esc(doc.sign.target)+'</b></div>'
+    +'<div class="tkd-sl"><span>记录人（签字）</span><b>'+esc(doc.sign.recorder)+'</b></div>'
+    +'</div>'
+    +'<div class="lvd-sign">'+esc(doc.sign.date)+'</div>'
+    +'</div></div></div></div></div>';
+}
+var _talkDoc=null;
+function openTalkDoc(id){
+  var list=(G&&Array.isArray(G.talkDocs))?G.talkDocs:[];
+  var d=null;
+  if(id!==undefined&&id!==null&&id!=="__live"&&id!=="__last"){
+    list.some(function(x){if(x&&x.id===id){d=x;return true;}return false;});
+  }
+  if(!d&&id!=="__last"&&G&&G.queue&&G.queue[0]&&G.queue[0].talkDoc)d=G.queue[0].talkDoc;
+  if(!d&&list.length)d=list[list.length-1];
+  if(!d)return false;
+  _talkDoc=d;render();return true;
+}
+function closeTalkDoc(){_talkDoc=null;render();}
+function talkDocStep(delta){
+  if(!_talkDoc)return;
+  var list=(G&&Array.isArray(G.talkDocs))?G.talkDocs:[];
+  var i=-1;list.forEach(function(x,ix){if(x&&x.id===_talkDoc.id)i=ix;});
+  if(i<0){toast("这一份还没落档");return;}
+  var j=i+delta;
+  if(j<0){toast("已经是最早一次了");return;}
+  if(j>=list.length){toast("已经是最新一次了");return;}
+  _talkDoc=list[j];render();
+}
+(function(){
+  var H=window.HX=window.HX||{};
+  H.talkdoc={docFor:talkDocFor,html:talkDocHtml,archive:talkDocArchive,open:openTalkDoc,close:closeTalkDoc,step:talkDocStep,
+    get:function(){return _talkDoc;}};
 })();
 
 </script>
