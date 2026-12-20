@@ -4296,6 +4296,227 @@ body.nav-min .main.has-nav > .navbar .nb .badge{
 .stat .st{font-size:12px;}
 .stat .st b{font-variant-numeric:tabular-nums;}
 
+/* ---------- 流程屏：预算 / 排名 / 会议（0.28.2） ---------- */
+/* 预算总盘：左主数 + 档位托盘，右来源拆解，下接两本账 */
+.bud-head{display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); gap:14px; background:transparent; border:0; border-radius:0; overflow:visible;}
+.bud-head .budx-hero{border:1px solid var(--line); border-radius:var(--r); padding:18px 20px 16px;
+  display:flex; flex-direction:column; gap:10px; text-align:left;
+  background:#FDFCF8 !important; box-shadow:var(--shadow-sm);}
+.budx-k{font-size:11px; letter-spacing:1.5px; color:var(--ink-3);}
+.budx-total{font-family:var(--serif); font-size:46px; line-height:1; font-weight:700; color:var(--navy); font-variant-numeric:tabular-nums;}
+.budx-tray{display:flex; gap:3px; height:10px;}
+.budx-tray i{flex:1 1 0; min-width:3px; border-radius:2px; display:block;}
+.budx-tray i.off{background:var(--paper-3); box-shadow:inset 0 0 0 1px var(--line);}
+.budx-mets{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:2px;}
+.budx-mets > div{display:flex; flex-direction:column; gap:2px; padding-top:8px; border-top:1px solid var(--line);}
+.budx-mets span{font-size:11px; color:var(--ink-3);}
+.budx-mets b{font-size:15px; font-weight:700; color:var(--navy); font-variant-numeric:tabular-nums;}
+.budx-mets b.ok{color:var(--pine);} .budx-mets b.warn{color:var(--seal);}
+.budx-mets b .vwarn{color:var(--gold);} .budx-mets b .vbad{color:var(--seal);}
+.budx-parts{display:grid; grid-template-columns:repeat(2,1fr); gap:1px; background:var(--line);
+  border:1px solid var(--line); border-radius:var(--r); overflow:hidden;}
+.budx-parts .bh{padding:13px 15px; text-align:left; background:#FDFCF8;}
+.budx-parts .bh .k{font-size:11px; letter-spacing:.5px; color:var(--ink-3);}
+.budx-parts .bh .v{font-size:20px; margin-top:3px;}
+.budx-parts .bh .s{font-size:11px; color:var(--ink-3); line-height:1.5; margin-top:3px;}
+.budx-notes{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px;}
+.budx-notes .bh.wide{grid-column:auto; text-align:left; padding:12px 16px; border:1px solid var(--line); border-radius:var(--r); background:var(--paper-2);}
+.budx-notes .bh.wide .k{font-size:11px; letter-spacing:.5px; color:var(--ink-3);}
+.budx-notes .bh.wide .v{font-size:14.5px; font-weight:700; color:var(--navy); margin-top:3px;}
+.budx-notes .bh.wide .s{font-size:11px; color:var(--ink-3); line-height:1.55; margin-top:3px;}
+
+/* 预算科目：账本行 */
+.bud-list{gap:8px; margin-top:0;}
+.bud-row{display:grid; grid-template-columns:minmax(0,1fr) 140px auto; align-items:center; gap:10px 18px;
+  padding:12px 16px 12px 20px; border:1px solid var(--line); border-radius:var(--r); background:#FDFCF8;
+  position:relative; overflow:hidden; transition:border-color .15s ease, box-shadow .15s ease;}
+.bud-row:hover{border-color:var(--line-2); box-shadow:var(--shadow-sm);}
+.bud-row::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--lvcol,var(--line-2));}
+.bud-row.lv0{--lvcol:var(--seal);} .bud-row.lv1{--lvcol:var(--gold);} .bud-row.lv2{--lvcol:var(--navy);}
+.bud-row.lv3{--lvcol:var(--pine);} .bud-row.lv4{--lvcol:var(--pine);}
+.bud-main{min-width:0;}
+.bud-row .bud-top{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
+.bud-row .bud-n{font-size:14.5px; color:var(--navy); min-width:0; font-weight:700;}
+.bud-row .bud-d{font-size:11.5px; color:var(--ink-3); flex:1 1 auto; min-width:0;}
+.bud-row .bud-fx{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px; font-size:11.5px; color:var(--ink-2);}
+.bud-row .bud-level{font-weight:600; color:var(--ink-2);}
+.bud-row .budx-dot{color:var(--ink-3);}
+.bud-gauge{display:flex; flex-direction:column; gap:5px; min-width:0;}
+.bud-gauge .bud-lvl{display:flex; gap:4px; margin-top:0;}
+.bud-gauge .bud-lvl i{flex:1 1 0; height:8px; margin:0; border-radius:3px; background:var(--paper-3); border:1px solid var(--line);}
+.bud-gauge .bud-lvl i.on{border-color:transparent;}
+.bud-lvl-num{font-size:10.5px; color:var(--ink-3); letter-spacing:.4px; font-variant-numeric:tabular-nums;}
+.bud-row .bud-ctrl{display:flex; align-items:center; gap:8px; justify-self:end;}
+.bud-row .bud-ctrl button{width:32px; height:32px; border-radius:9px; background:#FFFFFF; font-size:16px;
+  color:var(--navy); border-color:var(--line-2); transition:background .15s ease, border-color .15s ease, color .15s ease;}
+.bud-row .bud-ctrl button:hover:not(:disabled){background:var(--brand-soft); border-color:#9DBBD4; color:var(--brand-2);}
+.bud-row .bud-ctrl .bud-amt{min-width:48px; text-align:center; font-size:13.5px; color:var(--navy);}
+.budx-foot{position:sticky; bottom:10px; z-index:5; display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  padding:11px 14px 11px 18px; border:1px solid var(--line-2); border-radius:14px;
+  background:rgba(253,252,248,.96); box-shadow:var(--shadow); backdrop-filter:blur(6px);}
+.budx-foot-s{flex:1 1 auto; font-size:12.5px; color:var(--ink-2);}
+.budx-foot-s b{font-size:15px; color:var(--navy); font-variant-numeric:tabular-nums;}
+.budx-foot-s b.pos{color:var(--pine);} .budx-foot-s b.neg{color:var(--seal);}
+.budx-foot-b{display:flex; gap:8px; flex-wrap:wrap;}
+
+/* 排名：名次主卡 + 七维面板 */
+.rankx-hero{display:flex; gap:20px; align-items:center; border:1px solid var(--line);
+  border-radius:var(--r); background:#FDFCF8; padding:18px 20px; box-shadow:var(--shadow-sm);}
+.rankx-pos{flex:none; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-width:124px; padding:10px 16px; border-radius:12px; background:var(--brand-soft); border:1px solid #C9DAE8;}
+.rankx-pos .rxk{font-size:10.5px; letter-spacing:1.5px; color:var(--brand-2);}
+.rankx-pos .rxb{font-family:var(--serif); font-size:38px; font-weight:700; color:var(--brand-2); line-height:1.15; font-variant-numeric:tabular-nums;}
+.rankx-pos .rxb i{font-style:normal; font-size:13px; color:var(--ink-3); font-weight:500; margin-left:3px;}
+.rankx-main{flex:1 1 auto; min-width:0;}
+.rankx-title{font-family:var(--serif); font-size:18px; font-weight:700; color:var(--navy); letter-spacing:.8px;}
+.rankx-desc{font-size:12.5px; color:var(--ink-2); line-height:1.65; margin-top:4px;}
+.rankx-mets{display:flex; gap:22px; flex-wrap:wrap; margin-top:10px; padding-top:10px; border-top:1px solid var(--line);}
+.rankx-mets > div{display:flex; align-items:baseline; gap:6px;}
+.rankx-mets span{font-size:11px; color:var(--ink-3);}
+.rankx-mets b{font-size:15px; color:var(--navy); font-variant-numeric:tabular-nums; font-weight:700;}
+.rankx-panel{border:1px solid var(--line); border-radius:var(--r); background:#FDFCF8; padding:14px 18px 12px;}
+.rankx-panel .sec-t{margin-bottom:8px;}
+.rankx-dims{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 28px;}
+.rankx-dims .ps-row{margin:0; padding:9px 0; border-bottom:1px dashed var(--line); gap:10px;}
+.rankx-dims .ps-k{width:78px; font-size:12px; color:var(--ink-2);}
+.rankx-dims .ps-bar{height:8px; border-radius:4px; background:var(--paper-3); box-shadow:inset 0 0 0 1px var(--line);}
+.rankx-dims .ps-bar i{border-radius:4px;}
+.rankx-dims .ps-v{width:30px; font-size:12px; font-weight:600; color:var(--navy);}
+.rankx-panel .dim-legend{margin-top:10px; font-size:11.5px; color:var(--ink-2);}
+.tabs .tab .mine{font-style:normal; font-size:10px; margin-left:6px; padding:1px 6px; border-radius:10px;
+  background:var(--brand-soft); color:var(--brand-2); font-weight:600;}
+.tabs .tab.on .mine{background:var(--brand); color:#fff;}
+.rank-wrap{border-radius:var(--r); border-color:var(--line); box-shadow:var(--shadow-sm);}
+table.rank th{background:var(--paper-3); color:var(--ink-3); font-size:11px; letter-spacing:.6px; font-weight:600; padding:10px 12px;}
+table.rank td{padding:10px 12px;}
+table.rank tbody tr.lk{cursor:pointer;}
+table.rank tbody tr.lk:hover td{background:#FAF8F2;}
+table.rank tr.me{background:var(--brand-soft);}
+table.rank tr.me td{background:var(--brand-soft);}
+table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
+.rk-no{width:44px; color:var(--ink-3); font-size:13px;}
+.rk-no.top{color:var(--gold); font-size:14px;}
+.rk-name{font-size:13px; color:var(--navy);}
+.rk-chief{font-size:11px; color:var(--ink-3); margin-top:1px;}
+.rk-score{font-size:14px; color:var(--navy);}
+.rk-mini{height:22px; gap:3px;}
+.rk-mini i{width:5px; border-radius:2px; background:var(--brand); opacity:.72;}
+.pill.k{background:var(--brand-soft); color:var(--brand-2); font-weight:600;}
+
+/* 会议选择：概览条 + 双列卡片 */
+.meetx-head{display:flex; gap:12px; flex-wrap:wrap;}
+.meetx-stat{flex:1 1 150px; display:flex; align-items:baseline; gap:8px; padding:11px 16px;
+  border:1px solid var(--line); border-radius:var(--r); background:#FDFCF8;}
+.meetx-stat span{font-size:11.5px; color:var(--ink-3);}
+.meetx-stat b{font-size:17px; color:var(--navy); font-variant-numeric:tabular-nums;}
+.meetx-stat b.ok{color:var(--pine);} .meetx-stat b.bad{color:var(--seal);}
+.meetx-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:12px; align-items:stretch;}
+.meetx-grid .agenda{display:flex; flex-direction:column; border-radius:var(--r); background:#FDFCF8; box-shadow:var(--shadow-sm);}
+.meetx-grid .agenda-h{padding:12px 16px 11px; background:var(--paper-3); border-bottom:1px solid var(--line);}
+.meetx-kind{display:inline-block; font-size:10.5px; letter-spacing:1.2px; color:var(--brand-2);
+  background:var(--brand-soft); padding:2px 9px; border-radius:20px; font-weight:600;}
+.meetx-grid .agenda-h h3{margin-top:6px; font-size:16px; font-family:var(--serif);}
+.meetx-grid .agenda-h .meta{font-size:11.5px; color:var(--ink-2); margin-top:3px; line-height:1.55;}
+.meetx-grid .agenda-b{display:flex; flex-direction:column; flex:1 1 auto; padding:12px 16px 14px;}
+.meetx-kv{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:9px;}
+.meetx-chip{display:inline-flex; align-items:baseline; gap:4px; font-size:11.5px; color:var(--ink-2);
+  padding:3px 9px; border-radius:20px; background:var(--paper-3); border:1px solid var(--line);}
+.meetx-chip i{font-style:normal; font-size:10.5px; color:var(--ink-3);}
+.meetx-chip b{color:var(--navy); font-weight:600; font-variant-numeric:tabular-nums;}
+.meetx-chip.bad b{color:var(--seal);} .meetx-chip.bad{border-color:#E5C7C1; background:#F6E7E4;}
+.meetx-rule{font-size:11.5px; color:var(--ink-2); padding:7px 10px; border-left:3px solid var(--gold);
+  background:var(--paper); border-radius:0 8px 8px 0;}
+.meetx-rule b{color:var(--ink);}
+.meetx-note{font-size:11px; color:var(--ink-3); line-height:1.55; margin:9px 0 12px; flex:1 1 auto;}
+.meetx-grid .agenda-b .btn{margin-top:auto;}
+.meetx-foot .stat-help{font-size:11.5px; line-height:1.65;}
+
+/* 会议现场：步骤条 / 议题 / 与会者 / 动作 / 表态 / 结果 */
+.steps{gap:6px;}
+.steps .step{font-size:12px; gap:7px; padding:2px 4px 2px 0;}
+.steps .step i{width:22px; height:22px; font-size:11px; background:#FCFBF7; border-color:var(--line-2);}
+.steps .step.done i{background:var(--pine); border-color:var(--pine);}
+.steps .step.now{color:var(--brand-2);}
+.steps .step.now i{background:var(--brand); border-color:var(--brand);}
+.steps .step-sep{color:var(--line-2); font-size:12px;}
+.agenda{border-radius:var(--r); border-color:var(--line); background:#FDFCF8;}
+.agenda-h{padding:13px 18px 11px; background:var(--paper-3); border-bottom:1px solid var(--line);}
+.agenda-h .no{display:inline-block; font-size:10.5px; letter-spacing:1px; color:var(--brand-2);
+  background:var(--brand-soft); padding:2px 9px; border-radius:20px;}
+.agenda-h h3{font-size:17px; margin-top:6px;}
+.agenda-h .meta{font-size:12px; line-height:1.65; color:var(--ink-2); margin-top:4px;}
+.agenda-b{padding:16px 18px;}
+.stake{font-size:12.5px; padding:9px 12px; border-left-color:var(--gold); background:#FAF7EF; border-radius:0 10px 10px 0;}
+.attend{gap:10px; grid-template-columns:repeat(auto-fill,minmax(208px,1fr));}
+.att{border-radius:10px; padding:10px 12px; background:#FDFCF8; border-color:var(--line);
+  transition:border-color .15s ease, box-shadow .15s ease;}
+.att:hover{box-shadow:var(--shadow-sm);}
+.att-name{font-size:13px;}
+.att-role{font-size:11px; margin-top:2px;}
+.att-fac{margin-top:5px; display:flex; flex-wrap:wrap; gap:4px; align-items:center;}
+.att-focus{font-size:10.5px; color:var(--ink-3);}
+.att-pub{font-size:11px; margin-top:6px; padding-left:8px; border-left:2px solid #D9D4C6; line-height:1.5;}
+.att-why{font-size:11px; margin-top:4px; line-height:1.5; color:var(--ink-2);}
+.att-st{font-size:11.5px; margin-top:6px; flex-wrap:wrap;}
+.att-bottom{font-size:10.5px; margin-top:4px; line-height:1.45; color:var(--ink-3);}
+.att-bottom.hot{color:var(--seal);}
+.att.lobbied{background:#F1F7F2; border-color:#9CC5A9;}
+.att.locked{opacity:.86;}
+.att .ibtn{margin-top:8px !important; width:100%; border-radius:8px; padding:7px 10px; background:#FFFFFF;}
+.att .ibtn:hover{background:var(--brand-soft); border-color:#9DBBD4;}
+.att.rec{background:var(--gold-soft); border-color:#E4CFA6;}
+.att.gone{background:var(--paper-3);}
+.att.dlg{background:#FDFCF8; border-color:var(--line-2);}
+.meet-acts{gap:10px;}
+.mact{padding:11px 13px; border-radius:10px; background:#FDFCF8; border-color:var(--line);
+  transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;}
+.mact:hover:not(.off){border-color:#9DBBD4; background:#FFFFFF; box-shadow:var(--shadow-sm);}
+.mact.off{background:var(--paper-3);}
+.mact-n{font-size:13px;}
+.mact-l{font-size:10.5px; border-radius:20px; padding:2px 8px; background:var(--paper-3); color:var(--ink-3);}
+.mact-d{font-size:11px; color:var(--ink-2); line-height:1.55; margin-top:4px;}
+.pact{border-radius:10px; padding:12px 14px; background:#FDFCF8;
+  transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;}
+.pact:hover{border-color:#9DBBD4; background:#FFFFFF; box-shadow:var(--shadow-sm);}
+.pact-name{font-size:14px; color:var(--navy);}
+.pact-rate{font-size:11px; padding:2px 8px; border-radius:20px; background:var(--paper-3); color:var(--ink-2);}
+.pact-desc{font-size:12px; margin-top:4px; line-height:1.55;}
+.result{border-radius:var(--r); background:#FDFCF8; padding:16px 18px; border-color:var(--line);}
+.result .rt{font-size:19px;}
+.vote{height:14px; border-radius:7px; margin:12px 0 8px; border-color:var(--line);}
+.vote u{width:2px; background:var(--navy); opacity:.75;}
+.vote-legend{gap:16px; font-size:12px;}
+.vote-legend span{gap:6px; color:var(--ink-2);}
+.vote-legend .sw{width:10px; height:10px; border-radius:3px;}
+.host-said{background:var(--gold-soft); border:1px solid #E7D3AE; border-radius:10px; padding:9px 12px;
+  font-size:12.5px; color:var(--ink); line-height:1.6;}
+.tally{margin-top:8px; border:1px solid var(--line); border-radius:var(--r); background:#FDFCF8; padding:4px 14px;}
+.trow{padding:8px 2px; font-size:12.5px;}
+.trow .tn{width:190px; color:var(--navy);}
+.trow .td{color:var(--ink-2); font-variant-numeric:tabular-nums;}
+
+@media (max-width:900px){
+  .bud-head{grid-template-columns:1fr;}
+  .bud-head .budx-hero{padding:14px 16px;}
+  .budx-total{font-size:38px;}
+  .budx-notes{grid-template-columns:1fr;}
+  .rankx-dims{grid-template-columns:1fr;}
+  .rankx-hero{flex-wrap:wrap; gap:14px; padding:14px 16px;}
+  .rankx-pos{flex-direction:row; gap:8px; min-width:0; padding:6px 12px;}
+  .rankx-pos .rxb{font-size:26px;}
+}
+@media (max-width:640px){
+  .bud-row{grid-template-columns:minmax(0,1fr) auto; gap:8px 12px; padding:12px 14px 12px 16px;}
+  .bud-main{grid-column:1 / -1;}
+  .bud-gauge{grid-column:1;}
+  .bud-ctrl{grid-column:2;}
+  .budx-parts{margin-left:0;}
+  .meetx-grid{grid-template-columns:1fr;}
+  .budx-foot{padding:10px 12px 10px 14px;}
+  .budx-foot-b{width:100%;}
+  .budx-foot-b .btn{flex:1 1 auto;}
+}
+
 @media (prefers-reduced-motion:reduce){
   .nb, .icon-btn, .tb-chip, .nav-toggle, .act, .btn, .card{transition:none !important;}
 }
@@ -44510,11 +44731,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.28.1";
+var GAME_VERSION="0.28.2";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.28.2",date:"2026-12-20",name:"流程屏重排：预算、排名与会议",
+   lead:"这一版动的是三张最常打开的全屏：预算、排名和会议。它们原先共用一套通用卡片的摆法，现在各自按手头的事重新排；入口、数字与按钮的动作都没有变。",
+   groups:[
+    {kind:"new",items:[
+      "预算屏改成一张总盘加一本账：左边大数是今年可分几档，下面一条托盘把已分出去的档、与还留着的预备档摆出来；右边拆开层级底盘、本地挣来、职级带来与每档折钱；每行科目左侧一道色边标出档位高低。",
+      "提交预算时不用再滚到页底：一条吸底栏跟着你，随时看见已分几档、还剩几档，就地提交或稍后再编。",
+      "排名屏顶上一张名次主卡：你这一级的位次单独摆一边，综合分、GDP、人口单列一行；七维考核改成两列面板，榜上自己那一行改用靛蓝标出。",
+      "会议选择改成两列卡片，每张卡把议题数、规模与耗精力做成小签；会场里的与会者卡、会上动作和表态方案换成同一套边角与悬停样式，票条加粗、门槛线更清楚。"
+    ]},
+    {kind:"tune",items:[
+      "窄屏上预算的科目行改成上说明、下档位与加减两行排；排名主卡与会议卡片单列到底，不再挤边。"
+    ]}
+   ]},
   {v:"0.28.1",date:"2026-12-20",name:"案头重排：日程与手头的事一屏看全",
    lead:"日程卡十二个空格子以前套着空态框、占掉半屏，手头能做的事被挤到下一屏。这版把十二段压成四行紧凑槽位，顶上加了月进度线，当前时段用靛蓝标出来；右栏的「收起近况」也从一条空按钮收成右上角一行小字。",
    groups:[
@@ -48923,33 +49157,43 @@ function screenTop(title,sub,right){
     +(right||"")+'</div>';
 }
 function meetPickHtml(){
-  var list=meetingAvailable().map(function(k){
+  var avail=meetingAvailable();
+  var spent=G.lastMeetMo===G.year*12+G.month;
+  var list=avail.map(function(k){
     var m=MEETINGS[k],nm=meetingTitle(k);
-    var spent=G.lastMeetMo===G.year*12+G.month;
     var dis=spent||G.energy<m.energy;
     var tier=ROLES[G.rank].tier;
     var mass=isMassMeet(m);
     var n=meetPool(k,tier).length;
     var kind=k==="standing"?"决策类":k==="exec"?"议事类":k==="cadre"?"人事类":
-      k==="parlia"?"权力机关":k==="npc"?"最高权力机关":k==="cppcc"?"协商会议":
+      k==="parlia"?"权力机关":k==="npc"?"最高权力机关":k==="cppc"?"协商会议":k==="cppcc"?"协商会议":
       k==="plenum"?"委员会":k==="report"?"迎检类":k==="demo"?"生活类":k==="banzi"?"碰头类":"专题类";
-    return '<div class="agenda"><div class="agenda-h"><div class="no">'+esc(kind)+'</div>'
+    return '<div class="agenda meetx-card">'
+      +'<div class="agenda-h"><span class="meetx-kind">'+esc(kind)+'</span>'
       +'<h3>'+esc(nm)+'</h3><div class="meta">'+esc(m.desc)+'</div></div>'
       +'<div class="agenda-b">'
-      +'<div class="stake">议题范围 <b>'+n+'</b> 项可选 · '
-      +(mass?'到场按团编组':'与会 <b>'+m.size[0]+'~'+m.size[1]+'</b> 人')
-      +' · 费精力 <b>'+m.energy+'</b> · 当前精力 <b>'+Math.round(G.energy)+'</b></div>'
-      +'<div class="stake" style="margin-top:4px">到会须 <b>'+quorumName(m.quorum)+'</b> 才可开会 · 通过须 <b>'+barName(m.bar)+'</b></div>'
-      +'<div style="font-size:12px;color:var(--ink-3);margin-bottom:10px">'+esc(m.note)+'</div>'
+      +'<div class="meetx-kv">'
+        +'<span class="meetx-chip"><i>议题</i><b>'+n+'</b> 项可选</span>'
+        +'<span class="meetx-chip"><i>规模</i><b>'+(mass?'按团编组':(esc(m.size[0]+'~'+m.size[1])+' 人'))+'</b></span>'
+        +'<span class="meetx-chip'+(G.energy<m.energy?' bad':'')+'"><i>费精力</i><b>'+m.energy+'</b></span>'
+      +'</div>'
+      +'<div class="meetx-rule">到会须 <b>'+quorumName(m.quorum)+'</b> 才可开会 · 通过须 <b>'+barName(m.bar)+'</b></div>'
+      +'<div class="meetx-note">'+esc(m.note)+'</div>'
       +'<button class="btn block '+(dis?"":"seal")+'" '+(dis?"disabled":"")+' onclick="closeScreen();openMeeting(\''+k+'\')">'
       +(dis?(spent?"本月会期已用，下月再排":"精力不足，改日再开"):(mass?"进入会场":"进入会议"))+'</button>'
       +'</div></div>';
   }).join("");
+  var head='<div class="meetx-head">'
+    +'<div class="meetx-stat"><span>本月会期</span><b class="'+(spent?"bad":"ok")+'">'+(spent?"已用":"未用")+'</b></div>'
+    +'<div class="meetx-stat"><span>当前精力</span><b>'+Math.round(G.energy)+'</b></div>'
+    +'<div class="meetx-stat"><span>可开会议</span><b>'+avail.length+'</b> 类</div>'
+    +'</div>';
   return '<div class="screen"><div class="screen-in">'
     +screenTop("上会议事",absYear()+'年'+G.month+'月 · 精力 '+Math.round(G.energy),
       '<button class="icon-btn" onclick="closeScreen()">返回</button>')
-    +'<div class="screen-body">'+list
-    +'<div class="card"><div class="card-b"><div class="stat-help">表决通过的议题会真正改动政绩、财政、民生与排名；到会人数不够法定人数，会开不成；表态跟主要领导合拍，信任会上来。一派人这一季若在抬人、递保、要表态，会上的票也会跟着动。</div></div></div>'
+    +'<div class="screen-body">'+head
+    +'<div class="meetx-grid">'+list+'</div>'
+    +'<div class="card meetx-foot"><div class="card-b"><div class="stat-help">表决通过的议题会真正改动政绩、财政、民生与排名；到会人数不够法定人数，会开不成；表态跟主要领导合拍，信任会上来。一派人这一季若在抬人、递保、要表态，会上的票也会跟着动。</div></div></div>'
     +'</div></div></div>';
 }
 /* ---------- 暗中定计：可下手的人 ----------
@@ -49377,22 +49621,33 @@ function budgetHtml(){
       if(!d)return "";
       return fxChip(k,d);
     }).join("");
-    return '<div class="bud-row"><div class="bud-top">'
+    var segs="";
+    for(var bi=0;bi<4;bi++)segs+='<i'+(bi<lv?' class="on" style="background:'+col+'"':'')+'></i>';
+    return '<div class="bud-row lv'+lv+'">'
+      +'<div class="bud-main"><div class="bud-top">'
       +'<span class="bud-n">'+esc(it.n)+'</span>'
-      +'<span class="bud-d">'+esc(it.d)+'</span>'
-      +(b.applied?'<span class="bud-amt">'+lvlName+'</span>'
-        :'<span class="bud-ctrl"><button '+(lv<=0?"disabled":"")+' onclick="budAdj(\''+it.k+'\',-1)">−</button>'
+      +'<span class="bud-d">'+esc(it.d)+'</span></div>'
+      +'<div class="bud-fx"><b class="bud-level">'+lvlName+'</b>'
+      +(fxLine?'<span class="budx-dot">·</span>'+fxLine:'<span class="budx-dot">·</span>无直接效果')+'</div></div>'
+      +'<div class="bud-gauge"><div class="bud-lvl">'+segs+'</div>'
+      +'<div class="bud-lvl-num">'+lv+' / 4 档</div></div>'
+      +(b.applied?'<div class="bud-ctrl"><span class="bud-amt">'+lvlName+'</span></div>'
+        :'<div class="bud-ctrl"><button '+(lv<=0?"disabled":"")+' onclick="budAdj(\''+it.k+'\',-1)" aria-label="'+esc(it.n)+'减一档">−</button>'
         +'<span class="bud-amt">'+lv+' 档</span>'
-        +'<button '+(lv>=4?"disabled":"")+' onclick="budAdj(\''+it.k+'\',1)">＋</button></span>')
-      +'</div>'
-      +'<div class="bud-lvl">'+(function(){
-          var s="";
-          for(var bi=0;bi<4;bi++)s+='<i'+(bi<lv?' class="on" style="background:'+col+'"':'')+'></i>';
-          return s;
-        })()+'</div>'
-      +'<div class="bud-fx">'+lvlName+' · '+(fxLine||"无直接效果")+'</div>'
+        +'<button '+(lv>=4?"disabled":"")+' onclick="budAdj(\''+it.k+'\',1)" aria-label="'+esc(it.n)+'加一档">＋</button></div>')
       +'</div>';
   }).join("");
+  var tray=(function(){
+    var cells="";
+    BUDGET_ITEMS.forEach(function(it){
+      var lv=b.items[it.k];
+      var c=lv>=3?"var(--pine)":lv===2?"var(--navy)":lv===1?"var(--gold)":"var(--seal)";
+      for(var i=0;i<lv;i++)cells+='<i style="background:'+c+'"></i>';
+    });
+    var rest=Math.max(0,b.total-used);
+    for(var j=0;j<rest;j++)cells+='<i class="off"></i>';
+    return '<div class="budx-tray" title="已分配 '+used+' 档，预留 '+rest+' 档">'+cells+'</div>';
+  })();
   /* 收入侧：把盘子的三个来源摊开。
      原来这里只有「可分配档数 = 11」一个数，玩家在富省和穷省编预算
      看到的是同一句话，出生地那条禀赋等于没说。 */
@@ -49417,21 +49672,28 @@ function budgetHtml(){
     +'<div class="s">富裕税基放大"本地挣来的"那部分（当前系数 '+r1(p.rich)+'）。'
     +'同样一份成绩单，泡在富省与穷省，手里能盘到的档数不是一回事。</div></div>';
   var head='<div class="bud-head">'
-    +'<div class="bh"><div class="k">可分配档数</div><div class="v">'+b.total+'</div></div>'
-    +'<div class="bh"><div class="k">已分配</div><div class="v">'+used+'</div></div>'
-    +'<div class="bh"><div class="k">剩余（预备费）</div><div class="v '+(left<0?"warn":"ok")+'">'+left+'</div></div>'
-    +'<div class="bh"><div class="k">财政健康 / 债务</div><div class="v">'+budWarnNum("finance")+' / '+budWarnNum("debt")+'</div></div>'
-    +'<div class="bh"><div class="k">层级底盘</div><div class="v">'+p.tierBase+'</div>'
-      +'<div class="s">'+esc(tierNameOf(ROLES[G.rank].tier))+'的固定盘子</div></div>'
-    +'<div class="bh"><div class="k">本地挣来的</div><div class="v">'+r1(ownShown)+'</div>'
-      +'<div class="s">按本级账本结余与债务折算（财政健康系数 '+r1(p.health)+'）</div></div>'
-    +'<div class="bh"><div class="k">职级带来的</div><div class="v">'+r1(p.post)+'</div>'
-      +'<div class="s">手上这一级的高低</div></div>'
-    +'<div class="bh"><div class="k">每档折钱</div><div class="v">'+(sl?fmtWan((sl.revenue||0)*0.015):"—")+'</div>'
-      +'<div class="s">本级收入的 1.5% 记一档</div></div>'
-    +fiscalNote
-    +homeNote
-    +'</div>';
+    +'<div class="bh budx-hero">'
+      +'<div class="budx-k">本年度可分配档数</div>'
+      +'<div class="budx-total">'+b.total+'</div>'
+      +tray
+      +'<div class="budx-mets">'
+        +'<div><span>已分配</span><b>'+used+'</b></div>'
+        +'<div><span>剩余（预备费）</span><b class="'+(left<0?"warn":"ok")+'">'+left+'</b></div>'
+        +'<div><span>财政健康 / 债务</span><b>'+budWarnNum("finance")+' / '+budWarnNum("debt")+'</b></div>'
+      +'</div>'
+    +'</div>'
+    +'<div class="budx-parts">'
+      +'<div class="bh"><div class="k">层级底盘</div><div class="v">'+p.tierBase+'</div>'
+        +'<div class="s">'+esc(tierNameOf(ROLES[G.rank].tier))+'的固定盘子</div></div>'
+      +'<div class="bh"><div class="k">本地挣来的</div><div class="v">'+r1(ownShown)+'</div>'
+        +'<div class="s">按本级账本结余与债务折算（财政健康系数 '+r1(p.health)+'）</div></div>'
+      +'<div class="bh"><div class="k">职级带来的</div><div class="v">'+r1(p.post)+'</div>'
+        +'<div class="s">手上这一级的高低</div></div>'
+      +'<div class="bh"><div class="k">每档折钱</div><div class="v">'+(sl?fmtWan((sl.revenue||0)*0.015):"—")+'</div>'
+        +'<div class="s">本级收入的 1.5% 记一档</div></div>'
+    +'</div>'
+    +'</div>'
+    +'<div class="budx-notes">'+fiscalNote+homeNote+'</div>';
   var body;
   if(b.applied){
     body='<div class="result"><div class="rt ok">预算已提交执行</div>'
@@ -49440,12 +49702,12 @@ function budgetHtml(){
       +'<div class="stat-help" style="margin-top:8px">明年可重编。财政跟着税基走、被债务吃：经济撑得住，窟窿几年补得回来；账见底时先停的是工资，项目也跟着拖。</div>'
       +'<div class="btn-row" style="margin-top:14px"><button class="btn seal" onclick="closeBudget()">回到工作</button></div></div>';
   }else{
-    body='<div class="stat-help" style="margin-bottom:12px">每一档是一笔实实在在的钱，一项最多加到 4 档。'
+    body='<div class="stat-help" style="margin-bottom:0">每一档是一笔实实在在的钱，一项最多加到 4 档。'
       +'各科目管什么，写在它自己那一行上。<b>债务还本付息</b>是刚性支出，低于 2 档压力就要往上走。</div>'
       +head+'<div class="bud-list">'+rows+'</div>'
-      +'<div class="btn-row" style="margin-top:16px">'
-      +'<button class="btn seal" onclick="confirmBudget()">提交本年度预算</button>'
-      +'<button class="btn ghost" onclick="closeBudget()">稍后再编</button></div>';
+      +'<div class="budx-foot"><div class="budx-foot-s">已分配 <b>'+used+'</b> / '+b.total+' 档 · 剩余 <b class="'+(left<0?"neg":"pos")+'">'+left+'</b> 档</div>'
+      +'<div class="budx-foot-b"><button class="btn ghost" onclick="closeBudget()">稍后再编</button>'
+      +'<button class="btn seal" onclick="confirmBudget()">提交本年度预算</button></div></div>';
   }
   return '<div class="screen"><div class="screen-in">'
     +screenTop("财政预算编制",absYear()+'年 · '+esc(tierNameOf(ROLES[G.rank].tier))+' · '+esc(placeOf(G.rank)),
@@ -49490,7 +49752,7 @@ function rankTableHtml(tier,mode){
     var chgCls=chg>0?"up":chg<0?"down":"flat";
     var chgTxt=chg>0?("▲"+chg):chg<0?("▼"+(-chg)):"—";
     var pill=e.isNation?('<span class="pill">'+(e.self?"你分管":"全国平均")+'</span>')
-      :(e.self?('<span class="pill b">'+(here?(leads?"你主政":"你在这里"):"你的属地")+'</span>'):"");
+      :(e.self?('<span class="pill k">'+(here?(leads?"你主政":"你在这里"):"你的属地")+'</span>'):"");
     var mini=RANK_DIM.map(function(d){
       var v=e.dims[d.k];if(v===undefined)v=50;if(d.neg)v=100-v;
       return '<i style="height:'+Math.max(3,Math.round(v/100*20))+'px"></i>';
@@ -49560,25 +49822,33 @@ function rankHtml(){
     head='你翻的是 <b>'+esc(rankScopeOf(board))+'</b> 那一级的榜，考核不算这一级。'
       +'你被考核的是 <b>'+esc(rankScopeOf(G.juris[bk]))+'</b>。';
   }else if(nat){
-    head='你分管全国。榜上各省的成色，最后一行是你的成绩单：综合分 <b>'+(me?me.total:"—")+'</b>，'
-      +'GDP <b>'+fmtGdp(me?me.gdp:0)+'</b>，人口 <b>'+fmtPop(me?me.pop:0)+'</b>。';
+    head='你分管全国。榜上各省的成色，最后一行是你的成绩单。';
   }else{
     head=(leadsLocalBoard()?"你主政的":"你任职的")+' <b>'+esc(me?me.name:"—")+'</b> 在 '
-      +'<b>'+esc(rankScopeOf(board))+'</b> 这一榜排第 <b>'+(me?me.rank:"—")+'</b> / '+board.list.length
-      +'，综合分 <b>'+(me?me.total:"—")+'</b>，GDP <b>'+fmtGdp(me?me.gdp:0)
-      +'</b>，人口 <b>'+fmtPop(me?me.pop:0)+'</b>。';
+      +'<b>'+esc(rankScopeOf(board))+'</b> 这一榜排第 <b>'+(me?me.rank:"—")+'</b> / '+board.list.length+'。';
   }
   var tabs=RANK_MODE.map(function(t){
     return '<button class="tab'+(mode===t[0]?" on":"")+'" onclick="setRankTab(\''+t[0]+'\')">'+t[1]+'</button>';
   }).join("");
-  var body='<div class="result"><div class="rt ok">'+esc(board.name)+'</div>'
-    +'<div class="scene-text" style="font-size:13px">'+head
-    +(atSelf&&!nat?'　名次往上走，上级觉得你能用；连着跌，就得去解释一回。':'')
+  var body='<div class="rankx-hero">'
+    +((atSelf&&!nat&&me)?('<div class="rankx-pos"><span class="rxk">当前名次</span>'
+      +'<div class="rxb">'+me.rank+'<i>/ '+board.list.length+'</i></div></div>'):"")
+    +'<div class="rankx-main">'
+      +'<div class="rankx-title">'+esc(board.name)+'</div>'
+      +'<div class="rankx-desc">'+head
+      +(atSelf&&!nat?'　名次往上走，上级觉得你能用；连着跌，就得去解释一回。':'')
+      +'</div>'
+      +((atSelf&&me)?('<div class="rankx-mets">'
+        +'<div><span>综合分</span><b>'+me.total+'</b></div>'
+        +'<div><span>GDP</span><b>'+esc(fmtGdp(me.gdp))+'</b></div>'
+        +'<div><span>人口</span><b>'+esc(fmtPop(me.pop))+'</b></div>'
+        +'</div>'):"")
     +'</div></div>'
     +rankLadderHtml(v)
-    +(atSelf?('<div class="sec-t" style="margin-top:14px">考核看你的这几项</div>'+dimRows
+    +(atSelf?('<div class="rankx-panel"><div class="sec-t">考核看你的这几项</div>'
+      +'<div class="rankx-dims">'+dimRows+'</div>'
       +'<div class="dim-legend">各项占比：'+legend+'</div>'
-      +'<div class="stat-help" style="margin-top:10px">信访压力、舆情温度是越低越好，条子上已折成正着看的分。</div>'):"")
+      +'<div class="stat-help" style="margin-top:8px">信访压力、舆情温度是越低越好，条子上已折成正着看的分。</div></div>'):"")
     +'<div class="tabs">'+tabs+'</div>'
     +rankTableHtml(v,mode)
     +'<div class="map-note">点榜上一行，全国地图就走到那一格。</div>';
