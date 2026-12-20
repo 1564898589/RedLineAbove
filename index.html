@@ -661,6 +661,8 @@ button.mini-btn:active{transform:scale(.96);}
 .ph-name{font-family:var(--serif);font-size:20px;font-weight:700;color:var(--navy);}
 .ph-title{font-size:12.5px;color:var(--ink-2);margin-top:3px;}
 .ph-meta{font-size:11.5px;color:var(--ink-3);margin-top:2px;}
+.ph-scope{font-size:11.5px;color:var(--ink-2);margin-top:4px;line-height:1.6;padding:3px 8px;border-left:2px solid var(--line);background:var(--paper-2,rgba(0,0,0,.02));}
+.dz-scope{font-size:11.5px;color:var(--ink-2);margin-top:6px;line-height:1.6;padding:3px 8px;border-left:2px solid var(--line);background:rgba(0,0,0,.02);}
 .rel-bars{margin-top:12px;display:flex;flex-direction:column;gap:7px;}
 .relbar{display:flex;align-items:center;gap:9px;font-size:11.5px;}
 .rb-l{width:30px;color:var(--ink-2);}
@@ -40610,6 +40612,230 @@ function maybeInsiderRumor(context){
 }
 
 /* ============================================================
+   二十·C、认知范围与话语分层（0.34.0）
+   ------------------------------------------------------------
+   一个人说得出什么事，先看他在哪个位子、管哪一摊。
+   乡镇干部说得清村里的账、地里的秸秆；全省的项目盘子怎么分，
+   他最多是听说，细节说不出。早先「旁敲侧击」从同一张十五句的
+   口风库里抽，乡镇科员能学出省部级的口风 —— 那不是世情，是穿帮。
+   这里按「口（focus）× 层级」把口风分给说得出口的人：
+     · probeIntelPool(n) 只收他这一级、这一摊说得出的；
+     · 同一人对同一句话只吐一次（rel.heard），说满一轮才重新开口；
+     · 动作里的客套话也走同一道门（pickFreshSay），前后两次不撞一句。
+   ============================================================ */
+var SCOPE_FOCUS_NAME={economy:"发展项目",achievement:"考核政绩",petition:"信访维稳",
+  safety:"安全生产",livelihood:"民生保障",popularity:"口碑舆情",environment:"生态环保",
+  competence:"业务能力",finance:"财政钱袋子",debt:"债务",audit:"审计",
+  trust:"上级关系",peers:"人事",integrity:"廉洁"};
+var SCOPE_TIER_NAME=["乡镇","县里","市里","省里","部委","中枢"];
+function npcScopeOf(n){
+  var tier=0;
+  if(n&&n.level!==undefined)tier=clamp(n.level,0,5);
+  else if(n&&n.tier!==undefined&&typeof TIER_LEVEL!=="undefined")tier=TIER_LEVEL[n.tier]||0;
+  var fk=(n&&n.focus&&n.focus.length)?String(n.focus[0]):"";
+  return {tier:tier,tierName:SCOPE_TIER_NAME[tier]||"基层",focus:fk,focusName:SCOPE_FOCUS_NAME[fk]||""};
+}
+/* 认知范围写成一句人话：中枢不在"听说"那一档，他看的就是全国的盘子 */
+function scopeLineText(n){
+  var sc=npcScopeOf(n);
+  var what=sc.focusName?("「"+sc.focusName+"」这一摊"):"手里这一摊";
+  if(sc.tier>=5)
+    return "他这个位子，看得见的是全国的盘子，说得清的是"+what+"。";
+  return "他这个位子，说得清的是"+(sc.focusName?("「"+sc.focusName+"」这一摊"):"本级的日常")
+    +"；"+sc.tierName+"这一层以上的事，他多半也只是听说。";
+}
+/* 每一条都写明「自哪一级起说得出口」（lo）。
+   写的是那个人在自己位子上看得见的事，不是编辑知道的事。 */
+var SCOPE_INTEL={
+  economy:[
+    {lo:0,s:"乡里的返乡创业园，牌子挂了两年，真正开工的不到五家。"},
+    {lo:0,s:"县里拨下来的项目资金，到乡里就剩个零头，剩下的填了去年的窟窿。"},
+    {lo:1,s:"开发区那块地谈了三家企业，最后签下来的只有一家做配套的。"},
+    {lo:1,s:"今年的招商任务摊到每个班子成员头上，完不成要说明原因。"},
+    {lo:2,s:"市里在争一个省级新区，方案改到第四稿，谁都想把自己那块塞进去。"},
+    {lo:2,s:"平台公司借着新项目往下滚，账面上好看，利息一天没停过。"},
+    {lo:3,s:"全省的项目盘子就那么大，几个市争一个名额，比的不是方案，是谁先见到能拍板的人。"},
+    {lo:3,s:"省里对投资增速的口径改过一次，改完各市报上来的数都好看了一截。"},
+    {lo:4,s:"部里的专项盘子今年切得更细，落到省里要配套，配套不上的自动出局。"},
+    {lo:4,s:"全国口径的投资数据在司局里对过三遍，最后按哪个口径上报，是有讲究的。"}
+  ],
+  achievement:[
+    {lo:0,s:"乡里的考核就那几项硬指标，完成了加分，完不成扣分，年底见分晓。"},
+    {lo:0,s:"台账做得漂亮，比事情本身还顶用，这是底下人心照不宣的。"},
+    {lo:1,s:"县里的排名年中一次、年末一次，排在后面的要被叫去谈话。"},
+    {lo:1,s:"亮点工程得拿得出手，观摩的时候要让人看得见、走得进去。"},
+    {lo:2,s:"市里的考核体系改过几轮，指标越来越细，基层的负担也越来越重。"},
+    {lo:3,s:"省里的高质量发展考核权重每年调，调的是方向，也是压力。"},
+    {lo:3,s:"各市报上来的数据省里要核，核不实的打回去重报，有的市报了三回。"},
+    {lo:4,s:"全国的发展思路在从速度转向质量，考核的指挥棒跟着变，地方得重新适应。"}
+  ],
+  petition:[
+    {lo:0,s:"乡里的老上访户一年来几十趟，问题早有结论，就是不服。"},
+    {lo:0,s:"征地补偿的尾款没结清，几户人家把路堵了半日，最后是村干部一家家劝回去的。"},
+    {lo:1,s:"县里的信访积案清了一批，剩下的都是牵扯多年的老账。"},
+    {lo:2,s:"市里的群体性事件苗头多在拆迁和欠薪上，稳控靠的是提前谈，不是事后压。"},
+    {lo:3,s:"省里的信访考核看进京访和越级访，下面就把矛盾化解在本地，化不了的先稳住。"},
+    {lo:3,s:"几个市的欠薪问题集中冒头，省里要求春节前清零，钱从哪来还没定。"},
+    {lo:4,s:"全国的信访形势分析里点名重点省份，点名之后省里连夜开会。"}
+  ],
+  safety:[
+    {lo:0,s:"乡里的自建房排查报了危房，加固的钱没着落，只能先拉警戒线。"},
+    {lo:0,s:"小作坊的消防查一次改一次，人一走又接上电线，盯不过来。"},
+    {lo:1,s:"县里有家化工企业是纳税大户，安全检查总在边查边改。"},
+    {lo:2,s:"市里的燃气管道老化，改造排了三年计划，今年只完成一半。"},
+    {lo:3,s:"省里的安全生产事故指标是硬约束，出了事，分管领导先作检讨。"},
+    {lo:3,s:"危化品运输跨市监管，责任在交界处最容易落空。"},
+    {lo:4,s:"全国的安全生产考核权重在调，事故起数和死亡人数的口径，各省报得都很谨慎。"}
+  ],
+  livelihood:[
+    {lo:0,s:"低保评议一年比一年难做，谁家该进谁家该出，村干部夹在中间。"},
+    {lo:0,s:"乡卫生院的医生走了一半，剩下的多是快退休的。"},
+    {lo:1,s:"县城的老旧小区改造，居民意见统一不了，一栋楼一个说法。"},
+    {lo:2,s:"市里的学位缺口在几个新区最紧，家长为一个名额能托到市里来。"},
+    {lo:3,s:"省里对民生实事的考核看完成率，下面就把容易的先报上来。"},
+    {lo:3,s:"医保基金的穿底风险，几个市已经报了警，省里在压支出。"},
+    {lo:4,s:"全国的社保统筹方案，各省缴费基数和结余不一样，谈起来谁也不肯先让。"}
+  ],
+  popularity:[
+    {lo:0,s:"乡里的干部群众认不认，看的是办事找不找得到人。"},
+    {lo:0,s:"一件事办砸了，传得比办成十件事还快。"},
+    {lo:1,s:"县里的口碑多半毁在窗口单位，一件事能传遍半个县城。"},
+    {lo:2,s:"市里的舆情一条短视频就能起来，处置的黄金时间就那么几个小时。"},
+    {lo:3,s:"省里的形象在全国的口碑里，经济数据和民生感受常常对不上。"},
+    {lo:4,s:"国家层面的形象，内宣和外宣是两套语言，怎么统一是个难题。"}
+  ],
+  environment:[
+    {lo:0,s:"乡里那条河，上游的养殖场关了又开，检查一来就停，人走了就恢复。"},
+    {lo:0,s:"秸秆禁烧盯得紧，村干部半夜还得下地里转。"},
+    {lo:1,s:"县里的污水处理厂扩容没跟上，雨污分流做了一半，钱不够了。"},
+    {lo:2,s:"市里为了空气质量排名把几个工地停了，工期全乱，企业意见很大。"},
+    {lo:3,s:"省里的排放指标分到市、再分到企业，谁多谁少都要谈。"},
+    {lo:3,s:"中央环保督察回头看，省里最担心那几个反复整改不到位的老问题。"},
+    {lo:4,s:"跨省流域的生态补偿上下游谈不拢，最后还是靠部里协调。"}
+  ],
+  competence:[
+    {lo:0,s:"乡里能干活的就那么几个人，写材料的、跑项目的都身兼数职。"},
+    {lo:0,s:"新来的年轻人待不住，干两年就想考走。"},
+    {lo:1,s:"县里缺专业人才，规划、财政、法律，真正懂行的没几个。"},
+    {lo:2,s:"市里的部门之间协调一件事要开几次会，谁也不肯先表态。"},
+    {lo:3,s:"省里厅局的专业处室一茬一茬换人，经验留不下来。"},
+    {lo:3,s:"跨部门的专班成立容易，真运转起来难，牵头和配合各有各的算盘。"},
+    {lo:4,s:"部委定政策要平衡专业和地方实际，往往两头不讨好。"}
+  ],
+  finance:[
+    {lo:0,s:"乡财政所这个月发完工资就剩不下多少，修路的钱还欠着施工队。"},
+    {lo:0,s:"村里的转移支付到账慢，年底结账都得先欠着。"},
+    {lo:1,s:"县里保工资、保运转、保基本民生，三保之外的项目一律往后排。"},
+    {lo:1,s:"非税收入收得急，有些是提前收的，明年还得还回去。"},
+    {lo:2,s:"市本级给区里的转移支付今年砍了一截，缺口让区里自己想办法。"},
+    {lo:3,s:"省里化债的方案报到部里，来回改了几轮，关键是隐性债务的口径怎么认。"},
+    {lo:3,s:"省级预算里专项债项目库排得很满，真正能开工的不到一半。"},
+    {lo:4,s:"中央对地方的转移支付盘子定了，专项和一般性的比例，各省都在争。"}
+  ],
+  peers:[
+    {lo:0,s:"乡里这次调整，两个副职争一个位子，背后各有人打招呼。"},
+    {lo:0,s:"站所长的任命名义上开会研究，实际上会前就定了。"},
+    {lo:1,s:"县里几个局的局长要动，谁上谁下，常委会前就传开了。"},
+    {lo:2,s:"市里的班子调整牵一发动全身，几个区的书记都盯着。"},
+    {lo:3,s:"省管干部的调整，中央组织部的意见很关键，省里报的人选要经得起看。"},
+    {lo:3,s:"几个厅局的一把手到了年龄线，接任的人选在几个口径之间摇摆。"},
+    {lo:4,s:"部委之间的人事交流看履历和口子，跨口调整要平衡很多方面。"}
+  ],
+  integrity:[
+    {lo:0,s:"乡里的招待费换了个名目记账，写成会议费，其实还是那几桌。"},
+    {lo:0,s:"村里的工程承包的都是支书的本家，价格比外面高。"},
+    {lo:1,s:"县里有个局的二级机构账目一直不清，审计提过，后来不了了之。"},
+    {lo:2,s:"市里有个项目的中标方和某位领导的亲属有关系，圈子里都知道。"},
+    {lo:3,s:"省里巡视反馈的问题有几条点到具体的人和事，整改报告写得很含糊。"},
+    {lo:4,s:"部里的专项巡视把问题清单落到人头，处理到什么程度，要看上面的决心。"}
+  ]
+};
+/* 没有哪一摊专管的，按自己这一级日常见闻说话 */
+var TIER_INTEL=[
+  ["乡里的事说大不大，一件没办妥，群众能记你一年。",
+   "包村的日子，白天跑地里，晚上填表格，两头都不落好。",
+   "上面的检查一来，全乡干部都得下去，正事只能晚上干。",
+   "村里的账一年一晒，晒出来没人细看，真要看的人又不说话。",
+   "乡镇这一级，手里没多少权，担的责一样不少。"],
+  ["县里的事千头万绪，最后都落到几个科室的几个人身上。",
+   "常委会定的事，到执行的时候总要打个折扣。",
+   "县直机关里能写会算的人最吃香，也最累。",
+   "县里夹在市和乡之间，上面的任务要接，下面的困难要兜。",
+   "一个县的家底，看财政供养人员就看得出来。"],
+  ["市里的会多，一天赶三个场子，正事只能在车上想。",
+   "各区报上来的数市里要核，核完还要平衡。",
+   "市里的盘子大，动一个位置要通盘考虑。",
+   "市里对下的考核，一半是指标，一半是关系。",
+   "城区的账和县里的账不是一本账，各有各的难处。"],
+  ["省里看的是全局，一个市的得失放到全省盘子里，分量就变了。",
+   "厅局之间的协调靠平时的人情，临时抱佛脚没人理。",
+   "省里的文件下去，各市理解不一样，执行起来五花八门。",
+   "省里的会，讲的都是原则，具体怎么办，会后另外交代。",
+   "全省的数据要平衡，平衡本身就是一门学问。"],
+  ["部里一个处室管一个领域，全国的账都要在这里算。",
+   "跨部委的协调，牵头和配合，责任怎么分，会开很多次。",
+   "中央的文件一个字都改不得，改一个字，全国的理解都不一样。",
+   "部里的司局之间，口径要先对齐，再往上报。",
+   "全国的政策落地，最怕层层加码，也最怕层层打折。"],
+  ["中枢的事，看的不是一省一市，是全国的盘子怎么摆。",
+   "大事定下来之前，风早就放出去了，只是没人明说。",
+   "越往上，话越少，一句顶下面十句。"]
+];
+function probeIntelPool(n){
+  var sc=npcScopeOf(n),out=[];
+  (SCOPE_INTEL[sc.focus]||[]).forEach(function(x){
+    if(sc.tier>=x.lo)out.push(x.s);
+  });
+  (TIER_INTEL[sc.tier]||[]).forEach(function(s){out.push(s);});
+  if(!out.length)out=(TIER_INTEL[1]||[]).slice();
+  return out;
+}
+function textHash32(s){
+  s=String(s||"");var h=2166136261;
+  for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=(h*16777619)>>>0;}
+  return h;
+}
+function heardTrim(rel){
+  if(!rel)return null;
+  var hd=rel.heard||(rel.heard={});
+  var ks=Object.keys(hd);
+  if(ks.length>48)ks.slice(0,ks.length-48).forEach(function(k){delete hd[k];});
+  return hd;
+}
+/* 口风：只从他说得出的那一层里挑；同一人说过的不再吐第二遍，
+   一轮说满之后从头再开，但绝不让同一句紧接着再说一遍。 */
+function probeIntelPick(n,rel,r){
+  var pool=probeIntelPool(n);
+  if(!pool.length)return "他含糊其辞，没有说出一件具体的事。";
+  function draw(list,prev){
+    var cand=(prev&&list.length>1)?list.filter(function(x){return x!==prev;}):list;
+    return cand[Math.floor(r.next()*cand.length)%cand.length];
+  }
+  if(!rel)return draw(pool,"");
+  var hd=heardTrim(rel);
+  var prev=rel.lastI||"";
+  var un=pool.filter(function(s){return !hd["i"+textHash32(s)]&&s!==prev;});
+  var s=draw(un.length?un:pool,prev);
+  hd["i"+textHash32(s)]=1;rel.lastI=s;
+  return s;
+}
+/* 客套话也一样：同一人对同一句只说一次，说满一轮才从头再开，相邻不撞 */
+function pickFreshSay(rel,pool,r){
+  if(!pool||!pool.length)return null;
+  function draw(list,prev){
+    var cand=(prev&&list.length>1)?list.filter(function(x){return x!==prev;}):list;
+    return cand[Math.floor(r.next()*cand.length)%cand.length];
+  }
+  if(!rel)return draw(pool,"");
+  var hd=heardTrim(rel);
+  var prev=rel.lastS||"";
+  var un=pool.filter(function(s){return !hd["s"+textHash32(s)]&&s!==prev;});
+  var s=draw(un.length?un:pool,prev);
+  hd["s"+textHash32(s)]=1;rel.lastS=s;
+  return s;
+}
+
+/* ============================================================
    二十一、引擎 · 关系互动与长线谋划
    ============================================================ */
 var INTERACT=[
@@ -40702,21 +40928,9 @@ var INTERACT=[
   need:function(n,rel){return rel.trust<20?"他对你还存着防备，问不出实话":null;},
   done:function(n,rel,r,ok){
     if(ok){rel.trust+=r.range(2,5);
-      /* 口风库：试探的回报就是"知道他在想什么"，条目越杂，同一局里越不容易听重。 */
-      var bits=["听他口风，对主要领导的某些做法其实不以为然。","他更看重稳妥，不爱冒进。",
-        "他透露，班子里最近在争一个项目的分工。","他对某位同僚颇有微词，但说不出实据。",
-        "他说上级最近对排名看得很重，压力都压到下面来了。",
-        "他抱怨批文在环节上转了三个月，谁都不肯落最后一个章。",
-        "他提了一句：年底的考核口径可能要改，让他措手不及。",
-        "他说自己并不想再往上走，只是“由不得你”。",
-        "他担心老领导一退，他那点资历就不值钱了。",
-        "他透露，省里在挑人下去挂职，名单上没有他。",
-        "他抱怨会太多，一天赶三个场子，正事只能在车上想。",
-        "他说对项目落地其实没底，但会上只能讲有把握的话。",
-        "他提起家里老人生病，让他动了回城的心思。",
-        "他说如今签字像在走钢丝，“出了事谁担”没人答得清。",
-        "他打听你的出身，绕了半天，其实是想问你和谁走得近。"];
-      return bits[r.range(0,bits.length-1)];}
+      /* 口风只从他这个位子、这一摊说得出的里面挑（见 二十·C）：
+         乡镇干部不会学省部级的口风，同一句话也不会吐第二遍。 */
+      return "话说到这儿，他提了一句："+probeIntelPick(n,rel,r);}
     rel.trust-=r.range(2,5);return "他警觉地把话岔开，反而起了疑心。";},
   sayCtx:"private",
   sayOk:["，有些话，我只能跟你说到这儿。","，这事我谁都没讲过，你也不必回。",
@@ -40848,7 +41062,11 @@ function interactSay(act,n,rel,r,ok){
      没写下级池的动作（打压、提拔、美言这些，`need` 已经限死了方向）沿用原池。 */
   var sub=typeof npcRankFine==="function"&&n&&npcRankFine(n)<G.rank;
   var pool=(sub&&act[ok?"sayOkSub":"sayNoSub"])||act[ok?"sayOk":"sayNo"];
-  if(pool&&pool.length)return sayLine(n,act.sayCtx||"formal",r.pick(pool));
+  if(pool&&pool.length){
+    /* 同一句话不对同一个人说第二遍（见 二十·C 的反重复门） */
+    var line=(typeof pickFreshSay==="function")?pickFreshSay(rel,pool,r):r.pick(pool);
+    return line?sayLine(n,act.sayCtx||"formal",line):null;
+  }
   return typeof act.say==="function"?act.say(n,rel,r,ok):null;
 }
 var SCHEME_TYPES=[
@@ -42737,14 +42955,19 @@ function hasPathTo(n){
 function reachWhy(n){
   if(!n)return "";
   var reach=reachOf(n);
-  if(reach===0)return "";
+  if(reach===0)return "渠道：当面。你们差得不多，话说得上。";
   var gap=Math.abs(tierGapTo(n));
   if(reach===2){
-    return "你现在是"+titleOf(G.rank)+"，他"+npcTitleOf(n)
-      +"，中间隔着 "+gap+" 个层级 —— 递不上话，更别提动手。先把位子往上走。";
+    var mine=myTierLevel(),his=npcLevel(n);
+    if(mine<=1&&his>=4){
+      return "渠道：没有。你现在是"+titleOf(G.rank)+"，他"+npcTitleOf(n)
+        +" —— 中间隔着 "+gap+" 个层级，连他的院子都进不去，递不上话，更别提动手。先把位子往上走。";
+    }
+    return "渠道：没有。你现在是"+titleOf(G.rank)+"，他"+npcTitleOf(n)
+      +"，中间隔着 "+gap+" 个层级 —— 没有一条走得通的路子，递不上话，更别提动手。先把位子往上走。";
   }
-  return "你们中间隔着 "+gap+" 个层级，得靠关系网里的人替你牵线才够得着，"
-    +"而且成的把握要往下打。";
+  return "渠道：托关系网里的人带话。你们中间隔着 "+gap+" 个层级，"
+    +"得有人替你牵线才够得着，成的把握也要往下打。";
 }
 /* 需引荐时，一切针对他的操作成功率打折 */
 function reachMul(n){return reachOf(n)===1?0.6:1;}
@@ -45095,11 +45318,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.33.0";
+var GAME_VERSION="0.34.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.34.0",date:"2026-12-20",name:"人物说话：按位子与分管口分层的口风",
+   lead:"一个人能说出什么事，先看他在哪个位子、管哪一摊。这次把「旁敲侧击」打听来的口风按人物的层级（乡镇/县市/地市/省/部委）与分管口（发展项目、财政钱袋子、信访维稳、安全生产、民生保障、口碑舆情、生态环保、业务能力、考核政绩、人事、廉洁等）分开：乡镇干部说得出村里的账和地里的秸秆，全省的项目盘子怎么分，他只能听说。人物卡与人物详档新增「认知范围」一行，把这个口径当面写给玩家；同一句话不对同一个人说第二遍，客套与口风都记账，说满一轮才重新开口。",
+   groups:[
+    {kind:"new",items:[
+      "口风按「层级 × 分管口」分层：每个口在各层级各有说得出口的具体事（分口 80 条、按层 28 条），试探成功时只从他这一级、这一摊里挑；没有专管的口，按本级日常见闻说。",
+      "人物卡与人物详档新增「认知范围」：写明他这个位子说得清哪一摊，这一层以上的事只能听说。",
+      "反重复：同一人对同一句口风、同一句客套只说一次（存档随人物关系走，老档自动补空），说满一轮才从头再开。"
+    ]},
+    {kind:"tune",items:[
+      "接触渠道按职级写明：当面说得上话 / 托关系网里的人带话（成的把握打六折）/ 没有渠道。科员到县里这一层对部委以上的人，会直接写明「连他的院子都进不去」。"
+    ]}
+   ]},
   {v:"0.33.0",date:"2026-12-20",name:"地图图层补全：统一的交通层与省域台账",
    lead:"八类指定图层全部在位：自然资源、产业、人口密度、GDP、财政收入、交通、科技人才、发展潜力。原先把公路与铁路分开看，这次合出统一的「交通」图层（公路+铁路合算条数与里程、五档着色与图例）；人口图层悬停直接给出每平方公里人口密度；省面板在地图数字之下新增「省域台账」，把财政收支与自给率、在营企业与产业构成、人口密度、公路铁路条数里程、公共设施数收进同一块，全部与地图图层同源。",
    groups:[
@@ -49475,6 +49710,8 @@ function personMenuHtml(){
     reachNote='<div class="pgrp"><div class="pgrp-t">够得着吗</div>'
       +'<div class="stat-help">'+esc(reachWhy(n))+'</div></div>';
   }
+  /* 认知范围：他这个位子说得清哪一摊，当面写出来（见 二十·C） */
+  var scopeTxt=(typeof scopeLineText==="function")?scopeLineText(n):"";
   return '<div class="overlay person-overlay" onclick="if(event.target===this)closePerson()"><div class="modal person-modal">'
     +'<div class="person-head"><div class="ph-flex">'
     +npcPortraitHtml(n,{w:78})
@@ -49483,6 +49720,7 @@ function personMenuHtml(){
     +'<div class="ph-title">'+esc(npcTitleOf(n))+'</div>'
     +'<div class="ph-meta">'+esc(n.trait)+' · '+n.age+'岁 · '+esc(n.bg)+' · '+esc(n.home)+(n.alive===false?' · 已故':'')
       +' · <span class="intel-tag">'+esc(intelLabel(n))+'</span> '+srcTag("pub")+'</div>'
+    +'<div class="ph-scope">'+esc(scopeTxt)+'</div>'
     +'<div class="rel-bars">'
     +relBar("好感",rel.like,"navy",-100)
     +relBar("信任",rel.trust,"pine",0)
@@ -78032,10 +78270,22 @@ function debugCheckTrendLayer(){
      五、档案卡主体（接管 personMenuHtml）
      ============================================================ */
   function pactBlocks(n, rel) {
+    /* 够不着的人不再给动作（0.34.0）。原先这道闸只在点击时拦（interact 里 toast），
+       卡上却把全套动作、连成功率都摆着 —— 一个科员对着总书记的「私下走动」写
+       成的把握，这不是留白，是把制度写漏了。现在卡上只写渠道与差在哪。 */
+    var reach = (typeof window.reachOf === "function") ? window.reachOf(n) : 0;
+    if (reach >= 2) {
+      return '<div class="pgrp"><div class="pgrp-t">接触</div>'
+        + '<div class="stat-help">' + esc(call(window.reachWhy, n) || "") + '</div></div>';
+    }
+    var reachHead = (reach === 1)
+      ? ('<div class="pgrp"><div class="pgrp-t">够得着吗</div>'
+        + '<div class="stat-help">' + esc(call(window.reachWhy, n) || "") + '</div></div>')
+      : "";
     var tt = call(window.curTimeType) || "day";
     var groups = ["联络", "试探", "施压", "自保"];
     if (window.G && window.G.rank >= 4) groups.push("权力");
-    return groups.map(function (g) {
+    var body = groups.map(function (g) {
       var items = (window.INTERACT || []).filter(function (a) { return a.grp === g; }).map(function (a) {
         var reasons = [];
         if (a.time !== tt) reasons.push(a.time === "night" ? "须在晚上" : "须在白天");
@@ -78057,6 +78307,7 @@ function debugCheckTrendLayer(){
       }).join("");
       return '<div class="pgrp"><div class="pgrp-t">' + g + '</div>' + items + '</div>';
     }).join("");
+    return reachHead + body;
   }
 
   function dossierHtml(n, orig) {
@@ -78105,6 +78356,11 @@ function debugCheckTrendLayer(){
       + (statusChip && n.status !== "active" ? ' · <span class="dz-chip ' + stampCls + '">' + esc(statusChip) + '</span>' : '')
       + '</div>'
       + '<div class="dz-intel">情报：' + esc(intelWord(n) || "素不相识") + ' ' + (call(window.srcTag, "pub") || "") + '</div>'
+      + (function () {
+          if (typeof window.scopeLineText !== "function") return "";
+          var txt = window.scopeLineText(n);
+          return txt ? ('<div class="dz-scope">' + esc(txt) + '</div>') : "";
+        })()
       + '</div></div>'
       /* 他先开口的那一句贴在身份区下面：放在接触区最底，要先滚过整栏关系与底细才看得到，像一段掉队的引文。 */
       + (typeof personFirstSayHtml === "function" ? personFirstSayHtml(n) : "")
@@ -78126,7 +78382,7 @@ function debugCheckTrendLayer(){
       /* 接触与谋划：原逻辑原按钮，一字未动 */
       + '<div class="dz-acts">'
       + pactBlocks(n, rel)
-      + (call(window.schemeLaunchBlock, n) || "")
+      + ((window.reachOf && window.reachOf(n) >= 2) ? "" : (call(window.schemeLaunchBlock, n) || ""))
       + '</div>'
       /* 底部：最近一次接触 + 人情 */
       + '<div class="dz-foot">'
@@ -96742,6 +96998,17 @@ var HX_GD = (function () {
     if (s.length <= n) return s;
     return s.slice(0, n).replace(/[\s。，、；：！？]+$/, "");
   }
+  function scopeText(n) {
+    try {
+      if (typeof npcScopeOf === "function") {
+        var s = npcScopeOf(n);
+        var what = s.focusName ? ("「" + s.focusName + "」这一摊") : "本级的日常";
+        if (s.tier >= 5) return "看得见全国的盘子，说得清" + what;
+        return "说得清" + what + "；" + s.tierName + "这一层以上的事，只能听说";
+      }
+    } catch (e) {}
+    return "未详";
+  }
   function assess(n, G) {
     G = G || curG();
     var rel = null;
@@ -96805,6 +97072,7 @@ var HX_GD = (function () {
         + '<div><label>派系</label>' + esc(factionText(n)) + '</div>'
         + '<div><label>能力与操守</label>' + esc(abilityText(n)) + '</div>'
         + '<div><label>目标</label>' + esc(n.goal || "守好手里这份差事") + '</div>'
+        + '<div><label>认知范围</label>' + esc(scopeText(n)) + '</div>'
         + '<div><label>健康</label>' + esc((n.health != null ? (n.health <= 30 ? "身子已不大撑得住" : (n.health <= 55 ? "常年带病，精神尚可" : "康健")) : "未详") + (n.alive === false ? " · 已故" : (n.status === "retire" ? " · 已退休" : (n.status === "removed" ? " · 已去职" : " · 在职")))) + '</div>'
         + '</div>'
         + '<p class="v9-pm-bg"><b>他对你的真实评价：</b>' + esc(as.text) + '</p>'
@@ -96827,7 +97095,7 @@ var HX_GD = (function () {
       var as = assess(n, G);
       if (!as || as.text.length < 10) bad.push(nid(n));
       var h = dossierHtml(n, G);
-      ["家庭", "性格", "派系", "能力与操守", "目标", "健康", "他对你的真实评价"].forEach(function (lb) { if (h.indexOf(lb) < 0) bad.push(nid(n) + ":" + lb); });
+      ["家庭", "性格", "派系", "能力与操守", "目标", "认知范围", "健康", "他对你的真实评价"].forEach(function (lb) { if (h.indexOf(lb) < 0) bad.push(nid(n) + ":" + lb); });
     });
     var stored = false, plain = false;
     try {
