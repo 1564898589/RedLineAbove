@@ -4934,6 +4934,40 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
   .mtd-stamp{display:none;}
 }
 
+/* 离任评价（0.38.0）：换岗时组织在档案上留下的那一页 */
+.lvd-modal{max-width:760px;}
+.lvd-modal .card-b{max-height:80vh;overflow-y:auto;}
+.lvd-paper{background:var(--paper-2);border:1px solid var(--line);border-radius:10px;padding:18px 22px;}
+.lvd-red{text-align:center;font-size:17px;font-weight:700;letter-spacing:3px;color:var(--seal);padding-bottom:7px;border-bottom:2px solid var(--seal);line-height:1.5;}
+.lvd-no{text-align:center;font-size:10.5px;color:var(--ink-3);margin-top:6px;font-variant-numeric:tabular-nums;}
+.lvd-title{text-align:center;font-size:15px;font-weight:600;letter-spacing:1.5px;color:var(--ink);margin:10px 0 6px;line-height:1.6;}
+.lvd-grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-left:1px solid var(--line);margin:10px 0;}
+.lvd-cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 9px;min-width:0;}
+.lvd-cell.full{grid-column:1/-1;}
+.lvd-k{font-size:10.5px;color:var(--ink-3);letter-spacing:1px;}
+.lvd-v{font-size:12.5px;color:var(--ink);line-height:1.65;overflow-wrap:anywhere;}
+.lvd-sec{margin:14px 0 5px;font-size:12px;font-weight:600;letter-spacing:2px;color:var(--navy);}
+.lvd-sec:before{content:"";display:inline-block;width:3px;height:12px;background:var(--seal);margin-right:6px;vertical-align:-1px;}
+.lvd-row{display:flex;align-items:baseline;gap:8px;font-size:12px;color:var(--ink-2);padding:4px 0;border-bottom:1px dotted var(--line);font-variant-numeric:tabular-nums;}
+.lvd-row:last-child{border-bottom:0;}
+.lvd-row b{font-weight:600;color:var(--ink);flex:none;}
+.lvd-row i{font-style:normal;color:var(--ink-3);}
+.lvd-row em{margin-left:auto;font-style:normal;color:var(--ink-3);font-size:11.5px;}
+.lvd-row em.up{color:var(--pine);}
+.lvd-row em.dn{color:var(--seal);}
+.lvd-li{position:relative;padding-left:14px;font-size:12.5px;line-height:1.75;color:var(--ink-2);}
+.lvd-li:before{content:"";position:absolute;left:3px;top:.62em;width:5px;height:5px;background:var(--gold);border-radius:1px;}
+.lvd-note{font-size:12px;line-height:1.8;color:var(--ink-2);margin-top:4px;}
+.lvd-overall{border:1px solid #DCC79A;background:var(--gold-soft);border-radius:8px;padding:8px 11px;font-size:12.5px;color:var(--ink-2);margin-top:8px;line-height:1.75;}
+.lvd-sign{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px 16px;margin-top:16px;font-size:12px;color:var(--ink-2);position:relative;padding-right:4px;}
+.lvd-stamp{position:absolute;right:80px;bottom:-8px;border:1.5px dashed var(--seal);color:var(--seal);font-size:10.5px;letter-spacing:2px;padding:9px 5px;border-radius:50%;transform:rotate(-12deg);opacity:.7;pointer-events:none;}
+@media (max-width:760px){
+  .lvd-paper{padding:14px 12px;}
+  .lvd-red{font-size:15px;letter-spacing:2px;}
+  .lvd-grid{grid-template-columns:1fr;}
+  .lvd-stamp{display:none;}
+}
+
 @media (prefers-reduced-motion:reduce){
   .nb, .icon-btn, .tb-chip, .nav-toggle, .act, .btn, .card{transition:none !important;}
 }
@@ -10268,7 +10302,15 @@ function ceremonyHtml(head){
     +'<div class="cer-old"><span class="cer-old-out">'+esc(rec.from||"原职")+'</span>'
       +'<span class="cer-old-in">'+esc(rec.title||titleOf(G.rank))+'</span></div>'
     +'<div class="cer-p">上一段的起止、考核档次、经手的事项，随这一纸任命一并移交。</div>'
-    +'<div class="cer-p cer-hist">'+esc(c.history)+'</div></div>';
+    +'<div class="cer-p cer-hist">'+esc(c.history)+'</div>'
+    +((function(){
+      /* 旧职的离任评价就是刚归档的那一页（0.38.0）：对不上原职的不画按钮，
+         免得从一份旧文件里翻出上一段的评价。 */
+      var lv=(G&&Array.isArray(G.leaveDocs))?G.leaveDocs[G.leaveDocs.length-1]:null;
+      if(!lv||!rec.from||lv.post!==rec.from)return "";
+      return '<div class="btn-row" style="margin-top:6px;">'
+        +'<button class="mini-btn" onclick="openLeaveDoc(\'__last\')">离任评价 · 上一段</button></div>';
+    })())+'</div>';
   /* 阶段二：任命文件出现（职位 / 部门 / 地点 / 级别 / 日期 / 来源 / 路线）
      失败仪式在这一段换成"组织评价 / 当前职位变化 / 竞争者反应 / 可继续发展的路线 / 延迟后果" */
   var kv=[["新职位",rec.title],["新部门",rec.unit],["任职地点",rec.loc],
@@ -32509,6 +32551,8 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
     pace:"month", stopLeft:PACE_BUDGET, autoAns:0, paceHold:false,
     /* 项目领域累计账：供"做过某类项目"这类履历条件判定（G.projects 会被年度清理） */
     projLog:{},
+    /* 到任那一刻的家底（0.38.0）：离任评价里"任期前后"只认这一页，不拿今天的数倒推 */
+    postSnap:null, leaveDocs:[],
     energy:66, energyBonus:energyBonus, monthHeavy:0,
     stats:st, local:null, hidden:baseHidden(),
     npc:{}, world:null, facts:[], fired:[], log:[], history:[],
@@ -32593,6 +32637,8 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
      来路与脚下这块地多压的那一条，等当上副镇长那天由 projOnNewPost 落下来。 */
   ensureProjects();
   initSched();
+  /* 到任那一刻的家底（0.38.0）：以后这一段的离任评价，"任期前后"就从这一页算 */
+  try{G.postSnap=(typeof postSnapTake==="function")?postSnapTake():null;}catch(eLv){G.postSnap=null;}
   G.history.push({year:1,age:G.age,rank:0,title:ROLES[0].title,place:rolePlace(0)});
   pushLog("入职，任"+ROLES[0].title+(tr?("（"+tr.name+"）"):""),"up");
   /* 第一天也要在邸报上留一格：打开报纸就能看到自己的名字在任免栏里，
@@ -34237,6 +34283,7 @@ function flatTransfer(){
     msg="交流到另一个同级辖区任职，仍任"+titleOf(G.rank)+"，但手里的家底得重新攒。";
   }
   /* 换个地方，等于把地方态势打回基准：旧政绩带不走，旧包袱也不带走 */
+  try{leaveDocArchive({kind:"flat",toTitle:titleOf(G.rank)});}catch(eLv){}
   var bl=baseLocal();
   Object.keys(bl).forEach(function(k){
     if(G.local[k]!==undefined)G.local[k]=clamp(Math.round((G.local[k]+bl[k])/2),0,100);
@@ -34248,6 +34295,7 @@ function flatTransfer(){
     var _fmv=hxMoveJurisdiction(ROLES[G.rank].tier);
     if(_fmv)msg+="（任职地变更为"+_fmv+"）";
   }
+  try{G.postSnap=postSnapTake();}catch(eLv){G.postSnap=null;}
   pushLog("平调交流：换一个环境","");
   toast("组织安排平调交流");
   enqueueTip("平调交流",msg+"\n\n平调不是处分，但也不是进步。同一级别上换过两次岗位还是不动，组织对你的判断基本就定了。",false);
@@ -34297,8 +34345,10 @@ function stallTick(d){
 function doDemote(){
   if(G.rank<=0)return;
   var old=G.rank;
+  try{leaveDocArchive({kind:"demote",toTitle:ROLES[G.rank-1]?ROLES[G.rank-1].title:""});}catch(eLv){}
   G.rank--;G.tenure=0;
   G.prevRank=old;
+  try{G.postSnap=postSnapTake();}catch(eLv){G.postSnap=null;}
   pushLog("降级：改任"+ROLES[G.rank].title,"bad");
   toast("年度考核不称职，被降级使用");
   enqueueTip("降级使用",
@@ -34364,6 +34414,9 @@ function promote(d){
   /* 仪式要报告「相对上一职多了什么、少了什么」，所以改状态之前先把旧口径记下来 */
   var oldTrack=(typeof curTrackKey==="function")?curTrackKey():null;
   var oldDept=(typeof curDeptKey==="function")?curDeptKey():null;
+  /* 离开旧职之前，先让组织把这一段写成离任评价（0.38.0）。
+     这一页读的全是此刻还挂在旧职务上的真状态；职级一改就再也凑不出来。 */
+  try{leaveDocArchive({kind:"promote",toTitle:titleOf(target)});}catch(eLv){}
   G.rank++;G.tenure=0;
   var role=ROLES[G.rank];
   /* 异地交流（0.18.21）：升任正职或跨入更高一层，人跟着位子走。
@@ -34435,6 +34488,8 @@ function promote(d){
        等不到年底那一次：上任第一天就有一摊子事，这是项目层的体感。 */
     if(typeof projOnNewPost==="function")hoRecv=projOnNewPost()||[];
   }
+  /* 新岗位从这一刻起算家底（0.38.0）：下一段的离任评价拿它当"任期前" */
+  try{G.postSnap=postSnapTake();}catch(eLv){G.postSnap=null;}
   /* 结识：升到正科（镇长）前后，与那位同岁的同期干部有了交集 */
   if(G.rank===2&&!G.flags.metVillain){
     G.flags.metVillain=true;
@@ -44616,6 +44671,10 @@ var SAVE_DEFAULTS={
   apprHist:[], trImp:null, apprDocs:{},
   /* 会议纪要（0.37.0）按场次存，最多 24 份；旧档没有就是还没开过会落过纪要，补空表 */
   meetDocs:[],
+  /* 离任评价（0.38.0）：每离开一个岗位落一页，最多 24 份；旧档没有就是还没换过岗，补空表。
+     postSnap 记的是到任那一刻的家底，用来写"任期前后"；旧档读到 null 就不写这一段 ——
+     从今天的数反推当年的起点是猜，不是记。 */
+  leaveDocs:[], postSnap:null,
   prevRank:0, energy:66, conn:0, growth:false, skill:null,
   autoResting:false, ceremonyCount:0,
   /* 结局与到龄退休（V9）：结局选择、标记与留任/退出口径，旧档没有等于尚未走到结局页。 */
@@ -45406,11 +45465,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.37.0";
+var GAME_VERSION="0.38.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.38.0",date:"2026-12-20",name:"离任评价：离开一个位子时，组织给你留一页话",
+   lead:"调动、提拔、降职、平调交流，每离开一个岗位都要留下一页《离任评价》。你到任那一刻的职级、考核与辖区家底会被记下（任期前后对比只认这一页，不拿今天的数倒推）。离开时按真实任期逐年列出考核等次与均分，从任内日志里的竣工、通车、投产、验收与已完工项目取「主要实绩」，从重大心事、纪律审计风险、年度登记表短板与分管口最弱一项取「存在不足」，廉洁自律按纪律、审计与曝光热度写实，最后给出综合评价与去向（拟任上级职务 / 调整职务 / 交流至同级岗位）。同一份输入重放逐字一致，落档后可从近况栏回看，提拔时的任命仪式第一段也能直接翻到刚离开那一岗的评价。",
+   groups:[
+    {kind:"new",items:[
+      "每次提拔、降职、平调交流离任时自动生成并落档一份《离任评价》（最多保留 24 份），旧存档自动补空表。",
+      "评价含六段：任期考核（逐年得分与等次、均分与总评）、主要实绩（任内竣工通车投产验收与已完工项目、年度登记表办件实绩）、任期前后（到任与离任时的履职实绩、经济活力、财政健康、民生福祉、生态环境、平安建设、信访压力、舆情温度、廉洁自律逐项对照，标明涨落）、存在不足与问题反映（重大心事、纪律风险、审计风险、年度短板、分管口最弱项）、廉洁自律、综合评价与去向。",
+      "发文机关随层级换（县委 / 市委 / 省委组织部、中央组织部），文号「组离〔年〕第 N 号」，落款为考察组与日期并盖组织部章。",
+      "任命仪式第一段出现「离任评价 · 上一段」入口，指向刚离开的那个岗位；近况栏新增回看链接；档案内可上一份 / 下一份前后翻。"
+    ]},
+    {kind:"fix",items:[
+      "旧存档读到没有到任家底时不写「任期前后」并注明原因，不猜数；缺离任评价字段时自动补空表，回看不报错、近况栏不画链接。"
+    ]}
+   ]},
   {v:"0.37.0",date:"2026-12-20",name:"会议纪要：每场会散场都留一份红头文件",
    lead:"会开完了不该只剩一句「会议结束」。每一场会散场时按真实会场生成一份《会议纪要》：红头机关与「会纪〔年〕第 N 号」文号随会议层级与会种变，写清时间地点、主持人、记录人、应到实到、缺席与出席人员；逐项议题列明议题说明、表决票数（赞成/反对/弃权/回避/未到）、门槛与通过与否、表决方案，以及会上是否协商修改、交换支持或报请集体决策；再逐条成文「会议决议」与「落实要求」，落款盖办公室章。散会页可直接翻看这一场，落档后近况栏随时回看上期。",
    groups:[
@@ -53677,6 +53749,8 @@ function modalHtml(){
   if(typeof _apDoc!=="undefined"&&_apDoc)return appDocHtml(_apDoc);
   /* 会议纪要同一层：散会页或近况栏打开，关闭回到原屏（0.37.0） */
   if(typeof _meetDoc!=="undefined"&&_meetDoc)return meetDocHtml(_meetDoc);
+  /* 离任评价（0.38.0）：任命仪式第一段或近况栏打开，关闭回到原屏 */
+  if(typeof _leaveDoc!=="undefined"&&_leaveDoc)return leaveDocHtml(_leaveDoc);
   if(!G.queue.length){
     /* ★ 批次 4：行动预览卡不占事件队列 —— 它是"看"，不是"遭遇"。
        走队列会把随机事件序列顶掉（前面"关口不占队列"的同一课）。 */
@@ -77442,7 +77516,8 @@ function trSideHtml(){
   var t=trTrend(), b=trBlock(), cp=trCohortPhrase();
   var ks=(G.apprDocs&&typeof G.apprDocs==="object")?Object.keys(G.apprDocs).sort():[];
   var md=(G.meetDocs&&Array.isArray(G.meetDocs))?G.meetDocs:[];
-  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length)return "";
+  var lv=(G.leaveDocs&&Array.isArray(G.leaveDocs))?G.leaveDocs:[];
+  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length)return "";
   var rows='<div class="energy-wrap" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);">'
     +'<span style="font-size:11.5px;color:var(--ink-3);letter-spacing:1px;">近三年</span>'+mechChipHtml("recent3");
   rows+=t.cards.length
@@ -77463,6 +77538,12 @@ function trSideHtml(){
     rows+='<div class="delta-note" style="margin-top:6px;">'
       +'<a href="javascript:void(0)" onclick="openMeetDoc('+JSON.stringify(lastMd.id)+')" '
       +'style="color:var(--seal);">会议纪要 · '+esc(lastMd.date)+' '+esc(lastMd.name)+'</a></div>';
+  }
+  if(lv.length){
+    var lastLv=lv[lv.length-1];
+    rows+='<div class="delta-note" style="margin-top:6px;">'
+      +'<a href="javascript:void(0)" onclick="openLeaveDoc('+JSON.stringify(lastLv.id)+')" '
+      +'style="color:var(--seal);">离任评价 · '+esc(lastLv.date)+' '+esc(lastLv.post)+'</a></div>';
   }
   return rows+mechNoteHtml("recent3")+'</div>';
 }
@@ -78179,6 +78260,293 @@ function meetDocStep(delta){
   H.meetdoc={docFor:meetDocFor,html:meetDocHtml,title:meetDocTitle,org:meetDocOrg,
     archive:meetDocArchive,open:openMeetDoc,close:closeMeetDoc,step:meetDocStep,
     get:function(){return _meetDoc;}};
+})();
+
+/* ============================================================
+   贰拾玖·柒 —— 离任评价（0.38.0）
+   ------------------------------------------------------------
+   换一个岗位，旧岗位上的那几年不该随职级一改就散掉。这一层在
+   离任那一刻（提拔、降职、平调）按真实状态写一页《离任评价》：
+   任期起止、逐年的考核得分与等次、任内竣工与批办留下的实绩、
+   到任与离任之间的家底对比、未了结的隐患与问题反映、廉洁上的
+   记录，以及组织的综合评价与去向。落档存进 G.leaveDocs，可从
+   近况栏回看；任命仪式第一段直接能翻到刚归档的那一页。
+
+   ★ 只读真状态：
+     · 任期起止与年限取 G.tenure；到任那年的家底取 G.postSnap
+       （0.38.0 起在到任时记下；旧档没有这一页就不写"任期前后"，
+       从今天的数反推当年的起点是猜，不是记）；
+     · 考核逐年取 G.apprHist，实绩取 G.log 的竣工记录、已完工
+       项目与考核登记表里的实绩条目；
+     · 不足取未了结隐患、纪律与审计线索、最近一张登记表的短板；
+     · 评价与去向按考核均分与离任类型成文，不写与数据无关的套话。
+   ============================================================ */
+var LEAVEDOC_MAX=24;
+function postSnapTake(){
+  if(!G)return null;
+  var s=G.stats||{},l=G.local||{};
+  return {rank:G.rank,ay:absYear(),m:fin(G.month,1),
+    appr:fin((typeof computeAppraisal==="function")?computeAppraisal():0,0),
+    stats:{achievement:fin(s.achievement,0),integrity:fin(s.integrity,0),
+      trust:fin(s.trust,0),popularity:fin(s.popularity,0),peers:fin(s.peers,0)},
+    local:{economy:fin(l.economy,0),finance:fin(l.finance,0),livelihood:fin(l.livelihood,0),
+      environment:fin(l.environment,0),safety:fin(l.safety,0),
+      petition:fin(l.petition,0),sentiment:fin(l.sentiment,0),debt:fin(l.debt,0)}};
+}
+function leaveDocNo(rank,ay,seq){
+  return "组离〔"+ay+"〕第 "+((((G.seed>>>0)+ay*61+(fin(rank,0)+1)*7+(fin(seq,0)*13))%89)+11)+" 号";
+}
+var LEAVE_DIMS=[
+  {k:"achievement",l:"履职实绩",src:"stats",neg:false},
+  {k:"economy",l:"经济活力",src:"local",neg:false},
+  {k:"finance",l:"财政健康",src:"local",neg:false},
+  {k:"livelihood",l:"民生福祉",src:"local",neg:false},
+  {k:"environment",l:"生态环境",src:"local",neg:false},
+  {k:"safety",l:"平安建设",src:"local",neg:false},
+  {k:"petition",l:"信访压力",src:"local",neg:true},
+  {k:"sentiment",l:"舆情温度",src:"local",neg:true},
+  {k:"integrity",l:"廉洁自律",src:"stats",neg:false}
+];
+function leaveDocMerits(startAy,endAy){
+  var out=[],seen={};
+  var hit=/竣工|通车|投产|建成|落成|销号|验收/;
+  (G.log||[]).forEach(function(l){
+    if(!l||!l.text)return;
+    var y=parseInt(String(l.when||""),10);
+    if(!(y>=startAy&&y<=endAy))return;
+    if(!hit.test(l.text))return;
+    if(/交回|退回|停工|烂尾/.test(l.text))return;
+    if(seen[l.text])return;
+    seen[l.text]=1;
+    out.push({w:l.when,t:l.text,k:l.cls||""});
+  });
+  (G.projects||[]).forEach(function(p){
+    if(!p||!p.done||!p.name)return;
+    if(!(absYearOf(p.doneYear)>=startAy))return;
+    var dup=false;
+    out.forEach(function(x){if(x.t.indexOf(p.name)>=0)dup=true;});
+    if(dup)return;
+    out.push({w:absYearOf(p.doneYear)+"年",t:p.name+"完工交付",k:"good"});
+  });
+  var docs=G.apprDocs||{};
+  Object.keys(docs).sort().reverse().some(function(ay){
+    var d=docs[ay];
+    if(!d||!d.merits||+ay<startAy)return false;
+    d.merits.slice(0,2).forEach(function(s){
+      if(!s||seen[s])return;
+      seen[s]=1;
+      out.push({w:ay+"年",t:s,k:""});
+    });
+    return true;
+  });
+  return out.slice(0,5);
+}
+function leaveDocGaps(docs,startAy){
+  var out=[];
+  var sev=(G.facts||[]).filter(function(f){return f&&f.kind==="severe";}).length;
+  if(sev)out.push("截至离任时，手上仍有 "+sev+" 处未了结的隐患，须逐项销号后再作评价。");
+  if(fin(G.hidden.discipline,0)>=45)
+    out.push("群众反映的问题线索尚未完全说清，离任时由组织当面提醒本人作出说明。");
+  if(fin(G.hidden.audit,0)>=45)
+    out.push("审计发现的问题整改还要盯紧，不能随岗位调整一并移交了事。");
+  var latest=null;
+  (docs?Object.keys(docs).sort():[]).forEach(function(ay){
+    if(+ay>=startAy)latest=docs[ay]||latest;
+  });
+  if(latest&&latest.gaps&&latest.gaps.length){
+    latest.gaps.slice(0,1).forEach(function(s){
+      if(s&&out.indexOf(s)<0)out.push(s);
+    });
+  }
+  if(!out.length)out.push("离任考察未收到影响使用的反映；日常履职与班子协作仍需持续用力。");
+  return out.slice(0,3);
+}
+function leaveDocClean(){
+  var h=G.hidden||{},out=[];
+  var dis=fin(h.discipline,0),aud=fin(h.audit,0);
+  var heat=fin(G.expose&&G.expose.heat,0);
+  var dirt=0;
+  ["bribe","collusion","coverup","nepotism","kin_business","fake_docs","deletion","biz_promise"]
+    .forEach(function(id){
+      var hit=(G.facts||[]).some(function(f){return f&&f.id===id;});
+      if(hit)dirt++;
+    });
+  if(dis>=60)out.push("任期内收到的问题反映较为集中，部分线索已按程序移交核查。");
+  else if(dis>=40)out.push("任期内有若干问题反映，组织已提醒本人就有关情况作出说明。");
+  if(aud>=55)out.push("离任审计指出管理事项需要限期整改，整改结果报原单位备案。");
+  else if(aud>=35)out.push("离任审计指出的个别事项已列入整改台账。");
+  if(dirt>=2)out.push("任期内经手的 "+dirt+" 项事项在档案中留有疑问，离任时一并移交。");
+  if(heat>=60)out.push("任期内举报材料较多，离任后仍会按程序处理。");
+  if(!out.length)out.push("任期内未发现记录在册的廉洁问题；离任审计按程序开展。");
+  return out;
+}
+function leaveDocCompares(rank,startAy,endAy){
+  var snap=G.postSnap;
+  if(!snap||snap.rank!==rank)return {rows:[],note:"到任那年的家底没有留档，这一栏不作前后对比。"};
+  var rows=[];
+  LEAVE_DIMS.forEach(function(d){
+    var a=fin((snap[d.src]||{})[d.k],0);
+    var b=fin((G[d.src]||{})[d.k],0);
+    if(a===b&&!a)return;
+    var delta=b-a;
+    if(Math.abs(delta)<2)return;
+    rows.push({l:d.l,from:Math.round(a),to:Math.round(b),delta:Math.round(delta),
+      up:d.neg?delta<0:delta>0});
+  });
+  if(!rows.length)return {rows:[],note:"任期前后各项指数基本持平。"};
+  return {rows:rows,note:""};
+}
+function leaveDocFor(opts){
+  opts=opts||{};
+  var rank=(opts.rank===undefined)?G.rank:fin(opts.rank,0);
+  var kind=opts.kind||"flat";
+  var ay=absYear(),m=fin(G.month,1);
+  var r=ROLES[rank]||ROLES[0];
+  var startAy=ay-Math.max(0,fin(G.tenure,0));
+  if(G.postSnap&&G.postSnap.rank===rank&&fin(G.postSnap.ay,0)>0&&fin(G.postSnap.ay,0)<=ay)
+    startAy=fin(G.postSnap.ay,0);
+  var years=Math.max(0,ay-startAy);
+  var apps=[];
+  (Array.isArray(G.apprHist)?G.apprHist:[]).forEach(function(x){
+    if(!x)return;
+    var y=absYearOf(x.y);
+    if(y>=startAy&&y<=ay)apps.push({ay:y,a:fin(x.a,0),r:String(x.r||"")});
+  });
+  var apprAvg=0;
+  if(apps.length){
+    var sum=0;apps.forEach(function(x){sum+=x.a;});
+    apprAvg=Math.round(sum/apps.length);
+  }else{
+    apprAvg=clamp(Math.round((typeof computeAppraisal==="function")?computeAppraisal():0),0,100);
+  }
+  var rating=(typeof ratingOf==="function")?ratingOf(apprAvg):(apprAvg>=80?"优秀":apprAvg>=66?"称职":apprAvg>=50?"基本称职":"不称职");
+  var docs=G.apprDocs||{};
+  var comp=leaveDocCompares(rank,startAy,ay);
+  var opinion="";
+  if(kind==="promote")
+    opinion="经考察，该同志在"+titleOf(rank)+"任上的表现可以承担更重的担子。按程序拟任"+String(opts.toTitle||"上一级职务")+"。";
+  else if(kind==="demote")
+    opinion="该同志不再适合担任现职。组织决定调整其职务，按有关规定办理。";
+  else
+    opinion="经研究，该同志交流至同级其他岗位任职，原岗位工作按程序交接。";
+  var summary=apprAvg>=80?"任期内履职成效突出，年度考核多在优秀以上。"
+    :apprAvg>=66?"任期内履职情况称职，交办的事项能按时收口。"
+    :apprAvg>=50?"任期内履职基本称职，个别工作推进偏慢。"
+    :"任期内履职情况不理想，组织已当面指出。";
+  var boss=(G.npc&&G.npc.boss&&G.npc.boss.name)?String(G.npc.boss.name):"";
+  var seq=fin(opts.seq,(G.leaveDocs&&G.leaveDocs.length)||0);
+  return {
+    id:"lv"+ay+"-"+m+"-"+rank+"-"+seq,
+    ay:ay,m:m,date:ay+"年"+m+"月",no:leaveDocNo(rank,ay,seq),
+    org:(typeof apprOrgOf==="function")?apprOrgOf(rank):"",
+    name:String(G.pcName||""),gender:String(G.gender||"男"),
+    birth:ay-fin(G.age,30),
+    post:titleOf(rank),unit:placeOf(rank),
+    duty:(typeof roleDutyOf==="function")?roleDutyOf(rank):"",
+    track:(typeof curTrackKey==="function")?(trackName(curTrackKey())):"",
+    tierName:TIER_NAME[r.tier]||"",
+    kind:kind,toTitle:String(opts.toTitle||""),
+    startAy:startAy,endAy:ay,years:years,
+    apprs:apps,apprAvg:apprAvg,rating:rating,
+    merits:leaveDocMerits(startAy,ay),
+    compares:comp.rows,compareNote:comp.note,
+    gaps:leaveDocGaps(docs,startAy),
+    clean:leaveDocClean(),
+    summary:summary,opinion:opinion,
+    sign:{who:boss||"考察组",date:ay+"年"+m+"月"}
+  };
+}
+function leaveDocArchive(opts){
+  if(!G||G.ended)return null;
+  var d=leaveDocFor(opts);
+  if(!G.leaveDocs||!Array.isArray(G.leaveDocs))G.leaveDocs=[];
+  G.leaveDocs.push(d);
+  while(G.leaveDocs.length>LEAVEDOC_MAX)G.leaveDocs.shift();
+  return d;
+}
+function lvdCell(k,v,full){
+  return '<div class="lvd-cell'+(full?" full":"")+'"><div class="lvd-k">'+esc(k)+'</div><div class="lvd-v">'+esc(v||"—")+'</div></div>';
+}
+function leaveDocHtml(doc){
+  if(!doc)return "";
+  var list=(G&&Array.isArray(G.leaveDocs))?G.leaveDocs:[];
+  var idx=-1;list.forEach(function(x,i){if(x.id===doc.id)idx=i;});
+  var nav=(idx>=0&&list.length>1)
+    ?('<button class="icon-btn" onclick="leaveDocStep(-1)">上一份</button><button class="icon-btn" onclick="leaveDocStep(1)">下一份</button>')
+    :"";
+  var cells=lvdCell("姓　　名",doc.name||"（未填）")
+    +lvdCell("性　　别",doc.gender)
+    +lvdCell("出生年份",doc.birth+" 年")
+    +lvdCell("原任职务",doc.post)
+    +lvdCell("任职单位",doc.unit)
+    +lvdCell("分管工作",doc.duty)
+    +lvdCell("工作路线",doc.track||"—")
+    +lvdCell("任职时间",(doc.years?doc.startAy+"—"+doc.endAy+" 年（"+doc.years+" 年）":doc.startAy+" 年（不足一年）"),true)
+    +lvdCell("考核情况","均分 "+doc.apprAvg+" · 等次「"+doc.rating+"」",true);
+  var apprHtml=doc.apprs.length
+    ?doc.apprs.map(function(x){
+      return '<div class="lvd-row"><b>'+x.ay+' 年度</b><i>得分 '+x.a+'</i><em>'+esc(x.r||"")+'</em></div>';
+    }).join("")
+    :'<div class="lvd-note">任期内没有留下年度考核记录，评价按离任时的考核口径折算。</div>';
+  var merits=doc.merits.length
+    ?doc.merits.map(function(x){
+      return '<div class="lvd-li">'+esc((x.w?x.w+"　":"")+x.t)+'</div>';
+    }).join("")
+    :'<div class="lvd-note">任期内以日常审批与协调事务为主，未留下成文的竣工记录。</div>';
+  var compHtml=doc.compares.length
+    ?doc.compares.map(function(x){
+      return '<div class="lvd-row"><b>'+esc(x.l)+'</b><i>'+x.from+' → '+x.to+'</i>'
+        +'<em class="'+(x.up?"up":"dn")+'">'+(x.delta>0?"+":"")+x.delta+'</em></div>';
+    }).join("")
+    :'<div class="lvd-note">'+esc(doc.compareNote||"这一栏不作前后对比。")+'</div>';
+  var gaps=doc.gaps.map(function(s){return '<div class="lvd-li">'+esc(s)+'</div>';}).join("");
+  var clean=doc.clean.map(function(s){return '<div class="lvd-li">'+esc(s)+'</div>';}).join("");
+  return '<div class="overlay"><div class="modal lvd-modal">'
+    +'<div class="card-h"><h2>离任评价</h2><span class="right" style="display:flex;gap:6px;align-items:center;">'+nav
+    +'<button class="icon-btn" onclick="closeLeaveDoc()">关闭</button></span></div>'
+    +'<div class="card-b"><div class="lvdoc"><div class="lvd-paper">'
+    +'<div class="lvd-red">'+esc(doc.org)+'</div>'
+    +'<div class="lvd-no">'+esc(doc.no)+'</div>'
+    +'<div class="lvd-title">'+esc("关于"+(doc.name||"该同志")+"同志任"+doc.post+"期间表现的离任评价")+'</div>'
+    +'<div class="lvd-grid">'+cells+'</div>'
+    +'<div class="lvd-sec">一、任期考核</div>'+apprHtml
+    +'<div class="lvd-sec">二、主要实绩</div>'+merits
+    +'<div class="lvd-sec">三、任期前后</div>'+compHtml
+    +'<div class="lvd-sec">四、存在不足与问题反映</div>'+gaps
+    +'<div class="lvd-sec">五、廉洁自律</div>'+clean
+    +'<div class="lvd-sec">六、综合评价与去向</div>'
+    +'<div class="lvd-overall">'+esc(doc.summary+" "+doc.opinion)+'</div>'
+    +'<div class="lvd-sign">'+esc("考察组："+doc.sign.who)+'　'+esc(doc.sign.date)
+    +'<span class="lvd-stamp">组织部</span></div>'
+    +'</div></div></div></div></div>';
+}
+var _leaveDoc=null;
+function openLeaveDoc(id){
+  var list=(G&&Array.isArray(G.leaveDocs))?G.leaveDocs:[];
+  var d=null;
+  if(id!==undefined&&id!==null&&id!=="__last"){
+    list.some(function(x){if(x.id===id){d=x;return true;}return false;});
+  }
+  if(!d&&list.length)d=list[list.length-1];
+  if(!d)return false;
+  _leaveDoc=d;render();return true;
+}
+function closeLeaveDoc(){_leaveDoc=null;render();}
+function leaveDocStep(delta){
+  if(!_leaveDoc)return;
+  var list=(G&&Array.isArray(G.leaveDocs))?G.leaveDocs:[];
+  var i=-1;list.forEach(function(x,ix){if(x.id===_leaveDoc.id)i=ix;});
+  if(i<0){toast("这一页还没落档");return;}
+  var j=i+delta;
+  if(j<0){toast("已经是最早一份了");return;}
+  if(j>=list.length){toast("已经是最新一份了");return;}
+  _leaveDoc=list[j];render();
+}
+(function(){
+  var H=window.HX=window.HX||{};
+  H.leavedoc={docFor:leaveDocFor,html:leaveDocHtml,archive:leaveDocArchive,
+    open:openLeaveDoc,close:closeLeaveDoc,step:leaveDocStep,snap:postSnapTake,
+    get:function(){return _leaveDoc;}};
 })();
 
 </script>
