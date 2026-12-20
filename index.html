@@ -4967,6 +4967,16 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
   .lvd-grid{grid-template-columns:1fr;}
   .lvd-stamp{display:none;}
 }
+.dsr-modal{max-width:760px;}
+.dsr-modal .card-b{max-height:80vh;overflow-y:auto;}
+.dsr-top{text-align:center;padding-bottom:8px;border-bottom:2px solid var(--navy);}
+.dsr-kicker{font-size:10.5px;letter-spacing:1.5px;color:var(--ink-3);}
+.dsr-title{font-size:17px;font-weight:700;letter-spacing:2px;color:var(--ink);margin:5px 0 2px;line-height:1.5;}
+.dsr-report .dsr-sub{font-size:11.5px;font-weight:600;letter-spacing:1px;color:var(--ink-3);margin:10px 0 3px;}
+.dsr-report .dsr-top .dsr-sub{font-size:11px;font-weight:400;letter-spacing:0;color:var(--ink-3);margin:0;line-height:1.6;}
+@media (max-width:760px){
+  .dsr-title{font-size:15px;letter-spacing:1px;}
+}
 
 @media (prefers-reduced-motion:reduce){
   .nb, .icon-btn, .tb-chip, .nav-toggle, .act, .btn, .card{transition:none !important;}
@@ -32553,6 +32563,8 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
     projLog:{},
     /* 到任那一刻的家底（0.38.0）：离任评价里"任期前后"只认这一页，不拿今天的数倒推 */
     postSnap:null, leaveDocs:[],
+    /* 年度述职报告（0.39.0）：随年报生成，确认年报按年度落一份 */
+    dutyDocs:[],
     energy:66, energyBonus:energyBonus, monthHeavy:0,
     stats:st, local:null, hidden:baseHidden(),
     npc:{}, world:null, facts:[], fired:[], log:[], history:[],
@@ -33927,7 +33939,10 @@ function yearEnd(){
   /* 考核结果是一份文书（0.36.0）：随年报生成，confirmYear 落档 */
   var apDoc=null;
   try{if(typeof apprDocFor==="function")apDoc=apprDocFor({appr:appr,rating:decision.rating,decision:decision});}catch(eAp){}
-  G.queue.push({yearReport:true,reports:reports,appr:appr,decision:decision,apDoc:apDoc});
+  /* 述职报告（0.39.0）：跟年报一起生成，确认年报时按年度落档 */
+  var dutyDoc=null;
+  try{if(typeof dutyDocFor==="function")dutyDoc=dutyDocFor({appr:appr,rating:decision.rating,decision:decision,apDoc:apDoc});}catch(eDy){}
+  G.queue.push({yearReport:true,reports:reports,appr:appr,decision:decision,apDoc:apDoc,dutyDoc:dutyDoc});
   /* 定档放在年报入队**之后**：先看完这一年，组织上再给你归那一栏。
      所以这一格的影响从下一届考核起算 —— 评语是事后写的，不是事前许的愿。 */
   if(typeof playStyleTick==="function")playStyleTick();
@@ -33965,6 +33980,16 @@ function confirmYear(){
   if(head.apDoc){
     if(!G.apprDocs||typeof G.apprDocs!=="object"||Array.isArray(G.apprDocs))G.apprDocs={};
     G.apprDocs[head.apDoc.ay]=head.apDoc;
+  }
+  /* 述职报告落档：一年一份，按考核年度存（0.39.0） */
+  if(head.dutyDoc){
+    if(!Array.isArray(G.dutyDocs))G.dutyDocs=[];
+    var hasDy=false;
+    G.dutyDocs.forEach(function(x){if(x&&x.id===head.dutyDoc.id)hasDy=true;});
+    if(!hasDy){
+      G.dutyDocs.push(head.dutyDoc);
+      while(G.dutyDocs.length>(typeof DUTYDOC_MAX==="number"?DUTYDOC_MAX:24))G.dutyDocs.shift();
+    }
   }
   trRecord(head.appr,d.rating);
   trTickImpact();
@@ -44675,6 +44700,8 @@ var SAVE_DEFAULTS={
      postSnap 记的是到任那一刻的家底，用来写"任期前后"；旧档读到 null 就不写这一段 ——
      从今天的数反推当年的起点是猜，不是记。 */
   leaveDocs:[], postSnap:null,
+  /* 述职报告（0.39.0）：一年一份，旧档没有就是还没交过，补空表 */
+  dutyDocs:[],
   prevRank:0, energy:66, conn:0, growth:false, skill:null,
   autoResting:false, ceremonyCount:0,
   /* 结局与到龄退休（V9）：结局选择、标记与留任/退出口径，旧档没有等于尚未走到结局页。 */
@@ -45465,11 +45492,25 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.38.0";
+var GAME_VERSION="0.39.0";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.39.0",date:"2026-12-20",name:"述职报告：本人第一人称的年终交账",
+   lead:"到年底交账的不只是组织发的考核表，还有你自己写的那一份《述职报告》。报告随年报一起生成：表头写清呈报机关、述职人、职务单位、分管工作与任现职时间；「履职与工作进展」摆出年度考核与较上年的增幅、在班子里的排名与得分、经手批办件的台账、本辖区八项指标与档位，以及这一年的竣工通车投产验收与完工项目；「存在的主要问题」从重大心事、纪律审计风险、分管口最弱一项与考核表短板里取；「下一步工作安排」对最弱两项各有具体动作，隐患、在建项目与审计风险有人盯；「廉洁自律情况」与「接受评议情况」（参加人数、满意率、满意/基本满意/不满意票数与评议意见）如实成文，评议意见随考核等次变；落款为述职人本人与日期。确认年报后按年度落档，近况栏随时回看。",
+   groups:[
+    {kind:"new",items:[
+      "每年度年报同时生成一份本人第一人称的《述职报告》，确认年报时按年度落档（最多保留 24 份），旧存档自动补空表。",
+      "报告正文六块：表头身份、一年来的履职与工作进展（考核与同比、位次、政务台账、八项辖区指标、重点工作进展）、存在的主要问题、下一步工作安排、廉洁自律情况、接受评议情况；落款为述职人本人与日期。",
+      "年报弹窗新增「述职报告 · 本人」入口直接翻看当年度报告；近况栏新增回看链接；档案内可上一年度 / 下一年度前后翻。",
+      "同一份输入重放逐字一致，落档内容与年报上看到的一致；缺上年考核记录时不编同比。"
+    ]},
+    {kind:"fix",items:[
+      "已标明烂尾或停工的完工项目不再被算作「主要实绩」中的完工交付。",
+      "旧存档缺述职报告档案时自动补空表，回看不报错、近况栏不画链接。"
+    ]}
+   ]},
   {v:"0.38.0",date:"2026-12-20",name:"离任评价：离开一个位子时，组织给你留一页话",
    lead:"调动、提拔、降职、平调交流，每离开一个岗位都要留下一页《离任评价》。你到任那一刻的职级、考核与辖区家底会被记下（任期前后对比只认这一页，不拿今天的数倒推）。离开时按真实任期逐年列出考核等次与均分，从任内日志里的竣工、通车、投产、验收与已完工项目取「主要实绩」，从重大心事、纪律审计风险、年度登记表短板与分管口最弱一项取「存在不足」，廉洁自律按纪律、审计与曝光热度写实，最后给出综合评价与去向（拟任上级职务 / 调整职务 / 交流至同级岗位）。同一份输入重放逐字一致，落档后可从近况栏回看，提拔时的任命仪式第一段也能直接翻到刚离开那一岗的评价。",
    groups:[
@@ -53751,6 +53792,8 @@ function modalHtml(){
   if(typeof _meetDoc!=="undefined"&&_meetDoc)return meetDocHtml(_meetDoc);
   /* 离任评价（0.38.0）：任命仪式第一段或近况栏打开，关闭回到原屏 */
   if(typeof _leaveDoc!=="undefined"&&_leaveDoc)return leaveDocHtml(_leaveDoc);
+  /* 述职报告（0.39.0）：年报或近况栏打开，关闭回到原屏 */
+  if(typeof _dutyDoc!=="undefined"&&_dutyDoc)return dutyDocHtml(_dutyDoc);
   if(!G.queue.length){
     /* ★ 批次 4：行动预览卡不占事件队列 —— 它是"看"，不是"遭遇"。
        走队列会把随机事件序列顶掉（前面"关口不占队列"的同一课）。 */
@@ -53967,6 +54010,7 @@ function yearReportHtml(head){
     +'<div class="card-b">'
     +'<div class="scene-kicker">年度考核得分 '+head.appr+' · '+esc(d.rating)+'</div>'
     +(head.apDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openAppDoc('+JSON.stringify(head.apDoc.ay)+')">考核登记表 · 组织评语</button></div>'):"")
+    +(head.dutyDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openDutyDoc(\'__live\')">述职报告 · 本人</button></div>'):"")
     +rankLine+reports+outcome
     +promoAuditHtml(head)
     +placeScorecardHtml()
@@ -77517,7 +77561,8 @@ function trSideHtml(){
   var ks=(G.apprDocs&&typeof G.apprDocs==="object")?Object.keys(G.apprDocs).sort():[];
   var md=(G.meetDocs&&Array.isArray(G.meetDocs))?G.meetDocs:[];
   var lv=(G.leaveDocs&&Array.isArray(G.leaveDocs))?G.leaveDocs:[];
-  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length)return "";
+  var dy=(G.dutyDocs&&Array.isArray(G.dutyDocs))?G.dutyDocs:[];
+  if(!t.n&&!b.yes&&!cp&&!ks.length&&!md.length&&!lv.length&&!dy.length)return "";
   var rows='<div class="energy-wrap" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);">'
     +'<span style="font-size:11.5px;color:var(--ink-3);letter-spacing:1px;">近三年</span>'+mechChipHtml("recent3");
   rows+=t.cards.length
@@ -77533,6 +77578,12 @@ function trSideHtml(){
     rows+='<div class="delta-note" style="margin-top:6px;">'
       +'<a href="javascript:void(0)" onclick="openAppDoc('+JSON.stringify(ks[ks.length-1])+')" '
       +'style="color:var(--seal);">考核登记表 · '+esc(ks[ks.length-1])+'年度</a></div>';
+  if(dy.length){
+    var lastDy=dy[dy.length-1];
+    rows+='<div class="delta-note" style="margin-top:6px;">'
+      +'<a href="javascript:void(0)" onclick="openDutyDoc('+JSON.stringify(lastDy.ay)+')" '
+      +'style="color:var(--seal);">述职报告 · '+esc(lastDy.ay)+'年度</a></div>';
+  }
   if(md.length){
     var lastMd=md[md.length-1];
     rows+='<div class="delta-note" style="margin-top:6px;">'
@@ -78321,7 +78372,7 @@ function leaveDocMerits(startAy,endAy){
     out.push({w:l.when,t:l.text,k:l.cls||""});
   });
   (G.projects||[]).forEach(function(p){
-    if(!p||!p.done||!p.name)return;
+    if(!p||!p.done||!p.name||p.ruined||p.stopped)return;
     if(!(absYearOf(p.doneYear)>=startAy))return;
     var dup=false;
     out.forEach(function(x){if(x.t.indexOf(p.name)>=0)dup=true;});
@@ -78547,6 +78598,287 @@ function leaveDocStep(delta){
   H.leavedoc={docFor:leaveDocFor,html:leaveDocHtml,archive:leaveDocArchive,
     open:openLeaveDoc,close:closeLeaveDoc,step:leaveDocStep,snap:postSnapTake,
     get:function(){return _leaveDoc;}};
+})();
+
+/* ============================================================
+   贰拾玖·捌 —— 述职报告（0.39.0）
+   ------------------------------------------------------------
+   年终考核那几页是组织写的；述职报告是本人向组织交的账：
+   第一人称写，履职、进展、问题、下一步、廉洁、接受评议
+   都从这一年真实的状态与台账里取，不写空泛表态。
+   随年报生成（head.dutyDoc），确认年报时按年度落 G.dutyDocs。
+   ============================================================ */
+var DUTYDOC_MAX=24;
+var DUTY_IDX=[
+  {k:"economy",l:"经济活力",neg:false},
+  {k:"finance",l:"财政健康",neg:false},
+  {k:"debt",l:"债务压力",neg:true},
+  {k:"livelihood",l:"民生福祉",neg:false},
+  {k:"environment",l:"生态环境",neg:false},
+  {k:"safety",l:"平安建设",neg:false},
+  {k:"petition",l:"信访压力",neg:true},
+  {k:"sentiment",l:"舆情温度",neg:true}
+];
+var DUTY_PLAN={
+  economy:"把在谈、在建项目逐项盘清，推动签约项目落地、在建项目投产，把新增量做实。",
+  finance:"把收支两条线再算一遍，压一般性支出，保基本民生和机构运转。",
+  debt:"逐笔核对到期债务，落实偿债来源，新增举债严格按程序报批。",
+  livelihood:"梳理群众反映最集中的上学、看病、养老等问题，排出一批当年能见着结果的民生实事。",
+  environment:"对上级点名和群众反映的环境问题逐项建账，整改一件、销号一件。",
+  safety:"把隐患排查台账与整改闭环补齐，重点领域专人盯守，防止小隐患拖成大事故。",
+  petition:"对重复访、越级访逐案落实包案负责，能化解的限期化解，一时解不了的把政策讲清楚。",
+  sentiment:"对敏感话题提前研判，回应讲清事实，不躲不拖。"
+};
+function dutyOpening(){
+  var r=ROLES[G.rank]||ROLES[0],t=r.tier;
+  if(G.rank===0)return "一年来，我在机关承担具体事务，办文办会、跑腿落实，按时完成交办事项。";
+  if(G.rank===2)return "一年来，我主持镇政府全面工作，把上级部署落到村组、落到项目上。";
+  if(G.rank===4)return "一年来，我主持县政府全面工作，围绕发展、民生、稳定三本账推进各项任务。";
+  if(G.rank===6)return "一年来，我主持市政府全面工作，统筹产业、财政与城乡建设。";
+  if(G.rank===8)return "一年来，我主持省政府全面工作，对照中央要求抓全省的盘子。";
+  if(G.rank===10)return "一年来，我主持本部门全面工作，推动政策制定与监管落到全国。";
+  if(G.rank===12)return "一年来，我主持政务院全面工作，各项部署的落点都在执行到省、到末端。";
+  if(G.rank>=13)return "一年来，我在国家治理的最高一层履职，签下的每一笔都关系全局。";
+  var m={town:"一年来，我在乡镇分管一摊，直接面对群众，重点把具体事办成。",
+    county:"一年来，我在县里分管一摊，把上面的要求与下面的实情对到一处。",
+    city:"一年来，我在地市分管一摊，日常功课是部门之间的协调。",
+    prov:"一年来，我在省里分管一摊，把政策与全省的盘子对齐。",
+    nation:"一年来，我在部委分管一个领域，把政策与监管的全国尺度拿准。"};
+  return m[t]||m.county;
+}
+function dutyIndexRows(){
+  var out=[];
+  DUTY_IDX.forEach(function(d){
+    var v=clamp(Math.round(fin((G.local||{})[d.k],50)),0,100);
+    var good=d.neg?100-v:v,g=apprBandOf(good);
+    out.push({k:d.k,l:d.l,s:v,neg:!!d.neg,g:g,gn:(typeof APP_BAND_NAME!=="undefined"&&APP_BAND_NAME[g])||""});
+  });
+  return out;
+}
+function dutyMerits(){
+  var out=[],seen={},py=absYear()-1;
+  var hit=/竣工|通车|投产|建成|落成|销号|验收/;
+  (G.log||[]).forEach(function(l){
+    if(!l||!l.text)return;
+    var y=parseInt(String(l.when||""),10);
+    if(y!==py)return;
+    if(!hit.test(l.text))return;
+    if(/交回|退回|停工|烂尾/.test(l.text))return;
+    if(seen[l.text])return;seen[l.text]=1;
+    out.push((l.when?l.when+"　":"")+l.text);
+  });
+  (G.projects||[]).forEach(function(p){
+    if(!p||!p.done||!p.name||p.ruined||p.stopped)return;
+    if(absYearOf(p.doneYear)!==py)return;
+    var dup=false;
+    out.forEach(function(x){if(x.indexOf(p.name)>=0)dup=true;});
+    if(dup)return;
+    out.push(py+"年　"+p.name+"完工交付");
+  });
+  return out.slice(0,5);
+}
+function dutyWeakDims(){
+  var l=G.local||{},weak=[];
+  DUTY_IDX.forEach(function(d){
+    var v=fin(l[d.k],50);
+    weak.push({k:d.k,l:d.l,good:d.neg?100-v:v});
+  });
+  weak.sort(function(a,b){return a.good-b.good;});
+  return weak;
+}
+function dutyGaps(apDoc){
+  var out=[];
+  var sev=(G.facts||[]).filter(function(f){return f&&f.kind==="severe";}).length;
+  if(sev)out.push("手上还有 "+sev+" 处未了结的隐患，年内没有全部销号。");
+  if(fin(G.hidden.discipline,0)>=45)out.push("群众反映的问题线索还没有完全说清，需要向组织主动说明。");
+  if(fin(G.hidden.audit,0)>=45)out.push("审计发现的问题整改还停在台账上，没有全部销号。");
+  var ws=dutyWeakDims(),w=ws[0];
+  if(w&&w.good<50&&typeof apprLocalDim==="function"){
+    var d=apprLocalDim(w.k);
+    if(d&&d.n)out.push(w.l+"是相对短的一块："+d.n[apprBandOf(w.good)]);
+  }
+  if(apDoc&&apDoc.gaps&&apDoc.gaps.length){
+    apDoc.gaps.forEach(function(s){
+      if(s&&out.indexOf(s)<0&&out.length<4)out.push(s);
+    });
+  }
+  if(!out.length)out.push("对照上级要求和群众期盼，工作还有差距：抓落实的韧劲还不够，办法也不多。");
+  return out.slice(0,4);
+}
+function dutyNextSteps(){
+  var out=[];
+  dutyWeakDims().slice(0,2).forEach(function(d){
+    if(DUTY_PLAN[d.k])out.push(d.l+"方面："+DUTY_PLAN[d.k]);
+  });
+  var sev=(G.facts||[]).filter(function(f){return f&&f.kind==="severe";}).length;
+  if(sev)out.push("对尚未销号的 "+sev+" 处隐患，实行清单管理，逐项对账销号。");
+  var pd=(G.projects||[]).filter(function(p){return p&&!p.done;});
+  if(pd.length)out.push("对在建的 "+pd.length+" 个重点项目，按节点盯进度、盯质量、盯资金。");
+  if(fin(G.hidden.audit,0)>=45)out.push("对审计指出的问题，限期整改到位并书面报告。");
+  if(!out.length)out.push("保持现有工作节奏，把分内的事办细办实。");
+  return out.slice(0,5);
+}
+function dutyClean(){
+  var h=G.hidden||{},out=[];
+  var dis=fin(h.discipline,0),aud=fin(h.audit,0);
+  var heat=fin(G.expose&&G.expose.heat,0),dirt=0;
+  ["bribe","collusion","coverup","nepotism","kin_business","fake_docs","deletion","biz_promise"].forEach(function(id){
+    if((G.facts||[]).some(function(f){return f&&f.id===id;}))dirt++;
+  });
+  if(dis>=60)out.push("一年来收到的问题反映较为集中，已按程序向组织说明有关情况。");
+  else if(dis>=40)out.push("一年来有若干问题反映，本人已就有关情况向组织作出说明。");
+  if(aud>=55)out.push("审计指出的管理事项已列入整改清单，正在限期整改。");
+  else if(aud>=35)out.push("审计指出的个别事项正在整改。");
+  if(dirt>=2)out.push("一年来经手的 "+dirt+" 项事项在档案中留有疑问，本人正配合核实。");
+  if(heat>=60)out.push("一年来举报和网络反映较多，本人高度重视，配合组织核实。");
+  if(!out.length)out.push("一年来未发现记录在册的廉洁问题；个人有关事项按规定如实报告。");
+  return out;
+}
+function dutyPollOf(appr){
+  var pop=fin(G.stats.popularity,50),tr=fin(G.stats.trust,50);
+  var pct=clamp(fin(appr,50)*0.6+pop*0.25+tr*0.15,0,100);
+  var n=46+(fin(G.rank,0)+1)*8;
+  var a=clamp(Math.round(n*pct/100*0.92),0,n);
+  var c=clamp(Math.round(n*(100-pct)/100*0.55),0,n-a);
+  var b=n-a-c;
+  return {n:n,a:a,b:b,c:c,rate:Math.round(a/n*100)};
+}
+function dutyDocFor(head){
+  head=head||{};
+  var ay=absYear(),py=ay-1;
+  var appr=clamp(Math.round((head.appr===undefined)?computeAppraisal():fin(head.appr,0)),0,100);
+  var rating=head.rating||((typeof ratingOf==="function")?ratingOf(appr):"称职");
+  var r=ROLES[G.rank]||ROLES[0];
+  var prev=null;
+  if(Array.isArray(G.apprHist)&&G.apprHist.length){
+    var e=G.apprHist[G.apprHist.length-1];
+    if(e)prev={a:fin(e.a,0),r:String(e.r||"")};
+  }
+  var delta=prev?(appr-prev.a):null;
+  var me=null;
+  try{me=(typeof myJurisdiction==="function")?myJurisdiction():null;}catch(e){me=null;}
+  var rankRows=me?("在"+((typeof boardName==="function")?boardName():"同级")+"中位列第 "+me.rank+" 名（"+(typeof n1==="function"?n1(me.total):me.total)+" 分）"):"";
+  var tl=(G.admin&&G.admin.tally)?G.admin.tally:null;
+  var tallyLine="";
+  if(tl&&fin(tl.opened,0)>0)
+    tallyLine="经手批办件 "+fin(tl.opened,0)+" 件，办结 "+fin(tl.closed,0)+" 件（办实 "+fin(tl.real,0)+" 件、半办成 "+fin(tl.half,0)+" 件、空转 "+fin(tl.empty,0)+" 件）";
+  var poll=dutyPollOf(appr);
+  var comment="";
+  if(rating==="优秀")comment="评议认为，述职人本年度履职成效明显，重点工作推进有力，同意述职报告。";
+  else if(rating==="称职")comment="评议认为，述职报告反映的情况基本属实，履职与廉洁情况总体认可，同意述职报告。";
+  else if(rating==="基本称职")comment="评议认为，述职报告对问题的剖析还不够深，部分工作推进偏慢，要求述职人就薄弱环节提出整改时限。";
+  else comment="评议对述职报告不满意，要求述职人就履职中的突出问题作出说明，并按评议意见限期整改。";
+  var since=ay;
+  if(G.history&&G.history.length&&G.history[G.history.length-1])
+    since=absYearOf(G.history[G.history.length-1].year);
+  return {
+    id:"dy"+ay,
+    ay:ay, periodAy:py, y:G.year, date:ay+"年12月",
+    org:(typeof apprOrgOf==="function")?apprOrgOf(G.rank):"",
+    name:String(G.pcName||""),gender:String(G.gender||"男"),
+    birth:ay-fin(G.age,30),
+    post:titleOf(G.rank),unit:placeOf(G.rank),
+    duty:(typeof curDuty==="function")?curDuty():"",
+    track:(typeof curTrackKey==="function")?(trackName(curTrackKey())):"",
+    since:since,tierName:TIER_NAME[r.tier]||"",
+    appr:appr,rating:rating,prevAppr:prev?prev.a:null,prevRating:prev?prev.r:"",delta:delta,
+    rankLine:rankRows,tallyLine:tallyLine,
+    opening:dutyOpening(),
+    index:dutyIndexRows(),
+    merits:dutyMerits(),
+    gaps:dutyGaps(head.apDoc||null),
+    nextSteps:dutyNextSteps(),
+    clean:dutyClean(),
+    poll:poll,comment:comment,
+    attitude:"对评议提出的意见，本人照单认领，逐项整改；整改情况在下一年度述职时一并报告。",
+    sign:{who:String(G.pcName||"述职人"),date:ay+"年12月"}
+  };
+}
+function dutyDocHtml(doc){
+  if(!doc)return "";
+  var list=(G&&Array.isArray(G.dutyDocs))?G.dutyDocs:[];
+  var idx=-1;list.forEach(function(x,i){if(x&&x.id===doc.id)idx=i;});
+  var nav=(idx>=0&&list.length>1)
+    ?('<button class="icon-btn" onclick="dutyDocStep(-1)">上一年度</button><button class="icon-btn" onclick="dutyDocStep(1)">下一年度</button>')
+    :"";
+  var cells=lvdCell("姓　　名",doc.name||"（未填）")
+    +lvdCell("性　　别",doc.gender)
+    +lvdCell("出生年份",doc.birth+" 年")
+    +lvdCell("现任职务",doc.post)
+    +lvdCell("任职单位",doc.unit)
+    +lvdCell("分管工作",doc.duty)
+    +lvdCell("工作路线",doc.track||"—")
+    +lvdCell("任现职时间",doc.since+" 年")
+    +lvdCell("年度考核",doc.appr+" 分 · 等次「"+doc.rating+"」",true);
+  var dTxt="";
+  if(doc.delta===null||doc.delta===undefined)dTxt="上年考核分未留档，不作同比";
+  else if(doc.delta>0)dTxt="较上年 +"+doc.delta+" 分";
+  else if(doc.delta<0)dTxt="较上年 "+doc.delta+" 分";
+  else dTxt="与上年持平";
+  var dataRows='<div class="lvd-row"><b>年度考核</b><i>'+doc.appr+' 分 · '+esc(doc.rating)+'</i><em>'+esc(dTxt)+'</em></div>';
+  if(doc.rankLine)dataRows+='<div class="lvd-row"><b>位次</b><i>'+esc(doc.rankLine)+'</i></div>';
+  if(doc.tallyLine)dataRows+='<div class="lvd-row"><b>政务运行台账</b><i>'+esc(doc.tallyLine)+'</i></div>';
+  var idxHtml=doc.index.map(function(x){
+    return '<div class="lvd-row"><b>'+esc(x.l)+'</b><i>'+(x.neg?"压力 ":"")+x.s+'</i><em>'+esc(x.gn)+'</em></div>';
+  }).join("");
+  var merits=doc.merits.length
+    ?doc.merits.map(function(s){return '<div class="lvd-li">'+esc(s)+'</div>';}).join("")
+    :'<div class="lvd-note">本年度以日常审批、协调与督办事务为主，未留下成文的竣工项目记录。</div>';
+  var gaps=doc.gaps.map(function(s){return '<div class="lvd-li">'+esc(s)+'</div>';}).join("");
+  var next=doc.nextSteps.map(function(s){return '<div class="lvd-li">'+esc(s)+'</div>';}).join("");
+  var clean=doc.clean.map(function(s){return '<div class="lvd-li">'+esc(s)+'</div>';}).join("");
+  var pd=doc.poll;
+  return '<div class="overlay"><div class="modal dsr-modal">'
+    +'<div class="card-h"><h2>述职报告</h2><span class="right" style="display:flex;gap:6px;align-items:center;">'+nav
+    +'<button class="icon-btn" onclick="closeDutyDoc()">关闭</button></span></div>'
+    +'<div class="card-b"><div class="dsr-report"><div class="lvd-paper">'
+    +'<div class="dsr-top"><div class="dsr-kicker">'+esc("呈报："+doc.org)+'</div>'
+    +'<div class="dsr-title">'+esc(doc.ay+" 年度述职报告")+'</div>'
+    +'<div class="dsr-sub">'+esc((doc.name||"述职人")+"（"+doc.post+"） · "+doc.unit)+'</div></div>'
+    +'<div class="lvd-grid">'+cells+'</div>'
+    +'<div class="lvd-sec">一、一年来的履职与工作进展</div>'
+    +'<div class="lvd-note">'+esc(doc.opening)+'</div>'
+    +'<div style="margin-top:6px;">'+dataRows+'</div>'
+    +'<div class="dsr-sub">本辖区主要指标（年末）</div>'+idxHtml
+    +'<div class="dsr-sub">重点工作进展</div>'+merits
+    +'<div class="lvd-sec">二、存在的主要问题</div>'+gaps
+    +'<div class="lvd-sec">三、下一步工作安排</div>'+next
+    +'<div class="lvd-sec">四、廉洁自律情况</div>'+clean
+    +'<div class="lvd-sec">五、接受评议情况</div>'
+    +'<div class="lvd-row"><b>参加评议</b><i>'+pd.n+' 人</i><em>满意率 '+pd.rate+'%</em></div>'
+    +'<div class="lvd-row"><b>票数</b><i>满意 '+pd.a+' · 基本满意 '+pd.b+' · 不满意 '+pd.c+'</i></div>'
+    +'<div class="lvd-note">'+esc(doc.comment)+'</div>'
+    +'<div class="lvd-overall">'+esc(doc.attitude)+'</div>'
+    +'<div class="lvd-sign">'+esc("述职人："+doc.sign.who)+'　'+esc(doc.sign.date)+'</div>'
+    +'</div></div></div></div></div>';
+}
+var _dutyDoc=null;
+function openDutyDoc(y){
+  var list=(G&&Array.isArray(G.dutyDocs))?G.dutyDocs:[];
+  var d=null;
+  if(y!==undefined&&y!==null&&y!=="__live"&&y!=="__last"){
+    list.some(function(x){if(x&&String(x.ay)===String(y)){d=x;return true;}return false;});
+  }
+  if(!d&&y!=="__last"&&G&&G.queue&&G.queue[0]&&G.queue[0].dutyDoc)d=G.queue[0].dutyDoc;
+  if(!d&&list.length)d=list[list.length-1];
+  if(!d)return false;
+  _dutyDoc=d;render();return true;
+}
+function closeDutyDoc(){_dutyDoc=null;render();}
+function dutyDocStep(delta){
+  if(!_dutyDoc)return;
+  var list=(G&&Array.isArray(G.dutyDocs))?G.dutyDocs:[];
+  var i=-1;list.forEach(function(x,ix){if(x&&x.id===_dutyDoc.id)i=ix;});
+  if(i<0){toast("这一份还没落档");return;}
+  var j=i+delta;
+  if(j<0){toast("已经是最早一份了");return;}
+  if(j>=list.length){toast("已经是最新一份了");return;}
+  _dutyDoc=list[j];render();
+}
+(function(){
+  var H=window.HX=window.HX||{};
+  H.dutydoc={docFor:dutyDocFor,html:dutyDocHtml,open:openDutyDoc,close:closeDutyDoc,step:dutyDocStep,
+    poll:dutyPollOf,get:function(){return _dutyDoc;}};
 })();
 
 </script>
