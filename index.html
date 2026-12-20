@@ -45661,11 +45661,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.57.0";
+var GAME_VERSION="0.58.0";
 var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.58.0",date:"2026-12-21",name:"书页正文：主事件库的事也按段落排开了",
+   lead:"主事件库里那些老事件，过去是一段挤在一起的黑字；现在和 V9 故事卡一样，按自然段成段、首行缩进两字、宋体拉开行距。只改弹窗里的正文呈现，事件文字、选项与后果一字未动。",
+   groups:[
+    {kind:"tune",items:[
+      "主事件库弹窗正文改为宋体 15.5px、行距 2 倍、首行缩进两字、两端对齐；有多段的按换行分段，原有现场图与事件分类条保留。",
+      "只改呈现，不增删事件正文、选项、数值与触发条件；窄屏仍为 15px。"
+    ]}
+   ]},
   {v:"0.57.0",date:"2026-12-21",name:"异国腔调：三十三国各按各的性子说话，国际新闻写明是谁、何时、在哪儿",
    lead:"同一件事，宪章体讲程序，铁腕体讲底线，商窗体算账。三十三国各有各的外交腔调；事件写进大事记时，当事国与回应国按自己的风格补一句公开表态。年份、月份、地点与涉及国家照旧记在世界日志里。",
    groups:[
@@ -97870,6 +97878,7 @@ var HX_GD = (function () {
         try {
           var ev = head && head.event;
           if (ev && ev.v9) h = decorateEventHtml(h, ev);
+          else if (ev) h = bookEventHtml(h, ev);
         } catch (e) {}
         return h;
       };
@@ -97947,6 +97956,17 @@ var HX_GD = (function () {
     var out = prose.replace('<div class="scene-text', head + banner + '<div class="scene-text');
     if (out.indexOf('class="modal"') >= 0) out = out.replace('class="modal"', 'class="modal v9-ev"');
     return out;
+  }
+  function bookEventHtml(h, ev) {
+    /* 主事件库事件：与 V9 故事卡同一套书页排版，按换行分段；只改弹窗呈现，不动事件本身。 */
+    var prose = h.replace(/<div class="scene-text"[^>]*>([\s\S]*?)<\/div>/, function (m, inner) {
+      if (inner.indexOf("<") >= 0) return m;
+      var lines = inner.split(/\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 0; });
+      if (!lines.length) return m;
+      return '<div class="scene-text v9-prose">' + lines.map(function (x) { return '<p>' + x + '</p>'; }).join("") + '</div>';
+    });
+    if (prose.indexOf('class="modal"') >= 0) prose = prose.replace('class="modal"', 'class="modal ev-book"');
+    return prose;
   }
   function injectPersonStory(h) {
     if (!G || !G.personView) return h;
@@ -99782,11 +99802,11 @@ var HX_GD = (function () {
   }
 
   var CSS = [
-    '.v9-ev .scene-text{font-family:"Songti SC","SimSun",Georgia,serif;line-height:2;letter-spacing:.3px;font-size:15.5px;color:#2f2a22;margin-top:4px}',
+    '.v9-ev .scene-text,.ev-book .scene-text{font-family:"Songti SC","SimSun",Georgia,serif;line-height:2;letter-spacing:.3px;font-size:15.5px;color:#2f2a22;margin-top:4px}',
     '.v9-prose p{margin:0 0 .55em;text-indent:2em;text-align:justify;text-justify:inter-ideograph}',
     '.v9-prose p:last-child{margin-bottom:0}',
-    '.v9-ev .card-h h2{font-family:"Songti SC","SimSun",serif;letter-spacing:1.5px}',
-    '@media(max-width:480px){.v9-ev .scene-text{font-size:15px;line-height:1.95;letter-spacing:.2px}.v9-prose p{margin-bottom:.45em}}',
+    '.v9-ev .card-h h2,.ev-book .card-h h2{font-family:"Songti SC","SimSun",serif;letter-spacing:1.5px}',
+    '@media(max-width:480px){.v9-ev .scene-text,.ev-book .scene-text{font-size:15px;line-height:1.95;letter-spacing:.2px}.v9-prose p{margin-bottom:.45em}}',
     '.v9-ev-head{display:flex;align-items:center;gap:12px;margin:6px 0 12px;padding:8px 12px;border-left:3px solid var(--seal,#B03A2E);background:linear-gradient(90deg,rgba(176,58,46,.06),transparent)}',
     '.v9-seal{width:32px;height:32px;border:1px solid var(--seal,#B03A2E);color:var(--seal,#B03A2E);display:flex;align-items:center;justify-content:center;font-family:"Songti SC",serif;font-weight:700;border-radius:4px;flex:none}',
     '.v9-ev-meta{display:flex;flex-direction:column;line-height:1.3}.v9-ev-meta b{font-size:13px;color:var(--ink,#21262C)}.v9-ev-meta span{font-size:11px;color:#7a7160}',
