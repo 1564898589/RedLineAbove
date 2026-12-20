@@ -41,7 +41,7 @@
   var CP_VB = { w: 640, h: 940 };
   /* 东澜实形在桌面世界坐标里的落位：中洲大陆东南海域（比例 0.068 → 约 61×66） */
   var OWN_CONT = "zhong";
-  var OWN_XF = { s: 0.095, tx: 800, ty: 470 };
+  var OWN_XF = { s: 0.085, tx: 592, ty: 300 };
   /* 窄屏纵版：各洲与东澜分槽重排（translate + scale） */
   var CP_SLOT = {
     bei: { s: 1.12, x: 55, y: 26, bx: 224, by: 41 },
@@ -486,18 +486,19 @@
   }
   function ownGroupHtml(g, own, cp) {
     if (!own) return "";
-    var tip = own.title + " · 本国 · 与全国地图同一份海岸线与 32 省界 · 点击放大，再点进入全国地图";
+    var tip = own.title + " · 本国 · 中洲东南海域岛国 · 与全国地图同一份海岸线与 32 省界 · 点击放大，再点进入全国地图";
     var prov = "";
     own.provs.forEach(function (pv) { prov += '<path class="wm-prov" d="' + pv.d + '"/>'; });
     var tr = "";
     if (cp) tr = ' transform="translate(' + CP_OWN.cx + "," + CP_OWN.cy + ") scale(" + CP_OWN.s + ") translate(" + (-OWN_XF.tx) + "," + (-OWN_XF.ty) + ')"';
+    /* 与其余 33 国同一套画法：同样的关系配色（本国按友好档）、同样的正片叠底与国界线，不再单画红框/斜纹 */
+    var fill = relFill("own", 100);
     return '<g class="nd wm-own" data-id="own" data-own="1"' + tr + ' onclick="HX.worldMap.pick(event,\'own\')"><title>' + esc(tip) + "</title>"
       + '<path class="wm-shelf" d="' + own.landWorld + '"/><path class="wm-halo" d="' + own.landWorld + '"/>'
-      + '<path class="wm-land" d="' + own.landWorld + '" fill="url(#wm-landp)"/>'
-      + '<path class="wm-ownfill" d="' + own.landWorld + '"/>'
-      + '<path class="wm-ownhatch" d="' + own.landWorld + '" fill="url(#wm-hatch)"/>'
+      + '<path class="wm-land wm-ownland" d="' + own.landWorld + '" fill="url(#wm-landp)"/>'
+      + '<path class="wm-terr wm-ownterr" d="' + own.landWorld + '" fill="' + fill + '"/>'
       + '<g clip-path="url(#wm-ownclip)">' + prov + "</g>"
-      + '<path class="wm-coast" d="' + own.landWorld + '"/><path class="wm-ownline" d="' + own.landWorld + '"/></g>';
+      + '<path class="wm-coast" d="' + own.landWorld + '"/></g>';
   }
   function contGroupHtml(G, I, sel, ct, cp) {
     var g = _geo, inner = "";
@@ -561,7 +562,7 @@
     if (own) {
       starP = scr("own", own.star[0], own.star[1]);
       marks += '<polygon class="wm-star" points="' + starPts(starP[0], starP[1], starR, starR * 0.44) + '"/>';
-      items.push({ id: "own", own: true, text: own.short, cont: "own", x: own.lbCen[0], y: own.bb[3] + 10, fs: 17, pri: 100, cls: "wm-lb wm-ownlb", bb: own.bb, ls: 1, maxK: cp ? 1.5 : 2.15 });
+      items.push({ id: "own", own: true, text: own.short, cont: "own", x: own.lbCen[0], y: own.bb[3] + 10, fs: 15, pri: 100, cls: "wm-lb", bb: own.bb, ls: 1, maxK: cp ? 1.5 : 2.15 });
       var pmin = cp ? 1.5 : 2.15;
       own.provs.forEach(function (pv) {
         items.push({ text: pv.name, cont: "own", x: pv.lx, y: pv.ly, fs: cp ? 14 : 10.5, pri: 14, cls: "wm-lb wm-provlb", minK: pmin, bb: own.bb, ls: 1 });
@@ -725,7 +726,7 @@
       + "</span></div>";
     /* 图例 */
     out += '<div class="itl-leg wm-leg"><span><i style="background:#6FB592"></i>友好（≥60）</span><span><i style="background:#EDC26A"></i>一般（35–59）</span><span><i style="background:#E38973"></i>冷淡（&lt;35）</span>'
-      + '<span><i style="background:#E7B65A;border-color:#8C3A2B"></i>东澜（真实海岸线 · 含 32 省界）</span>'
+      + '<span><i style="background:' + relFill("own", 100) + ';border-color:#4E3F2C"></i>东澜（中洲东南海域 · 真实海岸线 · 含 32 省界）</span>'
       + '<span><i style="background:#FBF4E2;border:1.5px solid #3B4E5C;border-radius:50%"></i>首都</span>'
       + '<span><i style="background:none;border:2px solid #1F3346"></i>已选国家</span>'
       + '<span><i style="background:#B03A2E;height:2px;border-radius:1px;border:0"></i>战争连线</span>'

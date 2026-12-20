@@ -44224,11 +44224,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.27.0";
+var GAME_VERSION="0.27.1";
 var GAME_BUILD="2026-12-20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.27.1",date:"2026-12-20",name:"东澜并入地图：与各国同一套画法",
+   lead:"上一版把东澜单独画成红框加斜纹的孤岛，漂在海上既不像一个国家、也看不出属于哪个洲。这一版把东澜并进地图：和中洲其余十二国同一套关系配色、同一套国界线与正片叠底，落位在中洲东南海域的岛国位置，国名标签也改成与各国一致的样式。",
+   groups:[
+    {kind:"new",items:[
+      "东澜改为与 33 国同一套画法：去掉单独的红框、斜纹与橙底，改用同一组关系配色（本国按友好档取色）、同一套国界线与正片叠底；国名标签字号、字重、描边与各国一致。",
+      "东澜落位中洲东南海域（中洲与东洲之间的海峡，底图开阔海面）：与中洲同属中洲板块的岛国，图例写明「东澜（中洲东南海域 · 真实海岸线 · 含 32 省界）」，不再像漂在海上的孤立色块。",
+      "东澜比例由 0.095 调回 0.085 以贴合海峡宽度；放大到 1.45× 以上仍露出 32 省界与省名，再点进全国地图看市/县/乡镇。"
+    ]},
+    {kind:"fix",items:[
+      "东澜与其它国家画法不一致：统一为同一套配色、国界线与标签样式。",
+      "探针 probe-worldmap 增补断言：34 国疆域同一套色板、东澜不再有单独的红框/斜纹元素（15/15）。"
+    ]}
+   ]},
   {v:"0.27.0",date:"2026-12-20",name:"世界地图写实化：写实底图回归，国界贴合真实海岸线",
    lead:"上一版把世界地图的写实底图拿掉了，换成纯色海面和自绘色块大陆，看着像示意图而不是地图。这一版把底图找回来做世界表面，五大洲的轮廓直接从底图的海岸线提取，各国疆域再按这些轮廓裁切——山脊、森林、浅滩和海岸线都是底图上那一份，国界却仍是可以点选、缩放、联动的疆域块。",
    groups:[
@@ -77996,7 +78009,7 @@ var GEO_BASE={"src":"Natural Earth 1:50m（公有领域）· AWS Terrain Tiles (
   var CP_VB = { w: 640, h: 940 };
   /* 东澜实形在桌面世界坐标里的落位：中洲大陆东南海域（比例 0.068 → 约 61×66） */
   var OWN_CONT = "zhong";
-  var OWN_XF = { s: 0.095, tx: 800, ty: 470 };
+  var OWN_XF = { s: 0.085, tx: 592, ty: 300 };
   /* 窄屏纵版：各洲与东澜分槽重排（translate + scale） */
   var CP_SLOT = {
     bei: { s: 1.12, x: 55, y: 26, bx: 224, by: 41 },
@@ -78441,18 +78454,19 @@ var GEO_BASE={"src":"Natural Earth 1:50m（公有领域）· AWS Terrain Tiles (
   }
   function ownGroupHtml(g, own, cp) {
     if (!own) return "";
-    var tip = own.title + " · 本国 · 与全国地图同一份海岸线与 32 省界 · 点击放大，再点进入全国地图";
+    var tip = own.title + " · 本国 · 中洲东南海域岛国 · 与全国地图同一份海岸线与 32 省界 · 点击放大，再点进入全国地图";
     var prov = "";
     own.provs.forEach(function (pv) { prov += '<path class="wm-prov" d="' + pv.d + '"/>'; });
     var tr = "";
     if (cp) tr = ' transform="translate(' + CP_OWN.cx + "," + CP_OWN.cy + ") scale(" + CP_OWN.s + ") translate(" + (-OWN_XF.tx) + "," + (-OWN_XF.ty) + ')"';
+    /* 与其余 33 国同一套画法：同样的关系配色（本国按友好档）、同样的正片叠底与国界线，不再单画红框/斜纹 */
+    var fill = relFill("own", 100);
     return '<g class="nd wm-own" data-id="own" data-own="1"' + tr + ' onclick="HX.worldMap.pick(event,\'own\')"><title>' + esc(tip) + "</title>"
       + '<path class="wm-shelf" d="' + own.landWorld + '"/><path class="wm-halo" d="' + own.landWorld + '"/>'
-      + '<path class="wm-land" d="' + own.landWorld + '" fill="url(#wm-landp)"/>'
-      + '<path class="wm-ownfill" d="' + own.landWorld + '"/>'
-      + '<path class="wm-ownhatch" d="' + own.landWorld + '" fill="url(#wm-hatch)"/>'
+      + '<path class="wm-land wm-ownland" d="' + own.landWorld + '" fill="url(#wm-landp)"/>'
+      + '<path class="wm-terr wm-ownterr" d="' + own.landWorld + '" fill="' + fill + '"/>'
       + '<g clip-path="url(#wm-ownclip)">' + prov + "</g>"
-      + '<path class="wm-coast" d="' + own.landWorld + '"/><path class="wm-ownline" d="' + own.landWorld + '"/></g>';
+      + '<path class="wm-coast" d="' + own.landWorld + '"/></g>';
   }
   function contGroupHtml(G, I, sel, ct, cp) {
     var g = _geo, inner = "";
@@ -78516,7 +78530,7 @@ var GEO_BASE={"src":"Natural Earth 1:50m（公有领域）· AWS Terrain Tiles (
     if (own) {
       starP = scr("own", own.star[0], own.star[1]);
       marks += '<polygon class="wm-star" points="' + starPts(starP[0], starP[1], starR, starR * 0.44) + '"/>';
-      items.push({ id: "own", own: true, text: own.short, cont: "own", x: own.lbCen[0], y: own.bb[3] + 10, fs: 17, pri: 100, cls: "wm-lb wm-ownlb", bb: own.bb, ls: 1, maxK: cp ? 1.5 : 2.15 });
+      items.push({ id: "own", own: true, text: own.short, cont: "own", x: own.lbCen[0], y: own.bb[3] + 10, fs: 15, pri: 100, cls: "wm-lb", bb: own.bb, ls: 1, maxK: cp ? 1.5 : 2.15 });
       var pmin = cp ? 1.5 : 2.15;
       own.provs.forEach(function (pv) {
         items.push({ text: pv.name, cont: "own", x: pv.lx, y: pv.ly, fs: cp ? 14 : 10.5, pri: 14, cls: "wm-lb wm-provlb", minK: pmin, bb: own.bb, ls: 1 });
@@ -78680,7 +78694,7 @@ var GEO_BASE={"src":"Natural Earth 1:50m（公有领域）· AWS Terrain Tiles (
       + "</span></div>";
     /* 图例 */
     out += '<div class="itl-leg wm-leg"><span><i style="background:#6FB592"></i>友好（≥60）</span><span><i style="background:#EDC26A"></i>一般（35–59）</span><span><i style="background:#E38973"></i>冷淡（&lt;35）</span>'
-      + '<span><i style="background:#E7B65A;border-color:#8C3A2B"></i>东澜（真实海岸线 · 含 32 省界）</span>'
+      + '<span><i style="background:' + relFill("own", 100) + ';border-color:#4E3F2C"></i>东澜（中洲东南海域 · 真实海岸线 · 含 32 省界）</span>'
       + '<span><i style="background:#FBF4E2;border:1.5px solid #3B4E5C;border-radius:50%"></i>首都</span>'
       + '<span><i style="background:none;border:2px solid #1F3346"></i>已选国家</span>'
       + '<span><i style="background:#B03A2E;height:2px;border-radius:1px;border:0"></i>战争连线</span>'
@@ -91195,14 +91209,38 @@ var HX_GD = (function () {
   function flagUrl(id) { return "assets/flags/" + id + ".png"; }
   /* 十国首都专属实景：intl-cap-<国家id>，未登记时返回空串由调用方兜底 */
   function intlCap(id) { var k = "intl-cap-" + id; return BY_ID[k] ? k : ""; }
+  /* 实景首都图加载失败时回退程序矢量图（探测已验过可加载，此处只兜异常） */
+  function capErr(im, id) {
+    try {
+      var uri = root.HX && HX.intlArt ? HX.intlArt.capitalUri(id) : "";
+      if (uri) { im.onerror = null; im.src = uri; return; }
+    } catch (e) { }
+    try { im.classList.add("hxa-miss"); im.removeAttribute("src"); } catch (e) { }
+  }
 
   function img(id, o) {
     o = o || {};
     var it = byId(id);
     if (!it) { if (/^story-/.test(id)) it = { id: id, tags: ["剧情插画"] }; else return ""; }
-    /* 程序化矢量资产（source:"svg"）：由 HX.intlArt 生成 data URI，零请求、零外链 */
-    if (it.source === "svg" && root.HX && HX.intlArt && /^intl-cap-/.test(id)) {
-      var uri = HX.intlArt.capitalUri(id.replace(/^intl-cap-/, ""));
+    var X = root.HX && root.HX.extArt;
+    var capM = /^intl-cap-(.+)$/.exec(id);
+    /* 程序化矢量首都图（source:"svg"）：由 HX.intlArt 生成 data URI，零请求、零外链；
+       外部交付实景（HX.extArt kind:"cap"）探到后自动改用 JPG，并在同屏重画一次。 */
+    if (it.source === "svg" && capM) {
+      var capId = capM[1];
+      if (X && X.has("cap", capId)) {
+        return '<img class="hxa-img' + (o.cls ? " " + o.cls : "") + '" src="' + X.url("cap", capId) + '" alt="' + E(it.tags[0] || id)
+          + '" loading="lazy" decoding="async"'
+          + (o.style ? ' style="' + o.style + '"' : "")
+          + ' onerror="HX.assets.capErr(this,\'' + capId + '\')">';
+      }
+      if (X) {
+        var scr = root.G && root.G.screen;
+        X.probe("cap", capId, function (ok) {
+          if (ok) X.rerenderIf(function () { return root.G && root.G.screen === scr; });
+        });
+      }
+      var uri = root.HX && HX.intlArt ? HX.intlArt.capitalUri(capId) : "";
       if (uri) return '<img class="hxa-img" src="' + uri + '" alt="' + E(it.tags[0] || id) + '" decoding="async"' + (o.style ? ' style="' + o.style + '"' : "") + '>';
     }
     return '<img class="hxa-img' + (o.cls ? " " + o.cls : "") + '" src="' + url(id) + '" alt="' + E(it.tags[0] || id)
@@ -91797,7 +91835,7 @@ var HX_GD = (function () {
 
   var ASSETS = {
     LIB: LIB, byId: byId, list: list, url: url, img: img, banner: banner,
-    flagUrl: flagUrl, intlCap: intlCap,
+    flagUrl: flagUrl, intlCap: intlCap, capErr: capErr,
     forRegion: forRegion, regionBanner: regionBanner,
     forOffice: forOffice, officeBanner: officeBanner,
     forMeeting: forMeeting, meetBanner: meetBanner,
@@ -97498,11 +97536,18 @@ var HX_GD = (function () {
     return '<svg class="itl-spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><polyline fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + pts.join(" ") + '"/></svg>';
   };
   U.cover = function (co, h) {
-    var A = root.HX && root.HX.assets, art = root.HX && root.HX.intlArt, cap = A && A.intlCap ? A.intlCap(co.id) : "";
-    var src = "";
-    if (cap && A.byId(cap) && A.byId(cap).source === "svg" && art) src = art.capitalUri(co.id);
-    else if (cap) src = A.url(cap);
-    return '<div class="itl-cover" style="--ch:' + (h || 96) + 'px">' + (src ? '<img src="' + esc(src) + '" alt="' + esc(co.capital) + '" loading="lazy" decoding="async" onerror="this.remove()">' : "")
+    var A = root.HX && root.HX.assets, art = root.HX && root.HX.intlArt, X = root.HX && root.HX.extArt, cap = A && A.intlCap ? A.intlCap(co.id) : "";
+    var src = "", isJpg = false;
+    if (cap && X && X.has("cap", co.id)) { src = X.url("cap", co.id); isJpg = true; }
+    else {
+      if (cap && A.byId(cap) && A.byId(cap).source === "svg" && X) {
+        var scr = root.G && root.G.screen;
+        X.probe("cap", co.id, function (ok) { if (ok) X.rerenderIf(function () { return root.G && root.G.screen === scr; }); });
+      }
+      if (cap && A.byId(cap) && A.byId(cap).source === "svg" && art) src = art.capitalUri(co.id);
+      else if (cap) src = A.url(cap);
+    }
+    return '<div class="itl-cover" style="--ch:' + (h || 96) + 'px">' + (src ? '<img src="' + esc(src) + '" alt="' + esc(co.capital) + '" loading="lazy" decoding="async" onerror="' + (isJpg ? "HX.assets.capErr(this,'" + esc(co.id) + "')" : "this.remove()") + '">' : "")
       + '<span class="itl-cover-tag">' + esc(co.capital) + ' · ' + esc(U.contName(co)) + '</span></div>';
   };
 
@@ -97795,8 +97840,17 @@ var HX_GD = (function () {
   function detailHtml(G, I, id) {
     var co = BY[id], c = I.c[id]; if (!co || !c) return "";
     var st = U.statusOf(c), warOn = !!(c.war && c.war.status === "ongoing");
-    var A = root.HX && root.HX.assets, cap = A && A.intlCap ? A.intlCap(co.id) : "", art = root.HX && root.HX.intlArt;
-    var pic = (cap && A.byId(cap) && A.byId(cap).source === "svg" && art) ? ('<div class="itl-cover" style="--ch:150px"><img src="' + esc(art.capitalUri(co.id)) + '" alt="' + esc(co.capital) + '"></div>') : (A && A.banner ? A.banner(cap || "intl-summit", { t: co.name, s: co.capital + " · " + st[0], h: 150 }) : "");
+    var A = root.HX && root.HX.assets, cap = A && A.intlCap ? A.intlCap(co.id) : "", art = root.HX && root.HX.intlArt, X = root.HX && root.HX.extArt;
+    var svgCap = !!(cap && A.byId(cap) && A.byId(cap).source === "svg"), pic = "";
+    if (svgCap && !(X && X.has("cap", co.id))) {
+      if (X) {
+        var scr = root.G && root.G.screen;
+        X.probe("cap", co.id, function (ok) { if (ok) X.rerenderIf(function () { return root.G && root.G.screen === scr; }); });
+      }
+      pic = art ? ('<div class="itl-cover" style="--ch:150px"><img src="' + esc(art.capitalUri(co.id)) + '" alt="' + esc(co.capital) + '"></div>') : (A && A.banner ? A.banner(cap || "intl-summit", { t: co.name, s: co.capital + " · " + st[0], h: 150 }) : "");
+    } else {
+      pic = A && A.banner ? A.banner(cap || "intl-summit", { t: co.name, s: co.capital + " · " + st[0], h: 150 }) : "";
+    }
     var rh = c.relHist || [], d5 = rh.length > 5 ? c.rel - rh[rh.length - 6] : (rh.length > 1 ? c.rel - rh[0] : 0);
     var al = S.alliesOf(I, id).length;
     var info = [["首都", co.capital], ["制度", co.system], ["领导人", c.lead + (c.leadSince ? "（" + S.absY(c.leadSince) + " 年起在任）" : "")], ["主要产业", co.industry], ["核心利益", co.interest], ["国家特征", co.trait]];
