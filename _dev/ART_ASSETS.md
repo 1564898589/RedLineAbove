@@ -101,3 +101,20 @@ ch1 青年背影站在县委旧楼前 · ch2 雨后乡间土路与自行车 · c
 - 画面题注：`结局画面 · 族名` + `原创矢量场景 · 随本局历程生成`。
 - 验证：`_dev/probe-endart.mjs`（正式探针）9/9——25 结局全部有画面、8 族互不相同、确定性、种子变化、未知键兜底、桌面与 390px 渲染无横向溢出、无控制台异常；截图复核 `fall / peak / retire / people` 四族可辨。
 - 缺口：仍为矢量场景而非手绘／AI 插画；世界地图背景、剧情插画等其它美术缺口未动（见 `_dev/TECHNICAL_DEBT.md` TD-23-1）。
+
+## 包 6 · 外部交付第一批（0.25.0 自动探测接入，25 张，2026-12-20 到位）
+
+> 来源：外部 AI 按 `_dev/美术出图指令_给外部AI.md` 制作，压缩包 `红线之上_美术资产第一批.zip`（25 个文件，约 3.2 MB），已解压进仓库；零改代码，由 `HX.extArt` 按约定路径自动探测上线。
+
+| 类别 | 数量 | 路径与命名 | 规格 | 实际体积 | 接入位 |
+|---|---|---|---|---|---|
+| 结局专属画面 | 8 | `assets/endings/end-<族>.jpg`（death/develop/fall/family/peak/people/reform/retire） | 1280×720 | 68–233 KB | `HX.endArt` 自动替换矢量，缺图回退矢量 |
+| 世界地图背景 | 1 | `assets/world/world-bg.jpg` | 1920×1080 | 404 KB | 全国地图 SVG 底层（`mp-world-bg`，海洋底色之上、经纬网/陆地之下，opacity .6 multiply） |
+| 剧情插画 | 8 | `assets/scenes/story-<key>.jpg`（visit/flood/vote/talk/nego/road/treaty/retire） | 1280×720 | 89–228 KB | `HX.scenes.forEvent` 命中 8 类事件时优先取图 |
+| 国家领导人肖像 | 8 | `portraits/intl-<id>.jpg` | 512×640 | 28–48 KB | 国际详情页 `.itl-leadbox`（96×120，窄屏 72×90） |
+
+- 交付校验（2026-12-20）：25 个文件数量、目录、命名、像素尺寸、单张体积全部与清单一致；JPEG 均为标准基线格式；抽查世界底图／肖像／结局／剧情各一张，画面无可辨认文字、字母、数字、logo、水印，人物为虚构肖像或背影剪影。
+- **命名更正**：交付的 `portraits/intl-aisilan.jpg` 与游戏内国家 id 不一致（艾瑟兰王国 id 为 `aiselan`），已改名为 `portraits/intl-aiselan.jpg`；8 张肖像与 8 个国家 id 一一对应。
+- 实测（临时探针，6/6）：8 张结局图逐族真实加载（1280×720，`ea-img`）；世界底图 `mp-world-bg` 真实加载（1920×1080，SVG 内 680×480）；8 张肖像逐国真实加载（512×640）；8 张剧情插画逐族探测命中并真实加载（1280×720）；无控制台异常。截图复核：地图底图与省份/路线叠加自然，肖像与结局插画不挤压文字、无破版。
+- 回归：`probe-art-assets.mjs` 的 `scene files match registry` 排除 `story-*.jpg`（外部交付族不进 `HX_SCENE_LIB`）；`probe-extart` 17/17、`probe-music` 19/19 保持全绿。
+- 说明：仓库根目录的 `红线之上_美术资产第一批.zip` 为原始交付压缩包，不入库；`portraits/` 内仍含早先的 `intl-*` 之外旧肖像（f/m/k 系列），互不影响。

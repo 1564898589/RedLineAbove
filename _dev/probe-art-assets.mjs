@@ -19,9 +19,11 @@ export default async function (page) {
   const st = await page.eval("HX.assets.selfTest()");
   ok("registry selfTest", st.ok, st);
 
-  const lib = await page.eval("HX.assets.LIB.map(function(x){return x.id;})");
+  // source:"svg" 的首都矢量图（包 4，0.21.0）不落文件，不参与文件核对
+  const lib = await page.eval("HX.assets.LIB.filter(function(x){return x.source!=='svg';}).map(function(x){return x.id;})");
   const dir = path.resolve("assets/scenes");
-  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".jpg")).map((f) => f.replace(/\.jpg$/, "")) : [];
+  // story-*.jpg 为外部交付的 8 类事件剧情插画，由 HX.extArt 自动探测接入，不进 HX_SCENE_LIB 注册表
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".jpg") && !/^story-/.test(f)).map((f) => f.replace(/\.jpg$/, "")) : [];
   const missing = lib.filter((id) => files.indexOf(id) < 0);
   const extra = files.filter((id) => lib.indexOf(id) < 0);
   ok("scene files match registry", missing.length === 0 && extra.length === 0, { missing, extra });
