@@ -45661,11 +45661,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.60.0";
+var GAME_VERSION="0.61.0";
 var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.61.0",date:"2026-12-21",name:"文书入口：主屏「近三年」栏的考核表、述职报告等链接点得开了",
+   lead:"主屏「近三年」栏里那一排文书入口（考核登记表、述职报告、谈话记录、会议纪要等），先前生成的链接引号写岔了，点下去没有反应，只在后台报一笔错。现在逐个改成合法写法，点开就能翻到对应的红头文书；顺手给地图的缩放和「定位」在边界处补了一句提示，不再闷声不动。",
+   groups:[
+    {kind:"fix",items:[
+      "主屏「近三年」栏与年终报告里的 14 处文书链接：修复内联参数引号把 onclick 属性截断的问题，点击即打开对应文书弹窗。",
+      "地图屏「放大 / 缩小」到边界、「定位」空着就点时，在图层提示处给出原因，不再静默无反应。"
+    ]},
+    {kind:"tune",items:[
+      "新增点击反馈防回归闸门：逐屏逐弹窗收集可点控件，校验处理函数存在、内联语法合法、禁用带原因、真实点击有反馈。"
+    ]}
+   ]},
   {v:"0.60.0",date:"2026-12-21",name:"人物档案：只记得公事往来的人，评语不再写成半句话",
    lead:"人物档案里那句「他一共记得你几件事」，过去只挑得出帮过或得罪过的记忆；若只一起办过公事，会剩下一个空冒号。现在改成照实说：都是公事上的往来，谈不上恩，也谈不上怨。",
    groups:[
@@ -54407,6 +54418,8 @@ function promoAuditHtml(head){
   var why=(d.why&&d.action!=="promote")?('<div class="pa-why">'+esc(d.why)+'</div>'):"";
   return '<div class="pa-card"><div class="pa-h">'+ttl+'</div>'+rows+foot+why+'</div>';
 }
+/* JSON 实参写进双引号 onclick 属性：内部引号转成 &quot;，属性解析后再还原成 JS 字符串 */
+function attrCallArg(v){return JSON.stringify(v).replace(/"/g,"&quot;");}
 function yearReportHtml(head){
   var d=head.decision;
   var reports=head.reports.length?head.reports.map(function(r){return '<div class="quote-line">'+esc(r)+'</div>';}).join("")
@@ -54423,7 +54436,7 @@ function yearReportHtml(head){
   return '<div class="overlay"><div class="modal"><div class="card-h"><h2>'+absYear()+'年度 · 考核与回顾</h2></div>'
     +'<div class="card-b">'
     +'<div class="scene-kicker">年度考核得分 '+head.appr+' · '+esc(d.rating)+'</div>'
-    +(head.apDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openAppDoc('+JSON.stringify(head.apDoc.ay)+')">考核登记表 · 组织评语</button></div>'):"")
+    +(head.apDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openAppDoc('+attrCallArg(head.apDoc.ay)+')">考核登记表 · 组织评语</button></div>'):"")
     +(head.dutyDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openDutyDoc(\'__live\')">述职报告 · 本人</button></div>'):"")
     +(head.talkDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openTalkDoc(\'__live\')">谈话记录 · '+esc(head.talkDoc.kindName)+'</button></div>'):"")
     +(head.deptDoc?('<div style="margin:8px 0 2px"><button class="mini-btn" onclick="openDeptDoc(\'__live\')">部门报告 · '+esc(head.deptDoc.deptShort)+'</button></div>'):"")
@@ -78004,78 +78017,78 @@ function trSideHtml(){
       +(b.yes?esc(trBlockWhy())+'。':'年底才落第一张。')+'</div>');
   if(ks.length)
     rows+='<div class="delta-note" style="margin-top:6px;">'
-      +'<a href="javascript:void(0)" onclick="openAppDoc('+JSON.stringify(ks[ks.length-1])+')" '
+      +'<a href="javascript:void(0)" onclick="openAppDoc('+attrCallArg(ks[ks.length-1])+')" '
       +'style="color:var(--seal);">考核登记表 · '+esc(ks[ks.length-1])+'年度</a></div>';
   if(dy.length){
     var lastDy=dy[dy.length-1];
     rows+='<div class="delta-note" style="margin-top:6px;">'
-      +'<a href="javascript:void(0)" onclick="openDutyDoc('+JSON.stringify(lastDy.ay)+')" '
+      +'<a href="javascript:void(0)" onclick="openDutyDoc('+attrCallArg(lastDy.ay)+')" '
       +'style="color:var(--seal);">述职报告 · '+esc(lastDy.ay)+'年度</a></div>';
   }
   if(tk.length){
     var lastTk=tk[tk.length-1];
     rows+='<div class="delta-note" style="margin-top:6px;">'
-      +'<a href="javascript:void(0)" onclick="openTalkDoc('+JSON.stringify(lastTk.id)+')" '
+      +'<a href="javascript:void(0)" onclick="openTalkDoc('+attrCallArg(lastTk.id)+')" '
       +'style="color:var(--seal);">谈话记录 · '+esc(lastTk.date)+' '+esc(lastTk.kindName)+'</a></div>';
   }
   if(ap.length){
     var lastAp=ap[ap.length-1];
     rows+='<div class="delta-note" style="margin-top:6px;">'
-      +'<a href="javascript:void(0)" onclick="openAptDoc('+JSON.stringify(lastAp.id)+')" '
+      +'<a href="javascript:void(0)" onclick="openAptDoc('+attrCallArg(lastAp.id)+')" '
       +'style="color:var(--seal);">任免通知 · '+esc(lastAp.date)+' '+esc(lastAp.kindName)+'（'+esc(lastAp.toPost)+'）</a></div>';
   }
   if(dd.length){
     var lastDd=dd[dd.length-1];
     rows+='<div class="delta-note" style="margin-top:6px;">'
-      +'<a href="javascript:void(0)" onclick="openDeptDoc('+JSON.stringify(lastDd.id)+')" '
+      +'<a href="javascript:void(0)" onclick="openDeptDoc('+attrCallArg(lastDd.id)+')" '
       +'style="color:var(--seal);">部门报告 · '+esc(lastDd.ay)+'年度 '+esc(lastDd.deptShort)+'</a></div>';
   }
   if(iv.length){
     var lastIv=iv[iv.length-1];
     rows+='<div class="delta-note" style="margin-top:6px;">'
-      +'<a href="javascript:void(0)" onclick="openInvDoc('+JSON.stringify(lastIv.id)+')" '
+      +'<a href="javascript:void(0)" onclick="openInvDoc('+attrCallArg(lastIv.id)+')" '
       +'style="color:var(--seal);">调查材料 · '+esc(lastIv.ay)+'年度 '+esc(lastIv.kindName)+'</a></div>';
   }
   if(sm.length){
     var lastSm=sm[sm.length-1];
     rows+='<div class="delta-note" style="margin-top:6px;">'
-      +'<a href="javascript:void(0)" onclick="openSumDoc('+JSON.stringify(lastSm.id)+')" '
+      +'<a href="javascript:void(0)" onclick="openSumDoc('+attrCallArg(lastSm.id)+')" '
       +'style="color:var(--seal);">工作总结 · '+esc(lastSm.ay)+'年度 '+esc(lastSm.short)+'</a></div>';
   }
   if(rp.length){
     var lastRp=rp[rp.length-1];
     rows+='<div class="delta-note" style="margin-top:6px;">'
-      +'<a href="javascript:void(0)" onclick="openRepDoc('+JSON.stringify(lastRp.id)+')" '
+      +'<a href="javascript:void(0)" onclick="openRepDoc('+attrCallArg(lastRp.id)+')" '
       +'style="color:var(--seal);">工作汇报 · '+esc(lastRp.ay)+'年'+esc(lastRp.month)+'月 报'+esc(lastRp.toShort||lastRp.to)+'</a></div>';
   }
   if(nt.length){
     var lastNt=nt[nt.length-1];
     rows+='<div class="delta-note" style="margin-top:6px;">'
-      +'<a href="javascript:void(0)" onclick="openNoticeDoc('+JSON.stringify(lastNt.id)+')" '
+      +'<a href="javascript:void(0)" onclick="openNoticeDoc('+attrCallArg(lastNt.id)+')" '
       +'style="color:var(--seal);">通报 · '+esc(lastNt.ay)+'年度 '+esc(lastNt.kindName)+'</a></div>';
   }
   if(ak.length){
     var lastAk=ak[ak.length-1];
     rows+='<div class="delta-note" style="margin-top:6px;">'
-      +'<a href="javascript:void(0)" onclick="openAskDoc('+JSON.stringify(lastAk.id)+')" '
+      +'<a href="javascript:void(0)" onclick="openAskDoc('+attrCallArg(lastAk.id)+')" '
       +'style="color:var(--seal);">请示批复 · '+esc(lastAk.ay)+'年'+esc(lastAk.month)+'月 '+esc(lastAk.reply?'已批复':'待批复')+'</a></div>';
   }
   if(lt.length){
     var lastLt=lt[lt.length-1];
     rows+='<div class="delta-note" style="margin-top:6px;">'
-      +'<a href="javascript:void(0)" onclick="openLetterDoc('+JSON.stringify(lastLt.id)+')" '
+      +'<a href="javascript:void(0)" onclick="openLetterDoc('+attrCallArg(lastLt.id)+')" '
       +'style="color:var(--seal);">往来函 · '+esc(lastLt.ay)+'年'+esc(lastLt.month)+'月 '+esc(lastLt.reply?'已复函':'待复函')+'</a></div>';
   }
   if(md.length){
     var lastMd=md[md.length-1];
     rows+='<div class="delta-note" style="margin-top:6px;">'
-      +'<a href="javascript:void(0)" onclick="openMeetDoc('+JSON.stringify(lastMd.id)+')" '
+      +'<a href="javascript:void(0)" onclick="openMeetDoc('+attrCallArg(lastMd.id)+')" '
       +'style="color:var(--seal);">会议纪要 · '+esc(lastMd.date)+' '+esc(lastMd.name)+'</a></div>';
   }
   if(lv.length){
     var lastLv=lv[lv.length-1];
     rows+='<div class="delta-note" style="margin-top:6px;">'
-      +'<a href="javascript:void(0)" onclick="openLeaveDoc('+JSON.stringify(lastLv.id)+')" '
+      +'<a href="javascript:void(0)" onclick="openLeaveDoc('+attrCallArg(lastLv.id)+')" '
       +'style="color:var(--seal);">离任评价 · '+esc(lastLv.date)+' '+esc(lastLv.post)+'</a></div>';
   }
   return rows+mechNoteHtml("recent3")+'</div>';
@@ -86381,7 +86394,15 @@ function mpZoomAt(f,vx,vy,ms){
   var tgt=MP_TGT;
   mpAnimTo(tgt.z,tgt.px,tgt.py,ms||150);
 }
-function mpZoom(f){mpZoomAt(f);}
+function mpZoom(f){
+  var z0=MP_TGT?MP_TGT.z:MP_VIEW.z;
+  mpZoomAt(f);
+  var z1=MP_TGT?MP_TGT.z:MP_VIEW.z;
+  if(Math.abs(z1-z0)<0.001){
+    var note=document.getElementById("mp-layer-note");
+    if(note)note.textContent=(f<1?"已经缩到最小比例，拖动地图可看其他省。":"已经放到最大比例。");
+  }
+}
 function mpResetView(){mpStopAnim();MP_TGT=null;mpAnimTo(1,0,0,260);}
 /* ---------- 悬停读数：指到哪一省，就把这一省的家底亮在图上 ---------- */
 function mpGdpRank(k){
@@ -86590,7 +86611,12 @@ function mpDblZoom(ev){
   mpScheduleDive();
 }
 function mpLocate(q){
-  q=String(q||"").trim();if(!q)return;
+  q=String(q||"").trim();
+  if(!q){
+    var emptyNote=document.getElementById("mp-layer-note");
+    if(emptyNote)emptyNote.textContent="先在上面的搜索框输入省名或省会名。";
+    return;
+  }
   var hit=null;
   MAP_REGIONS.forEach(function(p){
     if(hit)return;
