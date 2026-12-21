@@ -1,16 +1,8 @@
-// V10.1-T 人物语域与官场行动文本链（HX.voice）探针：十项
+// V10.1-T 人物语域与官场行动文本链（HX.voice）探针：十一项
 // 用法：HX_BASE=http://127.0.0.1:8780/index.html node _dev/cdp.mjs _dev/probe-voice.mjs
-// 说明：探针自己读 _dev/_text_patch.js，剥掉 <script> 标签后把源码塞进页面执行，
-//       不要求 index.html 已集成这个模块。
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+// 直接验证 index.html 加载的人物语域模块。
 
 const BASE = process.env.HX_BASE || "http://127.0.0.1:8780/index.html";
-const HERE = dirname(fileURLToPath(import.meta.url));
-const SRC = readFileSync(join(HERE, "_text_patch.js"), "utf8")
-  .replace(/^<script[^>]*>/, "")
-  .replace(/<\/script>\s*$/, "");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let bad = 0;
@@ -57,14 +49,8 @@ export default async function (page) {
   await page.waitFor("G && G.world && G.world.npcs && G.world.npcs.length");
   await sleep(250);
 
-  const injected = await page.eval(`(function(){
-    try{
-      window.__HXVOICE_SRC = ${JSON.stringify(SRC)};
-      (new Function(window.__HXVOICE_SRC))();
-      return !!(window.HX && window.HX.voice);
-    }catch(e){ return "ERR:"+e.message; }
-  })()`);
-  chk("LOAD 模块源码注入页面并挂到 window.HX.voice", injected === true, injected);
+  const loaded = await page.eval("typeof window.HX?.voice?.selfTest === 'function'");
+  chk("LOAD 页面内联模块加载到 window.HX.voice", loaded === true, loaded);
 
   await page.eval(MKNPC);
   await page.eval(`(function(){ window.__V=window.HX.voice; return Object.keys(window.__VN).length; })()`);

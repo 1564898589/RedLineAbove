@@ -1,5 +1,7 @@
-// 身份/来路重做验收：并读自检、六牌七格新内容、故旧热值、特质修正、截图
+// 身份/来路验收：十张起步牌、七种来路、并读自检、故旧热值与特质修正
 const BASE = process.env.HX_BASE || "http://127.0.0.1:8770/index.html";
+const ORIGIN_NAMES = ["乡镇新兵", "机关笔杆子", "选调生", "故旧先容", "技术官僚", "老乡镇",
+  "工薪子弟", "农家子弟", "教师家庭", "经商子弟"];
 export default async function (page) {
   const rec = (name, ok, info) => console.log((ok ? "PASS " : "FAIL ") + name + (info ? " :: " + info : ""));
   await page.goto(BASE);
@@ -7,20 +9,23 @@ export default async function (page) {
   await page.goto(BASE);
   await page.waitFor("document.querySelector('.start')");
 
-  // 1) 两栏并读自检：42 对全覆盖、无复读、小账一给一收
+  // 1) 两栏并读自检：70 对全覆盖、无复读、小账一给一收
   const audit = await page.eval("debugCheckOriginRead()");
   rec("两栏并读自检无告警", !!audit && audit.ok === true && (!audit.flags || !audit.flags.length),
     JSON.stringify(audit && audit.flags));
 
-  // 2) 六张新牌
+  // 2) 起步牌名录与实渲染一致
   const names = await page.eval("ORIGINS.map(function(o){return o.name})");
-  rec("六张起步牌换名", names.join(",") === "乡镇新兵,机关笔杆子,选调生,故旧先容,技术官僚,老乡镇", names.join(","));
+  rec("十张起步牌名录完整", names.join(",") === ORIGIN_NAMES.join(","), names.join(","));
   await page.eval("(function(){startStepGo(3);return true;})()");
   await new Promise(r => setTimeout(r, 250));
   await page.eval("pickOrigin('connected')");
   await new Promise(r => setTimeout(r, 250));
   const cards = await page.eval("(function(){return Array.prototype.map.call(document.querySelectorAll('.og-card'),function(c){return c.querySelector('.og-name').textContent+'|'+c.querySelector('.og-line').textContent;});})()");
-  rec("牌面显示新名字与一句话处境", cards.length === 6 && cards.some(c => c.indexOf("故旧先容|有人替你开了口") === 0), JSON.stringify(cards));
+  const cardNames = cards.map(card => card.split("|", 1)[0]);
+  rec("十张起步牌均已渲染且保留故旧先容的处境", cardNames.length === ORIGIN_NAMES.length
+    && ORIGIN_NAMES.every(name => cardNames.includes(name))
+    && cards.some(card => card.startsWith("故旧先容|有人替你开了口")), JSON.stringify(cards));
   const heatRow = await page.eval("(function(){var r=document.querySelector('.mp-info');var m=(r&&r.textContent)||'';return m.indexOf('举报热值 +2')>=0;})()");
   rec("故旧先容的细则写明起手热值", heatRow);
   const hdr = await page.eval("(function(){var e=document.querySelector('.mp-info .sec-t');return e?e.textContent:'';})()");

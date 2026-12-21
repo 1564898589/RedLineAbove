@@ -6724,8 +6724,8 @@ var ORIGIN_TRAIT_BLOCK={
 };
 var ORIGIN_TRAIT_READ={
   /* 贰 × 叁 —— 两条一起点定时才有的那一句。
-     六格起点（乡镇／县机关／选调／故旧／专技／老同志）配七格出身（甲到庚），
-     共四十二对；对不上的五对由 ORIGIN_TRAIT_BLOCK 划掉，剩下的三十七对每一对都得有话说。
+     十格起点配七格出身，共七十对。对不上的五对由 ORIGIN_TRAIT_BLOCK 划掉，
+     其余六十五对各有一句并读。
      写之前先想清楚两件事：这两段履历摆在同一张纸上，别人会把它读成哪一件事；
      以及报到那天先被问的是哪一栏。说不出新东西的就别硬凑，删掉。
      ★ 出身里不许写年头（见上面第 4 条规矩）：这一表的台词只能靠起点那一侧的年限，
@@ -6771,7 +6771,35 @@ var ORIGIN_TRAIT_READ={
   "veteran|lateedu":"文凭是离开学校以后一张一张补齐的，那十来年就是这么过的。同僚不问你在哪所学校念的，只记得哪一年你们一块儿蹲在泥里。",
   "veteran|floodrescue":"堤上那一回就在那十来年里头，乡里至今认这一笔。那一身湿也跟着你到了今天，一到阴天就清楚。",
   "veteran|compound":"家属院出来的人，职级也要熬满第十来年。那一层照不到这一条线，往后替你说话的是年限。",
-  "veteran|ordinary":"家里没有人吃过机关的饭，职级是第十来年才解决的。这两条并起来最结实：每一步都没人替你铺过，也没人能替你撤。"
+  "veteran|ordinary":"家里没有人吃过机关的饭，职级是第十来年才解决的。这两条并起来最结实：每一步都没人替你铺过，也没人能替你撤。",
+  "worker|topscorer":"招录榜出来那天，你还替股里的同事值晚班。报到后换了工牌，那串值班室的钥匙仍交给你保管。",
+  "worker|humble":"双亲离开村子后靠轮班发薪，县城亲戚也少。老家来人问低保的手续，你把材料摊开教他填，没替他递条子。",
+  "worker|lateedu":"原先做合同工，白天收件，晚上去借教室念书。转为正式编制后，审档员把进单位和取得学位的两张表分开订了。",
+  "worker|floodrescue":"那夜替职工清点安置名单，你听见涵洞里还有人。防汛表上记的是救人一名，出院后厂里的夜班公交才恢复通车。",
+  "worker|compound":"小时候住的是机关大院后排的周转房，你爸妈每天出门去厂里换班。如今父亲托你问宿舍漏雨找谁修，你却得先跟熟识的总务员打声招呼。",
+  "worker|ordinary":"家里把你的录用通知夹在一沓工资条中间。街坊来问你在哪个股室，父亲翻出来看了一遍，只说还是去原来那栋楼。",
+  "worker|alumni":"同届校友寄来的地址有省城也有外地，你的回信写着县直单位的收发室。合同期攒下的三本登记册，比毕业合影更能说明你为什么留下。",
+  "farmer|topscorer":"乡亲们从公示栏认出了你的名字，转身就请你看田里该从哪儿引水。你把第一名那张照片收起，沿旧渠走到了上游。",
+  "farmer|humble":"村里没有代填表的人，你父亲便把申请里的生僻字一个个圈出来。你回镇报到时，把那张写过的旧纸带给了便民窗口。",
+  "farmer|lateedu":"驻村时要等各户吃过晚饭才走访，回来只余最后一班课。后来去县里审档，你拿去的学籍单和走访簿记着同一段年月。",
+  "farmer|floodrescue":"下游那户听过你叫门的声音，后来每逢镇里发撤离通知，都先来问粮袋放哪、老人走哪条路。你建议把这两项写进下一次预案。",
+  "farmer|compound":"家里一面在村里种地，一面借住过镇机关的院房。报到第一周，院里旧识托你替他打听地块补偿，你让他带地契直接去窗口。",
+  "farmer|ordinary":"镇里发来录用消息时，家人正商量谁来轮守抽水机。你把自己那班往前挪了一晚，第二天才提着包去镇里。",
+  "farmer|alumni":"驻村队里留有你大学时做的入户问卷，空着一栏没地方填。回到镇上再办这件事，你把漏掉的灌溉费用加进了调查表。",
+  "teacher|topscorer":"公示贴到楼下，母亲看完仍问你公文上的称呼写对没有。新单位请你核考试名单，你在第一遍逐字核过后又对了一次身份证号。",
+  "teacher|humble":"父母是家里最早走进教室做老师的人，亲戚翻出欠着的学费单时仍习惯来问他们。轮到你在机关经手助学申请，每一户的证明都单独看过。",
+  "teacher|lateedu":"在县教育局帮忙时，家里的餐桌半边摆着学生作业，另一半是你的考试用书。补齐学历材料那天，经办员先找你最早签下的那份聘用单。",
+  "teacher|floodrescue":"县中学楼下进水，你和老师们把被困在一楼的人带了出去。事后的修缮会上，别人提起立功表，你先问临时安置的学生能否如期复课。",
+  "teacher|compound":"父母带过大院里好几家的孩子。某位熟识的家长把招生材料放在你桌角，你请他按当年的报名办法重新递件。",
+  "teacher|ordinary":"父亲拿着你的报到通知，顺手把学校值班表上的午休时间改了。以后收发室打电话到家，他们听见你在加班，照旧把饭留在锅里。",
+  "teacher|alumni":"县中学把你的录取喜报贴在走廊那头。回县办事后，老教师等你下班来问借调手续，你陪他把文件上容易读错的一段核了一遍。",
+  "enterprise|topscorer":"招录成绩公布时正赶上门市盘货，家里把货数到一半，停下来给你煮了碗面。入职后再遇到从前的客户，你把对方的材料交给同事登记。",
+  "enterprise|humble":"家里开门市前只靠几亩地进账，开张的钱有些是亲友凑的。查到小店缺进货凭证时，你知道该问谁送的货，也知道签名该由谁负责。",
+  "enterprise|lateedu":"跑业务时你把统一考试的日子写在发货单背面。新单位审档，客户早已不认那些欠条，只有原雇主还留着每月的结算存根。",
+  "enterprise|floodrescue":"工地进水那班，你跟值夜的人把临时宿舍里的人带到了高处。报到后轮到你看安置物资报价，会场上有人认得你家门市，你请同事经手比价。",
+  "enterprise|compound":"机关大院的熟脸也来家里那间门市买过货。到单位领到新工牌时，分管领导嘱咐你把亲属经营情况写进登记表。",
+  "enterprise|ordinary":"门市换过几回招牌，柜台后依旧由家里人轮班。报到后还有旧客户把送货地址发到你手机上，你改发了门市的新号码。",
+  "enterprise|alumni":"大学实习时常有人找你介绍外地门路，家里最关心的是旧款能不能收齐。进县里以后，考察表上的校名排在前头，面谈问得最久的却是那四年供货合同。"
 };
 function originTraitBlock(oKey,tKey){
   if(!oKey||!tKey)return "";
@@ -37617,8 +37645,8 @@ function economyInit(){
 }
 function economyYearTick(){
   if(!window.HX||!HX.economy||!G||!G.juris||!G.juris.prov)return;
-  HX.economy.ensurePools(G.juris.prov);
-  var res=HX.economy.tickYear(G.juris,G.seed,G.year,mulberry32,{
+  HX.economy.ensurePools(G.juris);
+  HX.economy.tickYear(G.juris,G.seed,G.year,mulberry32,{
     climateFor:function(row){
       try{return (window.HX&&HX.dyn)?HX.dyn.climateForRow(G,row):null;}catch(e){return null;}
     }
@@ -37788,7 +37816,7 @@ function economyHtml(){
       +'<div class="scene-text" style="font-size:13px">'
       +'GDP <b>'+fmtGdp(prow.gdp)+'</b>，经济活力 <b>'+Math.round((prow.dims&&prow.dims.economy)||0)
       +'</b>，财政质量 <b>'+Math.round((prow.dims&&prow.dims.finance)||0)+'</b>。'
-      +'在营企业 <b>'+(pv?pv.enterprises:0)+'</b> 家（本年新设 <b>'+(led.founded||0)+'</b> 家、注销 <b>'+(led.closed||0)
+      +'在营企业 <b>'+(pv?pv.enterprises:0)+'</b> 家（本年新设 <b>'+(led.founded||0)+'</b> 家、破产 <b>'+(led.closed||0)
       +'</b> 家），累计就业 <b>'+(pv?pv.employees:0)+'</b> 人，'
       +'本年企业所得税 <b>'+fmtWan(led.taxIncome||0)+'</b>，本年全社会投资 <b>'+fmtWan(led.investment||0)+'</b>。'
       +'</div>';
@@ -37870,14 +37898,25 @@ function economyHtml(){
     try{
       var pvItems=HX.macro.promoteView(G,meProv);
       var addCan=HX.macro.canAddLead?HX.macro.canAddLead(G):{ok:true,why:"",energy:0};
-      body+='<div class="sec-t" style="margin-top:18px">招商全流程 <span class="pill">线索→洽谈→签约→落地→达产→退出 · 在办 '+pvItems.open+' 项</span></div>'
-        +'<div style="margin-bottom:8px">'
+      body+='<div class="sec-t" style="margin-top:18px">招商全流程 <span class="pill">线索→洽谈→签约→落地→达产→退出 · 在办 '+pvItems.open+' 项</span></div>';
+      var liquidations=(prow.enterprises||[]).filter(function(en){return en.status==="bankrupt"&&en.closedYear>0;})
+        .sort(function(a,b){return b.closedYear-a.closedYear;}).slice(0,6);
+      if(liquidations.length){
+        body+='<div class="eco-liquidations stat-help"><b>近期破产清算</b><ul>';
+        liquidations.forEach(function(en){
+          body+='<li><button class="ent-link" onclick="HX.assets.openEnt(\''+esc(en.id)+'\')">'+esc(en.name)+'</button> · '
+            +absYearOf(en.closedYear)+' 年，减少 '+en.jobsLost+' 个岗位</li>';
+        });
+        body+='</ul></div>';
+      }
+      body+='<div style="margin-bottom:8px">'
         +(addCan.ok
           ? '<button class="btn ghost" onclick="macroUiAddLead()">＋ 新增招商线索（'+addCan.energy+' 精力）</button>'
           : '<button class="btn ghost" disabled title="'+esc(addCan.why)+'">＋ 新增招商线索（不可用）</button>')
         +' <span class="stat-help" style="display:inline-block;margin-left:6px">'+(addCan.ok?'每个环节都可逐步操作；洽谈阶段可直接发起「招商谈判」三步式剧本，谈成自动入账。':esc(addCan.why))+'</span></div>';
       if(pvItems.items.length){
-        body+='<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:12.5px"><thead><tr>'
+        body+='<style>@media(max-width:600px){.eco-promote,.eco-promote tbody,.eco-promote tr,.eco-promote td{display:block}.eco-promote thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.eco-promote tr{padding:8px 0;border-bottom:1px solid var(--line)}.eco-promote td{white-space:normal;text-align:left;overflow-wrap:anywhere}.eco-promote td[data-label]:before{content:attr(data-label) "　";font-weight:600}}</style>'
+          +'<div><table class="rank-tbl eco-promote" style="width:100%;font-size:12.5px"><thead><tr>'
           +'<th style="text-align:left">项目</th><th>行业</th><th>规模</th><th>阶段</th><th style="text-align:left">最近进展</th><th>操作</th></tr></thead><tbody>';
         pvItems.items.forEach(function(it){
           var badge=it.status==="exited"?'<span class="pill">退出</span>':'<span class="pill">'+esc(it.stageName)+'</span>';
@@ -37894,10 +37933,11 @@ function economyHtml(){
             }else{
               acts+='<button class="btn ghost" style="padding:1px 7px;font-size:11.5px" onclick="macroUiExit(\''+esc(it.id)+'\')">退出</button>';
             }
-          }else acts='<span class="stat-help">'+esc(it.exitReason||"已结项")+'</span>';
+          }else if(it.exitReason!==it.note)acts='<span class="stat-help">'+esc(it.exitReason||"已结项")+'</span>';
           var entLink=it.entId?' <button class="ent-link" onclick="HX.assets.openEnt(\''+esc(it.entId)+'\')">'+esc(it.entName||"查看企业")+'</button>':'';
-          body+='<tr><td style="text-align:left">'+esc(it.name)+entLink+'</td><td>'+esc(it.industryName)+'</td><td>'+it.scale.toFixed(2)+'</td>'
-            +'<td>'+badge+'</td><td style="text-align:left;font-size:12px">'+esc(it.note||"—")+'</td><td>'+acts+'</td></tr>';
+          body+='<tr><td style="text-align:left">'+(it.entId&&it.name===it.entName?entLink:esc(it.name)+entLink)
+            +'</td><td data-label="行业">'+esc(it.industryName)+'</td><td data-label="规模">'+it.scale.toFixed(2)+'</td>'
+            +'<td data-label="阶段">'+badge+'</td><td style="text-align:left;font-size:12px">'+esc(it.note||"—")+'</td><td>'+acts+'</td></tr>';
         });
         body+='</tbody></table></div>';
       }else body+='<div class="stat-help">台账还是空的，一条线索都没有。点「新增招商线索」起个头，或者直接找人坐下来谈——谈成的那一天，才轮到签。</div>';
@@ -46274,11 +46314,15 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.73.0";
-var GAME_BUILD="2026-12-21";
+var GAME_VERSION="0.74.0";
+var GAME_BUILD="2026-12-21.1";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.74.0",date:"2026-12-21",name:"企业兴衰",
+   lead:"经营遇困的企业可能恢复，也可能停业清算。地方的岗位和税收随之变化，招商台账能查到关停记录。",
+   groups:[{kind:"new",items:["招商台账可查看近期清算记录，落地企业清算时，在办项目会注明退出原因。"]},
+    {kind:"fix",items:["国家编年史按实际发生年份统计破产，商情会写明本省企业停业造成的岗位变化。","手机上的招商项目可逐项阅读，项目与企业同名时只显示一次。"]}]},
   {v:"0.73.0",date:"2026-12-21",name:"牌桌开张：现金上桌、自己看牌自己下注",
    lead:"生活导航里添了牌桌。茶馆或会所摆开三五人一局，买入从手头现金里扣；上了桌只看得到自己的底牌，弃、过、跟、加、全押都由你自己点，离桌把剩下的筹码换回现金。散会以后的纪要也有了文号，拿着它去年度纪事里能翻回那场会。",
    groups:[
@@ -55667,6 +55711,7 @@ function continueGame(){
      补建走的抽注顺序与新开局完全一致（乡镇榜排在 juris 第一注），
      同一个种子补出来的榜单与新档那一份逐字相同。 */
   else if(!G.juris.town)G.juris.town=repairTownBoard(new RNG(G.seed+53));
+  if(window.HX&&HX.economy)HX.economy.ensurePools(G.juris);
   if(!G.sched)initSched();
   if(!G.rel)initRelations();
   if(!G.projects)ensureProjects();
@@ -58159,12 +58204,12 @@ function hxAnnalsYear(reports){
   }catch(e){}
   if(nat){
     var g1=Math.round(nat.gdp||0),g0=fin(M.gdp,g1);
-    var ents=0,bank=0,emp=0;
+    var ents=0,bank=0;
     G.juris.prov.list.forEach(function(e){
       if(e.isNation||!e.enterprises)return;
       e.enterprises.forEach(function(en){
-        if(en.status!=="bankrupt"){ents++;emp+=(en.employees||0);}
-        else bank++;
+        if(!en.status||en.status==="active")ents++;
+        if(en.status==="bankrupt"&&en.closedYear===G.year)bank++;
       });
     });
     var parts=["全国GDP "+(Math.round(g1/100)/100)+" 万亿元"+
@@ -92171,6 +92216,10 @@ var HX_GD = (function () {
       if (e.isNation) return;
       if (!Array.isArray(e.enterprises)) { e.enterprises = []; n++; }
       if (!e.ledger) e.ledger = { taxIncome: 0, payroll: 0, investment: 0, consumption: 0, budget: 0 };
+      e.enterprises.forEach(function (en) {
+        if (!Number.isFinite(en.lossY)) en.lossY = 0;
+        if (!Number.isFinite(en.winY)) en.winY = 0;
+      });
     });
     return n;
   }
@@ -92205,17 +92254,19 @@ var HX_GD = (function () {
       stage: opts.stage || "new",
       risk: Math.round(clamp(20 + r() * 40, 0, 100)),
       age: 0,
+      lossY: 0,
+      winY: 0,
       status: "active"
     };
   }
 
   // 一家企业推进一年：成长/衰退/破产 + 产出
   // climate：政策/预算/辖区态势合成后的企业气候（HX.dyn 注入）；favor：受过照顾的企业
-  function tickEnterprise(en, ind, r, econFactor, climate, year) {
+  function tickEnterprise(en, ind, r, econFactor, climate, year, seed) {
     var cl = climate || {};
     var indCl = (cl.byInd && cl.byInd[en.industry]) || {};
     var favor = (en.favor && fin(en.favor.until, 0) >= fin(year, 0)) ? en.favor : null;
-    var ageRamp = en.age < 3 ? (1.05 + en.age * 0.06) : (en.age < 9 ? 1.05 : 1.0);
+    var openingJobs = en.employees;
     var market = 0.9 + econFactor * 0.2;           // 省经济活力带来的市场系数
     var risk = clamp(en.risk + (r() - 0.55) * 8 + fin(cl.risk, 0) + fin(indCl.risk, 0) + fin(en.supplyRisk, 0), 0, 100);
     if (favor) risk -= fin(favor.riskCut, 0);
@@ -92253,32 +92304,44 @@ var HX_GD = (function () {
     var empTarget = Math.max(10, Math.round(en.employees * empMul * (0.99 + r() * 0.02)));
     en.employees = Math.round(en.employees + (empTarget - en.employees) * 0.6);
 
-    // 风险：亏损抬升，盈利下降
+    en.lossY = en.profit < 0 ? fin(en.lossY, 0) + 1 : 0;
+    en.winY = en.profit > 0 ? fin(en.winY, 0) + 1 : 0;
+    // 亏损由借款周转，经营有盈余时逐年归还。
+    if (en.profit < 0) en.debt += Math.round(-en.profit * 0.4);
+    else en.debt = Math.max(0, en.debt - Math.round((en.profit - en.tax) * 0.12));
+
+    // 盈利让偏高的风险回落，低风险也逐步回到正常经营水平。
     if (en.profit < 0) risk += 6 + (-en.profit) / Math.max(en.revenue, 1) * 40;
-    else risk -= 3;
+    var oldRisk = clamp(Math.round(risk - (en.profit < 0 ? 0 : 3)), 0, 100);
+    if (en.profit > 0) risk += clamp((18 - risk) * 0.24, -3, 3);
     en.risk = clamp(Math.round(risk), 0, 100);
 
     // 扩张：赚钱的成长/成熟企业把利润投回去，投资存量跟着涨
-    if (en.profit > 0 && (en.stage === "growing" || en.stage === "mature") && en.risk < 65)
+    if (en.profit > 0 && (en.stage === "growing" || en.stage === "mature") && oldRisk < 65)
       en.invest = Math.round(en.invest * (1.02 + r() * 0.05));
 
     // 阶段迁移
     if (en.age === 0 && en.stage === "new") en.stage = "growing";
     else if (en.stage === "growing" && en.age >= 3 && en.profit > 0) en.stage = "mature";
-    else if (en.stage === "mature" && en.profit < 0 && en.risk > 55) en.stage = "declining";
-    /* 自然淘汰：高风险企业每年 3%~7% 撑不下去（风险越高越接近上限），
-       企业池才有新陈代谢，不是一池子企业永远在营 */
-    var bRate = 0.03 + clamp((en.risk - 55) / 45, 0, 1) * 0.04;
-    if ((en.stage === "declining" || en.stage === "mature") && en.risk > 55 && r() < bRate) en.stage = "bankrupt";
+    else if (en.stage === "mature" && en.profit < 0 && oldRisk > 55) en.stage = "declining";
+    // 保留原阶段的抽取位置。新清算判定按企业与年份独立取样。
+    if ((en.stage === "declining" || en.stage === "mature") && oldRisk > 55) r();
+    if (en.lossY >= 2) en.stage = "declining";
 
-    if (en.stage === "bankrupt" || (en.revenue <= 0 && en.debt > en.invest * 0.9)) {
+    var insolvency = en.lossY >= 5 || (en.profit < 0 && en.debt > en.invest * 1.6);
+    var bRate = 0.04 + clamp((en.risk - 55) / 45, 0, 1) * 0.10;
+    var fails = en.stage === "declining" && en.profit < 0 && en.risk > 55
+      && rngFrom(seed + "|liquidation|" + en.id + "|" + year)() < bRate;
+    if (insolvency || fails) {
       en.stage = "bankrupt";
       en.status = "bankrupt";
+      en.closedYear = year;
+      en.jobsLost = openingJobs;
       en.employees = 0;
       en.tax = 0;
+    } else if (en.stage === "declining" && en.winY >= 2 && en.risk < 40) {
+      en.stage = "growing";
     }
-    // 新阶段若恢复盈利，从 declining 拉回 growing（企业自救）
-    if (en.stage === "declining" && en.profit > 0 && en.risk < 40) en.stage = "growing";
 
     en.age++;
     return { payroll: payroll, interest: interest, revenue: en.revenue, tax: en.tax, employees: en.employees };
@@ -92358,7 +92421,7 @@ var HX_GD = (function () {
     var taxBase = gdp * 10000 * 0.175 * (0.88 + finIdx / 100 * 0.28);
     var tIn = Math.max(0, Math.round(fin(opts.transferIn, 0)));
     var tOut = Math.max(0, Math.round(fin(opts.transferOut, 0)));
-    var revenue = Math.round(taxBase * (1 + clamp(fin(opts.taxMood, 0), -0.2, 0.2))) + tIn;
+    var revenue = Math.round(taxBase * (1 + clamp(fin(opts.taxMood, 0), -0.2, 0.2))) + tIn + fin(opts.enterpriseTax, 0);
     var debt = fin(led.debt, Math.round(gdp * 10000 * 0.30));
     var debtInterest = Math.round(debt * 0.045);
     var extra = fin(led.queueSpend, 0);                  /* 本年度预算追加（玩家编的盘子） */
@@ -92466,19 +92529,18 @@ var HX_GD = (function () {
       var r = R(seed + "|" + e.name + "|" + year);
       var ledger = e.ledger || (e.ledger = {});
       var prevRev = fin(ledger.enterpriseOutput, 0), prevEmp = fin(ledger.sectorEmployment, 0);
-      var sumTax = 0, sumPay = 0, sumEmp = 0, sumRev = 0, sumProfit = 0, invest = 0, alive = 0, activeCount = 0, bankruptNow = 0;
+      var sumTax = 0, sumPay = 0, sumEmp = 0, sumRev = 0, sumProfit = 0, invest = 0, alive = 0, bankruptNow = 0;
       e.enterprises.forEach(function (en) {
         if (!aliveEnt(en)) return;
-        activeCount++;
+        if (!en.status) en.status = "active";
         var ind = INDUSTRY.filter(function (x) { return x.k === en.industry; })[0] || INDUSTRY[0];
-        var out = tickEnterprise(en, ind, r, econFactor, climate, year);
-        if (en.stage === "bankrupt") bankruptNow++;
+        var out = tickEnterprise(en, ind, r, econFactor, climate, year, seed);
+        if (en.status === "bankrupt") { bankruptNow++; return; }
         sumTax += out.tax; sumPay += out.payroll + out.interest; sumRev += out.revenue;
         sumProfit += fin(en.profit, 0); sumEmp += out.employees;
-        if (en.status === "active") { alive++; invest += en.invest; }
+        alive++; invest += en.invest;
       });
       entN += e.enterprises.length;
-      if (!activeCount) return;
 
       var outputGrowth = prevRev > 0 ? (sumRev - prevRev) / prevRev : 0;
       entOutNow += sumRev; entOutPrev += prevRev;
@@ -92489,7 +92551,7 @@ var HX_GD = (function () {
       /* ---- 省财政账本（万元）：税基按 GDP 派生，企业税源景气调节收入；刚性支出按人口与服务水平 ---- */
       var taxMood = fin(ledger.taxIncome, 0) > 0 ? clamp(sumTax / ledger.taxIncome - 1, -0.06, 0.06) : 0;
       var tp = TP[e.name] || { in: 0, out: 0 };
-      var f = fiscalOf(e, { taxMood: taxMood, year: year, transferIn: tp.in, transferOut: tp.out });
+      var f = fiscalOf(e, { taxMood: taxMood, enterpriseTax: sumTax, year: year, transferIn: tp.in, transferOut: tp.out });
       var revenue = f.revenue, expenditure = f.expenditure, balance = f.balance, debt = f.debt, debtInterest = f.debtInterest;
 
       /* ---- 因果：企业盈亏→经济活力；财政收支→财政质量；企业产出增长→GDP ---- */
@@ -95892,6 +95954,7 @@ var HX_GD = (function () {
 
       /* 7) 企业涉外行为年度事件（外资/合资/并购/撤资） */
       try { autoCorp(G, e, M, r); } catch (err2) { }
+      led.alive = (e.enterprises || []).filter(isAlive).length;
 
       var w = Math.max(pop, 1);
       nat.popW += w; nat.cpiW += cpi * w; nat.infW += inflation * w;
@@ -95899,6 +95962,14 @@ var HX_GD = (function () {
       nat.exports += exports; nat.imports += imports; nat.inv += inv; nat.cons += cons; nat.gdp += fin(e.gdp, 0);
     });
 
+    (M.promote.items || []).forEach(function (item) {
+      if (item.status !== "open" || !item.entId) return;
+      var en = findEnterprise(G, item.entId);
+      if (en && en.status === "bankrupt") {
+        exitPromote(G, item.id, "落地企业已破产清算");
+        item.note = item.exitReason;
+      }
+    });
     try { promoteAuto(G, M); } catch (err3) { }
 
     var popW = nat.popW || 1, labW = nat.labW || 1, gdpWan = Math.max(1, nat.gdp * 10000);
@@ -96505,7 +96576,7 @@ var HX_GD = (function () {
       if (en.industry === "energy" || en.industry === "manufacture") heavy += fin(en.employees, 0);
       if (en.favor && en.favor.until >= G.year) favors++;
     });
-    var alive = ((row.enterprises) || []).filter(function (en) { return en.status !== "bankrupt"; }).length;
+    var alive = ((row.enterprises) || []).filter(function (en) { return en.status === "active"; }).length;
     var out = [];
     var prev = D.lastAgg;
 
@@ -96557,18 +96628,26 @@ var HX_GD = (function () {
     if (!row) return;
     var led = row.ledger || {};
     var ents = row.enterprises || [];
-    var alive = ents.filter(function (en) { return en.status !== "bankrupt"; }).length;
+    var alive = ents.filter(function (en) { return en.status === "active"; }).length;
     var founded = fin(led.founded, 0), closed = fin(led.closed, 0);
     if (reports) {
-      reports.push("本省企业：新设 " + founded + " 家、注销 " + closed + " 家，在营 " + alive +
+      reports.push("本省企业：新设 " + founded + " 家、破产 " + closed + " 家，在营 " + alive +
         " 家；企业所得税 " + Math.round(fin(led.taxIncome, 0)) + " 万元。");
     }
     if (founded) pushNews(G, "本省今年新登记企业 " + founded + " 家，市场主体又添了一批。");
-    if (closed) pushNews(G, closed + " 家企业没能撑过今年，注销清算陆续办结。");
+    var liquidations = ents.filter(function (en) { return en.status === "bankrupt" && en.closedYear === G.year; });
+    if (liquidations.length) {
+      var names = liquidations.slice(0, 2).map(function (en) { return en.name; }).join("、");
+      if (liquidations.length > 2) names += "等 " + liquidations.length + " 家企业";
+      var jobsLost = liquidations.reduce(function (n, en) { return n + en.jobsLost; }, 0);
+      var news = names + "已停业并进入破产清算，共减少 " + jobsLost + " 个岗位。";
+      pushNews(G, news);
+      if (root.hxAnnalsLine) root.hxAnnalsLine("econ", news);
+    }
     /* 编年史也留一页：企业的进出是这个省这一年实打实的一笔账 */
     try {
       if (root.hxAnnalsLine && (founded || closed)) {
-        root.hxAnnalsLine("econ", "企业新设 " + founded + " 家、注销 " + closed + " 家，在营 " + alive + " 家");
+        root.hxAnnalsLine("econ", "企业新设 " + founded + " 家、破产 " + closed + " 家，在营 " + alive + " 家");
       }
     } catch (e) {}
 
