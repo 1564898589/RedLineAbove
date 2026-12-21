@@ -45,10 +45,42 @@ export default async function (page) {
   await page.eval("pickTrait('topscorer')");
   await new Promise(r => setTimeout(r, 200));
   const trCards = await page.eval("document.querySelectorAll('.tr-card').length");
-  /* 牌面只摆这一起点下对得上的那几格，加一张「不填」：划掉的组合不占牌位 */
-  const trExpect = await page.eval("(function(){return PC_TRAITS.filter(function(t){return !bgTraitBlocked(_originPick,t.key);}).length+1;})()");
-  rec("特质牌数为可选项全摆＋不填", trCards === trExpect, String(trCards) + "/" + trExpect);
+  /* 七格全部摆出来、对不上的灰着放、再加一张「不填」：玩家要看得到逻辑，
+     藏起来的选项等于没写理由。 */
+  rec("特质牌数为七格全摆＋不填", trCards === 8, String(trCards) + "/8");
+  const offNames = await page.eval("(function(){return Array.prototype.map.call(document.querySelectorAll('.tr-card.off .trc-name'),function(e){return e.textContent;});})()");
+  rec("对不上的几格灰着摆出", offNames.length >= 1 && offNames.indexOf("补来的文凭") >= 0,
+    JSON.stringify(offNames));
+  const blockedClick = await page.eval("(function(){var before=_traitPick;pickTrait('lateedu');return {same:_traitPick===before,pick:_traitPick};})()");
+  rec("点灰格选不中", blockedClick.same === true, JSON.stringify(blockedClick));
   await page.shot("_dev/shots/ident-traits.png");
+
+  // 3b) 档案一致性：学历、家底与来路之间不许出现自相矛盾的组合
+  const logic = await page.eval(`(function(){
+    var out={};
+    _bgPick={urban:'county',econ:'basic',res:'kin',env:'plain',edu:'zhongzhuan',major:'human'};
+    out.topZ=bgTraitBlockWhy('topscorer');
+    out.lateOK=!bgTraitBlockWhy('lateedu');
+    _bgPick.edu='bachelor';
+    out.lateZ=bgTraitBlockWhy('lateedu');
+    out.alumniOK=!bgTraitBlockWhy('alumni');
+    _bgPick.econ='rich';
+    out.ordZ=bgTraitBlockWhy('ordinary');
+    out.humZ=bgTraitBlockWhy('humble');
+    out.farmerZ=bgRouteBlock('farmer',_bgPick);
+    _bgPick={urban:'county',econ:'basic',res:'kin',env:'plain',edu:'zhongzhuan',major:'human'};
+    out.countyZ=bgRouteBlock('county',_bgPick);
+    _bgPick={urban:'county',econ:'basic',res:'kin',env:'plain',edu:'bachelor',major:'human'};
+    return out;
+  })()`);
+  rec("中专挡掉统考第一", !!logic.topZ && logic.topZ.indexOf("中专") >= 0, logic.topZ || "");
+  rec("中专可以选补来的文凭", logic.lateOK === true);
+  rec("全日制本科挡掉补来的文凭", !!logic.lateZ, logic.lateZ || "");
+  rec("本科保留名校出身", logic.alumniOK === true);
+  rec("优渥家底挡掉寻常人家", !!logic.ordZ && logic.ordZ.indexOf("多处产业") >= 0, logic.ordZ || "");
+  rec("优渥家底挡掉寒门", !!logic.humZ, logic.humZ || "");
+  rec("城市长大挡掉农家子弟", !!logic.farmerZ && logic.farmerZ.indexOf("农村") >= 0, logic.farmerZ || "");
+  rec("中专挡掉县府办笔杆子", !!logic.countyZ && logic.countyZ.indexOf("大专") >= 0, logic.countyZ || "");
 
   // 4) 故旧先容：举报热值真的从开局挂上
   await page.eval("localStorage.clear()");

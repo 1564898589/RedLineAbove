@@ -6078,8 +6078,8 @@ var ORIGINS=[
   {key:"township", name:"乡镇新兵", age:24, place:"town", workYears:2,
    priorWork:"毕业后在县里一家企业办公室做了两年文书，跑过镇上的报表和材料。",
    initialJob:"乡镇党政办一级科员（按所选分口定岗）",
-   pitch:"乡里十年没分来大学生。群众认你，县里还不认识你。",
-   desc:"报到那天，书记亲自下楼来接——乡里快十年没分来大学生了。群众肯跟你掏心窝子；县里，没有一个人记得你的名字。",
+   pitch:"乡里十年没分来年轻干部。群众认你，县里还不认识你。",
+   desc:"报到那天，书记亲自下楼来接——乡里快十年没分来年轻干部了。群众肯跟你掏心窝子；县里，没有一个人记得你的名字。",
    perk:"上任多接一条遗留工程 · 群众口碑高 · 县里没有熟人",
    stats:{popularity:56,competence:42,trust:36,health:82,integrity:70,family:56,peers:46,achievement:30},
    resources:{conn:1}, proj:1},
@@ -6120,12 +6120,12 @@ var ORIGINS=[
    initialJob:"乡镇一级科员（安排任前基层经历）",
    pitch:"十年乡镇熬出来的活地图。年龄是硬账。",
    desc:"在乡里干了十来年才解决职级。谁家的地界、哪条路欠着工钱、哪个村主任服谁，都在你脑子里。年龄是硬账，路熟也是硬账。",
-   perk:"现成人脉 3 条 · 经验足 · 33 岁起步，每一步都拖不起",
+   perk:"现成人脉 3 条 · 经验足 · 起步偏晚，每一步都拖不起",
    stats:{competence:54,popularity:60,peers:68,family:68,health:60,integrity:66,trust:38,achievement:46},
    resources:{conn:3}},
   /* ---- V13：家庭出身扩展（工薪 / 农业 / 教师 / 经商）---- */
   {key:"worker", name:"工薪子弟", age:26, place:"county", workYears:3,
-   priorWork:"父母一个在纺织厂、一个在超市理货，你大学毕业后在县直单位做了三年合同工，才等到这一次招录。",
+   priorWork:"父母一个在纺织厂、一个在超市理货，你学校毕业后在县直单位做了三年合同工，才等到这一次招录。",
    initialJob:"县直机关一级科员（按所选分口定岗）",
    pitch:"家里没门路，也没欠谁的人情。稳当，是从小就会的事。",
    desc:"父母都是拿工资的人，家里最怕的是“出事”。你从小学会看人脸色、把事做稳，也学会了一件事：没有人会替你开口，所以每一步都得自己踩实。",
@@ -6133,7 +6133,7 @@ var ORIGINS=[
    stats:{competence:48,trust:40,peers:40,popularity:46,health:78,integrity:68,family:66,achievement:30},
    resources:{conn:1}},
   {key:"farmer", name:"农家子弟", age:25, place:"town", workYears:2,
-   priorWork:"在村里长到十八岁，考出去读了大学；毕业回到镇上，先当了一年驻村工作队员。",
+   priorWork:"在村里长到十八岁，考出去念了几年书；毕业回到镇上，先当了一年驻村工作队员。",
    initialJob:"乡镇一级科员（按所选分口定岗）",
    pitch:"你听得懂村里的话，也知道村里人最怕什么。",
    desc:"从小跟着家里下地，谁家几亩田、哪条渠该清，你心里有数。回到镇上，乡亲们见你先递烟——他们知道你是从哪块地里走出来的。",
@@ -6342,28 +6342,28 @@ var ORIGIN_ENTRY={
     lim:["起步年龄偏大，晋升窗口紧","学历短板要补","容易被习惯性留在原地"],
     sw:"任满 2 年可参加县直遴选，或选任乡镇副职",
     future:"乡镇领导职务、县直综合部门、专项工作专班"},
-  worker:{cond:"大专及以上，不限专业",
+  worker:{cond:"大专及以上，父母是工薪，家里不办企业",
     post:"县直单位一级科员（凭招录定岗）",
     work:["文件收发与台账登记","窗口值班与群众接待","会场布置与后勤保障"],
     adv:["对机关运转的门道上手快","交办的事盯得紧、不放空","没有旧派系包袱"],
     lim:["起手人脉只有一条","没人替你开口，晚一步就慢三步","家里怕出事，冒险的事不敢碰"],
     sw:"任满 3 年可参加县直遴选或转任乡镇",
     future:"县直科室、乡镇班子、业务骨干序列"},
-  farmer:{cond:"大专及以上，不限专业",
+  farmer:{cond:"大专及以上，农村长大，家里不经营产业",
     post:"乡镇一级科员（包村岗）",
     work:["包村入户与惠农政策落实","信访调解和矛盾排查","驻村工作队日常"],
     adv:["群众口碑好，村里人肯说真话","身体底子硬，下得了乡","基层经历从第一天就开始攒"],
     lim:["县里没有熟人","材料和会议的功底要现补","城里的关系网里起步慢"],
     sw:"任满 2 年可参加县直遴选或选任乡镇副职",
     future:"乡镇领导职务、县直涉农部门、驻村第一书记"},
-  teacher:{cond:"大专及以上，不限专业",
+  teacher:{cond:"大专及以上，家里无工商产业",
     post:"县直机关一级科员（文字岗优先）",
     work:["领导讲话稿与典型材料起草","文件起草与公文校核","会务组织与纪要整理"],
     adv:["材料功底好，改三遍不出错","廉洁底子好，经得起查","按时交差从不用催"],
     lim:["拉关系不擅长，饭局上话少","对基层一线的账不熟","面子薄，重话说不出口"],
     sw:"任满 3 年可转任综合文字岗或下派乡镇",
     future:"县委办政研室、业务科室负责人、省市机关遴选"},
-  enterprise:{cond:"大专及以上，不限专业",
+  enterprise:{cond:"大专及以上，家里经营门市或工厂",
     post:"县直机关一级科员（经济口优先）",
     work:["项目对接与企业走访","预算口径与账目核对","招商洽谈与接待"],
     adv:["懂经济账，项目测算看得懂","人脉起点高，跑得动","酒桌上不怯场"],
@@ -6425,30 +6425,72 @@ function bgResolve(p,originKey,originObj){
     timeline:bgTimeline(q,o),neutral:false,growth:{study:0,work:0,milestone:0}
   };
 }
+/* 学历是硬门槛：每一个起点都有最低学历，四格背景里与起点对不上的家底也在这里挡住。
+   理由按“哪一栏写了什么、和哪一栏对不上”写，玩家看得到自己错在哪一格。 */
+var EDU_RANK={zhongzhuan:1,dazhuan:2,bachelor:3,master:4};
+var ORIGIN_EDU_MIN={township:"zhongzhuan",county:"dazhuan",student:"bachelor",connected:"zhongzhuan",
+  tech:"dazhuan",veteran:"zhongzhuan",worker:"dazhuan",farmer:"dazhuan",teacher:"dazhuan",enterprise:"dazhuan"};
+function eduRankOf(k){return EDU_RANK[k]||2;}
 function bgRouteBlock(originKey,p){
   var q=bgPickClean(p), ed=bgItem("edu",q.edu), mj=bgItem("major",q.major);
   var en=ed?ed.n:"", mn=mj?mj.n:"";
+  var minK=ORIGIN_EDU_MIN[originKey];
   if(originKey==="student"&&q.edu!=="bachelor"&&q.edu!=="master")
     return "选调生只招全日制本科及以上应届毕业生，「"+en+"」过不了资格审查";
-  if(originKey==="county"&&q.edu==="zhongzhuan")
-    return "县府办招录要求大专及以上，「中专」学历报不了名";
-  if(originKey==="tech"&&q.edu==="zhongzhuan")
-    return "县直技术岗要求大专及以上，「中专」学历对不上";
+  if(minK&&eduRankOf(q.edu)<eduRankOf(minK)){
+    var mnName={zhongzhuan:"中专",dazhuan:"大专",bachelor:"本科",master:"硕士"}[minK];
+    var onName="这条途径";
+    for(var i=0;i<ORIGINS.length;i++)if(ORIGINS[i].key===originKey)onName=ORIGINS[i].name;
+    return "「"+onName+"」要求"+mnName+"及以上，「"+en+"」过不了资格审查";
+  }
   if(originKey==="tech"&&q.major!=="eng"&&q.major!=="agri")
     return "技术岗要求理工工程或农林医学专业，「"+mn+"」不对口";
+  if(originKey==="farmer"){
+    if(q.urban!=="rural")return "「农家子弟」是在村里长到十八岁的，城乡背景得选「农村」";
+    if(q.econ==="rich")return "家里有多处产业，和「从小跟着家里下地」写不到一张表上";
+    if(q.res==="business")return "家里开店办厂，和「农家子弟」这一栏对不上";
+    if(q.env==="cadre")return "在机关大院长大，写不出「从小跟着家里下地」";
+  }
+  if(originKey==="worker"){
+    if(q.econ==="rich")return "父母在厂里和超市上班，家里谈不上「优渥」";
+    if(q.res==="business")return "家里开店办厂，和「工薪子弟」这一栏对不上";
+    if(q.res==="system")return "近亲在机关任职，和「家里没人当官」对不上";
+  }
+  if(originKey==="teacher"&&q.econ==="rich")
+    return "家里有多处产业，「教师家庭」这一栏写不出这种家底";
+  if(originKey==="enterprise"&&(q.econ==="poor"||q.econ==="basic"))
+    return "家里开着建材门市，和「"+({poor:"拮据",basic:"温饱"}[q.econ])+"」写不到一张表上";
   return "";
 }
 function bgTraitBlockWhy(tKey){
-  var q=bgPickClean(_bgPick);
+  var q=bgPickClean(_bgPick), rk=eduRankOf(q.edu);
   if(!tKey)return "";
-  if(tKey==="humble"&&(q.env==="cadre"||q.res==="system"||q.res==="business"))
-    return "选的是机关大院或体制内人脉，和「寒门子弟」写不到一张表上";
-  if(tKey==="compound"&&q.env!=="cadre")
-    return "「大院子弟」要在机关大院里长大，眼下的成长环境对不上";
-  if(tKey==="lateedu"&&q.edu==="master")
-    return "已经是全日制硕士，档案里谈不上「补来的文凭」";
-  if(tKey==="alumni"&&(q.edu==="zhongzhuan"||q.edu==="dazhuan"))
+  if(tKey==="topscorer"&&rk<2)
+    return "「统考第一」要在大专及以上的招录里考出来；中专学历连报名这一栏都过不去";
+  if(tKey==="alumni"&&rk<3)
     return "「名校出身」要重点院校全日制本科，眼下的学历栏对不上";
+  if(tKey==="lateedu"&&rk>=3)
+    return "已经是全日制本科及以上，档案里谈不上「补来的文凭」";
+  if(tKey==="humble"){
+    if(q.env==="cadre"||q.res==="system"||q.res==="business")
+      return "选的是机关大院或体制内人脉，和「寒门子弟」写不到一张表上";
+    if(q.econ==="well"||q.econ==="rich")
+      return "家里是小康或优渥，和「祖上三代都在地里」写不到一张表上";
+    if(q.urban==="city")
+      return "在城市里长大，档案里写不出「祖上三代都在地里」";
+  }
+  if(tKey==="compound"){
+    if(q.env!=="cadre")
+      return "「大院子弟」要在机关大院里长大，眼下的成长环境对不上";
+    if(q.urban==="rural")
+      return "在农村长大，机关大院那一段对不上";
+  }
+  if(tKey==="ordinary"){
+    if(q.res==="system"||q.env==="cadre")
+      return "家里有人在机关任职，「寻常人家」那一栏写不出这种来路";
+    if(q.econ==="rich")
+      return "家里有多处产业，「寻常人家」这一栏写不出这种家底";
+  }
   return "";
 }
 function bgTraitBlocked(oKey,tKey){
@@ -6722,7 +6764,9 @@ var ORIGIN_TRAIT_BLOCK={
   "connected|floodrescue":"手续办得再顺也变不出年份：报到之前你没下过堤，立功登记表上没有日期可填。",
   "student|lateedu":"选调只认应届的全日制第一学历。这一栏写的是工作后才补的文凭，资格审查先过不去。",
   "connected|topscorer":"照规矩，招录考到第一名，转正手续不该卡在谁的一句话上。你档案里那三年写的是另一个人替你开的口，两页纸放不到一起。",
-  "veteran|topscorer":"你那十一年是从部队和乡里一年一年熬出来的，档案里没有招录榜这一页。第一名要挂在榜上，这一栏跟你对不上。"
+  "veteran|topscorer":"你那十一年是从部队和乡里一年一年熬出来的，档案里没有招录榜这一页。第一名要挂在榜上，这一栏跟你对不上。",
+  "enterprise|humble":"家里开着建材门市，账本上记的是进货出货。档案里写不下“祖上三代都在地里”。",
+  "farmer|compound":"你从小跟着家里下地，在村里的院子里长大。机关大院那一段，档案里没有。"
 };
 var ORIGIN_TRAIT_READ={
   /* 贰 × 叁 —— 两条一起点定时才有的那一句。
@@ -6772,34 +6816,32 @@ var ORIGIN_TRAIT_READ={
   "veteran|floodrescue":"堤上那一回就在那十来年里头，乡里至今认这一笔。那一身湿也跟着你到了今天，一到阴天就清楚。",
   "veteran|compound":"家属院出来的人，职级也要熬满第十来年。那一层照不到这一条线，往后替你说话的是年限。",
   "veteran|ordinary":"家里没有人吃过机关的饭，职级是第十来年才解决的。这两条并起来最结实：每一步都没人替你铺过，也没人能替你撤。",
-  "worker|topscorer":"招录榜出来那天，你还替股里的同事值晚班。报到后换了工牌，那串值班室的钥匙仍交给你保管。",
-  "worker|humble":"双亲离开村子后靠轮班发薪，县城亲戚也少。老家来人问低保的手续，你把材料摊开教他填，没替他递条子。",
-  "worker|lateedu":"原先做合同工，白天收件，晚上去借教室念书。转为正式编制后，审档员把进单位和取得学位的两张表分开订了。",
-  "worker|floodrescue":"那夜替职工清点安置名单，你听见涵洞里还有人。防汛表上记的是救人一名，出院后厂里的夜班公交才恢复通车。",
-  "worker|compound":"小时候住的是机关大院后排的周转房，你爸妈每天出门去厂里换班。如今父亲托你问宿舍漏雨找谁修，你却得先跟熟识的总务员打声招呼。",
-  "worker|ordinary":"家里把你的录用通知夹在一沓工资条中间。街坊来问你在哪个股室，父亲翻出来看了一遍，只说还是去原来那栋楼。",
-  "worker|alumni":"同届校友寄来的地址有省城也有外地，你的回信写着县直单位的收发室。合同期攒下的三本登记册，比毕业合影更能说明你为什么留下。",
-  "farmer|topscorer":"乡亲们从公示栏认出了你的名字，转身就请你看田里该从哪儿引水。你把第一名那张照片收起，沿旧渠走到了上游。",
-  "farmer|humble":"村里没有代填表的人，你父亲便把申请里的生僻字一个个圈出来。你回镇报到时，把那张写过的旧纸带给了便民窗口。",
-  "farmer|lateedu":"驻村时要等各户吃过晚饭才走访，回来只余最后一班课。后来去县里审档，你拿去的学籍单和走访簿记着同一段年月。",
-  "farmer|floodrescue":"下游那户听过你叫门的声音，后来每逢镇里发撤离通知，都先来问粮袋放哪、老人走哪条路。你建议把这两项写进下一次预案。",
-  "farmer|compound":"家里一面在村里种地，一面借住过镇机关的院房。报到第一周，院里旧识托你替他打听地块补偿，你让他带地契直接去窗口。",
-  "farmer|ordinary":"镇里发来录用消息时，家人正商量谁来轮守抽水机。你把自己那班往前挪了一晚，第二天才提着包去镇里。",
-  "farmer|alumni":"驻村队里留有你大学时做的入户问卷，空着一栏没地方填。回到镇上再办这件事，你把漏掉的灌溉费用加进了调查表。",
-  "teacher|topscorer":"公示贴到楼下，母亲看完仍问你公文上的称呼写对没有。新单位请你核考试名单，你在第一遍逐字核过后又对了一次身份证号。",
-  "teacher|humble":"父母是家里最早走进教室做老师的人，亲戚翻出欠着的学费单时仍习惯来问他们。轮到你在机关经手助学申请，每一户的证明都单独看过。",
-  "teacher|lateedu":"在县教育局帮忙时，家里的餐桌半边摆着学生作业，另一半是你的考试用书。补齐学历材料那天，经办员先找你最早签下的那份聘用单。",
-  "teacher|floodrescue":"县中学楼下进水，你和老师们把被困在一楼的人带了出去。事后的修缮会上，别人提起立功表，你先问临时安置的学生能否如期复课。",
-  "teacher|compound":"父母带过大院里好几家的孩子。某位熟识的家长把招生材料放在你桌角，你请他按当年的报名办法重新递件。",
-  "teacher|ordinary":"父亲拿着你的报到通知，顺手把学校值班表上的午休时间改了。以后收发室打电话到家，他们听见你在加班，照旧把饭留在锅里。",
-  "teacher|alumni":"县中学把你的录取喜报贴在走廊那头。回县办事后，老教师等你下班来问借调手续，你陪他把文件上容易读错的一段核了一遍。",
-  "enterprise|topscorer":"招录成绩公布时正赶上门市盘货，家里把货数到一半，停下来给你煮了碗面。入职后再遇到从前的客户，你把对方的材料交给同事登记。",
-  "enterprise|humble":"家里开门市前只靠几亩地进账，开张的钱有些是亲友凑的。查到小店缺进货凭证时，你知道该问谁送的货，也知道签名该由谁负责。",
-  "enterprise|lateedu":"跑业务时你把统一考试的日子写在发货单背面。新单位审档，客户早已不认那些欠条，只有原雇主还留着每月的结算存根。",
-  "enterprise|floodrescue":"工地进水那班，你跟值夜的人把临时宿舍里的人带到了高处。报到后轮到你看安置物资报价，会场上有人认得你家门市，你请同事经手比价。",
-  "enterprise|compound":"机关大院的熟脸也来家里那间门市买过货。到单位领到新工牌时，分管领导嘱咐你把亲属经营情况写进登记表。",
-  "enterprise|ordinary":"门市换过几回招牌，柜台后依旧由家里人轮班。报到后还有旧客户把送货地址发到你手机上，你改发了门市的新号码。",
-  "enterprise|alumni":"大学实习时常有人找你介绍外地门路，家里最关心的是旧款能不能收齐。进县里以后，考察表上的校名排在前头，面谈问得最久的却是那四年供货合同。"
+  "worker|topscorer":"榜出来那天，股里的人先看的是你的工号——合同工也能考到最上面。报到后换了编制，旧工号还留在门卫的本子上。",
+  "worker|humble":"父母都拿工资，亲戚里没人在机关。报到那天你带的被褥是厂里发的劳保品，同屋看了一眼，没问。",
+  "worker|lateedu":"白天在窗口收件，晚上去夜校。文凭拿到手那天，审档的人把入职表和毕业证分开装，谁也没多说一句。",
+  "worker|floodrescue":"厂区进水那晚，你跟着职工把一楼的人背出来。报到后填表，抢险那一栏写的是厂里的名字。",
+  "worker|compound":"小时候你住在大院后排的周转房，父母每天去厂里换班。院里孩子喊你一起玩，你总要先等他们下班。",
+  "worker|ordinary":"录用通知寄到厂区宿舍，父亲把它和工资条夹在一起，翻了两遍。街坊问你在哪个股室，他照着信封念了一遍。",
+  "worker|alumni":"你是厂区里第一个考上重点院校的。毕业回县，老邻居问怎么不去省城，你说离家近，家里换班方便。",
+  "farmer|topscorer":"榜贴到村口，乡亲们围着看了半天，最后问你的是渠什么时候能修。你把成绩单折好，第二天一早去了工地。",
+  "farmer|humble":"家里几代种地，亲戚里没一个吃公粮。回镇报到那天，父亲把一张写满字的申请纸塞给你，说窗口的人认不得他的字。",
+  "farmer|lateedu":"白天驻村，晚上去县里上课。毕业证拿到手，审档的人问这几年算工龄还是算学龄，你说都算。",
+  "farmer|floodrescue":"汛期那晚你在堤上背人，天亮才想起自家地里还泡着。报到后填表，立功那一栏写的是乡里的名字。",
+  "farmer|ordinary":"通知到村那天，家里正商量谁守抽水机。你把自己的班往前挪了一晚，第二天才提着包去镇里。",
+  "farmer|alumni":"你是村里第一个考上重点院校的。回镇后，驻村队里还留着你的入户问卷，最后一栏写着“家里缺劳力”。",
+  "teacher|topscorer":"榜出来，母亲看完只问一句材料里的称呼写对没有。到新单位核考试名单，你把身份证号又对了一遍。",
+  "teacher|humble":"父母是家里头一代站讲台的，亲戚来借钱交学费，他们从不让人空手回。你在机关经手助学申请，每一户的证明都单独看。",
+  "teacher|lateedu":"在教育局帮忙那两年，家里的餐桌一半是学生作业，一半是你的课本。补学历材料那天，经办员先找你最早签的那份聘用单。",
+  "teacher|floodrescue":"县中学楼下进水，你和几个老师把一楼的老人背出来。会上有人提立功表，你先问的是临时安置的学生哪天复课。",
+  "teacher|compound":"父母教过大院里好几家的孩子。有家长把招生材料放在你桌角，你请他按当年的报名办法重新递件。",
+  "teacher|ordinary":"父亲拿着你的报到通知，顺手把学校值班表上的午休改了。往后收发室打电话到家里，他们听见你在加班，照旧把饭留在锅里。",
+  "teacher|alumni":"县中学把你的录取喜报贴在走廊那头，贴了三年。回县工作后，老教师来问借调手续，你陪他把最容易读错的一段核了一遍。",
+  "enterprise|topscorer":"榜出来那天，家里正盘货。父亲把手上的单子放下，给你煮了碗面，说这回是自己考上的。",
+  "enterprise|lateedu":"跑业务那几年，你把考试的日子写在发货单背面。审档时客户早不认那些欠条，只有原来的雇主还留着每月结算的存根。",
+  "enterprise|floodrescue":"工地进水那晚，你和值夜的人把临时宿舍里的人带到高处。报到后看安置物资报价，会场上有人认得你家门市，你请同事经手比价。",
+  "enterprise|compound":"机关大院里的人也来门市买过货。领工牌那天，分管领导嘱咐你把亲属经营情况写进登记表。",
+  "enterprise|ordinary":"门市换过几回招牌，柜台后还是家里人轮班。报到后旧客户把送货地址发到你手机上，你改发了门市的新号码。",
+  "enterprise|alumni":"大学实习时有人找你介绍外地门路，家里最关心的是旧款能不能收齐。进县里后，考察表上校名排在前头，面谈问得最久的却是那四年供货合同。"
 };
 function originTraitBlock(oKey,tKey){
   if(!oKey||!tKey)return "";
@@ -6919,7 +6961,7 @@ var ORIGIN_NODES=[
    line:"事情该怎么做你比谁都清楚，也更清楚事情通常不会只按一种方式发展。",
    life:"在乡镇待了十来年，分管过信访、安全生产。新来的镇长遇到难缠的户，还是会先来敲你的门。",
    pros:["谁好说话、谁不能说，你一眼就懂","同批干部的旧交情都还在","年龄让你说的话有点分量"],
-   cons:["33 岁起步，每一级都不能再拖","上面的位置先让给了年轻人","经验折算不进考核分"],
+   cons:["起步比同批人晚，每一级都不能再拖","上面的位置先让给了年轻人","经验折算不进考核分"],
    res:["三条旧交情","一次急难任务的现场判断"],
    routes:["民生治理","基层治理"], events:["比你小十岁的同桌","老领导的一通电话","换届以后"],
    meaning:"这一次不是从头开始，是把手上的牌打完。"},
@@ -46390,11 +46432,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.75.0";
-var GAME_BUILD="2026-12-21.2";
+var GAME_VERSION="0.76.0";
+var GAME_BUILD="2026-12-21.3";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.76.0",date:"2026-12-21",name:"档案来路重做",
+   lead:"档案来路不再只挑好看的摆出来。学历、家底、成长环境跟哪一栏对不上，牌面上直接写明；对不上的选项灰着放，点进去能看到理由。",
+   groups:[
+    {kind:"fix",items:[
+      "中专学历不能再选「统考第一」「名校出身」；本科及以上不能再写「补来的文凭」，报到页会指出这一栏对不上在哪。",
+      "家里优渥不能再称「寻常人家」；有机关背景或城里长大，写不出「寒门子弟」「祖上三代都在地里」。",
+      "十路入职途径补齐学历门槛与家庭背景校验：中专进不了县府办笔杆子，家里开着门市的也不按「拮据／温饱」算。"
+    ]},
+    {kind:"tune",items:[
+      "七项来路全部摆在档案页，对不上的灰显并给出原因，不再把选项藏起来；来路与出身的并读句按组合重写，不再拿同一句套所有家底。"
+    ]}
+   ]},
   {v:"0.75.0",date:"2026-12-21",name:"会上把账念清楚",
    lead:"会上表态不再只是态度。碰上预算、债务、招商这类题，有人会把自己核过的账念出来；没有账可念的时候，谁也不编数。",
    groups:[
@@ -49184,14 +49238,15 @@ function traitFxText(t){
   return out.join(" · ")||"不改数字，只改别人怎么看你";
 }
 function traitChipsHtml(){
-  /* 对不上的那几格直接收起来（理由在详情区一行写清），牌面只摆真能选的和「不填」，
-     免得半屏都是划叉的灰格。 */
-  var cards=PC_TRAITS.filter(function(t){return !bgTraitBlocked(_originPick,t.key);}).map(function(t){
-    var on=(t.key===_traitPick);
-    return '<button class="tr-card'+(on?" on":"")+'"'
-      +' onclick="pickTrait(\''+t.key+'\')" title="'+esc(t.name)+'">'
+  /* 七格全摆出来：对不上的那几格不藏，灰着放，点一下就说清哪一栏顶了哪一栏。
+     藏起来省地方，可玩家看不见“为什么不能选”，这一屏的逻辑就等于没写。 */
+  var cards=PC_TRAITS.map(function(t){
+    var why=bgTraitBlocked(_originPick,t.key), on=(t.key===_traitPick);
+    return '<button class="tr-card'+(on?" on":"")+(why?" off":"")+'"'
+      +' onclick="pickTrait(\''+t.key+'\')" title="'+esc(why||t.name)+'">'
+      +(why?'<em class="trc-x">✕</em>':'')
       +'<span class="trc-name">'+esc(t.name)+'</span>'
-      +'<span class="trc-fx">'+esc(traitFxText(t))+'</span>'
+      +'<span class="trc-fx">'+esc(why?"和当前档案对不上，点开看原因":traitFxText(t))+'</span>'
       +(on?'<em class="trc-on">已选</em>':'')
       +'</button>';
   }).join("");
@@ -49201,11 +49256,11 @@ function traitChipsHtml(){
     +(_traitPick===""?'<em class="trc-on">已选</em>':'')+'</button>';
   return cards;
 }
-/* 收起的那几格，为什么对不上 —— 这一屏的"逻辑"就靠这一行落地。 */
+/* 摆着但对不上的那几格，为什么对不上 —— 这一屏的"逻辑"就靠这一行落地。 */
 function traitBlockedNote(){
   var bad=PC_TRAITS.filter(function(t){return bgTraitBlocked(_originPick,t.key);});
   if(!bad.length)return "";
-  return '<div class="op-note tr-blocked">和当前起点对不上的 '+bad.length+' 格没有摆出来：'
+  return '<div class="op-note tr-blocked">灰掉的 '+bad.length+' 格和当前档案对不上：'
     +bad.map(function(t){var w=bgTraitBlocked(_originPick,t.key),pre='「'+t.name+'」';if(w.indexOf(pre)===0)w=w.slice(pre.length);return '「'+esc(t.name)+'」——'+esc(w);}).join("　")
     +'</div>';
 }

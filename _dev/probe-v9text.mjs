@@ -46,14 +46,15 @@ export default async function (page) {
   const lbl = await page.eval(`(function(){return {k:porInsigniaLabel('科员级'),c:porInsigniaLabel('县处级正职'),s:porInsigniaLabel('省部级正职')};})()`);
   chk("科员级标签不含肩章/星等制服术语", lbl.k.indexOf("肩章") < 0 && lbl.k.indexOf("星") < 0, lbl);
 
-  // 3. 来路牌面：不出现划叉灰格和甲乙丙丁编号，对不上的一行写理由
+  // 3. 来路牌面：七格全部摆出，对不上的灰显，理由逐条写明
   const tr = await page.eval(`(function(){
     var deck=traitChipsHtml();
     var bad=PC_TRAITS.filter(function(t){return bgTraitBlocked(_originPick,t.key);}).length;
-    return {off:deck.indexOf('tr-card off')>=0,no:/trc-no/.test(deck),n:PC_TRAITS.length,bad:bad,note:traitBlockedNote()};
+    var offCount=(deck.match(/tr-card off/g)||[]).length;
+    return {off:deck.indexOf('tr-card off')>=0,offCount:offCount,no:/trc-no/.test(deck),n:PC_TRAITS.length,bad:bad,note:traitBlockedNote()};
   })()`);
-  chk("来路牌面只摆可选项（无灰格/无甲乙编号）", !tr.off && !tr.no, tr);
-  chk("对不上的项收进一句注记", tr.bad === 0 || (tr.note && tr.note.indexOf("没有摆出来") >= 0), tr);
+  chk("来路七格全部摆出、对不上的灰显（无甲乙编号）", tr.off === (tr.bad > 0) && tr.offCount === tr.bad && !tr.no, tr);
+  chk("灰格逐条写明对不上的理由", tr.bad === 0 || (tr.note && tr.note.indexOf("灰掉的 " + tr.bad + " 格") >= 0 && tr.note.indexOf("对不上") >= 0), tr);
 
   // 4. 档案弹窗：「他先开口」跟身份区走，不在接触区最底
   const dz = await page.eval(`(function(){
