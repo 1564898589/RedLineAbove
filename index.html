@@ -46440,11 +46440,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.77.1";
-var GAME_BUILD="2026-12-21.5";
+var GAME_VERSION="0.77.2";
+var GAME_BUILD="2026-12-21.6";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.77.2",date:"2026-12-21",name:"牌桌收着打",
+   lead:"牌桌是下班后的消遣，不是竞技场。同桌的人不再拿中等牌硬扛。",
+   groups:[
+    {kind:"tune",items:[
+      "对手的弃牌线抬高、加注与诈唬各收一档：牌力不够就跟不动，不会再把把都跟你拼到底。",
+      "新手更容易看错牌、算错注；五种牌风的分别还在，只是整体收着打。"
+    ]}
+   ]},
   {v:"0.77.1",date:"2026-12-21",name:"牌桌不跳了",
    lead:"牌桌不再每有人出手就整桌重画一遍。发牌那一刻卡面落一次，其余时间桌面是静的。",
    groups:[
@@ -112587,6 +112595,9 @@ function meetOrdersCardHtml(){
     "情绪": { tight: 0.50, margin: 0.00, rEq: 0.60, bluff: 0.18, raise: 0.40, size: 0.70, noise: 0.09, tilt: 1.0 },
     "新手": { tight: 0.56, margin: 0.06, rEq: 0.70, bluff: 0.16, raise: 0.30, size: 0.60, noise: 0.16, tilt: 0.5 }
   };
+  /* 牌桌是下班后的消遣，不是竞技场：同桌的人收着打——牌力不够就弃，
+     少诈唬、少加注、少 3-bet。系数只压"出手的胆量"，五种牌风的分别还在。 */
+  var AI_TUNE = { margin: 0.05, raise: 0.55, bluff: 0.5, bet: 0.04, noise: 0.02 };
   function preflopEq(cards, rng) {
     if (!cards || cards.length < 2) return 0.3;
     var a = rank(cards[0]), b = rank(cards[1]);
@@ -112642,7 +112653,7 @@ function meetOrdersCardHtml(){
     var eq = H.board.length >= 3
       ? equityMC(H, seat, 28, rng)
       : preflopEq(seat.cards, rng);
-    eq = clamp(eq + (rng.next() - 0.5) * P.noise, 0.02, 0.98);
+    eq = clamp(eq + (rng.next() - 0.5) * (P.noise + AI_TUNE.noise), 0.02, 0.98);
     var maxTo = seat.bet + seat.stack;
     var minTo = H.currentBet + H.minRaise;
     var canRaise = maxTo >= minTo && seat.stack > toCall;
@@ -112651,11 +112662,11 @@ function meetOrdersCardHtml(){
     if (style === "情绪") {
       var m = clamp(fin(seat.mood, 0) / Math.max(1, H.buyIn * 3), -0.12, 0.12);
       eq = clamp(eq + m * P.tilt, 0.02, 0.98);
-      if (seat.mood < -H.buyIn * 0.5 && rng.chance(0.28)) P = STYLE["激进"];
-      else if (seat.mood > H.buyIn * 0.8 && rng.chance(0.22)) P = STYLE["保守"];
+      if (seat.mood < -H.buyIn * 0.5 && rng.chance(0.18)) P = STYLE["激进"];
+      else if (seat.mood > H.buyIn * 0.8 && rng.chance(0.15)) P = STYLE["保守"];
     }
     /* 新手：偶尔犯明显的错，但仍然只做合法动作 */
-    if (style === "新手" && rng.chance(0.16)) {
+    if (style === "新手" && rng.chance(0.24)) {
       if (toCall > 0) return rng.chance(0.55) ? { kind: "call" } : { kind: "fold" };
       if (canRaise && rng.chance(0.4)) {
         var to0 = Math.min(maxTo, Math.max(minTo, H.currentBet + H.minRaise));
@@ -112665,7 +112676,7 @@ function meetOrdersCardHtml(){
     }
 
     if (toCall <= 0) {
-      var wantBet = eq > P.tight + 0.08 || rng.chance(P.bluff);
+      var wantBet = eq > P.tight + 0.08 + AI_TUNE.bet || rng.chance(P.bluff * AI_TUNE.bluff);
       if (wantBet && canRaise && seat.stack > 0) {
         var size = Math.max(H.minRaise, Math.round(pot * P.size));
         var to = Math.min(maxTo, Math.max(minTo, H.currentBet + size));
@@ -112678,15 +112689,15 @@ function meetOrdersCardHtml(){
     var odds = toCall / (pot + toCall);
     var ev = eq - odds;
     /* 各牌风的参考线：保守要富余，激进敢贴价，计算按赔率，情绪随输赢漂 */
-    if (ev < P.margin) {
+    if (ev < P.margin + AI_TUNE.margin) {
       /* 敢诈唬的偶尔把弱牌打成加注，剩下的认输 */
-      if (canRaise && rng.chance(P.bluff * 0.6)) {
+      if (canRaise && rng.chance(P.bluff * 0.6 * AI_TUNE.bluff)) {
         var toB = Math.min(maxTo, Math.max(minTo, H.currentBet + Math.max(H.minRaise, Math.round(pot * P.size))));
         return toB >= maxTo ? { kind: "allin" } : { kind: "raise", amount: toB };
       }
       return { kind: "fold" };
     }
-    if (eq > P.rEq && canRaise && rng.chance(P.raise)) {
+    if (eq > P.rEq && canRaise && rng.chance(P.raise * AI_TUNE.raise)) {
       var toR = Math.min(maxTo, Math.max(minTo, H.currentBet + Math.max(H.minRaise, Math.round(pot * P.size))));
       return toR >= maxTo ? { kind: "allin" } : { kind: "raise", amount: toR };
     }
