@@ -186,22 +186,19 @@ export default async function (page) {
   rec("A6 入局后草稿属性/人脉/年龄/分口与实际 G 完全一致（含选中非默认分口）", JSON.stringify(a6.briefSt) === JSON.stringify(a6.gameSt) && a6.briefConn === a6.gameConn && a6.briefAge === a6.gameAge && a6.briefSec === a6.gameSec && a6.briefSec !== '', { briefAge: a6.briefAge, gameAge: a6.gameAge, briefConn: a6.briefConn, gameConn: a6.gameConn, briefSec: a6.briefSec, gameSec: a6.gameSec, stEq: JSON.stringify(a6.briefSt) === JSON.stringify(a6.gameSt) });
   rec("A6 开局有事件队列且不同入职途径起点不同；主界面有干部身份卡可回看", a6.queueAll.every(n => n > 0) && a6.idcard === true && a6.idcardTxt.length > 20, { queue: a6.queueAll, idcard: a6.idcard, txt: a6.idcardTxt });
 
-  // A7 难度设置：核实是否存在四档难度/自定义入口（总控第八章）
+  // A7 难度设置：0.91.0 已交付，改成取证「已实现」（总控第八章）
   const a7 = await page.eval(`(function(){
-    var o = { gDiff: typeof (G && G.difficulty), winDiffKeys: [], hxDiffKeys: [], ctrlText: [], diffNodes: 0, startHasDiff: false };
-    Object.keys(window).forEach(function(k){ if (/diff/i.test(k) && typeof window[k] === 'function') o.winDiffKeys.push(k); });
-    if (window.HX) Object.keys(HX).forEach(function(m){ var x = HX[m]; if (x && typeof x === 'object') { Object.keys(x).forEach(function(k){ if (/diff/i.test(k)) o.hxDiffKeys.push(m + '.' + k); }); } });
-    var words = ['轻松','标准','困难','传奇','自定义难度','难度','简单','普通'];
-    Array.prototype.forEach.call(document.querySelectorAll('button,select option,label,.pill,.wstep,.chip'), function(el){
-      var t = (el.textContent || '').trim();
-      if (words.indexOf(t) >= 0) o.ctrlText.push(t);
-    });
-    o.diffNodes = document.querySelectorAll('[class*="diff"],[id*="diff"],[data-diff]').length;
-    o.levelWords = (document.body.textContent.match(/轻松模式|标准模式|困难模式|传奇模式|自定义难度|轻松难度|标准难度|困难难度|传奇难度/g) || []);
-    o.startPresent = !!document.querySelector('.start');
+    var o = { gDiff: typeof (G && G.difficulty), tier: G && G.difficulty && G.difficulty.tier,
+      hxDiff: !!(window.HX && HX.diff && typeof HX.diff.p === 'function'),
+      keys: (window.HX && HX.diff && HX.diff.KEYS) ? HX.diff.KEYS.slice() : [],
+      block: '', sliders: 0, tiers: [] };
+    try { o.block = diffBlockHtml(); } catch (e) {}
+    var box = document.createElement('div'); box.innerHTML = o.block;
+    o.sliders = box.querySelectorAll('input[type=range]').length;
+    o.tiers = ['轻松','标准','困难','传奇'].filter(function(w){ return o.block.indexOf(w) >= 0; });
     return o;
   })()`);
-  rec("A7 难度体系（四档 + 自定义）现状取证：未实现（无难度字段/全局函数/档位控件/档位文案）", a7.gDiff === 'undefined' && a7.winDiffKeys.length === 0 && a7.hxDiffKeys.length === 0 && a7.ctrlText.length === 0 && a7.diffNodes === 0 && a7.levelWords.length === 0, a7);
+  rec("A7 难度体系（四档 + 自定义）已实现：HX.diff 十项、G.difficulty 记档、入局页档卡与十根滑杆都在", a7.gDiff === 'object' && !!a7.tier && a7.hxDiff === true && a7.keys.length === 10 && a7.sliders === 10 && a7.tiers.length === 4, a7);
 
   /* ================= B 人物：档案 / 属性 / 性格 / 肖像 / 关系网 / 记忆 / 生年档案 ================= */
 

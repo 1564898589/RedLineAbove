@@ -5068,6 +5068,38 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
 @media (prefers-reduced-motion:reduce){
   .nb, .icon-btn, .tb-chip, .nav-toggle, .act, .btn, .card{transition:none !important;}
 }
+/* V14 P3 开局难度（0.91.0）：四档 + 自定义十项。纸面底、朱线选中，
+   卡片只写"哪一档判定更紧"，不写倍率数字。 */
+.diff-wrap{margin-top:16px;}
+.diff-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.diff-card{display:block;text-align:left;border:1px solid var(--line-2);background:var(--paper-2);
+  border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit;color:inherit;
+  transition:border-color .15s,box-shadow .15s;}
+.diff-card:hover{border-color:var(--gold);box-shadow:var(--shadow-sm);}
+.diff-card.on{border-color:var(--seal);box-shadow:inset 0 0 0 1px var(--seal);background:var(--seal-soft);}
+.diff-card b{display:block;font-size:13.5px;letter-spacing:1.5px;color:var(--ink);}
+.diff-card span{display:block;margin-top:4px;font-size:11.5px;line-height:1.65;color:var(--ink-3);}
+.diff-card.cust{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:8px 12px;}
+.diff-card.cust b{font-size:12.5px;letter-spacing:1px;}
+.diff-card.cust span{margin-top:0;font-size:11.5px;}
+.diff-custom{display:none;margin-top:10px;border:1px solid var(--line);border-radius:10px;
+  background:var(--paper-2);padding:10px 12px;}
+.diff-custom.on{display:block;}
+.diff-row{display:grid;grid-template-columns:132px 1fr 44px;align-items:center;gap:6px 10px;
+  padding:7px 0;border-bottom:1px dotted var(--line);cursor:pointer;}
+.diff-row:last-child{border-bottom:0;}
+.diff-row>b{font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.4;}
+.diff-row>b small{display:block;font-size:10.5px;font-weight:400;color:var(--ink-3);}
+.diff-row input[type=range]{width:100%;accent-color:var(--seal);}
+.diff-row i{font-style:normal;font-size:11.5px;color:var(--ink-2);text-align:right;
+  font-variant-numeric:tabular-nums;}
+.diff-note{margin-top:8px;font-size:11.5px;line-height:1.7;color:var(--ink-3);}
+@media (max-width:760px){
+  .diff-grid{grid-template-columns:1fr 1fr;}
+  .diff-row{grid-template-columns:1fr 42px;}
+  .diff-row input{grid-column:1/-1;grid-row:2;}
+  .diff-row i{grid-column:2;grid-row:1;}
+}
 </style>
 </head>
 
@@ -27573,7 +27605,9 @@ function clampStats(){
    单独成函数有两个用处：模拟脚本能直接验证收敛，
    读档后也能立刻把风险拉回合法区间，不用等下个月。 */
 function normalizeRisk(){
-  var floorD=fin(riskFloorD(),0),floorA=fin(riskFloorA(),0);
+  /* 难度（V14 P3）：纪律/审计的风险底盘按同一系数抬高或放低，收敛方向不变。 */
+  var polP=(window.HX&&HX.diff)?HX.diff.p("politics"):1;
+  var floorD=clamp(fin(riskFloorD(),0)*polP,0,95),floorA=clamp(fin(riskFloorA(),0)*polP,0,95);
   var rate=chance01(BAL.riskDrift);
   var d=fin(G.hidden.discipline,0),a=fin(G.hidden.audit,0);
   G.hidden.discipline=clamp(d+(floorD-d)*rate,0,100);
@@ -32815,8 +32849,13 @@ function homeExpect(){
   var h=homeRegion(G.home);return h&&h.expect?h.expect:1;
 }
 
-function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
+function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,diffOpts){
   var origin=ORIGINS.filter(function(o){return o.key===originKey;})[0]||ORIGINS[0];
+  /* 难度（V14 P3）：入局第一屏显式传进来；不传就是标准档 —— 内置模拟、
+     旧入口与自动化走的都是这一条，与从前逐位一致。 */
+  var diffR=(window.HX&&HX.diff)
+    ?HX.diff.make((diffOpts&&diffOpts.tier)||"std",(diffOpts&&diffOpts.custom)||{})
+    :null;
   /* 出身背景（第5章）：由入局页第六步之前的四步选出来，第七参显式传进来。
      不传就是旧入口/内置模拟：中性背景，不改属性、年龄、人脉与热值。 */
   var bgR=(bgOpts&&typeof bgOpts==="object")?bgResolve(bgOpts,origin.key,origin):null;
@@ -32933,6 +32972,7 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts){
   G={
     seed:seed, origin:origin.key, originName:origin.name,
     bg:bgR,
+    difficulty:diffR,
     trait:tr?tr.key:null,
     sec:sec?sec.k:"",
     watched:!!origin.watched||!!homeRegion(hk).watched||!!(pstart&&pstart.watched)
@@ -33270,11 +33310,13 @@ function maybeSlotEvent(){
   if(curPart()===2)return;
   var risk=(G.hidden.discipline+G.hidden.audit)/2;
   var r=new RNG(G.seed+G.year*53+G.sched.cur*19+11);
+  /* 难度（V14 P3）：随机事件只改"找上门的概率"这一条线，事件池与内容不动。 */
+  var evP=(window.HX&&HX.diff)?HX.diff.p("event"):1;
   var ev=null;
-  if(risk>52&&r.chance(clamp((risk-45)/110,0,.42))){
+  if(risk>52&&r.chance(clamp((risk-45)/110*evP,0,.55))){
     ev=EVENTS.filter(function(e){return e.riskOnly&&riskOnlyOk(e);})[0];
   }
-  else if(r.chance(.22)){ev=pickEvent(null,r);}
+  else if(r.chance(clamp(.22*evP,0,.4))){ev=pickEvent(null,r);}
   if(ev)openEvent(ev,false,false,true);
   /* 经典池这一格抽空了才轮到历史原型层补位 —— 新层只吃"空转的那一格"，
      不改动上面两条既有分支，所以现有事件的出现率一点没变。 */
@@ -34695,6 +34737,13 @@ function promoAudit(appr){
   /* 正国级：考核口径换了，门槛也得跟着换（详见 BAL.topPromo* 的注释） */
   if(typeof isTopRank==="function"&&isTopRank()){
     apprFloor=BAL.topPromoApprFloor;trustFloor=BAL.topPromoTrustFloor;integFloor=BAL.topPromoIntegFloor;
+  }
+  /* 难度（V14 P3）：三条线一起挪几格，判定本身不动。标准档 shift=0，与旧版一致。 */
+  var dPromo=(window.HX&&HX.diff)?HX.diff.shift("promo",18):0;
+  if(dPromo){
+    apprFloor=clamp(apprFloor+dPromo,30,92);
+    trustFloor=clamp(trustFloor+dPromo,20,96);
+    integFloor=clamp(integFloor+dPromo,24,92);
   }
   /* 政绩破格（0.18.20）：考核特别优秀的人，廉洁门槛按优秀幅度让一让。
      「能吏」不是没有过去——这笔账落进考察材料（promote() 记 hxPromoBreak，
@@ -38026,6 +38075,7 @@ function economyYearTick(){
   if(!window.HX||!HX.economy||!G||!G.juris||!G.juris.prov)return;
   HX.economy.ensurePools(G.juris);
   HX.economy.tickYear(G.juris,G.seed,G.year,mulberry32,{
+    diffMul:(window.HX&&HX.diff)?HX.diff.drag("econ"):1,
     climateFor:function(row){
       try{return (window.HX&&HX.dyn)?HX.dyn.climateForRow(G,row):null;}catch(e){return null;}
     }
@@ -39459,7 +39509,9 @@ function annualFinance(reports){
   var lo=G.local;
   /* 财政收入随经济与债务变化，也随本省税基变化：
      同样一个"经济活力 55"，放在望海省和放在岭西省，上解与返还不是一个数。 */
-  var income=Math.round((lo.economy-40)*0.5+lo.finance*0.05+(homeEconIdx()-1)*8);
+  /* 难度（V14 P3）：财政压力只改这一笔增量的宽紧，标准档 coop=1。 */
+  var finP=(window.HX&&HX.diff)?HX.diff.coop("finance"):1;
+  var income=Math.round(((lo.economy-40)*0.5+lo.finance*0.05+(homeEconIdx()-1)*8)*finP);
   lo.finance=clamp(lo.finance+income*0.2,0,100);
   if(lo.finance<28){reports.push("财政运行十分紧张，保工资、保运转压力很大。");G.stats.peers=clamp(G.stats.peers-3,0,100);}
   else if(lo.finance>66){reports.push("财政运行总体平稳，有余力办一些事。");}
@@ -46289,6 +46341,9 @@ var SAVE_DEFAULTS={
   /* 第5章出身背景：家庭、城乡、学历、专业与履历时间线。旧档与旧入口补 null（中性），
      读档不重算开局属性，档案卡里如实写“旧档未记录出身背景”。 */
   bg:null,
+  /* V14 P3 难度（0.91.0）：旧档没有这一栏，读档时由 HX.diff.migrate 补成标准档 ——
+     那几局本来就是按标准平衡跑的，补别的等于替人家改了判定。 */
+  difficulty:null,
   /* 你亲手建的辖区设施。旧档补空表 = 这一局此前没建过东西 —— 不回填：
      从家当反推"哪一处是他建的"是猜，世界底子本来就由种子派生。 */
   hxFac:{list:[],seq:0},
@@ -46508,6 +46563,8 @@ function migrateSaveData(){
      放在补全之前：补全会把缺的容器建起来，换算要连着新补的空表一起走一遍。 */
   organizeTree(G,0);
   backfillSave();
+  /* V14 P3 难度：旧档补标准档；已有档按当前表规整（非法值回标准、自定义夹在上下限）。 */
+  if(typeof HX!=="undefined"&&HX.diff&&HX.diff.migrate)try{HX.diff.migrate(G);}catch(e){}
   /* 任免栏今年才加：老局子的邸报是空的，照履历补一次（gazetteBackfill 只在空报时动手）。 */
   if(typeof gazetteBackfill==="function")gazetteBackfill();
   /* 分数表是旧算法留下的：那一版没有「民情」这一列，也没有 seats，
@@ -47079,11 +47136,25 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.90.0";
-var GAME_BUILD="2026-12-21.19";
+var GAME_VERSION="0.91.0";
+var GAME_BUILD="2026-12-22.01";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.91.0",date:"2026-12-22",name:"四把尺子",
+   lead:"开局多一步：这局用哪把尺子量，先自己定。尺子紧一分，升迁的坎、同侪的手快、外头的风浪就跟着紧一分；想安静看故事，把尺子松一松就是。",
+   groups:[
+    {kind:"new",items:[
+      "入局页添了「难度」一栏：轻松、标准、困难、传奇四档，另有一把能自己拧的尺子。",
+      "自己拧的那把尺子下头排着十样事：仕途晋升、同侪竞争、国内政治、经济管理、财政压力、外交、他国智能、战争、国际竞争、随机事件，一样一样往松里或紧里拨。",
+      "局里处处真的按这把尺子走：晋升评的那条线、同侪月里动手的勤快、纪律审计的底、地界上的买卖、每年的进项、外邦肯不肯结盟通商、他国长得多快、战与制裁的门、大小事的碰面，都随尺子挪。",
+      "选过的难度记在存档里，入局回执与局中小结都写着这一局用哪把尺子；读老档进来的，一律按标准。"
+    ]},
+    {kind:"tune",items:[
+      "标准那把尺子与从前分毫不差：老种子、老打法跑出来的局数照旧对得上。",
+      "传奇不是死局：顶格那条路照样走得通，只是每一步都得自己挣。"
+    ]}
+   ]},
   {v:"0.90.0",date:"2026-12-21",name:"十七件婚事",
    lead:"从头回见面的那壶茶，到民政局门口各拎一只塑料袋，婚事里该有的坎，一件一张卡摆出来；世上别人家成亲、添丁、丧偶，也按实况走到你跟前。",
    groups:[
@@ -49911,7 +49982,7 @@ function placeAccountHtml(n,ps){
    走一个函数而不是在 onclick 里拼 JSON —— 属性里转义一次就多漏一次。 */
 function enterGameWithPlace(hk,originKey){
   var sel=(typeof placeSelFor==="function")?placeSelFor(hk):null;
-  startGame(originKey,null,hk,sel,_traitPick,_secPick,curBgPick());
+  startGame(originKey,null,hk,sel,_traitPick,_secPick,curBgPick(),diffPickForSave());
 }
 /* ---------- 开局那一句 ----------
    从前这一屏是一排六个年头加一张牌面：挑了哪一年，就等于提前看完了
@@ -50277,7 +50348,8 @@ function enterRowHtml(hk){
       +esc(n?n.label:"")+' · '+(ch?esc(originPlace(n,ch)):"")
       +' · '+B.age+'岁起步 · '+START_YEAR+'年入行'
       +' · 来路'+(t?esc(t.name):"空着")
-      +' · 背景'+esc(tags.join("／"))+'</div>'
+      +' · 背景'+esc(tags.join("／"))
+      +' · 难度'+esc(diffPickName())+'</div>'
     +'<div class="btn-row">'
       +'<button class="btn seal" onclick="enterGameWithPlace(\''+hk+'\',\''+(_originPick||"township")+'\')">以这条履历入局</button>'
       +'<span class="stat-help">前六步的选择会原样带进游戏：出身标签、履历时间线、报到岗位与属性，都能在干部身份卡里回看。</span>'
@@ -50320,6 +50392,61 @@ function heroHtml(){
    每个选择都当场在它身上看得见，不必等进游戏才知道自己造了个什么人。
    ============================================================ */
 var _startStep=0;
+/* V14 P3 开局难度：四档与自定义十项。只在开局屏上选，进游戏写进 G.difficulty；
+   标准档之外不改起始属性，读数见 world/diff.js 的 p()。 */
+var _diffPick="std";
+var _diffCustom={};
+function diffWord(v){return v<=0.7?"更松":(v<0.95?"略松":(v<=1.05?"标准":(v<1.3?"略紧":"更紧")));}
+function diffCustomVal(k){
+  var v=_diffCustom[k];
+  return (typeof v==="number"&&isFinite(v))?v:1;
+}
+function pickDiff(k){
+  if(k!=="custom"&&!(window.HX&&HX.diff&&HX.diff.tierOf(k)))return;
+  _diffPick=k;
+  render();
+}
+function onDiffSlider(inp,k){
+  var v=Math.round(clamp((parseFloat(inp.value)||100)/100,0.6,1.6)*100)/100;
+  _diffCustom[k]=v;
+  var o=document.getElementById("dv-"+k);
+  if(o)o.textContent=diffWord(v);
+}
+function diffPickForSave(){
+  if(window.HX&&HX.diff)return HX.diff.make(_diffPick,_diffCustom);
+  return null;
+}
+function diffPickName(){
+  if(_diffPick==="custom")return "自定义";
+  var t=(window.HX&&HX.diff)?HX.diff.tierOf(_diffPick):null;
+  return t?t.n:"标准";
+}
+function diffBlockHtml(){
+  if(!(window.HX&&HX.diff))return "";
+  var D=HX.diff;
+  var cards=D.TIERS.map(function(t){
+    return '<button class="diff-card'+(_diffPick===t.k?" on":"")+'" onclick="pickDiff(\''+t.k+'\')">'
+      +'<b>'+esc(t.n)+'</b><span>'+esc(t.d)+'</span></button>';
+  }).join("");
+  var cust='<button class="diff-card cust'+(_diffPick==="custom"?" on":"")+'" onclick="pickDiff(\'custom\')">'
+    +'<b>自定义</b><span>十项各自调松紧；不选这一档时按上面四档走。</span></button>';
+  var rows=D.KEYS.map(function(k){
+    var m=D.KEY_META[k],v=diffCustomVal(k);
+    return '<label class="diff-row" title="'+esc(m.d)+'"><b>'+esc(m.n)
+      +'<small>'+esc(m.lo)+' ↔ '+esc(m.hi)+'</small></b>'
+      +'<input type="range" min="60" max="160" step="5" value="'+Math.round(v*100)+'" '
+        +'oninput="onDiffSlider(this,\''+k+'\')" aria-label="'+esc(m.n)+'">'
+      +'<i id="dv-'+k+'">'+diffWord(v)+'</i></label>';
+  }).join("");
+  return '<div class="diff-wrap">'
+    +'<div class="pane-sub"><span class="ps-t">本局难度</span>'
+    +'<span class="ps-hint">只改判定的松紧 · 不改起始属性 · 不给对手额外资源</span></div>'
+    +'<div class="diff-grid">'+cards+cust+'</div>'
+    +'<div class="diff-custom'+(_diffPick==="custom"?" on":"")+'">'+rows+'</div>'
+    +'<div class="diff-note">四档与自定义都只挪十条判定线：晋升门槛、同侪竞争、纪律审计、企业景气、'
+      +'财政回旋、外交达成、他国经营、开战概率、制裁概率与随机事件。标准档与从前逐位相同。</div>'
+    +'</div>';
+}
 var START_STEPS=[
   {t:"世界与时代背景", s:"这是怎样一个时代"},
   {t:"家庭与成长环境", s:"城乡 · 家底 · 资源 · 家风"},
@@ -50365,7 +50492,7 @@ function wizNavHtml(){
     ?'<button class="btn seal" onclick="startNext()">下一步 · '+esc(START_STEPS[_startStep+1].t)+'</button>'
     :'';
   var tips=[
-    "先看这个国度与年头：三十二个省级区域的家底、你报到的省份和入职的年份，都写在这一屏。",
+    "先看这个国度与年头：三十二个省级区域的家底、你报到的省份和入职的年份，都写在这一屏；下面顺手把这一局的难度定了。",
     "城乡、家底、资源、家风四格：决定起步属性偏向、办事效率与学习成本，每一项都给一点收一点。",
     "学历与专业决定报到年龄、能报哪条入职途径，也决定哪类事情你上手就比别人快。",
     "十条入职途径逐条写明：进入条件、初始岗位、可接触工作、优势、限制、转换条件与后续空间。",
@@ -50431,7 +50558,8 @@ function startBriefHtml(){
       +(B.sec?'<span class="pill">'+esc(B.sec.n)+'</span>':'')
       +(B.tr?'<span class="pill y">来路 · '+esc(B.tr.name)+'</span>':'<span class="pill">来路空着</span>')
       +'<span class="pill">'+esc((bgItem("edu",B.bgE.pick.edu)||{}).n||"")+'</span>'
-      +'<span class="pill">'+esc((bgItem("major",B.bgE.pick.major)||{}).n||"")+'</span></div>'
+      +'<span class="pill">'+esc((bgItem("major",B.bgE.pick.major)||{}).n||"")+'</span>'
+      +'<span class="pill'+(_diffPick==="std"?"":" y")+'">难度 · '+esc(diffPickName())+'</span></div>'
     +'<div class="brief-unit">'+esc(originPlace(n,ch))+'</div>'
     +'<div class="brief-sec">'+esc(ch.city)+' · '+esc(ch.county)+(B.band==="town"?' · '+esc(ch.town):'')+'</div>'
     +((window.HX&&HX.viz)?('<div class="brief-radar">'+HX.viz.radar(ORIGIN_STAT_ORDER.map(function(k){return {l:statName(k),v:B.st[k]||0};}),{aria:"起步八项属性雷达图"})+'</div>'):"")
@@ -50566,6 +50694,7 @@ function startStepBodyHtml(hk){
       +stepImpactHtml("这一步只交代国度、省情与年景，不改动任何数值。往后每一步选择的得失，都要落在这一年里。")
       +worldIntroHtml(hk)
       +'<div class="mp-pick era-pick">'+startYearNoteHtml()+'</div>'
+      +diffBlockHtml()
       +'</section>';
   }
   if(_startStep===1){
@@ -76439,6 +76568,7 @@ function hxPlotsTick(out,r){
   G.plotTickSeq=(G.plotTickSeq||0)+1;
   G.world.npcs.forEach(function(x){if(x.plotRisk>0)x.plotRisk=Math.max(0,x.plotRisk-1);});
   var lr=new RNG(strHash("plots")+ (G.year||0)*37 + (G.month||0)*11 + G.plotTickSeq*7);
+  var plotP=(window.HX&&HX.diff)?HX.diff.p("npc"):1;
   if(G.npcPlots.length>28){
     var drop=0;
     G.npcPlots=G.npcPlots.filter(function(s){
@@ -76463,7 +76593,7 @@ function hxPlotsTick(out,r){
     var goal=hxGoalOf(n), pr=hxPlotP(n.persona);
     var itch=goal.w.strike+(n.villain?.15:0)+goal.w.cover*.4;
     if(itch<.16)return;
-    if(!lr.chance(.05+pr.guile*.04))return;
+    if(!lr.chance(clamp((.05+pr.guile*.04)*plotP,.02,.22)))return;
     var key=hxPlotPickKey(n), ts=hxPlotTargets(n,key);
     if(!ts.length)return;
     var tot=0;ts.forEach(function(x){tot+=x.w;});
@@ -76508,10 +76638,11 @@ function hxNpcActTick(out){
   var G=window.G; if(!G||!G.world||G.ended)return;
   hxNpcSchemesEnsure();
   var r=new RNG(G.year*977+G.month*31+7);
+  var npcP=(window.HX&&HX.diff)?HX.diff.p("npc"):1;
   G.world.npcs.forEach(function(n){
     if(!hxCanAct(n))return;
     if(n.id===PC_ID)return;
-    if(!r.chance(0.10))return;                    // 月度动频压制
+    if(!r.chance(clamp(0.10*npcP,0.05,0.16)))return;   // 月度动频压制（难度只挪这一条线）
     if(n._hxAcd===G.year*12+G.month)return;       // 本月已动
     n._hxAcd=G.year*12+G.month;
     var goal=hxGoalOf(n), roll=r.next();
@@ -93442,7 +93573,7 @@ var HX_GD = (function () {
 
   // 一家企业推进一年：成长/衰退/破产 + 产出
   // climate：政策/预算/辖区态势合成后的企业气候（HX.dyn 注入）；favor：受过照顾的企业
-  function tickEnterprise(en, ind, r, econFactor, climate, year, seed) {
+  function tickEnterprise(en, ind, r, econFactor, climate, year, seed, econMul) {
     var cl = climate || {};
     var indCl = (cl.byInd && cl.byInd[en.industry]) || {};
     var favor = (en.favor && fin(en.favor.until, 0) >= fin(year, 0)) ? en.favor : null;
@@ -93459,6 +93590,8 @@ var HX_GD = (function () {
     growth += fin(cl.grow, 0) + fin(indCl.grow, 0);
     growth += fin(en.tradeShock, 0) + fin(en.supplyCut, 0);
     if (favor) growth += fin(favor.grow, 0);
+    /* 难度（V14 P3）· 经济管理：顺水年多长一点，逆水年少长一点；标准档加 0。 */
+    growth += (fin(econMul, 1) - 1) * 0.25;
     en.revenue = Math.max(0, Math.round(en.revenue * (1 + growth)));
     /* 承建的工程：政府工地上的钱进了这家企业的账（HX.dyn 每年结算一次） */
     var contractWan = fin(en.contract && en.contract.wan, 0);
@@ -93693,6 +93826,8 @@ var HX_GD = (function () {
     if (!W || !W.prov || !W.prov.list) return { provinces: 0, enterprises: 0, tax: 0, output: 0 };
     var R = mulberry32Factory || rngFrom;
     var provN = 0, entN = 0, taxAll = 0, outAll = 0;
+    /* 难度（V14 P3）：经济管理的顺逆只折进企业景气因子；标准档 diffMul=1 原样。 */
+    var econMul = clamp(fin(opts && opts.diffMul, 1), 0.8, 1.2);
     var TP = transferPlan(W.prov.list, year);
     /* 全国企业部门的产出增速常态（上年实测，首年按开局口径 8.5%）：
        企业产出只在「快于全国企业部门」时才给本省 GDP 加分，水平本身不叠成无条件增速（0.21.1） */
@@ -93705,7 +93840,7 @@ var HX_GD = (function () {
       if (!e.enterprises.length) return;
       var climate = null;
       try { climate = opts && opts.climateFor ? opts.climateFor(e) : null; } catch (err) { climate = null; }
-      var econFactor = clamp((fin(e.dims && e.dims.economy, 50)) / 50, 0.4, 1.8);
+      var econFactor = clamp((fin(e.dims && e.dims.economy, 50)) / 50, 0.4, 1.8) * econMul;
       var r = R(seed + "|" + e.name + "|" + year);
       var ledger = e.ledger || (e.ledger = {});
       var prevRev = fin(ledger.enterpriseOutput, 0), prevEmp = fin(ledger.sectorEmployment, 0);
@@ -93714,7 +93849,7 @@ var HX_GD = (function () {
         if (!aliveEnt(en)) return;
         if (!en.status) en.status = "active";
         var ind = INDUSTRY.filter(function (x) { return x.k === en.industry; })[0] || INDUSTRY[0];
-        var out = tickEnterprise(en, ind, r, econFactor, climate, year, seed);
+        var out = tickEnterprise(en, ind, r, econFactor, climate, year, seed, econMul);
         if (en.status === "bankrupt") { bankruptNow++; return; }
         sumTax += out.tax; sumPay += out.payroll + out.interest; sumRev += out.revenue;
         sumProfit += fin(en.profit, 0); sumEmp += out.employees;
@@ -106090,6 +106225,101 @@ var HX_GD = (function () {
   };
 })(typeof window !== "undefined" ? window : this);
 </script>
+<script data-build="world/diff.js">
+/* V14 P3 四档难度与自定义（0.91.0）
+   ------------------------------------------------------------
+   难度不改起始数值、不给对手额外资源、不加隐藏信息；它只改十处
+   真实判定各自的"松紧"，每一处都落在已有的那一个判断上：
+     promo    晋升门槛（promoAudit 的考核/信任/廉洁三条线）
+     npc      同侪竞争（hxNpcActTick 月动量、hxPlotsTick 起谋概率）
+     politics 国内政治（normalizeRisk 的纪律/审计风险底盘）
+     econ     经济管理（HX.economy.tickYear 的企业景气因子）
+     finance  财政压力（annualFinance 的财政收支增量）
+     diplo    外交（建交/通商达成概率）
+     ai       他国智能（列国潜在增速）
+     war      战争（擦枪走火概率）
+     comp     国际竞争（制裁发起概率）
+     event    随机事件（月末找上门的事情多少）
+   系数 1 就是原样：标准档与旧版逐位一致，长局种子不用重扫。 */
+(function (root) {
+  var HX = root.HX = root.HX || {};
+  var KEYS = ["promo", "npc", "politics", "econ", "finance", "diplo", "ai", "war", "comp", "event"];
+  var KEY_META = {
+    promo: { n: "仕途晋升", d: "考核、信任与廉洁三条线的松紧", lo: "晋升快", hi: "卡得死" },
+    npc: { n: "同侪竞争", d: "身边人下手的频率", lo: "各扫门前雪", hi: "明枪暗箭多" },
+    politics: { n: "国内政治", d: "纪律与审计盯人的轻重", lo: "风头松", hi: "处处留痕" },
+    econ: { n: "经济管理", d: "辖区企业产出与增长的顺逆", lo: "顺水", hi: "逆水" },
+    finance: { n: "财政压力", d: "本级财政回旋余地", lo: "宽裕", hi: "紧巴" },
+    diplo: { n: "外交", d: "建交、通商与结盟达成的难易", lo: "好说话", hi: "难点头" },
+    ai: { n: "他国智能", d: "列国经营自身的本事", lo: "按部就班", hi: "棋高一着" },
+    war: { n: "战争", d: "擦枪走火与开战的概率", lo: "克制", hi: "火药味重" },
+    comp: { n: "国际竞争", d: "制裁与封锁的几率", lo: "各做各的", hi: "卡脖子多" },
+    event: { n: "随机事件", d: "每个月找上门的事情多少", lo: "清净", hi: "事找人" }
+  };
+  var TIERS = [
+    { k: "easy", n: "轻松", p: 0.85, d: "尺子松一档，身边人下手也轻。先把流程走熟，安静看故事。" },
+    { k: "std", n: "标准", p: 1, d: "按设计平衡的基准局。第一次玩，从这一档开始。" },
+    { k: "hard", n: "困难", p: 1.15, d: "晋升窗口更窄，对手更勤，外头的风浪也更大。" },
+    { k: "legend", n: "传奇", p: 1.3, d: "处处收紧。顶格的路还在，只是每一步都得自己挣。" }
+  ];
+  var V = 1, MIN = 0.6, MAX = 1.6;
+
+  function clampN(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function tierOf(k) {
+    for (var i = 0; i < TIERS.length; i++) if (TIERS[i].k === k) return TIERS[i];
+    return null;
+  }
+  function norm(d) {
+    var o = { v: V, tier: "std", custom: {} }, src = (d && typeof d === "object") ? d : {};
+    var t = src.tier;
+    o.tier = (t === "custom" || tierOf(t)) ? t : "std";
+    var c = (src.custom && typeof src.custom === "object") ? src.custom : {};
+    KEYS.forEach(function (k) {
+      var x = c[k];
+      if (typeof x === "number" && isFinite(x)) o.custom[k] = Math.round(clampN(x, MIN, MAX) * 100) / 100;
+    });
+    return o;
+  }
+  function cur(G) {
+    var g = G || root.G;
+    if (!g) return { v: V, tier: "std", custom: {} };
+    if (!g.difficulty || g.difficulty.v !== V) g.difficulty = norm(g.difficulty);
+    return g.difficulty;
+  }
+  function p(key, G) {
+    var d = cur(G);
+    if (d.tier === "custom") {
+      var x = d.custom[key];
+      if (typeof x === "number" && isFinite(x)) return x;
+      return 1;
+    }
+    var t = tierOf(d.tier);
+    return t ? t.p : 1;
+  }
+  function shift(key, pts, G) { return Math.round((p(key, G) - 1) * pts); }
+  function coop(key, G) { return clampN(2 - p(key, G), 0.6, 1.4); }
+  function drag(key, G) { return clampN(1.6 - 0.6 * p(key, G), 0.8, 1.2); }
+  function label(G) {
+    var d = cur(G);
+    if (d.tier === "custom") return "自定义";
+    var t = tierOf(d.tier) || tierOf("std");
+    return t.n;
+  }
+  function migrate(G) {
+    if (!G) return null;
+    G.difficulty = norm(G.difficulty);
+    return G.difficulty;
+  }
+
+  HX.diff = {
+    v: V, KEYS: KEYS, KEY_META: KEY_META, TIERS: TIERS, MIN: MIN, MAX: MAX,
+    make: function (tier, custom) { return norm({ tier: tier, custom: custom }); },
+    norm: norm, migrate: migrate, cur: cur, p: p, shift: shift, coop: coop, drag: drag,
+    label: label,
+    tierOf: tierOf
+  };
+})(typeof window !== "undefined" ? window : this);
+</script>
 <script data-build="story/marriage.js">
 /* V15 M5 婚姻事件库（17 类 · 指令第 8 节）
    ------------------------------------------------------------
@@ -108265,13 +108495,16 @@ var HX_GD = (function () {
   function milTarget(co, rel, wars) {
     return clamp(fin(co.mil, 40) + clamp(fin(rel, 0), -0.4, 0.4) * 2 + (wars ? 6 : 0) + natBias(co, "mil", 0.5), 10, 97);
   }
-  function allyChance(a, b) { return clamp(0.14 + natBias(a, "ally", 0.005) + natBias(b, "ally", 0.005), 0.04, 0.3); }
-  function tradeChance(a, b) { return clamp(0.03 + natBias(a, "trade", 0.002) + natBias(b, "trade", 0.002), 0.005, 0.12); }
-  function sancChance(agg) { return clamp(0.10 + natBias(agg, "sanc", 0.006), 0.02, 0.35); }
+  /* 难度（V14 P3）：外交/竞争/战争各挪一条概率线，标准档系数为 1。 */
+  function diffP(k) { try { return (HX.diff) ? HX.diff.p(k) : 1; } catch (e) { return 1; } }
+  function diffC(k) { try { return (HX.diff) ? HX.diff.coop(k) : 1; } catch (e) { return 1; } }
+  function allyChance(a, b) { return clamp((0.14 + natBias(a, "ally", 0.005) + natBias(b, "ally", 0.005)) * diffC("diplo"), 0.04, 0.3); }
+  function tradeChance(a, b) { return clamp((0.03 + natBias(a, "trade", 0.002) + natBias(b, "trade", 0.002)) * diffC("diplo"), 0.005, 0.12); }
+  function sancChance(agg) { return clamp((0.10 + natBias(agg, "sanc", 0.006)) * diffP("comp"), 0.02, 0.35); }
   function warChance(a, b, ctx) {
     ctx = ctx || {};
-    return clamp(0.05 + Math.max(0, fin(ctx.tension, 0) - 40) / 900 + (ctx.sameCont ? 0.05 : 0) + (ctx.feud ? 0.04 : 0)
-      + (natBias(a, "war", 0.003) + natBias(b, "war", 0.003)) * 0.5, 0.01, 0.25);
+    return clamp((0.05 + Math.max(0, fin(ctx.tension, 0) - 40) / 900 + (ctx.sameCont ? 0.05 : 0) + (ctx.feud ? 0.04 : 0)
+      + (natBias(a, "war", 0.003) + natBias(b, "war", 0.003)) * 0.5) * diffP("war"), 0.01, 0.25);
   }
   function phaseOf(W) {
     if (W.shock) return W.shock;
@@ -108387,6 +108620,8 @@ var HX_GD = (function () {
     if (pc > 42) pot = 1.5;
     return pot;
   }
+  /* 难度（V14 P3）· 他国智能：只挪潜在增速这一格，标准档加 0。 */
+  function aiGrowth(co, c) { return potGrowth(co, c) + (diffP("ai") - 1) * 1.6; }
 
   /* ---------------- 大事记 ---------------- */
   function logPush(G, I, o) {
@@ -108491,7 +108726,7 @@ var HX_GD = (function () {
       var c = I.c[co.id], dev = devOf(c), pc = pcOf(c), wars = warsOf(I, co.id).length, sancIn = sanctionsOn(I, co.id).length;
       var dl = TMP.drag[co.id] || 0; /* 贸易战等事件预记的增速拖累 */
       var sancDrag = Math.min(2.5, sancIn * 0.9 * sancFade(I, co.id, year)) + (c.sanction ? clamp(1.5 * Math.pow(I.own.gdp / Math.max(1, c.gdp), 0.35), 0.3, 2.6) * clamp(1 - (year - fin(c.sanctionY, year)) / 8, 0.2, 1) : 0);
-      var g = potGrowth(co, c) + 2.6 * W.cyc + dl
+      var g = aiGrowth(co, c) + 2.6 * W.cyc + dl
         + (co.res > 0.04 ? (W.oil / 100 - 1) * 3.2 : -(W.oil / 100 - 1) * 1.0)
         + (c.stability - 50) * 0.035 + (c.tech - 60) * 0.012 - wars * 2.4 - sancDrag + (r() - 0.5) * 2.4;
       if (W.shock === "跨洲疫病大流行") g -= 2.6;
@@ -108553,7 +108788,7 @@ var HX_GD = (function () {
   S.pairKey = pairKey; S.pairOf = pairOf; S.eachPair = eachPair; S.warsOf = warsOf; S.activeWars = activeWars; S.sanctionsOn = sanctionsOn;
   S.pcOf = pcOf; S.sancFade = sancFade; S.devOf = devOf; S.sizeF = sizeF; S.compF = compF; S.phaseOf = phaseOf; S.emit = emit; S.ownLvl = ownLvl; S.ownName = ownName;
   S.natBias = natBias; S.milTarget = milTarget; S.allyChance = allyChance; S.tradeChance = tradeChance; S.sancChance = sancChance; S.warChance = warChance;
-  S.newState = newState; S.ensure = ensure; S.potGrowth = potGrowth; S.logPush = logPush;
+  S.newState = newState; S.ensure = ensure; S.potGrowth = potGrowth; S.aiGrowth = aiGrowth; S.logPush = logPush;
   S.stepGlobal = stepGlobal; S.startShock = startShock; S.stepCountries = stepCountries;
   S.C = C; S.BY = BY; S.ORGS = ORGS; S.FEUD = D.FEUD || {};
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

@@ -18,19 +18,22 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.90.0。可运行产物 `index.html`（62 个 script 标签，其中 57 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.91.0。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.90.0 验收补齐「百年一局」（V15 M6 多代自动模拟）
+## 当前批次：0.91.0「四把尺子」（V14 P3 四档难度 + 自定义十项）
 
-- `_dev/probe-v15marriage.mjs`（新，15 项）：`simSandbox` 起 county 局后按世界年驱动（`G.year++` → `livingTickYear` → `yearEnd`，年报从队列收走）连推 100 年再验。结果：成家 50 桩、名册成家有过、真人成对双向（kin + famTree）、姻亲两边可查、添丁 21 桩 / 家口账 529 个孩子且两本账同记、成年 470 / 出仕 141 / 新入世 147、离异 9 / 丧偶 496 / 再婚 1、族谱自检 0 错（37 户有配偶、59 户有子女）、人口 260 → 1305 且后生世代 133、存读档往返一致、同种子 40 年两跑同数、百年约 6.5 秒。
-- `_dev/probe-v14world.mjs`（新，9 项，P2e）：township 局同法推 100 年，每十年采样：全国与 32 省账本逐年可读、GDP/人口/物价有限且增速年化在 -15%～30%、企业池 328 → 866、33 国数值有限、地市榜名次合法、全量无 NaN、存档 JSON 往返一致、百年约 6.4 秒。
-- 本批无产品代码改动，版本仍为 0.90.0；世界层未动，长局种子无需重扫。既有 QA 与回归沿用同代码版本结果（见 0.90.0 M5 条目）。
+- 数据层：`world/diff.js`（`HX.diff`，插在 `world/npcmarr.js` 之后）持 `G.difficulty={tier,custom,v}`；四档 p=0.85/1/1.15/1.3，自定义 0.6–1.6 缺项回 1；`shift/coop/drag/p/make/migrate/label` 对外；旧档无此栏由 `migrateSaveData` 补 `std`，`SAVE_DEFAULTS.difficulty=null`。
+- 十处真实判定接线：晋升门槛（promoAudit 三线平移）、同侪动频（hxNpcActTick/hxPlotsTick）、纪律审计底盘（normalizeRisk）、企业景气（economyYearTick→tickEnterprise 增速项）、财政进项（annualFinance）、外交结盟/通商（intl ally/tradeChance）、他国潜在增速（aiGrowth）、开战（warChance）、制裁（sancChance）、随机事件碰面（maybeSlotEvent）。
+- 入局页第 0 步新增难度栏：四张档卡 + 自定义卡（十根滑杆 id `dv-*`），回执与局中小结带「难度 · X」；`startGame` 第 8 参 `diffOpts`。
+- 标准档逐位不变：所有乘数 1 / 平移 0 / 增速 +0，既有长局种子与老公式对得上（探针⑮逐位比对）。
+- `_dev/probe-v14difficulty.mjs`（新，17 项）全绿：默认标准、四档收紧、十项各自随自定义改、缺项回标准、旧档迁移、标准与旧公式逐位一致、同种子 22 年四档末态可区分。截图（桌面/传奇选中/自定义/390）在临时目录核过，无溢出。
+- 回归（同代码版本）：probe-v9qa 13/13、probe-v8start 15/15、probe-migrate 6/6、probe-v14world 9/9、probe-v14nature 7/7、probe-v14npc 10/10、probe-v15marriage 15/15。
 
 ## 前几批
 
-- 0.90.0「十七件婚事」V15 M5 婚姻事件库（17 包 `v15m-*`，真事按实况落卡、玩家婚礼/生育卡排期、成长四道杠、冷战修复分支，`probe-v15marrlib` 15/15）。
+- 0.90.0「十七件婚事」V15 M5 婚姻事件库（17 包 `v15m-*`，真事按实况落卡、玩家婚礼/生育卡排期、成长四道杠、冷战修复分支，`probe-v15marrlib` 15/15）；M6 百年多代自动模拟验收 `probe-v15marriage` 15/15。
 - 0.89.0「一谱两姓」V15 M4 家族联姻与族谱 UI（`HX.famTree.pcKin`、联姻接受度三笔账、家事页两页签与族谱 SVG，`probe-v15family` 16/16）。
 - 0.88.0「各家各户」V15 M3 NPC 自主婚育分层模拟（近场真实婚育丧离、远场统计层、`G.world.famStat`、`probe-v15npcmar` 21/21）。
 - 0.87.0「说亲」V15 M2 玩家婚恋阶段机 + 配偶筛查（九阶、九维筛查、三位推荐、托人引见→登记，`probe-v15romance` 19/19）。
