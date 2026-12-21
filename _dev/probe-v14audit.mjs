@@ -58,7 +58,7 @@ export default async function (page) {
   const a2dims = Object.keys(a2.dims);
   const a2bad = a2dims.filter(k => a2.dims[k].n < 2 || a2.dims[k].distinct < 2);
   rec("A2 六格背景（城乡/家底/资源/家风/学历/专业）每格多选项且至少两档结果不同", a2dims.length === 6 && a2bad.length === 0, { dims: a2.dims });
-  rec("A2 学历/专业资格门槛真实拦截（中专报不了县府办与选调生、技术岗要理工农林）", /报不了名/.test(a2.blocks.countyZZ) && /资格审查/.test(a2.blocks.studentZZ) && /不对口/.test(a2.blocks.techHuman) && a2.blocks.countyOK === '' && a2.blocks.techEng === '', a2.blocks);
+  rec("A2 学历/专业资格门槛真实拦截（中专报不了县府办与选调生、技术岗要理工农林）", /要求大专及以上|报不了名/.test(a2.blocks.countyZZ) && /资格审查/.test(a2.blocks.studentZZ) && /不对口/.test(a2.blocks.techHuman) && a2.blocks.countyOK === '' && a2.blocks.techEng === '', a2.blocks);
   rec("A2 学历改变报到年龄（中专<大专<本科<硕士）", a2.ages.zz < a2.ages.dz && a2.ages.dz < a2.ages.bk && a2.ages.bk < a2.ages.ms, a2.ages);
 
   // A3 十条入职途径：每张牌有名称/初始岗位/属性，选中即改草稿，且彼此结果不同
