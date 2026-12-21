@@ -56,6 +56,20 @@ export default async function (page) {
   })()`);
   ok("CHILD 年代词分带正确：票证年代不提电视网吧，后来的人不说粮票工分", b.badN === 0, b);
 
+  /* B2. 幼年两池（乡野 c / 城镇 u）不预设已上学：四岁也读得通，不带上学、放学、书包、作业、网课这些词 */
+  const b2 = await page.eval(`(function(){
+    var cp=HX.npcLife._childPools(), bands=cp.bands||[], bad=[];
+    var sch=/上学|放学|书包|校服|作业|网课|课堂|课间|上课|小学|学校|老师|同学|幼儿园|托儿所/;
+    bands.forEach(function(b){
+      var g=cp.pool[b.k]||{};
+      (g.c||[]).concat(g.u||[]).forEach(function(t){
+        if(sch.test(t))bad.push([b.k,t]);
+      });
+    });
+    return {bad:bad.slice(0,6),badN:bad.length};
+  })()`);
+  ok("CHILD 幼年两池不预设已上学：四岁孩子也读得通，不带上学、作业、网课这类词", b2.badN === 0, b2);
+
   /* C. 逐年取句：事件年落在出生后到毕业前，岁段与学段对得上，同一年最多一条 */
   const c = await page.eval(`(function(){
     var P=HX.npcLife, list=G.world.npcs.filter(function(n){return n&&!n.biz;}).slice(0,240);
