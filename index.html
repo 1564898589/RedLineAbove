@@ -40094,13 +40094,17 @@ function villainNpc(){return G&&G.villainId?findNpc(G.villainId):null;}
      src    ：这层关系是**从哪儿来的**。现实里没人会跟随机一个陌生人成亲戚，
               所以每条边都得说得出由头（同乡、同姓、党校同窗、谁提的谁）。
      since  ：建立年份。   ev：被事件扰动的次数（用于"关系淡了"的叙述）。 */
-function addBond(a,b,type,w,src){
+function addBond(a,b,type,w,src,pub,evt){
   if(!a||!b||a===b)return;
   for(var i=0;i<G.world.bonds.length;i++){var x=G.world.bonds[i];
     /* 同一对人之间只留一条边，先建的优先（建边顺序：亲族→姻亲→靠山→同乡→党校→盟友/政敌）。
        不这么卡的话，会出现"既是姻亲又是同乡"的同一个人被列两遍，关系网看着就乱了。 */
     if((x.a===a&&x.b===b)||(x.a===b&&x.b===a))return;}
-  G.world.bonds.push({a:a,b:b,type:type,w:(w===undefined?0.6:w),src:src||"",since:G.year,ev:0});
+  /* pub：这层关系的公开程度（亲族/姻亲摆在明面上，班底与人情多是圈子里的事）；
+     evt：这条边是不是被某件事当场结下的 —— 事件结的边日后叙述时能指向那一笔。 */
+  if(pub===undefined)pub=(type==="kin"||type==="inlaw")?1:0.7;
+  G.world.bonds.push({a:a,b:b,type:type,w:(w===undefined?0.6:w),src:src||"",since:G.year,ev:0,
+    pub:clamp(+pub,0,1),evt:evt?1:0});
 }
 function otherOf(bond,id){return bond.a===id?bond.b:bond.a;}
 function bondsOf(id){return G.world.bonds.filter(function(x){return x.a===id||x.b===id;});}
@@ -42703,6 +42707,24 @@ function secretTick(){
     }
   });
 }
+/* 你和他算不算打过照面：身边的人、有过往来账的、结过边的、
+   闹过事的（手里握着你的一笔，或是你握着他的），都在内；
+   够得着的人（同级、上下 1 级）推开这张卡就是头一回见面。
+   够不着又没打过交道的人，档案只当邸报名录看 —— 不算"见过"。 */
+function personMetOk(n){
+  if(!n)return false;
+  if(n.close)return true;
+  if(typeof knownOf==="function"&&knownOf(n.id)>0)return true;
+  if(n.mem&&n.mem.length)return true;
+  try{ if(typeof debtMemos==="function"&&debtMemos(n).length)return true; }catch(e){}
+  if(G&&G.world&&G.world.bonds){
+    for(var i=0;i<G.world.bonds.length;i++){
+      var x=G.world.bonds[i];
+      if((x.a===PC_ID&&x.b===n.id)||(x.b===PC_ID&&x.a===n.id))return true;
+    }
+  }
+  return reachOf(n)===0;
+}
 function openPerson(id){
   if(!G||G.ended)return;
   /* 从干部档案/中央领导屏点人：先记住原屏并让出 G.screen，人物菜单才画得出来；
@@ -42711,10 +42733,12 @@ function openPerson(id){
     if(G.screen!=="dossier"&&G.screen!=="leadership")return;
     G._personBack=G.screen;G.screen=null;
   }
-  if(!findNpc(id))return;
+  var n0=findNpc(id);
+  if(!n0)return;
   getRel(id);
-  /* 记下"哪一个月头一回见到他"：人物卡上那句初次见面的话只在那个月里显示 */
-  if(typeof markFirstMet==="function"){try{markFirstMet(findNpc(id));}catch(e){}}
+  /* 记下"哪一个月头一回见到他"：人物卡上那句初次见面的话只在那个月里显示。
+     够不着、又没有过往来的人，点开只是翻邸报名录，不能算见了面。 */
+  if(personMetOk(n0)&&typeof markFirstMet==="function"){try{markFirstMet(n0);}catch(e){}}
   G.personView=id;G.sowPick=null;save();render();
 }
 function closePerson(){G.personView=null;G.sowPick=null;if(G._personBack){G.screen=G._personBack;G._personBack=null;}save();render();}
@@ -44116,13 +44140,44 @@ function npcRankFine(n){
   if(!sp||sp[1]-sp[0]<1)return base;
   return npcIsDeputy(n)?Math.max(1,base-1):base;
 }
+/* 同一分管线上的人，哪怕差两层，也有例会与汇报这条现成的路；
+   同一个辖区里的、或是打过多年交道的，也算这条路走得通。
+   只认差 2 层这一个档 —— 差得更远就不是"线上认识"能解决的问题。 */
+function reachLineOk(n){
+  if(!n)return false;
+  if(Math.abs(tierGapTo(n))!==2)return false;
+  try{
+    var fs=focusOf()||[],nf=n.focus||[];
+    for(var i=0;i<fs.length;i++){if(nf.indexOf(fs[i])>=0)return true;}
+  }catch(e){}
+  try{
+    var mj=myJurisdiction();
+    if(mj&&n.jur&&(mj.name===n.jur||mj.n===n.jur))return true;
+  }catch(e){}
+  try{ if(typeof knownOf==="function"&&knownOf(n.id)>=8)return true; }catch(e){}
+  return false;
+}
 function reachOf(n){
   if(!n)return 2;
   if(n.biz)return 0;   /* 企业主不受行政层级限制 */
   var gap=tierGapTo(n),abs=Math.abs(gap);
   if(abs<=1)return 0;
-  if(abs===2&&hasPathTo(n))return 1;
+  if(abs===2&&(hasPathTo(n)||reachLineOk(n)))return 1;
   return 2;
+}
+/* 接触档位（六档，界面与文案用；动作闸仍按 reachOf 的 0/1/2 三档）：
+   0 当面 / 1 汇报（同一条线）/ 2 引荐（托关系网）/ 3 逐级 / 4 安排（会议调研）/ 5 不可（只读邸报） */
+function reachTier(n){
+  if(!n)return 5;
+  if(n.biz)return 0;
+  var abs=Math.abs(tierGapTo(n));
+  if(abs<=1)return 0;
+  if(abs===2){
+    if(hasPathTo(n))return 2;
+    return reachLineOk(n)?1:3;
+  }
+  if(abs===3)return 4;
+  return 5;
 }
 /* 你的关系网里有没有人认识他。
    ★ 只认够硬的关系 —— 泛泛之交拉不动这条线，否则一个乡镇干部
@@ -44145,20 +44200,33 @@ function hasPathTo(n){
 /* 为什么够不着 / 为什么要引荐 —— 得让玩家知道差在哪、怎么才能走过去 */
 function reachWhy(n){
   if(!n)return "";
-  var reach=reachOf(n);
-  if(reach===0)return "渠道：当面。你们差得不多，话说得上。";
-  var gap=Math.abs(tierGapTo(n));
-  if(reach===2){
-    var mine=myTierLevel(),his=npcLevel(n);
+  var tier=reachTier(n),gap=Math.abs(tierGapTo(n));
+  if(tier===0)return "渠道：当面。你们差得不多，话说得上。";
+  if(tier===1){
+    return "渠道：会议室。你和他差着一层，但同在主官这条线上，会上递句话、递份材料还够得着；私下要见，仍得先找名目。";
+  }
+  if(tier===2){
+    return "渠道：托关系网里的人带话。你们中间隔着 "+gap+" 个层级，"
+      +"得有人替你牵线才够得着，成的把握也要往下打。";
+  }
+  var mine=myTierLevel(),his=npcLevel(n);
+  if(tier===3){
+    return "渠道：没有。你们隔着两层，又没有现成的路子 —— 得挂着部门的名义逐级汇报，递上去、等下来，急不得。";
+  }
+  if(tier===4){
     if(mine<=1&&his>=4){
       return "渠道：没有。你现在是"+titleOf(G.rank)+"，他"+npcTitleOf(n)
         +" —— 中间隔着 "+gap+" 个层级，连他的院子都进不去，递不上话，更别提动手。先把位子往上走。";
     }
     return "渠道：没有。你现在是"+titleOf(G.rank)+"，他"+npcTitleOf(n)
-      +"，中间隔着 "+gap+" 个层级 —— 没有一条走得通的路子，递不上话，更别提动手。先把位子往上走。";
+      +"，隔了三层 —— 只有会议、调研、接待这样的正式场合才照得上面，私下递不上话。";
   }
-  return "渠道：托关系网里的人带话。你们中间隔着 "+gap+" 个层级，"
-    +"得有人替你牵线才够得着，成的把握也要往下打。";
+  if(mine<=1&&his>=4){
+    return "渠道：没有。你现在是"+titleOf(G.rank)+"，他"+npcTitleOf(n)
+      +" —— 中间隔着 "+gap+" 个层级，连他的院子都进不去，递不上话，更别提动手。先把位子往上走。";
+  }
+  return "渠道：没有。你现在是"+titleOf(G.rank)+"，他"+npcTitleOf(n)
+    +"，中间隔着 "+gap+" 个层级 —— 没有一条走得通的路子，递不上话，更别提动手。邸报上读得到他的名字，先把位子往上走。";
 }
 /* 需引荐时，一切针对他的操作成功率打折 */
 function reachMul(n){return reachOf(n)===1?0.6:1;}
@@ -44714,7 +44782,7 @@ function mkCallBond(id,type,w,src){
   if(!canBond(id,type))return null;
   var boss=(type!=="patron")?PC_ID:((npcRankFine(n)>=G.rank)?id:PC_ID);
   addBond(boss,(boss===PC_ID)?id:PC_ID,type,(w===undefined?0.5:w),
-    src||(type==="patron"?"那顿饭上他说往后有事直接找他":"他自己找上门来，说他跟你"));
+    src||(type==="patron"?"那顿饭上他说往后有事直接找他":"他自己找上门来，说他跟你"),undefined,1);
   return bondBetween(PC_ID,id,type);
 }
 
@@ -46048,6 +46116,14 @@ function migrateSaveData(){
   /* 家口这一层是后补的：老档里子女只有名字和岁数，当场按出生年补齐门第天资，
      不替谁改岁数，也不动长局那条老骰子。 */
   if(typeof HX!=="undefined"&&HX.dossier&&HX.dossier.migrate)try{HX.dossier.migrate(G);}catch(e){}
+  /* 旧档的边没有 pub/evt：亲族/姻亲按公开算，其余按圈内；都不是事件当场结下的。
+     只补缺，不覆盖新边。 */
+  if(G.world&&Array.isArray(G.world.bonds)){
+    G.world.bonds.forEach(function(x){
+      if(x.pub===undefined)x.pub=(x.type==="kin"||x.type==="inlaw")?1:0.7;
+      if(x.evt===undefined)x.evt=0;
+    });
+  }
 }
 /* 旧档里没有 amb 字段：反派按 authored 阶梯续上，固定人名与同职对手按现在的位子新起一条。
    已经过完的里程碑年不补票 —— 否则读档一瞬间就连升三级。 */
@@ -46558,11 +46634,25 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.79.0";
-var GAME_BUILD="2026-12-21.8";
+var GAME_VERSION="0.80.0";
+var GAME_BUILD="2026-12-21.9";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.80.0",date:"2026-12-21",name:"打过照面",
+   lead:"从前点开任何一个人，都像天生就认识：素不相识的部长，家里几口人、底线在哪，一屏全摊开。这一版把「认识」当成一件事来算。",
+   groups:[
+    {kind:"new",items:[
+      "没打过交道的人，点开档案只看到公开那一栏；家眷、性情、操守、目标要真打过照面才看得见，评语也不再假装认识。",
+      "关系网按你对他了解的深浅遮名字、遮深浅；没交情时只看得出「他身边有这么一层关系」。",
+      "接触渠道分六档写明：当面、会议室、托人牵线、逐级汇报、等会议安排、只读邸报；同一条分管线上差两层也够得着。",
+      "家眷与关系网合成一本账：配偶、子女在关系网里也挂「亲属」这一行。"
+    ]},
+    {kind:"fix",items:[
+      "头一回点开够不着的人，不会再凭空冒出「初次见面」的那句话，也不算你见过他。",
+      "关系网每一层都记下公开程度、是不是某件事当场结下的；旧档读进来自动补齐。"
+    ]}
+   ]},
   {v:"0.79.0",date:"2026-12-21",name:"孩子考进来",
    lead:"你认得的那些干部，家里的孩子也在长大。到了考公的岁数，有出息的会试着进机关——先挂名册，等乡镇空出科室才落成人。",
    groups:[
@@ -51546,28 +51636,37 @@ function personMenuHtml(){
    玩家自己也是网络中的一个节点：在别人的档案里会看到「你是他的靠山」。 */
 function npcBondsHtml(n){
   if(!n)return "";
+  var know=intelLevel(n);
   var bonds=bondsOf(n.id).filter(function(b){
     var oid=otherOf(b,n.id);
     if(oid===PC_ID)return true;          /* 对面是玩家 */
     var o=findNpc(oid);
-    return o&&o.alive;
+    if(o&&o.alive)return true;
+    /* 家眷在名册上没有独立的人，靠 nm 带名字 —— 亲属这一栏不能只留个空 id */
+    return !!(b.nm&&(b.type==="kin"||b.type==="inlaw"));
   });
   if(!bonds.length)return "";
   var rows=bonds.slice(0,9).map(function(b){
     var oid=otherOf(b,n.id),isPc=(oid===PC_ID);
     var o=isPc?null:findNpc(oid);
+    var phantom=!isPc&&!o&&!!b.nm;
     /* 关系名统一走 BOND_NAME —— 早先这里硬编码了一张表，
        新增"党校同学"后漏了它，界面上就会渲染出 undefined。 */
     var label=BOND_NAME[b.type]||"关系";
     if(b.type==="patron")label=(b.a===n.id)?"门生":"靠山";
     var cls=b.type==="rival"?"bad":(b.type==="patron"||b.type==="sworn"?"good":"");
-    var nm=isPc?(G.pcName||"你"):(o?o.name:"?");
-    var role=isPc?"（你）":(o?npcTitleOf(o):"");
-    var btn=isPc?"":'<button class="mini-btn" onclick="closePerson();openPerson(\''+oid+'\')">接触</button>';
+    /* 情报不够时，别人的关系网是打听不到的：名字与深浅都得遮，
+       只留"他身边有这么一层关系"这件事本身。对面是玩家自己时不遮。 */
+    var hide=!isPc&&know<=0&&knownOf(oid)<8;
+    var nm=isPc?(G.pcName||"你"):(o?o.name:(phantom?b.nm:"?"));
+    if(hide)nm="（未结识）";
+    var role=isPc?"（你）":(o?npcTitleOf(o):(phantom?"家眷":""));
+    var btn=(isPc||phantom)?"":'<button class="mini-btn" onclick="closePerson();openPerson(\''+oid+'\')">接触</button>';
+    var wTxt=hide?"?":(Math.round((b.w||0.5)*100)+"%");
     return '<div class="bond-row"><span class="bond-type '+cls+'">'+label+'</span>'
       +'<span class="bond-name">'+esc(nm)+'</span>'
-      +'<span class="bond-role">'+esc(role)+(b.src?(' · '+esc(b.src)):'')+'</span>'
-      +'<span class="bond-w">'+Math.round((b.w||0.5)*100)+'%</span>'
+      +'<span class="bond-role">'+esc(role)+((!hide&&b.src)?(' · '+esc(b.src)):'')+'</span>'
+      +'<span class="bond-w">'+wTxt+'</span>'
       +btn+'</div>';
   }).join("");
   return '<div class="pgrp"><div class="pgrp-t">关系网 <span class="tagline">靠山 · 门生 · 盟友 · 对手</span></div>'
@@ -59206,6 +59305,8 @@ function personFirstSay(n){
   if(!n||!G||!G.rel)return null;
   var rel=G.rel[n.id];
   if(!rel)return null;
+  /* 都没照过面的人，不会凭空冒出一句"初次见面"的话 —— 那是自欺。 */
+  if(typeof personMetOk==="function"&&!personMetOk(n))return null;
   /* 只在"认得他的这个月"里显示这一句：metAt 是这一格第一次被打开的月份，
      写在 rel 里随存档走。老档没有这一栏等于还没见过面 —— 读进来第一次点开，
      照样能听到这一句，不会白屏，也不会凭空多出一段旧交情。 */
@@ -102469,6 +102570,30 @@ var HX_GD = (function () {
   function kinUpgradeAll(store, G) {
     Object.keys(store).forEach(function (pid) { try { kinUpgradeOne(store[pid], pid, G); } catch (e) {} });
   }
+  /* 家眷也进关系网：亲属边与名册同源，配偶和子女各带一个稳定的成员 id。
+     名册里的人不是 world.npcs 里的独立人物，所以边上另存 nm（名字），
+     关系网渲染时凭它列"亲属"一行 —— 两处看到的才是同一家人。 */
+  function kinBondSync(pid, G, k) {
+    if (!pid || !k || k.bonded) return;
+    var W = G && G.world;
+    if (!W || !Array.isArray(W.bonds) || typeof addBond !== "function") return;
+    function link(mid, type, src, nm) {
+      addBond(pid, mid, type, 0.9, src, 1, 0);
+      for (var i = W.bonds.length - 1; i >= 0; i--) {
+        var x = W.bonds[i];
+        if ((x.a === pid && x.b === mid) || (x.b === pid && x.a === mid)) { x.nm = nm; break; }
+      }
+    }
+    if (k.spouse) {
+      k.spouse.sid = k.spouse.sid || (pid + "|s");
+      link(k.spouse.sid, "inlaw", "配偶", k.spouse.name);
+    }
+    (k.children || []).forEach(function (c) {
+      if (!c.nid) return;
+      link(c.nid, "kin", "子女", c.name);
+    });
+    k.bonded = 1;
+  }
   function kinPrune(store) {
     var keys = Object.keys(store);
     if (keys.length <= 600) return;
@@ -102497,7 +102622,12 @@ var HX_GD = (function () {
     var store = ensureKinStore(G); if (!store) return null;
     var id = nid(n); if (!id) return null;
     var had = store[id];
-    if (had) { if (had.v !== 2) kinUpgradeOne(had, id, G); kinAgeKids(had, kinNowY(G)); return had; }
+    if (had) {
+      if (had.v !== 2) kinUpgradeOne(had, id, G);
+      kinAgeKids(had, kinNowY(G));
+      try { kinBondSync(id, G, had); } catch (eB) {}
+      return had;
+    }
     var age = Math.max(20, +n.age || 45);
     var r = rng(id + "|kin|" + ((G && G.seed) || 0));
     var surn = surnameOf(n);
@@ -102543,6 +102673,7 @@ var HX_GD = (function () {
     if (age >= 58) base.parents = { alive: false, note: "双亲均已过世" };
     else if (age >= 46) base.parents = r() < 0.35 ? { alive: true, note: "双亲尚在老家，年事已高，逢年过节回去看看" } : { alive: false, note: "双亲均已过世" };
     else base.parents = { alive: true, note: r() < 0.5 ? "父母尚在老家，身体硬朗" : "母亲帮着带孩子，父亲还在乡下" };
+    try { kinBondSync(id, G, base); } catch (eB) {}
     try {
       kinUpgradeAll(store, G);   /* 先升级存量，再裁剪 —— 顺序反了会砍掉带新字段的那几条 */
       store[id] = base;
@@ -102645,7 +102776,22 @@ var HX_GD = (function () {
     var trust = rel && rel.trust != null ? +rel.trust : 30;
     var fear = rel ? (+rel.fear || 0) : 0;
     var favor = rel ? (+rel.favor || 0) : 0;
-    var mem = (G && G.story && G.story.mem && G.story.mem[nid(n)]) || [];
+    /* 两本记忆并成一本：年度大账（story.mem）与日常往来（n.mem）。
+       早先只读前者，打过十次照面，评语仍停在"点头之交"。 */
+    var mem = [], seenT = {};
+    function pushMem(x) {
+      if (!x) return;
+      var t = String(x.t || x.text || "").trim();
+      if (!t || seenT[t]) return;
+      seenT[t] = 1;
+      mem.push({ k: String(x.k || x.cls || ""), t: t });
+    }
+    ((G && G.story && G.story.mem && G.story.mem[nid(n)]) || []).forEach(pushMem);
+    (n.mem || []).forEach(pushMem);
+    var known = rel ? (+rel.known || 0) : 0;
+    if (!mem.length && known <= 0 && !n.close) {
+      return { text: "你和他素不相识，只在邸报名录上见过这个名字，谈不上什么印象。", like: like, trust: trust, pos: 0, neg: 0, memLen: 0 };
+    }
     var pos = 0, neg = 0, lastPos = "", lastNeg = "";
     mem.forEach(function (x) {
       var k = String(x.k || ""), t = k + " " + String(x.t || "");
@@ -102681,11 +102827,24 @@ var HX_GD = (function () {
     return { text: s.join(""), like: like, trust: trust, pos: pos, neg: neg, memLen: mem.length };
   }
 
+  /* 详档里那几栏（家眷、性情、派系、操守、目标）不是公示材料：
+     得真打过交道、组织上也摸得清，才看得见。公开的只有辖区、职务、年龄、学历。 */
+  function personOpenOk(n) {
+    if (!n) return false;
+    if (n.close) return true;
+    try { if (typeof intelLevel === "function" && intelLevel(n) >= 2) return true; } catch (e) {}
+    try { if (typeof knownOf === "function" && knownOf(n.id) >= 20) return true; } catch (e) {}
+    return false;
+  }
+
   function dossierHtml(n, G) {
     try {
       if (!n) return "";
       G = G || curG();
-      var kin = kinOf(n, G);
+      var open = personOpenOk(n);
+      var mask = '<span class="intel-locked">需先打过交道</span>';
+      /* 没打过交道的人不生成家眷 —— 既不该出现在档案里，也不必替他编一户口本 */
+      var kin = open ? kinOf(n, G) : null;
       var fam = "未详";
       if (kin) {
         var parts = [];
@@ -102700,15 +102859,15 @@ var HX_GD = (function () {
       var as = assess(n, G);
       var html = '<div class="v9-pm-sec v9-dossier"><h4>人物详档</h4>'
         + '<div class="v9-pm-grid">'
-        + '<div><label>家庭</label>' + esc(fam) + '</div>'
-        + '<div><label>性格</label>' + esc(traitText(n)) + '</div>'
-        + '<div><label>派系</label>' + esc(factionText(n)) + '</div>'
-        + '<div><label>能力与操守</label>' + esc(abilityText(n)) + '</div>'
-        + '<div><label>目标</label>' + esc(n.goal || "守好手里这份差事") + '</div>'
+        + '<div><label>家庭</label>' + (open ? esc(fam) : mask) + '</div>'
+        + '<div><label>性格</label>' + (open ? esc(traitText(n)) : mask) + '</div>'
+        + '<div><label>派系</label>' + (open ? esc(factionText(n)) : mask) + '</div>'
+        + '<div><label>能力与操守</label>' + (open ? esc(abilityText(n)) : mask) + '</div>'
+        + '<div><label>目标</label>' + (open ? esc(n.goal || "守好手里这份差事") : mask) + '</div>'
         + '<div><label>认知范围</label>' + esc(scopeText(n)) + '</div>'
         + '<div><label>健康</label>' + esc((n.health != null ? (n.health <= 30 ? "身子已不大撑得住" : (n.health <= 55 ? "常年带病，精神尚可" : "康健")) : "未详") + (n.alive === false ? " · 已故" : (n.status === "retire" ? " · 已退休" : (n.status === "removed" ? " · 已去职" : " · 在职")))) + '</div>'
         + '</div>'
-        + '<p class="v9-pm-bg"><b>他对你的真实评价：</b>' + esc(as.text) + '</p>'
+        + '<p class="v9-pm-bg"><b>他对你的真实评价：</b>' + (open ? esc(as.text) : '<span class="intel-locked">未打过交道，谈不上什么评价</span>') + '</p>'
         + '</div>';
       return html;
     } catch (e) { return ""; }
