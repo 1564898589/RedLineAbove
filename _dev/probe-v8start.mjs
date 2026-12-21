@@ -149,7 +149,7 @@ export default async function (page) {
   ok("every entry route states seven elements and keeps consistent work years/job",
     routes.all.every(r => r.has && r.labels && r.workYears >= 1 && r.priorWork && r.initialJob), routes.all);
   ok("route qualification blocks mismatched backgrounds and selection cannot bypass it",
-    /中专/.test(routes.bStu || "") && /学历/.test(routes.bTech || "") && /不对口/.test(routes.bTechMajor || "") && /中专/.test(routes.bCounty || "") &&
+    /中专/.test(routes.bStu || "") && /要求.*及以上/.test(routes.bTech || "") && /不对口/.test(routes.bTechMajor || "") && /中专/.test(routes.bCounty || "") &&
     routes.st1 === 'county' && routes.auto !== 'county' && routes.blockKept === 'township', routes);
 
   /* 5.2 背景不永久锁定：短板可补 */

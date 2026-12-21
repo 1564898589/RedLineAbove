@@ -30226,19 +30226,26 @@ function debugCheckEraLayer(){
     if(leadH.indexOf("本阶段的两端")<0)bad.push("中央领导那一屏分不出谁在推、谁顶着");
     if(leadH.indexOf("上一届遗留")<0)bad.push("中央领导那一屏翻不出上一届留下的账");
 
-    /* ⑤ 线：换种子换的是人，同一颗种子永远同一套，不许连着两届同一格 */
+    /* ⑤ 线：换种子换的是人，同一颗种子永远同一套；
+       开局的格子必须落在这一届年头的闸门里 —— 晚一些的调子宁可不开，
+       也不许提前十几年上桌（从前这里要求"五颗种子至少开出两种开局"，
+       那是软先验年代的标准：换种子能换出另一格，靠的正是跨年头乱坐）。 */
     var SEEDS=[7,11,2025,43211,993317],opens={},diff=0;
     var firstIds=null;
     SEEDS.forEach(function(sd){
       startGame("township",sd,"P06");
       var t0=eraTermOf(absYear()),line=G.eraLine||[];
       if(!line[t0])bad.push("种子 "+sd+" 开局那一届没写进线里");
-      opens[line[t0]]=(opens[line[t0]]||0)+1;
+      else{
+        var oe=ERA_BY_ID[line[t0]];
+        if(oe&&(oe.mat||0)>eraMatExpect(t0))
+          bad.push("种子 "+sd+" 开局坐上「"+oe.name+"」—— 到第 "+(t0+1)+" 届这个调子还说不出口");
+        opens[line[t0]]=(opens[line[t0]]||0)+1;
+      }
       var who=eraCabinetOf(t0).seats.map(function(s){return s.who;}).join(",");
       if(!firstIds)firstIds=who;
       else if(who!==firstIds)diff++;
     });
-    if(Object.keys(opens).length<2)bad.push("换了五颗种子，开局那一格还是同一个（名册上的人没换过？）");
     if(!diff)bad.push("换了种子，椅子上的还是同一批人");
     startGame("township",43211,"P06");
     var lA=(G.eraLine||[]).slice();
@@ -46080,7 +46087,10 @@ function migrateSaveData(){
   if(typeof gazetteBackfill==="function")gazetteBackfill();
   /* 分数表是旧算法留下的：那一版没有「民情」这一列，也没有 seats，
      原样上屏就是"民情 undefined""桌上 0 张椅子"。列不齐的届整张重算，
-     定下来的那一格（G.eraLine）不动 —— 那是本局真跑过来的世道。 */
+     定下来的那一格（G.eraLine）不动 —— 那是本局真跑过来的世道。
+     唯一的例外是先撤后补：年头改成硬闸门以后，线里坐着还不到时候的格子
+     （第 1 届讲长远账）由 eraLineRepair 撤掉，紧接着 eraFillToNow 按闸门重定。 */
+  if(typeof eraLineRepair==="function")eraLineRepair();
   if(typeof eraSheetsRepair==="function")eraSheetsRepair();
   /* 这一栏从前存的是"游戏基准年"，只有五年规划那一格读它，那张表已经删了，
      所以老档里读到的值一律是 2000 —— 正好是第一代该坐的那一年。
@@ -46634,11 +46644,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.80.0";
-var GAME_BUILD="2026-12-21.9";
+var GAME_VERSION="0.81.0";
+var GAME_BUILD="2026-12-21.10";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.81.0",date:"2026-12-21",name:"履历有据",
+   lead:"档案里那几行「哪年到哪年、在哪个单位」不再一句话带过；时代与大会那一条，也只说这个年头说得出口的话。",
+   groups:[
+    {kind:"new",items:[
+      "人物详档的每一段上学、入职、提任下面多一行：单位 · 职务要点 · 任至年份；照着现职推出来的那一段，照实标「据现职推定」。",
+      "履历的时间口径单独把关：未来才发生的事、顺序倒挂、跨度越界，读档和年结时拉回当下。"
+    ]},
+    {kind:"fix",items:[
+      "第 1 届的调子不会再提前坐到后面才有的那一格——「高质量与长远账」这类晚话，年份不到不上桌，能发的文件也跟着对上。",
+      "旧档里已经提前坐上去的那几届，读档时按同一份名册重定一次。",
+      "「主要支持的一派」改成与这一届常提的那几项对得上的一派，不再只是桌上人最多的一派。"
+    ]}
+   ]},
   {v:"0.80.0",date:"2026-12-21",name:"打过照面",
    lead:"从前点开任何一个人，都像天生就认识：素不相识的部长，家里几口人、底线在哪，一屏全摊开。这一版把「认识」当成一件事来算。",
    groups:[
@@ -56650,8 +56673,9 @@ function stopEasterEgg(){
    现在 ERAS 只是**调色板**：十六种调子摆在这儿，本局走哪几格、按什么顺序走，
    写在 G.eraLine 里（见 _p17b.txt）—— 开局那一格由种子抽，往后每一格由
    当届新班子的构成算出来。年头一律不手写，届长仍由 ERA_LEN 推，边界漂不了。
-   mat 是成熟度先验（0 早 / 1 中 / 2 晚）：软先验不是硬闸门 ——
-   开局的班子也可能提出晚一些的调子，只是概率低；不许拿它做查表下标。
+   mat 是成熟度先验（0 早 / 1 中 / 2 晚）：高出这一届应有水平的格子不上桌，
+   比它早的格子照算、只是扣一点分 —— 晚些才有的调子不许提前十几年出现；
+   不许拿它做查表下标。
    架空口径：只写"上头看重什么"这类风向，不指涉任何具体年份的真实事件。
    praise 的键必须是 FX_CN 里有的那一格（否则英文键直接上屏）；
    watch / sleep 的键必须是伏笔种类（ERA_FACT_CN 里那十六样），两套不通用。 */
@@ -57501,7 +57525,7 @@ var ERA_REHAB_AX={full:{folk: 1,order:-1},fix:{folk: 1},
 /* ---------- 同名调子再度上桌：这一轮换的是四样 ----------
    调色板只有十六格，一届一届走下去必然有格子重来。重来不许照抄：
      政策口径  当届桌上最硬的那一头顶进「上头常提」第一格
-     撑台的一派 当届桌上分量最重的那一派（读的是人身上 p.faction 那一格）
+     撑台的一派 当届桌上主张正对着这一路的那一派（读的是人身上 p.faction 那一格）
      在查的   这块地眼下最疼的那一两样排在最前
      放过的   上一轮盯得最紧的那两样，这一轮先松手
    背景那一句跟着换：它回来时地上疼在哪一格，是 G.local 的现值。
@@ -57562,7 +57586,7 @@ function eraVarFor(term,id,round){
   var sleep=rel.concat((base.sleep||[]).filter(function(k){return watch.indexOf(k)<0;}));
   var painTxt=eraAxLocalTxt(painAx,2);
   return {round:round,ax:ax,pain:painAx,praise:praise,watch:watch,sleep:sleep,
-    fac:(eraCabinetFactions(term)[0]||{}).n||"",
+    fac:eraSupportFaction(term,{praise:praise}),
     cue:base.cue+(painTxt?(" 这一阶段重新提出时，本省矛盾主要集中在"+painTxt+"。"):"")};
 }
 
@@ -57794,20 +57818,24 @@ function eraMatExpect(term){ return term<=1?0:(term<=4?1:2); }
      班子倾向  这一届坐在椅子上的那几张桌子有多想要它（读真人）
      民情      这块地眼下哪一头最疼（读 G.local）
      上一届的账 连任疲劳往反方向摆，上一届办得顺就顺着走
-     年头      这一格的话说早了/说晚了要扣分（软先验，不是闸门）
+     年头      这一格的话说得太早的不上桌（硬闸门），说晚了的扣一点分
    recent = 前三届坐的是哪几格，最近的在前，缺的填 null。
    上一届就是它 → 直接出局；隔一届 → 扣 6；隔两届 → 扣 2。
    连坐是硬的：一张牌连着两届坐在同一格上，玩家就看不出风向换过了。
    轻重是有讲究的：班子那一列最重，年头那一列最轻 —— 差一级只扣一点几分。
    早先年头压过班子，于是换了五颗种子、椅子上换了五批人，开局那一格还是同一格：
    那一格不是谁定出来的，是查表查出来的。调子必须由坐得在那几张桌子上的人带出来。
-   四笔里没有一笔是骰子：同一份名册、同一本账，任何时候算都落同一格。 */
+   四笔里没有一笔是骰子：同一份名册、同一本账，任何时候算都落同一格。
+   ★ 年头是闸门不是分数：成熟度 mat 高于这一届应有水平的格子直接不上桌。
+     从前它只是 −2.4 的软扣分，班子与民情两列一凑，第 1 届（2000—2004）就能
+     坐上"高质量与长远账"，屏上一边说生态、一边从政策池里翻出环保督察 ——
+     说得早的话不是概率低，是不该有。 */
 function eraSheetFor(term,recent,fat,pain){
   var cab=eraCabinetOf(term),exp=eraMatExpect(term);
   recent=recent||[];
   pain=pain||eraPain();
   var prevL=recent[0]?ERA_LEAN[recent[0]]:null;
-  var rows=ERAS.map(function(e){
+  var rows=ERAS.filter(function(e){return (e.mat||0)<=exp;}).map(function(e){
     var L=ERA_LEAN[e.id]||{},team=0,soc=0;
     ERA_AXES.forEach(function(a){
       team+=(L[a]||0)*((cab.vec[a]||5)-5);
@@ -57911,14 +57939,16 @@ function eraSlotOf(term){
      不许出现"标签还是那四个字、查的放的却照抄上一轮"。 */
   s.round=eraRoundOf(src.term,src.id);
   s.stage=s.round>1;
-  if(s.live&&!s.fac)s.fac=(eraCabinetFactions(src.term)[0]||{}).n||"";
   var vr=(G&&G.eraVar)?G.eraVar[src.term]:null;
   if(vr&&vr.round>1){
     s.praise=vr.praise||s.praise;s.watch=vr.watch||s.watch;s.sleep=vr.sleep||s.sleep;
-    s.cue=vr.cue||s.cue;if(vr.fac)s.fac=vr.fac;
+    s.cue=vr.cue||s.cue;
     s.round=vr.round;s.stage=true;s.name=base.name+" · "+eraRoundCn(vr.round)+"轮";
     s.varKey=src.id+"#"+vr.round;
   }
+  /* 支持这一路的那一派按现在念的 praise 现算：老档里 eraVar.fac 存的是
+     "桌上人最多的那一派"，与标签问的不是一回事。 */
+  if(s.live)s.fac=eraSupportFaction(src.term,s);
   s.sheet=eraSheetAt(term);
   _slotMemo[ck]=s;
   return s;
@@ -58069,6 +58099,31 @@ function eraSheetsRepair(){
   if(fixed)eraSlotsClear();
   return fixed;
 }
+/* ---------- 调子线与年头对不上：撤掉越界的那几届，让大会按现行口径重定 ----------
+   年头从软先验改成硬闸门（见 eraSheetFor）之后，老档里第 1 届坐着"高质量与
+   长远账"这类晚格子是当时的缺陷留下的。撤线不是替玩家换世道：重定读的仍是
+   那一届班子自己的账（terms 回推）、那一块地的民情、上一届留下的账 ——
+   同一份名册任何时候算都落同一格，只是排除了本来就说不出口的格子。
+   后面若还有越界的届一并撤掉，由 eraFillToNow 按顺序补。 */
+function eraLineRepair(){
+  if(!G||!Array.isArray(G.eraLine))return 0;
+  var fixed=0,slots=[];
+  for(var t=0;t<G.eraLine.length;t++){
+    var id=G.eraLine[t];if(!id)continue;
+    var by=ERA_BY_ID[id];
+    if(by&&(by.mat||0)<=eraMatExpect(t))continue;
+    G.eraLine[t]=null;
+    if(Array.isArray(G.eraSheets))G.eraSheets[t]=null;
+    if(G.eraVar)delete G.eraVar[t];
+    slots.push(t);fixed++;
+  }
+  if(fixed){
+    if(!Array.isArray(G.eraLineRebuilt))G.eraLineRebuilt=[];
+    slots.forEach(function(t){if(G.eraLineRebuilt.indexOf(t)<0)G.eraLineRebuilt.push(t);});
+    eraSlotsClear();
+  }
+  return fixed;
+}
 
 /* ---------- 班子屏：把定调子的那几张椅子摊开 ----------
    读的是坐在那张椅子上的**这个人**身上的账（deriveLeaderLean 现算），
@@ -58111,6 +58166,22 @@ function eraCabinetFactions(term){
     out.push({k:k,n:FACTIONS[k]?FACTIONS[k].n:k,w:t[k]});
   });
   return out.sort(function(a,b){return b.w-a.w;});
+}
+/* 主要支持这一路调子的一派：桌上按 p.faction 归堆之后，先看哪一派的主张
+   正对着这一格的 praise（发展派对着经济与政绩、环保派对着生态……），
+   对着的不止一派就取桌上分量最重的那一家；一派都对不上，才退回分量最重的。
+   从前这里只是"桌上分量最重的一派"，于是会出现一边念生态民生、
+   一边说"主要支持的一派：发展派"—— 标签问的是谁支持这一路，不是谁的人多。 */
+function eraSupportFaction(term,e){
+  var fs=eraCabinetFactions(term);
+  if(!fs.length)return "";
+  var pr=(e&&e.praise)||[],hit=null;
+  fs.forEach(function(f){
+    var fo=(FACTIONS[f.k]&&FACTIONS[f.k].focus)||[],m=0;
+    pr.forEach(function(k){if(fo.indexOf(k)>=0)m++;});
+    if(m>0&&(!hit||m>hit.m||(m===hit.m&&f.w>hit.w)))hit={n:f.n,w:f.w,m:m};
+  });
+  return (hit||fs[0]).n;
 }
 /* 这一届的调子摆在桌上：离它最近的那一张桌子推得动，离它最远的那一张顶着。
    两头都从当届班子身上现取 —— 「谁推动当前方向、谁反对、内部矛盾在哪一张桌子上」
@@ -101641,7 +101712,7 @@ var HX_GD = (function () {
     '.v9-sb-stamp{display:inline-block;font-size:11px;letter-spacing:3px;padding:2px 8px;border:1px solid var(--seal,#B03A2E);color:var(--seal,#B03A2E);font-family:"Songti SC",serif}',
     '.v9-scene-funeral{border-left:4px solid #2b2b2b;background:linear-gradient(90deg,#F2EEE4,#FCFAF3)}.v9-sb-ribbon{position:absolute;right:-28px;top:10px;transform:rotate(32deg);background:#2b2b2b;color:#F6F1E4;font-size:10px;letter-spacing:2px;padding:2px 28px}',
     '.v9-scene-reunion{border-left:4px solid var(--seal,#B03A2E)}',
-    '.v9-life-list{list-style:none;margin:4px 0 0;padding:0;border-left:2px solid var(--line,#DED6C2)}.v9-life-list li{padding:4px 0 4px 12px;font-size:12.5px;line-height:1.7;color:#453f34;position:relative}.v9-life-list li:before{content:"";position:absolute;left:-4px;top:10px;width:6px;height:6px;border-radius:50%;background:#B03A2E}.v9-life-list em{font-style:normal;color:#8a7f6c;margin-right:5px}.v9-life-code{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:#EFE8D8;color:#6b5f4a;font-size:11px;margin-right:6px}.v9-life-code.k-dead{background:#2b2b2b;color:#F6F1E4}.v9-life-code.k-retire{background:#B03A2E;color:#fff}',
+    '.v9-life-list{list-style:none;margin:4px 0 0;padding:0;border-left:2px solid var(--line,#DED6C2)}.v9-life-list li{padding:4px 0 4px 12px;font-size:12.5px;line-height:1.7;color:#453f34;position:relative}.v9-life-list li:before{content:"";position:absolute;left:-4px;top:10px;width:6px;height:6px;border-radius:50%;background:#B03A2E}.v9-life-list em{font-style:normal;color:#8a7f6c;margin-right:5px}.v9-life-code{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:#EFE8D8;color:#6b5f4a;font-size:11px;margin-right:6px}.v9-life-meta{margin-top:2px;font-size:11.5px;line-height:1.6;color:#8b8171}.v9-life-code.k-dead{background:#2b2b2b;color:#F6F1E4}.v9-life-code.k-retire{background:#B03A2E;color:#fff}',
     '.v9-chapter{margin:22px 0 16px}.v9-ch-head{margin-bottom:8px}.v9-ch-num{font-size:11px;color:var(--seal,#B03A2E);letter-spacing:1px}',
     '.v9-ch-photo{height:96px;border-radius:8px;overflow:hidden;margin:6px 0 2px;background:#E7E2D6}.v9-ch-photo .hxa-img{width:100%;height:100%;object-fit:cover;display:block}',
     '.v9-ch-head h3{font-family:"Songti SC",serif;font-size:19px;margin:2px 0;letter-spacing:2px}.v9-ch-head p{font-size:12px;color:#8a7f6c;margin:0}',
@@ -102173,7 +102244,7 @@ var HX_GD = (function () {
   "use strict";
   var HX = root.HX = root.HX || {};
   var CODE = { born: "生", school: "学", work: "工", post: "任", sick: "病", probe: "查", retire: "退", dead: "逝", gone: "去" };
-  var LIFE_V = 2, CAP = 40;
+  var LIFE_V = 3, CAP = 40;
 
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
   function absYear(G) { return ((G && G.startYear) || 2000) + (((G && G.year) || 1) - 1); }
@@ -102223,6 +102294,101 @@ var HX_GD = (function () {
     return Math.min(l, head ? 2 : 1);
   }
 
+  /* ---------- 履历段：每一条任职带单位、地点、部门、职务、层级与去留原因 ----------
+     文字一律从人物自己的真实字段推（jur/place/home/terms/level），地点名只进新字段，
+     不改出生与任职那两行原文 —— 旧探针逐字比对过那两处。 */
+  function deptOf(n) {
+    var j = String((n && n.jur) || "");
+    var i = j.lastIndexOf("·");
+    return i >= 0 ? j.slice(i + 1) : "";
+  }
+  function placeKOf(n) {
+    var s = String((n && (n.jur || n.place)) || "") + " " + String((n && n.home) || "");
+    var k = "";
+    try {
+      (typeof MAP_REGIONS !== "undefined" ? MAP_REGIONS : []).forEach(function (r) {
+        if (k || !r) return;
+        if (s.indexOf(r.n) >= 0 || (r.k && s.indexOf(r.k) >= 0)) k = r.k;
+      });
+    } catch (e) {}
+    return k;
+  }
+  function approxTitleLevel(t) {
+    t = String(t || "");
+    if (/国务委员|政治局|部长|省长|省委书记|副省长|省委常委/.test(t)) return 4;
+    if (/市长|市委书记|副市长|厅长|省政府|省委/.test(t)) return 3;
+    if (/县长|县委书记|副县长|区长|区委书记|市局/.test(t)) return 2;
+    if (/镇长|镇党委书记|乡长|乡党委书记|科员|科长|局长|主任|镇长/.test(t)) return 1;
+    return 0;
+  }
+  var LIFE_DUTY = [
+    "跑村入户、盯台账，乡镇的日常事务都从这里过手",
+    "分管一摊具体工作，报表、会议、现场三头跑",
+    "牵头一个片区或一条线，精力主要在协调与落实",
+    "统筹一方全局，抓班子、抓考核、抓重点项目",
+    "管一条线上的政策口径，重大事项要上会",
+    "在更高一层议事，重要人事与大政方针上表态"
+  ];
+  var LIFE_RESULT = [
+    "当年考核称职",
+    "任内没出大的纰漏",
+    "主抓的几件事按期落地",
+    "班子带得稳，底下没起大浪",
+    "留下一两件能拿出来说的实事",
+    "交接时账目清楚、人也没散"
+  ];
+  function mkDetail(n, code, y, title, src, prevTitle) {
+    var id = String((n && (n.id || n.name)) || "npc");
+    var t = String(title || "");
+    var h = h32(id + "|ld|" + y + "|" + code + "|" + t);
+    var lv = (n && n.level != null) ? n.level : approxTitleLevel(t);
+    var nature = "";
+    if (code === "work") nature = "任";
+    else if (code === "post") {
+      var prev = prevTitle == null ? "" : String(prevTitle);
+      if (!prev) nature = "任";
+      else {
+        var d = approxTitleLevel(t) - approxTitleLevel(prev);
+        nature = d > 0 ? "晋" : (d < 0 ? "降" : "转");
+      }
+    }
+    var duty = LIFE_DUTY[clampInt(lv, 0, LIFE_DUTY.length - 1)] || LIFE_DUTY[0];
+    var result = LIFE_RESULT[h % LIFE_RESULT.length];
+    var reason = { 任: "到任", 晋: "按序提任", 转: "轮岗交流", 降: "改任", 兼: "兼任", 挂: "挂职" }[nature] || "";
+    if (code === "school") { duty = "在校读书，学的这一门留在档案里"; result = "按期毕业"; reason = "毕业分配"; }
+    return {
+      y0: y, y1: y, m0: 1 + (h % 12),
+      unit: (n && (n.jur || n.place)) || "", dept: deptOf(n), place: (n && n.place) || "",
+      provK: placeKOf(n), title: t, level: lv, nature: nature,
+      duty: duty, result: result, reason: reason, src: src || "fact"
+    };
+  }
+  function clampInt(v, lo, hi) { v = Math.round(+v || 0); return v < lo ? lo : (v > hi ? hi : v); }
+  /* 履历细节不落存档：整份细节都能由四元组（年/码/文/真实标记）与本人字段推出来，
+     存档里只留一个位当标记，读的时候现算，免得每人十段把档撑大三成。 */
+  var POINT = { sick: 1, probe: 1, retire: 1, dead: 1, gone: 1 };
+  function detailOf(n, row) {
+    if (!row) return null;
+    if (row[4] && typeof row[4] === "object") return row[4];
+    var real = row[4] === 1;
+    var src = real ? "fact" : "derived";
+    var title = String(row[2] || "");
+    var arr = (n && n.life && n.life.s) || [], prev = "", nxt = null;
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i] === row) {
+        for (var k = i + 1; k < arr.length; k++) {
+          if (!POINT[arr[k][1]] && arr[k][0] > row[0]) { nxt = arr[k]; break; }
+        }
+        break;
+      }
+      if (arr[i][1] === "post" || arr[i][1] === "work") prev = arr[i][2];
+    }
+    var d = mkDetail(n, row[1], row[0], title, src, prev);
+    if (nxt) d.y1 = nxt[0] - 1;
+    if (d.y1 < d.y0) d.y1 = d.y0;
+    return d;
+  }
+
   function pushStage(n, y, code, txt) {
     if (!n.life) return;
     var arr = n.life.s;
@@ -102230,7 +102396,13 @@ var HX_GD = (function () {
     for (var i = 0; i < arr.length; i++) {
       if (arr[i][0] === y && arr[i][1] === code && (txt === undefined || arr[i][2] === txt)) return;
     }
-    arr.push([y, code, txt === undefined ? "" : String(txt).slice(0, 24), 1]);
+    var t = txt === undefined ? "" : String(txt).slice(0, 24);
+    /* 第 0–3 位仍是老四元组（年/码/文/1）；第 4 位只留一个「真实任职」标记，
+       细节（单位/月份/层级/职责/去留/跨度）由 detailOf 现算，不进存档。 */
+    var row = [y, code, t, 1];
+    var extra = arguments[4];
+    if (extra === 1 || (extra && typeof extra === "object" && extra.src === "fact")) row[4] = 1;
+    arr.push(row);
     arr.sort(function (a, b) { return a[0] - b[0]; });
     /* 只砍最近的旧动态节点，出生那一条（最新的起点）永远保留 */
     if (arr.length > CAP) {
@@ -102272,6 +102444,7 @@ var HX_GD = (function () {
     var birth = now - age;
     var old = (n.life && n.life.s) ? n.life.s : null;
     n.life = { v: LIFE_V, b: birth, s: [], w: 0, y0: 0 };
+    try { n.homeK = n.homeK || placeKOf(n); } catch (eHK) {}
     pushStage(n, birth, "born", (n.home || n.place || "乡里"));
     var eduEnd = birth + schoolYears(n.edu);
     if (eduEnd > now - 1) eduEnd = now - 1;
@@ -102307,14 +102480,14 @@ var HX_GD = (function () {
         t0.y = yrel;
         terms[0] = t0;
       }
-      pushStage(n, ap, "post", t0.title || n.title || "干部");
+      pushStage(n, ap, "post", t0.title || n.title || "干部", 1);
       for (var ti = 1; ti < terms.length; ti++) {
         var tt = terms[ti]; if (!tt) continue;
         var ty = Math.min(now, sy + ((tt.y || 1) - 1));
-        pushStage(n, ty, "post", tt.title || "");
+        pushStage(n, ty, "post", tt.title || "", 1);
       }
     } else {
-      pushStage(n, ap, "post", n.title || "干部");
+      pushStage(n, ap, "post", n.title || "干部", 1);
     }
     n.life.w = work; n.life.y0 = ap;
 
@@ -102326,12 +102499,51 @@ var HX_GD = (function () {
     }
   }
 
+  /* 轻量修：只处理两件铁定错的事 —— 年份越过当下、旧格式细节对象归一成标记。 */
+  function lightFix(n, G) {
+    var now = absYear(G), arr = (n && n.life && n.life.s) || [];
+    var moved = false;
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i][0] > now) { arr[i][0] = now; moved = true; }
+      var d = arr[i][4];
+      if (d && typeof d === "object") { if (d.src === "fact") arr[i][4] = 1; else delete arr[i][4]; moved = true; }
+    }
+    if (moved) arr.sort(function (a, b) { return a[0] - b[0]; });
+  }
+
+  /* 履历时间校验（不修数据，只报问题码）：
+     future 越过当下 / order 年份倒挂 / born-order 出生晚于上学 / school-age 16–28 /
+     work-age 16–30 / post-after-dead 故后仍有实职 / span 任期越界 */
+  function validate(n, G) {
+    G = G || curG();
+    var out = [], arr = (n && n.life && n.life.s) || [];
+    if (!arr.length) return ["empty"];
+    var now = absYear(G), b = (n.life && n.life.b) || 0;
+    var by = {}, lastY = -1, dead = 0;
+    arr.forEach(function (x) {
+      if (!by[x[1]]) by[x[1]] = x;
+      if (x[0] > now) out.push("future");
+      if (x[0] < lastY) out.push("order");
+      if (x[0] > lastY) lastY = x[0];
+      if (dead && (x[1] === "post" || x[1] === "work") && x[0] > dead) out.push("post-after-dead");
+      if (x[1] === "dead") dead = x[0] || dead;
+      var d = detailOf(n, x);
+      if (d && d.y1 < x[0]) out.push("span");
+      if (d && !(d.m0 >= 1 && d.m0 <= 12)) out.push("month");
+    });
+    if (by.born && by.school && by.born[0] > by.school[0]) out.push("born-order");
+    if (b && by.school) { var sa = by.school[0] - b; if (sa < 16 || sa > 28) out.push("school-age"); }
+    if (b && by.work) { var wa = by.work[0] - b; if (wa < 16 || wa > 30) out.push("work-age"); }
+    return out.filter(function (v, i) { return out.indexOf(v) === i; });
+  }
+
   function ensure(n, G) {
     if (!n) return null;
     G = G || curG();
     if (!n.life || n.life.v !== LIFE_V) buildLife(n, G);
     else if (n.age != null && Math.abs(ageOf(n, G) - n.age) > 1) buildLife(n, G);
     syncState(n, G);
+    lightFix(n, G);
     return n.life;
   }
 
@@ -102393,7 +102605,16 @@ var HX_GD = (function () {
       return '<div class="v9-pm-sec v9-life"><h4>一生履历</h4>'
         + '<p class="v9-pm-bg">' + esc(summary(n, G)) + '</p>'
         + '<ul class="v9-life-list">' + arr.map(function (st) {
-          return '<li><em>' + esc(st[0] + "年") + '</em><span class="v9-life-code k-' + st[1] + '">' + esc(CODE[st[1]] || "历") + '</span>' + esc(stageText(n, st).replace(/^\d+年，/, "")) + '</li>';
+          var d = (st[1] === "post" || st[1] === "work" || st[1] === "school") ? detailOf(n, st) : null, meta = "";
+          if (d) {
+            var seg = [];
+            if (d.unit) seg.push(d.unit);
+            if (d.duty) seg.push(d.duty);
+            if (d.y1 != null && d.y1 > d.y0) seg.push("任至" + d.y1 + "年");
+            if (d.src === "derived") seg.push("据现职推定");
+            if (seg.length) meta = '<div class="v9-life-meta">' + esc(seg.join(" · ")) + '</div>';
+          }
+          return '<li><em>' + esc(st[0] + "年") + '</em><span class="v9-life-code k-' + st[1] + '">' + esc(CODE[st[1]] || "历") + '</span>' + esc(stageText(n, st).replace(/^\d+年，/, "")) + meta + '</li>';
         }).join("") + '</ul></div>';
     } catch (e) { return ""; }
   }
@@ -102446,6 +102667,7 @@ var HX_GD = (function () {
   var API = {
     v: LIFE_V, ensure: ensure, syncAll: syncAll, stages: stages, summary: summary, ageOf: ageOf,
     dossierHtml: dossierHtml, pushStage: pushStage, install: install, deadYear: deadYear,
+    validate: validate, lightFix: lightFix, detailOf: detailOf, mkDetail: mkDetail,
     selfTest: function (G) {
       G = G || curG();
       var npcs = (G && G.world && G.world.npcs) || [];

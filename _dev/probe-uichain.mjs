@@ -31,19 +31,32 @@ export default async function (page) {
         var steps=document.querySelectorAll(".wstep");
         if(steps.length<7) return {ok:false, stage:"wstep", err:"步骤牌数 "+steps.length};
         steps[3].click();
-        // 3) 若当前背景把该出身挡住：在「教育与职业经历」里用真实点击换学历/专业到合规组合
+        // 3) 若当前背景把该出身挡住：在「家庭与成长环境」「教育与职业经历」两步里
+        //    用真实点击换到一组合规组合。出身门槛不只卡学历专业：农家子弟要看城乡背景、
+        //    经商子弟要看家底，六格一起搜，再按各格所在的步骤逐格点下去。
         if(bgRouteBlock(key,_bgPick)){
-          document.querySelectorAll(".wstep")[2].click();
-          var okEdu=null, okMj=null;
-          var edus=bgList("edu"), mjs=bgList("major");
-          for(var a=0;a<edus.length&&!okEdu;a++)for(var b=0;b<mjs.length;b++){
-            if(!bgRouteBlock(key,{edu:edus[a].k,major:mjs[b].k})){ okEdu=edus[a].k; okMj=mjs[b].k; break; }
+          var dims=["urban","econ","res","env","edu","major"];
+          var stepOf={urban:1,econ:1,res:1,env:1,edu:2,major:2};
+          var lists={}; dims.forEach(function(d){lists[d]=bgList(d);});
+          var found=null;
+          for(var u=0;u<lists.urban.length&&!found;u++)
+          for(var e=0;e<lists.econ.length&&!found;e++)
+          for(var rr=0;rr<lists.res.length&&!found;rr++)
+          for(var v=0;v<lists.env.length&&!found;v++)
+          for(var a=0;a<lists.edu.length&&!found;a++)
+          for(var b=0;b<lists.major.length&&!found;b++){
+            var qq={urban:lists.urban[u].k,econ:lists.econ[e].k,res:lists.res[rr].k,
+              env:lists.env[v].k,edu:lists.edu[a].k,major:lists.major[b].k};
+            if(!bgRouteBlock(key,qq)){found=qq;break;}
           }
-          if(okEdu){
-            var cs=document.querySelectorAll(".bg-card");
-            for(var i=0;i<cs.length;i++){ if((cs[i].getAttribute("onclick")||"").indexOf("pickBg('edu','"+okEdu+"')")>=0){ cs[i].click(); break; } }
-            cs=document.querySelectorAll(".bg-card");
-            for(var i2=0;i2<cs.length;i2++){ if((cs[i2].getAttribute("onclick")||"").indexOf("pickBg('major','"+okMj+"')")>=0){ cs[i2].click(); break; } }
+          if(found){
+            dims.forEach(function(d){
+              document.querySelectorAll(".wstep")[stepOf[d]].click();
+              var cs=document.querySelectorAll(".bg-card");
+              for(var i=0;i<cs.length;i++){
+                if((cs[i].getAttribute("onclick")||"").indexOf("pickBg('"+d+"','"+found[d]+"')")>=0){ cs[i].click(); break; }
+              }
+            });
           }
           document.querySelectorAll(".wstep")[3].click();
         }
