@@ -36844,21 +36844,39 @@ function localDimsNow(){
   return ok?out:null;
 }
 function meetSpeech(id,st,tone,seed,used,ag){
-  if(!findNpc(id))return "";
+  var who=findNpc(id);if(!who)return "";
   var pool=MEET_SPEECH[st];if(!pool)return "";
-  var r=new RNG(seed+strHash(id)+st.length*31+Math.round((tone||0)*97));
+  var sd=seed+strHash(id)+st.length*31+Math.round((tone||0)*97);
+  var r=new RNG(sd),tries=0;
   function one(){
-    var line=r.pick(pool);
+    /* 先照旧从通池抽一句（随机流不动，数据句与语气尾的落点跟从前一致），
+       再看这个人自己的语域在这件事上有没有话：有就用他口风里的那一句。 */
+    var gen=r.pick(pool),line="";
+    /* 前三次用他自己的口风试（换种子，不吃通池抽签）；三次都撞了同场已说的话，
+       或者这人不上桌（家人），才落回通用池那 8 句。 */
+    if(window.HX&&HX.voice&&typeof HX.voice.meetLine==="function"&&tries<3){
+      try{line=HX.voice.meetLine(who,st,sd+tries*7919)||"";}catch(e){line="";}
+    }
+    tries++;
+    if(!line)line=gen;
+    one.core=line;
     /* 三分之一的与会者会把立场说得更具体，语气跟着方案走。
        tail 以逗号起头（"，宁可快半步……"），拼到句末会出"。，"双标点，
        所以先把 line 末尾的句末标点剥掉再续。 */
     if(tone&&r.chance(0.34)){var tl=r.pick(tone>0?MEET_SPEECH.bold:MEET_SPEECH.cautious);line=line.replace(/[。！？!?]+$/,"")+tl;}
     return line;
   }
+  /* 同场不复读：按立场句本身记账（语气尾、后头接的数不算新句） */
+  function clash(s,core){
+    if(!used)return false;
+    var cs=used._cores||[];
+    for(var u=0;u<cs.length;u++) if(cs[u]===core)return true;
+    return false;
+  }
   var base=one();
   /* 同一次表决里两个人念出一模一样的话，会场就成了复读机。
      台词按人掷骰，撞车本来就有可能，撞上就再掷一次。 */
-  for(var i=0;i<3&&used&&used.indexOf(base)>=0;i++)base=one();
+  for(var i=0;i<8&&clash(base,one.core);i++)base=one();
   /* 议题对得上账本，就再让一两个人把数念出来。
      数和上面那句立场之间的先后不固定：赞成的人可以拿数催，反对的人可以拿数拦。 */
   if(ag&&MEET_DATA[ag.topic]){
@@ -36870,7 +36888,7 @@ function meetSpeech(id,st,tone,seed,used,ag){
       if(extra){base=base+extra;if(used)used.push(extra);}
     }
   }
-  if(used)used.push(base);
+  if(used){(used._cores=used._cores||[]).push(one.core);used.push(base);}
   /* 这一句落在"逐人表态"的卡片里，卡片顶上已经写着他的名字和职务，
      上面那行又是主持人转对你说的话 —— 每张卡再以"小车，"起头，
      一次表决五张卡就成了点名册。称呼在这里是多余的，去掉。 */
@@ -47136,11 +47154,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.91.1";
-var GAME_BUILD="2026-12-22.02";
+var GAME_VERSION="0.92.0";
+var GAME_BUILD="2026-12-22.03";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.0",date:"2026-12-22",name:"会上开口",
+   lead:"开会逐人表态，嘴上说的终于像他本人了：乡镇来的讲乡里、部门来的讲条条、班子里的讲盘子，不再一排人念同一张稿。",
+   groups:[
+    {kind:"new",items:[
+      "会上每个人赞成、反对还是弃权，话都按他的来路和位子来写：乡镇干部、县里干部、部门口、班子领导、企业主、老熟人各有各的口风。",
+      "同一场会里谁说过的话别人不再说第二遍：撞上了就换一句，语气后的分量话和接的数不算新句。"
+    ]},
+    {kind:"tune",items:[
+      "原先那套通用表态话留着打底：会上少见的面孔、家里人或自己的说法都撞过了，才落回通用话。"
+    ]}
+   ]},
   {v:"0.91.1",date:"2026-12-22",
    lead:"人物详档里那本履历重新誊了一遍：每一段干什么、管哪一摊，各写各的，不再一句话从头抄到尾。",
    groups:[
@@ -118375,6 +118404,125 @@ function meetOrdersCardHtml(){
       }
     };
 
+  /* ---------- ②b 会上的话：七种语域里能上桌的那几种 × 三种表态 ----------
+     都从「，」起头，跟 MEET_SPEECH 一样拼在表态卡里；材料句、语气尾照旧随后接。
+     meeting 上说的是公事，家人那一档不上桌（MEET_LINES 里没有 family）。 */
+  var MEET_LINES = {
+    grassroots: {
+      support: [
+        "，我赞成。村里的事拖不起，回去还得挨家挨户去说。",
+        "，我同意。只要钱和人都落到乡里，活儿我们干。",
+        "，我附议。去年就想这么办，报上去一直没回音。"
+      ],
+      oppose: [
+        "，我反对。乡里人手就这么多，再接一摊谁来干。",
+        "，我保留。上面定的调子没摸清，我不敢打包票。",
+        "，我不赞成。真办砸了，板子先打在我们几个身上。"
+      ],
+      abstain: [
+        "，我不表态。这事得先问过村里，再定。",
+        "，我弃权。乡里说了不算的事，我不好开口。",
+        "，我先听着。回去还得跟班子成员通个气。"
+      ]
+    },
+    county: {
+      support: [
+        "，我赞成。县里的盘子就缺这一块，补上就转起来了。",
+        "，我没意见。方案到县这一层，落得下去。",
+        "，我同意。财政上紧一紧，能挤出这一笔。"
+      ],
+      oppose: [
+        "，我反对。县里底子薄，铺这么大容易收不住。",
+        "，我保留意见。下面报上来的数，还得再核一遍。",
+        "，我不能赞成。牵一发动全身，先听听乡镇怎么说。"
+      ],
+      abstain: [
+        "，我弃权。这一行不归我分管，我说不准。",
+        "，我不表态。等业务部门把细账算出来再讲。",
+        "，我保留。会上信息还不够，不敢贸然点头。"
+      ]
+    },
+    bureau: {
+      support: [
+        "，我赞成。口子上的政策有依据，照这个办不会出格。",
+        "，我没意见。材料我看了，数据是实打实的。",
+        "，我附议。这回口径统一了，下面才好执行。"
+      ],
+      oppose: [
+        "，我反对。这跟现行条规对不上，签了字我担不起。",
+        "，我保留意见。文件还没会签，程序上走不通。",
+        "，我不赞成。口径一变，往年按老办法办的都要翻旧账。"
+      ],
+      abstain: [
+        "，我弃权。这一块不归我对口，说多了越界。",
+        "，我不表态。等上级的口头意见明确了我再讲。",
+        "，我保留。先看试点结果，再定铺不铺。"
+      ]
+    },
+    leader: {
+      support: [
+        "，我赞成。看准了的事，就该定下来往前推。",
+        "，我同意。眼下的形势等不起，拖下去代价更大。",
+        "，我附议。这副担子，班子一起挑。"
+      ],
+      oppose: [
+        "，我反对。步子迈得太急，出了岔子不好收场。",
+        "，我保留意见。再沉一沉，听听底下的声音。",
+        "，我不能赞成。盘子铺得太大，力量摆不开。"
+      ],
+      abstain: [
+        "，我弃权。这一票，留给管这一摊的同志。",
+        "，我不表态。让他们议透，我再拍板。",
+        "，我保留。先放一放，时机还没到。"
+      ]
+    },
+    business: {
+      support: [
+        "，我赞成。市场上有需求，早做早占先。",
+        "，我同意。只要规则清楚，我们这边配合。",
+        "，我附议。企业等不起，早定早投。"
+      ],
+      oppose: [
+        "，我反对。这么一改，厂里的成本扛不住。",
+        "，我保留。政策说变就变，谁还敢下本钱。",
+        "，我不赞成。真要办，先把过渡的办法写清楚。"
+      ],
+      abstain: [
+        "，我不表态。企业听政府的，定什么我们照办。",
+        "，我弃权。这个场合，我们不便多嘴。",
+        "，我先留着。回去跟同行通个气再说。"
+      ]
+    },
+    oldfriend: {
+      support: [
+        "，我赞成。这事我跟着你干，没二话。",
+        "，我同意。你定了，我那头去落实。",
+        "，我附议。当着老熟人说实话，早该这么办。"
+      ],
+      oppose: [
+        "，我反对。跟你说句实在话，这事风险太大。",
+        "，我保留。别怪我泼冷水，先把退路想好。",
+        "，我不能赞成。咱们这交情，我才拦你这一句。"
+      ],
+      abstain: [
+        "，我弃权。这摊事不归我，我不插嘴。",
+        "，我不表态。你怎么定，我都不拆台。",
+        "，我保留。散了会我单独跟你讲。"
+      ]
+    }
+  };
+  function meetLine(n, st, seed) {
+    if (!n || !st) return "";
+    var p = profile(n);
+    var g = MEET_LINES[p.reg];
+    if (!g) return "";
+    var arr = g[st];
+    if (!arr || !arr.length) return "";
+    var idk = (n.id != null ? n.id : (n.name || "-"));
+    var rnd = rngOf(((seed >>> 0) ^ hash32(String(idk) + "|m|" + st)) >>> 0);
+    return draw(rnd, arr);
+  }
+
   /* ---------- ③ 语域画像 ---------- */
   var PROF = {
     family: [0.08, 0.95, 0.62, 0.28],
@@ -119070,6 +119218,11 @@ function meetOrdersCardHtml(){
         LINES[r][s].forEach(function (x) { out.push(x); });
       });
     });
+    Object.keys(MEET_LINES).forEach(function (r) {
+      Object.keys(MEET_LINES[r]).forEach(function (s) {
+        MEET_LINES[r][s].forEach(function (x) { out.push(x); });
+      });
+    });
     return out;
   }
   function allTexts() {
@@ -119104,6 +119257,7 @@ function meetOrdersCardHtml(){
     profile: profile,
     say: say,
     quote: quote,
+    meetLine: meetLine,
     chain: chain,
     chainText: chainText,
     actHint: actHint,
@@ -119112,6 +119266,7 @@ function meetOrdersCardHtml(){
     _lines: allLines,
     _texts: allTexts,
     _pool: function (reg, scene) { return poolOf(reg || "county", scene || "greet").slice(); },
+    _meetPool: function (reg, st) { var g = MEET_LINES[reg]; return (g && g[st]) ? g[st].slice() : []; },
     _regs: function () { return Object.keys(LINES); },
     _acts: function () { return Object.keys(ACTS); },
     _profileOf: profile,

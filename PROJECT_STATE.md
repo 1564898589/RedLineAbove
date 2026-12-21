@@ -18,19 +18,19 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.91.1。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.92.0。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.91.1 履历去重（人物详档文案修复）
+## 当前批次：0.92.0「会上开口」（会议逐人表态接入人物语域）
 
-- `story/npc_life.js`：`LIFE_DUTY` 由每级 4 句平铺扩为每级 6 句，新增 `LIFE_DUTY_OFF`（起步两级在机关而非乡镇时的说法）；职责句按「这一段所任职务」的层级取（不再一律按现职层级，`work` 起步行按 lv0），并叠加 `LIFE_DIR` 口子后缀（分管组织/宣传/纪检/…）。
-- 同一人前后各段职责不重样：`detailOf` 收集此前各段 duty 交给 `dutyFor` 避开（同池用尽才回落只避上一段）；`detailOf` 加 WeakMap 记忆化（`stages/pushStage` 清），递归求前段不退化。
-- 渲染：同单位连续任职单位名只落一次（`lastUnit`）；「学」那段只写「在校读书…」与可选「至某年」，不写「任至」；「据现职推定」从每行撤下，改履历末尾一行说明（`.v9-life-note`）。
-- 回归：`probe-v16life` 8/8、`probe-v14audit` 24/24、`probe-v9dossier` 6/6、`probe-v9reading` 8/8、`probe-v9qa` 13/13、`probe-v14difficulty` 17/17、`audit-v9copy` ALL OK；语法 58 块 0 错；桌面 + 390 截图（`_dev/shots/resume-fix-desk.png` / `resume-fix-390.png`）复核乡镇干部与中枢干部两例履历均无重句、无溢出。
+- `story/voice.js`：新增 `MEET_LINES`（grassroots/county/bureau/leader/business/oldfriend 六语域 × support/oppose/abstain 三立场 × 3 句 = 54 句，家人不上桌），`HX.voice.meetLine(n, st, seed)` 纯函数按 `profile(n).reg` 现取；`_lines()` 与 `selfTest()` 纳入这 54 句（`lines` 252→306，`dupInPool` 仍 0），`_meetPool(reg, st)` 供探针。
+- `meetSpeech`：保留 `r.pick(通池)` 抽签不动随机流（数据句与语气尾落点与从前一致），前三次改用自己的口风句，撞句按立场句本身比较（`used._cores`，语气尾与后接数据不算新句），试尽或不上桌（家人）回落 `MEET_SPEECH` 通池；同场重掷上限 8 次。
+- 回归：`probe-meetvoice` 8/8（新）、`probe-meet` 12/12、`probe-meetdata` 8/8、`probe-voice` 11/11、`probe-v9qa` 13/13、`probe-v8admin` ALL OK、`audit-v9copy` ALL OK、`probe-v9text` ALL OK；语法 58 块 0 错；`_dev/shots/meetvoice-desk.png` / `meetvoice-390.png` 目检六名与会者表态各不相同（真人县局会）。
 
 ## 前几批
 
+- 0.91.1 履历去重（人物详档职责句按段与口子分开写、相邻与已用不重样、同单位只落一次名、学校段不写任至、推定标注收到底部一行；`probe-v16life` 8/8 等全绿）。
 - 0.91.0「四把尺子」V14 P3 四档难度 + 自定义十项（`world/diff.js`，十处判定接线，入局页难度栏，`probe-v14difficulty` 17/17）。
 
 - 0.90.0「十七件婚事」V15 M5 婚姻事件库（17 包 `v15m-*`，真事按实况落卡、玩家婚礼/生育卡排期、成长四道杠、冷战修复分支，`probe-v15marrlib` 15/15）；M6 百年多代自动模拟验收 `probe-v15marriage` 15/15。
@@ -43,7 +43,7 @@
 
 ## 下一步
 
-1. 四档难度（V14 P3）已随 0.91.0 交付；后续优先级按 `_dev/未实现清单.md`：一般 NPC 生年档案、0.74 长跑（0.91.0 矩阵 20/22：顶层可达此轮通过，两项为「科员卡龄年报明处」4 例 veteran 与「踩红线早收场」19/84 差 1，待复核是否抖动）、会议/文书全场合个性化（会议发言按人物语域出句为下一批候选）、美术第三批 23 国首都。
+1. 四档难度（V14 P3）已随 0.91.0 交付；随后 0.91.1 履历去重、0.92.0 会议表态接入语域。后续优先级按 `_dev/未实现清单.md`：一般 NPC 生年档案、0.74 长跑（0.91.0 后矩阵 20/22，待 0.91.1 复跑结果）、文书生成与首见对白接入语域（会议部分已随 0.92.0 收）、美术第三批 23 国首都。
 
 ## 验收与提交约定
 
