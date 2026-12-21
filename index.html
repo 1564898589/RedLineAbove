@@ -47214,11 +47214,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.10";
-var GAME_BUILD="2026-12-22.13";
+var GAME_VERSION="0.92.11";
+var GAME_BUILD="2026-12-22.14";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.11",date:"2026-12-22",
+   lead:"回忆录开篇那一页换成了纪事的写法：行头是年份，头一句写「出生在」哪儿，跟后面九章一个体例。",
+   groups:[
+    {kind:"tune",items:[
+      "回忆录的「入仕之前」改成按年记：每年一行，出生那行写「出生在＋地名」。",
+      "身份卡那一栏改叫「出身与早年」，里头装的不只是出身，还有小时候和读书那几年。"
+    ]}
+   ]},
   {v:"0.92.10",date:"2026-12-22",
    lead:"档案上的岁数旁边添了年份：同一个岁数，落在哪个年头，日子是不一样的。",
    groups:[
@@ -50448,9 +50456,9 @@ function idTraitRowHtml(){
    没定档的时候把眼下最像的那条摆出来，读者才知道这一栏是干出来的，不是恩赐的。 */
 function idBgRowHtml(){
   var b=bgOfG();
-  if(!b)return '<div class="dk" style="margin-top:6px">出身背景</div>'
+  if(!b)return '<div class="dk" style="margin-top:6px">出身与早年</div>'
     +'<div class="dv">旧档未记录出身背景；往后靠学习和工作照样能补短板。</div>';
-  return '<div class="dk" style="margin-top:6px">出身背景</div>'
+  return '<div class="dk" style="margin-top:6px">出身与早年</div>'
     +'<div class="dv">'+bgSummaryHtml(true)+'</div>';
 }
 function idStyleRowHtml(){
@@ -102589,15 +102597,17 @@ var HX_GD = (function () {
     return out.join("");
   }
 
-  /* 序（0.92.8）：档案头一页 —— 出生、小时候、读书那些年，只念现成的早年履历，不另编 */
+  /* 序（0.92.8）：档案头一页 —— 出生、小时候、读书那些年，只念现成的早年履历，不另编；
+     行头按九章的纪事体写公历年（0.92.11），出生行写「出生在 + 地名」 */
   function preludeHtml() {
     var rows = [];
     try { if (typeof pcYearRows === "function") rows = pcYearRows() || []; } catch (e) { rows = []; }
     if (!rows.length) return "";
-    var by = "";
-    try { by = (absYear() - fin(G.age, 30)) + " 年，"; } catch (e) { by = ""; }
+    var b0 = null;
+    try { b0 = absYear() - fin(G.age, 30); } catch (e) { b0 = null; }
     var lis = rows.map(function (r) {
-      return '<li class="v9-mem-li"><div class="v9-mem-head"><span class="v9-mem-y">' + (r.y > 0 ? r.y + " 岁" : "出生") + '</span></div><p>' + esc((r.y === 0 ? by : "") + r.t) + '</p></li>';
+      var lab = (b0 != null && isFinite(b0)) ? (b0 + (r.y || 0)) + "年" : (r.y > 0 ? r.y + " 岁" : "出生");
+      return '<li class="v9-mem-li"><div class="v9-mem-head"><span class="v9-mem-y">' + esc(lab) + '</span></div><p>' + esc(r.y === 0 ? "出生在" + r.t : r.t) + '</p></li>';
     }).join("");
     return '<section class="v9-pre"><div class="v9-ch-head"><span class="v9-ch-num">序</span><h3>入仕之前</h3><p>档案头一页写着的那些年 —— 出生、小时候、读书。</p></div>'
       + '<ul class="v9-mem-list">' + lis + '</ul></section>';

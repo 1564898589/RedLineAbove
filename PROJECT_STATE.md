@@ -18,18 +18,19 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.10。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.92.11。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.10「哪一年」（身份卡履历每行带上公历年）
+## 当前批次：0.92.11「按年记」（回忆录序换成纪事体；身份卡栏目改名「出身与早年」）
 
-- `index.html`：`bgSummaryHtml(inGame=true)` 由当前岁数倒推出生年，每一行在岁数后插入 `<em class="bg-ye">年</em>`（出生行为出生年，其余为出生年+岁数）；CSS `.v9-bg-sum .bg-tl li em.bg-ye` 小字弱色、表格数字对齐；入局预览路径不变。
-- 回归：`probe-pcearly` 10/10（UI 项新增：每行年份 = 出生年+岁数、出生行即出生年）；`probe-uiflow`、`probe-npcbio` 8/8；语法 63 块 0 错。
+- `story/memoir.js`：`preludeHtml()` 行头由「x 岁」改为公历年（出生年+岁数），出生行正文写「出生在＋地名」，与九章「年份行头」同体例；`pcYearRows()` 内容不动。
+- `index.html`：`idBgRowHtml()` 栏目名「出身背景」→「出身与早年」（旧档回退文案不变）。
+- 回归：`probe-pcearly` 10/10（序行头全部为公历年且不早于出生年、出生行「出生在」）；`probe-v9reading` 8/8、`probe-uiflow`、`probe-v9qa` 13/13、`audit-v9copy` ALL OK；语法 63 块 0 错。
 
 ## 前几批
 
-- 0.92.9「排回岁数上」身份卡履历的早年行与考入/毕业/报到按年龄归并（`probe-pcearly` 10/10）。
+- 0.92.10「哪一年」身份卡履历每行带公历年（出生年+岁数，出生行即出生年；`probe-pcearly` 10/10）。
 
 - 0.92.4「谈话补一句」谈话记录里谈话人散会时脱稿的那一句按本人语域（`TALK_ASIDE` 36 句，`probe-talkvoice` 9/9 等全绿）。
 - 0.92.3「生年档案」一般 NPC 的出生/求学/首任一次落定（`n.bio`，详档与时间线同读一份，`probe-npcbio` 8/8 等全绿）。
