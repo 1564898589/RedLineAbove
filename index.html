@@ -40777,6 +40777,10 @@ function cohortEnsure(){
   if(!G.world.cohortStat||typeof G.world.cohortStat!=="object")G.world.cohortStat={born:0,grad:0};
   if(!G.world.cohortStat.careers||typeof G.world.cohortStat.careers!=="object")G.world.cohortStat.careers={};
   if(!Array.isArray(G.world.cadres))G.world.cadres=[];
+  /* 干部家的孩子考进机关：先挂名册，等乡镇科室空出来再落成真人。
+     不进 cadres（出生队列那本账），也不在这里建 NPC。 */
+  if(!Array.isArray(G.world.famCadres))G.world.famCadres=[];
+  if(typeof G.world.famSeq!=="number"||!isFinite(G.world.famSeq))G.world.famSeq=0;
   return G.world;
 }
 function cohortRegions(){
@@ -40887,6 +40891,89 @@ function cohortCadreTake(){
   W.cadres=W.cadres.filter(function(c){return c&&(ay-fin(c.y,ay)-COHORT_KEEP)<=COHORT_WAIT;});
   return W.cadres.length?W.cadres.shift():null;
 }
+/* ---------- P2d 家口出仕（0.79.0）----------
+   父母档案里记下的孩子，到了考公的岁数会试着进机关。进的是家口名册
+   W.famCadres，不是出生队列的 cadres —— 两边各有各的底账，混在一起
+   会把人口记账和补位顺序搅乱。名册只候缺，等乡镇科室空出来再由
+   famHire 做成真人；这里不动 makePerson、不推 npcs、不占 world.seq。 */
+var FAM_CADRE_CAP=160, FAM_WAIT=10, FAM_PER_YEAR=3;
+function kinProvKey(n){
+  var regs=(typeof MAP_REGIONS!=="undefined"&&MAP_REGIONS)||[];
+  try{
+    var cand=[n&&n.jur,n&&n.place,n&&n.home], i, j;
+    for(i=0;i<cand.length;i++){
+      var s=String(cand[i]||""); if(!s)continue;
+      for(j=0;j<regs.length;j++){
+        var g=regs[j]; if(!g)continue;
+        if(s===g.k||s===g.n||s===g.cap)return g.k;
+        var bare=String(g.n||"").replace(/[省市]$/,"");
+        if(bare&&(s.indexOf(bare)>=0||bare.indexOf(s.replace(/^原籍/,""))>=0))return g.k;
+      }
+    }
+  }catch(e){}
+  if(G&&G.home&&regs.some(function(g){return g.k===G.home;}))return G.home;
+  return "P06";
+}
+function famRoute(c,W){
+  if(!c||!W||!Array.isArray(W.famCadres))return null;
+  W.famCadres.push(c);
+  if(W.famCadres.length>FAM_CADRE_CAP)W.famCadres.splice(0,W.famCadres.length-FAM_CADRE_CAP);
+  return c;
+}
+function famCadreTake(){
+  var W=cohortEnsure(); if(!W||!Array.isArray(W.famCadres))return null;
+  var ay=absYear();
+  W.famCadres=W.famCadres.filter(function(c){return c&&(ay-fin(c.y,ay))<=FAM_WAIT;});
+  return W.famCadres.length?W.famCadres.shift():null;
+}
+function npcFamTickYear(){
+  var W=cohortEnsure(); if(!W)return 0;
+  var store=(G&&G.story&&G.story.kin)||null;
+  if(!store||typeof store!=="object")return 0;
+  var ay=absYear(), added=0, byId={};
+  (G.world.npcs||[]).forEach(function(p){if(p&&p.id)byId[p.id]=p;});
+  Object.keys(store).forEach(function(pid){
+    var k=store[pid]; if(!k||k.v!==2||!Array.isArray(k.children))return;
+    k.children.forEach(function(c,ci){
+      if(!c||c.tried)return;
+      var age=ay-fin(c.bornY,-1);
+      if(age<22)return;
+      c.tried=1;
+      if(age>32)return;
+      var pot=fin(c.pot,50);
+      if(pot<44)return;
+      var cid=c.nid||(pid+"|k"+ci);
+      var rr=new RNG(strHash("famtake|"+fin(G.seed,0)+"|"+cid));
+      var fam=String(c.fam||"");
+      var chance=0.14+fin(k.res,0)*0.30+clamp((pot-45)/100,0,0.25);
+      if(/干部家庭|教师家庭|军属/.test(fam))chance+=0.06;
+      else if(fam==="农家")chance-=0.04;
+      chance=clamp(chance,0.04,0.62);
+      if(rr.next()>=chance)return;
+      if(added>=FAM_PER_YEAR)return;
+      var p=byId[pid]||null, pk=kinProvKey(p);
+      c.office=ay;
+      famRoute({nid:cid,y:ay,p:pk,name:c.name||"",fam:fam,pot:pot,res:fin(k.res,0.5),
+        edu:cohortEdu(fam,pot,fin(k.res,0)),bg:cohortBg(fam),home:cohortProvName(pk),
+        src:(p&&p.name)||"",bornY:c.bornY,gender:c.gender==="女"?"女":"男",trait:rr.pick(TRAITS)},W);
+      added++;
+    });
+  });
+  return added;
+}
+function famHire(tier,title,r,out){
+  var cad=famCadreTake(); if(!cad)return null;
+  var ay=absYear(), age=Math.max(22,Math.min(34,ay-fin(cad.bornY,ay-24)));
+  var p=makePerson(r,{id:"w"+(++G.world.seq),name:cad.name,tier:tier,title:title,place:W_PLACE[tier],
+    level:TIER_LEVEL[tier],age:age,gender:cad.gender==="女"?"女":"男",trait:cad.trait,
+    edu:cad.edu,bg:cad.bg,home:cad.home});
+  p.jur=W_PLACE[tier];
+  p.famMeta={nid:cad.nid,from:cad.src||"",fam:cad.fam,pot:cad.pot,res:cad.res,home:cad.p};
+  G.world.npcs.push(p);
+  out.push({kind:"newcomer",depth:0,related:[p.id],
+    text:title+"来了个年轻人，叫"+p.name+"，是"+(cad.src||"本地")+"家的孩子，从"+(cad.home||"外地")+"考进来的。"});
+  return p;
+}
 function cohortProvName(k){
   var rows=(G.juris&&G.juris.prov&&G.juris.prov.list)||[];
   for(var i=0;i<rows.length;i++){
@@ -40933,6 +41020,9 @@ function livingTickYear(){
   if(!G.world)return;
   /* 新一代先出生：人口队列只记账，不建 NPC，也不动下面任何一个随机流。 */
   try{cohortTick();}catch(eCoh){}
+  /* 家口出仕：父母档案里记过的孩子，到岁数才试着进机关名册。
+     名册空着时这步不抽任何骰子，出生队列的分流顺序原样不动。 */
+  try{if(typeof npcFamTickYear==="function")npcFamTickYear();}catch(eFam){}
   /* 争同一格的人头要在世界自己动之前先数一遍：收年再对一次，
      才知道今年从这一格动走的是哪几个（见十·F 顺位册）。 */
   peerMarkYear();
@@ -41230,6 +41320,23 @@ function fillWorldVacancies(out){
     out.push({kind:"newcomer",depth:0,related:[p.id],
       text:s.title+"有了新人，"+p.name+"是从"+(r.chance(.5)?"外地":"同级")+"调过来的。"});
   });
+  /* 家口出仕的那几个先补：名册上父母的子女，空一个科室落一个，
+     一年至多两人。名册空着就不走这一段，连骰子都不抽。 */
+  var famTookT={};
+  if(typeof famHire==="function"){
+    var Wf=cohortEnsure();
+    if(Wf&&Array.isArray(Wf.famCadres)&&Wf.famCadres.length){
+      var usedF={};
+      G.world.npcs.forEach(function(x){if(x&&x.tier==="town"&&x.alive&&x.status==="active")usedF[x.title]=1;});
+      var freeF=W_TITLES.town.depts.filter(function(z){return !usedF[z];});
+      var famTook=0;
+      for(var qi=0;qi<freeF.length&&famTook<COHORT_INTAKE;qi++){
+        var rfF=new RNG(G.seed+G.year*71+qi*17+53);
+        if(famHire("town",freeF[qi],rfF,out)){famTookT[freeF[qi]]=1;famTook++;}
+        else break;
+      }
+    }
+  }
   /* 乡镇科室的空位先给候补名册上的新一代：一年至多两人。
      乡镇这一层的名额早被正副职占满，科室空着也轮不到配额那一路补 ——
      这里是专门盯着空科室的一处，名册空了才让给下面的旧规则。 */
@@ -41238,6 +41345,7 @@ function fillWorldVacancies(out){
     G.world.npcs.forEach(function(x){if(x&&x.tier==="town"&&x.alive&&x.status==="active")usedT[x.title]=1;});
     var freeT=W_TITLES.town.depts.filter(function(z){return !usedT[z];});
     for(var fi=0;fi<freeT.length&&cadTook<COHORT_INTAKE;fi++){
+      if(famTookT[freeT[fi]])continue;
       var rf=new RNG(G.seed+G.year*71+fi*17+29);
       if(cohortHire("town",freeT[fi],rf,out))cadTook++;
       else break;
@@ -46450,11 +46558,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.78.0";
-var GAME_BUILD="2026-12-21.7";
+var GAME_VERSION="0.79.0";
+var GAME_BUILD="2026-12-21.8";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.79.0",date:"2026-12-21",name:"孩子考进来",
+   lead:"你认得的那些干部，家里的孩子也在长大。到了考公的岁数，有出息的会试着进机关——先挂名册，等乡镇空出科室才落成人。",
+   groups:[
+    {kind:"new",items:[
+      "人物详档里记过的子女，二十二岁到三十二岁间会按天资与家底试着进家口名册；一年最多收三个，名册封顶一百六十人。",
+      "乡镇科室空出来时，家口名册排在出生队列前面补位；落成的新干部带着父母来路，风闻里写「是谁家的孩子、从哪儿考进来的」。",
+      "名册上等满十年还没空位，就按另谋出路算，不再占名额。"
+    ]},
+    {kind:"fix",items:[
+      "名册空着时这一步不抽任何骰子：出生队列原有的分流与补位顺序一位不动。"
+    ]}
+   ]},
   {v:"0.78.0",date:"2026-12-21",name:"家口落地",
    lead:"档案里的家里人不再只是一行岁数：孩子哪天生的、什么门第、念不念得进书，都记成了可以沿用的底账。",
    groups:[
