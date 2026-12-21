@@ -35729,34 +35729,11 @@ function meetWeights(){
   };
 }
 function attendeeStance(attId,optIdx){
-  var n=findNpc(attId);if(!n)return "swing";
-  var ms=G.meetState,ag=ms.agendas[ms.idx];
-  var opt=ag.options[optIdx];
-  /* 底线优先于一切，包括"会前已沟通"——这正是底线的意义 */
-  if(bottomBreach(n,opt))return "oppose";
-  if(n.follow)return "support";
-  ensureMeetProfile(n);
-  var w=meetWeights();
-  var aff=agendaAffinity(n,opt);
-  var toneMatch=1-Math.abs((n.toneBias||0)-opt.tone)/2;
-  /* 关系网的第三股力量：盟友替你说话、政敌拆你的台。
-     它与派系诉求、气质合拍并列，同样按层级的人情权重衰减。 */
-  /* 派系诉求这一项按 NPC 的目标信念度缩放：推路线者更坚定，保位自保者收敛。
-     方向不变，只改强度（见 hxGoalConviction）。 */
-  var s=aff*w.fac*hxGoalConviction(n)+(toneMatch-0.5)*2*w.rel+bondStanceShift(n)+pulledStanceShift(n,w);
-  /* 第四股力量：总书记"为全党定调"之后，与你同一条线上的人更愿意跟你走。
-     没定过调子、或对方不在你这条线上，就一点影响都没有（返回 0）。 */
-  if(typeof lineStanceShift==="function")s+=lineStanceShift(n);
-  /* 第五股力量：修宪/集权条款落地后，"反对"这件事本身变贵了。
-     但条款只是把反对变贵，不是把反对变没 —— 见 charterStanceShift。 */
-  s+=charterStanceShift(n);
-  /* 第六股力量：本派近四个月的季度动作在对题会议上的党鞭位移（抬人/递保/
-     弃车/要表态/联名/跨派联动/跨派回响），让派系台账真正改得动票 —— 见 factionWhipShift。 */
-  s+=factionWhipShift(n,ag,opt);
-  var th=(BAL.meetStanceTh!==undefined?BAL.meetStanceTh:0.16);
-  if(s>=th)return "support";
-  if(s<=-th)return "oppose";
-  return "swing";
+  var ms=G.meetState;if(!ms)return "swing";
+  var ag=ms.agendas[ms.idx];
+  /* 票的三分判定原样保留，只是搬进 stanceDetail：那边同一套力合出一个分数，
+     再读成十档人话（见 world/meet_exec.js）。投票结论与评分逐字不变。 */
+  return stanceDetail(findNpc(attId),ag,ag.options[optIdx]).st;
 }
 /* ---------- 会前对手也沟通 ----------
    私下谈票不是只有你在做。政敌手里有材料、有人情、有共同的上司，
@@ -36044,7 +36021,10 @@ function meetingVote(optIdx){
     if(st==="support")sup++;
     else if(st==="oppose")opp++;
     else abs++;
-    detail.push({id:id,st:st});stById[id]=st;
+    var lv=stanceDetail(n,ag,ag.options[optIdx]).lv;
+    if(st==="support")lv=Math.max(lv,7);else if(st==="oppose")lv=Math.min(lv,2);
+    else if(st==="abstain")lv=Math.max(3,Math.min(6,lv));
+    detail.push({id:id,st:st,lv:lv});stById[id]=st;
   });
   var total=sup+opp+abs;
   /* 过不过，看这张桌子的规矩：应到过半 / 实到过半 / 应到三分之二。
@@ -36124,6 +36104,8 @@ function meetingVote(optIdx){
   try{cadreSettle(ms,ag,optIdx);}catch(e){}
   /* 这一笔不只结算当场：进台账、埋引信，数月后回告、数年后复盘。 */
   try{agendaLedgerRecord(ms,ag,optIdx);}catch(e){}
+  /* 定下来的事要有纸有号：决议单跟着台账走，落进承办、期限与列支（见 world/meet_exec.js） */
+  try{meetExecOnVote(ms,ag,optIdx,pass);}catch(eMx){if(ms.lastVote)ms.lastVote.exec=null;}
   ms.phase="result";
   pushLog(ms.name+"·"+ag.t+"："+(pass?"通过":"未通过")+"（"+sup+" 赞成 / "+opp+" 反对 / "+abs+" 弃权"
     +(rec?" / "+rec+" 回避":"")+"，门槛 "+bar.need+" 票）",pass?"up":"warn");
@@ -36569,7 +36551,7 @@ function meetingNext(){
     ms.history.push(meetHistoryItem(ms));
     ms.idx++;
     ms.lobbied={};ms.lastLobby=null;ms.lastVote=null;
-    ms.amended=false;ms.traded=false;ms.shifted=false;ms.lastAct=null;
+    ms.amended=false;ms.traded=false;ms.shifted=false;ms.lastAct=null;ms.calledThis=0;
     if(ms.idx>=ms.agendas.length){ms.phase="done";}
     else ms.phase="agenda";
     save();render();return;
@@ -40448,6 +40430,8 @@ function livingTickMonth(){
   /* 个人资金月结（V10.1）：工资入活期、活期计息、定期到期、理财与基金净值、
      债券付息、贷款月供。全部走幂等 key，重入只认一次。 */
   if(window.HX&&HX.wealth){try{HX.wealth.monthTick(G);}catch(eBW){}}
+  /* 交办单对期：上会定了的事到期没回告就转「逾期未回」，记一条警告（见 world/meet_exec.js） */
+  if(typeof meetExecTick==="function"){try{meetExecTick();}catch(eMx){}}
   /* NPC 目标决策层：全层级按长期目标自主行动（HX_ACT，ZCode 维护）。
      动在现有系统上（关系/记忆/风闻/风险），风闻直接进板，月度节奏。 */
   if(typeof hxNpcActTick==="function"){try{
@@ -45508,6 +45492,9 @@ var SAVE_DEFAULTS={
      数月后的回告与数年后的复盘都从这张表读。旧档没有这一栏等于"此前没开过会"，
      给一个空数组即可，不回填：回填就是替玩家补一段他没做过的决定。 */
   agendaLedger:[],
+  /* 会议决议单（〔年〕议决字第 N 号）与本级交办单：散会以后还盯得到的账。
+     旧档没有这两栏 = 此前没散过带决议的会，给空表与零号即可，不回填。 */
+  execOrders:[], execSeq:0,
   /* 中枢换届的点名册。旧档没有这一栏 = 这一局还没换过届，给空数组即可，不回填：
      谁在哪一年的任人上举了哪只手，只能从真正发生过的那一次留下，补出来的不算。 */
   cabVotes:[],
@@ -46230,11 +46217,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.71.0";
+var GAME_VERSION="0.72.0";
 var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.72.0",date:"2026-12-21",
+   lead:"开会不再只是投票。每人心里是赞成还是反对，屏上读得出十档分寸；主持的人能点名叫谁先发言、能宣布休会；定了的事要出一张带号的决议单，散会以后交办、到期回告，逾期记在账上。",
+   groups:[
+    {kind:"new",items:[
+      "会场上逐人表态改成十档说法：从「旗帜鲜明地反对」到「旗帜鲜明地支持」，拿不准的落在中间三档；会前那一屏也能先听到口风。",
+      "会议流程拆成十四步（召集、通知、到会、核数、议事、吹风、沟通、发言、表决、唱票、定案、纪要、交办、回告），标题栏随时写着走到第几步；",
+      "会上动议按位子开闸：你自己主持的会可以点名叫一位还拿不定主意的人先发言（他在这一题上会往你这边挪半步），也可以宣布休会、未议事项按下另议；别人主持的会点不了名，灰按钮上写着差在哪。保留意见随时可记，表决时照记进纪要；",
+      "决议有单有号：通过的议题出一张「〔年〕议决字第 N 号」决议单，写明议题、承办部门、期限与签发的名字；预算、债务、立项这类花钱的决议，本级账上真记一笔列支；",
+      "交办闭环：决议散会不是办结，会议选择屏列出上一场会的交办单与期限；到期没回告转「逾期未回」，并记一条警告。"
+    ]}
+   ]},
   {v:"0.71.0",date:"2026-12-21",
    lead:"工资有了去处。导航「人与格局」下多了一本个人账：每月工资打进活期，现金与存款分开放；能存定期、买理财基金和国债；急用钱可以申请消费贷、车贷或按揭。",
    groups:[
@@ -51247,6 +51245,7 @@ function meetPickHtml(){
       '<button class="icon-btn" onclick="closeScreen()">返回</button>')
     +'<div class="screen-body">'+head
     +'<div class="meetx-grid">'+list+'</div>'
+    +meetOrdersCardHtml()
     +'<div class="card meetx-foot"><div class="card-b"><div class="stat-help">表决通过的议题会真正改动政绩、财政、民生与排名；到会人数不够法定人数，会开不成；表态跟主要领导合拍，信任会上来。一派人这一季若在抬人、递保、要表态，会上的票也会跟着动。</div></div></div>'
     +'</div></div></div>';
 }
@@ -51452,6 +51451,7 @@ function meetingHtml(){
         +'<div class="att-role">'+esc(n.title)+'</div>'
         +facLine
         +'<div class="att-pub">公开：'+esc(publicWord(n,ag))+'</div>'
+        +'<div class="att-why">听口风：'+esc(MEET_STANCE_LEVELS[stanceDetail(n,ag,ag.options[supIdx.length?supIdx[0]:(oppIdx.length===ag.options.length?0:(swIdx[0]||0))]).lv])+'</div>'
         +'<div class="att-st"><span class="dot2" style="background:'+(tagCls==="good"?"var(--pine)":tagCls==="bad"?"var(--seal)":"var(--gold)")+'"></span>'
         +'<span class="net-chip '+(tagCls==="good"?"good":tagCls==="bad"?"bad":"")+'">'+esc(tag)+'</span></div>'
         +'<div class="att-why">'+esc(stanceReason(id,supIdx.length?supIdx[0]:(oppIdx.length?oppIdx[0]:0)))+'</div>'
@@ -51496,6 +51496,7 @@ function meetingHtml(){
       +'<div class="scene-text">'+esc(ag.d)+'</div>'
       +'<div class="stake">'+esc(ag.stake)+'</div>'
       +lobbyMsg
+      +meetActsHtml()
       +delegHtml
       +'<div class="sec-t">与会人员 <span class="pill">会前沟通可改变立场 · 别人也在谈</span></div>'
       +'<div class="attend">'+atts+'</div>'
@@ -51533,6 +51534,7 @@ function meetingHtml(){
       var st=stLbl[d.st]?d.st:"abstain";
       if(!n&&d.st!=="absent")return "";
       var lbl=stLbl[st],c=stCol[st];
+      var lvw=(typeof d.lv==="number"&&MEET_STANCE_LEVELS[d.lv])?MEET_STANCE_LEVELS[d.lv]:"";
       /* 表决不只是一个勾：每人留一句他会上说的话 */
       var q=(st==="absent"||st==="recuse")?"":meetSpeech(d.id,d.st,(ag.options[v.optIdx]||{}).tone||0,ms.seed*7+ms.idx*131,said);
       /* 结果页这一行原先只有名字、职务和一个勾：票跟着派系这一季的动作变了，
@@ -51542,6 +51544,7 @@ function meetingHtml(){
         +'<div class="att-role">'+esc(n?n.title:"通知发了，人没来")+'</div>'
         +(fc?('<div class="att-fac"><span class="fac-chip fac-'+fc.k+'">'+esc(fc.n)+'</span></div>'):"")
         +'<div class="att-st"><span class="dot2" style="background:'+c+'"></span><b style="color:'+c+'">'+lbl+'</b></div>'
+        +(lvw?'<div class="att-said">话里的分寸：'+esc(lvw)+'</div>':'')
         +(d.why?'<div class="att-why">'+esc(d.why)+'</div>':'')
         +(q?'<div class="att-said">'+esc(q)+'</div>':'')+'</div>';
     }).join("");
@@ -51572,6 +51575,7 @@ function meetingHtml(){
       +'<span>优势 '+v.margin+' 票</span><span>门槛 '+needN+' 票（'+esc(v.barLabel||bar.label)+'）</span></div>'
       +(hostLine?'<div class="host-said">'+esc(hostLine)+'</div>':'')
       +'<div class="fxline">'+fxPreview(v.fxShow,new RNG(1))+'</div>'
+      +(typeof meetExecDocHtml==="function"?meetExecDocHtml(v.exec):"")
       +(v.cadre?('<div class="stat-help land-cadre">人事：<b>'+esc(v.cadre.line)+'</b></div>'):"")
       +'<div class="stat-help" style="margin-top:10px">'
       +(v.pass?"议题通过，方案交下去办；票差越大，办得越实。"
@@ -51602,7 +51606,7 @@ function meetingHtml(){
   var right='<button class="icon-btn" onclick="if(confirm(\'离开会议将放弃未审议的议题，确定吗？\'))closeMeeting()">离席</button>';
   if(ms.phase!=="agenda")right='<button class="icon-btn" onclick="meetingNext()">'+(ms.phase==="done"?"结束会议":"下一项议题")+'</button>'+right;
   return '<div class="screen"><div class="screen-in">'
-    +screenTop(ms.name,(place?place+' · ':'')+absYear()+'年'+G.month+'月 · 精力 '+Math.round(G.energy),right)
+    +screenTop(ms.name,(place?place+' · ':'')+absYear()+'年'+G.month+'月 · 精力 '+Math.round(G.energy)+' · '+meetStepLine(ms),right)
     +'<div class="screen-body">'
     +((window.HX&&HX.assets)?HX.assets.meetBanner(ms):"")
     +'<div class="card"><div class="card-b"><div class="steps">'+steps+'</div></div></div>'
@@ -111170,6 +111174,248 @@ var HX_GD = (function () {
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
+</script>
+<script data-build="world/meet_exec.js">
+/* ============================================================
+   V10.1 会议决议落地层（0.72.0）
+   ------------------------------------------------------------
+   §6 要求：表态要有十档说法；主持人/职务各有能做的事；通过的
+   决议要有一张正式出口（决议单），并真落进本级财政、承办部门、
+   项目与纪事，散会以后还盯得到。投票判定沿用既有引擎 ——
+   这一层只加"说法"和"出口"，不改谁投哪一票。
+   ============================================================ */
+
+/* ---------- ① 十档立场 ----------
+   场上的票只有赞成/反对/弃权三种，可人心里不是三档。
+   分数照旧由派系诉求、气质、人情、盟友、党鞭那些力合出来，
+   这里只把它读成十档人话；票还是按原来的门槛判，一字不改。 */
+var MEET_STANCE_LEVELS=[
+  "旗帜鲜明地反对","明确反对","倾向反对","心里有顾虑","还没拿定主意",
+  "不置可否","略有一点赞同","倾向支持","明确支持","旗帜鲜明地支持"
+];
+function stanceLevelOfScore(s){
+  if(s>=0.55)return 9;
+  if(s>=0.35)return 8;
+  if(s>=0.16)return 7;
+  if(s>=0.10)return 6;
+  if(s>=0.03)return 5;
+  if(s>=-0.03)return 4;
+  if(s>=-0.10)return 3;
+  if(s>=-0.16)return 2;
+  if(s>=-0.35)return 1;
+  return 0;
+}
+function stanceDetail(n,ag,opt){
+  if(!n||!ag||!opt)return {st:"swing",s:0,lv:4};
+  if(bottomBreach(n,opt))return {st:"oppose",s:-1,lv:0,breach:true};
+  if(n.follow)return {st:"support",s:0.6,lv:9,follow:true};
+  ensureMeetProfile(n);
+  var w=meetWeights();
+  var aff=agendaAffinity(n,opt);
+  var toneMatch=1-Math.abs((n.toneBias||0)-opt.tone)/2;
+  var s=aff*w.fac*hxGoalConviction(n)+(toneMatch-0.5)*2*w.rel+bondStanceShift(n)+pulledStanceShift(n,w);
+  if(typeof lineStanceShift==="function")s+=lineStanceShift(n);
+  s+=charterStanceShift(n);
+  s+=factionWhipShift(n,ag,opt);
+  /* 主持人点了他的名：被点到的人要先说话，说话前总要往主持人那边靠半步 */
+  if(n.calledOn===ag.id)s+=0.10;
+  var th=(BAL.meetStanceTh!==undefined?BAL.meetStanceTh:0.16);
+  var st=s>=th?"support":(s<=-th?"oppose":"swing");
+  return {st:st,s:s,lv:stanceLevelOfScore(s)};
+}
+
+/* ---------- ② 十四步流程 ----------
+   从召集到回告，散会不等于办结。会上每一动都把步骤往前推一格，
+   屏幕上写第几步、叫什么，玩家才知道自己走到哪了。 */
+var MEET_STEPS=[
+  {k:"call",n:"召集"},{k:"notice",n:"通知"},{k:"seat",n:"到会"},{k:"quorum",n:"核数"},
+  {k:"agenda",n:"议事"},{k:"brief",n:"吹风"},{k:"lobby",n:"沟通"},{k:"speak",n:"发言"},
+  {k:"vote",n:"表决"},{k:"count",n:"唱票"},{k:"decide",n:"定案"},{k:"doc",n:"纪要"},
+  {k:"exec",n:"交办"},{k:"report",n:"回告"}
+];
+function meetStepIndex(ms){
+  if(!ms)return 0;
+  if(ms.phase==="result")return 10;
+  if(ms.phase==="done")return 12;
+  if(ms.idx>0)return 7;
+  return 4;
+}
+function meetStepLine(ms){
+  var i=meetStepIndex(ms);
+  return "第 "+i+"/"+MEET_STEPS.length+" 步 · "+MEET_STEPS[i].n;
+}
+
+/* ---------- ③ 会上动作按位子开闸 ----------
+   主持的人能点名、能休会；只是与会的人只能把自己的保留意见记下来。
+   门槛写清"差在哪"，不给一个点了没反应的灰按钮。 */
+function meetIsChair(ms){
+  if(!ms)return false;
+  return !ms.hostId;
+}
+function meetActAvail(k){
+  var ms=G.meetState;if(!ms)return {ok:false,why:"不在会上"};
+  if(k==="call"){
+    if(ms.phase!=="agenda")return {ok:false,why:"这一题已经表过态了"};
+    if(!meetIsChair(ms))return {ok:false,why:"这张桌子不由你主持"};
+    if(ms.calledThis)return {ok:false,why:"本题已点过名"};
+    return {ok:true};
+  }
+  if(k==="dissent"){
+    if(ms.phase!=="agenda")return {ok:false,why:"表决之后再记，不进纪要"};
+    if(ms.dissent)return {ok:false,why:"这场已经记下过一条"};
+    return {ok:true};
+  }
+  if(k==="recess"){
+    if(!meetIsChair(ms)&&!(typeof isChiefRank==="function"&&isChiefRank()))
+      return {ok:false,why:"休会要主持会议或坐到一把手的位子上"};
+    if(ms.phase!=="agenda")return {ok:false,why:"这一题已经收尾"};
+    return {ok:true};
+  }
+  return {ok:false,why:"没有这一手"};
+}
+function meetStepAct(k){
+  var ms=G.meetState;if(!ms)return;
+  var av=meetActAvail(k);
+  if(!av.ok){toast(av.why);return;}
+  var ag=ms.agendas[ms.idx];
+  if(k==="call"){
+    /* 点一位还拿不定主意的人先发言 —— 已经站死的人点他也是白点 */
+    var pick=null;
+    ms.attendees.forEach(function(id){
+      if(pick)return;
+      var n=findNpc(id);if(!n||id===ms.hostId)return;
+      var sd=stanceDetail(n,ag,ag.options[0]);
+      if(sd.st==="swing")pick=n;
+    });
+    if(!pick){toast("桌上没有还拿不定主意的人，点名也是白点");return;}
+    pick.calledOn=ag.id;ms.calledThis=1;ms.lastAct="call";
+    pushLog(ms.name+"·点名请"+pick.name+"先发言");
+    toast("你点了"+pick.name+"的名，请他把看法先摆出来");
+    save();render();return;
+  }
+  if(k==="dissent"){
+    ms.dissent={idx:ms.idx,aid:ag.id,t:ag.t};
+    ms.lastAct="dissent";
+    pushLog(ms.name+"·你在「"+ag.t.slice(0,14)+"」上记下了保留意见");
+    toast("保留意见已记下，会写进会议纪要");
+    save();render();return;
+  }
+  if(k==="recess"){
+    ms.lastAct="recess";
+    /* 没议的题按下处理：按下的账也入台账，躲过去不等于过去了 */
+    for(var i=ms.idx+1;i<ms.agendas.length;i++){
+      try{agendaLedgerDefer(ms,ms.agendas[i]);}catch(e){}
+    }
+    ms.history.push(meetHistoryItem(ms));
+    ms.phase="done";
+    pushLog(ms.name+"·你宣布休会，余下 "+(ms.agendas.length-ms.idx-1)+" 项按下另议","warn");
+    toast("已宣布休会，未议事项按下另议");
+    save();render();return;
+  }
+}
+function meetActsHtml(){
+  var ms=G.meetState;if(!ms||ms.phase!=="agenda")return "";
+  var rows=[["call","点名叫一位先发言"],["dissent","记下保留意见"],["recess","宣布休会"]];
+  return '<div class="sec-t">会上动议 <span class="pill">按位子开闸 · 灰的是差在哪</span></div>'
+    +'<div class="ibtn-row" style="margin-bottom:12px">'+rows.map(function(q){
+      var av=meetActAvail(q[0]);
+      return '<button class="ibtn" '+(av.ok?'onclick="meetStepAct(\''+q[0]+'\')"':'disabled')+'>'
+        +esc(q[1])+(av.ok?"":"（"+esc(av.why)+"）")+'</button>';
+    }).join("")+'</div>';
+}
+
+/* ---------- ④ 决议单：定下来的事要有纸有号 ---------- */
+var MEET_EXEC_DEPT={budget:"财政统筹",debt:"财政统筹",project:"发展改革",policy:"政策研究",
+  livelihood:"民政保障",safety:"应急管理",economy:"经济运行",eco:"生态环境",
+  environment:"生态环境",discipline:"纪律检查",reform:"体制改革",cadre:"组织人事",
+  audit:"审计监督"};
+function meetExecNo(){
+  G.execSeq=fin(G.execSeq,0)+1;
+  return "〔"+absYear()+"〕议决字第 "+G.execSeq+" 号";
+}
+function meetExecOnVote(ms,ag,optIdx,pass){
+  var v=ms.lastVote;if(!v)return null;
+  if(!meetDecides(ms))return null;
+  var lg=null;var L=G.agendaLedger||[];
+  for(var i=L.length-1;i>=0&&i>=L.length-3;i--){if(L[i].aid===ag.id){lg=L[i];break;}}
+  if(!lg)return null;                       /* 不入台账的会（列席、非经手）也不出决议单 */
+  var o=ag.options[optIdx]||{},fx=v.fx||{};
+  var topic=ag.topic||"policy";
+  var dept=MEET_EXEC_DEPT[topic]||"综合协调";
+  var spend=0;
+  if(pass&&fin(fx.finance,0)<0&&["budget","debt","project"].indexOf(topic)>=0){
+    var led=(typeof selfJurisLedger==="function")?selfJurisLedger():null;
+    var revenue=(led&&led.revenue)||0;
+    if(revenue>0){
+      spend=Math.round(-fin(fx.finance,0)*revenue*0.01);
+      try{HX.economy.addBudgetSpend(G.juris,ROLES[G.rank].tier,spend);}catch(eSp){spend=0;}
+    }
+  }
+  var order={id:"mx"+ledgerNow()+"_"+(G.execSeq+1),no:meetExecNo(),lg:lg.id,aid:ag.id,
+    t:ag.t,ot:o.t||"",topic:topic,dept:dept,due:ledgerNow()+4,spend:spend,pass:!!pass,
+    y:G.year,mo:G.month,mkey:ms.key,mt:ms.name,
+    signer:ms.hostId?((findNpc(ms.hostId)||{}).name||""):ROLES[G.rank].title,
+    status:pass?"open":"void"};
+  lg.no=order.no;lg.dept=dept;lg.dueExec=order.due;lg.spend=spend;
+  if(ms.dissent)lg.dissent=1;
+  G.execOrders=(G.execOrders||[]).concat([order]);
+  if(G.execOrders.length>30)G.execOrders=G.execOrders.slice(G.execOrders.length-30);
+  v.exec=order;
+  if(window.HX&&HX.story&&HX.story.pushChron){
+    try{HX.story.pushChron("meet","政事","会上定了："+ag.t,
+      order.no+"。"+(pass?"表决通过，交"+dept+"承办，限四个月内回告。":"议题未通过，方案搁下。")
+      +(spend?("本级为此列支 "+spend+" 元，年末账上见。"):""),{tags:["会议"]});}catch(eCh){}
+  }
+  return order;
+}
+function meetExecTick(){
+  if(!G)return;
+  var now=(typeof ledgerNow==="function")?ledgerNow():fin(G.year,1)*12+fin(G.month,1);
+  (G.execOrders||[]).forEach(function(o){
+    if(o.status!=="open")return;
+    if(o.due<=now){
+      o.status="late";
+      pushLog("交办逾期 · "+o.dept+"：「"+String(o.t||"").slice(0,16)+"」到期未回","warn");
+    }
+  });
+}
+function meetExecStatusWord(o){
+  if(o.status==="void")return "未通过";
+  var lg=(typeof ledgerFind==="function")?ledgerFind(o.lg):null;
+  if(lg&&lg.stage>=1)return "已回告";
+  if(o.status==="late")return "逾期未回";
+  return "在办";
+}
+function meetExecDueText(o){
+  var y=Math.floor((o.due-1)/12)+1,m=(o.due-1)%12+1;
+  return (absYear()+y-1)+"年"+m+"月";
+}
+function meetExecDocHtml(order){
+  if(!order)return "";
+  return '<div class="result exec-doc" style="margin-top:12px">'
+    +'<div class="rt ok" style="font-size:15px">决议单</div>'
+    +'<div class="scene-text" style="font-size:12.5px">'
+    +'<b>'+esc(order.no)+'</b><br>'
+    +'议题：'+esc(order.t)+'<br>'
+    +'表决：'+(order.pass?"通过，方案定案":"未通过，方案搁下")+'<br>'
+    +(order.pass?('承办：'+esc(order.dept)+'　期限：'+esc(meetExecDueText(order))+'<br>'
+      +(order.spend?('列支：'+order.spend+' 元（年末账上见）<br>'):"")):'')
+    +'签发：'+esc(order.signer||"")+'</div></div>';
+}
+function meetOrdersCardHtml(){
+  var list=(G.execOrders||[]).slice(-4).reverse();
+  if(!list.length)return "";
+  var rows=list.map(function(o){
+    var w=meetExecStatusWord(o);
+    var col=w==="已回告"?"var(--pine)":(w==="在办"?"var(--ink)":"var(--seal)");
+    return '<div class="log-item"><span class="when">'+esc(o.no)+'</span>'
+      +'<span class="what">'+esc(o.t)+'　<span class="tagline">'+esc(o.dept)+' · 限'+esc(meetExecDueText(o))
+      +' · </span><b style="color:'+col+'">'+esc(w)+'</b></span></div>';
+  }).join("");
+  return '<div class="card" style="margin-top:14px"><div class="card-h">上一场会的交办单</div>'
+    +'<div class="card-b"><div class="stat-help" style="margin-bottom:8px">决议散会不是办结：承办的口到期要回告，逾期记在账上。</div>'
+    +rows+'</div></div>';
+}
 </script>
 <script id="hx-modules-end"></script>
 </body>
