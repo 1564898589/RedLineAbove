@@ -125,11 +125,15 @@ export default async function (page) {
     var txt=lis.map(function(x){return x.textContent;});
     var hasBorn=txt.some(function(t){return t.indexOf("出生")>=0;});
     var ages=txt.filter(function(t){return /\\d+ 岁/.test(t);}).length;
-    return {hasTl:!!tl,lis:lis.length,hasBorn:hasBorn,ages:ages,sample:txt.slice(0,4),
+    var seq=txt.map(function(t){var m=t.match(/^(\\d+) 岁/);return m?+m[1]:(t.indexOf("出生")>=0?0:-1);}).filter(function(a){return a>=0;});
+    var ordered=true;
+    for(var i=1;i<seq.length;i++)if(seq[i]<seq[i-1]){ordered=false;break;}
+    return {hasTl:!!tl,lis:lis.length,hasBorn:hasBorn,ages:ages,ordered:ordered,seq:seq,
+      sample:txt.slice(0,4),
       sw:document.documentElement.scrollWidth,iw:window.innerWidth};
   })()`);
-  ok("UI 身份卡履历表从出生写起：出生一行、多岁行若干，桌面无横向溢出",
-    u.hasTl && u.lis >= 6 && u.hasBorn && u.ages >= 4 && u.sw <= u.iw + 1, u);
+  ok("UI 身份卡履历表从出生写起：出生一行、多岁行若干、与考入/毕业/报到按年龄归并成序，桌面无横向溢出",
+    u.hasTl && u.lis >= 6 && u.hasBorn && u.ages >= 4 && u.ordered && u.sw <= u.iw + 1, u);
 
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(320);

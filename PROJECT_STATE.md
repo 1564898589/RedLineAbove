@@ -18,18 +18,18 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.8。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.92.9。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.8「序」（回忆录开篇的入仕之前一页，念档案上现成的早年履历）
+## 当前批次：0.92.9「排回岁数上」（身份卡履历的早年行与考入/毕业/报到按年龄归并）
 
-- `story/memoir.js`：`screenHtml` 在九章前接 `preludeHtml()` —— `G.bg` 在档时读 `pcYearRows()`，渲染 `<section class="v9-pre">`（序 · 入仕之前：出生一行带生年、幼年与上学逐年行原样列出），旧档无出身背景不写序；`.v9-chapter` 计数仍为九，v9story/v9reading 断言不变；不入档、不抽随机数。
-- 回归：`probe-pcearly` 10/10（新增：回忆录序块在、出生打头、早年行 ≥8、九章计数仍为 9）；`probe-v9reading`、`probe-v9loop`、`probe-uiflow`、`probe-v9qa` 13/13、`audit-v9copy` ALL OK；语法 63 块 0 错。v9story/v9supp 会写并行会话的根目录跟截图，未跑，其九章计数断言由 probe-pcearly 覆盖。
+- `index.html`：`bgSummaryHtml(inGame=true)` 把 `pcYearRows()` 与 `bgTimeline` 归并改为 `pre.concat(tl).sort(按 y 升序)` —— 早年行写到 21 岁时，「考入/毕业/报到」原本整体排在了后面；现按年龄回落，同龄时早年行在前；入局预览（inGame=false）路径未动。
+- 回归：`probe-pcearly` 10/10（UI 项新增：履历表的岁数序列非递减、出生行打头）；`probe-uiflow`、`audit-v9copy` ALL OK；语法 63 块 0 错。
 
 ## 前几批
 
-- 0.92.7「上学那些年」玩家早年履历从十二岁一路写到毕业（12 岁到毕业前逐年一句取自求学池、13/16 岁两行锚点；`probe-pcearly` 9/9 等全绿）。
+- 0.92.8「序」回忆录九章前加「入仕之前」（读 `pcYearRows()`，旧档无出身背景不写序，九章计数不变；`probe-pcearly` 10/10；顺带修正 v9loop 记忆计数口径）。
 
 - 0.92.4「谈话补一句」谈话记录里谈话人散会时脱稿的那一句按本人语域（`TALK_ASIDE` 36 句，`probe-talkvoice` 9/9 等全绿）。
 - 0.92.3「生年档案」一般 NPC 的出生/求学/首任一次落定（`n.bio`，详档与时间线同读一份，`probe-npcbio` 8/8 等全绿）。
