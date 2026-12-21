@@ -28,7 +28,7 @@
 - 数据：`G.world.famStat={v:1,y,wed,birth,divorce,widow,kids,far:{wed,birth,dead,carry},last:{pop,single,married,young,byAge}}`；成家与添丁双向写入 `G.story.kin` 双侧（按 nid 镜像、不共享数组），同步 `HX.famTree` 配偶/父母/子女/姻亲；名册配偶退出相看池（`marriedOnce/marriedTo`）。
 - API：`ensure/migrate/yearTick/onDeath/marry/divorce/bear/isNear/single/singles/rosterSingle/rosterKin/stat`；年度闸门接在 `livingTickYear`，去世钩子接在 `npcDie`，读档迁移接在 `migrateSaveData`。
 - 兼容：风闻新增婚讯/添丁/离异/丧偶；生活事件沿用十三类里的 `family`（标签仍分写成家/添丁/丧偶/离异）；家口亲属边不写 bondLog，且 bondLog 满额时先挤旁人旧账、保留与玩家有关的留痕。
-- 探针：`probe-v15npcmar` 21/21。回归：v15romance 19/19、v15tree 9/9、v17audit 13/13、v17events 8/8、v16rel 15/15、v16life 8/8、v17memory 12/12、v17life 11/11、npclife ALL OK、migrate 6/6（其余见下方最近一次完整回归）。语法 56 块 0 错。
+- 探针：`probe-v15npcmar` 21/21（15 年 15 桩婚、8 对真人 7 桩名册婚、添丁镜像、丧偶 8／离异 1、远场成家 23／生育 73／故去 4、8 年 15ms）。回归：v15romance 19/19、v15tree 9/9、v17audit 13/13、v17events 8/8、v16rel 15/15、v16life 8/8、v17memory 12/12、v17life 11/11、npclife ALL OK、migrate 6/6、clickgate 8/8、uichain 5/5、v9reading 8/8、v9dossier 6/6；LR_FAST 21/22（仍是既有 0.74 顶层可达缺口，未新增失败）。语法 56 块 0 错。
 
 ## 前几批
 
