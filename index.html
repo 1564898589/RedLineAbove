@@ -47171,11 +47171,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.2";
-var GAME_BUILD="2026-12-22.05";
+var GAME_VERSION="0.92.3";
+var GAME_BUILD="2026-12-22.06";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.3",date:"2026-12-22",
+   lead:"一个人是从哪儿来的、哪所学校出来的，档案上现在写得清了：出生、求学、头一年上班这几笔一次落定，翻年不再重写。",
+   groups:[
+    {kind:"new",items:[
+      "人物时间线里多了出生与求学两笔：哪一年在哪儿出生，哪所学校读满、哪一年毕业。"
+    ]},
+    {kind:"tune",items:[
+      "人物详档的「上学」一行写明学校名称、学段与就读年份，不再是笼统一句。"
+    ]}
+   ]},
   {v:"0.92.2",date:"2026-12-22",
    lead:"上门走动，听见的不再是同一套客气话：村里人留你吃饭，县里人跟你算账，部门口的人把条规摆上桌，班子领导谈盘子，厂里的人谈交情，老熟人翻旧账。",
    groups:[
@@ -52367,6 +52377,17 @@ function npcLifeRows(n){
     if(!e||!e.t)return;
     rows.push({y:absYearOf(e.y),k:"生平",t:e.t,pid:""});
   });
+  /* 出生与求学（0.92.3）：生年档案落定后不再变，时间线从头看得见 */
+  try{
+    if(window.HX&&HX.npcLife&&typeof HX.npcLife.bioOf==="function"){
+      var bio=HX.npcLife.bioOf(n,G);
+      if(bio&&bio.b)rows.push({y:bio.b,k:"出生",t:"在"+(n.home||n.place||"乡里")+"出生",pid:""});
+      if(bio&&bio.sch&&bio.sch.length){
+        var se=bio.sch[bio.sch.length-1];
+        rows.push({y:se.y1,k:"求学",t:se.n+" · "+se.k+"读满，按期毕业",pid:""});
+      }
+    }
+  }catch(e){}
   if((n.status==="retire"||n.alive===false)&&n.note){
     rows.push({y:absYearOf(n.deadYear||G.year),k:(n.alive===false?"故去":"退休"),t:n.note,pid:""});
   }
@@ -103127,7 +103148,7 @@ var HX_GD = (function () {
   "use strict";
   var HX = root.HX = root.HX || {};
   var CODE = { born: "生", school: "学", work: "工", post: "任", sick: "病", probe: "查", retire: "退", dead: "逝", gone: "去" };
-  var LIFE_V = 3, CAP = 40;
+  var LIFE_V = 4, CAP = 40;
 
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
   function absYear(G) { return ((G && G.startYear) || 2000) + (((G && G.year) || 1) - 1); }
@@ -103175,6 +103196,71 @@ var HX_GD = (function () {
     if (age >= 47) return Math.min(l, 6);
     if (age >= 37) return Math.min(l, head ? 4 : 3);
     return Math.min(l, head ? 2 : 1);
+  }
+
+  /* ---------- 生年档案（0.92.3）----------
+     出生、求学、首任三笔在第一次建履历时落定（出生年 + 逐段校名与起止年 + 参加工作的年份），
+     此后写进人物档案（n.bio），详档和人生时间线都读这一份，不再每次渲染重新推一遍。
+     推法只用 id 哈希与本人既有字段（出生地/学历/年龄），不抽世界随机数、不改数值字段；
+     开局前就是成年人的人，这几笔是补记 —— 从出生地与学历照实推，写进档后就固定不动。 */
+  var BIO_V = 1;
+  var SCHOOL_KIND = {
+    primary: ["中心小学", "完小", "村小学"],
+    junior: ["县第三中学", "县第一中学", "乡中学"],
+    senior: ["县第一中学", "地区一中", "县第二中学"],
+    vocational: ["地区师范学校", "县卫生学校", "地区财贸学校"],
+    college: ["省师范学院", "省财经学院", "省农业学院"],
+    two_year: ["地区师范专科学校", "省商业专科学校", "地区教育学院"],
+    grad: ["省社会科学院研究生部", "部属高校研究生院", "省党校研究生班"]
+  };
+  function homeShort(n) {
+    var s = String((n && (n.home || n.place)) || "").replace(/^原籍/, "");
+    return s || "乡里";
+  }
+  function schoolChain(n, b) {
+    var yrs = schoolYears(n.edu), out = [], h = h32(String((n && (n.id || n.name)) || "npc") + "|sch");
+    var hs = homeShort(n);
+    var push = function (k, from, to, nmPool) {
+      if (to <= from) return;
+      var nm = nmPool[(h + out.length * 7) % nmPool.length];
+      if (!/^县|^地区|^省|^部属/.test(nm)) nm = hs + nm;
+      out.push({ k: k, n: nm, y0: from, y1: to });
+    };
+    push("小学", b + 6, b + 12, SCHOOL_KIND.primary);
+    push("初中", b + 12, b + 15, SCHOOL_KIND.junior);
+    var edu = String(n.edu);
+    if (yrs <= 19) push(/中专/.test(edu) ? "中专" : "高中", b + 15, b + yrs, /中专/.test(edu) ? SCHOOL_KIND.vocational : SCHOOL_KIND.senior);
+    else {
+      push("高中", b + 15, b + 18, SCHOOL_KIND.senior);
+      if (yrs <= 22) {
+        var coll = /专科|大专/.test(edu);
+        push(coll ? "大专" : "大学", b + 18, b + yrs, coll ? SCHOOL_KIND.two_year : SCHOOL_KIND.college);
+      } else {
+        push("大学", b + 18, b + 22, SCHOOL_KIND.college);
+        push("研究生", b + 22, b + yrs, SCHOOL_KIND.grad);
+      }
+    }
+    return out;
+  }
+  function bioOf(n, G) {
+    if (!n) return null;
+    G = G || curG();
+    var now = absYear(G), age = Math.max(16, Math.round(+n.age || 45));
+    /* 归档后照旧用；本人年龄若被别的系统改过（重设人选、重新起底），按新年龄重推一遍 */
+    if (n.bio && n.bio.v === BIO_V && n.bio.b && Math.abs((now - n.bio.b) - age) <= 1) return n.bio;
+    var b = now - age, sch = schoolChain(n, b);
+    /* 求学段不超过当下：年轻人刚出校门那几年，毕业年跟着当下收住 */
+    while (sch.length && sch[sch.length - 1].y1 > now - 1) {
+      var last = sch[sch.length - 1];
+      last.y1 = Math.max(last.y0, now - 1);
+      if (last.y1 <= last.y0) sch.pop(); else break;
+    }
+    var grad = sch.length ? sch[sch.length - 1].y1 : b + schoolYears(n.edu);
+    var hv = h32(String(n.id || n.name || "npc") + "|life2");
+    var work = grad + (hv % 3);
+    if (work > now - 17) work = Math.max(grad, now - 17);
+    n.bio = { v: BIO_V, b: b, sch: sch, grad: grad, first: { y: work } };
+    return n.bio;
   }
 
   /* ---------- 履历段：每一条任职带单位、地点、部门、职务、层级与去留原因 ----------
@@ -103322,7 +103408,15 @@ var HX_GD = (function () {
     var duty = dutyFor(t, lv, h, avoidDuty, unit);
     var result = LIFE_RESULT[h % LIFE_RESULT.length];
     var reason = { 任: "到任", 晋: "按序提任", 转: "轮岗交流", 降: "改任", 兼: "兼任", 挂: "挂职" }[nature] || "";
-    if (code === "school") { duty = "在校读书，学的这一门留在档案里"; result = "按期毕业"; reason = "毕业分配"; }
+    if (code === "school") {
+      /* 上学这一段也落到具体学校：校名与学段取自生年档案，起止年不动（任期跨度仍按后续节点对齐） */
+      var schE = null, bio0 = bioOf(n), sch0 = (bio0 && bio0.sch) || [];
+      for (var si = 0; si < sch0.length; si++) if (sch0[si].y1 === y) { schE = sch0[si]; break; }
+      if (!schE && sch0.length) schE = sch0[sch0.length - 1];
+      if (schE) { unit = schE.n; duty = "在校读书，" + schE.k + "读满，按期毕业"; }
+      else duty = "在校读书，学的这一门留在档案里";
+      result = "按期毕业"; reason = "毕业分配";
+    }
     return {
       y0: y, y1: y, m0: 1 + (h % 12),
       unit: unit, dept: deptOf(n), place: (n && n.place) || "",
@@ -103422,18 +103516,16 @@ var HX_GD = (function () {
   function buildLife(n, G) {
     var now = absYear(G), sy = (G && G.startYear) || 2000;
     var age = Math.max(16, Math.round(+n.age || 45));
-    var birth = now - age;
+    var bio = bioOf(n, G);
+    var birth = bio.b;
     var old = (n.life && n.life.s) ? n.life.s : null;
     n.life = { v: LIFE_V, b: birth, s: [], w: 0, y0: 0 };
     try { n.homeK = n.homeK || placeKOf(n); } catch (eHK) {}
     pushStage(n, birth, "born", (n.home || n.place || "乡里"));
-    var eduEnd = birth + schoolYears(n.edu);
-    if (eduEnd > now - 1) eduEnd = now - 1;
-    pushStage(n, eduEnd, "school", (n.edu || "求学"));
+    pushStage(n, bio.grad, "school", (n.edu || "求学"));
 
     var hv = h32(String(n.id || n.name || "npc") + "|life2");
-    var work = eduEnd + (hv % 3);
-    if (work > now - 17) work = Math.max(eduEnd, now - 17);
+    var work = bio.first.y;
     var lad = ladderFor(n);
     var cap = seniorCap(n, age);
     var senior = /总书记|主席|总理|委员长|议长|省长|省委书记|市长|市委书记|部长|主任|局长|厅长/.test(String(n.title || ""));
@@ -103591,8 +103683,12 @@ var HX_GD = (function () {
         if (d) {
           var seg = [];
           if (st[1] === "school") {
+            /* 上学这一段写清哪所学校、读到哪一年：校名与学段起见年档案 */
+            if (d.unit) seg.push(d.unit);
             if (d.duty) seg.push(d.duty);
-            if (d.y1 != null && d.y1 > d.y0) seg.push("至" + d.y1 + "年");
+            var bio1 = bioOf(n), sch1 = (bio1 && bio1.sch) || [], se1 = null;
+            for (var b1 = 0; b1 < sch1.length; b1++) if (sch1[b1].y1 === st[0]) { se1 = sch1[b1]; break; }
+            if (se1) seg.push(se1.y0 + "—" + se1.y1 + "年");
           } else {
             /* 同一单位连着几段不再逐行重复写一遍，换了地方才重新落名 */
             if (d.unit && d.unit !== lastUnit) seg.push(d.unit);
@@ -103661,7 +103757,7 @@ var HX_GD = (function () {
   var API = {
     v: LIFE_V, ensure: ensure, syncAll: syncAll, stages: stages, summary: summary, ageOf: ageOf,
     dossierHtml: dossierHtml, pushStage: pushStage, install: install, deadYear: deadYear,
-    validate: validate, lightFix: lightFix, detailOf: detailOf, mkDetail: mkDetail,
+    validate: validate, lightFix: lightFix, detailOf: detailOf, mkDetail: mkDetail, bioOf: bioOf,
     selfTest: function (G) {
       G = G || curG();
       var npcs = (G && G.world && G.world.npcs) || [];

@@ -114,8 +114,8 @@ export default async function (page) {
     return {v:again.v,rows:rows,withD:withD,flag:flag,plain:JSON.stringify(raw).indexOf("function")<0,
       size:JSON.stringify(again).length,src:d0?P.detailOf(n,d0).src:null};
   })()`);
-  ok("旧 v2 履历读进来自动重建为 v3，细节补齐且随存档仍是纯 JSON",
-    e.v === 3 && e.rows > 0 && e.withD === e.rows && e.flag >= 1 && e.plain === true && e.size < 1200, e);
+  ok("旧 v2 履历读进来自动重建为 v4，细节补齐且随存档仍是纯 JSON",
+    e.v === 4 && e.rows > 0 && e.withD === e.rows && e.flag >= 1 && e.plain === true && e.size < 1200, e);
 
   /* F. 传记卡上多一行细节；原有路径行数不变 */
   const f = await page.eval(`(function(){
