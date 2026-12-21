@@ -45,7 +45,9 @@ export default async function (page) {
   await page.eval("pickTrait('topscorer')");
   await new Promise(r => setTimeout(r, 200));
   const trCards = await page.eval("document.querySelectorAll('.tr-card').length");
-  rec("特质牌数为随机 5 项＋不填", trCards === 6, String(trCards));
+  /* 牌面只摆这一起点下对得上的那几格，加一张「不填」：划掉的组合不占牌位 */
+  const trExpect = await page.eval("(function(){return PC_TRAITS.filter(function(t){return !bgTraitBlocked(_originPick,t.key);}).length+1;})()");
+  rec("特质牌数为可选项全摆＋不填", trCards === trExpect, String(trCards) + "/" + trExpect);
   await page.shot("_dev/shots/ident-traits.png");
 
   // 4) 故旧先容：举报热值真的从开局挂上

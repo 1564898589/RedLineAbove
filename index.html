@@ -6720,12 +6720,14 @@ var ORIGIN_TRAIT_BLOCK={
   "county|floodrescue":"在县机关写材料的那几年你没上过堤。这一栏要的是真下过水，档案里得有出处。",
   "student|floodrescue":"报到那年你二十三，档案里最厚的是成绩单。下水救人那一回还没发生过，填不进年份。",
   "connected|floodrescue":"手续办得再顺也变不出年份：报到之前你没下过堤，立功登记表上没有日期可填。",
-  "student|lateedu":"选调只认应届的全日制第一学历。这一栏写的是工作后才补的文凭，资格审查先过不去。"
+  "student|lateedu":"选调只认应届的全日制第一学历。这一栏写的是工作后才补的文凭，资格审查先过不去。",
+  "connected|topscorer":"照规矩，招录考到第一名，转正手续不该卡在谁的一句话上。你档案里那三年写的是另一个人替你开的口，两页纸放不到一起。",
+  "veteran|topscorer":"你那十一年是从部队和乡里一年一年熬出来的，档案里没有招录榜这一页。第一名要挂在榜上，这一栏跟你对不上。"
 };
 var ORIGIN_TRAIT_READ={
   /* 贰 × 叁 —— 两条一起点定时才有的那一句。
-     十格起点配七格出身，共七十对。对不上的五对由 ORIGIN_TRAIT_BLOCK 划掉，
-     其余六十五对各有一句并读。
+     十格起点配七格出身，共七十对。对不上的七对由 ORIGIN_TRAIT_BLOCK 划掉，
+     其余六十三对各有一句并读。
      写之前先想清楚两件事：这两段履历摆在同一张纸上，别人会把它读成哪一件事；
      以及报到那天先被问的是哪一栏。说不出新东西的就别硬凑，删掉。
      ★ 出身里不许写年头（见上面第 4 条规矩）：这一表的台词只能靠起点那一侧的年限，
@@ -6733,10 +6735,8 @@ var ORIGIN_TRAIT_READ={
   "connected|compound":"替你开口的是家里人。这一条不用猜：家属院里那批孩子一块长大，谁家的电话在谁手上，彼此心里都有数。",
   "connected|humble":"家里那一栏写不出职务，那开口的人就不是家里人。是老师、是乡邻、是当年你替他办成的那一件事——这份情从报到第一天起就记在账上。",
   "connected|ordinary":"几代都是普通人，家里没有那层关系。肯替你开口的那位不是亲属，欠的也就不是亲情那一种账。",
-  "connected|topscorer":"两张纸都在档案里：一张写着你排第几，一张写着谁替你开过口。别人把这两件事记成一件，你解释哪一件，都像是承认了另一件。",
   "connected|lateedu":"文凭是后来补的，替你先容的那一位却是早就开口的。两行写在同一张纸上，不用谁点破，自然有人把它们连起来读。",
   "student|humble":"第一代考出去的那一个，回来时档案上写着“重点培养”。县里有人说这是祖坟冒烟，只有你知道那是几年的早出晚归。",
-  "veteran|topscorer":"十几年前你也是第一名进来的。后来那十来年没人再提这一栏；再提，是在考察材料上。",
   "tech|lateedu":"规程、台账、检测数据你比谁都熟，可第一学历那一栏短一截——业务上没人驳得过你，会场上就难说。",
   "township|lateedu":"镇上一半同志的文凭都是后来念的。你这一点不显眼，也就没人专门拿它说事。",
   /* 名校这一格与六条起点并起来读：它改的不是岗位，是别人翻你档案时先看见哪一行 */
@@ -6831,8 +6831,6 @@ var ORIGIN_TRAIT_COMBO={
      不是多说一句就有意思的那种。一律一给一收，给的不比收的多。 */
   "student|topscorer":{stats:{trust:2,popularity:-2},
     note:"招录名单上的名次直接进了培养名单 · 乡里认定你是照着路线来的，不是分到这儿的"},
-  "connected|topscorer":{stats:{trust:2,peers:-2},
-    note:"报到那天就有人替你排好了队 · 同屋那位考了三回的人，把名次和备注当成一件事"},
   "student|compound":{stats:{trust:2,peers:-2},
     note:"有些话当面就跟你讲，不绕 · 同批选调生里，你的名字先被念出来"},
   "township|compound":{stats:{popularity:2,trust:-2},
@@ -36426,7 +36424,74 @@ var MEET_SPEECH={
     "，既然分歧这么大，那就先放一放，放到有把握为止。",
     "，不通过。这样的方案摆上桌，是我这个主持人的不是。"]
 };
-function meetSpeech(id,st,tone,seed,used){
+/* 会上接的那句数据：每一条的数字都从本级账本或本地态势里现取，
+   不编、不估。议题没有对应的数（或这个层级还没有账）就返回空，
+   宁可不接这句，也不在会上说一个查无出处的数。 */
+var MEET_DATA={
+  budget:function(L){
+    var out=[];
+    if(L&&L.revenue!==undefined&&L.expenditure!==undefined){
+      var bal=(L.balance!==undefined)?L.balance:(L.revenue-L.expenditure);
+      out.push("账我核过：今年收入 "+fmtWan(L.revenue)+"，支出 "+fmtWan(L.expenditure)+"，"
+        +(bal>=0?"结余 "+fmtWan(bal):"短口 "+fmtWan(-bal))+"。这笔钱从哪一栏出，会上得说清楚。");
+    }
+    if(L&&L.budget)out.push("全年盘子就 "+fmtWan(L.budget)+"，这一项要上，别处的数就得往下压。");
+    return out;
+  },
+  debt:function(L){
+    var out=[];
+    if(L&&L.debt!==undefined)out.push("债务余额 "+fmtWan(L.debt)+"，这个数再往上走一步，审计跟约谈就该来了。");
+    if(L&&L.taxIncome)out.push("今年企业所得税才收 "+fmtWan(L.taxIncome)+"，拿这个数去扛债务，扛不了几轮。");
+    return out;
+  },
+  project:function(L){
+    var out=[];
+    if(L&&L.investment)out.push("去年全社会投资 "+fmtWan(L.investment)+"，这一项落下，往后几年的盘子都得给它让路。");
+    if(L&&(L.founded!==undefined||L.closed!==undefined))
+      out.push("今年新设 "+(L.founded||0)+" 家、破产 "+(L.closed||0)+" 家，这里的家底经不起再空转。");
+    return out;
+  },
+  livelihood:function(){
+    var V=localDimsNow();
+    return V?["民生福祉那一栏 "+V.livelihood+" 分，先把这个数抬起来，再谈别的。"]:[];
+  },
+  eco:function(){
+    var V=localDimsNow();
+    return V?["生态环境那一栏 "+V.environment+" 分，督察组来了两回，这个数还没见抬头。"]:[];
+  },
+  safety:function(){
+    var V=localDimsNow();
+    return V?["平安建设那一栏 "+V.safety+" 分，底下的隐患台账还没销完，这个字不好签。"]:[];
+  },
+  reform:function(){
+    var V=localDimsNow();
+    return V?["经济实力那一栏 "+V.economy+" 分，改得动改不动，先看这个数。"]:[];
+  },
+  cadre:function(){
+    var out=[],p=G&&G.stats?Math.round(G.stats.trust||0):null;
+    if(p!==null)out.push("上级信任这一栏 "+p+" 分。这个名单报上去，先过的是这一关。");
+    return out;
+  },
+  discipline:function(){
+    var out=[],p=G&&G.stats?Math.round(G.stats.integrity||0):null;
+    if(p!==null)out.push("廉洁这一栏 "+p+" 分，风声正紧，这种时候多一事不如少一事。");
+    return out;
+  },
+  policy:function(){
+    var out=[],p=G&&G.stats?Math.round(G.stats.popularity||0):null;
+    if(p!==null)out.push("民意支持这一栏 "+p+" 分。政策端出去，街上认不认，全看它。");
+    return out;
+  }
+};
+function localDimsNow(){
+  if(!G||!G.local)return null;
+  var L=G.local,ok=false,out={};
+  ["economy","livelihood","environment","safety"].forEach(function(k){
+    if(typeof L[k]==="number"&&isFinite(L[k])){out[k]=Math.round(L[k]);ok=true;}
+  });
+  return ok?out:null;
+}
+function meetSpeech(id,st,tone,seed,used,ag){
   if(!findNpc(id))return "";
   var pool=MEET_SPEECH[st];if(!pool)return "";
   var r=new RNG(seed+strHash(id)+st.length*31+Math.round((tone||0)*97));
@@ -36442,6 +36507,17 @@ function meetSpeech(id,st,tone,seed,used){
   /* 同一次表决里两个人念出一模一样的话，会场就成了复读机。
      台词按人掷骰，撞车本来就有可能，撞上就再掷一次。 */
   for(var i=0;i<3&&used&&used.indexOf(base)>=0;i++)base=one();
+  /* 议题对得上账本，就再让一两个人把数念出来。
+     数和上面那句立场之间的先后不固定：赞成的人可以拿数催，反对的人可以拿数拦。 */
+  if(ag&&MEET_DATA[ag.topic]){
+    var ds=[];
+    try{ds=MEET_DATA[ag.topic](selfJurisLedger())||[];}catch(e){}
+    if(ds.length&&r.chance(0.55)){
+      var extra=ds[Math.floor(r.next()*ds.length)%ds.length];
+      if(used&&used.indexOf(extra)>=0)extra="";
+      if(extra){base=base+extra;if(used)used.push(extra);}
+    }
+  }
   if(used)used.push(base);
   /* 这一句落在"逐人表态"的卡片里，卡片顶上已经写着他的名字和职务，
      上面那行又是主持人转对你说的话 —— 每张卡再以"小车，"起头，
@@ -46314,11 +46390,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.74.0";
-var GAME_BUILD="2026-12-21.1";
+var GAME_VERSION="0.75.0";
+var GAME_BUILD="2026-12-21.2";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.75.0",date:"2026-12-21",name:"会上把账念清楚",
+   lead:"会上表态不再只是态度。碰上预算、债务、招商这类题，有人会把自己核过的账念出来；没有账可念的时候，谁也不编数。",
+   groups:[
+    {kind:"new",items:[
+      "会上有人把本级收支结余、债务余额、本地民生与生态分数、个人几栏说进自己的表态里，数都取自地方账本和当前局面。",
+      "同一场会里同一句数据只说一次，有人先说过了就整句不再重复；本级没有账本时，这类话一句也不出。"
+    ]},
+    {kind:"fix",items:[
+      "「故旧先容」与「老乡镇」两路来路不再能选「统考第一」，报到页会写明这两页档案对不上在哪。"
+    ]}
+   ]},
   {v:"0.74.0",date:"2026-12-21",name:"企业兴衰",
    lead:"经营遇困的企业可能恢复，也可能停业清算。地方的岗位和税收随之变化，招商台账能查到关停记录。",
    groups:[{kind:"new",items:["招商台账可查看近期清算记录，落地企业清算时，在办项目会注明退出原因。"]},
@@ -51659,7 +51746,7 @@ function meetingHtml(){
       var lbl=stLbl[st],c=stCol[st];
       var lvw=(typeof d.lv==="number"&&MEET_STANCE_LEVELS[d.lv])?MEET_STANCE_LEVELS[d.lv]:"";
       /* 表决不只是一个勾：每人留一句他会上说的话 */
-      var q=(st==="absent"||st==="recuse")?"":meetSpeech(d.id,d.st,(ag.options[v.optIdx]||{}).tone||0,ms.seed*7+ms.idx*131,said);
+      var q=(st==="absent"||st==="recuse")?"":meetSpeech(d.id,d.st,(ag.options[v.optIdx]||{}).tone||0,ms.seed*7+ms.idx*131,said,ag);
       /* 结果页这一行原先只有名字、职务和一个勾：票跟着派系这一季的动作变了，
          回到这一屏却看不出谁是哪一路的，等于把会场上那排派系标签弄丢了。 */
       var fc=n?(typeof factionOf==="function"?factionOf(n):null):null;
