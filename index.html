@@ -6491,6 +6491,27 @@ function bgTimeline(p,o){
     {y:age,t:"报到："+(o.initialJob||(o.name||"一级科员"))}
   ];
 }
+/* 玩家自己的早年（0.92.6）：身份卡那张履历从出生写起。
+   出生地取本局世界观里的县名（没有就退到乡镇、原籍）；小时候的句子与 NPC 共用
+   同一套年代池（只取幼年那一类），按「pc|种子|原籍」与事件年份定句，不落档。 */
+function pcYearRows(){
+  if(!G||!G.bg||!G.bg.edu)return [];
+  var b=absYear()-fin(G.age,30);
+  if(!isFinite(b))return [];
+  var home=((typeof WORLD!=="undefined"&&WORLD&&(WORLD.town||WORLD.county))||"原籍");
+  var out=[{y:0,t:home}];
+  try{
+    if(window.HX&&HX.npcLife&&HX.npcLife.childPatches){
+      HX.npcLife.childPatches("pc|"+(G.seed||1)+"|"+(G.home||""),b,4,11,45,G.bg.urban==="rural"?"c":"u")
+        .forEach(function(x){out.push({y:x.age,t:x.t});});
+    }
+  }catch(e){}
+  var ed=bgItem("edu",G.bg.edu)||{};
+  out.push({y:13,t:"在县里读中学，功课紧了起来"});
+  /* 中专的人考入那一年履历本上已有，不在这儿重复记一遍 */
+  if(ed.k!=="zhongzhuan")out.push({y:16,t:"读高中，一个月才回一趟家"});
+  return out;
+}
 function bgResolve(p,originKey,originObj){
   var q=bgPickClean(p), o=originObj||originMech(originKey)||ORIGINS[0], e=bgEffects(q);
   var ed=bgItem("edu",q.edu), mj=bgItem("major",q.major);
@@ -6681,6 +6702,8 @@ function bgSummaryHtml(inGame){
   var eff=p?bgEffects(p):null;
   var age=p?bgAgeOf(p,o):o.age;
   var tl=p?bgTimeline(p,o):[];
+  /* 身份卡从出生写起（0.92.6）：入局预览仍只列入学到报到那几笔 */
+  if(inGame&&b){var pre=pcYearRows();if(pre.length)tl=pre.concat(tl);}
   var tags=bgTagText(true&&inGame);
   var rows=[];
   if(p){
@@ -6689,7 +6712,7 @@ function bgSummaryHtml(inGame){
       rows.push('<span><em>'+esc(d[1])+'</em>'+esc(it.n)+'</span>');
     });
   }
-  var tlH=tl.map(function(x){return '<li><b>'+x.y+' 岁</b>'+esc(x.t)+'</li>';}).join("");
+  var tlH=tl.map(function(x){return '<li><b>'+(x.y>0?x.y+' 岁':'出生')+'</b>'+esc(x.t)+'</li>';}).join("");
   var gr=(inGame&&b&&b.growth)?'<div class="bg-grow">学习积累 '+((b.growth.study||0))+' 次 · 工作积累 '+((b.growth.work||0))+' 次 · 补齐短板 '+((b.growth.milestone||0))+' 次</div>':"";
   return '<div class="v9-bg-sum">'
     +'<div class="bg-tags">'+(rows.join("")||'<span>旧档未记录出身背景</span>')+'</div>'
@@ -47172,11 +47195,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.5";
-var GAME_BUILD="2026-12-22.08";
+var GAME_VERSION="0.92.6";
+var GAME_BUILD="2026-12-22.09";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.6",date:"2026-12-22",
+   lead:"你自己的档案也从小时候写起了：出生在哪、几岁上的学、哪年家里分了地，翻干部身份卡就能看见。",
+   groups:[
+    {kind:"new",items:[
+      "干部身份卡的履历表补上了你自己的早年：出生一行打头，往后一年一句，接上原有的求学与任职。"
+    ]},
+    {kind:"tune",items:[
+      "早年的话按你的生年挑年代：乡下长大的说的是分地杀猪，城里长大的说的是筒子楼和副食本。"
+    ]}
+   ]},
   {v:"0.92.5",date:"2026-12-22",
    lead:"翻开一个人的档案，早年那几页不再只剩一行出生、一行毕业：一年一句，写的都是他小时候和上学的日子。",
    groups:[
@@ -103313,6 +103346,12 @@ var HX_GD = (function () {
         "煤油灯下大人开会，孩子在桌角睡着。",
         "逃荒的人从村口过，母亲把半碗粥端了出去。",
         "会数到一百那天，父亲难得露了个笑。"],
+      u: ["筒子楼一层楼共用一个水龙头，接水要排队。",
+        "副食本压在抽屉里，买什么都要划一道。",
+        "院里孩子滚铁环、拍洋画，天黑才被喊回家。",
+        "厂里的大喇叭每天响三遍，报完时间报天气。",
+        "过年凭票买两斤带鱼，炸出来格外香。",
+        "在单位办的全托幼儿园入托，晚饭常在园里吃。"],
       s: ["学堂安在祠堂里，先生嗓门大，戒尺也大。",
         "课本靠借，一块石板写字，写完擦、擦了写。",
         "头一回考试，名次贴在山墙上，不敢去看。",
@@ -103327,6 +103366,12 @@ var HX_GD = (function () {
         "父亲的名字写在队部墙上，他路过总要多看两眼。",
         "煤油按月发，天一黑就被赶上床。",
         "进城看见楼房那天，回来讲了一个冬天。"],
+      u: ["学校停过一阵课，跟着家里在厂区大院里转。",
+        "宣传队排节目，被挑去敲过一阵小鼓。",
+        "粮店门口排长队，回来还得帮着择菜。",
+        "家里换了蜂窝煤，搬煤球的活儿落到孩子头上。",
+        "露天电影一放两部，搬着板凳早早占位。",
+        "大人去了干校，一年见不上几面。"],
       s: ["学校离村八里，一天两趟，脚上全是泥。",
         "上课前先读报，读完再翻课本。",
         "课本不齐，两个人看一本，边抄边学。",
@@ -103341,6 +103386,12 @@ var HX_GD = (function () {
         "粮票攒在手绢里，跟着大人去粮站。",
         "家里添了弟妹，床板加宽了一块。",
         "过年杀猪，肉按票分，手里那方块记了很多年。"],
+      u: ["家里头一回买了黑白电视，晚饭端到屏幕前吃。",
+        "冰棍三分钱一根，零钱全进了小卖部。",
+        "筒子楼里分了单独一间，终于是自己的屋子。",
+        "挤公共汽车上学，书包都背不直。",
+        "子弟校交给地方办，老师换了一拨。",
+        "副食店柜台上摆出了散装汽水。"],
       s: ["考上初中那天，父亲把家里的鸡蛋全卖了。",
         "晚自习点蜡烛，四个人合用一盏。",
         "班主任罚抄错题十遍，抄到半夜。",
@@ -103355,6 +103406,12 @@ var HX_GD = (function () {
         "村口小卖部进了冰棍，奶油味的卖得最快。",
         "邮电所里打电话，说话先报自己的名字。",
         "家里砌了新屋，旧墙皮掉下来，孩子们在底下捡弹珠。"],
+      u: ["家里装了座机，号码写在小本上挂在电话机旁。",
+        "录像厅翻来覆去就那几部片子，看过好几遍。",
+        "单位最后一次分房，赶上了个尾巴。",
+        "借来的影碟一个院子轮着看，看坏过一张。",
+        "转学到县一小，离家远了，开始自己骑车上学。",
+        "副食店改成了自选商店，玻璃柜全拆了。"],
       s: ["小学升初中要考试，考完那几天夜里翻来覆去。",
         "书包换成了双肩的，走路都挺起胸来。",
         "班上来了一位年轻的英语老师，全班跟着磁带念。",
@@ -103369,6 +103426,12 @@ var HX_GD = (function () {
         "村小并进了镇里，走读要多花半个钟头。",
         "过年的烟花是家里买的，大人说一年就这一回。",
         "跟母亲去父亲打工的地方，坐了两天两夜的火车。"],
+      u: ["电脑课排在周五下午，练打字练得手酸。",
+        "家里搬进新小区，电梯验收前先爬了阵楼梯。",
+        "校服大两号，袖口卷了一道又一道。",
+        "随身的播放器里存了几十首歌，上学路上一路听。",
+        "放了学先去校门口买一串炸串，再回家写作业。",
+        "商品房小区空地小，踢球得去体育场。"],
       s: ["雾霾天停过一次课，课本上的字反而记得更清。",
         "英语从三年级开课，家里咬牙买了复读机。",
         "课间攒卡片，被班主任收走过一回。",
@@ -103383,6 +103446,12 @@ var HX_GD = (function () {
         "停课那阵子，在家用平板上网课。",
         "县里组织夏令营，头一回去了市里的博物馆。",
         "生日那天，爷爷捉了只土鸡，说会念书的孩子该吃。"],
+      u: ["小区门口开了便利店，零钱换成了刷手机。",
+        "平板上的网课表排到了周末，自由时间少了一截。",
+        "地铁修到了近郊，进城一趟快了一个钟头。",
+        "新学校有了塑胶跑道，体育课不再绕马路跑。",
+        "家长群里每天报作业，签到从来不敢落下。",
+        "生日那天家里订了蛋糕，外卖送到楼下。"],
       s: ["小学就开英语课，课本配着点读机。",
         "月考排进前十，老师在群里点了名。",
         "课间操换了新动作，全校练了一个星期。",
@@ -103391,6 +103460,23 @@ var HX_GD = (function () {
         "暑假去父亲打工的城市，坐了一回地铁。"]
     }
   };
+  function childPatches(id, b, age0, age1, fill, kind) {
+    var rows = [], used = {}, kk = (kind === "u") ? "u" : "c";
+    fill = (typeof fill === "number") ? fill : 45;
+    for (var a = age0; a <= age1; a++) {
+      var y = b + a, hv = h32(String(id) + "|cy" + y);
+      if ((hv % 100) >= fill) continue;
+      var band = bandOf(y), g = CHILD_EV[band.k] || {}, arr = g[kk];
+      if (!arr || !arr.length) arr = g.c;
+      if (!arr || !arr.length) continue;
+      var idx = (hv >>> 9) % arr.length, hit = band.k + kk + "|" + idx;
+      /* 同一个人一张表里不重样：撞了已用过的句子就顺延，仍只由 id 和年份定 */
+      for (var t = 0; used[hit] && t < arr.length; t++) { idx = (idx + 1) % arr.length; hit = band.k + "|" + idx; }
+      used[hit] = 1;
+      rows.push({ age: a, y: y, t: arr[idx] });
+    }
+    return rows;
+  }
   function bandOf(y) {
     for (var i = 0; i < CHILD_BANDS.length; i++) if (y <= CHILD_BANDS[i].to) return CHILD_BANDS[i];
     return CHILD_BANDS[CHILD_BANDS.length - 1];
@@ -103910,7 +103996,7 @@ var HX_GD = (function () {
     v: LIFE_V, ensure: ensure, syncAll: syncAll, stages: stages, summary: summary, ageOf: ageOf,
     dossierHtml: dossierHtml, pushStage: pushStage, install: install, deadYear: deadYear,
     validate: validate, lightFix: lightFix, detailOf: detailOf, mkDetail: mkDetail, bioOf: bioOf,
-    childRows: childRows,
+    childRows: childRows, childPatches: childPatches,
     _childPools: function () { return { bands: CHILD_BANDS, pool: CHILD_EV }; },
     selfTest: function (G) {
       G = G || curG();

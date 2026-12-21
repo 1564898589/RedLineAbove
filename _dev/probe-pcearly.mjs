@@ -1,0 +1,143 @@
+// 玩家自己的早年（0.92.6）：身份卡的履历从出生写起，小时候一句按年代池、不落档
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8780/index.html";
+
+export default async function (page) {
+  const out = [];
+  const ok = (n, c, x) => out.push((c ? "OK   " : "FAIL ") + n + (x !== undefined ? " · " + JSON.stringify(x) : ""));
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const BGQ = `{urban:"rural",econ:"basic",res:"kin",env:"plain",edu:"bachelor",major:"human"}`;
+  await page.goto(BASE);
+  await page.eval("localStorage.clear()");
+  await page.goto(BASE);
+  await page.waitFor("document.querySelector('.start')");
+  await page.eval(`(function(){window.confirm=function(){return true;};startGame('county',515007,'P06',null,null,null,${BGQ});return true;})()`);
+  await page.waitFor("G && G.world && G.world.npcs.length");
+  await sleep(400);
+
+  /* A. 早年行：出生在最前，幼年落在四到十一岁，十三岁读中学，行数够一张表 */
+  const a = await page.eval(`(function(){
+    var rows=pcYearRows();
+    var bad=[];
+    if(!rows.length)return {miss:true};
+    if(rows[0].y!==0)bad.push(["first",rows[0]]);
+    var home=(WORLD&&(WORLD.town||WORLD.county))||"";
+    if(!home||rows[0].t!==home)bad.push(["home",rows[0].t,home]);
+    var kid=rows.filter(function(r){return r.y>=4&&r.y<=11;});
+    if(kid.length<1)bad.push(["kid0"]);
+    kid.forEach(function(r){if(!r.t||r.t.length<8)bad.push(["kidtxt",r.y]);});
+    var seen={};
+    kid.forEach(function(r){if(seen[r.t])bad.push(["kiddup",r.y]);seen[r.t]=1;});
+    var seenAll={};
+    rows.forEach(function(r){if(r.y>0&&seenAll[r.t])bad.push(["dup",r.y]);seenAll[r.t]=1;});
+    var mid=rows.filter(function(r){return r.y===13;});
+    var hi=rows.filter(function(r){return r.y===16;});
+    if(!mid.length||!hi.length)bad.push(["mid",mid.length,hi.length]);
+    var last=-1,order=true;
+    rows.forEach(function(r){if(r.y<=last)order=false;last=r.y;});
+    if(!order)bad.push(["order"]);
+    return {n:rows.length,kid:kid.length,rows:rows.slice(0,4),bad:bad.slice(0,6),badN:bad.length};
+  })()`);
+  ok("PEARLY 早年行：出生在最前、四到十一岁的幼年句、十三岁读中学、十六岁上高中，按年递增且同一张表不重样",
+    !a.miss && a.badN === 0 && a.n >= 5 && a.kid >= 1, a);
+
+  /* B. 句子取自事件年份所在年代的幼年池，出生年按当前岁数倒推；农村背景取乡野池 */
+  const b = await page.eval(`(function(){
+    var rows=pcYearRows(), b0=absYear()-fin(G.age,30);
+    var cp=HX.npcLife._childPools(), bad=[], kk=(G.bg&&G.bg.urban==="rural")?"c":"u";
+    rows.forEach(function(r){
+      if(r.y<4||r.y>11)return;
+      var y=b0+r.y, band=null;
+      cp.bands.forEach(function(x){if(y>=x.from&&y<=x.to)band=x;});
+      if(!band){bad.push(["band",r.y]);return;}
+      if((cp.pool[band.k][kk]||[]).indexOf(r.t)<0)bad.push(["pool",r.y,band.k,kk]);
+    });
+    return {b0:b0,kk:kk,kidBad:bad.slice(0,6),badN:bad.length};
+  })()`);
+  ok("PEARLY 幼年句与事件年份的年代带对得上，农村背景取乡野池", b.badN === 0, b);
+
+  /* C. 复现：同一局两次取句相同；换种子换一套；县城长大取城镇池，与农村背景措辞不同 */
+  const c = await page.eval(`(function(){
+    var r1=JSON.stringify(pcYearRows()), r2=JSON.stringify(pcYearRows());
+    var first=pcYearRows().map(function(x){return x.t;}).join("|");
+    startGame('county',9001,'P06',null,null,null,${BGQ});
+    var second=pcYearRows().map(function(x){return x.t;}).join("|");
+    var ruralKid=pcYearRows().filter(function(x){return x.y>=4&&x.y<=11;}).map(function(x){return x.t;});
+    var CITYQ=${BGQ.replace('urban:"rural"','urban:"city"')};
+    startGame('county',515007,'P06',null,null,null,CITYQ);
+    var cp=HX.npcLife._childPools(), b0=absYear()-fin(G.age,30), bad=[];
+    var cityKid=pcYearRows().filter(function(x){return x.y>=4&&x.y<=11;});
+    cityKid.forEach(function(r){
+      var y=b0+r.y, band=null;
+      cp.bands.forEach(function(x){if(y>=x.from&&y<=x.to)band=x;});
+      if(!band||(cp.pool[band.k].u||[]).indexOf(r.t)<0)bad.push([r.y]);
+    });
+    return {same:r1===r2,diff:first!==second,plain:r1.indexOf("function")<0,
+      cityN:cityKid.length,cityBad:bad.slice(0,5),
+      rural:RURALSAMPLE(ruralKid),city:RURALSAMPLE(cityKid.map(function(x){return x.t;}))};
+    function RURALSAMPLE(a){return a.slice(0,2);}
+  })()`);
+  ok("PEARLY 同一局逐字复现，换种子换了一套小时候的事；县城长大取城镇池不取乡野池",
+    c.same && c.diff && c.plain && c.cityN >= 1 && c.cityBad.length === 0, c);
+
+  /* D. 不落档：前后两次存档逐字相同，出生地/句子不进档 */
+  const d = await page.eval(`(function(){
+    var key=slotKey(curSlot());
+    save();
+    var s1=localStorage.getItem(key);
+    var rows=pcYearRows();
+    var texts=rows.filter(function(r){return r.y>0&&r.y<12;}).map(function(r){return r.t;}).slice(0,3);
+    G.screen=null;render();
+    save();
+    var s2=localStorage.getItem(key);
+    var leaked=texts.filter(function(t){return (s2||"").indexOf(t)>=0;});
+    var bgKeys=Object.keys(G.bg||{}).sort().join(",");
+    return {same:s1===s2,leaked:leaked,bgKeys:bgKeys};
+  })()`);
+  ok("PEARLY 早年不落档：两次存档逐字相同，句子不入档，出身背景键集不变",
+    d.same && d.leaked.length === 0 && d.bgKeys.indexOf("edu") >= 0, d);
+
+  /* E. 身份卡真实渲染：履历表里出现「出生」与多岁行，桌面不横向溢出 */
+  const u = await page.eval(`(function(){
+    G.screen=null;render();
+    var det=document.querySelector('.id-fold');
+    if(det)det.open=true;
+    var tl=document.querySelector('.v9-bg-sum .bg-tl');
+    var lis=tl?[].slice.call(tl.querySelectorAll('li')):[];
+    var txt=lis.map(function(x){return x.textContent;});
+    var hasBorn=txt.some(function(t){return t.indexOf("出生")>=0;});
+    var ages=txt.filter(function(t){return /\\d+ 岁/.test(t);}).length;
+    return {hasTl:!!tl,lis:lis.length,hasBorn:hasBorn,ages:ages,sample:txt.slice(0,4),
+      sw:document.documentElement.scrollWidth,iw:window.innerWidth};
+  })()`);
+  ok("UI 身份卡履历表从出生写起：出生一行、多岁行若干，桌面无横向溢出",
+    u.hasTl && u.lis >= 6 && u.hasBorn && u.ages >= 4 && u.sw <= u.iw + 1, u);
+
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await sleep(320);
+  const m = await page.eval(`(function(){
+    var det=document.querySelector('.id-fold');
+    if(det)det.open=true;
+    return {tl:!!document.querySelector('.v9-bg-sum .bg-tl'),
+      sw:document.documentElement.scrollWidth,iw:window.innerWidth};
+  })()`);
+  ok("UI390 窄屏履历表仍在且不横向溢出", m.tl && m.sw <= m.iw + 1, m);
+  await page.send("Emulation.clearDeviceMetricsOverride");
+
+  /* F. 老档（没有出身背景）不硬造：早年为空，身份卡照旧写「旧档未记录」 */
+  const f = await page.eval(`(function(){
+    var keep=G.bg,bg=null;
+    try{
+      G.bg=null;
+      var rows=pcYearRows();
+      var h=bgSummaryHtml(true);
+      return {n:rows.length,old:h.indexOf("旧档未记录出身背景")>=0};
+    }finally{G.bg=keep;}
+  })()`);
+  ok("PEARLY 旧档不给早年硬造：没有出身背景就不出早年行，卡片照写旧档未记录", f.n === 0 && f.old, f);
+
+  const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
+  ok("no console/runtime errors", errs.length === 0, errs.slice(0, 3));
+  const bad = out.filter((x) => x.startsWith("FAIL"));
+  console.log(out.join("\n"));
+  console.log(bad.length ? "SUMMARY FAIL " + bad.length + "/" + out.length : "SUMMARY " + out.length + "/" + out.length + " OK");
+}

@@ -18,17 +18,19 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.5。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.92.6。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.5「小时候」（一般 NPC 幼年与求学逐年的事，按年代池现取不落档）
+## 当前批次：0.92.6「你小时候」（玩家自己在干部身份卡里的早年履历，按城乡分池）
 
-- `story/npc_life.js`：新增 `CHILD_BANDS`（六带：…1965 / 1966–77 / 1978–92 / 1993–2005 / 2006–13 / 2014…）与 `CHILD_EV`（每带幼年/求学各 6 句，共 72 句）；`childRows(n,G)` 从出生后两年到毕业前逐年按 `h32(id+|cy+年)` 取句（幼年填 75%、求学填 70%，同年至多一条），只用 id 哈希、不抽随机数；导出 `childRows` / `_childPools`。
-- 时间线：`npcLifeRows` 在出生/求学两行之后追加逐年行（k=幼年/求学，文字不带「读满」，与毕业行可区分）；不写 `n.bio`、不进存档 —— `probe-npchild` 验证前后两次存档逐字相同。
-- 回归：`probe-npchild` 10/10（新；池子六带齐全零重复、年代词分带、年段与学段对、同人克隆重建逐字同、百人组合全不重、时间线一一对应、存档零增重、桌面与 390 实渲染）；`probe-npcbio` 8/8、`probe-v17life` 11 项、`probe-v16life` 8/8、`probe-v9dossier` 6 项、`probe-npclife` ALL OK、`probe-uiflow` ALL OK、`probe-v9qa` 13/13、`audit-v9copy` ALL OK；语法 58 块 0 错。
+- `story/npc_life.js`：`CHILD_EV` 每带新增 `u` 池（城镇幼年 6 句，六带共 36 句，全池 108 句零重复）；新增 `childPatches(id,b,age0,age1,fill,kind)`（第 6 参 `"u"` 取城镇池、缺省乡野池，同一次取句内已用过的句子顺延去重，仍只用 id 哈希与年份定句）。
+- `index.html`：`pcYearRows()`（`G.bg` 在档时）以 `pc|seed|home` 为 id、按生年倒推出生年，4–11 岁逐年取句（农村背景取乡野池、乡镇/县城/城市取城镇池，填 45%），出生一行（地名 `WORLD.town||WORLD.county`）+ 13 岁中学 + 16 岁高中（中专不重复记考入）；`bgSummaryHtml(inGame=true)` 在前面接上这批行，`y=0` 渲染为「出生」；入局预览与旧档（`G.bg` 为空）不变，零存档增重。
+- 回归：`probe-pcearly` 8/8（新；早年行序与年代池归属、城乡两池分别取句、同局逐字复现/换种子换句、两次存档逐字相同且句子不入档、身份卡实渲染出生一行与多岁行、390 不溢出、旧档不硬造）；`probe-npchild` 10/10（池子断言扩到 c/s/u 三池）、`probe-npcbio` 8/8、`probe-v17life` 11 项、`probe-v9qa` 13/13、`probe-uiflow` ALL OK、`audit-v9copy` ALL OK；语法 63 块 0 错（data-build 58 块不变）。
 
 ## 前几批
+
+- 0.92.5「小时候」一般 NPC 幼年与求学逐年的事按年代池现取、不落档（`CHILD_EV` 六带 × 幼年/求学 72 句，`probe-npchild` 10/10 等全绿）。
 
 - 0.92.4「谈话补一句」谈话记录里谈话人散会时脱稿的那一句按本人语域（`TALK_ASIDE` 36 句，`probe-talkvoice` 9/9 等全绿）。
 - 0.92.3「生年档案」一般 NPC 的出生/求学/首任一次落定（`n.bio`，详档与时间线同读一份，`probe-npcbio` 8/8 等全绿）。

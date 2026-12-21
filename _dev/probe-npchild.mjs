@@ -14,7 +14,7 @@ export default async function (page) {
   await page.waitFor("G && G.world && G.world.npcs.length");
   await sleep(400);
 
-  /* A. 池子：六个年代带齐全，每带幼年/求学各 ≥6 句，全池无一句重复 */
+  /* A. 池子：六个年代带齐全，每带幼年/求学/城镇幼年各 ≥6 句，全池无一句重复 */
   const a = await page.eval(`(function(){
     var P=HX.npcLife;
     if(!P.childRows||!P._childPools)return {miss:true};
@@ -23,7 +23,7 @@ export default async function (page) {
     bands.forEach(function(b){
       var g=cp.pool[b.k];
       if(!g){bad.push([b.k,"none"]);return;}
-      ["c","s"].forEach(function(ph){
+      ["c","s","u"].forEach(function(ph){
         var arr=g[ph]||[];
         if(arr.length<6)bad.push([b.k,ph,arr.length]);
         arr.forEach(function(t){
@@ -35,7 +35,7 @@ export default async function (page) {
     });
     return {bands:bands.length,lines:all.length,bad:bad.slice(0,8),badN:bad.length};
   })()`);
-  ok("CHILD 年代池齐全：六带 × 幼年/求学各 ≥6 句，全池零重复", !a.miss && a.badN === 0, a);
+  ok("CHILD 年代池齐全：六带 × 幼年/求学/城镇幼年各 ≥6 句，全池零重复", !a.miss && a.badN === 0, a);
 
   /* B. 年代词不错位：早期带不出现后来的物事，晚期带不出现票证年代的词 */
   const b = await page.eval(`(function(){
