@@ -97,7 +97,7 @@ export default async function (page) {
   await page.send("Emulation.clearDeviceMetricsOverride");
   await sleep(250);
 
-  /* 5) 人物档案：打开真实人物，一生履历/评价/往来记录三块在位 */
+  /* 5) 人物档案：打开真实人物，一生履历/评价/他记着的事三块在位 */
   await page.eval("(function(){closeScreen();return true;})()");
   await sleep(200);
   const pid = seed.npc ? seed.npc.id : "";
@@ -113,18 +113,18 @@ export default async function (page) {
     var m=document.querySelector('.modal.person-modal');
     var bg=m?m.querySelector('.v9-pm-sec .v9-pm-bg'):null;
     var life=m?m.querySelectorAll('.v9-life-list li'):[];
-    var dz=m?m.querySelector('.dz-mem'):null;
+    var dz=m?m.querySelector('.mem-list'):null;
     return {modal:!!m,bg:!!bg,life:life.length,dz:!!dz,
       hasLifeTitle:m?m.textContent.indexOf('一生履历')>=0:false,
-      hasMem:m?m.textContent.indexOf('往来记录')>=0:false};
+      hasMem:m?m.textContent.indexOf('他记着你的事')>=0:false};
   })()`);
-  chk("PERSON 人物档案：实渲染打开，一生履历、他对你的评价、往来记录三块在位",
+  chk("PERSON 人物档案：实渲染打开，一生履历、他对你的评价、他记着的事三块在位",
     !!per.id && pdoc.modal && pdoc.bg && pdoc.life >= 1 && pdoc.dz && pdoc.hasLifeTitle && pdoc.hasMem, pdoc);
 
-  /* 6) 档案排版：评价与往来记录宋体可读字号；履历行加宽行距 */
+  /* 6) 档案排版：评价宋体可读字号；旧事一行一件事由，宋体 12px */
   const ptype = await page.eval(`(function(){
     var m=document.querySelector('.modal.person-modal');
-    var bg=m.querySelector('.v9-pm-sec .v9-pm-bg'), dz=m.querySelector('.dz-mem'), li=m.querySelector('.v9-life-list li');
+    var bg=m.querySelector('.v9-pm-sec .v9-pm-bg'), dz=m.querySelector('.mem-t'), li=m.querySelector('.v9-life-list li');
     var a=bg?getComputedStyle(bg):null, d=dz?getComputedStyle(dz):null, l=li?getComputedStyle(li):null;
     return {bgFont:a&&a.fontSize,bgLh:a&&a.lineHeight,bgInd:a&&a.textIndent,bgAlign:a&&a.textAlign,bgFf:a&&a.fontFamily,
       dzFont:d&&d.fontSize,dzLh:d&&d.lineHeight,dzFf:d&&d.fontFamily,
@@ -134,9 +134,9 @@ export default async function (page) {
   const bf = parseFloat(ptype.bgFont) || 0, bl = parseFloat(ptype.bgLh) || 0, bi = parseFloat(ptype.bgInd) || 0;
   const df = parseFloat(ptype.dzFont) || 0, dl = parseFloat(ptype.dzLh) || 0;
   const lf = parseFloat(ptype.liFont) || 0, ll = parseFloat(ptype.liLh) || 0;
-  chk("PTYPE 档案正文：评价宋体 13.5px/行距1.9/缩进两字/两端对齐；往来记录 13px/1.9 宋体；履历 12.5px/1.7",
+  chk("PTYPE 档案正文：评价宋体 13.5px/行距1.9/缩进两字/两端对齐；旧事 12px 宋体；履历 12.5px/1.7",
     bf >= 13.4 && bf <= 13.7 && bl / bf >= 1.85 && bi >= bf * 1.9 && ptype.bgAlign === "justify" && /Songti|SimSun|serif/i.test(ptype.bgFf) &&
-    df >= 12.9 && df <= 13.2 && dl / df >= 1.85 && /Songti|SimSun|serif/i.test(ptype.dzFf) &&
+    df >= 11.9 && df <= 12.2 && dl / df >= 1.55 && /Songti|SimSun|serif/i.test(ptype.dzFf) &&
     lf >= 12.4 && ll / lf >= 1.65,
     { bg: { font: ptype.bgFont, ratio: +(bl / bf).toFixed(2), indent: ptype.bgInd, align: ptype.bgAlign, ff: ptype.bgFf },
       dz: { font: ptype.dzFont, ratio: +(dl / df).toFixed(2), ff: ptype.dzFf },

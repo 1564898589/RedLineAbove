@@ -383,6 +383,30 @@ details.fold[open] summary::after{content:"收起";}
 .mem-reunion{font-size:12px; color:var(--ink-2); line-height:1.7; margin-bottom:7px;
   padding:7px 10px; border-left:2px solid var(--gold); background:var(--gold-soft); border-radius:0 8px 8px 0;}
 .mem-faded{font-size:11px; color:var(--ink-3); margin-top:6px; line-height:1.6;}
+/* 人生时间线（V17 十一）：年代筛选在前，一行一年；点人名翻档案 */
+.lt-chips{display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;}
+.lt-chip{font-size:11px; color:var(--ink-2); border:1px solid var(--line); border-radius:20px;
+  padding:2px 9px; background:var(--paper-2); cursor:pointer; font-variant-numeric:tabular-nums;}
+.lt-chip:hover{border-color:var(--line-2); color:var(--navy);}
+.lt-chip.on{background:var(--navy); color:var(--paper); border-color:var(--navy);}
+.lt-row{display:flex; gap:9px; align-items:baseline; font-size:12px; color:var(--ink-2);
+  padding:3px 0; line-height:1.6;}
+.lt-y{flex:0 0 40px; color:var(--ink-3); font-variant-numeric:tabular-nums; font-size:11.5px;}
+.lt-k{flex:0 0 auto; font-size:11px; letter-spacing:1px; color:var(--navy);
+  border-bottom:1px solid var(--line-2); padding-bottom:1px;}
+.lt-t{flex:1; font-family:var(--serif); color:var(--ink);}
+.lt-jump{color:var(--seal); cursor:pointer; border-bottom:1px dashed var(--seal);}
+.lt-jump:hover{opacity:.75;}
+.lt-more{font-size:11px; color:var(--ink-3); margin-top:5px; line-height:1.6;}
+/* 关系怎么变的（V17 五）：一年一行，涨跌用色不喧哗 */
+.bd-row{display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 8px; font-size:12px;
+  color:var(--ink-2); line-height:1.6; padding:4px 9px; border-radius:8px; background:var(--paper-3); margin-bottom:4px;}
+.bd-y{flex:0 0 40px; color:var(--ink-3); font-variant-numeric:tabular-nums; font-size:11.5px;}
+.bd-t{flex:0 0 auto; color:var(--navy);}
+.bd-w{flex:0 0 auto; font-variant-numeric:tabular-nums; font-size:11.5px;}
+.bd-row.up .bd-w{color:var(--pine);}
+.bd-row.down .bd-w{color:var(--seal);}
+.bd-why{flex:1 0 100%; font-size:11px; color:var(--ink-3);}
 
 .on-meaning{margin-top:13px; border-top:1px dashed var(--line-2); padding-top:11px;
   font-family:var(--serif); font-size:13px; color:var(--navy); line-height:1.7;}
@@ -40273,6 +40297,18 @@ function addBond(a,b,type,w,src,pub,evt){
   if(pub===undefined)pub=(type==="kin"||type==="inlaw")?1:0.7;
   G.world.bonds.push({a:a,b:b,type:type,w:(w===undefined?0.6:w),src:src||"",since:G.year,ev:0,
     pub:clamp(+pub,0,1),evt:evt?1:0});
+  bondLog(a,b,type,0,(w===undefined?0.6:w),src||"结下的由头");
+}
+/* 关系变化留痕：一条边被事件扰动一次，就记一笔——哪一年、哪一类、
+   强度从多少到多少、由头是什么。全档只留最近 120 条；
+   人物卡上按人筛出来的那几行，就是「这层关系怎么变的」，不再只有一句"关系转近"。 */
+var BOND_LOG_KEEP=120;
+function bondLog(a,b,type,w0,w1,why){
+  if(!G||!G.world)return;
+  if(!G.world.bondLog)G.world.bondLog=[];
+  G.world.bondLog.push({y:G.year,a:a,b:b,type:type||"",
+    w0:Math.round((w0||0)*100),w1:Math.round((w1||0)*100),why:why||""});
+  if(G.world.bondLog.length>BOND_LOG_KEEP)G.world.bondLog.shift();
 }
 function otherOf(bond,id){return bond.a===id?bond.b:bond.a;}
 function bondsOf(id){return G.world.bonds.filter(function(x){return x.a===id||x.b===id;});}
@@ -40518,8 +40554,11 @@ function fadeBondsYear(out){
     if(!A||!B||!A.alive||!B.alive){keep.push(x);return;}
     if(A.villain||B.villain){keep.push(x);return;}
     if(bondReachOk(A,B,x.type)){keep.push(x);return;}
-    x.w=(x.w||0.5)-0.12;x.ev=(x.ev||0)+1;
+    var w0=x.w||0.5;
+    x.w=w0-0.12;x.ev=(x.ev||0)+1;
     if(x.w>=0.15){keep.push(x);return;}
+    /* 真的断了才留痕：一年一轮全档扫下来，不断的一概不记，日志才读得完 */
+    bondLog(A.id,B.id,x.type,w0,0,"各自挪了位子，多年不走动");
     if(out&&(knownOf(A.id)>=8||knownOf(B.id)>=8)){
       out.push({kind:"insider",depth:2,related:[A.id,B.id],
         text:A.name+"和"+B.name+"这些年少了往来——早年的"+(BOND_NAME[x.type]||"交情")+"，慢慢就淡了。"});
@@ -42907,6 +42946,7 @@ function openPerson(id){
   /* 记下"哪一个月头一回见到他"：人物卡上那句初次见面的话只在那个月里显示。
      够不着、又没有过往来的人，点开只是翻邸报名录，不能算见了面。 */
   if(personMetOk(n0)&&typeof markFirstMet==="function"){try{markFirstMet(n0);}catch(e){}}
+  if(G.personView!==id)G.personDecade=null;
   G.personView=id;G.sowPick=null;save();render();
 }
 function closePerson(){G.personView=null;G.sowPick=null;if(G._personBack){G.screen=G._personBack;G._personBack=null;}save();render();}
@@ -43825,8 +43865,10 @@ function weakenBond(a,b,amt){
   for(var i=0;i<G.world.bonds.length;i++){
     var x=G.world.bonds[i];
     if((x.a===a&&x.b===b)||(x.a===b&&x.b===a)){
-      x.w=clamp((x.w||0.5)-amt,0,1);x.ev=(x.ev||0)+1;
-      if(x.w<0.15){G.world.bonds.splice(i,1);return {type:x.type,broken:true};}
+      var w0=x.w||0.5;
+      x.w=clamp(w0-amt,0,1);x.ev=(x.ev||0)+1;
+      bondLog(a,b,x.type,w0,x.w,"这一层被事扰动，淡了一分");
+      if(x.w<0.15){G.world.bonds.splice(i,1);bondLog(a,b,x.type,x.w,0,"淡得只剩个名字，断了");return {type:x.type,broken:true};}
       return {type:x.type,broken:false,w:x.w};
     }
   }
@@ -43837,7 +43879,10 @@ function strengthenBond(a,b,amt){
   for(var i=0;i<G.world.bonds.length;i++){
     var x=G.world.bonds[i];
     if((x.a===a&&x.b===b)||(x.a===b&&x.b===a)){
-      x.w=clamp((x.w||0.5)+amt,0,1);x.ev=(x.ev||0)+1;return x;
+      var w0=x.w||0.5;
+      x.w=clamp(w0+amt,0,1);x.ev=(x.ev||0)+1;
+      bondLog(a,b,x.type,w0,x.w,"这一层被事扰动，硬了一分");
+      return x;
     }
   }
   return null;
@@ -44936,9 +44981,11 @@ function relShift(id,d,note,cls){
 function shiftPcBond(id,amt){
   var e=bondBetween(PC_ID,id);
   if(!e)return null;
-  e.w=clamp(fin(e.w,0.5)+amt,0,1);
+  var w0=fin(e.w,0.5);
+  e.w=clamp(w0+amt,0,1);
   e.ev=(e.ev||0)+1;
-  if(e.w<0.15){dropPlayerBond(id,e.type,"");return null;}
+  bondLog(PC_ID,id,e.type,w0,e.w,amt>=0?"这一层见涨":"这一层见淡");
+  if(e.w<0.15){dropPlayerBond(id,e.type,"");bondLog(PC_ID,id,e.type,e.w,0,"淡得只剩个名字，断了");return null;}
   return e;
 }
 /* 拉拢、表忠心这类动作当场结一条边。
@@ -46810,11 +46857,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.82.0";
-var GAME_BUILD="2026-12-21.11";
+var GAME_VERSION="0.83.0";
+var GAME_BUILD="2026-12-21.12";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.83.0",date:"2026-12-21",name:"来去有痕",
+   lead:"一个人换过几任、跟谁走过、哪一年和你结下什么事，如今排在同一条时间线上；关系也不是一张死网——它因事而涨落，变过就留下痕迹。",
+   groups:[
+    {kind:"new",items:[
+      "人物档案里多一条「人生时间线」：任职、与你有关的旧事、与旁人的关系、家事、最后的去向按年排在一处，可以按年代翻；行里的人名点一下就翻到他的档案。",
+      "关系多一栏「关系怎么变的」：哪一年这一层硬了、淡了，淡到断了也留一笔——写的是谁跟谁、从几分到几分。"
+    ]},
+    {kind:"fix",items:[
+      "人物档案原先一块记往来、一块记履历，同一件事两处各写一遍；现在合到一处，口径与人物卡一致。"
+    ]}
+   ]},
   {v:"0.82.0",date:"2026-12-21",name:"记得住",
    lead:"他不再是每回见面都像头一回认识：帮过他的、驳过他的、在哪个单位处过事，都记在他自己那本账上，重的记一辈子，轻的过年就淡。",
    groups:[
@@ -51734,27 +51792,6 @@ function relBar(label,v,color,min){
    +'<div class="rb-track"><div class="rb-fill '+color+'" style="width:'+clamp(pct,0,100)+'%"></div></div>'
    +'<span class="rb-v">'+Math.round(v)+'</span></div>';
 }
-/* 履历时间线：他每动一次，这里多一行。
-   只在"看得出名堂"的人身上展开 —— 路人只有一行初始职务，不必占地方。 */
-function npcTrackHtml(n){
-  var terms=(n.terms||[]).filter(function(t,i){return i===0||t.title!==n.terms[i-1].title;});
-  if(terms.length<2&&!n.fixed&&!n.villain&&!n.close)return "";
-  var rows=terms.map(function(t,i){
-    return '<div class="trk-row'+(i===terms.length-1?" last":"")+'">'
-      +'<span class="trk-y">'+(absYearOf(t.y==null?1:t.y))+'</span>'
-      +'<span class="trk-t">'+esc(t.title)+'</span></div>';
-  }).join("");
-  var cmp="";
-  if(sameCohort(n)){
-    var gap=npcGradeRank(n)-G.rank;
-    var txt=gap>0?("和你差不了几岁的人，现在比你高 "+gap+" 级。")
-      :(gap<0?("他和你差不了几岁，如今还在你后面 "+(-gap)+" 级。")
-              :"他和你差不了几岁，你们还站在同一级上。");
-    cmp='<div class="trk-cmp '+(gap>0?"ahead":(gap<0?"behind":"even"))+'">'+esc(txt)+'</div>';
-  }
-  return '<div class="pgrp"><div class="pgrp-t">履历 '+srcTag("pub")+'</div>'+cmp
-    +'<div class="trk-list">'+rows+'</div></div>';
-}
 /* 他记着你的事（MEM v2）：重的排前面，日常的只留一个数；
    隔了几年再见的，先把"隔了几年"和账上最重的那一笔写在头里 ——
    多年不见的人，第一句话不该跟昨天刚坐过一样。 */
@@ -51779,6 +51816,93 @@ function npcMemHtml(n){
     +(faded?'<div class="mem-faded">另有 '+faded+' 桩日常往来，年头久了，只在提起来的时候还剩下个影子。</div>':"")
     +'</div>';
 }
+/* 关系变化（V17 五）：这一条边哪一年因事淡了、硬了，断了也留痕—— */
+function npcBondHistHtml(n){
+  if(!n||!G||!G.world||!G.world.bondLog)return "";
+  var rows=G.world.bondLog.filter(function(x){return x.a===n.id||x.b===n.id;});
+  if(!rows.length)return "";
+  rows=rows.slice(-5).reverse();
+  var html=rows.map(function(x){
+    var oid=x.a===n.id?x.b:x.a,o=oid===PC_ID?"你":((findNpc(oid)||{}).name||"一位故人");
+    var dir=(x.w1>=x.w0)?"up":"down";
+    return '<div class="bd-row '+dir+'"><span class="bd-y">'+absYearOf(x.y)+'</span>'
+      +'<span class="bd-t">'+esc(o)+' · '+esc(BOND_NAME[x.type]||"关系")+'</span>'
+      +'<span class="bd-w">'+x.w0+'%→'+x.w1+'%</span>'
+      +'<span class="bd-why">'+esc(x.why||"")+'</span></div>';
+  }).join("");
+  return '<div class="pgrp"><div class="pgrp-t">关系怎么变的 '+srcTag("eye")+'</div>'+html+'</div>';
+}
+/* 人生时间线（V17 十一）：任职、家事、关系、与你的旧事、最终去向，按年排在一处。
+   可按年代筛；点人名直接翻到他的档案——中间那几页本来就是同一段历史。 */
+function npcLifeRows(n){
+  var rows=[];
+  (n.terms||[]).forEach(function(t){
+    if(!t)return;
+    rows.push({y:absYearOf(t.y==null?1:t.y),k:"任职",t:t.title||"",pid:""});
+  });
+  memTop(n,24).forEach(function(m){
+    rows.push({y:absYearOf(memNum(m.y0,memNum(m.y,1))),k:"旧事",t:m.text,pid:""});
+  });
+  bondsOf(n.id).forEach(function(b){
+    var o=otherOf(b,n.id),oo=(o===PC_ID)?null:findNpc(o);
+    rows.push({y:absYearOf(b.since||1),k:"关系",
+      t:(o===PC_ID?"与你的":(oo?oo.name:"族亲"))+(b.src?"："+b.src:""),pid:(oo?oo.id:"")});
+  });
+  if((n.status==="retire"||n.alive===false)&&n.note){
+    rows.push({y:absYearOf(n.deadYear||G.year),k:(n.alive===false?"故去":"退休"),t:n.note,pid:""});
+  }
+  try{
+    var okOpen=n.close||(typeof intelLevel==="function"&&intelLevel(n)>=2)||
+      (typeof knownOf==="function"&&knownOf(n.id)>=20);
+    if(okOpen&&typeof HX!=="undefined"&&HX.dossier&&HX.dossier.kinOf){
+      var kin=HX.dossier.kinOf(n,G);
+      (((kin||{}).children)||[]).forEach(function(c){
+        if(!c||!c.bornY)return;
+        rows.push({y:fin(c.bornY,0),k:"家事",t:(c.gender==="男"?"儿子":"女儿")+" "+c.name+" 出生",pid:""});
+      });
+    }
+  }catch(e){}
+  return rows;
+}
+function npcLifeTimelineHtml(n){
+  var rows=npcLifeRows(n);
+  /* 只有一两笔的路人不必占地方；身边几位、亲近的、挂得上号的多小都留着 */
+  var core=!!(G&&G.npc&&((G.npc.boss&&n.id===G.npc.boss.wid)||
+    (G.npc.disc&&n.id===G.npc.disc.wid)||(G.npc.rival&&n.id===G.npc.rival.wid)));
+  if(rows.length<3&&!core&&!n.close&&!n.fixed&&!n.villain)return "";
+  if(!rows.length)return "";
+  rows.sort(function(a,b){return (b.y-a.y)||(a.k<b.k?-1:1);});
+  var decs=[];
+  rows.forEach(function(r){var d=Math.floor(r.y/10)*10;if(decs.indexOf(d)<0)decs.push(d);});
+  decs.sort(function(a,b){return a-b;});
+  var cur=(G.personDecade==null)?null:G.personDecade;
+  if(cur!==null&&decs.indexOf(cur)<0)cur=null;
+  var show=rows.filter(function(r){return cur===null||Math.floor(r.y/10)*10===cur;});
+  var over=show.length>14;
+  show=show.slice(0,14);
+  var chips='<button class="lt-chip'+(cur===null?" on":"")+'" onclick="personDecade(null)">全部</button>'
+    +decs.map(function(d){
+      return '<button class="lt-chip'+(cur===d?" on":"")+'" onclick="personDecade('+d+')">'+d+'—'+(d+9)+'</button>';
+    }).join("");
+  var html=show.map(function(r){
+    var t=esc(r.t||"");
+    if(r.pid)t='<a class="lt-jump" onclick="openPerson(\''+r.pid+'\')">'+t+'</a>';
+    return '<div class="lt-row"><span class="lt-y">'+r.y+'</span>'
+      +'<span class="lt-k">'+esc(r.k)+'</span><span class="lt-t">'+t+'</span></div>';
+  }).join("");
+  var cmp="";
+  if(sameCohort(n)){
+    var gap=npcGradeRank(n)-G.rank;
+    var txt=gap>0?("和你差不了几岁的人，现在比你高 "+gap+" 级。")
+      :(gap<0?("他和你差不了几岁，如今还在你后面 "+(-gap)+" 级。"):"他和你差不了几岁，你们还站在同一级上。");
+    cmp='<div class="trk-cmp '+(gap>0?"ahead":(gap<0?"behind":"even"))+'">'+esc(txt)+'</div>';
+  }
+  return '<div class="pgrp"><div class="pgrp-t">人生时间线 '+srcTag("eye")+'</div>'+cmp
+    +'<div class="lt-chips">'+chips+'</div>'+html
+    +(over?'<div class="lt-more">这一段里还有更早的事，换一个年代再翻。</div>':"")
+    +'</div>';
+}
+function personDecade(d){if(!G)return;G.personDecade=d;save();render();}
 function personMenuHtml(){
   if(!G.personView)return "";
   var n=findNpc(G.personView);if(!n)return "";
@@ -51807,6 +51931,7 @@ function personMenuHtml(){
   /* 他记着你的事：重的在前，日常的只留数目（MEM v2 见 remember） */
   var mem=npcMemHtml(n);
   var bonds=npcBondsHtml(n);
+  var bondHist=npcBondHistHtml(n);
   /* 材料有主：他当年在场，你名下那一笔就在他抽屉里。
      这一格只列哪一年、哪一件事 —— 玩家要知道的是该防谁，
      不是系统里存了几条伏笔，也不是它哪天响。 */
@@ -51851,7 +51976,7 @@ function personMenuHtml(){
     +(typeof personFirstSayHtml==="function"?personFirstSayHtml(n):"")
     +(vq?('<div class="ph-voice"><div class="ph-voice-k">他这会儿的话</div>'
       +'<div class="ph-voice-q">“'+esc(vq)+'”</div></div>'):"")
-    +'<div class="person-acts">'+blocks+reachNote+npcTrackHtml(n)+npcIntelHtml(n)+bonds+mem+holdsHtml+schemeLaunchBlock(n)+'</div>'
+    +'<div class="person-acts">'+blocks+reachNote+npcLifeTimelineHtml(n)+npcIntelHtml(n)+bonds+bondHist+mem+holdsHtml+schemeLaunchBlock(n)+'</div>'
     +'<div class="person-close"><button class="btn ghost" onclick="closePerson()">先不接触</button></div>'
     +'</div></div>';
 }
@@ -83832,29 +83957,6 @@ function letterDocStep(delta){
   /* ============================================================
      三、履历时间线：terms（年份+职务）+ 与玩家相关的事件并轨
      ============================================================ */
-  function trackHtml(n) {
-    var terms = (n.terms || []).filter(function (t, i) {
-      return i === 0 || t.title !== n.terms[i - 1].title;
-    });
-    var rows = terms.map(function (t, i) {
-      var y = call(window.absYearOf, t.y == null ? 1 : t.y);
-      return '<div class="trk-row' + (i === terms.length - 1 ? " last" : "") + '">'
-        + '<span class="trk-y">' + esc(y) + '</span>'
-        + '<span class="trk-t">' + esc(t.title) + '</span></div>';
-    }).join("");
-    var cmp = "";
-    if (call(window.sameCohort, n)) {
-      var gap = call(window.npcGradeRank, n) - (window.G ? window.G.rank : 0);
-      var txt = gap > 0 ? ("和你差不了几岁的人，现在比你高 " + gap + " 级。")
-        : (gap < 0 ? ("他和你差不了几岁，如今还在你后面 " + (-gap) + " 级。")
-          : "他和你差不了几岁，你们还站在同一级上。");
-      cmp = '<div class="trk-cmp ' + (gap > 0 ? "ahead" : (gap < 0 ? "behind" : "even")) + '">' + esc(txt) + '</div>';
-    }
-    if (!rows) return "";
-    return '<div class="dz-sec"><div class="dz-sec-t">履历 ' + (call(window.srcTag, "pub") || "") + '</div>'
-      + cmp + '<div class="trk-list">' + rows + '</div></div>';
-  }
-
   /* ============================================================
      四、风险区：按玩家情报与职级披露
      ============================================================ */
@@ -84001,15 +84103,9 @@ function letterDocStep(delta){
     var condLine = displayNpcCondition(n);
     var statusChip = displayNpcStatus(n);
 
-    /* 履历里并上与玩家相关的事件（mem）里最近的三笔，标"与玩家" */
-    var memHtml = (n.mem && n.mem.length)
-      ? '<div class="pgrp"><div class="pgrp-t">往来记录 ' + (call(window.srcTag, "eye") || "") + '</div>'
-        + '<div class="dz-mem">'
-        + n.mem.slice().sort(function (a, b) { return (b.year - a.year) || (b.month - a.month); }).slice(0, 5)
-          .map(function (m) { return esc(call(window.absYearOf, m.year)) + '年 · ' + esc(m.text) + (m.times > 1 ? '（' + m.times + ' 次）' : ''); })
-          .join('<br>')
-        + '</div></div>'
-      : "";
+    /* 他记着你的事（V17）：事由、分量、态度与头一次年份由 MEM v2 一处出口画 */
+    var memHtml = (typeof window.npcMemHtml === "function") ? window.npcMemHtml(n) : "";
+    var bondHistHtml = (typeof window.npcBondHistHtml === "function") ? window.npcBondHistHtml(n) : "";
     /* 他这会儿的话：按语域每月一句（HX.voice.quote），同一个人同一个月不换口 */
     var vq = "";
     try {
@@ -84048,7 +84144,7 @@ function letterDocStep(delta){
       + '<div class="dz-cols">'
       + '<div class="dz-col">'
       + profileHtml(n, rel)
-      + trackHtml(n)
+      + window.npcLifeTimelineHtml(n)
       + '</div>'
       + '<div class="dz-col">'
       + (call(window.npcBondsHtml, n) || "")
@@ -84056,6 +84152,7 @@ function letterDocStep(delta){
       + riskHtml(n)
       + (call(window.npcIntelHtml, n) || "")
       + noticeSection(n)
+      + bondHistHtml
       + memHtml
       + '</div>'
       + '</div>'
