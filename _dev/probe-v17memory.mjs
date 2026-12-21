@@ -78,12 +78,16 @@ export default async function (page) {
       simDrainUi();
       simRunYears(3,{persona:"balanced"});
       var target=null;
-      G.world.npcs.forEach(function(n){
-        if(target||!n.mem||n.alive===false)return;
-        if(typeof personVoiceKey==="function"&&personVoiceKey(n))return;
-        var m=memTop(n,1,MEM_MAJOR)[0];
-        if(m)target={id:n.id,text:m.text};
-      });
+      /* 重的旧账不一定在第三年就攒出来：再往后走两年，有人身上总会有一笔重事 */
+      for(var round2=0;round2<3&&!target;round2++){
+        G.world.npcs.forEach(function(n){
+          if(target||!n.mem||n.alive===false)return;
+          if(typeof personVoiceKey==="function"&&personVoiceKey(n))return;
+          var m=memTop(n,1,MEM_MAJOR)[0];
+          if(m)target={id:n.id,text:m.text};
+        });
+        if(!target)simRunYears(2,{persona:"balanced"});
+      }
       var citedOK=null,cite="";
       if(target){
         var n2=findNpc(target.id),rel2=getRel(n2.id);

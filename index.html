@@ -398,6 +398,7 @@ details.fold[open] summary::after{content:"收起";}
 .lt-jump{color:var(--seal); cursor:pointer; border-bottom:1px dashed var(--seal);}
 .lt-jump:hover{opacity:.75;}
 .lt-more{font-size:11px; color:var(--ink-3); margin-top:5px; line-height:1.6;}
+.lt-goal{font-size:11.5px; color:var(--gold); margin-bottom:7px; line-height:1.6;}
 /* 关系怎么变的（V17 五）：一年一行，涨跌用色不喧哗 */
 .bd-row{display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 8px; font-size:12px;
   color:var(--ink-2); line-height:1.6; padding:4px 9px; border-radius:8px; background:var(--paper-3); margin-bottom:4px;}
@@ -11893,6 +11894,17 @@ function memRepair(){
     touched+=memTrim(n);
   });
   return touched;
+}
+/* 旧档里定过的阶梯缺"心里那点打算"：读档按名字补一份，同一个人每次读档都一样 */
+function ambGoalRepair(){
+  if(!G||!G.world||!G.world.npcs)return 0;
+  var fixed=0;
+  G.world.npcs.forEach(function(n){
+    if(n&&n.amb&&n.amb.rungs&&!n.amb.goal){
+      n.amb.goal=AMB_GOALS[strHash(n.id+"|goal")%AMB_GOALS.length].k;fixed++;
+    }
+  });
+  return fixed;
 }
 /* 年结：轻的那几笔淡一截，淡到底撤下账，只留数目 ——
    "重大长期保留、普通摘要化、低价值归档"。重的（>=MEM_MAJOR）一分不减。 */
@@ -34297,6 +34309,8 @@ function yearEnd(){
   worldPerturb();
   /* 人物记忆年结：日常往来淡一截、淡到底归档，重的旧账一分不减（MEM v2） */
   try{memFadeTick();}catch(eMem){}
+  /* 他们自己的这一年：进修、担纲、家事、失联 —— 只记在他们账上（V17 八） */
+  try{npcLifeTick();}catch(eEv){}
   try{talentPerturb(reports);}catch(e){}
   exitNotice(reports);
   /* 年代一换，本阶段盯的两条线跟着换 —— 权重改了要让玩家看见改在哪，
@@ -39857,7 +39871,7 @@ function placeFixedNames(r){
     vill.bg="基层出身";
     vill.note="乡镇上的同期干部，话不多，但事情总能办得妥帖，口碑不坏。";
     vill.terms=[{y:1,title:vill.title}];
-    vill.amb={tone:"villain",i:0,rungs:VILLAIN_RUNGS};
+    vill.amb={tone:"villain",i:0,rungs:VILLAIN_RUNGS,goal:"career"};
     G.villainId=vill.id;
     pool=pool.filter(function(x){return x!==vill;});
   }
@@ -39898,6 +39912,31 @@ var AMB_TONES={
 };
 var AMB_TONE_BAG=["steady","steady","slow","slow","stall","stall","fast"];
 var AMB_TOP_TIER="nation";
+/* 他自己心里那点打算（V17 七）：并非人人都盯着仕途 ——
+   有人想在业务上做出名堂，有人只想把日子过稳，有人在地方上留个名声。
+   这份打算定下就不再变，写进他的档案；人生的那些大事也照着它挑。 */
+var AMB_GOALS=[
+  {k:"career",n:"在仕途上再往上走一格"},
+  {k:"craft",n:"把手里这摊业务做出名堂"},
+  {k:"family",n:"把日子过稳，顾好家里"},
+  {k:"repute",n:"在地方上留下个干净名声"},
+  {k:"hometown",n:"把老家那一片的日子弄好"},
+  {k:"business",n:"把生意做大，账上见真章"},
+  {k:"retire",n:"平平安安干到退休"}
+];
+function ambGoalName(k){
+  for(var i=0;i<AMB_GOALS.length;i++)if(AMB_GOALS[i].k===k)return AMB_GOALS[i].n;
+  return "";
+}
+function ambGoalPick(p,r){
+  var t=String(p.trait||"");
+  if(/敢闯|锋芒|长袖|城府/.test(t))return "career";
+  if(/书生气/.test(t))return "craft";
+  if(/爱惜羽毛/.test(t))return "repute";
+  if(/老成持重|求稳|明哲保身/.test(t))return r.chance(.5)?"family":"retire";
+  if(p.tier==="town"&&r.chance(.4))return "hometown";
+  return r.pick(["career","craft","family","repute","hometown","retire"]);
+}
 /* 每一层的"政府正职"：乡镇到省就是 vice[0]（镇长/县长/市长/省长），
    部委这一层的正职是部长（它挂在 chiefs 里）。政务院那一层用不上 —— 阶梯封顶在部委。 */
 var TIER_GOVTOP={town:"镇长",county:"县长",city:"市长",prov:"省长",nation:"部长"};
@@ -39932,7 +39971,7 @@ function makeAmbition(p,r,tone){
     tier=nx.tier;title=nx.title;
     y+=r.range(T.gap[0],T.gap[1]);
   }
-  p.amb={tone:tone,i:0,rungs:rungs};
+  p.amb={tone:tone,i:0,rungs:rungs,goal:ambGoalPick(p,r)};
   return p.amb;
 }
 /* 玩家那条 0~14 的职务梯子就是全局的职级刻度，NPC 折算直接用它，不另立一套 */
@@ -39974,6 +40013,8 @@ function applyAmbRung(p,g,out){
   if(!p.terms)p.terms=[];
   var last=p.terms[p.terms.length-1];
   if(!last||last.title!==g.title)p.terms.push({y:G.year,title:g.title});
+  if(typeof lifeEvAdd==="function")
+    lifeEvAdd(p,"promotion","晋升","坐到"+g.title+"的位子上，头一年就没睡过几个囫囵觉。","rise");
   /* 爬到一定位置才开始变质：由 rung 上的 rot 标记决定，不看层级猜 */
   if(g.rot){
     p.probity=clamp(p.probity-0.10,0.08,0.98);
@@ -40000,6 +40041,110 @@ function ambitionTick(p,out){
     if(npcGradeRank(g)<=npcGradeRank(p))continue;
     applyAmbRung(p,g,out);
   }
+}
+/* ---------- 他这一生的大事（V17 八）----------
+   十三类人生节点：年轻时候的进修机会、头一回独挑大梁、跟老同事生嫌隙、
+   到龄回了原籍…… 发生在谁身上，由他的出身、性情、年纪、位子和年头决定；
+   每人每年至多一件，只记在他自己账上（n.lifeEv），
+   不弹窗、不打断你 —— 你哪天翻开他的档案，才看到这些年他走过的坎。 */
+var LIFE_EV_CAP=24;
+var LIFE_TASKS=["一个村的搬迁","一项防汛工程","一次清产核资","一回信访积案的化解","一份三年规划"];
+var LIFE_FAMILY=["家里老人病了一场","孩子升学的事折腾了半年","老家的房子漏雨翻修了一回","爱人单位改制，家里紧了一阵"];
+var LIFE_CLASH=["一个项目怎么上","一笔钱怎么分","一个干部怎么用"];
+function lifeEvHas(p,key){
+  if(!p||!p.lifeEv)return false;
+  for(var i=0;i<p.lifeEv.length;i++)if(p.lifeEv[i].k===key)return true;
+  return false;
+}
+function lifeEvAdd(p,key,label,t,cls){
+  if(!p||!t)return;
+  if(!p.lifeEv)p.lifeEv=[];
+  p.lifeEv.push({y:G.year,k:key,lab:label,t:t,cls:cls||""});
+  if(p.lifeEv.length>LIFE_EV_CAP)p.lifeEv.shift();
+}
+/* 他最看重的那条私交：找一条与旁人的边，老了失联、拌嘴都落在这条边上 */
+function lifeEvBondOf(p){
+  var best=null;
+  bondsOf(p.id).forEach(function(b){
+    var o=otherOf(b,p.id);
+    if(o===PC_ID)return;
+    var q=findNpc(o);
+    if(!q||q.alive===false)return;
+    if(!best||(b.w||0)>(best.b.w||0))best={b:b,q:q};
+  });
+  return best;
+}
+/* 十三类。direct 的两类（晋升的压力、退休还乡）由事件的现场直接落笔，不参加年底抽签。 */
+var LIFE_EVENTS=[
+  {key:"study",lab:"求学",once:true,
+   cond:function(p){return p.age<=28&&p.status==="active";},
+   make:function(p,r){return "年轻时候被单位送去省校进修了半年，回来眼界不一样了。";}},
+  {key:"firstjob",lab:"入职",once:true,
+   cond:function(p){var t0=p.terms&&p.terms[0]?p.terms[0].y:G.year;return p.age<=30&&G.year-t0<=2;},
+   make:function(p){return "刚参加工作时手忙脚乱，为一份材料挨过上级一顿狠批。";}},
+  {key:"firstlead",lab:"担纲",once:true,
+   cond:function(p){return p.age>=26&&p.age<=42&&npcGradeRank(p)>=3;},
+   make:function(p,r){return "头一回独立牵头"+r.pick(LIFE_TASKS)+"，硬是拿下来了。";}},
+  {key:"mentor",lab:"遇师",once:true,
+   cond:function(p){return p.age<=45;},
+   make:function(p){return "有位老领导手把手带过他，逢年过节还去走动。";}},
+  {key:"misstep",lab:"挨批",once:true,
+   cond:function(p){return fin(p.probity,0.7)<0.75;},
+   make:function(p){return "有一次材料报错了数，被上级在会上点了名。";}},
+  {key:"fork",lab:"抉择",once:true,
+   cond:function(p){return p.age>=36&&p.age<=52&&p.status==="active";},
+   make:function(p){return "组织上找他谈过话，问愿不愿意去更苦的地方，他想了两宿。";}},
+  {key:"family",lab:"家事",once:true,
+   cond:function(p){return p.age>=28;},
+   make:function(p,r){return r.pick(LIFE_FAMILY)+"。";}},
+  {key:"lostfriend",lab:"失联",once:true,
+   cond:function(p){var x=lifeEvBondOf(p);return !!x&&(x.b.w||0)>=0.3;},
+   make:function(p,r){
+     var x=lifeEvBondOf(p);if(!x)return "";
+     weakenBond(p.id,x.q.id,0.08);
+     return "和"+x.q.name+"这几年各忙各的，慢慢就不走动了。";}},
+  {key:"honors",lab:"表彰",once:true,
+   cond:function(p){return fin(p.probity,0.7)>=0.55&&npcGradeRank(p)>=4;},
+   make:function(p){return "牵头的那摊事得了上级表彰，名字上了通报。";}},
+  {key:"promotion",lab:"晋升",direct:true,cond:function(){return false;},
+   make:function(){return "";}},
+  {key:"clash",lab:"分歧",once:true,
+   cond:function(p){var x=lifeEvBondOf(p);return !!x;},
+   make:function(p,r){
+     var x=lifeEvBondOf(p);if(!x)return "";
+     weakenBond(p.id,x.q.id,0.08);
+     return "为了"+r.pick(LIFE_CLASH)+"和"+x.q.name+"拍了桌子，此后来往就淡了。";}},
+  {key:"homeRetire",lab:"归乡",direct:true,cond:function(){return false;},
+   make:function(){return "";}},
+  {key:"recall",lab:"忆旧",once:true,
+   cond:function(p){return p.age>=58&&p.status==="active";},
+   make:function(p){
+     var t0=(p.terms&&p.terms[0]&&p.terms[0].title)||p.title||"";
+     return "上了年纪，常跟院里人说起当年"+(t0?"在"+t0+"任上":"在基层")+"的那些事。";}}
+];
+/* 只管"重要的人"：身边几位、挂得上号的、以及县级以上的人 ——
+   镇上一个连名字都记不住的办事员，不必年年给他记一笔家事。 */
+function lifeEvRollOk(p){
+  return !!(p&&p.alive!==false&&(p.close||p.fixed||p.villain||
+    p.closeTag==="rival"||npcGradeRank(p)>=3));
+}
+function npcLifeTick(){
+  if(!G||!G.world||!G.world.npcs)return;
+  G.world.npcs.forEach(function(p,idx){
+    if(!lifeEvRollOk(p))return;
+    if(p.status==="retire"||p.status==="removed")return;
+    var r=new RNG(G.seed+G.year*977+idx*131+11);
+    if(!r.chance(0.16))return;
+    var pool=LIFE_EVENTS.filter(function(E){
+      if(E.direct)return false;
+      if(E.once&&lifeEvHas(p,E.key))return false;
+      try{return !!E.cond(p,r);}catch(e){return false;}
+    });
+    if(!pool.length)return;
+    var E=r.pick(pool);
+    var line="";try{line=E.make(p,r);}catch(e){line="";}
+    if(line)lifeEvAdd(p,E.key,E.lab,line,"");
+  });
 }
 /* ---------- 中央领导班子 ----------
    把 state 层的国家级职位整理成一份可查看的「领导班子名单」。
@@ -41441,6 +41586,8 @@ function resolveInvestigation(p,r,out){
 }
 function npcRetire(p,r,out){
   p.status="retire";p.note=absYear()+"年退休";
+  if(typeof lifeEvAdd==="function")
+    lifeEvAdd(p,"homeRetire","归乡","到龄办了退休，回了"+p.home+"，侍弄几分菜地，偶尔回城里开个会。","");
   out.push({kind:"retire",depth:0,related:[p.id],text:p.name+"到龄办了退休，听说打算回原籍养老。"});
 }
 function npcDie(p,r,out){
@@ -46356,9 +46503,10 @@ function migrateAmbitions(){
   G.world.npcs.forEach(function(p){
     if(!p||p.amb||!p.alive)return;
     /* 反派、固定名、身边人要有野心阶梯；普通干部不一定有 */
-    if(p.villain)p.amb={tone:"villain",i:0,rungs:VILLAIN_RUNGS};
+    if(p.villain)p.amb={tone:"villain",i:0,rungs:VILLAIN_RUNGS,goal:"career"};
     else if(p.fixed||(p.close&&p.closeTag==="rival"))makeAmbition(p,r);
   });
+  if(typeof ambGoalRepair==="function")try{ambGoalRepair();}catch(e){}
 }
 
 /* ---------- 三职各自的专属行动 ----------
@@ -46857,11 +47005,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.83.0";
-var GAME_BUILD="2026-12-21.12";
+var GAME_VERSION="0.84.0";
+var GAME_BUILD="2026-12-21.13";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.84.0",date:"2026-12-21",name:"各有各的路",
+   lead:"他们不全是围着你升迁的人：有人想在业务上做出名堂，有人只想把日子过稳；这些年他们自己走过的坎、遇上的人，也都一笔一笔记下。",
+   groups:[
+    {kind:"new",items:[
+      "每个人心里有一样自己的打算：往上走、做业务、顾家、留名声、为家乡、做生意、安稳退休，按性情与出身定下，写进档案。",
+      "十三类人生节点：进修、头一回挑大梁、遇师、挨批、抉择、家事、与旧友失联、受表彰、升迁的头一年、理念分歧、退休还乡、晚年忆旧——按年纪、位子与年头发生，只记在他们自己账上，不弹窗打扰你。",
+      "人物档案的时间线上多一类「生平」，他这些年自己的事与你和他之间的事排在一起。"
+    ]},
+    {kind:"fix",items:[
+      "旧档里定过升迁阶梯的人，读档时补上「心里那点打算」，同一个人每次读档都一样。"
+    ]}
+   ]},
   {v:"0.83.0",date:"2026-12-21",name:"来去有痕",
    lead:"一个人换过几任、跟谁走过、哪一年和你结下什么事，如今排在同一条时间线上；关系也不是一张死网——它因事而涨落，变过就留下痕迹。",
    groups:[
@@ -51848,6 +52008,11 @@ function npcLifeRows(n){
     rows.push({y:absYearOf(b.since||1),k:"关系",
       t:(o===PC_ID?"与你的":(oo?oo.name:"族亲"))+(b.src?"："+b.src:""),pid:(oo?oo.id:"")});
   });
+  /* 他自己走过的事（V17 八）：进修、担纲、家事、失联、到龄归乡 */
+  (n.lifeEv||[]).forEach(function(e){
+    if(!e||!e.t)return;
+    rows.push({y:absYearOf(e.y),k:"生平",t:e.t,pid:""});
+  });
   if((n.status==="retire"||n.alive===false)&&n.note){
     rows.push({y:absYearOf(n.deadYear||G.year),k:(n.alive===false?"故去":"退休"),t:n.note,pid:""});
   }
@@ -51897,7 +52062,9 @@ function npcLifeTimelineHtml(n){
       :(gap<0?("他和你差不了几岁，如今还在你后面 "+(-gap)+" 级。"):"他和你差不了几岁，你们还站在同一级上。");
     cmp='<div class="trk-cmp '+(gap>0?"ahead":(gap<0?"behind":"even"))+'">'+esc(txt)+'</div>';
   }
+  var goalTxt=(n.amb&&n.amb.goal&&typeof ambGoalName==="function")?ambGoalName(n.amb.goal):"";
   return '<div class="pgrp"><div class="pgrp-t">人生时间线 '+srcTag("eye")+'</div>'+cmp
+    +(goalTxt?'<div class="lt-goal">他心里的打算：'+esc(goalTxt)+'</div>':"")
     +'<div class="lt-chips">'+chips+'</div>'+html
     +(over?'<div class="lt-more">这一段里还有更早的事，换一个年代再翻。</div>':"")
     +'</div>';
