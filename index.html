@@ -5057,6 +5057,7 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
 .tkd-line{font-size:12.5px;line-height:1.85;color:var(--ink-2);margin:6px 0;padding-left:2px;}
 .tkd-line b{color:var(--ink);font-weight:600;margin-right:2px;}
 .tkd-me{padding-left:14px;border-left:2px solid var(--line);}
+.tkd-aside{margin:10px 0 0;padding:8px 10px;border-left:2px solid var(--gold);background:rgba(169,121,43,.06);font-size:12px;line-height:1.8;color:var(--ink-2);}
 .tkd-signs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:16px;padding-top:10px;border-top:1px dashed var(--line);}
 .tkd-sl{font-size:11px;color:var(--ink-3);}
 .tkd-sl b{display:block;margin-top:3px;font-size:12.5px;color:var(--ink);font-weight:600;}
@@ -47171,11 +47172,18 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.3";
-var GAME_BUILD="2026-12-22.06";
+var GAME_VERSION="0.92.4";
+var GAME_BUILD="2026-12-22.07";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.4",date:"2026-12-22",
+   lead:"约谈不再从头到尾一个官方腔调：正式的话照旧记在纸上，散会时坐下来跟你说话的那个人，会脱稿补一句他自己的说法。",
+   groups:[
+    {kind:"tune",items:[
+      "谈话记录末尾多了一条「没让记进去」的补白：说话的口气按谈话人自己的来路和位子来。"
+    ]}
+   ]},
   {v:"0.92.3",date:"2026-12-22",
    lead:"一个人是从哪儿来的、哪所学校出来的，档案上现在写得清了：出生、求学、头一年上班这几笔一次落定，翻年不再重写。",
    groups:[
@@ -82154,6 +82162,14 @@ function talkDocFor(opts){
     body.push({who:"t",text:"好，今天就谈到这里。有情况随时向组织报告。"});
   }
   var seq=fin(opts.seq,1);
+  /* 正式谈话之外，谈话人散会时脱稿补的那一句：按他本人的语域取，不进正式记录 */
+  var aside="";
+  try{
+    var b0=(G&&G.npc&&G.npc.boss)?G.npc.boss:null;
+    var bn=(b0&&b0.wid&&typeof findNpc==="function")?findNpc(b0.wid):null;
+    if(window.HX&&HX.voice&&typeof HX.voice.talkAside==="function")
+      aside=HX.voice.talkAside(bn,kind,"tk"+ay+"-"+kind+"-"+seq);
+  }catch(e){}
   return {
     id:"tk"+ay+"-"+kind+(seq>1?("-"+seq):""),
     ay:ay, y:G.year, m:m, date:date,
@@ -82164,7 +82180,7 @@ function talkDocFor(opts){
     target:{name:G.pcName||"你", post:titleOf(G.rank), unit:placeOf(G.rank)},
     appr:appr, rating:rating,
     fromPost:titleOf(G.rank), toTitle:toTitle, toPlace:toPlace,
-    body:body,
+    body:body, aside:aside,
     sign:{talker:talker.name, target:(G.pcName||"你"), recorder:recorder, date:date}
   };
 }
@@ -82211,6 +82227,7 @@ function talkDocHtml(doc){
     +'<div class="lvd-grid">'+cells+'</div>'
     +'<div class="lvd-sec">谈话内容</div>'
     +'<div class="tkd-body">'+lines+'</div>'
+    +(doc.aside?('<div class="tkd-aside">会后，'+esc(talkName)+'又补了一句，没让记进去：“'+esc(doc.aside)+'”</div>'):'')
     +'<div class="tkd-signs">'
     +'<div class="tkd-sl"><span>谈话人（签字）</span><b>'+esc(doc.sign.talker)+'</b></div>'
     +'<div class="tkd-sl"><span>谈话对象（签字）</span><b>'+esc(doc.sign.target)+'</b></div>'
@@ -118876,6 +118893,57 @@ function meetOrdersCardHtml(){
       }
     }
   };
+  /* 谈话记录里的「会后补一句」（0.92.4）：正式谈话内容是组织口径，一字不能改；
+     但坐着谈的是个活人 —— 散会时脱稿补的那一句，按他本人的语域来。
+     六语域 × 三类谈话（任前/诫勉/提醒）× 各 2 句；家人不上表（谈话人不会是家里口） */
+  var TALK_ASIDE = {
+    leader: {
+      pre: ["文件下去之前，心里有数就行，别先出去说话。", "到了那边，先看班子，再看账，别急着动。"],
+      warn: ["话说到这个份上，是替你挡在前面；别让我到时候替你解释。", "整改的纸我签了字，下面怎么落实，我到时候要看。"],
+      remind: ["有些饭局，去一次就够别人记三年，自己掂量。", "风声这个东西，你跟它较劲就输了，离远点就散了。"]
+    },
+    bureau: {
+      pre: ["新岗位的条规比老岗位细，先把文件翻一遍再开口。", "你那摊业务我熟，过去先别改规矩，稳两个月再说。"],
+      warn: ["考核的事按程序办完了，你自己那段说明，写实一点。", "该报的报，别等着我来问第二遍。"],
+      remind: ["签字之前多看一遍附件，程序上的窟窿都是附件里漏的。", "家里的事和公家的事，画条线，谁问都这么答。"]
+    },
+    county: {
+      pre: ["到了县里，先跑几个乡，人心在下面，不在会场。", "班子里的老人多，你新来，先听三个月。"],
+      warn: ["这个等次不是给你难堪，是让上面看见你在改。", "摊子铺得宽，先收一收，把冒烟的几处按下去。"],
+      remind: ["会上的座次和会后的饭局，你自己看着办。", "底下传的话，多半是真的，听一听再定。"]
+    },
+    grassroots: {
+      pre: ["镇上的水比你端着的那杯深，先摸清谁主事。", "村里的事糊弄不得，一回糊弄，三年抬不起头。"],
+      warn: ["老同志都说你能干，能干的人栽跟头，多半栽在嘴上。", "台账上的数，对不上就早点说，别等查了再改。"],
+      remind: ["喝酒误事的话我说过不止一回，别让我说第三回。", "跟村干部处，可以近，账上要清。"]
+    },
+    business: {
+      pre: ["过去管的口子宽，企业的账你得看得懂。", "招商引资的事，先谈规矩，再谈交情。"],
+      warn: ["老板们围着你转，为的是你手里的章，不是你这个人。", "账上的窟窿补不上就报上来，捂是捂不住的。"],
+      remind: ["吃饭可以，账别让人代付。", "工程上的招呼打一次，往后就有人拿这个说事。"]
+    },
+    oldfriend: {
+      pre: ["咱们多少年的交情，我劝你一句：新地方，先站住脚。", "我说话直，你到了那边，别把老脾气带过去。"],
+      warn: ["换个人我也就按程序念完了，今天是看在老交情上多说了几句。", "你心里那点侥幸，我看得出来，趁早收了。"],
+      remind: ["当年一起熬夜写材料的时候，你可没现在这么多讲究。", "我不跟你绕弯，几件事都在明面上，收一收。"]
+    }
+  };
+  function rawTalkPool(reg, kind) {
+    var g = TALK_ASIDE[reg];
+    var arr = g && g[kind];
+    return arr ? arr.slice() : [];
+  }
+  function talkAside(n, kind, tag) {
+    var g0 = TALK_ASIDE;
+    var k = String(kind || "");
+    if (!k || !g0) return "";
+    var reg = "leader";
+    try { if (n) reg = profile(n).reg; } catch (e) {}
+    if (reg === "family" || !g0[reg]) reg = "leader";
+    var arr = rawTalkPool(reg, k);
+    if (!arr.length) return "";
+    return arr[hash32(String(tag == null ? "" : tag) + "|ta") % arr.length];
+  }
   function rawInterPool(reg, actKey, ok) {
     var g = INTER_LINES[reg];
     if (!g) return [];
@@ -119607,6 +119675,11 @@ function meetOrdersCardHtml(){
         });
       });
     });
+    Object.keys(TALK_ASIDE).forEach(function (r) {
+      Object.keys(TALK_ASIDE[r]).forEach(function (k) {
+        TALK_ASIDE[r][k].forEach(function (x) { out.push(x); });
+      });
+    });
     return out;
   }
   function allTexts() {
@@ -119653,6 +119726,8 @@ function meetOrdersCardHtml(){
     _meetPool: function (reg, st) { var g = MEET_LINES[reg]; return (g && g[st]) ? g[st].slice() : []; },
     interPool: interPool,
     _interPool: function (reg, act, ok) { return rawInterPool(reg, act, ok !== false); },
+    talkAside: talkAside,
+    _talkPool: function (reg, kind) { return rawTalkPool(reg, kind); },
     _regs: function () { return Object.keys(LINES); },
     _acts: function () { return Object.keys(ACTS); },
     _profileOf: profile,
