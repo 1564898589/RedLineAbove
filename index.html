@@ -11443,11 +11443,17 @@ function kidEarlyRows(k){
   if(!k||!k.birth)return [];
   var age=absYear()-k.birth;
   if(age<4)return [];
-  var rows=[];
+  var rows=[], id="kid|"+(G.seed||1)+"|"+(k.name||"")+"|"+k.birth;
   try{
     if(window.HX&&HX.npcLife&&HX.npcLife.childPatches){
-      HX.npcLife.childPatches("kid|"+(G.seed||1)+"|"+(k.name||"")+"|"+k.birth,k.birth,4,Math.min(age,11),45,"u")
+      var hi=Math.min(age,11);
+      HX.npcLife.childPatches(id,k.birth,4,hi,45,"u")
         .forEach(function(x){rows.push({age:x.age,y:x.y,t:x.t});});
+      /* 稀疏取句碰巧一句没中时补头一句，别让记了事的孩子这一栏空着 */
+      if(!rows.length){
+        var one=HX.npcLife.childPatches(id,k.birth,4,hi,100,"u")[0];
+        if(one)rows.push({age:one.age,y:one.y,t:one.t});
+      }
     }
   }catch(e){}
   return rows;
@@ -47237,11 +47243,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.16";
-var GAME_BUILD="2026-12-22.19";
+var GAME_VERSION="0.92.17";
+var GAME_BUILD="2026-12-22.20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.17",date:"2026-12-22",
+   lead:"孩子小时候那一栏不再时有时无：满四岁总有头一句，没到记事的岁数也给一句交代。",
+   groups:[
+    {kind:"fix",items:[
+      "孩子详情卡里，还没到记事的岁数会写明大两岁再添这一栏，不再空着。",
+      "取句碰巧一句没中时补上四岁那一年的一句，满四岁的孩子这一栏不落空。"
+    ]}
+   ]},
   {v:"0.92.16",date:"2026-12-22",
    lead:"小时候那几句不再提前上学：四岁孩子碰不上的校园事挪走了，换成院子里、街面上的平常日子。",
    groups:[
@@ -106139,6 +106153,8 @@ var HX_GD = (function () {
           body += '<p>小时候</p><ul class="rom-log kid-early">';
           ke.forEach(function (r) { body += '<li><em>' + r.age + ' 岁</em>' + esc(r.t) + '</li>'; });
           body += '</ul>';
+        } else if (kidAgeOf(kd) < 4) {
+          body += '<p>小时候</p><div class="rom-empty">还没到记事的岁数，大两岁这一栏就添上了。</div>';
         }
       }
     } else if (_pick === "rom" && f.rom) {

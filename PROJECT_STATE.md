@@ -18,17 +18,18 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.16。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.92.17。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.16「小时候不提前上学」（幼年两池改成分不分学龄的写法）
+## 当前批次：0.92.17「小时候不落空」（四岁保底一句、未到记事岁数出占位话）
 
-- `story/npc_life.js` 的 `CHILD_EV` 乡野 `c` 与城镇 `u` 两池共改写 17 句：上学/放学/书包/校服/作业/网课/课堂/小学/新学校/转学这类预设已入学的句子换成院子、街面、家里的平常观察（六带各带年代词不变）。
-- 探针：`probe-npchild` 11/11（新增「幼年两池不预设已上学」断言）；`probe-pcearly` 11/11；`probe-kidearly` 7/7；`probe-npclife` ALL OK；`audit-v9copy` ALL OK；语法 63 块 0 错。
+- `kidEarlyRows(k)`：稀疏取句一句没中时按满额补四岁那一年的一句，满四岁必有行；`world/romance.js` 孩子详情卡对不到四岁的孩子出占位话（「还没到记事的岁数，大两岁这一栏就添上了。」），不出空表。
+- 探针：`probe-kidearly` 7/7（A 加满四岁至少一句；E 加两岁占位话与四岁列表断言）；回归 `probe-v15family` 16/16、`audit-v9copy` ALL OK；语法 63 块 0 错。
 
 ## 前几批
 
+- 0.92.16「小时候不提前上学」幼年 `c`/`u` 两池 17 句改成分不分学龄的平常观察（`probe-npchild` 11/11、`probe-pcearly` 11/11、`probe-kidearly` 7/7）。
 - 0.92.15「孩子的小时候」族谱孩子详情卡补四到十一岁逐年一句（城镇幼年池、不落档；`probe-kidearly` 7/7、`probe-v15family` 16/16）。
 - 0.92.14「句子不抢年纪」早年句去掉升学/毕业/分配这类时点锚词，同龄时考入/毕业/报到节点行排在校园句之前（`probe-pcearly` 11/11、`probe-npchild` 10/10）。
 - 0.92.13「学段分池」求学句按初中/高中·中专/大学分池，全池 180 句零重复（`probe-pcearly` 11/11、`probe-npchild` 10/10）。

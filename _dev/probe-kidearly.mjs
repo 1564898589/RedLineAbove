@@ -16,8 +16,8 @@ export default async function (page) {
 
   /* A. 句数按岁数：四岁起、到十一岁封顶；行按年龄递增、同人一张表不重样、年=出生年+岁 */
   const a = await page.eval(`(function(){
-    var ay=absYear(), k8={name:"小满",gender:"男",birth:ay-8}, k15={name:"念安",gender:"女",birth:ay-15}, k2={name:"阿团",gender:"女",birth:ay-2};
-    var r8=kidEarlyRows(k8), r15=kidEarlyRows(k15), r2=kidEarlyRows(k2), bad=[];
+    var ay=absYear(), k8={name:"小满",gender:"男",birth:ay-8}, k15={name:"念安",gender:"女",birth:ay-15}, k2={name:"阿团",gender:"女",birth:ay-2}, k4={name:"小豆",gender:"男",birth:ay-4};
+    var r8=kidEarlyRows(k8), r15=kidEarlyRows(k15), r2=kidEarlyRows(k2), r4=kidEarlyRows(k4), bad=[];
     r8.forEach(function(r){
       if(r.age<4||r.age>8)bad.push(["a8",r.age]);
       if(r.y!==k8.birth+r.age)bad.push(["y8",r.age]);
@@ -25,10 +25,10 @@ export default async function (page) {
     r15.forEach(function(r){ if(r.age>11)bad.push(["cap",r.age]); });
     var last=3,order=true,seen={};
     r8.forEach(function(r){if(r.age<last)order=false;last=r.age;if(seen[r.t])bad.push(["dup",r.age]);seen[r.t]=1;});
-    return {n8:r8.length,n15:r15.length,n2:r2.length,order:order,rows8:r8.slice(0,3),bad:bad.slice(0,5),badN:bad.length};
+    return {n8:r8.length,n15:r15.length,n2:r2.length,n4:r4.length,order:order,rows8:r8.slice(0,3),bad:bad.slice(0,5),badN:bad.length};
   })()`);
-  ok("KID 小时候按岁数：四岁起、到十一岁封顶，行按年龄递增不重样，年＝出生年+岁；不到四岁一行不出",
-    a.badN === 0 && a.n8 >= 1 && a.n8 <= 5 && a.n15 >= 1 && a.n15 <= 8 && a.n2 === 0 && a.order, a);
+  ok("KID 小时候按岁数：四岁起、到十一岁封顶，行按年龄递增不重样，年＝出生年+岁；不到四岁一行不出，满四岁至少一句",
+    a.badN === 0 && a.n8 >= 1 && a.n8 <= 5 && a.n15 >= 1 && a.n15 <= 8 && a.n2 === 0 && a.n4 >= 1 && a.order, a);
 
   /* B. 句子取自事件年份所在年代的城镇幼年池（孩子多半在城镇长大） */
   const b = await page.eval(`(function(){
@@ -63,9 +63,9 @@ export default async function (page) {
   ok("KID 小时候不落档：调用前后整份存档逐字相同，孩子身上不添字段", d.same && d.keys, d);
 
   /* E. 孩子详情卡真实渲染：点开八岁的孩子，卡里多一栏「小时候」，岁数与句数和函数一致；
-     两岁的孩子不出这一栏；桌面不横向溢出 */
+     两岁的孩子这一栏是占位话不出空表、四岁的孩子至少一句；桌面不横向溢出 */
   const e = await page.eval(`(function(){
-    var ay=absYear(), kids=[{name:"念安",gender:"女",birth:ay-15},{name:"小满",gender:"男",birth:ay-8},{name:"阿团",gender:"女",birth:ay-2}];
+    var ay=absYear(), kids=[{name:"念安",gender:"女",birth:ay-15},{name:"小满",gender:"男",birth:ay-8},{name:"阿团",gender:"女",birth:ay-2},{name:"小豆",gender:"男",birth:ay-4}];
     var keep=G.fam;
     try{
       G.fam={spouse:{name:"秀兰",job:"县中学教师",from:"原籍本县",meet:"经人介绍",npcId:""},kids:kids,marry:ay-16};
@@ -80,17 +80,20 @@ export default async function (page) {
       var miss=want.filter(function(t){return got.indexOf(t)<0;});
       HX.romance.uiPick('kid2');
       var det2=document.querySelector('.rom-fdet');
-      var young=det2?det2.textContent.indexOf("小时候")>=0:true;
+      var young={head:!!det2&&det2.textContent.indexOf("小时候")>=0,note:!!det2&&det2.textContent.indexOf("还没到记事的岁数")>=0,ul:!!(det2&&det2.querySelector('ul.kid-early'))};
+      HX.romance.uiPick('kid3');
+      var det4=document.querySelector('.rom-fdet');
+      var ul4=det4?det4.querySelector('ul.kid-early'):null;
       return {hasUl:!!ul,n:lis.length,want:want.length,miss:miss.slice(0,2),ems:ems,
-        head:det.textContent.indexOf("小时候")>=0,young:young,
+        head:det.textContent.indexOf("小时候")>=0,young:young,four:ul4?ul4.querySelectorAll('li').length:0,
         sw:document.documentElement.scrollWidth,iw:window.innerWidth};
     }finally{
       closeScreen(); G.fam=keep;
       if(window.HX&&HX.romance){HX.romance.uiTab('marry');HX.romance.uiPick('');}
     }
   })()`);
-  ok("UI 孩子详情卡多一栏「小时候」：岁数行与句子和函数一致，两岁孩子不出这一栏，桌面无横向溢出",
-    !e.noDet && e.hasUl && e.n >= 1 && e.miss.length === 0 && e.head && !e.young && e.sw <= e.iw + 1, e);
+  ok("UI 孩子详情卡多一栏「小时候」：岁数行与句子和函数一致，两岁孩子出占位话不出空表，四岁孩子至少一句，桌面无横向溢出",
+    !e.noDet && e.hasUl && e.n >= 1 && e.miss.length === 0 && e.head && e.young.head && e.young.note && !e.young.ul && e.four >= 1 && e.sw <= e.iw + 1, e);
 
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(320);
