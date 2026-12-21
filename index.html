@@ -1019,6 +1019,10 @@ table.rank tr:last-child td{border-bottom:none;}
 .map-legend i{display:inline-block; width:11px; height:11px; margin-right:5px; vertical-align:-1px;
   border:1px solid rgba(39,56,75,.25); border-radius:2px;}
 .map-note{font-size:11px; color:var(--ink-3); margin-top:6px; line-height:1.6;}
+.peer-receipt{margin-top:10px; padding:8px 11px; border-radius:9px; border:1px solid var(--line); background:var(--paper-2); font-size:12.5px; line-height:1.7; color:var(--ink-2);}
+.peer-receipt b{color:var(--ink);}
+.peer-receipt.up{border-left:3px solid var(--seal);}
+.peer-receipt.warn{border-left:3px solid var(--gold);}
 .mp-info{margin-top:14px;}
 .rg-h{margin-top:16px;}
 .rg-top{display:grid;grid-template-columns:168px minmax(0,1fr);gap:8px 16px;align-items:center;margin-top:8px;}
@@ -40585,6 +40589,8 @@ function cohortEnsure(){
   if(!Array.isArray(G.world.cohorts))G.world.cohorts=[];
   if(typeof G.world.cohortSeq!=="number"||!isFinite(G.world.cohortSeq))G.world.cohortSeq=0;
   if(!G.world.cohortStat||typeof G.world.cohortStat!=="object")G.world.cohortStat={born:0,grad:0};
+  if(!G.world.cohortStat.careers||typeof G.world.cohortStat.careers!=="object")G.world.cohortStat.careers={};
+  if(!Array.isArray(G.world.cadres))G.world.cadres=[];
   return G.world;
 }
 function cohortRegions(){
@@ -40606,13 +40612,108 @@ function cohortFamPick(r,perCap){
   for(var i=0;i<ws.length;i++){t-=ws[i];if(t<=0)return COHORT_FAM[i];}
   return COHORT_FAM[COHORT_FAM.length-1];
 }
+/* ---------- P2c 职业分流与入仕（0.70.0）----------
+   队列里的人到了 22 岁出列，按门第、地区富裕程度与自己的天资分流：
+   进厂、下地、读书、行医、当兵、进机关。分流只用这条样本自己的骰子，
+   与人物推演、世界演进互不相干。机关这条路不是一人一条椅子：先记进
+   「候补名册」，等乡镇出缺时再由 fillWorldVacancies 用 makePerson 接进来，
+   此后升迁走既有的 npcMoveUp —— 名册只候缺，不凭空造官。 */
+var COHORT_WAIT=8, COHORT_CADRE_CAP=160, COHORT_INTAKE=2, COHORT_POT_MIN=40;
+var COHORT_CAREER=[
+  {k:"普通就业", w:18},
+  {k:"农业",     w:18},
+  {k:"企业",     w:16},
+  {k:"工程技术", w:12},
+  {k:"科研教育", w:7},
+  {k:"金融商务", w:7},
+  {k:"医疗",     w:5},
+  {k:"媒体文化", w:4},
+  {k:"军队",     w:4},
+  {k:"公务",     w:5}
+];
+/* 门第对去向的加成：干部家的孩子更容易进机关，农家的孩子更多地留在土地上 */
+var COHORT_CAREER_FAM={
+  "干部家庭":{"公务":15,"金融商务":2,"媒体文化":2},
+  "教师家庭":{"科研教育":11,"医疗":2,"公务":3},
+  "工人家庭":{"工程技术":9,"企业":4},
+  "农家":    {"农业":13,"军队":2,"公务":-3},
+  "商贩人家":{"企业":8,"金融商务":6},
+  "军属":    {"军队":11,"公务":3}
+};
+function cohortDev(key){
+  var regs=cohortRegions();
+  for(var i=0;i<regs.length;i++){
+    if(regs[i].k===key){
+      var x=regs[i];
+      return clamp((x.gdp>0?x.gdp/x.pop:9)/9,0.45,1.8);
+    }
+  }
+  return 1;
+}
+function cohortCareerPick(c,r,dev){
+  var bias=COHORT_CAREER_FAM[c.fam]||{};
+  var pot=fin(c.pot,50);
+  var ws=COHORT_CAREER.map(function(o){
+    var w=o.w+(bias[o.k]||0);
+    if(o.k==="公务"||o.k==="科研教育"||o.k==="金融商务")w*=pot>=55?1.7:pot<=30?0.5:1;
+    if(o.k==="农业"||o.k==="军队")w*=clamp(1.55-0.55*dev,0.6,1.35);
+    if(o.k==="企业"||o.k==="金融商务"||o.k==="媒体文化")w*=clamp(0.45+0.6*dev,0.8,1.5);
+    return Math.max(0.01,w);
+  });
+  var tot=ws.reduce(function(a,b){return a+b;},0), t=r.next()*tot;
+  for(var i=0;i<ws.length;i++){t-=ws[i];if(t<=0)return COHORT_CAREER[i].k;}
+  return COHORT_CAREER[COHORT_CAREER.length-1].k;
+}
+/* 学历按天资落在样本真实的分布上（这一代人的天资多在二十到五十之间）：
+   前段读研、中上本科，其余大专 —— 没有一步登天的文凭。 */
+function cohortEdu(fam,pot){
+  var top=/干部|教师|军属/.test(String(fam||""));
+  pot=fin(pot,50);
+  if(pot>=60)return top?"硕士":"本科";
+  if(pot>=46)return "本科";
+  if(pot>=34)return top?"本科":"大专";
+  return "大专";
+}
+function cohortBg(fam){
+  if(fam==="干部家庭")return "选调出身";
+  if(fam==="农家")return "基层出身";
+  return "考公出身";
+}
+function cohortRoute(c,W){
+  var r=new RNG(strHash("career|"+fin(G.seed,0)+"|"+c.id));
+  var career=cohortCareerPick(c,r,cohortDev(c.p));
+  var C=W.cohortStat.careers;
+  C[career]=(C[career]||0)+1;
+  if(career!=="公务")return;
+  /* 名字进了名册，不等于考得进去：天资不够的，分流到哪里就在哪里落下了。 */
+  if(fin(c.pot,0)<COHORT_POT_MIN)return;
+  W.cadres.push({id:c.id,y:c.y,p:c.p,sex:c.sex,fam:c.fam,pot:c.pot,trait:c.trait,
+    edu:cohortEdu(c.fam,c.pot),bg:cohortBg(c.fam)});
+  if(W.cadres.length>COHORT_CADRE_CAP)W.cadres.splice(0,W.cadres.length-COHORT_CADRE_CAP);
+}
+/* 等缺的人不会一直等：过了候缺年限还没人接，就按另谋出路算，不再占名册。 */
+function cohortCadreTake(){
+  var W=cohortEnsure(); if(!W||!Array.isArray(W.cadres))return null;
+  var ay=absYear();
+  W.cadres=W.cadres.filter(function(c){return c&&(ay-fin(c.y,ay)-COHORT_KEEP)<=COHORT_WAIT;});
+  return W.cadres.length?W.cadres.shift():null;
+}
+function cohortProvName(k){
+  var rows=(G.juris&&G.juris.prov&&G.juris.prov.list)||[];
+  for(var i=0;i<rows.length;i++){
+    var x=rows[i]; if(!x||x.isNation)continue;
+    var reg=(typeof MAP_REGIONS!=="undefined"&&MAP_REGIONS)?MAP_REGIONS.filter(function(p){return p.n===x.name;})[0]:null;
+    if(((reg&&reg.k)||x.name)===k)return x.name;
+  }
+  return String(k||"");
+}
 function cohortTick(){
   var W=cohortEnsure(); if(!W)return;
   var ay=absYear(), keep=[];
-  /* ① 长一岁：够岁数的出列。这里只记一笔，接走人是职业分流那一层的事。 */
+  /* ① 长一岁：够岁数的出列，当场分流去向；公务这一路进了候补名册，等缺。 */
   W.cohorts.forEach(function(c){
     if(!c||typeof c.y!=="number")return;
-    if(ay-c.y>=COHORT_KEEP){W.cohortStat.grad++;return;}
+    if(ay-c.y>=COHORT_KEEP){W.cohortStat.grad++;try{cohortRoute(c,W);}catch(eR){ }return;}
     keep.push(c);
   });
   /* ② 今年只生一次：一年一种籽，与人物推演、世界演进两条流互不相干。 */
@@ -40907,8 +41008,25 @@ function seatHolder(tier,title){
   });
   return hit;
 }
+/* 候补名册上取一个人进机关：出生年、家世、学历、本省出身原样带着，
+   之后走的就是普通干部那套升迁（见 P2c）。一年最多取两名。 */
+function cohortHire(tier,title,r,out){
+  if(typeof cohortCadreTake!=="function")return null;
+  var cad=cohortCadreTake(); if(!cad)return null;
+  var ayC=absYear();
+  var p=makePerson(r,{id:"w"+(++G.world.seq),tier:tier,title:title,place:W_PLACE[tier],
+    level:TIER_LEVEL[tier],age:Math.max(COHORT_KEEP,ayC-fin(cad.y,ayC)),
+    gender:cad.sex==="女"?"女":"男",trait:cad.trait,edu:cad.edu,bg:cad.bg,
+    home:cohortProvName(cad.p)});
+  p.cohort={id:cad.id,y:cad.y,p:cad.p,fam:cad.fam,career:"公务",edu:cad.edu,pot:cad.pot};
+  G.world.npcs.push(p);
+  out.push({kind:"newcomer",depth:0,related:[p.id],
+    text:"考录进来一位年轻干部，叫"+p.name+"，"+cohortProvName(cad.p)+"人。"});
+  return p;
+}
 function fillWorldVacancies(out){
   var drawn=0;
+  var cadTook=0;
   standingSeats().forEach(function(s){
     if(seatHolder(s.tier,s.title))return;
     var r=new RNG(G.seed+G.year*71+s.tier.length*13+(++drawn)*7);
@@ -40919,6 +41037,19 @@ function fillWorldVacancies(out){
     out.push({kind:"newcomer",depth:0,related:[p.id],
       text:s.title+"有了新人，"+p.name+"是从"+(r.chance(.5)?"外地":"同级")+"调过来的。"});
   });
+  /* 乡镇科室的空位先给候补名册上的新一代：一年至多两人。
+     乡镇这一层的名额早被正副职占满，科室空着也轮不到配额那一路补 ——
+     这里是专门盯着空科室的一处，名册空了才让给下面的旧规则。 */
+  if(typeof cohortCadreTake==="function"){
+    var usedT={};
+    G.world.npcs.forEach(function(x){if(x&&x.tier==="town"&&x.alive&&x.status==="active")usedT[x.title]=1;});
+    var freeT=W_TITLES.town.depts.filter(function(z){return !usedT[z];});
+    for(var fi=0;fi<freeT.length&&cadTook<COHORT_INTAKE;fi++){
+      var rf=new RNG(G.seed+G.year*71+fi*17+29);
+      if(cohortHire("town",freeT[fi],rf,out))cadTook++;
+      else break;
+    }
+  }
   TIER_ORDER.forEach(function(tier){
     var here=G.world.npcs.filter(function(x){return x.tier===tier&&x.alive&&x.status==="active";});
     var target=W_TIER_QUOTA[tier],guard=0;
@@ -40928,10 +41059,15 @@ function fillWorldVacancies(out){
       var pool=T.depts.filter(function(z){return !used[z];});
       if(!pool.length)break;
       var r=new RNG(G.seed+G.year*71+tier.length*13+guard*7);
-      var p=makePerson(r,{id:"w"+(++G.world.seq),tier:tier,title:pool[0],place:W_PLACE[tier],level:TIER_LEVEL[tier],age:r.range(28,46)});
-      G.world.npcs.push(p);here.push(p);
-      out.push({kind:"newcomer",depth:0,related:[p.id],
-        text:"新来了位"+pool[0]+"，叫"+p.name+"，是上面交流下来的。"});
+      var p=(tier==="town"&&cadTook<COHORT_INTAKE)?cohortHire(tier,pool[0],r,out):null;
+      if(p)cadTook++;
+      else{
+        p=makePerson(r,{id:"w"+(++G.world.seq),tier:tier,title:pool[0],place:W_PLACE[tier],level:TIER_LEVEL[tier],age:r.range(28,46)});
+        G.world.npcs.push(p);
+        out.push({kind:"newcomer",depth:0,related:[p.id],
+          text:"新来了位"+pool[0]+"，叫"+p.name+"，是上面交流下来的。"});
+      }
+      here.push(p);
     }
   });
 }
@@ -42784,14 +42920,20 @@ function peerPushUp(){
   var b=peerBoard(),ap=computeAppraisal();
   var rate=clamp(34+(ap-55)*1.1+(fin(G.stats.achievement,50)-50)*0.5-b.foe*8,10,88);
   var r=new RNG(G.seed+G.year*131+G.month*17+(G.sched?G.sched.cur*29:0)+7717);
+  var rank0=b.me?b.me.rank:1,ahead0=b.ahead||0,month0=G.month;
   G.energy=clamp(G.energy-8,0,100);
   var ok=r.chance(rate/100);
   if(ok)L.push=G.year;
   else if(b.ahead>0)G.stats.peers=clamp(fin(G.stats.peers,50)-3,0,100);
+  /* 递完当场再翻一遍册子：排位从第几到第几要在回执里说清楚，
+     不然玩家只看到一句"再看看"，不知道这一下到底动了没有。 */
+  var nb=peerBoard(),rank1=nb.me?nb.me.rank:rank0;
+  L.receipt={y:G.year,ok:ok,rank0:rank0,rank1:rank1,ahead:ahead0,m:month0};
   G.sched.cells[G.sched.cur]={key:"peerpush",name:"递材料·考察组"};
   pushLog("把这一年的材料整一份递到考察组"+(ok?"，单子上往前顶了两格":"，答复是再看看"),
     ok?"up":"warn");
-  toast(ok?"材料递上去了":"考察组答复：再看看");
+  toast(ok?("材料递上去了，单子上从第"+rank0+"排到第"+rank1)
+    :("考察组答复：再看看，前头还压着"+ahead0+"个人"));
   if(G.queue.length){ save(); render(); }else advanceSlot();
 }
 function peerGotoPerson(id){
@@ -42817,6 +42959,12 @@ function peerBoardHtml(){
   var b=peerBoard(),L=b.led;
   if(!b.me)return "";
   var pb=peerSeatBlock();
+  /* 当年的考察组回执：递过材料就一直摊在册子上，排位动了没有、谁压着，一句话对上号 */
+  var rc=(L&&L.receipt&&L.receipt.y===G.year)?L.receipt:null;
+  var rcTxt=rc?(rc.ok
+    ?('<b>考察组回执（'+rc.m+'月）</b>：材料收了，单子上从第 <b>'+rc.rank0+'</b> 排到第 <b>'+rc.rank1+'</b>，今年余下的日子按这个数走。')
+    :('<b>考察组回执（'+rc.m+'月）</b>：这一份归档了，答复是再看看——'
+      +(rc.ahead>0?('前头还压着 <b>'+rc.ahead+'</b> 个人的年头，明年再算。'):'前头没人挡着，明年再算。'))):"";
   var atTop=!ROLES[G.rank+1];
   var head='这一格上坐着 <b>'+b.rows.length+'</b> 个人，你排第 <b>'+b.me.rank+'</b>，'
     +'前头还有 <b>'+b.ahead+'</b> 个。'
@@ -42863,12 +43011,14 @@ function peerBoardHtml(){
     +(cohTxt?('<br>'+cohTxt):"")
     +(pb?('<br>'+esc(peerSeatWhy(pb))+'。'):"")
     +'</div>'
+    +(rcTxt?('<div class="peer-receipt '+(rc.ok?'up':'warn')+'">'+rcTxt+'</div>'):"")
     +'<div class="rank-wrap" style="margin-top:10px"><table class="rank"><thead><tr>'
     +'<th>顺位</th><th>这一格上的人</th><th>任现职</th><th>今岁</th><th></th>'
     +'</tr></thead><tbody>'+rows+'</tbody></table></div>'+more
     +(atTop?'<div class="map-note">上头再没有格子，这本册子到头了。</div>'
       :(canPush?('<div style="margin-top:10px"><button class="mini-btn" onclick="peerPushUp()">'
-        +'把这一年的材料整一份递到考察组</button></div>')
+        +'把这一年的材料整一份递到考察组</button>'
+        +'<div class="map-note">递上去：占掉这一格时间，单子上往前两格，精力 −8；成不成，考察组都会留一句话。</div></div>')
         :'<div class="map-note">今年那一份已经递上去了。</div>'))
     +'</div></div>';
 }
@@ -46075,11 +46225,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.69.0";
+var GAME_VERSION="0.70.0";
 var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.70.0",date:"2026-12-21",
+   lead:"名册上的人长大了。新生代成年以后按家世与所在省份分流：进厂、下地、读书、行医、当兵，少数成绩够的进机关。乡镇出缺时，补进来的可能就是你名册上看过的那一辈人——他们从本省考录进来，履历从出生那一年就记着。",
+   groups:[
+    {kind:"new",items:[
+      "新生代成年时分流去向：干部与教师家的孩子更容易进机关与院校，农家的孩子更多留在土地上，沿海与富裕省份的孩子更多进企业、金融与传媒；去向逐年记在后台账上。",
+      "乡镇出缺补人时，先从候补名册里接（每年至多两名），新来的年轻干部带着本省出身、家世与学历入仕，此后升迁与旁人无异；履历从出生、求学、参加工作一路记起。"
+    ]},
+    {kind:"tune",items:[
+      "候补名册有名额与候缺年限：等不到缺的另谋出路，旧存档读入后照常往下记，不回填往年。"
+    ]}
+   ]},
   {v:"0.69.0",date:"2026-12-21",
    lead:"这一版先把账记在后台：每年按各省人口与出生率，登记一批新生代的来处——哪一省、什么家世、天资高低。等他们成年，再由后面的版本分流进各行各业与仕途。本版不改任何数值与判定。",
    groups:[

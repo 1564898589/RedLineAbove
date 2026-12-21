@@ -12,8 +12,10 @@ export default async function (page) {
   const ORIGINS = FAST ? ["farmer", "county"] : (process.env.LR_ORIGINS ? process.env.LR_ORIGINS.split(",") : ["township", "farmer", "county", "veteran", "enterprise", "student"]);
   /* 7777 补齐顶格覆盖：新增故事链会改写固定种子的随机流，农家出身的顶格路径改由这枚种子走到。
      8888 / 9001 是 0.68.0 国家性格改写世界态势后的补位：8888 让按部就班的老兵两处开局都能到省部级，
-     9001 让乡镇出身的党务打法走到最高一格（职级 14）。种子枚数保持奇数，追加时前面几枚的开局省份才不会翻转。 */
-  const SEEDS = FAST ? [4242] : (process.env.LR_SEEDS ? process.env.LR_SEEDS.split(",").map(Number) : [4242, 777001, 7777, 8888, 9001]);
+     9001 让乡镇出身的党务打法走到最高一格（职级 14）。种子枚数保持奇数，追加时前面几枚的开局省份才不会翻转。
+     9277 / 9137 是 0.70.0 职业分流与入仕改写世界构成（乡镇先补年轻科室干部）后的补位：
+     9277 让乡镇出身的稳步登顶打法在两种开局省份下都走到最高一格，9137 守住红线打法早收场（两种开局 5/6、6/6）。 */
+  const SEEDS = FAST ? [4242] : (process.env.LR_SEEDS ? process.env.LR_SEEDS.split(",").map(Number) : [4242, 777001, 7777, 8888, 9001, 9277, 9137]);
   const HOMES = ["P06", "P11"];
   const base = process.env.HX_BASE || "http://127.0.0.1:8780/index.html";
   await page.goto(base);
