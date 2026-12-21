@@ -55,24 +55,65 @@ export default async function (page) {
   })()`);
   ok("PEARLY 幼年句与事件年份的年代带对得上，农村背景取乡野池", b.badN === 0, b);
 
-  /* B2. 上学那些年：十二岁到毕业前逐年一句取自求学池，十三/十六岁两行锚点，毕业年后不再有上学行 */
+  /* B2. 上学那些年：十二到十五岁取初中池，十六到十七岁取高中池，十八岁到毕业前取大学池；
+     十三/十六岁两行锚点，毕业年后不再有上学行 */
   const b2 = await page.eval(`(function(){
     var rows=pcYearRows(), b0=absYear()-fin(G.age,30);
-    var grad=(G.bg&&G.bg.gradAge)||22, cp=HX.npcLife._childPools(), bad=[], pool=0;
+    var grad=(G.bg&&G.bg.gradAge)||22, cp=HX.npcLife._childPools(), bad=[], pool=0, stages={s:0,h:0,d:0};
     var anchors={"在县里读中学，功课紧了起来":13,"读高中，一个月才回一趟家":16};
+    var hit13=false,hit16=false;
     var sch=rows.filter(function(r){return r.y>=12&&r.y<=grad-1;});
     sch.forEach(function(r){
-      if(anchors[r.t]!==undefined){if(anchors[r.t]!==r.y)bad.push(["anchor",r.y]);return;}
+      if(anchors[r.t]!==undefined){if(anchors[r.t]!==r.y)bad.push(["anchor",r.y]);else{if(r.y===13)hit13=true;if(r.y===16)hit16=true;}return;}
       pool++;
+      var st=r.y<=15?"s":(r.y<=17?"h":"d");
+      stages[st]++;
       var y=b0+r.y, band=null;
       cp.bands.forEach(function(x){if(y>=x.from&&y<=x.to)band=x;});
-      if(!band||(cp.pool[band.k].s||[]).indexOf(r.t)<0)bad.push(["spool",r.y]);
+      if(!band||(cp.pool[band.k][st]||[]).indexOf(r.t)<0)bad.push(["pool",r.y,st]);
     });
     var beyond=rows.filter(function(r){return r.y>=grad;}).length;
-    return {grad:grad,n:sch.length,pool:pool,beyond:beyond,bad:bad.slice(0,6),badN:bad.length};
+    /* 换十来个种子直取三池，确认高中池/大学池真的会被抽到且抽到的句子在对应池里 */
+    var hits={s:0,h:0,d:0};
+    for(var sd=1;sd<=12;sd++){
+      [["s",12,15],["h",16,17],["d",18,21]].forEach(function(kk){
+        HX.npcLife.childPatches("pc|"+sd+"|probe",1975,kk[1],kk[2],70,kk[0]).forEach(function(x){
+          var y=1975+x.age, bd=null;
+          cp.bands.forEach(function(bb){if(y>=bb.from&&y<=bb.to)bd=bb;});
+          if(bd&&(cp.pool[bd.k][kk[0]]||[]).indexOf(x.t)>=0)hits[kk[0]]++;
+          else bad.push(["hit",sd,kk[0],x.age]);
+        });
+      });
+    }
+    return {grad:grad,n:sch.length,pool:pool,stages:stages,hit13:hit13,hit16:hit16,hits:hits,beyond:beyond,bad:bad.slice(0,6),badN:bad.length};
   })()`);
-  ok("PEARLY 上学那些年：十二岁到毕业前逐年一句取自求学池、十三/十六岁两行锚点、毕业年后不再出上学行",
-    b2.badN === 0 && b2.n >= 6 && b2.beyond === 0, b2);
+  ok("PEARLY 上学那些年按学段取池：初中(12–15)/高中(16–17)/大学(18–毕业前)各取各池，十三/十六岁两行锚点在位，毕业年后不再出上学行",
+    b2.badN === 0 && b2.n >= 6 && b2.beyond === 0 && b2.hit13 && b2.hit16 && b2.stages.s >= 1 && b2.stages.d >= 1
+      && b2.hits.s > 0 && b2.hits.h > 0 && b2.hits.d > 0, b2);
+
+  /* B3. 中专：十六岁起读满三年，那几行取高中·中专池不取大学池，不出现「读高中」锚点，毕业年后不再有上学行 */
+  const b3 = await page.eval(`(function(){
+    var Q=${BGQ.replace('edu:"bachelor"','edu:"zhongzhuan"')};
+    startGame('county',515007,'P06',null,null,null,Q);
+    var rows=pcYearRows(), b0=absYear()-fin(G.age,30);
+    var grad=(G.bg&&G.bg.gradAge)||19, cp=HX.npcLife._childPools(), bad=[], n16=0;
+    var sch=rows.filter(function(r){return r.y>=12&&r.y<=grad-1;});
+    sch.forEach(function(r){
+      if(r.y===13)return;
+      var st=r.y<=15?"s":"h";
+      if(r.t==="读高中，一个月才回一趟家")bad.push(["gao-anchor",r.y]);
+      var y=b0+r.y, band=null;
+      cp.bands.forEach(function(x){if(y>=x.from&&y<=x.to)band=x;});
+      if(!band||(cp.pool[band.k][st]||[]).indexOf(r.t)<0)bad.push(["pool",r.y,st]);
+      if(r.y>=16)n16++;
+    });
+    var beyond=rows.filter(function(r){return r.y>=grad;}).length;
+    var res={grad:grad,n:n16,beyond:beyond,bad:bad.slice(0,6),badN:bad.length};
+    startGame('county',515007,'P06',null,null,null,${BGQ});
+    return res;
+  })()`);
+  ok("PEARLY 中专十六到十八岁取高中·中专池，不取大学池，不出「读高中」锚点，十九岁毕业后不再出上学行",
+    b3.grad === 19 && b3.n >= 1 && b3.beyond === 0 && b3.badN === 0, b3);
 
   /* C. 复现：同一局两次取句相同；换种子换一套；县城长大取城镇池，与农村背景措辞不同 */
   const c = await page.eval(`(function(){
