@@ -47079,11 +47079,26 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.89.0";
-var GAME_BUILD="2026-12-21.18";
+var GAME_VERSION="0.90.0";
+var GAME_BUILD="2026-12-21.19";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.90.0",date:"2026-12-21",name:"十七件婚事",
+   lead:"从头回见面的那壶茶，到民政局门口各拎一只塑料袋，婚事里该有的坎，一件一张卡摆出来；世上别人家成亲、添丁、丧偶，也按实况走到你跟前。",
+   groups:[
+    {kind:"new",items:[
+      "婚事拆成十七件事：初见、两家见面、处出情分、两家谈不拢、桌上协商、婚礼、添丁、孩子成长、月底紧账、冷战、找台阶、离异、丧偶、再婚、两家联姻、亲家闲话、两地分居。",
+      "身边人成家、添丁、离异、丧偶、再婚，按实况落成卡：寻常人家是婚礼那张，两家老人位置都高的走联姻那张，有过丧偶或离异的再走一步是再婚那张；离得远的人家只记大账，不上门。",
+      "你自己的婚事与孩子也有卡：登记成家后头一个月出婚礼卡，家中添丁后出产房那一夜的卡，配偶和新添孩子的名字都落在正文里。",
+      "孩子上小学、升初中、中考前后、成年这几个坎，各出一次家长会后的卡，选了留进年表，同一个坎不会再来第二回。",
+      "冷下来的两口子有两条台阶：自己先开口，或请两边老人来劝；三个月、五个月后各出修复那张，开头那句话跟着走哪条路变。"
+    ]},
+    {kind:"tune",items:[
+      "人生事排队可以指定落到哪一张卡上：同一类事（成家）能按实况分到婚礼、再婚、联姻三个包，不再只按事名一对一出。",
+      "婚姻事件库不另立人物账：配偶、孩子、亲家一律从你家里那本与世界那本人名册现取，存档仍旧是纯数据。"
+    ]}
+   ]},
   {v:"0.89.0",date:"2026-12-21",name:"一谱两姓",
    lead:"两家的账摆到一页上：谁家的闺女嫁过来、两口子这些年添了几口、老人哪一年走的，族谱上一点就能看回来；这门亲事成不成，也先把三样话摊开给你听。",
    groups:[
@@ -100181,7 +100196,9 @@ var HX_GD = (function () {
     var s = c.st;
     while (s.pendingLife.length) {
       var it = s.pendingLife.shift();
-      var pid = it.kind === "death" ? "v9-funeral" : ((it.kind === "famdeath" || it.kind === "familyDeath") ? "v9-famdeath" : (it.kind === "retire" ? "v9-retire" : (it.kind === "spousesick" ? "v9-spousesick" : "")));
+      /* 婚姻事件库（V15 M5）落下的条目自己带 pid：同一类人生事要按实况落到
+         婚礼 / 再婚 / 联姻不同的包上，不能只按 kind 一一对应。 */
+      var pid = (it.pid && packById[it.pid]) ? it.pid : (it.kind === "death" ? "v9-funeral" : ((it.kind === "famdeath" || it.kind === "familyDeath") ? "v9-famdeath" : (it.kind === "retire" ? "v9-retire" : (it.kind === "spousesick" ? "v9-spousesick" : ""))));
       var p = pid && packById[pid];
       if (!p) continue;
       if (p.when && !p.when(c, it)) continue;
@@ -106070,6 +106087,620 @@ var HX_GD = (function () {
     marry: marry, divorce: divorce, bear: bear, isNear: nearOf,
     single: isSingleNpc, singles: npcSingles, rosterSingle: rosterSingle,
     rosterKin: ensureRosterKin, stat: function (G) { return ensure(G || G0()); }
+  };
+})(typeof window !== "undefined" ? window : this);
+</script>
+<script data-build="story/marriage.js">
+/* V15 M5 婚姻事件库（17 类 · 指令第 8 节）
+   ------------------------------------------------------------
+   婚恋不是只有表白和登记两步。相识、见家长、处出情分、两家谈不拢、
+   婚礼、添丁、孩子长大、手头紧、冷战、台阶、散伙、丧偶、再走一步、
+   两家结亲、亲家生分、隔着几个省——一件事一张卡，按人物实况出词。
+   两条来路：
+     ① 世上真发生的事（HX.npcMarriage 成家/添丁/离异/丧偶）经钩子落进
+        story.pendingLife，按近场关系只挑有头有脸或有来往的人家上卡；
+     ② 玩家家里的实况（相处阶段、婚龄、感情数、孩子岁数、家底、配偶原籍）
+        由 readyPack 按月比对，够格才出。
+   文本进 QA 闸门：每张 ≥120 字、三选项、不留占位、与既有故事包不撞句。
+   不新增人物库：配偶/孩子一律从 G.fam 与 G.world.npcs / 名册里现取。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX; if (!HX || !HX.story) return;
+  var S = HX.story, def = S.def;
+
+  function g0() { return root.G; }
+  function famOf(c) { return (c && c.fam) || (root.G && root.G.fam) || null; }
+  function absY(c) { return (c && c.absY) ? c.absY() : S.absY(); }
+  function person(id, g) {
+    if (!id) return null;
+    g = g || g0();
+    try { var n = (typeof findNpc === "function") ? findNpc(id) : null; if (n) return n; } catch (e) {}
+    try {
+      var rs = (HX.romance && HX.romance.rosterList) ? HX.romance.rosterList(g) : [];
+      for (var i = 0; i < rs.length; i++) if (rs[i] && rs[i].id === id) return rs[i];
+    } catch (e) {}
+    return null;
+  }
+  function kinOf(n) {
+    if (!n) return null;
+    try { return (HX.dossier && HX.dossier.kinOf) ? HX.dossier.kinOf(n, g0()) : null; } catch (e) { return null; }
+  }
+  function jobOf(n) {
+    var t = String((n && (n.title || n.job)) || "上班");
+    var p = String((n && n.place) || "");
+    return p ? (t + "（" + p + "）") : t;
+  }
+  function homeOf(n) { return String((n && (n.home || n.place)) || "").replace(/^原籍/, "") || "外地"; }
+  function spouseHomeTxt(s) { return String((s && s.from) || "").replace(/^原籍/, ""); }
+  function romOf(c) { var f = famOf(c); return (f && f.rom) || null; }
+  function romN(c) { var r = romOf(c); return r ? person(r.id, c.G || g0()) : null; }
+  function accep(c) {
+    var r = romOf(c);
+    try { return r ? HX.romance.acceptance(r.id, c.G || g0()) : null; } catch (e) { return null; }
+  }
+  function homeRes(c) {
+    var f = famOf(c), sp = f && f.spouse;
+    if (!sp) return null;
+    var n = person(sp.npcId, c.G || g0());
+    var k = n ? kinOf(n) : null;
+    return (k && k.res != null) ? +k.res : 0.4;
+  }
+  /* 配偶原籍与本省隔得远不远：婚姻里最实在的一层"跨地区" */
+  function farFromHome(c) {
+    var f = famOf(c), sp = f && f.spouse; if (!sp) return false;
+    var from = String(sp.from || "");
+    if (!from || from === "本地成长") return false;
+    var ps = "";
+    try { ps = String((root.WORLD && root.WORLD.province) || "").replace(/省|自治区|市/g, ""); } catch (e) {}
+    if (!ps) return false;
+    return from.indexOf(ps) < 0;
+  }
+  function marriedYears(c) {
+    var f = famOf(c); if (!f || !f.spouse) return 0;
+    return Math.max(0, absY(c) - (f.marry || absY(c)));
+  }
+  function kidAgeAt(c, k) { return absY(c) - (k && k.birth != null ? k.birth : absY(c)); }
+  /* 孩子成长卡：四道杠，每个孩子每道杠只出一次 */
+  var GROW_AGES = [[6, 7], [12, 13], [15, 16], [18, 19]];
+  function pickGrow(c) {
+    var f = famOf(c); if (!f || !f.spouse) return null;
+    var ks = f.kids || [], st = c.st || (S.ensure() || {});
+    for (var i = 0; i < ks.length; i++) {
+      var k = ks[i]; if (!k || k.birth == null || !k.name) continue;
+      var a = kidAgeAt(c, k), hit = false;
+      for (var j = 0; j < GROW_AGES.length; j++) if (a >= GROW_AGES[j][0] && a <= GROW_AGES[j][1]) hit = true;
+      if (!hit) continue;
+      if (st.arcs && st.arcs["flag_v15m_kg_" + k.name]) continue;
+      return { k: k, age: a };
+    }
+    return null;
+  }
+  function coupleBind(c, it) {
+    it = it || {};
+    var ex = it.extra || {};
+    if (ex.other) {
+      var h = person(it.npcId, c.G || g0()), p = person(ex.other, c.G || g0());
+      if (!h || !p) return null;
+      return { NAME: h.name || "人家", PARTNER: p.name || "对方", WYEAR: String(absY(c)), H: h, P: p };
+    }
+    var f = famOf(c);
+    if (f && f.spouse) return { NAME: (c.G && c.G.pcName) || "你", PARTNER: f.spouse.name, WYEAR: String(f.spouse.wedY || f.marry || absY(c)), H: null, P: null };
+    return null;
+  }
+
+  /* ============ 一、婚前：相识 → 见家长 → 情分 → 分歧 → 协商 ============ */
+  def({
+    id: "v15m-meet", cat: "婚姻家庭", theme: "night", title: "介绍人家里那壶茶",
+    kicker: "婚事 · 初见", cooldown: 30, weight: 1.2,
+    when: function (c) {
+      var f = famOf(c), r = romOf(c);
+      return !!(f && !f.spouse && r && (r.stage === "met" || r.stage === "casual"));
+    },
+    bind: function (c) {
+      var n = romN(c), r = romOf(c);
+      if (!n || !r) return null;
+      var tie = "";
+      try { tie = HX.romance.tieOf(n, c.G) || ""; } catch (e) {}
+      return { NAME: n.name || "对方", JOB: jobOf(n), TIE: tie || "素无往来" };
+    },
+    text: "介绍人把日子定在自己家里，说见一面，坐坐就走。你到的时候，{NAME}已经在了，下了{JOB}的班赶过来，额角还有点汗。\n一壶茶从热的喝到温的，话头绕来绕去，多是各家长辈的旧事。{NAME}答话前习惯先停一下，这习惯让人觉着踏实，也让人觉着隔着点什么。两家算{TIE}，介绍人把这层关系摆在头一句。\n出门时巷子里的路灯坏了一盏，介绍人送到门口，说了一句：往后处得怎么样，看你们自己。",
+    choices: [
+      { t: "按老规矩处着，隔些日子再见一面", d: "急不得，处一处才知道合不合。", fx: { family: 1 },
+        v9: { chron: { cat: "家事", title: "初见之后", text: "与{NAME}见了头一面，定下慢慢来往。", tags: ["婚事", "初见"], ch: 9 } } },
+      { t: "托介绍人递话，约下一回单见", d: "人多的场面，话总说不透。", fx: { family: 1, trust: 1 },
+        v9: { chron: { cat: "家事", title: "约下次单见", text: "托介绍人另约了与{NAME}单见的日子。", tags: ["婚事", "相处"], ch: 9 }, mem: { k: "初见", t: "头一回见面，话不多，茶倒是续了三回。", w: 1 } } },
+      { t: "回去先托人打听对方家的底细", d: "说亲这件事，光看人不够。", fx: { family: 1, integrity: -1 },
+        v9: { chron: { cat: "家事", title: "打听底细", text: "托人打听{NAME}家的情形，再定来往。", tags: ["婚事", "打听"], ch: 9 } } }
+    ]
+  });
+  def({
+    id: "v15m-intro", cat: "婚姻家庭", theme: "home", title: "两家人头回坐到一处",
+    kicker: "婚事 · 见家长", cooldown: 30, weight: 1.5,
+    when: function (c) { var r = romOf(c); return !!(r && (r.stage === "love" || r.stage === "family")); },
+    bind: function (c) {
+      var n = romN(c); if (!n) return null;
+      var fam = "家里人不多，话也少";
+      if (n.parents && n.parents.length) {
+        fam = n.parents.filter(function (p) { return p && p.alive !== false; }).map(function (p) {
+          return p.rel + "亲" + String(p.work || "在家");
+        }).join("，");
+      } else {
+        var k = kinOf(n);
+        if (k && k.parents && k.parents.note) fam = String(k.parents.note).slice(0, 40);
+      }
+      return { NAME: n.name || "对方", COUNT: String(2 + (n.parents ? 1 : 0)), FAM: fam };
+    },
+    text: "两边老人见面，定在县城东头一家馆子。你父亲翻出只有出门才穿的深色外套，路上念叨：人家家里都是做什么的。\n{NAME}那边来了{COUNT}个人。{FAM}。坐定以后先夸菜、再夸地方，正事都压在闲话底下。对方老人给你家老人敬酒，话不多，问得却细，从身体问到住处。\n散场时两家都道好。好在哪几处，各人心里各有一本账。",
+    choices: [
+      { t: "把两边老人的话都记下，回去细细掂量", d: "老人的态度，是这门亲事的第一道坎。", fx: { family: 2 },
+        v9: { chron: { cat: "家事", title: "两家见面", text: "两边老人见面，把各自的意思都记在了心里。", tags: ["婚事", "长辈"], ch: 9 } } },
+      { t: "席间多替对方说几句好话", d: "让两家都觉着这门亲事体面。", fx: { family: 2, trust: 1 },
+        v9: { chron: { cat: "家事", title: "席间周全", text: "两家见面席上多方周全，把话说得皆大欢喜。", tags: ["婚事", "长辈"], ch: 9 }, bond: 2 } },
+      { t: "话里留三分，等对方先表态", d: "先亮底牌的人，往后要吃亏。", fx: { family: 1, competence: 1 },
+        v9: { chron: { cat: "家事", title: "留了余地", text: "两家初次见面，没有把话一次说满。", tags: ["婚事", "分寸"], ch: 9 } } }
+    ]
+  });
+  def({
+    id: "v15m-love", cat: "婚姻家庭", theme: "night", title: "把话往心里说的时候",
+    kicker: "婚事 · 情分", cooldown: 26, weight: 1.3,
+    when: function (c) { var r = romOf(c); return !!(r && (r.stage === "aff" || r.stage === "deep")); },
+    bind: function (c) {
+      var n = romN(c); if (!n) return null;
+      return { NAME: n.name || "对方", WHO: (n.gender === "女" ? "她" : "他") };
+    },
+    text: "来往了这些日子，{NAME}的话比先前落了实处：单位里谁跟谁不对付，家里老人血压高，都肯跟你讲。\n上回你到得早，隔着窗看见{WHO}在等，手里那本书翻在同一个地方半天没动。门一响，书就合上了。\n介绍人问起进展，你只说还处着。这两个字有多重，夜里一个人坐着的时候才掂量得出来。",
+    choices: [
+      { t: "挑一个安稳的时候，把心里的话挑明", d: "处到这个份上，再绕就伤人了。", fx: { family: 2 },
+        v9: { chron: { cat: "家事", title: "挑明心意", text: "向{NAME}把心里的话挑明了。", tags: ["婚事", "情分"], ch: 9 }, bond: 2 } },
+      { t: "再处一阵，不急着下结论", d: "情分是一天天攒出来的。", fx: { family: 1 },
+        v9: { chron: { cat: "家事", title: "再处处", text: "与{NAME}的关系没有急着定论，接着来往。", tags: ["婚事", "相处"], ch: 9 } } },
+      { t: "找个由头冷一冷，看看自己的心", d: "热的时候做的决定，凉了常要悔。", fx: { family: -1 },
+        v9: { chron: { cat: "家事", title: "冷一冷", text: "故意与{NAME}疏远了一阵，想看清自己的心思。", tags: ["婚事", "犹疑"], ch: 9 } } }
+    ]
+  });
+  def({
+    id: "v15m-disagree", cat: "婚姻家庭", theme: "home", title: "两家谈不到一处",
+    kicker: "婚事 · 分歧", cooldown: 34, weight: 1.2,
+    when: function (c) {
+      var r = romOf(c); if (!r || (r.stage !== "family" && r.stage !== "nego")) return false;
+      var a = accep(c); return !!(a && a.total < 50);
+    },
+    bind: function (c) {
+      var n = romN(c), a = accep(c); if (!n) return null;
+      return { NAME: n.name || "对方", NOTE: (a && a.notes && a.notes[0]) || "两家走动得少" };
+    },
+    text: "话谈到第三回，桌上就不大和气了。{NAME}家里人嫌这边门第单薄，办喜事要按他们的规矩来；你家老人脸拉着，觉得对方没把这门亲事当回事。\n症结其实摆在那里：{NOTE}。{NAME}两头传话，传着传着自己也乱了，说不清哪句是谁的意思。对方母亲说“孩子的事，让孩子们自己定”，声音不高，恰好够你听见。\n这顿饭没吃完，碗筷收了一半，人先散了。",
+    choices: [
+      { t: "把自家的难处摊开说，不藏着", d: "遮着掩着，两家只会越猜越偏。", fx: { integrity: 2, family: 1 },
+        v9: { chron: { cat: "家事", title: "摊开说", text: "两家意见相左，把自家的难处当面摊开。", tags: ["婚事", "分歧"], ch: 9 }, bond: 2 } },
+      { t: "请两边都信得过的老人出面圆一圆", d: "有些话，同辈说不进，长辈说得进。", fx: { family: 2, trust: 1 },
+        v9: { chron: { cat: "家事", title: "请人圆场", text: "两家谈僵，请了双方都信服的老人从中说和。", tags: ["婚事", "说和"], ch: 9 }, bond: 1 } },
+      { t: "这门亲事要是这么难，就先放一放", d: "结亲不是结仇。", fx: { family: -2 },
+        v9: { chron: { cat: "家事", title: "先放一放", text: "两家分歧难合，这门亲事先搁下了。", tags: ["婚事", "犹疑"], ch: 9 }, regret: { text: "谈到最后，你没能替这门亲事再争一句。", w: 2, tag: "family" } } }
+    ]
+  });
+  def({
+    id: "v15m-nego", cat: "婚姻家庭", theme: "home", title: "桌上谈的那些章程",
+    kicker: "婚事 · 协商", cooldown: 26, weight: 1.5,
+    when: function (c) { var r = romOf(c); return !!(r && r.stage === "nego"); },
+    bind: function (c) {
+      var n = romN(c), a = accep(c); if (!n) return null;
+      return { NAME: n.name || "对方", ACC: String((a && a.total) || 0), AGREE: String((romOf(c) && romOf(c).agree) || 0) };
+    },
+    text: "条件一样一样摆上桌：婚期排在秋后还是开春，住处是挤你的单身宿舍，还是另寻一间，彩礼嫁妆各出多少。{NAME}家那位长辈拿着小本子，一项一项过。\n有些条件你点得了头，有些点不了，点不了的就先搁着。{NAME}坐在旁边，从头到尾没怎么开口，指节却一直按在桌沿上。\n谈到掌灯，事情议成了一多半，两家接受度{ACC}，谈拢{AGREE}。余下一两样，约好下回再议。",
+    choices: [
+      { t: "能让的先让，把日子定下来要紧", d: "章程是死的，人是活的。", fx: { family: 2, finance: -1 },
+        v9: { chron: { cat: "家事", title: "先让一步", text: "婚姻协商上先让了一步，把婚期议定。", tags: ["婚事", "协商"], ch: 9 }, bond: 2 } },
+      { t: "紧要的几条不让，其余的随他们", d: "该守的守住，才谈得长久。", fx: { integrity: 1, family: 1 },
+        v9: { chron: { cat: "家事", title: "守住底线", text: "协商中守住要紧的几条，其余从权。", tags: ["婚事", "协商"], ch: 9 } } },
+      { t: "托介绍人再探探对方的口风", d: "桌面上谈不拢，桌面下还有余地。", fx: { family: 1, trust: 1 },
+        v9: { chron: { cat: "家事", title: "再探口风", text: "协商遇阻，托介绍人再去探对方的意思。", tags: ["婚事", "协商"], ch: 9 } } }
+    ]
+  });
+
+  /* ============ 二、成婚与生养：婚礼 → 生育 → 孩子成长 ============ */
+  def({
+    id: "v15m-wedding", kind: "life", cat: "婚姻家庭", theme: "home", title: "办事那天的两张桌子",
+    kicker: "婚事 · 婚礼", cooldown: 0,
+    when: function () { return true; },
+    bind: function (c, it) {
+      var b = coupleBind(c, it); if (!b) return null;
+      return { NAME: b.NAME, PARTNER: b.PARTNER, WYEAR: b.WYEAR };
+    },
+    text: "办事那天，{NAME}家和{PARTNER}家各摆了两桌，亲戚坐里圈，同事坐外圈。{PARTNER}换了新衣裳，敬酒敬到第三桌，笑已经有点挂不住。\n司仪把两个人的名字念错了一个字，满堂哄笑，{PARTNER}跟着笑，没去计较。散席时天已经黑透，门口借来的那辆车，车头红绸被风吹歪了。\n{WYEAR}年的这场酒，往后再想起来，能记住的也就是这些琐碎。",
+    choices: [
+      { t: "把酒办周全，礼数一样不缺", d: "这辈子就这一回，体面要紧。", fx: { family: 3, finance: -2 },
+        v9: { chron: { cat: "家事", title: "喜事办妥", text: "{NAME}家与{PARTNER}家办了喜事，礼数周全。", tags: ["婚事", "婚礼"], ch: 9 }, bond: 2 } },
+      { t: "席上多看两家老人的脸色，替人挡几杯", d: "喜事里最要紧的，是两家的面子。", fx: { family: 2, trust: 1, energy: -3 },
+        v9: { chron: { cat: "家事", title: "席间照应", text: "喜宴上替两家老人挡酒照应，场面圆了过去。", tags: ["婚事", "婚礼"], ch: 9 } } },
+      { t: "随喜随办，不铺张", d: "日子长着呢，钱要留给往后。", fx: { family: 1, finance: 1 },
+        v9: { chron: { cat: "家事", title: "从简", text: "喜事从简，没有大操大办。", tags: ["婚事", "婚礼"], ch: 9 } } }
+    ]
+  });
+  def({
+    id: "v15m-birth", kind: "life", cat: "婚姻家庭", theme: "home", title: "产房外头那一夜",
+    kicker: "家事 · 添丁", cooldown: 0,
+    when: function () { return true; },
+    bind: function (c, it) {
+      var ex = (it && it.extra) || {};
+      if (ex.child) {
+        var h = person(it.npcId, c.G || g0());
+        return { NAME: (h && h.name) || "这户人家", KID: ex.child, WHO: ex.gender === "女" ? "女儿" : "儿子", KY: String(ex.bornY || absY(c)) };
+      }
+      var f = famOf(c), ks = (f && f.kids) || [];
+      if (f && f.spouse && ks.length) {
+        var k = ks[ks.length - 1];
+        return { NAME: (c.G && c.G.pcName) || "你", KID: k.name, WHO: k.gender === "女" ? "女儿" : "儿子", KY: String(k.birth) };
+      }
+      return null;
+    },
+    text: "夜里十一点，医院走廊的灯白得发青。{NAME}在门外来回踱步，护士出来两回，说的都是再等一等。\n孩子是后半夜落生的，是个{WHO}，取名{KID}。抱出来给人看一眼，小小一团，眉眼都没长开，哭声倒是有力气。\n{KY}年添的这一口人，往后的吃穿用度、上学看病，桩桩件件都得开始盘算。",
+    choices: [
+      { t: "请假几天，守在床边搭把手", d: "月子里的人，最缺个搭手的。", fx: { family: 3, energy: -4 },
+        v9: { chron: { cat: "家事", title: "守在床边", text: "{KID}出生，请假几日守在家中。", tags: ["家事", "添丁"], ch: 9 }, bond: 3 } },
+      { t: "托家里老人来照应，自己照常上班", d: "两头总得顾一头。", fx: { family: 1, achievement: 1 },
+        v9: { chron: { cat: "家事", title: "托人照应", text: "{KID}出生，托家中老人照应，自己返岗。", tags: ["家事", "添丁"], ch: 9 }, bond: 1 } },
+      { t: "忙得脱不开身，连医院都是托人去的", d: "手头那摊事，偏偏赶在这几天。", fx: { achievement: 2, family: -3 },
+        v9: { chron: { cat: "家事", title: "没能到场", text: "{KID}出生时你不在医院。", tags: ["家事", "亏欠"], ch: 9 }, bond: -3, regret: { text: "{KID}落生那晚，你没能在医院守着。", w: 3, tag: "family" } } }
+    ]
+  });
+  def({
+    id: "v15m-kidgrow", cat: "婚姻家庭", theme: "home", title: "家长会散场以后",
+    kicker: "家事 · 孩子", cooldown: 24, weight: 1.3,
+    when: function (c) { return !!pickGrow(c); },
+    bind: function (c) {
+      var p = pickGrow(c); if (!p) return null;
+      var stage = "在上学";
+      try { if (typeof root.kidStage === "function") stage = root.kidStage(p.k); } catch (e) {}
+      return { KID: p.k.name, AGE: String(p.age), STAGE: stage };
+    },
+    text: "{KID}今年{AGE}岁，{STAGE}。班主任把你叫住，说孩子成绩中不溜，性子随和，心思就是不在书本上。\n你想说两句场面话，出口却成了：回去我跟他谈。老师在灯下看了你一眼，没接这个话头。\n回家路上，车窗外的树一棵一棵往后退。你想起自己这个年岁，也有人在饭桌上说过：这孩子将来能成个什么呢。",
+    choices: [
+      { t: "回家和孩子认真谈一次，听他自己说", d: "先把耳朵借给孩子，再说别的。", fx: { family: 3 },
+        v9: { chron: { cat: "家事", title: "谈了一次", text: "为{KID}的学业认真谈了一次，先听孩子说。", tags: ["孩子", "学业"], ch: 9 }, flag: "v15m_kg_{KID}", bond: 2 } },
+      { t: "把成绩抓一抓，请人补课", d: "基础打不牢，后头都要还。", fx: { family: 1, finance: -2 },
+        v9: { chron: { cat: "家事", title: "补课", text: "为孩子请了补课，把功课抓起来。", tags: ["孩子", "学业"], ch: 9 }, flag: "v15m_kg_{KID}" } },
+      { t: "由他去，孩子有孩子自己的路", d: "成绩不是衡量一个人的全部。", fx: { family: 1, competence: -1 },
+        v9: { chron: { cat: "家事", title: "由他去", text: "孩子的学业没有硬抓，任其自己走。", tags: ["孩子", "放手"], ch: 9 }, flag: "v15m_kg_{KID}" } }
+    ]
+  });
+
+  /* ============ 三、家里的难处：手头紧 → 冷战 → 台阶 ============ */
+  def({
+    id: "v15m-money", cat: "婚姻家庭", theme: "home", title: "月底那本账",
+    kicker: "家事 · 拮据", cooldown: 32, weight: 1.1,
+    when: function (c) {
+      var f = famOf(c); if (!f || !f.spouse) return false;
+      var r = homeRes(c);
+      if (r != null && r < 0.32) return true;
+      return ((f.kids || []).length >= 2 && !!f.spouse.apart);
+    },
+    bind: function (c) {
+      var f = famOf(c); if (!f || !f.spouse) return null;
+      var r = homeRes(c);
+      return { SJOB: f.spouse.job || "上班", RES: String(Math.round((r == null ? 40 : r) * 100)), NK: String((f.kids || []).length) };
+    },
+    text: "月底结账，{SPOUSE}把工资条摊在桌上，一项一项念：房租水电，孩子的学杂费，寄回老家的钱。念到末尾，纸上的数加起来比手里的票子多。\n{SJOB}的进项这些年涨得慢，家里添丁进口的年份尤其紧，眼下的家底只剩{RES}分。你手上不是没有门路，可那些门路都拴着人情，用了要还。\n夜里{SPOUSE}问，下个月老家那份礼金还随不随。你一时没有答上来。",
+    choices: [
+      { t: "把自己的用度再压一压，先顾家里", d: "大人省一口，孩子就宽一分。", fx: { family: 3, finance: 1 },
+        v9: { chron: { cat: "家事", title: "压缩用度", text: "家里手头紧，把自己的用度压缩下来。", tags: ["家事", "拮据"], ch: 9 }, bond: 2 } },
+      { t: "找信得过的人借一笔，缓缓", d: "人情的账，早晚要还。", fx: { finance: 2, trust: -1 },
+        v9: { chron: { cat: "家事", title: "借了一笔", text: "为家用向熟人借了一笔钱周转。", tags: ["家事", "人情"], ch: 9 }, ledger: { type: "debt", title: "家用周转", text: "为家用向熟人借款，待还。", tags: ["家用"] } } },
+      { t: "让配偶也想想办法，别只靠一头", d: "日子是两个人过的。", fx: { family: -1, bond: -2 },
+        v9: { chron: { cat: "家事", title: "各想各法", text: "家用吃紧，让配偶那边也设法分担。", tags: ["家事", "拮据"], ch: 9 }, bond: -2 } }
+    ]
+  });
+  def({
+    id: "v15m-crisis", cat: "婚姻家庭", theme: "night", title: "一张桌上没有话",
+    kicker: "家事 · 冷战", cooldown: 40, weight: 1.0,
+    when: function (c) {
+      var f = famOf(c); if (!f || !f.spouse) return false;
+      return (f.bond || 0) <= 42 && marriedYears(c) >= 2;
+    },
+    bind: function (c) {
+      var f = famOf(c); if (!f || !f.spouse) return null;
+      return { YEARS: String(marriedYears(c)), BOND: String(f.bond || 0), SJOB: f.spouse.job || "上班" };
+    },
+    text: "这阵子家里安静得不像话。{SPOUSE}照旧做饭、洗衣、上班，就是不开口。问一句答一句，不问便没有声音。\n成家到如今第{YEARS}年，两个人之间的那点数只剩{BOND}。症结在什么地方你心里清楚：单位的事一件压一件，家里的事一件件往后推，推到某一天，{SPOUSE}不再等了。\n夜里你一个人在客厅坐着，电视开着，谁也没在看。",
+    choices: [
+      { t: "坐下来好好谈一次，把话都说开", d: "再拖下去，就真凉透了。", fx: { family: 2, energy: -2 },
+        v9: { chron: { cat: "家事", title: "谈开", text: "与{SPOUSE}坐下来长谈，把积下的话说开。", tags: ["家事", "冷战"], ch: 9 }, bond: 3, arc: { id: "v15m_crisis", step: 1, flags: { talk: true } }, schedule: { pid: "v15m-repair", after: 3, meta: { branch: "talk" } } } },
+      { t: "请两边老人一起来劝一劝", d: "长辈的话，有时候比自己的管用。", fx: { family: 1 },
+        v9: { chron: { cat: "家事", title: "老人来劝", text: "冷战不止，请了两边老人来劝。", tags: ["家事", "长辈"], ch: 9 }, bond: 2, schedule: { pid: "v15m-repair", after: 5, meta: { branch: "elder" } } } },
+      { t: "由它去，各过各的", d: "说多了，未必比不说好。", fx: { family: -2 },
+        v9: { chron: { cat: "家事", title: "各过各的", text: "家里的冷战没有去破，各过各的。", tags: ["家事", "冷战"], ch: 9 }, bond: -5, regret: { text: "那阵子家里冷得像没生火，你没有先开这个口。", w: 3, tag: "family" } } }
+    ]
+  });
+  def({
+    id: "v15m-repair", cat: "婚姻家庭", theme: "home", title: "找回来的那顿晚饭",
+    kicker: "家事 · 台阶", cooldown: 0, scheduledOnly: true,
+    when: function (c) { var f = famOf(c); return !!(f && f.spouse); },
+    bind: function (c, it) {
+      it = it || {};
+      var b = it.branch || (it.meta && it.meta.branch) || "talk";
+      var door = b === "elder" ? "两边老人轮着劝了一回，话到底说到了根上"
+        : "你先开的口，把压在心里的那些话一样一样摆了出来";
+      return { DOOR: door };
+    },
+    text: "事情是从一件小事上松动的：{DOOR}。{SPOUSE}没接茬，只是那顿饭多了一个你爱吃的菜。\n饭桌上两个人都没提早些日子的膈应，有一搭没一搭地说孩子、说单位。说到一半，{SPOUSE}忽然笑了，说你这人就是嘴笨。\n话一直说到半夜。有些账算不清了，有些账也不必再算。",
+    choices: [
+      { t: "往后家里的事多商量，不再一个人扛", d: "两个人过日子，商量比逞强有用。", fx: { family: 3 },
+        v9: { chron: { cat: "家事", title: "说好了商量", text: "冷战过后，与{SPOUSE}说定家里的事都商量着来。", tags: ["家事", "和好"], ch: 9 }, bond: 4 } },
+      { t: "找个日子，两个人出去走一走", d: "换个地方，话说得开。", fx: { family: 2, finance: -1 },
+        v9: { chron: { cat: "家事", title: "出门走走", text: "与{SPOUSE}出门走了两天，把话聊透了。", tags: ["家事", "和好"], ch: 9 }, bond: 3 } },
+      { t: "话到这儿就够，日子照旧过", d: "有些事，过去就过去了。", fx: { family: 1 },
+        v9: { chron: { cat: "家事", title: "照旧", text: "台阶找回来了，日子照旧过下去。", tags: ["家事", "和好"], ch: 9 }, bond: 1 } }
+    ]
+  });
+
+  /* ============ 四、散与聚：离婚 → 丧偶 → 再婚 ============ */
+  def({
+    id: "v15m-divorce", kind: "life", cat: "婚姻家庭", theme: "night", title: "民政局门口",
+    kicker: "家事 · 离异", cooldown: 0,
+    when: function () { return true; },
+    bind: function (c, it) {
+      var b = coupleBind(c, it); if (!b || !b.H) return null;
+      var nk = 0;
+      try { var k = kinOf(b.H); nk = (k && k.children && k.children.length) || 0; } catch (e) {}
+      return { NAME: b.H.name, PARTNER: b.P.name, NK: String(nk) };
+    },
+    text: "{NAME}和{PARTNER}把婚离了。县民政局门口，两个人一前一后出来，各拎一个塑料袋，装着分到手的证件和相片。\n孩子归谁带是谈得最久的一件：谈到最后，一三五在{NAME}这边，二四六在{PARTNER}那边，星期天轮流。街坊问起，两家老人都只说一句：年轻人的事。\n这桩事在机关里传了两天，第三天就被别的新鲜事盖了过去。",
+    choices: [
+      { t: "找两个人分别聊一聊，看还能不能挽回", d: "能走到这一步，多半是话没说完。", fx: { integrity: 1, trust: 2 },
+        v9: { chron: { cat: "家事", title: "劝了一劝", text: "{NAME}与{PARTNER}离异，试着问了问还能不能挽回。", tags: ["家事", "离异"], ch: 9 } } },
+      { t: "清官难断家务事，不掺和", d: "说多了，两头都不是人。", fx: { reputation: 1 },
+        v9: { chron: { cat: "家事", title: "不掺和", text: "{NAME}家离异，没有多问。", tags: ["家事", "离异"], ch: 9 } } },
+      { t: "给孩子那头递句话，能帮就帮一把", d: "大人的账，别算到孩子头上。", fx: { family: 2, integrity: 1 },
+        v9: { chron: { cat: "家事", title: "帮一把", text: "{NAME}家离异，替他们那头有{NK}个孩子的情况递了句话。", tags: ["家事", "离异"], ch: 9 } } }
+    ]
+  });
+  def({
+    id: "v15m-widow", kind: "life", cat: "婚姻家庭", theme: "funeral", title: "先走的那一个",
+    kicker: "家事 · 丧偶", cooldown: 0,
+    when: function () { return true; },
+    bind: function (c, it) {
+      it = it || {};
+      var ex = it.extra || {};
+      var lost = ex.lost || "";
+      var name = ex.survivor || it.name || "";
+      if (!lost) { var m = /^(.+?)走了/.exec(String(ex.text || "")); if (m) lost = m[1]; }
+      if (!name) { var m2 = /留下(.+?)(?:一个人|[，。])/.exec(String(ex.text || "")); if (m2) name = m2[1]; }
+      if (!lost || !name) return null;
+      return { NAME: name, LOST: lost, Y: String(it.y || absY(c)) };
+    },
+    text: "{LOST}走得突然，前些天还在单位门口同人打招呼。丧事从简，{NAME}谢客时一直低着头，场面上的话都让别人替说了。\n过了头七，{NAME}照常上班。办公桌上的茶杯还是两个，用一个，另一个搁在窗台上，落了一层灰。同事们不敢提，怕哪句话正戳在痛处。\n人到中年没了伴，日子不是过不下去，是处处都缺了半个。",
+    choices: [
+      { t: "抽空去家里坐坐，帮着料理些杂事", d: "人在最难的时候，不缺道理，缺人手。", fx: { family: 2, trust: 2 },
+        v9: { chron: { cat: "家事", title: "去看了看", text: "{LOST}过世后，去{NAME}家里坐了坐。", tags: ["家事", "丧偶"], ch: 9 } } },
+      { t: "托人带句慰问，礼数到了就行", d: "深了浅了，都不好拿捏。", fx: { reputation: 1 },
+        v9: { chron: { cat: "家事", title: "托人慰问", text: "{LOST}过世，托人向{NAME}带了句慰问。", tags: ["家事", "丧偶"], ch: 9 } } },
+      { t: "跟单位提一句，该给的照顾别落下", d: "制度上的事，比人情更长久。", fx: { integrity: 2, peers: 1 },
+        v9: { chron: { cat: "家事", title: "提了照顾", text: "为丧偶的{NAME}向单位提了该有的照顾。", tags: ["家事", "丧偶"], ch: 9 } } }
+    ]
+  });
+  def({
+    id: "v15m-remarry", kind: "life", cat: "婚姻家庭", theme: "home", title: "再往前走一步",
+    kicker: "家事 · 再婚", cooldown: 0,
+    when: function () { return true; },
+    bind: function (c, it) {
+      var b = coupleBind(c, it); if (!b) return null;
+      return { NAME: b.NAME, PARTNER: b.PARTNER, WYEAR: b.WYEAR };
+    },
+    text: "这回办事办得低调，两边都不主张铺张。{NAME}为这一步犹豫了将近两年，孩子那头也是后来才松的口。\n{PARTNER}进门那天，家里添了一副碗筷，旧相片原来的位置没有动。亲戚里有人说这是想开了，也有人说快了些，话传到当事人耳朵里，都当没听见。\n搭伙过日子，图的是夜里有人应一声。往后的日子焐不焐得热，谁也说不准。",
+    choices: [
+      { t: "上门道一声喜，把该走的礼数走到", d: "半路夫妻，更经不起闲话。", fx: { family: 2, trust: 1 },
+        v9: { chron: { cat: "家事", title: "道喜", text: "{NAME}再婚，上门道喜。", tags: ["家事", "再婚"], ch: 9 } } },
+      { t: "寻个由头帮衬一把，不声张", d: "有些帮，做了就行，不用说。", fx: { integrity: 2, family: 1 },
+        v9: { chron: { cat: "家事", title: "帮衬", text: "{NAME}再婚，暗里帮衬了一把，没有声张。", tags: ["家事", "再婚"], ch: 9 } } },
+      { t: "不置可否，这是人家的私事", d: "旁人的日子，旁人自己过。", fx: { reputation: 1 },
+        v9: { chron: { cat: "家事", title: "私事", text: "{NAME}再婚，没有多说什么。", tags: ["家事", "再婚"], ch: 9 } } }
+    ]
+  });
+
+  /* ============ 五、两家之间：联姻 → 亲家生分 → 隔着几个省 ============ */
+  def({
+    id: "v15m-alliance", kind: "life", cat: "婚姻家庭", theme: "office", title: "两家结的亲",
+    kicker: "家事 · 联姻", cooldown: 0,
+    when: function () { return true; },
+    bind: function (c, it) {
+      var b = coupleBind(c, it); if (!b || !b.H) return null;
+      var lv = "两家都在这层楼里上班";
+      if (b.H && b.P && (+b.H.level || 0) >= 2 && (+b.P.level || 0) >= 2) lv = "两家老人的位置都不低";
+      return { NAME: b.H.name, PARTNER: b.P.name, LV: lv };
+    },
+    text: "{NAME}家和{PARTNER}家结亲，消息先从机关食堂传出来。两边老人都在体制里做事，{LV}，席上谈的，不全是儿女。\n酒办得体面，来客里头有一半是看着两家老人的面子到的。有人端着杯子过来，话说得客气，意思都在杯底。\n姻亲这条线从此算搭上了。搭得上是一回事，日后用得着、用不着，是另一回事。",
+    choices: [
+      { t: "到场道贺，把这份关系记在人情账上", d: "机关里多一门亲，多一条路。", fx: { peers: 2, trust: 1 },
+        v9: { chron: { cat: "仕途", title: "道贺", text: "{NAME}与{PARTNER}两家联姻，到场道贺。", tags: ["联姻", "人情"], ch: 9 }, ledger: { type: "tie", title: "姻亲往来", text: "{NAME}与{PARTNER}家结亲，记下这份人情。", tags: ["联姻"] } } },
+      { t: "礼到人不到，免得被看成攀附", d: "这种场面，站得越近越说不清。", fx: { integrity: 2 },
+        v9: { chron: { cat: "仕途", title: "礼到人不到", text: "两家联姻，礼数到了，人没有到场。", tags: ["联姻", "分寸"], ch: 9 } } },
+      { t: "借这个机会，多认识几个人", d: "席面上的人，比酒席本身值钱。", fx: { peers: 3, integrity: -1 },
+        v9: { chron: { cat: "仕途", title: "席上走动", text: "借联姻喜宴多认识了几位来宾。", tags: ["联姻", "走动"], ch: 9 } } }
+    ]
+  });
+  def({
+    id: "v15m-inlaw", cat: "婚姻家庭", theme: "home", title: "亲家那边的闲话",
+    kicker: "家事 · 亲家", cooldown: 34, weight: 1.0,
+    when: function (c) {
+      var f = famOf(c); if (!f || !f.spouse) return false;
+      if ((f.bond || 0) <= 60) return true;
+      var bad = (f.marEv || []).some(function (e) {
+        if (!e || e.k !== "rom") return false;
+        var m = /联姻接受度 (\d+)/.exec(String(e.t || ""));
+        return !!(m && +m[1] < 40);
+      });
+      return bad;
+    },
+    bind: function (c) {
+      var f = famOf(c); if (!f || !f.spouse) return null;
+      var why = (f.bond || 0) <= 60 ? "家里这些日子话少，老人那头先看出不对" : "当初这项亲事，两家就没谈拢过";
+      return { FROM: spouseHomeTxt(f.spouse) || "外地", SJOB: f.spouse.job || "上班", WHY: why };
+    },
+    text: "亲家那边捎话过来，说年下该回去看看。{SPOUSE}把话转给你听，语气平常，听得出来里头还压着别的。\n这些年的走动实在少：你脱不开身，{SPOUSE}的爹娘年纪也上来了，话里话外嫌你顾不着家。逢年过节的礼数都到了，人到不了，礼就空着。{WHY}。\n{SPOUSE}末了问一句：今年回去一趟行不行。你翻了翻手头的安排，没有接话。",
+    choices: [
+      { t: "把年下的安排推一推，陪配偶回趟老家", d: "亲家这一头，总得有人先低头。", fx: { family: 3, energy: -3 },
+        v9: { chron: { cat: "家事", title: "回老家", text: "推掉年下的安排，陪{SPOUSE}回了{FROM}的老家。", tags: ["家事", "亲家"], ch: 9 }, bond: 3 } },
+      { t: "托人把年礼备厚些，人就不去了", d: "实在走不开，礼数上补一补。", fx: { family: 1, finance: -1 },
+        v9: { chron: { cat: "家事", title: "年礼备厚", text: "亲家那边托人送了厚礼，人没有回去。", tags: ["家事", "亲家"], ch: 9 }, bond: 1 } },
+      { t: "让配偶自己回去，你在家看孩子", d: "两头都有难处，只能这么分。", fx: { family: -1 },
+        v9: { chron: { cat: "家事", title: "分开走", text: "配偶独自回了娘家，你留下看孩子。", tags: ["家事", "亲家"], ch: 9 }, bond: -2 } }
+    ]
+  });
+  def({
+    id: "v15m-crossregion", cat: "婚姻家庭", theme: "reunion", title: "隔着几个省的那一头",
+    kicker: "家事 · 两地", cooldown: 36, weight: 0.9,
+    when: function (c) {
+      var f = famOf(c); if (!f || !f.spouse) return false;
+      return !!f.spouse.apart || farFromHome(c);
+    },
+    bind: function (c) {
+      var f = famOf(c); if (!f || !f.spouse) return null;
+      var from = spouseHomeTxt(f.spouse);
+      return { FROM: from || "老家", SJOB: f.spouse.job || "上班", YRS: String(marriedYears(c)) };
+    },
+    text: "{SPOUSE}的老家在{FROM}，中间隔着好几个省。刚成家那两年，一年回去一趟，路费得从牙缝里省。\n后来添了孩子，回去的次数更少。老人打电话来，问的总是身体、问孩子，从来不说想。{SPOUSE}搁下电话，在阳台上站了很久。\n调令和家人之间，总得挑一头。这些年的{YRS}个年头里，挑下的一直是调令。",
+    choices: [
+      { t: "打报告试试，把配偶调得近一些", d: "两地分居这堵墙，不是靠忍就能拆的。", fx: { family: 3, competence: -1 },
+        v9: { chron: { cat: "家事", title: "申请调动", text: "为两地分居打了调动申请。", tags: ["家事", "两地"], ch: 9 }, bond: 3 } },
+      { t: "假期攒起来，一年回去一趟", d: "路远，能回一趟是一趟。", fx: { family: 2, energy: -2 },
+        v9: { chron: { cat: "家事", title: "一年一趟", text: "把假期攒起来，一年陪{SPOUSE}回{FROM}一趟。", tags: ["家事", "两地"], ch: 9 }, bond: 2 } },
+      { t: "让老人搬过来住，就近照应", d: "房子挤，总比两头悬着强。", fx: { family: 2, finance: -2 },
+        v9: { chron: { cat: "家事", title: "接老人过来", text: "把{FROM}的老人接来同住，就近照应。", tags: ["家事", "两地"], ch: 9 }, bond: 2 } }
+    ]
+  });
+
+  /* ============ 真事件挂钩：世上成家/添丁/离异/丧偶 → 故事卡 ============ */
+  var _hy = 0, _hn = 0;
+  function resetCap(y) { if (_hy !== y) { _hy = y; _hn = 0; } }
+  function notable(n) {
+    if (!n) return false;
+    if (n.close || n.fixed) return true;
+    if ((+n.level || 0) >= 2) return true;
+    try {
+      var b = (typeof root.bondBetween === "function") ? root.bondBetween(root.PC_ID || "pc", n.id) : null;
+      if (b) return true;
+    } catch (e) {}
+    return false;
+  }
+  function queueLife(pid, npc, extra) {
+    try {
+      var y = S.absY();
+      resetCap(y);
+      if (_hn >= 2) return;
+      /* 同一条风闻可能从 yearTick 与 onDeath 两处扫到，按 pid+原文去重 */
+      var s0 = S.ensure();
+      for (var q = 0; q < s0.pendingLife.length; q++) {
+        var pq = s0.pendingLife[q];
+        if (pq && pq.pid === pid && pq.extra && pq.extra.text === ((extra && extra.text) || "")) return;
+      }
+      _hn++;
+      S.onLife("marr", { id: (npc && npc.id) || "", name: (npc && npc.name) || "", title: (npc && npc.title) || "", age: (npc && npc.age) || 0 },
+        { pid: pid, other: (extra && extra.other) || "", lost: (extra && extra.lost) || "", survivor: (extra && extra.survivor) || "",
+          child: (extra && extra.child) || "", gender: (extra && extra.gender) || "", bornY: (extra && extra.bornY) || 0, text: (extra && extra.text) || "" });
+      var s = S.ensure(), last = s.pendingLife[s.pendingLife.length - 1];
+      if (last) last.pid = pid;
+    } catch (e) {}
+  }
+  function scanOut(list, dead) {
+    for (var i = 0; i < (list || []).length; i++) {
+      var it = list[i]; if (!it) continue;
+      var txt = String(it.text || "");
+      if (it.kind === "widow") {
+        var lost = "", surv = "";
+        var m1 = /的老伴(.+?)走了/.exec(txt);
+        if (m1) { lost = m1[1]; var h0 = person(it.related && it.related[0]); surv = h0 ? h0.name : ""; }
+        else {
+          var m2 = /^(.+?)走了[，,]留下(.+?)(?:一个人|[，。])/.exec(txt);
+          if (m2) { lost = m2[1]; surv = m2[2]; }
+          else { lost = dead ? dead.name : ""; var h1 = person(it.related && it.related[0]); surv = h1 ? h1.name : ""; }
+        }
+        var head0 = person(it.related && it.related[0]) || dead;
+        if (!head0 || !notable(head0)) continue;
+        queueLife("v15m-widow", head0, { lost: lost, survivor: surv, text: txt });
+        continue;
+      }
+      /* 离异在世上本来就只按"听说"一级发出，不卡 depth */
+      if (it.depth !== 0 && it.kind !== "divorce") continue;
+      var a = person(it.related && it.related[0]);
+      if (!a || !notable(a)) continue;
+      if (it.kind === "marry") {
+        var b = person(it.related && it.related[1]);
+        var pid = (a.exMate || a.widowedY || a.divorcedY || (b && (b.exMate || b.widowedY || b.divorcedY)))
+          ? "v15m-remarry"
+          : (((+a.level || 0) >= 2 && b && (+b.level || 0) >= 2) ? "v15m-alliance" : "v15m-wedding");
+        queueLife(pid, a, { other: (it.related && it.related[1]) || "", text: txt });
+      } else if (it.kind === "birth") {
+        var cm = /取名(.+?)[。，]/.exec(txt), gm = /添了个(女儿|儿子)/.exec(txt);
+        queueLife("v15m-birth", a, { child: cm ? cm[1] : "", gender: gm ? gm[1] : "", bornY: S.absY(), text: txt });
+      } else if (it.kind === "divorce") {
+        queueLife("v15m-divorce", a, { other: (it.related && it.related[1]) || "", text: txt });
+      }
+    }
+  }
+  function hookMarriage() {
+    var NM = HX.npcMarriage; if (!NM) return;
+    if (!NM._v15yt) {
+      var oy = NM.yearTick;
+      NM.yearTick = function (G, out) {
+        var n0 = (out && out.length) || 0;
+        var res = oy.apply(this, arguments);
+        try { scanOut((out && out.slice(n0)) || []); } catch (e) {}
+        return res;
+      };
+      NM._v15yt = 1;
+    }
+    if (!NM._v15od) {
+      var od = NM.onDeath;
+      NM.onDeath = function (p, out) {
+        var n0 = (out && out.length) || 0;
+        var res = od.apply(this, arguments);
+        try { scanOut((out && out.slice(n0)) || [], p); } catch (e) {}
+        return res;
+      };
+      NM._v15od = 1;
+    }
+  }
+  /* 玩家侧：登记成家、家中添丁之后，把婚礼/添丁那张卡排到下个月 */
+  function hookRomance() {
+    var R = HX.romance; if (!R || R._v15act) return;
+    var oa = R.act;
+    R.act = function () {
+      var g = g0(), had = !!(g && g.fam && g.fam.spouse);
+      var res = oa.apply(this, arguments);
+      try {
+        if (!had && g && g.fam && g.fam.spouse) {
+          var s = S.ensure();
+          s.schedule.push({ pid: "v15m-wedding", ym: S.ym() + 1, meta: { pc: 1, npcId: g.fam.spouse.npcId || "" }, arc: "", once: true });
+          if (s.schedule.length > 30) s.schedule = s.schedule.slice(s.schedule.length - 30);
+        }
+      } catch (e) {}
+      return res;
+    };
+    R._v15act = 1;
+  }
+  function hookKid() {
+    var o = root.kidMidGame;
+    if (typeof o !== "function" || o._v15kid) return;
+    root.kidMidGame = function () {
+      var res = o.apply(this, arguments);
+      try {
+        if (res && res.name) {
+          var s = S.ensure();
+          s.schedule.push({ pid: "v15m-birth", ym: S.ym() + 1, meta: { pc: 1, kid: res.name, gender: res.gender || "", birth: res.birth }, arc: "", once: true });
+          if (s.schedule.length > 30) s.schedule = s.schedule.slice(s.schedule.length - 30);
+        }
+      } catch (e) {}
+      return res;
+    };
+    root.kidMidGame._v15kid = 1;
+  }
+  hookMarriage(); hookRomance(); hookKid();
+
+  HX.marrStory = {
+    v: 1, ids: ["v15m-meet", "v15m-intro", "v15m-love", "v15m-disagree", "v15m-nego", "v15m-wedding",
+      "v15m-birth", "v15m-kidgrow", "v15m-money", "v15m-crisis", "v15m-repair", "v15m-divorce",
+      "v15m-widow", "v15m-remarry", "v15m-alliance", "v15m-inlaw", "v15m-crossregion"],
+    scan: scanOut, queue: queueLife, notable: notable, pickGrow: pickGrow, farFromHome: farFromHome
   };
 })(typeof window !== "undefined" ? window : this);
 </script>
