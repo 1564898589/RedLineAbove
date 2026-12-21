@@ -4544,6 +4544,9 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
 .pact-name{font-size:14px; color:var(--navy);}
 .pact-rate{font-size:11px; padding:2px 8px; border-radius:20px; background:var(--paper-3); color:var(--ink-2);}
 .pact-desc{font-size:12px; margin-top:4px; line-height:1.55;}
+.pact-hint{font-size:11px; color:var(--ink-3); margin-top:3px; line-height:1.55;}
+.pr-more{color:var(--ink-2); font-size:13.5px; line-height:1.8; margin-bottom:8px;}
+.pr-note{font-size:12.5px; color:var(--ink-3); line-height:1.7; margin-top:8px;}
 .result{border-radius:var(--r); background:#FDFCF8; padding:16px 18px; border-color:var(--line);}
 .result .rt{font-size:19px;}
 .vote{height:14px; border-radius:7px; margin:12px 0 8px; border-color:var(--line);}
@@ -6338,7 +6341,35 @@ var ORIGIN_ENTRY={
     adv:["经验足，群众口碑高","现成人脉 3 条","现场处置有底气"],
     lim:["起步年龄偏大，晋升窗口紧","学历短板要补","容易被习惯性留在原地"],
     sw:"任满 2 年可参加县直遴选，或选任乡镇副职",
-    future:"乡镇领导职务、县直综合部门、专项工作专班"}
+    future:"乡镇领导职务、县直综合部门、专项工作专班"},
+  worker:{cond:"大专及以上，不限专业",
+    post:"县直单位一级科员（凭招录定岗）",
+    work:["文件收发与台账登记","窗口值班与群众接待","会场布置与后勤保障"],
+    adv:["对机关运转的门道上手快","交办的事盯得紧、不放空","没有旧派系包袱"],
+    lim:["起手人脉只有一条","没人替你开口，晚一步就慢三步","家里怕出事，冒险的事不敢碰"],
+    sw:"任满 3 年可参加县直遴选或转任乡镇",
+    future:"县直科室、乡镇班子、业务骨干序列"},
+  farmer:{cond:"大专及以上，不限专业",
+    post:"乡镇一级科员（包村岗）",
+    work:["包村入户与惠农政策落实","信访调解和矛盾排查","驻村工作队日常"],
+    adv:["群众口碑好，村里人肯说真话","身体底子硬，下得了乡","基层经历从第一天就开始攒"],
+    lim:["县里没有熟人","材料和会议的功底要现补","城里的关系网里起步慢"],
+    sw:"任满 2 年可参加县直遴选或选任乡镇副职",
+    future:"乡镇领导职务、县直涉农部门、驻村第一书记"},
+  teacher:{cond:"大专及以上，不限专业",
+    post:"县直机关一级科员（文字岗优先）",
+    work:["领导讲话稿与典型材料起草","文件起草与公文校核","会务组织与纪要整理"],
+    adv:["材料功底好，改三遍不出错","廉洁底子好，经得起查","按时交差从不用催"],
+    lim:["拉关系不擅长，饭局上话少","对基层一线的账不熟","面子薄，重话说不出口"],
+    sw:"任满 3 年可转任综合文字岗或下派乡镇",
+    future:"县委办政研室、业务科室负责人、省市机关遴选"},
+  enterprise:{cond:"大专及以上，不限专业",
+    post:"县直机关一级科员（经济口优先）",
+    work:["项目对接与企业走访","预算口径与账目核对","招商洽谈与接待"],
+    adv:["懂经济账，项目测算看得懂","人脉起点高，跑得动","酒桌上不怯场"],
+    lim:["廉洁评价起点偏低，总先被多看一眼","机关里的规矩要重新学","生意场的做派容易招议"],
+    sw:"任满 3 年可转任发改、财政等业务部门或下派园区",
+    future:"发改财政业务科室、园区管委会、招商一线"}
 };
 var _bgPick={urban:"county",econ:"basic",res:"kin",env:"plain",edu:"bachelor",major:"human"};
 function bgList(dim){for(var i=0;i<BG_DIMS.length;i++)if(BG_DIMS[i][0]===dim)return BG_DIMS[i][2];return [];}
@@ -41584,6 +41615,9 @@ var INTERACT=[
     "，我在这儿干得好好的，不想动。","，名单上有我？那更得缓缓。",
     "，你先回去，让我睡一夜。"]}
 ];
+/* 语域链（V10.1-T）接的是这五件事：美言、旁敲、查访、敲打、提拔。
+   别的事没有写专门的链，宁可照旧用一句结果，也不拿「协调」的范本去套。 */
+var VOICE_ACTS={praise:1,probe:1,investigate:1,warn:1,appoint:1};
 /* 台词抽取：联络、试探、施压、权力四类动作，每次见面都只说同一句话就会露馅 ——
    同一件事换个说法，人才像是活的。池子里只存称呼之后的部分，称呼现拼（见 sayLine）。
    没有池子的动作（暗中查访、安排罪名，对方压根不知道该说什么）退回旧的 say，
@@ -42442,8 +42476,20 @@ function interact(id,key){
   /* 近况这一条也要带结果：只记「私下走动（张明远）」等于没记 ——
      办完留下了什么，done() 那一句已经说清楚了，直接接在后面。 */
   pushLog(slotLabel(G.sched.cur)+"·"+act.name+"（"+n.name+"）"+(msg?"，"+msg:""),ok?"":"warn");
+  /* 同一件事写在谁身上都不一样（V10.1-T）：前段讲背景与过程，后段交代事后，
+     中间那一句仍用引擎算出来的结果 —— 数字和状态只认引擎这一份。 */
+  var voiceLead="",voiceAfter="";
+  try{
+    if(VOICE_ACTS[act.key]&&window.HX&&HX.voice&&typeof HX.voice.chain==="function"){
+      var vc=HX.voice.chain(act.key,n,{ok:ok,rel:rel});
+      if(vc){
+        voiceLead=[vc.bg,vc.move,vc.cost,vc.cond,vc.risk,vc.proc].filter(function(x){return !!x;}).join("");
+        voiceAfter=vc.after||"";
+      }
+    }
+  }catch(e){}
   G.personView=null;
-  G.queue.push({personResult:{name:n.name,act:act.name,ok:ok,msg:msg,say:say}});
+  G.queue.push({personResult:{name:n.name,act:act.name,ok:ok,msg:msg,say:say,voiceLead:voiceLead,voiceAfter:voiceAfter}});
   save();render();
 }
 function closePersonResult(){
@@ -45495,6 +45541,17 @@ var SAVE_DEFAULTS={
   /* 会议决议单（〔年〕议决字第 N 号）与本级交办单：散会以后还盯得到的账。
      旧档没有这两栏 = 此前没散过带决议的会，给空表与零号即可，不回填。 */
   execOrders:[], execSeq:0,
+  /* 德州扑克（0.73.0）：当前牌桌与历次结算台账。旧档没有这两栏 = 还没上过桌，
+     给 null 与空表即可，不回填 —— 没打过的牌不能替玩家记成打过。 */
+  poker:null, pokerLog:[],
+  /* 个人账本（HX.wealth）：0.71.0 起由银行模块 ensure() 就地开账，这里登记形状。
+     旧档没有这一栏 = 还没开过账，读档时由 ensure 按职级补一笔结转。 */
+  wealth:null,
+  /* 暗中谋划的起意序号与月度骰子计数（P1d）。旧档没有这两栏 = 还没起过谋划，从零走；
+     只补 undefined，0 本身是正常值。 */
+  plotTickSeq:0, npcPlotSeq:0,
+  /* 地区事件台账（HX.regEv）：旧档没有这一栏 = 还没遇上地区事，首次用到时自建。 */
+  regEv:null,
   /* 中枢换届的点名册。旧档没有这一栏 = 这一局还没换过届，给空数组即可，不回填：
      谁在哪一年的任人上举了哪只手，只能从真正发生过的那一次留下，补出来的不算。 */
   cabVotes:[],
@@ -46217,11 +46274,27 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.72.0";
+var GAME_VERSION="0.73.0";
 var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.73.0",date:"2026-12-21",name:"牌桌开张：现金上桌、自己看牌自己下注",
+   lead:"生活导航里添了牌桌。茶馆或会所摆开三五人一局，买入从手头现金里扣；上了桌只看得到自己的底牌，弃、过、跟、加、全押都由你自己点，离桌把剩下的筹码换回现金。散会以后的纪要也有了文号，拿着它去年度纪事里能翻回那场会。",
+   groups:[
+    {kind:"new",items:[
+      "生活导航添了「牌桌」：茶馆或会所里摆开三人、四人、六人局，买入从手头现金里扣，盲注按买入定；上桌只看得到自己的底牌，弃、过、跟、加、全押都由你自己点。",
+      "牌桌按无限注规矩来：筹码不够跟就全押，人多的边池分开结算；输光了可以补码，补的钱记在账上；离桌把剩下的筹码换成现金带回，输赢也写成风闻。",
+      "每一局都记进牌局表现与牌局记录：输赢、欠账、谁赢得凶、谁总在翻牌前弃牌，都留得下来；上一局怎么走下来的也能复盘。",
+      "散会后翻到的纪要多了决议单号「〔年〕议决字第 N 号」，拿着纪要能和会上发的那张决议单对上号。",
+      "历史年表可以只看会议：每场会定了什么、文号多少，按会议一类筛出来，一条条往回翻。",
+      "五件要紧的私下事（替他美言、旁敲侧击、暗中查访、当面敲打、提拔亲信）在结果页分成前后两段：先把底细、由头、代价交代清楚，办完再交代事后什么变了；人物卡上每件也先带一句现在做意味着什么。"
+    ]},
+    {kind:"fix",items:[
+      "找人提拔接的那套话原先是张冠李戴，现在按人事推荐的口径说，不再套协调的范本。",
+      "工薪、农家、教师、经商四种出身，起点页的入职途径补齐了七件事（进入条件、初始岗位、可接触工作、优势、限制、转换条件、后续空间）。"
+    ]}
+   ]},
   {v:"0.72.0",date:"2026-12-21",
    lead:"开会不再只是投票。每人心里是赞成还是反对，屏上读得出十档分寸；主持的人能点名叫谁先发言、能宣布休会；定了的事要出一张带号的决议单，散会以后交办、到期回告，逾期记在账上。",
    groups:[
@@ -48565,6 +48638,7 @@ function renderInto(){
     if(G.screen==="policy"&&window.HX&&HX.policy){app.innerHTML=HX.policy.screenHtml();return;}
     if(G.screen==="ent"&&window.HX&&HX.assets){app.innerHTML=HX.assets.entScreenHtml();return;}
     if(G.screen==="bank"&&window.HX&&HX.bank){app.innerHTML=HX.bank.screenHtml();return;}
+    if(G.screen==="poker"&&window.HX&&HX.poker){app.innerHTML=HX.poker.screenHtml();return;}
     app.innerHTML=gameHtml();
     syncSideChrome();
   }
@@ -49831,13 +49905,14 @@ function navbarHtml(){
   var folk=[
     nbBtn({go:"openScreen('dossier')",icon:"people",label:"干部档案",desc:"项目 "+actCnt+" · 隐患 "+riskCnt+" · 把柄 "+intelCnt}),
     nbBtn({go:"openScreen('bank')",icon:"budget",label:"个人财务",desc:esc((window.HX&&HX.bank&&HX.bank.navHint)?HX.bank.navHint(G):"账户 · 存款 · 理财 · 贷款")}),
+    nbBtn({go:"openScreen('poker')",icon:"convene",label:"牌桌",desc:esc((window.HX&&HX.poker&&HX.poker.navHint)?HX.poker.navHint(G):"茶馆或会所 · 买入定盲注 · 现金下桌")}),
     nbBtn({go:"openScreen('leadership')",icon:"seal",label:"中央领导",desc:"本届班子 · "+(G.leadership?G.leadership.length:0)+" 个职位 · 每 5 年换届"}),
     nbBtn({go:"openScreen('factions')",icon:"people",label:"派系格局",desc:esc((window.HX&&HX.factions&&HX.factions.navHint)?HX.factions.navHint(G):"五派纲领与联盟博弈")}),
     nbBtn({go:"openScreen('policy')",icon:"seal",label:"时代政策",desc:esc((window.HX&&HX.policy&&HX.policy.navHint)?HX.policy.navHint(G):"历届领导集体与时代政策")})
   ];
   var world=[
     nbBtn({go:"openScreen('intl')",icon:"seal",label:"国际世界",desc:((window.HX&&HX.intl&&HX.intl.COUNTRIES)?HX.intl.COUNTRIES.length:10)+" 个建交国 · 外交与战事"}),
-    nbBtn({go:"openScreen('timeline')",icon:"rank",label:"历史年表",desc:"编年史 · 履历 · 新闻 · 直播 · 国际 · 工程按年聚合"}),
+    nbBtn({go:"openScreen('timeline')",icon:"rank",label:"历史年表",desc:"编年史 · 履历 · 新闻 · 直播 · 国际 · 会议 · 工程按年聚合"}),
     nbBtn({go:"openScreen('annals')",icon:"rank",label:"国家编年史",desc:"已记 "+((G.annals||[]).length)+" 条 · 政事/经济/人事/派系/旧事"}),
     nbBtn({go:"openScreen('memoir')",icon:"people",label:"人生纪事",desc:"九章回忆录 · 故人/承诺/忏悔/时代账"})
   ];
@@ -51033,10 +51108,14 @@ function personMenuHtml(){
       if(G.energy<a.cost)reasons.push("眼下的精力不够");
       var nm=a.need?a.need(n,rel):null;if(nm)reasons.push(nm);
       var dis=reasons.length>0,rate=interactRate(a,n,rel);
+      /* 这一件事现在做意味着什么：由他的位子、性情和你们的关系写一句（V10.1-T） */
+      var hint="";
+      if(VOICE_ACTS[a.key]&&window.HX&&HX.voice){try{hint=HX.voice.actHint(a.key,n);}catch(e){}}
       return '<button class="pact '+(dis?"dis":"")+'" '+(dis?"disabled":"")+' onclick="interact(\''+n.id+'\',\''+a.key+'\')">'
         +'<div class="pact-top"><span class="pact-name">'+esc(a.name)+'</span>'
         +'<span class="pact-rate">'+(dis?esc(reasons[0]):("成的把握 "+rate+"%"))+'</span></div>'
         +'<div class="pact-desc">'+esc(a.desc)+'</div>'
+        +(hint?'<div class="pact-hint">'+esc(hint)+'</div>':"")
         +'<div class="pact-cost">'+(a.time==="night"?"晚上":"白天")+' · 费精力 '+a.cost+'</div></button>';
     }).join("");
     return '<div class="pgrp"><div class="pgrp-t">'+g+'</div>'+items+'</div>';
@@ -55037,9 +55116,11 @@ function tipHtml(head){
 function personResultHtml(head){
   var pr=head.personResult;
   var say=pr.say?('<div class="say-line">「'+esc(pr.say)+'」</div>'):"";
+  var lead=pr.voiceLead?('<div class="pr-more">'+esc(pr.voiceLead)+'</div>'):"";
+  var after=pr.voiceAfter?('<div class="pr-note">'+esc(pr.voiceAfter)+'</div>'):"";
   return '<div class="overlay"><div class="modal"><div class="card-h"><h2>'+esc(pr.act)+' · '+esc(pr.name)+'</h2></div>'
-   +'<div class="card-b"><div class="scene-text '+(pr.ok?"good-text":"bad-text")+'">'+esc(pr.msg)+'</div>'
-   +say
+   +'<div class="card-b">'+lead+'<div class="scene-text '+(pr.ok?"good-text":"bad-text")+'">'+esc(pr.msg)+'</div>'
+   +say+after
    +'<div class="btn-row" style="margin-top:16px"><button class="btn seal" onclick="closePersonResult()">继续</button></div>'
    +'</div></div></div>';
 }
@@ -79749,6 +79830,7 @@ function meetHistoryItem(ms){
     vote:v?{optIdx:v.optIdx,sup:v.sup,opp:v.opp,abs:v.abs,gone:v.gone,rec:v.rec,pass:!!v.pass,
       margin:v.margin,need:v.need,barLabel:v.barLabel||"",body:v.body,present:v.present}:null,
     deferred:!v,amended:!!ms.amended,traded:!!ms.traded,shifted:!!ms.shifted,
+    exec:(v&&v.exec)?{no:v.exec.no,dept:v.exec.dept,due:v.exec.due,spend:v.exec.spend,pass:!!v.exec.pass}:null,
     act:ms.lastAct?JSON.parse(JSON.stringify(ms.lastAct)):null};
 }
 function meetDocDecisions(items,decide){
@@ -79757,8 +79839,9 @@ function meetDocDecisions(items,decide){
   (items||[]).forEach(function(it){
     if(it.deferred){out.push("对《"+it.t+"》暂缓表决，提请下次会议再议。");return;}
     if(!it.vote)return;
-    if(it.vote.pass)out.push("同意《"+it.t+"》，按「"+(it.opt||"方案")+"」的意见组织实施。");
-    else out.push("《"+it.t+"》未获通过，该方案暂不实施，会后继续研究论证。");
+    var noTxt=(it.exec&&it.exec.no)?("，出「"+it.exec.no+"」"):"";
+    if(it.vote.pass)out.push("同意《"+it.t+"》，按「"+(it.opt||"方案")+"」的意见组织实施"+noTxt+"。");
+    else out.push("《"+it.t+"》未获通过"+noTxt+"，该方案暂不实施，会后继续研究论证。");
   });
   if(!out.length)out.push("本次会议未形成决议事项。");
   return out;
@@ -79796,7 +79879,8 @@ function meetDocFor(ms){
       vote:v?{sup:fin(v.sup,0),opp:fin(v.opp,0),abs:fin(v.abs,0),rec:fin(v.rec,0),gone:fin(v.gone,0),
         pass:!!v.pass,margin:fin(v.margin,0),need:fin(v.need,0),barLabel:v.barLabel||"",
         body:fin(v.body,0),present:fin(v.present,0)}:null,
-      amended:!!h.amended,traded:!!h.traded,shifted:!!h.shifted,act:h.act||null};
+      amended:!!h.amended,traded:!!h.traded,shifted:!!h.shifted,act:h.act||null,
+      exec:h.exec||null};
   });
   var passed=items.filter(function(x){return x.vote&&x.vote.pass;}).length;
   var failed=items.filter(function(x){return x.vote&&!x.vote.pass;}).length;
@@ -79851,6 +79935,11 @@ function meetDocHtml(doc){
         +'　｜　门槛 '+v.need+' 票（'+esc(v.barLabel||"应到过半")+'）'
         +'　｜　<span class="'+(v.pass?"mtd-pass":"mtd-fail")+'">'+(v.pass?"通过":"未通过")+'</span></div>'
         +'<div class="mtd-vote">表决方案：'+(it.opt?('「'+esc(it.opt)+'」'+(it.optD?('——'+esc(it.optD)):'')):'（未记）')+'</div>';
+    }
+    if(it.exec&&it.exec.pass){
+      vh+='<div class="mtd-vote">决议单：'+esc(it.exec.no)+'　承办：'+esc(it.exec.dept||"")
+        +(it.exec.spend?'　列支：'+it.exec.spend+' 元':'')
+        +'　期限：'+esc((typeof meetExecDueText==="function")?meetExecDueText(it.exec):"")+'</div>';
     }
     var acts=[];
     if(it.amended)acts.push("会上作了妥协修改");
@@ -83081,6 +83170,11 @@ function letterDocStep(delta){
         var nm = a.need ? a.need(n, rel) : null; if (nm) reasons.push(nm);
         var dis = reasons.length > 0;
         var rate = call(window.interactRate, a, n, rel);
+        /* 有语域的动作在卡上先说一句「现在做意味着什么」（V10.1-T），没有的不硬加 */
+        var hint = "";
+        if (window.VOICE_ACTS && window.VOICE_ACTS[a.key] && window.HX && window.HX.voice) {
+          try { hint = window.HX.voice.actHint(a.key, n) || ""; } catch (e) { hint = ""; }
+        }
         /* 情报口径：知根知底才报数；泛泛之交给档位；素不相识只说心里没底 */
         var lvl = (typeof window.intelLevel === "function") ? window.intelLevel(n) : 3;
         var rateTxt = rate + "%";
@@ -83091,6 +83185,7 @@ function letterDocStep(delta){
           + '<div class="pact-top"><span class="pact-name">' + esc(a.name) + '</span>'
           + '<span class="pact-rate">' + (dis ? esc(reasons[0]) : ("成的把握 " + rateTxt)) + '</span></div>'
           + '<div class="pact-desc">' + esc(a.desc) + '</div>'
+          + (hint ? '<div class="pact-hint">' + esc(hint) + '</div>' : "")
           + '<div class="pact-cost">' + (a.time === "night" ? "晚上" : "白天") + ' · 费精力 ' + a.cost + '</div></button>';
       }).join("");
       return '<div class="pgrp"><div class="pgrp-t">' + g + '</div>' + items + '</div>';
@@ -108416,18 +108511,18 @@ var HX_GD = (function () {
 
   var FILTERS = [
     ["all", "全部"], ["self", "个人履历"], ["politics", "政事"], ["economy", "经济"],
-    ["personnel", "人事"], ["scheme", "谋划"], ["intl", "国际"], ["project", "工程"], ["news", "新闻"], ["live", "直播"]
+    ["personnel", "人事"], ["scheme", "谋划"], ["meet", "会议"], ["intl", "国际"], ["project", "工程"], ["news", "新闻"], ["live", "直播"]
   ];
   var curFilter = "all";
   var curYear = null; /* null = 全部年份 */
 
   var KIND_LABEL = {
     self: "履历", politics: "政事", economy: "经济", personnel: "人事", faction: "派系",
-    old: "旧事", scheme: "谋划", intl: "国际", project: "工程", news: "新闻", live: "直播"
+    old: "旧事", scheme: "谋划", meet: "会议", intl: "国际", project: "工程", news: "新闻", live: "直播"
   };
   var KIND_CLASS = {
     self: "self", politics: "pol", economy: "eco", personnel: "per", faction: "fac",
-    old: "old", scheme: "pol", intl: "intl", project: "prj", news: "news", live: "live"
+    old: "old", scheme: "pol", meet: "pol", intl: "intl", project: "prj", news: "news", live: "live"
   };
 
   /* 把编年史里的 kind 归一化到筛选键 */
@@ -108488,8 +108583,12 @@ var HX_GD = (function () {
     var st = G.story;
     if (st && Array.isArray(st.chron)) {
       st.chron.forEach(function (e) {
-        if (!e || e.kind !== "scheme" || !e.title) return;
-        out.push({ y: fin(e.y, absY(1)), m: fin(e.m, 0), k: "scheme", t: String(e.title) + "：" + String(e.text || ""), ref: null });
+        if (!e || !e.title) return;
+        if (e.kind === "scheme") {
+          out.push({ y: fin(e.y, absY(1)), m: fin(e.m, 0), k: "scheme", t: String(e.title) + "：" + String(e.text || ""), ref: null });
+        } else if (e.kind === "meet") {
+          out.push({ y: fin(e.y, absY(1)), m: fin(e.m, 0), k: "meet", t: String(e.title) + "：" + String(e.text || ""), ref: null });
+        }
       });
     }
     return out;
@@ -108502,6 +108601,7 @@ var HX_GD = (function () {
     if (f === "economy") return it.k === "economy";
     if (f === "personnel") return it.k === "personnel";
     if (f === "scheme") return it.k === "scheme";
+    if (f === "meet") return it.k === "meet";
     if (f === "intl") return it.k === "intl";
     if (f === "project") return it.k === "project";
     if (f === "news") return it.k === "news";
@@ -108561,6 +108661,7 @@ var HX_GD = (function () {
       + '<div class="tl-stat"><span>现场直播</span><b>' + cnt("live") + ' 场</b></div>'
       + '<div class="tl-stat"><span>国际事件</span><b>' + cnt("intl") + ' 件</b></div>'
       + '<div class="tl-stat"><span>竣工工程</span><b>' + cnt("project") + ' 项</b></div>'
+      + '<div class="tl-stat"><span>会议决议</span><b>' + cnt("meet") + ' 场</b></div>'
       + '</div>';
     var filters = '<div class="tl-filters">' + FILTERS.map(function (f) {
       return '<button class="tl-f' + (curFilter === f[0] ? " on" : "") + '" onclick="HX.timeline.setFilter(\'' + f[0] + '\')">' + esc(f[1]) + '</button>';
@@ -111416,6 +111517,2650 @@ function meetOrdersCardHtml(){
     +'<div class="card-b"><div class="stat-help" style="margin-bottom:8px">决议散会不是办结：承办的口到期要回告，逾期记在账上。</div>'
     +rows+'</div></div>';
 }
+</script>
+<script data-build="world/poker.js">
+/* ============================================================
+   HX.poker —— 德州扑克（无限注）牌桌：规则引擎 · NPC 牌风 · 牌桌界面
+   ------------------------------------------------------------
+   · 一套真规则：52 张牌、独立洗牌、位置与盲注轮转、无限注下注轮
+     （最少加注额、全押不足额、四条街闭合判定）、主池与多边池拆分、
+     7 选 5 牌型评估、平局均分、只剩一人直接收池。
+   · 一场真牌局：玩家自己看底牌、自己决定弃/过/跟/加/全押；NPC 按
+     牌风（激进/保守/计算/情绪/新手）用公开信息与本家底牌做决策，
+     底池赔率与胜率是真算的（蒙特卡洛只抽"看不见的牌"，不读别人的底牌）。
+   · 一块真账：筹码在"座位—下注—底池"之间只搬不造；每局开始记下
+     全桌筹码总额，任何一步 座位筹码 + 下注 + 底池 都等于这个总额。
+   · 风险线：每局结算写进 G.pokerLog（局号、场地、底池、你净输赢、
+     同桌的人、风险档与依据）；输赢、补码欠账同时写一条风闻（pushLog）。
+     官员身份、会所私局、同桌熟人、大底池都会把这一局的"可被查"程度抬高，
+     但正常娱乐不自动处罚 —— 这里只留事实，处置归纪律与事件系统。
+   · 存档：G.poker 是纯 JSON（座位/牌/底池/街/轮次/日志），中途存档可恢复；
+     旧档没有 G.poker 就是"还没上过桌"。
+     ★ 主线程插入时，宿主 SAVE_DEFAULTS 需补两格：
+         poker: null,      // 当前牌桌（无则 null）
+         pokerLog: [],     // 历次牌局结算台账
+   · 依赖的宿主全局：G、findNpc、toast、save、render、esc、fin、absYear、
+     pushLog、deep、clamp、ROLES[G.rank]、PC_ID；随机只用 new RNG(seed)，
+     种子由 G.seed + 局号/座位/街 派生，不碰世界随机流。
+   · 头像：NPC 用 npcFaceHtml（人物档案现有肖像），玩家用 officialPortraitHtml；
+     都取不到就用姓名首字占位。
+   · 对外接口：HX.poker.open(seatCount,buyIn) / screenHtml() / act(kind,amount)
+     / quick(kind) / state() / close()；下划线开头的 _eval/_pots/_force 等
+     是给探针与自测用的引擎钩子。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+
+  /* ---------- 小工具（宿主有就用宿主的） ---------- */
+  function fin(v, d) {
+    try { if (typeof root.fin === "function") return root.fin(v, d); } catch (e) { }
+    v = +v; return isFinite(v) ? v : d;
+  }
+  function clamp(v, a, b) {
+    try { if (typeof root.clamp === "function") return root.clamp(v, a, b); } catch (e) { }
+    v = +v; if (!isFinite(v)) v = a; return v < a ? a : v > b ? b : v;
+  }
+  function E(s) {
+    try { if (typeof root.esc === "function") return root.esc(s); } catch (e) { }
+    return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+    });
+  }
+  function ay() {
+    try { if (typeof root.absYear === "function") return root.absYear(); } catch (e) { }
+    try { return fin(root.G && root.G.year, 1); } catch (e2) { return 1; }
+  }
+  function fmt(v) {
+    v = Math.round(fin(v, 0));
+    var neg = v < 0, n = String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return (neg ? "-" : "") + n;
+  }
+  function tst(msg) { try { if (typeof root.toast === "function") root.toast(msg); } catch (e) { } }
+  function callSave() { try { if (typeof root.save === "function") root.save(); } catch (e) { } }
+  function callRender() { try { if (typeof root.render === "function") root.render(); } catch (e) { } }
+  function pushLog(text, cls) { try { if (typeof root.pushLog === "function") root.pushLog(text, cls); } catch (e) { } }
+  function pcName() {
+    try { return String((root.G && root.G.pcName) || "你"); } catch (e) { return "你"; }
+  }
+  function roleTitle() {
+    try {
+      var R = root.ROLES && root.ROLES[fin(root.G && root.G.rank, 0)];
+      return R ? R.title : "干部";
+    } catch (e) { return "干部"; }
+  }
+  /* ---------- 个人资金接口（V10.1 §27：扑克筹码即现金桌） ----------
+     opts.cash 为真时，上桌买入/补码从现金户扣、离桌把剩余筹码退回现金；
+     扣不动就不让上桌（提示先去银行取现）。探针与自测不带 opts.cash，
+     不碰个人账，牌桌守恒断言不受影响。 */
+  function W_(G) {
+    try { return (root.HX && root.HX.wealth && root.HX.wealth.ensure) ? root.HX.wealth.ensure(G) : null; } catch (e) { return null; }
+  }
+  function cashOf(G) { var W = W_(G); return W ? fin(W.cash, 0) : 0; }
+  function cashOut(G, amt, key, note) {
+    if (!(amt > 0)) return { ok: true };
+    try { return root.HX.wealth.post(G, { from: "cash", to: "ext", amt: amt, t: "poker", key: key, note: note }); }
+    catch (e) { return { ok: true, bypass: 1 }; }
+  }
+  function cashIn(G, amt, key, note) {
+    if (!(amt > 0)) return { ok: true };
+    try { return root.HX.wealth.post(G, { from: "ext", to: "cash", amt: amt, t: "poker", key: key, note: note }); }
+    catch (e) { return { ok: true, bypass: 1 }; }
+  }
+  function hashSeed(s) {
+    s = String(s); var h = 2166136261 >>> 0;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  /* 随机只用宿主那支 new RNG(seed)，种子由事实派生 —— 同档同局同街，动作可复现 */
+  function mkRng(tag) {
+    var seed = hashSeed((fin(root.G && root.G.seed, 1) | 0) + "|pk|" + tag);
+    try { if (typeof root.RNG === "function") return new root.RNG(seed); } catch (e) { }
+    var a = seed | 0;
+    var next = function () { a |= 0; a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    return {
+      next: next,
+      range: function (x, y) { return x + Math.floor(next() * (y - x + 1)); },
+      pick: function (arr) { return arr[Math.floor(next() * arr.length) % arr.length]; },
+      chance: function (p) { return next() < p; }
+    };
+  }
+
+  /* ---------- 牌 ---------- */
+  var SUIT = ["♠", "♥", "♦", "♣"];
+  var STREET_N = { pre: "翻牌前", flop: "翻牌", turn: "转牌", river: "河牌", showdown: "摊牌" };
+  function rank(c) { return (c % 13) + 2; }
+  function suit(c) { return Math.floor(c / 13); }
+  function rankTxt(r) { return r === 14 ? "A" : r === 13 ? "K" : r === 12 ? "Q" : r === 11 ? "J" : String(r); }
+  function cardTxt(c) { return rankTxt(rank(c)) + SUIT[suit(c)]; }
+  function isRed(c) { var s = suit(c); return s === 1 || s === 2; }
+  function freshDeck() { var d = []; for (var i = 0; i < 52; i++) d.push(i); return d; }
+  function shuffle(d, rng) {
+    d = d.slice();
+    for (var i = d.length - 1; i > 0; i--) {
+      var j = Math.floor(rng.next() * (i + 1));
+      var t = d[i]; d[i] = d[j]; d[j] = t;
+    }
+    return d;
+  }
+  function parseCard(str) {
+    str = String(str == null ? "" : str).trim();
+    if (!str) return -1;
+    var su = str.slice(-1).toLowerCase();
+    var rk = str.slice(0, -1).toUpperCase();
+    var R = { A: 14, K: 13, Q: 12, J: 11, T: 10 };
+    var r = R[rk] || parseInt(rk, 10);
+    var S = { s: 0, h: 1, d: 2, c: 3 };
+    if (!(r >= 2 && r <= 14) || S[su] === undefined) return -1;
+    return (r - 2) + S[su] * 13;
+  }
+  function parseCards(arr) { return (arr || []).map(parseCard).filter(function (c) { return c >= 0; }); }
+  function cardHtml(c, cls) {
+    return '<span class="pk-card' + (isRed(c) ? " red" : "") + (cls ? " " + cls : "") + '">'
+      + '<b>' + rankTxt(rank(c)) + '</b><i>' + SUIT[suit(c)] + '</i></span>';
+  }
+  function backHtml(cls) { return '<span class="pk-card back' + (cls ? " " + cls : "") + '"></span>'; }
+
+  /* ---------- 牌型：7 选 5 ---------- */
+  var CAT_NAME = ["高牌", "一对", "两对", "三条", "顺子", "同花", "葫芦", "四条", "同花顺"];
+  function straightHigh(rs) {
+    var u = [], i;
+    for (i = 0; i < rs.length; i++) if (u.indexOf(rs[i]) < 0) u.push(rs[i]);
+    u.sort(function (a, b) { return b - a; });
+    if (u.indexOf(14) >= 0) u.push(1);            /* A2345 的轮子 */
+    var run = 1;
+    for (i = 1; i < u.length; i++) {
+      if (u[i] === u[i - 1] - 1) {
+        run++;
+        if (run >= 5) return u[i] + 4;
+      } else run = 1;
+    }
+    return 0;
+  }
+  function cmpScore(a, b) {
+    for (var i = 0; i < Math.max(a.length, b.length); i++) {
+      var x = a[i] === undefined ? -1 : a[i], y = b[i] === undefined ? -1 : b[i];
+      if (x !== y) return x > y ? 1 : -1;
+    }
+    return 0;
+  }
+  function eval5(cs) {
+    var rs = [], cnt = {}, suits = {}, i;
+    for (i = 0; i < cs.length; i++) {
+      var r = rank(cs[i]), s = suit(cs[i]);
+      rs.push(r); cnt[r] = (cnt[r] || 0) + 1; suits[s] = (suits[s] || 0) + 1;
+    }
+    rs.sort(function (a, b) { return b - a; });
+    var flush = false;
+    for (var k in suits) if (suits[k] === 5) flush = true;
+    var sh = straightHigh(rs);
+    var groups = [];
+    for (var rk in cnt) groups.push({ r: +rk, n: cnt[rk] });
+    groups.sort(function (a, b) { return b.n - a.n || b.r - a.r; });
+    var score, cat;
+    if (flush && sh) { cat = 8; score = [8, sh]; }
+    else if (groups[0].n === 4) { cat = 7; score = [7, groups[0].r, groups[1].r]; }
+    else if (groups[0].n === 3 && groups[1] && groups[1].n === 2) { cat = 6; score = [6, groups[0].r, groups[1].r]; }
+    else if (flush) { cat = 5; score = [5].concat(rs); }
+    else if (sh) { cat = 4; score = [4, sh]; }
+    else if (groups[0].n === 3) {
+      cat = 3;
+      score = [3, groups[0].r];
+      groups.slice(1).forEach(function (g) { score.push(g.r); });
+    } else if (groups[0].n === 2 && groups[1] && groups[1].n === 2) {
+      cat = 2;
+      var hi = Math.max(groups[0].r, groups[1].r), lo = Math.min(groups[0].r, groups[1].r);
+      score = [2, hi, lo, groups[2] ? groups[2].r : 0];
+    } else if (groups[0].n === 2) {
+      cat = 1;
+      score = [1, groups[0].r];
+      groups.slice(1).forEach(function (g) { score.push(g.r); });
+    } else { cat = 0; score = [0].concat(rs); }
+    return { cat: cat, score: score, name: CAT_NAME[cat], best: cs.slice() };
+  }
+  function combos5(cards) {
+    var out = [], n = cards.length;
+    if (n < 5) { out.push(cards.slice()); return out; }
+    for (var a = 0; a < n - 4; a++)
+      for (var b = a + 1; b < n - 3; b++)
+        for (var c = b + 1; c < n - 2; c++)
+          for (var d = c + 1; d < n - 1; d++)
+            for (var e = d + 1; e < n; e++)
+              out.push([cards[a], cards[b], cards[c], cards[d], cards[e]]);
+    return out;
+  }
+  /* 传 5–7 张，返回最佳五张与牌型 */
+  function evalBest(cards) {
+    var best = null, all = combos5(cards || []);
+    for (var i = 0; i < all.length; i++) {
+      var ev = eval5(all[i]);
+      if (!best || cmpScore(ev.score, best.score) > 0) best = ev;
+    }
+    return best || { cat: 0, score: [0], name: "高牌", best: [] };
+  }
+
+  /* ---------- 边池 ---------- */
+  function buildPots(seats) {
+    var levels = [], i;
+    for (i = 0; i < seats.length; i++) {
+      var amt = Math.max(0, Math.round(fin(seats[i].total, 0)));
+      if (amt > 0 && levels.indexOf(amt) < 0) levels.push(amt);
+    }
+    levels.sort(function (a, b) { return a - b; });
+    var pots = [], prev = 0;
+    for (var li = 0; li < levels.length; li++) {
+      var L = levels[li], cnt = 0, elig = [];
+      for (i = 0; i < seats.length; i++) {
+        if (Math.max(0, Math.round(fin(seats[i].total, 0))) >= L) {
+          cnt++;
+          if (!seats[i].folded) elig.push(i);
+        }
+      }
+      var pot = (L - prev) * cnt;
+      prev = L;
+      if (pot <= 0) continue;
+      var last = pots[pots.length - 1];
+      if (last && last.elig.length === elig.length && last.elig.every(function (x, k) { return x === elig[k]; })) last.amt += pot;
+      else pots.push({ amt: pot, elig: elig });
+    }
+    return pots;
+  }
+
+  /* ---------- 牌桌状态 ---------- */
+  var MANUAL = false;          /* 探针/自测置 true：不挂计时器，自己 step() */
+  var TIMER = null;
+  function G_() { return root.G; }
+  function H_() { var G = G_(); return G && G.poker ? G.poker : null; }
+  function ensureLog(G) {
+    if (!G) return [];
+    if (!Array.isArray(G.pokerLog)) G.pokerLog = [];
+    return G.pokerLog;
+  }
+  function venueOf(G) {
+    var rank = fin(G && G.rank, 0);
+    if (rank >= 9) return "机关内部的活动室";
+    if (rank >= 5) return "城郊会所的小包间";
+    if (rank >= 3) return "宾馆八楼的包间";
+    return "临街的棋牌室";
+  }
+  function tagOf(npc) {
+    if (!npc) return "牌友";
+    if (npc.closeTag === "boss") return "你的领导";
+    if (npc.closeTag === "peer") return "同僚";
+    if (npc.closeTag === "rival") return "对头";
+    if (npc.closeTag === "disc") return "对家";
+    if (npc.closeTag === "staff") return "下属";
+    if (npc.closeTag === "appointee") return "你提的人";
+    if (npc.close) return "熟人";
+    return "牌友";
+  }
+  function familiarOf(npc) { return !!(npc && (npc.close || npc.closeTag)); }
+  var GUEST_NAMES = ["老赵", "小马", "阿康", "戴眼镜的男人", "穿灰夹克的人", "茶馆老板"];
+  function pickNpcs(G, k, rng) {
+    var pool = (G && G.world && G.world.npcs ? G.world.npcs : []).filter(function (n) {
+      return n && n.alive !== false && n.status !== "dead";
+    });
+    var close = [], rest = [], i;
+    for (i = 0; i < pool.length; i++) (pool[i].close ? close : rest).push(pool[i]);
+    close = shuffle(close, rng); rest = shuffle(rest, rng);
+    var out = close.concat(rest).slice(0, k);
+    var used = {};
+    out.forEach(function (n) { used[n.name] = 1; });
+    for (var gi = 0; out.length < k && gi < 40; gi++) {
+      var nm = GUEST_NAMES[gi % GUEST_NAMES.length] + (gi >= GUEST_NAMES.length ? (gi + 1) : "");
+      if (used[nm]) continue;
+      used[nm] = 1;
+      out.push({ id: "pkguest" + (gi + 1), name: nm, guest: true, styleSeed: gi + 1 });
+    }
+    return out;
+  }
+  function freshSeat(o) {
+    return {
+      id: o.id, name: o.name, isMe: !!o.isMe, tag: o.tag || "牌友", fam: !!o.fam,
+      style: o.style || "计算", stack: Math.max(0, Math.round(fin(o.stack, 0))),
+      bet: 0, total: 0, folded: false, allIn: false, acted: false,
+      cards: [], mood: 0, last: "", say: "", h0: 0, payout: 0, rebuys: 0
+    };
+  }
+
+  /* ---------- 开局 / 离桌 ---------- */
+  function open(seatCount, buyIn, opts) {
+    var G = G_();
+    if (!G) return { ok: false, err: "还没有开局" };
+    var n = Math.round(fin(seatCount, 4)); n = clamp(n, 2, 6);
+    var bi = Math.round(fin(buyIn, 1000)); bi = clamp(bi, 40, 5000000);
+    var useCash = !!(opts && opts.cash);
+    if (useCash && cashOf(G) + 0.005 < bi)
+      return { ok: false, err: "现金不够：上桌买入 " + fmt(bi) + "，手头现金只有 " + fmt(cashOf(G)) + "。先去银行取现。" };
+    var bb = Math.max(1, Math.round(bi / 100));
+    var sb = Math.max(1, Math.round(bb / 2));
+    var rng = mkRng("open|" + n + "|" + bi);
+    var H = {
+      v: 1, on: true, venue: venueOf(G), seatCount: n, buyIn: bi, sb: sb, bb: bb,
+      handNo: 0, button: -1, sbSeat: 1 % n, bbSeat: 2 % n,
+      street: "pre", board: [], boardHist: [], deck: [], pot: 0,
+      currentBet: 0, minRaise: bb, turn: 0, status: "idle",
+      handTotal: 0, actCount: 0,
+      seats: [], hlog: [], hist: [], result: null,
+      stat: { hands: 0, won: 0, fold: 0, raise: 0, allin: 0, invested: 0, got: 0, net: 0 },
+      fast: false, debt: 0, riskLog: [], cashMode: useCash, cashIn: useCash ? bi : 0
+    };
+    H.seats.push(freshSeat({
+      id: (typeof root.PC_ID === "string" ? root.PC_ID : "pc"), name: pcName(), isMe: true,
+      tag: roleTitle(), fam: false, style: "你", stack: bi
+    }));
+    var picks = pickNpcs(G, n - 1, rng);
+    for (var i = 0; i < picks.length; i++) {
+      var npc = picks[i];
+      var st = npc.guest ? ["激进", "保守", "计算", "情绪", "新手"][(npc.styleSeed || i) % 5] : styleOf(npc);
+      H.seats.push(freshSeat({
+        id: npc.id, name: npc.name, isMe: false, tag: tagOf(npc), fam: familiarOf(npc),
+        style: st, stack: bi
+      }));
+    }
+    while (H.seats.length < n) {
+      H.seats.push(freshSeat({ id: "pkguest" + H.seats.length, name: "牌友" + H.seats.length, style: "新手", stack: bi }));
+    }
+    if (useCash) {
+      var rIn = cashOut(G, bi, "pokerIn|" + fin(G.seed, 0) + "|" + ay() + "|" + fin(G.month, 1) + "|" + (ensureLog(G).length) + "|" + bi,
+        "上桌买入 " + fmt(bi) + "（" + H.venue + "）");
+      if (!rIn.ok) return { ok: false, err: rIn.err || "现金不够买码" };
+      pushLog("上桌买入 " + fmt(bi) + "，现金户扣账。", "");
+    }
+    G.poker = H;
+    G.screen = "poker";
+    ensureLog(G);
+    startHand(H);
+    afterChange();
+    return { ok: true };
+  }
+
+  function close() {
+    var G = G_(), H = H_();
+    if (!G) return { ok: false, err: "还没有开局" };
+    if (!H) {
+      if (G.screen === "poker") { G.screen = null; callSave(); callRender(); }
+      return { ok: true };
+    }
+    /* 中途离席也算弃牌：把这一局按规矩走完，不许把筹码留在半空 */
+    if (H.status === "betting") {
+      if (H.turn === 0 && !H.seats[0].folded && !H.seats[0].allIn) doAction(H, 0, "fold");
+      var guard = 0;
+      while (H.status === "betting" && guard++ < 60) {
+        var idx = H.turn;
+        var s = H.seats[idx];
+        if (!s) break;
+        var d = aiDecide(H, s);
+        var r = doAction(H, idx, d.kind, d.amount);
+        if (!r.ok) doAction(H, idx, H.currentBet > s.bet ? "call" : "check");
+      }
+    }
+    if (H.status !== "over") {
+      /* 实在走不完（比如全桌只剩一个人）：把底池按最后一位未弃牌者收掉 */
+      var live = H.seats.filter(function (x) { return !x.folded; });
+      if (live.length) {
+        collect(H);
+        live[0].stack += H.pot;
+        H.pot = 0;
+      }
+    }
+    H.on = false;
+    if (H.cashMode) {
+      var left = Math.max(0, Math.round(fin(H.seats[0] && H.seats[0].stack, 0)));
+      var net = left - fin(H.cashIn, 0);
+      var rOut = cashIn(G, left, "pokerOut|" + fin(G.seed, 0) + "|" + ay() + "|" + fin(G.month, 1) + "|" + H.handNo + "|" + left,
+        "离桌：带回 " + fmt(left) + "（净" + (net >= 0 ? "+" : "") + fmt(net) + "）");
+      if (rOut.ok && !rOut.dup) {
+        pushLog("离桌：带回 " + fmt(left) +
+          (net === 0 ? "，这一场不输不赢。" : ("，这一场净" + (net > 0 ? "赢 " : "输 ") + fmt(Math.abs(net)) + "。")),
+          net < 0 ? "warn" : "");
+      }
+    }
+    G.poker = null;
+    if (G.screen === "poker") G.screen = null;
+    callSave(); callRender();
+    return { ok: true };
+  }
+
+  /* ---------- 一手牌 ---------- */
+  function startHand(H) {
+    var G = G_();
+    H.handNo++;
+    H.button = (H.button + 1) % H.seatCount;
+    H.board = [];
+    H.boardHist = [{ street: "pre", board: [] }];
+    H.deck = shuffle(freshDeck(), mkRng("deal|" + H.handNo + "|" + fin(G && G.seed, 1)));
+    H.pot = 0; H.currentBet = 0; H.minRaise = H.bb;
+    H.street = "pre"; H.status = "betting"; H.result = null; H.actCount = 0;
+    H.hlog = [];
+    H.handTotal = 0;
+    H.seats.forEach(function (s, i) {
+      s.h0 = s.stack; s.handTotal = 0;
+      s.bet = 0; s.total = 0; s.acted = false; s.allIn = false;
+      s.cards = []; s.last = ""; s.say = ""; s.payout = 0;
+      s.folded = s.stack <= 0;
+      if (s.folded) s.last = "空座";
+      H.handTotal += s.stack;
+    });
+    /* 空码的 NPC 起身换一次码（只一次），牌桌才不至于越打越空 */
+    H.seats.forEach(function (s) {
+      if (!s.isMe && s.stack <= 0 && !s.rebuys) {
+        s.stack = H.buyIn; s.folded = false; s.rebuys = 1; s.h0 += H.buyIn;
+        s.last = "换了码";
+        say(H, "pre", s.name + "起身换了一手码，重新坐回来。");
+        H.handTotal += H.buyIn;
+      }
+    });
+    var live = H.seats.filter(function (s) { return s.stack > 0; });
+    if (live.length < 2) {
+      H.status = "over";
+      H.result = { type: "empty", note: "牌桌上凑不齐两个人了", pots: [] };
+      return;
+    }
+    H.sbSeat = H.seatCount === 2 ? H.button : (H.button + 1) % H.seatCount;
+    H.bbSeat = (H.sbSeat + 1) % H.seatCount;
+    postBlind(H, H.sbSeat, H.sb, "SB");
+    postBlind(H, H.bbSeat, H.bb, "BB");
+    /* 发底牌：一人一张轮着发两圈 */
+    var guard = 0;
+    for (var round = 0; round < 2; round++) {
+      for (var k = 0; k < H.seatCount; k++) {
+        var idx = (H.sbSeat + k) % H.seatCount;
+        var s = H.seats[idx];
+        if (s.folded || guard++ > 40) continue;
+        s.cards.push(H.deck.pop());
+      }
+    }
+    H.currentBet = H.bb;
+    H.minRaise = H.bb;
+    H.turn = firstPre(H);
+    say(H, "pre", "【翻牌前】盲注 " + fmt(H.sb) + "/" + fmt(H.bb) + "。你拿到 "
+      + H.seats[0].cards.map(cardTxt).join(" ") + "。");
+    if (H.seats[0].folded) say(H, "pre", "你这一手没有码，先看着。");
+  }
+  function postBlind(H, idx, amt, tag) {
+    var s = H.seats[idx];
+    if (!s || s.folded) return;
+    var pay = Math.min(amt, s.stack);
+    if (pay > 0) {
+      s.stack -= pay; s.bet += pay; s.total += pay;
+      if (s.stack <= 0) s.allIn = true;
+      say(H, "pre", s.name + "下" + (tag === "SB" ? "小盲 " : "大盲 ") + fmt(pay) + (s.allIn ? "（全押）" : "") + "。");
+    }
+  }
+  function firstPre(H) {
+    var start = H.seatCount === 2 ? H.sbSeat : (H.button + 3) % H.seatCount;
+    for (var i = 0; i < H.seatCount; i++) {
+      var idx = (start + i) % H.seatCount, s = H.seats[idx];
+      if (s && !s.folded && !s.allIn) return idx;
+    }
+    return H.sbSeat;
+  }
+  function firstPost(H) {
+    for (var i = 1; i <= H.seatCount; i++) {
+      var idx = (H.button + i) % H.seatCount, s = H.seats[idx];
+      if (s && !s.folded && !s.allIn) return idx;
+    }
+    return -1;
+  }
+  function needsAction(H, s) {
+    return !s.folded && !s.allIn && (!s.acted || s.bet < H.currentBet);
+  }
+  function nextTurn(H, from) {
+    for (var i = 1; i <= H.seatCount; i++) {
+      var idx = (from + i) % H.seatCount;
+      if (needsAction(H, H.seats[idx])) return idx;
+    }
+    return -1;
+  }
+  function anyNeeds(H) {
+    return H.seats.some(function (s) { return needsAction(H, s); });
+  }
+  function sumBets(H) {
+    var t = 0; H.seats.forEach(function (s) { t += fin(s.bet, 0); }); return t;
+  }
+  function collect(H) {
+    H.seats.forEach(function (s) { if (s.bet > 0) { H.pot += s.bet; s.bet = 0; } });
+  }
+  function dealBoard(H, street) {
+    var n = street === "flop" ? 3 : 1;
+    if (H.deck.length) H.deck.pop();               /* 烧一张 */
+    for (var i = 0; i < n && H.deck.length; i++) H.board.push(H.deck.pop());
+    H.boardHist.push({ street: street, board: H.board.slice() });
+    say(H, street, "【" + STREET_N[street] + "】公共牌 " + H.board.map(cardTxt).join(" ") + "。");
+  }
+  function endStreet(H) {
+    collect(H);
+    H.seats.forEach(function (s) { s.acted = false; });
+    H.currentBet = 0; H.minRaise = H.bb; H.actCount = 0;
+    if (H.street === "river") { showdown(H); return; }
+    var nx = H.street === "pre" ? "flop" : H.street === "flop" ? "turn" : "river";
+    H.street = nx;
+    dealBoard(H, nx);
+    var canAct = H.seats.filter(function (s) { return !s.folded && !s.allIn; });
+    if (canAct.length <= 1) { runout(H); return; }
+    H.turn = firstPost(H);
+    if (H.turn < 0) runout(H);
+  }
+  function runout(H) {
+    var guard = 0;
+    while (H.street !== "river" && guard++ < 4) {
+      var nx = H.street === "pre" ? "flop" : H.street === "flop" ? "turn" : "river";
+      H.street = nx;
+      dealBoard(H, nx);
+    }
+    showdown(H);
+  }
+  function afterAction(H) {
+    if (H.status !== "betting") return;
+    var live = H.seats.filter(function (s) { return !s.folded; });
+    if (live.length <= 1) { foldWin(H); return; }
+    if (!anyNeeds(H)) { endStreet(H); return; }
+    var nx = nextTurn(H, H.turn);
+    if (nx < 0) { endStreet(H); return; }
+    H.turn = nx;
+  }
+
+  /* ---------- 动作 ---------- */
+  function doAction(H, idx, kind, amount) {
+    if (!H || H.status !== "betting") return { ok: false, err: "牌局不在下注中" };
+    var s = H.seats[idx];
+    if (!s) return { ok: false, err: "没有这个座位" };
+    if (s.folded) return { ok: false, err: s.name + "已经弃牌" };
+    if (s.allIn) return { ok: false, err: s.name + "已经全押，不再行动" };
+    if (H.turn !== idx) return { ok: false, err: "还没轮到" + s.name };
+    var toCall = Math.max(0, H.currentBet - s.bet);
+    var maxTo = s.bet + s.stack;
+    var nm = s.isMe ? "你" : s.name;
+
+    if (kind === "call" && toCall <= 0) kind = "check";
+    if (kind === "check") {
+      if (toCall > 0) return { ok: false, err: "有人下注到 " + fmt(H.currentBet) + "，不能过牌" };
+      s.acted = true;
+      say(H, H.street, nm + "过牌。");
+    } else if (kind === "fold") {
+      s.folded = true; s.acted = true;
+      say(H, H.street, nm + "弃牌。");
+      if (s.isMe) H.stat.fold++;
+    } else if (kind === "call") {
+      var pay = Math.min(toCall, s.stack);
+      s.stack -= pay; s.bet += pay; s.total += pay;
+      if (s.stack <= 0) s.allIn = true;
+      s.acted = true;
+      say(H, H.street, nm + (s.allIn ? "全押跟注 " : "跟注 ") + fmt(pay) + (s.allIn ? "（码不够，只能到这儿）" : "") + "。");
+    } else if (kind === "raise" || kind === "allin") {
+      var to;
+      if (kind === "allin") to = maxTo;
+      else {
+        to = Math.round(fin(amount, 0));
+        if (!(to > 0)) return { ok: false, err: "加注金额不对" };
+        if (to <= H.currentBet) return { ok: false, err: "加注至少要高于当前下注 " + fmt(H.currentBet) };
+        if (to > maxTo) return { ok: false, err: "你只有 " + fmt(maxTo) + "，加不到 " + fmt(to) };
+        var minTo = H.currentBet + H.minRaise;
+        if (to < minTo && to < maxTo) return { ok: false, err: "最少要加注到 " + fmt(minTo) + "（还差 " + fmt(minTo - to) + "）" };
+      }
+      var pay2 = to - s.bet;
+      if (!(pay2 > 0)) return { ok: false, err: "加注金额不够" };
+      s.stack -= pay2; s.bet = to; s.total += pay2;
+      var raiseBy = to - H.currentBet;
+      var full = raiseBy >= H.minRaise;
+      if (full) H.minRaise = raiseBy;
+      if (to > H.currentBet) H.currentBet = to;
+      if (s.stack <= 0) s.allIn = true;
+      s.acted = true;
+      /* 有人加注，先前过牌/跟注的人重新有事要做（全押的不再行动） */
+      H.seats.forEach(function (x) {
+        if (x !== s && !x.folded && !x.allIn && x.bet < H.currentBet) x.acted = false;
+      });
+      if (kind === "allin") {
+        say(H, H.street, nm + "全押 " + fmt(to) + "。");
+        if (s.isMe) H.stat.allin++;
+      } else {
+        say(H, H.street, nm + "加注至 " + fmt(to) + "。");
+        if (s.isMe) H.stat.raise++;
+      }
+    } else return { ok: false, err: "没有这种操作" };
+
+    H.actCount++;
+    s.last = kind;
+    afterAction(H);
+    return { ok: true };
+  }
+
+  function say(H, street, text) {
+    H.hlog.push({ st: street, t: text });
+    if (H.hlog.length > 140) H.hlog.shift();
+  }
+
+  /* ---------- 结算 ---------- */
+  function foldWin(H) {
+    collect(H);
+    var live = H.seats.filter(function (s) { return !s.folded; });
+    var w = live[0];
+    var amt = H.pot;
+    if (w) { w.stack += amt; w.payout += amt; }
+    H.pot = 0;
+    H.status = "over";
+    H.result = {
+      type: "fold", potTotal: amt, pots: [{ amt: amt, winners: w ? [w.name] : [], ids: w ? [H.seats.indexOf(w)] : [] }],
+      winners: w ? [w.name] : [], note: (w ? (w.isMe ? "都弃了，你直接收池" : "其余人都弃了，" + w.name + "收池") : "无人收池")
+    };
+    say(H, H.street, (w ? (w.isMe ? "其余人弃牌，你收下底池 " : "其余人弃牌，" + w.name + "收下底池 ") + fmt(amt) + "。" : "底池无人收。"));
+    finishHand(H);
+  }
+  function showdown(H) {
+    collect(H);
+    var live = H.seats.filter(function (s) { return !s.folded; });
+    var evals = {};
+    live.forEach(function (s) { evals[s.id] = evalBest(s.cards.concat(H.board)); });
+    var pots = buildPots(H.seats);
+    var awards = [];
+    H.seats.forEach(function (s) { s.payout = 0; });
+    pots.forEach(function (p) {
+      var best = null, winners = [];
+      p.elig.forEach(function (i) {
+        var s = H.seats[i], ev = evals[s.id];
+        if (!ev) return;
+        if (!best || cmpScore(ev.score, best) > 0) { best = ev.score; winners = [i]; }
+        else if (cmpScore(ev.score, best) === 0) winners.push(i);
+      });
+      if (!winners.length) {
+        for (var i = 0; i < H.seats.length; i++) if (!H.seats[i].folded) { winners = [i]; break; }
+      }
+      /* 零头按庄家左手起的第一位赢家先拿 */
+      winners.sort(function (a, b) {
+        return ((a - H.button + H.seatCount) % H.seatCount) - ((b - H.button + H.seatCount) % H.seatCount);
+      });
+      var share = Math.floor(p.amt / winners.length);
+      var rem = p.amt - share * winners.length;
+      winners.forEach(function (i, k) {
+        var got = share + (k < rem ? 1 : 0);
+        H.seats[i].stack += got;
+        H.seats[i].payout += got;
+      });
+      awards.push({
+        amt: p.amt,
+        winners: winners.map(function (i) { return H.seats[i].name; }),
+        ids: winners.slice(),
+        handName: winners.length && evals[H.seats[winners[0]].id] ? evals[H.seats[winners[0]].id].name : ""
+      });
+    });
+    var potTotal = 0;
+    awards.forEach(function (a) { potTotal += a.amt; });
+    H.pot = 0;
+    H.status = "over";
+    var hands = {};
+    live.forEach(function (s) {
+      var ev = evals[s.id];
+      hands[s.id] = {
+        name: s.name, cat: ev.cat, hand: ev.name,
+        cards: s.cards.map(cardTxt), best: ev.best.map(cardTxt).join(" ")
+      };
+    });
+    H.result = {
+      type: "showdown", potTotal: potTotal, pots: awards, winners: awards.length ? awards[0].winners : [],
+      hands: hands,
+      note: "摊牌：" + awards.map(function (a) { return a.winners.join("、") + " " + a.handName + " 收 " + fmt(a.amt); }).join("；")
+    };
+    say(H, "river", "摊牌。" + H.result.note);
+    finishHand(H);
+  }
+  /* 牌桌上的闲话：熟人会按输赢说一句，写进结算面板 */
+  function tableTalk(H, meNet) {
+    var pool = H.seats.filter(function (s) { return !s.isMe && s.fam; });
+    if (!pool.length) pool = H.seats.filter(function (s) { return !s.isMe; });
+    if (!pool.length) return "";
+    var rng = mkRng("talk|" + H.handNo + "|" + Math.round(meNet));
+    var s = rng.pick(pool);
+    var line;
+    if (meNet > 0) {
+      line = rng.pick([
+        "今天手气在你这边，见好就收。",
+        "这一手算你狠，下回可没这么便宜。",
+        "赢得干净，回头别到处说。"
+      ]);
+    } else if (meNet < 0) {
+      line = rng.pick([
+        "别急，牌桌上输赢都是常事。",
+        "这一把我记住了，下局再看。",
+        "手紧点，钱不是大风刮来的。"
+      ]);
+    } else {
+      line = rng.pick(["平进平出，也算没白坐。", "凑个热闹，别当真。"]);
+    }
+    if (s.tag === "你的领导") line = (meNet > 0 ? "打得不错嘛，" : "牌品见人品，") + line;
+    return s.name + "（" + s.tag + "）说：" + line;
+  }
+  function finishHand(H) {
+    H.turn = -1;
+    H.seats.forEach(function (s) {
+      s.net = s.stack - s.h0;
+      s.mood += s.net;
+    });
+    var me = H.seats[0];
+    var meNet = me.stack - me.h0;
+    H.stat.hands++;
+    H.stat.invested += me.total;
+    H.stat.got += me.payout;
+    H.stat.net += meNet;
+    if (me.payout > 0) H.stat.won++;
+    H.result.me = { net: meNet, stack: me.stack, payout: me.payout };
+    H.result.seats = H.seats.map(function (s) {
+      return {
+        i: H.seats.indexOf(s), id: s.id, name: s.name, isMe: s.isMe, stack: s.stack, net: s.net,
+        total: s.total, payout: s.payout, folded: s.folded, cards: s.cards.map(cardTxt)
+      };
+    });
+    H.result.talk = tableTalk(H, meNet);
+    var short = "第" + H.handNo + "局：" + (meNet > 0 ? "赢 " + fmt(meNet) : meNet < 0 ? "输 " + fmt(-meNet) : "平") + "（底池 " + fmt(H.result.potTotal || 0) + "）";
+    H.hist.push(short);
+    if (H.hist.length > 24) H.hist.shift();
+    recordHand(H);
+    say(H, H.street, "—— 本局结束，" + (meNet > 0 ? "你净赢 " + fmt(meNet) : meNet < 0 ? "你净输 " + fmt(-meNet) : "你不输不赢") + "，剩 " + fmt(me.stack) + "。");
+  }
+  function recordHand(H) {
+    var G = G_();
+    if (!G || !H.result) return;
+    var me = H.seats[0];
+    var meNet = H.result.me ? H.result.me.net : 0;
+    var potTotal = Math.round(fin(H.result.potTotal, 0));
+    var fams = H.seats.filter(function (s) { return s.fam; }).map(function (s) { return s.name; });
+    var risk = 0, why = [];
+    if (fin(G.rank, 0) >= 3) { risk++; why.push("在职官员"); }
+    if (/会所|包间/.test(H.venue)) { risk++; why.push("私局"); }
+    if (fams.length) { risk++; why.push("同桌熟人"); }
+    if (potTotal >= H.buyIn * 1.2) { risk++; why.push("底池不小"); }
+    var riskTxt = risk >= 3 ? "高" : risk >= 2 ? "中" : "低";
+    var note = "第" + H.handNo + "局，底池 " + fmt(potTotal) + "，你"
+      + (meNet > 0 ? "净赢 " + fmt(meNet) : meNet < 0 ? "净输 " + fmt(-meNet) : "不输不赢")
+      + (fams.length ? "；同桌有" + fams.join("、") : "") + "。" + (why.length ? "（" + why.join("、") + "）" : "");
+    var entry = {
+      n: H.handNo, y: ay(), m: fin(G.month, 1), venue: H.venue, type: H.result.type,
+      buyIn: H.buyIn, sb: H.sb, bb: H.bb, pot: potTotal, net: Math.round(meNet),
+      me: Math.round(me.stack), seats: H.seats.map(function (s) { return s.name; }),
+      fam: fams, risk: riskTxt, why: why.join("、"), note: note
+    };
+    var L = ensureLog(G);
+    L.push(entry);
+    if (L.length > 80) L.splice(0, L.length - 80);
+    var word = "牌桌第" + H.handNo + "局（" + H.venue + "）："
+      + (meNet > 0 ? "你净赢 " + fmt(meNet) : meNet < 0 ? "你净输 " + fmt(-meNet) : "你不输不赢")
+      + "，底池 " + fmt(potTotal);
+    if (fams.length) word += "；同桌的" + fams.join("、") + "都看在眼里";
+    if (riskTxt === "高") word += "。这桌人和这池钱，日后都可能被人翻出来说。";
+    pushLog(word, meNet < 0 ? "warn" : (riskTxt === "高" ? "bad" : ""));
+    H.riskLog.push({ n: H.handNo, risk: riskTxt, why: why.join("、") });
+    if (H.riskLog.length > 24) H.riskLog.shift();
+  }
+
+  /* ---------- 牌风与决策 ---------- */
+  var TRAIT_STYLE = {
+    "锋芒毕露": "激进", "敢闯敢干": "激进", "雷厉风行": "激进",
+    "谨小慎微": "保守", "明哲保身": "保守", "老成持重": "保守", "爱惜羽毛": "保守",
+    "绵里藏针": "计算", "城府极深": "计算", "喜怒不形于色": "计算", "长袖善舞": "计算",
+    "书生气重": "新手"
+  };
+  function styleOf(npc) {
+    if (!npc) return "计算";
+    if (TRAIT_STYLE[npc.trait]) return TRAIT_STYLE[npc.trait];
+    var p = npc.persona || {};
+    if (fin(p.guile, 0) >= 0.8) return "计算";
+    if (fin(p.risk, 0) >= 0.66) return "激进";
+    if (fin(p.risk, 1) <= 0.24) return "保守";
+    if (fin(p.warm, 0) >= 0.6 && fin(p.amb, 0) >= 0.6) return "情绪";
+    if (fin(p.amb, 1) <= 0.42 && fin(p.guile, 1) <= 0.5) return "新手";
+    return "计算";
+  }
+  /* tight：主动下注的牌力门槛；margin：跟注所需的赔率富余；rEq：加注的牌力门槛 */
+  var STYLE = {
+    "激进": { tight: 0.40, margin: -0.06, rEq: 0.46, bluff: 0.28, raise: 0.66, size: 0.85, noise: 0.05, tilt: 0.4 },
+    "保守": { tight: 0.62, margin: 0.10, rEq: 0.78, bluff: 0.04, raise: 0.14, size: 0.45, noise: 0.04, tilt: 0.1 },
+    "计算": { tight: 0.52, margin: 0.02, rEq: 0.64, bluff: 0.12, raise: 0.42, size: 0.62, noise: 0.02, tilt: 0.05 },
+    "情绪": { tight: 0.50, margin: 0.00, rEq: 0.60, bluff: 0.18, raise: 0.40, size: 0.70, noise: 0.09, tilt: 1.0 },
+    "新手": { tight: 0.56, margin: 0.06, rEq: 0.70, bluff: 0.16, raise: 0.30, size: 0.60, noise: 0.16, tilt: 0.5 }
+  };
+  function preflopEq(cards, rng) {
+    if (!cards || cards.length < 2) return 0.3;
+    var a = rank(cards[0]), b = rank(cards[1]);
+    var hi = Math.max(a, b), lo = Math.min(a, b), gap = hi - lo;
+    var eq = 0.30 + (hi - 2) / 12 * 0.26 + (lo - 2) / 12 * 0.10;
+    if (a === b) eq = 0.50 + hi / 14 * 0.28;
+    if (suit(cards[0]) === suit(cards[1])) eq += 0.04;
+    if (gap === 1) eq += 0.03; else if (gap === 2) eq += 0.015;
+    if (hi >= 13 && lo >= 10) eq += 0.05;
+    eq += (rng.next() - 0.5) * 0.05;
+    return clamp(eq, 0.10, 0.92);
+  }
+  /* 只抽"看不见的牌"：自己的底牌与已发公共牌之外的全部牌，别人底牌与后续公共牌都随机 */
+  function equityMC(H, seat, samples, rng) {
+    var unseen = [];
+    for (var c = 0; c < 52; c++) {
+      if (seat.cards.indexOf(c) >= 0 || H.board.indexOf(c) >= 0) continue;
+      unseen.push(c);
+    }
+    var opps = H.seats.filter(function (s) { return s !== seat && !s.folded; }).length;
+    var need = opps * 2 + Math.max(0, 5 - H.board.length);
+    if (unseen.length < need) return preflopEq(seat.cards, rng);
+    var win = 0;
+    for (var t = 0; t < samples; t++) {
+      var pool = unseen.slice();
+      for (var i = pool.length - 1; i > 0; i--) {
+        var j = Math.floor(rng.next() * (i + 1));
+        var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+      }
+      var p = 0, board = H.board.slice();
+      var mine = seat.cards.concat(board);
+      while (mine.length < 7 && p < pool.length) { board = board.concat([pool[p++]]); mine = seat.cards.concat(board); }
+      var myScore = evalBest(mine).score;
+      var lost = false, tied = false;
+      for (var o = 0; o < opps; o++) {
+        var hole = [pool[p++], pool[p++]];
+        if (hole[0] === undefined || hole[1] === undefined) break;
+        var sc = evalBest(hole.concat(board)).score;
+        var cm = cmpScore(sc, myScore);
+        if (cm > 0) { lost = true; break; }
+        if (cm === 0) tied = true;
+      }
+      if (!lost) win += tied ? 0.5 : 1;
+    }
+    return win / samples;
+  }
+  function aiDecide(H, seat, rngOverride) {
+    var rng = rngOverride || mkRng("ai|" + H.handNo + "|" + seat.id + "|" + H.street + "|" + fin(H.actCount, 0));
+    var style = seat.style || "计算";
+    var P = STYLE[style] || STYLE["计算"];
+    var toCall = Math.max(0, H.currentBet - seat.bet);
+    var pot = fin(H.pot, 0) + sumBets(H);
+    var eq = H.board.length >= 3
+      ? equityMC(H, seat, 28, rng)
+      : preflopEq(seat.cards, rng);
+    eq = clamp(eq + (rng.next() - 0.5) * P.noise, 0.02, 0.98);
+    var maxTo = seat.bet + seat.stack;
+    var minTo = H.currentBet + H.minRaise;
+    var canRaise = maxTo >= minTo && seat.stack > toCall;
+
+    /* 情绪型：连输上头、连赢松弛，但不越规则 */
+    if (style === "情绪") {
+      var m = clamp(fin(seat.mood, 0) / Math.max(1, H.buyIn * 3), -0.12, 0.12);
+      eq = clamp(eq + m * P.tilt, 0.02, 0.98);
+      if (seat.mood < -H.buyIn * 0.5 && rng.chance(0.28)) P = STYLE["激进"];
+      else if (seat.mood > H.buyIn * 0.8 && rng.chance(0.22)) P = STYLE["保守"];
+    }
+    /* 新手：偶尔犯明显的错，但仍然只做合法动作 */
+    if (style === "新手" && rng.chance(0.16)) {
+      if (toCall > 0) return rng.chance(0.55) ? { kind: "call" } : { kind: "fold" };
+      if (canRaise && rng.chance(0.4)) {
+        var to0 = Math.min(maxTo, Math.max(minTo, H.currentBet + H.minRaise));
+        return to0 >= maxTo ? { kind: "allin" } : { kind: "raise", amount: to0 };
+      }
+      return { kind: "check" };
+    }
+
+    if (toCall <= 0) {
+      var wantBet = eq > P.tight + 0.08 || rng.chance(P.bluff);
+      if (wantBet && canRaise && seat.stack > 0) {
+        var size = Math.max(H.minRaise, Math.round(pot * P.size));
+        var to = Math.min(maxTo, Math.max(minTo, H.currentBet + size));
+        if (to >= maxTo) return { kind: "allin" };
+        return { kind: "raise", amount: to };
+      }
+      return { kind: "check" };
+    }
+
+    var odds = toCall / (pot + toCall);
+    var ev = eq - odds;
+    /* 各牌风的参考线：保守要富余，激进敢贴价，计算按赔率，情绪随输赢漂 */
+    if (ev < P.margin) {
+      /* 敢诈唬的偶尔把弱牌打成加注，剩下的认输 */
+      if (canRaise && rng.chance(P.bluff * 0.6)) {
+        var toB = Math.min(maxTo, Math.max(minTo, H.currentBet + Math.max(H.minRaise, Math.round(pot * P.size))));
+        return toB >= maxTo ? { kind: "allin" } : { kind: "raise", amount: toB };
+      }
+      return { kind: "fold" };
+    }
+    if (eq > P.rEq && canRaise && rng.chance(P.raise)) {
+      var toR = Math.min(maxTo, Math.max(minTo, H.currentBet + Math.max(H.minRaise, Math.round(pot * P.size))));
+      return toR >= maxTo ? { kind: "allin" } : { kind: "raise", amount: toR };
+    }
+    return { kind: "call" };
+  }
+
+  /* ---------- 出手与推进 ---------- */
+  function afterChange() {
+    callSave();
+    callRender();
+    if (!MANUAL) pump();
+  }
+  function pump() {
+    if (TIMER) { try { clearTimeout(TIMER); } catch (e) { } TIMER = null; }
+    var H = H_();
+    if (!H || !H.on || H.status !== "betting") return;
+    var s = H.seats[H.turn];
+    if (!s || s.isMe) return;
+    var delay = H.fast ? 90 : 620;
+    TIMER = setTimeout(function () {
+      TIMER = null;
+      step();
+    }, delay);
+  }
+  function step() {
+    var H = H_();
+    if (!H || !H.on || H.status !== "betting") return { ok: false, err: "不在下注中" };
+    var s = H.seats[H.turn];
+    if (!s || s.isMe) return { ok: false, err: "轮到的是你" };
+    var d = aiDecide(H, s);
+    var r = doAction(H, H.turn, d.kind, d.amount);
+    if (!r.ok) {
+      r = doAction(H, H.turn, H.currentBet > s.bet ? "call" : "check");
+      if (!r.ok) r = doAction(H, H.turn, "fold");
+    }
+    s.say = d.kind === "fold" ? "不跟了" : d.kind === "raise" ? "加注。" : d.kind === "allin" ? "全下。" : d.kind === "check" ? "过牌。" : "跟。";
+    afterChange();
+    return { ok: true, kind: d.kind };
+  }
+
+  /* ---------- 玩家可用的操作（带禁用原因） ---------- */
+  function actionsFor(H) {
+    if (!H || H.status !== "betting" || H.turn !== 0) return [];
+    var me = H.seats[0];
+    var toCall = Math.max(0, H.currentBet - me.bet);
+    var maxTo = me.bet + me.stack;
+    var minTo = H.currentBet + H.minRaise;
+    var canRaise = maxTo >= minTo && me.stack > toCall;
+    var out = [];
+    out.push({ k: "fold", label: "弃牌", ok: true, why: "" });
+    out.push({
+      k: "check", label: "过牌", ok: toCall === 0,
+      why: toCall === 0 ? "" : "已经有人下注到 " + fmt(H.currentBet) + "，不能过牌"
+    });
+    out.push({
+      k: "call", label: toCall > 0 ? "跟注 " + fmt(Math.min(toCall, me.stack)) : "跟注", ok: toCall > 0 && me.stack > 0,
+      why: toCall > 0 ? (me.stack > 0 ? "" : "没有筹码了") : "没人下注，跟注无从谈起"
+    });
+    out.push({
+      k: "raise", label: H.currentBet > 0 ? "加注" : "下注", ok: canRaise,
+      why: me.stack <= 0 ? "没有筹码了"
+        : (me.stack <= toCall ? "你的筹码只够跟注或全押"
+          : (maxTo < minTo ? "你的筹码不够最少加注（" + fmt(minTo) + "），只能全押" : ""))
+    });
+    out.push({
+      k: "allin", label: "全押 " + fmt(me.stack), ok: me.stack > 0,
+      why: me.stack > 0 ? "" : "没有筹码了"
+    });
+    return out;
+  }
+
+  function act(kind, amount) {
+    var G = G_(), H = H_();
+    if (!G || !H || !H.on) return { ok: false, err: "不在牌桌上" };
+    if (kind === "fast") {
+      H.fast = !H.fast;
+      callSave(); callRender();
+      if (!MANUAL) pump();
+      return { ok: true, fast: H.fast };
+    }
+    if (kind === "leave") return close();
+    if (kind === "rebuy") {
+      var me0 = H.seats[0];
+      if (me0.stack > 0) return { ok: false, err: "你还有筹码，不必换码" };
+      if (H.status === "betting") return { ok: false, err: "这一手还没打完，等这局收完再补码" };
+      if (H.cashMode) {
+        if (cashOf(G) + 0.005 < H.buyIn) return { ok: false, err: "现金不够补码（需 " + fmt(H.buyIn) + "，手头只有 " + fmt(cashOf(G)) + "）。" };
+        var rRb = cashOut(G, H.buyIn, "pokerRe|" + fin(G.seed, 0) + "|" + ay() + "|" + fin(G.month, 1) + "|" + H.handNo + "|" + (me0.rebuys + 1),
+          "牌桌补码 " + fmt(H.buyIn));
+        if (!rRb.ok) return { ok: false, err: rRb.err || "现金不够补码" };
+        H.cashIn = fin(H.cashIn, 0) + H.buyIn;
+      }
+      me0.stack += H.buyIn; me0.rebuys++;
+      ensureLog(G).push({
+        n: H.handNo, y: ay(), m: fin(G.month, 1), venue: H.venue, type: "rebuy",
+        buyIn: H.buyIn, pot: 0, net: 0, me: me0.stack, seats: H.seats.map(function (s) { return s.name; }),
+        fam: H.seats.filter(function (s) { return s.fam; }).map(function (s) { return s.name; }),
+        risk: "中", why: "补码", note: H.cashMode
+          ? ("从现金又换了 " + fmt(H.buyIn) + " 的码；上桌共带入 " + fmt(H.cashIn) + "。")
+          : ("牌桌上又换了 " + fmt(H.buyIn) + " 的码，欠着。")
+      });
+      pushLog(H.cashMode ? ("补码 " + fmt(H.buyIn) + "，现金户扣账。") : ("牌桌上又换了 " + fmt(H.buyIn) + " 的筹码，账先记着。"), "warn");
+      H.result = null; H.status = "idle";
+      startHand(H);
+      afterChange();
+      return { ok: true };
+    }
+    if (kind === "next") {
+      if (H.status === "over") {
+        if (H.result && H.result.type === "empty") return { ok: false, err: "桌上凑不齐人，先离桌吧" };
+        if (H.seats[0].stack <= 0) return { ok: false, err: "你没有筹码了，先补码" };
+        startHand(H);
+        afterChange();
+        return { ok: true };
+      }
+      return { ok: false, err: "这一局还没结束" };
+    }
+    if (H.status !== "betting") return { ok: false, err: "现在不是下注的时候" };
+    if (H.turn !== 0) {
+      var who = H.seats[H.turn];
+      return { ok: false, err: "轮到" + (who ? who.name : "别人") + "行动" };
+    }
+    if (kind === "raise" && amount === undefined) {
+      var el = root.document ? root.document.getElementById("pkRaise") : null;
+      amount = el ? el.value : 0;
+    }
+    var r = doAction(H, 0, kind, amount);
+    if (!r.ok) { tst(r.err); return r; }
+    afterChange();
+    return r;
+  }
+  function quick(kind) {
+    var H = H_();
+    if (!H || !H.on || H.status !== "betting" || H.turn !== 0) return { ok: false, err: "还轮不到你" };
+    var me = H.seats[0];
+    var pot = fin(H.pot, 0) + sumBets(H);
+    var minTo = H.currentBet + H.minRaise;
+    var maxTo = me.bet + me.stack;
+    var v;
+    if (kind === "min") v = minTo;
+    else if (kind === "half") v = H.currentBet + Math.round(pot * 0.5);
+    else if (kind === "pot") v = H.currentBet + pot;
+    else v = maxTo;
+    v = clamp(v, minTo, maxTo);
+    if (kind === "allin" || v >= maxTo) return act("allin");
+    if (v < minTo) return act("allin");
+    return act("raise", v);
+  }
+
+  /* ---------- 对外状态（纯数据，探针与存档都看它） ---------- */
+  function seatPublic(H, s) {
+    var reveal = s.isMe || (H.status === "over" && !s.folded);
+    return {
+      i: H.seats.indexOf(s), id: s.id, name: s.name, isMe: !!s.isMe, tag: s.tag, fam: !!s.fam,
+      style: s.style, stack: Math.round(s.stack), bet: Math.round(s.bet), total: Math.round(s.total),
+      folded: !!s.folded, allIn: !!s.allIn, acted: !!s.acted,
+      cards: s.cards.length ? (reveal ? s.cards.map(cardTxt) : ["??", "??"]) : [],
+      last: s.last || "", say: s.say || "", mood: Math.round(s.mood || 0)
+    };
+  }
+  function state() {
+    var G = G_(), H = H_();
+    if (!G || !H || !H.on) return { on: false };
+    var me = H.seats[0];
+    var toCall = Math.max(0, H.currentBet - me.bet);
+    return {
+      on: true, venue: H.venue, seatCount: H.seatCount, buyIn: H.buyIn, sb: H.sb, bb: H.bb,
+      handNo: H.handNo, button: H.button, sbSeat: H.sbSeat, bbSeat: H.bbSeat,
+      street: H.street, status: H.status,
+      pot: Math.round(H.pot), bets: Math.round(sumBets(H)), currentBet: Math.round(H.currentBet),
+      minRaise: Math.round(H.minRaise), minRaiseTo: Math.round(H.currentBet + H.minRaise),
+      maxRaiseTo: Math.round(me.bet + me.stack), toCall: Math.round(toCall),
+      turn: H.turn, isPlayerTurn: H.status === "betting" && H.turn === 0,
+      handTotal: Math.round(H.handTotal), actCount: H.actCount || 0,
+      board: H.board.map(cardTxt),
+      boardHist: (H.boardHist || []).map(function (b) { return { street: b.street, n: b.board.length, board: b.board.map(cardTxt) }; }),
+      seats: H.seats.map(function (s) { return seatPublic(H, s); }),
+      actions: actionsFor(H),
+      result: H.result, stat: H.stat, hist: H.hlog.slice(-40), fast: !!H.fast,
+      pokerLog: ensureLog(G).length
+    };
+  }
+
+  /* ---------- 界面 ---------- */
+  var CSS_ID = "pk-style-v1";
+  function ensureStyle() {
+    var doc = root.document;
+    if (!doc || !doc.head) return;
+    if (doc.getElementById(CSS_ID)) return;
+    var st = doc.createElement("style");
+    st.id = CSS_ID;
+    st.textContent = [
+      ".pk-body{overflow-x:hidden}",
+      ".pk-meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:12px;color:var(--ink-3);margin:2px 0 6px}",
+      ".pk-meta b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}",
+      ".pk-meta .pk-chip{display:inline-flex;gap:4px;align-items:baseline;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2)}",
+      ".pk-stage{position:relative;margin:6px auto 2px;width:100%;max-width:520px;height:clamp(330px,82vw,440px)}",
+      ".pk-felt{position:absolute;left:13%;right:13%;top:14%;bottom:14%;border-radius:50%/46%;background:radial-gradient(120% 90% at 50% 38%,#F6EDDA 0%,#EDE0C4 62%,#E2D0AC 100%);border:2px solid #D6C098;box-shadow:inset 0 0 0 7px rgba(201,116,58,.10),inset 0 10px 24px rgba(120,88,40,.08),0 6px 18px rgba(74,52,22,.10);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 8px 40px}",
+      ".pk-felt .pk-tag{font-size:10.5px;letter-spacing:.18em;color:#A9792B;opacity:.85}",
+      ".pk-pot{font-size:12.5px;color:#7A5B2A;font-variant-numeric:tabular-nums;white-space:nowrap}",
+      ".pk-pot b{font-size:16px;color:#8C4A1E;font-weight:700;margin-left:4px}",
+      ".pk-board{display:flex;gap:4px;justify-content:center;min-height:40px;align-items:center}",
+      ".pk-street{font-size:11.5px;color:#8A6A3A;text-align:center;line-height:1.35;max-width:96%}",
+      ".pk-card{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:34px;height:47px;border-radius:5px;background:linear-gradient(#FFFFFF,#FBF6EA);border:1px solid #D8CBB2;box-shadow:0 1px 2px rgba(52,38,16,.16);font-family:var(--sans);line-height:1;color:#21262C;animation:pkDeal .26s ease both;flex:none}",
+      ".pk-card b{font-size:14px;font-weight:700}",
+      ".pk-card i{font-style:normal;font-size:13px;margin-top:1px}",
+      ".pk-card.red{color:#B03A2E}",
+      ".pk-card.back{background:repeating-linear-gradient(45deg,#B0583E,#B0583E 4px,#9C4630 4px,#9C4630 8px);border-color:#8E3A28}",
+      ".pk-card.sm{width:22px;height:31px;border-radius:4px}",
+      ".pk-card.sm b{font-size:10px}.pk-card.sm i{font-size:9px}",
+      ".pk-card.lg{width:38px;height:53px}",
+      ".pk-card.lg b{font-size:15px}.pk-card.lg i{font-size:14px}",
+      "@keyframes pkDeal{from{opacity:0;transform:translateY(-7px) scale(.92)}to{opacity:1;transform:none}}",
+      ".pk-seat{position:absolute;width:78px;text-align:center;z-index:2;transition:opacity .2s ease}",
+      ".pk-seat.bc{left:50%;bottom:0;transform:translateX(-50%)}",
+      ".pk-seat.tc{left:50%;top:0;transform:translateX(-50%)}",
+      ".pk-seat.tl{left:0;top:3%}.pk-seat.tr{right:0;top:3%}",
+      ".pk-seat.lh{left:0;top:15%}.pk-seat.rh{right:0;top:15%}",
+      ".pk-seat.ll{left:0;top:63%}.pk-seat.rl{right:0;top:63%}",
+      ".pk-seat.lm{left:0;top:40%}.pk-seat.rm{right:0;top:40%}",
+      ".pk-face{width:40px;height:50px;margin:0 auto;border-radius:8px;overflow:hidden;background:#EFE6D4;border:1px solid #D9C9A8;display:flex;align-items:center;justify-content:center;position:relative}",
+      ".pk-face .net-face{width:100%!important;height:100%!important;border:0;border-radius:0}",
+      ".pk-face .net-face-img,.pk-face img{width:100%;height:100%;object-fit:cover;display:block}",
+      ".pk-face svg{width:100%;height:100%;display:block}",
+      ".pk-face .por{--pw:40px;margin:0}.pk-face .por-lbl{display:none}",
+      ".pk-face .por-ph{width:100%!important;height:100%!important;border-radius:0;border:0}",
+      ".pk-ini{font-size:17px;font-weight:700;color:#8C5A2E}",
+      ".pk-who{font-size:11px;line-height:1.2;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".pk-who b{font-weight:600;color:var(--ink)}",
+      ".pk-who i{font-style:normal;color:var(--ink-3);font-size:10px;margin-left:2px}",
+      ".pk-stack{font-size:12px;font-weight:700;color:#7A4A18;font-variant-numeric:tabular-nums;margin-top:1px}",
+      ".pk-bet{display:inline-flex;gap:4px;align-items:center;margin-top:2px;font-size:10.5px;color:#8C4A1E;background:rgba(201,116,58,.12);border:1px solid rgba(201,116,58,.35);border-radius:999px;padding:1px 6px;font-variant-numeric:tabular-nums;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:pkBetIn .18s ease both;vertical-align:top}",
+      ".pk-bet:empty{display:none}",
+      ".pk-flags{display:flex;gap:3px;justify-content:center;margin-top:2px;min-height:12px}",
+      ".pk-btn{font-style:normal;font-size:9px;line-height:1;padding:2px 4px;border-radius:4px;border:1px solid var(--line-2);color:var(--ink-2);background:var(--paper)}",
+      ".pk-btn.d{background:#F1E6CE;border-color:#C9A96E;color:#7A5B1E}",
+      ".pk-btn.sb{background:#E8EEF6;border-color:#A9BCD4;color:#3E5B78}",
+      ".pk-btn.bb{background:#EFE7F4;border-color:#BBA7CC;color:#5D4570}",
+      ".pk-cards{display:flex;gap:3px;justify-content:center;margin-bottom:2px;min-height:0}",
+      ".pk-seat.me .pk-cards{margin-bottom:3px}",
+      ".pk-balloon{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:10px;background:var(--paper);border:1px solid var(--line-2);border-radius:6px;padding:1px 6px;color:var(--ink-2);white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.08);animation:pkIn .2s ease both}",
+      "@keyframes pkIn{from{opacity:0;transform:translate(-50%,4px)}to{opacity:1;transform:translate(-50%,0)}}",
+      "@keyframes pkBetIn{from{opacity:0}to{opacity:1}}",
+      ".pk-seat.turn .pk-face{outline:2px solid #C9743A;outline-offset:2px}",
+      ".pk-seat.turn .pk-who b{color:#A9541F}",
+      ".pk-seat.folded{opacity:.55}",
+      ".pk-seat.folded .pk-face{filter:grayscale(.5)}",
+      ".pk-seat.allin .pk-stack{color:#B03A2E}",
+      ".pk-win .pk-face{outline:2px solid #A9792B;outline-offset:2px;box-shadow:0 0 0 4px rgba(169,121,43,.16)}",
+      ".pk-act{border:1px solid var(--line);background:var(--paper-2);border-radius:var(--r);padding:10px 12px;margin-top:10px}",
+      ".pk-ctx{font-size:12.5px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}",
+      ".pk-ctx b{color:var(--ink);font-variant-numeric:tabular-nums}",
+      ".pk-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}",
+      ".pk-a{appearance:none;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);font-size:12.5px;padding:7px 13px;border-radius:8px;cursor:pointer;transition:background .15s ease,transform .12s ease;font-family:var(--sans)}",
+      ".pk-a:hover:not(:disabled){background:var(--paper-3)}",
+      ".pk-a:active:not(:disabled){transform:translateY(1px)}",
+      ".pk-a:disabled{opacity:.45;cursor:not-allowed}",
+      ".pk-a.seal{background:#C9743A;border-color:#B2602C;color:#FFF8EE}",
+      ".pk-a.seal:hover:not(:disabled){background:#B96229}",
+      ".pk-raise{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}",
+      ".pk-raise label{font-size:12px;color:var(--ink-3)}",
+      ".pk-raise input{width:104px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:13px;font-family:var(--sans);font-variant-numeric:tabular-nums;color:var(--ink)}",
+      ".pk-q{border:1px dashed var(--line-2);background:transparent;color:var(--ink-2);font-size:11.5px;padding:5px 9px;border-radius:999px;cursor:pointer}",
+      ".pk-q:hover{background:var(--paper-3)}",
+      ".pk-why{margin-top:6px;font-size:11.5px;color:var(--ink-3);line-height:1.5}",
+      ".pk-panel{border:1px solid var(--line);border-radius:var(--r);background:var(--paper-2);padding:10px 12px;margin-top:10px}",
+      ".pk-ph{font-size:12.5px;font-weight:600;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline}",
+      ".pk-ph span{font-size:11px;color:var(--ink-3);font-weight:400}",
+      ".pk-log{max-height:150px;overflow-y:auto;margin-top:6px;font-size:12px;line-height:1.55;color:var(--ink-2)}",
+      ".pk-log div{padding:2px 0;border-bottom:1px dashed var(--line);word-break:break-word}",
+      ".pk-log div:last-child{border-bottom:0}",
+      ".pk-log i{font-style:normal;color:#A9792B;margin-right:4px;font-size:10.5px}",
+      ".pk-res .pk-prow{display:flex;gap:8px;justify-content:space-between;align-items:baseline;font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--line)}",
+      ".pk-res .pk-prow:last-child{border-bottom:0}",
+      ".pk-res .pos{color:var(--pine);font-weight:600}.pk-res .neg{color:var(--seal);font-weight:600}",
+      ".pk-res .pk-hand{font-size:11.5px;color:var(--ink-3)}",
+      ".pk-res .pk-best{font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums;word-break:break-all}",
+      ".pk-res .pk-talk{margin:6px 0;padding:6px 8px;font-size:12px;line-height:1.5;color:var(--ink-2);background:var(--paper-2);border-left:2px solid var(--gold);border-radius:0 4px 4px 0}",
+      ".pk-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin-top:6px}",
+      ".pk-stat{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 8px}",
+      ".pk-stat i{display:block;font-style:normal;font-size:10.5px;color:var(--ink-3)}",
+      ".pk-stat b{display:block;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:1px}",
+      ".pk-empty{font-size:12.5px;color:var(--ink-3);padding:10px 0;line-height:1.6}",
+      ".pk-setup{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}",
+      ".pk-fast .pk-card,.pk-fast .pk-balloon{animation-duration:.01s}",
+      ".pk-fast *{transition-duration:.05s!important}",
+      "@media(max-width:420px){.pk-stage{height:420px}.pk-seat{width:66px}.pk-face{width:34px;height:44px}.pk-card{width:28px;height:39px}.pk-card b{font-size:12px}.pk-card i{font-size:11px}.pk-card.lg{width:32px;height:45px}.pk-card.lg b{font-size:13px}.pk-card.sm{width:19px;height:27px}.pk-card.sm b{font-size:9px}.pk-who{font-size:10px}.pk-stack{font-size:11px}.pk-a{padding:6px 10px;font-size:12px}.pk-raise input{width:84px}}"
+    ].join("\n");
+    doc.head.appendChild(st);
+  }
+
+  function faceHtml(s) {
+    if (s.isMe) {
+      try {
+        if (typeof root.officialPortraitHtml === "function") {
+          return '<div class="pk-face">' + root.officialPortraitHtml(fin(root.G && root.G.rank, 0), { raw: true, label: false, w: 40 }) + "</div>";
+        }
+      } catch (e) { }
+      return '<div class="pk-face"><span class="pk-ini">' + E(s.name.charAt(0)) + "</span></div>";
+    }
+    try {
+      var npc = (typeof root.findNpc === "function") ? root.findNpc(s.id) : null;
+      if (npc && typeof root.npcFaceHtml === "function") return '<div class="pk-face">' + root.npcFaceHtml(npc) + "</div>";
+    } catch (e2) { }
+    return '<div class="pk-face"><span class="pk-ini">' + E(String(s.name || "?").charAt(0)) + "</span></div>";
+  }
+  var POS = {
+    2: ["bc", "tc"],
+    3: ["bc", "tl", "tr"],
+    4: ["bc", "lm", "tc", "rm"],
+    5: ["bc", "ll", "lh", "rh", "rl"],
+    6: ["bc", "ll", "lh", "tc", "rh", "rl"]
+  };
+  function holesHtml(H, s) {
+    if (s.isMe) {
+      return '<div class="pk-cards">' + s.cards.map(function (c) { return cardHtml(c, "lg"); }).join("") + "</div>";
+    }
+    var reveal = H.status === "over" && !s.folded;
+    var cls = H.seatCount >= 5 ? "sm" : "sm";
+    return '<div class="pk-cards">' + s.cards.map(function (c) {
+      return reveal ? cardHtml(c, cls) : backHtml(cls);
+    }).join("") + "</div>";
+  }
+  function seatHtml(H, s, idx) {
+    var cls = POS[H.seatCount] || POS[6];
+    var pos = cls[idx] || "tc";
+    var flags = "";
+    if (idx === H.button) flags += '<i class="pk-btn d">D</i>';
+    if (idx === H.sbSeat && H.status !== "over") flags += '<i class="pk-btn sb">SB</i>';
+    if (idx === H.bbSeat && H.status !== "over") flags += '<i class="pk-btn bb">BB</i>';
+    var win = H.status === "over" && H.result && H.result.pots && H.result.pots.some(function (p) {
+      return (p.ids || []).indexOf(idx) >= 0;
+    });
+    var on = H.status === "betting" && H.turn === idx;
+    return '<div class="pk-seat ' + pos + (s.isMe ? " me" : "") + (s.folded ? " folded" : "") + (s.allIn ? " allin" : "") + (on ? " turn" : "") + (win ? " pk-win" : "") + '">'
+      + (s.say && H.status === "betting"
+        ? '<div class="pk-balloon">' + E(s.say) + "</div>"
+        : (on ? '<div class="pk-balloon">…</div>' : ""))
+      + holesHtml(H, s)
+      + faceHtml(s)
+      + '<div class="pk-who"><b>' + E(s.isMe ? "你" : s.name) + "</b>" + (s.isMe ? "" : '<i>' + E(s.tag) + "</i>") + "</div>"
+      + '<div class="pk-stack">' + (s.allIn ? "全押 · " : "") + fmt(s.stack) + "</div>"
+      + (s.bet > 0 ? '<div class="pk-bet">下注 ' + fmt(s.bet) + "</div>" : '<div class="pk-bet"></div>')
+      + '<div class="pk-flags">' + flags + "</div>"
+      + "</div>";
+  }
+  function metaHtml(H) {
+    var me = H.seats[0];
+    return '<div class="pk-meta">'
+      + '<span class="pk-chip">场地 <b>' + E(H.venue) + "</b></span>"
+      + '<span class="pk-chip">盲注 <b>' + fmt(H.sb) + "/" + fmt(H.bb) + "</b></span>"
+      + '<span class="pk-chip">买入 <b>' + fmt(H.buyIn) + "</b></span>"
+      + '<span class="pk-chip">第 <b>' + H.handNo + "</b> 局</span>"
+      + '<span class="pk-chip">你的筹码 <b>' + fmt(me.stack) + "</b></span>"
+      + '<button class="pk-q" onclick="HX.poker.act(\'fast\')">' + (H.fast ? "动画：快" : "动画：常速") + "</button>"
+      + "</div>";
+  }
+  function stageHtml(H) {
+    var me = H.seats[0];
+    var seats = H.seats.map(function (s, i) { return seatHtml(H, s, i); }).join("");
+    var hint;
+    if (H.status === "over") hint = "本局结束 · 底池 " + fmt(H.result ? H.result.potTotal : 0);
+    else if (H.turn === 0) hint = "轮到你行动";
+    else {
+      var s = H.seats[H.turn];
+      hint = s ? "轮到" + s.name + "思考…" : "发牌中…";
+    }
+    return '<div class="pk-stage' + (H.fast ? " pk-fast" : "") + '">'
+      + '<div class="pk-felt">'
+      + '<div class="pk-tag">无限注德州</div>'
+      + '<div class="pk-pot">底池<b>' + fmt(H.status === "over" && H.result && H.result.potTotal > 0 ? H.result.potTotal : H.pot) + "</b>" + (sumBets(H) > 0 ? '<span style="font-size:11px;color:#9A7A46">（台面 ' + fmt(sumBets(H)) + "）</span>" : "") + "</div>"
+      + '<div class="pk-board">' + (H.board.length ? H.board.map(function (c) { return cardHtml(c); }).join("") : '<span class="pk-empty" style="padding:0">公共牌未发</span>') + "</div>"
+      + '<div class="pk-street">' + E(STREET_N[H.street] || "") + " · " + E(hint)
+      + (H.status === "over" ? "" : "<br>" + (H.street === "pre"
+        ? "你的底牌 " + me.cards.map(cardTxt).join(" ") + " · 需跟 " + fmt(Math.max(0, H.currentBet - me.bet))
+        : "当前注 " + fmt(H.currentBet) + " · 你在池里 " + fmt(me.bet))) + "</div>"
+      + "</div>" + seats + "</div>";
+  }
+  function actBarHtml(H) {
+    var me = H.seats[0];
+    if (H.status === "over") {
+      var empty = !H.result || H.result.type === "empty";
+      return '<div class="pk-act"><div class="pk-ctx"><b>' + (empty ? "这一桌凑不齐人了" : "这一局结束了") + "</b>"
+        + '<span>你剩 ' + fmt(me.stack) + "</span></div>"
+        + '<div class="pk-btns">'
+        + '<button class="pk-a seal" onclick="HX.poker.act(\'next\')"' + (me.stack <= 0 || empty ? " disabled" : "") + ">下一局</button>"
+        + (me.stack <= 0 ? '<button class="pk-a" onclick="HX.poker.act(\'rebuy\')">补码 ' + fmt(H.buyIn) + "</button>" : "")
+        + '<button class="pk-a" onclick="HX.poker.close()">离桌</button>'
+        + "</div>"
+        + (empty ? '<div class="pk-why">桌上没有第二个能下场的人了。离桌吧，换张桌子再来。</div>'
+          : me.stack <= 0 ? '<div class="pk-why">你的筹码输完了。补码会在牌局台账里记一笔欠账。</div>' : "")
+        + "</div>";
+    }
+    if (H.turn !== 0) {
+      var s = H.seats[H.turn];
+      return '<div class="pk-act"><div class="pk-ctx"><b>' + E(s ? s.name : "牌桌") + "</b>正在想这一手…"
+        + '<span>底池 ' + fmt(H.pot + sumBets(H)) + "</span>"
+        + '<span>你剩 ' + fmt(me.stack) + "</span></div>"
+        + '<div class="pk-btns"><button class="pk-a" onclick="HX.poker.close()">离桌</button></div>'
+        + '<div class="pk-why">' + (me.folded
+          ? "你已经弃牌，这一手不关你的事了；等这局收完才能再来。"
+          : "轮到你时会给出可用的操作与准确金额。") + "</div></div>";
+    }
+    var acts = actionsFor(H);
+    var toCall = Math.max(0, H.currentBet - me.bet);
+    var btn = acts.map(function (a) {
+      var seal = a.k === "raise" || a.k === "call" ? " seal" : "";
+      return '<button class="pk-a' + (a.ok ? seal : "") + '"' + (a.ok ? "" : ' disabled aria-disabled="true" title="' + E(a.why) + '"')
+        + ' onclick="HX.poker.act(\'' + a.k + '\')">' + E(a.label) + "</button>";
+    }).join("");
+    var minTo = H.currentBet + H.minRaise;
+    var maxTo = me.bet + me.stack;
+    var def = Math.min(maxTo, Math.max(minTo, minTo));
+    var raiseOk = acts.filter(function (a) { return a.k === "raise"; })[0];
+    var why = acts.filter(function (a) { return !a.ok && a.why; }).map(function (a) {
+      return a.label.replace(/\s*\d.*$/, "") + "：" + a.why;
+    }).join("；");
+    return '<div class="pk-act">'
+      + '<div class="pk-ctx"><span>需跟注 <b>' + fmt(toCall) + "</b></span>"
+      + '<span>底池 <b>' + fmt(H.pot + sumBets(H)) + "</b></span>"
+      + '<span>你剩 <b>' + fmt(me.stack) + "</b></span>"
+      + '<span>看牌 ' + E(me.cards.map(cardTxt).join(" ")) + "</span></div>"
+      + '<div class="pk-btns">' + btn + "</div>"
+      + '<div class="pk-raise"><label>加注到</label>'
+      + '<input id="pkRaise" type="number" min="' + minTo + '" max="' + maxTo + '" step="' + H.bb + '" value="' + def + '"' + (raiseOk && raiseOk.ok ? "" : " disabled") + ">"
+      + '<button class="pk-q" onclick="HX.poker.quick(\'min\')">最少</button>'
+      + '<button class="pk-q" onclick="HX.poker.quick(\'half\')">半池</button>'
+      + '<button class="pk-q" onclick="HX.poker.quick(\'pot\')">满池</button>'
+      + '<button class="pk-q" onclick="HX.poker.quick(\'allin\')">全押</button></div>'
+      + (why ? '<div class="pk-why">' + E(why) + "</div>" : "")
+      + "</div>";
+  }
+  function resultHtml(H) {
+    if (H.status !== "over" || !H.result) return "";
+    var r = H.result;
+    if (r.type === "empty") return "";
+    var rows = (r.seats || []).map(function (s) {
+      var hand = r.hands && r.hands[s.id] ? r.hands[s.id] : null;
+      return '<div class="pk-prow"><div><b>' + E(s.isMe ? "你" : s.name) + "</b>"
+        + (hand ? ' <span class="pk-hand">' + E(hand.hand) + " · " + E(hand.cards.join(" ")) + "</span>" : "")
+        + (hand ? '<div class="pk-best">最佳五张 ' + E(hand.best) + "</div>" : "")
+        + "</div>"
+        + '<span class="' + (s.net > 0 ? "pos" : s.net < 0 ? "neg" : "") + '">'
+        + (s.net > 0 ? "+" : "") + fmt(s.net) + "</span></div>";
+    }).join("");
+    var pots = (r.pots || []).map(function (p) {
+      return '<div class="pk-prow"><span class="pk-hand">底池 ' + fmt(p.amt) + " · " + E((p.winners || []).join("、")) + (p.handName ? " · " + E(p.handName) : "") + "</span></div>";
+    }).join("");
+    return '<div class="pk-panel pk-res"><div class="pk-ph">本局结算 <span>' + (r.type === "showdown" ? "摊牌" : "弃牌收池") + "</span></div>"
+      + pots + (r.talk ? '<div class="pk-talk">' + E(r.talk) + "</div>" : "") + rows + "</div>";
+  }
+  function logHtml(H) {
+    var rows = H.hlog.slice(-90).map(function (x) {
+      return "<div><i>" + E(STREET_N[x.st] || "") + "</i>" + E(x.t) + "</div>";
+    }).join("");
+    return '<div class="pk-panel"><div class="pk-ph">牌局记录 <span>' + H.hlog.length + " 条 · 最近 " + Math.min(90, H.hlog.length) + "</span></div>"
+      + '<div class="pk-log">' + (rows || '<div class="pk-empty" style="padding:0">还没有行动。</div>') + "</div></div>";
+  }
+  function statHtml(H) {
+    var s = H.stat;
+    var cells = [
+      ["参与手数", s.hands], ["赢得底池", s.won], ["弃牌", s.fold], ["加注", s.raise],
+      ["全押", s.allin], ["总投入", fmt(s.invested)], ["总赢得", fmt(s.got)], ["净输赢", (s.net > 0 ? "+" : "") + fmt(s.net)]
+    ];
+    return '<details class="pk-panel"><summary style="font-size:12.5px;font-weight:600;cursor:pointer">我的牌局表现</summary>'
+      + '<div class="pk-stats">' + cells.map(function (c) {
+        return '<div class="pk-stat"><i>' + c[0] + "</i><b>" + c[1] + "</b></div>";
+      }).join("") + "</div></details>";
+  }
+  function setupHtml() {
+    var G = G_();
+    var bi = 1000;
+    var cash = cashOf(G);
+    return '<div class="screen"><div class="screen-in">'
+      + screenHead("德州扑克", "还没有坐上牌桌 · 手头现金 " + fmt(cash), '<button class="icon-btn" onclick="HX.poker.close()">返回</button>')
+      + '<div class="screen-body pk-body">'
+      + '<div class="pk-panel"><div class="pk-ph">选一张桌子</div>'
+      + '<div class="pk-empty">买入决定盲注：100 个盲注为一手买入。牌桌规格按人在的场面来，茶馆里两张椅子，会所里能坐满一桌。买入从你的现金户里扣；离桌时剩下的筹码退回去，输了的找不回来。</div>'
+      + '<div class="pk-setup">'
+      + '<button class="pk-a seal" onclick="HX.poker.open(3,' + bi + ',{cash:1})">三人桌 · 买入 ' + fmt(bi) + "</button>"
+      + '<button class="pk-a" onclick="HX.poker.open(4,' + bi + ',{cash:1})">四人桌 · 买入 ' + fmt(bi) + "</button>"
+      + '<button class="pk-a" onclick="HX.poker.open(6,' + (bi * 2) + ',{cash:1})">六人桌 · 买入 ' + fmt(bi * 2) + "</button>"
+      + "</div></div>"
+      + '<div class="pk-panel"><div class="pk-ph">牌桌规矩</div><div class="pk-empty">'
+      + "无限注：最少加注额为大盲注，此后每次加注不得小于上一次的加注差额；码不够时可以全押，不足额的全押照样建边池。"
+      + "<br>弃牌按规矩不能亮牌；只剩一人时直接收池。每一局结束都会记进牌局台账，输赢与欠账也会写成风闻。"
+      + "</div></div></div></div></div>";
+  }
+  function screenHead(title, sub, right) {
+    return '<div class="screen-top"><div><div class="st-t">' + E(title) + "</div>"
+      + (sub ? '<div class="st-s">' + E(sub) + "</div>" : "") + '</div><span class="spacer"></span>'
+      + (right || "") + "</div>";
+  }
+  function screenHtml() {
+    var G = G_(), H = H_();
+    if (!G) return "";
+    ensureStyle();
+    if (!H || !H.on) return setupHtml();
+    var me = H.seats[0];
+    var sub = ay() + "年" + fin(G.month, 1) + "月 · " + H.venue + " · 盲注 " + fmt(H.sb) + "/" + fmt(H.bb)
+      + " · 你剩 " + fmt(me.stack);
+    var head = screenHead("牌桌", sub, '<button class="icon-btn" onclick="HX.poker.close()">离桌</button>');
+    if (!MANUAL) pump();
+    return '<div class="screen"><div class="screen-in">' + head
+      + '<div class="screen-body pk-body">'
+      + metaHtml(H)
+      + stageHtml(H)
+      + actBarHtml(H)
+      + resultHtml(H)
+      + logHtml(H)
+      + statHtml(H)
+      + "</div></div></div>";
+  }
+
+  /* ---------- 探针/自测钩子（下划线开头，界面不调用） ---------- */
+  function force(cfg) {
+    var G = G_(), H = H_();
+    if (!H) {
+      var o = open(cfg && cfg.seatCount || 3, cfg && cfg.buyIn || 1000);
+      if (!o.ok) return null;
+      H = H_();
+    }
+    cfg = cfg || {};
+    var seats = cfg.seats || null;
+    if (seats) {
+      H.seats = seats.map(function (o, i) {
+        return freshSeat({
+          id: o.id || (i === 0 ? "pc" : "pkf" + i), name: o.name || (i === 0 ? pcName() : "牌友" + i),
+          isMe: i === 0, tag: o.tag || (i === 0 ? roleTitle() : "牌友"), fam: !!o.fam,
+          style: o.style || "计算", stack: fin(o.stack, H.buyIn)
+        });
+      });
+      H.seatCount = H.seats.length;
+    }
+    var used = [];
+    H.seats.forEach(function (s, i) {
+      var o = seats ? seats[i] : null;
+      s.bet = Math.max(0, Math.round(fin(o && o.bet, 0)));
+      s.total = Math.max(s.bet, Math.round(fin(o && o.total, s.bet)));
+      s.folded = !!(o && o.folded);
+      s.allIn = !!(o && o.allIn);
+      s.acted = !!(o && o.acted);
+      s.cards = parseCards(o && o.cards);
+      s.h0 = s.stack + s.total;
+      s.cards.forEach(function (c) { if (used.indexOf(c) < 0) used.push(c); });
+    });
+    H.board = parseCards(cfg.board);
+    H.board.forEach(function (c) { if (used.indexOf(c) < 0) used.push(c); });
+    H.street = cfg.street || (H.board.length >= 5 ? "river" : H.board.length === 4 ? "turn" : H.board.length === 3 ? "flop" : "pre");
+    H.status = cfg.status || "betting";
+    H.pot = Math.max(0, Math.round(fin(cfg.pot, 0)));
+    H.currentBet = Math.max(0, Math.round(fin(cfg.currentBet, 0)));
+    H.minRaise = Math.max(1, Math.round(fin(cfg.minRaise, H.bb)));
+    H.button = Math.round(fin(cfg.button, H.button < 0 ? 0 : H.button));
+    if (H.button < 0 || H.button >= H.seatCount) H.button = 0;
+    H.turn = Math.round(fin(cfg.turn, 0));
+    H.actCount = 0;
+    H.hlog = [];
+    H.boardHist = [{ street: H.street, board: H.board.slice() }];
+    H.result = null;
+    /* 手内筹码账：stack + 累计投入（total）；底池是投入中被收走的那部分，
+       只有台面上摆着没进 total 的底池才补算，免得把同一笔钱数两遍。 */
+    var contrib = 0;
+    H.handTotal = 0;
+    H.seats.forEach(function (s) {
+      H.handTotal += s.stack + s.total;
+      contrib += s.total;
+    });
+    H.handTotal += Math.max(0, H.pot - contrib);
+    H.deck = shuffle(freshDeck().filter(function (c) { return used.indexOf(c) < 0; }), mkRng("force|" + H.handNo));
+    H.sbSeat = cfg.sbSeat !== undefined ? cfg.sbSeat : (H.seatCount === 2 ? H.button : (H.button + 1) % H.seatCount);
+    H.bbSeat = cfg.bbSeat !== undefined ? cfg.bbSeat : (H.sbSeat + 1) % H.seatCount;
+    /* 补足底牌（只给没写牌的人补，绝不动已有牌） */
+    H.seats.forEach(function (s) {
+      while (s.cards.length < 2 && H.deck.length) s.cards.push(H.deck.pop());
+    });
+    afterChange();
+    return state();
+  }
+  function toShowdown() {
+    var H = H_();
+    if (!H) return { on: false };
+    if (H.status === "betting") {
+      collect(H);
+      runout(H);
+    }
+    afterChange();
+    return state();
+  }
+  function rebuyApi(amt) {
+    var G = G_(), H = H_();
+    if (!G || !H) return { ok: false, err: "不在牌桌上" };
+    var add = Math.round(fin(amt, H.buyIn));
+    if (H.cashMode) {
+      if (cashOf(G) + 0.005 < add) return { ok: false, err: "现金不够补码（需 " + fmt(add) + "）。" };
+      var rRb2 = cashOut(G, add, "pokerRe|" + fin(G.seed, 0) + "|" + ay() + "|" + fin(G.month, 1) + "|" + H.handNo + "|" + (H.seats[0].rebuys + 1),
+        "牌桌补码 " + fmt(add));
+      if (!rRb2.ok) return { ok: false, err: rRb2.err || "现金不够补码" };
+      H.cashIn = fin(H.cashIn, 0) + add;
+    }
+    H.seats[0].stack += add;
+    ensureLog(G).push({
+      n: H.handNo, y: ay(), m: fin(G.month, 1), venue: H.venue, type: "rebuy",
+      buyIn: H.buyIn, pot: 0, net: 0, me: H.seats[0].stack, seats: H.seats.map(function (s) { return s.name; }),
+      fam: [], risk: "中", why: "补码", note: H.cashMode
+        ? ("从现金又换了 " + fmt(add) + " 的码；上桌共带入 " + fmt(H.cashIn) + "。")
+        : ("牌桌上又换了 " + fmt(add) + " 的码，欠着。")
+    });
+    pushLog(H.cashMode ? ("补码 " + fmt(add) + "，现金户扣账。") : ("牌桌上又换了 " + fmt(add) + " 的筹码，账先记着。"), "warn");
+    afterChange();
+    return { ok: true };
+  }
+  function aiProbe(style, seed, ctx) {
+    ctx = ctx || {};
+    var cards = parseCards(ctx.hole || ["8s", "7s"]);
+    var board = parseCards(ctx.board || ["Ah", "Kd", "2c"]);
+    var H = {
+      handNo: 7, street: board.length === 3 ? "flop" : "pre", board: board, deck: [],
+      buyIn: 1000, sb: 5, bb: 10, pot: fin(ctx.pot, 300), currentBet: fin(ctx.currentBet, 100),
+      minRaise: fin(ctx.minRaise, 100), actCount: 0,
+      seats: [
+        { id: "probe", style: style, stack: fin(ctx.stack, 900), bet: fin(ctx.bet, 0), total: 0, cards: cards, folded: false, allIn: false, mood: fin(ctx.mood, 0) },
+        { id: "o1", style: "计算", stack: 900, bet: 0, total: 0, cards: [], folded: false, allIn: false, mood: 0 },
+        { id: "o2", style: "计算", stack: 900, bet: 0, total: 0, cards: [], folded: false, allIn: false, mood: 0 }
+      ]
+    };
+    H.deck = freshDeck().filter(function (c) { return cards.indexOf(c) < 0 && board.indexOf(c) < 0; });
+    return aiDecide(H, H.seats[0], mkRng("aiprobe|" + seed));
+  }
+
+  HX.poker = {
+    open: open, close: close, act: act, quick: quick, state: state,
+    screenHtml: screenHtml, navHint: function () {
+      var H = H_();
+      if (!H || !H.on) return "上桌 · 看牌 · 自己下注";
+      return "第 " + H.handNo + " 局 · 你剩 " + fmt(H.seats[0].stack) + " · 底池 " + fmt(H.pot);
+    },
+    _step: step,
+    _manual: function (v) { MANUAL = !!v; if (MANUAL && TIMER) { try { clearTimeout(TIMER); } catch (e) { } TIMER = null; } },
+    _eval: function (cards) {
+      var cs = (cards || []).map(function (c) { return typeof c === "number" ? c : parseCard(c); }).filter(function (c) { return c >= 0; });
+      var ev = evalBest(cs);
+      return { cat: ev.cat, hand: ev.name, score: ev.score, best: ev.best.map(cardTxt) };
+    },
+    _pots: function (contribs, foldedFlags) {
+      var seats = (contribs || []).map(function (v, i) {
+        return { total: fin(v, 0), folded: !!(foldedFlags && foldedFlags[i]) };
+      });
+      return buildPots(seats).map(function (p) { return { amt: p.amt, elig: p.elig }; });
+    },
+    _ai: aiProbe,
+    _force: force,
+    _toShowdown: toShowdown,
+    _rebuy: rebuyApi,
+    _cards: function (s) { return parseCards(s); },
+    _styleOf: styleOf
+  };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+</script>
+<script data-build="story/voice.js">
+/* ============================================================
+   V10.1-T 人物语域与官场行动文本链（HX.voice）
+   ------------------------------------------------------------
+   解决的问题：人物开口只有一个声音，十件官场上的事只有一句结果。
+   这里给两样东西——
+     · 语域画像：同一个人在多处场景里说话是同一个声音（基层有基层
+       的难处，部门有部门的口径，领导有领导的分寸，家里人有情绪）；
+     · 行动文本链：背景→行为→成本→条件→风险→过程→结果→反应→后续，
+       十件事各写一套，成败、位子高低、干净与否都分开写。
+   复用：getPlayerAddress / getAddress / npcScopeOf / SCOPE_INTEL /
+        npcRankFine / ROLES / findNpc / getRel / absYear / clamp。
+   约定：所有函数对空 NPC、缺字段都兜底；不写死年份；不出现真实人名；
+        台词不重复（记账 n.vsaid，按场景键存，上限 40 条）；
+        随机只用模块内的 32 位 hash + LCG，不碰世界随机流，同参数同结果。
+   集成点（主智能体用）：
+   - 动作结果屏：HX.voice.chain(actKey,n,{ok,rel,r}) 取十段链，
+     替换或追加现有 done() 反馈；HX.voice.chainText(c) 拼成一段整文；
+   - 动作选择屏：HX.voice.actHint(actKey,n) 给一句「这件事现在做意味着什么」；
+   - 任意 NPC 开口：HX.voice.say(n,scene,ctx) 取一句合他语域的台词，
+     scene 取 greet/report/refuse/agree/aftermath/comfort。
+   ============================================================ */
+(function () {
+  "use strict";
+  var W = window, HX = W.HX = W.HX || {};
+
+  /* ---------- ① 兜底小工具（宿主有就用宿主的） ---------- */
+  function fin(v, d) {
+    v = +v;
+    return isFinite(v) ? v : (d === undefined ? 0 : d);
+  }
+  function cv(v, a, b) {
+    try { if (typeof W.clamp === "function") return W.clamp(v, a, b); } catch (e) { }
+    v = fin(v, a);
+    return v < a ? a : (v > b ? b : v);
+  }
+  function hash32(s) {
+    s = String(s == null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function rngOf(seed) {
+    var s = (seed >>> 0) || 0x9e3779b9;
+    return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function draw(rnd, arr) {
+    if (!arr || !arr.length) return "";
+    return arr[Math.floor(rnd() * arr.length) % arr.length];
+  }
+  function gm() { try { return (typeof W.G !== "undefined") ? W.G : null; } catch (e) { return null; } }
+  function ym() { var g = gm(); return g ? (fin(g.year, 1) * 12 + fin(g.month, 1)) : 0; }
+  function safeRel(n) {
+    try {
+      if (n && n.id != null && typeof W.getRel === "function") {
+        var r = W.getRel(n.id);
+        if (r) return r;
+      }
+    } catch (e) { }
+    return { like: 0, fear: 0, trust: 30, favor: 0, known: 0 };
+  }
+  function lvlOf(n) {
+    if (!n) return 1;
+    if (typeof n.level === "number") return cv(n.level, 0, 5);
+    try {
+      if (n.tier && W.TIER_LEVEL && W.TIER_LEVEL[n.tier] !== undefined) return cv(W.TIER_LEVEL[n.tier], 0, 5);
+    } catch (e) { }
+    return 1;
+  }
+  function fineOf(n) {
+    try {
+      if (n && typeof W.npcRankFine === "function") {
+        var v = W.npcRankFine(n);
+        if (typeof v === "number" && isFinite(v)) return v;
+      }
+    } catch (e) { }
+    return lvlOf(n) * 2;
+  }
+  function isKin(n) { return !!(n && (n.kin === true || n.closeTag === "family" || n.closeTag === "kin" || n.role === "family")); }
+  function isBiz(n) { return !!(n && (n.biz || n.closeTag === "business" || n.sector === "business")); }
+
+  /* ---------- ② 台词层：七种语域 × 六个场景 ----------
+     台词只写「称呼之后的部分」，{ADDR} 在运行时换成 getPlayerAddress 的结果。
+     一个人站在哪个语域，由他的位子、管的那一摊、年纪、与你的交情定，
+     不新增任何 NPC 字段。 */
+  var LINES = {
+    grassroots: {
+      greet: [
+        "{ADDR}，你来得正好，我刚把一摞表填完，手都是酸的。",
+        "{ADDR}，村里那条路又塌了一截，我正愁找谁开口。",
+        "{ADDR}，坐下说吧，凳子有点晃，你担待。",
+        "{ADDR}，这阵子上面查得紧，我一天要跑三个村。"
+      ],
+      report: [
+        "{ADDR}，我实话实说，按现在的钱和人手，这活儿干不完。",
+        "{ADDR}，台账我做了三份，一份上交，一份应付检查，一份是真的。",
+        "{ADDR}，村里报上来的数我核过一遍，虚的不多，也就那么几家。",
+        "{ADDR}，问题就一个：钱到了乡里先保工资，剩下的才轮到事。"
+      ],
+      refuse: [
+        "{ADDR}，这事我真接不了，接了我就是给自己挖坑。",
+        "{ADDR}，你别为难我，我就是个跑腿的，签字的不是我。",
+        "{ADDR}，你要我点头也行，出了事谁替我说话。",
+        "{ADDR}，这个口子一开，全乡都来找我，我顶不住。"
+      ],
+      agree: [
+        "{ADDR}，行，你说怎么办我就怎么办，反正也是我下去跑。",
+        "{ADDR}，我认，这事我担着，成了算乡里的。",
+        "{ADDR}，你给个准话，我今晚就把人叫齐。",
+        "{ADDR}，那我就照这个办，回头有说法我先找你。"
+      ],
+      aftermath: [
+        "{ADDR}，事儿办完了，村里倒是没闹，就是有人背后嘀咕。",
+        "{ADDR}，这两天风声不小，说你手伸到乡里来了。",
+        "{ADDR}，昨儿开会有人问我，这事是不是你点的头。",
+        "{ADDR}，我把话压下去了，压得住几天不好说。"
+      ],
+      comfort: [
+        "{ADDR}，别往心里去，底下人嘴碎，说完就忘。",
+        "{ADDR}，这活儿谁干谁挨骂，你不是头一个。",
+        "{ADDR}，累了就歇一天，乡里离了谁都照样转。",
+        "{ADDR}，我知道你难，可这地方就是这样，熬过去就好了。"
+      ]
+    },
+    county: {
+      greet: [
+        "{ADDR}，正说着你呢，坐下喝口水。",
+        "{ADDR}，你来得巧，我这儿刚散了个会。",
+        "{ADDR}，县里这两天事多，你先坐，我把手上这页看完。",
+        "{ADDR}，好久没见，你比上回瘦了。"
+      ],
+      report: [
+        "{ADDR}，县里这一摊，账上是平的，人心不平。",
+        "{ADDR}，我把三个局的数对过了，有两处对不上，我压着没报。",
+        "{ADDR}，这事的口径县里研究过，文件上写得清楚。",
+        "{ADDR}，我分管这块，好坏我都认，就是别让我替别人背。"
+      ],
+      refuse: [
+        "{ADDR}，这事不在我分管的范围里，我插手不合适。",
+        "{ADDR}，你先走程序，程序走完我一定签。",
+        "{ADDR}，我要点了这个头，常委会上不好交代。",
+        "{ADDR}，话我说到这儿，再往下就不是我能定的了。"
+      ],
+      agree: [
+        "{ADDR}，我同意，不过得有个书面东西，口头的不算。",
+        "{ADDR}，这样办我认，你先出个方案，我拿到会上过一遍。",
+        "{ADDR}，我这边没问题，剩下的你自己去跑。",
+        "{ADDR}，行，我给他们打个招呼，你明天去对接。"
+      ],
+      aftermath: [
+        "{ADDR}，这事在县里传开了，说法不止一个。",
+        "{ADDR}，昨天有人问我跟你什么关系，我说就是工作。",
+        "{ADDR}，风头过去再说，现在谁冒头谁挨打。",
+        "{ADDR}，效果有，代价也有，你自己掂量。"
+      ],
+      comfort: [
+        "{ADDR}，县里这地方，做事的人都得挨几句。",
+        "{ADDR}，你先别急着解释，越解释越像有事。",
+        "{ADDR}，撑一撑，过了年就没人提了。",
+        "{ADDR}，我知道委屈，可这话我只能在这儿说。"
+      ]
+    },
+    bureau: {
+      greet: [
+        "{ADDR}，你这时候来，我正好有个口径要跟你对一下。",
+        "{ADDR}，坐，我这儿十分钟，后面还有个协调会。",
+        "{ADDR}，材料我看了，先听你说。",
+        "{ADDR}，处里的人都在，你说话注意点。"
+      ],
+      report: [
+        "{ADDR}，按处里的分工，这一块归我，我说得清。",
+        "{ADDR}，数据我核过三遍，报上去就是这个数。",
+        "{ADDR}，口径上有个讲究，对外一套，对上另一套。",
+        "{ADDR}，我这条线的情况是：进度过半，卡在配套资金。"
+      ],
+      refuse: [
+        "{ADDR}，这个不符合现行规定，我签不了。",
+        "{ADDR}，你要办，得先有上级的书面意见。",
+        "{ADDR}，处里讨论过，意见不统一，我暂时不表态。",
+        "{ADDR}，我按文件办，文件没写的我不办。"
+      ],
+      agree: [
+        "{ADDR}，可以，我这边出个函，走会签。",
+        "{ADDR}，思路没问题，具体条款我们改一版。",
+        "{ADDR}，我给你开个口子，但只能这一次。",
+        "{ADDR}，那就按这个口径报，回头一起担。"
+      ],
+      aftermath: [
+        "{ADDR}，函已经下去了，下面怎么接，看他们的。",
+        "{ADDR}，这事在处里议论了两句，没什么大事。",
+        "{ADDR}，有人问起，我说是按程序办的。",
+        "{ADDR}，后续还有两道关口，别松。"
+      ],
+      comfort: [
+        "{ADDR}，程序上的事，慢一点不吃亏。",
+        "{ADDR}，被人议论是常态，别自己先乱。",
+        "{ADDR}，你把材料做扎实，谁都挑不出毛病。",
+        "{ADDR}，这行干久了，就明白有些气是白受的。"
+      ]
+    },
+    leader: {
+      greet: [
+        "{ADDR}，来得正好，我正要找你。",
+        "{ADDR}，坐。先说结论，再说过程。",
+        "{ADDR}，我时间不多，你挑要紧的说。",
+        "{ADDR}，这段时间你在下面跑得不少，我看得见。"
+      ],
+      report: [
+        "{ADDR}，你报上来的东西我看了，数字好看，问题没写透。",
+        "{ADDR}，我要的不是过程，是你打算怎么办。",
+        "{ADDR}，这一摊交给你，我怎么交代，你就怎么交代。",
+        "{ADDR}，情况我清楚了，你回去把方案再想一遍。"
+      ],
+      refuse: [
+        "{ADDR}，这件事现在不能办，理由你自己想。",
+        "{ADDR}，我把话说透：时机不对，人也对不上。",
+        "{ADDR}，你要坚持可以，走了这一步就别回头。",
+        "{ADDR}，我不同意。这不是商量。"
+      ],
+      agree: [
+        "{ADDR}，可以试，但要有兜底。",
+        "{ADDR}，我支持你，出了岔子我担一半。",
+        "{ADDR}，你去办，办成了我替你说话。",
+        "{ADDR}，方向对，尺度你自己拿。"
+      ],
+      aftermath: [
+        "{ADDR}，事情动了，接下来看谁先沉不住气。",
+        "{ADDR}，下面的反应我听到了，你不用解释。",
+        "{ADDR}，这一步走出去，退不回来了。",
+        "{ADDR}，记住，风光的时候最容易被记账。"
+      ],
+      comfort: [
+        "{ADDR}，被压一压不是坏事，压得住才站得稳。",
+        "{ADDR}，我看人看的是关键时刻，不是顺的时候。",
+        "{ADDR}，委屈先咽下去，机会我会给你。",
+        "{ADDR}，你还年轻，别把一时的得失看得太重。"
+      ]
+    },
+    business: {
+      greet: [
+        "{ADDR}，您能来，我这脸上有光。",
+        "{ADDR}，茶刚泡上，您先坐。",
+        "{ADDR}，我这边人等您半天了。",
+        "{ADDR}，厂里最近忙，您来一趟不容易。"
+      ],
+      report: [
+        "{ADDR}，账面上的数我照实给您：订单在，回款慢。",
+        "{ADDR}，我们这边三条线，停了一条，另两条在撑。",
+        "{ADDR}，政策一变，我们得跟着改，改一次就是一笔钱。",
+        "{ADDR}，我不瞒您，这个月工资是拆东墙补的。"
+      ],
+      refuse: [
+        "{ADDR}，这个数我们做不了，做了就赔。",
+        "{ADDR}，您开口我不好驳，可这回真不行。",
+        "{ADDR}，合同上没这一条，我不敢签。",
+        "{ADDR}，我下面几百号人吃饭，不能赌。"
+      ],
+      agree: [
+        "{ADDR}，行，我认这个价，您也得给我们留口气。",
+        "{ADDR}，您定了我就办，明天就上人。",
+        "{ADDR}，这单我接，赔也接，图个长线。",
+        "{ADDR}，可以，我让财务今天就走流程。"
+      ],
+      aftermath: [
+        "{ADDR}，外面已经在传，说我们跟您走得近。",
+        "{ADDR}，同行来打听过，我什么都没说。",
+        "{ADDR}，这一单做完，别家也该来找了。",
+        "{ADDR}，风头上我先把牌子收一收。"
+      ],
+      comfort: [
+        "{ADDR}，做生意跟做官一样，都有难处。",
+        "{ADDR}，您别太累，钱是挣不完的。",
+        "{ADDR}，这事儿换谁都得挨骂，您别往心里去。",
+        "{ADDR}，我那儿有酒，什么时候想喝就来。"
+      ]
+    },
+    family: {
+      greet: [
+        "{ADDR}，回来了？饭在锅里温着。",
+        "{ADDR}，你这几天回来得越来越晚。",
+        "{ADDR}，孩子睡了，你小点声。",
+        "{ADDR}，坐下，我有话跟你说。"
+      ],
+      report: [
+        "{ADDR}，家里的事你不用管，我一个人能撑。",
+        "{ADDR}，妈那边我又去了一趟，血压稳住了。",
+        "{ADDR}，这个月的钱我算过了，够用，你别操心。",
+        "{ADDR}，你那些事我不懂，你只说一句：有没有危险。"
+      ],
+      refuse: [
+        "{ADDR}，这个我不答应，你别拿家里去换。",
+        "{ADDR}，你要真这么干，我就带孩子回娘家。",
+        "{ADDR}，我不管你官多大，这个家我说了算。",
+        "{ADDR}，不行。你别跟我讲道理。"
+      ],
+      agree: [
+        "{ADDR}，你要去就去，家里我盯着。",
+        "{ADDR}，我信你这一回，别让我后悔。",
+        "{ADDR}，行，那你早点回来。",
+        "{ADDR}，我同意，但你要答应我一件事。"
+      ],
+      aftermath: [
+        "{ADDR}，这两天总有人往家里打电话，我不接。",
+        "{ADDR}，楼下有人站着，看着不像好人。",
+        "{ADDR}，你的事我不问，可我心里有数。",
+        "{ADDR}，孩子在学校被人问了，回来哭了一场。"
+      ],
+      comfort: [
+        "{ADDR}，天大的事，回家先吃饭。",
+        "{ADDR}，你别什么都自己扛，我不是外人。",
+        "{ADDR}，睡不着就起来坐坐，我陪你。",
+        "{ADDR}，这日子再难，也过得下去。"
+      ]
+    },
+    oldfriend: {
+      greet: [
+        "{ADDR}，多少年了，你还是这个脾气。",
+        "{ADDR}，来，坐老地方，这家的茶我熟。",
+        "{ADDR}，我听说你最近不太顺，特意来看看。",
+        "{ADDR}，别跟我客套，有话直说。"
+      ],
+      report: [
+        "{ADDR}，我这边听到的版本跟官方的对不上，你要不要听。",
+        "{ADDR}，我不在位上，说的话不值钱，可我说的都是实话。",
+        "{ADDR}，当年一起下乡那批人，如今没几个还在硬撑。",
+        "{ADDR}，你在那个位子上，有些事我不能替你瞒。"
+      ],
+      refuse: [
+        "{ADDR}，这回我帮不了你，你别怪我。",
+        "{ADDR}，我要点了这个头，就把自己搭进去了。",
+        "{ADDR}，交情是交情，这事是这事，别混在一起。",
+        "{ADDR}，我劝你收手，这话只有我说得。"
+      ],
+      agree: [
+        "{ADDR}，行，我给你跑一趟，成不成另说。",
+        "{ADDR}，你开了口，我不好推。",
+        "{ADDR}，我认识个人，能说话，我先探探。",
+        "{ADDR}，这情我记着，将来你也别忘。"
+      ],
+      aftermath: [
+        "{ADDR}，我打听过了，外头的说法对你不太有利。",
+        "{ADDR}，有人托我给你带句话。",
+        "{ADDR}，这事到此为止最好，再往下就不好看了。",
+        "{ADDR}，我这边风声紧，最近少见面。"
+      ],
+      comfort: [
+        "{ADDR}，你这几年走得快，也别把自己走丢了。",
+        "{ADDR}，我认识你二十年，你不是那样的人。",
+        "{ADDR}，难受就说出来，别憋着。",
+        "{ADDR}，官场这碗饭，吃饱就行，别贪。"
+      ]
+    }
+  };
+
+  /* ---------- ③ 语域画像 ---------- */
+  var PROF = {
+    family: [0.08, 0.95, 0.62, 0.28],
+    oldfriend: [0.22, 0.86, 0.78, 0.46],
+    leader: [0.90, 0.34, 0.66, 0.55],
+    bureau: [0.86, 0.40, 0.44, 0.86],
+    county: [0.66, 0.50, 0.54, 0.62],
+    business: [0.52, 0.56, 0.60, 0.70],
+    grassroots: [0.30, 0.62, 0.70, 0.76]
+  };
+  function profile(n) {
+    var rel = safeRel(n), lv = lvlOf(n), side = fineOf(n) - fin(gm() && gm().rank, 0), reg;
+    if (isKin(n)) reg = "family";
+    else if (isBiz(n)) reg = "business";
+    else if (rel.like >= 70 && rel.trust >= 50) reg = "oldfriend";
+    else if (side >= 2 || lv >= 4) reg = "leader";
+    else if (lv >= 2) reg = "bureau";
+    else if (lv >= 1) reg = "county";
+    else reg = "grassroots";
+    var b = PROF[reg] || PROF.county;
+    var warm = cv(b[1] + (fin(rel.like, 0) - 40) / 420, 0, 1);
+    return {
+      reg: reg,
+      formality: Math.round(b[0] * 100) / 100,
+      warmth: Math.round(warm * 100) / 100,
+      blunt: Math.round(b[2] * 100) / 100,
+      detail: Math.round(b[3] * 100) / 100
+    };
+  }
+  function poolOf(reg, scene) {
+    var g = LINES[reg] || LINES.county;
+    return (g && g[scene]) || g.greet;
+  }
+  function addrFor(n, ck) {
+    var a = "你";
+    try {
+      if (typeof W.getPlayerAddress === "function") a = W.getPlayerAddress(n, ck || "formal");
+    } catch (e) { a = "你"; }
+    a = (a == null ? "" : String(a));
+    return a || "你";
+  }
+  function fill(t, n, ck) {
+    return String(t == null ? "" : t).replace(/\{ADDR\}/g, addrFor(n, ck));
+  }
+  /* 记账：n.vsaid 按场景键存，每键最多 40 条，说满一轮从头再开 */
+  function ledger(n) {
+    if (!n || typeof n !== "object") return null;
+    var v = n.vsaid;
+    if (!v || typeof v !== "object") {
+      v = {};
+      try { n.vsaid = v; } catch (e) { return null; }
+    }
+    return v;
+  }
+  function fresh(n, scene, pool, seed) {
+    var L = ledger(n);
+    var used = (L && L[scene] && L[scene].length !== undefined) ? L[scene] : [];
+    if (!(used instanceof Array)) used = [];
+    var un = [];
+    for (var i = 0; i < pool.length; i++) {
+      if (used.indexOf(hash32(pool[i])) < 0) un.push(pool[i]);
+    }
+    if (!un.length) { used = []; un = pool.slice(); }
+    var line = draw(rngOf(seed + used.length * 7919), un);
+    if (!line) return "";
+    used.push(hash32(line));
+    while (used.length > 40) used.shift();
+    if (L) L[scene] = used;
+    return line;
+  }
+  function say(n, scene, ctx) {
+    ctx = ctx || {};
+    var sc = scene || "greet";
+    var p = profile(n);
+    var pool = poolOf(p.reg, sc);
+    var seed = hash32((n && n.id != null ? n.id : (n && n.name) || "-") + "|" + sc + "|" + ym() + "|" + fin(ctx.nudge, 0));
+    var raw = fresh(n, sc, pool, seed);
+    if (!raw) raw = poolOf("county", "greet")[0];
+    return fill(raw, n, ctx.ctx || "formal");
+  }
+  /* 纯函数版：同参数同结果，不动记账。chain 的反应句走这一条 */
+  function sayPure(n, scene, ck, rnd) {
+    var p = profile(n);
+    var pool = poolOf(p.reg, scene || "greet");
+    var raw = draw(rnd, pool);
+    return fill(raw, n, ck || "formal");
+  }
+  /* 口风：只从他说得出的那一层里挑（复用 SCOPE_INTEL 与 npcScopeOf），只读不记账 */
+  function intelFor(n, rnd) {
+    var out = [];
+    try {
+      var tab = W.SCOPE_INTEL, sc = null;
+      if (typeof W.npcScopeOf === "function") sc = W.npcScopeOf(n);
+      if (tab && sc) {
+        var add = function (list) {
+          (list || []).forEach(function (x) { if (sc.tier >= fin(x.lo, 0)) out.push(x.s); });
+        };
+        if (sc.focus && tab[sc.focus]) add(tab[sc.focus]);
+        Object.keys(tab).forEach(function (k) { if (k !== sc.focus) add(tab[k]); });
+      }
+    } catch (e) { }
+    if (!out.length) return "";
+    return out[Math.floor(rnd() * out.length) % out.length];
+  }
+
+  /* ---------- ④ 十件官场事的文本链 ---------- */
+  var ACTS = {};
+
+  ACTS.praise = {
+    name: "替他美言",
+    hint: {
+      hi: ["他在你上头，你替他说的话会被当成一种表态。", "位子差着一截，美言先得说得不显谄媚。", "他这会儿对你有提防，好话要挑场合说。"],
+      lo: ["他在你下头，你替他美言等于当众记他一功。", "他缺的是有人替他说话，你这一句最划算。", "他资历还浅，你替他说一句，他记很久。"],
+      near: ["交情深了，你替他说话不是铺路，是顺手。", "你们彼此都欠着情面，这一句算还人情。", "关系到了这份上，你开口他才信你不图什么。"]
+    },
+    bg: {
+      hi: ["他这一季的口径被人挑过毛病，正需要有人在上面替他圆一句。", "他那摊事近来出了缓，评价往下走，你眼下有说话的机会。"],
+      lo: ["他在下面干得实，名字却从来进不了主要领导那一页。", "他今年考核被压了一档，理由是材料薄，不是事没干。"]
+    },
+    move: {
+      ok: ["你在碰头会上把他的活说成难活，顺带提了他连夜改材料。", "散会时你留在主要领导身边，用两句话点了他的名，说完就换话题。"],
+      no: ["你在饭桌上提了他一句，桌上人太多，话头立刻被岔开。", "你在汇报里想带他一句，领导把话题转到了别处。"]
+    },
+    cost: ["这一趟花掉半个下午，还欠下一顿饭。", "时间不算多，费的是心思，措辞错一个字就白说。"],
+    cond: {
+      hi: ["你得先有个能在他面前提人的场合。", "你得让主要领导愿意听你把话说完。"],
+      lo: ["你得知道上面眼下在意什么，才好把人往那个方向放。", "你得有一件他的实事可举，空口夸人没人信。"]
+    },
+    risk: ["话说重了，容易被听成你和他在结伙。", "替人说话的人，往往跟着一起被记账。"],
+    proc: {
+      ok: ["话递得不高不低，领导听进去了，还追问了一句他的资历。", "你没有夸他，只讲了他的难处，结论让领导自己得出。"],
+      no: ["话说到一半，领导接了别的电话，这一页就翻过去了。", "你刚起头，有人进来汇报，话没落地。"]
+    },
+    result: {
+      ok: {
+        clean: [
+          "领导把那句听进去了，隔天在碰头会上点了他一次名。他自己听说的，来找你时没提一个谢字，只把手里一份材料留下给你看。他这个人干净，欠了情就想早点还，可位子在你上头，能还的地方实在有限。",
+          "话递上去，领导点了头，还添了一句这人可以用。他在乡里听到风声，第二天一早就把该报的数送了来，比往常齐整。他不擅长说漂亮话，只拿干活来还你，往后你在他那一摊上开口，他先应下来。"
+        ],
+        dirty: [
+          "领导记住了这个名字，也顺口问了一句他的旧账。你替他把话圆了过去，他嘴上谢你，眼神却在打量你到底知道多少。往后他在你面前客气得过分，凡事先问你一句，也凡事先防你一手。",
+          "你在领导跟前提了他一句，他隔天托人送来一份东西，你退了回去。他不敢再送，改成在别处替你使劲，谁问都说你好。这一份情是真的，可从这天起，你知道他怕什么，他也知道你知道，这一层窗户纸从此不去捅破。"
+        ]
+      },
+      no: [
+        "话没递上去，领导已经起身走了。他那边不知从哪儿听到半句，再见面时客气得很，客气到没有一句实话。这一趟你白费心思，还让他多了一层猜疑，往后你开口，他先要掂量你的用意。",
+        "你起头没起好，领导把话头岔到了别的事情上。他没等到那句好话，反倒听人说你往上面跑。你回头想解释，他摆手说无所谓，那副无所谓比抱怨更难接，你也就把话咽了回去，往后这种事得挑人少的时候说。"
+      ]
+    },
+    after: {
+      ok: ["这事在机关里传了两天，说他欠你一份情，往后你求他不好推。", "他那边的人开始对你客气了半格，这种客气是拿话换来的，将来要还。"],
+      no: ["你替人说话没成，这话没人知道，只有你自己记住了场合的重要。", "饭桌上多了一句闲话，说你这阵子往上面跑得勤。"]
+    },
+    sceneOk: "agree", sceneNo: "refuse", addrOk: "formal", addrNo: "formal"
+  };
+
+  ACTS.peeryield = {
+    name: "托他让一手",
+    hint: {
+      hi: ["他在你上头，让不让这一手轮不到你开口。", "位子差着，你去求他让，等于把话柄递过去。", "他手里的那一格比你稳，张这个口要留退路。"],
+      lo: ["他欠你人情，这时候开口要他还，最见分寸。", "他在你下头，你张一次口他就得让，账要算清。", "他今年也想要那一格，让他得给他留后路。"],
+      near: ["交情深，这个口不算难看，就怕他为难。", "你们都知道这笔人情早晚要动，早动比晚动好。"]
+    },
+    bg: {
+      hi: ["名单今年排到这一格，他和你的名字贴着，他站的位置比你稳。", "他上一轮递过材料，这一次的名额他盯了大半年。"],
+      lo: ["他手上欠着你一件事，这半年一直没找到还的机会。", "这一格今年只剩一个坑，他的资历排在你后头，人情却在前。"]
+    },
+    move: {
+      ok: ["你把话摆成两家的事，先说了自己的难处，再问他还撑不撑得住。", "你挑了个私下喝茶的时候开口，说完就停住，把话交给他接。"],
+      no: ["你在会上提了一嘴让他先缓缓，他笑着把话题岔开。", "你托人带话过去，话说得委婉，他回得客气，就是不接。"]
+    },
+    cost: ["一顿饭的工夫，外加一句往后要还的话。", "要挑时辰，也要挑地方，办公室谈不了这件事。"],
+    cond: {
+      hi: ["你得先有让他欠你一次的机会。", "你得让他明白让这一手不是白让，往后还有得还。"],
+      lo: ["他手上得欠着你至少一份人情，不然这一口开不了。", "他自家也得有一条退路，才敢把这一格让出来。"]
+    },
+    risk: ["他若觉得你在逼人，这个人情就变成了仇。", "让了一次就有第二次，他会防着你年年开口。"],
+    proc: {
+      ok: ["他把茶杯放下，先问一句你今年是不是非上不可，随后点了头。", "他没有马上答应，隔了两天托人回话，说这一格他不动了。"],
+      no: ["他说自己也要交差，家里也等着，话不重，意思很清楚。", "他把事推给组织安排，说自己说了不算。"]
+    },
+    result: {
+      ok: {
+        clean: [
+          "他应了，应得干脆，说这一回就算把旧账还上。名单下来，他真往后退了半步，连带着年底的考核也吃了一记暗亏。你挪上去一格，心里清楚这笔人情从此两清，往后他再开口，你也得让一回。",
+          "他把话听到底，随后点了头，说自己还年轻，等得起。这一格空出来，你往上挪了半步，他那边年终的评语被压了一档。往后他见你还是客气，只是客气里少了从前那点亲近，碰面先说事，说完就走。"
+        ],
+        dirty: [
+          "他答应得太痛快，你反倒更不放心。事后听说他另走了一条路补了回来，还把你求他让一事当人情讲给别人听。你占了这一格，也欠下一句说不清的话，这笔账早晚有人来收，收的时候不会提前打招呼。",
+          "他让了，第二天就有话传出来，说他吃亏在不会来事。他嘴上不讲，心里记着这一笔，往后你托他办事，他都先摆出一副为难的样子给人看，让你知道他不是白吃亏的，将来总要找个地方补回来。"
+        ]
+      },
+      no: [
+        "他没接这一句，把话转到了孩子上学的事上。你没再提，回去的路上才想明白，他要的那一格和你并不冲突，是你把话问窄了。这一次白开口，下回更难，他见你先多了三分防备，再往下谈就更难。",
+        "他推说自己做不了主，让你去找上面。话说得客气，退路却一点没留。这一次你没要到手，他也算没得罪你，只是两个人中间那点人情，因为开了这个口反倒薄了一层，再想张第二回嘴就难了，他自己也会先防着你。"
+      ]
+    },
+    after: {
+      ok: ["风声传开，说你今年动得早，有人开始重新数你排第几。", "他让这一手的话传出去，别的人也会来试你，看你好不好说话。"],
+      no: ["你开过口这件事他自己记着，往后你求他，他也敢开价。", "同事间有了话说，今年你落了个着急的名声。"]
+    },
+    sceneOk: "agree", sceneNo: "refuse", addrOk: "formal", addrNo: "formal"
+  };
+
+  ACTS.probe = {
+    name: "旁敲侧击",
+    hint: {
+      hi: ["他嘴上有分寸，你想听真话得先让他觉得问了没事。", "他在你上头，绕得太明显，他会当场把话按住。", "问他是为了知底，不是为了让他知道你在问。"],
+      lo: ["他嘴上没把门，绕两圈就能问出实底。", "他清楚下面的实情，问得松一点他反而愿意讲。", "先把自己的难处摆出来，他才肯说别人的难处。"],
+      near: ["交情够，你问一句他能讲三句，只是别问得太实。", "你们之间不必绕太远，问清一件就够。"]
+    },
+    bg: {
+      hi: ["他上个月在两次会上说的口径不一样，你想知道他心里那一版。", "他分管的那一摊最近动作大，你摸不清他要走到哪一步。"],
+      lo: ["他在下面待了多年，谁在推谁在拖，他心里有一本账。", "他手上的数比报表上的真，只是从不肯在会上说。"]
+    },
+    move: {
+      ok: ["你先说了自己的一件难处，再顺着问他那一摊是不是也这样。", "你把话铺在别的事情上，拐了三个弯才落到那个名字上。"],
+      no: ["你问得急了半句，他立刻把话收回，改说文件怎么规定。", "你把话挑明了半尺，他笑了一下，反问你听谁说的。"]
+    },
+    cost: ["半个晚上，一壶茶，还得把话记牢。", "费的是耐性，问快了就前功尽弃。"],
+    cond: {
+      hi: ["他对你至少得不设防，这一问才落得下去。", "你得有个由头去见他，不然一进门他就知道你要打听什么。"],
+      lo: ["他得信你不会把话往外带。", "你们之间得有一点交情垫底，生人问不出一句实话。"]
+    },
+    risk: ["问得太实，他转身就把你问的话递出去。", "你打听的事一旦传开，先被查的人是你。"],
+    proc: {
+      ok: ["他先说了几句场面话，说到第三句才松口，讲了一件不轻不重的事。", "他没有正面答，只说了一件旁的事，意思全在里面。"],
+      no: ["他把话绕回工作上，末了加一句我们按文件办。", "他端起茶没喝，说这事真不清楚，你不好再问。"]
+    },
+    result: {
+      ok: {
+        clean: [
+          "他答得客气，只讲了公开的那一层，一句私房话都没有。他这个人守得住嘴，你绕了几圈，捞上来的还是会上说过的那几句。话到这儿就断了，你再问就太露，只能换个由头再来一趟。",
+          "他把场面上的话讲得很圆，实底一句没漏。他在下面待得久，知道什么能说、什么一说就出事，你问得再松，他也只给你听过的那些。这一晚你没得到实底，倒看清了他嘴上那道门有多紧。"
+        ],
+        dirty: [
+          "他先叹了口长气，随后把话往细处说。他知道的事不少，说出来也不心疼，只是每说一句都要看一眼门口，怕有人进来。你听得认真，也听出他心里憋得慌，可这些话还不能拿出去用。",
+          "他压低了声音，把几件没上会的事讲给你听，讲完又叮嘱一句别说是我说的。他这人不干净，所以什么都知道，也所以什么都敢说。你把这些话记在心里，没往本子上落一个字，落纸就是证据。"
+        ]
+      },
+      no: [
+        "你把话问得实了一点，他立刻收了笑，反问你这话是从哪儿听的。场面一时冷下来，最后是他先起身，说还有个会要开。这一趟什么也没问出来，反倒让他记住了你在打听什么，往后见你会先筑一道墙。",
+        "他听出你话里的意思，笑着把话推给文件，说自己也就是个跑腿的。你换了个说法再问，他干脆讲起了家里的难处。这一趟白绕，他还落了个话柄，往后见面客气得没有一句实的，你也就没再试第二次。"
+      ]
+    },
+    after: {
+      ok: ["你记住了他说的那一件，往后对上别人时心里多了一把尺。", "这一晚问出来的东西不能直接用，得再找一处印证。"],
+      no: ["他嘴上说没什么，第二天却让人来问你在打听什么。", "你问过的事在几个人之间转了一圈，说法越转越像你知道得很多。"]
+    },
+    sceneOk: "report", sceneNo: "refuse", addrOk: "private", addrNo: "private"
+  };
+
+  ACTS.investigate = {
+    name: "暗中查访",
+    hint: {
+      hi: ["他在你上头，查他得先想好查不动的退路。", "位子差着一级，动他之前要先有人接得住。", "查是要查的，别让第二个人知道你在查。"],
+      lo: ["他在你下头，查起来方便，就怕下面替他瞒。", "他经手的账不多，找两个知情人就能对上。", "这一趟花不了多少工夫，落下的东西才是本钱。"],
+      near: ["交情深了反而不好查，查出东西你更难办。", "你和他有旧，动手之前先问自己图什么。"]
+    },
+    bg: {
+      hi: ["他经手的那几笔钱一直没有下文，账面上平，平得不像真的。", "他这半年调动频繁，几件事的时间点卡得太巧。"],
+      lo: ["他管着工程验收，报上来的数和现场对不上。", "他在乡里管了多年账，乡里人提起他只笑不说话。"]
+    },
+    move: {
+      ok: ["你没有出面，托了个不相关的人去调那两年的合同和拨款单。", "你从侧面入手，先看了施工方的名单，再对了一遍中标的时间。"],
+      no: ["你托的人问了两句，对方就警觉了，第二趟连门都没让进。", "你查得急了些，问到了不该问的人头上。"]
+    },
+    cost: ["前后奔走了小半个月，搭进去几顿饭和一张面子。", "事情不大，费的是工夫，账要一笔一笔对。"],
+    cond: {
+      hi: ["你得有个能碰到那些材料的由头，硬查会先惊动人。", "你手上得有人愿意替你去问，自己出面太扎眼。"],
+      lo: ["他经手的事得留下过纸面的痕迹，才好顺着往下摸。", "你得摸清他这条线上谁跟谁不对付，从缝里下手。"]
+    },
+    risk: ["查得太深，一旦被他察觉，他会先把材料收干净。", "你动了这一趟，风声传出去，别人也会来查你。"],
+    proc: {
+      ok: ["你把三份材料摊在桌上对了一遍，有一处对不上，正好差着那一笔。", "你没有惊动任何人，只从外围的合同和流水上把线接上了。"],
+      no: ["问到第三个人，对方开始反问你的来意，这条线就断了。", "你托的人回话说对方已经把账本换了地方。"]
+    },
+    kase: {
+      found: [
+        "几份材料对下来，那一笔钱的去向确实说不清，合同上的日期比中标早了十几天。东西不厚，可是实。他位子在你上头，这一页递不递上去，得先想好递到谁手里，递错了就是你自己的麻烦。",
+        "账上的窟窿找到了，数目不大，可经手人就是他。材料你留了一份，没有声张。他在你下头，这一页压着不用也行，用起来就是一句话的事，什么时候提，看他还需不需要提，这一页你先收着。"
+      ],
+      clean: [
+        "你把该看的都看了，账是干净的，连招待费都记得清清楚楚。这个人守得住，你查了半天，反倒查出他一堆替人担下来的事。这一趟白费心思，也让你明白了往后对他该换一种说法。",
+        "外围走了一圈，他经手的事一桩桩都对得上，连边角料都记着账。你什么也没查到，心里反倒有点过意不去。这个人能用，只是穷得干净，往后你把活交给他，他接得住，只是这样的人用起来不趁手。"
+      ],
+      alert: [
+        "你托的人问到了第二个人，那边就把话递了过去。他没有当面提，只在一次会上多看了你两眼，说了一句最近有人在下面走动。你什么也没查到，倒是先让他知道了你在动手，这一步退不回来了。",
+        "问到第三个人的时候，人家已经知道是谁在打听了。他第二天就来找你，笑着说有事直说。你什么也没拿到，还落了个背后查人的名声，这一摊往后不好再碰，得换个由头等些日子再说。"
+      ]
+    },
+    after: {
+      ok: ["材料放进了「把柄与暗线」，什么时候用，看你需不需要。", "这一趟的东西不重，可它能替你试出谁站在谁那边。"],
+      no: ["对方已经开始收拾东西，往后想再摸进去，会更难。", "你托的那个人从此不敢再替你打听，这条线算是废了。"]
+    },
+    sceneOk: "aftermath", sceneNo: "refuse", addrOk: "formal", addrNo: "cold"
+  };
+
+  ACTS.warn = {
+    name: "当面敲打",
+    hint: {
+      hi: ["敲他等于当面顶牛，没有硬东西别开口。", "他在你上头，话得说成提醒，不然就是找骂。", "你要的是他知道你知道了，不是要他认错。"],
+      lo: ["他在你下头，一句重话就够，说多了结仇。", "先点事不点人，他听得懂就会自己改。", "他现在还怕你，趁这时候把规矩立住。"],
+      near: ["你们交情深，敲打要留一层脸面给他。", "话可以说得直，事别做绝，往后还要见面。"]
+    },
+    bg: {
+      hi: ["他最近越过你直接安排人，事情做完了才让你知道。", "他在会上两次驳你的口径，驳得轻，可所有人都听见了。"],
+      lo: ["他手上的事往下走了半步，方向偏了，还自己改了口径。", "他把你的话当成了耳旁风，报上来的东西敷衍得很。"]
+    },
+    move: {
+      ok: ["你没有点名，只说最近有人越着分工办事，说完看了他一眼。", "你把一份材料推到他面前，指出了两处，随后不再多说。"],
+      no: ["你把话说得重了些，他当场顶了回来，场面僵在那里。", "你刚起了个头，他就把责任推给了下面的人。"]
+    },
+    cost: ["几句话的工夫，代价是把这层脸皮撕开一点。", "耗的是分寸，说轻了没用，说重了就是结仇。"],
+    cond: {
+      hi: ["你得先让他知道你听说了这件事，不然敲了也白敲。", "你手上得有一点他不敢否认的东西。"],
+      lo: ["你得在他面前有说话的分量，位子差着就别敲。", "你得把话留在他那一摊的事上，不越界才敲得住。"]
+    },
+    risk: ["敲重了他记恨，敲轻了他当玩笑。", "这一敲，他会先去找人打听你到底知道了多少。"],
+    proc: {
+      ok: ["他没辩解，脸沉了一下，散会后把手上的事重新报了一遍。", "他嘴上应了，语气硬，末了还是照你说的改了。"],
+      no: ["他反问你有什么依据，把话题引到了程序上。", "他笑着说是误会，转头就去上面递了话。"]
+    },
+    result: {
+      ok: {
+        clean: [
+          "他把话听进去了，会后没来找你，第二天却把该报的都报齐了。他这个人守规矩，被你敲了一记，心里不服气，事情上一点没含糊。往后见你还是那副样子，只是不再越你的分工，该报的照报。",
+          "他脸色变了变，嘴上应着，转头把偏差改了过来。他不爱说话，也没往上面递话，只是从此见了你先低头。这一敲省了很多麻烦，也让他记住了你不好说话，做事先问一句，问完照办。"
+        ],
+        dirty: [
+          "他当时没辩，回去却让人放了话，说你在他头上摆架子。他知道自己身上不干净，这一敲让他慌了，慌起来的人最爱先咬一口。往后他会更小心，也更难缠，你得留出一只眼睛看着他。",
+          "他低头认了，认得太快，你反倒不踏实。没几天就听说他去找了别人说话，把你敲他的事讲成笑话。这人底子不干净，怕的从来不是道理，是比他更硬的位子，往后要动他，得借别人的手。"
+        ]
+      },
+      no: [
+        "他把话原样顶了回来，还当着人把材料摊开。你没能压住他，场面反倒像是你在挑事。散会时有人来打圆场，这一记敲打成了闲话，往后你再开口，分量就轻了，这一回是你自己把话递空。",
+        "他不软不硬地回了一句，说自己上面的分工就是这么定的。你没有再往下说，他倒是把这事记下了，四处说你不问缘由就先发作。这一回既没敲住人，还添了一笔怨，往后他该让的时候也不会让。"
+      ]
+    },
+    after: {
+      ok: ["他那摊的事往后规矩了一阵，机关里也看出你不好糊弄。", "有人把这事传成你会发作，接下来求你办事的都先备好说辞。"],
+      no: ["他把话带到了上面，往后你在会上开口，先被问一句依据。", "这一场僵下来的场面被人记住了，有人开始试你还敢不敢再说。"]
+    },
+    sceneOk: "agree", sceneNo: "refuse", addrOk: "formal", addrNo: "cold"
+  };
+
+  ACTS.peerword = {
+    name: "考察谈话里放一句",
+    hint: {
+      hi: ["你们同一格，那半句话能把单子上的次序挪一挪。", "说成评价就落了下乘，说成印象才有效。", "一句就够，第二句就有人记得是谁说的。"],
+      lo: ["你比他高半格，话说轻了没人信，说重了像打压。", "考察组听的是印象，给他留个台阶反而好用。", "这半句话迟早传回去，先想好怎么接。"],
+      near: ["你们有旧交，这一句会伤到根上。", "要放就放一句实的，虚的他根本不当回事。"]
+    },
+    bg: {
+      hi: ["名单要征求意见，他和你在同一格上，排在你前面半步。", "他这一轮的材料递得早，考察组已经听了他一面。"],
+      lo: ["考察组下到这一层，问起他时没人替他说话。", "他在这一格上待得比你还久，材料却是最薄的一份。"]
+    },
+    move: {
+      ok: ["考察组问到他时，你说他做事稳当，只是节奏上慢一些，说完就停。", "你没有说他不好，只把他去年那件事的时间点说了出来。"],
+      no: ["你多说了一句他家里的事，考察组记了下来，也记下了这话是谁说的。", "你把话说得露了，考察组的人抬头看了你一眼。"]
+    },
+    cost: ["谈话不过半小时，落在这半句上的功夫最重。", "一句话的代价，往后要被人反复掂量。"],
+    cond: {
+      hi: ["你得先被他摆在同一格上，这话才有人肯听。", "你得在考察组面前有个说得上话的身份。"],
+      lo: ["你要挪的是次序，不是要他的前程，分寸得拿准。", "同一句话说两遍，就没人当它是随口说的。"]
+    },
+    risk: ["这话绕一圈会回到他耳朵里，还带着是谁说的。", "你在单子上占了便宜，他在心里记下一笔。"],
+    proc: {
+      ok: ["考察组的人把笔停了一下，又低头写了两行。", "你把话收在评价的边上，没有落成一句坏话。"],
+      no: ["谈话结束，有人从侧门出去，你看见他跟那人点了下头。", "考察组的人没接话，只把本子合上了。"]
+    },
+    result: {
+      ok: {
+        clean: [
+          "名单下来，他从你前头挪到了后头，理由写的是历练还要再足一些。他在这一格上干净，没处可挑，挪得动只是因为那半句闲话。他大概猜到了，见你还是照旧打招呼，只是不再多说私话。",
+          "考察组的材料里，他的评语多了一句关于节奏的表述。名次往后挪了两格，他到最后一刻才知道。他这个人老实，没往人身上想，只怪自己材料薄。你什么也没说，也什么都得到了。"
+        ],
+        dirty: [
+          "名单上他往后退了两格，理由是他那件旧事还需要再看看。他不干净，这半句话正好落在空处，他自己也知道落在哪儿。往后他见你会先笑，笑完就绕道走，你知道他在等一个还回来的机会。",
+          "他的名次往后挪，考察组顺手翻了他的旧账。他自己清楚那些事经不起看，也就没敢闹。这一回你占了便宜，也等于告诉他，你手里还有别的东西，他得先掂量掂量，这话往后会有人替你传。"
+        ]
+      },
+      no: [
+        "话绕了一圈传回他耳朵里，还带上了是谁说的。他没有当面问你，只在一次会上把你的一句话接得很硬。单子上他没被挪动，你在这一层上却多了个盯着你的人，他盯的不是事，是你。",
+        "考察组的人把话记下，回头也把这话传了出去。他来找你时语气很平，说自己不怪你，怪那个位子。这话听着体面，其实把话摆到了桌面上，往后他挡你的时候不会手软，这一手你算用过一次了。"
+      ]
+    },
+    after: {
+      ok: ["这一年的单子上你占了先，往后几年的排序都要重算。", "他没有闹，可这一格上的旧账从此不清了。"],
+      no: ["你在他那里的信用折了一半，往后议事他先想怎么挡你。", "考察组的人记住了你说话的方式，下一轮会更留意你的评价。"]
+    },
+    sceneOk: "aftermath", sceneNo: "refuse", addrOk: "formal", addrNo: "cold"
+  };
+
+  ACTS.coord = {
+    name: "工作协调",
+    hint: {
+      hi: ["两边都比你硬，你只能借事压人，不能借位压人。", "会开得起来，话要落在纸上才算数。", "这一趟成了没人记功，不成全是你的。"],
+      lo: ["你手里那份底稿，就是让两边坐下来的理由。", "先私下把最难的那家谈通，会上才好过。", "协调最忌两边都不让，又不肯先说。"],
+      near: ["话说得方便，事反倒不好办，容易被当成偏向。", "你和他都能退一步，事情今天就能落纸。"]
+    },
+    bg: {
+      hi: ["两边各报一套数，市里和省里对不上，事情卡在中间。", "两个部门都在等对方先出函，谁也不肯先落笔。"],
+      lo: ["两边的人各自有理，基层夹在中间两头挨骂。", "同一件事两套口径，下面报上来的材料自己打自己。"]
+    },
+    move: {
+      ok: ["你把两边叫到一起，先让各自把难处说完，再一条一条对口径。", "你带着一份共同的底稿去谈，谁都说这份底稿是自己那份。"],
+      no: ["你只把文件转了过去，两边照旧各说各话。", "会上你没能把话按住，散会时两个部门各拿走一份自己的口径。"]
+    },
+    cost: ["三个会，来回两趟车，才把话说在一处。", "协调最费的不是时间，是让人肯坐在一张桌子上。"],
+    cond: {
+      hi: ["你得有个他们都不能推的身份，才坐得住这张桌子。", "两边得有一件共同的急事，不然谁也不肯让。"],
+      lo: ["你手上得有一份两边都认的底账。", "你得让两边都觉得这件事成了对自己有好处。"]
+    },
+    risk: ["口径要是定偏了，往后两边都拿这份文件说事。", "你出面协调，成了是应该，不成就是你的不是。"],
+    proc: {
+      ok: ["第一轮谁都不松口，第二轮你把两家共同的难处摆出来，话就顺了。", "你没有评谁对谁错，只把时间表和责任划清，两边都签了字。"],
+      no: ["一家说回去请示，另一家说等这份请示，事情又挂起来。", "你压了两次，两边都答应得好，回过头照旧各行其是。"]
+    },
+    result: {
+      ok: {
+        clean: [
+          "两份口径最后落在同一张纸上，谁也没占到便宜，事情总算往前推了一步。两边的人走的时候都说了句辛苦，你听得出这话是客气。协调这种事成了没人记你的功，不成却都记得是你办的。",
+          "两家的分歧缩小到只剩一条，剩下的你也没再逼。事情办成了七成，剩下的三成留给下次。他们都说你办事公道，可公道这两个字最不顶用，往后该争的照样争，只是不再拿你当靶子。"
+        ],
+        dirty: [
+          "口径按你的意思定了，两家都签了字，也都在心里记了一笔。有一边私下里说，这件事办得太快，快得不像商量过的。事情是推下去了，你也在两边各留下了话柄，这些话什么时候被翻出来不好说。",
+          "事情勉强推动了半步，两边都答应得好，回过头照旧各说各话。你手里那份底稿成了两边都能引用的东西，将来出了事，谁都会拿出来给你看，看你当时是怎么写的，这一点你心里清楚。"
+        ]
+      },
+      no: [
+        "会开了两轮，两家都不肯先让，你把话说重了也没用。散会的时候，一份文件又回到了原点。这一趟你没办成，他们还各自把话说出去，说是你压不住场，这话最伤人，也最难辩，只能等它自己过去。",
+        "两家都答应回去研究，然后就没了下文。你再去问，回答都是还在走程序。事情停在那里，面上谁也没错，只有你这一头落了空，还得替他们在上面解释，解释一回两回，第三回就没人听了。"
+      ]
+    },
+    after: {
+      ok: ["这张签了字的纸往后会被反复引用，出了岔子先找它。", "两边都知道你能把事按下来，下一回有难事还会找你。"],
+      no: ["事情挂在那里，谁都能说自己在等对方，责任落不到具体的人头上。", "这一回压不住场的话传出去，往后你召集的会，来的人会少一半。"]
+    },
+    sceneOk: "report", sceneNo: "refuse", addrOk: "formal", addrNo: "formal"
+  };
+
+  ACTS.recommend = {
+    name: "人事推荐",
+    hint: {
+      hi: ["举荐是要签字的，签下去就跟你的名字绑在一起。", "先看他经不经得起看，再决定要不要递。", "位子只有一个，递错了名字就是得罪人。"],
+      lo: ["他差的是一个被看见的机会，你能给。", "把他的实绩整理成一页，比说十句好话管用。", "举荐之后别急着讨人情，讨早了全废。"],
+      near: ["举自己人最容易被说成结党，先想清代价。", "交情归交情，名单上写的是你的名字。"]
+    },
+    bg: {
+      hi: ["组织上在摸这一格的接任人选，名单要到会上过。", "有个位子空出来小半年，一直没定，谁都盯着。"],
+      lo: ["他在这条线上熬了多年，一直没有合适的机会。", "他手上的活干得扎实，名字却从来没进过那一页。"]
+    },
+    move: {
+      ok: ["你把他的名字放在了第二顺位，理由写的是熟悉这一摊。", "你没有直接提他，只把他做过的两件事讲给了能定的人听。"],
+      no: ["你把名字递上去，那边说再放一放，一放就没有下文。", "你提得太急，被人问了一句你们什么关系。"]
+    },
+    cost: ["递一个名字，要搭进去一次开口的机会。", "写材料只花了半天，往后要还的是若干年的人情。"],
+    cond: {
+      hi: ["你手上得有一个能说话的位置，名字才递得进去。", "被推荐的人得经得起看，不然连你也搭进去。"],
+      lo: ["他得有个能说的实绩，空口举荐没人认。", "你得先替他铺过一回路，临时抱佛脚没用。"]
+    },
+    risk: ["推荐的人出了事，举荐的话会被人翻出来。", "你举的人上了位子却跟你不是一条心，这一笔就白搭。"],
+    proc: {
+      ok: ["名单在会上过了，没有人反对，只问了一句他的年龄。", "有人提了另一个名字，随即被你的理由挡了过去。"],
+      no: ["会上的说法是先看这一轮的表现，你的名字被放进了备选。", "有一位领导说再等等，这一等就是小半年。"]
+    },
+    result: {
+      ok: {
+        clean: [
+          "他上了那个位子，第一件事是把原来那摊的材料理了一遍。他来谢你时话不多，说往后有事只管开口。他这个人干净，欠了情就想早些还，可位子在你之上，能还的地方也有限，他大概也这么想。",
+          "任命下来，他先是不敢信，随后跑来问是不是你举的。你没有认，也没有否认。他往后做事更谨慎，事事留痕，因为他知道这个位子是怎么来的，也怕给你招麻烦，这层心思他从不说明。"
+        ],
+        dirty: [
+          "他坐上了那个位子，坐得很稳，稳得让人看不出是谁推的。两个月后，他把一个工程交给了自己的亲戚做。你举荐的那句话，往后会被人翻出来，翻出来的时候不会好听，翻的时候也会带上你的名字。",
+          "他上去了，很快就不一样，见你先看位子再看人。这不算意外，举荐之前你就知道他是什么人。这一笔你换来的是他这条线上的方便，也换来了一个将来可能反咬的人，这笔账只能往后看。"
+        ]
+      },
+      no: [
+        "名字没进名单，这事就停在半路上。他后来从别人嘴里听说了，来找你时只说了一句让您费心了。这句客气话比抱怨难听，你也没法解释，只能把话岔到别处去，岔开的那一句他也没接。",
+        "这事没成，他反倒安慰你说不急。过了一阵，他去了另一个口子，做得比原来更远。只是从那以后，他逢人便说当年有人替他举过一次，成不成另说，这句话传得很开，传到后来成了别人的话。"
+      ]
+    },
+    after: {
+      ok: ["他上了位子，这条线上往后多一个听你话的人。", "举荐这件事传出去，会有人来找你，也难免有人防你。"],
+      no: ["你举了一次没举成，别人看在眼里，觉得你分量还不够。", "他不怪你，可这条线上的话以后再递，得先想好落点。"]
+    },
+    sceneOk: "agree", sceneNo: "refuse", addrOk: "formal", addrNo: "formal"
+  };
+
+  ACTS.askhelp = {
+    name: "请求帮助",
+    hint: {
+      hi: ["求他办事要先想好拿什么换。", "他肯不肯帮，看的是你值不值得他担。", "开口之前把话说短，长了像讨债。"],
+      lo: ["他欠你的还在，这时候用正好。", "求人一次少一次，话别一回就说满。", "他要的是面子，你给足了他就动。"],
+      near: ["交情深才敢开这个口，可也别把情分用尽。", "他若为难，你就该收话。"]
+    },
+    bg: {
+      hi: ["这一摊卡在一件需要他点头的事上，你自己顶不过去。", "你手上缺一样东西，只有他那个位子拿得出来。"],
+      lo: ["他要的那份材料，你迟迟出不来，能帮你的只有他。", "这件事你一个人办不成，得有人替你在中间说一句。"]
+    },
+    move: {
+      ok: ["你把自己的难处摊开说，没有绕弯，也没有诉苦。", "你先说了他能得到什么，再把自己的请求放在后面。"],
+      no: ["你开口太直接，他先是愣了，随后说起自己的难处。", "你把话说得像在讨债，他的脸就沉了。"]
+    },
+    cost: ["开一次口，欠一笔人情，还要记着还。", "求人最费的是脸面，其余的都好说。"],
+    cond: {
+      hi: ["你们之间得有点交情，不然这一口开不出来。", "你求的事得在他的职分之内，越了界他也不敢应。"],
+      lo: ["他得愿意为你担一点，才肯动。", "你得先把这件事的因果说清楚，他才放心接。"]
+    },
+    risk: ["他应了却办不成，你这笔人情就白欠了。", "求到不肯帮的人头上，往后见面更难。"],
+    proc: {
+      ok: ["他听完没有立刻答，问了两句细节，随后说试试看。", "他打了个电话，事情在那边就算过了。"],
+      no: ["他把话推给了程序，说这件事要走流程，急不来。", "他答应了，答应得很客气，随后一直没有下文。"]
+    },
+    result: {
+      ok: {
+        clean: [
+          "他把事办了，办得利落，也没提条件。事后他只说了一句往后少来这一套。这个人重情，你欠他的不只是一件事，还有往后要还的脸面。他不要你还，你反倒更记着，记着就总想找机会补上。",
+          "他答应得很干脆，第二天就把事情理好了。你要谢他，他摆手说顺手。这个人做事实在，帮了人不肯让人记，可你心里清楚，这份情迟早要还，还得还到他用得上的地方，这一层你早就想明白了。"
+        ],
+        dirty: [
+          "他办了，办完不久就托人带话来，说有个事想请你看看。你明白这笔人情怎么算。事情是解决了，你也从此在他那条线上多了一个能开口的人，和一个随时会来讨债的人，这两样一时分不清。",
+          "他答应得痛快，痛快得让你有点不安。事成之后他提了个小要求，你没法拒绝。这一回你过了关，也把自己和他绑在了一处，将来他出事，你未必摘得干净，绑上去容易，解下来难。"
+        ]
+      },
+      no: [
+        "他话说得客气，事情一件没办。你听得出他不是办不了，是不想办。回去的路上你才明白，这一趟不该来找他，来了反倒让他知道你缺什么，往后他要开价就容易了，这一层你回去才想透。",
+        "他把话推给程序，说这种事要走流程。你没有再求，他也没有再提。事情还卡在那里，你们之间的交情也薄了一层，下回再开口，就更难了，话还没说完自己先矮半截，这一回算是白张了口。"
+      ]
+    },
+    after: {
+      ok: ["事情办成了，这笔人情记在你名下，什么时候还由不得你挑。", "他帮过这一回，往后你在他面前说话就多一层分量。"],
+      no: ["你缺什么这件事被人知道了，往后谈条件会被先压一头。", "这一次没帮，往后他求你也少了底气，人情账两头都薄。"]
+    },
+    sceneOk: "agree", sceneNo: "refuse", addrOk: "private", addrNo: "private"
+  };
+
+  ACTS.report = {
+    name: "汇报工作",
+    hint: {
+      hi: ["他要的是结论和办法，过程越短越好。", "数一旦报上去就落了纸，想改都难。", "先说他最关心的那一个数。"],
+      lo: ["底下的数你先拢一遍，别让上面替你拢。", "有问题要早说，晚说就成了隐瞒。", "材料一页就足够，多了他根本不看。"],
+      near: ["交情深了也别绕，他更想听实话。", "这一趟说清楚了，往后他会先问你。"]
+    },
+    bg: {
+      hi: ["这一季的账要当面向他讲清楚，纸上的东西他不一定看。", "他今天有空听你说话，这样的机会不多。"],
+      lo: ["下面报上来的东西乱，你要在他问起之前先把口径统一。", "这件事再瞒下去就要出事，得先让上面知道实情。"]
+    },
+    move: {
+      ok: ["你只带了一页纸，先把结论说了，再讲三条依据。", "你把他最关心的那个数放在最前面，其余的等他问。"],
+      no: ["你讲得太细，讲到一半他抬手看了看表。", "你把问题说得含糊，他追问一句你就接不上了。"]
+    },
+    cost: ["准备材料花了两晚，汇报只给了二十分钟。", "费的是取舍，什么该说、什么不该说最难。"],
+    cond: {
+      hi: ["你得先弄清楚他眼下最在意哪一个数。", "你得有实在的东西可讲，空话在他那里过不去。"],
+      lo: ["你得把数核到自己敢负责，才好往上递。", "你得先想好被追问时怎么答。"]
+    },
+    risk: ["报喜不报忧，出了事第一个被问的是你。", "数报高了，后面几季都得跟着圆。"],
+    proc: {
+      ok: ["他听完只问了一个问题，你答上了，他就点了头。", "他中间插了两次话，末了说这件事你来盯。"],
+      no: ["他没听完就接了电话，回来时话题已经换了。", "他问了一句这数谁核的，你答得不够干脆，气氛就沉了。"]
+    },
+    result: {
+      ok: {
+        clean: [
+          "他听完了，没有夸你，只把其中一条圈出来让你再算一遍。数是真的，你心里不慌，当场报了另一组口径给他。他没再问，末了说了一句这摊你看住。这比夸奖实在，也比夸奖更压人。",
+          "汇报完他点了点头，说这件事就按你说的办。你在门口站了一会儿才走，心里清楚这一趟没讨好谁，可该说的都说了。往后再报，他会先听你的版本，这是慢慢攒出来的，攒起来慢，散起来快。"
+        ],
+        dirty: [
+          "他听完没有表态，只让人把你的材料再核一遍。你报上去的数有两处经不起追问，他大概已经看出来了。这一趟你过了关，也在他那里留下一个需要留心的印象，这个印象比好评更牢。",
+          "他听完说了句不错，随后把话题转到别的事上。你知道他没有全信，只是不想当面点破。数上的那点松动暂时压住了，下一季还得接着圆，圆到圆不住为止，到那时候就不是圆能了的事了。"
+        ]
+      },
+      no: [
+        "他没听完就抬了抬手，说这些下面已经报过了。你带的材料没打开，二十分钟只用掉七分钟。回去以后你把那几页重新写了一遍，才发现自己讲的是自己想讲的，不是他要听的，这一课来得不算晚。",
+        "他问你一句数是谁核的，你答得慢了半拍，他就没再问。汇报草草结束，材料留在了桌上。这一趟你什么也没得到，还让他多了一个疑问，往后开口会更难，那个问号他记着，你也记着。"
+      ]
+    },
+    after: {
+      ok: ["这一摊的交代算是给了，下一季的数要接着对得上。", "他把这件事交给你盯，往后出了岔子先找你。"],
+      no: ["材料留在桌上没人看，你的印象分折了一截。", "他心里的那个疑问会带到下一次，你再报他会先打折扣。"]
+    },
+    sceneOk: "report", sceneNo: "refuse", addrOk: "formal", addrNo: "formal"
+  };
+
+  /* 动作别名：游戏里已有的 key、口语叫法，都收进同一张表 */
+  var ALIAS = {
+    praise: "praise", praiseword: "praise", 美言: "praise",
+    peeryield: "peeryield", yield: "peeryield", yieldway: "peeryield", 让一手: "peeryield",
+    probe: "probe", sound: "probe", 试探: "probe",
+    investigate: "investigate", inquire: "investigate", 查访: "investigate",
+    warn: "warn", knock: "warn", 敲打: "warn",
+    peerword: "peerword", wordin: "peerword", 放一句: "peerword",
+    coord: "coord", work: "coord", workcoord: "coord", coordinate: "coord", 协调: "coord",
+    recommend: "recommend", reco: "recommend", nominate: "recommend", 推荐: "recommend",
+    askhelp: "askhelp", help: "askhelp", favor: "askhelp", 求助: "askhelp",
+    report: "report", reportup: "report", reportwork: "report", workreport: "report", 汇报: "report",
+    appoint: "recommend", 提拔: "recommend", 举荐: "recommend"
+  };
+  function keyOf(k) {
+    var s = String(k == null ? "" : k).trim();
+    return ALIAS[s] || ALIAS[s.toLowerCase()] || s;
+  }
+
+  /* ---------- ⑤ 十段链 ---------- */
+  function chain(actKey, n, ctx) {
+    ctx = ctx || {};
+    var key = keyOf(actKey);
+    var A = ACTS[key] || ACTS.coord;
+    var ok = (ctx.ok === undefined) ? true : !!ctx.ok;
+    var rel = ctx.rel || safeRel(n);
+    var prob = fin(n && n.probity, 0.55);
+    var clean = prob >= 0.72;
+    var hi = (fineOf(n) - fin(gm() && gm().rank, 0)) >= 1;
+    var seed = hash32(String((n && n.id != null) ? n.id : ((n && n.name) || "-")) + "|" + key + "|" + ym() + "|" + (ok ? 1 : 0));
+    var rnd = rngOf(seed);
+    function P(a) { return draw(rnd, a); }
+
+    var bg = P(hi ? A.bg.hi : A.bg.lo);
+    var move = P(ok ? A.move.ok : A.move.no);
+    var cost = P(A.cost);
+    var cond = P(hi ? A.cond.hi : A.cond.lo);
+    var risk = P(A.risk);
+    var proc = P(ok ? A.proc.ok : A.proc.no);
+    var kase = "";
+    var result;
+    if (key === "investigate") {
+      kase = ctx.kase || (ok ? (clean ? "clean" : "found") : "alert");
+      if (!A.kase[kase]) kase = "found";
+      result = A.kase[kase][hi ? 0 : 1];
+    } else {
+      if (ok) {
+        var cell = A.result.ok[clean ? "clean" : "dirty"];
+        result = cell[hi ? 0 : 1];
+      } else {
+        result = A.result.no[hi ? 0 : 1];
+      }
+    }
+    var intel = "";
+    if (key === "probe" && ok) {
+      var q = intelFor(n, rnd);
+      /* 口风只作补一句用，接上去超过一段的长短就舍弃，免得一段话读不下来 */
+      if (q && (result.length + q.length + 8) <= 140) {
+        intel = q;
+        result = result + "他说：「" + q + "」";
+      }
+    }
+    var react = sayPure(n, ok ? A.sceneOk : A.sceneNo, ok ? A.addrOk : A.addrNo, rnd);
+    var after = P(ok ? A.after.ok : A.after.no);
+    var out = {
+      act: key, name: A.name, ok: ok,
+      bg: bg, move: move, cost: cost, cond: cond, risk: risk,
+      proc: proc, result: result, react: react, after: after
+    };
+    if (key === "investigate") out.kase = kase;
+    if (intel) out.intel = intel;
+    return out;
+  }
+  function chainText(c) {
+    if (!c) return "";
+    return [c.bg, c.move, c.cost, c.cond, c.risk, c.proc, c.result, c.react, c.after]
+      .filter(function (x) { return !!x; }).join("");
+  }
+
+  /* ---------- ⑥ 选择屏的一句提示 ---------- */
+  function actHint(actKey, n) {
+    var key = keyOf(actKey), A = ACTS[key] || ACTS.coord;
+    var rel = safeRel(n), side = fineOf(n) - fin(gm() && gm().rank, 0);
+    var arr = (rel.like >= 60 && rel.trust >= 55) ? A.hint.near : (side >= 1 ? A.hint.hi : A.hint.lo);
+    var rnd = rngOf(hash32(key + "|" + ((n && n.id != null) ? n.id : "-") + "|" + ym()));
+    return draw(rnd, arr) || "这件事现在做，先想清楚对方要什么。";
+  }
+
+  /* ---------- ⑦ 自检与探针钩子 ---------- */
+  function allLines() {
+    var out = [];
+    Object.keys(LINES).forEach(function (r) {
+      Object.keys(LINES[r]).forEach(function (s) {
+        LINES[r][s].forEach(function (x) { out.push(x); });
+      });
+    });
+    return out;
+  }
+  function allTexts() {
+    var out = [], res = [];
+    var walk = function (v, sink) {
+      if (typeof v === "string") { if (v) sink.push(v); return; }
+      if (v && typeof v === "object") Object.keys(v).forEach(function (k) { walk(v[k], sink); });
+    };
+    Object.keys(ACTS).forEach(function (k) {
+      var A = ACTS[k];
+      walk({ hint: A.hint, bg: A.bg, move: A.move, cost: A.cost, cond: A.cond, risk: A.risk, proc: A.proc, after: A.after }, out);
+      walk({ result: A.result, kase: A.kase }, res);
+    });
+    return { texts: out, results: res };
+  }
+  function selfTest() {
+    var ls = allLines(), seen = {}, dup = 0, scenes = 0, regs = Object.keys(LINES);
+    ls.forEach(function (s) { if (seen[s]) dup++; seen[s] = 1; });
+    regs.forEach(function (r) { scenes += Object.keys(LINES[r]).length; });
+    var at = allTexts(), seen2 = {}, dup2 = 0;
+    at.texts.concat(at.results).forEach(function (s) { if (seen2[s]) dup2++; seen2[s] = 1; });
+    return {
+      profiles: regs.length,
+      lines: ls.length,
+      actions: Object.keys(ACTS).length,
+      dupInPool: dup + dup2,
+      scenes: scenes
+    };
+  }
+
+  HX.voice = {
+    profile: profile,
+    say: say,
+    chain: chain,
+    chainText: chainText,
+    actHint: actHint,
+    selfTest: selfTest,
+    /* 内部钩子：探针与自测用，游戏逻辑不要依赖 */
+    _lines: allLines,
+    _texts: allTexts,
+    _pool: function (reg, scene) { return poolOf(reg || "county", scene || "greet").slice(); },
+    _regs: function () { return Object.keys(LINES); },
+    _acts: function () { return Object.keys(ACTS); },
+    _profileOf: profile,
+    _hash: hash32
+  };
+})();
 </script>
 <script id="hx-modules-end"></script>
 </body>
