@@ -370,6 +370,19 @@ details.fold[open] summary::after{content:"收起";}
 .trk-y{flex:0 0 42px; color:var(--ink-3); font-variant-numeric:tabular-nums;}
 .trk-t{flex:1; font-family:var(--serif);}
 .trk-row.last .trk-t{color:var(--navy); font-weight:700;}
+/* 他记着你的事（MEM v2）：一年一笔，事由在前，口气与位置在后压灰 */
+.mem-list{display:flex; flex-direction:column; gap:5px;}
+.mem-row{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px;
+  font-size:12px; color:var(--ink-2); line-height:1.65;
+  padding:5px 9px; border-radius:8px; background:var(--paper-3);}
+.mem-y{flex:0 0 40px; color:var(--ink-3); font-variant-numeric:tabular-nums; font-size:11.5px;}
+.mem-k{flex:0 0 auto; font-size:11px; letter-spacing:1px; color:var(--navy);
+  border-bottom:1px solid var(--line-2); padding-bottom:1px;}
+.mem-t{flex:1 1 140px; font-family:var(--serif); color:var(--ink);}
+.mem-a{flex:1 0 100%; font-size:11px; color:var(--ink-3);}
+.mem-reunion{font-size:12px; color:var(--ink-2); line-height:1.7; margin-bottom:7px;
+  padding:7px 10px; border-left:2px solid var(--gold); background:var(--gold-soft); border-radius:0 8px 8px 0;}
+.mem-faded{font-size:11px; color:var(--ink-3); margin-top:6px; line-height:1.6;}
 
 .on-meaning{margin-top:13px; border-top:1px dashed var(--line-2); padding-top:11px;
   font-family:var(--serif); font-size:13px; color:var(--navy); line-height:1.7;}
@@ -11760,22 +11773,168 @@ function initRelations(){
   G.rel={};
   G.world.npcs.filter(function(n){return n.close;}).forEach(function(n){getRel(n.id);});
 }
+/* ---------- 人物记忆 MEM v2（V16-4 / V17 一 二 三） ----------
+   一条记忆 = 他账本上的一笔：
+     text 是那一笔的原话；cls 是系统给的类别；k 是事由；w 是分量 0~100；
+     att 是他当时的态度；imp 是这一笔对关系的方向；
+     pl 是当时他所在的单位（后来调走了，那一笔仍记在原单位名下）；
+     who 是这一笔对着谁；y/m 是最近一次、y0/m0 是头一次 ——
+     并过次目的条目时间是往后走的，相识的年月靠 y0 才留得住。
+   分量的口径：提携、恩情、冲突、积怨、算计这几类一辈子不掉；
+   敲打算半重，逐年淡一点；相识与日常往来每年淡一截，淡到底就撤下账，
+   只留一个数（memFaded）—— 普通往来不该永远占着格子，占满了，
+   真正的旧账反而写不进来。上限 16 条，腾格子先腾最轻最旧的。 */
+var MEM_KEEP=16;
+var MEM_MAJOR=70;   /* 到这条线算"一辈子记得"，年结不减分量 */
+var MEM_META={
+  meet:{k:"相识",w:56,att:"留了个印象",imp:1},
+  good:{k:"恩情",w:78,att:"记着这份好",imp:7},
+  up:{k:"提携",w:76,att:"念着这份情",imp:8},
+  bad:{k:"冲突",w:84,att:"记着这一笔",imp:-6},
+  grievance:{k:"积怨",w:90,att:"积着这一笔怨",imp:-9},
+  scheme:{k:"算计",w:72,att:"心里挂了号",imp:-4},
+  warn:{k:"敲打",w:64,att:"端着",imp:-3},
+  "":{k:"往来",w:28,att:"看在眼里",imp:0}
+};
+function memMetaOf(cls){return MEM_META[cls]||MEM_META[""];}
+function memNum(v,d){v=+v;return isFinite(v)?v:d;}
+/* 读档进来的老条目只有 text/year/month/cls，缺的那几格照类别补上 ——
+   补是现算的，不回头改存档；下次落盘时才跟着写回去。 */
+function memNorm(m){
+  if(!m||typeof m!=="object")return m;
+  var x=memMetaOf(m.cls);
+  if(m.k===undefined)m.k=x.k;
+  if(m.w===undefined)m.w=x.w;
+  if(m.att===undefined)m.att=x.att;
+  if(m.imp===undefined)m.imp=x.imp;
+  if(m.y===undefined)m.y=m.year;
+  if(m.m===undefined)m.m=m.month;
+  if(m.y0===undefined)m.y0=m.year;
+  if(m.m0===undefined)m.m0=m.month;
+  return m;
+}
+function memKeepScore(m){
+  var age=Math.max(0,memNum(G&&G.year,1)-memNum(m.y,1));
+  return memNum(m.w,0)+(memNum(m.times,1))*3-age*2;
+}
 function remember(n,text,cls){
-  if(!n)return;
+  if(!n||!text)return;
   if(!n.mem)n.mem=[];
   cls=cls||"";
-  /* 同一件事不记两遍：第二次并到第一条上，只更新时间和次数。
+  var meta=memMetaOf(cls);
+  /* 同一件事不记两遍：第二次并到第一条上，只更新时间和次数、分量往上抬一点。
      一个人被敲打过三次，档案上写三行一模一样的话，不如写一行"三次"——
-     后者才是他真实的处境，也才留得出格子记别的事（mem 只有 14 格）。 */
+     后者才是他真实的处境，也才留得出格子记别的事。 */
   for(var i=0;i<n.mem.length;i++){
-    if(n.mem[i].text===text&&n.mem[i].cls===cls){
-      n.mem[i].times=(n.mem[i].times||1)+1;
-      n.mem[i].year=G.year;n.mem[i].month=G.month;
+    var o=memNorm(n.mem[i]);
+    if(o.text===text&&o.cls===cls){
+      o.times=memNum(o.times,1)+1;
+      o.year=G.year;o.month=G.month;o.y=G.year;o.m=G.month;
+      o.w=Math.min(96,memNum(o.w,meta.w)+4);
       return;
     }
   }
-  n.mem.push({text:text,year:G.year,month:G.month,cls:cls});
-  if(n.mem.length>14)n.mem.shift();
+  n.mem.push(memNorm({text:text,cls:cls,k:meta.k,w:meta.w,att:meta.att,imp:meta.imp,
+    pl:(typeof npcPost==="function"?(npcPost(n)||""):"")||n.place||"",
+    who:(typeof PC_ID!=="undefined"?PC_ID:""),
+    year:G.year,month:G.month,y:G.year,m:G.month,y0:G.year,m0:G.month}));
+  memTrim(n);
+}
+/* 超过上限先腾最轻最旧的；重在 MEM_MAJOR 以上的挤不掉 */
+function memTrim(n){
+  if(!n||!n.mem)return 0;
+  var cut=0;
+  while(n.mem.length>MEM_KEEP){
+    var drop=-1,ds=1e9;
+    for(var j=0;j<n.mem.length;j++){
+      var mm=memNorm(n.mem[j]);
+      if(memNum(mm.w,0)>=MEM_MAJOR)continue;
+      var sc=memKeepScore(mm);
+      if(sc<ds){ds=sc;drop=j;}
+    }
+    if(drop<0)drop=0;
+    n.mem.splice(drop,1);
+    n.memFaded=memNum(n.memFaded,0)+1;
+    cut++;
+  }
+  return cut;
+}
+/* 读档：老条目补字段（只补缺，不改原话），上限收紧到 MEM_KEEP 条。 */
+function memRepair(){
+  if(!G||!G.world||!G.world.npcs)return 0;
+  var touched=0;
+  G.world.npcs.forEach(function(n){
+    if(!n||!n.mem||!n.mem.length)return;
+    n.mem.forEach(memNorm);
+    touched+=memTrim(n);
+  });
+  return touched;
+}
+/* 年结：轻的那几笔淡一截，淡到底撤下账，只留数目 ——
+   "重大长期保留、普通摘要化、低价值归档"。重的（>=MEM_MAJOR）一分不减。 */
+function memFadeTick(){
+  if(!G||!G.world||!G.world.npcs)return 0;
+  var cut=0;
+  G.world.npcs.forEach(function(n){
+    if(!n||!n.mem||!n.mem.length)return;
+    var keep=[];
+    n.mem.forEach(function(raw){
+      var m=memNorm(raw),w=memNum(m.w,0);
+      if(w>=MEM_MAJOR){keep.push(m);return;}
+      m.w=Math.max(0,w-4);
+      var age=Math.max(0,memNum(G.year,1)-memNum(m.y,1));
+      if(m.w<=8||(m.w<32&&age>=6)){n.memFaded=memNum(n.memFaded,0)+1;cut++;}
+      else keep.push(m);
+    });
+    n.mem=keep;
+  });
+  return cut;
+}
+/* 账上排前几的那几笔：分量重的在前，同分看近。对话、卡片、评价都从这里取，
+   各自不再另挑一套顺序 —— 一处排序，三处读到的是同一本账。 */
+function memTop(n,lim,minW){
+  if(!n||!n.mem||!n.mem.length)return [];
+  var L=n.mem.slice().map(memNorm);
+  L.sort(function(a,b){
+    var wa=memNum(a.w,0),wb=memNum(b.w,0);
+    if(wa!==wb)return wb-wa;
+    return (memNum(b.y,0)-memNum(a.y,0))||(memNum(b.m,0)-memNum(a.m,0));
+  });
+  if(minW)L=L.filter(function(m){return memNum(m.w,0)>=minW;});
+  return lim?L.slice(0,lim):L;
+}
+/* 同一笔事落到不同人账上读出不同的意思 —— 只写"他当成什么"，
+   不改那件事实：事实层仍是 remember 记下的那一条。 */
+function memPersp(n,m){
+  if(!m)return "";
+  var p=(n&&n.persona)||{},warm=memNum(p.warm,0.5),guile=memNum(p.guile,0.5);
+  var k=m.k||"";
+  if(k==="提携"||k==="恩情")return warm>0.55?"当成知遇之恩":"记成人情";
+  if(k==="冲突"||k==="积怨")return guile>0.6?"记成你偏了心":"记成一场争执";
+  if(k==="算计")return "当成各算各的账";
+  if(k==="敲打")return warm>0.55?"当成你把话说在了前头":"当成你驳了他的面子";
+  if(k==="相识")return "当成一面之交";
+  return "";
+}
+/* 隔了多少个月没见（按这一次开门与上一回开门之间的空档算）。
+   同一月里连开几回卡的，空档是 0，不算重遇。 */
+function memGapOf(n){
+  if(!n||!G||!G.rel)return 0;
+  var rel=G.rel[n.id];
+  if(!rel||rel.prevAt===undefined||rel.prevAt===null)return 0;
+  var gap=memNum(rel.lastAt,0)-memNum(rel.prevAt,0);
+  return gap>=24?gap:0;
+}
+/* 多年不见的第一句话：时间感 + 账上最重的那一笔。
+   最重的都没有，就只说时间 —— 不给他编一段没发生过的旧交情。 */
+function memReunionNote(n){
+  var gap=memGapOf(n);
+  if(!gap)return "";
+  var yrs=Math.floor(gap/12);
+  var lead=gap>=180?"你和他有年头没见了":(gap>=60?("隔了 "+yrs+" 年再坐到你对面"):("隔了 "+yrs+" 年没见"));
+  var top=memTop(n,1,MEM_MAJOR)[0];
+  if(!top)return lead+"。寒暄的话照样客气，只是客气底下没有话头。";
+  return lead+"。他先提起的还是那一桩：「"+top.text+"」";
 }
 function findNpc(id){return G.world.npcs.filter(function(x){return x.id===id;})[0];}
 function relSum(r){return r.like*0.4+r.trust*0.4+r.favor*8-r.fear*0.2;}
@@ -34112,6 +34271,8 @@ function yearEnd(){
   congressTick(reports);
   yearFlowTrigger();
   worldPerturb();
+  /* 人物记忆年结：日常往来淡一截、淡到底归档，重的旧账一分不减（MEM v2） */
+  try{memFadeTick();}catch(eMem){}
   try{talentPerturb(reports);}catch(e){}
   exitNotice(reports);
   /* 年代一换，本阶段盯的两条线跟着换 —— 权重改了要让玩家看见改在哪，
@@ -42753,6 +42914,8 @@ function interact(id,key){
   if(!G||G.ended||G.queue.length||G.screen)return;
   var n=findNpc(id),act=INTERACT.filter(function(a){return a.key===key;})[0],rel=getRel(id);
   if(!act||!n)return;
+  /* 人已经不在了：档案还留着，跟一个已故的人没有私下动作可做 */
+  if(n.alive===false){toast("这个人已经不在了，档案还在，人就算了");return;}
   if(act.time!==curTimeType()){toast(act.time==="night"?"这件事适合晚上安排":"这件事白天再办");return;}
   if(G.energy<act.cost){toast("精力还没回过来，先歇一口");return;}
   var needMsg=act.need?act.need(n,rel):null;
@@ -46134,6 +46297,9 @@ function migrateSaveData(){
       if(x.evt===undefined)x.evt=0;
     });
   }
+  /* MEM v2：老档里的记忆条目只有 text/year/month/cls，当场按类别补齐
+     事由、分量、态度、当时单位与头一次的时间；超过 16 条的按轻重腾格子。 */
+  if(typeof memRepair==="function")try{memRepair();}catch(e){}
 }
 /* 旧档里没有 amb 字段：反派按 authored 阶梯续上，固定人名与同职对手按现在的位子新起一条。
    已经过完的里程碑年不补票 —— 否则读档一瞬间就连升三级。 */
@@ -46644,11 +46810,27 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.81.0";
-var GAME_BUILD="2026-12-21.10";
+var GAME_VERSION="0.82.0";
+var GAME_BUILD="2026-12-21.11";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.82.0",date:"2026-12-21",name:"记得住",
+   lead:"他不再是每回见面都像头一回认识：帮过他的、驳过他的、在哪个单位处过事，都记在他自己那本账上，重的记一辈子，轻的过年就淡。",
+   groups:[
+    {kind:"new",items:[
+      "人物卡多一栏「他记着你的事」：哪一年、什么事由、他当时什么态度、那时候在哪个单位；隔了几年再见，头一句先把年数说出来。",
+      "重的那几笔（提携、恩情、冲突、积怨、算计）到了一定分量，他跟你说话时会自己提起，引的是账上原话。",
+      "同一笔事在不同人账上读出不同的意思：有人当成知遇之恩，有人记成你偏了心——事实只记一份，看法各写各的。"
+    ]},
+    {kind:"tune",items:[
+      "日常往来每年淡一截，淡到底撤下账只留数目；重的旧账年结一分不减。一个人账上最多留十六笔，腾格子先腾最轻最旧的。"
+    ]},
+    {kind:"fix",items:[
+      "「评价」不再只靠关键词猜好恶：每一笔记忆自己带着方向，评语里引的那两件事就是账上真有的那两件。",
+      "旧档里的记忆条目读档时补齐事由、分量、态度与头一次的时间，超过十六笔的按轻重腾。"
+    ]}
+   ]},
   {v:"0.81.0",date:"2026-12-21",name:"履历有据",
    lead:"档案里那几行「哪年到哪年、在哪个单位」不再一句话带过；时代与大会那一条，也只说这个年头说得出口的话。",
    groups:[
@@ -51573,6 +51755,30 @@ function npcTrackHtml(n){
   return '<div class="pgrp"><div class="pgrp-t">履历 '+srcTag("pub")+'</div>'+cmp
     +'<div class="trk-list">'+rows+'</div></div>';
 }
+/* 他记着你的事（MEM v2）：重的排前面，日常的只留一个数；
+   隔了几年再见的，先把"隔了几年"和账上最重的那一笔写在头里 ——
+   多年不见的人，第一句话不该跟昨天刚坐过一样。 */
+function npcMemHtml(n){
+  if(!n)return "";
+  var list=memTop(n,5);
+  var re=(typeof memReunionNote==="function")?memReunionNote(n):"";
+  var faded=memNum(n.memFaded,0);
+  if(!list.length&&!re&&!faded)return "";
+  var rows=list.map(function(m){
+    var per=memPersp(n,m);
+    return '<div class="mem-row">'
+      +'<span class="mem-y">'+absYearOf(memNum(m.y,1))+'</span>'
+      +'<span class="mem-k">'+esc(m.k||"往来")+'</span>'
+      +'<span class="mem-t">'+esc(m.text)+(memNum(m.times,1)>1?'（'+memNum(m.times,1)+' 次）':'')+'</span>'
+      +'<span class="mem-a">'+esc(m.att||"")+(per?' · '+esc(per):'')+(m.pl?' · 时在'+esc(m.pl):'')+'</span>'
+      +'</div>';
+  }).join("");
+  return '<div class="pgrp"><div class="pgrp-t">他记着你的事 '+srcTag("eye")+'</div>'
+    +(re?'<div class="mem-reunion">'+esc(re)+'</div>':"")
+    +'<div class="mem-list">'+rows+'</div>'
+    +(faded?'<div class="mem-faded">另有 '+faded+' 桩日常往来，年头久了，只在提起来的时候还剩下个影子。</div>':"")
+    +'</div>';
+}
 function personMenuHtml(){
   if(!G.personView)return "";
   var n=findNpc(G.personView);if(!n)return "";
@@ -51598,13 +51804,8 @@ function personMenuHtml(){
     }).join("");
     return '<div class="pgrp"><div class="pgrp-t">'+g+'</div>'+items+'</div>';
   }).join("");
-  var mem=(n.mem&&n.mem.length)?('<div class="pgrp"><div class="pgrp-t">往来记录 '+srcTag("eye")+'</div>'
-    +'<div style="font-size:11.5px;color:var(--ink-2);line-height:1.7">'
-    /* 并过次目的那条按最近一次的时间排，不按头一次 —— 他做过三回的事，
-       最近那一回才是他现在对你的态度。 */
-    +n.mem.slice().sort(function(a,b){return (b.year-a.year)||(b.month-a.month);}).slice(0,5)
-      .map(function(m){return (absYearOf(m.year))+'年 · '+esc(m.text)
-        +(m.times>1?'（'+m.times+' 次）':'');}).join('<br>')+'</div></div>'):"";
+  /* 他记着你的事：重的在前，日常的只留数目（MEM v2 见 remember） */
+  var mem=npcMemHtml(n);
   var bonds=npcBondsHtml(n);
   /* 材料有主：他当年在场，你名下那一笔就在他抽屉里。
      这一格只列哪一年、哪一件事 —— 玩家要知道的是该防谁，
@@ -59424,12 +59625,21 @@ function traitEchoWhy(rk){
   return head+"：档案上那一栏「"+t.name+"」，他看得到。";
 }
 /* 打开人物卡时把"初次见面"记下来。放在 openPerson 里而不是渲染里 ——
-   渲染函数会被反复调用，在那里改状态等于同一句话能刷出好几遍。 */
+   渲染函数会被反复调用，在那里改状态等于同一句话能刷出好几遍。
+   V17 九：每一回开门都留下次数与月份（lastAt/prevAt），
+   隔了几年再见的那一面，卡片上先写"隔了几年"。 */
 function markFirstMet(n){
   if(!n||!G||!G.rel)return;
   var rel=G.rel[n.id];
   if(!rel)return;
-  if(rel.metAt===undefined||rel.metAt===null)rel.metAt=pcMonthIdx();
+  var idx=(typeof pcMonthIdx==="function")?pcMonthIdx():0;
+  if(rel.metAt===undefined||rel.metAt===null){
+    rel.metAt=idx;
+    /* 头一回照面是账上的第一笔：哪天、在哪个单位，都写进去 */
+    if(typeof remember==="function")remember(n,"头一回和你照面。","meet");
+  }
+  rel.prevAt=rel.lastAt;
+  rel.lastAt=idx;
 }
 
 /* ---------- NPC 主动上门：进屋之前先说的那一句 ---------- */
@@ -60828,7 +61038,43 @@ var MEM_EVENT=[
 ];
 var ME_CAP=4;      /* 一共六栏旧事，一个人一辈子挑四栏说，剩下两栏就烂在他自己肚子里 */
 
+/* 重的旧事不必等那六栏话术：账上排最前的那一笔，他自己就愿意提。
+   引的必须是账上原话 —— 没发生过的恩、没结过的怨，这里一个字也冒不出来。
+   一辈子最多提四回（与那六栏共用一个口），提过的划掉；那十三张脸只说自己的话，
+   不走这一条。 */
+var MEM_OPEN={
+  "提携":["那年你递过来的那一步，我到今天还认。","你当年那句话，我照着走了很多年。"],
+  "恩情":["你替我做过的事，我没忘。","那一笔人情，我记着。"],
+  "冲突":["那回的事，我回去想了很久。","有些话当时说得重，事过之后再想，又不是那个味了。"],
+  "积怨":["有些话我说过就过去了。有些话过不去。"],
+  "算计":["那一阵子的事，我心里有数。"],
+  "敲打":["你那天说的那些话，我后来照着办了。"],
+  "相识":["咱们头一回落在一张桌上，是哪一年，我记不清了。"]
+};
+function memRecallLine(n,st,rel,r,commit){
+  if(!n||!n.mem||!n.mem.length)return null;
+  if(typeof personVoiceKey==="function"&&personVoiceKey(n))return null;
+  if(typeof pvGrave==="function"&&pvGrave())return null;
+  rel=rel||{};
+  if((rel.mSaid||0)>=ME_CAP)return null;
+  var seen=rel.mvSeen||[];
+  var cand=memTop(n,8,MEM_MAJOR).filter(function(m){return seen.indexOf(m.text)<0;});
+  if(!cand.length)return null;
+  var m=cand[0];
+  var pool=MEM_OPEN[m.k]||["那件事我还记着。"];
+  var s=pool[Math.floor(r.next()*pool.length)%pool.length];
+  if(commit){
+    if(!rel.mvSeen)rel.mvSeen=[];
+    rel.mvSeen.push(m.text);
+    if(rel.mvSeen.length>8)rel.mvSeen.shift();
+    rel.mSaid=(rel.mSaid||0)+1;
+  }
+  return {s:s,g:"话说到一半，他把话头绕回了那一桩：「"+m.text+"」",trait:null,mem:"v2:"+m.k};
+}
+
 function memEventLine(n,st,rel,r,commit){
+  var mv=memRecallLine(n,st,rel,r,commit);
+  if(mv)return mv;
   if(!n||!n.mem||!n.mem.length)return null;
   if((rel.mSaid||0)>=ME_CAP)return null;
   var used=rel.mSeen||[];
@@ -97440,7 +97686,10 @@ var HX_GD = (function () {
         if (bnpc) {
           bnpc.status = "removed";
           bnpc.note = G.year + "年企业破产";
-          if (bnpc.mem) bnpc.mem.push({ text: "企业倒了，人也散了", year: G.year, month: G.month, cls: "bad" });
+          /* 走统一的那本账（MEM v2 的分量、态度、单位都由 remember 补齐）；
+             早先这里直写一条，字段缺一半，评价与卡片读到的是半条 */
+          if (typeof root.remember === "function") root.remember(bnpc, "企业倒了，人也散了", "bad");
+          else if (bnpc.mem) bnpc.mem.push({ text: "企业倒了，人也散了", year: G.year, month: G.month, cls: "bad" });
           if (root.getRel) {
             var rel = root.getRel(bnpc.id);
             if (fin(rel.known, 0) > 0) {
@@ -103006,7 +103255,7 @@ var HX_GD = (function () {
       var t = String(x.t || x.text || "").trim();
       if (!t || seenT[t]) return;
       seenT[t] = 1;
-      mem.push({ k: String(x.k || x.cls || ""), t: t });
+      mem.push({ k: String(x.k || x.cls || ""), t: t, imp: x.imp, w: x.w, att: x.att });
     }
     ((G && G.story && G.story.mem && G.story.mem[nid(n)]) || []).forEach(pushMem);
     (n.mem || []).forEach(pushMem);
@@ -103016,9 +103265,18 @@ var HX_GD = (function () {
     }
     var pos = 0, neg = 0, lastPos = "", lastNeg = "";
     mem.forEach(function (x) {
-      var k = String(x.k || ""), t = k + " " + String(x.t || "");
-      if (/帮助|支持|提携|护|兑现|承诺|帮|信任|推荐|情/.test(t)) { pos++; if (!lastPos) lastPos = x.t || k; }
-      if (/否定|压|驳|弃|冷|食言|不给|挡|争|反对|批/.test(t)) { neg++; if (!lastNeg) lastNeg = x.t || k; }
+      var k = String(x.k || ""), t = x.t;
+      /* MEM v2 的条目自己带着方向（imp）：他当时怎么想，账上写的就是怎么想的，
+         不再靠关键词去猜；老条目没有这一格，才退回正则。 */
+      var imp = (x.imp === undefined || x.imp === null) ? null : +x.imp;
+      if (imp !== null && !isNaN(imp) && imp !== 0) {
+        if (imp > 0) { pos++; if (!lastPos) lastPos = t; }
+        else { neg++; if (!lastNeg) lastNeg = t; }
+        return;
+      }
+      var tt = k + " " + t;
+      if (/帮助|支持|提携|护|兑现|承诺|帮|信任|推荐|情/.test(tt)) { pos++; if (!lastPos) lastPos = t; }
+      if (/否定|压|驳|弃|冷|食言|不给|挡|争|反对|批/.test(tt)) { neg++; if (!lastNeg) lastNeg = t; }
     });
     var s = [];
     if (mem.length) {
