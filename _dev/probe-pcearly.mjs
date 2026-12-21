@@ -177,12 +177,22 @@ export default async function (page) {
       var ye=el.querySelector("em.bg-ye");
       if(!ye||parseInt(ye.textContent,10)!==want)yearBad.push([ageM?ageM[1]:0,ye?ye.textContent:"-"]);
     });
-    return {hasTl:!!tl,lis:lis.length,hasBorn:hasBorn,ages:ages,ordered:ordered,seq:seq,yearBad:yearBad.slice(0,5),
+    /* 同龄时「考入/毕业/报到」排在校园句之前 */
+    var tieBad=[];
+    lis.forEach(function(el,i){
+      if(!/考入|毕业|报到/.test(el.textContent))return;
+      var m=(el.textContent||"").match(/^(\\d+) 岁/); if(!m)return;
+      for(var j=0;j<i;j++){
+        var m2=(lis[j].textContent||"").match(/^(\\d+) 岁/);
+        if(m2&&+m2[1]===+m[1]&&!/考入|毕业|入职前|报到/.test(lis[j].textContent))tieBad.push([+m[1],txt[j].slice(0,8)]);
+      }
+    });
+    return {hasTl:!!tl,lis:lis.length,hasBorn:hasBorn,ages:ages,ordered:ordered,seq:seq,yearBad:yearBad.slice(0,5),tieBad:tieBad.slice(0,4),
       sample:txt.slice(0,4),
       sw:document.documentElement.scrollWidth,iw:window.innerWidth};
   })()`);
-  ok("UI 身份卡履历表从出生写起：出生一行、多岁行若干、按年龄归并成序、每行带出生年+岁数的公历年，桌面无横向溢出",
-    u.hasTl && u.lis >= 6 && u.hasBorn && u.ages >= 4 && u.ordered && u.yearBad.length === 0 && u.sw <= u.iw + 1, u);
+  ok("UI 身份卡履历表从出生写起：出生一行、多岁行若干、按年龄归并成序、每行带出生年+岁数的公历年、同龄时节点行在前，桌面无横向溢出",
+    u.hasTl && u.lis >= 6 && u.hasBorn && u.ages >= 4 && u.ordered && u.yearBad.length === 0 && u.tieBad.length === 0 && u.sw <= u.iw + 1, u);
 
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(320);
@@ -219,14 +229,24 @@ export default async function (page) {
       var yr=parseInt((y&&y.textContent)||"",10);
       if(!y||!/年$/.test(y.textContent)||!isFinite(yr)||yr<b0)yearBad.push(y?y.textContent:"-");
     });
+    /* 同年里「考入/毕业/报到」排在过日子句之前 */
+    var tieBad=[];
+    lis.forEach(function(el,i){
+      if(!/考入|毕业|报到/.test(el.textContent))return;
+      var my=el.querySelector('.v9-mem-y'), myv=my?my.textContent:"";
+      for(var j=0;j<i;j++){
+        var yj=lis[j].querySelector('.v9-mem-y');
+        if(yj&&yj.textContent===myv&&!/考入|毕业|入职前|报到/.test(lis[j].textContent))tieBad.push([myv,lis[j].textContent.slice(0,10)]);
+      }
+    });
     var r={pre:!!pre,lis:lis.length,born:txt.indexOf("出生在")>=0,years:(txt.match(/\\d{4}年/g)||[]).length,
       kaoru:txt.indexOf("考入")>=0,baodao:txt.indexOf("报到")>=0,
-      yearBad:yearBad.slice(0,4),chapters:document.querySelectorAll('.v9-chapter').length};
+      yearBad:yearBad.slice(0,4),tieBad:tieBad.slice(0,4),chapters:document.querySelectorAll('.v9-chapter').length};
     closeScreen();
     return r;
   })()`);
-  ok("PEARLY 回忆录开篇有「入仕之前」一页：出生行写「出生在」、行头都是公历年、末了接到考入与报到，九章计数不变",
-    w.pre && w.born && w.lis >= 10 && w.years >= 10 && w.kaoru && w.baodao && w.yearBad.length === 0 && w.chapters === 9, w);
+  ok("PEARLY 回忆录开篇有「入仕之前」一页：出生行写「出生在」、行头都是公历年、同年节点行在前、末了接到考入与报到，九章计数不变",
+    w.pre && w.born && w.lis >= 10 && w.years >= 10 && w.kaoru && w.baodao && w.yearBad.length === 0 && w.tieBad.length === 0 && w.chapters === 9, w);
 
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   ok("no console/runtime errors", errs.length === 0, errs.slice(0, 3));

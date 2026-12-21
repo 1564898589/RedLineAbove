@@ -60,6 +60,8 @@ export default async function (page) {
   const c = await page.eval(`(function(){
     var P=HX.npcLife, list=G.world.npcs.filter(function(n){return n&&!n.biz;}).slice(0,240);
     var bad=[],n=0,total=0,minN=99;
+    var cp=P._childPools(), bands=cp.bands, cpool=cp.pool;
+    function poolOf(y){for(var i=0;i<bands.length;i++)if(y<=bands[i].to)return cpool[bands[i].k];return cpool[bands[bands.length-1].k];}
     list.forEach(function(x){
       var bio=P.bioOf(x,G), rows=P.childRows(x,G);
       if(!bio||!bio.b)return;
@@ -73,6 +75,13 @@ export default async function (page) {
         else if(r.k==="求学"){
           var sm=bio.sch.filter(function(s){return s.y0<=r.y&&r.y<=s.y1;})[0];
           if(!sm)bad.push([x.id,"not-in-school",r.y]);
+          else{
+            var age=r.y-bio.b, ga=bio.grad-bio.b;
+            var st=age<=15?"s":(age<=17||ga<=19?"h":"d");
+            var bd=poolOf(r.y);
+            if(!bd)bad.push([x.id,"band",r.y]);
+            else if((bd[st]||[]).indexOf(r.t)<0)bad.push([x.id,"pool",age,st]);
+          }
         } else bad.push([x.id,"kind",r.k]);
         if(!r.t||r.t.length<8)bad.push([x.id,"txt"]);
       });

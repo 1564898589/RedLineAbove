@@ -18,18 +18,19 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.13。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.92.14。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.13「学段分池」（求学句按初中/高中·中专/大学分池，年纪和句子对得上）
+## 当前批次：0.92.14「句子不抢年纪」（早年句去掉时点锚词；同龄时节点行排在校园句之前）
 
-- `story/npc_life.js`：`CHILD_EV` 每带新增 `h`（高中·中专）与 `d`（大学及以上）两池各 6 句，全池 6 带 × 5 类 = 180 句零重复；`childStage(age, gradAge)` 定段（≤15 `s`、16–17 或学制 ≤19 岁 `h`、其余 `d`），`childPatches` 认 c/u/s/h/d 五类，`childRows` 同学段取句。
-- `pcYearRows()`：12–15 取 `s`、16–17（中专 16–18）取 `h`、18 到毕业前取 `d`；中专不出「读高中」锚点，十三岁中学行照旧。
-- 探针：`probe-pcearly` 11/11（新增学段池断言与中专局分池检查）、`probe-npchild` 10/10（池子扩到五类、年代词分带含新池）；回归 `probe-npclife`、`probe-v9loop` 8/8、`probe-v9reading` 8/8、`probe-uiflow`、`audit-v9copy` ALL OK；语法 63 块 0 错。
+- `story/npc_life.js`：求学池里升学/毕业/分配/招聘/报到这类时点句改写成年级中性的句子（`s` 池 4 句、`h`/`d` 池 12 句、`c` 池 1 句），不再出现「十二岁中考」「大一跑招聘会」。
+- `bgSummaryHtml` 与 `preludeHtml`：归并时节点行（考入/毕业/入职前/报到）与校园句同龄时节点行在前（`tl.concat(pre)` 稳定排序）。
+- 探针：`probe-pcearly` 11/11（身份卡与回忆录各加「同龄/同年节点行在前」断言）；`probe-npchild` 10/10（NPC 求学行新增学段池归属断言）；回归 `probe-npclife`、`probe-v9loop` 8/8、`probe-v9reading` 8/8、`probe-uiflow`、`audit-v9copy` ALL OK；语法 63 块 0 错。
 
 ## 前几批
 
+- 0.92.13「学段分池」求学句按初中/高中·中专/大学分池，全池 180 句零重复（`probe-pcearly` 11/11、`probe-npchild` 10/10）。
 - 0.92.12「读到报到」回忆录序接上考入/毕业/报到并按年龄归并，一页读到入仕那天（`probe-pcearly` 10/10）。
 - 0.92.11「按年记」回忆录序换成纪事体（年份行头、出生行「出生在＋地名」），身份卡栏目改「出身与早年」（`probe-pcearly` 10/10 等全绿）。
 
