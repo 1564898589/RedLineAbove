@@ -43070,6 +43070,12 @@ function personMetOk(n){
   if(n.close)return true;
   if(typeof knownOf==="function"&&knownOf(n.id)>0)return true;
   if(n.mem&&n.mem.length)return true;
+  /* v9 的退休、送别等事只记在年度账（story.mem）上，那也是打过照面的往来：
+     评语按两本账并着算，这道门也得并着认，否则同一本账两种说法。 */
+  try{
+    var sm=(G&&G.story&&G.story.mem&&G.story.mem[n.id])||null;
+    if(sm&&sm.length)return true;
+  }catch(e){}
   try{ if(typeof debtMemos==="function"&&debtMemos(n).length)return true; }catch(e){}
   if(G&&G.world&&G.world.bonds){
     for(var i=0;i<G.world.bonds.length;i++){
@@ -47005,11 +47011,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.84.0";
-var GAME_BUILD="2026-12-21.13";
+var GAME_VERSION="0.85.0";
+var GAME_BUILD="2026-12-21.14";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.85.0",date:"2026-12-21",name:"二十年对账",
+   lead:"把人物记的事、旁人的关系与档案上的履历放进二十年里对了一遍：谁见过、谁记得、引的是不是原话、人走之后卡上还摆不摆动作——对不上的地方都在这一版补齐。",
+   groups:[
+    {kind:"fix",items:[
+      "退休送别、讣告这类记在年度账上的往来，人物卡与评语现在按同一本账说话：不会再出现评语说他记得你、卡片却当他素不相识。",
+      "已故的人档案上不再摆「私下走动」这类动作钮，只留一句说明；就是照旧点下去也扣不动你的精力。",
+      "早就有过往来的旧人，头一回点开档案不再多补一笔「头一回和你照面」。"
+    ]}
+   ]},
   {v:"0.84.0",date:"2026-12-21",name:"各有各的路",
    lead:"他们不全是围着你升迁的人：有人想在业务上做出名堂，有人只想把日子过稳；这些年他们自己走过的坎、遇上的人，也都一笔一笔记下。",
    groups:[
@@ -59927,8 +59942,11 @@ function markFirstMet(n){
   var idx=(typeof pcMonthIdx==="function")?pcMonthIdx():0;
   if(rel.metAt===undefined||rel.metAt===null){
     rel.metAt=idx;
-    /* 头一回照面是账上的第一笔：哪天、在哪个单位，都写进去 */
-    if(typeof remember==="function")remember(n,"头一回和你照面。","meet");
+    /* 头一回照面是账上的第一笔：哪天、在哪个单位，都写进去。
+       年度账上早有往来的（退休送别、讣告一类），那本来就是照过面，不另补一笔"头一回"。 */
+    var hadAcct=false;
+    try{ hadAcct=!!((G.story&&G.story.mem&&G.story.mem[n.id]||[]).length||(n.mem||[]).length); }catch(e){}
+    if(!hadAcct&&typeof remember==="function")remember(n,"头一回和你照面。","meet");
   }
   rel.prevAt=rel.lastAt;
   rel.lastAt=idx;
@@ -84208,6 +84226,11 @@ function letterDocStep(delta){
     /* 够不着的人不再给动作（0.34.0）。原先这道闸只在点击时拦（interact 里 toast），
        卡上却把全套动作、连成功率都摆着 —— 一个科员对着总书记的「私下走动」写
        成的把握，这不是留白，是把制度写漏了。现在卡上只写渠道与差在哪。 */
+    /* 人已经不在了：卡上不再摆动作，只留一句说明（interact 里另有一道闸） */
+    if (n.alive === false) {
+      return '<div class="pgrp"><div class="pgrp-t">接触</div>'
+        + '<div class="stat-help">' + esc(n.name || "他") + '已经故去，档案还留在册上，往后有事不必再找他办了。</div></div>';
+    }
     var reach = (typeof window.reachOf === "function") ? window.reachOf(n) : 0;
     if (reach >= 2) {
       return '<div class="pgrp"><div class="pgrp-t">接触</div>'
