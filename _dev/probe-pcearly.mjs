@@ -55,6 +55,25 @@ export default async function (page) {
   })()`);
   ok("PEARLY 幼年句与事件年份的年代带对得上，农村背景取乡野池", b.badN === 0, b);
 
+  /* B2. 上学那些年：十二岁到毕业前逐年一句取自求学池，十三/十六岁两行锚点，毕业年后不再有上学行 */
+  const b2 = await page.eval(`(function(){
+    var rows=pcYearRows(), b0=absYear()-fin(G.age,30);
+    var grad=(G.bg&&G.bg.gradAge)||22, cp=HX.npcLife._childPools(), bad=[], pool=0;
+    var anchors={"在县里读中学，功课紧了起来":13,"读高中，一个月才回一趟家":16};
+    var sch=rows.filter(function(r){return r.y>=12&&r.y<=grad-1;});
+    sch.forEach(function(r){
+      if(anchors[r.t]!==undefined){if(anchors[r.t]!==r.y)bad.push(["anchor",r.y]);return;}
+      pool++;
+      var y=b0+r.y, band=null;
+      cp.bands.forEach(function(x){if(y>=x.from&&y<=x.to)band=x;});
+      if(!band||(cp.pool[band.k].s||[]).indexOf(r.t)<0)bad.push(["spool",r.y]);
+    });
+    var beyond=rows.filter(function(r){return r.y>=grad;}).length;
+    return {grad:grad,n:sch.length,pool:pool,beyond:beyond,bad:bad.slice(0,6),badN:bad.length};
+  })()`);
+  ok("PEARLY 上学那些年：十二岁到毕业前逐年一句取自求学池、十三/十六岁两行锚点、毕业年后不再出上学行",
+    b2.badN === 0 && b2.n >= 6 && b2.beyond === 0, b2);
+
   /* C. 复现：同一局两次取句相同；换种子换一套；县城长大取城镇池，与农村背景措辞不同 */
   const c = await page.eval(`(function(){
     var r1=JSON.stringify(pcYearRows()), r2=JSON.stringify(pcYearRows());

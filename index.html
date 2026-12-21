@@ -6507,9 +6507,20 @@ function pcYearRows(){
     }
   }catch(e){}
   var ed=bgItem("edu",G.bg.edu)||{};
-  out.push({y:13,t:"在县里读中学，功课紧了起来"});
-  /* 中专的人考入那一年履历本上已有，不在这儿重复记一遍 */
-  if(ed.k!=="zhongzhuan")out.push({y:16,t:"读高中，一个月才回一趟家"});
+  /* 上学那些年：十二岁到毕业前逐年一句（求学池），十三岁读中学、十六岁读高中两行固定保留；
+     中专的人考入那一年履历本上已有，高中那行不重复记 */
+  var sid="pc|"+(G.seed||1)+"|"+(G.home||""), school={};
+  var grad=ed.gradAge||22;
+  try{
+    if(window.HX&&HX.npcLife&&HX.npcLife.childPatches){
+      HX.npcLife.childPatches(sid,b,12,grad-1,70,"s").forEach(function(x){school[x.age]=x.t;});
+    }
+  }catch(e){}
+  school[13]="在县里读中学，功课紧了起来";
+  if(ed.k!=="zhongzhuan")school[16]="读高中，一个月才回一趟家";
+  Object.keys(school).map(Number).sort(function(x,y){return x-y;}).forEach(function(a){
+    out.push({y:a,t:school[a]});
+  });
   return out;
 }
 function bgResolve(p,originKey,originObj){
@@ -47195,11 +47206,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.6";
-var GAME_BUILD="2026-12-22.09";
+var GAME_VERSION="0.92.7";
+var GAME_BUILD="2026-12-22.10";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.7",date:"2026-12-22",
+   lead:"上学那些年也不再是一段空白：从十二岁到毕业，你的档案里一年一句，和小时候那几页接上了。",
+   groups:[
+    {kind:"new",items:[
+      "干部身份卡的早年履历一路写到毕业：十二岁到毕业前逐年一句，十三岁读中学、十六岁读高中两行照旧压阵。"
+    ]},
+    {kind:"tune",items:[
+      "上学的句子同样按年代挑：住校、晚自习、赶考这些事，哪个年代说哪个年代的话。"
+    ]}
+   ]},
   {v:"0.92.6",date:"2026-12-22",
    lead:"你自己的档案也从小时候写起了：出生在哪、几岁上的学、哪年家里分了地，翻干部身份卡就能看见。",
    groups:[
@@ -103461,7 +103482,7 @@ var HX_GD = (function () {
     }
   };
   function childPatches(id, b, age0, age1, fill, kind) {
-    var rows = [], used = {}, kk = (kind === "u") ? "u" : "c";
+    var rows = [], used = {}, kk = (kind === "u" || kind === "s") ? kind : "c";
     fill = (typeof fill === "number") ? fill : 45;
     for (var a = age0; a <= age1; a++) {
       var y = b + a, hv = h32(String(id) + "|cy" + y);
