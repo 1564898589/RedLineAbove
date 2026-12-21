@@ -155,6 +155,23 @@ export default async function (page) {
     {menu: m390, result: r390});
   await page.send("Emulation.clearDeviceMetricsOverride");
 
+  /* 8) 档案卡「他这会儿的话」：一人一月一句，重开卡片不换口，{ADDR} 已换成称呼 */
+  await page.eval("(function(){G.screen=null;G.queue=[];G.personView=G.world.npcs.filter(function(x){return x.alive!==false&&x.status!=='dead';})[0].id;openPerson(G.personView);if(G.queue)G.queue.length=0;render();return true;})()");
+  await page.waitFor("document.querySelector('.person-modal')");
+  await sleep(250);
+  const vq = await page.eval(`(function(){
+    try{
+      function grab(){var el=document.querySelector(".person-modal .ph-voice-q");return el?(el.textContent||"").replace(/^“|”$/g,""):"";}
+      var q1=grab(), k=document.querySelector(".person-modal .ph-voice-k");
+      G.screen=null;G.queue=[];openPerson(G.personView);if(G.queue)G.queue.length=0;render();
+      var q2=grab();
+      return {hasVoice:!!document.querySelector(".person-modal .ph-voice"),k:k?(k.textContent||""):"",
+        q1:q1,q2:q2,same:q1===q2,raw:q1.indexOf("{")>=0};
+    }catch(e){return {err:e.message};}
+  })()`);
+  chk("QUOTE 档案卡带「他这会儿的话」，同一月两次渲染同一句，占位已替换",
+    !!vq && !vq.err && vq.hasVoice && vq.k === "他这会儿的话" && vq.q1.length >= 8 && vq.same && !vq.raw, vq);
+
   chk("ERRORS 全程无脚本异常", page.errors.length === 0, { pageErrors: page.errors.slice(0, 3) });
-  console.log("SUMMARY: " + (8 - bad) + "/8 passed");
+  console.log("SUMMARY: " + (9 - bad) + "/9 passed");
 }

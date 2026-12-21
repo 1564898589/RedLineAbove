@@ -957,6 +957,16 @@ V9 事件弹窗正文是单个 `.scene-text` 块，靠 `white-space:pre-line` �
 - 26 条并读句重写为组合专用（工薪/农家/教师/经商 × 七项），不再拿一句套所有家底；出身牌文案去掉写死的「大学生／33 岁」假设，改为年轻干部、起步偏晚、学校毕业后等可兼容表述。
 - 新增 0.76.0 更新公告（导语 1 句 + 修复 3 条 + 调整 1 条）；`probe-identities` 扩为含 3b 逻辑九条，`probe-v9text` 两条来路断言改为灰格逐条说明。
 
+## 0.77.0 人物开口（全人物月度口风 · 台词池重写）
+
+- `LINES` 整池重写：七语域（grassroots/county/bureau/leader/business/family/oldfriend）× 六场景（greet/report/refuse/agree/aftermath/comfort）各 6 句，共 252 句，全部 `{ADDR}，` 起首，句句落到具体事务（台账、防汛值班、低保评议、回款、催表、签批），池内零重复（`HX.voice.selfTest()` 报 `{profiles:7,lines:252,dupInPool:0,scenes:42}`）。旧池 168 句作废。
+- 新增 `HX.voice.quote(n, scene)`：按 `hash32(id|q|scene|ym())` 定种取句后 `fill` 换称呼，返回 `{ADDR}` 已替换的整句；同一人同一月重开档案卡逐字相同，不写 `n.vsaid`、不动 `G.seed`。此前 `say` 需要世界随机流且会写台账，不适合卡片反复打开。
+- 档案卡接线在真正生效的 `HX_CARDS.dossierHtml`（`person-modal dz`）：`personFirstSayHtml` 之后加 `.ph-voice` 三件（`.ph-voice-k` 「他这会儿的话」+ `.ph-voice-q` 引号句），并补 `.person-modal.dz` 下衬线字号，使全部 NPC 都有当月一句，不再只有 13 张有名脸的 `PERSON_SAY`。旧 `personMenuHtml` 同步加（保留但已被接管）。
+- `profile()` 语域修正：乡镇正职（title 含书记/乡长/镇长、level 0、side≥1）原被判 `grassroots`，书记会说「我把低保评议的表填完」这类科员话；现在提回 `leader`。实测镇党委书记商沁雪：「小娄，先别汇报。我问你，你自己怎么看。」
+- 十张报到牌 `ORIGIN_NODES[].line` 改写为报到当天实景，去格言腔：办公室钥匙跟扫帚一起交（乡镇）、名册后括「选调」（选调生）、镇长比你小五岁叫你老师（退伍）、局长圈出「原则上」（县府办）、带认门的人说谁跟谁近（故旧）、第一摞是检测报告和验收单（技术）、父亲洗工作服（工薪）、母亲送到村口（农家）、父亲在校门口站一会儿（教师）、父亲捎话公家钱一分不沾（经商）。
+- 验收：`probe-voice` 11/11（252 句、dup 0、七语域）、`probe-voiceui` 9/9（新增 QUOTE：`.ph-voice` 在、月份内两次渲染同句、无 `{` 残留）、`probe-v9text` ALL OK、`probe-v9dossier` 6/6、语法 58 块 0 错；`_dev/shots/v077-person-voice.png` 两栏并存目检。
+- 仍部分：会议/文书/首见等其它生成器各有独立池，未统一走 `quote`；V16 I.2/I.4、V13 76 的「全人物全场合」仍按部分登记。
+
 ## 待办（指令② 余项）
 
 - 正式文书往来闭环：通报 0.46.0、请示与批复 0.47.0、函与复函 0.48.0 均已落地；四类故事方向 0.49.0、十二项 QA 闸门与资产索引 0.50.0、事件正文排版 0.51.0、薄卡加厚五轮 0.52.0–0.56.0、多国文风 0.57.0、主事件库弹窗书页化 0.58.0、回忆录与人物档案正文阅读化 0.59.0、文本-玩法闭环 0.60.0 全部落地并收口。
