@@ -47136,11 +47136,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.91.0";
-var GAME_BUILD="2026-12-22.01";
+var GAME_VERSION="0.91.1";
+var GAME_BUILD="2026-12-22.02";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.91.1",date:"2026-12-22",
+   lead:"人物详档里那本履历重新誊了一遍：每一段干什么、管哪一摊，各写各的，不再一句话从头抄到尾。",
+   groups:[
+    {kind:"fix",items:[
+      "履历里每段任职的职责句按那一段的职务和口子来写：镇上的、县直机关的、分管哪个口的，说法各不相同；同一个人前后几段也不重样。",
+      "同在一个单位，单位名只写头一回；求学那段不再写「任至某年」，「据现职推定」也收成履历末尾的一行说明。"
+    ]}
+   ]},
   {v:"0.91.0",date:"2026-12-22",name:"四把尺子",
    lead:"开局多一步：这局用哪把尺子量，先自己定。尺子紧一分，升迁的坎、同侪的手快、外头的风浪就跟着紧一分；想安静看故事，把尺子松一松就是。",
    groups:[
@@ -102526,7 +102534,7 @@ var HX_GD = (function () {
     '.v9-sb-stamp{display:inline-block;font-size:11px;letter-spacing:3px;padding:2px 8px;border:1px solid var(--seal,#B03A2E);color:var(--seal,#B03A2E);font-family:"Songti SC",serif}',
     '.v9-scene-funeral{border-left:4px solid #2b2b2b;background:linear-gradient(90deg,#F2EEE4,#FCFAF3)}.v9-sb-ribbon{position:absolute;right:-28px;top:10px;transform:rotate(32deg);background:#2b2b2b;color:#F6F1E4;font-size:10px;letter-spacing:2px;padding:2px 28px}',
     '.v9-scene-reunion{border-left:4px solid var(--seal,#B03A2E)}',
-    '.v9-life-list{list-style:none;margin:4px 0 0;padding:0;border-left:2px solid var(--line,#DED6C2)}.v9-life-list li{padding:4px 0 4px 12px;font-size:12.5px;line-height:1.7;color:#453f34;position:relative}.v9-life-list li:before{content:"";position:absolute;left:-4px;top:10px;width:6px;height:6px;border-radius:50%;background:#B03A2E}.v9-life-list em{font-style:normal;color:#8a7f6c;margin-right:5px}.v9-life-code{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:#EFE8D8;color:#6b5f4a;font-size:11px;margin-right:6px}.v9-life-meta{margin-top:2px;font-size:11.5px;line-height:1.6;color:#8b8171}.v9-life-code.k-dead{background:#2b2b2b;color:#F6F1E4}.v9-life-code.k-retire{background:#B03A2E;color:#fff}',
+    '.v9-life-list{list-style:none;margin:4px 0 0;padding:0;border-left:2px solid var(--line,#DED6C2)}.v9-life-list li{padding:4px 0 4px 12px;font-size:12.5px;line-height:1.7;color:#453f34;position:relative}.v9-life-list li:before{content:"";position:absolute;left:-4px;top:10px;width:6px;height:6px;border-radius:50%;background:#B03A2E}.v9-life-list em{font-style:normal;color:#8a7f6c;margin-right:5px}.v9-life-code{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:#EFE8D8;color:#6b5f4a;font-size:11px;margin-right:6px}.v9-life-meta{margin-top:2px;font-size:11.5px;line-height:1.6;color:#8b8171}.v9-life-note{margin-top:6px;font-size:11px;line-height:1.6;color:#8b8171}.v9-life-code.k-dead{background:#2b2b2b;color:#F6F1E4}.v9-life-code.k-retire{background:#B03A2E;color:#fff}',
     '.v9-chapter{margin:22px 0 16px}.v9-ch-head{margin-bottom:8px}.v9-ch-num{font-size:11px;color:var(--seal,#B03A2E);letter-spacing:1px}',
     '.v9-ch-photo{height:96px;border-radius:8px;overflow:hidden;margin:6px 0 2px;background:#E7E2D6}.v9-ch-photo .hxa-img{width:100%;height:100%;object-fit:cover;display:block}',
     '.v9-ch-head h3{font-family:"Songti SC",serif;font-size:19px;margin:2px 0;letter-spacing:2px}.v9-ch-head p{font-size:12px;color:#8a7f6c;margin:0}',
@@ -103129,20 +103137,101 @@ var HX_GD = (function () {
   }
   function approxTitleLevel(t) {
     t = String(t || "");
-    if (/国务委员|政治局|部长|省长|省委书记|副省长|省委常委/.test(t)) return 4;
+    if (/中央办公厅|中央部委|国务院办公厅|国务委员|政治局|总书记|总理|委员长|副总理/.test(t)) return 5;
+    if (/部长|省长|省委书记|副省长|省委常委/.test(t)) return 4;
     if (/市长|市委书记|副市长|厅长|省政府|省委/.test(t)) return 3;
     if (/县长|县委书记|副县长|区长|区委书记|市局/.test(t)) return 2;
     if (/镇长|镇党委书记|乡长|乡党委书记|科员|科长|局长|主任|镇长/.test(t)) return 1;
     return 0;
   }
   var LIFE_DUTY = [
-    "跑村入户、盯台账，乡镇的日常事务都从这里过手",
-    "分管一摊具体工作，报表、会议、现场三头跑",
-    "牵头一个片区或一条线，精力主要在协调与落实",
-    "统筹一方全局，抓班子、抓考核、抓重点项目",
-    "管一条线上的政策口径，重大事项要上会",
-    "在更高一层议事，重要人事与大政方针上表态"
+    ["跑村入户、盯台账，乡镇的日常事务都从这里过手",
+     "包片驻村，催表、核数、调解纠纷，一天跑几头",
+     "守窗口接访，低保评议、合作医疗一桩接一桩",
+     "跟着老同志下队，材料与现场两头学",
+     "跟着分管领导跑点，材料、协调、跟办一肩挑",
+     "管一摊杂事，上面要的数、底下要的说法都得对上"],
+    ["带一个小摊子，指标要完成，人也得稳住",
+     "管一摊具体业务，报表、会议、现场三头跑",
+     "上面千条线，落到这一层全靠排期",
+     "手里的台账，检查的要看，自己也得看",
+     "守着一摊日常业务，来文来电当天办结",
+     "带两三个新人，活还是那些活，责任多了一层"],
+    ["分管几个口，每天听汇报，拍板的字由你签",
+     "一个县的盘子压在肩上，财税、民生、稳定三头顾",
+     "抓一摊县域工作，重点项目和信访积案都要盯",
+     "隔三岔五下乡镇调研，回来就是一张问题清单",
+     "协调各路关系，项目、资金、人事都要过一遍手",
+     "分管的摊子出了岔子，头一个被叫去开会"],
+    ["管一条线的政策口径，重大事项要上会",
+     "一个厅局的家底都在手上，人事、预算、项目三本账",
+     "抓一条业务线，调研和督导排满日程",
+     "跑部委对接，回来又是一摊自己的盘子",
+     "一条线的年度盘子定下来，剩下的就是往下压进度",
+     "上会汇报、下去督导，一年大半时间在路上"],
+    ["统筹一方全局，抓班子、抓考核、抓重点项目",
+     "在更高一层议事，重要人事与大政方针上表态",
+     "一边跑部委对接，一边顾着家里的摊子",
+     "一省的盘子，财税、项目、稳定几头并进",
+     "到点开会、按线部署，重大事项签字担责",
+     "下基层的日子多，回办公室批文件的日子少"],
+    ["在中枢议事，一纸批示下去，几省几部都得动",
+     "分管全国一条线，会议、调研、出访排得很满",
+     "国之大计摆在案头，一份文件要过多少道手",
+     "出访、会见排得密，日程以刻钟计",
+     "分管的一摊牵动全局，表态之前先掂量",
+     "开大会的前夜，办公室的灯常亮到很晚"]
   ];
+  /* 起步那几级分两种口子：乡镇/街道下来的和在机关里的，干的活不一样 */
+  var LIFE_DUTY_OFF = [
+    "刚上手，学着看文件、记会议、跟着跑腿",
+    "杂事一件件上手，材料、报表、协调都得会一点",
+    "在办公室里打下手，谁手头忙就搭把手"
+  ];
+  /* 职务里带着的口子：同一级换来换去，管的事不一样，职责句就不能一成不变 */
+  var LIFE_DIR = [
+    [/组织/, "分管组织口"],
+    [/宣传/, "分管宣传口"],
+    [/纪检|纪委/, "分管纪检"],
+    [/政法|综治|公安/, "分管政法综治"],
+    [/统战/, "分管统战"],
+    [/财政|审计/, "分管财政审计"],
+    [/农业|林业|水利/, "分管农业农村"],
+    [/发改|项目|招商/, "分管项目招商"],
+    [/教育|学校/, "分管教育"],
+    [/卫生|医院/, "分管卫生"],
+    [/办公室/, "分管办公室"],
+    [/书记/, "主抓党务与班子"],
+    [/镇长|乡长|县长|市长|区长/, "主持政府日常"]
+  ];
+  function dutyFor(title, lv, h, avoid, unit) {
+    var pool = LIFE_DUTY[clampInt(lv, 0, LIFE_DUTY.length - 1)] || LIFE_DUTY[0];
+    if (lv === 0 && !/乡|镇|街道/.test(String(unit || ""))) pool = LIFE_DUTY_OFF;
+    var t = String(title || ""), dir = "";
+    for (var i = 0; i < LIFE_DIR.length; i++) {
+      if (LIFE_DIR[i][0].test(t)) { dir = LIFE_DIR[i][1]; break; }
+    }
+    var prevs = (avoid ? [].concat(avoid) : []).map(function (s) { return String(s || "").split("；")[0]; });
+    var pick = function (off) {
+      return pool[Math.abs(h + off) % pool.length] || pool[0];
+    };
+    var base = pick(0), k, c;
+    if (prevs.indexOf(base) >= 0) {
+      for (k = 1; k < pool.length; k++) {
+        c = pick(k);
+        if (prevs.indexOf(c) < 0) { base = c; break; }
+      }
+      /* 同一级的说法用完了：至少别和紧挨着的上一段撞句 */
+      if (prevs.indexOf(base) >= 0) {
+        var hist = prevs[prevs.length - 1];
+        for (k = 1; k < pool.length; k++) {
+          c = pick(k);
+          if (c !== hist) { base = c; break; }
+        }
+      }
+    }
+    return dir ? (base + "；" + dir) : base;
+  }
   var LIFE_RESULT = [
     "当年考核称职",
     "任内没出大的纰漏",
@@ -103151,11 +103240,13 @@ var HX_GD = (function () {
     "留下一两件能拿出来说的实事",
     "交接时账目清楚、人也没散"
   ];
-  function mkDetail(n, code, y, title, src, prevTitle) {
+  function mkDetail(n, code, y, title, src, prevTitle, avoidDuty) {
     var id = String((n && (n.id || n.name)) || "npc");
     var t = String(title || "");
     var h = h32(id + "|ld|" + y + "|" + code + "|" + t);
-    var lv = (n && n.level != null) ? n.level : approxTitleLevel(t);
+    /* 职责句按「这一段担任什么职务」的层级来写：早年科员不能写成中枢口吻 */
+    var lv = code === "work" ? 0 : approxTitleLevel(t);
+    if (lv === 0 && code === "post" && n && n.level != null) lv = clampInt(n.level, 0, LIFE_DUTY.length - 1);
     var nature = "";
     if (code === "work") nature = "任";
     else if (code === "post") {
@@ -103166,13 +103257,14 @@ var HX_GD = (function () {
         nature = d > 0 ? "晋" : (d < 0 ? "降" : "转");
       }
     }
-    var duty = LIFE_DUTY[clampInt(lv, 0, LIFE_DUTY.length - 1)] || LIFE_DUTY[0];
+    var unit = (n && (n.jur || n.place)) || "";
+    var duty = dutyFor(t, lv, h, avoidDuty, unit);
     var result = LIFE_RESULT[h % LIFE_RESULT.length];
     var reason = { 任: "到任", 晋: "按序提任", 转: "轮岗交流", 降: "改任", 兼: "兼任", 挂: "挂职" }[nature] || "";
     if (code === "school") { duty = "在校读书，学的这一门留在档案里"; result = "按期毕业"; reason = "毕业分配"; }
     return {
       y0: y, y1: y, m0: 1 + (h % 12),
-      unit: (n && (n.jur || n.place)) || "", dept: deptOf(n), place: (n && n.place) || "",
+      unit: unit, dept: deptOf(n), place: (n && n.place) || "",
       provK: placeKOf(n), title: t, level: lv, nature: nature,
       duty: duty, result: result, reason: reason, src: src || "fact"
     };
@@ -103181,13 +103273,15 @@ var HX_GD = (function () {
   /* 履历细节不落存档：整份细节都能由四元组（年/码/文/真实标记）与本人字段推出来，
      存档里只留一个位当标记，读的时候现算，免得每人十段把档撑大三成。 */
   var POINT = { sick: 1, probe: 1, retire: 1, dead: 1, gone: 1 };
+  var _dMemo = (typeof WeakMap === "function") ? new WeakMap() : null;
   function detailOf(n, row) {
     if (!row) return null;
     if (row[4] && typeof row[4] === "object") return row[4];
+    if (_dMemo && _dMemo.has(row)) return _dMemo.get(row);
     var real = row[4] === 1;
     var src = real ? "fact" : "derived";
     var title = String(row[2] || "");
-    var arr = (n && n.life && n.life.s) || [], prev = "", nxt = null;
+    var arr = (n && n.life && n.life.s) || [], prev = "", prevRow = null, nxt = null;
     for (var i = 0; i < arr.length; i++) {
       if (arr[i] === row) {
         for (var k = i + 1; k < arr.length; k++) {
@@ -103195,11 +103289,22 @@ var HX_GD = (function () {
         }
         break;
       }
-      if (arr[i][1] === "post" || arr[i][1] === "work") prev = arr[i][2];
+      if (arr[i][1] === "post" || arr[i][1] === "work") { prev = arr[i][2]; prevRow = arr[i]; }
     }
-    var d = mkDetail(n, row[1], row[0], title, src, prev);
+    /* 同一个人前后各段的职责句都不重样，读下来才不像一句复制了九遍 */
+    var avoid = [];
+    for (var j = 0; j < arr.length; j++) {
+      var rj = arr[j];
+      if (rj === row) break;
+      if (rj[1] === "post" || rj[1] === "work") {
+        var pj = detailOf(n, rj);
+        if (pj && pj.duty && avoid.indexOf(pj.duty) < 0) avoid.push(pj.duty);
+      }
+    }
+    var d = mkDetail(n, row[1], row[0], title, src, prev, avoid);
     if (nxt) d.y1 = nxt[0] - 1;
     if (d.y1 < d.y0) d.y1 = d.y0;
+    if (_dMemo) _dMemo.set(row, d);
     return d;
   }
 
@@ -103218,6 +103323,7 @@ var HX_GD = (function () {
     if (extra === 1 || (extra && typeof extra === "object" && extra.src === "fact")) row[4] = 1;
     arr.push(row);
     arr.sort(function (a, b) { return a[0] - b[0]; });
+    if (_dMemo) for (var mi = 0; mi < arr.length; mi++) _dMemo.delete(arr[mi]);
     /* 只砍最近的旧动态节点，出生那一条（最新的起点）永远保留 */
     if (arr.length > CAP) {
       for (var k = 1; k < arr.length && arr.length > CAP; ) {
@@ -103392,7 +103498,9 @@ var HX_GD = (function () {
 
   function stages(n, G) {
     ensure(n, G);
-    return (n.life.s || []).slice().sort(function (a, b) { return a[0] - b[0]; });
+    var arr = (n.life.s || []).slice().sort(function (a, b) { return a[0] - b[0]; });
+    if (_dMemo) for (var i = 0; i < arr.length; i++) _dMemo.delete(arr[i]);
+    return arr;
   }
 
   function deadYear(n) {
@@ -103416,20 +103524,31 @@ var HX_GD = (function () {
       ensure(n, G);
       var arr = stages(n, G).slice(-16);
       if (!arr.length) return "";
-      return '<div class="v9-pm-sec v9-life"><h4>一生履历</h4>'
-        + '<p class="v9-pm-bg">' + esc(summary(n, G)) + '</p>'
-        + '<ul class="v9-life-list">' + arr.map(function (st) {
-          var d = (st[1] === "post" || st[1] === "work" || st[1] === "school") ? detailOf(n, st) : null, meta = "";
-          if (d) {
-            var seg = [];
-            if (d.unit) seg.push(d.unit);
+      var lastUnit = "", anyDerived = false;
+      var lis = arr.map(function (st) {
+        var d = (st[1] === "post" || st[1] === "work" || st[1] === "school") ? detailOf(n, st) : null, meta = "";
+        if (d) {
+          var seg = [];
+          if (st[1] === "school") {
+            if (d.duty) seg.push(d.duty);
+            if (d.y1 != null && d.y1 > d.y0) seg.push("至" + d.y1 + "年");
+          } else {
+            /* 同一单位连着几段不再逐行重复写一遍，换了地方才重新落名 */
+            if (d.unit && d.unit !== lastUnit) seg.push(d.unit);
+            if (d.unit) lastUnit = d.unit;
             if (d.duty) seg.push(d.duty);
             if (d.y1 != null && d.y1 > d.y0) seg.push("任至" + d.y1 + "年");
-            if (d.src === "derived") seg.push("据现职推定");
-            if (seg.length) meta = '<div class="v9-life-meta">' + esc(seg.join(" · ")) + '</div>';
           }
-          return '<li><em>' + esc(st[0] + "年") + '</em><span class="v9-life-code k-' + st[1] + '">' + esc(CODE[st[1]] || "历") + '</span>' + esc(stageText(n, st).replace(/^\d+年，/, "")) + meta + '</li>';
-        }).join("") + '</ul></div>';
+          if (d.src === "derived") anyDerived = true;
+          if (seg.length) meta = '<div class="v9-life-meta">' + esc(seg.join(" · ")) + '</div>';
+        }
+        return '<li><em>' + esc(st[0] + "年") + '</em><span class="v9-life-code k-' + st[1] + '">' + esc(CODE[st[1]] || "历") + '</span>' + esc(stageText(n, st).replace(/^\d+年，/, "")) + meta + '</li>';
+      }).join("");
+      return '<div class="v9-pm-sec v9-life"><h4>一生履历</h4>'
+        + '<p class="v9-pm-bg">' + esc(summary(n, G)) + '</p>'
+        + '<ul class="v9-life-list">' + lis + '</ul>'
+        + (anyDerived ? '<div class="v9-life-note">据现职推定：未在档上逐段留痕的任职，单位、职责与起止年份按现职与年份推算。</div>' : '')
+        + '</div>';
     } catch (e) { return ""; }
   }
 
