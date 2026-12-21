@@ -46489,6 +46489,8 @@ function migrateSaveData(){
   /* 家口这一层是后补的：老档里子女只有名字和岁数，当场按出生年补齐门第天资，
      不替谁改岁数，也不动长局那条老骰子。 */
   if(typeof HX!=="undefined"&&HX.dossier&&HX.dossier.migrate)try{HX.dossier.migrate(G);}catch(e){}
+  /* V15 家族关系数据层：补版本记号与配偶/子女成员 id，不新建索引、不改骰子 */
+  if(typeof HX!=="undefined"&&HX.famTree&&HX.famTree.migrate)try{HX.famTree.migrate(G);}catch(e){}
   /* 旧档的边没有 pub/evt：亲族/姻亲按公开算，其余按圈内；都不是事件当场结下的。
      只补缺，不覆盖新边。 */
   if(G.world&&Array.isArray(G.world.bonds)){
@@ -47011,11 +47013,18 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.85.0";
-var GAME_BUILD="2026-12-21.14";
+var GAME_VERSION="0.86.0";
+var GAME_BUILD="2026-12-21.15";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.86.0",date:"2026-12-21",name:"一家一户",
+   lead:"把各人家里的账整理成一本能来回查的谱：谁是谁的配偶、子女、兄弟姐妹、亲家，从哪一头查都查得回来。",
+   groups:[
+    {kind:"new",items:[
+      "每户人家有了统一的户号，配偶、子女、父母、兄弟姐妹、姻亲六个口子互相查得到；早先只记了名字岁数的旧档，读档时当场补齐。"
+    ]}
+   ]},
   {v:"0.85.0",date:"2026-12-21",name:"二十年对账",
    lead:"把人物记的事、旁人的关系与档案上的履历放进二十年里对了一遍：谁见过、谁记得、引的是不是原话、人走之后卡上还摆不摆动作——对不上的地方都在这一版补齐。",
    groups:[
@@ -103667,6 +103676,289 @@ var HX_GD = (function () {
   HX.dossier = { v: 2, kinOf: kinOf, kinDeath: kinDeath, migrate: migrate, assess: assess, dossierHtml: dossierHtml, traitText: traitText, factionText: factionText, abilityText: abilityText, selfTest: selfTest };
 })(typeof window !== "undefined" ? window : this);
 
+</script>
+<script data-build="world/famtree.js">
+/* ============================================================
+   hx33 / HX.famTree —— V15 M1 家族关系数据层
+   唯一数据源仍是 G.story.kin（HX.dossier.kinOf 生成）与 G.world.npcs：
+   本层不另存第二本人物账，只按统一的家庭编号把"谁和谁是一家人、
+   谁是谁的亲戚"算出来，供族谱、联姻、婚配筛选与多代传承共用。
+   - 家庭编号 F|<头人id>：头人是该户在 world.npcs 里的那个人
+   - 配偶：kin.spouse.sid（头人id+"|s"），娘家另算一家 F|<sid>
+   - 子女：kin.children[i].nid（头人id+"|k"+i）；子女若日后自己入了
+     world.npcs 或立了 kin 账，就按自己的 id 另成一户，出生户仍查得到
+   - 姻亲边：F|<头人> ↔ F|<sid>，两个方向都查得到
+   G.story.famTree 只放版本记号（v:1），不存派生索引，也就不存在
+   "索引和 kin 账对不上"的可能；存档仍是纯 JSON。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  if (HX.famTree) return;
+
+  function curG() { return root.G; }
+  function nid(n) { return (n && (n.id || n.wid)) || ""; }
+  function npcById(id, G) {
+    var arr = (G && G.world && G.world.npcs) || [];
+    for (var i = 0; i < arr.length; i++) if (arr[i] && (arr[i].id === id || arr[i].wid === id)) return arr[i];
+    return null;
+  }
+  function kinRec(id, G) {
+    return (G && G.story && G.story.kin && G.story.kin[id]) || null;
+  }
+  function famId(head) { return head ? ("F|" + head) : ""; }
+  function sidOf(head) { return head + "|s"; }
+
+  /* 头人：子女/配偶的成员 id 带 "|k数字"、"|s" 后缀，逐层剥到有 kin 账
+     或本身就是 world.npcs 里那个人为止（子女成家后自己也能当头人）。 */
+  function headOf(id, G) {
+    G = G || curG();
+    id = String(id || "");
+    for (var d = 0; d < 5; d++) {
+      if (!id) return "";
+      if (npcById(id, G) || kinRec(id, G)) return id;
+      var ix = id.lastIndexOf("|");
+      if (ix < 0) return id;
+      id = id.slice(0, ix);
+    }
+    return id;
+  }
+  /* 取一户的 kin 账并顺手补齐成员 id：头人是 NPC 走 kinOf（与详档同一出口），
+     头人不在名册（旧档余项或纯成员）只补缺字段。 */
+  function touch(head, G) {
+    G = G || curG();
+    if (!head) return null;
+    var n = npcById(head, G);
+    if (n && HX.dossier && HX.dossier.kinOf) {
+      try { return HX.dossier.kinOf(n, G); } catch (e) {}
+    }
+    var k = kinRec(head, G);
+    if (!k) return null;
+    if (k.spouse && !k.spouse.sid) k.spouse.sid = sidOf(head);
+    (k.children || []).forEach(function (c, ci) { if (!c.nid) c.nid = head + "|k" + ci; });
+    return k;
+  }
+  function isSpouseId(id, G) {
+    id = String(id || "");
+    if (!/\|s$/.test(id)) return false;
+    var h = id.slice(0, -2), k = kinRec(h, G);
+    if (k && k.spouse && k.spouse.sid === id) return true;
+    if (npcById(h, G)) { var kk = touch(h, G); return !!(kk && kk.spouse && kk.spouse.sid === id); }
+    return false;
+  }
+  /* 谁家把孩子记在账上：多代之后子女本人也可能有一户，先查自己的头人户，
+     再翻一遍 kin 账找 nid 对得上的那一条。 */
+  function parentRecOf(id, G) {
+    G = G || curG(); id = String(id || "");
+    var h = headOf(id, G);
+    var k = touch(h, G);
+    if (k && id !== h) {
+      var hit = null;
+      (k.children || []).forEach(function (c) { if (!hit && c.nid === id) hit = { head: h, rec: k, child: c }; });
+      if (hit) return hit;
+    }
+    var kn = (G && G.story && G.story.kin) || {};
+    var keys = Object.keys(kn), found = null;
+    for (var i = 0; i < keys.length && !found; i++) {
+      if (keys[i] === h) continue;
+      var kk = kn[keys[i]];
+      if (!kk || !kk.children) continue;
+      kk.children.forEach(function (c) { if (!found && c.nid === id) found = { head: keys[i], rec: kk, child: c }; });
+    }
+    return found;
+  }
+
+  /* ---------- 家庭实体 ---------- */
+  function family(fid, G) {
+    G = G || curG();
+    var s = String(fid || "");
+    if (s.indexOf("F|") === 0) s = s.slice(2);
+    if (!s) return null;
+    /* 娘家：F|<sid>，只有配偶这一位成员，姻亲指回婆家/夫家那一户 */
+    if (/\|s$/.test(s)) {
+      var hh = s.slice(0, -2), kk = touch(hh, G);
+      if (!kk || !kk.spouse) return null;
+      var hn = npcById(hh, G);
+      return {
+        id: "F|" + s, kind: "natal", head: hh,
+        name: (kk.spouse.name || "") + "的娘家",
+        res: (kinRec(hh, G) || {}).res != null ? kinRec(hh, G).res : 0.5,
+        members: [{ id: kk.spouse.sid || sidOf(hh), name: kk.spouse.name || "", rel: "配偶", age: kk.spouse.age }],
+        inlaws: [{ fam: famId(hh), name: (hn && hn.name ? hn.name : "") + "一家", via: hh }]
+      };
+    }
+    var head = headOf(s, G);
+    var k = touch(head, G), n = npcById(head, G);
+    if (!k && !n) return null;
+    var members = [], inlaws = [];
+    if (n) members.push({ id: n.id, name: n.name || "", rel: "本人", age: n.age });
+    if (k && k.spouse) {
+      var sid = k.spouse.sid || (k.spouse.sid = sidOf(head));
+      members.push({ id: sid, name: k.spouse.name || "", rel: "配偶", age: k.spouse.age });
+      inlaws.push({ fam: "F|" + sid, name: (k.spouse.name || "") + "的娘家", via: head });
+    }
+    (k && k.children || []).forEach(function (c) {
+      members.push({ id: c.nid, name: c.name || "", rel: c.gender === "女" ? "女儿" : "儿子", age: c.age, bornY: c.bornY });
+    });
+    var hName = (n && n.name) || (k ? "这一户" : head);
+    return {
+      id: famId(head), kind: "house", head: head,
+      name: hName + "一家",
+      res: k && k.res != null ? k.res : 0.5,
+      y: k ? k.y : null,
+      members: members, inlaws: inlaws
+    };
+  }
+
+  /* ---------- 成员查询（全部双向可查） ---------- */
+  function spouseOf(id, G) {
+    G = G || curG(); id = String(id || "");
+    var h = headOf(id, G), k = touch(h, G);
+    if (!k || !k.spouse) return null;
+    var sid = k.spouse.sid || (k.spouse.sid = sidOf(h));
+    var hn = npcById(h, G);
+    if (id === h) return { id: sid, name: k.spouse.name || "", rel: "配偶" };
+    if (id === sid) return { id: h, name: (hn && hn.name) || "", rel: "配偶" };
+    return null;
+  }
+  function childrenOf(id, G) {
+    G = G || curG(); id = String(id || "");
+    var h = headOf(id, G), k = touch(h, G);
+    if (!k) return [];
+    var sid = k.spouse && (k.spouse.sid || (k.spouse.sid = sidOf(h)));
+    if (id !== h && id !== sid) return [];
+    return (k.children || []).map(function (c) {
+      return { id: c.nid, name: c.name || "", gender: c.gender || "", age: c.age, bornY: c.bornY, life: c.life || "" };
+    });
+  }
+  function parentsOf(id, G) {
+    G = G || curG(); id = String(id || "");
+    var pr = parentRecOf(id, G);
+    if (!pr) return [];
+    var hn = npcById(pr.head, G), out = [];
+    out.push({ id: pr.head, name: (hn && hn.name) || "", rel: "父/母（本户）" });
+    if (pr.rec.spouse) out.push({ id: pr.rec.spouse.sid || (pr.rec.spouse.sid = sidOf(pr.head)), name: pr.rec.spouse.name || "", rel: "配偶" });
+    return out;
+  }
+  function siblingsOf(id, G) {
+    G = G || curG(); id = String(id || "");
+    var pr = parentRecOf(id, G);
+    if (!pr) return [];
+    return (pr.rec.children || []).filter(function (c) { return c.nid !== id; }).map(function (c) {
+      return { id: c.nid, name: c.name || "", gender: c.gender || "", age: c.age, bornY: c.bornY };
+    });
+  }
+  function inlawsOf(id, G) {
+    G = G || curG(); id = String(id || "");
+    if (isSpouseId(id, G)) {
+      var h = id.slice(0, -2), hn = npcById(h, G);
+      return [{ fam: famId(h), name: (hn && hn.name ? hn.name : "") + "一家", via: h, rel: "夫家/婆家" }];
+    }
+    var hh = headOf(id, G), k = touch(hh, G);
+    if (!k || !k.spouse) return [];
+    var sid = k.spouse.sid || (k.spouse.sid = sidOf(hh));
+    return [{ fam: "F|" + sid, name: (k.spouse.name || "") + "的娘家", via: hh, rel: "外家" }];
+  }
+  function familyOf(nOrId, G) {
+    G = G || curG();
+    var id = (typeof nOrId === "string") ? nOrId : nid(nOrId);
+    return famId(headOf(id, G));
+  }
+  function sync(nOrId, G) {
+    G = G || curG();
+    var id = (typeof nOrId === "string") ? nOrId : nid(nOrId);
+    var h = headOf(id, G);
+    touch(h, G);
+    var fid = famId(h);
+    return {
+      id: id, head: h, fam: fid, family: family(fid, G),
+      spouse: spouseOf(id, G), children: childrenOf(id, G),
+      parents: parentsOf(id, G), siblings: siblingsOf(id, G), inlaws: inlawsOf(id, G)
+    };
+  }
+  function all(G) {
+    G = G || curG();
+    var kn = (G && G.story && G.story.kin) || {};
+    var out = [];
+    Object.keys(kn).forEach(function (pid) {
+      var f = family(famId(pid), G);
+      if (f) out.push(f);
+    });
+    return out;
+  }
+
+  /* ---------- 读档迁移：只补版本记号与成员 id，不替谁改岁数、不动骰子 ---------- */
+  function migrate(G) {
+    G = G || curG(); if (!G) return 0;
+    var s = G.story || (G.story = {});
+    if (!s.famTree) s.famTree = { v: 1 };
+    else if (s.famTree.v !== 1) s.famTree.v = 1;
+    var kn = s.kin || {};
+    var fixed = 0;
+    Object.keys(kn).forEach(function (pid) {
+      var k = kn[pid];
+      if (!k) return;
+      var npc = npcById(pid, G);
+      if (npc && HX.dossier && HX.dossier.kinOf) { try { HX.dossier.kinOf(npc, G); } catch (e) {} }
+      k = kn[pid]; if (!k) return;
+      if (k.spouse && !k.spouse.sid) { k.spouse.sid = sidOf(pid); fixed++; }
+      (k.children || []).forEach(function (c, ci) { if (!c.nid) { c.nid = pid + "|k" + ci; fixed++; } });
+    });
+    return fixed;
+  }
+
+  /* ---------- 自检：关系双向一致 ---------- */
+  function selfTest(G) {
+    G = G || curG();
+    var npcs = (G && G.world && G.world.npcs) || [];
+    var bad = [], checked = 0, withSpouse = 0, withChild = 0;
+    npcs.slice(0, 80).forEach(function (n) {
+      if (!n || !nid(n)) return;
+      checked++;
+      var id = nid(n), k = touch(id, G);
+      if (!k) { bad.push(id + ":no-kin"); return; }
+      var fam = family(famId(id), G);
+      if (!fam || fam.head !== id) bad.push(id + ":fam");
+      if (k.spouse) {
+        withSpouse++;
+        var sid = k.spouse.sid || (k.spouse.sid = sidOf(id));
+        var sp = spouseOf(id, G);
+        if (!sp || sp.id !== sid) bad.push(id + ":spouse");
+        if (!spouseOf(sid, G) || spouseOf(sid, G).id !== id) bad.push(id + ":spouse-back");
+        var inl = inlawsOf(id, G), inl2 = inlawsOf(sid, G);
+        if (!inl.some(function (x) { return x.fam === "F|" + sid; })) bad.push(id + ":inlaw");
+        if (!inl2.some(function (x) { return x.fam === famId(id); })) bad.push(id + ":inlaw-back");
+        var nf = family("F|" + sid, G), hf = family(famId(id), G);
+        if (!nf || !nf.inlaws.some(function (x) { return x.fam === famId(id); })) bad.push(id + ":fam-inlaw");
+        if (!hf || !hf.inlaws.some(function (x) { return x.fam === "F|" + sid; })) bad.push(id + ":fam-inlaw-back");
+      }
+      var chs = (k.children || []);
+      if (chs.length) {
+        withChild++;
+        var kids = childrenOf(id, G);
+        kids.forEach(function (c) {
+          var ps = parentsOf(c.id, G);
+          if (!ps.some(function (p) { return p.id === id; })) bad.push(id + ":child->parent " + c.id);
+          if (k.spouse) {
+            var sibs = siblingsOf(c.id, G).map(function (x) { return x.id; });
+            kids.forEach(function (o) { if (o.id !== c.id && sibs.indexOf(o.id) < 0) bad.push(id + ":sib " + c.id); });
+            if (childrenOf(k.spouse.sid, G).length !== kids.length) bad.push(id + ":spouse-kids");
+          }
+          if (fam && !fam.members.some(function (m) { return m.id === c.id; })) bad.push(id + ":member " + c.id);
+        });
+      }
+    });
+    return { ok: bad.length === 0 && checked > 0, checked: checked, withSpouse: withSpouse, withChild: withChild, bad: bad.slice(0, 6) };
+  }
+
+  HX.famTree = {
+    v: 1, version: 1,
+    familyOf: familyOf, family: family, all: all, sync: sync,
+    spouseOf: spouseOf, childrenOf: childrenOf, parentsOf: parentsOf, siblingsOf: siblingsOf, inlawsOf: inlawsOf,
+    headOf: function (id, G) { return headOf(id, G); },
+    famId: famId, migrate: migrate, selfTest: selfTest
+  };
+})(typeof window !== "undefined" ? window : this);
 </script>
 <script data-build="world/hx32.js">
 /* ============================================================
