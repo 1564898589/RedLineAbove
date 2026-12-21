@@ -10931,7 +10931,7 @@ function nameGivenOnly(nm){
    开局数字、第一波 NPC 名单因此与本层出现之前完全一致。 */
 function makeFamily(r){
   var age=G.age, y=absYear(), g=G.gender||"男";
-  var f={marry:0,bond:0,dual:0,spouse:null,kids:[],parents:[]};
+  var f={marry:0,bond:0,dual:0,spouse:null,kids:[],parents:[],stage:"",rom:null};
   var tr=(typeof pcTraitOf==="function")?pcTraitOf(G.trait):null;
   var tk=tr?tr.key:"ordinary";
 
@@ -10962,12 +10962,14 @@ function makeFamily(r){
     f.marry=y-Math.max(1,Math.round(r.range(1,age-line)));
     buildSpouse(f,r,g,tk);
     f.bond=clamp(Math.round((TRAIT_BOND[tk]||62)+r.range(-6,8)),20,92);
+    f.stage="married";
     growKids(f,r,y);
   }else if(age>=line&&r.chance(0.4)){
     /* 刚好卡在线上：今年刚把事定了，还没孩子 */
     f.marry=y;
     buildSpouse(f,r,g,tk);
     f.bond=clamp(Math.round((TRAIT_BOND[tk]||62)+r.range(0,12)),20,92);
+    f.stage="married";
   }
   return f;
 }
@@ -11039,7 +11041,7 @@ function wedMidGame(src){
     :SPOUSE_MEET[MEET_TRACK[tk]||"home"]||SPOUSE_MEET.home;
   f.spouse.meet=r.pick(keyed);
   f.bond=clamp(Math.round((TRAIT_BOND[tk]||62)+r.range(-2,10)),20,92);
-  f.court=0;
+  f.court=0; f.rom=null; f.stage="married";
   if(typeof pushLog==="function")pushLog("家里成了家："+f.spouse.name+"，"+f.spouse.job+"。");
   return true;
 }
@@ -11147,6 +11149,7 @@ function famTickYear(){
   if(f.spouse&&f.spouse.apart)f.bond=clamp((f.bond||0)-1,10,100);
   if(f.spouse)f.spouse.age++;
   famStoryTick(f);
+  if(typeof HX!=="undefined"&&HX.romance&&HX.romance.yearTick){try{HX.romance.yearTick(G);}catch(e){}}
 }
 
 /* ---------- 年报里那一句：家里这一年 ----------
@@ -46491,6 +46494,8 @@ function migrateSaveData(){
   if(typeof HX!=="undefined"&&HX.dossier&&HX.dossier.migrate)try{HX.dossier.migrate(G);}catch(e){}
   /* V15 家族关系数据层：补版本记号与配偶/子女成员 id，不新建索引、不改骰子 */
   if(typeof HX!=="undefined"&&HX.famTree&&HX.famTree.migrate)try{HX.famTree.migrate(G);}catch(e){}
+  /* V15 M2 婚恋阶段机：老档没有婚事这一栏，已成了家的按成家落定 */
+  if(typeof HX!=="undefined"&&HX.romance&&HX.romance.migrate)try{HX.romance.migrate(G);}catch(e){}
   /* 旧档的边没有 pub/evt：亲族/姻亲按公开算，其余按圈内；都不是事件当场结下的。
      只补缺，不覆盖新边。 */
   if(G.world&&Array.isArray(G.world.bonds)){
@@ -47013,11 +47018,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.86.0";
-var GAME_BUILD="2026-12-21.15";
+var GAME_VERSION="0.87.0";
+var GAME_BUILD="2026-12-21.16";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.87.0",date:"2026-12-21",name:"说亲",
+   lead:"从托人引见到成家，这条路如今一步一步走得出来了：每一回走动占你一个月，人家看不看得上要自己拿主意，不是按住就能把谁娶进门。",
+   groups:[
+    {kind:"new",items:[
+      "「人与格局」里多一页「家与婚姻」：按年龄、出身、职业、地位、地区、家族、性情、学历、两家关系九样条件相看，另点三位先给你听——投缘的、互补的、家世相当的。",
+      "相看的人就是名下认得的那些人，各人有各人的出身与日子；对方不愿意，这门亲事就成不了。",
+      "婚事从头走到尾：相识、初步交往、好感变化、深入交往、恋爱关系、双方家庭接触、婚姻协商、订婚、结婚——订婚可以不订，走到哪一步都看得出。",
+      "成了家，配偶还留在原来的单位上班，不因嫁娶升官，也不归你调遣；家口那一栏随后跟着孩子与两地分居走。"
+    ]},
+    {kind:"tune",items:[
+      "家里那栏空着时，档案的家口格里多一句实话：“和谁处着、走到哪一步”，点了就能接着走。"
+    ]}
+   ]},
   {v:"0.86.0",date:"2026-12-21",name:"一家一户",
    lead:"把各人家里的账整理成一本能来回查的谱：谁是谁的配偶、子女、兄弟姐妹、亲家，从哪一头查都查得回来。",
    groups:[
@@ -49529,6 +49547,7 @@ function renderInto(){
     if(G.screen==="factions"&&window.HX&&HX.factions){app.innerHTML=HX.factions.screenHtml();return;}
     if(G.screen==="annals"){app.innerHTML=annalsHtml();return;}
     if(G.screen==="memoir"&&window.HX&&HX.story&&HX.story.screenHtml){app.innerHTML=HX.story.screenHtml();return;}
+    if(G.screen==="family"&&window.HX&&HX.romance&&HX.romance.screenHtml){app.innerHTML=HX.romance.screenHtml();return;}
     if(G.screen==="leadership"){app.innerHTML=leadershipScreenHtml();return;}
     if(G.screen==="election"){app.innerHTML=electionHtml();return;}
     if(G.screen==="charter"){app.innerHTML=charterScreenHtml();return;}
@@ -50118,7 +50137,8 @@ function famCardHtml(){
     h+='<div class="dv fam-note">'+esc(famBondLine())+'</div>';
     /* 处着一处这件事也要读得出来：介绍过、还没把日子定下来，
        卡片上留白的话，玩家不知道那条线走没走 */
-    if(f.court)h+='<div class="dv fam-note">处着一处，还没把日子定下来。</div>';
+    if(f.court)h+='<div class="dv fam-note">'+esc((window.HX&&HX.romance&&HX.romance.courtLine)?HX.romance.courtLine():"处着一处，还没把日子定下来。")+'</div>';
+    h+='<div class="dv fam-note"><button class="mini-btn" onclick="openScreen(\'family\')">'+(f.rom?"接着处着":"家里婚事")+'</button></div>';
   }
   var ps=f.parents||[];
   if(ps.length)h+=ps.map(function(p){
@@ -50810,7 +50830,13 @@ function navbarHtml(){
     nbBtn({go:"openScreen('poker')",icon:"convene",label:"牌桌",desc:esc((window.HX&&HX.poker&&HX.poker.navHint)?HX.poker.navHint(G):"茶馆或会所 · 买入定盲注 · 现金下桌")}),
     nbBtn({go:"openScreen('leadership')",icon:"seal",label:"中央领导",desc:"本届班子 · "+(G.leadership?G.leadership.length:0)+" 个职位 · 每 5 年换届"}),
     nbBtn({go:"openScreen('factions')",icon:"people",label:"派系格局",desc:esc((window.HX&&HX.factions&&HX.factions.navHint)?HX.factions.navHint(G):"五派纲领与联盟博弈")}),
-    nbBtn({go:"openScreen('policy')",icon:"seal",label:"时代政策",desc:esc((window.HX&&HX.policy&&HX.policy.navHint)?HX.policy.navHint(G):"历届领导集体与时代政策")})
+    nbBtn({go:"openScreen('policy')",icon:"seal",label:"时代政策",desc:esc((window.HX&&HX.policy&&HX.policy.navHint)?HX.policy.navHint(G):"历届领导集体与时代政策")}),
+    nbBtn({go:"openScreen('family')",icon:"people",label:"家与婚姻",desc:esc((function(){
+      if(!G.fam)return "相看 · 婚事 · 成家";
+      if(G.fam.spouse)return "已成了家 · "+G.fam.spouse.name;
+      if(G.fam.rom){var rn=(typeof findNpc==="function")?findNpc(G.fam.rom.id):null;return "和"+(rn?rn.name:"人家")+"处着 · "+((HX.romance&&HX.romance.LABEL)?(HX.romance.LABEL[G.fam.rom.stage]||"相处中"):"相处中");}
+      return "家里那栏还空着 · 托人相看";
+    })())})
   ];
   var world=[
     nbBtn({go:"openScreen('intl')",icon:"seal",label:"国际世界",desc:((window.HX&&HX.intl&&HX.intl.COUNTRIES)?HX.intl.COUNTRIES.length:10)+" 个建交国 · 外交与战事"}),
@@ -103957,6 +103983,971 @@ var HX_GD = (function () {
     spouseOf: spouseOf, childrenOf: childrenOf, parentsOf: parentsOf, siblingsOf: siblingsOf, inlawsOf: inlawsOf,
     headOf: function (id, G) { return headOf(id, G); },
     famId: famId, migrate: migrate, selfTest: selfTest
+  };
+})(typeof window !== "undefined" ? window : this);
+</script>
+<script data-build="world/romance.js">
+/* V15 M2 婚恋阶段机（HX.romance）：
+   相识→初步交往→好感变化→深入交往→恋爱关系→双方家庭接触→婚姻协商→订婚（可选）→结婚。
+   人只从 G.world.npcs 里相看，不另起人物名册；每次走动占一个月，对方可以拒绝；
+   好感只能一回一回攒，不能一按到底。成家之后配偶仍留在原单位，各过各的日子。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  if (HX.romance) return;
+
+  var STAGES = ["", "met", "casual", "aff", "deep", "love", "family", "nego", "engaged", "married"];
+  var LABEL = { "": "未议婚事", met: "相识", casual: "初步交往", aff: "好感变化", deep: "深入交往",
+    love: "恋爱关系", family: "双方家庭接触", nego: "婚姻协商", engaged: "订婚", married: "结婚" };
+  var NEED = { casual: 14, aff: 34, deep: 44, love: 52, marry: 55 };
+  var FILTER_KEYS = ["age", "bg", "job", "tier", "region", "infl", "trait", "edu", "tie"];
+  var FILTER_TITLE = { age: "年龄", bg: "家庭背景", job: "职业", tier: "社会地位", region: "所在地区",
+    infl: "家族影响力", trait: "性格", edu: "教育背景", tie: "双方家庭关系" };
+  var F = {}, _msg = null, _armStop = null;
+
+  function G0() { return root.G; }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c];
+    });
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function hash(s) {
+    var h = 2166136261; s = String(s || "");
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rng(seed) {
+    var h = hash(seed);
+    return function () { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; };
+  }
+  function rInt(seed, lo, hi) { return lo + Math.floor(rng(seed)() * (hi - lo + 1)); }
+  function midIdx(g) { g = g || G0(); return ((g && g.year) || 1) * 12 + ((g && g.month) || 1); }
+  function nowY() {
+    try { if (typeof root.absYear === "function") return root.absYear(); } catch (e) {}
+    var g = G0(); return ((g && g.startYear) || 2000) + (((g && g.year) || 1) - 1);
+  }
+  function fam(g) { g = g || G0(); return (g && g.fam) || null; }
+  function findN(id) { return (typeof root.findNpc === "function") ? root.findNpc(id) : null; }
+  function seedOf(g) { g = g || G0(); return (g && g.seed) || 0; }
+  function pcLevel(g) {
+    g = g || G0();
+    try { return (root.TIER_LEVEL && root.ROLES && root.ROLES[g.rank || 0]) ? (root.TIER_LEVEL[root.ROLES[g.rank || 0].tier] || 0) : 0; } catch (e) { return 0; }
+  }
+  function provShort() { try { return String((root.WORLD && root.WORLD.province) || "").replace(/省|自治区|市/g, ""); } catch (e) { return ""; } }
+  function pcTraitOfG(g) { try { return (root.pcTraitOf && g && g.trait) ? root.pcTraitOf(g.trait) : null; } catch (e) { return null; } }
+  function tierName(n) {
+    if (n && n.tierCn) return n.tierCn;
+    try { return (root.TIER_NAME && root.TIER_NAME[n.tier]) || n.tier || ""; } catch (e) { return n.tier || ""; }
+  }
+  function jobText(n) {
+    var t = String(n.title || "干部"), p = String(n.place || "");
+    return p ? (t + "（" + p + "）") : t;
+  }
+
+  /* ---------- 社会面人家名册（动态人口里适龄的那一层） ----------
+     官员自家适龄未婚的本来就少，光在名册里挑，开局常常一位都相看不着。
+     这里按种子给本地各家各户立一份「社会面」适龄名录：教师、医护、技术员、
+     机关文员、厂里职工、个体经营……每人一份父母、门第、学历、地区与秉性，
+     存在 G.story.romRoster 里（同一局不变、随档走）；人和 world.npcs 一样有独立 id。 */
+  var SOC_BG = [
+    { n: "干部家庭", w: 6, res: 0.55 }, { n: "教师家庭", w: 8, res: 0.38 },
+    { n: "工人家庭", w: 20, res: 0.24 }, { n: "农家", w: 42, res: 0.16 },
+    { n: "商贩人家", w: 12, res: 0.30 }, { n: "军属", w: 7, res: 0.40 }
+  ];
+  var SOC_JOBS = [
+    { t: "县一中教师", jk: "专业技术" }, { t: "县实验小学教师", jk: "专业技术" },
+    { t: "县医院医生", jk: "专业技术" }, { t: "县医院护士", jk: "专业技术" },
+    { t: "县疾控中心医师", jk: "专业技术" }, { t: "供电公司技术员", jk: "专业技术" },
+    { t: "县农业局农艺师", jk: "专业技术" }, { t: "县农行会计", jk: "专业技术" },
+    { t: "县报社编辑", jk: "专业技术" }, { t: "县住建局科员", jk: "机关事务" },
+    { t: "县委办文员", jk: "机关事务" }, { t: "县政府办干事", jk: "机关事务" },
+    { t: "县民政局办事员", jk: "机关事务" }, { t: "县财政局预算员", jk: "机关事务" },
+    { t: "县纺织厂职工", jk: "普通职工" }, { t: "县化肥厂供销员", jk: "普通职工" },
+    { t: "街上开杂货铺", jk: "个体经营" }, { t: "跑运输的", jk: "个体经营" }
+  ];
+  var SOC_WORK = {
+    "干部家庭": { "父": ["在机关大院里干到退休", "原是县里车队上的司机", "在县属厂里当过车间主任"], "母": ["一直在家属厂里做工", "在供销社柜台后头站过半辈子", "小学的老师"] },
+    "教师家庭": { "父": ["县中学的教师", "乡里小学的老校长"], "母": ["小学代课老师", "卫生院的护士"] },
+    "工人家庭": { "父": ["县机械厂的钳工", "纺织厂保全工"], "母": ["纺织厂的挡车工", "街道工厂的工人"] },
+    "农家": { "父": ["种着家里的几亩地", "农闲时出去扎过工"], "母": ["家里那几亩地伺候了一辈子", "给村里人做过裁缝"] },
+    "商贩人家": { "父": ["镇上开着个杂货铺", "跑过运输"], "母": ["看着铺子", "在家操持"] },
+    "军属": { "父": ["在部队上待了十几年", "转业在县武装部"], "母": ["在家操持", "在粮站上过班"] }
+  };
+  function socName(r, gender, used) {
+    var S = root.SURNAMES || ["王", "李", "张"];
+    var GF = root.GIVEN_F || ["秀英"], GM = root.GIVEN_M || ["建国"];
+    for (var t = 0; t < 60; t++) {
+      var nm = r.pick(S) + r.pick(gender === "女" ? GF : GM);
+      if (!used[nm]) { used[nm] = 1; return nm; }
+    }
+    return r.pick(S) + r.pick(gender === "女" ? GF : GM);
+  }
+  function rosterList(g) {
+    g = g || G0();
+    var s = (g.story || (g.story = {}));
+    if (s.romRoster && s.romRoster.v === 1 && Array.isArray(s.romRoster.list) && s.romRoster.list.length) return s.romRoster.list;
+    var r = new root.RNG(hash("roster|" + seedOf(g)));
+    var used = {};
+    (g.world && g.world.npcs || []).forEach(function (n) { if (n && n.name) used[n.name] = 1; });
+    var traits = root.TRAITS || ["求稳务实", "讲人情", "书生气重"];
+    var homes = root.HOMES || ["本地成长"];
+    var list = [];
+    for (var i = 0; i < 36; i++) {
+      var gender = (i % 2 === 0) ? "女" : "男";
+      var age = r.chance(0.34) ? r.range(22, 26) : (r.chance(0.5) ? r.range(27, 31) : r.range(32, 40));
+      var trait = r.pick(traits);
+      var bgT = r.next() * 100, bg = SOC_BG[SOC_BG.length - 1], acc = 0;
+      for (var b = 0; b < SOC_BG.length; b++) { acc += SOC_BG[b].w; if (bgT <= acc) { bg = SOC_BG[b]; break; } }
+      var edRoll = r.next();
+      var top = (bg.n === "农家" || bg.n === "工人家庭");
+      var edu = top ? (edRoll < 0.06 ? "硕士" : (edRoll < 0.45 ? "本科" : "大专"))
+        : (edRoll < 0.12 ? "硕士" : (edRoll < 0.62 ? "本科" : "大专"));
+      var j = SOC_JOBS[r.range(0, SOC_JOBS.length - 1)];
+      if (edu === "硕士" && r.chance(0.5)) j = SOC_JOBS[r.range(0, 8)];
+      var home = r.pick(homes);
+      var ps = provShort();
+      if (ps && r.chance(0.35)) home = "原籍" + ps;
+      var res = clamp(bg.res + (edu === "硕士" ? 0.12 : edu === "本科" ? 0.07 : 0.02) + (j.jk === "机关事务" ? 0.05 : 0) + (r.next() * 0.16 - 0.06), 0.06, 0.9);
+      var level = res >= 0.72 ? 3 : (res >= 0.5 ? 2 : (res >= 0.3 ? 1 : 0));
+      var tierCn = res >= 0.68 ? "门第人家" : (res >= 0.46 ? "殷实人家" : (res >= 0.26 ? "小康人家" : "普通人家"));
+      var prof = (typeof root.traitProfile === "function") ? root.traitProfile(trait) : { amb: .5, guile: .5, warm: .5, risk: .4 };
+      var name = socName(r, gender, used);
+      var surNm = name.charAt(0);
+      var fAge = Math.round(age + 26 + r.range(0, 5)), mAge = Math.max(20, fAge - r.range(0, 4));
+      var wk = SOC_WORK[bg.n] || SOC_WORK["农家"];
+      var fWork = r.pick(wk["父"]), mWork = r.pick(wk["母"]);
+      var fAlive = !(fAge > 72 && r.chance((fAge - 68) * 0.05)), mAlive = !(mAge > 74 && r.chance((mAge - 70) * 0.05));
+      var fName = surNm + r.pick(root.GIVEN_M || ["建国"]);
+      var mName = socName(r, "女", used);
+      var id = "r" + (i < 9 ? "0" : "") + (i + 1);
+      list.push({
+        id: id, roster: 1, name: name, gender: gender, age: age, trait: trait, persona: prof,
+        bg: bg.n, edu: edu, title: j.t, jk: j.jk, home: home, tierCn: tierCn,
+        res: Math.round(res * 100) / 100, level: level, famId: "RF|" + id, mem: [],
+        parents: [
+          { rel: "父", name: fName, age: fAge, work: fWork, alive: fAlive },
+          { rel: "母", name: mName, age: mAge, work: mWork, alive: mAlive }
+        ]
+      });
+    }
+    s.romRoster = { v: 1, list: list, _y: (g && g.year) || 1 };
+    return list;
+  }
+  function personOf(g, id) {
+    var n = findN(id);
+    if (n) return n;
+    var list = rosterList(g);
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  /* ---------- 家世底子（与 dossier 的 kinRes 同一口径，未建档时现算） ---------- */
+  function estRes(n) {
+    var lv = +n.level || 0, edu = 0, chief = false;
+    try { var ix = (typeof root.EDU !== "undefined") ? root.EDU.indexOf(String(n.edu || "")) : -1; if (ix > 0) edu = Math.min(1, ix / 3); } catch (e) {}
+    try {
+      var t = String(n.title || "");
+      var T = (root.W_TITLES && root.W_TITLES[n.tier]) || {};
+      chief = (T.chiefs || []).indexOf(t) >= 0 || /总书记|主席|总理|委员长|议长/.test(t);
+    } catch (e) {}
+    var v = 0.55 * Math.min(1, lv / 5) + (chief ? 0.2 : 0) + 0.15 * edu + 0.10 * ((n.terms || []).length >= 3 ? 1 : 0);
+    return Math.round(clamp(v, 0, 1) * 100) / 100;
+  }
+  function kinRec(n, g) { var s = g && g.story && g.story.kin; return (s && n && s[n.id]) || null; }
+  /* 头一回把这一位当说亲对象看：账上正好还没有这一位的家口，当场记成未婚（有父母、无配偶），
+     以后人物卡、族谱读到的都是同一份账。 */
+  function stampSingle(n, g) {
+    var store = (g.story || (g.story = {})).kin || (g.story.kin = {});
+    if (store[n.id]) return store[n.id];
+    var age = Math.max(20, +n.age || 30), r = rng(n.id + "|romkin|" + seedOf(g));
+    var k = { v: 2, res: (n.res != null ? +n.res : estRes(n)), y: nowY(), spouse: null, children: [] };
+    if (n.roster && n.parents && n.parents.length) {
+      var aliveP = n.parents.filter(function (p) { return p.alive !== false; });
+      k.parents = { alive: aliveP.length > 0, note: aliveP.length
+        ? aliveP.map(function (p) { return p.rel + p.name + "，" + p.age + "岁，" + p.work; }).join("；")
+        : "双亲均已过世" };
+    } else if (age >= 58) k.parents = { alive: false, note: "双亲均已过世" };
+    else if (age >= 46) k.parents = r() < 0.35 ? { alive: true, note: "双亲尚在老家，年事已高，逢年过节回去看看" } : { alive: false, note: "双亲均已过世" };
+    else k.parents = { alive: true, note: r() < 0.5 ? "父母尚在老家，身体硬朗" : "父母都在原籍，逢年过节回去看看" };
+    store[n.id] = k;
+    if (!g.story.famTree) g.story.famTree = { v: 1 };
+    return k;
+  }
+  function singleByHash(n, g) {
+    var age = +n.age || 30;
+    var p = age <= 30 ? 0.56 : (age <= 35 ? 0.36 : (age <= 42 ? 0.2 : 0.08));
+    return rng(n.id + "|single|" + seedOf(g))() < p;
+  }
+  function eligible(n, g) {
+    g = g || G0();
+    if (!n || !n.id) return false;
+    if (n.id === (root.PC_ID || "pc")) return false;
+    if (n.alive === false || n.status === "dead" || n.status === "retire") return false;
+    if (n.marriedY || n.spouseOf) return false;
+    if (n.roster) return true;
+    var k = kinRec(n, g);
+    if (k) return !k.spouse;
+    return singleByHash(n, g);
+  }
+  function pool(g) {
+    g = g || G0(); if (!g || !g.world || !g.world.npcs) return [];
+    var want = (g.gender || "男") === "男" ? "女" : "男";
+    var out = [];
+    function take(n) {
+      if (!n || !n.id) return;
+      if ((n.gender || "") !== want) return;
+      var age = +n.age || 0;
+      if (age < 22 || age > 46) return;
+      if (!eligible(n, g)) return;
+      out.push(n);
+    }
+    (g.world.npcs || []).forEach(take);
+    rosterList(g).forEach(take);
+    out.sort(function (a, b) { return (+a.age || 0) - (+b.age || 0) || String(a.id).localeCompare(String(b.id)); });
+    return out;
+  }
+
+  /* ---------- 九样条件的取值 ---------- */
+  function ageBand(age) { return age <= 29 ? "30 以下" : (age <= 34 ? "30–34" : (age <= 39 ? "35–39" : "40 以上")); }
+  function jobKind(n) {
+    if (n && n.jk) return n.jk;
+    var t = String(n.title || "");
+    if (/书记|省长|市长|县长|区长|镇长|乡长|局长|厅长|部长|主任|主席|委员|总理|议长|长$/.test(t)) return "领导干部";
+    if (/教师|老师|大夫|医生|护士|工程师|技术|研究员|经济师|会计师|编辑|记者/.test(t)) return "专业技术";
+    if (/科员|干事|文员|办事员|秘书|专员/.test(t)) return "机关事务";
+    return "机关干部";
+  }
+  function influenceOf(n, g) {
+    var k = kinRec(n, g);
+    var res = (k && k.res != null) ? +k.res : (n.res != null ? +n.res : estRes(n));
+    var lv = +n.level || 0;
+    return Math.round(clamp(res * 0.6 + Math.min(1, lv / 5) * 0.3 + (((n.terms || []).length >= 3) ? 0.1 : 0), 0, 1) * 100);
+  }
+  function inflBand(v) { return v >= 68 ? "高" : (v >= 48 ? "中" : "一般"); }
+  function tieOf(n, g) {
+    g = g || G0();
+    var b = null;
+    try { if (typeof root.bondBetween === "function" && root.PC_ID) b = root.bondBetween(root.PC_ID, n.id); } catch (e) {}
+    if (b) return (b.w || 0) >= 0.5 && (b.type === "inlaw" || b.type === "kin") ? "姻亲旧识" : "旧识";
+    var r = (g.rel && g.rel[n.id]) || null;
+    if (r && (r.like || 0) <= -12) return "有旧怨";
+    if (n.close) return "同僚";
+    var ps = provShort();
+    if (ps && String(n.home || "").indexOf(ps) >= 0) return "同乡";
+    if (r && (r.known || 0) > 0) return "相识";
+    var tr = pcTraitOfG(g);
+    if ((tr && tr.key === "compound") || (n.roster && n.bg === "干部家庭")) {
+      if (rng("tie|" + n.id + "|" + seedOf(g))() < 0.35) return "世交";
+    }
+    if (n.roster && n.bg === "教师家庭" && String(g.trait || "") === "lateedu") return "世交";
+    return "素无往来";
+  }
+  function compat(n, g) {
+    g = g || G0(); if (!n) return 0;
+    var gap = Math.abs((+n.age || 30) - (g.age || 30));
+    var score = 55 - Math.max(0, gap - 2) * 3.2;
+    var prof = n.persona;
+    if (!prof && typeof root.traitProfile === "function") { try { prof = root.traitProfile(n.trait); } catch (e) {} }
+    prof = prof || {};
+    var warm = (prof.warm != null) ? prof.warm : 0.5;
+    score += (warm - 0.5) * 22;
+    var tr = pcTraitOfG(g);
+    if (tr && tr.rel) score += (tr.rel.like || 0) * 1.2;
+    if (tr && tr.stats) score += (tr.stats.family || 0) * 0.6;
+    var theirs = +n.level || 0, mine = pcLevel(g);
+    score -= Math.max(0, Math.abs(theirs - mine) - 1) * 5;
+    var ps = provShort();
+    if (ps && String(n.home || "").indexOf(ps) >= 0) score += 6;
+    var b = null;
+    try { if (typeof root.bondBetween === "function" && root.PC_ID) b = root.bondBetween(root.PC_ID, n.id); } catch (e) {}
+    if (b) score += (b.w || 0) * 12;
+    var r = (g.rel && g.rel[n.id]) || null;
+    if (r) { score += (r.like || 0) * 0.5 + (r.known || 0) * 0.08; }
+    return Math.round(clamp(score, 5, 95));
+  }
+  function affBase(n, g) {
+    g = g || G0();
+    var c = compat(n, g);
+    var prof = n.persona || {};
+    var warm = (prof.warm != null) ? prof.warm : 0.5;
+    var a = 8 + c * 0.22 + (warm - 0.5) * 12;
+    try { a += clamp((((g.rel && g.rel[n.id] && g.rel[n.id].like) || 0) * 0.4), -6, 6); } catch (e) {}
+    var t = tieOf(n, g);
+    if (t === "有旧怨") a -= 10; else if (t === "世交") a += 6; else if (t === "旧识") a += 4; else if (t === "同乡") a += 3;
+    return Math.round(clamp(a, 4, 58));
+  }
+
+  /* ---------- 九维筛查与匹配推荐 ---------- */
+  function list(g, filters) {
+    g = g || G0(); filters = filters || F;
+    return pool(g).filter(function (n) {
+      if (filters.age && ageBand(+n.age || 0) !== filters.age) return false;
+      if (filters.bg && String(n.bg || "") !== filters.bg) return false;
+      if (filters.job && jobKind(n) !== filters.job) return false;
+      if (filters.tier && tierName(n) !== filters.tier) return false;
+      if (filters.region && String(n.home || "") !== filters.region) return false;
+      if (filters.infl && inflBand(influenceOf(n, g)) !== filters.infl) return false;
+      if (filters.trait && String(n.trait || "") !== filters.trait) return false;
+      if (filters.edu && String(n.edu || "") !== filters.edu) return false;
+      if (filters.tie && tieOf(n, g) !== filters.tie) return false;
+      return true;
+    });
+  }
+  function optsFor(key, all, g) {
+    var vals = [], set = {};
+    all.forEach(function (n) {
+      var v;
+      if (key === "age") v = ageBand(+n.age || 0);
+      else if (key === "bg") v = String(n.bg || "");
+      else if (key === "job") v = jobKind(n);
+      else if (key === "tier") v = tierName(n);
+      else if (key === "region") v = String(n.home || "");
+      else if (key === "infl") v = inflBand(influenceOf(n, g));
+      else if (key === "trait") v = String(n.trait || "");
+      else if (key === "edu") v = String(n.edu || "");
+      else if (key === "tie") v = tieOf(n, g);
+      if (v && !set[v]) { set[v] = 1; vals.push(v); }
+    });
+    if (key === "age") {
+      var ord = { "30 以下": 0, "30–34": 1, "35–39": 2, "40 以上": 3 };
+      vals.sort(function (a, b) { return ord[a] - ord[b]; });
+    } else if (key === "infl") {
+      var ord2 = { "高": 0, "中": 1, "一般": 2 };
+      vals.sort(function (a, b) { return ord2[a] - ord2[b]; });
+    } else vals.sort();
+    return vals;
+  }
+  function matchWhy(n, g, kind) {
+    var bits = [];
+    if (kind === "comp") bits.push("性情与你相反相成");
+    if (kind === "fam") bits.push("门第与你家相当");
+    if (kind === "tie") {
+      var c = compat(n, g);
+      bits.push(c >= 60 ? "说得到一处去" : (c >= 45 ? "条件差得不算远" : "未必最合适，胜在有缘"));
+    }
+    var t = tieOf(n, g);
+    if (t !== "素无往来") bits.push(t);
+    var p = n.persona || {};
+    if (p.warm >= 0.6) bits.push("待人热络");
+    else if (p.warm != null && p.warm <= 0.38) bits.push("面上客气，心里有杆秤");
+    var gap = Math.abs((+n.age || 30) - (g.age || 30));
+    if (gap <= 3) bits.push("岁数相当");
+    if (n.edu === "硕士" || n.edu === "博士") bits.push("学历高");
+    if (Math.abs(pcLevel(g) - (+n.level || 0)) >= 2) bits.push("地位悬殊，得看人家愿不愿意");
+    return bits.slice(0, 4).join(" · ") || "说不上哪里合适，见一面才知道";
+  }
+  /* 三位先说给你听：投缘的 / 互补的 / 家世相当的，各取一位、不重人，不是按一个分从高往低排 */
+  function recommend(g, all) {
+    g = g || G0(); all = all || pool(g);
+    if (!all.length) return [];
+    var items = all.map(function (n) {
+      var prof = n.persona || {};
+      return { n: n, c: compat(n, g), a: affBase(n, g), inf: influenceOf(n, g),
+        warm: (prof.warm != null) ? prof.warm : 0.5 };
+    });
+    var used = {}, picks = [];
+    function take(kind, label, fn) {
+      var cand = items.filter(function (x) { return !used[x.n.id]; })
+        .sort(function (a, b) { return fn(b) - fn(a) || compat(b.n, g) - compat(a.n, g); })[0];
+      if (cand) { used[cand.n.id] = 1; picks.push({ kind: kind, label: label, n: cand.n, c: cand.c, why: matchWhy(cand.n, g, kind) }); }
+    }
+    take("tie", "投缘的", function (x) { return x.c + x.a * 0.2; });
+    var w1 = picks[0] ? picks[0].n.persona && picks[0].n.persona.warm != null ? picks[0].n.persona.warm : 0.5 : 0.5;
+    take("comp", "互补的", function (x) { return Math.abs(x.warm - w1) * 30 + x.c * 0.2; });
+    var mine = pcLevel(g) * 22 + 30;
+    take("fam", "家世相当的", function (x) { return -Math.abs(x.inf - mine) * 0.4 + x.c * 0.15; });
+    return picks;
+  }
+
+  /* ---------- 阶段机 ---------- */
+  function ensure(g) {
+    g = g || G0(); var f = fam(g); if (!f) return null;
+    if (f.spouse && f.marry) {
+      if (f.stage !== "married") f.stage = "married";
+      if (f.rom) f.rom = null;
+      return f;
+    }
+    if (f.spouse && !f.marry) f.marry = nowY();
+    if (f.stage === "married") f.stage = "";
+    if (f.rom && STAGES.indexOf(f.rom.stage) < 1) f.rom.stage = "met";
+    if (!f.stage && f.rom && f.rom.stage) f.stage = f.rom.stage;
+    if (f.rom) {
+      if (f.rom.sinceY == null) f.rom.sinceY = nowY();
+      if (f.rom.aff == null) f.rom.aff = 20;
+      if (f.rom.talk == null) f.rom.talk = 0;
+      if (f.rom.famMeet == null) f.rom.famMeet = 0;
+      if (f.rom.agree == null) f.rom.agree = 0;
+      if (f.rom.refuseN == null) f.rom.refuseN = 0;
+      if (f.rom.lastAt == null) f.rom.lastAt = 0;
+      if (!f.rom.log) f.rom.log = [];
+    } else if (f.stage && f.stage !== "" && f.stage !== "married") {
+      f.stage = "";
+    }
+    return f;
+  }
+  function migrate(g) {
+    g = g || G0(); var f = fam(g); if (!f) return 0;
+    var before = JSON.stringify([f.stage || "", f.rom || null]);
+    ensure(g);
+    return before === JSON.stringify([f.stage || "", f.rom || null]) ? 0 : 1;
+  }
+  function pushRomLog(rom, text, g) {
+    g = g || G0();
+    rom.log = rom.log || [];
+    rom.log.push({ y: (g && g.year) || 1, m: (g && g.month) || 1, t: text });
+    if (rom.log.length > 24) rom.log.shift();
+  }
+  function res(ok, text) { _msg = { ok: !!ok, text: text }; return { ok: !!ok, msg: text }; }
+  function notify(text) { try { if (typeof root.pushLog === "function") root.pushLog(text); } catch (e) {} }
+  function witness(n, text, cls) { try { if (typeof root.remember === "function" && n) root.remember(n, text, cls || ""); } catch (e) {} }
+
+  function consent(n, g, target, rom) {
+    var need = NEED[target] || 0;
+    var c = compat(n, g);
+    var prof = n.persona || {};
+    var warm = (prof.warm != null) ? prof.warm : 0.5;
+    var p = 0.30 + ((rom.aff || 0) - need) * 0.04 + (c - 50) * 0.005 + (warm - 0.5) * 0.25;
+    p -= Math.min(0.2, (rom.refuseN || 0) * 0.04);
+    p = clamp(p, 0.08, 0.95);
+    var r = rng("go|" + rom.id + "|" + target + "|" + midIdx(g) + "|" + (rom.talk || 0) + "|" + seedOf(g));
+    return r() < p;
+  }
+  function endPursuit(g, f, why) {
+    f.rom = null; f.stage = ""; f.court = 0;
+    if (why) { f.romNote = { y: (g && g.year) || 1, t: why }; notify(why); }
+  }
+  function refuse(g, f, rom, n, text, delta, opt) {
+    opt = opt || {};
+    rom.aff = clamp((rom.aff || 0) + (delta || -4), 0, 90);
+    rom.refuseN = (rom.refuseN || 0) + 1;
+    rom.refuseAt = midIdx(g);
+    rom.lastAt = midIdx(g);
+    pushRomLog(rom, text, g);
+    if (opt.remember) witness(n, opt.remember, "");
+    if (rom.aff <= 5 || rom.refuseN >= 5) {
+      endPursuit(g, f, "回了几回都是这话，" + (n ? n.name : "对方") + "那边把话收回了，这条线就淡了。");
+      return res(false, text + " 这条路，走到这儿就断了。");
+    }
+    return res(false, text);
+  }
+  function advance(g, f, rom, n, to, affAdd, text) {
+    rom.stage = to; f.stage = to;
+    rom.aff = clamp((rom.aff || 0) + (affAdd || 0), 0, 90);
+    rom.talk = (rom.talk || 0) + 1;
+    rom.lastAt = midIdx(g);
+    if (to === "casual" && !f.court) f.court = nowY();
+    pushRomLog(rom, text, g);
+    return res(true, text);
+  }
+  function talkBest(n) {
+    var t = String(n.trait || "");
+    if (/书生气重/.test(t)) return "talk_idea";
+    if (/看重政绩|作风强硬|锋芒毕露|雷厉风行|敢闯敢干/.test(t)) return "talk_work";
+    if (/讲人情|长袖善舞|爱惜羽毛/.test(t)) return "help";
+    return "talk_home";
+  }
+  var TALK_LINE = { talk_work: "谈了一阵工作上的事", talk_home: "拉起家常", talk_idea: "聊起书和念书时的事", help: "帮着搭了把手" };
+  function talkDelta(g, rom, n, kind) {
+    var best = talkBest(n);
+    var c = compat(n, g);
+    var key = "talk|" + rom.id + "|" + midIdx(g) + "|" + kind + "|" + (rom.talk || 0) + "|" + seedOf(g);
+    var base;
+    if (kind === best) base = 4 + Math.round(c * 0.06) + rInt(key, 1, 3);
+    else if (kind === "help") base = 2 + Math.round(c * 0.03) + rInt(key, 0, 2);
+    else base = -(1 + rInt(key, 0, 2));
+    if (base > 0) base = Math.max(1, Math.round(base * (1 - (rom.aff || 0) / 130)));
+    return base;
+  }
+  function inlawAccept(n, g, rom) {
+    var mine = pcLevel(g), theirs = +n.level || 0;
+    var v = 52 - Math.max(0, Math.abs(theirs - mine) - 1) * 9;
+    v += Math.round(((rom.aff || 0) - 45) * 0.35);
+    v += Math.round((compat(n, g) - 50) * 0.25);
+    var tr = pcTraitOfG(g);
+    if (tr && tr.stats) v += (tr.stats.family || 0) * 1.2;
+    if (influenceOf(n, g) >= 68 && mine <= 1) v -= 8;
+    v += rInt("inlaw|" + n.id + "|" + midIdx(g) + "|" + seedOf(g), -8, 8);
+    return clamp(Math.round(v), 0, 100);
+  }
+  function ownAccept(n, g, rom) {
+    var v = 56;
+    var ageGap = (+n.age || 30) - (g.age || 30);
+    if (ageGap > 4) v -= (ageGap - 4) * 4;
+    if (ageGap < -8) v -= (-ageGap - 8) * 2;
+    var tr = pcTraitOfG(g);
+    if (tr && tr.key === "humble" && /基层出身|专业技术|选调出身/.test(String(n.bg || ""))) v += 8;
+    if (tr && tr.key === "compound" && /考公出身|基层出身/.test(String(n.bg || ""))) v -= 4;
+    if (/军转出身|基层出身/.test(String(n.bg || ""))) v += 3;
+    v += Math.round((compat(n, g) - 50) * 0.3);
+    v += rInt("own|" + n.id + "|" + midIdx(g) + "|" + seedOf(g), -7, 7);
+    return clamp(Math.round(v), 0, 100);
+  }
+
+  function propose(id) {
+    var g = G0(); if (!g || g.ended) return res(false, "这一局已经完了。");
+    var f = fam(g); if (!f) return res(false, "没有家口这一栏。");
+    ensure(g);
+    if (f.spouse) return res(false, "你已经成了家。");
+    if (f.rom) return res(false, f.rom.id === id ? "已经在和这一位走动了。" : "手头这条线还没了结，先把它断了，再托人相看旁人。");
+    var n = personOf(g, id); if (!n) return res(false, "名册上查无此人。");
+    if (!eligible(n, g)) return res(false, "这一位托人打听过了，不是能说亲的人家。");
+    var a = affBase(n, g);
+    var prof = n.persona || {};
+    var warm = (prof.warm != null) ? prof.warm : 0.5;
+    var p = clamp(0.16 + a / 76 + (warm - 0.5) * 0.2, 0.1, 0.97);
+    var r = rng("prop|" + id + "|" + midIdx(g) + "|" + seedOf(g));
+    if (a < 9 || r() >= p) {
+      notify("托人引见" + n.name + "，没成。");
+      return res(false, "媒人的话带回来了：" + n.name + "那边说眼下不谈这个。");
+    }
+    stampSingle(n, g);
+    f.rom = { id: n.id, stage: "met", sinceY: nowY(), sinceM: midIdx(g), aff: a, talk: 0, famMeet: 0, agree: 0, refuseN: 0, refuseAt: 0, lastAt: 0, log: [] };
+    f.stage = "met";
+    pushRomLog(f.rom, "经人引见，和" + n.name + "见了头一面。", g);
+    witness(n, "有人替你递了话，" + (g.pcName || "对方") + "同你见了头一面。", "meet");
+    return res(true, "托人把话递到了：" + n.name + "答应见一面。");
+  }
+
+  function tryMarry(g, f, rom, n) {
+    if ((rom.aff || 0) < NEED.marry) {
+      return refuse(g, f, rom, n, "话递过去，那边回话：“再处处吧，急不得。”", -3, { remember: "登门提亲那天，那边说再处处。" });
+    }
+    if (!consent(n, g, "marry", rom)) {
+      return refuse(g, f, rom, n, "到了登记这一步，对方又犹豫了：“容我再回去跟家里说一声。”", -4, { remember: "临到登记，对方说要再回去商量。" });
+    }
+    return doMarry(g, f, rom, n);
+  }
+  function doMarry(g, f, rom, n) {
+    var y = nowY();
+    var yrs = Math.max(0, y - (rom.sinceY || y));
+    f.marry = y;
+    f.spouse = {
+      name: n.name,
+      gender: n.gender || ((g.gender || "男") === "男" ? "女" : "男"),
+      age: Math.max(20, +n.age || 26),
+      job: jobText(n),
+      from: String(n.home || "本地成长"),
+      meet: "托人引见的" + (yrs >= 1 ? ("，来往了" + yrs + "年") : "") + "，在" + y + "年把事定了",
+      apart: 0,
+      npcId: n.id
+    };
+    f.bond = clamp(Math.round(32 + (rom.aff || 55) * 0.6), 20, 92);
+    f.dual = 0; f.court = 0;
+    f.stage = "married";
+    f.rom = null;
+    f.romNote = { y: y, t: "与" + n.name + "成了家。" };
+    n.marriedY = y; n.spouseOf = (root.PC_ID || "pc");
+    /* 社会面人家的那一份家口账（说亲时落下的那页）当场补上配偶，家里那头也有个交代 */
+    var kk = kinRec(n, g);
+    if (kk && !kk.spouse) {
+      kk.spouse = { name: (g.pcName || "你"), age: g.age || 25, status: "在任", health: "好", sid: (root.PC_ID || "pc") };
+      kk.bonded = 1;
+    }
+    try {
+      if (typeof root.addBond === "function") {
+        var pcId = root.PC_ID || "pc";
+        root.addBond(pcId, n.id, "inlaw", 0.9, "成婚成家", 1);
+        if (n.roster && g.world && Array.isArray(g.world.bonds)) {
+          g.world.bonds.forEach(function (x) {
+            if ((x.a === pcId && x.b === n.id) || (x.b === pcId && x.a === n.id)) { if (!x.nm) x.nm = n.name; }
+          });
+        }
+      }
+    } catch (e) {}
+    witness(n, "你和" + (g.pcName || "他") + "成了家。", "good");
+    notify("家里成了家：" + n.name + "，" + jobText(n) + "。");
+    var txt = "成了家。往后日子是两个人过，" + n.name + "还在原单位上班，各忙各的。";
+    return res(true, txt);
+  }
+
+  function act(kind) {
+    var g = G0(); if (!g || g.ended) return res(false, "这一局已经完了。");
+    var f = fam(g); if (!f) return res(false, "没有家口这一栏。");
+    ensure(g);
+    if (f.spouse) return res(false, "你已经成了家。");
+    var rom = f.rom;
+    if (!rom) return res(false, "眼下没有在走动的人。");
+    var n = personOf(g, rom.id);
+    if (!n || n.alive === false || n.status === "dead") {
+      endPursuit(g, f, "人不在了，这条线也就断了。");
+      return res(false, "人不在了，这条线也就断了。");
+    }
+    var mid = midIdx(g);
+    if (rom.lastAt === mid) return res(false, "这个月已经走动过了，下个月再说。");
+    var st = rom.stage;
+    var sk = "|" + rom.id + "|" + mid + "|" + seedOf(g);
+
+    if (st === "met") {
+      if (kind !== "again") return res(false, "眼下该做的，是再约着见一面。");
+      if ((rom.aff || 0) < NEED.casual) {
+        return refuse(g, f, rom, n, "再约这一面，那边回话说手上事多，改天吧。", -3, { remember: "你托人再约，被回绝了。" });
+      }
+      if (!consent(n, g, "casual", rom)) {
+        return refuse(g, f, rom, n, "再约这一面，那边回话说手上事多，改天吧。", -3 - rInt("r" + sk, 0, 2), { remember: "你托人再约，被回绝了。" });
+      }
+      return advance(g, f, rom, n, "casual", 4 + rInt("a" + sk, 1, 4), "又见了一面，话比头回多了些。");
+    }
+
+    if (st === "casual" || st === "aff" || st === "deep") {
+      if (kind === "talk_work" || kind === "talk_home" || kind === "talk_idea" || kind === "help") {
+        var d = talkDelta(g, rom, n, kind);
+        rom.talk = (rom.talk || 0) + 1;
+        rom.aff = clamp((rom.aff || 0) + d, 0, 90);
+        rom.lastAt = mid;
+        var line = TALK_LINE[kind] + (d > 0 ? ("，气氛不错（好感 +" + d + "）。") : (d < 0 ? ("，话没接上（好感 " + d + "）。") : "，不咸不淡。"));
+        if (st === "casual" && rom.talk >= 2 && rom.aff >= NEED.aff) line += " 看得出，对方待你和待旁人不太一样了。";
+        else if (st === "casual" && rom.talk < 2) line += " 才头一回，还得多走动。";
+        if (st === "aff" && rom.aff >= NEED.deep) line += " 话可以说得再深一层了。";
+        if (st === "deep" && rom.aff >= NEED.love) line += " 到了能把关系挑明的时候。";
+        pushRomLog(rom, line, g);
+        return res(true, line);
+      }
+      if (kind === "probe") {
+        if (st !== "casual") return res(false, "这一步已经走过了。");
+        if ((rom.talk || 0) < 2 || (rom.aff || 0) < NEED.aff) return res(false, "才走动这几回，还谈不上往心里说；再多见几面。");
+        if (!consent(n, g, "aff", rom)) {
+          return refuse(g, f, rom, n, "话往深里说，对方却把话岔开了，只说“还是先当朋友处处看”。", -4, { remember: "你把话往深里说，对方把话岔开了。" });
+        }
+        return advance(g, f, rom, n, "aff", 5 + rInt("p" + sk, 0, 3), "话说到了心里，对方也肯把心里话讲给你听了。");
+      }
+      if (kind === "open") {
+        if (st !== "aff") return res(false, "这一步已经走过了。");
+        if ((rom.aff || 0) < NEED.deep) return res(false, "好感还没到能把话说开的地步，再多走动几回。");
+        if (!consent(n, g, "deep", rom)) {
+          return refuse(g, f, rom, n, "你把话挑明，对方沉默了一阵，说“再给我一点时间”。", -5, { remember: "你把话挑明，对方说要再想想。" });
+        }
+        return advance(g, f, rom, n, "deep", 6, "两个人把话说开了：往后怎么走，心里都有了数。");
+      }
+      if (kind === "confess") {
+        if (st !== "deep") return res(false, "这一步已经走过了。");
+        if ((rom.aff || 0) < NEED.love) return res(false, "感情还没到那一步，再处处。");
+        if (!consent(n, g, "love", rom)) {
+          return refuse(g, f, rom, n, "你提出定下关系，对方低头想了一会：“这事我还得再想想。”", -6, { remember: "你提出定下关系，对方说要再想想。" });
+        }
+        witness(n, "你们把关系定了下来。", "good");
+        return advance(g, f, rom, n, "love", 6, "关系定下来了：从这天起，两个人是照着成家去处的。");
+      }
+      return res(false, "这一步该做的不是这件事。");
+    }
+
+    if (st === "love") {
+      if (kind !== "familymeet") return res(false, "眼下该安排两边老人见一面。");
+      f.court = f.court || nowY();
+      rom.famMeet = 0;
+      return advance(g, f, rom, n, "family", 2, "托人带话，两边老人定下了见面的日子。");
+    }
+
+    if (st === "family") {
+      if (kind === "visit") {
+        if ((rom.famMeet || 0) >= 1) return res(false, "对方父母那一面已经见过了。");
+        var fa = inlawAccept(n, g, rom);
+        if (fa < 36) {
+          return refuse(g, f, rom, n, "登门那天，对方父母话说得客气，门却没让进：“这事还得再看看。”", -4, { remember: "你去登门，对方父母没松口。" });
+        }
+        rom.famMeet = 1; rom.lastAt = mid; rom.talk = (rom.talk || 0) + 1;
+        var t1 = "登门见了对方父母，一顿饭吃得还算周全。";
+        pushRomLog(rom, t1, g);
+        return res(true, t1 + (fa >= 65 ? " 两位老人对你很中意。" : " 老人没多说什么，只说“再处处看”。"));
+      }
+      if (kind === "ownparents") {
+        if ((rom.famMeet || 0) < 1) return res(false, "先登门见过对方父母，再请自家老人表态。");
+        if ((rom.famMeet || 0) >= 2) return res(false, "两边老人都表过态了。");
+        var live = 0;
+        try { live = (g.fam.parents || []).filter(function (p) { return p.alive !== false; }).length; } catch (e) {}
+        if (live) {
+          var oa = ownAccept(n, g, rom);
+          if (oa < 40) {
+            return refuse(g, f, rom, n, "自家老人听了没点头：“再打听打听这户人家。”", -2, { remember: "你家里老人对这门亲事没点头。" });
+          }
+        }
+        rom.famMeet = 2; rom.lastAt = mid; rom.talk = (rom.talk || 0) + 1;
+        var t2 = live ? "自家老人点了头，两边长辈坐到了一张桌上。" : "家里长辈不在了，这事你自己拿主意。";
+        pushRomLog(rom, t2, g);
+        rom.stage = "nego"; f.stage = "nego"; rom.agree = 0;
+        return res(true, t2 + " 接下来，该谈婚期和条件了。");
+      }
+      return res(false, "这一步该办的是两边家庭的事。");
+    }
+
+    if (st === "nego") {
+      if (kind === "nego") {
+        var inc = 18 + Math.round((rom.aff || 0) * 0.22) + rInt("n" + sk, 0, 12);
+        rom.agree = clamp((rom.agree || 0) + inc, 0, 100);
+        rom.lastAt = mid; rom.talk = (rom.talk || 0) + 1;
+        var tn = "两家把话摆上了桌：婚期、住处、彩礼嫁妆，一样一样谈。";
+        if (rom.agree >= 70) tn += " 事情基本议定。";
+        else if (rom.agree >= 45) tn += " 大致有了眉目，可以先订婚。";
+        pushRomLog(rom, tn, g);
+        return res(true, tn);
+      }
+      if (kind === "engage") {
+        if ((rom.agree || 0) < 45) return res(false, "两家还没谈出眉目，订婚的话先不提。");
+        rom.lastAt = mid;
+        rom.stage = "engaged"; f.stage = "engaged";
+        pushRomLog(rom, "两家换了庚帖，把亲事定了一半（订婚）。", g);
+        return res(true, "订了婚。名分定了一半，剩下的是挑日子去登记。");
+      }
+      if (kind === "registry") {
+        if ((rom.agree || 0) < 70) return res(false, "条件还没谈拢，先别急着去登记。");
+        return tryMarry(g, f, rom, n);
+      }
+      return res(false, "这会儿该商量婚期和条件了。");
+    }
+    if (st === "engaged") {
+      if (kind !== "registry") return res(false, "订了婚，下一步是去登记。");
+      return tryMarry(g, f, rom, n);
+    }
+    return res(false, "眼下这一步没有可做的事。");
+  }
+
+  function stopPursuit() {
+    var g = G0(), f = fam(g); if (!f || !f.rom) return res(false, "眼下没有在走动的人。");
+    ensure(g);
+    var n = personOf(g, f.rom.id), nm = n ? n.name : "对方";
+    endPursuit(g, f, "你和" + nm + "这条线，就此断了。");
+    return res(true, "这条线断了。往后要相看旁人，从头再来。");
+  }
+
+  function yearTick(g) {
+    g = g || G0(); var f = fam(g); if (!f) return;
+    ensure(g);
+    var rs = g.story && g.story.romRoster;
+    if (rs && rs.list && rs._y !== g.year) {
+      rs._y = g.year;
+      rs.list.forEach(function (p) { if (p && p.age != null) p.age++; });
+    }
+    var rom = f.rom; if (!rom) return;
+    var n = personOf(g, rom.id);
+    if (!n || n.alive === false || n.status === "dead") { endPursuit(g, f, "这门亲事没有了下文。"); return; }
+    var idle = midIdx(g) - (rom.lastAt || 0);
+    if (idle >= 14 && (rom.aff || 0) > 0) {
+      rom.aff = clamp(rom.aff - 4, 0, 90);
+      pushRomLog(rom, "隔了大半年没走动，话也生分了（好感 -4）。", g);
+      if (rom.aff <= 5) endPursuit(g, f, "你和" + n.name + "这条线，慢慢淡了。");
+    }
+  }
+
+  /* ---------- 界面 ---------- */
+  var CSS = [
+    ".rom-wrap{max-width:980px;margin:0 auto}",
+    ".rom-status{display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;color:var(--ink-2,#4A5666)}",
+    ".rom-status b{color:var(--seal,#8C3A2B)}",
+    ".rom-msg{border-left:3px solid var(--seal,#8C3A2B);background:#fff;border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:13px;line-height:1.75;color:#3b352b}",
+    ".rom-msg.bad{border-left-color:#8a5a2b;color:#6b4a22}",
+    ".rom-steps{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px}",
+    ".rom-step{flex:none;display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink-3,#7A7466);border:1px solid var(--line,#D8CFBB);background:#fff;border-radius:16px;padding:3px 10px 3px 4px}",
+    ".rom-step i{font-style:normal;width:17px;height:17px;line-height:17px;text-align:center;border-radius:50%;background:#EEE8D8;color:#6b5f4a;font-size:10.5px}",
+    ".rom-step.done{color:#6b5f4a;background:#FBF7EC}",
+    ".rom-step.done i{background:#D9CFB6}",
+    ".rom-step.on{border-color:var(--seal,#8C3A2B);color:var(--seal,#8C3A2B);font-weight:600}",
+    ".rom-step.on i{background:var(--seal,#8C3A2B);color:#fff}",
+    ".rom-card2{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:10px;padding:12px 14px;margin-bottom:12px}",
+    ".rom-card2 h3{margin:0 0 4px;font-family:var(--serif,'Songti SC',serif);font-size:17px;color:var(--navy,#27384B);letter-spacing:.5px}",
+    ".rom-kv{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}",
+    ".rom-chip{font-size:11.5px;background:#F6F1E4;border:1px solid #E4DAC2;border-radius:5px;padding:1px 7px;color:#5a5040}",
+    ".rom-chip em{font-style:normal;color:#8a7f6c;margin-right:4px}",
+    ".rom-aff{display:flex;align-items:center;gap:8px;margin:10px 0 2px;font-size:12px;color:var(--ink-2,#4A5666)}",
+    ".rom-aff-bar{flex:1;height:6px;background:#EDE6D4;border-radius:4px;overflow:hidden}",
+    ".rom-aff-bar i{display:block;height:100%;background:var(--seal,#8C3A2B);border-radius:4px}",
+    ".rom-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}",
+    ".rom-act{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1px solid var(--line,#D8CFBB);background:#FCFAF3;border-radius:8px;padding:7px 11px;text-align:left;font-size:12.5px;color:#2B3542}",
+    ".rom-act:hover{border-color:var(--seal,#8C3A2B)}",
+    ".rom-act b{font-size:13px;color:var(--navy,#27384B)}",
+    ".rom-act span{font-size:11px;color:var(--ink-3,#7A7466)}",
+    ".rom-act.danger{border-color:#D8B9A8}",
+    ".rom-log{list-style:none;margin:10px 0 0;padding:0 0 0 12px;border-left:2px solid #E2DAC8}",
+    ".rom-log li{font-size:12px;color:#5a5040;padding:2px 0;line-height:1.6}",
+    ".rom-log em{font-style:normal;color:#8a7f6c;margin-right:6px}",
+    ".rom-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:4px 0 12px}",
+    ".rom-f{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--ink-3,#7A7466)}",
+    ".rom-sel{font-size:12.5px;padding:5px 6px;border:1px solid var(--line,#D8CFBB);border-radius:6px;background:#fff;color:#2B3542}",
+    ".rom-recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:14px}",
+    ".rom-rec{background:#FBF7EC;border:1px solid #E2D6BA;border-radius:10px;padding:9px 11px}",
+    ".rom-rec .rk{font-size:11px;color:var(--seal,#8C3A2B);letter-spacing:.5px}",
+    ".rom-rec b{display:block;font-size:14.5px;color:var(--navy,#27384B);margin:2px 0}",
+    ".rom-rec p{margin:2px 0 6px;font-size:11.5px;line-height:1.6;color:#6b5f4a}",
+    ".rom-cands{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px}",
+    ".rom-cand{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:10px;padding:10px 12px}",
+    ".rom-cand-h{display:flex;align-items:baseline;gap:8px}",
+    ".rom-cand-h b{font-size:15px;color:var(--navy,#27384B)}",
+    ".rom-cand-h span{font-size:12px;color:var(--ink-3,#7A7466)}",
+    ".rom-cand .rom-why{font-size:11.5px;color:#6b5f4a;line-height:1.6;margin:6px 0}",
+    ".rom-empty{background:#fff;border:1px dashed var(--line,#D8CFBB);border-radius:10px;padding:14px;font-size:13px;color:var(--ink-3,#7A7466);line-height:1.9}",
+    "@media(max-width:640px){.rom-cands{grid-template-columns:1fr}}"
+  ].join("\n");
+  function injectCss() {
+    if (typeof document === "undefined" || document.getElementById("rom-css")) return;
+    try { var st = document.createElement("style"); st.id = "rom-css"; st.textContent = CSS; (document.head || document.documentElement).appendChild(st); } catch (e) {}
+  }
+  function chip(k, v) { return '<span class="rom-chip"><em>' + esc(k) + '</em>' + esc(v) + '</span>'; }
+  function msgHtml() { return _msg ? ('<div class="rom-msg' + (_msg.ok ? "" : " bad") + '">' + esc(_msg.text) + '</div>') : ""; }
+  function stepperHtml(stage) {
+    var cur = STAGES.indexOf(stage);
+    return '<div class="rom-steps">' + STAGES.slice(1).map(function (k, i) {
+      var idx = i + 1;
+      var cls = idx < cur ? " done" : (idx === cur ? " on" : "");
+      return '<div class="rom-step' + cls + '"><i>' + idx + '</i><span>' + esc(LABEL[k]) + '</span></div>';
+    }).join("") + '</div>';
+  }
+  function affHtml(rom) {
+    var a = clamp(Math.round(rom.aff || 0), 0, 100);
+    var band = a >= 80 ? "非你不可" : (a >= 60 ? "心里有你" : (a >= 40 ? "聊得来" : (a >= 20 ? "客客气气" : "冷淡")));
+    return '<div class="rom-aff"><span>对你的好感</span><div class="rom-aff-bar"><i style="width:' + a + '%"></i></div><b>' + band + '</b></div>';
+  }
+  function actBtn(kind, title, desc, danger) {
+    return '<button class="rom-act' + (danger ? " danger" : "") + '" onclick="HX.romance.uiAct(\'' + kind + '\')">'
+      + '<b>' + esc(title) + '</b><span>' + esc(desc) + '</span></button>';
+  }
+  function opsHtml(g, f, rom, n, st) {
+    var h = '<div class="rom-acts">';
+    if (st === "met") {
+      h += actBtn("again", "再约一面", "看看人家愿不愿意再出来；被回绝，好感要折一点");
+    } else if (st === "casual" || st === "aff" || st === "deep") {
+      h += actBtn("talk_work", "谈工作上的事", "对看重政绩、雷厉风行的人最对路");
+      h += actBtn("talk_home", "拉家常", "对求稳务实、老成持重的人最对路");
+      h += actBtn("talk_idea", "谈书与志趣", "对书生气重的人最对路");
+      h += actBtn("help", "搭把手", "帮个小忙，总不至于招人烦");
+      if (st === "casual") h += actBtn("probe", "把话往深里说", (rom.talk >= 2 && rom.aff >= NEED.aff) ? "火候到了，试试能不能说到心里去" : "要先多走动两回，好感也得到位");
+      if (st === "aff") h += actBtn("open", "把话说开", rom.aff >= NEED.deep ? "问问对方心里到底怎么想" : "好感还差一截，再多走动几回");
+      if (st === "deep") h += actBtn("confess", "挑明恋爱关系", rom.aff >= NEED.love ? "把关系定下来；对方可以拒绝" : "感情还差一截，再处处");
+    } else if (st === "love") {
+      h += actBtn("familymeet", "请两边老人见一面", "进到双方家庭接触这一步");
+    } else if (st === "family") {
+      if ((rom.famMeet || 0) < 1) h += actBtn("visit", "登门拜访对方父母", "人家父母认不认你，看这一面");
+      else h += actBtn("ownparents", "请自家老人表个态", "自家父母点头，这事才往下谈");
+    } else if (st === "nego") {
+      h += actBtn("nego", "商量婚期与条件", "婚期、住处、彩礼嫁妆，一回谈一样");
+      if ((rom.agree || 0) >= 45) h += actBtn("engage", "先订婚（可不订）", "名分定一半；订婚不是非走不可");
+      if ((rom.agree || 0) >= 70) h += actBtn("registry", "去登记结婚", "条件谈拢了，挑日子去登记");
+    } else if (st === "engaged") {
+      h += actBtn("registry", "去登记结婚", "订了婚，下一步就是领证成家");
+    }
+    h += '</div>';
+    var armed = _armStop === rom.id;
+    h += '<div class="rom-acts" style="margin-top:6px"><button class="rom-act danger" onclick="HX.romance.uiStop()"><b>'
+      + (armed ? "再点一次：这条线就断了" : "这条路走不通，断了这条线") + '</b><span>'
+      + (armed ? "点下去就真断了，之前的走动都作罢" : "要再点一次才算数；先看看别的人家也行") + '</span></button></div>';
+    return h;
+  }
+  function candidateChips(n, g) {
+    return '<div class="rom-kv">'
+      + chip("职业", jobText(n)) + chip("身份", tierName(n)) + chip("家庭背景", n.bg || "—")
+      + chip("所在地区", n.home || "—") + chip("家族影响力", inflBand(influenceOf(n, g)))
+      + chip("学历", n.edu || "—") + chip("与你家", tieOf(n, g)) + '</div>';
+  }
+  function pursuitHtml(g, f) {
+    var rom = f.rom, n = personOf(g, rom.id);
+    if (!n) return "";
+    var st = rom.stage || "met";
+    return '<div class="rom-card2">'
+      + '<h3>' + esc(n.name) + ' <span style="font-size:12px;font-weight:400;color:#7A7466">' + (+n.age || 0) + '岁 · ' + esc(n.trait || "") + '</span></h3>'
+      + candidateChips(n, g)
+      + '<div class="rom-why" style="font-size:12px;color:#6b5f4a;margin-top:6px">眼下：' + esc(LABEL[st] || st) + ' · 从 ' + (rom.sinceY || nowY()) + ' 年起走动' + ' · 婚期条件谈成 '
+      + (rom.agree || 0) + '%</div>'
+      + affHtml(rom) + '</div>'
+      + stepperHtml(st)
+      + '<div class="rom-card2">' + opsHtml(g, f, rom, n, st)
+      + '<ul class="rom-log">' + (rom.log || []).slice(-6).reverse().map(function (e) {
+        return '<li><em>' + e.y + '年' + e.m + '月</em>' + esc(e.t) + '</li>';
+      }).join("") + '</ul></div>';
+  }
+  function filtersHtml(g, all) {
+    var h = '<div class="sec-t">相看：按九样条件筛一筛</div><div class="rom-filters">';
+    FILTER_KEYS.forEach(function (k) {
+      var opts = optsFor(k, all, g), cur = F[k] || "";
+      h += '<label class="rom-f">' + esc(FILTER_TITLE[k]) + ' <select class="rom-sel" onchange="HX.romance.setF(\'' + k + '\',this.value)">'
+        + '<option value="">不限</option>'
+        + opts.map(function (v) { return '<option value="' + esc(v) + '"' + (v === cur ? " selected" : "") + '>' + esc(v) + '</option>'; }).join("")
+        + '</select></label>';
+    });
+    return h + '</div>';
+  }
+  function candCardHtml(n, g) {
+    return '<div class="rom-cand">'
+      + '<div class="rom-cand-h"><b>' + esc(n.name || "干部") + '</b><span>' + (+n.age || 0) + '岁 · ' + esc(n.trait || "性情未见记载") + '</span></div>'
+      + candidateChips(n, g)
+      + '<div class="rom-why">' + esc(matchWhy(n, g, "tie")) + '</div>'
+      + '<button class="mini-btn" onclick="HX.romance.uiPropose(\'' + esc(n.id) + '\')">托人引见</button>'
+      + '</div>';
+  }
+  function screenSingleHtml(g, f) {
+    var all = pool(g);
+    var h = '<div class="rom-status"><span>家里那一栏：<b>还空着</b></span><span>你今年 ' + (g.age || 0) + ' 岁</span>'
+      + '<span>眼下能托人相看的：<b>' + all.length + '</b> 位</span>'
+      + '<span>合现在条件的：<b>' + list(g, F).length + '</b> 位</span></div>';
+    if (!all.length) {
+      return h + '<div class="rom-empty">名下认得的人里，眼下没有能说亲的。往上升一升、多认得几个人，再回来看看。<br><button class="mini-btn" onclick="closeScreen()">先回去</button></div>';
+    }
+    var recs = recommend(g, all);
+    h += '<div class="sec-t">该托谁去问：三位先说给你听</div><div class="rom-recs">'
+      + recs.map(function (r) {
+        return '<div class="rom-rec"><div class="rk">' + esc(r.label) + '</div><b>' + esc(r.n.name) + '</b>'
+          + '<p>' + (+r.n.age || 0) + '岁 · ' + esc(r.n.trait || "") + ' · ' + esc(jobText(r.n)) + '<br>' + esc(r.why) + '</p>'
+          + '<button class="mini-btn" onclick="HX.romance.uiPropose(\'' + esc(r.n.id) + '\')">托人引见</button></div>';
+      }).join("") + '</div>';
+    h += filtersHtml(g, all);
+    var shown = list(g, F);
+    if (!shown.length) {
+      h += '<div class="rom-empty">这个条件下一位也没有。<br><button class="mini-btn" onclick="HX.romance.resetF()">清空条件，重新看看</button></div>';
+    } else {
+      h += '<div class="stat-help">合条件的共 ' + shown.length + ' 位' + (shown.length > 12 ? '，先列前 12 位' : '') + '。点“托人引见”先见一面；成不成，要看人家自己的意思。</div>'
+        + '<div class="rom-cands">' + shown.slice(0, 12).map(function (n) { return candCardHtml(n, g); }).join("") + '</div>';
+    }
+    return h;
+  }
+  function screenHtml() {
+    var g = G0(); if (!g) return "";
+    injectCss();
+    var f = fam(g); if (!f) return "";
+    ensure(g);
+    var body;
+    if (f.spouse) {
+      var card = (typeof root.famCardHtml === "function") ? root.famCardHtml() : "";
+      body = '<div class="rom-status"><span>家里那一栏：<b>已成了家</b></span><span>' + esc(f.spouse.name) + ' · ' + esc(f.spouse.job) + '</span>'
+        + '<span>' + esc(f.spouse.meet) + '</span></div>' + card
+        + '<div class="stat-help" style="margin-top:10px">成了家，家口那几栏就跟着档案走：配偶有她（他）自己的单位与日子，不归你调遣，也不在你手下当差。</div>';
+    } else if (f.rom) {
+      body = pursuitHtml(g, f);
+    } else {
+      body = screenSingleHtml(g, f);
+    }
+    var sub;
+    if (f.spouse) sub = "已成了家";
+    else if (f.rom) { var rn = personOf(g, f.rom.id); sub = "和" + (rn ? rn.name : "人家") + " · " + (LABEL[f.stage] || "相处中"); }
+    else sub = "家里那栏还空着";
+    var top = (typeof root.screenTop === "function")
+      ? root.screenTop("家与婚姻", nowY() + "年" + (g.month || 1) + "月 · " + sub, '<button class="icon-btn" onclick="closeScreen()">返回</button>')
+      : "";
+    return '<div class="screen"><div class="screen-in">' + top
+      + '<div class="screen-body"><div class="rom-wrap">' + msgHtml() + body + '</div></div></div></div>';
+  }
+  function courtLine() {
+    var f = fam(); var rom = f && f.rom;
+    if (!rom) return "处着一处，还没把日子定下来。";
+    var n = personOf(G0(), rom.id);
+    return "和" + (n ? n.name : "人家") + "处着（" + (LABEL[rom.stage] || "相处中") + "），还没把日子定下来。";
+  }
+  function rerender() { try { if (typeof root.render === "function") root.render(); } catch (e) {} }
+  function uiAct(kind) { act(kind); rerender(); }
+  function uiPropose(id) { propose(id); rerender(); }
+  function uiStop() {
+    var g = G0(), f = fam(g);
+    if (!f || !f.rom) return;
+    if (_armStop !== f.rom.id) { _armStop = f.rom.id; rerender(); return; }
+    _armStop = null; stopPursuit(); rerender();
+  }
+  function setF(k, v) { if (v) F[k] = v; else delete F[k]; rerender(); }
+  function resetF() { F = {}; _armStop = null; rerender(); }
+
+  HX.romance = {
+    v: 1, STAGES: STAGES, LABEL: LABEL, NEED: NEED, FILTER_KEYS: FILTER_KEYS, FILTER_TITLE: FILTER_TITLE,
+    pool: pool, list: list, recommend: recommend, compat: compat, affBase: affBase, tieOf: tieOf, talkBest: talkBest,
+    influenceOf: influenceOf, inflBand: inflBand, jobKind: jobKind, ageBand: ageBand, eligible: eligible,
+    propose: propose, act: act, stopPursuit: stopPursuit, yearTick: yearTick, ensure: ensure, migrate: migrate,
+    screenHtml: screenHtml, courtLine: courtLine,
+    uiAct: uiAct, uiPropose: uiPropose, uiStop: uiStop, setF: setF, resetF: resetF,
+    filters: function () { return F; }, msg: function () { return _msg; }
   };
 })(typeof window !== "undefined" ? window : this);
 </script>
