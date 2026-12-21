@@ -412,6 +412,30 @@ export default async function (page) {
   await sleep(250);
   await page.shot("_dev/shots/v18-poker-table.png");
 
+  /* 15) 卡面动效只在真发新牌时放一次：同一状态重绘不再弹；逐街只弹新发的牌 */
+  const fx = await page.eval(`(function(){
+    try{
+      var P=HX.poker, st=P.state();
+      if(!st.on)return {err:"no table"};
+      if(st.status!=="over")P._toShowdown();
+      var r=P.act("next");
+      st=P.state();
+      function cnt(){return document.querySelectorAll(".pk-card.anim").length;}
+      var a0=cnt();                       /* 新一手发底牌：入场的底牌在弹 */
+      render(); var a1=cnt();             /* 同一状态重绘：不该再弹 */
+      P._force({board:["7h","Jc","10c"]});
+      var f0=cnt();                       /* 翻牌：只有三张新公共牌在弹 */
+      render(); var f1=cnt();
+      P._force({board:["7h","Jc","10c","Ad","Kh"]});
+      var f2=cnt();                       /* 转河连发：只弹后两张 */
+      render(); var f3=cnt();
+      return {ok:r&&r.ok,handNo:st.handNo,seats:st.seats.length,a0:a0,a1:a1,f0:f0,f1:f1,f2:f2,f3:f3};
+    }catch(e){return {err:e.message};}
+  })()`);
+  chk("FX 卡面动效只在新牌落下时放一次：同状态重绘不弹，翻牌只弹 3 张、转河只弹后 2 张",
+    !!fx && !fx.err && fx.ok && fx.a0 >= 4 && fx.a1 === 0 && fx.f0 === 3 && fx.f1 === 0 &&
+    fx.f2 === 2 && fx.f3 === 0, fx);
+
   chk("ERRORS 全程无脚本异常", page.errors.length === 0, { pageErrors: page.errors.slice(0, 3) });
-  console.log("SUMMARY: " + (14 - bad) + "/14 passed");
+  console.log("SUMMARY: " + (15 - bad) + "/15 passed");
 }

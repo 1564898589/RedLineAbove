@@ -46440,11 +46440,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.77.0";
-var GAME_BUILD="2026-12-21.4";
+var GAME_VERSION="0.77.1";
+var GAME_BUILD="2026-12-21.5";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.77.1",date:"2026-12-21",name:"牌桌不跳了",
+   lead:"牌桌不再每有人出手就整桌重画一遍。发牌那一刻卡面落一次，其余时间桌面是静的。",
+   groups:[
+    {kind:"fix",items:[
+      "德州扑克每次 NPC 出手都会整桌重绘，卡面入场动画跟着重放，整张桌子一跳一跳；改成只在新牌真的落下时放一次，翻牌只弹三张、转河只弹后两张。",
+      "一手牌结算后，赢家和全下的牌手名字下还顶着「全押」红字；现在结算完就收掉，只看余码。"
+    ]},
+    {kind:"tune",items:[
+      "NPC 出手的倒计时不再被重复重绘重置：重绘只是等它走完，不会把出手一直往后推。"
+    ]}
+   ]},
   {v:"0.77.0",date:"2026-12-21",name:"人物开口",
    lead:"人物不再只在头一回见面时说话。档案卡上多了一句「他这会儿的话」，按他的位子、交情和这个月的光景挑，同一个人同一个月不换口。",
    groups:[
@@ -111908,11 +111919,11 @@ function meetOrdersCardHtml(){
     return (r - 2) + S[su] * 13;
   }
   function parseCards(arr) { return (arr || []).map(parseCard).filter(function (c) { return c >= 0; }); }
-  function cardHtml(c, cls) {
-    return '<span class="pk-card' + (isRed(c) ? " red" : "") + (cls ? " " + cls : "") + '">'
+  function cardHtml(c, cls, anim) {
+    return '<span class="pk-card' + (isRed(c) ? " red" : "") + (anim ? " anim" : "") + (cls ? " " + cls : "") + '">'
       + '<b>' + rankTxt(rank(c)) + '</b><i>' + SUIT[suit(c)] + '</i></span>';
   }
-  function backHtml(cls) { return '<span class="pk-card back' + (cls ? " " + cls : "") + '"></span>'; }
+  function backHtml(cls, anim) { return '<span class="pk-card back' + (anim ? " anim" : "") + (cls ? " " + cls : "") + '"></span>'; }
 
   /* ---------- 牌型：7 选 5 ---------- */
   var CAT_NAME = ["高牌", "一对", "两对", "三条", "顺子", "同花", "葫芦", "四条", "同花顺"];
@@ -112022,6 +112033,9 @@ function meetOrdersCardHtml(){
   /* ---------- 牌桌状态 ---------- */
   var MANUAL = false;          /* 探针/自测置 true：不挂计时器，自己 step() */
   var TIMER = null;
+  /* 卡面动效只在"新牌真的发下来"时放一次：整桌每次行动都重绘一遍 DOM，
+     若动画挂在常驻类上，每 0.6 秒全部卡牌就又弹一次，看上去整张桌子一跳一跳。 */
+  var FX_HAND = -1, FX_BOARD_N = -1, FX_OVER = false;
   function G_() { return root.G; }
   function H_() { var G = G_(); return G && G.poker ? G.poker : null; }
   function ensureLog(G) {
@@ -112122,6 +112136,7 @@ function meetOrdersCardHtml(){
     }
     G.poker = H;
     G.screen = "poker";
+    FX_HAND = -1; FX_BOARD_N = -1; FX_OVER = false;
     ensureLog(G);
     startHand(H);
     afterChange();
@@ -112685,11 +112700,18 @@ function meetOrdersCardHtml(){
     if (!MANUAL) pump();
   }
   function pump() {
-    if (TIMER) { try { clearTimeout(TIMER); } catch (e) { } TIMER = null; }
     var H = H_();
-    if (!H || !H.on || H.status !== "betting") return;
+    if (!H || !H.on || H.status !== "betting") {
+      if (TIMER) { try { clearTimeout(TIMER); } catch (e) { } TIMER = null; }
+      return;
+    }
     var s = H.seats[H.turn];
-    if (!s || s.isMe) return;
+    if (!s || s.isMe) {
+      if (TIMER) { try { clearTimeout(TIMER); } catch (e) { } TIMER = null; }
+      return;
+    }
+    /* 已经排上就等它走：重绘会反复调到这里，每调一次都重置计时，AI 就永远出不了手 */
+    if (TIMER) return;
     var delay = H.fast ? 90 : 620;
     TIMER = setTimeout(function () {
       TIMER = null;
@@ -112875,7 +112897,8 @@ function meetOrdersCardHtml(){
       ".pk-pot b{font-size:16px;color:#8C4A1E;font-weight:700;margin-left:4px}",
       ".pk-board{display:flex;gap:4px;justify-content:center;min-height:40px;align-items:center}",
       ".pk-street{font-size:11.5px;color:#8A6A3A;text-align:center;line-height:1.35;max-width:96%}",
-      ".pk-card{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:34px;height:47px;border-radius:5px;background:linear-gradient(#FFFFFF,#FBF6EA);border:1px solid #D8CBB2;box-shadow:0 1px 2px rgba(52,38,16,.16);font-family:var(--sans);line-height:1;color:#21262C;animation:pkDeal .26s ease both;flex:none}",
+      ".pk-card{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:34px;height:47px;border-radius:5px;background:linear-gradient(#FFFFFF,#FBF6EA);border:1px solid #D8CBB2;box-shadow:0 1px 2px rgba(52,38,16,.16);font-family:var(--sans);line-height:1;color:#21262C;flex:none}",
+      ".pk-card.anim{animation:pkDeal .26s ease both}",
       ".pk-card b{font-size:14px;font-weight:700}",
       ".pk-card i{font-style:normal;font-size:13px;margin-top:1px}",
       ".pk-card.red{color:#B03A2E}",
@@ -112903,7 +112926,7 @@ function meetOrdersCardHtml(){
       ".pk-who b{font-weight:600;color:var(--ink)}",
       ".pk-who i{font-style:normal;color:var(--ink-3);font-size:10px;margin-left:2px}",
       ".pk-stack{font-size:12px;font-weight:700;color:#7A4A18;font-variant-numeric:tabular-nums;margin-top:1px}",
-      ".pk-bet{display:inline-flex;gap:4px;align-items:center;margin-top:2px;font-size:10.5px;color:#8C4A1E;background:rgba(201,116,58,.12);border:1px solid rgba(201,116,58,.35);border-radius:999px;padding:1px 6px;font-variant-numeric:tabular-nums;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:pkBetIn .18s ease both;vertical-align:top}",
+      ".pk-bet{display:inline-flex;gap:4px;align-items:center;margin-top:2px;font-size:10.5px;color:#8C4A1E;background:rgba(201,116,58,.12);border:1px solid rgba(201,116,58,.35);border-radius:999px;padding:1px 6px;font-variant-numeric:tabular-nums;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top}",
       ".pk-bet:empty{display:none}",
       ".pk-flags{display:flex;gap:3px;justify-content:center;margin-top:2px;min-height:12px}",
       ".pk-btn{font-style:normal;font-size:9px;line-height:1;padding:2px 4px;border-radius:4px;border:1px solid var(--line-2);color:var(--ink-2);background:var(--paper)}",
@@ -112912,9 +112935,8 @@ function meetOrdersCardHtml(){
       ".pk-btn.bb{background:#EFE7F4;border-color:#BBA7CC;color:#5D4570}",
       ".pk-cards{display:flex;gap:3px;justify-content:center;margin-bottom:2px;min-height:0}",
       ".pk-seat.me .pk-cards{margin-bottom:3px}",
-      ".pk-balloon{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:10px;background:var(--paper);border:1px solid var(--line-2);border-radius:6px;padding:1px 6px;color:var(--ink-2);white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.08);animation:pkIn .2s ease both}",
-      "@keyframes pkIn{from{opacity:0;transform:translate(-50%,4px)}to{opacity:1;transform:translate(-50%,0)}}",
-      "@keyframes pkBetIn{from{opacity:0}to{opacity:1}}",
+      ".pk-balloon{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:10px;background:var(--paper);border:1px solid var(--line-2);border-radius:6px;padding:1px 6px;color:var(--ink-2);white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.08)}",
+      "@keyframes pkDeal{from{opacity:0;transform:translateY(-7px) scale(.92)}to{opacity:1;transform:none}}",
       ".pk-seat.turn .pk-face{outline:2px solid #C9743A;outline-offset:2px}",
       ".pk-seat.turn .pk-who b{color:#A9541F}",
       ".pk-seat.folded{opacity:.55}",
@@ -112956,7 +112978,7 @@ function meetOrdersCardHtml(){
       ".pk-stat b{display:block;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:1px}",
       ".pk-empty{font-size:12.5px;color:var(--ink-3);padding:10px 0;line-height:1.6}",
       ".pk-setup{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}",
-      ".pk-fast .pk-card,.pk-fast .pk-balloon{animation-duration:.01s}",
+      ".pk-fast .pk-card.anim{animation-duration:.01s}",
       ".pk-fast *{transition-duration:.05s!important}",
       "@media(max-width:420px){.pk-stage{height:420px}.pk-seat{width:66px}.pk-face{width:34px;height:44px}.pk-card{width:28px;height:39px}.pk-card b{font-size:12px}.pk-card i{font-size:11px}.pk-card.lg{width:32px;height:45px}.pk-card.lg b{font-size:13px}.pk-card.sm{width:19px;height:27px}.pk-card.sm b{font-size:9px}.pk-who{font-size:10px}.pk-stack{font-size:11px}.pk-a{padding:6px 10px;font-size:12px}.pk-raise input{width:84px}}"
     ].join("\n");
@@ -112985,17 +113007,17 @@ function meetOrdersCardHtml(){
     5: ["bc", "ll", "lh", "rh", "rl"],
     6: ["bc", "ll", "lh", "tc", "rh", "rl"]
   };
-  function holesHtml(H, s) {
+  function holesHtml(H, s, fxHand, fxOver) {
     if (s.isMe) {
-      return '<div class="pk-cards">' + s.cards.map(function (c) { return cardHtml(c, "lg"); }).join("") + "</div>";
+      return '<div class="pk-cards">' + s.cards.map(function (c) { return cardHtml(c, "lg", fxHand); }).join("") + "</div>";
     }
     var reveal = H.status === "over" && !s.folded;
     var cls = H.seatCount >= 5 ? "sm" : "sm";
     return '<div class="pk-cards">' + s.cards.map(function (c) {
-      return reveal ? cardHtml(c, cls) : backHtml(cls);
+      return reveal ? cardHtml(c, cls, fxOver || fxHand) : backHtml(cls, fxHand);
     }).join("") + "</div>";
   }
-  function seatHtml(H, s, idx) {
+  function seatHtml(H, s, idx, fxHand, fxOver) {
     var cls = POS[H.seatCount] || POS[6];
     var pos = cls[idx] || "tc";
     var flags = "";
@@ -113006,14 +113028,14 @@ function meetOrdersCardHtml(){
       return (p.ids || []).indexOf(idx) >= 0;
     });
     var on = H.status === "betting" && H.turn === idx;
-    return '<div class="pk-seat ' + pos + (s.isMe ? " me" : "") + (s.folded ? " folded" : "") + (s.allIn ? " allin" : "") + (on ? " turn" : "") + (win ? " pk-win" : "") + '">'
+    return '<div class="pk-seat ' + pos + (s.isMe ? " me" : "") + (s.folded ? " folded" : "") + (s.allIn && H.status !== "over" ? " allin" : "") + (on ? " turn" : "") + (win ? " pk-win" : "") + '">'
       + (s.say && H.status === "betting"
         ? '<div class="pk-balloon">' + E(s.say) + "</div>"
         : (on ? '<div class="pk-balloon">…</div>' : ""))
-      + holesHtml(H, s)
+      + holesHtml(H, s, fxHand, fxOver)
       + faceHtml(s)
       + '<div class="pk-who"><b>' + E(s.isMe ? "你" : s.name) + "</b>" + (s.isMe ? "" : '<i>' + E(s.tag) + "</i>") + "</div>"
-      + '<div class="pk-stack">' + (s.allIn ? "全押 · " : "") + fmt(s.stack) + "</div>"
+      + '<div class="pk-stack">' + (s.allIn && H.status !== "over" ? "全押 · " : "") + fmt(s.stack) + "</div>"
       + (s.bet > 0 ? '<div class="pk-bet">下注 ' + fmt(s.bet) + "</div>" : '<div class="pk-bet"></div>')
       + '<div class="pk-flags">' + flags + "</div>"
       + "</div>";
@@ -113031,7 +113053,15 @@ function meetOrdersCardHtml(){
   }
   function stageHtml(H) {
     var me = H.seats[0];
-    var seats = H.seats.map(function (s, i) { return seatHtml(H, s, i); }).join("");
+    var newHand = H.handNo !== FX_HAND;
+    var fxHand = newHand;
+    var fxOver = (H.status === "over") !== FX_OVER;
+    var prevBoard = newHand ? 0 : Math.max(0, FX_BOARD_N);
+    var seats = H.seats.map(function (s, i) { return seatHtml(H, s, i, fxHand, fxOver); }).join("");
+    var board = H.board.length
+      ? H.board.map(function (c, i) { return cardHtml(c, "", i >= prevBoard); }).join("")
+      : '<span class="pk-empty" style="padding:0">公共牌未发</span>';
+    FX_HAND = H.handNo; FX_BOARD_N = H.board.length; FX_OVER = (H.status === "over");
     var hint;
     if (H.status === "over") hint = "本局结束 · 底池 " + fmt(H.result ? H.result.potTotal : 0);
     else if (H.turn === 0) hint = "轮到你行动";
@@ -113043,7 +113073,7 @@ function meetOrdersCardHtml(){
       + '<div class="pk-felt">'
       + '<div class="pk-tag">无限注德州</div>'
       + '<div class="pk-pot">底池<b>' + fmt(H.status === "over" && H.result && H.result.potTotal > 0 ? H.result.potTotal : H.pot) + "</b>" + (sumBets(H) > 0 ? '<span style="font-size:11px;color:#9A7A46">（台面 ' + fmt(sumBets(H)) + "）</span>" : "") + "</div>"
-      + '<div class="pk-board">' + (H.board.length ? H.board.map(function (c) { return cardHtml(c); }).join("") : '<span class="pk-empty" style="padding:0">公共牌未发</span>') + "</div>"
+      + '<div class="pk-board">' + board + "</div>"
       + '<div class="pk-street">' + E(STREET_N[H.street] || "") + " · " + E(hint)
       + (H.status === "over" ? "" : "<br>" + (H.street === "pre"
         ? "你的底牌 " + me.cards.map(cardTxt).join(" ") + " · 需跟 " + fmt(Math.max(0, H.currentBet - me.bet))
