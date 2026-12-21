@@ -179,12 +179,13 @@ export default async function (page) {
       if(!y||!/年$/.test(y.textContent)||!isFinite(yr)||yr<b0)yearBad.push(y?y.textContent:"-");
     });
     var r={pre:!!pre,lis:lis.length,born:txt.indexOf("出生在")>=0,years:(txt.match(/\\d{4}年/g)||[]).length,
+      kaoru:txt.indexOf("考入")>=0,baodao:txt.indexOf("报到")>=0,
       yearBad:yearBad.slice(0,4),chapters:document.querySelectorAll('.v9-chapter').length};
     closeScreen();
     return r;
   })()`);
-  ok("PEARLY 回忆录开篇有「入仕之前」一页：出生行写「出生在」、行头都是公历年、早年行齐全，九章计数不变",
-    w.pre && w.born && w.lis >= 8 && w.years >= 8 && w.yearBad.length === 0 && w.chapters === 9, w);
+  ok("PEARLY 回忆录开篇有「入仕之前」一页：出生行写「出生在」、行头都是公历年、末了接到考入与报到，九章计数不变",
+    w.pre && w.born && w.lis >= 10 && w.years >= 10 && w.kaoru && w.baodao && w.yearBad.length === 0 && w.chapters === 9, w);
 
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   ok("no console/runtime errors", errs.length === 0, errs.slice(0, 3));

@@ -47214,11 +47214,18 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.11";
-var GAME_BUILD="2026-12-22.14";
+var GAME_VERSION="0.92.12";
+var GAME_BUILD="2026-12-22.15";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.12",date:"2026-12-22",
+   lead:"回忆录的序不再停在读书那年：考上学校、毕业、报到那几笔按年接在后面，一页读到入仕那天。",
+   groups:[
+    {kind:"tune",items:[
+      "「入仕之前」一页接上了考入、毕业与报到，年份行头照旧。"
+    ]}
+   ]},
   {v:"0.92.11",date:"2026-12-22",
    lead:"回忆录开篇那一页换成了纪事的写法：行头是年份，头一句写「出生在」哪儿，跟后面九章一个体例。",
    groups:[
@@ -102598,18 +102605,24 @@ var HX_GD = (function () {
   }
 
   /* 序（0.92.8）：档案头一页 —— 出生、小时候、读书那些年，只念现成的早年履历，不另编；
-     行头按九章的纪事体写公历年（0.92.11），出生行写「出生在 + 地名」 */
+     行头按九章的纪事体写公历年（0.92.11），出生行写「出生在 + 地名」；
+     末了接上考入/毕业/报到几笔（0.92.12），序一直落到入仕那天 */
   function preludeHtml() {
     var rows = [];
     try { if (typeof pcYearRows === "function") rows = pcYearRows() || []; } catch (e) { rows = []; }
     if (!rows.length) return "";
+    try {
+      if (typeof bgTimeline === "function" && typeof originMech === "function") {
+        rows = rows.concat(bgTimeline(G.bg, originMech(G.origin)) || []).sort(function (x, y) { return (x.y || 0) - (y.y || 0); });
+      }
+    } catch (e) {}
     var b0 = null;
     try { b0 = absYear() - fin(G.age, 30); } catch (e) { b0 = null; }
     var lis = rows.map(function (r) {
       var lab = (b0 != null && isFinite(b0)) ? (b0 + (r.y || 0)) + "年" : (r.y > 0 ? r.y + " 岁" : "出生");
       return '<li class="v9-mem-li"><div class="v9-mem-head"><span class="v9-mem-y">' + esc(lab) + '</span></div><p>' + esc(r.y === 0 ? "出生在" + r.t : r.t) + '</p></li>';
     }).join("");
-    return '<section class="v9-pre"><div class="v9-ch-head"><span class="v9-ch-num">序</span><h3>入仕之前</h3><p>档案头一页写着的那些年 —— 出生、小时候、读书。</p></div>'
+    return '<section class="v9-pre"><div class="v9-ch-head"><span class="v9-ch-num">序</span><h3>入仕之前</h3><p>档案头一页写着的那些年 —— 出生、小时候、读书，一直记到报到那天。</p></div>'
       + '<ul class="v9-mem-list">' + lis + '</ul></section>';
   }
   function screenHtml() {
