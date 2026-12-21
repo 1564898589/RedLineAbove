@@ -47206,11 +47206,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.7";
-var GAME_BUILD="2026-12-22.10";
+var GAME_VERSION="0.92.8";
+var GAME_BUILD="2026-12-22.11";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.8",date:"2026-12-22",
+   lead:"人生纪事翻开头一页，是入仕之前：出生在哪、小时候的几件事、上学那些年，都在序里先写下了。",
+   groups:[
+    {kind:"new",items:[
+      "回忆录开篇多了一页「入仕之前」，把出生与早年的履历原样写在九章前面。"
+    ]},
+    {kind:"tune",items:[
+      "序里写的就是档案上那几页，旧档没有出身背景的，序不硬写、照旧从第一章读起。"
+    ]}
+   ]},
   {v:"0.92.7",date:"2026-12-22",
    lead:"上学那些年也不再是一段空白：从十二岁到毕业，你的档案里一年一句，和小时候那几页接上了。",
    groups:[
@@ -102557,6 +102567,19 @@ var HX_GD = (function () {
     return out.join("");
   }
 
+  /* 序（0.92.8）：档案头一页 —— 出生、小时候、读书那些年，只念现成的早年履历，不另编 */
+  function preludeHtml() {
+    var rows = [];
+    try { if (typeof pcYearRows === "function") rows = pcYearRows() || []; } catch (e) { rows = []; }
+    if (!rows.length) return "";
+    var by = "";
+    try { by = (absYear() - fin(G.age, 30)) + " 年，"; } catch (e) { by = ""; }
+    var lis = rows.map(function (r) {
+      return '<li class="v9-mem-li"><div class="v9-mem-head"><span class="v9-mem-y">' + (r.y > 0 ? r.y + " 岁" : "出生") + '</span></div><p>' + esc((r.y === 0 ? by : "") + r.t) + '</p></li>';
+    }).join("");
+    return '<section class="v9-pre"><div class="v9-ch-head"><span class="v9-ch-num">序</span><h3>入仕之前</h3><p>档案头一页写着的那些年 —— 出生、小时候、读书。</p></div>'
+      + '<ul class="v9-mem-list">' + lis + '</ul></section>';
+  }
   function screenHtml() {
     var s = ensure(), g = G;
     var d = memoirData();
@@ -102587,7 +102610,7 @@ var HX_GD = (function () {
       + '<div class="v9-mem-block"><h3>交代 · 承诺 · 遗憾</h3>' + ledgerHtml() + '</div>'
       + '<div class="v9-mem-two"><div class="v9-mem-block"><h3>时代政策与后任评说</h3>' + policyHtml() + '</div>'
       + '<div class="v9-mem-block"><h3>家人 · 家事</h3>' + familyHtml() + '<h3 style="margin-top:14px">地方记忆</h3>' + localHtml() + '</div></div>'
-      + '<div class="v9-chapters">' + chHtml + '</div>'
+      + '<div class="v9-chapters">' + preludeHtml() + chHtml + '</div>'
       + '</div></div></div>';
   }
 
@@ -102702,7 +102725,8 @@ var HX_GD = (function () {
     '.v9-scene-funeral{border-left:4px solid #2b2b2b;background:linear-gradient(90deg,#F2EEE4,#FCFAF3)}.v9-sb-ribbon{position:absolute;right:-28px;top:10px;transform:rotate(32deg);background:#2b2b2b;color:#F6F1E4;font-size:10px;letter-spacing:2px;padding:2px 28px}',
     '.v9-scene-reunion{border-left:4px solid var(--seal,#B03A2E)}',
     '.v9-life-list{list-style:none;margin:4px 0 0;padding:0;border-left:2px solid var(--line,#DED6C2)}.v9-life-list li{padding:4px 0 4px 12px;font-size:12.5px;line-height:1.7;color:#453f34;position:relative}.v9-life-list li:before{content:"";position:absolute;left:-4px;top:10px;width:6px;height:6px;border-radius:50%;background:#B03A2E}.v9-life-list em{font-style:normal;color:#8a7f6c;margin-right:5px}.v9-life-code{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:#EFE8D8;color:#6b5f4a;font-size:11px;margin-right:6px}.v9-life-meta{margin-top:2px;font-size:11.5px;line-height:1.6;color:#8b8171}.v9-life-note{margin-top:6px;font-size:11px;line-height:1.6;color:#8b8171}.v9-life-code.k-dead{background:#2b2b2b;color:#F6F1E4}.v9-life-code.k-retire{background:#B03A2E;color:#fff}',
-    '.v9-chapter{margin:22px 0 16px}.v9-ch-head{margin-bottom:8px}.v9-ch-num{font-size:11px;color:var(--seal,#B03A2E);letter-spacing:1px}',
+    '.v9-chapter,.v9-pre{margin:22px 0 16px}.v9-ch-head{margin-bottom:8px}.v9-ch-num{font-size:11px;color:var(--seal,#B03A2E);letter-spacing:1px}',
+    '.v9-pre{border-bottom:1px dashed rgba(150,140,120,.4);padding-bottom:10px}',
     '.v9-ch-photo{height:96px;border-radius:8px;overflow:hidden;margin:6px 0 2px;background:#E7E2D6}.v9-ch-photo .hxa-img{width:100%;height:100%;object-fit:cover;display:block}',
     '.v9-ch-head h3{font-family:"Songti SC",serif;font-size:19px;margin:2px 0;letter-spacing:2px}.v9-ch-head p{font-size:12px;color:#8a7f6c;margin:0}',
     '.v9-mem-list{list-style:none;margin:0;padding:0;border-left:2px solid var(--line,#DED6C2)}',

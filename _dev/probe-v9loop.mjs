@@ -75,17 +75,21 @@ export default async function (page) {
     choose(0);
     var r1=G.rel[n.id]||{}, mem=G.story.mem[n.id]||[];
     var live=findNpc(n.id)||n;
+    /* 评语按两本记忆合并计数（story.mem + n.mem，按句去重），与 assess 的口径对齐 */
+    var merged=0,mseen={};
+    function cnt(arr){((arr)||[]).forEach(function(x){var t=String((x&&(x.t||x.text))||'').trim();if(t&&!mseen[t]){mseen[t]=1;merged++;}});}
+    cnt((G.story.mem||{})[n.id]);cnt(live.mem);
     var story=HX.story.personStoryHtml?HX.story.personStoryHtml(live):'';
     var en=HX.dossier&&HX.dossier.assess?HX.dossier.assess(live):null;
     return {id:n.id,name:n.name,like0:b.like,trust0:b.trust,like1:r1.like,trust1:r1.trust,
-      memBefore:before,memAfter:mem.length,lastMem:mem.length?mem[mem.length-1]:null,
+      memBefore:before,memAfter:mem.length,mergedN:merged,lastMem:mem.length?mem[mem.length-1]:null,
       storyHasRemember:story.indexOf('他记得的事')>=0&&mem.length?story.indexOf(mem[mem.length-1].t)>=0:false,
       assess:en?en.text:''};
   })()`);
   await sleep(200);
   chk("REL 关系→记忆→档案：选「婉拒请托」后 好感与信任实增、记忆加一条，人物档案「他记得的事」与真实评价引到这条记忆且无空冒号断句",
     !!rel && !rel.err && rel.like1 > rel.like0 && rel.trust1 > rel.trust0 && rel.memAfter === rel.memBefore + 1 &&
-    !!rel.lastMem && rel.lastMem.k === "婉拒请托" && rel.storyHasRemember && rel.assess.indexOf("他一共记得你 " + rel.memAfter + " 件事") >= 0 &&
+    !!rel.lastMem && rel.lastMem.k === "婉拒请托" && rel.storyHasRemember && rel.assess.indexOf("他一共记得你 " + rel.mergedN + " 件事") >= 0 &&
     rel.assess.indexOf("：。") < 0 && rel.assess.indexOf("，都是公事上的往来，谈不上恩，也谈不上怨。") >= 0,
     rel);
 

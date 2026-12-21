@@ -18,19 +18,18 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.7。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.92.8。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.7「上学那些年」（玩家早年履历从十二岁一路写到毕业）
+## 当前批次：0.92.8「序」（回忆录开篇的入仕之前一页，念档案上现成的早年履历）
 
-- `index.html`：`pcYearRows()` 在幼年行后接上学段：`childPatches(sid,b,12,gradAge-1,70,"s")` 逐年从求学池取句（`gradAge` 读 `G.bg.gradAge`，缺省 22），十三岁读中学、十六岁读高中两行固定锚点（中专不记高中行），按年龄升序并入；毕业年及以后不再出上学行。
-- `story/npc_life.js`：`childPatches` 第 6 参扩到 `"c"/"u"/"s"` 三池，去重逻辑不变（同一次取句内撞句顺延，仍只用 id 哈希与年份定句）。
-- 回归：`probe-pcearly` 9/9（新增「上学那些年」一项：十二岁到毕业前逐年句取自求学池、两行锚点、毕业年后无上学行；身份卡实渲染 16 行早年履历、桌面与 390 不溢出）；`probe-npchild` 10/10、`probe-npcbio` 8/8、`probe-v17life` 11 项、`probe-v16life` 8/8、`probe-v9dossier` 6 项、`probe-npclife` ALL OK、`probe-uiflow` ALL OK、`probe-v9qa` 13/13、`audit-v9copy` ALL OK；语法 63 块 0 错。
+- `story/memoir.js`：`screenHtml` 在九章前接 `preludeHtml()` —— `G.bg` 在档时读 `pcYearRows()`，渲染 `<section class="v9-pre">`（序 · 入仕之前：出生一行带生年、幼年与上学逐年行原样列出），旧档无出身背景不写序；`.v9-chapter` 计数仍为九，v9story/v9reading 断言不变；不入档、不抽随机数。
+- 回归：`probe-pcearly` 10/10（新增：回忆录序块在、出生打头、早年行 ≥8、九章计数仍为 9）；`probe-v9reading`、`probe-v9loop`、`probe-uiflow`、`probe-v9qa` 13/13、`audit-v9copy` ALL OK；语法 63 块 0 错。v9story/v9supp 会写并行会话的根目录跟截图，未跑，其九章计数断言由 probe-pcearly 覆盖。
 
 ## 前几批
 
-- 0.92.6「你小时候」玩家自己在干部身份卡里的早年履历：出生一行 + 4–11 岁逐年一句（农村取乡野池、乡镇/县城/城市取城镇池，`CHILD_EV` 增 `u` 池 36 句）、13/16 岁锚点，按 `pc|seed|home` 哈希定句不落档（`probe-pcearly` 8/8 等全绿）。
+- 0.92.7「上学那些年」玩家早年履历从十二岁一路写到毕业（12 岁到毕业前逐年一句取自求学池、13/16 岁两行锚点；`probe-pcearly` 9/9 等全绿）。
 
 - 0.92.4「谈话补一句」谈话记录里谈话人散会时脱稿的那一句按本人语域（`TALK_ASIDE` 36 句，`probe-talkvoice` 9/9 等全绿）。
 - 0.92.3「生年档案」一般 NPC 的出生/求学/首任一次落定（`n.bio`，详档与时间线同读一份，`probe-npcbio` 8/8 等全绿）。

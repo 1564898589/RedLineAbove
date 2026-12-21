@@ -154,6 +154,20 @@ export default async function (page) {
   })()`);
   ok("PEARLY 旧档不给早年硬造：没有出身背景就不出早年行，卡片照写旧档未记录", f.n === 0 && f.old, f);
 
+  /* G. 回忆录序：入仕之前一页在，出生打头、早年行齐全，九章计数不变 */
+  const w = await page.eval(`(function(){
+    openScreen('memoir');
+    var pre=document.querySelector('.v9-pre');
+    var lis=pre?[].slice.call(pre.querySelectorAll('li')):[];
+    var txt=pre?pre.textContent:'';
+    var r={pre:!!pre,lis:lis.length,born:txt.indexOf("出生")>=0,years:(txt.match(/\\d+ 岁/g)||[]).length,
+      chapters:document.querySelectorAll('.v9-chapter').length};
+    closeScreen();
+    return r;
+  })()`);
+  ok("PEARLY 回忆录开篇有「入仕之前」一页：出生打头、早年行齐全，九章计数不变",
+    w.pre && w.born && w.lis >= 8 && w.years >= 6 && w.chapters === 9, w);
+
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   ok("no console/runtime errors", errs.length === 0, errs.slice(0, 3));
   const bad = out.filter((x) => x.startsWith("FAIL"));
