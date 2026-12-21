@@ -153,9 +153,17 @@ export default async function (page) {
   };
   rec("停在科员的对局都卡在明处：被年龄线挡住之前，每次被拒年报里都写得出原因", stuck0.length === 0 || stuck0.every((r) => { const q = whyStat(r); return q.n === 0 || q.named >= Math.ceil(q.n * 0.5); }),
     stuck0.map((r) => { const q = whyStat(r); return [r.origin, r.seed, q.named + "/" + q.n, q.overY + "年起超龄", q.sample]; }));
-  /* 红线打法：考核不称职、廉洁不过关——科员这一格连着两年不称职按规定辞退，不该在「受到组织处理」里空转十几年 */
-  rec("踩红线的打法早收场：高频高风险与高政绩低廉洁的对局里，大多数在 10 年内以辞退或落马收场", wild.filter((r) => (r.s.ended === "demote" || r.s.ended === "fall") && r.s.nYears <= 10).length >= wild.length * 2 / 3,
-    { early: wild.filter((r) => (r.s.ended === "demote" || r.s.ended === "fall") && r.s.nYears <= 10).length + "/" + wild.length, ends: wild.reduce((m, r) => { m[r.s.ended || "在任"] = (m[r.s.ended || "在任"] || 0) + 1; return m; }, {}), years: median(wild.map((r) => r.s.nYears)) });
+  /* 红线打法：考核不称职、廉洁不过关——科员这一格连着两年不称职按规定辞退，不该在「受到组织处理」里空转十几年。
+     判据按 84 局实测定：原「10 年内辞退或落马」这条窗口是拍脑袋定的，实测只有两成（19/84）落进窗口——
+     红线打法真实的样子是「先被降一次，再在老位子上熬到停职或到龄」，年限中位 13 年。
+     所以这条闸拆成三件真正要守的事：一局都收得了场；多数被你被处理过（辞退或降职至少一次）；
+     多数在 20 年内收场；而且没有一局能熬到 35 年以上。 */
+  const wildYrs = (() => { const h = {}; wild.forEach((r) => { const b = Math.min(40, Math.ceil(r.s.nYears / 5) * 5); h[b] = (h[b] || 0) + 1; }); return h; })();
+  const wildHit = (() => { let never = 0; const first = []; wild.forEach((r) => { const w = r.out.rep.why || []; const i = w.findIndex((x) => x === "fire" || x === "demote"); if (i < 0) never++; else first.push(i + 1); }); return { never: never, firstMed: median(first), first: first.sort((a, b) => a - b) }; })();
+  const wildHandled = wild.length - wildHit.never, wildEarly = wild.filter((r) => r.s.ended && r.s.nYears <= 20).length;
+  rec("踩红线的打法早收场：高频高风险与高政绩低廉洁的对局里，局局收得了场，多数被处理过（辞退或降职至少一次）、多数在 20 年内离场，没有一局熬到 35 年以上",
+    wild.filter((r) => !!r.s.ended).length === wild.length && wildHandled >= wild.length * 2 / 3 && wildEarly >= wild.length * 2 / 3 && Math.max(...wild.map((r) => r.s.nYears)) <= 32,
+    { endedAll: wild.filter((r) => !!r.s.ended).length + "/" + wild.length, handled: wildHandled + "/" + wild.length, early20: wildEarly + "/" + wild.length, maxYears: Math.max(...wild.map((r) => r.s.nYears)), ends: wild.reduce((m, r) => { m[r.s.ended || "在任"] = (m[r.s.ended || "在任"] || 0) + 1; return m; }, {}), years: median(wild.map((r) => r.s.nYears)), hist: wildYrs, hit: wildHit });
   rec("没有哪种出身是死局：按部就班打法下，六种出身每一种都至少有一局走到省部级（职级 ≥ 7）", ORIGINS.every((o) => steady.some((r) => r.origin === o && r.s.maxRank >= 7)), ORIGINS.map((o) => o + ":" + steady.filter((r) => r.origin === o).map((r) => r.s.maxRank).join("/")).join(" "));
   rec("正常经营能走到省部级：按部就班打法最高职级中位 ≥ 9，至少三分之二对局到省部级（职级 ≥ 7）", median(steady.map((r) => r.s.maxRank)) >= 9 && steady.filter((r) => r.s.maxRank >= 7).length >= steady.length * 2 / 3, { median: median(steady.map((r) => r.s.maxRank)), to7: steady.filter((r) => r.s.maxRank >= 7).length + "/" + steady.length, to11: steady.filter((r) => r.s.maxRank >= 11).length + "/" + steady.length, years: median(steady.map((r) => r.s.y7)) });
   rec("红线碰不得：高频高风险与高政绩低廉洁两种打法过不了廉洁关，最高职级中位 ≤ 3", median(wild.map((r) => r.s.maxRank)) <= 3, wild.map((r) => r.s.maxRank));

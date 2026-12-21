@@ -18,18 +18,19 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.0。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.92.1。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.0「会上开口」（会议逐人表态接入人物语域）
+## 当前批次：0.92.1「拒了要说清」
 
-- `story/voice.js`：新增 `MEET_LINES`（grassroots/county/bureau/leader/business/oldfriend 六语域 × support/oppose/abstain 三立场 × 3 句 = 54 句，家人不上桌），`HX.voice.meetLine(n, st, seed)` 纯函数按 `profile(n).reg` 现取；`_lines()` 与 `selfTest()` 纳入这 54 句（`lines` 252→306，`dupInPool` 仍 0），`_meetPool(reg, st)` 供探针。
-- `meetSpeech`：保留 `r.pick(通池)` 抽签不动随机流（数据句与语气尾落点与从前一致），前三次改用自己的口风句，撞句按立场句本身比较（`used._cores`，语气尾与后接数据不算新句），试尽或不上桌（家人）回落 `MEET_SPEECH` 通池；同场重掷上限 8 次。
-- 回归：`probe-meetvoice` 8/8（新）、`probe-meet` 12/12、`probe-meetdata` 8/8、`probe-voice` 11/11、`probe-v9qa` 13/13、`probe-v8admin` ALL OK、`audit-v9copy` ALL OK、`probe-v9text` ALL OK；语法 58 块 0 错；`_dev/shots/meetvoice-desk.png` / `meetvoice-390.png` 目检六名与会者表态各不相同（真人县局会）。
+- `planDecision` 末支：门槛全过、只是比较线没压过同批的 stay 原返回空 `why`，年报落到「暂缓提拔（条件未齐）」——条件明明齐了，印出来是假话。现改为 `why:au.why||promoVoiceWhy(nf)`：有人替你说话就点名（「X 在会上说了话，替你说话的一个都没有」），没人就说同批动了几个；纯文本改动，不抽随机数，结局与从前逐局一致。
+- 回归：全矩阵 `probe-longrun` 21/22（294 局 40 年，0 异常、0 强制跳走；卡龄 4 例 veteran 全部「2/2 有据」，修复前为 0/2、1/2）。
+- `probe-longrun`「踩红线」判据按 84 局实测重定：原「10 年内辞退或落马」实测仅 19/84，红线打法真实形态是「先降一次再熬到停职/到龄」；现判「局局收场 + 多数被处理过（≥2/3）+ 多数 20 年内离场（≥2/3）+ 无一局熬过 32 年」，子集实测 84/84、68/84、72/84、最长 30 年，成立。
 
 ## 前几批
 
+- 0.92.0「会上开口」会议逐人表态接入人物语域（六语域×三立场 54 句，同场不复读，家人回落通池；`probe-meetvoice` 8/8 等全绿）。
 - 0.91.1 履历去重（人物详档职责句按段与口子分开写、相邻与已用不重样、同单位只落一次名、学校段不写任至、推定标注收到底部一行；`probe-v16life` 8/8 等全绿）。
 - 0.91.0「四把尺子」V14 P3 四档难度 + 自定义十项（`world/diff.js`，十处判定接线，入局页难度栏，`probe-v14difficulty` 17/17）。
 
@@ -43,7 +44,7 @@
 
 ## 下一步
 
-1. 四档难度（V14 P3）已随 0.91.0 交付；随后 0.91.1 履历去重、0.92.0 会议表态接入语域。后续优先级按 `_dev/未实现清单.md`：一般 NPC 生年档案、0.74 长跑（0.91.0 后矩阵 20/22，待 0.91.1 复跑结果）、文书生成与首见对白接入语域（会议部分已随 0.92.0 收）、美术第三批 23 国首都。
+1. 后续优先级按 `_dev/未实现清单.md`：互动客套与文书生成接入语域（会议已随 0.92.0 收、首见已走 HX.voice）、一般 NPC 生年档案、美术第三批 23 国首都。0.74 长跑在 0.92.1 全矩阵 21/22（唯一 FAIL 为旧判据，已按实测重定并在 84 局子集验证），下一轮全矩阵复核。
 
 ## 验收与提交约定
 

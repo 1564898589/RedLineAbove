@@ -34864,7 +34864,11 @@ function planDecision(appr){
     return {action:"stay",rating:rating,audit:au,voice:nf,
       why:promoVoiceWhy(nf)};
   }
-  return {action:"stay",rating:rating,why:au.why,audit:au};
+  /* 门槛全过、只是比较线没压过同批的：au.why 是空的，这里必须自己开口说一句。
+     不写的话年报落到「暂缓提拔（条件未齐）」——条件明明齐了，印出来是假话；
+     而且年年无声被拒，玩家只当是卡死。口径与骰子没过那一支相同：
+     有人替你说话就说人，没人就说同批动了几个（见 trCohortPhrase）。 */
+  return {action:"stay",rating:rating,why:au.why||promoVoiceWhy(nf),audit:au};
 }
 /* 平调：同级交流，换个环境。政绩带不走，包袱也不带走。 */
 function flatTransfer(){
@@ -47154,11 +47158,18 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.0";
-var GAME_BUILD="2026-12-22.03";
+var GAME_VERSION="0.92.1";
+var GAME_BUILD="2026-12-22.04";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.1",date:"2026-12-22",
+   lead:"条件都够了、只是被同一批的人比下去的那些年份，年报不再写「条件未齐」——现在会照实说清：谁在会上替你说了话、谁没开口，或者今年同批动了多少人。",
+   groups:[
+    {kind:"fix",items:[
+      "提拔的门槛全过、只是比较线上没压过同批的年份：年终报告与年终小结里写清明面上的缘由，不再落一句「暂缓提拔（条件未齐）」。"
+    ]}
+   ]},
   {v:"0.92.0",date:"2026-12-22",name:"会上开口",
    lead:"开会逐人表态，嘴上说的终于像他本人了：乡镇来的讲乡里、部门来的讲条条、班子里的讲盘子，不再一排人念同一张稿。",
    groups:[
