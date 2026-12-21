@@ -11437,6 +11437,21 @@ function kidSchoolLine(k){
   if(!got.length)return "";
   return k.name+"那几杠上落过的笔 —— "+got.map(function(p){return p.n+"："+p.v;}).join("；")+"。";
 }
+/* 孩子的小时候（0.92.15）：四到十一岁逐年一句，落在出生年那一带，读城镇幼年池；
+   只由「kid|种子|名字|出生年」哈希定句，不落档，不改家口账里的任何字段 */
+function kidEarlyRows(k){
+  if(!k||!k.birth)return [];
+  var age=absYear()-k.birth;
+  if(age<4)return [];
+  var rows=[];
+  try{
+    if(window.HX&&HX.npcLife&&HX.npcLife.childPatches){
+      HX.npcLife.childPatches("kid|"+(G.seed||1)+"|"+(k.name||"")+"|"+k.birth,k.birth,4,Math.min(age,11),45,"u")
+        .forEach(function(x){rows.push({age:x.age,y:x.y,t:x.t});});
+    }
+  }catch(e){}
+  return rows;
+}
 /* 退下来那一屏按孩子一人一句念，所以只要「杠：话」，不要人物卡的句式 */
 function kidMarkLines(){
   var out=[];
@@ -47222,11 +47237,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.14";
-var GAME_BUILD="2026-12-22.17";
+var GAME_VERSION="0.92.15";
+var GAME_BUILD="2026-12-22.18";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.15",date:"2026-12-22",
+   lead:"孩子的小时候也能翻看了：家谱里点开孩子，四到十一岁逐年一句，说的是他出生那个年代城里孩子的事。",
+   groups:[
+    {kind:"new",items:[
+      "家与婚姻的族谱页点开孩子，详情里多一栏「小时候」，从他四岁写到十一岁，一年一句。",
+      "这些句子按他出生的年份挑，说的是那年月城里孩子会碰上的事，不写进存档，也不占家口账。"
+    ]}
+   ]},
   {v:"0.92.14",date:"2026-12-22",
    lead:"读书那几行不再抢岁数：小时候不说升学考，大学头几年不说毕业分配，考入那一笔也排到同年的前头。",
    groups:[
@@ -106103,6 +106126,12 @@ var HX_GD = (function () {
         body = '<b>' + esc(kd.name) + '</b> · ' + (kd.gender === "女" ? "女儿" : "儿子") + ' · ' + kidAgeOf(kd) + '岁'
           + '<p>' + esc(kd.birth + "年生") + '；' + esc(kidStageOf(kd)) + '。</p>'
           + (typeof root.kidSchoolLine === "function" && root.kidSchoolLine(kd) ? '<p>' + esc(root.kidSchoolLine(kd)) + '</p>' : "");
+        var ke = (typeof root.kidEarlyRows === "function") ? root.kidEarlyRows(kd) : [];
+        if (ke.length) {
+          body += '<p>小时候</p><ul class="rom-log kid-early">';
+          ke.forEach(function (r) { body += '<li><em>' + r.age + ' 岁</em>' + esc(r.t) + '</li>'; });
+          body += '</ul>';
+        }
       }
     } else if (_pick === "rom" && f.rom) {
       var rn2 = personOf(g, f.rom.id);
