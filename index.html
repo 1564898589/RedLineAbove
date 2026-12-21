@@ -33680,7 +33680,9 @@ function advanceMonth(){
   if(typeof askMonthResolve==="function"){try{askMonthResolve();}catch(eAK){}}
   /* 往来函（0.48.0）：上个月发出去的商洽函，这个月对方机关复函 */
   if(typeof letterMonthResolve==="function"){try{letterMonthResolve();}catch(eLT){}}
-  if(G.month>12){G.month=1;G.year++;G.age++;livingTickYear();yearEnd();return;}
+  /* 跨年那一月拿不到下面 livingTickMonth 的末段（直接 return），资金月结在这里补一次，
+     否则每年一月没有工资、没有结息、没有月供，一年凭空少记十二分之一。 */
+  if(G.month>12){G.month=1;G.year++;G.age++;livingTickYear();if(window.HX&&HX.wealth){try{HX.wealth.monthTick(G);}catch(eBW){}}yearEnd();return;}
   if(digest)G.queue.push({endMonthConfirm:true,remain:0,digest:digest});
   startOfMonth();
   /* 连载的下文：上一张卡上定过 then 的那几段，到月就自己找回来。
@@ -40443,6 +40445,9 @@ function seedOpeningRumors(){
 /* ---------- 世界自主推演 ---------- */
 function livingTickMonth(){
   if(!G.world)return;
+  /* 个人资金月结（V10.1）：工资入活期、活期计息、定期到期、理财与基金净值、
+     债券付息、贷款月供。全部走幂等 key，重入只认一次。 */
+  if(window.HX&&HX.wealth){try{HX.wealth.monthTick(G);}catch(eBW){}}
   /* NPC 目标决策层：全层级按长期目标自主行动（HX_ACT，ZCode 维护）。
      动在现有系统上（关系/记忆/风闻/风险），风闻直接进板，月度节奏。 */
   if(typeof hxNpcActTick==="function"){try{
@@ -46225,11 +46230,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.70.0";
+var GAME_VERSION="0.71.0";
 var GAME_BUILD="2026-12-21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.71.0",date:"2026-12-21",
+   lead:"工资有了去处。导航「人与格局」下多了一本个人账：每月工资打进活期，现金与存款分开放；能存定期、买理财基金和国债；急用钱可以申请消费贷、车贷或按揭。",
+   groups:[
+    {kind:"new",items:[
+      "新增「个人财务」：总览看流动资产与净资产走势，账户里现金与活期互相存取，每一笔进出都留流水与回执；",
+      "存款分三个月到五年五档，到期本息自动回活期，提前支取按活期计息；",
+      "理财按稳健到进取分四档风险，净值随行情变动，到期兑付可赚可亏；基金按净值申赎，国债每年付息、到期还本；",
+      "个人消费贷、住房按揭、汽车贷三种贷款：申请即到账，每月自动代扣月供，可提前结清；逾期记欠款、降征信、传风闻，补缴后清欠。"
+    ]},
+    {kind:"tune",items:[
+      "每个月初的账务结算（工资、利息、月供、到期兑付）同一个月只结一次，读档后不会重复发。"
+    ]}
+   ]},
   {v:"0.70.0",date:"2026-12-21",
    lead:"名册上的人长大了。新生代成年以后按家世与所在省份分流：进厂、下地、读书、行医、当兵，少数成绩够的进机关。乡镇出缺时，补进来的可能就是你名册上看过的那一辈人——他们从本省考录进来，履历从出生那一年就记着。",
    groups:[
@@ -48548,6 +48566,7 @@ function renderInto(){
     if(G.screen==="admin"&&window.HX&&HX.admin){app.innerHTML=HX.admin.screenHtml();return;}
     if(G.screen==="policy"&&window.HX&&HX.policy){app.innerHTML=HX.policy.screenHtml();return;}
     if(G.screen==="ent"&&window.HX&&HX.assets){app.innerHTML=HX.assets.entScreenHtml();return;}
+    if(G.screen==="bank"&&window.HX&&HX.bank){app.innerHTML=HX.bank.screenHtml();return;}
     app.innerHTML=gameHtml();
     syncSideChrome();
   }
@@ -49813,6 +49832,7 @@ function navbarHtml(){
   ];
   var folk=[
     nbBtn({go:"openScreen('dossier')",icon:"people",label:"干部档案",desc:"项目 "+actCnt+" · 隐患 "+riskCnt+" · 把柄 "+intelCnt}),
+    nbBtn({go:"openScreen('bank')",icon:"budget",label:"个人财务",desc:esc((window.HX&&HX.bank&&HX.bank.navHint)?HX.bank.navHint(G):"账户 · 存款 · 理财 · 贷款")}),
     nbBtn({go:"openScreen('leadership')",icon:"seal",label:"中央领导",desc:"本届班子 · "+(G.leadership?G.leadership.length:0)+" 个职位 · 每 5 年换届"}),
     nbBtn({go:"openScreen('factions')",icon:"people",label:"派系格局",desc:esc((window.HX&&HX.factions&&HX.factions.navHint)?HX.factions.navHint(G):"五派纲领与联盟博弈")}),
     nbBtn({go:"openScreen('policy')",icon:"seal",label:"时代政策",desc:esc((window.HX&&HX.policy&&HX.policy.navHint)?HX.policy.navHint(G):"历届领导集体与时代政策")})
@@ -110371,6 +110391,783 @@ var HX_GD = (function () {
   }
 
   HX.endArt = { svgFor: svgFor, html: html, FAMILY: FAMILY, FAMILY_NAME: FAMILY_NAME, families: Object.keys(SCENES), _hash: hash, setArt: setArt, ART: ART, _imgOk: imgOk, _imgErr: imgErr };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+
+</script>
+<script data-build="world/bank.js">
+/* ============================================================
+   HX.wealth / HX.bank —— 个人资金、银行、理财、基金债券与贷款（V10.1 第七、八节）
+   ------------------------------------------------------------
+   · 一套账：现金 / 活期 / 定期 / 理财 / 基金 / 债券 / 贷款。每一笔进出都写进
+     G.wealth.ledger（来源、去向、金额、年月），可逐笔追；余额由流水加出来，不凭空算。
+   · 幂等：工资|年|月、活期结息|年|月、定期到期|id、月供|贷款id|期号……同一个 key
+     只记一次；重复调用（读档重入、长局重放）不会重复发放或重复扣款。
+   · 月度结算：livingTickMonth() / 跨年那一月 → HX.wealth.monthTick(G)：
+     工资入活期、活期按日计息、定期到期还本付息、理财与基金净值一月一走、债券按年
+     付息到期还本、贷款月供自动扣款（扣不动记逾期：罚息、征信降分、风闻一条）。
+   · 旧档：缺 G.wealth 时 ensure() 就地开账，第一笔写「积攒结转」（按职级估的旧账，
+     明确记成结转，不冒充逐年工资），key 里带种子与年份，只开一次。
+   · 界面：G.screen==="bank"，七页签：总览 / 账户 / 存款 / 理财 / 基金债券 / 贷款 / 流水；
+     总览带资产分布环与净资产走势线；每一步操作在页首留一条持久回执（存在 W.ui）。
+   · 挂载：window.HX.wealth / window.HX.bank
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+
+  /* ---------- 小工具 ---------- */
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function r2(v) { return Math.round(fin(v, 0) * 100) / 100; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function fmtMoney(v) {
+    v = r2(v); var neg = v < 0; v = Math.abs(v);
+    var s;
+    if (v >= 100000000) s = (Math.round(v / 1000000) / 100) + " 亿元";
+    else if (v >= 10000) s = (Math.round(v / 100) / 100) + " 万元";
+    else s = String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " 元";
+    return (neg ? "-" : "") + s;
+  }
+  function yuan(v) { v = r2(v); var neg = v < 0; v = Math.abs(v); return (neg ? "-" : "") + "¥" + String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function ay(G) { try { if (typeof root.absYear === "function") return root.absYear(); } catch (e) { } return fin(G && G.year, 1); }
+  function curAbs(G) { return ay(G) * 12 + fin(G && G.month, 1) - 1; }
+  function dateOf(a) { a = Math.round(a); return { y: Math.floor(a / 12), m: (a % 12) + 1 }; }
+  function dateTxt(a) { var d = dateOf(a); return d.y + "年" + d.m + "月"; }
+  function hash01(s) {
+    var h = 2166136261 >>> 0; s = String(s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h / 4294967296;
+  }
+  function gauss(G, tag) {
+    var s = 0;
+    for (var i = 0; i < 4; i++) s += hash01("mkt|" + fin(G.seed, 0) + "|" + tag + "|" + i);
+    return (s / 4 - 0.5) * 2;
+  }
+
+  /* ---------- 参数表 ---------- */
+  var SALARY = [4200, 4800, 5600, 6800, 7600, 8500, 9800, 10800, 12800, 12000, 13800, 15500, 17500, 17800, 18200];
+  var DEMAND_RATE = 0.003, EARLY_RATE = 0.003;
+  var TERM_RATES = { 3: 0.0125, 6: 0.0145, 12: 0.0155, 36: 0.0235, 60: 0.024 };
+  var TERM_NAME = { 3: "三个月", 6: "六个月", 12: "一年", 36: "三年", 60: "五年" };
+  var PLANS = [
+    { id: "pl1a", name: "稳盈·安心", risk: 1, days: 90, exp: 0.028, vol: 0.004 },
+    { id: "pl1b", name: "稳盈·长季", risk: 1, days: 180, exp: 0.031, vol: 0.005 },
+    { id: "pl2a", name: "平衡·增利", risk: 2, days: 180, exp: 0.042, vol: 0.012 },
+    { id: "pl3a", name: "进取·成长", risk: 3, days: 365, exp: 0.058, vol: 0.022 },
+    { id: "pl4a", name: "优选·多元", risk: 4, days: 365, exp: 0.075, vol: 0.042 }
+  ];
+  var RISK_NAME = { 1: "R1 低风险", 2: "R2 中低", 3: "R3 中风险", 4: "R4 中高" };
+  var FUNDS = [
+    { id: "f300", code: "510300", name: "沪深300指数基金", risk: 2, exp: 0.05, vol: 0.045 },
+    { id: "fdv", code: "510880", name: "红利价值基金", risk: 2, exp: 0.055, vol: 0.04 },
+    { id: "fcy", code: "159915", name: "创新成长基金", risk: 3, exp: 0.07, vol: 0.075 }
+  ];
+  var BONDS = [
+    { id: "gb3", name: "三年期国债", coupon: 0.0242, term: 36 },
+    { id: "gb5", name: "五年期国债", coupon: 0.0268, term: 60 }
+  ];
+  var LOAN_KINDS = {
+    consumer: { n: "个人消费贷款", rate: 0.054, minMo: 12, maxMo: 60 },
+    mortgage: { n: "住房按揭贷款", rate: 0.042, minMo: 120, maxMo: 360 },
+    car: { n: "汽车贷款", rate: 0.05, minMo: 24, maxMo: 60 }
+  };
+
+  /* ---------- 账本 ---------- */
+  function freshWealth() {
+    return {
+      v: 1, init: 0, seq: 0,
+      cash: 0, demand: 0,
+      deposits: [], plans: [], funds: [], bonds: [], loans: [],
+      ledger: [], hist: [],
+      market: { funds: {}, plans: {}, lastAbs: 0 },
+      credit: { score: 720, lastTick: 0 },
+      salary: { last: "" },
+      stat: { income: 0, interest: 0, loanPay: 0, pnl: 0 },
+      ui: null
+    };
+  }
+  function ensure(G) {
+    if (!G) return null;
+    if (!G.wealth || typeof G.wealth !== "object") G.wealth = freshWealth();
+    var W = G.wealth;
+    if (W.v === undefined) W.v = 1;
+    if (W.seq === undefined) W.seq = 0;
+    if (W.cash === undefined) W.cash = 0;
+    if (W.demand === undefined) W.demand = 0;
+    ["deposits", "plans", "funds", "bonds", "loans", "ledger", "hist"].forEach(function (k) { if (!Array.isArray(W[k])) W[k] = []; });
+    if (!W.market || typeof W.market !== "object") W.market = { funds: {}, plans: {}, lastAbs: 0 };
+    if (!W.market.funds) W.market.funds = {};
+    if (!W.market.plans) W.market.plans = {};
+    if (!W.credit || typeof W.credit !== "object") W.credit = { score: 720, lastTick: 0 };
+    if (W.credit.score === undefined) W.credit.score = 720;
+    if (!W.salary || typeof W.salary !== "object") W.salary = { last: "" };
+    if (!W.stat || typeof W.stat !== "object") W.stat = { income: 0, interest: 0, loanPay: 0, pnl: 0 };
+    if (W.init === undefined) W.init = 0;
+    if (!W.init) openAccount(G, W);
+    return W;
+  }
+  function openAccount(G, W) {
+    var amt, note;
+    if (fin(G.year, 1) <= 1) {
+      var econ = (G.bg && G.bg.econ) || "basic";
+      amt = ({ poor: 4000, basic: 12000, well: 40000, rich: 150000 })[econ] || 12000;
+      note = "报到时家里给准备的积蓄";
+    } else {
+      amt = 10000 + fin(G.rank, 0) * 8000;
+      note = "工作这些年攒下的积蓄，转入银行";
+    }
+    W.init = 1;
+    W.cash = r2(amt);
+    W.ledger.push({ y: ay(G), m: fin(G.month, 1), ty: "init", k: "init|" + fin(G.seed, 0) + "|" + ay(G), amt: W.cash, from: "ext", to: "cash", note: note });
+    snapHist(G);
+  }
+  function bal(W, acct) { if (acct === "cash") return W.cash; if (acct === "demand") return W.demand; return 0; }
+  function addBal(W, acct, v) { if (acct === "cash") W.cash = r2(W.cash + v); else if (acct === "demand") W.demand = r2(W.demand + v); }
+
+  /* 一笔流动：from/to ∈ cash | demand | ext。amt>0。带 key 的只记一次。 */
+  function post(G, o) {
+    var W = ensure(G);
+    var key = o.key || "";
+    var amt = r2(o.amt);
+    if (!(amt > 0)) return { ok: false, err: "金额必须大于零" };
+    if (key && W.ledger.some(function (x) { return x.k === key; })) return { ok: false, dup: true };
+    if (o.from && o.from !== "ext") {
+      if (bal(W, o.from) + 0.005 < amt) return { ok: false, err: "余额不足" };
+      addBal(W, o.from, -amt);
+    }
+    if (o.to && o.to !== "ext") addBal(W, o.to, amt);
+    var e = { y: ay(G), m: fin(G.month, 1), ty: o.t || "flow", k: key, amt: amt, from: o.from || "ext", to: o.to || "ext", note: o.note || "" };
+    W.ledger.push(e);
+    if (W.ledger.length > 600) W.ledger.splice(0, W.ledger.length - 600);
+    if (o.t === "salary") W.stat.income = r2(W.stat.income + amt);
+    if (o.t === "interest") W.stat.interest = r2(W.stat.interest + amt);
+    if (o.t === "loanpay") W.stat.loanPay = r2(W.stat.loanPay + amt);
+    return { ok: true, entry: e };
+  }
+  /* 先从活期扣，不够再拿现金补。返回实扣金额。 */
+  function payFrom(G, W, due, key, note) {
+    var got = 0;
+    var d = Math.min(W.demand, due);
+    if (d > 0) { var r1 = post(G, { t: "loanpay", from: "demand", to: "ext", amt: d, key: key + "|d", note: note }); if (r1.ok) got += d; }
+    var rest = r2(due - got);
+    if (rest > 0) { var c = Math.min(W.cash, rest); if (c > 0) { var r2r = post(G, { t: "loanpay", from: "cash", to: "ext", amt: c, key: key + "|c", note: note + "（现金补足）" }); if (r2r.ok) got += c; } }
+    return r2(got);
+  }
+
+  /* ---------- 工资 ---------- */
+  function salaryOf(G) { return SALARY[clamp(fin(G && G.rank, 0), 0, SALARY.length - 1)] || 4200; }
+  function paySalary(G) {
+    var W = ensure(G);
+    var key = "salary|" + ay(G) + "|" + fin(G.month, 1);
+    if (W.salary.last === key) return 0;
+    var amt = salaryOf(G);
+    var res = post(G, { t: "salary", from: "ext", to: "demand", amt: amt, key: key, note: fin(G.month, 1) + "月工资" });
+    if (res.ok) W.salary.last = key;
+    return res.ok ? amt : 0;
+  }
+  function demandInterest(G) {
+    var W = ensure(G);
+    if (W.demand < 1) return 0;
+    var amt = r2(W.demand * DEMAND_RATE / 12);
+    if (amt < 0.01) return 0;
+    var res = post(G, { t: "interest", from: "ext", to: "demand", amt: amt, key: "dint|" + ay(G) + "|" + fin(G.month, 1), note: "活期结息" });
+    return res.ok ? amt : 0;
+  }
+
+  /* ---------- 定期 ---------- */
+  function openDeposit(G, amt, termMo) {
+    var W = ensure(G);
+    termMo = +termMo;
+    amt = r2(amt);
+    if (!TERM_RATES[termMo]) return { ok: false, err: "期限不对" };
+    if (amt < 1000) return { ok: false, err: "定期起存 1000 元" };
+    var res = post(G, { t: "deposit", from: "demand", to: "ext", amt: amt, note: TERM_NAME[termMo] + "定期存入" });
+    if (!res.ok) return res;
+    var d = { id: "d" + (W.seq = (W.seq || 0) + 1), principal: amt, term: termMo, rate: TERM_RATES[termMo], startAbs: curAbs(G), endAbs: curAbs(G) + termMo };
+    W.deposits.push(d);
+    return { ok: true, d: d };
+  }
+  function withdrawDeposit(G, id) {
+    var W = ensure(G), d = null;
+    W.deposits = W.deposits.filter(function (x) { if (x.id === id && !d) { d = x; return false; } return true; });
+    if (!d) return { ok: false, err: "没有这一笔定期" };
+    var elapsed = Math.max(1, curAbs(G) - d.startAbs);
+    var interest = r2(d.principal * EARLY_RATE * elapsed / 12);
+    var res = post(G, { t: "interest", from: "ext", to: "demand", amt: r2(d.principal + interest), key: "depearly|" + d.id, note: "提前支取（按活期计息）" });
+    if (!res.ok) { W.deposits.push(d); return res; }
+    return { ok: true, interest: interest };
+  }
+  function settleDeposits(G) {
+    var W = ensure(G), now = curAbs(G), keep = [];
+    W.deposits.forEach(function (d) {
+      if (now >= d.endAbs) {
+        var interest = r2(d.principal * d.rate * d.term / 12);
+        post(G, { t: "interest", from: "ext", to: "demand", amt: r2(d.principal + interest), key: "depmat|" + d.id, note: TERM_NAME[d.term] + "定期到期（本息）" });
+      } else keep.push(d);
+    });
+    W.deposits = keep;
+  }
+
+  /* ---------- 市场净值 ---------- */
+  function navOf(M, kind, id) {
+    var slot = kind === "plan" ? M.plans : M.funds;
+    if (!slot[id]) slot[id] = { nav: 1 };
+    return slot[id];
+  }
+  function stepMarket(G, toAbs) {
+    var W = ensure(G), M = W.market;
+    if (!M.lastAbs) M.lastAbs = toAbs;
+    var guard = 0;
+    while (M.lastAbs < toAbs && guard++ < 600) {
+      M.lastAbs++;
+      PLANS.forEach(function (p) { var s = navOf(M, "plan", p.id); s.nav = Math.max(0.2, +(s.nav * (1 + (p.exp + p.vol * gauss(G, p.id + "|" + M.lastAbs)) / 12)).toFixed(6)); });
+      FUNDS.forEach(function (f) { var s = navOf(M, "fund", f.id); s.nav = Math.max(0.2, +(s.nav * (1 + (f.exp + f.vol * gauss(G, f.id + "|" + M.lastAbs)) / 12)).toFixed(4)); });
+    }
+  }
+
+  /* ---------- 理财 ---------- */
+  function planById(pid) { for (var i = 0; i < PLANS.length; i++) if (PLANS[i].id === pid) return PLANS[i]; return null; }
+  function buyPlan(G, pid, amt) {
+    var W = ensure(G), p = planById(pid);
+    amt = r2(amt);
+    if (!p) return { ok: false, err: "没有这款理财" };
+    if (amt < 1000) return { ok: false, err: "起购 1000 元" };
+    var res = post(G, { t: "plan", from: "demand", to: "ext", amt: amt, note: "买入「" + p.name + "」" });
+    if (!res.ok) return res;
+    stepMarket(G, curAbs(G));
+    var nav = navOf(W.market, "plan", p.id).nav;
+    var months = Math.max(1, Math.round(p.days / 30));
+    W.plans.push({ id: "p" + (W.seq = (W.seq || 0) + 1), pid: p.id, name: p.name, risk: p.risk, units: +(amt / nav).toFixed(4), principal: amt, startAbs: curAbs(G), endAbs: curAbs(G) + months, nav0: nav });
+    return { ok: true, endAbs: curAbs(G) + months };
+  }
+  function settlePlans(G) {
+    var W = ensure(G), now = curAbs(G), keep = [];
+    W.plans.forEach(function (x) {
+      if (now >= x.endAbs) {
+        stepMarket(G, now);
+        var nav = navOf(W.market, "plan", x.pid).nav;
+        var value = r2(x.units * nav);
+        var pnl = r2(value - x.principal);
+        if (value > 0) post(G, { t: "mature", from: "ext", to: "demand", amt: value, key: "planmat|" + x.id, note: "「" + x.name + "」到期兑付（" + (pnl >= 0 ? "+" : "") + yuan(pnl) + "）" });
+        W.stat.pnl = r2(W.stat.pnl + pnl);
+      } else keep.push(x);
+    });
+    W.plans = keep;
+  }
+
+  /* ---------- 基金 ---------- */
+  function fundById(fid) { for (var i = 0; i < FUNDS.length; i++) if (FUNDS[i].id === fid) return FUNDS[i]; return null; }
+  function fundHold(W, fid) { for (var i = 0; i < W.funds.length; i++) if (W.funds[i].fid === fid) return W.funds[i]; return null; }
+  function buyFund(G, fid, amt) {
+    var W = ensure(G), f = fundById(fid);
+    amt = r2(amt);
+    if (!f) return { ok: false, err: "没有这只基金" };
+    if (amt < 100) return { ok: false, err: "起购 100 元" };
+    var res = post(G, { t: "fund", from: "demand", to: "ext", amt: amt, note: "申购「" + f.name + "」" });
+    if (!res.ok) return res;
+    stepMarket(G, curAbs(G));
+    var nav = navOf(W.market, "fund", fid).nav;
+    var h = fundHold(W, fid);
+    if (!h) { h = { fid: fid, units: 0, cost: 0 }; W.funds.push(h); }
+    h.units = +(h.units + amt / nav).toFixed(4);
+    h.cost = r2(h.cost + amt);
+    return { ok: true };
+  }
+  function sellFund(G, fid, amt) {
+    var W = ensure(G), f = fundById(fid), h = fundHold(W, fid);
+    if (!f || !h || h.units <= 0) return { ok: false, err: "没有持仓" };
+    stepMarket(G, curAbs(G));
+    var nav = navOf(W.market, "fund", fid).nav;
+    var value = r2(h.units * nav);
+    amt = r2(amt);
+    if (amt <= 0 || amt >= value - 0.5) amt = value;
+    if (amt < 100 && amt < value) return { ok: false, err: "赎回至少 100 元" };
+    var units = +(amt / nav).toFixed(4);
+    if (units > h.units) units = h.units;
+    var got = r2(units * nav);
+    var costPart = r2(h.cost * (units / h.units));
+    var pnl = r2(got - costPart);
+    var res = post(G, { t: "mature", from: "ext", to: "demand", amt: got, note: "赎回「" + f.name + "」（" + (pnl >= 0 ? "+" : "") + yuan(pnl) + "）" });
+    if (!res.ok) return res;
+    h.units = +(h.units - units).toFixed(4);
+    h.cost = r2(h.cost - costPart);
+    W.stat.pnl = r2(W.stat.pnl + pnl);
+    if (h.units <= 0.0001) W.funds = W.funds.filter(function (x) { return x !== h; });
+    return { ok: true, pnl: pnl };
+  }
+
+  /* ---------- 债券 ---------- */
+  function bondById(id) { for (var i = 0; i < BONDS.length; i++) if (BONDS[i].id === id) return BONDS[i]; return null; }
+  function buyBond(G, bid, face) {
+    var W = ensure(G), b = bondById(bid);
+    face = r2(face);
+    if (!b) return { ok: false, err: "没有这只债券" };
+    if (face < 1000) return { ok: false, err: "国债起购 1000 元" };
+    var res = post(G, { t: "bond", from: "demand", to: "ext", amt: face, note: "认购「" + b.name + "」" });
+    if (!res.ok) return res;
+    W.bonds.push({ id: "b" + (W.seq = (W.seq || 0) + 1), bid: b.id, name: b.name, face: face, coupon: b.coupon, term: b.term, startAbs: curAbs(G), endAbs: curAbs(G) + b.term, paid: 0 });
+    return { ok: true };
+  }
+  function settleBonds(G) {
+    var W = ensure(G), now = curAbs(G), keep = [];
+    W.bonds.forEach(function (b) {
+      var elapsed = now - b.startAbs;
+      while (b.paid * 12 + 12 <= elapsed && b.paid * 12 + 12 < b.term) {
+        b.paid++;
+        post(G, { t: "coupon", from: "ext", to: "demand", amt: r2(b.face * b.coupon), key: "bdc|" + b.id + "|" + b.paid, note: b.name + "第 " + b.paid + " 年付息" });
+      }
+      if (elapsed >= b.term) {
+        post(G, { t: "mature", from: "ext", to: "demand", amt: b.face, key: "bdm|" + b.id, note: b.name + "到期还本" });
+      } else keep.push(b);
+    });
+    W.bonds = keep;
+  }
+
+  /* ---------- 贷款 ---------- */
+  function loanRate(G, kind) {
+    var base = (LOAN_KINDS[kind] || LOAN_KINDS.consumer).rate;
+    var adj = (ensure(G).credit.score - 700) / 2000;
+    return Math.max(0.03, base - adj);
+  }
+  function quote(rate, amt, mo) {
+    var i = rate / 12;
+    if (!(mo > 0)) return 0;
+    return i > 0 ? r2(amt * i / (1 - Math.pow(1 + i, -mo))) : r2(amt / mo);
+  }
+  function loanCap(G, kind) {
+    var sal = salaryOf(G);
+    if (kind === "mortgage") return 3000000;
+    if (kind === "car") return Math.min(600000, Math.max(100000, sal * 60));
+    return Math.min(400000, Math.max(20000, sal * 36));
+  }
+  function applyLoan(G, kind, amt, term) {
+    var W = ensure(G), k = LOAN_KINDS[kind];
+    amt = r2(amt); term = Math.round(+term);
+    if (!k) return { ok: false, err: "没有这种贷款" };
+    if (!(amt >= 5000)) return { ok: false, err: "贷款金额太小" };
+    if (amt > loanCap(G, kind)) return { ok: false, err: "超过可贷额度（" + fmtMoney(loanCap(G, kind)) + "）" };
+    if (!(term >= k.minMo && term <= k.maxMo)) return { ok: false, err: "期限要在 " + k.minMo + "–" + k.maxMo + " 个月之间" };
+    if (W.credit.score < 600) return { ok: false, err: "征信评分不足（" + Math.round(W.credit.score) + "），暂时批不下来" };
+    var rate = loanRate(G, kind);
+    var monthly = quote(rate, amt, term);
+    var load = 0;
+    W.loans.forEach(function (L) { if (L.status === "active") load += L.monthly; });
+    if (load + monthly > salaryOf(G) * 0.6) return { ok: false, err: "月供合计超过月收入的六成，银行不批" };
+    var res = post(G, { t: "loan", from: "ext", to: "demand", amt: amt, note: k.n + "放款" });
+    if (!res.ok) return res;
+    W.loans.push({ id: "L" + (W.seq = (W.seq || 0) + 1), kind: kind, name: k.n, rate: rate, principal: amt, remain: amt, termMo: term, monthly: monthly, paidMo: 0, nextAbs: curAbs(G) + 1, missed: 0, arrears: 0, status: "active" });
+    W.credit.score = clamp(W.credit.score - 15, 350, 900);
+    try { root.pushLog("办了一笔" + k.n + "：" + yuan(amt) + "，每月还 " + yuan(monthly) + "，期限 " + term + " 个月。", "warn"); } catch (e) { }
+    return { ok: true, monthly: monthly, rate: rate };
+  }
+  function loansTick(G) {
+    var W = ensure(G), now = curAbs(G);
+    W.loans.forEach(function (L) {
+      if (L.status !== "active") return;
+      var guard = 0;
+      while (now >= L.nextAbs && L.status === "active" && guard++ < 60) {
+        var key = "lp|" + L.id + "|" + L.nextAbs;
+        var pay = r2(Math.min(L.monthly, L.remain));
+        var got = payFrom(G, W, pay, key, L.name + "月供");
+        if (got + 0.005 < pay) {
+          L.missed = (L.missed || 0) + 1;
+          L.arrears = r2((L.arrears || 0) + pay);
+          W.credit.score = clamp(W.credit.score - 60, 350, 900);
+          try { root.pushRumor("money", "银行的催收电话打到了办公室：「" + L.name + "」这一期月供没扣到，先记了逾期。", 1); } catch (e) { }
+        } else {
+          L.remain = r2(L.remain - got);
+          L.paidMo++;
+          if (L.remain <= 0.01) {
+            L.remain = 0; L.status = "paid";
+            W.credit.score = clamp(W.credit.score + 20, 350, 900);
+            try { root.pushLog("「" + L.name + "」结清了，一笔贷款从此不挂在名下。", "up"); } catch (e) { }
+          }
+        }
+        L.nextAbs++;
+      }
+    });
+  }
+  function prepayLoan(G, id) {
+    var W = ensure(G), L = null;
+    W.loans.forEach(function (x) { if (x.id === id) L = x; });
+    if (!L || L.status !== "active") return { ok: false, err: "这笔贷款已经结清" };
+    var due = r2((L.remain + (L.arrears || 0)) * 1.01);
+    var got = payFrom(G, W, due, "pp|" + L.id, L.name + "提前结清");
+    if (got + 0.005 < due) return { ok: false, err: "活期加现金也不够一次结清（需 " + yuan(due) + "）" };
+    L.remain = 0; L.arrears = 0; L.status = "paid";
+    W.credit.score = clamp(W.credit.score + 10, 350, 900);
+    try { root.pushLog("「" + L.name + "」提前结清了。", "up"); } catch (e) { }
+    return { ok: true, paid: got };
+  }
+  function payArrears(G, id) {
+    var W = ensure(G), L = null;
+    W.loans.forEach(function (x) { if (x.id === id) L = x; });
+    if (!L || !(L.arrears > 0)) return { ok: false, err: "没有欠缴的期供" };
+    var due = r2(L.arrears * 1.05);
+    var got = payFrom(G, W, due, "ar|" + L.id + "|" + curAbs(G), L.name + "补缴欠款（含罚息）");
+    if (got + 0.005 < due) return { ok: false, err: "活期加现金都不够补缴（需 " + yuan(due) + "）" };
+    L.arrears = 0;
+    return { ok: true };
+  }
+  function creditTick(G) {
+    var W = ensure(G);
+    var key = "credit|" + ay(G) + "|" + fin(G.month, 1);
+    if (W.credit.lastTick === key) return;
+    W.credit.lastTick = key;
+    var active = W.loans.some(function (L) { return L.status === "active"; });
+    if (active) W.credit.score = clamp(fin(W.credit.score, 720) + 1, 350, 900);
+  }
+
+  /* ---------- 净资产与走势 ---------- */
+  function netWorth(G) {
+    var W = ensure(G);
+    var v = W.cash + W.demand;
+    W.deposits.forEach(function (d) { v += d.principal; });
+    W.plans.forEach(function (x) { v += x.units * navOf(W.market, "plan", x.pid).nav; });
+    W.funds.forEach(function (h) { v += h.units * navOf(W.market, "fund", h.fid).nav; });
+    W.bonds.forEach(function (b) { v += b.face; });
+    W.loans.forEach(function (L) { if (L.status === "active") v -= L.remain; });
+    return r2(v);
+  }
+  function snapHist(G) {
+    var W = ensure(G);
+    var key = ay(G) + "|" + fin(G.month, 1);
+    var last = W.hist[W.hist.length - 1];
+    if (last && (last.y + "|" + last.m) === key) return;
+    W.hist.push({ y: ay(G), m: fin(G.month, 1), net: netWorth(G) });
+    if (W.hist.length > 240) W.hist.splice(0, W.hist.length - 240);
+  }
+
+  function monthTick(G) {
+    if (!G) return;
+    try {
+      ensure(G);
+      stepMarket(G, curAbs(G));
+      /* 月供先扣、工资后到：代扣发生在月初，账上本来就没钱的人这一期就是逾期 ——
+         这才是要人拿现金补缴的那种月份；把工资排在前面，逾期永远扣得到，形同虚设。 */
+      loansTick(G);
+      paySalary(G);
+      demandInterest(G);
+      settleDeposits(G);
+      settlePlans(G);
+      settleBonds(G);
+      creditTick(G);
+      snapHist(G);
+    } catch (e) { }
+  }
+
+  /* ================= 界面 ================= */
+  var TAB = "home";
+  function setTab(t) { TAB = t; try { root.render(); } catch (e) { } }
+  function readNum(id) { var el = document.getElementById(id); if (!el) return 0; var v = parseFloat(el.value); return isFinite(v) ? v : 0; }
+  function readSel(id) { var el = document.getElementById(id); return el ? el.value : ""; }
+  function setUi(msg, cls) { var W = ensure(root.G); W.ui = { t: msg, cls: cls || "up", y: ay(root.G), m: fin(root.G.month, 1) }; }
+  function done(res, okMsg) {
+    if (res && res.ok) setUi(okMsg || "办好了", "up");
+    else setUi("没有办成：" + ((res && (res.err || (res.dup ? "这一步已经办过" : ""))) || "余额不足"), "warn");
+    try { root.save(); root.render(); } catch (e) { }
+  }
+  function actMove(kind) {
+    var G = root.G, amt = readNum("bkAmt");
+    if (!(amt > 0)) return done({ err: "先填一个大于零的金额" });
+    if (kind === "in") done(post(G, { t: "txn", from: "cash", to: "demand", amt: amt, note: "存现" }), "存进活期 " + yuan(amt));
+    else done(post(G, { t: "txn", from: "demand", to: "cash", amt: amt, note: "取现" }), "从活期取出 " + yuan(amt));
+  }
+  function actOpenDep() {
+    var amt = readNum("bkDepAmt"), term = +readSel("bkTerm");
+    var res = openDeposit(root.G, amt, term);
+    done(res, "存了 " + yuan(amt) + " 的" + (TERM_NAME[term] || "") + "定期，" + dateTxt(curAbs(root.G) + term) + "到期");
+  }
+  function actEarlyDep(id) { var res = withdrawDeposit(root.G, id); done(res, "提前支取，利息按活期算：" + yuan(res && res.interest || 0)); }
+  function actBuyPlan(pid) { var amt = readNum("bp_" + pid); var res = buyPlan(root.G, pid, amt); done(res, "买入 " + yuan(amt) + "，到期自动回到活期"); }
+  function actBuyFund(fid) { var amt = readNum("bf_" + fid); done(buyFund(root.G, fid, amt), "申购 " + yuan(amt)); }
+  function actSellFund(fid) { var amt = readNum("sf_" + fid); var res = sellFund(root.G, fid, amt); done(res, res && res.ok ? ("赎回到活期，落袋盈亏 " + yuan(res.pnl || 0)) : ""); }
+  function actBuyBond(bid) { var amt = readNum("bb_" + bid); done(buyBond(root.G, bid, amt), "认购 " + yuan(amt)); }
+  function actApplyLoan() {
+    var kind = readSel("bkLoanKind"), amt = readNum("bkLoanAmt"), term = readNum("bkLoanTerm");
+    var res = applyLoan(root.G, kind, amt, term);
+    done(res, res && res.ok ? ("批下来了：" + yuan(amt) + "，月供 " + yuan(res.monthly) + "（年利率 " + (Math.round(res.rate * 1000) / 10) + "%）") : "");
+  }
+  function actPrepay(id) { var res = prepayLoan(root.G, id); done(res, "一次结清"); }
+  function actArrears(id) { var res = payArrears(root.G, id); done(res, "欠款补上了"); }
+
+  var CSS_ID = "hx-bank-css";
+  function ensureStyle() {
+    if (document.getElementById(CSS_ID)) return;
+    var st = document.createElement("style");
+    st.id = CSS_ID;
+    st.textContent = [
+      ".bk-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px}",
+      ".bk-tab{padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2);font-size:12.5px;color:var(--ink-2);cursor:pointer;transition:background .18s ease,color .18s ease}",
+      ".bk-tab:hover{background:var(--paper-3)}",
+      ".bk-tab.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}",
+      ".bk-receipt{display:flex;gap:8px;align-items:baseline;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--paper-2);font-size:12.5px;color:var(--ink-2);margin-bottom:4px}",
+      ".bk-receipt b{color:var(--ink);font-weight:600}",
+      ".bk-receipt.warn{border-color:var(--seal);background:rgba(150,52,40,.05)}",
+      ".bk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px}",
+      ".bk-kpi{background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}",
+      ".bk-kpi .k{font-size:11.5px;color:var(--ink-3)}",
+      ".bk-kpi .v{font-size:18px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums;font-family:var(--sans)}",
+      ".bk-kpi .s{font-size:11px;color:var(--ink-3);margin-top:2px}",
+      ".bk-card{background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-top:10px}",
+      ".bk-h{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:8px;display:flex;gap:8px;align-items:baseline}",
+      ".bk-h .s{font-size:11.5px;color:var(--ink-3);font-weight:400}",
+      ".bk-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)}",
+      ".bk-row:last-child{border-bottom:0}",
+      ".bk-row .g{flex:1;min-width:0}",
+      ".bk-row .n{font-size:13px;color:var(--ink)}",
+      ".bk-row .d{font-size:11.5px;color:var(--ink-3);margin-top:1px}",
+      ".bk-num{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px;font-family:var(--sans)}",
+      ".bk-pos{color:var(--pine)}",
+      ".bk-neg{color:var(--seal)}",
+      ".bk-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}",
+      ".bk-form input{width:132px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:13px;font-family:var(--sans);font-variant-numeric:tabular-nums;color:var(--ink)}",
+      ".bk-form select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:13px;color:var(--ink)}",
+      ".bk-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}",
+      ".bk-bar i{display:block;height:100%;background:var(--pine)}",
+      ".bk-risk{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink-2)}",
+      ".bk-risk.r1{color:var(--pine);border-color:var(--pine)}",
+      ".bk-risk.r2{color:var(--gold);border-color:var(--gold)}",
+      ".bk-risk.r3{color:var(--seal-soft);border-color:var(--seal-soft)}",
+      ".bk-risk.r4{color:var(--seal);border-color:var(--seal)}",
+      ".bk-empty{font-size:12.5px;color:var(--ink-3);padding:10px 0}",
+      ".bk-chart{display:flex;gap:16px;align-items:center;flex-wrap:wrap}",
+      ".bk-chart svg{flex:none}",
+      ".bk-flow .bk-row .n{font-size:12.5px}",
+      ".bk-flow .when{font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums;flex:none;width:86px}",
+      "@media(max-width:560px){.bk-form input{width:104px}.bk-kpi .v{font-size:16px}}"
+    ].join("\n");
+    document.head.appendChild(st);
+  }
+
+  function receiptHtml(W) {
+    if (!W.ui) return '<div class="bk-receipt"><b>顺一笔账</b><span>工资每月月初入活期；每一步操作都会在这里留一句话。</span></div>';
+    return '<div class="bk-receipt ' + (W.ui.cls === "warn" ? "warn" : "") + '"><b>' + W.ui.y + "年" + W.ui.m + '月</b><span>' + esc(W.ui.t) + "</span></div>";
+  }
+  function donutSvg(segs) {
+    var tot = 0; segs.forEach(function (s) { tot += s.v; });
+    if (tot <= 0) return '<div class="bk-empty">账上还没有资产分布。</div>';
+    var C = 2 * Math.PI * 30, off = 0, out = "";
+    segs.forEach(function (s) {
+      if (s.v <= 0) return;
+      var len = C * s.v / tot;
+      out += '<circle cx="40" cy="40" r="30" fill="none" stroke="' + s.c + '" stroke-width="10" stroke-dasharray="' + (Math.round(len * 100) / 100) + ' ' + (Math.round((C - len) * 100) / 100) + '" stroke-dashoffset="' + (Math.round(-off * 100) / 100) + '" transform="rotate(-90 40 40)"/>';
+      off += len;
+    });
+    var legend = segs.filter(function (s) { return s.v > 0; }).map(function (s) {
+      return '<span style="font-size:11.5px;color:var(--ink-2)"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:' + s.c + ';margin-right:5px"></i>' + esc(s.n) + " " + fmtMoney(s.v) + "</span>";
+    }).join("");
+    return '<div class="bk-chart"><svg width="80" height="80" viewBox="0 0 80 80">' + out + "</svg>"
+      + '<div style="display:flex;flex-direction:column;gap:4px">' + legend + "</div></div>";
+  }
+  function sparkSvg(W) {
+    if (!W.hist || W.hist.length < 2) return '<div class="bk-empty">攒几个月的账，这里才会有一条净资产走势线。</div>';
+    var vals = W.hist.map(function (h) { return h.net; });
+    var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+    if (mx - mn < 1) { mx = mn + 1; }
+    var pts = W.hist.map(function (h, i) {
+      var x = 4 + i * (232 / Math.max(1, W.hist.length - 1));
+      var y = 56 - (h.net - mn) / (mx - mn) * 48;
+      return (Math.round(x * 10) / 10) + "," + (Math.round(y * 10) / 10);
+    }).join(" ");
+    return '<svg width="240" height="64" viewBox="0 0 240 64">'
+      + '<line x1="4" y1="56" x2="236" y2="56" stroke="var(--line)" stroke-width="1"/>'
+      + '<polyline points="' + pts + '" fill="none" stroke="var(--navy)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>'
+      + "</svg>"
+      + '<div style="font-size:11px;color:var(--ink-3)">最近 ' + W.hist.length + " 个月 · 最高 " + fmtMoney(mx) + " · 最低 " + fmtMoney(mn) + "</div>";
+  }
+
+  function tabHome(G, W) {
+    var depSum = 0; W.deposits.forEach(function (d) { depSum += d.principal; });
+    var planVal = 0; W.plans.forEach(function (x) { planVal += x.units * navOf(W.market, "plan", x.pid).nav; });
+    var fundVal = 0; W.funds.forEach(function (h) { fundVal += h.units * navOf(W.market, "fund", h.fid).nav; });
+    var bondVal = 0; W.bonds.forEach(function (b) { bondVal += b.face; });
+    var loanRem = 0; W.loans.forEach(function (L) { if (L.status === "active") loanRem += L.remain; });
+    var net = netWorth(G);
+    var kpis = [
+      ["可用现金", W.cash, "随身带着，不算利息"],
+      ["活期余额", W.demand, "工资每月进这里"],
+      ["定期存款", depSum, "提前取按活期计息"],
+      ["理财持有", r2(planVal), "到期自动回活期"],
+      ["基金与债券", r2(fundVal + bondVal), "净值随行情"],
+      ["贷款余额", loanRem, loanRem > 0 ? "每月自动扣月供" : "名下没有欠款"]
+    ];
+    var kp = kpis.map(function (k) {
+      return '<div class="bk-kpi"><div class="k">' + k[0] + '</div><div class="v">' + yuan(k[1]) + '</div><div class="s">' + k[2] + "</div></div>";
+    }).join("");
+    return '<div class="bk-grid">' + kp + "</div>"
+      + '<div class="bk-card"><div class="bk-h">净资产 <span class="s">现金 + 存款 + 理财 + 基金债券 − 贷款</span></div>'
+      + '<div class="bk-num" style="font-size:22px">' + yuan(net) + "</div>"
+      + '<div style="margin-top:8px">' + sparkSvg(W) + "</div></div>"
+      + '<div class="bk-card"><div class="bk-h">资产分布</div>' + donutSvg([
+        { n: "现金", v: W.cash, c: "#B08A3E" },
+        { n: "活期", v: W.demand, c: "#1E5A8A" },
+        { n: "定期", v: depSum, c: "#3E6B5E" },
+        { n: "理财基金", v: planVal + fundVal, c: "#8A6D9E" },
+        { n: "债券", v: bondVal, c: "#A0522D" }
+      ]) + "</div>"
+      + '<div class="bk-card"><div class="bk-h">生涯账目 <span class="s">从开账那年累计</span></div>'
+      + '<div class="bk-row"><div class="g"><div class="n">工资收入</div></div><span class="bk-num bk-pos">' + yuan(W.stat.income) + "</span></div>"
+      + '<div class="bk-row"><div class="g"><div class="n">利息收入</div></div><span class="bk-num bk-pos">' + yuan(W.stat.interest) + "</span></div>"
+      + '<div class="bk-row"><div class="g"><div class="n">理财与基金已实现盈亏</div></div><span class="bk-num ' + (W.stat.pnl >= 0 ? "bk-pos" : "bk-neg") + '">' + yuan(W.stat.pnl) + "</span></div>"
+      + '<div class="bk-row"><div class="g"><div class="n">累计还贷</div></div><span class="bk-num">' + yuan(W.stat.loanPay) + "</span></div>"
+      + "</div>";
+  }
+  function tabAcct(G, W) {
+    return '<div class="bk-card"><div class="bk-h">现金 ⇄ 活期 <span class="s">现金不计息，放银行才有活期利息（年 0.3%）</span></div>'
+      + '<div class="bk-row"><div class="g"><div class="n">随身现金</div></div><span class="bk-num">' + yuan(W.cash) + "</span></div>"
+      + '<div class="bk-row"><div class="g"><div class="n">活期账户</div><div class="d">' + esc((root.titleOf ? root.titleOf(G.rank) : "在职")) + " · 工资按月入账</div></div><span class=\"bk-num\">" + yuan(W.demand) + "</span></div>"
+      + '<div class="bk-form"><input id="bkAmt" type="number" min="1" step="100" placeholder="金额">'
+      + '<button class="mini-btn" onclick="HX.bank.actMove(\'in\')">存入活期</button>'
+      + '<button class="mini-btn" onclick="HX.bank.actMove(\'out\')">取出到现金</button></div></div>';
+  }
+  function tabDep(G, W) {
+    var opts = Object.keys(TERM_RATES).map(function (k) {
+      return '<option value="' + k + '">' + TERM_NAME[k] + "（年 " + (TERM_RATES[k] * 100).toFixed(2) + "%）</option>";
+    }).join("");
+    var list = W.deposits.map(function (d) {
+      var elapsed = Math.max(0, curAbs(G) - d.startAbs);
+      var pct = Math.min(100, elapsed / d.term * 100);
+      var est = r2(d.principal * d.rate * d.term / 12);
+      return '<div class="bk-row"><div class="g"><div class="n">' + TERM_NAME[d.term] + "定期 · " + yuan(d.principal) + '</div>'
+        + '<div class="d">' + dateTxt(d.startAbs) + " 存 · " + dateTxt(d.endAbs) + " 到期 · 预计利息 " + yuan(est) + " · 已存 " + elapsed + "/" + d.term + " 月</div>"
+        + '<div class="bk-bar"><i style="width:' + (Math.round(pct) || 2) + '%"></i></div></div>'
+        + '<button class="mini-btn" onclick="HX.bank.actEarlyDep(\'' + d.id + '\')">提前支取</button></div>';
+    }).join("") || '<div class="bk-empty">没有定期。利息按到期结算，提前支取按活期 0.3% 计。</div>';
+    return '<div class="bk-card"><div class="bk-h">存定期 <span class="s">起存 1000 元 · 到期本息自动回活期</span></div>'
+      + '<div class="bk-form"><input id="bkDepAmt" type="number" min="1000" step="1000" placeholder="金额（起存 1000）">'
+      + '<select id="bkTerm">' + opts + "</select>"
+      + '<button class="btn seal sm" onclick="HX.bank.actOpenDep()">存进定期</button></div></div>'
+      + '<div class="bk-card"><div class="bk-h">在存的定期 <span class="s">' + W.deposits.length + " 笔</span></div>" + list + "</div>";
+  }
+  function tabPlan(G, W) {
+    var cards = PLANS.map(function (p) {
+      return '<div class="bk-row"><div class="g"><div class="n">' + esc(p.name) + ' <span class="bk-risk r' + p.risk + '">' + RISK_NAME[p.risk] + "</span></div>"
+        + '<div class="d">参考年化 ' + (p.exp * 100).toFixed(1) + "% · 期限约 " + Math.round(p.days / 30) + " 个月 · 实际可盈可亏</div></div>"
+        + '<input style="width:110px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12.5px" id="bp_' + p.id + '" type="number" min="1000" step="1000" placeholder="金额">'
+        + '<button class="mini-btn" onclick="HX.bank.actBuyPlan(\'' + p.id + '\')">买入</button></div>';
+    }).join("");
+    var holds = W.plans.map(function (x) {
+      var nav = navOf(W.market, "plan", x.pid).nav;
+      var val = r2(x.units * nav);
+      var pnl = r2(val - x.principal);
+      return '<div class="bk-row"><div class="g"><div class="n">「' + esc(x.name) + "」" + yuan(x.principal) + '</div>'
+        + '<div class="d">' + dateTxt(x.endAbs) + " 到期 · 当前估值 " + yuan(val) + " · 浮动 " + (pnl >= 0 ? "+" : "") + yuan(pnl) + "</div></div>"
+        + '<span class="bk-num ' + (pnl >= 0 ? "bk-pos" : "bk-neg") + '">' + (pnl >= 0 ? "+" : "") + yuan(pnl) + "</span></div>";
+    }).join("") || '<div class="bk-empty">还没有持仓。封闭期内不可赎回，到期自动回到活期。</div>';
+    return '<div class="bk-card"><div class="bk-h">稳健到进取 <span class="s">四档风险 · 净值月走 · 到期兑付</span></div>' + cards + "</div>"
+      + '<div class="bk-card"><div class="bk-h">我的持仓 <span class="s">' + W.plans.length + " 笔</span></div>" + holds + "</div>";
+  }
+  function tabFund(G, W) {
+    var frows = FUNDS.map(function (f) {
+      var nav = navOf(W.market, "fund", f.id).nav;
+      var h = fundHold(W, f.id);
+      var held = h ? " · 持有 " + h.units + " 份" : "";
+      return '<div class="bk-row"><div class="g"><div class="n">' + esc(f.name) + ' <span class="bk-risk r' + f.risk + '">' + RISK_NAME[f.risk] + "</span></div>"
+        + '<div class="d">' + f.code + " · 净值 " + nav.toFixed(4) + held + " · 参考年化 " + (f.exp * 100).toFixed(1) + "%</div></div>"
+        + '<input style="width:100px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12.5px" id="bf_' + f.id + '" type="number" min="100" step="100" placeholder="申购额">'
+        + '<button class="mini-btn" onclick="HX.bank.actBuyFund(\'' + f.id + '\')">买入</button>'
+        + '<input style="width:100px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12.5px" id="sf_' + f.id + '" type="number" min="100" step="100" placeholder="赎回额">'
+        + '<button class="mini-btn" onclick="HX.bank.actSellFund(\'' + f.id + '\')">卖出</button></div>';
+    }).join("");
+    var brows = BONDS.map(function (b) {
+      return '<div class="bk-row"><div class="g"><div class="n">' + esc(b.name) + '</div>'
+        + '<div class="d">票面年息 ' + (b.coupon * 100).toFixed(2) + "% · 期限 " + (b.term / 12) + " 年 · 每年付息，到期还本</div></div>"
+        + '<input style="width:110px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12.5px" id="bb_' + b.id + '" type="number" min="1000" step="1000" placeholder="金额">'
+        + '<button class="mini-btn" onclick="HX.bank.actBuyBond(\'' + b.id + '\')">认购</button></div>';
+    }).join("");
+    var holds = W.bonds.map(function (b) {
+      return '<div class="bk-row"><div class="g"><div class="n">' + esc(b.name) + " · " + yuan(b.face) + '</div>'
+        + '<div class="d">' + dateTxt(b.endAbs) + " 到期 · 已付息 " + b.paid + " 次</div></div></div>";
+    }).join("") || '<div class="bk-empty">名下没有国债。</div>';
+    return '<div class="bk-card"><div class="bk-h">基金 <span class="s">净值随行情 · 买入按当日净值折算份额</span></div>' + frows + "</div>"
+      + '<div class="bk-card"><div class="bk-h">国债 <span class="s">利息按年付到活期</span></div>' + brows
+      + '<div style="margin-top:6px">' + holds + "</div></div>";
+  }
+  function tabLoan(G, W) {
+    var opts = Object.keys(LOAN_KINDS).map(function (k) {
+      var v = LOAN_KINDS[k];
+      return '<option value="' + k + '">' + v.n + "（年 " + (loanRate(G, k) * 100).toFixed(2) + "%）</option>";
+    }).join("");
+    var terms = [12, 24, 36, 60, 120, 180, 240, 360].map(function (n) { return '<option value="' + n + '">' + n + " 个月</option>"; }).join("");
+    var rows = W.loans.map(function (L) {
+      var next = dateTxt(L.nextAbs);
+      var pct = L.termMo ? Math.round(L.paidMo / L.termMo * 100) : 0;
+      return '<div class="bk-row"><div class="g"><div class="n">' + esc(L.name) + " · 剩余 " + yuan(L.remain) + ' <span class="bk-risk ' + (L.arrears > 0 ? "r4" : L.status === "paid" ? "r1" : "r2") + '">' + (L.status === "paid" ? "已结清" : L.arrears > 0 ? "有欠款" : "正常") + "</span></div>"
+        + '<div class="d">月供 ' + yuan(L.monthly) + " · 年利率 " + (L.rate * 100).toFixed(2) + "% · 已还 " + L.paidMo + "/" + L.termMo + " 期 · 下次 " + next + (L.arrears > 0 ? (" · 欠缴 " + yuan(L.arrears)) : "") + "</div>"
+        + '<div class="bk-bar"><i style="width:' + Math.max(2, pct) + '%"></i></div></div>'
+        + (L.status === "active" ? '<button class="mini-btn" onclick="HX.bank.actArrears(\'' + L.id + '\')">补缴欠款</button><button class="mini-btn" onclick="HX.bank.actPrepay(\'' + L.id + '\')">提前结清</button>' : "")
+        + "</div>";
+    }).join("") || '<div class="bk-empty">名下没有贷款。月供从活期自动扣，活期不够先用现金补。</div>';
+    return '<div class="bk-card"><div class="bk-h">申请贷款 <span class="s">月供合计不超过月收入六成 · 征信 ' + Math.round(W.credit.score) + "</span></div>"
+      + '<div class="bk-form"><select id="bkLoanKind">' + opts + "</select>"
+      + '<input id="bkLoanAmt" type="number" min="5000" step="10000" placeholder="金额">'
+      + '<select id="bkLoanTerm">' + terms + "</select>"
+      + '<button class="btn seal sm" onclick="HX.bank.actApplyLoan()">申请</button></div>'
+      + '<div class="bk-empty">可贷额度：消费贷上限 ' + fmtMoney(loanCap(G, "consumer")) + "，汽车贷 " + fmtMoney(loanCap(G, "car")) + "，住房按揭 " + fmtMoney(3000000) + "。正常还款数月征信加分，逾期一次扣分并记风闻。</div></div>"
+      + '<div class="bk-card"><div class="bk-h">名下贷款 <span class="s">' + W.loans.length + " 笔</span></div>" + rows + "</div>";
+  }
+  function tabFlow(G, W) {
+    var rows = W.ledger.slice().reverse().slice(0, 80).map(function (e) {
+      var dir = e.from === "ext" ? "入" : (e.to === "ext" ? "出" : "转");
+      var cls = e.from === "ext" ? "bk-pos" : (e.to === "ext" ? "bk-neg" : "");
+      var acctTxt = (e.from === "cash" ? "现金" : e.from === "demand" ? "活期" : e.from === "ext" ? "外部" : "")
+        + (e.to && e.to !== "ext" && !(e.from === e.to) ? " → " + (e.to === "cash" ? "现金" : e.to === "demand" ? "活期" : "") : "");
+      return '<div class="bk-row"><span class="when">' + e.y + "." + e.m + '</span><div class="g"><div class="n">' + esc(e.note || e.ty) + '</div>'
+        + '<div class="d">' + (acctTxt || dir) + (e.k ? " · 单号 " + esc(String(e.k).slice(0, 26)) : "") + "</div></div>"
+        + '<span class="bk-num ' + cls + '">' + dir + " " + yuan(e.amt) + "</span></div>";
+    }).join("") || '<div class="bk-empty">还没有流水。</div>';
+    return '<div class="bk-card bk-flow"><div class="bk-h">交易流水 <span class="s">最近 80 笔 · 每笔都能追到来源与去向</span></div>' + rows + "</div>";
+  }
+  function screenHtml() {
+    var G = root.G;
+    if (!G) return "";
+    var W = ensure(G);
+    ensureStyle();
+    var tabs = [["home", "总览"], ["acct", "账户"], ["dep", "存款"], ["plan", "理财"], ["fund", "基金债券"], ["loan", "贷款"], ["flow", "流水"]];
+    var tabBar = tabs.map(function (t) {
+      return '<button class="bk-tab' + (TAB === t[0] ? " on" : "") + '" onclick="HX.bank.setTab(\'' + t[0] + '\')">' + t[1] + "</button>";
+    }).join("");
+    var body;
+    if (TAB === "acct") body = tabAcct(G, W);
+    else if (TAB === "dep") body = tabDep(G, W);
+    else if (TAB === "plan") body = tabPlan(G, W);
+    else if (TAB === "fund") body = tabFund(G, W);
+    else if (TAB === "loan") body = tabLoan(G, W);
+    else if (TAB === "flow") body = tabFlow(G, W);
+    else body = tabHome(G, W);
+    return '<div class="screen"><div class="screen-in">'
+      + (typeof root.screenTop === "function" ? root.screenTop("个人财务", ay(G) + "年" + fin(G.month, 1) + "月 · " + esc(root.titleOf ? root.titleOf(G.rank) : "") + " · 月薪 " + yuan(salaryOf(G)), '<button class="icon-btn" onclick="closeScreen()">返回</button>') : '<div class="screen-h"><h2>个人财务</h2></div>')
+      + '<div class="screen-body">' + receiptHtml(W)
+      + '<div class="bk-tabs">' + tabBar + "</div>" + body
+      + "</div></div></div>";
+  }
+  function navHint(G) {
+    try {
+      var W = ensure(G || root.G);
+      var n = 0;
+      W.loans.forEach(function (L) { if (L.status === "active") n++; });
+      return "活期 " + yuan(W.demand) + " · 定期 " + W.deposits.length + " 笔 · 贷款 " + n + " 笔";
+    } catch (e) { return "账户 · 存款 · 理财 · 贷款"; }
+  }
+
+  HX.wealth = {
+    ensure: ensure, post: post, monthTick: monthTick,
+    salaryOf: salaryOf, paySalary: paySalary,
+    openDeposit: openDeposit, withdrawDeposit: withdrawDeposit,
+    buyPlan: buyPlan, buyFund: buyFund, sellFund: sellFund, buyBond: buyBond,
+    applyLoan: applyLoan, prepayLoan: prepayLoan, payArrears: payArrears, loanRate: loanRate, quote: quote, loanCap: loanCap,
+    netWorth: netWorth, navOf: navOf, stepMarket: stepMarket,
+    TERM_RATES: TERM_RATES, PLANS: PLANS, FUNDS: FUNDS, BONDS: BONDS, LOAN_KINDS: LOAN_KINDS, SALARY: SALARY,
+    _state: function () { return ensure(root.G); }
+  };
+  HX.bank = {
+    screenHtml: screenHtml, setTab: setTab, navHint: navHint,
+    actMove: actMove, actOpenDep: actOpenDep, actEarlyDep: actEarlyDep,
+    actBuyPlan: actBuyPlan, actBuyFund: actBuyFund, actSellFund: actSellFund, actBuyBond: actBuyBond,
+    actApplyLoan: actApplyLoan, actPrepay: actPrepay, actArrears: actArrears,
+    _tab: function () { return TAB; }
+  };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
 </script>
