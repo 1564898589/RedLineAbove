@@ -128,12 +128,20 @@ export default async function (page) {
     var seq=txt.map(function(t){var m=t.match(/^(\\d+) 岁/);return m?+m[1]:(t.indexOf("出生")>=0?0:-1);}).filter(function(a){return a>=0;});
     var ordered=true;
     for(var i=1;i<seq.length;i++)if(seq[i]<seq[i-1]){ordered=false;break;}
-    return {hasTl:!!tl,lis:lis.length,hasBorn:hasBorn,ages:ages,ordered:ordered,seq:seq,
+    /* 每行带公历年：年份 = 出生年 + 岁数，出生行就是出生年 */
+    var b0=absYear()-fin(G.age,30), yearBad=[];
+    lis.forEach(function(el){
+      var ageM=(el.textContent||"").match(/^(\\d+) 岁/);
+      var want=b0+(ageM?+ageM[1]:0);
+      var ye=el.querySelector("em.bg-ye");
+      if(!ye||parseInt(ye.textContent,10)!==want)yearBad.push([ageM?ageM[1]:0,ye?ye.textContent:"-"]);
+    });
+    return {hasTl:!!tl,lis:lis.length,hasBorn:hasBorn,ages:ages,ordered:ordered,seq:seq,yearBad:yearBad.slice(0,5),
       sample:txt.slice(0,4),
       sw:document.documentElement.scrollWidth,iw:window.innerWidth};
   })()`);
-  ok("UI 身份卡履历表从出生写起：出生一行、多岁行若干、与考入/毕业/报到按年龄归并成序，桌面无横向溢出",
-    u.hasTl && u.lis >= 6 && u.hasBorn && u.ages >= 4 && u.ordered && u.sw <= u.iw + 1, u);
+  ok("UI 身份卡履历表从出生写起：出生一行、多岁行若干、按年龄归并成序、每行带出生年+岁数的公历年，桌面无横向溢出",
+    u.hasTl && u.lis >= 6 && u.hasBorn && u.ages >= 4 && u.ordered && u.yearBad.length === 0 && u.sw <= u.iw + 1, u);
 
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(320);

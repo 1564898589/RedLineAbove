@@ -3455,6 +3455,7 @@ body{
 .v9-bg-sum .bg-tl{list-style:none; margin:4px 0; padding:0 0 0 12px; border-left:2px solid var(--line-2);}
 .v9-bg-sum .bg-tl li{font-size:11.5px; line-height:1.7; color:var(--ink-2);}
 .v9-bg-sum .bg-tl li b{color:var(--seal); margin-right:6px; font-variant-numeric:tabular-nums;}
+.v9-bg-sum .bg-tl li em.bg-ye{font-style:normal; color:var(--ink-3,#9a917f); margin-right:6px; font-variant-numeric:tabular-nums;}
 .v9-bg-sum .bg-line{font-size:11.5px; line-height:1.7; color:var(--ink-2);}
 .v9-bg-sum .bg-grow{font-size:11.5px; line-height:1.7; color:var(--navy); margin-top:3px;}
 @media (max-width:860px){
@@ -6724,7 +6725,13 @@ function bgSummaryHtml(inGame){
       rows.push('<span><em>'+esc(d[1])+'</em>'+esc(it.n)+'</span>');
     });
   }
-  var tlH=tl.map(function(x){return '<li><b>'+(x.y>0?x.y+' 岁':'出生')+'</b>'+esc(x.t)+'</li>';}).join("");
+  /* 身份卡每一行带上公历年（由当前岁数倒推出生年），1981 年的四岁和 2010 年的四岁不是一回事 */
+  var by=null;
+  if(inGame&&b){try{by=absYear()-fin(G.age,30);}catch(e){}}
+  var tlH=tl.map(function(x){
+    var ye=(by!=null&&isFinite(by))?'<em class="bg-ye">'+(by+(x.y||0))+'</em>':'';
+    return '<li><b>'+(x.y>0?x.y+' 岁':'出生')+'</b>'+ye+esc(x.t)+'</li>';
+  }).join("");
   var gr=(inGame&&b&&b.growth)?'<div class="bg-grow">学习积累 '+((b.growth.study||0))+' 次 · 工作积累 '+((b.growth.work||0))+' 次 · 补齐短板 '+((b.growth.milestone||0))+' 次</div>':"";
   return '<div class="v9-bg-sum">'
     +'<div class="bg-tags">'+(rows.join("")||'<span>旧档未记录出身背景</span>')+'</div>'
@@ -47207,11 +47214,18 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.9";
-var GAME_BUILD="2026-12-22.12";
+var GAME_VERSION="0.92.10";
+var GAME_BUILD="2026-12-22.13";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.10",date:"2026-12-22",
+   lead:"档案上的岁数旁边添了年份：同一个岁数，落在哪个年头，日子是不一样的。",
+   groups:[
+    {kind:"new",items:[
+      "身份卡履历的每一行旁边标上了年份，出生那行写的就是出生年。"
+    ]}
+   ]},
   {v:"0.92.9",date:"2026-12-22",
    lead:"身份卡的履历从出生写起以后，十八岁往后那几笔挤在了前头；现在按岁数一路排下来，读着顺了。",
    groups:[
