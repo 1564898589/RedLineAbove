@@ -104265,7 +104265,7 @@ var HX_GD = (function () {
   }
   /* ---------- 族谱页（V15 M4）：可缩放、可点开详情的族谱 ----------
      数据只从 G.fam 与配偶那一页的家口账里读，不另存一份谱。 */
-  var _tab = "marry", _zoom = 1, _pick = "", _spExp = false;
+  var _tab = "marry", _zoom = 1, _pick = "", _spExp = false, _cx = 390, _cy = 175;
   function kidAgeOf(k) { return (typeof root.kidAge === "function") ? root.kidAge(k) : (nowY() - (k ? k.birth : nowY())); }
   function kidStageOf(k) { return (typeof root.kidStage === "function") ? root.kidStage(k) : ""; }
   function spouseNpcOf(g, f) { return (f && f.spouse && f.spouse.npcId) ? personOf(g, f.spouse.npcId) : null; }
@@ -104313,7 +104313,7 @@ var HX_GD = (function () {
     var dad = ps.filter(function (p) { return p.rel === "父"; })[0] || ps[0] || null;
     var mom = ps.filter(function (p) { return p.rel === "母"; })[0] || ps[1] || null;
     var P = sp ? 240 : 320;                 /* 你这一格的中心 */
-    var z = _zoom, cx = 390, cy = 175;
+    var z = _zoom, cx = _cx, cy = _cy;
     var s = '<svg class="ftree" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="家族族谱">'
       + '<g transform="translate(' + cx + ',' + cy + ') scale(' + z + ') translate(' + (-cx) + ',' + (-cy) + ')">';
     /* 上一辈 */
@@ -104476,7 +104476,8 @@ var HX_GD = (function () {
       + '<div class="rom-treebar"><span>家族族谱</span>'
       + '<span class="rom-zoom"><button class="rom-zbtn" onclick="HX.romance.uiZoom(-1)">－</button><b>' + Math.round(_zoom * 100) + '%</b>'
       + '<button class="rom-zbtn" onclick="HX.romance.uiZoom(1)">＋</button>'
-      + '<button class="rom-zbtn wide" onclick="HX.romance.uiZoom(0)">复位</button></span></div>'
+      + '<button class="rom-zbtn wide" onclick="HX.romance.uiZoom(0)">复位</button>'
+      + '<button class="rom-zbtn wide" onclick="HX.romance.uiHome()">回到我这户</button></span></div>'
       + treeSvgHtml(g, f)
       + '<div class="stat-help">点族谱上的人看详情' + (f.spouse ? "；配偶那一头可以再展开" : "") + '。</div></div>'
       + pickDetailHtml(g, f)
@@ -104491,8 +104492,19 @@ var HX_GD = (function () {
   }
   function uiTab(k) { _tab = (k === "tree") ? "tree" : "marry"; rerender(); }
   function uiZoom(d) {
-    if (!d) _zoom = 1;
+    if (!d) { _zoom = 1; _cx = 390; _cy = 175; }
     else _zoom = clamp(Math.round((_zoom + d * 0.2) * 10) / 10, 0.6, 1.8);
+    rerender();
+  }
+  /* 回到我这户：放大后把视口中心挪回你（与配偶·孩子）这一块，不再围着整谱中点转 */
+  function uiHome() {
+    var g = G0(); if (!g) return;
+    var f = fam(g) || {};
+    var P = f.spouse ? 240 : 320;
+    _zoom = 1.3;
+    _cx = f.spouse ? (P + 100) : (P + 40);
+    _cy = (f.spouse && (f.kids || []).length) ? 190 : 160;
+    _pick = "";
     rerender();
   }
   function uiPick(k) { _pick = (_pick === k) ? "" : String(k); rerender(); }
@@ -104560,8 +104572,8 @@ var HX_GD = (function () {
       return acceptParts(n, g, (fam(g) && fam(g).rom) || null);
     },
     uiAct: uiAct, uiPropose: uiPropose, uiStop: uiStop, setF: setF, resetF: resetF,
-    uiTab: uiTab, uiZoom: uiZoom, uiPick: uiPick, uiSpExp: uiSpExp,
-    famView: function () { return { tab: _tab, zoom: _zoom, pick: _pick, spExp: _spExp }; },
+    uiTab: uiTab, uiZoom: uiZoom, uiHome: uiHome, uiPick: uiPick, uiSpExp: uiSpExp,
+    famView: function () { return { tab: _tab, zoom: _zoom, cx: _cx, cy: _cy, pick: _pick, spExp: _spExp }; },
     filters: function () { return F; }, msg: function () { return _msg; }
   };
 })(typeof window !== "undefined" ? window : this);

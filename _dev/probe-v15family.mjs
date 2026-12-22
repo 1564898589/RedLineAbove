@@ -114,11 +114,16 @@ export default async function (page) {
         title:sh.indexOf("家族族谱")>=0,hist:sh.indexOf("家族史")>=0,ev:sh.indexOf("婚姻事件记录")>=0,
         inlaw:sh.indexOf("亲家")>=0||sh.indexOf("配偶娘家")>=0,zoomBtn:sh.indexOf("复位")>=0,
         marryY:sh.indexOf(String(G.fam.marry))>=0};
-      /* 缩放：放大后 transform 的 scale 变大，复位回 1 */
+      /* 缩放：放大后 transform 的 scale 变大，复位回 1；「回到我这户」把视口中心挪回你这一块 */
+      out.homeBtn=sh.indexOf("回到我这户")>=0;
       R.uiZoom(1);R.uiZoom(1);
       var z1=R.famView().zoom,sh2=R.screenHtml();
+      R.uiHome();
+      var vh=R.famView(),shh=R.screenHtml();
+      var tr0="translate("+vh.cx+","+vh.cy+") scale("+vh.zoom+") translate("+(-vh.cx)+","+(-vh.cy)+")";
+      out.home={z:vh.zoom,cx:vh.cx,cy:vh.cy,tr:shh.indexOf(tr0)>=0,pickClr:vh.pick===""};
       R.uiZoom(0);
-      out.zoom={z1:z1,scale:sh2.indexOf("scale("+z1+")")>=0,reset:R.famView().zoom===1};
+      out.zoom={z1:z1,scale:sh2.indexOf("scale("+z1+")")>=0,reset:R.famView().zoom===1&&R.famView().cx===390&&R.famView().cy===175};
       /* 点配偶看详情：姓名、详档入口、展开按钮 */
       R.uiPick("spouse");
       var sd=R.screenHtml();
@@ -187,6 +192,8 @@ export default async function (page) {
     b && b.tree);
   ok("族谱可以放大，复位回原样",
     !!b && !!b.zoom && b.zoom.z1 > 1 && b.zoom.scale && b.zoom.reset, b && b.zoom);
+  ok("族谱有「回到我这户」：放大后一键回中到你（配偶/孩子）这一块，详情收起；复位回整谱中点",
+    !!b && b.homeBtn && b.home && b.home.z > 1 && b.home.cx !== 390 && b.home.tr && b.home.pickClr, b && b.home);
   ok("点人看详情：配偶有详档入口与「展开配偶那一头」，展开后娘家家底子女都在；孩子点开有生年",
     !!b && b.spDet.name && b.spDet.dossier && b.spDet.exp && b.spExp.open && b.spExp.kin && b.kidDet.name && b.kidDet.born,
     b && { spDet: b.spDet, spExp: b.spExp, kid: b.kidDet });
