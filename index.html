@@ -123968,20 +123968,26 @@ function meetOrdersCardHtml(){
     });
   }
 
-  /* 人物互动 result 卡的入口：排队里那张待揭晓的判定，点「掷骰」演出后揭晓 */
+  /* 人物互动 result 卡的入口：排队里那张待揭晓的判定，点「掷骰」演出后揭晓。
+     同一个按钮连点两下也只演一次（重画后是新节点，正常的两步不受影响）。 */
+  var RES_BUSY = 0;
   function rollResult() {
     var G = root.G;
     var h = G && G.queue && G.queue[0];
     if (!h || !h.personResult || h.personResult.revealed) return;
+    if (RES_BUSY) return;
     var pr = h.personResult;
     if (!pr.check) { pr.revealed = true; try { root.save(); root.render(); } catch (e) { } return; }
-    play(pr.check, {
+    RES_BUSY = 1;
+    var pr0 = play(pr.check, {
       title: pr.act, who: pr.name, auto: true,
       onDone: function () {
         pr.revealed = true;
         try { root.save(); root.render(); } catch (e) { }
       }
     });
+    /* play 被别的骰面挡住时会立刻 resolve(null) 且不回调 onDone，这里兜底放锁 */
+    if (pr0 && pr0.then) pr0.then(function () { RES_BUSY = 0; });
   }
 
   var CSS_ID = "hx-dice-css";

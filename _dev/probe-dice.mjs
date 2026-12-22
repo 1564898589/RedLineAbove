@@ -177,6 +177,38 @@ export default async function (page) {
   })()`);
   ok("判定引擎自洽（adv/dis 互斥、取高取低、点数 1..20）", i1.bad === 0, i1);
 
+  /* J. 同一枚「掷骰」连点两下只演一层；揭晓后「继续」同一节点连点两遍只推一格（0.92.24 qOnce 口径） */
+  const j1 = await page.eval(`(function(){
+    G.queue=[];G.screen=null;G.personView=null;G._personBack=null;G.ended=null;
+    G.dicePrefs={speed:0,sound:false,anim:false};
+    var ck=HX.d20.check(G,{dc:12,mod:0,key:'dice-dbl',salt:3});
+    G.queue.push({personResult:{name:'甲',act:'连点试',ok:!!ck.ok,msg:'只演一次',revealed:false,check:ck}});
+    render();
+    var b=[].slice.call(document.querySelectorAll('button')).filter(function(x){return x.textContent.trim()==='掷骰';})[0];
+    if(!b)return {no:'roll'};
+    b.click();b.click();
+    return {layers:document.querySelectorAll('.hxd-ov').length,q:G.queue.length};
+  })()`);
+  await sleep(500);
+  const j2 = await page.eval(`(function(){
+    var ov=document.querySelector('.hxd-ov');
+    var okb=ov&&ov.querySelector('[data-act=ok]');
+    if(okb)okb.click();
+    return {layers:document.querySelectorAll('.hxd-ov').length,hadOk:!!okb};
+  })()`);
+  await sleep(500);
+  const j3 = await page.eval(`(function(){
+    var pr=G.queue[0]&&G.queue[0].personResult;
+    var cur0=G.sched.cur;
+    var b=[].slice.call(document.querySelectorAll('button')).filter(function(x){return x.textContent.trim()==='继续';})[0];
+    if(!b)return {no:'cont',rev:pr?pr.revealed:null};
+    b.click();b.click();
+    return {ov:document.querySelectorAll('.hxd-ov').length,rev:pr?pr.revealed:null,cur0:cur0,cur1:G.sched.cur};
+  })()`);
+  ok("「掷骰」同 tick 连点两下只出一层演出；揭晓后「继续」连点两遍时段只走一格",
+    !!j1 && !j1.no && j1.layers === 1 && j2.layers === 1 && j3.rev === true && j3.ov === 0
+    && (j3.cur1 === j3.cur0 + 1 || (j3.cur0 === 11 && j3.cur1 === 0)), { j1: j1, j2: j2, j3: j3 });
+
   const errs = page.errors.filter((e2) => String(e2).indexOf("favicon") < 0);
   ok("no console/runtime errors", errs.length === 0, errs.slice(0, 4));
   const bad = out.filter((x) => x.startsWith("FAIL"));
