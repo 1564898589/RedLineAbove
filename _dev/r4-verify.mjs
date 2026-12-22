@@ -74,16 +74,21 @@ export default async function (page) {
     var rec=HX.worldArc.record(target.id);
     var rels=rec&&rec.relations||[];
     var eng=rels.filter(function(r){return /^[a-z]+$/.test(String(r.type||''));});
+    openScreen('worldarc');
     var ui=HX.worldArc.ensure(G);
     HX.worldArc.view(target.id);
     var wa=document.querySelector('.wa-wrap');var wt=wa?wa.textContent:'';
     var rawInDetail=/ · (patron|fellow|kin|inlaw|ally|school|rival|sworn)\\b/.test(wt);
-    return {name:o0.name,hasName:hasName,mask:mask,rels:rels.map(function(r){return r.type;}),eng:eng.length,rawInDetail:rawInDetail,wa:!!wa};
+    var arcName=wt.indexOf(o0.name)>=0;
+    closeScreen();
+    return {name:o0.name,hasName:hasName,mask:mask,rels:rels.map(function(r){return r.type;}),eng:eng.length,rawInDetail:rawInDetail,wa:!!wa,arcName:arcName};
   })()`);
-  chk("C 人物卡关系网不遮（未结识）、与世界档案同名同关系，类型均为中文", !R.noTarget && R.hasName && !R.mask && R.eng === 0 && !R.rawInDetail, R);
+  chk("C 人物卡关系网不遮（未结识）、与世界档案同名同关系，类型均为中文", !R.noTarget && R.hasName && !R.mask && R.eng === 0 && R.wa && R.arcName && !R.rawInDetail, R);
 
   const J = await page.eval(`(function(){
-    var p=G.world.npcs.filter(function(n){return n&&n.alive&&!n.hist&&n.status==='active'&&n.id!==${JSON.stringify('')};})[0];
+    var p=G.world.npcs.filter(function(n){return n&&n.alive&&!n.hist&&n.status==='active'&&intelLevel(n)>=1;})[0];
+    if(!p)p=G.world.npcs.filter(function(n){return n&&n.alive&&!n.hist&&n.status==='active';})[0];
+    if(intelLevel(p)<1)getRel(p.id).known=20;
     var id=p.id;
     function openTxt(){G.personView=id;render();var m=document.querySelector('.person-modal.dz');var t=m?m.textContent:'';var n=m?m.querySelectorAll('.ph-voice').length:0;var sy=m?m.querySelectorAll('.ph-say').length:0;closePerson();return {t:t,voice:n,say:sy};}
     HX.worldArc.judicial(id,'investigate',{year:G.year});
@@ -99,9 +104,9 @@ export default async function (page) {
     var d=openTxt();
     var rl={stamp:d.t.indexOf('已出狱')>=0,cond:d.t.indexOf('刑满出狱')>=0,jud:d.t.indexOf('服刑期满')>=0,block:d.t.indexOf('案底在册')>=0,voice:d.voice,say:d.say};
     var rem=openTxt();
-    return {id:id,a:a.t.indexOf('已查处')>=0,b:cj,c:jl,d:rl,removed:a.t.indexOf('司法与审查履历')>=0,statusNow:p.status};
+    return {id:id,intel:intelLevel(p),a:a.t.indexOf('已查处')>=0,aVoice:a.voice,aSay:a.say,b:cj,c:jl,d:rl,removed:a.t.indexOf('司法与审查履历')>=0,statusNow:p.status};
   })()`);
-  chk("D 已查处/已被判决/服刑中/已出狱状态与司法履历、接触限制、台词均补齐", J.a && J.b.stamp && J.b.cond && J.b.jud && J.b.detail && J.b.block && J.b.voice === 0 && J.b.say === 0 && J.c.stamp && J.c.cond && J.c.jud && J.c.block && J.c.voice === 0 && J.c.say === 0 && J.d.stamp && J.d.cond && J.d.jud && J.d.block && J.d.voice === 0 && J.d.say === 0 && J.removed && J.statusNow === 'released', J);
+  chk("D 已查处/已被判决/服刑中/已出狱状态与司法履历、接触限制、台词均补齐", J.a && J.aVoice === 0 && J.aSay === 0 && J.b.stamp && J.b.cond && J.b.jud && J.b.detail && J.b.block && J.b.voice === 0 && J.b.say === 0 && J.c.stamp && J.c.cond && J.c.jud && J.c.block && J.c.voice === 0 && J.c.say === 0 && J.d.stamp && J.d.cond && J.d.jud && J.d.block && J.d.voice === 0 && J.d.say === 0 && J.removed && J.statusNow === 'released', J);
   await page.shot("_dev/r4-judicial.png");
 
   const E = await page.eval(`(function(){
