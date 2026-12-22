@@ -18,11 +18,19 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.38。可运行产物 `index.html`（77 个内联 script 标签，其中 72 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.93.0。可运行产物 `index.html`（78 个内联 script 标签，其中 73 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。`G.stock` 为东澜证券交易所（`HX.stock`，旧档缺账时当场开市），持仓市值并进 `HX.wealth.netWorth` 与月结快照；`G.estate` 为房与车（`HX.estate`，旧档缺账当场立账），房产车辆押金欠费并进 `netWorth` 并接月结。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`；`G.warHome` 持战火家户账本（`HX.warHome`，旧档缺账当场立账）。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）、谈话系统 v2（闲话/交涉/摊牌三档，`HX.talk`）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.38「档案分层」（P1-3 人物档案与关系网可读性）
+## 当前批次：0.93.0「世界档案」（2026-12-22 补充指令一：全球人物档案 · 司法履历 · 永久新闻档案 · 国家历史）
+
+- 新脚本块 `world/archive.js`（`HX.worldArc`，第 78 块 / 第 73 个 data-build）：人物永久档案（本国干部与普通从业者、外国现任与历任政要、34 国历史人物，唯一永久 ID；按姓名/曾用名/国家/地区/历任现任职/单位/状态检索；公开/内部/机密分级；★关注名单随档）；生命周期（在职/调任/离任/退休/调查/查处/判决/服刑/出狱/已故）与身后（时间/公开死因/分级讣告与纪念报道/家属·同事·派系反响/最高层应急交接·代理·哀悼期·国际与市场报道/关系与家族保留）；司法十二阶段（调查/停职/免职/处分/移送司法/起诉/开庭/一审/生效/服刑/释放/不予起诉，生效前不写罪名刑期，到期自动出狱）；34 国 1950—1990 历史（分期/历史人物/历史企业/历史报道/当代因果链，自洽架空基线）；新闻中心稿件自动镜像入档（新闻表 14 类筛选、6 级标签、年份/国家/人物/机构检索、历史档案库、人物↔新闻↔国家双向链接、真实事件分类）；界面三标签 + 人物详档六段 + 归档文章页 + 国家历史页，桌面与 390 窄屏。
+- 存档：`G.worldArc` 落盘走非枚举 `toJSON` 压缩归档（字符串池 + 定长数组；静态国家历史与历史人物/历史报道加载时重建，动态记录不删除）；20 年长局实测存档 4,565,904 字符、`SAVE_FAIL` 空、存读档后人物 693 / 新闻 1120 / 历史 238 条 / 国家 34 一致，保存约 64ms；`probe-intl` 20 年往返 39/39（4751KB）。
+- 探针：`probe-worldarc` 21/21（场景 A–H + VIS + WATCH + SAVE + UI 桌面/390 + REL + ERR + 分类/级别筛选）；`probe-intl` 39/39（本批实跑）；回归 `probe-newsrc` ALL OK、`probe-migrate` 6/6、`probe-v9dossier` 6/6、`probe-v17life` 11/11、`probe-uiflow` 全过、`probe-uiframework` 全过、`probe-uipeople` 26/26、`probe-stock` 15/15、`probe-v9politics` 7/7、`probe-v16life` 8/8、`probe-clickgate` 见回归表；语法 78 块（73 data-build）0 错；截图 `_dev/shots/worldarc-people.png`、`worldarc-dossier.png`、`worldarc-country.png`、`worldarc-390.png`。
+- 版本 0.93.0 / build 2026-12-22.43；PATCHNOTES 追加 0.93.0「世界档案」。
+- 下一步：2026-12-22 补充指令二——全球经济、股市、企业生命周期、2000 年前国家历史与真实世界联动全面整改（先出 需求|现有实现|实际效果|整改 矩阵，再分批实做与验证）。
+
+## 上一批：0.92.38「档案分层」（P1-3 人物档案与关系网可读性）
 
 - 人物档案弹窗（接管版 `dossierHtml`）改为五层页签 `.dz-tabs`：身份·评价（默认，含画像/风险/暗账/通报/人物详档）、履历（时间线+一生履历）、记忆、关系（关系网+关系变化留痕）、接触（动作与长线谋划）；`dzTab` 只切 DOM 与 `window._dzTab`，不写 G。
 - V9 追写内容不再整块塞在卡底：`personStoryParts` 拆成主档/详档/一生履历/记忆四份，`injectPersonStory` 按 `data-dz-slot` 填进对应层；无槽位时回退旧插法。
