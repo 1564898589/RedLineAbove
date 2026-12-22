@@ -1153,6 +1153,7 @@ table.rank tr:last-child td{border-bottom:none;}
 .mp-reg:hover{fill-opacity:.6;}
 .map-svg[data-layer="terrain"] .mp-reg{fill-opacity:0;}
 .map-svg[data-layer="terrain"] .mp-reg:hover{fill-opacity:.09; filter:none;}
+.mp-hit{fill:transparent; stroke:transparent; stroke-width:20; stroke-linejoin:round; pointer-events:all; vector-effect:non-scaling-stroke; cursor:pointer;}
 /* 全国干线交通：普速铁路 / 高铁 / 高速 / 民航航线 / 机场 */
 .mp-rail{fill:none; stroke:#3f4f5b; stroke-width:1.05; stroke-dasharray:5 3; stroke-opacity:.62;}
 .mp-hsr{fill:none; stroke:#b23a28; stroke-width:1.6; stroke-opacity:.82;}
@@ -87969,6 +87970,8 @@ function mpSetHover(k){
 function mpHover(ev){
   if(_mpDrag||mpPtrCnt()>1)return;
   var svg=document.getElementById("mp-map-svg");if(!svg)return;
+  var h=ev&&ev.target&&ev.target.closest?ev.target.closest(".mp-hit"):null;
+  if(h&&h.getAttribute("data-k")){_mpLastPt=mpSvgPt(svg,ev);mpSetHover(h.getAttribute("data-k"));return;}
   var p=mpSvgPt(svg,ev);_mpLastPt=p;
   var prov=mpProvAt(p[0],p[1]);
   mpSetHover(prov?prov.k:null);
@@ -88755,6 +88758,13 @@ function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
   var ps=GEO_SHAPES[pick];
   if(ps)g.push('<path class="mp-pick-line" d="'+ps.d+'" clip-path="url(#mp-land-clip)" pointer-events="none"/>');
   g.push(mapFlowSvg(here));
+  (function(){
+    var hr=MAP_REGIONS.filter(function(p){return !!GEO_SHAPES[p.k];}).sort(function(a,b){return (GEO_SHAPES[b.k].a||0)-(GEO_SHAPES[a.k].a||0);});
+    if(!hr.length)return;
+    g.push('<g class="mp-hits">');
+    hr.forEach(function(p){g.push('<path class="mp-hit" data-k="'+p.k+'" d="'+GEO_SHAPES[p.k].d+'" aria-hidden="true" onclick="'+fn+'(&#39;'+p.k+'&#39;)"/>');});
+    g.push('</g>');
+  })();
   MAP_REGIONS.forEach(function(p){g.push(mpLabelSvg(p,here,pick,fn,lbl,inv,lay?lay[p.k]:null));});
   g.push('</g>');
   g.push(mpSealSvg());
