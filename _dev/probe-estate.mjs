@@ -238,6 +238,20 @@ export default async function (page) {
   ok("390 宽度下房与车不横向溢出", m.ok && m.sw <= m.iw + 1, m);
   await page.send("Emulation.clearDeviceMetricsOverride");
 
+  /* 购房页一键跳银行按揭：买房页有入口，点下去落在银行屏且停在「贷款」页签 */
+  const gl = await page.eval(`(function(){
+    openScreen('estate'); HX.estate.setTab('buy');
+    var btns=[].slice.call(document.querySelectorAll('.es-card .mini-btn'));
+    var b=btns.filter(function(x){return /按揭额度/.test(x.textContent||'');})[0];
+    if(!b) return {found:false};
+    b.click();
+    return {found:true,screen:G.screen,tab:HX.bank._tab(),
+      onTab:!!document.querySelector('.bk-tab.on')&&document.querySelector('.bk-tab.on').textContent==='贷款',
+      hasLoan:document.body.textContent.indexOf('住房按揭')>=0||document.body.textContent.indexOf('按揭')>=0};
+  })()`);
+  ok("买房页有「去银行看按揭额度与月供」入口，一点直达财务屏的贷款页签", gl.found && gl.screen === "bank" && gl.tab === "loan" && gl.onTab && gl.hasLoan, gl);
+  await page.eval(`(function(){closeScreen();return true;})()`);
+
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   ok("no console/runtime errors", errs.length === 0, errs.slice(0, 3));
   const bad = out.filter((x) => x.startsWith("FAIL"));

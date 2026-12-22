@@ -117232,7 +117232,8 @@ var HX_GD = (function () {
       + '<select id="esPay" onchange="HX.estate.calcPreview()"><option value="cash">一次付清</option><option value="mort">三成首付 · 二十年按揭</option></select>'
       + '<button class="btn seal sm" onclick="HX.estate.actBuy()">签约买下</button></div>'
       + '<div class="es-preview" id="esPreview"></div>'
-      + '<div class="es-note">区位不是越贵越好：老城中心走路上班，但单价最高、物业也贵；城郊便宜，每天路上多耗一个钟头，没车还得添一笔通勤钱。按揭要走银行的贷款额度与月供审查，批不下来就得改全款或换小一点。</div></div>'
+      + '<div class="es-note" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">区位不是越贵越好：老城中心走路上班，但单价最高、物业也贵；城郊便宜，每天路上多耗一个钟头，没车还得添一笔通勤钱。按揭要走银行的贷款额度与月供审查，批不下来就得改全款或换小一点。'
+      + '<button class="mini-btn" onclick="HX.estate.goBankLoan()">去银行看按揭额度与月供 →</button></div></div>'
       + '<div class="es-card"><div class="es-h">各区位行情 <span class="s">' + esc(cityOf(G)) + " · 基准 " + yuan(unitPrice(G)) + "/平米</span></div>"
       + DISTRICTS.map(function (d, i) {
         return '<div class="es-row"><div class="g"><div class="n">' + d.n + "</div><div class=\"d\">" + d.d + "</div></div><span class=\"es-num\">" + yuan(unitAt(G, i)) + "/平米</span></div>";
@@ -117286,6 +117287,10 @@ var HX_GD = (function () {
     } catch (e) { return "居处 · 买房租房 · 车市"; }
   }
 
+  function goBankLoan() {
+    try { if (root.HX && HX.bank && HX.bank.setTab) HX.bank.setTab("loan"); } catch (e) { }
+    try { if (typeof root.openScreen === "function") root.openScreen("bank"); } catch (e) { }
+  }
   HX.estate = {
     ensure: ensure, monthTick: monthTick, value: value,
     unitPrice: unitAt, houseValue: houseValue, carValue: carValue, rentOf: rentOf,
@@ -117297,7 +117302,7 @@ var HX_GD = (function () {
     screenHtml: screenHtml, navHint: navHint, setTab: setTab, calcPreview: calcPreview,
     actBuy: actBuy, actRent: actRent, actMoveOut: actMoveOut, actSellHouse: actSellHouse,
     actDecorate: actDecorate, actLive: actLive, actRentOut: actRentOut,
-    actBuyCar: actBuyCar, actSellCar: actSellCar, actUseCar: actUseCar, actArrears: actArrears, actService: actService,
+    actBuyCar: actBuyCar, actSellCar: actSellCar, actUseCar: actUseCar, actArrears: actArrears, actService: actService, goBankLoan: goBankLoan,
     DISTRICTS: DISTRICTS, DECO: DECO, CAR_MODELS: CAR_MODELS
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
