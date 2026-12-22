@@ -110191,33 +110191,39 @@ var HX_GD = (function () {
     if (!co || !c) return [];
     var m = model(I, id); if (!m) return [];
     var seed = fin(root.G && root.G.seed, 0), r = rng("facdef|" + id + "|" + seed);
-    var open = isOpenPol(m.pol), dev = fin(c.gdp, 1) / Math.max(1, fin(c.pop, 1)) > 13 ? 2 : (fin(c.gdp, 1) / Math.max(1, fin(c.pop, 1)) > 3.2 ? 1 : 0);
-    var target = co.tier === "city" ? 3 : (co.tier === "small" ? 4 : 5);
-    var challenger = open ? "opp" : "reform";
-    var kinds = ["gov"];
-    if (challenger !== "gov") kinds.push(challenger);
-    var poolKinds = ["opp", "reform", "security", "business", "labor", "local", "tech", "rural", "traditional"].filter(function (k) { return k !== challenger; });
-    var scored = poolKinds.map(function (k, idx) { return { k: k, sc: facScore(k, m, co, c, open, dev) + (r() - 0.5) * 1.4, idx: idx }; });
-    scored.sort(function (a, b) { return b.sc - a.sc || a.idx - b.idx; });
-    var need = Math.max(0, target - kinds.length), picked = [];
-    for (var i = 0; i < need && i < scored.length; i++) picked.push(scored[i].k);
-    function hasK(k) { return kinds.indexOf(k) >= 0 || picked.indexOf(k) >= 0; }
-    if (!hasK("business") && !hasK("labor") && !hasK("rural")) {
-      var econ = scored.map(function (x) { return x.k; }).filter(function (k) { return !hasK(k) && (k === "business" || k === "labor" || k === "rural"); })[0] || "business";
-      if (picked.length) picked[picked.length - 1] = econ; else picked.push(econ);
-    }
-    if (co.tier !== "city" && need >= 2 && !hasK("local")) {
-      for (var pi = picked.length - 1; pi >= 0; pi--) {
-        var old = picked[pi], isEcon = old === "business" || old === "labor" || old === "rural";
-        var econN = picked.filter(function (x) { return x === "business" || x === "labor" || x === "rural"; }).length;
-        if (isEcon && econN <= 1) continue;
-        picked[pi] = "local"; break;
+    var frozen = c.fac && c.fac.v === 1 && typeof c.fac.ks === "string" ? c.fac.ks.split(",") : null;
+    var kinds = null;
+    if (frozen && frozen.length >= 3 && frozen.length <= 5 && frozen[0] === "gov" && frozen.every(function (k, i) { return FAC_KINDS[k] && frozen.indexOf(k) === i; })) {
+      kinds = frozen;
+    } else {
+      var open = isOpenPol(m.pol), dev = fin(c.gdp, 1) / Math.max(1, fin(c.pop, 1)) > 13 ? 2 : (fin(c.gdp, 1) / Math.max(1, fin(c.pop, 1)) > 3.2 ? 1 : 0);
+      var target = co.tier === "city" ? 3 : (co.tier === "small" ? 4 : 5);
+      var challenger = open ? "opp" : "reform";
+      kinds = ["gov"];
+      if (challenger !== "gov") kinds.push(challenger);
+      var poolKinds = ["opp", "reform", "security", "business", "labor", "local", "tech", "rural", "traditional"].filter(function (k) { return k !== challenger; });
+      var scored = poolKinds.map(function (k, idx) { return { k: k, sc: facScore(k, m, co, c, open, dev) + (r() - 0.5) * 1.4, idx: idx }; });
+      scored.sort(function (a, b) { return b.sc - a.sc || a.idx - b.idx; });
+      var need = Math.max(0, target - kinds.length), picked = [];
+      for (var i = 0; i < need && i < scored.length; i++) picked.push(scored[i].k);
+      function hasK(k) { return kinds.indexOf(k) >= 0 || picked.indexOf(k) >= 0; }
+      if (!hasK("business") && !hasK("labor") && !hasK("rural")) {
+        var econ = scored.map(function (x) { return x.k; }).filter(function (k) { return !hasK(k) && (k === "business" || k === "labor" || k === "rural"); })[0] || "business";
+        if (picked.length) picked[picked.length - 1] = econ; else picked.push(econ);
       }
+      if (co.tier !== "city" && need >= 2 && !hasK("local")) {
+        for (var pi = picked.length - 1; pi >= 0; pi--) {
+          var old = picked[pi], isEcon = old === "business" || old === "labor" || old === "rural";
+          var econN = picked.filter(function (x) { return x === "business" || x === "labor" || x === "rural"; }).length;
+          if (isEcon && econN <= 1) continue;
+          picked[pi] = "local"; break;
+        }
+      }
+      kinds = kinds.concat(picked);
+      var seen = {}, uniq = [];
+      kinds.forEach(function (k) { if (!seen[k]) { seen[k] = 1; uniq.push(k); } });
+      kinds = uniq;
     }
-    kinds = kinds.concat(picked);
-    var seen = {}, uniq = [];
-    kinds.forEach(function (k) { if (!seen[k]) { seen[k] = 1; uniq.push(k); } });
-    kinds = uniq;
 
     var pool = (D.NAME_POOLS[co.pool] || D.NAME_POOLS.zh).slice();
     var cur = bareLead(c.lead) || bareLead(co.leader), used = {};

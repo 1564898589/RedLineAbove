@@ -71,6 +71,34 @@ export default async function (page) {
   })()`);
   chk(C.grew && C.sum === 100 && C.stable && C.evAdded, "年度演化追加历史与事件、支持面仍合计 100 且同年幂等", C);
 
+  /* C2. 跨年长跑：真实 yearTick 多年后派系名单不重建、历史不断档 */
+  const C2 = await page.eval(`(function(){
+    var M=HX.intlModel,I=HX.intl.ensure(G),C=HX.intlData.COUNTRIES;
+    var base={},before={};
+    C.forEach(function(co){
+      var h=M.factions(I,co.id);
+      base[co.id]=h.list.map(function(x){return x.k;}).join(",");
+      before[co.id]={hist:I.c[co.id].fac.hist.length,firstY:I.c[co.id].fac.hist[0].y};
+    });
+    var rebuilt=[],changed=[],shrink=[],lostFirst=[];
+    for(var k=1;k<=14;k++){
+      G.year=2000+k;
+      HX.intl.yearTick(G,[]);
+      C.forEach(function(co){
+        var c=I.c[co.id];
+        var nowKs=c.fac.ks, defs=M.factions(I,co.id).list.map(function(x){return x.k;}).join(",");
+        if(nowKs!==defs)rebuilt.push(co.id+"@"+k);
+        if(nowKs!==base[co.id]||defs!==base[co.id])changed.push(co.id+"@"+k);
+        if(c.fac.hist.length<before[co.id].hist)shrink.push(co.id+"@"+k);
+        if(c.fac.hist[0].y!==before[co.id].firstY)lostFirst.push(co.id+"@"+k);
+      });
+    }
+    return {rebuilt:rebuilt.slice(0,5),changed:changed.slice(0,5),shrink:shrink.slice(0,5),lostFirst:lostFirst.slice(0,5),
+      sample:I.c.weilan.fac.ks,hLen:I.c.weilan.fac.hist.length,lastY:I.c.weilan.fac.lastY};
+  })()`);
+  chk(!C2.rebuilt.length && !C2.changed.length && !C2.shrink.length && !C2.lostFirst.length && C2.hLen >= 14,
+    "跨 14 年真实 yearTick：派系名单不中途重建、历史与事件不清空", C2);
+
   /* D. 深层研判闸门：低职权锁、国家中枢+关系够高解锁 */
   const D = await page.eval(`(function(){
     var M=HX.intlModel,I=HX.intl.ensure(G);
