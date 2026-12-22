@@ -1,14 +1,14 @@
 // probe-histrework.mjs —— 0.93.1 独立验收返工专项（存档配额/宏观口径/企业所得税/玩家决策/续跑动态/股市与领导人/档案中心 UI/去现实化）
 // 运行：HX_BASE=http://127.0.0.1:8780/index.html node _dev/cdp.mjs _dev/probe-histrework.mjs
+import { referenceCategories } from "./audit-hist-content.mjs";
+
 const BASE = process.env.HX_BASE || "http://127.0.0.1:8780/index.html";
 let fails = 0, pass = 0;
-const metrics = new Set(["A1", "A3", "A5", "B1", "C1", "D1"]);
 function ok(name, cond, info) {
   if (cond) pass++; else fails++;
-  const id = name.split(" ")[0];
-  if (!cond || metrics.has(id)) {
+  if (!cond) {
     const details = info === undefined ? "" : " · " + JSON.stringify(info).slice(0, 165);
-    console.log((cond ? "METRIC " + id : "FAIL " + name) + details);
+    console.log("FAIL " + name + details);
   }
 }
 export default async function (page) {
@@ -320,20 +320,54 @@ export default async function (page) {
   })()`);
   ok("F7 派系：显式 id/意识形态/利益齐备；share=powerShare；1999 成员与 2000 开局连续；关系有逐年曲线；台账由事件生成（多类型）", f7.fields && f7.metaOk && f7.badShare.length === 0 && f7.cont && f7.relH >= 5 && f7.ledN >= 10 && f7.ledTypes.length >= 3, f7);
 
-  const f8 = await page.eval(`(function(){
-    var H=G.histsim, bad=[], words=["苏联","人民公社","红卫兵","革委会","革命委员会","三中全会","南方谈话","分税制","外汇并轨","世贸","入世","西部大开发","经济特区","家庭联产承包","恢复高考","严打","价格闯关","治理整顿","下岗","抓大放小","公私合营","五年计划","大炼钢铁","改革开放","冤假错案","社会主义市场经济"];
-    var all=[]; H.events.forEach(function(e){ all.push(e.title); all.push(e.cause||''); all.push(e.process||''); all.push(e.result||''); all.push(e.long||''); });
-    H.institutions.forEach(function(x){ all.push(x.name); all.push(x.text); });
-    (H.facLedger||[]).forEach(function(l){ all.push(l.text); });
-    (H.policyHistory||[]).forEach(function(p){ all.push(p.main||''); });
-    (H.adminHistory||[]).forEach(function(a){ all.push(a.text); });
-    var text=all.join('\\n');
-    words.forEach(function(w){ if(text.indexOf(w)>=0) bad.push(w); });
-    return {bad:bad, n:all.length, ledgers:(H.facLedger||[]).length, inst:H.institutions.length};
+  const content = await page.eval(`(function(){
+    const H = G.histsim, fragments = [];
+    const tabs = ["overview","year","chronicle","finance","factions","people","enterprises","regions","military","banking","search"];
+    const collect = function(label, value) { fragments.push({label:label, text:value}); };
+    for (const tab of tabs) {
+      HX.histsim.setTab(tab);
+      if(tab === "search") HX.histsim.setQuery("1960");
+      collect("页签 " + tab, document.querySelector(".hs-wrap").innerText);
+    }
+    const event = H.events.find(function(e){ return e.type === "企业" && e.entId; });
+    for (const pair of [["事件", () => HX.histsim.openEvent(event.id)],["人物", () => HX.histsim.openPerson(H.leaders[0].id)],
+      ["企业", () => HX.histsim.openEnterprise(event.entId)],["退出企业", () => HX.histsim.openEnterprise(H.legacyEnterprises[0].id)]]) {
+      pair[1]();
+      collect("弹窗 " + pair[0], document.querySelector(".hs-modal").innerText);
+      HX.histsim.closeModal();
+    }
+    const history = H.events.filter(e => e.y <= 1999);
+    const enterprise = history.filter(e => e.type === "企业");
+    const enterprises = new Map(H.enterprises.concat(H.legacyEnterprises).map(e => [e.id,e]));
+    const bad = history.filter(e => ![e.title,e.cause,e.process,e.result,e.long].every(t => typeof t === "string" && t.trim()) ||
+      !e.impact || !Object.keys(e.impact).length).map(e => e.id);
+    const badEffects = enterprise.filter(e => {
+      const en = enterprises.get(e.entId), effect = e.impact.enterprise;
+      if (!en || !effect || !en.hist.length) return true;
+      const sign = en.ended ? -1 : 1, row = en.ended ? en.hist.at(-1) : en.hist[0];
+      return effect.active !== sign || effect.revenue !== sign * row[1] || effect.jobs !== sign * row[3];
+    }).map(e => e.id);
+    history.forEach(e => collect("事件 " + e.id, [e.type,e.title,e.cause,e.process,e.result,e.long,e.region,e.rel,(e.tags || []).join(" ")].join("\\n")));
+    for (const key of ["institutions","adminHistory","factions","facLedger","leaders","people","policyHistory","intlTimeline","military","banking","enterprises","legacyEnterprises","stock"]) {
+      function strings(value) {
+        if (typeof value === "string") { collect(key, value); return; }
+        if (value && typeof value === "object") Object.values(value).forEach(strings);
+      }
+      strings(H[key]);
+    }
+    return {fragments:fragments, bad:bad, badEffects:badEffects, events:history.length, enterprise:enterprise.length};
   })()`);
-  ok("F8 虚构中性红线：事件库/机构/台账/区划文本 0 处现实历史专名", f8.bad.length === 0, f8);
+  const hits = [];
+  for (const fragment of content.fragments) {
+    const kinds = new Set(fragment.text.split(/\r?\n/).flatMap(referenceCategories));
+    if (kinds.size) hits.push([fragment.label, [...kinds]]);
+  }
+  ok("F8 档案数据、全部页签和事件/人物/企业弹窗现实专名命中为零", hits.length === 0, hits.slice(0, 8));
+  ok("F8a 全部事件五字段齐全，企业影响与对应经营明细一一相符",
+    content.bad.length === 0 && content.badEffects.length === 0 && content.enterprise > 0,
+    { events:content.events, enterprise:content.enterprise, bad:content.bad.slice(0,5), effects:content.badEffects.slice(0,5) });
+  console.log("CONTENT totals events=" + content.events + " enterprise=" + content.enterprise + " matches=" + hits.length);
 
-  /* 年度事件去重（页面渲染层面） */
   const f9 = await page.eval(`(function(){
     var H=G.histsim, bad=[];
     H.years.forEach(function(y){ var seen={}; (y.events||[]).forEach(function(id){ if(seen[id]) bad.push(y.year+':'+id); seen[id]=1; }); });
@@ -356,6 +390,45 @@ export default async function (page) {
     ok("G2 390 像素档案地区页无横向溢出", width.target === 390 && width.actual <= width.target, width);
     await page.shot("_dev/histrework-390.png");
     await page.send("Emulation.clearDeviceMetricsOverride");
+  }
+  if (process.env.HX_HIST_LEGACY_URL) {
+    const snapshot = `(function(){
+      const H=G.histsim;
+      return {story:H.story || 0, years:H.years.map(y=>[y.year,y.gdp,y.fiscal.debt]),
+        ids:H.events.filter(e=>e.y>=2000).map(e=>e.id), historicalIds:H.events.filter(e=>e.y<2000).map(e=>e.id).sort(),
+        pevs:H.events.filter(e=>e.pev).map(e=>e.process), title:H.events.find(e=>e.y===1960).title,
+        npcIds:G.world.npcs.filter(n=>n.hist).map(n=>n.id),
+        refreshed:H.events.filter(e=>e.y<2000&&e.type==="企业").every(e=>!!(e.entId&&e.impact.enterprise))};
+    })()`;
+    await page.goto(process.env.HX_HIST_LEGACY_URL);
+    await page.eval("localStorage.clear()");
+    await page.goto(process.env.HX_HIST_LEGACY_URL);
+    await page.waitFor("document.querySelector('.start')");
+    await page.eval(`(function(){window.confirm=()=>true;startGame('county',515007,'P06',null,null,null,{urban:"city",econ:"basic",res:"kin",env:"plain",edu:"bachelor",major:"human"});return true;})()`);
+    await page.eval("G.policy.log.push({kind:'player',y:2000,text:'【县长】调整灌渠维修预算。'})");
+    await adv(); await adv();
+    await page.eval("save()");
+    const before = await page.eval(snapshot);
+    await page.goto(BASE);
+    await page.waitFor("document.querySelector('.start')");
+    await page.eval("continueGame()");
+    await page.waitFor("G && G.histsim && G.histsim.story");
+    const after = await page.eval(snapshot);
+    const same = key => JSON.stringify(before[key]) === JSON.stringify(after[key]);
+    ok("G3 旧版实档读入更新历史叙事，保留 60 年数值、实账、事件编号和人物身份",
+      before.story === 0 && after.story > 0 && after.title.includes("双闸排淤") && after.refreshed &&
+      before.years.length === 62 && before.pevs.length > 0 && ["years","ids","historicalIds","pevs","npcIds"].every(same),
+      {years:after.years.length, title:after.title, refreshed:after.refreshed, pevs:after.pevs.length});
+    const legacyText = await page.eval(`(function(){const H=G.histsim, t=[];
+      H.events.filter(e=>e.y<2000).forEach(e=>t.push([e.title,e.cause,e.process,e.result,e.long,e.rel].join("\\n")));
+      for(const key of ["leaders","people","facLedger","institutions","policyHistory","adminHistory","military","banking","intlTimeline"]) {
+        function add(v){if(typeof v==="string")t.push(v);else if(v&&typeof v==="object")Object.values(v).forEach(add);}
+        add(H[key]);
+      }
+      return t;
+    })()`);
+    const legacyHits = legacyText.flatMap(t=>t.split(/\r?\n/)).flatMap(referenceCategories);
+    ok("G4 旧版实档加载后的历史文本扫描为零", legacyHits.length === 0, [...new Set(legacyHits)]);
   }
   const errs = page.errors.filter(function (e) { return !/favicon|ERR_FILE_NOT_FOUND|Failed to load resource/.test(e); });
   ok("G1 全程无未捕获脚本错误", errs.length === 0, errs.slice(0, 5));

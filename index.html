@@ -47689,8 +47689,8 @@ var PATCHNOTES=[
    groups:[
     {kind:"new",items:[
       "新增主界面入口「国家历史档案」（HX.histsim）：总览、年度全貌、大事记、财政债务、派系权力、人物履历、企业与股市、地区发展、军事国防、银行金融、档案检索共 11 个页签；支持按年份查看全国与省级分项、关键数字点击追溯来源与数值状态。",
-      "1940—1999 连续 60 年历史模拟：189 件大事均带前因、过程、结果、长期后果与参数冲击；关键年份 1940/1950/1960/1970/1980/1990/1999/2000 数据齐全，架空世界「东澜国」基线，数据按 A/B/C 属性标注。",
-      "2000 年开局继承：宏观（GDP/物价/进出口/投资）、省账本债务与收入、327 家营业中企业与 1999 年前老企业、五派权力占比、80 名历史人物存档、军事预算与兵力、银行存款贷款、股市 1991 年开市指数 1000 点与 120 个月行情一并接入开局。",
+      "1940—1999 连续 60 年历史模拟：东澜国年度大事和企业事件均带前因、过程、结果、长期后果与影响参数；关键年份 1940/1950/1960/1970/1980/1990/1999/2000 数据齐全，架空世界「东澜国」基线，数据按 A/B/C 属性标注。",
+      "2000 年开局继承：宏观（GDP/物价/进出口/投资）、省账本债务与收入、327 家营业中企业与 1999 年前老企业、五派权力占比、80 名历史人物存档、军事预算与兵力、银行存款贷款、股市 1991 年开市、1999 年末指数 1000 点与 120 个月行情一并接入开局。",
       "2000 年后继续游戏时，每年年结把实际账目追加写入国家历史档案，省史、军事、银行、股市序列同步延长，不覆盖 1940—1999 历史；存读档往返保持一致、历史人物不重复生成。",
       "各项金额统一按万元/亿元/万亿元自适应显示，图表纵轴不再出现负数刻度；缺失/未建立数据明确标注状态，不显示为 0。"
     ]},
@@ -128916,7 +128916,7 @@ function meetOrdersCardHtml(){
 (function (root) {
   "use strict";
   var HX = root.HX = root.HX || {};
-  var V = 1, REV = 2, Y0 = 1940, Y1 = 1999, NY = 60;   /* REV：叙事/口径修订号；旧版历史（去现实化前）读档时按同一种子重建 */
+  var V = 1, REV = 2, STORY = 1, Y0 = 1940, Y1 = 1999, NY = 60;   /* REV：叙事/口径修订号；旧版历史（去现实化前）读档时按同一种子重建 */
 
   function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -128998,11 +128998,11 @@ function meetOrdersCardHtml(){
   function natRow(G) { try { return (G.juris.prov.list || []).filter(function (x) { return x && x.isNation; })[0] || null; } catch (e) { return null; } }
 
   var FAC_META = {
-    dev: { id: "dev", k: "dev", n: "发展派", founded: 1949, color: "#2F6B4F", ideology: "发展主义 · 集中动员", interests: "工业投资、基建项目、地方发展权", origin: "建国初期工业化与计划建设路线中形成，主张集中资源办大事。", core: "增长优先、项目带动、工业化与基础设施先行。", base: "国家计划部门、工业与建设系统、地方发展型干部。", local: "工业省份与资源型地区基础较深。", leader: "建国初建设委员会主任（首任）" },
-    stab: { id: "stab", k: "stab", n: "稳定派", founded: 1949, color: "#5B6B7A", ideology: "秩序优先 · 权威主义", interests: "政法编制、安全预算、程序与纪律", origin: "战后秩序重建与治安整肃中形成，强调权威与程序。", core: "秩序优先、稳定压倒一切、财政纪律与风险控制。", base: "政法、纪检、组织与安全系统。", local: "边境省份与治安压力较大的地区。", leader: "首任内务与公安主官" },
-    live: { id: "live", k: "live", n: "民生派", founded: 1956, color: "#B07A2E", ideology: "民生主义 · 分配优先", interests: "教育医疗投入、就业与社保、基层服务", origin: "集体经营与公共服务扩张时期形成，关注分配与民生保障。", core: "民生投入、就业、教育医疗与基层服务。", base: "民政、教育、卫生与工会系统。", local: "人口大省与老工业基地。", leader: "首任民生事务部负责人" },
-    eco: { id: "eco", k: "eco", n: "环保派", founded: 1978, color: "#3E7C59", ideology: "生态主义 · 可持续发展", interests: "环境监管、生态补偿、绿色产业", origin: "工业化污染与生态退化倒逼形成，随体制转轨后环境立法壮大。", core: "生态红线、污染治理、可持续发展。", base: "环境、林业、水利与科研机构。", local: "生态脆弱与重污染地区。", leader: "首任环境保护委员会主任" },
-    prag: { id: "prag", k: "prag", n: "务实派", founded: 1962, color: "#7A5B8E", ideology: "技术理性 · 财政纪律", interests: "收支平衡、金融稳定、绩效与统计", origin: "经济困难时期调整中从技术官僚与财金系统形成，重实效轻口号。", core: "方案可行、收支平衡、技术理性与绩效。", base: "财政、金融、统计与技术官僚系统。", local: "财经重镇与沿海开放地区。", leader: "首任经济调整办公室负责人" }
+    dev: { id: "dev", k: "dev", n: "发展派", founded: 1949, color: "#2F6B4F", ideology: "建设项目与产业配套", interests: "工业投资、基建项目、地方发展权", origin: "松川与东岭工务所互换备件时形成协作名册。", core: "增长优先、项目带动、工业化与基础设施先行。", base: "国家计划部门、工业与建设系统、地方发展型干部。", local: "工业省份与资源型地区基础较深。", leader: "建国初建设委员会主任（首任）" },
+    stab: { id: "stab", k: "stab", n: "稳定派", founded: 1949, color: "#5B6B7A", ideology: "物资周转与设施维护", interests: "仓储编制、设备预算与检修规程", origin: "云津谷仓与地方检修站共编备件账时形成协作组。", core: "重视仓储周转、日常检修和应急服务。", base: "仓务、水位联络和路网维护单位。", local: "河道货栈与雨季绕行较多的地区。", leader: "首任内务与公安主官" },
+    live: { id: "live", k: "live", n: "民生派", founded: 1956, color: "#B07A2E", ideology: "教育医疗与通勤服务", interests: "教育医疗投入、就业与社保、基层服务", origin: "东岭教具车与乡诊共用站点的服务人员逐渐形成协作组。", core: "民生投入、就业、教育医疗与基层服务。", base: "民政、教育、卫生与工会系统。", local: "人口大省与老工业基地。", leader: "首任民生事务部负责人" },
+    eco: { id: "eco", k: "eco", n: "环保派", founded: 1976, color: "#3E7C59", ideology: "流域监测与材料回用", interests: "环境监管、生态补偿、绿色产业", origin: "云津清溪测站与东岭水样网交换记录后逐渐形成协作组。", core: "生态红线、污染治理、可持续发展。", base: "环境、林业、水利与科研机构。", local: "生态脆弱与重污染地区。", leader: "首任环境保护委员会主任" },
+    prag: { id: "prag", k: "prag", n: "务实派", founded: 1962, color: "#7A5B8E", ideology: "预算核算与采购质量", interests: "收支平衡、金融稳定、绩效与统计", origin: "云津修缮账分项公示时，财务、验收和统计人员组成协作组。", core: "方案可行、收支平衡、技术理性与绩效。", base: "财政、金融、统计与技术官僚系统。", local: "货票托收业务较多的地区。", leader: "首任经济调整办公室负责人" }
   };
   var FAC_KEYS = ["dev", "stab", "live", "eco", "prag"];
   var IND_CN = { manufacture: "制造业", service: "服务业", agri: "农业", energy: "能源", tech: "科技" };
@@ -129013,112 +129013,108 @@ function meetOrdersCardHtml(){
      每条事件有前因、过程、结果、长期后果与影响参数。 */
   function eventLibrary() {
     return [
-      { y: 1940, type: "军事", title: "北境边防冲突与战时动员启动", cause: "北境划界争议久拖未决，边防兵力单薄，境外武装越界袭扰增多。", process: "政府宣布进入战时状态，征用铁路运力向北境集结；物资开始限量供应，物价抬头。", result: "军费占财政比重升至高位，沿海工厂分批内迁。", long: "战时统制机构成为战后国家治理的雏形，军官群体进入中枢。", impact: { growth: -0.035, inflation: 0.04, mil: 0.08, fac: { stab: 0.05 } }, tags: ["战争", "政治"], rel: "北境冲突" },
-      { y: 1941, type: "经济", title: "物资统制局成立与配给制推行", cause: "战时物资缺口扩大，物价失去约束。", process: "设立物资统制局，对粮食、煤炭、钢材实行配给与统购，民间交易转入黑市。", result: "工业产出短暂回升，城市配给趋紧。", long: "计划配给与国营商业网络在战后被保留并扩展。", impact: { growth: -0.01, inflation: 0.03, fac: { stab: 0.03, dev: 0.02 }, inst: "物资统制局" }, tags: ["经济体制", "政策"], rel: "战时统制" },
-      { y: 1942, type: "灾害", title: "中北部大旱与粮荒", cause: "连续少雨叠加征粮过度、水利失修。", process: "粮价成倍上涨，出现大批流民；政府开仓平粜但运力不足。", result: "人口减损，农业产值下滑，城市粮食配给收紧。", long: "推动战后水利与粮食储备体系建设；乡村对政府信任下降。", impact: { growth: -0.025, inflation: 0.06, fac: { live: 0.04 }, disaster: true }, tags: ["灾害", "民生"], region: "中北" },
-      { y: 1943, type: "财政", title: "战时建设公债发行与货币扩张", cause: "军费与内迁工厂补贴形成巨额赤字。", process: "分三期发行建国公债，并由国家银行增发货币。", result: "短期弥补军费，但货币贬值压力积累。", long: "国债市场与中央银行公开市场操作雏形出现，也埋下战后通胀隐患。", impact: { inflation: 0.05, fac: { prag: 0.02 }, debt: 0.04 }, tags: ["财政", "债务"], rel: "战时公债" },
-      { y: 1944, type: "军事", title: "北境反攻与工业内迁完成", cause: "内迁工厂形成后方产能，战线出现转机。", process: "军队发动反攻，后方军工体系满负荷生产。", result: "战线稳定，军费压力开始缓解。", long: "内地工业基础形成，区域经济格局改变。", impact: { growth: 0.015, mil: -0.03, fac: { stab: 0.03 } }, tags: ["战争", "地区"], rel: "战后重建" },
-      { y: 1945, type: "政治", title: "停战与战时体制转轨", cause: "外部战事结束，民生凋敝，社会要求恢复秩序。", process: "宣布复员，裁撤部分战时机构，筹备制宪会议。", result: "军队复员，文官体系扩编；政治派别开始公开活动。", long: "战后制宪与建国路线成为各派争论焦点。", impact: { growth: 0.03, inflation: -0.05, mil: -0.07, fac: { dev: 0.04, stab: 0.03 } }, tags: ["政治", "战争"], rel: "停战" },
-      { y: 1946, type: "金融", title: "币制整顿与物价回落", cause: "战后货币超发、物资短缺。", process: "以新币兑换旧币，冻结部分存款，设定官定汇率。", result: "物价短时回落，但交易萎缩、失业上升。", long: "金融体系信用受损，黑市汇率长期存在。", impact: { growth: -0.02, inflation: -0.12, fac: { prag: 0.04 }, bank: 0.04 }, tags: ["金融", "通胀"], rel: "币制整顿" },
-      { y: 1947, type: "政治", title: "制宪会议召开与地方权限之争", cause: "战后各方要求确定国家制度。", process: "召开制宪会议，围绕中央与地方权限、土地制度激烈争论。", result: "通过过渡时期约法，地方保留较大自治权。", long: "地方分权传统与中央集权派系的矛盾延续至建国后。", impact: { growth: 0.01, fac: { dev: 0.02, stab: 0.02, live: 0.03 }, inst: "过渡时期约法" }, tags: ["政治体制", "宪制"], rel: "制宪" },
-      { y: 1948, type: "经济", title: "物价失控与城市罢工潮", cause: "内战消耗、物资囤积、财政赤字货币化。", process: "城市爆发罢工与抢购，政府实施价格管制和军管配给。", result: "工业产出下降，中产阶层普遍不满。", long: "社会矛盾推动政治重组，稳定派与民生派支持上升。", impact: { growth: -0.045, inflation: 0.18, fac: { stab: 0.05, live: 0.04 } }, tags: ["经济危机", "民生"], rel: "通胀危机" },
-      { y: 1949, type: "政治", title: "共和建国与临时宪章颁布", cause: "旧政权失去城市与军队支持，各派达成权力重组协议。", process: "召开全国各界代表会议，通过临时宪章，成立中央人民政府。", result: "新政权建立，确立中央集权与多派协商并存的制度。", long: "建国体制成为此后三十年政治结构的基础；发展派与稳定派在政府中占据主导。", impact: { growth: 0.06, inflation: -0.10, fac: { dev: 0.08, stab: 0.06 }, inst: "临时宪章", pol: "建国" }, tags: ["建国", "政治体制"], rel: "建国" },
-      { y: 1950, type: "经济", title: "统一财经与国营经济奠基", cause: "长期通胀与财政分散。", process: "统一税收、现金管理与物资调拨；将部分旧官僚资本改组为国营企业。", result: "通胀迅速回落，财政收入集中到中央。", long: "国营经济成为工业化和财政的主要支柱，计划体系开始成型。", impact: { growth: 0.05, inflation: -0.08, fac: { dev: 0.05, prag: 0.03 }, inst: "国家计划署" }, tags: ["经济体制", "财政"], rel: "统一财经" },
-      { y: 1951, type: "外交", title: "关税自主与外贸统制", cause: "旧有协定关税与外资特权限制国家财政。", process: "收回关税自主权，设立国营外贸公司，统一结汇。", result: "关税收入上升，私人外贸萎缩。", long: "形成国家主导的外贸体制，为工业化设备进口提供集中渠道。", impact: { growth: 0.01, fac: { dev: 0.02, stab: 0.02 }, intl: "外贸统制" }, tags: ["外交", "贸易"], rel: "关税自主" },
-      { y: 1952, type: "经济", title: "土地整理与农业互助试点", cause: "地权集中、农业生产力低下。", process: "在部分省份试点减租与互助组，推广良种与水利。", result: "农业产量恢复，乡村行政网络下沉。", long: "互助组成为后来集体经营的组织基础；民生派在基层获得支持。", impact: { growth: 0.025, fac: { live: 0.04, dev: 0.02 } }, tags: ["农业", "政策"], region: "全国乡村" },
-      { y: 1953, type: "经济", title: "第一轮建设纲要启动", cause: "工业底子薄，重工业产能不足。", process: "集中财政投资建设钢铁、机械、能源与交通项目，并引进境外成套设备与技术。", result: "重工业产值快速增长，城市就业扩张。", long: "奠定了工业体系骨架，也形成投资驱动与高积累的路径依赖。", impact: { growth: 0.05, fac: { dev: 0.07, prag: 0.02 } }, tags: ["工业化", "计划"], rel: "第一轮建设纲要" },
-      { y: 1954, type: "政治", title: "第一部宪法与全国议会成立", cause: "制度需要从临时宪章走向正式宪制。", process: "全国普选产生议会，通过第一部宪法，确立政府与议会权限。", result: "政治制度正式化，政务院部委体系定型。", long: "议会与协商机构成为派系博弈平台，宪制框架沿用至2000年。", impact: { growth: 0.01, fac: { stab: 0.04, dev: 0.03 }, inst: "第一部宪法", pol: "宪制" }, tags: ["政治体制", "宪制"], rel: "立宪" },
-      { y: 1955, type: "经济", title: "农业集体经营推广", cause: "粮食统购统销与工业化积累需要。", process: "互助组整并为高级合作社，粮食实行计划收购。", result: "国家掌握粮食盈余，但农民生产积极性受影响。", long: "城乡二元户籍与统购统销体制逐步固化。", impact: { growth: 0.015, fac: { dev: 0.03, live: 0.02 } }, tags: ["农业", "经济体制"], rel: "集体经营" },
-      { y: 1956, type: "政治", title: "工商业改造完成与民生派形成", cause: "工商改造与公共服务需求上升。", process: "私营工商业基本完成合作化改组；教育、卫生、工会系统干部联合提出民生纲领。", result: "国营与集体企业占绝对主导，民生议题进入决策核心。", long: "民生派正式成为派系格局一极；企业所有制结构高度单一。", impact: { growth: 0.03, fac: { live: 0.06, dev: 0.02 } }, tags: ["政治", "派系"], rel: "工商业改造" },
-      { y: 1957, type: "经济", title: "第一轮建设纲要超额完成", cause: "高投资率与集中动员。", process: "一百多个重点项目中大部分投产，工业产值翻番。", result: "工业自给率提高，财政积累充足。", long: "发展派声望达到高点，但农业与轻工业短板未解。", impact: { growth: 0.04, fac: { dev: 0.05 }, mil: 0.01 }, tags: ["工业化", "计划"], rel: "纲要完成" },
-      { y: 1958, type: "政治", title: "工业跃进与集体农场合并", cause: "赶超情绪与地方层层加码。", process: "各地大办小高炉、全民炼钢，农村合并为大型集体农场，统计浮夸蔓延。", result: "工业指标虚高，农业劳动力被抽离，经济结构失衡。", long: "资源错配与统计失真成为体制顽疾，务实派开始批评冒进。", impact: { growth: -0.01, inflation: 0.03, fac: { dev: -0.03, prag: 0.05, live: -0.02 }, debt: 0.03 }, tags: ["经济", "政治运动"], rel: "工业跃进" },
-      { y: 1959, type: "经济", title: "农业减产与困难时期开始", cause: "劳力流失、自然灾害与征购过度叠加。", process: "粮食产量连续下降，城市口粮供应紧张，政府压缩基建。", result: "经济增速转负，农村出现粮荒与人口外流。", long: "民生派与务实派要求调整政策，发展派内部出现分歧。", impact: { growth: -0.09, inflation: 0.10, fac: { prag: 0.05, live: 0.04, dev: -0.05 } }, tags: ["经济困难", "民生"], region: "农业省份" },
-      { y: 1960, type: "经济", title: "困难加剧与紧急调整", cause: "连续减产、工业原料短缺、财政赤字扩大。", process: "大规模压缩基建规模，下放城镇人口，恢复自留地。", result: "城市就业下降，但农业压力开始缓解。", long: "务实派技术官僚主导经济调整，计划指标回归理性。", impact: { growth: -0.07, inflation: 0.06, fac: { prag: 0.06, stab: 0.02 } }, tags: ["经济困难", "调整"], rel: "紧急调整" },
-      { y: 1961, type: "政策", title: "调整、巩固、充实、提高方针出台", cause: "连年困难与结构失衡。", process: "发布经济调整纲要，压缩重工业、恢复轻工与农业。", result: "财政赤字收窄，农业连续恢复。", long: "务实派在计划部门站稳脚跟，形成技术官僚传统。", impact: { growth: 0.02, inflation: -0.04, fac: { prag: 0.05, live: 0.03 } }, tags: ["政策", "调整"], rel: "调整方针" },
-      { y: 1962, type: "政治", title: "全国经济调整会议与务实派成立", cause: "调整需要跨部门技术协调与财政纪律。", process: "财金、统计、技术部门干部召开经济调整会议，形成务实派纲领。", result: "务实派成为独立派系，主张收支平衡与可行性论证。", long: "务实派成为财政与金融系统的重要力量，常为发展派与稳定派之间的关键少数。", impact: { growth: 0.04, inflation: -0.03, fac: { prag: 0.07, live: 0.02 } }, tags: ["派系", "财政"], rel: "调整会议" },
-      { y: 1963, type: "经济", title: "经济恢复与轻工业扩张", cause: "调整政策见效、农业恢复。", process: "轻纺与食品工业投资增加，城市副食品供应改善。", result: "城镇居民收入回升。", long: "民生派在轻工业与教育卫生系统扩大影响。", impact: { growth: 0.06, fac: { live: 0.04, dev: 0.02 } }, tags: ["经济", "民生"], rel: "恢复" },
-      { y: 1964, type: "地区", title: "内地工业基地建设启动", cause: "国防安全与工业布局过度集中于沿海。", process: "在中西部山区新建军工、机械与能源企业，配套铁路建设。", result: "内地工业产值上升，沿海资本与技术人员西迁。", long: "区域工业差距缩小，但也形成一批效率偏低的内地企业。", impact: { growth: 0.02, mil: 0.02, fac: { dev: 0.04, stab: 0.02 } }, tags: ["地区", "工业化"], region: "中西部" },
-      { y: 1965, type: "经济", title: "国民经济恢复任务完成", cause: "调整与内地建设共同发力。", process: "主要农产品产量回到战前水平，工业结构趋于协调。", result: "财政收支平衡，物价稳定。", long: "发展派重新占据经济话语权，但政治路线分歧加剧。", impact: { growth: 0.05, inflation: -0.02, fac: { dev: 0.04 } }, tags: ["经济", "计划"], rel: "恢复完成" },
-      { y: 1966, type: "政治", title: "政治运动爆发与机构瘫痪", cause: "路线分歧激化，中枢发动大规模群众运动。", process: "中央部委与地方机构受到冲击，青年群众组织扩散，工厂停产。", result: "行政体系失序，经济增速骤降，干部大批被停职。", long: "政治运动打乱官僚体系，为1976年后的体制恢复留下深刻创伤。", impact: { growth: -0.05, inflation: 0.03, fac: { stab: 0.06, dev: -0.04, prag: -0.02 } }, tags: ["政治运动", "动荡"], rel: "政治运动" },
-      { y: 1967, type: "政治", title: "派性冲突与地方权力重组", cause: "运动扩大化，地方行政机关被冲击。", process: "各地出现群众组织对立，部分企业停产，军队介入维持秩序。", result: "工农业产出下降，铁路运输受阻。", long: "稳定派与军队势力上升，地方临时管委会取代原行政机关。", impact: { growth: -0.06, inflation: 0.04, fac: { stab: 0.08, dev: -0.04 } }, tags: ["动荡", "政治"], rel: "权力重组" },
-      { y: 1968, type: "政治", title: "地方临时管委会建立与干部下放", cause: "旧行政体系瘫痪，需要新的权力机构。", process: "各省成立临时管委会，机关精简，大批干部下放农场劳动。", result: "秩序部分恢复，但行政效率与专业能力下降。", long: "干部履历出现断层，1978年后大批干部复出。", impact: { growth: 0.01, fac: { stab: 0.05 } }, tags: ["机构改革", "政治"], rel: "临时管委会" },
-      { y: 1969, type: "军事", title: "东部边境武装冲突", cause: "边境岛礁与巡逻线争端升级。", process: "边防部队发生武装交火，全国进入战备，军费激增。", result: "边境稳定但军费与国防工业投入上升。", long: "军事系统影响力达到高点，军工企业快速扩张。", impact: { growth: -0.02, mil: 0.07, fac: { stab: 0.04 } }, tags: ["军事", "外交"], rel: "边境冲突" },
-      { y: 1970, type: "经济", title: "第四轮建设纲要与地方工业扩张", cause: "战备与地方自给需求。", process: "各省大量兴办小钢铁、小化肥、小机械厂。", result: "地方工业产值增长，但效率与质量低下。", long: "形成地方工业基础，也造成低端产能过剩。", impact: { growth: 0.03, fac: { dev: 0.03, stab: 0.02 } }, tags: ["计划", "工业化"], rel: "第四轮纲要" },
-      { y: 1971, type: "政治", title: "军内整顿与政治局势反复", cause: "军队介入地方权力过深，派系冲突持续。", process: "中枢调整军队高层，部分地方管委会干部被撤换。", result: "军队秩序恢复，但政治气氛依然紧张。", long: "干部队伍出现新一轮更替，派系忠诚成为晋升重要标准。", impact: { growth: -0.01, fac: { stab: 0.03, dev: -0.01 } }, tags: ["政治", "军队"], rel: "军内整顿" },
-      { y: 1972, type: "外交", title: "对外关系解冻与贸易扩大", cause: "外部封锁松动，需要技术与设备。", process: "与多个远洋国家建立经贸关系，恢复大使级外交。", result: "成套设备进口增加，外贸额回升。", long: "为后来大规模对外开放奠定外交基础。", impact: { growth: 0.015, fac: { dev: 0.03, prag: 0.02 } }, tags: ["外交", "贸易"], rel: "外交解冻" },
-      { y: 1973, type: "经济", title: "引进成套设备与石化项目", cause: "农业化肥与化纤需求迫切。", process: "从境外引进大型化肥、化纤、钢铁设备，在沿海布局。", result: "工业和农业投入品供给增加。", long: "技术引进成为后来对外开放的先声。", impact: { growth: 0.025, fac: { dev: 0.03, prag: 0.02 } }, tags: ["经济", "贸易"], rel: "设备引进" },
-      { y: 1974, type: "政治", title: "政治运动反复与经济停滞", cause: "路线分歧再次升温。", process: "新一轮政治批判冲击工厂与学校，生产秩序受影响。", result: "经济增速下降，干部再次观望。", long: "社会对政治运动产生疲倦，为1976年转折积蓄情绪。", impact: { growth: -0.04, fac: { stab: 0.03, live: -0.02 } }, tags: ["政治运动", "经济"], rel: "政治反复" },
-      { y: 1975, type: "政策", title: "全面整顿与秩序恢复", cause: "铁路堵塞、工厂停工、财政困难。", process: "中枢派工作组整顿铁路与重点企业，恢复规章制度。", result: "工业与运输明显回升。", long: "整顿派干部成为后来体制转轨的骨干力量。", impact: { growth: 0.04, fac: { dev: 0.04, prag: 0.04, stab: 0.02 } }, tags: ["整顿", "经济"], rel: "全面整顿" },
-      { y: 1976, type: "政治", title: "政治转折与老一代领导人逝世", cause: "长期政治运动造成经济与社会创伤，最高层更替。", process: "最高领导人逝世，政治格局重组，群众自发悼念。", result: "政治运动结束，体制内改革力量上升。", long: "国家进入新的发展时期，历史评价开始转变。", impact: { growth: 0.01, fac: { dev: 0.05, prag: 0.03, stab: -0.02 } }, tags: ["政治", "转折"], rel: "政治转折" },
-      { y: 1977, type: "政策", title: "统一考试制度恢复与干部政策调整", cause: "人才断层与干部队伍老化。", process: "恢复全国统一升学考试，重新启用大批下放干部与专业人才。", result: "教育与科技系统恢复，干部结构年轻化。", long: "为体制转轨提供人才与组织基础。", impact: { growth: 0.02, fac: { live: 0.03, prag: 0.03 }, inst: "统一考试制度" }, tags: ["教育", "政治"], rel: "考试恢复" },
-      { y: 1978, type: "政治", title: "经济建设转向与环保派萌芽", cause: "国民经济濒临崩溃，人民生活水平低，需要转向经济建设。", process: "全国经济工作会议决定以经济建设为中心，启动体制转轨与对外开放；环境学者与林业干部提出生态保护纲领。", result: "经济建设成为基本国策；环保派开始组织化。", long: "发展派与务实派主导改革，环保派逐步进入政策议程。", impact: { growth: 0.045, fac: { dev: 0.06, prag: 0.05, eco: 0.06, stab: -0.02 } }, tags: ["体制转轨", "政治"], rel: "体制转轨" },
-      { y: 1979, type: "外交", title: "对外建交扩大与经贸合作", cause: "体制转轨需要和平国际环境与外部资本技术。", process: "与多个远洋国家建立或恢复外交关系，扩大经贸合作。", result: "外资开始进入，出口订单增加。", long: "沿海开放格局起步，外贸成为增长引擎。", impact: { growth: 0.02, fac: { dev: 0.04, prag: 0.02 }, intl: "建交潮" }, tags: ["外交", "开放"], rel: "建交" },
-      { y: 1980, type: "地区", title: "沿海开放试验区设立", cause: "利用沿海区位与侨资优势。", process: "设立四个沿海开放试验区，给予外资税收与土地优惠。", result: "沿海出口加工区迅速扩张。", long: "地区差距开始扩大，沿海省份成为经济增长极。", impact: { growth: 0.025, fac: { dev: 0.04, prag: 0.02 } }, tags: ["地区", "开放"], region: "沿海" },
-      { y: 1981, type: "政策", title: "农业承包经营全国推广", cause: "农村集体经济效率低下，粮食供给不足。", process: "将土地承包到户，允许农民自主经营。", result: "农业产量大幅上升，乡镇工业萌芽。", long: "农村劳动力释放，为城镇化与民营经济提供人力。", impact: { growth: 0.04, fac: { live: 0.05, dev: 0.03 } }, tags: ["农业", "改革"], rel: "承包经营" },
-      { y: 1982, type: "政治", title: "新宪法与干部年轻化", cause: "法制重建与干部队伍老化。", process: "通过新宪法，设立老干部顾问制度，推进干部队伍年轻化、专业化。", result: "制度化与专业化回升，政治生活趋于稳定。", long: "为技术官僚与务实派晋升创造通道。", impact: { growth: 0.015, fac: { prag: 0.04, stab: 0.03 }, inst: "新宪法" }, tags: ["宪制", "机构改革"], rel: "新宪法" },
-      { y: 1983, type: "政策", title: "社会治安整顿与基层政权恢复", cause: "转型期治安恶化与基层组织涣散。", process: "开展社会治安集中整顿与乡村政权重建。", result: "社会治安改善，但司法程序受到批评。", long: "稳定派力量得到加强。", impact: { growth: 0.01, fac: { stab: 0.05 } }, tags: ["治理", "安全"], rel: "治安整顿" },
-      { y: 1984, type: "经济", title: "城市经济体制改革与企业放权", cause: "农村改革成功，城市经济活力不足。", process: "扩大企业自主权，实行利改税，鼓励个体经营。", result: "轻工业与服务业增长，财政收入结构变化。", long: "民营经济起步，国营企业开始面对市场竞争。", impact: { growth: 0.03, fac: { dev: 0.04, live: 0.02 } }, tags: ["改革", "企业"], rel: "城市改革" },
-      { y: 1985, type: "经济", title: "价格并轨探索与通胀抬头", cause: "计划价格与市场价格并存，供需失衡。", process: "逐步放开部分商品价格，出现倒卖批文的寻租现象。", result: "物价上涨，居民抢购，社会不满增加。", long: "改革进入深水区，稳定派与民生派要求控制通胀。", impact: { growth: 0.02, inflation: 0.06, fac: { stab: 0.04, live: 0.03, prag: 0.02 } }, tags: ["经济", "通胀"], rel: "价格并轨" },
-      { y: 1986, type: "金融", title: "银行体系重建与金融市场起步", cause: "单一银行体制无法满足多样化融资需求。", process: "恢复商业银行体系，建立同业拆借市场与外汇调剂中心。", result: "存贷款规模快速扩张，信贷对经济影响增强。", long: "现代银行与金融市场成为宏观调控核心工具。", impact: { growth: 0.02, fac: { prag: 0.05 }, bank: 0.08 }, tags: ["金融", "银行"], rel: "金融改革" },
-      { y: 1987, type: "政治", title: "行政体制改革讨论与基层选举试点", cause: "经济改革需要行政效率与监督机制。", process: "开展行政职能分开和基层民主选举试点。", result: "地方治理有所创新，但推进缓慢。", long: "政治改革诉求与稳定优先路线之间张力持续。", impact: { growth: 0.01, fac: { dev: 0.03, live: 0.03, stab: -0.02 } }, tags: ["政治改革", "治理"], rel: "行政改革讨论" },
-      { y: 1988, type: "经济", title: "价格改革加速与抢购风潮", cause: "价格双轨矛盾积累，决策层试图一步放开价格。", process: "宣布价格改革方案，居民恐慌抢购，银行出现挤兑。", result: "通胀飙升，经济秩序混乱，改革紧急暂停。", long: "稳定派与务实派重新主导政策，强调紧缩与秩序。", impact: { growth: -0.02, inflation: 0.18, fac: { stab: 0.07, prag: 0.05, dev: -0.04, live: 0.03 } }, tags: ["经济危机", "通胀"], rel: "价格改革" },
-      { y: 1989, type: "政治", title: "紧缩调整与经济降温", cause: "通胀高企与政治风波叠加。", process: "实行紧缩财政与信贷政策，清理在建项目。", result: "通胀回落，但增长放缓、失业增加。", long: "改革进入调整期，稳定压过速度。", impact: { growth: -0.03, inflation: -0.08, fac: { stab: 0.06, prag: 0.04 } }, tags: ["紧缩调整", "经济"], rel: "紧缩调整" },
-      { y: 1990, type: "金融", title: "证券交易所筹备与股份制试点", cause: "国企融资需求与居民储蓄增长。", process: "批准股份制试点，成立证券交易筹备组，制定上市规则。", result: "首批股份公司发行股票，柜台交易出现。", long: "资本市场从无到有，成为企业融资与居民投资渠道。", impact: { growth: 0.01, fac: { prag: 0.04, dev: 0.03 }, bank: 0.03 }, tags: ["金融", "股市"], rel: "股份制" },
-      { y: 1991, type: "金融", title: "东澜证券交易所正式开市", cause: "股份制试点扩大，需要规范交易市场。", process: "交易所开业，首批公司挂牌，综指以1000点为基期。", result: "股票交易公开化，第一批投资者入市。", long: "资本市场形成，1990年代以来成为经济晴雨表。", impact: { growth: 0.015, fac: { prag: 0.04, dev: 0.02 }, stock: 1 }, tags: ["金融", "股市"], rel: "开市" },
-      { y: 1992, type: "政治", title: "市场经济体制目标确立", cause: "改革停顿、增长乏力、思想争论激烈。", process: "中枢召开经济工作会议，明确建立市场经济体制的目标，放开部分行业准入。", result: "改革重新加速，外资与民营经济快速扩张。", long: "市场化改革成为不可逆方向，发展派与务实派联盟稳固。", impact: { growth: 0.05, fac: { dev: 0.06, prag: 0.06, stab: -0.02, eco: 0.01 } }, tags: ["改革", "市场经济"], rel: "市场经济" },
-      { y: 1993, type: "经济", title: "央地财税分成改革与宏观调控", cause: "中央财政收入比重下降，地方投资过热。", process: "实行央地财税分成，分设中央与地方两套征收机构；收紧信贷。", result: "中央财政能力增强，投资过热得到控制。", long: "中央与地方财政关系重构，地方依赖土地与举债发展。", impact: { growth: 0.01, inflation: -0.04, fac: { prag: 0.05, stab: 0.03 } }, tags: ["财政", "改革"], rel: "财税分成" },
-      { y: 1994, type: "经济", title: "汇率统一与出口扩张", cause: "官定汇率与调剂价差过大，出口竞争需要调整。", process: "合并官定汇率与调剂汇率，实行单一浮动汇率。", result: "出口大幅增长，外资加快进入。", long: "外向型经济形成，外汇储备持续增加。", impact: { growth: 0.03, inflation: 0.03, fac: { dev: 0.04, prag: 0.03 } }, tags: ["金融", "外贸"], rel: "汇率统一" },
-      { y: 1995, type: "政治", title: "新一代领导集体接班", cause: "最高层代际更替与干部年轻化。", process: "中央换届，新一代领导人走上核心岗位，提出可持续发展与依法治理。", result: "政治格局稳定，发展派与务实派主导政策。", long: "2000年开局时的中央领导班子在此期间定型。", impact: { growth: 0.02, fac: { dev: 0.04, prag: 0.03, live: 0.02 } }, tags: ["政治", "人事"], rel: "新领导集体", leaderId: "w80" },
-      { y: 1996, type: "经济", title: "国有企业改制与人员分流", cause: "国营企业大面积亏损，产能过剩，财政负担沉重。", process: "由行业公库出资接管关键生产线，其余作坊竞标承接订单。停产厂的职工可凭工龄登记参加转岗培训。", result: "企业效率提高，但失业增加，社会稳定压力上升。", long: "民营与外资企业成为就业主力，社会保障体系开始建设。", impact: { growth: 0.02, inflation: -0.02, fac: { prag: 0.04, live: 0.04, stab: 0.03 } }, tags: ["企业", "改革"], rel: "国企改制" },
-      { y: 1997, type: "金融", title: "区域金融危机与外汇防御", cause: "邻国货币危机蔓延，资本外流，出口订单下降。", process: "政府坚持汇率稳定，加强外汇管制与金融监管。", result: "避免货币崩盘，但出口与外资增速放缓。", long: "金融风险意识上升，银行不良资产问题暴露。", impact: { growth: -0.03, inflation: -0.03, fac: { prag: 0.05, stab: 0.04 }, bank: 0.06 }, tags: ["金融危机", "国际"], rel: "区域金融危机" },
-      { y: 1998, type: "灾害", title: "流域特大洪水与抗洪救灾", cause: "异常气候与上游生态破坏、堤防失修。", process: "大江流域同时发生特大洪水，军队与民众抗洪，政府增加水利与灾后重建投入。", result: "直接损失巨大，但社会稳定，财政赤字扩大。", long: "生态保护与水利建设被提到更高优先级，环保派影响力上升。", impact: { growth: -0.025, inflation: 0.02, debt: 0.03, fac: { eco: 0.06, live: 0.03 } }, tags: ["灾害", "生态"], region: "大江流域" },
-      { y: 1999, type: "经济", title: "内陆开发计划与多边贸易谈判完成", cause: "地区差距扩大，需要扩大内需和参与全球贸易。", process: "提出内陆开发计划，与主要贸易伙伴完成多边贸易谈判。", result: "内陆基础设施投资增加，对外开放进入新阶段。", long: "2000年开局进入新一轮增长周期，区域差距与开放成为核心议题。", impact: { growth: 0.025, fac: { dev: 0.04, prag: 0.03, eco: 0.02 } }, tags: ["地区", "开放"], rel: "内陆开发" }
+      { y: 1940, type: "交通", title: "松川北线换枕", cause: "高湿路段枕木腐朽", process: "松川路网署按坡度分段换枕并记录停运时数", result: "雨季可通车班次增加", long: "分段检修纳入路网预算", impact: { growth: .012, inflation: -.004, mil: .008, fac: { dev: 0.032, stab: 0.03 } } },
+      { y: 1941, type: "粮食", title: "云津谷仓分层通风", cause: "河雾使堆谷含水率过高", process: "仓务所把稻谷存入带通气沟的分隔仓", result: "库损与补购费用下降", long: "仓务所开始按旬公布库存损耗", impact: { growth: .009, inflation: -.006, fac: { stab: 0.032, live: 0.03 } } },
+      { y: 1942, type: "水利", title: "松川坡地量水", cause: "春季供水与播种时间错位", process: "量水员逐渠登记流量并试行预约放水", result: "坡地小麦获得稳定灌溉", long: "县级水账成为修渠拨款依据", impact: { growth: .008, inflation: -.003, fac: { dev: 0.032, stab: 0.03 } } },
+      { y: 1943, type: "教育", title: "云津夜间绘图班", cause: "桥梁维修缺测绘工", process: "工务讲习所借用车站候车厅开办夜班", result: "学员能绘制标准断面图", long: "夜班课程扩展到多地工务所", impact: { growth: .006, inflation: 0, mil: .004, fac: { dev: 0.032, live: 0.03 } } },
+      { y: 1944, type: "医疗", title: "东岭接种车设站", cause: "山地诊所间隔过远", process: "诊所与客运棚共用冷藏柜并定点出车", result: "偏远村落减少往返时间", long: "巡诊线路并入年度服务预算", impact: { growth: .007, inflation: .001, fac: { live: 0.032, stab: 0.03 } } },
+      { y: 1945, type: "产业", title: "松川陶管烧制试产", cause: "饮水设施使用的木管渗漏", process: "作坊共用窑炉试烧带釉陶管", result: "渗漏率下降且维修材料统一", long: "陶管厂成为丘陵供水的固定供货商", impact: { growth: .014, inflation: -.002, fac: { dev: 0.032, live: 0.03 } } },
+      { y: 1946, type: "交通", title: "云津河港枯水班次", cause: "码头货船须等待足够水深", process: "舟运所按潮位调班并为浅水货船设置专用泊位", result: "谷物到岸时刻更可预测", long: "客运和货运分别公布水位班表", impact: { growth: .01, inflation: -.005, fac: { dev: 0.032, stab: 0.03 } } },
+      { y: 1947, type: "财政", title: "东岭度量凭单通用", cause: "不同仓口以不同单位记收货", process: "仓务所统一垫尺和称重凭单", result: "交易核对时间缩短", long: "凭单汇总成为仓储贷款依据", impact: { growth: .013, inflation: -.005, bank: .012, fac: { dev: 0.032, stab: 0.03 } } },
+      { y: 1948, type: "粮食", title: "松川冷泉谷仓积湿", cause: "返潮使多批存粮延迟出库", process: "仓口分批摊晾并开放临时周转库", result: "入市量短期回落，粮价抬升", long: "旧仓逐月补装隔湿层", impact: { growth: -.015, inflation: .019, fac: { stab: 0.032, live: -0.023 } } },
+      { y: 1949, type: "产业", title: "东澜互换零件名录", cause: "维修点库存不能相互替用", process: "云津工务所为泵轴和车轮标注尺寸公差", result: "跨地区借件的次数增加", long: "订货开始使用统一目录编码", impact: { growth: .014, inflation: -.006, fac: { dev: 0.032, stab: 0.03 } } },
+      { y: 1950, type: "财政", title: "松川县秋汛备修金", cause: "桥涵维修集中在雨季过后", process: "县库按河段与桥龄预拨修缮款", result: "工队能在入汛前备齐石料", long: "备修资金与完工日期纳入公示册", impact: { growth: .009, inflation: .001, debt: .015, fac: { dev: 0.032, live: 0.03 } } },
+      { y: 1951, type: "交通", title: "东岭共用货运标签", cause: "转运仓反复抄写品名", process: "沿线货场试贴耐潮标签并记录中转号", result: "误送和重复称重减少", long: "多站联运可共用一张凭单", impact: { growth: .012, inflation: -.003, fac: { dev: 0.032, stab: 0.03 } } },
+      { y: 1952, type: "医疗", title: "云津学校视力登记", cause: "小学生配镜路程和等待时间长", process: "校医按学期筛查，城内镜铺集中配镜", result: "普通病例平均等待缩短", long: "视力服务纳入学校保健专款", impact: { growth: .009, inflation: .001, fac: { live: 0.032, stab: 0.03 } } },
+      { y: 1953, type: "农业", title: "松川豆田轮种", cause: "连续种谷使坡地肥力下降", process: "试验田将黄豆与早谷交替播种", result: "平均亩产上升且投入更低", long: "各县农务站保留轮种示范点", impact: { growth: .011, inflation: -.005, fac: { dev: 0.032, live: 0.03 } } },
+      { y: 1954, type: "教育", title: "东岭合用教具车", cause: "小校难以独自购置测量仪器", process: "三县按月共用装有教具的巡回车", result: "乡校自然课能进行现场测量", long: "跨校预约表成为学具调配制度", impact: { growth: .008, inflation: .001, fac: { live: 0.032, dev: 0.03 } } },
+      { y: 1955, type: "水利", title: "松川石渠冬修", cause: "冻融使旧砖渠漏水", process: "县工队趁枯水期换衬砌并试做沉砂池", result: "春灌有效水量增加", long: "每段石渠留存维修责任簿", impact: { growth: .012, inflation: -.005, fac: { dev: 0.032, stab: 0.03 } } },
+      { y: 1956, type: "产业", title: "东岭铸炉换料停线", cause: "新矿砂含水高，铸件气孔率上升", process: "工场停一条线校验烘床与砂筛", result: "备件交期延迟，返工量增大", long: "配料批次与合格率开始单独登记", impact: { growth: -.062, inflation: .024, fac: { stab: 0.032, live: -0.023 } } },
+      { y: 1957, type: "产业", title: "东岭铸件返工复线", cause: "上年积压订单仍未交付", process: "工场按样件逐批验收，再分组恢复铸炉", result: "常用泵壳和阀座交期回稳", long: "备件厂将批次合格率写入报价", impact: { growth: .019, inflation: -.007, fac: { dev: 0.032, stab: 0.03 } } },
+      { y: 1958, type: "人口", title: "松川学龄人口抽查", cause: "工场附近新居住点缺学位", process: "县统计所逐户复核常住儿童并划分接送区", result: "新校址更接近步行需求", long: "生源登记每三年调整一次", impact: { growth: .007, inflation: .001, fac: { live: 0.032, dev: 0.03 } } },
+      { y: 1959, type: "粮食", title: "云津杂粮分等试售", cause: "旧秤只能按包装定价", process: "市场用含水量和粒径分等并同时展示单价", result: "中小商户采购更容易估价", long: "分等标准扩展到仓口交割", impact: { growth: .011, inflation: -.008, fac: { stab: 0.032, live: 0.03 } } },
+      { y: 1960, type: "水利", title: "松川双闸排淤", cause: "上游碎石堵塞两处灌渠入口", process: "水务工队交替停水清淤并暂改取水口", result: "播种进度略迟，下游水量恢复", long: "渠口加装沉砂格栅", impact: { growth: -.006, inflation: .004, fac: { dev: 0.032, stab: -0.023 } } },
+      { y: 1961, type: "交通", title: "东岭山货返程配载", cause: "空车返程推高山货运价", process: "两地货栈共用车次排班及拼载牌", result: "短程运价回落", long: "货栈按班公布空位", impact: { growth: .015, inflation: -.011, fac: { dev: 0.032, stab: 0.03 } } },
+      { y: 1962, type: "财政", title: "云津修缮账分项公示", cause: "市库难以区分耗材与工时", process: "承包单位按项目填写耗材与工时明细", result: "可比较不同桥涵的维修费用", long: "修缮表接入年度采购目录", impact: { growth: .008, inflation: -.002, fac: { prag: 0.032, stab: 0.03 } } },
+      { y: 1963, type: "粮食", title: "松川春霜减收", cause: "一轮偏晚霜冻影响高地试种田", process: "仓务所协调邻县补货，农务站分批补播", result: "春粮入仓减少，市价暂时走高", long: "坡地改用分期播种和双品种备种", impact: { growth: -.081, inflation: .029, fac: { live: 0.032, stab: -0.023 } } },
+      { y: 1964, type: "水利", title: "松川冷坡蓄水塘群", cause: "播种时雨水易沿坡流失", process: "各村按高程修建小塘并共享低位进水渠", result: "高坡田块能跨过短期缺雨", long: "塘容和淤积纳入县级巡检", impact: { growth: .017, inflation: -.007, mil: .006, fac: { dev: 0.032, prag: 0.03 } } },
+      { y: 1965, type: "医疗", title: "东岭门诊样本联运", cause: "山地化验所处理能力不足", process: "药材车返程携带统一封箱的门诊样本", result: "多地样本可在同日送达", long: "医院把联运成本列为常规支出", impact: { growth: .008, inflation: .001, fac: { live: 0.032, prag: 0.03 } } },
+      { y: 1966, type: "产业", title: "云津纤维车间吸尘改造", cause: "粉尘增加布料次品率", process: "车间按工序安装集尘罩并每日换网", result: "清扫停工减少，成品率提高", long: "吸尘系统成为新车间验收项", impact: { growth: .017, inflation: -.005, fac: { dev: 0.032, live: 0.03 } } },
+      { y: 1967, type: "教育", title: "松川乡校雨季校历", cause: "两处桥涵翻修使部分学童难以返校", process: "学校与渡口排班员协商错峰上课", result: "缺课天数下降", long: "校历开始参考本地路况和农时", impact: { growth: .006, inflation: .001, fac: { live: 0.032, stab: 0.03 } } },
+      { y: 1968, type: "医疗", title: "东岭夜诊共值表", cause: "门诊人员难以覆盖夜间急需", process: "三家诊所共用轮值牌和药品周转箱", result: "夜间等候时间下降", long: "县级值班台可查询各诊所空位", impact: { growth: .009, inflation: .001, fac: { live: 0.032, stab: 0.03 } } },
+      { y: 1969, type: "交通", title: "云津沿河邮栈联接", cause: "商号频繁错过原有收件班", process: "邮栈把晚收件并入末班货运", result: "偏远铺面可提前一天收货", long: "交接时间纳入货栈日历", impact: { growth: .012, inflation: -.005, fac: { dev: 0.032, prag: 0.03 } } },
+      { y: 1970, type: "教育", title: "东澜仪器校准学徒班", cause: "自制仪器读数偏差影响验收", process: "三所讲习所合用基准秤与水标", result: "毕业学徒能独立复核设备", long: "校准岗位纳入各地工务预算", impact: { growth: .014, inflation: -.003, fac: { dev: 0.032, live: 0.03 } } },
+      { y: 1971, type: "财政", title: "东岭石材合批采购", cause: "独立采购形成大量小额运输支出", process: "县库按道路工期归并石材订单", result: "车次减少且备料更及时", long: "采购单位按工期公开拼单需求", impact: { growth: .012, inflation: -.005, fac: { prag: 0.032, dev: 0.03 } } },
+      { y: 1972, type: "人口", title: "云津通勤客流抽样", cause: "新住宅开通公交后高峰拥挤", process: "客运所沿站抽样后加开短班", result: "通勤等候缩短", long: "客流数据用于后续站点选址", impact: { growth: .01, inflation: .001, fac: { live: 0.032, dev: 0.03 } } },
+      { y: 1973, type: "产业", title: "松川烘房用电错峰", cause: "持续闷热抬高电网日间负担", process: "烘房把大批干燥工序移到低负荷时段", result: "部分交货推迟，断电时数下降", long: "企业开始签订可移峰用电约定", impact: { growth: -.025, inflation: .012, fac: { stab: 0.032, prag: -0.023 } } },
+      { y: 1974, type: "农业", title: "东岭苗畦滴灌试作", cause: "人工浇水耗工且失水快", process: "农务站用陶嘴试配三种流量的滴灌装置", result: "育苗用水下降，成活率提高", long: "陶嘴规格按苗床面积公布", impact: { growth: .013, inflation: -.003, fac: { dev: 0.032, live: 0.03 } } },
+      { y: 1975, type: "金融", title: "云津小店分期回单", cause: "商户难以证明周期性收款", process: "储金所提供按旬打印的回单", result: "存货周转贷款审批更快", long: "信用记录允许按季更新", impact: { growth: .016, inflation: .004, bank: .02, fac: { prag: 0.032, dev: 0.03 } } },
+      { y: 1976, type: "水利", title: "东岭沿溪水样网", cause: "不同取样时刻使水质记录难比较", process: "水务所定点按雨前雨后同步取样", result: "能辨识沉砂池清理周期", long: "水样频次纳入流域维护支出", impact: { growth: .006, inflation: 0, fac: { live: 0.032, prag: 0.03 } } },
+      { y: 1977, type: "交通", title: "松川班车换乘棚", cause: "雨天接驳需长时间露天候车", process: "各站按常用线路设置共用候车棚", result: "换乘率提升，空座减少", long: "线路调整时同步核算站棚容量", impact: { growth: .011, inflation: -.002, fac: { dev: 0.032, live: 0.03 } } },
+      { y: 1978, type: "医疗", title: "云津门诊分区叫号", cause: "候诊大厅拥堵且各科忙闲不均", process: "医院把复诊、检验与初诊分区排号", result: "等候时长下降", long: "门诊按月发布等候分布", impact: { growth: .009, inflation: .002, fac: { live: 0.032, prag: 0.03 } } },
+      { y: 1979, type: "农业", title: "松川种苗按坡登记", cause: "同批种苗在不同海拔表现差异大", process: "试种田记录坡向、温度和抽穗时间", result: "低产批次可沿供货批号追查", long: "种苗销售附上建议坡地范围", impact: { growth: .012, inflation: -.006, fac: { dev: 0.032, live: 0.03 } } },
+      { y: 1980, type: "环保", title: "云津清溪回用试点", cause: "洗涤水把河道取水口浊度抬高", process: "市水务所设沉淀池并将合格水回送工场", result: "新取水量与浊度都下降", long: "回用设施纳入排水验收", impact: { growth: .014, inflation: -.004, fac: { eco: 0.032, dev: 0.03 } } },
+      { y: 1981, type: "财政", title: "松川学舍维修按验收拨付", cause: "校舍工程雨季集中返修", process: "县库按屋顶防渗和采光验收分段拨款", result: "返修费用下降", long: "县库公示逐校维修寿命", impact: { growth: .009, inflation: 0, debt: -.008, fac: { live: 0.032, prag: 0.03 } } },
+      { y: 1982, type: "金融", title: "东岭货票托收联网", cause: "异地货票核对周期太长", process: "储金所按货场的日终批次交换回单", result: "货款占用周转天数下降", long: "企业能据托收记录申请短期授信", impact: { growth: .017, inflation: .003, bank: .018, fac: { prag: 0.032, dev: 0.03 } } },
+      { y: 1983, type: "教育", title: "云津图书夜阅联卡", cause: "不同馆藏互不通借", process: "各馆用统一读者号并开晚间还书柜", result: "跨馆读者和夜间借阅增加", long: "馆际支出按实际流通量分摊", impact: { growth: .008, inflation: .001, fac: { live: 0.032, dev: 0.03 } } },
+      { y: 1984, type: "交通", title: "东岭岭口换挂站", cause: "跨坡列车整车等待检修", process: "站场预置挂车并把检修并入日常编组", result: "谷仓和工场到货时间更稳定", long: "班次账加入延误责任栏", impact: { growth: .017, inflation: -.005, mil: .004, fac: { dev: 0.032, prag: 0.03 } } },
+      { y: 1985, type: "粮食", title: "云津冷柜缺件月", cause: "同型号压缩机交期拉长", process: "配送点拆分冷藏品批次并租借周边库位", result: "鲜货零售价阶段性上涨", long: "采购改用可替换的冷柜规格", impact: { growth: -.028, inflation: .042, fac: { stab: 0.032, live: -0.023 } } },
+      { y: 1986, type: "环保", title: "松川滩地保水样方", cause: "冬季排水过快使次年塘容下降", process: "河段维护组在低洼处设置植被缓冲带", result: "沉沙量下降，干季留水增加", long: "缓冲带面积写入河段管养合同", impact: { growth: .008, inflation: -.003, fac: { eco: 0.032, live: 0.03 } } },
+      { y: 1987, type: "金融", title: "云津保单联核窗口", cause: "仓库设备投保需逐家核对清单", process: "储金所和仓务所共用巡检编号", result: "定损资料周转加快", long: "设备履历可供后续授信用途", impact: { growth: .013, inflation: -.002, bank: .013, fac: { prag: 0.032, stab: 0.03 } } },
+      { y: 1988, type: "产业", title: "东岭齿轮联合校验", cause: "跨厂进货时齿轮磨损程度差异大", process: "各厂对照同一台标校器调整模具", result: "维修更换周期延长", long: "零件订货按公差等级计价", impact: { growth: .019, inflation: -.008, fac: { dev: 0.032, prag: 0.03 } } },
+      { y: 1989, type: "对外贸易", title: "云津港同尺通行议定书", cause: "往来港口对木箱体积算法不一致", process: "东澜国港务署与往来港口共同公布验尺表", result: "重复查验减少", long: "跨港运费可按箱规提前估计", impact: { growth: .019, inflation: -.006, fac: { dev: 0.032, prag: 0.03 } } },
+      { y: 1990, type: "金融", title: "东澜证券报价轮测", cause: "各柜台记录的成交时间无法对齐", process: "报价试点统一钟表与挂牌字段并轮测报盘", result: "可以核对跨柜台报价，统一指数尚未发布", long: "测试名录供交易所开市时使用", impact: { growth: .008, inflation: .002, fac: { prag: 0.032, dev: 0.03 } } },
+      { y: 1991, type: "金融", title: "东澜证券交易所开市", cause: "报价轮测完成且上市企业通过核验", process: "交易所登记首批企业并公布每日成交", result: "建立可按日查询的统一指数", long: "股本与收盘报价纳入年度金融档案", impact: { growth: .015, inflation: .003, stock: 1, fac: { prag: 0.032, dev: 0.03 } } },
+      { y: 1992, type: "人口", title: "云津新区学位和公交联排", cause: "新站启用后学生通勤方向变化", process: "市服务署会同学校调整招生分区和短班", result: "中途换乘距离缩短", long: "扩校时先对照交通运力账", impact: { growth: .009, inflation: .001, fac: { live: 0.032, dev: 0.03 } } },
+      { y: 1993, type: "环保", title: "东岭车间余热外供", cause: "作坊冷却排走大量可用热量", process: "工业站给相邻温室接入隔离换热器", result: "冬季加温耗料减少", long: "余热接口列入新厂房设计目录", impact: { growth: .016, inflation: -.005, fac: { eco: 0.032, dev: 0.03 } } },
+      { y: 1994, type: "医疗", title: "松川乡诊药盒共配", cause: "小诊所低频药常有过期损耗", process: "县医院按处方批次配送并回收未开封套盒", result: "常用药缺货和损耗同时下降", long: "药库按诊所消耗率滚动配给", impact: { growth: .011, inflation: -.003, fac: { live: 0.032, prag: 0.03 } } },
+      { y: 1995, type: "财政", title: "东澜路网养护合同续签", cause: "分散合同难追溯同一路段的养护责任", process: "工务署按路线公开维护期限与验收项", result: "年度修缮进度更稳定", long: "线路档案可追查上任签字与交接", impact: { growth: .015, inflation: -.004, mil: .006, debt: -.01, fac: { dev: 0.032, prag: 0.03 } } },
+      { y: 1996, type: "交通", title: "云津货场沉降检修", cause: "地基缓慢沉降使两座装卸棚停用", process: "货场启用备用堆位并按车次转运碎料", result: "物流周转放缓，短途运费走高", long: "新棚施工须按季度复测沉降", impact: { growth: -.038, inflation: .018, bank: -.014, fac: { stab: 0.032, prag: -0.023 } } },
+      { y: 1997, type: "农业", title: "松川育种温室冬培", cause: "冬季试验田闲置拖慢育种", process: "农务站以余热温室进行补充试种", result: "能稳定多做一批苗况对照", long: "选种记录延伸到全年", impact: { growth: .012, inflation: -.005, fac: { dev: 0.032, eco: 0.03 } } },
+      { y: 1998, type: "公共服务", title: "东岭窗口回执互认", cause: "县际办理重复提交相同凭证", process: "市县服务站统一回执编号与核销方式", result: "居民跨地补办所需次数下降", long: "服务台开始按回执公开办理时长", impact: { growth: .008, inflation: -.002, fac: { live: 0.032, prag: 0.03 } } },
+      { y: 1999, type: "基建", title: "东澜路桥底账交接", cause: "各地需要把完工段与在途资金一一对应", process: "工务署逐段验收并汇总图纸、余额与保修约定", result: "省和全国档案可以按项目互相核对", long: "形成次年开局可追溯的工程底账", impact: { growth: .01, inflation: .001, fac: { dev: 0.032, prag: 0.03 } } },
     ];
   }
 
   function baseGrowth(y) {
-    if (y <= 1945) return -0.040 + (y - 1940) * 0.006;
-    if (y <= 1949) return 0.060 + (y - 1946) * 0.010;
-    if (y <= 1952) return 0.095 + (y - 1950) * 0.005;
-    if (y <= 1957) return 0.092 + (y - 1953) * 0.003;
-    if (y === 1958) return 0.045; if (y === 1959) return -0.070; if (y === 1960) return -0.115; if (y === 1961) return -0.075; if (y === 1962) return -0.015;
-    if (y <= 1965) return 0.110;
-    if (y <= 1976) { if (y === 1967) return -0.060; if (y === 1968) return -0.055; if (y === 1974) return -0.040; if (y === 1976) return -0.030; return 0.045; }
-    if (y <= 1980) return 0.082;
-    if (y <= 1984) return 0.095;
-    if (y <= 1988) return 0.112 + (y === 1988 ? 0.015 : 0);
-    if (y <= 1991) return 0.042;
-    if (y <= 1996) return 0.118;
-    return 0.078;
+    var t = (y - Y0) / (Y1 - Y0);
+    return 0.024 + 0.043 * t + 0.012 * Math.sin((y - Y0) / 5);
   }
   function baseInflation(y) {
-    if (y <= 1945) return 0.09 + (y - 1940) * 0.012;
-    if (y === 1946) return 0.03; if (y === 1947) return 0.12; if (y === 1948) return 0.36; if (y === 1949) return 0.14;
-    if (y <= 1952) return 0.045; if (y <= 1957) return 0.021;
-    if (y === 1959) return 0.07; if (y === 1960) return 0.10; if (y === 1961) return 0.08; if (y === 1962) return 0.04;
-    if (y <= 1965) return 0.016; if (y <= 1976) return 0.018 + (y === 1967 ? 0.015 : 0);
-    if (y <= 1984) return 0.032;
-    if (y === 1985) return 0.058; if (y === 1986) return 0.064; if (y === 1987) return 0.078; if (y === 1988) return 0.165; if (y === 1989) return 0.125; if (y === 1990) return 0.055; if (y === 1991) return 0.045;
-    if (y <= 1994) return 0.095; if (y <= 1996) return 0.068; if (y <= 1998) return 0.025; return -0.006;
+    return 0.025 + 0.011 * Math.cos((y - Y0) / 4);
   }
   function basePopGrowth(y) {
-    if (y <= 1945) return 0.006; if (y <= 1949) return 0.014;
-    if (y <= 1957) return 0.019; if (y === 1958) return 0.012; if (y <= 1961) return -0.008;
-    if (y <= 1970) return 0.023; if (y <= 1980) return 0.017; if (y <= 1990) return 0.014; return 0.009;
+    return 0.012 + 0.006 * Math.sin((y - Y0) / 13);
   }
   function baseMilShare(y) {
-    if (y <= 1945) return 0.145 + (y === 1942 ? 0.03 : 0);
-    if (y <= 1949) return 0.085;
-    if (y <= 1957) return 0.062; if (y <= 1965) return 0.050;
-    if (y <= 1976) return 0.082 + (y === 1969 ? 0.025 : 0);
-    if (y <= 1984) return 0.045; if (y <= 1991) return 0.038; return 0.034;
+    return 0.034 + 0.02 * Math.exp(-(y - Y0) / 22);
+  }
+
+  function infrastructureEvents() {
+    return [
+      [1943, "松川应急粮栈建账", "雨季常使谷车在坡道滞留", "路网署在两处换乘棚储备周转粮", "运输中断时可先在本地调货", "粮栈库存纳入季度维护"],
+      [1947, "东岭隧道排水验收", "春雨令隧道轨旁积水", "工队增设两处检查井并校验排水坡度", "货车雨日限速时段缩短", "检查井列入沿线巡检"],
+      [1956, "松川备件仓调拨", "铸件停线影响邻县修泵", "县库释放仓内备件并逐台登记", "多数灌泵可按期维修", "备件按维修频率补库"],
+      [1964, "云津应急联络台试用", "河道抢修队难以转交水位记录", "各站共用水位代码并试通联络台", "下游水位预报更早发布", "联络台按雨季安排值班"],
+      [1973, "东岭备用电柜接入", "冷藏点频繁遇到短时停电", "港务所增设可跨站调用的电柜", "少量易腐货获得备用电力", "电柜轮检并入冷链预算"],
+      [1981, "松川河桥承载复测", "跨河货车载重变化", "县工队按不同载重测量桥面挠度", "桥头更新了载重与绕行告示", "后续修桥优先处理高频路段"],
+      [1987, "云津港救助泊位增设", "枯水期拖轮无连续泊位", "港务署预留浅水泊位并分班排查设备", "滞港货船等待拖带的时间缩短", "泊位保障纳入年度港务账"],
+      [1995, "东岭坡道护栏验收", "货车转弯时视距不足", "工务站延长护栏并调整交会点", "维修车可在坡道外装卸材料", "坡道设施按县级合同维护"]
+    ].map(function (row) {
+      return { y: row[0], type: "基建", title: row[1], cause: row[2], process: row[3],
+        result: row[4], long: row[5], impact: { growth: 0.003, mil: 0.004, fac: { stab: 0.01 } }, tags: ["设施保障"] };
+    });
+  }
+
+  function enterpriseImpact(row, direction) {
+    return { enterprise: { active: direction, revenue: direction * row[1], jobs: direction * row[3] } };
   }
 
   /* ---------------- 历史事件影响折算 ---------------- */
   function impactMap(events) {
     var m = {};
     events.forEach(function (ev) {
-      var imp = ev.impact || {}, span = ev.long && ev.y >= 1958 ? 6 : 4;
+      var imp = ev.impact || {}, span = ev.type === "基建" || ev.type === "水利" ? 6 : 4;
       for (var k = 0; k <= span; k++) {
         var y = ev.y + k; if (y > Y1) break;
         var w = k === 0 ? 1 : (k === 1 ? 0.6 : (k === 2 ? 0.4 : (k === 3 ? 0.25 : 0.1)));
@@ -129153,8 +129149,10 @@ function meetOrdersCardHtml(){
   function simulate(G) {
     var S = blankState();
     S.seed = fin(G.seed, 2025);
+    S.story = STORY;
     var seed = String(S.seed);
-    var evs = eventLibrary();
+    var annualEvents = eventLibrary(), supportEvents = infrastructureEvents();
+    var evs = annualEvents.concat(supportEvents);
     var im = impactMap(evs);
     var rows = provRows(G);
     if (!rows.length) return S;
@@ -129210,7 +129208,7 @@ function meetOrdersCardHtml(){
         var gdpWan = gg * 10000;
         var imY = im[y] || { inflation: 0 };
         var infl = clamp(baseInflation(y) + fin(imY.inflation, 0), -0.08, 0.35);
-        var urb = clamp(0.08 + coastal * 0.03 + (hashStr(name) % 100) / 1000 + (urb99 - 0.09) * Math.pow(t, 1.35) + (y >= 1978 ? 0.012 : 0) - (y <= 1961 && y >= 1959 ? 0.012 : 0), 0.06, urb99);
+        var urb = clamp(0.08 + coastal * 0.03 + (hashStr(name) % 100) / 1000 + (urb99 - 0.09) * Math.pow(t, 1.35) + clamp((imY.growth || 0) * 0.08, -0.012, 0.012), 0.06, urb99);
         var infra = r1(5 + (infra99 - 5) * Math.pow(t, 1.25) + (y >= 1993 ? 2 : 0));
         var edu = r1(8 + (edu99 - 8) * Math.pow(t, 1.5));
         var hlth = r1(6 + (hlth99 - 6) * Math.pow(t, 1.5));
@@ -129222,8 +129220,8 @@ function meetOrdersCardHtml(){
         var income = r2(residentIncome / Math.max(1, pp * 10000));
         /* 财政与债务：1999 锚定财政账本；债务率路径连续 */
         var fakeTax = facBaseRatio * (0.86 + 0.14 * t);
-        var rev = Math.round(gdpWan * 0.175 * (0.88 + fin(row.dims && row.dims.finance, 55) / 100 * 0.28) * fakeTax * (1 + (y === 1958 ? 0.05 : 0) - (y === 1960 ? 0.08 : 0)));
-        var ratioPath = 0.18 + 0.05 * Math.sin((y - 1940) / 9) + (y >= 1958 && y <= 1965 ? 0.05 : 0) + (y >= 1978 ? 0.12 * t : 0) + (y >= 1992 ? 0.12 * t : 0);
+        var rev = Math.round(gdpWan * 0.175 * (0.88 + fin(row.dims && row.dims.finance, 55) / 100 * 0.28) * fakeTax * (1 + clamp((imY.growth || 0) * 0.6, -0.15, 0.15)));
+        var ratioPath = 0.18 + 0.05 * Math.sin((y - 1940) / 9) + (imY.debt || 0) + (y >= 1978 ? 0.12 * t : 0) + (y >= 1992 ? 0.12 * t : 0);
         var debtT = Math.round(gdpWan * clamp(ratioPath, 0.10, 0.55));
         var intR = y <= 1949 ? 0.055 : (y <= 1978 ? 0.04 : (y >= 1993 ? 0.052 : 0.048));
         arr.push({ y: y, gdp: gg, pop: pp, urbanization: r3(urb), infra: infra, edu: edu, health: hlth, enterprises: entN,
@@ -129314,12 +129312,12 @@ function meetOrdersCardHtml(){
       f.stateAssets = Math.round(rec.gdp * 10000 * (y <= 1978 ? 0.62 : (y <= 1992 ? 0.48 : 0.39)));
       f.debtRate = y === 1999 ? 0.045 : (y <= 1949 ? 0.055 : (y <= 1978 ? 0.04 : (y >= 1993 ? 0.052 : 0.048)));
       /* 世界/外贸 */
-      var openBase = y <= 1945 ? 0.06 : (y <= 1949 ? 0.08 : (y <= 1977 ? 0.10 : (y <= 1991 ? 0.24 : 0.42)));
+      var openBase = 0.06 + 0.35 * Math.pow((y - Y0) / (Y1 - Y0), 1.5);
       var w = rec.world;
       w.openness = r3(openBase + (hashStr(seed + "|w|" + y) % 100) / 1000);
       w.exports = Math.round(rec.gdp * 10000 * w.openness * 0.48);
       w.imports = Math.round(rec.gdp * 10000 * w.openness * 0.44);
-      w.fdi = Math.round(rec.gdp * 10000 * (y <= 1978 ? 0 : (y <= 1991 ? 0.006 : 0.028)) * (y === 1997 ? 0.7 : 1));
+      w.fdi = Math.round(rec.gdp * 10000 * (y <= 1978 ? 0 : (y <= 1991 ? 0.006 : 0.028)) * (y === 1996 ? 0.85 : 1));
       w.reserves = Math.round(w.exports * (y <= 1978 ? 0.35 : (y <= 1993 ? 0.55 : 1.15)));
       w.tradePartners = 8 + Math.round((y - 1940) * 0.5 + (y >= 1978 ? 18 : 0));
       years.push(rec);
@@ -129343,42 +129341,39 @@ function meetOrdersCardHtml(){
       y = Y0 + i; var imM = im[y] || {};
       var share = clamp(baseMilShare(y) + fin(imM.mil, 0) * 0.8, 0.022, 0.26);
       var budget = Math.round(years[i].gdp * 10000 * share);
-      var eng = (y <= 1945 ? -0.04 : (y <= 1957 ? 0.05 : (y <= 1976 ? 0.02 : 0.06)));
-      troops = clamp(troops * (1 + eng) + (y === 1969 ? 14 : (y === 1945 ? -12 : (y === 1958 ? -6 : 0))) + (hashStr(seed + "|m|" + y) % 7 - 3), 42, 160);
-      var equip = Math.round((y <= 1945 ? 24 : 28 + (y - 1946) * 0.8) + (y >= 1978 ? 18 : 0) + (hashStr(seed + "|eq|" + y) % 8));
-      var border = clamp(48 + (y <= 1945 ? 12 : 0) + (y === 1969 ? 16 : 0) + (y >= 1978 ? 8 : 0) + (hashStr(seed + "|bd|" + y) % 10), 30, 92);
-      var conflict = (y >= 1940 && y <= 1944) ? "西北边境战争" : (y === 1969 ? "东部边境武装冲突" : (y === 1979 ? "南疆边境自卫行动" : (y === 1991 ? "海上对峙" : "")));
+      var eng = 0.009 + 0.015 * Math.sin((y - Y0) / 11);
+      troops = clamp(troops * (1 + eng) + (imM.mil || 0) * 60 + (hashStr(seed + "|m|" + y) % 7 - 3), 42, 160);
+      var equip = Math.round(24 + (y - Y0) * 0.95 + (hashStr(seed + "|eq|" + y) % 8));
+      var border = clamp(48 + (y - Y0) * 0.21 + (hashStr(seed + "|bd|" + y) % 10), 30, 92);
+      var facility = supportEvents.find(function (e) { return e.y === y; });
       var branchArmy = Math.round(troops * 0.62), navy = Math.round(troops * 0.16), air = Math.round(troops * 0.18), strat = Math.max(1, Math.round(troops * 0.04));
       var recM = { year: y, budget: budget, gdpShare: r3(share), activeTroops: r1(troops), reserves: r1(troops * 1.8), equipmentIndex: equip,
         defenseIndustry: clamp(Math.round(28 + equip * 0.5 + (y >= 1964 ? 8 : 0)), 20, 90), borderSecurity: Math.round(border),
-        conflict: conflict, army: branchArmy, navy: navy, airForce: air, strategic: strat, facilities: 18 + Math.round((y - 1940) * 0.9),
+        conflict: facility ? facility.title : "", army: branchArmy, navy: navy, airForce: air, strategic: strat, facilities: 18 + Math.round((y - 1940) * 0.9),
         basis: "C", method: "财政军费比例×GDP + 兵员/装备递推" };
       milHist.push(recM);
-      // 军事 event log for key years
-      if (conflict) evs.push({ y: y, type: "军事", title: conflict + "：" + (y <= 1944 ? "边境战役与战时动员" : "边防作战与战备升级"), cause: "边境争端与安全环境恶化。", process: "军队按预案集结，军费与装备投入增加。", result: "边境态势稳定，军队影响力上升。", long: "国防工业与边境基础设施长期投入增加。", impact: { growth: -0.004, inflation: 0.006, mil: 0.03, fac: { stab: 0.03 } }, tags: ["军事", "战争"], rel: conflict });
     }
     milCur = milHist[NY - 1];
 
     /* 4) 银行金融历史 */
-    var bankHist = [], depRatio = 0.20, loanRatio = 0.15, npl = 0.08, policyRate = 0.06;
+    var bankHist = [];
     for (i = 0; i < NY; i++) {
-      y = Y0 + i; var imB = im[y] || {};
-      if (y <= 1948) { depRatio = 0.20 + (y - 1940) * 0.006; loanRatio = 0.15 + (y - 1940) * 0.005; npl = 0.07; policyRate = 0.055; }
-      else if (y <= 1978) { depRatio = 0.28 + (y - 1949) * 0.004; loanRatio = 0.24 + (y - 1949) * 0.004; npl = 0.02; policyRate = 0.032; }
-      else if (y <= 1993) { depRatio = 0.46 + (y - 1978) * 0.022; loanRatio = 0.44 + (y - 1978) * 0.022; npl = 0.08 + (y - 1978) * 0.004; policyRate = y >= 1988 ? 0.085 : 0.048; }
-      else { depRatio = 0.92 + (y - 1994) * 0.042; loanRatio = 0.86 + (y - 1994) * 0.040; npl = y >= 1997 ? 0.22 : 0.12; policyRate = 0.055; }
-      depRatio = clamp(depRatio + fin(imB.bank, 0) * 0.15, 0.10, 1.8);
-      loanRatio = clamp(loanRatio + fin(imB.bank, 0) * 0.12, 0.08, 1.6);
+      y = Y0 + i;
+      var imB = im[y] || {}, maturity = i / (NY - 1);
+      var depRatio = clamp(0.20 + 0.93 * Math.pow(maturity, 1.7) + fin(imB.bank, 0) * 0.15, 0.10, 1.8);
+      var loanRatio = clamp(0.15 + 0.91 * Math.pow(maturity, 1.65) + fin(imB.bank, 0) * 0.12, 0.08, 1.6);
+      var npl = 0.055 + 0.075 * maturity + Math.max(0, -fin(imB.growth, 0)) * 0.75;
+      var policyRate = r3(0.041 + baseInflation(y) * 0.4 + fin(imB.inflation, 0) * 0.3);
       var gdpWanY = years[i].gdp * 10000;
       var deposits = Math.round(gdpWanY * depRatio), loans = Math.round(gdpWanY * loanRatio);
-      var recB = { year: y, mode: y <= 1948 ? "mixed" : (y <= 1978 ? "monobank" : (y <= 1993 ? "two_tier" : "commercial")),
-        modeName: y <= 1948 ? "国家银行与私营银钱业并存" : (y <= 1978 ? "单一国家银行计划体制" : (y <= 1993 ? "中央银行—专业银行二元体系" : "商业银行与资本市场体系")),
+      var recB = { year: y, mode: y < 1947 ? "mixed" : (y < 1975 ? "monobank" : (y < 1987 ? "two_tier" : "commercial")),
+        modeName: archiveBankName(y),
         deposits: deposits, loans: loans, depositGrowth: i > 0 ? r3(deposits / Math.max(1, bankHist[i - 1].deposits) - 1) : 0,
         loanGrowth: i > 0 ? r3(loans / Math.max(1, bankHist[i - 1].loans) - 1) : 0,
         policyRate: policyRate, lendingRate: r2(policyRate + 0.032), depositRate: r2(Math.max(0.008, policyRate - 0.008)),
-        nplRatio: r3(npl), m2: Math.round(deposits * 1.18), creditQuota: y <= 1993 ? "指令性信贷计划" : "指导性信贷规模",
+        nplRatio: r3(npl), m2: Math.round(deposits * 1.18), creditQuota: y < 1987 ? "货栈凭单额度" : "回单授信额度",
         govDebtHold: Math.round(years[i].fiscal.debt * 0.62), corpLoans: Math.round(loans * 0.72), householdLoans: Math.round(loans * (y <= 1993 ? 0.04 : 0.16)),
-        basis: "C", method: "存款/贷款-GDP比率路径 + 危机冲击", status: "known" };
+        basis: "C", method: "按经济规模、货票周转记录与年度事件推算", status: "known" };
       bankHist.push(recB);
     }
     var bankCur = bankHist[NY - 1];
@@ -129448,14 +129443,14 @@ function meetOrdersCardHtml(){
       return out;
     }
     var leaderDefs = [
-      { id: "hist:ldr:0", title: "战时执政委员会主席", from: 1940, to: 1945, faction: "stab", born: 1886, place: "云津市·中枢", fate: "dead", death: 1951 },
-      { id: "hist:ldr:1", title: "战后过渡政府主席", from: 1946, to: 1951, faction: "dev", born: 1894, place: "云津市·中枢", fate: "dead", death: 1962 },
-      { id: "hist:ldr:2", title: "中央人民政府主席", from: 1952, to: 1959, faction: "dev", born: 1901, place: "云津市·中枢", fate: "dead", death: 1970 },
-      { id: "hist:ldr:3", title: "中央委员会主席", from: 1960, to: 1967, faction: "dev", born: 1905, place: "云津市·中枢", fate: "removed", death: 1974 },
-      { id: "hist:ldr:4", title: "地方临时管委会主任", from: 1968, to: 1975, faction: "stab", born: 1909, place: "云津市·中枢", fate: "dead", death: 1980 },
-      { id: "hist:ldr:5", title: "中央委员会主席", from: 1976, to: 1981, faction: "dev", born: 1912, place: "云津市·中枢", fate: "dead", death: 1994 },
-      { id: "hist:ldr:6", title: "中央总书记", from: 1982, to: 1987, faction: "prag", born: 1917, place: "云津市·中枢", fate: "retire", death: 2008 },
-      { id: "hist:ldr:7", title: "中央总书记", from: 1988, to: 1994, faction: "dev", born: 1922, place: "云津市·中枢", fate: "retire", death: 2014 }
+      { id: "hist:ldr:0", title: "东澜工务议事席首席", from: 1940, to: 1945, faction: "stab", born: 1886, place: "云津市·中枢", fate: "dead", death: 1951 },
+      { id: "hist:ldr:1", title: "东澜路网协调署署长", from: 1946, to: 1951, faction: "dev", born: 1894, place: "云津市·中枢", fate: "dead", death: 1962 },
+      { id: "hist:ldr:2", title: "东澜公共账务署署长", from: 1952, to: 1959, faction: "dev", born: 1901, place: "云津市·中枢", fate: "dead", death: 1970 },
+      { id: "hist:ldr:3", title: "东澜服务议事席首席", from: 1960, to: 1967, faction: "dev", born: 1905, place: "云津市·中枢", fate: "retire", death: 1985 },
+      { id: "hist:ldr:4", title: "东澜区域联办署署长", from: 1968, to: 1975, faction: "stab", born: 1909, place: "云津市·中枢", fate: "dead", death: 1980 },
+      { id: "hist:ldr:5", title: "东澜服务议事席首席", from: 1976, to: 1981, faction: "dev", born: 1912, place: "云津市·中枢", fate: "dead", death: 1994 },
+      { id: "hist:ldr:6", title: "东澜国总议事长", from: 1982, to: 1987, faction: "prag", born: 1917, place: "云津市·中枢", fate: "retire", death: 2008 },
+      { id: "hist:ldr:7", title: "东澜国总议事长", from: 1988, to: 1994, faction: "dev", born: 1922, place: "云津市·中枢", fate: "retire", death: 2014 }
     ];
     var leaders = [];
     leaderDefs.forEach(function (ld, ix) {
@@ -129490,7 +129485,7 @@ function meetOrdersCardHtml(){
     var curTop = null;
     try { curTop = (G.leadership && G.leadership[0] && G.leadership[0].npc) || null; } catch (e) { }
     if (curTop) {
-      var ct = { id: curTop.id, name: curTop.name, from: 1995, to: 1999, title: curTop.title || "中央总书记", faction: curTop.faction || "dev" };
+      var ct = { id: curTop.id, name: curTop.name, from: 1995, to: 1999, title: "东澜国总议事长", faction: curTop.faction || "dev" };
       var topBorn = 2000 - fin(curTop.age, 55);
       var topPosts = [{ from: Math.max(1940, topBorn + 24), to: ct.from - 1, title: "部委与地方任职", place: "地方/部委" }, { from: ct.from, to: 1999, title: ct.title, place: curTop.place || "云津市·中枢" }];
       topPosts = normPosts(topPosts, 1940, 1999);
@@ -129562,14 +129557,8 @@ function meetOrdersCardHtml(){
       FAC_KEYS.forEach(function (k) {
         if (y < FAC_META[k].founded) return;
         var base = { dev: 1.0, stab: 0.95, live: 0.78, eco: 0.55, prag: 0.72 }[k];
-        if (k === "dev" && y >= 1953 && y <= 1958) base += 0.35;
-        if (k === "stab" && (y <= 1952 || (y >= 1966 && y <= 1976))) base += 0.30;
-        if (k === "live" && y >= 1959 && y <= 1965) base += 0.20;
-        if (k === "prag" && y >= 1960 && y <= 1965) base += 0.25;
-        if (k === "dev" && y >= 1978 && y <= 1992) base += 0.40;
-        if (k === "eco" && y >= 1995) base += 0.25;
-        if (k === "live" && y >= 1996) base += 0.18;
-        if (k === "prag" && y >= 1993) base += 0.20;
+        var yearsActive = y - FAC_META[k].founded;
+        base += 0.12 * (1 - Math.exp(-yearsActive / 12));
         w[k] = Math.max(0.05, base + (hashStr(seed + "|fw|" + k + "|" + y) % 100) / 700 + fin(imY.fac && imY.fac[k], 0));
       });
       var tot = 0; for (var k in w) tot += w[k];
@@ -129583,31 +129572,6 @@ function meetOrdersCardHtml(){
       facLeaders[k] = ld ? { id: ld.id, name: ld.name, from: Math.max(ld.termFrom, FAC_META[k].founded), to: ld.termTo } : { id: "", name: "首任创始人", from: FAC_META[k].founded, to: 1999 };
     });
     /* 派系分合台账：由各年事件的派系冲击参数生成（不再写死静态九条），每条都可回指到事件 */
-    var facLedger = [];
-    FAC_KEYS.forEach(function (k) {
-      facLedger.push({ year: FAC_META[k].founded, a: k, b: "", type: "成立", text: FAC_META[k].n + "正式成立：" + FAC_META[k].origin, evId: "" });
-    });
-    evs.forEach(function (e) {
-      if (!e || !e.impact || !e.impact.fac) return;
-      var pos = [], neg = [];
-      FAC_KEYS.forEach(function (k) {
-        if (e.y < FAC_META[k].founded) return;
-        var v = fin(e.impact.fac[k], 0);
-        if (v >= 0.03) pos.push({ k: k, v: v });
-        if (v <= -0.02) neg.push({ k: k, v: v });
-      });
-      pos.sort(function (x, y2) { return y2.v - x.v; });
-      neg.sort(function (x, y2) { return x.v - y2.v; });
-      if (pos.length && neg.length) {
-        facLedger.push({ year: e.y, a: pos[0].k, b: neg[0].k, type: "角力", text: e.title + "：" + FAC_META[pos[0].k].n + "得势，" + FAC_META[neg[0].k].n + "受挫。", evId: "" });
-      } else if (pos.length >= 2) {
-        facLedger.push({ year: e.y, a: pos[0].k, b: pos[1].k, type: "合作", text: e.title + "：" + FAC_META[pos[0].k].n + "与" + FAC_META[pos[1].k].n + "共同推动。", evId: "" });
-      } else if (pos.length === 1 && e.y > FAC_META[pos[0].k].founded) {
-        facLedger.push({ year: e.y, a: pos[0].k, b: "", type: "壮大", text: e.title + "：" + FAC_META[pos[0].k].n + "影响力上升。", evId: "" });
-      }
-    });
-    facLedger.sort(function (x, y2) { return x.year - y2.year || (x.type === "成立" ? -1 : 0); });
-    facLedger.forEach(function (L, ix) { L.id = "fl" + ix; });
     var facHist = {};
     FAC_KEYS.forEach(function (k) { facHist[k] = { meta: FAC_META[k], leader: facLeaders[k], history: [], relations: [] }; });
     for (i = 0; i < NY; i++) {
@@ -129625,33 +129589,8 @@ function meetOrdersCardHtml(){
       });
       years[i].factions = yrList;
     }
-    /* 关系矩阵：基础分 + 历年台账冲击 → 逐年关系曲线（真实随事件变化，不是静态占位） */
-    FAC_KEYS.forEach(function (a, ia) {
-      FAC_KEYS.forEach(function (b, ib) {
-        if (ia >= ib) return;
-        var base = { "dev|stab": 0.15, "dev|live": 0.10, "dev|eco": -0.10, "dev|prag": 0.25, "stab|live": 0.05, "stab|eco": 0.00, "stab|prag": 0.10, "live|eco": 0.20, "live|prag": 0.15, "eco|prag": 0.05 }[a + "|" + b] || 0;
-        var rel = { a: a, b: b, score: r2(base), label: "观望", log: [], history: [] };
-        var cur = base, started = Math.max(FAC_META[a].founded, FAC_META[b].founded);
-        for (i = 0; i < NY; i++) {
-          y = Y0 + i;
-          if (y < started) continue;
-          facLedger.forEach(function (L) {
-            if (L.year !== y) return;
-            var hit = (L.a === a && (L.b === b || L.b === "")) || (L.a === b && (L.b === a || L.b === "")) || (L.b === a && L.a === b) || (L.b === b && L.a === a);
-            if (!hit) return;
-            var s = L.type === "角力" || L.type === "冲突" ? -0.16 : (L.type === "成立" ? 0.04 : 0.10);
-            cur = clamp(cur + s, -1, 1);
-            rel.log.push({ year: L.year, type: L.type, text: L.text });
-          });
-          rel.history.push({ year: y, score: r2(cur) });
-        }
-        rel.score = r2(cur);
-        rel.label = rel.score >= 0.25 ? "合作" : (rel.score >= 0.05 ? "默契" : (rel.score > -0.15 ? "观望" : "竞争"));
-        facHist[a].relations.push(rel);
-        facHist[b].relations.push({ a: b, b: a, score: rel.score, label: rel.label, log: rel.log, history: rel.history });
-      });
-    });
-    S.factions = facHist; S.facLedger = facLedger;
+    S.factions = facHist;
+    setFactionRelations(S, evs);
 
     /* 9) 企业历史：现有企业回溯经营年表 + 已关停历史企业 */
     var entYears = {};
@@ -129687,7 +129626,7 @@ function meetOrdersCardHtml(){
           var sh = t < 1 ? Math.pow(t, 0.72) : 1;
           var rev = Math.max(1, Math.round(rev99 * sh * (yy < 1958 ? 0.92 : 1) * (0.92 + (hashStr(seed + "|rv|" + en.id + "|" + yy) % 100) / 600)));
           if (yy === Y1) rev = rev99;
-          var margin = margin99 - (1 - t) * 0.025 + (yy >= 1959 && yy <= 1961 ? -0.035 : 0);
+          var margin = margin99 - (1 - t) * 0.025 + Math.min(0, fin(im[yy] && im[yy].growth, 0)) * 0.35;
           var prof = yy === Y1 ? Math.round(rev99 * margin99) : Math.round(rev * margin);
           var emp = yy === Y1 ? emp99 : Math.max(1, Math.round(emp99 * Math.pow(sh, 0.9) * (0.95 + r() * 0.1)));
           var debt = yy === Y1 ? debt99 : Math.round(rev99 * 0.36 * sh * (0.8 + r() * 0.4));
@@ -129710,7 +129649,7 @@ function meetOrdersCardHtml(){
         var net99 = Math.max(0, Math.round(inv99 * 1.6 + debt99) - debt99), regCap = Math.max(50, Math.round(rev99 * (ownType === "state" ? 0.42 : 0.28)));
         var scale99 = emp99 >= 2000 ? "大型" : (emp99 >= 300 ? "中型" : "小型");
         var holders = [];
-        if (ownType === "state") holders = [{ name: "东澜国有资本经营公司", pct: 100 }];
+        if (ownType === "state") holders = [{ name: "东澜公产记账社", pct: 100 }];
         else if (ownType === "collective") holders = [{ name: "职工集体持股会", pct: 70 }, { name: "地方国资平台", pct: 30 }];
         else if (ownType === "foreign") holders = [{ name: "境外母公司", pct: 100 }];
         else if (ownType === "jv") holders = [{ name: "境外合作方", pct: 55 }, { name: "东澜地方国资", pct: 45 }];
@@ -129724,7 +129663,7 @@ function meetOrdersCardHtml(){
             { c: "承接周边大厂配套订单，几位合伙人合办" + owN + "。", p: "租下旧厂房改造设备，边生产边扩线。", r: "在本地市场站住脚，用工逐年增加。" },
             { c: "交通与资源条件改善，地方招商引入" + owN + "。", p: "完成征地与设备安装，首批产品下线。", r: "带动上下游配套企业落户。" }
           ][hashStr(seed + "|et|" + en.id) % 3];
-          evs.push({ y: founded, type: "企业", title: en.name + "成立（" + owN + "）", cause: tmpl.c, process: tmpl.p, result: tmpl.r, long: "企业发展轨迹进入1999年末存量企业账本，历年营收与用工留档。", impact: { growth: 0.002 + (hashStr(seed + "|eg|" + en.id) % 5) * 0.0008, fac: { dev: 0.01, prag: 0.01 }, ent: en.id }, tags: ["企业", "成立"], rel: en.name, entId: en.id });
+          evs.push({ y: founded, type: "企业", title: en.name + "成立（" + owN + "）", cause: tmpl.c, process: tmpl.p, result: tmpl.r, long: "首期收入和用工纳入地区企业汇总，后续各年沿同一企业档号登记。", impact: enterpriseImpact(hist[0], 1), tags: ["企业", "成立"], rel: en.name, entId: en.id });
         }
       });
     });
@@ -129748,9 +129687,9 @@ function meetOrdersCardHtml(){
           entYears[yy].revenue += rev; entYears[yy].profit += prof; entYears[yy].employees += Math.round(rev / 2.2); if (yy === end) { entYears[yy].closed++; if (kind === "merged") entYears[yy].merged++; }
         }
         var legInd = ["manufacture", "energy", "agri"][Math.floor(r() * 3)];
-        var leg = { id: "hist:legacy:" + row.name + ":" + j, name: nm, prov: row.name, industry: legInd, industryName: IND_CN[legInd] || legInd, ownershipType: "state", founded: founded, ended: end, endType: kind, status: kind, founder: genName(r), regCap: Math.round(revPk * 0.4), scale: revPk >= 2000 ? "中型" : "小型", holders: [{ name: "东澜国有资本经营公司", pct: 100 }], hist: hist, basis: "C" };
+        var leg = { id: "hist:legacy:" + row.name + ":" + j, name: nm, prov: row.name, industry: legInd, industryName: IND_CN[legInd] || legInd, ownershipType: "state", founded: founded, ended: end, endType: kind, status: kind, founder: genName(r), regCap: Math.round(revPk * 0.4), scale: revPk >= 2000 ? "中型" : "小型", holders: [{ name: "东澜公产记账社", pct: 100 }], hist: hist, basis: "C" };
         legacy.push(leg);
-        evs.push({ y: end, type: "企业", title: nm + (kind === "bankrupt" ? "破产清算" : "被兼并重组"), cause: "设备老化、产品滞销与债务累积。", process: kind === "bankrupt" ? "法院受理破产，资产拍卖清偿职工工资与银行债务。" : "由同行业优势企业兼并，职工分流安置。", result: "企业退出原有经营序列，地方税收与就业受到影响。", long: "成为1990年代企业改制与产业整合的前期案例。", impact: { growth: -0.0015, fac: { prag: 0.01, live: 0.01 }, ent: nm }, tags: ["企业", "兴衰"], rel: nm });
+        evs.push({ y: end, type: "企业", title: nm + (kind === "bankrupt" ? "破产清算" : "被兼并重组"), cause: "设备老化、产品滞销与债务累积。", process: kind === "bankrupt" ? "法院受理破产，资产拍卖清偿职工工资与银行债务。" : "由同行业优势企业兼并，职工分流安置。", result: "企业退出原有经营序列，地方税收与就业受到影响。", long: "后续年度的经营汇总移出旧主体，并按移交清册追踪设备去向。", impact: enterpriseImpact(hist[hist.length - 1], -1), tags: ["企业", "兴衰"], rel: nm, entId: leg.id });
       }
     });
     S.legacyEnterprises = legacy;
@@ -129774,34 +129713,8 @@ function meetOrdersCardHtml(){
     evs.sort(function (a, b) { return a.y - b.y; });
     S.events = evs.map(function (e, ix) { return { id: "hev" + ix, y: e.y, type: e.type, title: e.title, cause: e.cause, process: e.process, result: e.result, long: e.long, impact: e.impact || null, tags: e.tags || [], region: e.region || "", rel: e.rel || "", leaderId: e.leaderId || null, entId: e.entId || null, basis: "C", confidence: 0.78 }; });
     S.events.forEach(function (e) { years[e.y - Y0].events.push(e.id); });
-    var insts = [
-      { year: 1940, name: "战时统制委员会", type: "机构改革", text: "战争动员需要，设立跨部门统制委员会。" },
-      { year: 1949, name: "临时宪章与全国各界代表会议", type: "政治制度", text: "建国临时宪制确立中央集权与多派协商并存的体制。" },
-      { year: 1950, name: "国家计划署", type: "机构改革", text: "统一财经后设立计划署，开始编制建设纲要。" },
-      { year: 1954, name: "第一部宪法与全国议会", type: "政治制度", text: "正式宪制建立，政务院部委体系定型。" },
-      { year: 1968, name: "地方临时管委会", type: "机构改革", text: "地方行政机关被临时管委会取代，干部下放农场。" },
-      { year: 1978, name: "经济体制改革机构", type: "政治制度", text: "确立以经济建设为中心，设立体制改革机构。" },
-      { year: 1982, name: "新宪法与干部顾问制度", type: "机构改革", text: "法制重建、干部年轻化与退休制度逐步确立。" },
-      { year: 1993, name: "央地财税分成体制", type: "财政制度", text: "中央与地方分税分成、分设征收机构，中央财力增强。" },
-      { year: 1998, name: "政务院机构精简与公共服务改革", type: "机构改革", text: "撤并专业经济部门，强化监管与公共服务职能。" }
-    ];
-    var nCity = 0, nCounty = 0, nTown = 0;
-    try { nCity = (G.juris.city.list || []).length; nCounty = (G.juris.county.list || []).length; nTown = (G.juris.town.list || []).length; } catch (eJ) { }
-    S.adminHistory = [
-      { year: 1940, text: "战时体制下实行省—专区—县三级，专区设行政督察专员。" },
-      { year: 1949, text: "建国后保留省—专区—县体制，全国设 " + rows.length + " 个省级单位。" },
-      { year: 1958, text: "专区撤并调整，部分县划归邻近专区代管。" },
-      { year: 1968, text: "地方临时管委会取代专区与县级行政机关，区划建制一度停摆。" },
-      { year: 1978, text: "恢复地区行政公署，重建省—地区—县三级管理。" },
-      { year: 1983, text: "推行地市合并与市管县体制，地区逐步改设为地级市。" },
-      { year: 1992, text: "扩大撤县设市试点，县级市数量增加。" },
-      { year: 1999, text: "现行区划：省 " + rows.length + " 个；2000 开局在册地级市 " + nCity + " 个、县（区）" + nCounty + " 个、乡镇（街道）" + nTown + " 个。" }
-    ];
-    S.institutions = insts;
-    S.policyHistory = years.map(function (yr) {
-      var pol = ["战时统制", "币制整顿", "统一财经", "第一轮建设纲要", "集体经营改造", "工业跃进与调整", "政治动荡与军管", "整顿恢复", "体制转轨", "承包经营与开放试验区", "价格改革与紧缩调整", "市场经济体制", "财税分成与汇率统一", "国企改制与开放深化"][Math.min(13, Math.floor((yr.year - 1940) / 4.3))] || "经济社会发展";
-      return { year: yr.year, main: pol, institutions: S.institutions.filter(function (x) { return x.year === yr.year; }).map(function (x) { return x.name; }) };
-    });
+    S.years = years;
+    setHistoricalContext(G, S, annualEvents);
 
     /* 12) 汇总年度其他系统 */
     for (i = 0; i < NY; i++) {
@@ -129810,15 +129723,110 @@ function meetOrdersCardHtml(){
       yr.military = milHist[i];
       yr.banking = bankHist[i];
       yr.stock = stockHist[i];
-      yr.institution = S.institutions.filter(function (x) { return x.year === yr.year; }).map(function (x) { return x.name; }).join("、");
-      yr.policyMain = S.policyHistory[i].main;
     }
-    S.years = years;
     S.military.history = milHist; S.military.current = milCur;
     S.banking.history = bankHist; S.banking.current = bankCur;
     S.stock.history = stockHist; S.stock.coList = stockCoList; S.stock.listedYears = stockHist.map(function (x) { return { year: x.year, status: x.status, listed: x.listed, idx: x.idx }; });
     S.current = { year: Y1, gdp: years[NY - 1].gdp, pop: years[NY - 1].pop, fiscal: years[NY - 1].fiscal, world: years[NY - 1].world, military: milCur, banking: bankCur, stock: stockHist[NY - 1] };
     return attachJson(S);
+  }
+
+  function setFactionRelations(H, evs) {
+    var facLedger = [];
+    FAC_KEYS.forEach(function (k) {
+      facLedger.push({ year: FAC_META[k].founded, a: k, b: "", type: "成立", text: FAC_META[k].n + "正式成立：" + FAC_META[k].origin, evId: "" });
+    });
+    evs.forEach(function (e) {
+      if (!e || !e.impact || !e.impact.fac) return;
+      var pos = [], neg = [];
+      FAC_KEYS.forEach(function (k) {
+        if (e.y < FAC_META[k].founded) return;
+        var v = fin(e.impact.fac[k], 0);
+        if (v >= 0.03) pos.push({ k: k, v: v });
+        if (v <= -0.02) neg.push({ k: k, v: v });
+      });
+      pos.sort(function (x, y2) { return y2.v - x.v; });
+      neg.sort(function (x, y2) { return x.v - y2.v; });
+      if (pos.length && neg.length) {
+        facLedger.push({ year: e.y, a: pos[0].k, b: neg[0].k, type: "角力", text: e.title + "：" + FAC_META[pos[0].k].n + "得势，" + FAC_META[neg[0].k].n + "受挫。", evId: "" });
+      } else if (pos.length >= 2) {
+        facLedger.push({ year: e.y, a: pos[0].k, b: pos[1].k, type: "合作", text: e.title + "：" + FAC_META[pos[0].k].n + "与" + FAC_META[pos[1].k].n + "共同推动。", evId: "" });
+      } else if (pos.length === 1 && e.y > FAC_META[pos[0].k].founded) {
+        facLedger.push({ year: e.y, a: pos[0].k, b: "", type: "壮大", text: e.title + "：" + FAC_META[pos[0].k].n + "影响力上升。", evId: "" });
+      }
+    });
+    facLedger.sort(function (x, y2) { return x.year - y2.year || (x.type === "成立" ? -1 : 0); });
+    facLedger.forEach(function (L, ix) { L.id = "fl" + ix; });
+    /* 根据历年台账更新关系指数 */
+    var facHist = H.factions;
+    FAC_KEYS.forEach(function (k) { facHist[k].relations = []; });
+    FAC_KEYS.forEach(function (a, ia) {
+      FAC_KEYS.forEach(function (b, ib) {
+        if (ia >= ib) return;
+        var base = { "dev|stab": 0.15, "dev|live": 0.10, "dev|eco": -0.10, "dev|prag": 0.25, "stab|live": 0.05, "stab|eco": 0.00, "stab|prag": 0.10, "live|eco": 0.20, "live|prag": 0.15, "eco|prag": 0.05 }[a + "|" + b] || 0;
+        var rel = { a: a, b: b, score: r2(base), label: "观望", log: [], history: [] };
+        var cur = base, started = Math.max(FAC_META[a].founded, FAC_META[b].founded);
+        for (var y = Y0; y <= Y1; y++) {
+          if (y < started) continue;
+          facLedger.forEach(function (L) {
+            if (L.year !== y) return;
+            var hit = (L.a === a && (L.b === b || L.b === "")) || (L.a === b && (L.b === a || L.b === "")) || (L.b === a && L.a === b) || (L.b === b && L.a === a);
+            if (!hit) return;
+            var s = L.type === "角力" || L.type === "冲突" ? -0.16 : (L.type === "成立" ? 0.04 : 0.10);
+            cur = clamp(cur + s, -1, 1);
+            rel.log.push({ year: L.year, type: L.type, text: L.text });
+          });
+          rel.history.push({ year: y, score: r2(cur) });
+        }
+        rel.score = r2(cur);
+        rel.label = rel.score >= 0.25 ? "合作" : (rel.score >= 0.05 ? "默契" : (rel.score > -0.15 ? "观望" : "竞争"));
+        facHist[a].relations.push(rel);
+        facHist[b].relations.push({ a: b, b: a, score: rel.score, label: rel.label, log: rel.log, history: rel.history });
+      });
+    });
+    H.facLedger = facLedger;
+  }
+
+  function archiveBankName(y) {
+    if (y < 1947) return "货栈存兑与分区储金";
+    if (y < 1975) return "仓务凭单结算";
+    if (y < 1987) return "储金所与货票托收网络";
+    return "回单授信与商业银行";
+  }
+
+  function setHistoricalContext(G, H, annualEvents) {
+    H.institutions = [
+      { year: 1940, name: "东澜工务议事席", type: "工务", text: "按路线汇集交通和水务维修工单。" },
+      { year: 1945, name: "松川陶材站", type: "生产", text: "登记陶管产量、口径和县际检修需求。" },
+      { year: 1949, name: "云津工务备件所", type: "生产", text: "维护可跨站调拨的零件目录。" },
+      { year: 1954, name: "东岭学具共用台", type: "教育", text: "把学具车的预约账交由各校共同维护。" },
+      { year: 1962, name: "云津修缮账房", type: "财政", text: "公开维修工时、材料和验收状态。" },
+      { year: 1968, name: "东岭夜诊值班台", type: "医疗", text: "汇总夜间值班、候诊和药箱调运。" },
+      { year: 1975, name: "云津储金所回单台", type: "金融", text: "为周转商户统一登记分期回款。" },
+      { year: 1982, name: "东岭货票托收站", type: "金融", text: "按货场批次对照货票与付款回单。" },
+      { year: 1998, name: "东岭回执联办署", type: "服务", text: "市县窗口共享办理回执和核销账。" }
+    ];
+    var j = G.juris || {}, counts = ["city", "county", "town"].map(function (k) {
+      return j[k] && j[k].list ? j[k].list.length : 0;
+    });
+    var provinces = Object.keys(H.provinces).length;
+    H.adminHistory = [
+      { year: 1940, text: "东澜国的路网工单按省、地区、县分册登记。" },
+      { year: 1947, text: "东岭沿线货场确立县际交接编号。" },
+      { year: 1954, text: "松川山区划设跨县教具巡回服务圈。" },
+      { year: 1968, text: "东岭县城与邻近乡镇共用夜诊轮值台。" },
+      { year: 1977, text: "松川换乘站重新划定县城与外围乡镇的班车服务界线。" },
+      { year: 1984, text: "东岭岭口货运站并入市级联运登记，保留原县级地址。" },
+      { year: 1992, text: "云津新区按新站客流划定街道教育服务范围。" },
+      { year: 1999, text: "在册省级单位 " + provinces + " 个、地级市 " + counts[0] + " 个、县区 " + counts[1] + " 个、乡镇街道 " + counts[2] + " 个。" }
+    ];
+    H.policyHistory = annualEvents.map(function (e) {
+      var yr = H.years[e.y - Y0];
+      var names = H.institutions.filter(function (x) { return x.year === e.y; }).map(function (x) { return x.name; });
+      yr.institution = names.join("、");
+      yr.policyMain = e.title;
+      return { year: e.y, main: e.title, institutions: names };
+    });
   }
 
   /* ---------------- 2000 开局继承：写入现有系统 ---------------- */
@@ -130053,7 +130061,7 @@ function meetOrdersCardHtml(){
     G.military = { year: 1999, inheritedFrom: 1999, budget: milCurSafe(H).budget, activeTroops: milCurSafe(H).activeTroops, reserves: milCurSafe(H).reserves,
       army: milCurSafe(H).army, navy: milCurSafe(H).navy, airForce: milCurSafe(H).airForce, strategic: milCurSafe(H).strategic,
       defenseIndustry: milCurSafe(H).defenseIndustry, borderSecurity: milCurSafe(H).borderSecurity, facilities: milCurSafe(H).facilities,
-      equipmentIndex: milCurSafe(H).equipmentIndex, doctrine: "积极防御", history: H.military.history, basis: "C" };
+      equipmentIndex: milCurSafe(H).equipmentIndex, doctrine: "设施维护与应急保障", history: H.military.history, basis: "C" };
     G.banking = { year: 1999, inheritedFrom: 1999, mode: H.banking.current.mode, modeName: H.banking.current.modeName,
       deposits: H.banking.current.deposits, loans: H.banking.current.loans, nplRatio: H.banking.current.nplRatio,
       policyRate: H.banking.current.policyRate, lendingRate: H.banking.current.lendingRate, depositRate: H.banking.current.depositRate,
@@ -130100,7 +130108,7 @@ function meetOrdersCardHtml(){
     G.stock.historyMeta = { founded: 1990, basis: "C", source: "HX.histsim" };
     // 国际关系基线挂接
     if (!H.intlTimeline) {
-      H.intlTimeline = H.events.filter(function (e) { return e.type === "外交" || e.type === "军事"; }).map(function (e) { return { year: e.y, title: e.title, text: e.long, type: e.type }; });
+      H.intlTimeline = H.events.filter(function (e) { return e.type === "对外贸易"; }).map(function (e) { return { year: e.y, title: e.title, text: e.long, type: e.type }; });
     }
     H.installedAbs = 1999;
     G.histsim = H;
@@ -130118,7 +130126,7 @@ function meetOrdersCardHtml(){
       }
     } catch (e) { }
     if (!out.length) {
-      var born = n.bornY || (n.bio && n.bio.b) || 1950, entry = born + 23, cur = entry, titles = ["科员", "副科长", "科长", "副处长", "处长", "副厅长", "厅长", "副市长", "市长", "副省长", "省长", "部长", "中央总书记"];
+      var born = n.bornY || (n.bio && n.bio.b) || 1950, entry = born + 23, cur = entry, titles = ["科员", "副科长", "科长", "副处长", "处长", "副厅长", "厅长", "副市长", "市长", "副省长", "省长", "部长", "东澜国总议事长"];
       for (var i = 0; i < 6 && cur < 2000; i++) { var to = Math.min(2000, cur + 3 + (hashStr(seed + n.id + i) % 3)); out.push({ from: cur, to: to, title: titles[Math.min(titles.length - 1, Math.floor((n.level || 2) * 2 + i))], place: n.place || "地方" }); cur = to + 1; }
     }
     // 合并相邻重复/重叠
@@ -130320,6 +130328,91 @@ function meetOrdersCardHtml(){
     if (reports) reports.push("历史档案：第 " + abs + " 年国家账本已落档。");
   }
 
+  /* 旧档更新叙事，保留历史和玩家期账本数值、事件 ID 与人物 ID。 */
+  function upgradeHistoricalStory(G, H) {
+    var events = eventLibrary(), support = infrastructureEvents();
+    var used = {}, nextSupport = 0, legacyUsed = {}, oldTitles = {};
+    var titles = ["东澜工务议事席首席", "东澜路网协调署署长", "东澜公共账务署署长",
+      "东澜服务议事席首席", "东澜区域联办署署长", "东澜服务议事席首席", "东澜国总议事长", "东澜国总议事长"];
+    H.leaders.forEach(function (p) {
+      var ix = /^hist:ldr:(\d+)$/.exec(p.id);
+      oldTitles[p.id] = { from: p.title.replace(/^原/, ""), to: ix ? titles[+ix[1]] : "东澜国总议事长" };
+    });
+    function rename(p) {
+      var title = oldTitles[p.id];
+      if (!title) return;
+      function replace(text) { return typeof text === "string" ? text.replace(title.from, title.to) : text; }
+      p.title = replace(p.title);
+      [p.posts, p.career, p.terms].forEach(function (posts) {
+        (posts || []).forEach(function (post) { post.title = replace(post.title); });
+      });
+      (p.lifeEv || []).forEach(function (item) { item.t = replace(item.t); });
+    }
+    H.leaders.forEach(rename);
+    ((G.world && G.world.npcs) || []).filter(function (p) { return p.hist; }).forEach(rename);
+    H.years.slice(0, NY).forEach(function (yr) {
+      yr.events = [];
+      yr.leaders.forEach(rename);
+    });
+    H.events.forEach(function (e) {
+      if (e.y > Y1) return;
+      if (e.type === "企业") {
+        var en = H.enterprises.find(function (x) { return x.id === e.entId; });
+        var direction = 1;
+        if (!en) {
+          direction = -1;
+          en = H.legacyEnterprises.find(function (x) { return x.ended === e.y && x.name === e.rel && !legacyUsed[x.id]; });
+          if (en) {
+            legacyUsed[en.id] = true;
+            e.entId = en.id;
+            e.long = "后续年度的经营汇总移出旧主体，并按移交清册追踪设备去向。";
+          }
+        }
+        if (en && en.hist.length) e.impact = enterpriseImpact(en.hist[direction > 0 ? 0 : en.hist.length - 1], direction);
+      } else {
+        var replacement = used[e.y] ? support[nextSupport++] : events[e.y - Y0];
+        used[e.y] = true;
+        Object.assign(e, replacement, { rel: "", region: "", tags: replacement.tags || [] });
+      }
+      H.years[e.y - Y0].events.push(e.id);
+    });
+    H.events.sort(function (a, b) { return a.y - b.y; });
+    setHistoricalContext(G, H, events);
+    setFactionRelations(H, events.concat(support));
+    FAC_KEYS.forEach(function (k) { H.factions[k].meta = FAC_META[k]; });
+    function facility(m) {
+      if (!m || m.year > Y1) return;
+      var e = support.find(function (ev) { return ev.y === m.year; });
+      m.conflict = e ? e.title : "";
+    }
+    H.military.history.forEach(facility);
+    H.years.slice(0, NY).forEach(function (yr) { facility(yr.military); });
+    facility(H.military.current);
+    facility(H.current.military);
+    if (G.military) {
+      (G.military.history || []).forEach(facility);
+      G.military.doctrine = "设施维护与应急保障";
+    }
+    function bankName(b) {
+      if (!b || b.year > Y1) return;
+      b.modeName = archiveBankName(b.year);
+      b.creditQuota = b.year < 1987 ? "货栈凭单额度" : "回单授信额度";
+      b.method = "按经济规模与历史货票记录估算";
+    }
+    H.banking.history.forEach(bankName);
+    H.years.slice(0, NY).forEach(function (yr) { bankName(yr.banking); });
+    bankName(H.banking.current);
+    bankName(H.current.banking);
+    if (G.banking) {
+      (G.banking.history || []).forEach(bankName);
+      bankName(G.banking);
+    }
+    H.intlTimeline = H.events.filter(function (e) { return e.type === "对外贸易"; }).map(function (e) {
+      return { year: e.y, title: e.title, text: e.long, type: e.type };
+    });
+    H.story = STORY;
+  }
+
   /* ---------------- 旧档补档 ---------------- */
   function migrate(G) {
     if (!G) return null;
@@ -130344,12 +130437,8 @@ function meetOrdersCardHtml(){
           q.income = r2(q.residentIncome / Math.max(1, q.pop * 10000));
         });
       });
-      H.events.forEach(function (ev) {
-        if (ev.y === 1996 && ev.title === "国有企业改制与人员分流") {
-          ev.process = "由行业公库出资接管关键生产线，其余作坊竞标承接订单。停产厂的职工可凭工龄登记参加转岗培训。";
-        }
-      });
     }
+    if (H.story !== STORY && H.years.length >= NY) upgradeHistoricalStory(G, H);
     attachJson(H);
     return H;
   }
@@ -130553,12 +130642,14 @@ function meetOrdersCardHtml(){
     return String(v);
   }
 
+  function signed(v) { return (v > 0 ? "+" : "") + v; }
+
   function openEvent(id) {
     var G = root.G, H = G && G.histsim; if (!H) return;
     var e = H.events.filter(function (x) { return x.id === id; })[0]; if (!e) return;
     var relPeople = [];
     if (e.leaderId) H.leaders.forEach(function (l) { if (l.id === e.leaderId) relPeople.push(l); });
-    var impTxt = "无";
+    var impTxt = "未登记";
     if (e.impact && Object.keys(e.impact).length) {
       var parts = [];
       if (e.impact.growth != null) parts.push("增长 " + (e.impact.growth >= 0 ? "+" : "") + r3(e.impact.growth * 100) + "%");
@@ -130566,9 +130657,12 @@ function meetOrdersCardHtml(){
       if (e.impact.mil != null) parts.push("军费 " + (e.impact.mil >= 0 ? "+" : "") + r2(e.impact.mil * 100) + "%");
       if (e.impact.bank != null) parts.push("信贷 " + r2(e.impact.bank * 100) + "%");
       if (e.impact.debt != null) parts.push("债务率 " + r2(e.impact.debt * 100) + "%");
-      if (e.impact.stock) parts.push("股市开市");
+      if (e.impact.stock) parts.push("统一指数开始发布");
       if (e.impact.fac) { var fp = []; for (var k in e.impact.fac) if (FAC_META[k]) fp.push(FAC_META[k].n + (e.impact.fac[k] >= 0 ? "+" : "") + r2(e.impact.fac[k] * 100)); if (fp.length) parts.push("派系 " + fp.join("、")); }
-      if (e.impact.ent) parts.push("企业：" + String(e.impact.ent).slice(0, 20));
+      if (e.impact.enterprise) {
+        var effect = e.impact.enterprise;
+        parts.push("本地企业 " + signed(effect.active) + " 家、营业收入 " + signed(effect.revenue) + " 万元、用工 " + signed(effect.jobs) + " 人");
+      }
       impTxt = parts.join("；") || "参数已登记";
     }
     var whoTxt = relPeople.length ? relPeople.map(function (p) { return esc(p.name + "（" + p.title + "）"); }).join("、") : (e.leaderId ? "见当年在任领导人" : "见年度领导人");
@@ -130591,7 +130685,7 @@ function meetOrdersCardHtml(){
     var postList = p.posts || p.career || [];
     if (!postList.length && p.life && p.life.s) postList = p.life.s.filter(function (x) { return x[1] === "post"; }).map(function (x) { return { from: x[0], to: null, title: x[2], place: "" }; });
     var postHtml = postList.length ? postList.map(function (q) { return '<div>' + (q.from || q.y0 || "—") + "—" + (q.to || "今") + " · " + esc(q.title || "") + (q.place ? "（" + esc(q.place) + "）" : "") + '</div>'; }).join("") : '<div>暂无明细履历</div>';
-    var stTxt = { active: "在职", retire: "退休", dead: "已故", removed: "被处理/免职" }[p.status] || p.status || "未知";
+    var stTxt = { active: "在职", retire: "退休", dead: "已故", removed: "离任" }[p.status] || p.status || "未知";
     var facTxt = (FAC_META[p.faction] && FAC_META[p.faction].n) || p.faction || "—";
     var eduTxt = p.edu || (p.bio && p.bio.edu) || "大学";
     var perf = p.perf || { grade: "乙", score: 75 };
@@ -130643,14 +130737,14 @@ function meetOrdersCardHtml(){
 
   function topBar() {
     return '<div class="hs-top"><button class="hs-btn" onclick="closeScreen()">返回</button><h2>国家历史档案中心</h2>'
-      + '<span class="hs-sub">1940—1999 六十年历史模拟 · 2000 年继承 · 数据属性 A/B/C</span></div>';
+      + '<span class="hs-sub">东澜国 · 1940—1999 六十年档案 · 2000 年继承 · 数据属性 A/B/C</span></div>';
   }
   function tabsHtml(u) {
     var tabs = [["overview", "总览"], ["year", "年度全貌"], ["chronicle", "大事记"], ["finance", "财政债务"], ["factions", "派系权力"], ["people", "人物履历"], ["enterprises", "企业与股市"], ["regions", "地区发展"], ["military", "军事国防"], ["banking", "银行金融"], ["search", "档案检索"]];
     return '<div class="hs-tabs">' + tabs.map(function (t) { return '<button class="hs-tab' + (u.tab === t[0] ? " on" : "") + '" onclick="HX.histsim.setTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>';
   }
   function yearChips(u, H, minY) {
-    var ys = [1940, 1945, 1949, 1953, 1958, 1960, 1962, 1966, 1970, 1976, 1978, 1982, 1988, 1992, 1995, 1997, 1999, 2000];
+    var ys = [1940, 1945, 1949, 1954, 1956, 1960, 1963, 1968, 1973, 1976, 1980, 1982, 1985, 1989, 1991, 1996, 1999, 2000];
     H.years.forEach(function (yr) { if (yr.basis === "A" && ys.indexOf(yr.year) < 0) ys.push(yr.year); });
     return '<div class="hs-chips">' + ys.map(function (y) { return '<button class="hs-chip' + (u.year === y ? " on" : "") + '" onclick="HX.histsim.setYear(' + y + ')">' + y + '</button>'; }).join("") + '</div>';
   }
@@ -130670,9 +130764,9 @@ function meetOrdersCardHtml(){
     var activeEnts = 0, stateEnts = 0, privEnts = 0, foreignEnts = 0, eRev = 0, eEmp = 0;
     provRows(G).forEach(function (r) { (r.enterprises || []).forEach(function (e) { if (e.status !== "active") return; activeEnts++; if (e.ownershipType === "state") stateEnts++; else if (e.ownershipType === "foreign" || e.ownershipType === "jv") foreignEnts++; else privEnts++; eRev += fin(e.revenue, 0); eEmp += fin(e.employees, 0); }); });
     var h = '<div class="hs-cards">'
-      + kpi("1940 年 GDP", yi(first.gdp), "起点：战时经济", "gdp", 1940)
+      + kpi("1940 年 GDP", yi(first.gdp), "工务账起点", "gdp", 1940)
       + kpi("1999 年 GDP", yi(last.gdp), "较 1940 增长 " + r1(last.gdp / Math.max(1, first.gdp)) + " 倍", "gdp", 1999)
-      + kpi("1940 年人口", r1(first.pop) + " 万人", "战后恢复前", "pop", 1940)
+      + kpi("1940 年人口", r1(first.pop) + " 万人", "常住人口账起点", "pop", 1940)
       + kpi("1999 年人口", r1(last.pop) + " 万人", "城镇化 " + pct(last.urbanization), "pop", 1999)
       + kpi("1999 财政收入", wan(last.fiscal.revenue), "年度收入", "revenue", 1999)
       + kpi("1999 政府债务", wan(last.fiscal.debt), "债务率 " + pct(last.fiscal.debtRatio), "debt", 1999)
@@ -130704,7 +130798,7 @@ function meetOrdersCardHtml(){
     }
     var h = '<div class="hs-box"><h3>' + y + ' 年 · 国家全貌 ' + badge(yr.basis) + '<span class="hs-sub"> ' + esc(yr.policyMain || "") + '</span></h3>' + yearChips(u, H);
     var lds = yr.leaders && yr.leaders.length ? yr.leaders.map(function (l) { return esc(l.name + "（" + l.title + "）"); }).join("、") : (y >= 1995 ? "现任领导集体" : "—");
-    h += '<div class="hs-kv"><i>国家领导人</i><b>' + lds + '</b><i>制度/机构</i><b>' + esc(yr.institution || "战时统制/过渡体制") + '</b><i>主要政策</i><b>' + esc(yr.policyMain || "—") + '</b>'
+    h += '<div class="hs-kv"><i>国家领导人</i><b>' + lds + '</b><i>制度/机构</i><b>' + esc(yr.institution || "东澜工务议事席") + '</b><i>主要政策</i><b>' + esc(yr.policyMain || "—") + '</b>'
       + (yr.pev && yr.pev.decisions ? '<i>玩家决策</i><b>本年归档 ' + yr.pev.decisions + ' 项（影响参数已写入事件，并传导至次年派系支持与物价）</b>' : '')
       + (yr.pev && yr.pev.carryApplied ? '<i>上年决策传导</i><b>来自 ' + yr.pev.carryApplied.from + ' 年：通胀 ' + (yr.pev.carryApplied.inflation >= 0 ? "+" : "") + yr.pev.carryApplied.inflation + ' 个百分点' + (yr.pev.carryApplied.fac && Object.keys(yr.pev.carryApplied.fac).length ? '，派系支持调整' : '') + '</b>' : '')
       + '</div>';
@@ -130812,7 +130906,7 @@ function meetOrdersCardHtml(){
 
   function viewPeople(G, H, u) {
     var h = '<div class="hs-box"><h3>历任国家领导人（1940—1999 及 2000 现任）</h3><div class="hs-scroll" style="max-height:300px"><table class="hs-table"><thead><tr><th>姓名</th><th>生年</th><th>任期</th><th>最高职务</th><th>派系</th><th>学历</th><th>2000 状态</th></tr></thead><tbody>'
-      + H.leaders.map(function (p) { return '<tr><td><span class="hs-link" onclick="HX.histsim.openPerson(\'' + esc(p.id) + '\')">' + esc(p.name) + '</span></td><td>' + (p.bornY || "—") + '</td><td>' + p.termFrom + '—' + p.termTo + '</td><td>' + esc(p.title) + '</td><td>' + esc((FAC_META[p.faction] && FAC_META[p.faction].n) || p.faction) + '</td><td>' + esc(p.edu || "大学") + '</td><td>' + esc({ active: "在职", retire: "退休", dead: "已故", removed: "被处理" }[p.status] || p.status) + '</td></tr>'; }).join("")
+      + H.leaders.map(function (p) { return '<tr><td><span class="hs-link" onclick="HX.histsim.openPerson(\'' + esc(p.id) + '\')">' + esc(p.name) + '</span></td><td>' + (p.bornY || "—") + '</td><td>' + p.termFrom + '—' + p.termTo + '</td><td>' + esc(p.title) + '</td><td>' + esc((FAC_META[p.faction] && FAC_META[p.faction].n) || p.faction) + '</td><td>' + esc(p.edu || "大学") + '</td><td>' + esc({ active: "在职", retire: "退休", dead: "已故", removed: "离任" }[p.status] || p.status) + '</td></tr>'; }).join("")
       + '</tbody></table></div></div>';
     var cur = (G.world.npcs || []).filter(function (n) { return n && !n.hist && n.status === "active" && (n.tier === "state" || n.tier === "nation") && n.level >= 4; }).slice(0, 30);
     h += '<div class="hs-box"><h3>2000 年开局重要官员（' + cur.length + ' 位可查）</h3><div class="hs-scroll" style="max-height:280px"><table class="hs-table"><thead><tr><th>姓名</th><th>生年/年龄</th><th>职务</th><th>派系</th><th>任职起始</th></tr></thead><tbody>'
@@ -130820,7 +130914,7 @@ function meetOrdersCardHtml(){
       + '</tbody></table></div></div>';
     var hp = H.people.slice(0, 72);
     h += '<div class="hs-box"><h3>历史干部名册（' + H.people.length + ' 位，完整履历可点开）</h3><div class="hs-scroll" style="max-height:380px"><table class="hs-table"><thead><tr><th>姓名</th><th>生年</th><th>入仕</th><th>最高职务</th><th>派系</th><th>学历</th><th>绩效</th><th>状态</th></tr></thead><tbody>'
-      + hp.map(function (p) { var first = p.posts && p.posts[0]; return '<tr><td><span class="hs-link" onclick="HX.histsim.openPerson(\'' + esc(p.id) + '\')">' + esc(p.name) + '</span></td><td>' + p.bornY + '</td><td>' + (first ? first.from : "—") + '</td><td>' + esc(p.title) + '</td><td>' + esc((FAC_META[p.faction] && FAC_META[p.faction].n) || p.faction) + '</td><td>' + esc(p.edu || "—") + '</td><td>' + esc((p.perf && p.perf.grade) || "—") + '</td><td>' + esc({ active: "在职", retire: "退休", dead: "已故", removed: "被处理" }[p.status] || p.status) + '</td></tr>'; }).join("")
+      + hp.map(function (p) { var first = p.posts && p.posts[0]; return '<tr><td><span class="hs-link" onclick="HX.histsim.openPerson(\'' + esc(p.id) + '\')">' + esc(p.name) + '</span></td><td>' + p.bornY + '</td><td>' + (first ? first.from : "—") + '</td><td>' + esc(p.title) + '</td><td>' + esc((FAC_META[p.faction] && FAC_META[p.faction].n) || p.faction) + '</td><td>' + esc(p.edu || "—") + '</td><td>' + esc((p.perf && p.perf.grade) || "—") + '</td><td>' + esc({ active: "在职", retire: "退休", dead: "已故", removed: "离任" }[p.status] || p.status) + '</td></tr>'; }).join("")
       + '</tbody></table></div></div>';
     return h;
   }
@@ -130918,10 +131012,10 @@ function meetOrdersCardHtml(){
       + '<div class="hs-box"><h3>现役兵力（万人）</h3>' + lineSvg(mh.map(function (x) { return { t: String(x.year), v: x.activeTroops }; }), { color: "#2f6b4f", hover: true, fmt: function (v) { return r1(v) + " 万"; } }) + '</div></div>';
     h += '<div class="hs-box"><h3>当年军种结构</h3><div class="hs-cards">'
       + kpi("陆军", m.army + " 万", "", null, 1999) + kpi("海军", m.navy + " 万", "", null, 1999) + kpi("空军", m.airForce + " 万", "", null, 1999) + kpi("战略力量", m.strategic + " 万", "", null, 1999) + '</div></div>';
-    h += '<div class="hs-box"><h3>历年军事明细</h3><div class="hs-scroll" style="max-height:330px"><table class="hs-table"><thead><tr><th>年份</th><th>预算</th><th>占GDP</th><th>现役(万人)</th><th>预备役(万人)</th><th>装备</th><th>国防工业</th><th>边境安全</th><th>冲突/战事</th></tr></thead><tbody>'
+    h += '<div class="hs-box"><h3>历年军事明细</h3><div class="hs-scroll" style="max-height:330px"><table class="hs-table"><thead><tr><th>年份</th><th>预算</th><th>占GDP</th><th>现役(万人)</th><th>预备役(万人)</th><th>装备</th><th>国防工业</th><th>边境安全</th><th>设施保障事项</th></tr></thead><tbody>'
       + mh.slice().reverse().map(function (x) { return '<tr><td>' + x.year + '</td><td>' + wan(x.budget) + '</td><td>' + pct(x.gdpShare) + '</td><td>' + r1(x.activeTroops) + '</td><td>' + r1(x.reserves) + '</td><td>' + x.equipmentIndex + '</td><td>' + x.defenseIndustry + '</td><td>' + x.borderSecurity + '</td><td>' + esc(x.conflict || "—") + '</td></tr>'; }).join("") + '</tbody></table></div></div>';
-    var wars = H.events.filter(function (e) { return e.type === "军事" || (e.tags && e.tags.indexOf("战争") >= 0); });
-    h += '<div class="hs-box"><h3>历史战争与边境冲突</h3>' + wars.map(function (e) { return '<div class="hs-row"><div class="hs-yr">' + e.y + '</div><div><span class="hs-tag b">' + esc(e.type) + '</span><b class="hs-link" onclick="HX.histsim.openEvent(\'' + e.id + '\')">' + esc(e.title) + '</b><div class="hs-sub">' + esc(e.result || "") + '</div></div></div>'; }).join("") + '</div>';
+    var facilities = H.events.filter(function (e) { return (e.tags || []).indexOf("设施保障") >= 0; });
+    h += '<div class="hs-box"><h3>设施保障与应急服务记录</h3>' + facilities.map(function (e) { return '<div class="hs-row"><div class="hs-yr">' + e.y + '</div><div><span class="hs-tag b">' + esc(e.type) + '</span><b class="hs-link" onclick="HX.histsim.openEvent(\'' + e.id + '\')">' + esc(e.title) + '</b><div class="hs-sub">' + esc(e.result || "") + '</div></div></div>'; }).join("") + '</div>';
     return h;
   }
 

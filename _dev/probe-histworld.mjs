@@ -1,10 +1,11 @@
 // 历史世界重建专项（1940—1999 六十年模拟 / 2000 开局继承 / 历史档案中心 / 2000 后继续写账）
 // 运行：HX_BASE=http://127.0.0.1:8780/index.html node _dev/cdp.mjs _dev/probe-histworld.mjs
 const BASE = process.env.HX_BASE || "http://127.0.0.1:8780/index.html";
-let fails = 0;
+let fails = 0, pass = 0;
 function ok(name, cond, info) {
-  if (!cond) fails++;
-  console.log((cond ? "OK   " : "FAIL ") + name + (info !== undefined ? " · " + JSON.stringify(info) : ""));
+  if (cond) { pass++; return; }
+  fails++;
+  console.log("FAIL " + name + (info !== undefined ? " · " + JSON.stringify(info).slice(0, 170) : ""));
 }
 export default async function (page) {
   await page.goto(BASE); await page.eval("localStorage.clear()"); await page.goto(BASE);
@@ -94,11 +95,13 @@ export default async function (page) {
     var impact=H.events.filter(function(e){return e.impact&&Object.keys(e.impact).length;}).length;
     function g(y){ var r=H.years.filter(function(x){return x.year===y;})[0]; return r?{gdp:r.gdp,ratio:r.fiscal.debtRatio,ev:r.events.length}:null; }
     return {n:H.events.length,types:types,bad:bad.length,impact:impact,
-      y1958:g(1958),y1960:g(1960),y1978:g(1978),y1988:g(1988),y1999:g(1999),
+      y1962:g(1962),y1963:g(1963),y1999:g(1999), inf84:H.years[44].inflation, inf85:H.years[45].inflation,
       inst:H.institutions.length,facLedger:H.facLedger.length,legacy:H.legacyEnterprises.length};
   })()`);
   ok("H13 历史事件库覆盖多类型且均有前因/过程/结果/长期后果/影响参数", ev.n >= 80 && Object.keys(ev.types).length >= 8 && ev.bad === 0 && ev.impact >= 40 && ev.legacy > 20, { n: ev.n, types: ev.types, bad: ev.bad, impact: ev.impact, legacy: ev.legacy });
-  ok("H14 事件冲击改变历史轨迹（1958—1960 波动、1978 后增长、1988 通胀冲击）", ev.y1958 && ev.y1960 && ev.y1958.gdp > ev.y1960.gdp && ev.y1988 && ev.y1999.gdp > ev.y1988.gdp && ev.inst >= 8 && ev.facLedger >= 8, { y58: ev.y1958, y60: ev.y1960, y78: ev.y1978, y88: ev.y1988, y99: ev.y1999 });
+  ok("H14 松川春霜冲击产出，冷柜缺件推升物价，长期增长与制度沿革留档",
+    ev.y1962.gdp > ev.y1963.gdp && ev.inf85 > ev.inf84 && ev.y1999.gdp > ev.y1962.gdp && ev.inst >= 8 && ev.facLedger >= 8,
+    { y62: ev.y1962, y63: ev.y1963, inf84: ev.inf84, inf85: ev.inf85, y99: ev.y1999 });
 
   /* 5. UI：路由、导航、全部页签、数字追溯、筛选、弹层、截图 */
   const ui = await page.eval(`(function(){
@@ -106,7 +109,7 @@ export default async function (page) {
     return {screen:G.screen, has:!!document.querySelector('.hs-wrap'), tabs:document.querySelectorAll('.hs-tab').length, svgs:document.querySelectorAll('.hs-svg').length, cards:document.querySelectorAll('.hs-card').length, text:document.querySelector('.hs-wrap').innerText.slice(0,200)};
   })()`);
   ok("U1 历史档案路由可打开，总览含图表/卡片/全部页签", ui.screen === 'history' && ui.has && ui.tabs >= 11 && ui.svgs >= 3 && ui.cards >= 10, { tabs: ui.tabs, svgs: ui.svgs, cards: ui.cards });
-  await page.shot("_dev/shot-history-overview.png");
+  if (process.env.HX_HISTWORLD_SCREENSHOTS === "1") await page.shot("_dev/shot-history-overview.png");
   const tabs = ["year", "chronicle", "finance", "factions", "people", "enterprises", "regions", "military", "banking", "search"];
   let tabOk = 0, tabDetails = {};
   for (const t of tabs) {
@@ -147,11 +150,11 @@ export default async function (page) {
   ok("U5 档案检索能按派系/事件/人物/企业联想", /检索结果/.test(drill.search) && /发展派/.test(drill.search) && /事件/.test(drill.search), drill.search.slice(0,120));
 
   await page.eval("(function(){HX.histsim.setTab('year');HX.histsim.setYear(1960);return true;})()");
-  await page.shot("_dev/shot-history-year1960.png");
+  if (process.env.HX_HISTWORLD_SCREENSHOTS === "1") await page.shot("_dev/shot-history-year1960.png");
   await page.eval("(function(){HX.histsim.setTab('factions');return true;})()");
-  await page.shot("_dev/shot-history-factions.png");
+  if (process.env.HX_HISTWORLD_SCREENSHOTS === "1") await page.shot("_dev/shot-history-factions.png");
   await page.eval("(function(){HX.histsim.setTab('enterprises');return true;})()");
-  await page.shot("_dev/shot-history-enterprises.png");
+  if (process.env.HX_HISTWORLD_SCREENSHOTS === "1") await page.shot("_dev/shot-history-enterprises.png");
 
   /* 6. 存读档：刷新后 histsim 历史与 2000 继承仍在，不重复注入历史 NPC */
   const before = await page.eval(`(function(){var H=G.histsim;return {seed:G.seed, y99:JSON.stringify(H.years[59].fiscal), npcN:G.world.npcs.length, histN:(G.world.npcs||[]).filter(function(n){return n.hist;}).length, evN:H.events.length, histSeeded:!!G.stock.histSeeded};})()`);
@@ -180,6 +183,6 @@ export default async function (page) {
 
   const errs = page.errors.filter(function(e) { return !/favicon|ERR_FILE_NOT_FOUND|Failed to load resource/.test(e); });
   ok("E1 全程无未捕获脚本错误", errs.length === 0, errs.slice(0, 5));
-  console.log(fails === 0 ? "\nALL PASS" : "\nFAILS " + fails);
+  console.log("SUMMARY probe-histworld " + pass + "/" + (pass + fails));
   if (fails > 0) process.exitCode = 1;
 }
