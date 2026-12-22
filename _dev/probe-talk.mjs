@@ -89,12 +89,12 @@ export default async function (page) {
   })()`);
   ok("关系与记忆随存档落下（存档里有 rel 账）", g.hasRel === true, g);
 
-  /* H. 话题价与界面提示一致：五档 2/2/3/3/5/6/8，提示写 2–8 */
+  /* H. 话题价与界面提示一致：两档 2/2/2/2/3/3/3，提示写 2–3 */
   const h = await page.eval(`(function(){
     try{
       var n=(G.talk&&findNpc(G.talk.id))||G.world.npcs[0];
       var id=n.id,rel=getRel(id);rel.known=99;rel.like=99;rel.trust=99;
-      var want={chat:2,life:2,work:3,future:3,times:5,coop:6,probe:8};
+      var want={chat:2,life:2,work:2,future:2,times:3,coop:3,probe:3};
       var got={},res={},hint='',allOk=true;
       Object.keys(want).forEach(function(k){
         G.screen='visit';G.energy=90;
@@ -107,10 +107,10 @@ export default async function (page) {
         try{HX.talk.end();}catch(e){}
       });
       var match=Object.keys(want).every(function(k){return got[k]===want[k];});
-      return {allOk:allOk,got:got,res:res,match:match,hint8:/2–8/.test(hint)};
+      return {allOk:allOk,got:got,res:res,match:match,hint8:/2–3/.test(hint)};
     }catch(e){return {err:e.message};}
   })()`);
-  ok("话题价与界面提示一致：闲话/近况 2、工作/往后 3、时局 5、合作 6、口风 8，提示写 2–8",
+  ok("话题价与界面提示一致：闲聊两档 2、试探三题 3，提示写 2–3",
     !!h && !h.err && h.allOk && h.match && h.hint8, h);
 
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
