@@ -49304,7 +49304,7 @@ function tbFinHtml(){
 function hxNotiList(){
   var items=[];
   if(typeof meetingDue==="function"&&meetingDue())items.push({t:"有会议该上了",go:"openMeetingPicker()"});
-  if(G&&G.pendingBudget)items.push({t:"年度预算待编制",go:"openBudget()"});
+  /* 预算待编只由顶栏财政 chip 报一次，不再重复计入通知 */
   var adm=(window.HX&&HX.admin&&G&&!G.ended)?HX.admin.ensure(G):null;
   if(adm){
     var n=adm.issues.filter(function(x){return x&&x.stage!=="closed";}).length;

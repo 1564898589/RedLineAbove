@@ -49,6 +49,15 @@ export default async function (page) {
   chk("NAV 财政预算不再重复挂待编徽标，状态仍在顶栏", desk.navBudgetBadge === 0 && desk.topFin, { badge: desk.navBudgetBadge, topFin: desk.topFin });
   chk("NAV 桌面左栏五组标签可见且分组与菜单一致", desk.ghVisible === 5 && desk.ghs.join('|') === '会务与日常|治理与调度|人与格局|世界与史料|案头与制度' && desk.navN >= 19, { vis: desk.ghVisible, groups: desk.ghs, navN: desk.navN });
 
+  const dedup = await page.eval(`(function(){
+    G.pendingBudget=true;
+    var list=(typeof hxNotiList==="function")?hxNotiList():[];
+    var hasBudget=list.some(function(x){return /预算/.test(x.t||"");});
+    var fin=tbFinHtml(),noti=tbNotiHtml();
+    return {hasBudget:hasBudget,finWarn:fin.indexOf("待编制")>=0&&fin.indexOf("warn")>=0,notiNoBudget:noti.indexOf("待编制")<0};
+  })()`);
+  chk("NOTI 预算待编只在顶栏财政 chip 报一次，不再重复计入通知", dedup.hasBudget === false && dedup.finWarn && dedup.notiNoBudget, dedup);
+
   const path = await page.eval(`(function(){
     function nb(label){var bs=[].slice.call(document.querySelectorAll('.navbar .nb'));for(var i=0;i<bs.length;i++)if((bs[i].textContent||'').indexOf(label)>=0)return bs[i];return null;}
     function back(pat){var bs=[].slice.call(document.querySelectorAll('.screen-top .icon-btn'));for(var i=0;i<bs.length;i++){var oc=bs[i].getAttribute('onclick')||'';if(oc.indexOf(pat)>=0){bs[i].click();return true;}}return false;}
