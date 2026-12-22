@@ -34226,6 +34226,8 @@ function advanceMonth(){
   G.month++;
   /* 请示批复（0.47.0）：上个月递上去的请示，这个月上级给回话 */
   if(typeof askMonthResolve==="function"){try{askMonthResolve();}catch(eAK){}}
+  /* 按程序递话的批复：转话的开口子，退回的写缘由（HX.reach，V16 §2.1） */
+  if(window.HX&&HX.reach&&HX.reach.monthTick){try{HX.reach.monthTick(G);}catch(eRC){}}
   /* 往来函（0.48.0）：上个月发出去的商洽函，这个月对方机关复函 */
   if(typeof letterMonthResolve==="function"){try{letterMonthResolve();}catch(eLT){}}
   /* 跨年那一月拿不到下面 livingTickMonth 的末段（直接 return），资金月结在这里补一次，
@@ -42785,7 +42787,7 @@ function startScheme(key,tid,other){
   if(key==="sow"&&!other){enqueueTip("先选一环","离间是拆他和某个人的关系，得先挑一条线。",false);return;}
   if(def.req&&!def.req(n,rel)){enqueueTip("无从下手",def.reqTxt+"。眼下这条路走不通。",false);return;}
   /* 够不着的人，谋划不成立 —— 见 _p10b 的 reachOf */
-  if(typeof reachOf==="function"&&reachOf(n)>=2){
+  if(typeof reachOf==="function"&&reachOf(n)>=2&&!(window.HX&&HX.reach&&HX.reach.canTouch(n))){
     enqueueTip("够不着",reachWhy(n),false);return;
   }
   if(G.energy<6){toast("眼下精力不够，这一局谋划先不开");return;}
@@ -42863,7 +42865,7 @@ function schemeTargets(){
 function openSchemePick(){if(!G||G.screen)return;G.screen="schemepick";save();render();}
 function pickSchemeTarget(id){
   var n=findNpc(id);if(!n)return;
-  if(reachOf(n)>=2){toast(reachWhy(n));return;}
+  if(reachOf(n)>=2&&!(window.HX&&HX.reach&&HX.reach.canTouch(n))){toast(reachWhy(n));return;}
   closeScreen();openPerson(id);
 }
 function addClue(kind,tid,tname){
@@ -43576,7 +43578,7 @@ function interact(id,key){
   var needMsg=act.need?act.need(n,rel):null;
   if(needMsg){toast(needMsg);return;}
   /* 够不着的人不能互动 —— 与谋划同一道闸（见 _p10b 的 reachOf） */
-  if(typeof reachOf==="function"&&reachOf(n)>=2){toast("以你现在的位子，够不着他");return;}
+  if(typeof reachOf==="function"&&reachOf(n)>=2&&!(window.HX&&HX.reach&&HX.reach.canTouch(n))){toast("以你现在的位子，够不着他");return;}
   var r=new RNG(G.seed+G.year*131+G.month*17+G.sched.cur*29+key.length+id.length);
   var rate=interactRate(act,n,rel);
   /* 这一件事最后成不成，走 D20：界面显示与判果同用这一份（world/d20.js）。
@@ -45081,7 +45083,12 @@ function reachWhy(n){
     +"，中间隔着 "+gap+" 个层级 —— 没有一条走得通的路子，递不上话，更别提动手。邸报上读得到他的名字，先把位子往上走。";
 }
 /* 需引荐时，一切针对他的操作成功率打折 */
-function reachMul(n){return reachOf(n)===1?0.6:1;}
+function reachMul(n){
+  if(reachOf(n)===1)return 0.6;
+  /* 隔着层级、靠按程序递话开的窗口：正式场合照面，比熟人引荐再低一档 */
+  if(typeof HX!=="undefined"&&HX.reach&&HX.reach.passOk&&HX.reach.passOk(n))return 0.75;
+  return 1;
+}
 /* 对某个人的某个互动，实际掷骰用的成功率。
    ★ 界面显示与实际掷骰必须走**同一个函数** ——
      否则菜单上写"成功率 64%"，掷骰却按 64%×0.6=38% 算，玩家会觉得被骗。 */
@@ -50679,8 +50686,11 @@ function personMenuHtml(){
      一个乡镇干部不可能去"离间"一位省长。 */
   var reach=reachOf(n),reachNote="";
   if(reach>=2){
+    /* 逐级/组织安排/只读这三档：由 HX.reach 给一条正经路（递话、等批复、口子）
+       —— 挡死的原话放到没有口子的时候再说，免得"写着没路子、又给着按钮" */
+    var rcBlk=(window.HX&&HX.reach&&HX.reach.block)?HX.reach.block(n):"";
     blocks='<div class="pgrp"><div class="pgrp-t">接触</div>'
-      +'<div class="stat-help">'+esc(reachWhy(n))+'</div></div>';
+      +(rcBlk?rcBlk:('<div class="stat-help">'+esc(reachWhy(n))+'</div>'))+'</div>';
   }else if(reach===1){
     reachNote='<div class="pgrp"><div class="pgrp-t">够得着吗</div>'
       +'<div class="stat-help">'+esc(reachWhy(n))+'</div></div>';
@@ -121219,6 +121229,10 @@ function meetOrdersCardHtml(){
     if (!n) return { ok: false, err: "没有这个人" };
     if (n.alive === false) return { ok: false, err: "这个人已经不在了" };
     if (!sameCity(G, n)) return { ok: false, err: "他不在这个市，先出行过去再说" };
+    /* 隔着两三层的人，递话也递不到他本人 —— 与互动同一道闸（HX.reach，V16 §2.1） */
+    if (root.reachOf && root.reachOf(n) >= 2 && !(HX.reach && HX.reach.canTouch(n))) {
+      return { ok: false, err: root.reachWhy ? root.reachWhy(n) : "以你现在的位子，够不着他" };
+    }
     var S = ensure(G);
     if (apptOf(G, id)) return { ok: false, err: "已经约过了，按时过去就行" };
     if (fin(G.energy, 0) < 2) return { ok: false, err: "精力不够，话都懒得说" };
@@ -121303,6 +121317,10 @@ function meetOrdersCardHtml(){
     if (n.alive === false) return { ok: false, err: "这个人已经不在了" };
     var w = whereOf(n);
     if (!sameCity(G, n)) return { ok: false, err: "他在" + ((w.n || "") + " " + w.city).trim() + "，不在你眼前" };
+    /* 走到门口也进不去：隔着两三层且手上没有口子（HX.reach，V16 §2.1） */
+    if (root.reachOf && root.reachOf(n) >= 2 && !(HX.reach && HX.reach.canTouch(n))) {
+      return { ok: false, err: root.reachWhy ? root.reachWhy(n) : "以你现在的位子，够不着他" };
+    }
     if (fin(G.energy, 0) < 5) return { ok: false, err: "精力不够，连门都走不到" };
     var appt = apptOf(G, id);
     var dr = doorOf(n);
@@ -121473,6 +121491,192 @@ function meetOrdersCardHtml(){
     V: V, ensure: ensure, whereOf: whereOf, sameCity: sameCity, apptOf: apptOf,
     book: book, meet: meet, roster: roster, screenHtml: screenHtml, navHint: navHint,
     go: go, actBook: actBook, actMeet: actMeet, errands: errandsOf, deliverHere: deliverHere
+  };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+</script>
+<script data-build="world/reach.js">
+/* ============================================================
+   HX.reach —— 按程序递话（V16 §2.1 六档接触流程的后半段）
+   ------------------------------------------------------------
+   · 接触档位在 reachTier 里已经分好了：当面 / 同线汇报 / 托人引荐 /
+     逐级 / 组织安排 / 只读。前三档当场就能动手；后三档不能
+     —— 但也不能只剩一句"够不着"。隔着两三层的人，现实里也有
+     正经路子：写材料按分管这条线一级一级递上去，等上面转话；
+     位子更高的，只能在会议、调研、接待这类正式场合照面。
+   · 这一块管的就是这条路：递材料（费精力 3）→ 压一两个月 →
+     批复下来，或转话、或退回。转话就是给一个口子：几个月的
+     窗口期里，他的互动、谋划、登门都放行；窗口一过，又关上。
+   · 闸口统一走 canTouch —— 互动、谋划、登门都用这一道，
+     免得"人物卡上写着能见、点下去又说够不着"。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var V = 1;
+  var MAX_OPEN = 2;   /* 同时最多两份材料在走程序 */
+  var KEEP = 10;      /* 批复过的旧材料留多少份备查 */
+
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function hash32(s) {
+    s = String(s == null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function ymOf(G) { return fin(G && G.year, 1) * 12 + fin(G && G.month, 1); }
+  function absY(G) { try { if (typeof root.absYear === "function") return root.absYear(); } catch (e) { } return fin(G && G.year, 1); }
+  function tierOf(n) { try { return root.reachTier(n); } catch (e) { return 5; } }
+  function reachNow(n) { try { return root.reachOf(n); } catch (e) { return 2; } }
+
+  function ensure(G) {
+    if (!G) return null;
+    var S = G.reach;
+    if (!S || typeof S !== "object" || Array.isArray(S)) S = G.reach = { v: V, seq: 0, docs: [], pass: {} };
+    if (typeof S.v !== "number") S.v = V;
+    if (typeof S.seq !== "number") S.seq = 0;
+    if (!Array.isArray(S.docs)) S.docs = [];
+    if (!S.pass || typeof S.pass !== "object" || Array.isArray(S.pass)) S.pass = {};
+    if (S.docs.length > KEEP) S.docs = S.docs.slice(S.docs.length - KEEP);
+    return S;
+  }
+
+  /* 口子还开着没有：过了期限就当没有，过期作废不另记一笔 */
+  function passOf(G, n) {
+    var S = ensure(G);
+    if (!S || !n) return null;
+    var p = S.pass[n.id];
+    if (!p) return null;
+    if (ymOf(G) > fin(p.until, 0)) return null;
+    return p;
+  }
+  function passOk(n) { return !!passOf(root.G, n); }
+  /* 统一闸口：原档够得着，或者手上正开着口子 */
+  function canTouch(n) { return reachNow(n) < 2 || passOk(n); }
+  function docFor(G, id) {
+    var S = ensure(G);
+    return S.docs.filter(function (d) { return d.tgt === id && d.status === "wait"; })[0] || null;
+  }
+
+  var REFUSE = [
+    "材料收到，交办处室研究 —— 眼下不是时候。",
+    "上面回了一句：这类事不归这条线管，换个口子再走。",
+    "批复下来了：先把自己本职上的事理顺，他的事往后放一放。",
+    "材料看过了，没表态 —— 这种没表态，就是暂时不见。"
+  ];
+
+  function file(G, id) {
+    if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
+    var n = root.findNpc ? root.findNpc(id) : null;
+    if (!n) return { ok: false, err: "没有这个人" };
+    if (n.alive === false) return { ok: false, err: "这个人已经不在了" };
+    var tier = tierOf(n);
+    if (tier < 3) return { ok: false, err: "他够得着，用不着绕这一道" };
+    if (tier >= 5) return { ok: false, err: "隔着太多层，材料都不知该往哪儿递" };
+    if (passOf(G, n)) return { ok: false, err: "上回那个口子还开着，先去找一次" };
+    if (docFor(G, id)) return { ok: false, err: "材料已经递上去了，等回话" };
+    var S = ensure(G), openNow = S.docs.filter(function (d) { return d.status === "wait"; }).length;
+    if (openNow >= MAX_OPEN) return { ok: false, err: "手头已经有两份材料在走程序" };
+    if (fin(G.energy, 0) < 3) return { ok: false, err: "精力不够，静不下心写这份材料" };
+    G.energy = clamp(fin(G.energy, 0) - 3, 0, 100);
+    var ym = ymOf(G);
+    S.seq += 1;
+    var doc = {
+      id: "rc" + S.seq, tgt: id, name: n.name,
+      kind: tier >= 4 ? "meet" : "line",
+      ym: ym, y: absY(G), m: fin(G.month, 1),
+      /* 压多久回话：一两三个月，按人按月固定（同一个人同一个月递，日子一样） */
+      due: ym + 1 + (hash32("RD|" + id + "|" + ym) % 3),
+      status: "wait"
+    };
+    S.docs.push(doc);
+    try {
+      if (typeof root.pushLog === "function") {
+        root.pushLog((doc.kind === "meet"
+          ? "你挂了个由头，把材料报上去，请上面安排一次照面"
+          : "你按着分管这条线，把材料一级一级递上去")
+          + " —— " + n.name + "的事，等上面回话。", "");
+      }
+    } catch (e) { }
+    return { ok: true, doc: doc };
+  }
+
+  /* 月末：到期的材料给个回话 —— 转话的开口子，退回的写明缘由 */
+  function monthTick(G) {
+    G = G || root.G;
+    if (!G) return 0;
+    var S = ensure(G), ym = ymOf(G), done = 0;
+    S.docs.forEach(function (d) {
+      if (d.status !== "wait" || fin(d.due, 0) > ym) return;
+      var roll = hash32("RR|" + d.id + "|" + ym) % 100;
+      /* 组织安排比逐级递话更难求；两头都不许必成或必败 */
+      var lim = d.kind === "meet" ? 46 : 60;
+      if (roll < lim) {
+        d.status = "ok";
+        done++;
+        var span = d.kind === "meet" ? 2 : 3;
+        S.pass[d.tgt] = { until: ym + span, ym: ym, ay: absY(G), am: fin(G.month, 1), span: span, kind: d.kind };
+        try {
+          if (typeof root.pushLog === "function") {
+            root.pushLog(d.kind === "meet"
+              ? "上面把" + d.name + "的日程里给你挤了个口子：这两三个月内，找个正经由头见一面。"
+              : "上面把你的材料转到了" + d.name + "那边，回话说这几个月可以按程序去找一次。", "up");
+          }
+        } catch (e) { }
+      } else {
+        d.status = "no";
+        d.reply = REFUSE[hash32("RF|" + d.id) % REFUSE.length];
+        try {
+          if (typeof root.pushLog === "function") root.pushLog("递上去的材料退回来了：" + d.reply, "warn");
+        } catch (e) { }
+      }
+    });
+    return done;
+  }
+
+  /* 人物卡「接触」一栏：有话直说 —— 没有路子时给一条正经路，路在走时给个准信 */
+  function block(n) {
+    var G = root.G;
+    if (!G || !n) return "";
+    var tier = tierOf(n);
+    if (tier < 3) return "";
+    var p = passOf(G, n);
+    if (p) {
+      var u = fin(p.until, 0), uy = Math.floor((u - 1) / 12), um = ((u - 1) % 12) + 1;
+      return '<div class="stat-help">上面给了个口子：到' + uy + "年" + um
+        + "月前，可以按程序去找他一次 —— 过期作废，别拖。</div>";
+    }
+    if (tier >= 5) {
+      return '<div class="stat-help">你们之间没有一条递得上话的路子。他的名字、他的事，'
+        + "邸报和公开材料上读得到；要见到人，先把自己的位子往上挪。</div>";
+    }
+    var d = docFor(G, n.id);
+    if (d) {
+      return '<div class="stat-help">材料' + fin(d.y, 0) + "年" + fin(d.m, 1)
+        + "月递上去的，等上面回话 —— 按惯例，两三个月见分晓。</div>";
+    }
+    return '<button class="btn ghost block" onclick="fileReach(\'' + n.id + '\')">'
+      + (tier >= 4 ? "请上面安排一次照面" : "按程序递话") + ' · 费精力 3</button>'
+      + '<div class="stat-help">' + (tier >= 4
+        ? "直接见没有路子；挂个正经理由报上去，请上面安排会议、调研这类正式场合。"
+        : "没有现成的路子；按着分管这条线，把材料一级一级递上去，等上面转话。") + "</div>";
+  }
+
+  function fileReach(id) {
+    var G = root.G, n = root.findNpc ? root.findNpc(id) : null;
+    var r = file(G, id);
+    if (!r.ok) { if (typeof root.toast === "function") root.toast(r.err); return r; }
+    try { root.save(); root.render(); } catch (e) { }
+    if (typeof root.toast === "function") root.toast(tierOf(n) >= 4 ? "材料报上去了，等上面安排" : "材料递上去了，等回话");
+    return r;
+  }
+  root.fileReach = fileReach;
+
+  HX.reach = {
+    V: V, ensure: ensure, tierOf: tierOf, passOf: passOf, passOk: passOk,
+    canTouch: canTouch, docFor: docFor, file: file, monthTick: monthTick,
+    block: block, fileReach: fileReach
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 </script>

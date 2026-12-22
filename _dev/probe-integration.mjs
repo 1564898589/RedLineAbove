@@ -67,7 +67,7 @@ export default async function (page) {
   const chain = await page.eval(`(function(){
     try{
       var S=HX.items.ensure(G);
-      var L=HX.visit.roster(G).filter(function(x){return x.same;});
+      var L=HX.visit.roster(G).filter(function(x){return x.same&&!(typeof reachOf==='function'&&reachOf(x.n)>=2);});
       if(!L.length)return {err:'没有同城的人'};
       L.slice(0,6).forEach(function(t){var rel=getRel(t.id);rel.known=88;rel.like=50;rel.favor=3;});
       var g=HX.items.GOODS.filter(function(x){return x.sku==='hz-qc';})[0]||HX.items.GOODS[0];
