@@ -115142,18 +115142,36 @@ var HX_GD = (function () {
     if (!(mo > 0)) return 0;
     return i > 0 ? r2(amt * i / (1 - Math.pow(1 + i, -mo))) : r2(amt / mo);
   }
-  function loanCap(G, kind) {
+  function collateralCap(G) {
+    var hv = 0, used = 0;
+    try {
+      if (!(root.HX && root.HX.estate && root.HX.estate.ensure && root.HX.estate.houseValue)) return 0;
+      var S = root.HX.estate.ensure(G), W = ensure(G);
+      (S.houses || []).forEach(function (h) { hv += root.HX.estate.houseValue(G, h) || 0; });
+      W.loans.forEach(function (L) { if (L.status === "active" && L.kind === "mortgage") used += L.remain; });
+    } catch (e) { return 0; }
+    var free = r2(hv * 0.6 - used);
+    return free > 0 ? free : 0;
+  }
+  function loanCap(G, kind, o) {
     var sal = salaryOf(G);
-    if (kind === "mortgage") return 3000000;
+    if (kind === "mortgage") {
+      if (o && fin(o.houseCost, 0) > 0) return r2(o.houseCost - r2(o.houseCost * 0.3));
+      return collateralCap(G);
+    }
     if (kind === "car") return Math.min(600000, Math.max(100000, sal * 60));
     return Math.min(400000, Math.max(20000, sal * 36));
   }
-  function applyLoan(G, kind, amt, term) {
+  function applyLoan(G, kind, amt, term, o) {
     var W = ensure(G), k = LOAN_KINDS[kind];
     amt = r2(amt); term = Math.round(+term);
     if (!k) return { ok: false, err: "没有这种贷款" };
     if (!(amt >= 5000)) return { ok: false, err: "贷款金额太小" };
-    if (amt > loanCap(G, kind)) return { ok: false, err: "超过可贷额度（" + fmtMoney(loanCap(G, kind)) + "）" };
+    var cap = loanCap(G, kind, o);
+    if (amt > cap) {
+      if (kind === "mortgage" && !(o && fin(o.houseCost, 0) > 0)) return { ok: false, err: cap > 0 ? "超过房产抵押可贷额度（" + fmtMoney(cap) + "）" : "名下房产没有可抵押的余值（估值六成减去未还按揭）" };
+      return { ok: false, err: "超过可贷额度（" + fmtMoney(cap) + "）" };
+    }
     if (!(term >= k.minMo && term <= k.maxMo)) return { ok: false, err: "期限要在 " + k.minMo + "–" + k.maxMo + " 个月之间" };
     if (W.credit.score < 600) return { ok: false, err: "征信评分不足（" + Math.round(W.credit.score) + "），暂时批不下来" };
     var rate = loanRate(G, kind);
@@ -115516,7 +115534,7 @@ var HX_GD = (function () {
       + '<input id="bkLoanAmt" type="number" min="5000" step="10000" placeholder="金额">'
       + '<select id="bkLoanTerm">' + terms + "</select>"
       + '<button class="btn seal sm" onclick="HX.bank.actApplyLoan()">申请</button></div>'
-      + '<div class="bk-empty">可贷额度：消费贷上限 ' + fmtMoney(loanCap(G, "consumer")) + "，汽车贷 " + fmtMoney(loanCap(G, "car")) + "，住房按揭 " + fmtMoney(3000000) + "。正常还款数月征信加分，逾期一次扣分并记风闻。</div></div>"
+      + '<div class="bk-empty">可贷额度：消费贷上限 ' + fmtMoney(loanCap(G, "consumer")) + "，汽车贷 " + fmtMoney(loanCap(G, "car")) + "，房产抵押 " + fmtMoney(collateralCap(G)) + "（名下房产估值六成减去未还按揭；购房按揭另按成交价七成批）。正常还款数月征信加分，逾期一次扣分并记风闻。</div></div>"
       + '<div class="bk-card"><div class="bk-h">名下贷款 <span class="s">' + W.loans.length + " 笔</span></div>" + rows + "</div>";
   }
   function tabFlow(G, W) {
@@ -115568,7 +115586,7 @@ var HX_GD = (function () {
     salaryOf: salaryOf, paySalary: paySalary,
     openDeposit: openDeposit, withdrawDeposit: withdrawDeposit,
     buyPlan: buyPlan, buyFund: buyFund, sellFund: sellFund, buyBond: buyBond,
-    applyLoan: applyLoan, prepayLoan: prepayLoan, payArrears: payArrears, loanRate: loanRate, quote: quote, loanCap: loanCap,
+    applyLoan: applyLoan, prepayLoan: prepayLoan, payArrears: payArrears, loanRate: loanRate, quote: quote, loanCap: loanCap, collateralCap: collateralCap,
     netWorth: netWorth, navOf: navOf, stepMarket: stepMarket,
     TERM_RATES: TERM_RATES, PLANS: PLANS, FUNDS: FUNDS, BONDS: BONDS, LOAN_KINDS: LOAN_KINDS, SALARY: SALARY,
     _state: function () { return ensure(root.G); }
@@ -116616,7 +116634,7 @@ var HX_GD = (function () {
       var down = r2(cost * 0.3);
       if (avail(G) + 0.5 < down) return { ok: false, err: "首付三成要 " + yuan(down) + "，活期加现金不够" };
       var W = HX.wealth.ensure(G);
-      var ln = HX.wealth.applyLoan(G, "mortgage", r2(cost - down), 240);
+      var ln = HX.wealth.applyLoan(G, "mortgage", r2(cost - down), 240, { houseCost: cost });
       if (!ln.ok) return { ok: false, err: "按揭没批下来：" + ln.err };
       var L = W.loans[W.loans.length - 1];
       mortId = L ? L.id : "";
@@ -116802,7 +116820,16 @@ var HX_GD = (function () {
     var d = +readSel("esDist"), a = +readSel("esArea"), de = +readSel("esDeco"), pay = readSel("esPay");
     var unit = unitAt(G, d), base = a * unit, decoCost = a * DECO[clampInt(de, 0, 2)].mul, total = r2(base + decoCost);
     var el = document.getElementById("esPreview");
-    if (el) el.innerHTML = "单价 <b>" + yuan(unit) + "/平米</b> · 总价 <b>" + money(total) + "</b>" + (pay === "mort" ? " · 首付三成 <b>" + money(total * 0.3) + "</b>，其余按二十年按揭" : " · 一次付清");
+    if (el) {
+      var mTxt = "";
+      if (pay === "mort") {
+        try {
+          var mr = HX.wealth.loanRate(G, "mortgage"), mm = HX.wealth.quote(mr, total - total * 0.3, 240);
+          mTxt = " · 月供约 <b>" + money(mm) + "</b>（年 " + (mr * 100).toFixed(2) + "%）";
+        } catch (eM) { mTxt = "，其余按二十年按揭"; }
+      }
+      el.innerHTML = "单价 <b>" + yuan(unit) + "/平米</b> · 总价 <b>" + money(total) + "</b>" + (pay === "mort" ? " · 首付三成 <b>" + money(total * 0.3) + "</b>" + mTxt : " · 一次付清");
+    }
     var rd = +readSel("esRDist"), ra = +readSel("esRArea");
     var re = document.getElementById("esRPreview");
     if (re) { var rent = rentOf(G, rd, ra); re.innerHTML = "月租 <b>" + yuan(rent) + "</b> · 押一付一，先付 <b>" + yuan(rent * 2) + "</b>"; }

@@ -179,6 +179,32 @@ export default async function (page) {
   ok("旧档没有这一账时当场开账，存读档是纯 JSON 且房车都在",
     g.fresh.base && g.fresh.idx && g.fresh.houses === 0 && g.save && g.pure && ["houses","cars","idx","base","lastAbs"].every(k => g.keys.indexOf(k) >= 0) && g.houses >= 1, g);
 
+  /* G2. 房价→抵押：名下房产可作抵押物，额度＝估值六成减未还按揭；购房按揭按成交价七成另批 */
+  const g2 = await page.eval(`(function(){
+    try{
+      var W=HX.wealth.ensure(G),S=HX.estate.ensure(G);
+      var hv=0;S.houses.forEach(function(h){hv+=HX.estate.houseValue(G,h);});
+      var used=0;W.loans.forEach(function(L){if(L.status==="active"&&L.kind==="mortgage")used+=L.remain;});
+      var exp=Math.max(0,Math.round((hv*0.6-used)*100)/100);
+      var cap=HX.wealth.collateralCap(G);
+      var over=HX.wealth.applyLoan(G,"mortgage",cap+10000,240);
+      var pcap=HX.wealth.loanCap(G,"mortgage",{houseCost:100000});
+      var pl=HX.wealth.applyLoan(G,"mortgage",pcap,360,{houseCost:100000});
+      var after=HX.wealth.collateralCap(G);
+      var expAfter=Math.max(0,Math.round((exp-(pl.ok?pcap:0))*100)/100);
+      openScreen("bank");
+      HX.bank.setTab("loan");
+      var bt=document.body.textContent||"";
+      var bankTxt=bt.indexOf("房产抵押")>=0 && bt.indexOf("估值六成")>=0;
+      closeScreen();
+      return {hv:Math.round(hv*100)/100,used:used,exp:exp,cap:cap,over:over&&over.ok,overErr:over&&over.err,
+        pcap:pcap,pl:pl.ok,after:after,expAfter:expAfter,bankTxt:bankTxt};
+    }catch(e){return {err:e.message};}
+  })()`);
+  ok("房价→抵押：额度＝房产估值六成减未还按揭；超额被拒；购房按揭按成交价七成另批；银行页写明抵押额度",
+    !!g2 && !g2.err && g2.hv > 0 && Math.abs(g2.cap - g2.exp) < 0.02 && g2.over === false && /抵押|额度/.test(g2.overErr || "") &&
+    g2.pcap === 70000 && g2.pl && Math.abs(g2.after - g2.expAfter) < 1 && g2.bankTxt, g2);
+
   /* H. 界面：四个页签、表单与按钮齐、桌面与 390 无横向溢出 */
   const h = await page.eval(`(function(){
     openScreen('estate');
@@ -190,7 +216,10 @@ export default async function (page) {
     HX.estate.setTab('buy');
     var prev=document.getElementById("esPreview");
     HX.estate.calcPreview();
-    var hasPrev=!!(prev&&prev.textContent&&prev.textContent.indexOf("总价")>=0);
+    var pay=document.getElementById("esPay");
+    if(pay)pay.value="mort";
+    HX.estate.calcPreview();
+    var hasPrev=!!(prev&&prev.textContent&&prev.textContent.indexOf("总价")>=0&&prev.textContent.indexOf("月供约")>=0);
     HX.estate.setTab('rent');
     var rprev=document.getElementById("esRPreview");
     HX.estate.calcPreview();
