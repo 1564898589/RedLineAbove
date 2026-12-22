@@ -3128,6 +3128,23 @@ button:focus-visible, .pact:focus-visible{outline:1.5px dashed var(--navy); outl
 }
 .dz-acts .pact{border-radius:6px; box-shadow:none;}
 .dz-acts .pact.dis{opacity:.55;}
+/* 人物档案分层（0.92.38 P1-3）：身份·评价 / 履历 / 记忆 / 关系 / 接触，一次只看一层 */
+.dz-tabs{display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 12px; padding:6px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--paper-2); z-index:3;}
+.dz-tab{font-family:var(--serif); font-size:12.5px; letter-spacing:.06em; color:var(--ink-2); background:transparent; border:1px solid transparent; border-radius:20px; padding:4px 12px; cursor:pointer;}
+.dz-tab:hover{color:var(--navy); border-color:var(--line);}
+.dz-tab.on{background:var(--navy); color:var(--paper); border-color:var(--navy); font-weight:700;}
+.dz-tab em{font-style:normal; font-size:10.5px; opacity:.7; margin-left:4px; letter-spacing:0;}
+.dz-panel{display:none;}
+.dz-panel.on{display:block;}
+.dz-panel > .pgrp:last-child, .dz-panel > .dz-sec:last-child{margin-bottom:0;}
+.dz-slot:empty{display:none;}
+.bond-name.link{color:var(--navy); cursor:pointer; text-decoration:none; border-bottom:1px dotted rgba(31,58,95,.4);}
+.bond-name.link:hover{color:var(--seal); border-bottom-color:var(--seal);}
+.lt-chip em{font-style:normal; opacity:.6; margin-left:3px; font-size:10px;}
+@media (max-width:760px){
+  .dz-tabs{gap:4px; padding:5px 0;}
+  .dz-tab{font-size:12px; padding:3px 9px;}
+}
 
 /* ---------- 四、小屏折叠（≤760px：纵向单列，履历/关系/风险保持可见） ---------- */
 @media (max-width:760px){
@@ -43589,7 +43606,7 @@ function openPerson(id){
   /* 记下"哪一个月头一回见到他"：人物卡上那句初次见面的话只在那个月里显示。
      够不着、又没有过往来的人，点开只是翻邸报名录，不能算见了面。 */
   if(personMetOk(n0)&&typeof markFirstMet==="function"){try{markFirstMet(n0);}catch(e){}}
-  if(G.personView!==id)G.personDecade=null;
+  if(G.personView!==id){G.personDecade=null;try{window._dzTab="";}catch(e){}}
   G.personView=id;G.sowPick=null;save();render();
 }
 function closePerson(){G.personView=null;G.sowPick=null;if(G._personBack){G.screen=G._personBack;G._personBack=null;}save();render();}
@@ -47559,11 +47576,27 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.37";
-var GAME_BUILD="2026-12-22.41";
+var GAME_VERSION="0.92.38";
+var GAME_BUILD="2026-12-22.42";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.38",name:"档案分层",date:"2026-12-22",
+   lead:"本次更新把人物档案卡拆成五层页签，关系网里点名可翻档，人生时间线的年代牌带上条数。",
+   groups:[
+    {kind:"new",items:[
+      "人物档案卡拆成「身份·评价 / 履历 / 记忆 / 关系 / 接触」五层页签，一次只看一层；默认打开身份与评价，翻开联系人更短。",
+      "关系网里认清了的人名可以直接点开翻档，名单顶头写明共几位、已认清几位；未结识的仍遮成（未结识），深浅仍是问号。",
+      "人生时间线的年代牌带上各段条数；点年代筛选后重绘仍停在履历层。",
+      "干部档案屏「身边人关系」与「同层级干部名录」的人名可直接点开档案。"
+    ]},
+    {kind:"fix",items:[
+      "人物详档与一生履历按层归位，不再堆在接触按钮下面；记忆与关系变化留痕各归记忆、关系层。"
+    ]},
+    {kind:"tune",items:[
+      "关系网行尾按钮改叫「翻档」，与人名点击同一去向。"
+    ]}
+   ]},
   {v:"0.92.37",name:"案头清爽",date:"2026-12-22",
    lead:"本次更新把主屏行动卡提到最前面，案头卡片在宽屏分成两列，并统一了窄屏导航分组。",
    groups:[
@@ -50682,9 +50715,11 @@ function npcLifeTimelineHtml(n){
   var show=rows.filter(function(r){return cur===null||Math.floor(r.y/10)*10===cur;});
   var over=show.length>14;
   show=show.slice(0,14);
-  var chips='<button class="lt-chip'+(cur===null?" on":"")+'" onclick="personDecade(null)">全部</button>'
+  var cntAll=rows.length;
+  var chips='<button class="lt-chip'+(cur===null?" on":"")+'" data-dec="all" onclick="personDecade(null)">全部<em>'+cntAll+'</em></button>'
     +decs.map(function(d){
-      return '<button class="lt-chip'+(cur===d?" on":"")+'" onclick="personDecade('+d+')">'+d+'—'+(d+9)+'</button>';
+      var cn=rows.filter(function(r){return Math.floor(r.y/10)*10===d;}).length;
+      return '<button class="lt-chip'+(cur===d?" on":"")+'" data-dec="'+d+'" onclick="personDecade('+d+')">'+d+'—'+(d+9)+'<em>'+cn+'</em></button>';
     }).join("");
   var html=show.map(function(r){
     var t=esc(r.t||"");
@@ -50802,7 +50837,14 @@ function npcBondsHtml(n){
     return !!(b.nm&&(b.type==="kin"||b.type==="inlaw"));
   });
   if(!bonds.length)return "";
-  var rows=bonds.slice(0,9).map(function(b){
+  var visibleN=0;
+  bonds.forEach(function(b){
+    var oid=otherOf(b,n.id),isPc=(oid===PC_ID);
+    var o=isPc?null:findNpc(oid);
+    var hide=!isPc&&know<=0&&knownOf(oid)<8;
+    if(!hide)visibleN++;
+  });
+  var rows=bonds.map(function(b){
     var oid=otherOf(b,n.id),isPc=(oid===PC_ID);
     var o=isPc?null:findNpc(oid);
     var phantom=!isPc&&!o&&!!b.nm;
@@ -50817,15 +50859,18 @@ function npcBondsHtml(n){
     var nm=isPc?(G.pcName||"你"):(o?o.name:(phantom?b.nm:"?"));
     if(hide)nm="（未结识）";
     var role=isPc?"（你）":(o?npcTitleOf(o):(phantom?"家眷":""));
-    var btn=(isPc||phantom||hide)?"":'<button class="mini-btn" onclick="closePerson();openPerson(\''+oid+'\')">接触</button>';
+    var btn=(isPc||phantom||hide)?"":'<button class="mini-btn" onclick="closePerson();openPerson(\''+oid+'\')">翻档</button>';
     var wTxt=hide?"?":(Math.round((b.w||0.5)*100)+"%");
+    var nameHtml=(hide||isPc||phantom)
+      ? '<span class="bond-name">'+esc(nm)+'</span>'
+      : '<a class="bond-name link" title="翻开他的档案" onclick="closePerson();openPerson(\''+oid+'\')">'+esc(nm)+'</a>';
     return '<div class="bond-row"><span class="bond-type '+cls+'">'+label+'</span>'
-      +'<span class="bond-name">'+esc(nm)+'</span>'
+      +nameHtml
       +'<span class="bond-role">'+esc(role)+((!hide&&b.src)?(' · '+esc(b.src)):'')+'</span>'
       +'<span class="bond-w">'+wTxt+'</span>'
       +btn+'</div>';
   }).join("");
-  return '<div class="pgrp"><div class="pgrp-t">关系网 <span class="tagline">靠山 · 门生 · 盟友 · 对手</span></div>'
+  return '<div class="pgrp"><div class="pgrp-t">关系网 <span class="tagline">靠山 · 门生 · 盟友 · 对手 · 亲族 · 共 '+bonds.length+' 位，已认清 '+visibleN+' 位</span></div>'
     +'<div class="bond-list">'+rows+'</div></div>';
 }
 function schemeLaunchBlock(n){
@@ -52156,7 +52201,7 @@ function dossierScreenHtml(){
     var n=findNpc(p.wid);if(!n)return "";relN++;
     var rel=getRel(p.wid);
     return '<div class="net-row with-face">'+npcFaceHtml(n)
-      +'<div class="net-info"><div class="net-name">'+esc(n.name)+'</div>'
+      +'<div class="net-info"><div class="net-name"><a class="bond-name link" onclick="openPerson(\''+n.id+'\')">'+esc(n.name)+'</a></div>'
       +'<div class="net-role">'+esc(npcTitleOf(n))+' · '+n.age+'岁 · '+esc(n.trait)+'</div></div>'
       +miniRel(rel)+'<button class="mini-btn" onclick="openPerson(\''+n.id+'\')">接触</button></div>';
   }).join("");
@@ -52164,7 +52209,7 @@ function dossierScreenHtml(){
   var tier=role.tier;
   var world=G.world.npcs.filter(function(x){return x.alive&&x.tier===tier&&!x.close&&x.status==="active";}).slice(0,24);
   var worldRows=world.map(function(n){
-    return '<div class="net-row with-face">'+npcFaceHtml(n)+'<div class="net-info"><div class="net-name">'+esc(n.name)+'</div>'
+    return '<div class="net-row with-face">'+npcFaceHtml(n)+'<div class="net-info"><div class="net-name"><a class="bond-name link" onclick="openPerson(\''+n.id+'\')">'+esc(n.name)+'</a></div>'
       +'<div class="net-role">'+esc(npcTitleOf(n))+' · '+n.age+'岁 · '+esc(n.trait)+' · '
       +'操守 '+(intelMask(n,1,probityWord(n.probity)))
       +srcTag("eye")+'</div></div>'
@@ -82979,6 +83024,44 @@ function letterDocStep(delta){
     var vqHtml = vq ? ('<div class="ph-voice"><div class="ph-voice-k">他这会儿的话</div>'
       + '<div class="ph-voice-q">“' + esc(vq) + '”</div></div>') : "";
 
+    var lifeN = 0;
+    try { lifeN = (typeof window.npcLifeRows === "function") ? window.npcLifeRows(n).length : 0; } catch (e) {}
+    var memN = 0;
+    try { memN = (typeof window.memTop === "function") ? window.memTop(n, 99).length : 0; } catch (e) {}
+    var bondN = 0;
+    try { bondN = (typeof window.bondsOf === "function") ? window.bondsOf(n.id).length : 0; } catch (e) {}
+    var tabDefs = [
+      ["id", "身份·评价", ""],
+      ["life", "履历", lifeN],
+      ["mem", "记忆", memN],
+      ["rel", "关系", bondN],
+      ["talk", "接触", ""]
+    ];
+    var curTab = "id";
+    try { curTab = window._dzTab || "id"; } catch (e) {}
+    var tabOk = tabDefs.some(function (t) { return t[0] === curTab; });
+    if (!tabOk) curTab = "id";
+    var tabsHtml = '<div class="dz-tabs" role="tablist">' + tabDefs.map(function (t) {
+      return '<button type="button" class="dz-tab' + (t[0] === curTab ? " on" : "") + '" role="tab" aria-selected="' + (t[0] === curTab ? "true" : "false") + '" data-dz-tab="' + t[0] + '" onclick="dzTab(\'' + t[0] + '\')">' + t[1] + (t[2] !== "" ? '<em>' + t[2] + '</em>' : '') + '</button>';
+    }).join("") + '</div>';
+    var panel = function (name, inner) {
+      return '<div class="dz-panel' + (name === curTab ? " on" : "") + '" data-dz-panel="' + name + '">' + inner + '</div>';
+    };
+    var idPanel = profileHtml(n, rel)
+      + riskHtml(n)
+      + schemeAlertHtml(n)
+      + noticeSection(n)
+      + '<div class="dz-slot" data-dz-slot="id"></div>';
+    var lifePanel = window.npcLifeTimelineHtml(n)
+      + '<div class="dz-slot" data-dz-slot="life"></div>';
+    var memPanel = memHtml
+      + '<div class="dz-slot" data-dz-slot="mem"></div>';
+    var relPanel = (call(window.npcBondsHtml, n) || "") + bondHistHtml;
+    var talkPanel = '<div class="dz-acts">'
+      + pactBlocks(n, rel)
+      + ((window.reachOf && window.reachOf(n) >= 2) ? "" : (call(window.schemeLaunchBlock, n) || ""))
+      + '</div>';
+
     return '<div class="overlay person-overlay" onclick="if(event.target===this)closePerson()"><div class="modal person-modal dz">'
       /* 档案头：编号 + 更新时间 + 状态印章 */
       + '<div class="dz-head">'
@@ -83005,27 +83088,12 @@ function letterDocStep(delta){
       /* 他先开口的那一句贴在身份区下面：放在接触区最底，要先滚过整栏关系与底细才看得到，像一段掉队的引文。 */
       + (typeof personFirstSayHtml === "function" ? personFirstSayHtml(n) : "")
       + vqHtml
-      /* 双栏：左（画像+履历） 右（关系+风险+记录） */
-      + '<div class="dz-cols">'
-      + '<div class="dz-col">'
-      + profileHtml(n, rel)
-      + window.npcLifeTimelineHtml(n)
-      + '</div>'
-      + '<div class="dz-col">'
-      + (call(window.npcBondsHtml, n) || "")
-      + schemeAlertHtml(n)
-      + riskHtml(n)
-      + (call(window.npcIntelHtml, n) || "")
-      + noticeSection(n)
-      + bondHistHtml
-      + memHtml
-      + '</div>'
-      + '</div>'
-      /* 接触与谋划：原逻辑原按钮，一字未动 */
-      + '<div class="dz-acts">'
-      + pactBlocks(n, rel)
-      + ((window.reachOf && window.reachOf(n) >= 2) ? "" : (call(window.schemeLaunchBlock, n) || ""))
-      + '</div>'
+      + tabsHtml
+      + panel("id", idPanel)
+      + panel("life", lifePanel)
+      + panel("mem", memPanel)
+      + panel("rel", relPanel)
+      + panel("talk", talkPanel)
       /* 底部：最近一次接触 + 人情 */
       + '<div class="dz-foot">'
       + (rel && rel.favor ? '<span>' + (rel.favor > 0 ? ("他欠你 " + rel.favor + " 个人情") : ("你欠他 " + (-rel.favor) + " 个人情")) + '</span>' : '')
@@ -83052,6 +83120,21 @@ function letterDocStep(delta){
     window.personMenuHtml.__hx_orig = orig;
   }
 
+  window.dzTab = function (name) {
+    try { window._dzTab = name || "id"; } catch (e) {}
+    var m = document.querySelector(".person-modal.dz");
+    if (!m) return;
+    var tabs = m.querySelectorAll(".dz-tab");
+    for (var i = 0; i < tabs.length; i++) {
+      var on = tabs[i].getAttribute("data-dz-tab") === name;
+      tabs[i].classList.toggle("on", on);
+      tabs[i].setAttribute("aria-selected", on ? "true" : "false");
+    }
+    var panels = m.querySelectorAll(".dz-panel");
+    for (var j = 0; j < panels.length; j++) {
+      panels[j].classList.toggle("on", panels[j].getAttribute("data-dz-panel") === name);
+    }
+  };
   window.HX_CARDS = { takeover: takeover, dossierHtml: dossierHtml };
   if (typeof document !== "undefined" && document.currentScript && document.currentScript.dataset) {
     if (document.currentScript.dataset.takeover !== "off") takeover();
@@ -99084,12 +99167,25 @@ var HX_GD = (function () {
     if (!G || !G.personView) return h;
     var n = (typeof findNpc === "function") ? findNpc(G.personView) : null;
     if (!n) return h;
-    var block = personStoryHtml(n);
+    var p = personStoryParts(n);
+    var block = p.main + p.detailed + p.life + p.mem;
     if (!block) return h;
+    if (h.indexOf('data-dz-slot="id"') >= 0) {
+      var slots = { id: p.main + p.detailed, life: p.life, mem: p.mem };
+      Object.keys(slots).forEach(function (k) {
+        var marker = '<div class="dz-slot" data-dz-slot="' + k + '"></div>';
+        if (h.indexOf(marker) >= 0) h = h.replace(marker, function () { return slots[k] || ""; });
+      });
+      return h;
+    }
     if (h.indexOf('class="dz-foot"') >= 0) return h.replace('<div class="dz-foot"', block + '<div class="dz-foot"');
     return h.replace(/<\/div>\s*$/, block + '</div>');
   }
   function personStoryHtml(n) {
+    var p = personStoryParts(n);
+    return p.main + p.detailed + p.life + p.mem;
+  }
+  function personStoryParts(n) {
     var s = ensure(), mem = s.mem[n.id] || [];
     var rel = (typeof getRel === "function") ? getRel(n.id) : null;
     var terms = (n.terms || []).slice(-4).map(function (t) { var yy = t.y == null ? 1 : t.y; var ay = (typeof absYearOf === "function") ? absYearOf(yy) : (((G && G.startYear) || 2000) + yy - 1); return ay + "年 " + (t.title || ""); }).join("；");
@@ -99123,7 +99219,7 @@ var HX_GD = (function () {
     try { if (HX.npcLife && HX.npcLife.dossierHtml) lifeH = HX.npcLife.dossierHtml(n); } catch (e) {}
     var detailed = "";
     try { if (HX.dossier && HX.dossier.dossierHtml) detailed = HX.dossier.dossierHtml(n); } catch (e) {}
-    return html + detailed + lifeH + lines.join("");
+    return { main: html, detailed: detailed, life: lifeH, mem: lines.join("") };
   }
 
   /* ---------- 年度：地方记忆快照 / 人物档案补全 / 时代政策评述 ---------- */

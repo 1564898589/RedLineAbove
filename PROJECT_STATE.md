@@ -18,21 +18,22 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.37。可运行产物 `index.html`（77 个内联 script 标签，其中 72 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.92.38。可运行产物 `index.html`（77 个内联 script 标签，其中 72 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。`G.stock` 为东澜证券交易所（`HX.stock`，旧档缺账时当场开市），持仓市值并进 `HX.wealth.netWorth` 与月结快照；`G.estate` 为房与车（`HX.estate`，旧档缺账当场立账），房产车辆押金欠费并进 `netWorth` 并接月结。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`；`G.warHome` 持战火家户账本（`HX.warHome`，旧档缺账当场立账）。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）、谈话系统 v2（闲话/交涉/摊牌三档，`HX.talk`）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.37「案头清爽」（P1-2 主界面信息架构与导航收口）
+## 当前批次：0.92.38「档案分层」（P1-3 人物档案与关系网可读性）
 
-- 主屏第一张卡改为行动卡（`.desk-primary`，标题「这个时段做什么 / 今晚怎么安排」），提到日程与政务运行之前；驻地、职务、分管收进单行 `.act-ctx`，行动格上移一屏。
-- 案头卡片装入 `.desk-grid`：宽屏（≥1320）两列，项目/专项/作风/查办/人脉/谋划/世情/把柄整行铺开，近期记事与风闻并排；窄屏单列。
-- 左栏「财政预算」去掉重复「待编」徽标（顶栏财政 chip 与通知保留）；窄屏横滑导航显示与左栏一致的五组分组名（`.nav-gh`）。
-- 拜访页「换个人看位置」当前对标人加 `.mini-btn.on` 选中态；提示回执点击来源从 `G._lastTap` 移到 `window._hxLastTap`，不再改写游戏状态/存档。
-- 版本 0.92.37 / build 2026-12-22.41；PATCHNOTES 追加「案头清爽」。探针：新增 `probe-mainia` 9/9；`probe-uiframework` 全过、`probe-uiflow` 全过、`probe-clickgate` 8/8、`probe-tipui` 5/5、`probe-visit` 8/8；语法 77 块 0 错；截图 `_dev/shots/mainia-desk.png`、`mainia-390.png`。
-- 文档同步：`EXPERIENCE_AUDIT.md` #1/#5 标注 0.92.37 进展；`IMPLEMENTATION_STATUS.md` R-UI-02 更新；`REGRESSION_REPORT.md` 追加 §2.0d；下一步 P1-3 人物档案与关系网可读性。
+- 人物档案弹窗（接管版 `dossierHtml`）改为五层页签 `.dz-tabs`：身份·评价（默认，含画像/风险/暗账/通报/人物详档）、履历（时间线+一生履历）、记忆、关系（关系网+关系变化留痕）、接触（动作与长线谋划）；`dzTab` 只切 DOM 与 `window._dzTab`，不写 G。
+- V9 追写内容不再整块塞在卡底：`personStoryParts` 拆成主档/详档/一生履历/记忆四份，`injectPersonStory` 按 `data-dz-slot` 填进对应层；无槽位时回退旧插法。
+- 关系网：认清了的人名变可点链接直接翻档（行尾按钮「翻档」同去向）；标题行写明共几位/已认清几位；未结识仍遮名遮深浅。干部档案屏身边人与同层级名录人名也可点。
+- 人生时间线年代牌带每段条数；`personDecade` 重绘后保留当前页签（`window._dzTab`）。
+- 版本 0.92.38 / build 2026-12-22.42；PATCHNOTES 追加「档案分层」。探针：`probe-uipeople` 26/26（新增 7 项人物档案分层/筛选/翻档/390 断言）；`probe-v9dossier` 6/6、`probe-v16rel` 15/15、`probe-v17life` 11/11；回归 `probe-clickgate` 8/8、`probe-uiflow` 全过、`probe-uiframework` 全过；语法 77 块 0 错；截图 `_dev/shots/uipeople-person.png`、`uipeople-person-390.png`。
+- 文档同步：`EXPERIENCE_AUDIT.md` 人物卡/#2 标注 0.92.38；`IMPLEMENTATION_STATUS.md` R-UI-02 更新；`REGRESSION_REPORT.md` 追加 §2.0e；下一步 P1-4 谈话/事件/文书界面一致性。
 
 ## 前几批
 
+- 0.92.37「案头清爽」P1-2 主界面收口：行动卡置顶、案头宽屏两列、窄屏导航五组标签、财政预算徽标去重、拜访对标选中态、点击来源移出 G（`probe-mainia` 9/9、`probe-uiflow`/`probe-uiframework` 全过、`probe-clickgate` 8/8、`probe-tipui` 5/5、`probe-visit` 8/8；语法 77 块 0 错）。
 - 0.92.36「生活合流」feat/life2 九提交合入：按程序递话 `world/reach.js`（`probe-report` 7/7）、拜访/出行位置小图与递话的账（`probe-travel` 13/13、`probe-visit` 8/8）、屋里那面墙与宴请自带酒茶（`probe-items` 24/24）、车况保养与房价→抵押（`probe-estate` 17/17、`probe-bank` 14/14）；`probe-errand` 4/4、`probe-tipui` 5/5、`probe-uichain` 5/5；语法 77 块 0 错。
 - 0.92.35「回执有源」提示回执来源/状态色条（`window._hxTapHook`、`tipHtml` 显式来源与色条）+ 主界面个人财务标签旁显示净资产（`.nbl-nw`）；`probe-tipui` 5/5、`probe-uichain` 5/5。
 - 0.92.34「桌面清爽」经济企业三页签（`G.ecoUi.tab`、`ecoSetTab`）+ 会议与会人员四档筛选（`G.meetState.attFilter`、`meetAttFilter`）；`probe-eco-tabs` 7/7，回归 `probe-eco-charts` 7/7、`probe-meetvoice` ALL OK、`probe-uichain` 5/5。

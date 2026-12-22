@@ -45,6 +45,90 @@ export default async function (page) {
   chk("DOS 1600 无横向溢出", dos.sw <= dos.iw + 1, { sw: dos.sw, iw: dos.iw });
   await page.shot("_dev/shots/uipeople-dossier.png");
 
+  // ---------- 人物档案分层与关系网（P1-3） ----------
+  const pm = await page.eval(`(function(){
+    var pn=G.npc.boss?findNpc(G.npc.boss.wid):null;if(!pn)return {err:'no boss'};
+    var other=null;G.world.npcs.forEach(function(x){if(!other&&x.id!==pn.id&&x.alive!==false&&!x.biz)other=x;});
+    if(other){try{addBond(pn.id,other.id,"ally",0.8,"探针旧交");}catch(e){}}
+    G.rel[pn.id]=G.rel[pn.id]||{like:0,trust:30,fear:0,favor:0,known:30};
+    G.rel[pn.id].known=30;
+    openPerson(pn.id);
+    var m=document.querySelector('.person-modal.dz');
+    var tabs=m?m.querySelectorAll('.dz-tab'):[];
+    var lbl=[].map.call(tabs,function(x){return x.textContent.replace(/[0-9]+/g,'').trim();});
+    var active=m?m.querySelector('.dz-panel.on'):null;
+    var v9d=m?m.querySelector('.dz-panel[data-dz-panel="id"] .v9-dossier'):null;
+    var r=v9d?v9d.getBoundingClientRect():null;
+    var lp=m?m.querySelector('.dz-panel[data-dz-panel="life"]'):null;
+    return {id:pn.id,otherId:other?other.id:'',otherName:other?other.name:'',name:pn.name,modal:!!m,
+      tabN:tabs.length,labels:lbl,active:active?active.getAttribute('data-dz-panel'):'',
+      v9H:r?Math.round(r.height):0,lifeDisp:lp?getComputedStyle(lp).display:''};
+  })()`);
+  chk("PERSON 档案卡分五层页签，默认身份·评价层且详档可见",
+    pm.modal && pm.tabN === 5 && pm.labels.join('|') === '身份·评价|履历|记忆|关系|接触' && pm.active === 'id' && pm.v9H > 40 && pm.lifeDisp === 'none', pm);
+  await sleep(360);
+  await page.shot("_dev/shots/uipeople-person.png");
+
+  const life = await page.eval(`(function(){
+    dzTab('life');
+    var m=document.querySelector('.person-modal.dz');
+    var on=m.querySelector('.dz-panel.on');
+    return {act:m.querySelector('.dz-tab.on').getAttribute('data-dz-tab'),
+      panel:on?on.getAttribute('data-dz-panel'):'',
+      rows:on?on.querySelectorAll('.lt-row').length:0,
+      chips:on?on.querySelectorAll('.lt-chip').length:0,
+      disp:on?getComputedStyle(on).display:''};
+  })()`);
+  chk("PERSON 履历层：人生时间线与年代筛选可用", life.act === 'life' && life.panel === 'life' && life.disp === 'block' && life.rows > 0 && life.chips >= 2, life);
+
+  const filt = await page.eval(`(async function(){
+    var m=document.querySelector('.person-modal.dz');
+    var before=m.querySelectorAll('.dz-panel.on .lt-row').length;
+    var chip=m.querySelector('.dz-panel.on .lt-chip[data-dec]:not([data-dec="all"])');
+    var dec=chip?chip.getAttribute('data-dec'):'';
+    if(chip)chip.click();
+    await new Promise(function(r){setTimeout(r,300);});
+    var m2=document.querySelector('.person-modal.dz');
+    var on=m2?m2.querySelector('.dz-panel.on'):null;
+    var onChip=m2?m2.querySelector('.lt-chip.on'):null;
+    return {dec:dec,before:before,after:on?on.querySelectorAll('.lt-row').length:-1,
+      panel:on?on.getAttribute('data-dz-panel'):'',
+      act:m2?(m2.querySelector('.dz-tab.on')||{getAttribute:function(){return '';}}).getAttribute('data-dz-tab'):'',
+      chipOn:!!onChip&&onChip.getAttribute('data-dec')===dec,gdec:G.personDecade};
+  })()`);
+  chk("PERSON 点年代牌只留那十年，重绘后仍停在履历层",
+    filt.dec !== '' && filt.panel === 'life' && filt.act === 'life' && filt.chipOn && String(filt.gdec) === filt.dec && filt.after > 0 && filt.after <= filt.before, filt);
+
+  const rel = await page.eval(`(function(){
+    dzTab('mem');var memOn=document.querySelector('.person-modal.dz .dz-panel.on').getAttribute('data-dz-panel');
+    dzTab('talk');var talkOn=document.querySelector('.person-modal.dz .dz-panel.on').getAttribute('data-dz-panel');
+    var acts=document.querySelectorAll('.person-modal.dz .dz-panel[data-dz-panel="talk"] .pact').length;
+    dzTab('rel');
+    var m=document.querySelector('.person-modal.dz');
+    var on=m.querySelector('.dz-panel.on');
+    var link=on.querySelector('.bond-name.link');
+    return {memOn:memOn,talkOn:talkOn,acts:acts,panel:on.getAttribute('data-dz-panel'),
+      rows:on.querySelectorAll('.bond-row').length,link:!!link,lname:link?link.textContent:''};
+  })()`);
+  chk("PERSON 记忆/接触/关系各层切换正常，关系网有人名链接",
+    rel.memOn === 'mem' && rel.talkOn === 'talk' && rel.acts >= 1 && rel.panel === 'rel' && rel.rows >= 1 && rel.link && rel.lname.length > 0, rel);
+
+  const jump = await page.eval(`(async function(){
+    var m=document.querySelector('.person-modal.dz');
+    var link=m.querySelector('.dz-panel.on .bond-name.link');
+    if(!link)return {ok:false};
+    link.click();
+    await new Promise(function(r){setTimeout(r,320);});
+    var m2=document.querySelector('.person-modal.dz');
+    var on=m2?m2.querySelector('.dz-panel.on'):null;
+    return {ok:!!m2,panel:on?on.getAttribute('data-dz-panel'):'',
+      nm:m2?(m2.querySelector('.dz-name')||{}).textContent:'',view:G.personView};
+  })()`);
+  chk("PERSON 点关系网人名翻到对方档案，页签回到身份层",
+    jump.ok && jump.view !== pm.id && jump.nm !== pm.name && jump.panel === 'id', jump);
+  await page.eval("(function(){if(typeof closePerson==='function')closePerson();return true;})()");
+  await page.waitFor("document.querySelector('.dosx-hero')");
+
   // ---------- 中央领导 ----------
   await page.eval("(function(){G.screen='leadership';render();return true;})()");
   await page.waitFor("document.querySelector('.ldx-head')");
@@ -146,6 +230,21 @@ export default async function (page) {
       issueW:it?Math.round(it.getBoundingClientRect().width):0,vw:window.innerWidth};
   })()`);
   chk("MOBILE390 读数两列、表态单列、批件不越界", admM.sumCols === 2 && admM.optCols === 1 && admM.issueW <= admM.vw, admM);
+
+  await page.eval("(function(){closeScreen();var b=G.npc.boss?findNpc(G.npc.boss.wid):null;if(b)openPerson(b.id);return true;})()");
+  await page.waitFor("document.querySelector('.person-modal.dz')");
+  await sleep(300);
+  const pmM = await page.eval(`(function(){
+    var m=document.querySelector('.person-modal.dz'),r=m.getBoundingClientRect();
+    var tabs=m.querySelectorAll('.dz-tab');
+    var tr=tabs.length?tabs[tabs.length-1].getBoundingClientRect():null;
+    return {tabs:tabs.length,modalW:Math.round(r.width),modalH:Math.round(r.height),
+      tabMaxR:tr?Math.round(tr.right):0,tabMaxB:tr?Math.round(tr.bottom):0,
+      sw:document.documentElement.scrollWidth,iw:window.innerWidth,
+      panel:m.querySelector('.dz-panel.on').getAttribute('data-dz-panel')};
+  })()`);
+  chk("MOBILE390 人物档案页签换行不越界、默认身份层", pmM.tabs === 5 && pmM.panel === 'id' && pmM.sw <= pmM.iw + 1 && pmM.modalW <= pmM.iw && pmM.tabMaxR <= pmM.iw, pmM);
+  await page.shot("_dev/shots/uipeople-person-390.png");
 
   const errs = page.errors.filter(e => String(e).indexOf("favicon") < 0);
   chk("ERRORS 无运行时报错", errs.length === 0, errs.slice(0, 3));
