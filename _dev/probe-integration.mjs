@@ -132,6 +132,43 @@ export default async function (page) {
   chk("CHAIN 页面：物件屏带宅院陈列摘要、出行页与拜访页都画得出来",
     !!ui && !ui.err && ui.items && ui.travel && ui.visit, ui);
 
+  /* 5b) 真买房→物件页：全款买下一套 120 平，背包页立刻认这套宅子并给 3 个陈列位；陈设落位到新房 */
+  const buy = await page.eval(`(function(){
+    try{
+      var W=HX.wealth._state();W.cash=2000000;W.demand=0;
+      G.estate.houses=[];G.estate.cars=G.estate.cars||[];
+      var r=HX.estate.buyHouse(G,{district:0,area:120,deco:1});
+      if(!r.ok)return {err:r.err||'没买成'};
+      var hid=r.house.id;
+      var S=HX.items.ensure(G);
+      var it=null;
+      for(var i=0;i<S.bag.length;i++){var g=HX.items.sku[S.bag[i].sku];if(g&&g.use==='display'&&!S.bag[i].disp){it=S.bag[i];break;}}
+      if(!it){for(var j=0;j<S.bag.length;j++){var gg=HX.items.sku[S.bag[j].sku];if(gg&&gg.use==='display'){HX.items.use(G,S.bag[j].iid);it=S.bag[j];break;}}}
+      if(!it){
+        var dg=HX.items.GOODS.filter(function(x){return x.use==='display';});
+        for(var q=0;q<dg.length&&!it;q++){
+          for(var si=0;si<HX.items.STORES.length;si++){
+            if(HX.items.STORES[si].cats.indexOf(dg[q].cat)<0)continue;
+            if(HX.items.stock(G,HX.items.STORES[si].id,dg[q])<=0)continue;
+            var br=HX.items.buy(G,HX.items.STORES[si].id,dg[q].sku,1);
+            if(!br.ok)continue;
+            for(var m2=0;m2<S.bag.length;m2++){if(S.bag[m2].sku===dg[q].sku){it=S.bag[m2];break;}}
+            break;
+          }
+        }
+      }
+      if(!it)return {err:'包里没有能陈设的'};
+      var h0=HX.items.screenHtml();
+      var rr=HX.items.use(G,it.iid);
+      var h1=HX.items.screenHtml();
+      return {bought:true,hid:hid,live:!!r.house.live,
+        sumBefore:h0.indexOf('宅院 <b>1')>=0&&h0.indexOf('陈列 0/3')>=0,
+        dispOk:!!rr.ok,at:it.at||'',sumAfter:h1.indexOf('陈列 1/3')>=0};
+    }catch(e){return {err:e.message};}
+  })()`);
+  chk("CHAIN 买房→物件：全款落一套 120 平，物件页认宅给 3 位（0/3）；陈设落进新房并转 1/3",
+    !!buy && !buy.err && buy.bought && buy.live && buy.sumBefore && buy.dispOk && buy.at === buy.hid && buy.sumAfter, buy);
+
   /* 6) 出行↔拜访：人到了异地，当地的人立刻进得了名单、登得了门（位置决定名单） */
   const loc = await page.eval(`(function(){
     try{
@@ -172,5 +209,5 @@ export default async function (page) {
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   chk("ERRORS 全程无脚本异常", errs.length === 0, { pageErrors: errs.slice(0, 3) });
 
-  console.log("SUMMARY: " + (8 - bad) + "/8 passed");
+  console.log("SUMMARY: " + (9 - bad) + "/9 passed");
 }
