@@ -225,6 +225,21 @@ export default async function (page) {
 
   const errs = page.errors.filter(e => String(e).indexOf("favicon") < 0);
   chk("ERRORS 无运行时报错", errs.length === 0, errs.slice(0, 3));
+  await page.send("Emulation.clearDeviceMetricsOverride", {});
+  await sleep(200);
+  await page.eval(`(function(){var f=document.querySelector('.map-legend-fold');if(f)f.open=false;return true;})()`);
+  const lf = await page.eval(`(function(){
+    var f=document.querySelector('.map-legend-fold');if(!f)return {none:true};
+    var wasOpen=f.open;
+    var sum=f.querySelector('summary').textContent;
+    var lg=f.querySelector('.map-legend');
+    var items=lg?lg.querySelectorAll(':scope > span').length:0;
+    var hiddenClosed=lg?lg.offsetParent===null:false;
+    f.querySelector('summary').click();
+    return {wasOpen:wasOpen,sum:sum,items:items,hiddenClosed:hiddenClosed,nowOpen:f.open,
+      hOpen:lg?lg.offsetParent!==null:false};
+  })()`);
+  chk("地图图例默认收起只露一行摘要，点开才摊出整组图例", !!lf && lf.wasOpen === false && lf.items >= 3 && lf.nowOpen === true && lf.hOpen, lf);
   console.log(bad ? ("REGION FAILED " + bad) : "REGION ALL OK");
   return true;
 }

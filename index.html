@@ -1055,6 +1055,13 @@ table.rank tr:last-child td{border-bottom:none;}
 .pd-proj text{font-size:9px; font-weight:700; fill:#FDFBF5;}
 .map-legend i.lg-proj{background:#B03A2E; border-color:#B03A2E;}
 .map-legend{display:flex; gap:14px; flex-wrap:wrap; align-items:center; font-size:11.5px; color:var(--ink-2); margin-top:8px;}
+.map-legend-fold{margin-top:8px;}
+.map-legend-fold>summary{cursor:pointer; list-style:none; display:flex; gap:8px; align-items:center; font-size:11.5px; color:var(--ink-2);}
+.map-legend-fold>summary::-webkit-details-marker{display:none;}
+.map-legend-fold>summary .ml-hint{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.map-legend-fold>summary .ml-more{flex:none; border:1px solid var(--line,#D8CFBB); border-radius:999px; padding:1px 9px; font-size:11px; background:#FBF9F3; color:var(--ink-2);}
+.map-legend-fold[open]>summary .ml-more{background:var(--navy,#27384B); border-color:var(--navy,#27384B); color:#F2ECDD;}
+.map-legend-fold[open] .map-legend{margin-top:6px;}
 .map-legend i{display:inline-block; width:11px; height:11px; margin-right:5px; vertical-align:-1px;
   border:1px solid rgba(39,56,75,.25); border-radius:2px;}
 .map-note{font-size:11px; color:var(--ink-3); margin-top:6px; line-height:1.6;}
@@ -52114,13 +52121,18 @@ function mapScreenHtml(){
       return (i===chain.length-1?'<b>'+esc(x)+'</b>':esc(x));
     }).join(' <span style="opacity:.5">›</span> ')+'</div>'
     +'</div>';
+  function legendFoldHtml(inner,hint){
+    var n=(inner.match(/<span/g)||[]).length;
+    return '<details class="map-legend-fold"><summary><span class="ml-hint">'+hint+'</span>'
+      +'<span class="ml-more">图例 · '+n+' 项 ▾</span></summary>'
+      +'<div class="map-legend">'+inner+'</div></details>';
+  }
   var body=head,fr=mapFileIdx(s);
   /* V9：钻到哪一层，就给这一层的实景（省/市/县/乡镇按层级与地貌取图，不随机） */
   if(s.d&&window.HX&&HX.assets)body+=HX.assets.regionBanner(s);
   if(!s.d){
     var hk=playerRegionKey();
-    body+=mapSvgHtml(hk,"","mapPick")
-      +'<div class="map-legend">'
+    var legNat=''
       +'<span><svg width="12" height="12" viewBox="0 0 12 12"><path d="'+mpStar(6,6,5.2)+'" fill="#B03A2E" stroke="#F6F1E4" stroke-width=".9"/></svg> 首都</span>'
       +'<span><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="3.2" fill="#F6F1E4" stroke="#27384B" stroke-width="1.3"/></svg> 省会</span>'
       +'<span><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.2" fill="#B03A2E" stroke="#FDFBF5" stroke-width="1.3"/></svg> 你在这里</span>'
@@ -52131,8 +52143,8 @@ function mapScreenHtml(){
       +'<span><svg width="11" height="11" viewBox="-6 -6 12 12"><path d="'+MP_PLANE+'" fill="#3f5567"/></svg> 机场 · 航线</span>'
       +'<span><i class="lg-fac"></i>公共设施 · 摊开看每一格的存量</span>'
       +'<span><i class="lg-res">煤</i>主要资源 · 悬停看名</span>'
-      +mapFlowLegend(hk)
-      +'</div>'
+      +mapFlowLegend(hk);
+    body+=mapSvgHtml(hk,"","mapPick")+legendFoldHtml(legNat,'★ 首都 · ◎ 省会 · ● 你在这里')
       +mapFileBar("",archiveNo(fr.w,fr.lv,fr.i))
       +((typeof mpFactionBarHtml==="function")?mpFactionBarHtml():"")
       +((window.HX&&HX.transport&&HX.transport.screenHtml)?HX.transport.screenHtml(s):"")
@@ -52148,19 +52160,17 @@ function mapScreenHtml(){
     body+=mapCrumb(s);
     if(gr&&gr.cells.length){
       body+=gr.html;
-      body+='<div class="map-legend">'+gr.legend+pdCapSpan(capTxt)
+      body+=legendFoldHtml(gr.legend+pdCapSpan(capTxt)
         +(gr.projN?'<span><i class="lg-proj"></i>工地 · 在建 '+gr.projN+' 处（压在你这一格）</span>':'')
-        +(gr.facN?'<span><i class="lg-fac"></i>设 N · 公共设施 '+gr.facN+' 处（红 = 在建）</span>':'')
-        +'</div>';
+        +(gr.facN?'<span><i class="lg-fac"></i>设 N · 公共设施 '+gr.facN+' 处（红 = 在建）</span>':''),esc(capTxt));
     }else{
       var cells=pdCells(layer.items);
       var projN=pdMarkProjects(cells,s.d);
       var facN=pdMarkAssets(cells,s);
       body+=placeMapSvg(cells,layer.fn,layer.cur,{d:s.d});
-      body+='<div class="map-legend">'+pdFlowLegend(cells,s.d)+pdCapSpan(capTxt)
+      body+=legendFoldHtml(pdFlowLegend(cells,s.d)+pdCapSpan(capTxt)
         +(projN?'<span><i class="lg-proj"></i>工地 · 在建 '+projN+' 处（压在你这一格）</span>':'')
-        +(facN?'<span><i class="lg-fac"></i>设 N · 公共设施 '+facN+' 处（红 = 在建）</span>':'')
-        +'</div>';
+        +(facN?'<span><i class="lg-fac"></i>设 N · 公共设施 '+facN+' 处（红 = 在建）</span>':''),esc(capTxt));
     }
     body+=mapFileBar(layer.title,archiveNo(fr.w,fr.lv,fr.i));
     body+=(typeof mpWatchBarHtml==="function"?mpWatchBarHtml(s.k):"");
