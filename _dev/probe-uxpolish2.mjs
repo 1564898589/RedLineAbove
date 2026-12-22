@@ -27,10 +27,17 @@ export default async function (page) {
     var col=getComputedStyle(wrap.querySelector('.cmd-2col')).alignItems;
     var vvTxt=rows.map(function(v){return v.textContent;});
     var bad=vvTxt.filter(function(t){return !/^[+-]?[0-9.]+ ?(万亿|千亿|亿|亿元|%|家)$/.test(t);}).length;
-    return {gdpTxt:gdpTxt, rows:rows.length, wrapped:wrapped, col:col, kpiN:kpis.length, bad:bad, sample:vvTxt.slice(0,3)};
+    var cards=[].slice.call(wrap.querySelectorAll('.cmd-card'));
+    var rk=cards.filter(function(c){var h=c.querySelector('h3');return h&&h.textContent.indexOf('省级地区排行')>=0;})[0];
+    var rkFirst=rk&&rk.querySelector('.cmd-row .vv')?rk.querySelector('.cmd-row .vv').textContent:'';
+    var list=(G.juris&&G.juris.prov&&G.juris.prov.list||[]).filter(function(x){return x&&!x.isNation;});
+    var mx=Math.max.apply(null,list.map(function(x){return +x.gdp||0;}));
+    var rkExpect=mx>0?fmtGdp(mx):'';
+    return {gdpTxt:gdpTxt, rows:rows.length, wrapped:wrapped, col:col, kpiN:kpis.length, bad:bad, sample:vvTxt.slice(0,3), rkFirst:rkFirst, rkExpect:rkExpect};
   })()`);
   chk(!A.err && /^[0-9.]+(万亿|千亿|亿)$/.test(A.gdpTxt) && A.wrapped === 0 && A.col === "start" && A.kpiN >= 8 && A.rows >= 8 && A.bad === 0,
     "指挥中心 GDP 走万亿/千亿口径、数值列单行不折行、两栏卡片不拉等高", A);
+  chk(!A.err && A.rkExpect && A.rkFirst === A.rkExpect, "省级排行 GDP 与真实省账本同口径（万亿/千亿不错位）", {got:A.rkFirst, expect:A.rkExpect});
 
   /* B. 趋势空态：无快照时显示结构化虚线引导与已有快照数，而非单行小字 */
   const B = await page.eval(`(function(){

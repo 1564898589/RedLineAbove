@@ -49842,6 +49842,12 @@ document.addEventListener("keydown",function(e){
     if(document.querySelector(".hs-modal")&&window.HX&&HX.histsim&&HX.histsim.closeModal){HX.histsim.closeModal();return;}
     if(document.querySelector(".person-overlay")){closePerson();return;}
     if(document.querySelector(".overlay[onclick*='closeActionBrief']")){closeActionBrief();return;}
+    var ov=document.querySelector(".overlay");
+    if(ov&&!ov.querySelector(".choices")){
+      var bs=ov.querySelectorAll(".btn-row button");
+      if(bs.length===1&&/^(知道了|继续|关闭|取消|返回|回去|收起)$/.test((bs[0].textContent||"").trim())){bs[0].click();return;}
+      if(bs.length===2){var g=ov.querySelector(".btn-row button.ghost");if(g){g.click();return;}}
+    }
   }catch(eEsc){}
 });
 window.addEventListener("resize",function(){syncSideChrome();});
@@ -111475,7 +111481,7 @@ var HX_GD = (function () {
     var maxG = ranked.length ? fin(ranked[0].gdp, 1) : 1;
     var rankHtml = ranked.slice(0, 10).map(function (r, i) {
       var g = fin(r.gdp, 0);
-      return '<div class="cmd-row"><span class="nm">' + (i + 1) + '. ' + esc(r.name) + '</span><div class="bar"><i style="width:' + Math.round(g / maxG * 100) + '%"></i></div><span class="vv">' + yi(g) + '</span></div>';
+      return '<div class="cmd-row"><span class="nm">' + (i + 1) + '. ' + esc(r.name) + '</span><div class="bar"><i style="width:' + Math.round(g / maxG * 100) + '%"></i></div><span class="vv">' + (root.fmtGdp ? root.fmtGdp(g) : wan(g * 10000)) + '</span></div>';
     }).join("");
     /* 产业结构（按在营企业数） */
     var indN = {};

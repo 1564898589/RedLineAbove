@@ -108,7 +108,7 @@
     var maxG = ranked.length ? fin(ranked[0].gdp, 1) : 1;
     var rankHtml = ranked.slice(0, 10).map(function (r, i) {
       var g = fin(r.gdp, 0);
-      return '<div class="cmd-row"><span class="nm">' + (i + 1) + '. ' + esc(r.name) + '</span><div class="bar"><i style="width:' + Math.round(g / maxG * 100) + '%"></i></div><span class="vv">' + yi(g) + '</span></div>';
+      return '<div class="cmd-row"><span class="nm">' + (i + 1) + '. ' + esc(r.name) + '</span><div class="bar"><i style="width:' + Math.round(g / maxG * 100) + '%"></i></div><span class="vv">' + (root.fmtGdp ? root.fmtGdp(g) : wan(g * 10000)) + '</span></div>';
     }).join("");
     /* 产业结构（按在营企业数） */
     var indN = {};

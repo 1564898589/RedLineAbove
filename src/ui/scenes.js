@@ -190,14 +190,7 @@
     return tier === "town" ? "township-gov" : sceneOfTier(tier);
   }
   function officeBanner(G) {
-    var id = forOffice(G);
-    var t = "";
-    try { t = root.ROLES && root.ROLES[G.rank] ? root.ROLES[G.rank].title : ""; } catch (e) {}
-    var duty = "";
-    try { duty = (typeof root.roleDutyOf === "function") ? root.roleDutyOf(G.rank) : ""; } catch (e) {}
-    var place = officePlace(G.rank);
-    var sub = (t ? t : "") + (duty ? ((t ? " · " : "") + "分管：" + duty) : "");
-    return banner(id, { t: place || t || "办公现场", s: sub || (place ? "" : ""), h: 165, cls: "hxa-office" });
+    return banner(forOffice(G), { h: 165, cls: "hxa-office" });
   }
 
   /* —— 会议现场 —— */
@@ -408,10 +401,10 @@
     return '<div class="gz-img">' + img(id) + '</div>';
   }
   function economyBanner() {
-    return banner("cap-cbd", { t: "经济运行与企业", s: "全省账本 · 企业名录", h: 150 });
+    return banner("cap-cbd", { s: "全省账本 · 企业名录", h: 150 });
   }
   function archiveBanner() {
-    return banner("archive-room", { t: "干部档案", s: "在册名录 · 关系与履历", h: 150 });
+    return banner("archive-room", { s: "在册名录 · 关系与履历", h: 150 });
   }
 
   /* —— 民生设施 —— */

@@ -95,6 +95,25 @@ export default async function (page) {
   chk(E.y0 > 400 && Math.abs(E.y1) <= 1 && Math.abs(E.y2 - E.y0) <= 2 && Math.abs(E.y3 - E.y0) <= 2 && Math.abs(E.y4 - E.y1) <= 2,
     "离开长页再返回恢复原滚动位置，重绘不丢位置，新屏在顶部", E);
 
+  /* F. Esc 关闭简单提示弹窗（单「知道了」按钮），不误触事件选项弹窗 */
+  const F = await page.eval(`(function(){
+    closeScreen();render();
+    var d=document.createElement('div');d.className='overlay';
+    d.innerHTML='<div class="modal"><div class="btn-row"><button id="tmp-esc-ok" class="btn seal" onclick="this.closest(&quot;.overlay&quot;).remove()">知道了</button></div></div>';
+    document.body.appendChild(d);
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    var closed=!document.getElementById('tmp-esc-ok');
+    var c=document.createElement('div');c.className='overlay';
+    window.__escChoice=0;
+    c.innerHTML='<div class="modal"><div class="choices"><button class="btn seal" onclick="window.__escChoice++">选A</button></div></div>';
+    document.body.appendChild(c);
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    var choiceSafe=window.__escChoice===0;
+    c.remove();
+    return {closed:closed,choiceSafe:choiceSafe};
+  })()`);
+  chk(F.closed && F.choiceSafe, "Esc 可关闭简单提示弹窗，不误触事件选项", F);
+
   const errors = page.errors.filter(e => !/favicon|Failed to load resource/.test(e));
   chk(errors.length === 0, "全程无脚本异常", errors.slice(0, 2));
   console.log("SUMMARY probe-uxpolish " + passed + "/" + (passed + failed));
