@@ -122747,8 +122747,8 @@ function meetOrdersCardHtml(){
     G.energy = clamp(fin(G.energy, 0) - topic.cost, 0, 100);
     if (topic.kind === "social" || topic.kind === "risky") S.used[k] = (S.used[k] || 0) + 1;
     S.last = { k: k, kind: topic.kind };
-    S.log.push({ w: "p", t: OPT[k][tone] || topic.n });
-    S.log.push({ w: "n", t: text });
+    S.log.push({ w: "p", k: topic.kind, t: OPT[k][tone] || topic.n });
+    S.log.push({ w: "n", k: topic.kind, t: text });
     var sLine = "";
     if (topic.kind === "social") {
       var tw = tier === "win" ? "他把话应下了" : tier === "ok" ? "他没有把话说死" : tier === "half" ? "他把话往回收了收" : "这话他没接";
@@ -122759,14 +122759,14 @@ function meetOrdersCardHtml(){
     } else if (tags.length) {
       sLine = tags.join(" · ");
     }
-    if (sLine) S.log.push({ w: "s", t: sLine });
+    if (sLine) S.log.push({ w: "s", k: topic.kind, t: sLine });
     if (S.mood <= 12 && !S.wrap) {
       S.wrap = true;
-      S.log.push({ w: "n", t: "（他看了看表）时候不早了，你要有事就去忙。" });
+      S.log.push({ w: "n", k: topic.kind, t: "（他看了看表）时候不早了，你要有事就去忙。" });
     }
     if (S.round >= 30) {
       S.wrap = true;
-      S.log.push({ w: "s", t: "坐了这么久，再往下就该换场合了。" });
+      S.log.push({ w: "s", k: topic.kind, t: "坐了这么久，再往下就该换场合了。" });
     }
     try { root.save(); root.render(); } catch (e) { }
     return { ok: true, line: text, kind: topic.kind, tier: tier, tags: tags, check: chk, dice: dice };
@@ -122825,6 +122825,9 @@ function meetOrdersCardHtml(){
     ".tl2-b.n{background:var(--paper-2,#f8f3e8);border:1px solid var(--line,#d9cfbd);border-top-left-radius:4px;align-self:flex-start}",
     ".tl2-b.p{background:var(--ink,#2b2620);color:var(--paper,#faf6ee);border-top-right-radius:4px;align-self:flex-end}",
     ".tl2-b.s{font-size:11px;color:var(--ink-3,#8a8072);align-self:center;background:none;border:0;max-width:100%;text-align:center;line-height:1.6}",
+    ".tl2-b.risky{box-shadow:inset 3px 0 0 var(--seal,#9a3324)}",
+    ".tl2-fil{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}",
+    ".tl2-t.on{background:var(--navy,#1f2d3d);border-color:var(--navy,#1f2d3d);color:var(--paper,#faf6ee)}",
     ".tl2-panel{margin-top:12px}",
     ".tl2-grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}",
     ".tl2-grp-h{font-size:11.5px;color:var(--ink-3,#8a8072);letter-spacing:.05em;margin-right:2px}",
@@ -122931,10 +122934,17 @@ function meetOrdersCardHtml(){
       + barHtml("了解", "k", rel.known, 0, 100)
       + "<div class='tl2-mood'>他此刻 <b>" + moodWord(S.mood) + "</b>" + (S.appt ? " · 约好的" : "") + "</div>"
       + "</div></div>";
-    var logs = S.log.slice(-16).map(function (e) {
-      return "<div class='tl2-b " + e.w + "'>" + esc(e.t) + "</div>";
+    /* 只看交涉/只看摊牌：先过滤再截最近 16 条，摊牌那一回不会被后面的闲话顶出视野 */
+    var fil = (S.filter === "social" || S.filter === "risky") ? S.filter : "";
+    var nSoc = 0, nRisk = 0;
+    S.log.forEach(function (e) { if (e.k === "social") nSoc++; else if (e.k === "risky") nRisk++; });
+    var filtRows = S.log.filter(function (e) { return !fil || e.k === fil; }).slice(-16).map(function (e) {
+      return "<div class='tl2-b " + e.w + (e.k === "risky" ? " risky" : "") + "'>" + esc(e.t) + "</div>";
     }).reverse().join("");
-    h += "<div class='tl2-log'>" + logs + "</div>";
+    var fbar = "<div class='tl2-fil'>" + [["", "全部"], ["social", "只看交涉 " + nSoc], ["risky", "只看摊牌 " + nRisk]].map(function (f0) {
+      return "<button class='tl2-t" + (fil === f0[0] ? " on" : "") + "' onclick=\"HX.talk.filter('" + f0[0] + "')\">" + f0[1] + "</button>";
+    }).join("") + "</div>";
+    h += fbar + "<div class='tl2-log'>" + (filtRows || (fil ? "<div class='tl2-b s'>这一趟还没" + (fil === "risky" ? "摊过牌" : "交涉过") + "。</div>" : "")) + "</div>";
     h += pickBlock(G, S, n, rel);
     if (!S.pick) h += topicsHtml(G, S, n, rel);
     h += "<div class='tl2-foot'>"
@@ -122944,6 +122954,13 @@ function meetOrdersCardHtml(){
     h += "<div class='tl2-hint'>闲话不掷骰子，好感一趟封顶、不会说两句就熟；交涉背后照算，结果写在他的话里；摊牌才摊骰面。同一趟里交涉只提一次。</div>";
     h += "</div></div></div>";
     return h;
+  }
+
+  function filter(f) {
+    var G = root.G, S = ensure(G);
+    if (!S) return;
+    S.filter = (f === "social" || f === "risky") ? f : "";
+    try { root.save(); root.render(); } catch (e) { }
   }
 
   function opt(k) {
@@ -122977,7 +122994,7 @@ function meetOrdersCardHtml(){
 
   HX.talk = {
     V: V, start: start, say: say, end: end, screenHtml: screenHtml,
-    opt: opt, go: go, follow: follow, TOPICS: TOPICS, OPT: OPT,
+    opt: opt, go: go, follow: follow, filter: filter, TOPICS: TOPICS, OPT: OPT,
     _pickBlock: pickBlock, _bandOf: bandOf
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

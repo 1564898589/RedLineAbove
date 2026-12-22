@@ -75,6 +75,34 @@ export default async function (page) {
   })()`);
   ok("摊牌摊骰面：骰值与成败是同一份账", e.ok && e.dice === true && e.has && e.same, e);
 
+  /* E2. 记录筛选：只看交涉/只看摊牌；先过滤再截最近 16 条，摊牌不被后头闲话顶出视野；摊牌行带色条 */
+  const e2 = await page.eval(`(function(){
+    var S=G.talk;
+    var riskN=S.log.filter(function(x){return x.k==='risky';}).length;
+    var socN=S.log.filter(function(x){return x.k==='social';}).length;
+    var allHtml=HX.talk.screenHtml();
+    HX.talk.filter('risky');
+    var h1=HX.talk.screenHtml();
+    var risky1=(h1.match(/tl2-b [a-z]+ risky/g)||[]).length;
+    var boxes1=(h1.match(/tl2-b /g)||[]).length;
+    for(var i=0;i<20;i++)S.log.push({w:'n',k:'plain',t:'闲话垫场'+i});
+    var h2=HX.talk.screenHtml();
+    var risky2=(h2.match(/tl2-b [a-z]+ risky/g)||[]).length;
+    HX.talk.filter('social');
+    var h3=HX.talk.screenHtml();
+    var socBoxes=(h3.match(/tl2-b /g)||[]).length;
+    var riskyIn3=(h3.match(/ risky'/g)||[]).length;
+    S.log.splice(S.log.length-20,20);
+    HX.talk.filter('');
+    var h4=HX.talk.screenHtml();
+    return {riskN:riskN,socN:socN,risky1:risky1,boxes1:boxes1,risky2:risky2,socBoxes:socBoxes,riskyIn3:riskyIn3,
+      hasFil:allHtml.indexOf('只看摊牌')>=0&&allHtml.indexOf('只看交涉')>=0,
+      allBack:h4.indexOf('tl2-t on')>=0};
+  })()`);
+  ok("记录筛选：只看摊牌只剩摊牌、塞 20 条闲话摊牌仍在（先过滤再截 16 条）、只看交涉不含摊牌、切回全部复原",
+    e2.hasFil && e2.riskN > 0 && e2.socN > 0 && e2.risky1 === e2.riskN && e2.boxes1 === e2.riskN
+    && e2.risky2 === e2.riskN && e2.socBoxes === e2.socN && e2.riskyIn3 === 0 && e2.allBack, e2);
+
   /* F. 人格与口气：城府、自尊是数，对『权力』有自己的说法 */
   const f = await page.eval(`(function(){
     var n=findNpc(G.talk.id);
