@@ -49765,7 +49765,7 @@ function toggleGone(btn){
    以前窄屏只做了 display 切换——面板排在整列内容的下面，点开之后页面既不滚动也不弹窗，
    玩家看到的就是"按钮点了没反应"。 */
 /* 宽屏那一栏整栏收起来：侧栏摊给正文，顶栏「近况」再点回来。 */
-var _sideOpen=false,_sideOff=false;
+var _sideOpen=false,_sideOff=false,_sideWas=false,_sideFocus=null;
 function sideIsDrawer(){return window.matchMedia("(max-width:767px)").matches;}
 function sideCloseHtml(){
   return '<button class="btn ghost side-close" onclick="sideCloseClick()">收起近况</button>';
@@ -49816,7 +49816,31 @@ function syncSideChrome(){
   var drawer=sideIsDrawer();
   if(!s||!drawer||sideBlocked())_sideOpen=false;
   var open=drawer&&!!s&&_sideOpen;
-  if(s)s.classList.toggle("open",open);
+  if(s){
+    s.classList.toggle("open",open);
+    if(open){
+      s.setAttribute("role","dialog");
+      s.setAttribute("aria-modal","true");
+      if(!s.getAttribute("aria-label"))s.setAttribute("aria-label","近况与存档");
+    }else{
+      s.removeAttribute("role");
+      s.removeAttribute("aria-modal");
+      s.removeAttribute("aria-label");
+    }
+  }
+  if(open){
+    if(!_sideWas)_sideFocus=document.activeElement;
+    if(s&&!s.contains(document.activeElement)){
+      var sc=s.querySelector(".side-close");
+      if(sc&&sc.focus){try{sc.focus({preventScroll:true});}catch(eS1){try{sc.focus();}catch(eS2){}}}
+    }
+  }else if(_sideWas){
+    var pf=_sideFocus;
+    if(!(pf&&pf!==document.body&&document.contains(pf)&&pf.focus))pf=document.querySelector(".side-toggle");
+    if(pf&&pf.focus){try{pf.focus({preventScroll:true});}catch(eS3){try{pf.focus();}catch(eS4){}}}
+    _sideFocus=null;
+  }
+  _sideWas=open;
   setSideBackdrop(open);
   document.body.classList.toggle("side-lock",open);
   applySideOff();
@@ -49871,7 +49895,7 @@ document.addEventListener("keydown",function(e){
 document.addEventListener("keydown",function(e){
   if(e.key!=="Tab")return;
   try{
-    var ovs=document.querySelectorAll(".overlay,.hs-modal");if(!ovs.length)return;
+    var ovs=document.querySelectorAll(".overlay,.hs-modal,#side.open");if(!ovs.length)return;
     var top=ovs[ovs.length-1],fs=_modalFocusables(top);if(!fs.length){e.preventDefault();return;}
     var first=fs[0],last=fs[fs.length-1],act=document.activeElement;
     if(!top.contains(act)){e.preventDefault();(e.shiftKey?last:first).focus();return;}
