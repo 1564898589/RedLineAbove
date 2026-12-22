@@ -118,3 +118,23 @@ ch1 青年背影站在县委旧楼前 · ch2 雨后乡间土路与自行车 · c
 - 实测（临时探针，6/6）：8 张结局图逐族真实加载（1280×720，`ea-img`）；世界底图 `mp-world-bg` 真实加载（1920×1080，SVG 内 680×480）；8 张肖像逐国真实加载（512×640）；8 张剧情插画逐族探测命中并真实加载（1280×720）；无控制台异常。截图复核：地图底图与省份/路线叠加自然，肖像与结局插画不挤压文字、无破版。
 - 回归：`probe-art-assets.mjs` 的 `scene files match registry` 排除 `story-*.jpg`（外部交付族不进 `HX_SCENE_LIB`）；`probe-extart` 17/17、`probe-music` 19/19 保持全绿。
 - 说明：仓库根目录的 `红线之上_美术资产第一批.zip` 为原始交付压缩包，不入库；`portraits/` 内仍含早先的 `intl-*` 之外旧肖像（f/m/k 系列），互不影响。
+
+## 包 7 · 外部交付第二批：剩余 25 国领导人肖像 + 配乐封面 28 张（2026-12-20 到位）
+
+| 类别 | 数量 | 路径与命名 | 规格 | 实际体积 | 压缩包 |
+|---|---|---|---|---|---|
+| 国家领导人肖像（剩余 25 国） | 25 | `portraits/intl-<id>.jpg`（cuizhou/chisha/yinshan/shuangyuan/baijing/yuntai/nanyu/cangwu/hanhai/jinchuan/songling/bingjiao/yinhai/alma/shenghui/nanan/yunling/hezhou/chilin/jiajiao/zhusha/linhan/jinxiang/bihuan/lanmei） | 512×640 JPEG q88 | 24–46 KB | `红线之上_美术资产第二批_25国肖像.zip`（25 项，约 0.88 MB） |
+| 配乐封面 | 28 | `assets/music/<track-id>.jpg`（id 见 `src/world/music.js` TRACKS：shanhe/shitu/anliu/renjian/shidai/luomu/cold-water/easter/intl-neg/intl-conf/intl-coop/intl-crisis/intl-war/intl-win/intl-lose/intl-cease/intl-rebuild/c-donglan/c-veylan/c-xihe/c-beiyuan/c-canglan/c-chisha/npc-boss/npc-rival/npc-family/npc-faction/npc-mentor） | 512×512 JPEG q88 | 17–63 KB | `红线之上_美术资产第二批_配乐封面28张.zip`（28 项，约 1.0 MB） |
+
+- 肖像：与第一批同标准，33 国肖像现已齐全；目检无可读文字/徽章/旗帜/水印，虚构人物、当代／架空共和国正装。
+- 封面：写实电影静帧风（暖灰／墨绿／赭石／藏蓝，轻微胶片颗粒），无文字/字母/数字/徽记/旗帜；逐张目检后重做 4 张（`intl-conf` 与 `c-veylan` 去旗、`c-xihe` 去双塔地标、`npc-boss` 改背影）。
+- 接入（本轮唯一代码改动）：`src/world/ext_art.js` 新增 `CONV.cover`（`assets/music/<id>.jpg`）；`src/world/music.js` 首次打开音乐鉴赏室时 `HX.extArt.probeAll("cover", TRACKS ids)` 探测一次，`cardHtml` 左侧渲染 `.mus-cov` 88px 缩略图（≤640px 屏 64px），缺图省略封面、卡片照常渲染；`node _dev/build.mjs` 重建 `index.html`。
+- 实测：`probe-music.mjs` 22/22（新增 3 项：28 张封面全部显示并真实载入 512×512；主题页签 6 张带封面；extArt 探测失败时 28 张卡片仍正常渲染且无封面）；`probe-extart.mjs` 17/17；桌面 1600×1000 与 390px 截图复核：封面与文字不挤压、无横向溢出、0 控制台异常。
+- 说明：`music/` 目录下的 mp3 为另一条外部交付线（不在本包），音乐鉴赏室现可探测到全部 28 首音频；封面与音频探测互不影响。
+
+## 包 8 · 第三批（已交付 2026-12-22）：23 国首都实景——已预接线自动生效
+
+- 缺口：33 国首都图中已有 10 国实景（`intl-cap-<id>.jpg` 已登记），其余 23 国（cangwu/hanhai/jinchuan/songling/bingjiao/weilan/aiselan/luojia/yinhai/alma/shenghui/nanan/yunling/hezhou/chilin/jiajiao/zhusha/xihe/linhan/fanhe/jinxiang/bihuan/lanmei）仍为 `source:"svg"` 程序矢量图；第三批出图指令（1280×720，`assets/scenes/intl-cap-<id>.jpg`）已交外部 AI。
+- 接入（已做，2026-12-20）：`HX.extArt` 新增 `cap` 约定（`assets/scenes/intl-cap-<id>.jpg`）；首都图三处取图（`src/ui/scenes.js` 的 `img()`、`src/world/intl_ui.js` 的 `U.cover`、`src/world/intl_detail.js` 的详情头图）在矢量分支先查 `HX.extArt.has("cap", id)`，未命中则探测一次并在同屏重画；命中即改用 JPG；加载失败经 `HX.assets.capErr` 回退矢量。**外部交付文件入目录即自动生效，无需再改代码或重建**；缺图国家静默保持矢量。
+- 验证：`probe-intl.mjs` 39/39（新增 2 项：约定路径与非法 key；实景探到后换 JPG+同屏重画、未到位国家保持矢量、已命中不重复探测）；真实文件级临时实测（放一张 1280×720 JPG 为 weilan 首都 → 列表卡片从 data URI 矢量自动切成 `assets/scenes/intl-cap-weilan.jpg` 并真实加载 1280×720，其余国家仍矢量，0 控制台异常；测后已删）；`probe-v9assets` 41 项 OK、`probe-extart` 17/17、`probe-music` 22/22。
+- **交付到位（2026-12-22）**：23 张 1280×720 JPG 全部落盘 `assets/scenes/intl-cap-<id>.jpg`（cangwu/hanhai/jinchuan/songling/bingjiao/weilan/aiselan/luojia/yinhai/alma/shenghui/nanan/yunling/hezhou/chilin/jiajiao/zhusha/xihe/linhan/fanhe/jinxiang/bihuan/lanmei），单张 133–284 KB（ffmpeg q3，≤400 KB），AI 出图（原创虚构城市，无文字/无现实地标）；33 国首都图至此 10 实景 + 23 实景 = 全实景，`probe-intl` 39/39 全绿；`index.html` 重新构建内联 cap 约定。

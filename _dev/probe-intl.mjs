@@ -42,6 +42,38 @@ export default async function (page) {
   rec("矢量首都以 data URI 输出（零外链）", art.uriOk && art.uriLen > 2000, art.uriLen);
   rec("新闻配图按新国名/首都命中该国首都图", art.rule === "intl-cap-xihe", art.rule);
 
+  /* 2b. 首都实景自动切换：外部交付 assets/scenes/intl-cap-<id>.jpg 到位即换图，未到位保持矢量 */
+  const capSwap = await page.eval(`(async function(){
+    var out = {}, calls = [];
+    HX.extArt._resetProbe();
+    out.path = HX.extArt.path("cap", "weilan");
+    out.badPath = HX.extArt.path("cap", "bad key");
+    var renders = 0, _r = window.render;
+    window.render = function () { renders++; };
+    HX.extArt._setProbe(function (src, ok, err) {
+      calls.push(src);
+      setTimeout(function () { src.indexOf("intl-cap-weilan") >= 0 ? ok() : err(); }, 30);
+    });
+    G.screen = "intl";
+    var before = HX.assets.img("intl-cap-weilan");
+    out.beforeSvg = before.indexOf("data:image/svg+xml") > 0;
+    for (var i = 0; i < 60 && !HX.extArt.has("cap", "weilan"); i++) await new Promise(function (r) { setTimeout(r, 20); });
+    await new Promise(function (r) { setTimeout(r, 30); });
+    window.render = _r;
+    out.renders = renders;
+    out.afterHas = HX.extArt.has("cap", "weilan");
+    var after = HX.assets.img("intl-cap-weilan");
+    out.afterJpg = after.indexOf('src="assets/scenes/intl-cap-weilan.jpg"') > 0 && after.indexOf("capErr") > 0;
+    HX.extArt.probe("cap", "weilan", function () { });
+    out.calls = calls.length;
+    out.otherSvg = HX.assets.img("intl-cap-cangwu").indexOf("data:image/svg+xml") > 0;
+    out.otherHas = HX.extArt.has("cap", "cangwu");
+    HX.extArt._resetProbe();
+    return out;
+  })()`);
+  rec("首都实景约定路径 assets/scenes/intl-cap-<id>.jpg（非法 key 返回空）", capSwap.path === "assets/scenes/intl-cap-weilan.jpg" && capSwap.badPath === "", capSwap);
+  rec("实景探到后首都图自动换 JPG 并同屏重画，未到位国家保持矢量", capSwap.beforeSvg && capSwap.afterHas && capSwap.afterJpg && capSwap.renders >= 1 && capSwap.calls === 1 && capSwap.otherSvg && !capSwap.otherHas, capSwap);
+
   /* 3. 状态结构：国家对、世界态势、组织 */
   const st = await page.eval(`(function(){var I=HX.intl.ensure(G),n=0;for(var k in I.p)n++;var al=0,sanc=0;HX.intlSim.eachPair(I,function(a,b,p){if(p.ally)al++;});return {v:I.v,pairs:n,expect:HX.intlData.COUNTRIES.length*(HX.intlData.COUNTRIES.length-1)/2,orgs:Object.keys(I.orgs).length,ally:al,w:['cyc','gTrade','oil','food','fx','tension'].every(function(k){return typeof I.w[k]==='number';}),feuds:Object.keys(HX.intlData.FEUD).length};})()`);
   rec("国家对齐全（528 对）、世界态势与 5 个国际组织状态就绪", st.v === 2 && st.pairs === st.expect && st.orgs === 5 && st.w && st.feuds === 5, { pairs: st.pairs, ally: st.ally });

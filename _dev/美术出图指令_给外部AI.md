@@ -83,8 +83,8 @@
 
 1. 出图方：按上表文件名放到 `assets/endings/`、`assets/world/`、`assets/scenes/`、`portraits/`，打包回传即可；不要改 `index.html` 与 `src/`。
 2. 主线接入（0.25.0 起自动，无需改代码）：
-   - 约定路径由 `src/world/ext_art.js`（`HX.extArt`）统一登记：结局 `assets/endings/end-<族>.jpg`、世界地图底图 `assets/world/world-bg.jpg`、剧情插画 `assets/scenes/story-<key>.jpg`（key：visit／flood／vote／talk／nego／road／treaty／retire）、领导人肖像 `portraits/intl-<国家 id>.jpg`。
-   - 文件放进目录、把 `index.html` 与图片一起部署即可：游戏首次用到时探测一次，命中即自动启用——结局页换成写实插画并把题注改「原创插画」；地图海洋底色上垫底图；走访／防汛／表决／谈话／招商／通车／签约／退休八类事件改用对应剧情插画；国际详情页出现领导人肖像（窄屏缩到 72px）。异步探到会自动重画补上。
+   - 约定路径由 `src/world/ext_art.js`（`HX.extArt`）统一登记：结局 `assets/endings/end-<族>.jpg`、世界地图底图 `assets/world/world-bg.jpg`、剧情插画 `assets/scenes/story-<key>.jpg`（key：visit／flood／vote／talk／nego／road／treaty／retire）、领导人肖像 `portraits/intl-<国家 id>.jpg`、配乐封面 `assets/music/<曲目 id>.jpg`（id 见 `src/world/music.js` 的 `TRACKS`）、各国首都实景 `assets/scenes/intl-cap-<国家 id>.jpg`（33 国 id 见 `src/world/intl_data.js`；已有 10 国实景，第三批 23 国见交付指令，缺图自动回退程序矢量首都图）。
+   - 文件放进目录、把 `index.html` 与图片一起部署即可：游戏首次用到时探测一次，命中即自动启用——结局页换成写实插画并把题注改「原创插画」；地图海洋底色上垫底图；走访／防汛／表决／谈话／招商／通车／签约／退休八类事件改用对应剧情插画；国际详情页出现领导人肖像（窄屏缩到 72px）；音乐鉴赏室曲目卡左侧出现封面缩略图（88px，窄屏 64px）。异步探到会自动重画补上。
    - 未交付或加载失败：静默回退现有矢量／程序化画面，不报错、不弹窗、不破版；也可在 `src/world/ending_art.js` 的 `ART` 表显式登记覆盖（`setArt(fam,file)`）。
    - 验收：`probe-extart.mjs`（17/17，四类接入位 + 桩探针）、`probe-endart.mjs`（12/12）、`probe-v9assets.mjs`（41 项）全绿；截图复核桌面与 390px；补 `_dev/ART_ASSETS.md` 登记尺寸与授权来源。
 

@@ -94,8 +94,17 @@
   function detailHtml(G, I, id) {
     var co = BY[id], c = I.c[id]; if (!co || !c) return "";
     var st = U.statusOf(c), warOn = !!(c.war && c.war.status === "ongoing");
-    var A = root.HX && root.HX.assets, cap = A && A.intlCap ? A.intlCap(co.id) : "", art = root.HX && root.HX.intlArt;
-    var pic = (cap && A.byId(cap) && A.byId(cap).source === "svg" && art) ? ('<div class="itl-cover" style="--ch:150px"><img src="' + esc(art.capitalUri(co.id)) + '" alt="' + esc(co.capital) + '"></div>') : (A && A.banner ? A.banner(cap || "intl-summit", { t: co.name, s: co.capital + " · " + st[0], h: 150 }) : "");
+    var A = root.HX && root.HX.assets, cap = A && A.intlCap ? A.intlCap(co.id) : "", art = root.HX && root.HX.intlArt, X = root.HX && root.HX.extArt;
+    var svgCap = !!(cap && A.byId(cap) && A.byId(cap).source === "svg"), pic = "";
+    if (svgCap && !(X && X.has("cap", co.id))) {
+      if (X) {
+        var scr = root.G && root.G.screen;
+        X.probe("cap", co.id, function (ok) { if (ok) X.rerenderIf(function () { return root.G && root.G.screen === scr; }); });
+      }
+      pic = art ? ('<div class="itl-cover" style="--ch:150px"><img src="' + esc(art.capitalUri(co.id)) + '" alt="' + esc(co.capital) + '"></div>') : (A && A.banner ? A.banner(cap || "intl-summit", { t: co.name, s: co.capital + " · " + st[0], h: 150 }) : "");
+    } else {
+      pic = A && A.banner ? A.banner(cap || "intl-summit", { t: co.name, s: co.capital + " · " + st[0], h: 150 }) : "";
+    }
     var rh = c.relHist || [], d5 = rh.length > 5 ? c.rel - rh[rh.length - 6] : (rh.length > 1 ? c.rel - rh[0] : 0);
     var al = S.alliesOf(I, id).length;
     var info = [["首都", co.capital], ["制度", co.system], ["领导人", c.lead + (c.leadSince ? "（" + S.absY(c.leadSince) + " 年起在任）" : "")], ["主要产业", co.industry], ["核心利益", co.interest], ["国家特征", co.trait]];

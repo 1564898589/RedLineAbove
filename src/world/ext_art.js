@@ -9,6 +9,8 @@
      world  : assets/world/world-bg.jpg        世界地图底图 1 张
      story  : assets/scenes/story-<key>.jpg    关键剧情插画 8 张（visit/flood/vote/talk/nego/road/treaty/retire）
      leader : portraits/intl-<id>.jpg          国家领导人肖像（33 国 id 见 intl_data.js）
+     cover  : assets/music/<track-id>.jpg      配乐封面（曲目 id 见 music.js TRACKS）
+     cap    : assets/scenes/intl-cap-<id>.jpg  各国首都实景（33 国 id；缺图回退程序矢量首都图）
    每个 (kind,key) 每次会话只探一次；探针可替换：_setProbe(fn(src, ok, err)) / _resetProbe()。
    挂载：window.HX.extArt
    ============================================================ */
@@ -21,7 +23,9 @@
     ending: function (k) { return "assets/endings/end-" + k + ".jpg"; },
     world: function (k) { return k === "bg" ? "assets/world/world-bg.jpg" : ""; },
     story: function (k) { return STORY_KEYS.indexOf(k) >= 0 ? "assets/scenes/story-" + k + ".jpg" : ""; },
-    leader: function (k) { return "portraits/intl-" + k + ".jpg"; }
+    leader: function (k) { return "portraits/intl-" + k + ".jpg"; },
+    cover: function (k) { return "assets/music/" + k + ".jpg"; },
+    cap: function (k) { return "assets/scenes/intl-cap-" + k + ".jpg"; }
   };
   var FOUND = {};    /* "kind:key" -> url */
   var TRIED = {};    /* "kind:key" -> true（探过没命中，不再重复请求） */

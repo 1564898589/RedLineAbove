@@ -46,11 +46,18 @@
     return '<svg class="itl-spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><polyline fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + pts.join(" ") + '"/></svg>';
   };
   U.cover = function (co, h) {
-    var A = root.HX && root.HX.assets, art = root.HX && root.HX.intlArt, cap = A && A.intlCap ? A.intlCap(co.id) : "";
-    var src = "";
-    if (cap && A.byId(cap) && A.byId(cap).source === "svg" && art) src = art.capitalUri(co.id);
-    else if (cap) src = A.url(cap);
-    return '<div class="itl-cover" style="--ch:' + (h || 96) + 'px">' + (src ? '<img src="' + esc(src) + '" alt="' + esc(co.capital) + '" loading="lazy" decoding="async" onerror="this.remove()">' : "")
+    var A = root.HX && root.HX.assets, art = root.HX && root.HX.intlArt, X = root.HX && root.HX.extArt, cap = A && A.intlCap ? A.intlCap(co.id) : "";
+    var src = "", isJpg = false;
+    if (cap && X && X.has("cap", co.id)) { src = X.url("cap", co.id); isJpg = true; }
+    else {
+      if (cap && A.byId(cap) && A.byId(cap).source === "svg" && X) {
+        var scr = root.G && root.G.screen;
+        X.probe("cap", co.id, function (ok) { if (ok) X.rerenderIf(function () { return root.G && root.G.screen === scr; }); });
+      }
+      if (cap && A.byId(cap) && A.byId(cap).source === "svg" && art) src = art.capitalUri(co.id);
+      else if (cap) src = A.url(cap);
+    }
+    return '<div class="itl-cover" style="--ch:' + (h || 96) + 'px">' + (src ? '<img src="' + esc(src) + '" alt="' + esc(co.capital) + '" loading="lazy" decoding="async" onerror="' + (isJpg ? "HX.assets.capErr(this,'" + esc(co.id) + "')" : "this.remove()") + '">' : "")
       + '<span class="itl-cover-tag">' + esc(co.capital) + ' · ' + esc(U.contName(co)) + '</span></div>';
   };
 

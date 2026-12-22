@@ -37,14 +37,38 @@
   function flagUrl(id) { return "assets/flags/" + id + ".png"; }
   /* 十国首都专属实景：intl-cap-<国家id>，未登记时返回空串由调用方兜底 */
   function intlCap(id) { var k = "intl-cap-" + id; return BY_ID[k] ? k : ""; }
+  /* 实景首都图加载失败时回退程序矢量图（探测已验过可加载，此处只兜异常） */
+  function capErr(im, id) {
+    try {
+      var uri = root.HX && HX.intlArt ? HX.intlArt.capitalUri(id) : "";
+      if (uri) { im.onerror = null; im.src = uri; return; }
+    } catch (e) { }
+    try { im.classList.add("hxa-miss"); im.removeAttribute("src"); } catch (e) { }
+  }
 
   function img(id, o) {
     o = o || {};
     var it = byId(id);
     if (!it) { if (/^story-/.test(id)) it = { id: id, tags: ["剧情插画"] }; else return ""; }
-    /* 程序化矢量资产（source:"svg"）：由 HX.intlArt 生成 data URI，零请求、零外链 */
-    if (it.source === "svg" && root.HX && HX.intlArt && /^intl-cap-/.test(id)) {
-      var uri = HX.intlArt.capitalUri(id.replace(/^intl-cap-/, ""));
+    var X = root.HX && root.HX.extArt;
+    var capM = /^intl-cap-(.+)$/.exec(id);
+    /* 程序化矢量首都图（source:"svg"）：由 HX.intlArt 生成 data URI，零请求、零外链；
+       外部交付实景（HX.extArt kind:"cap"）探到后自动改用 JPG，并在同屏重画一次。 */
+    if (it.source === "svg" && capM) {
+      var capId = capM[1];
+      if (X && X.has("cap", capId)) {
+        return '<img class="hxa-img' + (o.cls ? " " + o.cls : "") + '" src="' + X.url("cap", capId) + '" alt="' + E(it.tags[0] || id)
+          + '" loading="lazy" decoding="async"'
+          + (o.style ? ' style="' + o.style + '"' : "")
+          + ' onerror="HX.assets.capErr(this,\'' + capId + '\')">';
+      }
+      if (X) {
+        var scr = root.G && root.G.screen;
+        X.probe("cap", capId, function (ok) {
+          if (ok) X.rerenderIf(function () { return root.G && root.G.screen === scr; });
+        });
+      }
+      var uri = root.HX && HX.intlArt ? HX.intlArt.capitalUri(capId) : "";
       if (uri) return '<img class="hxa-img" src="' + uri + '" alt="' + E(it.tags[0] || id) + '" decoding="async"' + (o.style ? ' style="' + o.style + '"' : "") + '>';
     }
     return '<img class="hxa-img' + (o.cls ? " " + o.cls : "") + '" src="' + url(id) + '" alt="' + E(it.tags[0] || id)
@@ -639,7 +663,7 @@
 
   var ASSETS = {
     LIB: LIB, byId: byId, list: list, url: url, img: img, banner: banner,
-    flagUrl: flagUrl, intlCap: intlCap,
+    flagUrl: flagUrl, intlCap: intlCap, capErr: capErr,
     forRegion: forRegion, regionBanner: regionBanner,
     forOffice: forOffice, officeBanner: officeBanner,
     forMeeting: forMeeting, meetBanner: meetBanner,
