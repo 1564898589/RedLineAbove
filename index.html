@@ -116452,6 +116452,13 @@ var HX_GD = (function () {
       if (typeof h.live !== "boolean") h.live = false;
       if (!h.mortId) h.mortId = "";
     });
+    S.cars.forEach(function (c) {
+      if (typeof c.km !== "number") c.km = 0;
+      if (typeof c.cond !== "number" || !(c.cond >= 0)) c.cond = 100;
+      if (c.cond > 100) c.cond = 100;
+      if (typeof c.svcAbs !== "number") c.svcAbs = fin(c.buyAbs, curAbs(G));
+      if (typeof c.warnY !== "number") c.warnY = 0;
+    });
     if (S.carUse && !S.cars.some(function (c) { return c.id === S.carUse; })) S.carUse = S.cars[0] ? S.cars[0].id : "";
     return S;
   }
@@ -116472,7 +116479,9 @@ var HX_GD = (function () {
   function carValue(G, c) {
     if (!c) return 0;
     var years = Math.max(0, Math.floor((curAbs(G) - fin(c.buyAbs, curAbs(G))) / 12));
-    return r2(c.price * 0.85 * Math.pow(0.9, years));
+    /* 车况压价：八成新以下每掉一成车况，二手再往下压一成多 */
+    var cond = clamp(fin(c.cond, 100), 0, 100);
+    return r2(c.price * 0.85 * Math.pow(0.9, years) * (0.72 + cond / 100 * 0.28));
   }
   function carModel(id) { for (var i = 0; i < CAR_MODELS.length; i++) if (CAR_MODELS[i].id === id) return CAR_MODELS[i]; return null; }
   function houseById(G, id) { var S = ensure(G); for (var i = 0; i < S.houses.length; i++) if (S.houses[i].id === id) return S.houses[i]; return null; }
@@ -116557,6 +116566,18 @@ var HX_GD = (function () {
         S._ins = r2(fin(S._ins, 0) + fee);
       });
     }
+    /* 车况：常开的按月跑一段路掉得快，不算常开的老化慢；到二十五以下风闻一句 */
+    S.cars.forEach(function (c) {
+      var m = carModel(c.model); if (!m) return;
+      var use = (S.carUse === c.id);
+      var wear = 0.22 + (use ? 0.28 : 0.06) + Math.floor(h01("cw|" + c.id + "|" + abs) * 9) / 40;
+      c.cond = clamp(fin(c.cond, 100) - wear, 0, 100);
+      if (use) c.km = fin(c.km, 0) + Math.round(220 + h01("ck|" + c.id + "|" + abs) * 180);
+      if (c.cond < 25 && fin(c.warnY, 0) !== ay(G)) {
+        c.warnY = ay(G);
+        try { root.pushRumor("money", "车况不太行了——" + m.name + "刹车有点软，该进修理厂了。", 1); } catch (e) { }
+      }
+    });
     sum = r2(sum);
     if (sum > 0.5) {
       var got = payCash(G, sum, "home|" + abs, "安家开销：" + parts.join("、"), "living");
@@ -116690,7 +116711,7 @@ var HX_GD = (function () {
     var id = "C" + (S.seq = (S.seq || 0) + 1);
     var got = payCash(G, m.price, "carbuy|" + id, "买了一辆" + m.name, "car");
     if (got + 0.5 < m.price) return { ok: false, err: "车款没付清" };
-    S.cars.push({ id: id, model: m.id, price: m.price, buyAbs: curAbs(G) });
+    S.cars.push({ id: id, model: m.id, price: m.price, buyAbs: curAbs(G), km: 0, cond: 100, svcAbs: curAbs(G), warnY: 0 });
     if (!S.carUse) S.carUse = id;
     try { root.pushLog("提了一辆" + m.name + "，落地 " + yuan(m.price) + "。", "up"); } catch (e) { }
     return { ok: true, car: S.cars[S.cars.length - 1] };
@@ -116711,6 +116732,29 @@ var HX_GD = (function () {
     if (!c) return { ok: false, err: "名下没有这辆车" };
     S.carUse = id;
     return { ok: true };
+  }
+  function carNow(G) {
+    var S = ensure(G);
+    return S.carUse ? carById(G, S.carUse) : null;
+  }
+  function serviceCost(G, c) {
+    if (!c) return 0;
+    return r2(c.price * 0.012 + (100 - clamp(fin(c.cond, 100), 0, 100)) * 12);
+  }
+  /* 保养：车况差得多花些；钱不够报明白，车况满也可以做，等于小保养 */
+  function serviceCar(G, id) {
+    var S = ensure(G), c = carById(G, id);
+    if (!c) return { ok: false, err: "名下没有这辆车" };
+    var due = serviceCost(G, c), abs = curAbs(G);
+    if (avail(G) + 0.5 < due) return { ok: false, err: "进一趟修理厂要 " + yuan(due) + "，钱不够" };
+    var got = payCash(G, due, "svc|" + c.id + "|" + abs, "保养" + (carModel(c.model) || {}).name, "car");
+    if (got + 0.5 < due) return { ok: false, err: "修理厂的钱没付清" };
+    var was = Math.round(fin(c.cond, 100));
+    c.cond = 100;
+    c.svcAbs = abs;
+    c.warnY = 0;
+    try { root.pushLog("把车送进修理厂，花 " + yuan(got) + "，车况从 " + was + " 回到 100。", "up"); } catch (e) { }
+    return { ok: true, cost: got, was: was };
   }
 
   function payArrears(G) {
@@ -116751,6 +116795,7 @@ var HX_GD = (function () {
   function actBuyCar(mid) { var res = buyCar(root.G, mid); done(res, res && res.ok ? ("提车了：" + carModel(mid).name + "，落地 " + money(carModel(mid).price) + "。") : ""); }
   function actSellCar(id) { var res = sellCar(root.G, id); done(res, res && res.ok ? ("卖了，二手价 " + money(res.net) + "。") : ""); }
   function actUseCar(id) { var res = useCar(root.G, id); done(res, "今后开这一辆"); }
+  function actService(id) { var res = serviceCar(root.G, id); done(res, res && res.ok ? ("保养好了，花 " + yuan(res.cost) + "。") : ""); }
   function actArrears() { var res = payArrears(root.G); done(res, "欠费补上了"); }
   function calcPreview() {
     var G = root.G; if (!G) return;
@@ -116834,9 +116879,12 @@ var HX_GD = (function () {
     }).join("") || '<div class="es-empty">名下还没有房子。去「买房」看看这一圈各段的价钱。</div>';
     var cars = S.cars.map(function (c) {
       var m = carModel(c.model) || { name: "—", use: 0, ins: 0 };
-      return '<div class="es-row"><div class="g"><div class="n">' + esc(m.name) + (S.carUse === c.id ? '<span class="es-tag on">常用</span>' : "") + '</div>'
-        + '<div class="d">' + dateTxt(c.buyAbs) + " 买进 " + money(c.price) + " · 二手估值 " + money(carValue(G, c)) + " · 每月油修约 " + yuan(m.use) + " · 年保险约 " + yuan(c.price * 0.018 + m.ins) + '</div></div>'
+      var cond = Math.round(fin(c.cond, 100)), kmTxt = (fin(c.km, 0) >= 10000 ? (fin(c.km, 0) / 10000).toFixed(1) + " 万公里" : Math.round(fin(c.km, 0)) + " 公里");
+      return '<div class="es-row"><div class="g"><div class="n">' + esc(m.name) + (S.carUse === c.id ? '<span class="es-tag on">常用</span>' : "")
+        + '<span class="es-tag' + (cond < 25 ? ' warn' : '') + '">车况 ' + cond + '</span></div>'
+        + '<div class="d">' + dateTxt(c.buyAbs) + " 买进 " + money(c.price) + " · 已跑 " + kmTxt + " · 二手估值 " + money(carValue(G, c)) + " · 每月油修约 " + yuan(m.use) + " · 年保险约 " + yuan(c.price * 0.018 + m.ins) + '</div></div>'
         + (S.carUse === c.id ? "" : '<button class="mini-btn" onclick="HX.estate.actUseCar(\'' + c.id + '\')">开这一辆</button>')
+        + '<button class="mini-btn" onclick="HX.estate.actService(\'' + c.id + '\')">保养 ' + money(serviceCost(G, c)) + '</button>'
         + '<button class="mini-btn" onclick="HX.estate.actSellCar(\'' + c.id + '\')">卖掉</button></div>';
     }).join("") || '<div class="es-empty">还没有车。城郊住得远，没车每月通勤要多花些。</div>';
     return '<div class="es-grid">' + kp + "</div>"
@@ -116921,11 +116969,12 @@ var HX_GD = (function () {
     buyHouse: buyHouse, sellHouse: sellHouse, decorate: decorate, toggleLive: toggleLive, toggleRentOut: toggleRentOut,
     moveIn: moveIn, moveOut: moveOut,
     buyCar: buyCar, sellCar: sellCar, useCar: useCar, payArrears: payArrears,
+    carNow: carNow, serviceCost: serviceCost, serviceCar: serviceCar,
     residence: residence, monthlyFixed: monthlyFixed,
     screenHtml: screenHtml, navHint: navHint, setTab: setTab, calcPreview: calcPreview,
     actBuy: actBuy, actRent: actRent, actMoveOut: actMoveOut, actSellHouse: actSellHouse,
     actDecorate: actDecorate, actLive: actLive, actRentOut: actRentOut,
-    actBuyCar: actBuyCar, actSellCar: actSellCar, actUseCar: actUseCar, actArrears: actArrears,
+    actBuyCar: actBuyCar, actSellCar: actSellCar, actUseCar: actUseCar, actArrears: actArrears, actService: actService,
     DISTRICTS: DISTRICTS, DECO: DECO, CAR_MODELS: CAR_MODELS
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
@@ -120755,6 +120804,23 @@ function meetOrdersCardHtml(){
         if (ev0.k === "late") G.energy = clamp(fin(G.energy, 0) - 2, 0, 100);
         if (ev0.text && typeof root.pushLog === "function") root.pushLog(ev0.text, ev0.k === "late" ? "warn" : "up");
       } catch (e) { }
+    }
+    /* 自驾的车况：按里程掉，车里跟着长；车到二十以下，半道可能趴窝 */
+    if (m.k === "car") {
+      try {
+        var ec = (HX.estate && HX.estate.carNow) ? HX.estate.carNow(G) : null;
+        if (ec) {
+          ec.km = fin(ec.km, 0) + km;
+          ec.cond = clamp(fin(ec.cond, 100) - (km / 1000 * 0.6 + 0.3), 0, 100);
+          T.trips[0].carCond = Math.round(ec.cond);
+          if (ec.cond < 20 && hash32("brk|" + ec.id + "|" + idx) % 100 < 55) {
+            T.trips[0].ev = "break";
+            T.trips[0].evt = "半道上车不听使唤，停在路边等拖车，耽误了小半天。";
+            G.energy = clamp(fin(G.energy, 0) - 3, 0, 100);
+            if (typeof root.pushLog === "function") root.pushLog(T.trips[0].evt, "warn");
+          }
+        }
+      } catch (eCAR) { }
     }
     try {
       var erN = (HX.visit && HX.visit.deliverHere) ? HX.visit.deliverHere(G, to) : 0;

@@ -125,6 +125,45 @@ export default async function (page) {
   ok("买车落地即折旧、月结含养车；卖车按二手价回款", f.ok && f.val < f.price && f.val > f.price * 0.8 && f.d0 - f.d1 === f.price && f.use > 0 && /养车/.test(f.useNote) && f.sell && f.net > 0 && f.left === 0, f);
   ok("每年一月扣车险并写进安家开销", f.ins, f);
 
+  /* F2. 车况：常开的月月掉并涨里程；车况低二手价低；保养花钱回满；车况见底自驾半道可能趴窝 */
+  const f2 = await page.eval(`(function(){
+    try{
+      var W=HX.wealth._state();W.cash=200000;W.demand=0;
+      var r=HX.estate.buyCar(G,'m2');
+      var S=HX.estate.ensure(G),c=S.cars[S.cars.length-1];
+      c.cond=100;c.km=0;c.svcAbs=G.year*12+G.month;
+      var v0=HX.estate.carValue(G,c);
+      var km0=fin(c.km,0);
+      G.month=fin(G.month,1)+1;if(G.month>12){G.month=1;G.year=fin(G.year,1)+1;}
+      HX.estate.monthTick(G);
+      var wear=100-c.cond,kmUp=fin(c.km,0)>km0;
+      c.cond=30;var vLow=HX.estate.carValue(G,c);
+      var cost=HX.estate.serviceCost(G,c);
+      var d0=(function(){var w=HX.wealth._state();return w.cash+w.demand;})();
+      var sv=HX.estate.serviceCar(G,c.id);
+      var d1=(function(){var w=HX.wealth._state();return w.cash+w.demand;})();
+      var condAfter=Math.round(c.cond);
+      c.cond=5;
+      var broke=null;
+      for(var i=0;i<8&&!broke;i++){
+        var T=HX.travel.ensure(G);
+        var k=['P01','P02','P03'][i%3],cap=(regionByKey(k)||{}).cap;
+        if(!cap)continue;
+        if(T.loc.k===k&&T.loc.city===cap){T.loc={k:'P06',city:(regionByKey('P06')||{}).cap};}
+        G.energy=95;G.queue=[];G.screen='travel';
+        var e0=G.energy;
+        var rr=HX.travel.depart(G,k,cap,'car');
+        if(!rr.ok)continue;
+        c.cond=5;
+        var t=HX.travel.ensure(G).trips[0];
+        if(t.ev==='break')broke={evt:t.evt,de:G.energy-e0,carCond:t.carCond};
+      }
+      return {buy:r.ok,v0:v0,vLow:vLow,wear:wear,kmUp:kmUp,sv:sv.ok,cost:cost,paid:d0-d1,condAfter:condAfter,condField:c.cond,broke:broke};
+    }catch(e){return {err:e.message};}
+  })()`);
+  ok("车况：常开的月月掉并涨里程；车况低二手价低；保养花钱回满；车况见底自驾半道可能趴窝（多扣 3 点）",
+    !!f2 && !f2.err && f2.buy && f2.wear > 0 && f2.kmUp && f2.vLow < f2.v0 && f2.sv && f2.paid === f2.cost && f2.condAfter === 100 && !!f2.broke && /拖车/.test(f2.broke.evt) && f2.broke.de === -9, f2);
+
   /* G. 旧档当场立账、存读档纯 JSON 往返 */
   const g = await page.eval(`(function(){
     var keep=G.estate;delete G.estate;
