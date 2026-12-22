@@ -429,9 +429,34 @@ export default async function (page) {
   chk("ESTATE 房产车辆只读：陈设落进现住宅子、陈列 1/3、车内可放可收、第 4 件被陈列位上限拦住",
     !!est && !est.err && est.dispOk && est.at === "hq1" && est.carOk && est.carSet === "cq1" && est.sumHome && est.sumCar && est.carOff && est.capStopped, est);
 
+  /* 23) 宴请自带酒茶：先摆自己带的、记一笔流水；成了多一分情，话里点出是哪一瓶 */
+  const dn = await page.eval(`(function(){
+    try{
+      var W=HX.wealth._state();W.cash=300000;W.demand=0;
+      var g=HX.items.GOODS.filter(function(x){return x.cat==='wine';})[0];
+      var st=null;for(var i=0;i<HX.items.STORES.length&&!st;i++){if(HX.items.STORES[i].cats.indexOf(g.cat)>=0)st=HX.items.STORES[i].id;}
+      HX.items.buy(G,st,g.sku,2);
+      function wineCount(){var S3=HX.items.ensure(G),c=0;S3.bag.forEach(function(it){var gg=HX.items.sku[it.sku];if(gg&&(gg.cat==='wine'||gg.cat==='tea'))c+=fin(it.qty,1);});return c;}
+      var c0=wineCount();
+      var du=HX.items.dineUse(G);
+      var c1=wineCount();
+      var act=INTERACT.filter(function(a){return a.key==='dine';})[0];
+      var n=(G.world.npcs||[]).filter(function(x){return x.alive!==false;})[0];
+      var rel=getRel(n.id),like0=rel.like;
+      var msg=act.done(n,rel,{range:function(){return 3;}},true);
+      var c2=wineCount();
+      var S4=HX.items.ensure(G);
+      var note=(S4.log.slice(0,2).map(function(x){return x.note||'';}).join('|'));
+      return {du:!!du,name:du&&du.n,c0:c0,c1:c1,c2:c2,like:rel.like-like0,
+        msgHas:!!du&&String(msg).indexOf(du.n)>=0,logged:/宴请时摆上了/.test(note)};
+    }catch(e){return {err:e.message};}
+  })()`);
+  chk("DINE 宴请自带酒茶：摆出一样、记一笔流水；成了多一分情并在话里点出是哪一瓶",
+    !!dn && !dn.err && dn.du && dn.c1 === dn.c0 - 1 && dn.c2 === dn.c0 - 2 && dn.like === 5 && dn.msgHas && dn.logged, dn);
+
   /* 21) 全程无脚本异常 */
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   chk("ERRORS 全程无脚本异常", errs.length === 0, { pageErrors: errs.slice(0, 3) });
 
-  console.log("SUMMARY: " + (22 - bad) + "/22 passed");
+  console.log("SUMMARY: " + (23 - bad) + "/23 passed");
 }

@@ -42515,9 +42515,15 @@ var INTERACT=[
   need:function(){return null;},
   done:function(n,rel,r,ok){
     G.monthHeavy=(G.monthHeavy||0)+1;
+    /* 自带的酒茶：桌上先摆自己的，账上省了，情分多一分 */
+    var du=null;
+    try{du=(window.HX&&HX.items&&HX.items.dineUse)?HX.items.dineUse(G):null;}catch(eDU){du=null;}
     if(ok){rel.like+=r.range(4,9);rel.trust+=r.range(2,5);maybeInsiderRumor("banquet");
+      if(du){rel.like+=2;return "桌上摆的是你自带的"+du.n+"，他抿了一口，话也松了：几句平时不会说的话都出来了。";}
       return "酒过三巡，他说了几句平时不会说的话。";}
-    rel.like+=2;return "饭吃了，正事没聊多少。";},
+    rel.like+=2;
+    if(du)return "饭吃了，你自带的"+du.n+"他倒了半杯，正事没聊多少。";
+    return "饭吃了，正事没聊多少。";},
   sayCtx:"private",
   sayOk:["，这话出了这个门，我就不认了。","，声音低些，服务员听见不好看。",
     "，跟你说句实话：去年那笔账，本来就不该报。",
@@ -124177,6 +124183,24 @@ function meetOrdersCardHtml(){
     return ev;
   }
 
+  /* 宴请自带酒茶：桌上有自己的酒或茶，就先摆出去 —— 钱省在账上，
+     情却落在人身上。一次只动一样，买两样就摆最贵的那瓶。 */
+  function dineUse(G) {
+    var S = ensure(G);
+    if (!S) return null;
+    var cand = S.bag.filter(function (it) {
+      var g = SKU[it.sku];
+      return g && (g.cat === "wine" || g.cat === "tea") && fin(it.qty, 0) > 0;
+    });
+    if (!cand.length) return null;
+    cand.sort(function (a, b) { return valOf(G, b) - valOf(G, a); });
+    var it = cand[0], g = SKU[it.sku];
+    it.qty = fin(it.qty, 1) - 1;
+    if (it.qty <= 0) S.bag = S.bag.filter(function (x) { return x.iid !== it.iid; });
+    logAdd(S, G, { t: "dine", sku: it.sku, qty: 1, amt: valOf(G, it), who: "", note: "宴请时摆上了自带的" + g.n });
+    return { sku: it.sku, n: g.n };
+  }
+
   /* ---------------- NPC 家里的东西 ---------------- */
   function npcItems(G, n) {
     G = G || gm();
@@ -124462,7 +124486,7 @@ function meetOrdersCardHtml(){
     val: valOf, unitVal: unitVal, sellOffer: sellOffer, price: priceOf, stock: stockLeft, carToggle: carToggle,
     bag: function (G) { return ensure(G).bag; }, find: findIt, log: function (G) { return ensure(G).log; },
     npcItems: npcItems, npcTransfers: function (G) { return ensure(G).transfers; }, transfersTick: transfersTick,
-    visBar: visBar, visApply: visApply, visClear: visClear, visToggle: visToggle,
+    visBar: visBar, visApply: visApply, visClear: visClear, visToggle: visToggle, dineUse: dineUse,
     idx: idxOf, idxHist: idxHist, regionName: regionName, regionMult: regionMult,
     screenHtml: screenHtml, navHint: navHint,
     tab: tab, pick: pick, giftOpen: giftOpen, actGiftOpen: giftOpen, giftCancel: giftCancel,
