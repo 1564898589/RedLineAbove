@@ -112,6 +112,22 @@ export default async function (page) {
   rec("县区级职级：涉外行动全部置灰并写明原因", det && det.enabled === 0, det && det.enabled);
   const why = await page.eval(`(document.querySelector('#itl-detail .itl-btn[disabled]')||{}).title||''`);
   rec("置灰原因为「需省级及以上职权」", /需省级及以上职权/.test(why), why);
+  /* 5b. 详情页签：关系/经贸/情报 三档，默认关系；切档只亮一栏（其余留 DOM 但隐藏），内容各归其位 */
+  const dt0 = await page.eval(`(function(){var d=document.getElementById('itl-detail');var b=[].map.call(d.querySelectorAll('.itl-dtab'),function(x){return x.textContent+(x.classList.contains('on')?'*':'');});
+    var vis=function(){return [].filter.call(d.querySelectorAll('.itl-pane'),function(p){return getComputedStyle(p).display!=='none';}).map(function(p){return p.getAttribute('data-pane');});};
+    return {btns:b,vis:vis(),panes:d.querySelectorAll('.itl-pane').length};})()`);
+  rec("详情页签三档（关系/经贸/情报），默认亮关系", dt0.panes === 3 && dt0.btns.join(",") === "关系*,经贸,情报" && dt0.vis.join(",") === "rel", dt0);
+  const dt1 = await page.eval(`(function(){HX.intl.setDetailTab('eco');var d=document.getElementById('itl-detail');
+    var vis=[].filter.call(d.querySelectorAll('.itl-pane'),function(p){return getComputedStyle(p).display!=='none';}).map(function(p){return p.getAttribute('data-pane');});
+    var p=d.querySelector('.itl-pane[data-pane="eco"]').textContent;
+    return {vis:vis,tab:G.intl.ui.detailTab,quick:p.indexOf('经贸速览')>=0,imp:p.indexOf('对本国的影响')>=0,on:d.querySelector('.itl-dtab.on').textContent};})()`);
+  rec("切到经贸：只显经贸栏（经贸速览＋对本国的影响）", dt1.vis.join(",") === "eco" && dt1.tab === "eco" && dt1.quick && dt1.imp && dt1.on === "经贸", dt1);
+  const dt2 = await page.eval(`(function(){HX.intl.setDetailTab('intel');var d=document.getElementById('itl-detail');
+    var vis=[].filter.call(d.querySelectorAll('.itl-pane'),function(p){return getComputedStyle(p).display!=='none';}).map(function(p){return p.getAttribute('data-pane');});
+    var p=d.querySelector('.itl-pane[data-pane="intel"]').textContent;
+    return {vis:vis,mil:p.indexOf('兵役')>=0,intel:p.indexOf('国家情报')>=0,ev:p.indexOf('近期大事')>=0};})()`);
+  rec("切到情报：只显情报栏（制度军事＋国家情报＋近期大事）", dt2.vis.join(",") === "intel" && dt2.mil && dt2.intel && dt2.ev, dt2);
+  await page.eval(`HX.intl.setDetailTab('rel')`);
 
   /* 6. 模拟：用自动玩家真实推进 20 年（行动 → 月结 → 年结），检验世界引擎与宏观传导 */
   const sim = await page.eval(`(async function () {

@@ -109644,6 +109644,10 @@ var HX_GD = (function () {
       ".itl-dh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}",
       ".itl-dh h3{margin:0;font-size:18px;color:var(--ink,#27384B)}",
       ".itl-x{all:unset;cursor:pointer;margin-left:auto;border:1px solid var(--line,#D8CFBB);border-radius:8px;padding:2px 9px;font-size:12px;background:#FBF9F3;color:var(--ink,#27384B)}",
+      ".itl-dtabs{display:flex;gap:6px;margin:2px 0 8px}",
+      ".itl-dtab{all:unset;cursor:pointer;flex:1 1 0;text-align:center;border:1px solid var(--line,#D8CFBB);border-radius:8px;padding:5px 8px;font-size:12.5px;background:#FBF9F3;color:var(--ink,#27384B)}",
+      ".itl-dtab.on{background:var(--navy,#27384B);border-color:var(--navy,#27384B);color:#F2ECDD}",
+      ".itl-pane{display:none}.itl-pane.on{display:block}",
       ".itl-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px;margin:8px 0;font-size:12.5px;line-height:1.6}",
       ".itl-leadbox{display:flex;gap:12px;align-items:flex-start;margin:8px 0}",
       ".itl-leadimg{width:96px;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--line,#D8CFBB);flex:none;background:#F4EFE2;display:block}",
@@ -109754,11 +109758,23 @@ var HX_GD = (function () {
         : '<button class="' + cls + '" disabled title="' + esc(can.why) + '">' + esc(a.n) + ' · ' + esc(can.why) + '</button>';
     }).join("");
     var hist = (c.history || []).slice(-5).reverse().map(function (h) { return '<div class="itl-sub">' + S.absY(h.year) + ' 年 · ' + esc(h.msg) + '</div>'; }).join("");
+    var dt = (I.ui && I.ui.detailTab) || "rel";
+    if (dt !== "rel" && dt !== "eco" && dt !== "intel") dt = "rel";
+    var dtabs = '<div class="itl-dtabs">' + [["rel", "关系"], ["eco", "经贸"], ["intel", "情报"]].map(function (t) {
+      return '<button class="itl-dtab' + (dt === t[0] ? " on" : "") + '" onclick="HX.intl.setDetailTab(\'' + t[0] + '\')">' + t[1] + '</button>';
+    }).join("") + '</div>';
+    var ecoQuick = '<div class="itl-box"><h4>经贸速览</h4>'
+      + '<div class="itl-sub">主要产业：' + esc(co.industry) + '</div>'
+      + '<div class="itl-sub">经济总量：' + fmtGdp(c.gdp) + '（世界第 ' + gdpRank(I, c.gdp) + ' 位） · 人均 ' + fmtPc(c.gdp / c.pop) + '</div>'
+      + '<div class="itl-sub">本年增速：<b class="' + (c.g >= 0 ? "itl-pos" : "itl-neg") + '">' + sgn(c.g) + '%</b> · 通胀 ' + S.r1(c.infl) + '% · 政府债务率 ' + Math.round(c.debt) + '%</div>'
+      + '<div class="itl-sub">' + (co.res >= 0.1 ? "能源出口国：能源与粮食价格指数直接牵动其出口收入。" : "非能源出口国：受能源与粮食价格影响以进口成本为主。") + (co.hca ? " 属中洲经合成员，贸易与投资传导有加成。" : "") + '</div></div>';
     return '<div class="itl-detail" id="itl-detail">' + pic
       + '<div class="itl-dh">' + I2.flagHtml(co, true) + '<h3>' + esc(co.name) + '</h3>'
       + '<span class="itl-tag ' + st[1] + '">' + esc(st[0]) + '</span><span class="itl-tag">' + esc(U.tierName(co)) + '</span><span class="itl-tag">' + esc(U.contName(co)) + '</span><span class="itl-tag">' + esc(natName) + '</span>'
       + (c.bloc ? '<span class="itl-tag blk">' + esc(c.bloc === "oya" ? "环洋同盟" : "铁枢条约组织") + '</span>' : "") + (co.hca ? '<span class="itl-tag">中洲经合</span>' : "") + (co.res >= 0.1 ? '<span class="itl-tag">能源出口国</span>' : "")
       + '<button class="itl-x" onclick="HX.intl.clearSel()" title="关闭详情">收起</button></div>'
+      + dtabs
+      + '<div class="itl-pane' + (dt === "rel" ? " on" : "") + '" data-pane="rel">'
       + (function () {
         var X = root.HX && root.HX.extArt, leadPic = "";
         if (X) {
@@ -109773,14 +109789,21 @@ var HX_GD = (function () {
         return '<div class="itl-leadbox"><img class="itl-leadimg" src="' + esc(leadPic) + '" alt="' + esc(co.name) + ' 领导人肖像" loading="lazy" onerror="this.remove()"><div style="flex:1;min-width:0">' + grid + '</div></div>';
       })()
       + '<div class="itl-stats">' + stats.map(function (x) { return '<div title="' + esc(x[2] ? String(x[2]).replace(/^(pos|neg)$/, "") : "") + '"><span>' + esc(x[0]) + '</span><b class="' + (x[2] === "pos" ? "itl-pos" : (x[2] === "neg" ? "itl-neg" : "")) + '">' + esc(x[1]) + '</b>' + (x[2] && x[2] !== "pos" && x[2] !== "neg" ? '<span style="margin-top:1px">' + esc(x[2]) + '</span>' : "") + '</div>'; }).join("") + '</div>'
-      + (root.HX && root.HX.intlModel ? root.HX.intlModel.panelHtml(G, I, id) : "")
       + (warOn || (c.war && c.war.status === "ceasefire") ? '<div class="itl-sub" style="margin-top:6px;color:#B03A2E"><b>' + (warOn ? "与本国交战中" : "与本国停火中") + '</b>：' + S.absY(c.war.startYear) + ' 年爆发，战果指数 ' + Math.round(fin(c.war.score, 0)) + '（≥20 可提和平条约，≤-60 将被迫停火）</div>' : "")
       + '<div class="itl-2col"><div class="itl-box"><h4>对东澜关系走势 <em class="stat-help">近 ' + rh.length + ' 年</em></h4>' + U.spark(rh, 240, 46, relColor(c.rel), 0, 100) + '<div class="stat-help">绿色 ≥60 友好 · 琥珀 35–59 一般 · 红色 &lt;35 冷淡。关系受对方立场、领导人倾向、协定、制裁与盟友牵连影响。</div></div>'
       + '<div class="itl-box"><h4>与各国关系 <em class="stat-help">按关系绝对值前 6</em></h4>' + pairs + '<div class="stat-help">数值为两国关系（−100 至 +100）。点国名切换详情。</div></div></div>'
-      + '<div class="itl-2col"><div class="itl-box"><h4>近期大事</h4>' + evHtml + '</div><div class="itl-box"><h4>对本国的影响</h4>' + impRows + '<div class="stat-help">权重与「外部环境」同源：经济体量 × 关系 × 协定，洲内与中洲经合成员加成，制裁与战争折减。</div></div></div>'
       + '<div class="itl-box"><h4>外交事务 <em class="stat-help">你现任' + esc((root.ROLES && root.ROLES[G.rank] && root.ROLES[G.rank].title) || "干部") + '（' + I2.LVL_NAME[I2._lvl(G)] + '）</em></h4><div class="itl-acts">' + acts + '</div>'
       + '<div class="stat-help" style="margin-top:8px">每项行动对同一国家每年限一次，消耗精力；按钮置灰时写明原因，悬停可见效果测算。</div>' + (hist ? '<div style="margin-top:8px"><div class="itl-sub" style="font-weight:700">交往记录</div>' + hist + '</div>' : "") + '</div>'
-      + '</div>';
+      + '</div>'
+      + '<div class="itl-pane' + (dt === "eco" ? " on" : "") + '" data-pane="eco">'
+      + ecoQuick
+      + '<div class="itl-2col" style="grid-template-columns:1fr"><div class="itl-box"><h4>对本国的影响</h4>' + impRows + '<div class="stat-help">权重与「外部环境」同源：经济体量 × 关系 × 协定，洲内与中洲经合成员加成，制裁与战争折减。</div></div></div>'
+      + '</div>'
+      + '<div class="itl-pane' + (dt === "intel" ? " on" : "") + '" data-pane="intel">'
+      + (root.HX && root.HX.intlModel ? root.HX.intlModel.panelHtml(G, I, id) : "")
+      + '<div class="itl-box" style="margin-top:8px"><h4>近期大事</h4>' + evHtml + '</div>'
+      + '</div>'
+      + '</div>';      + '</div>';
   }
 
   /* ---------------- 世界概况 / 组织 / 大事记 / 外部环境 ---------------- */
@@ -109911,6 +109934,7 @@ var HX_GD = (function () {
   I2.setSort = function (k) { setUi(function (ui) { ui.sort = k; if (ui.view !== "table" && ui.view !== "list") ui.view = "table"; }); };
   I2.setLogKind = function (k) { setUi(function (ui) { ui.logKind = k; }); };
   I2.clearSel = function () { var G = root.G; if (!G) return; var I = I2.ensure(G); I.sel = null; try { if (typeof root.save === "function") root.save(); } catch (e) { } if (typeof root.render === "function") root.render(); };
+  I2.setDetailTab = function (k) { setUi(function (ui) { ui.detailTab = (k === "eco" || k === "intel") ? k : "rel"; }); };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
 </script>
