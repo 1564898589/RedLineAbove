@@ -48534,7 +48534,7 @@ function secPickHtml(hk){
   var ch=(typeof placeChain==="function"&&typeof placeSelFor==="function")
     ?placeChain(hk,placeSelFor(hk)):null;
   var chips=l.map(function(s){
-    return '<button class="'+(s.k===cur.k?"on":"")+'" onclick="pickSec(\''+s.k+'\')">'
+    return '<button class="'+(s.k===cur.k?"on":"")+'" aria-pressed="'+(s.k===cur.k?"true":"false")+'" onclick="pickSec(\''+s.k+'\')">'
       +'<b>'+esc(s.n)+'</b><span>'+esc(s.lead)+' 在内</span></button>';
   }).join("");
   var sel=(l.length===1);
@@ -48557,7 +48557,7 @@ function ogCardHtml(n){
   var on=(n.key===_originPick), dots="";
   var age=bgAgeOf(curBgPick(),m), block=bgRouteBlock(n.key,_bgPick);
   for(var i=0;i<conn;i++)dots+='<u></u>';
-  return '<button class="og-card'+(on?" on":"")+(block?" off":"")+'" onclick="pickOrigin(\''+n.key+'\')" title="'
+  return '<button class="og-card'+(on?" on":"")+(block?" off":"")+'" aria-pressed="'+(on?"true":"false")+'"'+(block?' aria-disabled="true"':'')+' onclick="pickOrigin(\''+n.key+'\')" title="'
     +esc(block||n.label)+'">'
     +'<span class="og-top"><i class="og-no">'+esc(n.no)+'</i><b class="og-name">'+esc(m.name)+'</b></span>'
     +'<span class="og-sub">'+esc(bandName)+' · '+age+' 岁起步'+(block?' · <em class="og-block">资格不符</em>':'')+'</span>'
@@ -48665,6 +48665,7 @@ function traitChipsHtml(){
   var cards=PC_TRAITS.map(function(t){
     var why=bgTraitBlocked(_originPick,t.key), on=(t.key===_traitPick);
     return '<button class="tr-card'+(on?" on":"")+(why?" off":"")+'"'
+      +' aria-pressed="'+(on?"true":"false")+'"'+(why?' aria-disabled="true"':'')
       +' onclick="pickTrait(\''+t.key+'\')" title="'+esc(why||t.name)+'">'
       +(why?'<em class="trc-x">✕</em>':'')
       +'<span class="trc-name">'+esc(t.name)+'</span>'
@@ -48672,7 +48673,7 @@ function traitChipsHtml(){
       +(on?'<em class="trc-on">已选</em>':'')
       +'</button>';
   }).join("");
-  cards+='<button class="tr-card tr-blank'+(_traitPick===""?" on":"")+'" onclick="pickTrait(\'\')">'
+  cards+='<button class="tr-card tr-blank'+(_traitPick===""?" on":"")+'" aria-pressed="'+(_traitPick===""?"true":"false")+'" onclick="pickTrait(\'\')">'
     +'<span class="trc-name">这一栏不填</span>'
     +'<span class="trc-fx">没有哪一栏替你说话，也没有要还的人情</span>'
     +(_traitPick===""?'<em class="trc-on">已选</em>':'')+'</button>';
@@ -48948,10 +48949,10 @@ function diffBlockHtml(){
   if(!(window.HX&&HX.diff))return "";
   var D=HX.diff;
   var cards=D.TIERS.map(function(t){
-    return '<button class="diff-card'+(_diffPick===t.k?" on":"")+'" onclick="pickDiff(\''+t.k+'\')">'
+    return '<button class="diff-card'+(_diffPick===t.k?" on":"")+'" aria-pressed="'+(_diffPick===t.k?"true":"false")+'" onclick="pickDiff(\''+t.k+'\')">'
       +'<b>'+esc(t.n)+'</b><span>'+esc(t.d)+'</span></button>';
   }).join("");
-  var cust='<button class="diff-card cust'+(_diffPick==="custom"?" on":"")+'" onclick="pickDiff(\'custom\')">'
+  var cust='<button class="diff-card cust'+(_diffPick==="custom"?" on":"")+'" aria-pressed="'+(_diffPick==="custom"?"true":"false")+'" onclick="pickDiff(\'custom\')">'
     +'<b>自定义</b><span>十项各自调松紧；不选这一档时按上面四档走。</span></button>';
   var rows=D.KEYS.map(function(k){
     var m=D.KEY_META[k],v=diffCustomVal(k);
@@ -49004,7 +49005,7 @@ function wizStepsHtml(){
     +'<span>'+(_startStep+1)+"/"+START_STEPS.length+' · '+esc(sub)+'</span></div>'
     +'<div class="wiz-steps">'+START_STEPS.map(function(s,i){
     var on=(i===_startStep),done=(i<_startStep);
-    return '<button class="wstep'+(on?" on":"")+(done?" done":"")+'" onclick="startStepGo('+i+')">'
+    return '<button class="wstep'+(on?" on":"")+(done?" done":"")+'" aria-current="'+(on?"step":"false")+'" onclick="startStepGo('+i+')">'
       +'<i>'+(done?"✓":no[i])+'</i>'
       +'<span>'+esc(s.t)+'<em>'+esc(s.s)+'</em></span></button>';
   }).join("")+'</div>';
@@ -49143,7 +49144,7 @@ function bgActLines(it){
 function bgGroupHtml(dim,title,sub,lede){
   var l=bgList(dim), cur=bgPickClean(_bgPick)[dim], it=bgItem(dim,cur)||l[0];
   var cards=l.map(function(x){
-    return '<button class="bg-card'+(x.k===it.k?" on":"")+'" onclick="pickBg(\''+dim+'\',\''+x.k+'\')">'
+    return '<button class="bg-card'+(x.k===it.k?" on":"")+'" aria-pressed="'+(x.k===it.k?"true":"false")+'" onclick="pickBg(\''+dim+'\',\''+x.k+'\')">'
       +'<b>'+esc(x.n)+'</b><span>'+esc(x.gives?x.gives[0]:(x.d||""))+'</span></button>';
   }).join("");
   var li=function(a){return (a||[]).map(function(s){return '<li>'+esc(s)+'</li>';}).join("");};
@@ -49183,8 +49184,8 @@ function nameGenderPortraitHtml(){
     +'<span class="sr-hint" id="pcNameHint">'+esc(nameGuardHintText())+'</span>'
     +'</div></div>'
     +'<div class="setup-row"><div class="sr-label">性别</div><div class="sr-ctrl"><div class="seg">'
-    +'<button class="'+(_genderPick==="男"?"on":"")+'" onclick="pickGender(\'男\')">男</button>'
-    +'<button class="'+(_genderPick==="女"?"on":"")+'" onclick="pickGender(\'女\')">女</button>'
+    +'<button class="'+(_genderPick==="男"?"on":"")+'" aria-pressed="'+(_genderPick==="男"?"true":"false")+'" onclick="pickGender(\'男\')">男</button>'
+    +'<button class="'+(_genderPick==="女"?"on":"")+'" aria-pressed="'+(_genderPick==="女"?"true":"false")+'" onclick="pickGender(\'女\')">女</button>'
     +'</div><span class="sr-hint">只改称谓与部分事件措辞，不动数值</span></div></div>'
     +'<div class="setup-row"><div class="sr-label">肖像</div><div class="sr-ctrl">'
     +((window.HX&&HX.portraits)?HX.portraits.pickerHtml():"")+'</div></div>'
@@ -49272,7 +49273,7 @@ function startStepBodyHtml(hk){
         +'</div>';
     })():"";
     var chips=MAP_REGIONS.slice().sort(function(a,b){return b.gdp-a.gdp;}).map(function(p,i){
-      return '<button class="'+(p.k===hk?"on":"")+'" onclick="pickHome(\''+p.k+'\')" title="GDP 全国第 '+(i+1)+' 名 · '
+      return '<button class="'+(p.k===hk?"on":"")+'" aria-pressed="'+(p.k===hk?"true":"false")+'" onclick="pickHome(\''+p.k+'\')" title="GDP 全国第 '+(i+1)+' 名 · '
         +esc(regionBand(p.k).n)+'"><i>'+(i+1)+'</i>'+esc(p.n)+'</button>';
     }).join("");
     return '<section class="pane"><div class="pane-h"><span class="pane-n">伍</span><h2>地区与岗位</h2>'
@@ -51303,7 +51304,7 @@ function slotPanelHtml(pick){
         +(s.ts?'<span class="sl-ts">'+esc(s.ts)+'</span>':'')
         +(s.recent?'<span class="sl-recent"><em>近况</em>'+esc(s.recent)+'</span>':''));
     var acts=[];
-    if(p)acts.push('<button class="ibtn'+(i===sel?" on":"")+'" onclick="pickSlot('+i+')">'
+    if(p)acts.push('<button class="ibtn'+(i===sel?" on":"")+'" aria-pressed="'+(i===sel?"true":"false")+'" onclick="pickSlot('+i+')">'
       +(i===sel?"开局写这档":"写这档")+'</button>');
     if(!s.empty){
       acts.push('<button class="ibtn" onclick="loadSlot('+i+')">载入</button>');
@@ -51325,7 +51326,7 @@ function slotPanelHtml(pick){
   }
   var chips=[];
   for(var k=1;k<=SLOT_MAX;k++)
-    chips.push('<button class="'+(k===_impSlot?"on":"")+'" onclick="setImpSlot('+k+')">第 '+k+' 档</button>');
+    chips.push('<button class="'+(k===_impSlot?"on":"")+'" aria-pressed="'+(k===_impSlot?"true":"false")+'" onclick="setImpSlot('+k+')">第 '+k+' 档</button>');
   return (p?'<div class="sl-hint">开局只写进选中的那一档，写满就先删除或导出腾位置。</div>':"")
     +(SAVE_FAIL?'<div class="sl-hint sl-warn">'+esc(SAVE_FAIL)+' —— 先删掉或导出一档腾地方。</div>':"")
     +'<div class="sl-list">'+rows.join("")+'</div>'
@@ -62719,7 +62720,7 @@ function retirePlanHtml(){
       var open=retireOptOpen(o,c),on=picked===o;
       return '<div class="rt-row'+(on?" on":"")+(open?"":" no")+'">'
         +(open
-          ?'<button class="rt-opt'+(on?" on":"")+'" onclick="retirePick('+ai+','+oi+')">'+esc(o.t)+'</button>'
+          ?'<button class="rt-opt'+(on?" on":"")+'" aria-pressed="'+(on?"true":"false")+'" onclick="retirePick('+ai+','+oi+')">'+esc(o.t)+'</button>'
           :'<div class="rt-opt dead">'+esc(o.t)+'<i>'+esc(o.why||"这一条眼下轮不到你。")+'</i></div>')
         +(on?'<span class="rt-mark">已落笔</span>':"")
         +'</div>';
@@ -73841,7 +73842,7 @@ function crForceScreenHtml(){
     +'<div class="card-b"><div class="stat-help">写得越长，事后要还的那一份越大。</div>'
     +'<div class="btn-row">'+CR_FS_DAYS.map(function(d){
       var on=fin(r.fs.days,0)===d.v,locked=!!r.fs.done.scope&&!on;
-      return '<button class="ibtn'+(on?" on":"")+'" '+(locked?"disabled":"")
+      return '<button class="ibtn'+(on?" on":"")+'" aria-pressed="'+(on?"true":"false")+'" '+(locked?"disabled":"")
         +' onclick="crFsSetDays('+d.v+')">'+esc(d.n)+'</button>';
     }).join("")+'</div></div></div>';
   var steps='<div class="card"><div class="card-h"><h2>七步</h2>'
@@ -98927,7 +98928,7 @@ var HX_GD = (function () {
     if (!cur) cur = BY[pickId(g, age, "pc:" + (root._pcName || "") + ":" + (root._originPick || ""))].root;
     return '<div class="porpick">' + list.map(function (rid) {
       var id = CHAIN[rid][t], e = BY[id];
-      return '<button class="ppick' + (rid === cur ? " on" : "") + '" onclick="HX.portraits.pickPor(\'' + rid + '\')" title="' + E(e.g + " · 约 " + e.age + " 岁") + '">'
+      return '<button class="ppick' + (rid === cur ? " on" : "") + '" aria-pressed="' + (rid === cur ? "true" : "false") + '" aria-label="肖像 ' + rid + ' · 约 ' + e.age + ' 岁" onclick="HX.portraits.pickPor(\'' + rid + '\')" title="' + E(e.g + " · 约 " + e.age + " 岁") + '">'
         + '<img src="' + url(id) + '" alt="" loading="lazy">'
         + '<em>' + e.age + '</em></button>';
     }).join("") + '</div><span class="sr-hint">同一个人从入职到退休始终是同一张脸：随年龄增长自动换成年长档的肖像（青年 → 中年 → 老年）。</span>';
