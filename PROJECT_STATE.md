@@ -18,20 +18,23 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.25。可运行产物 `index.html`（68 个 script 标签，其中 63 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.92.26。可运行产物 `index.html`（68 个 script 标签，其中 63 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。`G.stock` 为东澜证券交易所（`HX.stock`，旧档缺账时当场开市），持仓市值并进 `HX.wealth.netWorth` 与月结快照；`G.estate` 为房与车（`HX.estate`，旧档缺账当场立账），房产车辆押金欠费并进 `netWorth` 并接月结。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.25「案子有了背景声」（动态配乐调度，`world/musicdyn.js`）
+## 当前批次：0.92.26「一百点是月预算」（100 精力重设计）
 
-- 新增内联块 `world/musicdyn.js`（`HX.musicdyn`），只读 `HX.music`（曲目登记表、探测结果）与全局 `MUSIC.volume`，不改 `src/world/music.js`、不动 `music/` 下文件。`render()` 末尾挂 `HX.musicdyn.frame()`，另有 4 秒轮询兜底。
-- 选曲规则：主界面与地图→`shanhe`；档案/政务/经济/会议/银行/证券等→`shitu`；派系格局、危机与 `ev.crisis` 事件→`anliu`；家庭/房产/生活→`renjian`；年表/编年/回忆录/年报/晋升仪式/新闻→`shidai`；国际屏按 `G.intl.sel` 映射国家主题（`weilan→c-veylan` 等五国），无选中→`shidai`；点开人物按 `closeTag`：boss→`npc-boss`、disc→`npc-mentor`、rival→`npc-rival`，同僚不换；事件卡 `ev.cat==="intl"` 或标题/标签含外交词按字面挑 `intl-war/cease/crisis/coop/conf/win/lose/rebuild/neg`，`livelihood/folk/grass`→`renjian`，其余政务事件→`shitu`。
-- 让路与防抖：事件自带 `ev.bgm` 整段不抢；`MUSIC.playing && MUSIC.src!==cur.file`（试听、冷水、彩蛋）时不抢并停自己的；音乐鉴赏室屏内停自己的曲子；结局屏停；两首切换最少隔 9 秒（到点补切）；700ms 淡入淡出；HEAD 查文件存在并缓存，缺失走回退链（人物/国际/国家→政务或时代→山河），失败冷却 120 秒；自动播放被拒时挂一次性 pointerdown 重试。
-- 开关：`localStorage.hx_musicdyn_off`，音乐鉴赏室顶部由本块包裹 `HX.music.screenHtml` 注入「自动配乐」条（不改并行会话的 `world/music.js` 源文）。
-- 探针：`probe-musicdyn` 11/11（新；主界面在放山河、派系→暗流、年表→时代、房产→人间烟火、关屏回山河、人物主题三类、事件选曲六类、关开按钮、鉴赏室开关条与不抢试听、390 不溢出、零报错）；回归 `probe-uiguard` 9/9、`probe-d20` 10/10、`probe-clickgate` 8/8；语法 68 块 0 错；实拍鉴赏室桌面/390 与主界面无破版。
+- 问题：旧口径下十二个时段里只有 4 个晚上，夜里休息回 22 点（≈7 格日常），白天再累也补得回来；典型月花 30 上下、起点 86 上下，精力从不构成取舍，一百点等于不存在。
+- 新口径（`BAL.energyActMul=1.6`、`BAL.energyRest=-10`、`BAL.energyNap=-8`，全部经 `actCostOf` 一口价）：处理日常 5、开会学习 6、晚间学习/陪伴家人 5、走访企业/会商/私下走动 8、调研 9、接访/召集/汇报/查账/上会议事 10、招商 13、加班 13、应酬 8；职级专属 5–14、正国级专属 10–14 同乘一个系数，界面（行动格、职级卡）与结算同源。
+- 设计算账：全日常月 60 点；日常混重活约 100 点，刚好用光；全排重活 156 点必然超支。开会、应酬、事件耗能不改绝对值（本来就是 5–15 点量级），因此大会与酒局仍是一格的分量。
+- 新增白天行动「歇一歇」（`nap`，回 8 点，不养身体、占一格）：白天体力见底时的退路，可以把这一格换成撑住晚上会议/应酬的力气；夜间「直接休息」回 10 点、健康 fx 不动（3~6，生涯长度那一段调参记录保留）。
+- `autoFillRest()`（提前结束本月/月末自动排满）改用 `actCostOf` 判白天门槛，不够就排「歇一歇」，不再空转一格；被动提示改成「歇一格再看」。
+- 侧栏精力条下写明这是月预算；探针：`probe-energy` 7/7（新；价目表与系数、月度算账、夜里歇一觉回 10、白天见底可歇、自动排满排歇一歇、页面数字与结算同源、零报错）；回归 `probe-v8start` 15、`probe-uiguard` 9/9、`probe-d20` 10/10、`probe-uichain` 5/5、`probe-clickgate` 8/8（顺带修：会议选择页禁用按钮补 `title` 写明「当前精力 X 点、开这一场要 Y 点」）、`probe-askdoc` ALL OK；`probe-longrun` LR_FAST 21/22（仅 FAST 子集顶层可达属预期），全矩阵 294 局另记；语法 68 块 0 错。
+- 并行会话口径（出行/递话/登门/谈话/物件吃喝）：出行一段 6、递话约人 2、登门没见着 3、见着谈 5、谈话话题 2–8、物件吃喝回 5/3。
 
 ## 前几批
 
+- 0.92.25「案子有了背景声」动态配乐调度（`world/musicdyn.js`，`probe-musicdyn` 11/11）：场景/事件/人物主题选曲与让路、9 秒防抖、鉴赏室开关。
 - 0.92.24「点一下就是一下」确认类按钮 `qOnce` 只认第一下（结果/提示/月末/年报/仪式/选项/流程），`interact`/`openPerson` 清 `_personBack`，`attachQueueOverlay` 把屏开着时排进来的队首卡补画到 `.queue-host`，被挡住的点人物动作给 toast 回执（`probe-uiguard` 9/9）。
 - 0.92.23「列国有里子」（33 国三套制度、兵役军种、情报五层；V13 10/38/39/43/44）：`world/intl_model.js`（`HX.intlModel`）三套独立字段（政治制度 15 类／意识形态 10 族+8 学派／经济制度 9 类）、兵役三制与八军种八科目、情报五层授权与核实、国家详情三块面板；同步修内联 `ext_art` 过期与 `rerenderIf` 指数重画（列国页 1.2s 898 次 → 合并一帧一次）；`probe-intlmodel` 10/10、`probe-intl` 39/39、`probe-extart` 17/17。
 - 0.92.22「D20 判定」人物互动摊开 DC、五类本事、优势劣势与骰面；只判说不准的事（`probe-d20` 10/10）。

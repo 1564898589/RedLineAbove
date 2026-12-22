@@ -6675,12 +6675,15 @@ function bgLearnDelta(){
 function actCostOf(a){
   if(!a)return 0;
   var c=a.cost;
-  if(a.key==="study"&&c>0){
+  /* 负数是回能格（休息/歇一歇），按表里写的原样回，不乘系数；上面已经按新口径写好 */
+  if(c<=0)return c;
+  if(a.key==="study"){
     var d=bgLearnDelta();
     if(G&&G.bg&&G.bg.growth&&G.bg.growth.study>=10)d=Math.min(d,0);
     c=clamp(c+d,1,8);
   }
-  return c;
+  /* 一百点当一个月预算：表里的点数按系数放大，全部格子共用这一处口径 */
+  return Math.round(c*(BAL.energyActMul||1));
 }
 function bgAfterAction(a,d){
   var b=bgOfG(); if(!b)return;
@@ -7858,8 +7861,16 @@ var LOCAL_BARS=[
    四、平衡参数（数值防崩盘的总闸门，集中在此便于调参）
    ============================================================ */
 var BAL={
-  /* 精力 */
+  /* 精力
+     一百点是**一个月的总预算**，不是一条永远血满的槽：
+     十二格排下来，日常五点左右、重活十三四点、夜里歇一觉回十点，
+     一个月干满一套活，正好把这笔预算用光；要加一场会、一顿应酬，就得让出一格。
+     调这里一个系数，全部行动格（含职级专属、正国级专属）一起动，
+     免得"桌面上的格子涨了、别的口子没涨"两把尺子。 */
   energyBase:50, energyPerHealth:0.4, energyMax:100,
+  energyActMul:1.6,        /* 行动格耗能系数：表里写的 3~9 点 ×1.6 ≈ 5~14 点 */
+  energyRest:-10,          /* 夜里直接休息回多少（占一格，不再是一夜回满半管） */
+  energyNap:-8,            /* 白天歇一歇回多少（撑不住又不想空着这一格时用） */
   /* 健康 */
   hpPerHeavy:1.0,         /* 每加一次班/应酬，月底额外扣的健康 */
   hpHeavyCap:9,           /* 月底健康惩罚的上限（0.18.21 回调） */
@@ -14490,14 +14501,18 @@ var ACTIONS=[
   {key:"family",   time:"night",name:"陪伴家人", cost:3, desc:"吃顿饭、说说话，后方稳了前方才稳。",
   effects:"这顿饭人在，手机扣在桌上，家里的事头一回是你听的。",
    fx:{family:[5,8]}},
-  {key:"rest",     time:"night",name:"直接休息", cost:-22,desc:"睡个好觉，精力和身体都缓一缓。",
+  {key:"rest",     time:"night",name:"直接休息", cost:-10,desc:"睡个好觉，精力和身体都缓一缓。",
   effects:"一觉睡到闹钟响，再进会议室没打瞌睡。",
-  /* 这一格削过三回，都削回原处：同一种打法、同一个种子跑四十年，
-     3~6 走到 63 岁（第 7 届还在位），2~4 与 2~3 都在 61 岁病故，1~2 只到 53 岁。
-     健康从来不是白送的 —— 一夜要占掉一个月十二格里的一格；
-     而那条按职级、按年龄递增的消耗曲线已经把它压在 18~38 之间来回，
-     模拟里四十年为这一格补了 293 个晚上。削下去削掉的是生涯长度。 */
-   fx:{health:[3,6]}}
+  /* 这一格的回能是**一格换一格**：夜里歇一觉，回的钱只够再干一格重的。
+     从前写 -22（≈七格日常），十二格排下来精力永远花不完，一百点等于没有。
+     健康那一头仍按 fx 走 —— 睡觉既回精力也养身体，但都不能白送。
+     fx 的 [3,6] 是拿四十年生涯长度换来的（3~6 走到 63 岁，1~2 只到 53 岁），别顺手往下削。 */
+   fx:{health:[3,6]}},
+  {key:"nap",      time:"day",  name:"歇一歇", cost:-8, desc:"上午或下午实在撑不住了，把这一格让出来，靠在椅子上缓一缓。",
+  effects:"眼睛闭上二十分钟，下午的会才坐得住。",
+  /* 白天精力见底时的退路：不养身体，只把这一格换回一点力气，
+     好让玩家在"空熬一个白天"和"养着力气去开晚上的会"之间有个选择。 */
+   fx:{}},
 ];
 
 /* ============================================================
@@ -33328,7 +33343,7 @@ function perform(key){
      于是总理点了「向中央报告工作」，近况里给他记回「向上汇报」。 */
   var v=(typeof actionView==="function")?(actionView(a)||a):a;
   var _cost=actCostOf(a);
-  if(!canDo(a)){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED)HX_AUDIO.choice("deny");if(a.cost<0)toast("你已经歇够了，不必再歇");else toast("精神还没回过来，晚上歇一觉再看");return;}
+  if(!canDo(a)){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED)HX_AUDIO.choice("deny");if(a.cost<0)toast("你已经歇够了，不必再歇");else toast("精神还没回过来，歇一格再看");return;}
   if(a.open==="meeting"){openMeetingPicker();return;}
   var r=new RNG(G.seed+G.year*131+G.month*17+G.sched.cur*29+key.length);
   if(key==="invest"&&G.energy>=_cost&&r.chance(0.34)){
@@ -33420,7 +33435,7 @@ function perform(key){
   /* 工地上刚竣工或挂出了关口，那一件事得先过手，不能再往下推时段 ——
      时段由那张卡自己的 after 接着走（closeTip 里认 "slot"）。 */
   if(G.queue.length){save();render();return;}
-  if(G.energy<=0&&curPart()<2)toast("白天的精力已经用完，等到晚上再安排");
+  if(G.energy<=0&&curPart()<2)toast("白天的精力已经用完 —— 歇一歇，或者把力气留给晚上");
   advanceSlot();
 }
 function advanceSlot(){
@@ -33491,7 +33506,13 @@ function autoFillRest(){
   var guard=0;
   while(G&&!G.ended&&G.sched.cur<12&&guard++<20){
     if((G.queue&&G.queue.length)||G.screen)break;   /* 弹了事件/界面，交回玩家 */
-    var key=(curPart()<2&&G.energy>=6)?"desk":"rest";
+    /* 白天够日常就排日常，不够就歇一歇；晚上睡觉。
+       判据用 actCostOf 算出来的实际点数，别在这里另写一个门槛数。 */
+    var key;
+    if(curPart()<2){
+      var deskA=findAction("desk"),dcost=deskA?actCostOf(deskA):5;
+      key=(G.energy>=dcost)?"desk":"nap";
+    }else key="rest";
     var before=G.sched.cur;
     perform(key);
     /* 这个时段什么都做不了（比如精力满到没法休息）—— 直接跳过这一格 */
@@ -47229,7 +47250,7 @@ function topPowerScreenHtml(){
     return '<div class="tpx-act'+(ok?"":" off")+(big?" big":"")+'">'
       +'<div class="tpx-act-h"><span class="tpx-act-n">'+esc(a.name)+'</span>'
         +(big?'<span class="tpx-once">每任一次</span>':"")
-        +'<span class="tpx-act-c">费精力 '+a.cost+'</span></div>'
+        +'<span class="tpx-act-c">费精力 '+((typeof actCostOf==="function")?actCostOf(a):a.cost)+'</span></div>'
       +'<div class="tpx-act-d">'+esc(a.desc)+'</div>'
       +'<div class="tpx-act-m">'+(pn?('<span class="tpx-tag">'+esc(pn)+'</span>'):"")+fxPreview(a.fx,new RNG(1))+'</div>'
       +(ok?('<button class="btn '+(big?"seal":"")+'" style="margin-top:8px" onclick="topDo(\''+a.key+'\')">安排</button>')
@@ -47333,11 +47354,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.25";
-var GAME_BUILD="2026-12-22.29";
+var GAME_VERSION="0.92.26";
+var GAME_BUILD="2026-12-22.30";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.26",date:"2026-12-22",
+   lead:"一百点精力成了这一个月的总预算：日常便宜，会场与应酬贵，夜里歇一觉只回一格的分量。十二个时段排满一整套活，差不多就用光了。",
+   groups:[
+    {kind:"new",items:[
+      "精力账重排：处理日常五点上下，开会、调研、汇报十来点，加班与应酬最贵；一整套活排满，一百点刚好见底，要再开一场大会或赶一顿应酬，就得从别处让出一格。",
+      "白天撑不住时多了一格「歇一歇」：把这一格让出来靠在椅子上缓一缓，换回一点力气，好去撑晚上的事。"
+    ]},
+    {kind:"tune",items:[
+      "夜里「直接休息」不再一觉回半管，只回十点、身上照旧慢慢养；随便熬几夜就再也排不满一个月。",
+      "正国级职权页与行动预览里的费精力数，跟行动格用同一本账。"
+    ]}
+   ]},
   {v:"0.92.25",date:"2026-12-22",
    lead:"案子有了背景声：主界面、档案、派系、家里、年表各放各的曲子，事件和国际屏按事挑曲；事件自带的曲子一律优先，音乐鉴赏室顶部能一键关掉自动配乐。",
    groups:[
@@ -52592,7 +52625,8 @@ function statCardHtml(){
       +'<div class="bar"><i style="width:'+(G.merit/3*100)+'%;background:var(--gold)"></i></div></div>'):"")
     +(typeof trSideHtml==="function"?trSideHtml():"")
     +'<div class="stat-list" style="margin-top:14px">'+bars+'</div>'
-    +'<div class="delta-note">精力按身体的底子每月回一回。'
+    +'<div class="delta-note">精力按身体的底子每月回一回。一百点是这一个月的总预算：'
+    +'日常一格五点上下，重活一格十来点，夜里歇一觉回十点 —— 排满一整套活就差不多用光，开大会、赶应酬都得从别处让出一格。'
     +(G.merit>0?'攒下的优秀抵得下降职。':'')
     +(typeof famSideLine==="function"?"<br>"+esc(famSideLine()):"")+'</div>'
     +statHelpFoldHtml()
@@ -53075,7 +53109,7 @@ function meetPickHtml(){
       +'</div>'
       +'<div class="meetx-rule">到会须 <b>'+quorumName(m.quorum)+'</b> 才可开会 · 通过须 <b>'+barName(m.bar)+'</b></div>'
       +'<div class="meetx-note">'+esc(m.note)+'</div>'
-      +'<button class="btn block '+(dis?"":"seal")+'" '+(dis?"disabled":"")+' onclick="closeScreen();openMeeting(\''+k+'\')">'
+      +'<button class="btn block '+(dis?"":"seal")+'" '+(dis?"disabled title=\""+(spent?"本月会期已用，下月再排这一场":"当前精力 "+Math.round(G.energy)+" 点，开这一场要 "+m.energy+" 点，改日再开")+"\"":"")+' onclick="closeScreen();openMeeting(\''+k+'\')">'
       +(dis?(spent?"本月会期已用，下月再排":"精力不足，改日再开"):(mass?"进入会场":"进入会议"))+'</button>'
       +'</div></div>';
   }).join("");
