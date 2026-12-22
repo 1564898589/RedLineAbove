@@ -496,7 +496,7 @@
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function" ? root.screenTop("国际世界", C.length + " 个建交国 · 世界经济 " + esc(st.phase) + " · 进行中战事 " + st.wars + " 场", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
       + '<div class="screen-body"><div class="itl-wrap">'
-      + ((A && A.banner) ? A.banner("intl-summit", { t: "国际世界", s: "五大洲 " + C.length + " 个建交国自主演变：增长、结盟、制裁、战争与和平，并传导到本国经济", h: 150 }) : "")
+      + ((A && A.banner) ? A.banner("intl-summit", { s: "五大洲 " + C.length + " 个建交国自主演变：增长、结盟、制裁、战争与和平，并传导到本国经济", h: 150 }) : "")
       + kpis + tabs
       + (I.sel ? detailHtml(G, I, I.sel) : "")
       + body

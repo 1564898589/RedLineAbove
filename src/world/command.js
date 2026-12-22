@@ -50,7 +50,7 @@
       ".cmd-news{font-size:12.5px;line-height:1.85}",
       ".cmd-news a{cursor:pointer;color:var(--ink,#27384B);border-bottom:1px dotted var(--line,#B9AD92)}",
       ".cmd-news a:hover{color:var(--seal,#8C3A2B)}",
-      ".cmd-link{all:unset;cursor:pointer;font-size:12px;color:var(--seal,#8C3A2B);border-bottom:1px dotted var(--seal,#8C3A2B)}",
+      ".cmd-link{all:unset;cursor:pointer;font-size:12px;display:inline-flex;align-items:center;min-height:30px;padding:4px 2px;color:var(--seal,#8C3A2B);border-bottom:1px dotted var(--seal,#8C3A2B)}",
       ".cmd-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}",
       ".cmd-tag{font-size:11.5px;padding:2px 8px;border-radius:10px;background:var(--seal-soft,#F6EEE4);color:var(--seal,#8C3A2B)}",
       "@media(max-width:760px){.cmd-kpis{grid-template-columns:repeat(2,1fr)}.cmd-2col{grid-template-columns:1fr}}"
@@ -170,7 +170,7 @@
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function" ? root.screenTop("国家运行指挥中心", esc(root.GEO_COUNTRY || "本国") + " · " + absYear() + " 年 · 实时总览", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
       + '<div class="screen-body"><div class="cmd-wrap">'
-      + ((root.HX && root.HX.assets && root.HX.assets.banner) ? root.HX.assets.banner("command-center", { t: "国家运行指挥中心", s: "一屏总览经济、财政、人口、民生与涉外态势", h: 170 }) : "")
+      + ((root.HX && root.HX.assets && root.HX.assets.banner) ? root.HX.assets.banner("command-center", { s: "一屏总览经济、财政、人口、民生与涉外态势", h: 170 }) : "")
       + kpis
       + '<div class="cmd-2col">'
       + '<div class="cmd-card"><h3>全国经济总量趋势 <em>最近 ' + hist.length + ' 个年度</em></h3>' + sparkSvg(gdpSeries, "#8C3A2B")

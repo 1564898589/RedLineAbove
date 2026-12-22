@@ -165,7 +165,7 @@
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function" ? root.screenTop("居民家庭", "普通人的账本 · 样本随经济与民生逐年变化", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
       + '<div class="screen-body"><div class="hh-wrap">'
-      + ((root.HX && root.HX.assets && root.HX.assets.banner) ? root.HX.assets.banner("hh-life", { t: "居民家庭", s: "普通人的账本 · 样本随经济与民生逐年变化", h: 170 }) : "")
+      + ((root.HX && root.HX.assets && root.HX.assets.banner) ? root.HX.assets.banner("hh-life", { h: 170 }) : "")
       + '<div class="stat-help" style="margin-bottom:8px">每省 3 户家庭样本：收入随本省企业产出与民生状况逐年变动；满意度由收入扣除教育、医疗与基本消费后的余量决定。人口每年按地区吸引力净流入或净流出。</div>'
       + '<div class="hh-picks">' + picks + '</div>'
       + '<div class="hh-cards">' + cards + '</div>'
