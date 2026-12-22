@@ -13,10 +13,11 @@
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
   function wan(v) { v = fin(v, 0); if (Math.abs(v) >= 10000) return (Math.round(v / 100) / 100) + " 亿元"; return Math.round(v) + " 亿元"; }
+  function yi(v) { v = fin(v, 0); return root.fmtGdp ? root.fmtGdp(v / 10000) : wan(v); }
   function rows(G) { try { return (G.juris && G.juris.prov && G.juris.prov.list || []).filter(function (x) { return x && !x.isNation; }); } catch (e) { return []; } }
 
   function sparkSvg(vals, color) {
-    if (!vals || vals.length < 2) return '<div class="stat-help" style="font-size:11px">推进一年后生成趋势</div>';
+    if (!vals || vals.length < 2) return '<div class="cmd-spark-empty"><svg width="100%" height="46" viewBox="0 0 220 46" preserveAspectRatio="none"><line x1="2" y1="38" x2="218" y2="38" stroke="#D8CFBB" stroke-width="1" stroke-dasharray="3 4"/><circle cx="2" cy="38" r="2.4" fill="#B9AD92"/></svg><span>推进一年后生成趋势 · 已有 ' + ((vals && vals.length) || 0) + ' 个年度快照</span></div>';
     var w = 220, h = 46, mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), sp = (mx - mn) || 1;
     var pts = vals.map(function (v, i) { return (i * w / (vals.length - 1)).toFixed(1) + "," + (h - 4 - (v - mn) / sp * (h - 10)).toFixed(1); }).join(" ");
     return '<svg width="100%" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><polyline points="' + pts + '" fill="none" stroke="' + (color || "#8C3A2B") + '" stroke-width="1.8"/></svg>';
@@ -36,7 +37,7 @@
       ".cmd-kpi span{display:block;font-size:11.5px;color:var(--ink-3,#7A7466)}",
       ".cmd-kpi b{display:block;font-size:19px;color:var(--ink,#27384B);margin-top:2px;font-variant-numeric:tabular-nums}",
       ".cmd-kpi i{display:block;font-style:normal;font-size:11px;color:var(--ink-3,#7A7466);margin-top:2px}",
-      ".cmd-2col{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-bottom:12px}",
+      ".cmd-2col{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-bottom:12px;align-items:start}",
       ".cmd-card{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:12px;padding:12px 14px}",
       ".cmd-card h3{margin:0 0 8px;font-size:14px;color:var(--ink,#27384B);display:flex;justify-content:space-between;align-items:baseline}",
       ".cmd-card h3 em{font-style:normal;font-weight:400;font-size:11.5px;color:var(--ink-3,#7A7466)}",
@@ -44,7 +45,8 @@
       ".cmd-row .nm{flex:none;width:76px;color:var(--ink-2,#4A5666);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
       ".cmd-row .bar{flex:1;height:8px;border-radius:4px;background:#EDE7D8;overflow:hidden}",
       ".cmd-row .bar i{display:block;height:100%;background:var(--seal,#8C3A2B)}",
-      ".cmd-row .vv{flex:none;width:84px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink,#27384B)}",
+      ".cmd-row .vv{flex:none;min-width:84px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink,#27384B)}",
+      ".cmd-spark-empty{position:relative}.cmd-spark-empty svg{display:block}.cmd-spark-empty span{position:absolute;inset:0 0 6px 0;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-3,#7A7466)}",
       ".cmd-news{font-size:12.5px;line-height:1.85}",
       ".cmd-news a{cursor:pointer;color:var(--ink,#27384B);border-bottom:1px dotted var(--line,#B9AD92)}",
       ".cmd-news a:hover{color:var(--seal,#8C3A2B)}",
@@ -91,10 +93,10 @@
     if (hhN) avgSat = Math.round(avgSat / hhN);
 
     var kpis = '<div class="cmd-kpis">'
-      + kpi("全国 GDP", wan(tot.gdp), gdpYoY === null ? "首个统计年度" : ("同比 " + (gdpYoY >= 0 ? "+" : "") + (Math.round(gdpYoY * 10) / 10) + "%"), gdpYoY !== null && gdpYoY < 0 ? "#B03A2E" : "")
+      + kpi("全国 GDP", yi(tot.gdp), gdpYoY === null ? "首个统计年度" : ("同比 " + (gdpYoY >= 0 ? "+" : "") + (Math.round(gdpYoY * 10) / 10) + "%"), gdpYoY !== null && gdpYoY < 0 ? "#B03A2E" : "")
       + kpi("全国人口", Math.round(tot.pop) + " 万人", rs.length + " 个省级地区")
-      + kpi("财政收入", wan(tot.rev), "支出 " + wan(tot.exp) + " · " + (gap >= 0 ? "结余 " : "缺口 ") + wan(Math.abs(gap)), gap < 0 ? "#B03A2E" : "")
-      + kpi("债务余额", wan(tot.debt), "债务率 " + (tot.gdp > 0 ? Math.round(tot.debt / tot.gdp * 100) : 0) + "%")
+      + kpi("财政收入", yi(tot.rev), "支出 " + yi(tot.exp) + " · " + (gap >= 0 ? "结余 " : "缺口 ") + yi(Math.abs(gap)), gap < 0 ? "#B03A2E" : "")
+      + kpi("债务余额", yi(tot.debt), "债务率 " + (tot.gdp > 0 ? Math.round(tot.debt / tot.gdp * 100) : 0) + "%")
       + kpi("在营企业", tot.ents + " 家", "上年新设 " + Math.round(tot.founded) + " · 注销 " + Math.round(tot.closed))
       + kpi("就业岗位", (tot.jobs >= 0 ? "+" : "") + Math.round(tot.jobs) + " 个", "上年净变动")
       + kpi("在施政策", polActive + " 项", "政策台账共 " + polTotal + " 项")
@@ -106,7 +108,7 @@
     var maxG = ranked.length ? fin(ranked[0].gdp, 1) : 1;
     var rankHtml = ranked.slice(0, 10).map(function (r, i) {
       var g = fin(r.gdp, 0);
-      return '<div class="cmd-row"><span class="nm">' + (i + 1) + '. ' + esc(r.name) + '</span><div class="bar"><i style="width:' + Math.round(g / maxG * 100) + '%"></i></div><span class="vv">' + wan(g * 10000) + '</span></div>';
+      return '<div class="cmd-row"><span class="nm">' + (i + 1) + '. ' + esc(r.name) + '</span><div class="bar"><i style="width:' + Math.round(g / maxG * 100) + '%"></i></div><span class="vv">' + yi(g) + '</span></div>';
     }).join("");
     /* 产业结构（按在营企业数） */
     var indN = {};
@@ -172,8 +174,8 @@
       + kpis
       + '<div class="cmd-2col">'
       + '<div class="cmd-card"><h3>全国经济总量趋势 <em>最近 ' + hist.length + ' 个年度</em></h3>' + sparkSvg(gdpSeries, "#8C3A2B")
-      + '<div style="margin-top:8px"><div class="cmd-row"><span class="nm" style="width:90px">财政收入</span><div class="bar"><i style="width:' + (tot.gdp > 0 ? clamp(tot.rev / tot.gdp * 100, 0, 100) : 0) + '%;background:#2F6B52"></i></div><span class="vv">' + wan(tot.rev) + '</span></div>'
-      + '<div class="cmd-row"><span class="nm" style="width:90px">债务余额</span><div class="bar"><i style="width:' + (tot.gdp > 0 ? clamp(tot.debt / tot.gdp * 100, 0, 100) : 0) + '%;background:#A9792B"></i></div><span class="vv">' + wan(tot.debt) + '</span></div></div>'
+      + '<div style="margin-top:8px"><div class="cmd-row"><span class="nm" style="width:90px">财政收入</span><div class="bar"><i style="width:' + (tot.gdp > 0 ? clamp(tot.rev / tot.gdp * 100, 0, 100) : 0) + '%;background:#2F6B52"></i></div><span class="vv">' + yi(tot.rev) + '</span></div>'
+      + '<div class="cmd-row"><span class="nm" style="width:90px">债务余额</span><div class="bar"><i style="width:' + (tot.gdp > 0 ? clamp(tot.debt / tot.gdp * 100, 0, 100) : 0) + '%;background:#A9792B"></i></div><span class="vv">' + yi(tot.debt) + '</span></div></div>'
       + '<div class="stat-help" style="margin-top:8px">趋势由新闻中心年度快照生成；数值来自各省账本汇总。</div></div>'
       + '<div class="cmd-card"><h3>省级地区排行 <em>按 GDP 前 10</em></h3>' + rankHtml + '</div>'
       + '</div>'
