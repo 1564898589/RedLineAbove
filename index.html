@@ -12093,14 +12093,18 @@ function memNorm(m){
   if(m.m===undefined)m.m=m.month;
   if(m.y0===undefined)m.y0=m.year;
   if(m.m0===undefined)m.m0=m.month;
+  if(m.loc===undefined)m.loc=m.place||"";
+  if(m.persp===undefined)m.persp="";
+  if(m.role===undefined)m.role="";
   return m;
 }
 function memKeepScore(m){
   var age=Math.max(0,memNum(G&&G.year,1)-memNum(m.y,1));
   return memNum(m.w,0)+(memNum(m.times,1))*3-age*2;
 }
-function remember(n,text,cls){
+function remember(n,text,cls,opt){
   if(!n||!text)return;
+  opt=opt||{};
   if(!n.mem)n.mem=[];
   cls=cls||"";
   var meta=memMetaOf(cls);
@@ -12113,13 +12117,18 @@ function remember(n,text,cls){
       o.times=memNum(o.times,1)+1;
       o.year=G.year;o.month=G.month;o.y=G.year;o.m=G.month;
       o.w=Math.min(96,memNum(o.w,meta.w)+4);
+      if(!o.loc)o.loc=opt.place||memPlaceNow(n);
+      if(!o.persp&&opt.persp)o.persp=opt.persp;
+      if(!o.role&&opt.role)o.role=opt.role;
       return;
     }
   }
+  var my=(opt.y!=null?opt.y:G.year),mm=(opt.m!=null?opt.m:G.month);
   n.mem.push(memNorm({text:text,cls:cls,k:meta.k,w:meta.w,att:meta.att,imp:meta.imp,
     pl:(typeof npcPost==="function"?(npcPost(n)||""):"")||n.place||"",
+    loc:opt.place||memPlaceNow(n),persp:opt.persp||"",role:opt.role||"",res:opt.res||"",
     who:(typeof PC_ID!=="undefined"?PC_ID:""),
-    year:G.year,month:G.month,y:G.year,m:G.month,y0:G.year,m0:G.month}));
+    year:my,month:mm,y:my,m:mm,y0:my,m0:mm}));
   memTrim(n);
 }
 /* 超过上限先腾最轻最旧的；重在 MEM_MAJOR 以上的挤不掉 */
@@ -12200,6 +12209,7 @@ function memTop(n,lim,minW){
    不改那件事实：事实层仍是 remember 记下的那一条。 */
 function memPersp(n,m){
   if(!m)return "";
+  if(m.persp)return m.persp;
   var p=(n&&n.persona)||{},warm=memNum(p.warm,0.5),guile=memNum(p.guile,0.5);
   var k=m.k||"";
   if(k==="提携"||k==="恩情")return warm>0.55?"当成知遇之恩":"记成人情";
@@ -12208,6 +12218,83 @@ function memPersp(n,m){
   if(k==="敲打")return warm>0.55?"当成你把话说在了前头":"当成你驳了他的面子";
   if(k==="相识")return "当成一面之交";
   return "";
+}
+/* ---------- V17 一/二/三：发生地点 · 同一事实多视角 · 十轴评价 ----------
+   地点：每笔记忆落一个 loc（发生地点）；没给就取当时任职地 placeOf(G.rank)。
+   多视角：memFact 把同一件事实分别记到受助者/竞争者/旁观者/上级账上，事实原文只有一份，
+   各人账上只多一个 persp（他当成什么）与 role，不改事实本身。
+   十轴评价：npcEval 从记忆账、关系值、脾性、派系与玩家实绩现算，不同人得出不同评价；
+   不另存一份数，旧档读出来也能直接算。 */
+var MEM_ROLE_PERP={beneficiary:"当成知遇之恩",rival:"觉得你偏了心",bystander:"当成正常组织安排",superior:"觉得你识人",other:"记在心里"};
+function memPlaceNow(n){
+  try{ if(typeof placeOf==="function"&&G)return placeOf(G.rank)||""; }catch(e){}
+  return (n&&n.place)||"";
+}
+function memFact(fact){
+  if(!fact||!fact.text)return 0;
+  var actors=fact.actors||[],cnt=0;
+  actors.forEach(function(a){
+    var n=a&&a.id?findNpc(a.id):(a&&a.npc);
+    if(!n)return;
+    var role=a.role||"other";
+    remember(n,fact.text,fact.cls||"",{place:fact.place,persp:a.persp||MEM_ROLE_PERP[role]||MEM_ROLE_PERP.other,role:role,y:fact.y,m:fact.m,res:fact.result});
+    cnt++;
+  });
+  return cnt;
+}
+var EVAL_AXES=[["ability","工作能力"],["reliability","办事可靠"],["integrity","个人操守"],["style","处事风格"],["coop","合作意愿"],["trust","信任程度"],["admire","欣赏程度"],["guard","戒备程度"],["grudge","历史恩怨"],["interest","利益一致"]];
+var DEPT_FAC_AFF={dev:["drc","miit","mot","mohurd","mwr","mara"],prag:["mof","mofcom"],stab:["mem"],live:["mca","edu","nhc","mohrss","mct"],eco:["mee"]};
+function npcEval(n){
+  if(!n)return null;
+  var rel=getRel(n.id)||{},p=n.persona||{},st=(G&&G.stats)||{};
+  var mems=memTop(n,16);
+  var warm=memNum(p.warm,0.5),amb=memNum(p.amb,0.5),guile=memNum(p.guile,0.5),risk=memNum(p.risk,0.4);
+  var good=0,bad=0,up=0,scheme=0,warn=0;
+  mems.forEach(function(m){
+    var w=memNum(m.w,30)/100,k=m.cls||"";
+    if(k==="good"||k==="up"){good+=w;if(k==="up")up+=w;}
+    else if(k==="bad"||k==="grievance")bad+=w;
+    else if(k==="scheme")scheme+=w;
+    else if(k==="warn")warn+=w;
+  });
+  var fac=n.faction||"";
+  var dept=(typeof curDeptKey==="function")?curDeptKey():"";
+  var aff=DEPT_FAC_AFF[fac]||[];
+  var sameDept=!!(dept&&aff.indexOf(dept)>=0);
+  var myPost="";try{myPost=(typeof placeOf==="function"&&G)?placeOf(G.rank):"";}catch(e){}
+  var np=(typeof npcPost==="function")?npcPost(n):"";
+  var samePlace=!!(myPost&&np&&(np.indexOf(String(myPost).split("·")[0])>=0||String(myPost).indexOf(String(np).split("·")[0])>=0));
+  var comp=memNum(st.competence,50),integ=memNum(st.integrity,60),pop=memNum(st.popularity,45),ach=memNum(st.achievement,30);
+  var like=memNum(rel.like,0),trust=memNum(rel.trust,30),favor=memNum(rel.favor,0),fear=memNum(rel.fear,0);
+  function cl(v){return Math.round(clamp(v,0,100));}
+  var ev={};
+  ev.ability=cl(50+(comp-50)*0.42+(ach-30)*0.22+up*10-bad*3+(amb-0.5)*8+(sameDept?6:0));
+  ev.reliability=cl(50+(trust-30)*0.34+good*14-bad*10-scheme*6+(guile<0.45?6:0)+favor*2);
+  ev.integrity=cl(50+(integ-60)*0.46+good*4-bad*5-scheme*8+(warm>0.55?4:0));
+  ev.style=cl(50+(warm-0.5)*40+like*0.12+(risk-0.4)*18+(samePlace?5:0)+(warn?4:0));
+  ev.coop=cl(50+like*0.2+favor*6+good*10-bad*12-scheme*8+(sameDept?10:0)+(samePlace?6:0));
+  ev.trust=cl(trust*0.6+20+good*8-bad*10-scheme*6);
+  ev.admire=cl(50+(comp-50)*0.3+up*16+good*8-bad*4+(amb-0.5)*6+(ach-30)*0.15);
+  ev.guard=cl(30+guile*30+fear*0.3+bad*16+scheme*18+warn*10-good*4-(sameDept?6:0));
+  ev.grudge=cl(10+bad*32+scheme*14+warn*6+guile*8-favor*3+(warm<0.4?6:0));
+  ev.interest=cl(50+(sameDept?18:0)+(samePlace?8:0)+favor*5+like*0.08-(aff.length?0:4)+(guile>0.6?4:0));
+  ev.basis={good:Math.round(good*100)/100,bad:Math.round(bad*100)/100,up:Math.round(up*100)/100,sameDept:!!sameDept,samePlace:!!samePlace,memN:mems.length};
+  return ev;
+}
+function npcEvalHtml(n){
+  if(!n||!G)return "";
+  var ev=npcEval(n);if(!ev)return "";
+  var top=memTop(n,1)[0];
+  var evTxt=top?("最重的一笔：「"+top.text+"」"):"还没有深交，按脾性与派系先给个底数";
+  var rows=EVAL_AXES.map(function(a){
+    var v=ev[a[0]];
+    var col=v>=65?"#2F6B4F":(v>=45?"#8a6a2a":"#B03A2E");
+    return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:1px 0"><span style="flex:0 0 58px;color:#7a7466">'+a[1]+'</span><span style="flex:1;height:6px;border-radius:3px;background:#e9dfcc;overflow:hidden;display:block"><i style="display:block;height:100%;width:'+v+'%;background:'+col+';border-radius:3px"></i></span><span style="flex:0 0 24px;text-align:right;font-variant-numeric:tabular-nums">'+v+'</span></div>';
+  }).join("");
+  return '<div class="pgrp"><div class="pgrp-t">他对你的评价 · 十轴 '+srcTag("eye")+'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 16px">'+rows+'</div>'
+    +'<div class="mem-faded">依据：'+esc(evTxt)+'；同单位/同派系与你的实绩（能力 '+Math.round(memNum(G.stats&&G.stats.competence,50))+'、操守 '+Math.round(memNum(G.stats&&G.stats.integrity,60))+'）共同折算，不随机发放。</div>'
+    +'</div>';
 }
 /* 隔了多少个月没见（按这一次开门与上一回开门之间的空档算）。
    同一月里连开几回卡的，空档是 0，不算重遇。 */
@@ -50680,7 +50767,7 @@ function npcMemHtml(n){
       +'<span class="mem-y">'+absYearOf(memNum(m.y,1))+'</span>'
       +'<span class="mem-k">'+esc(m.k||"往来")+'</span>'
       +'<span class="mem-t">'+esc(m.text)+(memNum(m.times,1)>1?'（'+memNum(m.times,1)+' 次）':'')+'</span>'
-      +'<span class="mem-a">'+esc(m.att||"")+(per?' · '+esc(per):'')+(m.pl?' · 时在'+esc(m.pl):'')+'</span>'
+      +'<span class="mem-a">'+esc(m.att||"")+(per?' · '+esc(per):'')+(m.loc?' · 在'+esc(m.loc):'')+(m.pl?' · 时在'+esc(m.pl):'')+'</span>'
       +'</div>';
   }).join("");
   return '<div class="pgrp"><div class="pgrp-t">他记着你的事 '+srcTag("eye")+'</div>'
@@ -50856,6 +50943,7 @@ function personMenuHtml(){
   /* 他这会儿的话：按语域每月一句，老熟人和头一回之外也听得见这个人开口 */
   var vq="";
   try{ if(window.HX&&HX.voice&&typeof HX.voice.quote==="function")vq=HX.voice.quote(n,"greet"); }catch(e){}
+  var evalH=(typeof npcEvalHtml==="function")?npcEvalHtml(n):"";
   return '<div class="overlay person-overlay" onclick="if(event.target===this)closePerson()"><div class="modal person-modal">'
     +'<div class="person-head"><div class="ph-flex">'
     +npcPortraitHtml(n,{w:78})
@@ -50876,7 +50964,7 @@ function personMenuHtml(){
     +(typeof personFirstSayHtml==="function"?personFirstSayHtml(n):"")
     +(vq?('<div class="ph-voice"><div class="ph-voice-k">他这会儿的话</div>'
       +'<div class="ph-voice-q">“'+esc(vq)+'”</div></div>'):"")
-    +'<div class="person-acts">'+blocks+reachNote+npcLifeTimelineHtml(n)+npcIntelHtml(n)+bonds+bondHist+mem+holdsHtml+schemeLaunchBlock(n)+'</div>'
+    +'<div class="person-acts">'+blocks+reachNote+npcLifeTimelineHtml(n)+npcIntelHtml(n)+bonds+bondHist+mem+evalH+holdsHtml+schemeLaunchBlock(n)+'</div>'
     +'<div class="person-close"><button class="btn ghost" onclick="closePerson()">先不接触</button></div>'
     +'</div></div>';
 }
@@ -83127,6 +83215,7 @@ function letterDocStep(delta){
       + riskHtml(n)
       + schemeAlertHtml(n)
       + noticeSection(n)
+      + ((typeof window.npcEvalHtml === "function") ? window.npcEvalHtml(n) : "")
       + '<div class="dz-slot" data-dz-slot="id"></div>';
     var lifePanel = window.npcLifeTimelineHtml(n)
       + '<div class="dz-slot" data-dz-slot="life"></div>';
