@@ -80,6 +80,18 @@ export default async function (page) {
   })()`);
   chk(D.links >= 2 && D.lmin >= 28 && D.names >= 1 && D.nmin >= 30 && D.nws >= 1 && D.wmin >= 26 && D.sw <= D.iw + 1,
     "390 像素下指挥中心链接、快讯链接与档案人名可达 26–30px 触控热区且不溢出", D);
+  const D2 = await page.eval(`(function(){
+    openScreen('map'); var ml=document.querySelector('.mp-lay'); var mh=ml?Math.round(ml.getBoundingClientRect().height):0;
+    openScreen('stock'); var sn=document.querySelector('.stk-name'); var sh=sn?Math.round(sn.getBoundingClientRect().height):0;
+    openScreen('news'); var tk=document.querySelector('.nws-ticker span'); var th=tk?Math.round(tk.getBoundingClientRect().height):0;
+    openScreen('timeline'); var tl=document.querySelector('.tl-link'); var lh=tl?Math.round(tl.getBoundingClientRect().height):0;
+    closeScreen(); render();
+    var q=document.querySelector('.act-q'); var hit='';
+    if(q){var r=q.getBoundingClientRect();var el=document.elementFromPoint(r.left+8,r.top-5);hit=String(el&&el.className||'');}
+    return {mpLay:mh, stk:sh, ticker:th, tl:lh, actHit:hit};
+  })()`);
+  chk(D2.mpLay >= 28 && D2.stk >= 28 && D2.ticker >= 26 && D2.tl >= 28 && /act-q/.test(D2.actHit),
+    "390 像素下地图图层、股票名、快讯滚动条、时间线条目达到触控尺寸，行动问号热区外扩可点", D2);
   await page.send("Emulation.clearDeviceMetricsOverride");
 
   /* E. 非原生可点卡片/行可键盘聚焦，Enter 触发真实动作 */

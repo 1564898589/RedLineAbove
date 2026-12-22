@@ -114,6 +114,19 @@ export default async function (page) {
   })()`);
   chk(F.closed && F.choiceSafe, "Esc 可关闭简单提示弹窗，不误触事件选项", F);
 
+  /* G. 队列提示弹窗打开时锁背景滚动，关闭后解锁 */
+  const Gg = await page.eval(`(function(){
+    closeScreen();G.queue=[{tip:{title:"提示",msg:"测试弹窗背景滚动锁。",ok:true}}];render();
+    var ov=!!document.querySelector('.overlay');
+    var lock=document.body.classList.contains('modal-lock');
+    var ovf=getComputedStyle(document.body).overflow;
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    var closed=!document.querySelector('.overlay');
+    var unlock=!document.body.classList.contains('modal-lock');
+    return {ov:ov,lock:lock,ovf:ovf,closed:closed,unlock:unlock};
+  })()`);
+  chk(Gg.ov && Gg.lock && Gg.ovf === "hidden" && Gg.closed && Gg.unlock, "通用弹窗打开时锁定背景滚动，Esc 后恢复", Gg);
+
   const errors = page.errors.filter(e => !/favicon|Failed to load resource/.test(e));
   chk(errors.length === 0, "全程无脚本异常", errors.slice(0, 2));
   console.log("SUMMARY probe-uxpolish " + passed + "/" + (passed + failed));

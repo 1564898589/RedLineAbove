@@ -213,6 +213,7 @@ button{font-family:inherit; cursor:pointer;}
   cursor:pointer; transition:.15s; z-index:2;
 }
 .act .act-q:hover{border-color:var(--navy); color:var(--navy); background:#fff;}
+.act .act-q::after{content:"";position:absolute;left:-8px;right:-8px;top:-8px;bottom:-8px;}
 .act-brief{margin-top:12px; border-top:1px solid var(--line);}
 .ab-row{display:flex; gap:10px; padding:8px 0; border-bottom:1px dashed var(--line); align-items:flex-start;}
 .ab-row:last-child{border-bottom:none;}
@@ -1251,6 +1252,7 @@ table.rank tr:last-child td{border-bottom:none;}
   .mp-bar-entry .mp-zooms{margin-left:0;}
 }
 #mp-zoom-val{display:inline-block; min-width:40px; text-align:center; font-variant-numeric:tabular-nums; color:var(--ink-3);}
+@media (max-width:760px){ .mp-lays button{min-height:30px; padding:4px 10px;} }
 .mp-lay-note{margin-left:auto; font-size:11px; color:var(--ink-3);}
 .mp-lay-leg{display:flex; flex-wrap:wrap; align-items:center; gap:3px 11px; margin-top:5px; padding:0 3px; font-size:10.5px; color:var(--ink-3);}
 .mp-lg{display:inline-flex; align-items:center; gap:4px; white-space:nowrap;}
@@ -48171,7 +48173,7 @@ function toast(msg){
 }
 function go(h){location.hash=h;setTimeout(render,0);}
 var _lastRenderKey=null,_rscroll={},_rkAt=0;
-function syncModalLock(){try{var on=!!document.querySelector(".person-overlay,.hs-modal,.overlay[onclick*='closeActionBrief']");document.body.classList.toggle("modal-lock",on);}catch(eML){}}
+function syncModalLock(){try{var on=!!document.querySelector(".overlay,.hs-modal");document.body.classList.toggle("modal-lock",on);}catch(eML){}}
 function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _same=(_rk===_lastRenderKey);if(!_same)_rkAt=Date.now();if(_app)_app.classList.toggle("rerender",_same&&(Date.now()-_rkAt>150));var _scy=0,_scw=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}if(_same){try{_scw=window.scrollY||window.pageYOffset||0;}catch(eSW){}}else{try{if(_lastRenderKey)_rscroll[_lastRenderKey]=window.scrollY||window.pageYOffset||0;var _rm=_rscroll[_rk];_scw=(typeof _rm==="number")?_rm:0;}catch(eSW){}}_lastRenderKey=_rk;renderInto();attachQueueOverlay();armClickables(_app);syncModalLock();if(_same&&_scy)try{var _sc2=_app.querySelector(".screen");if(_sc2)_sc2.scrollTop=_scy;}catch(eR){}try{window.scrollTo(0,_scw);}catch(eSW2){}syncSideChrome();paceArm();try{if(window.HX&&HX.musicdyn)HX.musicdyn.frame();}catch(eM){}}
 /* 某一屏开着的时候，队列里又排进了东西（会议屏里点"集体吹风"就是这样）：
    以前整屏分支直接 return，弹窗根本不画，玩家点完没有任何回执，
@@ -112764,7 +112766,7 @@ var HX_GD = (function () {
       ".nws-wrap{max-width:1080px;margin:0 auto}",
       ".nws-ticker{display:flex;gap:8px;overflow-x:auto;padding:8px 10px;background:var(--seal-soft,#F6EEE4);border:1px solid var(--line,#D8CFBB);border-radius:10px;margin-bottom:10px;font-size:12.5px}",
       ".nws-ticker b{flex:none;color:var(--seal,#8C3A2B);letter-spacing:.06em}",
-      ".nws-ticker span{flex:none;cursor:pointer;border-bottom:1px dotted var(--line,#B9AD92);padding-bottom:1px}",
+      ".nws-ticker span{flex:none;cursor:pointer;border-bottom:1px dotted var(--line,#B9AD92);padding:4px 0;line-height:1.45}",
       ".nws-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}",
       ".nws-tab{all:unset;cursor:pointer;padding:5px 12px;border-radius:20px;font-size:13px;border:1px solid var(--line,#D8CFBB);color:var(--ink-2,#4A5666);background:#fff}",
       ".nws-tab.on{background:var(--seal,#8C3A2B);color:#fff;border-color:var(--seal,#8C3A2B)}",
@@ -114192,7 +114194,7 @@ var HX_GD = (function () {
       ".tl-link{color:var(--seal,#8C3A2B);cursor:pointer;border-bottom:1px dotted var(--seal,#8C3A2B)}",
       ".tl-m{font-size:11.5px;color:var(--ink-3,#7A7466);margin-right:6px}",
       ".tl-empty{background:#fff;border:1px dashed var(--line,#D8CFBB);border-radius:10px;padding:16px;font-size:13px;color:var(--ink-3,#7A7466)}",
-      "@media(max-width:640px){.tl-stats{grid-template-columns:repeat(2,1fr)}}"
+      "@media(max-width:640px){.tl-stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:760px){.tl-link{display:inline-block;padding:5px 0;line-height:1.45}}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(st);
   }
@@ -117675,7 +117677,7 @@ var HX_GD = (function () {
       ".stk-stat b.up{color:#B03A2E}.stk-stat b.dn{color:#3C6E47}",
       ".stk-row{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:9px 0;background:var(--paper,#F7F4EA)}",
       ".stk-row.off{opacity:.62}",
-      ".stk-name{font-size:15px;font-weight:600;color:var(--ink);cursor:pointer}",
+      ".stk-name{font-size:15px;font-weight:600;color:var(--ink);cursor:pointer}@media(max-width:760px){.stk-name{padding:4px 0}}",
       ".stk-name:hover{color:var(--seal)}",
       ".stk-code{font-size:11.5px;color:var(--ink-3,#8A8375);font-variant-numeric:tabular-nums}",
       ".stk-tag{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:4px;margin-left:5px;vertical-align:2px}",
