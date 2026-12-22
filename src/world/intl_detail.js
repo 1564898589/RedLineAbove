@@ -18,6 +18,10 @@
       ".itl-dh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}",
       ".itl-dh h3{margin:0;font-size:18px;color:var(--ink,#27384B)}",
       ".itl-x{all:unset;cursor:pointer;margin-left:auto;border:1px solid var(--line,#D8CFBB);border-radius:8px;padding:2px 9px;font-size:12px;background:#FBF9F3;color:var(--ink,#27384B)}",
+      ".itl-dtabs{display:flex;gap:6px;margin:2px 0 8px}",
+      ".itl-dtab{all:unset;cursor:pointer;flex:1 1 0;text-align:center;border:1px solid var(--line,#D8CFBB);border-radius:8px;padding:5px 8px;font-size:12.5px;background:#FBF9F3;color:var(--ink,#27384B)}",
+      ".itl-dtab.on{background:var(--navy,#27384B);border-color:var(--navy,#27384B);color:#F2ECDD}",
+      ".itl-pane{display:none}.itl-pane.on{display:block}",
       ".itl-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px;margin:8px 0;font-size:12.5px;line-height:1.6}",
       ".itl-leadbox{display:flex;gap:12px;align-items:flex-start;margin:8px 0}",
       ".itl-leadimg{width:96px;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--line,#D8CFBB);flex:none;background:#F4EFE2;display:block}",
@@ -31,6 +35,12 @@
       ".itl-box{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:10px;padding:10px 12px;min-width:0}",
       ".itl-box h4{margin:0 0 6px;font-size:13px;color:var(--ink,#27384B)}",
       ".itl-box .stat-help{margin-top:4px}",
+      ".itl-admin-nav,.itl-admin-children{display:flex;gap:6px;flex-wrap:wrap}",
+      ".itl-admin-nav{margin:0 0 8px}",
+      ".itl-admin-children{margin-top:8px}",
+      ".itl-admin-children .itl-btn{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}",
+      ".itl-admin-children small{color:var(--ink-3,#7A7466)}",
+      "#itl-admin-heading:focus{outline:2px solid var(--seal,#8C3A2B);outline-offset:2px}",
       ".itl-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}",
       ".itl-btn{all:unset;cursor:pointer;box-sizing:border-box;max-width:100%;border:1px solid var(--line,#D8CFBB);border-radius:8px;padding:6px 10px;font-size:12.5px;background:#FBF9F3;color:var(--ink,#27384B);line-height:1.4}",
       ".itl-btn:hover{border-color:var(--seal,#8C3A2B)}",
@@ -91,6 +101,33 @@
     return "";
   }
 
+  function adminHtml(I, id) {
+    var M = root.HX.intlModel;
+    if (!M || !M.administration) return "";
+    var selection = I.ui && I.ui.admin;
+    var path = selection && selection.country === id ? selection.path : "";
+    var view = M.administration(I, id, path) || M.administration(I, id, "");
+    if (!view) return "";
+    var unit = view.unit;
+    function button(node, summary) {
+      return '<button type="button" class="itl-btn" data-admin-path="' + node.path + '" onclick="HX.intl.selectAdmin(this.dataset.adminPath)">'
+        + esc(node.name) + (summary ? '<small>' + esc(node.level + " · " + adminPop(node.pop)) + '</small>' : '') + '</button>';
+    }
+    function adminPop(p) {
+      return p < 10000 ? p.toLocaleString("zh-CN") + " 人" : (p / 10000).toLocaleString("zh-CN", { maximumFractionDigits: 1 }) + " 万人";
+    }
+    function amount(v) { return v < 10000 ? v.toLocaleString("zh-CN") + " 万元" : fmtGdp(v / 10000) + "元"; }
+    var facts = [["位置", unit.location], ["人口", adminPop(unit.pop)], ["地区生产总值", amount(unit.gdp)],
+      ["财政收入估算", amount(unit.revenue)], ["主要产业", unit.industry], ["负责人", unit.official + " · " + unit.role],
+      ["主要建筑", unit.buildings.join("、")], ["公共设施", unit.facilities.join("、")]];
+    return '<section class="itl-box" id="itl-admin"><h4 id="itl-admin-heading" tabindex="-1">行政区划 · ' + esc(unit.name) + '</h4>'
+      + '<nav class="itl-admin-nav" aria-label="行政区划路径">' + view.trail.slice(0, -1).map(function (node) { return button(node, false); }).join("")
+      + '<span class="itl-tag" aria-current="location">' + esc(unit.level + (unit.capital && unit.depth ? " · 首都辖区" : "")) + '</span></nav>'
+      + '<div class="itl-info">' + facts.map(function (item) { return '<div><span>' + esc(item[0]) + '</span><b>' + esc(item[1]) + '</b></div>'; }).join("") + '</div>'
+      + (view.children.length ? '<div class="itl-admin-children" aria-label="下辖单位">' + view.children.map(function (node) { return button(node, true); }).join("") + '</div>' : '')
+      + '<p class="stat-help">区划、负责人和设施为架空名录。人口与生产总值按当年国别账本分摊，财政收入按经济规模估算。</p></section>';
+  }
+
   function detailHtml(G, I, id) {
     var co = BY[id], c = I.c[id]; if (!co || !c) return "";
     var st = U.statusOf(c), warOn = !!(c.war && c.war.status === "ongoing");
@@ -107,7 +144,8 @@
     }
     var rh = c.relHist || [], d5 = rh.length > 5 ? c.rel - rh[rh.length - 6] : (rh.length > 1 ? c.rel - rh[0] : 0);
     var al = S.alliesOf(I, id).length;
-    var info = [["首都", co.capital], ["制度", co.system], ["领导人", c.lead + (c.leadSince ? "（" + S.absY(c.leadSince) + " 年起在任）" : "")], ["主要产业", co.industry], ["核心利益", co.interest], ["国家特征", co.trait]];
+    var nat = (D.NATURES && D.NATURES[co.nature]) || null, natName = nat ? nat.n : "—";
+    var info = [["首都", co.capital], ["制度", co.system], ["领导人", c.lead + (c.leadSince ? "（" + S.absY(c.leadSince) + " 年起在任）" : "")], ["主要产业", co.industry], ["核心利益", co.interest], ["国家性格", natName + ((co.natureW || 1) > 1 ? "（鲜明）" : "")], ["国家特征", co.trait]];
     var stats = [["人口", fmtPop(c.pop)], ["经济总量", fmtGdp(c.gdp), "世界第 " + gdpRank(I, c.gdp) + " 位"], ["人均产出", fmtPc(c.gdp / c.pop)], ["本年增速", sgn(c.g) + "%", c.g >= 0 ? "pos" : "neg"],
       ["通胀", S.r1(c.infl) + "%"], ["政府债务率", Math.round(c.debt) + "%"], ["军力", Math.round(c.mil) + " / 100"], ["科技", Math.round(c.tech) + " / 100"],
       ["稳定度", Math.round(c.stability) + " / 100", c.stability < 35 ? "neg" : ""], ["对东澜关系", Math.round(c.rel) + " / 100", c.rel >= 60 ? "pos" : (c.rel < 35 ? "neg" : "")], ["近 " + Math.min(5, Math.max(1, rh.length)) + " 年关系变化", (d5 >= 0 ? "+" : "") + Math.round(d5), d5 > 0 ? "pos" : (d5 < 0 ? "neg" : "")], ["盟友", al + " 国"]];
@@ -127,11 +165,23 @@
         : '<button class="' + cls + '" disabled title="' + esc(can.why) + '">' + esc(a.n) + ' · ' + esc(can.why) + '</button>';
     }).join("");
     var hist = (c.history || []).slice(-5).reverse().map(function (h) { return '<div class="itl-sub">' + S.absY(h.year) + ' 年 · ' + esc(h.msg) + '</div>'; }).join("");
+    var dt = (I.ui && I.ui.detailTab) || "rel";
+    if (dt !== "rel" && dt !== "eco" && dt !== "intel" && dt !== "admin") dt = "rel";
+    var dtabs = '<div class="itl-dtabs">' + [["rel", "关系"], ["eco", "经贸"], ["intel", "情报"], ["admin", "区划"]].map(function (t) {
+      return '<button class="itl-dtab' + (dt === t[0] ? " on" : "") + '" onclick="HX.intl.setDetailTab(\'' + t[0] + '\')">' + t[1] + '</button>';
+    }).join("") + '</div>';
+    var ecoQuick = '<div class="itl-box"><h4>经贸速览</h4>'
+      + '<div class="itl-sub">主要产业：' + esc(co.industry) + '</div>'
+      + '<div class="itl-sub">经济总量：' + fmtGdp(c.gdp) + '（世界第 ' + gdpRank(I, c.gdp) + ' 位） · 人均 ' + fmtPc(c.gdp / c.pop) + '</div>'
+      + '<div class="itl-sub">本年增速：<b class="' + (c.g >= 0 ? "itl-pos" : "itl-neg") + '">' + sgn(c.g) + '%</b> · 通胀 ' + S.r1(c.infl) + '% · 政府债务率 ' + Math.round(c.debt) + '%</div>'
+      + '<div class="itl-sub">' + (co.res >= 0.1 ? "能源出口国：能源与粮食价格指数直接牵动其出口收入。" : "非能源出口国：受能源与粮食价格影响以进口成本为主。") + (co.hca ? " 属中洲经合成员，贸易与投资传导有加成。" : "") + '</div></div>';
     return '<div class="itl-detail" id="itl-detail">' + pic
       + '<div class="itl-dh">' + I2.flagHtml(co, true) + '<h3>' + esc(co.name) + '</h3>'
-      + '<span class="itl-tag ' + st[1] + '">' + esc(st[0]) + '</span><span class="itl-tag">' + esc(U.tierName(co)) + '</span><span class="itl-tag">' + esc(U.contName(co)) + '</span>'
+      + '<span class="itl-tag ' + st[1] + '">' + esc(st[0]) + '</span><span class="itl-tag">' + esc(U.tierName(co)) + '</span><span class="itl-tag">' + esc(U.contName(co)) + '</span><span class="itl-tag">' + esc(natName) + '</span>'
       + (c.bloc ? '<span class="itl-tag blk">' + esc(c.bloc === "oya" ? "环洋同盟" : "铁枢条约组织") + '</span>' : "") + (co.hca ? '<span class="itl-tag">中洲经合</span>' : "") + (co.res >= 0.1 ? '<span class="itl-tag">能源出口国</span>' : "")
       + '<button class="itl-x" onclick="HX.intl.clearSel()" title="关闭详情">收起</button></div>'
+      + dtabs
+      + '<div class="itl-pane' + (dt === "rel" ? " on" : "") + '" data-pane="rel">'
       + (function () {
         var X = root.HX && root.HX.extArt, leadPic = "";
         if (X) {
@@ -146,14 +196,22 @@
         return '<div class="itl-leadbox"><img class="itl-leadimg" src="' + esc(leadPic) + '" alt="' + esc(co.name) + ' 领导人肖像" loading="lazy" onerror="this.remove()"><div style="flex:1;min-width:0">' + grid + '</div></div>';
       })()
       + '<div class="itl-stats">' + stats.map(function (x) { return '<div title="' + esc(x[2] ? String(x[2]).replace(/^(pos|neg)$/, "") : "") + '"><span>' + esc(x[0]) + '</span><b class="' + (x[2] === "pos" ? "itl-pos" : (x[2] === "neg" ? "itl-neg" : "")) + '">' + esc(x[1]) + '</b>' + (x[2] && x[2] !== "pos" && x[2] !== "neg" ? '<span style="margin-top:1px">' + esc(x[2]) + '</span>' : "") + '</div>'; }).join("") + '</div>'
-      + (root.HX && root.HX.intlModel ? root.HX.intlModel.panelHtml(G, I, id) : "")
       + (warOn || (c.war && c.war.status === "ceasefire") ? '<div class="itl-sub" style="margin-top:6px;color:#B03A2E"><b>' + (warOn ? "与本国交战中" : "与本国停火中") + '</b>：' + S.absY(c.war.startYear) + ' 年爆发，战果指数 ' + Math.round(fin(c.war.score, 0)) + '（≥20 可提和平条约，≤-60 将被迫停火）</div>' : "")
       + '<div class="itl-2col"><div class="itl-box"><h4>对东澜关系走势 <em class="stat-help">近 ' + rh.length + ' 年</em></h4>' + U.spark(rh, 240, 46, relColor(c.rel), 0, 100) + '<div class="stat-help">绿色 ≥60 友好 · 琥珀 35–59 一般 · 红色 &lt;35 冷淡。关系受对方立场、领导人倾向、协定、制裁与盟友牵连影响。</div></div>'
       + '<div class="itl-box"><h4>与各国关系 <em class="stat-help">按关系绝对值前 6</em></h4>' + pairs + '<div class="stat-help">数值为两国关系（−100 至 +100）。点国名切换详情。</div></div></div>'
-      + '<div class="itl-2col"><div class="itl-box"><h4>近期大事</h4>' + evHtml + '</div><div class="itl-box"><h4>对本国的影响</h4>' + impRows + '<div class="stat-help">权重与「外部环境」同源：经济体量 × 关系 × 协定，洲内与中洲经合成员加成，制裁与战争折减。</div></div></div>'
       + '<div class="itl-box"><h4>外交事务 <em class="stat-help">你现任' + esc((root.ROLES && root.ROLES[G.rank] && root.ROLES[G.rank].title) || "干部") + '（' + I2.LVL_NAME[I2._lvl(G)] + '）</em></h4><div class="itl-acts">' + acts + '</div>'
       + '<div class="stat-help" style="margin-top:8px">每项行动对同一国家每年限一次，消耗精力；按钮置灰时写明原因，悬停可见效果测算。</div>' + (hist ? '<div style="margin-top:8px"><div class="itl-sub" style="font-weight:700">交往记录</div>' + hist + '</div>' : "") + '</div>'
-      + '</div>';
+      + '</div>'
+      + '<div class="itl-pane' + (dt === "eco" ? " on" : "") + '" data-pane="eco">'
+      + ecoQuick
+      + '<div class="itl-2col" style="grid-template-columns:1fr"><div class="itl-box"><h4>对本国的影响</h4>' + impRows + '<div class="stat-help">权重与「外部环境」同源：经济体量 × 关系 × 协定，洲内与中洲经合成员加成，制裁与战争折减。</div></div></div>'
+      + '</div>'
+      + '<div class="itl-pane' + (dt === "admin" ? " on" : "") + '" data-pane="admin">' + (dt === "admin" ? adminHtml(I, id) : "") + '</div>'
+      + '<div class="itl-pane' + (dt === "intel" ? " on" : "") + '" data-pane="intel">'
+      + (root.HX && root.HX.intlModel ? root.HX.intlModel.panelHtml(G, I, id) : "")
+      + '<div class="itl-box" style="margin-top:8px"><h4>近期大事</h4>' + evHtml + '</div>'
+      + '</div>'
+      + '</div>';      + '</div>';
   }
 
   /* ---------------- 世界概况 / 组织 / 大事记 / 外部环境 ---------------- */
@@ -277,6 +335,15 @@
 
   function setUi(fn) { var G = root.G; if (!G) return; var I = I2.ensure(G); fn(I.ui || (I.ui = {})); try { if (typeof root.save === "function") root.save(); } catch (e) { } if (typeof root.render === "function") root.render(); }
   I2.screenHtml = screenHtml;
+  I2.selectAdmin = function (path) {
+    var G = root.G, M = root.HX.intlModel;
+    if (!G || !M) return;
+    var I = I2.ensure(G), country = I.sel;
+    if (!M.administration(I, country, path)) return;
+    setUi(function (ui) { ui.admin = { country: country, path: path }; });
+    var heading = document.getElementById("itl-admin-heading");
+    if (heading) heading.focus({ preventScroll: true });
+  };
   I2.setView = function (v) { setUi(function (ui) { ui.view = v; }); };
   I2.setCont = function (c) { setUi(function (ui) { ui.cont = c; }); };
   I2.setTier = function (t) { setUi(function (ui) { ui.tier = t; }); };
@@ -284,4 +351,5 @@
   I2.setSort = function (k) { setUi(function (ui) { ui.sort = k; if (ui.view !== "table" && ui.view !== "list") ui.view = "table"; }); };
   I2.setLogKind = function (k) { setUi(function (ui) { ui.logKind = k; }); };
   I2.clearSel = function () { var G = root.G; if (!G) return; var I = I2.ensure(G); I.sel = null; try { if (typeof root.save === "function") root.save(); } catch (e) { } if (typeof root.render === "function") root.render(); };
+  I2.setDetailTab = function (k) { setUi(function (ui) { ui.detailTab = (k === "eco" || k === "intel" || k === "admin") ? k : "rel"; }); };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

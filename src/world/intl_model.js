@@ -217,6 +217,71 @@
     return { id: id, ide: ide, pol: pol, eco: eco, mil: mil, war: war };
   }
 
+  /* 行政名录按现有国家账本逐级分摊，静态层级由架空国家设定决定。 */
+  var ADMIN_LEVELS = ["国家", "省级区", "市", "县区", "乡镇"];
+  var ADMIN_LEADS = ["", "行政长官", "市政负责人", "县区负责人", "乡镇负责人"];
+  var ADMIN_STEMS = ["青垣", "映石", "岚谷", "枫汀", "晴原", "澄湾", "溪屏", "百泉"];
+  var ADMIN_SECTORS = ["辖区中部", "辖区北部", "辖区东部", "辖区南部", "辖区西部", "辖区西北部", "辖区东南部"];
+
+  function adminChildren(co, parent) {
+    var depth = parent.depth + 1;
+    if (depth === ADMIN_LEVELS.length) return [];
+    var r = rng("admin|" + parent.id);
+    var provinces = { super: 7, great: 5, mid: 4, small: 3, city: 1 };
+    var count = depth === 1 ? (provinces[co.tier] || 2) : 2 + Math.floor(r() * 2);
+    var shift = Math.floor(r() * ADMIN_STEMS.length), weight = [], total = 0;
+    for (var i = 0; i < count; i++) {
+      weight[i] = 1 + r() + (i === 0 && parent.capital ? 0.6 : 0);
+      total += weight[i];
+    }
+    var pool = D.NAME_POOLS[co.pool] || D.NAME_POOLS.zh;
+    var industries = String(co.industry || "居民服务").split(/\s*·\s*/);
+    var suffixes = ["", co.tier === "city" ? "直辖区" : (co.geo === "island" ? "辖区" : "省"), "市", "县区", "乡镇"];
+    var used = 0, cumulative = 0;
+    return weight.map(function (w, index) {
+      cumulative += w;
+      // 累计舍入能把余数留在兄弟单位之间，避免层层损失账面总量。
+      var share = index === count - 1 ? 1 : cumulative / total;
+      function split(value) { return Math.round(value * share) - Math.round(value * used); }
+      var pop = split(parent.pop), gdp = split(parent.gdp), revenue = split(parent.revenue);
+      used = share;
+      var capital = parent.capital && index === 0;
+      var stem = ADMIN_STEMS[(shift + index) % ADMIN_STEMS.length];
+      var path = (parent.path ? parent.path + "." : "") + (index + 1);
+      return {
+        id: co.id + ":" + path, parentId: parent.id, path: path, depth: depth, level: ADMIN_LEVELS[depth],
+        name: capital && depth === 2 ? co.capital : (depth === 1 ? co.short : "") + stem + suffixes[depth],
+        location: parent.name + " · " + ADMIN_SECTORS[index],
+        capital: capital, pop: pop, gdp: gdp, revenue: revenue, industry: industries[Math.floor(r() * industries.length)],
+        official: pick(r, pool), role: ADMIN_LEADS[depth],
+        buildings: depth <= 2 ? ["行政服务中心", capital ? "政务档案馆" : "货运集散站"] : ["综合服务站", "便民市场"],
+        facilities: depth <= 2 ? ["公立医院", "公共图书馆"] : ["卫生服务点", "社区阅览室"]
+      };
+    });
+  }
+
+  function administration(I, id, path) {
+    var co = BY[id], c = I && I.c && I.c[id];
+    if (!co || !c || typeof path !== "string" || (path && !/^[1-7](\.[1-7]){0,3}$/.test(path))) return null;
+    // 人口以人计，GDP 和财政收入以万元计，展示到页面时再换算。
+    var gdp = Math.max(0, Math.round(fin(c.gdp, 0) * 10000));
+    var unit = {
+      id: id, parentId: null, path: "", name: co.name, depth: 0, level: ADMIN_LEVELS[0], location: co.capital, capital: true,
+      pop: Math.max(0, Math.round(fin(c.pop, 0) * 10000)), gdp: gdp,
+      revenue: Math.round(gdp * ({ city: 0.15, small: 0.18, mid: 0.21 }[co.tier] || 0.22)),
+      industry: co.industry, official: c.lead || co.leader, role: co.leadTitle,
+      buildings: ["中央政务厅"], facilities: ["国家档案馆"]
+    };
+    var trail = [unit], children = adminChildren(co, unit), steps = path ? path.split(".") : [];
+    for (var i = 0; i < steps.length; i++) {
+      unit = children[Number(steps[i]) - 1];
+      if (!unit) return null;
+      trail.push(unit);
+      children = adminChildren(co, unit);
+    }
+    return { unit: unit, children: children, trail: trail };
+  }
+
   /* ---------------- 情报：分层、授权与条目 ---------------- */
   var LAYERS = [
     { k: "pub", n: "公开资料", lvl: 1, d: "年鉴、公报与公开报道，人人可查。" },
@@ -460,5 +525,5 @@
   }
 
   M.POL = POL; M.LAYERS = LAYERS; M.model = model; M.report = report; M.access = access;
-  M.verify = verify; M.panelHtml = panelHtml; M.selfTest = selfTest;
+  M.administration = administration; M.verify = verify; M.panelHtml = panelHtml; M.selfTest = selfTest;
 })(typeof window !== "undefined" ? window : this);
