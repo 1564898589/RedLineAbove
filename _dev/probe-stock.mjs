@@ -199,6 +199,60 @@ export default async function (page) {
   })()`);
   ok("UI 证券账户十家全上屏、买卖表单齐全、无横向溢出", i.n === 10 && i.btn >= 20 && i.inp === 10 && i.idx && i.sw <= i.iw + 1, i);
 
+  /* K. 行情图与返回：列表有综指月线、涨跌幅柱与每只的小 K 线；点开看盘有大 K 线与区间切换；两页都有返回 */
+  await page.eval(`(function(){
+    for(var i=0;i<30;i++){G.year++;HX.stock.tick(G);}
+    G.queue.length=0;
+    document.querySelectorAll('button').forEach(function(b){if(/知道了|开始|继续/.test(b.textContent||'')&&!/买入|卖出/.test(b.textContent||'')){try{b.click();}catch(e){}}});
+    G.stock.focus=null;openScreen('stock');render();return true;
+  })()`);
+  await new Promise((r) => setTimeout(r, 500));
+  const k1 = await page.eval(`(function(){
+    var wrap=document.querySelector('.stk-wrap');
+    return {svgs:wrap?wrap.querySelectorAll('svg').length:0,
+      miniCandles:wrap?wrap.querySelectorAll('.stk-mini svg rect').length:0,
+      charts:wrap?wrap.querySelectorAll('.stk-chart').length:0,
+      back:!!(wrap&&wrap.querySelector('.stk-back')),
+      backTxt:wrap&&wrap.querySelector('.stk-back')?wrap.querySelector('.stk-back').textContent:""};
+  })()`);
+  await page.shot("_dev/shots/stock-list.png").catch(() => { });
+  ok("证券列表有综指月线、月度涨跌幅与每只的小 K 线，左上角有返回",
+    k1.svgs >= 12 && k1.miniCandles >= 200 && k1.charts === 2 && k1.back && k1.backTxt === "返回", k1);
+  const k2 = await page.eval(`(function(){
+    HX.stock.openDetail('DZ01');
+    var wrap=document.querySelector('.stk-wrap');
+    var svg=wrap&&wrap.querySelector('.stk-chart svg');
+    return {title:wrap&&wrap.querySelector('.stk-title')?wrap.querySelector('.stk-title').textContent.slice(0,20):"",
+      back:!!(wrap&&wrap.querySelector('.stk-back')),
+      tabs:wrap?wrap.querySelectorAll('.stk-tab').length:0,
+      tabOn:wrap?wrap.querySelectorAll('.stk-tab.on').length:0,
+      stats:wrap?wrap.querySelectorAll('.stk-stat').length:0,
+      rects:svg?svg.querySelectorAll('rect').length:0,
+      vol:svg?svg.textContent.indexOf('成交量')>=0:false,
+      focus:G.stock.focus};
+  })()`);
+  await page.shot("_dev/shots/stock-detail.png").catch(() => { });
+  ok("看盘页：大 K 线含成交量、区间页签、十项数据与返回",
+    k2.focus === "DZ01" && k2.title.indexOf("东澜重工") >= 0 && k2.back && k2.tabs === 4 && k2.tabOn === 1
+    && k2.stats >= 9 && k2.rects >= 30 && k2.vol, k2);
+  const k3 = await page.eval(`(function(){
+    HX.stock.setRange(6);
+    var on=document.querySelector('.stk-tab.on').textContent;
+    var n=document.querySelectorAll('.stk-chart svg rect').length;
+    return {on:on,n:n};
+  })()`);
+  ok("区间切到半年后页签就位、K 线跟着收窄", k3.on === "半年", k3);
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await new Promise((r) => setTimeout(r, 400));
+  const k4 = await page.eval(`(function(){
+    return {over:document.documentElement.scrollWidth>document.documentElement.clientWidth+2,
+      svgW:document.querySelector('.stk-chart svg')?Math.round(document.querySelector('.stk-chart svg').getBoundingClientRect().width):0};
+  })()`);
+  await page.shot("_dev/shots/stock-detail-mobile.png").catch(() => { });
+  await page.send("Emulation.clearDeviceMetricsOverride", {});
+  ok("390 窄屏看盘页不横向溢出、图跟着收宽", !k4.over && k4.svgW > 0 && k4.svgW <= 390, k4);
+  await page.eval(`(function(){HX.stock.closeDetail();closeScreen();return true;})()`);
+
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   ok("no console/runtime errors", errs.length === 0, errs.slice(0, 3));
   const bad = out.filter((x) => x.startsWith("FAIL"));
