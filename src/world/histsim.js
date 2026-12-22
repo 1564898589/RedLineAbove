@@ -166,7 +166,7 @@
       { y: 1993, type: "经济", title: "央地财税分成改革与宏观调控", cause: "中央财政收入比重下降，地方投资过热。", process: "实行央地财税分成，分设中央与地方两套征收机构；收紧信贷。", result: "中央财政能力增强，投资过热得到控制。", long: "中央与地方财政关系重构，地方依赖土地与举债发展。", impact: { growth: 0.01, inflation: -0.04, fac: { prag: 0.05, stab: 0.03 } }, tags: ["财政", "改革"], rel: "财税分成" },
       { y: 1994, type: "经济", title: "汇率统一与出口扩张", cause: "官定汇率与调剂价差过大，出口竞争需要调整。", process: "合并官定汇率与调剂汇率，实行单一浮动汇率。", result: "出口大幅增长，外资加快进入。", long: "外向型经济形成，外汇储备持续增加。", impact: { growth: 0.03, inflation: 0.03, fac: { dev: 0.04, prag: 0.03 } }, tags: ["金融", "外贸"], rel: "汇率统一" },
       { y: 1995, type: "政治", title: "新一代领导集体接班", cause: "最高层代际更替与干部年轻化。", process: "中央换届，新一代领导人走上核心岗位，提出可持续发展与依法治理。", result: "政治格局稳定，发展派与务实派主导政策。", long: "2000年开局时的中央领导班子在此期间定型。", impact: { growth: 0.02, fac: { dev: 0.04, prag: 0.03, live: 0.02 } }, tags: ["政治", "人事"], rel: "新领导集体", leaderId: "w80" },
-      { y: 1996, type: "经济", title: "国有企业改制与人员分流", cause: "国营企业大面积亏损，产能过剩，财政负担沉重。", process: "推行抓大放小、股份制改造，部分中小企业破产兼并，职工分流安置。", result: "企业效率提高，但失业增加，社会稳定压力上升。", long: "民营与外资企业成为就业主力，社会保障体系开始建设。", impact: { growth: 0.02, inflation: -0.02, fac: { prag: 0.04, live: 0.04, stab: 0.03 } }, tags: ["企业", "改革"], rel: "国企改制" },
+      { y: 1996, type: "经济", title: "国有企业改制与人员分流", cause: "国营企业大面积亏损，产能过剩，财政负担沉重。", process: "由行业公库出资接管关键生产线，其余作坊竞标承接订单。停产厂的职工可凭工龄登记参加转岗培训。", result: "企业效率提高，但失业增加，社会稳定压力上升。", long: "民营与外资企业成为就业主力，社会保障体系开始建设。", impact: { growth: 0.02, inflation: -0.02, fac: { prag: 0.04, live: 0.04, stab: 0.03 } }, tags: ["企业", "改革"], rel: "国企改制" },
       { y: 1997, type: "金融", title: "区域金融危机与外汇防御", cause: "邻国货币危机蔓延，资本外流，出口订单下降。", process: "政府坚持汇率稳定，加强外汇管制与金融监管。", result: "避免货币崩盘，但出口与外资增速放缓。", long: "金融风险意识上升，银行不良资产问题暴露。", impact: { growth: -0.03, inflation: -0.03, fac: { prag: 0.05, stab: 0.04 }, bank: 0.06 }, tags: ["金融危机", "国际"], rel: "区域金融危机" },
       { y: 1998, type: "灾害", title: "流域特大洪水与抗洪救灾", cause: "异常气候与上游生态破坏、堤防失修。", process: "大江流域同时发生特大洪水，军队与民众抗洪，政府增加水利与灾后重建投入。", result: "直接损失巨大，但社会稳定，财政赤字扩大。", long: "生态保护与水利建设被提到更高优先级，环保派影响力上升。", impact: { growth: -0.025, inflation: 0.02, debt: 0.03, fac: { eco: 0.06, live: 0.03 } }, tags: ["灾害", "生态"], region: "大江流域" },
       { y: 1999, type: "经济", title: "内陆开发计划与多边贸易谈判完成", cause: "地区差距扩大，需要扩大内需和参与全球贸易。", process: "提出内陆开发计划，与主要贸易伙伴完成多边贸易谈判。", result: "内陆基础设施投资增加，对外开放进入新阶段。", long: "2000年开局进入新一轮增长周期，区域差距与开放成为核心议题。", impact: { growth: 0.025, fac: { dev: 0.04, prag: 0.03, eco: 0.02 } }, tags: ["地区", "开放"], rel: "内陆开发" }
@@ -315,7 +315,8 @@
         var lfr = 0.46 + (y >= 1978 ? 0.10 : 0);
         var unemp = y >= 1994 ? 0.058 + (y === 1999 ? 0.006 : 0) : (y >= 1978 ? 0.021 : 0.012);
         var employed = Math.round(pp * 10000 * lfr * (1 - unemp));
-        var income = r1(gg * 10000 / Math.max(1, pp) * (0.42 + 0.22 * Math.pow(t, 1.3)));
+        var residentIncome = Math.round(gg * 10000 * (0.5 + 0.2 * Math.pow(t, 1.3)));
+        var income = r2(residentIncome / Math.max(1, pp * 10000));
         /* 财政与债务：1999 锚定财政账本；债务率路径连续 */
         var fakeTax = facBaseRatio * (0.86 + 0.14 * t);
         var rev = Math.round(gdpWan * 0.175 * (0.88 + fin(row.dims && row.dims.finance, 55) / 100 * 0.28) * fakeTax * (1 + (y === 1958 ? 0.05 : 0) - (y === 1960 ? 0.08 : 0)));
@@ -323,7 +324,7 @@
         var debtT = Math.round(gdpWan * clamp(ratioPath, 0.10, 0.55));
         var intR = y <= 1949 ? 0.055 : (y <= 1978 ? 0.04 : (y >= 1993 ? 0.052 : 0.048));
         arr.push({ y: y, gdp: gg, pop: pp, urbanization: r3(urb), infra: infra, edu: edu, health: hlth, enterprises: entN,
-          employment: employed, unemployment: y >= 1978 ? r3(unemp) : null, income: income, cpi: 0, inflation: r2(infl * 100),
+          employment: employed, unemployment: y >= 1978 ? r3(unemp) : null, income: income, residentIncome: residentIncome, cpi: 0, inflation: r2(infl * 100),
           revenue: rev, expenditure: 0, balance: 0, debt: debtT, debtInterest: 0, debtRatio: 0, taxIncome: Math.round(rev * 0.78),
           centralTransfer: 0, budget: 0, investment: 0, consumption: 0, debtRate: intR, status: { unemployment: y >= 1978 ? "known" : "unknown", privateEconomy: y >= 1978 ? "known" : "not_applicable" } });
       }
@@ -384,7 +385,7 @@
         fiscal: { revenue: 0, expenditure: 0, balance: 0, debt: 0, debtInterest: 0, debtRatio: 0, taxStructure: { agri: 0, industry: 0, commerce: 0, stateDividend: 0, other: 0 }, central: 0, local: 0, stateAssets: 0, govInvestment: 0 },
         world: { openness: 0, exports: 0, imports: 0, fdi: 0, reserves: 0, tradePartners: 0 }, factions: [], events: [], leaders: [],
         institution: "", notes: [] };
-      rec.status = { unemployment: y >= 1978 ? "known" : "unknown", stock: y >= 1991 ? "known" : "not_established",
+      rec.status = { unemployment: y >= 1978 ? "known" : "unknown", stock: y >= 1991 ? "known" : (y === 1990 ? "preparing" : "not_established"),
         socialSecurity: y >= 1986 ? "known" : "not_established", privateEconomy: y >= 1978 ? "known" : "not_applicable" };
       var pg = {}, pp = {}, urb = 0, ageSum = 0;
       rows.forEach(function (row) { var q = provData[row.name][i]; rec.gdp += q.gdp; rec.pop += q.pop; urb += q.urbanization * q.pop; pg[row.name] = q.gdp; pp[row.name] = q.pop; });
@@ -736,7 +737,6 @@
             var hit = (L.a === a && (L.b === b || L.b === "")) || (L.a === b && (L.b === a || L.b === "")) || (L.b === a && L.a === b) || (L.b === b && L.a === a);
             if (!hit) return;
             var s = L.type === "角力" || L.type === "冲突" ? -0.16 : (L.type === "成立" ? 0.04 : 0.10);
-            if (L.a === a && L.b === b) s = Math.abs(s); else if (L.a === b && L.b === a) s = -Math.abs(s);
             cur = clamp(cur + s, -1, 1);
             rel.log.push({ year: L.year, type: L.type, text: L.text });
           });
@@ -859,7 +859,7 @@
       var arr = provData[row.name]; var out = [];
       arr.forEach(function (q) {
         out.push({ year: q.y, gdp: q.gdp, pop: q.pop, urbanization: q.urbanization, infrastructure: q.infra, education: q.edu, health: q.health,
-          enterprises: q.enterprises, employment: q.employment, unemployment: q.unemployment, income: q.income, inflation: q.inflation,
+          enterprises: q.enterprises, employment: q.employment, unemployment: q.unemployment, income: q.income, residentIncome: q.residentIncome, inflation: q.inflation,
           revenue: q.revenue, expenditure: q.expenditure, balance: q.balance, debt: q.debt, debtInterest: q.debtInterest, debtRatio: q.debtRatio,
           taxIncome: q.taxIncome, taxStructure: q.taxStructure, centralShare: q.centralShare, budget: q.budget, investment: q.investment, consumption: q.consumption,
           status: q.status, basis: "C", method: "锚定1999账本 + 事件/增长路径递推" });
@@ -960,7 +960,7 @@
     FAC_KEYS.forEach(function (k) { if ((cnt[k] || 0) === 0 && active.length) { var pick = active[Math.floor(hashStr(String(G.seed) + "|pf|" + k) % active.length)]; if (pick) { pick.faction = k; cnt[k] = 1; } } });
   }
 
-  function currentFactionStats(G, H) {
+  function currentFactionStats(G) {
     var npcs = (G.world && G.world.npcs) || [];
     var st = {};
     FAC_KEYS.forEach(function (k) { st[k] = { k: k, name: FAC_META[k].n, members: 0, weight: 0, share: 0, powerShare: 0, influence: 0, supportRate: 0, heads: 0, provHeads: 0, posts: {} }; });
@@ -975,13 +975,11 @@
     });
     var tot = 0; FAC_KEYS.forEach(function (k) { tot += st[k].weight; });
     FAC_KEYS.forEach(function (k) {
-      var r = st[k]; r.share = stTotalMembers() ? r.members / stTotalMembers() : 0;
-      r.powerShare = tot > 0 ? r.weight / tot : 0;
+      var r = st[k]; r.powerShare = tot > 0 ? r.weight / tot : 0;
+      r.share = r.powerShare;
       r.influence = Math.round(clamp(20 + r.powerShare * 110 + Math.min(20, r.heads * 3), 0, 100));
       r.supportRate = r3(clamp(0.26 + r.powerShare * 0.42 + (hashStr(String(G.seed) + "|fsup|" + k) % 10) / 100, 0.15, 0.78));
-      r.members = r.members;
     });
-    function stTotalMembers() { var s = 0; FAC_KEYS.forEach(function (k) { s += st[k].members; }); return s; }
     return st;
   }
 
@@ -1008,7 +1006,7 @@
     // 注入历史领导人/官员
     H.leaders.forEach(function (rec) { ensureHistNpc(G, rec, true); });
     H.people.forEach(function (rec) { ensureHistNpc(G, rec, true); });
-    H.current.factions = currentFactionStats(G, H);
+    H.current.factions = currentFactionStats(G);
     // 2000 开局派系权力占比校准历史末端（保留历年趋势，1999=2000 开局格局）
     FAC_KEYS.forEach(function (k) {
       var cur = H.current.factions[k]; if (!cur) return;
@@ -1046,7 +1044,7 @@
       if (it99) { it99.powerShare = r3(cur.powerShare); it99.share = r3(cur.powerShare); it99.members = cur.members; it99.influence = cur.influence; it99.supportRate = cur.supportRate; }
       H.factions[k].current = cur;
     });
-    H.current.factions = currentFactionStats(G, H);
+    H.current.factions = currentFactionStats(G);
     H.current.factionTotal = ((G.world && G.world.npcs) || []).filter(function (n) { return n && n.faction && n.status === "active" && n.alive !== false; }).length;
 
     /* 2) 宏观账本：1999 年末继承（CPI 以 2000 开局=100 为基期；收入口径为全省居民总收入万元） */
@@ -1073,7 +1071,7 @@
         if (!src) return;
         var prev = M.prov[row.name] || {};
         var gWan = fin(src.gdp, 0) * 10000;
-        var payroll = Math.round(Math.max(fin(src.income, 0) * fin(src.pop, 0), gWan * 0.70));
+        var payroll = src.residentIncome;
         var share99 = sumGdp99 > 0 ? fin(src.gdp, 0) / sumGdp99 : 1 / rowsCount(G);
         var uPct = src.unemployment != null ? src.unemployment * 100 : 3.2;
         var lfr = 58, laborW = Math.round(fin(src.pop, 0) * lfr / 100);
@@ -1093,7 +1091,7 @@
             u: q.unemployment != null ? r2(q.unemployment * 100) : null,
             exp: Math.round(fin(w.exports, 0) * sh), imp: Math.round(fin(w.imports, 0) * sh),
             invR: r3(invR), consR: r3(consR),
-            inc: Math.round(Math.max(fin(q.income, 0) * fin(q.pop, 0), fin(q.gdp, 0) * 10000 * 0.70)) };
+            inc: q.residentIncome };
         });
         M.prov[row.name] = { name: row.name, year: 1999, cpi: 100, inflation: last.inflation, realIncome: payroll, realIncomeYoY: r3(payroll / Math.max(1, hist.length > 1 ? hist[hist.length - 2].inc : payroll) - 1),
           nominalResident: payroll, unemployment: r2(uPct), laborForceRate: lfr, employed: laborW - unempW, unemployed: unempW,
@@ -1114,7 +1112,7 @@
           dims: { economy: 50, finance: 50, livelihood: 50, environment: 50, safety: 50, petition: 50, sentiment: 50 }, basis: "C" };
       });
       var L = row.ledger || (row.ledger = {});
-      var payroll99 = Math.round(Math.max(fin(q99.income, 0) * fin(q99.pop, 0), fin(q99.gdp, 0) * 10000 * 0.70));
+      var payroll99 = q99.residentIncome;
       L.revenue = q99.revenue; L.expenditure = q99.expenditure; L.balance = q99.balance;
       L.debt = q99.debt; L.debtInterest = q99.debtInterest; L.taxIncome = 0; L.budget = q99.budget;
       L.investment = q99.investment; L.consumption = q99.consumption; L.year = 1999; L.inheritedFrom = 1999; L.basis = "C";
@@ -1221,8 +1219,8 @@
       for (var i = 0; i < 6 && cur < 2000; i++) { var to = Math.min(2000, cur + 3 + (hashStr(seed + n.id + i) % 3)); out.push({ from: cur, to: to, title: titles[Math.min(titles.length - 1, Math.floor((n.level || 2) * 2 + i))], place: n.place || "地方" }); cur = to + 1; }
     }
     // 合并相邻重复/重叠
-    out.forEach(function (p, i) { if (i < out.length - 1 && p.to > out[i + 1].from) p.to = out[i + 1].from; });
-    return out;
+    out.forEach(function (p, i) { if (i < out.length - 1 && p.to >= out[i + 1].from) p.to = out[i + 1].from - 1; });
+    return out.filter(function (p) { return p.from <= p.to; });
   }
 
   /* ---------------- 2000 后继续模拟：年结追账 ---------------- */
@@ -1256,7 +1254,7 @@
           infrastructure: r1(clamp(fin(lead.infrastructure, 55) + (rv > ex ? 1.4 : 0.6), 0, 100)), education: r1(clamp(fin(lead.education, 65) + 0.5, 0, 100)),
           health: r1(clamp(fin(lead.health, 65) + 0.5, 0, 100)), enterprises: (row.enterprises || []).filter(function (e) { return e.status === "active"; }).length,
           employment: fin(lead.employment, Math.round(p * 10000 * 0.55)), unemployment: fin(L.unemployment, null) != null ? L.unemployment : lead.unemployment,
-          income: r1(payroll / Math.max(1, popW)), inflation: fin(L.inflation, 2), revenue: Math.round(rv), expenditure: Math.round(ex),
+          income: r2(payroll / Math.max(1, popW)), inflation: fin(L.inflation, 2), revenue: Math.round(rv), expenditure: Math.round(ex),
           balance: Math.round(rv - ex), debt: Math.round(db), debtInterest: Math.round(it), debtRatio: fDebtRatio[row.name], taxIncome: Math.round(fTax[row.name]),
           residentIncome: payroll, taxStructure: lead.taxStructure || { agri: Math.round(rv * 0.05), industry: Math.round(rv * 0.44), commerce: Math.round(rv * 0.24), stateDividend: Math.round(rv * 0.12), other: Math.round(rv * 0.15) },
           centralShare: 0.36, budget: Math.round(ex), investment: Math.round(ex * 0.32), consumption: Math.round(rv * 0.34),
@@ -1271,7 +1269,7 @@
 
     /* 1) 派系：按当年在册 NPC 加权 + 上一年玩家决策的传导 */
     var carry = (H.pevCarry && H.pevCarry.from === abs - 1) ? H.pevCarry : null;
-    var facNow = currentFactionStats(G, H);
+    var facNow = currentFactionStats(G);
     var fList = [];
     FAC_KEYS.forEach(function (k) {
       var c = facNow[k]; if (!c || !c.members) { fList.push({ k: k, name: FAC_META[k].n, status: "not_established", members: 0, share: 0, powerShare: 0 }); return; }
@@ -1326,9 +1324,12 @@
       var S = G.stock || {};
       var cos = (root.HX && HX.stock && HX.stock.all) ? HX.stock.all(S) : [];
       var mcapYi = 0, listedN = 0;
-      cos.forEach(function (c) { mcapYi += fin(c.sh, 0) * fin(S.px && S.px[c.id], c.px0); listedN++; });
+      cos.forEach(function (c) {
+        if (c.listed > abs || (S.status && S.status[c.id] === "delisted")) return;
+        mcapYi += fin(c.sh, 0) * fin(S.px && S.px[c.id], c.px0); listedN++;
+      });
       var idxv = (S.idx != null) ? r1(S.idx) : (H.stock.history.length ? H.stock.history[H.stock.history.length - 1].idx : 1000);
-      stRow = { year: abs, status: "operating", idx: idxv, marketCap: Math.round(mcapYi * 10000), listed: listedN || (H.stock.coList || []).filter(function (c) { return c.listed <= abs; }).length,
+      stRow = { year: abs, status: "operating", idx: idxv, marketCap: Math.round(mcapYi * 10000), listed: listedN,
         turnover: Math.round(mcapYi * 10000 * 0.35), pe: 22, note: "当年市场收盘（综指与市值取自交易所实盘）", basis: "A" };
       H.stock.history.push(stRow); H.current.stock = stRow;
     } catch (eS) { stRow = { year: abs, status: "operating", idx: 1000, marketCap: 0, listed: 0, turnover: 0, pe: 22, note: "交易所数据暂缺" }; H.stock.history.push(stRow); }
@@ -1408,8 +1409,12 @@
     H.current.year = abs; H.current.gdp = rec.gdp; H.current.pop = rec.pop; H.current.fiscal = rec.fiscal; H.current.factions = facNow; H.current.world = worldRec;
     H.current.factionTotal = ((G.world && G.world.npcs) || []).filter(function (n) { return n && n.faction && n.status === "active" && n.alive !== false; }).length;
     if (G.military) { G.military.year = abs; G.military.budget = milRec.budget; G.military.activeTroops = milRec.activeTroops; G.military.reserves = milRec.reserves; G.military.equipmentIndex = milRec.equipmentIndex; }
+    if (G.intl && G.intl.own) {
+      G.intl.own.milSpend = milRec.budget;
+      G.intl.own.mil = clamp(50 + milRec.equipmentIndex * 0.3, 40, 92);
+    }
     if (G.banking) { G.banking.year = abs; G.banking.deposits = bankRec.deposits; G.banking.loans = bankRec.loans; G.banking.policyRate = bankRec.policyRate; G.banking.lendingRate = bankRec.lendingRate; G.banking.depositRate = bankRec.depositRate; G.banking.nplRatio = bankRec.nplRatio; G.banking.m2 = bankRec.m2; }
-    if (reports) reports.push("历史档案：第 " + abs + " 年国家账本已落档，2020年前历史链条与当年数据保持连续。");
+    if (reports) reports.push("历史档案：第 " + abs + " 年国家账本已落档。");
   }
 
   /* ---------------- 旧档补档 ---------------- */
@@ -1424,8 +1429,26 @@
     if (!G.histsim || G.histsim.v !== V || G.histsim.rev !== REV) {
       try { return apply(G); } catch (e) { G.histsim = blankState(); G.histsim.initError = String(e && e.message || e); return G.histsim; }
     }
-    attachJson(G.histsim);
-    return G.histsim;
+    var H = G.histsim;
+    var oldRows = Object.keys(H.provinces || {}).some(function (key) {
+      return (H.provinces[key] || []).some(function (q) { return q.year <= Y1 && q.residentIncome == null; });
+    });
+    if (oldRows) {
+      Object.keys(H.provinces).forEach(function (key) {
+        H.provinces[key].forEach(function (q) {
+          if (q.year > Y1 || q.residentIncome != null) return;
+          q.residentIncome = Math.round(Math.max(fin(q.income, 0) * fin(q.pop, 0), fin(q.gdp, 0) * 7000));
+          q.income = r2(q.residentIncome / Math.max(1, q.pop * 10000));
+        });
+      });
+      H.events.forEach(function (ev) {
+        if (ev.y === 1996 && ev.title === "国有企业改制与人员分流") {
+          ev.process = "由行业公库出资接管关键生产线，其余作坊竞标承接订单。停产厂的职工可凭工龄登记参加转岗培训。";
+        }
+      });
+    }
+    attachJson(H);
+    return H;
   }
   function install(G) {
     return apply(G);
@@ -1589,7 +1612,7 @@
     else if (metric === "debt") val = q.debt; else if (metric === "debtRatio") val = q.debtRatio; else if (metric === "infrastructure") val = q.infrastructure;
     else if (metric === "enterprises") val = q.enterprises; else if (metric === "employment") val = q.employment; else if (metric === "income") val = q.income;
     else if (metric === "cpi") val = q.cpi;
-    else if (metric === "residentIncome") { val = q.residentIncome != null ? q.residentIncome : Math.round(fin(q.income, 0) * fin(q.pop, 0) * 10000); extra = "全省居民总收入（万元），等于人均收入 × 常住人口，不是人均数。"; }
+    else if (metric === "residentIncome") { val = q.residentIncome != null ? q.residentIncome : Math.round(fin(q.income, 0) * fin(q.pop, 0) * 10000); extra = "全省居民总收入原始账以万元计，人均收入按常住人口折算。"; }
     else if (metric === "taxIncome") { val = q.taxIncome; extra = "与当年本省在营企业实缴税合计同口径。"; }
     else if (metric === "unemployment") { val = q.unemployment; st = (q.status && q.status.unemployment) || (val != null ? "known" : "unknown"); }
     var fmt;
@@ -1597,7 +1620,8 @@
     else if (metric === "gdp") fmt = r1(val) + " 亿元";
     else if (metric === "pop") fmt = r1(val) + " 万人";
     else if (metric === "urbanization" || metric === "debtRatio") fmt = pct(val);
-    else if (metric === "unemployment") fmt = r2(val) + "%";
+    else if (metric === "unemployment") fmt = r2(val * 100) + "%";
+    else if (metric === "income") fmt = r2(val) + " 万元/人";
     else if (metric === "infrastructure" || metric === "enterprises" || metric === "employment" || metric === "income" || metric === "cpi") fmt = r1(val);
     else fmt = wan(val);
     if (val == null || st !== "known") {
@@ -1739,7 +1763,7 @@
     var gdpPts = H.years.map(function (x) { return { t: String(x.year), v: x.gdp }; });
     var debtPts = H.years.map(function (x) { return { t: String(x.year), v: x.fiscal.debtRatio * 100 }; });
     var popPts = H.years.map(function (x) { return { t: String(x.year), v: x.pop }; });
-    var facNow = currentFactionStats(G, H);
+    var facNow = currentFactionStats(G);
     var activeEnts = 0, stateEnts = 0, privEnts = 0, foreignEnts = 0, eRev = 0, eEmp = 0;
     provRows(G).forEach(function (r) { (r.enterprises || []).forEach(function (e) { if (e.status !== "active") return; activeEnts++; if (e.ownershipType === "state") stateEnts++; else if (e.ownershipType === "foreign" || e.ownershipType === "jv") foreignEnts++; else privEnts++; eRev += fin(e.revenue, 0); eEmp += fin(e.employees, 0); }); });
     var h = '<div class="hs-cards">'
@@ -1853,11 +1877,11 @@
   }
 
   function viewFactions(G, H, u) {
-    var facNow = currentFactionStats(G, H);
-    var h = '<div class="hs-box"><h3>2000 年开局派系格局（按中央职位与在册干部加权计算）</h3><div class="hs-cards">'
+    var facNow = currentFactionStats(G);
+    var h = '<div class="hs-box"><h3>当前派系格局（按中央职位与在册干部加权计算）</h3><div class="hs-cards">'
       + FAC_KEYS.map(function (k) { var c = facNow[k], m = FAC_META[k]; return '<div class="hs-card" style="border-top:3px solid ' + m.color + '"><span>' + m.n + ' <code style="font-size:10px;color:#8a7f6c">' + esc(m.id) + '</code></span><b>' + (c ? pct(c.powerShare) : "0%") + '</b><em>成员 ' + (c ? c.members : 0) + ' · 影响力 ' + (c ? c.influence : 0) + ' · 支持率 ' + (c ? pct(c.supportRate) : "0%") + '</em></div>'; }).join("") + '</div>';
     h += '<div class="hs-grid2">' + FAC_KEYS.map(function (k) {
-      var m = FAC_META[k], c = facNow[k], fh = (H.factions[k] && H.factions[k].history) || [];
+      var m = FAC_META[k], c = facNow[k], opening = H.factions[k].current, fh = (H.factions[k] && H.factions[k].history) || [];
       var pts = fh.map(function (x) { return { t: String(x.year), v: (x.powerShare != null ? x.powerShare : x.share) * 100 }; });
       var y99 = fh.length ? fh[fh.length - 1] : null;
       return '<div class="hs-box" style="border-top:3px solid ' + m.color + '"><h3>' + m.n + ' <span class="hs-sub">编号 ' + esc(m.id) + '</span> ' + badge("C") + '</h3>'
@@ -1866,8 +1890,8 @@
         + '<i>核心理念</i><b>' + esc(m.core) + '</b>'
         + '<i>组织基础</i><b>' + esc(m.base) + '</b><i>地方基础</i><b>' + esc(m.local) + '</b>'
         + '<i>历史背景</i><b>' + esc(m.origin) + '</b><i>现任/历史领导</i><b>' + esc((fh[fh.length - 1] && fh[fh.length - 1].leader) || m.leader) + '</b>'
-        + '<i>1999→2000 成员衔接</i><b>1999 年末在册 ' + (y99 ? y99.members : "—") + ' 人 → 2000 开局 ' + (c && c.members ? c.members + " 人（同一本在册干部账）" : "未在册") + '</b>'
-        + '<i>实际权力占比</i><b>' + pct(c ? c.powerShare : 0) + '（按职级/中枢职位加权）· 成员占比 ' + pct(c ? c.share : 0) + '（与权力占比同口径）</b></div>'
+        + '<i>1999→2000 成员衔接</i><b>1999 年末在册 ' + (y99 ? y99.members : "—") + ' 人 → 2000 开局 ' + (opening ? opening.members + " 人" : "—") + '</b>'
+        + '<i>实际权力占比</i><b>' + pct(c ? c.powerShare : 0) + '（按职级与中枢职位加权）</b></div>'
         + lineSvg(pts, { color: m.color, h: 88, hover: true, fmt: function (v) { return r1(v) + "%"; } }) + '</div>';
     }).join("") + '</div>';
     h += '<div class="hs-box"><h3>派系关系与竞争合作记录 <span class="hs-sub">按历年事件冲击逐年生变，不是静态占位</span></h3>' + Object.keys(H.factions).map(function (k) {
@@ -1945,7 +1969,7 @@
         + kpi("政府债务", wan(q99.debt), "债务率 " + pct(q99.debtRatio), "debt", 1999, null, prov)
         + kpi("企业所得税", wan(q99.taxIncome), "在营企业实缴合计", "taxIncome", 1999, null, prov)
         + kpi("居民总收入", wan(resInc), "全省口径（万元）", "residentIncome", 1999, null, prov)
-        + kpi("人均收入", "¥" + r1(q99.income) + " 万", "1940 为 ¥" + r1(q40.income) + " 万", "income", 1999, null, prov)
+        + kpi("人均收入", r2(q99.income) + " 万元/人", "1940 年 " + r2(q40.income) + " 万元/人", "income", 1999, null, prov)
         + kpi("失业率", q99.unemployment != null ? r3(q99.unemployment * 100) + "%" : "—", q99.status && q99.status.unemployment === "known" ? "已记录" : statusText((q99.status && q99.status.unemployment) || "unknown"), "unemployment", 1999, (q99.status && q99.status.unemployment) || "unknown", prov)
         + kpi("基建指数", r1(q99.infrastructure), "教育 " + r1(q99.education) + " · 医疗 " + r1(q99.health), "infrastructure", 1999, null, prov)
         + kpi("企业数量", q99.enterprises + " 家", "就业 " + q99.employment + " 人", "enterprises", 1999, null, prov)
@@ -1981,15 +2005,15 @@
 
   function viewMilitary(G, H, u) {
     var mh = H.military.history || [], m = H.military.current || mh[mh.length - 1];
-    var h = '<div class="hs-box"><h3>国防与军事历史 · 1940—1999 ' + badge("C") + '</h3><div class="hs-cards">'
-      + kpi("1999 国防预算", wan(m.budget), "占 GDP " + pct(m.gdpShare), "military", 1999)
+    var h = '<div class="hs-box"><h3>' + m.year + ' 年国防与军事档案 ' + badge(m.basis || "C") + '</h3><div class="hs-cards">'
+      + kpi("国防预算", wan(m.budget), "占 GDP " + pct(m.gdpShare), "military", m.year)
       + kpi("现役兵力", r1(m.activeTroops) + " 万", "预备役 " + r1(m.reserves) + " 万", null, 1999)
       + kpi("装备指数", String(m.equipmentIndex), "国防工业 " + m.defenseIndustry, null, 1999)
       + kpi("边境安全", String(m.borderSecurity), "设施 " + m.facilities + " 处", null, 1999)
       + '</div>';
     h += '<div class="hs-grid2"><div class="hs-box"><h3>国防预算</h3>' + lineSvg(mh.map(function (x) { return { t: String(x.year), v: x.budget }; }), { color: "#3c5a8c", hover: true, fmt: function (v) { return wan(v); } }) + '</div>'
       + '<div class="hs-box"><h3>现役兵力（万人）</h3>' + lineSvg(mh.map(function (x) { return { t: String(x.year), v: x.activeTroops }; }), { color: "#2f6b4f", hover: true, fmt: function (v) { return r1(v) + " 万"; } }) + '</div></div>';
-    h += '<div class="hs-box"><h3>2000 年开局军种结构</h3><div class="hs-cards">'
+    h += '<div class="hs-box"><h3>当年军种结构</h3><div class="hs-cards">'
       + kpi("陆军", m.army + " 万", "", null, 1999) + kpi("海军", m.navy + " 万", "", null, 1999) + kpi("空军", m.airForce + " 万", "", null, 1999) + kpi("战略力量", m.strategic + " 万", "", null, 1999) + '</div></div>';
     h += '<div class="hs-box"><h3>历年军事明细</h3><div class="hs-scroll" style="max-height:330px"><table class="hs-table"><thead><tr><th>年份</th><th>预算</th><th>占GDP</th><th>现役(万人)</th><th>预备役(万人)</th><th>装备</th><th>国防工业</th><th>边境安全</th><th>冲突/战事</th></tr></thead><tbody>'
       + mh.slice().reverse().map(function (x) { return '<tr><td>' + x.year + '</td><td>' + wan(x.budget) + '</td><td>' + pct(x.gdpShare) + '</td><td>' + r1(x.activeTroops) + '</td><td>' + r1(x.reserves) + '</td><td>' + x.equipmentIndex + '</td><td>' + x.defenseIndustry + '</td><td>' + x.borderSecurity + '</td><td>' + esc(x.conflict || "—") + '</td></tr>'; }).join("") + '</tbody></table></div></div>';
@@ -2000,14 +2024,14 @@
 
   function viewBanking(G, H, u) {
     var bh = H.banking.history || [], b = H.banking.current || bh[bh.length - 1], st = H.stock.history || [];
-    var h = '<div class="hs-box"><h3>银行与金融史 · 1940—1999 ' + badge("C") + '</h3><div class="hs-cards">'
-      + kpi("1999 银行存款", wan(b.deposits), "同比 " + pct(b.depositGrowth), "banking", 1999)
-      + kpi("1999 银行贷款", wan(b.loans), "不良率 " + pct(b.nplRatio), null, 1999)
+    var h = '<div class="hs-box"><h3>' + b.year + ' 年银行与金融档案 ' + badge(b.basis || "C") + '</h3><div class="hs-cards">'
+      + kpi("银行存款", wan(b.deposits), "同比 " + pct(b.depositGrowth), "banking", b.year)
+      + kpi("银行贷款", wan(b.loans), "同比 " + pct(b.loanGrowth) + " · 不良率 " + pct(b.nplRatio), null, b.year)
       + kpi("政策利率", r2(b.policyRate * 100) + "%", "贷款利率 " + r2(b.lendingRate * 100) + "%", null, 1999)
-      + kpi("广义货币 M2", wan(b.m2), b.creditQuota || "", null, 1999)
-      + '</div>';
-    h += '<div class="hs-grid2"><div class="hs-box"><h3>存款与贷款余额</h3>' + lineSvg(bh.map(function (x) { return { t: String(x.year), v: x.deposits }; }), { color: "#2f6b4f", hover: true, fmt: function (v) { return wan(v); } }) + '<div class="hs-sub">存款余额；1999 年末 ' + wan(b.deposits) + '</div></div>'
-      + '<div class="hs-box"><h3>不良贷款率（%）</h3>' + lineSvg(bh.map(function (x) { return { t: String(x.year), v: x.nplRatio * 100 }; }), { color: "#b03a2e", hover: true, fmt: function (v) { return r1(v) + "%"; } }) + '<div class="hs-sub">1997 区域金融危机后不良率上升至 ' + pct(b.nplRatio) + '</div></div></div>';
+      + kpi("广义货币 M2", wan(b.m2), b.creditQuota || "", null, b.year)
+      + '</div><p class="hs-sub">全国金融档案为只读统计，个人存贷条件以银行页面为准。</p></div>';
+    h += '<div class="hs-grid2"><div class="hs-box"><h3>存款与贷款余额</h3>' + lineSvg(bh.map(function (x) { return { t: String(x.year), v: x.deposits }; }), { color: "#2f6b4f", hover: true, fmt: function (v) { return wan(v); } }) + '<div class="hs-sub">存款余额 · 最新落档 ' + wan(b.deposits) + '</div></div>'
+      + '<div class="hs-box"><h3>不良贷款率（%）</h3>' + lineSvg(bh.map(function (x) { return { t: String(x.year), v: x.nplRatio * 100 }; }), { color: "#b03a2e", hover: true, fmt: function (v) { return r1(v) + "%"; } }) + '<div class="hs-sub">最新落档不良率 ' + pct(b.nplRatio) + '</div></div></div>';
     h += '<div class="hs-box"><h3>股票市场（1990 筹备 / 1991 开市）</h3><div class="hs-grid2"><div>' + lineSvg(st.filter(function (x) { return x.idx != null; }).map(function (x) { return { t: String(x.year), v: x.idx }; }), { color: "#b05a2a", hover: true, fmt: function (v) { return r1(v) + " 点"; } }) + '</div>'
       + '<div class="hs-scroll" style="max-height:200px"><table class="hs-table"><thead><tr><th>年份</th><th>指数</th><th>市值</th><th>上市</th><th>换手</th></tr></thead><tbody>'
       + st.filter(function (x) { return x.year >= 1990; }).map(function (x) { return '<tr><td>' + x.year + '</td><td>' + (x.idx != null ? x.idx : (x.status === "preparing" ? "筹备中（尚无统一指数）" : "尚未建立")) + '</td><td>' + (x.marketCap != null ? wan(x.marketCap) : "不适用") + '</td><td>' + (x.status === "operating" ? (x.listed || "—") : "不适用") + '</td><td>' + (x.turnover ? wan(x.turnover) : "不适用") + '</td></tr>'; }).join("") + '</tbody></table></div></div></div>';
