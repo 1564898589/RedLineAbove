@@ -43470,7 +43470,7 @@ function interact(id,key){
   /* 他是从档案屏点开的也好，走完这一件就从结果卡接着走，不再记着回哪一屏 ——
      留着这个记号，下次从主界面点开别人、一关就跳到档案屏去了。 */
   G._personBack=null;
-  G.queue.push({personResult:{name:n.name,act:act.name,ok:ok,msg:msg,say:say,voiceLead:voiceLead,voiceAfter:voiceAfter,check:chk}});
+  G.queue.push({personResult:{name:n.name,act:act.name,ok:ok,msg:msg,say:say,voiceLead:voiceLead,voiceAfter:voiceAfter,check:chk,revealed:!chk}});
   save();render();
 }
 /* 同一次点击派发两遍（原生确认框挡住主线程时排队的第二击真实存在）：
@@ -46843,6 +46843,12 @@ function migrateSaveData(){
   /* MEM v2：老档里的记忆条目只有 text/year/month/cls，当场按类别补齐
      事由、分量、态度、当时单位与头一次的时间；超过 16 条的按轻重腾格子。 */
   if(typeof memRepair==="function")try{memRepair();}catch(e){}
+  /* 出行账本后加：老档没有 G.travel，读档当场立账；位置按任职地现推，不改别处 */
+  if(typeof HX!=="undefined"&&HX.travel&&HX.travel.ensure)try{HX.travel.ensure(G);}catch(e){}
+  /* 拜访账与人格缓存：都按需立，旧档读入不补票 */
+  if(typeof HX!=="undefined"&&HX.visit&&HX.visit.ensure)try{HX.visit.ensure(G);}catch(e){}
+  if(typeof HX!=="undefined"&&HX.persona&&HX.persona.ensure)try{HX.persona.ensure(G);}catch(e){}
+  if(typeof HX!=="undefined"&&HX.items&&HX.items.ensure)try{HX.items.ensure(G);}catch(e){}
 }
 /* 旧档里没有 amb 字段：反派按 authored 阶梯续上，固定人名与同职对手按现在的位子新起一条。
    已经过完的里程碑年不补票 —— 否则读档一瞬间就连升三级。 */
@@ -50234,6 +50240,10 @@ function renderInto(){
     if(G.screen==="ent"&&window.HX&&HX.assets){app.innerHTML=HX.assets.entScreenHtml();return;}
     if(G.screen==="bank"&&window.HX&&HX.bank){app.innerHTML=HX.bank.screenHtml();return;}
     if(G.screen==="poker"&&window.HX&&HX.poker){app.innerHTML=HX.poker.screenHtml();return;}
+    if(G.screen==="travel"&&window.HX&&HX.travel){app.innerHTML=HX.travel.screenHtml();return;}
+    if(G.screen==="visit"&&window.HX&&HX.visit){app.innerHTML=HX.visit.screenHtml();return;}
+    if(G.screen==="talk"&&window.HX&&HX.talk){app.innerHTML=HX.talk.screenHtml();return;}
+    if(G.screen==="items"&&window.HX&&HX.items){app.innerHTML=HX.items.screenHtml();return;}
     app.innerHTML=gameHtml();
     syncSideChrome();
   }
@@ -51574,6 +51584,7 @@ function navbarHtml(){
     nbBtn({go:"openScreen('stock')",icon:"budget",label:"证券账户",desc:esc((window.HX&&HX.stock&&HX.stock.navHint)?HX.stock.navHint(G):"东澜证券交易所 · 买卖与持仓")}),
     nbBtn({go:"openScreen('estate')",icon:"family",label:"房与车",desc:esc((window.HX&&HX.estate&&HX.estate.navHint)?HX.estate.navHint(G):"居处 · 买房租房 · 车市")}),
     nbBtn({go:"openScreen('poker')",icon:"convene",label:"牌桌",desc:esc((window.HX&&HX.poker&&HX.poker.navHint)?HX.poker.navHint(G):"茶馆或会所 · 买入定盲注 · 现金下桌")}),
+    nbBtn({go:"openScreen('items')",icon:"family",label:"物件",desc:esc((window.HX&&HX.items&&HX.items.navHint)?HX.items.navHint(G):"商城 · 背包 · 送礼与寄卖")}),
     nbBtn({go:"openScreen('leadership')",icon:"seal",label:"中央领导",desc:"本届班子 · "+(G.leadership?G.leadership.length:0)+" 个职位 · 每 5 年换届"}),
     nbBtn({go:"openScreen('factions')",icon:"people",label:"派系格局",desc:esc((window.HX&&HX.factions&&HX.factions.navHint)?HX.factions.navHint(G):"五派纲领与联盟博弈")}),
     nbBtn({go:"openScreen('policy')",icon:"seal",label:"时代政策",desc:esc((window.HX&&HX.policy&&HX.policy.navHint)?HX.policy.navHint(G):"历届领导集体与时代政策")}),
@@ -51586,6 +51597,8 @@ function navbarHtml(){
   ];
   var world=[
     nbBtn({go:"openScreen('intl')",icon:"seal",label:"国际世界",desc:((window.HX&&HX.intl&&HX.intl.COUNTRIES)?HX.intl.COUNTRIES.length:10)+" 个建交国 · 外交与战事"}),
+    nbBtn({go:"openScreen('travel')",icon:"map",label:"出行",desc:esc((window.HX&&HX.travel&&HX.travel.navHint)?HX.travel.navHint(G):"身在何处 · 省会之间怎么走")}),
+    nbBtn({go:"openScreen('visit')",icon:"people",label:"拜访",desc:esc((window.HX&&HX.visit&&HX.visit.navHint)?HX.visit.navHint(G):"登门 · 约见 · 坐下谈一谈")}),
     nbBtn({go:"openScreen('timeline')",icon:"rank",label:"历史年表",desc:"编年史 · 履历 · 新闻 · 直播 · 国际 · 会议 · 工程按年聚合"}),
     nbBtn({go:"openScreen('annals')",icon:"rank",label:"国家编年史",desc:"已记 "+((G.annals||[]).length)+" 条 · 政事/经济/人事/派系/旧事"}),
     nbBtn({go:"openScreen('memoir')",icon:"people",label:"人生纪事",desc:"九章回忆录 · 故人/承诺/忏悔/时代账"})
@@ -56917,6 +56930,12 @@ function tipHtml(head){
 }
 function personResultHtml(head){
   var pr=head.personResult;
+  if(pr.check&&!pr.revealed&&window.HX&&HX.dice&&HX.dice.prepHtml){
+    return '<div class="overlay"><div class="modal"><div class="card-h"><h2>'+esc(pr.act)+' · '+esc(pr.name)+'</h2></div>'
+      +'<div class="card-b">'+HX.dice.prepHtml(pr.check)
+      +'<div class="btn-row" style="margin-top:16px"><button class="btn seal" onclick="HX.dice.rollResult()">掷骰</button></div>'
+      +'</div></div></div>';
+  }
   var say=pr.say?('<div class="say-line">「'+esc(pr.say)+'」</div>'):"";
   var lead=pr.voiceLead?('<div class="pr-more">'+esc(pr.voiceLead)+'</div>'):"";
   var after=pr.voiceAfter?('<div class="pr-note">'+esc(pr.voiceAfter)+'</div>'):"";
@@ -122395,6 +122414,3132 @@ function meetOrdersCardHtml(){
     _hash: hash32
   };
 })();
+</script>
+<script data-build="world/travel.js">
+/* ============================================================
+   HX.travel —— 出行（V12 §六.3、生活指令 §四）
+   ------------------------------------------------------------
+   · 一局只认一个 G.travel：loc 是"你人现在在哪"，常驻地由任职地
+     （G.place2）推出，进中枢的局落在首都；行程账 trips 留最近 24 段。
+   · 里程取地图同一投影（KM_PER_PX）的城市坐标，省会之外暂不报价；
+     四种走法各有自己的耗时口径与路费：自驾要名下有车，民航只通省会。
+   · 一次出行吃一个时段（够走到任何一省）；超过 48 钟头的按两段算，
+     第二段在出发时就记下，玩家走完这一段才到。
+   · 钱只从活期出，不够再拿现金补；每段行程给一个 t="travel" 的条目，
+     key 带序号，重复点不会记两次。
+   · 时间推进借主循环 advanceSlot（与点一次动作同一口径），不另造时钟。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var KM_PER_PX = 1.1;          /* 与 transport 的里程口径同一条 */
+  var V = 1;
+
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function yuan(v) { v = Math.round(fin(v, 0)); return "¥" + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function ay(G) { try { if (typeof root.absYear === "function") return root.absYear(); } catch (e) { } return fin(G && G.year, 1); }
+  function fmtH(h) {
+    h = fin(h, 0); var hi = Math.floor(h), mi = Math.round((h - hi) * 60);
+    if (mi === 60) { hi++; mi = 0; }
+    return (hi ? hi + " 小时" : "") + (mi ? mi + " 分" : "") || "不到一刻钟";
+  }
+
+  var MODES = [
+    { k: "car", n: "自驾", car: true,
+      t: function (km) { return km * 1.25 / 95; },
+      c: function (km) { return Math.max(30, Math.round(60 + km * 0.62)); },
+      d: "门到门，路上想停就停；长途自己握方向盘，累。" },
+    { k: "hsr", n: "高铁",
+      t: function (km) { return km * 1.15 / 250 + 0.6; },
+      c: function (km) { return Math.max(28, Math.round(km * 0.46)); },
+      d: "省会之间车次密，准点；两头还要接驳一段。" },
+    { k: "rail", n: "普速",
+      t: function (km) { return km * 1.2 / 85 + 0.5; },
+      c: function (km) { return Math.max(12, Math.round(km * 0.19)); },
+      d: "最便宜，也最慢；夜车能省下一晚住店的钱。" },
+    { k: "air", n: "民航", minKm: 450,
+      t: function (km) { return km / 620 + 2.2; },
+      c: function (km) { return Math.max(460, Math.round(km * 0.78)); },
+      d: "只通省会；候机、安检与两头接驳各占一段。" }
+  ];
+
+  function regions() { try { return root.MAP_REGIONS || []; } catch (e) { return []; } }
+  function regionByKey(k) { try { return root.regionByKey ? root.regionByKey(k) : null; } catch (e) { return null; } }
+  function hasCar(G) { try { return !!(G && G.estate && G.estate.cars && G.estate.cars.length); } catch (e) { return false; } }
+
+  /* 常驻地：中央与部委在首都，其余按任职地那一个省的省会/驻地市 */
+  function homeLoc(G) {
+    var k = "";
+    try { if (typeof root.playerRegionKey === "function") k = root.playerRegionKey(); } catch (e) { }
+    var p2 = (G && G.place2) || {};
+    if (p2.prov) {
+      var k2 = "";
+      try { if (typeof root.regionKeyByName === "function") k2 = root.regionKeyByName(p2.prov); } catch (e) { }
+      if (k2) k = k2;
+    }
+    if (!k) k = (G && G.home) || "P06";
+    var reg = regionByKey(k);
+    var city = p2.city || (reg && reg.cap) || "";
+    return { k: k, city: city };
+  }
+  function labelOf(loc) {
+    if (!loc) return "不知身在何处";
+    var reg = regionByKey(loc.k);
+    return ((reg && reg.n) || loc.k) + " · " + (loc.city || (reg && reg.cap) || "");
+  }
+
+  function ensure(G) {
+    if (!G) return null;
+    var T = G.travel;
+    if (!T || typeof T !== "object" || Array.isArray(T)) T = G.travel = { v: V, seq: 0, loc: null, trips: [] };
+    if (typeof T.v !== "number") T.v = V;
+    if (typeof T.seq !== "number") T.seq = 0;
+    if (!Array.isArray(T.trips)) T.trips = [];
+    if (!T.loc || typeof T.loc !== "object" || !T.loc.k) T.loc = homeLoc(G);
+    return T;
+  }
+
+  function posOf(loc) {
+    if (!loc) return null;
+    var m = null;
+    try { m = root.HX && HX.transport && HX.transport.cityPos ? HX.transport.cityPos(loc.k) : null; } catch (e) { m = null; }
+    if (!m) return null;
+    var p = m[loc.city];
+    if (!p) { var reg = regionByKey(loc.k); if (reg && reg.cap) p = m[reg.cap]; }
+    return p || null;
+  }
+  function kmOf(a, b) {
+    var pa = posOf(a), pb = posOf(b);
+    if (!pa || !pb) return null;
+    var d = Math.sqrt((pa[0] - pb[0]) * (pa[0] - pb[0]) + (pa[1] - pb[1]) * (pa[1] - pb[1])) * KM_PER_PX;
+    return Math.max(0, Math.round(d));
+  }
+  function slotsOf(h) { return fin(h, 0) > 48 ? 2 : 1; }
+
+  function modesFor(G, km) {
+    return MODES.map(function (m) {
+      var why = "";
+      if (m.car && !hasCar(G)) why = "名下有车才能自己开";
+      if (m.minKm && km < m.minKm) why = "这一程太短，机场不通";
+      var h = m.t(km), c = m.c(km);
+      return { k: m.k, n: m.n, d: m.d, hours: h, cost: c, slots: slotsOf(h), why: why };
+    });
+  }
+
+  function payTrip(G, T, amt, note) {
+    var W = null;
+    try { W = root.HX.wealth.ensure(G); } catch (e) { return { ok: false, err: "账户读不出来" }; }
+    var key = "trip|" + (T.seq + 1);
+    if (W.demand + 0.005 >= amt) {
+      var r1 = root.HX.wealth.post(G, { t: "travel", from: "demand", to: "ext", amt: amt, key: key + "|d", note: note });
+      if (r1.ok) return { ok: true, from: "demand", amt: amt };
+    }
+    var rest = amt - Math.min(W.demand, amt);
+    if (W.cash + 0.005 >= rest) {
+      if (rest > 0) {
+        var r2 = root.HX.wealth.post(G, { t: "travel", from: "cash", to: "ext", amt: rest, key: key + "|c", note: note + "（现金补足）" });
+        if (!r2.ok) return { ok: false, err: "现金这笔没记上" };
+      }
+      if (rest < amt) {
+        var r3 = root.HX.wealth.post(G, { t: "travel", from: "demand", to: "ext", amt: amt - rest, key: key + "|d", note: note });
+        if (!r3.ok) return { ok: false, err: "活期这笔没记上" };
+      }
+      return { ok: true, from: rest >= amt ? "cash" : "mix", amt: amt };
+    }
+    return { ok: false, err: "路费 " + yuan(amt) + "，活期加现金不够" };
+  }
+
+  function depart(G, k, city, modeK) {
+    if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
+    if (G.screen && G.screen !== "travel") return { ok: false, err: "先在别的页面" };
+    var T = ensure(G), from = T.loc, to = { k: k, city: city };
+    if (!to.k || !to.city) return { ok: false, err: "目的地没说清" };
+    if (from.k === to.k && from.city === to.city) return { ok: false, err: "你人已经在这里了" };
+    var km = kmOf(from, to);
+    if (!km) return { ok: false, err: "这一程算不出里程" };
+    if (km < 15) return { ok: false, err: "就在跟前，走两步就到" };
+    var m = modesFor(G, km).filter(function (x) { return x.k === modeK; })[0];
+    if (!m) return { ok: false, err: "没有这种走法" };
+    if (m.why) return { ok: false, err: m.why };
+    if (fin(G.energy, 0) < 6) return { ok: false, err: "精力不够，先歇一口再上路" };
+    var pr = payTrip(G, T, m.cost, m.n + "去" + city);
+    if (!pr.ok) { try { root.toast(pr.err); } catch (e) { } return pr; }
+    var idx = T.seq + 1;
+    T.seq = idx;
+    T.loc = to;
+    G.energy = clamp(fin(G.energy, 0) - 6, 0, 100);
+    T.trips.unshift({ id: "T" + idx, fk: from.k, fc: from.city, tk: to.k, tc: city, mode: m.n, km: km, cost: m.cost, hours: Math.round(m.hours * 10) / 10, y: ay(G), m: fin(G.month, 1), slot: fin(G.sched && G.sched.cur, 0) });
+    if (T.trips.length > 24) T.trips.length = 24;
+    try {
+      if (G.sched && G.sched.cells) G.sched.cells[G.sched.cur] = { key: "travel", name: m.n + "赴" + city };
+      if (typeof root.pushLog === "function") root.pushLog(labelOf(from) + "动身，" + m.n + "走了 " + fmtH(m.hours) + "（" + km + " 公里，" + yuan(m.cost) + "），到了" + labelOf(to) + "。", "up");
+    } catch (e) { }
+    /* 时间按主循环走：一次出行吃掉一个时段（远途记账时已按两段标出） */
+    try { if (typeof root.closeScreen === "function") root.closeScreen(); } catch (e) { }
+    try { if (typeof root.advanceSlot === "function") root.advanceSlot(); } catch (e) { }
+    return { ok: true, trip: T.trips[0] };
+  }
+
+  /* ---------- 界面 ---------- */
+  var SEL = "";
+  function dests(G) {
+    var T = ensure(G), out = [];
+    regions().forEach(function (reg) {
+      if (!reg.k || !reg.cap) return;
+      if (reg.k === T.loc.k && reg.cap === T.loc.city) return;
+      var d = kmOf(T.loc, { k: reg.k, city: reg.cap });
+      out.push({ k: reg.k, n: reg.n, city: reg.cap, km: d });
+    });
+    out.sort(function (a, b) { return (a.km == null ? 1e9 : a.km) - (b.km == null ? 1e9 : b.km); });
+    return out;
+  }
+
+  var CSS = [
+    ".tr-now{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:baseline;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-top:10px}",
+    ".tr-now b{font-size:15px}",
+    ".tr-dests{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}",
+    ".tr-chip{padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2);font-size:12.5px;cursor:pointer;transition:background .18s ease,color .18s ease}",
+    ".tr-chip:hover{background:var(--paper-3,#efe9dd)}",
+    ".tr-chip.on{background:var(--ink,#2b2620);color:var(--paper,#faf6ee);border-color:var(--ink,#2b2620)}",
+    ".tr-chip em{font-style:normal;opacity:.6;margin-left:5px;font-size:11.5px}",
+    ".tr-way{margin-top:10px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}",
+    ".tr-way .row{display:grid;grid-template-columns:64px 96px 84px 1fr auto;gap:8px;align-items:center;padding:9px 12px;border-top:1px solid var(--line);font-size:13px}",
+    ".tr-way .row:first-child{border-top:0;background:var(--paper-2);font-size:12px;letter-spacing:.04em;opacity:.75}",
+    ".tr-way .row.off{opacity:.45}",
+    ".tr-way .d{font-size:12px;color:var(--ink-2,#6b6154)}",
+    ".tr-hist{margin-top:14px}",
+    ".tr-hist .it{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-top:1px dashed var(--line);font-size:12.5px}",
+    ".tr-hist .it:first-child{border-top:0}",
+    "@media(max-width:640px){.tr-way .row{grid-template-columns:50px 1fr 62px auto;padding:8px 10px}.tr-way .row:first-child{display:none}.tr-way .row .d{display:none}}"
+  ].join("");
+
+  function screenHtml() {
+    var G = root.G;
+    if (!G) return "";
+    ensure(G);
+    var T = G.travel, home = homeLoc(G);
+    var ds = dests(G);
+    if (!SEL || !ds.some(function (d) { return d.k === SEL; })) SEL = ds.length ? ds[0].k : "";
+    var cur = ds.filter(function (d) { return d.k === SEL; })[0];
+    var h = "";
+    h += "<div class='screen'><div class='screen-in'>"
+      + (typeof root.screenTop === "function"
+        ? root.screenTop("出行", esc(labelOf(T.loc)) + " · 常驻地 " + esc(labelOf(home)) + " · 已走 " + T.trips.length + " 段", '<button class="icon-btn" onclick="closeScreen()">返回</button>')
+        : "<div class='screen-h'><h2>出行</h2></div>")
+      + "<div class='screen-body'><style>" + CSS + "</style>";
+    h += "<div class='tr-now'><span>你人现在在 <b>" + esc(labelOf(T.loc)) + "</b></span>"
+      + "<span>常驻地 <b>" + esc(labelOf(home)) + "</b></span>"
+      + "<span>已走 " + T.trips.length + " 段行程</span>"
+      + (home.k !== T.loc.k || home.city !== T.loc.city
+        ? "<button class='mini-btn' onclick=\"HX.travel.act('" + esc(home.k) + "','" + esc(home.city) + "','hsr')\">回常驻地</button>" : "")
+      + "</div>";
+    h += "<div class='tr-dests'>" + ds.map(function (d) {
+      return "<button class='tr-chip" + (d.k === SEL ? " on" : "") + "' onclick=\"HX.travel.setDest('" + d.k + "')\">"
+        + esc(d.n) + "<em>" + (d.km == null ? "里程不详" : d.km + " km") + "</em></button>";
+    }).join("") + "</div>";
+    if (cur) {
+      var modes = modesFor(G, cur.km == null ? 0 : cur.km);
+      h += "<div class='tr-way'><div class='row'><span>方式</span><span>路上</span><span>路费</span><span>说明</span><span></span></div>"
+        + modes.map(function (m) {
+          return "<div class='row" + (m.why ? " off" : "") + "'>"
+            + "<span>" + esc(m.n) + "</span>"
+            + "<span>" + (m.hours > 48 ? "两段 · " + fmtH(m.hours) : fmtH(m.hours)) + "</span>"
+            + "<span>" + yuan(m.cost) + "</span>"
+            + "<span class='d'>" + esc(m.why || m.d) + "</span>"
+            + (m.why ? "<span></span>" : "<span><button class='mini-btn' onclick=\"HX.travel.act('" + cur.k + "','" + esc(cur.city) + "','" + m.k + "')\">出发</button></span>")
+            + "</div>";
+        }).join("") + "</div>";
+      h += "<div class='es-note' style='margin-top:8px;font-size:12px;opacity:.7'>去到 " + esc(cur.n) + " · " + esc(cur.city) + "：一段行程占一个时段，世界照常运转。</div>";
+    }
+    h += "<div class='tr-hist'><div style='font-weight:600;margin:14px 0 4px'>行程记录</div>"
+      + (T.trips.length ? T.trips.slice(0, 10).map(function (t) {
+        var f = labelOf({ k: t.fk, city: t.fc }), to = labelOf({ k: t.tk, city: t.tc });
+        return "<div class='it'><span>" + t.y + "年" + t.m + "月 · " + esc(t.mode) + " · " + esc(f) + " → " + esc(to) + "</span><span>" + t.km + " km · " + yuan(t.cost) + "</span></div>";
+      }).join("") : "<div class='it'><span>还没有出过远门。</span></div>")
+      + "</div></div></div></div>";
+    return h;
+  }
+
+  function navHint(G) {
+    var T = ensure(G);
+    return "身在 " + labelOf(T.loc) + " · " + regions().length + " 省会可达";
+  }
+  function setDest(k) { SEL = k; try { root.render(); } catch (e) { } }
+  function act(k, city, mode) {
+    var r = depart(root.G, k, city, mode);
+    if (!r.ok) { try { root.toast(r.err); } catch (e) { } return; }
+    try { root.render(); } catch (e) { }
+  }
+
+  HX.travel = { ensure: ensure, depart: depart, modes: modesFor, km: kmOf, homeLoc: homeLoc, label: labelOf, screenHtml: screenHtml, navHint: navHint, setDest: setDest, act: act, MODES: MODES };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+
+</script>
+<script data-build="world/persona.js">
+/* ============================================================
+   HX.persona —— 全员人格（NPC 独立人格底座）
+   ------------------------------------------------------------
+   · 每个 NPC 都有自己的一套，不只周均谕。人格不是新抽一副骰子：
+     从他已经有的东西推 —— n.persona 四维／特质表、廉洁、年龄、
+     野心阶梯走到了第几级、档案上吃过的亏；再加一份由 id 派生的
+     细差。同一个人每次读档都一样，不同的人不会长成一个样。
+   · 只读人物，不改他的字段：算出来的结果缓存在 G.life.persona[id]，
+     按"年月"一格存，年月变了才重算。
+   · 人格必须落到行为上：门房让不让进（door）、谈得深不深（难度与
+     反应）、对同一件事说什么（stance），都从这里取。
+   · 性格会变，但变要有缘由：年岁、台阶、吃过的亏都写进 cause()，
+     界面上说得清"他为什么变成了这样"。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var V = 1;
+
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function hash32(s) {
+    s = String(s == null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function gm() { try { return root.G || null; } catch (e) { return null; } }
+  function relOf(n) {
+    try { if (n && n.id != null && typeof root.getRel === "function") return root.getRel(n.id); } catch (e) { }
+    return { like: 0, fear: 0, trust: 30, favor: 0, known: 0 };
+  }
+
+  /* 从 id 派生的细差：同是"求稳务实"，两个人也不会一模一样 */
+  function jitter(h, salt, scale) {
+    return (((hash32(h + "|" + salt) >>> 8) & 255) / 255 - 0.5) * 2 * (scale || 0.12);
+  }
+  function baseOf(n) {
+    if (n.persona && n.persona.amb != null) return n.persona;
+    try { if (typeof root.traitProfile === "function") return root.traitProfile(n.trait || ""); } catch (e) { }
+    return { amb: .5, guile: .5, warm: .5, risk: .5 };
+  }
+
+  function compute(n) {
+    if (!n) return null;
+    var h = "ps|" + (n.id != null ? n.id : (n.name || "x"));
+    var tp = baseOf(n);
+    var probity = fin(n.probity, .55), age = fin(n.age, 40);
+    var q = {
+      amb: clamp(fin(tp.amb, .5) + jitter(h, "amb"), .04, .97),
+      guile: clamp(fin(tp.guile, .5) + jitter(h, "g"), .04, .97),
+      warm: clamp(fin(tp.warm, .5) + jitter(h, "w"), .04, .97),
+      risk: clamp(fin(tp.risk, .5) + jitter(h, "r"), .04, .97)
+    };
+    var d = {
+      amb: q.amb, guile: q.guile, warm: q.warm, risk: q.risk,
+      principle: clamp(probity * .78 + (1 - q.guile) * .12 + .08 + jitter(h, "pr", .08), .04, .97),
+      social: clamp(q.warm * .55 + (1 - q.guile) * .2 + .22 + jitter(h, "so"), .04, .97),
+      family: clamp(.42 + (q.warm - .5) * .85 + jitter(h, "fa"), .04, .97),
+      thrift: clamp(.5 + (1 - q.risk) * .45 + jitter(h, "th"), .04, .97),
+      power: clamp(q.amb * .75 + (1 - q.warm) * .15 + jitter(h, "po"), .04, .97),
+      patience: clamp(.3 + q.guile * .55 + (1 - q.risk) * .2 + jitter(h, "pa"), .04, .97),
+      pride: clamp(.4 + (1 - q.warm) * .3 + q.amb * .2 + jitter(h, "pi"), .04, .97),
+      duty: clamp(.45 + probity * .42 + jitter(h, "du"), .04, .97),
+      compete: clamp(q.amb * .55 + (1 - q.warm) * .3 + jitter(h, "co"), .04, .97)
+    };
+    /* 已经走过几级台阶的人，更沉得住气，也更不敢乱伸手 */
+    var rungs = fin(n.amb && n.amb.i, 0);
+    if (rungs > 0) {
+      d.patience = clamp(d.patience + rungs * .03, .04, .97);
+      d.risk = clamp(d.risk - rungs * .02, .03, .96);
+    }
+    /* 年岁：四十以后收着，五十以后更收着 */
+    var mel = clamp((age - 36) / 45, -.25, .45);
+    d.risk = clamp(d.risk - mel * .16, .03, .96);
+    d.patience = clamp(d.patience + mel * .12, .03, .97);
+    /* 吃过亏的人会变：档案上记着的谈话、检查、举报，是性格真正改向的理由 */
+    var burned = 0;
+    (n.mem || []).forEach(function (m) {
+      if (/检查|谈话|函询|处分|举报|调查|被查|诫勉/.test(String(m && m.text || ""))) burned += fin(m.times, 1);
+    });
+    if (burned > 0) {
+      d.risk = clamp(d.risk - burned * .03, .03, .96);
+      d.guile = clamp(d.guile + burned * .02, .04, .97);
+      d.principle = clamp(d.principle + burned * .015, .04, .97);
+    }
+    /* 家里的人：家念天然重一分 */
+    if (n.closeTag === "family" || n.kin) d.family = clamp(d.family + .15, .04, .97);
+    /* 周均谕这一路的人：设定就是沉、忍、算得远，不写在剧情里，写进人格 */
+    if (n.villain || (root.VILLAIN_NAME && n.name === root.VILLAIN_NAME)) {
+      d.amb = Math.max(d.amb, .88); d.guile = Math.max(d.guile, .92);
+      d.patience = Math.max(d.patience, .92); d.power = Math.max(d.power, .86);
+      d.risk = Math.min(d.risk, .40); d.principle = Math.min(d.principle, .44);
+      d.social = Math.max(d.social, .62);
+    }
+    return d;
+  }
+
+  function ensure(G) {
+    G = G || gm();
+    if (!G) return null;
+    if (!G.life || typeof G.life !== "object") G.life = {};
+    if (!G.life.persona || typeof G.life.persona !== "object") G.life.persona = {};
+    return G.life;
+  }
+  function ymOf(G) { return fin(G && G.year, 1) * 12 + fin(G && G.month, 1); }
+
+  /* 取人格：按月缓存。persona(n) 是纯函数，of(G,n) 才碰存档 */
+  function of(G, n) {
+    if (!n) return null;
+    G = G || gm();
+    var L = ensure(G), key = String(n.id != null ? n.id : ("nm:" + (n.name || "x")));
+    var slot = L.persona[key];
+    var ym = ymOf(G);
+    if (!slot || slot.v !== V || slot.m !== ym) {
+      slot = L.persona[key] = { v: V, m: ym, d: compute(n) };
+    }
+    return slot.d;
+  }
+
+  /* 性格是怎么来的：几句话说清，摆在人物卡上 */
+  function cause(n) {
+    var out = [], age = fin(n.age, 40);
+    if (age >= 52) out.push("年过五十，性子收了");
+    else if (age <= 30) out.push("还年轻，敢想敢试");
+    var rungs = fin(n.amb && n.amb.i, 0);
+    if (rungs > 0) out.push("已经走过 " + rungs + " 级台阶，沉得住气");
+    var burned = 0;
+    (n.mem || []).forEach(function (m) {
+      if (/检查|谈话|函询|处分|举报|调查|被查|诫勉/.test(String(m && m.text || ""))) burned += fin(m.times, 1);
+    });
+    if (burned > 0) out.push("吃过 " + burned + " 回亏，往后会收着");
+    if (n.villain || (root.VILLAIN_NAME && n.name === root.VILLAIN_NAME)) out.push("心里那张图，画了很多年");
+    if (!out.length) {
+      var d = compute(n);
+      if (d.amb >= .68) out.push("天生有股往上走的劲");
+      else if (d.warm >= .68) out.push("待人热，办事也不冷");
+      else out.push("老老实实一个本分人");
+    }
+    return out;
+  }
+
+  /* 四个短标签：人物卡上一眼能认出的那种人 */
+  function b3(v, a, b) { return v >= b ? 2 : (v >= a ? 1 : 0); }
+  var TAG = {
+    amb: ["不争不抢", "该我的不推", "眼里有更高的地方"],
+    guile: ["心里的话写在脸上", "话留三分", "笑得越和气越难猜"],
+    warm: ["面冷心实", "不冷不热", "人情练达"],
+    risk: ["不冒头", "稳稳当当", "敢下注"],
+    principle: ["水至清则无鱼", "守着自己的线", "认死理"],
+    family: ["公事为先", "两头都顾", "家里第一"]
+  };
+  function tags(n) {
+    if (!n) return [];
+    var d = compute(n);
+    return [
+      TAG.amb[b3(d.amb, .42, .7)],
+      TAG.guile[b3(d.guile, .42, .72)],
+      TAG.warm[b3(d.warm, .42, .66)],
+      TAG.principle[b3(d.principle, .42, .7)],
+      TAG.family[b3(d.family, .42, .66)]
+    ];
+  }
+
+  /* ---------- 对同一件事，他会怎么说 ----------
+     先看他把话摊到什么程度（guile 定口气），再说内容（由对应那一维定）。
+     两句一拼，就是这个人自己的说法，不是一套词表换名字。 */
+  var OPEN = {
+    hi: ["这话本不该在这儿说——", "有句话，你听听就算了：", "机关里没人讲这个，我说给你："],
+    mid: ["这么讲吧，", "说句实在的，", "按我的看法，"],
+    lo: ["我直说了，", "不怕你笑，", ""]
+  };
+  var CORE = {
+    career: {
+      hi: ["再往上走一步，一半靠资历，一半靠有人记得你。", "位置就那么几个，等的人比坐的人多。"],
+      mid: ["该我的跑不掉，不该我的争也争不来。", "把手上的事做干净，比说什么都管用。"],
+      lo: ["我这个位子挺好，再走一步，未必是福。", "往上走听着好，睡不着的夜也多。"]
+    },
+    money: {
+      hi: ["钱这东西，够用就行，多的都是给别人看的。", "家里那点底子，都是一分一分攒的。"],
+      mid: ["该花的花，不该花的，一分也不乱动。", "账要清，人情也要记，两本都得有。"],
+      lo: ["钱是拿来用的，攥在手里会咬人。", "场面上的事，省不得。"]
+    },
+    family: {
+      hi: ["家里的事，说小也小，搁在心里就是天大的。", "孩子上学、老人看病，哪一样不比会上的材料要紧。"],
+      mid: ["两头都得顾，顾不上的那头，心里记着账。", "家里人不图我什么，就图我平平安安。"],
+      lo: ["家里的事我管得少，亏欠是有的。", "这些事我不太会想，想着心里乱。"]
+    },
+    power: {
+      hi: ["说话管用，是因为背后那摊事归你管，不是因为你嗓门大。", "权力是借来的，用错一次，收回去也快。"],
+      mid: ["手里这点权，也就是在自己这一摊说得上话。", "权大了责任也大，睡不踏实。"],
+      lo: ["我不图这个，图了就得替人办事。", "权力这东西，离远点才睡得着。"]
+    },
+    risk: {
+      hi: ["看准了就下注，等所有人都看准，就轮不到你了。", "不做，永远没有机会。"],
+      mid: ["冒进的人先出头，也先摔。", "稳稳当当往前走，比什么都强。"],
+      lo: ["不出头，不出错，日子才长。", "先看清楚，再动。"]
+    },
+    ethic: {
+      hi: ["有些钱不能拿，拿了夜里睡不着。", "我这个人认死理，错的事，谁说都不做。"],
+      mid: ["水至清则无鱼，可浑到看不见底，也不行。", "规矩是死的，人是活的，但活的不能太活。"],
+      lo: ["这世上的事，哪有那么干净。", "规矩是给人看的，路是自己走的。"]
+    },
+    coop: {
+      hi: ["能一起做成事的人不多，碰上了就该惜着。", "你开口，我能办的绝不含糊。"],
+      mid: ["合作可以，先把丑话说在前面。", "事情办成，账要算清，交情才长久。"],
+      lo: ["合作？我先看看你能给我什么。", "话说得再好，不如先看看你怎么做。"]
+    },
+    crisis: {
+      hi: ["风声起来的时候，最要紧的是别说话。", "有人递材料，就有人等着看你接不接。"],
+      mid: ["风头过了就好，别自己往上撞。", "这时候谁冒头，谁挨打。"],
+      lo: ["有什么说什么，心里没鬼不怕查。", "我不掺和这些，问心无愧。"]
+    },
+    town: {
+      hi: ["我们这地方，街面上的人都认识，做事得留脸面。", "县里的事，说到底是人情加账本。"],
+      mid: ["这地方十年没大变，变的都是人。", "上面一句话，底下跑断腿。"],
+      lo: ["日子就是这么过的，急不来。", "地方上的事，得慢慢磨。"]
+    }
+  };
+  var TOPIC_DIM = { career: "amb", money: "thrift", family: "family", power: "power", risk: "risk", ethic: "principle", coop: "warm", crisis: "guile", town: "warm" };
+
+  function pick(arr, seed) { return arr[hash32(String(seed)) % arr.length]; }
+
+  function stance(n, topic, seed) {
+    var d = n ? compute(n) : null;
+    if (!d) return "";
+    topic = CORE[topic] ? topic : "town";
+    var gk = d.guile >= .72 ? "hi" : (d.guile >= .44 ? "mid" : "lo");
+    var ck = TOPIC_DIM[topic] || "warm";
+    var bk = d[ck] >= .64 ? "hi" : (d[ck] >= .38 ? "mid" : "lo");
+    var core = pick(CORE[topic][bk], (seed || "") + "|c|" + topic);
+    var open = pick(OPEN[gk], (seed || "") + "|o|" + topic);
+    return open + core;
+  }
+  /* 他对这件事的倾向 -1..1：说话时用来压难度、定深浅，不作为数值展示 */
+  function lean(n, topic) {
+    var d = n ? compute(n) : null;
+    if (!d) return 0;
+    var m = { career: "amb", money: "thrift", family: "family", power: "power", risk: "risk", ethic: "principle", coop: "warm", crisis: "guile", town: "warm" };
+    var k = m[topic] || "warm";
+    return clamp((d[k] - .5) * 2, -1, 1);
+  }
+
+  /* ---------- 门房：这个时段他在不在、见不见 ---------- */
+  function door(G, n) {
+    if (!n) return { free: false, why: "查无此人" };
+    G = G || gm();
+    var d = of(G, n);
+    var slot = fin(G && G.sched && G.sched.cur, 0), part = slot % 3;
+    var h = hash32("door|" + (n.id != null ? n.id : n.name) + "|" + fin(G && G.year, 1) + "|" + fin(G && G.month, 1) + "|" + slot) % 100;
+    var title = String(n.title || n.pos || "");
+    if (part === 2) {
+      if (d.family >= .66 && h < 68) return { free: false, why: "这个点他回家里去了" };
+      if (d.duty >= .66 && h < 40) return { free: false, why: "他这阵子天天加晚班" };
+      return { free: true, why: "" };
+    }
+    if (/书记|长$|主任|部长|局长/.test(title) && h < 38) return { free: false, why: "多半在会场上" };
+    if (d.social >= .6 && h < 22) return { free: false, why: "他下基层去了" };
+    if (h < 14) return { free: false, why: "手头压着事，腾不出空" };
+    return { free: true, why: "" };
+  }
+
+  /* 此刻的脸色：跟交情、见不见得着、最近有没有事有关 */
+  function moodOf(G, n) {
+    var d = of(G, n), rel = relOf(n);
+    var m = 42 + rel.like * .45 + (rel.trust - 30) * .3;
+    if (!door(G, n).free) m -= 12;
+    m += (hash32("md|" + (n.id != null ? n.id : n.name) + "|" + ymOf(G)) % 21) - 10;
+    return Math.round(clamp(m, 5, 95));
+  }
+
+  HX.persona = {
+    V: V, ensure: ensure, of: of, compute: compute, cause: cause, tags: tags,
+    stance: stance, lean: lean, door: door, mood: moodOf, moodOf: moodOf, hash32: hash32
+  };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+</script>
+<script data-build="world/visit.js">
+/* ============================================================
+   HX.visit —— 登门拜访（人不在眼前，就得去他那儿）
+   ------------------------------------------------------------
+   · 人物是有驻地的：由他的辖区、单位、职务名去认省，认不出就按
+     "他在你这一摊里"算——身边人、上下级本来就在同一个市。
+   · 不在一个市就登不了门：界面上直说他在哪，一点就能把出行接上。
+   · 门房由人格决定（HX.persona.door）：开会的、下村的、回家的，
+     各有各的道理；约过的，他那边会留出空。
+   · 见成一面就进谈话（HX.talk）：一句话客套到底还是坐下深谈，
+     由 D20 与人格一起定；一次会面吃一个时段，走时按主循环推进。
+   · 账只记新的：G.visit = {v, appts[], n}，旧档读入当场立账。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var V = 1;
+
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function hash32(s) {
+    s = String(s == null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function regions() { try { return root.MAP_REGIONS || []; } catch (e) { return []; } }
+  function regionByKey(k) { try { return root.regionByKey ? root.regionByKey(k) : null; } catch (e) { return null; } }
+  function relOf(id) { try { return root.getRel(id); } catch (e) { return { like: 0, trust: 30, known: 0, favor: 0, fear: 0 }; } }
+  function personaOf(n) { try { return HX.persona.of(root.G, n); } catch (e) { return null; } }
+  function doorOf(n) { try { return HX.persona.door(root.G, n); } catch (e) { return { free: true, why: "" }; } }
+  function hereLoc(G) { try { return HX.travel.ensure(G).loc; } catch (e) { return null; } }
+
+  function ensure(G) {
+    if (!G) return null;
+    var S = G.visit;
+    if (!S || typeof S !== "object" || Array.isArray(S)) S = G.visit = { v: V, appts: [], n: 0 };
+    if (typeof S.v !== "number") S.v = V;
+    if (!Array.isArray(S.appts)) S.appts = [];
+    if (typeof S.n !== "number") S.n = 0;
+    /* 跨月作废：上月约的，这月不算数 */
+    var ym = fin(G.year, 1) * 12 + fin(G.month, 1);
+    S.appts = S.appts.filter(function (a) { return fin(a.ym, 0) >= ym; });
+    return S;
+  }
+
+  /* 他在哪：先认省名与省会名，认不出就当他跟你在一摊里 */
+  function whereOf(n) {
+    var G = root.G, s = [n && n.jur, n && n.place, n && n.home, n && n.title].filter(Boolean).join(" ");
+    var hit = null;
+    regions().forEach(function (r) {
+      if (hit || !r || !r.k) return;
+      if (r.n && s.indexOf(r.n) >= 0) hit = r;
+      else if (r.cap && s.indexOf(r.cap) >= 0) hit = r;
+    });
+    var home = null;
+    try { home = HX.travel.homeLoc(G); } catch (e) { home = null; }
+    if (!home) home = { k: (G && G.home) || "P06", city: "" };
+    if (!hit) hit = regionByKey(home.k);
+    if (!hit) return { k: home.k, city: home.city, n: "" };
+    var city = (hit.k === home.k && G && G.place2 && G.place2.city) ? G.place2.city : (hit.cap || "");
+    return { k: hit.k, city: city, n: hit.n };
+  }
+  function sameCity(G, n) {
+    var w = whereOf(n), here = hereLoc(G);
+    return !!(here && w && here.k === w.k && here.city === w.city);
+  }
+
+  function apptOf(G, id) {
+    var S = ensure(G);
+    return S.appts.filter(function (a) { return a.id === id; })[0] || null;
+  }
+
+  /* 递话约见：不吃时段，费一点精力；他应下来，这几日过去都有个准 */
+  function book(G, id) {
+    if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
+    var n = root.findNpc(id);
+    if (!n) return { ok: false, err: "没有这个人" };
+    if (n.alive === false) return { ok: false, err: "这个人已经不在了" };
+    if (!sameCity(G, n)) return { ok: false, err: "他不在这个市，先出行过去再说" };
+    var S = ensure(G);
+    if (apptOf(G, id)) return { ok: false, err: "已经约过了，按时过去就行" };
+    if (fin(G.energy, 0) < 2) return { ok: false, err: "精力不够，话都懒得说" };
+    G.energy = clamp(fin(G.energy, 0) - 2, 0, 100);
+    var d = personaOf(n);
+    var ym = fin(G.year, 1) * 12 + fin(G.month, 1);
+    S.appts.push({ id: id, ym: ym, made: { y: G.year, m: G.month } });
+    try { if (typeof root.remember === "function") root.remember(n, "你递了话，约了见面", ""); } catch (e) { }
+    try {
+      if (typeof root.pushLog === "function") root.pushLog("你托人给" + n.name + "递了话，他那边应下来：这几日过去都行。", "");
+    } catch (e) { }
+    try { root.save(); root.render(); } catch (e) { }
+    return { ok: true, appt: S.appts[S.appts.length - 1], warm: d ? d.warm : .5 };
+  }
+
+  /* 登门：门房 → D20 → 进谈话 */
+  function meet(G, id) {
+    if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
+    if (G.screen !== "visit") return { ok: false, err: "先在拜访页上" };
+    var n = root.findNpc(id);
+    if (!n) return { ok: false, err: "没有这个人" };
+    if (n.alive === false) return { ok: false, err: "这个人已经不在了" };
+    var w = whereOf(n);
+    if (!sameCity(G, n)) return { ok: false, err: "他在" + ((w.n || "") + " " + w.city).trim() + "，不在你眼前" };
+    if (fin(G.energy, 0) < 5) return { ok: false, err: "精力不够，连门都走不到" };
+    var appt = apptOf(G, id);
+    var dr = doorOf(n);
+    var d = personaOf(n) || { pride: .5, guile: .5, warm: .5 };
+    var rel = relOf(id);
+    /* 门房这一关：没约上又撞上他正忙，多半见不着 */
+    if (!dr.free && !appt) {
+      var whys = {
+        "多半在会场上": ["他在开会，秘书把你拦在走廊上，说散会不定几点。", "门里传出说话声，秘书摇头：这时候进不去。"],
+        "他下基层去了": ["他在下面跑点，办公室的门锁着。", "人不在，桌上茶还温着，秘书说他下乡了。"],
+        "这个点他回家里去了": ["他晚上不在单位，家里那头也不便上门。", "这个点他回家里去了，电话里只说改日。"],
+        "他这阵子天天加晚班": ["办公室的灯还亮着，可秘书说今晚谁也不见。", "他埋在材料里，抬头看了你一眼，又低下去。"],
+        "手头压着事，腾不出空": ["他手头压着事，摆摆手让你改日。", "你隔着半开的门看见一桌文件，他没让你进。"]
+      };
+      var pool = whys[dr.why] || ["他这会儿不方便。"];
+      var line = pool[hash32("w|" + id + "|" + fin(G.month, 1) + "|" + fin(G.sched && G.sched.cur, 0)) % pool.length];
+      G.energy = clamp(fin(G.energy, 0) - 3, 0, 100);
+      try { if (typeof root.remember === "function") root.remember(n, "你去登门，没见着（" + dr.why + "）", ""); } catch (e) { }
+      try { if (typeof root.pushLog === "function") root.pushLog("你到了" + n.name + "门口，没能进去：" + dr.why + "。", "warn"); } catch (e) { }
+      try { root.save(); root.render(); } catch (e) { }
+      return { ok: false, err: line, gate: true };
+    }
+    /* 见不见：交情深、约过的、脾气对路的，门就好进 */
+    var rate = 50 + rel.like * .35 + rel.trust * .12 + fin(rel.known, 0) * .15
+      - d.pride * 14 - d.guile * 6 + (appt ? 12 : 0) + (dr.free ? 0 : -6);
+    rate = clamp(rate, 8, 95);
+    var chk = null;
+    try {
+      if (root.HX && HX.d20 && HX.d20.forInteract) {
+        chk = HX.d20.forInteract(G, { key: "visit", grp: "联络", name: "登门拜访" }, n, rel, rate);
+      }
+    } catch (e) { }
+    var ok = chk ? chk.ok : (hash32("v|" + id + "|" + fin(G.year, 1) + fin(G.month, 1)) % 100 < rate);
+    if (!ok) {
+      var bad = ["他客气地把你送到门口，话只到门边。", "聊了没两句，他接了电话，你只好告辞。", "他笑着听你说完，一句实的没接。"];
+      var bl = bad[hash32("b|" + id + "|" + fin(G.month, 1)) % bad.length];
+      G.energy = clamp(fin(G.energy, 0) - 5, 0, 100);
+      rel.like = clamp(fin(rel.like, 0) - 1, -100, 100);
+      try { if (typeof root.remember === "function") root.remember(n, "你登门拜访，他客客气气送了出来", ""); } catch (e) { }
+      try { if (typeof root.pushLog === "function") root.pushLog("登门（" + n.name + "）：" + bl, "warn"); } catch (e) { }
+      try { root.save(); root.render(); } catch (e) { }
+      if (chk && root.HX && HX.dice && HX.dice.play) HX.dice.play(chk, { title: "登门拜访", who: n.name, auto: true });
+      return { ok: false, err: bl, check: chk };
+    }
+    var S = ensure(G);
+    S.n++;
+    S.appts = S.appts.filter(function (a) { return a.id !== id; });
+    G.energy = clamp(fin(G.energy, 0) - 5, 0, 100);
+    try { if (typeof root.remember === "function") root.remember(n, "你登门拜访（" + (w.city || "") + "）", "good"); } catch (e) { }
+    try { if (typeof root.closeScreen === "function") root.closeScreen(); } catch (e) { }
+    try { if (HX.items && HX.items.visApply) HX.items.visApply(G, n); } catch (eVG) { }
+    try { HX.talk.start(G, id, { via: "visit", appt: !!appt }); } catch (e) { }
+    try { root.save(); root.render(); } catch (e) { }
+    if (chk && root.HX && HX.dice && HX.dice.play) HX.dice.play(chk, { title: "登门拜访", who: n.name, auto: true });
+    return { ok: true, check: chk };
+  }
+
+  function roster(G) {
+    var out = [], npcs = (G && G.world && G.world.npcs) || [];
+    npcs.forEach(function (n) {
+      if (!n || n.alive === false || n.status === "dead") return;
+      var w = whereOf(n), same = sameCity(G, n), rel = relOf(n.id), dr = doorOf(n);
+      out.push({
+        id: n.id, n: n, w: w, same: same, rel: rel, free: dr.free, why: dr.why,
+        appt: !!apptOf(G, n.id), rank: fin(n.level, 0)
+      });
+    });
+    out.sort(function (a, b) {
+      if (a.same !== b.same) return a.same ? -1 : 1;
+      var ka = fin(a.rel.known, 0) + a.rel.like * .5, kb = fin(b.rel.known, 0) + b.rel.like * .5;
+      return kb - ka;
+    });
+    return out;
+  }
+
+  var CSS = [
+    ".vs-top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:11px 13px;margin-top:10px;font-size:13px}",
+    ".vs-top b{font-size:14.5px}",
+    ".vs-sec{margin-top:14px}",
+    ".vs-h{font-weight:600;font-size:13px;letter-spacing:.04em;margin-bottom:2px}",
+    ".vs-row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:9px 2px;border-top:1px dashed var(--line);font-size:13px}",
+    ".vs-nm b{font-size:13.5px}",
+    ".vs-nm span{font-size:11.5px;color:var(--ink-2,#6b6154);margin-left:8px}",
+    ".vs-nm em{font-style:normal;font-size:11px;color:var(--ink-3,#8a8072);margin-left:8px}",
+    ".vs-st{font-size:11.5px;color:var(--ink-3,#8a8072)}",
+    ".vs-st.bad{color:var(--seal,#9a3324)}",
+    ".vs-st.good{color:var(--pine,#2f5d4a)}",
+    ".vs-btns{display:flex;gap:6px;justify-self:end}",
+    "@media(max-width:640px){.vs-row{gap:3px 8px}.vs-nm em{display:none}}"
+  ].join("");
+
+  function screenHtml() {
+    var G = root.G;
+    if (!G) return "";
+    ensure(G);
+    var here = hereLoc(G);
+    var list = roster(G);
+    var same = list.filter(function (x) { return x.same; });
+    var away = list.filter(function (x) { return !x.same; }).slice(0, 12);
+    var appts = ensure(G).appts;
+    var h = "";
+    h += "<div class='screen'><div class='screen-in'>"
+      + (typeof root.screenTop === "function"
+        ? root.screenTop("拜访", "人在" + esc(HX.travel.label(here)) + " · 当面见 " + same.length + " 人 · 已见 " + ensure(G).n + " 回", '<button class="icon-btn" onclick="closeScreen()">返回</button>')
+        : "<div class='screen-h'><h2>拜访</h2></div>")
+      + "<div class='screen-body'><style>" + CSS + "</style>";
+    h += "<div class='vs-top'><span>你人在 <b>" + esc(HX.travel.label(here)) + "</b></span>"
+      + "<span>当面见得到的 <b>" + same.length + "</b> 人</span>"
+      + "<span>预约在身 " + appts.length + " 件</span></div>";
+    if (appts.length) {
+      h += "<div class='vs-sec'><div class='vs-h'>已约的</div>"
+        + appts.map(function (a) {
+          var n = root.findNpc(a.id); if (!n) return "";
+          return "<div class='vs-row'><span class='vs-nm'><b>" + esc(n.name) + "</b><em>" + esc(root.npcTitleOf(n)) + "</em></span>"
+            + "<span class='vs-btns'><button class='mini-btn' onclick=\"HX.visit.meet('" + a.id + "')\">过去</button></span></div>";
+        }).join("") + "</div>";
+    }
+    try { if (root.HX && HX.items && HX.items.visBar) h += HX.items.visBar(G); } catch (eVB) { }
+    h += "<div class='vs-sec'><div class='vs-h'>同城 · 抬脚就到</div>"
+      + (same.length ? same.slice(0, 20).map(function (x) {
+        var n = x.n, st;
+        if (x.appt) st = "<span class='vs-st good'>约过了，过去就行</span>";
+        else if (x.free) st = "<span class='vs-st good'>这会儿得空</span>";
+        else st = "<span class='vs-st bad'>" + esc(x.why || "不方便") + "</span>";
+        return "<div class='vs-row'><span class='vs-nm'><b>" + esc(n.name) + "</b><span>" + esc(root.npcTitleOf(n) || "") + "</span>"
+          + "<em>" + esc((x.rel.known >= 45 ? "知根知底" : x.rel.known >= 20 ? "有所了解" : x.rel.known >= 8 ? "打过交道" : "素不相识")) + "</em></span>"
+          + "<span class='vs-btns'>" + st
+          + (x.appt ? "" : "<button class='mini-btn' onclick=\"HX.visit.book('" + x.id + "')\">递话</button>")
+          + "<button class='mini-btn' onclick=\"HX.visit.meet('" + x.id + "')\">登门</button></span></div>";
+      }).join("") : "<div class='vs-row'><span class='vs-st'>这一市眼下没有认得的人。</span></div>")
+      + "</div>";
+    h += "<div class='vs-sec'><div class='vs-h'>异地 · 得先出行</div>"
+      + (away.length ? away.map(function (x) {
+        var n = x.n;
+        return "<div class='vs-row'><span class='vs-nm'><b>" + esc(n.name) + "</b><span>" + esc(root.npcTitleOf(n) || "") + "</span>"
+          + "<em>" + esc(((x.w.n || "") + " · " + (x.w.city || "")).trim() || "驻地不详") + "</em></span>"
+          + "<span class='vs-btns'>" + (x.w.k && x.w.city ? "<button class='mini-btn' onclick=\"HX.visit.go('" + x.w.k + "','" + esc(x.w.city) + "')\">去那儿</button>" : "<span class='vs-st'>驻地不详</span>") + "</span></div>";
+      }).join("") : "<div class='vs-row'><span class='vs-st'>眼下没有要跑外地才能见的人。</span></div>")
+      + "</div></div></div></div>";
+    return h;
+  }
+
+  function go(k, city) {
+    var r = HX.travel.depart(root.G, k, city, "hsr");
+    if (!r.ok) { try { root.toast(r.err); } catch (e) { } }
+    try { root.render(); } catch (e) { }
+  }
+  function actBook(id) {
+    var r = book(root.G, id);
+    try { root.toast(r.ok ? "话递进去了" : r.err); } catch (e) { }
+    try { root.render(); } catch (e) { }
+  }
+  function actMeet(id) {
+    var r = meet(root.G, id);
+    if (!r.ok) { try { root.toast(r.err); } catch (e) { } }
+    try { root.render(); } catch (e) { }
+  }
+  function navHint(G) {
+    var list = roster(G), same = list.filter(function (x) { return x.same; });
+    return "当面见得到 " + same.length + " 人 · 异地 " + (list.length - same.length) + " 人";
+  }
+
+  /* 对外用的是不带 toast 的 book/meet，界面按钮走 actBook/actMeet */
+  HX.visit = {
+    V: V, ensure: ensure, whereOf: whereOf, sameCity: sameCity, apptOf: apptOf,
+    book: book, meet: meet, roster: roster, screenHtml: screenHtml, navHint: navHint,
+    go: go, actBook: actBook, actMeet: actMeet
+  };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+</script>
+<script data-build="world/talk.js">
+/* ============================================================
+   HX.talk —— 坐下谈一谈（多轮对话）
+   ------------------------------------------------------------
+   · 见面不是一个弹窗一句结果：坐下以后能换着话题谈 —— 闲话、近况、
+     工作、时局、合作、口风、往后，谈到没话说再告辞。
+   · 他说什么由三样拼出来：语域（HX.voice，基层/县里/部门/领导/
+     生意人/老熟人）、人格（HX.persona.stance，同一件事不同的人
+     说法不同）、以及他自己的记性（n.mem 里重的几笔，会被他翻出来）。
+   · 玩家这一头给三种说法：顺着说、直说、绕着问。他吃哪一套，看
+     他的性子 —— 城府深的人怕你把话摊开，认死理的人烦你拣好听的说。
+   · 成败走 D20，骰面当场摊出来；成了拿到实话、了解加深，不欢而散
+     也会掉交情。告了辞就吃一个时段，世界照常往前。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var V = 1;
+
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function hash32(s) {
+    s = String(s == null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function pick(arr, seed) { return (arr && arr.length) ? arr[hash32(String(seed)) % arr.length] : ""; }
+  function gm() { try { return root.G; } catch (e) { return null; } }
+
+  var TOPICS = [
+    { k: "chat", n: "闲话", d: "说几句不伤筋动骨的", grp: "联络", cost: 2, need: function () { return null; } },
+    { k: "life", n: "近况", d: "他家里、身体、日子过得怎么样", grp: "联络", cost: 2, need: function () { return null; } },
+    { k: "work", n: "工作", d: "问他手上那一摊", grp: "联络", cost: 2, need: function () { return null; } },
+    { k: "times", n: "时局", d: "听他怎么看眼前的局面", grp: "试探", cost: 3, need: function (n, rel) { return rel.known >= 6 ? null : "还没到能谈这个的交情"; } },
+    { k: "coop", n: "合作", d: "把话往做事上引", grp: "联络", cost: 3, need: function (n, rel) { return (rel.like >= 8 || rel.known >= 12) ? null : "交情还浅，谈合作太早"; } },
+    { k: "probe", n: "口风", d: "绕着问他的真实态度", grp: "试探", cost: 3, need: function (n, rel) { return rel.trust >= 18 ? null : "他防着你，问不出实话"; } },
+    { k: "future", n: "往后", d: "他打算怎么走", grp: "联络", cost: 2, need: function (n, rel) { return (rel.like >= 20 || rel.known >= 25) ? null : "这话得再熟一点才问得出口"; } },
+    { k: "bye", n: "告辞", d: "这一趟到此为止", grp: "", cost: 0, need: function () { return null; } }
+  ];
+
+  var OPT = {
+    chat: { soft: "顺着他的话往下说", blunt: "把来意挑明", probe: "不接话，看他怎么说" },
+    life: { soft: "问问他家里", blunt: "直说他气色不对", probe: "问是不是有难处" },
+    work: { soft: "先肯定他手上那摊事", blunt: "点破他绕开的地方", probe: "问上面知不知道" },
+    times: { soft: "说些稳当话", blunt: "把风险说破", probe: "问他押哪一边" },
+    coop: { soft: "先递个好处", blunt: "把条件摊开", probe: "探探他开价" },
+    probe: { soft: "从旁人身上说起", blunt: "单刀直入", probe: "先放个风声看他反应" },
+    future: { soft: "问他长远打算", blunt: "问他想不想动", probe: "问他信不信时运" }
+  };
+
+  var REACT = {
+    chat: {
+      soft: { ok: ["你这话说得我心里舒坦。", "嗯，还是你懂我。", "坐下说，坐下说。"], no: ["嗯。", "你说得对。（他端起茶，没再往下接）"] },
+      blunt: { ok: ["你这个人，说话不绕。行，我喜欢。", "痛快。这地方肯说真话的不多了。"], no: ["你这话太直了，旁边有人听见不好。", "有些话，摊开说就没意思了。"] },
+      probe: { ok: ["你这么一问，我倒想多说两句。", "你听出来了？……也算是吧。"], no: ["你别问了，我没什么好说的。", "（他笑了笑，把话题岔开了）"] }
+    },
+    life: {
+      soft: { ok: ["家里都好，就是老人这两年不大行。", "孩子今年考学，正愁。"], no: ["都好，都好。（他明显不想多讲）"] },
+      blunt: { ok: ["你看出来了？最近是有点事。", "不瞒你说，家里确实压着事。"], no: ["家里的事，我自己处理得了。"] },
+      probe: { ok: ["……是有点难处，不过还没到要开口的时候。", "你问到点子上了。"], no: ["不该问的别问。", "这家务事，说了你也帮不上。"] }
+    },
+    work: {
+      soft: { ok: ["这摊事难，你也是知道的。", "有你这句话，我心里有底。"], no: ["嗯，还行，都在推着。"] },
+      blunt: { ok: ["你看到的那点没错，窟窿在配套资金上。", "我瞒不过你。是三处对不上。"], no: ["你这话说得轻巧，你来干干试试。"] },
+      probe: { ok: ["上面知不知道？知道，就是没人愿意先动。", "这话我只跟你说：问题不在下面。"], no: ["别问这些，问了我也不会答。", "你把话收一收，隔墙有耳。"] }
+    },
+    times: {
+      soft: { ok: ["稳妥为上，这话在理。", "现在这局面，能不动就不动。"], no: ["你这话太空，全是正确的废话。"] },
+      blunt: { ok: ["你看得准。照这么下去，年内要出岔子。", "这话在理，我也这么看。"], no: ["你把话说明白了，是想让我表态？"] },
+      probe: { ok: ["哪边？我哪边都不站。……不过这话只在你面前说。", "风声我听到的比你多一点，你想听哪一段？"], no: ["这话问得危险。", "你不该问，我也不该答。"] }
+    },
+    coop: {
+      soft: { ok: ["好说，好说。到时候你牵头，我来给你搭台。", "这事我看行，就是别让外人先知道。"], no: ["话说得漂亮，我先看看你怎么做。"] },
+      blunt: { ok: ["开诚布公，我喜欢。条件就这些，你看着办。", "行，就按这个来。丑话说在前面：出了事各担各的。"], no: ["你这条件太薄，我这边不好交差。"] },
+      probe: { ok: ["你真想知道？我开价不高：你手里那条线，分我一段。", "我的意思，你猜得差不多。"], no: ["你想要什么，直说。绕圈子我不接。"] }
+    },
+    probe: {
+      soft: { ok: ["你这么说话，我不好不答。……行，我说一句。", "既然是你问，我不瞒你。"], no: ["绕这么大一圈，你想问什么？"] },
+      blunt: { ok: ["好，你既然直问，我就直答。", "痛快。那我也不藏着。"], no: ["你逼得太紧了。", "这话再问下去，就没法往下处了。"] },
+      probe: { ok: ["你这一下，把我将住了。……也罢，说一半给你。", "（他沉默了一会儿）你说得对，我是有想法。"], no: ["这话我不能接。", "你听谁说的？"] }
+    },
+    future: {
+      soft: { ok: ["再干几年，能挪动一步就挪一步。", "我想把手里这摊做出个样子来。"], no: ["想那么远干什么，先把眼前过好。"] },
+      blunt: { ok: ["不瞒你说，我在等一个机会。", "路我已经想清楚了，就是不说。"], no: ["我这人不谈以后，谈多了招祸。"] },
+      probe: { ok: ["……你猜。", "有些事，想和做是两回事。"], no: ["问这个没意思。", "到时候你就知道了。"] }
+    }
+  };
+
+  /* 谈透了才有的实话：一句实的，比十个数字有用 */
+  var TRUTH = {
+    work: ["那三处对不上：两处是今年的，一处是前任留下的。", "配套资金卡在分管领导那里，签字的人不敢签。"],
+    times: ["真正的麻烦不在经济，在人心散了。", "今年要动的人不止一个，名单还没定死。"],
+    probe: ["他这个人，面上客气，底下最记仇。", "那笔账，经手的不止一个人。"],
+    coop: ["我这边能出的，是明年那个项目的口子。", "想合作，先把你的那条线亮出来。"],
+    future: ["再给我三五年，这地方的局面会不一样。", "有些位置，不去争，就永远是别人的。"]
+  };
+  /* 周均谕这一路：交情不到，只给台面上的话 */
+  var GUARD = {
+    chat: ["把手里的事做好，别的想多了没用。"],
+    life: ["家里都好。私事不便多谈。"],
+    work: ["做好手里的事，别的多想无益。"],
+    times: ["时局？时局不是我能谈的。"],
+    coop: ["合作要看时机，急不得。"],
+    probe: ["我没什么想法，按文件办。"],
+    future: ["我还年轻，路要一步一步走。"]
+  };
+  var FX = {
+    chat: { soft: { like: [2, 4], known: [1, 1] }, blunt: { like: [1, 3], trust: [1, 2], known: [1, 1] }, probe: { known: [1, 2], like: [0, 1] } },
+    life: { soft: { like: [2, 4], trust: [1, 3], known: [1, 1] }, blunt: { trust: [2, 3], like: [0, 2], known: [1, 1] }, probe: { trust: [1, 2], known: [1, 2] } },
+    work: { soft: { like: [1, 2], known: [2, 3] }, blunt: { trust: [1, 3], known: [2, 3] }, probe: { known: [2, 3], trust: [0, 1] } },
+    times: { soft: { like: [1, 2], known: [1, 2] }, blunt: { trust: [1, 2], known: [2, 3] }, probe: { known: [2, 4], trust: [-1, 1] } },
+    coop: { soft: { favor: [1, 1], trust: [1, 2] }, blunt: { trust: [2, 3], favor: [0, 1] }, probe: { known: [2, 3], trust: [-1, 1] } },
+    probe: { soft: { known: [1, 2], trust: [0, 1] }, blunt: { trust: [1, 2], known: [2, 3] }, probe: { known: [2, 4], trust: [0, 1] } },
+    future: { soft: { like: [1, 2], known: [1, 2] }, blunt: { trust: [1, 2], known: [1, 2] }, probe: { known: [2, 3] } }
+  };
+
+  function ensure(G) {
+    if (!G) return null;
+    var S = G.talk;
+    if (!S || typeof S !== "object" || Array.isArray(S)) return null;
+    if (!Array.isArray(S.log)) S.log = [];
+    return S;
+  }
+
+  function start(G, id, opts) {
+    G = G || gm();
+    if (!G || !id) return { ok: false, err: "没有人可谈" };
+    var n = root.findNpc(id);
+    if (!n) return { ok: false, err: "没有这个人" };
+    opts = opts || {};
+    var rel = root.getRel(id), d = HX.persona.of(G, n);
+    var S = G.talk = {
+      id: id, v: V, round: 0, e: 0, log: [], used: {}, mood: HX.persona.moodOf(G, n),
+      via: opts.via || "", appt: !!opts.appt, wrap: false
+    };
+    /* 开场：先按他的语域说一句客套，再把这一趟的由头交代明白 */
+    var hi = "";
+    try { hi = HX.voice.say(n, "greet", { nudge: S.mood }); } catch (e) { hi = ""; }
+    if (!hi) hi = "坐，坐下说。";
+    var why = opts.appt ? "他早知道你要来，桌上摆了两个杯子。" : (rel.known >= 8 ? "他看了你一眼，像是想起来了。" : "通报进来，他才起身。");
+    S.log.push({ w: "s", t: why });
+    S.log.push({ w: "n", t: hi });
+    G.screen = "talk";
+    try { root.save(); root.render(); } catch (e) { }
+    return { ok: true, talk: S };
+  }
+
+  /* 他吃哪一套：城府深的怕摊牌，认死理的烦客套，自尊强的烦被盘问 */
+  function fit(d, tone) {
+    var adv = false, dis = false;
+    if (tone === "soft") { if (d.warm >= .6) adv = true; if (d.principle >= .72 && d.guile <= .42) dis = true; }
+    else if (tone === "blunt") { if (d.guile <= .42) adv = true; if (d.guile >= .72) dis = true; }
+    else { if (d.guile >= .62) adv = true; if (d.pride >= .7) dis = true; }
+    return { adv: adv, dis: dis };
+  }
+
+  function applyFx(rel, tbl, rng, sign) {
+    var tags = [];
+    if (!tbl) return tags;
+    Object.keys(tbl).forEach(function (k) {
+      var a = tbl[k][0], b = tbl[k][1];
+      var v = a + Math.floor(rng() * (b - a + 1));
+      if (!v) return;
+      if (k === "like") rel.like = clamp(fin(rel.like, 0) + v * sign, -100, 100);
+      if (k === "trust") rel.trust = clamp(fin(rel.trust, 30) + v * sign, 0, 100);
+      if (k === "known") rel.known = clamp(fin(rel.known, 0) + v * (sign > 0 ? 1 : .5), 0, 100);
+      if (k === "favor") rel.favor = (fin(rel.favor, 0) + v * sign);
+      var nm = k === "like" ? "好感" : k === "trust" ? "信任" : k === "known" ? "了解" : "人情";
+      tags.push(nm + (v * sign >= 0 ? "+" : "") + Math.round(v * sign));
+    });
+    return tags;
+  }
+
+  function say(k, tone) {
+    var G = gm(), S = ensure(G);
+    if (!S || G.screen !== "talk") return { ok: false, err: "不在谈话里" };
+    var topic = TOPICS.filter(function (t) { return t.k === k; })[0];
+    if (!topic) return { ok: false, err: "没有这个话题" };
+    if (k === "bye") return end();
+    var n = root.findNpc(S.id);
+    if (!n) { end(); return { ok: false, err: "人不在了" }; }
+    var rel = root.getRel(S.id), d = HX.persona.of(G, n);
+    var need = topic.need(n, rel);
+    if (need) return { ok: false, err: need };
+    if (fin(G.energy, 0) < topic.cost) return { ok: false, err: "精力跟不上了，坐不住" };
+    if (S.wrap) return { ok: false, err: "他把话收住了，该告辞了" };
+    tone = (tone === "blunt" || tone === "probe") ? tone : "soft";
+
+    var fitv = fit(d, tone);
+    var ab = { name: "本事", mod: 0 };
+    try { ab = HX.d20.abilityScore(G, topic.grp) || ab; } catch (e) { }
+    var sk = 0;
+    try { sk = HX.d20.skillMod(rel); } catch (e) { }
+    var mod = fin(ab.mod, 0) + sk;
+    /* 门槛看这件事的分量：闲话近况谁都能聊两句，口风与后话才要他松口 */
+    var STAKE = { chat: .35, life: .45, work: .7, times: .85, coop: .8, probe: .95, future: .65 };
+    var st = STAKE[k] || .6;
+    var dc = 6 + Math.round(st * (d.guile * 6 + d.pride * 3 + d.patience * 2)) - Math.round(fin(rel.known, 0) / 30);
+    if (tone === "soft") dc -= d.warm >= .6 ? 1 : 0;
+    if (tone === "blunt") dc += d.guile >= .7 ? 2 : 0;
+    if (tone === "probe") dc += d.pride >= .7 ? 1 : 0;
+    dc = clamp(dc, 5, 20);
+    var chk = null;
+    try {
+      chk = HX.d20.check(G, {
+        dc: dc, mod: mod, adv: fitv.adv, dis: fitv.dis,
+        key: "tk|" + S.id + "|" + k + "|" + tone, salt: S.round
+      });
+    } catch (e) { chk = null; }
+    var seed = hash32("tk|" + S.id + "|" + k + "|" + tone + "|" + S.round + "|" + fin(G.year, 1) + fin(G.month, 1));
+    var ok = chk ? chk.ok : (seed % 100 < 55);
+    var rng = (function (s) { return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; })(seed ^ 0x9e3779b9);
+
+    /* 他这一头：开场态度 + 记着的旧事 */
+    var guard = (n.villain || (root.VILLAIN_NAME && n.name === root.VILLAIN_NAME)) && fin(rel.known, 0) < 45;
+    var line = "";
+    if (guard && !(k === "probe" && ok && fin(rel.known, 0) >= 30)) {
+      line = pick(GUARD[k] || GUARD.chat, seed + "|g");
+    } else {
+      var pool = (REACT[k] && REACT[k][tone] && (REACT[k][tone][ok ? "ok" : "no"])) || ["……"];
+      line = pick(pool, seed + "|r");
+      if (ok && TRUTH[k] && (k === "probe" || k === "work" || k === "times" || k === "coop" || k === "future")) {
+        line = pick(TRUTH[k], seed + "|t");
+      }
+    }
+    /* 他把旧账翻出来：重的几笔，谈着谈着就会提一句 */
+    var memHook = "";
+    var mem = (n.mem || []).filter(function (m) { return fin(m.w, 0) >= 45 && String(m.text || "").length <= 34; });
+    if (mem.length && hash32(seed + "|mh") % 100 < 34) {
+      var mm = mem[hash32(seed + "|mi") % mem.length];
+      memHook = "上回你说「" + String(mm.text || "").replace(/[。，]$/, "") + "」，这话我一直记着。";
+    }
+
+    var fx = (FX[k] || {})[tone] || {};
+    var tags = ok ? applyFx(rel, fx, rng, 1) : applyFx(rel, { like: [1, 2], trust: [1, 2] }, rng, -1);
+    if (!ok) rel.known = clamp(fin(rel.known, 0) + 1, 0, 100);
+    /* 人格通配的分量：对上路子的多给一分，不对路子的少给一分 */
+    if (ok && fitv.adv) { rel.like = clamp(fin(rel.like, 0) + 1, -100, 100); }
+    if (!ok && fitv.dis) { rel.like = clamp(fin(rel.like, 0) - 1, -100, 100); }
+
+    S.mood = Math.round(clamp(S.mood + (ok ? 6 : -6), 0, 100));
+    S.round++;
+    S.e += topic.cost;
+    G.energy = clamp(fin(G.energy, 0) - topic.cost, 0, 100);
+    S.used[k] = (S.used[k] || 0) + 1;
+    var dtxt = "";
+    if (chk) dtxt = "d20 " + chk.die + (chk.mod ? (chk.mod > 0 ? "+" + chk.mod : chk.mod) : "") + " 对 DC " + chk.dc + " · " + (ok ? "成了" : "没成") + (fitv.adv ? " · 优势" : fitv.dis ? " · 劣势" : "");
+    S.log.push({ w: "p", t: OPT[k][tone] });
+    S.log.push({ w: "n", t: (memHook ? memHook : "") + line });
+    S.log.push({ w: "s", t: dtxt + (tags.length ? " · " + tags.join(" · ") : "") });
+    if (S.mood <= 22 && !S.wrap) {
+      S.wrap = true;
+      S.log.push({ w: "n", t: "（他看了看表）时候不早了，你要有事就去忙。" });
+    }
+    if (S.round >= 7) {
+      S.wrap = true;
+      S.log.push({ w: "s", t: "谈得够深了，再往下就该换场合。" });
+    }
+    try { root.save(); root.render(); } catch (e) { }
+    return { ok: ok, check: chk, line: line };
+  }
+
+  function end() {
+    var G = gm(), S = ensure(G);
+    if (!S) { try { root.closeScreen(); root.render(); } catch (e) { } return { ok: true }; }
+    var n = root.findNpc(S.id);
+    if (n) {
+      var names = Object.keys(S.used).filter(function (k) { return k !== "bye"; }).map(function (k) {
+        var t = TOPICS.filter(function (x) { return x.k === k; })[0];
+        return t ? t.n : "";
+      }).filter(Boolean);
+      var mood = S.mood, cls = mood >= 65 ? "good" : "";
+      try {
+        if (typeof root.remember === "function") {
+          root.remember(n, "谈了一次" + (names.length ? "（" + names.join("、") + "）" : "") + (mood >= 65 ? "，谈得投机" : mood <= 22 ? "，不太欢而散" : ""), cls);
+        }
+      } catch (e) { }
+      try {
+        if (typeof root.pushLog === "function") {
+          root.pushLog(root.slotLabel(fin(G.sched && G.sched.cur, 0)) + "·拜访（" + n.name + "）："
+            + (names.length ? "谈了" + names.join("、") : "只打了个照面")
+            + "，" + (mood >= 65 ? "谈得投机" : mood >= 40 ? "不咸不淡" : "话不投机") + "。", mood >= 40 ? "" : "warn");
+        }
+      } catch (e) { }
+      try { if (G.sched && G.sched.cells) G.sched.cells[G.sched.cur] = { key: "talk", name: "拜访·" + n.name.slice(0, 2) }; } catch (e) { }
+    }
+    G.talk = null;
+    try { root.closeScreen(); } catch (e) { }
+    try { if (typeof root.advanceSlot === "function") root.advanceSlot(); else root.render(); } catch (e) { }
+    return { ok: true };
+  }
+
+  var CSS = [
+    ".tl-head{display:flex;gap:12px;align-items:flex-start;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-top:10px}",
+    ".tl-who b{font-size:15px}",
+    ".tl-who span{display:block;font-size:12px;color:var(--ink-2,#6b6154);margin-top:2px}",
+    ".tl-mood{margin-left:auto;text-align:right;font-size:11.5px;color:var(--ink-3,#8a8072)}",
+    ".tl-mood b{display:block;font-size:14px;color:var(--ink,#2b2620);font-variant-numeric:tabular-nums}",
+    ".tl-log{display:flex;flex-direction:column-reverse;gap:8px;max-height:46vh;overflow:auto;margin-top:12px;padding:2px}",
+    ".tl-b{max-width:86%;padding:8px 11px;border-radius:12px;font-size:13px;line-height:1.7}",
+    ".tl-b.n{background:var(--paper-2);border:1px solid var(--line);border-top-left-radius:4px;align-self:flex-start}",
+    ".tl-b.p{background:var(--ink,#2b2620);color:var(--paper,#faf6ee);border-top-right-radius:4px;align-self:flex-end}",
+    ".tl-b.s{font-size:11.5px;color:var(--ink-3,#8a8072);align-self:center;background:none;border:0;max-width:100%;text-align:center}",
+    ".tl-topics{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}",
+    ".tl-t{padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2);font-size:12.5px;cursor:pointer}",
+    ".tl-t:hover{background:var(--paper-3,#efe9dd)}",
+    ".tl-t.dis{opacity:.45;cursor:default}",
+    ".tl-t.bye{border-color:var(--seal,#9a3324);color:var(--seal,#9a3324)}",
+    ".tl-hint{font-size:11.5px;color:var(--ink-3,#8a8072);margin-top:10px}",
+    "@media(max-width:640px){.tl-log{max-height:40vh}.tl-b{max-width:92%}}"
+  ].join("");
+
+  function screenHtml() {
+    var G = root.G;
+    if (!G) return "";
+    var S = ensure(G);
+    if (!S) {
+      return "<div class='screen'><div class='screen-in'><div class='screen-body'><div style='padding:20px'>没有正在进行的谈话。<button class='mini-btn' onclick=\"closeScreen()\">返回</button></div></div></div></div>";
+    }
+    var n = root.findNpc(S.id);
+    if (!n) { return "<div class='screen'><div class='screen-in'><div class='screen-body'><div style='padding:20px'>人已经不在了。</div></div></div></div>"; }
+    var rel = root.getRel(S.id), d = HX.persona.of(G, n);
+    var post = root.npcTitleOf(n) || "";
+    var where = "";
+    try { where = HX.travel.label(HX.visit.whereOf(n)); } catch (e) { where = ""; }
+    var h = "";
+    h += "<div class='screen'><div class='screen-in'>"
+      + (typeof root.screenTop === "function"
+        ? root.screenTop("坐下谈一谈", esc(n.name) + (where ? " · " + esc(where) : ""), '<button class="icon-btn" onclick="HX.talk.end()">告辞</button>')
+        : "<div class='screen-h'><h2>谈一谈</h2></div>")
+      + "<div class='screen-body'><style>" + CSS + "</style>";
+    h += "<div class='tl-head'>"
+      + (typeof root.npcPortraitHtml === "function" ? root.npcPortraitHtml(n, { w: 56 }) : "")
+      + "<div class='tl-who'><b>" + esc(n.name) + "</b><span>" + esc(post) + "</span>"
+      + "<span>" + esc((HX.persona.tags(n) || []).slice(0, 3).join(" · ")) + "</span></div>"
+      + "<div class='tl-mood'>他的脸色<b>" + S.mood + "</b>好感 " + Math.round(rel.like) + " · 信任 " + Math.round(rel.trust) + "</div>"
+      + "</div>";
+    /* 新在上、旧在下：column-reverse 排下来，最后说的那句就贴在底边 */
+    var logs = S.log.slice(-14).reverse().map(function (e) {
+      return "<div class='tl-b " + e.w + "'>" + esc(e.t) + "</div>";
+    }).join("");
+    h += "<div class='tl-log'>" + logs + "</div>";
+    h += "<div class='tl-topics'>" + TOPICS.map(function (t) {
+      if (t.k === "bye") return "<button class='tl-t bye' onclick=\"HX.talk.say('bye')\">告辞</button>";
+      var need = t.need(n, rel);
+      var dis = !!need || fin(G.energy, 0) < t.cost || S.wrap;
+      return "<button class='tl-t" + (dis ? " dis" : "") + "' " + (dis ? "title='" + esc(need || (S.wrap ? "该告辞了" : "精力不够")) + "'" : "")
+        + " onclick=\"HX.talk.opt('" + t.k + "')\">" + esc(t.n) + "</button>";
+    }).join("") + "</div>";
+    h += pickBlock(n, rel);
+    h += "<div class='tl-hint'>谈一个话题费精力 2–3；同一件事，顺着说、直说、绕着问，他吃的不是同一套。</div>";
+    h += "</div></div></div>";
+    return h;
+  }
+
+  /* 点开一个话题：先出三种说法让玩家挑，不直接算 */
+  function opt(k) {
+    var G = gm(), S = ensure(G);
+    if (!S || !OPT[k]) return;
+    S.pick = k;
+    try { root.save(); root.render(); } catch (e) { }
+  }
+  /* 会话里记下待选话题，屏幕上把它展开成三种口气 */
+  function pickBlock(n, rel) {
+    var G = gm(), S = ensure(G);
+    if (!S || !S.pick) return "";
+    var k = S.pick, topic = TOPICS.filter(function (t) { return t.k === k; })[0];
+    if (!topic) return "";
+    var h = "<div class='tl-pick' style='border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-top:10px;background:var(--paper-2)'>"
+      + "<div style='font-size:12.5px;font-weight:600;margin-bottom:6px'>" + esc(topic.n) + " · " + esc(topic.d) + "</div>"
+      + "<div style='display:flex;flex-wrap:wrap;gap:7px'>"
+      + ["soft", "blunt", "probe"].map(function (tone) {
+        var nm = tone === "soft" ? "顺着说" : tone === "blunt" ? "直说" : "绕着问";
+        return "<button class='tl-t' onclick=\"HX.talk.go('" + k + "','" + tone + "')\">" + nm + "：" + esc(OPT[k][tone]) + "</button>";
+      }).join("") + "<button class='tl-t' onclick=\"HX.talk.opt('')\">算了</button></div></div>";
+    return h;
+  }
+
+  function go(k, tone) {
+    var G = gm(), S = ensure(G);
+    if (!S) return;
+    S.pick = "";
+    var r = say(k, tone);
+    if (r.err) { try { root.toast(r.err); } catch (e) { } }
+    try { root.render(); } catch (e) { }
+    if (r.check && root.HX && HX.dice && HX.dice.play) {
+      var n = root.findNpc(S.id);
+      var tp = TOPICS.filter(function (t) { return t.k === k; })[0];
+      HX.dice.play(r.check, {
+        title: (tp ? tp.n : "谈话") + " · " + (tone === "blunt" ? "直说" : tone === "probe" ? "绕着问" : "顺着说"),
+        who: n ? n.name : "",
+        auto: true
+      });
+    }
+  }
+
+  HX.talk = {
+    V: V, start: start, say: say, end: end, screenHtml: screenHtml,
+    opt: opt, go: go, TOPICS: TOPICS, _pickBlock: pickBlock
+  };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+</script><script data-build="world/dice.js">
+/* ============================================================
+   HX.dice —— 骰子判定演出层（world/d20.js 的界面与动画）
+   ------------------------------------------------------------
+   · 真值与演出分离：HX.d20.check 先算出 d1/d2/die/mod/dc/ok，
+     动画只负责把这份真结果演出来，不改数、不重摇。
+   · 四段：准备（DC/修正/骰型/成功率）→ 掷骰（滚/弹/落桌）→
+     揭晓（点数/合计/DC/成败/大成功·大失败）→ 反馈（onDone）。
+   · 骰子：d20 伪 3D 宝石骰、d6 真 CSS 3D 立方（六面点数）、
+     2d20 优势/劣势两颗同滚并标出被采用的那颗。
+   · 偏好：G.dicePrefs{speed:0|1|2, sound, anim}；尊重 prefers-reduced-motion。
+   · 对外：HX.dice.play(check, opts) → Promise；HX.dice.prepHtml(check)；
+     HX.dice.rollResult()（人物互动 result 卡的掷骰入口）；HX.dice.playMany(dice, opts)。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var V = 1;
+
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function signed(v) { v = Math.round(fin(v, 0)); return (v >= 0 ? "+" : "") + v; }
+
+  function prefs(G) {
+    G = G || root.G;
+    if (!G) return { speed: 1, sound: true, anim: true };
+    if (!G.dicePrefs || typeof G.dicePrefs !== "object") G.dicePrefs = { speed: 1, sound: true, anim: true };
+    var p = G.dicePrefs;
+    if (typeof p.sound !== "boolean") p.sound = true;
+    if (typeof p.anim !== "boolean") p.anim = true;
+    if (typeof p.speed !== "number") p.speed = 1;
+    return p;
+  }
+  function setPref(G, k, v) { var p = prefs(G); p[k] = v; try { if (typeof root.save === "function") root.save(); } catch (e) { } }
+  function reduced() { try { return !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } }
+
+  /* ---------- 合成音效（无外链，WebAudio） ---------- */
+  var AC = null;
+  function ac() {
+    try {
+      if (!AC) { var C = root.AudioContext || root.webkitAudioContext; if (C) AC = new C(); }
+      if (AC && AC.state === "suspended") { try { AC.resume(); } catch (e) { } }
+    } catch (e) { AC = null; }
+    return AC;
+  }
+  function tone(f0, f1, dur, type, vol, at) {
+    var a = ac(); if (!a) return;
+    try {
+      var t0 = (a.currentTime || 0) + (at || 0);
+      var o = a.createOscillator(), g = a.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(Math.max(20, f0), t0);
+      if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.12), t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(a.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) { }
+  }
+  function noiseBurst(dur, vol, freq, at) {
+    var a = ac(); if (!a) return;
+    try {
+      var t0 = (a.currentTime || 0) + (at || 0);
+      var n = Math.max(1, Math.floor(a.sampleRate * dur));
+      var buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      var src = a.createBufferSource(); src.buffer = buf;
+      var bp = a.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = freq || 2200; bp.Q.value = 0.9;
+      var g = a.createGain();
+      g.gain.setValueAtTime(vol || 0.1, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(bp); bp.connect(g); g.connect(a.destination);
+      src.start(t0); src.stop(t0 + dur + 0.02);
+    } catch (e) { }
+  }
+  var sfx = {
+    roll: function (dur, p) {
+      if (!p || !p.sound) return;
+      var T = dur || 1500, t = 0, i = 0;
+      while (t < T * 0.8 && i < 20) {
+        noiseBurst(0.035, 0.04 + 0.03 * Math.random(), 1500 + Math.random() * 1800, t / 1000);
+        if (i % 2 === 0) tone(820 + Math.random() * 500, 680, 0.04, "triangle", 0.022, t / 1000);
+        t += Math.max(55, T * (0.075 + 0.012 * i));
+        i++;
+      }
+    },
+    land: function (p) {
+      if (!p || !p.sound) return;
+      noiseBurst(0.05, 0.15, 900, 0);
+      tone(170, 60, 0.16, "sine", 0.2, 0);
+      tone(430, 300, 0.05, "triangle", 0.06, 0.012);
+    },
+    win: function (p, big) {
+      if (!p || !p.sound) return;
+      tone(523, 523, 0.14, "triangle", 0.09, 0);
+      tone(659, 659, 0.14, "triangle", 0.09, 0.1);
+      tone(784, 784, 0.24, "triangle", 0.11, 0.2);
+      if (big) tone(1046, 1046, 0.3, "triangle", 0.1, 0.33);
+    },
+    fail: function (p, big) {
+      if (!p || !p.sound) return;
+      tone(196, 150, 0.22, "sawtooth", 0.055, 0);
+      tone(147, 98, 0.34, "sine", 0.09, 0.1);
+      if (big) tone(110, 70, 0.42, "sawtooth", 0.045, 0.2);
+    }
+  };
+
+  /* ---------- 骰子 DOM ---------- */
+  function d20Html(id) {
+    return '<div class="hxd-die hxd-d20" data-id="' + id + '">'
+      + '<div class="hxd-body"><div class="hxd-gem"></div><div class="hxd-gem2"></div><div class="hxd-num">?</div></div>'
+      + '<div class="hxd-shadow"></div></div>';
+  }
+  var PIPS = {
+    1: [[2, 2]], 2: [[1, 1], [3, 3]], 3: [[1, 1], [2, 2], [3, 3]],
+    4: [[1, 1], [1, 3], [3, 1], [3, 3]],
+    5: [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3]],
+    6: [[1, 1], [1, 3], [2, 1], [2, 3], [3, 1], [3, 3]]
+  };
+  function pips(v) {
+    return (PIPS[v] || []).map(function (p) { return '<div class="hxd-pip" style="grid-column:' + p[0] + ';grid-row:' + p[1] + '"></div>'; }).join("");
+  }
+  function d6Html(id) {
+    return '<div class="hxd-die hxd-d6" data-id="' + id + '"><div class="hxd-cube">'
+      + '<div class="hxd-face f1">' + pips(1) + '</div><div class="hxd-face f6">' + pips(6) + '</div>'
+      + '<div class="hxd-face f3">' + pips(3) + '</div><div class="hxd-face f4">' + pips(4) + '</div>'
+      + '<div class="hxd-face f5">' + pips(5) + '</div><div class="hxd-face f2">' + pips(2) + '</div>'
+      + '</div><div class="hxd-shadow"></div></div>';
+  }
+  /* 停到某一面：整圈补 360° 让落地时还在转，最后咬合到该面 */
+  var FACE_R = {
+    1: "rotateX(360deg) rotateY(360deg)",
+    6: "rotateY(540deg)",
+    3: "rotateY(270deg)",
+    4: "rotateY(450deg)",
+    5: "rotateX(270deg)",
+    2: "rotateX(450deg)"
+  };
+
+  /* ---------- 文案 ---------- */
+  function chipsOf(c) {
+    var t = [];
+    if (c.baseDc != null) t.push('<span class="hxd-chip">基础难度 DC ' + c.baseDc + '</span>');
+    if (c.ability) t.push('<span class="hxd-chip">' + esc(c.ability) + ' ' + signed(c.abilityMod) + '</span>');
+    if (c.skillMod) t.push('<span class="hxd-chip">熟悉 ' + signed(c.skillMod) + '</span>');
+    t.push('<span class="hxd-chip' + (c.adv ? " adv" : c.dis ? " dis" : "") + '">'
+      + (c.adv ? "优势 · 2d20 取高" : c.dis ? "劣势 · 2d20 取低" : "常规 · 1d20") + '</span>');
+    if (c.dc != null) t.push('<span class="hxd-chip">需过 DC ' + c.dc + '</span>');
+    return t;
+  }
+  function prepHtml(c) {
+    if (!c) return "";
+    return '<div class="hxd-chips">' + chipsOf(c).join("") + '</div>'
+      + '<div class="hxd-prob"><b>' + fin(c.prob, 0) + '%</b><span>成功率 · 掷骰后见分晓</span></div>';
+  }
+  function resHtml(c) {
+    var two = c.adv || c.dis;
+    var diceTxt = two ? ("2d20 取" + (c.adv ? "高" : "低") + "：" + c.d1 + " / " + c.d2 + " → 取 " + c.die)
+      : ("d20 → " + c.die);
+    return '<div class="hxd-res-main"><span>' + esc(diceTxt) + '</span>'
+      + '<span>修正 ' + signed(c.mod) + '</span>'
+      + '<span>合计 <b>' + c.total + '</b> 对 DC ' + c.dc + '</span></div>';
+  }
+  function verdictOf(c) {
+    var big = false, bad = false;
+    if (c.ok) big = c.adv ? (Math.max(c.d1, c.d2) === 20) : (c.die === 20);
+    else bad = c.dis ? (Math.min(c.d1, c.d2) === 1) : (c.die === 1);
+    var txt = c.ok ? (big ? "大成功" : "成") : (bad ? "大失败" : "未成");
+    var sub = (c.margin ? ("余量 " + (c.margin > 0 ? "+" : "") + c.margin) : "");
+    return { ok: !!c.ok, big: big || bad, txt: txt, sub: sub };
+  }
+  function prefsRowHtml(p) {
+    return '<div class="hxd-pref">'
+      + '<button type="button" data-act="sound">音效：' + (p.sound ? "开" : "关") + '</button>'
+      + '<button type="button" data-act="speed">速度：' + (p.speed >= 2 ? "快" : p.speed <= 0 ? "即时" : "常速") + '</button>'
+      + '</div>';
+  }
+  function bindPrefs(modal, p) {
+    Array.prototype.forEach.call(modal.querySelectorAll(".hxd-pref button"), function (b) {
+      b.onclick = function () {
+        var a = b.getAttribute("data-act");
+        if (a === "sound") { p.sound = !p.sound; setPref(root.G, "sound", p.sound); b.textContent = "音效：" + (p.sound ? "开" : "关"); }
+        else { p.speed = p.speed >= 2 ? 0 : p.speed >= 1 ? 2 : 1; setPref(root.G, "speed", p.speed); b.textContent = "速度：" + (p.speed >= 2 ? "快" : p.speed <= 0 ? "即时" : "常速"); }
+      };
+    });
+  }
+
+  /* ---------- 演出主循环 ---------- */
+  var _busy = false, _cur = null;
+  function closeOv() { try { if (_cur && _cur.parentNode) _cur.parentNode.removeChild(_cur); } catch (e) { } _cur = null; _busy = false; }
+
+  function run(dice, info, opts, p, resolve, chkObj) {
+    if (typeof document === "undefined") { resolve(chkObj || null); return; }
+    var ov = document.createElement("div"); ov.className = "hxd-ov";
+    var modal = document.createElement("div"); modal.className = "hxd";
+    ov.appendChild(modal); document.body.appendChild(ov);
+    _busy = true; _cur = ov;
+    var state = { done: false };
+    var instant = (p.speed <= 0) || (reduced() && p.anim !== true) || p.anim === false;
+
+    function headHtml() {
+      return '<div class="hxd-h"><b>' + esc(info.title || "判定") + '</b>'
+        + (info.who ? '<span class="hxd-who">' + esc(info.who) + '</span>' : '') + '</div>';
+    }
+    function start() {
+      var tray = '<div class="hxd-tray" data-tray>' + dice.map(function (d, i) { return d.sides === 6 ? d6Html(i) : d20Html(i); }).join("") + '</div>';
+      modal.innerHTML = headHtml() + tray + '<div data-st><div class="hxd-rolling">掷骰中…</div>' + prefsRowHtml(p) + '</div>';
+      bindPrefs(modal, p);
+      var dieEls = modal.querySelectorAll(".hxd-die");
+      var dur = instant ? 260 : (p.speed >= 2 ? 820 : 1500) * (dice.length > 1 ? 1.12 : 1);
+      if (instant) { setTimeout(function () { settle(dieEls); }, 160); return; }
+      Array.prototype.forEach.call(dieEls, function (el) {
+        el.style.setProperty("--hdur", (dur / 1000) + "s");
+        el.classList.add("tumble");
+      });
+      sfx.roll(dur, p);
+      var t0 = Date.now();
+      var nums = Array.prototype.map.call(dieEls, function (el) { return el.querySelector(".hxd-num"); });
+      (function tick() {
+        var el = Date.now() - t0;
+        if (el >= dur - 40) return;
+        var prog = el / dur;
+        nums.forEach(function (nu, idx) {
+          if (!nu) return;
+          nu.textContent = String(1 + Math.floor(Math.random() * dice[idx].sides));
+        });
+        setTimeout(tick, prog < 0.55 ? 42 : prog < 0.8 ? 70 : 120);
+      })();
+      setTimeout(function () { settle(dieEls); }, dur + 10);
+    }
+    function settle(dieEls) {
+      if (state.done) return;
+      Array.prototype.forEach.call(dieEls, function (el) {
+        el.classList.remove("tumble");
+        var i = +el.getAttribute("data-id");
+        var val = dice[i].val;
+        if (dice[i].sides === 6) {
+          var cube = el.querySelector(".hxd-cube");
+          if (cube) cube.style.transform = FACE_R[val] || "none";
+        } else {
+          el.classList.add("settle");
+          var nu = el.querySelector(".hxd-num");
+          if (nu) nu.textContent = String(val);
+        }
+      });
+      if (dice.length === 2 && info.pick != null) {
+        Array.prototype.forEach.call(dieEls, function (el, i) { el.classList.add(i === info.pick ? "keep" : "drop"); });
+      }
+      sfx.land(p);
+      setTimeout(function () { reveal(); }, instant ? 60 : 300);
+    }
+    function reveal() {
+      if (state.done) return;
+      state.done = true;
+      var vals = dice.map(function (d) { return d.val; });
+      var rv = info.verdict ? info.verdict(vals) : null;
+      var res = '<div class="hxd-res' + (rv ? (rv.ok ? " ok" : " no") : "") + '">'
+        + (info.result ? info.result(vals) : "")
+        + (rv ? ('<div class="hxd-verdict' + (rv.big ? " big" : "") + '">' + esc(rv.txt) + '</div>'
+          + (rv.sub ? '<div class="hxd-sub">' + esc(rv.sub) + '</div>' : "")) : "")
+        + '</div>'
+        + '<div class="hxd-actions"><button type="button" class="hxd-btn seal" data-act="ok">继续</button></div>';
+      var host = modal.querySelector("[data-st]");
+      if (host) host.innerHTML = res; else modal.insertAdjacentHTML("beforeend", res);
+      var okBtn = modal.querySelector('[data-act="ok"]');
+      if (okBtn) okBtn.onclick = function () {
+        if (okBtn.disabled) return;
+        okBtn.disabled = true;
+        if (rv && rv.ok) sfx.win(p, rv.big);
+        else if (rv) sfx.fail(p, rv.big);
+        setTimeout(function () {
+          closeOv();
+          try { if (opts.onDone) opts.onDone(chkObj || vals); } catch (e) { }
+          resolve(chkObj || vals);
+        }, 90);
+      };
+    }
+    function prep() {
+      modal.innerHTML = headHtml()
+        + (info.chips && info.chips.length ? '<div class="hxd-chips">' + info.chips.join("") + '</div>' : "")
+        + (info.prob != null ? '<div class="hxd-prob"><b>' + info.prob + '%</b><span>成功率 · 骰子只判这件事成不成</span></div>' : "")
+        + prefsRowHtml(p)
+        + '<div class="hxd-actions"><button type="button" class="hxd-btn seal" data-act="roll">掷骰</button></div>';
+      bindPrefs(modal, p);
+      var rb = modal.querySelector('[data-act="roll"]');
+      if (rb) rb.onclick = function () { if (rb.disabled) return; rb.disabled = true; start(); };
+    }
+    if (opts.auto) start(); else prep();
+  }
+
+  function play(chk, opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      if (!chk || typeof document === "undefined" || _busy) { resolve(null); return; }
+      var p = prefs(root.G);
+      var two = !!(chk.adv || chk.dis);
+      var pick = null;
+      if (two) pick = chk.adv ? (chk.d1 >= chk.d2 ? 0 : 1) : (chk.d1 <= chk.d2 ? 0 : 1);
+      var dice = two
+        ? [{ sides: 20, val: fin(chk.d1, 1) }, { sides: 20, val: fin(chk.d2, 1) }]
+        : [{ sides: 20, val: fin(chk.die, 1) }];
+      var info = {
+        title: opts.title || ((chk.act || "判定") + (chk.who ? " · " + chk.who : "")),
+        who: opts.who || "",
+        chips: chipsOf(chk),
+        prob: fin(chk.prob, 0),
+        pick: pick,
+        result: function () { return resHtml(chk); },
+        verdict: function () { return verdictOf(chk); }
+      };
+      run(dice, info, opts, p, resolve, chk);
+    });
+  }
+
+  /* 通用多骰：dice=[{sides:6|20, val:n}, ...]，比如 3d6 或 d6 对抗 */
+  function playMany(diceArr, opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      if (!diceArr || !diceArr.length || typeof document === "undefined" || _busy) { resolve(null); return; }
+      var p = prefs(root.G);
+      var dice = diceArr.map(function (d) { return { sides: (d.sides === 6 ? 6 : 20), val: clamp(Math.round(fin(d.val, 1)), 1, d.sides === 6 ? 6 : 20) }; });
+      var info = {
+        title: opts.title || "掷骰",
+        who: opts.who || "",
+        chips: opts.chips || [],
+        prob: null,
+        pick: opts.pick != null ? opts.pick : null,
+        result: opts.result || function (vals) { return '<div class="hxd-res-main"><span>' + esc((opts.label || dice.length + "d" + dice[0].sides) + " → " + vals.join(" + ")) + '</span></div>'; },
+        verdict: opts.verdict || null
+      };
+      run(dice, info, opts, p, resolve, null);
+    });
+  }
+
+  /* 人物互动 result 卡的入口：排队里那张待揭晓的判定，点「掷骰」演出后揭晓。
+     同一个按钮连点两下也只演一次（重画后是新节点，正常的两步不受影响）。 */
+  var RES_BUSY = 0;
+  function rollResult() {
+    var G = root.G;
+    var h = G && G.queue && G.queue[0];
+    if (!h || !h.personResult || h.personResult.revealed) return;
+    if (RES_BUSY) return;
+    var pr = h.personResult;
+    if (!pr.check) { pr.revealed = true; try { root.save(); root.render(); } catch (e) { } return; }
+    RES_BUSY = 1;
+    var released = 0;
+    function release(v) {
+      if (released) return;
+      released = 1;
+      RES_BUSY = 0;
+      if (!pr.revealed && v == null) { try { if (root.toast) root.toast("骰面还开着，等它演完再掷"); } catch (eT) { } }
+    }
+    /* play 被别的骰面挡住会立刻 resolve(null) 且不回调 onDone；正常/空/抛错三路都放锁 */
+    try {
+      var pr0 = play(pr.check, {
+        title: pr.act, who: pr.name, auto: true,
+        onDone: function () {
+          pr.revealed = true;
+          try { root.save(); root.render(); } catch (e) { }
+        }
+      });
+      if (pr0 && pr0.then) pr0.then(release, release); else release(null);
+    } catch (eP) { release(null); }
+  }
+
+  var CSS_ID = "hx-dice-css";
+  var CSS = [
+    ".hxd-ov{position:fixed;inset:0;z-index:160;background:rgba(18,22,28,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:grid;place-items:center;padding:14px;animation:hxd-fade .18s ease both}",
+    "@keyframes hxd-fade{from{opacity:0}to{opacity:1}}",
+    ".hxd{width:min(430px,95vw);max-height:92vh;overflow:auto;background:var(--paper,#f8f3e8);color:var(--ink,#2b2620);border-radius:16px;border:1px solid rgba(43,38,32,.16);box-shadow:0 24px 64px rgba(0,0,0,.4);padding:15px 15px 13px}",
+    ".hxd-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}",
+    ".hxd-h b{font-size:14.5px}",
+    ".hxd-who{font-size:12px;color:var(--ink-3,#8a8072)}",
+    ".hxd-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}",
+    ".hxd-chip{font-size:11.5px;border:1px solid rgba(43,38,32,.2);border-radius:999px;padding:3px 9px;background:rgba(43,38,32,.05);color:var(--ink-2,#5f574c)}",
+    ".hxd-chip.adv{color:#2f5d4a;border-color:#2f5d4a}",
+    ".hxd-chip.dis{color:#9a3324;border-color:#9a3324}",
+    ".hxd-prob{margin-top:10px;display:flex;align-items:baseline;gap:8px;font-size:12px;color:var(--ink-2,#5f574c)}",
+    ".hxd-prob b{font-size:24px;color:var(--navy,#1f2d3d);font-variant-numeric:tabular-nums}",
+    ".hxd-tray{position:relative;min-height:150px;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:26px;perspective:700px;border-radius:14px;border:1px dashed rgba(43,38,32,.18);background:radial-gradient(ellipse at 50% 70%,rgba(31,45,61,.16),rgba(31,45,61,.05) 55%,transparent 78%)}",
+    ".hxd-die{position:relative;width:92px;height:104px;transform-style:preserve-3d}",
+    ".hxd-shadow{position:absolute;left:50%;bottom:-4px;width:64px;height:12px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.32),transparent 70%);filter:blur(1px)}",
+    ".hxd-body{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}",
+    ".hxd-gem{position:absolute;inset:4px 6px 8px;clip-path:polygon(50% 0%,94% 26%,94% 74%,50% 100%,6% 74%,6% 26%);background:conic-gradient(from 200deg at 50% 42%,#5a7188,#243447 22%,#7089a1 38%,#182330 56%,#4c6075 72%,#1a2533 88%,#5a7188);filter:drop-shadow(0 10px 12px rgba(0,0,0,.3))}",
+    ".hxd-gem2{position:absolute;inset:14px 22px 18px;clip-path:polygon(50% 0%,100% 82%,0% 82%);background:linear-gradient(165deg,rgba(255,255,255,.34),rgba(255,255,255,.04) 55%),linear-gradient(200deg,#31465a,#141e2a);opacity:.95}",
+    ".hxd-num{position:absolute;inset:0;display:grid;place-items:center;font:700 30px/1 Georgia,'Times New Roman',serif;color:#f6f1e4;text-shadow:0 2px 4px rgba(0,0,0,.55);font-variant-numeric:tabular-nums;transform:translateY(6px)}",
+    ".hxd-die.tumble .hxd-body{animation:hxd-tumble var(--hdur,1.5s) cubic-bezier(.25,.6,.3,1) both}",
+    "@keyframes hxd-tumble{0%{transform:translateY(-42px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(.85)}25%{transform:translateY(8px) rotateX(220deg) rotateY(170deg) rotateZ(64deg) scale(1.04)}40%{transform:translateY(-24px) rotateX(430deg) rotateY(330deg) rotateZ(140deg) scale(.95)}58%{transform:translateY(4px) rotateX(650deg) rotateY(490deg) rotateZ(222deg) scale(1.04)}74%{transform:translateY(-12px) rotateX(810deg) rotateY(620deg) rotateZ(290deg) scale(.97)}88%{transform:translateY(0) rotateX(905deg) rotateY(705deg) rotateZ(330deg) scale(1.03)}100%{transform:translateY(0) rotateX(1080deg) rotateY(720deg) rotateZ(360deg) scale(1)}}",
+    ".hxd-die.settle .hxd-body{animation:hxd-settle .38s cubic-bezier(.3,1.7,.5,1) both}",
+    "@keyframes hxd-settle{0%{transform:scale(1.12,.86) translateY(4px)}45%{transform:scale(.94,1.08) translateY(-5px)}100%{transform:scale(1,1) translateY(0)}}",
+    ".hxd-die.keep .hxd-gem{filter:drop-shadow(0 0 10px rgba(47,93,74,.85))}",
+    ".hxd-die.keep .hxd-gem2{background:linear-gradient(165deg,rgba(255,255,255,.5),rgba(255,255,255,.08) 55%),linear-gradient(200deg,#3c7a5d,#1d3f2e)}",
+    ".hxd-die.drop{opacity:.42;transform:scale(.86) translateY(6px);transition:opacity .3s,transform .3s}",
+    ".hxd-d6{width:84px;height:96px;display:grid;place-items:center}",
+    ".hxd-d6 .hxd-cube{position:relative;width:74px;height:74px;transform-style:preserve-3d;will-change:transform;transition:transform .5s cubic-bezier(.2,.85,.3,1.18)}",
+    ".hxd-d6 .hxd-face{position:absolute;inset:0;background:linear-gradient(145deg,#fffdf7,#e7dfcf);border-radius:11px;border:1px solid rgba(43,38,32,.28);box-shadow:inset 0 0 0 2px rgba(255,255,255,.65),inset 0 -7px 10px rgba(0,0,0,.09);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:9px;gap:1px}",
+    ".hxd-pip{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a5a6c,#1c2733 70%);box-shadow:inset 0 1px 1px rgba(255,255,255,.25);align-self:center;justify-self:center}",
+    ".hxd-d6 .f1{transform:translateZ(37px)}.hxd-d6 .f6{transform:rotateY(180deg) translateZ(37px)}",
+    ".hxd-d6 .f3{transform:rotateY(90deg) translateZ(37px)}.hxd-d6 .f4{transform:rotateY(-90deg) translateZ(37px)}",
+    ".hxd-d6 .f5{transform:rotateX(90deg) translateZ(37px)}.hxd-d6 .f2{transform:rotateX(-90deg) translateZ(37px)}",
+    ".hxd-die.tumble .hxd-cube{animation:hxd-cubespin var(--hdur,1.5s) linear both}",
+    "@keyframes hxd-cubespin{0%{transform:rotateX(0deg) rotateY(0deg) translateY(-30px)}20%{transform:rotateX(200deg) rotateY(160deg) translateY(8px)}45%{transform:rotateX(400deg) rotateY(360deg) translateY(-16px)}70%{transform:rotateX(620deg) rotateY(560deg) translateY(4px)}90%{transform:rotateX(760deg) rotateY(700deg) translateY(-4px)}100%{transform:rotateX(720deg) rotateY(720deg) translateY(0)}}",
+    ".hxd-rolling{margin-top:8px;text-align:center;font-size:12.5px;color:var(--ink-3,#8a8072);letter-spacing:.08em}",
+    ".hxd-res{margin-top:10px;border-radius:12px;padding:10px 12px;border:1px solid rgba(43,38,32,.16);background:rgba(43,38,32,.04)}",
+    ".hxd-res.ok{border-color:rgba(47,93,74,.55);background:rgba(47,93,74,.09)}",
+    ".hxd-res.no{border-color:rgba(154,51,36,.5);background:rgba(154,51,36,.07)}",
+    ".hxd-res-main{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:12.5px;color:var(--ink-2,#5f574c);font-variant-numeric:tabular-nums}",
+    ".hxd-res-main b{color:var(--ink,#2b2620);font-size:15px}",
+    ".hxd-verdict{margin-top:4px;font:700 20px/1.3 Georgia,serif;letter-spacing:.06em}",
+    ".hxd-res.ok .hxd-verdict{color:#2f5d4a}.hxd-res.no .hxd-verdict{color:#9a3324}",
+    ".hxd-verdict.big{font-size:24px}",
+    ".hxd-sub{margin-top:3px;font-size:11.5px;color:var(--ink-3,#8a8072);font-variant-numeric:tabular-nums}",
+    ".hxd-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}",
+    ".hxd-btn{appearance:none;-webkit-appearance:none;border:1px solid rgba(43,38,32,.25);background:rgba(43,38,32,.06);color:var(--ink,#2b2620);border-radius:10px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:transform .08s,filter .12s;touch-action:manipulation}",
+    ".hxd-btn.seal{background:#1f2d3d;border-color:#1f2d3d;color:#f8f3e8}",
+    ".hxd-btn:active{transform:scale(.95);filter:brightness(.9)}",
+    ".hxd-btn:disabled{opacity:.5}",
+    ".hxd-pref{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}",
+    ".hxd-pref button{font-size:11px;padding:4px 8px;border-radius:999px;border:1px solid rgba(43,38,32,.2);background:transparent;color:var(--ink-3,#8a8072);cursor:pointer;touch-action:manipulation}",
+    ".hxd-pref button:active{transform:scale(.95)}",
+    ".btn:active,.mini-btn:active{transform:scale(.97)}",
+    "@media(prefers-reduced-motion:reduce){.hxd-ov{animation:none}}",
+    "@media(max-width:420px){.hxd-tray{gap:14px}.hxd-die{width:82px;height:94px}.hxd-gem2{inset:12px 20px 16px}.hxd-num{font-size:26px}}"
+  ].join("");
+  function ensureStyle() {
+    if (!root.document || root.document.getElementById(CSS_ID)) return;
+    var st = root.document.createElement("style");
+    st.id = CSS_ID; st.textContent = CSS;
+    (root.document.head || root.document.documentElement).appendChild(st);
+  }
+
+  HX.dice = {
+    V: V, prefs: prefs, setPref: setPref,
+    play: play, playMany: playMany, rollResult: rollResult,
+    prepHtml: prepHtml, chipsOf: chipsOf, verdictOf: verdictOf,
+    sfx: sfx, ensureStyle: ensureStyle
+  };
+  try { ensureStyle(); } catch (e) { }
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+</script>
+<script data-build="world/poker-plus.js">
+/* ============================================================
+   HX.pokerPlus —— 德州扑克的"人到场、钱到场、有记录"这一层
+   ------------------------------------------------------------
+   把已有 HX.poker（真规则内核，一行不改）包起来，补五件事：
+   · 牌厅（大厅）：快速加入 / 普通·标准·高级三档桌 / 私人牌局 /
+     战绩与历史图表 / 返回；入口仍是 G.screen==="poker"。
+   · 真资金：NPC 上桌的钱从他自己的"手头闲钱"（n.pocket）里扣，
+     离桌按余码退回；钱不够只能少坐或不来；输了没有凭空换码。
+   · 私人牌局：熟人与周均谕可被邀，NPC 也会按月递来邀约；
+     应约即开私局，回绝记一笔（不硬塞）。
+   · 记忆与人格：每局结算给同桌熟人写一条长期记忆；交情按
+     "你在这桌怎么打、他是什么性子"微调，不按输赢简单加减；
+     牌技（G.pokerSkill）随局数成长，只影响他自己的牌风档位。
+   · 演出：发牌/翻牌/下注/弃牌/全押/摊牌/输赢的合成音效与
+     轻动效，可关可调音量；牌桌右上工具条常驻类型与开关。
+   ------------------------------------------------------------
+   约定：随机只用本块内的 hash+LCG，不碰世界随机流；所有旧档
+   缺字段一律兜底（G.poker 没有 pkp 就当普通桌、照常结账）。
+   ============================================================ */
+(function () {
+  "use strict";
+  var W = window, HX = W.HX = W.HX || {};
+  var OP = HX.poker;
+  if (!OP) return;
+
+  function G_() { return W.G || null; }
+  function fin(v, d) { v = +v; return isFinite(v) ? v : (d === undefined ? 0 : d); }
+  function clamp(v, a, b) { v = fin(v, a); return v < a ? a : (v > b ? b : v); }
+  function E(s) { try { if (typeof W.esc === "function") return W.esc(s); } catch (e) { } return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function fmt(n) { try { if (typeof W.fin === "function" && typeof W.fmt === "function") return W.fmt(n); } catch (e) { } var v = Math.round(fin(n, 0)); return (v < 0 ? "-" : "") + String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function ayG(G) { try { if (typeof W.absYear === "function") return W.absYear(); } catch (e) { } return fin(G && G.year, 1); }
+  function findNpc(id) { try { if (typeof W.findNpc === "function") return W.findNpc(id); } catch (e) { } return null; }
+  function remember(n, text, cls) { try { if (typeof W.remember === "function") W.remember(n, text, cls); } catch (e) { } }
+  function getRel(id) { try { if (typeof W.getRel === "function") return W.getRel(id); } catch (e) { } return null; }
+  function pushLog(text, cls) { try { if (typeof W.pushLog === "function") W.pushLog(text, cls); } catch (e) { } }
+  function saveRender() { try { if (typeof W.save === "function") W.save(); } catch (e) { } try { if (typeof W.render === "function") W.render(); } catch (e2) { } }
+
+  function hash32(s) {
+    s = String(s == null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function lcg(seed) {
+    var s = seed >>> 0;
+    return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function mkRng(key) { return lcg(hash32(key)); }
+  function shuffleA(a, rng) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ---------- 偏好（存档里留一格，旧档没有就地开） ---------- */
+  function prefs(G) {
+    G = G || G_();
+    if (!G) return { sound: true, vol: 1, anim: true };
+    if (!G.pokerPrefs || typeof G.pokerPrefs !== "object") G.pokerPrefs = { sound: true, vol: 1, anim: true };
+    var p = G.pokerPrefs;
+    if (p.sound === undefined) p.sound = true;
+    if (p.vol === undefined) p.vol = 1;
+    if (p.anim === undefined) p.anim = true;
+    return p;
+  }
+  function togglePref(k) {
+    var G = G_(); if (!G) return;
+    var p = prefs(G);
+    if (k === "vol") p.vol = p.vol >= 1 ? 0.5 : p.vol >= 0.5 ? 0 : 1;
+    else p[k] = !p[k];
+    saveRender();
+  }
+
+  /* ---------- NPC 手头闲钱（n.pocket）：只用一次估算，之后真扣真退 ---------- */
+  function pocketOf(G, n) {
+    if (!n) return 0;
+    if (!isFinite(fin(n.pocket, NaN))) {
+      var lvl = fin(n.level, 1);
+      var prob = fin(n.probity, 50) / 100;      /* 手紧的攒得下，手松的也敢花 */
+      var base = 1600 + lvl * 420;
+      var jitter = 0.85 + hash32(String(n.id) + "|pocket|" + fin(G && G.seed, 0)) % 31 / 100;
+      n.pocket = Math.round(base * (0.75 + prob * 0.6) * jitter / 100) * 100;
+      n.pocket = Math.max(600, n.pocket);
+    }
+    return Math.max(0, Math.round(fin(n.pocket, 0)));
+  }
+  function pocketAdd(G, n, d) {
+    if (!n) return 0;
+    pocketOf(G, n);
+    n.pocket = Math.max(0, Math.round(fin(n.pocket, 0) + fin(d, 0)));
+    return n.pocket;
+  }
+
+  /* ---------- 牌技：独立属性、随局数长（只换牌风档，不偷看暗牌） ---------- */
+  function skillOf(G, n) {
+    if (!G || !n) return { v: 0, h: 0, w: 0 };
+    if (!G.pokerSkill || typeof G.pokerSkill !== "object") G.pokerSkill = {};
+    var s = G.pokerSkill[n.id];
+    if (!s) s = G.pokerSkill[n.id] = { v: 0, h: 0, w: 0 };
+    return s;
+  }
+  function styleFor(G, n) {
+    var st = "计算";
+    try { if (OP._styleOf) st = OP._styleOf(n) || "计算"; } catch (e) { }
+    var s = skillOf(G, n);
+    if (s.v >= 2 && st === "新手") st = "计算";
+    if (s.v >= 3 && st === "情绪") st = "计算";
+    return st;
+  }
+  function skillTick(G, n, won) {
+    var s = skillOf(G, n);
+    s.h = fin(s.h, 0) + 1;
+    if (won) s.w = fin(s.w, 0) + 1;
+    s.v = clamp(Math.floor(s.h / 8) + (fin(s.w, 0) >= 6 ? 1 : 0), 0, 3);
+  }
+
+  var GUEST = ["老赵", "小马", "阿康", "戴眼镜的男人", "穿灰夹克的人", "茶馆老板"];
+  function tagOfNpc(n) {
+    if (!n) return "牌友";
+    if (n.closeTag === "boss") return "你的领导";
+    if (n.closeTag === "peer") return "同僚";
+    if (n.closeTag === "rival") return "对头";
+    if (n.closeTag === "disc") return "对家";
+    if (n.closeTag === "staff") return "下属";
+    if (n.closeTag === "appointee") return "你提的人";
+    if (n.close) return "熟人";
+    return "牌友";
+  }
+
+  /* ---------- 换人上桌：把 open() 的合成座位换成真人和真钱，重发这一手 ---------- */
+  function mkSeat(o) {
+    return {
+      id: o.id, name: o.name, isMe: !!o.isMe, tag: o.tag || "牌友", fam: !!o.fam,
+      style: o.style || "计算", stack: Math.max(0, Math.round(fin(o.stack, 0))),
+      bet: 0, total: 0, folded: false, allIn: false, acted: false,
+      cards: [], mood: 0, last: "", say: "", h0: 0, payout: 0, rebuys: o.isMe ? 0 : 1
+    };
+  }
+  function reseat(G, H, invited, type, venue) {
+    var n = H.seatCount, bb = H.bb, sb = H.sb;
+    /* 把现有的牌全部收回重洗：这一手还没真正开始 */
+    var pool = H.deck.slice();
+    H.seats.forEach(function (s) { (s.cards || []).forEach(function (c) { pool.push(c); }); });
+    (H.board || []).forEach(function (c) { pool.push(c); });
+    shuffleA(pool, mkRng("pkp|" + fin(G.seed, 0) + "|" + ayG(G) + "|" + fin(G.month, 1) + "|" + H.handNo + "|" + type));
+
+    var seats = [];
+    seats.push(mkSeat({
+      id: H.seats[0].id, name: H.seats[0].name, isMe: true, tag: H.seats[0].tag, stack: H.seats[0].stack
+    }));
+    H.pkp.bank = [];
+    var used = {}; used[seats[0].name] = 1;
+    for (var i = 1; i < n; i++) {
+      var npc = null;
+      if (invited && invited[i - 1]) npc = findNpc(invited[i - 1]);
+      else { var old = H.seats[i]; npc = old && !old.isMe ? findNpc(old.id) : null; }
+      if (npc && npc.alive !== false && npc.status !== "dead") {
+        var p = pocketOf(G, npc);
+        if (p >= bb * 12) {
+          var stk = Math.min(H.buyIn, p);
+          if (stk >= bb * 10) {
+            pocketAdd(G, npc, -stk);
+            H.pkp.bank.push({ id: npc.id, i: seats.length, amt: stk });
+            seats.push(mkSeat({ id: npc.id, name: npc.name, tag: tagOfNpc(npc), fam: true, style: styleFor(G, npc), stack: stk }));
+            used[npc.name] = 1;
+            continue;
+          }
+        }
+      }
+      var gi = i - 1, nm = GUEST[gi % GUEST.length] + (gi >= GUEST.length ? (gi + 1) : "");
+      while (used[nm]) nm += "·";
+      used[nm] = 1;
+      seats.push(mkSeat({ id: "pkp" + H.handNo + "_" + i, name: nm, fam: false, style: ["新手", "情绪", "激进", "保守", "计算"][i % 5], stack: H.buyIn }));
+    }
+
+    H.seats = seats; H.seatCount = n;
+    H.board = []; H.boardHist = [{ street: "pre", board: [] }];
+    H.hlog = []; H.pot = 0; H.result = null; H.status = "betting"; H.street = "pre";
+    H.sbSeat = n === 2 ? H.button : (H.button + 1) % n;
+    H.bbSeat = (H.sbSeat + 1) % n;
+    seats.forEach(function (s) {
+      s.bet = 0; s.total = 0; s.acted = false; s.allIn = false;
+      s.cards = []; s.say = ""; s.last = ""; s.h0 = s.stack; s.payout = 0;
+      s.folded = s.stack <= 0;
+    });
+    function postB(idx, amt, tag) {
+      var s = seats[idx]; if (!s || s.folded) return;
+      var pay = Math.min(amt, s.stack);
+      if (pay > 0) {
+        s.stack -= pay; s.bet += pay; s.total += pay;
+        if (s.stack <= 0) s.allIn = true;
+        H.hlog.push({ st: "pre", t: s.name + "下" + tag + " " + fmt(pay) + (s.allIn ? "（全押）" : "") + "。" });
+      }
+    }
+    postB(H.sbSeat, sb, "小盲");
+    postB(H.bbSeat, bb, "大盲");
+    H.currentBet = bb; H.minRaise = bb;
+    for (var r = 0; r < 2; r++) {
+      for (var k = 0; k < n; k++) {
+        var idx = (H.sbSeat + k) % n, s2 = seats[idx];
+        if (s2.folded || !pool.length) continue;
+        s2.cards.push(pool.pop());
+      }
+    }
+    H.deck = pool;
+    var start = n === 2 ? H.sbSeat : (H.button + 3) % n, turn = H.sbSeat;
+    for (var q = 0; q < n; q++) { var ii = (start + q) % n, ss = seats[ii]; if (ss && !ss.folded && !ss.allIn) { turn = ii; break; } }
+    H.turn = turn; H.actCount = 0;
+    H.handTotal = 0;
+    seats.forEach(function (s) { H.handTotal += s.stack + s.bet; });
+    H.venue = venue;
+    H.hlog.push({ st: "pre", t: "【翻牌前】盲注 " + fmt(sb) + "/" + fmt(bb) + "。这一桌在" + venue + "；你拿到 " + seats[0].cards.map(function (c) { return cardName(c); }).join(" ") + "。" });
+    H.hlog.push({ st: "pre", t: type === "private" ? "私局，来的人都是认得的。" : type === "high" ? "高级桌，筹码压得不轻。" : "普通桌，输赢都在明面上。" });
+  }
+  function cardName(c) {
+    var R = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+    var S = ["♠", "♥", "♣", "♦"];
+    return R[c % 13] + S[Math.floor(c / 13)];
+  }
+
+  /* ---------- 对外：开局 / 离桌 / 出手 ---------- */
+  function openGame(seatCount, buyIn, opts) {
+    var G = G_(); if (!G) return { ok: false, err: "还没有开局" };
+    opts = opts || {};
+    var type = opts.type === "high" ? "high" : opts.type === "private" ? "private" : "normal";
+    var invited = (opts.invited || []).map(function (x) { return typeof x === "string" ? x : (x && x.id); }).filter(Boolean);
+    if (type === "private" && !invited.length) return { ok: false, err: "私局得先有个人同你坐下来" };
+    var rank = fin(G.rank, 0);
+    var venue = type === "high"
+      ? (rank >= 9 ? "机关内部的活动室" : rank >= 5 ? "城郊会所的小包间" : "宾馆八楼的大包间")
+      : type === "private" ? (opts.venue || "老饭店三楼的包间")
+        : (rank >= 5 ? "茶馆后堂的牌桌" : "临街的棋牌室");
+    /* 幂等键里带牌局台账长度：同一月反复上桌、台账没变长时键会撞，
+       先落一条不计统计的换桌备记把长度错开，免得被当成"现金不够买码"挡回去 */
+    var biC = clamp(Math.round(fin(buyIn, 1000)), 40, 5000000);
+    if (!G.pokerLog || !G.pokerLog.push) G.pokerLog = [];
+    var K0 = "pokerIn|" + fin(G.seed, 0) + "|" + ayG(G) + "|" + fin(G.month, 1) + "|" + G.pokerLog.length + "|" + biC;
+    var W0 = null; try { W0 = HX.wealth && HX.wealth._state ? HX.wealth._state() : null; } catch (eW) { W0 = null; }
+    if (W0 && W0.ledger && W0.ledger.some(function (e) { return e && e.k === K0; })) {
+      G.pokerLog.push({ n: 0, y: ayG(G), m: fin(G.month, 1), venue: "", type: "open", buyIn: biC, sb: 0, bb: 0, pot: 0, net: 0, me: 0, seats: [], fam: [], risk: "低", why: "换桌", note: "换桌备记（不计入统计）" });
+    }
+    var r = OP.open(seatCount, buyIn, { cash: 1 });
+    if (!r || !r.ok) return r;
+    var H = G.poker; if (!H) return { ok: true };
+    H.pkp = { v: 1, type: type, venue: venue, invited: invited, bank: [], seen: {}, from: opts.from || "" };
+    reseat(G, H, type === "private" ? invited : [], type, venue);
+    if (type === "private" && opts.from) {
+      var n0 = findNpc(opts.from);
+      if (n0) remember(n0, "你应约到" + venue + "，跟他打了一场牌。", "meet");
+    }
+    pushLog("在" + venue + "坐上了" + (type === "private" ? "私局" : type === "high" ? "高级桌" : "普通桌") + "，买入 " + fmt(H.buyIn) + "。", "");
+    saveRender();
+    return { ok: true, type: type, venue: venue };
+  }
+  function closeGame() {
+    var G = G_(), H = G && G.poker;
+    var Wc = null; try { Wc = HX.wealth && HX.wealth._state ? HX.wealth._state() : null; } catch (eWc) { Wc = null; }
+    var hadH = !!(H && H.on), ledN = Wc && Wc.ledger ? Wc.ledger.length : 0;
+    var r = OP.close();
+    /* 离桌退款键（pokerOut|…|手数|余码）在同一月两次坐同样局数、带同样余码时会撞，
+       post 判重后一分不退——这里核对有没有真进来一笔"离桌"流水，没有就用独立键补记 */
+    if (G && hadH && H.cashMode && !H.pkpClosed) {
+      H.pkpClosed = 1;
+      var left = Math.max(0, Math.round(fin(H.seats && H.seats[0] && H.seats[0].stack, 0)));
+      var got = 0;
+      if (Wc && Wc.ledger) {
+        for (var li = ledN; li < Wc.ledger.length; li++) {
+          var e = Wc.ledger[li];
+          if (e && (e.t === "poker" || e.ty === "poker") && e.to === "cash" && /离桌/.test(e.note || "")) got += fin(e.amt, 0);
+        }
+      }
+      if (left > got && HX.wealth && HX.wealth.post) {
+        G.pokerSeq = fin(G.pokerSeq, 0) + 1;
+        try {
+          HX.wealth.post(G, {
+            t: "poker", from: "ext", to: "cash", amt: left - got,
+            key: "pkpOut|" + fin(G.seed, 0) + "|" + ayG(G) + "|" + fin(G.month, 1) + "|" + fin(H.handNo, 0) + "|" + left + "|" + G.pokerSeq,
+            note: "离桌：带回 " + fmt(left) + "（补记）"
+          });
+        } catch (eP) { }
+      }
+    }
+    if (G && H && H.pkp && H.pkp.bank && H.pkp.bank.length) {
+      H.pkp.bank.forEach(function (b) {
+        var n = findNpc(b.id); if (!n) return;
+        var s = H.seats[b.i]; if (!s) return;
+        pocketAdd(G, n, Math.max(0, Math.round(fin(s.stack, 0))));
+      });
+      H.pkp.bank = [];
+    }
+    return r;
+  }
+  function replenish(G, H) {
+    if (!H || !H.pkp || H.status !== "over") return;
+    for (var i = 1; i < H.seats.length; i++) {
+      var s = H.seats[i];
+      if (!s || s.isMe || s.stack > 0) continue;
+      var n = findNpc(s.id);
+      if (!n) continue;
+      var p = pocketOf(G, n);
+      if (p >= H.buyIn) {
+        pocketAdd(G, n, -H.buyIn);
+        s.stack = H.buyIn; s.h0 = H.buyIn; s.folded = false;
+        H.pkp.bank.push({ id: n.id, i: i, amt: H.buyIn });
+        s.say = "又换了一手码。";
+        H.hlog.push({ st: "pre", t: n.name + "自己换了一手码，重新坐回来。" });
+      }
+    }
+  }
+  function act(kind, amount) {
+    var G = G_(), H = G && G.poker;
+    if (H && H.pkp && kind === "next" && H.status === "over") replenish(G, H);
+    var r = OP.act(kind, amount);
+    observe();
+    return r;
+  }
+  function quick(kind) {
+    var r = OP.quick(kind);
+    observe();
+    return r;
+  }
+
+  /* ---------- 音效（合成，无外链；受偏好与减动效约束） ---------- */
+  var AC = null;
+  function ac() {
+    if (AC) return AC;
+    try { var C = W.AudioContext || W.webkitAudioContext; if (C) AC = new C(); } catch (e) { AC = null; }
+    return AC;
+  }
+  function tone(f0, f1, dur, type, vol, at) {
+    var c = ac(); if (!c) return;
+    var t = c.currentTime + (at || 0);
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  function noise(dur, vol, cut, at) {
+    var c = ac(); if (!c) return;
+    var t = c.currentTime + (at || 0);
+    var len = Math.max(1, Math.floor(c.sampleRate * dur));
+    var buf = c.createBuffer(1, len, c.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = c.createBufferSource(); src.buffer = buf;
+    var f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = cut || 1800; f.Q.value = 0.9;
+    var g = c.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(c.destination);
+    src.start(t); src.stop(t + dur + 0.02);
+  }
+  function sfx(name, vol) {
+    var v = vol === undefined ? 1 : vol;
+    if (!v) return;
+    if (name === "shuffle") { noise(0.16, 0.05 * v, 2400); noise(0.12, 0.04 * v, 1300, 0.08); }
+    else if (name === "deal") { for (var i = 0; i < 4; i++) noise(0.045, 0.05 * v, 2800, i * 0.06); }
+    else if (name === "flip") { noise(0.05, 0.06 * v, 3200); }
+    else if (name === "chip") { tone(1280, 900, 0.05, "square", 0.035 * v); tone(1500, 1100, 0.05, "square", 0.03 * v, 0.05); }
+    else if (name === "fold") { noise(0.08, 0.035 * v, 900); }
+    else if (name === "allin") { tone(420, 760, 0.16, "sawtooth", 0.035 * v); tone(760, 980, 0.12, "triangle", 0.03 * v, 0.12); }
+    else if (name === "win") { tone(523, 523, 0.12, "triangle", 0.05 * v); tone(659, 659, 0.12, "triangle", 0.05 * v, 0.1); tone(784, 784, 0.2, "triangle", 0.055 * v, 0.2); }
+    else if (name === "lose") { tone(330, 220, 0.3, "sine", 0.05 * v); }
+    else if (name === "show") { tone(660, 660, 0.08, "triangle", 0.05 * v); tone(880, 880, 0.1, "triangle", 0.05 * v, 0.08); }
+  }
+  function playSfx(name) {
+    var G = G_(); var p = prefs(G);
+    if (!p.sound || !p.vol) return;
+    sfx(name, p.vol);
+  }
+
+  /* ---------- 观察：声音与每局结算（记忆 / 牌技 / 交情） ---------- */
+  var WATCH = null;
+  function observe() {
+    var G = G_(), H = G && G.poker;
+    if (!G || !H || !H.on) { WATCH = null; return; }
+    if (!WATCH || WATCH.handNo !== H.handNo) {
+      WATCH = { handNo: H.handNo, board: 0, log: 0, status: "pre" };
+      playSfx("shuffle"); playSfx("deal");
+    }
+    if (H.board.length > WATCH.board) playSfx("flip");
+    if (H.hlog.length > WATCH.log) {
+      for (var i = WATCH.log; i < H.hlog.length && i < WATCH.log + 6; i++) {
+        var t = (H.hlog[i] && H.hlog[i].t) || "";
+        if (/全押/.test(t)) playSfx("allin");
+        else if (/下注|小盲|大盲/.test(t)) playSfx("chip");
+        else if (/跟注|加注/.test(t)) playSfx("chip");
+        else if (/弃牌/.test(t)) playSfx("fold");
+        else if (/过牌/.test(t)) playSfx("flip");
+      }
+    }
+    if (WATCH.status !== "over" && H.status === "over") {
+      var net = H.result && H.result.me ? fin(H.result.me.net, 0) : 0;
+      playSfx(H.result && H.result.type === "showdown" ? "show" : (net > 0 ? "win" : "lose"));
+      settleHand(G, H);
+    }
+    WATCH.board = H.board.length; WATCH.log = H.hlog.length; WATCH.status = H.status;
+  }
+  function settleHand(G, H) {
+    if (!H.pkp) H.pkp = { v: 1, type: "normal", venue: H.venue, invited: [], bank: [], seen: {}, from: "" };
+    if (!H.pkp.seen) H.pkp.seen = {};
+    if (H.pkp.seen[H.handNo]) return;
+    H.pkp.seen[H.handNo] = 1;
+    var meNet = H.result && H.result.me ? fin(H.result.me.net, 0) : 0;
+    var pot = H.result && H.result.potTotal ? fin(H.result.potTotal, 0) : 0;
+    var myRaises = 0;
+    (H.hlog || []).forEach(function (x) {
+      var t = (x && x.t) || "";
+      if (/^你加注/.test(t) || /^你全押/.test(t)) myRaises++;
+    });
+    var notable = pot >= H.buyIn * 1.5 || Math.abs(meNet) >= H.buyIn * 0.9;
+    H.seats.forEach(function (s, i) {
+      if (s.isMe) return;
+      var n = findNpc(s.id);
+      if (!n || n.alive === false) return;
+      var skill = skillOf(G, n);
+      var won = meNet < 0;   /* 他从你这里赢没赢 */
+      skillTick(G, n, won);
+      if (!s.fam) return;
+      if (notable) {
+        remember(n, "牌桌上（" + H.venue + "）第" + H.handNo + "局，底池 " + fmt(pot) + "；你"
+          + (meNet > 0 ? "净赢 " + fmt(meNet) : meNet < 0 ? "净输 " + fmt(-meNet) : "不输不赢") + "。",
+          meNet < -H.buyIn ? "warn" : "");
+      }
+      /* 交情看你怎么打和你是什么人：一味加注，火爆的服你，谨慎的嫌你乱来 */
+      var r = getRel(n.id);
+      if (r) {
+        var d = 0;
+        if (myRaises >= 2) d += s.style === "激进" ? 1 : s.style === "保守" ? -1 : 0;
+        if (meNet <= -H.buyIn * 0.8 && s.style === "情绪") d -= 1;
+        if (d) r.like = clamp(fin(r.like, 0) + d, -100, 100);
+      }
+    });
+  }
+
+  /* ---------- 邀约：熟人按月递来，周均谕也在册 ---------- */
+  function ensureInvites(G) {
+    var stamp = ayG(G) * 12 + fin(G.month, 1);
+    var PI = G.pokerInv;
+    if (!PI || PI.stamp !== stamp) {
+      PI = G.pokerInv = { stamp: stamp, list: [] };
+      var cands = [];
+      (G.world && G.world.npcs ? G.world.npcs : []).forEach(function (n) {
+        if (!n || n.alive === false || n.status === "dead") return;
+        var isVillain = String(n.name) === (W.VILLAIN_NAME || "周均谕");
+        if (!n.close && !isVillain) return;
+        var p = pocketOf(G, n);
+        if (p < 3000) return;
+        var rel = getRel(n.id) || {};
+        var chance = 26 + fin(rel.known, 0) / 4 + fin(n.persona && n.persona.social, 0.5) * 18;
+        if (hash32(String(G.seed) + "|inv|" + stamp + "|" + n.id) % 100 >= chance) return;
+        cands.push(n);
+      });
+      cands = cands.slice(0, 2);
+      cands.forEach(function (n) {
+        var bi = fin(n.level, 1) >= 6 ? 5000 : fin(n.level, 1) >= 3 ? 2000 : 1000;
+        var why = ["三缺一，想找个熟人凑手。", "最近心里闷，约你打两圈散散。", "有点事，牌桌上说比办公室里说方便。"][hash32(n.id + "|why|" + stamp) % 3];
+        PI.list.push({ from: n.id, bi: bi, why: why });
+      });
+    }
+    PI.list = PI.list.filter(function (x) { var n = findNpc(x.from); return n && n.alive !== false; });
+    return PI;
+  }
+  function acceptInvite(i) {
+    var G = G_(); if (!G) return;
+    var PI = ensureInvites(G), it = PI.list[i];
+    if (!it) return;
+    var from = findNpc(it.from); if (!from) return;
+    var comp = null;
+    (G.world.npcs || []).forEach(function (n) {
+      if (comp || !n || n === from || n.alive === false || !n.close) return;
+      if (pocketOf(G, n) >= it.bi) comp = n;
+    });
+    var invited = [from.id].concat(comp ? [comp.id] : []);
+    var r = openGame(invited.length + 1, it.bi, { type: "private", invited: invited, from: from.id, venue: "老饭店三楼的包间" });
+    if (!r.ok) { pushLog("应约未成：" + (r.err || "手头现金不够"), "warn"); }
+    saveRender();
+  }
+  function declineInvite(i) {
+    var G = G_(); if (!G) return;
+    var PI = ensureInvites(G), it = PI.list[i];
+    if (!it) return;
+    PI.list.splice(i, 1);
+    saveRender();
+  }
+  function inviteNpc(id) {
+    var G = G_(); if (!G) return;
+    var n = findNpc(id); if (!n) return;
+    if (pocketOf(G, n) < 2000) { pushLog(n.name + "手头紧，这场局他应不下来。", "warn"); saveRender(); return; }
+    var r = openGame(2, 1000, { type: "private", invited: [id], from: id, venue: "老饭店三楼的包间" });
+    if (!r.ok) pushLog("邀局未成：" + (r.err || ""), "warn");
+    saveRender();
+  }
+
+  /* ---------- 大厅 ---------- */
+  function head(title, sub, right) {
+    return '<div class="screen-top"><div><div class="st-t">' + E(title) + "</div>"
+      + (sub ? '<div class="st-s">' + E(sub) + "</div>" : "") + '</div><span class="spacer"></span>' + (right || "") + "</div>";
+  }
+  function cashOf(G) {
+    try { if (HX.wealth && HX.wealth.ensure) return fin(HX.wealth.ensure(G).cash, 0); } catch (e) { }
+    return 0;
+  }
+  function realLog(G) {
+    return (G.pokerLog || []).filter(function (x) { return x && x.type !== "open"; });
+  }
+  function statRows(G) {
+    var L = realLog(G);
+    var n = L.length, net = 0, wins = 0, pot = 0;
+    L.forEach(function (x) {
+      var v = fin(x.net, 0); net += v; pot += fin(x.pot, 0);
+      if (v > 0) wins++;
+    });
+    return { n: n, net: net, wins: wins, pot: pot };
+  }
+  function chartHtml(G) {
+    var L = realLog(G).slice(-18);
+    if (!L.length) return '<div class="pkp-empty">还没有牌局记录。上桌打两手，这里就会有走势。</div>';
+    var W2 = 320, H2 = 96, bw = 14, gap = 3, x0 = 10;
+    var mx = 1;
+    L.forEach(function (x) { mx = Math.max(mx, Math.abs(fin(x.net, 0))); });
+    var bars = "";
+    L.forEach(function (x, i) {
+      var v = fin(x.net, 0);
+      var h = Math.max(2, Math.round(Math.abs(v) / mx * (H2 / 2 - 8)));
+      var cx = x0 + i * (bw + gap);
+      var y = v >= 0 ? H2 / 2 - h : H2 / 2;
+      bars += '<rect x="' + cx + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="2" fill="' + (v >= 0 ? "#7C9B6A" : "#B05A4A") + '" opacity="' + (0.55 + 0.45 * Math.min(1, Math.abs(v) / mx)) + '"><title>第' + E(String(x.n || i + 1)) + "局 " + (v >= 0 ? "+" : "") + fmt(v) + "</title></rect>";
+    });
+    return '<svg viewBox="0 0 320 96" class="pkp-chart" role="img" aria-label="最近牌局输赢">'
+      + '<line x1="0" y1="48" x2="320" y2="48" stroke="#D8CBB2" stroke-width="1" stroke-dasharray="3 3"/>'
+      + bars + "</svg>";
+  }
+  function lobbyHtml(G) {
+    var st = statRows(G), cash = cashOf(G);
+    var PI = ensureInvites(G);
+    var rank = fin(G.rank, 0);
+    var invites = PI.list.map(function (it, i) {
+      var n = findNpc(it.from); if (!n) return "";
+      return '<div class="pkp-row"><div><b>' + E(n.name) + "</b> <span>" + E(tagOfNpc(n)) + "</span>"
+        + '<div class="pkp-why">' + E(it.why) + " · 买入 " + fmt(it.bi) + "</div></div>"
+        + '<div class="pkp-ops"><button class="pk-a seal" onclick="HX.pokerPlus.acceptInvite(' + i + ')">应约</button>'
+        + '<button class="pk-a" onclick="HX.pokerPlus.declineInvite(' + i + ')">回绝</button></div></div>';
+    }).join("");
+    var cands = [];
+    (G.world && G.world.npcs ? G.world.npcs : []).forEach(function (n) {
+      if (!n || n.alive === false || n.status === "dead") return;
+      var isVillain = String(n.name) === (W.VILLAIN_NAME || "周均谕");
+      var rel = getRel(n.id) || {};
+      if (!n.close && !isVillain && fin(rel.known, 0) < 20) return;
+      cands.push({ n: n, p: pocketOf(G, n) });
+    });
+    cands.sort(function (a, b) { return b.p - a.p; });
+    var candRows = cands.slice(0, 6).map(function (c) {
+      var ok = c.p >= 2000;
+      return '<div class="pkp-row"><div><b>' + E(c.n.name) + "</b> <span>" + E(tagOfNpc(c.n)) + "</span>"
+        + '<div class="pkp-why">手头 ' + fmt(c.p) + " · 牌风 " + E(styleFor(G, c.n))
+        + (skillOf(G, c.n).v >= 2 ? "（老手）" : "") + "</div></div>"
+        + '<div class="pkp-ops"><button class="pk-a"' + (ok ? "" : ' disabled title="他手头不够一手买入"')
+        + ' onclick="HX.pokerPlus.inviteNpc(\'' + E(c.n.id) + '\')">邀他上桌</button></div></div>';
+    }).join("");
+    if (!candRows) candRows = '<div class="pkp-empty">身边还没有能坐下来打牌的人。</div>';
+    var hist = realLog(G).slice(-8).reverse().map(function (x) {
+      return '<div class="pkp-row"><div><b>' + E(x.venue || "牌桌") + "</b> <span>" + E(x.y + "年" + x.m + "月 · 第" + x.n + "局 · " + (x.type === "showdown" ? "摊牌" : x.type === "rebuy" ? "补码" : "弃牌收池")) + "</span>"
+        + '<div class="pkp-why">底池 ' + fmt(x.pot) + " · 风险 " + E(x.risk || "低") + "</div></div>"
+        + '<span class="' + (fin(x.net, 0) > 0 ? "pos" : fin(x.net, 0) < 0 ? "neg" : "") + '">' + (fin(x.net, 0) > 0 ? "+" : "") + fmt(fin(x.net, 0)) + "</span></div>";
+    }).join("");
+    return '<div class="screen"><div class="screen-in">'
+      + head("牌厅", "手头现金 " + fmt(cash) + " · 打过 " + st.n + " 局 · 净" + (st.net >= 0 ? "赢 " : "输 ") + fmt(Math.abs(st.net)), '<button class="icon-btn" onclick="HX.pokerPlus.back()">返回</button>')
+      + '<div class="screen-body pk-body">'
+      + '<div class="pkp-grid">'
+      + '<div class="pkp-card"><div class="pkp-h">快速加入</div>'
+      + '<div class="pkp-empty">' + (rank >= 3 ? "按你的场面，给你留了包间里的一桌。" : "街坊的棋牌室，凑一桌就开。") + "</div>"
+      + '<div class="pkp-btns"><button class="pk-a seal" onclick="HX.pokerPlus.open(4,1000,{type:\'normal\'})">坐四人桌 · 买入 1,000</button></div></div>'
+      + '<div class="pkp-card"><div class="pkp-h">选桌</div><div class="pkp-empty">买入定盲注：100 个盲注为一手买入；买入从现金户扣，离桌余码退回。</div>'
+      + '<div class="pkp-btns">'
+      + '<button class="pk-a" onclick="HX.pokerPlus.open(3,500,{type:\'normal\'})">普通 · 三人 · 500</button>'
+      + '<button class="pk-a" onclick="HX.pokerPlus.open(4,1000,{type:\'normal\'})">普通 · 四人 · 1,000</button>'
+      + '<button class="pk-a" onclick="HX.pokerPlus.open(6,2000,{type:\'normal\'})">标准 · 六人 · 2,000</button>'
+      + '<button class="pk-a" onclick="HX.pokerPlus.open(6,5000,{type:\'high\'})">高级 · 六人 · 5,000</button>'
+      + "</div></div>"
+      + '<div class="pkp-card"><div class="pkp-h">私人牌局 <span>' + (invites ? "有人递了话" : "") + "</span></div>"
+      + (invites || '<div class="pkp-empty">这个月没人递话。熟人有空、手头也宽的时候，会来约你。</div>')
+      + '<div class="pkp-sub">或自己去约</div>' + candRows + "</div>"
+      + '<div class="pkp-card"><div class="pkp-h">战绩与历史 <span>' + st.n + " 局 · 胜 " + st.wins + "</span></div>"
+      + '<div class="pkp-stats"><div class="pkp-stat"><i>局数</i><b>' + st.n + "</b></div>"
+      + '<div class="pkp-stat"><i>净输赢</i><b class="' + (st.net >= 0 ? "pos" : "neg") + '">' + (st.net > 0 ? "+" : "") + fmt(st.net) + "</b></div>"
+      + '<div class="pkp-stat"><i>赢的局</i><b>' + st.wins + "</b></div>"
+      + '<div class="pkp-stat"><i>底池合计</i><b>' + fmt(st.pot) + "</b></div></div>"
+      + chartHtml(G)
+      + (hist || '<div class="pkp-empty">台账还空着。</div>') + "</div>"
+      + '<div class="pkp-card"><div class="pkp-h">牌桌规矩</div><div class="pkp-empty">'
+      + "无限注：最少加注额为大盲注，此后不得小于上一次的加注差额；码不够可以全押，不足额也建边池。"
+      + "<br>同桌的人各有各的钱：他们上桌的钱从自己的手头闲钱里出，输光了不会凭空换码；每局结束写进牌局台账与风闻，同桌熟人也会记住这一桌。"
+      + "</div></div></div></div></div>";
+  }
+
+  /* ---------- 牌桌工具条（类型 / 音效 / 动效） ---------- */
+  function toolsHtml(H) {
+    var G = G_(), p = prefs(G);
+    var type = (H.pkp && H.pkp.type) || "normal";
+    var tn = type === "private" ? "私局" : type === "high" ? "高级桌" : "普通桌";
+    return '<div class="pkp-tools">'
+      + '<span class="pkp-tag">' + E(tn) + "</span>"
+      + '<button class="pk-q" onclick="HX.pokerPlus.togglePref(\'sound\')">音效：' + (p.sound ? "开" : "关") + "</button>"
+      + '<button class="pk-q" onclick="HX.pokerPlus.togglePref(\'vol\')">音量：' + Math.round(p.vol * 100) + "%</button>"
+      + '<button class="pk-q" onclick="HX.pokerPlus.togglePref(\'anim\')">动效：' + (p.anim ? "开" : "关") + "</button>"
+      + "</div>";
+  }
+
+  /* ---------- screenHtml 包装 ---------- */
+  function screenHtml() {
+    var G = G_();
+    if (!G) return OP.screenHtml();
+    var H = G.poker;
+    if (!H || !H.on) { ensureWatch(); return lobbyHtml(G); }
+    var base = OP.screenHtml();
+    var p = prefs(G);
+    base = base.replace('<div class="screen-body pk-body">', '<div class="screen-body pk-body">' + toolsHtml(H));
+    if (!p.anim) base = base.replace('class="pk-stage', 'class="pk-stage pk-noanim');
+    ensureWatch();
+    return base;
+  }
+  function ensureWatch() {
+    if (WATCH_TIMER) return;
+    WATCH_TIMER = setInterval(function () {
+      try { observe(); } catch (e) { }
+    }, 320);
+  }
+  var WATCH_TIMER = null;
+  function back() { closeGame(); }
+
+  /* ---------- 样式 ---------- */
+  var CSS_ID = "pkp-style-v1";
+  function ensureStyle() {
+    var doc = W.document;
+    if (!doc || !doc.head || doc.getElementById(CSS_ID)) return;
+    var st = doc.createElement("style");
+    st.id = CSS_ID;
+    st.textContent = [
+      ".pkp-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 8px}",
+      ".pkp-tag{font-size:11px;padding:2px 9px;border-radius:999px;background:rgba(201,116,58,.12);border:1px solid rgba(201,116,58,.35);color:#8C4A1E}",
+      ".pkp-grid{display:grid;grid-template-columns:1fr;gap:10px}",
+      "@media(min-width:760px){.pkp-grid{grid-template-columns:1fr 1fr}.pkp-card.wide{grid-column:1/-1}}",
+      ".pkp-card{border:1px solid var(--line);border-radius:var(--r);background:var(--paper-2);padding:12px}",
+      ".pkp-h{font-size:13px;font-weight:600;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline}",
+      ".pkp-h span{font-size:11px;color:var(--ink-3);font-weight:400}",
+      ".pkp-sub{font-size:11.5px;color:var(--ink-3);margin:10px 0 4px;padding-top:8px;border-top:1px dashed var(--line)}",
+      ".pkp-empty{font-size:12px;color:var(--ink-3);line-height:1.6;margin-top:6px}",
+      ".pkp-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}",
+      ".pkp-row{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:12.5px;color:var(--ink-2)}",
+      ".pkp-row:last-child{border-bottom:0}",
+      ".pkp-row b{color:var(--ink);font-weight:600}",
+      ".pkp-row span{font-size:11px;color:var(--ink-3)}",
+      ".pkp-why{font-size:11px;color:var(--ink-3);margin-top:1px;line-height:1.5}",
+      ".pkp-ops{display:flex;gap:6px;flex:none}",
+      ".pkp-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}",
+      ".pkp-stat{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 8px}",
+      ".pkp-stat i{display:block;font-style:normal;font-size:10.5px;color:var(--ink-3)}",
+      ".pkp-stat b{display:block;font-size:14px;font-variant-numeric:tabular-nums;margin-top:1px}",
+      ".pkp-chart{width:100%;height:auto;margin-top:8px;background:var(--paper);border:1px solid var(--line);border-radius:8px}",
+      ".pkp-row .pos{color:var(--pine);font-weight:600;font-variant-numeric:tabular-nums}",
+      ".pkp-row .neg{color:var(--seal);font-weight:600;font-variant-numeric:tabular-nums}",
+      ".pk-noanim .pk-card.anim{animation:none!important}",
+      ".pk-noanim .pk-seat{transition:none!important}",
+      "@media(max-width:420px){.pkp-stats{grid-template-columns:repeat(2,1fr)}.pkp-row{align-items:flex-start}.pkp-ops{flex-direction:column}}"
+    ].join("\n");
+    doc.head.appendChild(st);
+  }
+  try { ensureStyle(); } catch (e0) { }
+
+  /* ---------- 挂载（包在既有 HX.poker 外面，内核一行不动） ---------- */
+  var API = {};
+  Object.keys(OP).forEach(function (k) { API[k] = OP[k]; });
+  API.open = openGame;
+  API.close = closeGame;
+  API.act = act;
+  API.quick = quick;
+  API.screenHtml = function () { ensureStyle(); return screenHtml(); };
+  API.navHint = function () {
+    var G = G_(), H = G && G.poker;
+    if (!H || !H.on) return "大厅 · 选桌 · 私人牌局 · 战绩";
+    return OP.navHint ? OP.navHint(G) : "上桌 · 看牌 · 自己下注";
+  };
+  HX.poker = API;
+
+  HX.pokerPlus = {
+    V: "1.0",
+    open: openGame,
+    back: back,
+    togglePref: togglePref,
+    acceptInvite: acceptInvite,
+    declineInvite: declineInvite,
+    inviteNpc: inviteNpc,
+    prefs: prefs,
+    pocketOf: pocketOf,
+    skillOf: skillOf,
+    ensureInvites: ensureInvites,
+    _observe: observe,
+    _settle: settleHand,
+    _lobby: lobbyHtml
+  };
+})();
+</script>
+<script data-build="world/items.js">
+/* ============================================================
+   HX.items —— 物件：买、存、估、赠、用、藏
+   ------------------------------------------------------------
+   · 六类货：酒水、茶烟礼、奢侈品、食品、日用、收藏。牌子全是
+     虚构的，但每家都有年份与来路；价格不是拍脑袋，按品类各有
+     一套走法：酒看年头、表看成色、电子逐年折、食品过期就是过期、
+     收藏看行情和稀缺。
+   · 商城按店分：酒行只卖酒，茶庄卖茶烟，名品廊卖奢，供销社卖
+     日用食品，古玩街卖收藏文房。同一样货，省与省之间有价差；
+     货架库存按月份走，卖完就得等下月。
+   · 背包里一件是一件（iid 唯一），买价/买入年月/成色/用了几回
+     都记在身上；估值与成交价分开，寄卖是按行情打折收。
+   · 送礼不换好感：收不收，看交情、看他的性子、看这份礼值多少、
+     看他家里缺不缺；当场收了会记一笔，被挡回来也记。
+   · NPC 家里也有东西：按收入、身份、性子分三层（要紧的/常用的/
+     背景的），每月有一两桩人情往来写进账。周均谕这类人不缺东西，
+     一般的礼进不了他的眼。
+   · 一切走账都过 HX.wealth.post 带 key，买/卖各一笔；不复制物件、
+     不无限造货、重复点击同一个键只记一次。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var V = 1;
+
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function money(v) { v = Math.round(fin(v, 0)); return "¥" + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function ymOf(G) { return fin(G && G.year, 1) * 12 + fin(G && G.month, 1); }
+  function hash32(s) {
+    s = String(s == null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function pickBy(seed, arr) { return arr[hash32(seed) % arr.length]; }
+  function gm() { try { return root.G || null; } catch (e) { return null; } }
+  /* 房产车辆只读：取 G.estate 里现成的宅子与车，不回写它的字段 */
+  function estateOf(G) {
+    try {
+      var E = G && G.estate;
+      if (!E || !Array.isArray(E.houses)) return null;
+      return { houses: E.houses, cars: Array.isArray(E.cars) ? E.cars : [] };
+    } catch (e) { return null; }
+  }
+  function capOf(h) { return clamp(Math.round(fin(h && h.area, 60) / 45), 1, 8); }
+  function houseName(G, h) {
+    var d = "";
+    try { var D = HX.estate && HX.estate.DISTRICTS; if (D && D[h.district]) d = D[h.district].n; } catch (e) { }
+    return (d ? d + " " : "") + Math.round(fin(h.area, 0)) + " 平米" + (h.live ? "（现住）" : "");
+  }
+
+  /* ---------------- 品类 ---------------- */
+  var CATS = [
+    { k: "wine", n: "酒水", t: "越放越值钱，也越怕跑气" },
+    { k: "tea", n: "茶烟礼", t: "茶看年份，烟只看路子" },
+    { k: "lux", n: "奢侈品", t: "表看成色，首饰看行情" },
+    { k: "food", n: "食品", t: "有保质期，过了就不值钱" },
+    { k: "daily", n: "日用", t: "衣物电子，用一次折一分" },
+    { k: "collect", n: "收藏", t: "行情有起落，稀缺才是底" }
+  ];
+  var CATN = {}; CATS.forEach(function (c) { CATN[c.k] = c; });
+
+  /* ---------------- 牌子 ---------------- */
+  var BRANDS = {
+    hz: { n: "华章", since: 1958, cat: "wine", t: "老八大名酒之一，窖池从未断过火" },
+    yp: { n: "御品", since: 1926, cat: "tea", t: "旧时贡茶起家，礼盒做得最体面" },
+    yt: { n: "云台", since: 1984, cat: "tea", t: "滇南古树茶山自营，饼茶压得紧" },
+    yf: { n: "云峰", since: 1972, cat: "tea", t: "卷烟厂的老牌子，特供烟不好买" },
+    js: { n: "金穗", since: 1956, cat: "food", t: "南货老号，火腿与山珍出名" },
+    yl: { n: "云岚", since: 1993, cat: "daily", t: "苏南织造，真丝与羊绒是看家货" },
+    xl: { n: "星澜", since: 1991, cat: "daily", t: "电子厂起家，随身听与收录机卖遍县城" },
+    sx: { n: "时序", since: 1949, cat: "lux", t: "钟表行老字号，修表匠出身" },
+    yc: { n: "曜辰", since: 1998, cat: "lux", t: "珠宝新贵，玉料从缅北进来" },
+    jh: { n: "璟华", since: 1912, cat: "collect", t: "瓷庄，仿古一路做得像" },
+    qy: { n: "青岳", since: 1936, cat: "collect", t: "文房四宝老铺，湖笔端砚" }
+  };
+
+  /* ---------------- 货 ---------------- */
+  /* p 是厂牌参考价；rar 1..5 越多越难遇；use 用途；keep 食品月数；img 有实拍图 */
+  var GOODS = [
+    { sku: "hz-j10", b: "hz", n: "华章 · 窖藏十年", p: 1280, u: "瓶", rar: 3, use: "drink", img: 1 },
+    { sku: "hz-qc", b: "hz", n: "华章 · 青瓷小坛", p: 268, u: "坛", rar: 2, use: "drink", img: 1 },
+    { sku: "hz-gy", b: "hz", n: "华章 · 国宴礼盒（双瓶）", p: 2880, u: "盒", rar: 4, use: "drink", img: 1 },
+    { sku: "yp-lj", b: "yp", n: "御品 · 明前龙井", p: 1680, u: "罐", rar: 3, use: "drink", img: 1 },
+    { sku: "yp-dhp", b: "yp", n: "御品 · 大红袍礼盒", p: 960, u: "盒", rar: 2, use: "drink", img: 0 },
+    { sku: "yp-yan", b: "yp", n: "御品 · 烟茶双礼", p: 560, u: "盒", rar: 2, use: "gift", img: 0 },
+    { sku: "yt-pu", b: "yt", n: "云台 · 古树普洱饼", p: 2200, u: "饼", rar: 4, use: "drink", age: 1, img: 1 },
+    { sku: "yt-by", b: "yt", n: "云台 · 白毫银针", p: 880, u: "罐", rar: 2, use: "drink", img: 0 },
+    { sku: "yf-tg", b: "yf", n: "云峰 · 特供烟（两条）", p: 880, u: "条", rar: 3, use: "gift", img: 0 },
+    { sku: "sx-rili", b: "sx", n: "时序 · 机械日历表", p: 12800, u: "只", rar: 3, use: "wear", img: 1 },
+    { sku: "sx-sanwen", b: "sx", n: "时序 · 金壳三问表", p: 88000, u: "只", rar: 5, use: "wear", img: 1 },
+    { sku: "yc-yuzhuo", b: "yc", n: "曜辰 · 和田玉镯", p: 26000, u: "只", rar: 4, use: "wear", img: 1 },
+    { sku: "yc-er", b: "yc", n: "曜辰 · 碎钻耳坠", p: 18600, u: "对", rar: 4, use: "wear", img: 0 },
+    { sku: "js-huotui", b: "js", n: "金穗 · 金华火腿（整只）", p: 688, u: "只", rar: 2, use: "eat", keep: 18, img: 1 },
+    { sku: "js-shanzhen", b: "js", n: "金穗 · 山珍八味礼盒", p: 428, u: "盒", rar: 1, use: "eat", keep: 10, img: 0 },
+    { sku: "js-yuebing", b: "js", n: "金穗 · 苏式月饼匣", p: 198, u: "匣", rar: 1, use: "eat", keep: 2, img: 0 },
+    { sku: "yl-sichou", b: "yl", n: "云岚 · 真丝围巾", p: 780, u: "条", rar: 2, use: "wear", img: 0 },
+    { sku: "yl-yangrong", b: "yl", n: "云岚 · 羊绒大衣", p: 3600, u: "件", rar: 3, use: "wear", img: 1 },
+    { sku: "yl-mian", b: "yl", n: "云岚 · 纯棉四件套", p: 560, u: "套", rar: 1, use: "use", img: 0 },
+    { sku: "xl-suishen", b: "xl", n: "星澜 · 随身听", p: 680, u: "台", rar: 1, use: "use", img: 0 },
+    { sku: "xl-luyin", b: "xl", n: "星澜 · 双卡收录机", p: 1980, u: "台", rar: 2, use: "use", img: 0 },
+    { sku: "xl-dianshi", b: "xl", n: "星澜 · 十八吋彩电", p: 3200, u: "台", rar: 2, use: "use", img: 0 },
+    { sku: "jh-qinghua", b: "jh", n: "璟华 · 青花缠枝瓶", p: 36000, u: "只", rar: 4, use: "display", img: 1 },
+    { sku: "jh-baizi", b: "jh", n: "璟华 · 粉彩百子罐", p: 68000, u: "只", rar: 5, use: "display", img: 1 },
+    { sku: "qy-duanyan", b: "qy", n: "青岳 · 老坑端砚", p: 9800, u: "方", rar: 3, use: "display", img: 1 },
+    { sku: "qy-bimo", b: "qy", n: "青岳 · 文房四宝匣", p: 4200, u: "匣", rar: 2, use: "display", img: 0 },
+    { sku: "qy-gangbi", b: "qy", n: "青岳 · 金尖钢笔", p: 1600, u: "支", rar: 2, use: "use", img: 0 }
+  ];
+  var SKU = {};
+  GOODS.forEach(function (g) {
+    g.cat = BRANDS[g.b].cat;
+    if (!g.use) g.use = "gift";
+    SKU[g.sku] = g;
+  });
+
+  /* ---------------- 店 ---------------- */
+  var STORES = [
+    { id: "wine", n: "老字号酒行", cats: ["wine"], mult: 1.0, t: "柜台上摆的都是十年以上的坛子" },
+    { id: "tea", n: "御品茶庄", cats: ["tea"], mult: 0.98, t: "掌柜先请你喝一盏再谈价" },
+    { id: "lux", n: "名品廊", cats: ["lux"], mult: 1.06, t: "玻璃柜台，灯光打得亮" },
+    { id: "mart", n: "供销百货", cats: ["daily", "food"], mult: 0.92, t: "粮油布匹，什么都有" },
+    { id: "antique", n: "古玩街", cats: ["collect"], mult: 1.0, t: "真真假假，看眼力也看交情" }
+  ];
+
+  /* ---------------- 账 ---------------- */
+  function ensure(G) {
+    G = G || gm();
+    if (!G) return null;
+    var S = G.items;
+    if (!S || typeof S !== "object" || Array.isArray(S)) S = G.items = {};
+    if (typeof S.v !== "number") S.v = V;
+    if (typeof S.seq !== "number") S.seq = 0;
+    if (!Array.isArray(S.bag)) S.bag = [];
+    if (!Array.isArray(S.log)) S.log = [];
+    if (!S.stock || typeof S.stock !== "object") S.stock = {};
+    if (!S.idx || typeof S.idx !== "object") S.idx = {};
+    if (!S.npc || typeof S.npc !== "object") S.npc = {};
+    if (!Array.isArray(S.transfers)) S.transfers = [];
+    if (typeof S.visIid !== "string") S.visIid = "";
+    if (typeof S.stamp !== "number") S.stamp = 0;
+    /* 房车出手后，陈设与车内标记收回住处，别指着不存在的宅子/车 */
+    (function () {
+      var E = G.estate, hs = {}, cs = {};
+      try { if (E && Array.isArray(E.houses)) E.houses.forEach(function (h) { hs[h.id] = 1; }); } catch (eH) { }
+      try { if (E && Array.isArray(E.cars)) E.cars.forEach(function (c) { cs[c.id] = 1; }); } catch (eC) { }
+      for (var i = 0; i < S.bag.length; i++) {
+        var it = S.bag[i];
+        if (it.at && it.at !== "home" && !hs[it.at]) it.at = it.disp ? "home" : "";
+        if (it.car && !cs[it.car]) it.car = "";
+      }
+    })();
+    return S;
+  }
+  function logAdd(S, G, o) {
+    S.log.unshift({ y: fin(G.year, 1), m: fin(G.month, 1), t: o.t, sku: o.sku || "", qty: fin(o.qty, 1), amt: Math.round(fin(o.amt, 0)), who: o.who || "", note: o.note || "" });
+    if (S.log.length > 120) S.log.length = 120;
+  }
+
+  /* ---------------- 行情 ---------------- */
+  function regionOf(G) {
+    var k = "";
+    try { if (typeof root.playerRegionKey === "function") k = root.playerRegionKey(); } catch (e) { }
+    if (!k) k = (G && G.home) || "P06";
+    try { if (root.regionByKey) return root.regionByKey(k) || null; } catch (e) { }
+    return null;
+  }
+  function regionMult(G) {
+    var reg = regionOf(G), gdp = fin(reg && reg.gdp, 30000);
+    return clamp(0.88 + gdp / 38200 * 0.14, 0.9, 1.16);
+  }
+  function regionName(G) { var reg = regionOf(G); return (reg && reg.n) || "本地"; }
+  function idxOf(G, cat) {
+    var ym = ymOf(G);
+    return clamp(1 + ((hash32("ix|" + cat + "|" + ym) % 41) - 20) / 220, 0.9, 1.1);
+  }
+  function idxHist(G, cat) {
+    var S = ensure(G), ym = ymOf(G), out = [];
+    for (var i = 11; i >= 0; i--) {
+      var y2 = ym - i;
+      out.push({ ym: y2, p: clamp(1 + ((hash32("ix|" + cat + "|" + y2) % 41) - 20) / 220, 0.9, 1.1) });
+    }
+    S.idx[cat] = { ym: ym };
+    return out;
+  }
+
+  /* ---------------- 库存 ---------------- */
+  function stockLeft(G, storeId, g) {
+    var S = ensure(G), ym = ymOf(G);
+    var store = S.stock[storeId];
+    if (!store || typeof store !== "object") store = S.stock[storeId] = {};
+    var it = store[g.sku];
+    if (!it || it.ym !== ym) {
+      var base = 2 + (hash32("st|" + storeId + "|" + g.sku + "|" + ym) % 5);
+      base = Math.min(6, Math.max(1, base - (g.rar - 2)));
+      it = store[g.sku] = { ym: ym, left: base };
+    }
+    return Math.max(0, fin(it.left, 0));
+  }
+  function stockSub(G, storeId, g, n) {
+    var S = ensure(G), it = S.stock[storeId] && S.stock[storeId][g.sku];
+    if (!it) return;
+    it.left = Math.max(0, fin(it.left, 0) - n);
+  }
+  function priceOf(G, storeId, g) {
+    var store = null;
+    for (var i = 0; i < STORES.length; i++) if (STORES[i].id === storeId) store = STORES[i];
+    if (!store) return 0;
+    var base = g.p * store.mult * regionMult(G) * idxOf(G, g.cat);
+    if (stockLeft(G, storeId, g) <= 1) base *= 1.06;
+    return Math.max(1, Math.round(base));
+  }
+
+  /* ---------------- 买 ---------------- */
+  function payCash(G, amt, key, note) {
+    var W = null;
+    try { W = HX.wealth.ensure(G); } catch (e) { return { ok: false, err: "账户读不出来" }; }
+    var rest = amt;
+    if (W.demand + 0.005 >= amt) {
+      var r1 = HX.wealth.post(G, { t: "item", from: "demand", to: "ext", amt: amt, key: key + "|d", note: note });
+      if (r1.ok) return { ok: true, from: "demand" };
+    }
+    var d = Math.min(W.demand, amt);
+    rest = Math.round((amt - d) * 100) / 100;
+    if (W.cash + 0.005 < rest) return { ok: false, err: "活期加现金不够（要 " + money(amt) + "）" };
+    if (d > 0) {
+      var r2 = HX.wealth.post(G, { t: "item", from: "demand", to: "ext", amt: d, key: key + "|d", note: note });
+      if (!r2.ok) return { ok: false, err: "活期这笔没记上" };
+    }
+    if (rest > 0) {
+      var r3 = HX.wealth.post(G, { t: "item", from: "cash", to: "ext", amt: rest, key: key + "|c", note: note + "（现金补足）" });
+      if (!r3.ok) return { ok: false, err: "现金这笔没记上" };
+    }
+    return { ok: true, from: d > 0 ? "mix" : "cash" };
+  }
+  function buy(G, storeId, sku, qty) {
+    G = G || gm();
+    if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
+    var S = ensure(G), g = SKU[sku];
+    if (!g) return { ok: false, err: "没有这件货" };
+    var store = null;
+    for (var i = 0; i < STORES.length; i++) if (STORES[i].id === storeId) store = STORES[i];
+    if (!store) return { ok: false, err: "没有这家店" };
+    if (store.cats.indexOf(g.cat) < 0) return { ok: false, err: "这家店不卖这类货" };
+    qty = clamp(Math.round(fin(qty, 1)), 1, 9);
+    var left = stockLeft(G, storeId, g);
+    if (left < qty) return { ok: false, err: left <= 0 ? "这一批卖完了，等下月再来货" : ("柜上只剩 " + left + " " + g.u) };
+    var unit = priceOf(G, storeId, g);
+    var amt = unit * qty;
+    var seq = S.seq + 1;
+    var key = "itembuy|" + fin(G.seed, 0) + "|" + ymOf(G) + "|" + storeId + "|" + g.sku + "|" + seq;
+    var pr = payCash(G, amt, key, "买" + g.n + " ×" + qty);
+    if (!pr.ok) return pr;
+    S.seq = seq;
+    stockSub(G, storeId, g, qty);
+    var iid = "I" + seq + "-" + (hash32(g.sku + "|" + seq + "|" + fin(G.seed, 0)) % 1000);
+    S.bag.unshift({
+      iid: iid, sku: g.sku, qty: qty, buyP: unit, buyY: fin(G.year, 1), buyM: fin(G.month, 1),
+      uses: 0, cond: 100, disp: 0, worn: 0, src: store.n
+    });
+    logAdd(S, G, { t: "buy", sku: g.sku, qty: qty, amt: amt, note: "在" + store.n + "买的" });
+    try { if (typeof root.pushLog === "function") root.pushLog("在" + store.n + "买了" + g.n + " ×" + qty + "，花 " + money(amt) + "。", ""); } catch (e) { }
+    return { ok: true, iid: iid, unit: unit, amt: amt };
+  }
+
+  /* ---------------- 估值 ---------------- */
+  function ageMonths(G, it) { return Math.max(0, ymOf(G) - (fin(it.buyY, 1) * 12 + fin(it.buyM, 1))); }
+  function valOf(G, it) {
+    var g = SKU[it && it.sku];
+    if (!g) return 0;
+    var am = ageMonths(G, it), ay = am / 12;
+    var idx = idxOf(G, g.cat), m = 1;
+    if (g.cat === "wine") m = ay >= 3 ? 1 + Math.min(ay, 25) * 0.06 : 0.96;
+    else if (g.cat === "tea") m = g.age ? 1 + Math.min(ay, 12) * 0.03 : 0.95;
+    else if (g.cat === "lux") m = g.use === "wear" && /表/.test(g.n) ? (0.5 + 0.5 * clamp(fin(it.cond, 100), 0, 100) / 100) : 1 + Math.min(ay, 10) * 0.015;
+    else if (g.cat === "food") m = (am > fin(g.keep, 6) * 1.2) ? 0.02 : 0.85;
+    else if (g.cat === "daily") m = Math.max(0.12, (g.use === "wear" ? 0.85 : 0.72) - fin(it.uses, 0) * 0.08 - ay * 0.1);
+    else if (g.cat === "collect") m = 1 + Math.min(ay, 20) * 0.04 + (fin(g.rar, 3) - 3) * 0.03;
+    return Math.max(1, Math.round(it.buyP * m * idx * (fin(it.qty, 1))));
+  }
+  function unitVal(G, it) { return Math.max(1, Math.round(valOf(G, it) / Math.max(1, fin(it.qty, 1)))); }
+  function sellOffer(G, it) {
+    var g = SKU[it && it.sku]; if (!g) return { unit: 0 };
+    var unit = unitVal(G, it);
+    var rate = g.cat === "collect" ? (0.86 + (hash32("sg|" + it.iid + "|" + ymOf(G)) % 7) / 100) : 0.8;
+    return { unit: Math.max(1, Math.round(unit * rate)), rate: rate };
+  }
+  function findIt(G, iid) {
+    var S = ensure(G);
+    for (var i = 0; i < S.bag.length; i++) if (S.bag[i].iid === iid) return S.bag[i];
+    return null;
+  }
+
+  /* ---------------- 卖 ---------------- */
+  function sell(G, iid, qty) {
+    G = G || gm();
+    if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
+    var S = ensure(G), it = findIt(G, iid);
+    if (!it) return { ok: false, err: "包里没有这件东西" };
+    var g = SKU[it.sku];
+    qty = clamp(Math.round(fin(qty, 1)), 1, fin(it.qty, 1));
+    var of = sellOffer(G, it), amt = of.unit * qty;
+    var seq = S.seq + 1;
+    var key = "itemsell|" + fin(G.seed, 0) + "|" + ymOf(G) + "|" + iid + "|" + qty + "|" + seq;
+    var r = null;
+    try { r = HX.wealth.post(G, { t: "item", from: "ext", to: "cash", amt: amt, key: key, note: "寄卖" + g.n + " ×" + qty }); } catch (e) { return { ok: false, err: "账没记上" }; }
+    if (!r || !r.ok) return { ok: false, err: (r && r.dup) ? "这一笔已经记过账了" : "账没记上" };
+    S.seq = seq;
+    it.qty = fin(it.qty, 1) - qty;
+    if (it.qty <= 0) S.bag = S.bag.filter(function (x) { return x.iid !== iid; });
+    logAdd(S, G, { t: "sell", sku: it.sku, qty: qty, amt: amt, note: "寄卖得 " + money(amt) });
+    try { if (typeof root.pushLog === "function") root.pushLog("把" + g.n + " ×" + qty + "寄卖了，得 " + money(amt) + "。", "up"); } catch (e) { }
+    return { ok: true, amt: amt };
+  }
+
+  /* ---------------- 用 ---------------- */
+  function useItem(G, iid) {
+    G = G || gm();
+    var S = ensure(G), it = findIt(G, iid);
+    if (!it) return { ok: false, err: "包里没有这件东西" };
+    var g = SKU[it.sku];
+    if (g.use === "wear") { it.worn = it.worn ? 0 : 1; it.uses = fin(it.uses, 0) + (it.worn ? 1 : 0); return { ok: true, msg: it.worn ? "穿上了" : "收起来了" }; }
+    if (g.use === "display") {
+      if (it.disp) { it.disp = 0; it.at = ""; return { ok: true, msg: "收进柜子" }; }
+      var es0 = estateOf(G), lv = es0 && (es0.houses.filter(function (h) { return h.live; })[0] || es0.houses[0]);
+      if (lv) {
+        var used0 = S.bag.filter(function (x) { return x.disp && x.at === lv.id && x.iid !== it.iid; }).length;
+        if (used0 >= capOf(lv)) return { ok: false, err: "屋里陈列位满了（" + used0 + "/" + capOf(lv) + "），先收一件下来" };
+        it.disp = 1; it.at = lv.id;
+        return { ok: true, msg: "陈设在" + houseName(G, lv) };
+      }
+      it.disp = 1; it.at = "home";
+      return { ok: true, msg: "陈设在住处" };
+    }
+    if (g.use === "drink" || g.use === "eat") {
+      it.qty = fin(it.qty, 1) - 1;
+      it.uses = fin(it.uses, 0) + 1;
+      if (it.qty <= 0) S.bag = S.bag.filter(function (x) { return x.iid !== iid; });
+      var en = g.use === "eat" ? 5 : 3;
+      G.energy = clamp(fin(G.energy, 0) + en, 0, 100);
+      logAdd(S, G, { t: "use", sku: it.sku, qty: 1, amt: 0, note: "自己开了" + g.n });
+      try { if (typeof root.pushLog === "function") root.pushLog("开了" + g.n + "，" + (g.use === "eat" ? "家里添了个好菜" : "自斟自酌") + "。", ""); } catch (e) { }
+      return { ok: true, msg: "用了 1 " + g.u + "，精神好了些" };
+    }
+    it.uses = fin(it.uses, 0) + 1;
+    try { if (typeof root.pushLog === "function") root.pushLog("把" + g.n + "拿出来用了一回。", ""); } catch (e) { }
+    return { ok: true, msg: "用了一回" };
+  }
+
+  function carToggle(G, iid) {
+    G = G || gm();
+    var S = ensure(G), it = findIt(G, iid);
+    if (!it) return { ok: false, err: "包里没有这件东西" };
+    var es = estateOf(G);
+    if (!es || !es.cars.length) return { ok: false, err: "名下还没有车" };
+    it.car = it.car ? "" : (es.cars[0].id || "car1");
+    return { ok: true, msg: it.car ? "放进车里备着了" : "从车上拿了回来" };
+  }
+
+  /* ---------------- 赠礼 ---------------- */
+  function incomeBar(n) { return 800 + fin(n && n.level, 0) * 2200; }
+  function evalGift(G, n, it) {
+    var g = SKU[it.sku];
+    var rel = null; try { rel = root.getRel(n.id); } catch (e) { rel = { like: 0, trust: 30, known: 0, favor: 0 }; }
+    var p = null; try { p = HX.persona.of(G, n); } catch (e) { p = null; }
+    p = p || { warm: .5, pride: .5, thrift: .5, family: .5, guile: .5, principle: .5 };
+    var val = valOf(G, it);
+    var ratio = val / Math.max(1, incomeBar(n));
+    var sc = 34 + fin(rel.known, 0) * 0.45 + fin(rel.like, 0) * 0.4 + fin(rel.favor, 0) * 3;
+    var pref = 0;
+    if (g.cat === "food" || g.cat === "tea") pref += p.family * 10 + p.warm * 6;
+    if (g.cat === "lux" || g.cat === "collect") pref += p.pride * 10 + p.power * 4;
+    if (g.cat === "daily") pref += p.thrift * 9;
+    if (g.cat === "wine") pref += p.social * 7 + p.guile * 3;
+    sc += pref;
+    if (p.principle > .62 && ratio > 3) sc -= 26;
+    else if (p.principle > .55 && ratio > 6) sc -= 34;
+    if (ratio > 12) sc -= 18;
+    if (p.pride > .7 && val < incomeBar(n) * 0.12) sc -= 8;
+    sc += (hash32("gift|" + n.id + "|" + it.iid + "|" + ymOf(G)) % 13) - 6;
+    var accept = sc >= 50;
+    var why;
+    if (accept) {
+      why = val >= incomeBar(n) * 0.8 ? "太客气了，收下记着这份情" : (g.cat === "food" || g.cat === "tea" ? "家里正好用得着" : "收下了，说你有心");
+    } else {
+      if (p.principle > .6 && ratio > 3) why = "这份礼重了，他推了回去，说照规矩来";
+      else if (fin(rel.known, 0) < 12) why = "交情还浅，他没肯收";
+      else if (g.cat === "lux" && p.thrift > .62) why = "嫌太扎眼，说不用费这个钱";
+      else if (p.pride > .7) why = "他见过的多了，客客气气挡了回来";
+      else why = "推说家里用不上，让你拿回去";
+    }
+    return { accept: accept, why: why, val: val, score: Math.round(sc) };
+  }
+  function gift(G, iid, npcId) {
+    G = G || gm();
+    if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
+    var S = ensure(G), it = findIt(G, iid);
+    if (!it) return { ok: false, err: "包里没有这件东西" };
+    var n = null; try { n = root.findNpc(npcId); } catch (e) { }
+    if (!n || n.alive === false) return { ok: false, err: "没有这个人" };
+    if (fin(it.qty, 1) < 1) return { ok: false, err: "只剩空盒子了" };
+    var ev = evalGift(G, n, it);
+    var g = SKU[it.sku];
+    if (ev.accept) {
+      it.qty = fin(it.qty, 1) - 1;
+      if (it.qty <= 0) S.bag = S.bag.filter(function (x) { return x.iid !== iid; });
+      try {
+        var rel = root.getRel(n.id);
+        rel.like = clamp(fin(rel.like, 0) + 1 + (ev.val > incomeBar(n) ? 1 : 0), -100, 100);
+        rel.favor = fin(rel.favor, 0) + 1;
+        rel.known = clamp(fin(rel.known, 0) + 2, 0, 100);
+      } catch (eR) { }
+      try { if (typeof root.remember === "function") root.remember(n, "你送了他" + g.n + "（" + money(ev.val) + "），他收下了。", "good"); } catch (eM) { }
+      try { if (typeof root.pushLog === "function") root.pushLog("把" + g.n + "送给了" + n.name + "，他收下了。", "up"); } catch (eL) { }
+      logAdd(S, G, { t: "gift", sku: it.sku, qty: 1, amt: ev.val, who: n.name, note: "送了" + n.name + "，收了" });
+    } else {
+      try { if (typeof root.remember === "function") root.remember(n, "你带了" + g.n + "上门，他没肯收（" + ev.why + "）。", ""); } catch (eM) { }
+      try { if (typeof root.pushLog === "function") root.pushLog("把" + g.n + "递给" + n.name + "，" + ev.why + "。", "warn"); } catch (eL) { }
+      logAdd(S, G, { t: "gift", sku: it.sku, qty: 1, amt: ev.val, who: n.name, note: "送了" + n.name + "，没收（" + ev.why + "）" });
+    }
+    return { ok: true, accept: ev.accept, why: ev.why, val: ev.val };
+  }
+
+  /* ---------------- 携礼登门 ---------------- */
+  function visToggle(iid) {
+    var G = gm(), S = ensure(G);
+    S.visIid = S.visIid === iid ? "" : iid;
+    try { root.render(); } catch (e) { }
+  }
+  function visBar(G) {
+    var S = ensure(G), it = S.visIid ? findIt(G, S.visIid) : null;
+    if (!it) return "";
+    var g = SKU[it.sku];
+    return "<div class='iy-vis'>这次上门带：<b>" + esc(g.n) + "</b> · " + money(valOf(G, it))
+      + "<button class='mini-btn' onclick=\"HX.items.visClear()\">不带</button></div>";
+  }
+  function visClear() { var S = ensure(gm()); S.visIid = ""; try { root.render(); } catch (e) { } }
+  function visApply(G, n) {
+    var S = ensure(G), it = S.visIid ? findIt(G, S.visIid) : null;
+    if (!it || !n) return null;
+    var g = SKU[it.sku];
+    var ev = evalGift(G, n, it);
+    if (ev.accept) {
+      it.qty = fin(it.qty, 1) - 1;
+      if (it.qty <= 0) S.bag = S.bag.filter(function (x) { return x.iid !== it.iid; });
+      try {
+        var rel = root.getRel(n.id);
+        rel.like = clamp(fin(rel.like, 0) + 2, -100, 100);
+        rel.favor = fin(rel.favor, 0) + 1;
+        rel.known = clamp(fin(rel.known, 0) + 2, 0, 100);
+      } catch (e) { }
+      try { if (typeof root.remember === "function") root.remember(n, "你登门时带了一" + g.u + g.n + "，他收下了。", "good"); } catch (e) { }
+      try { if (typeof root.pushLog === "function") root.pushLog("登门时把" + g.n + "递给他，他收下了。", "up"); } catch (e) { }
+      S.visIid = "";
+      logAdd(S, G, { t: "gift", sku: it.sku, qty: 1, amt: ev.val, who: n.name, note: "登门带给" + n.name });
+      return ev;
+    }
+    try { if (typeof root.pushLog === "function") root.pushLog("登门时带了" + g.n + "，" + ev.why + "。", "warn"); } catch (e) { }
+    return ev;
+  }
+
+  /* ---------------- NPC 家里的东西 ---------------- */
+  function npcItems(G, n) {
+    G = G || gm();
+    if (!G || !n) return { imp: [], normal: [], bg: 0 };
+    var S = ensure(G), ym = ymOf(G);
+    var rec = S.npc[n.id];
+    if (rec && rec.ym === ym) return rec;
+    var p = null; try { p = HX.persona.of(G, n); } catch (e) { p = null; }
+    p = p || { thrift: .5, pride: .5, family: .5, warm: .5, duty: .5 };
+    var lv = fin(n.level, 0);
+    var pool = GOODS.filter(function (g) {
+      if (p.thrift > .62) return g.cat === "food" || g.cat === "daily" || g.cat === "tea";
+      if (p.pride > .62) return g.cat === "lux" || g.cat === "collect" || g.cat === "wine";
+      return true;
+    });
+    var imp = [], normal = [];
+    var nImp = clamp(Math.round(lv / 4 + p.pride * 2 + (hash32("ni|" + n.id + "|" + ym) % 3) - 1), 0, 3);
+    for (var i = 0; i < nImp; i++) {
+      var g1 = pickBy("ni|" + n.id + "|" + ym + "|" + i, pool.filter(function (x) { return x.rar >= 3; }));
+      if (g1) imp.push({ name: g1.n, sku: g1.sku });
+    }
+    var nNor = 1 + (hash32("nn|" + n.id + "|" + ym) % 3);
+    for (var j = 0; j < nNor; j++) {
+      var g2 = pickBy("nn|" + n.id + "|" + ym + "|" + j, pool);
+      if (g2) normal.push({ name: g2.n, sku: g2.sku });
+    }
+    var bg = clamp(Math.round(2 + lv / 3 + (hash32("nb|" + n.id + "|" + ym) % 5)), 0, 20);
+    rec = S.npc[n.id] = { ym: ym, imp: imp, normal: normal, bg: bg };
+    return rec;
+  }
+  function transfersTick(G) {
+    G = G || gm();
+    var S = ensure(G), ym = ymOf(G);
+    if (S.stamp === ym) return 0;
+    S.stamp = ym;
+    var npcs = [];
+    try { npcs = (G.world && G.world.npcs || []).filter(function (x) { return x.alive !== false && x.close; }); } catch (e) { }
+    if (npcs.length < 2) return 0;
+    var made = 0, tries = 3;
+    for (var i = 0; i < tries && made < 2; i++) {
+      if (hash32("tp|" + ym + "|" + i) % 3 === 0) continue;
+      var a = npcs[hash32("ta|" + ym + "|" + i) % npcs.length];
+      var b = npcs[hash32("tb|" + ym + "|" + i) % npcs.length];
+      if (!a || !b || a.id === b.id) continue;
+      var g = pickBy("tg|" + ym + "|" + i, GOODS);
+      var kinds = ["生日", "过节", "托人捎去", "办事顺手"];
+      var kind = kinds[hash32("tk|" + ym + "|" + i) % kinds.length];
+      S.transfers.unshift({ y: fin(G.year, 1), m: fin(G.month, 1), a: a.name, b: b.name, text: a.name + kind + "，" + b.name + "送去一" + g.u + g.n + "。", sku: g.sku });
+      made++;
+    }
+    if (S.transfers.length > 40) S.transfers.length = 40;
+    return made;
+  }
+
+  /* ---------------- 界面 ---------------- */
+  var TAB = "bag", SEL = "", GIFT_FOR = "";
+  var CSS = [
+    ".iy-tabs{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}",
+    ".iy-chip{padding:5px 13px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2);font-size:12.5px;cursor:pointer}",
+    ".iy-chip.on{background:var(--ink,#2b2620);color:var(--paper,#faf6ee);border-color:var(--ink,#2b2620)}",
+    ".iy-sum{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:11px 14px;margin-top:10px;font-size:13px}",
+    ".iy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:12px}",
+    ".iy-card{border:1px solid var(--line);border-radius:var(--r);background:var(--paper-2);overflow:hidden;cursor:pointer;transition:box-shadow .18s ease}",
+    ".iy-card:hover{box-shadow:0 4px 14px rgba(40,32,20,.12)}",
+    ".iy-card.on{outline:2px solid var(--ink,#2b2620)}",
+    ".iy-ph{position:relative;height:110px;background:linear-gradient(150deg,#efe7d8,#e2d7c2);display:flex;align-items:center;justify-content:center}",
+    ".iy-ph .tile{font-size:34px;color:#9c8a6b;font-weight:600;letter-spacing:.1em}",
+    ".iy-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}",
+    ".iy-i{padding:8px 10px}",
+    ".iy-i b{font-size:13px;display:block;line-height:1.35}",
+    ".iy-i .br{font-size:11.5px;opacity:.65;margin-top:2px;display:block}",
+    ".iy-i .pv{font-size:12px;margin-top:4px;display:flex;justify-content:space-between}",
+    ".iy-tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);margin-right:4px;opacity:.8}",
+    ".iy-det{border:1px solid var(--line);border-radius:var(--r);background:var(--paper-2);padding:12px 14px;margin-top:12px}",
+    ".iy-det h3{margin:0 0 2px;font-size:15px}",
+    ".iy-det .kv{display:flex;flex-wrap:wrap;gap:5px 18px;font-size:12.5px;margin-top:6px;opacity:.85}",
+    ".iy-acts{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}",
+    ".iy-btn{padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);cursor:pointer;font-size:12.5px}",
+    ".iy-btn:hover{background:var(--paper-3,#efe9dd)}",
+    ".iy-btn:active{transform:translateY(1px)}",
+    ".iy-btn.warn{color:#a33}",
+    ".iy-gift{display:flex;flex-direction:column;gap:6px;margin-top:8px}",
+    ".iy-row{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px dashed var(--line);padding:7px 2px;font-size:12.5px}",
+    ".iy-row:first-child{border-top:0}",
+    ".iy-st{font-size:11.5px;padding:1px 8px;border-radius:999px;background:rgba(120,160,90,.14);color:#4c6b2f}",
+    ".iy-st.bad{background:rgba(170,60,40,.12);color:#a33}",
+    ".iy-tbl{width:100%;border-collapse:collapse;margin-top:8px}",
+    ".iy-tbl th{font-size:11.5px;font-weight:500;opacity:.6;text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}",
+    ".iy-tbl td{font-size:12.5px;padding:6px;border-bottom:1px dashed var(--line)}",
+    ".iy-tbl tr.off td{opacity:.45}",
+    ".iy-store{border:1px solid var(--line);border-radius:var(--r);background:var(--paper-2);padding:10px 12px;margin-top:10px}",
+    ".iy-store .sh{display:flex;justify-content:space-between;align-items:baseline;font-size:13px}",
+    ".iy-store .sd{font-size:12px;opacity:.65;margin-top:2px}",
+    ".iy-spark{display:inline-block;vertical-align:middle}",
+    ".iy-vis{margin-top:9px;display:flex;gap:8px;align-items:center;font-size:12.5px;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:7px 10px}",
+    "@media(max-width:640px){.iy-grid{grid-template-columns:repeat(2,1fr)}.iy-ph{height:92px}.iy-det .kv{gap:4px 12px}.iy-store .iy-tbl th:nth-child(2),.iy-store .iy-tbl td:nth-child(2){display:none}.iy-store .iy-tbl td{padding:5px 4px}.iy-store .iy-btn{white-space:nowrap;padding:4px 8px;font-size:12px}.iy-det .iy-btn{white-space:nowrap}}"
+  ].join("");
+
+  function sparkline(G, cat) {
+    var hist = idxHist(G, cat), w = 128, h2 = 30, pts = [];
+    var min = 1, max = 1;
+    hist.forEach(function (x) { min = Math.min(min, x.p); max = Math.max(max, x.p); });
+    var rg = Math.max(0.02, max - min);
+    hist.forEach(function (x, i) { pts.push((i / (hist.length - 1) * (w - 4) + 2).toFixed(1) + "," + (h2 - 3 - (x.p - min) / rg * (h2 - 8)).toFixed(1)); });
+    return "<svg class='iy-spark' width='" + w + "' height='" + h2 + "' viewBox='0 0 " + w + " " + h2 + "'><polyline fill='none' stroke='#b3762a' stroke-width='1.6' points='" + pts.join(" ") + "'/></svg>";
+  }
+
+  function phHtml(g) {
+    return "<div class='iy-ph'><span class='tile'>" + esc(CATN[g.cat].n.slice(0, 1)) + "</span>"
+      + (g.img ? "<img src='assets/items/" + g.sku + ".jpg' alt='' onerror=\"this.style.display='none'\">" : "")
+      + "</div>";
+  }
+
+  function bagTab(G) {
+    var S = ensure(G);
+    var total = S.bag.reduce(function (a, it) { return a + valOf(G, it); }, 0);
+    var h = "<div class='iy-sum'><span>背包 <b>" + S.bag.length + "</b> 标物件</span><span>估值合计 <b>" + money(total) + "</b></span><span>寄卖按行情八折上下收</span></div>";
+    var esS = estateOf(G);
+    if (esS && (esS.houses.length || esS.cars.length)) {
+      var carN = S.bag.filter(function (x) { return x.car; }).length;
+      h += "<div class='iy-sum'>"
+        + (esS.houses.length ? "<span>宅院 <b>" + esS.houses.length + "</b> 处</span>" + esS.houses.slice(0, 3).map(function (hh) {
+          var usedS = S.bag.filter(function (x) { return x.disp && x.at === hh.id; }).length;
+          return "<span>" + esc(houseName(G, hh)) + " · 陈列 " + usedS + "/" + capOf(hh) + "</span>";
+        }).join("") : "")
+        + (esS.cars.length ? "<span>名下车 " + esS.cars.length + " 辆 · 车内用品 " + carN + " 件</span>" : "")
+        + "</div>";
+    }
+    if (SEL) {
+      var it = findIt(G, SEL);
+      if (it) h += detHtml(G, it);
+      else SEL = "";
+    }
+    if (!S.bag.length) {
+      h += "<div class='iy-det'><div style='font-size:13px;opacity:.7'>背包是空的。去商城转一圈，或者回头收一份别人的心意。</div></div>";
+      return h;
+    }
+    h += "<div class='iy-grid'>" + S.bag.map(function (it) {
+      var g = SKU[it.sku];
+      return "<div class='iy-card" + (SEL === it.iid ? " on" : "") + "' onclick=\"HX.items.pick('" + it.iid + "')\">"
+        + phHtml(g)
+        + "<div class='iy-i'><b>" + esc(g.n) + "</b><span class='br'>" + esc(BRANDS[g.b].n) + " · " + esc(CATN[g.cat].n) + "</span>"
+        + "<div class='pv'><span>" + (fin(it.qty, 1) > 1 ? "×" + fin(it.qty, 1) + " · " : "") + "估值 " + money(valOf(G, it)) + "</span>"
+        + "<span style='opacity:.55'>" + (it.disp ? "陈设中" : it.worn ? "在用" : "") + "</span></div></div></div>";
+    }).join("") + "</div>";
+    return h;
+  }
+  function detHtml(G, it) {
+    var g = SKU[it.sku], b = BRANDS[g.b], of = sellOffer(G, it);
+    var h = "<div class='iy-det'><h3>" + esc(g.n) + "</h3>"
+      + "<div style='font-size:12px;opacity:.65'>" + esc(b.n) + " · 始于 " + b.since + " 年 · " + esc(b.t) + "</div>"
+      + "<div class='kv'><span>品类：" + esc(CATN[g.cat].n) + "</span><span>单位：" + esc(g.u) + "</span>"
+      + "<span>买入：" + money(it.buyP) + " / " + esc(g.u) + "（" + it.buyY + "年" + it.buyM + "月" + (it.src ? " · " + esc(it.src) : "") + "）</span>"
+      + "<span>现值：" + money(valOf(G, it)) + "</span><span>寄卖价：" + money(of.unit) + "/" + esc(g.u) + "</span>"
+      + "<span>数量：" + fin(it.qty, 1) + "</span>" + (fin(it.uses, 0) ? "<span>用过：" + fin(it.uses, 0) + " 回</span>" : "")
+      + (it.disp ? "<span>陈设于 " + (it.at && it.at !== "home" ? (function () { var es1 = estateOf(G), hh = es1 && es1.houses.filter(function (x) { return x.id === it.at; })[0]; return hh ? houseName(G, hh) : "宅中"; })() : "住处") + "</span>" : "")
+      + (it.car ? "<span>车里备着</span>" : "") + "</div>"
+      + "<div class='iy-acts'>";
+    if (g.use === "drink" || g.use === "eat") h += "<button class='iy-btn' onclick=\"HX.items.actUse('" + it.iid + "')\">开一个</button>";
+    if (g.use === "wear") h += "<button class='iy-btn' onclick=\"HX.items.actUse('" + it.iid + "')\">" + (it.worn ? "收起来" : "穿戴上") + "</button>";
+    if (g.use === "display") h += "<button class='iy-btn' onclick=\"HX.items.actUse('" + it.iid + "')\">" + (it.disp ? "收进柜子" : "陈设出来") + "</button>";
+    if (g.cat === "daily") { var esD = estateOf(G); if (esD && esD.cars.length) h += "<button class='iy-btn' onclick=\"HX.items.actCar('" + it.iid + "')\">" + (it.car ? "从车上拿下来" : "放车上") + "</button>"; }
+    if (g.use === "use") h += "<button class='iy-btn' onclick=\"HX.items.actUse('" + it.iid + "')\">用一回</button>";
+    h += "<button class='iy-btn' onclick=\"HX.items.actGiftOpen('" + it.iid + "')\">送人</button>"
+      + "<button class='iy-btn' onclick=\"HX.items.actVis('" + it.iid + "')\">" + (ensure(G).visIid === it.iid ? "不带着登门" : "留着登门带") + "</button>"
+      + "<button class='iy-btn warn' onclick=\"HX.items.actSell('" + it.iid + "')\">寄卖 ×1（" + money(of.unit) + "）</button>"
+      + "<button class='iy-btn' onclick=\"HX.items.pick('')\">收起</button></div>";
+    if (GIFT_FOR === it.iid) {
+      var cands = [];
+      try { cands = (G.world && G.world.npcs || []).filter(function (n) { return n.alive !== false && n.close; }); } catch (e) { cands = []; }
+      cands.sort(function (a, b2) { return fin(b2.level, 0) - fin(a.level, 0); });
+      h += "<div class='iy-gift'><div style='font-size:12.5px;font-weight:600;margin-top:6px'>送给谁（当面送）</div>"
+        + (cands.length ? cands.slice(0, 10).map(function (n) {
+          var ev = evalGift(G, n, it);
+          var rel = null; try { rel = root.getRel(n.id); } catch (e) { rel = { known: 0, like: 0 }; }
+          return "<div class='iy-row'><span>" + esc(n.name) + " · " + esc((root.npcTitleOf && root.npcTitleOf(n)) || "") + " · 交情 " + Math.round(fin(rel.known, 0)) + "</span>"
+            + "<span><span class='iy-st" + (ev.accept ? "" : " bad") + "'>" + (ev.accept ? "多半会收" : "多半不收") + "</span>"
+            + "<button class='iy-btn' style='margin-left:6px' onclick=\"HX.items.actGift('" + it.iid + "','" + esc(n.id) + "')\">递过去</button></span></div>";
+        }).join("") : "<div class='iy-row'><span>眼下没有相熟的人可送。</span></div>")
+        + "<div class='iy-row'><span style='opacity:.6'>收不收看他性子、交情与这份礼的分量；被挡回来也记一笔。</span><button class='iy-btn' onclick=\"HX.items.giftCancel()\">算了</button></div></div>";
+    }
+    h += "</div>";
+    return h;
+  }
+  function shopTab(G) {
+    var h = "<div class='iy-sum'><span>在 <b>" + esc(regionName(G)) + "</b> 地面上的店</span><span>价格随当地行情与月份上下浮</span><span>货架每月补一次</span></div>";
+    h += "<div style='margin-top:6px;font-size:12px;opacity:.65'>行情线（近十二个月，按品类）</div>"
+      + "<div class='iy-tabs' style='margin-top:4px'>" + CATS.map(function (c) {
+        return "<span class='iy-chip' style='cursor:default'>" + esc(c.n) + " " + sparkline(G, c.k) + "</span>";
+      }).join("") + "</div>";
+    STORES.forEach(function (st) {
+      var goods = GOODS.filter(function (g) { return st.cats.indexOf(g.cat) >= 0; });
+      h += "<div class='iy-store'><div class='sh'><b>" + esc(st.n) + "</b><span style='font-size:11.5px;opacity:.55'>" + esc(st.t) + "</span></div>"
+        + "<table class='iy-tbl'><tr><th>货</th><th>品类</th><th>价</th><th>柜上</th><th></th></tr>"
+        + goods.map(function (g) {
+          var left = stockLeft(G, st.id, g), pr = priceOf(G, st.id, g);
+          return "<tr" + (left <= 0 ? " class='off'" : "") + "><td>" + esc(g.n) + "<div style='font-size:10.5px;opacity:.55'>" + esc(BRANDS[g.b].n) + "</div></td>"
+            + "<td>" + esc(CATN[g.cat].n) + "</td><td>" + money(pr) + "</td><td>" + (left <= 0 ? "售罄" : left + " " + esc(g.u)) + "</td>"
+            + "<td>" + (left > 0 ? "<button class='iy-btn' onclick=\"HX.items.actBuy('" + st.id + "','" + g.sku + "')\">买一件</button>" : "") + "</td></tr>";
+        }).join("") + "</table></div>";
+    });
+    return h;
+  }
+  function logTab(G) {
+    var S = ensure(G);
+    transfersTick(G);
+    var h = "<div style='font-size:12.5px;font-weight:600;margin-top:10px'>我这一头的流水</div>";
+    h += S.log.length ? "<table class='iy-tbl'><tr><th>年月</th><th>事</th><th>物件</th><th>数额</th></tr>"
+      + S.log.slice(0, 20).map(function (l) {
+        var g = SKU[l.sku], k = { buy: "买", sell: "卖", gift: "赠", use: "用" }[l.t] || l.t;
+        return "<tr><td>" + l.y + "." + l.m + "</td><td>" + k + " · " + esc(l.note) + "</td><td>" + esc(g ? g.n : "—") + "</td><td>" + (l.amt ? money(l.amt) : "—") + "</td></tr>";
+      }).join("") + "</table>"
+      : "<div class='iy-row'><span>还没有买进卖出。</span></div>";
+    h += "<div style='font-size:12.5px;font-weight:600;margin-top:14px'>人情往来（别人之间）</div>";
+    h += S.transfers.length ? S.transfers.slice(0, 10).map(function (t) {
+      return "<div class='iy-row'><span>" + t.y + "." + t.m + " · " + esc(t.text) + "</span></div>";
+    }).join("") : "<div class='iy-row'><span>这个月还没听说谁给谁送了东西。</span></div>";
+    return h;
+  }
+
+  function screenHtml() {
+    var G = root.G;
+    if (!G) return "";
+    ensure(G);
+    transfersTick(G);
+    var top = "背包 " + ensure(G).bag.length + " 件 · 在" + regionName(G);
+    var h = "<div class='screen'><div class='screen-in'>"
+      + (typeof root.screenTop === "function"
+        ? root.screenTop("物件", esc(top), '<button class="icon-btn" onclick="closeScreen()">返回</button>')
+        : "<div class='screen-h'><h2>物件</h2></div>")
+      + "<div class='screen-body'><style>" + CSS + "</style>";
+    h += "<div class='iy-tabs'>"
+      + "<button class='iy-chip" + (TAB === "bag" ? " on" : "") + "' onclick=\"HX.items.tab('bag')\">背包</button>"
+      + "<button class='iy-chip" + (TAB === "shop" ? " on" : "") + "' onclick=\"HX.items.tab('shop')\">商城</button>"
+      + "<button class='iy-chip" + (TAB === "log" ? " on" : "") + "' onclick=\"HX.items.tab('log')\">流水与往来</button></div>";
+    h += TAB === "shop" ? shopTab(G) : TAB === "log" ? logTab(G) : bagTab(G);
+    h += "</div></div></div>";
+    return h;
+  }
+  function navHint(G) {
+    var S = ensure(G);
+    return S.bag.length ? ("背包 " + S.bag.length + " 件 · 商城 · 送礼与寄卖") : "商城逛逛 · 六类货 · 行情与寄卖";
+  }
+
+  /* 界面动作 */
+  function tab(t) { TAB = t; SEL = ""; GIFT_FOR = ""; try { root.render(); } catch (e) { } }
+  function pick(iid) { SEL = iid || ""; GIFT_FOR = ""; try { root.render(); } catch (e) { } }
+  function giftOpen(iid) { GIFT_FOR = iid; try { root.render(); } catch (e) { } }
+  function giftCancel() { GIFT_FOR = ""; try { root.render(); } catch (e) { } }
+  function actBuy(storeId, sku) {
+    var r = buy(root.G, storeId, sku, 1);
+    try { root.toast(r.ok ? ("买到手了，花了 " + money(r.amt)) : r.err); } catch (e) { }
+    try { root.render(); } catch (e) { }
+  }
+  function actSell(iid) {
+    var r = sell(root.G, iid, 1);
+    try { root.toast(r.ok ? ("寄卖得 " + money(r.amt)) : r.err); } catch (e) { }
+    try { root.render(); } catch (e) { }
+  }
+  function actUse(iid) {
+    var r = useItem(root.G, iid);
+    try { root.toast(r.ok ? r.msg : r.err); } catch (e) { }
+    try { root.render(); } catch (e) { }
+  }
+  function actGift(iid, npcId) {
+    var r = gift(root.G, iid, npcId);
+    GIFT_FOR = "";
+    try { root.toast(r.ok ? (r.accept ? "他收下了：" + r.why : "没收：" + r.why) : r.err); } catch (e) { }
+    try { root.render(); } catch (e) { }
+  }
+  function actVis(iid) {
+    visToggle(iid);
+  }
+  function actCar(iid) {
+    var r = carToggle(root.G, iid);
+    try { root.toast(r.ok ? r.msg : r.err); } catch (e) { }
+    try { root.render(); } catch (e) { }
+  }
+
+  HX.items = {
+    V: V, ensure: ensure, CATS: CATS, BRANDS: BRANDS, GOODS: GOODS, STORES: STORES,
+    sku: SKU, buy: buy, sell: sell, use: useItem, gift: gift, evalGift: evalGift,
+    val: valOf, unitVal: unitVal, sellOffer: sellOffer, price: priceOf, stock: stockLeft, carToggle: carToggle,
+    bag: function (G) { return ensure(G).bag; }, find: findIt, log: function (G) { return ensure(G).log; },
+    npcItems: npcItems, npcTransfers: function (G) { return ensure(G).transfers; }, transfersTick: transfersTick,
+    visBar: visBar, visApply: visApply, visClear: visClear, visToggle: visToggle,
+    idx: idxOf, idxHist: idxHist, regionName: regionName, regionMult: regionMult,
+    screenHtml: screenHtml, navHint: navHint,
+    tab: tab, pick: pick, giftOpen: giftOpen, actGiftOpen: giftOpen, giftCancel: giftCancel,
+    actBuy: actBuy, actSell: actSell, actUse: actUse, actGift: actGift, actVis: actVis, actCar: actCar,
+    _setTab: function (t) { TAB = t; }, _setSel: function (i) { SEL = i; }, _tab: function () { return TAB; }
+  };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 </script>
 <script id="hx-modules-end"></script>
 </body>

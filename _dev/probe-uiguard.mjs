@@ -20,7 +20,7 @@ export default async function (page) {
 
   const prep = async (cur) => page.eval(`(function(){
     G.queue=[];G.screen=null;G.personView=null;G._personBack=null;G.ended=null;G.autoResting=false;
-    G.sched.cur=${cur};G.energy=80;
+    G.sched.cur=${cur};G.energy=80;G.dicePrefs={speed:0,sound:false,anim:false};
     var cand=G.world.npcs.filter(function(n){return n.alive!==false&&n.status==='active'&&(typeof reachOf!=='function'||reachOf(n)<2);});
     var n=cand[0];G._pn=n.id;
     var rel=getRel(n.id);rel.like=40;rel.trust=20;rel.fear=0;rel.known=40;
@@ -28,25 +28,34 @@ export default async function (page) {
   })()`);
   const clickPact = (txt) => page.eval(`(function(){var b=[].slice.call(document.querySelectorAll('button.pact')).filter(function(x){return x.textContent.indexOf(${JSON.stringify(txt)})>=0;})[0];if(!b||b.disabled)return false;b.click();return true;})()`);
 
-  /* A. 同一次点击派发两遍：继续只推一格，不吞掉下一张卡 */
+  /* A. 同一次点击派发两遍：继续只推一格，不吞掉下一张卡（先走完骰子演出层） */
   await prep(2);
-  const d1 = await page.eval(`(function(){
+  const a0 = await page.eval(`(function(){
     var b=[].slice.call(document.querySelectorAll('button.pact')).filter(function(x){return x.textContent.indexOf('单独宴请')>=0;})[0];
     if(!b||b.disabled)return {no:1};
     b.click();
-    var q0=G.queue.length,cur0=G.sched.cur;
+    var hasRoll=[].slice.call(document.querySelectorAll('button')).some(function(x){return x.textContent.trim()==='掷骰';});
+    return {q0:G.queue.length,cur0:G.sched.cur,prep:hasRoll};
+  })()`);
+  if (!a0.no) {
+    await page.eval(`(function(){var b=[].slice.call(document.querySelectorAll('button')).filter(function(x){return x.textContent.trim()==='掷骰';})[0];if(b){b.click();b.click();}return true;})()`);
+    await sleep(500);
+    await page.eval(`(function(){var b=document.querySelector('.hxd-ov [data-act=ok]');if(b)b.click();return true;})()`);
+    await sleep(500);
+  }
+  const d1 = await page.eval(`(function(){
     var c=document.querySelector('.overlay .modal .btn-row .btn.seal');
     if(!c)return {no:'cont'};
+    var cur0=G.sched.cur,q0=G.queue.length;
     /* 第一遍正常结算后，手再点一次旧按钮（主线程被原生框挡住时真实会发生） */
-    var fn=window.closePersonResult;
     c.click();
     var cur1=G.sched.cur,q1=G.queue.length,k1=Object.keys(G.queue[0]||{})[0]||'';
-    fn();
+    closePersonResult();
     var cur2=G.sched.cur,q2=G.queue.length,k2=Object.keys(G.queue[0]||{})[0]||'';
     return {cur0:cur0,cur1:cur1,cur2:cur2,q0:q0,q1:q1,q2:q2,k1:k1,k2:k2};
   })()`);
   ok("结果卡「继续」连点两遍：时段只推一格，新弹出来的卡不被顶掉",
-    !d1.no && d1.cur1 === d1.cur0 + 1 && d1.cur2 === d1.cur1 && d1.q2 === d1.q1 && d1.k1 === d1.k2, d1);
+    !a0.no && a0.prep && !d1.no && d1.cur1 === d1.cur0 + 1 && d1.cur2 === d1.cur1 && d1.q2 === d1.q1 && d1.k1 === d1.k2, {a0, d1});
 
   /* B. 关闭提示连点两遍不吃掉队里下一张 */
   const b = await page.eval(`(function(){
@@ -83,6 +92,10 @@ export default async function (page) {
   if (d0) await click(d0.x, d0.y);
   const dA = await page.eval(`({pv:G.personView,back:G._personBack,screen:G.screen})`);
   await clickPact("单独宴请");
+  await page.eval(`(function(){var b=[].slice.call(document.querySelectorAll('button')).filter(function(x){return x.textContent.trim()==='掷骰';})[0];if(b)b.click();return true;})()`);
+  await sleep(500);
+  await page.eval(`(function(){var b=document.querySelector('.hxd-ov [data-act=ok]');if(b)b.click();return true;})()`);
+  await sleep(500);
   const dB = await page.eval(`(function(){var b=document.querySelector('.overlay .modal .btn-row .btn.seal');if(b)b.click();return {cur:G.sched.cur,back:G._personBack,screen:G.screen,pv:G.personView};})()`);
   ok("档案屏点人→单独宴请→继续：结果走完，返回记号清空",
     !!dA.pv && dA.back === "dossier" && dB.cur === 3 && dB.back === null, {dA, dB});
@@ -120,17 +133,22 @@ export default async function (page) {
   })()`);
   ok("屏上排进来的卡画得出来、按钮点得着，关掉后宿主清掉", f.hasHost && f.hasOv && f.btn && f.hitOk && f.afterQ === 0 && f.hostGone && f.stillDossier, f);
 
-  /* G. 390 窄屏：点单独宴请→结果卡→继续，实际鼠标点得通 */
+  /* G. 390 窄屏：点单独宴请→掷骰→演出层继续→结果卡继续，实际鼠标点得通 */
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(150);
   await prep(2);
   const gb = await page.eval(`(function(){var b=[].slice.call(document.querySelectorAll('button.pact')).filter(function(x){return x.textContent.indexOf('单独宴请')>=0;})[0];if(!b||b.disabled)return null;b.scrollIntoView({block:'center'});var r=b.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};})()`);
   if (gb) await click(gb.x, gb.y);
-  const gc = await page.eval(`(function(){var b=document.querySelector('.overlay .modal .btn-row .btn.seal');if(!b)return null;var r=b.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),inView:r.top>=0&&r.bottom<=innerHeight,has:Object.keys(G.queue[0]||{})[0]==='personResult'};})()`);
+  const gr = await page.eval(`(function(){var b=[].slice.call(document.querySelectorAll('button')).filter(function(x){return x.textContent.trim()==='掷骰';})[0];if(!b)return null;var r=b.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),inView:r.top>=0&&r.bottom<=innerHeight,has:Object.keys(G.queue[0]||{})[0]==='personResult'};})()`);
+  if (gr) await click(gr.x, gr.y);
+  await sleep(500);
+  await page.eval(`(function(){var b=document.querySelector('.hxd-ov [data-act=ok]');if(b)b.click();return true;})()`);
+  await sleep(500);
+  const gc = await page.eval(`(function(){var b=document.querySelector('.overlay .modal .btn-row .btn.seal');if(!b)return null;var r=b.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),inView:r.top>=0&&r.bottom<=innerHeight};})()`);
   if (gc) await click(gc.x, gc.y);
-  const gd = await page.eval(`({cur:G.sched.cur,q:(G.queue[0]||{}).personResult?1:0,overlayLeft:!!document.querySelector('.overlay')})`);
-  ok("390 窄屏：单独宴请结果卡「继续」看得见、点得动、时段往前走",
-    !!gc && gc.has && gc.inView && gd.cur === 3 && gd.q === 0, {gc, gd});
+  const gd = await page.eval(`({cur:G.sched.cur,q:(G.queue[0]||{}).personResult?1:0,qn:G.queue.length,headKey:(G.queue[0]&&Object.keys(G.queue[0])[0])||'',overlayLeft:!!document.querySelector('.overlay')})`);
+  ok("390 窄屏：单独宴请→掷骰→揭晓→结果卡继续，一路看得见、点得动、时段往前走",
+    !!gr && gr.has && gr.inView && !!gc && gc.inView && gd.cur === 3 && gd.q === 0 && (!gd.overlayLeft || gd.headKey !== 'personResult'), {gr, gc, gd});
   await page.send("Emulation.clearDeviceMetricsOverride");
 
   await page.eval(`(function(){G.queue=[];G.screen=null;G.personView=null;G._personBack=null;render();return true;})()`);
