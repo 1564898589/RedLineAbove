@@ -253,6 +253,32 @@ export default async function (page) {
   ok("390 窄屏看盘页不横向溢出、图跟着收宽", !k4.over && k4.svgW > 0 && k4.svgW <= 390, k4);
   await page.eval(`(function(){HX.stock.closeDetail();closeScreen();return true;})()`);
 
+  /* L. 我的持仓置顶：持 4 只时置顶区只放 3 只（按市值大→小），页头写明另有 1 只见名录；点卡进看盘 */
+  const l = await page.eval(`(function(){
+    var S=G.stock, C=HX.stock.COMPANIES, ids=[C[0].id,C[1].id,C[2].id,C[3].id];
+    var savedHold=JSON.stringify(S.hold||{}), savedPx={};
+    ids.forEach(function(id){savedPx[id]=S.px[id];});
+    S.hold={};
+    ids.forEach(function(id){S.hold[id]={sh:100,cost:1000};});
+    S.px[ids[0]]=5; S.px[ids[1]]=20; S.px[ids[2]]=10; S.px[ids[3]]=1;
+    if(S.pxPrev){ ids.forEach(function(id){delete S.pxPrev[id];}); }
+    openScreen('stock'); render();
+    var wrap=document.querySelector('.stk-wrap');
+    var pcs=wrap?wrap.querySelectorAll('.stk-pc'):[];
+    var names=[].map.call(pcs,function(x){return x.querySelector('b').textContent;});
+    var head=wrap&&wrap.querySelector('.stk-pin-h')?wrap.querySelector('.stk-pin-h').textContent:'';
+    var nameOf={};C.forEach(function(c){nameOf[c.id]=c.name;});
+    var orderOk=names.length===3&&names[0].indexOf(nameOf[ids[1]])>=0&&names[1].indexOf(nameOf[ids[2]])>=0&&names[2].indexOf(nameOf[ids[0]])>=0;
+    var hasOther=head.indexOf('另有 1 只')>=0;
+    pcs[0]&&pcs[0].click();
+    var focus=G.stock.focus;
+    HX.stock.closeDetail();closeScreen();
+    S.hold=JSON.parse(savedHold); ids.forEach(function(id){S.px[id]=savedPx[id];});
+    return {n:names.length,orderOk:orderOk,hasOther:hasOther,head:head,focus:focus,expect:ids[1]};
+  })()`);
+  ok("我的持仓置顶成自选区：最多 3 只、按市值大→小、多出的写明另见名录；点卡直接进看盘",
+    l.n === 3 && l.orderOk && l.hasOther && l.focus === l.expect, l);
+
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   ok("no console/runtime errors", errs.length === 0, errs.slice(0, 3));
   const bad = out.filter((x) => x.startsWith("FAIL"));

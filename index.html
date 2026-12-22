@@ -116399,6 +116399,15 @@ var HX_GD = (function () {
       ".stk-btn[disabled]{opacity:.4;cursor:not-allowed}",
       ".stk-mini{width:150px;flex:none}",
       ".stk-hold{font-size:11.5px;color:var(--ink-3,#8A8375);margin-left:auto;font-variant-numeric:tabular-nums}",
+      ".stk-pin{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}",
+      ".stk-pin-h{flex:1 0 100%;font-size:12px;color:var(--ink-2);margin:0}",
+      ".stk-pin-h em{font-style:normal;color:var(--ink-3,#8A8375);margin-left:6px}",
+      ".stk-pc{flex:1 1 170px;min-width:0;border:1px solid var(--line);border-left:3px solid var(--seal);border-radius:10px;padding:8px 11px;background:#fff;cursor:pointer}",
+      ".stk-pc:hover{border-color:var(--seal)}",
+      ".stk-pc b{font-size:13.5px;color:var(--ink);display:block}",
+      ".stk-pc span{display:block;font-size:11.5px;color:var(--ink-3,#8A8375);margin-top:2px;font-variant-numeric:tabular-nums}",
+      ".stk-pc i{font-style:normal;font-size:12px;font-variant-numeric:tabular-nums}",
+      ".stk-pc i.up{color:#B03A2E}.stk-pc i.dn{color:#3C6E47}",
       ".stk-log{margin-top:16px}",
       ".stk-log h4{font-size:13px;margin:0 0 6px;color:var(--ink-2);font-weight:600}",
       ".stk-log div{font-size:12px;color:var(--ink-2);padding:3px 0;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}",
@@ -116408,6 +116417,31 @@ var HX_GD = (function () {
     document.head.appendChild(st);
   }
   function dateTxt(abs) { abs = Math.round(abs); return Math.floor(abs / 12) + "年" + (abs % 12 + 1) + "月"; }
+
+  /* 我的持仓置顶成"自选"区：最多 3 只，按市值从大到小；超过 3 只写明其余在下方名录 */
+  function pinHtml(G, S) {
+    var holds = [];
+    allCos(S).forEach(function (c) {
+      var h = S.hold[c.id];
+      if (!h || !(h.sh > 0)) return;
+      var px = fin(S.px[c.id], c.px0);
+      holds.push({ c: c, h: h, px: px, mv: h.sh * px });
+    });
+    if (!holds.length) return "";
+    holds.sort(function (a, b) { return b.mv - a.mv; });
+    var s = '<div class="stk-pin"><div class="stk-pin-h">我的持仓<em>置顶最多 3 只' + (holds.length > 3 ? "，另有 " + (holds.length - 3) + " 只见下方名录" : "") + '</em></div>';
+    holds.slice(0, 3).forEach(function (o) {
+      var hist = S.hist[o.c.id] || [o.px];
+      var pv = hist.length > 1 ? hist[hist.length - 2] : o.px;
+      var pc = pv > 0 ? r2((o.px - pv) / pv * 100) : 0;
+      var fl = o.mv - o.h.cost;
+      s += '<div class="stk-pc" onclick="HX.stock.openDetail(\'' + o.c.id + '\')">'
+        + '<b>' + esc(o.c.name) + ' <span class="stk-code">' + esc(o.c.code) + '</span></b>'
+        + '<span>现价 ' + o.px.toFixed(2) + ' <i class="' + clsOf(pc) + '">' + pctTxt(pc) + '</i></span>'
+        + '<span>' + o.h.sh + ' 股 · 市值 ' + money(o.mv) + ' · 浮动 ' + (fl >= 0 ? "+" : "") + money(fl) + '</span></div>';
+    });
+    return s + '</div>';
+  }
 
   function listHtml(G, S) {
     var W = (root.HX && HX.wealth && HX.wealth._state) ? HX.wealth._state() : null;
@@ -116425,6 +116459,7 @@ var HX_GD = (function () {
       + '<div class="stk-title">东澜证券交易所<em>东澜综指 ' + S.idx.toFixed(1) + '（' + (chg >= 0 ? "+" : "") + chg.toFixed(1) + '）</em></div></div>'
       + '<div class="stk-kpi">持仓 ' + money(hv) + ' · 成本 ' + money(hc) + ' · 浮动 ' + (hv - hc >= 0 ? "+" : "") + money(hv - hc) + '<br>活期可用 ' + money(avail) + '</div></div>'
       + (S.ui ? '<div class="stk-rcpt ' + esc(S.ui.cls) + '">' + esc(S.ui.t) + '</div>' : "")
+      + pinHtml(G, S)
       + '<div class="stk-chart"><div class="stk-chart-h"><span>综指月线 · 近 ' + S.idxHist.length + ' 个月（虚线为十二月均线）</span>'
       + '<span>近一年 <b class="' + clsOf(y1pc) + '">' + pctTxt(y1pc) + '</b> · 收 ' + S.idx.toFixed(1) + '</span></div>'
       + lineChart(S.idxHist, 680, 220, { lastAbs: lastAbs, aria: "东澜综指月线走势" }) + '</div>'
