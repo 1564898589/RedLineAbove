@@ -155,8 +155,22 @@ export default async function (page) {
   chk("CHAIN 出行→拜访：人在异地时对方标不同城；人一到，同城立起来并登得成门",
     !!loc && !loc.err && loc.sameBefore === false && loc.sameAfter === true && loc.got, loc);
 
+  /* 7) 390 宽：带宅院摘要的背包页不横溢 */
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await new Promise((r) => setTimeout(r, 300));
+  const mob = await page.eval(`(function(){
+    try{
+      document.getElementById('app').innerHTML=HX.items.screenHtml();
+      return {over:document.documentElement.scrollWidth-window.innerWidth,
+        sum:document.querySelectorAll('.iy-sum').length};
+    }catch(e){return {err:e.message};}
+  })()`);
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  chk("CHAIN 390 宽：背包页连同宅院摘要一行行折下去，不横溢",
+    !!mob && !mob.err && mob.over <= 0 && mob.sum >= 2, mob);
+
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   chk("ERRORS 全程无脚本异常", errs.length === 0, { pageErrors: errs.slice(0, 3) });
 
-  console.log("SUMMARY: " + (7 - bad) + "/7 passed");
+  console.log("SUMMARY: " + (8 - bad) + "/8 passed");
 }
