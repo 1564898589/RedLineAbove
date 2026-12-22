@@ -124328,6 +124328,8 @@ function meetOrdersCardHtml(){
     ".iy-chip{padding:5px 13px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2);font-size:12.5px;cursor:pointer}",
     ".iy-chip.on{background:var(--ink,#2b2620);color:var(--paper,#faf6ee);border-color:var(--ink,#2b2620)}",
     ".iy-sum{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:11px 14px;margin-top:10px;font-size:13px}",
+    ".iy-roomwrap{margin-top:10px}",
+    ".iy-room{width:100%;height:auto;display:block}",
     ".iy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:12px}",
     ".iy-card{border:1px solid var(--line);border-radius:var(--r);background:var(--paper-2);overflow:hidden;cursor:pointer;transition:box-shadow .18s ease}",
     ".iy-card:hover{box-shadow:0 4px 14px rgba(40,32,20,.12)}",
@@ -124380,6 +124382,44 @@ function meetOrdersCardHtml(){
       + "</div>";
   }
 
+  /* 屋里那面墙：陈列位不是一个分数，而是看得见的一排位置 —— 摆上什么，
+     墙上就有那一格；空着的格子留着，让人知道还差几件。 */
+  function roomHtml(G) {
+    var S = ensure(G), es = estateOf(G);
+    var lv = es && (es.houses.filter(function (h) { return h.live; })[0] || es.houses[0]);
+    var at = lv ? lv.id : "home";
+    var cap = lv ? capOf(lv) : 3;
+    var placed = S.bag.filter(function (x) { return x.disp && x.at === at; });
+    var name = lv ? houseName(G, lv) : "住处";
+    var cols = clamp(cap, 2, 4), rows = Math.ceil(cap / cols);
+    var W = 340, H = 40 + rows * 44 + 8;
+    var cells = [];
+    for (var i = 0; i < cap; i++) {
+      var row = Math.floor(i / cols), col = i % cols;
+      var cellW = (W - 36) / cols;
+      var x = 12 + 6 + col * cellW + (cellW - 54) / 2;
+      var y = 38 + row * 44;
+      var it = placed[i], g = it ? SKU[it.sku] : null;
+      if (it && g) {
+        var shortN = g.n.indexOf(" · ") >= 0 ? g.n.split(" · ")[1] : g.n;
+        var nm = shortN.length > 4 ? shortN.slice(0, 4) + "…" : shortN;
+        cells.push('<g><title>' + esc(g.n) + '</title><rect x="' + x + '" y="' + y + '" width="54" height="34" rx="4" fill="var(--paper-3,#efe9dd)" stroke="var(--line,#d8cfbb)"/>'
+          + '<text x="' + (x + 27) + '" y="' + (y + 21) + '" text-anchor="middle" font-size="8.5" fill="var(--ink,#2b2620)">' + esc(nm) + '</text></g>');
+      } else {
+        cells.push('<rect x="' + x + '" y="' + y + '" width="54" height="34" rx="4" fill="none" stroke="var(--line,#d8cfbb)" stroke-dasharray="4 3"/>'
+          + '<text x="' + (x + 27) + '" y="' + (y + 21) + '" text-anchor="middle" font-size="9" fill="var(--ink-3,#8a8072)">空</text>');
+      }
+    }
+    var svg = '<svg class="iy-room" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="屋里的陈设">'
+      + '<rect x="6" y="6" width="' + (W - 12) + '" height="' + (H - 12) + '" rx="6" fill="var(--paper-2,#f4efe4)" stroke="var(--line,#d8cfbb)"/>'
+      + '<line x1="6" y1="30" x2="' + (W - 6) + '" y2="30" stroke="var(--line,#d8cfbb)"/>'
+      + '<text x="16" y="23" font-size="10" fill="var(--ink,#2b2620)">' + esc(name.length > 16 ? name.slice(0, 16) + "…" : name) + ' · 陈列 ' + placed.length + '/' + cap
+      + (placed.length ? '' : ' · 还空着') + '</text>'
+      + cells.join("")
+      + '</svg>';
+    return '<div class="iy-roomwrap">' + svg + '</div>';
+  }
+
   function bagTab(G) {
     var S = ensure(G);
     var total = S.bag.reduce(function (a, it) { return a + valOf(G, it); }, 0);
@@ -124395,6 +124435,7 @@ function meetOrdersCardHtml(){
         + (esS.cars.length ? "<span>名下车 " + esS.cars.length + " 辆 · 车内用品 " + carN + " 件</span>" : "")
         + "</div>";
     }
+    h += roomHtml(G);
     if (SEL) {
       var it = findIt(G, SEL);
       if (it) h += detHtml(G, it);
@@ -124552,7 +124593,7 @@ function meetOrdersCardHtml(){
     val: valOf, unitVal: unitVal, sellOffer: sellOffer, price: priceOf, stock: stockLeft, carToggle: carToggle,
     bag: function (G) { return ensure(G).bag; }, find: findIt, log: function (G) { return ensure(G).log; },
     npcItems: npcItems, npcTransfers: function (G) { return ensure(G).transfers; }, transfersTick: transfersTick,
-    visBar: visBar, visApply: visApply, visClear: visClear, visToggle: visToggle, dineUse: dineUse,
+    visBar: visBar, visApply: visApply, visClear: visClear, visToggle: visToggle, dineUse: dineUse, roomHtml: roomHtml,
     idx: idxOf, idxHist: idxHist, regionName: regionName, regionMult: regionMult,
     screenHtml: screenHtml, navHint: navHint,
     tab: tab, pick: pick, giftOpen: giftOpen, actGiftOpen: giftOpen, giftCancel: giftCancel,

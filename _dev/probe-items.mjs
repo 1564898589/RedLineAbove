@@ -454,9 +454,30 @@ export default async function (page) {
   chk("DINE 宴请自带酒茶：摆出一样、记一笔流水；成了多一分情并在话里点出是哪一瓶",
     !!dn && !dn.err && dn.du && dn.c1 === dn.c0 - 1 && dn.c2 === dn.c0 - 2 && dn.like === 5 && dn.msgHas && dn.logged, dn);
 
+  /* 24) 屋里那面墙：陈列位画成一格格位置，摆上的写名字，空着的画虚线格 */
+  const rm = await page.eval(`(function(){
+    try{
+      var h1=HX.items.roomHtml(G);
+      var filled=(h1.match(/<title>/g)||[]).length;
+      var dashed1=(h1.match(/stroke-dasharray/g)||[]).length;
+      var hk=G.estate.houses.slice();
+      G.estate.houses=[];
+      var SB=HX.items.ensure(G).bag, dp=SB.map(function(x){var v=x.disp;x.disp=0;return v;});
+      var h2=HX.items.roomHtml(G);
+      SB.forEach(function(x,i){x.disp=dp[i];});
+      G.estate.houses=hk;
+      var dashed2=(h2.match(/stroke-dasharray/g)||[]).length;
+      return {svg:/<svg class="iy-room"/.test(h1),full:/陈列 3\\/3/.test(h1),filled:filled,dashed1:dashed1,
+        home:/住处/.test(h2),empty:/还空着/.test(h2),dashed2:dashed2};
+    }catch(e){return {err:e.message};}
+  })()`);
+  chk("ROOM 屋里那面墙：摆满写名字、空格画虚线；没宅院时按住处画三格",
+    !!rm && !rm.err && rm.svg && rm.full && rm.filled === 3 && rm.dashed1 === 0
+    && rm.home && rm.empty && rm.dashed2 === 3, rm);
+
   /* 21) 全程无脚本异常 */
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   chk("ERRORS 全程无脚本异常", errs.length === 0, { pageErrors: errs.slice(0, 3) });
 
-  console.log("SUMMARY: " + (23 - bad) + "/23 passed");
+  console.log("SUMMARY: " + (24 - bad) + "/24 passed");
 }
