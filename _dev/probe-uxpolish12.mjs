@@ -59,6 +59,23 @@ export default async function (page) {
   chk(C.inModal && !C.body && C.afterTag !== "",
     "同屏重绘伴随队列弹窗时焦点仍优先进入弹窗，关闭后不落 body", C);
 
+  const D = await page.eval(`(function(){
+    closeScreen();openScreen('news');
+    var tabs=document.querySelectorAll('#app .nws-tab');
+    var target=null;
+    for(var i=0;i<tabs.length;i++){if(!tabs[i].classList.contains('on')&&tabs[i].getAttribute('onclick')){target=tabs[i];break;}}
+    if(!target)return {err:'no-inactive-tab'};
+    var oc=target.getAttribute('onclick'),txt=(target.textContent||'').trim();
+    target.focus();target.click();
+    var ae=document.activeElement;
+    var res={oc:oc,txt:txt,tag:ae?ae.tagName:'',on:!!(ae&&ae.classList&&ae.classList.contains('nws-tab')&&ae.classList.contains('on')),
+      sameOc:!!(ae&&ae.getAttribute&&ae.getAttribute('onclick')===oc),sameTxt:ae?(ae.textContent||'').trim()===txt:'',body:ae===document.body};
+    closeScreen();render();
+    return res;
+  })()`);
+  chk(!D.err && D.tag === "BUTTON" && D.on && D.sameOc && D.sameTxt && !D.body,
+    "新闻分类 tab 点击后同屏重绘，焦点保留在切换后的同一 tab（类名由 nws-tab 变 nws-tab on）", D);
+
   const errors = page.errors.filter(e => !/favicon|Failed to load resource/.test(e));
   chk(errors.length === 0, "全程无脚本异常", errors.slice(0, 2));
   console.log("SUMMARY probe-uxpolish12 " + passed + "/" + (passed + failed));
