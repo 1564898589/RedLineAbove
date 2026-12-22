@@ -1,0 +1,22 @@
+BASE 34 国历史（33 国+东澜）含 1950—90 年代分期/历史人物/历史企业/历史新闻/当代因果链，存档形状无缺字段 EXPECT OK {"recs":439,"hists":34,"news":273,"histNews":260,"eras":13,"ccCode":"donglan","leaders":8,"ents":4,"basis":"alt-history","basisLabel":"自洽架空基线（非现实映射）","legacy":3,"shapeMiss":[],"cats":8}
+A 普通人物死亡：alive=false、状态已故、死亡时间与死因落档，检索仍能查到（永久保留） EXPECT OK {"id":"w9","name":"商沁雪","alive":false,"recAlive":false,"status":"dead","death":{"y":2000,"m":1,"cause":"突发疾病，经抢救无效","age":53},"evDeath":true,"found":true,"deadFound":true,"newsN":0,"total":1}
+B 退休多年高级干部去世：有退休记录与退休后动态，生成讣告+回顾/纪念新闻，正文含公开履历，状态已故 EXPECT OK {"id":"w49","tier":"prov","retireLife":1,"hasObit":true,"hasMem":true,"bodyHasLife":true,"memBody":true,"imp":4,"newsN":3,"titles":["讣告：潘柄同志逝世，享年57岁","讣告：潘柄同志逝世，享年57岁","各界缅怀潘柄同志：生平回顾与纪念"]}
+G 检索退休高级干部：状态为已退休、历史职务完整、退休后动态逐年入档且可被状态筛选查到 EXPECT OK {"id":"w50","name":"庄则明","status":"retire","posts":1,"retire":true,"retireLife":1,"act":"退休后在社区与老年大学义务授课，关心下一代成长。","found":true,"hitStatus":"retire"}
+C 司法阶段：调查仅记涉嫌/接受调查，不写具体罪名与刑期；起诉/审判仍为程序阶段；一审未生效不标服刑 EXPECT OK {"st0":{"stage":"investigate","status":"investigate","n":1,"detail":"因涉嫌严重违纪违法，接受纪律审查和监察调查。目前正在接受调查，尚未作出结论。","crimeFree":true},"st1":{"status":"removed","detail":"经依法审查，检察机关就其涉嫌职务犯罪一案向法院提起公诉。案件尚未审理判决。","crimeFree":true},"st2":{"status":"convicted","jail":false,"detail":"一审公开宣判：以受贿罪判处有期徒刑4年，并处罚金。判决尚未生效，依法可提出上诉。","notEff":true,"years":4}}
+D 判决生效→服刑→到期自动释放：状态正确更新为已出狱，历次司法记录与服刑信息完整保留，出狱后社会动态入档 EXPECT OK {"relStatus":"released","stages":["investigate","sue","trial","convicted","verdict_eff","serving","released"],"after":1,"release":{"y":2003,"m":1,"note":"服刑期满，依法释放"},"judN":7}
+E 最高领导人突然逝世：启动应急交接（按制度产生代理/集体主持与表决），最高层突发新闻+讣告+国际反应+金融市场报道齐备，原档案保留已故 EXPECT OK {"post":"东澜国总议事长","pool":147,"succ":{"id":"pv09_0","name":"冷西成"},"acting":true,"seatNpc":"冷西成","seatChanged":true,"seatActing":true,"breakingTitle":"突发｜东澜国总议事长岑桦逝世，冷西成代理东澜国总议事长","breakingCat":"breaking","breakingImp":5,"intlCat":"intl","finCat":"finance","obit":true,"emImpact":["fiscal","finance","military","policy","diplomacy"]}
+F 检索已故历史人物：姓名与曾用名均可查到，含历史职务/生平大事记/逝世记录及 1950—90 历史新闻，可按国家与历史类筛选 EXPECT OK {"name":"岳仲平","aka":"孟怀安","posts":1,"events":2,"found":true,"foundAka":true,"histN":5,"histTitles":["东澜国史：东澜路桥底账交接","东澜国史：岳仲平逝世"],"yearFilter":1}
+VIS 信息分级：内部档案仅达到级别可见，机密档案常规检索不可见、经情报权限可查 EXPECT OK {"h1":false,"h2":true,"h3":false,"h4":true}
+WATCH 关注名单：人物可加入/退出关注并持久落档，关注列表只筛出已关注人物 EXPECT OK {"add":true,"del":false,"back":true,"hit":true,"len":1,"empty":0,"now":1}
+SAVE 存档写入 worldArc 并 continueGame 后人物/新闻/国家历史/应急状态一致，死亡与司法记录不丢失 EXPECT OK {"b":{"p":439,"n":285,"c":34,"em":true,"wb":1},"a":{"p":439,"n":285,"c":34,"em":true,"wa":1},"rawLen":2953040,"hasArc":true,"cStatus":"released","cJ":7,"cRel":true,"eStatus":"dead","eDeath":true,"eSucc":true,"emAfter":true}
+H 连续推进 12 年：原有档案 0 丢失，人物/讣告/退休生活/司法/出狱记录与新闻档案持续增长，档案 ID 无重复，历史新闻均带人物与国家关联 EXPECT OK {"y0":1,"y1":13,"years":12,"ids0":439,"keep":439,"recs":641,"n0":260,"n1":935,"uniq":935,"h0":34,"h1":34,"dead":120,"withObit":10,"retireLife":145,"jud":26,"rel":0,"hist":260,"linked":207,"histNewsOk":true}
+UI 首页：世界档案入口打开，人物/干部名录/新闻/国家历史四标签与检索框在位，桌面无横向溢出 EXPECT OK {"tabs":4,"rows":80,"q":true,"btns":180,"sw":1584,"iw":1584,"title":"世界档案已建档人物 439 · 报道 285返回"}
+UI 人物检索：按姓名搜到逝世领导人结果卡，含查看档案按钮，桌面无溢出 EXPECT OK {"n":1,"names":["岑桦"],"hit":true,"hasObitBtn":true,"sw":1584,"iw":1584}
+UI 人物详档：职务履历/生平大事记/身后与反响/相关新闻齐全，可点击新闻，桌面无溢出 EXPECT OK {"hasTitle":true,"hasLife":true,"hasAfter":true,"hasNews":true,"hasSucc":true,"hasNewsBtn":true,"hasWatch":true,"sw":1584,"iw":1584,"html":4543}
+UI 新闻档案：永久档案列表含年份/类型/级别/国家筛选，历史报道与当前报道共存，桌面无溢出 EXPECT OK {"nrows":120,"hasYears":true,"hasCats":true,"hasLevels":true,"hasCountry":true,"hasHist":true,"sw":1584,"iw":1584}
+UI 历史新闻归档：文章页含正文/历史档案标记/相关人物与国家链接，点人物进入其完整档案（双向联动） EXPECT OK {"ui4":{"ok":true},"ui5":{"hasArt":true,"hasBody":true,"histLabel":true,"hasP":true,"hasC":true,"sw":1584,"iw":1584,"opened":true},"ui6":{"hasDossier":true,"hasBack":true}}
+UI 国家历史：国家选择器（34 国）、1950—90 分期/历史人物/历史企业/当代因果/基线口径齐备，桌面无溢出 EXPECT OK {"cc":"donglan","eras":true,"leaders":true,"ents":true,"legacy":true,"basis":true,"selOpts":34,"sw":1584,"iw":1584}
+UI 390 窄屏：人物详档/新闻档案/国家历史三屏均无横向溢出 EXPECT OK {"m1":{"sw":390,"iw":390,"hasDos":true},"m2":{"sw":390,"iw":390,"n":120},"m3":{"sw":390,"iw":390,"tabs":4}}
+REL 死亡后人物关系与反响保留（B/E 记录含关系边与同事/派系/家属反响） EXPECT OK {"bRel":4,"eRel":1,"bReact":5,"eReact":2}
+ERR 全程无控制台异常 EXPECT OK []
+SUMMARY: all passed

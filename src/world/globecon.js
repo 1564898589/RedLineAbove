@@ -90,9 +90,10 @@
   function metaOf(cid) { var m = metaMap(); return m[cid] || { id: cid, name: cid, short: cid, capital: "", ik: "hegemony", exp: "manu" }; }
 
   /* ---------- 历史遗产：把 1950—1999 国家历史折成当代经济参数 ---------- */
-  function buildBase(G, st) {
+  function buildBase(G, st, onlyCid) {
     metas().forEach(function (co) {
-      var cid = co.id, hc = null;
+      var cid = co.id; if (onlyCid && cid !== onlyCid) return;
+      var hc = null;
       try { if (HX.worldArc && HX.worldArc.countryHistory) hc = HX.worldArc.countryHistory(cid); } catch (e) { hc = null; }
       var seed = seedOf(G) + "|glbBase|" + cid, r = rng(seed);
       var eras = [], ents = [], bl = null;
@@ -100,20 +101,6 @@
         bl = hc.baseline || null;
         (hc.eras || []).forEach(function (e) { eras.push({ y: e.y, type: e.type, title: e.title, legacy: e.legacy || "", detail: String(e.detail || "").slice(0, 90) }); });
         (hc.enterprises || []).forEach(function (e) { ents.push({ id: e.id, name: e.name, industry: e.industry, founded: e.founded, status: e.status, listed: e.listed || 0, note: e.note || "" }); });
-      }
-      if (cid === "own" && !eras.length) {
-        eras = [
-          { y: 1950, type: "制度奠基", title: "土地改革与工商秩序恢复", legacy: "农业传统与市场秩序重建", detail: "战后土地与工商业整理，建立基础工业与统一市场。" },
-          { y: 1965, type: "工业化", title: "重工业与交通体系扩张", legacy: "工业化基础", detail: "机械、能源与铁路干线成网，形成国有工业骨架。" },
-          { y: 1978, type: "改革开放", title: "改革开放与沿海特区设立", legacy: "开放传统", detail: "开放口岸与特区试点，外贸与民营经济起步。" },
-          { y: 1990, type: "资本市场", title: "东澜证券交易所试营业与股权改革", legacy: "资本市场根基", detail: "国企股份制改革试点，证券交易所试营业。" },
-          { y: 1998, type: "危机应对", title: "亚洲金融风暴应对与国企改革", legacy: "金融危机记忆", detail: "外部需求收缩，汇率与金融体系承压，推进国企改革与不良资产处置。" }
-        ];
-        ents = [
-          { id: "own-h1", name: "东澜第一机械厂", industry: "工业", founded: 1953, status: "改制存续", listed: 0, note: "计划经济时期重工业骨干企业" },
-          { id: "own-h2", name: "东澜电力公司", industry: "公用事业", founded: 1958, status: "存续", listed: 0, note: "区域电网与发电基础设施建设主体" },
-          { id: "own-h3", name: "东澜航运总公司", industry: "交通运输", founded: 1962, status: "已重组", listed: 0, note: "港口与远洋运输体系骨干" }
-        ];
       }
       if (!bl) {
         var gNow = fin(co.gdp, 30000), g50 = Math.max(40, Math.round(gNow / Math.pow(1.04, 50) * (0.6 + r() * 0.3)));
@@ -123,12 +110,13 @@
       eras.forEach(function (e) {
         var tx = (e.title || "") + (e.legacy || "") + (e.detail || "");
         if (/危机|债务|风暴|紧缩/.test(tx)) { riskPrem += 0.55; stabilityLegacy -= 2; tags.push("金融危机记忆"); }
-        if (/改革|开放|市场化|特区|贸易自由化|关税减让/.test(tx)) { openness += 0.08; tradeBoost += 0.12; tags.push("开放传统"); }
+        if (/改革|开放|市场化|特区|贸易自由化|关税减让|对外贸易|通行议定|港口|港务|验尺/.test(tx)) { openness += 0.08; tradeBoost += 0.12; tags.push("开放传统"); }
         if (/战争|冲突|停火|边境/.test(tx)) { riskPrem += 0.45; stabilityLegacy -= 3; tags.push("冲突记忆"); }
-        if (/证券交易所|股权改革|金融/.test(tx)) { maturity += 0.14; tags.push("资本市场根基"); }
-        if (/矿业|油气|能源|资源/.test(tx)) { commodityBeta += 0.22; tags.push("资源依赖"); }
-        if (/制造|工业化|出口加工/.test(tx)) { tradeBoost += 0.10; tags.push("工业化基础"); }
-        if (/农业|粮食|土地改革/.test(tx)) { stabilityLegacy += 1; tags.push("农业传统"); }
+        if (/证券交易所|股权改革|金融|货票|托收|联网/.test(tx)) { maturity += 0.14; tags.push("资本市场根基"); }
+        if (/矿业|油气|能源|资源|用电错峰|铸炉/.test(tx)) { commodityBeta += 0.22; tags.push("资源依赖"); }
+        if (/制造|工业化|出口加工|陶管|烘房|冷柜|零件/.test(tx)) { tradeBoost += 0.10; tags.push("工业化基础"); }
+        if (/农业|粮食|土地改革|春霜|农垦|排淤|水样|水利/.test(tx)) { stabilityLegacy += 1; tags.push("农业传统"); }
+        if (/教育|医疗|教具|夜诊|环保|回用/.test(tx)) { maturity += 0.02; tags.push("公共服务基础"); }
         if (/国有化/.test(tx)) { riskPrem += 0.12; tags.push("国有化记忆"); }
       });
       if (co.id === "own") { openness += 0.06; maturity += 0.08; }
@@ -142,7 +130,8 @@
         id: cid, name: co.name, short: co.short || co.name, capital: co.capital || "",
         basisLabel: hc && hc.basisLabel ? hc.basisLabel : "自洽架空基线（非现实映射）",
         gdp1950: fin(bl.gdp1950, 100), gdp1975: fin(bl.gdp1975, 200), gdp1995: fin(bl.gdp1995, 500), gdp2000: fin(bl.gdp2000, fin(co.gdp, 1000)),
-        eras: eras.slice(0, 14), enterprises: ents.slice(0, 4), histEffect: histEffect
+        eras: eras.slice(0, 14), enterprises: ents.slice(0, 4), histEffect: histEffect,
+        histSrc: hc && hc.src ? hc.src : "", histRev: hc ? fin(hc.srcRev, 0) : 0
       };
     });
   }
@@ -1167,6 +1156,12 @@
       try { computeFlows(G, st, ay()); } catch (e) { }
       st.ready = 1;
     }
+    var hcOwn = null;
+    try { if (HX.worldArc && HX.worldArc.countryHistory) hcOwn = HX.worldArc.countryHistory("own"); } catch (e) { hcOwn = null; }
+    if (!st.base) st.base = {};
+    if (hcOwn && (!st.base.own || st.base.own.histSrc !== "histsim" || fin(st.base.own.histRev, 0) !== fin(hcOwn.srcRev, 0))) {
+      try { buildBase(G, st, "own"); } catch (e) { }
+    }
     if (!st.macro.own) st.macro.own = initMacro(G, st, "own");
     if (st.ui) for (var k in st.ui) if (Object.prototype.hasOwnProperty.call(st.ui, k)) ui[k] = st.ui[k];
     return st;
@@ -1794,11 +1789,13 @@
     var cids = Object.keys(st.base);
     var sel = ui.histCtry && st.base[ui.histCtry] ? ui.histCtry : "own";
     var b = st.base[sel], m = st.macro[sel] || {};
-    var h = '<div class="gl-filter"><select class="gl-sel" onchange="HX.globe.act(\'hctry\',this.value)">' + cids.map(function (c) { return '<option value="' + c + '"' + (c === sel ? " selected" : "") + '>' + esc(st.base[c].name) + '</option>'; }).join("") + '</select><span class="gl-note">1950—1999 各国历史由 HX.worldArc 生成并复用；历史遗产直接进入当代宏观与估值</span></div>';
+    var h = '<div class="gl-filter"><select class="gl-sel" onchange="HX.globe.act(\'hctry\',this.value)">' + cids.map(function (c) { return '<option value="' + c + '"' + (c === sel ? " selected" : "") + '>' + esc(st.base[c].name) + '</option>'; }).join("") + '</select><span class="gl-note">' + (sel === "own" ? "东澜国 1940—1999 年历史与国史模拟同源，由 HX.worldArc 提供" : "1950—1999 各国历史由 HX.worldArc 生成并复用") + '；历史遗产直接进入当代宏观与估值</span></div>';
     if (!b) return h + '<div class="gl-empty">没有历史基线。</div>';
-    h += '<div class="gl-card"><div class="gl-c-h"><b>' + esc(b.name) + ' · 1950—2000 历史基线</b><span class="gl-pill">' + esc(b.basisLabel) + '</span></div>';
+    var isHs = b.histSrc === "histsim";
+    var spanTxt = isHs ? "1940—2000" : "1950—2000";
+    h += '<div class="gl-card"><div class="gl-c-h"><b>' + esc(b.name) + ' · ' + spanTxt + ' 历史基线</b><span class="gl-pill">' + esc(b.basisLabel) + '</span></div>';
     h += '<div class="gl-basebars"><div class="gl-bb"><span>1950</span><b>' + money(b.gdp1950 * 10000) + '</b></div><div class="gl-bb"><span>1975</span><b>' + money(b.gdp1975 * 10000) + '</b></div><div class="gl-bb"><span>1995</span><b>' + money(b.gdp1995 * 10000) + '</b></div><div class="gl-bb"><span>2000</span><b>' + money(b.gdp2000 * 10000) + '</b></div></div>';
-    h += '<div class="gl-note">基线口径：自洽架空基线（非现实映射）—— 生成器明确标注 basis，数值与本世界 34 国入口及 1950/1975/1995 基线一致，不冒充真实统计。</div></div>';
+    h += '<div class="gl-note">' + (isHs ? '基线口径：自洽架空基线（非现实映射）—— 东澜国 1940—1999 年事件与年度账本同源；1950/1975/1995/2000 为同一历史基线节点，不冒充真实统计。' : '基线口径：自洽架空基线（非现实映射）—— 生成器明确标注 basis，数值与本世界 34 国入口及 1950/1975/1995 基线一致，不冒充真实统计。') + '</div></div>';
     /* 历史遗产到当下 */
     var he = b.histEffect || {};
     h += '<div class="gl-grid2"><div class="gl-card"><div class="gl-c-h"><b>历史遗产 → 当代经济参数</b></div><div class="gl-kvwrap">';

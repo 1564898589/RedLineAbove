@@ -63,7 +63,7 @@
     var tot = { gdp: 0, pop: 0, rev: 0, exp: 0, debt: 0, founded: 0, closed: 0, jobs: 0, ents: 0 };
     rs.forEach(function (r) {
       var L = r.ledger || {};
-      tot.gdp += fin(r.gdp, 0); tot.pop += fin(r.pop, 0);
+      tot.gdp += fin(r.gdp, 0) * 10000; tot.pop += fin(r.pop, 0);
       tot.rev += fin(L.revenue, 0); tot.exp += fin(L.expenditure, 0); tot.debt += fin(L.debt, 0);
       tot.founded += fin(L.founded, 0); tot.closed += fin(L.closed, 0); tot.jobs += fin(L.jobsYoY, 0);
       tot.ents += (r.enterprises || []).filter(function (e) { return e && e.status === "active"; }).length;
@@ -95,8 +95,8 @@
       + kpi("全国人口", Math.round(tot.pop) + " 万人", rs.length + " 个省级地区")
       + kpi("财政收入", wan(tot.rev), "支出 " + wan(tot.exp) + " · " + (gap >= 0 ? "结余 " : "缺口 ") + wan(Math.abs(gap)), gap < 0 ? "#B03A2E" : "")
       + kpi("债务余额", wan(tot.debt), "债务率 " + (tot.gdp > 0 ? Math.round(tot.debt / tot.gdp * 100) : 0) + "%")
-      + kpi("在营企业", tot.ents + " 家", "本年新设 " + Math.round(tot.founded) + " · 注销 " + Math.round(tot.closed))
-      + kpi("就业岗位", (tot.jobs >= 0 ? "+" : "") + Math.round(tot.jobs) + " 个", "本年净变动")
+      + kpi("在营企业", tot.ents + " 家", "上年新设 " + Math.round(tot.founded) + " · 注销 " + Math.round(tot.closed))
+      + kpi("就业岗位", (tot.jobs >= 0 ? "+" : "") + Math.round(tot.jobs) + " 个", "上年净变动")
       + kpi("在施政策", polActive + " 项", "政策台账共 " + polTotal + " 项")
       + kpi("对外协定", treaties + " 项", "进行中战事 " + wars + " 场" + (sanctions ? " · 制裁 " + sanctions + " 国" : ""))
       + '</div>';
@@ -106,7 +106,7 @@
     var maxG = ranked.length ? fin(ranked[0].gdp, 1) : 1;
     var rankHtml = ranked.slice(0, 10).map(function (r, i) {
       var g = fin(r.gdp, 0);
-      return '<div class="cmd-row"><span class="nm">' + (i + 1) + '. ' + esc(r.name) + '</span><div class="bar"><i style="width:' + Math.round(g / maxG * 100) + '%"></i></div><span class="vv">' + wan(g) + '</span></div>';
+      return '<div class="cmd-row"><span class="nm">' + (i + 1) + '. ' + esc(r.name) + '</span><div class="bar"><i style="width:' + Math.round(g / maxG * 100) + '%"></i></div><span class="vv">' + wan(g * 10000) + '</span></div>';
     }).join("");
     /* 产业结构（按在营企业数） */
     var indN = {};

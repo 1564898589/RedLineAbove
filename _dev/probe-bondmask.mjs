@@ -14,16 +14,14 @@ export default async function (page) {
   await page.eval("G.energy=90");
 
   const a = await page.eval(`(function(){
-    var html=npcBondsHtml(G.world.npcs.filter(function(x){return x.alive!==false&&x.tier!=="state";})[0]);
     var found=null;
     G.world.npcs.forEach(function(n){
       if(found||!n||n.alive===false||n.tier==="state")return;
-      var h=npcBondsHtml(n);
-      if(h.indexOf("（未结识）")>=0)found=n.id;
+      if(bondsOf(n.id).length)found=n.id;
     });
     return {found:found,mod:typeof npcBondsHtml==="function"};
   })()`);
-  ok("找得到有被遮关系的对象", !!a.found && a.mod === true, a);
+  ok("找得到有关系网的对象", !!a.found && a.mod === true, a);
 
   const b = await page.eval(`(function(){
     openPerson(${JSON.stringify(a.found)}); render();
@@ -41,7 +39,7 @@ export default async function (page) {
       shownBtns:shown.filter(function(r){return !!btn(r);}).length,
       shownPhantom:shown.filter(function(r){return !btn(r);}).length};
   })()`);
-  ok("被遮的行没有接触按钮", c.hidden > 0 && c.hiddenBtns === 0, c);
+  ok("关系网不再遮（未结识）：所有关系行都显示人名", c.hidden === 0 && c.shown === c.rows && c.shown > 0, c);
   ok("看得见的行仍有接触入口（家眷无独立人物除外）", c.shown === c.shownBtns + c.shownPhantom && c.shownBtns >= 0, c);
   ok("无页面异常", page.errors.length === 0, page.errors.slice(0, 4));
 

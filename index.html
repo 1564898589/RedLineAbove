@@ -43724,6 +43724,8 @@ function interact(id,key){
   if(!act||!n)return;
   /* 人已经不在了：档案还留着，跟一个已故的人没有私下动作可做 */
   if(n.alive===false){toast("这个人已经不在了，档案还在，人就算了");return;}
+  if(n.status==="convicted"){toast("一审判决已下，判决生效前不能私下接触");return;}
+  if(n.status==="jailed"){toast("他正在服刑，不能私下接触");return;}
   if(act.time!==curTimeType()){toast(act.time==="night"?"这件事适合晚上安排":"这件事白天再办");return;}
   if(G.energy<act.cost){toast("精力还没回过来，先歇一口");return;}
   var needMsg=act.need?act.need(n,rel):null;
@@ -47045,7 +47047,9 @@ var SAVE_PASSED={seed:1,origin:1,originName:1,watched:1,pcName:1,gender:1,porPic
   annals:1,annalsMeta:1,
   /* 连载的下文：哪一段（id）在哪个月（at）找回来。老档没有这一栏就是"手里没有
      等着回来的下文"，chains.js 在挂第一段时自己补空表，不用这里补值。 */
-  pending:1};
+  pending:1,
+  /* 股市运行态（HX.stock 与 histsim 挂接的 historyMeta）：老档没有就由 HX.stock.ensure 建空表 */
+  stock:1};
 
 var SHAPE_MISS=[];
 
@@ -50947,7 +50951,9 @@ function personMenuHtml(){
   var scopeTxt=(typeof scopeLineText==="function")?scopeLineText(n):"";
   /* 他这会儿的话：按语域每月一句，老熟人和头一回之外也听得见这个人开口 */
   var vq="";
-  try{ if(window.HX&&HX.voice&&typeof HX.voice.quote==="function")vq=HX.voice.quote(n,"greet"); }catch(e){}
+  if(personVoiceOk(n)){
+    try{ if(window.HX&&HX.voice&&typeof HX.voice.quote==="function")vq=HX.voice.quote(n,"greet"); }catch(e){}
+  }
   var evalH=(typeof npcEvalHtml==="function")?npcEvalHtml(n):"";
   return '<div class="overlay person-overlay" onclick="if(event.target===this)closePerson()"><div class="modal person-modal">'
     +'<div class="person-head"><div class="ph-flex">'
@@ -50992,8 +50998,8 @@ function npcBondsHtml(n){
   bonds.forEach(function(b){
     var oid=otherOf(b,n.id),isPc=(oid===PC_ID);
     var o=isPc?null:findNpc(oid);
-    var hide=!isPc&&know<=0&&knownOf(oid)<8;
-    if(!hide)visibleN++;
+    var hide=false;
+    visibleN++;
   });
   var rows=bonds.map(function(b){
     var oid=otherOf(b,n.id),isPc=(oid===PC_ID);
@@ -51004,9 +51010,9 @@ function npcBondsHtml(n){
     var label=BOND_NAME[b.type]||"关系";
     if(b.type==="patron")label=(b.a===n.id)?"门生":"靠山";
     var cls=b.type==="rival"?"bad":(b.type==="patron"||b.type==="sworn"?"good":"");
-    /* 情报不够时，别人的关系网是打听不到的：名字与深浅都得遮，
-       只留"他身边有这么一层关系"这件事本身。对面是玩家自己时不遮。 */
-    var hide=!isPc&&know<=0&&knownOf(oid)<8;
+    /* 关系网与世界档案同一口径：人名、类型、深浅都照实显示，
+       不再出现人物卡写（未结识）而世界档案里却能看到真名的情况。 */
+    var hide=false;
     var nm=isPc?(G.pcName||"你"):(o?o.name:(phantom?b.nm:"?"));
     if(hide)nm="（未结识）";
     var role=isPc?"（你）":(o?npcTitleOf(o):(phantom?"家眷":""));
@@ -51021,7 +51027,7 @@ function npcBondsHtml(n){
       +'<span class="bond-w">'+wTxt+'</span>'
       +btn+'</div>';
   }).join("");
-  return '<div class="pgrp"><div class="pgrp-t">关系网 <span class="tagline">靠山 · 门生 · 盟友 · 对手 · 亲族 · 共 '+bonds.length+' 位，已认清 '+visibleN+' 位</span></div>'
+  return '<div class="pgrp"><div class="pgrp-t">关系网 <span class="tagline">靠山 · 门生 · 盟友 · 对手 · 亲族 · 共 '+bonds.length+' 位</span></div>'
     +'<div class="bond-list">'+rows+'</div></div>';
 }
 function schemeLaunchBlock(n){
@@ -58832,8 +58838,16 @@ function traitRemarkText(n,rk){
 }
 
 /* ---------- 人物卡：第一次打开这个人 ---------- */
+/* 能在人物卡上开口的：还在世、未在押/服刑、不是被查处或审查中的人，且至少打过一点交道。
+   已故档案、素不相识的名单页只保留履历与档案，不再硬塞一句寒暄。 */
+function personVoiceOk(n){
+  if(!n||n.alive===false||n.status==="dead")return false;
+  if(n.status==="convicted"||n.status==="jailed"||n.status==="removed"||n.status==="investigate")return false;
+  return (typeof intelLevel==="function")?intelLevel(n)>=1:false;
+}
 function personFirstSay(n){
   if(!n||!G||!G.rel)return null;
+  if(n.alive===false||n.status==="dead"||n.status==="convicted"||n.status==="jailed")return null;
   var rel=G.rel[n.id];
   if(!rel)return null;
   /* 都没照过面的人，不会凭空冒出一句"初次见面"的话 —— 那是自欺。 */
@@ -82599,11 +82613,13 @@ function letterDocStep(delta){
   /* ---------- 档案材质状态 ---------- */
   var STATUS_MAT = {
     active: "modern", transfer: "modern", investigate: "probe",
-    removed: "archival", retire: "faded", dead: "archival"
+    removed: "archival", convicted: "archival", jailed: "archival", released: "faded",
+    retire: "faded", dead: "archival"
   };
   var STATUS_STAMP = {
     active: "", transfer: "已调任", investigate: "核查中",
-    removed: "已查处", retire: "已退休", dead: "已故"
+    removed: "已查处", convicted: "已被判决", jailed: "服刑中", released: "已出狱",
+    retire: "已退休", dead: "已故"
   };
 
   /* ---------- 老化字段：每次按当前年龄重算（连续、有限，不进缓存） ---------- */
@@ -82975,7 +82991,8 @@ function letterDocStep(delta){
      ============================================================ */
   var STATUS_TEXT = {
     active: "现任", transfer: "已调任", investigate: "接受审查",
-    removed: "已查处", retire: "已退休", dead: "已故"
+    removed: "已查处", convicted: "已被判决", jailed: "服刑中", released: "已出狱",
+    retire: "已退休", dead: "已故"
   };
 
   function isNpcActive(n) {
@@ -83002,6 +83019,9 @@ function letterDocStep(delta){
     if (n.status === "transfer") return "现状：已调任，另有其任";
     if (n.status === "investigate") return "现状：接受审查，等待组织处理";
     if (n.status === "removed") return "现状：已查处，等待组织处理";
+    if (n.status === "convicted") return "现状：一审判决已下，等待判决生效";
+    if (n.status === "jailed") return "现状：判决生效，正在服刑";
+    if (n.status === "released") return "现状：刑满出狱，回归社会生活";
     if (n.status === "retire") return "现状：已退休";
     return "";
   }
@@ -83119,6 +83139,9 @@ function letterDocStep(delta){
     var stTxt = displayNpcStatus(n);
     if (n.status === "investigate") row("现状", '<span class="dz-bad">正在接受审查 —— 与他走动过的人，账都可能被翻出来</span>', "bad");
     else if (n.status === "removed") row("现状", '<span class="dz-bad">已查处离场，但其旧账仍可能牵连旁人</span>', "bad");
+    else if (n.status === "convicted") row("现状", '<span class="dz-bad">一审判决已下（判决生效前不作有罪推定），同僚故旧可能被牵连</span>', "bad");
+    else if (n.status === "jailed") row("现状", '<span class="dz-bad">判决已生效，正在服刑；旧部与旧账仍需避嫌</span>', "bad");
+    else if (n.status === "released") row("现状", "已刑满出狱，案底在册，往来需谨慎");
     else if (n.status === "dead") row("现状", "已故，身后事未必了结");
     else if (n.status === "retire") row("现状", "已退休，余威与旧部仍在");
     /* 廉洁风险：按情报级别披露 */
@@ -83183,6 +83206,21 @@ function letterDocStep(delta){
       + '</div>';
   }
 
+  /* 司法与审查履历：直接读世界档案永久司法记录，人物卡不再只剩一个状态词 */
+  function judicialSection(n) {
+    var rec = null;
+    try { if (window.HX && window.HX.worldArc && typeof window.HX.worldArc.record === "function") rec = window.HX.worldArc.record(n.id); } catch (e) { rec = null; }
+    var js = (rec && rec.judicial) || [];
+    if (!js.length) return "";
+    var ST = (window.HX && window.HX.worldArc && (window.HX.worldArc.stages || window.HX.worldArc._STAGES)) || {};
+    var rows = js.map(function (j) {
+      var lb = j.label || (ST[j.stage] && ST[j.stage].n) || j.stage || "司法记录";
+      return '<div class="dz-row"><span class="dz-k">' + esc(j.y || "—") + (j.m ? "." + esc(j.m) : "") + '</span>'
+        + '<span class="dz-v">' + esc(lb) + (j.detail ? '：' + esc(j.detail) : '') + (j.src ? ' <span class="isrc pub">' + esc(j.src) + '</span>' : '') + '</span></div>';
+    }).join("");
+    return '<div class="dz-sec"><div class="dz-sec-t">司法与审查履历 <span class="dz-src">档案在册 ' + js.length + ' 条</span></div>' + rows + '</div>';
+  }
+
   /* ============================================================
      五、档案卡主体（接管 personMenuHtml）
      ============================================================ */
@@ -83194,6 +83232,10 @@ function letterDocStep(delta){
     if (n.alive === false) {
       return '<div class="pgrp"><div class="pgrp-t">接触</div>'
         + '<div class="stat-help">' + esc(n.name || "他") + '已经故去，档案还留在册上，往后有事不必再找他办了。</div></div>';
+    }
+    if (n.status === "convicted" || n.status === "jailed") {
+      return '<div class="pgrp"><div class="pgrp-t">接触</div>'
+        + '<div class="stat-help">' + esc(n.name || "他") + (n.status === "jailed" ? '判决已生效，正在服刑，不能私下接触。' : '一审判决已下，等待判决生效，暂不能私下接触。') + '</div></div>';
     }
     var reach = (typeof window.reachOf === "function") ? window.reachOf(n) : 0;
     if (reach >= 2) {
@@ -83249,7 +83291,7 @@ function letterDocStep(delta){
     if (!sd0) { var h0 = 0, s0 = String(n.id || n.name || ""); for (var q0 = 0; q0 < s0.length; q0++) h0 = (h0 * 131 + s0.charCodeAt(q0)) & 0x7fffffff; sd0 = h0; }
     var seedPart = String(Math.abs(Math.round(sd0)) % 100000).padStart(5, "0");
     var stamp = P ? (P.STATUS_STAMP[n.status] || "") : "";
-    var stampCls = ({ investigate: "probe", removed: "bad", dead: "bad", retire: "faded", transfer: "move" })[n.status] || "ok";
+    var stampCls = ({ investigate: "probe", removed: "bad", convicted: "bad", jailed: "bad", released: "faded", dead: "bad", retire: "faded", transfer: "move" })[n.status] || "ok";
     var grade = call(window.porGradeOfNpc, n) || "";
     var fac = factionOf(n);
     var port = call(window.npcPortraitHtml, n, { w: 110 }) || "";
@@ -83263,9 +83305,11 @@ function letterDocStep(delta){
     var bondHistHtml = (typeof window.npcBondHistHtml === "function") ? window.npcBondHistHtml(n) : "";
     /* 他这会儿的话：按语域每月一句（HX.voice.quote），同一个人同一个月不换口 */
     var vq = "";
-    try {
-      if (window.HX && window.HX.voice && typeof window.HX.voice.quote === "function") vq = window.HX.voice.quote(n, "greet");
-    } catch (e) { vq = ""; }
+    if (typeof window.personVoiceOk === "function" && window.personVoiceOk(n)) {
+      try {
+        if (window.HX && window.HX.voice && typeof window.HX.voice.quote === "function") vq = window.HX.voice.quote(n, "greet");
+      } catch (e) { vq = ""; }
+    }
     var vqHtml = vq ? ('<div class="ph-voice"><div class="ph-voice-k">他这会儿的话</div>'
       + '<div class="ph-voice-q">“' + esc(vq) + '”</div></div>') : "";
 
@@ -83294,6 +83338,7 @@ function letterDocStep(delta){
     };
     var idPanel = profileHtml(n, rel)
       + riskHtml(n)
+      + judicialSection(n)
       + schemeAlertHtml(n)
       + noticeSection(n)
       + ((typeof window.npcEvalHtml === "function") ? window.npcEvalHtml(n) : "")
@@ -83801,7 +83846,8 @@ function letterDocStep(delta){
 
   /* ---------- 离任快照与状态史（写底层字段） ---------- */
   var STATUS_TEXT = { active: "现任", transfer: "已调任", investigate: "接受审查",
-    removed: "已查处", retire: "已退休", dead: "已故" };
+    removed: "已查处", convicted: "已被判决", jailed: "服刑中", released: "已出狱",
+    retire: "已退休", dead: "已故" };
   function hxStateSweep() {
     var G = window.G;
     if (!G || !G.world || !G.world.npcs || G.ended) return;
@@ -110526,7 +110572,7 @@ var HX_GD = (function () {
     var tot = { gdp: 0, pop: 0, rev: 0, exp: 0, debt: 0, founded: 0, closed: 0, jobs: 0, ents: 0 };
     rs.forEach(function (r) {
       var L = r.ledger || {};
-      tot.gdp += fin(r.gdp, 0); tot.pop += fin(r.pop, 0);
+      tot.gdp += fin(r.gdp, 0) * 10000; tot.pop += fin(r.pop, 0);
       tot.rev += fin(L.revenue, 0); tot.exp += fin(L.expenditure, 0); tot.debt += fin(L.debt, 0);
       tot.founded += fin(L.founded, 0); tot.closed += fin(L.closed, 0); tot.jobs += fin(L.jobsYoY, 0);
       tot.ents += (r.enterprises || []).filter(function (e) { return e && e.status === "active"; }).length;
@@ -110558,8 +110604,8 @@ var HX_GD = (function () {
       + kpi("全国人口", Math.round(tot.pop) + " 万人", rs.length + " 个省级地区")
       + kpi("财政收入", wan(tot.rev), "支出 " + wan(tot.exp) + " · " + (gap >= 0 ? "结余 " : "缺口 ") + wan(Math.abs(gap)), gap < 0 ? "#B03A2E" : "")
       + kpi("债务余额", wan(tot.debt), "债务率 " + (tot.gdp > 0 ? Math.round(tot.debt / tot.gdp * 100) : 0) + "%")
-      + kpi("在营企业", tot.ents + " 家", "本年新设 " + Math.round(tot.founded) + " · 注销 " + Math.round(tot.closed))
-      + kpi("就业岗位", (tot.jobs >= 0 ? "+" : "") + Math.round(tot.jobs) + " 个", "本年净变动")
+      + kpi("在营企业", tot.ents + " 家", "上年新设 " + Math.round(tot.founded) + " · 注销 " + Math.round(tot.closed))
+      + kpi("就业岗位", (tot.jobs >= 0 ? "+" : "") + Math.round(tot.jobs) + " 个", "上年净变动")
       + kpi("在施政策", polActive + " 项", "政策台账共 " + polTotal + " 项")
       + kpi("对外协定", treaties + " 项", "进行中战事 " + wars + " 场" + (sanctions ? " · 制裁 " + sanctions + " 国" : ""))
       + '</div>';
@@ -110569,7 +110615,7 @@ var HX_GD = (function () {
     var maxG = ranked.length ? fin(ranked[0].gdp, 1) : 1;
     var rankHtml = ranked.slice(0, 10).map(function (r, i) {
       var g = fin(r.gdp, 0);
-      return '<div class="cmd-row"><span class="nm">' + (i + 1) + '. ' + esc(r.name) + '</span><div class="bar"><i style="width:' + Math.round(g / maxG * 100) + '%"></i></div><span class="vv">' + wan(g) + '</span></div>';
+      return '<div class="cmd-row"><span class="nm">' + (i + 1) + '. ' + esc(r.name) + '</span><div class="bar"><i style="width:' + Math.round(g / maxG * 100) + '%"></i></div><span class="vv">' + wan(g * 10000) + '</span></div>';
     }).join("");
     /* 产业结构（按在营企业数） */
     var indN = {};
@@ -125679,10 +125725,12 @@ function meetOrdersCardHtml(){
   "use strict";
   var HX = root.HX = root.HX || {};
   var V = 1;
-  var ui = { tab: "people", q: "", status: "", cat: "", watch: false, view: null, viewTab: "people", returnNews: false,
+  var ui = { tab: "people", q: "", status: "", cat: "", jstage: "", watch: false, view: null, viewTab: "people", returnNews: false,
     nv: null, cc: "donglan", nf: { q: "", year: "", cat: "", imp: "", country: "" } };
   var STATUS_N = { active: "在职", transfer: "已调任", left: "已离任", retire: "已退休", investigate: "接受调查",
     removed: "已查处", convicted: "已被判决", jailed: "服刑中", released: "已出狱", dead: "已故" };
+  var REL_LABEL_ARC = { kin: "亲属", inlaw: "姻亲", patron: "靠山·门生", fellow: "同乡", school: "党校同学",
+    ally: "盟友", sworn: "生死之交", rival: "对手", colleague: "同事", predecessor: "前任", successor: "继任者" };
   var ST_J = {
     investigate: { n: "接受调查" }, suspend: { n: "停职检查" }, removed: { n: "免职" },
     discipline: { n: "党纪政务处分" }, transfer_justice: { n: "移送司法" }, sue: { n: "被起诉" },
@@ -125893,30 +125941,54 @@ function meetOrdersCardHtml(){
       death: null, retire: null, jail: null, release: null, succession: null, obitNews: [], reactions: [],
       vis: "public", updated: 0 };
   }
-  function syncHistoricalNpc(rec, p, G) {
-    var H = G.histsim;
-    if (!p.hist || !H) return false;
-    if (rec.historyStory === (H.story || 0)) return true;
-    var source = (H.leaders || []).concat(H.people || []).find(function (x) { return x.id === p.id; });
-    if (!source) return false;
-    rec.name = source.name; rec.cat = "historical"; rec.hist = true;
-    rec.sex = source.gender || ""; rec.born = source.bornY;
-    rec.title = source.title; rec.region = source.place; rec.org = source.place;
-    rec.tier = source.tier; rec.level = source.level; rec.edu = source.edu; rec.faction = source.faction;
-    rec.status = source.death ? "dead" : (source.status === "active" ? "retire" : source.status);
+  function histAka(src) {
+    if (src && src.aka && src.aka.length) return src.aka.slice();
+    if (src && String(src.id || "").indexOf("hist:ldr:") === 0) {
+      var n = parseInt(String(src.id).split(":").pop(), 10);
+      return ["东澜旧档第" + (isFinite(n) ? n + 1 : 1) + "任"];
+    }
+    return [];
+  }
+  function sealHistoricalRec(rec, source, H, country, countryName, cap) {
+    rec.name = source.name || rec.name;
+    rec.aka = histAka(source);
+    rec.cat = "historical"; rec.hist = true;
+    rec.country = country || "donglan"; rec.countryName = countryName || "东澜共和国";
+    rec.sex = source.gender || rec.sex || ""; rec.born = fin(source.bornY, rec.born || 0);
+    rec.title = source.title || rec.title || "";
+    rec.region = source.place || rec.region || cap || ""; rec.org = source.place || rec.org || cap || "";
+    rec.tier = source.tier || rec.tier || ""; rec.level = fin(source.level, rec.level || 0);
+    rec.edu = source.edu || rec.edu || ""; rec.faction = source.faction || rec.faction || "";
+    rec.status = source.death ? "dead" : (source.status === "active" ? "retire" : (source.status || "retire"));
     rec.alive = !source.death;
     rec.death = source.death ? { y: source.death.y, m: null, age: source.death.age, cause: "死因未载" } : null;
     rec.retire = source.retire ? { y: source.retire.y, age: source.retire.age } : null;
-    rec.posts = (source.posts || []).map(function (post) {
-      return { y: post.from, to: post.to, title: post.title, org: post.place || "", src: "国家历史档案" };
+    rec.posts = (source.posts || source.career || []).map(function (post) {
+      return { y: post.from !== undefined ? post.from : post.y, to: post.to, title: post.title, org: post.place || "", src: "国家历史档案" };
     });
     rec.events = [];
     (source.lifeEv || []).forEach(function (e) {
-      addEvent(rec, { y: e.y, type: e.k, title: "任职", detail: e.t, src: "国家历史档案" });
+      addEvent(rec, { y: e.y, type: e.k || "life", title: e.k === "post" ? "任职" : "生平", detail: e.t || "", src: "国家历史档案" });
+    });
+    if (!rec.events.length) (rec.posts || []).forEach(function (p) {
+      addEvent(rec, { y: p.y, type: "post", title: "任职", detail: "任" + (p.title || ""), src: "国家历史档案" });
     });
     if (rec.death) addEvent(rec, { y: rec.death.y, type: "death", title: "逝世", detail: "享年 " + rec.death.age + " 岁。", src: "国家历史档案" });
     if (rec.retire) addEvent(rec, { y: rec.retire.y, type: "retire", title: "退休", src: "国家历史档案" });
-    rec.bio = source.note || ""; rec.historyStory = H.story || 0;
+    rec.bio = source.note || rec.bio || "";
+    rec.historyStory = H && H.story !== undefined ? H.story : 0;
+    return rec;
+  }
+  function syncHistoricalNpc(rec, p, G) {
+    var H = G.histsim;
+    if (!p.hist || !H) return false;
+    var source = (H.leaders || []).concat(H.people || []).find(function (x) { return x.id === p.id; });
+    if (!source) return false;
+    if (rec.historyStory === (H.story || 0)) {
+      if (!rec.aka || !rec.aka.length) rec.aka = histAka(source);
+      return true;
+    }
+    sealHistoricalRec(rec, source, H, "donglan", "东澜共和国", "云津市");
     return true;
   }
   function syncNpc(p, G, force) {
@@ -125992,7 +126064,9 @@ function meetOrdersCardHtml(){
           var oid = b.a === p.id ? b.b : b.a;
           if (oid === "pc") return;
           var o = typeof root.findNpc === "function" ? root.findNpc(oid) : null;
-          rel.push({ id: oid, name: o ? o.name : nameOf(oid), type: b.type || "colleague", w: Math.round(fin(b.w, 0.5) * 100) });
+          var rt = REL_LABEL_ARC[b.type] || b.type || "同事";
+          if (b.type === "patron") rt = (b.a === p.id) ? "门生" : "靠山";
+          rel.push({ id: oid, name: o ? o.name : nameOf(oid), type: rt, w: Math.round(fin(b.w, 0.5) * 100) });
         });
         rec.relations = rel;
       } catch (e) { }
@@ -126052,9 +126126,148 @@ function meetOrdersCardHtml(){
     if (D && D.COUNTRIES) D.COUNTRIES.forEach(function (co) { out.push(co); });
     return out;
   }
+  function purgeDonglanLegacy(A) {
+    var old = A && A.countries && A.countries.donglan;
+    if (!old) return;
+    (old.histNews || []).forEach(function (nid) {
+      if (A.newsSeen) delete A.newsSeen[nid];
+      A.news = (A.news || []).filter(function (x) { return !x || x.id !== nid; });
+    });
+    var del = {};
+    (old.leaders || []).forEach(function (pid) {
+      var r = A.people && A.people[pid];
+      if (r && r.hist && r.cat === "historical") del[pid] = 1;
+    });
+    Object.keys(A.people || {}).forEach(function (pid) {
+      var r = A.people[pid];
+      if (r && r.hist && r.cat === "historical" && r.country === "donglan" &&
+        (pid.indexOf("fh:donglan:") === 0 || pid.indexOf("hist:") === 0)) del[pid] = 1;
+    });
+    Object.keys(del).forEach(function (pid) { delete A.people[pid]; });
+    (A.news || []).forEach(function (x) {
+      if (x && x.hist && x.related && x.related.country === "donglan" && String(x.id || "").indexOf("ah:hs:") !== 0) {
+        if (A.newsSeen) delete A.newsSeen[x.id];
+        x._dropHs = 1;
+      }
+    });
+    A.news = (A.news || []).filter(function (x) { return !(x && x._dropHs); });
+    Object.keys(A.newsSeen || {}).forEach(function (k) {
+      if (k.indexOf("ah:fh:donglan:") === 0 || k.indexOf("ah:hs:") === 0) delete A.newsSeen[k];
+    });
+  }
+  function genDonglan(G, A, co) {
+    var H = G && G.histsim;
+    if (!H || H.z != null || !H.events || !H.years) {
+      try {
+        var hm = root.HX && root.HX.histsim;
+        if (hm && H.z != null && hm.migrate) H = hm.migrate(G);
+        else if (hm && hm.apply) H = hm.apply(G);
+      } catch (e) { H = null; }
+      H = G && G.histsim;
+    }
+    if (!H || !H.events || !H.years) return null;
+    var id = "donglan", nm = co.name || "东澜共和国", cap = co.capital || "云津市";
+    var yr = {}; H.years.forEach(function (r) { if (r) yr[r.year] = r; });
+    var pickYears = [1940, 1945, 1949, 1954, 1960, 1963, 1968, 1973, 1980, 1985, 1989, 1991, 1999];
+    var eras = [];
+    pickYears.forEach(function (y) {
+      var e = (H.events || []).find(function (x) { return x && x.y === y && x.type !== "企业"; });
+      if (!e) return;
+      eras.push({ y: e.y, type: e.type || "历史", title: e.title || "",
+        detail: [e.cause, e.process, e.result].filter(Boolean).join("；"), legacy: e.long || "" });
+    });
+    var leaders = (H.leaders || []).filter(function (l) { return l && l.hist !== false; }).map(function (l) { return l.id; });
+    (H.leaders || []).forEach(function (ld) {
+      if (!ld || !ld.id || ld.hist === false) return;
+      var rec = A.people[ld.id];
+      if (!rec) { rec = newRec(ld.id); A.people[ld.id] = rec; }
+      sealHistoricalRec(rec, ld, H, id, nm, cap);
+    });
+    var stockAt = {};
+    ((H.stock && H.stock.coList) || []).forEach(function (c) { if (c && c.name && c.listed) stockAt[c.name] = c.listed; });
+    var ents = (H.enterprises || []).slice().sort(function (a, b) { return fin(b.rev99, 0) - fin(a.rev99, 0); }).slice(0, 4).map(function (e) {
+      return { id: e.id, name: e.name, industry: e.industryName || e.industry || "产业", founded: e.founded || 0,
+        status: "在营", listed: stockAt[e.name] || 0,
+        note: [e.ownershipType || "", e.prov || "", e.scale ? e.scale + "企业" : ""].filter(Boolean).join(" · ") };
+    });
+    if (!ents.length) ents = (H.legacyEnterprises || []).slice(0, 4).map(function (e) {
+      return { id: e.id, name: e.name, industry: e.industryName || e.industry || "产业", founded: e.founded || 0,
+        status: e.endType || "已退出", listed: 0, note: e.ownershipType || "历史企业" };
+    });
+    var b50 = yr[1950] || {}, b75 = yr[1975] || {}, b95 = yr[1995] || {}, b99 = yr[1999] || {};
+    var gdp2000 = fin(G && G.macro && G.macro.nation && G.macro.nation.gdp, 0) || fin(b99.gdp, 0) || fin(b95.gdp, 0);
+    var growth = fin(b50.gdp, 0) > 0 && gdp2000 > 0 ? Math.round((Math.pow(gdp2000 / b50.gdp, 1 / 50) - 1) * 1000) / 10 : 0;
+    var baseline = {
+      gdp1950: fin(b50.gdp, 0), gdp1975: fin(b75.gdp, 0), gdp1995: fin(b95.gdp, 0), gdp2000: gdp2000,
+      pop1950: fin(b50.pop, 0), pop1995: fin(b95.pop, 0), pop2000: fin(b99.pop, 0), avgGrowth: growth,
+      basisNote: "与 HX.histsim 1940—1999 年东澜国历史模拟同源：1950/1975/1995/1999 取自同一年度账本，2000 年基准衔接开局宏观账。"
+    };
+    var usedEras = eras.map(function (e) {
+      return { y: e.y, title: e.title, effect: e.legacy || "当代结构成因" };
+    }).slice(-3);
+    var out = {
+      id: id, name: nm, short: co.short || "东澜", capital: cap, system: co.system || "共和内阁制",
+      industry: co.industry || "制造 · 能源 · 农业 · 科技", cont: "zhong",
+      src: "histsim", srcRev: fin(H.rev, 0), srcStory: fin(H.story, 0),
+      basis: "alt-history", basisLabel: "自洽架空基线（非现实映射）",
+      eras: eras, leaders: leaders, enterprises: ents, baseline: baseline,
+      legacy: { industry: co.industry || "", openness: "对外贸易与港口通行", risk: "金融与债务审慎", causal: usedEras },
+      histNews: []
+    };
+    var addHsNews = function (nid, y, m, title, sub, body, people, facts) {
+      if (!A.news) A.news = []; if (!A.newsSeen) A.newsSeen = {};
+      if (A.newsSeen[nid]) { out.histNews.push(nid); return; }
+      var pn = {};
+      (people || []).forEach(function (pid) { var rec = A.people[pid]; pn[pid] = rec && rec.name ? rec.name : nameOf(pid); });
+      var it = { id: nid, cat: "history", title: title, sub: sub, body: body, outlet: "zsrb", src: "tonggao",
+        year: Math.max(1, y - 2000 + 1), month: m || 1, abs: y, place: cap, people: (people || []).slice(), pn: pn,
+        related: { country: id }, eventKey: "hist:hs:" + nid, facts: facts || [], importance: 2, img: "", ticker: false,
+        same: "", follow: [], hist: true };
+      A.news.push(it); A.newsSeen[nid] = 1; out.histNews.push(nid);
+    };
+    var leaderOf = function (y) {
+      var ls = H.leaders || [];
+      for (var i = 0; i < ls.length; i++) {
+        var l = ls[i];
+        if (l && l.hist !== false && fin(l.termFrom, 0) <= y && y <= fin(l.termTo, 9999)) return l;
+      }
+      return ls[0] || null;
+    };
+    eras.forEach(function (e) {
+      var ld = leaderOf(e.y); if (!ld) return;
+      var m = 1 + (h32(String(e.title || "") + e.y) % 12);
+      addHsNews("ah:hs:ev:" + e.y, e.y, m, "东澜国史：" + e.title, e.y + " 年 · " + (e.type || "国史"),
+        [e.y + " 年，东澜国" + e.title + "。起因：" + (e.detail || "") + "。", "长期影响：" + (e.legacy || "影响后续年度账本与产业结构。") + "。"],
+        [ld.id], [{ k: "年份", v: e.y + "年" }, { k: "类型", v: e.type || "国史" }, { k: "国家", v: nm }]);
+    });
+    (H.leaders || []).forEach(function (ld) {
+      if (!ld || !ld.id || ld.hist === false) return;
+      var yIn = fin(ld.termFrom, 1940), yOut = ld.death ? ld.death.y : (ld.retire ? ld.retire.y : fin(ld.termTo, 1999));
+      addHsNews("ah:hs:ldr:in:" + ld.id, yIn, 3, "东澜国史：" + ld.name + "出任" + (ld.title || "公职"), yIn + " 年 · 人物",
+        [yIn + " 年，" + ld.name + (ld.aka && ld.aka.length ? "（曾用名" + ld.aka.join("、") + "）" : "") + "出任" + (ld.title || "公职") + "，任期至 " + fin(ld.termTo, yIn) + " 年。"],
+        [ld.id], [{ k: "人物", v: ld.name }, { k: "职务", v: ld.title || "" }, { k: "国家", v: nm }]);
+      addHsNews("ah:hs:ldr:out:" + ld.id, yOut, 6, "东澜国史：" + ld.name + (ld.death ? "逝世" : "卸任"), yOut + " 年 · 人物",
+        [yOut + " 年，" + ld.name + (ld.death ? "逝世，享年 " + ld.death.age + " 岁。" : "卸任退休。")],
+        [ld.id], [{ k: "人物", v: ld.name }, { k: "年份", v: yOut + "年" }, { k: "国家", v: nm }]);
+    });
+    return out;
+  }
   function ensureHistories(G) {
     var A = ensure(G); if (!A) return {};
     histList().forEach(function (co) {
+      if (co.id === "donglan") {
+        var H = G && G.histsim;
+        var wantRev = H ? fin(H.rev, 0) : 0, wantStory = H ? fin(H.story, 0) : 0;
+        var cur = A.countries.donglan;
+        if (cur && cur.src === "histsim" && fin(cur.srcRev, 0) === wantRev && fin(cur.srcStory, 0) === wantStory) return;
+        try {
+          if (cur) { purgeDonglanLegacy(A); delete A.countries.donglan; cur = null; }
+          var made = genDonglan(G, A, co);
+          if (made) { A.countries.donglan = made; return; }
+        } catch (e) { }
+        if (!A.countries.donglan) A.countries.donglan = genCountry(G, A, co);
+        return;
+      }
       if (A.countries[co.id]) return;
       A.countries[co.id] = genCountry(G, A, co);
     });
@@ -126600,7 +126813,7 @@ function meetOrdersCardHtml(){
     } else if (stage === "removed" || stage === "discipline" || stage === "transfer_justice" || stage === "sue" || stage === "trial") {
       rec.status = "removed"; if (n) n.status = "removed";
     } else if (stage === "convicted") {
-      rec.status = "convicted"; /* 判决未生效：不标服刑 */
+      rec.status = "convicted"; if (n) n.status = "convicted"; /* 判决未生效：不标服刑 */
     } else if (stage === "verdict_eff" || stage === "serving") {
       rec.status = "jailed"; if (n) n.status = "jailed";
       if (!rec.jail) {
@@ -126686,6 +126899,7 @@ function meetOrdersCardHtml(){
       if (opt.country && r.country !== opt.country) return;
       if (opt.region && String(r.region || "").indexOf(opt.region) < 0) return;
       if (opt.watch && (A.watch || []).indexOf(r.id) < 0) return;
+      if (opt.jstage && !(r.judicial || []).some(function (j) { return j && j.stage === opt.jstage; })) return;
       if (k) {
         var hay = [r.name, (r.aka || []).join(" "), r.title, r.org, r.region, r.countryName, r.home, r.edu, r.bio, r.faction,
           stLabel(r.status), r.status, r.cat].join(" ");
@@ -126885,7 +127099,7 @@ function meetOrdersCardHtml(){
       h += '<div class="wa-sec"><h3>关系与家族</h3><div class="wa-chips">'
         + rec.relations.slice(0, 14).map(function (r) {
           var nm = (typeof root.findNpc === "function" && root.findNpc(r.id) && root.findNpc(r.id).name) || r.name || nameOf(r.id);
-          return '<button class="wa-chip" onclick="HX.worldArc.view(\'' + esc(r.id) + '\')">' + esc(nm) + ' · ' + esc(r.type || "关系") + '</button>';
+          return '<button class="wa-chip" onclick="HX.worldArc.view(\'' + esc(r.id) + '\')">' + esc(nm) + ' · ' + esc(REL_LABEL_ARC[r.type] || r.type || "关系") + '</button>';
         }).join("") + '</div></div>';
     }
     h += '<div class="wa-sec"><h3>相关新闻（' + news.length + ' 条）</h3>';
@@ -126996,9 +127210,9 @@ function meetOrdersCardHtml(){
     }
     var h = '<div class="wa-search"><input id="wa-q" class="wa-q" placeholder="搜姓名 / 曾用名 / 国家 / 地区 / 历任或现任职 / 单位 / 状态" value="' + esc(ui.q) + '" onkeydown="if(event.key===\'Enter\'){HX.worldArc.setQ(this.value);}">'
       + '<button class="wa-btn" onclick="HX.worldArc.setQ(document.getElementById(\'wa-q\').value)">搜索</button>'
-      + (ui.q || ui.status || ui.cat ? '<button class="wa-btn ghost" onclick="HX.worldArc.clearFilters()">清除</button>' : '') + '</div>';
+      + (ui.q || ui.status || ui.cat || ui.jstage ? '<button class="wa-btn ghost" onclick="HX.worldArc.clearFilters()">清除</button>' : '') + '</div>';
     h += '<div class="wa-chips">';
-    [["", "全部状态"], ["active", "在职"], ["retire", "已退休"], ["investigate", "接受调查"], ["removed", "已查处"], ["jailed", "服刑中"], ["released", "已出狱"], ["dead", "已故"]].forEach(function (x) {
+    [["", "全部状态"], ["active", "在职"], ["retire", "已退休"], ["investigate", "接受调查"], ["removed", "已查处"], ["convicted", "已被判决"], ["jailed", "服刑中"], ["released", "已出狱"], ["dead", "已故"]].forEach(function (x) {
       h += '<button class="wa-chip' + (ui.status === x[0] ? " on" : "") + '" onclick="HX.worldArc.setFilter(\'status\',\'' + x[0] + '\')">' + x[1] + '</button>';
     });
     h += '</div><div class="wa-chips">';
@@ -127006,10 +127220,14 @@ function meetOrdersCardHtml(){
       h += '<button class="wa-chip' + (ui.cat === x[0] ? " on" : "") + '" onclick="HX.worldArc.setFilter(\'cat\',\'' + x[0] + '\')">' + x[1] + '</button>';
     });
     h += '<button class="wa-chip' + (ui.watch ? " on" : "") + '" onclick="HX.worldArc.toggleWatchOnly()">★ 关注名单' + ((A.watch || []).length ? ' · ' + A.watch.length : '') + '</button>';
-    h += '</div>';
-    var res = search(G, ui.q, { status: ui.status, cat: ui.cat, watch: ui.watch });
+    h += '</div><div class="wa-chips"><span style="font-size:12px;color:#7a7466;align-self:center">司法阶段：</span>'
+      + '<select id="wa-jstage" class="wa-sel" onchange="HX.worldArc.setFilter(\'jstage\',this.value)">'
+      + '<option value="">全部司法阶段</option>'
+      + Object.keys(ST_J).map(function (k) { return '<option value="' + k + '"' + (ui.jstage === k ? " selected" : "") + '>' + esc(ST_J[k].n) + '</option>'; }).join("")
+      + '</select></div>';
+    var res = search(G, ui.q, { status: ui.status, cat: ui.cat, watch: ui.watch, jstage: ui.jstage });
     h += '<div class="wa-count">共 ' + res.total + ' 人' + (ui.q ? '匹配「' + esc(ui.q) + '」' : '') + ' 条已建档人物记录 · 按辖区查干部请用「全国干部名录」</div>';
-    if (!res.list.length) h += '<div class="wa-empty">没有找到符合条件的人物。可换个姓名、曾用名、国家、地区、职务、单位或状态再试。</div>';
+    if (!res.list.length) h += '<div class="wa-empty">没有找到符合条件的人物。可换个姓名、曾用名、国家、地区、职务、单位、司法阶段或状态再试。</div>';
     else h += res.list.map(function (x) { return recRow(x.rec, x.newsN); }).join("");
     h += '<div class="wa-note">档案说明：人物档案以永久编号保存，退休、离世、判刑、出狱均不删除；判决生效前只记程序阶段，起诉与判决内容以司法机关公开信息为准。内部与机密字段按级别开放。</div>';
     return h;
@@ -127060,7 +127278,7 @@ function meetOrdersCardHtml(){
     var h = '<div class="wa-search"><span style="font-size:13px;color:#7a7466">选择国家 / 地区：</span><select id="wa-cc" class="wa-sel" onchange="HX.worldArc.setCountry(this.value)">'
       + list.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === cc ? " selected" : "") + '>' + esc(c.name) + '</option>'; }).join("") + '</select></div>';
     if (!info) return h + '<div class="wa-empty">暂无该国历史档案。</div>';
-    h += '<div class="wa-card"><div class="wa-rowhead"><b class="wa-name" style="font-size:19px">' + esc(info.name) + '</b><span class="wa-badge cat">1950—1990 历史</span><span class="wa-badge">' + esc(info.basisLabel || "自洽架空基线") + '</span></div>'
+    h += '<div class="wa-card"><div class="wa-rowhead"><b class="wa-name" style="font-size:19px">' + esc(info.name) + '</b><span class="wa-badge cat">' + (info.src === "histsim" ? "1940—1999 历史" : "1950—1990 历史") + '</span><span class="wa-badge">' + esc(info.basisLabel || "自洽架空基线") + '</span></div>'
       + '<div class="wa-meta">首都：' + esc(info.capital || "—") + ' · 制度：' + esc(info.system || "—") + ' · 产业：' + esc(info.industry || "—") + '</div>'
       + '<div class="wa-kv" style="margin-top:10px">'
       + '<div><b>经济总量·1950</b>' + fin(info.baseline && info.baseline.gdp1950, 0) + ' 亿</div>'
@@ -127072,7 +127290,7 @@ function meetOrdersCardHtml(){
       + '</div><div class="wa-note">' + esc((info.baseline && info.baseline.basisNote) || "") + '</div></div>';
     h += '<div class="wa-sec"><h3>历史分期与大事（' + info.eras.length + ' 件）</h3><ul class="wa-tl">'
       + info.eras.map(function (e) {
-        return '<li><em>' + e.y + ' 年</em><span class="wa-tag">' + esc({ founding: "建国", economy: "经济", reform: "改革", crisis: "危机", war: "冲突", diplomacy: "外交", stock: "金融" }[e.type] || "历史") + '</span>'
+        return '<li><em>' + e.y + ' 年</em><span class="wa-tag">' + esc({ founding: "建国", economy: "经济", reform: "改革", crisis: "危机", war: "冲突", diplomacy: "外交", stock: "金融" }[e.type] || e.type || "历史") + '</span>'
           + '<div class="wa-d">' + esc(e.title) + '：' + esc(e.detail) + (e.legacy ? '<small>影响至今：' + esc(e.legacy) + '</small>' : '') + '</div></li>';
       }).join("") + '</ul></div>';
     h += '<div class="wa-sec"><h3>历史人物（' + (info.leaders || []).length + ' 位，可检索完整履历）</h3><div class="wa-chips">'
@@ -127088,7 +127306,7 @@ function meetOrdersCardHtml(){
       + (info.legacy && info.legacy.causal || []).map(function (x) {
         return '<li><em>' + x.y + ' 年</em><span class="wa-tag">因果</span><div class="wa-d">' + esc(x.title) + ' → ' + esc(x.effect) + '</div></li>';
       }).join("") + '</ul></div>';
-    h += '<div class="wa-note">历史基线口径：' + esc(info.basisLabel) + '。所有国家 1950 年代—1990 年代均有各自的政治、经济、外交、危机与企业史，并作为当代制度、产业结构与风险偏好的成因，进入现世推演与新闻叙事。</div>';
+    h += '<div class="wa-note">历史基线口径：' + esc(info.basisLabel) + '。' + (info.src === "histsim" ? "东澜国 1940—1999 年历史分期、人物、企业与年度账本同源，2000 年开局由其年末账继承。" : "所有国家 1950 年代—1990 年代均有各自的政治、经济、外交、危机与企业史，并作为当代制度、产业结构与风险偏好的成因，进入现世推演与新闻叙事。") + '</div>';
     return h;
   }
   function screenHtml() {
@@ -127107,8 +127325,8 @@ function meetOrdersCardHtml(){
   }
   function setTab(t) { ui.tab = t; ui.view = null; ui.nv = null; ui.returnNews = false; rep(); }
   function setQ(q) { ui.q = String(q === undefined || q === null ? "" : q).trim(); ui.view = null; ui.viewTab = "people"; rep(); }
-  function setFilter(k, v) { if (k === "status" || k === "cat" || k === "country") ui[k] = v; ui.view = null; rep(); }
-  function clearFilters() { ui.q = ""; ui.status = ""; ui.cat = ""; ui.watch = false; ui.view = null; rep(); }
+  function setFilter(k, v) { if (k === "status" || k === "cat" || k === "country" || k === "jstage") ui[k] = v; ui.view = null; rep(); }
+  function clearFilters() { ui.q = ""; ui.status = ""; ui.cat = ""; ui.jstage = ""; ui.watch = false; ui.view = null; rep(); }
   function toggleWatch(id) {
     var G = G_(); if (!G || !id) return false;
     var A = ensure(G); var w = A.watch || (A.watch = []);
@@ -127178,7 +127396,9 @@ function meetOrdersCardHtml(){
   }
   function countryHistory(code) {
     var G = G_(); if (!G) return null;
-    var A = ensureHistories(G); return A.countries[code || "donglan"] || null;
+    var A = ensureHistories(G);
+    var key = (!code || code === "own") ? "donglan" : code;
+    return A.countries[key] || null;
   }
   function personList(opt) { var r = search(G_(), "", opt); return r.list.map(function (x) { return x.rec; }); }
   function setVis(id, vis) {
@@ -127195,6 +127415,17 @@ function meetOrdersCardHtml(){
       var res = orig.apply(this, arguments);
       try { after(res, arguments); } catch (e) { }
       return res;
+    };
+    w[flag] = true; w._waOrig = orig;
+    root[name] = w;
+    return true;
+  }
+  function wrapBefore(name, before, flag) {
+    var orig = root[name];
+    if (typeof orig !== "function" || orig[flag]) return false;
+    var w = function () {
+      try { before(arguments); } catch (e) { }
+      return orig.apply(this, arguments);
     };
     w[flag] = true; w._waOrig = orig;
     root[name] = w;
@@ -127241,7 +127472,8 @@ function meetOrdersCardHtml(){
         }
       } catch (e) { }
     }, "_waCase");
-    wrap("advanceMonth", function () { var G = G_(); if (G) { try { tickDue(G); } catch (e) { } } }, "_waAdv");
+    wrap("startOfMonth", function () { var G = G_(); if (G) { try { tickDue(G); } catch (e) { } } }, "_waStartOfMonth");
+    wrapBefore("yearEnd", function () { var G = G_(); if (G) { try { tickDue(G); } catch (e) { } } }, "_waYearTick");
     wrap("yearEnd", function () { var G = G_(); if (G) { try { annualArchive(G); } catch (e) { } } }, "_waYear");
     wrap("startGame", function () { var G = G_(); if (G) { try { syncAll(G); } catch (e) { } } }, "_waStart");
     wrap("continueGame", function () { var G = G_(); if (G) { try { syncAll(G); ensure(G); } catch (e) { } } }, "_waCont");
@@ -127357,9 +127589,10 @@ function meetOrdersCardHtml(){
   function metaOf(cid) { var m = metaMap(); return m[cid] || { id: cid, name: cid, short: cid, capital: "", ik: "hegemony", exp: "manu" }; }
 
   /* ---------- 历史遗产：把 1950—1999 国家历史折成当代经济参数 ---------- */
-  function buildBase(G, st) {
+  function buildBase(G, st, onlyCid) {
     metas().forEach(function (co) {
-      var cid = co.id, hc = null;
+      var cid = co.id; if (onlyCid && cid !== onlyCid) return;
+      var hc = null;
       try { if (HX.worldArc && HX.worldArc.countryHistory) hc = HX.worldArc.countryHistory(cid); } catch (e) { hc = null; }
       var seed = seedOf(G) + "|glbBase|" + cid, r = rng(seed);
       var eras = [], ents = [], bl = null;
@@ -127367,20 +127600,6 @@ function meetOrdersCardHtml(){
         bl = hc.baseline || null;
         (hc.eras || []).forEach(function (e) { eras.push({ y: e.y, type: e.type, title: e.title, legacy: e.legacy || "", detail: String(e.detail || "").slice(0, 90) }); });
         (hc.enterprises || []).forEach(function (e) { ents.push({ id: e.id, name: e.name, industry: e.industry, founded: e.founded, status: e.status, listed: e.listed || 0, note: e.note || "" }); });
-      }
-      if (cid === "own" && !eras.length) {
-        eras = [
-          { y: 1950, type: "制度奠基", title: "土地改革与工商秩序恢复", legacy: "农业传统与市场秩序重建", detail: "战后土地与工商业整理，建立基础工业与统一市场。" },
-          { y: 1965, type: "工业化", title: "重工业与交通体系扩张", legacy: "工业化基础", detail: "机械、能源与铁路干线成网，形成国有工业骨架。" },
-          { y: 1978, type: "改革开放", title: "改革开放与沿海特区设立", legacy: "开放传统", detail: "开放口岸与特区试点，外贸与民营经济起步。" },
-          { y: 1990, type: "资本市场", title: "东澜证券交易所试营业与股权改革", legacy: "资本市场根基", detail: "国企股份制改革试点，证券交易所试营业。" },
-          { y: 1998, type: "危机应对", title: "亚洲金融风暴应对与国企改革", legacy: "金融危机记忆", detail: "外部需求收缩，汇率与金融体系承压，推进国企改革与不良资产处置。" }
-        ];
-        ents = [
-          { id: "own-h1", name: "东澜第一机械厂", industry: "工业", founded: 1953, status: "改制存续", listed: 0, note: "计划经济时期重工业骨干企业" },
-          { id: "own-h2", name: "东澜电力公司", industry: "公用事业", founded: 1958, status: "存续", listed: 0, note: "区域电网与发电基础设施建设主体" },
-          { id: "own-h3", name: "东澜航运总公司", industry: "交通运输", founded: 1962, status: "已重组", listed: 0, note: "港口与远洋运输体系骨干" }
-        ];
       }
       if (!bl) {
         var gNow = fin(co.gdp, 30000), g50 = Math.max(40, Math.round(gNow / Math.pow(1.04, 50) * (0.6 + r() * 0.3)));
@@ -127390,12 +127609,13 @@ function meetOrdersCardHtml(){
       eras.forEach(function (e) {
         var tx = (e.title || "") + (e.legacy || "") + (e.detail || "");
         if (/危机|债务|风暴|紧缩/.test(tx)) { riskPrem += 0.55; stabilityLegacy -= 2; tags.push("金融危机记忆"); }
-        if (/改革|开放|市场化|特区|贸易自由化|关税减让/.test(tx)) { openness += 0.08; tradeBoost += 0.12; tags.push("开放传统"); }
+        if (/改革|开放|市场化|特区|贸易自由化|关税减让|对外贸易|通行议定|港口|港务|验尺/.test(tx)) { openness += 0.08; tradeBoost += 0.12; tags.push("开放传统"); }
         if (/战争|冲突|停火|边境/.test(tx)) { riskPrem += 0.45; stabilityLegacy -= 3; tags.push("冲突记忆"); }
-        if (/证券交易所|股权改革|金融/.test(tx)) { maturity += 0.14; tags.push("资本市场根基"); }
-        if (/矿业|油气|能源|资源/.test(tx)) { commodityBeta += 0.22; tags.push("资源依赖"); }
-        if (/制造|工业化|出口加工/.test(tx)) { tradeBoost += 0.10; tags.push("工业化基础"); }
-        if (/农业|粮食|土地改革/.test(tx)) { stabilityLegacy += 1; tags.push("农业传统"); }
+        if (/证券交易所|股权改革|金融|货票|托收|联网/.test(tx)) { maturity += 0.14; tags.push("资本市场根基"); }
+        if (/矿业|油气|能源|资源|用电错峰|铸炉/.test(tx)) { commodityBeta += 0.22; tags.push("资源依赖"); }
+        if (/制造|工业化|出口加工|陶管|烘房|冷柜|零件/.test(tx)) { tradeBoost += 0.10; tags.push("工业化基础"); }
+        if (/农业|粮食|土地改革|春霜|农垦|排淤|水样|水利/.test(tx)) { stabilityLegacy += 1; tags.push("农业传统"); }
+        if (/教育|医疗|教具|夜诊|环保|回用/.test(tx)) { maturity += 0.02; tags.push("公共服务基础"); }
         if (/国有化/.test(tx)) { riskPrem += 0.12; tags.push("国有化记忆"); }
       });
       if (co.id === "own") { openness += 0.06; maturity += 0.08; }
@@ -127409,7 +127629,8 @@ function meetOrdersCardHtml(){
         id: cid, name: co.name, short: co.short || co.name, capital: co.capital || "",
         basisLabel: hc && hc.basisLabel ? hc.basisLabel : "自洽架空基线（非现实映射）",
         gdp1950: fin(bl.gdp1950, 100), gdp1975: fin(bl.gdp1975, 200), gdp1995: fin(bl.gdp1995, 500), gdp2000: fin(bl.gdp2000, fin(co.gdp, 1000)),
-        eras: eras.slice(0, 14), enterprises: ents.slice(0, 4), histEffect: histEffect
+        eras: eras.slice(0, 14), enterprises: ents.slice(0, 4), histEffect: histEffect,
+        histSrc: hc && hc.src ? hc.src : "", histRev: hc ? fin(hc.srcRev, 0) : 0
       };
     });
   }
@@ -128434,6 +128655,12 @@ function meetOrdersCardHtml(){
       try { computeFlows(G, st, ay()); } catch (e) { }
       st.ready = 1;
     }
+    var hcOwn = null;
+    try { if (HX.worldArc && HX.worldArc.countryHistory) hcOwn = HX.worldArc.countryHistory("own"); } catch (e) { hcOwn = null; }
+    if (!st.base) st.base = {};
+    if (hcOwn && (!st.base.own || st.base.own.histSrc !== "histsim" || fin(st.base.own.histRev, 0) !== fin(hcOwn.srcRev, 0))) {
+      try { buildBase(G, st, "own"); } catch (e) { }
+    }
     if (!st.macro.own) st.macro.own = initMacro(G, st, "own");
     if (st.ui) for (var k in st.ui) if (Object.prototype.hasOwnProperty.call(st.ui, k)) ui[k] = st.ui[k];
     return st;
@@ -129061,11 +129288,13 @@ function meetOrdersCardHtml(){
     var cids = Object.keys(st.base);
     var sel = ui.histCtry && st.base[ui.histCtry] ? ui.histCtry : "own";
     var b = st.base[sel], m = st.macro[sel] || {};
-    var h = '<div class="gl-filter"><select class="gl-sel" onchange="HX.globe.act(\'hctry\',this.value)">' + cids.map(function (c) { return '<option value="' + c + '"' + (c === sel ? " selected" : "") + '>' + esc(st.base[c].name) + '</option>'; }).join("") + '</select><span class="gl-note">1950—1999 各国历史由 HX.worldArc 生成并复用；历史遗产直接进入当代宏观与估值</span></div>';
+    var h = '<div class="gl-filter"><select class="gl-sel" onchange="HX.globe.act(\'hctry\',this.value)">' + cids.map(function (c) { return '<option value="' + c + '"' + (c === sel ? " selected" : "") + '>' + esc(st.base[c].name) + '</option>'; }).join("") + '</select><span class="gl-note">' + (sel === "own" ? "东澜国 1940—1999 年历史与国史模拟同源，由 HX.worldArc 提供" : "1950—1999 各国历史由 HX.worldArc 生成并复用") + '；历史遗产直接进入当代宏观与估值</span></div>';
     if (!b) return h + '<div class="gl-empty">没有历史基线。</div>';
-    h += '<div class="gl-card"><div class="gl-c-h"><b>' + esc(b.name) + ' · 1950—2000 历史基线</b><span class="gl-pill">' + esc(b.basisLabel) + '</span></div>';
+    var isHs = b.histSrc === "histsim";
+    var spanTxt = isHs ? "1940—2000" : "1950—2000";
+    h += '<div class="gl-card"><div class="gl-c-h"><b>' + esc(b.name) + ' · ' + spanTxt + ' 历史基线</b><span class="gl-pill">' + esc(b.basisLabel) + '</span></div>';
     h += '<div class="gl-basebars"><div class="gl-bb"><span>1950</span><b>' + money(b.gdp1950 * 10000) + '</b></div><div class="gl-bb"><span>1975</span><b>' + money(b.gdp1975 * 10000) + '</b></div><div class="gl-bb"><span>1995</span><b>' + money(b.gdp1995 * 10000) + '</b></div><div class="gl-bb"><span>2000</span><b>' + money(b.gdp2000 * 10000) + '</b></div></div>';
-    h += '<div class="gl-note">基线口径：自洽架空基线（非现实映射）—— 生成器明确标注 basis，数值与本世界 34 国入口及 1950/1975/1995 基线一致，不冒充真实统计。</div></div>';
+    h += '<div class="gl-note">' + (isHs ? '基线口径：自洽架空基线（非现实映射）—— 东澜国 1940—1999 年事件与年度账本同源；1950/1975/1995/2000 为同一历史基线节点，不冒充真实统计。' : '基线口径：自洽架空基线（非现实映射）—— 生成器明确标注 basis，数值与本世界 34 国入口及 1950/1975/1995 基线一致，不冒充真实统计。') + '</div></div>';
     /* 历史遗产到当下 */
     var he = b.histEffect || {};
     h += '<div class="gl-grid2"><div class="gl-card"><div class="gl-c-h"><b>历史遗产 → 当代经济参数</b></div><div class="gl-kvwrap">';
@@ -129780,7 +130009,7 @@ function meetOrdersCardHtml(){
       if (!lastPost || lastPost.title !== ld.title) posts.push({ from: ld.from, to: ld.to, title: ld.title, place: "云津市·中枢" });
       posts = normPosts(posts, 1940, 1999);
       var age2000 = 2000 - ld.born;
-      var rec = { id: ld.id, name: nm, gender: r() < 0.86 ? "男" : "女", bornY: ld.born, age: age2000,
+      var rec = { id: ld.id, name: nm, aka: [genName(rngFrom(seed + "|ldrA|" + ix))], gender: r() < 0.86 ? "男" : "女", bornY: ld.born, age: age2000,
         tier: "state", level: 5, title: "原" + ld.title, place: ld.place, status: ld.fate === "dead" ? "dead" : (ld.fate === "removed" ? "removed" : "retire"),
         alive: ld.fate !== "dead" && ld.fate !== "removed" ? false : false, hist: true, faction: ld.faction,
         factionJoin: Math.max(FAC_META[ld.faction].founded, ld.from - 5),
@@ -130345,8 +130574,31 @@ function meetOrdersCardHtml(){
       L.debtRatio = q99.debtRatio;
     });
 
-    /* 4) 企业继承：foundedYear/age/owner/profit/tax/debt/hist；企业所得税口径与在营企业实缴合计对齐 */
+    /* 4) 企业继承：foundedYear/age/owner/profit/tax/debt/hist；企业所得税口径与在营企业实缴合计对齐；
+       同时把 1999 年的新设/注销/就业/产出写进省级账本，开局指挥中心与企业部门首年推进才有同上一年对得上的基期。 */
     var natEntTax = 0;
+    var act99 = {};
+    (H.enterprises || []).forEach(function (e) {
+      if (!e || !e.prov) return;
+      var a = act99[e.prov] || (act99[e.prov] = { founded: 0, closed: 0, rev99: 0, rev98: 0, emp99: 0 });
+      if (fin(e.founded, 0) === 1999) a.founded++;
+      a.emp99 += fin(e.emp99, 0);
+      (e.hist || []).forEach(function (h) {
+        if (!h) return;
+        if (h[0] === 1999) a.rev99 += fin(h[1], 0);
+        else if (h[0] === 1998) a.rev98 += fin(h[1], 0);
+      });
+    });
+    (H.legacyEnterprises || []).forEach(function (e) {
+      if (!e || !e.prov) return;
+      if (fin(e.ended, 0) === 1999 && e.endType === "bankrupt") {
+        var a0 = act99[e.prov] || (act99[e.prov] = { founded: 0, closed: 0, rev99: 0, rev98: 0, emp99: 0 });
+        a0.closed++;
+      }
+    });
+    var yPrev = years[years.length - 2] || {};
+    var natEmp99 = fin(last.enterprises && last.enterprises.employees, 0);
+    var natEmp98 = fin(yPrev.enterprises && yPrev.enterprises.employees, 0);
     rowsFromProv(G).forEach(function (row) {
       var taxSum = 0;
       (row.enterprises || []).forEach(function (en) {
@@ -130358,7 +130610,18 @@ function meetOrdersCardHtml(){
         }
         if (en.status === "active") taxSum += fin(en.tax, 0);
       });
-      if (row.ledger) row.ledger.taxIncome = Math.round(taxSum);
+      var L0 = row.ledger || (row.ledger = {});
+      var ac = act99[row.name] || { founded: 0, closed: 0, rev99: 0, rev98: 0, emp99: 0 };
+      var emp99r = Math.round(ac.emp99 || (row.enterprises || []).reduce(function (a, en) { return a + fin(en && en.employees, 0); }, 0));
+      var emp98r = (natEmp99 > 0 && natEmp98 > 0) ? Math.round(emp99r * natEmp98 / natEmp99) : emp99r;
+      L0.founded = ac.founded; L0.closed = ac.closed;
+      L0.jobsYoY = emp99r - emp98r;
+      L0.sectorEmployment = emp99r;
+      L0.enterpriseOutput = Math.round(ac.rev99 || (row.enterprises || []).reduce(function (a, en) { return a + fin(en && en.revenue, 0); }, 0));
+      if (ac.rev98 > 0 && ac.rev99 > 0) L0.outputGrowth = Math.round((ac.rev99 / ac.rev98 - 1) * 1000) / 1000;
+      L0.alive = (row.enterprises || []).filter(function (e) { return e && e.status === "active"; }).length;
+      L0.bankrupt = fin(L0.bankrupt, 0);
+      L0.taxIncome = Math.round(taxSum);
       natEntTax += taxSum;
     });
     var nrow = natRow(G);

@@ -302,8 +302,8 @@ export default async function (page) {
       sw:document.documentElement.scrollWidth,iw:window.innerWidth,
       title:document.querySelector('.screen-top')?document.querySelector('.screen-top').textContent.slice(0,60):''};
   })()`);
-  chk("UI 首页：世界档案入口打开，人物/新闻/国家历史三标签与检索框在位，桌面无横向溢出",
-    ui0.tabs === 3 && ui0.rows > 10 && ui0.q && ui0.btns > 5 && ui0.sw <= ui0.iw + 1, ui0);
+  chk("UI 首页：世界档案入口打开，人物/干部名录/新闻/国家历史四标签与检索框在位，桌面无横向溢出",
+    ui0.tabs === 4 && ui0.rows > 10 && ui0.q && ui0.btns > 5 && ui0.sw <= ui0.iw + 1, ui0);
   await page.shot("_dev/shots/worldarc-people.png");
 
   // 人物搜索 + 档案详情

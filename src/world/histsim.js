@@ -568,7 +568,7 @@
       if (!lastPost || lastPost.title !== ld.title) posts.push({ from: ld.from, to: ld.to, title: ld.title, place: "云津市·中枢" });
       posts = normPosts(posts, 1940, 1999);
       var age2000 = 2000 - ld.born;
-      var rec = { id: ld.id, name: nm, gender: r() < 0.86 ? "男" : "女", bornY: ld.born, age: age2000,
+      var rec = { id: ld.id, name: nm, aka: [genName(rngFrom(seed + "|ldrA|" + ix))], gender: r() < 0.86 ? "男" : "女", bornY: ld.born, age: age2000,
         tier: "state", level: 5, title: "原" + ld.title, place: ld.place, status: ld.fate === "dead" ? "dead" : (ld.fate === "removed" ? "removed" : "retire"),
         alive: ld.fate !== "dead" && ld.fate !== "removed" ? false : false, hist: true, faction: ld.faction,
         factionJoin: Math.max(FAC_META[ld.faction].founded, ld.from - 5),
@@ -1133,8 +1133,31 @@
       L.debtRatio = q99.debtRatio;
     });
 
-    /* 4) 企业继承：foundedYear/age/owner/profit/tax/debt/hist；企业所得税口径与在营企业实缴合计对齐 */
+    /* 4) 企业继承：foundedYear/age/owner/profit/tax/debt/hist；企业所得税口径与在营企业实缴合计对齐；
+       同时把 1999 年的新设/注销/就业/产出写进省级账本，开局指挥中心与企业部门首年推进才有同上一年对得上的基期。 */
     var natEntTax = 0;
+    var act99 = {};
+    (H.enterprises || []).forEach(function (e) {
+      if (!e || !e.prov) return;
+      var a = act99[e.prov] || (act99[e.prov] = { founded: 0, closed: 0, rev99: 0, rev98: 0, emp99: 0 });
+      if (fin(e.founded, 0) === 1999) a.founded++;
+      a.emp99 += fin(e.emp99, 0);
+      (e.hist || []).forEach(function (h) {
+        if (!h) return;
+        if (h[0] === 1999) a.rev99 += fin(h[1], 0);
+        else if (h[0] === 1998) a.rev98 += fin(h[1], 0);
+      });
+    });
+    (H.legacyEnterprises || []).forEach(function (e) {
+      if (!e || !e.prov) return;
+      if (fin(e.ended, 0) === 1999 && e.endType === "bankrupt") {
+        var a0 = act99[e.prov] || (act99[e.prov] = { founded: 0, closed: 0, rev99: 0, rev98: 0, emp99: 0 });
+        a0.closed++;
+      }
+    });
+    var yPrev = years[years.length - 2] || {};
+    var natEmp99 = fin(last.enterprises && last.enterprises.employees, 0);
+    var natEmp98 = fin(yPrev.enterprises && yPrev.enterprises.employees, 0);
     rowsFromProv(G).forEach(function (row) {
       var taxSum = 0;
       (row.enterprises || []).forEach(function (en) {
@@ -1146,7 +1169,18 @@
         }
         if (en.status === "active") taxSum += fin(en.tax, 0);
       });
-      if (row.ledger) row.ledger.taxIncome = Math.round(taxSum);
+      var L0 = row.ledger || (row.ledger = {});
+      var ac = act99[row.name] || { founded: 0, closed: 0, rev99: 0, rev98: 0, emp99: 0 };
+      var emp99r = Math.round(ac.emp99 || (row.enterprises || []).reduce(function (a, en) { return a + fin(en && en.employees, 0); }, 0));
+      var emp98r = (natEmp99 > 0 && natEmp98 > 0) ? Math.round(emp99r * natEmp98 / natEmp99) : emp99r;
+      L0.founded = ac.founded; L0.closed = ac.closed;
+      L0.jobsYoY = emp99r - emp98r;
+      L0.sectorEmployment = emp99r;
+      L0.enterpriseOutput = Math.round(ac.rev99 || (row.enterprises || []).reduce(function (a, en) { return a + fin(en && en.revenue, 0); }, 0));
+      if (ac.rev98 > 0 && ac.rev99 > 0) L0.outputGrowth = Math.round((ac.rev99 / ac.rev98 - 1) * 1000) / 1000;
+      L0.alive = (row.enterprises || []).filter(function (e) { return e && e.status === "active"; }).length;
+      L0.bankrupt = fin(L0.bankrupt, 0);
+      L0.taxIncome = Math.round(taxSum);
       natEntTax += taxSum;
     });
     var nrow = natRow(G);

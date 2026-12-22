@@ -170,12 +170,15 @@ export default async function (page) {
     var h1=npcBondsHtml(hi);
     G.rel[hi.id].known=30;
     var h2=npcBondsHtml(hi);
-    return {hi:hi.name,o:o.name,masked:h1.indexOf("（未结识）")>=0&&h1.indexOf("?")>=0,
-      leak:h1.indexOf(o.name)>=0,shown:h2.indexOf(esc(o.name))>=0&&h2.indexOf("90%")>=0};
+    var rec=HX.worldArc&&HX.worldArc.record?HX.worldArc.record(hi.id):null;
+    var r0=rec&&rec.relations&&rec.relations.filter(function(x){return x.id===o.id;})[0];
+    return {hi:hi.name,o:o.name,noMask:h1.indexOf("（未结识）")<0,
+      leak:h1.indexOf(o.name)>=0,shown:h2.indexOf(esc(o.name))>=0&&h2.indexOf("90%")>=0,
+      arcName:!!r0,arcType:r0&&r0.type};
   })()`);
-  ok("关系网按情报级遮蔽：素不相识时不露对方名字与深浅，只留“有这么一层关系”",
-    !h.err && h.masked === true && h.leak === false, h);
-  ok("关系网：情报够了才显示名字与关系强度", !h.err && h.shown === true, h);
+  ok("关系网与世界档案同一口径：不遮（未结识），人物卡与世界档案都能看到关系人",
+    !h.err && h.noMask === true && h.leak === true && h.arcName === true && h.arcType === "盟友", h);
+  ok("关系网：情报够了照旧显示名字与关系强度", !h.err && h.shown === true, h);
 
   ok("no console/runtime errors", page.errors.length === 0, page.errors.slice(0, 4));
   const bad = out.filter((x) => x.startsWith("FAIL"));
