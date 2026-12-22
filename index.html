@@ -47333,11 +47333,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.24";
-var GAME_BUILD="2026-12-22.28";
+var GAME_VERSION="0.92.25";
+var GAME_BUILD="2026-12-22.29";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.25",date:"2026-12-22",
+   lead:"案子有了背景声：主界面、档案、派系、家里、年表各放各的曲子，事件和国际屏按事挑曲；事件自带的曲子一律优先，音乐鉴赏室顶部能一键关掉自动配乐。",
+   groups:[
+    {kind:"new",items:[
+      "动态配乐：随场景与事件自动换曲——主界面与地图放《山河序曲》，档案政务放《漫漫仕途》，派系危机放《暗流》，家里放《人间烟火》，年表回忆放《时代回响》；换曲淡入淡出，同一首不重放。",
+      "点开人物按身份放人物主题：老领导、恩师、对手各是各的曲子。",
+      "事件卡按类目挑曲：国际事件按战争、制裁、签约、峰会分曲，民生与家庭走《人间烟火》，其余政务走《漫漫仕途》。",
+      "音乐鉴赏室顶部新增「自动配乐」开关，关掉后只剩事件与结局的曲子。"
+    ]},
+    {kind:"tune",items:[
+      "场景之间最快九秒换一次曲，来回点屏不会切着响；事件自己写了 bgm 的那一段整段让路。"
+    ]}
+   ]},
   {v:"0.92.24",date:"2026-12-22",
    lead:"点一下就是一下：结果卡上的「继续」、提示上的「知道了」、月末卡的「下一月」连点两下只算一次，不会再替你多推一格、把后面排着的卡顶掉。",
    groups:[
@@ -50130,7 +50143,7 @@ function toast(msg){
 }
 function go(h){location.hash=h;setTimeout(render,0);}
 var _lastRenderKey=null;
-function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _same=(_rk===_lastRenderKey);if(_app)_app.classList.toggle("rerender",_same);var _scy=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}_lastRenderKey=_rk;renderInto();attachQueueOverlay();if(_same&&_scy)try{var _sc2=_app.querySelector(".screen");if(_sc2)_sc2.scrollTop=_scy;}catch(eR){}syncSideChrome();paceArm();}
+function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _same=(_rk===_lastRenderKey);if(_app)_app.classList.toggle("rerender",_same);var _scy=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}_lastRenderKey=_rk;renderInto();attachQueueOverlay();if(_same&&_scy)try{var _sc2=_app.querySelector(".screen");if(_sc2)_sc2.scrollTop=_scy;}catch(eR){}syncSideChrome();paceArm();try{if(window.HX&&HX.musicdyn)HX.musicdyn.frame();}catch(eM){}}
 /* 某一屏开着的时候，队列里又排进了东西（会议屏里点"集体吹风"就是这样）：
    以前整屏分支直接 return，弹窗根本不画，玩家点完没有任何回执，
    队列还堵在那里让各处按钮静默失效 —— 这一层把队首那张卡补画到屏上方。 */
@@ -116349,6 +116362,279 @@ var HX_GD = (function () {
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
+</script>
+<script data-build="world/musicdyn.js">
+/* ============================================================
+   HX.musicdyn —— 动态配乐调度（随场景换曲子）
+   ------------------------------------------------------------
+   · 曲目口径只认 HX.music：登记表与自动探测结果都由它出；
+     这一块只决定「现在该放哪一首」，不登记曲目、不改 music/ 下的文件。
+   · 场景 → 曲目：主界面与地图《山河序曲》；档案、政务与国际事务《漫漫仕途》；
+     派系、危机与纪律事件《暗流》；家庭、民生与房产《人间烟火》；
+     年表、回忆录与结局演出《时代回响》；国际屏按选中的国家放国家主题；
+     事件卡按类目与字面挑国际事件曲；点开人物按 closeTag 放人物主题。
+   · 事件自己写了 bgm（《冷水》《画像之前》等）就整段让路；音乐鉴赏室开着时不抢试听。
+   · 换曲 700ms 淡入淡出；同一首不重放；两首之间至少隔 9 秒，来回点屏不会切着响。
+   · 开关在 localStorage（hx_musicdyn_off），音乐鉴赏室顶部有开合按钮。
+   · 挂载：window.HX.musicdyn；探针：_dev/probe-musicdyn.mjs
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var OFF_KEY = "hx_musicdyn_off";
+  var FADE = 700, GAP = 9000;
+  var cur = { id: null, file: null }, el = null;
+  var startSeq = 0, lastSwitch = 0, armed = false, timer = null;
+  var headCache = {}, lastFail = {}, gapOverride = null;
+
+  function off() { try { return !!root.localStorage && localStorage.getItem(OFF_KEY) === "1"; } catch (e) { return false; } }
+  function setOff(v) { try { if (root.localStorage) localStorage.setItem(OFF_KEY, v ? "1" : "0"); } catch (e) { } }
+  function musicMod() { return (root.HX && root.HX.music) ? root.HX.music : null; }
+
+  function trackOf(id) {
+    var M = musicMod(); if (!M || !id) return null;
+    var t = M.byId(id); if (!t) return null;
+    var e = M.eff ? M.eff(t) : { ready: !!t.file, file: t.file };
+    var file = (e && e.ready && e.file) ? e.file : ("music/" + id + ".mp3");
+    return { id: id, file: file, loop: t.loop !== false };
+  }
+
+  /* 文件在不在：HEAD 一次，结果缓存；fetch 不可用就当在（error 事件再兜底） */
+  function headOK(file, cb) {
+    if (headCache.hasOwnProperty(file)) { cb(headCache[file]); return; }
+    var done = false;
+    function fin(ok) { if (done) return; done = true; headCache[file] = !!ok; cb(!!ok); }
+    try {
+      if (typeof root.fetch !== "function") { fin(true); return; }
+      root.fetch(file, { method: "HEAD", cache: "no-store" })
+        .then(function (r) { fin(r && (r.ok || r.status === 206)); })
+        .catch(function () { fin(true); });
+      setTimeout(function () { fin(true); }, 4000);
+    } catch (e) { fin(true); }
+  }
+
+  function fade(node, to, ms, after) {
+    if (!node) { if (after) after(); return; }
+    var from = 0; try { from = node.volume; } catch (e) { }
+    var steps = Math.max(1, Math.round((ms || FADE) / 60)), i = 0;
+    var t = setInterval(function () {
+      i++;
+      try { node.volume = Math.max(0, Math.min(1, from + (to - from) * (i / steps))); } catch (e) { }
+      if (i >= steps) { clearInterval(t); if (after) after(); }
+    }, 60);
+  }
+
+  function vol() {
+    var v = (root.MUSIC && typeof root.MUSIC.volume === "number") ? root.MUSIC.volume : 0.6;
+    return Math.max(0.05, Math.min(1, v * 0.85));
+  }
+
+  function stopSoft(ms) {
+    var x = el; el = null;
+    cur = { id: null, file: null };
+    if (!x) return;
+    fade(x, 0, ms || 500, function () { try { x.pause(); } catch (e) { } });
+  }
+
+  function armGesture() {
+    if (armed) return; armed = true;
+    try {
+      document.addEventListener("pointerdown", function once() {
+        armed = false;
+        try { document.removeEventListener("pointerdown", once, true); } catch (e) { }
+        frame();
+      }, true);
+    } catch (e) { armed = false; }
+  }
+
+  function playNow(id, file, loop) {
+    var n;
+    try { n = new Audio(); } catch (e) { return; }
+    n.preload = "auto"; n.loop = !!loop; n.src = file;
+    try { n.volume = 0; } catch (e) { }
+    var old = el;
+    el = n; cur = { id: id, file: file }; lastSwitch = Date.now();
+    n.addEventListener("error", function () {
+      if (el !== n) return;
+      lastFail[id] = Date.now();
+      stopSoft(300);
+    });
+    try {
+      var pr = n.play();
+      if (pr && pr.then) pr.then(function () { fade(n, vol(), FADE); }).catch(function () { armGesture(); });
+      else fade(n, vol(), FADE);
+    } catch (e) { armGesture(); }
+    if (old) fade(old, 0, FADE, function () { try { old.pause(); } catch (e) { } });
+  }
+
+  function start(id, chain) {
+    var my = ++startSeq;
+    var t = trackOf(id);
+    var file = t ? t.file : ("music/" + id + ".mp3");
+    var loop = t ? t.loop : true;
+    headOK(file, function (ok) {
+      if (my !== startSeq) return;
+      if (!ok) {
+        if (chain && chain.length) start(chain[0], chain.slice(1));
+        else lastFail[id] = Date.now();
+        return;
+      }
+      if (cur.id === id) return;
+      playNow(id, file, loop);
+    });
+  }
+
+  function evText(ev) {
+    var s = ((ev && ev.title) || "") + " " + ((ev && ev.kicker) || "");
+    if (ev && ev.tags && ev.tags.length) s += " " + ev.tags.join(" ");
+    return s;
+  }
+
+  function npcTheme() {
+    var G = root.G, id = G && G.personView;
+    if (!id) return null;
+    var list = (G.world && G.world.npcs) || [], n = null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) { n = list[i]; break; }
+    if (!n) return null;
+    if (n.closeTag === "boss") return "npc-boss";
+    if (n.closeTag === "disc") return "npc-mentor";
+    if (n.closeTag === "rival") return "npc-rival";
+    return null;
+  }
+
+  var C_MAP = { beiyuan: "c-beiyuan", canglan: "c-canglan", chisha: "c-chisha", xihe: "c-xihe", weilan: "c-veylan" };
+  function countryTheme(sel) {
+    if (!sel) return null;
+    var id = C_MAP[sel] || ("c-" + sel);
+    return trackOf(id) ? id : null;
+  }
+
+  function intlPick(s) {
+    if (/战争|战事|前线|军事|开战|宣战|交火/.test(s)) return "intl-war";
+    if (/停火|休战/.test(s)) return "intl-cease";
+    if (/制裁|危机|紧张|冲突|反制|交涉/.test(s)) return "intl-crisis";
+    if (/条约|协定|签约|通商|投资|合作/.test(s)) return "intl-coop";
+    if (/峰会|会议|多边|组织|议席/.test(s)) return "intl-conf";
+    if (/失利|失守|败/.test(s)) return "intl-lose";
+    if (/大捷|胜利|战果/.test(s)) return "intl-win";
+    if (/重建|和平/.test(s)) return "intl-rebuild";
+    return "intl-neg";
+  }
+
+  function sceneWant() {
+    var G = root.G; if (!G) return null;
+    var sc = G.screen || "";
+    if (!sc) return "shanhe";
+    if (sc === "map") return "shanhe";
+    if (sc === "dossier" || sc === "rank" || sc === "admin" || sc === "leadership" ||
+      sc === "policy" || sc === "command" || sc === "handbook" || sc === "budget" ||
+      sc === "election" || sc === "charter" || sc === "exit" || sc === "gazette" ||
+      sc === "economy" || sc === "forecast" || sc === "stock" || sc === "bank" ||
+      sc === "meeting" || sc === "meetpick" || sc === "schemepick" || sc === "slots") return "shitu";
+    if (sc === "factions" || sc === "crisis" || sc === "crforce") return "anliu";
+    if (sc === "family" || sc === "estate" || sc === "live") return "renjian";
+    if (sc === "timeline" || sc === "annals" || sc === "memoir" || sc === "top" ||
+      sc === "news" || sc === "ent") return "shidai";
+    if (sc === "intl") return countryTheme(G.intl && G.intl.sel) || "shidai";
+    if (sc === "music" || sc === "poker" || sc === "items") return null;
+    return "shitu";
+  }
+
+  function want() {
+    var G = root.G;
+    if (!G || G.ended) return { id: null };
+    if (G.screen === "music") return { id: null };
+    var head = G.queue && G.queue[0];
+    if (head && head.event) {
+      var ev = head.event, s = evText(ev);
+      if (ev.bgm) return { id: null };
+      if (ev.crisis) return { id: "anliu", chain: ["shitu"] };
+      if (ev.cat === "intl") return { id: intlPick(s), chain: ["shidai"] };
+      if (ev.cat === "livelihood" || ev.cat === "folk" || ev.cat === "grass") return { id: "renjian", chain: ["shitu"] };
+      if (/外交|国际|峰|条约|国事访问|制裁|战事|停火/.test(s)) return { id: intlPick(s), chain: ["shidai"] };
+      return { id: "shitu", chain: ["shanhe"] };
+    }
+    if (head && (head.yearReport || head.ceremony)) return { id: "shidai", chain: ["shitu"] };
+    if (head && (head.personResult || head.flow)) {
+      var nt = npcTheme();
+      return nt ? { id: nt, chain: ["shitu"] } : { id: "shitu", chain: ["shanhe"] };
+    }
+    var nt2 = npcTheme();
+    if (nt2) return { id: nt2, chain: ["shitu"] };
+    return { id: sceneWant(), chain: ["shanhe"] };
+  }
+
+  function frame() {
+    var G = root.G;
+    if (off() || !G || (root.location && location.hash && location.hash !== "#/game")) { stopSoft(300); return; }
+    /* 外面已经有人在放（试听、事件自带的曲子、彩蛋）：这段不抢 */
+    if (root.MUSIC && root.MUSIC.playing && root.MUSIC.src && root.MUSIC.src !== cur.file) { stopSoft(250); return; }
+    var w = want();
+    if (!w.id) { stopSoft(500); return; }
+    if (w.id === cur.id) {
+      if (el && el.paused) { try { el.play().then(function () { fade(el, vol(), 400); }).catch(function () { }); } catch (e) { } }
+      return;
+    }
+    var now = Date.now();
+    var gap = (gapOverride === null) ? GAP : gapOverride;
+    if (cur.id && now - lastSwitch < gap) {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () { timer = null; frame(); }, gap - (now - lastSwitch) + 30);
+      return;
+    }
+    if (timer) { clearTimeout(timer); timer = null; }
+    var wantId = w.id, chain = (w.chain || []).slice();
+    if (lastFail[wantId] && now - lastFail[wantId] < 120000 && chain.length) wantId = chain.shift();
+    if (wantId === cur.id) return;
+    start(wantId, chain);
+  }
+
+  function toggle() {
+    var v = !off();
+    setOff(v);
+    if (v) {
+      stopSoft(400);
+      if (typeof root.toast === "function") root.toast("自动配乐已关闭：只在事件与结局里放曲子");
+    } else {
+      lastSwitch = 0; frame();
+      if (typeof root.toast === "function") root.toast("自动配乐已开启：随场景换曲子");
+    }
+    if (root.G && root.G.screen === "music" && typeof root.render === "function") root.render();
+  }
+
+  function barHtml() {
+    var on = !off();
+    return '<div class="mus-dyn" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;padding:9px 12px;border:1px solid #D8CFBB;border-radius:12px;background:#FBF9F3;font-size:12.5px;line-height:1.6;color:#27384B">'
+      + '<b>自动配乐</b><span style="opacity:.72;flex:1;min-width:200px">随场景换曲子：主界面《山河序曲》，档案政务《漫漫仕途》，派系与纪律《暗流》，家里《人间烟火》，年表《时代回响》；事件自带的曲子优先，这里不抢。</span>'
+      + '<button class="mus-btn" onclick="HX.musicdyn.toggle()">' + (on ? "已开启 · 点此关闭" : "已关闭 · 点此开启") + '</button></div>';
+  }
+
+  function wrapRoom() {
+    var M = musicMod();
+    if (!M || M.screenHtml._dyn || typeof M.screenHtml !== "function") return;
+    var orig = M.screenHtml;
+    M.screenHtml = function () {
+      var h = orig.apply(M, arguments);
+      try {
+        if (typeof h === "string" && h.indexOf('<div class="mus-note">') >= 0) h = h.replace('<div class="mus-note">', barHtml() + '<div class="mus-note">');
+      } catch (e) { }
+      return h;
+    };
+    M.screenHtml._dyn = 1;
+  }
+
+  HX.musicdyn = {
+    frame: function () { try { frame(); } catch (e) { } },
+    toggle: toggle,
+    enabled: function () { return !off(); },
+    status: function () { return { enabled: !off(), id: cur.id, file: cur.file, playing: !!(el && !el.paused) }; },
+    _want: function () { try { return want(); } catch (e) { return { id: null }; } },
+    _gap: function (ms) { gapOverride = (ms === undefined) ? null : +ms; },
+    _stop: function () { stopSoft(0); }
+  };
+  try { wrapRoom(); } catch (e) { }
+  try { setInterval(function () { frame(); }, 4000); } catch (e) { }
+})(window);
 </script>
 <script data-build="world/ending_art.js">
 /* ============================================================

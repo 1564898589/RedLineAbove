@@ -18,19 +18,21 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.24。可运行产物 `index.html`（67 个 script 标签，其中 62 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.92.25。可运行产物 `index.html`（68 个 script 标签，其中 63 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。`G.stock` 为东澜证券交易所（`HX.stock`，旧档缺账时当场开市），持仓市值并进 `HX.wealth.netWorth` 与月结快照；`G.estate` 为房与车（`HX.estate`，旧档缺账当场立账），房产车辆押金欠费并进 `netWorth` 并接月结。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.24「点一下就是一下」（弹窗确认键防重复结算、档案屏返回记号、屏上弹窗）
+## 当前批次：0.92.25「案子有了背景声」（动态配乐调度，`world/musicdyn.js`）
 
-- 确认类按钮只认第一下：`qOnce(el)` 给按钮节点打一次性标记，`closePersonResult`／`closeTip`／`confirmYear`／`confirmEndMonth`／`closeCeremony`／`closeActRecord`／`flowNext`／`flowPick`／`applyTrackPick`／`choose` 全部接入，并各自核对队首卡片类型（重画后是新节点，正常两步操作不受影响）；手快连点不再多推一格时段、不吃掉后面排队的卡（如 单独宴请「继续」→ 新弹出的事件）。
-- 返回屏记号不残留：`interact` 走完清 `G._personBack`；`openPerson` 从主界面点人时也清旧记号，之后合上人物卡留在主界面，不再莫名跳回档案屏。
-- 屏上弹窗：`render()` 末尾 `attachQueueOverlay()` 把队首卡（`queueHeadHtml`，由 `modalHtml` 拆出）补画到 `#app` 的 `.queue-host`，独立于整屏分支；会议屏里点「集体吹风」的提示当场可见可点，关掉宿主清掉；队列非空/屏开着时点人物动作给一句提示（toast）而不再静默吞点击。
-- 探针：`probe-uiguard` 9/9（新；新增 `_dev/probe-uiguard.mjs`）；回归 `probe-d20` 10/10、`probe-clickgate` 8/8、`probe-repaint` 4/4、`probe-intlmodel` 10/10、`probe-extart` 17/17、`probe-intervoice` ALL OK、`probe-events` 无 FAIL；语法 67 块 0 错。
+- 新增内联块 `world/musicdyn.js`（`HX.musicdyn`），只读 `HX.music`（曲目登记表、探测结果）与全局 `MUSIC.volume`，不改 `src/world/music.js`、不动 `music/` 下文件。`render()` 末尾挂 `HX.musicdyn.frame()`，另有 4 秒轮询兜底。
+- 选曲规则：主界面与地图→`shanhe`；档案/政务/经济/会议/银行/证券等→`shitu`；派系格局、危机与 `ev.crisis` 事件→`anliu`；家庭/房产/生活→`renjian`；年表/编年/回忆录/年报/晋升仪式/新闻→`shidai`；国际屏按 `G.intl.sel` 映射国家主题（`weilan→c-veylan` 等五国），无选中→`shidai`；点开人物按 `closeTag`：boss→`npc-boss`、disc→`npc-mentor`、rival→`npc-rival`，同僚不换；事件卡 `ev.cat==="intl"` 或标题/标签含外交词按字面挑 `intl-war/cease/crisis/coop/conf/win/lose/rebuild/neg`，`livelihood/folk/grass`→`renjian`，其余政务事件→`shitu`。
+- 让路与防抖：事件自带 `ev.bgm` 整段不抢；`MUSIC.playing && MUSIC.src!==cur.file`（试听、冷水、彩蛋）时不抢并停自己的；音乐鉴赏室屏内停自己的曲子；结局屏停；两首切换最少隔 9 秒（到点补切）；700ms 淡入淡出；HEAD 查文件存在并缓存，缺失走回退链（人物/国际/国家→政务或时代→山河），失败冷却 120 秒；自动播放被拒时挂一次性 pointerdown 重试。
+- 开关：`localStorage.hx_musicdyn_off`，音乐鉴赏室顶部由本块包裹 `HX.music.screenHtml` 注入「自动配乐」条（不改并行会话的 `world/music.js` 源文）。
+- 探针：`probe-musicdyn` 11/11（新；主界面在放山河、派系→暗流、年表→时代、房产→人间烟火、关屏回山河、人物主题三类、事件选曲六类、关开按钮、鉴赏室开关条与不抢试听、390 不溢出、零报错）；回归 `probe-uiguard` 9/9、`probe-d20` 10/10、`probe-clickgate` 8/8；语法 68 块 0 错；实拍鉴赏室桌面/390 与主界面无破版。
 
 ## 前几批
 
+- 0.92.24「点一下就是一下」确认类按钮 `qOnce` 只认第一下（结果/提示/月末/年报/仪式/选项/流程），`interact`/`openPerson` 清 `_personBack`，`attachQueueOverlay` 把屏开着时排进来的队首卡补画到 `.queue-host`，被挡住的点人物动作给 toast 回执（`probe-uiguard` 9/9）。
 - 0.92.23「列国有里子」（33 国三套制度、兵役军种、情报五层；V13 10/38/39/43/44）：`world/intl_model.js`（`HX.intlModel`）三套独立字段（政治制度 15 类／意识形态 10 族+8 学派／经济制度 9 类）、兵役三制与八军种八科目、情报五层授权与核实、国家详情三块面板；同步修内联 `ext_art` 过期与 `rerenderIf` 指数重画（列国页 1.2s 898 次 → 合并一帧一次）；`probe-intlmodel` 10/10、`probe-intl` 39/39、`probe-extart` 17/17。
 - 0.92.22「D20 判定」人物互动摊开 DC、五类本事、优势劣势与骰面；只判说不准的事（`probe-d20` 10/10）。
 - 0.92.21「房与车」四区位房价随省情与月指数走；全款或三成首付二十年按揭、装修折旧、自住／出租／卖房结按揭、押一付一租住、四档车折旧月修年险；每月安家开销与欠费风闻，住宿舍不扣，全部并入净资产（`probe-estate` 15/15）。
