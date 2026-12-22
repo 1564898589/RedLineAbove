@@ -43470,7 +43470,7 @@ function interact(id,key){
   /* 他是从档案屏点开的也好，走完这一件就从结果卡接着走，不再记着回哪一屏 ——
      留着这个记号，下次从主界面点开别人、一关就跳到档案屏去了。 */
   G._personBack=null;
-  G.queue.push({personResult:{name:n.name,act:act.name,ok:ok,msg:msg,say:say,voiceLead:voiceLead,voiceAfter:voiceAfter,check:chk}});
+  G.queue.push({personResult:{name:n.name,act:act.name,ok:ok,msg:msg,say:say,voiceLead:voiceLead,voiceAfter:voiceAfter,check:chk,revealed:!chk}});
   save();render();
 }
 /* 同一次点击派发两遍（原生确认框挡住主线程时排队的第二击真实存在）：
@@ -56927,6 +56927,12 @@ function tipHtml(head){
 }
 function personResultHtml(head){
   var pr=head.personResult;
+  if(pr.check&&!pr.revealed&&window.HX&&HX.dice&&HX.dice.prepHtml){
+    return '<div class="overlay"><div class="modal"><div class="card-h"><h2>'+esc(pr.act)+' · '+esc(pr.name)+'</h2></div>'
+      +'<div class="card-b">'+HX.dice.prepHtml(pr.check)
+      +'<div class="btn-row" style="margin-top:16px"><button class="btn seal" onclick="HX.dice.rollResult()">掷骰</button></div>'
+      +'</div></div></div>';
+  }
   var say=pr.say?('<div class="say-line">「'+esc(pr.say)+'」</div>'):"";
   var lead=pr.voiceLead?('<div class="pr-more">'+esc(pr.voiceLead)+'</div>'):"";
   var after=pr.voiceAfter?('<div class="pr-note">'+esc(pr.voiceAfter)+'</div>'):"";
@@ -123092,6 +123098,7 @@ function meetOrdersCardHtml(){
       try { if (typeof root.remember === "function") root.remember(n, "你登门拜访，他客客气气送了出来", ""); } catch (e) { }
       try { if (typeof root.pushLog === "function") root.pushLog("登门（" + n.name + "）：" + bl, "warn"); } catch (e) { }
       try { root.save(); root.render(); } catch (e) { }
+      if (chk && root.HX && HX.dice && HX.dice.play) HX.dice.play(chk, { title: "登门拜访", who: n.name, auto: true });
       return { ok: false, err: bl, check: chk };
     }
     var S = ensure(G);
@@ -123101,6 +123108,7 @@ function meetOrdersCardHtml(){
     try { if (typeof root.closeScreen === "function") root.closeScreen(); } catch (e) { }
     try { HX.talk.start(G, id, { via: "visit", appt: !!appt }); } catch (e) { }
     try { root.save(); root.render(); } catch (e) { }
+    if (chk && root.HX && HX.dice && HX.dice.play) HX.dice.play(chk, { title: "登门拜访", who: n.name, auto: true });
     return { ok: true, check: chk };
   }
 
@@ -123601,8 +123609,17 @@ function meetOrdersCardHtml(){
     if (!S) return;
     S.pick = "";
     var r = say(k, tone);
-    if (!r.ok && r.err) { try { root.toast(r.err); } catch (e) { } }
+    if (r.err) { try { root.toast(r.err); } catch (e) { } }
     try { root.render(); } catch (e) { }
+    if (r.check && root.HX && HX.dice && HX.dice.play) {
+      var n = root.findNpc(S.id);
+      var tp = TOPICS.filter(function (t) { return t.k === k; })[0];
+      HX.dice.play(r.check, {
+        title: (tp ? tp.n : "谈话") + " · " + (tone === "blunt" ? "直说" : tone === "probe" ? "绕着问" : "顺着说"),
+        who: n ? n.name : "",
+        auto: true
+      });
+    }
   }
 
   HX.talk = {
@@ -123610,6 +123627,433 @@ function meetOrdersCardHtml(){
     opt: opt, go: go, TOPICS: TOPICS, _pickBlock: pickBlock
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
-</script><script id="hx-modules-end"></script>
+</script><script data-build="world/dice.js">
+/* ============================================================
+   HX.dice —— 骰子判定演出层（world/d20.js 的界面与动画）
+   ------------------------------------------------------------
+   · 真值与演出分离：HX.d20.check 先算出 d1/d2/die/mod/dc/ok，
+     动画只负责把这份真结果演出来，不改数、不重摇。
+   · 四段：准备（DC/修正/骰型/成功率）→ 掷骰（滚/弹/落桌）→
+     揭晓（点数/合计/DC/成败/大成功·大失败）→ 反馈（onDone）。
+   · 骰子：d20 伪 3D 宝石骰、d6 真 CSS 3D 立方（六面点数）、
+     2d20 优势/劣势两颗同滚并标出被采用的那颗。
+   · 偏好：G.dicePrefs{speed:0|1|2, sound, anim}；尊重 prefers-reduced-motion。
+   · 对外：HX.dice.play(check, opts) → Promise；HX.dice.prepHtml(check)；
+     HX.dice.rollResult()（人物互动 result 卡的掷骰入口）；HX.dice.playMany(dice, opts)。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var V = 1;
+
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function signed(v) { v = Math.round(fin(v, 0)); return (v >= 0 ? "+" : "") + v; }
+
+  function prefs(G) {
+    G = G || root.G;
+    if (!G) return { speed: 1, sound: true, anim: true };
+    if (!G.dicePrefs || typeof G.dicePrefs !== "object") G.dicePrefs = { speed: 1, sound: true, anim: true };
+    var p = G.dicePrefs;
+    if (typeof p.sound !== "boolean") p.sound = true;
+    if (typeof p.anim !== "boolean") p.anim = true;
+    if (typeof p.speed !== "number") p.speed = 1;
+    return p;
+  }
+  function setPref(G, k, v) { var p = prefs(G); p[k] = v; try { if (typeof root.save === "function") root.save(); } catch (e) { } }
+  function reduced() { try { return !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } }
+
+  /* ---------- 合成音效（无外链，WebAudio） ---------- */
+  var AC = null;
+  function ac() {
+    try {
+      if (!AC) { var C = root.AudioContext || root.webkitAudioContext; if (C) AC = new C(); }
+      if (AC && AC.state === "suspended") { try { AC.resume(); } catch (e) { } }
+    } catch (e) { AC = null; }
+    return AC;
+  }
+  function tone(f0, f1, dur, type, vol, at) {
+    var a = ac(); if (!a) return;
+    try {
+      var t0 = (a.currentTime || 0) + (at || 0);
+      var o = a.createOscillator(), g = a.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(Math.max(20, f0), t0);
+      if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.12), t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(a.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) { }
+  }
+  function noiseBurst(dur, vol, freq, at) {
+    var a = ac(); if (!a) return;
+    try {
+      var t0 = (a.currentTime || 0) + (at || 0);
+      var n = Math.max(1, Math.floor(a.sampleRate * dur));
+      var buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      var src = a.createBufferSource(); src.buffer = buf;
+      var bp = a.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = freq || 2200; bp.Q.value = 0.9;
+      var g = a.createGain();
+      g.gain.setValueAtTime(vol || 0.1, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(bp); bp.connect(g); g.connect(a.destination);
+      src.start(t0); src.stop(t0 + dur + 0.02);
+    } catch (e) { }
+  }
+  var sfx = {
+    roll: function (dur, p) {
+      if (!p || !p.sound) return;
+      var T = dur || 1500, t = 0, i = 0;
+      while (t < T * 0.8 && i < 20) {
+        noiseBurst(0.035, 0.04 + 0.03 * Math.random(), 1500 + Math.random() * 1800, t / 1000);
+        if (i % 2 === 0) tone(820 + Math.random() * 500, 680, 0.04, "triangle", 0.022, t / 1000);
+        t += Math.max(55, T * (0.075 + 0.012 * i));
+        i++;
+      }
+    },
+    land: function (p) {
+      if (!p || !p.sound) return;
+      noiseBurst(0.05, 0.15, 900, 0);
+      tone(170, 60, 0.16, "sine", 0.2, 0);
+      tone(430, 300, 0.05, "triangle", 0.06, 0.012);
+    },
+    win: function (p, big) {
+      if (!p || !p.sound) return;
+      tone(523, 523, 0.14, "triangle", 0.09, 0);
+      tone(659, 659, 0.14, "triangle", 0.09, 0.1);
+      tone(784, 784, 0.24, "triangle", 0.11, 0.2);
+      if (big) tone(1046, 1046, 0.3, "triangle", 0.1, 0.33);
+    },
+    fail: function (p, big) {
+      if (!p || !p.sound) return;
+      tone(196, 150, 0.22, "sawtooth", 0.055, 0);
+      tone(147, 98, 0.34, "sine", 0.09, 0.1);
+      if (big) tone(110, 70, 0.42, "sawtooth", 0.045, 0.2);
+    }
+  };
+
+  /* ---------- 骰子 DOM ---------- */
+  function d20Html(id) {
+    return '<div class="hxd-die hxd-d20" data-id="' + id + '">'
+      + '<div class="hxd-body"><div class="hxd-gem"></div><div class="hxd-gem2"></div><div class="hxd-num">?</div></div>'
+      + '<div class="hxd-shadow"></div></div>';
+  }
+  var PIPS = {
+    1: [[2, 2]], 2: [[1, 1], [3, 3]], 3: [[1, 1], [2, 2], [3, 3]],
+    4: [[1, 1], [1, 3], [3, 1], [3, 3]],
+    5: [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3]],
+    6: [[1, 1], [1, 3], [2, 1], [2, 3], [3, 1], [3, 3]]
+  };
+  function pips(v) {
+    return (PIPS[v] || []).map(function (p) { return '<div class="hxd-pip" style="grid-column:' + p[0] + ';grid-row:' + p[1] + '"></div>'; }).join("");
+  }
+  function d6Html(id) {
+    return '<div class="hxd-die hxd-d6" data-id="' + id + '"><div class="hxd-cube">'
+      + '<div class="hxd-face f1">' + pips(1) + '</div><div class="hxd-face f6">' + pips(6) + '</div>'
+      + '<div class="hxd-face f3">' + pips(3) + '</div><div class="hxd-face f4">' + pips(4) + '</div>'
+      + '<div class="hxd-face f5">' + pips(5) + '</div><div class="hxd-face f2">' + pips(2) + '</div>'
+      + '</div><div class="hxd-shadow"></div></div>';
+  }
+  /* 停到某一面：整圈补 360° 让落地时还在转，最后咬合到该面 */
+  var FACE_R = {
+    1: "rotateX(360deg) rotateY(360deg)",
+    6: "rotateY(540deg)",
+    3: "rotateY(270deg)",
+    4: "rotateY(450deg)",
+    5: "rotateX(270deg)",
+    2: "rotateX(450deg)"
+  };
+
+  /* ---------- 文案 ---------- */
+  function chipsOf(c) {
+    var t = [];
+    if (c.baseDc != null) t.push('<span class="hxd-chip">基础难度 DC ' + c.baseDc + '</span>');
+    if (c.ability) t.push('<span class="hxd-chip">' + esc(c.ability) + ' ' + signed(c.abilityMod) + '</span>');
+    if (c.skillMod) t.push('<span class="hxd-chip">熟悉 ' + signed(c.skillMod) + '</span>');
+    t.push('<span class="hxd-chip' + (c.adv ? " adv" : c.dis ? " dis" : "") + '">'
+      + (c.adv ? "优势 · 2d20 取高" : c.dis ? "劣势 · 2d20 取低" : "常规 · 1d20") + '</span>');
+    if (c.dc != null) t.push('<span class="hxd-chip">需过 DC ' + c.dc + '</span>');
+    return t;
+  }
+  function prepHtml(c) {
+    if (!c) return "";
+    return '<div class="hxd-chips">' + chipsOf(c).join("") + '</div>'
+      + '<div class="hxd-prob"><b>' + fin(c.prob, 0) + '%</b><span>成功率 · 掷骰后见分晓</span></div>';
+  }
+  function resHtml(c) {
+    var two = c.adv || c.dis;
+    var diceTxt = two ? ("2d20 取" + (c.adv ? "高" : "低") + "：" + c.d1 + " / " + c.d2 + " → 取 " + c.die)
+      : ("d20 → " + c.die);
+    return '<div class="hxd-res-main"><span>' + esc(diceTxt) + '</span>'
+      + '<span>修正 ' + signed(c.mod) + '</span>'
+      + '<span>合计 <b>' + c.total + '</b> 对 DC ' + c.dc + '</span></div>';
+  }
+  function verdictOf(c) {
+    var big = false, bad = false;
+    if (c.ok) big = c.adv ? (Math.max(c.d1, c.d2) === 20) : (c.die === 20);
+    else bad = c.dis ? (Math.min(c.d1, c.d2) === 1) : (c.die === 1);
+    var txt = c.ok ? (big ? "大成功" : "成") : (bad ? "大失败" : "未成");
+    var sub = (c.margin ? ("余量 " + (c.margin > 0 ? "+" : "") + c.margin) : "");
+    return { ok: !!c.ok, big: big || bad, txt: txt, sub: sub };
+  }
+  function prefsRowHtml(p) {
+    return '<div class="hxd-pref">'
+      + '<button type="button" data-act="sound">音效：' + (p.sound ? "开" : "关") + '</button>'
+      + '<button type="button" data-act="speed">速度：' + (p.speed >= 2 ? "快" : p.speed <= 0 ? "即时" : "常速") + '</button>'
+      + '</div>';
+  }
+  function bindPrefs(modal, p) {
+    Array.prototype.forEach.call(modal.querySelectorAll(".hxd-pref button"), function (b) {
+      b.onclick = function () {
+        var a = b.getAttribute("data-act");
+        if (a === "sound") { p.sound = !p.sound; setPref(root.G, "sound", p.sound); b.textContent = "音效：" + (p.sound ? "开" : "关"); }
+        else { p.speed = p.speed >= 2 ? 0 : p.speed >= 1 ? 2 : 1; setPref(root.G, "speed", p.speed); b.textContent = "速度：" + (p.speed >= 2 ? "快" : p.speed <= 0 ? "即时" : "常速"); }
+      };
+    });
+  }
+
+  /* ---------- 演出主循环 ---------- */
+  var _busy = false, _cur = null;
+  function closeOv() { try { if (_cur && _cur.parentNode) _cur.parentNode.removeChild(_cur); } catch (e) { } _cur = null; _busy = false; }
+
+  function run(dice, info, opts, p, resolve, chkObj) {
+    if (typeof document === "undefined") { resolve(chkObj || null); return; }
+    var ov = document.createElement("div"); ov.className = "hxd-ov";
+    var modal = document.createElement("div"); modal.className = "hxd";
+    ov.appendChild(modal); document.body.appendChild(ov);
+    _busy = true; _cur = ov;
+    var state = { done: false };
+    var instant = (p.speed <= 0) || (reduced() && p.anim !== true) || p.anim === false;
+
+    function headHtml() {
+      return '<div class="hxd-h"><b>' + esc(info.title || "判定") + '</b>'
+        + (info.who ? '<span class="hxd-who">' + esc(info.who) + '</span>' : '') + '</div>';
+    }
+    function start() {
+      var tray = '<div class="hxd-tray" data-tray>' + dice.map(function (d, i) { return d.sides === 6 ? d6Html(i) : d20Html(i); }).join("") + '</div>';
+      modal.innerHTML = headHtml() + tray + '<div data-st><div class="hxd-rolling">掷骰中…</div>' + prefsRowHtml(p) + '</div>';
+      bindPrefs(modal, p);
+      var dieEls = modal.querySelectorAll(".hxd-die");
+      var dur = instant ? 260 : (p.speed >= 2 ? 820 : 1500) * (dice.length > 1 ? 1.12 : 1);
+      if (instant) { setTimeout(function () { settle(dieEls); }, 160); return; }
+      Array.prototype.forEach.call(dieEls, function (el) {
+        el.style.setProperty("--hdur", (dur / 1000) + "s");
+        el.classList.add("tumble");
+      });
+      sfx.roll(dur, p);
+      var t0 = Date.now();
+      var nums = Array.prototype.map.call(dieEls, function (el) { return el.querySelector(".hxd-num"); });
+      (function tick() {
+        var el = Date.now() - t0;
+        if (el >= dur - 40) return;
+        var prog = el / dur;
+        nums.forEach(function (nu, idx) {
+          if (!nu) return;
+          nu.textContent = String(1 + Math.floor(Math.random() * dice[idx].sides));
+        });
+        setTimeout(tick, prog < 0.55 ? 42 : prog < 0.8 ? 70 : 120);
+      })();
+      setTimeout(function () { settle(dieEls); }, dur + 10);
+    }
+    function settle(dieEls) {
+      if (state.done) return;
+      Array.prototype.forEach.call(dieEls, function (el) {
+        el.classList.remove("tumble");
+        var i = +el.getAttribute("data-id");
+        var val = dice[i].val;
+        if (dice[i].sides === 6) {
+          var cube = el.querySelector(".hxd-cube");
+          if (cube) cube.style.transform = FACE_R[val] || "none";
+        } else {
+          el.classList.add("settle");
+          var nu = el.querySelector(".hxd-num");
+          if (nu) nu.textContent = String(val);
+        }
+      });
+      if (dice.length === 2 && info.pick != null) {
+        Array.prototype.forEach.call(dieEls, function (el, i) { el.classList.add(i === info.pick ? "keep" : "drop"); });
+      }
+      sfx.land(p);
+      setTimeout(function () { reveal(); }, instant ? 60 : 300);
+    }
+    function reveal() {
+      if (state.done) return;
+      state.done = true;
+      var vals = dice.map(function (d) { return d.val; });
+      var rv = info.verdict ? info.verdict(vals) : null;
+      var res = '<div class="hxd-res' + (rv ? (rv.ok ? " ok" : " no") : "") + '">'
+        + (info.result ? info.result(vals) : "")
+        + (rv ? ('<div class="hxd-verdict' + (rv.big ? " big" : "") + '">' + esc(rv.txt) + '</div>'
+          + (rv.sub ? '<div class="hxd-sub">' + esc(rv.sub) + '</div>' : "")) : "")
+        + '</div>'
+        + '<div class="hxd-actions"><button type="button" class="hxd-btn seal" data-act="ok">继续</button></div>';
+      var host = modal.querySelector("[data-st]");
+      if (host) host.innerHTML = res; else modal.insertAdjacentHTML("beforeend", res);
+      var okBtn = modal.querySelector('[data-act="ok"]');
+      if (okBtn) okBtn.onclick = function () {
+        if (okBtn.disabled) return;
+        okBtn.disabled = true;
+        if (rv && rv.ok) sfx.win(p, rv.big);
+        else if (rv) sfx.fail(p, rv.big);
+        setTimeout(function () {
+          closeOv();
+          try { if (opts.onDone) opts.onDone(chkObj || vals); } catch (e) { }
+          resolve(chkObj || vals);
+        }, 90);
+      };
+    }
+    function prep() {
+      modal.innerHTML = headHtml()
+        + (info.chips && info.chips.length ? '<div class="hxd-chips">' + info.chips.join("") + '</div>' : "")
+        + (info.prob != null ? '<div class="hxd-prob"><b>' + info.prob + '%</b><span>成功率 · 骰子只判这件事成不成</span></div>' : "")
+        + prefsRowHtml(p)
+        + '<div class="hxd-actions"><button type="button" class="hxd-btn seal" data-act="roll">掷骰</button></div>';
+      bindPrefs(modal, p);
+      var rb = modal.querySelector('[data-act="roll"]');
+      if (rb) rb.onclick = function () { if (rb.disabled) return; rb.disabled = true; start(); };
+    }
+    if (opts.auto) start(); else prep();
+  }
+
+  function play(chk, opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      if (!chk || typeof document === "undefined" || _busy) { resolve(null); return; }
+      var p = prefs(root.G);
+      var two = !!(chk.adv || chk.dis);
+      var pick = null;
+      if (two) pick = chk.adv ? (chk.d1 >= chk.d2 ? 0 : 1) : (chk.d1 <= chk.d2 ? 0 : 1);
+      var dice = two
+        ? [{ sides: 20, val: fin(chk.d1, 1) }, { sides: 20, val: fin(chk.d2, 1) }]
+        : [{ sides: 20, val: fin(chk.die, 1) }];
+      var info = {
+        title: opts.title || ((chk.act || "判定") + (chk.who ? " · " + chk.who : "")),
+        who: opts.who || "",
+        chips: chipsOf(chk),
+        prob: fin(chk.prob, 0),
+        pick: pick,
+        result: function () { return resHtml(chk); },
+        verdict: function () { return verdictOf(chk); }
+      };
+      run(dice, info, opts, p, resolve, chk);
+    });
+  }
+
+  /* 通用多骰：dice=[{sides:6|20, val:n}, ...]，比如 3d6 或 d6 对抗 */
+  function playMany(diceArr, opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      if (!diceArr || !diceArr.length || typeof document === "undefined" || _busy) { resolve(null); return; }
+      var p = prefs(root.G);
+      var dice = diceArr.map(function (d) { return { sides: (d.sides === 6 ? 6 : 20), val: clamp(Math.round(fin(d.val, 1)), 1, d.sides === 6 ? 6 : 20) }; });
+      var info = {
+        title: opts.title || "掷骰",
+        who: opts.who || "",
+        chips: opts.chips || [],
+        prob: null,
+        pick: opts.pick != null ? opts.pick : null,
+        result: opts.result || function (vals) { return '<div class="hxd-res-main"><span>' + esc((opts.label || dice.length + "d" + dice[0].sides) + " → " + vals.join(" + ")) + '</span></div>'; },
+        verdict: opts.verdict || null
+      };
+      run(dice, info, opts, p, resolve, null);
+    });
+  }
+
+  /* 人物互动 result 卡的入口：排队里那张待揭晓的判定，点「掷骰」演出后揭晓 */
+  function rollResult() {
+    var G = root.G;
+    var h = G && G.queue && G.queue[0];
+    if (!h || !h.personResult || h.personResult.revealed) return;
+    var pr = h.personResult;
+    if (!pr.check) { pr.revealed = true; try { root.save(); root.render(); } catch (e) { } return; }
+    play(pr.check, {
+      title: pr.act, who: pr.name, auto: true,
+      onDone: function () {
+        pr.revealed = true;
+        try { root.save(); root.render(); } catch (e) { }
+      }
+    });
+  }
+
+  var CSS_ID = "hx-dice-css";
+  var CSS = [
+    ".hxd-ov{position:fixed;inset:0;z-index:160;background:rgba(18,22,28,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:grid;place-items:center;padding:14px;animation:hxd-fade .18s ease both}",
+    "@keyframes hxd-fade{from{opacity:0}to{opacity:1}}",
+    ".hxd{width:min(430px,95vw);max-height:92vh;overflow:auto;background:var(--paper,#f8f3e8);color:var(--ink,#2b2620);border-radius:16px;border:1px solid rgba(43,38,32,.16);box-shadow:0 24px 64px rgba(0,0,0,.4);padding:15px 15px 13px}",
+    ".hxd-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}",
+    ".hxd-h b{font-size:14.5px}",
+    ".hxd-who{font-size:12px;color:var(--ink-3,#8a8072)}",
+    ".hxd-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}",
+    ".hxd-chip{font-size:11.5px;border:1px solid rgba(43,38,32,.2);border-radius:999px;padding:3px 9px;background:rgba(43,38,32,.05);color:var(--ink-2,#5f574c)}",
+    ".hxd-chip.adv{color:#2f5d4a;border-color:#2f5d4a}",
+    ".hxd-chip.dis{color:#9a3324;border-color:#9a3324}",
+    ".hxd-prob{margin-top:10px;display:flex;align-items:baseline;gap:8px;font-size:12px;color:var(--ink-2,#5f574c)}",
+    ".hxd-prob b{font-size:24px;color:var(--navy,#1f2d3d);font-variant-numeric:tabular-nums}",
+    ".hxd-tray{position:relative;min-height:150px;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:26px;perspective:700px;border-radius:14px;border:1px dashed rgba(43,38,32,.18);background:radial-gradient(ellipse at 50% 70%,rgba(31,45,61,.16),rgba(31,45,61,.05) 55%,transparent 78%)}",
+    ".hxd-die{position:relative;width:92px;height:104px;transform-style:preserve-3d}",
+    ".hxd-shadow{position:absolute;left:50%;bottom:-4px;width:64px;height:12px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.32),transparent 70%);filter:blur(1px)}",
+    ".hxd-body{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}",
+    ".hxd-gem{position:absolute;inset:4px 6px 8px;clip-path:polygon(50% 0%,94% 26%,94% 74%,50% 100%,6% 74%,6% 26%);background:conic-gradient(from 200deg at 50% 42%,#5a7188,#243447 22%,#7089a1 38%,#182330 56%,#4c6075 72%,#1a2533 88%,#5a7188);filter:drop-shadow(0 10px 12px rgba(0,0,0,.3))}",
+    ".hxd-gem2{position:absolute;inset:14px 22px 18px;clip-path:polygon(50% 0%,100% 82%,0% 82%);background:linear-gradient(165deg,rgba(255,255,255,.34),rgba(255,255,255,.04) 55%),linear-gradient(200deg,#31465a,#141e2a);opacity:.95}",
+    ".hxd-num{position:absolute;inset:0;display:grid;place-items:center;font:700 30px/1 Georgia,'Times New Roman',serif;color:#f6f1e4;text-shadow:0 2px 4px rgba(0,0,0,.55);font-variant-numeric:tabular-nums;transform:translateY(6px)}",
+    ".hxd-die.tumble .hxd-body{animation:hxd-tumble var(--hdur,1.5s) cubic-bezier(.25,.6,.3,1) both}",
+    "@keyframes hxd-tumble{0%{transform:translateY(-42px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(.85)}25%{transform:translateY(8px) rotateX(220deg) rotateY(170deg) rotateZ(64deg) scale(1.04)}40%{transform:translateY(-24px) rotateX(430deg) rotateY(330deg) rotateZ(140deg) scale(.95)}58%{transform:translateY(4px) rotateX(650deg) rotateY(490deg) rotateZ(222deg) scale(1.04)}74%{transform:translateY(-12px) rotateX(810deg) rotateY(620deg) rotateZ(290deg) scale(.97)}88%{transform:translateY(0) rotateX(905deg) rotateY(705deg) rotateZ(330deg) scale(1.03)}100%{transform:translateY(0) rotateX(1080deg) rotateY(720deg) rotateZ(360deg) scale(1)}}",
+    ".hxd-die.settle .hxd-body{animation:hxd-settle .38s cubic-bezier(.3,1.7,.5,1) both}",
+    "@keyframes hxd-settle{0%{transform:scale(1.12,.86) translateY(4px)}45%{transform:scale(.94,1.08) translateY(-5px)}100%{transform:scale(1,1) translateY(0)}}",
+    ".hxd-die.keep .hxd-gem{filter:drop-shadow(0 0 10px rgba(47,93,74,.85))}",
+    ".hxd-die.keep .hxd-gem2{background:linear-gradient(165deg,rgba(255,255,255,.5),rgba(255,255,255,.08) 55%),linear-gradient(200deg,#3c7a5d,#1d3f2e)}",
+    ".hxd-die.drop{opacity:.42;transform:scale(.86) translateY(6px);transition:opacity .3s,transform .3s}",
+    ".hxd-d6{width:84px;height:96px;display:grid;place-items:center}",
+    ".hxd-d6 .hxd-cube{position:relative;width:74px;height:74px;transform-style:preserve-3d;will-change:transform;transition:transform .5s cubic-bezier(.2,.85,.3,1.18)}",
+    ".hxd-d6 .hxd-face{position:absolute;inset:0;background:linear-gradient(145deg,#fffdf7,#e7dfcf);border-radius:11px;border:1px solid rgba(43,38,32,.28);box-shadow:inset 0 0 0 2px rgba(255,255,255,.65),inset 0 -7px 10px rgba(0,0,0,.09);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:9px;gap:1px}",
+    ".hxd-pip{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a5a6c,#1c2733 70%);box-shadow:inset 0 1px 1px rgba(255,255,255,.25);align-self:center;justify-self:center}",
+    ".hxd-d6 .f1{transform:translateZ(37px)}.hxd-d6 .f6{transform:rotateY(180deg) translateZ(37px)}",
+    ".hxd-d6 .f3{transform:rotateY(90deg) translateZ(37px)}.hxd-d6 .f4{transform:rotateY(-90deg) translateZ(37px)}",
+    ".hxd-d6 .f5{transform:rotateX(90deg) translateZ(37px)}.hxd-d6 .f2{transform:rotateX(-90deg) translateZ(37px)}",
+    ".hxd-die.tumble .hxd-cube{animation:hxd-cubespin var(--hdur,1.5s) linear both}",
+    "@keyframes hxd-cubespin{0%{transform:rotateX(0deg) rotateY(0deg) translateY(-30px)}20%{transform:rotateX(200deg) rotateY(160deg) translateY(8px)}45%{transform:rotateX(400deg) rotateY(360deg) translateY(-16px)}70%{transform:rotateX(620deg) rotateY(560deg) translateY(4px)}90%{transform:rotateX(760deg) rotateY(700deg) translateY(-4px)}100%{transform:rotateX(720deg) rotateY(720deg) translateY(0)}}",
+    ".hxd-rolling{margin-top:8px;text-align:center;font-size:12.5px;color:var(--ink-3,#8a8072);letter-spacing:.08em}",
+    ".hxd-res{margin-top:10px;border-radius:12px;padding:10px 12px;border:1px solid rgba(43,38,32,.16);background:rgba(43,38,32,.04)}",
+    ".hxd-res.ok{border-color:rgba(47,93,74,.55);background:rgba(47,93,74,.09)}",
+    ".hxd-res.no{border-color:rgba(154,51,36,.5);background:rgba(154,51,36,.07)}",
+    ".hxd-res-main{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:12.5px;color:var(--ink-2,#5f574c);font-variant-numeric:tabular-nums}",
+    ".hxd-res-main b{color:var(--ink,#2b2620);font-size:15px}",
+    ".hxd-verdict{margin-top:4px;font:700 20px/1.3 Georgia,serif;letter-spacing:.06em}",
+    ".hxd-res.ok .hxd-verdict{color:#2f5d4a}.hxd-res.no .hxd-verdict{color:#9a3324}",
+    ".hxd-verdict.big{font-size:24px}",
+    ".hxd-sub{margin-top:3px;font-size:11.5px;color:var(--ink-3,#8a8072);font-variant-numeric:tabular-nums}",
+    ".hxd-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}",
+    ".hxd-btn{appearance:none;-webkit-appearance:none;border:1px solid rgba(43,38,32,.25);background:rgba(43,38,32,.06);color:var(--ink,#2b2620);border-radius:10px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:transform .08s,filter .12s;touch-action:manipulation}",
+    ".hxd-btn.seal{background:#1f2d3d;border-color:#1f2d3d;color:#f8f3e8}",
+    ".hxd-btn:active{transform:scale(.95);filter:brightness(.9)}",
+    ".hxd-btn:disabled{opacity:.5}",
+    ".hxd-pref{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}",
+    ".hxd-pref button{font-size:11px;padding:4px 8px;border-radius:999px;border:1px solid rgba(43,38,32,.2);background:transparent;color:var(--ink-3,#8a8072);cursor:pointer;touch-action:manipulation}",
+    ".hxd-pref button:active{transform:scale(.95)}",
+    ".btn:active,.mini-btn:active{transform:scale(.97)}",
+    "@media(prefers-reduced-motion:reduce){.hxd-ov{animation:none}}",
+    "@media(max-width:420px){.hxd-tray{gap:14px}.hxd-die{width:82px;height:94px}.hxd-gem2{inset:12px 20px 16px}.hxd-num{font-size:26px}}"
+  ].join("");
+  function ensureStyle() {
+    if (!root.document || root.document.getElementById(CSS_ID)) return;
+    var st = root.document.createElement("style");
+    st.id = CSS_ID; st.textContent = CSS;
+    (root.document.head || root.document.documentElement).appendChild(st);
+  }
+
+  HX.dice = {
+    V: V, prefs: prefs, setPref: setPref,
+    play: play, playMany: playMany, rollResult: rollResult,
+    prepHtml: prepHtml, chipsOf: chipsOf, verdictOf: verdictOf,
+    sfx: sfx, ensureStyle: ensureStyle
+  };
+  try { ensureStyle(); } catch (e) { }
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+</script>
+<script id="hx-modules-end"></script>
 </body>
 </html>
