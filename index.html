@@ -123264,11 +123264,11 @@ function meetOrdersCardHtml(){
   var TOPICS = [
     { k: "chat", n: "闲话", d: "说几句不伤筋动骨的", grp: "联络", cost: 2, need: function () { return null; } },
     { k: "life", n: "近况", d: "他家里、身体、日子过得怎么样", grp: "联络", cost: 2, need: function () { return null; } },
-    { k: "work", n: "工作", d: "问他手上那一摊", grp: "联络", cost: 3, need: function () { return null; } },
-    { k: "times", n: "时局", d: "听他怎么看眼前的局面", grp: "试探", cost: 5, need: function (n, rel) { return rel.known >= 6 ? null : "还没到能谈这个的交情"; } },
-    { k: "coop", n: "合作", d: "把话往做事上引", grp: "联络", cost: 6, need: function (n, rel) { return (rel.like >= 8 || rel.known >= 12) ? null : "交情还浅，谈合作太早"; } },
-    { k: "probe", n: "口风", d: "绕着问他的真实态度", grp: "试探", cost: 8, need: function (n, rel) { return rel.trust >= 18 ? null : "他防着你，问不出实话"; } },
-    { k: "future", n: "往后", d: "他打算怎么走", grp: "联络", cost: 3, need: function (n, rel) { return (rel.like >= 20 || rel.known >= 25) ? null : "这话得再熟一点才问得出口"; } },
+    { k: "work", n: "工作", d: "问他手上那一摊", grp: "联络", cost: 2, need: function () { return null; } },
+    { k: "times", n: "时局", d: "听他怎么看眼前的局面", grp: "试探", cost: 3, need: function (n, rel) { return rel.known >= 6 ? null : "还没到能谈这个的交情"; } },
+    { k: "coop", n: "合作", d: "把话往做事上引", grp: "联络", cost: 3, need: function (n, rel) { return (rel.like >= 8 || rel.known >= 12) ? null : "交情还浅，谈合作太早"; } },
+    { k: "probe", n: "口风", d: "绕着问他的真实态度", grp: "试探", cost: 3, need: function (n, rel) { return rel.trust >= 18 ? null : "他防着你，问不出实话"; } },
+    { k: "future", n: "往后", d: "他打算怎么走", grp: "联络", cost: 2, need: function (n, rel) { return (rel.like >= 20 || rel.known >= 25) ? null : "这话得再熟一点才问得出口"; } },
     { k: "bye", n: "告辞", d: "这一趟到此为止", grp: "", cost: 0, need: function () { return null; } }
   ];
 
@@ -123582,7 +123582,7 @@ function meetOrdersCardHtml(){
         + " onclick=\"HX.talk.opt('" + t.k + "')\">" + esc(t.n) + "</button>";
     }).join("") + "</div>";
     h += pickBlock(n, rel);
-    h += "<div class='tl-hint'>谈一个话题费精力 2–8；同一件事，顺着说、直说、绕着问，他吃的不是同一套。</div>";
+    h += "<div class='tl-hint'>谈一个话题费精力 2–3；同一件事，顺着说、直说、绕着问，他吃的不是同一套。</div>";
     h += "</div></div></div>";
     return h;
   }
