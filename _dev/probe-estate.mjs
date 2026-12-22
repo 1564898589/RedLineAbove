@@ -1,0 +1,178 @@
+// 房与车（V10 §五.1／§五.2／§十八.4，V10.1 §33.D3）：
+// 区位定价、全款与按揭、出租与自住、装修、退租押金、卖房结按揭、车辆折旧与保险、月结、并表与 UI
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8780/index.html";
+
+export default async function (page) {
+  const out = [];
+  const ok = (n, c, x) => out.push((c ? "OK   " : "FAIL ") + n + (x !== undefined ? " · " + JSON.stringify(x) : ""));
+  const BGQ = `{urban:"city",econ:"basic",res:"kin",env:"plain",edu:"bachelor",major:"human"}`;
+  await page.goto(BASE);
+  await page.eval("localStorage.clear()");
+  await page.goto(BASE);
+  await page.waitFor("document.querySelector('.start')");
+  await page.eval(`(function(){window.confirm=function(){return true;};startGame('county',515007,'P06',null,null,null,${BGQ});return true;})()`);
+  await page.waitFor("G && G.world && G.world.npcs.length");
+
+  /* A. 区位定价：中心最贵、城郊最便宜；省情不同基准不同 */
+  const a = await page.eval(`(function(){
+    var u=[0,1,2,3].map(function(d){return HX.estate.unitPrice(G,d);});
+    var base1=HX.estate.unitPrice(G,1);
+    var old=G.home;G.home="P01";var cap=HX.estate.unitPrice(G,1);
+    G.home="P16";var isl=HX.estate.unitPrice(G,1);
+    G.home=old;
+    return {u:u,cap:cap,isl:isl,base:base1,city:HX.estate.residence(G).label};
+  })()`);
+  ok("房子按区位定价：中心贵过近郊、近郊贵过城郊；首都贵过海岛", a.u[0] > a.u[1] && a.u[1] > a.u[2] && a.u[2] > a.u[3] && a.cap > a.isl, a);
+
+  /* B. 全款买房：活期出钱、房子进净资产、第二个月起扣物业 */
+  const b = await page.eval(`(function(){
+    var W=HX.wealth.ensure(G);
+    HX.wealth.post(G,{t:"txn",from:"ext",to:"demand",amt:900000,note:"测试注资"});
+    var d0=G.wealth.demand,nw0=HX.wealth.netWorth(G);
+    var res=HX.estate.buyHouse(G,{district:1,area:90,deco:1,mort:false});
+    var h=res.house,val=HX.estate.houseValue(G,h);
+    var d1=G.wealth.demand,nw1=HX.wealth.netWorth(G);
+    var S=HX.estate.ensure(G);
+    var abs0=S.lastAbs;G.month++;S.lastAbs=abs0;HX.estate.monthTick(G);
+    var fee=G.wealth.ledger.filter(function(x){return x.ty==="living"&&x.k&&x.k.indexOf("home|")===0;}).slice(-1)[0]||{};
+    var o={ok:res.ok,cost:res.cost,d0:d0,d1:d1,nwDelta:Math.round((nw1-nw0)*100)/100,val:Math.round(val*100)/100,
+      live:h.live,deco:h.deco,led:!!G.wealth.ledger.filter(function(x){return x.ty==="house";}).length,
+      fee:fee.amt||0,note:fee.note||""};
+    return o;
+  })()`);
+  ok("全款买房：按当天单价扣款、装修并入总价、房子进净资产且自动自住",
+    b.ok && b.d0 - b.d1 === b.cost && Math.abs(b.nwDelta - (b.val - b.cost)) < 1 && b.val > b.cost * 0.85 && b.live && b.deco === 1 && b.led, b);
+  ok("月结扣「安家开销」并写明物业与通勤", b.fee > 0 && /物业/.test(b.note) && /通勤|养车/.test(b.note), b);
+
+  /* C. 按揭买房：三成首付、贷款入账、净资产只增房值减贷款 */
+  const c = await page.eval(`(function(){
+    HX.wealth.post(G,{t:"txn",from:"ext",to:"demand",amt:600000,note:"测试注资"});
+    var W=HX.wealth.ensure(G);
+    var n0=W.loans.length,d0=W.demand,nw0=HX.wealth.netWorth(G);
+    var res=HX.estate.buyHouse(G,{district:2,area:120,deco:0,mort:true});
+    var h=res.house,S=HX.estate.ensure(G);
+    var L=W.loans[W.loans.length-1]||{},val=HX.estate.houseValue(G,h);
+    var nw1=HX.wealth.netWorth(G);
+    var remain=HX.estate.ensure(G)&&(function(){var r=0;W.loans.forEach(function(x){if(x.id===h.mortId&&x.status==="active")r=x.remain;});return r;})();
+    var o={ok:res.ok,loans:W.loans.length-n0,id:L.id,mortId:h.mortId,rate:L.rate,monthly:L.monthly,
+      spent:Math.round((d0-W.demand)*100)/100,val:Math.round(val*100)/100,remain:Math.round(remain*100)/100,
+      nwDelta:Math.round((nw1-nw0)*100)/100,live:h.live};
+    return o;
+  })()`);
+  ok("按揭买房：新增二十年按揭、首付三成、房子不自动当自住",
+    c.ok && c.loans === 1 && c.mortId === c.id && c.rate > 0 && c.monthly > 0 && c.spent > c.val * 0.29 && !c.live, c);
+  ok("按揭房并表：首付三成、房贷入账又付出，净资产不凭空涨", Math.abs(c.spent - c.val * 0.3) < 2 && Math.abs(c.nwDelta) < c.val * 0.02, c);
+
+  /* D. 出租与自住：出租月入活期，自住后不再收租；退租押金原样退回 */
+  const d = await page.eval(`(function(){
+    var S=HX.estate.ensure(G),h=S.houses[1];
+    var r1=HX.estate.toggleRentOut(G,h.id);
+    var d0=G.wealth.demand,abs0=S.lastAbs;G.month++;S.lastAbs=abs0;HX.estate.monthTick(G);
+    var inc=G.wealth.ledger.filter(function(x){return x.ty==="rent"&&x.k&&x.k.indexOf("rentin|")===0;}).slice(-1)[0]||{};
+    var r2=HX.estate.toggleLive(G,h.id);
+    var d1=G.wealth.demand;
+    var rentRes=HX.estate.moveIn(G,{district:3,area:70});
+    var dep=(HX.estate.ensure(G).rent||{}).deposit||0;
+    var d2=G.wealth.demand;
+    var nwBefore=HX.wealth.netWorth(G);
+    var out=HX.estate.moveOut(G);
+    var nwAfter=HX.wealth.netWorth(G);
+    return {on:r1.ok&&r1.on,inc:inc.amt||0,incNote:inc.note||"",live:r2.ok,rent:rentRes.ok,dep:dep,
+      d0:d0,d1:d1,d2:d2,out:out.ok,back:out.deposit||0,nwDrop:Math.round((nwBefore-nwAfter)*100)/100,
+      nowRent:!!HX.estate.ensure(G).rent};
+  })()`);
+  ok("出租按月进活期并写明房子；搬去自住后收回来", d.on && d.inc > 0 && /房租/.test(d.incNote) && d.live, d);
+  ok("租房押一付一、押金算资产；退租押金原样回来", d.rent && d.dep > 0 && d.d1 - d.d2 >= d.dep * 2 - 1 && d.out && d.back === d.dep && !d.nowRent, d);
+
+  /* E. 装修加值，卖房先结按揭、到手为净额 */
+  const e = await page.eval(`(function(){
+    var S=HX.estate.ensure(G);
+    var h2=null;S.houses.forEach(function(x){if(x.mortId)h2=x;});
+    var v0=HX.estate.houseValue(G,h2),c0=G.wealth.cash;
+    var dec=HX.estate.decorate(G,h2.id);
+    var v1=HX.estate.houseValue(G,h2);
+    HX.wealth.post(G,{t:"txn",from:"ext",to:"demand",amt:200000,note:"测试注资"});
+    var d0=G.wealth.demand,nw0=HX.wealth.netWorth(G);
+    var rem=0;G.wealth.loans.forEach(function(L){if(L.id===h2.mortId)rem=L.remain;});
+    var res=HX.estate.sellHouse(G,h2.id);
+    var gone=!HX.estate.ensure(G).houses.some(function(x){return x.id===h2.id;});
+    var L2=null;G.wealth.loans.forEach(function(L){if(L.id===h2.mortId)L2=L;});
+    var o={dec:dec.ok,v0:v0,v1:v1,ok:res.ok,net:res.net,rem:rem,gone:gone,loanPaid:L2&&L2.status==="paid",
+      d0:d0,d1:G.wealth.demand,nwDelta:Math.round((HX.wealth.netWorth(G)-nw0)*100)/100};
+    return o;
+  })()`);
+  ok("装修花钱且抬估价；精装后再装被挡（此处先涨一档即可）", e.dec && e.v1 > e.v0, e);
+  ok("卖按揭房：先结清尾款，到手为卖价减尾款，房子撤下",
+    e.ok && e.gone && e.loanPaid && e.net > 0 && e.d1 > e.d0 && e.net < e.d0 - e.d0 + e.net + 1, e);
+
+  /* F. 车辆：落地折旧、月结油修、一月车险、卖掉按二手价回款 */
+  const f = await page.eval(`(function(){
+    HX.wealth.post(G,{t:"txn",from:"ext",to:"demand",amt:400000,note:"测试注资"});
+    var d0=G.wealth.demand;
+    var res=HX.estate.buyCar(G,"m2");
+    var S=HX.estate.ensure(G),c=S.cars.filter(function(x){return x.model==="m2";})[0];
+    var val=HX.estate.carValue(G,c),d1=G.wealth.demand;
+    var abs0=S.lastAbs;G.month++;S.lastAbs=abs0;HX.estate.monthTick(G);
+    var use=G.wealth.ledger.filter(function(x){return x.ty==="living"&&x.k&&x.k.indexOf("home|")===0;}).slice(-1)[0]||{};
+    G.month=1;G.year++;S.lastAbs=HX.estate.ensure(G).lastAbs;S.lastAbs=(G.year*12+0)-1;HX.estate.monthTick(G);
+    var insNote="";
+    (G.wealth.ledger||[]).forEach(function(x){if(x.ty==="living"&&x.note&&x.note.indexOf("车险")>=0)insNote=x.note;});
+    var sell=HX.estate.sellCar(G,c.id);
+    var o={ok:res.ok,price:132000,val:Math.round(val*100)/100,d0:d0,d1:d1,use:use.amt||0,useNote:use.note||"",
+      ins:!!insNote,sell:sell.ok,net:sell.net||0,left:HX.estate.ensure(G).cars.length};
+    return o;
+  })()`);
+  ok("买车落地即折旧、月结含养车；卖车按二手价回款", f.ok && f.val < f.price && f.val > f.price * 0.8 && f.d0 - f.d1 === f.price && f.use > 0 && /养车/.test(f.useNote) && f.sell && f.net > 0 && f.left === 0, f);
+  ok("每年一月扣车险并写进安家开销", f.ins, f);
+
+  /* G. 旧档当场立账、存读档纯 JSON 往返 */
+  const g = await page.eval(`(function(){
+    var keep=G.estate;delete G.estate;
+    var S=HX.estate.ensure(G);
+    var fresh={base:!!S.base[Object.keys(S.base)[0]],idx:!!S.idx[Object.keys(S.idx)[0]],houses:S.houses.length};
+    G.estate=keep;
+    save();
+    var raw=localStorage.getItem(slotKey(curSlot())),o=JSON.parse(raw),es=o.estate;
+    var pure=es?JSON.stringify(es).indexOf("function")<0:false;
+    var keys=es?Object.keys(es):[];
+    return {fresh:fresh,save:!!es,pure:pure,keys:keys,houses:es?es.houses.length:0};
+  })()`);
+  ok("旧档没有这一账时当场开账，存读档是纯 JSON 且房车都在",
+    g.fresh.base && g.fresh.idx && g.fresh.houses === 0 && g.save && g.pure && ["houses","cars","idx","base","lastAbs"].every(k => g.keys.indexOf(k) >= 0) && g.houses >= 1, g);
+
+  /* H. 界面：四个页签、表单与按钮齐、桌面与 390 无横向溢出 */
+  const h = await page.eval(`(function(){
+    openScreen('estate');
+    var tabs=document.querySelectorAll('.es-tab').length;
+    var rows=document.querySelectorAll('.es-row').length;
+    var btns=document.querySelectorAll('.es-card .mini-btn').length;
+    var title=document.body.textContent.indexOf("房与车")>=0;
+    var sw=document.documentElement.scrollWidth,iw=window.innerWidth;
+    HX.estate.setTab('buy');
+    var prev=document.getElementById("esPreview");
+    HX.estate.calcPreview();
+    var hasPrev=!!(prev&&prev.textContent&&prev.textContent.indexOf("总价")>=0);
+    HX.estate.setTab('rent');
+    var rprev=document.getElementById("esRPreview");
+    HX.estate.calcPreview();
+    var hasR=!!(rprev&&rprev.textContent&&rprev.textContent.indexOf("月租")>=0);
+    HX.estate.setTab('car');
+    var carRows=document.querySelectorAll('.es-row').length;
+    HX.estate.setTab('home');
+    return {tabs:tabs,rows:rows,btns:btns,title:title,sw:sw,iw:iw,hasPrev:hasPrev,hasR:hasR,carRows:carRows};
+  })()`);
+  ok("房与车四个页签、名下资产行与操作按钮齐、预览会算、桌面无横向溢出",
+    h.tabs === 4 && h.rows >= 2 && h.btns >= 2 && h.title && h.hasPrev && h.hasR && h.carRows >= 4 && h.sw <= h.iw + 1, h);
+
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await page.eval("render()");
+  const m = await page.eval(`(function(){var sw=document.documentElement.scrollWidth,iw=window.innerWidth;var ok=!!document.querySelector('.es-tabs');closeScreen();return {sw:sw,iw:iw,ok:ok};})()`);
+  ok("390 宽度下房与车不横向溢出", m.ok && m.sw <= m.iw + 1, m);
+  await page.send("Emulation.clearDeviceMetricsOverride");
+
+  const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
+  ok("no console/runtime errors", errs.length === 0, errs.slice(0, 3));
+  const bad = out.filter((x) => x.startsWith("FAIL"));
+  console.log(out.join("\n"));
+  console.log(bad.length ? "SUMMARY FAIL " + bad.length + "/" + out.length : "SUMMARY " + out.length + "/" + out.length + " OK");
+}

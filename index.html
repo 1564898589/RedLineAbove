@@ -47294,11 +47294,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.20";
-var GAME_BUILD="2026-12-22.24";
+var GAME_VERSION="0.92.21";
+var GAME_BUILD="2026-12-22.25";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.21",date:"2026-12-22",
+   lead:"日子落到一处房子、一辆车上：买房按区位论价，租房看通勤，车子落地打折、每年买险。",
+   groups:[
+    {kind:"new",items:[
+      "导航多了一页「房与车」：总览、买房、租房、车市四个页签，钱不够或不合规矩的地方会当场说明。",
+      "房价按老城中心、滨河近郊、新城片区、城郊乡镇四档区位论价，本城基准随全省富裕程度定，逐月随通胀与楼市行情浮动。",
+      "房子可以全款买，也可以三成首付走二十年按揭；装修三档可按七成折进估价；名下房子能自住、挂出租或按行情九八折卖出，带按揭的先结清尾款。",
+      "租房押一付一，月租看房子面积与区位；退租时押金原样退回活期。",
+      "车市四档车：两厢代步、紧凑三厢、中型轿车、七座商务；落地八五折、之后每年再跌一成，每月油修按常用车和住址算，每年一月扣车险，也能按二手价卖掉。",
+      "每月月结多一笔「安家开销」（房租、物业、通勤或养车、车险），扣不动记为欠费并留一条风闻，补缴带三分罚息；住单位宿舍不扣。房产、车辆、押金与欠费都并进总净资产。"
+    ]}
+   ]},
   {v:"0.92.20",date:"2026-12-22",
    lead:"同一屏里的重绘不再整屏闪；交易所的新股从各省企业名录里走出来，退市也照实清算。",
    groups:[
@@ -50076,6 +50088,7 @@ function renderInto(){
     if(G.screen==="live"&&window.HX&&HX.live){app.innerHTML=HX.live.screenHtml();return;}
     if(G.screen==="music"&&window.HX&&HX.music){app.innerHTML=HX.music.screenHtml();return;}
     if(G.screen==="stock"&&window.HX&&HX.stock){app.innerHTML=HX.stock.screenHtml();return;}
+    if(G.screen==="estate"&&window.HX&&HX.estate){app.innerHTML=HX.estate.screenHtml();return;}
     if(G.screen==="timeline"&&window.HX&&HX.timeline){app.innerHTML=HX.timeline.screenHtml();return;}
     if(G.screen==="factions"&&window.HX&&HX.factions){app.innerHTML=HX.factions.screenHtml();return;}
     if(G.screen==="annals"){app.innerHTML=annalsHtml();return;}
@@ -51430,6 +51443,7 @@ function navbarHtml(){
     nbBtn({go:"openScreen('dossier')",icon:"people",label:"干部档案",desc:"项目 "+actCnt+" · 隐患 "+riskCnt+" · 把柄 "+intelCnt}),
     nbBtn({go:"openScreen('bank')",icon:"budget",label:"个人财务",desc:esc((window.HX&&HX.bank&&HX.bank.navHint)?HX.bank.navHint(G):"账户 · 存款 · 理财 · 贷款")}),
     nbBtn({go:"openScreen('stock')",icon:"budget",label:"证券账户",desc:esc((window.HX&&HX.stock&&HX.stock.navHint)?HX.stock.navHint(G):"东澜证券交易所 · 买卖与持仓")}),
+    nbBtn({go:"openScreen('estate')",icon:"family",label:"房与车",desc:esc((window.HX&&HX.estate&&HX.estate.navHint)?HX.estate.navHint(G):"居处 · 买房租房 · 车市")}),
     nbBtn({go:"openScreen('poker')",icon:"convene",label:"牌桌",desc:esc((window.HX&&HX.poker&&HX.poker.navHint)?HX.poker.navHint(G):"茶馆或会所 · 买入定盲注 · 现金下桌")}),
     nbBtn({go:"openScreen('leadership')",icon:"seal",label:"中央领导",desc:"本届班子 · "+(G.leadership?G.leadership.length:0)+" 个职位 · 每 5 年换届"}),
     nbBtn({go:"openScreen('factions')",icon:"people",label:"派系格局",desc:esc((window.HX&&HX.factions&&HX.factions.navHint)?HX.factions.navHint(G):"五派纲领与联盟博弈")}),
@@ -116524,6 +116538,7 @@ var HX_GD = (function () {
     W.loans.forEach(function (L) { if (L.status === "active") v -= L.remain; });
     /* 证券交易所的持仓按市值并进这一本账（world/stock.js） */
     try { if (root.HX && root.HX.stock && root.HX.stock.value) v += root.HX.stock.value(G); } catch (eS) { }
+    try { if (root.HX && root.HX.estate && root.HX.estate.value) v += root.HX.estate.value(G); } catch (eE) { }
     return r2(v);
   }
   function snapHist(G) {
@@ -116549,6 +116564,7 @@ var HX_GD = (function () {
       settlePlans(G);
       settleBonds(G);
       creditTick(G);
+      try { if (root.HX && root.HX.estate) HX.estate.monthTick(G); } catch (eE) { }
       snapHist(G);
     } catch (e) { }
   }
@@ -117333,6 +117349,577 @@ var HX_GD = (function () {
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
+</script>
+<script data-build="world/estate.js">
+/* ============================================================
+   HX.estate —— 房与车（V10 §五.1／§五.2／§十八.4，V10.1 §33.D3）
+   ------------------------------------------------------------
+   · 一套居处、一辆车，都是这一局里看得见摸得着的东西：
+     买、卖、租、装修、出租、按揭、折旧、保险与通勤，各走一本账。
+   · 区域定价：单价 = 本城基准（按全省富裕指数）× 区位系数 × 这些年的
+     房价指数；老城中心最贵、城郊最便宜，贵的那一圈上班徒步、开销也高。
+   · 月结：房租、物业、通勤、车辆用度每月一笔「安家开销」，从活期扣，
+     不够再取现金；真扣不动记欠费并留一条风闻，补缴带三分罚息。
+   · 并表：房产按当天行情估值、车辆按落地折旧、押金算资产、欠费算负债，
+     全进 HX.wealth.netWorth；按揭仍记在 HX.wealth 的贷款名下。
+   · 幂等：每一笔月账都带 key（开销|年月、房租收入|房号|年月、车险|车号|年）。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function clampInt(v, a, b) { return Math.round(clamp(fin(v, a), a, b)); }
+  function r2(v) { return Math.round(fin(v, 0) * 100) / 100; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function yuan(v) { v = r2(v); var neg = v < 0; v = Math.abs(v); return (neg ? "-" : "") + "¥" + String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function money(v) {
+    v = r2(v); var neg = v < 0; v = Math.abs(v); var s;
+    if (v >= 100000000) s = (Math.round(v / 1000000) / 100) + " 亿元";
+    else if (v >= 10000) s = (Math.round(v / 100) / 100) + " 万元";
+    else s = String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " 元";
+    return (neg ? "-" : "") + s;
+  }
+  function ay(G) { try { if (typeof root.absYear === "function") return root.absYear(); } catch (e) { } return fin(G && G.year, 1); }
+  function curAbs(G) { return ay(G) * 12 + fin(G && G.month, 1) - 1; }
+  function dateTxt(a) { a = Math.round(a); return Math.floor(a / 12) + "年" + ((a % 12) + 1) + "月"; }
+  function h01(s) {
+    var h = 2166136261 >>> 0; s = String(s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h / 4294967296;
+  }
+
+  var DISTRICTS = [
+    { n: "老城中心", mul: 1.62, com: 0, d: "机关、医院、学校都在这一圈：走路上班，也躲不开同事的眼睛。" },
+    { n: "滨河近郊", mul: 1.18, com: 1, d: "过一条河就到机关，房子新一些，通勤一刻钟。" },
+    { n: "新城片区", mul: 0.94, com: 2, d: "新区刚起来，楼新路宽，路上要花半个钟头。" },
+    { n: "城郊乡镇", mul: 0.72, com: 3, d: "出了城还有一段路，房价低，每天多耗一个小时。" }
+  ];
+  var AREAS = [50, 70, 90, 120, 150, 180];
+  var DECO = [
+    { n: "毛坯简装", mul: 0, bonus: 0, d: "刷墙铺地，能住就行。" },
+    { n: "普通装修", mul: 900, bonus: 0.06, d: "木地板、整体厨房，来人看着体面。" },
+    { n: "精装修", mul: 2200, bonus: 0.13, d: "拎包入住，卖的时候也认这份钱。" }
+  ];
+  var CAR_MODELS = [
+    { id: "m1", name: "两厢代步车", price: 76000, use: 360, ins: 1050, d: "省油好停，县里跑跑足够；后排坐两个人都挤。" },
+    { id: "m2", name: "紧凑三厢车", price: 132000, use: 460, ins: 1350, d: "接送人、下乡镇都拿得出手，保养便宜。" },
+    { id: "m3", name: "中型轿车", price: 238000, use: 620, ins: 1850, d: "接待与家用两头兼顾，油耗和保养都上一档。" },
+    { id: "m4", name: "七座商务车", price: 328000, use: 760, ins: 2350, d: "一家老小加行李，出远门不求人；平时开着费油。" }
+  ];
+
+  /* ---------- 状态 ---------- */
+  function fresh() {
+    return { v: 1, seq: 0, base: {}, idx: {}, lastAbs: 0, houses: [], cars: [], rent: null,
+      carUse: "", arrears: 0, warnY: 0, hist: [], ui: null };
+  }
+  function cityOf(G) {
+    try { if (typeof startPlace === "function") { var p = startPlace(); if (p && p.city) return p.city; } } catch (e) { }
+    return "本市";
+  }
+  function ck(G) { return String(G.home || "P06") + "|" + cityOf(G); }
+  function econNow(G) { try { if (typeof homeEconIndex === "function") return clamp(homeEconIndex(G.home), 0.45, 1.9); } catch (e) { } return 1; }
+  function ensure(G) {
+    if (!G) return null;
+    var S = G.estate;
+    if (!S || typeof S !== "object" || Array.isArray(S)) S = G.estate = fresh();
+    if (S.v !== 1) S.v = 1;
+    if (typeof S.seq !== "number") S.seq = 0;
+    if (!S.base || typeof S.base !== "object") S.base = {};
+    if (!S.idx || typeof S.idx !== "object") S.idx = {};
+    if (!Array.isArray(S.houses)) S.houses = [];
+    if (!Array.isArray(S.cars)) S.cars = [];
+    if (!Array.isArray(S.hist)) S.hist = [];
+    if (typeof S.arrears !== "number") S.arrears = 0;
+    if (typeof S.carUse !== "string") S.carUse = "";
+    if (typeof S.lastAbs !== "number" || !S.lastAbs) S.lastAbs = curAbs(G);
+    var k = ck(G);
+    if (!S.base[k]) S.base[k] = Math.round(3600 * econNow(G));
+    if (!S.idx[k]) S.idx[k] = 1;
+    S.houses.forEach(function (h) {
+      if (typeof h.deco !== "number") h.deco = 0;
+      if (typeof h.rentOut !== "boolean") h.rentOut = false;
+      if (typeof h.live !== "boolean") h.live = false;
+      if (!h.mortId) h.mortId = "";
+    });
+    if (S.carUse && !S.cars.some(function (c) { return c.id === S.carUse; })) S.carUse = S.cars[0] ? S.cars[0].id : "";
+    return S;
+  }
+
+  function unitPrice(G) {
+    var S = ensure(G), k = ck(G);
+    return r2(S.base[k] * fin(S.idx[k], 1));
+  }
+  function unitAt(G, district) {
+    var S = ensure(G), d = DISTRICTS[clampInt(district, 0, 3)];
+    return r2(S.base[ck(G)] * fin(S.idx[ck(G)], 1) * d.mul);
+  }
+  function houseValue(G, h) {
+    if (!h) return 0;
+    var d = DISTRICTS[clampInt(h.district, 0, 3)];
+    return r2(h.area * unitAt(G, h.district) * (1 + DECO[clampInt(h.deco, 0, 2)].bonus));
+  }
+  function carValue(G, c) {
+    if (!c) return 0;
+    var years = Math.max(0, Math.floor((curAbs(G) - fin(c.buyAbs, curAbs(G))) / 12));
+    return r2(c.price * 0.85 * Math.pow(0.9, years));
+  }
+  function carModel(id) { for (var i = 0; i < CAR_MODELS.length; i++) if (CAR_MODELS[i].id === id) return CAR_MODELS[i]; return null; }
+  function houseById(G, id) { var S = ensure(G); for (var i = 0; i < S.houses.length; i++) if (S.houses[i].id === id) return S.houses[i]; return null; }
+  function carById(G, id) { var S = ensure(G); for (var i = 0; i < S.cars.length; i++) if (S.cars[i].id === id) return S.cars[i]; return null; }
+  function rentOf(G, district, area) { return r2(area * unitAt(G, district) * 0.0022); }
+  function residence(G) {
+    var S = ensure(G);
+    if (S.rent) return { kind: "rent", district: S.rent.district, label: "租住在" + DISTRICTS[S.rent.district].n };
+    for (var i = 0; i < S.houses.length; i++) if (S.houses[i].live) return { kind: "own", district: S.houses[i].district, house: S.houses[i], label: "自住在" + DISTRICTS[S.houses[i].district].n };
+    return { kind: "dorm", district: 0, label: "住单位宿舍" };
+  }
+  function value(G) {
+    var S = ensure(G), v = 0;
+    S.houses.forEach(function (h) { v += houseValue(G, h); });
+    S.cars.forEach(function (c) { v += carValue(G, c); });
+    if (S.rent) v += fin(S.rent.deposit, 0);
+    v -= fin(S.arrears, 0);
+    return r2(v);
+  }
+  function mortgageRemain(G, id) {
+    if (!id) return 0;
+    var W = root.HX && HX.wealth ? HX.wealth.ensure(G) : null;
+    if (!W) return 0;
+    for (var i = 0; i < W.loans.length; i++) if (W.loans[i].id === id && W.loans[i].status === "active") return fin(W.loans[i].remain, 0);
+    return 0;
+  }
+  function monthlyFixed(G) {
+    var S = ensure(G), res = residence(G), sum = 0, parts = [];
+    if (S.rent) { sum += S.rent.rent; parts.push("房租 " + yuan(S.rent.rent)); }
+    S.houses.forEach(function (h) { if (h.live || h.rentOut) { var f = r2(h.area * 1.8 + houseValue(G, h) * 0.00005); sum += f; parts.push("物业 " + yuan(f)); } });
+    var car = S.carUse ? carById(G, S.carUse) : null;
+    var drive = car ? carModel(car.model) : null;
+    /* 住单位宿舍又没有车，上下班就在院里，不另算通勤 —— 刚报到的人经不起这笔 */
+    var travel = car ? (drive ? drive.use + res.district * 60 : 0) : (res.kind === "dorm" ? 0 : 120 + res.district * 130);
+    if (travel > 0) { sum += travel; parts.push((car ? "养车 " : "通勤 ") + yuan(travel)); }
+    return { sum: r2(sum), parts: parts };
+  }
+
+  function avail(G) { var W = HX.wealth.ensure(G); return r2(W.demand + W.cash); }
+  function payCash(G, due, key, note, ty) {
+    var W = HX.wealth.ensure(G), got = 0;
+    var d = Math.min(W.demand, due);
+    if (d > 0) { var r = HX.wealth.post(G, { t: ty || "living", from: "demand", to: "ext", amt: d, key: key + "|d", note: note }); if (r.ok) got += d; }
+    var rest = r2(due - got);
+    if (rest > 0) {
+      var c = Math.min(W.cash, rest);
+      if (c > 0) { var rr = HX.wealth.post(G, { t: ty || "living", from: "cash", to: "ext", amt: c, key: key + "|c", note: note + "（现金补足）" }); if (rr.ok) got += c; }
+    }
+    return r2(got);
+  }
+  function income(G, amt, key, note) {
+    if (!(amt > 0)) return 0;
+    var r = HX.wealth.post(G, { t: "rent", from: "ext", to: "demand", amt: amt, key: key, note: note });
+    return r.ok ? amt : 0;
+  }
+  function setUi(S, t, cls) { S.ui = { t: t, cls: cls || "up", y: ay(root.G), m: fin(root.G.month, 1) }; }
+
+  /* ---------- 月结 ---------- */
+  function tickMonth(G, abs) {
+    var S = ensure(G);
+    /* 房价指数：通胀打底，富裕的城走快一点，再加一点月度噪声 */
+    var k = ck(G), infl = 1.8;
+    try { if (G.macro && G.macro.nation) infl = fin(G.macro.nation.inflation, 1.8); } catch (e) { }
+    var drift = (infl / 100 * 0.55 + (econNow(G) - 1) * 0.004 + (h01("est|" + G.seed + "|" + k + "|" + abs) - 0.5) * 0.0035) / 12;
+    S.idx[k] = Math.max(0.35, r2(fin(S.idx[k], 1) * (1 + drift)));
+
+    var sum = 0, parts = [];
+    if (S.rent) { sum += S.rent.rent; parts.push("房租"); }
+    S.houses.forEach(function (h) {
+      if (h.live || h.rentOut) { sum += h.area * 1.8 + houseValue(G, h) * 0.00005; parts.push("物业"); }
+      if (h.rentOut && !h.live) income(G, r2(houseValue(G, h) * 0.0021), "rentin|" + h.id + "|" + abs, DISTRICTS[h.district].n + "的房子收来了这个月的房租");
+    });
+    var car = S.carUse ? carById(G, S.carUse) : null;
+    var md = car ? carModel(car.model) : null;
+    if (car && md) { sum += md.use + residence(G).district * 60; parts.push("养车"); }
+    else if (residence(G).kind !== "dorm") { sum += 120 + residence(G).district * 130; parts.push("通勤"); }
+    if (fin(G.month, 1) === 1) {
+      S.cars.forEach(function (c) {
+        var m = carModel(c.model); if (!m) return;
+        var fee = r2(c.price * 0.018 + m.ins);
+        sum += fee; parts.push("车险");
+        S._ins = r2(fin(S._ins, 0) + fee);
+      });
+    }
+    sum = r2(sum);
+    if (sum > 0.5) {
+      var got = payCash(G, sum, "home|" + abs, "安家开销：" + parts.join("、"), "living");
+      if (got + 0.5 < sum) {
+        S.arrears = r2(fin(S.arrears, 0) + (sum - got));
+        var wy = ay(G);
+        if (S.warnY !== wy) {
+          S.warnY = wy;
+          try { root.pushRumor("money", "物业和银行那边的单子拖着了：这个月安家的钱没凑齐，先记了一笔欠费。", 1); } catch (e) { }
+        }
+      }
+    }
+    if (S.houses.length || S.cars.length || S.rent) S.hist.push({ y: ay(G), m: fin(G.month, 1), v: value(G) });
+    if (S.hist.length > 240) S.hist.splice(0, S.hist.length - 240);
+  }
+  function monthTick(G) {
+    if (!G) return;
+    try {
+      var S = ensure(G), now = curAbs(G), guard = 0;
+      if (S.lastAbs < now - 36) S.lastAbs = now - 36;
+      while (S.lastAbs < now && guard++ < 36) { S.lastAbs++; tickMonth(G, S.lastAbs); }
+      if (S.lastAbs > now) S.lastAbs = now;
+    } catch (e) { }
+  }
+
+  /* ---------- 买房 / 卖房 / 装修 ---------- */
+  function buyHouse(G, o) {
+    o = o || {};
+    var S = ensure(G);
+    var dist = clampInt(o.district, 0, 3), area = clamp(AREAS[clampInt((AREAS.indexOf(+o.area) >= 0 ? AREAS.indexOf(+o.area) : 2), 0, AREAS.length - 1)] || 90, 40, 240);
+    var deco = clampInt(o.deco, 0, 2);
+    var base = r2(area * unitAt(G, dist)), decoCost = r2(area * DECO[deco].mul), cost = r2(base + decoCost);
+    if (cost <= 0) return { ok: false, err: "这套房子价钱算不出来" };
+    var id = "H" + (S.seq = (S.seq || 0) + 1), mortId = "";
+    if (o.mort) {
+      var down = r2(cost * 0.3);
+      if (avail(G) + 0.5 < down) return { ok: false, err: "首付三成要 " + yuan(down) + "，活期加现金不够" };
+      var W = HX.wealth.ensure(G);
+      var ln = HX.wealth.applyLoan(G, "mortgage", r2(cost - down), 240);
+      if (!ln.ok) return { ok: false, err: "按揭没批下来：" + ln.err };
+      var L = W.loans[W.loans.length - 1];
+      mortId = L ? L.id : "";
+    } else if (avail(G) + 0.5 < cost) {
+      return { ok: false, err: "全款要 " + yuan(cost) + "，活期加现金不够" };
+    }
+    var got = payCash(G, cost, "housebuy|" + id, "买下" + DISTRICTS[dist].n + " " + area + " 平米" + (o.mort ? "（按揭）" : ""), "house");
+    if (got + 0.5 < cost) {
+      if (mortId) { try { HX.wealth.prepayLoan(G, mortId); } catch (e) { } }
+      return { ok: false, err: "签约时钱没凑齐，这笔买卖先撤了" };
+    }
+    var live = S.rent ? false : !S.houses.some(function (h) { return h.live; });
+    if (live && S.rent) { try { moveOut(G, true); } catch (e) { } }
+    var h = { id: id, district: dist, area: area, unit0: unitAt(G, dist), cost: cost, deco: deco, buyAbs: curAbs(G), live: live, rentOut: false, mortId: mortId };
+    S.houses.push(h);
+    try { root.pushLog("在" + DISTRICTS[dist].n + "买下了 " + area + " 平米，连装修一共 " + yuan(cost) + (o.mort ? "，首付三成，其余办了二十年按揭。" : "，一次付清。"), "up"); } catch (e) { }
+    return { ok: true, house: h, cost: cost, monthly: mortId ? 0 : 0 };
+  }
+  function sellHouse(G, id) {
+    var S = ensure(G), h = houseById(G, id);
+    if (!h) return { ok: false, err: "名下没有这一套房" };
+    var val = r2(houseValue(G, h) * 0.98);
+    var rem = mortgageRemain(G, h.mortId);
+    var due = rem > 0 ? r2(rem * 1.01) : 0;
+    if (val + 0.5 < due) return { ok: false, err: "卖房款还不够还按揭尾款（还差 " + yuan(due - val) + "）" };
+    var pr = HX.wealth.post(G, { t: "housesell", from: "ext", to: "demand", amt: val, key: "sellh|" + h.id, note: "卖掉" + DISTRICTS[h.district].n + "的房子" });
+    if (!pr.ok) return pr;
+    if (rem > 0) { var pp = HX.wealth.prepayLoan(G, h.mortId); if (!pp.ok) return { ok: false, err: "按揭结不清：" + (pp.err || "") }; }
+    S.houses = S.houses.filter(function (x) { return x !== h; });
+    try { root.pushLog("把" + DISTRICTS[h.district].n + "那套 " + h.area + " 平米的房子卖了，到手 " + yuan(val) + (rem > 0 ? "，按揭一并结清。" : "。"), "up"); } catch (e) { }
+    return { ok: true, net: r2(val - due) };
+  }
+  function decorate(G, id) {
+    var S = ensure(G), h = houseById(G, id);
+    if (!h) return { ok: false, err: "名下没有这一套房" };
+    if (h.deco >= 2) return { ok: false, err: "已经是精装修了" };
+    var next = h.deco + 1, cost = r2(h.area * (DECO[next].mul - DECO[h.deco].mul));
+    if (avail(G) + 0.5 < cost) return { ok: false, err: "这次装修要 " + yuan(cost) + "，钱不够" };
+    var got = payCash(G, cost, "deco|" + h.id + "|" + next, "装修：" + DECO[next].n, "deco");
+    if (got + 0.5 < cost) return { ok: false, err: "装修款没付清" };
+    h.deco = next;
+    try { root.pushLog("把" + DISTRICTS[h.district].n + "的房子做了" + DECO[next].n + "，花了 " + yuan(cost) + "。", "up"); } catch (e) { }
+    return { ok: true, cost: cost };
+  }
+  function toggleLive(G, id) {
+    var S = ensure(G), h = houseById(G, id);
+    if (!h) return { ok: false, err: "名下没有这一套房" };
+    if (h.live) return { ok: false, err: "已经住在这里了" };
+    if (S.rent) { var mv = moveOut(G, true); if (!mv.ok) return mv; }
+    S.houses.forEach(function (x) { x.live = false; if (x !== h) x.rentOut = true; });
+    h.live = true; h.rentOut = false;
+    return { ok: true };
+  }
+  function toggleRentOut(G, id) {
+    var S = ensure(G), h = houseById(G, id);
+    if (!h) return { ok: false, err: "名下没有这一套房" };
+    if (h.live) return { ok: false, err: "自己住着的房子不能同时出租" };
+    h.rentOut = !h.rentOut;
+    return { ok: true, on: h.rentOut };
+  }
+
+  /* ---------- 租房 ---------- */
+  function moveIn(G, o) {
+    o = o || {};
+    var S = ensure(G);
+    if (S.rent) return { ok: false, err: "还在租着房，先退租再换" };
+    var dist = clampInt(o.district, 0, 3), area = AREAS[clampInt((AREAS.indexOf(+o.area) >= 0 ? AREAS.indexOf(+o.area) : 2), 0, AREAS.length - 1)] || 90;
+    var rent = rentOf(G, dist, area), dep = rent, first = r2(rent + dep);
+    if (avail(G) + 0.5 < first) return { ok: false, err: "押一付一要先拿 " + yuan(first) + "，钱不够" };
+    var got = payCash(G, first, "lease|" + (S.seq = (S.seq || 0) + 1), "租下" + DISTRICTS[dist].n + " " + area + " 平米（押一付一）", "rent");
+    if (got + 0.5 < first) return { ok: false, err: "押金和首月房租没交齐" };
+    S.rent = { district: dist, area: area, rent: rent, deposit: dep, startAbs: curAbs(G) };
+    S.houses.forEach(function (h) { if (h.live) h.live = false; });
+    return { ok: true, rent: rent, deposit: dep };
+  }
+  function moveOut(G, silent) {
+    var S = ensure(G);
+    if (!S.rent) return { ok: false, err: "本来就没在租房" };
+    var dep = fin(S.rent.deposit, 0);
+    if (dep > 0) income(G, dep, "deposit|" + (S.seq = (S.seq || 0) + 1), "退租，押金退回来");
+    var d = DISTRICTS[S.rent.district].n;
+    S.rent = null;
+    if (!silent) { try { root.pushLog("从" + d + "退了租，押金回到了活期。", "up"); } catch (e) { } }
+    return { ok: true, deposit: dep };
+  }
+
+  /* ---------- 车 ---------- */
+  function buyCar(G, mid) {
+    var S = ensure(G), m = carModel(mid);
+    if (!m) return { ok: false, err: "车行里没有这一款" };
+    if (avail(G) + 0.5 < m.price) return { ok: false, err: "这辆车落地要 " + yuan(m.price) + "，钱不够" };
+    var id = "C" + (S.seq = (S.seq || 0) + 1);
+    var got = payCash(G, m.price, "carbuy|" + id, "买了一辆" + m.name, "car");
+    if (got + 0.5 < m.price) return { ok: false, err: "车款没付清" };
+    S.cars.push({ id: id, model: m.id, price: m.price, buyAbs: curAbs(G) });
+    if (!S.carUse) S.carUse = id;
+    try { root.pushLog("提了一辆" + m.name + "，落地 " + yuan(m.price) + "。", "up"); } catch (e) { }
+    return { ok: true, car: S.cars[S.cars.length - 1] };
+  }
+  function sellCar(G, id) {
+    var S = ensure(G), c = carById(G, id);
+    if (!c) return { ok: false, err: "名下没有这辆车" };
+    var val = carValue(G, c);
+    var pr = HX.wealth.post(G, { t: "carsell", from: "ext", to: "demand", amt: val, key: "sellc|" + c.id, note: "卖掉" + (carModel(c.model) || {}).name });
+    if (!pr.ok) return pr;
+    S.cars = S.cars.filter(function (x) { return x !== c; });
+    if (S.carUse === id) S.carUse = S.cars[0] ? S.cars[0].id : "";
+    try { root.pushLog("把车卖了，二手价 " + yuan(val) + "。", "up"); } catch (e) { }
+    return { ok: true, net: val };
+  }
+  function useCar(G, id) {
+    var S = ensure(G), c = carById(G, id);
+    if (!c) return { ok: false, err: "名下没有这辆车" };
+    S.carUse = id;
+    return { ok: true };
+  }
+
+  function payArrears(G) {
+    var S = ensure(G);
+    if (!(S.arrears > 0)) return { ok: false, err: "没有欠费" };
+    var due = r2(S.arrears * 1.03);
+    if (avail(G) + 0.5 < due) return { ok: false, err: "活期加现金都不够补缴（需 " + yuan(due) + "）" };
+    var got = payCash(G, due, "arr|" + curAbs(G), "补缴安家欠费（含三分罚息）", "living");
+    if (got + 0.5 < due) return { ok: false, err: "没补齐" };
+    S.arrears = 0;
+    return { ok: true };
+  }
+
+  /* ================= 界面 ================= */
+  var TAB = "home";
+  function setTab(t) { TAB = t; try { root.render(); } catch (e) { } }
+  function readNum(id) { var el = document.getElementById(id); if (!el) return 0; var v = parseFloat(el.value); return isFinite(v) ? v : 0; }
+  function readSel(id) { var el = document.getElementById(id); return el ? el.value : ""; }
+  function done(res, okMsg) {
+    var S = ensure(root.G);
+    if (res && res.ok) setUi(S, okMsg || "办好了", "up");
+    else setUi(S, "没有办成：" + ((res && (res.err || (res.dup ? "这一步已经办过" : ""))) || "再看一眼数目"), "warn");
+    try { root.save(); root.render(); } catch (e) { }
+  }
+  function actBuy() {
+    var res = buyHouse(root.G, { district: +readSel("esDist"), area: +readSel("esArea"), deco: +readSel("esDeco"), mort: readSel("esPay") === "mort" });
+    done(res, res && res.ok ? ("买下了" + DISTRICTS[res.house.district].n + " " + res.house.area + " 平米，总价 " + money(res.cost) + (res.house.mortId ? "，按揭按月还。" : "，一次付清。")) : "");
+  }
+  function actRent() {
+    var res = moveIn(root.G, { district: +readSel("esRDist"), area: +readSel("esRArea") });
+    done(res, res && res.ok ? ("租下了，月租 " + yuan(res.rent) + "，押金 " + yuan(res.deposit) + "。") : "");
+  }
+  function actMoveOut() { var res = moveOut(root.G); done(res, res && res.ok ? ("退了租，押金 " + yuan(res.deposit) + " 退回活期。") : ""); }
+  function actSellHouse(id) { var res = sellHouse(root.G, id); done(res, res && res.ok ? ("卖了，到手 " + money(res.net) + "。") : ""); }
+  function actDecorate(id) { var res = decorate(root.G, id); done(res, res && res.ok ? ("装好了，花了 " + money(res.cost) + "。") : ""); }
+  function actLive(id) { var res = toggleLive(root.G, id); done(res, "搬进去住了"); }
+  function actRentOut(id) { var res = toggleRentOut(root.G, id); done(res, res && res.ok ? (res.on ? "挂出去出租了，房租按月进活期" : "收回来自己处置") : ""); }
+  function actBuyCar(mid) { var res = buyCar(root.G, mid); done(res, res && res.ok ? ("提车了：" + carModel(mid).name + "，落地 " + money(carModel(mid).price) + "。") : ""); }
+  function actSellCar(id) { var res = sellCar(root.G, id); done(res, res && res.ok ? ("卖了，二手价 " + money(res.net) + "。") : ""); }
+  function actUseCar(id) { var res = useCar(root.G, id); done(res, "今后开这一辆"); }
+  function actArrears() { var res = payArrears(root.G); done(res, "欠费补上了"); }
+  function calcPreview() {
+    var G = root.G; if (!G) return;
+    var d = +readSel("esDist"), a = +readSel("esArea"), de = +readSel("esDeco"), pay = readSel("esPay");
+    var unit = unitAt(G, d), base = a * unit, decoCost = a * DECO[clampInt(de, 0, 2)].mul, total = r2(base + decoCost);
+    var el = document.getElementById("esPreview");
+    if (el) el.innerHTML = "单价 <b>" + yuan(unit) + "/平米</b> · 总价 <b>" + money(total) + "</b>" + (pay === "mort" ? " · 首付三成 <b>" + money(total * 0.3) + "</b>，其余按二十年按揭" : " · 一次付清");
+    var rd = +readSel("esRDist"), ra = +readSel("esRArea");
+    var re = document.getElementById("esRPreview");
+    if (re) { var rent = rentOf(G, rd, ra); re.innerHTML = "月租 <b>" + yuan(rent) + "</b> · 押一付一，先付 <b>" + yuan(rent * 2) + "</b>"; }
+  }
+
+  var CSS_ID = "hx-estate-css";
+  function ensureStyle() {
+    if (document.getElementById(CSS_ID)) return;
+    var st = document.createElement("style");
+    st.id = CSS_ID;
+    st.textContent = [
+      ".es-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px}",
+      ".es-tab{padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2);font-size:12.5px;color:var(--ink-2);cursor:pointer;transition:background .18s ease,color .18s ease}",
+      ".es-tab:hover{background:var(--paper-3)}",
+      ".es-tab.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}",
+      ".es-receipt{display:flex;gap:8px;align-items:baseline;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--paper-2);font-size:12.5px;color:var(--ink-2);margin-bottom:4px}",
+      ".es-receipt b{color:var(--ink);font-weight:600}",
+      ".es-receipt.warn{border-color:var(--seal);background:rgba(150,52,40,.05)}",
+      ".es-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px}",
+      ".es-kpi{background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}",
+      ".es-kpi .k{font-size:11.5px;color:var(--ink-3)}",
+      ".es-kpi .v{font-size:18px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums;font-family:var(--sans)}",
+      ".es-kpi .s{font-size:11px;color:var(--ink-3);margin-top:2px}",
+      ".es-card{background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-top:10px}",
+      ".es-h{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:8px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}",
+      ".es-h .s{font-size:11.5px;color:var(--ink-3);font-weight:400}",
+      ".es-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}",
+      ".es-row:last-child{border-bottom:0}",
+      ".es-row .g{flex:1;min-width:180px}",
+      ".es-row .n{font-size:13px;color:var(--ink)}",
+      ".es-row .d{font-size:11.5px;color:var(--ink-3);margin-top:2px;line-height:1.55}",
+      ".es-num{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px;font-family:var(--sans)}",
+      ".es-pos{color:var(--pine)}", ".es-neg{color:var(--seal)}",
+      ".es-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}",
+      ".es-form select,.es-form input{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:13px;color:var(--ink)}",
+      ".es-preview{margin-top:8px;font-size:12.5px;color:var(--ink-2);line-height:1.7}",
+      ".es-preview b{color:var(--ink);font-variant-numeric:tabular-nums}",
+      ".es-note{font-size:11.5px;color:var(--ink-3);line-height:1.7;margin-top:8px}",
+      ".es-tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink-2);margin-left:4px}",
+      ".es-tag.on{color:var(--pine);border-color:var(--pine)}",
+      ".es-tag.warn{color:var(--seal);border-color:var(--seal)}",
+      ".es-empty{font-size:12.5px;color:var(--ink-3);padding:10px 0}",
+      "@media(max-width:560px){.es-row .g{min-width:100%}.es-kpi .v{font-size:16px}}"
+    ].join("\n");
+    document.head.appendChild(st);
+  }
+  function receiptHtml(S) {
+    if (!S.ui) return '<div class="es-receipt"><b>安家账</b><span>房租、物业、通勤与车险按月一笔；买卖与装修各走银行流水。</span></div>';
+    return '<div class="es-receipt ' + (S.ui.cls === "warn" ? "warn" : "") + '"><b>' + S.ui.y + "年" + S.ui.m + '月</b><span>' + esc(S.ui.t) + "</span></div>";
+  }
+  function tabHome(G, S) {
+    var res = residence(G), fixed = monthlyFixed(G);
+    var hv = 0; S.houses.forEach(function (h) { hv += houseValue(G, h); });
+    var cv = 0; S.cars.forEach(function (c) { cv += carValue(G, c); });
+    var kp = [
+      ["现居", res.kind === "rent" ? "租住" : res.kind === "own" ? "自有住房" : "单位宿舍", res.label],
+      ["房产", hv, S.houses.length ? S.houses.length + " 套 · 按当天行情估值" : "名下没有房产"],
+      ["车辆", cv, S.cars.length ? S.cars.length + " 辆 · 落地折旧后" : "名下没有车"],
+      ["每月安家", fixed.sum, fixed.parts.join(" · ") || "住宿舍，开销不大"],
+      ["欠费", S.arrears, S.arrears > 0 ? "补缴带三分罚息" : "没有拖欠"]
+    ].map(function (k) {
+      return '<div class="es-kpi"><div class="k">' + k[0] + '</div><div class="v' + (k[0] === "欠费" && k[1] > 0 ? " es-neg" : "") + '">' + (typeof k[1] === "number" ? yuan(k[1]) : esc(k[1])) + '</div><div class="s">' + esc(k[2]) + "</div></div>";
+    }).join("");
+    var houses = S.houses.map(function (h) {
+      var val = houseValue(G, h), rem = mortgageRemain(G, h.mortId);
+      return '<div class="es-row"><div class="g"><div class="n">' + DISTRICTS[h.district].n + " · " + h.area + " 平米 · " + DECO[h.deco].n
+        + (h.live ? '<span class="es-tag on">自住</span>' : h.rentOut ? '<span class="es-tag on">出租中</span>' : '<span class="es-tag">空置</span>')
+        + (h.mortId && rem > 0 ? '<span class="es-tag warn">按揭 ' + money(rem) + "</span>" : "") + '</div>'
+        + '<div class="d">' + dateTxt(h.buyAbs) + " 买进 " + money(h.cost) + " · 现估 " + money(val) + (h.rentOut && !h.live ? " · 月租收入约 " + yuan(r2(val * 0.0021)) : "") + '</div></div>'
+        + (h.live ? "" : '<button class="mini-btn" onclick="HX.estate.actLive(\'' + h.id + '\')">搬去自住</button>')
+        + (h.live ? "" : '<button class="mini-btn" onclick="HX.estate.actRentOut(\'' + h.id + '\')">' + (h.rentOut ? "停止出租" : "挂出租") + '</button>')
+        + (h.deco < 2 ? '<button class="mini-btn" onclick="HX.estate.actDecorate(\'' + h.id + '\')">装修</button>' : "")
+        + '<button class="mini-btn" onclick="HX.estate.actSellHouse(\'' + h.id + '\')">卖掉</button></div>';
+    }).join("") || '<div class="es-empty">名下还没有房子。去「买房」看看这一圈各段的价钱。</div>';
+    var cars = S.cars.map(function (c) {
+      var m = carModel(c.model) || { name: "—", use: 0, ins: 0 };
+      return '<div class="es-row"><div class="g"><div class="n">' + esc(m.name) + (S.carUse === c.id ? '<span class="es-tag on">常用</span>' : "") + '</div>'
+        + '<div class="d">' + dateTxt(c.buyAbs) + " 买进 " + money(c.price) + " · 二手估值 " + money(carValue(G, c)) + " · 每月油修约 " + yuan(m.use) + " · 年保险约 " + yuan(c.price * 0.018 + m.ins) + '</div></div>'
+        + (S.carUse === c.id ? "" : '<button class="mini-btn" onclick="HX.estate.actUseCar(\'' + c.id + '\')">开这一辆</button>')
+        + '<button class="mini-btn" onclick="HX.estate.actSellCar(\'' + c.id + '\')">卖掉</button></div>';
+    }).join("") || '<div class="es-empty">还没有车。城郊住得远，没车每月通勤要多花些。</div>';
+    return '<div class="es-grid">' + kp + "</div>"
+      + '<div class="es-card"><div class="es-h">这一处居处 <span class="s">' + esc(res.label) + " · " + esc(DISTRICTS[res.district].d) + "</span></div>"
+      + (S.rent ? '<div class="es-row"><div class="g"><div class="n">租约 · ' + DISTRICTS[S.rent.district].n + " " + S.rent.area + " 平米</div>"
+        + '<div class="d">月租 ' + yuan(S.rent.rent) + " · 押金 " + yuan(S.rent.deposit) + " · " + dateTxt(S.rent.startAbs) + " 起租</div></div>"
+        + '<button class="mini-btn" onclick="HX.estate.actMoveOut()">退租</button></div>' : "")
+      + (S.arrears > 0 ? '<div class="es-row"><div class="g"><div class="n">安家欠费</div><div class="d">补缴需 ' + yuan(S.arrears * 1.03) + "（含三分罚息）</div></div>"
+        + '<button class="mini-btn" onclick="HX.estate.actArrears()">补缴</button></div>' : "")
+      + "</div>"
+      + '<div class="es-card"><div class="es-h">名下房产 <span class="s">' + S.houses.length + " 套 · 卖房按行情九八折，先还按揭尾款</span></div>" + houses + "</div>"
+      + '<div class="es-card"><div class="es-h">名下车辆 <span class="s">落地折旧 · 每年一月扣车险</span></div>' + cars + "</div>";
+  }
+  function tabBuy(G, S) {
+    var opts = DISTRICTS.map(function (d, i) { return '<option value="' + i + '">' + d.n + "（" + yuan(unitAt(G, i)) + "/平米）</option>"; }).join("");
+    var areas = AREAS.map(function (a) { return '<option value="' + a + '"' + (a === 90 ? " selected" : "") + ">" + a + " 平米</option>"; }).join("");
+    var decos = DECO.map(function (d, i) { return '<option value="' + i + '">' + d.n + "（" + (d.mul ? yuan(d.mul) + "/平米" : "不算装修钱") + "）</option>"; }).join("");
+    return '<div class="es-card"><div class="es-h">买房 <span class="s">单价按本城基准 × 区位 × 这些年的行情，签约时按当日算</span></div>'
+      + '<div class="es-form"><select id="esDist" onchange="HX.estate.calcPreview()">' + opts + "</select>"
+      + '<select id="esArea" onchange="HX.estate.calcPreview()">' + areas + "</select>"
+      + '<select id="esDeco" onchange="HX.estate.calcPreview()">' + decos + "</select>"
+      + '<select id="esPay" onchange="HX.estate.calcPreview()"><option value="cash">一次付清</option><option value="mort">三成首付 · 二十年按揭</option></select>'
+      + '<button class="btn seal sm" onclick="HX.estate.actBuy()">签约买下</button></div>'
+      + '<div class="es-preview" id="esPreview"></div>'
+      + '<div class="es-note">区位不是越贵越好：老城中心走路上班，但单价最高、物业也贵；城郊便宜，每天路上多耗一个钟头，没车还得添一笔通勤钱。按揭要走银行的贷款额度与月供审查，批不下来就得改全款或换小一点。</div></div>'
+      + '<div class="es-card"><div class="es-h">各区位行情 <span class="s">' + esc(cityOf(G)) + " · 基准 " + yuan(unitPrice(G)) + "/平米</span></div>"
+      + DISTRICTS.map(function (d, i) {
+        return '<div class="es-row"><div class="g"><div class="n">' + d.n + "</div><div class=\"d\">" + d.d + "</div></div><span class=\"es-num\">" + yuan(unitAt(G, i)) + "/平米</span></div>";
+      }).join("") + "</div>";
+  }
+  function tabRent(G, S) {
+    var opts = DISTRICTS.map(function (d, i) { return '<option value="' + i + '">' + d.n + "</option>"; }).join("");
+    var areas = AREAS.map(function (a) { return '<option value="' + a + '"' + (a === 90 ? " selected" : "") + ">" + a + " 平米</option>"; }).join("");
+    var rows = DISTRICTS.map(function (d, i) {
+      return '<div class="es-row"><div class="g"><div class="n">' + d.n + " · 70 平米</div><div class=\"d\">" + d.d + "</div></div><span class=\"es-num\">月租约 " + yuan(rentOf(G, i, 70)) + "</span></div>";
+    }).join("");
+    return '<div class="es-card"><div class="es-h">租房 <span class="s">押一付一 · 退租押金原样退回</span></div>'
+      + (S.rent ? '<div class="es-empty">眼下租在' + DISTRICTS[S.rent.district].n + "，要换先在「总览」里退租。</div>" : "")
+      + '<div class="es-form"><select id="esRDist" onchange="HX.estate.calcPreview()">' + opts + "</select>"
+      + '<select id="esRArea" onchange="HX.estate.calcPreview()">' + areas + "</select>"
+      + '<button class="btn seal sm" onclick="HX.estate.actRent()">签约租下</button></div>'
+      + '<div class="es-preview" id="esRPreview"></div>'
+      + '<div class="es-note">租来的房子不算净资产，只算每月开销；住宿舍不花钱，但来人、成家以后总得有个自己的落脚处。</div></div>'
+      + '<div class="es-card"><div class="es-h">这一圈的租价 <span class="s">随房价指数走</span></div>' + rows + "</div>";
+  }
+  function tabCar(G, S) {
+    var rows = CAR_MODELS.map(function (m) {
+      return '<div class="es-row"><div class="g"><div class="n">' + m.name + "</div><div class=\"d\">" + m.d + " · 每月油修约 " + yuan(m.use) + " · 年保险约 " + yuan(m.price * 0.018 + m.ins) + "</div></div>"
+        + '<span class="es-num">' + money(m.price) + "</span>"
+        + '<button class="mini-btn" onclick="HX.estate.actBuyCar(\'' + m.id + '\')">买下</button></div>';
+    }).join("");
+    var mine = S.cars.map(function (c) {
+      var m = carModel(c.model) || { name: "—" };
+      return '<div class="es-row"><div class="g"><div class="n">' + esc(m.name) + (S.carUse === c.id ? '<span class="es-tag on">常用</span>' : "") + '</div><div class="d">' + dateTxt(c.buyAbs) + " 买进 · 现估 " + money(carValue(G, c)) + '</div></div>'
+        + '<button class="mini-btn" onclick="HX.estate.actSellCar(\'' + c.id + '\')">卖掉</button></div>';
+    }).join("") || '<div class="es-empty">名下没有车。</div>';
+    return '<div class="es-card"><div class="es-h">车行 <span class="s">落地八五折，之后每年再跌一成；保险年缴，油修月结</span></div>' + rows + "</div>"
+      + '<div class="es-card"><div class="es-h">名下的车 <span class="s">' + S.cars.length + " 辆</span></div>" + mine + "</div>";
+  }
+  function screenHtml() {
+    var G = root.G; if (!G) return "";
+    var S = ensure(G);
+    ensureStyle();
+    var tabs = [["home", "总览"], ["buy", "买房"], ["rent", "租房"], ["car", "车市"]];
+    var bar = tabs.map(function (t) { return '<button class="es-tab' + (TAB === t[0] ? " on" : "") + '" onclick="HX.estate.setTab(\'' + t[0] + '\')">' + t[1] + "</button>"; }).join("");
+    var body = TAB === "buy" ? tabBuy(G, S) : TAB === "rent" ? tabRent(G, S) : TAB === "car" ? tabCar(G, S) : tabHome(G, S);
+    return '<div class="screen"><div class="screen-in">'
+      + (typeof root.screenTop === "function" ? root.screenTop("房与车", esc(cityOf(G)) + " · " + esc(residence(G).label) + " · 不动产与车产 " + money(value(G)), '<button class="icon-btn" onclick="closeScreen()">返回</button>') : '<div class="screen-h"><h2>房与车</h2></div>')
+      + '<div class="screen-body">' + receiptHtml(S) + '<div class="es-tabs">' + bar + "</div>" + body + "</div></div></div>";
+  }
+  function navHint(G) {
+    try {
+      var S = ensure(G), res = residence(G), hv = 0;
+      S.houses.forEach(function (h) { hv += houseValue(G, h); });
+      return res.label + " · 房产 " + S.houses.length + " 套 " + (hv ? money(hv) : "") + " · 车 " + S.cars.length + " 辆";
+    } catch (e) { return "居处 · 买房租房 · 车市"; }
+  }
+
+  HX.estate = {
+    ensure: ensure, monthTick: monthTick, value: value,
+    unitPrice: unitAt, houseValue: houseValue, carValue: carValue, rentOf: rentOf,
+    buyHouse: buyHouse, sellHouse: sellHouse, decorate: decorate, toggleLive: toggleLive, toggleRentOut: toggleRentOut,
+    moveIn: moveIn, moveOut: moveOut,
+    buyCar: buyCar, sellCar: sellCar, useCar: useCar, payArrears: payArrears,
+    residence: residence, monthlyFixed: monthlyFixed,
+    screenHtml: screenHtml, navHint: navHint, setTab: setTab, calcPreview: calcPreview,
+    actBuy: actBuy, actRent: actRent, actMoveOut: actMoveOut, actSellHouse: actSellHouse,
+    actDecorate: actDecorate, actLive: actLive, actRentOut: actRentOut,
+    actBuyCar: actBuyCar, actSellCar: actSellCar, actUseCar: actUseCar, actArrears: actArrears,
+    DISTRICTS: DISTRICTS, DECO: DECO, CAR_MODELS: CAR_MODELS
+  };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 </script>
 <script data-build="world/meet_exec.js">
 /* ============================================================
