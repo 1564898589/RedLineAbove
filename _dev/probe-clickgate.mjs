@@ -288,7 +288,10 @@ export default async function (page) {
   // 自检：注入死键 / 禁用无原因 / 点了无反馈 三类都必须能检出，证明 0 缺陷不是空过
   const sc = await page.eval(`(async function(){
     G.screen=null;G.queue=[];G.personView=null;render();
-    var app=document.getElementById("app");
+    /* 自检只验闸门本身：把 #app 临时让给一个静止容器，后台钟点改真屏也不算反馈 */
+    var realApp=document.getElementById("app");
+    if(realApp)realApp.id="__cgRealApp";
+    var app=document.createElement("div");app.id="app";document.body.appendChild(app);
     var b1=document.createElement("button");b1.setAttribute("onclick","__cgNoSuchFn(1)");b1.textContent="自检死键";
     var b2=document.createElement("button");b2.setAttribute("onclick","window.__cgSelfNop=1");b2.disabled=true;b2.textContent="禁用无原因";
     var b3=document.createElement("button");b3.setAttribute("onclick","window.__cgSelfNop=(window.__cgSelfNop||0)+1");b3.textContent="点了也无反馈";
@@ -297,14 +300,11 @@ export default async function (page) {
     var undef=window.__cgUndef(b1.getAttribute("onclick"));
     var noTitle=window.__cgDisabled(b2)&&!window.__cgReason(b2);
     var synBad=false;try{new Function("event",b4.getAttribute("onclick")||"");}catch(e){synBad=true;}
-    /* 自检只验闸门本身：暂遮住游戏的定时重绘，免得后台钟点把 DOM 改了记成"有反馈" */
     var rs=window.render,sv=window.save;window.render=function(){};window.save=function(){};
     var r=await window.__cgClick(b3);
     window.render=rs;window.save=sv;
-    if(b1.parentNode)b1.parentNode.removeChild(b1);
-    if(b2.parentNode)b2.parentNode.removeChild(b2);
-    if(b3.parentNode)b3.parentNode.removeChild(b3);
-    if(b4.parentNode)b4.parentNode.removeChild(b4);
+    if(app.parentNode)app.parentNode.removeChild(app);
+    if(realApp)realApp.id="app";
     return {undef:undef.length,noTitle:!!noTitle,synBad:synBad,hit:r.hit};
   })()`);
   rec("自检：注入死键 / 禁用无原因 / 引号断掉 / 点了无反馈 四类都能检出（0 缺陷不是空过）",

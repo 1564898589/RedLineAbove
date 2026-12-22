@@ -43388,7 +43388,11 @@ function interact(id,key){
   /* 够不着的人不能互动 —— 与谋划同一道闸（见 _p10b 的 reachOf） */
   if(typeof reachOf==="function"&&reachOf(n)>=2){toast("以你现在的位子，够不着他");return;}
   var r=new RNG(G.seed+G.year*131+G.month*17+G.sched.cur*29+key.length+id.length);
-  var rate=interactRate(act,n,rel),ok=r.chance(rate/100);
+  var rate=interactRate(act,n,rel);
+  /* 这一件事最后成不成，走 D20：界面显示与判果同用这一份（world/d20.js） */
+  var chk=null;
+  try{if(window.HX&&HX.d20&&HX.d20.forInteract)chk=HX.d20.forInteract(G,act,n,rel,rate);}catch(e){}
+  var ok=chk?chk.ok:r.chance(rate/100);
   G.energy=clamp(G.energy-act.cost,0,100);
   if(act.hp)G.stats.health=clamp(G.stats.health+act.hp,0,100);
   var msg=act.done(n,rel,r,ok);
@@ -43429,7 +43433,7 @@ function interact(id,key){
     }
   }catch(e){}
   G.personView=null;
-  G.queue.push({personResult:{name:n.name,act:act.name,ok:ok,msg:msg,say:say,voiceLead:voiceLead,voiceAfter:voiceAfter}});
+  G.queue.push({personResult:{name:n.name,act:act.name,ok:ok,msg:msg,say:say,voiceLead:voiceLead,voiceAfter:voiceAfter,check:chk}});
   save();render();
 }
 function closePersonResult(){
@@ -47294,11 +47298,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.21";
-var GAME_BUILD="2026-12-22.25";
+var GAME_VERSION="0.92.22";
+var GAME_BUILD="2026-12-22.26";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.22",date:"2026-12-22",
+   lead:"该掷骰子的事才掷骰子：私下走动、试探、施压、自保这些说不准的事，摊开 DC 与修正，骰面落在明处；工资、行情与牌面仍按各自的规矩算。",
+   groups:[
+    {kind:"new",items:[
+      "人物互动多了一份 D20 判定：按钮上标出把握，动手后写清基础难度 DC、五类本事（人望、眼力、威势、定力、权柄）、熟悉程度、优势或劣势、最终成功率与骰面结果。",
+      "不同的人不同的本事：位子、口碑、人脉与操守决定修正；打过交道的人有熟悉加成，交情深或亲近有优势，嫌恶惧怕与需要引荐是劣势。",
+      "骰子由种子、年月、时段与人决定，同一个月重算不换结果，读档回来也认这一颗；工资、股价、扑克牌面不掷骰子。"
+    ]}
+   ]},
   {v:"0.92.21",date:"2026-12-22",
    lead:"日子落到一处房子、一辆车上：买房按区位论价，租房看通勤，车子落地打折、每年买险。",
    groups:[
@@ -56789,6 +56802,7 @@ function personResultHtml(head){
   var after=pr.voiceAfter?('<div class="pr-note">'+esc(pr.voiceAfter)+'</div>'):"";
   return '<div class="overlay"><div class="modal"><div class="card-h"><h2>'+esc(pr.act)+' · '+esc(pr.name)+'</h2></div>'
    +'<div class="card-b">'+lead+'<div class="scene-text '+(pr.ok?"good-text":"bad-text")+'">'+esc(pr.msg)+'</div>'
+   +(pr.check&&window.HX&&HX.d20&&HX.d20.cardHtml?HX.d20.cardHtml(pr.check):"")
    +say+after
    +'<div class="btn-row" style="margin-top:16px"><button class="btn seal" onclick="closePersonResult()">继续</button></div>'
    +'</div></div></div>';
@@ -84946,7 +84960,7 @@ function letterDocStep(delta){
         return '<button class="pact ' + (dis ? "dis" : "") + '" ' + (dis ? "disabled" : "")
           + ' onclick="interact(\'' + n.id + '\',\'' + a.key + '\')">'
           + '<div class="pact-top"><span class="pact-name">' + esc(a.name) + '</span>'
-          + '<span class="pact-rate">' + (dis ? esc(reasons[0]) : ("成的把握 " + rateTxt)) + '</span></div>'
+          + '<span class="pact-rate">' + (dis ? esc(reasons[0]) : ("成的把握 " + rateTxt + (lvl >= 3 ? " · D20" : ""))) + '</span></div>'
           + '<div class="pact-desc">' + esc(a.desc) + '</div>'
           + (hint ? '<div class="pact-hint">' + esc(hint) + '</div>' : "")
           + '<div class="pact-cost">' + (a.time === "night" ? "晚上" : "白天") + ' · 费精力 ' + a.cost + '</div></button>';
@@ -117919,6 +117933,146 @@ var HX_GD = (function () {
     actBuyCar: actBuyCar, actSellCar: actSellCar, actUseCar: actUseCar, actArrears: actArrears,
     DISTRICTS: DISTRICTS, DECO: DECO, CAR_MODELS: CAR_MODELS
   };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+</script>
+<script data-build="world/d20.js">
+/* ============================================================
+   HX.d20 —— 行动判定（V10 §九）
+   ------------------------------------------------------------
+   · 只给「结果本来就不确定」的事用：私下走动、试探、施压、自保、
+     权力手段。工资、股价、扑克牌面仍由各自规则算，不掷骰子。
+   · 一次判定摊开给人看：基础难度 DC、人物属性、熟悉程度（技能）、
+     优势／劣势、最终成功率、骰面与结果；界面显示与实际判果走同一份数据。
+   · 骰子由种子、年月、时段、人物与动作决定 —— 同一档事同一个月重算
+     不会换一个结果；读档回来也不变。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function signed(v) { v = Math.round(fin(v, 0)); return (v >= 0 ? "+" : "") + v; }
+  function hash32(s) {
+    var h = 2166136261 >>> 0; s = String(s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+
+  /* 五类手段各看一项本事：和谁都能坐下来（人望）、看得穿话里的话（眼力）、
+     压得住场面（威势）、守得住自己（定力）、调动得了人（权柄）。 */
+  var ABIL = { "联络": "人望", "试探": "眼力", "施压": "威势", "自保": "定力", "权力": "权柄" };
+  function abilityScore(G, grp) {
+    var st = (G && G.stats) || {};
+    var v;
+    if (grp === "联络") v = fin(st.popularity, 50) * 0.55 + fin(st.peers, 50) * 0.45;
+    else if (grp === "试探") v = fin(st.competence, 50) * 0.7 + fin(st.integrity, 50) * 0.3;
+    else if (grp === "施压") v = fin(st.competence, 50) * 0.5 + fin(st.trust, 50) * 0.2 + Math.min(30, fin(G && G.rank, 1) * 2.4);
+    else if (grp === "自保") v = fin(st.integrity, 50) * 0.75 + fin(st.health, 60) * 0.25;
+    else v = fin(st.peers, 50) * 0.6 + Math.min(35, fin(G && G.rank, 1) * 2.6);
+    return { name: ABIL[grp] || "本事", mod: clamp(Math.round((v - 55) / 11), -3, 5) };
+  }
+  function skillMod(rel) {
+    var k = fin(rel && rel.known, 0);
+    return k >= 60 ? 2 : k >= 30 ? 1 : k < 8 ? -1 : 0;
+  }
+
+  function check(G, o) {
+    o = o || {};
+    var adv = !!o.adv, dis = !!o.dis;
+    if (adv && dis) { adv = false; dis = false; }
+    var seed = hash32([
+      fin(G && G.seed, 0), fin(G && G.year, 0), fin(G && G.month, 0),
+      fin(G && G.sched && G.sched.cur, 0), String(o.key || ""), String(o.salt || "")
+    ].join("|"));
+    var d1 = seed % 20 + 1, d2 = hash32(seed + "|b") % 20 + 1;
+    var die = adv ? Math.max(d1, d2) : dis ? Math.min(d1, d2) : d1;
+    var mod = Math.round(fin(o.mod, 0)), dc = Math.max(1, Math.round(fin(o.dc, 10)));
+    var total = die + mod, ok = total >= dc;
+    var wins = 0, n = 0;
+    for (var a = 1; a <= 20; a++) {
+      for (var b = 1; b <= 20; b++) {
+        var dd = adv ? Math.max(a, b) : dis ? Math.min(a, b) : a;
+        n++;
+        if (dd + mod >= dc) wins++;
+      }
+    }
+    return {
+      d1: d1, d2: d2, die: die, mod: mod, dc: dc, total: total, ok: ok,
+      adv: adv, dis: dis, prob: Math.round(wins / n * 1000) / 10, margin: total - dc
+    };
+  }
+
+  /* 人物互动：旧的百分比成功率换算成 DC，属性与熟悉度作为修正。
+     优势来自交情与亲近，劣势来自嫌恶、惧怕与要靠人引荐的隔阂。 */
+  function forInteract(G, act, n, rel, rate) {
+    var ab = abilityScore(G, act && act.grp);
+    var sk = skillMod(rel);
+    var mod = ab.mod + sk;
+    var baseDc = clamp(21 - Math.round(fin(rate, 50) / 5), 5, 20);
+    var dc = baseDc + mod;
+    var adv = !!(n && (n.close || fin(rel && rel.like, 0) >= 25));
+    var dis = !adv && !!(fin(rel && rel.like, 0) <= -25 || fin(rel && rel.fear, 0) >= 60);
+    var c = check(G, {
+      dc: dc, mod: mod, adv: adv, dis: dis,
+      key: "ia|" + String((act && act.key) || "") + "|" + String((n && n.id) || ""),
+      salt: Math.round(fin(rate, 0))
+    });
+    c.baseDc = baseDc; c.ability = ab.name; c.abilityMod = ab.mod; c.skillMod = sk;
+    c.act = String((act && act.name) || "");
+    c.who = String((n && n.name) || "");
+    return c;
+  }
+
+  function cardHtml(c) {
+    if (!c) return "";
+    var tags = [];
+    tags.push('<span class="d20-tag">基础难度 DC ' + c.baseDc + '</span>');
+    tags.push('<span class="d20-tag">' + esc(c.ability || "属性") + ' ' + signed(c.abilityMod) + '</span>');
+    if (c.skillMod) tags.push('<span class="d20-tag">熟悉 ' + signed(c.skillMod) + '</span>');
+    tags.push('<span class="d20-tag ' + (c.adv ? "adv" : c.dis ? "dis" : "") + '">' + (c.adv ? "优势" : c.dis ? "劣势" : "常规") + '</span>');
+    var dice = c.adv ? '2d20 取高（' + c.d1 + ' / ' + c.d2 + '）' : c.dis ? '2d20 取低（' + c.d1 + ' / ' + c.d2 + '）' : 'd20';
+    return '<div class="d20-card">'
+      + '<div class="d20-head"><b>D20 判定</b><span class="d20-p">' + c.prob + '%</span></div>'
+      + '<div class="d20-tags">' + tags.join("") + '</div>'
+      + '<div class="d20-line"><span>' + dice + ' → <b>' + c.die + '</b></span>'
+      + '<span>修正 ' + signed(c.mod) + '</span>'
+      + '<span>合计 <b>' + c.total + '</b> 对 DC ' + c.dc + '</span>'
+      + '<span class="d20-res ' + (c.ok ? "ok" : "no") + '">' + (c.ok ? "成" : "未成") + '</span></div>'
+      + '<div class="d20-note">最终成功率 ' + c.prob + '%；骰子只判这一件事的成败，牌面、行情与职级仍按各自规矩走。</div>'
+      + '</div>';
+  }
+
+  var CSS_ID = "hx-d20-css";
+  function ensureStyle() {
+    if (!root.document || root.document.getElementById(CSS_ID)) return;
+    var st = root.document.createElement("style");
+    st.id = CSS_ID;
+    st.textContent = [
+      ".d20-card{margin-top:9px;border:1px solid var(--line);border-radius:10px;background:var(--paper-2);padding:9px 12px}",
+      ".d20-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink-2)}",
+      ".d20-head b{font-size:11.5px;letter-spacing:1px;color:var(--ink-3);font-weight:600}",
+      ".d20-p{font-size:16px;font-weight:600;color:var(--navy);font-variant-numeric:tabular-nums}",
+      ".d20-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}",
+      ".d20-tag{font-size:11px;color:var(--ink-2);border:1px solid var(--line);border-radius:999px;padding:2px 8px;background:var(--paper-3)}",
+      ".d20-tag.adv{color:var(--pine);border-color:var(--pine)}",
+      ".d20-tag.dis{color:var(--seal);border-color:var(--seal)}",
+      ".d20-line{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;margin-top:7px;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}",
+      ".d20-line b{color:var(--ink)}",
+      ".d20-res{margin-left:auto;font-weight:600}",
+      ".d20-res.ok{color:var(--pine)}",
+      ".d20-res.no{color:var(--seal)}",
+      ".d20-note{font-size:11px;color:var(--ink-3);line-height:1.55;margin-top:5px}"
+    ].join("");
+    root.document.head.appendChild(st);
+  }
+
+  HX.d20 = {
+    check: check, forInteract: forInteract, abilityScore: abilityScore,
+    skillMod: skillMod, cardHtml: cardHtml, ensureStyle: ensureStyle, hash32: hash32
+  };
+  try { ensureStyle(); } catch (e) { }
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 </script>
 <script data-build="world/meet_exec.js">
