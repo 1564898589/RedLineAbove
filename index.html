@@ -122501,6 +122501,71 @@ function meetOrdersCardHtml(){
   function hasCar(G) { try { return !!(G && G.estate && G.estate.cars && G.estate.cars.length); } catch (e) { return false; } }
 
   /* 常驻地：中央与部委在首都，其余按任职地那一个省的省会/驻地市 */
+  function hash32(s) {
+    s = String(s == null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  /* ---------------- 旅途中 ----------------
+     每趟出行结算一件事：碰见熟人／听来消息／晚点／平安无事。
+     由年、月、行程号、目的地定死，同一趟不会变。 */
+  var EV_NEWS = [
+    "同车的人说起{c}新开的厂子，招工牌在街口挂了一排。",
+    "邻座说{c}这两年雨水不匀，城边的几个县都在抢收。",
+    "有人压低声音议论{c}的房价，说一年一个价。",
+    "窗边两个人聊{c}的学校，说好学位越来越紧。",
+    "列车员跟人闲扯，说{c}这一线年年修、年年坏。",
+    "一对夫妻念叨{c}的医院，说看病天不亮就得去排队。",
+    "听人说{c}的菜价又涨了些，鸡蛋一天一个价。",
+    "后排有人说{c}的老街要拆了，几间铺面搬得急，旧门窗都当柴卖了。"
+  ];
+  function tripEvent(G, to, idx) {
+    var ym = fin(G.year, 1) * 12 + fin(G.month, 1);
+    var r = hash32("tr|" + ay(G) + "|" + ym + "|" + idx + "|" + to.k + "|" + to.city) % 100;
+    if (r < 16) {
+      var pool = [], ns = (G.world && G.world.npcs) || [];
+      for (var i = 0; i < ns.length; i++) {
+        var x = ns[i];
+        if (!x || x.alive === false) continue;
+        var w = null;
+        try { w = (HX.visit && HX.visit.whereOf) ? HX.visit.whereOf(x) : null; } catch (e) { w = null; }
+        if (!w || w.k !== to.k) continue;
+        var rl = null;
+        try { rl = root.getRel(x.id); } catch (e) { rl = null; }
+        if (!rl || fin(rl.known, 0) < 8) continue;
+        pool.push(x);
+      }
+      if (pool.length) {
+        var pick = pool[hash32("trf|" + idx + "|" + to.k) % pool.length];
+        return { k: "friend", who: pick.id, text: "车上碰见" + pick.name + "，一路聊到" + to.city + "。" };
+      }
+    }
+    if (r < 52) return { k: "news", text: "路上听来一耳朵：" + EV_NEWS[hash32("trn|" + idx + "|" + to.city) % EV_NEWS.length].replace("{c}", to.city) };
+    if (r < 64) return { k: "late", text: "车在路上耽搁了两个钟头，到" + to.city + "时天已经黑透。" };
+    return { k: "none", text: "" };
+  }
+  /* ---------------- 到站歇脚 ----------------
+     人在外地又把精力走空了，可以花钱在城里歇一晚；一个月只歇一次。 */
+  var STAYS = { guest: { n: "招待所", cost: 25, en: 8 }, hotel: { n: "宾馆", cost: 90, en: 18 } };
+  function stay(G, tier) {
+    G = G || root.G;
+    if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
+    var T = ensure(G), home = homeLoc(G);
+    if (T.loc.k === home.k && T.loc.city === home.city) return { ok: false, err: "人在家里，用不着住店" };
+    var st = STAYS[tier];
+    if (!st) return { ok: false, err: "没有这一档" };
+    var ym = fin(G.year, 1) * 12 + fin(G.month, 1);
+    if (fin(T.stayYm, 0) === ym) return { ok: false, err: "这一个月已经歇过了" };
+    if (fin(G.energy, 0) >= 100) return { ok: false, err: "精力满着，不用歇" };
+    var pr = payTrip(G, T, st.cost, "在" + T.loc.city + "住" + st.n, "stay|" + (T.staySeq = fin(T.staySeq, 0) + 1));
+    if (!pr.ok) { try { root.toast(pr.err); } catch (e) { } return pr; }
+    var e0 = fin(G.energy, 0);
+    G.energy = clamp(e0 + st.en, 0, 100);
+    T.stayYm = ym;
+    try { if (typeof root.pushLog === "function") root.pushLog("在" + labelOf(T.loc) + "的" + st.n + "住了一晚，缓过来 " + (fin(G.energy, 0) - e0) + " 点精力。", "up"); } catch (e) { }
+    return { ok: true, cost: st.cost, gained: fin(G.energy, 0) - e0, stay: st.n };
+  }
   function homeLoc(G) {
     var k = "";
     try { if (typeof root.playerRegionKey === "function") k = root.playerRegionKey(); } catch (e) { }
@@ -122559,10 +122624,10 @@ function meetOrdersCardHtml(){
     });
   }
 
-  function payTrip(G, T, amt, note) {
+  function payTrip(G, T, amt, note, keyBase) {
     var W = null;
     try { W = root.HX.wealth.ensure(G); } catch (e) { return { ok: false, err: "账户读不出来" }; }
-    var key = "trip|" + (T.seq + 1);
+    var key = keyBase || ("trip|" + (T.seq + 1));
     if (W.demand + 0.005 >= amt) {
       var r1 = root.HX.wealth.post(G, { t: "travel", from: "demand", to: "ext", amt: amt, key: key + "|d", note: note });
       if (r1.ok) return { ok: true, from: "demand", amt: amt };
@@ -122603,6 +122668,22 @@ function meetOrdersCardHtml(){
     G.energy = clamp(fin(G.energy, 0) - 6, 0, 100);
     T.trips.unshift({ id: "T" + idx, fk: from.k, fc: from.city, tk: to.k, tc: city, mode: m.n, km: km, cost: m.cost, hours: Math.round(m.hours * 10) / 10, y: ay(G), m: fin(G.month, 1), slot: fin(G.sched && G.sched.cur, 0) });
     if (T.trips.length > 24) T.trips.length = 24;
+    var ev0 = null;
+    try { ev0 = tripEvent(G, to, idx); } catch (e) { ev0 = null; }
+    if (ev0) {
+      T.trips[0].ev = ev0.k;
+      T.trips[0].evt = ev0.text;
+      try {
+        if (ev0.k === "friend" && ev0.who) {
+          var fr = root.getRel(ev0.who), fn = root.findNpc(ev0.who);
+          fr.like = clamp(fin(fr.like, 0) + 1, -100, 100);
+          fr.known = clamp(fin(fr.known, 0) + 1, 0, 100);
+          if (fn && typeof root.remember === "function") root.remember(fn, "你在车上碰见了他，一路聊到" + to.city + "。", "good");
+        }
+        if (ev0.k === "late") G.energy = clamp(fin(G.energy, 0) - 2, 0, 100);
+        if (ev0.text && typeof root.pushLog === "function") root.pushLog(ev0.text, ev0.k === "late" ? "warn" : "up");
+      } catch (e) { }
+    }
     try {
       if (G.sched && G.sched.cells) G.sched.cells[G.sched.cur] = { key: "travel", name: m.n + "赴" + city };
       if (typeof root.pushLog === "function") root.pushLog(labelOf(from) + "动身，" + m.n + "走了 " + fmtH(m.hours) + "（" + km + " 公里，" + yuan(m.cost) + "），到了" + labelOf(to) + "。", "up");
@@ -122643,6 +122724,9 @@ function meetOrdersCardHtml(){
     ".tr-hist{margin-top:14px}",
     ".tr-hist .it{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-top:1px dashed var(--line);font-size:12.5px}",
     ".tr-hist .it:first-child{border-top:0}",
+    ".tr-hist .it{flex-wrap:wrap}",
+    ".tr-hist .it .tr-ev{flex-basis:100%;font-size:12px;opacity:.72;padding:2px 0 0}",
+    ".tr-stay{display:inline-flex;align-items:center;gap:6px}", 
     "@media(max-width:640px){.tr-way .row{grid-template-columns:50px 1fr 62px auto;padding:8px 10px}.tr-way .row:first-child{display:none}.tr-way .row .d{display:none}}"
   ].join("");
 
@@ -122664,7 +122748,11 @@ function meetOrdersCardHtml(){
       + "<span>常驻地 <b>" + esc(labelOf(home)) + "</b></span>"
       + "<span>已走 " + T.trips.length + " 段行程</span>"
       + (home.k !== T.loc.k || home.city !== T.loc.city
-        ? "<button class='mini-btn' onclick=\"HX.travel.act('" + esc(home.k) + "','" + esc(home.city) + "','hsr')\">回常驻地</button>" : "")
+        ? "<button class='mini-btn' onclick=\"HX.travel.act('" + esc(home.k) + "','" + esc(home.city) + "','hsr')\">回常驻地</button>"
+          + "<span class='tr-stay'>在外歇脚"
+          + "<button class='mini-btn' onclick=\"HX.travel.stay('guest')\">招待所 ¥25 · 回 8</button>"
+          + "<button class='mini-btn' onclick=\"HX.travel.stay('hotel')\">宾馆 ¥90 · 回 18</button>"
+          + "<em style='font-style:normal;opacity:.6;font-size:11.5px'>一月一次</em></span>" : "")
       + "</div>";
     h += "<div class='tr-dests'>" + ds.map(function (d) {
       return "<button class='tr-chip" + (d.k === SEL ? " on" : "") + "' onclick=\"HX.travel.setDest('" + d.k + "')\">"
@@ -122687,7 +122775,8 @@ function meetOrdersCardHtml(){
     h += "<div class='tr-hist'><div style='font-weight:600;margin:14px 0 4px'>行程记录</div>"
       + (T.trips.length ? T.trips.slice(0, 10).map(function (t) {
         var f = labelOf({ k: t.fk, city: t.fc }), to = labelOf({ k: t.tk, city: t.tc });
-        return "<div class='it'><span>" + t.y + "年" + t.m + "月 · " + esc(t.mode) + " · " + esc(f) + " → " + esc(to) + "</span><span>" + t.km + " km · " + yuan(t.cost) + "</span></div>";
+        return "<div class='it'><span>" + t.y + "年" + t.m + "月 · " + esc(t.mode) + " · " + esc(f) + " → " + esc(to) + "</span><span>" + t.km + " km · " + yuan(t.cost) + "</span>"
+          + (t.evt ? "<div class='tr-ev'>" + esc(t.evt) + "</div>" : "") + "</div>";
       }).join("") : "<div class='it'><span>还没有出过远门。</span></div>")
       + "</div></div></div></div>";
     return h;
@@ -122704,7 +122793,7 @@ function meetOrdersCardHtml(){
     try { root.render(); } catch (e) { }
   }
 
-  HX.travel = { ensure: ensure, depart: depart, modes: modesFor, km: kmOf, homeLoc: homeLoc, label: labelOf, screenHtml: screenHtml, navHint: navHint, setDest: setDest, act: act, MODES: MODES };
+  HX.travel = { ensure: ensure, depart: depart, modes: modesFor, km: kmOf, homeLoc: homeLoc, label: labelOf, screenHtml: screenHtml, navHint: navHint, setDest: setDest, act: act, stay: stay, MODES: MODES };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
 </script>
