@@ -751,7 +751,7 @@
     var seed = fin(root.G && root.G.seed, 0), r = rng("facdef|" + id + "|" + seed);
     var frozen = c.fac && c.fac.v === 1 && typeof c.fac.ks === "string" ? c.fac.ks.split(",") : null;
     var kinds = null;
-    if (frozen && frozen.length >= 3 && frozen.length <= 5 && frozen[0] === "gov" && frozen.every(function (k, i) { return FAC_KINDS[k] && frozen.indexOf(k) === i; })) {
+    if (frozen && frozen.length >= 3 && frozen.length <= 5 && frozen[0] === "gov" && frozen.every(function (k, i) { return Object.prototype.hasOwnProperty.call(FAC_KINDS, k) && frozen.indexOf(k) === i; })) {
       kinds = frozen;
     } else {
       var open = isOpenPol(m.pol), dev = fin(c.gdp, 1) / Math.max(1, fin(c.pop, 1)) > 13 ? 2 : (fin(c.gdp, 1) / Math.max(1, fin(c.pop, 1)) > 3.2 ? 1 : 0);

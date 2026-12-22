@@ -51,9 +51,12 @@ export default async function (page) {
     var h2=M.factions(I,"weilan");
     var a2=h2.list.map(function(x){return x.name+":"+x.support;}).join(",");
     var sum=0;h2.list.forEach(function(x){sum+=x.support;});
-    return {same:a1===a2,sum:sum,v:I.c.weilan.fac&&I.c.weilan.fac.v,hist:I.c.weilan.fac.hist.length};
+    I.c.weilan.fac.ks="gov,toString,valueOf";
+    var h3=M.factions(I,"weilan");
+    var ok3=h3.list.length>=3&&h3.list.length<=5&&h3.list.every(function(x){return x.kindLabel&&x.kindLabel!=="undefined"&&x.kindLabel!=="派系";})&&I.c.weilan.fac.ks===h3.list.map(function(x){return x.k;}).join(",");
+    return {same:a1===a2,sum:sum,v:I.c.weilan.fac&&I.c.weilan.fac.v,hist:I.c.weilan.fac.hist.length,ok3:ok3,ks3:I.c.weilan.fac.ks};
   })()`);
-  chk(B.same && B.sum === 100 && B.v === 1 && B.hist >= 1, "旧档缺派系状态可确定性重建，支持面合计 100", B);
+  chk(B.same && B.sum === 100 && B.v === 1 && B.hist >= 1 && B.ok3, "旧档缺派系状态可确定性重建，支持面合计 100；原型链键名非法时重算", B);
 
   /* C. 年度演化：份额仍为 100，历史增长，同年不重复结算 */
   const C = await page.eval(`(function(){
