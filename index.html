@@ -88064,6 +88064,7 @@ function mpUp(ev){
   _mpDrag=null;
   try{d.svg.releasePointerCapture(ev.pointerId);}catch(e){}
   if(d.moved){_mpNoClick=Date.now();if(ev.cancelable)ev.preventDefault();ev.stopPropagation();}
+  else if(ev&&ev.pointerType!=="touch"){try{var el=document.elementFromPoint(ev.clientX,ev.clientY),t=el&&el.closest?el.closest("[onclick]"):null;if(t&&t.closest&&t.closest("#mp-map-svg"))t.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}));}catch(e2){}}
 }
 function mpWheel(ev){
   var t=ev.target;
@@ -90371,6 +90372,13 @@ var HX_GD = (function () {
     DRAG = null;
     try { d.svg.releasePointerCapture(ev.pointerId); } catch (e) { }
     if (d.moved) { NOCLICK = Date.now(); if (ev.cancelable) ev.preventDefault(); ev.stopPropagation(); }
+    else if (ev && ev.pointerType !== "touch") {
+      try {
+        var el = document.elementFromPoint(ev.clientX, ev.clientY);
+        var t = el && el.closest ? el.closest("[onclick]") : null;
+        if (t && t.closest && t.closest("#gd-map-svg")) t.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      } catch (e2) { }
+    }
   }
   function wheel(ev) {
     var t = ev.target;

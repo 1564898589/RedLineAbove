@@ -938,6 +938,13 @@ var HX_GD = (function () {
     DRAG = null;
     try { d.svg.releasePointerCapture(ev.pointerId); } catch (e) { }
     if (d.moved) { NOCLICK = Date.now(); if (ev.cancelable) ev.preventDefault(); ev.stopPropagation(); }
+    else if (ev && ev.pointerType !== "touch") {
+      try {
+        var el = document.elementFromPoint(ev.clientX, ev.clientY);
+        var t = el && el.closest ? el.closest("[onclick]") : null;
+        if (t && t.closest && t.closest("#gd-map-svg")) t.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      } catch (e2) { }
+    }
   }
   /* 连续滚轮从省一路放大到市、再到县时，进市那一下会把 EXITLOCK 锁 1.2 秒；
      锁未到期就返回，会让紧接着滚到阈值的情况再也进不去县。
