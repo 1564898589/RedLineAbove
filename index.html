@@ -46843,6 +46843,8 @@ function migrateSaveData(){
   /* MEM v2：老档里的记忆条目只有 text/year/month/cls，当场按类别补齐
      事由、分量、态度、当时单位与头一次的时间；超过 16 条的按轻重腾格子。 */
   if(typeof memRepair==="function")try{memRepair();}catch(e){}
+  /* 出行账本后加：老档没有 G.travel，读档当场立账；位置按任职地现推，不改别处 */
+  if(typeof HX!=="undefined"&&HX.travel&&HX.travel.ensure)try{HX.travel.ensure(G);}catch(e){}
 }
 /* 旧档里没有 amb 字段：反派按 authored 阶梯续上，固定人名与同职对手按现在的位子新起一条。
    已经过完的里程碑年不补票 —— 否则读档一瞬间就连升三级。 */
@@ -50234,6 +50236,7 @@ function renderInto(){
     if(G.screen==="ent"&&window.HX&&HX.assets){app.innerHTML=HX.assets.entScreenHtml();return;}
     if(G.screen==="bank"&&window.HX&&HX.bank){app.innerHTML=HX.bank.screenHtml();return;}
     if(G.screen==="poker"&&window.HX&&HX.poker){app.innerHTML=HX.poker.screenHtml();return;}
+    if(G.screen==="travel"&&window.HX&&HX.travel){app.innerHTML=HX.travel.screenHtml();return;}
     app.innerHTML=gameHtml();
     syncSideChrome();
   }
@@ -51586,6 +51589,7 @@ function navbarHtml(){
   ];
   var world=[
     nbBtn({go:"openScreen('intl')",icon:"seal",label:"国际世界",desc:((window.HX&&HX.intl&&HX.intl.COUNTRIES)?HX.intl.COUNTRIES.length:10)+" 个建交国 · 外交与战事"}),
+    nbBtn({go:"openScreen('travel')",icon:"map",label:"出行",desc:esc((window.HX&&HX.travel&&HX.travel.navHint)?HX.travel.navHint(G):"身在何处 · 省会之间怎么走")}),
     nbBtn({go:"openScreen('timeline')",icon:"rank",label:"历史年表",desc:"编年史 · 履历 · 新闻 · 直播 · 国际 · 会议 · 工程按年聚合"}),
     nbBtn({go:"openScreen('annals')",icon:"rank",label:"国家编年史",desc:"已记 "+((G.annals||[]).length)+" 条 · 政事/经济/人事/派系/旧事"}),
     nbBtn({go:"openScreen('memoir')",icon:"people",label:"人生纪事",desc:"九章回忆录 · 故人/承诺/忏悔/时代账"})
@@ -122395,6 +122399,268 @@ function meetOrdersCardHtml(){
     _hash: hash32
   };
 })();
+</script>
+<script data-build="world/travel.js">
+/* ============================================================
+   HX.travel —— 出行（V12 §六.3、生活指令 §四）
+   ------------------------------------------------------------
+   · 一局只认一个 G.travel：loc 是"你人现在在哪"，常驻地由任职地
+     （G.place2）推出，进中枢的局落在首都；行程账 trips 留最近 24 段。
+   · 里程取地图同一投影（KM_PER_PX）的城市坐标，省会之外暂不报价；
+     四种走法各有自己的耗时口径与路费：自驾要名下有车，民航只通省会。
+   · 一次出行吃一个时段（够走到任何一省）；超过 48 钟头的按两段算，
+     第二段在出发时就记下，玩家走完这一段才到。
+   · 钱只从活期出，不够再拿现金补；每段行程给一个 t="travel" 的条目，
+     key 带序号，重复点不会记两次。
+   · 时间推进借主循环 advanceSlot（与点一次动作同一口径），不另造时钟。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var KM_PER_PX = 1.1;          /* 与 transport 的里程口径同一条 */
+  var V = 1;
+
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function yuan(v) { v = Math.round(fin(v, 0)); return "¥" + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function ay(G) { try { if (typeof root.absYear === "function") return root.absYear(); } catch (e) { } return fin(G && G.year, 1); }
+  function fmtH(h) {
+    h = fin(h, 0); var hi = Math.floor(h), mi = Math.round((h - hi) * 60);
+    if (mi === 60) { hi++; mi = 0; }
+    return (hi ? hi + " 小时" : "") + (mi ? mi + " 分" : "") || "不到一刻钟";
+  }
+
+  var MODES = [
+    { k: "car", n: "自驾", car: true,
+      t: function (km) { return km * 1.25 / 95; },
+      c: function (km) { return Math.max(30, Math.round(60 + km * 0.62)); },
+      d: "门到门，路上想停就停；长途自己握方向盘，累。" },
+    { k: "hsr", n: "高铁",
+      t: function (km) { return km * 1.15 / 250 + 0.6; },
+      c: function (km) { return Math.max(28, Math.round(km * 0.46)); },
+      d: "省会之间车次密，准点；两头还要接驳一段。" },
+    { k: "rail", n: "普速",
+      t: function (km) { return km * 1.2 / 85 + 0.5; },
+      c: function (km) { return Math.max(12, Math.round(km * 0.19)); },
+      d: "最便宜，也最慢；夜车能省下一晚住店的钱。" },
+    { k: "air", n: "民航", minKm: 450,
+      t: function (km) { return km / 620 + 2.2; },
+      c: function (km) { return Math.max(460, Math.round(km * 0.78)); },
+      d: "只通省会；候机、安检与两头接驳各占一段。" }
+  ];
+
+  function regions() { try { return root.MAP_REGIONS || []; } catch (e) { return []; } }
+  function regionByKey(k) { try { return root.regionByKey ? root.regionByKey(k) : null; } catch (e) { return null; } }
+  function hasCar(G) { try { return !!(G && G.estate && G.estate.cars && G.estate.cars.length); } catch (e) { return false; } }
+
+  /* 常驻地：中央与部委在首都，其余按任职地那一个省的省会/驻地市 */
+  function homeLoc(G) {
+    var k = "";
+    try { if (typeof root.playerRegionKey === "function") k = root.playerRegionKey(); } catch (e) { }
+    var p2 = (G && G.place2) || {};
+    if (p2.prov) {
+      var k2 = "";
+      try { if (typeof root.regionKeyByName === "function") k2 = root.regionKeyByName(p2.prov); } catch (e) { }
+      if (k2) k = k2;
+    }
+    if (!k) k = (G && G.home) || "P06";
+    var reg = regionByKey(k);
+    var city = p2.city || (reg && reg.cap) || "";
+    return { k: k, city: city };
+  }
+  function labelOf(loc) {
+    if (!loc) return "不知身在何处";
+    var reg = regionByKey(loc.k);
+    return ((reg && reg.n) || loc.k) + " · " + (loc.city || (reg && reg.cap) || "");
+  }
+
+  function ensure(G) {
+    if (!G) return null;
+    var T = G.travel;
+    if (!T || typeof T !== "object" || Array.isArray(T)) T = G.travel = { v: V, seq: 0, loc: null, trips: [] };
+    if (typeof T.v !== "number") T.v = V;
+    if (typeof T.seq !== "number") T.seq = 0;
+    if (!Array.isArray(T.trips)) T.trips = [];
+    if (!T.loc || typeof T.loc !== "object" || !T.loc.k) T.loc = homeLoc(G);
+    return T;
+  }
+
+  function posOf(loc) {
+    if (!loc) return null;
+    var m = null;
+    try { m = root.HX && HX.transport && HX.transport.cityPos ? HX.transport.cityPos(loc.k) : null; } catch (e) { m = null; }
+    if (!m) return null;
+    var p = m[loc.city];
+    if (!p) { var reg = regionByKey(loc.k); if (reg && reg.cap) p = m[reg.cap]; }
+    return p || null;
+  }
+  function kmOf(a, b) {
+    var pa = posOf(a), pb = posOf(b);
+    if (!pa || !pb) return null;
+    var d = Math.sqrt((pa[0] - pb[0]) * (pa[0] - pb[0]) + (pa[1] - pb[1]) * (pa[1] - pb[1])) * KM_PER_PX;
+    return Math.max(0, Math.round(d));
+  }
+  function slotsOf(h) { return fin(h, 0) > 48 ? 2 : 1; }
+
+  function modesFor(G, km) {
+    return MODES.map(function (m) {
+      var why = "";
+      if (m.car && !hasCar(G)) why = "名下有车才能自己开";
+      if (m.minKm && km < m.minKm) why = "这一程太短，机场不通";
+      var h = m.t(km), c = m.c(km);
+      return { k: m.k, n: m.n, d: m.d, hours: h, cost: c, slots: slotsOf(h), why: why };
+    });
+  }
+
+  function payTrip(G, T, amt, note) {
+    var W = null;
+    try { W = root.HX.wealth.ensure(G); } catch (e) { return { ok: false, err: "账户读不出来" }; }
+    var key = "trip|" + (T.seq + 1);
+    if (W.demand + 0.005 >= amt) {
+      var r1 = root.HX.wealth.post(G, { t: "travel", from: "demand", to: "ext", amt: amt, key: key + "|d", note: note });
+      if (r1.ok) return { ok: true, from: "demand", amt: amt };
+    }
+    var rest = amt - Math.min(W.demand, amt);
+    if (W.cash + 0.005 >= rest) {
+      if (rest > 0) {
+        var r2 = root.HX.wealth.post(G, { t: "travel", from: "cash", to: "ext", amt: rest, key: key + "|c", note: note + "（现金补足）" });
+        if (!r2.ok) return { ok: false, err: "现金这笔没记上" };
+      }
+      if (rest < amt) {
+        var r3 = root.HX.wealth.post(G, { t: "travel", from: "demand", to: "ext", amt: amt - rest, key: key + "|d", note: note });
+        if (!r3.ok) return { ok: false, err: "活期这笔没记上" };
+      }
+      return { ok: true, from: rest >= amt ? "cash" : "mix", amt: amt };
+    }
+    return { ok: false, err: "路费 " + yuan(amt) + "，活期加现金不够" };
+  }
+
+  function depart(G, k, city, modeK) {
+    if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
+    if (G.screen && G.screen !== "travel") return { ok: false, err: "先在别的页面" };
+    var T = ensure(G), from = T.loc, to = { k: k, city: city };
+    if (!to.k || !to.city) return { ok: false, err: "目的地没说清" };
+    if (from.k === to.k && from.city === to.city) return { ok: false, err: "你人已经在这里了" };
+    var km = kmOf(from, to);
+    if (!km) return { ok: false, err: "这一程算不出里程" };
+    if (km < 15) return { ok: false, err: "就在跟前，走两步就到" };
+    var m = modesFor(G, km).filter(function (x) { return x.k === modeK; })[0];
+    if (!m) return { ok: false, err: "没有这种走法" };
+    if (m.why) return { ok: false, err: m.why };
+    if (fin(G.energy, 0) < 4) return { ok: false, err: "精力不够，先歇一口再上路" };
+    var pr = payTrip(G, T, m.cost, m.n + "去" + city);
+    if (!pr.ok) { try { root.toast(pr.err); } catch (e) { } return pr; }
+    var idx = T.seq + 1;
+    T.seq = idx;
+    T.loc = to;
+    G.energy = clamp(fin(G.energy, 0) - 4, 0, 100);
+    T.trips.unshift({ id: "T" + idx, fk: from.k, fc: from.city, tk: to.k, tc: city, mode: m.n, km: km, cost: m.cost, hours: Math.round(m.hours * 10) / 10, y: ay(G), m: fin(G.month, 1), slot: fin(G.sched && G.sched.cur, 0) });
+    if (T.trips.length > 24) T.trips.length = 24;
+    try {
+      if (G.sched && G.sched.cells) G.sched.cells[G.sched.cur] = { key: "travel", name: m.n + "赴" + city };
+      if (typeof root.pushLog === "function") root.pushLog(labelOf(from) + "动身，" + m.n + "走了 " + fmtH(m.hours) + "（" + km + " 公里，" + yuan(m.cost) + "），到了" + labelOf(to) + "。", "up");
+    } catch (e) { }
+    /* 时间按主循环走：一次出行吃掉一个时段（远途记账时已按两段标出） */
+    try { if (typeof root.closeScreen === "function") root.closeScreen(); } catch (e) { }
+    try { if (typeof root.advanceSlot === "function") root.advanceSlot(); } catch (e) { }
+    return { ok: true, trip: T.trips[0] };
+  }
+
+  /* ---------- 界面 ---------- */
+  var SEL = "";
+  function dests(G) {
+    var T = ensure(G), out = [];
+    regions().forEach(function (reg) {
+      if (!reg.k || !reg.cap) return;
+      if (reg.k === T.loc.k && reg.cap === T.loc.city) return;
+      var d = kmOf(T.loc, { k: reg.k, city: reg.cap });
+      out.push({ k: reg.k, n: reg.n, city: reg.cap, km: d });
+    });
+    out.sort(function (a, b) { return (a.km == null ? 1e9 : a.km) - (b.km == null ? 1e9 : b.km); });
+    return out;
+  }
+
+  var CSS = [
+    ".tr-now{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:baseline;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-top:10px}",
+    ".tr-now b{font-size:15px}",
+    ".tr-dests{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}",
+    ".tr-chip{padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2);font-size:12.5px;cursor:pointer;transition:background .18s ease,color .18s ease}",
+    ".tr-chip:hover{background:var(--paper-3,#efe9dd)}",
+    ".tr-chip.on{background:var(--ink,#2b2620);color:var(--paper,#faf6ee);border-color:var(--ink,#2b2620)}",
+    ".tr-chip em{font-style:normal;opacity:.6;margin-left:5px;font-size:11.5px}",
+    ".tr-way{margin-top:10px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}",
+    ".tr-way .row{display:grid;grid-template-columns:64px 96px 84px 1fr auto;gap:8px;align-items:center;padding:9px 12px;border-top:1px solid var(--line);font-size:13px}",
+    ".tr-way .row:first-child{border-top:0;background:var(--paper-2);font-size:12px;letter-spacing:.04em;opacity:.75}",
+    ".tr-way .row.off{opacity:.45}",
+    ".tr-way .d{font-size:12px;color:var(--ink-2,#6b6154)}",
+    ".tr-hist{margin-top:14px}",
+    ".tr-hist .it{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-top:1px dashed var(--line);font-size:12.5px}",
+    ".tr-hist .it:first-child{border-top:0}",
+    "@media(max-width:640px){.tr-way .row{grid-template-columns:50px 1fr 62px auto;padding:8px 10px}.tr-way .row:first-child{display:none}.tr-way .row .d{display:none}}"
+  ].join("");
+
+  function screenHtml() {
+    var G = root.G;
+    if (!G) return "";
+    ensure(G);
+    var T = G.travel, home = homeLoc(G);
+    var ds = dests(G);
+    if (!SEL || !ds.some(function (d) { return d.k === SEL; })) SEL = ds.length ? ds[0].k : "";
+    var cur = ds.filter(function (d) { return d.k === SEL; })[0];
+    var h = "";
+    h += "<div class='screen'><div class='screen-in'>"
+      + (typeof root.screenTop === "function"
+        ? root.screenTop("出行", esc(labelOf(T.loc)) + " · 常驻地 " + esc(labelOf(home)) + " · 已走 " + T.trips.length + " 段", '<button class="icon-btn" onclick="closeScreen()">返回</button>')
+        : "<div class='screen-h'><h2>出行</h2></div>")
+      + "<div class='screen-body'><style>" + CSS + "</style>";
+    h += "<div class='tr-now'><span>你人现在在 <b>" + esc(labelOf(T.loc)) + "</b></span>"
+      + "<span>常驻地 <b>" + esc(labelOf(home)) + "</b></span>"
+      + "<span>已走 " + T.trips.length + " 段行程</span>"
+      + (home.k !== T.loc.k || home.city !== T.loc.city
+        ? "<button class='mini-btn' onclick=\"HX.travel.act('" + esc(home.k) + "','" + esc(home.city) + "','hsr')\">回常驻地</button>" : "")
+      + "</div>";
+    h += "<div class='tr-dests'>" + ds.map(function (d) {
+      return "<button class='tr-chip" + (d.k === SEL ? " on" : "") + "' onclick=\"HX.travel.setDest('" + d.k + "')\">"
+        + esc(d.n) + "<em>" + (d.km == null ? "里程不详" : d.km + " km") + "</em></button>";
+    }).join("") + "</div>";
+    if (cur) {
+      var modes = modesFor(G, cur.km == null ? 0 : cur.km);
+      h += "<div class='tr-way'><div class='row'><span>方式</span><span>路上</span><span>路费</span><span>说明</span><span></span></div>"
+        + modes.map(function (m) {
+          return "<div class='row" + (m.why ? " off" : "") + "'>"
+            + "<span>" + esc(m.n) + "</span>"
+            + "<span>" + (m.hours > 48 ? "两段 · " + fmtH(m.hours) : fmtH(m.hours)) + "</span>"
+            + "<span>" + yuan(m.cost) + "</span>"
+            + "<span class='d'>" + esc(m.why || m.d) + "</span>"
+            + (m.why ? "<span></span>" : "<span><button class='mini-btn' onclick=\"HX.travel.act('" + cur.k + "','" + esc(cur.city) + "','" + m.k + "')\">出发</button></span>")
+            + "</div>";
+        }).join("") + "</div>";
+      h += "<div class='es-note' style='margin-top:8px;font-size:12px;opacity:.7'>去到 " + esc(cur.n) + " · " + esc(cur.city) + "：一段行程占一个时段，世界照常运转。</div>";
+    }
+    h += "<div class='tr-hist'><div style='font-weight:600;margin:14px 0 4px'>行程记录</div>"
+      + (T.trips.length ? T.trips.slice(0, 10).map(function (t) {
+        var f = labelOf({ k: t.fk, city: t.fc }), to = labelOf({ k: t.tk, city: t.tc });
+        return "<div class='it'><span>" + t.y + "年" + t.m + "月 · " + esc(t.mode) + " · " + esc(f) + " → " + esc(to) + "</span><span>" + t.km + " km · " + yuan(t.cost) + "</span></div>";
+      }).join("") : "<div class='it'><span>还没有出过远门。</span></div>")
+      + "</div></div></div></div>";
+    return h;
+  }
+
+  function navHint(G) {
+    var T = ensure(G);
+    return "身在 " + labelOf(T.loc) + " · " + regions().length + " 省会可达";
+  }
+  function setDest(k) { SEL = k; try { root.render(); } catch (e) { } }
+  function act(k, city, mode) {
+    var r = depart(root.G, k, city, mode);
+    if (!r.ok) { try { root.toast(r.err); } catch (e) { } return; }
+    try { root.render(); } catch (e) { }
+  }
+
+  HX.travel = { ensure: ensure, depart: depart, modes: modesFor, km: kmOf, homeLoc: homeLoc, label: labelOf, screenHtml: screenHtml, navHint: navHint, setDest: setDest, act: act, MODES: MODES };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+
 </script>
 <script id="hx-modules-end"></script>
 </body>
