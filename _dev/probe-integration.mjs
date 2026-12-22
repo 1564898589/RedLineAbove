@@ -1,0 +1,139 @@
+// 系统串联（我的四块：出行/拜访/谈话/物件）：房车→出行→登门带礼→关系与记忆→跨月人情往来
+const BASE = process.env.HX_BASE || "http://127.0.0.1:8780/index.html";
+
+export default async function (page) {
+  const out = [];
+  let bad = 0;
+  const chk = (n, c, x) => { if (!c) bad++; const line = (c ? "OK   " : "MISMATCH ") + n + (x !== undefined ? " · " + JSON.stringify(x) : ""); out.push(line); console.log(line); };
+
+  await page.goto(BASE);
+  await page.eval("localStorage.clear()");
+  await page.goto(BASE);
+  await page.waitFor("document.querySelector('.start')");
+  await page.eval("(function(){window.confirm=function(){return true;};startGame('county',515007,'jianglan');G.queue=[];G.rank=4;return true;})()");
+  await page.waitFor("G && G.world && G.world.npcs.length");
+
+  /* 1) 房车→出行：名下有车才开得了自驾；加上车就能走，走一趟扣 4 精力并记进行程 */
+  const car = await page.eval(`(function(){
+    try{
+      var W=HX.wealth._state();W.cash=60000;W.demand=0;
+      G.screen='travel';G.energy=80;
+      var T=HX.travel.ensure(G);
+      var reg=null,km=0,keys=Object.keys(MAP_REGIONS||{});
+      for(var i=0;i<keys.length;i++){var r=MAP_REGIONS[keys[i]];if(!r||!r.k||!r.cap)continue;
+        if(r.k===T.loc.k&&r.cap===T.loc.city)continue;
+        var d=HX.travel.km(T.loc,{k:r.k,city:r.cap});if(d&&d>=40){reg={k:r.k,city:r.cap};km=d;break;}}
+      if(!reg)return {err:'找不到够远的省会'};
+      var m0=HX.travel.modes(G,km).filter(function(x){return x.k==='car';})[0];
+      var noCarWhy=(m0&&m0.why)||'';
+      var r0=HX.travel.depart(G,reg.k,reg.city,'car');
+      if(!G.estate){try{HX.estate.ensure(G);}catch(e){}}
+      G.estate=G.estate||{v:1,seq:0,base:{},idx:{},lastAbs:0,houses:[],cars:[],rent:null,carUse:"",arrears:0,warnY:0,hist:[],ui:null};
+      G.estate.cars=G.estate.cars||[];
+      G.estate.cars.push({id:'ic1',model:(HX.estate.CAR_MODELS[0]||{}).id,price:0,buyAbs:0});
+      var m1=HX.travel.modes(G,km).filter(function(x){return x.k==='car';})[0];
+      var e0=fin(G.energy,0),loc0=T.loc.k+'|'+T.loc.city;
+      G.screen='travel';
+      var r1=HX.travel.depart(G,reg.k,reg.city,'car');
+      var T2=HX.travel.ensure(G);
+      return {km:km,noCarWhy:noCarWhy,r0ok:r0.ok,r0err:r0.err||'',carOk:!!m1&&!m1.why,r1ok:r1.ok,r1err:r1.err||'',
+        de:fin(G.energy,0)-e0,locNow:T2.loc.k+'|'+T2.loc.city,locWas:loc0,
+        trip:T2.trips.length?T2.trips[0]:null};
+    }catch(e){return {err:e.message};}
+  })()`);
+  chk("CHAIN 车→出行：没车时自驾列着但不让开；有车就能自己开走，扣 4 精力、落省会、行程记自驾",
+    !!car && !car.err && String(car.noCarWhy).indexOf("名下有车") >= 0 && car.r0ok === false && car.carOk && car.r1ok && car.de === -4
+    && car.locNow !== car.locWas && car.trip && car.trip.mode === "自驾", car);
+
+  /* 2) 精力见底出不了远门：报得明白，人不动、精力不掉 */
+  const en = await page.eval(`(function(){
+    try{
+      var T=HX.travel.ensure(G);
+      var reg=null,keys=Object.keys(MAP_REGIONS||{});
+      for(var i=0;i<keys.length;i++){var r=MAP_REGIONS[keys[i]];if(!r||!r.k||!r.cap)continue;
+        if(r.k===T.loc.k&&r.cap===T.loc.city)continue;
+        var d=HX.travel.km(T.loc,{k:r.k,city:r.cap});if(d&&d>=40){reg={k:r.k,city:r.cap};break;}}
+      G.screen='travel';G.energy=3;
+      var e0=G.energy,loc0=T.loc.k+'|'+T.loc.city;
+      var r=HX.travel.depart(G,reg.k,reg.city,'hsr');
+      return {ok:r.ok,msg:r.err||'',de:fin(G.energy,0)-e0,locSame:(T.loc.k+'|'+T.loc.city)===loc0};
+    }catch(e){return {err:e.message};}
+  })()`);
+  chk("CHAIN 精力关：只剩 3 点出不了远门，说清先歇一口；人没动、精力没扣",
+    !!en && en.ok === false && /精力不够/.test(en.msg || '') && en.de === 0 && en.locSame, en);
+
+  /* 3) 物件→登门带礼→关系与记忆：真走一次登门，礼出包、人收下、关系涨、谈话接通 */
+  const chain = await page.eval(`(function(){
+    try{
+      var S=HX.items.ensure(G);
+      var L=HX.visit.roster(G).filter(function(x){return x.same;});
+      if(!L.length)return {err:'没有同城的人'};
+      L.slice(0,6).forEach(function(t){var rel=getRel(t.id);rel.known=88;rel.like=50;rel.favor=3;});
+      var g=HX.items.GOODS.filter(function(x){return x.sku==='hz-qc';})[0]||HX.items.GOODS[0];
+      var st=null;for(var i=0;i<HX.items.STORES.length&&!st;i++){if(HX.items.STORES[i].cats.indexOf(g.cat)>=0)st=HX.items.STORES[i].id;}
+      HX.items.buy(G,st,g.sku,1);
+      var it=S.bag.filter(function(x){return x.sku===g.sku;})[0];
+      S.visIid=it.iid;
+      var bag0=S.bag.length,got=null,rel0=null;
+      for(var k=0;k<10&&!got;k++){
+        G.energy=90;G.screen='visit';
+        var t=L[k%L.length];rel0=JSON.parse(JSON.stringify(getRel(t.id)));
+        var r=HX.visit.meet(G,t.id);
+        if(r.ok){var nn=findNpc(t.id);got={id:t.id,name:nn?nn.name:''};}
+        if(G.talk){HX.talk.end();}
+      }
+      var after=got?getRel(got.id):null;
+      var mem=got?(((findNpc(got.id)||{}).mem||[]).map(function(m){return m.text;}).join('|')):'';
+      var h=HX.visit.screenHtml();
+      return {met:!!got,visCleared:S.visIid==='',bagShrank:S.bag.length<bag0,
+        likeUp:got?after.like>rel0.like:false,memGift:/登门时带了/.test(mem),
+        talkClosed:!G.talk,barGone:String(h).indexOf('这次上门带')<0,screen:G.screen||''};
+    }catch(e){return {err:e.message};}
+  })()`);
+  chk("CHAIN 物件→登门：带礼上门见成，礼出包、携礼位清空、关系上涨、记忆留下送礼一条、谈话收尾干净",
+    !!chain && !chain.err && chain.met && chain.visCleared && chain.bagShrank && chain.likeUp && chain.memGift && chain.talkClosed && chain.barGone, chain);
+
+  /* 4) 跨月人情往来：同月只生成一次；过月再走一批，旧账不重不丢 */
+  const tr = await page.eval(`(function(){
+    try{
+      var S=HX.items.ensure(G);
+      S.stamp=0;S.transfers=[];
+      var n1=S.transfers.length;
+      HX.items.transfersTick(G);
+      var a1=S.transfers.length;
+      HX.items.transfersTick(G);
+      var a2=S.transfers.length;
+      var old=S.transfers.slice();
+      G.month=fin(G.month,1)+1;if(G.month>12){G.month=1;G.year=fin(G.year,1)+1;}
+      HX.items.transfersTick(G);
+      var a3=S.transfers.length;
+      var kept=old.every(function(o){return S.transfers.indexOf(o)>=0;});
+      var ym=fin(G.year,1)+'-'+fin(G.month,1);
+      return {a1:a1,a2:a2,a3:a3,idle:a2===a1,kept:kept,grew:a3>a1,ym:ym};
+    }catch(e){return {err:e.message};}
+  })()`);
+  chk("CHAIN 人情往来跨月：同月再 tick 不重复生成；翻月再出一批，旧记录一条不丢",
+    !!tr && !tr.err && tr.a1 >= 1 && tr.idle && tr.grew && tr.kept, tr);
+
+  /* 5) 页面串联：物件屏带房车摘要、出行页正常、拜访页正常，全程无脚本异常 */
+  const ui = await page.eval(`(function(){
+    try{
+      if(!G.estate){try{HX.estate.ensure(G);}catch(e){}}
+      G.estate=G.estate||{v:1,seq:0,base:{},idx:{},lastAbs:0,houses:[],cars:[],rent:null,carUse:"",arrears:0,warnY:0,hist:[],ui:null};
+      G.estate.houses=G.estate.houses||[];G.estate.cars=G.estate.cars||[];
+      if(!G.estate.houses.length){var dk=Object.keys(HX.estate.DISTRICTS)[0];
+        G.estate.houses.push({id:'ih1',district:dk,area:120,unit0:0,cost:0,deco:0,buyAbs:0,live:true,rentOut:false,mortId:''});}
+      var hi=HX.items.screenHtml();
+      var ht=HX.travel.screenHtml();
+      var hv=HX.visit.screenHtml();
+      return {items:/宅院/.test(hi)&&/陈列/.test(hi),travel:/出行/.test(ht)&&/行程记录/.test(ht),visit:/拜访/.test(hv)};
+    }catch(e){return {err:e.message};}
+  })()`);
+  chk("CHAIN 页面：物件屏带宅院陈列摘要、出行页与拜访页都画得出来",
+    !!ui && !ui.err && ui.items && ui.travel && ui.visit, ui);
+
+  const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
+  chk("ERRORS 全程无脚本异常", errs.length === 0, { pageErrors: errs.slice(0, 3) });
+
+  console.log("SUMMARY: " + (6 - bad) + "/6 passed");
+}
