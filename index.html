@@ -9108,7 +9108,7 @@ function pickTrackHtml(head){
       +'</div>'
       +'<div class="tp-diff"><b>上任后</b>'+diff+'</div>'
       +warn
-      +'<button class="btn '+btnCls+' block" '+dis+' onclick="applyTrackPick(\''+c.k+'\')">'
+      +'<button class="btn '+btnCls+' block" '+dis+' onclick="applyTrackPick(\''+c.k+'\',this)">'
         +(c.ok?"分管这一口":(c.broken?"破格争取":"不可选"))+'</button>'
       +'</div>';
   }).join("");
@@ -10553,7 +10553,9 @@ function openCeremony(opt){
   }});
   save();render();
 }
-function closeCeremony(){
+function closeCeremony(el){
+  if(qOnce(el))return;
+  if(!G.queue.length||!G.queue[0].ceremony)return;
   var h=G.queue.shift();
   save();
   if(h&&h.ceremony&&h.ceremony.after){h.ceremony.after();return;}
@@ -10687,7 +10689,7 @@ function ceremonyHtml(head){
     +'<div class="card-b">'+s1+s2+s3+s4+s5
     +'<div class="btn-row cer-btns"'+cerDelay(i,fast)+'>'
       +(fast?'':'<button class="btn ghost" onclick="ceremonySkip()">跳过动画</button>')
-      +'<button class="btn seal" onclick="closeCeremony()">'+(c.fell?"收下这份评价":"进入新职位")+'</button>'
+      +'<button class="btn seal" onclick="closeCeremony(this)">'+(c.fell?"收下这份评价":"进入新职位")+'</button>'
     +'</div></div></div></div>';
 }
 /* 身份卡小样：仪式收尾时给一眼"我现在是谁"。
@@ -13913,10 +13915,12 @@ function actRecordHtml(head){
     +'<div class="card-b">'
     +'<div class="act-rec">'+body+'</div>'
     +'<div class="btn-row" style="margin-top:16px">'
-    +'<button class="btn seal" onclick="closeActRecord()">知道了</button>'
+    +'<button class="btn seal" onclick="closeActRecord(this)">知道了</button>'
     +'</div></div></div></div>';
 }
-function closeActRecord(){
+function closeActRecord(el){
+  if(qOnce(el))return;
+  if(!G.queue.length||!G.queue[0].actRecord)return;
   var head=G.queue.shift();
   save();
   /* ★ 若这张纪要是 perform 中途弹出来的（pendingAdvance），
@@ -33461,7 +33465,9 @@ function askEndMonth(){
   G.queue.push({endMonthConfirm:true,remain:remain});
   save();render();
 }
-function confirmEndMonth(yes){
+function confirmEndMonth(yes,el){
+  if(qOnce(el))return;
+  if(!G.queue.length||!G.queue[0].endMonthConfirm)return;
   var head=G.queue[0];
   G.queue.shift();
   /* 月结档那张月末卡是"看完上月"，不是"提前结束本月"：点下去照常过这个月，
@@ -34038,7 +34044,8 @@ function fillNames(s){
     })
     .replace(/\[SELF\]/g,(typeof playerGender==="function"&&playerGender()==="女")?"她":"他");
 }
-function choose(ci){
+function choose(ci,el){
+  if(qOnce(el))return;
   var head=G.queue[0];if(!head||!head.event)return;
   var ev=head.event,c=ev.choices[ci];if(!c)return;
   /* 这一格现在该不该上桌：手里那一页没了，门也就关了。
@@ -34602,7 +34609,10 @@ function yearEnd(){
   try{if(window.HX&&HX.news&&HX.news.tick)HX.news.tick(G,reports);}catch(eNews){}
   save();render();
 }
-function confirmYear(){
+function confirmYear(el){
+  if(qOnce(el))return;
+  /* 只认队首是年报：同一次点击派发两遍时，第二遍一手把任期加了一年、一手把后面的卡顶掉 */
+  if(!G.queue.length||!G.queue[0].yearReport)return;
   var head=G.queue.shift();
   if(!head)return;
   var d=head.decision;
@@ -34759,9 +34769,10 @@ function startNewYearMonth(){
   if(!G.ended&&window.HX&&HX.chain&&HX.chain.tick){try{HX.chain.tick();}catch(e){}}
 }
 /* 选完分管方向：记下来，然后继续走马上任 */
-function applyTrackPick(k){
+function applyTrackPick(k,el){
+  if(qOnce(el))return;
   var ps=G.pickState;
-  if(!ps)return;
+  if(!ps||!G.queue.length||!G.queue[0].pickTrack)return;
   var cand=trackCandidates(ps.target).filter(function(x){return x.k===k;})[0];
   if(!cand||(!cand.ok&&!cand.broken))return;
   G.queue.shift();
@@ -43364,7 +43375,7 @@ function openPerson(id){
   if(G.screen){
     if(G.screen!=="dossier"&&G.screen!=="leadership")return;
     G._personBack=G.screen;G.screen=null;
-  }
+  }else G._personBack=null;
   var n0=findNpc(id);
   if(!n0)return;
   getRel(id);
@@ -43376,7 +43387,9 @@ function openPerson(id){
 }
 function closePerson(){G.personView=null;G.sowPick=null;if(G._personBack){G.screen=G._personBack;G._personBack=null;}save();render();}
 function interact(id,key){
-  if(!G||G.ended||G.queue.length||G.screen)return;
+  if(!G||G.ended)return;
+  /* 手上有事没看完就点了按钮：给一句话，不要静默吞掉这一次点击 */
+  if(G.queue.length||G.screen){toast("先把手头这一件事看完，再来找他");return;}
   var n=findNpc(id),act=INTERACT.filter(function(a){return a.key===key;})[0],rel=getRel(id);
   if(!act||!n)return;
   /* 人已经不在了：档案还留着，跟一个已故的人没有私下动作可做 */
@@ -43433,10 +43446,27 @@ function interact(id,key){
     }
   }catch(e){}
   G.personView=null;
+  /* 他是从档案屏点开的也好，走完这一件就从结果卡接着走，不再记着回哪一屏 ——
+     留着这个记号，下次从主界面点开别人、一关就跳到档案屏去了。 */
+  G._personBack=null;
   G.queue.push({personResult:{name:n.name,act:act.name,ok:ok,msg:msg,say:say,voiceLead:voiceLead,voiceAfter:voiceAfter,check:chk}});
   save();render();
 }
-function closePersonResult(){
+/* 同一次点击派发两遍（原生确认框挡住主线程时排队的第二击真实存在）：
+   这一枚按钮自己只认第一下。重画之后是新节点，正常的两步操作不受影响。 */
+function qOnce(el){
+  try{
+    if(!el||!el.getAttribute)return false;
+    if(el.getAttribute("data-hit"))return true;
+    el.setAttribute("data-hit","1");
+  }catch(e){}
+  return false;
+}
+function closePersonResult(el){
+  /* 只认队首确实是人物结果：同一次点击派发两遍时，第二遍不能把后面新弹出来的事件顶掉再推一格 */
+  if(qOnce(el))return;
+  var head=G.queue[0];
+  if(!head||!head.personResult)return;
   G.queue.shift();
   if(G.queue.length){save();render();return;}
   advanceSlot();
@@ -45615,7 +45645,8 @@ function openFlow(kind,afterSlot){
   G.queue.push({flow:f});
   save();render();
 }
-function flowPick(i){
+function flowPick(i,el){
+  if(qOnce(el))return;
   var head=G.queue[0];if(!head||!head.flow)return;
   var f=head.flow,r=new RNG(G.seed+G.year*211+f.step*37+i*13+strHash(f.kind));
   if(f.done)return;
@@ -45685,7 +45716,8 @@ function flowFinish(f,r){
   f.result=res;
   pushLog(f.title+"："+res.t,res.ok?"up":"warn");
 }
-function flowNext(){
+function flowNext(el){
+  if(qOnce(el))return;
   var head=G.queue[0];if(!head||!head.flow)return;
   var f=head.flow;
   if(!f.done){return;}
@@ -45708,7 +45740,10 @@ function yearFlowTrigger(){
    二十三、引擎 · 提示与模态队列
    ============================================================ */
 function enqueueTip(title,msg,ok,after){G.queue.push({tip:{title:title,msg:msg,ok:ok,after:after||null}});save();render();}
-function closeTip(){
+function closeTip(el){
+  if(qOnce(el))return;
+  /* 队首不是提示就不再动队列：同一次点击派发两遍时，第二遍不能把下一张卡顶掉 */
+  if(!G.queue.length||!G.queue[0].tip)return;
   var t=G.queue.shift();save();
   var a=t&&t.tip&&t.tip.after;
   /* after 存的是"这一格接下来怎么走"，不是函数：提示挂在 G.queue 上，
@@ -47298,11 +47333,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.23";
-var GAME_BUILD="2026-12-22.27";
+var GAME_VERSION="0.92.24";
+var GAME_BUILD="2026-12-22.28";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.24",date:"2026-12-22",
+   lead:"点一下就是一下：结果卡上的「继续」、提示上的「知道了」、月末卡的「下一月」连点两下只算一次，不会再替你多推一格、把后面排着的卡顶掉。",
+   groups:[
+    {kind:"fix",items:[
+      "结果卡、提示卡、月末卡、年报卡与仪式卡的确认按钮都只认第一下：手快连点两下，不会跳过一个时段，也不会把后面还没看的卡吞掉。",
+      "从干部档案里点开的人，办完事接着往下走，不再记着「回档案屏」——之后从主界面点人再合上，留在原处。",
+      "某一屏开着的时候排进来的提示（比如会议屏里点「集体吹风」）会当场弹在屏上，看得见也点得着，关了不留空壳。",
+      "手上有卡没看完就去点人物动作，会给一句话说明为什么现在办不了，不再点了没反应。"
+    ]}
+   ]},
   {v:"0.92.23",date:"2026-12-22",
    lead:"列国不再只是一张军力与性格的卡片：意识形态、政治制度、经济制度各算各的，兵役、军种与情报都有账可查。",
    groups:[
@@ -50085,7 +50130,21 @@ function toast(msg){
 }
 function go(h){location.hash=h;setTimeout(render,0);}
 var _lastRenderKey=null;
-function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _same=(_rk===_lastRenderKey);if(_app)_app.classList.toggle("rerender",_same);var _scy=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}_lastRenderKey=_rk;renderInto();if(_same&&_scy)try{var _sc2=_app.querySelector(".screen");if(_sc2)_sc2.scrollTop=_scy;}catch(eR){}syncSideChrome();paceArm();}
+function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _same=(_rk===_lastRenderKey);if(_app)_app.classList.toggle("rerender",_same);var _scy=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}_lastRenderKey=_rk;renderInto();attachQueueOverlay();if(_same&&_scy)try{var _sc2=_app.querySelector(".screen");if(_sc2)_sc2.scrollTop=_scy;}catch(eR){}syncSideChrome();paceArm();}
+/* 某一屏开着的时候，队列里又排进了东西（会议屏里点"集体吹风"就是这样）：
+   以前整屏分支直接 return，弹窗根本不画，玩家点完没有任何回执，
+   队列还堵在那里让各处按钮静默失效 —— 这一层把队首那张卡补画到屏上方。 */
+function attachQueueOverlay(){
+  try{
+    var app=document.getElementById("app");
+    if(!app)return;
+    var host=app.querySelector(".queue-host");
+    var html=(G&&G.screen&&!G.ended&&G.queue&&G.queue.length)?queueHeadHtml(G.queue[0]):"";
+    if(!html){if(host)host.parentNode.removeChild(host);return;}
+    if(!host){host=document.createElement("div");host.className="queue-host";app.appendChild(host);}
+    if(host.innerHTML!==html)host.innerHTML=html;
+  }catch(e){}
+}
 function renderInto(){
   var h=location.hash||"#/start";
   var app=document.getElementById("app");
@@ -56720,7 +56779,10 @@ function modalHtml(){
     }
     return "";
   }
-  var head=G.queue[0];
+  return queueHeadHtml(G.queue[0]);
+}
+function queueHeadHtml(head){
+  if(!head)return "";
   if(head.flow)return flowHtml(head);
   if(head.tip)return tipHtml(head);
   if(head.actRecord)return actRecordHtml(head);
@@ -56759,7 +56821,7 @@ function eventHtml(head){
     /* 纸上没写的那半页：fog 点名的账目先遮住，打听过再露出来 */
     var fxc=c.fx,fogN=0;
     if(CH&&ev.fog&&!intelOn){var mk=CH.mask(c.fx,ev.fog,false);fxc=mk.fx;fogN=mk.hidden;}
-    return '<button class="choice '+(c.cls==="danger"?"danger":"")+'" onclick="choose('+i+')">'
+    return '<button class="choice '+(c.cls==="danger"?"danger":"")+'" onclick="choose('+i+',this)">'
       +'<span class="ct">'+esc(fillNames(c.t))+'</span>'
       +(c.d?'<span class="cd">'+esc(fillNames(c.d))+'</span>':"")
       /* 花出去的那一页也排在后果那一行里：交出去就收不回来，得在点之前看见 */
@@ -56803,7 +56865,7 @@ function tipHtml(head){
   return '<div class="overlay"><div class="modal"><div class="card-h"><h2>'+esc(t.title)+'</h2></div>'
    +'<div class="card-b"><div class="scene-text '+(t.ok?"good-text":"bad-text")+'" style="white-space:pre-line">'+esc(t.msg)+'</div>'
    +(t.html||"")
-   +'<div class="btn-row" style="margin-top:16px"><button class="btn seal" onclick="closeTip()">知道了</button></div>'
+   +'<div class="btn-row" style="margin-top:16px"><button class="btn seal" onclick="closeTip(this)">知道了</button></div>'
    +'</div></div></div>';
 }
 function personResultHtml(head){
@@ -56815,7 +56877,7 @@ function personResultHtml(head){
    +'<div class="card-b">'+lead+'<div class="scene-text '+(pr.ok?"good-text":"bad-text")+'">'+esc(pr.msg)+'</div>'
    +(pr.check&&window.HX&&HX.d20&&HX.d20.cardHtml?HX.d20.cardHtml(pr.check):"")
    +say+after
-   +'<div class="btn-row" style="margin-top:16px"><button class="btn seal" onclick="closePersonResult()">继续</button></div>'
+   +'<div class="btn-row" style="margin-top:16px"><button class="btn seal" onclick="closePersonResult(this)">继续</button></div>'
    +'</div></div></div>';
 }
 /* 三档节奏：月末那张卡上改（用户点的就是这里），顶栏那颗牌是随时能改的那一个。
@@ -56838,15 +56900,15 @@ function endMonthConfirmHtml(head){
     return '<div class="overlay"><div class="modal"><div class="card-h"><h2>本月自动排完</h2></div>'
      +'<div class="card-b"><div class="scene-text">'+esc(head.digest)+'。</div>'
      +paceRowHtml()
-     +'<div class="btn-row" style="margin-top:16px"><button class="btn seal" onclick="confirmEndMonth(true)">下一月</button></div>'
+     +'<div class="btn-row" style="margin-top:16px"><button class="btn seal" onclick="confirmEndMonth(true,this)">下一月</button></div>'
      +'</div></div></div>';
   }
   return '<div class="overlay"><div class="modal"><div class="card-h"><h2>提前结束本月？</h2></div>'
    +'<div class="card-b"><div class="scene-text">这个月还有 <b>'+head.remain+'</b> 个白天时段没安排。'
    +'剩下的<b>自动排满</b>，收益比亲手安排少一些，该遇到的事照常找上门。</div>'
    +'<div class="btn-row" style="margin-top:16px">'
-   +'<button class="btn seal" onclick="confirmEndMonth(true)">自动排满，结束本月</button>'
-   +'<button class="btn ghost" onclick="confirmEndMonth(false)">回去再安排</button>'
+   +'<button class="btn seal" onclick="confirmEndMonth(true,this)">自动排满，结束本月</button>'
+   +'<button class="btn ghost" onclick="confirmEndMonth(false,this)">回去再安排</button>'
    +'</div>'
    +paceRowHtml()
    +'</div></div></div>';
@@ -56939,7 +57001,7 @@ function yearReportHtml(head){
     +rankLine+reports+outcome
     +promoAuditHtml(head)
     +placeScorecardHtml()
-    +'<div class="btn-row" style="margin-top:16px"><button class="btn block seal" onclick="confirmYear()">进入第'+(G.year+1)+'年</button></div>'
+    +'<div class="btn-row" style="margin-top:16px"><button class="btn block seal" onclick="confirmYear(this)">进入第'+(G.year+1)+'年</button></div>'
     +'</div></div></div>';
 }
 function flowHtml(head){
@@ -56954,13 +57016,13 @@ function flowHtml(head){
     }).join('<span class="step-sep">›</span>');
     var opts;
     if(f.kind==="xunshi"){
-      opts='<button class="pact" onclick="flowPick(0)"><div class="pact-top"><span class="pact-name">动真碰硬：'+esc(st.hard.n)+'</span>'
+      opts='<button class="pact" onclick="flowPick(0,this)"><div class="pact-top"><span class="pact-name">动真碰硬：'+esc(st.hard.n)+'</span>'
         +'<span class="pact-rate">高风险高回报</span></div><div class="cost-preview">'+fxPreview(st.hard.fx,new RNG(1))+'</div></button>'
-        +'<button class="pact" onclick="flowPick(1)"><div class="pact-top"><span class="pact-name">稳妥处理：'+esc(st.soft.n)+'</span>'
+        +'<button class="pact" onclick="flowPick(1,this)"><div class="pact-top"><span class="pact-name">稳妥处理：'+esc(st.soft.n)+'</span>'
         +'<span class="pact-rate">低风险低回报</span></div><div class="cost-preview">'+fxPreview(st.soft.fx,new RNG(1))+'</div></button>';
     }else{
       opts=st.opts.map(function(o,i){
-        return '<button class="pact" onclick="flowPick('+i+')"><div class="pact-top">'
+        return '<button class="pact" onclick="flowPick('+i+',this)"><div class="pact-top">'
           +'<span class="pact-name">'+esc(o.t)+'</span>'
           +'<span class="pact-rate">'+(o.tone===1?"进取":o.tone===0?"稳妥":"保守")+(f.kind==="nego"?(" · 诚意 "+(o.deal>0?"+":"")+o.deal):"")+'</span></div>'
           +'<div class="pact-desc">'+esc(com(o.d))+'</div>'
@@ -56990,7 +57052,7 @@ function flowHtml(head){
   return '<div class="overlay"><div class="modal" style="max-width:640px">'
     +'<div class="card-h"><h2>'+esc(f.title)+' · 结果</h2></div>'
     +'<div class="card-b">'+body
-    +'<div class="btn-row" style="margin-top:16px"><button class="btn seal block" onclick="flowNext()">继续</button></div>'
+    +'<div class="btn-row" style="margin-top:16px"><button class="btn seal block" onclick="flowNext(this)">继续</button></div>'
     +'</div></div></div>';
 }
 
