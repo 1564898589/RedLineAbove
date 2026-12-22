@@ -200,6 +200,33 @@ export default async function (page) {
   chk("CHAIN 出行→拜访：人在异地时对方标不同城；人一到，同城立起来并登得成门",
     !!loc && !loc.err && loc.sameBefore === false && loc.sameAfter === true && loc.got, loc);
 
+  /* 6b) 生活层长跑：连走 36 个月，人情往来逐月推进、NPC 家中物件按月重算，账不胀不丢 */
+  const life = await page.eval(`(function(){
+    try{
+      var S=HX.items.ensure(G);
+      var ns=(G.world.npcs||[]).filter(function(x){return x.alive!==false;}).slice(0,5);
+      var months=0,ticks=0,okN=0,maxLog=0,maxTr=0;
+      var ym0=fin(G.year,1)*12+fin(G.month,1);
+      for(var m=0;m<36;m++){
+        G.month=fin(G.month,1)+1;if(G.month>12){G.month=1;G.year=fin(G.year,1)+1;}
+        var before=S.transfers.length;
+        var made=HX.items.transfersTick(G);
+        if(made>0)ticks++;
+        if(S.transfers.length<before)return {err:'往来记录少了'};
+        ns.forEach(function(n){var rec=HX.items.npcItems(G,n);if(rec&&rec.ym===fin(G.year,1)*12+fin(G.month,1))okN++;});
+        if(S.log.length>maxLog)maxLog=S.log.length;
+        if(S.transfers.length>maxTr)maxTr=S.transfers.length;
+        months++;
+      }
+      var ym1=fin(G.year,1)*12+fin(G.month,1);
+      return {months:months,ticks:ticks,npcOk:okN>=months,
+        logCap:S.log.length<=120,trCap:S.transfers.length<=40,maxLog:maxLog,maxTr:maxTr,
+        advanced:ym1-ym0===36};
+    }catch(e){return {err:e.message};}
+  })()`);
+  chk("CHAIN 生活层 36 个月：人情往来逐月推进、NPC 家中物件按月重算、流水与往来有上限",
+    !!life && !life.err && life.months === 36 && life.ticks >= 30 && life.npcOk && life.logCap && life.trCap && life.advanced, life);
+
   /* 7) 390 宽：带宅院摘要的背包页不横溢 */
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await new Promise((r) => setTimeout(r, 300));
@@ -217,5 +244,5 @@ export default async function (page) {
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   chk("ERRORS 全程无脚本异常", errs.length === 0, { pageErrors: errs.slice(0, 3) });
 
-  console.log("SUMMARY: " + (9 - bad) + "/9 passed");
+  console.log("SUMMARY: " + (10 - bad) + "/10 passed");
 }
