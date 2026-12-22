@@ -18,17 +18,20 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.17。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.92.18。可运行产物 `index.html`（63 个 script 标签，其中 58 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.17「小时候不落空」（四岁保底一句、未到记事岁数出占位话）
+## 当前批次：0.92.18「先走的那一个」（配偶大病过世；家口/年报/近况/婚姻页与事件门控认这一笔）
 
-- `kidEarlyRows(k)`：稀疏取句一句没中时按满额补四岁那一年的一句，满四岁必有行；`world/romance.js` 孩子详情卡对不到四岁的孩子出占位话（「还没到记事的岁数，大两岁这一栏就添上了。」），不出空表。
-- 探针：`probe-kidearly` 7/7（A 加满四岁至少一句；E 加两岁占位话与四岁列表断言）；回归 `probe-v15family` 16/16、`audit-v9copy` ALL OK；语法 63 块 0 错。
+- `famStoryTick`：大病（`spouse.sick>=2`）且六十往上，每年一道坎（`r01("sd"+age)`，不牵动主随机序列）；走到那一年落 `spouse.alive=false`、`deadYear`、划掉两地分居、婚姻流水记一笔，家口账不删这一位。
+- 过世后：`spSick()`/`spSickLine()` 读 0 与空句、`spSickSet` 写不进；`famTickYear` 不再添岁；`famCardHtml` 与婚姻页写已故与年份（婚姻页「成过家」）；`famYearNote`/`famSideLine` 走丧偶一支；`famToken` 的 `[SPOUSE]` 回落称谓。
+- 门控：`condFail` 新增 `spAlive`；两口子的事（`fm_kid`/`fm_dual`/`fm_bond_*`/`fm_sp_*`/`spouse_transfer`/`lf_spouse_account`）带 `spAlive:true` 挡在门外；孩子升学、中考、高考、出境这几条去掉 `married` 门，家里缺一口人也不断线。家口自检 `FAM_KEYS` 补 `spAlive`，四十六年推演里配偶过世按丧偶口径断言。
+- 探针：`probe-widow` 9/9；回归 `probe-v15family` 16/16、`probe-v15romance` 19/19、`probe-npchild` 11/11、`probe-pcearly` 11/11、`probe-kidearly` 7/7、`probe-clickgate` 8/8、`audit-v9copy` ALL OK；语法 63 块 0 错。
 
 ## 前几批
 
+- 0.92.17「小时候不落空」孩子详情卡满四岁至少一句、未到记事岁数出占位话（`probe-kidearly` 7/7）。
 - 0.92.16「小时候不提前上学」幼年 `c`/`u` 两池 17 句改成分不分学龄的平常观察（`probe-npchild` 11/11、`probe-pcearly` 11/11、`probe-kidearly` 7/7）。
 - 0.92.15「孩子的小时候」族谱孩子详情卡补四到十一岁逐年一句（城镇幼年池、不落档；`probe-kidearly` 7/7、`probe-v15family` 16/16）。
 - 0.92.14「句子不抢年纪」早年句去掉升学/毕业/分配这类时点锚词，同龄时考入/毕业/报到节点行排在校园句之前（`probe-pcearly` 11/11、`probe-npchild` 10/10）。

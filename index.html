@@ -11269,8 +11269,8 @@ function famTickYear(){
     if(p.age>80&&r01("p"+p.rel+p.age)<(p.age-78)*0.035){p.alive=false;p.deadYear=absYear();famEvPush(f,"death",p.rel+" "+p.name+"过世。");}
   });
   /* 两地分居久了，感情那点数一年一年往下磨 —— 这是家事事件里读得出的那种磨 */
-  if(f.spouse&&f.spouse.apart)f.bond=clamp((f.bond||0)-1,10,100);
-  if(f.spouse)f.spouse.age++;
+  if(f.spouse&&f.spouse.alive!==false&&f.spouse.apart)f.bond=clamp((f.bond||0)-1,10,100);
+  if(f.spouse&&f.spouse.alive!==false)f.spouse.age++;
   famStoryTick(f);
   if(typeof HX!=="undefined"&&HX.romance&&HX.romance.yearTick){try{HX.romance.yearTick(G);}catch(e){}}
 }
@@ -11282,7 +11282,29 @@ function famYearNote(reports){
   if(!G||!reports)return;
   var f=fam(); if(!f)return;
   var y=absYear();
-  if(!f.spouse){
+  var kidBits=function(){
+    var out=[];
+    var ks=f.kids||[];
+    if(ks.length)out.push(ks.map(function(k){
+      return k.name+" "+kidAge(k)+"岁，"+kidStage(k);
+    }).join("；"));
+    /* 这一年过掉的那一道杠：写了落笔的那一句才算 */
+    var crossed=[];
+    (f.kids||[]).forEach(function(k){
+      KID_NODES.forEach(function(nd){
+        if(kidNodeYear(k,nd.k)===y)crossed.push(k.name+nd.n+"："+kidNodeGet(k,nd.k));
+      });
+    });
+    if(crossed.length)out.push(crossed.join("；"));
+    return out;
+  };
+  if(f.spouse&&f.spouse.alive===false){
+    var wd=[];
+    if(f.spouse.deadYear===y)wd.push(f.spouse.name+"这一年走了");
+    else wd.push((f.kids||[]).length?"家里还是你带着孩子过":"家里只剩你一个人过");
+    wd=wd.concat(kidBits());
+    reports.push(wd.map(function(b){return b.replace(/。+$/,"");}).join(" · ")+"。");
+  }else if(!f.spouse){
     var line=marryAgeOf(y);
     if(G.age>=line+4)reports.push("家里那一栏还空着。老人托人说过两回，你都没接。");
     else if(G.age>=line)reports.push("家里那一栏还空着，老人嘴上不说，信里问过几回。");
@@ -11296,18 +11318,7 @@ function famYearNote(reports){
       if(sy===y)bits.push(f.spouse.name+SP_SICK_LINE[f.spouse.sick]+"，本年查出");
       else bits.push(f.spouse.name+SP_SICK_LINE[f.spouse.sick]);
     }
-    var ks=f.kids||[];
-    if(ks.length)bits.push(ks.map(function(k){
-      return k.name+" "+kidAge(k)+"岁，"+kidStage(k);
-    }).join("；"));
-    /* 这一年过掉的那一道杠：写了落笔的那一句才算 */
-    var crossed=[];
-    (f.kids||[]).forEach(function(k){
-      KID_NODES.forEach(function(nd){
-        if(kidNodeYear(k,nd.k)===y)crossed.push(k.name+nd.n+"："+kidNodeGet(k,nd.k));
-      });
-    });
-    if(crossed.length)bits.push(crossed.join("；"));
+    bits=bits.concat(kidBits());
     reports.push(bits.map(function(b){return b.replace(/。+$/,"");}).join(" · ")+"。");
   }
   /* 这一年走的老人，只在本年提一次 */
@@ -11329,7 +11340,7 @@ function r01(tag){
 function famToken(k){
   var f=fam();
   if(k==="SPOUSE"){
-    if(f&&f.spouse)return f.spouse.name;
+    if(f&&f.spouse&&f.spouse.alive!==false)return f.spouse.name;
     return (typeof spouseWord==="function")?spouseWord():"配偶";
   }
   if(k==="SPOUSE_WORD")return (typeof spouseWord==="function")?spouseWord():"配偶";
@@ -11476,12 +11487,12 @@ function kidNodeLive(key){ return !!kidForNode(key); }
 var SP_SICK_LINE=["","慢病在身，药没断过","一场大病刚过去"];
 function spSick(){
   var f=fam();
-  if(!f||!f.spouse)return 0;
+  if(!f||!f.spouse||f.spouse.alive===false)return 0;
   return f.spouse.sick||0;
 }
 function spSickSet(v){
   var f=fam();
-  if(!f||!f.spouse)return 0;
+  if(!f||!f.spouse||f.spouse.alive===false)return 0;
   var n=clamp(v|0,0,2);
   f.spouse.sick=n;
   if(n)f.spouse.sickYear=absYear();
@@ -11526,7 +11537,7 @@ function oldSickLine(p){
 function famStoryTick(f){
   /* 配偶：五十往上一年比一年沉；两地分居的那一位扛得快一些 ——
      一个人在邻县管两头，没人把他的体检当回事。 */
-  if(f.spouse){
+  if(f.spouse&&f.spouse.alive!==false){
     var sa=f.spouse.age, s0=f.spouse.sick||0;
     var risk=sa>=48?(sa-46)*0.012:0;
     if(sa>=54)risk=risk+0.02;
@@ -11537,6 +11548,14 @@ function famStoryTick(f){
       famEvPush(f,"sick",f.spouse.name+"身子那栏添了字："+(SP_SICK_LINE[f.spouse.sick]||"确诊一场病")+"。");
     }
     if(f.spouse.sick)f.spouse.sickYear=f.spouse.sickYear||absYear();
+    /* 大病之后那几年：六十往上一年比一年难熬。不写死哪一年，也不牵动主随机序列 */
+    if((f.spouse.sick||0)>=2&&sa>=60){
+      var dr=Math.min(0.35,0.02+(sa-58)*0.01);
+      if(r01("sd"+sa)<dr){
+        f.spouse.alive=false;f.spouse.deadYear=absYear();f.spouse.apart=0;f.dual=0;
+        famEvPush(f,"death",f.spouse.name+"没熬过这一场病，走了。");
+      }
+    }
   }
   /* 老人：落了病的那一位，每年多一道坎。写死哪一年走就成脚本了。 */
   (f.parents||[]).forEach(function(p){
@@ -11582,6 +11601,15 @@ function famSideLine(){
   if(!f.spouse)return f.court?"处着一处，还没把日子定下来。":"";
   var bits=[];
   var ks=f.kids||[];
+  if(f.spouse.alive===false){
+    bits.push(f.spouse.name+"走了");
+    if(ks.length)bits.push(ks.map(function(k){
+      return k.name+" "+kidAge(k)+"岁"+kidStage(k);
+    }).join("、"));
+    var op0=oldSick();
+    if(op0)bits.push(op0.rel+op0.name+"的病没断");
+    return "家里："+bits.join(" · ")+"。";
+  }
   if(ks.length)bits.push(ks.map(function(k){
     return k.name+" "+kidAge(k)+"岁"+kidStage(k);
   }).join("、"));
@@ -11676,7 +11704,7 @@ function debugCheckFamilyLine(){
       /* 判门只判家里这一头：condFail 是「第一个不通过就返回」，rank 与 tier
          挡在前面时看不见后面的 kidAge —— 这一层要问的是「家里凑齐了轮不轮得到」。 */
       var FAM_KEYS=["married","kidMin","kidMax","bondMin","bondMax","spSick","spSickMin",
-        "kidNode","court","apart","kidsUnder","alive","ageMin","ageMax"];
+        "spAlive","kidNode","court","apart","kidsUnder","alive","ageMin","ageMax"];
       var famOnly=function(cd){
         var o={};FAM_KEYS.forEach(function(k){ if(cd[k]!==undefined)o[k]=cd[k]; });
         return o;
@@ -11712,6 +11740,8 @@ function debugCheckFamilyLine(){
       f=G.fam;
       out.spouseSick=spSick();
       out.sickTxt2=spSickLine();
+      out.spDead=!!(f.spouse&&f.spouse.alive===false);
+      out.spDeadYr=(f.spouse&&f.spouse.deadYear)||0;
       out.dadDead=f.parents[0].alive===false;
       out.pairs=(f.kids||[]).map(function(k){return kidNodePairs(k).length;});
       out.side=famSideLine();
@@ -11752,15 +11782,21 @@ function debugCheckFamilyLine(){
     if((live.pairs||[]).length!==2)flags.push("推完四十六年，孩子那一栏的人数对不上");
     else if(live.pairs[0]<KID_NODES.length)
       flags.push("养到四十九岁的那一个孩子只过了 "+live.pairs[0]+" 道杠，学段表上有 "+KID_NODES.length+" 道");
-    if(live.spouseSick<1)flags.push("配偶推到四十六年，身体那一栏还是空的");
-    if(!/到今年第[1-9]\d*年/.test(live.sickTxt2||"")||/NaN|undefined/.test(live.sickTxt2||""))
-      flags.push("推到后头的复查那一句念坏了："+live.sickTxt2);
+    if(live.spDead){
+      if(!live.spDeadYr)flags.push("配偶过世那年没在档上落年份");
+      if(live.spouseSick!==0)flags.push("配偶过世以后，身体那一栏还挂着病");
+      if((live.side||"").indexOf("走")<0)flags.push("配偶过世以后，近况那一句没把这件事说出来："+live.side);
+    }else{
+      if(live.spouseSick<1)flags.push("配偶推到四十六年，身体那一栏还是空的");
+      if(!/到今年第[1-9]\d*年/.test(live.sickTxt2||"")||/NaN|undefined/.test(live.sickTxt2||""))
+        flags.push("推到后头的复查那一句念坏了："+live.sickTxt2);
+    }
     if(!live.dadDead)flags.push("落了大病的老人推到四十六年还活着 —— 那一道坎没接上");
     if((live.note||"").indexOf("入园")<0||/NaN|undefined|\[/.test(live.note))
       flags.push("落笔那一年，年报里念不出这一笔："+live.note);
     if(!(live.side||"").length||/NaN|undefined|\[/.test(live.side))
       flags.push("近况那一句念坏了："+live.side);
-    if((live.side||"").indexOf("病")<0)flags.push("家里有病这一笔，近况那一句没念出来："+live.side);
+    if(!live.spDead&&(live.side||"").indexOf("病")<0)flags.push("家里有病这一笔，近况那一句没念出来："+live.side);
     (live.texts||[]).forEach(function(t,i){
       if(/NaN|undefined|\[/.test(t))flags.push(FM[i].id+" 正文里换不干净："+String(t).slice(0,48));
     });
@@ -16497,6 +16533,12 @@ function condFail(cond){
      「先拖着」那一格落过笔的，往后复查那一条才轮得到。 */
   if(cond.spSick!==undefined&&spSick()!==cond.spSick)return "spSick="+spSick();
   if(cond.spSickMin!==undefined&&spSick()<cond.spSickMin)return "spSick<"+cond.spSickMin;
+  /* 家里那一位还在不在：人走了，两口子之间的事就不能再上桌；
+     孩子那几道杠不看这一条 —— 家里没了大人，孩子照样升学 */
+  if(cond.spAlive!==undefined){
+    var sf=(typeof fam==="function")?fam():null;
+    if(!!(sf&&sf.spouse&&sf.spouse.alive!==false)!==!!cond.spAlive)return "spAlive="+cond.spAlive;
+  }
   /* 孩子那道杠：这一条只问「家里有没有一个孩子正站在这一道杠上」，
      落在谁身上由 _p3i.txt 的窗口当场算，正文不点名。 */
   if(cond.kidNode!==undefined&&!kidNodeLive(cond.kidNode))return "kidNode="+cond.kidNode+"没孩子站着";
@@ -16765,15 +16807,15 @@ var EVENT_GATES={
   family_child:{
     /* 借读这一格只属于小学那一段：孩子到了十七岁，
        要办的不是接收函而是中考志愿，那一头有自己的一条线。 */
-    cond:{married:true,kidMin:6,kidMax:14},
+    cond:{kidMin:6,kidMax:14},
     cd:{months:36},excl:["conflict"],
     why:"孩子升学要等到家里真有个六七岁到十七岁的孩子"},
   spouse_transfer:{
-    cond:{married:true,ageMin:28},
+    cond:{married:true,spAlive:true,ageMin:28},
     cd:{months:34},excl:["spouse_favor"],
     why:"配偶调动的前提是已成家"},
   child_career:{
-    cond:{married:true,kidMin:21},
+    cond:{kidMin:21},
     cd:{months:44},excl:["child_favor"],
     why:"孩子想考公，是家里的孩子到了二十好几以后的事"},
   health_check:{
@@ -26616,7 +26658,7 @@ EVENTS=EVENTS.concat([
   {t:"托人带一份礼金，落自己的名字", d:"账上记了名字，人没到", fx:{peers:[1,3],integrity:[1,3]}},
   {t:"不去", d:"他知道。你安心做事就好", fx:{peers:[-3,-1],achievement:[1,2],integrity:[1,2]}}]},
 
-{id:"lf_spouse_account", once:true, w:5, cond:{ageMin:44,married:true},
+{id:"lf_spouse_account", once:true, w:5, cond:{ageMin:44,married:true,spAlive:true},
  title:"家里把话说到了尽头",
  text:"[SPOUSE]把这几年的两地分居、三次搬家、[CHILD]的那几场家长会摊在桌上，最后只问一句：这个位子，值得到几时。",
  choices:[
@@ -26666,7 +26708,7 @@ EVENTS=EVENTS.concat([
   {t:"把话说明白：这条路往后还要搬几回", d:"说清楚也是一种交代", court:false,
    fx:{family:[-5,-3],integrity:[1,3],achievement:[1,2]}}]},
 
-{id:"fm_kid", w:9, cond:{married:true,ageMin:26,kidsUnder:2}, cd:{months:32},
+{id:"fm_kid", w:9, cond:{married:true,spAlive:true,ageMin:26,kidsUnder:2}, cd:{months:32},
  title:"家里那点事，晚饭后说了一次",
  text:"[SPOUSE]把这一年你的日历摊在桌上，出差的格子用铅笔画满了。末了只问一句：这个家，往后还添不添一口人。问完自己先去洗碗，水声盖住了下半句。",
  choices:[
@@ -26674,7 +26716,7 @@ EVENTS=EVENTS.concat([
   {t:"添，请人搭把手，工作照旧", d:"月子里你还在会上", kid:true, fx:{family:[2,4],achievement:[1,3],bond:[-4,-1]}, cls:"danger"},
   {t:"再缓缓", d:"缓缓这两个字，家里听得出是推托", fx:{family:[-4,-2],bond:[-3,-1],achievement:[1,2]}}]},
 
-{id:"fm_dual", w:9, cond:{married:true,apart:true}, cd:{months:28},
+{id:"fm_dual", w:9, cond:{married:true,spAlive:true,apart:true}, cd:{months:28},
  title:"分居这些年，老人住了一回院",
  text:"[SPOUSE]在邻县[SPOUSE_JOB]，一个月见不着两回。这回两位老人住院，是[SPOUSE]一个人守到后半夜。你第二天清早赶到，病床边上那把椅子已经坐惯了。",
  choices:[
@@ -26684,7 +26726,7 @@ EVENTS=EVENTS.concat([
   {t:"自己每周一百六十公里跑回去", d:"跑得动半年，跑不动五年",
    fx:{family:[3,5],bond:[1,3],energy:[-8,-5],achievement:[-2,1]}}]},
 
-{id:"fm_bond_low", w:8, cond:{married:true,bondMax:44}, cd:{months:26},
+{id:"fm_bond_low", w:8, cond:{married:true,spAlive:true,bondMax:44}, cd:{months:26},
  title:"饭桌上没人说话",
  text:"两口子一天说不上十句话。你回家，[SPOUSE]在客厅看手机；你出来，手机已经不在了。桌上留着饭，菜是热的，碗只有一只。",
  choices:[
@@ -26693,7 +26735,7 @@ EVENTS=EVENTS.concat([
   {t:"不谈这个，今年是最要紧的一年", d:"要紧的年份一年比一年多",
    fx:{family:[-6,-4],bond:[-8,-5],achievement:[2,4],health:[-2,1]}, cls:"danger"}]},
 
-{id:"fm_bond_high", w:7, cond:{married:true,bondMin:70}, cd:{months:30},
+{id:"fm_bond_high", w:7, cond:{married:true,spAlive:true,bondMin:70}, cd:{months:30},
  title:"有人提着东西上门，正巧只[SPOUSE]在家",
  text:"年根底下，一个做工程的提着两只箱子到家里来，说是给孩子压岁钱。[SPOUSE]隔着门没让人进屋，事后一句没提，只把那张名片放在茶几上。",
  choices:[
@@ -26711,7 +26753,7 @@ EVENTS=EVENTS.concat([
    配偶那一头原来只有「调动」没有「身体」：一个人在邻县管两头，扛到某一年
    查出东西 —— 这一格以前从头到尾没人提。现在落笔，也进年报。
    仍然做轻：不养孩子、不模拟婚姻，只记落过笔的那几格。 */
-{id:"fm_kid_enroll", w:8, cond:{married:true,kidMin:3,kidMax:5}, cd:{months:22},
+{id:"fm_kid_enroll", w:8, cond:{kidMin:3,kidMax:5}, cd:{months:22},
  title:"机关幼儿园往外只放五个名额",
  text:"传达室边上贴着一张纸，往外招的就是五个名额。离家近的那两家私立的，接送要多绕两公里。[SPOUSE]把三家的作息抄在一张纸上，压在你碗边上。",
  choices:[
@@ -26720,7 +26762,7 @@ EVENTS=EVENTS.concat([
    fact:{id:"kid_enroll_favor",title:"为孩子入园递的话",detail:"名额上那点职务影响",kind:"economic",arm:[1,3]}},
   {t:"这事交给他（她）自己去托", d:"托的是自己单位那边的人", kidnode:"enroll", kidmark:"家里托的人", fx:{family:[-4,-2],bond:[-3,-1],integrity:[1,2]}}]},
 
-{id:"fm_kid_up", w:7, once:true, cond:{married:true,kidMin:11,kidMax:13}, cd:{months:40},
+{id:"fm_kid_up", w:7, once:true, cond:{kidMin:11,kidMax:13}, cd:{months:40},
  title:"小升初，划片图上隔着一条河",
  text:"划片图贴出来那天，[KID:11:13]被划到河南边那一所；[SPOUSE]打听到的那所要考试、宿位也紧。北边那所今年要扩班，扩班的榜还没贴，门口已经站满了问的人。",
  choices:[
@@ -26729,7 +26771,7 @@ EVENTS=EVENTS.concat([
    fact:{id:"kid_school_favor",title:"为子女入学托的人",detail:"把职务影响用在名单上",kind:"economic",arm:[2,5]}, cls:"danger"},
   {t:"送去外地念，寄宿一周回一回", d:"人是清静了，家里少了一个人", kidnode:"up", kidmark:"送到外地", fx:{family:[-6,-3],bond:[-4,-1],economy:[-3,-1],integrity:[2,4]}}]},
 
-{id:"fm_kid_zhong", w:6, once:true, cond:{married:true,kidMin:14,kidMax:16,focus:["livelihood","finance"]}, cd:{months:44},
+{id:"fm_kid_zhong", w:6, once:true, cond:{kidMin:14,kidMax:16,focus:["livelihood","finance"]}, cd:{months:44},
  title:"体教练拿着报名表上门",
  text:"[KID:14:16]的体育测试过了线，教练来家里坐过两回。走特长生这条路，训练的那块场地在你们口子上批的钱，教练说得很直白：场地的事，你一句话的事。",
  choices:[
@@ -26738,7 +26780,7 @@ EVENTS=EVENTS.concat([
    fact:{id:"kid_track_favor",title:"为孩子特长批的场地款",detail:"把训练场地排在自己孩子前头",kind:"severe",arm:[3,6]}, cls:"danger"},
   {t:"不走了，按文化课考", d:"教练后来没再来过", kidnode:"zhong", kidmark:"走了文化课", fx:{family:[-2,2],achievement:[-1,2],economy:[-1,1]}}]},
 
-{id:"fm_kid_gao", w:7, once:true, cond:{married:true,kidMin:17,kidMax:19}, cd:{months:46},
+{id:"fm_kid_gao", w:7, once:true, cond:{kidMin:17,kidMax:19}, cd:{months:46},
  title:"考场外那三天",
  text:"[KID:17:19]进考场那天，警戒线外头站着一排车。你在考场对面等到响铃，中午想找个安静地方放一放材料，翻遍了口袋才想起自己也是家长。成绩出来那天，[SPOUSE]问你志愿往哪儿填。",
  choices:[
@@ -26746,7 +26788,7 @@ EVENTS=EVENTS.concat([
   {t:"照常上班，家里的事家里有安排", d:"响铃那一下，你正在念材料", kidnode:"gao", kidmark:"没请那两天", fx:{family:[-7,-4],achievement:[1,3],bond:[-4,-1]}},
   {t:"把志愿当一件事来研究", d:"那本招生计划你翻旧了", kidnode:"gao", kidmark:"志愿是自己研究的", fx:{family:[3,6],competence:[1,3],energy:[-3,-1]}}]},
 
-{id:"fm_kid_abroad", w:5, once:true, cond:{married:true,kidMin:18,kidMax:24}, cd:{months:60},
+{id:"fm_kid_abroad", w:5, once:true, cond:{kidMin:18,kidMax:24}, cd:{months:60},
  title:"孩子要出去念书",
  text:"[KIDNODE:gao]拿到了境外一所学校的录取，押金要一次性打过去。[SPOUSE]把材料摆了一桌，末了问你一句：这一栏往后每填一次表都在，要不要跟组织上说明。",
  choices:[
@@ -26761,7 +26803,7 @@ EVENTS=EVENTS.concat([
 /* ---------- 八·丁、家里那人的身体 ----------
    配偶那一头：两地分居的、五十往上的，身体是一年年垮下去的。
    这一组只在真查出了东西的时候上桌，落笔写到 fam.spouse.sick 上。 */
-{id:"fm_sp_check", w:8, cond:{married:true,ageMin:42,spSick:0}, cd:{months:30},
+{id:"fm_sp_check", w:8, cond:{married:true,spAlive:true,ageMin:42,spSick:0}, cd:{months:30},
  title:"[SPOUSE]那句“没事，就是有点累”",
  text:"[SPOUSE]在邻县[SPOUSE_JOB]，这一阵瘦了一圈，电话里只说没事。单位组织的体检，一张单子寄到家里来，有两行后面打着箭头。你把它折好放进口袋，晚饭时没提。",
  choices:[
@@ -26770,7 +26812,7 @@ EVENTS=EVENTS.concat([
    fact:{id:"sp_doc_favor",title:"为家属看病托的专家号",detail:"用职务影响解决家事",kind:"economic",arm:[1,4]}},
   {t:"先拖着，等这阵忙过去", d:"箭头还在那两行后头", sickstep:2, fx:{family:[-6,-3],bond:[-6,-3],health:[-2,1]}, cls:"danger"}]},
 
-{id:"fm_sp_care", w:8, cond:{married:true,spSickMin:1}, cd:{months:26},
+{id:"fm_sp_care", w:8, cond:{married:true,spAlive:true,spSickMin:1}, cd:{months:26},
  title:"复查那一回，谁陪着去",
  text:"[SPOUSE]的病要一年复查一回。这一回的号在周末，邻县来回要一整天，家里的药盒已经换成第三样。他（她）把挂号单放在茶几上，没说要谁陪。",
  choices:[
@@ -47243,11 +47285,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.17";
-var GAME_BUILD="2026-12-22.20";
+var GAME_VERSION="0.92.18";
+var GAME_BUILD="2026-12-22.21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.18",date:"2026-12-22",
+   lead:"家里那一位要是没熬过大病走了，家口、年报、近况与婚姻页都按实情写；孩子的事照旧由你拿主意。",
+   groups:[
+    {kind:"new",items:[
+      "大病在身、六十往上，一年比一年难熬，走到那一年家里就少一口人；过世那一年与年份都记进家口账和婚事流水。",
+      "人走了以后，婚姻页写「成过家」与已故，家口卡与记忆页都留着这一位，不再报年龄、病与两地分居。"
+    ]},
+    {kind:"fix",items:[
+      "年报与近况：走的那一年点名写走了，往后只说家里还剩谁，孩子那一栏照报。",
+      "两口子之间的事不再找上门；孩子升学、中考、高考这几道杠照旧轮得到，不因家里缺一口人断线。"
+    ]}
+   ]},
   {v:"0.92.17",date:"2026-12-22",
    lead:"孩子小时候那一栏不再时有时无：满四岁总有头一句，没到记事的岁数也给一句交代。",
    groups:[
@@ -50558,15 +50612,22 @@ function famCardHtml(){
   var h='<div class="dutybox fambox"><div class="dk">家口'+mechChipHtml("family")+'</div>'+mechNoteHtml("family");
   if(f.spouse){
     var w=(typeof spouseWord==="function")?spouseWord():"配偶";
-    h+='<div class="dv fam-p"><b>'+esc(f.spouse.name)+'</b><span class="fam-r">'+esc(w)+'</span>'
-      +' · '+esc(f.spouse.job)+' · '+f.spouse.age+'岁'
-      +(f.spouse.apart?'<span class="fam-ap">两地分居</span>':"")
-      +(f.spouse.sick?'<span class="fam-ap">身体那栏有字</span>':"")+'</div>'
-      +'<div class="dv fam-note">'+esc(f.spouse.meet)+'。</div>';
-    /* 身体那一句单独一行：写「身体那栏有字」是入口，话说全在这一行 */
-    if(f.spouse.sick&&typeof SP_SICK_LINE!=="undefined")
-      h+='<div class="dv fam-note">身子：'+esc(SP_SICK_LINE[f.spouse.sick])
-        +(f.spouse.sickYear?("，"+f.spouse.sickYear+"年查出"):"")+'。</div>';
+    var spGone=f.spouse.alive===false;
+    h+='<div class="dv fam-p'+(spGone?" gone":"")+'"><b>'+esc(f.spouse.name)+'</b><span class="fam-r">'+esc(w)+'</span>'
+      +(spGone
+        ?(' · 已故'+(f.spouse.deadYear?(" · "+f.spouse.deadYear+"年"):""))
+        :(' · '+esc(f.spouse.job)+' · '+f.spouse.age+'岁'
+          +(f.spouse.apart?'<span class="fam-ap">两地分居</span>':"")
+          +(f.spouse.sick?'<span class="fam-ap">身体那栏有字</span>':"")))+'</div>';
+    if(spGone){
+      h+='<div class="dv fam-note">那一位走了以后，家里的事都落在你一个人身上。</div>';
+    }else{
+      h+='<div class="dv fam-note">'+esc(f.spouse.meet)+'。</div>';
+      /* 身体那一句单独一行：写「身体那栏有字」是入口，话说全在这一行 */
+      if(f.spouse.sick&&typeof SP_SICK_LINE!=="undefined")
+        h+='<div class="dv fam-note">身子：'+esc(SP_SICK_LINE[f.spouse.sick])
+          +(f.spouse.sickYear?("，"+f.spouse.sickYear+"年查出"):"")+'。</div>';
+    }
     var ks=f.kids||[];
     if(ks.length)h+=ks.map(function(k){
       return '<div class="dv fam-p"><b>'+esc(k.name)+'</b><span class="fam-r">'
@@ -50594,8 +50655,12 @@ function famCardHtml(){
           +(p.sickmark?("，"+p.sickmark):"")+'。</div>'):"");
   }).join("");
   if(f.spouse){
-    var band=f.bond>=62?"hi":(f.bond>=40?"mid":"lo");
-    h+='<div class="dv fam-bond b-'+band+'">'+esc(famBondLine())+'</div>';
+    if(f.spouse.alive===false){
+      h+='<div class="dv fam-bond b-lo">家里少了一口人，孩子的事还得你拿主意。</div>';
+    }else{
+      var band=f.bond>=62?"hi":(f.bond>=40?"mid":"lo");
+      h+='<div class="dv fam-bond b-'+band+'">'+esc(famBondLine())+'</div>';
+    }
   }
   return h+'</div>';
 }
@@ -102666,7 +102731,7 @@ var HX_GD = (function () {
     var fam = G.fam;
     if (!fam) return '<p class="v9-mem-empty">家事未入档。</p>';
     var out = [];
-    if (fam.spouse) out.push('<p><b>伴侣</b> ' + esc(fam.spouse.name || "") + (fam.spouse.job ? " · " + esc(fam.spouse.job) : "") + (fam.spouse.alive === false ? "（已故）" : (fam.spouse.sick ? "（抱病）" : "")) + '</p>');
+    if (fam.spouse) out.push('<p><b>伴侣</b> ' + esc(fam.spouse.name || "") + (fam.spouse.job ? " · " + esc(fam.spouse.job) : "") + (fam.spouse.alive === false ? "（已故" + (fam.spouse.deadYear ? "·" + esc(fam.spouse.deadYear) + "年" : "") + "）" : (fam.spouse.sick ? "（抱病）" : "")) + '</p>');
     (fam.kids || []).forEach(function (k) { out.push('<p><b>子女</b> ' + esc(k.name || "") + ' · ' + (k.birth ? "生于" + esc((G.startYear || 2000) + (k.birth || 1) - 1) + "年" : "") + '</p>'); });
     (fam.parents || []).forEach(function (p) { out.push('<p><b>' + esc(p.rel || "亲人") + '</b> ' + esc(p.name || "") + (p.alive === false ? ' <span class="v9-tag">已故' + (p.deadYear ? "·" + esc(p.deadYear) : "") + '</span>' : '') + '</p>'); });
     out.push('<p class="v9-local-snap">家庭牵挂 ' + esc(fmt(G.stats && G.stats.family)) + (fam.bond != null ? '，夫妻感情 ' + esc(Math.round(fam.bond)) : '') + '</p>');
@@ -104749,7 +104814,7 @@ var HX_GD = (function () {
       v: 2, res: 0.6, y: f.marry || 0,
       spouse: {
         name: f.spouse.name || "", age: f.spouse.age,
-        status: f.spouse.sick ? "身子不大好" : "在职", health: "尚可", sid: sid
+        status: f.spouse.alive === false ? "已故" : (f.spouse.sick ? "身子不大好" : "在职"), health: "尚可", sid: sid
       },
       children: (f.kids || []).map(function (k, i) {
         return { name: k.name, gender: k.gender, age: Math.max(0, now - k.birth), bornY: k.birth, nid: pcId() + "|k" + i, life: "" };
@@ -106176,7 +106241,8 @@ var HX_GD = (function () {
       L.push("你与" + sp.name + "在 " + (f.marry || nowY()) + " 年成了家，这一路是" + (sp.meet || "经人介绍") + "。");
       if (ks.length) L.push("膝下 " + ks.length + " 个孩子：" + ks.map(function (k) { return k.name + "（" + k.birth + " 年生）"; }).join("、") + "。");
       else L.push("眼下还没有孩子。");
-      L.push(sp.name + "在" + (sp.job || "原单位") + "上班，" + (sp.sick ? ((typeof root.SP_SICK_LINE !== "undefined" ? root.SP_SICK_LINE[sp.sick] : "身子不大好")) : "身子还算硬朗") + "。");
+      if (sp.alive === false) L.push(sp.name + "已于 " + (sp.deadYear || "前些年") + " 年过世，家里的事往后由你带着孩子过。");
+      else L.push(sp.name + "在" + (sp.job || "原单位") + "上班，" + (sp.sick ? ((typeof root.SP_SICK_LINE !== "undefined" ? root.SP_SICK_LINE[sp.sick] : "身子不大好")) : "身子还算硬朗") + "。");
       var deadP = (f.parents || []).filter(function (p) { return p.alive === false; });
       var liveP = (f.parents || []).filter(function (p) { return p.alive !== false; });
       if (deadP.length) L.push(deadP.map(function (p) { return p.rel + " " + p.name + "已于 " + (p.deadYear || "早些年") + " 年过世"; }).join("；") + "。");
@@ -106248,16 +106314,19 @@ var HX_GD = (function () {
       body = treeTabHtml(g, f);
     } else if (f.spouse) {
       var card = (typeof root.famCardHtml === "function") ? root.famCardHtml() : "";
-      body = '<div class="rom-status"><span>家里那一栏：<b>已成了家</b></span><span>' + esc(f.spouse.name) + ' · ' + esc(f.spouse.job) + '</span>'
+      var spGone = f.spouse.alive === false;
+      body = '<div class="rom-status"><span>家里那一栏：<b>' + (spGone ? "成过家" : "已成了家") + '</b></span><span>' + esc(f.spouse.name) + (spGone ? '（已故）' : ' · ' + esc(f.spouse.job)) + '</span>'
         + '<span>' + esc(f.spouse.meet) + '</span></div>' + card
-        + '<div class="stat-help" style="margin-top:10px">成了家，家口那几栏就跟着档案走：配偶有她（他）自己的单位与日子，不归你调遣，也不在你手下当差。</div>';
+        + '<div class="stat-help" style="margin-top:10px">' + (spGone
+          ? "那一位走了，档案与族谱上都留着这一页；家里的事往后由你带着孩子过。"
+          : "成了家，家口那几栏就跟着档案走：配偶有她（他）自己的单位与日子，不归你调遣，也不在你手下当差。") + '</div>';
     } else if (f.rom) {
       body = pursuitHtml(g, f);
     } else {
       body = screenSingleHtml(g, f);
     }
     var sub;
-    if (f.spouse) sub = "已成了家";
+    if (f.spouse) sub = f.spouse.alive === false ? "成过家，那一位已故" : "已成了家";
     else if (f.rom) { var rn = personOf(g, f.rom.id); sub = "和" + (rn ? rn.name : "人家") + " · " + (LABEL[f.stage] || "相处中"); }
     else sub = "家里那栏还空着";
     var top = (typeof root.screenTop === "function")
