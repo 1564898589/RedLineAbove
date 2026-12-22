@@ -146,6 +146,7 @@
         return '<div class="itl-leadbox"><img class="itl-leadimg" src="' + esc(leadPic) + '" alt="' + esc(co.name) + ' 领导人肖像" loading="lazy" onerror="this.remove()"><div style="flex:1;min-width:0">' + grid + '</div></div>';
       })()
       + '<div class="itl-stats">' + stats.map(function (x) { return '<div title="' + esc(x[2] ? String(x[2]).replace(/^(pos|neg)$/, "") : "") + '"><span>' + esc(x[0]) + '</span><b class="' + (x[2] === "pos" ? "itl-pos" : (x[2] === "neg" ? "itl-neg" : "")) + '">' + esc(x[1]) + '</b>' + (x[2] && x[2] !== "pos" && x[2] !== "neg" ? '<span style="margin-top:1px">' + esc(x[2]) + '</span>' : "") + '</div>'; }).join("") + '</div>'
+      + (root.HX && root.HX.intlModel ? root.HX.intlModel.panelHtml(G, I, id) : "")
       + (warOn || (c.war && c.war.status === "ceasefire") ? '<div class="itl-sub" style="margin-top:6px;color:#B03A2E"><b>' + (warOn ? "与本国交战中" : "与本国停火中") + '</b>：' + S.absY(c.war.startYear) + ' 年爆发，战果指数 ' + Math.round(fin(c.war.score, 0)) + '（≥20 可提和平条约，≤-60 将被迫停火）</div>' : "")
       + '<div class="itl-2col"><div class="itl-box"><h4>对东澜关系走势 <em class="stat-help">近 ' + rh.length + ' 年</em></h4>' + U.spark(rh, 240, 46, relColor(c.rel), 0, 100) + '<div class="stat-help">绿色 ≥60 友好 · 琥珀 35–59 一般 · 红色 &lt;35 冷淡。关系受对方立场、领导人倾向、协定、制裁与盟友牵连影响。</div></div>'
       + '<div class="itl-box"><h4>与各国关系 <em class="stat-help">按关系绝对值前 6</em></h4>' + pairs + '<div class="stat-help">数值为两国关系（−100 至 +100）。点国名切换详情。</div></div></div>'

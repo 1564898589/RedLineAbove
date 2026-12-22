@@ -81,9 +81,19 @@
       });
     });
   }
-  /* 探到后在指定屏幕上重画一次（避免首次渲染先出矢量、之后不刷新） */
+  /* 探到后在指定屏幕上重画一次（避免首次渲染先出矢量、之后不刷新）。
+     同帧多张图先后探到（一次列国三十三张首都图）合并成一帧一次：
+     每张图探到都同步重画时，重画又会给其余未完成的图再登记回调，回调成倍膨胀直至卡死。 */
+  var rafId = 0;
   function rerenderIf(cond) {
-    try { if (cond && cond() && typeof root.render === "function") root.render(); } catch (e) { }
+    try {
+      if (!cond || !cond() || rafId) return;
+      var go = function () {
+        rafId = 0;
+        try { if (typeof root.render === "function") root.render(); } catch (e2) { }
+      };
+      rafId = root.setTimeout(go, 0);
+    } catch (e) { }
   }
 
   HX.extArt = {
