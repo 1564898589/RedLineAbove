@@ -18,19 +18,24 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.32。可运行产物 `index.html`（76 个内联 script 标签，其中 71 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.92.33。可运行产物 `index.html`（76 个内联 script 标签，其中 71 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。`G.stock` 为东澜证券交易所（`HX.stock`，旧档缺账时当场开市），持仓市值并进 `HX.wealth.netWorth` 与月结快照；`G.estate` 为房与车（`HX.estate`，旧档缺账当场立账），房产车辆押金欠费并进 `netWorth` 并接月结。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`；`G.warHome` 持战火家户账本（`HX.warHome`，旧档缺账当场立账）。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）、谈话系统 v2（闲话/交涉/摊牌三档，`HX.talk`）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.32「看盘」（证券行情图表化 + 返回入口）
+## 当前批次：0.92.33「账本走势」（经济企业页图表化 + 选举返回确认）
 
+- 图表：`HX.macro.yearTick` 在 `M.prov[省].hist` 每年落一条（CPI/通胀/失业/出口/进口/投资率/消费率/实际收入，留 20 年）；`economyYearTick` 给每个省账本 row 落 `yHist`（GDP/人口/财政收入/债务/债务率/七维，留 24 年）；旧档缺省即建。
+- 经济企业页：新增「本省走势」四张图（地区生产总值/财政收入/债务率/常住人口，标同比）、「宏观账本」七张图、「七维态势雷达」（复用 `HX.viz.radar`）；全局 `ecoEnsureCss`/`ecoLineSvg` 内嵌 SVG，390 窄屏单列。
+- 选举：`electionHtml` 右上角加「返回」，`electBackAsk/electBackCancel` 先出确认条（放弃本次提名，回去 / 不退了，把会开完），`electWithdraw` 才清状态并记一笔识大体；`electFinish`/`electWithdraw` 清 `G.electBack`。
+- 探针：`probe-eco-charts` 7/7（账本逐年落账、11 张走势卡 + 雷达上屏且同口径、390 单列不溢出、存读档往返、选举返回确认/取消/放弃）；回归 `probe-uichain` 5/5；截图 `_dev/shots/eco-charts.png`、`eco-charts-mobile.png`、`election-back.png` 目检；语法 76 块 0 错；PATCHNOTES 追加 0.92.33 公告体。
+
+## 前几批
+
+- 0.92.32「看盘」证券行情图表化 + 返回入口（综指月线/涨跌柱、个股月 K、看盘页、`probe-stock` 15/15、`probe-uichain` 5/5）。
 - 行情图：`HX.stock` 每月补存开高低收与成交量（`S.ohlc`，72 月，旧档由 `S.hist` 定种回填）；界面内嵌 SVG——综指月线（刻度/十二月均线/最新点位）、综指月度涨跌柱（红涨绿跌，悬停看月份与幅度）、每只股票列表月 K 线小图（36 月）、个股看盘页大 K 线 + 成交量（可悬停看开高低收）。
 - 看盘页：`HX.stock.openDetail/closeDetail/setRange`，`G.stock.focus/range`；十项数据卡（近一月/三月/一年/上市以来涨跌、一年高低、市盈、股息率、每股收益、持仓）、四档区间（半年/一年/两年/全部）、公司公告与这一只的成交记录、页内直接买卖。
 - 返回：证券列表左上「返回」走 `closeScreen()`，看盘页「返回」回列表；另修 `.stk-wrap` 在窄容器里的宽度、窄屏下单框宽度与坐标轴年份去重。
 - 探针：`probe-stock` 15/15（新增 K 线/成交量/看盘页/区间切换/返回/390 窄屏 5 项）；截图 `_dev/shots/stock-list.png`、`stock-detail.png`、`stock-detail-mobile.png` 复核；语法 76 块 0 错。
-
-## 前几批
-
 - 0.92.31「坐下谈一谈」谈话系统 v2 三档重构（`HX.talk` 闲话/交涉/摊牌；`INTERACT_DICE` 收窄五件；登门静算；`probe-talk` 11/11、`probe-dialog` 13/13、`probe-d20` 10/10、`probe-dice` 13/13）。
 - 0.92.30「捎句话」合入 feat/life2 `d0f7347`（出门在外后托一句话给别省熟人、到达自动带到；PATCHNOTES 重写为 25 条公告体时间线；合后 errand/visit/onroad/travel/integration/items/uichain/warhome/bondmask 全绿）。
 - 0.92.29「出门在外」合入 feat/life2 `d1b2e5b`（绕途一件件事与到站歇脚，0 冲突，合后 onroad/travel/integration/visit/uichain 全绿）。

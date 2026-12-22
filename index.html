@@ -38276,6 +38276,23 @@ function economyYearTick(){
   try{if(window.HX&&HX.transport)HX.transport.yearTick(G);}catch(e6){}
   /* 宏观经济（V8-5）：CPI/失业/进出口/投资消费独立建模，供应链断供、涉外行为与招商线索 */
   try{if(window.HX&&HX.macro)HX.macro.yearTick(G);}catch(e7){}
+  /* 省账年度快照（0.92.33）：每省一年一页，经济屏的 GDP/财政/债务率/人口走势只读这份，最多留 24 年 */
+  try{
+    G.juris.prov.list.forEach(function(e){
+      if(!e||e.isNation||!e.name)return;
+      var h=e.yHist||(e.yHist=[]);
+      var ly=h[h.length-1];
+      if(ly&&ly.y===G.year)return;
+      var led=e.ledger||{};
+      var g=Math.max(1,fin(e.gdp,1)), debt=fin(led.debt,0), dm=e.dims||{};
+      h.push({y:G.year,absY:(typeof absYearOf==="function")?absYearOf(G.year):G.year,
+        gdp:g,pop:fin(e.pop,0),rev:fin(led.revenue,0),debt:debt,
+        debtRatio:debt/Math.max(1,g*10000),
+        dims:{economy:fin(dm.economy,50),finance:fin(dm.finance,50),livelihood:fin(dm.livelihood,50),
+          environment:fin(dm.environment,50),safety:fin(dm.safety,50),petition:fin(dm.petition,50),sentiment:fin(dm.sentiment,50)}});
+      if(h.length>24)h.splice(0,h.length-24);
+    });
+  }catch(eH){}
   /* 企业推动的 dims 已经写进各省行；这里让榜首等地重新排一次，名次才跟着变 */
   try{sortBoard(G.juris.prov);syncNationalTotals();}catch(e){}
 }
@@ -38404,6 +38421,57 @@ function macroUiNego(id){
   else{try{save();render();}catch(e){}}
 }
 var ECO_STAGE_N={new:"筹建",growing:"成长",mature:"成熟",declining:"困难",bankrupt:"破产"};
+/* ---------- 经济屏图表（0.92.33）----------
+   只读现成账本：省市历史快照 prow.history 与 HX.macro 落下的 M.prov[].hist，不另行造数。 */
+var _ecoGid=0;
+function ecoEnsureCss(){
+  if(typeof document==="undefined"||document.getElementById("hx-eco-css"))return;
+  var st=document.createElement("style");
+  st.id="hx-eco-css";
+  st.textContent=[
+    ".eco-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}",
+    ".eco-card{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:10px;padding:10px 12px;min-width:0}",
+    ".eco-card h4{margin:0;font-size:12px;color:var(--ink-3,#7A7466);font-weight:500;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".eco-card h4 b{font-size:15px;color:var(--ink,#27384B);font-weight:600;font-variant-numeric:tabular-nums;margin-left:4px}",
+    ".eco-card h4 em{font-style:normal;font-size:11px;color:var(--ink-3,#7A7466);margin-left:6px}",
+    ".eco-svg{width:100%;height:72px;display:block;margin-top:4px}",
+    ".eco-axis{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--ink-3,#7A7466);margin-top:2px}",
+    ".eco-radar{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:12px;align-items:center;margin-top:10px}",
+    ".eco-radar .viz-radar{width:100%;max-width:260px;height:auto;display:block;margin:0 auto}",
+    "@media(max-width:640px){.eco-grid{grid-template-columns:1fr}.eco-radar{grid-template-columns:1fr}}"
+  ].join("\n");
+  (document.head||document.documentElement).appendChild(st);
+}
+function ecoLineSvg(points,opt){
+  opt=opt||{};
+  points=(points||[]).filter(function(p){return p&&isFinite(+p.v);});
+  if(points.length<2)return '<div class="stat-help" style="font-size:11.5px;padding:20px 0 16px;text-align:center">'+esc(opt.empty||"推进一年后生成走势")+'</div>';
+  var W=260,H=72,padL=4,padR=4,padT=8,padB=8;
+  var vals=points.map(function(p){return +p.v;});
+  var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);
+  if(mx===mn){mx=mn+1;mn=(mn>0?mn-1:mn);}
+  var col=opt.color||"#8C3A2B";
+  var gid="ecog"+(++_ecoGid);
+  var rd=function(v){return Math.round(v*10)/10;};
+  var xy=function(i,v){return [padL+i*(W-padL-padR)/(points.length-1),H-padB-(v-mn)/(mx-mn)*(H-padT-padB)];};
+  var dLine="",dArea="",lastQ=null,firstQ=null;
+  points.forEach(function(p,i){
+    var q=xy(i,p.v);if(!i)firstQ=q;lastQ=q;
+    dLine+=(i?"L":"M")+rd(q[0])+","+rd(q[1]);
+    dArea+=(i?"L":"M")+rd(q[0])+","+rd(q[1]);
+  });
+  dArea+="L"+rd(lastQ[0])+","+(H-padB)+"L"+rd(firstQ[0])+","+(H-padB)+"Z";
+  var fmt=opt.fmt||function(v){return String(Math.round(v*10)/10);};
+  var lp=points[points.length-1];
+  return '<svg class="eco-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="'+esc(opt.aria||"走势")+'">'
+    +'<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+col+'" stop-opacity=".24"/><stop offset="100%" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs>'
+    +'<line x1="'+padL+'" y1="'+(H-padB)+'" x2="'+(W-padR)+'" y2="'+(H-padB)+'" stroke="#E4DACA" stroke-width="1"/>'
+    +'<path d="'+dArea+'" fill="url(#'+gid+')"/>'
+    +'<path d="'+dLine+'" fill="none" stroke="'+col+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
+    +'<circle cx="'+rd(lastQ[0])+'" cy="'+rd(lastQ[1])+'" r="2.2" fill="'+col+'"><title>'+esc((lp.t||"")+" "+fmt(lp.v))+'</title></circle>'
+    +'</svg>'
+    +'<div class="eco-axis"><span>'+esc(points[0].t||"")+'</span><span>低 '+esc(fmt(mn))+' · 高 '+esc(fmt(mx))+'</span><span>'+esc(lp.t||"")+" "+esc(fmt(lp.v))+'</span></div>';
+}
 function economyHtml(){
   if(!G||!G.juris||!G.juris.prov)return gameHtml();
   /* 名录上每家企业都要有人名：新设、招商落地的那些在这里补老板 */
@@ -38413,6 +38481,7 @@ function economyHtml(){
   var mMV=null,mNV=null,mObj=null;
   try{if(window.HX&&HX.macro&&HX.macro.ensure){mObj=HX.macro.ensure(G);mNV=HX.macro.nationView(G);mMV=prow?HX.macro.provView(G,meProv):null;}}catch(eMV){}
   var body="";
+  ecoEnsureCss();
   if(window.HX&&HX.assets)body+=HX.assets.economyBanner();
   /* 本省概览 */
   if(prow){
@@ -38444,6 +38513,41 @@ function economyHtml(){
     var rk=regionKeyByName(meProv),rg=resGrowthOf(rk);
     body+='<div class="scene-text" style="font-size:12.5px;margin-top:6px">资源禀赋：<b>'+esc(resTextOf(rk))+'</b>'
       +(rg>0?'（每年给全省 GDP 添 <b>'+resGrowthPct(rk)+'</b> 自然增速）':'')+'。</div>';
+    /* 本省走势：GDP、财政收入、债务率、常住人口 —— 取自 P.history 每年快照 */
+    var eHist=(prow.yHist||[]).slice(-12);
+    var ePts=function(k){return eHist.map(function(x){return {t:(x.absY||absYearOf(x.y))+"年",v:fin(x[k],0)};});};
+    var eLast=eHist.length?eHist[eHist.length-1]:null;
+    var ePrev=eHist.length>1?eHist[eHist.length-2]:null;
+    var eYoy=function(k){
+      if(!eLast||!ePrev||!ePrev[k])return "";
+      var pc=(eLast[k]/ePrev[k]-1)*100;
+      return (pc>=0?"同比 +":"同比 ")+(Math.round(pc*10)/10)+"%";
+    };
+    body+='<div class="sec-t" style="margin-top:14px">本省走势 <span class="pill">近 '+Math.max(eHist.length,0)+' 年 · 取自每年账本快照</span></div>';
+    if(eHist.length>=2){
+      body+='<div class="eco-grid">'
+        +'<div class="eco-card"><h4><span>地区生产总值</span><b>'+fmtGdp(prow.gdp)+'</b><em>'+eYoy("gdp")+'</em></h4>'
+        +ecoLineSvg(ePts("gdp"),{color:"#8C3A2B",fmt:fmtGdp,aria:"全省 GDP 走势"})+'</div>'
+        +'<div class="eco-card"><h4><span>财政收入</span><b>'+fmtWan((prow.ledger||{}).revenue||0)+'</b><em>'+eYoy("rev")+'</em></h4>'
+        +ecoLineSvg(ePts("rev"),{color:"#2E4A6B",fmt:fmtWan,aria:"全省财政收入走势"})+'</div>'
+        +'<div class="eco-card"><h4><span>债务率</span><b>'+Math.round(fin(eLast&&eLast.debtRatio,0)*100)+'%</b><em>债务 '+fmtWan(eLast?eLast.debt:0)+'</em></h4>'
+        +ecoLineSvg(eHist.map(function(x){return {t:(x.absY||absYearOf(x.y))+"年",v:fin(x.debtRatio,0)*100};}),{color:"#B07A2E",fmt:function(v){return Math.round(v)+"%";},aria:"全省债务率走势"})+'</div>'
+        +'<div class="eco-card"><h4><span>常住人口</span><b>'+Math.round(fin(eLast&&eLast.pop,0))+' 万人</b><em>'+eYoy("pop")+'</em></h4>'
+        +ecoLineSvg(ePts("pop"),{color:"#2F6B52",fmt:function(v){return Math.round(v)+"万";},aria:"全省常住人口走势"})+'</div>'
+        +'</div>';
+    }else{
+      body+='<div class="stat-help" style="margin-top:6px">这项数据按年记账，推进一年后这里会出现 GDP、财政收入、债务率与常住人口的走势图。</div>';
+    }
+    /* 七维态势雷达：与政务运行总览同一份 prow.dims */
+    try{
+      if(window.HX&&HX.viz&&HX.viz.radar&&prow.dims){
+        var eDims=["economy","finance","livelihood","environment","safety","petition","sentiment"];
+        var eItems=eDims.map(function(k){return {l:(typeof DIM_SEE!=="undefined"&&DIM_SEE[k])||k,v:Math.round(fin(prow.dims[k],0))};});
+        body+='<div class="eco-radar"><div>'+HX.viz.radar(eItems,{max:100,aria:"本省七维态势雷达图"})+'</div>'
+          +'<div class="stat-help">本省七维态势按现行年度快照画在同一张图上：<b>经济、钱粮、民生、环境、治安</b>越高越好，'
+          +'<b>信访、人心</b>两类压力越高越吃紧。各项由政策、项目、企业与民生账本共同推出来，可与「运行总览」逐项对照。</div></div>';
+      }
+    }catch(eRd){}
     if(mMV){
       body+='<div class="sec-t" style="margin-top:14px">宏观账本 <span class="pill">CPI · 就业 · 进出口 · 投资消费</span></div>'
         +'<div class="result"><div class="scene-text" style="font-size:12.5px">'
@@ -38461,6 +38565,29 @@ function economyHtml(){
         +'投资与消费分别从企业存量＋政府投资、居民收入×边际消费倾向独立入账，并计入 GDP 增速。'
         +(mNV?('全国：CPI <b>'+mNV.cpi.toFixed(1)+'</b>、失业率 <b>'+mNV.unemployment.toFixed(2)+'%</b>、出口 <b>'+fmtWan(mNV.exports)+'</b>、进口 <b>'+fmtWan(mNV.imports)+'</b>、投资率 <b>'+macroPct(mNV.investmentRate)+'</b>、消费率 <b>'+macroPct(mNV.consumptionRate)+'</b>。'):'')
         +'</div></div>';
+      /* 宏观账本走势：CPI、通胀、失业率、进出口、投资率、消费率 —— 取自 HX.macro 每年落账 */
+      var mH=(mMV&&Array.isArray(mMV.hist))?mMV.hist.slice(-12):[];
+      var mDefs=[
+        {k:"cpi",n:"CPI（定基）",c:"#8C3A2B",tip:"居民消费价格指数，基年=100",fmt:function(v){return (+v).toFixed(1);}},
+        {k:"inf",n:"通胀率",c:"#B03A2E",tip:"CPI 同比涨幅",fmt:function(v){return (+v).toFixed(2)+"%";}},
+        {k:"u",n:"失业率",c:"#2E4A6B",tip:"城镇调查失业率（测算）",fmt:function(v){return (+v).toFixed(2)+"%";}},
+        {k:"exp",n:"出口",c:"#2F6B52",tip:"本省年度出口额",fmt:fmtWan},
+        {k:"imp",n:"进口",c:"#6B5B8C",tip:"本省年度进口额",fmt:fmtWan},
+        {k:"invR",n:"投资率",c:"#B07A2E",tip:"全社会投资占 GDP 比重",fmt:function(v){return (Math.round(+v*1000)/10)+"%";}},
+        {k:"consR",n:"消费率",c:"#3F6A6C",tip:"居民消费占 GDP 比重",fmt:function(v){return (Math.round(+v*1000)/10)+"%";}}
+      ];
+      body+='<div class="eco-grid" style="margin-top:10px">';
+      mDefs.forEach(function(d){
+        var pts=mH.map(function(x){return {t:(x.absY||x.y)+"年",v:fin(x[d.k],0)};});
+        var cur=mMV[d.k];
+        var shown=(cur===undefined||cur===null)?"—":(d.k==="exp"||d.k==="imp")?fmtWan(cur):
+          (d.k==="invR"||d.k==="consR")?((Math.round(fin(cur,0)*1000)/10)+"%"):
+          (d.k==="u"||d.k==="inf")?((Math.round(fin(cur,0)*100)/100)+"%"):
+          (Math.round(fin(cur,0)*10)/10);
+        body+='<div class="eco-card"><h4><span title="'+esc(d.tip)+'">'+esc(d.n)+'</span><b>'+esc(String(shown))+'</b><em>'+(mH.length?mH.length+' 年':'')+'</em></h4>'
+          +ecoLineSvg(pts,{color:d.c,fmt:d.fmt,empty:"推进一年后生成走势",aria:d.n+" 走势"})+'</div>';
+      });
+      body+='</div>';
     }
     body+='</div>';
     /* 企业明细表 */
@@ -47369,11 +47496,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.32";
-var GAME_BUILD="2026-12-22.36";
+var GAME_VERSION="0.92.33";
+var GAME_BUILD="2026-12-22.37";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.33",name:"账本走势",date:"2026-12-22",
+   lead:"本次更新给经济企业页补上年度账本走势图和七维态势雷达，并给换届选举补上返回确认。",
+   groups:[
+    {kind:"new",items:[
+      "经济企业页新增「本省走势」四张图：地区生产总值、财政收入、债务率、常住人口，按每年省账本快照逐年落线，点线上最后一点可看当年数值，旁边标同比。",
+      "新增「宏观账本」七张图：CPI、通胀率、失业率、出口、进口、投资率、消费率，数据来自宏观模型逐年快照。",
+      "新增七维态势雷达图（经济、钱粮、民生、治安、环境、信访、人心），与本省当前维度同源。",
+      "省账本与宏观模型每年自动留存最多 20–24 年快照，随存档保存。"
+    ]},
+    {kind:"fix",items:[
+      "修复换届选举页没有返回入口的问题：右上角新增「返回」，点击先出确认条，可选放弃本次提名或继续开会。"
+    ]}
+   ]},
   {v:"0.92.32",name:"看盘",date:"2026-12-22",
    lead:"本次更新重做了证券行情界面：补上综指走势、月度涨跌幅和个股 K 线，列表与看盘页都有返回。",
    groups:[
@@ -52731,7 +52871,7 @@ function electVote(){
 function electFinish(){
   var st=G.elect.st;if(!st)return;
   var res=st.result;
-  G.screen=null;
+  G.screen=null;G.electBack=0;
   if(res&&res.pass){
     var target=st.target;
     G.elect.st=null;
@@ -53079,15 +53219,26 @@ function electionHtml(){
       +(r.pass?"走上新的岗位":"继续留在原职")+'</button></div>'
       +'</div>';
   }
-  var right='<span class="tagline">'+absYear()+'年 · 精力 '+Math.round(G.energy)+'</span>';
+  if(G.electBack){
+    body='<div class="result"><div class="rt no">要退出这场选举？</div>'
+      +'<div class="scene-text" style="font-size:13px">退出等于放弃本次提名：位置还留着，组织那边只记你一句“识大体”。</div>'
+      +'<div class="btn-row" style="margin-top:12px">'
+      +'<button class="btn block seal" onclick="electWithdraw()">放弃本次提名，回去</button>'
+      +'<button class="btn block" onclick="electBackCancel()">不退了，把会开完</button>'
+      +'</div></div>'+body;
+  }
+  var right='<span class="tagline">'+absYear()+'年 · 精力 '+Math.round(G.energy)+'</span>'
+    +'<button class="icon-btn" onclick="electBackAsk()">返回</button>';
   return '<div class="screen"><div class="screen-in">'
     +screenTop(cfg.name,absYear()+'年 · 拟任'+cfg.title,right)
     +'<div class="screen-body">'+body+'</div></div></div>';
 }
+function electBackAsk(){ if(!G||!G.elect||!G.elect.st)return; G.electBack=1; save(); render(); }
+function electBackCancel(){ if(!G)return; G.electBack=0; save(); render(); }
 /* 主动放弃：保住现有位置，也会被记一笔"识大体" */
 function electWithdraw(){
   var st=G.elect&&G.elect.st;if(!st)return;
-  G.screen=null;G.elect.st=null;
+  G.screen=null;G.elect.st=null;G.electBack=0;
   G.stats.trust=clamp(G.stats.trust+3,0,100);
   enqueueTip("主动让贤",
     "你在会上表示自己还需要多锻炼，把机会留给更合适的同志。\n"
@@ -95391,13 +95542,23 @@ var HX_GD = (function () {
       led.supplyLinks = ss.links; led.supplyDisrupted = ss.disrupted;
       led.extDemand = ext ? r2(ext.demand) : 0; led.extEnergy = ext ? Math.round(ext.energy) : 100; led.extNet = r2(extG * 100);
 
+      var mHist = (prev && Array.isArray(prev.hist)) ? prev.hist.slice() : [];
+      var mLastH = mHist[mHist.length - 1];
+      if (!mLastH || mLastH.y !== year) {
+        mHist.push({ y: year, absY: (typeof absYearOf === "function" ? absYearOf(year) : year),
+          cpi: r2(cpi), inf: r2(inflation), u: r2(u),
+          exp: Math.round(exports), imp: Math.round(imports),
+          invR: r3(invRate), consR: r3(consRate), inc: Math.round(realIncome) });
+        if (mHist.length > 20) mHist.splice(0, mHist.length - 20);
+      }
       M.prov[e.name] = {
         name: e.name, year: year, cpi: cpi, inflation: inflation,
         realIncome: realIncome, realIncomeYoY: realIncomeYoY, nominalResident: Math.round(payroll),
         unemployment: u, laborForceRate: lfr, employed: employed, unemployed: unemployed,
         exports: exports, imports: imports, tradeBalance: tradeBalance, tradeOpen: r3(tradeOpen),
         investmentRate: invRate, consumptionRate: consRate, inv: inv, cons: cons,
-        port: port, logiCost: logiCost, supplyLinks: ss.links, supplyDisrupted: ss.disrupted
+        port: port, logiCost: logiCost, supplyLinks: ss.links, supplyDisrupted: ss.disrupted,
+        hist: mHist
       };
 
       /* 7) 企业涉外行为年度事件（外资/合资/并购/撤资） */
