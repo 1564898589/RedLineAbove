@@ -47286,7 +47286,7 @@ function topPowerScreenHtml(){
    ============================================================ */
 
 var GAME_VERSION="0.92.18";
-var GAME_BUILD="2026-12-22.21";
+var GAME_BUILD="2026-12-22.22";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
@@ -47299,6 +47299,7 @@ var PATCHNOTES=[
     ]},
     {kind:"fix",items:[
       "年报与近况：走的那一年点名写走了，往后只说家里还剩谁，孩子那一栏照报。",
+      "退下来那一屏不再把故去的那一位算作身边人，「把时间还给家里」这一格如实关掉。",
       "两口子之间的事不再找上门；孩子升学、中考、高考这几道杠照旧轮得到，不因家里缺一口人断线。"
     ]}
    ]},
@@ -64042,7 +64043,8 @@ function retireApplies(){
 function retireCtx(){
   var f=null;try{f=(typeof fam==="function")?fam():null;}catch(e){f=null;}
   f=f||{};
-  var sp=f.spouse||null;
+  /* 退了休头一件是身边还有谁：故去的那一位不能再算进「把时间还给家里」 */
+  var sp=(f.spouse&&f.spouse.alive!==false)?f.spouse:null;
   var kids=(f.kids||[]).filter(function(k){return k&&k.birth;});
   var grown=kids.filter(function(k){return absYear()-k.birth>=22;});
   var stu=[],pat=null;
@@ -64130,7 +64132,7 @@ var RETIRE_AXES=[
   opts:[
    {t:"把时间还给家里",v:"把时间还给家里",
     need:function(c){return !!c.sp;},
-    why:"家里那一位不在档上，这一句落不下去。",
+    why:"家里没有那一位，这一句落不下去。",
     line:function(c){ if(!c.sp)return "家里那一栏没人可还，你还是把日程空了出来。";
       if(c.spSick>=1)return "补是从挂号单上开始的：一年"+(c.spSick>=2?"四回":"两三回")+"复查，你在走廊里坐着。"+c.sp.name+"说过一次别去了，第二回你还是跟着去了。";
       return "你在家的年头从"+(c.bond>=60?"两个人都习惯了":"那一晚的客气话")+"起就不够了。头两年你在补，补得上补不上，"+c.sp.name+"没说。";}},

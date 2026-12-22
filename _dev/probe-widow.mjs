@@ -137,6 +137,19 @@ export default async function (page) {
   })()`);
   ok("SELFTEST 家口自检全绿（四十六年推演里配偶过世不报红）", h.ok === true, h);
 
+  /* I. 退下来那一屏：故人不再算身边人，「把时间还给家里」这一格如实关掉 */
+  const i = await page.eval(`(function(){
+    var keepF=G.fam, ay=absYear();
+    G.fam={marry:ay-20,bond:62,spouse:{name:"周静",age:66,sick:2,job:"乡中心小学教书",meet:"经人介绍",alive:false,deadYear:ay-1},
+      kids:[{name:"周小满",gender:"男",birth:ay-8}],parents:[]};
+    var c=retireCtx(), opt=null;
+    RETIRE_AXES.forEach(function(a){if(a.k==="hearth")opt=(a.opts||[])[0];});
+    var need=!!(opt&&opt.need&&opt.need(c)), line=(opt&&opt.line)?String(opt.line(c)):"";
+    G.fam=keepF;
+    return {sp:!!c.sp,need:need,sv:c.spSick,line:line};
+  })()`);
+  ok("RET 退下来那一屏不把故人算作身边人，那一格如实关掉", i.sp === false && i.need === false && i.sv === 0, i);
+
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   ok("no console/runtime errors", errs.length === 0, errs.slice(0, 3));
   const bad = out.filter((x) => x.startsWith("FAIL"));
