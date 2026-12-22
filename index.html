@@ -122685,6 +122685,10 @@ function meetOrdersCardHtml(){
       } catch (e) { }
     }
     try {
+      var erN = (HX.visit && HX.visit.deliverHere) ? HX.visit.deliverHere(G, to) : 0;
+      if (erN > 0) T.trips[0].errand = erN;
+    } catch (eERD) { }
+    try {
       if (G.sched && G.sched.cells) G.sched.cells[G.sched.cur] = { key: "travel", name: m.n + "赴" + city };
       if (typeof root.pushLog === "function") root.pushLog(labelOf(from) + "动身，" + m.n + "走了 " + fmtH(m.hours) + "（" + km + " 公里，" + yuan(m.cost) + "），到了" + labelOf(to) + "。", "up");
     } catch (e) { }
@@ -123119,6 +123123,9 @@ function meetOrdersCardHtml(){
     /* 跨月作废：上月约的，这月不算数 */
     var ym = fin(G.year, 1) * 12 + fin(G.month, 1);
     S.appts = S.appts.filter(function (a) { return fin(a.ym, 0) >= ym; });
+    if (!Array.isArray(S.errands)) S.errands = [];
+    S.errands = S.errands.filter(function (e) { return ym - fin(e.ym, 0) <= 12; });
+    if (S.errands.length > 4) S.errands = S.errands.slice(S.errands.length - 4);
     return S;
   }
 
@@ -123169,6 +123176,66 @@ function meetOrdersCardHtml(){
     } catch (e) { }
     try { root.save(); root.render(); } catch (e) { }
     return { ok: true, appt: S.appts[S.appts.length - 1], warm: d ? d.warm : .5 };
+  }
+
+  /* ---------------- 捎句话 ----------------
+     见成之后偶尔有人托一句：哪天你到了某市，把话带给那边的谁。
+     走到那座城就自动带到，两边都记你的情；压在手上过了一年就作废。 */
+  var ERR_LINES = [
+    "就说老地方那件事，我记着。",
+    "说我这边都还行，让他别惦记。",
+    "说今年怕是见不上了，让他保重身体。",
+    "说那笔旧账我心里有数，时候到了自然有说法。",
+    "说家里那点事莫再提，都过去了。",
+    "说等他下次回来，一起去看老师。"
+  ];
+  function errandsOf(G) { return ensure(G).errands || []; }
+  function maybeErrand(G, n) {
+    var S = ensure(G), here = hereLoc(G);
+    if (!here || !n) return null;
+    if (S.errands.length >= 4) return null;
+    var rel = relOf(n.id);
+    if (fin(rel.known, 0) < 15) return null;
+    var ym = fin(G.year, 1) * 12 + fin(G.month, 1);
+    if (hash32("E|" + n.id + "|" + ym) % 100 >= 38) return null;
+    var pool = [];
+    ((G.world && G.world.npcs) || []).forEach(function (x) {
+      if (!x || x.alive === false || x.id === n.id) return;
+      var w = whereOf(x);
+      if (!w || !w.k || w.k === here.k) return;
+      var r2 = relOf(x.id);
+      if (fin(r2.known, 0) < 15) return;
+      pool.push({ x: x, w: w });
+    });
+    if (!pool.length) return null;
+    var pk = pool[hash32("Ep|" + n.id + "|" + ym) % pool.length];
+    var line = ERR_LINES[hash32("El|" + n.id + "|" + pk.x.id) % ERR_LINES.length];
+    var er = { id: "E" + (fin(S.errandSeq, 0) + 1), from: n.id, to: pk.x.id, k: pk.w.k, city: pk.w.city, ym: ym, text: line, y: fin(G.year, 1), m: fin(G.month, 1) };
+    S.errandSeq = fin(S.errandSeq, 0) + 1;
+    S.errands.push(er);
+    try { if (typeof root.remember === "function") root.remember(n, "托你哪天到了" + pk.w.city + "，捎句话给" + pk.x.name + "。", ""); } catch (e) { }
+    try { if (typeof root.pushLog === "function") root.pushLog(n.name + "托你一句话：哪天到了" + pk.w.city + "，捎给" + pk.x.name + "。", "up"); } catch (e) { }
+    return er;
+  }
+  function deliverHere(G, to) {
+    var S = ensure(G), hit = 0;
+    if (!to || !to.k) return 0;
+    S.errands = S.errands.filter(function (er) {
+      if (er.k !== to.k || er.city !== to.city) return true;
+      hit++;
+      var a = root.findNpc(er.from), b = root.findNpc(er.to);
+      try {
+        var ra = relOf(er.from); ra.like = clamp(fin(ra.like, 0) + 1, -100, 100); ra.favor = fin(ra.favor, 0) + 1;
+        var rb = relOf(er.to); rb.like = clamp(fin(rb.like, 0) + 1, -100, 100); rb.known = clamp(fin(rb.known, 0) + 2, 0, 100);
+      } catch (eR) { }
+      try {
+        if (a && typeof root.remember === "function") root.remember(a, "你到了" + to.city + "，把他托的话带给了" + (b ? b.name : "人") + "。", "good");
+        if (b && typeof root.remember === "function") root.remember(b, "你替" + (a ? a.name : "人") + "捎了句话来。", "good");
+        if (typeof root.pushLog === "function") root.pushLog("到了" + to.city + "，把" + (a ? a.name : "人") + "托的话带给了" + (b ? b.name : "人") + "。", "up");
+      } catch (eM) { }
+      return false;
+    });
+    return hit;
   }
 
   /* 登门：门房 → D20 → 进谈话 */
@@ -123231,6 +123298,7 @@ function meetOrdersCardHtml(){
     try { if (typeof root.remember === "function") root.remember(n, "你登门拜访（" + (w.city || "") + "）", "good"); } catch (e) { }
     try { if (typeof root.closeScreen === "function") root.closeScreen(); } catch (e) { }
     try { if (HX.items && HX.items.visApply) HX.items.visApply(G, n); } catch (eVG) { }
+    try { maybeErrand(G, n); } catch (eER) { }
     try { HX.talk.start(G, id, { via: "visit", appt: !!appt }); } catch (e) { }
     try { root.save(); root.render(); } catch (e) { }
     if (chk && root.HX && HX.dice && HX.dice.play) HX.dice.play(chk, { title: "登门拜访", who: n.name, auto: true });
@@ -123289,6 +123357,15 @@ function meetOrdersCardHtml(){
     h += "<div class='vs-top'><span>你人在 <b>" + esc(HX.travel.label(here)) + "</b></span>"
       + "<span>当面见得到的 <b>" + same.length + "</b> 人</span>"
       + "<span>预约在身 " + appts.length + " 件</span></div>";
+    var ers = errandsOf(G);
+    if (ers.length) {
+      h += "<div class='vs-sec'><div class='vs-h'>手上的话</div>"
+        + ers.map(function (er) {
+          var a = root.findNpc(er.from), b = root.findNpc(er.to);
+          return "<div class='vs-row'><span class='vs-nm'><b>" + esc(a ? a.name : "有人") + "</b><span>托给 " + esc(b ? b.name : "人") + "</span><em>" + esc(er.city) + " · 走到那儿就带到</em></span>"
+            + "<span class='vs-st'>" + esc(er.y) + "年" + esc(er.m) + "月托的</span></div>";
+        }).join("") + "</div>";
+    }
     if (appts.length) {
       h += "<div class='vs-sec'><div class='vs-h'>已约的</div>"
         + appts.map(function (a) {
@@ -123346,7 +123423,7 @@ function meetOrdersCardHtml(){
   HX.visit = {
     V: V, ensure: ensure, whereOf: whereOf, sameCity: sameCity, apptOf: apptOf,
     book: book, meet: meet, roster: roster, screenHtml: screenHtml, navHint: navHint,
-    go: go, actBook: actBook, actMeet: actMeet
+    go: go, actBook: actBook, actMeet: actMeet, errands: errandsOf, deliverHere: deliverHere
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 </script>
