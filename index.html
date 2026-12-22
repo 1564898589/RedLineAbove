@@ -121513,6 +121513,7 @@ function meetOrdersCardHtml(){
             + "<span class='vs-btns'><button class='mini-btn' onclick=\"HX.visit.actMeet('" + a.id + "')\">过去</button></span></div>";
         }).join("") + "</div>";
     }
+    try { if (root.HX && HX.reach && HX.reach.board) h += HX.reach.board(G); } catch (eRB) { }
     try { if (root.HX && HX.items && HX.items.visBar) h += HX.items.visBar(G); } catch (eVB) { }
     h += "<div class='vs-sec'><div class='vs-h'>同城 · 抬脚就到</div>"
       + (same.length ? same.slice(0, 20).map(function (x) {
@@ -121614,6 +121615,17 @@ function meetOrdersCardHtml(){
     return S;
   }
 
+  /* 口子到哪年哪月：按批复当时的公历年月加 span 算；旧形状缺 ay/am 才退回月序号硬拆 */
+  function untilYM(p) {
+    var ay = fin(p && p.ay, NaN), am = fin(p && p.am, NaN), sp = fin(p && p.span, 0);
+    if (isFinite(ay) && isFinite(am) && sp > 0) {
+      var t = am + sp;
+      return { y: ay + Math.floor((t - 1) / 12), m: ((t - 1) % 12) + 1 };
+    }
+    var u = fin(p && p.until, 0);
+    return { y: Math.floor((u - 1) / 12), m: ((u - 1) % 12) + 1 };
+  }
+
   /* 口子还开着没有：过了期限就当没有，过期作废不另记一笔 */
   function passOf(G, n) {
     var S = ensure(G);
@@ -121688,7 +121700,7 @@ function meetOrdersCardHtml(){
         d.status = "ok";
         done++;
         var span = d.kind === "meet" ? 2 : 3;
-        S.pass[d.tgt] = { until: ym + span, ym: ym, ay: absY(G), am: fin(G.month, 1), span: span, kind: d.kind };
+        S.pass[d.tgt] = { until: ym + span, ym: ym, ay: absY(G), am: fin(G.month, 1), span: span, kind: d.kind, name: d.name };
         try {
           if (typeof root.pushLog === "function") {
             root.pushLog(d.kind === "meet"
@@ -121715,8 +121727,8 @@ function meetOrdersCardHtml(){
     if (tier < 3) return "";
     var p = passOf(G, n);
     if (p) {
-      var u = fin(p.until, 0), uy = Math.floor((u - 1) / 12), um = ((u - 1) % 12) + 1;
-      return '<div class="stat-help">上面给了个口子：到' + uy + "年" + um
+      var up = untilYM(p);
+      return '<div class="stat-help">上面给了个口子：到' + up.y + "年" + up.m
         + "月前，可以按程序去找他一次 —— 过期作废，别拖。</div>";
     }
     if (tier >= 5) {
@@ -121745,10 +121757,40 @@ function meetOrdersCardHtml(){
   }
   root.fileReach = fileReach;
 
+  /* 递话的账：手上等回话的材料、还开着的口子，摊在拜访页上让人一眼看到，
+     不用一个个点人物卡去翻 */
+  function board(G) {
+    G = G || root.G;
+    if (!G) return "";
+    var S = ensure(G), ym = ymOf(G), rows = [];
+    function nmOf(id, fallback) {
+      var n = root.findNpc ? root.findNpc(id) : null;
+      if (n && n.name) return n.name;
+      return fallback || "某人";
+    }
+    (S.docs || []).forEach(function (d) {
+      if (!d || d.status !== "wait") return;
+      rows.push("<div class='vs-row'><span class='vs-nm'><b>" + esc(nmOf(d.tgt, d.name)) + "</b><span>"
+        + (d.kind === "meet" ? "请上面安排照面" : "按分管这条线逐级递材料")
+        + "</span><em>" + fin(d.y, 0) + "年" + fin(d.m, 1) + "月递上去的 · 两三个月见分晓</em></span>"
+        + "<span class='vs-st'>等上面回话</span></div>");
+    });
+    Object.keys(S.pass || {}).forEach(function (id) {
+      var p = S.pass[id];
+      if (!p || ym > fin(p.until, 0)) return;
+      var up = untilYM(p);
+      rows.push("<div class='vs-row'><span class='vs-nm'><b>" + esc(nmOf(id, p.name)) + "</b><span>口子开着</span><em>"
+        + (p.kind === "meet" ? "按上面安排，找个正式场合照面" : "话转下来了，可按程序去找一次") + "</em></span>"
+        + "<span class='vs-st good'>到" + up.y + "年" + up.m + "月前</span></div>");
+    });
+    if (!rows.length) return "";
+    return "<div class='vs-sec'><div class='vs-h'>递话的账</div>" + rows.join("") + "</div>";
+  }
+
   HX.reach = {
     V: V, ensure: ensure, tierOf: tierOf, passOf: passOf, passOk: passOk,
     canTouch: canTouch, docFor: docFor, file: file, monthTick: monthTick,
-    block: block, fileReach: fileReach
+    block: block, fileReach: fileReach, board: board
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 </script>

@@ -108,13 +108,13 @@ export default async function (page) {
       interact(n.x.id,n.key);
       var blocked=(G.energy===e0&&!G.queue.length&&!G.screen);
       G.queue=[];G.screen=null;G.energy=100;
-      S.pass[n.x.id]={until:ym+2,ym:ym,ay:fin(G.year,1),am:fin(G.month,1),span:2,kind:'line'};
+      S.pass[n.x.id]={until:ym+2,ym:ym,ay:(typeof absYear==='function'?absYear():fin(G.year,1)),am:fin(G.month,1),span:2,kind:'line'};
       var can1=HX.reach.canTouch(n.x);
       var rate1=interactRate(INTERACT.filter(function(a){return a.key===n.key;})[0],n.x,getRel(n.x.id));
       interact(n.x.id,n.key);
       var passed=(G.energy<100);
       G.queue=[];G.screen=null;
-      S.pass[n.x.id]={until:ym-1,ym:ym,ay:fin(G.year,1),am:fin(G.month,1),span:2,kind:'line'};
+      S.pass[n.x.id]={until:ym-1,ym:ym,ay:(typeof absYear==='function'?absYear():fin(G.year,1)),am:fin(G.month,1),span:2,kind:'line'};
       var can2=HX.reach.canTouch(n.x);
       var actD=INTERACT.filter(function(a){return a.key===n.key;})[0];
       var rate2=interactRate(actD,n.x,getRel(n.x.id));
@@ -140,7 +140,7 @@ export default async function (page) {
       var tier=reachTier(fake);
       var rMeet0=HX.visit.meet(G,'FakeR3');
       var rBook0=HX.visit.book(G,'FakeR3');
-      S.pass['FakeR3']={until:ym+2,ym:ym,ay:fin(G.year,1),am:fin(G.month,1),span:2,kind:'line'};
+      S.pass['FakeR3']={until:ym+2,ym:ym,ay:(typeof absYear==='function'?absYear():fin(G.year,1)),am:fin(G.month,1),span:2,kind:'line'};
       G.energy=95;G.queue=[];
       var rMeet1=HX.visit.meet(G,'FakeR3');
       S.pass={};G.screen=null;G.queue=[];
@@ -162,7 +162,7 @@ export default async function (page) {
       var b0=HX.reach.block(t3);
       HX.reach.file(G,t3.id);
       var b1=HX.reach.block(t3);
-      S.pass[t3.id]={until:ym+3,ym:ym,ay:fin(G.year,1),am:fin(G.month,1),span:3,kind:'line'};
+      S.pass[t3.id]={until:ym+3,ym:ym,ay:(typeof absYear==='function'?absYear():fin(G.year,1)),am:fin(G.month,1),span:3,kind:'line'};
       var b2=HX.reach.block(t3);
       var b5=HX.reach.block(t5);
       var near=null;
@@ -182,10 +182,52 @@ export default async function (page) {
     }catch(e){return {err:e.message};}
   })()`);
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  /* G. 递话的账：拜访页上摊开等回话的材料与还开着的口子，过期的口子不再列 */
+  const g = await page.eval(`(function(){
+    try{
+      var S=HX.reach.ensure(G); S.docs=[]; S.pass={};
+      var empty=HX.reach.board(G);
+      var t3=null;
+      (G.world.npcs||[]).forEach(function(n){if(!t3&&n&&n.alive!==false&&reachTier(n)===3)t3=n;});
+      if(!t3)return {err:'没有逐级对象'};
+      G.energy=90;
+      HX.reach.file(G,t3.id);
+      var b1=HX.reach.board(G);
+      var ym=fin(G.year,1)*12+fin(G.month,1);
+      S.pass[t3.id]={until:ym+3,ym:ym,ay:(typeof absYear==='function'?absYear():fin(G.year,1)),am:fin(G.month,1),span:3,kind:'line',name:t3.name};
+      S.pass['goneX']={until:ym-1,ym:ym,ay:(typeof absYear==='function'?absYear():fin(G.year,1)),am:fin(G.month,1),span:3,kind:'line',name:'过期某'};
+      var b2=HX.reach.board(G); window.__rbH=b2;
+      var upY=(typeof absYear==='function'?absYear():fin(G.year,1));
+      var mm=fin(G.month,1)+3, ey=upY+Math.floor((mm-1)/12), em=((mm-1)%12)+1, expTxt='到'+ey+'年'+em+'月前';
+      S.docs=[]; S.pass={};
+      var t4=null;
+      (G.world.npcs||[]).forEach(function(n){if(!t4&&n&&n.alive!==false&&reachTier(n)===4)t4=n;});
+      if(!t4)return {err:'没有安排对象'};
+      HX.reach.file(G,t4.id);
+      var b3=HX.reach.board(G);
+      S.docs=[]; S.pass={};
+      return {empty:empty==='',wait:t3.name&&b1.indexOf(t3.name)>=0&&/等上面回话/.test(b1)&&/逐级递材料/.test(b1),
+        open:b2.indexOf(t3.name)>=0&&/口子开着/.test(b2)&&b2.indexOf(expTxt)>=0,gone:b2.indexOf('过期某')<0,
+        meet:b3.indexOf(t4.name)>=0&&/请上面安排照面/.test(b3),html:b2};
+    }catch(e){return {err:e.message};}
+  })()`);
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await new Promise((r) => setTimeout(r, 300));
+  const gm = await page.eval(`(function(){
+    try{
+      document.getElementById('app').innerHTML='<div class="screen"><div class="screen-in"><div class="screen-body">'+window.__rbH+'</div></div></div>';
+      return {over:document.documentElement.scrollWidth-window.innerWidth};
+    }catch(e){return {err:e.message};}
+  })()`);
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  ok("递话的账：空账不显示；递上去写等上面回话；口子开着写期限、过期不列；组织安排写照面；390 宽不横溢",
+    !!g && !g.err && g.empty && g.wait && g.open && g.gone && g.meet && !!gm && !gm.err && gm.over <= 0,
+    { g: { empty: g.empty, wait: g.wait, open: g.open, gone: g.gone, meet: g.meet }, gm });
+
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   ok("人物卡写得清：没路子给按钮、递了写等回话、开口子写期限、只读档写邸报；够得着的不加话；390 宽不横溢；无异常",
     !!f && !f.err && f.btn && f.wait && f.pass && f.read && f.near === "" && !!m && !m.err && m.over <= 0 && errs.length === 0,
     { f, m, pageErrors: errs.slice(0, 3) });
 
-  console.log("SUMMARY: " + (6 - bad) + "/6 passed");
+  console.log("SUMMARY: " + (7 - bad) + "/7 passed");
 }
