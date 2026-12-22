@@ -71,11 +71,11 @@ export default async function (page) {
     }
     function scan(root){
       root=root||document.body;
-      var out=[],seen={},n=0,pseudoN=0,imgSkip=0,disN=0;
+      var out=[],seen={},n=0,pseudoN=0,imgSkip=0,disN=0,svgN=0;
       var els=root.querySelectorAll('*');
       for(var i=0;i<els.length;i++){
         var el=els[i];
-        if(el.closest('svg'))continue;
+        if(el.closest('svg')){if(el.tagName.toLowerCase()==='text'&&el.textContent.replace(/\\s+/g,'').length)svgN++;continue;}
         if(el.closest('[aria-hidden="true"]'))continue;
         if(el.closest('script,style,noscript,template'))continue;
         if(el.closest('button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled="true"]')){disN++;continue;}
@@ -134,7 +134,7 @@ export default async function (page) {
           }
         }
       }
-      return {bad:out,checked:n,pseudo:pseudoN,skippedImg:imgSkip,disabled:disN};
+      return {bad:out,checked:n,pseudo:pseudoN,skippedImg:imgSkip,disabled:disN,svgText:svgN};
     }
     return {scan:scan,ratio:function(c1,c2){return ratio(parse(c1),parse(c2));},lum:lum,parse:parse};
   })()`;
@@ -197,17 +197,73 @@ export default async function (page) {
   chk(stepBad.length === 0 && stepChecked >= 300,
     "开局 2–6 步可见文字对比度达到 AA", { checked: stepChecked, pseudo: stepPseudo, badN: stepBad.length, bad: stepBad.slice(0, 3) });
 
+  const wiz = await page.eval(`(function(){
+    var h=${helper},items=[],doneN=0;
+    for(var s=1;s<=6;s++){
+      try{startStepGo(s);}catch(e){continue;}
+      var ic=document.querySelectorAll('#app .wstep i');
+      for(var i=0;i<ic.length;i++){
+        var el=ic[i],cs=getComputedStyle(el),pa=el.parentElement;
+        var done=pa&&pa.classList.contains('done');
+        var cr=Math.round(h.ratio(cs.color,cs.backgroundColor)*100)/100;
+        if(done)doneN++;
+        items.push({step:s,done:!!done,fg:cs.color,bg:cs.backgroundColor,cr:cr});
+      }
+    }
+    try{startStepGo(1);}catch(e){}
+    var min=99;for(var z=0;z<items.length;z++)if(items[z].cr<min)min=items[z].cr;
+    return {n:items.length,doneN:doneN,min:min,bad:items.filter(function(x){return x.cr<4.5;}).slice(0,3)};
+  })()`);
+  chk(wiz.n >= 6 && wiz.doneN >= 1 && wiz.min >= 4.5,
+    "开局向导当前/已完成步骤序号图标对比度达到 AA", wiz);
+
   await page.eval("(function(){window.confirm=function(){return true;};startGame('county',12345,'jianglan');G.queue=[];return true;})()");
   await page.waitFor("G && G.world && G.world.npcs && G.world.npcs.length && window.HX");
 
   const screens = ["home","admin","annals","bank","budget","charter","command","crforce","crisis","dossier","economy","election","ent","estate","factions","family","forecast","gazette","globe","handbook","hh","history","intl","items","leadership","live","map","meeting","memoir","music","news","poker","policy","rank","slots","stock","timeline","travel","visit","warhome","worldarc"];
   const body = await page.eval(`(function(){
-    var h=${helper},out={opened:0,bad:[],checked:0,pseudo:0,disabled:0,empty:[]};
+    var h=${helper},out={opened:0,bad:[],checked:0,pseudo:0,disabled:0,skippedImg:0,svgText:0,empty:[],caps:[],capsN:0};
+    function gradMin(el){
+      var e=el,g=null;
+      while(e&&e.nodeType===1){var s=getComputedStyle(e);if(s.backgroundImage&&s.backgroundImage.indexOf('linear-gradient')>=0){g=s.backgroundImage;break;}e=e.parentElement;}
+      if(!g)return null;
+      var cs=getComputedStyle(el);
+      var re=/rgba?\\(\\s*([\\d.]+)[,\\s]+([\\d.]+)[,\\s]+([\\d.]+)(?:[,\\s/]+([\\d.]+))?\\s*\\)/g,m,min=99;
+      while((m=re.exec(g))){
+        var a=m[4]===undefined?1:+m[4];
+        var bg='rgb('+Math.round((+m[1])*a+255*(1-a))+','+Math.round((+m[2])*a+255*(1-a))+','+Math.round((+m[3])*a+255*(1-a))+')';
+        var cr=h.ratio(cs.color,bg);
+        if(cr<min)min=cr;
+      }
+      if(min===99)return null;
+      var fs=parseFloat(cs.fontSize)||12,fw=parseInt(cs.fontWeight,10)||400;
+      var need=(fs>=24||(fs>=18.66&&fw>=700))?3:4.5;
+      return {cr:Math.round(min*100)/100,need:need,fs:Math.round(fs),fg:cs.color};
+    }
+    function capScan(label,root){
+      var els=(root||document.getElementById('app')).querySelectorAll('.hxa-cap,.hxa-rib figcaption');
+      for(var i=0;i<els.length;i++){
+        var cap=els[i],kids=[cap],ch=cap.querySelectorAll('b,span');
+        for(var j=0;j<ch.length;j++)kids.push(ch[j]);
+        for(var k=0;k<kids.length;k++){
+          var nd=kids[k],tx='';
+          for(var q=0;q<nd.childNodes.length;q++){if(nd.childNodes[q].nodeType===3){tx+=nd.childNodes[q].nodeValue;}}
+          tx=tx.replace(/\\s+/g,' ').trim();
+          if(!tx)continue;
+          var gm=gradMin(nd);
+          if(!gm)continue;
+          out.capsN++;
+          if(gm.cr<gm.need)out.caps.push({where:label,sel:nd.tagName.toLowerCase()+'.'+(nd.className||''),text:tx.slice(0,16),cr:gm.cr,need:gm.need,fs:gm.fs,fg:gm.fg});
+        }
+      }
+    }
     function scan(label,root){
       var el=root||document.getElementById('app');
       if(!el)return;
       var rr=h.scan(el);
       out.checked+=rr.checked;out.pseudo+=rr.pseudo;out.disabled+=rr.disabled||0;
+      out.skippedImg+=rr.skippedImg||0;out.svgText+=rr.svgText||0;
+      capScan(label,el);
       if(!rr.checked)out.empty.push(label);
       if(rr.bad.length)out.bad.push({where:label,items:rr.bad.slice(0,3)});
     }
@@ -306,7 +362,63 @@ export default async function (page) {
     return out;
   })()`);
   chk(body.opened >= 35 && body.bad.length === 0 && body.checked >= 800 && body.pseudo >= 1,
-    "首页身份卡（含伪元素）、全部可打开全屏页与主要子页签可见文字对比度达到 AA", { opened: body.opened, checked: body.checked, pseudo: body.pseudo, disabled: body.disabled, empty: body.empty.slice(0, 5), badN: body.bad.length, bad: body.bad.slice(0, 4) });
+    "首页身份卡（含伪元素）、全部可打开全屏页与主要子页签可见文字对比度达到 AA", { opened: body.opened, checked: body.checked, pseudo: body.pseudo, disabled: body.disabled, skippedImg: body.skippedImg, svgText: body.svgText, empty: body.empty.slice(0, 5), badN: body.bad.length, bad: body.bad.slice(0, 4) });
+  chk(body.capsN >= 1 && body.caps.length === 0,
+    "照片图注（.hxa-cap / .hxa-rib）在白底最差渐变档上对比度达到 AA", { capsN: body.capsN, badN: body.caps.length, bad: body.caps.slice(0, 3) });
+
+  const v9 = await page.eval(`(function(){
+    var h=${helper};
+    var box=document.createElement('div');
+    box.style.cssText='position:fixed;left:-9999px;top:0;background:#EFEDE7;';
+    var a=document.createElement('div');a.className='v9-life-meta';a.textContent='测试';box.appendChild(a);
+    var b=document.createElement('div');b.className='v9-life-note';b.textContent='测试';box.appendChild(b);
+    document.body.appendChild(box);
+    var ca=getComputedStyle(a).color,cb=getComputedStyle(b).color;
+    var out={meta:{color:ca,cr:Math.round(h.ratio(ca,'#EFEDE7')*100)/100},note:{color:cb,cr:Math.round(h.ratio(cb,'#EFEDE7')*100)/100}};
+    box.parentNode.removeChild(box);
+    return out;
+  })()`);
+  chk(v9.meta.cr >= 4.5 && v9.note.cr >= 4.5,
+    "人物一生履历元信息与推定说明文字对比度达到 AA", v9);
+
+  const live = await page.eval(`(function(){
+    var h=${helper};
+    closeScreen();openScreen('live');
+    var card=document.querySelector('#app .lv-card');
+    if(!card)return {err:'no-card'};
+    card.click();
+    var kind=document.querySelector('#app .lv-cover .lv-kind');
+    if(!kind)return {err:'no-kind'};
+    var res={};
+    var kcs=getComputedStyle(kind),op=1,e=kind;
+    while(e&&e.nodeType===1){op*=parseFloat(getComputedStyle(e).opacity||'1');e=e.parentElement;}
+    res.kind={text:kind.textContent.slice(0,12),fg:kcs.color,bg:kcs.backgroundColor,op:Math.round(op*100)/100,cr:Math.round(h.ratio(kcs.color,kcs.backgroundColor)*100)/100};
+    function gradMin(el){
+      var e=el,g=null;
+      while(e&&e.nodeType===1){var s=getComputedStyle(e);if(s.backgroundImage&&s.backgroundImage.indexOf('linear-gradient')>=0){g=s.backgroundImage;break;}e=e.parentElement;}
+      if(!g)return null;
+      var cs=getComputedStyle(el);
+      var re=/rgba?\\(\\s*([\\d.]+)[,\\s]+([\\d.]+)[,\\s]+([\\d.]+)(?:[,\\s/]+([\\d.]+))?\\s*\\)/g,m,min=99;
+      while((m=re.exec(g))){
+        var a=m[4]===undefined?1:+m[4];
+        var bg='rgb('+Math.round((+m[1])*a+255*(1-a))+','+Math.round((+m[2])*a+255*(1-a))+','+Math.round((+m[3])*a+255*(1-a))+')';
+        var cr=h.ratio(cs.color,bg);if(cr<min)min=cr;
+      }
+      if(min===99)return null;
+      var fs=parseFloat(cs.fontSize)||12,fw=parseInt(cs.fontWeight,10)||400;
+      var need=(fs>=24||(fs>=18.66&&fw>=700))?3:4.5;
+      return {cr:Math.round(min*100)/100,need:need,fs:Math.round(fs)};
+    }
+    var h2=document.querySelector('#app .lv-cover .lv-cover-t h2');
+    var sub=document.querySelector('#app .lv-cover .lv-cover-t > span:last-child');
+    res.h2=h2?gradMin(h2):null;
+    res.sub=sub?gradMin(sub):null;
+    closeScreen();render();
+    return res;
+  })()`);
+  const liveOk = !live.err && live.kind && live.kind.op >= 0.99 && live.kind.cr >= 4.5
+    && live.h2 && live.h2.cr >= live.h2.need && live.sub && live.sub.cr >= live.sub.need;
+  chk(liveOk, "直播详情封面体裁徽标与标题/副文达到 AA（渐变最差档对白底）", live);
 
   const sea = await page.eval(`(function(){
     var h=${helper};
