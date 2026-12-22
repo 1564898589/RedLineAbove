@@ -53034,7 +53034,7 @@ function npcBondsHtml(n){
     var nm=isPc?(G.pcName||"你"):(o?o.name:(phantom?b.nm:"?"));
     if(hide)nm="（未结识）";
     var role=isPc?"（你）":(o?npcTitleOf(o):(phantom?"家眷":""));
-    var btn=(isPc||phantom)?"":'<button class="mini-btn" onclick="closePerson();openPerson(\''+oid+'\')">接触</button>';
+    var btn=(isPc||phantom||hide)?"":'<button class="mini-btn" onclick="closePerson();openPerson(\''+oid+'\')">接触</button>';
     var wTxt=hide?"?":(Math.round((b.w||0.5)*100)+"%");
     return '<div class="bond-row"><span class="bond-type '+cls+'">'+label+'</span>'
       +'<span class="bond-name">'+esc(nm)+'</span>'
