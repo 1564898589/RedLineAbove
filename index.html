@@ -111702,7 +111702,7 @@ var HX_GD = (function () {
     return out.join("、") || "以目标进度为准";
   }
   function goalTxt(g) {
-    return esc(g.name) + "：任初 " + n1(g.base) + " → 目标 " + n1(g.target) + "（" + n1(g.delta) + "）";
+    return esc(g.name) + "：任初 " + n1(g.base) + " → 目标 " + n1(g.target) + "（" + (g.delta > 0 ? "+" : "") + n1(g.delta) + "）";
   }
   function policyCard(G, p, snap) {
     var curY = fin(G.year, 0);
@@ -126144,7 +126144,7 @@ function meetOrdersCardHtml(){
     ".iy-chip{padding:5px 13px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2);font-size:12.5px;cursor:pointer}",
     ".iy-chip.on{background:var(--ink,#2b2620);color:var(--paper,#faf6ee);border-color:var(--ink,#2b2620)}",
     ".iy-sum{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:11px 14px;margin-top:10px;font-size:13px}",
-    ".iy-roomwrap{margin-top:10px}",
+    ".iy-roomwrap{margin:10px auto 0;max-width:480px;width:100%}",
     ".iy-room{width:100%;height:auto;display:block}",
     ".iy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:12px}",
     ".iy-card{border:1px solid var(--line);border-radius:var(--r);background:var(--paper-2);overflow:hidden;cursor:pointer;transition:box-shadow .18s ease}",

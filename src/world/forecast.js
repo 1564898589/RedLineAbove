@@ -53,7 +53,7 @@
     return out.join("、") || "以目标进度为准";
   }
   function goalTxt(g) {
-    return esc(g.name) + "：任初 " + n1(g.base) + " → 目标 " + n1(g.target) + "（" + n1(g.delta) + "）";
+    return esc(g.name) + "：任初 " + n1(g.base) + " → 目标 " + n1(g.target) + "（" + (g.delta > 0 ? "+" : "") + n1(g.delta) + "）";
   }
   function policyCard(G, p, snap) {
     var curY = fin(G.year, 0);
