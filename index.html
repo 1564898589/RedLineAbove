@@ -46845,6 +46845,9 @@ function migrateSaveData(){
   if(typeof memRepair==="function")try{memRepair();}catch(e){}
   /* 出行账本后加：老档没有 G.travel，读档当场立账；位置按任职地现推，不改别处 */
   if(typeof HX!=="undefined"&&HX.travel&&HX.travel.ensure)try{HX.travel.ensure(G);}catch(e){}
+  /* 拜访账与人格缓存：都按需立，旧档读入不补票 */
+  if(typeof HX!=="undefined"&&HX.visit&&HX.visit.ensure)try{HX.visit.ensure(G);}catch(e){}
+  if(typeof HX!=="undefined"&&HX.persona&&HX.persona.ensure)try{HX.persona.ensure(G);}catch(e){}
 }
 /* 旧档里没有 amb 字段：反派按 authored 阶梯续上，固定人名与同职对手按现在的位子新起一条。
    已经过完的里程碑年不补票 —— 否则读档一瞬间就连升三级。 */
@@ -50237,6 +50240,8 @@ function renderInto(){
     if(G.screen==="bank"&&window.HX&&HX.bank){app.innerHTML=HX.bank.screenHtml();return;}
     if(G.screen==="poker"&&window.HX&&HX.poker){app.innerHTML=HX.poker.screenHtml();return;}
     if(G.screen==="travel"&&window.HX&&HX.travel){app.innerHTML=HX.travel.screenHtml();return;}
+    if(G.screen==="visit"&&window.HX&&HX.visit){app.innerHTML=HX.visit.screenHtml();return;}
+    if(G.screen==="talk"&&window.HX&&HX.talk){app.innerHTML=HX.talk.screenHtml();return;}
     app.innerHTML=gameHtml();
     syncSideChrome();
   }
@@ -51590,6 +51595,7 @@ function navbarHtml(){
   var world=[
     nbBtn({go:"openScreen('intl')",icon:"seal",label:"国际世界",desc:((window.HX&&HX.intl&&HX.intl.COUNTRIES)?HX.intl.COUNTRIES.length:10)+" 个建交国 · 外交与战事"}),
     nbBtn({go:"openScreen('travel')",icon:"map",label:"出行",desc:esc((window.HX&&HX.travel&&HX.travel.navHint)?HX.travel.navHint(G):"身在何处 · 省会之间怎么走")}),
+    nbBtn({go:"openScreen('visit')",icon:"people",label:"拜访",desc:esc((window.HX&&HX.visit&&HX.visit.navHint)?HX.visit.navHint(G):"登门 · 约见 · 坐下谈一谈")}),
     nbBtn({go:"openScreen('timeline')",icon:"rank",label:"历史年表",desc:"编年史 · 履历 · 新闻 · 直播 · 国际 · 会议 · 工程按年聚合"}),
     nbBtn({go:"openScreen('annals')",icon:"rank",label:"国家编年史",desc:"已记 "+((G.annals||[]).length)+" 条 · 政事/经济/人事/派系/旧事"}),
     nbBtn({go:"openScreen('memoir')",icon:"people",label:"人生纪事",desc:"九章回忆录 · 故人/承诺/忏悔/时代账"})
@@ -122662,6 +122668,948 @@ function meetOrdersCardHtml(){
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
 </script>
-<script id="hx-modules-end"></script>
+<script data-build="world/persona.js">
+/* ============================================================
+   HX.persona —— 全员人格（NPC 独立人格底座）
+   ------------------------------------------------------------
+   · 每个 NPC 都有自己的一套，不只周均谕。人格不是新抽一副骰子：
+     从他已经有的东西推 —— n.persona 四维／特质表、廉洁、年龄、
+     野心阶梯走到了第几级、档案上吃过的亏；再加一份由 id 派生的
+     细差。同一个人每次读档都一样，不同的人不会长成一个样。
+   · 只读人物，不改他的字段：算出来的结果缓存在 G.life.persona[id]，
+     按"年月"一格存，年月变了才重算。
+   · 人格必须落到行为上：门房让不让进（door）、谈得深不深（难度与
+     反应）、对同一件事说什么（stance），都从这里取。
+   · 性格会变，但变要有缘由：年岁、台阶、吃过的亏都写进 cause()，
+     界面上说得清"他为什么变成了这样"。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var V = 1;
+
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function hash32(s) {
+    s = String(s == null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function gm() { try { return root.G || null; } catch (e) { return null; } }
+  function relOf(n) {
+    try { if (n && n.id != null && typeof root.getRel === "function") return root.getRel(n.id); } catch (e) { }
+    return { like: 0, fear: 0, trust: 30, favor: 0, known: 0 };
+  }
+
+  /* 从 id 派生的细差：同是"求稳务实"，两个人也不会一模一样 */
+  function jitter(h, salt, scale) {
+    return (((hash32(h + "|" + salt) >>> 8) & 255) / 255 - 0.5) * 2 * (scale || 0.12);
+  }
+  function baseOf(n) {
+    if (n.persona && n.persona.amb != null) return n.persona;
+    try { if (typeof root.traitProfile === "function") return root.traitProfile(n.trait || ""); } catch (e) { }
+    return { amb: .5, guile: .5, warm: .5, risk: .5 };
+  }
+
+  function compute(n) {
+    if (!n) return null;
+    var h = "ps|" + (n.id != null ? n.id : (n.name || "x"));
+    var tp = baseOf(n);
+    var probity = fin(n.probity, .55), age = fin(n.age, 40);
+    var q = {
+      amb: clamp(fin(tp.amb, .5) + jitter(h, "amb"), .04, .97),
+      guile: clamp(fin(tp.guile, .5) + jitter(h, "g"), .04, .97),
+      warm: clamp(fin(tp.warm, .5) + jitter(h, "w"), .04, .97),
+      risk: clamp(fin(tp.risk, .5) + jitter(h, "r"), .04, .97)
+    };
+    var d = {
+      amb: q.amb, guile: q.guile, warm: q.warm, risk: q.risk,
+      principle: clamp(probity * .78 + (1 - q.guile) * .12 + .08 + jitter(h, "pr", .08), .04, .97),
+      social: clamp(q.warm * .55 + (1 - q.guile) * .2 + .22 + jitter(h, "so"), .04, .97),
+      family: clamp(.42 + (q.warm - .5) * .85 + jitter(h, "fa"), .04, .97),
+      thrift: clamp(.5 + (1 - q.risk) * .45 + jitter(h, "th"), .04, .97),
+      power: clamp(q.amb * .75 + (1 - q.warm) * .15 + jitter(h, "po"), .04, .97),
+      patience: clamp(.3 + q.guile * .55 + (1 - q.risk) * .2 + jitter(h, "pa"), .04, .97),
+      pride: clamp(.4 + (1 - q.warm) * .3 + q.amb * .2 + jitter(h, "pi"), .04, .97),
+      duty: clamp(.45 + probity * .42 + jitter(h, "du"), .04, .97),
+      compete: clamp(q.amb * .55 + (1 - q.warm) * .3 + jitter(h, "co"), .04, .97)
+    };
+    /* 已经走过几级台阶的人，更沉得住气，也更不敢乱伸手 */
+    var rungs = fin(n.amb && n.amb.i, 0);
+    if (rungs > 0) {
+      d.patience = clamp(d.patience + rungs * .03, .04, .97);
+      d.risk = clamp(d.risk - rungs * .02, .03, .96);
+    }
+    /* 年岁：四十以后收着，五十以后更收着 */
+    var mel = clamp((age - 36) / 45, -.25, .45);
+    d.risk = clamp(d.risk - mel * .16, .03, .96);
+    d.patience = clamp(d.patience + mel * .12, .03, .97);
+    /* 吃过亏的人会变：档案上记着的谈话、检查、举报，是性格真正改向的理由 */
+    var burned = 0;
+    (n.mem || []).forEach(function (m) {
+      if (/检查|谈话|函询|处分|举报|调查|被查|诫勉/.test(String(m && m.text || ""))) burned += fin(m.times, 1);
+    });
+    if (burned > 0) {
+      d.risk = clamp(d.risk - burned * .03, .03, .96);
+      d.guile = clamp(d.guile + burned * .02, .04, .97);
+      d.principle = clamp(d.principle + burned * .015, .04, .97);
+    }
+    /* 家里的人：家念天然重一分 */
+    if (n.closeTag === "family" || n.kin) d.family = clamp(d.family + .15, .04, .97);
+    /* 周均谕这一路的人：设定就是沉、忍、算得远，不写在剧情里，写进人格 */
+    if (n.villain || (root.VILLAIN_NAME && n.name === root.VILLAIN_NAME)) {
+      d.amb = Math.max(d.amb, .88); d.guile = Math.max(d.guile, .92);
+      d.patience = Math.max(d.patience, .92); d.power = Math.max(d.power, .86);
+      d.risk = Math.min(d.risk, .40); d.principle = Math.min(d.principle, .44);
+      d.social = Math.max(d.social, .62);
+    }
+    return d;
+  }
+
+  function ensure(G) {
+    G = G || gm();
+    if (!G) return null;
+    if (!G.life || typeof G.life !== "object") G.life = {};
+    if (!G.life.persona || typeof G.life.persona !== "object") G.life.persona = {};
+    return G.life;
+  }
+  function ymOf(G) { return fin(G && G.year, 1) * 12 + fin(G && G.month, 1); }
+
+  /* 取人格：按月缓存。persona(n) 是纯函数，of(G,n) 才碰存档 */
+  function of(G, n) {
+    if (!n) return null;
+    G = G || gm();
+    var L = ensure(G), key = String(n.id != null ? n.id : ("nm:" + (n.name || "x")));
+    var slot = L.persona[key];
+    var ym = ymOf(G);
+    if (!slot || slot.v !== V || slot.m !== ym) {
+      slot = L.persona[key] = { v: V, m: ym, d: compute(n) };
+    }
+    return slot.d;
+  }
+
+  /* 性格是怎么来的：几句话说清，摆在人物卡上 */
+  function cause(n) {
+    var out = [], age = fin(n.age, 40);
+    if (age >= 52) out.push("年过五十，性子收了");
+    else if (age <= 30) out.push("还年轻，敢想敢试");
+    var rungs = fin(n.amb && n.amb.i, 0);
+    if (rungs > 0) out.push("已经走过 " + rungs + " 级台阶，沉得住气");
+    var burned = 0;
+    (n.mem || []).forEach(function (m) {
+      if (/检查|谈话|函询|处分|举报|调查|被查|诫勉/.test(String(m && m.text || ""))) burned += fin(m.times, 1);
+    });
+    if (burned > 0) out.push("吃过 " + burned + " 回亏，往后会收着");
+    if (n.villain || (root.VILLAIN_NAME && n.name === root.VILLAIN_NAME)) out.push("心里那张图，画了很多年");
+    if (!out.length) {
+      var d = compute(n);
+      if (d.amb >= .68) out.push("天生有股往上走的劲");
+      else if (d.warm >= .68) out.push("待人热，办事也不冷");
+      else out.push("老老实实一个本分人");
+    }
+    return out;
+  }
+
+  /* 四个短标签：人物卡上一眼能认出的那种人 */
+  function b3(v, a, b) { return v >= b ? 2 : (v >= a ? 1 : 0); }
+  var TAG = {
+    amb: ["不争不抢", "该我的不推", "眼里有更高的地方"],
+    guile: ["心里的话写在脸上", "话留三分", "笑得越和气越难猜"],
+    warm: ["面冷心实", "不冷不热", "人情练达"],
+    risk: ["不冒头", "稳稳当当", "敢下注"],
+    principle: ["水至清则无鱼", "守着自己的线", "认死理"],
+    family: ["公事为先", "两头都顾", "家里第一"]
+  };
+  function tags(n) {
+    if (!n) return [];
+    var d = compute(n);
+    return [
+      TAG.amb[b3(d.amb, .42, .7)],
+      TAG.guile[b3(d.guile, .42, .72)],
+      TAG.warm[b3(d.warm, .42, .66)],
+      TAG.principle[b3(d.principle, .42, .7)],
+      TAG.family[b3(d.family, .42, .66)]
+    ];
+  }
+
+  /* ---------- 对同一件事，他会怎么说 ----------
+     先看他把话摊到什么程度（guile 定口气），再说内容（由对应那一维定）。
+     两句一拼，就是这个人自己的说法，不是一套词表换名字。 */
+  var OPEN = {
+    hi: ["这话本不该在这儿说——", "有句话，你听听就算了：", "机关里没人讲这个，我说给你："],
+    mid: ["这么讲吧，", "说句实在的，", "按我的看法，"],
+    lo: ["我直说了，", "不怕你笑，", ""]
+  };
+  var CORE = {
+    career: {
+      hi: ["再往上走一步，一半靠资历，一半靠有人记得你。", "位置就那么几个，等的人比坐的人多。"],
+      mid: ["该我的跑不掉，不该我的争也争不来。", "把手上的事做干净，比说什么都管用。"],
+      lo: ["我这个位子挺好，再走一步，未必是福。", "往上走听着好，睡不着的夜也多。"]
+    },
+    money: {
+      hi: ["钱这东西，够用就行，多的都是给别人看的。", "家里那点底子，都是一分一分攒的。"],
+      mid: ["该花的花，不该花的，一分也不乱动。", "账要清，人情也要记，两本都得有。"],
+      lo: ["钱是拿来用的，攥在手里会咬人。", "场面上的事，省不得。"]
+    },
+    family: {
+      hi: ["家里的事，说小也小，搁在心里就是天大的。", "孩子上学、老人看病，哪一样不比会上的材料要紧。"],
+      mid: ["两头都得顾，顾不上的那头，心里记着账。", "家里人不图我什么，就图我平平安安。"],
+      lo: ["家里的事我管得少，亏欠是有的。", "这些事我不太会想，想着心里乱。"]
+    },
+    power: {
+      hi: ["说话管用，是因为背后那摊事归你管，不是因为你嗓门大。", "权力是借来的，用错一次，收回去也快。"],
+      mid: ["手里这点权，也就是在自己这一摊说得上话。", "权大了责任也大，睡不踏实。"],
+      lo: ["我不图这个，图了就得替人办事。", "权力这东西，离远点才睡得着。"]
+    },
+    risk: {
+      hi: ["看准了就下注，等所有人都看准，就轮不到你了。", "不做，永远没有机会。"],
+      mid: ["冒进的人先出头，也先摔。", "稳稳当当往前走，比什么都强。"],
+      lo: ["不出头，不出错，日子才长。", "先看清楚，再动。"]
+    },
+    ethic: {
+      hi: ["有些钱不能拿，拿了夜里睡不着。", "我这个人认死理，错的事，谁说都不做。"],
+      mid: ["水至清则无鱼，可浑到看不见底，也不行。", "规矩是死的，人是活的，但活的不能太活。"],
+      lo: ["这世上的事，哪有那么干净。", "规矩是给人看的，路是自己走的。"]
+    },
+    coop: {
+      hi: ["能一起做成事的人不多，碰上了就该惜着。", "你开口，我能办的绝不含糊。"],
+      mid: ["合作可以，先把丑话说在前面。", "事情办成，账要算清，交情才长久。"],
+      lo: ["合作？我先看看你能给我什么。", "话说得再好，不如先看看你怎么做。"]
+    },
+    crisis: {
+      hi: ["风声起来的时候，最要紧的是别说话。", "有人递材料，就有人等着看你接不接。"],
+      mid: ["风头过了就好，别自己往上撞。", "这时候谁冒头，谁挨打。"],
+      lo: ["有什么说什么，心里没鬼不怕查。", "我不掺和这些，问心无愧。"]
+    },
+    town: {
+      hi: ["我们这地方，街面上的人都认识，做事得留脸面。", "县里的事，说到底是人情加账本。"],
+      mid: ["这地方十年没大变，变的都是人。", "上面一句话，底下跑断腿。"],
+      lo: ["日子就是这么过的，急不来。", "地方上的事，得慢慢磨。"]
+    }
+  };
+  var TOPIC_DIM = { career: "amb", money: "thrift", family: "family", power: "power", risk: "risk", ethic: "principle", coop: "warm", crisis: "guile", town: "warm" };
+
+  function pick(arr, seed) { return arr[hash32(String(seed)) % arr.length]; }
+
+  function stance(n, topic, seed) {
+    var d = n ? compute(n) : null;
+    if (!d) return "";
+    topic = CORE[topic] ? topic : "town";
+    var gk = d.guile >= .72 ? "hi" : (d.guile >= .44 ? "mid" : "lo");
+    var ck = TOPIC_DIM[topic] || "warm";
+    var bk = d[ck] >= .64 ? "hi" : (d[ck] >= .38 ? "mid" : "lo");
+    var core = pick(CORE[topic][bk], (seed || "") + "|c|" + topic);
+    var open = pick(OPEN[gk], (seed || "") + "|o|" + topic);
+    return open + core;
+  }
+  /* 他对这件事的倾向 -1..1：说话时用来压难度、定深浅，不作为数值展示 */
+  function lean(n, topic) {
+    var d = n ? compute(n) : null;
+    if (!d) return 0;
+    var m = { career: "amb", money: "thrift", family: "family", power: "power", risk: "risk", ethic: "principle", coop: "warm", crisis: "guile", town: "warm" };
+    var k = m[topic] || "warm";
+    return clamp((d[k] - .5) * 2, -1, 1);
+  }
+
+  /* ---------- 门房：这个时段他在不在、见不见 ---------- */
+  function door(G, n) {
+    if (!n) return { free: false, why: "查无此人" };
+    G = G || gm();
+    var d = of(G, n);
+    var slot = fin(G && G.sched && G.sched.cur, 0), part = slot % 3;
+    var h = hash32("door|" + (n.id != null ? n.id : n.name) + "|" + fin(G && G.year, 1) + "|" + fin(G && G.month, 1) + "|" + slot) % 100;
+    var title = String(n.title || n.pos || "");
+    if (part === 2) {
+      if (d.family >= .66 && h < 68) return { free: false, why: "这个点他回家里去了" };
+      if (d.duty >= .66 && h < 40) return { free: false, why: "他这阵子天天加晚班" };
+      return { free: true, why: "" };
+    }
+    if (/书记|长$|主任|部长|局长/.test(title) && h < 38) return { free: false, why: "多半在会场上" };
+    if (d.social >= .6 && h < 22) return { free: false, why: "他下基层去了" };
+    if (h < 14) return { free: false, why: "手头压着事，腾不出空" };
+    return { free: true, why: "" };
+  }
+
+  /* 此刻的脸色：跟交情、见不见得着、最近有没有事有关 */
+  function moodOf(G, n) {
+    var d = of(G, n), rel = relOf(n);
+    var m = 42 + rel.like * .45 + (rel.trust - 30) * .3;
+    if (!door(G, n).free) m -= 12;
+    m += (hash32("md|" + (n.id != null ? n.id : n.name) + "|" + ymOf(G)) % 21) - 10;
+    return Math.round(clamp(m, 5, 95));
+  }
+
+  HX.persona = {
+    V: V, ensure: ensure, of: of, compute: compute, cause: cause, tags: tags,
+    stance: stance, lean: lean, door: door, mood: moodOf, moodOf: moodOf, hash32: hash32
+  };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+</script>
+<script data-build="world/visit.js">
+/* ============================================================
+   HX.visit —— 登门拜访（人不在眼前，就得去他那儿）
+   ------------------------------------------------------------
+   · 人物是有驻地的：由他的辖区、单位、职务名去认省，认不出就按
+     "他在你这一摊里"算——身边人、上下级本来就在同一个市。
+   · 不在一个市就登不了门：界面上直说他在哪，一点就能把出行接上。
+   · 门房由人格决定（HX.persona.door）：开会的、下村的、回家的，
+     各有各的道理；约过的，他那边会留出空。
+   · 见成一面就进谈话（HX.talk）：一句话客套到底还是坐下深谈，
+     由 D20 与人格一起定；一次会面吃一个时段，走时按主循环推进。
+   · 账只记新的：G.visit = {v, appts[], n}，旧档读入当场立账。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var V = 1;
+
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function hash32(s) {
+    s = String(s == null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function regions() { try { return root.MAP_REGIONS || []; } catch (e) { return []; } }
+  function regionByKey(k) { try { return root.regionByKey ? root.regionByKey(k) : null; } catch (e) { return null; } }
+  function relOf(id) { try { return root.getRel(id); } catch (e) { return { like: 0, trust: 30, known: 0, favor: 0, fear: 0 }; } }
+  function personaOf(n) { try { return HX.persona.of(root.G, n); } catch (e) { return null; } }
+  function doorOf(n) { try { return HX.persona.door(root.G, n); } catch (e) { return { free: true, why: "" }; } }
+  function hereLoc(G) { try { return HX.travel.ensure(G).loc; } catch (e) { return null; } }
+
+  function ensure(G) {
+    if (!G) return null;
+    var S = G.visit;
+    if (!S || typeof S !== "object" || Array.isArray(S)) S = G.visit = { v: V, appts: [], n: 0 };
+    if (typeof S.v !== "number") S.v = V;
+    if (!Array.isArray(S.appts)) S.appts = [];
+    if (typeof S.n !== "number") S.n = 0;
+    /* 跨月作废：上月约的，这月不算数 */
+    var ym = fin(G.year, 1) * 12 + fin(G.month, 1);
+    S.appts = S.appts.filter(function (a) { return fin(a.ym, 0) >= ym; });
+    return S;
+  }
+
+  /* 他在哪：先认省名与省会名，认不出就当他跟你在一摊里 */
+  function whereOf(n) {
+    var G = root.G, s = [n && n.jur, n && n.place, n && n.home, n && n.title].filter(Boolean).join(" ");
+    var hit = null;
+    regions().forEach(function (r) {
+      if (hit || !r || !r.k) return;
+      if (r.n && s.indexOf(r.n) >= 0) hit = r;
+      else if (r.cap && s.indexOf(r.cap) >= 0) hit = r;
+    });
+    var home = null;
+    try { home = HX.travel.homeLoc(G); } catch (e) { home = null; }
+    if (!home) home = { k: (G && G.home) || "P06", city: "" };
+    if (!hit) hit = regionByKey(home.k);
+    if (!hit) return { k: home.k, city: home.city, n: "" };
+    var city = (hit.k === home.k && G && G.place2 && G.place2.city) ? G.place2.city : (hit.cap || "");
+    return { k: hit.k, city: city, n: hit.n };
+  }
+  function sameCity(G, n) {
+    var w = whereOf(n), here = hereLoc(G);
+    return !!(here && w && here.k === w.k && here.city === w.city);
+  }
+
+  function apptOf(G, id) {
+    var S = ensure(G);
+    return S.appts.filter(function (a) { return a.id === id; })[0] || null;
+  }
+
+  /* 递话约见：不吃时段，费一点精力；他应下来，这几日过去都有个准 */
+  function book(G, id) {
+    if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
+    var n = root.findNpc(id);
+    if (!n) return { ok: false, err: "没有这个人" };
+    if (n.alive === false) return { ok: false, err: "这个人已经不在了" };
+    if (!sameCity(G, n)) return { ok: false, err: "他不在这个市，先出行过去再说" };
+    var S = ensure(G);
+    if (apptOf(G, id)) return { ok: false, err: "已经约过了，按时过去就行" };
+    if (fin(G.energy, 0) < 1) return { ok: false, err: "精力不够，话都懒得说" };
+    G.energy = clamp(fin(G.energy, 0) - 1, 0, 100);
+    var d = personaOf(n);
+    var ym = fin(G.year, 1) * 12 + fin(G.month, 1);
+    S.appts.push({ id: id, ym: ym, made: { y: G.year, m: G.month } });
+    try { if (typeof root.remember === "function") root.remember(n, "你递了话，约了见面", ""); } catch (e) { }
+    try {
+      if (typeof root.pushLog === "function") root.pushLog("你托人给" + n.name + "递了话，他那边应下来：这几日过去都行。", "");
+    } catch (e) { }
+    try { root.save(); root.render(); } catch (e) { }
+    return { ok: true, appt: S.appts[S.appts.length - 1], warm: d ? d.warm : .5 };
+  }
+
+  /* 登门：门房 → D20 → 进谈话 */
+  function meet(G, id) {
+    if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
+    if (G.screen !== "visit") return { ok: false, err: "先在拜访页上" };
+    var n = root.findNpc(id);
+    if (!n) return { ok: false, err: "没有这个人" };
+    if (n.alive === false) return { ok: false, err: "这个人已经不在了" };
+    var w = whereOf(n);
+    if (!sameCity(G, n)) return { ok: false, err: "他在" + ((w.n || "") + " " + w.city).trim() + "，不在你眼前" };
+    if (fin(G.energy, 0) < 4) return { ok: false, err: "精力不够，连门都走不到" };
+    var appt = apptOf(G, id);
+    var dr = doorOf(n);
+    var d = personaOf(n) || { pride: .5, guile: .5, warm: .5 };
+    var rel = relOf(id);
+    /* 门房这一关：没约上又撞上他正忙，多半见不着 */
+    if (!dr.free && !appt) {
+      var whys = {
+        "多半在会场上": ["他在开会，秘书把你拦在走廊上，说散会不定几点。", "门里传出说话声，秘书摇头：这时候进不去。"],
+        "他下基层去了": ["他在下面跑点，办公室的门锁着。", "人不在，桌上茶还温着，秘书说他下乡了。"],
+        "这个点他回家里去了": ["他晚上不在单位，家里那头也不便上门。", "这个点他回家里去了，电话里只说改日。"],
+        "他这阵子天天加晚班": ["办公室的灯还亮着，可秘书说今晚谁也不见。", "他埋在材料里，抬头看了你一眼，又低下去。"],
+        "手头压着事，腾不出空": ["他手头压着事，摆摆手让你改日。", "你隔着半开的门看见一桌文件，他没让你进。"]
+      };
+      var pool = whys[dr.why] || ["他这会儿不方便。"];
+      var line = pool[hash32("w|" + id + "|" + fin(G.month, 1) + "|" + fin(G.sched && G.sched.cur, 0)) % pool.length];
+      G.energy = clamp(fin(G.energy, 0) - 2, 0, 100);
+      try { if (typeof root.remember === "function") root.remember(n, "你去登门，没见着（" + dr.why + "）", ""); } catch (e) { }
+      try { if (typeof root.pushLog === "function") root.pushLog("你到了" + n.name + "门口，没能进去：" + dr.why + "。", "warn"); } catch (e) { }
+      try { root.save(); root.render(); } catch (e) { }
+      return { ok: false, err: line, gate: true };
+    }
+    /* 见不见：交情深、约过的、脾气对路的，门就好进 */
+    var rate = 50 + rel.like * .35 + rel.trust * .12 + fin(rel.known, 0) * .15
+      - d.pride * 14 - d.guile * 6 + (appt ? 12 : 0) + (dr.free ? 0 : -6);
+    rate = clamp(rate, 8, 95);
+    var chk = null;
+    try {
+      if (root.HX && HX.d20 && HX.d20.forInteract) {
+        chk = HX.d20.forInteract(G, { key: "visit", grp: "联络", name: "登门拜访" }, n, rel, rate);
+      }
+    } catch (e) { }
+    var ok = chk ? chk.ok : (hash32("v|" + id + "|" + fin(G.year, 1) + fin(G.month, 1)) % 100 < rate);
+    if (!ok) {
+      var bad = ["他客气地把你送到门口，话只到门边。", "聊了没两句，他接了电话，你只好告辞。", "他笑着听你说完，一句实的没接。"];
+      var bl = bad[hash32("b|" + id + "|" + fin(G.month, 1)) % bad.length];
+      G.energy = clamp(fin(G.energy, 0) - 3, 0, 100);
+      rel.like = clamp(fin(rel.like, 0) - 1, -100, 100);
+      try { if (typeof root.remember === "function") root.remember(n, "你登门拜访，他客客气气送了出来", ""); } catch (e) { }
+      try { if (typeof root.pushLog === "function") root.pushLog("登门（" + n.name + "）：" + bl, "warn"); } catch (e) { }
+      try { root.save(); root.render(); } catch (e) { }
+      return { ok: false, err: bl, check: chk };
+    }
+    var S = ensure(G);
+    S.n++;
+    S.appts = S.appts.filter(function (a) { return a.id !== id; });
+    try { if (typeof root.remember === "function") root.remember(n, "你登门拜访（" + (w.city || "") + "）", "good"); } catch (e) { }
+    try { if (typeof root.closeScreen === "function") root.closeScreen(); } catch (e) { }
+    try { HX.talk.start(G, id, { via: "visit", appt: !!appt }); } catch (e) { }
+    try { root.save(); root.render(); } catch (e) { }
+    return { ok: true, check: chk };
+  }
+
+  function roster(G) {
+    var out = [], npcs = (G && G.world && G.world.npcs) || [];
+    npcs.forEach(function (n) {
+      if (!n || n.alive === false || n.status === "dead") return;
+      var w = whereOf(n), same = sameCity(G, n), rel = relOf(n.id), dr = doorOf(n);
+      out.push({
+        id: n.id, n: n, w: w, same: same, rel: rel, free: dr.free, why: dr.why,
+        appt: !!apptOf(G, n.id), rank: fin(n.level, 0)
+      });
+    });
+    out.sort(function (a, b) {
+      if (a.same !== b.same) return a.same ? -1 : 1;
+      var ka = fin(a.rel.known, 0) + a.rel.like * .5, kb = fin(b.rel.known, 0) + b.rel.like * .5;
+      return kb - ka;
+    });
+    return out;
+  }
+
+  var CSS = [
+    ".vs-top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:11px 13px;margin-top:10px;font-size:13px}",
+    ".vs-top b{font-size:14.5px}",
+    ".vs-sec{margin-top:14px}",
+    ".vs-h{font-weight:600;font-size:13px;letter-spacing:.04em;margin-bottom:2px}",
+    ".vs-row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:9px 2px;border-top:1px dashed var(--line);font-size:13px}",
+    ".vs-nm b{font-size:13.5px}",
+    ".vs-nm span{font-size:11.5px;color:var(--ink-2,#6b6154);margin-left:8px}",
+    ".vs-nm em{font-style:normal;font-size:11px;color:var(--ink-3,#8a8072);margin-left:8px}",
+    ".vs-st{font-size:11.5px;color:var(--ink-3,#8a8072)}",
+    ".vs-st.bad{color:var(--seal,#9a3324)}",
+    ".vs-st.good{color:var(--pine,#2f5d4a)}",
+    ".vs-btns{display:flex;gap:6px;justify-self:end}",
+    "@media(max-width:640px){.vs-row{gap:3px 8px}.vs-nm em{display:none}}"
+  ].join("");
+
+  function screenHtml() {
+    var G = root.G;
+    if (!G) return "";
+    ensure(G);
+    var here = hereLoc(G);
+    var list = roster(G);
+    var same = list.filter(function (x) { return x.same; });
+    var away = list.filter(function (x) { return !x.same; }).slice(0, 12);
+    var appts = ensure(G).appts;
+    var h = "";
+    h += "<div class='screen'><div class='screen-in'>"
+      + (typeof root.screenTop === "function"
+        ? root.screenTop("拜访", "人在" + esc(HX.travel.label(here)) + " · 当面见 " + same.length + " 人 · 已见 " + ensure(G).n + " 回", '<button class="icon-btn" onclick="closeScreen()">返回</button>')
+        : "<div class='screen-h'><h2>拜访</h2></div>")
+      + "<div class='screen-body'><style>" + CSS + "</style>";
+    h += "<div class='vs-top'><span>你人在 <b>" + esc(HX.travel.label(here)) + "</b></span>"
+      + "<span>当面见得到的 <b>" + same.length + "</b> 人</span>"
+      + "<span>预约在身 " + appts.length + " 件</span></div>";
+    if (appts.length) {
+      h += "<div class='vs-sec'><div class='vs-h'>已约的</div>"
+        + appts.map(function (a) {
+          var n = root.findNpc(a.id); if (!n) return "";
+          return "<div class='vs-row'><span class='vs-nm'><b>" + esc(n.name) + "</b><em>" + esc(root.npcTitleOf(n)) + "</em></span>"
+            + "<span class='vs-btns'><button class='mini-btn' onclick=\"HX.visit.meet('" + a.id + "')\">过去</button></span></div>";
+        }).join("") + "</div>";
+    }
+    h += "<div class='vs-sec'><div class='vs-h'>同城 · 抬脚就到</div>"
+      + (same.length ? same.slice(0, 20).map(function (x) {
+        var n = x.n, st;
+        if (x.appt) st = "<span class='vs-st good'>约过了，过去就行</span>";
+        else if (x.free) st = "<span class='vs-st good'>这会儿得空</span>";
+        else st = "<span class='vs-st bad'>" + esc(x.why || "不方便") + "</span>";
+        return "<div class='vs-row'><span class='vs-nm'><b>" + esc(n.name) + "</b><span>" + esc(root.npcTitleOf(n) || "") + "</span>"
+          + "<em>" + esc((x.rel.known >= 45 ? "知根知底" : x.rel.known >= 20 ? "有所了解" : x.rel.known >= 8 ? "打过交道" : "素不相识")) + "</em></span>"
+          + "<span class='vs-btns'>" + st
+          + (x.appt ? "" : "<button class='mini-btn' onclick=\"HX.visit.book('" + x.id + "')\">递话</button>")
+          + "<button class='mini-btn' onclick=\"HX.visit.meet('" + x.id + "')\">登门</button></span></div>";
+      }).join("") : "<div class='vs-row'><span class='vs-st'>这一市眼下没有认得的人。</span></div>")
+      + "</div>";
+    h += "<div class='vs-sec'><div class='vs-h'>异地 · 得先出行</div>"
+      + (away.length ? away.map(function (x) {
+        var n = x.n;
+        return "<div class='vs-row'><span class='vs-nm'><b>" + esc(n.name) + "</b><span>" + esc(root.npcTitleOf(n) || "") + "</span>"
+          + "<em>" + esc(((x.w.n || "") + " · " + (x.w.city || "")).trim() || "驻地不详") + "</em></span>"
+          + "<span class='vs-btns'>" + (x.w.k && x.w.city ? "<button class='mini-btn' onclick=\"HX.visit.go('" + x.w.k + "','" + esc(x.w.city) + "')\">去那儿</button>" : "<span class='vs-st'>驻地不详</span>") + "</span></div>";
+      }).join("") : "<div class='vs-row'><span class='vs-st'>眼下没有要跑外地才能见的人。</span></div>")
+      + "</div></div></div></div>";
+    return h;
+  }
+
+  function go(k, city) {
+    var r = HX.travel.depart(root.G, k, city, "hsr");
+    if (!r.ok) { try { root.toast(r.err); } catch (e) { } }
+    try { root.render(); } catch (e) { }
+  }
+  function actBook(id) {
+    var r = book(root.G, id);
+    try { root.toast(r.ok ? "话递进去了" : r.err); } catch (e) { }
+    try { root.render(); } catch (e) { }
+  }
+  function actMeet(id) {
+    var r = meet(root.G, id);
+    if (!r.ok) { try { root.toast(r.err); } catch (e) { } }
+    try { root.render(); } catch (e) { }
+  }
+  function navHint(G) {
+    var list = roster(G), same = list.filter(function (x) { return x.same; });
+    return "当面见得到 " + same.length + " 人 · 异地 " + (list.length - same.length) + " 人";
+  }
+
+  /* 对外用的是不带 toast 的 book/meet，界面按钮走 actBook/actMeet */
+  HX.visit = {
+    V: V, ensure: ensure, whereOf: whereOf, sameCity: sameCity, apptOf: apptOf,
+    book: book, meet: meet, roster: roster, screenHtml: screenHtml, navHint: navHint,
+    go: go, actBook: actBook, actMeet: actMeet
+  };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+</script>
+<script data-build="world/talk.js">
+/* ============================================================
+   HX.talk —— 坐下谈一谈（多轮对话）
+   ------------------------------------------------------------
+   · 见面不是一个弹窗一句结果：坐下以后能换着话题谈 —— 闲话、近况、
+     工作、时局、合作、口风、往后，谈到没话说再告辞。
+   · 他说什么由三样拼出来：语域（HX.voice，基层/县里/部门/领导/
+     生意人/老熟人）、人格（HX.persona.stance，同一件事不同的人
+     说法不同）、以及他自己的记性（n.mem 里重的几笔，会被他翻出来）。
+   · 玩家这一头给三种说法：顺着说、直说、绕着问。他吃哪一套，看
+     他的性子 —— 城府深的人怕你把话摊开，认死理的人烦你拣好听的说。
+   · 成败走 D20，骰面当场摊出来；成了拿到实话、了解加深，不欢而散
+     也会掉交情。告了辞就吃一个时段，世界照常往前。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var V = 1;
+
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function hash32(s) {
+    s = String(s == null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function pick(arr, seed) { return (arr && arr.length) ? arr[hash32(String(seed)) % arr.length] : ""; }
+  function gm() { try { return root.G; } catch (e) { return null; } }
+
+  var TOPICS = [
+    { k: "chat", n: "闲话", d: "说几句不伤筋动骨的", grp: "联络", cost: 1, need: function () { return null; } },
+    { k: "life", n: "近况", d: "他家里、身体、日子过得怎么样", grp: "联络", cost: 1, need: function () { return null; } },
+    { k: "work", n: "工作", d: "问他手上那一摊", grp: "联络", cost: 1, need: function () { return null; } },
+    { k: "times", n: "时局", d: "听他怎么看眼前的局面", grp: "试探", cost: 2, need: function (n, rel) { return rel.known >= 6 ? null : "还没到能谈这个的交情"; } },
+    { k: "coop", n: "合作", d: "把话往做事上引", grp: "联络", cost: 2, need: function (n, rel) { return (rel.like >= 8 || rel.known >= 12) ? null : "交情还浅，谈合作太早"; } },
+    { k: "probe", n: "口风", d: "绕着问他的真实态度", grp: "试探", cost: 2, need: function (n, rel) { return rel.trust >= 18 ? null : "他防着你，问不出实话"; } },
+    { k: "future", n: "往后", d: "他打算怎么走", grp: "联络", cost: 1, need: function (n, rel) { return (rel.like >= 20 || rel.known >= 25) ? null : "这话得再熟一点才问得出口"; } },
+    { k: "bye", n: "告辞", d: "这一趟到此为止", grp: "", cost: 0, need: function () { return null; } }
+  ];
+
+  var OPT = {
+    chat: { soft: "顺着他的话往下说", blunt: "把来意挑明", probe: "不接话，看他怎么说" },
+    life: { soft: "问问他家里", blunt: "直说他气色不对", probe: "问是不是有难处" },
+    work: { soft: "先肯定他手上那摊事", blunt: "点破他绕开的地方", probe: "问上面知不知道" },
+    times: { soft: "说些稳当话", blunt: "把风险说破", probe: "问他押哪一边" },
+    coop: { soft: "先递个好处", blunt: "把条件摊开", probe: "探探他开价" },
+    probe: { soft: "从旁人身上说起", blunt: "单刀直入", probe: "先放个风声看他反应" },
+    future: { soft: "问他长远打算", blunt: "问他想不想动", probe: "问他信不信时运" }
+  };
+
+  var REACT = {
+    chat: {
+      soft: { ok: ["你这话说得我心里舒坦。", "嗯，还是你懂我。", "坐下说，坐下说。"], no: ["嗯。", "你说得对。（他端起茶，没再往下接）"] },
+      blunt: { ok: ["你这个人，说话不绕。行，我喜欢。", "痛快。这地方肯说真话的不多了。"], no: ["你这话太直了，旁边有人听见不好。", "有些话，摊开说就没意思了。"] },
+      probe: { ok: ["你这么一问，我倒想多说两句。", "你听出来了？……也算是吧。"], no: ["你别问了，我没什么好说的。", "（他笑了笑，把话题岔开了）"] }
+    },
+    life: {
+      soft: { ok: ["家里都好，就是老人这两年不大行。", "孩子今年考学，正愁。"], no: ["都好，都好。（他明显不想多讲）"] },
+      blunt: { ok: ["你看出来了？最近是有点事。", "不瞒你说，家里确实压着事。"], no: ["家里的事，我自己处理得了。"] },
+      probe: { ok: ["……是有点难处，不过还没到要开口的时候。", "你问到点子上了。"], no: ["不该问的别问。", "这家务事，说了你也帮不上。"] }
+    },
+    work: {
+      soft: { ok: ["这摊事难，你也是知道的。", "有你这句话，我心里有底。"], no: ["嗯，还行，都在推着。"] },
+      blunt: { ok: ["你看到的那点没错，窟窿在配套资金上。", "我瞒不过你。是三处对不上。"], no: ["你这话说得轻巧，你来干干试试。"] },
+      probe: { ok: ["上面知不知道？知道，就是没人愿意先动。", "这话我只跟你说：问题不在下面。"], no: ["别问这些，问了我也不会答。", "你把话收一收，隔墙有耳。"] }
+    },
+    times: {
+      soft: { ok: ["稳妥为上，这话在理。", "现在这局面，能不动就不动。"], no: ["你这话太空，全是正确的废话。"] },
+      blunt: { ok: ["你看得准。照这么下去，年内要出岔子。", "这话在理，我也这么看。"], no: ["你把话说明白了，是想让我表态？"] },
+      probe: { ok: ["哪边？我哪边都不站。……不过这话只在你面前说。", "风声我听到的比你多一点，你想听哪一段？"], no: ["这话问得危险。", "你不该问，我也不该答。"] }
+    },
+    coop: {
+      soft: { ok: ["好说，好说。到时候你牵头，我来给你搭台。", "这事我看行，就是别让外人先知道。"], no: ["话说得漂亮，我先看看你怎么做。"] },
+      blunt: { ok: ["开诚布公，我喜欢。条件就这些，你看着办。", "行，就按这个来。丑话说在前面：出了事各担各的。"], no: ["你这条件太薄，我这边不好交差。"] },
+      probe: { ok: ["你真想知道？我开价不高：你手里那条线，分我一段。", "我的意思，你猜得差不多。"], no: ["你想要什么，直说。绕圈子我不接。"] }
+    },
+    probe: {
+      soft: { ok: ["你这么说话，我不好不答。……行，我说一句。", "既然是你问，我不瞒你。"], no: ["绕这么大一圈，你想问什么？"] },
+      blunt: { ok: ["好，你既然直问，我就直答。", "痛快。那我也不藏着。"], no: ["你逼得太紧了。", "这话再问下去，就没法往下处了。"] },
+      probe: { ok: ["你这一下，把我将住了。……也罢，说一半给你。", "（他沉默了一会儿）你说得对，我是有想法。"], no: ["这话我不能接。", "你听谁说的？"] }
+    },
+    future: {
+      soft: { ok: ["再干几年，能挪动一步就挪一步。", "我想把手里这摊做出个样子来。"], no: ["想那么远干什么，先把眼前过好。"] },
+      blunt: { ok: ["不瞒你说，我在等一个机会。", "路我已经想清楚了，就是不说。"], no: ["我这人不谈以后，谈多了招祸。"] },
+      probe: { ok: ["……你猜。", "有些事，想和做是两回事。"], no: ["问这个没意思。", "到时候你就知道了。"] }
+    }
+  };
+
+  /* 谈透了才有的实话：一句实的，比十个数字有用 */
+  var TRUTH = {
+    work: ["那三处对不上：两处是今年的，一处是前任留下的。", "配套资金卡在分管领导那里，签字的人不敢签。"],
+    times: ["真正的麻烦不在经济，在人心散了。", "今年要动的人不止一个，名单还没定死。"],
+    probe: ["他这个人，面上客气，底下最记仇。", "那笔账，经手的不止一个人。"],
+    coop: ["我这边能出的，是明年那个项目的口子。", "想合作，先把你的那条线亮出来。"],
+    future: ["再给我三五年，这地方的局面会不一样。", "有些位置，不去争，就永远是别人的。"]
+  };
+  /* 周均谕这一路：交情不到，只给台面上的话 */
+  var GUARD = {
+    chat: ["把手里的事做好，别的想多了没用。"],
+    life: ["家里都好。私事不便多谈。"],
+    work: ["做好手里的事，别的多想无益。"],
+    times: ["时局？时局不是我能谈的。"],
+    coop: ["合作要看时机，急不得。"],
+    probe: ["我没什么想法，按文件办。"],
+    future: ["我还年轻，路要一步一步走。"]
+  };
+  var FX = {
+    chat: { soft: { like: [2, 4], known: [1, 1] }, blunt: { like: [1, 3], trust: [1, 2], known: [1, 1] }, probe: { known: [1, 2], like: [0, 1] } },
+    life: { soft: { like: [2, 4], trust: [1, 3], known: [1, 1] }, blunt: { trust: [2, 3], like: [0, 2], known: [1, 1] }, probe: { trust: [1, 2], known: [1, 2] } },
+    work: { soft: { like: [1, 2], known: [2, 3] }, blunt: { trust: [1, 3], known: [2, 3] }, probe: { known: [2, 3], trust: [0, 1] } },
+    times: { soft: { like: [1, 2], known: [1, 2] }, blunt: { trust: [1, 2], known: [2, 3] }, probe: { known: [2, 4], trust: [-1, 1] } },
+    coop: { soft: { favor: [1, 1], trust: [1, 2] }, blunt: { trust: [2, 3], favor: [0, 1] }, probe: { known: [2, 3], trust: [-1, 1] } },
+    probe: { soft: { known: [1, 2], trust: [0, 1] }, blunt: { trust: [1, 2], known: [2, 3] }, probe: { known: [2, 4], trust: [0, 1] } },
+    future: { soft: { like: [1, 2], known: [1, 2] }, blunt: { trust: [1, 2], known: [1, 2] }, probe: { known: [2, 3] } }
+  };
+
+  function ensure(G) {
+    if (!G) return null;
+    var S = G.talk;
+    if (!S || typeof S !== "object" || Array.isArray(S)) return null;
+    if (!Array.isArray(S.log)) S.log = [];
+    return S;
+  }
+
+  function start(G, id, opts) {
+    G = G || gm();
+    if (!G || !id) return { ok: false, err: "没有人可谈" };
+    var n = root.findNpc(id);
+    if (!n) return { ok: false, err: "没有这个人" };
+    opts = opts || {};
+    var rel = root.getRel(id), d = HX.persona.of(G, n);
+    var S = G.talk = {
+      id: id, v: V, round: 0, e: 0, log: [], used: {}, mood: HX.persona.moodOf(G, n),
+      via: opts.via || "", appt: !!opts.appt, wrap: false
+    };
+    /* 开场：先按他的语域说一句客套，再把这一趟的由头交代明白 */
+    var hi = "";
+    try { hi = HX.voice.say(n, "greet", { nudge: S.mood }); } catch (e) { hi = ""; }
+    if (!hi) hi = "坐，坐下说。";
+    var why = opts.appt ? "他早知道你要来，桌上摆了两个杯子。" : (rel.known >= 8 ? "他看了你一眼，像是想起来了。" : "通报进来，他才起身。");
+    S.log.push({ w: "s", t: why });
+    S.log.push({ w: "n", t: hi });
+    G.screen = "talk";
+    try { root.save(); root.render(); } catch (e) { }
+    return { ok: true, talk: S };
+  }
+
+  /* 他吃哪一套：城府深的怕摊牌，认死理的烦客套，自尊强的烦被盘问 */
+  function fit(d, tone) {
+    var adv = false, dis = false;
+    if (tone === "soft") { if (d.warm >= .6) adv = true; if (d.principle >= .72 && d.guile <= .42) dis = true; }
+    else if (tone === "blunt") { if (d.guile <= .42) adv = true; if (d.guile >= .72) dis = true; }
+    else { if (d.guile >= .62) adv = true; if (d.pride >= .7) dis = true; }
+    return { adv: adv, dis: dis };
+  }
+
+  function applyFx(rel, tbl, rng, sign) {
+    var tags = [];
+    if (!tbl) return tags;
+    Object.keys(tbl).forEach(function (k) {
+      var a = tbl[k][0], b = tbl[k][1];
+      var v = a + Math.floor(rng() * (b - a + 1));
+      if (!v) return;
+      if (k === "like") rel.like = clamp(fin(rel.like, 0) + v * sign, -100, 100);
+      if (k === "trust") rel.trust = clamp(fin(rel.trust, 30) + v * sign, 0, 100);
+      if (k === "known") rel.known = clamp(fin(rel.known, 0) + v * (sign > 0 ? 1 : .5), 0, 100);
+      if (k === "favor") rel.favor = (fin(rel.favor, 0) + v * sign);
+      var nm = k === "like" ? "好感" : k === "trust" ? "信任" : k === "known" ? "了解" : "人情";
+      tags.push(nm + (v * sign >= 0 ? "+" : "") + Math.round(v * sign));
+    });
+    return tags;
+  }
+
+  function say(k, tone) {
+    var G = gm(), S = ensure(G);
+    if (!S || G.screen !== "talk") return { ok: false, err: "不在谈话里" };
+    var topic = TOPICS.filter(function (t) { return t.k === k; })[0];
+    if (!topic) return { ok: false, err: "没有这个话题" };
+    if (k === "bye") return end();
+    var n = root.findNpc(S.id);
+    if (!n) { end(); return { ok: false, err: "人不在了" }; }
+    var rel = root.getRel(S.id), d = HX.persona.of(G, n);
+    var need = topic.need(n, rel);
+    if (need) return { ok: false, err: need };
+    if (fin(G.energy, 0) < topic.cost) return { ok: false, err: "精力跟不上了，坐不住" };
+    if (S.wrap) return { ok: false, err: "他把话收住了，该告辞了" };
+    tone = (tone === "blunt" || tone === "probe") ? tone : "soft";
+
+    var fitv = fit(d, tone);
+    var ab = { name: "本事", mod: 0 };
+    try { ab = HX.d20.abilityScore(G, topic.grp) || ab; } catch (e) { }
+    var sk = 0;
+    try { sk = HX.d20.skillMod(rel); } catch (e) { }
+    var mod = fin(ab.mod, 0) + sk;
+    /* 门槛看这件事的分量：闲话近况谁都能聊两句，口风与后话才要他松口 */
+    var STAKE = { chat: .35, life: .45, work: .7, times: .85, coop: .8, probe: .95, future: .65 };
+    var st = STAKE[k] || .6;
+    var dc = 6 + Math.round(st * (d.guile * 6 + d.pride * 3 + d.patience * 2)) - Math.round(fin(rel.known, 0) / 30);
+    if (tone === "soft") dc -= d.warm >= .6 ? 1 : 0;
+    if (tone === "blunt") dc += d.guile >= .7 ? 2 : 0;
+    if (tone === "probe") dc += d.pride >= .7 ? 1 : 0;
+    dc = clamp(dc, 5, 20);
+    var chk = null;
+    try {
+      chk = HX.d20.check(G, {
+        dc: dc, mod: mod, adv: fitv.adv, dis: fitv.dis,
+        key: "tk|" + S.id + "|" + k + "|" + tone, salt: S.round
+      });
+    } catch (e) { chk = null; }
+    var seed = hash32("tk|" + S.id + "|" + k + "|" + tone + "|" + S.round + "|" + fin(G.year, 1) + fin(G.month, 1));
+    var ok = chk ? chk.ok : (seed % 100 < 55);
+    var rng = (function (s) { return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; })(seed ^ 0x9e3779b9);
+
+    /* 他这一头：开场态度 + 记着的旧事 */
+    var guard = (n.villain || (root.VILLAIN_NAME && n.name === root.VILLAIN_NAME)) && fin(rel.known, 0) < 45;
+    var line = "";
+    if (guard && !(k === "probe" && ok && fin(rel.known, 0) >= 30)) {
+      line = pick(GUARD[k] || GUARD.chat, seed + "|g");
+    } else {
+      var pool = (REACT[k] && REACT[k][tone] && (REACT[k][tone][ok ? "ok" : "no"])) || ["……"];
+      line = pick(pool, seed + "|r");
+      if (ok && TRUTH[k] && (k === "probe" || k === "work" || k === "times" || k === "coop" || k === "future")) {
+        line = pick(TRUTH[k], seed + "|t");
+      }
+    }
+    /* 他把旧账翻出来：重的几笔，谈着谈着就会提一句 */
+    var memHook = "";
+    var mem = (n.mem || []).filter(function (m) { return fin(m.w, 0) >= 45 && String(m.text || "").length <= 34; });
+    if (mem.length && hash32(seed + "|mh") % 100 < 34) {
+      var mm = mem[hash32(seed + "|mi") % mem.length];
+      memHook = "上回你说「" + String(mm.text || "").replace(/[。，]$/, "") + "」，这话我一直记着。";
+    }
+
+    var fx = (FX[k] || {})[tone] || {};
+    var tags = ok ? applyFx(rel, fx, rng, 1) : applyFx(rel, { like: [1, 2], trust: [1, 2] }, rng, -1);
+    if (!ok) rel.known = clamp(fin(rel.known, 0) + 1, 0, 100);
+    /* 人格通配的分量：对上路子的多给一分，不对路子的少给一分 */
+    if (ok && fitv.adv) { rel.like = clamp(fin(rel.like, 0) + 1, -100, 100); }
+    if (!ok && fitv.dis) { rel.like = clamp(fin(rel.like, 0) - 1, -100, 100); }
+
+    S.mood = Math.round(clamp(S.mood + (ok ? 6 : -6), 0, 100));
+    S.round++;
+    S.e += topic.cost;
+    G.energy = clamp(fin(G.energy, 0) - topic.cost, 0, 100);
+    S.used[k] = (S.used[k] || 0) + 1;
+    var dtxt = "";
+    if (chk) dtxt = "d20 " + chk.die + (chk.mod ? (chk.mod > 0 ? "+" + chk.mod : chk.mod) : "") + " 对 DC " + chk.dc + " · " + (ok ? "成了" : "没成") + (fitv.adv ? " · 优势" : fitv.dis ? " · 劣势" : "");
+    S.log.push({ w: "p", t: OPT[k][tone] });
+    S.log.push({ w: "n", t: (memHook ? memHook : "") + line });
+    S.log.push({ w: "s", t: dtxt + (tags.length ? " · " + tags.join(" · ") : "") });
+    if (S.mood <= 22 && !S.wrap) {
+      S.wrap = true;
+      S.log.push({ w: "n", t: "（他看了看表）时候不早了，你要有事就去忙。" });
+    }
+    if (S.round >= 7) {
+      S.wrap = true;
+      S.log.push({ w: "s", t: "谈得够深了，再往下就该换场合。" });
+    }
+    try { root.save(); root.render(); } catch (e) { }
+    return { ok: ok, check: chk, line: line };
+  }
+
+  function end() {
+    var G = gm(), S = ensure(G);
+    if (!S) { try { root.closeScreen(); root.render(); } catch (e) { } return { ok: true }; }
+    var n = root.findNpc(S.id);
+    if (n) {
+      var names = Object.keys(S.used).filter(function (k) { return k !== "bye"; }).map(function (k) {
+        var t = TOPICS.filter(function (x) { return x.k === k; })[0];
+        return t ? t.n : "";
+      }).filter(Boolean);
+      var mood = S.mood, cls = mood >= 65 ? "good" : "";
+      try {
+        if (typeof root.remember === "function") {
+          root.remember(n, "谈了一次" + (names.length ? "（" + names.join("、") + "）" : "") + (mood >= 65 ? "，谈得投机" : mood <= 22 ? "，不太欢而散" : ""), cls);
+        }
+      } catch (e) { }
+      try {
+        if (typeof root.pushLog === "function") {
+          root.pushLog(root.slotLabel(fin(G.sched && G.sched.cur, 0)) + "·拜访（" + n.name + "）："
+            + (names.length ? "谈了" + names.join("、") : "只打了个照面")
+            + "，" + (mood >= 65 ? "谈得投机" : mood >= 40 ? "不咸不淡" : "话不投机") + "。", mood >= 40 ? "" : "warn");
+        }
+      } catch (e) { }
+      try { if (G.sched && G.sched.cells) G.sched.cells[G.sched.cur] = { key: "talk", name: "拜访·" + n.name.slice(0, 2) }; } catch (e) { }
+    }
+    G.talk = null;
+    try { root.closeScreen(); } catch (e) { }
+    try { if (typeof root.advanceSlot === "function") root.advanceSlot(); else root.render(); } catch (e) { }
+    return { ok: true };
+  }
+
+  var CSS = [
+    ".tl-head{display:flex;gap:12px;align-items:flex-start;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-top:10px}",
+    ".tl-who b{font-size:15px}",
+    ".tl-who span{display:block;font-size:12px;color:var(--ink-2,#6b6154);margin-top:2px}",
+    ".tl-mood{margin-left:auto;text-align:right;font-size:11.5px;color:var(--ink-3,#8a8072)}",
+    ".tl-mood b{display:block;font-size:14px;color:var(--ink,#2b2620);font-variant-numeric:tabular-nums}",
+    ".tl-log{display:flex;flex-direction:column-reverse;gap:8px;max-height:46vh;overflow:auto;margin-top:12px;padding:2px}",
+    ".tl-b{max-width:86%;padding:8px 11px;border-radius:12px;font-size:13px;line-height:1.7}",
+    ".tl-b.n{background:var(--paper-2);border:1px solid var(--line);border-top-left-radius:4px;align-self:flex-start}",
+    ".tl-b.p{background:var(--ink,#2b2620);color:var(--paper,#faf6ee);border-top-right-radius:4px;align-self:flex-end}",
+    ".tl-b.s{font-size:11.5px;color:var(--ink-3,#8a8072);align-self:center;background:none;border:0;max-width:100%;text-align:center}",
+    ".tl-topics{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}",
+    ".tl-t{padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2);font-size:12.5px;cursor:pointer}",
+    ".tl-t:hover{background:var(--paper-3,#efe9dd)}",
+    ".tl-t.dis{opacity:.45;cursor:default}",
+    ".tl-t.bye{border-color:var(--seal,#9a3324);color:var(--seal,#9a3324)}",
+    ".tl-hint{font-size:11.5px;color:var(--ink-3,#8a8072);margin-top:10px}",
+    "@media(max-width:640px){.tl-log{max-height:40vh}.tl-b{max-width:92%}}"
+  ].join("");
+
+  function screenHtml() {
+    var G = root.G;
+    if (!G) return "";
+    var S = ensure(G);
+    if (!S) {
+      return "<div class='screen'><div class='screen-in'><div class='screen-body'><div style='padding:20px'>没有正在进行的谈话。<button class='mini-btn' onclick=\"closeScreen()\">返回</button></div></div></div></div>";
+    }
+    var n = root.findNpc(S.id);
+    if (!n) { return "<div class='screen'><div class='screen-in'><div class='screen-body'><div style='padding:20px'>人已经不在了。</div></div></div></div>"; }
+    var rel = root.getRel(S.id), d = HX.persona.of(G, n);
+    var post = root.npcTitleOf(n) || "";
+    var where = "";
+    try { where = HX.travel.label(HX.visit.whereOf(n)); } catch (e) { where = ""; }
+    var h = "";
+    h += "<div class='screen'><div class='screen-in'>"
+      + (typeof root.screenTop === "function"
+        ? root.screenTop("坐下谈一谈", esc(n.name) + (where ? " · " + esc(where) : ""), '<button class="icon-btn" onclick="HX.talk.end()">告辞</button>')
+        : "<div class='screen-h'><h2>谈一谈</h2></div>")
+      + "<div class='screen-body'><style>" + CSS + "</style>";
+    h += "<div class='tl-head'>"
+      + (typeof root.npcPortraitHtml === "function" ? root.npcPortraitHtml(n, { w: 56 }) : "")
+      + "<div class='tl-who'><b>" + esc(n.name) + "</b><span>" + esc(post) + "</span>"
+      + "<span>" + esc((HX.persona.tags(n) || []).slice(0, 3).join(" · ")) + "</span></div>"
+      + "<div class='tl-mood'>他的脸色<b>" + S.mood + "</b>好感 " + Math.round(rel.like) + " · 信任 " + Math.round(rel.trust) + "</div>"
+      + "</div>";
+    /* 新在上、旧在下：column-reverse 排下来，最后说的那句就贴在底边 */
+    var logs = S.log.slice(-14).reverse().map(function (e) {
+      return "<div class='tl-b " + e.w + "'>" + esc(e.t) + "</div>";
+    }).join("");
+    h += "<div class='tl-log'>" + logs + "</div>";
+    h += "<div class='tl-topics'>" + TOPICS.map(function (t) {
+      if (t.k === "bye") return "<button class='tl-t bye' onclick=\"HX.talk.say('bye')\">告辞</button>";
+      var need = t.need(n, rel);
+      var dis = !!need || fin(G.energy, 0) < t.cost || S.wrap;
+      return "<button class='tl-t" + (dis ? " dis" : "") + "' " + (dis ? "title='" + esc(need || (S.wrap ? "该告辞了" : "精力不够")) + "'" : "")
+        + " onclick=\"HX.talk.opt('" + t.k + "')\">" + esc(t.n) + "</button>";
+    }).join("") + "</div>";
+    h += pickBlock(n, rel);
+    h += "<div class='tl-hint'>谈一个话题费精力 1–2；同一件事，顺着说、直说、绕着问，他吃的不是同一套。</div>";
+    h += "</div></div></div>";
+    return h;
+  }
+
+  /* 点开一个话题：先出三种说法让玩家挑，不直接算 */
+  function opt(k) {
+    var G = gm(), S = ensure(G);
+    if (!S || !OPT[k]) return;
+    S.pick = k;
+    try { root.save(); root.render(); } catch (e) { }
+  }
+  /* 会话里记下待选话题，屏幕上把它展开成三种口气 */
+  function pickBlock(n, rel) {
+    var G = gm(), S = ensure(G);
+    if (!S || !S.pick) return "";
+    var k = S.pick, topic = TOPICS.filter(function (t) { return t.k === k; })[0];
+    if (!topic) return "";
+    var h = "<div class='tl-pick' style='border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-top:10px;background:var(--paper-2)'>"
+      + "<div style='font-size:12.5px;font-weight:600;margin-bottom:6px'>" + esc(topic.n) + " · " + esc(topic.d) + "</div>"
+      + "<div style='display:flex;flex-wrap:wrap;gap:7px'>"
+      + ["soft", "blunt", "probe"].map(function (tone) {
+        var nm = tone === "soft" ? "顺着说" : tone === "blunt" ? "直说" : "绕着问";
+        return "<button class='tl-t' onclick=\"HX.talk.go('" + k + "','" + tone + "')\">" + nm + "：" + esc(OPT[k][tone]) + "</button>";
+      }).join("") + "<button class='tl-t' onclick=\"HX.talk.opt('')\">算了</button></div></div>";
+    return h;
+  }
+
+  function go(k, tone) {
+    var G = gm(), S = ensure(G);
+    if (!S) return;
+    S.pick = "";
+    var r = say(k, tone);
+    if (!r.ok && r.err) { try { root.toast(r.err); } catch (e) { } }
+    try { root.render(); } catch (e) { }
+  }
+
+  HX.talk = {
+    V: V, start: start, say: say, end: end, screenHtml: screenHtml,
+    opt: opt, go: go, TOPICS: TOPICS, _pickBlock: pickBlock
+  };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+</script><script id="hx-modules-end"></script>
 </body>
 </html>
