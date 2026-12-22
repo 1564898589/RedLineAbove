@@ -78,10 +78,22 @@ export default async function (page) {
   const f = await page.eval(`(function(){
     G.screen='visit';
     var h=HX.visit.screenHtml();
+    var hasMap=h.indexOf('lm-card')>=0&&h.indexOf('lm-me')>=0&&h.indexOf('位置示意图')>=0;
+    var mapTxt=h.indexOf('你在 <b>')>=0;
+    var rst=HX.visit.roster(G);
+    var aw=rst.filter(function(x){return !x.same&&x.w&&x.w.k&&x.w.city;})[0];
+    var picked=null;
+    if(aw){
+      HX.visit.setPick(aw.id);
+      var h2=HX.visit.screenHtml();
+      picked=h2.indexOf('对标的人')>=0&&h2.indexOf(aw.n.name)>=0&&h2.indexOf('lm-him')>=0;
+      HX.visit.setPick("");
+    }
     G.screen=null;
-    return {len:h.length,hasSame:h.indexOf('同城')>=0,hasAway:h.indexOf('异地')>=0,hasBook:h.indexOf('递话')>=0};
+    return {len:h.length,hasSame:h.indexOf('同城')>=0,hasAway:h.indexOf('异地')>=0,hasBook:h.indexOf('递话')>=0,hasMap:hasMap,mapTxt:mapTxt,aw:!!aw,picked:picked};
   })()`);
-  ok("拜访屏出得来：同城、异地、递话按钮都在", f.len > 1200 && f.hasSame && f.hasAway && f.hasBook, f);
+  ok("拜访屏出得来：同城、异地、递话按钮都在；顶部位置小图标出你在哪、异地他人在哪，换人可切",
+    f.len > 1200 && f.hasSame && f.hasAway && f.hasBook && f.hasMap && f.mapTxt && (!f.aw || f.picked === true), f);
 
   /* G. 旧档没有 G.visit：当场立账，不补票 */
   const g = await page.eval(`(function(){

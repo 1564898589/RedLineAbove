@@ -140,9 +140,11 @@ export default async function (page) {
     })());
     var h=HX.travel.screenHtml();
     G.screen=null;
-    return {len:h.length,hasNow:h.indexOf('你人现在在')>=0,hasAct:h.indexOf('出发')>=0,hasHist:h.indexOf('行程记录')>=0};
+    var map=h.indexOf('lm-card')>=0&&h.indexOf('lm-me')>=0&&h.indexOf('lm-him')>=0&&h.indexOf('位置示意图')>=0&&h.indexOf('去 <b>')>=0;
+    return {len:h.length,hasNow:h.indexOf('你人现在在')>=0,hasAct:h.indexOf('出发')>=0,hasHist:h.indexOf('行程记录')>=0,hasMap:map,rel:(h.match(/>(同城|同省 · 两城|跨省)</)||[])[1]||''};
   })()`);
-  ok("出行屏出得来：当前所在地、出发按钮、行程记录都在", j.len > 1500 && j.hasNow && j.hasAct && j.hasHist, j);
+  ok("出行屏出得来：当前所在地、出发按钮、行程记录都在；顶部位置小图标出你与目的地",
+    j.len > 1500 && j.hasNow && j.hasAct && j.hasHist && j.hasMap && !!j.rel, j);
 
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   ok("no console/runtime errors", errs.length === 0, errs.slice(0, 3));

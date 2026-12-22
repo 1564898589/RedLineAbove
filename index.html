@@ -120877,6 +120877,69 @@ function meetOrdersCardHtml(){
     return out;
   }
 
+  /* 位置示意图：把所在省/两省的城按同一坐标投影画成小图，标出「你」与「去/他」 */
+  function miniMapHtml(a, b, markB) {
+    try {
+      if (!a || !a.k) return "";
+      var tp = (root.HX && root.HX.transport && root.HX.transport.cityPos) ? root.HX.transport.cityPos : null;
+      if (!tp) return "";
+      var seen = {}, pts = [];
+      function add(loc) {
+        if (!loc || !loc.k) return;
+        var m = tp(loc.k) || {}, reg = regionByKey(loc.k);
+        Object.keys(m).forEach(function (c) {
+          var id = loc.k + "|" + c; if (seen[id]) return; seen[id] = 1;
+          pts.push({ x: m[c][0], y: m[c][1], cap: !!(reg && reg.cap === c), n: c });
+        });
+      }
+      add(a); add(b);
+      function near(loc) {
+        if (!loc || !loc.k) return null;
+        var m = tp(loc.k) || {}, reg = regionByKey(loc.k);
+        var q = m[loc.city] || (reg && reg.cap && m[reg.cap]) || null;
+        return q ? { x: q[0], y: q[1] } : null;
+      }
+      var pA = near(a), pB = near(b), mx = 320, my = 146, pad = 26;
+      var all = pts.slice();
+      if (pA) all.push(pA);
+      if (pB) all.push(pB);
+      if (!all.length) return "";
+      var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      all.forEach(function (q) { if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; });
+      var sx = Math.max(1, x1 - x0), sy = Math.max(1, y1 - y0);
+      var sc = Math.min((mx - pad * 2) / sx, (my - pad * 2) / sy);
+      if (!(sc > 0) || !isFinite(sc)) sc = 1;
+      var ox = (mx - sx * sc) / 2, oy = (my - sy * sc) / 2;
+      function pr(q) { return [(q.x - x0) * sc + ox, (q.y - y0) * sc + oy]; }
+      var g = [];
+      g.push('<rect x="0.5" y="0.5" width="' + (mx - 1) + '" height="' + (my - 1) + '" rx="12" fill="#f5efe2" stroke="#ddd3c2"/>');
+      pts.forEach(function (q) {
+        var p2 = pr(q);
+        if (q.cap) {
+          g.push('<circle cx="' + p2[0].toFixed(1) + '" cy="' + p2[1].toFixed(1) + '" r="2.8" fill="#b8ad99"/>');
+          g.push('<text x="' + (p2[0] + 4).toFixed(1) + '" y="' + (p2[1] + 3.5).toFixed(1) + '" font-size="9" fill="#8a8072">' + esc(q.n) + '</text>');
+        } else {
+          g.push('<circle cx="' + p2[0].toFixed(1) + '" cy="' + p2[1].toFixed(1) + '" r="1.8" fill="#cfc5b2"/>');
+        }
+      });
+      var same = !!(b && a.k === b.k && a.city === b.city);
+      if (pA) {
+        var pa = pr(pA), dxa = same ? -8 : 0;
+        g.push('<circle class="lm-me" cx="' + (pa[0] + dxa).toFixed(1) + '" cy="' + pa[1].toFixed(1) + '" r="4.6" fill="#9a3324" stroke="#faf6ee" stroke-width="1.5"/>');
+        g.push('<text x="' + (pa[0] + dxa).toFixed(1) + '" y="' + (pa[1] - 8).toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="600" fill="#9a3324">你</text>');
+      }
+      if (pB) {
+        var pb = pr(pB), dxb = same ? 8 : 0;
+        g.push('<circle class="lm-him" cx="' + (pb[0] + dxb).toFixed(1) + '" cy="' + pb[1].toFixed(1) + '" r="4.6" fill="#2f5d4a" stroke="#faf6ee" stroke-width="1.5"/>');
+        g.push('<text x="' + (pb[0] + dxb).toFixed(1) + '" y="' + (pb[1] + 15).toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="600" fill="#2f5d4a">' + esc(markB || "他") + '</text>');
+      }
+      var rel = !b ? "" : same ? "同城" : (a.k === b.k ? "同省 · 两城" : "跨省");
+      return '<div class="lm-card" style="margin-top:10px;background:#f8f3e8;border:1px solid #ddd3c2;border-radius:10px;padding:9px 11px 7px;max-width:460px">'
+        + '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-bottom:4px"><span>你在 <b>' + esc(labelOf(a)) + '</b>' + (b ? ' · 去 <b>' + esc(labelOf(b)) + '</b>' : '') + '</span><em style="font-style:normal;opacity:.7">' + rel + '</em></div>'
+        + '<svg viewBox="0 0 ' + mx + ' ' + my + '" style="width:100%;max-width:420px;height:auto;display:block" role="img" aria-label="位置示意图">' + g.join("") + '</svg></div>';
+    } catch (e) { return ""; }
+  }
+
   var CSS = [
     ".tr-now{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:baseline;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-top:10px}",
     ".tr-now b{font-size:15px}",
@@ -120923,6 +120986,7 @@ function meetOrdersCardHtml(){
           + "<button class='mini-btn' onclick=\"HX.travel.stay('hotel')\">宾馆 ¥90 · 回 18</button>"
           + "<em style='font-style:normal;opacity:.6;font-size:11.5px'>一月一次</em></span>" : "")
       + "</div>";
+    h += miniMapHtml(T.loc, cur ? { k: cur.k, city: cur.city } : null, "去");
     h += "<div class='tr-dests'>" + ds.map(function (d) {
       return "<button class='tr-chip" + (d.k === SEL ? " on" : "") + "' onclick=\"HX.travel.setDest('" + d.k + "')\">"
         + esc(d.n) + "<em>" + (d.km == null ? "里程不详" : d.km + " km") + "</em></button>";
@@ -120962,7 +121026,7 @@ function meetOrdersCardHtml(){
     try { root.render(); } catch (e) { }
   }
 
-  HX.travel = { ensure: ensure, depart: depart, modes: modesFor, km: kmOf, homeLoc: homeLoc, label: labelOf, screenHtml: screenHtml, navHint: navHint, setDest: setDest, act: act, stay: stay, MODES: MODES };
+  HX.travel = { ensure: ensure, depart: depart, modes: modesFor, km: kmOf, homeLoc: homeLoc, label: labelOf, screenHtml: screenHtml, navHint: navHint, setDest: setDest, act: act, stay: stay, miniMap: miniMapHtml, MODES: MODES };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
 </script>
@@ -121489,6 +121553,7 @@ function meetOrdersCardHtml(){
     return out;
   }
 
+  var PICK = "";
   var CSS = [
     ".vs-top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:11px 13px;margin-top:10px;font-size:13px}",
     ".vs-top b{font-size:14.5px}",
@@ -121523,6 +121588,18 @@ function meetOrdersCardHtml(){
     h += "<div class='vs-top'><span>你人在 <b>" + esc(HX.travel.label(here)) + "</b></span>"
       + "<span>当面见得到的 <b>" + same.length + "</b> 人</span>"
       + "<span>预约在身 " + appts.length + " 件</span></div>";
+    if (HX.travel && HX.travel.miniMap) {
+      var uiTgt = away.filter(function (x) { return x.id === PICK; })[0] || away[0] || null;
+      var uiTgtLoc = (uiTgt && uiTgt.w && uiTgt.w.k && uiTgt.w.city) ? { k: uiTgt.w.k, city: uiTgt.w.city } : null;
+      h += HX.travel.miniMap(here, uiTgtLoc, "他");
+      if (uiTgt) h += "<div style='font-size:12px;opacity:.75;margin-top:4px'>对标的人：<b>" + esc(uiTgt.n.name) + "</b> · " + esc(((uiTgt.w.n || "") === (uiTgt.w.city || "") ? (uiTgt.w.city || "") : ((uiTgt.w.n || "") + " " + (uiTgt.w.city || "")).trim()) || "驻地不详") + "</div>";
+      if (away.length > 1) {
+        h += "<div class='vs-sec' style='margin-top:6px'><div class='vs-h'>换个人看位置</div><div style='display:flex;flex-wrap:wrap;gap:6px;margin-top:4px'>"
+          + away.slice(0, 8).map(function (x) {
+            return "<button class='mini-btn'" + (uiTgt && x.id === uiTgt.id ? " style='font-weight:700'" : "") + " onclick=\"HX.visit.setPick('" + x.id + "')\">" + esc(x.n.name) + "</button>";
+          }).join("") + "</div></div>";
+      }
+    }
     var ers = errandsOf(G);
     if (ers.length) {
       h += "<div class='vs-sec'><div class='vs-h'>手上的话</div>"
@@ -121566,6 +121643,7 @@ function meetOrdersCardHtml(){
     return h;
   }
 
+  function setPick(id) { PICK = id || ""; try { root.render(); } catch (e) { } }
   function go(k, city) {
     var r = HX.travel.depart(root.G, k, city, "hsr");
     if (!r.ok) { try { root.toast(r.err); } catch (e) { } }
@@ -121590,7 +121668,7 @@ function meetOrdersCardHtml(){
   HX.visit = {
     V: V, ensure: ensure, whereOf: whereOf, sameCity: sameCity, apptOf: apptOf,
     book: book, meet: meet, roster: roster, screenHtml: screenHtml, navHint: navHint,
-    go: go, actBook: actBook, actMeet: actMeet, errands: errandsOf, deliverHere: deliverHere
+    go: go, actBook: actBook, actMeet: actMeet, setPick: setPick, errands: errandsOf, deliverHere: deliverHere
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 </script>
