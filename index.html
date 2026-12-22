@@ -124063,7 +124063,8 @@ function meetOrdersCardHtml(){
     if (!H || !H.on) { ensureWatch(); return lobbyHtml(G); }
     var base = OP.screenHtml();
     var p = prefs(G);
-    base = base.replace('<div class="screen-body pk-body">', '<div class="screen-body pk-body">' + toolsHtml(H));
+    base = base.replace(/onclick="HX\.poker\.close\(\)"/g, 'onclick="HX.pokerPlus.askLeave()"');
+    base = base.replace('<div class="screen-body pk-body">', '<div class="screen-body pk-body">' + toolsHtml(H) + (H._leaveOk ? leaveBar(H) : ""));
     if (!p.anim) base = base.replace('class="pk-stage', 'class="pk-stage pk-noanim');
     ensureWatch();
     return base;
@@ -124076,6 +124077,20 @@ function meetOrdersCardHtml(){
   }
   var WATCH_TIMER = null;
   function back() { closeGame(); }
+  /* 离桌确认：按钮第一下先亮确认条，第二下确认才收摊；HX.poker.close() 直调仍直接离桌（程序/探针用） */
+  function leaveBar(H) {
+    var left = Math.max(0, Math.round(fin(H.seats && H.seats[0] && H.seats[0].stack, 0)));
+    return '<div class="pkp-leave"><span>桌边还有 <b>' + fmt(left) + '</b> 码，离桌会把余码退回现金户。</span>'
+      + '<span class="pkp-ops"><button class="pk-a" onclick="HX.pokerPlus.leaveConfirm()">确认离桌</button>'
+      + '<button class="pk-a seal" onclick="HX.pokerPlus.leaveCancel()">留下接着打</button></span></div>';
+  }
+  function askLeave() {
+    var G = G_(), H = G && G.poker;
+    if (!H || !H.on) return closeGame();
+    H._leaveOk = 1; saveRender();
+  }
+  function leaveCancel() { var G = G_(), H = G && G.poker; if (H) H._leaveOk = 0; saveRender(); }
+  function leaveConfirm() { var G = G_(), H = G && G.poker; if (H) H._leaveOk = 0; return closeGame(); }
 
   /* ---------- 样式 ---------- */
   var CSS_ID = "pkp-style-v1";
@@ -124108,6 +124123,9 @@ function meetOrdersCardHtml(){
       ".pkp-chart{width:100%;height:auto;margin-top:8px;background:var(--paper);border:1px solid var(--line);border-radius:8px}",
       ".pkp-row .pos{color:var(--pine);font-weight:600;font-variant-numeric:tabular-nums}",
       ".pkp-row .neg{color:var(--seal);font-weight:600;font-variant-numeric:tabular-nums}",
+      ".pkp-leave{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;padding:8px 10px;border:1px solid #C9743A;border-radius:8px;background:rgba(201,116,58,.08);font-size:12px;color:var(--ink)}",
+      ".pkp-leave b{color:#8C4A1E}",
+      ".pkp-leave .pkp-ops{margin-left:auto}",
       ".pk-noanim .pk-card.anim{animation:none!important}",
       ".pk-noanim .pk-seat{transition:none!important}",
       "@media(max-width:420px){.pkp-stats{grid-template-columns:repeat(2,1fr)}.pkp-row{align-items:flex-start}.pkp-ops{flex-direction:column}}"
@@ -124135,7 +124153,7 @@ function meetOrdersCardHtml(){
     V: "1.0",
     open: openGame,
     back: back,
-    togglePref: togglePref,
+    togglePref: togglePref, askLeave: askLeave, leaveConfirm: leaveConfirm, leaveCancel: leaveCancel,
     acceptInvite: acceptInvite,
     declineInvite: declineInvite,
     inviteNpc: inviteNpc,

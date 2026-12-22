@@ -369,7 +369,7 @@ export default async function (page) {
   const lb = await center(page, "Array.prototype.slice.call(document.querySelectorAll('button')).filter(function(b){return b.textContent.trim()==='普通 · 三人 · 500';})[0]");
   if (lb) await clickAt(page, lb.x, lb.y);
   await sleep(400);
-  let live = { steps: 0, handDone: false, nextOk: false, leftOk: false };
+  let live = { steps: 0, handDone: false, nextOk: false, leftOk: false, askOk: false, cancelOk: false };
   for (let i = 0; i < 80; i++) {
     const st = await page.eval("(function(){var s=HX.poker.state();return {on:s.on,turn:s.turn,status:s.status,hn:s.handNo,tc:s.toCall};})()");
     if (!st.on) break;
@@ -385,11 +385,20 @@ export default async function (page) {
     const st2 = await page.eval("(function(){var s=HX.poker.state();return {status:s.status,hn:s.handNo};})()");
     live.nextOk = st2.status === "betting" && st2.hn >= 2;
     const lv = await center(page, "document.querySelector('.screen-top .icon-btn')");
-    if (lv) { await clickAt(page, lv.x, lv.y); await sleep(600); }
+    if (lv) { await clickAt(page, lv.x, lv.y); await sleep(400); }
+    const askSt = await page.eval("(function(){var H=G.poker;return {on:!!(H&&H.on),bar:!!document.querySelector('.pkp-leave'),txt:(document.querySelector('.pkp-leave')||{textContent:''}).textContent};})()");
+    live.askOk = askSt.on && askSt.bar && /确认离桌/.test(askSt.txt) && /退回现金户/.test(askSt.txt);
+    const cb = await center(page, "Array.prototype.slice.call(document.querySelectorAll('.pkp-leave button')).filter(function(b){return b.textContent.trim()==='留下接着打';})[0]");
+    if (cb) { await clickAt(page, cb.x, cb.y); await sleep(300); }
+    live.cancelOk = await page.eval("(function(){return !!(G.poker&&G.poker.on)&&!document.querySelector('.pkp-leave');})()");
+    const lv2 = await center(page, "document.querySelector('.screen-top .icon-btn')");
+    if (lv2) { await clickAt(page, lv2.x, lv2.y); await sleep(350); }
+    const cf = await center(page, "Array.prototype.slice.call(document.querySelectorAll('.pkp-leave button')).filter(function(b){return b.textContent.trim()==='确认离桌';})[0]");
+    if (cf) { await clickAt(page, cf.x, cf.y); await sleep(500); }
     live.leftOk = await page.eval("(function(){return !G.poker&&!HX.poker.state().on;})()");
   }
-  chk("LIVE 真实时钟一手：真点跟注/过牌打到结算→真点下一局→真点离桌，牌桌收干净",
-    live.handDone && live.steps >= 1 && live.nextOk && live.leftOk, live);
+  chk("LIVE 真实时钟一手：真点跟注/过牌打到结算→真点下一局→点离桌先亮确认条→留下不走了→再点离桌确认才收摊",
+    live.handDone && live.steps >= 1 && live.nextOk && live.askOk && live.cancelOk && live.leftOk, live);
 
   chk("ERRORS 全程无脚本异常", page.errors.length === 0, { pageErrors: page.errors.slice(0, 3) });
   console.log("SUMMARY: " + (18 - bad) + "/18 passed");
