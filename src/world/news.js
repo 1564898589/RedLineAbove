@@ -1006,7 +1006,7 @@
       ".nws-wrap{max-width:1080px;margin:0 auto}",
       ".nws-ticker{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:8px 10px;background:var(--seal-soft,#F6EEE4);border:1px solid var(--line,#D8CFBB);border-radius:10px;margin-bottom:10px;font-size:12.5px}",
       ".nws-ticker b{flex:none;color:var(--seal,#8C3A2B);letter-spacing:.06em}",
-      ".nws-ticker span{flex:none;cursor:pointer;border-bottom:1px dotted var(--line,#B9AD92);padding:4px 0;line-height:1.45}",
+      ".nws-ticker span{flex:none;cursor:pointer;border-bottom:1px dotted var(--line,#B9AD92);padding:6px 0;line-height:1.5}",
       ".nws-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}",
       ".nws-tab{all:unset;cursor:pointer;padding:5px 12px;border-radius:20px;font-size:13px;border:1px solid var(--line,#D8CFBB);color:var(--ink-2,#4A5666);background:#fff}",
       ".nws-tab.on{background:var(--seal,#8C3A2B);color:#fff;border-color:var(--seal,#8C3A2B)}",

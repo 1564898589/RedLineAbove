@@ -1252,7 +1252,7 @@ table.rank tr:last-child td{border-bottom:none;}
   .mp-bar-entry .mp-zooms{margin-left:0;}
 }
 #mp-zoom-val{display:inline-block; min-width:40px; text-align:center; font-variant-numeric:tabular-nums; color:var(--ink-3);}
-@media (max-width:760px){ .mp-lays button{min-height:30px; padding:4px 10px;} }
+@media (max-width:760px){ .mp-lays button{min-height:30px; padding:4px 10px;} .mp-zooms button{height:30px; min-width:30px;} }
 .mp-lay-note{margin-left:auto; font-size:11px; color:var(--ink-3);}
 .mp-lay-leg{display:flex; flex-wrap:wrap; align-items:center; gap:3px 11px; margin-top:5px; padding:0 3px; font-size:10.5px; color:var(--ink-3);}
 .mp-lg{display:inline-flex; align-items:center; gap:4px; white-space:nowrap;}
@@ -1724,6 +1724,7 @@ table.rank tr:last-child td{border-bottom:none;}
 .gone-tog{background:none; border:none; padding:0; cursor:pointer; font-size:11.5px;
   color:var(--ink-3); font-family:inherit;}
 .gone-tog:hover{color:var(--ink-2);}
+@media (max-width:760px){.gone-tog{min-height:30px;padding:5px 0;}}
 .gone-body{margin-top:8px; display:flex; flex-direction:column; gap:6px;}
 .gone-row{display:flex; flex-direction:column; gap:2px; padding:7px 9px;
   border:1px dashed var(--line); border-radius:6px; background:var(--paper-2);}
@@ -2983,10 +2984,11 @@ details.id-fold[open] summary.card-h{border-bottom-color:rgba(255,255,255,.12);}
 
 /* 机制那一格的「？」与头一回那一句（见 _p11 的 MECH_TIPS）
    那颗点必须在标题行里，不能挤走 h2；那一句要像纸条，不像又一章说明书。 */
-.mk-ask{display:inline-block;vertical-align:2px;margin-left:7px;width:15px;height:15px;
+.mk-ask{display:inline-block;vertical-align:2px;margin-left:7px;width:15px;height:15px;position:relative;
   line-height:14px;text-align:center;border:1px solid var(--line-2);border-radius:50%;
   font-size:10px;font-style:normal;color:var(--ink-2);cursor:pointer;flex:none;}
 .mk-ask:hover{border-color:var(--gold);color:var(--gold);}
+.mk-ask::after{content:"";position:absolute;left:-8px;right:-8px;top:-8px;bottom:-8px;}
 .mk-note{display:flex;align-items:flex-start;gap:10px;margin-top:9px;
   padding:8px 10px;border-left:2px solid var(--gold);background:rgba(255,255,255,.035);
   font-size:12px;line-height:1.75;color:var(--ink-2);}
@@ -2995,7 +2997,7 @@ details.id-fold[open] summary.card-h{border-bottom-color:rgba(255,255,255,.12);}
 .mk-got:hover{border-color:var(--gold);color:var(--gold);}
 @media (max-width:600px){
   .mk-note{display:block;}
-  .mk-got{margin:6px 0 0;}
+  .mk-got{margin:6px 0 0;min-height:30px;padding:5px 12px;}
 }
 
 /* 机制那一格落在侧栏行/身份卡里时的两处收口：
@@ -112780,7 +112782,7 @@ var HX_GD = (function () {
       ".nws-wrap{max-width:1080px;margin:0 auto}",
       ".nws-ticker{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:8px 10px;background:var(--seal-soft,#F6EEE4);border:1px solid var(--line,#D8CFBB);border-radius:10px;margin-bottom:10px;font-size:12.5px}",
       ".nws-ticker b{flex:none;color:var(--seal,#8C3A2B);letter-spacing:.06em}",
-      ".nws-ticker span{flex:none;cursor:pointer;border-bottom:1px dotted var(--line,#B9AD92);padding:4px 0;line-height:1.45}",
+      ".nws-ticker span{flex:none;cursor:pointer;border-bottom:1px dotted var(--line,#B9AD92);padding:6px 0;line-height:1.5}",
       ".nws-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}",
       ".nws-tab{all:unset;cursor:pointer;padding:5px 12px;border-radius:20px;font-size:13px;border:1px solid var(--line,#D8CFBB);color:var(--ink-2,#4A5666);background:#fff}",
       ".nws-tab.on{background:var(--seal,#8C3A2B);color:#fff;border-color:var(--seal,#8C3A2B)}",
@@ -127908,7 +127910,7 @@ function meetOrdersCardHtml(){
       ".wa-ent{font-size:12.5px;background:#faf5ea;border-radius:10px;padding:10px}",
       ".wa-sel{padding:7px 10px;border-radius:10px;border:1px solid var(--line,#d8cfbf);background:#fffdf8;color:var(--ink,#2c2a26);font-size:13px;max-width:100%}",
       ".wa-empty{padding:18px;text-align:center;color:#7a7466;font-size:13px;background:#faf5ea;border-radius:12px}",
-      "@media (max-width:680px){.wa-card{padding:12px}.wa-q{min-width:120px}.wa-tl li em{width:44px}.wa-art{padding:14px}.wa-art h1{font-size:19px}.wa-tabs{gap:6px}.wa-tab{padding:6px 11px}}"
+      "@media (max-width:680px){.wa-card{padding:12px}.wa-q{min-width:120px}.wa-tl li em{width:44px}.wa-art{padding:14px}.wa-art h1{font-size:19px}.wa-tabs{gap:6px}.wa-tab{padding:6px 11px}.wa-chip{min-height:30px;padding:5px 12px}}"
     ].join("");
     document.head.appendChild(el);
   }
@@ -130279,7 +130281,7 @@ function meetOrdersCardHtml(){
       '.gl-basebars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}.gl-bb{padding:6px;border-radius:8px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;gap:2px;font-size:10px}.gl-bb b{font-size:12px}.gl-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.gl-tag{padding:2px 6px;border-radius:999px;background:rgba(232,184,74,.15);color:#e8b84a;font-size:10px}' +
       '.gl-timeline{display:flex;flex-direction:column;gap:6px}.gl-tli{display:flex;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.035);font-size:12px}.gl-ty{flex:none;width:42px;font-weight:600;color:#e8b84a}.gl-tli p{margin:2px 0;font-size:11px;opacity:.8}.gl-tli em{font-style:normal;font-size:10px;opacity:.7}' +
       '.gl-drill h3{margin:4px 0;font-size:16px}.gl-drill p{font-size:12px;opacity:.85}.gl-msg{padding:6px 10px;border-radius:8px;background:rgba(226,87,76,.12);font-size:12px;margin-bottom:6px}.gl-msg.dn{background:rgba(47,158,110,.14)}.gl-empty{padding:10px;border-radius:8px;background:rgba(255,255,255,.03);font-size:12px;opacity:.75}' +
-      '.gl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.gl-title{display:flex;align-items:center;gap:8px;font-weight:600;flex-wrap:wrap}.gl-sub{font-size:11px;opacity:.6;font-weight:400}' + '@media(max-width:760px){.gl-head{flex-direction:column;align-items:flex-start}.gl-sec-h{flex-direction:column;align-items:flex-start;gap:2px}.gl-tabs{flex-wrap:wrap;gap:4px}.gl-pulse{grid-template-columns:repeat(2,1fr)}.gl-pulse-i{padding:6px}.gl-pulse-i b{font-size:15px}.gl-idxgrid,.gl-grid2,.gl-exgrid,.gl-firmgrid,.gl-lifegrid,.gl-invgrid{grid-template-columns:1fr}.gl-secgrid{grid-template-columns:repeat(2,1fr)}.gl-indgrid,.gl-basebars,.gl-kvwrap{grid-template-columns:repeat(2,1fr)}.gl-dquote{flex-direction:column}.gl-trade .gl-trow{flex-wrap:wrap}.gl-mtbl .gl-mrow{grid-template-columns:1.2fr .7fr .6fr .6fr .6fr .6fr .7fr .7fr .7fr;font-size:10px}.gl-chartrow{flex-direction:column;align-items:stretch;gap:2px}.gl-kline{min-height:260px}}';
+      '.gl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.gl-title{display:flex;align-items:center;gap:8px;font-weight:600;flex-wrap:wrap}.gl-sub{font-size:11px;opacity:.6;font-weight:400}' + '@media(max-width:760px){.gl-head{flex-direction:column;align-items:flex-start}.gl-sec-h{flex-direction:column;align-items:flex-start;gap:2px}.gl-tabs{flex-wrap:wrap;gap:4px}.gl-pulse{grid-template-columns:repeat(2,1fr)}.gl-pulse-i{padding:6px}.gl-pulse-i b{font-size:15px}.gl-idxgrid,.gl-grid2,.gl-exgrid,.gl-firmgrid,.gl-lifegrid,.gl-invgrid{grid-template-columns:1fr}.gl-secgrid{grid-template-columns:repeat(2,1fr)}.gl-indgrid,.gl-basebars,.gl-kvwrap{grid-template-columns:repeat(2,1fr)}.gl-dquote{flex-direction:column}.gl-trade .gl-trow{flex-wrap:wrap}.gl-mtbl .gl-mrow{grid-template-columns:1.2fr .7fr .6fr .6fr .6fr .6fr .7fr .7fr .7fr;font-size:10px}.gl-chartrow{flex-direction:column;align-items:stretch;gap:2px}.gl-kline{min-height:260px}.gl-row{min-height:30px;padding:6px 6px}}';
   }
   function installCss() {
     try {
