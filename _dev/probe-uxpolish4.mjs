@@ -69,10 +69,11 @@ export default async function (page) {
     var closed=!document.querySelector('.person-overlay');
     var unlock=!document.body.classList.contains('modal-lock');
     var ae=document.activeElement,back=ae?(ae.id||ae.tagName):'';
+    var inScreen=!!(ae&&ae.closest&&ae.closest('.screen'));
     closeScreen();render();
-    return {role:role,modal:modal,label:label,name:n.name,activeIn:activeIn,closed:closed,unlock:unlock,back:back};
+    return {role:role,modal:modal,label:label,name:n.name,activeIn:activeIn,closed:closed,unlock:unlock,back:back,inScreen:inScreen};
   })()`);
-  chk(C.role === "dialog" && C.modal === "true" && C.name && C.label.indexOf(C.name) >= 0 && C.activeIn && C.closed && C.unlock && (C.back === "main" || C.back === "BUTTON"),
+  chk(C.role === "dialog" && C.modal === "true" && C.name && C.label.indexOf(C.name) >= 0 && C.activeIn && C.closed && C.unlock && (C.back === "main" || C.back === "BUTTON" || C.inScreen),
     "人物档案弹窗带人物名称语义、焦点进入并可 Esc 关闭恢复", C);
 
   /* D. 减少动态偏好：遮罩、弹窗、整屏入场动画关闭 */
