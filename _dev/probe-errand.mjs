@@ -59,9 +59,12 @@ export default async function (page) {
       var memA=((A||{}).mem||[]).map(function(m){return m.text;}).join('|');
       var memB=((B||{}).mem||[]).map(function(m){return m.text;}).join('|');
       var trip=HX.travel.ensure(G).trips[0];
-      return {r0:r0.ok,kept:kept,r1:r1.ok,gone:!after,tripEr:fin(trip.errand,0),
-        aUp:fin(ra.like,0)===s0.aLike+1&&fin(ra.favor,0)===s0.aFav+1,
-        bUp:fin(rb.like,0)===s0.bLike+1&&fin(rb.known,0)===s0.bKnown+2,
+      /* 到站这一趟可能顺带「车上碰见熟人」（同城熟人 +1 情 +1 相识），单独算出来再加 */
+      var exA=(trip.ev==='friend'&&A&&(trip.evt||'').indexOf(A.name)>=0)?1:0;
+      var exB=(trip.ev==='friend'&&B&&(trip.evt||'').indexOf(B.name)>=0)?1:0;
+      return {r0:r0.ok,kept:kept,r1:r1.ok,gone:!after,tripEr:fin(trip.errand,0),ev:trip.ev,
+        aUp:fin(ra.like,0)===s0.aLike+1+exA&&fin(ra.favor,0)===s0.aFav+1,
+        bUp:fin(rb.like,0)===s0.bLike+1+exB&&fin(rb.known,0)===s0.bKnown+2+exB,
         memA:/带给了/.test(memA),memB:/捎了句话/.test(memB)};
     }catch(e){return {err:e.message};}
   })()`);

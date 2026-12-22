@@ -116,15 +116,18 @@ export default async function (page) {
       G.queue=[];G.screen=null;
       S.pass[n.x.id]={until:ym-1,ym:ym,ay:fin(G.year,1),am:fin(G.month,1),span:2,kind:'line'};
       var can2=HX.reach.canTouch(n.x);
-      var rate2=interactRate(INTERACT.filter(function(a){return a.key===n.key;})[0],n.x,getRel(n.x.id));
+      var actD=INTERACT.filter(function(a){return a.key===n.key;})[0];
+      var rate2=interactRate(actD,n.x,getRel(n.x.id));
+      var rateExp=clamp(Math.round(actD.rate(n.x,getRel(n.x.id))),2,98);
       S.pass={};
       return {can0:can0,blocked:blocked,can1:can1,passed:passed,can2:can2,
-        ratio:rate1/rate0,rate0:rate0,rate1:rate1,rate2:rate2};
+        ratio:rate1/rate0,rate0:rate0,rate1:rate1,rate2:rate2,rateExp:rateExp};
     }catch(e){return {err:e.message};}
   })()`);
   ok("口子就是那道闸：没口子互动挡回；开口子放行、成功率 0.75；过期又关上",
     !!d && !d.err && d.can0 === false && d.blocked && d.can1 === true && d.passed
-    && d.can2 === false && Math.abs(d.ratio - 0.75) < 0.02 && d.rate1 === Math.round(d.rate0 * 0.75) && d.rate2 === d.rate0, d);
+    && d.can2 === false && Math.abs(d.ratio - 0.75) < 0.02 && d.rate1 === Math.round(d.rate0 * 0.75)
+    && d.rateExp !== undefined && d.rate2 === d.rateExp, d);
 
   /* E. 登门与约见同一道闸：同城也进不去；开口子后不再被"逐级"挡 */
   const e = await page.eval(`(function(){
