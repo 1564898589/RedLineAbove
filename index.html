@@ -59,6 +59,7 @@ body{
   background-position:0 0, 5px 6px;
   line-height:1.6; -webkit-font-smoothing:antialiased;
 }
+body.modal-lock{overflow:hidden;}
 .serif{font-family:var(--serif);}
 #app{min-height:100vh; display:flex; flex-direction:column;}
 button{font-family:inherit; cursor:pointer;}
@@ -543,7 +544,7 @@ button.sr-btn:active{transform:scale(.95);}
   @keyframes sideUp{from{transform:translateY(18px); opacity:.35;} to{transform:none; opacity:1;}}
   .side-close{display:flex; justify-content:center; margin-bottom:2px;}
   .side-toggle{display:inline-flex;}
-  body.side-lock{overflow:hidden;}
+  body.side-lock{overflow:hidden;} body.modal-lock{overflow:hidden;}
   .tb-meta{display:none;}
   .start-hero h1{font-size:31px; letter-spacing:5px;}
   .scene-title{font-size:20px;}
@@ -48166,8 +48167,9 @@ function toast(msg){
   clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2100);
 }
 function go(h){location.hash=h;setTimeout(render,0);}
-var _lastRenderKey=null;
-function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _same=(_rk===_lastRenderKey);if(_app)_app.classList.toggle("rerender",_same);var _scy=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}_lastRenderKey=_rk;renderInto();attachQueueOverlay();if(_same&&_scy)try{var _sc2=_app.querySelector(".screen");if(_sc2)_sc2.scrollTop=_scy;}catch(eR){}syncSideChrome();paceArm();try{if(window.HX&&HX.musicdyn)HX.musicdyn.frame();}catch(eM){}}
+var _lastRenderKey=null,_rscroll={},_rkAt=0;
+function syncModalLock(){try{var on=!!document.querySelector(".person-overlay,.hs-modal,.overlay[onclick*='closeActionBrief']");document.body.classList.toggle("modal-lock",on);}catch(eML){}}
+function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _same=(_rk===_lastRenderKey);if(!_same)_rkAt=Date.now();if(_app)_app.classList.toggle("rerender",_same&&(Date.now()-_rkAt>150));var _scy=0,_scw=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}if(_same){try{_scw=window.scrollY||window.pageYOffset||0;}catch(eSW){}}else{try{if(_lastRenderKey)_rscroll[_lastRenderKey]=window.scrollY||window.pageYOffset||0;var _rm=_rscroll[_rk];_scw=(typeof _rm==="number")?_rm:0;}catch(eSW){}}_lastRenderKey=_rk;renderInto();attachQueueOverlay();syncModalLock();if(_same&&_scy)try{var _sc2=_app.querySelector(".screen");if(_sc2)_sc2.scrollTop=_scy;}catch(eR){}try{window.scrollTo(0,_scw);}catch(eSW2){}syncSideChrome();paceArm();try{if(window.HX&&HX.musicdyn)HX.musicdyn.frame();}catch(eM){}}
 /* 某一屏开着的时候，队列里又排进了东西（会议屏里点"集体吹风"就是这样）：
    以前整屏分支直接 return，弹窗根本不画，玩家点完没有任何回执，
    队列还堵在那里让各处按钮静默失效 —— 这一层把队首那张卡补画到屏上方。 */
@@ -49830,11 +49832,17 @@ function toggleSide(force){
 }
 /* 抽屉挡住整屏，Esc 和转屏都得能收回去 */
 document.addEventListener("keydown",function(e){
-  if(e.key==="Escape"&&_sideOpen){toggleSide(false);}
+  if(e.key!=="Escape")return;
+  if(_sideOpen){toggleSide(false);return;}
+  try{
+    if(document.querySelector(".hs-modal")&&window.HX&&HX.histsim&&HX.histsim.closeModal){HX.histsim.closeModal();return;}
+    if(document.querySelector(".person-overlay")){closePerson();return;}
+    if(document.querySelector(".overlay[onclick*='closeActionBrief']")){closeActionBrief();return;}
+  }catch(eEsc){}
 });
 window.addEventListener("resize",function(){syncSideChrome();});
-function openScreen(name){if(!G||G.ended)return;_sideOpen=false;G.screen=name;save();render();}
-function closeScreen(){G.screen=null;G.flow=null;save();render();}
+function openScreen(name){if(!G||G.ended)return;_sideOpen=false;G.screen=name;render();}
+function closeScreen(){G.screen=null;G.flow=null;render();}
 
 /* ---------- 日程 ---------- */
 function schedCardHtml(){
@@ -125438,6 +125446,12 @@ function meetOrdersCardHtml(){
     var st = doc.createElement("style");
     st.id = CSS_ID;
     st.textContent = [
+      ".pk-a{appearance:none;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);font-size:12.5px;padding:7px 13px;border-radius:8px;cursor:pointer;transition:background .15s ease,transform .12s ease;font-family:var(--sans)}",
+      ".pk-a:hover:not(:disabled){background:var(--paper-3)}",
+      ".pk-a:active:not(:disabled){transform:translateY(1px)}",
+      ".pk-a:disabled{opacity:.45;cursor:not-allowed}",
+      ".pk-a.seal{background:#C9743A;border-color:#B2602C;color:#FFF8EE}",
+      ".pk-a.seal:hover:not(:disabled){background:#B96229}",
       ".pkp-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 8px}",
       ".pkp-tag{font-size:11px;padding:2px 9px;border-radius:999px;background:rgba(201,116,58,.12);border:1px solid rgba(201,116,58,.35);color:#8C4A1E}",
       ".pkp-grid{display:grid;grid-template-columns:1fr;gap:10px}",
