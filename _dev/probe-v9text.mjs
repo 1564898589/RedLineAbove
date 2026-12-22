@@ -58,13 +58,15 @@ export default async function (page) {
 
   // 4. 档案弹窗：「他先开口」跟身份区走，不在接触区最底
   const dz = await page.eval(`(function(){
-    var n=G.world.npcs.filter(function(x){return x.alive!==false&&x.status==='active';})[0];
+    var n=G.world.npcs.filter(function(x){return x.alive!==false&&x.status==='active'&&intelLevel(x)>=1;})[0];
+    if(!n)n=G.world.npcs.filter(function(x){return x.alive!==false&&x.status==='active';})[0];
+    if(n&&typeof intelLevel==='function'&&intelLevel(n)<1){var rr=(typeof getRel==='function'?getRel(n.id):G.rel[n.id]);if(rr)rr.known=12;else G.rel[n.id]={like:0,trust:30,fear:0,favor:0,known:12};}
     G.personView=n.id; var h=personMenuHtml();
-    var iSay=h.indexOf('ph-say'), iCols=h.indexOf('dz-cols'), iActs=h.indexOf('dz-acts');
-    return {hasSay:iSay>=0, beforeCols:iSay>=0&&iCols>=0&&iSay<iCols, afterActs:iActs>=0&&iSay>iActs,
+    var iSay=h.indexOf('ph-say'), iId=h.indexOf('dz-id'), iTabs=h.indexOf('dz-tabs'), iActs=h.indexOf('dz-acts');
+    return {hasSay:iSay>=0, beforeCols:iSay>=0&&iId>=0&&iTabs>=0&&iSay>iId&&iSay<iTabs, afterActs:iActs>=0&&iSay>iActs,
       code:(h.match(/档案 № HX-([0-9A-Za-z]+)/)||[])[1]||'', nan:h.indexOf('NaN')>=0};
   })()`);
-  chk("档案弹窗先开口一句贴在身份区下、双栏之前", dz.hasSay && dz.beforeCols && !dz.afterActs, dz);
+  chk("档案弹窗先开口一句贴在身份区下、页签之前", dz.hasSay && dz.beforeCols && !dz.afterActs, dz);
   chk("档案编号无 NaN", !dz.nan && /^\d{5}$/.test(dz.code), dz);
 
   console.log("errors", page.errors.length, page.errors.slice(0, 3).join(" | "));

@@ -58842,12 +58842,12 @@ function traitRemarkText(n,rk){
    已故档案、素不相识的名单页只保留履历与档案，不再硬塞一句寒暄。 */
 function personVoiceOk(n){
   if(!n||n.alive===false||n.status==="dead")return false;
-  if(n.status==="convicted"||n.status==="jailed"||n.status==="removed"||n.status==="investigate")return false;
+  if(n.status==="convicted"||n.status==="jailed"||n.status==="released"||n.status==="removed"||n.status==="investigate")return false;
   return (typeof intelLevel==="function")?intelLevel(n)>=1:false;
 }
 function personFirstSay(n){
   if(!n||!G||!G.rel)return null;
-  if(n.alive===false||n.status==="dead"||n.status==="convicted"||n.status==="jailed")return null;
+  if(typeof personVoiceOk==="function"&&!personVoiceOk(n))return null;
   var rel=G.rel[n.id];
   if(!rel)return null;
   /* 都没照过面的人，不会凭空冒出一句"初次见面"的话 —— 那是自欺。 */
@@ -83237,9 +83237,14 @@ function letterDocStep(delta){
       return '<div class="pgrp"><div class="pgrp-t">接触</div>'
         + '<div class="stat-help">' + esc(n.name || "他") + (n.status === "jailed" ? '判决已生效，正在服刑，不能私下接触。' : '一审判决已下，等待判决生效，暂不能私下接触。') + '</div></div>';
     }
+    var releasedNote = "";
+    if (n.status === "released") {
+      releasedNote = '<div class="pgrp"><div class="pgrp-t">接触</div>'
+        + '<div class="stat-help">' + esc(n.name || "他") + '已刑满出狱，案底在册；可以正常往来，但旧案仍可能被重新提起，接触宜谨慎。</div></div>';
+    }
     var reach = (typeof window.reachOf === "function") ? window.reachOf(n) : 0;
     if (reach >= 2) {
-      return '<div class="pgrp"><div class="pgrp-t">接触</div>'
+      return releasedNote + '<div class="pgrp"><div class="pgrp-t">接触</div>'
         + '<div class="stat-help">' + esc(call(window.reachWhy, n) || "") + '</div></div>';
     }
     var reachHead = (reach === 1)
@@ -83278,7 +83283,7 @@ function letterDocStep(delta){
       }).join("");
       return '<div class="pgrp"><div class="pgrp-t">' + g + '</div>' + items + '</div>';
     }).join("");
-    return reachHead + body;
+    return releasedNote + reachHead + body;
   }
 
   function dossierHtml(n, orig) {

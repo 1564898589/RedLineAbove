@@ -53,8 +53,8 @@ export default async function (page) {
     return {id:lo.id,name:lo.name,level:lo.level,met:rel.metAt,idx:(typeof pcMonthIdx==="function"?pcMonthIdx():-1),
       first:(first?String(first.s||"").slice(0,20):null),say:!!document.querySelector('.person-modal .ph-say')};
   })()`);
-  ok("同层陌生人：推开卡片即算照面（metAt 落在本月），并听到一句开场",
-    !b.err && b.met === b.idx && b.first !== null && b.say === true, b);
+  ok("同层陌生人：推开卡片记下照面（metAt 落在本月），但素不相识不出开场",
+    !b.err && b.met === b.idx && b.first === null && b.say === false, b);
 
   /* C. 六档接触：当面 / 汇报 / 引荐 / 逐级 / 安排 / 不可 */
   const c = await page.eval(`(function(){
