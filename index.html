@@ -4257,6 +4257,7 @@ button{font-family:inherit;}
 .main.has-nav > .navbar .nb .nbt{flex:1; min-width:0; font-size:12.8px; font-weight:500; letter-spacing:.2px; color:var(--ink-2); gap:9px;}
 .main.has-nav > .navbar .nb .nbt svg{width:16px; height:16px; opacity:.82;}
 .main.has-nav > .navbar .nb .nbd{display:none;}
+.main.has-nav > .navbar .nb .nbl-nw{font-weight:400;font-size:11px;color:var(--ink-3);margin-left:6px;font-variant-numeric:tabular-nums;}
 .main.has-nav > .navbar .nb .badge{
   position:static; margin-left:auto; min-width:18px; height:18px; border-radius:9px;
   background:var(--seal); color:#fff; font-size:10px; display:grid; place-items:center; padding:0 5px;
@@ -45916,7 +45917,13 @@ function yearFlowTrigger(){
 /* ============================================================
    二十三、引擎 · 提示与模态队列
    ============================================================ */
-function enqueueTip(title,msg,ok,after){G.queue.push({tip:{title:title,msg:msg,ok:ok,after:after||null}});save();render();}
+try{if(typeof document!=="undefined"&&!window._hxTapHook){window._hxTapHook=1;
+  document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest?ev.target.closest("button"):null;
+    if(b&&typeof G!=="undefined"&&G){var t=String(b.innerText||b.textContent||"").replace(/\s+/g," ").trim().slice(0,24);if(t)G._lastTap=t;}},true);}}catch(e){}
+function enqueueTip(title,msg,ok,after,src){
+  var _src=src||(G&&G._lastTap)||"";
+  G.queue.push({tip:{title:title,msg:msg,ok:ok,after:after||null,src:_src}});save();render();
+}
 function closeTip(el){
   if(qOnce(el))return;
   /* 队首不是提示就不再动队列：同一次点击派发两遍时，第二遍不能把下一张卡顶掉 */
@@ -47517,11 +47524,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.34";
-var GAME_BUILD="2026-12-22.38";
+var GAME_VERSION="0.92.35";
+var GAME_BUILD="2026-12-22.39";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.35",name:"回执有源",date:"2026-12-22",
+   lead:"本次更新给提示回执加上来源与状态色条，并在主界面「个人财务」入口直接显示当前净资产。",
+   groups:[
+    {kind:"new",items:[
+      "提示回执左上角加状态色条（达成绿、受阻红），底部写明来源：你刚点的是哪个按钮。" ,
+      "主界面「个人财务」入口名称旁新增当前净资产金额（现金+存款+理财+基金债券+股票+房产车辆−贷款）。"
+    ]}
+   ]},
   {v:"0.92.34",name:"桌面清爽",date:"2026-12-22",
    lead:"本次更新把经济企业页拆成总览、企业、招商三个页签，并给会议与会人员加上三档筛选。",
    groups:[
@@ -49304,7 +49319,7 @@ function navbarHtml(){
   ];
   var folk=[
     nbBtn({go:"openScreen('dossier')",icon:"people",label:"干部档案",desc:"项目 "+actCnt+" · 隐患 "+riskCnt+" · 把柄 "+intelCnt}),
-    nbBtn({go:"openScreen('bank')",icon:"budget",label:"个人财务",desc:esc((window.HX&&HX.bank&&HX.bank.navHint)?HX.bank.navHint(G):"账户 · 存款 · 理财 · 贷款")}),
+    nbBtn({go:"openScreen('bank')",icon:"budget",label:"个人财务"+((function(){try{if(window.HX&&HX.wealth&&HX.wealth.netWorth){if(HX.wealth._state)HX.wealth._state();var _nw=HX.wealth.netWorth(G);return '<span class="nbl-nw">¥'+String(Math.round(_nw)).replace(/\B(?=(\d{3})+(?!\d))/g,",")+'</span>';}}catch(eNW){}return "";})()),desc:esc((window.HX&&HX.bank&&HX.bank.navHint)?HX.bank.navHint(G):"账户 · 存款 · 理财 · 贷款")+((function(){try{if(window.HX&&HX.wealth&&HX.wealth.netWorth){if(HX.wealth._state)HX.wealth._state();var _nw=HX.wealth.netWorth(G);return " · 净资产 ¥"+String(Math.round(_nw)).replace(/\B(?=(\d{3})+(?!\d))/g,",");}}catch(eNW){}return "";})())}),
     nbBtn({go:"openScreen('stock')",icon:"budget",label:"证券账户",desc:esc((window.HX&&HX.stock&&HX.stock.navHint)?HX.stock.navHint(G):"东澜证券交易所 · 买卖与持仓")}),
     nbBtn({go:"openScreen('estate')",icon:"family",label:"房与车",desc:esc((window.HX&&HX.estate&&HX.estate.navHint)?HX.estate.navHint(G):"居处 · 买房租房 · 车市")}),
     nbBtn({go:"openScreen('poker')",icon:"convene",label:"牌桌",desc:esc((window.HX&&HX.poker&&HX.poker.navHint)?HX.poker.navHint(G):"茶馆或会所 · 买入定盲注 · 现金下桌")}),
@@ -54671,9 +54686,11 @@ function tipHtml(head){
   var t=head.tip;
   /* t.html 是内部拼好的一段（报到那天那几句，见 _p20 的 firstDaySay），
      里面的人名已经 esc 过；玩家的输入一律走 t.msg，不进这一格。 */
-  return '<div class="overlay"><div class="modal"><div class="card-h"><h2>'+esc(t.title)+'</h2></div>'
+  var _bar=(t.ok===false)?"#B03A2E":"#3E6B5E";
+  var _src=t.src?('<div class="stat-help tip-src" style="margin-top:8px">来源：'+esc(t.src)+'</div>'):"";
+  return '<div class="overlay"><div class="modal tip-modal"><div class="card-h" style="border-left:4px solid '+_bar+'"><h2>'+esc(t.title)+'</h2></div>'
    +'<div class="card-b"><div class="scene-text '+(t.ok?"good-text":"bad-text")+'" style="white-space:pre-line">'+esc(t.msg)+'</div>'
-   +(t.html||"")
+   +(t.html||"")+_src
    +'<div class="btn-row" style="margin-top:16px"><button class="btn seal" onclick="closeTip(this)">知道了</button></div>'
    +'</div></div></div>';
 }
