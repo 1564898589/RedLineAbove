@@ -143,7 +143,7 @@
       ".tl-link{color:var(--seal,#8C3A2B);cursor:pointer;border-bottom:1px dotted var(--seal,#8C3A2B)}",
       ".tl-m{font-size:11.5px;color:var(--ink-3,#7A7466);margin-right:6px}",
       ".tl-empty{background:#fff;border:1px dashed var(--line,#D8CFBB);border-radius:10px;padding:16px;font-size:13px;color:var(--ink-3,#7A7466)}",
-      "@media(max-width:640px){.tl-stats{grid-template-columns:repeat(2,1fr)}}"
+      "@media(max-width:640px){.tl-stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:760px){.tl-link{display:inline-block;padding:5px 0;line-height:1.45}}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(st);
   }

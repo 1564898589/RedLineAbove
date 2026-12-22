@@ -3859,6 +3859,7 @@ button:focus-visible, .btn:focus-visible, .choice:focus-visible, input:focus-vis
 
 @media (prefers-reduced-motion: reduce){
   .main > *, .side > *, .screen-top ~ *{animation:none;}
+  .overlay,.modal,.screen,.side.open{animation:none;}
   *{transition:none !important;}
 }
 
@@ -48173,7 +48174,9 @@ function toast(msg){
 }
 function go(h){location.hash=h;setTimeout(render,0);}
 var _lastRenderKey=null,_rscroll={},_rkAt=0;
-function syncModalLock(){try{var on=!!document.querySelector(".overlay,.hs-modal");document.body.classList.toggle("modal-lock",on);}catch(eML){}}
+var _mlWas=false,_mlFocus=null;
+function _modalFocusables(top){var out=[],els=top?top.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]'):[];for(var i=0;i<els.length;i++){var e=els[i];if(e.getClientRects&&e.getClientRects().length)out.push(e);}return out;}
+function syncModalLock(){try{var ovs=document.querySelectorAll(".overlay,.hs-modal"),on=ovs.length>0,top=on?ovs[ovs.length-1]:null;document.body.classList.toggle("modal-lock",on);if(top){if(!top.hasAttribute("role"))top.setAttribute("role","dialog");top.setAttribute("aria-modal","true");if(!top.getAttribute("aria-label")&&!top.getAttribute("aria-labelledby")){var hd=top.querySelector(".ph-name,.dz-name,.modal h2,.modal h3,.modal-title,h2,h3"),tx=hd?(hd.textContent||"").trim().replace(/\s+/g," ").slice(0,60):"";if(tx)top.setAttribute("aria-label",tx);}}if(on&&!_mlWas){_mlFocus=document.activeElement;var fs=_modalFocusables(top);if(fs.length&&!top.contains(document.activeElement)){try{fs[0].focus({preventScroll:true});}catch(eF){try{fs[0].focus();}catch(eF2){}}}}else if(!on&&_mlWas){var p=_mlFocus;if(p&&p!==document.body&&document.contains(p)&&typeof p.focus==="function"){try{p.focus({preventScroll:true});}catch(eR){try{p.focus();}catch(eR2){}}}else{try{var m=document.getElementById("main")||document.querySelector(".screen .screen-top button:not([disabled]),.screen button:not([disabled])");if(m&&m.focus)m.focus({preventScroll:true});}catch(eM2){}}_mlFocus=null;}_mlWas=on;}catch(eML){}}
 function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _same=(_rk===_lastRenderKey);if(!_same)_rkAt=Date.now();if(_app)_app.classList.toggle("rerender",_same&&(Date.now()-_rkAt>150));var _scy=0,_scw=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}if(_same){try{_scw=window.scrollY||window.pageYOffset||0;}catch(eSW){}}else{try{if(_lastRenderKey)_rscroll[_lastRenderKey]=window.scrollY||window.pageYOffset||0;var _rm=_rscroll[_rk];_scw=(typeof _rm==="number")?_rm:0;}catch(eSW){}}_lastRenderKey=_rk;renderInto();attachQueueOverlay();armClickables(_app);syncModalLock();if(_same&&_scy)try{var _sc2=_app.querySelector(".screen");if(_sc2)_sc2.scrollTop=_scy;}catch(eR){}try{window.scrollTo(0,_scw);}catch(eSW2){}syncSideChrome();paceArm();try{if(window.HX&&HX.musicdyn)HX.musicdyn.frame();}catch(eM){}}
 /* 某一屏开着的时候，队列里又排进了东西（会议屏里点"集体吹风"就是这样）：
    以前整屏分支直接 return，弹窗根本不画，玩家点完没有任何回执，
@@ -49862,6 +49865,17 @@ document.addEventListener("keydown",function(e){
   if(t.namespaceURI&&t.namespaceURI.indexOf("svg")>=0)return;
   e.preventDefault();
   try{t.click();}catch(eK){}
+});
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Tab")return;
+  try{
+    var ovs=document.querySelectorAll(".overlay,.hs-modal");if(!ovs.length)return;
+    var top=ovs[ovs.length-1],fs=_modalFocusables(top);if(!fs.length){e.preventDefault();return;}
+    var first=fs[0],last=fs[fs.length-1],act=document.activeElement;
+    if(!top.contains(act)){e.preventDefault();(e.shiftKey?last:first).focus();return;}
+    if(e.shiftKey&&act===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&act===last){e.preventDefault();first.focus();}
+  }catch(eTab){}
 });
 window.addEventListener("resize",function(){syncSideChrome();});
 function openScreen(name){if(!G||G.ended)return;_sideOpen=false;G.screen=name;render();}
@@ -112764,7 +112778,7 @@ var HX_GD = (function () {
     st.id = "hx-news-css";
     st.textContent = [
       ".nws-wrap{max-width:1080px;margin:0 auto}",
-      ".nws-ticker{display:flex;gap:8px;overflow-x:auto;padding:8px 10px;background:var(--seal-soft,#F6EEE4);border:1px solid var(--line,#D8CFBB);border-radius:10px;margin-bottom:10px;font-size:12.5px}",
+      ".nws-ticker{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:8px 10px;background:var(--seal-soft,#F6EEE4);border:1px solid var(--line,#D8CFBB);border-radius:10px;margin-bottom:10px;font-size:12.5px}",
       ".nws-ticker b{flex:none;color:var(--seal,#8C3A2B);letter-spacing:.06em}",
       ".nws-ticker span{flex:none;cursor:pointer;border-bottom:1px dotted var(--line,#B9AD92);padding:4px 0;line-height:1.45}",
       ".nws-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}",
@@ -131972,7 +131986,7 @@ function meetOrdersCardHtml(){
       + ".hs-kv{display:grid;grid-template-columns:110px 1fr;gap:5px 10px;font-size:13px;margin:8px 0}"
       + ".hs-kv i{font-style:normal;color:#7a7466}.hs-kv b{font-weight:600;word-break:break-word}"
       + ".hs-status{font-size:11px;border-radius:4px;padding:1px 6px;background:#eee5d3;color:#6f624d;margin-left:5px}"
-      + ".hs-fbar{height:8px;border-radius:4px;background:#e9dfcc;overflow:hidden;margin:4px 0 2px}.hs-fbar i{display:block;height:100%;border-radius:4px}";
+      + ".hs-fbar{height:8px;border-radius:4px;background:#e9dfcc;overflow:hidden;margin:4px 0 2px}.hs-fbar i{display:block;height:100%;border-radius:4px}@media(max-width:760px){.hs-link{display:inline-block;padding:5px 0;line-height:1.45}.hs-btn,.hs-chip{min-height:30px;padding:5px 11px}}";
     try { document.head.appendChild(st); } catch (e) { }
   }
 

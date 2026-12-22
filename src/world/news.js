@@ -1004,7 +1004,7 @@
     st.id = "hx-news-css";
     st.textContent = [
       ".nws-wrap{max-width:1080px;margin:0 auto}",
-      ".nws-ticker{display:flex;gap:8px;overflow-x:auto;padding:8px 10px;background:var(--seal-soft,#F6EEE4);border:1px solid var(--line,#D8CFBB);border-radius:10px;margin-bottom:10px;font-size:12.5px}",
+      ".nws-ticker{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:8px 10px;background:var(--seal-soft,#F6EEE4);border:1px solid var(--line,#D8CFBB);border-radius:10px;margin-bottom:10px;font-size:12.5px}",
       ".nws-ticker b{flex:none;color:var(--seal,#8C3A2B);letter-spacing:.06em}",
       ".nws-ticker span{flex:none;cursor:pointer;border-bottom:1px dotted var(--line,#B9AD92);padding:4px 0;line-height:1.45}",
       ".nws-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}",
