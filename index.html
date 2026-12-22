@@ -704,6 +704,7 @@ button.ibtn:active{transform:scale(.95);}
 .net-chip.bad{background:var(--seal-soft);color:var(--seal);}
 .net-chip.fear{background:var(--gold-soft);color:var(--gold);}
 .mini-btn{font-size:12.5px;padding:7px 14px;border-radius:8px;border:1px solid var(--navy);background:var(--navy);color:#fff;}
+.mini-btn.on{background:var(--brand-soft); color:var(--brand); border-color:#9DBBD4; font-weight:700; cursor:default;}
 button.mini-btn:active{transform:scale(.96);}
 
 /* ---------- 人物互动菜单 ---------- */
@@ -4301,8 +4302,12 @@ body.nav-min .main.has-nav > .navbar .nb .badge{
     margin:0; padding:0 0 2px; overflow-x:auto; overflow-y:hidden;
     scrollbar-width:thin; -webkit-overflow-scrolling:touch;
   }
-  .main.has-nav > .navbar .nav-toggle,
-  .main.has-nav > .navbar .nav-gh{display:none;}
+  .main.has-nav > .navbar .nav-toggle{display:none;}
+  .main.has-nav > .navbar .nav-gh{
+    display:inline-flex; align-items:center; flex:0 0 auto; white-space:nowrap;
+    padding:0 2px 0 6px; font-size:10px; font-weight:700; letter-spacing:1.5px; color:#96907E;
+  }
+  .main.has-nav > .navbar .nav-grp:not(:first-of-type) .nav-gh{border-left:1px solid var(--line); margin-left:2px; padding-left:9px;}
   .main.has-nav > .navbar .nav-grp{display:contents;}
   .main.has-nav > .navbar .nb{
     flex:0 0 auto; min-width:0; padding:8px 12px; border-radius:9px;
@@ -4396,6 +4401,23 @@ body.nav-min .main.has-nav > .navbar .nb .badge{
 .act .ae{font-size:11px; color:#8A6A2A; font-weight:600;}
 .act .slot{width:3px;}
 .act .act-q{background:#FFFFFF;}
+/* 主屏 0.92.37：行动卡置顶，案头卡片宽屏两列 */
+.act-ctx{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:2px;}
+.act-ctx .scene-kicker{font-size:11px; letter-spacing:1.5px; flex:none;}
+.act-ctx .scene-title{font-size:18px; margin:0; line-height:1.3;}
+.act-ctx .act-duty{font-size:12.5px; margin-left:auto; color:var(--ink-3);}
+.main.has-nav > .card.desk-primary{border-color:#D9CBA8; box-shadow:0 10px 28px -22px rgba(22,70,109,.38);}
+.main.has-nav > .card.desk-primary .card-h{background:linear-gradient(180deg,#FBF7EC,#F4EEE0);}
+.desk-grid{display:flex; flex-direction:column; gap:16px; min-width:0;}
+.desk-cell{min-width:0; display:flex; flex-direction:column; gap:16px;}
+.desk-cell > .card{width:100%;}
+@media (min-width:1320px){
+  .main.has-nav > .desk-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start;}
+  .desk-cell.wide{grid-column:1 / -1;}
+}
+@media (max-width:767px){
+  .act-ctx .act-duty{margin-left:0; width:100%;}
+}
 
 /* 右栏：收起入口做轻，不再占一整条 */
 @media (min-width:768px){
@@ -45932,9 +45954,9 @@ function yearFlowTrigger(){
    ============================================================ */
 try{if(typeof document!=="undefined"&&!window._hxTapHook){window._hxTapHook=1;
   document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest?ev.target.closest("button"):null;
-    if(b&&typeof G!=="undefined"&&G){var t=String(b.innerText||b.textContent||"").replace(/\s+/g," ").trim().slice(0,24);if(t)G._lastTap=t;}},true);}}catch(e){}
+    if(b&&typeof G!=="undefined"&&G){var t=String(b.innerText||b.textContent||"").replace(/\s+/g," ").trim().slice(0,24);if(t)window._hxLastTap=t;}},true);}}catch(e){}
 function enqueueTip(title,msg,ok,after,src){
-  var _src=src||(G&&G._lastTap)||"";
+  var _src=src||window._hxLastTap||"";
   G.queue.push({tip:{title:title,msg:msg,ok:ok,after:after||null,src:_src}});save();render();
 }
 function closeTip(el){
@@ -47537,11 +47559,27 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.36";
-var GAME_BUILD="2026-12-22.40";
+var GAME_VERSION="0.92.37";
+var GAME_BUILD="2026-12-22.41";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.37",name:"案头清爽",date:"2026-12-22",
+   lead:"本次更新把主屏行动卡提到最前面，案头卡片在宽屏分成两列，并统一了窄屏导航分组。",
+   groups:[
+    {kind:"new",items:[
+      "主界面第一张卡改为「这个时段做什么」：职务、驻地与分管收成一行，打开游戏先看到本月能办的事。",
+      "案头卡片在宽屏分成两列：项目、人脉、谋划等长卡整行铺开，近期记事与风闻并排，滚动长度减半。",
+      "窄屏横滑导航显示与左栏一致的五组分组名。"
+    ]},
+    {kind:"fix",items:[
+      "拜访页「换个人看位置」当前选中的人有明确选中态，一眼看出图上标的是谁。",
+      "修复按钮点击记录混进存档的问题。"
+    ]},
+    {kind:"tune",items:[
+      "侧栏「财政预算」不再重复挂「待编」徽标，待编状态仍看顶栏财政与通知。"
+    ]}
+   ]},
   {v:"0.92.36",name:"生活合流",date:"2026-12-22",
    lead:"本次更新合入生活线九项改进：按程序递话、位置小图、递话的账、屋里那面墙、车况保养、宴请自带酒茶与房价抵押接通。",
    groups:[
@@ -49320,7 +49358,6 @@ function navGrp(title,btns){
 }
 function navbarHtml(){
   var meetBadge=meetingDue()?'<span class="badge">会</span>':"";
-  var budBadge=(G.pendingBudget?'<span class="badge">待编</span>':"");
   var riskCnt=G.facts.filter(function(f){return f.kind==="severe";}).length;
   var intelCnt=G.secrets.filter(function(s){return !s.dead;}).length;
   var actCnt=G.projects.filter(function(p){return !p.done;}).length;
@@ -49340,7 +49377,7 @@ function navbarHtml(){
     nbBtn({go:"openScreen('news')",icon:"people",label:"新闻中心",desc:"中枢通讯 · "+newsN+" 条稿件 · 动态报道"})
   ];
   var gov=[
-    nbBtn({go:"openBudget()",icon:"budget",label:"财政预算",desc:budgetTotal()+" 档可分配 · "+BUDGET_ITEMS.length+" 个科目",badge:budBadge,hot:!!budBadge}),
+    nbBtn({go:"openBudget()",icon:"budget",label:"财政预算",desc:budgetTotal()+" 档可分配 · "+BUDGET_ITEMS.length+" 个科目"}),
     nbBtn({go:"openScreen('economy')",icon:"map",label:"经济企业",desc:economyNavHint()}),
     nbBtn({go:"openScreen('command')",icon:"rank",label:"运行总览",desc:"指挥中心 · 经济/财政/民生/国际/快讯"}),
     nbBtn({go:"openScreen('map')",icon:"map",label:"全国地图",desc:esc(GEO_COUNTRY)+" · "+MAP_REGIONS.length+" 个省级区域"}),
@@ -49416,36 +49453,40 @@ function gameHtml(){
     : "";
   var hiddenActs=avail?avail.hidden:[];
   var headTitle=tt==="night"?"今晚怎么安排":"这个时段做什么";
-  return topbarHtml()
-   +'<div class="layout"><div class="main has-nav">'
-    +navbarHtml()
-    +schedCardHtml()
-    +((window.HX&&HX.admin&&HX.admin.panelHtml)?HX.admin.panelHtml():"")
-    +'<div class="card"><div class="card-h"><h2>'+headTitle+'</h2>'
+  var deskCell=function(html,wide){return html?('<div class="desk-cell'+(wide?' wide':'')+'">'+html+'</div>'):"";};
+  var primaryCard='<div class="card desk-primary"><div class="card-h"><h2>'+headTitle+'</h2>'
     +'<span class="tagline">'+esc(slotLabel(G.sched.cur))+' · 精力 '+Math.round(G.energy)+'</span></div>'
     +'<div class="card-b">'
     +((window.HX&&HX.assets)?HX.assets.officeBanner(G):"")
-    +'<div class="scene-kicker">'+esc(WORLD.country)+' · '+esc(placeOf(G.rank))+'</div>'
-    +'<div class="scene-title">'+esc(titleOf(G.rank))+'</div>'
-    +'<div class="scene-text" style="font-size:12.5px;margin-top:4px">分管：'+esc(roleDutyOf(G.rank))+'</div>'
+    +'<div class="act-ctx"><span class="scene-kicker">'+esc(WORLD.country)+' · '+esc(placeOf(G.rank))+'</span>'
+    +'<span class="scene-title">'+esc(titleOf(G.rank))+'</span>'
+    +'<span class="scene-text act-duty">分管：'+esc(roleDutyOf(G.rank))+'</span></div>'
     +calBadgesHtml()
-    +'<div class="action-grid" style="margin-top:14px">'+acts+'</div>'
+    +'<div class="action-grid" style="margin-top:12px">'+acts+'</div>'
     +goneActionsHtml(hiddenActs)
     +'<div class="btn-row" style="margin-top:16px">'
     +'<button class="btn seal" onclick="askEndMonth()">提前结束本月</button>'
     +'<button class="btn ghost side-toggle" onclick="toggleSide()">看看自己的近况</button>'
-    +'</div></div></div>'
-    +dynCardHtml()
-    +projectCardHtml()
-    +cpgCardHtml()
-    +fengCardHtml()
-    +caseCardHtml()
-    +peopleCardHtml()
-    +intelCardHtml()
-    +schemeCardHtml()
-    +logCardHtml()
-    +rumorCardHtml()
-    +(typeof hxPlotWatchCardHtml==="function"?hxPlotWatchCardHtml():"")
+    +'</div></div></div>';
+  return topbarHtml()
+   +'<div class="layout"><div class="main has-nav">'
+    +navbarHtml()
+    +primaryCard
+    +((window.HX&&HX.admin&&HX.admin.panelHtml)?HX.admin.panelHtml():"")
+    +schedCardHtml()
+    +'<div class="desk-grid">'
+    +deskCell(projectCardHtml(),true)
+    +deskCell(cpgCardHtml(),true)
+    +deskCell(fengCardHtml(),true)
+    +deskCell(caseCardHtml(),true)
+    +deskCell(peopleCardHtml(),true)
+    +deskCell(schemeCardHtml(),true)
+    +(typeof hxPlotWatchCardHtml==="function"?deskCell(hxPlotWatchCardHtml(),true):"")
+    +deskCell(dynCardHtml(),true)
+    +deskCell(intelCardHtml(),true)
+    +deskCell(logCardHtml(),false)
+    +deskCell(rumorCardHtml(),false)
+    +'</div>'
     +'</div>'
     /* 侧栏顺序（0.18.22）：近况数值卡永远在第一格——它是玩家长 glance 的那一张，
    不能随着游戏推进被后插进来的卡（倒计时/画像/危机）一路挤到下面去。 */
@@ -121612,7 +121653,7 @@ function meetOrdersCardHtml(){
       if (away.length > 1) {
         h += "<div class='vs-sec' style='margin-top:6px'><div class='vs-h'>换个人看位置</div><div style='display:flex;flex-wrap:wrap;gap:6px;margin-top:4px'>"
           + away.slice(0, 8).map(function (x) {
-            return "<button class='mini-btn'" + (uiTgt && x.id === uiTgt.id ? " style='font-weight:700'" : "") + " onclick=\"HX.visit.setPick('" + x.id + "')\">" + esc(x.n.name) + "</button>";
+            return "<button class='mini-btn" + (uiTgt && x.id === uiTgt.id ? " on" : "") + "' title='" + (uiTgt && x.id === uiTgt.id ? "已在图上标出他的位置" : "在地图上标出他的位置") + "' onclick=\"HX.visit.setPick('" + x.id + "')\">" + esc(x.n.name) + "</button>";
           }).join("") + "</div></div>";
       }
     }
