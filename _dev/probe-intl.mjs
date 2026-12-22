@@ -116,7 +116,7 @@ export default async function (page) {
   const dt0 = await page.eval(`(function(){var d=document.getElementById('itl-detail');var b=[].map.call(d.querySelectorAll('.itl-dtab'),function(x){return x.textContent+(x.classList.contains('on')?'*':'');});
     var vis=function(){return [].filter.call(d.querySelectorAll('.itl-pane'),function(p){return getComputedStyle(p).display!=='none';}).map(function(p){return p.getAttribute('data-pane');});};
     return {btns:b,vis:vis(),panes:d.querySelectorAll('.itl-pane').length};})()`);
-  rec("详情页签三档（关系/经贸/情报），默认亮关系", dt0.panes === 3 && dt0.btns.join(",") === "关系*,经贸,情报" && dt0.vis.join(",") === "rel", dt0);
+  rec("详情页签五档（关系/经贸/情报/区划/派系），默认亮关系", dt0.panes === 5 && dt0.btns.join(",") === "关系*,经贸,情报,区划,派系" && dt0.vis.join(",") === "rel", dt0);
   const dt1 = await page.eval(`(function(){HX.intl.setDetailTab('eco');var d=document.getElementById('itl-detail');
     var vis=[].filter.call(d.querySelectorAll('.itl-pane'),function(p){return getComputedStyle(p).display!=='none';}).map(function(p){return p.getAttribute('data-pane');});
     var p=d.querySelector('.itl-pane[data-pane="eco"]').textContent;

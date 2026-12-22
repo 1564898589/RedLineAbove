@@ -67,7 +67,60 @@
       ".itl-sum th{color:var(--ink-3,#7A7466);font-weight:600}.itl-sum td:first-child,.itl-sum th:first-child{text-align:left}",
       ".itl-clwrap{border:0;max-height:300px;overflow:auto}.itl-sum td.itl-note{white-space:normal;text-align:left;min-width:200px}",
       "@media(max-width:640px){.itl-clwrap{max-height:none}.itl-sum td.itl-note{min-width:0;width:54%}.itl-sum{font-size:11.5px}.itl-sum th,.itl-sum td{padding:5px 3px}.itl-sum th.sm{font-size:0}.itl-sum th.sm:after{content:'国家';font-size:11.5px}.itl-sum th.lg{font-size:0}.itl-sum th.lg:after{content:'平均关系';font-size:11.5px}}",
-      "@media(max-width:760px){.itl-info{grid-template-columns:repeat(2,minmax(0,1fr))}.itl-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.itl-2col{grid-template-columns:minmax(0,1fr)}.itl-cl{grid-template-columns:minmax(0,1fr)}}"
+      "@media(max-width:760px){.itl-info{grid-template-columns:repeat(2,minmax(0,1fr))}.itl-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.itl-2col{grid-template-columns:minmax(0,1fr)}.itl-cl{grid-template-columns:minmax(0,1fr)}}",
+      ".ifac-wrap{display:grid;gap:10px;min-width:0}",
+      ".ifac-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}",
+      ".ifac-sum div{background:#FBF9F3;border:1px solid var(--line-2,#EDE7D8);border-radius:10px;padding:8px 10px;min-width:0}",
+      ".ifac-sum span{display:block;font-size:11.5px;color:var(--ink-3,#7A7466);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".ifac-sum b{display:block;font-size:15px;color:var(--ink,#27384B);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}",
+      ".ifac-bar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:#EDE7D8;min-width:0}",
+      ".ifac-bar i{display:block;height:100%;flex:none;min-width:1px;border-radius:0}",
+      ".ifac-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--ink-2,#4A5560)}",
+      ".ifac-legend span{display:inline-flex;align-items:center;gap:4px;min-width:0}",
+      ".ifac-legend i{width:9px;height:9px;border-radius:2px;flex:none;display:inline-block}",
+      ".ifac-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}",
+      ".ifac-card{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:10px;padding:10px 12px;min-width:0;cursor:pointer;display:grid;gap:5px;transition:border-color .18s ease,box-shadow .18s ease}",
+      ".ifac-card:hover{border-color:var(--seal,#8C3A2B);box-shadow:0 2px 8px rgba(39,56,75,.08)}",
+      ".ifac-card:focus-visible{outline:2px solid var(--seal,#8C3A2B);outline-offset:2px}",
+      ".ifac-card.off{background:#FBF9F3;opacity:1}",
+      ".ifac-ch{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}",
+      ".ifac-dot{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}",
+      ".ifac-name{font-size:13.5px;font-weight:700;color:var(--ink,#27384B);overflow-wrap:anywhere}",
+      ".ifac-kind{font-size:11.5px;color:var(--ink-3,#7A7466)}",
+      ".ifac-role{display:inline-flex;align-items:center;border:1px solid var(--line,#D8CFBB);border-radius:999px;padding:1px 7px;font-size:11px;color:var(--ink-2,#4A5560);background:#FBF9F3;white-space:nowrap}",
+      ".ifac-role.gov{background:#2F6B52;border-color:#2F6B52;color:#F7F4EA}",
+      ".ifac-role.co{background:#A56A2A;border-color:#A56A2A;color:#F7F4EA}",
+      ".ifac-role.opp{background:#8C3A2B;border-color:#8C3A2B;color:#F7F4EA}",
+      ".ifac-meta{font-size:12px;line-height:1.55;color:var(--ink-2,#4A5560);overflow-wrap:anywhere}",
+      ".ifac-meta b{color:var(--ink,#27384B);font-weight:600}",
+      ".ifac-mini{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:8px;align-items:center}",
+      ".ifac-pct{font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}",
+      ".ifac-go{font-size:12px;color:var(--seal,#8C3A2B);font-weight:600;justify-self:end;white-space:nowrap;background:none;border:0;padding:0}",
+      ".ifac-back{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line,#D8CFBB);border-radius:8px;padding:4px 9px;font-size:12px;background:#FBF9F3;color:var(--ink,#27384B);margin-bottom:8px}",
+      ".ifac-back:hover{border-color:var(--seal,#8C3A2B)}",
+      ".ifac-back:focus-visible{outline:2px solid var(--seal,#8C3A2B);outline-offset:2px}",
+      "#itl-fac-heading:focus{outline:2px solid var(--seal,#8C3A2B);outline-offset:2px}",
+      ".ifac-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}",
+      ".ifac-stats div{background:#FBF9F3;border:1px solid var(--line-2,#EDE7D8);border-radius:8px;padding:7px 9px;min-width:0}",
+      ".ifac-stats span{display:block;font-size:11px;color:var(--ink-3,#7A7466);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".ifac-stats b{display:block;font-size:14px;color:var(--ink,#27384B);font-variant-numeric:tabular-nums}",
+      ".ifac-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:12.5px;line-height:1.6}",
+      ".ifac-kv div{min-width:0}.ifac-kv span{color:var(--ink-3,#7A7466);margin-right:5px}.ifac-kv b{color:var(--ink,#27384B);font-weight:600;overflow-wrap:anywhere}",
+      ".ifac-list{margin:0;padding-left:18px;font-size:12.5px;line-height:1.65;color:var(--ink-2,#4A5560)}",
+      ".ifac-list li{margin-bottom:2px;overflow-wrap:anywhere}",
+      ".ifac-link{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;box-sizing:border-box;background:#FBF9F3;border:1px solid var(--line-2,#EDE7D8);border-radius:8px;padding:7px 9px;margin-bottom:5px;cursor:pointer;text-align:left;font-size:12.5px;color:var(--ink,#27384B)}",
+      ".ifac-link:hover{border-color:var(--seal,#8C3A2B)}",
+      ".ifac-link:focus-visible{outline:2px solid var(--seal,#8C3A2B);outline-offset:2px}",
+      ".ifac-link b{font-weight:600}.ifac-link small{color:var(--ink-3,#7A7466);flex:1 1 100%;line-height:1.5}",
+      ".ifac-tag{display:inline-flex;align-items:center;border-radius:999px;padding:1px 7px;font-size:11px;white-space:nowrap;border:1px solid transparent}",
+      ".ifac-tag.ally{background:#E6F0EA;color:#2F6B52;border-color:#B9D2C2}",
+      ".ifac-tag.coop{background:#EAF1F3;color:#2F6670;border-color:#BFD4D9}",
+      ".ifac-tag.rival{background:#F4EEDD;color:#7A5A1E;border-color:#DCCB9C}",
+      ".ifac-tag.hostile{background:#F6E4E0;color:#8C3A2B;border-color:#DFB8AF}",
+      ".ifac-hidden{background:#FBF9F3;border:1px dashed var(--line,#D8CFBB);border-radius:10px;padding:9px 11px;font-size:12.5px;line-height:1.6;color:var(--ink-2,#4A5560)}",
+      ".ifac-hidden b{color:var(--ink,#27384B)}",
+      "@media(max-width:640px){.ifac-sum{grid-template-columns:repeat(2,minmax(0,1fr))}.ifac-grid{grid-template-columns:minmax(0,1fr)}.ifac-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ifac-kv{grid-template-columns:minmax(0,1fr)}}",
+      "@media(max-width:480px){.itl-dtabs{gap:4px}.itl-dtab{padding:5px 4px;font-size:12px}}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(st);
   }
@@ -128,6 +181,122 @@
       + '<p class="stat-help">区划、负责人和设施为架空名录。人口与生产总值按当年国别账本分摊，财政收入按经济规模估算。</p></section>';
   }
 
+  function facSparkSvg(vals, w, h, color, mini) {
+    var W = 240, H = 46, padX = 8, padY = 7, n = (vals || []).length, pts = [];
+    var v = (vals || []).map(function (x) { return clamp(fin(x, 0), 0, 100); });
+    if (n === 1) pts.push([W / 2, padY + (H - padY * 2) * (1 - v[0] / 100)]);
+    else for (var i = 0; i < n; i++) pts.push([padX + i * (W - padX * 2) / (n - 1), padY + (H - padY * 2) * (1 - v[i] / 100)]);
+    var poly = pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
+    var dots = pts.map(function (p, j) {
+      return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (j === pts.length - 1 ? 2.6 : 1.6) + '" fill="' + color + '"></circle>';
+    }).join("");
+    var line = pts.length >= 2 ? '<polyline fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" points="' + poly + '"></polyline>' : "";
+    var style = mini ? "width:46px;height:24px;display:block;flex:none" : "width:100%;height:46px;display:block";
+    return '<svg class="itl-spark fac-spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" style="' + style + '" role="img" aria-label="支持面走势">'
+      + line + dots + '</svg>';
+  }
+
+  function facBarHtml(list, small) {
+    var bar = list.map(function (f) { return '<i style="width:' + clamp(Math.round(f.support), 0, 100) + '%;background:' + f.color + '" title="' + esc(f.name + " " + f.support + "%") + '"></i>'; }).join("");
+    if (!small) return '<div class="ifac-bar" role="img" aria-label="各派系支持面占比">' + bar + '</div>';
+    return '<div class="ifac-bar" style="height:6px">' + bar + '</div>';
+  }
+
+  function facOverviewHtml(hm) {
+    var order = hm.list.map(function (f) { return f.idx; });
+    order.sort(function (a, b) {
+      if (a === 0) return -1; if (b === 0) return 1;
+      return hm.list[b].support - hm.list[a].support || a - b;
+    });
+    var legend = hm.list.map(function (f) {
+      return '<span><i style="background:' + f.color + '"></i>' + esc(f.name) + ' ' + f.support + '%</span>';
+    }).join("");
+    var cards = order.map(function (idx) {
+      var f = hm.list[idx];
+      return '<div class="ifac-card' + (idx === 0 ? "" : " off") + '" role="button" tabindex="0" data-fac-idx="' + idx + '"'
+        + ' onclick="HX.intl.selectFaction(this.dataset.facIdx)"'
+        + ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();HX.intl.selectFaction(this.dataset.facIdx);}">'
+        + '<div class="ifac-ch"><i class="ifac-dot" style="background:' + f.color + '"></i><span class="ifac-name">' + esc(f.name) + '</span>'
+        + '<span class="ifac-role ' + f.statusCls + '">' + esc(f.status) + '</span><span class="ifac-kind">' + esc(f.kindLabel) + '</span></div>'
+        + '<div class="ifac-meta">领袖 <b>' + esc(f.leader) + '</b>' + (f.deputy ? ' · 副手 ' + esc(f.deputy) : "") + '</div>'
+        + '<div class="ifac-meta">对东澜：<b>' + esc(f.stance) + '</b> · ' + esc(f.doctrine) + '</div>'
+        + '<div class="ifac-mini">' + facBarHtml([f], true) + facSparkSvg(f.hist, 46, 24, f.color, true) + '</div>'
+        + '<div class="ifac-ch" style="justify-content:space-between"><span class="ifac-pct"><b>' + f.support + '%</b> · 影响力 ' + f.power + ' · 凝聚 ' + f.cohesion + ' · 年变 ' + (f.trend > 0 ? "+" : "") + f.trend + 'pt</span>'
+        + '<span class="ifac-go">向下钻 →</span></div></div>';
+    }).join("");
+    return '<div class="ifac-wrap">'
+      + '<div class="ifac-sum">'
+      + '<div><span>派系数</span><b>' + hm.count + ' 个</b></div>'
+      + '<div><span>' + (hm.co.length > 1 ? "执政联盟支持面" : "执政阵营支持面") + '</span><b>' + hm.coalitionSupport + '%</b></div>'
+      + '<div><span>政治碎片化指数</span><b>' + hm.fragmentation + ' / 100</b></div>'
+      + '</div>'
+      + '<div class="itl-box"><h4>支持面分布 <em class="stat-help">' + esc(hm.name) + ' · ' + S.absY(hm.year) + ' 年</em></h4>'
+      + facBarHtml(hm.list, false) + '<div class="ifac-legend" style="margin-top:6px">' + legend + '</div>'
+      + '<div class="stat-help" style="margin-top:6px">支持面为各派在议会、官僚系统与社会舆论中的综合影响力估计，合计 100；碎片化指数越高表示权力越分散。</div></div>'
+      + '<div class="itl-box"><h4>执政阵营支持面走势 <em class="stat-help">近 ' + hm.govHist.length + ' 年</em></h4>'
+      + facSparkSvg(hm.govHist, 240, 46, hm.list[0].color, false)
+      + '<div class="stat-help">当前 ' + hm.govSupport + '%' + (hm.govTrend ? "，较上一年" + (hm.govTrend > 0 ? "上升 " : "回落 ") + Math.abs(hm.govTrend) + " 个百分点" : "，与上一年持平") + '。点下方卡片下钻看领袖、主张、派系关系与深层研判。</div></div>'
+      + '<div class="ifac-grid" aria-label="派系名录">' + cards + '</div>'
+      + '<div class="stat-help">派系名录、领袖与主张为架空推演；支持面随增长、通胀、稳定度与战争逐年演化。可点卡片或按 Tab 后在卡片上按回车/空格下钻。</div>'
+      + '</div>';
+  }
+
+  function facDetailHtml(hm, fd) {
+    var f = fd.f;
+    var links = fd.links.map(function (lk) {
+      return '<button type="button" class="ifac-link" data-fac-idx="' + lk.idx + '" onclick="HX.intl.selectFaction(this.dataset.facIdx)">'
+        + '<b>' + esc(lk.name) + '</b><span class="ifac-tag ' + lk.cls + '">' + esc(lk.label) + '</span>'
+        + '<span class="ifac-kind">' + esc(lk.kindLabel) + ' · 支持面 ' + lk.support + '% · ' + esc(lk.status) + '</span>'
+        + '<small>' + esc(lk.reason) + '</small></button>';
+    }).join("");
+    var demands = f.demands.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("");
+    var events = fd.events.length ? fd.events.map(function (e) {
+      return '<div class="itl-ev"><span class="y">' + S.absY(e.y) + ' 年 ' + fin(e.m, 1) + ' 月</span><div>' + esc(e.t) + (e.d ? '<div class="itl-sub">' + esc(e.d) + '</div>' : "") + '</div></div>';
+    }).join("") : '<div class="itl-sub">年内暂无该派系的重大动态。</div>';
+    var hidden = fd.hidden.ok
+      ? fd.hidden.lines.map(function (x) { return '<div class="ifac-meta"><b>' + esc(x.k) + '</b>：' + esc(x.v) + '</div>'; }).join("")
+      : '<div class="ifac-meta">深层研判尚未解锁：' + esc(fd.hidden.why) + '。提高职权与双边关系后可解锁。</div>';
+    var kv = [
+      ["领袖", f.leader], ["副手", f.deputy || "暂无公开副手"], ["类型", f.kindLabel], ["参政地位", f.status],
+      ["核心路线", f.doctrine], ["对东澜立场", f.stance], ["社会基础", f.base], ["成员规模", f.membersText],
+      ["势力据点", f.regions.join("、")]
+    ];
+    var y0 = hm.years.length ? hm.years[0] : hm.year, y1 = hm.year;
+    return '<div class="ifac-wrap">'
+      + '<button type="button" class="ifac-back" onclick="HX.intl.clearFaction()">← 返回派系概览</button>'
+      + '<div class="ifac-ch"><i class="ifac-dot" style="background:' + f.color + '"></i><h4 id="itl-fac-heading" tabindex="-1" style="margin:0;font-size:16px;color:var(--ink,#27384B)">' + esc(f.name) + '</h4>'
+      + '<span class="ifac-role ' + f.statusCls + '">' + esc(f.status) + '</span><span class="ifac-kind">' + esc(f.kindLabel) + '</span><span class="itl-tag">对东澜：' + esc(f.stance) + '</span></div>'
+      + '<div class="ifac-stats">'
+      + '<div><span>支持面</span><b>' + f.support + '%</b></div>'
+      + '<div><span>政治影响力</span><b>' + f.power + ' / 100</b></div>'
+      + '<div><span>内部凝聚力</span><b>' + f.cohesion + ' / 100</b></div>'
+      + '<div><span>年度变化</span><b>' + (f.trend > 0 ? "+" : "") + f.trend + ' pt</b></div>'
+      + '</div>'
+      + '<div class="itl-box"><h4>支持面走势 <em class="stat-help">' + (y0 === y1 ? S.absY(y1) + " 年" : S.absY(y0) + "–" + S.absY(y1) + " 年") + '</em></h4>'
+      + facSparkSvg(f.hist, 240, 46, f.color, false)
+      + '<div class="stat-help">纵轴 0–100。' + (f.hist.length < 2 ? "目前只有开局一年记录，跨年后会延伸为多年走势。" : "共 " + f.hist.length + " 个年度观测点，随增长、通胀、稳定度与战争演化。") + '</div></div>'
+      + '<div class="itl-box"><h4>核心档案</h4><div class="ifac-kv">' + kv.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>'; }).join("") + '</div></div>'
+      + '<div class="itl-box"><h4>核心主张</h4><ul class="ifac-list">' + demands + '</ul></div>'
+      + '<div class="itl-box"><h4>与其他派系的关系 <em class="stat-help">按关系亲疏排序，可切换下钻</em></h4>' + (links || '<div class="itl-sub">国内没有其他派系。</div>') + '<div class="stat-help">关系由派系传统、执政联盟与当前利益计算；入阁伙伴视为盟友。</div></div>'
+      + '<div class="itl-box"><h4>近期动态</h4>' + events + '</div>'
+      + '<div class="ifac-hidden"><h4 style="margin:0 0 5px;font-size:13px;color:var(--ink,#27384B)">深层研判 <em class="stat-help">五层情报授权</em></h4>' + hidden + '</div>'
+      + '<div class="stat-help">口径：派系支持面、关系与事件为架空国内政治推演，不映射现实国家、政党或组织。</div>'
+      + '</div>';
+  }
+
+  function factionsHtml(I, id) {
+    var M = root.HX.intlModel;
+    if (!M || !M.factions) return "";
+    var hm = M.factions(I, id);
+    if (!hm) return '<div class="itl-box"><div class="itl-sub">暂无该国派系资料。</div></div>';
+    var sel = I.ui && I.ui.fac;
+    if (sel && sel.country === id && sel.idx !== undefined && sel.idx !== null) {
+      var fd = M.factionDetail(I, id, sel.idx);
+      if (fd) return facDetailHtml(hm, fd);
+    }
+    return facOverviewHtml(hm);
+  }
+
   function detailHtml(G, I, id) {
     var co = BY[id], c = I.c[id]; if (!co || !c) return "";
     var st = U.statusOf(c), warOn = !!(c.war && c.war.status === "ongoing");
@@ -166,8 +335,8 @@
     }).join("");
     var hist = (c.history || []).slice(-5).reverse().map(function (h) { return '<div class="itl-sub">' + S.absY(h.year) + ' 年 · ' + esc(h.msg) + '</div>'; }).join("");
     var dt = (I.ui && I.ui.detailTab) || "rel";
-    if (dt !== "rel" && dt !== "eco" && dt !== "intel" && dt !== "admin") dt = "rel";
-    var dtabs = '<div class="itl-dtabs">' + [["rel", "关系"], ["eco", "经贸"], ["intel", "情报"], ["admin", "区划"]].map(function (t) {
+    if (dt !== "rel" && dt !== "eco" && dt !== "intel" && dt !== "admin" && dt !== "fac") dt = "rel";
+    var dtabs = '<div class="itl-dtabs">' + [["rel", "关系"], ["eco", "经贸"], ["intel", "情报"], ["admin", "区划"], ["fac", "派系"]].map(function (t) {
       return '<button class="itl-dtab' + (dt === t[0] ? " on" : "") + '" onclick="HX.intl.setDetailTab(\'' + t[0] + '\')">' + t[1] + '</button>';
     }).join("") + '</div>';
     var ecoQuick = '<div class="itl-box"><h4>经贸速览</h4>'
@@ -211,7 +380,8 @@
       + (root.HX && root.HX.intlModel ? root.HX.intlModel.panelHtml(G, I, id) : "")
       + '<div class="itl-box" style="margin-top:8px"><h4>近期大事</h4>' + evHtml + '</div>'
       + '</div>'
-      + '</div>';      + '</div>';
+      + '<div class="itl-pane' + (dt === "fac" ? " on" : "") + '" data-pane="fac">' + (dt === "fac" ? factionsHtml(I, id) : "") + '</div>'
+      + '</div>';
   }
 
   /* ---------------- 世界概况 / 组织 / 大事记 / 外部环境 ---------------- */
@@ -351,5 +521,21 @@
   I2.setSort = function (k) { setUi(function (ui) { ui.sort = k; if (ui.view !== "table" && ui.view !== "list") ui.view = "table"; }); };
   I2.setLogKind = function (k) { setUi(function (ui) { ui.logKind = k; }); };
   I2.clearSel = function () { var G = root.G; if (!G) return; var I = I2.ensure(G); I.sel = null; try { if (typeof root.save === "function") root.save(); } catch (e) { } if (typeof root.render === "function") root.render(); };
-  I2.setDetailTab = function (k) { setUi(function (ui) { ui.detailTab = (k === "eco" || k === "intel" || k === "admin") ? k : "rel"; }); };
+  I2.setDetailTab = function (k) { setUi(function (ui) { ui.detailTab = (k === "eco" || k === "intel" || k === "admin" || k === "fac") ? k : "rel"; }); };
+  I2.selectFaction = function (idx) {
+    var G = root.G, M = root.HX && root.HX.intlModel;
+    if (!G || !M || !M.factions) return;
+    var I = I2.ensure(G), country = I.sel;
+    if (!country) return;
+    var hm = M.factions(I, country); idx = Number(idx);
+    if (!hm || !isFinite(idx) || idx < 0 || idx >= hm.list.length) return;
+    setUi(function (ui) { ui.detailTab = "fac"; ui.fac = { country: country, idx: idx }; });
+    var heading = document.getElementById("itl-fac-heading");
+    if (heading) heading.focus({ preventScroll: true });
+  };
+  I2.clearFaction = function () {
+    setUi(function (ui) { ui.fac = null; });
+    var tab = document.querySelector(".itl-dtab.on");
+    if (tab && tab.focus) tab.focus({ preventScroll: true });
+  };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

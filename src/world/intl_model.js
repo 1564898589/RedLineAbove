@@ -508,6 +508,660 @@
       + '<div class="stat-help" style="margin-top:4px">事实、估计、推测分栏标注；每条情报都有来源、时间、可信度与完整度。核实耗 2 精力，每年同一机构每条情报只能核实一次。</div></div></div>';
   }
 
+  /* ---------------- 国内派系：名录、下钻与年度演化 ---------------- */
+  var FAC_KINDS = {
+    gov: { n: "执政阵营", color: "#2F6B52" },
+    opp: { n: "反对派", color: "#8C3A2B" },
+    reform: { n: "改良派", color: "#A56A2A" },
+    security: { n: "军警与安全派", color: "#4A5D73" },
+    business: { n: "工商界", color: "#9A7B2E" },
+    labor: { n: "劳工与工薪界", color: "#5C6E8A" },
+    local: { n: "地方派系", color: "#6B7F4E" },
+    tech: { n: "技术官僚", color: "#3E7C84" },
+    rural: { n: "农业与乡村界", color: "#7E8C4A" },
+    traditional: { n: "传统派", color: "#7A5B4A" }
+  };
+
+  function bareLead(s) {
+    return String(s || "").replace(/^[^\s]+[\s\u3000]+/, "");
+  }
+  function isOpenPol(pol) {
+    return ["conmon", "pres", "semipres", "parl", "fedpres", "fedparl", "council", "socrep", "rep"].indexOf(pol.k) >= 0;
+  }
+  function facComm(n) {
+    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  function facUnits(n, unit) {
+    n = Math.round(n);
+    if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, "") + " 万" + unit;
+    return facComm(n) + " " + unit;
+  }
+  function facPeople(n) {
+    n = Math.round(n);
+    if (n >= 10000) return "约 " + (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, "") + " 万人";
+    return "约 " + facComm(n) + " 人";
+  }
+  function facShuffle(r, arr) {
+    arr = arr.slice();
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(r() * (i + 1)), t = arr[i];
+      arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+  function facNorm(vals) {
+    var total = 0, i, raw = [], base = [], sum = 0;
+    for (i = 0; i < vals.length; i++) total += Math.max(0.01, vals[i]);
+    for (i = 0; i < vals.length; i++) {
+      raw[i] = Math.max(0.01, vals[i]) / total * 100;
+      base[i] = Math.floor(raw[i]);
+      sum += base[i];
+    }
+    var left = Math.max(0, 100 - sum), order = [];
+    for (i = 0; i < vals.length; i++) order.push(i);
+    order.sort(function (a, b) { return (raw[b] - base[b]) - (raw[a] - base[a]) || a - b; });
+    for (i = 0; i < left && order.length; i++) base[order[i % order.length]] += 1;
+    return base;
+  }
+
+  function facNameOf(kind, m, co, r) {
+    var industry = co.industry || "", polK = m.pol.k, exp = co.exp || "";
+    if (kind === "gov") {
+      var govName = { absmon: "王室宫廷派", dualmon: "宫廷内阁派", conmon: "内阁执政联盟", elecmon: "汗廷执政团",
+        theo: "教权执政团", mil: "军务执政团", tribal: "部族长老执政团", council: "议事会主流派",
+        pres: "总统府阵营", semipres: "总统内阁联盟", parl: "内阁多数联盟", fedpres: "联邦执政联盟",
+        fedparl: "联邦内阁联盟", socrep: "执政核心团", rep: "内阁主流派" };
+      return govName[polK] || "执政主流派";
+    }
+    if (kind === "opp") {
+      if (!isOpenPol(m.pol) && polK !== "elecmon") return "体制外反对派";
+      return pick(r, ["议会反对派", "议会反对联盟", "公民联合阵线", "监督议会派", "革新阵线"]);
+    }
+    if (kind === "reform") return pick(r, ["体制内改良派", "政策改革小组", "务实改革联盟", "新政研究会"]);
+    if (kind === "security") {
+      if (polK === "mil") return "军务执政核心";
+      if (polK === "absmon") return "王室卫戍集团";
+      return pick(r, ["国防系统集团", "军务与安全派", "少壮军官团", "安全秩序联盟"]);
+    }
+    if (kind === "business") {
+      if (/金融|航运/.test(industry)) return pick(r, ["金融财团联盟", "航运与保险商会"]);
+      if ((co.res || 0) >= 0.1 || /能源|矿产|石化/.test(industry)) return pick(r, ["能源与矿业协会", "资源产业联合会"]);
+      if (/农业|食品/.test(industry)) return pick(r, ["农业与食品商会", "食品加工企业联合会"]);
+      if (/半导体|电子|科技|精密|数字/.test(industry)) return pick(r, ["科技企业联合会", "精密制造商会"]);
+      if (/制造|钢铁|机械|化工/.test(industry)) return pick(r, ["制造业协会", "实业家联合会"]);
+      if (/服务|旅游|会展/.test(industry)) return pick(r, ["服务业联合会", "工商业联合总会"]);
+      return pick(r, ["工商联合总会", "实业家联合会"]);
+    }
+    if (kind === "labor") return pick(r, ["产业工会联合会", "劳工联合会", "公共部门工会", "工薪阶层联盟"]);
+    if (kind === "local") {
+      if (co.geo === "island") return pick(r, ["群岛地方议会联盟", "岛屿市镇联合会"]);
+      if (co.geo === "inland") return pick(r, ["内陆省区联席会", "地方行政长官联盟"]);
+      if (co.tier === "city") return "城区议事联合";
+      return pick(r, ["地方省区联盟", "沿海省区协会", "地方实力派联盟"]);
+    }
+    if (kind === "tech") return pick(r, ["技术官僚派", "专业官僚集团", "产业政策小组", "计划与统计派"]);
+    if (kind === "rural") {
+      if ((co.food || 0) >= 0.1 || exp === "agri") return pick(r, ["粮食生产者协会", "农业与乡村协会"]);
+      return pick(r, ["农业协会", "乡村合作社联盟", "农牧民联合会"]);
+    }
+    if (kind === "traditional") {
+      if (m.ide.k === "theo") return pick(r, ["教法传统派", "宗教文化团体"]);
+      return pick(r, ["传统伦理联盟", "乡土秩序协会", "宗族与乡绅联合"]);
+    }
+    return FAC_KINDS[kind] ? FAC_KINDS[kind].n : "派系";
+  }
+
+  function facDoctrine(kind, m) {
+    if (kind === "gov") return "以「" + m.ide.n + "」为主线，稳住现行体制与执政联盟";
+    if (kind === "opp") return "扩大议会与公共监督，推动程序与问责改革";
+    if (kind === "reform") return "渐进改革，放宽市场准入并推进吏治与税制调整";
+    if (kind === "security") return "秩序优先，强化国防、治安与安全投入";
+    if (kind === "business") return "市场开放，减税降费并扩大出口与投资";
+    if (kind === "labor") return "劳资协商，提高工资、就业保护与社保投入";
+    if (kind === "local") return "地方自治，争取财政自主、转移支付与项目落地";
+    if (kind === "tech") return "专业化治理，以产业政策与技术投资拉动升级";
+    if (kind === "rural") return "乡村利益优先，提高补贴、粮价保护与水利投入";
+    if (kind === "traditional") return "维护传统伦理与秩序，对过快社会变革保持审慎";
+    return "维护本派系利益";
+  }
+
+  function facStanceName(score) {
+    if (score >= 65) return "积极合作";
+    if (score >= 50) return "务实接触";
+    if (score >= 35) return "审慎观望";
+    if (score >= 22) return "主张警惕";
+    return "强硬防范";
+  }
+  function facStanceScore(kind, m, co, c, seed) {
+    var base = fin(c.rel, 50) + fin(c.lean, 0) * 0.6;
+    var adj = { gov: 0, opp: 2, reform: 9, security: -14, business: 12, labor: -1, local: -3, tech: 5, rural: -2, traditional: -8 }[kind] || 0;
+    var j = (hs("facstance|" + co.id + "|" + kind + "|" + seed) % 17) - 8;
+    return clamp(Math.round(base + adj + j), 5, 95);
+  }
+
+  function facBase(kind, co, m, industry) {
+    if (kind === "gov") return "中央与地方官僚、执政阵营基层组织及公共部门";
+    if (kind === "opp") return isOpenPol(m.pol) || m.pol.k === "elecmon" ? "在野议员、地方组织与对现政府不满的选民" : "受限制的反对组织、地下出版与边缘群体";
+    if (kind === "reform") return "改革派官员、学者、媒体与城市中间阶层";
+    if (kind === "security") return "现役与退役军官、安全机关与国防工业";
+    if (kind === "business") return "「" + industry.split(" · ")[0] + "」企业主、商会与金融从业者";
+    if (kind === "labor") return "产业工人、公共部门雇员与城市工薪阶层";
+    if (kind === "local") return "省级区行政长官、地方议会与区域利益团体";
+    if (kind === "tech") return "技术官僚、规划部门、高校与科研机构";
+    if (kind === "rural") return "农户、合作社、农资商与乡村基层";
+    if (kind === "traditional") return "乡绅、传统团体、文化界与年长选民";
+    return "社会各界";
+  }
+
+  function facDemands(kind, co, m) {
+    var ind = (co.industry || "产业").split(" · ")[0];
+    if (kind === "gov") return ["稳住增长与就业，守住「" + co.interest + "」", "维持执政联盟团结与财政运转", "防止社会秩序出现大幅波动"];
+    if (kind === "opp") return ["扩大公共监督与问责，清理执政阵营弊案", "推动程序改革，保障公平竞争", "把民生与物价压力转化为政策压力"];
+    if (kind === "reform") return ["放宽市场准入，推动吏治与税制改革", "扩大对外开放与区域经贸合作", "以试点方式推进渐进调整"];
+    if (kind === "security") return ["增加国防与安全预算，更新装备", "强化边境、海上与要道控制", "对东澜保持更强硬的防范姿态"];
+    if (kind === "business") return ["减税降费、放松管制并稳定汇率", "扩大出口、「" + ind + "」投资与外资准入", "保障能源与原材料供应"];
+    if (kind === "labor") return ["提高工资与社保，保护本地就业", "扩大公共住房、医疗与教育投入", "限制随意裁员与用工外包"];
+    if (kind === "local") return ["争取更多财政自主权与转移支付", "大型项目与产业落地区县优先", "放宽地方在土地与规划上的权限"];
+    if (kind === "tech") return ["以产业政策和技术投资拉动升级", "按数据与绩效配置财政资源", "扩大科研预算与人才引进"];
+    if (kind === "rural") return ["提高农产品收购价与农业补贴", "保护耕地、水利与乡村基础设施", "限制低价进口冲击本地农户"];
+    if (kind === "traditional") return ["维护传统家庭、礼俗与地方秩序", "对过快社会变革保持审慎", "强化学校与媒体中的传统教育"];
+    return ["维护本派系利益"];
+  }
+
+  function facRegions(I, id, co, kind, seed) {
+    var names = [], ad = administration(I, id, "");
+    if (ad && ad.children) names = ad.children.map(function (x) { return x.name; });
+    if (!names.length) return [co.capital || "首都"];
+    if (names.length <= 2) return names.slice();
+    var r = rng("facreg|" + id + "|" + kind + "|" + seed);
+    var start = Math.floor(r() * names.length), out = [];
+    for (var i = 0; i < 3 && i < names.length; i++) out.push(names[(start + i) % names.length]);
+    return out;
+  }
+
+  function facMembersText(kind, co, c, m) {
+    var seed = fin(root.G && root.G.seed, 0);
+    var r = rng("facmem|" + co.id + "|" + kind + "|" + seed);
+    var pop = Math.max(10, fin(c.pop, 100)) * 10000;
+    if (kind === "gov") return facPeople(pop * (0.012 + r() * 0.03)) + "（含公职与基层骨干）";
+    if (kind === "opp") return facPeople(pop * (isOpenPol(m.pol) ? (0.004 + r() * 0.014) : (0.0008 + r() * 0.0022))) + (isOpenPol(m.pol) ? "（登记党员与支持者）" : "（松散支持网络）");
+    if (kind === "reform") return facPeople(pop * (0.0006 + r() * 0.0012)) + "（学者、媒体与基层组织）";
+    if (kind === "security") return facPeople(fin(m.mil.active, 0) * (1.5 + r() * 0.9)) + "（现役、退役与安全系统）";
+    if (kind === "business") return "会员企业约 " + facUnits(Math.max(80, fin(c.gdp, 1000) / 6 * (0.5 + r() * 0.7)), "家");
+    if (kind === "labor") return facPeople(pop * 0.52 * (0.12 + r() * 0.23)) + "（工会会员）";
+    if (kind === "local") return facPeople(pop * (0.002 + r() * 0.004)) + "（各级地方代表与基层骨干）";
+    if (kind === "tech") return facPeople(pop * (0.0008 + r() * 0.0017)) + "（专业官僚与技术专家）";
+    if (kind === "rural") return "联系农户约 " + facUnits(pop / 3.6 * (0.15 + r() * 0.35), "户");
+    if (kind === "traditional") return facPeople(pop * (0.003 + r() * 0.005)) + "（登记团体与基层成员）";
+    return facPeople(pop * 0.002);
+  }
+
+  function facSupportBase(kind, m, co, c, open) {
+    var stab = fin(c.stability, 50), leg = m.pol.legP, dev = fin(c.gdp, 1) / Math.max(1, fin(c.pop, 1)) > 13 ? 2 : (fin(c.gdp, 1) / Math.max(1, fin(c.pop, 1)) > 3.2 ? 1 : 0);
+    if (kind === "gov") return open ? 17 + stab * 0.18 + leg * 0.09 : 25 + stab * 0.28 + m.pol.power * 0.08;
+    if (kind === "opp") return open ? 15 + (100 - stab) * 0.12 + leg * 0.08 : 8 + (100 - stab) * 0.08;
+    if (kind === "reform") return 8 + (m.eco.plan >= 40 ? 4 : 0) + (stab < 50 ? 3 : 0) + (m.ide.k === "free" ? 2 : 0);
+    if (kind === "security") return 6 + fin(c.mil, 40) * 0.1 + (m.pol.k === "mil" ? 10 : 0) + (co.bl ? 2 : 0);
+    if (kind === "business") return 8 + m.eco.own.private * 0.09 + m.eco.open * 0.05;
+    if (kind === "labor") return 7 + m.eco.welfare * 0.06 + (open ? 3 : 0) + fin(c.pop, 1000) / 10000 * 1.5;
+    if (kind === "local") return 7 + (co.tier === "super" ? 4 : co.tier === "great" ? 3 : co.tier === "mid" ? 2 : 1) + (co.geo === "island" ? 2 : 0);
+    if (kind === "tech") return 4 + fin(c.tech, 50) * 0.07 + (m.eco.plan >= 40 ? 3 : 0) + (dev === 2 ? 2 : 0);
+    if (kind === "rural") return 6 + (co.food || 0) * 20 + (co.exp === "agri" ? 8 : 0) + (dev === 0 ? 3 : 0);
+    if (kind === "traditional") return 5 + m.ide.tags.trad * 0.07 + (m.ide.k === "trad" ? 4 : 0);
+    return 8;
+  }
+
+  function facScore(kind, m, co, c, open, dev) {
+    var stab = fin(c.stability, 50), polK = m.pol.k, r = rng("facscore|" + co.id + "|" + kind);
+    var s;
+    if (kind === "opp") s = open ? 6 + m.pol.legP * 0.03 + (stab < 45 ? 2 : 0) : -8 + (stab < 30 ? 6 : 0) + (m.ide.k === "free" ? 2 : 0);
+    else if (kind === "reform") s = 3 + (m.eco.plan >= 40 ? 2 : 0) + (open ? 1 : 0) + (stab < 50 ? 1.5 : 0);
+    else if (kind === "security") s = 1.5 + fin(c.mil, 40) * 0.04 + (polK === "mil" ? 4 : 0) + (co.bl ? 1 : 0) + (c.war && c.war.status === "ongoing" ? 2 : 0);
+    else if (kind === "business") s = 3 + m.eco.own.private * 0.04 + m.eco.open * 0.035 + (open ? 1 : 0);
+    else if (kind === "labor") s = 2 + m.eco.welfare * 0.03 + (open ? 1 : 0) + (dev >= 1 ? 0.5 : 0);
+    else if (kind === "local") s = 2.6 + (co.tier === "super" || co.tier === "great" ? 1 : 0.4) + (co.geo === "inland" ? 0.5 : 0) + (co.geo === "island" ? 0.5 : 0);
+    else if (kind === "tech") s = 1.2 + fin(c.tech, 50) * 0.03 + (m.eco.plan >= 40 ? 1.5 : 0) + (m.ide.k === "statecap" ? 1 : 0);
+    else if (kind === "rural") s = 1.5 + (co.food || 0) * 15 + (co.exp === "agri" ? 2 : 0) + (dev === 0 ? 1 : 0);
+    else if (kind === "traditional") s = 1.2 + m.ide.tags.trad * 0.03 + (m.ide.k === "trad" || m.ide.k === "theo" ? 2.5 : 0) + (polK === "absmon" || polK === "dualmon" || polK === "elecmon" ? 1 : 0);
+    else s = 2;
+    return s + r() * 1.2;
+  }
+
+  function facInstitution(kind, m, co, c) {
+    if (kind === "gov") return 16 + m.pol.power * 0.12 - m.pol.checks * 0.03;
+    if (kind === "opp") return 5 + m.pol.legP * 0.20;
+    if (kind === "reform") return 5 + m.pol.legP * 0.08 + m.eco.plan * 0.05;
+    if (kind === "security") return 7 + fin(c.mil, 40) * 0.20 + (m.pol.k === "mil" ? 10 : 0);
+    if (kind === "business") return 6 + m.eco.own.private * 0.12 + m.eco.open * 0.05;
+    if (kind === "labor") return 4 + m.eco.welfare * 0.12 + (isOpenPol(m.pol) ? 5 : 0);
+    if (kind === "local") return 6 + (co.tier === "super" ? 9 : co.tier === "great" ? 7 : co.tier === "mid" ? 5 : 3) + (co.geo === "island" ? 4 : 0);
+    if (kind === "tech") return 4 + fin(c.tech, 50) * 0.12 + m.eco.plan * 0.04;
+    if (kind === "rural") return 4 + (co.food || 0) * 25 + (co.exp === "agri" ? 7 : 0);
+    if (kind === "traditional") return 4 + m.ide.tags.trad * 0.10 + (m.ide.k === "trad" || m.ide.k === "theo" ? 6 : 0);
+    return 5;
+  }
+  function facCohesionBase(kind) {
+    return { gov: 68, opp: 58, reform: 56, security: 70, business: 62, labor: 58, local: 52, tech: 64, rural: 56, traditional: 62 }[kind] || 58;
+  }
+
+  function facDefs(I, id) {
+    var co = BY[id], c = I && I.c && I.c[id];
+    if (!co || !c) return [];
+    var m = model(I, id); if (!m) return [];
+    var seed = fin(root.G && root.G.seed, 0), r = rng("facdef|" + id + "|" + seed);
+    var open = isOpenPol(m.pol), dev = fin(c.gdp, 1) / Math.max(1, fin(c.pop, 1)) > 13 ? 2 : (fin(c.gdp, 1) / Math.max(1, fin(c.pop, 1)) > 3.2 ? 1 : 0);
+    var target = co.tier === "city" ? 3 : (co.tier === "small" ? 4 : 5);
+    var challenger = open ? "opp" : "reform";
+    var kinds = ["gov"];
+    if (challenger !== "gov") kinds.push(challenger);
+    var poolKinds = ["opp", "reform", "security", "business", "labor", "local", "tech", "rural", "traditional"].filter(function (k) { return k !== challenger; });
+    var scored = poolKinds.map(function (k, idx) { return { k: k, sc: facScore(k, m, co, c, open, dev) + (r() - 0.5) * 1.4, idx: idx }; });
+    scored.sort(function (a, b) { return b.sc - a.sc || a.idx - b.idx; });
+    var need = Math.max(0, target - kinds.length), picked = [];
+    for (var i = 0; i < need && i < scored.length; i++) picked.push(scored[i].k);
+    function hasK(k) { return kinds.indexOf(k) >= 0 || picked.indexOf(k) >= 0; }
+    if (!hasK("business") && !hasK("labor") && !hasK("rural")) {
+      var econ = scored.map(function (x) { return x.k; }).filter(function (k) { return !hasK(k) && (k === "business" || k === "labor" || k === "rural"); })[0] || "business";
+      if (picked.length) picked[picked.length - 1] = econ; else picked.push(econ);
+    }
+    if (co.tier !== "city" && need >= 2 && !hasK("local")) {
+      for (var pi = picked.length - 1; pi >= 0; pi--) {
+        var old = picked[pi], isEcon = old === "business" || old === "labor" || old === "rural";
+        var econN = picked.filter(function (x) { return x === "business" || x === "labor" || x === "rural"; }).length;
+        if (isEcon && econN <= 1) continue;
+        picked[pi] = "local"; break;
+      }
+    }
+    kinds = kinds.concat(picked);
+    var seen = {}, uniq = [];
+    kinds.forEach(function (k) { if (!seen[k]) { seen[k] = 1; uniq.push(k); } });
+    kinds = uniq;
+
+    var pool = (D.NAME_POOLS[co.pool] || D.NAME_POOLS.zh).slice();
+    var cur = bareLead(c.lead) || bareLead(co.leader), used = {};
+    if (cur) used[cur] = 1;
+    var avail = facShuffle(rng("facwho|" + id + "|" + seed), pool.filter(function (n) { return !used[n]; }));
+    var ptr = 0;
+    function nextName() {
+      while (ptr < avail.length) { var n = avail[ptr++]; if (!used[n]) { used[n] = 1; return n; } }
+      return "";
+    }
+    var rn = rng("facmeta|" + id + "|" + seed);
+    return kinds.map(function (k) {
+      var leader = k === "gov" ? cur : (nextName() || "核心层集体领导");
+      var deputy = nextName();
+      var stanceScore = facStanceScore(k, m, co, c, seed);
+      return {
+        k: k, kindLabel: FAC_KINDS[k].n, color: FAC_KINDS[k].color,
+        name: facNameOf(k, m, co, rn),
+        doctrine: facDoctrine(k, m), stanceScore: stanceScore, stance: facStanceName(stanceScore),
+        leader: leader, deputy: deputy,
+        base: facBase(k, co, m, co.industry || "产业"), demands: facDemands(k, co, m),
+        regions: facRegions(I, id, co, k, seed), inst: facInstitution(k, m, co, c)
+      };
+    });
+  }
+
+  function facPickCoalition(st, defs, open) {
+    if (!open) return [0];
+    if (!st.list[0] || st.list[0].s >= 57) return [0];
+    var pref = { business: 3, local: 2.4, tech: 2, rural: 1.8, labor: 1.6, reform: 1.4, traditional: 1, security: -0.5, opp: -9 };
+    var best = -1, bestScore = -1e9;
+    for (var i = 1; i < defs.length; i++) {
+      var sc = (pref[defs[i].k] || 0) + (st.list[i] ? st.list[i].s * 0.12 : 0);
+      if (sc > bestScore) { bestScore = sc; best = i; }
+    }
+    return best > 0 ? [0, best] : [0];
+  }
+
+  function facStateInit(I, id, c, defs, m) {
+    var year = fin(root.G && root.G.year, 1), seed = fin(root.G && root.G.seed, 0);
+    var r = rng("facstate|" + id + "|" + seed), open = isOpenPol(m.pol);
+    var raw = defs.map(function (d) {
+      return Math.max(1.5, facSupportBase(d.k, m, BY[id], c, open) * (1 + (r() - 0.5) * 0.22));
+    });
+    var shares = facNorm(raw);
+    var list = defs.map(function (d, i) {
+      return {
+        s: shares[i],
+        p: clamp(Math.round(10 + shares[i] * 0.9 + d.inst + (r() - 0.5) * 6), 5, 98),
+        c: clamp(Math.round(facCohesionBase(d.k) + (r() - 0.5) * 16), 18, 96)
+      };
+    });
+    var st = { v: 1, ks: defs.map(function (d) { return d.k; }).join(","), list: list, co: [0], hist: [{ y: year, s: shares.slice() }], ev: [], lastY: year, lead: c.lead || "", leadN: fin(c.leadN, 0) };
+    st.co = facPickCoalition(st, defs, open);
+    return st;
+  }
+
+  function ensureFacState(I, id, c, defs, m) {
+    var st = c.fac, ks = defs.map(function (d) { return d.k; }).join(",");
+    if (!st || st.v !== 1 || st.ks !== ks || !Array.isArray(st.list) || st.list.length !== defs.length || !Array.isArray(st.hist) || !st.hist.length) {
+      st = facStateInit(I, id, c, defs, m);
+      c.fac = st;
+    }
+    if (!Array.isArray(st.co) || !st.co.length) st.co = [0];
+    if (!Array.isArray(st.ev)) st.ev = [];
+    if (typeof st.lastY !== "number") st.lastY = st.hist[st.hist.length - 1].y;
+    if (typeof st.lead !== "string") st.lead = c.lead || "";
+    if (typeof st.leadN !== "number") st.leadN = fin(c.leadN, 0);
+    var total = 0; st.list.forEach(function (x) { total += x.s; });
+    if (total !== 100) {
+      var fixed = facNorm(st.list.map(function (x) { return x.s; }));
+      st.list.forEach(function (x, i) { x.s = fixed[i]; });
+      var last = st.hist[st.hist.length - 1]; if (last && Array.isArray(last.s)) last.s = fixed.slice();
+    }
+    return st;
+  }
+
+  function facRole(defs, st, idx, open) {
+    if (idx === 0) {
+      var maxOther = 0;
+      for (var j = 1; j < st.list.length; j++) maxOther = Math.max(maxOther, st.list[j].s);
+      if (st.list[0].s < maxOther) return { n: "少数派执政", cls: "co" };
+      return { n: st.co.length > 1 ? "执政" : "单独执政", cls: "gov" };
+    }
+    if (st.co.indexOf(idx) >= 0) return { n: "入阁", cls: "co" };
+    if (defs[idx].k === "opp" && !open) return { n: "受压制", cls: "opp" };
+    if (defs[idx].k === "opp") return { n: "在野", cls: "opp" };
+    return { n: "在野", cls: "" };
+  }
+
+  function factions(I, id) {
+    var co = BY[id], c = I && I.c && I.c[id];
+    if (!co || !c) return null;
+    var m = model(I, id); if (!m) return null;
+    var defs = facDefs(I, id); if (!defs.length) return null;
+    var st = ensureFacState(I, id, c, defs, m);
+    var open = isOpenPol(m.pol), cur = bareLead(c.lead) || bareLead(co.leader) || defs[0].leader || "现任领导人";
+    var years = st.hist.map(function (h) { return h.y; });
+    var list = defs.map(function (d, i) {
+      var x = st.list[i], role = facRole(defs, st, i, open);
+      var hist = st.hist.map(function (h) { return fin(h.s[i], 0); });
+      var trend = hist.length >= 2 ? hist[hist.length - 1] - hist[hist.length - 2] : 0;
+      return {
+        idx: i, k: d.k, kindLabel: d.kindLabel, color: d.color, name: d.name, status: role.n, statusCls: role.cls,
+        leader: d.k === "gov" ? cur : d.leader, deputy: d.deputy, doctrine: d.doctrine, stance: d.stance, base: d.base,
+        membersText: facMembersText(d.k, co, c, m), demands: d.demands.slice(), regions: d.regions.slice(),
+        support: x.s, power: x.p, cohesion: x.c, trend: trend, hist: hist
+      };
+    });
+    var hhi = 0, coalSupp = 0;
+    list.forEach(function (f) { hhi += f.support * f.support; });
+    st.co.forEach(function (i) { if (list[i]) coalSupp += list[i].support; });
+    var govHist = st.hist.map(function (h) { return fin(h.s[0], 0); });
+    return {
+      id: id, name: co.name, year: years.length ? years[years.length - 1] : fin(root.G && root.G.year, 1), years: years,
+      count: list.length, list: list, co: st.co.slice(), open: open, govSupport: list[0].support,
+      coalitionSupport: coalSupp, fragmentation: clamp(Math.round(100 - hhi / 100), 0, 100),
+      govHist: govHist, govTrend: govHist.length >= 2 ? govHist[govHist.length - 1] - govHist[govHist.length - 2] : 0
+    };
+  }
+
+  function facPairBase(k1, k2) {
+    if (k1 === k2) return 0;
+    var h = function (a, b) { return (k1 === a && k2 === b) || (k1 === b && k2 === a); };
+    if (h("gov", "opp")) return -55;
+    if (h("gov", "security")) return 25;
+    if (h("gov", "business")) return 20;
+    if (h("gov", "labor")) return 5;
+    if (h("gov", "local")) return -5;
+    if (h("gov", "tech")) return 25;
+    if (h("gov", "rural")) return 10;
+    if (h("gov", "traditional")) return 30;
+    if (h("gov", "reform")) return 15;
+    if (h("opp", "security")) return -60;
+    if (h("opp", "business")) return 0;
+    if (h("opp", "labor")) return 45;
+    if (h("opp", "local")) return 35;
+    if (h("opp", "tech")) return 30;
+    if (h("opp", "rural")) return 25;
+    if (h("opp", "traditional")) return -10;
+    if (h("opp", "reform")) return 60;
+    if (h("security", "business")) return -20;
+    if (h("security", "labor")) return -25;
+    if (h("security", "local")) return 0;
+    if (h("security", "tech")) return 10;
+    if (h("security", "rural")) return 5;
+    if (h("security", "traditional")) return 45;
+    if (h("security", "reform")) return -35;
+    if (h("business", "labor")) return -40;
+    if (h("business", "local")) return 30;
+    if (h("business", "tech")) return 35;
+    if (h("business", "rural")) return 10;
+    if (h("business", "traditional")) return -10;
+    if (h("business", "reform")) return 45;
+    if (h("labor", "local")) return 20;
+    if (h("labor", "tech")) return 15;
+    if (h("labor", "rural")) return 40;
+    if (h("labor", "traditional")) return -5;
+    if (h("labor", "reform")) return 30;
+    if (h("local", "tech")) return 20;
+    if (h("local", "rural")) return 25;
+    if (h("local", "traditional")) return 15;
+    if (h("local", "reform")) return 25;
+    if (h("tech", "rural")) return 5;
+    if (h("tech", "traditional")) return -15;
+    if (h("tech", "reform")) return 40;
+    if (h("rural", "traditional")) return 35;
+    if (h("rural", "reform")) return 20;
+    if (h("traditional", "reform")) return -40;
+    return 0;
+  }
+
+  function facPairReason(k1, k2, label, inCo) {
+    if (inCo) return "共同组阁，在预算与人事安排上相互倚重";
+    var h = function (a, b) { return (k1 === a && k2 === b) || (k1 === b && k2 === a); };
+    if (h("gov", "opp")) return "围绕执政绩效与问责机制正面对峙";
+    if (h("gov", "security")) return "在国防预算与治安权限上相互依赖";
+    if (h("gov", "business")) return "在增长、投资与出口政策上利益一致";
+    if (h("gov", "labor")) return "在工资、就业与福利支出上反复讨价还价";
+    if (h("gov", "local")) return "围绕转移支付、项目审批与地方自主权博弈";
+    if (h("gov", "tech")) return "依赖其专业能力推进产业与财政计划";
+    if (h("gov", "rural")) return "在农业补贴与乡村项目上合作多于冲突";
+    if (h("gov", "traditional")) return "在秩序与传统议题上相互借力";
+    if (h("gov", "reform")) return "改革派留在体制内推动政策，与执政阵营既合作又牵制";
+    if (h("opp", "security")) return "在国防预算、安全权限与问责范围上针锋相对";
+    if (h("opp", "business")) return "在税制与监管议题上选择性合作，选举时各取所需";
+    if (h("opp", "labor")) return "在工资、社保与就业保护议题上长期呼应";
+    if (h("opp", "local")) return "借地方议题扩大基层支持，与中央派系保持距离";
+    if (h("opp", "tech")) return "在公共治理专业化与透明预算上立场接近";
+    if (h("opp", "rural")) return "围绕农产品价格与乡村补贴形成议题联盟";
+    if (h("opp", "traditional")) return "在社会开放与文化议题上分歧明显";
+    if (h("opp", "reform")) return "在改革议程上互相呼应，但对开放速度看法不同";
+    if (h("security", "business")) return "在军购与国防工业合同上合作，在财政扩张上分歧";
+    if (h("security", "labor")) return "在公共支出优先级上竞争，国防扩张常挤压福利";
+    if (h("security", "local")) return "在治安经费与地方驻军安排上互相倚重";
+    if (h("security", "tech")) return "在装备现代化与情报技术上合作";
+    if (h("security", "rural")) return "在边防动员与民兵体系上联系紧密";
+    if (h("security", "traditional")) return "在秩序与传统价值上立场接近";
+    if (h("security", "reform")) return "在安全审查与开放改革之间张力明显";
+    if (h("business", "labor")) return "围绕税负、工资与用工成本长期博弈";
+    if (h("business", "local")) return "在地方产业项目与基础设施投资上利益一致";
+    if (h("business", "tech")) return "在产业升级与研发投入上合作紧密";
+    if (h("business", "rural")) return "在农资、食品加工与土地流转议题上相互需要";
+    if (h("business", "traditional")) return "在市场化议题上分歧大于共识";
+    if (h("business", "reform")) return "都主张扩大市场准入与开放，在税制与贸易议题上呼应";
+    if (h("labor", "local")) return "在地方就业与公共服务投入上合作";
+    if (h("labor", "tech")) return "在技能培训与产业转型上既有合作也有分歧";
+    if (h("labor", "rural")) return "在民生补贴与价格保护议题上立场接近";
+    if (h("labor", "traditional")) return "在家庭与社区议题上部分重合，经济议题上分歧";
+    if (h("labor", "reform")) return "支持改革中的社保与就业政策，但要求更快的工资增长";
+    if (h("local", "tech")) return "在地方产业规划与技术项目落地上合作";
+    if (h("local", "rural")) return "在县域经济与乡村基建议题上利益重合";
+    if (h("local", "traditional")) return "在乡土秩序与地方自治上相互支持";
+    if (h("local", "reform")) return "在地方治理改革与财政分权上互相呼应";
+    if (h("tech", "rural")) return "在农业技术与农村基建上合作有限";
+    if (h("tech", "traditional")) return "在技术治国与礼俗秩序之间分歧明显";
+    if (h("tech", "reform")) return "都支持专业化治理与产业政策，是改革议程的骨干";
+    if (h("rural", "traditional")) return "在乡土伦理与稳定预期上立场接近";
+    if (h("rural", "reform")) return "支持农业现代化，但担心过快开放冲击农户";
+    if (h("traditional", "reform")) return "围绕社会变革速度与传统秩序存在根本分歧";
+    if (label === "盟友") return "在关键议题上相互支援，利益交换稳定";
+    if (label === "对立") return "在路线与利益分配上存在尖锐矛盾";
+    return "在具体议题上按利益取舍合作或竞争";
+  }
+
+  function facPairLink(I, id, st, defs, i, j) {
+    var inCo = st.co.indexOf(i) >= 0 && st.co.indexOf(j) >= 0;
+    var score, label;
+    if (inCo) { score = 80; label = "盟友"; }
+    else {
+      score = facPairBase(defs[i].k, defs[j].k) + (hs("faclink|" + id + "|" + Math.min(i, j) + "|" + Math.max(i, j) + "|" + fin(root.G && root.G.seed, 0)) % 11) - 5;
+      label = score >= 60 ? "盟友" : (score >= 25 ? "合作" : (score > -25 ? "竞争" : "对立"));
+    }
+    return { score: score, label: label, cls: label === "盟友" ? "ally" : (label === "合作" ? "coop" : (label === "竞争" ? "rival" : "hostile")), reason: facPairReason(defs[i].k, defs[j].k, label, inCo) };
+  }
+
+  function facHidden(co, c, defs, f, hm) {
+    var kind = defs.k;
+    var real = {
+      gov: "核心底线是「" + co.interest + "」不失手，意识形态承诺与联盟团结都服务于保住执政地位。",
+      opp: "短期不会挑战体制根本，重点在把执政阵营的失误转成下次选举或预算表决的筹码。",
+      reform: "愿意推进有限改革，但一旦触及执政联盟核心利益就会收缩；不宜高估其独立推进能力。",
+      security: "愿以安全议题换取预算与人事话语权，对外强硬表态往往先于实际动作，需防擦枪走火。",
+      business: "把对东澜的经贸开放当作增长抓手，但在本国产业受损时会迅速转向保护主义。",
+      labor: "真实压力来自就业与物价；若执政阵营无法兑现福利承诺，可能转向更大规模的街头动员。",
+      local: "以地方财政与项目落地为交换条件，在中央需要票数或维稳支持时议价能力最强。",
+      tech: "倾向用产业政策与技术指标争取预算，政治站队随项目与职级而动，缺乏独立动员基础。",
+      rural: "关注补贴、粮价与土地权益，在涉农预算上能跨派系结盟，但组织较松散。",
+      traditional: "在礼俗与教育议题上动员力强，经济议题上通常支持秩序优先，易与安全派系结盟。"
+    }[kind] || "缺乏独立执政能力，主要通过议题联盟影响决策。";
+    var risk = clamp(Math.round((100 - fin(c.stability, 50)) * 0.35 + Math.max(0, 55 - hm.coalitionSupport) * 0.7 + Math.max(0, 45 - f.cohesion) * 0.25 + (c.war && c.war.status === "ongoing" ? 10 : 0)), 5, 95);
+    var ext = f.stance.indexOf("积极") >= 0 ? "对东澜合作持积极立场，可作为经贸与人文合作的切入口。"
+      : (f.stance.indexOf("务实") >= 0 ? "主张务实接触，重视具体项目与利益交换，不纠缠价值表态。"
+        : (f.stance.indexOf("审慎") >= 0 ? "立场偏观望，愿意谈经贸但会要求对等回报与风险控制。"
+          : (f.stance.indexOf("警惕") >= 0 ? "对东澜戒心较重，偏向配合安全派系收紧审查。" : "对东澜高度防范，短期内难以成为合作支点。")));
+    var touch = {
+      gov: "走正式外交与经贸渠道，先谈项目与规则，再谈政治承诺。",
+      opp: "保持低调试探，避免被执政阵营视为干涉内政。",
+      reform: "通过智库、媒体与政策对话提供改革经验，避免承诺过度。",
+      security: "避免在敏感安全议题上刺激，以护航、反恐等共同利益切入。",
+      business: "从贸易、投资与行业协会渠道切入，见效最快。",
+      labor: "通过工会与民生项目建立联系，承诺就业与技能培训合作。",
+      local: "从地方友好、基础设施与产业投资切入，重视落地项目。",
+      tech: "以学术交流、技术标准与人才项目建立长期联系。",
+      rural: "以农业技术、粮食安全与乡村基建合作切入。",
+      traditional: "措辞审慎，避免触动礼俗与文化敏感议题。"
+    }[kind] || "先从公开交流与经贸项目试探，不急于建立秘密渠道。";
+    return [
+      { k: "真实底线", v: real },
+      { k: "联盟风险", v: "未来三年执政联盟分裂或改组的风险约 " + risk + "/100；执政阵营支持面 " + hm.govSupport + "%，执政联盟合计 " + hm.coalitionSupport + "%。" },
+      { k: "对东澜研判", v: ext },
+      { k: "接触建议", v: touch }
+    ];
+  }
+
+  function factionDetail(I, id, idx) {
+    var hm = factions(I, id); if (!hm) return null;
+    idx = Number(idx);
+    if (!isFinite(idx) || idx < 0 || idx >= hm.list.length) return null;
+    var co = BY[id], c = I.c[id], defs = facDefs(I, id), st = ensureFacState(I, id, c, defs, model(I, id));
+    var f = hm.list[idx], links = [];
+    for (var j = 0; j < hm.list.length; j++) {
+      if (j === idx) continue;
+      var lk = facPairLink(I, id, st, defs, idx, j);
+      links.push({ idx: j, name: hm.list[j].name, kindLabel: hm.list[j].kindLabel, support: hm.list[j].support, status: hm.list[j].status, score: lk.score, label: lk.label, cls: lk.cls, reason: lk.reason });
+    }
+    links.sort(function (a, b) { return b.score - a.score || a.idx - b.idx; });
+    var acc = root.G ? access(root.G, I, id, "deep") : { ok: false, why: "尚未开局" };
+    var events = st.ev.filter(function (e) { return e && (e.f === idx || e.f === -1); }).slice(-5).reverse().map(function (e) { return { y: e.y, m: e.m, t: e.t, d: e.d || "" }; });
+    return {
+      index: idx, f: f, links: links, events: events,
+      hidden: acc.ok ? { ok: true, lines: facHidden(co, c, defs[idx], f, hm) } : { ok: false, why: acc.why || "需更高职权与双边关系" }
+    };
+  }
+
+  function factionYearTick(G, I, year) {
+    if (!G || !I || !I.c) return;
+    var seed = fin(G.seed, 0); year = fin(year, fin(G.year, 1));
+    C.forEach(function (co) {
+      var c = I.c[co.id]; if (!c) return;
+      var m = model(I, co.id); if (!m) return;
+      var defs = facDefs(I, co.id); if (!defs.length) return;
+      var st = ensureFacState(I, co.id, c, defs, m);
+      if (st.lastY >= year) return;
+      var open = isOpenPol(m.pol), r = rng("facy|" + co.id + "|" + seed + "|" + year);
+      var prev = st.list.map(function (x) { return x.s; }), oldCo = st.co.slice();
+      var war = !!(c.war && c.war.status === "ongoing");
+      var perf = (fin(c.g, 2.5) - 2.5) * 0.55 + (fin(c.stability, 55) - 55) * 0.04 - Math.max(0, fin(c.infl, 5) - 5) * 0.15 - (war ? 1.0 : 0) - Math.max(0, fin(c.debt, 50) - 80) * 0.025;
+      var raw = defs.map(function (d, i) {
+        var kind = d.k, dlt;
+        if (kind === "gov") dlt = perf * 0.85 + (r() - 0.5) * 1.8;
+        else if (kind === "opp") dlt = -perf * 0.55 + (r() - 0.5) * 1.9;
+        else if (kind === "reform") dlt = ((fin(c.g, 2) < 2 || fin(c.stability, 50) < 50) ? 0.9 : 0) + (fin(c.infl, 5) > 8 ? 0.5 : 0) + (r() - 0.5) * 1.5;
+        else if (kind === "security") dlt = (war ? 1.2 : 0) + (fin(c.stability, 50) < 45 ? 0.8 : 0) + (r() - 0.5) * 1.5;
+        else if (kind === "business") dlt = (fin(c.g, 2) - 2.5) * 0.35 + (m.eco.open - 50) * 0.012 + (r() - 0.5) * 1.6;
+        else if (kind === "labor") dlt = (fin(c.g, 2) < 1 ? 0.9 : 0) + (fin(c.infl, 5) > 8 ? 0.8 : 0) + (r() - 0.5) * 1.5;
+        else if (kind === "local") dlt = (r() - 0.5) * 1.4 + (fin(c.stability, 50) < 50 ? 0.35 : 0);
+        else if (kind === "tech") dlt = (fin(c.g, 2) < 2 ? 0.65 : 0) + (m.eco.plan >= 40 ? 0.35 : 0) + (r() - 0.5) * 1.3;
+        else if (kind === "rural") dlt = (fin(c.infl, 5) > 7 ? 0.5 : 0) + (fin(c.g, 2) < 2 ? 0.3 : 0) + (r() - 0.5) * 1.3;
+        else if (kind === "traditional") dlt = (fin(c.stability, 50) < 45 ? 0.6 : 0) - (fin(c.g, 2) > 5 ? 0.3 : 0) + (r() - 0.5) * 1.3;
+        else dlt = (r() - 0.5) * 1.5;
+        return Math.max(2, st.list[i].s + dlt);
+      });
+      var shares = facNorm(raw), evs = [];
+      for (var i = 0; i < shares.length; i++) {
+        var diff = shares[i] - st.list[i].s;
+        st.list[i].s = shares[i];
+        st.list[i].p = clamp(Math.round(st.list[i].p * 0.55 + (10 + shares[i] * 0.9 + defs[i].inst) * 0.45), 5, 98);
+        st.list[i].c = clamp(Math.round(st.list[i].c + (r() - 0.5) * 5 + (diff > 1 ? 2 : (diff < -1 ? -3 : 0))), 18, 96);
+      }
+      var newCo = facPickCoalition(st, defs, open);
+      if (newCo.join(",") !== oldCo.join(",")) {
+        var oldName = oldCo.length > 1 && defs[oldCo[1]] ? defs[oldCo[1]].name : "单独执政";
+        var newName = newCo.length > 1 && defs[newCo[1]] ? defs[newCo[1]].name : "单独执政";
+        evs.push({ y: year, m: 1 + Math.floor(r() * 12), f: -1, t: "内阁改组：执政联盟由「" + oldName + "」调整为「" + newName + "」", d: "支持面变化后，执政阵营重新选择组阁伙伴。" });
+      }
+      var leadNow = c.lead || "", leadNNow = fin(c.leadN, 0);
+      if (st.lead && leadNow && (st.lead !== leadNow || st.leadN !== leadNNow)) {
+        evs.push({ y: year, m: 1 + Math.floor(r() * 12), f: 0, t: "执政阵营人事交接：" + leadNow + "接掌权力", d: "执政阵营领袖依职更替，内阁与地方派系进入新一轮磨合。" });
+      }
+      st.lead = leadNow; st.leadN = leadNNow;
+      var best = -1, bestAbs = 0, bestDiff = 0;
+      for (i = 0; i < shares.length; i++) {
+        var d2 = shares[i] - prev[i];
+        if (Math.abs(d2) > Math.abs(bestDiff)) { bestAbs = Math.abs(d2); best = i; bestDiff = d2; }
+      }
+      if (best >= 0 && bestAbs >= 2) {
+        evs.push({ y: year, m: 1 + Math.floor(r() * 12), f: best, t: "「" + defs[best].name + "」支持面" + (bestDiff > 0 ? "上升" : "回落") + " " + bestAbs + " 个百分点", d: "由 " + prev[best] + "% 变为 " + shares[best] + "%，" + (bestDiff > 0 ? "在朝野博弈中取得进展。" : "内部协调与议题动员出现松动。") });
+      }
+      if (fin(c.stability, 50) < 28 && shares[1] > st.list[0].s && open) {
+        evs.push({ y: year, m: 1 + Math.floor(r() * 12), f: -1, t: "政局紧绷：执政阵营失去第一大派系位置", d: "稳定度仅 " + Math.round(fin(c.stability, 0)) + "，预算与人事僵局可能拖慢决策。" });
+      }
+      if (!evs.length) evs.push({ y: year, m: 1 + Math.floor(r() * 12), f: -1, t: "派系格局总体平稳", d: "执政阵营支持面 " + shares[0] + "%，各派支持面小幅波动。" });
+      for (var e = 0; e < evs.length; e++) st.ev.push(evs[e]);
+      if (st.ev.length > 12) st.ev = st.ev.slice(st.ev.length - 12);
+      st.hist.push({ y: year, s: shares.slice() });
+      if (st.hist.length > 16) st.hist = st.hist.slice(st.hist.length - 16);
+      st.lastY = year;
+    });
+  }
+
+  function facSelfTest(I) {
+    var f = [];
+    C.forEach(function (co) {
+      var hm = factions(I, co.id);
+      if (!hm) { f.push(co.id + " 无派系"); return; }
+      var sum = 0, names = {};
+      if (hm.list.length < 3 || hm.list.length > 5) f.push(co.id + " 派系数 " + hm.list.length);
+      hm.list.forEach(function (x) {
+        sum += x.support;
+        if (names[x.name]) f.push(co.id + " 派系重名 " + x.name);
+        names[x.name] = 1;
+        if (!x.leader) f.push(co.id + " 缺领袖 " + x.name);
+        if (!x.kindLabel) f.push(co.id + " 缺类型 " + x.name);
+        if (!x.demands || x.demands.length < 2) f.push(co.id + " 缺主张 " + x.name);
+        if (!x.regions || !x.regions.length) f.push(co.id + " 缺据点 " + x.name);
+        if (/[{}]|undefined|NaN/.test(x.name + x.leader + x.doctrine + x.stance + x.base)) f.push(co.id + " 文案异常 " + x.name);
+        if (x.support < 1 || x.support > 100) f.push(co.id + " 支持面越界");
+      });
+      if (sum !== 100) f.push(co.id + " 支持面合计 " + sum);
+      var st = I.c[co.id].fac;
+      if (!st || !st.list || st.list.length !== hm.list.length) f.push(co.id + " 状态缺失");
+    });
+    return f;
+  }
+
   function selfTest(I) {
     var f = [];
     C.forEach(function (co) {
@@ -526,4 +1180,5 @@
 
   M.POL = POL; M.LAYERS = LAYERS; M.model = model; M.report = report; M.access = access;
   M.administration = administration; M.verify = verify; M.panelHtml = panelHtml; M.selfTest = selfTest;
+  M.factions = factions; M.factionDetail = factionDetail; M.factionYearTick = factionYearTick; M.facSelfTest = facSelfTest; M.facKinds = FAC_KINDS;
 })(typeof window !== "undefined" ? window : this);

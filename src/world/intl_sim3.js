@@ -277,6 +277,7 @@
     updateOwn(G, I, year);
     S.stepGlobal(G, I, r, L, year);
     S.stepCountries(G, I, r, L, minor, year);
+    if (root.HX && root.HX.intlModel && root.HX.intlModel.factionYearTick) root.HX.intlModel.factionYearTick(G, I, year);
     S.stepPairs(G, I, r, L, minor, year);
     S.stepOrgs(G, I, r, L, minor, year);
     stepOwnRelations(G, I, r, L, minor, year);
