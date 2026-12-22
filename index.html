@@ -47360,11 +47360,26 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.26";
-var GAME_BUILD="2026-12-22.30";
+var GAME_VERSION="0.92.27";
+var GAME_BUILD="2026-12-22.31";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.27",name:"出门与牌桌",date:"2026-12-22",
+   lead:"人事之外添了腿脚：出门挑走法，登门先递话，坐下能谈一谈；牌桌上用的是各人口袋里的真钱，骰子也看得见落在哪一面。",
+   groups:[
+    {kind:"new",items:[
+      "出行：从任职地出发，自驾、高铁、普速、民航各有路费与耗时，路太短不通飞机；到了那儿，才办得成那儿的事。",
+      "拜访：同城才登得了门，先递话约人，主家忙闲看他性子；约不上、人不在那边，当面给你一句回告。",
+      "坐下谈一谈：话题从闲话到口风各有门槛，口气软硬各吃一路人；谈成谈崩都留话，也都留印象。",
+      "物件：五家店二十七样货，买来能送人、能吃用、能寄卖；送出去之前先掂量对方收不收得起。",
+      "牌厅：普通、高级、私人三种桌，筹码是真钱，输赢进各自口袋；同桌的人记事，也记你的牌风。",
+      "骰面演出：判定先亮难度与修正，骰子落稳才揭晓成败；速度、音效、动效都能关。"
+    ]},
+    {kind:"fix",items:[
+      "拜访页的「递话」「登门」按下必有回执：约不上或人不在那边，都会当场说一句，不再没动静。"
+    ]}
+   ]},
   {v:"0.92.26",date:"2026-12-22",
    lead:"一百点精力成了这一个月的总预算：日常便宜，会场与应酬贵，夜里歇一觉只回一格的分量。十二个时段排满一整套活，差不多就用光了。",
    groups:[
@@ -123174,7 +123189,7 @@ function meetOrdersCardHtml(){
         + appts.map(function (a) {
           var n = root.findNpc(a.id); if (!n) return "";
           return "<div class='vs-row'><span class='vs-nm'><b>" + esc(n.name) + "</b><em>" + esc(root.npcTitleOf(n)) + "</em></span>"
-            + "<span class='vs-btns'><button class='mini-btn' onclick=\"HX.visit.meet('" + a.id + "')\">过去</button></span></div>";
+            + "<span class='vs-btns'><button class='mini-btn' onclick=\"HX.visit.actMeet('" + a.id + "')\">过去</button></span></div>";
         }).join("") + "</div>";
     }
     try { if (root.HX && HX.items && HX.items.visBar) h += HX.items.visBar(G); } catch (eVB) { }
@@ -123187,8 +123202,8 @@ function meetOrdersCardHtml(){
         return "<div class='vs-row'><span class='vs-nm'><b>" + esc(n.name) + "</b><span>" + esc(root.npcTitleOf(n) || "") + "</span>"
           + "<em>" + esc((x.rel.known >= 45 ? "知根知底" : x.rel.known >= 20 ? "有所了解" : x.rel.known >= 8 ? "打过交道" : "素不相识")) + "</em></span>"
           + "<span class='vs-btns'>" + st
-          + (x.appt ? "" : "<button class='mini-btn' onclick=\"HX.visit.book('" + x.id + "')\">递话</button>")
-          + "<button class='mini-btn' onclick=\"HX.visit.meet('" + x.id + "')\">登门</button></span></div>";
+          + (x.appt ? "" : "<button class='mini-btn' onclick=\"HX.visit.actBook('" + x.id + "')\">递话</button>")
+          + "<button class='mini-btn' onclick=\"HX.visit.actMeet('" + x.id + "')\">登门</button></span></div>";
       }).join("") : "<div class='vs-row'><span class='vs-st'>这一市眼下没有认得的人。</span></div>")
       + "</div>";
     h += "<div class='vs-sec'><div class='vs-h'>异地 · 得先出行</div>"

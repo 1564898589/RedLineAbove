@@ -10,12 +10,12 @@ export default async function (page) {
      要在子集里复现整矩阵的某一局，须用 LR_HOME_OFFSET 把两种开局省份各扫一遍。 */
   const PERSONAS = FAST ? ["idle", "balanced", "steady", "climber"] : (process.env.LR_PERSONAS ? process.env.LR_PERSONAS.split(",") : ["idle", "balanced", "steady", "party", "climber", "riskhungry", "moneymachine"]);
   const ORIGINS = FAST ? ["farmer", "county"] : (process.env.LR_ORIGINS ? process.env.LR_ORIGINS.split(",") : ["township", "farmer", "county", "veteran", "enterprise", "student"]);
-  /* 7777 补齐顶格覆盖：新增故事链会改写固定种子的随机流，农家出身的顶格路径改由这枚种子走到。
-     8888 / 9001 是 0.68.0 国家性格改写世界态势后的补位：8888 让按部就班的老兵两处开局都能到省部级，
-     9001 让乡镇出身的党务打法走到最高一格（职级 14）。种子枚数保持奇数，追加时前面几枚的开局省份才不会翻转。
-     9277 / 9137 是 0.70.0 职业分流与入仕改写世界构成（乡镇先补年轻科室干部）后的补位：
-     9277 让乡镇出身的稳步登顶打法在两种开局省份下都走到最高一格，9137 守住红线打法早收场（两种开局 5/6、6/6）。 */
-  const SEEDS = FAST ? [4242] : (process.env.LR_SEEDS ? process.env.LR_SEEDS.split(",").map(Number) : [4242, 777001, 7777, 8888, 9001, 9277, 9137]);
+  /* 8107 是 2026-12-22 重新挑的农家顶格种子：0.92.20–0.92.25 的世界层（股市／房产／列国内部模型等）
+     改写了随机流，原 7777 的农家顶格路径已断（同轮实测最高 rank10，卡在换届选举提名），
+     8107 让稳步登顶打法×农家出身在 P11 第 41 年走到职级 14（65 岁，四道选举全过）；种子枚数仍为奇数。
+     7777 / 9001 / 9277 当日复测的顶格路径（农家、乡镇、乡镇稳步）同样已断，现只守分布覆盖（省部级／早期台阶），
+     8888 仍让按部就班的老兵两处开局到省部级；9137 守住红线打法早收场（两种开局 5/6、6/6）。 */
+  const SEEDS = FAST ? [4242] : (process.env.LR_SEEDS ? process.env.LR_SEEDS.split(",").map(Number) : [4242, 777001, 8107, 8888, 9001, 9277, 9137]);
   const HOMES = ["P06", "P11"];
   const base = process.env.HX_BASE || "http://127.0.0.1:8780/index.html";
   await page.goto(base);

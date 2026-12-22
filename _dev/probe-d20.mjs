@@ -88,7 +88,16 @@ export default async function (page) {
   ok("人物互动实打实走 D20：结果与骰面合计一致，精力照扣",
     f.has && f.spent > 0 && f.ok === (f.total >= f.dc), f);
 
-  /* G. 结果卡把判定摊开（DC/属性/骰面/成功率），不是只留一句成败 */
+  /* G. 结果卡把判定摊开（DC/属性/骰面/成功率），不是只留一句成败。
+     骰面演出（0.92.24 并支）把这一步拆成"准备页→掷骰"，这里跟着先掷再看。 */
+  const g0 = await page.eval(`(function(){
+    var pr=G.queue[0]&&G.queue[0].personResult;
+    if(pr&&pr.check&&!pr.revealed&&window.HX&&HX.dice&&HX.dice.rollResult)HX.dice.rollResult();
+    return !!(pr&&pr.revealed);
+  })()`);
+  await new Promise((r) => setTimeout(r, 2000));
+  await page.eval(`(function(){var b=document.querySelector('.hxd-actions [data-act="ok"]');if(b)b.click();return true;})()`);
+  await new Promise((r) => setTimeout(r, 400));
   const g = await page.eval(`(function(){
     render();
     var card=document.querySelector(".d20-card");
