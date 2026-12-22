@@ -371,7 +371,7 @@
         activeCount++;
         var ind = INDUSTRY.filter(function (x) { return x.k === en.industry; })[0] || INDUSTRY[0];
         var out = tickEnterprise(en, ind, r, econFactor, climate, year);
-        if (en.stage === "bankrupt") bankruptNow++;
+        if (en.stage === "bankrupt") { en.bankruptcyYear = fin(opts && opts.activityYear, year); bankruptNow++; }
         sumTax += out.tax; sumPay += out.payroll + out.interest; sumRev += out.revenue;
         sumProfit += fin(en.profit, 0); sumEmp += out.employees;
         if (en.status === "active") { alive++; invest += en.invest; }
@@ -439,6 +439,8 @@
         if (names[cand.name]) cand.name = cand.name.slice(0, Math.max(2, cand.name.length - 2)) + "新设" + (ni + 1);
         names[cand.name] = 1;
         cand.id = "ent:" + e.name + ":n" + year + ":" + e.enterprises.length;
+        cand.openedYear = fin(opts && opts.activityYear, year);
+        if (opts && Number.isFinite(opts.activityAbsYear)) cand.foundedYear = opts.activityAbsYear;
         cand.stage = "new";
         cand.age = 0;
         e.enterprises.push(cand);
@@ -483,8 +485,23 @@
     for (var g = 0; used[en.name] && g < 20; g++) en = makeEnterprise(provName, r, opts || {});
     if (opts && opts.avoid) opts.avoid[en.name] = 1;
     en.seq = e.enterprises.length;
+    if (opts && Number.isFinite(opts.openedYear)) en.openedYear = opts.openedYear;
+    if (opts && Number.isFinite(opts.foundedYear)) en.foundedYear = opts.foundedYear;
     e.enterprises.push(en);
     return en;
+  }
+
+  function activityCounts(row, year) {
+    var out = { founded: 0, closed: 0, merged: 0 };
+    (row && row.enterprises || []).forEach(function (en) {
+      var oldBirth = /:n(\d+):\d+$/.exec(en.id || "");
+      var opened = fin(en.openedYear, fin(en.pmYear, oldBirth ? Number(oldBirth[1]) - 1 : -1));
+      var closed = fin(en.bankruptcyYear, fin(en.closedYear, -1) - 1);
+      if (opened === year) out.founded++;
+      if (en.status === "bankrupt" && closed === year) out.closed++;
+      if (en.status === "merged" && en.mergedYear === year) out.merged++;
+    });
+    return out;
   }
 
   // 只读视图：给 UI 用，不暴露可变引用
@@ -503,7 +520,7 @@
     INDUSTRY: INDUSTRY, STAGES: STAGES, TRAIT_MIX: TRAIT_MIX,
     provQuota: provQuota, pickIndustryOf: pickIndustryOf,
     ensurePools: ensurePools, makeEnterprise: makeEnterprise, tickEnterprise: tickEnterprise,
-    enterpriseForecast: enterpriseForecast, tickYear: tickYear, foundEnterprise: foundEnterprise,
+    enterpriseForecast: enterpriseForecast, tickYear: tickYear, foundEnterprise: foundEnterprise, activityCounts: activityCounts,
     fiscalOf: fiscalOf, initFiscal: initFiscal, tickFiscal: tickFiscal,
     addBudgetSpend: addBudgetSpend, cityView: cityView,
     transferPlan: transferPlan,

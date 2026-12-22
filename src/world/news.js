@@ -1118,11 +1118,15 @@
     if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
     if (typeof root.render === "function") root.render();
   }
-  function articleHtml(G, N, it) {
+  function articleImage(it) {
     var A = root.HX && root.HX.assets;
-    var imgId = it.img || (A && A.forEvent ? A.forEvent({ title: it.title, text: (it.sub || "") + " " + (it.body || []).join(" "), kicker: it.cat }) : "");
-    var img = "";
-    if (A && imgId && A.img) img = A.img(imgId).replace('class="hxa-img', 'class="nws-art-img hxa-img');
+    if (!A || !A.img) return "";
+    var obituary = /^(?:death|obitmem):/.test(it.eventKey || "") || it.type === "obituary" || /讣告/.test(it.title || "");
+    var id = obituary ? "v9-ev-funeral" : (it.img || (A.forEvent ? A.forEvent({ title: it.title, text: (it.sub || "") + " " + (it.body || []).join(" "), kicker: it.cat }) : ""));
+    return id ? A.img(id).replace('class="hxa-img', 'class="nws-art-img hxa-img') : "";
+  }
+  function articleHtml(G, N, it) {
+    var img = articleImage(it);
     var facts = (it.facts || []).map(function (f) {
       return '<div class="nws-fact"><span>' + esc(f.k) + '</span><b>' + esc(f.v) + '</b></div>';
     }).join("");
@@ -1389,6 +1393,7 @@
   }
 
   HX.news = {
+    articleImage: articleImage,
     ensure: ensure, tick: tick, monthTick: monthTick, add: add, publish: add,
     watch: watch, replyWatch: replyWatch, closeWatch: closeWatch, inspectWatch: inspectWatch,
     uiWatch: uiWatch, uiReplyWatch: uiReplyWatch, uiCloseWatch: uiCloseWatch, uiInspectWatch: uiInspectWatch,

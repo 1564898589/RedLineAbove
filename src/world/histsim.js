@@ -1289,9 +1289,14 @@
     /* 2) 企业部门：按在营企业实账汇总 */
     var eRev = 0, eProf = 0, eTax = 0, eDebt = 0, eEmp = 0, eAssets = 0;
     activeEnts.forEach(function (e) { eRev += fin(e.revenue, 0); eProf += fin(e.profit, 0); eTax += fin(e.tax, 0); eDebt += fin(e.debt, 0); eEmp += fin(e.employees, 0); eAssets += Math.max(0, fin(e.debt, 0) + fin(e.revenue, 0) * 1.1); });
+    var activity = { founded: 0, closed: 0, merged: 0 };
+    if (HX.economy && HX.economy.activityCounts) rows.forEach(function (row) {
+      var counts = HX.economy.activityCounts(row, fin(G.year, 1) - 1);
+      Object.keys(activity).forEach(function (k) { activity[k] += counts[k]; });
+    });
     var entRec = { year: abs, active: activeEnts.length, state: activeEnts.filter(function (e) { return e.ownershipType === "state"; }).length, private: activeEnts.filter(function (e) { return e.ownershipType === "private"; }).length,
       foreign: activeEnts.filter(function (e) { return e.ownershipType === "foreign" || e.ownershipType === "jv"; }).length, collective: activeEnts.filter(function (e) { return e.ownershipType === "collective"; }).length,
-      revenue: Math.round(eRev), profit: Math.round(eProf), tax: Math.round(eTax), debt: Math.round(eDebt), employees: Math.round(eEmp), assets: Math.round(eAssets), founded: 0, closed: 0, merged: 0 };
+      revenue: Math.round(eRev), profit: Math.round(eProf), tax: Math.round(eTax), debt: Math.round(eDebt), employees: Math.round(eEmp), assets: Math.round(eAssets), founded: activity.founded, closed: activity.closed, merged: activity.merged };
 
     /* 3) 军事：军费占 GDP 比例延续上年实账、随 GDP 增长；兵员随人口与军费份额调整 */
     var milPrev = milCurSafe(H);

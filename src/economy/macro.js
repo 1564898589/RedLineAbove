@@ -321,7 +321,7 @@
       var en = null;
       try {
         if (HX.economy && HX.economy.foundEnterprise)
-          en = HX.economy.foundEnterprise(G.juris, row.name, fin(G.seed, 0) + "|fdi|" + row.name + "|" + year + "|" + ents.length, { industry: ind, scale: 1.0 + r() * 0.9 });
+          en = HX.economy.foundEnterprise(G.juris, row.name, fin(G.seed, 0) + "|fdi|" + row.name + "|" + year + "|" + ents.length, { industry: ind, scale: 1.0 + r() * 0.9, openedYear: Math.max(1, year - 1), foundedYear: (G.startYear || 2000) + Math.max(0, year - 2) });
       } catch (e) { en = null; }
       if (en) {
         en.ownership = "foreign"; en.foreignShare = Math.round(45 + r() * 50);
@@ -531,7 +531,7 @@
       var old = item.entId ? findEnterprise(G, item.entId) : null;
       if (old && old.status === "active") return { ok: false, msg: "项目已落地为 " + old.name };
       var en = HX.economy.foundEnterprise(G.juris, item.prov, fin(G.seed, 0) + "|pmland|" + item.id + "|" + year,
-        { industry: item.industry, scale: item.scale, city: item.city || null, name: item.name });
+        { industry: item.industry, scale: item.scale, city: item.city || null, name: item.name, openedYear: year, foundedYear: (G.startYear || 2000) + year - 1 });
       if (!en) return { ok: false, msg: "落地失败：目标省不在辖区表" };
       en.name = item.name; en.industry = item.industry; en.industryName = IND_CN[item.industry];
       en.stage = "new"; en.pmId = item.id; en.pmYear = year;

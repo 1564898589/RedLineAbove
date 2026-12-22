@@ -38394,6 +38394,7 @@ function economyYearTick(){
   if(!window.HX||!HX.economy||!G||!G.juris||!G.juris.prov)return;
   HX.economy.ensurePools(G.juris);
   HX.economy.tickYear(G.juris,G.seed,G.year,mulberry32,{
+    activityYear:Math.max(1,G.year-1), activityAbsYear:absYearOf(Math.max(1,G.year-1)),
     diffMul:(window.HX&&HX.diff)?HX.diff.drag("econ"):1,
     climateFor:function(row){
       try{return (window.HX&&HX.dyn)?HX.dyn.climateForRow(G,row):null;}catch(e){return null;}
@@ -38464,7 +38465,7 @@ function economyFoundOnNego(provName,industry,scale){
   var pn=provName||WORLD.province||"东澜省";
   var en=HX.economy.foundEnterprise(G.juris,pn,
     G.seed+strHash(String(G.year)+":"+pn+":"+(industry||"")),
-    {industry:industry,scale:scale,city:pn===WORLD.province?(WORLD.city||null):null});
+    {industry:industry,scale:scale,city:pn===WORLD.province?(WORLD.city||null):null,openedYear:G.year,foundedYear:absYear()});
   return en;
 }
 function economyNavHint(){
@@ -38639,13 +38640,16 @@ function economyHtml(){
   if(prow){
     var pv=HX.economy?HX.economy.provinceView(G.juris,meProv):null;
     var led=prow.ledger||{};
+    var activity=HX.economy.activityCounts(prow,G.year);
+    var settled=G.year>1?HX.economy.activityCounts(prow,G.year-1):null;
     body+='<div class="result"><div class="rt ok">'+esc(meProv)+' · 经济与企业</div>'
       +'<div class="scene-text" style="font-size:13px">'
       +'GDP <b>'+fmtGdp(prow.gdp)+'</b>，经济活力 <b>'+Math.round((prow.dims&&prow.dims.economy)||0)
       +'</b>，财政质量 <b>'+Math.round((prow.dims&&prow.dims.finance)||0)+'</b>。'
-      +'在营企业 <b>'+(pv?pv.enterprises:0)+'</b> 家（本年新设 <b>'+(led.founded||0)+'</b> 家、破产 <b>'+(led.closed||0)
+      +'在营企业 <b>'+(pv?pv.enterprises:0)+'</b> 家（本年新设 <b>'+activity.founded+'</b> 家、破产 <b>'+activity.closed
       +'</b> 家），累计就业 <b>'+(pv?pv.employees:0)+'</b> 人，'
-      +'本年企业所得税 <b>'+fmtWan(led.taxIncome||0)+'</b>，本年全社会投资 <b>'+fmtWan(led.investment||0)+'</b>。'
+      +'本年企业所得税 <b>'+fmtWan(led.taxIncome||0)+'</b>，全社会投资 <b>'+fmtWan(led.investment||0)+'</b>。'
+      +(settled?'<div class="stat-help">'+absYearOf(G.year-1)+' 年结算：新设 '+settled.founded+' 家、破产 '+settled.closed+' 家。</div>':'')
       +'</div>';
     /* 企业气候：会上的决议、预算的盘子、辖区的平安与生态，最后都落到这一行 */
     if(window.HX&&HX.dyn){
@@ -38912,16 +38916,17 @@ function economyHtml(){
   if(ecoTab==="over"){
   body+='<div class="sec-t" style="margin-top:18px">各省企业分布</div>'
     +'<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:12.5px">'
-    +'<thead><tr><th style="text-align:left">省份</th><th>在营</th><th>本年新设/注销</th><th>就业</th><th>企业税(万)</th><th>经济活力</th></tr></thead><tbody>';
+    +'<thead><tr><th style="text-align:left">省份</th><th>在营</th><th>本年新设/破产</th><th>就业</th><th>企业税(万)</th><th>经济活力</th></tr></thead><tbody>';
   G.juris.prov.list.filter(function(e){return !e.isNation;}).slice().sort(function(a,b){
     return (b.ledger?b.ledger.investment:0)-(a.ledger?a.ledger.investment:0);
   }).forEach(function(e){
     var v=HX.economy?HX.economy.provinceView(G.juris,e.name):null;
+    var counts=HX.economy.activityCounts(e,G.year);
     var self=e.name===meProv;
     body+='<tr'+(self?' style="font-weight:700"':'')+'>'
       +'<td style="text-align:left">'+esc(e.name)+(self?' · 你所在地':'')+'</td>'
       +'<td>'+(v?v.enterprises:0)+'</td>'
-      +'<td>'+((e.ledger&&e.ledger.founded)||0)+' / '+((e.ledger&&e.ledger.closed)||0)+'</td>'
+      +'<td>'+counts.founded+' / '+counts.closed+'</td>'
       +'<td>'+(v?v.employees:0)+'</td>'
       +'<td>'+(v?v.taxIncome:0)+'</td>'
       +'<td>'+Math.round((e.dims&&e.dims.economy)||0)+'</td></tr>';
@@ -49580,7 +49585,7 @@ function navbarHtml(){
     nbBtn({go:"openScreen('travel')",icon:"map",label:"出行",desc:esc((window.HX&&HX.travel&&HX.travel.navHint)?HX.travel.navHint(G):"身在何处 · 省会之间怎么走")}),
     nbBtn({go:"openScreen('visit')",icon:"people",label:"拜访",desc:esc((window.HX&&HX.visit&&HX.visit.navHint)?HX.visit.navHint(G):"登门 · 约见 · 坐下谈一谈")}),
     nbBtn({go:"openScreen('timeline')",icon:"rank",label:"历史年表",desc:"编年史 · 履历 · 新闻 · 直播 · 国际 · 会议 · 工程按年聚合"}),
-    nbBtn({go:"openScreen('annals')",icon:"rank",label:"国家编年史",desc:"已记 "+((G.annals||[]).length)+" 条 · 政事/经济/人事/派系/旧事"}),
+    nbBtn({go:"openScreen('annals')",icon:"rank",label:"国家编年史",desc:"已记 "+((G.annals||[]).length)+" 条玩家时期记录 · 可查开局前国史"}),
     nbBtn({go:"openScreen('worldarc')",icon:"people",label:"世界档案",desc:"人物检索 · 永久新闻档案 · 国家历史"}),
     nbBtn({go:"openScreen('history')",icon:"rank",label:"国家历史档案",desc:"1940—1999 六十年历史 · 财政/派系/人物/企业/地区/军事/金融"}),
     nbBtn({go:"openScreen('memoir')",icon:"people",label:"人生纪事",desc:"九章回忆录 · 故人/承诺/忏悔/时代账"})
@@ -57935,7 +57940,7 @@ function gazetteHtml(){
   var head=big||all[0]||null;
   var hl=head?('<div class="gz-headline">'
     +'<div class="gz-hl-kicker">'+gzTypeLabel(head.type)+' · '+head.abs+'年'+head.month+'月</div>'
-    +((window.HX&&HX.assets)?HX.assets.newsImg(head):"")
+    +((window.HX&&HX.assets)?(head.type==="obituary"&&HX.news&&HX.news.articleImage?HX.news.articleImage(head):HX.assets.newsImg(head)):"")
     +'<div class="gz-hl-title">'+esc(head.title)+'</div>'
     +'<div class="gz-hl-text">'+esc(head.text)+'</div></div>')
     :'<div class="gz-headline"><div class="gz-hl-title">本刊创刊</div><div class="gz-hl-text">邸报创刊，记录这个国家的每一次换届、每一场大会、每一份政策、每一个人的任免。</div></div>';
@@ -57951,7 +57956,8 @@ function gazetteHtml(){
     +briefs.map(function(x){
       return '<div class="gz-brief"><span class="gz-when">'+x.abs+'年'+x.month+'月</span>'
         +'<span class="gz-brief-t">'+esc(x.title)+'</span>'
-        +'<span class="gz-brief-d">'+esc(x.text)+'</span></div>';
+        +'<span class="gz-brief-d">'+esc(x.text)+'</span>'
+        +(x.type==="obituary"&&window.HX&&HX.news&&HX.news.articleImage?HX.news.articleImage(x):'')+'</div>';
     }).join("")+'</div></div>'):"";
 
   /* 中央班子 */
@@ -58112,8 +58118,28 @@ function hxAnnalsYear(reports){
   M.y=G.year;M.rank=G.rank;
   if(reports)reports.push("编年史已记下这一年。");
 }
+function historicalTermCount(g){
+  return ((g.histsim&&g.histsim.leaders)||[]).filter(function(l){return !l.current&&l.termTo<absBase();}).length;
+}
+function openAnnalsHistory(y){
+  if(!G.histsim||!window.HX||!HX.histsim)return;
+  HX.histsim.setTab("year"); HX.histsim.setYear(y); openScreen("history");
+}
 function annalsHtml(){
-  var list=(G.annals||[]).slice().reverse();
+  var H=G.histsim, archive=H?H.events.filter(function(e){return e.y<absBase();}):[];
+  var leaders=H?H.leaders.slice().sort(function(a,b){return a.termFrom-b.termFrom;}):[];
+  var terms=(G.policy&&G.policy.terms)||[], offset=historicalTermCount(G);
+  var list=(G.annals||[]).slice().reverse().map(function(e){
+    var term=terms.find(function(t){return t.absStart===e.y;});
+    if(!offset||!term||!e.t.includes("）施政纲领《"))return e;
+    return Object.assign({},e,{t:e.t.replace(new RegExp("^第"+(term.idx+1)+"届领导集体"),"第"+(term.idx+1+offset)+"届领导集体")});
+  });
+  archive.forEach(function(e){
+    list.push({y:e.y,k:e.type==="教育"||e.type==="医疗"?"pol":"econ",t:e.title+"。"+e.result,historyYear:e.y});
+  });
+  leaders.forEach(function(l,i){
+    list.push({y:l.termFrom,k:"hr",t:"第 "+(i+1)+" 届 · "+l.name+"，"+l.title.replace(/^原/,"")+"（"+l.termFrom+"—"+l.termTo+" 年）。",historyYear:l.termFrom});
+  });
   var byY={},order=[];
   list.forEach(function(e){
     if(!byY[e.y]){byY[e.y]=[];order.push(e.y);}
@@ -58125,7 +58151,7 @@ function annalsHtml(){
     var rows=byY[y].map(function(e){
       return '<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line-2);font-size:13px;line-height:1.6">'
         +'<span style="flex:none;min-width:34px;font-weight:600;color:'+(kindCls[e.k]||"#27384B")+'">'+(ANNALS_KINDS[e.k]||"事")+'</span>'
-        +'<span style="color:var(--ink)">'+esc(e.t)+'</span></div>';
+        +'<span style="color:var(--ink)">'+esc(e.t)+(e.historyYear?' <button class="mini-btn" onclick="openAnnalsHistory('+e.historyYear+')">年度档案</button>':'')+'</span></div>';
     }).join("");
     return '<div style="margin:14px 0 6px"><div style="font-size:15px;font-weight:700;color:var(--navy);border-left:3px solid var(--pine);padding-left:8px">'+y+' 年</div>'
       +rows+'</div>';
@@ -58142,7 +58168,7 @@ function annalsHtml(){
       +'<div class="an-note">编年史还是空的 —— 过完第一年就会在这里落第一页。</div></div>';
   })();
   return '<div class="screen"><div class="screen-in">'
-    +screenTop("国家编年史","一年一页 · 政事 / 经济 / 人事 / 派系 / 旧事 · 共 "+(G.annals||[]).length+" 条",
+    +screenTop("国家编年史","开局前国史 · 玩家时期实录 · 共 "+list.length+" 条",
       '<button class="icon-btn" onclick="closeScreen()">返回</button>')
     +'<div class="screen-body">'+body+'</div></div></div>';
 }
@@ -92514,7 +92540,10 @@ var HX_GD = (function () {
         if (!en.status) en.status = "active";
         var ind = INDUSTRY.filter(function (x) { return x.k === en.industry; })[0] || INDUSTRY[0];
         var out = tickEnterprise(en, ind, r, econFactor, climate, year, seed, econMul);
-        if (en.status === "bankrupt") { bankruptNow++; return; }
+        if (en.status === "bankrupt") {
+          en.bankruptcyYear = fin(opts && opts.activityYear, year);
+          bankruptNow++; return;
+        }
         sumTax += out.tax; sumPay += out.payroll + out.interest; sumRev += out.revenue;
         sumProfit += fin(en.profit, 0); sumEmp += out.employees;
         alive++; invest += en.invest;
@@ -92581,6 +92610,8 @@ var HX_GD = (function () {
         if (names[cand.name]) cand.name = cand.name.slice(0, Math.max(2, cand.name.length - 2)) + "新设" + (ni + 1);
         names[cand.name] = 1;
         cand.id = "ent:" + e.name + ":n" + year + ":" + e.enterprises.length;
+        cand.openedYear = fin(opts && opts.activityYear, year);
+        if (opts && Number.isFinite(opts.activityAbsYear)) cand.foundedYear = opts.activityAbsYear;
         cand.stage = "new";
         cand.age = 0;
         e.enterprises.push(cand);
@@ -92625,8 +92656,23 @@ var HX_GD = (function () {
     for (var g = 0; used[en.name] && g < 20; g++) en = makeEnterprise(provName, r, opts || {});
     if (opts && opts.avoid) opts.avoid[en.name] = 1;
     en.seq = e.enterprises.length;
+    if (opts && Number.isFinite(opts.openedYear)) en.openedYear = opts.openedYear;
+    if (opts && Number.isFinite(opts.foundedYear)) en.foundedYear = opts.foundedYear;
     e.enterprises.push(en);
     return en;
+  }
+
+  function activityCounts(row, year) {
+    var out = { founded: 0, closed: 0, merged: 0 };
+    (row && row.enterprises || []).forEach(function (en) {
+      var oldBirth = /:n(\d+):\d+$/.exec(en.id || "");
+      var opened = fin(en.openedYear, fin(en.pmYear, oldBirth ? Number(oldBirth[1]) - 1 : -1));
+      var closed = fin(en.bankruptcyYear, fin(en.closedYear, -1) - 1);
+      if (opened === year) out.founded++;
+      if (en.status === "bankrupt" && closed === year) out.closed++;
+      if (en.status === "merged" && en.mergedYear === year) out.merged++;
+    });
+    return out;
   }
 
   // 只读视图：给 UI 用，不暴露可变引用
@@ -92645,7 +92691,7 @@ var HX_GD = (function () {
     INDUSTRY: INDUSTRY, STAGES: STAGES, TRAIT_MIX: TRAIT_MIX,
     provQuota: provQuota, pickIndustryOf: pickIndustryOf,
     ensurePools: ensurePools, makeEnterprise: makeEnterprise, tickEnterprise: tickEnterprise,
-    enterpriseForecast: enterpriseForecast, tickYear: tickYear, foundEnterprise: foundEnterprise,
+    enterpriseForecast: enterpriseForecast, tickYear: tickYear, foundEnterprise: foundEnterprise, activityCounts: activityCounts,
     fiscalOf: fiscalOf, initFiscal: initFiscal, tickFiscal: tickFiscal,
     addBudgetSpend: addBudgetSpend, cityView: cityView,
     transferPlan: transferPlan,
@@ -92655,7 +92701,6 @@ var HX_GD = (function () {
   root.HX.economy = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
-
 </script>
 <script data-build="world/policy.js">
 /* ============================================================
@@ -92714,6 +92759,11 @@ var HX_GD = (function () {
   function absY() {
     var G = Gnow();
     return (root.absYear && G) ? root.absYear() : (G ? fin(G.startYear, 2000) + G.year - 1 : 2000);
+  }
+  function displayTerm(G, idx) {
+    var history = (G && G.histsim && G.histsim.leaders) || [];
+    var start = (G && G.startYear) || 2000;
+    return idx + 1 + history.filter(function (p) { return !p.current && p.termTo < start; }).length;
   }
   function absYOf(G, gameYear) {
     G = G || Gnow();
@@ -93486,7 +93536,7 @@ var HX_GD = (function () {
       regional: {}, age: 0, yearLog: [], adjustments: [], inherit: null, result: null,
       lastExec: 0, lastEval: null, effect: tpl.effect || {}, via: via || "program"
     };
-    addRecord(G, p, "提出", "由" + tpl.dept + "牵头提出，列为第" + (term.idx + 1) + "届施政纲领备选政策。背景：" + tpl.background);
+    addRecord(G, p, "提出", "由" + tpl.dept + "牵头提出，列为第" + displayTerm(G, term.idx) + "届施政纲领备选政策。背景：" + tpl.background);
     var capShare = fin(term.leader && term.leader.budgetCapShare, 0.05);
     var committed = 0;
     (term.policies || []).forEach(function (pid) { var q = P.policies[pid]; if (q && isActive(q)) committed += fin(q.budgetAlloc, 0); });
@@ -93783,7 +93833,7 @@ var HX_GD = (function () {
     if (reports && reports.push) {
       var totPlan = 0, totSpend = 0;
       active.forEach(function (p) { totPlan += fin(p.budgetAlloc, 0); totSpend += fin(p.yearSpend, 0); });
-      var line = "【时代政策】第" + (term.idx + 1) + "届第 " + doneYears + " 年：实施 " + actN + " 项，年度预算到位 " + fmtWan(totSpend) + "／计划 " + fmtWan(totPlan);
+      var line = "【时代政策】第" + displayTerm(G, term.idx) + "届第 " + doneYears + " 年：实施 " + actN + " 项，年度预算到位 " + fmtWan(totSpend) + "／计划 " + fmtWan(totPlan);
       if (term.midReview && term.midReview.g === G.year) line += "；届中评估结论：" + term.midReview.verdict;
       if (events.length) line += "；" + events.join("；");
       reports.push(line + "。");
@@ -93842,7 +93892,7 @@ var HX_GD = (function () {
       })
     };
     term.midReview = mr;
-    var txt = "第" + (term.idx + 1) + "届" + mr.label + "：" + verdict + "；平均目标进度 " + Math.round(goalAvg * 100) + "%，预算到位率 " + Math.round(mr.budgetExec * 100) + "%；问题 " + issues.length + " 项，调整 " + adjustments.length + " 项。";
+    var txt = "第" + displayTerm(G, term.idx) + "届" + mr.label + "：" + verdict + "；平均目标进度 " + Math.round(goalAvg * 100) + "%，预算到位率 " + Math.round(mr.budgetExec * 100) + "%；问题 " + issues.length + " 项，调整 " + adjustments.length + " 项。";
     pushLog(P, "review", txt, G);
     annal("政事", txt);
     if (reports && reports.push) reports.push("【时代政策】" + txt + (issues.length ? (" 主要问题：" + issues.slice(0, 2).join("；")) : ""));
@@ -93868,7 +93918,7 @@ var HX_GD = (function () {
         ev = policyEval(G, p, snap);
         p.result = { verdict: ev.verdict, progressAvg: ev.progressAvg, goals: ev.goals, achieved: ev.achieved, total: ev.total, spent: p.spent || 0, alloc: p.budgetAlloc || 0, years: p.age || 0 };
         p.pendInherit = true;
-        addRecord(G, p, "评估", "第" + (term.idx + 1) + "届期末评估：目标" + ev.verdict + "（平均进度 " + Math.round(ev.progressAvg * 100) + "%），累计支出 " + fmtWan(p.spent || 0) + "；未完结事项交下届接续决定。");
+        addRecord(G, p, "评估", "第" + displayTerm(G, term.idx) + "届期末评估：目标" + ev.verdict + "（平均进度 " + Math.round(ev.progressAvg * 100) + "%），累计支出 " + fmtWan(p.spent || 0) + "；未完结事项交下届接续决定。");
       } else {
         ev = p.result || policyEval(G, p, snap);
         p.result = ev;
@@ -93927,7 +93977,7 @@ var HX_GD = (function () {
     };
     term.summary = summary;
     term.endSnap = cloneSnap(snap);
-    var txt = "第" + (term.idx + 1) + "届任期总结（" + term.absStart + "–" + term.absEnd + "）：" + verdict + "；政策目标达成 " + goalsMet + "／" + adopted.length + " 项，GDP 累计 " + gdpChg.toFixed(1) + "%，债务率 " + pct(start.debtRatio) + "→" + pct(snap.debtRatio) + "，遗留问题 " + legacy.length + " 项。";
+    var txt = "第" + displayTerm(G, term.idx) + "届任期总结（" + term.absStart + "–" + term.absEnd + "）：" + verdict + "；政策目标达成 " + goalsMet + "／" + adopted.length + " 项，GDP 累计 " + gdpChg.toFixed(1) + "%，债务率 " + pct(start.debtRatio) + "→" + pct(snap.debtRatio) + "，遗留问题 " + legacy.length + " 项。";
     pushLog(P, "term", txt, G);
     annal("政事", txt);
     if (reports && reports.push) reports.push("【时代政策】" + txt);
@@ -93964,7 +94014,7 @@ var HX_GD = (function () {
     var t0 = themes[0] || {}, t1 = themes[1] || {};
     var title = (leader.style || "统筹") + "·" + (t0.short || "施政") + (t1.short ? ("+" + t1.short) : "");
     var legacy = legacyOf(G, term, snap, leader);
-    var background = "第" + (term.idx + 1) + "届中央领导集体于 " + term.absStart + " 年接任。接任底账：全国 GDP " +
+    var background = "第" + displayTerm(G, term.idx) + "届中央领导集体于 " + term.absStart + " 年接任。接任底账：全国 GDP " +
       fmtG(snap.gdp) + "、人口 " + fmtPop(snap.pop) + "，政府债务率 " + pct(snap.debtRatio) +
       "，经济活力 " + num1(snap.dims.economy) + "、财政质量 " + num1(snap.dims.finance) + "、民生保障 " + num1(snap.dims.livelihood) +
       "、生态环境 " + num1(snap.dims.environment) + "、平安建设 " + num1(snap.dims.safety) + "、治理压力 " + num1(snap.dims.petition) +
@@ -93972,7 +94022,7 @@ var HX_GD = (function () {
       (snap.growth !== null && snap.growth !== undefined ? ("上年 GDP 增速 " + pct(snap.growth) + "。") : "首年接任，无上年同比。") +
       " 上届移交存量：在建项目 " + legacy.projectsActive + " 个、已完工 " + legacy.projectsDone + " 个；辖区公共服务设施已竣工 " + legacy.facDone +
       " 处、在建 " + legacy.facIng + " 处；上届政策累计地方反馈 " + legacy.feedbackCount + " 次（涉及 " + legacy.feedbackPolicies + " 项）；" +
-      (legacy.prevLeader ? ("上一届领导集体：" + legacy.prevLeader + (legacy.leaderChanged ? "（本届换任）" : "（连任）")) : "首任开局，无上届交接") +
+      (legacy.prevLeader ? ("上一届领导集体：" + legacy.prevLeader + (legacy.leaderChanged ? "（本届换任）" : "（连任）")) : "接续既有国史，开局前政策交接见国家编年史") +
       "；接任短板：" + legacy.lowDims.map(function (x) { return x.name + " " + num1(x.v) + " 分"; }).join("、") + "。";
     var tasks = themes.map(function (t, i) { return "任务" + (i + 1) + "（" + t.type + "）：" + t.task + "（依据：" + t.why + "）"; });
     tasks.push("交接任务：承接在建项目 " + legacy.projectsActive + " 个与在建设施 " + legacy.facIng + " 处，优先补齐" +
@@ -94102,7 +94152,7 @@ var HX_GD = (function () {
       else if (!finRoom) { decision = "pause"; why = "债务率 " + pct(snap.debtRatio) + "、财政质量 " + num1(snap.dims.finance) + " 分，财力偏紧，暂停实施待条件好转。"; }
       else { decision = "adjust"; why = "新届主题调整，进展 " + Math.round(prog * 100) + "%，保留方向但压缩 15% 规模并下调目标。"; }
       p.inherit = { fromTerm: prev ? prev.idx : null, toTerm: idx, decision: decision, why: why, y: absYOf(G, G.year), progress: r4(prog) };
-      addRecord(G, p, "交接", "第" + (idx + 1) + "届接续评估（" + ({ continue: "继续实施", adjust: "调整后继续", pause: "暂停", terminate: "终止" }[decision]) + "）：" + why);
+      addRecord(G, p, "交接", "第" + displayTerm(G, idx) + "届接续评估（" + ({ continue: "继续实施", adjust: "调整后继续", pause: "暂停", terminate: "终止" }[decision]) + "）：" + why);
       if (decision === "continue") {
         p.stage = "implementing"; term.policies.push(p.id);
       } else if (decision === "adjust") {
@@ -94156,13 +94206,13 @@ var HX_GD = (function () {
       var pau = inherited.filter(function (x) { return x.decision === "pause"; }).map(function (x) { return x.name; });
       var ter = inherited.filter(function (x) { return x.decision === "terminate"; }).map(function (x) { return x.name; });
       prev.summary.impact = (prev.summary.impact || "") + (inherited.length ?
-        (" 进入第" + (idx + 1) + "届：接续 " + (cont.length ? cont.join("、") : "无") +
+        (" 进入第" + displayTerm(G, idx) + "届：接续 " + (cont.length ? cont.join("、") : "无") +
           (pau.length ? ("；暂停 " + pau.join("、")) : "") + (ter.length ? ("；终止 " + ter.join("、")) : "") + "。") : " 上届政策已全部结项或结束，无跨届延续。");
     }
     var actList = term.policies.map(function (id) { return P.policies[id]; }).filter(function (p) { return p && isActive(p); });
     var sumAlloc = 0; actList.forEach(function (p) { sumAlloc += fin(p.budgetAlloc, 0); });
     var rejected = term.policies.map(function (id) { return P.policies[id]; }).filter(function (p) { return p && p.outcome === "论证未通过"; });
-    var txt = "第" + (idx + 1) + "届领导集体（" + leader.name + "，" + leader.label + "）施政纲领《" + term.program.title + "》出台：时代主题「" +
+    var txt = "第" + displayTerm(G, idx) + "届领导集体（" + leader.name + "，" + leader.label + "）施政纲领《" + term.program.title + "》出台：时代主题「" +
       chosen.map(function (t) { return t.name; }).join("」「") + "」；立项政策 " + term.policies.length + " 项（实施 " + actList.length + " 项" +
       (rejected.length ? ("、论证未通过 " + rejected.length + " 项") : "") + "），年度政策预算 " + fmtWan(sumAlloc) +
       "，占财政收入 " + pct(term.accession.rev > 0 ? sumAlloc / term.accession.rev : 0) +
@@ -94513,7 +94563,7 @@ var HX_GD = (function () {
     return (terms || []).map(function (t) {
       var on = t.idx === viewTerm.idx;
       return '<button class="mini-btn polx-tab' + (on ? " on" : "") + '" onclick="HX.policy.uiPickTerm(' + t.idx + ')">'
-        + '第' + (t.idx + 1) + '届' + (t.idx === curTerm.idx ? '<em>本届</em>' : '<em class="old">档案</em>') + '</button>';
+        + '第' + displayTerm(G, t.idx) + '届' + (t.idx === curTerm.idx ? '<em>本届</em>' : '<em class="old">档案</em>') + '</button>';
     }).join("");
   }
   function overviewCard(G, term, curTerm, snap, P, terms) {
@@ -94557,7 +94607,7 @@ var HX_GD = (function () {
       + kpi("政府债务率", "debtRatio", pct, false, "#B03A2E");
     var termCard = '<div class="polx-term-top">'
       + '<div class="polx-leader">'
-      + '<div class="polx-k">第 ' + (term.idx + 1) + ' 届领导集体 · ' + esc(term.absStart) + '–' + esc(term.absEnd) + ' 年</div>'
+      + '<div class="polx-k">第 ' + displayTerm(G, term.idx) + ' 届领导集体 · ' + esc(term.absStart) + '–' + esc(term.absEnd) + ' 年</div>'
       + '<div class="polx-lname">' + esc(L.name) + '</div>'
       + '<div class="polx-lpost">' + esc(L.post) + ' ' + chip(L.label || "领导气质", "g") + '</div>'
       + (L.traits && L.traits.length ? ('<div class="polx-ldesc">' + L.traits.map(function (x) { return '<b>' + esc(x.n) + '</b>：' + esc(String(x.d || "").replace(/。$/, "")); }).join("；") + '。</div>') : "")
@@ -94655,7 +94705,7 @@ var HX_GD = (function () {
         + '<span>' + Math.round(fin(ev.progressAvg, 0) * 100) + '% · ' + esc(ev.verdict || "") + '</span></div></div>'
         + '<button class="mini-btn' + (sel ? " on" : "") + '" onclick="HX.policy.uiPick(\'' + p.id + '\')">' + (sel ? "已选" : "查看") + '</button></div>';
     }).join("");
-    return card("政策清单 · 第 " + (viewTerm.idx + 1) + " 届（" + (viewTerm.idx === curTerm.idx ? "本届" : "历史档案") + "）",
+    return card("政策清单 · 第 " + displayTerm(G, viewTerm.idx) + " 届（" + (viewTerm.idx === curTerm.idx ? "本届" : "历史档案") + "）",
       (list || '<div class="empty">本届没有立项政策</div>')
       + '<div class="map-note" style="margin-top:10px">点「查看」看单项政策的生命周期、预算执行、区域落实与可参与的环节。</div>', "", "polx-list-card");
   }
@@ -94793,7 +94843,7 @@ var HX_GD = (function () {
       + '<div class="polx-dsec"><div class="polx-dsec-t">生命周期记录<span class="polx-dsec-sub">提出 → 论证 → 批准 → 实施 → 评估 → 调整/暂停/结束</span></div>'
       + '<div class="log polx-log">' + (recs || '<div class="empty">暂无记录</div>') + '</div></div>'
       + ((!archived && viewTerm.idx === curTerm.idx) ? ('<div class="polx-dsec polx-acts"><div class="polx-dsec-t">你可以参与的环节（按职级解锁）</div>' + actionButtons(G, p, curTerm) + '</div>') : '<div class="map-note" style="margin-top:8px">该届已归档：以上为任期末评估与历史记录，不能对已结束任期操作。</div>');
-    return card("政策详情 · " + p.name, body, chip("第 " + (viewTerm.idx + 1) + " 届", ""), "polx-detail");
+    return card("政策详情 · " + p.name, body, chip("第 " + displayTerm(G, viewTerm.idx) + " 届", ""), "polx-detail");
   }
   function regionMapCard(G, viewTerm, curTerm, p, snap, archived) {
     if (!p) return "";
@@ -94939,7 +94989,7 @@ var HX_GD = (function () {
       var s = t.summary || {};
       var on = _selTerm === t.idx;
       return '<div class="net-row"' + (on ? ' style="border-color:var(--seal);background:var(--seal-soft)"' : '') + '>'
-        + '<div class="net-info"><div class="net-name">第 ' + (t.idx + 1) + ' 届 · ' + esc(t.absStart) + '–' + esc(t.absEnd) + ' 年 ' + chip(t.program ? t.program.title : "", "g") + (s.verdict ? (' ' + chip(s.verdict, s.verdict === "总体达标" ? "g" : "y")) : ' ' + chip("在任", "g")) + '</div>'
+        + '<div class="net-info"><div class="net-name">第 ' + displayTerm(G, t.idx) + ' 届 · ' + esc(t.absStart) + '–' + esc(t.absEnd) + ' 年 ' + chip(t.program ? t.program.title : "", "g") + (s.verdict ? (' ' + chip(s.verdict, s.verdict === "总体达标" ? "g" : "y")) : ' ' + chip("在任", "g")) + '</div>'
         + '<div class="net-role">' + esc(t.leader ? (t.leader.name + "（" + t.leader.label + "）") : "") + ' · 主题：' + esc((t.themes || []).map(function (x) { return x.name; }).join("、"))
         + (s.verdict ? (' · GDP 累计 ' + (s.gdpChg >= 0 ? "+" : "") + s.gdpChg + '% · 债务率 ' + pct(s.debtRatioBefore) + '→' + pct(s.debtRatioAfter) + ' · 目标达成 ' + (s.policies || []).filter(function (r) { return r.verdict === "达成"; }).length + '／' + (s.policies || []).filter(function (r) { return r.verdict !== "论证未通过"; }).length) : "") + '</div></div>'
         + '<button class="mini-btn' + (on ? " on" : "") + '" onclick="HX.policy.uiPickTerm(' + t.idx + ')">' + (on ? "已选" : "查看档案") + '</button></div>';
@@ -94952,7 +95002,7 @@ var HX_GD = (function () {
         var pol = (s.policies || []).map(function (r) {
           return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.verdict || "") + '</td><td>' + Math.round(clamp(r.progress, 0, 1) * 100) + '%</td><td>' + fmtWan(r.spent || 0) + '</td><td>' + esc(r.outcome || "") + '</td></tr>';
         }).join("");
-        det = '<div class="sec-t" style="margin-top:12px">第 ' + (ft.idx + 1) + ' 届任期总结（政策档案）</div>'
+        det = '<div class="sec-t" style="margin-top:12px">第 ' + displayTerm(G, ft.idx) + ' 届任期总结（政策档案）</div>'
           + '<div class="era-row"><i>总评</i><b>' + esc(s.verdict) + '</b> · GDP ' + fmtG(s.gdpBefore) + ' → ' + fmtG(s.gdpAfter) + '（' + (s.gdpChg >= 0 ? "+" : "") + s.gdpChg + '%）· 债务率 ' + pct(s.debtRatioBefore) + ' → ' + pct(s.debtRatioAfter) + '</div>'
           + '<div class="era-row"><i>预算执行</i>累计计划 ' + fmtWan(s.budget.planned) + ' · 累计到位 ' + fmtWan(s.budget.spent) + ' · 到位率 ' + Math.round(fin(s.budget.exec, 0) * 100) + '%</div>'
           + '<div class="era-row"><i>主要成绩</i>' + esc((s.achievements || []).join("；") || "无") + '</div>'
@@ -94961,7 +95011,7 @@ var HX_GD = (function () {
           + '<div class="era-row"><i>长期影响</i>' + esc(s.impact || "") + '</div>'
           + '<div class="rank-wrap"><table class="rank"><thead><tr><th>政策</th><th>评估</th><th>进度</th><th>累计支出</th><th>去向</th></tr></thead><tbody>' + pol + '</tbody></table></div>';
       } else if (ft) {
-        det = '<div class="map-note" style="margin-top:10px">第 ' + (ft.idx + 1) + ' 届仍在任，任期总结将在换届时写入档案。</div>';
+        det = '<div class="map-note" style="margin-top:10px">第 ' + displayTerm(G, ft.idx) + ' 届仍在任，任期总结将在换届时写入档案。</div>';
       }
     }
     return card("政策档案 · 历届任期总结与遗留问题",
@@ -94992,7 +95042,7 @@ var HX_GD = (function () {
     var selP = _sel ? P.policies[_sel] : null;
     if (selP && !plist.some(function (p) { return p.id === selP.id; })) { selP = plist[0] || null; _sel = selP ? selP.id : null; }
     var archived = viewTerm.idx !== curTerm.idx && !!viewTerm.summary;
-    var top = root.screenTop("时代政策", absY() + "年 · 第 " + (curTerm.idx + 1) + " 届领导集体 · " + curTerm.program.title + " · 你可参与层级：" + LEVEL_NAME[playerLevel(G)],
+    var top = root.screenTop("时代政策", absY() + "年 · 第 " + displayTerm(G, curTerm.idx) + " 届领导集体 · " + curTerm.program.title + " · 你可参与层级：" + LEVEL_NAME[playerLevel(G)],
       '<button class="icon-btn" onclick="closeScreen()">返回</button>');
     var body = '<div class="polx-wrap">'
       + ( _uiMsg ? '<div class="polx-msg"><b>操作回执</b>' + esc(_uiMsg) + '</div>' : "")
@@ -95030,7 +95080,7 @@ var HX_GD = (function () {
       var P = ensure(G), t = currentTerm(P);
       if (!t) return "历届领导集体与时代政策";
       var act = (t.policies || []).map(function (id) { return P.policies[id]; }).filter(isActive).length;
-      return "第" + (t.idx + 1) + "届 · " + (t.program ? t.program.title : "") + " · 在实施 " + act + " 项";
+      return "第" + displayTerm(G, t.idx) + "届 · " + (t.program ? t.program.title : "") + " · 在实施 " + act + " 项";
     } catch (e) { return "历届领导集体与时代政策"; }
   }
 
@@ -95098,7 +95148,6 @@ var HX_GD = (function () {
   };
   HX.policy = API;
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
-
 </script>
 <script data-build="economy/macro.js">
 /* ============================================================
@@ -95424,7 +95473,7 @@ var HX_GD = (function () {
       var en = null;
       try {
         if (HX.economy && HX.economy.foundEnterprise)
-          en = HX.economy.foundEnterprise(G.juris, row.name, fin(G.seed, 0) + "|fdi|" + row.name + "|" + year + "|" + ents.length, { industry: ind, scale: 1.0 + r() * 0.9 });
+          en = HX.economy.foundEnterprise(G.juris, row.name, fin(G.seed, 0) + "|fdi|" + row.name + "|" + year + "|" + ents.length, { industry: ind, scale: 1.0 + r() * 0.9, openedYear: Math.max(1, year - 1), foundedYear: (G.startYear || 2000) + Math.max(0, year - 2) });
       } catch (e) { en = null; }
       if (en) {
         en.ownership = "foreign"; en.foreignShare = Math.round(45 + r() * 50);
@@ -95634,7 +95683,7 @@ var HX_GD = (function () {
       var old = item.entId ? findEnterprise(G, item.entId) : null;
       if (old && old.status === "active") return { ok: false, msg: "项目已落地为 " + old.name };
       var en = HX.economy.foundEnterprise(G.juris, item.prov, fin(G.seed, 0) + "|pmland|" + item.id + "|" + year,
-        { industry: item.industry, scale: item.scale, city: item.city || null, name: item.name });
+        { industry: item.industry, scale: item.scale, city: item.city || null, name: item.name, openedYear: year, foundedYear: (G.startYear || 2000) + year - 1 });
       if (!en) return { ok: false, msg: "落地失败：目标省不在辖区表" };
       en.name = item.name; en.industry = item.industry; en.industryName = IND_CN[item.industry];
       en.stage = "new"; en.pmId = item.id; en.pmYear = year;
@@ -96143,7 +96192,6 @@ var HX_GD = (function () {
   root.HX.macro = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
-
 </script>
 <script data-build="world/dynamics.js">
 /* ============================================================
@@ -111862,11 +111910,15 @@ var HX_GD = (function () {
     if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
     if (typeof root.render === "function") root.render();
   }
-  function articleHtml(G, N, it) {
+  function articleImage(it) {
     var A = root.HX && root.HX.assets;
-    var imgId = it.img || (A && A.forEvent ? A.forEvent({ title: it.title, text: (it.sub || "") + " " + (it.body || []).join(" "), kicker: it.cat }) : "");
-    var img = "";
-    if (A && imgId && A.img) img = A.img(imgId).replace('class="hxa-img', 'class="nws-art-img hxa-img');
+    if (!A || !A.img) return "";
+    var obituary = /^(?:death|obitmem):/.test(it.eventKey || "") || it.type === "obituary" || /讣告/.test(it.title || "");
+    var id = obituary ? "v9-ev-funeral" : (it.img || (A.forEvent ? A.forEvent({ title: it.title, text: (it.sub || "") + " " + (it.body || []).join(" "), kicker: it.cat }) : ""));
+    return id ? A.img(id).replace('class="hxa-img', 'class="nws-art-img hxa-img') : "";
+  }
+  function articleHtml(G, N, it) {
+    var img = articleImage(it);
     var facts = (it.facts || []).map(function (f) {
       return '<div class="nws-fact"><span>' + esc(f.k) + '</span><b>' + esc(f.v) + '</b></div>';
     }).join("");
@@ -112151,6 +112203,7 @@ var HX_GD = (function () {
   }
 
   HX.news = {
+    articleImage: articleImage,
     ensure: ensure, tick: tick, monthTick: monthTick, add: add, publish: add,
     watch: watch, replyWatch: replyWatch, closeWatch: closeWatch, inspectWatch: inspectWatch,
     uiWatch: uiWatch, uiReplyWatch: uiReplyWatch, uiCloseWatch: uiCloseWatch, uiInspectWatch: uiInspectWatch,
@@ -125785,12 +125838,39 @@ function meetOrdersCardHtml(){
       death: null, retire: null, jail: null, release: null, succession: null, obitNews: [], reactions: [],
       vis: "public", updated: 0 };
   }
+  function syncHistoricalNpc(rec, p, G) {
+    var H = G.histsim;
+    if (!p.hist || !H) return false;
+    if (rec.historyStory === (H.story || 0)) return true;
+    var source = (H.leaders || []).concat(H.people || []).find(function (x) { return x.id === p.id; });
+    if (!source) return false;
+    rec.name = source.name; rec.cat = "historical"; rec.hist = true;
+    rec.sex = source.gender || ""; rec.born = source.bornY;
+    rec.title = source.title; rec.region = source.place; rec.org = source.place;
+    rec.tier = source.tier; rec.level = source.level; rec.edu = source.edu; rec.faction = source.faction;
+    rec.status = source.death ? "dead" : (source.status === "active" ? "retire" : source.status);
+    rec.alive = !source.death;
+    rec.death = source.death ? { y: source.death.y, m: null, age: source.death.age, cause: "死因未载" } : null;
+    rec.retire = source.retire ? { y: source.retire.y, age: source.retire.age } : null;
+    rec.posts = (source.posts || []).map(function (post) {
+      return { y: post.from, to: post.to, title: post.title, org: post.place || "", src: "国家历史档案" };
+    });
+    rec.events = [];
+    (source.lifeEv || []).forEach(function (e) {
+      addEvent(rec, { y: e.y, type: e.k, title: "任职", detail: e.t, src: "国家历史档案" });
+    });
+    if (rec.death) addEvent(rec, { y: rec.death.y, type: "death", title: "逝世", detail: "享年 " + rec.death.age + " 岁。", src: "国家历史档案" });
+    if (rec.retire) addEvent(rec, { y: rec.retire.y, type: "retire", title: "退休", src: "国家历史档案" });
+    rec.bio = source.note || ""; rec.historyStory = H.story || 0;
+    return true;
+  }
   function syncNpc(p, G, force) {
     if (!p || !p.id) return null;
     G = G || G_(); var A = ensure(G); if (!A) return null;
     var now = ay();
     var rec = A.people[p.id];
     if (!rec) { rec = newRec(p.id); A.people[p.id] = rec; }
+    if (syncHistoricalNpc(rec, p, G)) return rec;
     if (rec.cat === "historical" || rec.cat === "foreign") { /* keep */ } else rec.cat = (p.biz ? "ordinary" : "official");
     rec.name = p.name || rec.name;
     if (p.sex && !rec.sex) rec.sex = p.sex;
@@ -126168,7 +126248,7 @@ function meetOrdersCardHtml(){
     npcs.forEach(function (p) { try { syncNpc(p, G); } catch (e) { } });
     /* 非 npcDie 路径的死亡也要落档 */
     npcs.forEach(function (p) {
-      if (!p || p.alive !== false) return;
+      if (!p || p.hist || p.alive !== false) return;
       var r = A.people[p.id]; if (!r) return;
       if (!r.death) { try { finalizeDeath(p, r, G, A, false); } catch (e) { } }
       else if (!r.obitNews && !r.hist && (fin(r.imp, 0) >= 2 || p.close)) { try { finalizeDeath(p, r, G, A, false); } catch (e) { } }
@@ -126238,7 +126318,7 @@ function meetOrdersCardHtml(){
       cat: cat, importance: imp, outlet: outlet, src: "tonggao", year: G.year, month: G.month,
       title: title, sub: (rec.org || rec.region || "") + " · 讣告与生平", body: body,
       place: rec.region || "", people: [rec.id], related: { regions: rec.region ? [rec.region] : [] },
-      eventKey: "death:" + rec.id, facts: facts, ticker: imp >= 4
+      eventKey: "death:" + rec.id, img: "v9-ev-funeral", facts: facts, ticker: imp >= 4
     });
     var ids = main ? [main.id] : [];
     if (imp >= 3 && main) {
@@ -126252,7 +126332,7 @@ function meetOrdersCardHtml(){
           "其生前严谨务实、待人诚恳的作风，被许多后辈称为学习的榜样；相关生平资料已被收入地方史志与世界档案。"
         ],
         place: rec.region || "", people: [rec.id], related: { regions: rec.region ? [rec.region] : [] },
-        eventKey: "obitmem:" + rec.id, facts: [{ k: "纪念", v: "生平回顾" }, { k: "履历年限", v: String(rec.posts.length) + "段任职" }]
+        eventKey: "obitmem:" + rec.id, img: "v9-ev-funeral", facts: [{ k: "纪念", v: "生平回顾" }, { k: "履历年限", v: String(rec.posts.length) + "段任职" }]
       });
       if (mem) ids.push(mem.id);
     }
@@ -126596,6 +126676,7 @@ function meetOrdersCardHtml(){
     if (typeof document === "undefined" || document.getElementById("wa-css")) return;
     var el = document.createElement("style"); el.id = "wa-css";
     el.textContent = [
+      ".wa-art .nws-art-img{display:block;width:100%;max-height:360px;object-fit:cover;border-radius:10px;margin:8px 0 14px}",
       ".wa-wrap{max-width:1080px;margin:0 auto;color:var(--ink,#2c2a26)}",
       ".wa-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}",
       ".wa-tab{padding:7px 14px;border-radius:999px;border:1px solid var(--line,#ddd3c0);background:var(--paper,#fffdf8);color:var(--ink,#2c2a26);font-size:13px;cursor:pointer;transition:background .15s,color .15s}",
@@ -126686,7 +126767,7 @@ function meetOrdersCardHtml(){
   }
   function detailHtml(G, A, rec) {
     var news = personNews(G, rec);
-    var backLbl = ui.returnNews ? "返回新闻中心" : (ui.viewTab === "countries" ? "返回国家历史" : "返回检索结果");
+    var backLbl = ui.returnNews ? "返回新闻中心" : (ui.viewTab === "countries" ? "返回国家历史" : (ui.viewTab === "roster" ? "返回全国干部名录" : "返回检索结果"));
     var backFn = ui.returnNews ? "HX.worldArc.returnNews()" : "HX.worldArc.closeView()";
     var np = null; try { np = typeof root.findNpc === "function" ? root.findNpc(rec.id) : null; } catch (e) { }
     var h = '<div class="wa-tabs"><button class="wa-tab" onclick="' + backFn + '">← ' + backLbl + '</button>'
@@ -126705,7 +126786,7 @@ function meetOrdersCardHtml(){
       + '<div><b>国家 / 地区</b>' + esc(rec.countryName || "") + (rec.region ? ' · ' + esc(rec.region) : '') + '</div>'
       + '<div><b>现任 / 最后职务</b>' + esc(rec.title || "—") + '</div>'
       + '<div><b>单位</b>' + esc(rec.org || "—") + '</div>'
-      + (rec.death ? '<div><b>逝世</b>' + rec.death.y + ' 年 ' + (rec.death.m || 1) + ' 月 · ' + esc(rec.death.cause) + '（享年 ' + esc(rec.death.age) + ' 岁）</div>' : '')
+      + (rec.death ? '<div><b>逝世</b>' + rec.death.y + ' 年' + (rec.death.m ? " " + rec.death.m + " 月" : "") + ' · ' + esc(rec.death.cause) + '（享年 ' + esc(rec.death.age) + ' 岁）</div>' : '')
       + (rec.retire ? '<div><b>退休</b>' + rec.retire.y + ' 年' + (rec.retire.title ? ' · 原任 ' + esc(rec.retire.title) : '') + '</div>' : '')
       + (rec.release ? '<div><b>出狱</b>' + rec.release.y + ' 年 ' + (rec.release.m || 1) + ' 月 · ' + esc(rec.release.note) + '</div>' : '')
       + (rec.jail ? '<div><b>服刑</b>刑期 ' + esc(rec.jail.years) + ' 年 · 至 ' + Math.max(rec.jail.from || 0, rec.jail.until || 0) + ' 月</div>' : '')
@@ -126716,7 +126797,7 @@ function meetOrdersCardHtml(){
     h += '<div class="wa-sec"><h3>职务履历（' + posts.length + ' 段）</h3>';
     if (posts.length) {
       h += '<ul class="wa-tl">' + posts.map(function (p) {
-        return '<li><em>' + p.y + ' 年</em><span class="wa-tag">' + esc(p.src || "任职") + '</span><div class="wa-d">' + esc(p.title) + (p.org ? ' · ' + esc(p.org) : '') + '</div></li>';
+        return '<li><em>' + p.y + (p.to ? "—" + p.to : "") + ' 年</em><span class="wa-tag">' + esc(p.src || "任职") + '</span><div class="wa-d">' + esc(p.title) + (p.org ? ' · ' + esc(p.org) : '') + '</div></li>';
       }).join("") + '</ul>';
     } else h += '<div class="wa-empty">暂无任职记录。</div>';
     h += '</div>';
@@ -126778,10 +126859,75 @@ function meetOrdersCardHtml(){
       + '<div class="wa-nmeta"><span>' + esc(it.abs) + ' 年 ' + (it.month || 1) + ' 月</span><span class="wa-lvl">' + esc(levelName(it)) + '</span>'
       + (src ? '<span class="wa-src">' + esc(src) + '</span>' : '') + (it.place ? '<span class="wa-src">地点：' + esc(it.place) + '</span>' : '')
       + (it.hist ? '<span class="wa-src">历史档案库</span>' : '') + '</div>'
+      + (HX.news && HX.news.articleImage ? HX.news.articleImage(it) : "")
       + (it.body || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join("")
       + ((it.facts && it.facts.length) ? '<div class="wa-grid">' + it.facts.map(function (f) { return '<div class="wa-ent"><b>' + esc(f.k) + '</b><div>' + esc(f.v) + '</div></div>'; }).join("") + '</div>' : '')
       + ((ppl || coun) ? '<div class="wa-sec"><h3>相关人物与国家</h3><div class="wa-chips">' + ppl + coun + '</div></div>' : '')
       + '</article></div>';
+  }
+  function rosterPlaces(path) {
+    if (!path.length) return (root.MAP_REGIONS || []).map(function (p) { return { name: p.n, value: p.k }; });
+    var key = path[0];
+    var list = path.length === 1 ? root.genLocalEcon(key).cities : (path.length === 2
+      ? root.countiesOfCity(key, path[1]) : (path.length === 3 ? root.townsOfCounty(key, path[1], path[2]) : []));
+    return list.map(function (x) { return { name: x.n, value: x.n }; });
+  }
+  function rosterOffices(G, path) {
+    if (!path.length) return [];
+    var province = root.regionByKey(path[0]);
+    if (!province) return [];
+    var tier = ["prov", "city", "county", "town"][path.length - 1], place = path[path.length - 1];
+    if (tier === "prov") place = province.n;
+    var local = tier === "prov" || (path[0] === WORLD.home && (tier === "city" || (path[1] === WORLD.city && (tier === "county" || path[2] === WORLD.county))));
+    var row = local && G.juris && G.juris[tier] && G.juris[tier].list.find(function (r) { return r.name === place; });
+    var chief = row && root.findNpc(row.chiefId);
+    var titles = {
+      prov: ["省委书记", "省长", "发展事务负责人", "公共服务负责人"],
+      city: ["市委书记", "市长", "财政负责人", "公共服务负责人"],
+      county: [root.countyBossTitle(place), "县区政府负责人", "财政负责人", "公共服务负责人"],
+      town: ["乡镇主要负责人", "民生事务负责人", "基层服务负责人"]
+    }[tier];
+    return titles.map(function (title, i) {
+      if (i === 0 && chief) return chief;
+      var known = local && (G.world && G.world.npcs || []).find(function (n) {
+        return !n.hist && n.status === "active" && n.alive !== false && n.tier === tier && n.title === title && (n.jur === place || n.place === place);
+      });
+      if (known) return known;
+      var id = "registry:" + path.join("/") + "/" + i;
+      return root.makePerson(new root.RNG((G.seed + root.strHash(id)) >>> 0), { id: id, tier: tier, title: title, place: place, close: false });
+    });
+  }
+  function rosterTab(G) {
+    var path = ui.rosterPath || [], places = rosterPlaces(path), offices = rosterOffices(G, path);
+    var labels = path.slice();
+    if (labels.length) labels[0] = root.regionByKey(labels[0]).n;
+    return '<div class="wa-card" id="wa-roster"><h3>全国干部名录</h3>'
+      + '<div class="wa-chips"><button class="wa-chip" onclick="HX.worldArc.pickRoster(0)">全国</button>'
+      + labels.map(function (name, i) { return '<button class="wa-chip" onclick="HX.worldArc.pickRoster(' + (i + 1) + ')">' + esc(name) + '</button>'; }).join("") + '</div>'
+      + (places.length ? '<label>选择' + ["省级区", "地级市", "县区", "乡镇"][path.length] + ' <select class="wa-q" id="wa-roster-next" onchange="HX.worldArc.pickRoster(' + path.length + ',this.value)">'
+      + '<option value="">请选择</option>' + places.map(function (item) { return '<option value="' + esc(item.value) + '">' + esc(item.name) + '</option>'; }).join("") + '</select></label>' : '')
+      + offices.map(function (p, i) { return '<div class="wa-rowfoot"><span>' + esc(p.title) + ' · ' + esc(p.name)
+      + (String(p.id).indexOf("registry:") === 0 ? ' <small>岗位名录</small>' : ' <small>已有档案</small>')
+      + '</span><button class="wa-btn" onclick="HX.worldArc.viewRoster(' + i + ')">查看档案</button></div>'; }).join("")
+      + '<p class="wa-note">辖区与地图同源。已有档案优先；其他岗位按当前存档生成名录，点开后建立个人档案。</p></div>';
+  }
+  function pickRoster(depth, value) {
+    var path = (ui.rosterPath || []).slice(0, depth);
+    if (value && !rosterPlaces(path).some(function (x) { return x.value === value; })) return;
+    if (value) path.push(value);
+    ui.rosterPath = path; rep();
+  }
+  function viewRoster(index) {
+    var G = G_(); if (!G) return;
+    var p = rosterOffices(G, ui.rosterPath || [])[index];
+    if (!p) return;
+    var A = ensure(G);
+    if (!A.people[p.id]) {
+      var rec = syncNpc(p, G);
+      if (String(p.id).indexOf("registry:") === 0) rec.bio = "全国岗位名录建档。";
+      sv();
+    }
+    view(p.id, "roster");
   }
   function peopleTab(G, A) {
     if (ui.view) {
@@ -126807,7 +126953,7 @@ function meetOrdersCardHtml(){
     h += '<button class="wa-chip' + (ui.watch ? " on" : "") + '" onclick="HX.worldArc.toggleWatchOnly()">★ 关注名单' + ((A.watch || []).length ? ' · ' + A.watch.length : '') + '</button>';
     h += '</div>';
     var res = search(G, ui.q, { status: ui.status, cat: ui.cat, watch: ui.watch });
-    h += '<div class="wa-count">共 ' + res.total + ' 人' + (ui.q ? '匹配「' + esc(ui.q) + '」' : '') + ' · 档案含在职、退休、离世、受调查、服刑、出狱与历史人物，永久保留</div>';
+    h += '<div class="wa-count">共 ' + res.total + ' 人' + (ui.q ? '匹配「' + esc(ui.q) + '」' : '') + ' 条已建档人物记录 · 按辖区查干部请用「全国干部名录」</div>';
     if (!res.list.length) h += '<div class="wa-empty">没有找到符合条件的人物。可换个姓名、曾用名、国家、地区、职务、单位或状态再试。</div>';
     else h += res.list.map(function (x) { return recRow(x.rec, x.newsN); }).join("");
     h += '<div class="wa-note">档案说明：人物档案以永久编号保存，退休、离世、判刑、出狱均不删除；判决生效前只记程序阶段，起诉与判决内容以司法机关公开信息为准。内部与机密字段按级别开放。</div>';
@@ -126895,11 +127041,11 @@ function meetOrdersCardHtml(){
     injectCss();
     var A = ensure(G);
     try { syncAll(G); } catch (e) { }
-    var tabs = [["people", "人物档案"], ["news", "新闻档案"], ["countries", "国家历史"]];
-    var body = ui.tab === "news" ? newsTab(G, A) : (ui.tab === "countries" ? countriesTab(G, A) : peopleTab(G, A));
+    var tabs = [["people", "人物档案"], ["roster", "全国干部名录"], ["news", "新闻档案"], ["countries", "国家历史"]];
+    var body = ui.tab === "news" ? newsTab(G, A) : (ui.tab === "countries" ? countriesTab(G, A) : (ui.tab === "roster" ? rosterTab(G) : peopleTab(G, A)));
     var pc = Object.keys(A.people).length, nc = A.news.length;
     return '<div class="screen"><div class="screen-in">'
-      + (typeof root.screenTop === "function" ? root.screenTop("世界档案", "全球人物检索 · 永久新闻档案 · 国家历史 · 人物 " + pc + " · 报道 " + nc, '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
+      + (typeof root.screenTop === "function" ? root.screenTop("世界档案", "已建档人物 " + pc + " · 报道 " + nc, '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
       + '<div class="screen-body"><div class="wa-wrap">'
       + '<div class="wa-tabs">' + tabs.map(function (t) { return '<button class="wa-tab' + (ui.tab === t[0] ? " on" : "") + '" onclick="HX.worldArc.setTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>'
       + body + '</div></div></div></div>';
@@ -127053,6 +127199,7 @@ function meetOrdersCardHtml(){
     histList: histList, nameOf: nameOf, setVis: setVis, canSee: canSee, list: personList,
     screenHtml: screenHtml, setTab: setTab, setQ: setQ, setFilter: setFilter, clearFilters: clearFilters,
     setNewsFilter: setNewsFilter, clearNewsFilters: clearNewsFilters, setCountry: setCountry,
+    pickRoster: pickRoster, viewRoster: viewRoster,
     view: view, closeView: closeView, returnNews: returnNews, openNews: openNews, closeNewsView: closeNewsView,
     openNpc: openNpc, openFromNews: openFromNews, openCountry: openCountry, install: install,
     toggleWatch: toggleWatch, toggleWatchOnly: toggleWatchOnly, _watch: function (G) { return (ensure(G).watch || []).slice(); },
@@ -130299,9 +130446,14 @@ function meetOrdersCardHtml(){
     /* 2) 企业部门：按在营企业实账汇总 */
     var eRev = 0, eProf = 0, eTax = 0, eDebt = 0, eEmp = 0, eAssets = 0;
     activeEnts.forEach(function (e) { eRev += fin(e.revenue, 0); eProf += fin(e.profit, 0); eTax += fin(e.tax, 0); eDebt += fin(e.debt, 0); eEmp += fin(e.employees, 0); eAssets += Math.max(0, fin(e.debt, 0) + fin(e.revenue, 0) * 1.1); });
+    var activity = { founded: 0, closed: 0, merged: 0 };
+    if (HX.economy && HX.economy.activityCounts) rows.forEach(function (row) {
+      var counts = HX.economy.activityCounts(row, fin(G.year, 1) - 1);
+      Object.keys(activity).forEach(function (k) { activity[k] += counts[k]; });
+    });
     var entRec = { year: abs, active: activeEnts.length, state: activeEnts.filter(function (e) { return e.ownershipType === "state"; }).length, private: activeEnts.filter(function (e) { return e.ownershipType === "private"; }).length,
       foreign: activeEnts.filter(function (e) { return e.ownershipType === "foreign" || e.ownershipType === "jv"; }).length, collective: activeEnts.filter(function (e) { return e.ownershipType === "collective"; }).length,
-      revenue: Math.round(eRev), profit: Math.round(eProf), tax: Math.round(eTax), debt: Math.round(eDebt), employees: Math.round(eEmp), assets: Math.round(eAssets), founded: 0, closed: 0, merged: 0 };
+      revenue: Math.round(eRev), profit: Math.round(eProf), tax: Math.round(eTax), debt: Math.round(eDebt), employees: Math.round(eEmp), assets: Math.round(eAssets), founded: activity.founded, closed: activity.closed, merged: activity.merged };
 
     /* 3) 军事：军费占 GDP 比例延续上年实账、随 GDP 增长；兵员随人口与军费份额调整 */
     var milPrev = milCurSafe(H);

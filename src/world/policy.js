@@ -55,6 +55,11 @@
     var G = Gnow();
     return (root.absYear && G) ? root.absYear() : (G ? fin(G.startYear, 2000) + G.year - 1 : 2000);
   }
+  function displayTerm(G, idx) {
+    var history = (G && G.histsim && G.histsim.leaders) || [];
+    var start = (G && G.startYear) || 2000;
+    return idx + 1 + history.filter(function (p) { return !p.current && p.termTo < start; }).length;
+  }
   function absYOf(G, gameYear) {
     G = G || Gnow();
     if (!G) return gameYear;
@@ -826,7 +831,7 @@
       regional: {}, age: 0, yearLog: [], adjustments: [], inherit: null, result: null,
       lastExec: 0, lastEval: null, effect: tpl.effect || {}, via: via || "program"
     };
-    addRecord(G, p, "提出", "由" + tpl.dept + "牵头提出，列为第" + (term.idx + 1) + "届施政纲领备选政策。背景：" + tpl.background);
+    addRecord(G, p, "提出", "由" + tpl.dept + "牵头提出，列为第" + displayTerm(G, term.idx) + "届施政纲领备选政策。背景：" + tpl.background);
     var capShare = fin(term.leader && term.leader.budgetCapShare, 0.05);
     var committed = 0;
     (term.policies || []).forEach(function (pid) { var q = P.policies[pid]; if (q && isActive(q)) committed += fin(q.budgetAlloc, 0); });
@@ -1123,7 +1128,7 @@
     if (reports && reports.push) {
       var totPlan = 0, totSpend = 0;
       active.forEach(function (p) { totPlan += fin(p.budgetAlloc, 0); totSpend += fin(p.yearSpend, 0); });
-      var line = "【时代政策】第" + (term.idx + 1) + "届第 " + doneYears + " 年：实施 " + actN + " 项，年度预算到位 " + fmtWan(totSpend) + "／计划 " + fmtWan(totPlan);
+      var line = "【时代政策】第" + displayTerm(G, term.idx) + "届第 " + doneYears + " 年：实施 " + actN + " 项，年度预算到位 " + fmtWan(totSpend) + "／计划 " + fmtWan(totPlan);
       if (term.midReview && term.midReview.g === G.year) line += "；届中评估结论：" + term.midReview.verdict;
       if (events.length) line += "；" + events.join("；");
       reports.push(line + "。");
@@ -1182,7 +1187,7 @@
       })
     };
     term.midReview = mr;
-    var txt = "第" + (term.idx + 1) + "届" + mr.label + "：" + verdict + "；平均目标进度 " + Math.round(goalAvg * 100) + "%，预算到位率 " + Math.round(mr.budgetExec * 100) + "%；问题 " + issues.length + " 项，调整 " + adjustments.length + " 项。";
+    var txt = "第" + displayTerm(G, term.idx) + "届" + mr.label + "：" + verdict + "；平均目标进度 " + Math.round(goalAvg * 100) + "%，预算到位率 " + Math.round(mr.budgetExec * 100) + "%；问题 " + issues.length + " 项，调整 " + adjustments.length + " 项。";
     pushLog(P, "review", txt, G);
     annal("政事", txt);
     if (reports && reports.push) reports.push("【时代政策】" + txt + (issues.length ? (" 主要问题：" + issues.slice(0, 2).join("；")) : ""));
@@ -1208,7 +1213,7 @@
         ev = policyEval(G, p, snap);
         p.result = { verdict: ev.verdict, progressAvg: ev.progressAvg, goals: ev.goals, achieved: ev.achieved, total: ev.total, spent: p.spent || 0, alloc: p.budgetAlloc || 0, years: p.age || 0 };
         p.pendInherit = true;
-        addRecord(G, p, "评估", "第" + (term.idx + 1) + "届期末评估：目标" + ev.verdict + "（平均进度 " + Math.round(ev.progressAvg * 100) + "%），累计支出 " + fmtWan(p.spent || 0) + "；未完结事项交下届接续决定。");
+        addRecord(G, p, "评估", "第" + displayTerm(G, term.idx) + "届期末评估：目标" + ev.verdict + "（平均进度 " + Math.round(ev.progressAvg * 100) + "%），累计支出 " + fmtWan(p.spent || 0) + "；未完结事项交下届接续决定。");
       } else {
         ev = p.result || policyEval(G, p, snap);
         p.result = ev;
@@ -1267,7 +1272,7 @@
     };
     term.summary = summary;
     term.endSnap = cloneSnap(snap);
-    var txt = "第" + (term.idx + 1) + "届任期总结（" + term.absStart + "–" + term.absEnd + "）：" + verdict + "；政策目标达成 " + goalsMet + "／" + adopted.length + " 项，GDP 累计 " + gdpChg.toFixed(1) + "%，债务率 " + pct(start.debtRatio) + "→" + pct(snap.debtRatio) + "，遗留问题 " + legacy.length + " 项。";
+    var txt = "第" + displayTerm(G, term.idx) + "届任期总结（" + term.absStart + "–" + term.absEnd + "）：" + verdict + "；政策目标达成 " + goalsMet + "／" + adopted.length + " 项，GDP 累计 " + gdpChg.toFixed(1) + "%，债务率 " + pct(start.debtRatio) + "→" + pct(snap.debtRatio) + "，遗留问题 " + legacy.length + " 项。";
     pushLog(P, "term", txt, G);
     annal("政事", txt);
     if (reports && reports.push) reports.push("【时代政策】" + txt);
@@ -1304,7 +1309,7 @@
     var t0 = themes[0] || {}, t1 = themes[1] || {};
     var title = (leader.style || "统筹") + "·" + (t0.short || "施政") + (t1.short ? ("+" + t1.short) : "");
     var legacy = legacyOf(G, term, snap, leader);
-    var background = "第" + (term.idx + 1) + "届中央领导集体于 " + term.absStart + " 年接任。接任底账：全国 GDP " +
+    var background = "第" + displayTerm(G, term.idx) + "届中央领导集体于 " + term.absStart + " 年接任。接任底账：全国 GDP " +
       fmtG(snap.gdp) + "、人口 " + fmtPop(snap.pop) + "，政府债务率 " + pct(snap.debtRatio) +
       "，经济活力 " + num1(snap.dims.economy) + "、财政质量 " + num1(snap.dims.finance) + "、民生保障 " + num1(snap.dims.livelihood) +
       "、生态环境 " + num1(snap.dims.environment) + "、平安建设 " + num1(snap.dims.safety) + "、治理压力 " + num1(snap.dims.petition) +
@@ -1312,7 +1317,7 @@
       (snap.growth !== null && snap.growth !== undefined ? ("上年 GDP 增速 " + pct(snap.growth) + "。") : "首年接任，无上年同比。") +
       " 上届移交存量：在建项目 " + legacy.projectsActive + " 个、已完工 " + legacy.projectsDone + " 个；辖区公共服务设施已竣工 " + legacy.facDone +
       " 处、在建 " + legacy.facIng + " 处；上届政策累计地方反馈 " + legacy.feedbackCount + " 次（涉及 " + legacy.feedbackPolicies + " 项）；" +
-      (legacy.prevLeader ? ("上一届领导集体：" + legacy.prevLeader + (legacy.leaderChanged ? "（本届换任）" : "（连任）")) : "首任开局，无上届交接") +
+      (legacy.prevLeader ? ("上一届领导集体：" + legacy.prevLeader + (legacy.leaderChanged ? "（本届换任）" : "（连任）")) : "接续既有国史，开局前政策交接见国家编年史") +
       "；接任短板：" + legacy.lowDims.map(function (x) { return x.name + " " + num1(x.v) + " 分"; }).join("、") + "。";
     var tasks = themes.map(function (t, i) { return "任务" + (i + 1) + "（" + t.type + "）：" + t.task + "（依据：" + t.why + "）"; });
     tasks.push("交接任务：承接在建项目 " + legacy.projectsActive + " 个与在建设施 " + legacy.facIng + " 处，优先补齐" +
@@ -1442,7 +1447,7 @@
       else if (!finRoom) { decision = "pause"; why = "债务率 " + pct(snap.debtRatio) + "、财政质量 " + num1(snap.dims.finance) + " 分，财力偏紧，暂停实施待条件好转。"; }
       else { decision = "adjust"; why = "新届主题调整，进展 " + Math.round(prog * 100) + "%，保留方向但压缩 15% 规模并下调目标。"; }
       p.inherit = { fromTerm: prev ? prev.idx : null, toTerm: idx, decision: decision, why: why, y: absYOf(G, G.year), progress: r4(prog) };
-      addRecord(G, p, "交接", "第" + (idx + 1) + "届接续评估（" + ({ continue: "继续实施", adjust: "调整后继续", pause: "暂停", terminate: "终止" }[decision]) + "）：" + why);
+      addRecord(G, p, "交接", "第" + displayTerm(G, idx) + "届接续评估（" + ({ continue: "继续实施", adjust: "调整后继续", pause: "暂停", terminate: "终止" }[decision]) + "）：" + why);
       if (decision === "continue") {
         p.stage = "implementing"; term.policies.push(p.id);
       } else if (decision === "adjust") {
@@ -1496,13 +1501,13 @@
       var pau = inherited.filter(function (x) { return x.decision === "pause"; }).map(function (x) { return x.name; });
       var ter = inherited.filter(function (x) { return x.decision === "terminate"; }).map(function (x) { return x.name; });
       prev.summary.impact = (prev.summary.impact || "") + (inherited.length ?
-        (" 进入第" + (idx + 1) + "届：接续 " + (cont.length ? cont.join("、") : "无") +
+        (" 进入第" + displayTerm(G, idx) + "届：接续 " + (cont.length ? cont.join("、") : "无") +
           (pau.length ? ("；暂停 " + pau.join("、")) : "") + (ter.length ? ("；终止 " + ter.join("、")) : "") + "。") : " 上届政策已全部结项或结束，无跨届延续。");
     }
     var actList = term.policies.map(function (id) { return P.policies[id]; }).filter(function (p) { return p && isActive(p); });
     var sumAlloc = 0; actList.forEach(function (p) { sumAlloc += fin(p.budgetAlloc, 0); });
     var rejected = term.policies.map(function (id) { return P.policies[id]; }).filter(function (p) { return p && p.outcome === "论证未通过"; });
-    var txt = "第" + (idx + 1) + "届领导集体（" + leader.name + "，" + leader.label + "）施政纲领《" + term.program.title + "》出台：时代主题「" +
+    var txt = "第" + displayTerm(G, idx) + "届领导集体（" + leader.name + "，" + leader.label + "）施政纲领《" + term.program.title + "》出台：时代主题「" +
       chosen.map(function (t) { return t.name; }).join("」「") + "」；立项政策 " + term.policies.length + " 项（实施 " + actList.length + " 项" +
       (rejected.length ? ("、论证未通过 " + rejected.length + " 项") : "") + "），年度政策预算 " + fmtWan(sumAlloc) +
       "，占财政收入 " + pct(term.accession.rev > 0 ? sumAlloc / term.accession.rev : 0) +
@@ -1890,7 +1895,7 @@
       + kpi("政府债务率", "debtRatio", pct, false, "#B03A2E");
     var body = '<div class="net-row"><div class="net-info"><div class="net-name">' + esc(L.name) + ' · ' + esc(L.post) + ' ' + chip(L.label || "领导气质", "g") + '</div>'
       + '<div class="net-role">' + esc((L.traits || []).map(function (x) { return x.n; }).join("、")) + '</div></div></div>'
-      + '<div class="era-row"><i>任期</i>第 ' + (term.idx + 1) + ' 届（' + term.absStart + '–' + term.absEnd + ' 年，游戏第 ' + term.startYear + '–' + term.endYear + ' 年）'
+      + '<div class="era-row"><i>任期</i>第 ' + displayTerm(G, term.idx) + ' 届（' + term.absStart + '–' + term.absEnd + ' 年，游戏第 ' + term.startYear + '–' + term.endYear + ' 年）'
       + (term.idx === curTerm.idx ? (' · 本届' + (term.partialEntry ? "（中途接档）" : "")) : ' · 已归档') + '</div>'
       + '<div class="era-row"><i>领导集体</i>' + members + '</div>'
       + '<div class="era-row"><i>接任底账</i>GDP ' + fmtG(acc.gdp) + ' · 人口 ' + fmtPop(acc.pop) + ' · 债务率 ' + pct(acc.debtRatio) + ' · 企业 ' + acc.entAlive + '／' + acc.ents + ' 家存活</div>'
@@ -1950,7 +1955,7 @@
   function policyListCard(G, viewTerm, curTerm, P, snap, terms) {
     var tabs = terms.map(function (t) {
       var on = t.idx === viewTerm.idx;
-      return '<button class="mini-btn' + (on ? " on" : "") + '" onclick="HX.policy.uiPickTerm(' + t.idx + ')">第' + (t.idx + 1) + '届' + (t.idx === curTerm.idx ? "（本届）" : " · 已归档") + '</button>';
+      return '<button class="mini-btn' + (on ? " on" : "") + '" onclick="HX.policy.uiPickTerm(' + t.idx + ')">第' + displayTerm(G, t.idx) + '届' + (t.idx === curTerm.idx ? "（本届）" : " · 已归档") + '</button>';
     }).join(" ");
     var list = (viewTerm.policies || []).map(function (id) {
       var p = P.policies[id]; if (!p) return "";
@@ -1963,7 +1968,7 @@
         + '<div class="net-role">' + esc(p.dept) + ' · 目标进度 ' + Math.round(fin(ev.progressAvg, 0) * 100) + '%（' + esc(ev.verdict || "") + '） · 年度预算 ' + fmtWan(p.budgetAlloc || 0) + ' · 累计支出 ' + fmtWan(p.spent || 0) + ' · ' + esc(p.scope) + '</div></div>'
         + '<button class="mini-btn' + (sel ? " on" : "") + '" onclick="HX.policy.uiPick(\'' + p.id + '\')">' + (sel ? "已选" : "查看") + '</button></div>';
     }).join("");
-    return card("政策清单 · 第 " + (viewTerm.idx + 1) + " 届（" + (viewTerm.idx === curTerm.idx ? "本届" : "历史档案") + "）",
+    return card("政策清单 · 第 " + displayTerm(G, viewTerm.idx) + " 届（" + (viewTerm.idx === curTerm.idx ? "本届" : "历史档案") + "）",
       '<div class="btn-row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">' + tabs + '</div>' + (list || '<div class="empty">本届没有立项政策</div>')
       + '<div class="map-note" style="margin-top:8px">点「查看」看单项政策的生命周期、预算执行、区域落实与可参与的环节。</div>');
   }
@@ -2093,7 +2098,7 @@
       + '<div class="sec-t" style="margin-top:10px">生命周期记录（提出 → 论证 → 批准 → 实施 → 评估 → 调整/暂停/结束）</div>'
       + '<div class="log">' + (recs || '<div class="empty">暂无记录</div>') + '</div>'
       + ((!archived && viewTerm.idx === curTerm.idx) ? ('<div class="sec-t" style="margin-top:10px">你可以参与的环节（按职级解锁）</div>' + actionButtons(G, p, curTerm)) : '<div class="map-note" style="margin-top:8px">该届已归档：以上为任期末评估与历史记录，不能对已结束任期操作。</div>');
-    return card("政策详情 · " + p.name, body, chip("第 " + (viewTerm.idx + 1) + " 届", ""));
+    return card("政策详情 · " + p.name, body, chip("第 " + displayTerm(G, viewTerm.idx) + " 届", ""));
   }
   function regionMapCard(G, viewTerm, curTerm, p, snap, archived) {
     if (!p) return "";
@@ -2235,7 +2240,7 @@
       var s = t.summary || {};
       var on = _selTerm === t.idx;
       return '<div class="net-row"' + (on ? ' style="border-color:var(--seal);background:var(--seal-soft)"' : '') + '>'
-        + '<div class="net-info"><div class="net-name">第 ' + (t.idx + 1) + ' 届 · ' + esc(t.absStart) + '–' + esc(t.absEnd) + ' 年 ' + chip(t.program ? t.program.title : "", "g") + (s.verdict ? (' ' + chip(s.verdict, s.verdict === "总体达标" ? "g" : "y")) : ' ' + chip("在任", "g")) + '</div>'
+        + '<div class="net-info"><div class="net-name">第 ' + displayTerm(G, t.idx) + ' 届 · ' + esc(t.absStart) + '–' + esc(t.absEnd) + ' 年 ' + chip(t.program ? t.program.title : "", "g") + (s.verdict ? (' ' + chip(s.verdict, s.verdict === "总体达标" ? "g" : "y")) : ' ' + chip("在任", "g")) + '</div>'
         + '<div class="net-role">' + esc(t.leader ? (t.leader.name + "（" + t.leader.label + "）") : "") + ' · 主题：' + esc((t.themes || []).map(function (x) { return x.name; }).join("、"))
         + (s.verdict ? (' · GDP 累计 ' + (s.gdpChg >= 0 ? "+" : "") + s.gdpChg + '% · 债务率 ' + pct(s.debtRatioBefore) + '→' + pct(s.debtRatioAfter) + ' · 目标达成 ' + (s.policies || []).filter(function (r) { return r.verdict === "达成"; }).length + '／' + (s.policies || []).filter(function (r) { return r.verdict !== "论证未通过"; }).length) : "") + '</div></div>'
         + '<button class="mini-btn' + (on ? " on" : "") + '" onclick="HX.policy.uiPickTerm(' + t.idx + ')">' + (on ? "已选" : "查看档案") + '</button></div>';
@@ -2248,7 +2253,7 @@
         var pol = (s.policies || []).map(function (r) {
           return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.verdict || "") + '</td><td>' + Math.round(clamp(r.progress, 0, 1) * 100) + '%</td><td>' + fmtWan(r.spent || 0) + '</td><td>' + esc(r.outcome || "") + '</td></tr>';
         }).join("");
-        det = '<div class="sec-t" style="margin-top:12px">第 ' + (ft.idx + 1) + ' 届任期总结（政策档案）</div>'
+        det = '<div class="sec-t" style="margin-top:12px">第 ' + displayTerm(G, ft.idx) + ' 届任期总结（政策档案）</div>'
           + '<div class="era-row"><i>总评</i><b>' + esc(s.verdict) + '</b> · GDP ' + fmtG(s.gdpBefore) + ' → ' + fmtG(s.gdpAfter) + '（' + (s.gdpChg >= 0 ? "+" : "") + s.gdpChg + '%）· 债务率 ' + pct(s.debtRatioBefore) + ' → ' + pct(s.debtRatioAfter) + '</div>'
           + '<div class="era-row"><i>预算执行</i>累计计划 ' + fmtWan(s.budget.planned) + ' · 累计到位 ' + fmtWan(s.budget.spent) + ' · 到位率 ' + Math.round(fin(s.budget.exec, 0) * 100) + '%</div>'
           + '<div class="era-row"><i>主要成绩</i>' + esc((s.achievements || []).join("；") || "无") + '</div>'
@@ -2257,7 +2262,7 @@
           + '<div class="era-row"><i>长期影响</i>' + esc(s.impact || "") + '</div>'
           + '<div class="rank-wrap"><table class="rank"><thead><tr><th>政策</th><th>评估</th><th>进度</th><th>累计支出</th><th>去向</th></tr></thead><tbody>' + pol + '</tbody></table></div>';
       } else if (ft) {
-        det = '<div class="map-note" style="margin-top:10px">第 ' + (ft.idx + 1) + ' 届仍在任，任期总结将在换届时写入档案。</div>';
+        det = '<div class="map-note" style="margin-top:10px">第 ' + displayTerm(G, ft.idx) + ' 届仍在任，任期总结将在换届时写入档案。</div>';
       }
     }
     return card("政策档案 · 历届任期总结与遗留问题", (list || '<div class="empty">尚无往届档案</div>') + det);
@@ -2286,7 +2291,7 @@
     var selP = _sel ? P.policies[_sel] : null;
     if (selP && !plist.some(function (p) { return p.id === selP.id; })) { selP = plist[0] || null; _sel = selP ? selP.id : null; }
     var archived = viewTerm.idx !== curTerm.idx && !!viewTerm.summary;
-    var top = root.screenTop("时代政策", absY() + "年 · 第 " + (curTerm.idx + 1) + " 届领导集体 · " + curTerm.program.title + " · 你可参与层级：" + LEVEL_NAME[playerLevel(G)],
+    var top = root.screenTop("时代政策", absY() + "年 · 第 " + displayTerm(G, curTerm.idx) + " 届领导集体 · " + curTerm.program.title + " · 你可参与层级：" + LEVEL_NAME[playerLevel(G)],
       '<button class="icon-btn" onclick="closeScreen()">返回</button>');
     var body = ( _uiMsg ? '<div class="era-row"><i>操作回执</i>' + esc(_uiMsg) + '</div>' : "")
       + overviewCard(G, viewTerm, curTerm, snap, P)
@@ -2317,7 +2322,7 @@
       var P = ensure(G), t = currentTerm(P);
       if (!t) return "历届领导集体与时代政策";
       var act = (t.policies || []).map(function (id) { return P.policies[id]; }).filter(isActive).length;
-      return "第" + (t.idx + 1) + "届 · " + (t.program ? t.program.title : "") + " · 在实施 " + act + " 项";
+      return "第" + displayTerm(G, t.idx) + "届 · " + (t.program ? t.program.title : "") + " · 在实施 " + act + " 项";
     } catch (e) { return "历届领导集体与时代政策"; }
   }
 
