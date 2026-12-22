@@ -72,11 +72,20 @@ export default async function (page) {
 
   /* F. 实链：人物互动真的走 D20，结果与骰面一致，精力照扣 */
   const f = await page.eval(`(function(){
-    var n=G.world.npcs[0],rel=getRel(n.id);
-    n.close=true;n.biz=true;n.alive=true;
-    rel.known=30;rel.like=10;rel.fear=0;
     var tt=curTimeType();
-    var act=INTERACT.filter(function(a){return a.time===tt;})[0]||INTERACT[0];
+    var act=INTERACT.filter(function(a){return interactDiceOn(a.key)&&a.time===tt;})[0]
+      ||INTERACT.filter(function(a){return interactDiceOn(a.key);})[0];
+    var n=null;
+    (G.world.npcs||[]).some(function(x){
+      if(!x||x.alive===false)return false;
+      var r=typeof reachOf==="function"?reachOf(x):0;
+      if(r>=2)return false;
+      n=x;return true;
+    });
+    if(!n)n=G.world.npcs[0];
+    var rel=getRel(n.id);
+    n.close=true;
+    rel.known=30;rel.like=10;rel.fear=0;
     G.screen=null;G.flow=null;G.queue=[];G.energy=100;
     G.sched.cur=G.sched.cur||0;
     var e0=G.energy;
@@ -108,14 +117,14 @@ export default async function (page) {
   ok("办完的结果卡上有 DC、属性、骰面与成功率",
     g.has && g.dc && g.rate && g.dice && g.res, g);
 
-  /* H. 人物动作按钮标出 D20；低情报时不写死数字 */
+  /* H. 要摊骰面的事标 D20 与把握；日常往来不报数，写「坐下来谈」 */
   const h = await page.eval(`(function(){
     var n=G.world.npcs[0],rel=getRel(n.id);
-    G.personView=n.id;rel.known=100;n.close=true;
+    G.personView=n.id;rel.known=100;n.close=true;G.energy=100;
     var html=personMenuHtml();
-    return {d20:html.indexOf("D20")>=0,rate:/把握/.test(html)||/成的把握/.test(html)};
+    return {d20:html.indexOf("D20")>=0,rate:/成的把握/.test(html),silent:/坐下来谈/.test(html)};
   })()`);
-  ok("人物动作页标出 D20，已知底的人照旧显示把握", h.d20 && h.rate, h);
+  ok("人物动作页：摊骰面的标 D20 与把握，日常往来写「坐下来谈」不报数", h.d20 && h.rate && h.silent, h);
 
   /* I. 存读档：判定是纯 JSON，读回来骰面与 DC 不变 */
   const i = await page.eval(`(function(){

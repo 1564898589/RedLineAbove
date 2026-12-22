@@ -22,16 +22,16 @@ export default async function (page) {
   await page.eval(`(function(){window.confirm=function(){return true;};startGame('county',515007,'P06',null,null,null,${BGQ});return true;})()`);
   await page.waitFor("G && G.world && G.world.npcs.length");
 
-  /* A. 从人物卡真实点击「单独宴请」：先出准备面板（DC/修正/骰型/成功率 + 掷骰），不出结果 */
+  /* A. 从人物卡真实点击「暗中查访」：先出准备面板（DC/修正/骰型/成功率 + 掷骰），不出结果 */
   const a0 = await page.eval(`(function(){
     G.queue.length=0;G.screen=null;G.personView=null;
-    G.sched.cur=2; /* 第一周·晚 */
+    G.sched.cur=1; /* 第一周·昼 */
     G.energy=90;
     if(!G.dicePrefs)G.dicePrefs={speed:1,sound:true,anim:true};
     var n=G.world.npcs.filter(function(x){return x.alive!==false&&x.close;})[0]||G.world.npcs[0];
     openPerson(n.id);render();
     var bs=Array.prototype.slice.call(document.querySelectorAll('button.pact'));
-    var t=bs.filter(function(b){return (b.querySelector('.pact-name')||{}).textContent==='单独宴请';})[0];
+    var t=bs.filter(function(b){return (b.querySelector('.pact-name')||{}).textContent==='暗中查访';})[0];
     if(!t)return {found:false};
     t.scrollIntoView({block:'center'});
     var r=t.getBoundingClientRect();
@@ -47,7 +47,7 @@ export default async function (page) {
       prob:!!document.querySelector('.hxd-prob'),rollBtn:!!rb,card:document.querySelectorAll('.d20-card').length,
       chk:pr&&pr.check?{d1:pr.check.d1,d2:pr.check.d2,die:pr.check.die,dc:pr.check.dc,ok:pr.check.ok,adv:pr.check.adv,dis:pr.check.dis}:null};
   })()`);
-  ok("单独宴请先出准备面板（筹码/概率/掷骰钮），结果未提前泄出",
+  ok("暗中查访先出准备面板（筹码/概率/掷骰钮），结果未提前泄出",
     a0.found && a.rev === false && a.chips >= 3 && a.prob && a.rollBtn && a.card === 0 && !!a.chk, a);
 
   /* B. 真实点击「掷骰」：出骰子演出层，d20 在滚（tumble），点数在滚 */
@@ -71,12 +71,13 @@ export default async function (page) {
     var nu=document.querySelector('.hxd-ov .hxd-num');
     var vd=document.querySelector('.hxd-ov .hxd-verdict');
     var res=document.querySelector('.hxd-ov .hxd-res');
-    return {num:nu?nu.textContent:null,dc:ck.die,vd:vd?vd.textContent:null,ok:ck.ok,
+    return {num:nu?nu.textContent:null,dc:ck.die,d1:ck.d1,d2:ck.d2,two:!!(ck.adv||ck.dis),vd:vd?vd.textContent:null,ok:ck.ok,
       cls:res?res.className:null,txt:res?res.textContent.slice(0,60):null,
       settle:!!document.querySelector('.hxd-ov .hxd-die.settle')};
   })()`);
+  const numOk = c.two ? (c.num === String(c.d1) || c.num === String(c.d2)) : c.num === String(c.dc);
   ok("落地后骰面=引擎真值（不偷换），揭晓成败与引擎一致",
-    c.num === String(c.dc) && c.vd && (c.ok ? (/成/.test(c.vd) && !/未成/.test(c.vd)) : /未成|大失败/.test(c.vd)) && / hxd-res (ok|no)/.test(" " + c.cls), c);
+    numOk && c.vd && (c.ok ? (/成/.test(c.vd) && !/未成/.test(c.vd)) : /未成|大失败/.test(c.vd)) && / hxd-res (ok|no)/.test(" " + c.cls), c);
 
   /* D. 真实点击演出层「继续」：层关闭 → result 卡揭晓带 D20 卡与「继续」；再点继续时段走一格、只走一格 */
   const ob = await center(page, "document.querySelector('.hxd-ov [data-act=ok]')");
