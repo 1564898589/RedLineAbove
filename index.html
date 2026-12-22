@@ -49178,7 +49178,7 @@ function previewStatsHtml(B){
 }
 function nameGenderPortraitHtml(){
   return '<div class="setup-row"><div class="sr-label">姓名</div><div class="sr-ctrl">'
-    +'<input id="pcNameInput" maxlength="5" placeholder="留空则由档案室代拟" value="'+esc(_pcName)+'" oninput="onNameInput(this.value)">'
+    +'<input id="pcNameInput" maxlength="5" aria-label="姓名" placeholder="留空则由档案室代拟" value="'+esc(_pcName)+'" oninput="onNameInput(this.value)">'
     +'<button class="sr-btn" onclick="rollName()">代拟</button>'
     +'<span class="sr-hint" id="pcNameHint">'+esc(nameGuardHintText())+'</span>'
     +'</div></div>'
@@ -49341,7 +49341,7 @@ function startStepBodyHtml(hk){
     +'<span class="ps-hint">点「写这档」定下开局落在哪 · 旧局从这里载入</span></div>'
     +'<div class="sl-wrap">'+slotPanelHtml(1)+'</div>'
     +'<div class="setup"><div class="setup-row"><div class="sr-label">命运种子</div><div class="sr-ctrl">'
-      +'<input id="seedInput" inputmode="numeric" placeholder="留空则每局都不一样" value="'+esc(_seedTxt)+'" oninput="onSeedInput(this.value)">'
+      +'<input id="seedInput" inputmode="numeric" aria-label="命运种子" placeholder="留空则每局都不一样" value="'+esc(_seedTxt)+'" oninput="onSeedInput(this.value)">'
       +'<button class="sr-btn" onclick="rollSeed()">摇一个</button>'
     +'</div></div><div class="sr-note">同一个种子是同一个世界。想重走一条路就填同一个数；留空，每局都是新的命。</div></div>'
     +stepImpactHtml("选定这一局写入哪一档和命运种子；按印入局后，前六步的全部选择带进游戏并落在档案里。")
@@ -51333,9 +51333,9 @@ function slotPanelHtml(pick){
       +'<div class="stat-help">导入会<b>覆盖</b>所选的那一档。三种姿势任选：把导出的文件拖进下面虚线框、点框选文件、或者老样子粘贴。</div>'
       +'<div class="sl-drop" id="impDrop" onclick="impBrowse()"'
         +' ondragover="impDragOver(event)" ondragleave="impDragLeave(event)" ondrop="impDropFile(event)">'
-        +'<input type="file" id="impFile" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="impPickFile(this)">'
+        +'<input type="file" id="impFile" aria-label="导入存档文件" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="impPickFile(this)">'
         +'把导出的存档文件拖到这里，或点这里选文件</div>'
-      +'<textarea id="impBox" class="sl-box" rows="3" spellcheck="false" placeholder="也可以直接粘贴存档文本（以 { 开头的一整段）"></textarea>'
+      +'<textarea id="impBox" class="sl-box" rows="3" spellcheck="false" aria-label="粘贴存档文本" placeholder="也可以直接粘贴存档文本（以 { 开头的一整段）"></textarea>'
       +'<div class="sl-imp-row"><div class="mp-pick">'+chips.join("")+'</div>'
         +'<button class="btn" onclick="importToSlot(_impSlot)">导入到所选档</button></div>'
     +'</details>';
@@ -54120,7 +54120,7 @@ function hbBarHtml(){
   var has=hbNorm(_hbQ).length>0;
   return '<div class="hb-bar">'
     +'<div class="hb-box">'
-      +'<input id="hb-q" class="hb-inp" type="text" autocomplete="off" '
+      +'<input id="hb-q" class="hb-inp" aria-label="搜索人物手册词条" type="text" autocomplete="off" '
         +'placeholder="查一个词，回车跳过去" value="'+esc(_hbQ)+'" '
         +'oninput="hbSearch(this.value)" onkeydown="hbEnterKey(event)">'
       +(has?'<button class="hb-x" onclick="hbClearQ()">清空</button>':"")
@@ -88498,7 +88498,7 @@ function mpBarHtml(){
   var leg0=mpLayLegend(_mpLayer);
   return '<div class="mp-bar">'
     +'<span class="mp-lays">'+btns+'</span>'
-    +'<span class="mp-searchwrap"><input id="mp-loc-in" class="mp-search" list="mp-loc-list" placeholder="搜省 / 省会" autocomplete="off" onkeydown="if(event.key===\'Enter\'){mpLocate(this.value);}"><datalist id="mp-loc-list">'+opts+'</datalist>'
+    +'<span class="mp-searchwrap"><input id="mp-loc-in" class="mp-search" aria-label="搜索省份或省会" list="mp-loc-list" placeholder="搜省 / 省会" autocomplete="off" onkeydown="if(event.key===\'Enter\'){mpLocate(this.value);}"><datalist id="mp-loc-list">'+opts+'</datalist>'
     +'<button class="mp-go" onclick="mpLocate(document.getElementById(\'mp-loc-in\').value)">定位</button></span>'
     +'<span class="mp-zooms"><button onclick="mpZoom(0.74)" title="缩小">－</button><button onclick="mpZoom(1.35)" title="放大">＋</button><button onclick="mpResetView()" title="复位视图">复位</button><span id="mp-zoom-val">'+MP_VIEW.z.toFixed(1)+'×</span></span>'
     +'<span class="mp-lay-note" id="mp-layer-note">'+esc(mpLayerNote(_mpLayer))+'</span>'
@@ -111116,9 +111116,9 @@ var HX_GD = (function () {
       return '<span class="itl-bar">' + items.map(function (it) { var v = it[0], on = (ui[key] || "") === v; return '<button class="itl-chip' + (on ? " on" : "") + '" onclick="HX.intl.set' + (key === "cont" ? "Cont" : (key === "tier" ? "Tier" : "LogKind")) + '(\'' + v + '\')">' + esc(it[1]) + '</button>'; }).join("") + '</span>';
     };
     return '<div class="itl-bar">' + chips("cont", [["", "全部大洲"]].concat(CONT.map(function (c) { return [c.id, c.n]; }))) + chips("tier", [["", "全部档位"]].concat(Object.keys(U.TIERS).map(function (k) { return [k, U.TIERS[k].n]; })))
-      + '<input class="itl-q" id="itl-q" placeholder="搜国名 / 首都 / 领导人" value="' + esc(ui.q || "") + '" onkeydown="if(event.key===\'Enter\')HX.intl.setQuery(this.value)" onsearch="HX.intl.setQuery(this.value)">'
+      + '<input class="itl-q" id="itl-q" aria-label="搜索国家、首都或领导人" placeholder="搜国名 / 首都 / 领导人" value="' + esc(ui.q || "") + '" onkeydown="if(event.key===\'Enter\')HX.intl.setQuery(this.value)" onsearch="HX.intl.setQuery(this.value)">'
       + '<button class="itl-chip" onclick="HX.intl.setQuery(document.getElementById(\'itl-q\').value)">搜索</button>' + (ui.q ? '<button class="itl-chip" onclick="HX.intl.setQuery(\'\')">清除搜索</button>' : "")
-      + '<select class="itl-sel" onchange="HX.intl.setSort(this.value)">' + U.SORTS.map(function (x) { return '<option value="' + x[0] + '"' + ((ui.sort || "gdp") === x[0] ? " selected" : "") + '>按' + x[1] + '排序</option>'; }).join("") + '</select></div>'
+      + '<select class="itl-sel" aria-label="国家排序" onchange="HX.intl.setSort(this.value)">' + U.SORTS.map(function (x) { return '<option value="' + x[0] + '"' + ((ui.sort || "gdp") === x[0] ? " selected" : "") + '>按' + x[1] + '排序</option>'; }).join("") + '</select></div>'
       + '<div class="stat-help" style="margin-bottom:8px">共 ' + list.length + ' 个国家（全部 ' + C.length + ' 个建交国）。点卡片看详情。</div>'
       + (list.length ? '<div class="itl-grid">' + list.map(function (co) { return U.cardHtml(I, co, I.sel); }).join("") + '</div>' : '<div class="itl-empty">没有符合筛选条件的国家。</div>');
   }
@@ -113188,7 +113188,7 @@ var HX_GD = (function () {
     var tabs = TABS.map(function (t) {
       return '<button class="nws-tab' + (!q && tab === t[0] ? " on" : "") + '" aria-pressed="' + (!q && tab === t[0] ? "true" : "false") + '" onclick="HX.news.setTab(\'' + t[0] + '\')">' + esc(t[1]) + '</button>';
     }).join("");
-    var searchBar = '<div class="nws-search"><input id="nws-q" class="nws-q" placeholder="搜标题 / 正文 / 地点" value="' + esc(q) + '" onkeydown="if(event.key===\'Enter\'){HX.news.setQuery(this.value);}">'
+    var searchBar = '<div class="nws-search"><input id="nws-q" class="nws-q" aria-label="搜索新闻" placeholder="搜标题 / 正文 / 地点" value="' + esc(q) + '" onkeydown="if(event.key===\'Enter\'){HX.news.setQuery(this.value);}">'
       + '<button class="nws-wbtn" onclick="HX.news.setQuery(document.getElementById(\'nws-q\').value)">搜索</button>'
       + (q ? '<button class="nws-wbtn ghost" onclick="HX.news.setQuery(\'\')">清除</button>' : "")
       + '</div>';
@@ -117020,7 +117020,7 @@ var HX_GD = (function () {
     return '<div class="bk-card"><div class="bk-h">现金 ⇄ 活期 <span class="s">现金不计息，放银行才有活期利息（年 0.3%）</span></div>'
       + '<div class="bk-row"><div class="g"><div class="n">随身现金</div></div><span class="bk-num">' + yuan(W.cash) + "</span></div>"
       + '<div class="bk-row"><div class="g"><div class="n">活期账户</div><div class="d">' + esc((root.titleOf ? root.titleOf(G.rank) : "在职")) + " · 工资按月入账</div></div><span class=\"bk-num\">" + yuan(W.demand) + "</span></div>"
-      + '<div class="bk-form"><input id="bkAmt" type="number" min="1" step="100" placeholder="金额">'
+      + '<div class="bk-form"><input id="bkAmt" aria-label="现金与活期存取金额" type="number" min="1" step="100" placeholder="金额">'
       + '<button class="mini-btn" onclick="HX.bank.actMove(\'in\')">存入活期</button>'
       + '<button class="mini-btn" onclick="HX.bank.actMove(\'out\')">取出到现金</button></div></div>';
   }
@@ -117038,8 +117038,8 @@ var HX_GD = (function () {
         + '<button class="mini-btn" onclick="HX.bank.actEarlyDep(\'' + d.id + '\')">提前支取</button></div>';
     }).join("") || '<div class="bk-empty">没有定期。利息按到期结算，提前支取按活期 0.3% 计。</div>';
     return '<div class="bk-card"><div class="bk-h">存定期 <span class="s">起存 1000 元 · 到期本息自动回活期</span></div>'
-      + '<div class="bk-form"><input id="bkDepAmt" type="number" min="1000" step="1000" placeholder="金额（起存 1000）">'
-      + '<select id="bkTerm">' + opts + "</select>"
+      + '<div class="bk-form"><input id="bkDepAmt" aria-label="定期存款金额" type="number" min="1000" step="1000" placeholder="金额（起存 1000）">'
+      + '<select id="bkTerm" aria-label="存款期限">' + opts + "</select>"
       + '<button class="btn seal sm" onclick="HX.bank.actOpenDep()">存进定期</button></div></div>'
       + '<div class="bk-card"><div class="bk-h">在存的定期 <span class="s">' + W.deposits.length + " 笔</span></div>" + list + "</div>";
   }
@@ -117047,7 +117047,7 @@ var HX_GD = (function () {
     var cards = PLANS.map(function (p) {
       return '<div class="bk-row"><div class="g"><div class="n">' + esc(p.name) + ' <span class="bk-risk r' + p.risk + '">' + RISK_NAME[p.risk] + "</span></div>"
         + '<div class="d">参考年化 ' + (p.exp * 100).toFixed(1) + "% · 期限约 " + Math.round(p.days / 30) + " 个月 · 实际可盈可亏</div></div>"
-        + '<input style="width:110px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12.5px" id="bp_' + p.id + '" type="number" min="1000" step="1000" placeholder="金额">'
+        + '<input style="width:110px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12.5px" id="bp_' + p.id + '" aria-label="买入理财金额" type="number" min="1000" step="1000" placeholder="金额">'
         + '<button class="mini-btn" onclick="HX.bank.actBuyPlan(\'' + p.id + '\')">买入</button></div>';
     }).join("");
     var holds = W.plans.map(function (x) {
@@ -117068,15 +117068,15 @@ var HX_GD = (function () {
       var held = h ? " · 持有 " + h.units + " 份" : "";
       return '<div class="bk-row"><div class="g"><div class="n">' + esc(f.name) + ' <span class="bk-risk r' + f.risk + '">' + RISK_NAME[f.risk] + "</span></div>"
         + '<div class="d">' + f.code + " · 净值 " + nav.toFixed(4) + held + " · 参考年化 " + (f.exp * 100).toFixed(1) + "%</div></div>"
-        + '<input style="width:100px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12.5px" id="bf_' + f.id + '" type="number" min="100" step="100" placeholder="申购额">'
+        + '<input style="width:100px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12.5px" id="bf_' + f.id + '" aria-label="申购基金金额" type="number" min="100" step="100" placeholder="申购额">'
         + '<button class="mini-btn" onclick="HX.bank.actBuyFund(\'' + f.id + '\')">买入</button>'
-        + '<input style="width:100px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12.5px" id="sf_' + f.id + '" type="number" min="100" step="100" placeholder="赎回额">'
+        + '<input style="width:100px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12.5px" id="sf_' + f.id + '" aria-label="赎回基金金额" type="number" min="100" step="100" placeholder="赎回额">'
         + '<button class="mini-btn" onclick="HX.bank.actSellFund(\'' + f.id + '\')">卖出</button></div>';
     }).join("");
     var brows = BONDS.map(function (b) {
       return '<div class="bk-row"><div class="g"><div class="n">' + esc(b.name) + '</div>'
         + '<div class="d">票面年息 ' + (b.coupon * 100).toFixed(2) + "% · 期限 " + (b.term / 12) + " 年 · 每年付息，到期还本</div></div>"
-        + '<input style="width:110px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12.5px" id="bb_' + b.id + '" type="number" min="1000" step="1000" placeholder="金额">'
+        + '<input style="width:110px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12.5px" id="bb_' + b.id + '" aria-label="认购债券金额" type="number" min="1000" step="1000" placeholder="金额">'
         + '<button class="mini-btn" onclick="HX.bank.actBuyBond(\'' + b.id + '\')">认购</button></div>';
     }).join("");
     var holds = W.bonds.map(function (b) {
@@ -117103,9 +117103,9 @@ var HX_GD = (function () {
         + "</div>";
     }).join("") || '<div class="bk-empty">名下没有贷款。月供从活期自动扣，活期不够先用现金补。</div>';
     return '<div class="bk-card"><div class="bk-h">申请贷款 <span class="s">月供合计不超过月收入六成 · 征信 ' + Math.round(W.credit.score) + "</span></div>"
-      + '<div class="bk-form"><select id="bkLoanKind">' + opts + "</select>"
-      + '<input id="bkLoanAmt" type="number" min="5000" step="10000" placeholder="金额">'
-      + '<select id="bkLoanTerm">' + terms + "</select>"
+      + '<div class="bk-form"><select id="bkLoanKind" aria-label="贷款类型">' + opts + "</select>"
+      + '<input id="bkLoanAmt" aria-label="贷款金额" type="number" min="5000" step="10000" placeholder="金额">'
+      + '<select id="bkLoanTerm" aria-label="贷款期限">' + terms + "</select>"
       + '<button class="btn seal sm" onclick="HX.bank.actApplyLoan()">申请</button></div>'
       + '<div class="bk-empty">可贷额度：消费贷上限 ' + fmtMoney(loanCap(G, "consumer")) + "，汽车贷 " + fmtMoney(loanCap(G, "car")) + "，房产抵押 " + fmtMoney(collateralCap(G)) + "（名下房产估值六成减去未还按揭；购房按揭另按成交价七成批）。正常还款数月征信加分，逾期一次扣分并记风闻。</div></div>"
       + '<div class="bk-card"><div class="bk-h">名下贷款 <span class="s">' + W.loans.length + " 笔</span></div>" + rows + "</div>";
@@ -118538,10 +118538,10 @@ var HX_GD = (function () {
     var areas = AREAS.map(function (a) { return '<option value="' + a + '"' + (a === 90 ? " selected" : "") + ">" + a + " 平米</option>"; }).join("");
     var decos = DECO.map(function (d, i) { return '<option value="' + i + '">' + d.n + "（" + (d.mul ? yuan(d.mul) + "/平米" : "不算装修钱") + "）</option>"; }).join("");
     return '<div class="es-card"><div class="es-h">买房 <span class="s">单价按本城基准 × 区位 × 这些年的行情，签约时按当日算</span></div>'
-      + '<div class="es-form"><select id="esDist" onchange="HX.estate.calcPreview()">' + opts + "</select>"
-      + '<select id="esArea" onchange="HX.estate.calcPreview()">' + areas + "</select>"
-      + '<select id="esDeco" onchange="HX.estate.calcPreview()">' + decos + "</select>"
-      + '<select id="esPay" onchange="HX.estate.calcPreview()"><option value="cash">一次付清</option><option value="mort">三成首付 · 二十年按揭</option></select>'
+      + '<div class="es-form"><select id="esDist" aria-label="买房区位" onchange="HX.estate.calcPreview()">' + opts + "</select>"
+      + '<select id="esArea" aria-label="买房面积" onchange="HX.estate.calcPreview()">' + areas + "</select>"
+      + '<select id="esDeco" aria-label="买房装修" onchange="HX.estate.calcPreview()">' + decos + "</select>"
+      + '<select id="esPay" aria-label="买房付款方式" onchange="HX.estate.calcPreview()"><option value="cash">一次付清</option><option value="mort">三成首付 · 二十年按揭</option></select>'
       + '<button class="btn seal sm" onclick="HX.estate.actBuy()">签约买下</button></div>'
       + '<div class="es-preview" id="esPreview"></div>'
       + '<div class="es-note" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">区位不是越贵越好：老城中心走路上班，但单价最高、物业也贵；城郊便宜，每天路上多耗一个钟头，没车还得添一笔通勤钱。按揭要走银行的贷款额度与月供审查，批不下来就得改全款或换小一点。'
@@ -118559,8 +118559,8 @@ var HX_GD = (function () {
     }).join("");
     return '<div class="es-card"><div class="es-h">租房 <span class="s">押一付一 · 退租押金原样退回</span></div>'
       + (S.rent ? '<div class="es-empty">眼下租在' + DISTRICTS[S.rent.district].n + "，要换先在「总览」里退租。</div>" : "")
-      + '<div class="es-form"><select id="esRDist" onchange="HX.estate.calcPreview()">' + opts + "</select>"
-      + '<select id="esRArea" onchange="HX.estate.calcPreview()">' + areas + "</select>"
+      + '<div class="es-form"><select id="esRDist" aria-label="租房区位" onchange="HX.estate.calcPreview()">' + opts + "</select>"
+      + '<select id="esRArea" aria-label="租房面积" onchange="HX.estate.calcPreview()">' + areas + "</select>"
       + '<button class="btn seal sm" onclick="HX.estate.actRent()">签约租下</button></div>'
       + '<div class="es-preview" id="esRPreview"></div>'
       + '<div class="es-note">租来的房子不算净资产，只算每月开销；住宿舍不花钱，但来人、成家以后总得有个自己的落脚处。</div></div>'
@@ -120348,7 +120348,7 @@ function meetOrdersCardHtml(){
       + '<span>看牌 ' + E(me.cards.map(cardTxt).join(" ")) + "</span></div>"
       + '<div class="pk-btns">' + btn + "</div>"
       + '<div class="pk-raise"><label>加注到</label>'
-      + '<input id="pkRaise" type="number" min="' + minTo + '" max="' + maxTo + '" step="' + H.bb + '" value="' + def + '"' + (raiseOk && raiseOk.ok ? "" : " disabled") + ">"
+      + '<input id="pkRaise" aria-label="加注到" type="number" min="' + minTo + '" max="' + maxTo + '" step="' + H.bb + '" value="' + def + '"' + (raiseOk && raiseOk.ok ? "" : " disabled") + ">"
       + '<button class="pk-q" onclick="HX.poker.quick(\'min\')">最少</button>'
       + '<button class="pk-q" onclick="HX.poker.quick(\'half\')">半池</button>'
       + '<button class="pk-q" onclick="HX.poker.quick(\'pot\')">满池</button>'
@@ -128148,7 +128148,7 @@ function meetOrdersCardHtml(){
       if (!rec) { ui.view = null; }
       else return detailHtml(G, A, rec);
     }
-    var h = '<div class="wa-search"><input id="wa-q" class="wa-q" placeholder="搜姓名 / 曾用名 / 国家 / 地区 / 历任或现任职 / 单位 / 状态" value="' + esc(ui.q) + '" onkeydown="if(event.key===\'Enter\'){HX.worldArc.setQ(this.value);}">'
+    var h = '<div class="wa-search"><input id="wa-q" class="wa-q" aria-label="搜索世界档案人物" placeholder="搜姓名 / 曾用名 / 国家 / 地区 / 历任或现任职 / 单位 / 状态" value="' + esc(ui.q) + '" onkeydown="if(event.key===\'Enter\'){HX.worldArc.setQ(this.value);}">'
       + '<button class="wa-btn" onclick="HX.worldArc.setQ(document.getElementById(\'wa-q\').value)">搜索</button>'
       + (ui.q || ui.status || ui.cat || ui.jstage ? '<button class="wa-btn ghost" onclick="HX.worldArc.clearFilters()">清除</button>' : '') + '</div>';
     h += '<div class="wa-chips">';
@@ -128179,7 +128179,7 @@ function meetOrdersCardHtml(){
       if (itx) return archivedArticleHtml(itx);
       ui.nv = null;
     }
-    var h = '<div class="wa-search"><input id="wa-nq" class="wa-q" placeholder="搜标题 / 正文 / 人物 / 机构 / 地区" value="' + esc(ui.nf.q) + '" onkeydown="if(event.key===\'Enter\'){HX.worldArc.setNewsFilter(\'q\',this.value);}">'
+    var h = '<div class="wa-search"><input id="wa-nq" class="wa-q" aria-label="搜索世界档案新闻" placeholder="搜标题 / 正文 / 人物 / 机构 / 地区" value="' + esc(ui.nf.q) + '" onkeydown="if(event.key===\'Enter\'){HX.worldArc.setNewsFilter(\'q\',this.value);}">'
       + '<button class="wa-btn" onclick="HX.worldArc.setNewsFilter(\'q\',document.getElementById(\'wa-nq\').value)">搜索</button>'
       + (ui.nf.q || ui.nf.year || ui.nf.cat || ui.nf.imp || ui.nf.country ? '<button class="wa-btn ghost" onclick="HX.worldArc.clearNewsFilters()">清除</button>' : '') + '</div>';
     var years = {}, ylist = [];
@@ -128193,7 +128193,7 @@ function meetOrdersCardHtml(){
     h += '<div class="wa-chips">' + LEVELS.map(function (l) {
       return '<button class="wa-chip' + (String(ui.nf.imp) === String(l[0]) ? " on" : "") + '" onclick="HX.worldArc.setNewsFilter(\'imp\',\'' + l[0] + '\')">' + l[1] + '</button>';
     }).join("") + '</div>';
-    h += '<div class="wa-search"><select class="wa-sel" onchange="HX.worldArc.setNewsFilter(\'country\',this.value)">'
+    h += '<div class="wa-search"><select class="wa-sel" aria-label="新闻国家或地区筛选" onchange="HX.worldArc.setNewsFilter(\'country\',this.value)">'
       + '<option value="">全部国家 / 地区</option>'
       + '<option value="donglan"' + (ui.nf.country === "donglan" ? " selected" : "") + '>东澜共和国</option>'
       + histList().filter(function (c) { return c.id !== "donglan"; }).map(function (c) { return '<option value="' + esc(c.id) + '"' + (ui.nf.country === c.id ? " selected" : "") + '>' + esc(c.name) + '</option>'; }).join("")
@@ -128215,7 +128215,7 @@ function meetOrdersCardHtml(){
   function countriesTab(G, A) {
     var list = histList();
     var cc = ui.cc; var info = A.countries[cc];
-    var h = '<div class="wa-search"><span style="font-size:13px;color:#7a7466">选择国家 / 地区：</span><select id="wa-cc" class="wa-sel" onchange="HX.worldArc.setCountry(this.value)">'
+    var h = '<div class="wa-search"><span style="font-size:13px;color:#7a7466">选择国家 / 地区：</span><select id="wa-cc" class="wa-sel" aria-label="选择国家或地区" onchange="HX.worldArc.setCountry(this.value)">'
       + list.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === cc ? " selected" : "") + '>' + esc(c.name) + '</option>'; }).join("") + '</select></div>';
     if (!info) return h + '<div class="wa-empty">暂无该国历史档案。</div>';
     h += '<div class="wa-card"><div class="wa-rowhead"><b class="wa-name" style="font-size:19px">' + esc(info.name) + '</b><span class="wa-badge cat">' + (info.src === "histsim" ? "1940—1999 历史" : "1950—1990 历史") + '</span><span class="wa-badge">' + esc(info.basisLabel || "自洽架空基线") + '</span></div>'
@@ -130067,10 +130067,10 @@ function meetOrdersCardHtml(){
     var inst = allInstruments(G, st).filter(function (f) { if (!f.listed || f.status !== "active") return false; if (ui.ex && ui.ex !== "all" && (f.ex || "own") !== ui.ex && !(ui.ex === "own" && f.country === "own")) return false; if (ui.sector && f.industry !== ui.sector) return false; if (ui.q && (f.name + " " + f.code + " " + f.countryName).toLowerCase().indexOf(ui.q.toLowerCase()) < 0) return false; return true; });
     var sorters = { cap: function (a, b) { return b.shares * b.price - a.shares * a.price; }, chg: function (a, b) { return (b.price / Math.max(0.01, b.prevPx || b.price)) - (a.price / Math.max(0.01, a.prevPx || a.price)); }, pe: function (a, b) { return (a.price / Math.max(0.01, a.eps)) - (b.price / Math.max(0.01, b.eps)); }, name: function (a, b) { return a.name.localeCompare(b.name); } };
     inst.sort(sorters[ui.sort] || sorters.cap);
-    var h = '<div class="gl-filter"><input id="gl-q" class="gl-inp" placeholder="搜索名称/代码/国家" value="' + esc(ui.q) + '"><button class="gl-btn" onclick="HX.globe.act(\'q\')">搜索</button>' +
-      '<select class="gl-sel" onchange="HX.globe.act(\'ex\',this.value)"><option value="all"' + (!ui.ex || ui.ex === "all" ? " selected" : "") + '>全部交易所</option>' + exs.map(function (e) { return '<option value="' + e.id + '"' + (ui.ex === e.id ? " selected" : "") + '>' + esc(e.short || e.name) + '</option>'; }).join("") + '</select>' +
-      '<select class="gl-sel" onchange="HX.globe.act(\'sector\',this.value)"><option value="">全部行业</option>' + SEC_KEYS.map(function (k) { return '<option value="' + k + '"' + (ui.sector === k ? " selected" : "") + '>' + SEC[k].n + '</option>'; }).join("") + '</select>' +
-      '<select class="gl-sel" onchange="HX.globe.act(\'sort\',this.value)"><option value="cap"' + (ui.sort === "cap" ? " selected" : "") + '>按总市值</option><option value="chg"' + (ui.sort === "chg" ? " selected" : "") + '>按涨跌幅</option><option value="pe"' + (ui.sort === "pe" ? " selected" : "") + '>按市盈率</option><option value="name"' + (ui.sort === "name" ? " selected" : "") + '>按名称</option></select></div>';
+    var h = '<div class="gl-filter"><input id="gl-q" class="gl-inp" aria-label="搜索全球经济名称、代码或国家" placeholder="搜索名称/代码/国家" value="' + esc(ui.q) + '"><button class="gl-btn" onclick="HX.globe.act(\'q\')">搜索</button>' +
+      '<select class="gl-sel" aria-label="交易所筛选" onchange="HX.globe.act(\'ex\',this.value)"><option value="all"' + (!ui.ex || ui.ex === "all" ? " selected" : "") + '>全部交易所</option>' + exs.map(function (e) { return '<option value="' + e.id + '"' + (ui.ex === e.id ? " selected" : "") + '>' + esc(e.short || e.name) + '</option>'; }).join("") + '</select>' +
+      '<select class="gl-sel" aria-label="行业筛选" onchange="HX.globe.act(\'sector\',this.value)"><option value="">全部行业</option>' + SEC_KEYS.map(function (k) { return '<option value="' + k + '"' + (ui.sector === k ? " selected" : "") + '>' + SEC[k].n + '</option>'; }).join("") + '</select>' +
+      '<select class="gl-sel" aria-label="证券排序方式" onchange="HX.globe.act(\'sort\',this.value)"><option value="cap"' + (ui.sort === "cap" ? " selected" : "") + '>按总市值</option><option value="chg"' + (ui.sort === "chg" ? " selected" : "") + '>按涨跌幅</option><option value="pe"' + (ui.sort === "pe" ? " selected" : "") + '>按市盈率</option><option value="name"' + (ui.sort === "name" ? " selected" : "") + '>按名称</option></select></div>';
     h += '<div class="gl-count">筛选到 ' + inst.length + ' 只在市证券（含东澜旧交易所 10 只）</div>';
     /* 行业排名表 */
     if (inst.length) {
@@ -130139,7 +130139,7 @@ function meetOrdersCardHtml(){
     /* 交易面板 */
     h += '<div class="gl-trade"><div class="gl-c-h"><b>交易（整手 100 股）</b><span class="gl-note">' + (f.listed && f.status === "active" ? "佣金 " + (ex ? ex.rule.feeBps : 4) + "‰" + (f.country === "own" ? " · 印花税走交易所规则" : " · 卖出税 " + (ex ? ex.rule.stampBps : 8) + "‰") : "当前不可交易：" + esc(STATUS_N[f.status] || f.status) + (f.delistReason ? "（" + esc(f.delistReason) + "）" : "")) + '</span></div>';
     if (f.listed && f.status === "active") {
-      h += '<div class="gl-trow"><button class="gl-btn buy" onclick="HX.globe.act(\'trade\',\'b\')">买入</button><input id="gl-buy" class="gl-inp" type="number" min="100" step="100" value="100" placeholder="股数"><span class="gl-own">持有 ' + ((st.hold[f.id] && st.hold[f.id].sh) || 0) + ' 股</span><button class="gl-btn sell" onclick="HX.globe.act(\'trade\',\'s\')">卖出</button><input id="gl-sell" class="gl-inp" type="number" min="100" step="100" value="100" placeholder="股数"></div>';
+      h += '<div class="gl-trow"><button class="gl-btn buy" onclick="HX.globe.act(\'trade\',\'b\')">买入</button><input id="gl-buy" class="gl-inp" aria-label="买入股数" type="number" min="100" step="100" value="100" placeholder="股数"><span class="gl-own">持有 ' + ((st.hold[f.id] && st.hold[f.id].sh) || 0) + ' 股</span><button class="gl-btn sell" onclick="HX.globe.act(\'trade\',\'s\')">卖出</button><input id="gl-sell" class="gl-inp" aria-label="卖出股数" type="number" min="100" step="100" value="100" placeholder="股数"></div>';
       h += '<div class="gl-tnote">买入金额按成交价 × 股数 ÷ 汇率 + 佣金从个人活期扣款；卖出扣佣金与印花税回到活期。停牌/交易所休市/退市/破产会拒绝成交。</div>';
     } else h += '<div class="gl-blocked">' + (f.status === "bankrupt" ? "已破产清算，禁止交易；历史与档案永久保留。" : "已退市或未上市，禁止交易；历史与档案永久保留。") + '</div>';
     h += '</div>';
@@ -130195,7 +130195,7 @@ function meetOrdersCardHtml(){
     var sel = ui.macroCtry && cids.indexOf(ui.macroCtry) >= 0 ? ui.macroCtry : (cids[0] || "own");
     var m = st.macro[sel] || {};
     var fl = st.flows && st.flows.last;
-    var h = '<div class="gl-filter"><select class="gl-sel" onchange="HX.globe.act(\'mctry\',this.value)">' + cids.map(function (c) { return '<option value="' + c + '"' + (c === sel ? " selected" : "") + '>' + esc(cidName(c)) + '</option>'; }).join("") + '</select><span class="gl-note">全球利率均值 ' + (st.macro._globalRate != null ? r2(st.macro._globalRate) : "—") + '% · 外资由五类投资者按利差/汇率/风险/盈利/管制/制裁逐国计算</span></div>';
+    var h = '<div class="gl-filter"><select class="gl-sel" aria-label="选择宏观分析国家" onchange="HX.globe.act(\'mctry\',this.value)">' + cids.map(function (c) { return '<option value="' + c + '"' + (c === sel ? " selected" : "") + '>' + esc(cidName(c)) + '</option>'; }).join("") + '</select><span class="gl-note">全球利率均值 ' + (st.macro._globalRate != null ? r2(st.macro._globalRate) : "—") + '% · 外资由五类投资者按利差/汇率/风险/盈利/管制/制裁逐国计算</span></div>';
     h += '<div class="gl-grid2"><div class="gl-card"><div class="gl-c-h"><b>' + esc(cidName(sel)) + ' 宏观决定链</b><span class="gl-pill">' + DEV_N[m.dev] + ' · ' + esc(m.credit) + ' 级 · 利差 ' + r2(m.spread) + '%</span></div><div class="gl-kvwrap">';
     [["GDP", money(fin(m.gdp, 0) * 10000)], ["增长率", pct(m.growth, 1)], ["通胀率", r2(m.infl) + "%"], ["政策利率", r2(m.rate) + "%" + (m.rateDelta ? " (" + (m.rateDelta > 0 ? "+" : "") + r2(m.rateDelta) + ")" : "")], ["失业率", r2(m.unemp) + "%"], ["债务率", r2(m.debt) + "%"], ["稳定度", fin(m.stability, 0)], ["信用评级", esc(m.credit) + "（利差 " + r2(m.spread) + "%）"],
       ["汇率", fmtFx(m.fx) + " / 东元"], ["资本管制", esc(m.control)], ["开放度", Math.round(fin(m.open, 0) * 100) + "%"], ["制裁/战争", (m.sanction ? "受制裁" : "否") + " / " + (m.war ? "战争中" : "和平")], ["年度外资净流", (fin(m.flow, 0) >= 0 ? "+" : "") + Math.round(fin(m.flow, 0)) + " 亿"], ["融资条件指数", r2(m.financing || 0)]].forEach(function (x) { h += '<div class="gl-kv2"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; });
@@ -130228,7 +130228,7 @@ function meetOrdersCardHtml(){
     var cids = Object.keys(st.base);
     var sel = ui.histCtry && st.base[ui.histCtry] ? ui.histCtry : "own";
     var b = st.base[sel], m = st.macro[sel] || {};
-    var h = '<div class="gl-filter"><select class="gl-sel" onchange="HX.globe.act(\'hctry\',this.value)">' + cids.map(function (c) { return '<option value="' + c + '"' + (c === sel ? " selected" : "") + '>' + esc(st.base[c].name) + '</option>'; }).join("") + '</select><span class="gl-note">' + (sel === "own" ? "东澜国 1940—1999 年历史与国史模拟同源，由 HX.worldArc 提供" : "1950—1999 各国历史由 HX.worldArc 生成并复用") + '；历史遗产直接进入当代宏观与估值</span></div>';
+    var h = '<div class="gl-filter"><select class="gl-sel" aria-label="选择历史基线国家" onchange="HX.globe.act(\'hctry\',this.value)">' + cids.map(function (c) { return '<option value="' + c + '"' + (c === sel ? " selected" : "") + '>' + esc(st.base[c].name) + '</option>'; }).join("") + '</select><span class="gl-note">' + (sel === "own" ? "东澜国 1940—1999 年历史与国史模拟同源，由 HX.worldArc 提供" : "1950—1999 各国历史由 HX.worldArc 生成并复用") + '；历史遗产直接进入当代宏观与估值</span></div>';
     if (!b) return h + '<div class="gl-empty">没有历史基线。</div>';
     var isHs = b.histSrc === "histsim";
     var spanTxt = isHs ? "1940—2000" : "1950—2000";
@@ -132608,7 +132608,7 @@ function meetOrdersCardHtml(){
     }
     return '<div class="hs-box"><h3>国家历史档案检索</h3><div class="hs-sub">按年份、类型、人物、派系、企业、地区检索 1940—1999 历史与 2000 年后实账。</div>'
       + '<div class="hs-cards" style="grid-template-columns:1fr;margin-top:8px"><div class="hs-card" style="display:flex;gap:8px;align-items:center">'
-      + '<input id="hsSearchInput" value="' + esc(u.query || "") + '" placeholder="输入关键词：如 1960、发展派、东华、松川省、通胀" style="flex:1;padding:8px 10px;border:1px solid rgba(120,100,70,.3);border-radius:8px;background:#fffdf7;font-size:14px" onkeydown="if(event.key===\'Enter\')HX.histsim.setQuery(this.value)">'
+      + '<input id="hsSearchInput" aria-label="搜索历史档案" value="' + esc(u.query || "") + '" placeholder="输入关键词：如 1960、发展派、东华、松川省、通胀" style="flex:1;padding:8px 10px;border:1px solid rgba(120,100,70,.3);border-radius:8px;background:#fffdf7;font-size:14px" onkeydown="if(event.key===\'Enter\')HX.histsim.setQuery(this.value)">'
       + '<button class="hs-btn" onclick="HX.histsim.setQuery(document.getElementById(\'hsSearchInput\').value)">搜索</button></div></div></div>' + out;
   }
 
