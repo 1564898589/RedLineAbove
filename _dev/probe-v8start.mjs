@@ -90,7 +90,7 @@ export default async function (page) {
     var idHtml=(typeof idBgRowHtml==='function')?idBgRowHtml():'';
     return {bg:!!G.bg&&!G.bg.neutral,age:G.age,bgAge:bg.age,labels:bg.labels,tl:bg.timeline.length,
       cost:cost,baseCost:baseCost,after:after,trustBefore:statBefore,stOk:stOk,
-      idHasBg:idHtml.indexOf('出身背景')>=0&&idHtml.indexOf('履历')>=0||idHtml.indexOf('出身背景')>=0,
+      idHasBg:idHtml.indexOf('出身与早年')>=0||idHtml.indexOf('起步履历')>=0||idHtml.indexOf('出身背景')>=0,
       idLen:idHtml.length};
   })()`);
   ok("new game stores plain background, derives age, and learning cost reflects background",

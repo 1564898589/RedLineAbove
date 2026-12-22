@@ -152,7 +152,41 @@ export default async function (page) {
   })()`);
   ok("STK 旧档缺这一账时当场开市，放久了的年份补上；存读档往返不丢价与量", h.idx === 1000 && h.lastAbsOk && h.caught && h.roundIdx && h.keys, h);
 
-  /* I. UI：证券账户真渲染，综指、十家、持仓与表单都在；桌面不横向溢出 */
+  /* J. 新股与退市闭环：省里企业名录里成色够的能改制上市，财报跟着企业利润走；
+        企业破产，这只股在交易所里就退市（公告写明），不再能买卖。 */
+  const j = await page.eval(`(function(){
+    var keep=JSON.stringify(G.stock), ky=G.year, seed=G.seed;
+    var rows=(G.juris&&G.juris.prov&&G.juris.prov.list)||[];
+    var row=rows.filter(function(r){return !r.isNation&&r.enterprises&&r.enterprises.length;})[0];
+    if(!row)return {noRow:true};
+    var en=row.enterprises[0];
+    var o0={status:en.status,stage:en.stage,profit:en.profit,revenue:en.revenue,risk:en.risk};
+    var mine=null, guard=0;
+    for(var y=0;y<40&&!mine;y++){
+      en.status="active";en.stage="mature";en.profit=900+y*20;en.revenue=15000;en.risk=20;
+      G.year=ky+y;G.month=1;
+      HX.stock.tick(G);
+      var S=G.stock;
+      mine=(S.listed||[]).filter(function(x){return x.entId===en.id;})[0]||null;
+    }
+    var res={noRow:false,listed:n(safe()),entId:en.id};
+    function safe(){return G.stock;}
+    function n(S){return S&&S.listed?S.listed.length:0;}
+    if(mine){
+      var S=G.stock;
+      res.id=mine.id;res.name=mine.name;res.px=S.px[mine.id];res.code=mine.code;
+      res.event=(S.events.filter(function(x){return x.id===mine.id;})[0]||{}).text||"";
+      en.status="bankrupt";
+      G.year=G.year+1;G.month=1;HX.stock.tick(G);
+      res.status=S.status[mine.id];
+      res.liqEvt=(S.events.filter(function(x){return x.id===mine.id&&x.text.indexOf("终止")>=0;})[0]||{}).text||"";
+      res.buyErr=(HX.stock.buy(G,mine.id,100)||{}).err||"";
+    }
+    G.stock=JSON.parse(keep);G.year=ky;G.seed=seed;
+    en.status=o0.status;en.stage=o0.stage;en.profit=o0.profit;en.revenue=o0.revenue;en.risk=o0.risk;
+    return res;
+  })()`);
+  ok("STK 新股从省里企业名录上市、开盘公告写明；企业破产即退市，退市后买不进", !!j.listed && j.event && j.event.indexOf("挂牌") >= 0 && j.status === "delisted" && j.liqEvt.indexOf("终止") >= 0 && j.buyErr === "这一只已经退市", j);
   const i = await page.eval(`(function(){
     openScreen('stock');
     var t=document.body.textContent;

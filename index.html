@@ -3809,6 +3809,13 @@ button:focus-visible, .btn:focus-visible, .choice:focus-visible, input:focus-vis
 .main > *:nth-child(n+5){animation-delay:.12s;}
 .side > *{animation:v8fade .26s ease both;}
 .screen-top ~ *{animation:v8fade .22s ease both;}
+/* 0.92.20：同一屏里的动作重绘不是“进场”。进场动画只在新屏打开时放一遍 ——
+   否则德州扑克每跟一次注、AI 每想一步，整屏都重新淡入，看着像在闪。
+   刻意要的动效（近况脉冲、发牌）在下面单独放回。 */
+#app.rerender .screen, #app.rerender .screen-top ~ *, #app.rerender .main > *, #app.rerender .side > *{animation:none !important;}
+#app.rerender .side-pulse{animation:sidePulse 1.2s ease !important;}
+#app.rerender .card-pulse{animation:cardPulse 1.15s ease !important;}
+#app.rerender .pk-card.anim{animation:pkDeal .26s ease both !important;}
 
 /* ---------- 滚动条 ---------- */
 *{scrollbar-width:thin; scrollbar-color:#C3CDD8 transparent;}
@@ -47287,11 +47294,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.19";
-var GAME_BUILD="2026-12-22.23";
+var GAME_VERSION="0.92.20";
+var GAME_BUILD="2026-12-22.24";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.20",date:"2026-12-22",
+   lead:"同一屏里的重绘不再整屏闪；交易所的新股从各省企业名录里走出来，退市也照实清算。",
+   groups:[
+    {kind:"fix",items:[
+      "德州扑克点一次按钮、AI 每想一步，整屏不再重新淡入闪一下 —— 进场动画只在新屏打开时放一遍，牌桌的滚动位置也保住了。",
+      "「报到这一天」每一句前头孤零零的冒号去掉了；几句生硬的见面话改顺，三个人说过话以后也不再说成「没什么人跟你多说」。"
+    ]},
+    {kind:"new",items:[
+      "新股从各省在营企业里挑：连着赢利、规模够的改制挂牌，公告写明发行价，财报跟着那家企业的利润走。",
+      "控股企业破产清算，这只股就退市；退市时手里的股份按最后价九成折回活期，退市后买卖都挡回。"
+    ]}
+  ]},
   {v:"0.92.19",date:"2026-12-22",
    lead:"东澜有了自己的证券交易所：十家上市公司按月开市，能买能卖、按股收息，退市也照实办。",
    groups:[
@@ -50029,7 +50048,8 @@ function toast(msg){
   clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2100);
 }
 function go(h){location.hash=h;setTimeout(render,0);}
-function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}renderInto();syncSideChrome();paceArm();}
+var _lastRenderKey=null;
+function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _same=(_rk===_lastRenderKey);if(_app)_app.classList.toggle("rerender",_same);var _scy=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}_lastRenderKey=_rk;renderInto();if(_same&&_scy)try{var _sc2=_app.querySelector(".screen");if(_sc2)_sc2.scrollTop=_scy;}catch(eR){}syncSideChrome();paceArm();}
 function renderInto(){
   var h=location.hash||"#/start";
   var app=document.getElementById("app");
@@ -60511,6 +60531,7 @@ function traitRemarkFor(n,ctx,salt,commit){
 function traitRemarkText(n,rk){
   if(!rk||!rk.s)return "";
   var addr=rk.addr?(typeof getPlayerAddress==="function"?getPlayerAddress(n,"formal"):""):"";
+  if(!addr)return "“"+rk.s+"”";
   return addr+"：“"+rk.s+"”";
 }
 
@@ -60706,7 +60727,7 @@ function firstDaySay(){
   }).join("");
   var note=traitUsed
     ? "一个院子三个人，当天只有一人为那一栏开了口。往后的日子里，这样的话你还会听到很多遍。"
-    : "报到这一天没什么人跟你多说。院子里的人都在忙自己的事。";
+    : "报到这一天，几个人跟你打了照面，话都说得客气，还没人提你档案上那一栏。";
   return originDayOne()+'<div class="fd-box"><div class="fd-cap">报到这一天</div>'+out
     +'<div class="fd-note">'+esc(note)+'</div></div>';
 }
@@ -62440,11 +62461,11 @@ var NPC_VOICE={
     open:[
       {s:"你是新分来的？先坐。地里的东西不长熟，人就都来问我。",tp:"地上"},
       {s:"这几户人家的事，往后少不得要跑。先坐下说。",tp:"人头"},
-      {s:"先认人。明天我带你把这几个户走一遍。",tp:"人头"},
+      {s:"先把人认下。明天我领你把这几个户走一遍，认了门户，往后话就好说了。",tp:"人头"},
       {s:"地里的事最实。表填得再漂亮，也得有人下地。",tp:"地上"},
       {s:"人熟了，地里的活就好安排了。",tp:"地上"},
       {s:"明天开春要清表，你那份表得先备出来。",tp:"时限"},
-      {s:"先看表。表上的数，就是这几户人家的日子。",tp:"数目"},
+      {s:"表先翻一遍吧。表上这些数，说到底就是这几户人家一年到头的日子。",tp:"数目"},
       {s:"地里刚化冻。你要下地，明天跟我走。",tp:"地上"},
       {s:"钱的事一句话：谁在这张表上签字，谁往上报。",tp:"钱"}],
     say:{
@@ -62540,7 +62561,7 @@ var NPC_VOICE={
       {s:"我不要你表态。结果拿来，我认。",tp:"结果"},
       {s:"哪一天到位，你报个日期。我认日期不认理由。",tp:"时限"},
       {s:"我认事，不认人。事办成了，人自然站得住。",tp:"责任"},
-      {s:"人手我给你两个。不够要几个，你定。",tp:"人头"},
+      {s:"人手我先给你两个，不够再来要。要几个、怎么派，你拿主意。",tp:"人头"},
       {s:"哪一天开工，你来问我。晚了别怪我。",tp:"时限"}],
     say:{
       sting:[
@@ -116909,7 +116930,11 @@ var HX_GD = (function () {
       brief: "院线与广告。票房好的季度报表漂亮，监管一收紧，广告主先撤单。" }
   ];
 
-  function company(id) { for (var i = 0; i < COMPANIES.length; i++) if (COMPANIES[i].id === id) return COMPANIES[i]; return null; }
+  /* 交易所的名单 = 开市那十家 + 这些年从省里企业名录中改制上市的新股。
+     世界自己长出来的公司也能走进来（上市），撑不住的从这里走出去（退市）。 */
+  function allCos(S) { return (S && Array.isArray(S.listed) && S.listed.length) ? COMPANIES.concat(S.listed) : COMPANIES.slice(); }
+
+  function company(id, S) { var L = allCos(S); for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
 
   /* ---------- 状态 ---------- */
   function ensure(G) {
@@ -116922,6 +116947,8 @@ var HX_GD = (function () {
     if (!Array.isArray(S.trades)) S.trades = [];
     if (!Array.isArray(S.events)) S.events = [];
     if (!Array.isArray(S.idxHist)) S.idxHist = [];
+    if (!Array.isArray(S.listed)) S.listed = [];
+    if (!S.ipoNo || typeof S.ipoNo !== "object") S.ipoNo = {};
     if (!S.px || typeof S.px !== "object") { S.px = {}; COMPANIES.forEach(function (c) { S.px[c.id] = c.px0; }); }
     if (!S.eps || typeof S.eps !== "object") { S.eps = {}; COMPANIES.forEach(function (c) { S.eps[c.id] = c.eps0; }); }
     if (!S.rev || typeof S.rev !== "object") { S.rev = {}; COMPANIES.forEach(function (c) { S.rev[c.id] = Math.round(c.eps0 * c.sh * 15); }); }
@@ -116933,6 +116960,12 @@ var HX_GD = (function () {
     if (!S.status || typeof S.status !== "object") S.status = {};
     if (!S.flow || typeof S.flow !== "object") S.flow = {};
     if (!S.div || typeof S.div !== "object") S.div = {};
+    S.listed.forEach(function (c) {
+      if (S.px[c.id] === undefined) S.px[c.id] = c.px0;
+      if (S.eps[c.id] === undefined) S.eps[c.id] = c.eps0;
+      if (S.rev[c.id] === undefined) S.rev[c.id] = Math.round(c.eps0 * c.sh * 15);
+      if (!S.hist[c.id]) S.hist[c.id] = [c.px0];
+    });
     if (typeof S.idx !== "number") S.idx = 1000;
     if (!S.idxHist.length) S.idxHist = [1000];
     if (!S.ui) S.ui = null;
@@ -116945,17 +116978,94 @@ var HX_GD = (function () {
   }
   function idxRaw(S) {
     var a = 0, b = 0;
-    COMPANIES.forEach(function (c) { a += c.sh * fin(S.px[c.id], c.px0); b += c.sh * c.px0; });
+    allCos(S).forEach(function (c) { a += c.sh * fin(S.px[c.id], c.px0); b += c.sh * c.px0; });
     return b > 0 ? a / b : 1;
   }
   function value(G) {
     var S = ensure(G); if (!S) return 0;
     var v = 0;
-    COMPANIES.forEach(function (c) { var h = S.hold[c.id]; if (h && h.sh > 0) v += h.sh * fin(S.px[c.id], 0); });
+    allCos(S).forEach(function (c) { var h = S.hold[c.id]; if (h && h.sh > 0) v += h.sh * fin(S.px[c.id], 0); });
     return r2(v);
   }
 
   /* ---------- 推演：一月一步 ---------- */
+  function entMap(G) {
+    var m = {};
+    try {
+      ((G.juris && G.juris.prov && G.juris.prov.list) || []).forEach(function (r) {
+        if (!r || r.isNation || !Array.isArray(r.enterprises)) return;
+        r.enterprises.forEach(function (en) { if (en && en.id) m[en.id] = en; });
+      });
+    } catch (e) { }
+    return m;
+  }
+  /* 退市：公告、停价、手里的股份按最后价九成折价清算回活期。 */
+  function delist(G, S, c, abs, why) {
+    if (S.status[c.id] === "delisted") return;
+    S.status[c.id] = "delisted";
+    S.low[c.id] = 999;
+    S.events.unshift({ abs: abs, id: c.id, text: c.name + why });
+    if (S.events.length > 40) S.events.length = 40;
+    var h = S.hold[c.id];
+    if (h && h.sh > 0 && root.HX && HX.wealth) {
+      var amt = r2(fin(S.px[c.id], 0) * h.sh * 0.9);
+      var pr = HX.wealth.post(G, { t: "delist", from: "ext", to: "demand", amt: amt, key: "stkliq|" + c.id + "|" + abs, note: c.name + " 退市清算" });
+      if (pr && pr.ok) {
+        S.events.unshift({ abs: abs, id: c.id, text: c.name + "退市清算完成，你手里的 " + h.sh + " 股按九成折价兑现 " + money(amt) + "。" });
+        if (S.events.length > 40) S.events.length = 40;
+        delete S.hold[c.id];
+      }
+    }
+  }
+  /* 新股上市：从本省在营企业里挑成色够的，一年最多两家。
+     上市之后它的每股收益跟着那家企业的利润走，企业破产它就得退市 —— 公司不是凭空的一串代码。 */
+  var SECTORS = { manufacture: "装备制造", service: "商贸服务", agri: "农业食品", energy: "能源化工", tech: "电子科技" };
+  function ipoYear(G, S, abs, y, emap) {
+    if (S.listed.length >= 18) return;
+    var cands = [];
+    try {
+      ((G.juris && G.juris.prov && G.juris.prov.list) || []).forEach(function (r) {
+        if (!r || r.isNation || !Array.isArray(r.enterprises)) return;
+        r.enterprises.forEach(function (en) {
+          if (!en || en.status !== "active") return;
+          if (en.stage !== "mature" && en.stage !== "growing") return;
+          if (fin(en.profit, 0) <= 0 || fin(en.revenue, 0) < 6000) return;
+          if (fin(en.risk, 100) > 62) return;
+          if (S.ipoNo[en.id]) return;
+          for (var i = 0; i < S.listed.length; i++) if (S.listed[i].entId === en.id) return;
+          cands.push({ en: en, prov: r.name });
+        });
+      });
+    } catch (e) { }
+    if (!cands.length) return;
+    cands.sort(function (a, b) { return fin(b.en.profit, 0) - fin(a.en.profit, 0); });
+    var made = 0;
+    for (var k = 0; k < cands.length && made < 2; k++) {
+      var c0 = cands[k], en = c0.en;
+      var h = hash01("ipo|" + fin(G.seed, 0) + "|" + en.id + "|" + y);
+      if (h > 0.34) continue;
+      var h2 = hash01("ipo2|" + fin(G.seed, 0) + "|" + en.id);
+      var px0 = r2(7 + h2 * 23);
+      var sh = r2(clamp(fin(en.revenue, 5000) / 10000 * (1.4 - h2 * 0.5) / px0, 0.6, 30));
+      var eps0 = r2(Math.max(0.06, fin(en.profit, 0) / 10000 / Math.max(0.01, sh)));
+      var ind = en.industry || "manufacture";
+      var seqNo = 11 + S.listed.length;
+      var c = {
+        id: "IP" + seqNo, code: "东字 " + ("000" + seqNo).slice(-4), name: en.name,
+        sector: SECTORS[ind] || "综合", px0: px0, eps0: eps0, sh: sh,
+        pay: r2(0.12 + h2 * 0.3), beta: ind === "tech" ? 1.35 : ind === "agri" ? 0.72 : ind === "energy" ? 0.95 : 1.05,
+        listed: Math.floor(abs / 12), entId: en.id, prov: c0.prov,
+        brief: "起家于" + c0.prov + (en.city ? "·" + en.city : "") + "的" + (SECTORS[ind] || "综合") + "企业，上市前一年营收约 " + Math.round(fin(en.revenue, 0)) + " 万元、用工 " + Math.round(fin(en.employees, 0)) + " 人。"
+      };
+      S.listed.push(c);
+      S.px[c.id] = c.px0; S.eps[c.id] = c.eps0; S.rev[c.id] = Math.round(fin(en.revenue, 0));
+      S.hist[c.id] = [c.px0];
+      S.events.unshift({ abs: abs, id: c.id, text: c.name + "（" + c.code + "）今日挂牌上市，发行价 " + c.px0.toFixed(2) + " 元。" });
+      if (S.events.length > 40) S.events.length = 40;
+      made++;
+    }
+  }
+
   function stepOne(G, S, abs) {
     var nat = (G.macro && G.macro.nation) || {};
     var infl = fin(nat.inflation, 2.4);
@@ -116963,13 +117073,22 @@ var HX_GD = (function () {
     var mf = 0.0016 + (infl - 2) * 0.0004 + Math.sin(abs / 29) * 0.006 + (r() - 0.5) * 0.03;
 
     /* 年报与派息：一月出上一年的账 */
+    var emap = entMap(G);
     if (abs % 12 === 0) {
       var y = Math.floor(abs / 12);
-      COMPANIES.forEach(function (c) {
+      allCos(S).forEach(function (c) {
         var g = (infl - 2) / 100 + (hash01("stkeps|" + fin(G.seed, 0) + "|" + c.id + "|" + y) - 0.5) * 0.16;
         if (fin(S.halt[c.id], 0) >= abs) g -= 0.05;
-        S.eps[c.id] = Math.max(0.05, r2(fin(S.eps[c.id], c.eps0) * (1 + g)));
-        S.rev[c.id] = Math.max(1, r2(fin(S.rev[c.id], c.eps0 * c.sh * 15) * (1 + g)));
+        var en = c.entId ? emap[c.entId] : null;
+        if (en && en.status === "active") {
+          /* 有了实业的，账就跟着那家企业走：利润是利润，不是掷骰子掷出来的。 */
+          var tgt = Math.max(0.03, fin(en.profit, 0) / 10000 / Math.max(0.01, c.sh));
+          S.eps[c.id] = r2(fin(S.eps[c.id], c.eps0) * 0.5 + tgt * 0.5);
+          S.rev[c.id] = Math.max(1, r2(fin(en.revenue, S.rev[c.id])));
+        } else {
+          S.eps[c.id] = Math.max(0.05, r2(fin(S.eps[c.id], c.eps0) * (1 + g)));
+          S.rev[c.id] = Math.max(1, r2(fin(S.rev[c.id], c.eps0 * c.sh * 15) * (1 + g)));
+        }
         var dps = r2(S.eps[c.id] * c.pay);
         S.div[c.id] = dps;
         var h = S.hold[c.id];
@@ -116982,9 +117101,14 @@ var HX_GD = (function () {
           }
         }
       });
+      ipoYear(G, S, abs, y, emap);
     }
 
-    COMPANIES.forEach(function (c) {
+    allCos(S).forEach(function (c) {
+      if (c.entId) {
+        var en0 = emap[c.entId];
+        if (en0 && en0.status === "bankrupt") { delist(G, S, c, abs, "的控股企业破产清算，交易所决定终止其上市。"); }
+      }
       if (S.status[c.id] === "delisted") { pushHist(S.hist[c.id], fin(S.px[c.id], c.px0)); return; }
       if (fin(S.halt[c.id], 0) > abs) { pushHist(S.hist[c.id], fin(S.px[c.id], c.px0)); return; }
       var idio = (r() - 0.5) * 0.055 * c.beta;
@@ -117004,11 +117128,7 @@ var HX_GD = (function () {
       else if (p > c.px0 * 0.60) S.st[c.id] = 0;
       if (p < c.px0 * 0.30) S.low[c.id] = fin(S.low[c.id], 0) + 1;
       else S.low[c.id] = 0;
-      if (fin(S.low[c.id], 0) >= 24 && S.status[c.id] !== "delisted") {
-        S.status[c.id] = "delisted";
-        S.events.unshift({ abs: abs, id: c.id, text: c.name + "连年亏损、股价长期低于面值，交易所决定终止上市。" });
-        if (S.events.length > 40) S.events.length = 40;
-      }
+      if (fin(S.low[c.id], 0) >= 24) delist(G, S, c, abs, "连年亏损、股价长期低于面值，交易所决定终止上市。");
       pushHist(S.hist[c.id], S.px[c.id]);
     });
     S.idx = Math.round(1000 * idxRaw(S) * 10) / 10;
@@ -117025,7 +117145,7 @@ var HX_GD = (function () {
 
   /* ---------- 成交 ---------- */
   function buy(G, id, shares) {
-    var S = ensure(G), c = company(id);
+    var S = ensure(G), c = company(id, S);
     if (!c) return { err: "没有这一只" };
     if (S.status[id] === "delisted") return { err: "这一只已经退市" };
     if (fin(S.halt[id], 0) > curAbs(G)) return { err: "这一只在停牌，暂不能成交" };
@@ -117044,8 +117164,9 @@ var HX_GD = (function () {
   }
 
   function sell(G, id, shares) {
-    var S = ensure(G), c = company(id);
+    var S = ensure(G), c = company(id, S);
     if (!c) return { err: "没有这一只" };
+    if (S.status[id] === "delisted") return { err: "这一只已经退市，手里的股份已在退市时清算" };
     if (fin(S.halt[id], 0) > curAbs(G)) return { err: "这一只在停牌，暂不能成交" };
     var h = S.hold[id];
     if (!h || h.sh <= 0) return { err: "手里没有这一只" };
@@ -117089,6 +117210,7 @@ var HX_GD = (function () {
       ".stk-tag{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:4px;margin-left:5px;vertical-align:2px}",
       ".stk-tag.warn{background:#F7E7CF;color:#8A5A12}",
       ".stk-tag.off{background:#E8E4DA;color:#6B6455}",
+      ".stk-tag.new{background:#E3ECF5;color:#31536E}",
       ".stk-sub{font-size:11.5px;color:var(--ink-3,#8A8375);margin-top:2px}",
       ".stk-brief{font-size:12.5px;color:var(--ink-2);margin-top:5px;line-height:1.55}",
       ".stk-fund{font-size:12px;color:var(--ink-2);margin-top:6px;font-variant-numeric:tabular-nums}",
@@ -117104,6 +117226,7 @@ var HX_GD = (function () {
       ".stk-log{margin-top:16px}",
       ".stk-log h4{font-size:13px;margin:0 0 6px;color:var(--ink-2);font-weight:600}",
       ".stk-log div{font-size:12px;color:var(--ink-2);padding:3px 0;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}",
+      ".stk-note{font-size:11.5px;color:var(--ink-3,#8A8375);margin-top:10px;line-height:1.65}",
       "@media(max-width:640px){.stk-head{display:block}.stk-kpi{margin-top:6px}.stk-trade input{width:100%}}"
     ].join("");
     document.head.appendChild(st);
@@ -117127,7 +117250,7 @@ var HX_GD = (function () {
     var W = (root.HX && HX.wealth && HX.wealth._state) ? HX.wealth._state() : null;
     var avail = W ? r2(W.demand) : 0;
     var hv = value(G), hc = 0;
-    COMPANIES.forEach(function (c) { var h = S.hold[c.id]; if (h) hc += h.cost; });
+    allCos(S).forEach(function (c) { var h = S.hold[c.id]; if (h) hc += h.cost; });
     hc = r2(hc);
     var prev = S.idxHist.length > 1 ? S.idxHist[S.idxHist.length - 2] : S.idx;
     var chg = r2(S.idx - prev);
@@ -117137,7 +117260,7 @@ var HX_GD = (function () {
       + (S.ui ? '<div class="stk-rcpt ' + esc(S.ui.cls) + '">' + esc(S.ui.t) + '</div>' : "")
       + '<div class="stk-idx">' + spark(S.idxHist, 360, 54) + '<span>近五年综指 · 收市 ' + S.idx.toFixed(1) + ' · 本月 ' + (chg >= 0 ? "+" : "") + chg.toFixed(1) + '</span></div>';
 
-    COMPANIES.forEach(function (c) {
+    allCos(S).forEach(function (c) {
       var px = fin(S.px[c.id], c.px0);
       var hist = S.hist[c.id] || [px];
       var pv = hist.length > 1 ? hist[hist.length - 2] : px;
@@ -117153,9 +117276,10 @@ var HX_GD = (function () {
       for (var i = 0; i < S.events.length; i++) if (S.events[i].id === c.id) { ev = S.events[i]; break; }
       out += '<div class="stk-row' + (del ? " off" : "") + '">'
         + '<div class="stk-name">' + esc(c.name) + ' <span class="stk-code">' + esc(c.code) + '</span>'
+        + (c.entId ? ' <b class="stk-tag new">新股</b>' : "")
         + (S.st[c.id] && !del ? ' <b class="stk-tag warn">ST</b>' : "")
         + (del ? ' <b class="stk-tag off">已退市</b>' : (hal ? ' <b class="stk-tag warn">停牌</b>' : "")) + '</div>'
-        + '<div class="stk-sub">' + esc(c.sector) + ' · 上市 ' + c.listed + ' 年 · 股本 ' + c.sh + ' 亿股</div>'
+        + '<div class="stk-sub">' + esc(c.sector) + ' · 上市 ' + c.listed + ' 年' + (c.prov ? ' · ' + esc(c.prov) + '改制' : "") + ' · 股本 ' + c.sh + ' 亿股</div>'
         + '<div class="stk-brief">' + esc(c.brief) + '</div>'
         + '<div class="stk-fund">现价 ' + px.toFixed(2) + '（' + (pc >= 0 ? "+" : "") + pc.toFixed(2) + '%） · 每股收益 ' + eps.toFixed(2) + ' · 市盈 ' + (pe > 0 ? pe.toFixed(1) + ' 倍' : "亏损") + ' · 股息率 ' + dy.toFixed(2) + '% · 机构本月 ' + (fl >= 0 ? "净买 " + Math.abs(fl).toFixed(1) + " 万" : "净卖 " + Math.abs(fl).toFixed(1) + " 万") + '</div>'
         + (ev ? '<div class="stk-evt">' + dateTxt(ev.abs) + ' · ' + esc(ev.text) + '</div>' : "")
@@ -117170,11 +117294,11 @@ var HX_GD = (function () {
     out += '<div class="stk-log"><h4>近来的成交</h4>';
     if (!S.trades.length) out += '<div>还没有递过单子。</div>';
     S.trades.slice(0, 8).forEach(function (t) {
-      var c = company(t.id);
+      var c = company(t.id, S);
       out += '<div>' + dateTxt(t.abs) + ' · ' + (c ? esc(c.name) : "—") + ' ' + esc(t.k) + ' ' + t.sh + ' 股 @' + fin(t.px, 0).toFixed(2)
         + (t.pnl !== undefined ? ' · 落袋 ' + (t.pnl >= 0 ? "+" : "") + money(t.pnl) : "") + '</div>';
     });
-    out += '</div></div>';
+    out += '</div><div class="stk-note">新股从本省企业名录里挑：连着赢利、规模够的改制上市，财报跟着那家企业的利润走；企业破产清算，或股价长期趴在面值下，就退市。手里还攥着的股份，退市时按最后价九成折回活期。</div></div>';
     return out;
   }
 
@@ -117198,14 +117322,14 @@ var HX_GD = (function () {
   function navHint(G) {
     var S = ensure(G);
     var n = 0, v = 0;
-    COMPANIES.forEach(function (c) { var h = S.hold[c.id]; if (h && h.sh > 0) { n++; v += h.sh * fin(S.px[c.id], 0); } });
-    return "东澜综指 " + (S.idx || 1000).toFixed(0) + " · " + (n ? "持仓 " + n + " 只 " + money(v) : "尚无持仓");
+    allCos(S).forEach(function (c) { var h = S.hold[c.id]; if (h && h.sh > 0) { n++; v += h.sh * fin(S.px[c.id], 0); } });
+    return "东澜综指 " + (S.idx || 1000).toFixed(0) + " · " + (S.listed.length ? "新股 " + S.listed.length + " 家 · " : "") + (n ? "持仓 " + n + " 只 " + money(v) : "尚无持仓");
   }
 
   HX.stock = {
     ensure: ensure, tick: tick, value: value, buy: buy, sell: sell,
     screenHtml: screenHtml, navHint: navHint, act: act,
-    COMPANIES: COMPANIES, _company: company
+    COMPANIES: COMPANIES, all: allCos, _company: company
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
