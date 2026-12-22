@@ -48172,7 +48172,7 @@ function toast(msg){
 function go(h){location.hash=h;setTimeout(render,0);}
 var _lastRenderKey=null,_rscroll={},_rkAt=0;
 function syncModalLock(){try{var on=!!document.querySelector(".person-overlay,.hs-modal,.overlay[onclick*='closeActionBrief']");document.body.classList.toggle("modal-lock",on);}catch(eML){}}
-function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _same=(_rk===_lastRenderKey);if(!_same)_rkAt=Date.now();if(_app)_app.classList.toggle("rerender",_same&&(Date.now()-_rkAt>150));var _scy=0,_scw=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}if(_same){try{_scw=window.scrollY||window.pageYOffset||0;}catch(eSW){}}else{try{if(_lastRenderKey)_rscroll[_lastRenderKey]=window.scrollY||window.pageYOffset||0;var _rm=_rscroll[_rk];_scw=(typeof _rm==="number")?_rm:0;}catch(eSW){}}_lastRenderKey=_rk;renderInto();attachQueueOverlay();syncModalLock();if(_same&&_scy)try{var _sc2=_app.querySelector(".screen");if(_sc2)_sc2.scrollTop=_scy;}catch(eR){}try{window.scrollTo(0,_scw);}catch(eSW2){}syncSideChrome();paceArm();try{if(window.HX&&HX.musicdyn)HX.musicdyn.frame();}catch(eM){}}
+function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _same=(_rk===_lastRenderKey);if(!_same)_rkAt=Date.now();if(_app)_app.classList.toggle("rerender",_same&&(Date.now()-_rkAt>150));var _scy=0,_scw=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}if(_same){try{_scw=window.scrollY||window.pageYOffset||0;}catch(eSW){}}else{try{if(_lastRenderKey)_rscroll[_lastRenderKey]=window.scrollY||window.pageYOffset||0;var _rm=_rscroll[_rk];_scw=(typeof _rm==="number")?_rm:0;}catch(eSW){}}_lastRenderKey=_rk;renderInto();attachQueueOverlay();armClickables(_app);syncModalLock();if(_same&&_scy)try{var _sc2=_app.querySelector(".screen");if(_sc2)_sc2.scrollTop=_scy;}catch(eR){}try{window.scrollTo(0,_scw);}catch(eSW2){}syncSideChrome();paceArm();try{if(window.HX&&HX.musicdyn)HX.musicdyn.frame();}catch(eM){}}
 /* 某一屏开着的时候，队列里又排进了东西（会议屏里点"集体吹风"就是这样）：
    以前整屏分支直接 return，弹窗根本不画，玩家点完没有任何回执，
    队列还堵在那里让各处按钮静默失效 —— 这一层把队首那张卡补画到屏上方。 */
@@ -49627,6 +49627,7 @@ function navbarHtml(){
     +'</div>';
 }
 function skipToMain(){var m=document.getElementById("main");if(!m)return;if(!m.hasAttribute("tabindex"))m.setAttribute("tabindex","-1");try{m.focus({preventScroll:true});}catch(e){try{m.focus();}catch(e0){}}try{m.scrollIntoView({block:"start"});}catch(e2){}}
+function armClickables(root){try{if(!root)return;var els=root.querySelectorAll("[onclick]");for(var i=0;i<els.length;i++){var el=els[i],tag=el.tagName;if(tag==="BUTTON"||tag==="A"||tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA"||tag==="OPTION")continue;if(el.namespaceURI&&el.namespaceURI.indexOf("svg")>=0)continue;if(el.hasAttribute("tabindex"))continue;if(el.closest&&el.closest('button,a,[tabindex="0"]'))continue;el.setAttribute("tabindex","0");}}catch(eAC){}}
 function gameHtml(){
   var role=ROLES[G.rank],tt=curTimeType();
   /* ★ 行动格改由动态层生成（getAvailableActions）：
@@ -49849,6 +49850,16 @@ document.addEventListener("keydown",function(e){
       if(bs.length===2){var g=ov.querySelector(".btn-row button.ghost");if(g){g.click();return;}}
     }
   }catch(eEsc){}
+});
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Enter"&&e.key!==" ")return;
+  var t=e.target;
+  if(!t||t.getAttribute("tabindex")!=="0"||!t.hasAttribute("onclick"))return;
+  var tag=t.tagName;
+  if(tag==="BUTTON"||tag==="A"||tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA")return;
+  if(t.namespaceURI&&t.namespaceURI.indexOf("svg")>=0)return;
+  e.preventDefault();
+  try{t.click();}catch(eK){}
 });
 window.addEventListener("resize",function(){syncSideChrome();});
 function openScreen(name){if(!G||G.ended)return;_sideOpen=false;G.screen=name;render();}
@@ -111421,7 +111432,7 @@ var HX_GD = (function () {
       ".cmd-row .vv{flex:none;min-width:84px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink,#27384B)}",
       ".cmd-spark-empty{position:relative}.cmd-spark-empty svg{display:block}.cmd-spark-empty span{position:absolute;inset:0 0 6px 0;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-3,#7A7466)}",
       ".cmd-news{font-size:12.5px;line-height:1.85}",
-      ".cmd-news a{cursor:pointer;color:var(--ink,#27384B);border-bottom:1px dotted var(--line,#B9AD92)}",
+      ".cmd-news a{cursor:pointer;color:var(--ink,#27384B);border-bottom:1px dotted var(--line,#B9AD92);display:inline-block;padding:4px 0;line-height:1.6}",
       ".cmd-news a:hover{color:var(--seal,#8C3A2B)}",
       ".cmd-link{all:unset;cursor:pointer;font-size:12px;display:inline-flex;align-items:center;min-height:30px;padding:4px 2px;color:var(--seal,#8C3A2B);border-bottom:1px dotted var(--seal,#8C3A2B)}",
       ".cmd-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}",
@@ -113151,6 +113162,13 @@ var HX_GD = (function () {
   function openArticle(id) {
     var G = root.G; if (!G) return;
     var N = ensure(G);
+    var it = (N.items || []).filter(function (x) { return x.id === id; })[0];
+    if (!it) {
+      N.view = null;
+      if (typeof root.toast === "function") { try { root.toast("这篇报道已不在当前卷宗"); } catch (e) { } }
+      if (typeof root.render === "function") root.render();
+      return;
+    }
     N.view = id;
     if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
     if (typeof root.render === "function") root.render();

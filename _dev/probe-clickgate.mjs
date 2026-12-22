@@ -203,6 +203,9 @@ export default async function (page) {
       if(/(^|\\s)wm-sea(\\s|$)/.test(cls))return "map-surface";
       if(/(^|\\s)hb-it(\\s|$)/.test(cls)&&/(^|\\s)op(\\s|$)/.test(cls))return "selected-entry";
       if(/^\\s*impBrowse\\(\\)\\s*;?\\s*$/.test(src))return "file-dialog";
+      if(/(^|\s)skip-link(\s|$)/.test(cls))return "skip-focus";
+      var am=src.match(/HX\.news\.openArticle\('([^']+)'\)/);
+      if(am&&window.G&&G.news&&G.news.view===am[1])return "already-open-article";
       return null;
     };
 

@@ -72,11 +72,42 @@ export default async function (page) {
     var names=[].slice.call(document.querySelectorAll('.dosx-roster .bond-name.link, .dosx-rels .bond-name.link'));
     var nh=names.map(function(x){return Math.round(x.getBoundingClientRect().height);});
     var nmin=nh.length?Math.min.apply(null,nh):0;
-    return {links:links.length, lmin:lmin, names:names.length, nmin:nmin, sw:document.documentElement.scrollWidth, iw:window.innerWidth};
+    openScreen('command');
+    var nws=[].slice.call(document.querySelectorAll('.cmd-news a'));
+    var wh=nws.map(function(x){return Math.round(x.getBoundingClientRect().height);});
+    var wmin=wh.length?Math.min.apply(null,wh):0;
+    return {links:links.length, lmin:lmin, names:names.length, nmin:nmin, nws:nws.length, wmin:wmin, sw:document.documentElement.scrollWidth, iw:window.innerWidth};
   })()`);
-  chk(D.links >= 2 && D.lmin >= 28 && D.names >= 1 && D.nmin >= 30 && D.sw <= D.iw + 1,
-    "390 像素下指挥中心链接与档案人名可达 30px 级触控热区且不溢出", D);
+  chk(D.links >= 2 && D.lmin >= 28 && D.names >= 1 && D.nmin >= 30 && D.nws >= 1 && D.wmin >= 26 && D.sw <= D.iw + 1,
+    "390 像素下指挥中心链接、快讯链接与档案人名可达 26–30px 触控热区且不溢出", D);
   await page.send("Emulation.clearDeviceMetricsOverride");
+
+  /* E. 非原生可点卡片/行可键盘聚焦，Enter 触发真实动作 */
+  const E = await page.eval(`(function(){
+    openScreen('stock');
+    var el=document.querySelector('.stk-name');
+    if(!el)return {err:'no-stk'};
+    var ti=el.getAttribute('tabindex');
+    el.focus();
+    var focusOk=document.activeElement===el;
+    var before=G.stock&&G.stock.focus||null;
+    el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+    var after=G.stock&&G.stock.focus||null;
+    return {ti:ti, focusOk:focusOk, before:before, after:after};
+  })()`);
+  await sleep(120);
+  const E2 = await page.eval("(function(){return {detail:!!document.querySelector('.stk-wrap .stk-chart, .stk-wrap .stk-empty, .stk-wrap')};})()");
+  chk(!E.err && E.ti === "0" && E.focusOk && !E.before && !!E.after && E2.detail,
+    "可点卡片/表格行可聚焦且 Enter 可触发", {E:E, E2:E2});
+
+  /* F. 点击已缺失的报道不再静默：复位阅读态并给出提示 */
+  const F = await page.eval(`(function(){
+    openScreen('news');
+    HX.news.openArticle('__missing_article__');
+    var t=document.getElementById('toast');
+    return {view:G.news&&G.news.view, txt:t?t.textContent:''};
+  })()`);
+  chk(F.view === null && /不在当前卷宗/.test(F.txt), "缺失报道给出提示并复位阅读态", F);
 
   const errors = page.errors.filter(e => !/favicon|Failed to load resource/.test(e));
   chk(errors.length === 0, "全程无脚本异常", errors.slice(0,2));

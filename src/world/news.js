@@ -1375,6 +1375,13 @@
   function openArticle(id) {
     var G = root.G; if (!G) return;
     var N = ensure(G);
+    var it = (N.items || []).filter(function (x) { return x.id === id; })[0];
+    if (!it) {
+      N.view = null;
+      if (typeof root.toast === "function") { try { root.toast("这篇报道已不在当前卷宗"); } catch (e) { } }
+      if (typeof root.render === "function") root.render();
+      return;
+    }
     N.view = id;
     if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
     if (typeof root.render === "function") root.render();
