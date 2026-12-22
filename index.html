@@ -49456,6 +49456,8 @@ function hxNotiGo(){
 function navMinToggle(){
   var on=!document.body.classList.contains("nav-min");
   document.body.classList.toggle("nav-min",on);
+  var nb=document.querySelector(".nav-toggle");
+  if(nb)nb.setAttribute("aria-expanded",on?"false":"true");
   try{localStorage.setItem("hx-nav-min",on?"1":"0");}catch(e){}
   navTipHide();
 }
@@ -49562,7 +49564,8 @@ function navbarHtml(){
   var liveN=((G.live&&G.live.ev)?G.live.ev.filter(function(x){return !x.ended;}).length:0);
   var liveAll=((G.live&&G.live.ev)?G.live.ev.length:0);
   var newsN=((G.news&&G.news.items)?G.news.items.length:0);
-  var toggle='<button class="nav-toggle" onclick="navMinToggle()" title="收起或展开导航栏">'
+  var navMin=document.body.classList.contains("nav-min");
+  var toggle='<button class="nav-toggle" onclick="navMinToggle()" title="收起或展开导航栏" aria-label="收起或展开导航栏" aria-controls="navbar" aria-expanded="'+(navMin?"false":"true")+'">'
     +'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
     +'<span class="nv-txt">导航</span></button>';
   var seat=[
@@ -49625,7 +49628,7 @@ function navbarHtml(){
         desc:esc(p.tag)+" · 均值 "+avg+(bad?(" · "+bad+" 项低于警戒线"):"")}));
     }
   }
-  return '<div class="navbar">'+toggle
+  return '<div class="navbar" id="navbar">'+toggle
     +navGrp("会务与日常",seat)
     +navGrp("治理与调度",gov)
     +navGrp("人与格局",folk)
@@ -49841,6 +49844,8 @@ function syncSideChrome(){
     _sideFocus=null;
   }
   _sideWas=open;
+  var trs=document.querySelectorAll('[onclick="toggleSide()"]');
+  for(var ti=0;ti<trs.length;ti++){trs[ti].setAttribute("aria-controls","side");if(drawer)trs[ti].setAttribute("aria-expanded",open?"true":"false");else trs[ti].removeAttribute("aria-expanded");}
   setSideBackdrop(open);
   document.body.classList.toggle("side-lock",open);
   applySideOff();
