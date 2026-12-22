@@ -18,18 +18,19 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.35。可运行产物 `index.html`（76 个内联 script 标签，其中 71 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.92.36。可运行产物 `index.html`（77 个内联 script 标签，其中 72 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。`G.stock` 为东澜证券交易所（`HX.stock`，旧档缺账时当场开市），持仓市值并进 `HX.wealth.netWorth` 与月结快照；`G.estate` 为房与车（`HX.estate`，旧档缺账当场立账），房产车辆押金欠费并进 `netWorth` 并接月结。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`；`G.warHome` 持战火家户账本（`HX.warHome`，旧档缺账当场立账）。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）、谈话系统 v2（闲话/交涉/摊牌三档，`HX.talk`）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.35「回执有源」（提示回执来源/状态色条 + 主界面净资产）
+## 当前批次：0.92.36「生活合流」（feat/life2 九提交合入 rebuild-v2）
 
-- 提示回执（`enqueueTip`/`tipHtml`）：文档加载即挂全局点击捕获（`window._hxTapHook`），记下所点按钮的可见文字（`G._lastTap`，取 `innerText` 不含隐藏描述）；`enqueueTip(title,msg,ok,after,src)` 支持显式来源优先；回执卡左上状态色条（达成 `#3E6B5E` 绿 / 受阻 `#B03A2E` 红），文案下显示「来源：…」；旧档提示无 `src` 不硬造来源照常弹。
-- 主界面左栏「个人财务」入口在标签旁直接显示当前净资产（`HX.wealth.netWorth`，千分位），导航悬停说明与主界面描述同步追加；不在屏幕可见的 `.nbd` 不再承担展示。
-- 探针：新 `probe-tipui` 5/5（主界面净资产与 `netWorth` 同口径、点击来源与绿条、失败红条与显式来源优先、旧提示不造来源、无报错）；回归 `probe-uichain` 5/5；截图 `home-nw.png`、`tip-src.png` 目检；语法 76 块 0 错；PATCHNOTES 追加 0.92.35。
+- 合入 feat/life2（基点 `ec06464`，9 提交无冲突 cherry-pick）：`world/reach.js` 按程序递话（V16 §2.1，逐级/组织安排、月末批复开口子，`probe-report` 7/7）；拜访/出行位置小图 `HX.travel.miniMap`（`probe-travel` 13/13、`probe-visit` 8/8）；拜访页「递话的账」与口子期限公历年月；屋里那面墙陈列位 SVG（`probe-items` 24/24）；车况与保养（`probe-estate` 17/17 含房价→抵押接通）；宴请自带酒茶 `HX.items.dineUse`；房价→抵押 `HX.wealth.collateralCap`（房产估值×0.6−在还按揭，购房按揭按成交价七成另批，预览月供）。
+- 版本 0.92.36 / build 2026-12-22.40；PATCHNOTES 追加「生活合流」公告体；探针：本批变更 6 项 + `probe-items` 24/24、`probe-tipui` 5/5、`probe-uichain` 5/5 全绿；语法 77 块 0 错。
+- 文档同步：`IMPLEMENTATION_STATUS.md` R-GOV-09 已实现、R-ECON-06 按揭缺口关闭、R-FIX-06 联动计数 17/8/5；`SYSTEM_LINKAGE.md` 房价→抵押移入已接通；`EXPERIENCE_AUDIT.md` #4/#6/#7/#8 已修标注；`_dev/未实现清单.md` V16 §2.1 移出。
 
 ## 前几批
 
+- 0.92.35「回执有源」提示回执来源/状态色条（`window._hxTapHook`、`tipHtml` 显式来源与色条）+ 主界面个人财务标签旁显示净资产（`.nbl-nw`）；`probe-tipui` 5/5、`probe-uichain` 5/5。
 - 0.92.34「桌面清爽」经济企业三页签（`G.ecoUi.tab`、`ecoSetTab`）+ 会议与会人员四档筛选（`G.meetState.attFilter`、`meetAttFilter`）；`probe-eco-tabs` 7/7，回归 `probe-eco-charts` 7/7、`probe-meetvoice` ALL OK、`probe-uichain` 5/5。
 - 0.92.33「账本走势」经济企业页 11 张走势图 + 七维雷达 + 选举返回确认（`probe-eco-charts` 7/7、`probe-uichain` 5/5）；整改六文档建立。
 
