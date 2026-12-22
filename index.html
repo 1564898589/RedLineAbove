@@ -29,7 +29,7 @@
   --navy-soft:#E4E9EE;
   --pine:#3E6B5E;            /* 墨绿：政绩/正面 */
   --pine-soft:#E2ECE7;
-  --gold:#A9792B;            /* 琥珀：提醒 */
+  --gold:#8A5F1E;            /* 琥珀：提醒 */
   --gold-soft:#F1E8D2;
   --r:11px;
   --shadow:0 1px 2px rgba(33,30,22,.05), 0 6px 20px -12px rgba(33,30,22,.18);
@@ -249,7 +249,7 @@ button{font-family:inherit; cursor:pointer;}
 .idcard .card-h{background:transparent; border-bottom:1px solid #EDF1F5;}
 .idcard .card-h h2{color:var(--ink);}
 .idpost{font-family:var(--serif); font-size:19px; font-weight:700; letter-spacing:1px;}
-.idplace{font-size:12.5px; color:#BFC8D2; margin-top:3px;}
+.idplace{font-size:12.5px; color:var(--ink-2); margin-top:3px;}
 .idgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:rgba(255,255,255,.1); border-radius:9px; overflow:hidden; margin-top:12px;}
 .idgrid .cell{background:#2C4056; padding:9px 8px; text-align:center;}
 .idgrid .cell .k{font-size:10.5px; color:#AAB4BF;}
@@ -2436,7 +2436,7 @@ table.rank tr:last-child td{border-bottom:none;}
   font-family:var(--serif); font-size:12px; line-height:1.75; color:var(--ink);}
 @media (max-width:480px){.op-sub{display:block; margin:3px 0 0;}}
 /* ---------- 贰·报到分口（同一处院子里的哪一间屋子） ---------- */
-.sp-chips button span{font-size:10.5px; opacity:.62; margin-left:1px;}
+.sp-chips button span{font-size:10.5px; color:var(--ink-3); margin-left:1px;}.sp-chips button.on span{color:rgba(255,255,255,.86);}
 .sp-card{margin-top:10px; border:1px solid var(--line); border-radius:11px; padding:11px 13px 12px;
   background:linear-gradient(180deg,var(--paper-2),var(--paper));}
 .sp-t{font-family:var(--serif); font-size:14px; font-weight:900; letter-spacing:1px; color:var(--navy);}
@@ -2533,8 +2533,8 @@ table.rank tr:last-child td{border-bottom:none;}
 details.id-fold summary.card-h{border-bottom-color:transparent;}
 details.id-fold[open] summary.card-h{border-bottom-color:rgba(255,255,255,.12);}
 .id-fold summary{padding:10px 16px;}
-.id-fold summary .tagline{color:#BFC8D2; font-size:12px;}
-.id-fold summary::after{color:rgba(244,238,221,.6);}
+.id-fold summary .tagline{color:var(--ink-3); font-size:12px;}
+.id-fold summary::after{color:var(--ink-3);}
 
 /* ---- 更新公告：大版本与补丁要看得出区别 ---- */
 .pn-tab.pn-maj{font-weight:700;border-color:var(--line-2);}
@@ -3475,7 +3475,7 @@ body{
 .entry-plan .ep-row>b,.entry-plan .ep-cols b{display:block; font-size:11px; letter-spacing:1px; color:var(--ink-3); margin-bottom:2px;}
 .entry-plan .ep-row ul,.entry-plan .ep-cols ul{margin:0; padding-left:1.15em;}
 .entry-plan .ep-cols{display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:6px 0; border-top:1px dashed var(--line); font-size:12px; line-height:1.7; color:var(--ink-2);}
-.og-card.off{opacity:.72; border-style:dashed;}
+.og-card.off{opacity:1; border-style:dashed; background:#FAF9F6;}
 .og-card .og-block{font-style:normal; color:var(--seal); font-weight:700;}
 .pv-wrap{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:14px; align-items:start;}
 .pv-card{border:1px solid var(--line); border-radius:13px; padding:13px 15px; background:linear-gradient(180deg,#FFFDF8,#F9F4E8);}
@@ -4180,14 +4180,14 @@ button:focus-visible, .btn:focus-visible, .choice:focus-visible, input:focus-vis
   --paper-3:#F6F4EE;
   --ink:#1C2227;
   --ink-2:#4A525A;
-  --ink-3:#6B7278;
+  --ink-3:#5F676E;
   --line:#E3E0D5;
   --line-2:#CFCABA;
   --brand:#1E5A8A;
   --brand-2:#16466D;
   --brand-soft:#EAF1F7;
   --navy:#1B344D;
-  --gold:#A9792B;
+  --gold:#8A5F1E;
   --gold-soft:#F5EBD8;
   --r:12px;
   --r-sm:8px;
@@ -4279,7 +4279,7 @@ button{font-family:inherit;}
 .main.has-nav > .navbar .nav-toggle:hover{background:var(--paper-3); color:var(--ink);}
 .main.has-nav > .navbar .nav-toggle svg{flex:none;}
 .main.has-nav > .navbar .nav-gh{
-  padding:12px 9px 4px; font-size:10px; font-weight:700; letter-spacing:2.5px; color:#96907E;
+  padding:12px 9px 4px; font-size:10px; font-weight:700; letter-spacing:2.5px; color:var(--ink-3);
   border-top:1px solid var(--line); margin-top:4px;
 }
 .main.has-nav > .navbar .nav-grp:first-of-type .nav-gh{border-top:0; margin-top:0; padding-top:2px;}
@@ -4386,7 +4386,7 @@ body.nav-min .main.has-nav > .navbar .nb .badge{
 .btn.ghost:hover{background:var(--brand-soft);}
 .act{border-radius:var(--r); background:#FDFCF8;}
 .act:hover{box-shadow:var(--shadow);}
-.side-grp{letter-spacing:2.5px; color:#8E8877;}
+.side-grp{letter-spacing:2.5px; color:var(--ink-3);}
 .empty{background:#FAF9F4;}
 .tab{border-radius:8px 8px 0 0;}
 .screen-in{max-width:1140px;}
@@ -84919,7 +84919,7 @@ var GEO_BASE={"src":"Natural Earth 1:50m（公有领域）· AWS Terrain Tiles (
         ".wm-svg .wm-lb.sel{fill:#7E2A1C}",
         ".wm-svg .wm-ownlb{fill:#5C2A1B;stroke-width:3.2px;letter-spacing:.04em}",
         ".wm-svg .wm-cl{fill:#5E5440;font-weight:700;letter-spacing:.22em;opacity:.82;stroke:#F4EEDC;stroke-width:2.2px;paint-order:stroke;pointer-events:none}",
-        ".wm-svg .wm-sealb{fill:#4E6B70;font-style:italic;font-weight:600;letter-spacing:.32em;opacity:.6;paint-order:stroke;stroke:rgba(240,240,225,.5);stroke-width:1.6px;pointer-events:none}",
+        ".wm-svg .wm-sealb{fill:#355157;font-style:italic;font-weight:600;letter-spacing:.32em;opacity:1;paint-order:stroke;stroke:rgba(240,240,225,.5);stroke-width:1.6px;pointer-events:none}",
         ".wm-svg .wm-provlb{fill:#5A2A1E;font-weight:600;stroke:#F8E9C8;stroke-width:2.2px;paint-order:stroke;pointer-events:none}",
         ".wm-svg .wm-line{pointer-events:none}",
         ".wm-svg .wm-frame{fill:none;stroke:rgba(46,58,66,.4);stroke-width:1.2;pointer-events:none}",
@@ -117613,7 +117613,7 @@ var HX_GD = (function () {
     opts = opts || {};
     var n = bars ? bars.length : 0;
     var mini = !!opts.mini;
-    if (n < 2) return mini ? '<span style="font-size:10px;color:#8A8375">攒够两月</span>' : '<div class="stk-empty">' + esc(opts.empty || "行情攒够两个月就有 K 线，眼下先看现价与财务。") + '</div>';
+    if (n < 2) return mini ? '<span style="font-size:10px;color:var(--ink-3)">攒够两月</span>' : '<div class="stk-empty">' + esc(opts.empty || "行情攒够两个月就有 K 线，眼下先看现价与财务。") + '</div>';
     var padL = mini ? 1 : 6, padR = mini ? 1 : 52, padT = mini ? 2 : 10, padB = mini ? 2 : 16;
     var fullH = h - padT - padB;
     var volH = mini ? 0 : Math.round(fullH * 0.18), gap = mini ? 0 : 7;
@@ -127927,7 +127927,7 @@ function meetOrdersCardHtml(){
       ".wa-tl li.jud .wa-tag{background:#fbe3de;color:#8f2f1e}",
       ".wa-tl li .wa-d{flex:1;min-width:0;word-break:break-word}",
       ".wa-tl li .wa-d small{display:block;color:#8a8273;font-size:11.5px;margin-top:2px}",
-      ".wa-note{font-size:12px;color:#7a7466;background:#faf5ea;border-radius:10px;padding:8px 10px;margin-top:8px;line-height:1.55}",
+      ".wa-note{font-size:12px;color:var(--ink-3);background:#faf5ea;border-radius:10px;padding:8px 10px;margin-top:8px;line-height:1.55}",
       ".wa-nrow{cursor:pointer;transition:box-shadow .15s,border-color .15s}",
       ".wa-nrow:hover{border-color:#d7ab84;box-shadow:0 2px 8px rgba(0,0,0,.06)}",
       ".wa-ntitle{font-size:15px;font-weight:650;line-height:1.45}",
@@ -128160,7 +128160,7 @@ function meetOrdersCardHtml(){
       h += '<button class="wa-chip' + (ui.cat === x[0] ? " on" : "") + '" aria-pressed="' + (ui.cat === x[0] ? "true" : "false") + '" onclick="HX.worldArc.setFilter(\'cat\',\'' + x[0] + '\')">' + x[1] + '</button>';
     });
     h += '<button class="wa-chip' + (ui.watch ? " on" : "") + '" aria-pressed="' + (ui.watch ? "true" : "false") + '" onclick="HX.worldArc.toggleWatchOnly()">★ 关注名单' + ((A.watch || []).length ? ' · ' + A.watch.length : '') + '</button>';
-    h += '</div><div class="wa-chips"><span style="font-size:12px;color:#7a7466;align-self:center">司法阶段：</span>'
+    h += '</div><div class="wa-chips"><span style="font-size:12px;color:var(--ink-3);align-self:center">司法阶段：</span>'
       + '<select id="wa-jstage" class="wa-sel" aria-label="司法阶段" onchange="HX.worldArc.setFilter(\'jstage\',this.value)">'
       + '<option value="">全部司法阶段</option>'
       + Object.keys(ST_J).map(function (k) { return '<option value="' + k + '"' + (ui.jstage === k ? " selected" : "") + '>' + esc(ST_J[k].n) + '</option>'; }).join("")
