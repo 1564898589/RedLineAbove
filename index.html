@@ -84898,7 +84898,7 @@ var GEO_BASE={"src":"Natural Earth 1:50m（公有领域）· AWS Terrain Tiles (
         ".wm-svg .wm-base{pointer-events:none}",
         ".wm-svg.wm-based .wm-cg .wm-land{display:none}",
         ".wm-svg.wm-based .wm-terr{fill-opacity:.54}",
-        ".wm-svg.wm-based .wm-terr:hover{fill-opacity:.66}",
+        ".wm-svg.wm-based g.nd:hover .wm-terr{fill-opacity:.66}",
         ".wm-svg.wm-based .wm-terr.on{fill-opacity:.88}",
         ".wm-svg.wm-based .wm-cg .wm-halo{opacity:.22}",
         ".wm-svg.wm-based .wm-cg .wm-shelf{opacity:.12}",
@@ -84908,8 +84908,9 @@ var GEO_BASE={"src":"Natural Earth 1:50m（公有领域）· AWS Terrain Tiles (
         ".wm-svg .wm-shelf{fill:none;stroke:#D3E4E2;stroke-width:20;stroke-linejoin:round;opacity:.3;pointer-events:none}",
         ".wm-svg .wm-halo{fill:none;stroke:#EDF4F1;stroke-width:6;stroke-linejoin:round;opacity:.42;pointer-events:none}",
         ".wm-svg .wm-coast{fill:none;stroke:#3A5568;stroke-width:1.5;stroke-linejoin:round;opacity:.82;pointer-events:none;vector-effect:non-scaling-stroke}",
+        ".wm-svg .wm-hit{fill:transparent;stroke:transparent;stroke-width:16;stroke-linejoin:round;pointer-events:all;vector-effect:non-scaling-stroke}",
         ".wm-svg .wm-terr{stroke:#4E3F2C;stroke-width:1;stroke-linejoin:round;fill-opacity:.66;mix-blend-mode:multiply;cursor:pointer;vector-effect:non-scaling-stroke;transition:fill-opacity .12s,stroke-width .12s}",
-        ".wm-svg .wm-terr:hover{fill-opacity:.82;stroke-width:1.5}",
+        ".wm-svg g.nd:hover .wm-terr{fill-opacity:.82;stroke-width:1.5}",
         ".wm-svg .wm-terr.on{fill-opacity:.95;stroke:#16324A;stroke-width:2.6;filter:drop-shadow(0 0 2.5px rgba(22,50,74,.55))}",
         ".wm-svg .nd{cursor:pointer;transition:none}",
         ".wm-svg .nd:hover,.wm-svg.itl-map .nd:hover{opacity:1}",
@@ -84998,6 +84999,7 @@ var GEO_BASE={"src":"Natural Earth 1:50m（公有领域）· AWS Terrain Tiles (
     var d = dPath(organicPoly(t.poly, t.segs));
     var tip = co.name + " · " + (st.gdp !== undefined && HX.intlUI ? HX.intlUI.fmtGdp(st.gdp) : "") + (st.pop !== undefined && HX.intlUI ? " · " + HX.intlUI.fmtPop(st.pop) : "") + " · 对东澜关系 " + Math.round(rel);
     return '<g class="nd" data-id="' + co.id + '" onclick="HX.worldMap.pick(event,\'' + co.id + '\')"><title>' + esc(tip) + "</title>"
+      + '<path class="wm-hit" d="' + d + '"/>'
       + '<path class="wm-terr' + (on ? " on" : "") + '" data-id="' + co.id + '" d="' + d + '" fill="' + fill + '"/></g>';
   }
   function ownGroupHtml(g, own, cp) {
