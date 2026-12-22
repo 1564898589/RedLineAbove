@@ -18,19 +18,20 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.29。可运行产物 `index.html`（76 个内联 script 标签，其中 71 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 0.92.30。可运行产物 `index.html`（76 个内联 script 标签，其中 71 个 data-build 块）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。`G.stock` 为东澜证券交易所（`HX.stock`，旧档缺账时当场开市），持仓市值并进 `HX.wealth.netWorth` 与月结快照；`G.estate` 为房与车（`HX.estate`，旧档缺账当场立账），房产车辆押金欠费并进 `netWorth` 并接月结。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`；`G.warHome` 持战火家户账本（`HX.warHome`，旧档缺账当场立账）。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.29「出门在外」（合入 feat/life2）
+## 当前批次：0.92.30「捎句话」（合入 feat/life2）+ 更新公告整理
 
-- 合流：`feat/life2`（`d1b2e5b`，自 006c933 分出）并入，0 冲突；改动全在 `world/travel.js` 块，版本 0.92.29、76 内联块/71 data-build、语法 0 错。
-- 途中一件事（`tripEvent`）：每趟出行按 年/月/行程号/目的地 哈希定死一件——车上碰见熟人（同省、相识≥8：like/known 各 +1、人物记忆留「车上碰见」）、路上听来一耳朵（八句风闻池按目的地城命名）、车晚点（当程多扣 2 精力）、平安无事；行程 `trips[].ev/evt` 写正文。
-- 到站歇脚（`HX.travel.stay`）：人在外地且未满精力，招待所 ¥25 回 8／宾馆 ¥90 回 18，一月一次（`stayYm`）；在家、满精力、钱不够均给回告；`payTrip` 增可选流水键，住宿单独记 `stay|n`，不再复用 `trip|seq` 被账本拒记。
-- 探针（合入后主线树复跑）：`probe-onroad` 6/6、`travel` 13/13、`integration` 10/10（车程扣能断言改自适应晚点）、`warhome` 8/8、`bondmask` 4/4、`uichain` 5/5；按开发期策略未跑整矩阵。
+- 合流：`feat/life2`（`d0f7347`，基于 `93a7a96`）并入，冲突两处（index.html travel 到达段、`_dev/并行分工与进度.md` 尾段）取双方合并；版本 0.92.30、76 内联块/71 data-build、语法 0 错。
+- 捐句话（跨拜访↔出行）：见成后 `maybeErrand`（38%，相识 ≥15）找一个另在一省的熟人捐一句话（六句池），托付写进托付人记忆与流水；`HX.travel.depart` 到达后调 `HX.visit.deliverHere`，同城自动带到——托付人 like+1/favor+1，收话人 like+1/known+2，两边各留记忆，行程记 errand 数；`G.visit.errands[]` 一年作废、最多四句；拜访页新增「手上的话」栏。
+- 更新公告整理：`PATCHNOTES` 由 227 条散段重写为 26 条公告体时间线（0.92.30→0.10，主版本+近期大更新），统一「本次更新……」+ 新增/修复/调整分条，旧条并入对应里程碑（0.92.17 早年履历、0.92.1 会议表态与晋升反馈等）。
+- 探针（合后主线树）：`probe-errand` 4/4、visit 8/8、onroad 6/6、travel 13/13、integration 10/10、items 22/22、uichain 5/5、warhome 8/8、bondmask 4/4；按开发期策略未跑整矩阵。
 
 ## 前几批
 
+- 0.92.29「出门在外」合入 feat/life2 `d1b2e5b`（绕途一件件事与到站歇脚，0 冲突，合后 onroad/travel/integration/visit/uichain 全绿）。
 - 0.92.28「战火家户」`world/warhome.js`（`HX.warHome`）年结在 intl 后按省抽户落征调/伤亡/迁避/后方/口岸/家书，伤亡进孩子履历与 `war_child` 人生事件，玩家适龄儿子应征负伤给家书；屏按年倒序六类标签，有记录才出世界页入口（`probe-warhome` 8/8）。同批修关系网遮挡行不再留「接触」按钮（`probe-bondmask` 4/4）。
 - 0.92.27「出门与牌桌」合入 feat/life-world（`bc11448`，七块 travel/persona/visit/talk/dice/poker-plus/items，合后十六支回归全绿、全矩阵如实 20/22）；开发期测试策略同日调整（见 AGENTS.md 第 2 行）。
 - 0.92.26「一百点是月预算」100 精力重设计（`BAL.energyActMul=1.6／energyRest=-10／energyNap=-8`，经 `actCostOf` 一口价：日常 5、开会学习 6、走访会商 8、调研 9、接访汇报查账上会 10、招商加班 13；白天「歇一歇」回 8；页面与结算同源，`probe-energy` 7/7）。
@@ -73,7 +74,7 @@
 ## 并行会话
 
 - `feat/life-world（生活/出行/拜访）`：已于 0.92.27 合入（`bc11448`，支线 tip `376d434` 全含，0 冲突）；支线收线，只留 `../hongxzs_life` 工作树备查，不再出新提交。价表冻结在 2–3（闲聊 2／试探 3）。
-- `feat/life2`（出门在外）：`d1b2e5b` 已于 0.92.29 合入主线（0 冲突，travel 块加 tripEvent/stay，probe-onroad + probe-integration 自适应调整）。
+- `feat/life2`（出门在外/捎句话）：出门在外已并入 0.92.29；捎句话 `d0f7347` 已于 0.92.30 合入主线（基于 93a7a96，冲突两处双方合并，probe-errand 4/4）。
 - 对方验收树 `../hongxzs_verify`（8782，自 `bc11448` 分出）：十二支复跑全绿（dice 13、uiguard 9、integration 10、travel 13、visit 8、talk 9、items 22、estate 15、persona 9、uichain 5、poker 15、poker-plus 18）；新种子整矩阵待其按提交哈希复跑。
 
 ## 验收与提交约定
