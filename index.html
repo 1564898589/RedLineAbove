@@ -38642,7 +38642,7 @@ function economyHtml(){
   var ecoTab=G.ecoUi.tab||"over";
   var ecoTabBar=function(){
     var ts=[["over","总览"],["ent","企业"],["zs","招商"]];
-    return '<div class="eco-tabs">'+ts.map(function(x){return '<button class="eco-tab'+(ecoTab===x[0]?" on":"")+'" onclick="ecoSetTab(\''+x[0]+'\')">'+x[1]+'</button>';}).join("")+'</div>';
+    return '<div class="eco-tabs">'+ts.map(function(x){return '<button class="eco-tab'+(ecoTab===x[0]?" on":"")+'" aria-pressed="'+(ecoTab===x[0]?"true":"false")+'" onclick="ecoSetTab(\''+x[0]+'\')">'+x[1]+'</button>';}).join("")+'</div>';
   };
   if(window.HX&&HX.assets)body+=HX.assets.economyBanner();
   /* 本省概览 */
@@ -48131,7 +48131,7 @@ function patchNotesHtml(){
   var latest=PATCHNOTES[0];
   var tabs=PATCHNOTES.map(function(n){
     var on=(n.v===latest.v&&!_pnVer)||n.v===_pnVer;
-    return '<button class="pn-tab'+(on?" on":"")+(pnMajor(n)?" pn-maj":"")
+    return '<button class="pn-tab'+(on?" on":"")+(pnMajor(n)?" pn-maj":"")+'" aria-pressed="'+(on?"true":"false")
       +'" onclick="pnShow(\''+esc(n.v)+'\')"><span>'+esc(n.v)+'</span>'
       +(pnMajor(n)?'<i>'+esc(n.name)+'</i>':'')+'</button>';
   }).join("");
@@ -50950,10 +50950,10 @@ function npcLifeTimelineHtml(n){
   var over=show.length>14;
   show=show.slice(0,14);
   var cntAll=rows.length;
-  var chips='<button class="lt-chip'+(cur===null?" on":"")+'" data-dec="all" onclick="personDecade(null)">全部<em>'+cntAll+'</em></button>'
+  var chips='<button class="lt-chip'+(cur===null?" on":"")+'" aria-pressed="'+(cur===null?"true":"false")+'" data-dec="all" onclick="personDecade(null)">全部<em>'+cntAll+'</em></button>'
     +decs.map(function(d){
       var cn=rows.filter(function(r){return Math.floor(r.y/10)*10===d;}).length;
-      return '<button class="lt-chip'+(cur===d?" on":"")+'" data-dec="'+d+'" onclick="personDecade('+d+')">'+d+'—'+(d+9)+'<em>'+cn+'</em></button>';
+      return '<button class="lt-chip'+(cur===d?" on":"")+'" aria-pressed="'+(cur===d?"true":"false")+'" data-dec="'+d+'" onclick="personDecade('+d+')">'+d+'—'+(d+9)+'<em>'+cn+'</em></button>';
     }).join("");
   var html=show.map(function(r){
     var t=esc(r.t||"");
@@ -51497,7 +51497,7 @@ function meetingHtml(){
       +['all','good','mid','bad'].map(function(k){
         var lab={all:"全部",good:"靠拢",mid:"不明",bad:"反对"}[k];
         var n=k==="all"?(_an.good+_an.bad+_an.mid):_an[k];
-        return '<button class="eco-tab'+(_flt===k?' on':'')+'" onclick="meetAttFilter(\''+k+'\')">'+lab+' '+n+'</button>';
+        return '<button class="eco-tab'+(_flt===k?' on':'')+'" aria-pressed="'+(_flt===k?'true':'false')+'" onclick="meetAttFilter(\''+k+'\')">'+lab+' '+n+'</button>';
       }).join("")+'</div>'
       +'<div class="attend">'+atts+'</div>'
       +'<div class="sec-t" style="margin-top:18px">会上的动作 <span class="pill">先改局面，再表态</span></div>'
@@ -90536,7 +90536,7 @@ var HX_GD = (function () {
       + ' onpointerdown="HX.drill.down(event)" onpointermove="HX.drill.move(event)" onpointerup="HX.drill.up(event)" onpointercancel="HX.drill.up(event)">'
       + g.join("") + '</svg>';
     var lays = [["econ", "经济"], ["pop", "人口"], ["terrain", "地形"]].map(function (x) {
-      return '<button class="gd-lay' + (layer === x[0] ? ' on' : '') + '" onclick="HX.drill.setLayer(\'' + x[0] + '\')">' + x[1] + '</button>';
+      return '<button class="gd-lay' + (layer === x[0] ? ' on' : '') + '" aria-pressed="' + (layer === x[0] ? 'true' : 'false') + '" onclick="HX.drill.setLayer(\'' + x[0] + '\')">' + x[1] + '</button>';
     }).join("");
     var bar = '<div class="gd-bar">'
       + '<span class="gd-lays">' + lays + '</span>'
@@ -94748,7 +94748,7 @@ var HX_GD = (function () {
   function termTabsHtml(terms, curTerm, viewTerm) {
     return (terms || []).map(function (t) {
       var on = t.idx === viewTerm.idx;
-      return '<button class="mini-btn polx-tab' + (on ? " on" : "") + '" onclick="HX.policy.uiPickTerm(' + t.idx + ')">'
+      return '<button class="mini-btn polx-tab' + (on ? " on" : "") + '" aria-pressed="' + (on ? "true" : "false") + '" onclick="HX.policy.uiPickTerm(' + t.idx + ')">'
         + '第' + displayTerm(G, t.idx) + '届' + (t.idx === curTerm.idx ? '<em>本届</em>' : '<em class="old">档案</em>') + '</button>';
     }).join("");
   }
@@ -104856,7 +104856,7 @@ var HX_GD = (function () {
   }
   function tabsHtml() {
     function b(k, n) {
-      return '<button class="rom-tab' + (_tab === k ? " on" : "") + '" onclick="HX.romance.uiTab(\'' + k + '\')">' + n + '</button>';
+      return '<button class="rom-tab' + (_tab === k ? " on" : "") + '" aria-pressed="' + (_tab === k ? "true" : "false") + '" onclick="HX.romance.uiTab(\'' + k + '\')">' + n + '</button>';
     }
     return '<div class="rom-tabs">' + b("marry", "婚事") + b("tree", "族谱") + '</div>';
   }
@@ -111113,7 +111113,7 @@ var HX_GD = (function () {
   function listView(G, I) {
     var ui = I.ui, list = U.filtered(I, ui);
     var chips = function (key, items, allLabel) {
-      return '<span class="itl-bar">' + items.map(function (it) { var v = it[0], on = (ui[key] || "") === v; return '<button class="itl-chip' + (on ? " on" : "") + '" onclick="HX.intl.set' + (key === "cont" ? "Cont" : (key === "tier" ? "Tier" : "LogKind")) + '(\'' + v + '\')">' + esc(it[1]) + '</button>'; }).join("") + '</span>';
+      return '<span class="itl-bar">' + items.map(function (it) { var v = it[0], on = (ui[key] || "") === v; return '<button class="itl-chip' + (on ? " on" : "") + '" aria-pressed="' + (on ? "true" : "false") + '" onclick="HX.intl.set' + (key === "cont" ? "Cont" : (key === "tier" ? "Tier" : "LogKind")) + '(\'' + v + '\')">' + esc(it[1]) + '</button>'; }).join("") + '</span>';
     };
     return '<div class="itl-bar">' + chips("cont", [["", "全部大洲"]].concat(CONT.map(function (c) { return [c.id, c.n]; }))) + chips("tier", [["", "全部档位"]].concat(Object.keys(U.TIERS).map(function (k) { return [k, U.TIERS[k].n]; })))
       + '<input class="itl-q" id="itl-q" aria-label="搜索国家、首都或领导人" placeholder="搜国名 / 首都 / 领导人" value="' + esc(ui.q || "") + '" onkeydown="if(event.key===\'Enter\')HX.intl.setQuery(this.value)" onsearch="HX.intl.setQuery(this.value)">'
@@ -111146,7 +111146,7 @@ var HX_GD = (function () {
   function logView(G, I) {
     var ui = I.ui, kf = ui.logKind || "", all = (I.log || []).slice().reverse();
     var list = kf ? all.filter(function (e) { return kindGroup(e) === kf; }) : all;
-    var bars = '<div class="itl-bar">' + KINDS.map(function (k) { return '<button class="itl-chip' + (kf === k[0] ? " on" : "") + '" onclick="HX.intl.setLogKind(\'' + k[0] + '\')">' + k[1] + '</button>'; }).join("") + '</div>';
+    var bars = '<div class="itl-bar">' + KINDS.map(function (k) { return '<button class="itl-chip' + (kf === k[0] ? " on" : "") + '" aria-pressed="' + (kf === k[0] ? "true" : "false") + '" onclick="HX.intl.setLogKind(\'' + k[0] + '\')">' + k[1] + '</button>'; }).join("") + '</div>';
     var rows = list.slice(0, 80).map(function (e) {
       var cls = e.importance >= 3 ? "war" : (e.importance === 2 ? "mid" : "");
       var cs = [];
@@ -111198,7 +111198,7 @@ var HX_GD = (function () {
       + kpi("进行中战事", st.wars + " 场", "国家间制裁 " + st.pairSanc + " 项 · 同盟 " + st.allies + " 对", st.wars ? "itl-neg" : "")
       + kpi("本国国际威望", Math.round(st.prestige), "协定越多、斡旋越成则越高")
       + kpi("本国经济总量", "世界第 " + st.rank + " 位", "占世界 " + st.share + "%") + '</div>';
-    var tabs = '<div class="itl-tabs">' + [["world", "世界地图"], ["list", "列国"], ["table", "对比表"], ["orgs", "国际组织"], ["log", "大事记"], ["climate", "外部环境"]].map(function (t) { return '<button class="itl-tab' + (view === t[0] ? " on" : "") + '" onclick="HX.intl.setView(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>';
+    var tabs = '<div class="itl-tabs">' + [["world", "世界地图"], ["list", "列国"], ["table", "对比表"], ["orgs", "国际组织"], ["log", "大事记"], ["climate", "外部环境"]].map(function (t) { return '<button class="itl-tab' + (view === t[0] ? " on" : "") + '" aria-pressed="' + (view === t[0] ? "true" : "false") + '" onclick="HX.intl.setView(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>';
     var body = view === "list" ? listView(G, I) : view === "table" ? U.tableHtml(I, ui) : view === "orgs" ? orgsView(G, I) : view === "log" ? logView(G, I) : view === "climate" ? climateView(G, I) : worldView(G, I);
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function" ? root.screenTop("国际世界", C.length + " 个建交国 · 世界经济 " + esc(st.phase) + " · 进行中战事 " + st.wars + " 场", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
@@ -115746,7 +115746,7 @@ var HX_GD = (function () {
     });
     var tabs = '<div class="mus-tabs">' + CATS.map(function (c) {
       var n = c[0] === "all" ? TRACKS.length : (c[0] === "fav" ? M.fav.length : TRACKS.filter(function (t) { return t.cat === c[0]; }).length);
-      return '<button class="mus-tab' + (curTab === c[0] ? " on" : "") + '" onclick="HX.music.setTab(\'' + c[0] + '\')">' + esc(c[1]) + ' ' + n + '</button>';
+      return '<button class="mus-tab' + (curTab === c[0] ? " on" : "") + '" aria-pressed="' + (curTab === c[0] ? "true" : "false") + '" onclick="HX.music.setTab(\'' + c[0] + '\')">' + esc(c[1]) + ' ' + n + '</button>';
     }).join("") + '</div>';
     var rc = readyCount(), pc = TRACKS.length - rc;
     var note = '<div class="mus-note"><b>配乐现状（据实登记）</b>：全作登记曲目 ' + TRACKS.length + ' 首，已上线 ' + rc + ' 首'
@@ -117129,7 +117129,7 @@ var HX_GD = (function () {
     ensureStyle();
     var tabs = [["home", "总览"], ["acct", "账户"], ["dep", "存款"], ["plan", "理财"], ["fund", "基金债券"], ["loan", "贷款"], ["flow", "流水"]];
     var tabBar = tabs.map(function (t) {
-      return '<button class="bk-tab' + (TAB === t[0] ? " on" : "") + '" onclick="HX.bank.setTab(\'' + t[0] + '\')">' + t[1] + "</button>";
+      return '<button class="bk-tab' + (TAB === t[0] ? " on" : "") + '" aria-pressed="' + (TAB === t[0] ? "true" : "false") + '" onclick="HX.bank.setTab(\'' + t[0] + '\')">' + t[1] + "</button>";
     }).join("");
     var body;
     if (TAB === "acct") body = tabAcct(G, W);
@@ -117881,7 +117881,7 @@ var HX_GD = (function () {
     var stat = function (lab, val, cls) { return '<div class="stk-stat"><i>' + esc(lab) + '</i><b class="' + (cls || "") + '">' + val + '</b></div>'; };
     var tabs = "";
     [[6, "半年"], [12, "一年"], [24, "两年"], [72, "全部"]].forEach(function (t) {
-      tabs += '<button class="stk-tab' + (range === t[0] ? " on" : "") + '" onclick="HX.stock.setRange(' + t[0] + ')">' + t[1] + "</button>";
+      tabs += '<button class="stk-tab' + (range === t[0] ? " on" : "") + '" aria-pressed="' + (range === t[0] ? "true" : "false") + '" onclick="HX.stock.setRange(' + t[0] + ')">' + t[1] + "</button>";
     });
     var out = '<div class="stk-head"><div class="stk-hl">'
       + '<button class="stk-back" onclick="HX.stock.closeDetail()">返回</button>'
@@ -118585,7 +118585,7 @@ var HX_GD = (function () {
     var S = ensure(G);
     ensureStyle();
     var tabs = [["home", "总览"], ["buy", "买房"], ["rent", "租房"], ["car", "车市"]];
-    var bar = tabs.map(function (t) { return '<button class="es-tab' + (TAB === t[0] ? " on" : "") + '" onclick="HX.estate.setTab(\'' + t[0] + '\')">' + t[1] + "</button>"; }).join("");
+    var bar = tabs.map(function (t) { return '<button class="es-tab' + (TAB === t[0] ? " on" : "") + '" aria-pressed="' + (TAB === t[0] ? "true" : "false") + '" onclick="HX.estate.setTab(\'' + t[0] + '\')">' + t[1] + "</button>"; }).join("");
     var body = TAB === "buy" ? tabBuy(G, S) : TAB === "rent" ? tabRent(G, S) : TAB === "car" ? tabCar(G, S) : tabHome(G, S);
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function" ? root.screenTop("房与车", esc(cityOf(G)) + " · " + esc(residence(G).label) + " · 不动产与车产 " + money(value(G)), '<button class="icon-btn" onclick="closeScreen()">返回</button>') : '<div class="screen-h"><h2>房与车</h2></div>')
@@ -128185,13 +128185,13 @@ function meetOrdersCardHtml(){
     var years = {}, ylist = [];
     A.news.forEach(function (x) { if (x && x.abs && !years[x.abs]) { years[x.abs] = 1; ylist.push(x.abs); } });
     ylist.sort(function (a, b) { return b - a; });
-    h += '<div class="wa-chips"><button class="wa-chip' + (!ui.nf.year ? " on" : "") + '" onclick="HX.worldArc.setNewsFilter(\'year\',\'\')">全部年份</button>'
-      + ylist.slice(0, 12).map(function (y) { return '<button class="wa-chip' + (String(ui.nf.year) === String(y) ? " on" : "") + '" onclick="HX.worldArc.setNewsFilter(\'year\',\'' + y + '\')">' + y + ' 年</button>'; }).join("") + '</div>';
+    h += '<div class="wa-chips"><button class="wa-chip' + (!ui.nf.year ? " on" : "") + '" aria-pressed="' + (!ui.nf.year ? "true" : "false") + '" onclick="HX.worldArc.setNewsFilter(\'year\',\'\')">全部年份</button>'
+      + ylist.slice(0, 12).map(function (y) { return '<button class="wa-chip' + (String(ui.nf.year) === String(y) ? " on" : "") + '" aria-pressed="' + (String(ui.nf.year) === String(y) ? "true" : "false") + '" onclick="HX.worldArc.setNewsFilter(\'year\',\'' + y + '\')">' + y + ' 年</button>'; }).join("") + '</div>';
     h += '<div class="wa-chips">' + CATS.map(function (c) {
-      return '<button class="wa-chip' + (ui.nf.cat === c[0] ? " on" : "") + '" onclick="HX.worldArc.setNewsFilter(\'cat\',\'' + c[0] + '\')">' + esc(c[1]) + '</button>';
+      return '<button class="wa-chip' + (ui.nf.cat === c[0] ? " on" : "") + '" aria-pressed="' + (ui.nf.cat === c[0] ? "true" : "false") + '" onclick="HX.worldArc.setNewsFilter(\'cat\',\'' + c[0] + '\')">' + esc(c[1]) + '</button>';
     }).join("") + '</div>';
-    h += '<div class="wa-chips">' + LEVELS.map(function (l) {
-      return '<button class="wa-chip' + (String(ui.nf.imp) === String(l[0]) ? " on" : "") + '" onclick="HX.worldArc.setNewsFilter(\'imp\',\'' + l[0] + '\')">' + l[1] + '</button>';
+    h += '<div class="wa-chips"><button class="wa-chip' + (!ui.nf.imp ? " on" : "") + '" aria-pressed="' + (!ui.nf.imp ? "true" : "false") + '" onclick="HX.worldArc.setNewsFilter(\'imp\',\'\')">全部重要性</button>' + LEVELS.map(function (l) {
+      return '<button class="wa-chip' + (String(ui.nf.imp) === String(l[0]) ? " on" : "") + '" aria-pressed="' + (String(ui.nf.imp) === String(l[0]) ? "true" : "false") + '" onclick="HX.worldArc.setNewsFilter(\'imp\',\'' + l[0] + '\')">' + l[1] + '</button>';
     }).join("") + '</div>';
     h += '<div class="wa-search"><select class="wa-sel" aria-label="新闻国家或地区筛选" onchange="HX.worldArc.setNewsFilter(\'country\',this.value)">'
       + '<option value="">全部国家 / 地区</option>'
@@ -128260,7 +128260,7 @@ function meetOrdersCardHtml(){
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function" ? root.screenTop("世界档案", "已建档人物 " + pc + " · 报道 " + nc, '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
       + '<div class="screen-body"><div class="wa-wrap">'
-      + '<div class="wa-tabs">' + tabs.map(function (t) { return '<button class="wa-tab' + (ui.tab === t[0] ? " on" : "") + '" onclick="HX.worldArc.setTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>'
+      + '<div class="wa-tabs">' + tabs.map(function (t) { return '<button class="wa-tab' + (ui.tab === t[0] ? " on" : "") + '" aria-pressed="' + (ui.tab === t[0] ? "true" : "false") + '" onclick="HX.worldArc.setTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>'
       + body + '</div></div></div></div>';
   }
   function setTab(t) { ui.tab = t; ui.view = null; ui.nv = null; ui.returnNews = false; rep(); }
