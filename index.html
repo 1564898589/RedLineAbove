@@ -51854,7 +51854,7 @@ function rankLadderHtml(v){
   var bk=boardKey();
   return '<div class="tabs ladder">'+RANK_LADDER.map(function(t){
     var b=G.juris[t[0]];
-    return '<button class="tab'+(v===t[0]?" on":"")+'" onclick="setRankView(\''+t[0]+'\')">'
+    return '<button class="tab'+(v===t[0]?" on":"")+'" aria-pressed="'+(v===t[0]?"true":"false")+'" onclick="setRankView(\''+t[0]+'\')">'
       +esc(t[1])+(t[0]===bk?'<i class="mine">你这一级</i>':'')+'</button>';
   }).join("")+'</div>';
 }
@@ -51887,7 +51887,7 @@ function rankHtml(){
       +'<b>'+esc(rankScopeOf(board))+'</b> 这一榜排第 <b>'+(me?me.rank:"—")+'</b> / '+board.list.length+'。';
   }
   var tabs=RANK_MODE.map(function(t){
-    return '<button class="tab'+(mode===t[0]?" on":"")+'" onclick="setRankTab(\''+t[0]+'\')">'+t[1]+'</button>';
+    return '<button class="tab'+(mode===t[0]?" on":"")+'" aria-pressed="'+(mode===t[0]?"true":"false")+'" onclick="setRankTab(\''+t[0]+'\')">'+t[1]+'</button>';
   }).join("");
   var body='<div class="rankx-hero">'
     +((atSelf&&!nat&&me)?('<div class="rankx-pos"><span class="rxk">当前名次</span>'
@@ -87367,7 +87367,7 @@ function pdColHtml(title,items,selName,fn,rankNote){
     var pct=mean>0?clamp(pcOf(e)/mean,0,1.9)/1.9*100:50;
     var tip=e.n+' · GDP '+fmtGdp(e.gdp)+' · 人均 '+Math.round(pcOf(e)*10)/10
       +(e.seat?' · 城关所在':'')+(e.n===selName?' · 已选':'');
-    return '<button class="pd-row'+(e.n===selName?" on":"")+'" title="'+esc(tip)+'"'
+    return '<button class="pd-row'+(e.n===selName?" on":"")+'" aria-pressed="'+(e.n===selName?"true":"false")+'" title="'+esc(tip)+'"'
       +' onclick="'+fn+'(\''+esc(e.n)+'\')">'
       +'<span class="pd-name"><b>'+esc(e.n)+'</b>'+(e.tag?'<em class="pd-seat-t">'+esc(e.tag)+'</em>':(e.seat?'<em class="pd-seat-t">城关</em>':""))+'</span>'
       +'<span class="pd-meter"><b style="width:'+pct.toFixed(1)+'%;background:'+bd.c+'"></b></span>'
@@ -88446,9 +88446,9 @@ function mpSetLayer(layer){
     e.setAttribute("fill",mpLayerFill(k,layer));
     var t=e.querySelector("title");if(t)t.textContent=mpLayerTitle(k,layer);
   }
-  var btns=svg.parentNode?svg.parentNode.querySelectorAll(".mp-lay"):[];
+  var btns=document.querySelectorAll(".mp-lay");
   for(var j=0;j<btns.length;j++){
-    if(btns[j].getAttribute("data-layer")===layer)btns[j].classList.add("on");else btns[j].classList.remove("on");
+    var _onL=btns[j].getAttribute("data-layer")===layer;if(_onL)btns[j].classList.add("on");else btns[j].classList.remove("on");btns[j].setAttribute("aria-pressed",_onL?"true":"false");
   }
   var note=document.getElementById("mp-layer-note");if(note)note.textContent=mpLayerNote(layer);
   var leg=document.getElementById("mp-layer-leg");
@@ -88491,7 +88491,7 @@ function mpEntryBarHtml(){
 }
 function mpBarHtml(){
   var btns=MP_LAYERS.map(function(l){
-    return '<button class="mp-lay'+(_mpLayer===l.k?' on':'')+'" data-layer="'+l.k+'" onclick="mpSetLayer(\''+l.k+'\')">'+l.n+'</button>';
+    return '<button class="mp-lay'+(_mpLayer===l.k?' on':'')+'" aria-pressed="'+(_mpLayer===l.k?'true':'false')+'" data-layer="'+l.k+'" onclick="mpSetLayer(\''+l.k+'\')">'+l.n+'</button>';
   }).join("");
   var opts="";
   MAP_REGIONS.forEach(function(p){opts+='<option value="'+esc(p.n)+'"></option><option value="'+esc(p.cap)+'"></option>';});
@@ -90540,7 +90540,7 @@ var HX_GD = (function () {
     }).join("");
     var bar = '<div class="gd-bar">'
       + '<span class="gd-lays">' + lays + '</span>'
-      + '<button class="gd-hwbtn' + (HW_ON ? ' on' : '') + '" onclick="HX.drill.toggleHighway()" title="显示/隐藏普通公路网图层（高速/国道/省道/县道/乡道/村道）">公路</button>'
+      + '<button class="gd-hwbtn' + (HW_ON ? ' on' : '') + '" aria-pressed="' + (HW_ON ? 'true' : 'false') + '" onclick="HX.drill.toggleHighway()" title="显示/隐藏普通公路网图层（高速/国道/省道/县道/乡道/村道）">公路</button>'
       + '<span class="gd-zooms"><button onclick="HX.drill.zoom(0.8)" title="缩小">－</button><button onclick="HX.drill.zoom(1.25)" title="放大">＋</button><button onclick="HX.drill.reset()" title="复位视图">复位</button><span id="gd-zoom-val">' + VIEW.z.toFixed(1) + '×</span></span>'
       + '<span class="gd-depth" id="gd-depth"></span>'
       + '<span class="gd-lay-note">' + esc(layerNote(layer)) + '</span></div>';
@@ -94889,7 +94889,7 @@ var HX_GD = (function () {
         + '<div class="polx-pol-meta"><span>' + esc(p.dept) + '</span><span>年度预算 ' + fmtWan(p.budgetAlloc || 0) + '</span><span>累计支出 ' + fmtWan(p.spent || 0) + '</span><span>' + esc(p.scope) + '</span></div>'
         + '<div class="polx-pol-prog"><div class="bar sm"><i style="width:' + Math.round(prog * 100) + '%;background:' + pc + '"></i></div>'
         + '<span>' + Math.round(fin(ev.progressAvg, 0) * 100) + '% · ' + esc(ev.verdict || "") + '</span></div></div>'
-        + '<button class="mini-btn' + (sel ? " on" : "") + '" onclick="HX.policy.uiPick(\'' + p.id + '\')">' + (sel ? "已选" : "查看") + '</button></div>';
+        + '<button class="mini-btn' + (sel ? " on" : "") + '" aria-pressed="' + (sel ? "true" : "false") + '" onclick="HX.policy.uiPick(\'' + p.id + '\')">' + (sel ? "已选" : "查看") + '</button></div>';
     }).join("");
     return card("政策清单 · 第 " + displayTerm(G, viewTerm.idx) + " 届（" + (viewTerm.idx === curTerm.idx ? "本届" : "历史档案") + "）",
       (list || '<div class="empty">本届没有立项政策</div>')
@@ -95178,7 +95178,7 @@ var HX_GD = (function () {
         + '<div class="net-info"><div class="net-name">第 ' + displayTerm(G, t.idx) + ' 届 · ' + esc(t.absStart) + '–' + esc(t.absEnd) + ' 年 ' + chip(t.program ? t.program.title : "", "g") + (s.verdict ? (' ' + chip(s.verdict, s.verdict === "总体达标" ? "g" : "y")) : ' ' + chip("在任", "g")) + '</div>'
         + '<div class="net-role">' + esc(t.leader ? (t.leader.name + "（" + t.leader.label + "）") : "") + ' · 主题：' + esc((t.themes || []).map(function (x) { return x.name; }).join("、"))
         + (s.verdict ? (' · GDP 累计 ' + (s.gdpChg >= 0 ? "+" : "") + s.gdpChg + '% · 债务率 ' + pct(s.debtRatioBefore) + '→' + pct(s.debtRatioAfter) + ' · 目标达成 ' + (s.policies || []).filter(function (r) { return r.verdict === "达成"; }).length + '／' + (s.policies || []).filter(function (r) { return r.verdict !== "论证未通过"; }).length) : "") + '</div></div>'
-        + '<button class="mini-btn' + (on ? " on" : "") + '" onclick="HX.policy.uiPickTerm(' + t.idx + ')">' + (on ? "已选" : "查看档案") + '</button></div>';
+        + '<button class="mini-btn' + (on ? " on" : "") + '" aria-pressed="' + (on ? "true" : "false") + '" onclick="HX.policy.uiPickTerm(' + t.idx + ')">' + (on ? "已选" : "查看档案") + '</button></div>';
     }).join("");
     var det = "";
     if (_selTerm !== null) {
@@ -111044,7 +111044,7 @@ var HX_GD = (function () {
     var dt = (I.ui && I.ui.detailTab) || "rel";
     if (dt !== "rel" && dt !== "eco" && dt !== "intel" && dt !== "admin" && dt !== "fac") dt = "rel";
     var dtabs = '<div class="itl-dtabs">' + [["rel", "关系"], ["eco", "经贸"], ["intel", "情报"], ["admin", "区划"], ["fac", "派系"]].map(function (t) {
-      return '<button class="itl-dtab' + (dt === t[0] ? " on" : "") + '" onclick="HX.intl.setDetailTab(\'' + t[0] + '\')">' + t[1] + '</button>';
+      return '<button class="itl-dtab' + (dt === t[0] ? " on" : "") + '" aria-pressed="' + (dt === t[0] ? "true" : "false") + '" onclick="HX.intl.setDetailTab(\'' + t[0] + '\')">' + t[1] + '</button>';
     }).join("") + '</div>';
     var ecoQuick = '<div class="itl-box"><h4>经贸速览</h4>'
       + '<div class="itl-sub">主要产业：' + esc(co.industry) + '</div>'
@@ -111405,7 +111405,7 @@ var HX_GD = (function () {
     var H = ensure(G);
     var rs = rows(G);
     var sel = H.sel || (rs[0] && rs[0].name);
-    var picks = rs.map(function (r) { return '<button class="hh-pick' + (r.name === sel ? " on" : "") + '" onclick="HX.hh.select(\'' + esc(r.name) + '\')">' + esc(r.name) + '</button>'; }).join("");
+    var picks = rs.map(function (r) { return '<button class="hh-pick' + (r.name === sel ? " on" : "") + '" aria-pressed="' + (r.name === sel ? "true" : "false") + '" onclick="HX.hh.select(\'' + esc(r.name) + '\')">' + esc(r.name) + '</button>'; }).join("");
     var pack = H.prov[sel];
     var cards = pack ? pack.samples.map(card).join("") : '<div class="stat-help">暂无样本。</div>';
     var mig = H.lastMig && H.lastMig.year ? ('<div class="sec-t">最近年度人口流动 <span class="pill">' + H.lastMig.year + ' 年</span></div>'
@@ -114267,7 +114267,7 @@ var HX_GD = (function () {
       + '<div class="tl-stat"><span>会议决议</span><b>' + cnt("meet") + ' 场</b></div>'
       + '</div>';
     var filters = '<div class="tl-filters">' + FILTERS.map(function (f) {
-      return '<button class="tl-f' + (curFilter === f[0] ? " on" : "") + '" onclick="HX.timeline.setFilter(\'' + f[0] + '\')">' + esc(f[1]) + '</button>';
+      return '<button class="tl-f' + (curFilter === f[0] ? " on" : "") + '" aria-pressed="' + (curFilter === f[0] ? "true" : "false") + '" onclick="HX.timeline.setFilter(\'' + f[0] + '\')">' + esc(f[1]) + '</button>';
     }).join("")
       + '<button class="tl-f tl-exp" onclick="HX.timeline.exportMd()" title="把整份年表导出为 Markdown 文件">导出年表</button>'
       + '<button class="tl-f tl-exp ghost" onclick="HX.timeline.copyMd()" title="复制整份年表到剪贴板">复制</button>'
@@ -115716,13 +115716,13 @@ var HX_GD = (function () {
     var n = M.played[t.id] || 0;
     var foot;
     if (ready) {
-      foot = '<button class="mus-btn' + (playing ? " on" : "") + '" onclick="HX.music.' + (playing ? "stop()" : ("play('" + esc(t.id) + "')")) + '">' + (playing ? "■ 停止" : "▶ 试听") + '</button>'
-        + '<button class="mus-btn' + (fav ? " on" : "") + '" onclick="HX.music.toggleFav(\'' + esc(t.id) + '\')">' + (fav ? "★ 已收藏" : "☆ 收藏") + '</button>'
+      foot = '<button class="mus-btn' + (playing ? " on" : "") + '" aria-pressed="' + (playing ? "true" : "false") + '" onclick="HX.music.' + (playing ? "stop()" : ("play('" + esc(t.id) + "')")) + '">' + (playing ? "■ 停止" : "▶ 试听") + '</button>'
+        + '<button class="mus-btn' + (fav ? " on" : "") + '" aria-pressed="' + (fav ? "true" : "false") + '" onclick="HX.music.toggleFav(\'' + esc(t.id) + '\')">' + (fav ? "★ 已收藏" : "☆ 收藏") + '</button>'
         + '<span>已听 ' + n + ' 次</span>'
         + '<span class="mus-file">' + esc(e.file) + ' · ' + mmss(e.dur) + (t.loop ? " · 循环" : "") + '</span>';
     } else {
       foot = '<span class="mus-wait">待外部制作 · 暂无音频文件</span>'
-        + '<button class="mus-btn' + (fav ? " on" : "") + '" onclick="HX.music.toggleFav(\'' + esc(t.id) + '\')">' + (fav ? "★ 已收藏" : "☆ 收藏") + '</button>'
+        + '<button class="mus-btn' + (fav ? " on" : "") + '" aria-pressed="' + (fav ? "true" : "false") + '" onclick="HX.music.toggleFav(\'' + esc(t.id) + '\')">' + (fav ? "★ 已收藏" : "☆ 收藏") + '</button>'
         + '<span class="mus-file">' + (t.loop ? "循环" : "单次") + ' · 时长未定</span>';
     }
     return '<div class="mus-card' + (playing ? " playing" : "") + '" data-id="' + esc(t.id) + '">'
@@ -122606,7 +122606,7 @@ function meetOrdersCardHtml(){
       + "</div>";
     h += miniMapHtml(T.loc, cur ? { k: cur.k, city: cur.city } : null, "去");
     h += "<div class='tr-dests'>" + ds.map(function (d) {
-      return "<button class='tr-chip" + (d.k === SEL ? " on" : "") + "' onclick=\"HX.travel.setDest('" + d.k + "')\">"
+      return "<button class='tr-chip" + (d.k === SEL ? " on" : "") + "' aria-pressed='" + (d.k === SEL ? "true" : "false") + "' onclick=\"HX.travel.setDest('" + d.k + "')\">"
         + esc(d.n) + "<em>" + (d.km == null ? "里程不详" : d.km + " km") + "</em></button>";
     }).join("") + "</div>";
     if (cur) {
@@ -124361,7 +124361,7 @@ function meetOrdersCardHtml(){
       return "<div class='tl2-b " + e.w + (e.k === "risky" ? " risky" : "") + "'>" + esc(e.t) + "</div>";
     }).reverse().join("");
     var fbar = "<div class='tl2-fil'>" + [["", "全部"], ["social", "只看交涉 " + nSoc], ["risky", "只看摊牌 " + nRisk]].map(function (f0) {
-      return "<button class='tl2-t" + (fil === f0[0] ? " on" : "") + "' onclick=\"HX.talk.filter('" + f0[0] + "')\">" + f0[1] + "</button>";
+      return "<button class='tl2-t" + (fil === f0[0] ? " on" : "") + "' aria-pressed='" + (fil === f0[0] ? "true" : "false") + "' onclick=\"HX.talk.filter('" + f0[0] + "')\">" + f0[1] + "</button>";
     }).join("") + "</div>";
     h += fbar + "<div class='tl2-log'>" + (filtRows || (fil ? "<div class='tl2-b s'>这一趟还没" + (fil === "risky" ? "摊过牌" : "交涉过") + "。</div>" : "")) + "</div>";
     h += pickBlock(G, S, n, rel);
@@ -126346,9 +126346,9 @@ function meetOrdersCardHtml(){
         : "<div class='screen-h'><h2>物件</h2></div>")
       + "<div class='screen-body'><style>" + CSS + "</style>";
     h += "<div class='iy-tabs'>"
-      + "<button class='iy-chip" + (TAB === "bag" ? " on" : "") + "' onclick=\"HX.items.tab('bag')\">背包</button>"
-      + "<button class='iy-chip" + (TAB === "shop" ? " on" : "") + "' onclick=\"HX.items.tab('shop')\">商城</button>"
-      + "<button class='iy-chip" + (TAB === "log" ? " on" : "") + "' onclick=\"HX.items.tab('log')\">流水与往来</button></div>";
+      + "<button class='iy-chip" + (TAB === "bag" ? " on" : "") + "' aria-pressed='" + (TAB === "bag" ? "true" : "false") + "' onclick=\"HX.items.tab('bag')\">背包</button>"
+      + "<button class='iy-chip" + (TAB === "shop" ? " on" : "") + "' aria-pressed='" + (TAB === "shop" ? "true" : "false") + "' onclick=\"HX.items.tab('shop')\">商城</button>"
+      + "<button class='iy-chip" + (TAB === "log" ? " on" : "") + "' aria-pressed='" + (TAB === "log" ? "true" : "false") + "' onclick=\"HX.items.tab('log')\">流水与往来</button></div>";
     h += TAB === "shop" ? shopTab(G) : TAB === "log" ? logTab(G) : bagTab(G);
     h += "</div></div></div>";
     return h;
@@ -130107,8 +130107,8 @@ function meetOrdersCardHtml(){
     /* 图表周期与缩放 */
     var tfs = ["I", "D", "W", "M", "Y"];
     h += '<div class="gl-chartctl">';
-    tfs.forEach(function (t) { h += '<button class="gl-tf' + (ui.tf === t ? " on" : "") + '" data-tf="' + t + '" onclick="HX.globe.act(\'tf\',\'' + t + '\')">' + TF_N[t] + '</button>'; });
-    h += '<span class="gl-zoom">区间：' + [60, 120, 240].map(function (s) { return '<button class="gl-z' + (fin(ui.span, 60) === s ? " on" : "") + '" onclick="HX.globe.act(\'span\',' + s + ')">' + (s === 60 ? "1 年/60" : s === 120 ? "2 年/120" : "更长") + '</button>'; }).join("") + '</span></div>';
+    tfs.forEach(function (t) { h += '<button class="gl-tf' + (ui.tf === t ? " on" : "") + '" aria-pressed="' + (ui.tf === t ? "true" : "false") + '" data-tf="' + t + '" onclick="HX.globe.act(\'tf\',\'' + t + '\')">' + TF_N[t] + '</button>'; });
+    h += '<span class="gl-zoom">区间：' + [60, 120, 240].map(function (s) { return '<button class="gl-z' + (fin(ui.span, 60) === s ? " on" : "") + '" aria-pressed="' + (fin(ui.span, 60) === s ? "true" : "false") + '" onclick="HX.globe.act(\'span\',' + s + ')">' + (s === 60 ? "1 年/60" : s === 120 ? "2 年/120" : "更长") + '</button>'; }).join("") + '</span></div>';
     h += '<div class="gl-chartbox" id="gl-chart">' + klineSvg(G, st, f, ui.tf || "M", fin(ui.span, 60)) + '</div>';
     var barL = (f.bars || [])[(f.bars || []).length - 1];
     if (barL) h += '<div class="gl-ohlc">' + dateTxt(barL[0]) + ' 开 ' + barL[1] + ' 高 ' + barL[2] + ' 低 ' + barL[3] + ' 收 ' + barL[4] + ' 量 ' + (barL[5] || 0) + '（OHLC 与成交量来自月度真实轨迹，分时/日/周由同源派生并保持守恒）</div>';
@@ -132288,7 +132288,7 @@ function meetOrdersCardHtml(){
   function yearChips(u, H, minY) {
     var ys = [1940, 1945, 1949, 1954, 1956, 1960, 1963, 1968, 1973, 1976, 1980, 1982, 1985, 1989, 1991, 1996, 1999, 2000];
     H.years.forEach(function (yr) { if (yr.basis === "A" && ys.indexOf(yr.year) < 0) ys.push(yr.year); });
-    return '<div class="hs-chips">' + ys.map(function (y) { return '<button class="hs-chip' + (u.year === y ? " on" : "") + '" onclick="HX.histsim.setYear(' + y + ')">' + y + '</button>'; }).join("") + '</div>';
+    return '<div class="hs-chips">' + ys.map(function (y) { return '<button class="hs-chip' + (u.year === y ? " on" : "") + '" aria-pressed="' + (u.year === y ? "true" : "false") + '" onclick="HX.histsim.setYear(' + y + ')">' + y + '</button>'; }).join("") + '</div>';
   }
   function kpi(label, value, sub, metric, y, status, prov) {
     var clk = "";
@@ -132374,8 +132374,8 @@ function meetOrdersCardHtml(){
   function viewChronicle(G, H, u) {
     var types = {}; H.events.forEach(function (e) { types[e.type] = (types[e.type] || 0) + 1; });
     var h = '<div class="hs-box"><h3>大事记（' + H.events.length + ' 件）</h3><div class="hs-chips">'
-      + '<button class="hs-chip' + (!u.evType ? " on" : "") + '" onclick="HX.histsim.setEvType(\'\')">全部</button>'
-      + Object.keys(types).map(function (t) { return '<button class="hs-chip' + (u.evType === t ? " on" : "") + '" onclick="HX.histsim.setEvType(\'' + esc(t) + '\')">' + esc(t) + ' ' + types[t] + '</button>'; }).join("") + '</div>';
+      + '<button class="hs-chip' + (!u.evType ? " on" : "") + '" aria-pressed="' + (!u.evType ? "true" : "false") + '" onclick="HX.histsim.setEvType(\'\')">全部</button>'
+      + Object.keys(types).map(function (t) { return '<button class="hs-chip' + (u.evType === t ? " on" : "") + '" aria-pressed="' + (u.evType === t ? "true" : "false") + '" onclick="HX.histsim.setEvType(\'' + esc(t) + '\')">' + esc(t) + ' ' + types[t] + '</button>'; }).join("") + '</div>';
     var list = H.events.filter(function (e) { return !u.evType || e.type === u.evType; });
     h += '<div class="hs-scroll" style="max-height:560px">' + list.slice().reverse().map(function (e) {
       return '<div class="hs-row"><div class="hs-yr"><span class="hs-link" onclick="HX.histsim.setYear(' + e.y + ')">' + e.y + '</span></div><div style="flex:1"><span class="hs-tag">' + esc(e.type) + '</span><b class="hs-link" onclick="HX.histsim.openEvent(\'' + e.id + '\')">' + esc(e.title) + '</b>' + badge(e.basis || "C")
@@ -132482,7 +132482,7 @@ function meetOrdersCardHtml(){
       + '<div class="hs-scroll" style="max-height:180px"><table class="hs-table"><thead><tr><th>年份</th><th>状态</th><th>指数</th><th>市值</th><th>上市</th></tr></thead><tbody>'
       + st.filter(function (x) { return x.year >= 1988; }).map(function (x) { return '<tr><td>' + x.year + '</td><td>' + (x.status === "operating" ? "运行" : (x.status === "preparing" ? "筹备（尚无统一指数）" : "尚未建立")) + '</td><td>' + (x.idx != null ? x.idx : "不适用") + '</td><td>' + (x.marketCap != null ? wan(x.marketCap) : "不适用") + '</td><td>' + (x.listed || (x.status === "operating" ? "—" : "不适用")) + '</td></tr>'; }).join("") + '</tbody></table></div></div></div>';
     var kinds = [["", "全部"], ["state", "国有"], ["collective", "集体"], ["private", "民营"], ["foreign", "外资"], ["jv", "合资"]];
-    h += '<div class="hs-box"><h3>在营企业名册（按成立年份）<span class="hs-sub"> 点击看完整经营年表（含股东、注册资本、规模、净资产）</span></h3><div class="hs-chips">' + kinds.map(function (k) { return '<button class="hs-chip' + (u.entKind === k[0] ? " on" : "") + '" onclick="HX.histsim.setEntKind(\'' + k[0] + '\')">' + k[1] + '</button>'; }).join("") + '</div>';
+    h += '<div class="hs-box"><h3>在营企业名册（按成立年份）<span class="hs-sub"> 点击看完整经营年表（含股东、注册资本、规模、净资产）</span></h3><div class="hs-chips">' + kinds.map(function (k) { return '<button class="hs-chip' + (u.entKind === k[0] ? " on" : "") + '" aria-pressed="' + (u.entKind === k[0] ? "true" : "false") + '" onclick="HX.histsim.setEntKind(\'' + k[0] + '\')">' + k[1] + '</button>'; }).join("") + '</div>';
     h += '<div class="hs-scroll" style="max-height:420px"><table class="hs-table"><thead><tr><th>企业</th><th>成立</th><th>行业</th><th>规模</th><th>所有制</th><th>营收(万)</th><th>利润(万)</th><th>员工</th><th>净资产(万)</th></tr></thead><tbody>'
       + list.slice().sort(function (a, b) { return a.founded - b.founded; }).slice(0, 160).map(function (e) { return '<tr><td><span class="hs-link" onclick="HX.histsim.openEnterprise(\'' + esc(e.id.replace(/'/g, "\\'")) + '\')">' + esc(e.name) + '</span></td><td>' + e.founded + '</td><td>' + esc(e.industryName || IND_CN[e.industry] || e.industry) + '</td><td>' + esc(e.scale || "—") + '</td><td>' + esc({ state: "国有", collective: "集体", private: "民营", foreign: "外资", jv: "合资" }[e.ownershipType] || e.ownershipType) + '</td><td>' + e.rev99 + '</td><td>' + e.prof99 + '</td><td>' + e.emp99 + '</td><td>' + (e.net99 != null ? e.net99 : "—") + '</td></tr>'; }).join("")
       + '</tbody></table></div></div>';
@@ -132496,7 +132496,7 @@ function meetOrdersCardHtml(){
     var prov = u.prov || (rows[0] && rows[0].name) || "";
     var hist = H.provinces[prov] || [];
     var h = '<div class="hs-box"><h3>省级历史档案（1940—1999，共 ' + rows.length + ' 个省级区域）</h3><div class="hs-chips">'
-      + rows.map(function (r) { return '<button class="hs-chip' + (r.name === prov ? " on" : "") + '" onclick="HX.histsim.setProv(\'' + esc(r.name) + '\')">' + esc(r.name) + '</button>'; }).join("") + '</div>';
+      + rows.map(function (r) { return '<button class="hs-chip' + (r.name === prov ? " on" : "") + '" aria-pressed="' + (r.name === prov ? "true" : "false") + '" onclick="HX.histsim.setProv(\'' + esc(r.name) + '\')">' + esc(r.name) + '</button>'; }).join("") + '</div>';
     if (hist.length) {
       var q99 = hist[hist.length - 1], q40 = hist[0];
       var resInc = q99.residentIncome != null ? q99.residentIncome : Math.round(fin(q99.income, 0) * fin(q99.pop, 0) * 10000);
