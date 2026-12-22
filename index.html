@@ -124911,6 +124911,17 @@ function meetOrdersCardHtml(){
     if (!Array.isArray(S.transfers)) S.transfers = [];
     if (typeof S.visIid !== "string") S.visIid = "";
     if (typeof S.stamp !== "number") S.stamp = 0;
+    /* 房车出手后，陈设与车内标记收回住处，别指着不存在的宅子/车 */
+    (function () {
+      var E = G.estate, hs = {}, cs = {};
+      try { if (E && Array.isArray(E.houses)) E.houses.forEach(function (h) { hs[h.id] = 1; }); } catch (eH) { }
+      try { if (E && Array.isArray(E.cars)) E.cars.forEach(function (c) { cs[c.id] = 1; }); } catch (eC) { }
+      for (var i = 0; i < S.bag.length; i++) {
+        var it = S.bag[i];
+        if (it.at && it.at !== "home" && !hs[it.at]) it.at = it.disp ? "home" : "";
+        if (it.car && !cs[it.car]) it.car = "";
+      }
+    })();
     return S;
   }
   function logAdd(S, G, o) {
@@ -125340,11 +125351,11 @@ function meetOrdersCardHtml(){
     var esS = estateOf(G);
     if (esS && (esS.houses.length || esS.cars.length)) {
       var carN = S.bag.filter(function (x) { return x.car; }).length;
-      h += "<div class='iy-sum'><span>宅院 <b>" + esS.houses.length + "</b> 处</span>"
-        + esS.houses.slice(0, 3).map(function (hh) {
+      h += "<div class='iy-sum'>"
+        + (esS.houses.length ? "<span>宅院 <b>" + esS.houses.length + "</b> 处</span>" + esS.houses.slice(0, 3).map(function (hh) {
           var usedS = S.bag.filter(function (x) { return x.disp && x.at === hh.id; }).length;
           return "<span>" + esc(houseName(G, hh)) + " · 陈列 " + usedS + "/" + capOf(hh) + "</span>";
-        }).join("")
+        }).join("") : "")
         + (esS.cars.length ? "<span>名下车 " + esS.cars.length + " 辆 · 车内用品 " + carN + " 件</span>" : "")
         + "</div>";
     }

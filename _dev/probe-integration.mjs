@@ -160,14 +160,22 @@ export default async function (page) {
       if(!it)return {err:'包里没有能陈设的'};
       var h0=HX.items.screenHtml();
       var rr=HX.items.use(G,it.iid);
+      var atDisp=it.at||'';
       var h1=HX.items.screenHtml();
+      var sold=HX.estate.sellHouse(G,hid);
+      var h2=HX.items.screenHtml();
+      var S2=HX.items.ensure(G);
+      var it2=null;for(var z=0;z<S2.bag.length;z++){if(S2.bag[z].iid===it.iid){it2=S2.bag[z];break;}}
       return {bought:true,hid:hid,live:!!r.house.live,
         sumBefore:h0.indexOf('宅院 <b>1')>=0&&h0.indexOf('陈列 0/3')>=0,
-        dispOk:!!rr.ok,at:it.at||'',sumAfter:h1.indexOf('陈列 1/3')>=0};
+        dispOk:!!rr.ok,at:atDisp,sumAfter:h1.indexOf('陈列 1/3')>=0,
+        soldOk:!!sold.ok,atAfter:it2?(it2.at||''):'gone',dispKept:!!(it2&&it2.disp),
+        sumGone:h2.indexOf('宅院')<0};
     }catch(e){return {err:e.message};}
   })()`);
-  chk("CHAIN 买房→物件：全款落一套 120 平，物件页认宅给 3 位（0/3）；陈设落进新房并转 1/3",
-    !!buy && !buy.err && buy.bought && buy.live && buy.sumBefore && buy.dispOk && buy.at === buy.hid && buy.sumAfter, buy);
+  chk("CHAIN 买房→物件：全款落一套 120 平，物件页认宅给 3 位（0/3）；陈设落进新房转 1/3；卖房后陈设收回住处、摘要不再挂宅院",
+    !!buy && !buy.err && buy.bought && buy.live && buy.sumBefore && buy.dispOk && buy.at === buy.hid && buy.sumAfter
+    && buy.soldOk && buy.atAfter === "home" && buy.dispKept && buy.sumGone, buy);
 
   /* 6) 出行↔拜访：人到了异地，当地的人立刻进得了名单、登得了门（位置决定名单） */
   const loc = await page.eval(`(function(){
