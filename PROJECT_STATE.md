@@ -18,21 +18,22 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 0.92.27。可运行产物 `index.html`（75 个内联 script 标签，其中 70 个 data-build 块）。禁止运行 `_dev/build.mjs`。
-- 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。`G.stock` 为东澜证券交易所（`HX.stock`，旧档缺账时当场开市），持仓市值并进 `HX.wealth.netWorth` 与月结快照；`G.estate` 为房与车（`HX.estate`，旧档缺账当场立账），房产车辆押金欠费并进 `netWorth` 并接月结。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`。
+- 分支 rebuild-v2，版本 0.92.28。可运行产物 `index.html`（76 个内联 script 标签，其中 71 个 data-build 块）。禁止运行 `_dev/build.mjs`。
+- 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。`G.stock` 为东澜证券交易所（`HX.stock`，旧档缺账时当场开市），持仓市值并进 `HX.wealth.netWorth` 与月结快照；`G.estate` 为房与车（`HX.estate`，旧档缺账当场立账），房产车辆押金欠费并进 `netWorth` 并接月结。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`；`G.warHome` 持战火家户账本（`HX.warHome`，旧档缺账当场立账）。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
-## 当前批次：0.92.27「出门与牌桌」（合入 feat/life-world）
+## 当前批次：0.92.28「战火家户」（V9 文本 L227／L228）
 
-- 合流：`feat/life-world`（tip `376d434`，含 `ab11b63`／`0d46b8b`，价表终口径 2–3）整支并入，`bc11448`，0 冲突；新增七个内联块 `world/travel|persona|visit|talk|dice|poker-plus|items.js`，屏幕分派／近况导航／存档迁移各 1–2 行接线。
-- 合并修正：拜访页「递话」「登门」原裸调 `HX.visit.book/meet`，失败无声，改走 `actBook/actMeet` 回执版（`probe-clickgate` 7/8→8/8）；`probe-d20` 适配骰面演出「准备页→掷骰→继续」两步（10/10）。
-- 精力同账：出行一段 6、递话 2、登门没见 3／见着 5、谈话按话题 2–8、物件吃喝回 5/3。
-- 合后回归（`bc11448`）：energy 7、uiguard 9、uichain 5、clickgate 8、d20 10、dice 13、poker-plus 18、poker 15、talk 9、travel 13、visit 8、items 22、persona 9、estate 15、v8start 15、askdoc ALL OK；语法 75 内联块 0 错。对方 verify 树十二支复跑同绿。
-- 长局（如实登记）：全矩阵 294 局 **20/22**。顶层可达已过：climber×farmer×8107@P11 第 41 年职级 14（65 岁，四道选举全过）；8107 替换旧 7777，种子仍 7 枚。另两条分布断言随换种子漂移：按部就班×老兵原先只靠 7777 这一路（换后若干局 0–1，死局断言断），红线打法新出一局 33 年（断言 ≤32）。A/B 已证 0.92.20–0.92.25 世界层改写种子流，精力与合并无责；三条口径同满足的种子留验收阶段统一重挑（扫描工具 `_dev/probe-seedpick.mjs`，已初扫 8000–8039：8021 老兵 8／顶格 13／红线 32 最接近）。
-- 策略调整（2026-12-22 用户指令）：开发期不再反复跑整矩阵／长期模拟／压力测试，只做变更对应探针与必需回归；全部功能完成后统一进入完整质量验收（功能、联动、多种子、长局、边界、存读档、性能、表现），验收前定通过标准与结束条件，失败只做针对性复测。
+- 新模块 `world/warhome.js`（`HX.warHome`，`G.warHome={v,seq,log,lastY}` 上限 96 条）：年结在 `HX.intl.yearTick` 之后按户落地，同年不重算。本国开战的每一场（至多 3 场）按人口抽省：征调支前 1–2 条、伤亡（概率随战事年头与劣势抬升，0.3–0.8）、迁避（劣势 0.45／否则 0.2）、后方票证军供（0.55），另加「战事打到第 N 年」一条；别国开战而本国未参战只落「口岸/物价」一句。所有条目进 `pushRumor("war",…)`，年末汇总一条 `hxAnnalsLine("war",…)` 与年报一行。
+- 伤亡落到具体人：从活着的非国家级干部里找家有 18–30 岁男丁（`HX.dossier.kinOf`，已牺牲/已应征的孩子跳过），给孩子履历记「应征入伍」「牺牲」、给户主 `lifeEvAdd(…,"war_child","丧子",…,"severe")`，风闻带该 NPC id。
+- 玩家家书：自家 18–26 岁儿子按 0.3 概率应征（18% 负伤转后方医院），`kid.war` 落档，一条进 `warHome.log`（kind `kin`），`enqueueTip("家书",…)` 加年报一行；玩家孩子不死。
+- 屏 `warhome`（按年倒序、六类标签：征调/伤亡/迁避/后方/口岸/家书），有记录时世界页入口才出现（`world.splice(2,0,…)`）；存档迁移接 ensure。
+- 探针 `_dev/probe-warhome.mjs` 8/8：模块与账本立起、首年落征调+风闻+编年+年报、同年重算不动、三十年内伤亡进履历与人生事件、家书账一条年报一行、屏按年列行与导航提示、屏真实渲染且纯 JSON、无异常；截图 `_dev/shots/warhome.png`。
+- 回归（本轮只跑相关探针与基础回归）：`probe-warhome` 8/8、`probe-uichain` 5/5、`probe-intlmodel` 10/10、`probe-v8start`（HX_BASE=8780）15/15、`probe-migrate` 6/6；语法 76 内联块 0 错。按开发期测试策略未跑整矩阵。
 
 ## 前几批
 
+- 0.92.27「出门与牌桌」合入 feat/life-world（`bc11448`，七块 travel/persona/visit/talk/dice/poker-plus/items，合后十六支回归全绿、全矩阵如实 20/22）；开发期测试策略同日调整（见 AGENTS.md 第 2 行）。
 - 0.92.26「一百点是月预算」100 精力重设计（`BAL.energyActMul=1.6／energyRest=-10／energyNap=-8`，经 `actCostOf` 一口价：日常 5、开会学习 6、走访会商 8、调研 9、接访汇报查账上会 10、招商加班 13；白天「歇一歇」回 8；页面与结算同源，`probe-energy` 7/7）。
 - 0.92.25「案子有了背景声」动态配乐调度（`world/musicdyn.js`，`probe-musicdyn` 11/11）：场景/事件/人物主题选曲与让路、9 秒防抖、鉴赏室开关。
 - 0.92.24「点一下就是一下」确认类按钮 `qOnce` 只认第一下（结果/提示/月末/年报/仪式/选项/流程），`interact`/`openPerson` 清 `_personBack`，`attachQueueOverlay` 把屏开着时排进来的队首卡补画到 `.queue-host`，被挡住的点人物动作给 toast 回执（`probe-uiguard` 9/9）。
@@ -66,7 +67,7 @@
 
 ## 下一步
 
-1. 按 `_dev/未实现清单.md` 推进开发：战争对普通家庭的叙事链（V9 文本 227/228）→ 记忆地点与多视角评价轴（V17）→ 六档汇报门控（V16 §2.1）；列国内部模型的外国行政区划与国内派系下钻随后单列。
+1. 按 `_dev/未实现清单.md` 推进开发：记忆地点与多视角评价轴（V17）→ 六档汇报门控（V16 §2.1）；列国内部模型的外国行政区划与国内派系下钻随后单列。
 2. 开发期只跑变更对应探针与一份基础回归，不跑整矩阵／多种子／长期模拟；这些与边界、存读档、性能、表现验收一起放到全部功能完成后的统一验收阶段，标准与结束条件在验收前写定，不重复跑。
 3. 美术三批已齐（33 肖像、33 国首都、28 封面）；新玩法优先接已有资产。
 

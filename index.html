@@ -34522,6 +34522,8 @@ function yearEnd(){
   /* V14：国际世界先于国内经济结算 —— 各国增长、油价、制裁与协定先折成「外部气候」，
      再由经济引擎按各省口岸与外向度传导到出口、物价、企业订单、投资与失业（同一年生效）。 */
   try{if(window.HX&&HX.intl&&HX.intl.yearTick)HX.intl.yearTick(G,reports);}catch(eIntl0){}
+  /* 战火按户落地：本年战事在开打之后才落，读的是刚刚结算完的战果 */
+  try{if(window.HX&&HX.warHome&&HX.warHome.yearTick)HX.warHome.yearTick(G,reports);}catch(eWh){}
   /* 经济引擎：企业池推进一年（企业→就业→税→省财政/经济），
      放在 rankUpdate 之前，名次才会读到企业带来的真实变化。 */
   try{if(window.HX&&HX.dyn)HX.dyn.contractTick(G,reports);}catch(e){}
@@ -46847,6 +46849,7 @@ function migrateSaveData(){
   if(typeof HX!=="undefined"&&HX.travel&&HX.travel.ensure)try{HX.travel.ensure(G);}catch(e){}
   /* 拜访账与人格缓存：都按需立，旧档读入不补票 */
   if(typeof HX!=="undefined"&&HX.visit&&HX.visit.ensure)try{HX.visit.ensure(G);}catch(e){}
+  if(typeof HX!=="undefined"&&HX.warHome&&HX.warHome.ensure)try{HX.warHome.ensure(G);}catch(e){}
   if(typeof HX!=="undefined"&&HX.persona&&HX.persona.ensure)try{HX.persona.ensure(G);}catch(e){}
   if(typeof HX!=="undefined"&&HX.items&&HX.items.ensure)try{HX.items.ensure(G);}catch(e){}
 }
@@ -47360,11 +47363,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.27";
-var GAME_BUILD="2026-12-22.31";
+var GAME_VERSION="0.92.28";
+var GAME_BUILD="2026-12-22.32";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.28",name:"战火家户",date:"2026-12-22",
+   lead:"仗不只打在账上：这一年有本国参战，就有征调、伤亡与迁避落到具体的人家，进风闻、进编年，也进你孩子的家书。",
+   groups:[
+    {kind:"new",items:[
+      "战火落到家户：每年结算时按省份抽人家，征调支前、伤亡通知、村子内迁、后方票证与军供逐条记下，仗打得越久落得越多。",
+      "伤亡落到人：家有适龄孩子的干部收到通知，孩子的履历与家里的人生纪事各添一笔，这一条也进风闻。",
+      "战时家书：家里适龄的儿子应征去前线，一封信进消息、年报留一行；也可能负伤转送后方医院。",
+      "战火下的家户屏：按年翻看这些人家的事，世界页有记录时才出现入口。",
+      "别国开战而本国未参战时，口岸与物价留一句远方的消息。"
+    ]}
+   ]},
   {v:"0.92.27",name:"出门与牌桌",date:"2026-12-22",
    lead:"人事之外添了腿脚：出门挑走法，登门先递话，坐下能谈一谈；牌桌上用的是各人口袋里的真钱，骰子也看得见落在哪一面。",
    groups:[
@@ -50257,6 +50271,7 @@ function renderInto(){
     if(G.screen==="poker"&&window.HX&&HX.poker){app.innerHTML=HX.poker.screenHtml();return;}
     if(G.screen==="travel"&&window.HX&&HX.travel){app.innerHTML=HX.travel.screenHtml();return;}
     if(G.screen==="visit"&&window.HX&&HX.visit){app.innerHTML=HX.visit.screenHtml();return;}
+    if(G.screen==="warhome"&&window.HX&&HX.warHome){app.innerHTML=HX.warHome.screenHtml();return;}
     if(G.screen==="talk"&&window.HX&&HX.talk){app.innerHTML=HX.talk.screenHtml();return;}
     if(G.screen==="items"&&window.HX&&HX.items){app.innerHTML=HX.items.screenHtml();return;}
     app.innerHTML=gameHtml();
@@ -51618,6 +51633,7 @@ function navbarHtml(){
     nbBtn({go:"openScreen('annals')",icon:"rank",label:"国家编年史",desc:"已记 "+((G.annals||[]).length)+" 条 · 政事/经济/人事/派系/旧事"}),
     nbBtn({go:"openScreen('memoir')",icon:"people",label:"人生纪事",desc:"九章回忆录 · 故人/承诺/忏悔/时代账"})
   ];
+  if(G.warHome&&G.warHome.log&&G.warHome.log.length)world.splice(2,0,nbBtn({go:"openScreen('warhome')",icon:"seal",label:"战火家户",desc:esc((window.HX&&HX.warHome&&HX.warHome.navHint)?HX.warHome.navHint(G):"战火下的家户")}));
   var desk=[
     nbBtn({go:"openScreen('handbook')",icon:"study",label:"应知应会",desc:"全册 "+HB_TOC.length+" 格 · 第 "+esc(GAME_VERSION)+" 版改了什么"}),
     nbBtn({go:"openScreen('music')",icon:"study",label:"音乐鉴赏室",desc:esc((window.HX&&HX.music&&HX.music.navHint)?HX.music.navHint():"原创配乐与曲目档案")})
@@ -125554,6 +125570,257 @@ function meetOrdersCardHtml(){
     actBuy: actBuy, actSell: actSell, actUse: actUse, actGift: actGift, actVis: actVis, actCar: actCar,
     _setTab: function (t) { TAB = t; }, _setSel: function (i) { SEL = i; }, _tab: function () { return TAB; }
   };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+</script>
+<script data-build="world/warhome.js">
+/* ============================================================
+   HX.warHome —— 战火落到家户（V9 文本 L227／L228）
+   ------------------------------------------------------------
+   · 战争原来只活在账上：战果指数、财政损耗、外部气候。这里把它按户落一次：
+     本年有本国参战的战事，就在省份之间抽几户人家 —— 征调支前、迁避、伤亡，
+     落到具体的人、具体的孩子身上，进风闻、进编年、进他的家史。
+   · 只记已经发生的事：每年结算一次（yearTick），同一年不重算；
+     数字（几地征调、几户伤亡）当场数出来再写进句子，不预设。
+   · 玩家自己的家里也会收到信：到岁数的孩子应征、支前、受伤，
+     一封信进弹窗，年报里留一行 —— 不死人（玩家孩子的生死由别的账管）。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var V = 1, CAP = 96;
+  function fin(v, d) { v = +v; return (v === v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function nowY(G) { try { return (typeof root.absYear === "function") ? root.absYear() : fin(G.year, 0); } catch (e) { return fin(G.year, 0); } }
+  function ensure(G) {
+    if (!G) return null;
+    if (!G.warHome || G.warHome.v !== V) {
+      var o = G.warHome || {};
+      G.warHome = { v: V, seq: fin(o.seq, 0), log: Array.isArray(o.log) ? o.log : [], lastY: fin(o.lastY, 0) };
+    }
+    return G.warHome;
+  }
+  function rngOf(G, salt) {
+    try { return new root.RNG(strHash(fin(G.seed, 1) + "|warhome|" + salt)); }
+    catch (e) { return { chance: function () { return false; }, pick: function (a) { return a[0]; }, range: function (a) { return a; } }; }
+  }
+  function provRows(G) {
+    try { return (G.juris.prov.list || []).filter(function (x) { return x && !x.isNation && x.name; }); } catch (e) { return []; }
+  }
+  function pickProv(G, r) {
+    var rows = provRows(G);
+    if (!rows.length) return "本省";
+    var tot = 0;
+    rows.forEach(function (x) { tot += Math.max(1, fin(x.pop, 1)); });
+    var roll = (r.range(0, 9999) / 10000) * tot;
+    for (var i = 0; i < rows.length; i++) { roll -= Math.max(1, fin(rows[i].pop, 1)); if (roll <= 0) return rows[i].name; }
+    return rows[rows.length - 1].name;
+  }
+  function put(W, e) {
+    if (!e || !e.text) return false;
+    for (var i = 0; i < W.log.length; i++) {
+      var x = W.log[i];
+      if (x.y === e.y && x.kind === e.kind && x.prov === e.prov && x.text === e.text) return false;
+    }
+    W.log.push(e);
+    if (W.log.length > CAP) W.log.splice(0, W.log.length - CAP);
+    return true;
+  }
+
+  /* —— 一户人家：从他名下的孩子里找适龄的那个 —— */
+  function adultSon(n, G) {
+    try {
+      var k = HX.dossier && HX.dossier.kinOf ? HX.dossier.kinOf(n, G) : null;
+      if (!k || !k.children || !k.children.length) return null;
+      for (var i = 0; i < k.children.length; i++) {
+        var c = k.children[i];
+        if (c && (c.hist || []).some(function (h) { return /牺牲|应征入伍/.test((h && h.t) || ""); })) continue;
+        if (c && c.gender === "男" && fin(c.age, 0) >= 18 && fin(c.age, 0) <= 30) return { k: k, c: c };
+      }
+    } catch (e) { }
+    return null;
+  }
+  var LEVY_TXT = [
+    "县里来了征兵指标，{prov}的晒场上摆了一张桌子，报名的、托人问名额的，从天亮排到晌午。",
+    "{prov}抽调青年支前，运输队的车斗用篷布一盖，走的是夜里那条旧路。",
+    "{prov}沿线的粮站加了班，成袋的米面装车向南，站台上写着「军供」，站岗的人不说话。"
+  ];
+  var LOSS_TXT = [
+    "{name}家的{child}应征去了{co}方向。秋后部队来了人，同村人看见那件军大衣叠得整整齐齐抱进屋。",
+    "{prov}一户人家等来一纸通知：{child}在{co}方向执行任务时牺牲，抚恤金由民政的人陪着送到家。",
+    "{name}家的老母亲收到口信，{child}没能回来。院子里那挂鞭炮是年前放的，再没响过。"
+  ];
+  var MOVE_TXT = [
+    "{prov}靠边境的几个村子往内陆迁，拖拉机夜里走，谁家先谁家后，抽签定的。",
+    "从{prov}往内地的火车加了两趟，车厢里是被褥和锅碗，孩子睡在行李上。"
+  ];
+  var BACK_TXT = [
+    "市面上火柴、煤油、粗布都涨了一点，供销社的柜台贴着「凭票」，队伍比上个月长。",
+    "城里传战时管制，粮店门口加了岗，米价没动，排队的却多了一倍。",
+    "军供的订单压下来，{prov}两家纺织厂三班倒，招工告示贴到了公社门口。"
+  ];
+  var FAR_TXT = [
+    "海外战事的难民经由口岸进来，{prov}的安置点多了一顶顶帐篷，民政的人在登记名册。",
+    "{prov}口岸的货轮延误，报关行说海外那条线又打仗了，保险涨了一截。"
+  ];
+  function L(G, W, e, depth, rel) {
+    put(W, e);
+    try { if (typeof root.pushRumor === "function") root.pushRumor("war", e.text, depth || 1, rel || [], "warHome"); } catch (eP) { }
+  }
+
+  function yearTick(G, reports) {
+    var W = ensure(G); if (!W) return;
+    if (fin(W.lastY, 0) === fin(G.year, 0)) return;
+    W.lastY = fin(G.year, 0);
+    var I = null; try { I = HX.intl && HX.intl.ensure ? HX.intl.ensure(G) : null; } catch (e) { }
+    if (!I || !I.c) return;
+    var C = (HX.intl && HX.intl.COUNTRIES) || [];
+    var y = fin(G.year, 0), A = nowY(G);
+    var own = [];
+    C.forEach(function (co) { var c = I.c[co.id]; if (c && c.war && c.war.status === "ongoing") own.push({ co: co, c: c }); });
+
+    /* —— 别人的仗：口岸与物价的一句话，不落到户 —— */
+    var remote = 0, remoteName = "";
+    Object.keys(I.p || {}).forEach(function (pk) {
+      var p = I.p[pk]; if (!p || !p.war || !p.war.on) return;
+      remote++; if (!remoteName) { var t = pk.split("|"); for (var i = 0; i < C.length; i++) if (C[i].id === t[0]) remoteName = C[i].name; }
+    });
+    if (!own.length && remote) {
+      var rf = rngOf(G, "far|" + y);
+      var provF = pickProv(G, rf);
+      L(G, W, { y: y, kind: "far", prov: provF, text: rf.pick(FAR_TXT).split("{prov}").join(provF) }, 0, []);
+    }
+
+    var tally = { levy: 0, loss: 0, move: 0 };
+    own.slice(0, 3).forEach(function (w) {
+      var co = w.co, c = w.c, r = rngOf(G, "own|" + c.key + "|" + y);
+      var battles = fin(c.war.battles, 0), score = fin(c.war.score, 0);
+      var prov1 = pickProv(G, r), prov2 = pickProv(G, r);
+      var t1 = r.pick(LEVY_TXT).split("{prov}").join(prov1);
+      if (put(W, { y: y, kind: "levy", prov: prov1, text: t1 })) { tally.levy++; try { root.pushRumor("war", t1, 1, [], "warHome"); } catch (e1) { } }
+      if (r.chance(0.5)) {
+        var lev2 = "与" + co.name + "的战事打到第 " + Math.max(1, battles) + " 年，" + prov2 + "再抽一批人上前线，名单贴在公社墙上，有人当场蹲下没起来。";
+        if (put(W, { y: y, kind: "levy", prov: prov2, text: lev2 })) { tally.levy++; try { root.pushRumor("war", lev2, 2, [], "warHome"); } catch (e2) { } }
+      }
+      /* 伤亡：从活着的干部名册里找家有适龄男丁的那一户，概率随战事年头抬一点 */
+      if (r.chance(clamp(0.45 + battles * 0.06 + (score < 0 ? 0.08 : 0), 0.3, 0.8))) {
+        var npcs = (G.world && G.world.npcs) || [];
+        var pick = null, guard = 0;
+        for (var tries = 0; tries < 18 && !pick; tries++) {
+          var n = npcs[npcs.length ? r.range(0, npcs.length - 1) : 0];
+          if (!n || n.alive === false || n.status === "dead" || n.tier === "state") { guard++; if (guard > 40) break; continue; }
+          var as = adultSon(n, G);
+          if (as) pick = { n: n, as: as };
+        }
+        pick = pick || null;
+        if (pick) {
+          var n2 = pick.n, ch = pick.as.c;
+          try {
+            if (!ch.hist) ch.hist = [];
+            ch.hist.unshift({ y: A, t: "应征入伍，分配到" + co.name + "方向" });
+            if (ch.hist.length > 4) ch.hist.length = 4;
+            ch.hist.unshift({ y: A, t: "在" + co.name + "方向的战事中牺牲，遗物由部队送回县里" });
+            if (ch.hist.length > 4) ch.hist.length = 4;
+          } catch (eH) { }
+          try { if (typeof root.lifeEvAdd === "function") root.lifeEvAdd(n2, "war_child", "丧子", "小儿子应征去了" + co.name + "方向，秋后等回来的是阵亡通知。", "severe"); } catch (eL) { }
+          var ltxt = r.pick(LOSS_TXT).split("{name}").join(n2.name || "一户人家").split("{child}").join(ch.name || "孩子").split("{co}").join(co.name).split("{prov}").join(prov1);
+          if (put(W, { y: y, kind: "loss", prov: prov1, text: ltxt, who: n2.id })) { tally.loss++; try { root.pushRumor("war", ltxt, 2, [n2.id], "warHome"); } catch (e3) { } }
+        }
+      }
+      /* 迁避：打得不利、或者就在边上，村子往里挪 */
+      if (r.chance(score < 0 ? 0.45 : 0.2)) {
+        var mv = r.pick(MOVE_TXT).split("{prov}").join(prov2);
+        if (put(W, { y: y, kind: "move", prov: prov2, text: mv })) { tally.move++; try { root.pushRumor("war", mv, 1, [], "warHome"); } catch (e4) { } }
+      }
+      /* 后方：一年至多一句，讲票证、军供与物价 */
+      if (r.chance(0.55)) {
+        var bk = r.pick(BACK_TXT).split("{prov}").join(prov1);
+        if (put(W, { y: y, kind: "back", prov: prov1, text: bk })) { try { root.pushRumor("war", bk, 0, [], "warHome"); } catch (e5) { } }
+      }
+    });
+
+    /* —— 你家里：到岁数的孩子应征、支前、受伤，一封信，年报留一行 —— */
+    var fam = G.fam;
+    if (fam && own.length && Array.isArray(fam.kids)) {
+      fam.kids.forEach(function (kid, ki) {
+        if (!kid || kid.gender !== "男" || kid.war) return;
+        var age = 0; try { age = (typeof root.kidAge === "function") ? root.kidAge(kid) : (A - fin(kid.birth, A)); } catch (eA) { age = A - fin(kid.birth, A); }
+        if (age < 18 || age > 26) return;
+        var rk = rngOf(G, "kin|" + ki + "|" + y);
+        if (!rk.chance(0.3)) return;
+        var co0 = own[0].co;
+        kid.war = { y: A, kind: "levy", text: "应征入伍，分在" + co0.name + "方向" };
+        var hurt = rk.chance(0.18);
+        if (hurt) kid.war.text = "在" + co0.name + "方向负了伤，转后方医院";
+        var mail = hurt
+          ? "家里来信，说" + kid.name + "在" + co0.name + "方向负了伤，已经转去后方医院，人还清醒，能写字。"
+          : "家里来信，" + kid.name + "应征走了，信很短，只说驻地不能写。";
+        put(W, { y: y, kind: "kin", prov: "", text: mail, who: "pc" });
+        try { if (typeof root.enqueueTip === "function") root.enqueueTip("家书", mail, !hurt); } catch (eT) { }
+        if (reports) reports.push("战时家书：" + kid.name + (hurt ? "在" + co0.name + "方向负伤，已转后方医院。" : "应征去了" + co0.name + "方向，信上没写驻地。"));
+      });
+    }
+
+    if (own.length) {
+      var bits = [];
+      if (tally.levy) bits.push(tally.levy + " 地征调支前");
+      if (tally.loss) bits.push(tally.loss + " 户收到阵亡通知");
+      if (tally.move) bits.push(tally.move + " 处村子往内迁");
+      if (bits.length) {
+        try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("war", "战时第 " + Math.max(1, fin((own[0].c.war.battles), 0)) + " 年（对" + own[0].co.name + "）：" + bits.join("，") + "。"); } catch (eAn) { }
+        if (reports) reports.push("战时：" + bits.join("，") + "。");
+      }
+    }
+  }
+
+  /* ---------------- 屏：按年翻这些人家 ---------------- */
+  var CSS = [
+    ".wh-wrap{margin-top:10px}",
+    ".wh-yr{margin-top:14px}",
+    ".wh-yh{font-weight:600;font-size:13px;letter-spacing:.04em;border-bottom:1px solid var(--line);padding-bottom:4px}",
+    ".wh-row{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;padding:8px 2px;border-bottom:1px dashed var(--line);font-size:13px;line-height:1.62}",
+    ".wh-tag{flex:none;font-size:10.5px;border:1px solid var(--line-2);border-radius:5px;padding:1px 6px;margin-top:2px;letter-spacing:1px;color:var(--ink-2);background:var(--paper-2);white-space:nowrap}",
+    ".wh-tag.loss{color:var(--seal);border-color:var(--seal);background:var(--seal-soft)}",
+    ".wh-tag.kin{color:var(--gold);border-color:var(--gold);background:var(--gold-soft)}",
+    ".wh-txt{color:var(--ink-2);min-width:0}",
+    ".wh-prov{color:var(--ink-3);font-size:11.5px;margin-left:6px}",
+    ".wh-empty{color:var(--ink-3);font-size:13px;padding:18px 2px}",
+    "@media(max-width:640px){.wh-row{gap:6px}}"
+  ].join("");
+  var KIND_LAB = { levy: "征调", loss: "伤亡", move: "迁避", back: "后方", far: "口岸", kin: "家书" };
+  function screenHtml() {
+    var G = root.G; if (!G) return "";
+    var W = ensure(G);
+    var h = "<div class='screen'><div class='screen-in'><style>" + CSS + "</style>";
+    h += "<div style='display:flex;align-items:center;gap:10px'><button class='btn ghost' onclick='closeScreen()'>返回</button></div>";
+    try { h += screenTop("战火下的家户", "战事落到一个个院子里 · 已记 " + W.log.length + " 条", ""); } catch (e) { }
+    if (!W.log.length) {
+      h += "<div class='wh-empty'>眼下没有战事落到人家头上。等仗打起来，征调、伤亡与迁避会一条一条记在这里。</div>";
+    } else {
+      h += "<div class='wh-wrap'>";
+      var yrs = {};
+      W.log.forEach(function (x) { (yrs[x.y] = yrs[x.y] || []).push(x); });
+      Object.keys(yrs).sort(function (a, b) { return b - a; }).forEach(function (y) {
+        h += "<div class='wh-yr'><div class='wh-yh'>" + esc(y) + " 年</div>";
+        yrs[y].forEach(function (x) {
+          h += "<div class='wh-row'><span class='wh-tag " + esc(x.kind) + "'>" + esc(KIND_LAB[x.kind] || x.kind) + "</span>"
+            + "<div class='wh-txt'>" + esc(x.text) + (x.prov ? "<span class='wh-prov'>" + esc(x.prov) + "</span>" : "") + "</div></div>";
+        });
+        h += "</div>";
+      });
+      h += "</div>";
+    }
+    h += "</div></div>";
+    return h;
+  }
+  function navHint(G) {
+    var W = G && G.warHome;
+    var n = (W && W.log) ? W.log.length : 0;
+    if (!n) return "战火落到的那些人家 · 暂无记录";
+    return "战火下的家户 · 已记 " + n + " 条";
+  }
+
+  HX.warHome = { v: V, ensure: ensure, yearTick: yearTick, screenHtml: screenHtml, navHint: navHint };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 </script>
 <script id="hx-modules-end"></script>
