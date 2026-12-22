@@ -1348,7 +1348,7 @@
       return '<span onclick="HX.news.openArticle(\'' + esc(x.id) + '\')">' + esc(dateTxt(x)) + ' · ' + esc(x.title) + '</span>';
     }).join("") + '</div>' : "";
     var tabs = TABS.map(function (t) {
-      return '<button class="nws-tab' + (!q && tab === t[0] ? " on" : "") + '" onclick="HX.news.setTab(\'' + t[0] + '\')">' + esc(t[1]) + '</button>';
+      return '<button class="nws-tab' + (!q && tab === t[0] ? " on" : "") + '" aria-pressed="' + (!q && tab === t[0] ? "true" : "false") + '" onclick="HX.news.setTab(\'' + t[0] + '\')">' + esc(t[1]) + '</button>';
     }).join("");
     var searchBar = '<div class="nws-search"><input id="nws-q" class="nws-q" placeholder="搜标题 / 正文 / 地点" value="' + esc(q) + '" onkeydown="if(event.key===\'Enter\'){HX.news.setQuery(this.value);}">'
       + '<button class="nws-wbtn" onclick="HX.news.setQuery(document.getElementById(\'nws-q\').value)">搜索</button>'

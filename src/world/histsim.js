@@ -1902,7 +1902,7 @@
   }
   function tabsHtml(u) {
     var tabs = [["overview", "总览"], ["year", "年度全貌"], ["chronicle", "大事记"], ["finance", "财政债务"], ["factions", "派系权力"], ["people", "人物履历"], ["enterprises", "企业与股市"], ["regions", "地区发展"], ["military", "军事国防"], ["banking", "银行金融"], ["search", "档案检索"]];
-    return '<div class="hs-tabs">' + tabs.map(function (t) { return '<button class="hs-tab' + (u.tab === t[0] ? " on" : "") + '" onclick="HX.histsim.setTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>';
+    return '<div class="hs-tabs">' + tabs.map(function (t) { return '<button class="hs-tab' + (u.tab === t[0] ? " on" : "") + '" aria-pressed="' + (u.tab === t[0] ? "true" : "false") + '" onclick="HX.histsim.setTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>';
   }
   function yearChips(u, H, minY) {
     var ys = [1940, 1945, 1949, 1954, 1956, 1960, 1963, 1968, 1973, 1976, 1980, 1982, 1985, 1989, 1991, 1996, 1999, 2000];

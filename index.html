@@ -113153,7 +113153,7 @@ var HX_GD = (function () {
       return '<span onclick="HX.news.openArticle(\'' + esc(x.id) + '\')">' + esc(dateTxt(x)) + ' · ' + esc(x.title) + '</span>';
     }).join("") + '</div>' : "";
     var tabs = TABS.map(function (t) {
-      return '<button class="nws-tab' + (!q && tab === t[0] ? " on" : "") + '" onclick="HX.news.setTab(\'' + t[0] + '\')">' + esc(t[1]) + '</button>';
+      return '<button class="nws-tab' + (!q && tab === t[0] ? " on" : "") + '" aria-pressed="' + (!q && tab === t[0] ? "true" : "false") + '" onclick="HX.news.setTab(\'' + t[0] + '\')">' + esc(t[1]) + '</button>';
     }).join("");
     var searchBar = '<div class="nws-search"><input id="nws-q" class="nws-q" placeholder="搜标题 / 正文 / 地点" value="' + esc(q) + '" onkeydown="if(event.key===\'Enter\'){HX.news.setQuery(this.value);}">'
       + '<button class="nws-wbtn" onclick="HX.news.setQuery(document.getElementById(\'nws-q\').value)">搜索</button>'
@@ -127948,7 +127948,7 @@ function meetOrdersCardHtml(){
     var np = null; try { np = typeof root.findNpc === "function" ? root.findNpc(rec.id) : null; } catch (e) { }
     var h = '<div class="wa-tabs"><button class="wa-tab" onclick="' + backFn + '">← ' + backLbl + '</button>'
       + (np ? '<button class="wa-tab" onclick="HX.worldArc.openNpc(\'' + esc(rec.id) + '\')">打开人物卡</button>' : '')
-      + '<button class="wa-tab' + ((A.watch || []).indexOf(rec.id) >= 0 ? ' on' : '') + '" onclick="HX.worldArc.toggleWatch(\'' + esc(rec.id) + '\')">' + ((A.watch || []).indexOf(rec.id) >= 0 ? '★ 已关注' : '☆ 关注') + '</button>'
+      + '<button class="wa-tab' + ((A.watch || []).indexOf(rec.id) >= 0 ? ' on' : '') + '" aria-pressed="' + ((A.watch || []).indexOf(rec.id) >= 0 ? 'true' : 'false') + '" onclick="HX.worldArc.toggleWatch(\'' + esc(rec.id) + '\')">' + ((A.watch || []).indexOf(rec.id) >= 0 ? '★ 已关注' : '☆ 关注') + '</button>'
       + (rec.cat === "historical" && rec.country && ui.viewTab === "countries" ? '' : '')
       + '</div>';
     h += '<div class="wa-card">'
@@ -128120,15 +128120,15 @@ function meetOrdersCardHtml(){
       + (ui.q || ui.status || ui.cat || ui.jstage ? '<button class="wa-btn ghost" onclick="HX.worldArc.clearFilters()">清除</button>' : '') + '</div>';
     h += '<div class="wa-chips">';
     [["", "全部状态"], ["active", "在职"], ["retire", "已退休"], ["investigate", "接受调查"], ["removed", "已查处"], ["convicted", "已被判决"], ["jailed", "服刑中"], ["released", "已出狱"], ["dead", "已故"]].forEach(function (x) {
-      h += '<button class="wa-chip' + (ui.status === x[0] ? " on" : "") + '" onclick="HX.worldArc.setFilter(\'status\',\'' + x[0] + '\')">' + x[1] + '</button>';
+      h += '<button class="wa-chip' + (ui.status === x[0] ? " on" : "") + '" aria-pressed="' + (ui.status === x[0] ? "true" : "false") + '" onclick="HX.worldArc.setFilter(\'status\',\'' + x[0] + '\')">' + x[1] + '</button>';
     });
     h += '</div><div class="wa-chips">';
     [["", "全部类别"], ["official", "干部"], ["foreign", "外国政要"], ["historical", "历史人物"], ["ordinary", "普通人物"]].forEach(function (x) {
-      h += '<button class="wa-chip' + (ui.cat === x[0] ? " on" : "") + '" onclick="HX.worldArc.setFilter(\'cat\',\'' + x[0] + '\')">' + x[1] + '</button>';
+      h += '<button class="wa-chip' + (ui.cat === x[0] ? " on" : "") + '" aria-pressed="' + (ui.cat === x[0] ? "true" : "false") + '" onclick="HX.worldArc.setFilter(\'cat\',\'' + x[0] + '\')">' + x[1] + '</button>';
     });
-    h += '<button class="wa-chip' + (ui.watch ? " on" : "") + '" onclick="HX.worldArc.toggleWatchOnly()">★ 关注名单' + ((A.watch || []).length ? ' · ' + A.watch.length : '') + '</button>';
+    h += '<button class="wa-chip' + (ui.watch ? " on" : "") + '" aria-pressed="' + (ui.watch ? "true" : "false") + '" onclick="HX.worldArc.toggleWatchOnly()">★ 关注名单' + ((A.watch || []).length ? ' · ' + A.watch.length : '') + '</button>';
     h += '</div><div class="wa-chips"><span style="font-size:12px;color:#7a7466;align-self:center">司法阶段：</span>'
-      + '<select id="wa-jstage" class="wa-sel" onchange="HX.worldArc.setFilter(\'jstage\',this.value)">'
+      + '<select id="wa-jstage" class="wa-sel" aria-label="司法阶段" onchange="HX.worldArc.setFilter(\'jstage\',this.value)">'
       + '<option value="">全部司法阶段</option>'
       + Object.keys(ST_J).map(function (k) { return '<option value="' + k + '"' + (ui.jstage === k ? " selected" : "") + '>' + esc(ST_J[k].n) + '</option>'; }).join("")
       + '</select></div>';
@@ -129932,8 +129932,8 @@ function meetOrdersCardHtml(){
   function topbar(G, st, title) {
     var tabs = [["home", "行情首页"], ["exchanges", "交易所"], ["firms", "全球个股"], ["chain", "产业链"], ["macro", "宏观外资"], ["history", "历史基线"], ["news", "财经新闻"]];
     var h = '<div class="gl-head"><div class="gl-title"><button class="gl-back" onclick="closeScreen()">返回</button><span>' + esc(title || "全球经济与全球市场") + '</span><span class="gl-sub">' + esc((GEO_COUNTRY || "东澜")) + " · " + ay() + "年" + fin(G && G.month, 1) + "月</span></div><div class=\"gl-tabs\">";
-    tabs.forEach(function (t) { h += '<button class="gl-tab' + (ui.tab === t[0] ? " on" : "") + '" onclick="HX.globe.act(\'tab\',\'' + t[0] + '\')">' + t[1] + '</button>'; });
-    h += '<button class="gl-tab' + (ui.tab === "detail" ? " on" : "") + '" onclick="HX.globe.act(\'tab\',\'detail\')">个股详情</button>';
+    tabs.forEach(function (t) { h += '<button class="gl-tab' + (ui.tab === t[0] ? " on" : "") + '" aria-pressed="' + (ui.tab === t[0] ? "true" : "false") + '" onclick="HX.globe.act(\'tab\',\'' + t[0] + '\')">' + t[1] + '</button>'; });
+    h += '<button class="gl-tab' + (ui.tab === "detail" ? " on" : "") + '" aria-pressed="' + (ui.tab === "detail" ? "true" : "false") + '" onclick="HX.globe.act(\'tab\',\'detail\')">个股详情</button>';
     h += '</div></div>';
     if (st.ui && st.ui.t) h += '<div class="gl-msg ' + esc(st.ui.cls || "up") + '">' + esc(st.ui.t) + '</div>';
     return h;
@@ -132250,7 +132250,7 @@ function meetOrdersCardHtml(){
   }
   function tabsHtml(u) {
     var tabs = [["overview", "总览"], ["year", "年度全貌"], ["chronicle", "大事记"], ["finance", "财政债务"], ["factions", "派系权力"], ["people", "人物履历"], ["enterprises", "企业与股市"], ["regions", "地区发展"], ["military", "军事国防"], ["banking", "银行金融"], ["search", "档案检索"]];
-    return '<div class="hs-tabs">' + tabs.map(function (t) { return '<button class="hs-tab' + (u.tab === t[0] ? " on" : "") + '" onclick="HX.histsim.setTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>';
+    return '<div class="hs-tabs">' + tabs.map(function (t) { return '<button class="hs-tab' + (u.tab === t[0] ? " on" : "") + '" aria-pressed="' + (u.tab === t[0] ? "true" : "false") + '" onclick="HX.histsim.setTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>';
   }
   function yearChips(u, H, minY) {
     var ys = [1940, 1945, 1949, 1954, 1956, 1960, 1963, 1968, 1973, 1976, 1980, 1982, 1985, 1989, 1991, 1996, 1999, 2000];

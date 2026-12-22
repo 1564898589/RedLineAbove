@@ -1526,8 +1526,8 @@
   function topbar(G, st, title) {
     var tabs = [["home", "行情首页"], ["exchanges", "交易所"], ["firms", "全球个股"], ["chain", "产业链"], ["macro", "宏观外资"], ["history", "历史基线"], ["news", "财经新闻"]];
     var h = '<div class="gl-head"><div class="gl-title"><button class="gl-back" onclick="closeScreen()">返回</button><span>' + esc(title || "全球经济与全球市场") + '</span><span class="gl-sub">' + esc((GEO_COUNTRY || "东澜")) + " · " + ay() + "年" + fin(G && G.month, 1) + "月</span></div><div class=\"gl-tabs\">";
-    tabs.forEach(function (t) { h += '<button class="gl-tab' + (ui.tab === t[0] ? " on" : "") + '" onclick="HX.globe.act(\'tab\',\'' + t[0] + '\')">' + t[1] + '</button>'; });
-    h += '<button class="gl-tab' + (ui.tab === "detail" ? " on" : "") + '" onclick="HX.globe.act(\'tab\',\'detail\')">个股详情</button>';
+    tabs.forEach(function (t) { h += '<button class="gl-tab' + (ui.tab === t[0] ? " on" : "") + '" aria-pressed="' + (ui.tab === t[0] ? "true" : "false") + '" onclick="HX.globe.act(\'tab\',\'' + t[0] + '\')">' + t[1] + '</button>'; });
+    h += '<button class="gl-tab' + (ui.tab === "detail" ? " on" : "") + '" aria-pressed="' + (ui.tab === "detail" ? "true" : "false") + '" onclick="HX.globe.act(\'tab\',\'detail\')">个股详情</button>';
     h += '</div></div>';
     if (st.ui && st.ui.t) h += '<div class="gl-msg ' + esc(st.ui.cls || "up") + '">' + esc(st.ui.t) + '</div>';
     return h;
