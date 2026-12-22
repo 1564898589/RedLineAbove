@@ -124317,14 +124317,14 @@ function meetOrdersCardHtml(){
     var r = OP.close();
     /* 离桌退款键（pokerOut|…|手数|余码）在同一月两次坐同样局数、带同样余码时会撞，
        post 判重后一分不退——这里核对有没有真进来一笔"离桌"流水，没有就用独立键补记 */
-    if (G && hadH && !H.pkpClosed) {
+    if (G && hadH && H.cashMode && !H.pkpClosed) {
       H.pkpClosed = 1;
       var left = Math.max(0, Math.round(fin(H.seats && H.seats[0] && H.seats[0].stack, 0)));
       var got = 0;
       if (Wc && Wc.ledger) {
         for (var li = ledN; li < Wc.ledger.length; li++) {
           var e = Wc.ledger[li];
-          if (e && e.t === "poker" && e.to === "cash" && /离桌/.test(e.note || "")) got += fin(e.amt, 0);
+          if (e && (e.t === "poker" || e.ty === "poker") && e.to === "cash" && /离桌/.test(e.note || "")) got += fin(e.amt, 0);
         }
       }
       if (left > got && HX.wealth && HX.wealth.post) {
