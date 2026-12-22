@@ -1640,7 +1640,7 @@
       + ".hs-kv{display:grid;grid-template-columns:110px 1fr;gap:5px 10px;font-size:13px;margin:8px 0}"
       + ".hs-kv i{font-style:normal;color:#7a7466}.hs-kv b{font-weight:600;word-break:break-word}"
       + ".hs-status{font-size:11px;border-radius:4px;padding:1px 6px;background:#eee5d3;color:#6f624d;margin-left:5px}"
-      + ".hs-fbar{height:8px;border-radius:4px;background:#e9dfcc;overflow:hidden;margin:4px 0 2px}.hs-fbar i{display:block;height:100%;border-radius:4px}@media(max-width:760px){.hs-link{display:inline-block;padding:5px 0;line-height:1.45}.hs-btn,.hs-chip{min-height:30px;padding:5px 11px}}";
+      + ".hs-fbar{height:8px;border-radius:4px;background:#e9dfcc;overflow:hidden;margin:4px 0 2px}.hs-fbar i{display:block;height:100%;border-radius:4px}@media(max-width:760px){.hs-link{display:inline-block;padding:6px 0;line-height:1.5}.hs-btn,.hs-chip{min-height:30px;padding:5px 11px}}";
     try { document.head.appendChild(st); } catch (e) { }
   }
 

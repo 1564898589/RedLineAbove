@@ -112,8 +112,20 @@ export default async function (page) {
     closeScreen();render();
     return {diff:diff,span:sh,link:hh,btn:bh,chip:ch,sw:sw,iw:iw};
   })()`);
+  const F = await page.eval(`(function(){
+    closeScreen();render();openScreen('globe');
+    var sc=document.querySelector('.screen');
+    var g=document.querySelector('.gl-idxgrid'), h=document.querySelector('.gl-sec-h');
+    var cols=g?getComputedStyle(g).gridTemplateColumns.split(' ').filter(function(x){return x;}).length:0;
+    var fd=h?getComputedStyle(h).flexDirection:'';
+    var it={sw:sc?sc.scrollWidth:0,iw:window.innerWidth,cols:cols,fd:fd};
+    closeScreen();render();
+    return it;
+  })()`);
   await page.send("Emulation.clearDeviceMetricsOverride");
-  chk(E.diff !== null && E.diff <= 2 && E.span >= 26 && E.link >= 26 && E.btn >= 30 && E.chip >= 30 && E.sw <= E.iw,
+  chk(F.sw <= F.iw && F.cols === 1 && F.fd === "column",
+    "390 下全球经济屏移动端规则生效：单列指数卡、分区说明换行且无横向溢出", F);
+  chk(E.diff !== null && E.diff <= 2 && E.span >= 26 && E.link >= 29 && E.btn >= 30 && E.chip >= 30 && E.sw <= E.iw,
     "390 下快讯条居中对齐、历史屏链接与筛选按钮达触控尺寸且无横向溢出", E);
 
   const errors = page.errors.filter(e => !/favicon|Failed to load resource/.test(e));
