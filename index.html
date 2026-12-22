@@ -123980,18 +123980,24 @@ function meetOrdersCardHtml(){
     var pr = h.personResult;
     if (!pr.check) { pr.revealed = true; try { root.save(); root.render(); } catch (e) { } return; }
     RES_BUSY = 1;
-    var pr0 = play(pr.check, {
-      title: pr.act, who: pr.name, auto: true,
-      onDone: function () {
-        pr.revealed = true;
-        try { root.save(); root.render(); } catch (e) { }
-      }
-    });
-    /* play 被别的骰面挡住时会立刻 resolve(null) 且不回调 onDone：放锁并明说，别静默吞 */
-    if (pr0 && pr0.then) pr0.then(function (v) {
+    var released = 0;
+    function release(v) {
+      if (released) return;
+      released = 1;
       RES_BUSY = 0;
       if (!pr.revealed && v == null) { try { if (root.toast) root.toast("骰面还开着，等它演完再掷"); } catch (eT) { } }
-    });
+    }
+    /* play 被别的骰面挡住会立刻 resolve(null) 且不回调 onDone；正常/空/抛错三路都放锁 */
+    try {
+      var pr0 = play(pr.check, {
+        title: pr.act, who: pr.name, auto: true,
+        onDone: function () {
+          pr.revealed = true;
+          try { root.save(); root.render(); } catch (e) { }
+        }
+      });
+      if (pr0 && pr0.then) pr0.then(release, release); else release(null);
+    } catch (eP) { release(null); }
   }
 
   var CSS_ID = "hx-dice-css";
