@@ -13,7 +13,7 @@ export default async function (page) {
   await page.eval("(function(){window.confirm=function(){return true;};startGame('county',515007,'jianglan');G.queue=[];G.rank=4;return true;})()");
   await page.waitFor("G && G.world && G.world.npcs.length");
 
-  /* 1) 房车→出行：名下有车才开得了自驾；加上车就能走，走一趟扣 4 精力并记进行程 */
+  /* 1) 房车→出行：名下有车才开得了自驾；加上车就能走，走一趟扣 6 精力并记进行程 */
   const car = await page.eval(`(function(){
     try{
       var W=HX.wealth._state();W.cash=60000;W.demand=0;
@@ -41,8 +41,8 @@ export default async function (page) {
         trip:T2.trips.length?T2.trips[0]:null};
     }catch(e){return {err:e.message};}
   })()`);
-  chk("CHAIN 车→出行：没车时自驾列着但不让开；有车就能自己开走，扣 4 精力、落省会、行程记自驾",
-    !!car && !car.err && String(car.noCarWhy).indexOf("名下有车") >= 0 && car.r0ok === false && car.carOk && car.r1ok && car.de === -4
+  chk("CHAIN 车→出行：没车时自驾列着但不让开；有车就能自己开走，扣 6 精力、落省会、行程记自驾",
+    !!car && !car.err && String(car.noCarWhy).indexOf("名下有车") >= 0 && car.r0ok === false && car.carOk && car.r1ok && car.de === -6
     && car.locNow !== car.locWas && car.trip && car.trip.mode === "自驾", car);
 
   /* 2) 精力见底出不了远门：报得明白，人不动、精力不掉 */

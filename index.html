@@ -122563,13 +122563,13 @@ function meetOrdersCardHtml(){
     var m = modesFor(G, km).filter(function (x) { return x.k === modeK; })[0];
     if (!m) return { ok: false, err: "没有这种走法" };
     if (m.why) return { ok: false, err: m.why };
-    if (fin(G.energy, 0) < 4) return { ok: false, err: "精力不够，先歇一口再上路" };
+    if (fin(G.energy, 0) < 6) return { ok: false, err: "精力不够，先歇一口再上路" };
     var pr = payTrip(G, T, m.cost, m.n + "去" + city);
     if (!pr.ok) { try { root.toast(pr.err); } catch (e) { } return pr; }
     var idx = T.seq + 1;
     T.seq = idx;
     T.loc = to;
-    G.energy = clamp(fin(G.energy, 0) - 4, 0, 100);
+    G.energy = clamp(fin(G.energy, 0) - 6, 0, 100);
     T.trips.unshift({ id: "T" + idx, fk: from.k, fc: from.city, tk: to.k, tc: city, mode: m.n, km: km, cost: m.cost, hours: Math.round(m.hours * 10) / 10, y: ay(G), m: fin(G.month, 1), slot: fin(G.sched && G.sched.cur, 0) });
     if (T.trips.length > 24) T.trips.length = 24;
     try {
@@ -123038,8 +123038,8 @@ function meetOrdersCardHtml(){
     if (!sameCity(G, n)) return { ok: false, err: "他不在这个市，先出行过去再说" };
     var S = ensure(G);
     if (apptOf(G, id)) return { ok: false, err: "已经约过了，按时过去就行" };
-    if (fin(G.energy, 0) < 1) return { ok: false, err: "精力不够，话都懒得说" };
-    G.energy = clamp(fin(G.energy, 0) - 1, 0, 100);
+    if (fin(G.energy, 0) < 2) return { ok: false, err: "精力不够，话都懒得说" };
+    G.energy = clamp(fin(G.energy, 0) - 2, 0, 100);
     var d = personaOf(n);
     var ym = fin(G.year, 1) * 12 + fin(G.month, 1);
     S.appts.push({ id: id, ym: ym, made: { y: G.year, m: G.month } });
@@ -123060,7 +123060,7 @@ function meetOrdersCardHtml(){
     if (n.alive === false) return { ok: false, err: "这个人已经不在了" };
     var w = whereOf(n);
     if (!sameCity(G, n)) return { ok: false, err: "他在" + ((w.n || "") + " " + w.city).trim() + "，不在你眼前" };
-    if (fin(G.energy, 0) < 4) return { ok: false, err: "精力不够，连门都走不到" };
+    if (fin(G.energy, 0) < 5) return { ok: false, err: "精力不够，连门都走不到" };
     var appt = apptOf(G, id);
     var dr = doorOf(n);
     var d = personaOf(n) || { pride: .5, guile: .5, warm: .5 };
@@ -123076,7 +123076,7 @@ function meetOrdersCardHtml(){
       };
       var pool = whys[dr.why] || ["他这会儿不方便。"];
       var line = pool[hash32("w|" + id + "|" + fin(G.month, 1) + "|" + fin(G.sched && G.sched.cur, 0)) % pool.length];
-      G.energy = clamp(fin(G.energy, 0) - 2, 0, 100);
+      G.energy = clamp(fin(G.energy, 0) - 3, 0, 100);
       try { if (typeof root.remember === "function") root.remember(n, "你去登门，没见着（" + dr.why + "）", ""); } catch (e) { }
       try { if (typeof root.pushLog === "function") root.pushLog("你到了" + n.name + "门口，没能进去：" + dr.why + "。", "warn"); } catch (e) { }
       try { root.save(); root.render(); } catch (e) { }
@@ -123096,7 +123096,7 @@ function meetOrdersCardHtml(){
     if (!ok) {
       var bad = ["他客气地把你送到门口，话只到门边。", "聊了没两句，他接了电话，你只好告辞。", "他笑着听你说完，一句实的没接。"];
       var bl = bad[hash32("b|" + id + "|" + fin(G.month, 1)) % bad.length];
-      G.energy = clamp(fin(G.energy, 0) - 3, 0, 100);
+      G.energy = clamp(fin(G.energy, 0) - 5, 0, 100);
       rel.like = clamp(fin(rel.like, 0) - 1, -100, 100);
       try { if (typeof root.remember === "function") root.remember(n, "你登门拜访，他客客气气送了出来", ""); } catch (e) { }
       try { if (typeof root.pushLog === "function") root.pushLog("登门（" + n.name + "）：" + bl, "warn"); } catch (e) { }
@@ -123107,6 +123107,7 @@ function meetOrdersCardHtml(){
     var S = ensure(G);
     S.n++;
     S.appts = S.appts.filter(function (a) { return a.id !== id; });
+    G.energy = clamp(fin(G.energy, 0) - 5, 0, 100);
     try { if (typeof root.remember === "function") root.remember(n, "你登门拜访（" + (w.city || "") + "）", "good"); } catch (e) { }
     try { if (typeof root.closeScreen === "function") root.closeScreen(); } catch (e) { }
     try { if (HX.items && HX.items.visApply) HX.items.visApply(G, n); } catch (eVG) { }
@@ -123261,13 +123262,13 @@ function meetOrdersCardHtml(){
   function gm() { try { return root.G; } catch (e) { return null; } }
 
   var TOPICS = [
-    { k: "chat", n: "闲话", d: "说几句不伤筋动骨的", grp: "联络", cost: 1, need: function () { return null; } },
-    { k: "life", n: "近况", d: "他家里、身体、日子过得怎么样", grp: "联络", cost: 1, need: function () { return null; } },
-    { k: "work", n: "工作", d: "问他手上那一摊", grp: "联络", cost: 1, need: function () { return null; } },
-    { k: "times", n: "时局", d: "听他怎么看眼前的局面", grp: "试探", cost: 2, need: function (n, rel) { return rel.known >= 6 ? null : "还没到能谈这个的交情"; } },
-    { k: "coop", n: "合作", d: "把话往做事上引", grp: "联络", cost: 2, need: function (n, rel) { return (rel.like >= 8 || rel.known >= 12) ? null : "交情还浅，谈合作太早"; } },
-    { k: "probe", n: "口风", d: "绕着问他的真实态度", grp: "试探", cost: 2, need: function (n, rel) { return rel.trust >= 18 ? null : "他防着你，问不出实话"; } },
-    { k: "future", n: "往后", d: "他打算怎么走", grp: "联络", cost: 1, need: function (n, rel) { return (rel.like >= 20 || rel.known >= 25) ? null : "这话得再熟一点才问得出口"; } },
+    { k: "chat", n: "闲话", d: "说几句不伤筋动骨的", grp: "联络", cost: 2, need: function () { return null; } },
+    { k: "life", n: "近况", d: "他家里、身体、日子过得怎么样", grp: "联络", cost: 2, need: function () { return null; } },
+    { k: "work", n: "工作", d: "问他手上那一摊", grp: "联络", cost: 2, need: function () { return null; } },
+    { k: "times", n: "时局", d: "听他怎么看眼前的局面", grp: "试探", cost: 3, need: function (n, rel) { return rel.known >= 6 ? null : "还没到能谈这个的交情"; } },
+    { k: "coop", n: "合作", d: "把话往做事上引", grp: "联络", cost: 3, need: function (n, rel) { return (rel.like >= 8 || rel.known >= 12) ? null : "交情还浅，谈合作太早"; } },
+    { k: "probe", n: "口风", d: "绕着问他的真实态度", grp: "试探", cost: 3, need: function (n, rel) { return rel.trust >= 18 ? null : "他防着你，问不出实话"; } },
+    { k: "future", n: "往后", d: "他打算怎么走", grp: "联络", cost: 2, need: function (n, rel) { return (rel.like >= 20 || rel.known >= 25) ? null : "这话得再熟一点才问得出口"; } },
     { k: "bye", n: "告辞", d: "这一趟到此为止", grp: "", cost: 0, need: function () { return null; } }
   ];
 
@@ -123581,7 +123582,7 @@ function meetOrdersCardHtml(){
         + " onclick=\"HX.talk.opt('" + t.k + "')\">" + esc(t.n) + "</button>";
     }).join("") + "</div>";
     h += pickBlock(n, rel);
-    h += "<div class='tl-hint'>谈一个话题费精力 1–2；同一件事，顺着说、直说、绕着问，他吃的不是同一套。</div>";
+    h += "<div class='tl-hint'>谈一个话题费精力 2–3；同一件事，顺着说、直说、绕着问，他吃的不是同一套。</div>";
     h += "</div></div></div>";
     return h;
   }
@@ -125114,7 +125115,7 @@ function meetOrdersCardHtml(){
       it.qty = fin(it.qty, 1) - 1;
       it.uses = fin(it.uses, 0) + 1;
       if (it.qty <= 0) S.bag = S.bag.filter(function (x) { return x.iid !== iid; });
-      var en = g.use === "eat" ? 3 : 2;
+      var en = g.use === "eat" ? 5 : 3;
       G.energy = clamp(fin(G.energy, 0) + en, 0, 100);
       logAdd(S, G, { t: "use", sku: it.sku, qty: 1, amt: 0, note: "自己开了" + g.n });
       try { if (typeof root.pushLog === "function") root.pushLog("开了" + g.n + "，" + (g.use === "eat" ? "家里添了个好菜" : "自斟自酌") + "。", ""); } catch (e) { }
