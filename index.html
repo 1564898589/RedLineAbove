@@ -2024,6 +2024,9 @@ table.rank tr:last-child td{border-bottom:none;}
 .sl-m .sl-end{color:var(--seal);}
 .sl-m .sl-ts{color:var(--ink-3); font-size:10.5px; font-variant-numeric:tabular-nums;}
 .sl-m .sl-size{color:var(--ink-3); font-variant-numeric:tabular-nums;}
+.sl-m .sl-recent{flex:1 0 100%; min-width:0; font-size:11px; line-height:1.5; color:#5E5748;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.sl-m .sl-recent em{font-style:normal; color:#8C4A1E; margin-right:4px;}
 .sl-warn{color:var(--seal);}
 .sl-a{flex:none; display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end;}
 .ibtn.on{border-color:var(--seal); background:var(--seal-soft); color:var(--seal); font-weight:700;}
@@ -51091,7 +51094,8 @@ function slotPanelHtml(pick){
         +(s.ended?'<span class="sl-end">结局 · '+esc(s.ended)
           +(s.mark?'「'+esc(s.mark)+'」':'')+'</span>':'')
         +'<span class="sl-size">'+esc(slotWeightTxt(slotBytes(i)))+'</span>'
-        +(s.ts?'<span class="sl-ts">'+esc(s.ts)+'</span>':''));
+        +(s.ts?'<span class="sl-ts">'+esc(s.ts)+'</span>':'')
+        +(s.recent?'<span class="sl-recent"><em>近况</em>'+esc(s.recent)+'</span>':''));
     var acts=[];
     if(p)acts.push('<button class="ibtn'+(i===sel?" on":"")+'" onclick="pickSlot('+i+')">'
       +(i===sel?"开局写这档":"写这档")+'</button>');
@@ -55138,6 +55142,17 @@ function slotRaw(i){
   try{var raw=localStorage.getItem(slotKey(i));if(!raw)return null;
     var o=JSON.parse(raw);return (o&&o.stats)?o:null;}catch(e){return null;}
 }
+/* 这一局最近一条日志：档卡上给一行近况，不翻档就认得出这是哪一段日子 */
+function slotRecent(o){
+  try{
+    var l=o&&o.log;
+    if(l&&l.length){
+      var e=l[0],t=String(e&&e.text||"").replace(/\s+/g," ").trim();
+      if(t){ if(t.length>44)t=t.slice(0,44)+"…"; return (e.when?e.when+" · ":"")+t; }
+    }
+  }catch(e){}
+  return "";
+}
 /* 一槽的封面信息：够排出一张档卡就行，不深读 */
 function slotInfo(i){
   var o=slotRaw(i);
@@ -55149,6 +55164,7 @@ function slotInfo(i){
     mo:o.month||1,age:o.age||0,name:nm,seed:o.seed,
     ended:o.ended?((ENDINGS[o.ended]&&ENDINGS[o.ended].t)||"已终局"):"",
     mark:o.endMark||"",
+    recent:slotRecent(o),
     ts:fmtSlotTs(i)};
 }
 function firstFreeSlot(){
