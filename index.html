@@ -126638,8 +126638,8 @@ function meetOrdersCardHtml(){
     var G = root.G; if (!G) return "";
     var W = ensure(G);
     var h = "<div class='screen'><div class='screen-in'><style>" + CSS + "</style>";
-    h += "<div style='display:flex;align-items:center;gap:10px'><button class='btn ghost' onclick='closeScreen()'>返回</button></div>";
-    try { h += screenTop("战火下的家户", "战事落到一个个院子里 · 已记 " + W.log.length + " 条", ""); } catch (e) { }
+    var whBack = "<button class='icon-btn' onclick='closeScreen()'>返回</button>";
+    try { h += screenTop("战火下的家户", "战事落到一个个院子里 · 已记 " + W.log.length + " 条", whBack); } catch (e) { h += "<div style='display:flex;align-items:center;gap:10px'>" + whBack + "</div>"; }
     if (!W.log.length) {
       h += "<div class='wh-empty'>眼下没有战事落到人家头上。等仗打起来，征调、伤亡与迁避会一条一条记在这里。</div>";
     } else {
