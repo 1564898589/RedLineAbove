@@ -38438,6 +38438,9 @@ function ecoEnsureCss(){
     ".eco-axis{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--ink-3,#7A7466);margin-top:2px}",
     ".eco-radar{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:12px;align-items:center;margin-top:10px}",
     ".eco-radar .viz-radar{width:100%;max-width:260px;height:auto;display:block;margin:0 auto}",
+    ".eco-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px}",
+    ".eco-tab{border:1px solid var(--line,#D8CFBB);background:#fff;color:var(--ink-3,#7A7466);border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer}",
+    ".eco-tab.on{background:var(--ink,#27384B);border-color:var(--ink,#27384B);color:#fff;font-weight:600}",
     "@media(max-width:640px){.eco-grid{grid-template-columns:1fr}.eco-radar{grid-template-columns:1fr}}"
   ].join("\n");
   (document.head||document.documentElement).appendChild(st);
@@ -38472,6 +38475,7 @@ function ecoLineSvg(points,opt){
     +'</svg>'
     +'<div class="eco-axis"><span>'+esc(points[0].t||"")+'</span><span>低 '+esc(fmt(mn))+' · 高 '+esc(fmt(mx))+'</span><span>'+esc(lp.t||"")+" "+esc(fmt(lp.v))+'</span></div>';
 }
+function ecoSetTab(t){if(!G)return;G.ecoUi=G.ecoUi||{};G.ecoUi.tab=t;render();}
 function economyHtml(){
   if(!G||!G.juris||!G.juris.prov)return gameHtml();
   /* 名录上每家企业都要有人名：新设、招商落地的那些在这里补老板 */
@@ -38482,6 +38486,12 @@ function economyHtml(){
   try{if(window.HX&&HX.macro&&HX.macro.ensure){mObj=HX.macro.ensure(G);mNV=HX.macro.nationView(G);mMV=prow?HX.macro.provView(G,meProv):null;}}catch(eMV){}
   var body="";
   ecoEnsureCss();
+  G.ecoUi=G.ecoUi||{};
+  var ecoTab=G.ecoUi.tab||"over";
+  var ecoTabBar=function(){
+    var ts=[["over","总览"],["ent","企业"],["zs","招商"]];
+    return '<div class="eco-tabs">'+ts.map(function(x){return '<button class="eco-tab'+(ecoTab===x[0]?" on":"")+'" onclick="ecoSetTab(\''+x[0]+'\')">'+x[1]+'</button>';}).join("")+'</div>';
+  };
   if(window.HX&&HX.assets)body+=HX.assets.economyBanner();
   /* 本省概览 */
   if(prow){
@@ -38513,7 +38523,9 @@ function economyHtml(){
     var rk=regionKeyByName(meProv),rg=resGrowthOf(rk);
     body+='<div class="scene-text" style="font-size:12.5px;margin-top:6px">资源禀赋：<b>'+esc(resTextOf(rk))+'</b>'
       +(rg>0?'（每年给全省 GDP 添 <b>'+resGrowthPct(rk)+'</b> 自然增速）':'')+'。</div>';
+    body+=ecoTabBar();
     /* 本省走势：GDP、财政收入、债务率、常住人口 —— 取自 P.history 每年快照 */
+    if(ecoTab==="over"){
     var eHist=(prow.yHist||[]).slice(-12);
     var ePts=function(k){return eHist.map(function(x){return {t:(x.absY||absYearOf(x.y))+"年",v:fin(x[k],0)};});};
     var eLast=eHist.length?eHist[eHist.length-1]:null;
@@ -38548,7 +38560,8 @@ function economyHtml(){
           +'<b>信访、人心</b>两类压力越高越吃紧。各项由政策、项目、企业与民生账本共同推出来，可与「运行总览」逐项对照。</div></div>';
       }
     }catch(eRd){}
-    if(mMV){
+    }
+    if(ecoTab==="over"&&mMV){
       body+='<div class="sec-t" style="margin-top:14px">宏观账本 <span class="pill">CPI · 就业 · 进出口 · 投资消费</span></div>'
         +'<div class="result"><div class="scene-text" style="font-size:12.5px">'
         +'CPI <b>'+(mMV.cpi||100).toFixed(1)+'</b>（同比 <b>'+(mMV.inflation||0).toFixed(2)+'%</b>），'
@@ -38591,6 +38604,7 @@ function economyHtml(){
     }
     body+='</div>';
     /* 企业明细表 */
+    if(ecoTab==="ent"){
     var ents=(prow.enterprises||[]).slice().sort(function(a,b){
       return (b.status==="active"?1:0)-(a.status==="active"?1:0)||b.revenue-a.revenue;
     });
@@ -38625,10 +38639,12 @@ function economyHtml(){
     }else{
       body+='<div class="stat-help" style="margin-top:14px">这块地还没有一个像样的厂子。先去谈一条线索，谈成一家，厂房、工人才算落在这张名单上。</div>';
     }
+    }
   }
   /* V8-5：招商全流程 / 供应链 / 企业涉外行为（读 HX.macro 视图） */
   if(mObj&&window.HX&&HX.macro&&mMV){
     try{
+      if(ecoTab==="zs"){
       var pvItems=HX.macro.promoteView(G,meProv);
       var addCan=HX.macro.canAddLead?HX.macro.canAddLead(G):{ok:true,why:"",energy:0};
       body+='<div class="sec-t" style="margin-top:18px">招商全流程 <span class="pill">线索→洽谈→签约→落地→达产→退出 · 在办 '+pvItems.open+' 项</span></div>';
@@ -38674,6 +38690,8 @@ function economyHtml(){
         });
         body+='</tbody></table></div>';
       }else body+='<div class="stat-help">台账还是空的，一条线索都没有。点「新增招商线索」起个头，或者直接找人坐下来谈——谈成的那一天，才轮到签。</div>';
+      }
+      if(ecoTab==="ent"){
       var sv=HX.macro.supplyView(G,meProv);
       body+='<div class="sec-t" style="margin-top:18px">供应链 <span class="pill">'+sv.total+' 条链接 · 正常 '+sv.active+' · 断供预警 '+sv.disrupted+'</span></div>';
       if(sv.links.length){
@@ -38698,11 +38716,12 @@ function economyHtml(){
           +cvw.actions.slice(0,6).map(function(a){return esc((a.year||"")+"年 · "+(a.note||a.type));}).join("<br>")
           +'</div></div>';
       }
+      }
     }catch(eMacUI){}
   }
   /* 本级财政：你任职这一级的收支与债务，与预算页同一本账 */
   var srow=selfJurisRow(),sl=selfJurisLedger();
-  if(srow&&sl){
+  if(ecoTab==="over"&&srow&&sl){
     body+='<div class="sec-t" style="margin-top:16px">本级财政账 <span class="pill">'+esc(srow.name)+'</span></div>'
       +'<div class="result"><div class="scene-text" style="font-size:13px">'
       +'收入 <b>'+fmtWan(sl.revenue||0)+'</b>，支出 <b>'+fmtWan(sl.expenditure||0)+'</b>，'
@@ -38716,7 +38735,7 @@ function economyHtml(){
   }
   /* 市级财政：本省每个地市一本账，重点企业归属到市 */
   var cityRows=(G.juris.city&&G.juris.city.list||[]).filter(function(x){return !x.isNation;});
-  if(cityRows.length){
+  if(ecoTab==="over"&&cityRows.length){
     body+='<div class="sec-t" style="margin-top:18px">市级财政 <span class="pill">'+cityRows.length+' 个地市 · 本级账</span></div>'
       +'<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:12.5px">'
       +'<thead><tr><th style="text-align:left">地市</th><th>GDP(亿)</th><th>收入</th><th>支出</th><th>结余</th><th>债务</th><th>在营企业</th></tr></thead><tbody>';
@@ -38736,7 +38755,7 @@ function economyHtml(){
   }
   /* 本市重点企业 */
   var cv=(HX.economy&&WORLD.city)?HX.economy.cityView(G.juris,meProv,WORLD.city):null;
-  if(cv&&cv.enterprises.length){
+  if(ecoTab==="ent"&&cv&&cv.enterprises.length){
     body+='<div class="sec-t" style="margin-top:18px">'+esc(WORLD.city)+'重点企业 <span class="pill">'+cv.alive+' 家在营 · 就业 '+cv.employees+' 人</span></div>'
       +'<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:12.5px">'
       +'<thead><tr><th style="text-align:left">企业</th><th>行业</th><th>阶段</th><th>员工</th><th>营收(万)</th><th>纳税(万)</th></tr></thead><tbody>';
@@ -38748,6 +38767,7 @@ function economyHtml(){
     body+='</tbody></table></div>';
   }
   /* 全国各省企业分布 */
+  if(ecoTab==="over"){
   body+='<div class="sec-t" style="margin-top:18px">各省企业分布</div>'
     +'<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:12.5px">'
     +'<thead><tr><th style="text-align:left">省份</th><th>在营</th><th>本年新设/注销</th><th>就业</th><th>企业税(万)</th><th>经济活力</th></tr></thead><tbody>';
@@ -38765,6 +38785,7 @@ function economyHtml(){
       +'<td>'+Math.round((e.dims&&e.dims.economy)||0)+'</td></tr>';
   });
   body+='</tbody></table></div>';
+  }
   return '<div class="screen"><div class="screen-in">'
     +screenTop("经济企业",absYear()+'年 · '+esc(GEO_COUNTRY)+'经济运行',
       '<button class="icon-btn" onclick="closeScreen()">返回</button>')
@@ -47496,11 +47517,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.92.33";
-var GAME_BUILD="2026-12-22.37";
+var GAME_VERSION="0.92.34";
+var GAME_BUILD="2026-12-22.38";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.92.34",name:"桌面清爽",date:"2026-12-22",
+   lead:"本次更新把经济企业页拆成总览、企业、招商三个页签，并给会议与会人员加上三档筛选。",
+   groups:[
+    {kind:"new",items:[
+      "经济企业页新增「总览 / 企业 / 招商」三个页签：总览放本省走势、宏观账本、七维雷达、本级与市级财政、全国分布；企业页签放企业名录、供应链、企业涉外行为与本市重点企业；招商页签放招商全流程与破产清算。",
+      "会议与会人员新增「全部 / 靠拢 / 不明 / 反对」筛选，各档带人数，点一下只看这一档；立场理由收进卡片悬停提示。"
+    ]}
+   ]},
   {v:"0.92.33",name:"账本走势",date:"2026-12-22",
    lead:"本次更新给经济企业页补上年度账本走势图和七维态势雷达，并给换届选举补上返回确认。",
    groups:[
@@ -50985,9 +51014,11 @@ function meetDelegHtml(ms,here,ag){
   return '<div class="sec-t">代表团 <span class="pill">唱票唱到团，一个团举一只手</span></div>'
     +'<div class="attend">'+rows+'</div>';
 }
+function meetAttFilter(f){if(!G||!G.meetState)return;G.meetState.attFilter=f;render();}
 function meetingHtml(){
   var ms=G.meetState;
   if(!ms)return gameHtml();
+  if(typeof ecoEnsureCss==="function")ecoEnsureCss();
   var ag=ms.agendas[ms.idx];
   /* 应到 / 实到 / 门槛：老存档里的会议没有这几项，现场按实到重算，不留空 */
   var roll=(ms.roll&&ms.roll.length)?ms.roll:ms.attendees;
@@ -51002,12 +51033,13 @@ function meetingHtml(){
   }).join('<span class="step-sep">›</span>');
   var body="";
   if(ms.phase==="agenda"){
+    var _ac=[],_an={good:0,bad:0,mid:0};
     var atts=roll.map(function(id){
       var n=findNpc(id);if(!n)return "";
-      if(!here[id])return '<div class="att gone"><div class="att-name">'+esc(n.name)+'</div>'
+      if(!here[id]){var _ah='<div class="att gone"><div class="att-name">'+esc(n.name)+'</div>'
         +'<div class="att-role">'+esc(n.title)+'</div>'
         +'<div class="att-st"><span class="dot2" style="background:#CFC5AC"></span>'
-        +'<span class="net-chip">未到会</span></div></div>';
+        +'<span class="net-chip">未到会</span></div></div>';_an.mid++;_ac.push({g:"mid",h:_ah});return _ah;}
       ensureMeetProfile(n);
       var f=factionOf(n),b=bottomOf(n);
       var rel=getRel(id);
@@ -51033,7 +51065,9 @@ function meetingHtml(){
       var facLine='<div class="att-fac"><span class="fac-chip fac-'+f.k+'">'+esc(f.n)+'</span>'
         +'<span class="att-focus">'+esc(porTrackShort(porTrackForTitle(n.title)))+'·关注 '+esc((n.focus||f.focus).map(statName).join("、"))+'</span></div>'
         +(b?'<div class="att-bottom'+(untouch?" hot":"")+'">底线：'+esc(b.n)+(untouch?"（与本题相冲）":"")+'</div>':'');
-      return '<div class="att'+(n.follow?" lobbied":"")+(untouch?" locked":"")+'">'
+      var _rsn=stanceReason(id,supIdx.length?supIdx[0]:(oppIdx.length?oppIdx[0]:0));
+      var _g=(tagCls==="good"?"good":(tagCls==="bad"?"bad":"mid"));_an[_g]++;
+      var _ch='<div class="att'+(n.follow?" lobbied":"")+(untouch?" locked":"")+'" title="理由：'+esc(_rsn)+'">'
         +'<div class="att-name">'+esc(n.name)+'</div>'
         +'<div class="att-role">'+esc(n.title)+'</div>'
         +facLine
@@ -51041,11 +51075,13 @@ function meetingHtml(){
         +'<div class="att-why">听口风：'+esc(MEET_STANCE_LEVELS[stanceDetail(n,ag,ag.options[supIdx.length?supIdx[0]:(oppIdx.length===ag.options.length?0:(swIdx[0]||0))]).lv])+'</div>'
         +'<div class="att-st"><span class="dot2" style="background:'+(tagCls==="good"?"var(--pine)":tagCls==="bad"?"var(--seal)":"var(--gold)")+'"></span>'
         +'<span class="net-chip '+(tagCls==="good"?"good":tagCls==="bad"?"bad":"")+'">'+esc(tag)+'</span></div>'
-        +'<div class="att-why">'+esc(stanceReason(id,supIdx.length?supIdx[0]:(oppIdx.length?oppIdx[0]:0)))+'</div>'
         +(canLobby?'<button class="ibtn" style="margin-top:6px;width:100%" onclick="lobbyAttendee(\''+id+'\')">'+esc(btnTxt)+'</button>'
           :'<div class="att-why" style="color:'+(untouch?"var(--seal)":"var(--ink-3)")+'">'+esc(btnTxt)+'</div>')
-        +'</div>';
+        +'</div>';_ac.push({g:_g,h:_ch});return _ch;
     }).join("");
+    var _flt=ms.attFilter||"all";
+    var atts=_ac.filter(function(x){return _flt==="all"||x.g===_flt;}).map(function(x){return x.h;}).join("");
+    if(!atts)atts='<div class="stat-help">这一档眼下没有人。</div>';
     var delegHtml=meetDelegHtml(ms,here,ag);
     var cost=lobbyCostNow();
     var lobbyMsg='<div class="stat-help" style="margin-bottom:10px">'
@@ -51086,6 +51122,12 @@ function meetingHtml(){
       +meetActsHtml()
       +delegHtml
       +'<div class="sec-t">与会人员 <span class="pill">会前沟通可改变立场 · 别人也在谈</span></div>'
+      +'<div class="eco-tabs" style="margin:0 0 10px">'
+      +['all','good','mid','bad'].map(function(k){
+        var lab={all:"全部",good:"靠拢",mid:"不明",bad:"反对"}[k];
+        var n=k==="all"?(_an.good+_an.bad+_an.mid):_an[k];
+        return '<button class="eco-tab'+(_flt===k?' on':'')+'" onclick="meetAttFilter(\''+k+'\')">'+lab+' '+n+'</button>';
+      }).join("")+'</div>'
       +'<div class="attend">'+atts+'</div>'
       +'<div class="sec-t" style="margin-top:18px">会上的动作 <span class="pill">先改局面，再表态</span></div>'
       +meetActionsHtml()
