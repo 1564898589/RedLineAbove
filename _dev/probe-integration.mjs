@@ -132,8 +132,31 @@ export default async function (page) {
   chk("CHAIN 页面：物件屏带宅院陈列摘要、出行页与拜访页都画得出来",
     !!ui && !ui.err && ui.items && ui.travel && ui.visit, ui);
 
+  /* 6) 出行↔拜访：人到了异地，当地的人立刻进得了名单、登得了门（位置决定名单） */
+  const loc = await page.eval(`(function(){
+    try{
+      var T=HX.travel.ensure(G);
+      var ns=(G.world.npcs||[]).filter(function(x){return x.alive!==false;});
+      var target=null,where=null;
+      for(var i=0;i<ns.length;i++){var w=HX.visit.whereOf(ns[i]);if(w&&w.k&&w.city&&!(w.k===T.loc.k&&w.city===T.loc.city)){target=ns[i];where=w;break;}}
+      if(!target)return {err:'找不到异地的人'};
+      var L0=HX.visit.roster(G).filter(function(x){return x.id===target.id;})[0];
+      var sameBefore=!!(L0&&L0.same);
+      T.loc={k:where.k,city:where.city};
+      var L1=HX.visit.roster(G).filter(function(x){return x.id===target.id;})[0];
+      var sameAfter=!!(L1&&L1.same);
+      G.energy=90;G.screen='visit';try{HX.visit.book(G,target.id);}catch(e){}
+      var got=false,tried=0,lastMsg='';
+      for(var k=0;k<16&&!got;k++){G.energy=90;G.screen='visit';var r=HX.visit.meet(G,target.id);tried++;lastMsg=r.err||'';if(r.ok)got=true;if(G.talk)HX.talk.end();}
+
+      return {sameBefore:sameBefore,sameAfter:sameAfter,got:got,at:where.k+'|'+where.city,tried:tried,lastMsg:lastMsg};
+    }catch(e){return {err:e.message};}
+  })()`);
+  chk("CHAIN 出行→拜访：人在异地时对方标不同城；人一到，同城立起来并登得成门",
+    !!loc && !loc.err && loc.sameBefore === false && loc.sameAfter === true && loc.got, loc);
+
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   chk("ERRORS 全程无脚本异常", errs.length === 0, { pageErrors: errs.slice(0, 3) });
 
-  console.log("SUMMARY: " + (6 - bad) + "/6 passed");
+  console.log("SUMMARY: " + (7 - bad) + "/7 passed");
 }
