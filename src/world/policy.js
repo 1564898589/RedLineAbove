@@ -624,7 +624,7 @@
   }
   function leaderFromLeadership(G) {
     var L = (G && G.leadership) || [];
-    var order = ["中央总书记", "国家主席", "政务院总理", "全国议会议长", "全国协商会议主席", "中央纪委书记"];
+    var order = ["东澜国总议事长", "国家主席", "政务院总理", "全国议会议长", "全国协商会议主席", "中枢监察长"];
     var pick = null;
     for (var i = 0; i < order.length && !pick; i++) {
       pick = L.filter(function (x) { return x && x.post === order[i] && x.npc; })[0] || null;

@@ -5986,7 +5986,7 @@ var ORGAN_TEST=/国务院|人大|政协|中共|政治局|书记处|国务|人民
 var ORGAN_ALIAS=[
   ["中华人民共和国","东澜共和国"],["人民代表大会","人民议会"],["全国人民代表大会","全国人民议会"],
   ["全国人大","全国议会"],["人大","议会"],["委员长","议长"],
-  ["中共中央","执政党中央"],["中央书记处书记","中央办公厅主任"],
+  ["东澜中央议事机构","执政党中央"],["中央书记处书记","中央办公厅主任"],
   ["政治局常委会","中央常务委员会"],["政治局","中央常委会"],
   ["国务委员","政务委员"],["国务院","政务院"],
   ["政协委员","协商委员"],["政协提案","协商提案"],["政协会议","协商会议"],
@@ -6052,19 +6052,19 @@ var ROLES=[
    duty:"主持政务院全面工作", dutyTag:"政务院全面工作", focus:["economy","livelihood","finance"]},
   {rank:13,title:"国家主席",   tier:"state", tenure:2, placeTpl:"国家主席府",        grade:"正国级",
    duty:"代表国家，统揽内政外交全局", dutyTag:"国家元首 · 内政外交", focus:["economy","livelihood","safety"]},
-  {rank:14,title:"中央总书记", tier:"state", tenure:4, placeTpl:"执政党中央",        grade:"正国级",
+  {rank:14,title:"东澜国总议事长", tier:"state", tenure:4, placeTpl:"执政党中央",        grade:"正国级",
    duty:"统揽全局，主持中央全面工作", dutyTag:"统揽全局", focus:["economy","livelihood","finance","environment"]}
 ];
-/* 层级标签。state 一层不放机关名：这一层同时坐着总书记、主席、总理与议长，
+/* 层级标签。state 一层不放机关名：这一层同时坐着总议事长、主席、总理与议长，
    写成"政务院"就把党务的那两个人算错了。用"中枢"——游戏里本来就这么叫。 */
 var TIER_NAME={town:"乡镇",county:"县市级",city:"地市级",prov:"省级",nation:"中央部委",state:"中枢"};
 /* 动态职务名与职责：表上那十五行按「镇」「县」起草，开局定完地名就地改写表本身
    （见 rebuildRoleTitles）。二十来处直接读 ROLES[i].title 的地方一起跟上，
    比在每一处再判一遍建制要可靠 —— 职务只有一个来源，就是这张表。
-   修宪集权后走「一肩挑」路线，国家主席与中央总书记由同一人担任。 */
+   修宪集权后走「一肩挑」路线，国家主席与东澜国总议事长由同一人担任。 */
 function roleTitle(rank){
   var r=ROLES[rank||0]||ROLES[0];
-  if(G&&G.charter&&G.charter.unified&&(rank>=13))return "国家主席、中央总书记";
+  if(G&&G.charter&&G.charter.unified&&(rank>=13))return "国家主席、东澜国总议事长";
   return r.title;
 }
 function roleDutyOf(rank){
@@ -6097,7 +6097,7 @@ var TIER_ORDER=["town","county","city","prov","nation","state"];
 var TIER_LEVEL={town:0,county:1,city:2,prov:3,nation:4,state:5};
 /* 级别称谓（地图 / 档案 / 履历展示用） */
 var TIER_GRADE={town:"科级",county:"县处级",city:"厅局级",prov:"省部级",nation:"省部级",state:"国家级"};
-/* 正国级三职（总理 → 国家主席 → 中央总书记）：用于终局与档案展示 */
+/* 正国级三职（总理 → 国家主席 → 东澜国总议事长）：用于终局与档案展示 */
 var TOP_ROLES=[12,13,14];
 
 /* ============================================================
@@ -6113,7 +6113,7 @@ var ELECTIONS={
   13:{name:"全国人民议会", body:"全国议会代表", seats:40, need:0.55, base:74, host:"全国议会",
       title:"国家主席", desc:"国家主席由全国人民议会选举产生。到这一步，投的不只是能力，还有各方对你的判断。"},
   14:{name:"中央委员会全体会议", body:"中央委员", seats:30, need:0.52, base:78, host:"中央",
-      title:"中央总书记", desc:"这是最后一道门。门里的人极少，门外的传闻极多。"}
+      title:"东澜国总议事长", desc:"这是最后一道门。门里的人极少，门外的传闻极多。"}
 };
 /* 选举前可用的动作（额度有限，各有代价）。
    这一张表就是竞选屏上那几张按钮：key 决定按下去调哪个函数（elect+Elder/Media/Promise），
@@ -8077,7 +8077,7 @@ var BAL={
      去卡一套全新算法的输出，总理永远升不到主席。 */
   topPromoApprFloor:62, topPromoTrustFloor:60, topPromoIntegFloor:55,
   /* 各职权的考核权重：每职都有一项"头条指标"，不能只练自己顺手的。
-     总理看经济大盘、主席看军心、总书记看全局掌控 —— 这三项各 1.25。 */
+     总理看经济大盘、主席看军心、总议事长看全局掌控 —— 这三项各 1.25。 */
   topPowerW:{econ:1.25,exec:1.0,crisis:1.05,army:1.25,diplo:0.95,appoint:1.0,
              cadre:1.0,line:1.05,control:1.25},
 
@@ -8424,7 +8424,7 @@ function curDuty(){
      真正的"动态称呼"（按关系 / 场合换称呼）在 _p3d.txt 里做。
    ============================================================ */
 
-/* 1 · 职务正式全称：副省长 / 政务院总理 / 修宪后「国家主席、中央总书记」 */
+/* 1 · 职务正式全称：副省长 / 政务院总理 / 修宪后「国家主席、东澜国总议事长」 */
 function titleOf(rank){ return roleTitle(rank); }
 
 /* 2 · 任职单位：政务院·财政部 / 岭山区人民政府 */
@@ -8451,8 +8451,8 @@ function trackColorOf(k){ return porTrackColor(k); }
 function npcTitleOf(n){ return npcPostTitle(n); }
 
 /* 7 · 职务短称：给「姓 + 短称」用（阶段 2B）
-   政务院总理 → 总理 ／ 国家主席 → 主席 ／ 中央总书记 → 总书记
-   一肩挑（国家主席、中央总书记）取前一段，避免出现「李主席、总书记」
+   政务院总理 → 总理 ／ 国家主席 → 主席 ／ 东澜国总议事长 → 总议事长
+   一肩挑（国家主席、东澜国总议事长）取前一段，避免出现「李主席、总议事长」
    乡镇这一级另走建制表：「街道办事处主任」连着姓说不成人话，只取「主任」 */
 function postShortOf(rank){
   var r=ROLES[rank||0]||ROLES[0];
@@ -9247,7 +9247,7 @@ var ROUTE_NEW=[
    d:"代表这个国家本身。签字、出访、授勋，也承担所有无法再推给别人的后果的最终署名。"}
 ];
 /* 老八条在哪些层级出现：属地四级 + 中央部委 + 政务院。
-   行政治理线在政务院层级留着（总理、总书记本来就是"全面工作"，那一栏只有它接得住）；
+   行政治理线在政务院层级留着（总理、总议事长本来就是"全面工作"，那一栏只有它接得住）；
    其余七条也留着，因为**副总理本来就是按口分的**：常务管财经、一位管工交、一位管农水、
    一位管宣教、一位管政法。只给"政务院行政 / 中央党务"两条，就不是选择而是通知了
    （需求 716：每次晋升至少两个真实不同的职位或路线）。
@@ -9539,7 +9539,7 @@ function routePowerLose(k,prev){
 /* 一级纪委班的头：属地各级都有自己的纪委书记，部委这一层只派驻组，
    派驻组之上坐着的还是中央那位书记。 */
 function discHeadTitle(tier){
-  return (tier==="town"||tier==="county"||tier==="city"||tier==="prov")?"纪委书记":"中央纪委书记";
+  return (tier==="town"||tier==="county"||tier==="city"||tier==="prov")?"纪委书记":"中枢监察长";
 }
 /* 这一口的头。纪委、议会、协商会议三条线在属地层级不是党委那一位，
    到了中枢才按机关各归其主。 */
@@ -10820,7 +10820,7 @@ function debugCheckCeremony(){
 function ceremonyScan(){
   var out={kinds:Object.keys(CEREMONY_KINDS).length,needed:[],issues:[],html:0};
   /* 需求点名的类型：普通/跨部门调任/晋升为正职/进入中央部委/进入政务院系统/
-     国家主席/政务院总理/中央总书记 + 失败 */
+     国家主席/政务院总理/东澜国总议事长 + 失败 */
   ["normal","lateral","chief","ministry","statecraft","head","premier","gensec","fail"]
     .forEach(function(k){if(!CEREMONY_KINDS[k])out.needed.push(k);});
   if(out.needed.length)out.issues.push("缺晋升类型："+out.needed.join("、"));
@@ -12938,7 +12938,7 @@ var MEETINGS={
     hostTag:"boss",energy:8,quorum:.5,bar:"present",decides:false,deleg:"各界",
     desc:"界别协商，提意见、提提案，不作决议。到的人说话，没到的人署名。",
     note:"这里没有赞成票变成交票，但每一条建议都会送到该听的人案头。"},
-  plenum:{key:"plenum",name:"中央委员会全体会议",hostName:"总书记",size:[11,16],agendaN:[1,3],
+  plenum:{key:"plenum",name:"中央委员会全体会议",hostName:"总议事长",size:[11,16],agendaN:[1,3],
     hostTag:"boss",energy:12,quorum:.6,bar:"twothirds",deleg:"中央",
     desc:"全党年度的定盘会议。人事、路线、章程，都在这里举手。",
     note:"中央委员的票，一张抵地方十张；候补委员只列席，不举手。"}
@@ -13288,7 +13288,7 @@ var AGENDAS=[
        town   一级科员 ~ 镇长        （rank 0-2）在乡镇，面对的是村与群众
        county 副县长 ~ 市长          （rank 3-6）在县市，面对的是局委与项目
        prov   副省长 ~ 省长          （rank 7-8）在省里，面对的是厅局与大盘
-       nation 副部长 ~ 中央总书记    （rank 9-14）在中央，面对的是部委与全国
+       nation 副部长 ~ 东澜国总议事长    （rank 9-14）在中央，面对的是部委与全国
      说明：副部长(9)虽然叫"副部"，但人在政务院上班、管的是全国一个行业，
      界面本来就标「政务院·某部」，所以算中央档。
 
@@ -13323,7 +13323,7 @@ function myAdminTier(){return ADMIN_TIER_OF_RANK(G?G.rank:0);}
    ★ 两段覆盖：先取"档位"口径（town/county/prov/nation），
    再取"具体职位"覆盖（premier/chair/gensec，只对正国级三职有意义）。
    后者优先 —— 因为同样是中央档，总理要向全国议会报告、
-   总书记要向中央委员会报告，两者的对象不同，不能共用一个词。
+   总议事长要向中央委员会报告，两者的对象不同，不能共用一个词。
    ★★ 注意 by 是**平铺**的：by.nation 与 by.premier 是兄弟键，
       不是 by.nation.premier。所以职位覆盖要从 a.by 直接取，不能从 t 里取 ——
       从 t 里取会永远取不到，静默退回档位口径（这个 bug 我踩过一次）。 */
@@ -13740,7 +13740,7 @@ function visibleWhy(a,ctx,v){
 
 /* 小工具：把 key / 月列表翻成人话（界面与提示共用，避免两处各写一套） */
 function officeLabel(k){
-  return ({premier:"政务院总理",chair:"国家主席",gensec:"中央总书记"})[k]||k;
+  return ({premier:"政务院总理",chair:"国家主席",gensec:"东澜国总议事长"})[k]||k;
 }
 function deptLabel(k){var d=deptOf(k);return d?d.n:k;}
 function trackLabel(k){var t=trackOf(k);return t?t.n:k;}
@@ -14600,7 +14600,7 @@ var ACTIONS=[
        /* ★ 三顶职的"报告工作"各有制度依据，且各有各的时间：
           · 总理向全国议会作政府工作报告 —— 每年三月两会期间，不是全年都能作
           · 主席接受使节递交国书 —— 按外事安排，常年在
-          · 总书记向中央委员会报告 —— 按全会节奏，不是每月都有
+          · 总议事长向中央委员会报告 —— 按全会节奏，不是每月都有
           所以这三条不只是换词，各自的 availableMonths 也不同。 */
        premier:{name:"向全国议会报告工作",desc:"一年一度的那场报告，稿子由你念。台上两个小时，台下有人对着本子核。",
          kind:"calendar",availableMonths:[3]},
@@ -15192,7 +15192,7 @@ var TOP_EXTRA=[
    fx:{trust:[5,8],popularity:[2,5]}, requiredOffice:"chair", requiredRank:13,
    availableMonths:[3], cooldown:12},
 
-  /* ---------- 中央总书记（8 项） ---------- */
+  /* ---------- 东澜国总议事长（8 项） ---------- */
   {key:"te_central_meet", kind:"post", time:"day", name:"召开中央相关会议", cost:7,
    desc:"中央委员会、中央常委会、中央工作会议 —— 定调子的地方。",
    effects:"会上定了调子，纪要在一定范围内传达。",
@@ -29394,7 +29394,7 @@ var SIM_SUITE=[
   {persona:"balanced",origin:"tech",years:10,home:"P05",note:"技术官僚 10 年"},
   {persona:"balanced",origin:"veteran",years:10,home:"P24",note:"老乡镇 10 年"},
   /* §15「科员到最高职位的长期流程」：四十年一整局。
-     及格线定在国家主席（职级 13）—— 一个打法正确的人四十年能走到这一格，路上不能卡死在某一级；再往上是总书记，要看运势与派系。
+     及格线定在国家主席（职级 13）—— 一个打法正确的人四十年能走到这一格，路上不能卡死在某一级；再往上是总议事长，要看运势与派系。
      真正要防的是"卡在某一级再也动不了"：那说明某一级的门槛写死了。 */
   {persona:"climber",origin:"student",years:40,home:"P06",note:"科员到顶 40 年",
    seeds:[777001,777002,777003],minRank:13,maxHold:14},
@@ -35690,7 +35690,7 @@ function checkEnding(){
      落马只走"问题线索集中"这一条程序。 */
   /* 修宪成功并坐稳：走到这条路线的终点——长期执政 */
   if(ch.termLimitRemoved&&ch.powerConcentrated&&G.rank>=13&&G.tenure>=4)
-    return {id:"charter_king",reason:(ch.unified?"任期限制被取消，国家主席与中央总书记归于你一身，反对的声音被逐一压下。":"任期限制已被取消，反对的声音被逐一压下。")+"此后到桌上的大事，先在你那几个人里过一遍，会上只是把结果念一次。"};
+    return {id:"charter_king",reason:(ch.unified?"任期限制被取消，国家主席与东澜国总议事长归于你一身，反对的声音被逐一压下。":"任期限制已被取消，反对的声音被逐一压下。")+"此后到桌上的大事，先在你那几个人里过一遍，会上只是把结果念一次。"};
   /* 正国级：三项职权连续两年提不起来，机关里就开始替你「可惜」——
      位子还在，但重大事项的名单上不再有你的名字。 */
   if(G.rank>=12&&(G.topLowYears||0)>=2)
@@ -35699,7 +35699,7 @@ function checkEnding(){
   /* 正国级三职：任职满 3 年即抵达对应高度（此后仍可继续向上，不再中途终局）。
      届满时主动留过任的，终局里要说一句走了几届 —— 那是玩家作的选择，不该被程序抹平。 */
   var span=(G.terms||0)>0?"这一程你走了 "+((G.terms||0)+1)+" 届。":"";
-  if(G.rank>=14&&G.tenure>=3)return {id:"supreme",reason:(G.charter&&G.charter.unified)?"你身兼国家主席与中央总书记，成为这个国家真正的最高决策者。":"你出任中央总书记，成为这个国家真正的最高决策者。"+span};
+  if(G.rank>=14&&G.tenure>=3)return {id:"supreme",reason:(G.charter&&G.charter.unified)?"你身兼国家主席与东澜国总议事长，成为这个国家真正的最高决策者。":"你出任东澜国总议事长，成为这个国家真正的最高决策者。"+span};
   if(G.rank>=13&&G.tenure>=3)return {id:"head",reason:"你当选国家主席，代表国家站到了台前。"+span};
   if(G.rank>=12&&G.tenure>=3)return {id:"peak",reason:"你出任政务院总理，站到了行政序列的最高处。"+span};
   if(G.age>=retireAgeFor(G.rank)){
@@ -35711,7 +35711,7 @@ function checkEnding(){
        原来只按 id 认（retire / step_back），而正国级到龄给出的 id 是 supreme/head/peak，
        与"抵达顶格"共用同一个名字，于是最高那几档的干净交接一条也走不到判定上。 */
     var E=null;
-    if(G.rank>=14)E={id:"supreme",reason:"你以中央总书记的身份到龄卸任，成为这个国家走过这段历史的关键人物。"+span};
+    if(G.rank>=14)E={id:"supreme",reason:"你以东澜国总议事长的身份到龄卸任，成为这个国家走过这段历史的关键人物。"+span};
     else if(G.rank>=13)E={id:"head",reason:"你以国家主席的身份到龄卸任。"+span};
     else if(G.rank>=12)E={id:"peak",reason:"你以政务院总理的身份到龄卸任，站到了行政序列的最高处。"+span};
     else if(G.rank>=11)E={id:"top",reason:"你进入国家领导人序列，成为各方都要掂量的角色。"};
@@ -35726,7 +35726,7 @@ function checkEnding(){
 function hasFact(id){return G.facts.some(function(f){return f.id===id;})||G.fired.some(function(f){return f.id===id;});}
 
 var ENDINGS={
-  supreme:{t:"出任中央总书记",c:"var(--seal)",v:"这条路只有一条，走完它的人极少。名字上了最高那张桌子，此后的每一句都要按这一格来说。"},
+  supreme:{t:"出任东澜国总议事长",c:"var(--seal)",v:"这条路只有一条，走完它的人极少。名字上了最高那张桌子，此后的每一句都要按这一格来说。"},
   head:{t:"当选国家主席",c:"var(--seal)",v:"你成为这个国家的元首。名字被印在公文与国书的最上面，也被刻进这段历史。"},
   peak:{t:"出任政务院总理",c:"var(--seal)",v:"国号之下日常的那张桌子。文件最后一道签发是你的名字，出了事第一句解释也是你的名字。"},
   charter_king:{t:"修宪之后",c:"var(--seal)",v:"任期限制被取消的那一天，会场上掌声整齐。此后的很多年，重大事项只在很小的圈子里决定；有人称你为一代伟人，也有人在很深的地方记下了那天的表决结果。"},
@@ -35804,7 +35804,7 @@ var END_V={
     function(x){return x.marks.n>=8?"账上把群众那一头往前提的年份记了"+evNum(x.marks.n)+"年，最早一笔在"+x.marks.first+"年。坐到这一格，那些账才算有人接着管。":"";}
   ],
   head:[
-    function(x){return x.ch.unified?"主席与总书记写在同一份任命上。名字印在国书最上面，也印在那份改动任期的说明上。":"";},
+    function(x){return x.ch.unified?"主席与总议事长写在同一份任命上。名字印在国书最上面，也印在那份改动任期的说明上。":"";},
     function(x){return x.terms>=2?"国家主席当了"+evNum(x.terms+1)+"届。台前这些年，握手、致辞、签署，每一场都有人替你记着年份。":"";},
     function(x){return (x.f&&x.f.rank<=2)?"从"+x.f.place+"的"+x.f.title+"到站在国徽下面，路上走了"+evNum(x.years)+"年。":"";},
     function(x){return x.bad.length>=1?"国书上是你的名字，"+x.ev.year+"年那件"+x.ev.title+"也归在同一卷里。台前的事由镜头记，卷里的事由档案记。":"";},
@@ -37735,10 +37735,10 @@ var HO_WORD={keep:"照旧推行",undo:"收了回去",shelve:"搁下来了"};
 function ledgerHole(lg){return !!LEDGER_HOLE[lg&&lg.gap];}
 function ledgerMyTrack(){return (typeof curTrackKey==="function")?(curTrackKey()||"gov"):"gov";}
 function ledgerMyPlace(){return (typeof placeOf==="function")?(placeOf(fin(G.rank,0))||""):"";}
-/* 一级之上坐的是哪一位：属地四层看榜单头一格，部委看部长，中枢看总书记 */
+/* 一级之上坐的是哪一位：属地四层看榜单头一格，部委看部长，中枢看总议事长 */
 function hoHeadTitle(tier){
   if(tier==="nation")return "部长";
-  if(tier==="state")return "中央总书记";
+  if(tier==="state")return "东澜国总议事长";
   var cs=(W_TITLES[tier]||{}).chiefs;
   return (cs&&cs[0])||"";
 }
@@ -40032,8 +40032,8 @@ var W_TITLES={
   nation:{chiefs:["部长"],
     vice:["副部长","部党组成员","机关党委常务副书记","总工程师","总经济师","办公厅主任"],
     depts:["政策法规司司长","规划司司长","财务司司长","产业司司长","监管司司长","人事司司长","国际合作司司长","科技司司长","审计司司长","应急办主任"]},
-  state:{chiefs:["中央总书记"],
-    vice:["国家主席","政务院总理","全国议会议长","全国协商会议主席","中央纪委书记","政务院副总理","政务委员","政务院秘书长","中央办公厅主任","中央组织部部长","中央宣传部部长","副秘书长"],
+  state:{chiefs:["东澜国总议事长"],
+    vice:["国家主席","政务院总理","全国议会议长","全国协商会议主席","中枢监察长","政务院副总理","政务委员","政务院秘书长","中央办公厅主任","中央组织部部长","中央宣传部部长","副秘书长"],
     depts:STATE_MIN_POSTS.concat(STATE_MIN_OTHER)}
 };
 /* 名额必须盖过 chiefs+vice 两段，否则 take() 在副职这一段就满了，
@@ -40055,7 +40055,7 @@ function bossTitle(tier){return W_TITLES[tier].chiefs[0];}
    同一个层级里，一把手的搭档和副职的搭档不是同一批人；进了部委，
    管你的那位也不再叫纪委书记。职务名一律取自 W_TITLES，面板上的人
    在世界里对得上号。正国级这两格没有"能把你提上去的人"，
-   上下两职互为对手还是搭档，要看修宪之后主席与总书记是不是同一个人。 */
+   上下两职互为对手还是搭档，要看修宪之后主席与总议事长是不是同一个人。 */
 var CLOSE_SET=[
   {boss:"镇党委书记",disc:"纪委书记",rival:"同期科员",
    peers:["党政办主任","副镇长","经济发展办主任"]},              /* 0 一级科员 */
@@ -40079,18 +40079,18 @@ var CLOSE_SET=[
    peers:["部党组成员","机关党委常务副书记","办公厅主任"]},      /* 9 副部长 */
   {boss:"政务院副总理",disc:"驻部纪检监察组长",rival:"另一位部长",
    peers:["副部长","总工程师","办公厅主任"]},                    /* 10 部长 */
-  {boss:"政务院总理",disc:"中央纪委书记",rival:"另一位副总理",
+  {boss:"政务院总理",disc:"中枢监察长",rival:"另一位副总理",
    peers:["政务委员","政务院秘书长","中央办公厅主任"]},          /* 11 副总理 */
-  {boss:"中央总书记",disc:"中央纪委书记",rival:"全国议会议长",
+  {boss:"东澜国总议事长",disc:"中枢监察长",rival:"全国议会议长",
    peers:["政务院副总理","政务委员","中央组织部部长"]},          /* 12 总理 */
-  {boss:function(){return (G&&G.charter&&G.charter.unified)?"政务院总理":"中央总书记";},
-   disc:"中央纪委书记",
+  {boss:function(){return (G&&G.charter&&G.charter.unified)?"政务院总理":"东澜国总议事长";},
+   disc:"中枢监察长",
    rival:function(){return (G&&G.charter&&G.charter.unified)?"全国议会议长":"政务院总理";},
    peers:["中央组织部部长","中央宣传部部长","全国协商会议主席"]}, /* 13 国家主席 */
   {boss:function(){return (G&&G.charter&&G.charter.unified)?"政务院总理":"国家主席";},
-   disc:"中央纪委书记",
+   disc:"中枢监察长",
    rival:function(){return (G.charter&&G.charter.unified)?"全国议会议长":"政务院总理";},
-   peers:["中央组织部部长","中央宣传部部长","全国协商会议主席"]}  /* 14 中央总书记 */
+   peers:["中央组织部部长","中央宣传部部长","全国协商会议主席"]}  /* 14 东澜国总议事长 */
 ];
 /* ---------- 替你办事的那几个人：名分按层级解锁 ----------
    CLOSE_SET 排的是"谁管你、谁跟你平级、谁跟你对着干"，这一张排的是另一件事：
@@ -40143,7 +40143,7 @@ var ADVISER_SET=[
   /* 13 国家主席 */
   [{t:"中央办公厅主任",k:"核心班子"},{t:"外交部部长",k:"系统联系人"},
    {t:"公安部部长",k:"系统联系人"}],
-  /* 14 中央总书记 —— 组织、外交、安全各有一条线递上来 */
+  /* 14 东澜国总议事长 —— 组织、外交、安全各有一条线递上来 */
   [{t:"中央办公厅主任",k:"核心班子"},{t:"外交部部长",k:"系统联系人"},
    {t:"公安部部长",k:"系统联系人"},{t:"应急管理部部长",k:"系统联系人"}]
 ];
@@ -40722,12 +40722,12 @@ function npcLifeTick(){
    职位顺序即展示顺序；换人后名单随之更新，新名单进邸报。
    后面十部不从这张表抄，从 W_TITLES.state.depts 那一份真名册拼出来。 */
 var LEADERSHIP_POSTS=[
-  {post:"中央总书记", dept:"执政党中央"},
+  {post:"东澜国总议事长", dept:"执政党中央"},
   {post:"国家主席", dept:"国家主席府"},
   {post:"政务院总理", dept:"政务院"},
   {post:"全国议会议长", dept:"全国人民议会"},
   {post:"全国协商会议主席", dept:"全国协商会议"},
-  {post:"中央纪委书记", dept:"执政党中央"},
+  {post:"中枢监察长", dept:"执政党中央"},
   {post:"政务院副总理", dept:"政务院"},
   {post:"政务委员", dept:"政务院"}
 ].concat(STATE_MIN_POSTS.map(function(t){return {post:t,dept:"政务院"};}));
@@ -40748,7 +40748,7 @@ function buildLeadership(){
        真漏了人，交给自检去报红（见 debugCheckEraLayer 的第三组）。 */
     if(!p)return {post:L.post,dept:L.dept,npc:null};
     /* 单位跟着职位走，不跟着层级走：state 层默认挂在政务院，
-       于是总书记、议长的人物卡上也会写"政务院" —— 他不在那条线上。 */
+       于是总议事长、议长的人物卡上也会写"政务院" —— 他不在那条线上。 */
     p.place="云津市·"+L.dept;p.jur=L.dept;
     return {post:L.post,dept:L.dept,npc:p};
   });
@@ -40768,10 +40768,10 @@ function leadershipNpc(post){return G.leadership?((G.leadership.filter(function(
      ⑤ 延期 —— 提不出人，原任再留一届（只限还没到龄的）；
      ⑥ 空缺 —— 到龄或逝世又接不上人，椅子空着，这一格不计入时代权重。
    六条里没有一条是"造一个人"。正国级那六把椅子不许空：
-   总书记与议长那几格一空，玩家这一级的所有批文就没了签字的人。 */
-var STATE_TOP_POSTS=["中央总书记","国家主席","政务院总理","全国议会议长","全国协商会议主席","中央纪委书记"];
-var STATE_AGE_CAP={"中央总书记":70,"国家主席":70,"政务院总理":70,"全国议会议长":70,
-  "全国协商会议主席":69,"中央纪委书记":68,"政务院副总理":68,"政务委员":66};
+   总议事长与议长那几格一空，玩家这一级的所有批文就没了签字的人。 */
+var STATE_TOP_POSTS=["东澜国总议事长","国家主席","政务院总理","全国议会议长","全国协商会议主席","中枢监察长"];
+var STATE_AGE_CAP={"东澜国总议事长":70,"国家主席":70,"政务院总理":70,"全国议会议长":70,
+  "全国协商会议主席":69,"中枢监察长":68,"政务院副总理":68,"政务委员":66};
 function stateAgeCap(post){
   if(STATE_AGE_CAP[post]!==undefined)return STATE_AGE_CAP[post];
   return 64;
@@ -42197,7 +42197,7 @@ function npcDie(p,r,out){
    副职那一格不补 —— 玩家要争的正是那一格，空着才对。 */
 function standingSeats(){
   var seen={},res=[];
-  /* 部委这一层问到的头，多半坐在中枢（政务院副总理、中央纪委书记）。
+  /* 部委这一层问到的头，多半坐在中枢（政务院副总理、中枢监察长）。
      名分落在哪一层，得按它真正在的那一层补人 —— 否则年年补出一个
      挂在部委名下的"政务院副总理"，名册越补越假。 */
   function seatTier(tier,title){
@@ -46668,7 +46668,7 @@ function talentPerturb(reports){
 
        政务院总理   经济 · 执行 · 危机
        国家主席     军事 · 外交 · 任命
-       中央总书记   人事 · 路线 · 全局
+       东澜国总议事长   人事 · 路线 · 全局
 
    三条设计约束：
 
@@ -46702,7 +46702,7 @@ var TOP_POWERS={
         {k:"diplo",  n:"外交局面", d:"外部环境、对外关系、国际场合的分量"},
         {k:"appoint",n:"任命布局", d:"关键岗位上有多少你信得过的人"}
       ]},
-  14:{key:"gensec", post:"中央总书记", tag:"人事 · 路线 · 全局",
+  14:{key:"gensec", post:"东澜国总议事长", tag:"人事 · 路线 · 全局",
       intro:"坐到这张椅子上，决定你的不再是哪件事办得漂亮，而是三句话：谁在你的队伍里、全党认不认你定的调子、最后拍板时有没有人拦得住你。",
       can:"定路线、摆人事、拍板一切重大事项",
       cant:"具体的执行层面，反而离你最远 —— 你只能通过人去做事",
@@ -47256,7 +47256,7 @@ var TOP_ACTIONS=[
      pushLog("任免一批要职（"+picks.length+" 人）","warn");
    }},
 
-  /* ===== 中央总书记：人事 / 路线 / 全局 ===== */
+  /* ===== 东澜国总议事长：人事 / 路线 / 全局 ===== */
   {top:true,post:"gensec",key:"tp_cadre",pkey:"cadre",time:"day",cost:6,
    name:"谈干部 · 听汇报",desc:"一个一个谈。谁在想什么、谁站在哪一边，只有当面才知道。",
    effects:"一个一个谈过，第二天汇报材料就送到了案头。",
@@ -47469,7 +47469,7 @@ function topAppraisalRows(appr){
 }
 
 /* ---------- 定调之后：同一条线上的人更愿意跟你走 ----------
-   这是"总书记 · 路线"这一项在会议里的落点。
+   这是"总议事长 · 路线"这一项在会议里的落点。
    定过调子之后，与这条线同派系的人，表态时会向你倾斜；
    没定过调子，或对方不在你这条线上，就一点影响都没有。 */
 function lineStanceShift(n){
@@ -47604,7 +47604,7 @@ function topPowerScreenHtml(){
       +'<span class="tpx-cr-d">'+esc(cr?cr.brief:"")+'</span></div>';
   }).join("");
 
-  /* ---------- 定调状态（总书记专属） ---------- */
+  /* ---------- 定调状态（总议事长专属） ---------- */
   var lineCard="";
   if(G.lineKey){
     var f=(typeof FACTIONS!=="undefined"&&FACTIONS[G.lineKey])?FACTIONS[G.lineKey]:null;
@@ -52479,7 +52479,7 @@ function leadershipScreenHtml(){
 }
 
 /* ============================================================
-   三十、选举关卡（入常 / 总理 / 国家主席 / 总书记）
+   三十、选举关卡（入常 / 总理 / 国家主席 / 总议事长）
    到了副国级以上，提拔不再由年度考核直接决定，而要开会、投票。
    你可能在某一关止步很多年，也可能一步成龙。
    ============================================================ */
@@ -52722,7 +52722,7 @@ function rivalPressure(){
 function electNomination(st){
   var cfg=st.cfg;
   var names={};(st.rivals||[]).forEach(function(v){names[v.name]=1;});
-  var who=cfg.host==="中央"?npcAtTitle("state","中央总书记"):npcAtTitle("state","全国议会议长");
+  var who=cfg.host==="中央"?npcAtTitle("state","东澜国总议事长"):npcAtTitle("state","全国议会议长");
   if(who&&names[who.name])who=null;   /* 递名单的人正好跟你争位子：这出戏不成立，只认机构 */
   var need=Math.max(3,Math.ceil(cfg.seats*(BAL.electJointRate||0.12)));
   var joint=[];
@@ -53703,7 +53703,7 @@ function charterEnact(which){
       "新的议事规则把更多的决定权收拢到很小的圈子里。\n"
       +"会议开得越来越短，赞成票越来越多——你很难分辨，哪些人是真的同意。",false);
   }else if(which==="unify"){
-    /* 一肩挑：国家主席与中央总书记由同一人担任（集权路线的顶点） */
+    /* 一肩挑：国家主席与东澜国总议事长由同一人担任（集权路线的顶点） */
     if(ch.unified){toast("已经一肩挑了");return;}
     if(!ch.powerConcentrated){toast("先把权力集中条款落实，才能谈一肩挑");return;}
     if(G.rank<13){toast("还没到国家主席这一步");return;}
@@ -53712,9 +53712,9 @@ function charterEnact(which){
     ch.backlash=(ch.backlash||0)+1;
     if(G.rank===13){G.rank=14;G.tenure=0;
       G.history.push({year:G.year,age:G.age,rank:14,title:titleOf(14),place:placeOf(14)});}
-    pushLog("一肩挑：兼任中央总书记","warn");
+    pushLog("一肩挑：兼任东澜国总议事长","warn");
     enqueueTip("一肩挑",
-      "从此，国家主席与中央总书记由同一个人担任。\n"
+      "从此，国家主席与东澜国总议事长由同一个人担任。\n"
       +"权力的边界彻底模糊了——反对的人更沉默，沉默的人更多。",false);
   }
   save();render();
@@ -53760,7 +53760,7 @@ function charterScreenHtml(){
       +'<div class="cell"><div class="k">反对声浪</div><div class="v">'+(ch.backlash||0)+' <small>级</small></div></div>'
       +'<div class="cell"><div class="k">任期限制</div><div class="v">'+(ch.termLimitRemoved?"已取消":"仍然有效")+'</div></div>'
       +'<div class="cell"><div class="k">权力结构</div><div class="v">'+(ch.powerConcentrated?"已集中":"未改动")+'</div></div>'
-      +'<div class="cell"><div class="k">一肩挑</div><div class="v">'+(ch.unified?"主席·总书记一人":"尚未")+'</div></div>'
+      +'<div class="cell"><div class="k">一肩挑</div><div class="v">'+(ch.unified?"主席·总议事长一人":"尚未")+'</div></div>'
     +'</div>';
   if(!unlocked){
     body+='<div class="stat-help" style="margin-top:12px">这条路要到<b>副国级</b>才走得通。'
@@ -53794,7 +53794,7 @@ function charterScreenHtml(){
       +'<button class="btn" onclick="charterEnact(\'power\')"'+(ch.powerConcentrated?' disabled':'')+'>'
       +(ch.powerConcentrated?'权力结构已调整':'落实：调整权力结构')+'</button>'
       +'<button class="btn seal" onclick="charterEnact(\'unify\')"'+(ch.unified?' disabled':'')+'>'
-      +(ch.unified?'已一肩挑':'落实：一肩挑（主席·总书记）')+'</button>'
+      +(ch.unified?'已一肩挑':'落实：一肩挑（主席·总议事长）')+'</button>'
       +'</div>'
       +'<div class="stat-help" style="margin-top:10px">「一肩挑」要先落实权力集中，且你已是国家主席 —— 走到这一步，就是这条路的顶点。</div>';
   }
@@ -55304,6 +55304,37 @@ function firstFreeSlot(){
    写字盘失败以前是被 catch 吞掉的：档太满时玩家照点照玩，刷新才发现这一局没了，
    一个字都没听见。现在把原因留在 SAVE_FAIL 里，存档屏念一句，调试台也读这一句。 */
 var SAVE_OMIT=["hxNpcGoals"];
+var SAVE_PACK_FIELDS=["juris","world","globecon","macro","worldArc"];
+var SAVE_PACK_AFTER=3700000;
+var SAVE_PACK_CACHE=Object.create(null);
+/* 大档无损压缩五个增长块，档卡仍可直接读取顶层字段。 */
+function compactSaveText(txt){
+  if(txt.length<SAVE_PACK_AFTER||!window.HX||!HX.histsim||!HX.histsim.compressSaveText)return txt;
+  var save=JSON.parse(txt);
+  SAVE_PACK_FIELDS.forEach(function(k){
+    if(!save[k]||save[k].$hxPack||typeof save[k]!=="object")return;
+    var raw=JSON.stringify(save[k]);
+    var prev=SAVE_PACK_CACHE[k];
+    if(!prev||prev.raw!==raw){
+      var z=HX.histsim.compressSaveText(raw);
+      var packed={$hxPack:1,z:z};
+      prev=SAVE_PACK_CACHE[k]={raw:raw,packed:JSON.stringify(packed).length<raw.length?packed:null};
+    }
+    if(prev.packed)save[k]=prev.packed;
+  });
+  return JSON.stringify(save);
+}
+function inflateSave(o){
+  SAVE_PACK_FIELDS.forEach(function(k){
+    var part=o[k];
+    if(!part||!part.$hxPack)return;
+    if(part.$hxPack!==1||typeof part.z!=="string")throw new Error("存档压缩块版本不匹配");
+    var decoded=JSON.parse(HX.histsim.decompressSaveText(part.z));
+    if(!decoded||typeof decoded!=="object")throw new Error("存档压缩块损坏");
+    o[k]=decoded;
+  });
+  return o;
+}
 var SAVE_FAIL="";
 var SAVE_TOLD=0;
 var SAVE_ARMED=false,SAVE_DEFER=false,SAVE_PEND=null;
@@ -55316,7 +55347,7 @@ function grabSaveText(g){
   SAVE_OMIT.forEach(function(k){
     if(Object.prototype.hasOwnProperty.call(g,k)){held[k]=g[k];delete g[k];}
   });
-  try{txt=JSON.stringify(g);}catch(e){txt=null;}
+  try{txt=compactSaveText(JSON.stringify(g));}catch(e){txt=null;}
   for(var hk in held)if(Object.prototype.hasOwnProperty.call(held,hk))g[hk]=held[hk];
   return txt;
 }
@@ -55385,10 +55416,33 @@ function debugArchiveWeight(){
   if(out.total>4*1024*1024){out.ok=false;out.flags.push("三档合计 "+out.total+" 字，快顶到浏览器的上限");}
   return out;
 }
+/* 旧档职名兼容：这一行仅作为迁移匹配表，界面使用右列职名。 */
+var LEGACY_OFFICE_NAMES=[["中央总书记","东澜国总议事长"],["总书记","总议事长"],["中央纪委书记","中枢监察长"],["中共中央","东澜中央议事机构"],["中央政治局","中央议事局"]]; // legacy-title-migration
+function migrateOfficeNames(save){
+  function rename(text){
+    LEGACY_OFFICE_NAMES.forEach(function(p){if(text.includes(p[0]))text=text.replaceAll(p[0],p[1]);});
+    return text;
+  }
+  function apply(o){
+    if(!o||typeof o!=="object")return;
+    Object.keys(o).forEach(function(k){
+      if(k==="z"&&(o.q||o.$hxPack))return;
+      var value=o[k], renamed=rename(k);
+      if(typeof value==="string")value=rename(value);
+      else apply(value);
+      if(renamed!==k){
+        if(!Object.prototype.hasOwnProperty.call(o,renamed))o[renamed]=value;
+        delete o[k];
+      }else o[k]=value;
+    });
+  }
+  apply(save);
+}
 function readSave(){
   flushSave();
   var o=slotRaw(curSlot());
   if(!o)return null;
+  try{inflateSave(o);migrateOfficeNames(o);}catch(e){SAVE_FAIL="存档压缩块无法读取，原档保留";return null;}
   return {roleLabel:ROLES[o.rank]?ROLES[o.rank].title:"干部",year:o.year,month:o.month,raw:o};
 }
 /* 沙箱要摘干净的不止三份档，还有"现在写第几档"这个指针和旁键。
@@ -55488,12 +55542,13 @@ function importToSlot(i){
   var o=null;try{o=JSON.parse(txt);}catch(e){toast("这段文字读不出内容 —— 粘贴的可能是导出文件里别的那一段");return;}
   if(!o||!o.stats||typeof o.rank!=="number"||!o.year){toast("这不像这个游戏的存档 —— 里面没有你的人事档案，也没有职级和年份");return;}
   if(slotRaw(i)&&!confirm("第 "+i+" 档已有内容（"+slotInfo(i).role+" · "+slotInfo(i).yr+"年）。用导入的存档覆盖？"))return;
-  try{localStorage.setItem(slotKey(i),JSON.stringify(o));markSlot(i,Date.now());}catch(e){toast("这一档写不进去 —— 浏览器的地方满了，先删掉一档再试");return;}
+  try{inflateSave(o);}catch(e){toast("这份存档的压缩块无法读取");return;}
+  try{localStorage.setItem(slotKey(i),compactSaveText(JSON.stringify(o)));markSlot(i,Date.now());}catch(e){toast("这一档写不进去 —— 浏览器的地方满了，先删掉一档再试");return;}
   if(el)el.value="";
   toast("已导入到第 "+i+" 档");render();
 }
 function continueGame(){
-  var s=readSave();if(!s){toast("这一档还是空的");return;}
+  var s=readSave();if(!s){toast(SAVE_FAIL||"这一档还是空的");return;}
   G=s.raw;
   /* 先补三块基础盘，再跑字段表：initTopPower 要按 G.stats 现算权力台初值，
      顺序反了不会报错，只会算出一堆 clamp 到下限的 NaN —— 那种错最难查。 */
@@ -55716,7 +55771,7 @@ function porGradeOfNpc(n){
              nation:"正部级",state:"副国级"}[tier]||"科员级";
   var vice ={town:"副科级",county:"副处级",city:"副厅级",prov:"副部级",
              nation:"副部级",state:"副国级"}[tier]||"科员级";
-  if(tier==="state"&&/总理|主席|总书记|议长/.test(t))return "正国级";
+  if(tier==="state"&&/总理|主席|总议事长|议长/.test(t))return "正国级";
   if(/^副/.test(t)||/副书记|副主任|党组成员/.test(t))return vice;
   if(/书记|镇长|县长|市长|省长|部长|主任|主席|总理|议长|司长|局长|厅长|所长/.test(t))return chief;
   return vice;
@@ -56799,16 +56854,16 @@ var ERA_LEAN={
   longterm: {growth: 0,order: 2,folk: 2,green: 2,purse: 1}
 };
 /* 定调子的椅子：只有这几张桌子上的倾向进加权。
-   权重 5 = 总书记、4 = 总理、2 = 纪委书记与三位管账管地的部长、1 = 其余。
+   权重 5 = 总议事长、4 = 总理、2 = 纪委书记与三位管账管地的部长、1 = 其余。
    一号位与二号位压得重，是因为这一届的调子确实由那两个人带；桌上其余八张
    桌子是配色，不是平分。若十张桌子差不多重，换五颗种子、椅子上换了五批人，
    合力还是同一个数 —— 因为平均值把每个人的差别都摊平了。
    键必须与 LEADERSHIP_POSTS 上的职位逐字一致，否则这一张椅子永远投不出票
    （自检逐条核对）。 */
 var ERA_SEATS=[
-  {post:"中央总书记",  w:5},
+  {post:"东澜国总议事长",  w:5},
   {post:"政务院总理",  w:4},
-  {post:"中央纪委书记",w:2},
+  {post:"中枢监察长",w:2},
   {post:"政务院副总理",w:1},
   {post:"发展改革部部长",w:2},
   {post:"财政部部长",  w:2},
@@ -63505,7 +63560,7 @@ function purgePremise(){
 /* ---------- 二、会场名单（全是真人） ---------- */
 function purgeCast(){
   var host=null;
-  ["中央纪委书记","政务院副总理"].forEach(function(p){
+  ["中枢监察长","政务院副总理"].forEach(function(p){
     if(host)return;
     var n=(typeof leadershipNpc==="function")?leadershipNpc(p):null;
     if(n&&n.alive&&n.status==="active")host=n;
@@ -83133,7 +83188,7 @@ function letterDocStep(delta){
      ============================================================ */
   function pactBlocks(n, rel) {
     /* 够不着的人不再给动作（0.34.0）。原先这道闸只在点击时拦（interact 里 toast），
-       卡上却把全套动作、连成功率都摆着 —— 一个科员对着总书记的「私下走动」写
+       卡上却把全套动作、连成功率都摆着 —— 一个科员对着总议事长的「私下走动」写
        成的把握，这不是留白，是把制度写漏了。现在卡上只写渠道与差在哪。 */
     /* 人已经不在了：卡上不再摆动作，只留一句说明（interact 里另有一道闸） */
     if (n.alive === false) {
@@ -93329,7 +93384,7 @@ var HX_GD = (function () {
   }
   function leaderFromLeadership(G) {
     var L = (G && G.leadership) || [];
-    var order = ["中央总书记", "国家主席", "政务院总理", "全国议会议长", "全国协商会议主席", "中央纪委书记"];
+    var order = ["东澜国总议事长", "国家主席", "政务院总理", "全国议会议长", "全国协商会议主席", "中枢监察长"];
     var pick = null;
     for (var i = 0; i < order.length && !pick; i++) {
       pick = L.filter(function (x) { return x && x.post === order[i] && x.npc; })[0] || null;
@@ -101846,7 +101901,7 @@ var HX_GD = (function () {
     city: [["县直机关科员", 22], ["乡镇副镇长", 28], ["乡镇党委书记", 32], ["县政府办主任", 36], ["县局局长", 40], ["县委副书记", 44], ["市局副局长", 47], ["市政府副秘书长", 50], ["副市长", 52]],
     prov: [["县直机关科员", 22], ["乡镇党委书记", 30], ["县长", 35], ["县委书记", 39], ["副市长", 43], ["市长", 47], ["市委书记", 51], ["副省长", 54], ["省委常委", 56]],
     nation: [["县直机关科员", 22], ["县委书记", 33], ["市长", 40], ["市委书记", 45], ["副省长", 50], ["省长", 53], ["省委书记", 56], ["国务委员", 59]],
-    state: [["县直机关科员", 22], ["县委书记", 33], ["市长", 40], ["市委书记", 45], ["副省长", 50], ["省长", 53], ["省委书记", 56], ["国务委员", 59], ["中央部委部长", 61], ["中央政治局委员", 63]]
+    state: [["县直机关科员", 22], ["县委书记", 33], ["市长", 40], ["市委书记", 45], ["副省长", 50], ["省长", 53], ["省委书记", 56], ["国务委员", 59], ["中央部委部长", 61], ["中央议事局委员", 63]]
   };
   var LADDER_EDU = [["中学教师", 23], ["教研组长", 30], ["年级主任", 35], ["教导主任", 40], ["副校长", 45], ["校长", 49], ["教育部门负责人", 52]];
   var LADDER_BIZ = [["技术员", 23], ["班组长", 28], ["部门经理", 33], ["分公司负责人", 38], ["副总经理", 43], ["总经理", 47], ["董事长", 51]];
@@ -101864,7 +101919,7 @@ var HX_GD = (function () {
   function seniorCap(n, age) {
     var l = ladderFor(n).length - 1;
     var t = String((n && n.title) || "");
-    var head = /总书记|主席|总理|委员长|议长|书记|省长|市长|县长|区长|镇长|部长|主任|局长|厅长|院长|校长|经理|老板|董事|总编/.test(t);
+    var head = /总议事长|主席|总理|委员长|议长|书记|省长|市长|县长|区长|镇长|部长|主任|局长|厅长|院长|校长|经理|老板|董事|总编/.test(t);
     if (age >= 58) return l;
     if (age >= 47) return Math.min(l, 6);
     if (age >= 37) return Math.min(l, head ? 4 : 3);
@@ -102211,7 +102266,7 @@ var HX_GD = (function () {
   }
   function approxTitleLevel(t) {
     t = String(t || "");
-    if (/中央办公厅|中央部委|国务院办公厅|国务委员|政治局|总书记|总理|委员长|副总理/.test(t)) return 5;
+    if (/中央办公厅|中央部委|国务院办公厅|国务委员|政治局|总议事长|总理|委员长|副总理/.test(t)) return 5;
     if (/部长|省长|省委书记|副省长|省委常委/.test(t)) return 4;
     if (/市长|市委书记|副市长|厅长|省政府|省委/.test(t)) return 3;
     if (/县长|县委书记|副县长|区长|区委书记|市局/.test(t)) return 2;
@@ -102455,7 +102510,7 @@ var HX_GD = (function () {
     var work = bio.first.y;
     var lad = ladderFor(n);
     var cap = seniorCap(n, age);
-    var senior = /总书记|主席|总理|委员长|议长|省长|省委书记|市长|市委书记|部长|主任|局长|厅长/.test(String(n.title || ""));
+    var senior = /总议事长|主席|总理|委员长|议长|省长|省委书记|市长|市委书记|部长|主任|局长|厅长/.test(String(n.title || ""));
     var ap = now - (1 + ((hv >>> 3) % (senior ? 7 : 4)));
     if (ap < work + 2) ap = Math.min(now, work + 2);
     if (ap > now) ap = now;
@@ -102763,7 +102818,7 @@ var HX_GD = (function () {
   function kinChief(n) {
     try {
       var t = String(n.title || ""), T = W_TITLES[n.tier] || {};
-      return (T.chiefs || []).indexOf(t) >= 0 || /总书记|主席|总理|委员长|议长/.test(t);
+      return (T.chiefs || []).indexOf(t) >= 0 || /总议事长|主席|总理|委员长|议长/.test(t);
     } catch (e) { return false; }
   }
   function kinRes(n) {
@@ -103627,7 +103682,7 @@ var HX_GD = (function () {
     try {
       var t = String(n.title || "");
       var T = (root.W_TITLES && root.W_TITLES[n.tier]) || {};
-      chief = (T.chiefs || []).indexOf(t) >= 0 || /总书记|主席|总理|委员长|议长/.test(t);
+      chief = (T.chiefs || []).indexOf(t) >= 0 || /总议事长|主席|总理|委员长|议长/.test(t);
     } catch (e) {}
     var v = 0.55 * Math.min(1, lv / 5) + (chief ? 0.2 : 0) + 0.15 * edu + 0.10 * ((n.terms || []).length >= 3 ? 1 : 0);
     return Math.round(clamp(v, 0, 1) * 100) / 100;
@@ -126281,7 +126336,7 @@ function meetOrdersCardHtml(){
   }
   function obitImportance(p, rec, L) {
     var post = String(rec.title || (p && p.title) || "");
-    var top = /总书记|国家主席|总理|委员长|议长|纪委书记/.test(post) || (p && p.tier === "state") ||
+    var top = /总议事长|国家主席|总理|委员长|议长|纪委书记/.test(post) || (p && p.tier === "state") ||
       (typeof root.stateIsTop === "function" && L && root.stateIsTop(L.post));
     if (top) return 5;
     if ((p && (p.tier === "national" || p.tier === "nation" || p.tier === "prov")) || rec.tier === "state" || rec.tier === "prov" || rec.tier === "nation") return 4;
@@ -126410,7 +126465,7 @@ function meetOrdersCardHtml(){
     }
     if (!L) return null;
     var post = L.post;
-    var isTop = (typeof root.stateIsTop === "function") ? root.stateIsTop(post) : /总书记|国家主席|主席|总理|议长|委员长|纪委书记/.test(String(post));
+    var isTop = (typeof root.stateIsTop === "function") ? root.stateIsTop(post) : /总议事长|国家主席|主席|总理|议长|委员长|纪委书记/.test(String(post));
     var cands = [];
     try { if (typeof root.stateCandidates === "function") { cands = root.stateCandidates(post, false) || []; if (!cands.length) cands = root.stateCandidates(post, true) || []; } } catch (e) { }
     var scored = cands.map(function (c) {
@@ -129223,17 +129278,21 @@ function meetOrdersCardHtml(){
     }
     return out.join("");
   }
+  function compressSaveText(text) {
+    return lzwEnc(unescape(encodeURIComponent(text)));
+  }
+  function decompressSaveText(packed) {
+    return decodeURIComponent(escape(lzwDec(packed)));
+  }
   function packH(H) {
     var copy = {}; for (var k in H) { if (k === "toJSON") continue; if (Object.prototype.hasOwnProperty.call(H, k)) copy[k] = H[k]; }
     var json = JSON.stringify(copy);
-    var bytes = unescape(encodeURIComponent(json));
-    return { v: V, rev: copy.rev || REV, seed: copy.seed, q: 1, z: lzwEnc(bytes) };
+    return { v: V, rev: copy.rev || REV, seed: copy.seed, q: 1, z: compressSaveText(json) };
   }
   function unpackH(o) {
     try {
       if (!o || !o.q || !o.z) return null;
-      var bytes = lzwDec(String(o.z));
-      var json = decodeURIComponent(escape(bytes));
+      var json = decompressSaveText(String(o.z));
       var raw = JSON.parse(json);
       if (!raw || !raw.years || !raw.years.length) return null;
       raw.v = V; raw.rev = fin(o.rev, 0);
@@ -129356,7 +129415,7 @@ function meetOrdersCardHtml(){
       [1995, "东岭坡道护栏验收", "货车转弯时视距不足", "工务站延长护栏并调整交会点", "维修车可在坡道外装卸材料", "坡道设施按县级合同维护"]
     ].map(function (row) {
       return { y: row[0], type: "基建", title: row[1], cause: row[2], process: row[3],
-        result: row[4], long: row[5], impact: { growth: 0.003, mil: 0.004, fac: { stab: 0.01 } }, tags: ["设施保障"] };
+        result: row[4], long: row[5], impact: { growth: 0.003, inflation: 0, mil: 0.004, fac: { stab: 0.01 } }, tags: ["设施保障"] };
     });
   }
 
@@ -130698,6 +130757,12 @@ function meetOrdersCardHtml(){
       });
     }
     if (H.story !== STORY && H.years.length >= NY) upgradeHistoricalStory(G, H);
+    if (typeof root.migrateOfficeNames === "function") root.migrateOfficeNames(H);
+    H.events.forEach(function (e) {
+      if (e.y <= Y1 && e.impact && (e.tags || []).indexOf("设施保障") >= 0 && typeof e.impact.inflation !== "number") {
+        e.impact.inflation = 0;
+      }
+    });
     attachJson(H);
     return H;
   }
@@ -130847,7 +130912,12 @@ function meetOrdersCardHtml(){
       + '<i>数据属性</i><b>' + badge(basis) + ' ' + esc(H.quality[basis] || "") + '</b>'
       + '<i>估算方法</i><b>' + esc(yr.method || "历史模拟") + '</b><i>置信度</i><b>' + Math.round(fin(yr.confidence, 0.72) * 100) + '%</b>'
       + '<i>年度事件</i><b>' + esc((yr.events || []).map(function (id) { var e = H.events.filter(function (x) { return x.id === id; })[0]; return e ? e.title : ""; }).filter(Boolean).join("；") || "无") + '</b>'
-      + '<i>关联入口</i><b><button class="hs-btn" onclick="HX.histsim.setYear(' + y + ');HX.histsim.closeModal()">查看 ' + y + ' 年全貌</button></b></div>');
+      + '<i>关联入口</i><b><button class="hs-btn" onclick="HX.histsim.openYear(' + y + ')">查看 ' + y + ' 年全貌</button></b></div>');
+  }
+  function annualEventTitles(H, y, prov) {
+    return H.events.filter(function (e) {
+      return e.y === y && (!prov || !e.region || e.region === prov);
+    }).map(function (e) { return e.title; }).join("；") || "无";
   }
   function traceProv(metric, y, prov) {
     var G = root.G, H = G && G.histsim; if (!H) return;
@@ -130857,6 +130927,10 @@ function meetOrdersCardHtml(){
       infrastructure: "基建指数", enterprises: "企业数量", employment: "就业人数", income: "人均收入（万元）", residentIncome: "全省居民总收入", unemployment: "失业率", taxIncome: "企业所得税", cpi: "物价指数" };
     var head = '<div class="hs-top"><h2>' + esc(prov) + ' · ' + y + ' 年 · ' + esc(labels[metric] || metric) + '</h2><button class="hs-btn" onclick="HX.histsim.closeModal()">关闭</button></div>';
     if (!q) { openModal(head + '<div class="hs-kv"><i>数值状态</i><b>无记录</b><i>统计层级</i><b>' + esc(prov) + '（省级）</b><i>说明</i><b>本省该年没有历史行。</b></div>'); return; }
+    var yr = yearRec(H, y);
+    var fields = '<i>置信度</i><b>' + Math.round(fin(q.confidence, fin(yr && yr.confidence, 0.72)) * 100) + '%</b>'
+      + '<i>年度事件</i><b>' + esc(annualEventTitles(H, y, prov)) + '</b>'
+      + '<i>关联入口</i><b><button class="hs-btn" onclick="HX.histsim.openYear(' + y + ')">查看 ' + y + ' 年全貌</button></b>';
     var val = null, st = "known", extra = "";
     if (metric === "gdp") val = q.gdp; else if (metric === "pop") val = q.pop; else if (metric === "urbanization") val = q.urbanization;
     else if (metric === "revenue") val = q.revenue; else if (metric === "expenditure") val = q.expenditure; else if (metric === "balance") val = q.balance;
@@ -130876,13 +130950,13 @@ function meetOrdersCardHtml(){
     else if (metric === "infrastructure" || metric === "enterprises" || metric === "employment" || metric === "income" || metric === "cpi") fmt = r1(val);
     else fmt = wan(val);
     if (val == null || st !== "known") {
-      openModal(head + '<div class="hs-kv"><i>数值状态</i><b>' + statusText(st) + '</b><i>统计层级</i><b>' + esc(prov) + '（省级）</b><i>说明</i><b>' + (st === "unknown" ? "该指标在当年没有可核实记录，标为未知。" : "该指标在当年制度环境下不适用。") + '</b><i>数据属性</i><b>' + badge(q.basis || "C") + '</b></div>');
+      openModal(head + '<div class="hs-kv"><i>数值状态</i><b>' + statusText(st) + '</b><i>统计层级</i><b>' + esc(prov) + '（省级）</b><i>说明</i><b>' + (st === "unknown" ? "该指标在当年没有可核实记录，标为未知。" : "该指标在当年制度环境下不适用。") + '</b><i>数据属性</i><b>' + badge(q.basis || "C") + '</b>' + fields + '</div>');
       return;
     }
     openModal(head + '<div class="hs-kv"><i>记录值</i><b>' + esc(fmt) + '</b><i>数值状态</i><b>' + statusText(st) + '</b><i>统计层级</i><b>' + esc(prov) + '（省级，非全国值）</b>'
       + '<i>数据属性</i><b>' + badge(q.basis || "C") + ' ' + esc(H.quality[q.basis || "C"] || "") + '</b><i>估算方法</i><b>' + esc(q.method || "锚定1999账本 + 事件/增长路径递推") + '</b>'
       + '<i>说明</i><b>' + (extra || "本省当年历史行，与全国合计分开记录。") + '</b>'
-      + '<i>关联入口</i><b><button class="hs-btn" onclick="HX.histsim.setTab(\'regions\');HX.histsim.setProv(\'' + esc(prov) + '\');HX.histsim.closeModal()">查看 ' + esc(prov) + ' 档案</button></b></div>');
+      + fields + '</div>');
   }
   function fmtMetric(metric, v) {
     if (v == null) return "—";
@@ -130992,7 +131066,13 @@ function meetOrdersCardHtml(){
       + hist.slice(-30).reverse().map(function (x) { return "<tr><td>" + x[0] + "</td><td>" + x[1] + "</td><td>" + x[2] + "</td><td>" + x[3] + "</td><td>" + x[4] + "</td><td>" + x[5] + "</td></tr>"; }).join("")
       + '</tbody></table></div></div>');
   }
-  function openYear(y) { setYear(y); }
+  function openYear(y) {
+    var G = root.G, H = G && G.histsim;
+    if (!H) return;
+    uiOf(H).tab = "year";
+    MODAL = "";
+    setYear(y);
+  }
 
   function topBar() {
     return '<div class="hs-top"><button class="hs-btn" onclick="closeScreen()">返回</button><h2>国家历史档案中心</h2>'
@@ -131226,7 +131306,7 @@ function meetOrdersCardHtml(){
         + kpi("企业所得税", wan(q99.taxIncome), "在营企业实缴合计", "taxIncome", 1999, null, prov)
         + kpi("居民总收入", wan(resInc), "全省口径（万元）", "residentIncome", 1999, null, prov)
         + kpi("人均收入", r2(q99.income) + " 万元/人", "1940 年 " + r2(q40.income) + " 万元/人", "income", 1999, null, prov)
-        + kpi("失业率", q99.unemployment != null ? r3(q99.unemployment * 100) + "%" : "—", q99.status && q99.status.unemployment === "known" ? "已记录" : statusText((q99.status && q99.status.unemployment) || "unknown"), "unemployment", 1999, (q99.status && q99.status.unemployment) || "unknown", prov)
+        + kpi("失业率", q99.unemployment != null ? r3(q99.unemployment * 100) + "%" : "—", "", "unemployment", 1999, (q99.status && q99.status.unemployment) || "unknown", prov)
         + kpi("基建指数", r1(q99.infrastructure), "教育 " + r1(q99.education) + " · 医疗 " + r1(q99.health), "infrastructure", 1999, null, prov)
         + kpi("企业数量", q99.enterprises + " 家", "就业 " + q99.employment + " 人", "enterprises", 1999, null, prov)
         + '</div>';
@@ -131304,7 +131384,13 @@ function meetOrdersCardHtml(){
     var out = "";
     if (q) {
       var isYear = /^(19|20)\d{2}$/.test(q);
-      var evs = H.events.filter(function (e) { return (isYear && String(e.y) === q) || (e.title + e.cause + e.process + e.result + e.long + e.type).toLowerCase().indexOf(q) >= 0; });
+      var facMatches = FAC_KEYS.filter(function (k) { return FAC_META[k].n.toLowerCase().indexOf(q) >= 0; });
+      var evs = H.events.filter(function (e) {
+        var impact = e.impact && e.impact.fac;
+        return (isYear && String(e.y) === q) ||
+          (impact && facMatches.some(function (k) { return Object.prototype.hasOwnProperty.call(impact, k); })) ||
+          [e.title, e.cause, e.process, e.result, e.long, e.type].join(" ").toLowerCase().indexOf(q) >= 0;
+      });
       var pps = H.people.concat(H.leaders).filter(function (p) { return (isYear && String(p.bornY) === q) || (p.name + p.title + (FAC_META[p.faction] && FAC_META[p.faction].n || "")).toLowerCase().indexOf(q) >= 0; });
       var ents = H.enterprises.concat(H.legacyEnterprises).filter(function (e) { return (isYear && (String(e.founded) === q || String(e.ended) === q)) || (e.name + (e.founder || "") + (e.prov || "") + (e.industryName || IND_CN[e.industry] || "")).toLowerCase().indexOf(q) >= 0; });
       var provs = Object.keys(H.provinces).filter(function (n) { return n.toLowerCase().indexOf(q) >= 0; });
@@ -131315,7 +131401,7 @@ function meetOrdersCardHtml(){
       if (provs.length) out += '<div class="hs-box"><h3>地区</h3><div class="hs-chips">' + provs.map(function (n) { return '<button class="hs-chip" onclick="HX.histsim.setTab(\'regions\');HX.histsim.setProv(\'' + esc(n) + '\')">' + esc(n) + '</button>'; }).join("") + '</div></div>';
       if (pps.length) out += '<div class="hs-box"><h3>人物（' + pps.length + '）</h3>' + pps.slice(0, 20).map(function (p) { return '<div class="hs-row"><div class="hs-yr">' + esc(p.name) + '</div><div><button class="hs-btn" onclick="HX.histsim.openPerson(\'' + esc(p.id) + '\')">看履历</button> ' + esc(p.title || "") + '（' + esc((FAC_META[p.faction] && FAC_META[p.faction].n) || "") + '，' + (p.bornY || "—") + ' 年生）</div></div>'; }).join("") + '</div>';
       if (ents.length) out += '<div class="hs-box"><h3>企业（' + ents.length + '）</h3>' + ents.slice(0, 20).map(function (e) { return '<div class="hs-row"><div class="hs-yr">' + (e.founded || "—") + '</div><div><button class="hs-btn" onclick="HX.histsim.openEnterprise(\'' + esc(String(e.id).replace(/'/g, "\\'")) + '\')">看经营史</button> ' + esc(e.name) + ' · ' + esc(e.prov || "") + '</div></div>'; }).join("") + '</div>';
-      if (evs.length) out += '<div class="hs-box"><h3>事件（' + evs.length + '）</h3>' + evs.slice(0, 30).map(function (e) { return '<div class="hs-row"><div class="hs-yr">' + e.y + '</div><div><span class="hs-tag">' + esc(e.type) + '</span><b class="hs-link" onclick="HX.histsim.openEvent(\'' + e.id + '\')">' + esc(e.title) + '</b></div></div>'; }).join("") + '</div>';
+      if (evs.length) out += '<div class="hs-box"><h3>事件（' + evs.length + '）</h3>' + evs.map(function (e) { return '<div class="hs-row"><div class="hs-yr">' + e.y + '</div><div><span class="hs-tag">' + esc(e.type) + '</span><b class="hs-link" onclick="HX.histsim.openEvent(\'' + e.id + '\')">' + esc(e.title) + '</b></div></div>'; }).join("") + '</div>';
     }
     return '<div class="hs-box"><h3>国家历史档案检索</h3><div class="hs-sub">按年份、类型、人物、派系、企业、地区检索 1940—1999 历史与 2000 年后实账。</div>'
       + '<div class="hs-cards" style="grid-template-columns:1fr;margin-top:8px"><div class="hs-card" style="display:flex;gap:8px;align-items:center">'
@@ -131346,9 +131432,9 @@ function meetOrdersCardHtml(){
     return '<div class="screen"><div class="screen-in"><div class="hs-wrap">' + topBar() + tabsHtml(u) + body + modalHtml() + '</div></div></div>';
   }
 
-  var API = { V: V, Y0: Y0, Y1: Y1, ensure: function (G) { return G && G.histsim ? G.histsim : null; }, simulate: simulate, apply: apply, install: install, migrate: migrate, tick: tick,
+  var API = { compressSaveText: compressSaveText, decompressSaveText: decompressSaveText, V: V, Y0: Y0, Y1: Y1, ensure: function (G) { return G && G.histsim ? G.histsim : null; }, simulate: simulate, apply: apply, install: install, migrate: migrate, tick: tick,
     screenHtml: screenHtml, setTab: setTab, setYear: setYear, setProv: setProv, setQuery: setQuery, setEvType: setEvType, setEntKind: setEntKind,
-    openModal: openModal, closeModal: closeModal, trace: trace, openEvent: openEvent, openPerson: openPerson, openEnterprise: openEnterprise,
+    openModal: openModal, closeModal: closeModal, trace: trace, openYear: openYear, openEvent: openEvent, openPerson: openPerson, openEnterprise: openEnterprise,
     FAC_META: FAC_META, FAC_KEYS: FAC_KEYS, currentFactionStats: currentFactionStats, eventLibrary: eventLibrary,
     selfTest: function (G) {
       var f = []; var H = G && G.histsim;

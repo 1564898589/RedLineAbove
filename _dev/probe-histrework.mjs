@@ -368,6 +368,32 @@ export default async function (page) {
     { events:content.events, enterprise:content.enterprise, bad:content.bad.slice(0,5), effects:content.badEffects.slice(0,5) });
   console.log("CONTENT totals events=" + content.events + " enterprise=" + content.enterprise + " matches=" + hits.length);
 
+  const ux = await page.eval(`(() => {
+    const H=G.histsim, hist=HX.histsim;
+    const mod=()=>document.querySelector(".hs-modal");
+    hist.setTab("finance"); hist.trace("debt",1960);
+    [...mod().querySelectorAll("button")].find(b=>b.textContent.includes("年全貌")).click();
+    const finance=H.ui.tab==="year"&&H.ui.year===1960&&!mod();
+    hist.setTab("regions"); hist.setProv(WORLD.province);
+    const card=[...document.querySelectorAll(".hs-card")].find(x=>x.innerText.includes("失业率"));
+    const badge=(card.innerText.match(/已记录/g)||[]).length;
+    hist.trace("gdp",1999,WORLD.province);
+    const fields=/置信度/.test(mod().innerText)&&/年度事件/.test(mod().innerText);
+    [...mod().querySelectorAll("button")].find(b=>b.textContent.includes("年全貌")).click();
+    const province=H.ui.tab==="year"&&H.ui.year===1999&&!mod();
+    hist.setTab("search"); hist.setQuery("发展派");
+    const wrap=document.querySelector(".hs-wrap");
+    const linked=H.events.filter(e=>e.impact&&e.impact.fac&&Object.hasOwn(e.impact.fac,"dev"));
+    const visible=linked.every(e=>wrap.innerText.includes(e.title));
+    const eventTargets=H.events.filter(e=>e.y<=1999&&(e.tags||[]).includes("设施保障"));
+    return {finance,province,badge,fields,visible,linked:linked.length,
+      parameters:eventTargets.length===8&&eventTargets.every(e=>Number.isFinite(e.impact.inflation)),
+      role:ROLES[14].title};
+  })()`);
+  ok("F8b 核心职名与 8 条设施保障事件影响参数", ux.parameters && ux.role === "东澜国总议事长", ux);
+  ok("F8c 财政和地区溯源正确跳年，地区字段与状态齐全，派系影响事件全部可见",
+    ux.finance && ux.province && ux.badge === 1 && ux.fields && ux.visible && ux.linked >= 39, ux);
+
   const f9 = await page.eval(`(function(){
     var H=G.histsim, bad=[];
     H.years.forEach(function(y){ var seen={}; (y.events||[]).forEach(function(id){ if(seen[id]) bad.push(y.year+':'+id); seen[id]=1; }); });

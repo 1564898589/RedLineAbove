@@ -66,17 +66,21 @@
     }
     return out.join("");
   }
+  function compressSaveText(text) {
+    return lzwEnc(unescape(encodeURIComponent(text)));
+  }
+  function decompressSaveText(packed) {
+    return decodeURIComponent(escape(lzwDec(packed)));
+  }
   function packH(H) {
     var copy = {}; for (var k in H) { if (k === "toJSON") continue; if (Object.prototype.hasOwnProperty.call(H, k)) copy[k] = H[k]; }
     var json = JSON.stringify(copy);
-    var bytes = unescape(encodeURIComponent(json));
-    return { v: V, rev: copy.rev || REV, seed: copy.seed, q: 1, z: lzwEnc(bytes) };
+    return { v: V, rev: copy.rev || REV, seed: copy.seed, q: 1, z: compressSaveText(json) };
   }
   function unpackH(o) {
     try {
       if (!o || !o.q || !o.z) return null;
-      var bytes = lzwDec(String(o.z));
-      var json = decodeURIComponent(escape(bytes));
+      var json = decompressSaveText(String(o.z));
       var raw = JSON.parse(json);
       if (!raw || !raw.years || !raw.years.length) return null;
       raw.v = V; raw.rev = fin(o.rev, 0);
@@ -199,7 +203,7 @@
       [1995, "东岭坡道护栏验收", "货车转弯时视距不足", "工务站延长护栏并调整交会点", "维修车可在坡道外装卸材料", "坡道设施按县级合同维护"]
     ].map(function (row) {
       return { y: row[0], type: "基建", title: row[1], cause: row[2], process: row[3],
-        result: row[4], long: row[5], impact: { growth: 0.003, mil: 0.004, fac: { stab: 0.01 } }, tags: ["设施保障"] };
+        result: row[4], long: row[5], impact: { growth: 0.003, inflation: 0, mil: 0.004, fac: { stab: 0.01 } }, tags: ["设施保障"] };
     });
   }
 
@@ -1541,6 +1545,12 @@
       });
     }
     if (H.story !== STORY && H.years.length >= NY) upgradeHistoricalStory(G, H);
+    if (typeof root.migrateOfficeNames === "function") root.migrateOfficeNames(H);
+    H.events.forEach(function (e) {
+      if (e.y <= Y1 && e.impact && (e.tags || []).indexOf("设施保障") >= 0 && typeof e.impact.inflation !== "number") {
+        e.impact.inflation = 0;
+      }
+    });
     attachJson(H);
     return H;
   }
@@ -1690,7 +1700,12 @@
       + '<i>数据属性</i><b>' + badge(basis) + ' ' + esc(H.quality[basis] || "") + '</b>'
       + '<i>估算方法</i><b>' + esc(yr.method || "历史模拟") + '</b><i>置信度</i><b>' + Math.round(fin(yr.confidence, 0.72) * 100) + '%</b>'
       + '<i>年度事件</i><b>' + esc((yr.events || []).map(function (id) { var e = H.events.filter(function (x) { return x.id === id; })[0]; return e ? e.title : ""; }).filter(Boolean).join("；") || "无") + '</b>'
-      + '<i>关联入口</i><b><button class="hs-btn" onclick="HX.histsim.setYear(' + y + ');HX.histsim.closeModal()">查看 ' + y + ' 年全貌</button></b></div>');
+      + '<i>关联入口</i><b><button class="hs-btn" onclick="HX.histsim.openYear(' + y + ')">查看 ' + y + ' 年全貌</button></b></div>');
+  }
+  function annualEventTitles(H, y, prov) {
+    return H.events.filter(function (e) {
+      return e.y === y && (!prov || !e.region || e.region === prov);
+    }).map(function (e) { return e.title; }).join("；") || "无";
   }
   function traceProv(metric, y, prov) {
     var G = root.G, H = G && G.histsim; if (!H) return;
@@ -1700,6 +1715,10 @@
       infrastructure: "基建指数", enterprises: "企业数量", employment: "就业人数", income: "人均收入（万元）", residentIncome: "全省居民总收入", unemployment: "失业率", taxIncome: "企业所得税", cpi: "物价指数" };
     var head = '<div class="hs-top"><h2>' + esc(prov) + ' · ' + y + ' 年 · ' + esc(labels[metric] || metric) + '</h2><button class="hs-btn" onclick="HX.histsim.closeModal()">关闭</button></div>';
     if (!q) { openModal(head + '<div class="hs-kv"><i>数值状态</i><b>无记录</b><i>统计层级</i><b>' + esc(prov) + '（省级）</b><i>说明</i><b>本省该年没有历史行。</b></div>'); return; }
+    var yr = yearRec(H, y);
+    var fields = '<i>置信度</i><b>' + Math.round(fin(q.confidence, fin(yr && yr.confidence, 0.72)) * 100) + '%</b>'
+      + '<i>年度事件</i><b>' + esc(annualEventTitles(H, y, prov)) + '</b>'
+      + '<i>关联入口</i><b><button class="hs-btn" onclick="HX.histsim.openYear(' + y + ')">查看 ' + y + ' 年全貌</button></b>';
     var val = null, st = "known", extra = "";
     if (metric === "gdp") val = q.gdp; else if (metric === "pop") val = q.pop; else if (metric === "urbanization") val = q.urbanization;
     else if (metric === "revenue") val = q.revenue; else if (metric === "expenditure") val = q.expenditure; else if (metric === "balance") val = q.balance;
@@ -1719,13 +1738,13 @@
     else if (metric === "infrastructure" || metric === "enterprises" || metric === "employment" || metric === "income" || metric === "cpi") fmt = r1(val);
     else fmt = wan(val);
     if (val == null || st !== "known") {
-      openModal(head + '<div class="hs-kv"><i>数值状态</i><b>' + statusText(st) + '</b><i>统计层级</i><b>' + esc(prov) + '（省级）</b><i>说明</i><b>' + (st === "unknown" ? "该指标在当年没有可核实记录，标为未知。" : "该指标在当年制度环境下不适用。") + '</b><i>数据属性</i><b>' + badge(q.basis || "C") + '</b></div>');
+      openModal(head + '<div class="hs-kv"><i>数值状态</i><b>' + statusText(st) + '</b><i>统计层级</i><b>' + esc(prov) + '（省级）</b><i>说明</i><b>' + (st === "unknown" ? "该指标在当年没有可核实记录，标为未知。" : "该指标在当年制度环境下不适用。") + '</b><i>数据属性</i><b>' + badge(q.basis || "C") + '</b>' + fields + '</div>');
       return;
     }
     openModal(head + '<div class="hs-kv"><i>记录值</i><b>' + esc(fmt) + '</b><i>数值状态</i><b>' + statusText(st) + '</b><i>统计层级</i><b>' + esc(prov) + '（省级，非全国值）</b>'
       + '<i>数据属性</i><b>' + badge(q.basis || "C") + ' ' + esc(H.quality[q.basis || "C"] || "") + '</b><i>估算方法</i><b>' + esc(q.method || "锚定1999账本 + 事件/增长路径递推") + '</b>'
       + '<i>说明</i><b>' + (extra || "本省当年历史行，与全国合计分开记录。") + '</b>'
-      + '<i>关联入口</i><b><button class="hs-btn" onclick="HX.histsim.setTab(\'regions\');HX.histsim.setProv(\'' + esc(prov) + '\');HX.histsim.closeModal()">查看 ' + esc(prov) + ' 档案</button></b></div>');
+      + fields + '</div>');
   }
   function fmtMetric(metric, v) {
     if (v == null) return "—";
@@ -1835,7 +1854,13 @@
       + hist.slice(-30).reverse().map(function (x) { return "<tr><td>" + x[0] + "</td><td>" + x[1] + "</td><td>" + x[2] + "</td><td>" + x[3] + "</td><td>" + x[4] + "</td><td>" + x[5] + "</td></tr>"; }).join("")
       + '</tbody></table></div></div>');
   }
-  function openYear(y) { setYear(y); }
+  function openYear(y) {
+    var G = root.G, H = G && G.histsim;
+    if (!H) return;
+    uiOf(H).tab = "year";
+    MODAL = "";
+    setYear(y);
+  }
 
   function topBar() {
     return '<div class="hs-top"><button class="hs-btn" onclick="closeScreen()">返回</button><h2>国家历史档案中心</h2>'
@@ -2069,7 +2094,7 @@
         + kpi("企业所得税", wan(q99.taxIncome), "在营企业实缴合计", "taxIncome", 1999, null, prov)
         + kpi("居民总收入", wan(resInc), "全省口径（万元）", "residentIncome", 1999, null, prov)
         + kpi("人均收入", r2(q99.income) + " 万元/人", "1940 年 " + r2(q40.income) + " 万元/人", "income", 1999, null, prov)
-        + kpi("失业率", q99.unemployment != null ? r3(q99.unemployment * 100) + "%" : "—", q99.status && q99.status.unemployment === "known" ? "已记录" : statusText((q99.status && q99.status.unemployment) || "unknown"), "unemployment", 1999, (q99.status && q99.status.unemployment) || "unknown", prov)
+        + kpi("失业率", q99.unemployment != null ? r3(q99.unemployment * 100) + "%" : "—", "", "unemployment", 1999, (q99.status && q99.status.unemployment) || "unknown", prov)
         + kpi("基建指数", r1(q99.infrastructure), "教育 " + r1(q99.education) + " · 医疗 " + r1(q99.health), "infrastructure", 1999, null, prov)
         + kpi("企业数量", q99.enterprises + " 家", "就业 " + q99.employment + " 人", "enterprises", 1999, null, prov)
         + '</div>';
@@ -2147,7 +2172,13 @@
     var out = "";
     if (q) {
       var isYear = /^(19|20)\d{2}$/.test(q);
-      var evs = H.events.filter(function (e) { return (isYear && String(e.y) === q) || (e.title + e.cause + e.process + e.result + e.long + e.type).toLowerCase().indexOf(q) >= 0; });
+      var facMatches = FAC_KEYS.filter(function (k) { return FAC_META[k].n.toLowerCase().indexOf(q) >= 0; });
+      var evs = H.events.filter(function (e) {
+        var impact = e.impact && e.impact.fac;
+        return (isYear && String(e.y) === q) ||
+          (impact && facMatches.some(function (k) { return Object.prototype.hasOwnProperty.call(impact, k); })) ||
+          [e.title, e.cause, e.process, e.result, e.long, e.type].join(" ").toLowerCase().indexOf(q) >= 0;
+      });
       var pps = H.people.concat(H.leaders).filter(function (p) { return (isYear && String(p.bornY) === q) || (p.name + p.title + (FAC_META[p.faction] && FAC_META[p.faction].n || "")).toLowerCase().indexOf(q) >= 0; });
       var ents = H.enterprises.concat(H.legacyEnterprises).filter(function (e) { return (isYear && (String(e.founded) === q || String(e.ended) === q)) || (e.name + (e.founder || "") + (e.prov || "") + (e.industryName || IND_CN[e.industry] || "")).toLowerCase().indexOf(q) >= 0; });
       var provs = Object.keys(H.provinces).filter(function (n) { return n.toLowerCase().indexOf(q) >= 0; });
@@ -2158,7 +2189,7 @@
       if (provs.length) out += '<div class="hs-box"><h3>地区</h3><div class="hs-chips">' + provs.map(function (n) { return '<button class="hs-chip" onclick="HX.histsim.setTab(\'regions\');HX.histsim.setProv(\'' + esc(n) + '\')">' + esc(n) + '</button>'; }).join("") + '</div></div>';
       if (pps.length) out += '<div class="hs-box"><h3>人物（' + pps.length + '）</h3>' + pps.slice(0, 20).map(function (p) { return '<div class="hs-row"><div class="hs-yr">' + esc(p.name) + '</div><div><button class="hs-btn" onclick="HX.histsim.openPerson(\'' + esc(p.id) + '\')">看履历</button> ' + esc(p.title || "") + '（' + esc((FAC_META[p.faction] && FAC_META[p.faction].n) || "") + '，' + (p.bornY || "—") + ' 年生）</div></div>'; }).join("") + '</div>';
       if (ents.length) out += '<div class="hs-box"><h3>企业（' + ents.length + '）</h3>' + ents.slice(0, 20).map(function (e) { return '<div class="hs-row"><div class="hs-yr">' + (e.founded || "—") + '</div><div><button class="hs-btn" onclick="HX.histsim.openEnterprise(\'' + esc(String(e.id).replace(/'/g, "\\'")) + '\')">看经营史</button> ' + esc(e.name) + ' · ' + esc(e.prov || "") + '</div></div>'; }).join("") + '</div>';
-      if (evs.length) out += '<div class="hs-box"><h3>事件（' + evs.length + '）</h3>' + evs.slice(0, 30).map(function (e) { return '<div class="hs-row"><div class="hs-yr">' + e.y + '</div><div><span class="hs-tag">' + esc(e.type) + '</span><b class="hs-link" onclick="HX.histsim.openEvent(\'' + e.id + '\')">' + esc(e.title) + '</b></div></div>'; }).join("") + '</div>';
+      if (evs.length) out += '<div class="hs-box"><h3>事件（' + evs.length + '）</h3>' + evs.map(function (e) { return '<div class="hs-row"><div class="hs-yr">' + e.y + '</div><div><span class="hs-tag">' + esc(e.type) + '</span><b class="hs-link" onclick="HX.histsim.openEvent(\'' + e.id + '\')">' + esc(e.title) + '</b></div></div>'; }).join("") + '</div>';
     }
     return '<div class="hs-box"><h3>国家历史档案检索</h3><div class="hs-sub">按年份、类型、人物、派系、企业、地区检索 1940—1999 历史与 2000 年后实账。</div>'
       + '<div class="hs-cards" style="grid-template-columns:1fr;margin-top:8px"><div class="hs-card" style="display:flex;gap:8px;align-items:center">'
@@ -2189,9 +2220,9 @@
     return '<div class="screen"><div class="screen-in"><div class="hs-wrap">' + topBar() + tabsHtml(u) + body + modalHtml() + '</div></div></div>';
   }
 
-  var API = { V: V, Y0: Y0, Y1: Y1, ensure: function (G) { return G && G.histsim ? G.histsim : null; }, simulate: simulate, apply: apply, install: install, migrate: migrate, tick: tick,
+  var API = { compressSaveText: compressSaveText, decompressSaveText: decompressSaveText, V: V, Y0: Y0, Y1: Y1, ensure: function (G) { return G && G.histsim ? G.histsim : null; }, simulate: simulate, apply: apply, install: install, migrate: migrate, tick: tick,
     screenHtml: screenHtml, setTab: setTab, setYear: setYear, setProv: setProv, setQuery: setQuery, setEvType: setEvType, setEntKind: setEntKind,
-    openModal: openModal, closeModal: closeModal, trace: trace, openEvent: openEvent, openPerson: openPerson, openEnterprise: openEnterprise,
+    openModal: openModal, closeModal: closeModal, trace: trace, openYear: openYear, openEvent: openEvent, openPerson: openPerson, openEnterprise: openEnterprise,
     FAC_META: FAC_META, FAC_KEYS: FAC_KEYS, currentFactionStats: currentFactionStats, eventLibrary: eventLibrary,
     selfTest: function (G) {
       var f = []; var H = G && G.histsim;
