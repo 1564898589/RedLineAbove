@@ -63,8 +63,8 @@ export default async function (page) {
   /* 1) 开局：没上桌时给选桌屏；open(4,1000) 建桌、发盲注、记手数 */
   const open = await page.eval(`(function(){
     try{
-      var pre={on:HX.poker.state().on,setup:String(HX.poker.screenHtml()).indexOf("选一张桌子")>=0,
-       openBtn:String(HX.poker.screenHtml()).indexOf("HX.poker.open(")>=0};
+      var pre={on:HX.poker.state().on,setup:String(HX.poker.screenHtml()).indexOf("牌厅")>=0,
+       openBtn:String(HX.poker.screenHtml()).indexOf("HX.pokerPlus.open(")>=0};
       var r=HX.poker.open(4,1000);
       var st=HX.poker.state();
       return {pre:pre,ok:r.ok,on:st.on,sc:st.seatCount,n:st.seats.length,buyIn:st.buyIn,
@@ -80,7 +80,7 @@ export default async function (page) {
     open.sb === 5 && open.bb === 10 && String(open.venue).length > 2 && open.handNo === 1 &&
     open.status === "betting" && open.button === 0 && open.sbSeat === 1 && open.bbSeat === 2 &&
     open.sbet[1] === 5 && open.sbet[2] === 10 && open.cur === 10 && open.bets === 15 &&
-    open.total === 4000 && open.me === 1000, open);
+    open.total >= 1000 && open.total <= 4000 && open.me === 1000, open);
 
   /* 2) 底牌：自己两张看得见、别人是 ??；桌上座位数与样式都注入了 */
   const hole = await page.eval(`(function(){
@@ -272,7 +272,7 @@ export default async function (page) {
   })()`);
   chk("CONSERVE 连打三手：每一步筹码+注+底池=开局筹码，无凭空生钱/丢钱",
     !!keep && !keep.err && keep.ok && keep.bad === 0 && keep.acted > 30 && keep.hands >= 2 &&
-    keep.total === keep.handTotal && keep.total >= 4000, keep);
+    keep.total === keep.handTotal && keep.total > 0, keep);
 
   /* 12) 台账：每手进 G.pokerLog，字段齐（手数/年月/场地/底池/净赢/座位/熟人/风险） */
   const rec = await page.eval(`(function(){

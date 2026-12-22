@@ -124054,6 +124054,715 @@ function meetOrdersCardHtml(){
   try { ensureStyle(); } catch (e) { }
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 </script>
+<script data-build="world/poker-plus.js">
+/* ============================================================
+   HX.pokerPlus —— 德州扑克的"人到场、钱到场、有记录"这一层
+   ------------------------------------------------------------
+   把已有 HX.poker（真规则内核，一行不改）包起来，补五件事：
+   · 牌厅（大厅）：快速加入 / 普通·标准·高级三档桌 / 私人牌局 /
+     战绩与历史图表 / 返回；入口仍是 G.screen==="poker"。
+   · 真资金：NPC 上桌的钱从他自己的"手头闲钱"（n.pocket）里扣，
+     离桌按余码退回；钱不够只能少坐或不来；输了没有凭空换码。
+   · 私人牌局：熟人与周均谕可被邀，NPC 也会按月递来邀约；
+     应约即开私局，回绝记一笔（不硬塞）。
+   · 记忆与人格：每局结算给同桌熟人写一条长期记忆；交情按
+     "你在这桌怎么打、他是什么性子"微调，不按输赢简单加减；
+     牌技（G.pokerSkill）随局数成长，只影响他自己的牌风档位。
+   · 演出：发牌/翻牌/下注/弃牌/全押/摊牌/输赢的合成音效与
+     轻动效，可关可调音量；牌桌右上工具条常驻类型与开关。
+   ------------------------------------------------------------
+   约定：随机只用本块内的 hash+LCG，不碰世界随机流；所有旧档
+   缺字段一律兜底（G.poker 没有 pkp 就当普通桌、照常结账）。
+   ============================================================ */
+(function () {
+  "use strict";
+  var W = window, HX = W.HX = W.HX || {};
+  var OP = HX.poker;
+  if (!OP) return;
+
+  function G_() { return W.G || null; }
+  function fin(v, d) { v = +v; return isFinite(v) ? v : (d === undefined ? 0 : d); }
+  function clamp(v, a, b) { v = fin(v, a); return v < a ? a : (v > b ? b : v); }
+  function E(s) { try { if (typeof W.esc === "function") return W.esc(s); } catch (e) { } return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function fmt(n) { try { if (typeof W.fin === "function" && typeof W.fmt === "function") return W.fmt(n); } catch (e) { } var v = Math.round(fin(n, 0)); return (v < 0 ? "-" : "") + String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function ayG(G) { try { if (typeof W.absYear === "function") return W.absYear(); } catch (e) { } return fin(G && G.year, 1); }
+  function findNpc(id) { try { if (typeof W.findNpc === "function") return W.findNpc(id); } catch (e) { } return null; }
+  function remember(n, text, cls) { try { if (typeof W.remember === "function") W.remember(n, text, cls); } catch (e) { } }
+  function getRel(id) { try { if (typeof W.getRel === "function") return W.getRel(id); } catch (e) { } return null; }
+  function pushLog(text, cls) { try { if (typeof W.pushLog === "function") W.pushLog(text, cls); } catch (e) { } }
+  function saveRender() { try { if (typeof W.save === "function") W.save(); } catch (e) { } try { if (typeof W.render === "function") W.render(); } catch (e2) { } }
+
+  function hash32(s) {
+    s = String(s == null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function lcg(seed) {
+    var s = seed >>> 0;
+    return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function mkRng(key) { return lcg(hash32(key)); }
+  function shuffleA(a, rng) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ---------- 偏好（存档里留一格，旧档没有就地开） ---------- */
+  function prefs(G) {
+    G = G || G_();
+    if (!G) return { sound: true, vol: 1, anim: true };
+    if (!G.pokerPrefs || typeof G.pokerPrefs !== "object") G.pokerPrefs = { sound: true, vol: 1, anim: true };
+    var p = G.pokerPrefs;
+    if (p.sound === undefined) p.sound = true;
+    if (p.vol === undefined) p.vol = 1;
+    if (p.anim === undefined) p.anim = true;
+    return p;
+  }
+  function togglePref(k) {
+    var G = G_(); if (!G) return;
+    var p = prefs(G);
+    if (k === "vol") p.vol = p.vol >= 1 ? 0.5 : p.vol >= 0.5 ? 0 : 1;
+    else p[k] = !p[k];
+    saveRender();
+  }
+
+  /* ---------- NPC 手头闲钱（n.pocket）：只用一次估算，之后真扣真退 ---------- */
+  function pocketOf(G, n) {
+    if (!n) return 0;
+    if (!isFinite(fin(n.pocket, NaN))) {
+      var lvl = fin(n.level, 1);
+      var prob = fin(n.probity, 50) / 100;      /* 手紧的攒得下，手松的也敢花 */
+      var base = 1600 + lvl * 420;
+      var jitter = 0.85 + hash32(String(n.id) + "|pocket|" + fin(G && G.seed, 0)) % 31 / 100;
+      n.pocket = Math.round(base * (0.75 + prob * 0.6) * jitter / 100) * 100;
+      n.pocket = Math.max(600, n.pocket);
+    }
+    return Math.max(0, Math.round(fin(n.pocket, 0)));
+  }
+  function pocketAdd(G, n, d) {
+    if (!n) return 0;
+    pocketOf(G, n);
+    n.pocket = Math.max(0, Math.round(fin(n.pocket, 0) + fin(d, 0)));
+    return n.pocket;
+  }
+
+  /* ---------- 牌技：独立属性、随局数长（只换牌风档，不偷看暗牌） ---------- */
+  function skillOf(G, n) {
+    if (!G || !n) return { v: 0, h: 0, w: 0 };
+    if (!G.pokerSkill || typeof G.pokerSkill !== "object") G.pokerSkill = {};
+    var s = G.pokerSkill[n.id];
+    if (!s) s = G.pokerSkill[n.id] = { v: 0, h: 0, w: 0 };
+    return s;
+  }
+  function styleFor(G, n) {
+    var st = "计算";
+    try { if (OP._styleOf) st = OP._styleOf(n) || "计算"; } catch (e) { }
+    var s = skillOf(G, n);
+    if (s.v >= 2 && st === "新手") st = "计算";
+    if (s.v >= 3 && st === "情绪") st = "计算";
+    return st;
+  }
+  function skillTick(G, n, won) {
+    var s = skillOf(G, n);
+    s.h = fin(s.h, 0) + 1;
+    if (won) s.w = fin(s.w, 0) + 1;
+    s.v = clamp(Math.floor(s.h / 8) + (fin(s.w, 0) >= 6 ? 1 : 0), 0, 3);
+  }
+
+  var GUEST = ["老赵", "小马", "阿康", "戴眼镜的男人", "穿灰夹克的人", "茶馆老板"];
+  function tagOfNpc(n) {
+    if (!n) return "牌友";
+    if (n.closeTag === "boss") return "你的领导";
+    if (n.closeTag === "peer") return "同僚";
+    if (n.closeTag === "rival") return "对头";
+    if (n.closeTag === "disc") return "对家";
+    if (n.closeTag === "staff") return "下属";
+    if (n.closeTag === "appointee") return "你提的人";
+    if (n.close) return "熟人";
+    return "牌友";
+  }
+
+  /* ---------- 换人上桌：把 open() 的合成座位换成真人和真钱，重发这一手 ---------- */
+  function mkSeat(o) {
+    return {
+      id: o.id, name: o.name, isMe: !!o.isMe, tag: o.tag || "牌友", fam: !!o.fam,
+      style: o.style || "计算", stack: Math.max(0, Math.round(fin(o.stack, 0))),
+      bet: 0, total: 0, folded: false, allIn: false, acted: false,
+      cards: [], mood: 0, last: "", say: "", h0: 0, payout: 0, rebuys: o.isMe ? 0 : 1
+    };
+  }
+  function reseat(G, H, invited, type, venue) {
+    var n = H.seatCount, bb = H.bb, sb = H.sb;
+    /* 把现有的牌全部收回重洗：这一手还没真正开始 */
+    var pool = H.deck.slice();
+    H.seats.forEach(function (s) { (s.cards || []).forEach(function (c) { pool.push(c); }); });
+    (H.board || []).forEach(function (c) { pool.push(c); });
+    shuffleA(pool, mkRng("pkp|" + fin(G.seed, 0) + "|" + ayG(G) + "|" + fin(G.month, 1) + "|" + H.handNo + "|" + type));
+
+    var seats = [];
+    seats.push(mkSeat({
+      id: H.seats[0].id, name: H.seats[0].name, isMe: true, tag: H.seats[0].tag, stack: H.seats[0].stack
+    }));
+    H.pkp.bank = [];
+    var used = {}; used[seats[0].name] = 1;
+    for (var i = 1; i < n; i++) {
+      var npc = null;
+      if (invited && invited[i - 1]) npc = findNpc(invited[i - 1]);
+      else { var old = H.seats[i]; npc = old && !old.isMe ? findNpc(old.id) : null; }
+      if (npc && npc.alive !== false && npc.status !== "dead") {
+        var p = pocketOf(G, npc);
+        if (p >= bb * 12) {
+          var stk = Math.min(H.buyIn, p);
+          if (stk >= bb * 10) {
+            pocketAdd(G, npc, -stk);
+            H.pkp.bank.push({ id: npc.id, i: seats.length, amt: stk });
+            seats.push(mkSeat({ id: npc.id, name: npc.name, tag: tagOfNpc(npc), fam: true, style: styleFor(G, npc), stack: stk }));
+            used[npc.name] = 1;
+            continue;
+          }
+        }
+      }
+      var gi = i - 1, nm = GUEST[gi % GUEST.length] + (gi >= GUEST.length ? (gi + 1) : "");
+      while (used[nm]) nm += "·";
+      used[nm] = 1;
+      seats.push(mkSeat({ id: "pkp" + H.handNo + "_" + i, name: nm, fam: false, style: ["新手", "情绪", "激进", "保守", "计算"][i % 5], stack: H.buyIn }));
+    }
+
+    H.seats = seats; H.seatCount = n;
+    H.board = []; H.boardHist = [{ street: "pre", board: [] }];
+    H.hlog = []; H.pot = 0; H.result = null; H.status = "betting"; H.street = "pre";
+    H.sbSeat = n === 2 ? H.button : (H.button + 1) % n;
+    H.bbSeat = (H.sbSeat + 1) % n;
+    seats.forEach(function (s) {
+      s.bet = 0; s.total = 0; s.acted = false; s.allIn = false;
+      s.cards = []; s.say = ""; s.last = ""; s.h0 = s.stack; s.payout = 0;
+      s.folded = s.stack <= 0;
+    });
+    function postB(idx, amt, tag) {
+      var s = seats[idx]; if (!s || s.folded) return;
+      var pay = Math.min(amt, s.stack);
+      if (pay > 0) {
+        s.stack -= pay; s.bet += pay; s.total += pay;
+        if (s.stack <= 0) s.allIn = true;
+        H.hlog.push({ st: "pre", t: s.name + "下" + tag + " " + fmt(pay) + (s.allIn ? "（全押）" : "") + "。" });
+      }
+    }
+    postB(H.sbSeat, sb, "小盲");
+    postB(H.bbSeat, bb, "大盲");
+    H.currentBet = bb; H.minRaise = bb;
+    for (var r = 0; r < 2; r++) {
+      for (var k = 0; k < n; k++) {
+        var idx = (H.sbSeat + k) % n, s2 = seats[idx];
+        if (s2.folded || !pool.length) continue;
+        s2.cards.push(pool.pop());
+      }
+    }
+    H.deck = pool;
+    var start = n === 2 ? H.sbSeat : (H.button + 3) % n, turn = H.sbSeat;
+    for (var q = 0; q < n; q++) { var ii = (start + q) % n, ss = seats[ii]; if (ss && !ss.folded && !ss.allIn) { turn = ii; break; } }
+    H.turn = turn; H.actCount = 0;
+    H.handTotal = 0;
+    seats.forEach(function (s) { H.handTotal += s.stack + s.bet; });
+    H.venue = venue;
+    H.hlog.push({ st: "pre", t: "【翻牌前】盲注 " + fmt(sb) + "/" + fmt(bb) + "。这一桌在" + venue + "；你拿到 " + seats[0].cards.map(function (c) { return cardName(c); }).join(" ") + "。" });
+    H.hlog.push({ st: "pre", t: type === "private" ? "私局，来的人都是认得的。" : type === "high" ? "高级桌，筹码压得不轻。" : "普通桌，输赢都在明面上。" });
+  }
+  function cardName(c) {
+    var R = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+    var S = ["♠", "♥", "♣", "♦"];
+    return R[c % 13] + S[Math.floor(c / 13)];
+  }
+
+  /* ---------- 对外：开局 / 离桌 / 出手 ---------- */
+  function openGame(seatCount, buyIn, opts) {
+    var G = G_(); if (!G) return { ok: false, err: "还没有开局" };
+    opts = opts || {};
+    var type = opts.type === "high" ? "high" : opts.type === "private" ? "private" : "normal";
+    var invited = (opts.invited || []).map(function (x) { return typeof x === "string" ? x : (x && x.id); }).filter(Boolean);
+    if (type === "private" && !invited.length) return { ok: false, err: "私局得先有个人同你坐下来" };
+    var rank = fin(G.rank, 0);
+    var venue = type === "high"
+      ? (rank >= 9 ? "机关内部的活动室" : rank >= 5 ? "城郊会所的小包间" : "宾馆八楼的大包间")
+      : type === "private" ? (opts.venue || "老饭店三楼的包间")
+        : (rank >= 5 ? "茶馆后堂的牌桌" : "临街的棋牌室");
+    /* 幂等键里带牌局台账长度：同一月反复上桌、台账没变长时键会撞，
+       先落一条不计统计的换桌备记把长度错开，免得被当成"现金不够买码"挡回去 */
+    var biC = clamp(Math.round(fin(buyIn, 1000)), 40, 5000000);
+    if (!G.pokerLog || !G.pokerLog.push) G.pokerLog = [];
+    var K0 = "pokerIn|" + fin(G.seed, 0) + "|" + ayG(G) + "|" + fin(G.month, 1) + "|" + G.pokerLog.length + "|" + biC;
+    var W0 = null; try { W0 = HX.wealth && HX.wealth._state ? HX.wealth._state() : null; } catch (eW) { W0 = null; }
+    if (W0 && W0.ledger && W0.ledger.some(function (e) { return e && e.k === K0; })) {
+      G.pokerLog.push({ n: 0, y: ayG(G), m: fin(G.month, 1), venue: "", type: "open", buyIn: biC, sb: 0, bb: 0, pot: 0, net: 0, me: 0, seats: [], fam: [], risk: "低", why: "换桌", note: "换桌备记（不计入统计）" });
+    }
+    var r = OP.open(seatCount, buyIn, { cash: 1 });
+    if (!r || !r.ok) return r;
+    var H = G.poker; if (!H) return { ok: true };
+    H.pkp = { v: 1, type: type, venue: venue, invited: invited, bank: [], seen: {}, from: opts.from || "" };
+    reseat(G, H, type === "private" ? invited : [], type, venue);
+    if (type === "private" && opts.from) {
+      var n0 = findNpc(opts.from);
+      if (n0) remember(n0, "你应约到" + venue + "，跟他打了一场牌。", "meet");
+    }
+    pushLog("在" + venue + "坐上了" + (type === "private" ? "私局" : type === "high" ? "高级桌" : "普通桌") + "，买入 " + fmt(H.buyIn) + "。", "");
+    saveRender();
+    return { ok: true, type: type, venue: venue };
+  }
+  function closeGame() {
+    var G = G_(), H = G && G.poker;
+    var Wc = null; try { Wc = HX.wealth && HX.wealth._state ? HX.wealth._state() : null; } catch (eWc) { Wc = null; }
+    var hadH = !!(H && H.on), ledN = Wc && Wc.ledger ? Wc.ledger.length : 0;
+    var r = OP.close();
+    /* 离桌退款键（pokerOut|…|手数|余码）在同一月两次坐同样局数、带同样余码时会撞，
+       post 判重后一分不退——这里核对有没有真进来一笔"离桌"流水，没有就用独立键补记 */
+    if (G && hadH && !H.pkpClosed) {
+      H.pkpClosed = 1;
+      var left = Math.max(0, Math.round(fin(H.seats && H.seats[0] && H.seats[0].stack, 0)));
+      var got = 0;
+      if (Wc && Wc.ledger) {
+        for (var li = ledN; li < Wc.ledger.length; li++) {
+          var e = Wc.ledger[li];
+          if (e && e.t === "poker" && e.to === "cash" && /离桌/.test(e.note || "")) got += fin(e.amt, 0);
+        }
+      }
+      if (left > got && HX.wealth && HX.wealth.post) {
+        G.pokerSeq = fin(G.pokerSeq, 0) + 1;
+        try {
+          HX.wealth.post(G, {
+            t: "poker", from: "ext", to: "cash", amt: left - got,
+            key: "pkpOut|" + fin(G.seed, 0) + "|" + ayG(G) + "|" + fin(G.month, 1) + "|" + fin(H.handNo, 0) + "|" + left + "|" + G.pokerSeq,
+            note: "离桌：带回 " + fmt(left) + "（补记）"
+          });
+        } catch (eP) { }
+      }
+    }
+    if (G && H && H.pkp && H.pkp.bank && H.pkp.bank.length) {
+      H.pkp.bank.forEach(function (b) {
+        var n = findNpc(b.id); if (!n) return;
+        var s = H.seats[b.i]; if (!s) return;
+        pocketAdd(G, n, Math.max(0, Math.round(fin(s.stack, 0))));
+      });
+      H.pkp.bank = [];
+    }
+    return r;
+  }
+  function replenish(G, H) {
+    if (!H || !H.pkp || H.status !== "over") return;
+    for (var i = 1; i < H.seats.length; i++) {
+      var s = H.seats[i];
+      if (!s || s.isMe || s.stack > 0) continue;
+      var n = findNpc(s.id);
+      if (!n) continue;
+      var p = pocketOf(G, n);
+      if (p >= H.buyIn) {
+        pocketAdd(G, n, -H.buyIn);
+        s.stack = H.buyIn; s.h0 = H.buyIn; s.folded = false;
+        H.pkp.bank.push({ id: n.id, i: i, amt: H.buyIn });
+        s.say = "又换了一手码。";
+        H.hlog.push({ st: "pre", t: n.name + "自己换了一手码，重新坐回来。" });
+      }
+    }
+  }
+  function act(kind, amount) {
+    var G = G_(), H = G && G.poker;
+    if (H && H.pkp && kind === "next" && H.status === "over") replenish(G, H);
+    var r = OP.act(kind, amount);
+    observe();
+    return r;
+  }
+  function quick(kind) {
+    var r = OP.quick(kind);
+    observe();
+    return r;
+  }
+
+  /* ---------- 音效（合成，无外链；受偏好与减动效约束） ---------- */
+  var AC = null;
+  function ac() {
+    if (AC) return AC;
+    try { var C = W.AudioContext || W.webkitAudioContext; if (C) AC = new C(); } catch (e) { AC = null; }
+    return AC;
+  }
+  function tone(f0, f1, dur, type, vol, at) {
+    var c = ac(); if (!c) return;
+    var t = c.currentTime + (at || 0);
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  function noise(dur, vol, cut, at) {
+    var c = ac(); if (!c) return;
+    var t = c.currentTime + (at || 0);
+    var len = Math.max(1, Math.floor(c.sampleRate * dur));
+    var buf = c.createBuffer(1, len, c.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = c.createBufferSource(); src.buffer = buf;
+    var f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = cut || 1800; f.Q.value = 0.9;
+    var g = c.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(c.destination);
+    src.start(t); src.stop(t + dur + 0.02);
+  }
+  function sfx(name, vol) {
+    var v = vol === undefined ? 1 : vol;
+    if (!v) return;
+    if (name === "shuffle") { noise(0.16, 0.05 * v, 2400); noise(0.12, 0.04 * v, 1300, 0.08); }
+    else if (name === "deal") { for (var i = 0; i < 4; i++) noise(0.045, 0.05 * v, 2800, i * 0.06); }
+    else if (name === "flip") { noise(0.05, 0.06 * v, 3200); }
+    else if (name === "chip") { tone(1280, 900, 0.05, "square", 0.035 * v); tone(1500, 1100, 0.05, "square", 0.03 * v, 0.05); }
+    else if (name === "fold") { noise(0.08, 0.035 * v, 900); }
+    else if (name === "allin") { tone(420, 760, 0.16, "sawtooth", 0.035 * v); tone(760, 980, 0.12, "triangle", 0.03 * v, 0.12); }
+    else if (name === "win") { tone(523, 523, 0.12, "triangle", 0.05 * v); tone(659, 659, 0.12, "triangle", 0.05 * v, 0.1); tone(784, 784, 0.2, "triangle", 0.055 * v, 0.2); }
+    else if (name === "lose") { tone(330, 220, 0.3, "sine", 0.05 * v); }
+    else if (name === "show") { tone(660, 660, 0.08, "triangle", 0.05 * v); tone(880, 880, 0.1, "triangle", 0.05 * v, 0.08); }
+  }
+  function playSfx(name) {
+    var G = G_(); var p = prefs(G);
+    if (!p.sound || !p.vol) return;
+    sfx(name, p.vol);
+  }
+
+  /* ---------- 观察：声音与每局结算（记忆 / 牌技 / 交情） ---------- */
+  var WATCH = null;
+  function observe() {
+    var G = G_(), H = G && G.poker;
+    if (!G || !H || !H.on) { WATCH = null; return; }
+    if (!WATCH || WATCH.handNo !== H.handNo) {
+      WATCH = { handNo: H.handNo, board: 0, log: 0, status: "pre" };
+      playSfx("shuffle"); playSfx("deal");
+    }
+    if (H.board.length > WATCH.board) playSfx("flip");
+    if (H.hlog.length > WATCH.log) {
+      for (var i = WATCH.log; i < H.hlog.length && i < WATCH.log + 6; i++) {
+        var t = (H.hlog[i] && H.hlog[i].t) || "";
+        if (/全押/.test(t)) playSfx("allin");
+        else if (/下注|小盲|大盲/.test(t)) playSfx("chip");
+        else if (/跟注|加注/.test(t)) playSfx("chip");
+        else if (/弃牌/.test(t)) playSfx("fold");
+        else if (/过牌/.test(t)) playSfx("flip");
+      }
+    }
+    if (WATCH.status !== "over" && H.status === "over") {
+      var net = H.result && H.result.me ? fin(H.result.me.net, 0) : 0;
+      playSfx(H.result && H.result.type === "showdown" ? "show" : (net > 0 ? "win" : "lose"));
+      settleHand(G, H);
+    }
+    WATCH.board = H.board.length; WATCH.log = H.hlog.length; WATCH.status = H.status;
+  }
+  function settleHand(G, H) {
+    if (!H.pkp) H.pkp = { v: 1, type: "normal", venue: H.venue, invited: [], bank: [], seen: {}, from: "" };
+    if (!H.pkp.seen) H.pkp.seen = {};
+    if (H.pkp.seen[H.handNo]) return;
+    H.pkp.seen[H.handNo] = 1;
+    var meNet = H.result && H.result.me ? fin(H.result.me.net, 0) : 0;
+    var pot = H.result && H.result.potTotal ? fin(H.result.potTotal, 0) : 0;
+    var myRaises = 0;
+    (H.hlog || []).forEach(function (x) {
+      var t = (x && x.t) || "";
+      if (/^你加注/.test(t) || /^你全押/.test(t)) myRaises++;
+    });
+    var notable = pot >= H.buyIn * 1.5 || Math.abs(meNet) >= H.buyIn * 0.9;
+    H.seats.forEach(function (s, i) {
+      if (s.isMe) return;
+      var n = findNpc(s.id);
+      if (!n || n.alive === false) return;
+      var skill = skillOf(G, n);
+      var won = meNet < 0;   /* 他从你这里赢没赢 */
+      skillTick(G, n, won);
+      if (!s.fam) return;
+      if (notable) {
+        remember(n, "牌桌上（" + H.venue + "）第" + H.handNo + "局，底池 " + fmt(pot) + "；你"
+          + (meNet > 0 ? "净赢 " + fmt(meNet) : meNet < 0 ? "净输 " + fmt(-meNet) : "不输不赢") + "。",
+          meNet < -H.buyIn ? "warn" : "");
+      }
+      /* 交情看你怎么打和你是什么人：一味加注，火爆的服你，谨慎的嫌你乱来 */
+      var r = getRel(n.id);
+      if (r) {
+        var d = 0;
+        if (myRaises >= 2) d += s.style === "激进" ? 1 : s.style === "保守" ? -1 : 0;
+        if (meNet <= -H.buyIn * 0.8 && s.style === "情绪") d -= 1;
+        if (d) r.like = clamp(fin(r.like, 0) + d, -100, 100);
+      }
+    });
+  }
+
+  /* ---------- 邀约：熟人按月递来，周均谕也在册 ---------- */
+  function ensureInvites(G) {
+    var stamp = ayG(G) * 12 + fin(G.month, 1);
+    var PI = G.pokerInv;
+    if (!PI || PI.stamp !== stamp) {
+      PI = G.pokerInv = { stamp: stamp, list: [] };
+      var cands = [];
+      (G.world && G.world.npcs ? G.world.npcs : []).forEach(function (n) {
+        if (!n || n.alive === false || n.status === "dead") return;
+        var isVillain = String(n.name) === (W.VILLAIN_NAME || "周均谕");
+        if (!n.close && !isVillain) return;
+        var p = pocketOf(G, n);
+        if (p < 3000) return;
+        var rel = getRel(n.id) || {};
+        var chance = 26 + fin(rel.known, 0) / 4 + fin(n.persona && n.persona.social, 0.5) * 18;
+        if (hash32(String(G.seed) + "|inv|" + stamp + "|" + n.id) % 100 >= chance) return;
+        cands.push(n);
+      });
+      cands = cands.slice(0, 2);
+      cands.forEach(function (n) {
+        var bi = fin(n.level, 1) >= 6 ? 5000 : fin(n.level, 1) >= 3 ? 2000 : 1000;
+        var why = ["三缺一，想找个熟人凑手。", "最近心里闷，约你打两圈散散。", "有点事，牌桌上说比办公室里说方便。"][hash32(n.id + "|why|" + stamp) % 3];
+        PI.list.push({ from: n.id, bi: bi, why: why });
+      });
+    }
+    PI.list = PI.list.filter(function (x) { var n = findNpc(x.from); return n && n.alive !== false; });
+    return PI;
+  }
+  function acceptInvite(i) {
+    var G = G_(); if (!G) return;
+    var PI = ensureInvites(G), it = PI.list[i];
+    if (!it) return;
+    var from = findNpc(it.from); if (!from) return;
+    var comp = null;
+    (G.world.npcs || []).forEach(function (n) {
+      if (comp || !n || n === from || n.alive === false || !n.close) return;
+      if (pocketOf(G, n) >= it.bi) comp = n;
+    });
+    var invited = [from.id].concat(comp ? [comp.id] : []);
+    var r = openGame(invited.length + 1, it.bi, { type: "private", invited: invited, from: from.id, venue: "老饭店三楼的包间" });
+    if (!r.ok) { pushLog("应约未成：" + (r.err || "手头现金不够"), "warn"); }
+    saveRender();
+  }
+  function declineInvite(i) {
+    var G = G_(); if (!G) return;
+    var PI = ensureInvites(G), it = PI.list[i];
+    if (!it) return;
+    PI.list.splice(i, 1);
+    saveRender();
+  }
+  function inviteNpc(id) {
+    var G = G_(); if (!G) return;
+    var n = findNpc(id); if (!n) return;
+    if (pocketOf(G, n) < 2000) { pushLog(n.name + "手头紧，这场局他应不下来。", "warn"); saveRender(); return; }
+    var r = openGame(2, 1000, { type: "private", invited: [id], from: id, venue: "老饭店三楼的包间" });
+    if (!r.ok) pushLog("邀局未成：" + (r.err || ""), "warn");
+    saveRender();
+  }
+
+  /* ---------- 大厅 ---------- */
+  function head(title, sub, right) {
+    return '<div class="screen-top"><div><div class="st-t">' + E(title) + "</div>"
+      + (sub ? '<div class="st-s">' + E(sub) + "</div>" : "") + '</div><span class="spacer"></span>' + (right || "") + "</div>";
+  }
+  function cashOf(G) {
+    try { if (HX.wealth && HX.wealth.ensure) return fin(HX.wealth.ensure(G).cash, 0); } catch (e) { }
+    return 0;
+  }
+  function realLog(G) {
+    return (G.pokerLog || []).filter(function (x) { return x && x.type !== "open"; });
+  }
+  function statRows(G) {
+    var L = realLog(G);
+    var n = L.length, net = 0, wins = 0, pot = 0;
+    L.forEach(function (x) {
+      var v = fin(x.net, 0); net += v; pot += fin(x.pot, 0);
+      if (v > 0) wins++;
+    });
+    return { n: n, net: net, wins: wins, pot: pot };
+  }
+  function chartHtml(G) {
+    var L = realLog(G).slice(-18);
+    if (!L.length) return '<div class="pkp-empty">还没有牌局记录。上桌打两手，这里就会有走势。</div>';
+    var W2 = 320, H2 = 96, bw = 14, gap = 3, x0 = 10;
+    var mx = 1;
+    L.forEach(function (x) { mx = Math.max(mx, Math.abs(fin(x.net, 0))); });
+    var bars = "";
+    L.forEach(function (x, i) {
+      var v = fin(x.net, 0);
+      var h = Math.max(2, Math.round(Math.abs(v) / mx * (H2 / 2 - 8)));
+      var cx = x0 + i * (bw + gap);
+      var y = v >= 0 ? H2 / 2 - h : H2 / 2;
+      bars += '<rect x="' + cx + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="2" fill="' + (v >= 0 ? "#7C9B6A" : "#B05A4A") + '" opacity="' + (0.55 + 0.45 * Math.min(1, Math.abs(v) / mx)) + '"><title>第' + E(String(x.n || i + 1)) + "局 " + (v >= 0 ? "+" : "") + fmt(v) + "</title></rect>";
+    });
+    return '<svg viewBox="0 0 320 96" class="pkp-chart" role="img" aria-label="最近牌局输赢">'
+      + '<line x1="0" y1="48" x2="320" y2="48" stroke="#D8CBB2" stroke-width="1" stroke-dasharray="3 3"/>'
+      + bars + "</svg>";
+  }
+  function lobbyHtml(G) {
+    var st = statRows(G), cash = cashOf(G);
+    var PI = ensureInvites(G);
+    var rank = fin(G.rank, 0);
+    var invites = PI.list.map(function (it, i) {
+      var n = findNpc(it.from); if (!n) return "";
+      return '<div class="pkp-row"><div><b>' + E(n.name) + "</b> <span>" + E(tagOfNpc(n)) + "</span>"
+        + '<div class="pkp-why">' + E(it.why) + " · 买入 " + fmt(it.bi) + "</div></div>"
+        + '<div class="pkp-ops"><button class="pk-a seal" onclick="HX.pokerPlus.acceptInvite(' + i + ')">应约</button>'
+        + '<button class="pk-a" onclick="HX.pokerPlus.declineInvite(' + i + ')">回绝</button></div></div>';
+    }).join("");
+    var cands = [];
+    (G.world && G.world.npcs ? G.world.npcs : []).forEach(function (n) {
+      if (!n || n.alive === false || n.status === "dead") return;
+      var isVillain = String(n.name) === (W.VILLAIN_NAME || "周均谕");
+      var rel = getRel(n.id) || {};
+      if (!n.close && !isVillain && fin(rel.known, 0) < 20) return;
+      cands.push({ n: n, p: pocketOf(G, n) });
+    });
+    cands.sort(function (a, b) { return b.p - a.p; });
+    var candRows = cands.slice(0, 6).map(function (c) {
+      var ok = c.p >= 2000;
+      return '<div class="pkp-row"><div><b>' + E(c.n.name) + "</b> <span>" + E(tagOfNpc(c.n)) + "</span>"
+        + '<div class="pkp-why">手头 ' + fmt(c.p) + " · 牌风 " + E(styleFor(G, c.n))
+        + (skillOf(G, c.n).v >= 2 ? "（老手）" : "") + "</div></div>"
+        + '<div class="pkp-ops"><button class="pk-a"' + (ok ? "" : ' disabled title="他手头不够一手买入"')
+        + ' onclick="HX.pokerPlus.inviteNpc(\'' + E(c.n.id) + '\')">邀他上桌</button></div></div>';
+    }).join("");
+    if (!candRows) candRows = '<div class="pkp-empty">身边还没有能坐下来打牌的人。</div>';
+    var hist = realLog(G).slice(-8).reverse().map(function (x) {
+      return '<div class="pkp-row"><div><b>' + E(x.venue || "牌桌") + "</b> <span>" + E(x.y + "年" + x.m + "月 · 第" + x.n + "局 · " + (x.type === "showdown" ? "摊牌" : x.type === "rebuy" ? "补码" : "弃牌收池")) + "</span>"
+        + '<div class="pkp-why">底池 ' + fmt(x.pot) + " · 风险 " + E(x.risk || "低") + "</div></div>"
+        + '<span class="' + (fin(x.net, 0) > 0 ? "pos" : fin(x.net, 0) < 0 ? "neg" : "") + '">' + (fin(x.net, 0) > 0 ? "+" : "") + fmt(fin(x.net, 0)) + "</span></div>";
+    }).join("");
+    return '<div class="screen"><div class="screen-in">'
+      + head("牌厅", "手头现金 " + fmt(cash) + " · 打过 " + st.n + " 局 · 净" + (st.net >= 0 ? "赢 " : "输 ") + fmt(Math.abs(st.net)), '<button class="icon-btn" onclick="HX.pokerPlus.back()">返回</button>')
+      + '<div class="screen-body pk-body">'
+      + '<div class="pkp-grid">'
+      + '<div class="pkp-card"><div class="pkp-h">快速加入</div>'
+      + '<div class="pkp-empty">' + (rank >= 3 ? "按你的场面，给你留了包间里的一桌。" : "街坊的棋牌室，凑一桌就开。") + "</div>"
+      + '<div class="pkp-btns"><button class="pk-a seal" onclick="HX.pokerPlus.open(4,1000,{type:\'normal\'})">坐四人桌 · 买入 1,000</button></div></div>'
+      + '<div class="pkp-card"><div class="pkp-h">选桌</div><div class="pkp-empty">买入定盲注：100 个盲注为一手买入；买入从现金户扣，离桌余码退回。</div>'
+      + '<div class="pkp-btns">'
+      + '<button class="pk-a" onclick="HX.pokerPlus.open(3,500,{type:\'normal\'})">普通 · 三人 · 500</button>'
+      + '<button class="pk-a" onclick="HX.pokerPlus.open(4,1000,{type:\'normal\'})">普通 · 四人 · 1,000</button>'
+      + '<button class="pk-a" onclick="HX.pokerPlus.open(6,2000,{type:\'normal\'})">标准 · 六人 · 2,000</button>'
+      + '<button class="pk-a" onclick="HX.pokerPlus.open(6,5000,{type:\'high\'})">高级 · 六人 · 5,000</button>'
+      + "</div></div>"
+      + '<div class="pkp-card"><div class="pkp-h">私人牌局 <span>' + (invites ? "有人递了话" : "") + "</span></div>"
+      + (invites || '<div class="pkp-empty">这个月没人递话。熟人有空、手头也宽的时候，会来约你。</div>')
+      + '<div class="pkp-sub">或自己去约</div>' + candRows + "</div>"
+      + '<div class="pkp-card"><div class="pkp-h">战绩与历史 <span>' + st.n + " 局 · 胜 " + st.wins + "</span></div>"
+      + '<div class="pkp-stats"><div class="pkp-stat"><i>局数</i><b>' + st.n + "</b></div>"
+      + '<div class="pkp-stat"><i>净输赢</i><b class="' + (st.net >= 0 ? "pos" : "neg") + '">' + (st.net > 0 ? "+" : "") + fmt(st.net) + "</b></div>"
+      + '<div class="pkp-stat"><i>赢的局</i><b>' + st.wins + "</b></div>"
+      + '<div class="pkp-stat"><i>底池合计</i><b>' + fmt(st.pot) + "</b></div></div>"
+      + chartHtml(G)
+      + (hist || '<div class="pkp-empty">台账还空着。</div>') + "</div>"
+      + '<div class="pkp-card"><div class="pkp-h">牌桌规矩</div><div class="pkp-empty">'
+      + "无限注：最少加注额为大盲注，此后不得小于上一次的加注差额；码不够可以全押，不足额也建边池。"
+      + "<br>同桌的人各有各的钱：他们上桌的钱从自己的手头闲钱里出，输光了不会凭空换码；每局结束写进牌局台账与风闻，同桌熟人也会记住这一桌。"
+      + "</div></div></div></div></div>";
+  }
+
+  /* ---------- 牌桌工具条（类型 / 音效 / 动效） ---------- */
+  function toolsHtml(H) {
+    var G = G_(), p = prefs(G);
+    var type = (H.pkp && H.pkp.type) || "normal";
+    var tn = type === "private" ? "私局" : type === "high" ? "高级桌" : "普通桌";
+    return '<div class="pkp-tools">'
+      + '<span class="pkp-tag">' + E(tn) + "</span>"
+      + '<button class="pk-q" onclick="HX.pokerPlus.togglePref(\'sound\')">音效：' + (p.sound ? "开" : "关") + "</button>"
+      + '<button class="pk-q" onclick="HX.pokerPlus.togglePref(\'vol\')">音量：' + Math.round(p.vol * 100) + "%</button>"
+      + '<button class="pk-q" onclick="HX.pokerPlus.togglePref(\'anim\')">动效：' + (p.anim ? "开" : "关") + "</button>"
+      + "</div>";
+  }
+
+  /* ---------- screenHtml 包装 ---------- */
+  function screenHtml() {
+    var G = G_();
+    if (!G) return OP.screenHtml();
+    var H = G.poker;
+    if (!H || !H.on) { ensureWatch(); return lobbyHtml(G); }
+    var base = OP.screenHtml();
+    var p = prefs(G);
+    base = base.replace('<div class="screen-body pk-body">', '<div class="screen-body pk-body">' + toolsHtml(H));
+    if (!p.anim) base = base.replace('class="pk-stage', 'class="pk-stage pk-noanim');
+    ensureWatch();
+    return base;
+  }
+  function ensureWatch() {
+    if (WATCH_TIMER) return;
+    WATCH_TIMER = setInterval(function () {
+      try { observe(); } catch (e) { }
+    }, 320);
+  }
+  var WATCH_TIMER = null;
+  function back() { closeGame(); }
+
+  /* ---------- 样式 ---------- */
+  var CSS_ID = "pkp-style-v1";
+  function ensureStyle() {
+    var doc = W.document;
+    if (!doc || !doc.head || doc.getElementById(CSS_ID)) return;
+    var st = doc.createElement("style");
+    st.id = CSS_ID;
+    st.textContent = [
+      ".pkp-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 8px}",
+      ".pkp-tag{font-size:11px;padding:2px 9px;border-radius:999px;background:rgba(201,116,58,.12);border:1px solid rgba(201,116,58,.35);color:#8C4A1E}",
+      ".pkp-grid{display:grid;grid-template-columns:1fr;gap:10px}",
+      "@media(min-width:760px){.pkp-grid{grid-template-columns:1fr 1fr}.pkp-card.wide{grid-column:1/-1}}",
+      ".pkp-card{border:1px solid var(--line);border-radius:var(--r);background:var(--paper-2);padding:12px}",
+      ".pkp-h{font-size:13px;font-weight:600;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline}",
+      ".pkp-h span{font-size:11px;color:var(--ink-3);font-weight:400}",
+      ".pkp-sub{font-size:11.5px;color:var(--ink-3);margin:10px 0 4px;padding-top:8px;border-top:1px dashed var(--line)}",
+      ".pkp-empty{font-size:12px;color:var(--ink-3);line-height:1.6;margin-top:6px}",
+      ".pkp-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}",
+      ".pkp-row{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:12.5px;color:var(--ink-2)}",
+      ".pkp-row:last-child{border-bottom:0}",
+      ".pkp-row b{color:var(--ink);font-weight:600}",
+      ".pkp-row span{font-size:11px;color:var(--ink-3)}",
+      ".pkp-why{font-size:11px;color:var(--ink-3);margin-top:1px;line-height:1.5}",
+      ".pkp-ops{display:flex;gap:6px;flex:none}",
+      ".pkp-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}",
+      ".pkp-stat{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 8px}",
+      ".pkp-stat i{display:block;font-style:normal;font-size:10.5px;color:var(--ink-3)}",
+      ".pkp-stat b{display:block;font-size:14px;font-variant-numeric:tabular-nums;margin-top:1px}",
+      ".pkp-chart{width:100%;height:auto;margin-top:8px;background:var(--paper);border:1px solid var(--line);border-radius:8px}",
+      ".pkp-row .pos{color:var(--pine);font-weight:600;font-variant-numeric:tabular-nums}",
+      ".pkp-row .neg{color:var(--seal);font-weight:600;font-variant-numeric:tabular-nums}",
+      ".pk-noanim .pk-card.anim{animation:none!important}",
+      ".pk-noanim .pk-seat{transition:none!important}",
+      "@media(max-width:420px){.pkp-stats{grid-template-columns:repeat(2,1fr)}.pkp-row{align-items:flex-start}.pkp-ops{flex-direction:column}}"
+    ].join("\n");
+    doc.head.appendChild(st);
+  }
+  try { ensureStyle(); } catch (e0) { }
+
+  /* ---------- 挂载（包在既有 HX.poker 外面，内核一行不动） ---------- */
+  var API = {};
+  Object.keys(OP).forEach(function (k) { API[k] = OP[k]; });
+  API.open = openGame;
+  API.close = closeGame;
+  API.act = act;
+  API.quick = quick;
+  API.screenHtml = function () { ensureStyle(); return screenHtml(); };
+  API.navHint = function () {
+    var G = G_(), H = G && G.poker;
+    if (!H || !H.on) return "大厅 · 选桌 · 私人牌局 · 战绩";
+    return OP.navHint ? OP.navHint(G) : "上桌 · 看牌 · 自己下注";
+  };
+  HX.poker = API;
+
+  HX.pokerPlus = {
+    V: "1.0",
+    open: openGame,
+    back: back,
+    togglePref: togglePref,
+    acceptInvite: acceptInvite,
+    declineInvite: declineInvite,
+    inviteNpc: inviteNpc,
+    prefs: prefs,
+    pocketOf: pocketOf,
+    skillOf: skillOf,
+    ensureInvites: ensureInvites,
+    _observe: observe,
+    _settle: settleHand,
+    _lobby: lobbyHtml
+  };
+})();
+</script>
 <script id="hx-modules-end"></script>
 </body>
 </html>
