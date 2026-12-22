@@ -54848,8 +54848,9 @@ function tipHtml(head){
      里面的人名已经 esc 过；玩家的输入一律走 t.msg，不进这一格。 */
   var _bar=(t.ok===false)?"#B03A2E":"#3E6B5E";
   var _src=t.src?('<div class="stat-help tip-src" style="margin-top:8px">来源：'+esc(t.src)+'</div>'):"";
+  var _ban=(window.HX&&HX.assets&&HX.assets.tipBanner)?HX.assets.tipBanner({title:t.title,msg:t.msg,src:t.src||""}):"";
   return '<div class="overlay"><div class="modal tip-modal"><div class="card-h" style="border-left:4px solid '+_bar+'"><h2>'+esc(t.title)+'</h2></div>'
-   +'<div class="card-b"><div class="scene-text '+(t.ok?"good-text":"bad-text")+'" style="white-space:pre-line">'+esc(t.msg)+'</div>'
+   +'<div class="card-b">'+_ban+'<div class="scene-text '+(t.ok?"good-text":"bad-text")+'" style="white-space:pre-line">'+esc(t.msg)+'</div>'
    +(t.html||"")+_src
    +'<div class="btn-row" style="margin-top:16px"><button class="btn seal" onclick="closeTip(this)">知道了</button></div>'
    +'</div></div></div>';
@@ -54865,8 +54866,9 @@ function personResultHtml(head){
   var say=pr.say?('<div class="say-line">「'+esc(pr.say)+'」</div>'):"";
   var lead=pr.voiceLead?('<div class="pr-more">'+esc(pr.voiceLead)+'</div>'):"";
   var after=pr.voiceAfter?('<div class="pr-note">'+esc(pr.voiceAfter)+'</div>'):"";
+  var _ban=(window.HX&&HX.assets&&HX.assets.tipBanner)?HX.assets.tipBanner({title:pr.act,msg:pr.msg}):"";
   return '<div class="overlay"><div class="modal"><div class="card-h"><h2>'+esc(pr.act)+' · '+esc(pr.name)+'</h2></div>'
-   +'<div class="card-b">'+lead+'<div class="scene-text '+(pr.ok?"good-text":"bad-text")+'">'+esc(pr.msg)+'</div>'
+   +'<div class="card-b">'+_ban+lead+'<div class="scene-text '+(pr.ok?"good-text":"bad-text")+'">'+esc(pr.msg)+'</div>'
    +(pr.check&&window.HX&&HX.d20&&HX.d20.cardHtml?HX.d20.cardHtml(pr.check):"")
    +say+after
    +'<div class="btn-row" style="margin-top:16px"><button class="btn seal" onclick="closePersonResult(this)">继续</button></div>'
@@ -98005,6 +98007,12 @@ var HX_GD = (function () {
     var id = forEvent(ev);
     return banner(id, { t: (ev.kicker || ev.title || "现场"), s: "事件现场", h: 170, cls: "hxa-event" });
   }
+  /* 提示回执与人物结果卡复用同一套类目图规则，挑一张现场图压成窄幅 */
+  function tipBanner(t) {
+    if (!t) return "";
+    var id = forEvent({ title: t.title, text: t.msg, kicker: t.src || "", id: t.id || "" });
+    return banner(id, { t: "办理回执", h: 112, cls: "hxa-tip" });
+  }
   var V9_SCENE = {
     office: "v9-ev-office", meeting: "v9-ev-meeting", field: "v9-ev-field", village: "v9-ev-village",
     factory: "v9-ev-factory", disaster: "v9-ev-disaster", home: "v9-ev-home", night: "v9-ev-night",
@@ -98292,7 +98300,7 @@ var HX_GD = (function () {
     forMeeting: forMeeting, meetBanner: meetBanner,
     forIndustry: forIndustry, entScene: entScene,
     forProject: forProject, projectThumb: projectThumb,
-    forEvent: forEvent, eventBanner: eventBanner, newsImg: newsImg,
+    forEvent: forEvent, eventBanner: eventBanner, tipBanner: tipBanner, newsImg: newsImg,
     V9_SCENE: V9_SCENE, storyScene: storyScene, storyBanner: storyBanner, memoirImg: memoirImg,
     economyBanner: economyBanner, archiveBanner: archiveBanner,
     forFacility: forFacility, facThumb: facThumb,

@@ -77,6 +77,39 @@ export default async function (page) {
   })()`);
   ok("TIP 无来源旧提示照常弹且不硬造来源行", d.has && !d.src && d.border.length > 0, d);
 
+  /* E. 提示卡与人物结果卡复用事件类目图：按内容配现场图（窄幅、带「办理回执」说明） */
+  const e = await page.eval(`(function(){
+    closeTip();G.queue.length=0;
+    enqueueTip("汛情告急","上游来水猛涨，堤段出现渗漏。",false,"","应急·值守");
+    render();
+    var m=document.querySelector('.tip-modal');
+    var fig=m?m.querySelector('.hxa-banner.hxa-tip'):null;
+    var im=fig?fig.querySelector('.hxa-img'):null;
+    var src1=im?im.getAttribute('src'):'';
+    var cap=fig?(fig.querySelector('.hxa-cap')||{}).textContent:'';
+    var id1='';try{id1=HX.assets.forEvent({title:"汛情告急",text:"上游来水猛涨，堤段出现渗漏。",kicker:"应急·值守"});}catch(err){}
+    var hnd=fig?Math.round(fig.getBoundingClientRect().height):0;
+    closeTip();G.queue.length=0;
+    enqueueTip("招商签约","项目框架协议当场落笔。",true,"","招商");
+    render();
+    var m2=document.querySelector('.tip-modal');
+    var im2=m2?m2.querySelector('.hxa-tip .hxa-img'):null;
+    var src2=im2?im2.getAttribute('src'):'';
+    var id2='';try{id2=HX.assets.forEvent({title:"招商签约",text:"项目框架协议当场落笔。",kicker:"招商"});}catch(err){}
+    closeTip();G.queue.length=0;
+    G.queue=[{personResult:{act:"汛情值守",name:"周海",ok:true,msg:"人到了堤上。"}}];
+    render();
+    var prFig=document.querySelector('.modal .hxa-banner.hxa-tip');
+    var prHas=!!prFig;
+    G.queue.length=0;render();
+    return {has:!!fig,src1:src1,cap:cap,id1:id1,id2:id2,src2:src2,hnd:hnd,prHas:prHas};
+  })()`);
+  ok("TIP 提示卡复用事件类目图：按内容配现场图（窄幅、带「办理回执」说明），不同事配不同图",
+    e.has && !!e.src1 && !!e.id1 && e.src1.indexOf(e.id1 + ".jpg") >= 0 && e.hnd > 60 && e.hnd < 150
+    && !!e.id2 && e.id1 !== e.id2 && e.src2 !== e.src1 && e.cap.indexOf("办理回执") >= 0, e);
+  await page.shot("_dev/shots/tip-banner.png").catch(() => { });
+  ok("TIP 人物结果卡同样带类目图", e.prHas, { prHas: e.prHas });
+
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   ok("no console/runtime errors", errs.length === 0, errs.slice(0, 3));
   const bad = out.filter((x) => x.startsWith("FAIL"));
