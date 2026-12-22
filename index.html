@@ -121224,6 +121224,11 @@ function meetOrdersCardHtml(){
         }
       });
       var same = !!(b && a.k === b.k && a.city === b.city);
+      if (pA && pB && !same) {
+        var qa = pr(pA), qb = pr(pB);
+        var qmx = (qa[0] + qb[0]) / 2, qmy = (qa[1] + qb[1]) / 2 - Math.min(26, Math.abs(qb[0] - qa[0]) * 0.16 + 10);
+        g.push('<path class="lm-route" d="M' + qa[0].toFixed(1) + ',' + qa[1].toFixed(1) + ' Q' + qmx.toFixed(1) + ',' + qmy.toFixed(1) + ' ' + qb[0].toFixed(1) + ',' + qb[1].toFixed(1) + '" fill="none" stroke="#9a3324" stroke-opacity=".5" stroke-width="1.4" stroke-dasharray="4 3"/>');
+      }
       if (pA) {
         var pa = pr(pA), dxa = same ? -8 : 0;
         g.push('<circle class="lm-me" cx="' + (pa[0] + dxa).toFixed(1) + '" cy="' + pa[1].toFixed(1) + '" r="4.6" fill="#9a3324" stroke="#faf6ee" stroke-width="1.5"/>');
@@ -121234,7 +121239,7 @@ function meetOrdersCardHtml(){
         g.push('<circle class="lm-him" cx="' + (pb[0] + dxb).toFixed(1) + '" cy="' + pb[1].toFixed(1) + '" r="4.6" fill="#2f5d4a" stroke="#faf6ee" stroke-width="1.5"/>');
         g.push('<text x="' + (pb[0] + dxb).toFixed(1) + '" y="' + (pb[1] + 15).toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="600" fill="#2f5d4a">' + esc(markB || "他") + '</text>');
       }
-      var rel = !b ? "" : same ? "同城" : (a.k === b.k ? "同省 · 两城" : "跨省");
+      var rel = !b ? "" : same ? "同城" : ((a.k === b.k ? "同省 · 两城" : "跨省") + (kmOf(a, b) != null ? " · 约 " + kmOf(a, b) + " 公里" : ""));
       return '<div class="lm-card" style="margin-top:10px;background:#f8f3e8;border:1px solid #ddd3c2;border-radius:10px;padding:9px 11px 7px;max-width:460px">'
         + '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-bottom:4px"><span>你在 <b>' + esc(labelOf(a)) + '</b>' + (b ? ' · 去 <b>' + esc(labelOf(b)) + '</b>' : '') + '</span><em style="font-style:normal;opacity:.7">' + rel + '</em></div>'
         + '<svg viewBox="0 0 ' + mx + ' ' + my + '" style="width:100%;max-width:420px;height:auto;display:block" role="img" aria-label="位置示意图">' + g.join("") + '</svg></div>';
