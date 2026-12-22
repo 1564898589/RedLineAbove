@@ -124807,6 +124807,20 @@ function meetOrdersCardHtml(){
   }
   function pickBy(seed, arr) { return arr[hash32(seed) % arr.length]; }
   function gm() { try { return root.G || null; } catch (e) { return null; } }
+  /* 房产车辆只读：取 G.estate 里现成的宅子与车，不回写它的字段 */
+  function estateOf(G) {
+    try {
+      var E = G && G.estate;
+      if (!E || !Array.isArray(E.houses)) return null;
+      return { houses: E.houses, cars: Array.isArray(E.cars) ? E.cars : [] };
+    } catch (e) { return null; }
+  }
+  function capOf(h) { return clamp(Math.round(fin(h && h.area, 60) / 45), 1, 8); }
+  function houseName(G, h) {
+    var d = "";
+    try { var D = HX.estate && HX.estate.DISTRICTS; if (D && D[h.district]) d = D[h.district].n; } catch (e) { }
+    return (d ? d + " " : "") + Math.round(fin(h.area, 0)) + " 平米" + (h.live ? "（现住）" : "");
+  }
 
   /* ---------------- 品类 ---------------- */
   var CATS = [
@@ -125067,7 +125081,18 @@ function meetOrdersCardHtml(){
     if (!it) return { ok: false, err: "包里没有这件东西" };
     var g = SKU[it.sku];
     if (g.use === "wear") { it.worn = it.worn ? 0 : 1; it.uses = fin(it.uses, 0) + (it.worn ? 1 : 0); return { ok: true, msg: it.worn ? "穿上了" : "收起来了" }; }
-    if (g.use === "display") { it.disp = it.disp ? 0 : 1; return { ok: true, msg: it.disp ? "陈设在屋里" : "收进柜子" }; }
+    if (g.use === "display") {
+      if (it.disp) { it.disp = 0; it.at = ""; return { ok: true, msg: "收进柜子" }; }
+      var es0 = estateOf(G), lv = es0 && (es0.houses.filter(function (h) { return h.live; })[0] || es0.houses[0]);
+      if (lv) {
+        var used0 = S.bag.filter(function (x) { return x.disp && x.at === lv.id && x.iid !== it.iid; }).length;
+        if (used0 >= capOf(lv)) return { ok: false, err: "屋里陈列位满了（" + used0 + "/" + capOf(lv) + "），先收一件下来" };
+        it.disp = 1; it.at = lv.id;
+        return { ok: true, msg: "陈设在" + houseName(G, lv) };
+      }
+      it.disp = 1; it.at = "home";
+      return { ok: true, msg: "陈设在住处" };
+    }
     if (g.use === "drink" || g.use === "eat") {
       it.qty = fin(it.qty, 1) - 1;
       it.uses = fin(it.uses, 0) + 1;
@@ -125081,6 +125106,16 @@ function meetOrdersCardHtml(){
     it.uses = fin(it.uses, 0) + 1;
     try { if (typeof root.pushLog === "function") root.pushLog("把" + g.n + "拿出来用了一回。", ""); } catch (e) { }
     return { ok: true, msg: "用了一回" };
+  }
+
+  function carToggle(G, iid) {
+    G = G || gm();
+    var S = ensure(G), it = findIt(G, iid);
+    if (!it) return { ok: false, err: "包里没有这件东西" };
+    var es = estateOf(G);
+    if (!es || !es.cars.length) return { ok: false, err: "名下还没有车" };
+    it.car = it.car ? "" : (es.cars[0].id || "car1");
+    return { ok: true, msg: it.car ? "放进车里备着了" : "从车上拿了回来" };
   }
 
   /* ---------------- 赠礼 ---------------- */
@@ -125302,6 +125337,17 @@ function meetOrdersCardHtml(){
     var S = ensure(G);
     var total = S.bag.reduce(function (a, it) { return a + valOf(G, it); }, 0);
     var h = "<div class='iy-sum'><span>背包 <b>" + S.bag.length + "</b> 标物件</span><span>估值合计 <b>" + money(total) + "</b></span><span>寄卖按行情八折上下收</span></div>";
+    var esS = estateOf(G);
+    if (esS && (esS.houses.length || esS.cars.length)) {
+      var carN = S.bag.filter(function (x) { return x.car; }).length;
+      h += "<div class='iy-sum'><span>宅院 <b>" + esS.houses.length + "</b> 处</span>"
+        + esS.houses.slice(0, 3).map(function (hh) {
+          var usedS = S.bag.filter(function (x) { return x.disp && x.at === hh.id; }).length;
+          return "<span>" + esc(houseName(G, hh)) + " · 陈列 " + usedS + "/" + capOf(hh) + "</span>";
+        }).join("")
+        + (esS.cars.length ? "<span>名下车 " + esS.cars.length + " 辆 · 车内用品 " + carN + " 件</span>" : "")
+        + "</div>";
+    }
     if (SEL) {
       var it = findIt(G, SEL);
       if (it) h += detHtml(G, it);
@@ -125328,11 +125374,14 @@ function meetOrdersCardHtml(){
       + "<div class='kv'><span>品类：" + esc(CATN[g.cat].n) + "</span><span>单位：" + esc(g.u) + "</span>"
       + "<span>买入：" + money(it.buyP) + " / " + esc(g.u) + "（" + it.buyY + "年" + it.buyM + "月" + (it.src ? " · " + esc(it.src) : "") + "）</span>"
       + "<span>现值：" + money(valOf(G, it)) + "</span><span>寄卖价：" + money(of.unit) + "/" + esc(g.u) + "</span>"
-      + "<span>数量：" + fin(it.qty, 1) + "</span>" + (fin(it.uses, 0) ? "<span>用过：" + fin(it.uses, 0) + " 回</span>" : "") + "</div>"
+      + "<span>数量：" + fin(it.qty, 1) + "</span>" + (fin(it.uses, 0) ? "<span>用过：" + fin(it.uses, 0) + " 回</span>" : "")
+      + (it.disp ? "<span>陈设于 " + (it.at && it.at !== "home" ? (function () { var es1 = estateOf(G), hh = es1 && es1.houses.filter(function (x) { return x.id === it.at; })[0]; return hh ? houseName(G, hh) : "宅中"; })() : "住处") + "</span>" : "")
+      + (it.car ? "<span>车里备着</span>" : "") + "</div>"
       + "<div class='iy-acts'>";
     if (g.use === "drink" || g.use === "eat") h += "<button class='iy-btn' onclick=\"HX.items.actUse('" + it.iid + "')\">开一个</button>";
     if (g.use === "wear") h += "<button class='iy-btn' onclick=\"HX.items.actUse('" + it.iid + "')\">" + (it.worn ? "收起来" : "穿戴上") + "</button>";
     if (g.use === "display") h += "<button class='iy-btn' onclick=\"HX.items.actUse('" + it.iid + "')\">" + (it.disp ? "收进柜子" : "陈设出来") + "</button>";
+    if (g.cat === "daily") { var esD = estateOf(G); if (esD && esD.cars.length) h += "<button class='iy-btn' onclick=\"HX.items.actCar('" + it.iid + "')\">" + (it.car ? "从车上拿下来" : "放车上") + "</button>"; }
     if (g.use === "use") h += "<button class='iy-btn' onclick=\"HX.items.actUse('" + it.iid + "')\">用一回</button>";
     h += "<button class='iy-btn' onclick=\"HX.items.actGiftOpen('" + it.iid + "')\">送人</button>"
       + "<button class='iy-btn' onclick=\"HX.items.actVis('" + it.iid + "')\">" + (ensure(G).visIid === it.iid ? "不带着登门" : "留着登门带") + "</button>"
@@ -125444,18 +125493,23 @@ function meetOrdersCardHtml(){
   function actVis(iid) {
     visToggle(iid);
   }
+  function actCar(iid) {
+    var r = carToggle(root.G, iid);
+    try { root.toast(r.ok ? r.msg : r.err); } catch (e) { }
+    try { root.render(); } catch (e) { }
+  }
 
   HX.items = {
     V: V, ensure: ensure, CATS: CATS, BRANDS: BRANDS, GOODS: GOODS, STORES: STORES,
     sku: SKU, buy: buy, sell: sell, use: useItem, gift: gift, evalGift: evalGift,
-    val: valOf, unitVal: unitVal, sellOffer: sellOffer, price: priceOf, stock: stockLeft,
+    val: valOf, unitVal: unitVal, sellOffer: sellOffer, price: priceOf, stock: stockLeft, carToggle: carToggle,
     bag: function (G) { return ensure(G).bag; }, find: findIt, log: function (G) { return ensure(G).log; },
     npcItems: npcItems, npcTransfers: function (G) { return ensure(G).transfers; }, transfersTick: transfersTick,
     visBar: visBar, visApply: visApply, visClear: visClear, visToggle: visToggle,
     idx: idxOf, idxHist: idxHist, regionName: regionName, regionMult: regionMult,
     screenHtml: screenHtml, navHint: navHint,
     tab: tab, pick: pick, giftOpen: giftOpen, actGiftOpen: giftOpen, giftCancel: giftCancel,
-    actBuy: actBuy, actSell: actSell, actUse: actUse, actGift: actGift, actVis: actVis,
+    actBuy: actBuy, actSell: actSell, actUse: actUse, actGift: actGift, actVis: actVis, actCar: actCar,
     _setTab: function (t) { TAB = t; }, _setSel: function (i) { SEL = i; }, _tab: function () { return TAB; }
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

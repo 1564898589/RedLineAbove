@@ -392,9 +392,46 @@ export default async function (page) {
   await sleep(500);
   await page.shot("_dev/shots/items-bag.png");
 
+  /* 22) ESTATE 房产车辆只读联动：陈设落进现住宅子、陈列位上限、车内用品可放可收 */
+  const est = await page.eval(`(function(){
+    try{
+      var W=HX.wealth._state();W.cash=50000;
+      var dk=Object.keys(HX.estate.DISTRICTS)[0];
+      G.estate=G.estate||{v:1,seq:0,base:{},idx:{},lastAbs:0,houses:[],cars:[],rent:null,carUse:"",arrears:0,warnY:0,hist:[],ui:null};
+      G.estate.houses=[];G.estate.cars=[];
+      G.estate.houses.push({id:"hq1",district:dk,area:120,unit0:0,cost:0,deco:0,buyAbs:G.year*12+G.month,live:true,rentOut:false,mortId:""});
+      G.estate.cars.push({id:"cq1",model:(HX.estate.CAR_MODELS[0]||{}).id,price:0,buyAbs:G.year*12+G.month});
+      var S2=G.items;
+      function findItem(pred){for(var i=0;i<S2.bag.length;i++){var g=HX.items.sku[S2.bag[i].sku];if(g&&pred(g,S2.bag[i]))return S2.bag[i];}return null;}
+      function findStore(cat){for(var i=0;i<HX.items.STORES.length;i++){if(HX.items.STORES[i].cats.indexOf(cat)>=0)return HX.items.STORES[i].id;}return null;}
+      function grab(pred){var it=findItem(pred);if(it)return it;var g=HX.items.GOODS.filter(pred)[0];var r=HX.items.buy(G,findStore(g.cat),g.sku,1);if(!r.ok)return null;return findItem(function(x){return x.sku===g.sku;});}
+      var dsp=grab(function(g){return g.use==='display';});
+      var carIt=grab(function(g){return g.cat==='daily'&&g.use!=='display';});
+      var out={hasDisp:!!dsp,hasDaily:!!carIt};
+      var r1=HX.items.use(G,dsp.iid);
+      out.dispOk=!!r1.ok;out.at=dsp.at||"";out.dispMsg=r1.msg||r1.err||"";
+      var r2=HX.items.carToggle(G,carIt.iid);
+      out.carOk=!!r2.ok;out.carSet=carIt.car||"";out.carMsg=r2.msg||r2.err||"";
+      var html=HX.items.screenHtml();
+      out.sumHome=html.indexOf("宅院 <b>1")>=0&&html.indexOf("陈列 1/3")>=0;
+      out.sumCar=html.indexOf("名下车 1 辆 · 车内用品 1 件")>=0;
+      var r3=HX.items.carToggle(G,carIt.iid);out.carOff=!carIt.car&&!!r3.ok;
+      function fake(iid,disp){return {iid:iid,sku:dsp.sku,qty:1,buyP:0,buyY:fin(G.year,1),buyM:fin(G.month,1),uses:0,cond:100,disp:disp,at:disp?"hq1":"",worn:0,src:"probe"};}
+      S2.bag.unshift(fake("IT3",0));
+      S2.bag.push(fake("IT1",1));S2.bag.push(fake("IT2",1));
+      var rr=HX.items.use(G,"IT3");
+      var okN=rr.ok?1:0,failMsg=rr.ok?"":(rr.err||"");
+      out.okN=okN;out.failMsg=failMsg;
+      out.capStopped=okN===0&&failMsg.indexOf("陈列位满了（3/3）")>=0;
+      return out;
+    }catch(e){return {err:e.message};}
+  })()`);
+  chk("ESTATE 房产车辆只读：陈设落进现住宅子、陈列 1/3、车内可放可收、第 4 件被陈列位上限拦住",
+    !!est && !est.err && est.dispOk && est.at === "hq1" && est.carOk && est.carSet === "cq1" && est.sumHome && est.sumCar && est.carOff && est.capStopped, est);
+
   /* 21) 全程无脚本异常 */
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   chk("ERRORS 全程无脚本异常", errs.length === 0, { pageErrors: errs.slice(0, 3) });
 
-  console.log("SUMMARY: " + (21 - bad) + "/21 passed");
+  console.log("SUMMARY: " + (22 - bad) + "/22 passed");
 }
