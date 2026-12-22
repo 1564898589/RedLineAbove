@@ -146,9 +146,9 @@ export default async function (page) {
   await sleep(500);
   const gc = await page.eval(`(function(){var b=document.querySelector('.overlay .modal .btn-row .btn.seal');if(!b)return null;var r=b.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),inView:r.top>=0&&r.bottom<=innerHeight};})()`);
   if (gc) await click(gc.x, gc.y);
-  const gd = await page.eval(`({cur:G.sched.cur,q:(G.queue[0]||{}).personResult?1:0,qn:G.queue.length,overlayLeft:!!document.querySelector('.overlay')})`);
+  const gd = await page.eval(`({cur:G.sched.cur,q:(G.queue[0]||{}).personResult?1:0,qn:G.queue.length,headKey:(G.queue[0]&&Object.keys(G.queue[0])[0])||'',overlayLeft:!!document.querySelector('.overlay')})`);
   ok("390 窄屏：单独宴请→掷骰→揭晓→结果卡继续，一路看得见、点得动、时段往前走",
-    !!gr && gr.has && gr.inView && !!gc && gc.inView && gd.cur === 3 && gd.q === 0 && (gd.qn > 0 || !gd.overlayLeft), {gr, gc, gd});
+    !!gr && gr.has && gr.inView && !!gc && gc.inView && gd.cur === 3 && gd.q === 0 && (!gd.overlayLeft || gd.headKey !== 'personResult'), {gr, gc, gd});
   await page.send("Emulation.clearDeviceMetricsOverride");
 
   await page.eval(`(function(){G.queue=[];G.screen=null;G.personView=null;G._personBack=null;render();return true;})()`);

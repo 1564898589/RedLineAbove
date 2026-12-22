@@ -123987,8 +123987,11 @@ function meetOrdersCardHtml(){
         try { root.save(); root.render(); } catch (e) { }
       }
     });
-    /* play 被别的骰面挡住时会立刻 resolve(null) 且不回调 onDone，这里兜底放锁 */
-    if (pr0 && pr0.then) pr0.then(function () { RES_BUSY = 0; });
+    /* play 被别的骰面挡住时会立刻 resolve(null) 且不回调 onDone：放锁并明说，别静默吞 */
+    if (pr0 && pr0.then) pr0.then(function (v) {
+      RES_BUSY = 0;
+      if (!pr.revealed && v == null) { try { if (root.toast) root.toast("骰面还开着，等它演完再掷"); } catch (eT) { } }
+    });
   }
 
   var CSS_ID = "hx-dice-css";
