@@ -213,7 +213,7 @@ button{font-family:inherit; cursor:pointer;}
   cursor:pointer; transition:.15s; z-index:2;
 }
 .act .act-q:hover{border-color:var(--navy); color:var(--navy); background:#fff;}
-.act .act-q::after{content:"";position:absolute;left:-8px;right:-8px;top:-8px;bottom:-8px;}
+.act .act-q::after{content:"";position:absolute;left:-12px;right:-10px;top:-10px;bottom:-12px;}
 .act-brief{margin-top:12px; border-top:1px solid var(--line);}
 .ab-row{display:flex; gap:10px; padding:8px 0; border-bottom:1px dashed var(--line); align-items:flex-start;}
 .ab-row:last-child{border-bottom:none;}
@@ -2988,7 +2988,7 @@ details.id-fold[open] summary.card-h{border-bottom-color:rgba(255,255,255,.12);}
   line-height:14px;text-align:center;border:1px solid var(--line-2);border-radius:50%;
   font-size:10px;font-style:normal;color:var(--ink-2);cursor:pointer;flex:none;}
 .mk-ask:hover{border-color:var(--gold);color:var(--gold);}
-.mk-ask::after{content:"";position:absolute;left:-8px;right:-8px;top:-8px;bottom:-8px;}
+.mk-ask::after{content:"";position:absolute;left:-10px;right:-10px;top:-10px;bottom:-10px;}
 .mk-note{display:flex;align-items:flex-start;gap:10px;margin-top:9px;
   padding:8px 10px;border-left:2px solid var(--gold);background:rgba(255,255,255,.035);
   font-size:12px;line-height:1.75;color:var(--ink-2);}
@@ -5173,7 +5173,7 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
 
 <body>
 <div id="app"></div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script data-hx="1">
 /* ============================================================
@@ -49634,7 +49634,7 @@ function navbarHtml(){
     +'</div>';
 }
 function skipToMain(){var m=document.getElementById("main");if(!m)return;if(!m.hasAttribute("tabindex"))m.setAttribute("tabindex","-1");try{m.focus({preventScroll:true});}catch(e){try{m.focus();}catch(e0){}}try{m.scrollIntoView({block:"start"});}catch(e2){}}
-function armClickables(root){try{if(!root)return;var els=root.querySelectorAll("[onclick]");for(var i=0;i<els.length;i++){var el=els[i],tag=el.tagName;if(tag==="BUTTON"||tag==="A"||tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA"||tag==="OPTION")continue;if(el.namespaceURI&&el.namespaceURI.indexOf("svg")>=0)continue;if(el.hasAttribute("tabindex"))continue;if(el.closest&&el.closest('button,a,[tabindex="0"]'))continue;el.setAttribute("tabindex","0");}}catch(eAC){}}
+function armClickables(root){try{if(!root)return;var els=root.querySelectorAll("[onclick]");for(var i=0;i<els.length;i++){var el=els[i],tag=el.tagName;if(tag==="BUTTON"||tag==="A"||tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA"||tag==="OPTION")continue;if(el.namespaceURI&&el.namespaceURI.indexOf("svg")>=0)continue;if(el.classList&&(el.classList.contains("overlay")||el.classList.contains("hs-modal")))continue;if(!el.hasAttribute("role"))el.setAttribute("role","button");if(el.hasAttribute("tabindex"))continue;if(el.closest&&el.closest('button,a,[tabindex="0"]'))continue;el.setAttribute("tabindex","0");}}catch(eAC){}}
 function gameHtml(){
   var role=ROLES[G.rank],tt=curTimeType();
   /* ★ 行动格改由动态层生成（getAvailableActions）：

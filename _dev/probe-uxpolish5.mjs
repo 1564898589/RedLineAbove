@@ -18,7 +18,18 @@ export default async function (page) {
   const R = await page.eval(`(function(){
     function h(sel){var a=Array.prototype.slice.call(document.querySelectorAll(sel)).filter(function(e){return e.getClientRects().length;});return a.map(function(e){return Math.round(e.getBoundingClientRect().height*10)/10;});}
     function w(sel){var a=Array.prototype.slice.call(document.querySelectorAll(sel)).filter(function(e){return e.getClientRects().length;});return a.map(function(e){return Math.round(e.getBoundingClientRect().width*10)/10;});}
-    function ov(){var sc=document.querySelector('.screen');return {screen:sc?sc.scrollWidth:0,doc:document.documentElement.scrollWidth,iw:window.innerWidth};}
+    function ov(){var sc=document.querySelector('.screen')||document.getElementById('app');return {screen:sc?sc.scrollWidth:0,doc:document.documentElement.scrollWidth,iw:window.innerWidth};}
+    function hitSize(e){
+      e.scrollIntoView({block:'center'});
+      var r=e.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+      function hit(x,y){var h=document.elementFromPoint(x,y);return !!h&&(h===e||e.contains(h));}
+      var l=0,rr=0,u=0,dn=0;
+      while(l<50&&hit(cx-l-1,cy))l++;
+      while(rr<50&&hit(cx+rr+1,cy))rr++;
+      while(u<50&&hit(cx,cy-u-1))u++;
+      while(dn<50&&hit(cx,cy+dn+1))dn++;
+      return {w:l+rr+1,h:u+dn+1};
+    }
     var out={};
     closeScreen();render();
 
@@ -42,21 +53,9 @@ export default async function (page) {
     out.worldarc={h:wh,n:wh.length,ov:ov()};
 
     closeScreen();render();
-    var ask=document.querySelector('.mk-ask'), hit4=false;
-    if(ask){
-      ask.scrollIntoView({block:'center'});
-      var r=ask.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
-      function hit(x,y){var e=document.elementFromPoint(x,y);return !!e&&(e===ask||ask.contains(e));}
-      hit4=hit(cx,r.top-6)&&hit(cx,r.bottom+6)&&hit(r.left-6,cy)&&hit(r.right+6,cy);
-    }
-    var aq=document.querySelector('.act-q'), aqHit4=false;
-    if(aq){
-      aq.scrollIntoView({block:'center'});
-      var ar=aq.getBoundingClientRect(), ax=ar.left+ar.width/2, ay=ar.top+ar.height/2;
-      function hitq(x,y){var e=document.elementFromPoint(x,y);return !!e&&(e===aq||aq.contains(e));}
-      aqHit4=hitq(ax,ar.top-6)&&hitq(ax,ar.bottom+6)&&hitq(ar.left-6,ay)&&hitq(ar.right+6,ay);
-    }
-    out.home={ask:!!ask,askHit4:hit4,askH:h('.mk-ask'),got:h('.mk-got'),gone:h('.gone-tog'),aqHit4:aqHit4,ov:ov()};
+    var ask=document.querySelector('.mk-ask'), askBox=ask?hitSize(ask):null;
+    var aq=document.querySelector('.act-q'), aqBox=aq?hitSize(aq):null;
+    out.home={ask:!!ask,askBox:askBox,askH:h('.mk-ask'),got:h('.mk-got'),gone:h('.gone-tog'),aqBox:aqBox,ov:ov()};
 
     closeScreen();render();
     return out;
@@ -64,17 +63,17 @@ export default async function (page) {
   await page.send("Emulation.clearDeviceMetricsOverride");
 
   const min = (a) => a.length ? Math.min.apply(null, a) : 0;
-  chk(R.map.n > 0 && min(R.map.h) >= 30 && min(R.map.w) >= 30 && R.map.ov.screen <= R.map.ov.iw,
+  chk(R.map.n > 0 && min(R.map.h) >= 30 && min(R.map.w) >= 30 && R.map.ov.screen <= R.map.ov.iw && R.map.ov.doc <= R.map.ov.iw,
     "390 地图缩放按钮达 30px 触控尺寸且无横向溢出", R.map);
-  chk(R.news.h.length > 0 && min(R.news.h) >= 29.5 && R.news.diff !== null && R.news.diff <= 2 && R.news.ov.screen <= R.news.ov.iw,
+  chk(R.news.h.length > 0 && min(R.news.h) >= 29.5 && R.news.diff !== null && R.news.diff <= 2 && R.news.ov.screen <= R.news.ov.iw && R.news.ov.doc <= R.news.ov.iw,
     "390 快讯条条目达 30px 触控尺寸、标签居中且无横向溢出", R.news);
-  chk(R.globe.n > 0 && min(R.globe.h) >= 30 && R.globe.ov.screen <= R.globe.ov.iw,
+  chk(R.globe.n > 0 && min(R.globe.h) >= 30 && R.globe.ov.screen <= R.globe.ov.iw && R.globe.ov.doc <= R.globe.ov.iw,
     "390 全球经济行高达到 30px 且无横向溢出", R.globe);
-  chk(R.worldarc.n > 0 && min(R.worldarc.h) >= 30 && R.worldarc.ov.screen <= R.worldarc.ov.iw,
+  chk(R.worldarc.n > 0 && min(R.worldarc.h) >= 30 && R.worldarc.ov.screen <= R.worldarc.ov.iw && R.worldarc.ov.doc <= R.worldarc.ov.iw,
     "390 世界档案筛选芯片达到 30px 且无横向溢出", R.worldarc);
-  chk(R.home.ask && R.home.askHit4 && R.home.askH.length > 0 && R.home.got.length > 0 && min(R.home.got) >= 30
-      && (R.home.gone.length === 0 || min(R.home.gone) >= 30) && R.home.aqHit4 && R.home.ov.screen <= R.home.ov.iw,
-    "390 首页问号热区扩至 32px、知道了与展开按钮达 30px 且无横向溢出", R.home);
+  chk(R.home.ask && R.home.askBox && R.home.askBox.w >= 32 && R.home.askBox.h >= 32 && R.home.askH.length > 0 && R.home.got.length > 0 && min(R.home.got) >= 30
+      && (R.home.gone.length === 0 || min(R.home.gone) >= 30) && R.home.aqBox && R.home.aqBox.w >= 32 && R.home.aqBox.h >= 32 && R.home.ov.screen <= R.home.ov.iw && R.home.ov.doc <= R.home.ov.iw,
+    "390 首页问号与行动问号有效热区均达 32px、知道了与展开按钮达 30px 且无横向溢出", R.home);
 
   const errors = page.errors.filter(e => !/favicon|Failed to load resource/.test(e));
   chk(errors.length === 0, "全程无脚本异常", errors.slice(0, 2));
