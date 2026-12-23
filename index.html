@@ -47949,11 +47949,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.14";
-var GAME_BUILD="2026-12-23.57";
+var GAME_VERSION="0.93.15";
+var GAME_BUILD="2026-12-23.58";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.15",name:"救灾",date:"2026-12-23",
+   lead:"本次更新把灾后处置落到物资与伤亡两本账：救灾物资有储备、有调拨、有缺口外购，伤亡按灾情与响应分档记进省账本。",
+   groups:[
+    {kind:"new",items:[
+      "每个受灾省有一本救灾物资储备账（万件）：上限按全省 GDP 折出（每亿元 0.004 万件，最少 4 万件），开局半仓；灾时按响应等级调拨——一级响应按转移人口的 0.5 倍足额调，分级响应六成、保生产两成半。",
+      "储备不够的部分按市价外购（每万件 120 万元），计入本次救灾列支；受过灾的省每年末按上限的一半补齐储备（每万件 40 万元），采购款记进省账本。",
+      "物资没到位（到位率不足 100%）时，受灾户收入损失每少一成多担 0.2%，生活满意度再降 1 分。",
+      "新增伤亡账：按受灾人口、灾种（洪涝/干旱）与响应等级折算死亡、受伤、失联人数，累记进省账本，并写进灾害直播的「后续结果」与处置卡片。"
+    ]},
+    {kind:"tune",items:[
+      "应急调度按钮的预计列支改为「财政列支 + 缺口外购」，并写明各档需调拨多少万件、现有储备多少、缺口多少。"
+    ]}
+   ]},
   {v:"0.93.14",name:"制度",date:"2026-12-23",
    lead:"本次更新让各国的三套制度真正进年度推演：制度不再是详情页里的说明，而是每年给增长、物价、科技、稳定和赤字打分。",
    groups:[
@@ -114445,6 +114458,35 @@ var HX_GD = (function () {
       fx: null
     }
   };
+  /* 救灾物资储备（万件）：上限按受灾省 GDP 折出，开局半仓；灾时按响应等级调拨，不够的按市价外购；
+     受过灾的省每年末按上限的一半补齐。伤亡按受灾人口、灾种与响应等级折算，记进省账本。 */
+  var RELIEF = { unitCost: 40, buyCost: 120, share: { full: 1, standard: 0.6, lite: 0.25, none: 0 } };
+  function reliefCap(row) {
+    return Math.max(4, Math.round(fin(row && row.gdp, 0) * 0.004));
+  }
+  function reliefStock(row) {
+    if (!row) return 0;
+    if (!row.ledger) row.ledger = {};
+    if (typeof row.ledger.reliefStock !== "number" || isNaN(row.ledger.reliefStock)) row.ledger.reliefStock = Math.round(reliefCap(row) * 0.5);
+    return Math.max(0, Math.round(row.ledger.reliefStock));
+  }
+  function reliefNeed(ev, key) {
+    var d = (ev && ev.disaster) || {};
+    var moved = fin(d.moved, 0);
+    var share = RELIEF.share[key];
+    if (share === undefined) share = 0;
+    return Math.round(moved * 0.5 * share * 10) / 10;
+  }
+  function casualtiesOf(ev, key) {
+    var d = (ev && ev.disaster) || {};
+    var moved = fin(d.moved, 1), isFlood = d.isFlood !== false;
+    var mult = { full: 0.55, standard: 0.8, lite: 1.25, none: 1.6 }[key];
+    if (mult === undefined) mult = 1;
+    var dead = Math.round(moved * 10000 * (isFlood ? 0.000045 : 0.000006) * mult);
+    var injured = Math.round(moved * 10000 * (isFlood ? 0.00018 : 0.00003) * mult);
+    var missing = Math.round(dead * 0.2);
+    return { dead: dead, injured: injured, missing: missing, mult: mult };
+  }
   var FX_NAME = { energy: "精力", popularity: "口碑", achievement: "政绩", trust: "组织信任", competence: "能力", integrity: "操守", peers: "同僚关系", heat: "举报热值" };
 
   function ensure(G) {
@@ -114654,10 +114696,22 @@ var HX_GD = (function () {
     var year = fin(G.year, 0), nowAbs = curAbs(G);
     var result = { key: key, label: opt.label, desc: opt.desc, auto: !!(o && o.auto),
       atAbs: nowAbs, date: dateTxt(nowAbs), prov: prov, costWan: 0, costTxt: "0 亿元", dims: {}, household: null, fx: [] };
+    var cas = null, fill = 1;
     if (row) {
       var gdp0 = fin(row.gdp, 0);
       var costWan = opt.costPct ? Math.round(gdp0 * 10000 * opt.costPct) : 0;
       if (!row.ledger) row.ledger = {};
+      /* 救灾物资调度：按响应等级调拨，库存不足的部分按市价外购并计入本次列支 */
+      var need = reliefNeed(ev, key), stock0 = reliefStock(row);
+      var used = Math.min(stock0, need), short = Math.max(0, Math.round((need - used) * 10) / 10);
+      fill = need > 0 ? Math.round(used / need * 100) / 100 : 1;
+      var buyCost = short > 0 ? Math.round(short * RELIEF.buyCost) : 0;
+      var stock1 = Math.round((stock0 - used) * 10) / 10;
+      row.ledger.reliefStock = stock1;
+      row.ledger.reliefUsed = Math.round(fin(row.ledger.reliefUsed, 0) + used);
+      row.ledger.reliefBuyWan = Math.round(fin(row.ledger.reliefBuyWan, 0) + buyCost);
+      costWan += buyCost;
+      result.relief = { need: need, used: used, short: short, fill: fill, stockBefore: stock0, stockAfter: stock1, buyCostWan: buyCost };
       if (costWan > 0) {
         row.ledger.queueSpend = Math.round(fin(row.ledger.queueSpend, 0) + costWan);
         row.ledger.disasterSpend = Math.round(fin(row.ledger.disasterSpend, 0) + costWan);
@@ -114675,7 +114729,14 @@ var HX_GD = (function () {
       }
       result.gdpBefore = gdp0; result.gdpAfter = row.gdp; result.gdpLossPct = opt.gdpLoss;
       result.costWan = costWan; result.costTxt = wan(costWan);
+      cas = casualtiesOf(ev, key);
+      row.ledger.disasterDead = Math.round(fin(row.ledger.disasterDead, 0) + cas.dead);
+      row.ledger.disasterInjured = Math.round(fin(row.ledger.disasterInjured, 0) + cas.injured);
+      row.ledger.disasterMissing = Math.round(fin(row.ledger.disasterMissing, 0) + cas.missing);
+      result.casualties = cas;
     }
+    var hhLoss = fin(opt.hhLoss, 0) + (fill < 1 ? Math.round((1 - fill) * 0.02 * 1000) / 1000 : 0);
+    var hhSatAdj = fin(opt.hhSat, 0) - (fill < 1 ? Math.round((1 - fill) * 4) : 0);
     try {
       var H = root.HX && root.HX.hh && root.HX.hh.ensure ? root.HX.hh.ensure(G) : null;
       var pack = H && H.prov && (H.prov[prov] || (rows[0] && H.prov[rows[0].name]));
@@ -114683,8 +114744,8 @@ var HX_GD = (function () {
       if (samples.length) {
         var h = samples.slice().sort(function (a, b) { return fin(a.sat, 50) - fin(b.sat, 50); })[0];
         var inc0 = Math.round(fin(h.income, 0)), sat0 = Math.round(fin(h.sat, 50));
-        var inc1 = Math.max(1200, Math.round(inc0 * (1 - opt.hhLoss)));
-        var sat1 = clamp(Math.round(sat0 + opt.hhSat), 5, 98);
+        var inc1 = Math.max(1200, Math.round(inc0 * (1 - hhLoss)));
+        var sat1 = clamp(Math.round(sat0 + hhSatAdj), 5, 98);
         h.income = inc1; h.consumption = Math.round(inc1 * 0.6); h.sat = sat1;
         var kindTxt = (ev.disaster && ev.disaster.kind) || "自然灾害";
         h.disaster = { year: year, prov: prov, kind: kindTxt, reliefKey: key, reliefLabel: opt.label,
@@ -114692,6 +114753,13 @@ var HX_GD = (function () {
         h.disasterNote = dateTxt(nowAbs) + " " + kindTxt + "：" + opt.hhNote + "（家庭月收入 " + inc0 + " → " + inc1 + " 元，满意度 " + sat0 + " → " + sat1 + "）";
         result.household = { id: h.id, name: h.name, incomeBefore: inc0, incomeAfter: inc1, satBefore: sat0, satAfter: sat1, note: h.disasterNote };
         if (root.HX && root.HX.hh && root.HX.hh.ensure) root.HX.hh.ensure(G);
+      }
+    } catch (e) { }
+    try {
+      if (ev.result && ev.result.facts) {
+        var hasF = function (k) { return ev.result.facts.some(function (f) { return f && f.k === k; }); };
+        if (cas && !hasF("伤亡")) ev.result.facts.push({ k: "伤亡", v: "死亡 " + cas.dead + " 人 · 受伤 " + cas.injured + " 人" + (cas.missing ? " · 失联 " + cas.missing + " 人" : "") });
+        if (result.relief && !hasF("救灾物资")) ev.result.facts.push({ k: "救灾物资", v: "动用 " + result.relief.used + " 万件" + (result.relief.short ? "（外购 " + result.relief.short + " 万件）" : "") });
       }
     } catch (e) { }
     if (opt.fx) {
@@ -114904,6 +114972,22 @@ var HX_GD = (function () {
     var year = fin(G.year, 0);
     if (L.lastYear === year) return;
     L.lastYear = year;
+    /* 受过灾的省：每年末按储备上限的一半补齐救灾物资，采购款记进省账本 */
+    try {
+      provRows(G).forEach(function (row) {
+        if (!row.ledger || typeof row.ledger.reliefStock !== "number") return;
+        var cap = reliefCap(row), st0 = reliefStock(row);
+        if (st0 >= cap) return;
+        var refill = Math.min(cap - st0, Math.round(cap * 0.5));
+        if (refill <= 0) return;
+        var cost = Math.round(refill * RELIEF.unitCost);
+        row.ledger.reliefStock = st0 + refill;
+        row.ledger.reliefRefill = Math.round(fin(row.ledger.reliefRefill, 0) + cost);
+        row.ledger.reliefRefillYear = year;
+        row.ledger.reliefSpend = Math.round(fin(row.ledger.reliefSpend, 0) + cost);
+        row.ledger.queueSpend = Math.round(fin(row.ledger.queueSpend, 0) + cost);
+      });
+    } catch (e) { }
     var r = rng(fin(G.seed, 0) + "|liveY|" + year);
     var repTxt = (reports || []).join(" ");
     var made = [];
@@ -115245,6 +115329,8 @@ var HX_GD = (function () {
         + '<div class="lv-rgrid">'
         + '<div><span>财政列支</span><b>' + esc(r.costTxt || "0 亿元") + '</b></div>'
         + '<div><span>受灾省 GDP</span><b>' + (r.gdpBefore != null ? esc(r.gdpBefore) + ' → ' + esc(r.gdpAfter) + ' 亿元' : '—') + '</b></div>'
+        + (r.casualties ? '<div><span>伤亡</span><b>死亡 ' + r.casualties.dead + ' 人 · 受伤 ' + r.casualties.injured + ' 人' + (r.casualties.missing ? ' · 失联 ' + r.casualties.missing + ' 人' : '') + '</b></div>' : '')
+        + (r.relief ? '<div><span>救灾物资</span><b>动用 ' + r.relief.used + ' 万件（到位 ' + Math.round(r.relief.fill * 100) + '%）' + (r.relief.short ? ' · 外购 ' + r.relief.short + ' 万件' : '') + ' · 储备余 ' + r.relief.stockAfter + ' 万件</b></div>' : '')
         + '<div><span>受灾户</span><b>' + (hh ? esc(hh.name) : '—') + '</b></div>'
         + '<div><span>家庭月收入</span><b>' + (hh ? hh.incomeBefore + ' → ' + hh.incomeAfter + ' 元' : '—') + '</b></div>'
         + '<div><span>生活满意度</span><b>' + (hh ? hh.satBefore + ' → ' + hh.satAfter : '—') + '</b></div>'
@@ -115255,12 +115341,15 @@ var HX_GD = (function () {
     }
     var row = provRows(G).filter(function (x) { return x.name === ev.place; })[0] || provRows(G)[0];
     var gdp = row ? fin(row.gdp, 0) : 0;
+    var stock = row ? reliefStock(row) : 0;
     var opts = ["full", "standard", "lite"].map(function (k) {
       var o = DISASTER_RESP[k];
       var cost = Math.round(gdp * 10000 * (o.costPct || 0));
+      var need = reliefNeed(ev, k), short = Math.max(0, Math.round((need - stock) * 10) / 10);
+      var buy = short > 0 ? Math.round(short * RELIEF.buyCost) : 0;
       return '<button class="lv-ropt" onclick="HX.live.respond(\'' + esc(ev.id) + '\',\'' + k + '\')">'
         + '<b>' + esc(o.label) + '</b><span class="lv-ro-desc">' + esc(o.desc) + '</span>'
-        + '<span class="lv-ro-cost">预计列支 ' + esc(wan(cost)) + ' · 受灾户收入损失约 ' + Math.round((o.hhLoss || 0) * 100) + '%</span></button>';
+        + '<span class="lv-ro-cost">预计列支 ' + esc(wan(cost + buy)) + ' · 调拨物资 ' + need + ' 万件（储备 ' + stock + ' 万件' + (short ? '，缺口外购 ' + short + ' 万件' : '') + '） · 受灾户收入损失约 ' + Math.round((o.hhLoss || 0) * 100) + '%</span></button>';
     }).join("");
     return '<div class="lv-relief"><div class="lv-rh"><b>应急调度</b><span class="lv-rhint">灾情处置只可定一次，直接计入省账与受灾户</span></div>'
       + '<div class="lv-ropts">' + opts + '</div></div>';
@@ -115373,6 +115462,7 @@ var HX_GD = (function () {
   HX.live = {
     ensure: ensure, start: start, sync: sync, tick: tick, monthTick: monthTick, fromIntl: fromIntl, fromWorld: fromWorld, fromPolicy: fromPolicy, fromProject: fromProject,
     screenHtml: screenHtml, select: select, back: back, respond: disasterRespond,
+    reliefCap: reliefCap, reliefStock: reliefStock, reliefNeed: reliefNeed, casualtiesOf: casualtiesOf,
     KINDS: KINDS, _gen: GENS, _curAbs: curAbs, _revealed: revealedCount, _relief: DISASTER_RESP
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
