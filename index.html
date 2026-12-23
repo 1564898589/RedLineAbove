@@ -60040,6 +60040,15 @@ function pvGateOK(g,n){
   return true;
 }
 
+/* ---------- 具名者的固定设定 ----------
+   只写进档案「画像」区公开可见的几行，不改数值、不改台词池。 */
+var FIXED_LORE={
+  "张正宇":{nick:"懂车帝",lore:[{k:"喜好",v:"车，尤其豪车；聊起车比聊账本有兴致"}]},
+  "刘芮州":{lore:[{k:"异于常人",v:"睾丸较常人大（体检记录在册，本人从不提起）"}]},
+  "刘芮洲":{lore:[{k:"异于常人",v:"睾丸较常人大（体检记录在册，本人从不提起）"}]},
+  "陈世斌":{lore:[{k:"来历",v:"早年赴海外一个岛国修习忍道"}]},
+  "曹征圣":{lore:[{k:"癖好",v:"喜欢控制别人，凡事要按他的安排来"}]}
+};
 /* ---------- 十三张脸 ----------
    名字后面那句注释是这个人的说法，不是他的职务 —— 职务每一局不一样。 */
 var PERSON_SAY={
@@ -83169,6 +83178,11 @@ function letterDocStep(delta){
       rows.push('<div class="dz-row"><span class="dz-k">' + esc(k) + '</span><span class="dz-v ' + (cls || "") + '">' + v + '</span></div>');
     }
     row("性格", esc(n.trait || "—"));
+    var _lo = (typeof FIXED_LORE !== "undefined") ? FIXED_LORE[n.name] : null;
+    if (_lo) {
+      if (_lo.nick) row("外号", esc(_lo.nick));
+      (_lo.lore || []).forEach(function (x) { row(x.k, esc(x.v)); });
+    }
     row("出身", esc([n.bg, n.edu].filter(Boolean).join(" · ") || "—"));
     row("年龄", esc((n.age || "—") + "岁" + (n.health != null && lvl >= 2 && n.health < .45 ? " · 健康欠佳" : "")));
     /* 派系：推测级。摸得不透就只给"听说"口径。 */
