@@ -211,13 +211,154 @@ function attachTier(list,tier){
   list.forEach(function(e){e.tier=tier;});
   return list;
 }
+/* 城市人口动态（31.4-4，0.93.19）：各市常住人口不再只按省总量静态切分，
+   而按人均产出拉力（人随业走）与规模挤出（超大城疏解）年年算出净迁移与占比。 */
+(function (root) {
+  var HX = root.HX = root.HX || {};
+  function cpEsc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function cpFin(v, d) { return (typeof v === "number" && isFinite(v)) ? v : d; }
+  function cpCl(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function r4(v) { return Math.round(v * 10000) / 10000; }
+  function regOf(k) {
+    var rs = root.MAP_REGIONS || [];
+    for (var i = 0; i < rs.length; i++) if (rs[i].k === k) return rs[i];
+    return null;
+  }
+  function ensure(G) {
+    if (!G) return null;
+    var P = G.cityPopDyn;
+    if (!P || typeof P !== "object" || Array.isArray(P)) P = G.cityPopDyn = { y: 0, prov: {} };
+    if (!P.prov || typeof P.prov !== "object") P.prov = {};
+    return P;
+  }
+  /* 静态基准占比：按开局地市人口占比归一 */
+  function baseShares(k) {
+    var cs = root.citiesOfProvince ? (root.citiesOfProvince(k) || []) : [], sum = 0, sh = {};
+    cs.forEach(function (c) { sum += Math.max(0, cpFin(c.pop, 0)); });
+    cs.forEach(function (c) { sh[c.n] = sum > 0 ? Math.max(0, cpFin(c.pop, 0)) / sum : (cs.length ? 1 / cs.length : 0); });
+    return sh;
+  }
+  function curShares(G, k) {
+    var P = ensure(G), rg = P ? P.prov[k] : null, sh = {};
+    if (rg && rg.sh) {
+      var s = 0;
+      Object.keys(rg.sh).forEach(function (n) { s += cpFin(rg.sh[n], 0); });
+      if (s > 0) { Object.keys(rg.sh).forEach(function (n) { sh[n] = rg.sh[n] / s; }); return sh; }
+    }
+    /* 未结过账：本省列表（如 G.juris.city.list）若有现成人口则按现成人口，否则按静态基准 */
+    var rows = null;
+    if (G && G.juris && G.juris.city && k === (root.WORLD && root.WORLD.home) && G.juris.city.list) rows = G.juris.city.list;
+    if (rows && rows.length) {
+      var t = 0; rows.forEach(function (r) { t += Math.max(0, cpFin(r.pop, 0)); });
+      if (t > 0) { rows.forEach(function (r) { sh[r.name] = Math.max(0, cpFin(r.pop, 0)) / t; }); return sh; }
+    }
+    return baseShares(k);
+  }
+  /* 把动态人口占比套进按静态口径缩放的名单（只重分人口，GDP 不动） */
+  function applyList(k, list) {
+    var G = root.G; if (!G || !list || !list.length) return list;
+    var sh = curShares(G, k), T = 0;
+    list.forEach(function (e) { T += cpFin(e.pop, 0); });
+    if (!(T > 0)) T = root.regionPop ? cpFin(root.regionPop(k), 0) : 0;
+    var given = 0, best = 0;
+    list.forEach(function (e, i) {
+      var w = sh[e.n]; if (w === undefined) w = 0;
+      e.pop = r2(T * w);
+      given += e.pop;
+      if (e.pop > list[best].pop) best = i;
+    });
+    list[best].pop = r2(Math.max(0, list[best].pop + (r2(T) - r2(given))));
+    return list;
+  }
+  function flowOf(k, cityName) {
+    var P = root.G && ensure(root.G), rg = P ? P.prov[k] : null;
+    if (!rg || !rg.flow) return null;
+    return { pop: rg.pop ? rg.pop[cityName] : undefined, flow: rg.flow[cityName] || 0, chg: rg.chg ? (rg.chg[cityName] || 0) : 0, nat: rg.nat ? (rg.nat[cityName] || 0) : 0 };
+  }
+  function yearTick(G) {
+    var P = ensure(G); if (!P) return null;
+    var year = cpFin(G.year, 0);
+    if (P.y === year) return P.last || { y: year, skip: true };
+    var provSumAbs = 0, bestIn = null, bestOut = null;
+    (root.MAP_REGIONS || []).forEach(function (p) {
+      var k = p.k;
+      var base = root.scaleTo(root.citiesOfProvince(k), root.regionGdp(k), root.regionPop(k));
+      if (!base || !base.length) return;
+      var sh = curShares(G, k);
+      var T = root.regionPop(k);
+      var Tg = root.regionGdp(k), pcProv = Tg / Math.max(1, T);
+      var w = {}, wsum = 0;
+      var meta = {};
+      base.forEach(function (c) {
+        var s0 = cpFin(sh[c.n], 0);
+        var curPop = T * s0;
+        var pc = c.gdp / Math.max(1, curPop);
+        var rel = pcProv > 0 ? pc / pcProv - 1 : 0;
+        rel = cpCl(rel, -0.6, 1.6);
+        var m = cpCl(0.018 * rel - 0.35 * Math.max(0, s0 - 0.30), -0.018, 0.028);
+        var nat = cpCl(0.0035 - 0.006 * Math.max(0, s0 - 0.15), 0.001, 0.004);
+        w[c.n] = s0 * (1 + m + nat); wsum += w[c.n];
+        meta[c.n] = { m: m, nat: nat, curPop: curPop };
+      });
+      var newSh = {}, pop = {}, flow = {}, chg = {}, nat = {}, outG = {};
+      base.forEach(function (c) {
+        newSh[c.n] = w[c.n] / Math.max(1e-9, wsum);
+        var np = T * newSh[c.n], mt = meta[c.n];
+        pop[c.n] = r2(np);
+        flow[c.n] = r2(mt.curPop * mt.m);
+        chg[c.n] = r2(np - mt.curPop);
+        nat[c.n] = r2(mt.curPop * mt.nat);
+        outG[c.n] = r2(c.gdp);
+        var f = flow[c.n];
+        provSumAbs += Math.abs(f);
+        if (!bestIn || f > bestIn.v) bestIn = { n: c.n, prov: p.n, v: f };
+        if (!bestOut || f < bestOut.v) bestOut = { n: c.n, prov: p.n, v: f };
+      });
+      P.prov[k] = { y: year, sh: newSh, pop: pop, flow: flow, chg: chg, nat: nat, gdp: outG };
+      /* 本省（玩家所在省）有真实榜单行：同步写回 G.juris.city.list 的常住人口 */
+      if (G.juris && G.juris.city && k === (root.WORLD && root.WORLD.home) && G.juris.city.list) {
+        G.juris.city.list.forEach(function (r) { if (pop[r.name] !== undefined) r.pop = pop[r.name]; });
+      }
+    });
+    P.y = year;
+    var sum = { y: year, moveTotal: r2(provSumAbs), inflow: bestIn, outflow: bestOut };
+    P.last = sum;
+    return sum;
+  }
+  function panelHtml(s) {
+    var G = root.G;
+    if (!G || !s || !s.k || !(s.d >= 1)) return "";
+    var P = ensure(G), rg = P && P.prov[s.k];
+    var list = root.liveCitiesOf ? root.liveCitiesOf(s.k) : [];
+    if (!list.length) return "";
+    var provName = (regOf(s.k) || {}).n || "";
+    var h = '<div class="sec-t" style="margin-top:14px">城市人口流向 <span class="pill">人随业走 · 按人均产出与规模年年重分</span>'
+      + '<span class="pill">' + cpEsc(provName) + '</span></div>'
+      + '<div class="result"><table class="cp-tb"><thead><tr><th>地市</th><th>常住人口（万人）</th><th>今年净迁移</th><th>较上年增减</th></tr></thead><tbody>';
+    list.forEach(function (c) {
+      var f = flowOf(s.k, c.n);
+      var fv = f ? f.flow : 0, cv = f ? f.chg : 0;
+      var cls = fv > 0.005 ? "cp-in" : (fv < -0.005 ? "cp-out" : "");
+      h += '<tr><td>' + cpEsc(c.n) + '</td><td>' + (cpFin(c.pop, 0)).toFixed(1) + '</td>'
+        + '<td class="' + cls + '">' + (f ? ((fv > 0 ? "+" : "") + fv.toFixed(2)) : "未结算") + '</td>'
+        + '<td>' + (f ? ((cv >= 0 ? "+" : "") + cv.toFixed(2)) : "—") + '</td></tr>';
+    });
+    h += '</tbody></table><div class="stat-help" style="margin-top:6px">人口往人均产出高的城市聚，占比过高的大城市有人口疏解；各市净迁移加总受人口自然增长抵消，全省常住人口总量不变。</div></div>';
+    return h;
+  }
+  HX.cityPop = { ensure: ensure, yearTick: yearTick, applyList: applyList, flowOf: flowOf, panelHtml: panelHtml, baseShares: baseShares };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+
 /* 一个省当年的地市名录。entry 存在 = 这一行就在榜单上（有主官、有综合分）。 */
 function liveCitiesOf(k){
   if(G&&G.juris&&G.juris.city&&k===WORLD.home)
     return attachTier(G.juris.city.list.map(function(e){
       return {n:e.name,gdp:e.gdp,pop:e.pop,entry:e};
     }),"city");
-  return attachTier(scaleTo(citiesOfProvince(k),regionGdp(k),regionPop(k)),"city");
+  var list=scaleTo(citiesOfProvince(k),regionGdp(k),regionPop(k));
+  if(typeof HX!=="undefined"&&HX.cityPop)list=HX.cityPop.applyList(k,list);
+  return attachTier(list,"city");
 }
 function cityEconLive(k,cityName){
   var cs=liveCitiesOf(k),i;
