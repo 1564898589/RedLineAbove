@@ -47811,11 +47811,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.5";
-var GAME_BUILD="2026-12-23.48";
+var GAME_VERSION="0.93.6";
+var GAME_BUILD="2026-12-23.49";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.6",name:"牵线",date:"2026-12-23",
+   lead:"本次更新给关系网补上「结」这一手：在人物接触页出面做个东，把两位同派系、够得着的干部引到一起，结一条盟友线，两边都记你一笔提携。",
+   groups:[
+    {kind:"new",items:[
+      "人物档案「接触」页签新增「牵线」一块：列出最多三位同派系、够得着、彼此尚无往来且盟友名额未满的干部，费精力 2，点一下把两人引到一起，结一条盟友线（线由你牵，来源记「经你牵的线」）。",
+      "牵成之后两边各记一条「提携」记忆，对你更信得过（一位信任 +2，另一位 +1）；每人每年只能替他牵一回，当年牵过按钮置灰并写明原因。",
+      "两人结着梁子、本来就认识、或任一方盟友名额已满，都牵不成——不扣精力，只给一句回话。"
+    ]}
+   ]},
   {v:"0.93.5",name:"饭碗",date:"2026-12-23",
    lead:"本次更新让居民家庭样本的进项跟着户主的饭碗走：干什么活、入哪一阶层，家里的月收入就按那一行的系数算；卡片上多一行「户主饭碗」。",
    groups:[
@@ -51206,6 +51215,60 @@ function trainNpc(id,key){
   n.train={y:G.year,kind:a.key}; n.boostY=G.year;
   try{remember(n,a.mem,"up");}catch(e){}
   try{toast("已"+a.name+"："+n.name+"。这三年里，提拔时会多算你这一把。");}catch(e){}
+  try{save();}catch(e){}
+  try{render();}catch(e){}
+}
+/* ---------- 牵线：做个东，把两个人引到一起 ----------
+   关系网原先只能看与拆（离间），不能结。现在你可以出面把两位够得着的干部引到一起：
+   结一条盟友线，两边都记你一笔「提携」；两人结着梁子、本就认识、名额满了都不成。
+   每人每年一回，费精力 2。 */
+var INTRO_MAX=3;
+function introCands(n){
+  if(!n||!G||!G.world)return [];
+  var out=[];
+  (G.world.npcs||[]).forEach(function(o){
+    if(!o||o.id===n.id||!o.alive||o.close||o.biz||o.status!=="active")return;
+    if(typeof reachOf==="function"&&reachOf(o)>=2)return;
+    if(n.faction&&o.faction&&n.faction!==o.faction)return;
+    if(typeof bondW==="function"&&bondW(n.id,o.id,"rival")>0)return;
+    if(bondsOf(n.id).some(function(x){return (x.a===o.id||x.b===o.id);}))return;
+    if(typeof canBond==="function"&&(!canBond(n.id,"ally")||!canBond(o.id,"ally")))return;
+    out.push(o);
+  });
+  out.sort(function(a,b){return a.id<b.id?-1:1;});
+  return out;
+}
+function introBlock(n){
+  if(!n||!n.alive||n.close||n.biz||n.status!=="active")return "";
+  if(typeof reachOf==="function"&&reachOf(n)>=2)return "";
+  var cs=introCands(n).slice(0,INTRO_MAX);
+  if(!cs.length)return "";
+  var used=!!(n.intro&&n.intro.y===G.year);
+  var rows=cs.map(function(o){
+    var dis=used||G.energy<2;
+    var why=used?"今年已经替他牵过":(G.energy<2?"眼下的精力不够":"费精力 2");
+    return '<button class="pact'+(dis?' dis':'')+'" '+(dis?'disabled':'')+' onclick="introNpc(\''+n.id+'\',\''+o.id+'\')">'
+      +'<div class="pact-top"><span class="pact-name">'+esc("把"+n.name+"和"+o.name+"引到一起")+'</span><span class="pact-rate">'+esc(why)+'</span></div>'
+      +'<div class="pact-desc">'+esc("你出面做个东，让两位认识、走近。成了结一条盟友线；两人要是有梁子，这事做不成。")+'</div>'
+      +'<div class="pact-cost">费精力 2</div></button>';
+  }).join("");
+  var last=(n.intro&&n.intro.with)?('<div class="stat-help">上次：'+esc((G.startYear||2000)+n.intro.y-1)+' 年把 '+esc((findNpc(n.intro.with)||{}).name||"他")+' 引给了他。</div>'):"";
+  return '<div class="pgrp sch-launch"><div class="pgrp-t">牵线 <span class="tagline">做个东，把两个人引到一起 · 每人每年一回</span></div>'+rows+last+'</div>';
+}
+function introNpc(id, otherId){
+  var n=findNpc(id), o=findNpc(otherId); if(!n||!o)return;
+  if(n.intro&&n.intro.y===G.year){try{toast("今年已经替他牵过线了。");}catch(e){}return;}
+  if(G.energy<2){try{toast("眼下的精力不够。");}catch(e){}return;}
+  if(typeof bondW==="function"&&bondW(n.id,o.id,"rival")>0){try{toast("这两人结着梁子，牵不到一块。");}catch(e){}return;}
+  if(bondsOf(n.id).some(function(x){return (x.a===o.id||x.b===o.id);})){try{toast("这两人本来就认识，不用你牵。");}catch(e){}return;}
+  G.energy-=2;
+  addBond(n.id,o.id,"ally",0.6,"经"+(G.pcName||"你")+"牵的线");
+  try{remember(n,"你把"+o.name+"引荐给他，两个人从此走近了。","up");}catch(e){}
+  try{remember(o,"你把"+n.name+"引荐给他，两个人从此走近了。","up");}catch(e){}
+  try{getRel(n.id).trust+=2;}catch(e){}
+  try{getRel(o.id).trust+=1;}catch(e){}
+  n.intro={y:G.year,with:o.id};
+  try{toast("已牵线："+n.name+" 与 "+o.name+" 结成了盟友。");}catch(e){}
   try{save();}catch(e){}
   try{render();}catch(e){}
 }
@@ -83776,6 +83839,7 @@ function letterDocStep(delta){
     var talkPanel = '<div class="dz-acts">'
       + pactBlocks(n, rel)
       + ((typeof window.trainBlock === "function") ? (window.trainBlock(n) || "") : "")
+      + ((typeof window.introBlock === "function") ? (window.introBlock(n) || "") : "")
       + ((window.reachOf && window.reachOf(n) >= 2) ? "" : (call(window.schemeLaunchBlock, n) || ""))
       + '</div>';
 
