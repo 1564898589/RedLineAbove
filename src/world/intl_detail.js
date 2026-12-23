@@ -520,7 +520,7 @@
   I2.setQuery = function (q) { setUi(function (ui) { ui.q = String(q || "").trim(); }); };
   I2.setSort = function (k) { setUi(function (ui) { ui.sort = k; if (ui.view !== "table" && ui.view !== "list") ui.view = "table"; }); };
   I2.setLogKind = function (k) { setUi(function (ui) { ui.logKind = k; }); };
-  I2.clearSel = function () { var G = root.G; if (!G) return; var I = I2.ensure(G); I.sel = null; try { if (typeof root.save === "function") root.save(); } catch (e) { } if (typeof root.render === "function") root.render(); };
+  I2.clearSel = function () { var G = root.G; if (!G) return; var I = I2.ensure(G); I.sel = null; try { if (typeof root.save === "function") root.save(); } catch (e) { } if (typeof root.render === "function") root.render(); try { if (root.HX && root.HX.intl && root.HX.intl._restoreListScroll) root.HX.intl._restoreListScroll(); } catch (e) { } };
   I2.setDetailTab = function (k) { setUi(function (ui) { ui.detailTab = (k === "eco" || k === "intel" || k === "admin" || k === "fac") ? k : "rel"; }); };
   I2.selectFaction = function (idx) {
     var G = root.G, M = root.HX && root.HX.intlModel;

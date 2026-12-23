@@ -49931,6 +49931,17 @@ document.addEventListener("keydown",function(e){
     if(G&&G.screen){
       if(G.screen==="stock"&&window.HX&&HX.stock&&G.stock&&G.stock.focus){HX.stock.closeDetail();return;}
       if(G.screen==="globe"&&window.HX&&HX.globe&&HX.globe._ui&&HX.globe._ui().tab==="detail"&&HX.globe._ui().firm){HX.globe.closeDetail();return;}
+      if(G.screen==="intl"&&window.HX&&HX.intl){
+        var II=HX.intl.ensure?HX.intl.ensure(G):null, iu=II&&II.ui;
+        if(iu&&iu.detailTab==="fac"&&iu.fac&&HX.intl.clearFaction){HX.intl.clearFaction();return;}
+        if(iu&&iu.detailTab==="admin"&&iu.admin&&iu.admin.path&&HX.intl.selectAdmin){var seg=String(iu.admin.path).split(".");seg.pop();HX.intl.selectAdmin(seg.join("."));return;}
+        if(II&&II.sel&&HX.intl.clearSel){HX.intl.clearSel();return;}
+      }
+      if(G.screen==="worldarc"&&window.HX&&HX.worldArc&&HX.worldArc._ui){
+        var wu=HX.worldArc._ui;
+        if(wu&&wu.view){if(wu.returnNews&&HX.worldArc.returnNews)HX.worldArc.returnNews();else if(HX.worldArc.closeView)HX.worldArc.closeView();return;}
+        if(wu&&wu.nv&&HX.worldArc.closeNewsView){HX.worldArc.closeNewsView();return;}
+      }
       var keep={meeting:1,meetpick:1,schemepick:1,crisis:1,crforce:1};
       if(!keep[G.screen]&&typeof closeScreen==="function"){closeScreen();return;}
     }
@@ -109459,13 +109470,22 @@ var HX_GD = (function () {
   ER["intl.inc.cool"] = function (ev) { var G = root.G, a = args(ev), I = ensure(G); if (!I || !I.c[a[0]]) return; I.c[a[0]].rel = clamp(I.c[a[0]].rel + 1, 0, 100); I.own.prestige = clamp(I.own.prestige - 1, 0, 100); };
   function log(t, cls) { try { if (typeof root.pushLog === "function") root.pushLog(t, cls); } catch (e) { } }
 
+  var _listScroll = 0;
+  function screenEl() { try { return (typeof document !== "undefined" && document.querySelector) ? document.querySelector(".screen") : null; } catch (e) { return null; } }
+  function restoreListScroll() { var sc = screenEl(); if (sc) sc.scrollTop = _listScroll || 0; }
   function select(id) {
     var G = root.G; if (!G) return;
-    var I = ensure(G); I.sel = (I.sel === id) ? null : id;
+    var I = ensure(G), was = !!I.sel, next = (I.sel === id) ? null : id;
+    if (!was && next) { var sc0 = screenEl(); if (sc0) _listScroll = sc0.scrollTop || 0; }
+    I.sel = next;
     if (I.sel && I.ui && I.ui.view === "world") I.ui.view = "list";
     try { if (typeof root.save === "function") root.save(); } catch (e) { }
     if (typeof root.render === "function") root.render();
-    if (I.sel && typeof document !== "undefined" && typeof requestAnimationFrame === "function") requestAnimationFrame(function () { var el = document.getElementById("itl-detail"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start", behavior: "smooth" }); });
+    if (I.sel) {
+      var el = document.getElementById("itl-detail"), sc = screenEl();
+      if (el && sc) sc.scrollTop = Math.max(0, el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8);
+      else if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" });
+    } else restoreListScroll();
   }
   function uiAct(id, k) {
     var G = root.G; if (!G) return;
@@ -109485,7 +109505,7 @@ var HX_GD = (function () {
 
   HX.intl = {
     ensure: ensure, yearTick: yearTick, canAct: canAct, act: act, actDesc: actDesc, onWorldEvent: onWorldEvent,
-    select: select, uiAct: uiAct,
+    select: select, uiAct: uiAct, _restoreListScroll: restoreListScroll,
     COUNTRIES: C, ACTS: ACTS, actMeta: actMeta, _lvl: lvl, LVL_NAME: LVL_NAME, flagHtml: flagHtml, countryOf: countryOf, _bump: bump
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
@@ -111462,7 +111482,7 @@ var HX_GD = (function () {
   I2.setQuery = function (q) { setUi(function (ui) { ui.q = String(q || "").trim(); }); };
   I2.setSort = function (k) { setUi(function (ui) { ui.sort = k; if (ui.view !== "table" && ui.view !== "list") ui.view = "table"; }); };
   I2.setLogKind = function (k) { setUi(function (ui) { ui.logKind = k; }); };
-  I2.clearSel = function () { var G = root.G; if (!G) return; var I = I2.ensure(G); I.sel = null; try { if (typeof root.save === "function") root.save(); } catch (e) { } if (typeof root.render === "function") root.render(); };
+  I2.clearSel = function () { var G = root.G; if (!G) return; var I = I2.ensure(G); I.sel = null; try { if (typeof root.save === "function") root.save(); } catch (e) { } if (typeof root.render === "function") root.render(); try { if (root.HX && root.HX.intl && root.HX.intl._restoreListScroll) root.HX.intl._restoreListScroll(); } catch (e) { } };
   I2.setDetailTab = function (k) { setUi(function (ui) { ui.detailTab = (k === "eco" || k === "intel" || k === "admin" || k === "fac") ? k : "rel"; }); };
   I2.selectFaction = function (idx) {
     var G = root.G, M = root.HX && root.HX.intlModel;
@@ -127158,6 +127178,8 @@ function meetOrdersCardHtml(){
   function ms() { var G = G_(); return (G ? fin(G.year, 1) : 1) * 12 + fin(G && G.month, 1); }
   function h32(s) { s = String(s); var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; } return h >>> 0; }
   function h01(s) { return (h32(s) % 100000) / 100000; }
+  var _listScroll = 0, _newsScroll = 0;
+  function screenEl() { try { return (typeof document !== "undefined" && document.querySelector) ? document.querySelector(".screen") : null; } catch (e) { return null; } }
   function rep(s) { var r = root.render; if (typeof r === "function") { try { r(); } catch (e) { } } }
   function sv(s) { var f = root.save; if (typeof f === "function") { try { f(); } catch (e) { } } }
 
@@ -128758,10 +128780,12 @@ function meetOrdersCardHtml(){
       var n = null; try { n = typeof root.findNpc === "function" ? root.findNpc(id) : null; } catch (e) { }
       if (n) syncNpc(n, G);
     }
+    if (!ui.view) { var sc0 = screenEl(); if (sc0) _listScroll = sc0.scrollTop || 0; }
     ui.viewTab = from || ui.tab || "people";
     ui.tab = "people"; ui.view = id; ui.nv = null; rep();
+    var sc1 = screenEl(); if (sc1) sc1.scrollTop = 0;
   }
-  function closeView() { var t = ui.viewTab || "people"; ui.view = null; ui.tab = t; ui.returnNews = false; rep(); }
+  function closeView() { var t = ui.viewTab || "people"; ui.view = null; ui.tab = t; ui.returnNews = false; rep(); var sc = screenEl(); if (sc) sc.scrollTop = _listScroll || 0; }
   function returnNews() {
     var G = G_(); if (!G) return;
     ui.returnNews = false; ui.view = null; ui.tab = "people";
@@ -128778,10 +128802,12 @@ function meetOrdersCardHtml(){
       if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
       rep();
     } else {
+      if (!ui.nv) { var sc0 = screenEl(); if (sc0) _newsScroll = sc0.scrollTop || 0; }
       ui.nv = id; ui.tab = "news"; rep();
+      var sc1 = screenEl(); if (sc1) sc1.scrollTop = 0;
     }
   }
-  function closeNewsView() { ui.nv = null; rep(); }
+  function closeNewsView() { ui.nv = null; rep(); var sc = screenEl(); if (sc) sc.scrollTop = _newsScroll || 0; }
   function openNpc(id) {
     if (typeof root.openPerson !== "function") return;
     try { root.openPerson(id); } catch (e) { }
@@ -128792,6 +128818,7 @@ function meetOrdersCardHtml(){
     if (!A.people[id]) { var n = null; try { n = typeof root.findNpc === "function" ? root.findNpc(id) : null; } catch (e) { } if (n) syncNpc(n, G); }
     ui.tab = "people"; ui.view = id; ui.viewTab = "people"; ui.returnNews = true; ui.nv = null;
     G.screen = "worldarc"; sv(); rep();
+    var sc = screenEl(); if (sc) sc.scrollTop = 0;
   }
   function openCountry(code) {
     var G = G_(); if (!G) return;

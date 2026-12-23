@@ -287,13 +287,22 @@
   ER["intl.inc.cool"] = function (ev) { var G = root.G, a = args(ev), I = ensure(G); if (!I || !I.c[a[0]]) return; I.c[a[0]].rel = clamp(I.c[a[0]].rel + 1, 0, 100); I.own.prestige = clamp(I.own.prestige - 1, 0, 100); };
   function log(t, cls) { try { if (typeof root.pushLog === "function") root.pushLog(t, cls); } catch (e) { } }
 
+  var _listScroll = 0;
+  function screenEl() { try { return (typeof document !== "undefined" && document.querySelector) ? document.querySelector(".screen") : null; } catch (e) { return null; } }
+  function restoreListScroll() { var sc = screenEl(); if (sc) sc.scrollTop = _listScroll || 0; }
   function select(id) {
     var G = root.G; if (!G) return;
-    var I = ensure(G); I.sel = (I.sel === id) ? null : id;
+    var I = ensure(G), was = !!I.sel, next = (I.sel === id) ? null : id;
+    if (!was && next) { var sc0 = screenEl(); if (sc0) _listScroll = sc0.scrollTop || 0; }
+    I.sel = next;
     if (I.sel && I.ui && I.ui.view === "world") I.ui.view = "list";
     try { if (typeof root.save === "function") root.save(); } catch (e) { }
     if (typeof root.render === "function") root.render();
-    if (I.sel && typeof document !== "undefined" && typeof requestAnimationFrame === "function") requestAnimationFrame(function () { var el = document.getElementById("itl-detail"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start", behavior: "smooth" }); });
+    if (I.sel) {
+      var el = document.getElementById("itl-detail"), sc = screenEl();
+      if (el && sc) sc.scrollTop = Math.max(0, el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8);
+      else if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" });
+    } else restoreListScroll();
   }
   function uiAct(id, k) {
     var G = root.G; if (!G) return;
@@ -313,7 +322,7 @@
 
   HX.intl = {
     ensure: ensure, yearTick: yearTick, canAct: canAct, act: act, actDesc: actDesc, onWorldEvent: onWorldEvent,
-    select: select, uiAct: uiAct,
+    select: select, uiAct: uiAct, _restoreListScroll: restoreListScroll,
     COUNTRIES: C, ACTS: ACTS, actMeta: actMeta, _lvl: lvl, LVL_NAME: LVL_NAME, flagHtml: flagHtml, countryOf: countryOf, _bump: bump
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
