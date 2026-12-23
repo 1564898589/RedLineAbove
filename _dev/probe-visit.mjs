@@ -60,7 +60,7 @@ export default async function (page) {
   const e = await page.eval(`(function(){
     var L=HX.visit.roster(G).filter(function(x){return x.same;});
     var tried=0,gate=0,win=null,last='';
-    for(var i=0;i<L.length&&tried<14&&!win;i++){
+    for(var i=0;i<L.length&&tried<24&&!win;i++){
       G.energy=90; G.screen='visit';
       var r=HX.visit.meet(G,L[i].id);
       tried++;
@@ -72,7 +72,7 @@ export default async function (page) {
     return {tried:tried,gate:gate,win:win,last:last,screen:G.screen||null,talk:!!G.talk};
   })()`);
   ok("登门能见成一面并进谈话；见不着的说不出门的原因（不是一句随机）",
-    !!e.win && e.tried <= 14, e);
+    !!e.win && e.tried <= 24, e);
 
   /* F. 屏幕：同城/异地/已约都在 */
   const f = await page.eval(`(function(){

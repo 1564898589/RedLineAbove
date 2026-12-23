@@ -1,9 +1,11 @@
 /* ============================================================
    HX.hh —— 居民家庭样本与人口迁移（V13 第九部分）
    ------------------------------------------------------------
-   每个省生成 3 户可查看的普通家庭样本（成员/职业/收入/住房/教育与医疗负担/
+   每个省生成 6 户可查看的普通家庭样本（按阶层分层：工薪 2 户、个体 1 户、
+   事业 1 户、退休 1 户、灵活就业 1 户；成员/职业/收入/住房/教育与医疗负担/
    满意度），按年随本省经济与企业产出变化；年度计算人口吸引力并迁移。
    状态落在 G.hh：{v, lastYear, sel, prov:{name:{samples[],hist[]}}, lastMig[], hist[]}
+   v=2 起每省 6 户；旧档 v=1 只抽了 3 户，读入时按同一注种子补齐到 6 户。
    挂载：window.HX.hh
    ============================================================ */
 (function (root) {
@@ -23,8 +25,18 @@
   }
   var SUR = "赵钱孙李周吴郑王冯陈褚卫蒋沈韩杨朱秦尤许何吕施张孔曹严华金魏陶姜".split("");
   var GN = ["建国", "秀兰", "志强", "桂英", "海涛", "晓梅", "国强", "玉兰", "建军", "红梅", "文斌", "小燕", "德明", "秀英", "立新", "春梅"];
-  var JOBS = [{ n: "工厂工人", pay: 0.92, tier: "工薪" }, { n: "超市店员", pay: 0.78, tier: "工薪" }, { n: "个体摊主", pay: 1.18, tier: "个体" }, { n: "出租车司机", pay: 1.02, tier: "工薪" }, { n: "小学教师", pay: 1.08, tier: "事业" }, { n: "社区卫生站护士", pay: 1.0, tier: "事业" }, { n: "快递员", pay: 0.85, tier: "工薪" }, { n: "建筑工人", pay: 0.95, tier: "工薪" }, { n: "办公室文员", pay: 1.0, tier: "工薪" }, { n: "农技员", pay: 0.88, tier: "事业" }, { n: "退休职工", pay: 0.62, tier: "退休" }, { n: "家政工", pay: 0.72, tier: "工薪" }, { n: "餐馆厨师", pay: 0.94, tier: "个体" }, { n: "公交司机", pay: 0.96, tier: "工薪" }];
+  var JOBS = [{ n: "工厂工人", pay: 0.92, tier: "工薪" }, { n: "超市店员", pay: 0.78, tier: "工薪" }, { n: "个体摊主", pay: 1.18, tier: "个体" }, { n: "出租车司机", pay: 1.02, tier: "工薪" }, { n: "小学教师", pay: 1.08, tier: "事业" }, { n: "社区卫生站护士", pay: 1.0, tier: "事业" }, { n: "快递员", pay: 0.85, tier: "工薪" }, { n: "建筑工人", pay: 0.95, tier: "工薪" }, { n: "办公室文员", pay: 1.0, tier: "工薪" }, { n: "农技员", pay: 0.88, tier: "事业" }, { n: "退休职工", pay: 0.62, tier: "退休" }, { n: "家政工", pay: 0.72, tier: "工薪" }, { n: "餐馆厨师", pay: 0.94, tier: "个体" }, { n: "公交司机", pay: 0.96, tier: "工薪" }, { n: "打零工", pay: 0.66, tier: "灵活" }, { n: "摆地摊", pay: 0.76, tier: "灵活" }, { n: "跑腿代办", pay: 0.70, tier: "灵活" }];
   var HOUSING = ["老旧小区两居", "自建平房", "商品房小三居", "单位宿舍", "租住城中村", "安置房"];
+  /* 分层抽样：每省 6 户各占一个阶层槽位，免得六户全抽成同一类人。
+     槽位顺序固定，户号 i 与种子 |i 一一对应：旧档补户、跨年重算都不会换人。 */
+  var TIER_SLOTS = ["工薪", "个体", "事业", "退休", "灵活", "工薪"];
+  var HH_N = TIER_SLOTS.length;
+  var JOBS_BY_TIER = {};
+  JOBS.forEach(function (j) { (JOBS_BY_TIER[j.tier] = JOBS_BY_TIER[j.tier] || []).push(j); });
+  function jobForTier(tier, r) {
+    var pool = JOBS_BY_TIER[tier] || JOBS;
+    return pool[Math.floor(r() * pool.length) % pool.length];
+  }
 
   function rows(G) {
     try { return (G.juris && G.juris.prov && G.juris.prov.list || []).filter(function (x) { return x && !x.isNation; }); }
@@ -32,16 +44,24 @@
   }
   function ensure(G) {
     if (!G) return null;
-    if (!G.hh || typeof G.hh !== "object") G.hh = { v: 1, lastYear: 0, sel: null, prov: {}, lastMig: [], hist: [] };
+    if (!G.hh || typeof G.hh !== "object") G.hh = { v: 2, lastYear: 0, sel: null, prov: {}, lastMig: [], hist: [] };
     var H = G.hh;
+    if (typeof H.v !== "number") H.v = 1;
     if (!H.prov) H.prov = {};
     if (!H.lastMig) H.lastMig = [];
     if (!Array.isArray(H.hist)) H.hist = [];
     rows(G).forEach(function (r) {
-      if (!H.prov[r.name]) H.prov[r.name] = { samples: makeSamples(G, r), hist: [] };
-      if (!Array.isArray(H.prov[r.name].hist)) H.prov[r.name].hist = [];
-      recordHist(G, H.prov[r.name]);
+      var pack = H.prov[r.name];
+      if (!pack) pack = H.prov[r.name] = { samples: makeSamples(G, r), hist: [] };
+      if (!Array.isArray(pack.samples)) pack.samples = [];
+      /* 旧档每省只有 3 户：原有 0–2 号原样留着，按同一注种子把 3–5 号补齐 */
+      if (pack.samples.length < HH_N) {
+        for (var i = pack.samples.length; i < HH_N; i++) pack.samples.push(makeSampleAt(G, r, i));
+      }
+      if (!Array.isArray(pack.hist)) pack.hist = [];
+      recordHist(G, pack);
     });
+    if (H.v < 2) H.v = 2;
     if (!H.sel) H.sel = (root.WORLD && root.WORLD.province) || (rows(G)[0] && rows(G)[0].name) || null;
     return H;
   }
@@ -56,25 +76,27 @@
     else pack.hist.push(item);
     if (pack.hist.length > 24) pack.hist.splice(0, pack.hist.length - 24);
   }
+  function makeSampleAt(G, row, i) {
+    var econ = fin(row.dims && row.dims.economy, 50), live = fin(row.dims && row.dims.livelihood, 50);
+    var r = rng(fin(G.seed, 0) + "|hh|" + row.name + "|" + i);
+    var sur = SUR[Math.floor(r() * SUR.length)];
+    var age = 32 + Math.floor(r() * 22);
+    var j0 = jobForTier(TIER_SLOTS[i % TIER_SLOTS.length], r);
+    var income = Math.round((2600 + econ * 32) * j0.pay * (0.82 + r() * 0.36) + 400);
+    var members = [{ role: "户主", name: sur + GN[Math.floor(r() * GN.length)], age: age, job: j0.n, tier: j0.tier }];
+    if (r() < 0.85) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)].n });
+    if (r() < 0.75) members.push({ role: "子女", name: sur + GN[Math.floor(r() * GN.length)], age: 6 + Math.floor(r() * 14), job: "在读" });
+    if (r() < 0.45) members.push({ role: "老人", name: sur + GN[Math.floor(r() * GN.length)], age: 60 + Math.floor(r() * 18), job: "退休/务农" });
+    if (members.length < 2) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)].n });
+    var edu = members.some(function (m) { return m.role === "子女" && m.age >= 6 && m.age <= 22; }) ? Math.round(500 + r() * 1600) : 0;
+    var med = Math.round(r() * 700 + (members.length >= 4 ? 300 : 0));
+    var h = { id: "hh:" + row.name + ":" + i, prov: row.name, job: j0.n, tier: j0.tier, name: sur + "家", members: members, income: income, housing: HOUSING[Math.floor(r() * HOUSING.length)], area: 45 + Math.floor(r() * 75), eduBurden: edu, medBurden: med, consumption: Math.round(income * (0.55 + r() * 0.2)), note: "" };
+    h.sat = satisfaction(h, live);
+    return h;
+  }
   function makeSamples(G, row) {
-    var out = [], econ = fin(row.dims && row.dims.economy, 50), live = fin(row.dims && row.dims.livelihood, 50);
-    for (var i = 0; i < 3; i++) {
-      var r = rng(fin(G.seed, 0) + "|hh|" + row.name + "|" + i);
-      var sur = SUR[Math.floor(r() * SUR.length)];
-      var age = 32 + Math.floor(r() * 22);
-      var j0 = JOBS[Math.floor(r() * JOBS.length)];
-      var income = Math.round((2600 + econ * 32) * j0.pay * (0.82 + r() * 0.36) + 400);
-      var members = [{ role: "户主", name: sur + GN[Math.floor(r() * GN.length)], age: age, job: j0.n, tier: j0.tier }];
-      if (r() < 0.85) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)].n });
-      if (r() < 0.75) members.push({ role: "子女", name: sur + GN[Math.floor(r() * GN.length)], age: 6 + Math.floor(r() * 14), job: "在读" });
-      if (r() < 0.45) members.push({ role: "老人", name: sur + GN[Math.floor(r() * GN.length)], age: 60 + Math.floor(r() * 18), job: "退休/务农" });
-      if (members.length < 2) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)].n });
-      var edu = members.some(function (m) { return m.role === "子女" && m.age >= 6 && m.age <= 22; }) ? Math.round(500 + r() * 1600) : 0;
-      var med = Math.round(r() * 700 + (members.length >= 4 ? 300 : 0));
-      var h = { id: "hh:" + row.name + ":" + i, prov: row.name, job: j0.n, tier: j0.tier, name: sur + "家", members: members, income: income, housing: HOUSING[Math.floor(r() * HOUSING.length)], area: 45 + Math.floor(r() * 75), eduBurden: edu, medBurden: med, consumption: Math.round(income * (0.55 + r() * 0.2)), note: "" };
-      h.sat = satisfaction(h, live);
-      out.push(h);
-    }
+    var out = [];
+    for (var i = 0; i < HH_N; i++) out.push(makeSampleAt(G, row, i));
     return out;
   }
   function satisfaction(h, live) {
@@ -241,8 +263,9 @@
     var di = deltaOf(last.inc, prev && prev.inc, true);
     var ds = deltaOf(last.sat, prev && prev.sat, false);
     var tail = all.length > 12 ? ("（最近 12 年，共保留 " + all.length + " 年）") : "";
+    var hn = (pack && pack.samples && pack.samples.length) || HH_N;
     var span = hs.length > 1
-      ? (years[0] + "—" + years[years.length - 1] + " 年" + tail + " · 3 户均值")
+      ? (years[0] + "—" + years[years.length - 1] + " 年" + tail + " · " + hn + " 户均值")
       : (years[0] + " 年 · 首年基线，待下一次年度结算");
     return '<div class="hh-trend"><div class="hh-trend-h"><b>' + esc(sel) + ' 家庭样本走势</b><span>' + span + '</span></div>'
       + '<div class="hh-charts">'
@@ -272,7 +295,7 @@
       + (typeof root.screenTop === "function" ? root.screenTop("居民家庭", "普通人的账本 · 样本随经济与民生逐年变化", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
       + '<div class="screen-body"><div class="hh-wrap">'
       + ((root.HX && root.HX.assets && root.HX.assets.banner) ? root.HX.assets.banner("hh-life", { h: 170 }) : "")
-      + '<div class="stat-help" style="margin-bottom:8px">每省 3 户家庭样本：收入随本省企业产出与民生状况逐年变动；满意度由收入扣除教育、医疗与基本消费后的余量决定。人口每年按地区吸引力净流入或净流出。</div>'
+      + '<div class="stat-help" style="margin-bottom:8px">每省 6 户家庭样本（按阶层分层：工薪 2 户、个体 1 户、事业 1 户、退休 1 户、灵活就业 1 户）：收入随本省企业产出与民生状况逐年变动；满意度由收入扣除教育、医疗与基本消费后的余量决定。人口每年按地区吸引力净流入或净流出。</div>'
       + '<div class="hh-picks">' + picks + '</div>'
       + trend
       + '<div class="hh-cards">' + cards + '</div>'

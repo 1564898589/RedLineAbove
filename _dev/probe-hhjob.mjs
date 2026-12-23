@@ -9,8 +9,9 @@ export default async function (page) {
   await page.waitFor("G && G.world && G.world.npcs && G.world.npcs.length && window.HX && HX.hh");
   await page.eval("(function(){while(G.queue&&G.queue.length)G.queue.shift();return true;})()");
 
-  const PAY = { "工厂工人": 0.92, "超市店员": 0.78, "个体摊主": 1.18, "出租车司机": 1.02, "小学教师": 1.08, "社区卫生站护士": 1.0, "快递员": 0.85, "建筑工人": 0.95, "办公室文员": 1.0, "农技员": 0.88, "退休职工": 0.62, "家政工": 0.72, "餐馆厨师": 0.94, "公交司机": 0.96 };
-  const TIER = { "个体摊主": "个体", "餐馆厨师": "个体", "小学教师": "事业", "社区卫生站护士": "事业", "农技员": "事业", "退休职工": "退休" };
+  const PAY = { "工厂工人": 0.92, "超市店员": 0.78, "个体摊主": 1.18, "出租车司机": 1.02, "小学教师": 1.08, "社区卫生站护士": 1.0, "快递员": 0.85, "建筑工人": 0.95, "办公室文员": 1.0, "农技员": 0.88, "退休职工": 0.62, "家政工": 0.72, "餐馆厨师": 0.94, "公交司机": 0.96, "打零工": 0.66, "摆地摊": 0.76, "跑腿代办": 0.70 };
+  const TIER = { "个体摊主": "个体", "餐馆厨师": "个体", "小学教师": "事业", "社区卫生站护士": "事业", "农技员": "事业", "退休职工": "退休", "打零工": "灵活", "摆地摊": "灵活", "跑腿代办": "灵活" };
+  const SLOTS = ["工薪", "个体", "事业", "退休", "灵活", "工薪"];
   const tierOf = (j) => TIER[j] || "工薪";
 
   /* A/B/C. 职业、阶层与收入系数 */
@@ -37,9 +38,20 @@ export default async function (page) {
     const ratio = (s.inc - 400) / (base0 * payTbl[s.j]);
     if (!(ratio >= 0.82 - 1e-9 && ratio <= 1.18 + 1e-9)) { badPay++; if (ratioBad.length < 3) ratioBad.push({ j: s.j, inc: s.inc, ratio: +ratio.toFixed(3) }); }
   });
-  ok("A1 96 户样本都有户主职业与阶层，且与户主成员一致", A.n === 96 && A.badJob === 0 && A.badTier === 0 && A.badMem === 0, { n: A.n, badJob: A.badJob, badTier: A.badTier, badMem: A.badMem });
+  ok("A1 每省 6 户共 192 户样本都有户主职业与阶层，且与户主成员一致", A.n === 192 && A.badJob === 0 && A.badTier === 0 && A.badMem === 0, { n: A.n, badJob: A.badJob, badTier: A.badTier, badMem: A.badMem });
+  const A2 = await page.eval(`(function(){
+    var H=HX.hh.ensure(G), rows=G.juris.prov.list.filter(function(x){return !x.isNation;});
+    var badN=0, badSlot=0, provs=rows.length;
+    rows.forEach(function(r){
+      var s=(H.prov[r.name]&&H.prov[r.name].samples)||[];
+      if(s.length!==6) badN++;
+      for(var i=0;i<s.length;i++){ if(s[i].tier!==${JSON.stringify(SLOTS)}[i]) badSlot++; }
+    });
+    return {provs:provs,badN:badN,badSlot:badSlot,v:H.v};
+  })()`);
+  ok("A2 每省正好 6 户，按阶层槽位分层：工薪 2、个体 1、事业 1、退休 1、灵活 1", A2.provs === 32 && A2.badN === 0 && A2.badSlot === 0 && A2.v === 2, A2);
   ok("B1 家庭月收入 = (2600+本省经济×32)×职业系数×(0.82~1.18)+400，逐户核对全部落在区间内", badPay === 0, { badPay, ratioBad });
-  ok("C1 阶层按职业归类正确（个体/事业/退休/工薪），五类中至少出现四类", badTierMap === 0 && Object.keys(A.tiers).length >= 4 && Object.keys(A.jobs).length >= 10, { tiers: Object.keys(A.tiers), jobs: Object.keys(A.jobs).length });
+  ok("C1 阶层按职业归类正确（个体/事业/退休/工薪/灵活），五类齐全且职业不少于 10 种", badTierMap === 0 && Object.keys(A.tiers).length === 5 && Object.keys(A.jobs).length >= 10, { tiers: Object.keys(A.tiers), jobs: Object.keys(A.jobs).length });
 
   /* D. 卡片显示「户主饭碗」一行（职业 · 阶层） */
   const D = await page.eval(`(function(){
@@ -72,7 +84,7 @@ export default async function (page) {
 
   /* G. 版本与公告 */
   const Gv = await page.eval(`(function(){ var p=PATCHNOTES.filter(function(x){return x.v==="0.93.5";})[0]||{}; return {ver:GAME_VERSION, v:p.v, name:p.name, txt:JSON.stringify(p)}; })()`);
-  ok("G1 版本 0.93.5，更新公告含 0.93.5「饭碗」写明职业收入系数与户主饭碗", /^0\.93\.(5|[6-9])/.test(Gv.ver) && Gv.v === "0.93.5" && Gv.name === "饭碗" && /户主饭碗/.test(Gv.txt) && /系数/.test(Gv.txt), { ver: Gv.ver, v: Gv.v, name: Gv.name });
+  ok("版本不低于 0.93.5，更新公告含 0.93.5「饭碗」写明职业收入系数与户主饭碗", /^0\.93\.(5|[6-9]|\d{2,})$/.test(Gv.ver) && Gv.v === "0.93.5" && Gv.name === "饭碗" && /户主饭碗/.test(Gv.txt) && /系数/.test(Gv.txt), { ver: Gv.ver, v: Gv.v, name: Gv.name });
 
   console.log("SUMMARY probe-hhjob " + pass + "/" + (pass + fail));
   return fail === 0;

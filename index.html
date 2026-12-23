@@ -47891,11 +47891,25 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.9";
-var GAME_BUILD="2026-12-23.52";
+var GAME_VERSION="0.93.10";
+var GAME_BUILD="2026-12-23.53";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.10",name:"上路",date:"2026-12-23",
+   lead:"本次更新把拜访与出行这两页的逻辑理顺：一个人到底在哪个省、哪个市、哪一级，先认准再说话；居民家庭样本也从每省 3 户加到 6 户，按阶层分层。",
+   groups:[
+    {kind:"fix",items:[
+      "拜访页的驻地判定重做：按「省 → 本省县区与乡镇 → 外省地市 → 别的省县区」逐层去认单位名与辖区名，认到哪一级写到哪一级；认不出就写「驻地不详」，不再把区里、镇上、外省的干部和退休的史料人物一股脑算成同城。",
+      "同城名单按远近分「同单位 / 同区县 / 同城」三档，先列 12 位可展开；异地拆成「同省其他市」一城一行与「外省」一省一行，各带「去那儿」按钮。",
+      "修掉拜访页「去那儿」点了没反应的老毛病：从拜访页可以直接出发，到站后仍落回拜访页；已约的人若在外地会写明并给出行入口。",
+      "出行目的地从只认省会扩到本省其他地市：目的地名片、那边认得的人、顺路捎话都按「省 + 市」对号；进了中枢之后，常驻地不再被旧任职省带偏。"
+    ]},
+    {kind:"tune",items:[
+      "居民家庭样本每省由 3 户增至 6 户，按阶层分层抽样：工薪 2 户、个体 1 户、事业 1 户、退休 1 户、灵活就业 1 户（新增打零工、摆地摊、跑腿代办三行饭碗）。",
+      "旧档每省只存了 3 户：读档时原有三户原样保留，按同一注种子补齐后三户，当年均值随之重算；走势标注改按实际户数写。"
+    ]}
+   ]},
   {v:"0.93.9",name:"门面",date:"2026-12-23",
    lead:"本次更新给「房与车」的总览补上这一城的行情与按揭试算，给空荡荡的「物件」背包补上商城速览——点进去不再只有几行字。",
    groups:[
@@ -111921,9 +111935,11 @@ var HX_GD = (function () {
 /* ============================================================
    HX.hh —— 居民家庭样本与人口迁移（V13 第九部分）
    ------------------------------------------------------------
-   每个省生成 3 户可查看的普通家庭样本（成员/职业/收入/住房/教育与医疗负担/
+   每个省生成 6 户可查看的普通家庭样本（按阶层分层：工薪 2 户、个体 1 户、
+   事业 1 户、退休 1 户、灵活就业 1 户；成员/职业/收入/住房/教育与医疗负担/
    满意度），按年随本省经济与企业产出变化；年度计算人口吸引力并迁移。
    状态落在 G.hh：{v, lastYear, sel, prov:{name:{samples[],hist[]}}, lastMig[], hist[]}
+   v=2 起每省 6 户；旧档 v=1 只抽了 3 户，读入时按同一注种子补齐到 6 户。
    挂载：window.HX.hh
    ============================================================ */
 (function (root) {
@@ -111943,8 +111959,18 @@ var HX_GD = (function () {
   }
   var SUR = "赵钱孙李周吴郑王冯陈褚卫蒋沈韩杨朱秦尤许何吕施张孔曹严华金魏陶姜".split("");
   var GN = ["建国", "秀兰", "志强", "桂英", "海涛", "晓梅", "国强", "玉兰", "建军", "红梅", "文斌", "小燕", "德明", "秀英", "立新", "春梅"];
-  var JOBS = [{ n: "工厂工人", pay: 0.92, tier: "工薪" }, { n: "超市店员", pay: 0.78, tier: "工薪" }, { n: "个体摊主", pay: 1.18, tier: "个体" }, { n: "出租车司机", pay: 1.02, tier: "工薪" }, { n: "小学教师", pay: 1.08, tier: "事业" }, { n: "社区卫生站护士", pay: 1.0, tier: "事业" }, { n: "快递员", pay: 0.85, tier: "工薪" }, { n: "建筑工人", pay: 0.95, tier: "工薪" }, { n: "办公室文员", pay: 1.0, tier: "工薪" }, { n: "农技员", pay: 0.88, tier: "事业" }, { n: "退休职工", pay: 0.62, tier: "退休" }, { n: "家政工", pay: 0.72, tier: "工薪" }, { n: "餐馆厨师", pay: 0.94, tier: "个体" }, { n: "公交司机", pay: 0.96, tier: "工薪" }];
+  var JOBS = [{ n: "工厂工人", pay: 0.92, tier: "工薪" }, { n: "超市店员", pay: 0.78, tier: "工薪" }, { n: "个体摊主", pay: 1.18, tier: "个体" }, { n: "出租车司机", pay: 1.02, tier: "工薪" }, { n: "小学教师", pay: 1.08, tier: "事业" }, { n: "社区卫生站护士", pay: 1.0, tier: "事业" }, { n: "快递员", pay: 0.85, tier: "工薪" }, { n: "建筑工人", pay: 0.95, tier: "工薪" }, { n: "办公室文员", pay: 1.0, tier: "工薪" }, { n: "农技员", pay: 0.88, tier: "事业" }, { n: "退休职工", pay: 0.62, tier: "退休" }, { n: "家政工", pay: 0.72, tier: "工薪" }, { n: "餐馆厨师", pay: 0.94, tier: "个体" }, { n: "公交司机", pay: 0.96, tier: "工薪" }, { n: "打零工", pay: 0.66, tier: "灵活" }, { n: "摆地摊", pay: 0.76, tier: "灵活" }, { n: "跑腿代办", pay: 0.70, tier: "灵活" }];
   var HOUSING = ["老旧小区两居", "自建平房", "商品房小三居", "单位宿舍", "租住城中村", "安置房"];
+  /* 分层抽样：每省 6 户各占一个阶层槽位，免得六户全抽成同一类人。
+     槽位顺序固定，户号 i 与种子 |i 一一对应：旧档补户、跨年重算都不会换人。 */
+  var TIER_SLOTS = ["工薪", "个体", "事业", "退休", "灵活", "工薪"];
+  var HH_N = TIER_SLOTS.length;
+  var JOBS_BY_TIER = {};
+  JOBS.forEach(function (j) { (JOBS_BY_TIER[j.tier] = JOBS_BY_TIER[j.tier] || []).push(j); });
+  function jobForTier(tier, r) {
+    var pool = JOBS_BY_TIER[tier] || JOBS;
+    return pool[Math.floor(r() * pool.length) % pool.length];
+  }
 
   function rows(G) {
     try { return (G.juris && G.juris.prov && G.juris.prov.list || []).filter(function (x) { return x && !x.isNation; }); }
@@ -111952,16 +111978,24 @@ var HX_GD = (function () {
   }
   function ensure(G) {
     if (!G) return null;
-    if (!G.hh || typeof G.hh !== "object") G.hh = { v: 1, lastYear: 0, sel: null, prov: {}, lastMig: [], hist: [] };
+    if (!G.hh || typeof G.hh !== "object") G.hh = { v: 2, lastYear: 0, sel: null, prov: {}, lastMig: [], hist: [] };
     var H = G.hh;
+    if (typeof H.v !== "number") H.v = 1;
     if (!H.prov) H.prov = {};
     if (!H.lastMig) H.lastMig = [];
     if (!Array.isArray(H.hist)) H.hist = [];
     rows(G).forEach(function (r) {
-      if (!H.prov[r.name]) H.prov[r.name] = { samples: makeSamples(G, r), hist: [] };
-      if (!Array.isArray(H.prov[r.name].hist)) H.prov[r.name].hist = [];
-      recordHist(G, H.prov[r.name]);
+      var pack = H.prov[r.name];
+      if (!pack) pack = H.prov[r.name] = { samples: makeSamples(G, r), hist: [] };
+      if (!Array.isArray(pack.samples)) pack.samples = [];
+      /* 旧档每省只有 3 户：原有 0–2 号原样留着，按同一注种子把 3–5 号补齐 */
+      if (pack.samples.length < HH_N) {
+        for (var i = pack.samples.length; i < HH_N; i++) pack.samples.push(makeSampleAt(G, r, i));
+      }
+      if (!Array.isArray(pack.hist)) pack.hist = [];
+      recordHist(G, pack);
     });
+    if (H.v < 2) H.v = 2;
     if (!H.sel) H.sel = (root.WORLD && root.WORLD.province) || (rows(G)[0] && rows(G)[0].name) || null;
     return H;
   }
@@ -111976,25 +112010,27 @@ var HX_GD = (function () {
     else pack.hist.push(item);
     if (pack.hist.length > 24) pack.hist.splice(0, pack.hist.length - 24);
   }
+  function makeSampleAt(G, row, i) {
+    var econ = fin(row.dims && row.dims.economy, 50), live = fin(row.dims && row.dims.livelihood, 50);
+    var r = rng(fin(G.seed, 0) + "|hh|" + row.name + "|" + i);
+    var sur = SUR[Math.floor(r() * SUR.length)];
+    var age = 32 + Math.floor(r() * 22);
+    var j0 = jobForTier(TIER_SLOTS[i % TIER_SLOTS.length], r);
+    var income = Math.round((2600 + econ * 32) * j0.pay * (0.82 + r() * 0.36) + 400);
+    var members = [{ role: "户主", name: sur + GN[Math.floor(r() * GN.length)], age: age, job: j0.n, tier: j0.tier }];
+    if (r() < 0.85) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)].n });
+    if (r() < 0.75) members.push({ role: "子女", name: sur + GN[Math.floor(r() * GN.length)], age: 6 + Math.floor(r() * 14), job: "在读" });
+    if (r() < 0.45) members.push({ role: "老人", name: sur + GN[Math.floor(r() * GN.length)], age: 60 + Math.floor(r() * 18), job: "退休/务农" });
+    if (members.length < 2) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)].n });
+    var edu = members.some(function (m) { return m.role === "子女" && m.age >= 6 && m.age <= 22; }) ? Math.round(500 + r() * 1600) : 0;
+    var med = Math.round(r() * 700 + (members.length >= 4 ? 300 : 0));
+    var h = { id: "hh:" + row.name + ":" + i, prov: row.name, job: j0.n, tier: j0.tier, name: sur + "家", members: members, income: income, housing: HOUSING[Math.floor(r() * HOUSING.length)], area: 45 + Math.floor(r() * 75), eduBurden: edu, medBurden: med, consumption: Math.round(income * (0.55 + r() * 0.2)), note: "" };
+    h.sat = satisfaction(h, live);
+    return h;
+  }
   function makeSamples(G, row) {
-    var out = [], econ = fin(row.dims && row.dims.economy, 50), live = fin(row.dims && row.dims.livelihood, 50);
-    for (var i = 0; i < 3; i++) {
-      var r = rng(fin(G.seed, 0) + "|hh|" + row.name + "|" + i);
-      var sur = SUR[Math.floor(r() * SUR.length)];
-      var age = 32 + Math.floor(r() * 22);
-      var j0 = JOBS[Math.floor(r() * JOBS.length)];
-      var income = Math.round((2600 + econ * 32) * j0.pay * (0.82 + r() * 0.36) + 400);
-      var members = [{ role: "户主", name: sur + GN[Math.floor(r() * GN.length)], age: age, job: j0.n, tier: j0.tier }];
-      if (r() < 0.85) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)].n });
-      if (r() < 0.75) members.push({ role: "子女", name: sur + GN[Math.floor(r() * GN.length)], age: 6 + Math.floor(r() * 14), job: "在读" });
-      if (r() < 0.45) members.push({ role: "老人", name: sur + GN[Math.floor(r() * GN.length)], age: 60 + Math.floor(r() * 18), job: "退休/务农" });
-      if (members.length < 2) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)].n });
-      var edu = members.some(function (m) { return m.role === "子女" && m.age >= 6 && m.age <= 22; }) ? Math.round(500 + r() * 1600) : 0;
-      var med = Math.round(r() * 700 + (members.length >= 4 ? 300 : 0));
-      var h = { id: "hh:" + row.name + ":" + i, prov: row.name, job: j0.n, tier: j0.tier, name: sur + "家", members: members, income: income, housing: HOUSING[Math.floor(r() * HOUSING.length)], area: 45 + Math.floor(r() * 75), eduBurden: edu, medBurden: med, consumption: Math.round(income * (0.55 + r() * 0.2)), note: "" };
-      h.sat = satisfaction(h, live);
-      out.push(h);
-    }
+    var out = [];
+    for (var i = 0; i < HH_N; i++) out.push(makeSampleAt(G, row, i));
     return out;
   }
   function satisfaction(h, live) {
@@ -112161,8 +112197,9 @@ var HX_GD = (function () {
     var di = deltaOf(last.inc, prev && prev.inc, true);
     var ds = deltaOf(last.sat, prev && prev.sat, false);
     var tail = all.length > 12 ? ("（最近 12 年，共保留 " + all.length + " 年）") : "";
+    var hn = (pack && pack.samples && pack.samples.length) || HH_N;
     var span = hs.length > 1
-      ? (years[0] + "—" + years[years.length - 1] + " 年" + tail + " · 3 户均值")
+      ? (years[0] + "—" + years[years.length - 1] + " 年" + tail + " · " + hn + " 户均值")
       : (years[0] + " 年 · 首年基线，待下一次年度结算");
     return '<div class="hh-trend"><div class="hh-trend-h"><b>' + esc(sel) + ' 家庭样本走势</b><span>' + span + '</span></div>'
       + '<div class="hh-charts">'
@@ -112192,7 +112229,7 @@ var HX_GD = (function () {
       + (typeof root.screenTop === "function" ? root.screenTop("居民家庭", "普通人的账本 · 样本随经济与民生逐年变化", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
       + '<div class="screen-body"><div class="hh-wrap">'
       + ((root.HX && root.HX.assets && root.HX.assets.banner) ? root.HX.assets.banner("hh-life", { h: 170 }) : "")
-      + '<div class="stat-help" style="margin-bottom:8px">每省 3 户家庭样本：收入随本省企业产出与民生状况逐年变动；满意度由收入扣除教育、医疗与基本消费后的余量决定。人口每年按地区吸引力净流入或净流出。</div>'
+      + '<div class="stat-help" style="margin-bottom:8px">每省 6 户家庭样本（按阶层分层：工薪 2 户、个体 1 户、事业 1 户、退休 1 户、灵活就业 1 户）：收入随本省企业产出与民生状况逐年变动；满意度由收入扣除教育、医疗与基本消费后的余量决定。人口每年按地区吸引力净流入或净流出。</div>'
       + '<div class="hh-picks">' + picks + '</div>'
       + trend
       + '<div class="hh-cards">' + cards + '</div>'
@@ -123437,8 +123474,9 @@ function meetOrdersCardHtml(){
    ------------------------------------------------------------
    · 一局只认一个 G.travel：loc 是"你人现在在哪"，常驻地由任职地
      （G.place2）推出，进中枢的局落在首都；行程账 trips 留最近 24 段。
-   · 里程取地图同一投影（KM_PER_PX）的城市坐标，省会之外暂不报价；
-     四种走法各有自己的耗时口径与路费：自驾要名下有车，民航只通省会。
+   · 里程取地图同一投影（KM_PER_PX）的城市坐标：外省只通省城，本省
+     其他地市也能直达；四种走法各有自己的耗时口径与路费：自驾要名下有车，
+     民航只通省会。
    · 一次出行吃一个时段（够走到任何一省）；超过 48 钟头的按两段算，
      第二段在出发时就记下，玩家走完这一段才到。
    · 钱只从活期出，不够再拿现金补；每段行程给一个 t="travel" 的条目，
@@ -123515,7 +123553,9 @@ function meetOrdersCardHtml(){
         if (!x || x.alive === false) continue;
         var w = null;
         try { w = (HX.visit && HX.visit.whereOf) ? HX.visit.whereOf(x) : null; } catch (e) { w = null; }
-        if (!w || w.k !== to.k) continue;
+        if (!w || w.unknown || w.hist || w.k !== to.k) continue;
+        var treg = regionByKey(to.k);
+        if (!(treg && treg.cap === to.city) && w.city !== to.city) continue;
         var rl = null;
         try { rl = root.getRel(x.id); } catch (e) { rl = null; }
         if (!rl || fin(rl.known, 0) < 8) continue;
@@ -123551,18 +123591,32 @@ function meetOrdersCardHtml(){
     try { if (typeof root.pushLog === "function") root.pushLog("在" + labelOf(T.loc) + "的" + st.n + "住了一晚，缓过来 " + (fin(G.energy, 0) - e0) + " 点精力。", "up"); } catch (e) { }
     return { ok: true, cost: st.cost, gained: fin(G.energy, 0) - e0, stay: st.n };
   }
+  function capKey() {
+    var rs = regions();
+    for (var i = 0; i < rs.length; i++) {
+      var r = rs[i];
+      if (r && (r.kind === "capital" || r.cap === "云津市" || r.n === "云津市")) return r.k;
+    }
+    return "P01";
+  }
   function homeLoc(G) {
-    var k = "";
-    try { if (typeof root.playerRegionKey === "function") k = root.playerRegionKey(); } catch (e) { }
+    var k = "", nat = false;
+    try { nat = !!(root.isNational && root.isNational()); } catch (e) { nat = false; }
     var p2 = (G && G.place2) || {};
-    if (p2.prov) {
-      var k2 = "";
-      try { if (typeof root.regionKeyByName === "function") k2 = root.regionKeyByName(p2.prov); } catch (e) { }
-      if (k2) k = k2;
+    if (nat) {
+      /* 进了中枢，人就在首都；旧任职地留在履历里，不再把常驻地拽回原省 */
+      k = capKey();
+    } else {
+      try { if (typeof root.playerRegionKey === "function") k = root.playerRegionKey(); } catch (e) { }
+      if (p2.prov) {
+        var k2 = "";
+        try { if (typeof root.regionKeyByName === "function") k2 = root.regionKeyByName(p2.prov); } catch (e) { }
+        if (k2) k = k2;
+      }
     }
     if (!k) k = (G && G.home) || "P06";
     var reg = regionByKey(k);
-    var city = p2.city || (reg && reg.cap) || "";
+    var city = nat ? ((reg && reg.cap) || "云津市") : (p2.city || (reg && reg.cap) || "");
     return { k: k, city: city };
   }
   function labelOf(loc) {
@@ -123634,7 +123688,7 @@ function meetOrdersCardHtml(){
 
   function depart(G, k, city, modeK) {
     if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
-    if (G.screen && G.screen !== "travel") return { ok: false, err: "先在别的页面" };
+    if (G.screen && G.screen !== "travel" && G.screen !== "visit") return { ok: false, err: "先在别的页面" };
     var T = ensure(G), from = T.loc, to = { k: k, city: city };
     if (!to.k || !to.city) return { ok: false, err: "目的地没说清" };
     if (from.k === to.k && from.city === to.city) return { ok: false, err: "你人已经在这里了" };
@@ -123702,16 +123756,28 @@ function meetOrdersCardHtml(){
 
   /* ---------- 界面 ---------- */
   var SEL = "";
+  /* 目的地：本省其他地市（一趟车就到）+ 各省省城。每条给一个唯一 id：
+     省城用省 key，本省地市用「省key|市名」，setDest 传哪个都认得。 */
   function dests(G) {
-    var T = ensure(G), out = [];
-    regions().forEach(function (reg) {
-      if (!reg.k || !reg.cap) return;
-      if (reg.k === T.loc.k && reg.cap === T.loc.city) return;
-      var d = kmOf(T.loc, { k: reg.k, city: reg.cap });
-      out.push({ k: reg.k, n: reg.n, city: reg.cap, km: d });
-    });
-    out.sort(function (a, b) { return (a.km == null ? 1e9 : a.km) - (b.km == null ? 1e9 : b.km); });
-    return out;
+    var T = ensure(G), out = [], seen = {};
+    function add(k, city, kind) {
+      if (!k || !city) return;
+      var id = kind === "city" ? (k + "|" + city) : k;
+      if (seen[id]) return;
+      if (k === T.loc.k && city === T.loc.city) return;
+      seen[id] = 1;
+      var reg = regionByKey(k) || {};
+      var d = kmOf(T.loc, { k: k, city: city });
+      out.push({ id: id, k: k, city: city, kind: kind, n: reg.n || "", title: kind === "city" ? city : (reg.n || city), prov: reg.n || "", km: d });
+    }
+    var hereReg = regionByKey(T.loc.k) || {};
+    var cs = [];
+    try { cs = (root.citiesOfProvince ? root.citiesOfProvince(T.loc.k) : []) || []; } catch (e) { cs = []; }
+    cs.forEach(function (c) { if (c && c.n && c.n !== hereReg.cap) add(T.loc.k, c.n, "city"); });
+    regions().forEach(function (reg) { if (reg && reg.k && reg.cap) add(reg.k, reg.cap, "cap"); });
+    var near = out.filter(function (d) { return d.kind === "city"; }).sort(function (a, b) { return (a.km == null ? 1e9 : a.km) - (b.km == null ? 1e9 : b.km); });
+    var far = out.filter(function (d) { return d.kind !== "city"; }).sort(function (a, b) { return (a.km == null ? 1e9 : a.km) - (b.km == null ? 1e9 : b.km); });
+    return near.concat(far);
   }
 
   /* 位置示意图：把所在省/两省的城按同一坐标投影画成小图，标出「你」与「去/他」 */
@@ -123788,38 +123854,52 @@ function meetOrdersCardHtml(){
      以及到了那边顺路能办的事。只读 G 里现成的账，不改任何数值。 */
   function destInfo(G, cur) {
     var reg = regionByKey(cur.k) || {};
+    var cityMode = cur.kind === "city";
     var band = null; try { band = root.regionBand ? root.regionBand(cur.k) : null; } catch (e) { band = null; }
     var rank = 0; try { rank = root.provGdpRank ? root.provGdpRank(cur.k) : 0; } catch (e) { rank = 0; }
-    var gdp = fin(reg.gdp, 0); try { if (root.regionGdp) gdp = fin(root.regionGdp(cur.k), gdp); } catch (e) { }
+    var gdp = fin(reg.gdp, 0), pop = fin(reg.pop, 0);
+    if (cityMode) {
+      /* 去的是本省一座地市：家底按这一市算，不拿全省的数糊弄 */
+      var ce = null;
+      try { ce = root.cityEntry ? root.cityEntry(cur.k, cur.city) : null; } catch (e) { ce = null; }
+      if (ce) { gdp = fin(ce.gdp, gdp); pop = fin(ce.pop, pop); }
+    } else {
+      try { if (root.regionGdp) gdp = fin(root.regionGdp(cur.k), gdp); } catch (e) { }
+    }
     var gdpTxt = ""; try { gdpTxt = root.fmtGdp ? root.fmtGdp(gdp) : String(Math.round(gdp)); } catch (e) { gdpTxt = String(Math.round(gdp)); }
-    var popTxt = ""; try { popTxt = root.fmtPop ? root.fmtPop(reg.pop) : String(Math.round(fin(reg.pop, 0))); } catch (e) { popTxt = String(Math.round(fin(reg.pop, 0))); }
+    var popTxt = ""; try { popTxt = root.fmtPop ? root.fmtPop(pop) : String(Math.round(fin(pop, 0))); } catch (e) { popTxt = String(Math.round(fin(pop, 0))); }
     var res = ""; try { res = root.resTextOf ? root.resTextOf(cur.k) : ""; } catch (e) { res = ""; }
     var ns = (G.world && G.world.npcs) || [], ppl = [], known = 0;
     for (var i = 0; i < ns.length; i++) {
       var x = ns[i];
-      if (!x || x.alive === false) continue;
+      if (!x || x.alive === false || x.hist) continue;
       var w = null;
       try { w = (HX.visit && HX.visit.whereOf) ? HX.visit.whereOf(x) : null; } catch (e) { w = null; }
-      if (!w || w.k !== cur.k) continue;
+      if (!w || w.unknown || w.k !== cur.k) continue;
+      if (cityMode && w.city !== cur.city) continue;
       var rl = null; try { rl = root.getRel ? root.getRel(x.id) : null; } catch (e) { rl = null; }
       var kn = rl ? fin(rl.known, 0) : 0;
       if (kn > 0) known++;
       var ti = ""; try { ti = root.npcTitleOf ? root.npcTitleOf(x) : ""; } catch (e) { ti = ""; }
-      ppl.push({ n: x, kn: kn, like: rl ? fin(rl.like, 0) : 0, title: ti });
+      ppl.push({ n: x, kn: kn, like: rl ? fin(rl.like, 0) : 0, title: ti, city: w.city || "", county: w.county || "", town: w.town || "" });
     }
     ppl.sort(function (a, b) { return (b.kn + b.like * 0.4) - (a.kn + a.like * 0.4); });
     var T = ensure(G), been = 0;
-    for (var j = 0; j < T.trips.length; j++) if (T.trips[j].tk === cur.k) been++;
+    for (var j = 0; j < T.trips.length; j++) {
+      var tr = T.trips[j];
+      if (tr.tk !== cur.k) continue;
+      if (cityMode ? (tr.tc === cur.city) : true) been++;
+    }
     var ers = [];
     try { ers = (HX.visit && HX.visit.errands) ? HX.visit.errands(G) : []; } catch (e) { ers = []; }
     var erHere = [];
     for (var k = 0; k < ers.length; k++) {
       var er = ers[k];
-      if (!er || er.k !== cur.k) continue;
+      if (!er || er.k !== cur.k || er.city !== cur.city) continue;
       var fa = root.findNpc ? root.findNpc(er.from) : null, tb = root.findNpc ? root.findNpc(er.to) : null;
       erHere.push({ from: fa ? fa.name : "有人", to: tb ? tb.name : "那边的人", text: er.text || "" });
     }
-    return { reg: reg, band: band, rank: rank, gdpTxt: gdpTxt, popTxt: popTxt, res: res, ppl: ppl, known: known, been: been, erHere: erHere };
+    return { reg: reg, band: band, rank: rank, gdpTxt: gdpTxt, popTxt: popTxt, res: res, ppl: ppl, known: known, been: been, erHere: erHere, cityMode: cityMode, city: cur.city, prov: reg.n || cur.n || "" };
   }
   function destCardHtml(G, cur, di) {
     var W = null;
@@ -123827,17 +123907,22 @@ function meetOrdersCardHtml(){
     var dem = W ? fin(W.demand, 0) : 0, cash = W ? fin(W.cash, 0) : 0, en = fin(G.energy, 0);
     var bcls = (di.band && di.band.min >= 1.08) ? "b" : ((di.band && di.band.min >= 0.92) ? "" : "w");
     var h = "<div class='tr-grid'>";
+    var headT = di.cityMode ? cur.city : cur.n;
+    var headS = di.cityMode ? ((di.prov || "") + " · 本省地市") : cur.city;
+    var beenTxt = di.cityMode
+      ? (di.been ? "你为公为私到过这座城 " + di.been + " 回。" : "还没为公事到过这座城。")
+      : (di.been ? "你为公为私去过这里 " + di.been + " 回。" : "还没为公事踏进过这一省。");
     h += "<div class='tr-card tr-dest'>"
-      + "<div class='tr-ch'><b>" + esc(cur.n) + "</b><span>" + esc(cur.city) + "</span>"
+      + "<div class='tr-ch'><b>" + esc(headT) + "</b><span>" + esc(headS) + "</span>"
       + (di.band ? "<em class='tr-band " + bcls + "'>" + esc(di.band.n) + "</em>" : "") + "</div>"
       + (di.reg.tone ? "<div class='tr-tone'>" + esc(di.reg.tone) + "</div>" : "")
       + "<div class='tr-kv'>"
-      + "<div><em>经济总量</em><b>" + esc(di.gdpTxt) + "</b>" + (di.rank ? "<i>全国第 " + di.rank + "</i>" : "") + "</div>"
+      + "<div><em>经济总量</em><b>" + esc(di.gdpTxt) + "</b>" + (!di.cityMode && di.rank ? "<i>全国第 " + di.rank + "</i>" : (di.cityMode ? "<i>本省地市口径</i>" : "")) + "</div>"
       + "<div><em>常住人口</em><b>" + esc(di.popTxt) + "</b></div>"
       + "<div><em>主要物产</em><b class='tr-sm'>" + esc(di.res || "—") + "</b></div>"
       + "<div><em>那边的人</em><b>" + di.ppl.length + " 位在册</b><i>认得 " + di.known + " 位</i></div>"
       + "</div>"
-      + "<div class='tr-been'>" + (di.been ? "你为公为私去过这里 " + di.been + " 回。" : "还没为公事踏进过这一省。") + "</div>"
+      + "<div class='tr-been'>" + beenTxt + "</div>"
       + "</div>";
     h += "<div class='tr-card tr-plan'>"
       + "<div class='tr-ch'><b>临行账</b><span>点「出发」前先看这一格</span></div>"
@@ -123858,11 +123943,12 @@ function meetOrdersCardHtml(){
   function localPplHtml(cur, di) {
     if (!di || !di.ppl.length) return "";
     var top = di.ppl.slice(0, 4);
-    return "<div class='tr-card tr-ppl'><div class='tr-ch'><b>那边认得的人</b><span>" + esc(cur.n) + " · 共 " + di.ppl.length + " 位在册，认得 " + di.known + " 位</span>"
+    var whereT = di.cityMode ? cur.city : (cur.n + " · " + cur.city);
+    return "<div class='tr-card tr-ppl'><div class='tr-ch'><b>那边认得的人</b><span>" + esc(whereT) + " · 共 " + di.ppl.length + " 位在册，认得 " + di.known + " 位</span>"
       + "<button class='mini-btn' onclick=\"HX.travel.goVisit('" + esc(cur.k) + "','" + esc(cur.city) + "')\">到了就去拜访</button></div>"
       + "<div class='tr-ppl-list'>" + top.map(function (p) {
           var rel = p.kn >= 40 ? "熟" : (p.kn >= 15 ? "打过交道" : "听说过");
-          return "<div class='tr-ppl-it'><b>" + esc(p.n.name) + "</b><span>" + esc(p.title || "") + "</span><em>" + rel + "</em></div>";
+          return "<div class='tr-ppl-it'><b>" + esc(p.n.name) + "</b><span>" + esc(p.title || "") + (p.county ? " · " + esc(p.county) : "") + "</span><em>" + rel + "</em></div>";
         }).join("") + "</div>"
       + (di.ppl.length > top.length ? "<div class='tr-more'>还有 " + (di.ppl.length - top.length) + " 位，到了拜访页按「同城」一个个看。</div>" : "")
       + "</div>";
@@ -123872,6 +123958,7 @@ function meetOrdersCardHtml(){
     if (!G) return;
     var r = depart(G, k, city, "hsr");
     if (!r.ok) r = depart(G, k, city, "rail");
+    if (!r.ok) r = depart(G, k, city, "car");
     if (!r.ok) { try { root.toast(r.err); } catch (e) { } return; }
     try { if (root.openScreen) root.openScreen("visit"); } catch (e) { }
   }
@@ -123924,6 +124011,7 @@ function meetOrdersCardHtml(){
     ".tr-h{display:flex;align-items:baseline;gap:8px;margin:14px 0 0;font-family:var(--serif);font-size:13.5px;font-weight:800;letter-spacing:1px;color:var(--navy)}",
     ".tr-h span{font-family:inherit;font-weight:400;font-size:11px;letter-spacing:0;color:var(--ink-3)}",
     ".tr-h + .tr-way{margin-top:8px}",
+    ".tr-h + .tr-dests{margin-top:8px}",
     ".tr-ppl{margin-top:12px}",
     ".tr-ppl-list{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}",
     ".tr-ppl-it{display:flex;align-items:baseline;gap:7px;font-size:12px;border-top:1px dashed var(--line);padding:6px 0;min-width:0}",
@@ -123942,8 +124030,8 @@ function meetOrdersCardHtml(){
     ensure(G);
     var T = G.travel, home = homeLoc(G);
     var ds = dests(G);
-    if (!SEL || !ds.some(function (d) { return d.k === SEL; })) SEL = ds.length ? ds[0].k : "";
-    var cur = ds.filter(function (d) { return d.k === SEL; })[0];
+    if (!SEL || !ds.some(function (d) { return d.id === SEL; })) SEL = ds.length ? ds[0].id : "";
+    var cur = ds.filter(function (d) { return d.id === SEL; })[0];
     var h = "";
     h += "<div class='screen'><div class='screen-in'>"
       + (typeof root.screenTop === "function"
@@ -123961,10 +124049,18 @@ function meetOrdersCardHtml(){
           + "<em style='font-style:normal;opacity:.6;font-size:11.5px'>一月一次</em></span>" : "")
       + "</div>";
     h += miniMapHtml(T.loc, cur ? { k: cur.k, city: cur.city } : null, "去");
-    h += "<div class='tr-dests'>" + ds.map(function (d) {
-      return "<button class='tr-chip" + (d.k === SEL ? " on" : "") + "' aria-pressed='" + (d.k === SEL ? "true" : "false") + "' onclick=\"HX.travel.setDest('" + d.k + "')\">"
-        + esc(d.n) + "<em>" + (d.km == null ? "里程不详" : d.km + " km") + "</em></button>";
-    }).join("") + "</div>";
+    var nearDs = ds.filter(function (d) { return d.kind === "city"; });
+    var farDs = ds.filter(function (d) { return d.kind !== "city"; });
+    function chip(d) {
+      return "<button class='tr-chip" + (d.id === SEL ? " on" : "") + "' aria-pressed='" + (d.id === SEL ? "true" : "false") + "' onclick=\"HX.travel.setDest('" + esc(d.id) + "')\">"
+        + esc(d.title) + "<em>" + (d.km == null ? "里程不详" : d.km + " km") + "</em></button>";
+    }
+    if (nearDs.length) {
+      h += "<div class='tr-h'>本省其他地市<span>" + esc((regionByKey(T.loc.k) || {}).n || "") + " · " + nearDs.length + " 个 · 一趟车就到</span></div>";
+      h += "<div class='tr-dests tr-near'>" + nearDs.map(chip).join("") + "</div>";
+    }
+    h += "<div class='tr-h'>去哪儿<span>外省省城 " + farDs.length + " 个</span></div>";
+    h += "<div class='tr-dests tr-far'>" + farDs.map(chip).join("") + "</div>";
     if (cur) {
       var di = destInfo(G, cur);
       h += destCardHtml(G, cur, di);
@@ -123980,7 +124076,7 @@ function meetOrdersCardHtml(){
             + (m.why ? "<span></span>" : "<span><button class='mini-btn' onclick=\"HX.travel.act('" + cur.k + "','" + esc(cur.city) + "','" + m.k + "')\">出发</button></span>")
             + "</div>";
         }).join("") + "</div>";
-      h += "<div class='es-note' style='margin-top:8px;font-size:12px'>去到 " + esc(cur.n) + " · " + esc(cur.city) + "：一段行程占一个时段，世界照常运转。</div>";
+      h += "<div class='es-note' style='margin-top:8px;font-size:12px'>去到 " + esc(di.cityMode ? cur.city : (cur.n + " · " + cur.city)) + "：一段行程占一个时段，世界照常运转。</div>";
       h += localPplHtml(cur, di);
     }
     h += "<div class='tr-hist'><div class='tr-h'>行程记录<span>最近 10 段 · 共 " + T.trips.length + " 段</span></div>"
@@ -123994,8 +124090,10 @@ function meetOrdersCardHtml(){
   }
 
   function navHint(G) {
-    var T = ensure(G);
-    return "身在 " + labelOf(T.loc) + " · " + regions().length + " 省会可达";
+    var T = ensure(G), cs = [];
+    try { cs = (root.citiesOfProvince ? root.citiesOfProvince(T.loc.k) : []) || []; } catch (e) { cs = []; }
+    var near = cs.filter(function (c) { return c && c.n && c.n !== T.loc.city; }).length;
+    return "身在 " + labelOf(T.loc) + " · 本省 " + near + " 市可去 · " + regions().length + " 省会可达";
   }
   function setDest(k) { SEL = k; try { root.render(); } catch (e) { } }
   function act(k, city, mode) {
@@ -124290,9 +124388,11 @@ function meetOrdersCardHtml(){
 /* ============================================================
    HX.visit —— 登门拜访（人不在眼前，就得去他那儿）
    ------------------------------------------------------------
-   · 人物是有驻地的：由他的辖区、单位、职务名去认省，认不出就按
-     "他在你这一摊里"算——身边人、上下级本来就在同一个市。
-   · 不在一个市就登不了门：界面上直说他在哪，一点就能把出行接上。
+   · 人物是有驻地的：按「省名 → 本省县区与乡镇 → 外省地市 → 别的省县区」
+     逐层去认单位名与辖区名，认到哪一级就写到哪一级；史料人物（n.hist）
+     不算眼下能登门的人，认不出的老实写「驻地不详」，不再一律算成同城。
+   · 不在一个市就登不了门：界面上直说他在哪，按同单位 / 同区县 / 同城 /
+     同省他市 / 外省分档，异地一城一行、一省一行，点「去那儿」直接上路。
    · 门房由人格决定（HX.persona.door）：开会的、下村的、回家的，
      各有各的道理；约过的，他那边会留出空。
    · 见成一面就进谈话（HX.talk）：登门成不成心里照算、不摊骰面，
@@ -124336,26 +124436,201 @@ function meetOrdersCardHtml(){
     return S;
   }
 
-  /* 他在哪：先认省名与省会名，认不出就当他跟你在一摊里 */
+  /* ---------------- 他到底在哪 ----------------
+     以前拿辖区/单位/原籍/职务四行字去撞省名与省会名，撞不上就一律算
+     "跟你在一摊里"——结果区里、镇上、外省干部与退休的史料人物全成了同城。
+     现在按地名层级一层层认：省名 → 本省县区与乡镇 → 外省地市 → 别的省
+     县区；认不出就写"驻地不详"，不再往玩家身边塞。
+     结果：{k 省key, city 市名, n 省名, prov 省名, county 区县, town 乡镇,
+            txt 原单位/驻地字, hist 是否史料人物, unknown 认不出} */
+  var GEO = { prov: null, city: null, ct: {} };
+  var WMEMO = (typeof WeakMap === "function") ? new WeakMap() : null;
+  function capProvKey() {
+    var rs = regions();
+    for (var i = 0; i < rs.length; i++) {
+      var r = rs[i];
+      if (r && (r.kind === "capital" || r.cap === "云津市" || r.n === "云津市")) return r.k;
+    }
+    return "P01";
+  }
+  function geoProv() {
+    if (GEO.prov) return GEO.prov;
+    var m = {};
+    regions().forEach(function (r) { if (r && r.n) m[r.n] = r; });
+    GEO.prov = m; return m;
+  }
+  function geoCity() {
+    if (GEO.city) return GEO.city;
+    var m = {}, rs = regions();
+    for (var i = 0; i < rs.length; i++) {
+      var r = rs[i], cs = [];
+      try { cs = (root.citiesOfProvince ? root.citiesOfProvince(r.k) : []) || []; } catch (e) { cs = []; }
+      for (var j = 0; j < cs.length; j++) {
+        var c = cs[j] && cs[j].n;
+        if (!c || m[c]) continue;
+        m[c] = { k: r.k, prov: r.n || "", city: c };
+      }
+    }
+    GEO.city = m; return m;
+  }
+  function geoCT(k) {
+    if (!k) return { counties: {}, towns: {} };
+    if (GEO.ct[k]) return GEO.ct[k];
+    var out = { counties: {}, towns: {} }, cs = [];
+    try { cs = (root.citiesOfProvince ? root.citiesOfProvince(k) : []) || []; } catch (e) { cs = []; }
+    for (var i = 0; i < cs.length; i++) {
+      var city = cs[i] && cs[i].n; if (!city) continue;
+      var cts = [];
+      try { cts = (root.countiesOfCity ? root.countiesOfCity(k, city) : []) || []; } catch (e) { cts = []; }
+      for (var j = 0; j < cts.length; j++) {
+        var cty = cts[j] && cts[j].n; if (!cty) continue;
+        if (!out.counties[cty]) out.counties[cty] = { city: city, county: cty };
+        var ts = [];
+        try { ts = (root.townsOfCounty ? root.townsOfCounty(k, city, cty) : []) || []; } catch (e) { ts = []; }
+        for (var t = 0; t < ts.length; t++) {
+          var tn = ts[t] && ts[t].n;
+          if (tn && !out.towns[tn]) out.towns[tn] = { city: city, county: cty, town: tn };
+        }
+      }
+    }
+    GEO.ct[k] = out; return out;
+  }
+  function originProvKey() {
+    var w = root.WORLD || {}, k = "";
+    try { k = root.regionKeyByName ? root.regionKeyByName(w.province || "") : ""; } catch (e) { k = ""; }
+    if (!k) { try { k = (root.G && root.G.home) || w.home || ""; } catch (e) { k = ""; } }
+    return k || "P06";
+  }
+  function matchCT(g, s) {
+    var nm, best = null;
+    for (nm in g.counties) { if (nm.length >= 2 && s.indexOf(nm) >= 0 && (!best || nm.length > best.length)) best = nm; }
+    if (best) return g.counties[best];
+    best = null;
+    for (nm in g.towns) { if (nm.length >= 2 && s.indexOf(nm) >= 0 && (!best || nm.length > best.length)) best = nm; }
+    return best ? g.towns[best] : null;
+  }
+  function locOfHit(k, city, county, town, txt) {
+    var reg = regionByKey(k) || {};
+    return { k: k, city: city || reg.cap || "", n: reg.n || "", prov: reg.n || "", county: county || "", town: town || "", txt: txt || "", hist: false, unknown: false };
+  }
+  function locateText(txt) {
+    var s = String(txt == null ? "" : txt).trim();
+    if (!s) return null;
+    /* ① 省名 / 直辖市名 */
+    var pm = geoProv(), pn = "", pr = null;
+    for (var n in pm) { if (s.indexOf(n) >= 0 && n.length > pn.length) { pn = n; pr = pm[n]; } }
+    if (pr) return locOfHit(pr.k, pr.cap || pr.n, "", "", s);
+    /* ② 本省（出身省）的县区与乡镇：单位名里通常直接写着区县名 */
+    var home = originProvKey(), hit = matchCT(geoCT(home), s);
+    if (hit) return locOfHit(home, hit.city, hit.county || "", hit.town || "", s);
+    /* ③ 外省地市名 */
+    var cm = geoCity(), cn = "", ce = null;
+    for (var c in cm) { if (s.indexOf(c) >= 0 && c.length > cn.length) { cn = c; ce = cm[c]; } }
+    if (ce) return locOfHit(ce.k, ce.city, "", "", s);
+    /* ④ 其余省份的县区与乡镇（按需现算，认过就缓存） */
+    var rs = regions(), order = [], here = "";
+    try { here = (HX.travel && HX.travel.ensure && root.G) ? HX.travel.ensure(root.G).loc.k : ""; } catch (e) { here = ""; }
+    [here, capProvKey()].forEach(function (k) { if (k && k !== home && order.indexOf(k) < 0) order.push(k); });
+    rs.forEach(function (r) { if (r && r.k && r.k !== home && order.indexOf(r.k) < 0) order.push(r.k); });
+    for (var i = 0; i < order.length; i++) {
+      var g = geoCT(order[i]), h2 = matchCT(g, s);
+      if (h2) return locOfHit(order[i], h2.city, h2.county || "", h2.town || "", s);
+    }
+    return null;
+  }
+  function computeWhere(n) {
+    if (!n) return { k: "", city: "", n: "", prov: "", county: "", town: "", txt: "", hist: false, unknown: true };
+    if (n.hist || String(n.id || "").indexOf("hist:") === 0) {
+      return { k: "", city: "", n: "", prov: "", county: "", town: "", txt: "", hist: true, unknown: true };
+    }
+    var tier = n.tier || "";
+    if (tier === "nation" || tier === "state") {
+      var ck = capProvKey(), cr = regionByKey(ck) || {};
+      return { k: ck, city: cr.cap || "云津市", n: cr.n || "云津市", prov: cr.n || "云津市", county: "", town: "", txt: String(n.place || ""), hist: false, unknown: false };
+    }
+    if (n.provK) {
+      var pkr = regionByKey(n.provK);
+      if (pkr) return { k: pkr.k, city: pkr.cap || "", n: pkr.n || "", prov: pkr.n || "", county: "", town: "", txt: String(n.place || ""), hist: false, unknown: false };
+    }
+    var loc = locateText(n.place) || locateText(n.jur) || locateText(n.title);
+    if (loc) return loc;
+    return { k: "", city: "", n: "", prov: "", county: "", town: "", txt: String(n.place || n.jur || ""), hist: false, unknown: true };
+  }
   function whereOf(n) {
-    var G = root.G, s = [n && n.jur, n && n.place, n && n.home, n && n.title].filter(Boolean).join(" ");
-    var hit = null;
-    regions().forEach(function (r) {
-      if (hit || !r || !r.k) return;
-      if (r.n && s.indexOf(r.n) >= 0) hit = r;
-      else if (r.cap && s.indexOf(r.cap) >= 0) hit = r;
-    });
-    var home = null;
-    try { home = HX.travel.homeLoc(G); } catch (e) { home = null; }
-    if (!home) home = { k: (G && G.home) || "P06", city: "" };
-    if (!hit) hit = regionByKey(home.k);
-    if (!hit) return { k: home.k, city: home.city, n: "" };
-    var city = (hit.k === home.k && G && G.place2 && G.place2.city) ? G.place2.city : (hit.cap || "");
-    return { k: hit.k, city: city, n: hit.n };
+    if (!n) return computeWhere(null);
+    var key = String(n.place || "") + "|" + String(n.jur || "") + "|" + String(n.tier || "") + "|" + String(n.provK || "") + "|" + (n.hist ? "H" : "") + "|" + String(n.title || "");
+    if (WMEMO) { var c = WMEMO.get(n); if (c && c.key === key) return c.val; }
+    var val = computeWhere(n);
+    if (WMEMO) WMEMO.set(n, { key: key, val: val });
+    return val;
+  }
+  /* 一句写清他在哪：「中浦镇 · 岭山区 · 临澜市」「安岭市 · 岭西省」「云津市」 */
+  function locTxt(w) {
+    if (!w || w.unknown || !w.k) return "驻地不详";
+    var reg = regionByKey(w.k) || {}, prov = reg.n || w.n || "", parts = [];
+    if (w.town) parts.push(w.town);
+    else if (w.county) parts.push(w.county);
+    if (w.city) parts.push(w.city);
+    if (prov && prov !== w.city) parts.push(prov);
+    return parts.join(" · ") || prov || "驻地不详";
   }
   function sameCity(G, n) {
     var w = whereOf(n), here = hereLoc(G);
-    return !!(here && w && here.k === w.k && here.city === w.city);
+    return !!(here && w && !w.unknown && w.k && w.city && here.k === w.k && here.city === w.city);
+  }
+  /* 你的岗位落在哪：任职链（省/市/区县/镇）+ 单位名，用来把同城的人再分出远近 */
+  function anchorOf(G) {
+    var j = null; try { j = (root.jurisNow ? root.jurisNow() : (G && G.place2)) || {}; } catch (e) { j = {}; }
+    var nat = false; try { nat = !!(root.isNational && root.isNational()); } catch (e) { nat = false; }
+    var k = "", prov = j.prov || "", city = j.city || "", county = j.county || "", town = j.town || "";
+    if (nat) {
+      k = capProvKey();
+      var cr = regionByKey(k) || {};
+      prov = cr.n || "云津市"; city = cr.cap || "云津市"; county = ""; town = "";
+    } else {
+      try { k = root.regionKeyByName ? root.regionKeyByName(prov) : ""; } catch (e) { k = ""; }
+      if (!k) { try { k = root.playerRegionKey ? root.playerRegionKey() : ""; } catch (e) { k = ""; } }
+    }
+    var tier = ""; try { tier = (root.ROLES && root.ROLES[G.rank] && root.ROLES[G.rank].tier) || ""; } catch (e) { tier = ""; }
+    var unit = ""; try { unit = root.rolePlace ? root.rolePlace(G.rank) : ""; } catch (e) { unit = ""; }
+    /* 实际落在哪一级，看单位名里写的是镇、区县还是市，不只看职级表：
+       同是一级科员，分到区直机关和分到镇大院，脚下这一格不一样 */
+    var lv = tier;
+    if (unit) {
+      if (town && unit.indexOf(town) >= 0) lv = "town";
+      else if (county && unit.indexOf(county) >= 0) lv = "county";
+      else if (city && unit.indexOf(city) >= 0) lv = "city";
+      else if (prov && unit.indexOf(prov) >= 0) lv = "prov";
+    }
+    return { k: k, prov: prov, city: city, county: county, town: town, unit: unit, tier: tier, lv: lv, nat: nat };
+  }
+  function anchorTxt(a) {
+    if (!a) return "";
+    var parts = [];
+    if (a.prov && a.prov !== a.city) parts.push(a.prov);
+    if (a.city) parts.push(a.city);
+    if (a.unit) parts.push(a.unit);
+    else {
+      if (a.county && (a.lv === "town" || a.lv === "county")) parts.push(a.county);
+      if (a.town && a.lv === "town") parts.push(a.town);
+    }
+    return parts.join(" · ");
+  }
+  /* 远近：0 同单位 · 1 同区县（镇一级是同镇） · 2 同城 · 3 同省他市 · 4 外省/中枢 · -1 不详 */
+  function proxOf(w, a, here) {
+    if (!w || w.unknown || !w.k || !w.city) return -1;
+    var same = !!(here && here.k === w.k && here.city === w.city);
+    if (!same) return (a && a.k && w.k === a.k) ? 3 : 4;
+    if (a && a.k === w.k) {
+      if (a.unit && w.txt && (w.txt === a.unit || (a.unit.length >= 4 && w.txt.indexOf(a.unit) >= 0))) return 0;
+      if ((a.lv === "town" || a.lv === "county") && a.county && w.county && a.county === w.county && a.city === w.city) return 1;
+    }
+    return 2;
+  }
+  function proxLabel(p, a, w) {
+    if (p === 0) return "同单位";
+    if (p === 1) return (a && a.lv === "town" && a.town && w && w.town && a.town === w.town) ? "同镇" : "同区县";
+    return p === 2 ? "同城" : p === 3 ? "同省他市" : p === 4 ? "外省" : "不详";
   }
 
   function apptOf(G, id) {
@@ -124369,6 +124644,11 @@ function meetOrdersCardHtml(){
     var n = root.findNpc(id);
     if (!n) return { ok: false, err: "没有这个人" };
     if (n.alive === false) return { ok: false, err: "这个人已经不在了" };
+    var w = whereOf(n);
+    /* 连驻地都查不到时，先看隔着几层：够不着就直说，不拿「驻地不详」搪塞 */
+    if (w.unknown && root.reachOf && root.reachOf(n) >= 2 && !(HX.reach && HX.reach.canTouch(n))) {
+      return { ok: false, err: root.reachWhy ? root.reachWhy(n) : "以你现在的位子，够不着他" };
+    }
     if (!sameCity(G, n)) return { ok: false, err: "他不在这个市，先出行过去再说" };
     /* 隔着两三层的人，递话也递不到他本人 —— 与互动同一道闸（HX.reach，V16 §2.1） */
     if (root.reachOf && root.reachOf(n) >= 2 && !(HX.reach && HX.reach.canTouch(n))) {
@@ -124413,7 +124693,8 @@ function meetOrdersCardHtml(){
     ((G.world && G.world.npcs) || []).forEach(function (x) {
       if (!x || x.alive === false || x.id === n.id) return;
       var w = whereOf(x);
-      if (!w || !w.k || w.k === here.k) return;
+      if (!w || w.unknown || !w.k || !w.city) return;
+      if (w.k === here.k && w.city === here.city) return;
       var r2 = relOf(x.id);
       if (fin(r2.known, 0) < 15) return;
       pool.push({ x: x, w: w });
@@ -124457,7 +124738,11 @@ function meetOrdersCardHtml(){
     if (!n) return { ok: false, err: "没有这个人" };
     if (n.alive === false) return { ok: false, err: "这个人已经不在了" };
     var w = whereOf(n);
-    if (!sameCity(G, n)) return { ok: false, err: "他在" + ((w.n || "") + " " + w.city).trim() + "，不在你眼前" };
+    /* 连驻地都查不到时，先看隔着几层：够不着就直说，不拿「驻地不详」搪塞 */
+    if (w.unknown && root.reachOf && root.reachOf(n) >= 2 && !(HX.reach && HX.reach.canTouch(n))) {
+      return { ok: false, err: root.reachWhy ? root.reachWhy(n) : "以你现在的位子，够不着他" };
+    }
+    if (!sameCity(G, n)) return { ok: false, err: "他在" + locTxt(w) + "，不在你眼前" };
     /* 走到门口也进不去：隔着两三层且手上没有口子（HX.reach，V16 §2.1） */
     if (root.reachOf && root.reachOf(n) >= 2 && !(HX.reach && HX.reach.canTouch(n))) {
       return { ok: false, err: root.reachWhy ? root.reachWhy(n) : "以你现在的位子，够不着他" };
@@ -124515,23 +124800,28 @@ function meetOrdersCardHtml(){
 
   function roster(G) {
     var out = [], npcs = (G && G.world && G.world.npcs) || [];
+    var here = hereLoc(G), a = anchorOf(G);
     npcs.forEach(function (n) {
       if (!n || n.alive === false || n.status === "dead") return;
-      var w = whereOf(n), same = sameCity(G, n), rel = relOf(n.id), dr = doorOf(n);
+      if (n.hist) return;   /* 史料人物是旧档里的名字，不是眼下能登门的人 */
+      var w = whereOf(n);
+      var same = !!(here && w && !w.unknown && w.k && w.city && here.k === w.k && here.city === w.city);
+      var rel = relOf(n.id), dr = doorOf(n);
       out.push({
         id: n.id, n: n, w: w, same: same, rel: rel, free: dr.free, why: dr.why,
-        appt: !!apptOf(G, n.id), rank: fin(n.level, 0)
+        appt: !!apptOf(G, n.id), rank: fin(n.level, 0), prox: proxOf(w, a, here)
       });
     });
     out.sort(function (a, b) {
       if (a.same !== b.same) return a.same ? -1 : 1;
+      if (a.prox !== b.prox) return a.prox - b.prox;
       var ka = fin(a.rel.known, 0) + a.rel.like * .5, kb = fin(b.rel.known, 0) + b.rel.like * .5;
       return kb - ka;
     });
     return out;
   }
 
-  var PICK = "";
+  var PICK = "", MORE = { same: false, away: false };
   var CSS = [
     ".vs-top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:11px 13px;margin-top:10px;font-size:13px}",
     ".vs-top b{font-size:14.5px}",
@@ -124544,18 +124834,25 @@ function meetOrdersCardHtml(){
     ".vs-st{font-size:11.5px;color:var(--ink-3,#8a8072)}",
     ".vs-st.bad{color:var(--seal,#9a3324)}",
     ".vs-st.good{color:#1B6E52}",
-    ".vs-btns{display:flex;gap:6px;justify-self:end}",
-    "@media(max-width:640px){.vs-row{gap:3px 8px}.vs-nm em{display:none}}"
+    ".vs-btns{display:flex;gap:6px;justify-self:end;align-items:center}",
+    ".vs-sub{font-weight:400;font-size:11.5px;color:var(--ink-3,#8a8072);margin-left:8px}",
+    ".vs-grp{font-size:11.5px;color:var(--ink-3,#8a8072);margin:10px 0 2px;letter-spacing:.04em}",
+    ".vs-more{margin-top:6px}",
+    "@media(max-width:640px){.vs-row{gap:3px 8px}.vs-nm em{display:none}.vs-sub{display:block;margin-left:0}}"
   ].join("");
+
+  function famTxt(known) { return known >= 45 ? "知根知底" : known >= 20 ? "有所了解" : known >= 8 ? "打过交道" : "素不相识"; }
 
   function screenHtml() {
     var G = root.G;
     if (!G) return "";
     ensure(G);
-    var here = hereLoc(G);
+    var here = hereLoc(G), a = anchorOf(G);
     var list = roster(G);
     var same = list.filter(function (x) { return x.same; });
-    var away = list.filter(function (x) { return !x.same; }).slice(0, 12);
+    var away = list.filter(function (x) { return !x.same; });
+    var awayOk = away.filter(function (x) { return x.w && !x.w.unknown && x.w.k && x.w.city; });
+    var awayUnknown = away.length - awayOk.length;
     var appts = ensure(G).appts;
     var h = "";
     h += "<div class='screen'><div class='screen-in'>"
@@ -124564,16 +124861,17 @@ function meetOrdersCardHtml(){
         : "<div class='screen-h'><h2>拜访</h2></div>")
       + "<div class='screen-body'><style>" + CSS + "</style>";
     h += "<div class='vs-top'><span>你人在 <b>" + esc(HX.travel.label(here)) + "</b></span>"
+      + "<span>岗位在 <b>" + esc(anchorTxt(a) || HX.travel.label(here)) + "</b></span>"
       + "<span>当面见得到的 <b>" + same.length + "</b> 人</span>"
       + "<span>预约在身 " + appts.length + " 件</span></div>";
     if (HX.travel && HX.travel.miniMap) {
-      var uiTgt = away.filter(function (x) { return x.id === PICK; })[0] || away[0] || null;
+      var uiTgt = awayOk.filter(function (x) { return x.id === PICK; })[0] || awayOk[0] || null;
       var uiTgtLoc = (uiTgt && uiTgt.w && uiTgt.w.k && uiTgt.w.city) ? { k: uiTgt.w.k, city: uiTgt.w.city } : null;
       h += HX.travel.miniMap(here, uiTgtLoc, "他");
-      if (uiTgt) h += "<div style='font-size:12px;opacity:.75;margin-top:4px'>对标的人：<b>" + esc(uiTgt.n.name) + "</b> · " + esc(((uiTgt.w.n || "") === (uiTgt.w.city || "") ? (uiTgt.w.city || "") : ((uiTgt.w.n || "") + " " + (uiTgt.w.city || "")).trim()) || "驻地不详") + "</div>";
-      if (away.length > 1) {
+      if (uiTgt) h += "<div style='font-size:12px;opacity:.75;margin-top:4px'>对标的人：<b>" + esc(uiTgt.n.name) + "</b> · " + esc(locTxt(uiTgt.w)) + "</div>";
+      if (awayOk.length > 1) {
         h += "<div class='vs-sec' style='margin-top:6px'><div class='vs-h'>换个人看位置</div><div style='display:flex;flex-wrap:wrap;gap:6px;margin-top:4px'>"
-          + away.slice(0, 8).map(function (x) {
+          + awayOk.slice(0, 8).map(function (x) {
             return "<button class='mini-btn" + (uiTgt && x.id === uiTgt.id ? " on" : "") + "' title='" + (uiTgt && x.id === uiTgt.id ? "已在图上标出他的位置" : "在地图上标出他的位置") + "' onclick=\"HX.visit.setPick('" + x.id + "')\">" + esc(x.n.name) + "</button>";
           }).join("") + "</div></div>";
       }
@@ -124582,49 +124880,103 @@ function meetOrdersCardHtml(){
     if (ers.length) {
       h += "<div class='vs-sec'><div class='vs-h'>手上的话</div>"
         + ers.map(function (er) {
-          var a = root.findNpc(er.from), b = root.findNpc(er.to);
-          return "<div class='vs-row'><span class='vs-nm'><b>" + esc(a ? a.name : "有人") + "</b><span>托给 " + esc(b ? b.name : "人") + "</span><em>" + esc(er.city) + " · 走到那儿就带到</em></span>"
+          var aa = root.findNpc(er.from), bb = root.findNpc(er.to);
+          return "<div class='vs-row'><span class='vs-nm'><b>" + esc(aa ? aa.name : "有人") + "</b><span>托给 " + esc(bb ? bb.name : "人") + "</span><em>" + esc(er.city) + " · 走到那儿就带到</em></span>"
             + "<span class='vs-st'>" + esc(er.y) + "年" + esc(er.m) + "月托的</span></div>";
         }).join("") + "</div>";
     }
     if (appts.length) {
       h += "<div class='vs-sec'><div class='vs-h'>已约的</div>"
-        + appts.map(function (a) {
-          var n = root.findNpc(a.id); if (!n) return "";
-          return "<div class='vs-row'><span class='vs-nm'><b>" + esc(n.name) + "</b><em>" + esc(root.npcTitleOf(n)) + "</em></span>"
-            + "<span class='vs-btns'><button class='mini-btn' onclick=\"HX.visit.actMeet('" + a.id + "')\">过去</button></span></div>";
+        + appts.map(function (ap) {
+          var n = root.findNpc(ap.id); if (!n) return "";
+          var w = whereOf(n), ok = sameCity(G, n);
+          return "<div class='vs-row'><span class='vs-nm'><b>" + esc(n.name) + "</b><span>" + esc(root.npcTitleOf(n) || "") + " · " + esc(locTxt(w)) + "</span></span>"
+            + "<span class='vs-btns'>" + (ok
+              ? "<span class='vs-st good'>人就在这儿</span><button class='mini-btn' onclick=\"HX.visit.actMeet('" + ap.id + "')\">过去</button>"
+              : "<span class='vs-st'>人在外地</span>" + (w.k && w.city ? "<button class='mini-btn' onclick=\"HX.visit.go('" + w.k + "','" + esc(w.city) + "')\">去那儿</button>" : "")) + "</span></div>";
         }).join("") + "</div>";
     }
     try { if (root.HX && HX.reach && HX.reach.board) h += HX.reach.board(G); } catch (eRB) { }
     try { if (root.HX && HX.items && HX.items.visBar) h += HX.items.visBar(G); } catch (eVB) { }
-    h += "<div class='vs-sec'><div class='vs-h'>同城 · 抬脚就到</div>"
-      + (same.length ? same.slice(0, 20).map(function (x) {
+    /* 同城：按同单位 → 同区县 → 同城排序；一次先列 12 位，其余收起 */
+    var sameShow = MORE.same ? same : same.slice(0, 12);
+    h += "<div class='vs-sec'><div class='vs-h'>同城 · 抬脚就到<span class='vs-sub'>" + esc(here.city || "") + " · 共 " + same.length + " 人</span></div>"
+      + (same.length ? sameShow.map(function (x) {
         var n = x.n, st;
         if (x.appt) st = "<span class='vs-st good'>约过了，过去就行</span>";
         else if (x.free) st = "<span class='vs-st good'>这会儿得空</span>";
         else st = "<span class='vs-st bad'>" + esc(x.why || "不方便") + "</span>";
-        return "<div class='vs-row'><span class='vs-nm'><b>" + esc(n.name) + "</b><span>" + esc(root.npcTitleOf(n) || "") + "</span>"
-          + "<em>" + esc((x.rel.known >= 45 ? "知根知底" : x.rel.known >= 20 ? "有所了解" : x.rel.known >= 8 ? "打过交道" : "素不相识")) + "</em></span>"
+        return "<div class='vs-row'><span class='vs-nm'><b>" + esc(n.name) + "</b><span>" + esc(root.npcTitleOf(n) || "") + " · " + esc(famTxt(x.rel.known)) + "</span>"
+          + "<em>" + esc(proxLabel(x.prox, a, x.w)) + " · " + esc(locTxt(x.w)) + "</em></span>"
           + "<span class='vs-btns'>" + st
           + (x.appt ? "" : "<button class='mini-btn' onclick=\"HX.visit.actBook('" + x.id + "')\">递话</button>")
           + "<button class='mini-btn' onclick=\"HX.visit.actMeet('" + x.id + "')\">登门</button></span></div>";
-      }).join("") : "<div class='vs-row'><span class='vs-st'>这一市眼下没有认得的人。</span></div>")
+      }).join("") : "<div class='vs-row'><span class='vs-st'>这一市眼下没有能当面见的人。</span></div>")
+      + (same.length > 12 ? "<div class='vs-more'><button class='mini-btn' onclick=\"HX.visit.toggleMore('same')\">" + (MORE.same ? "收起，只看前 12 位" : "展开其余 " + (same.length - 12) + " 人") + "</button></div>" : "")
       + "</div>";
-    h += "<div class='vs-sec'><div class='vs-h'>异地 · 得先出行</div>"
-      + (away.length ? away.map(function (x) {
-        var n = x.n;
-        return "<div class='vs-row'><span class='vs-nm'><b>" + esc(n.name) + "</b><span>" + esc(root.npcTitleOf(n) || "") + "</span>"
-          + "<em>" + esc(((x.w.n || "") + " · " + (x.w.city || "")).trim() || "驻地不详") + "</em></span>"
-          + "<span class='vs-btns'>" + (x.w.k && x.w.city ? "<button class='mini-btn' onclick=\"HX.visit.go('" + x.w.k + "','" + esc(x.w.city) + "')\">去那儿</button>" : "<span class='vs-st'>驻地不详</span>") + "</span></div>";
-      }).join("") : "<div class='vs-row'><span class='vs-st'>眼下没有要跑外地才能见的人。</span></div>")
-      + "</div></div></div></div>";
+    /* 异地：先本省其他市（一城一行，直接去），再外省省城（一省一行） */
+    var nearCity = awayOk.filter(function (x) { return x.w.k === here.k && x.w.city !== here.city; });
+    var farProv = awayOk.filter(function (x) { return x.w.k !== here.k; });
+    h += "<div class='vs-sec'><div class='vs-h'>异地 · 得先出行<span class='vs-sub'>同省他市 " + nearCity.length + " 人 · 外省 " + farProv.length + " 人</span></div>";
+    if (nearCity.length) {
+      var cg = {}, co = [];
+      nearCity.forEach(function (x) {
+        var ck = x.w.k + "|" + x.w.city;
+        if (!cg[ck]) { cg[ck] = { k: x.w.k, city: x.w.city, prov: x.w.n, list: [] }; co.push(cg[ck]); }
+        cg[ck].list.push(x);
+      });
+      co.sort(function (p, q) { return q.list.length - p.list.length; });
+      h += "<div class='vs-grp'>同省其他市 · " + esc((regionByKey(here.k) || {}).n || "") + "省内，一趟车就到</div>";
+      h += co.map(function (g) {
+        var top = g.list.slice().sort(function (p, q) { return (fin(q.rel.known, 0) + q.rel.like * .5) - (fin(p.rel.known, 0) + p.rel.like * .5); });
+        return "<div class='vs-row'><span class='vs-nm'><b>" + esc(g.city) + "</b><span>" + esc(g.prov || "") + " · " + g.list.length + " 位在册</span>"
+          + "<em>" + top.slice(0, 3).map(function (x) { return esc(x.n.name) + "（" + esc(root.npcTitleOf(x.n) || "") + "）"; }).join("、") + (top.length > 3 ? " 等" : "") + "</em></span>"
+          + "<span class='vs-btns'><button class='mini-btn' onclick=\"HX.visit.go('" + g.k + "','" + esc(g.city) + "')\">去" + esc(g.city) + "</button></span></div>";
+      }).join("");
+    }
+    if (farProv.length) {
+      var pg = {}, po = [];
+      farProv.forEach(function (x) {
+        var pk = x.w.k;
+        if (!pg[pk]) { pg[pk] = { k: x.w.k, prov: x.w.n, city: x.w.city, list: [] }; po.push(pg[pk]); }
+        pg[pk].list.push(x);
+      });
+      po.sort(function (p, q) {
+        var kp = p.list.filter(function (x) { return fin(x.rel.known, 0) > 0; }).length, kq = q.list.filter(function (x) { return fin(x.rel.known, 0) > 0; }).length;
+        if (kq !== kp) return kq - kp;
+        if (q.list.length !== p.list.length) return q.list.length - p.list.length;
+        return String(p.prov).localeCompare(String(q.prov));
+      });
+      var withKnown = po.filter(function (g) { return g.list.some(function (x) { return fin(x.rel.known, 0) > 0; }); });
+      var baseN = Math.max(6, withKnown.length);
+      var show = MORE.away ? po : po.slice(0, baseN);
+      h += "<div class='vs-grp'>外省 · 一省一行，到了省城就能登门</div>";
+      h += show.map(function (g) {
+        var top = g.list.slice().sort(function (p, q) { return (fin(q.rel.known, 0) + q.rel.like * .5) - (fin(p.rel.known, 0) + p.rel.like * .5); });
+        var kn = g.list.filter(function (x) { return fin(x.rel.known, 0) > 0; }).length;
+        return "<div class='vs-row'><span class='vs-nm'><b>" + esc(g.prov) + "</b><span>省城 " + esc(g.city) + " · " + g.list.length + " 位在册 · 认得 " + kn + " 位</span>"
+          + "<em>" + top.slice(0, 3).map(function (x) { return esc(x.n.name) + "（" + esc(root.npcTitleOf(x.n) || "") + "）"; }).join("、") + (top.length > 3 ? " 等" : "") + "</em></span>"
+          + "<span class='vs-btns'><button class='mini-btn' onclick=\"HX.visit.go('" + g.k + "','" + esc(g.city) + "')\">去" + esc(g.city) + "</button></span></div>";
+      }).join("");
+      if (po.length > baseN || MORE.away) h += "<div class='vs-more'><button class='mini-btn' onclick=\"HX.visit.toggleMore('away')\">" + (MORE.away ? "收起，只看有往来的省" : "展开其余 " + (po.length - baseN) + " 省") + "</button></div>";
+    } else if (!nearCity.length) {
+      h += "<div class='vs-row'><span class='vs-st'>" + (awayUnknown ? "眼下没有查得到驻地的异地熟人。" : "眼下没有要跑外地才能见的人。") + "</span></div>";
+    }
+    if (awayUnknown) h += "<div class='vs-row'><span class='vs-st'>另有 " + awayUnknown + " 位暂查不到驻地，登门无从谈起。</span></div>";
+    h += "</div></div></div></div>";
     return h;
   }
 
   function setPick(id) { PICK = id || ""; try { root.render(); } catch (e) { } }
+  function toggleMore(kind) { MORE[kind || "same"] = !MORE[kind || "same"]; try { root.render(); } catch (e) { } }
+  /* 从拜访页直接上路：到站后仍落回拜访页，名单按新驻地重排 */
   function go(k, city) {
-    var r = HX.travel.depart(root.G, k, city, "hsr");
-    if (!r.ok) { try { root.toast(r.err); } catch (e) { } }
+    var G = root.G;
+    if (!G) return;
+    var r = HX.travel.depart(G, k, city, "hsr");
+    if (!r.ok) r = HX.travel.depart(G, k, city, "rail");
+    if (!r.ok) { try { root.toast(r.err); } catch (e) { } return; }
+    try { if (root.openScreen) root.openScreen("visit"); } catch (e) { }
     try { root.render(); } catch (e) { }
   }
   function actBook(id) {
@@ -124646,7 +124998,8 @@ function meetOrdersCardHtml(){
   HX.visit = {
     V: V, ensure: ensure, whereOf: whereOf, sameCity: sameCity, apptOf: apptOf,
     book: book, meet: meet, roster: roster, screenHtml: screenHtml, navHint: navHint,
-    go: go, actBook: actBook, actMeet: actMeet, setPick: setPick, errands: errandsOf, deliverHere: deliverHere
+    go: go, actBook: actBook, actMeet: actMeet, setPick: setPick, errands: errandsOf, deliverHere: deliverHere,
+    anchorOf: anchorOf, locTxt: locTxt, toggleMore: toggleMore, proxLabel: proxLabel
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 </script>
