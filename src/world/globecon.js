@@ -9,6 +9,7 @@
   var V = 1;
   var ui = { tab: "home", q: "", ex: "", sector: "", sort: "cap", firm: null, tf: "M", span: 60,
     histCtry: "own", newsId: "", macroCtry: "own", evt: null };
+  var _listScroll = 0, _restoreScroll = null;
 
   var SEC = {
     energy: { n: "能源", beta: 1.05, vol: 0.075, cyc: 1.15, res: 0.62 },
@@ -1490,13 +1491,16 @@
   }
 
   /* ---------- 页面 ---------- */
+  function _glScreen() { try { return document.querySelector(".scr-globe"); } catch (e) { return null; } }
+  function _glScroll() { var sc = _glScreen(); return sc ? sc.scrollTop : 0; }
+  function _glSetScroll(y) { var sc = _glScreen(); if (sc) sc.scrollTop = y || 0; }
   function setUi(patch) { var G = root.G; var st = G ? ensure(G) : null; for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) ui[k] = patch[k]; if (st) st.ui = { tab: ui.tab, q: ui.q, ex: ui.ex, sector: ui.sector, sort: ui.sort, firm: ui.firm, tf: ui.tf, span: ui.span, histCtry: ui.histCtry, macroCtry: ui.macroCtry, newsId: ui.newsId }; }
   function act(k, v, ev) {
     var G = root.G; if (!G) return;
     if (ev && ev.stopPropagation) ev.stopPropagation();
     if (k === "tab") { setUi({ tab: v, firm: null }); }
-    else if (k === "open") { setUi({ tab: "detail", firm: v }); }
-    else if (k === "back") { setUi({ tab: ui.lastTab || "firms", firm: null }); }
+    else if (k === "open") { if (ui.tab !== "detail") _listScroll = _glScroll(); setUi({ tab: "detail", firm: v }); _restoreScroll = 0; }
+    else if (k === "back") { setUi({ tab: ui.lastTab || "firms", firm: null }); _restoreScroll = _listScroll || 0; }
     else if (k === "tf") { var st0 = ensure(G); var f0 = findInst(G, st0, ui.firm); setUi({ tf: v }); }
     else if (k === "span") { setUi({ span: parseInt(v, 10) || 60 }); }
     else if (k === "ex") { setUi({ ex: v, tab: "firms" }); }
@@ -1517,7 +1521,7 @@
         else st.ui = { t: (res && res.err) || "交易未完成", cls: "dn" };
       }
     }
-    try { if (root.save) root.save(); if (root.render) root.render(); } catch (e) { }
+    try { if (root.save) root.save(); if (root.render) root.render(); if (_restoreScroll !== null) { _glSetScroll(_restoreScroll); _restoreScroll = null; } } catch (e) { _restoreScroll = null; }
   }
   function refresh() { try { if (root.save) root.save(); if (root.render) root.render(); } catch (e) { } }
 
@@ -2108,8 +2112,19 @@
   HX.globe.screenHtml = screenHtml;
   HX.globe.navHint = navHint;
   HX.globe.act = act;
-  HX.globe.openDetail = function (id) { setUi({ tab: "detail", firm: id }); refresh(); };
-  HX.globe.closeDetail = function () { setUi({ tab: ui.lastTab || "firms", firm: null }); refresh(); };
+  function openDetail(id) {
+    if (ui.tab !== "detail") _listScroll = _glScroll();
+    setUi({ tab: "detail", firm: id });
+    refresh();
+    _glSetScroll(0);
+  }
+  function closeDetail() {
+    setUi({ tab: ui.lastTab || "firms", firm: null });
+    refresh();
+    _glSetScroll(_listScroll || 0);
+  }
+  HX.globe.openDetail = openDetail;
+  HX.globe.closeDetail = closeDetail;
   HX.globe.setTab = function (t) { act("tab", t); };
   HX.globe._css = cssText;
   try { HX.globe._install && HX.globe._install(); } catch (e) { }
