@@ -30,6 +30,25 @@
   /* 分层抽样：每省 6 户各占一个阶层槽位，免得六户全抽成同一类人。
      槽位顺序固定，户号 i 与种子 |i 一一对应：旧档补户、跨年重算都不会换人。 */
   var TIER_SLOTS = ["工薪", "个体", "事业", "退休", "灵活", "工薪"];
+  var TIER_ZONE = { "工薪": "居", "个体": "商", "事业": "公", "退休": "居", "灵活": "工" };
+  var ZONE_LABEL = { "居": "居住区", "商": "商业区", "工": "工业区", "公": "公共服务区", "农": "农田与近郊", "水": "水域与绿地" };
+  /* 分区需求对接（31.4-9，0.93.22）：家庭按阶层住进所在省的某个用地片区，片区满意度按两成并入家庭满意度 */
+  function znOfProv(name) {
+    var zn = root.HX && root.HX.zoneNeed;
+    try { if (zn && zn.computeForProvName) return zn.computeForProvName(name); } catch (eZ) { }
+    return null;
+  }
+  function znFill(h, zn) {
+    var zInfo = null;
+    if (zn && zn.zones) zn.zones.forEach(function (zz) { if (!zInfo && zz.z === h.zone) zInfo = zz; });
+    if (zInfo && zInfo.n > 0) {
+      h.zoneSat = Math.round(zInfo.sat * 10) / 10; h.zoneGap = zInfo.gapName; h.zoneGapVal = Math.round(zInfo.gapVal);
+      return true;
+    }
+    h.zoneSat = null; h.zoneGap = ""; h.zoneGapVal = null;
+    return false;
+  }
+
   var HH_N = TIER_SLOTS.length;
   var JOBS_BY_TIER = {};
   JOBS.forEach(function (j) { (JOBS_BY_TIER[j.tier] = JOBS_BY_TIER[j.tier] || []).push(j); });
@@ -58,6 +77,10 @@
       if (pack.samples.length < HH_N) {
         for (var i = pack.samples.length; i < HH_N; i++) pack.samples.push(makeSampleAt(G, r, i));
       }
+      /* 分区评分只在有家庭还没打过分时才算一次，平时不重复算 */
+      var needZn = false;
+      pack.samples.forEach(function (h) { if (!h) return; if (!h.zone) h.zone = TIER_ZONE[h.tier] || "居"; if (h.zoneSat === undefined) needZn = true; });
+      if (needZn) { var zn0 = znOfProv(r.name); pack.samples.forEach(function (h) { if (h && h.zoneSat === undefined) znFill(h, zn0); }); }
       if (!Array.isArray(pack.hist)) pack.hist = [];
       recordHist(G, pack);
     });
@@ -90,7 +113,7 @@
     if (members.length < 2) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)].n });
     var edu = members.some(function (m) { return m.role === "子女" && m.age >= 6 && m.age <= 22; }) ? Math.round(500 + r() * 1600) : 0;
     var med = Math.round(r() * 700 + (members.length >= 4 ? 300 : 0));
-    var h = { id: "hh:" + row.name + ":" + i, prov: row.name, job: j0.n, tier: j0.tier, name: sur + "家", members: members, income: income, housing: HOUSING[Math.floor(r() * HOUSING.length)], area: 45 + Math.floor(r() * 75), eduBurden: edu, medBurden: med, consumption: Math.round(income * (0.55 + r() * 0.2)), note: "" };
+    var h = { id: "hh:" + row.name + ":" + i, prov: row.name, job: j0.n, tier: j0.tier, zone: TIER_ZONE[j0.tier] || "居", name: sur + "家", members: members, income: income, housing: HOUSING[Math.floor(r() * HOUSING.length)], area: 45 + Math.floor(r() * 75), eduBurden: edu, medBurden: med, consumption: Math.round(income * (0.55 + r() * 0.2)), note: "" };
     h.sat = satisfaction(h, live);
     return h;
   }
@@ -116,6 +139,8 @@
       var d = row.dims || {};
       var g = fin(row.ledger && row.ledger.outputGrowth, 0);
       var score = fin(d.economy, 50) * 0.38 + fin(d.livelihood, 50) * 0.32 + fin(d.safety, 50) * 0.12 + fin(d.environment, 50) * 0.10 + clamp(g * 100, -10, 10) * 0.8;
+      var zn = znOfProv(row.name);
+      if (zn) score += (zn.totalSat - 60) * 0.12;
       scores.push({ name: row.name, score: score, pop: fin(row.pop, 0), row: row });
       avgScore += score;
       var pack = H.prov[row.name] || (H.prov[row.name] = { samples: makeSamples(G, row) });
@@ -125,8 +150,12 @@
         h.consumption = Math.round(h.income * 0.6);
         h.eduBurden = Math.round(h.eduBurden * (1 + 0.02 * r()));
         h.medBurden = Math.round(h.medBurden * (1 + 0.03 * r()));
-        h.sat = satisfaction(h, fin(d.livelihood, 50));
+        var baseSat = satisfaction(h, fin(d.livelihood, 50));
+        h.baseSat = baseSat;
+        if (!h.zone) h.zone = TIER_ZONE[h.tier] || "居";
+        h.sat = znFill(h, zn) ? Math.round(clamp(baseSat * 0.8 + h.zoneSat * 0.2, 5, 98)) : baseSat;
         h.note = h.sat >= 70 ? "日子还算过得去，最大的盼头是孩子。" : (h.sat >= 50 ? "紧巴巴地过，怕的是家里有人生病。" : "账算到月底总是差一截，正琢磨着换个地方。");
+        if (h.zoneSat !== null && h.zoneSat !== undefined && h.zoneSat < 48) h.note = "住在" + (ZONE_LABEL[h.zone] || h.zone) + "，" + h.zoneGap + "跟不上（" + h.zoneGapVal + " 分），日子不顺，正琢磨换个片区。";
       });
       recordHist(G, pack);
     });
@@ -201,6 +230,8 @@
       + '<div><span>住房</span><b>' + esc(h.housing) + ' · ' + h.area + '㎡</b></div>'
       + '<div><span>月消费</span><b>' + Math.round(h.consumption) + ' 元</b></div>'
       + '<div><span>教育 / 医疗月支出</span><b>' + Math.round(h.eduBurden) + ' / ' + Math.round(h.medBurden) + ' 元</b></div>'
+      + '<div><span>居住片区</span><b>' + esc(ZONE_LABEL[h.zone] || h.zone || "居住区") + (h.zoneSat !== undefined && h.zoneSat !== null ? ' · 片区 ' + h.zoneSat + ' 分' : '') + '</b></div>'
+      + '<div><span>片区最短板</span><b>' + (h.zoneGap ? esc(h.zoneGap + "（" + h.zoneGapVal + " 分）") : '—') + '</b></div>'
       + '</div>'
       + '<div class="hh-bar"><i style="width:' + h.sat + '%;background:' + col + '"></i></div>'
       + '<div class="hh-kv"><div><span>生活满意度</span><b style="color:' + col + '">' + h.sat + ' / 100</b></div></div>'

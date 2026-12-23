@@ -34643,6 +34643,7 @@ function startOfMonth(){
   /* 辖区的工程按月走：走到头的那一处竣工、记账。和查办同一个月初开口。 */
   try{hxFacTick();}catch(e){}
   try{if(window.HX&&HX.roadPlan)HX.roadPlan.tickMonth(G);}catch(eRP){}
+  try{if(window.HX&&HX.zoneNeed)HX.zoneNeed.tickMonth(G);}catch(eZN){}
   if(window.HX&&HX.admin&&HX.admin.tick){try{HX.admin.tick(G);}catch(e){}}
   var st=G.stats,lo=G.local;
   G.energy=clamp(Math.round(BAL.energyBase+st.health*BAL.energyPerHealth+(G.energyBonus||0)),0,BAL.energyMax);
@@ -47301,6 +47302,8 @@ var SAVE_DEFAULTS={
   cityPopDyn:{y:0,prov:{}},
   /* 玩家通道规划（0.93.21）：自选城市间高铁/高速走廊的立项、施工与通车档案。 */
   roadPlan:{seq:0,list:[]},
+  /* 分区需求与治理（0.93.22）：月度快照、最短板与历史；旧档缺这一栏 = 此前没有这一层，给空册。 */
+  hxZone:{lastYm:0,hist:{},anchor:{}},
   /* 时代政策（0.19.0）：历届领导集体任期册、政策册、跨届接续记录、台账与全国底账历史。
      旧档没有这一栏 = 此前没有这一层，给空册即可；首次 ensure 会按当前年份与领导班子
      确定性开届（从这一年接档），不虚构此前各届。 */
@@ -48008,11 +48011,26 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.21";
-var GAME_BUILD="2026-12-23.64";
+var GAME_VERSION="0.93.22";
+var GAME_BUILD="2026-12-23.65";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.22",name:"宜居",date:"2026-12-23",
+   lead:"居民不再只看你辖区那一个总分：住在工业区旁边还是水边绿地，周围有没有学校医院，路上堵不堵，如今按格子算清楚，也能动手去改。",
+   groups:[
+    {kind:"new",items:[
+      "分区级需求：辖区面板「城市格局」下新增「分区环境与居民需求」，六类用地（居住/商业/工业/公共服务/农田与近郊/水域与绿地）各出环境健康、通勤通达、公共服务、居住就业四项分（5~98）与综合分，并点出每个片区最缺的那一项。分数逐格计算：邻近工业格（3 格内按距离衰减）压环境，水域与农田抬环境，公服格和本级设施（含等级倍率 ×1.6/×2.4）抬公共服务，建成密度压居住，商业与工业岗位抬居住，全省道路拥堵指数和已通车通道进通勤。",
+      "退工还绿：把工业片区负荷最高的一格建成厂房用地复为生态农地，邻近片区的环境健康当即改善，工业短期受一点影响；每辖区每年最多 2 格。",
+      "疏堵微循环：给任一片区开工一处内部道路改造，工期 5 个月，完工后这一片的通勤通达抬高、其余片区小幅沾光；每辖区同时在建最多 2 处。",
+      "两项治理都从本级财政追加支出列支，与修路、设施共用「本级年收入 35%」的年度上限，点按钮先弹确认；完工与退工都记入编年史。",
+      "月度反馈以到任基准为准：你到任后第一次月结记下这一格的片区得分和本级维度，此后片区比基准好，本级生态环境、民生福祉就每月缓步往上走、信访往下落；比基准差就反过来；没有变化就不推。最薄弱的建成片区综合分低于 40 时出民生诉求提示（至少隔半年才再提）。年末随辖区账回写省账本。",
+      "家庭住进片区：居民家庭样本按阶层分住居住/商业/公共服务/工业片区（工薪与退休在居住区、个体在商业区、事业在公共服务区、灵活用工在工业区），片区满意度按两成并入家庭满意度，家庭卡片新增「居住片区 / 片区最短板」两栏；省级迁移吸引力并入片区综合分修正。"
+    ]},
+    {kind:"tune",items:[
+      "用地计划支持存档内的用地覆盖：改过的格子重算六类分区计数、建成格数、建成率与面积；旧档与未改过的格子公式不变。"
+    ]}
+  ]},
   {v:"0.93.21",name:"修路",date:"2026-12-23",
    lead:"道路不再只是系统按省会之间抽签：你亲手选两座城、定等级、掏本级财政的钱，按月把它修通，看它改变全国的时间与货运账。",
    groups:[
@@ -53124,6 +53142,13 @@ function hxCityPlan(u){
     c.den=isB?clamp(Math.round(1+dev*2+(c.z==="商"?0.6:0)),1,3):0;
   });
   cells.forEach(function(c){ if(c.built===undefined){c.built=false;c.den=0;c.ord=99;} });
+  /* 退工还绿等用地覆盖（0.93.22）：玩家改过的格子按存档覆盖重算，工业建成地复为生态农地后不再算建成 */
+  var CL=(G.hxCity&&G.hxCity.land&&typeof G.hxCity.land==="object")?G.hxCity.land[key]:null;
+  if(CL){
+    cells.forEach(function(c){ if(Object.prototype.hasOwnProperty.call(CL,c.i)){ c.z=CL[c.i]; if(c.z==="农"||c.z==="水"){c.built=false;c.den=0;} } });
+    zones={}; built=0;
+    cells.forEach(function(c){ zones[c.z]=(zones[c.z]||0)+1; if(c.built)built++; });
+  }
   var area=Math.round(built*dim.cellKm*(1+dev*0.5)*10)/10;
   return {key:key,lvl:lvl,cols:cols,rows:rows,total:n,gdp:Math.round(gdp*10)/10,dev:Math.round(dev*100)/100,
     zones:zones,built:built,builtRatio:Math.round(built/n*100),cellKm:dim.cellKm,area:area,
@@ -53157,6 +53182,13 @@ function hxCityEnsure(){
   if(!G)return null;
   if(!G.hxCity||typeof G.hxCity!=="object"||Array.isArray(G.hxCity))G.hxCity={hist:{}};
   if(!G.hxCity.hist||typeof G.hxCity.hist!=="object")G.hxCity.hist={};
+  /* 分区治理账（0.93.22）：退工还绿用地覆盖、年度格数、流水、微循环完工数与在建工程；旧档缺栏即空册。 */
+  if(!G.hxCity.land||typeof G.hxCity.land!=="object")G.hxCity.land={};
+  if(!G.hxCity.landY||typeof G.hxCity.landY!=="object")G.hxCity.landY={};
+  if(!G.hxCity.landLog||typeof G.hxCity.landLog!=="object")G.hxCity.landLog={};
+  if(!G.hxCity.roadFix||typeof G.hxCity.roadFix!=="object")G.hxCity.roadFix={};
+  if(!Array.isArray(G.hxCity.works))G.hxCity.works=[];
+  if(typeof G.hxCity.seq!=="number")G.hxCity.seq=G.hxCity.works.length;
   return G.hxCity;
 }
 /* 年度：记下你这一格的建成区，算今年扩张了几格（家底涨了，建成区跟着往外推）。 */
@@ -90347,8 +90379,456 @@ function mapNodeHtml(s){
   var ledger=(!s.city)?mpProvLedgerHtml(s.k):'';
   return '<div class="mp-info"><div class="sec-t">'+title+' '+pill+'</div>'
     +'<div class="scene-text" style="font-size:13px">'+note+'</div>'
-    +'<div class="mp-kv">'+kv+'</div>'+ledger+rgPanel+bar+vbtn+facPanelHtml(s)+hxCityPanelHtml(s)+'</div>';
+    +'<div class="mp-kv">'+kv+'</div>'+ledger+rgPanel+bar+vbtn+facPanelHtml(s)+hxCityPanelHtml(s)+(window.HX&&HX.zoneNeed?HX.zoneNeed.panelHtml(s):'')+'</div>';
 }
+/* ============================================================
+   HX.zoneNeed —— 分区级环境与居民需求（31.4-9，0.93.22「宜居」）
+   ------------------------------------------------------------
+   空间承载与需求：接着 hxCityPlan 的六类用地逐格算——邻近工业格（曼哈顿距离 ≤3 格衰减）
+   拉低环境健康，水农格抬环境，公服格与本级设施（含等级倍率）抬公共服务，建成密度压居住、
+   商工岗位抬居住，全省道路拥堵指数与已通车通道进通勤。六个片区各出四项需求分（5~98）
+   与加权满意度，并点出每个片区的最短板。
+   治理闭环：「退工还绿」（把建成工业格复为生态农地，当年每辖区最多 2 格，本级财政列支，
+   工业短期阵痛）与「疏堵微循环」（5 个月工期，完工抬本片区通勤、其余片区小幅沾光）。
+   月度反馈以「到任基准」为准：首次月结记下这一格的片区得分与本级维度，此后片区比基准好，
+   本级生态环境、民生福祉才慢慢往上走、信访往下落；比基准差就反过来；没有变化就不推。
+   年末经 localBookWriteback 折进省账本；HX.hh 让家庭样本按阶层住进片区，
+   片区满意度并入家庭满意度与省级迁移吸引力。
+   ============================================================ */
+(function (root) {
+  var HX = root.HX = root.HX || {};
+  var Z_ORDER = ["居", "商", "工", "公", "农", "水"];
+  var Z_W = {
+    "居": { air: 0.30, commute: 0.25, service: 0.30, house: 0.15 },
+    "商": { air: 0.10, commute: 0.35, service: 0.20, house: 0.35 },
+    "工": { air: 0.35, commute: 0.25, service: 0.20, house: 0.20 },
+    "公": { air: 0.15, commute: 0.25, service: 0.50, house: 0.10 },
+    "农": { air: 0.40, commute: 0.20, service: 0.25, house: 0.15 },
+    "水": { air: 0.45, commute: 0.10, service: 0.25, house: 0.20 }
+  };
+  var GAP_N = { air: "环境健康", commute: "通勤通达", service: "公共服务", house: "居住就业" };
+  var GREEN_COST = { town: 900, county: 2600, city: 4200, prov: 7000 };
+  var ROAD_COST = { town: 700, county: 1800, city: 3200, prov: 5500 };
+  var GREEN_PER_YEAR = 2;      /* 每辖区每年最多退工还绿格数 */
+  var ROAD_MO = 5;             /* 微循环工期（月） */
+  var ROAD_PARALLEL = 2;       /* 每辖区同时在建上限 */
+  var WARN_EVERY_MO = 6;       /* 同一短板的民生诉求日志最短间隔（月） */
+  var WARN_SAT = 40;           /* 最薄弱建成片区综合分低于此值出民生诉求 */
+  var PUSH_RATE = 0.04;        /* 片区相对到任基准每差 1 分，本级维度每月向目标走 4% */
+  var PUSH_MAX = 0.5;          /* 单月最多推多少 */
+  var SAT_BASE = 60;           /* 省级迁移吸引力用的常态综合分（四级 220 个辖区采样的中位数附近） */
+
+  function fin(v, d) { return (typeof v === "number" && isFinite(v)) ? v : d; }
+  function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function escH(s) {
+    return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function zName(z) { return typeof root.hxCityZoneName === "function" ? root.hxCityZoneName(z) : z; }
+  function unitName(u) { return typeof root.hxFacUnitName === "function" ? root.hxFacUnitName(u) : (u && u.k) || ""; }
+  function tierOf(G) {
+    try { return (root.ROLES && root.ROLES[G.rank] && root.ROLES[G.rank].tier) || "county"; } catch (e) { return "county"; }
+  }
+  function absY(G) { return ((G && G.startYear) || 2000) + (((G && G.year) || 1) - 1); }
+  function ymOf(G) { return ((G && G.year) || 1) * 12 + ((G && G.month) || 1); }
+
+  function znEnsure(G) {
+    G = G || root.G;
+    if (!G) return null;
+    if (!G.hxZone || typeof G.hxZone !== "object" || Array.isArray(G.hxZone)) G.hxZone = { lastYm: 0, hist: {}, anchor: {} };
+    var Z = G.hxZone;
+    if (!Z.hist || typeof Z.hist !== "object") Z.hist = {};
+    if (!Z.anchor || typeof Z.anchor !== "object") Z.anchor = {};
+    if (typeof Z.lastYm !== "number") Z.lastYm = 0;
+    if (typeof Z.warnYm !== "number") Z.warnYm = -99;
+    return Z;
+  }
+  /* 你任职的这一格：县区/乡镇按属地；市级只看市域；省级看本省（没有属地就不可治理） */
+  function znPlayerUnit(G) {
+    G = G || root.G;
+    if (!G) return null;
+    var u = null;
+    try { if (typeof root.hxFacMyUnit === "function") u = root.hxFacMyUnit(); } catch (e) { }
+    if (u) return u;
+    if (tierOf(G) !== "prov") return null;
+    var k = "";
+    try { if (typeof root.playerRegionKey === "function") k = root.playerRegionKey(); } catch (e1) { }
+    if (!k) k = (root.WORLD && root.WORLD.home) || G.home || "";
+    return k ? { k: k, city: null, county: null, town: null } : null;
+  }
+  function sameUnit(a, b) {
+    if (typeof root.hxFacSame === "function") return !!root.hxFacSame(a, b);
+    return !!a && !!b && a.k === b.k && (a.city || "") === (b.city || "") && (a.county || "") === (b.county || "") && (a.town || "") === (b.town || "");
+  }
+  function znMine(u) {
+    var G = root.G; if (!G || !u) return false;
+    return sameUnit(znPlayerUnit(G), u);
+  }
+  /* 本级账本那一行：与修路、设施同一本 queueSpend 账；中央岗位用全国行兜底 */
+  function znSelfRow(G) {
+    var t = tierOf(G), J = (G && G.juris) || {}, b = J[t], row = null;
+    if (b && b.list) b.list.forEach(function (e) { if (!row && e && e.self) row = e; });
+    var p = J.prov && J.prov.list;
+    if (!row && p) p.forEach(function (e) { if (!row && e && !e.isNation && e.self) row = e; });
+    if (!row && p) p.forEach(function (e) { if (!row && e && e.isNation) row = e; });
+    return row;
+  }
+  function znSpend(G, cost) {
+    var row = znSelfRow(G), beforeQ = 0;
+    if (row) { if (!row.ledger) row.ledger = {}; beforeQ = row.ledger.queueSpend || 0; }
+    try { if (HX.economy && HX.economy.addBudgetSpend) HX.economy.addBudgetSpend(G.juris, tierOf(G), cost); } catch (eS) { }
+    if (row) {
+      if (typeof row.ledger.queueSpend !== "number" || row.ledger.queueSpend < beforeQ + cost) row.ledger.queueSpend = beforeQ + cost;
+      return row.ledger.queueSpend;
+    }
+    return null;
+  }
+  function fiscalWhy(G, cost) {
+    var row = znSelfRow(G), led = row && row.ledger;
+    if (led && led.revenue > 0) {
+      var room = Math.floor(led.revenue * 0.35 - (led.queueSpend || 0));
+      if (cost > room) return "本级年度追加支出上限为本级收入 35%，本年额度余 " + Math.max(0, Math.round(room)) + " 万元，不够这一项";
+    } else if (G.local && G.local.finance !== undefined && G.local.finance < 25) {
+      return "本级财力吃紧（财政低于 25），先恢复财政再治理";
+    }
+    return "";
+  }
+  function provRowOf(u) {
+    var G = root.G, nm = "";
+    try { nm = root.regionName(u.k); } catch (e) { }
+    var list = (G.juris && G.juris.prov && G.juris.prov.list) || [], row = null;
+    list.forEach(function (r) { if (!row && r && !r.isNation && r.name === nm) row = r; });
+    return row;
+  }
+  function kernelSum(cells, c0, pred, weightFn, maxD) {
+    var s = 0;
+    for (var i = 0; i < cells.length; i++) {
+      var c = cells[i]; if (!pred(c)) continue;
+      var md = Math.abs(c.x - c0.x) + Math.abs(c.y - c0.y);
+      if (md > maxD) continue;
+      s += weightFn(c) / (1 + md);
+    }
+    return s;
+  }
+  function compute(u) {
+    var G = root.G;
+    if (!G || !u || !u.k || typeof root.hxCityPlan !== "function") return null;
+    var plan = root.hxCityPlan(u);
+    if (!plan || !plan.cells || !plan.cells.length) return null;
+    var cells = plan.cells, loadN = plan.total ? plan.built / plan.total : 0.3;
+    var prow = provRowOf(u), dims = (prow && prow.dims) || {}, loc = G.local || {};
+    var provEnv = fin(dims.environment, fin(loc.environment, 50));
+    var provLiv = fin(dims.livelihood, fin(loc.livelihood, 50));
+    var provEcon = fin(dims.economy, fin(loc.economy, 50));
+    var congIdx = 1;
+    try {
+      if (HX.transport && HX.transport.congestionOf) { var cg = HX.transport.congestionOf(G, u.k); if (cg) congIdx = fin(cg.index, 1); }
+    } catch (eC) { }
+    var lines = (G.transport && G.transport.lines) || [], linesTouch = 0;
+    lines.forEach(function (l) { if (l && l.status === "built" && (l.a === u.k || l.b === u.k)) linesTouch++; });
+    /* 本级设施：原有家底与玩家建成/升级后的等级倍率都算 */
+    var fac = { med: 0, edu: 0, care: 0, cul: 0, mkt: 0, water: 0, svcWater: 0, road: 0, plant: 0 };
+    try {
+      var done = root.hxFacDoneAt ? root.hxFacDoneAt(u) : [];
+      done.forEach(function (f) {
+        if (!f) return;
+        var m = f.own && root.hxFacLvMul ? root.hxFacLvMul(f.lv || 1) : 1;
+        if (f.t === "clinic") fac.med += 9 * m;
+        else if (f.t === "school") fac.edu += 9 * m;
+        else if (f.t === "care") fac.care += 8 * m;
+        else if (f.t === "culture") fac.cul += 6 * m;
+        else if (f.t === "market") fac.mkt += 6 * m;
+        else if (f.t === "water") { fac.water += 7 * m; fac.svcWater += 4 * m; }
+        else if (f.t === "road") fac.road += 8 * m;
+        else if (f.t === "plant") fac.plant += 1 * m;
+      });
+    } catch (eF) { }
+    var C = root.hxCityEnsure ? root.hxCityEnsure() : (G.hxCity || {});
+    var rfAll = (C.roadFix && C.roadFix[plan.key]) || null, rfTotal = 0;
+    if (rfAll) Z_ORDER.forEach(function (z) { rfTotal += (rfAll[z] || 0); });
+    var facCredit = fac.med * 0.55 + fac.edu * 0.5 + fac.care * 0.4 + fac.cul * 0.3 + fac.mkt * 0.35 + fac.svcWater * 0.25;
+
+    /* 逐格算四项需求，再按片区汇总（建成格权重 1、未建格 0.35） */
+    var zs = {}, i;
+    Z_ORDER.forEach(function (z) { zs[z] = { z: z, wsum: 0, n: 0, builtN: 0, a: 0, c: 0, s: 0, h: 0, ind: 0, eco: 0, w: Z_W[z] }; });
+    for (i = 0; i < cells.length; i++) {
+      var cell = cells[i], acc = zs[cell.z]; if (!acc) continue;
+      acc.n++; if (cell.built) acc.builtN++;
+      var wc = cell.built ? 1 : 0.35; acc.wsum += wc;
+      var indNear = kernelSum(cells, cell, function (q) { return q.z === "工"; }, function (q) { return q.built ? (q.den || 1) : 0.3; }, 3);
+      var ecoNear = kernelSum(cells, cell, function (q) { return q.z === "水"; }, function () { return 1.2; }, 3)
+        + kernelSum(cells, cell, function (q) { return q.z === "农"; }, function () { return 0.55; }, 3);
+      var pubNear = kernelSum(cells, cell, function (q) { return q.z === "公" && q.built; }, function (q) { return q.den || 1; }, 3);
+      var crowdNear = kernelSum(cells, cell, function (q) { return q.built && q.i !== cell.i; }, function (q) { return (q.den || 1) * (Math.abs(q.x - cell.x) + Math.abs(q.y - cell.y) <= 1 ? 1 : 0.5); }, 2);
+      var jobNear = kernelSum(cells, cell, function (q) { return q.built && (q.z === "商" || q.z === "工"); }, function (q) { return q.den || 1; }, 3);
+      var airC = cl(provEnv * 0.72 + 28 - indNear * 5.5 - fac.plant * 1.2 - Math.max(0, congIdx - 1) * 14 + ecoNear * 5.0 + fac.water * 0.45 / (0.8 + loadN) - (cell.z === "工" ? 6 : 0), 5, 98);
+      var rfZ = rfAll ? (rfAll[cell.z] || 0) : 0, rfO = rfTotal - rfZ;
+      var commuteC = cl(84 - (congIdx - 0.8) * 95 + fac.road * 0.5 / (0.8 + loadN) + rfZ * 3.5 + rfO * 0.8 + Math.min(8, linesTouch * 1.2) - (cell.z === "商" || cell.z === "工" ? 3 : 0), 5, 98);
+      var serviceC = cl(provLiv * 0.55 + 22 + facCredit / (0.6 + loadN * 1.2) + pubNear * 3.2, 5, 98);
+      var houseC = cl(provLiv * 0.45 + provEcon * 0.2 + 14 - crowdNear * 9 + jobNear * 2.4 + fac.mkt * 0.45 / (0.7 + loadN), 5, 98);
+      acc.a += airC * wc; acc.c += commuteC * wc; acc.s += serviceC * wc; acc.h += houseC * wc;
+      acc.ind += indNear * wc; acc.eco += ecoNear * wc;
+    }
+    var out = [], weightTotal = 0;
+    Z_ORDER.forEach(function (z) {
+      var a = zs[z], ws = a.wsum || 1, w = a.w;
+      var air = r2(a.n ? a.a / ws : 50), commute = r2(a.n ? a.c / ws : 50), service = r2(a.n ? a.s / ws : 50), house = r2(a.n ? a.h / ws : 50);
+      var sat = r2(air * w.air + commute * w.commute + service * w.service + house * w.house);
+      var gapKey = "air", gapVal = air;
+      if (commute < gapVal) { gapKey = "commute"; gapVal = commute; }
+      if (service < gapVal) { gapKey = "service"; gapVal = service; }
+      if (house < gapVal) { gapKey = "house"; gapVal = house; }
+      /* 片区权重：有格子的片区才进总评；建成格占比越高权重越大 */
+      var wg = a.n > 0 ? (0.05 + a.builtN / (plan.built || 1)) : 0;
+      weightTotal += wg;
+      out.push({ z: z, name: zName(z), n: a.n, builtN: a.builtN, active: a.n > 0, w: w, wgt: wg,
+        air: air, commute: commute, service: service, house: house, sat: sat,
+        gapKey: gapKey, gapName: GAP_N[gapKey], gapVal: r2(gapVal),
+        indNear: r2(a.n ? a.ind / ws : 0), ecoNear: r2(a.n ? a.eco / ws : 0) });
+    });
+    var totalSat = 0, airAvg = 0, commuteAvg = 0, svcAvg = 0, houseAvg = 0;
+    var minBuiltSat = 999, worstZone = null;
+    out.forEach(function (z) {
+      z.wgt = weightTotal ? z.wgt / weightTotal : 0;
+      totalSat += z.sat * z.wgt; airAvg += z.air * z.wgt; commuteAvg += z.commute * z.wgt;
+      svcAvg += z.service * z.wgt; houseAvg += z.house * z.wgt;
+      if (z.builtN > 0 && z.sat < minBuiltSat) { minBuiltSat = z.sat; worstZone = z; }
+    });
+    if (!worstZone) { worstZone = out[0]; minBuiltSat = worstZone.sat; }
+    totalSat = r2(totalSat); airAvg = r2(airAvg); commuteAvg = r2(commuteAvg); svcAvg = r2(svcAvg); houseAvg = r2(houseAvg);
+    return { key: plan.key, name: unitName(u), u: { k: u.k, city: u.city || null, county: u.county || null, town: u.town || null },
+      lvl: plan.lvl, totalCells: plan.total, builtCells: plan.built, loadN: r2(loadN),
+      ctx: { provEnv: r2(provEnv), provLiv: r2(provLiv), provEcon: r2(provEcon), congIdx: r2(congIdx), linesTouch: linesTouch, plant: r2(fac.plant), fac: fac, roadFix: rfAll },
+      zones: out, totalSat: totalSat, airAvg: airAvg, commuteAvg: commuteAvg, svcAvg: svcAvg, houseAvg: houseAvg,
+      livMix: r2(svcAvg * 0.45 + houseAvg * 0.30 + commuteAvg * 0.25),
+      minBuiltSat: minBuiltSat, worstZone: worstZone.z, worstGapName: worstZone.gapName };
+  }
+  function computeForProvName(name) {
+    var p = null, rs = root.MAP_REGIONS || [];
+    for (var i = 0; i < rs.length; i++) if (rs[i].n === name) { p = rs[i]; break; }
+    return p ? compute({ k: p.k, city: null, county: null, town: null }) : null;
+  }
+  function znGreenCand(plan) {
+    return plan.cells.filter(function (c) { return c.z === "工" && c.built; }).sort(function (a, b) { return (b.den - a.den) || (a.i - b.i); });
+  }
+  function greenLeft(G, plan) {
+    var C = root.hxCityEnsure(), yk = plan.key + "|" + absY(G);
+    return Math.max(0, GREEN_PER_YEAR - ((C.landY && C.landY[yk]) || 0));
+  }
+  function greenWhy(G, u, z) {
+    if (!G || G.ended) return "当前不在任职状态";
+    if (!znMine(u)) return "只能治理你任职辖区的片区";
+    if (z !== "工") return "退工还绿只针对工业片区";
+    var plan = root.hxCityPlan(u); if (!plan) return "片区数据不可用";
+    if (!znGreenCand(plan).length) return "本片区没有已建成的工业地块可退";
+    if (greenLeft(G, plan) <= 0) return "本辖区今年退工还绿已达 " + GREEN_PER_YEAR + " 格上限，明年再排";
+    return fiscalWhy(G, GREEN_COST[tierOf(G)] || GREEN_COST.county);
+  }
+  function greenWith(G, u, z) {
+    G = G || root.G;
+    z = z || "工";
+    var why = greenWhy(G, u, z);
+    if (why) return { ok: false, err: why };
+    var plan = root.hxCityPlan(u), C = root.hxCityEnsure();
+    var cell = znGreenCand(plan)[0], cost = GREEN_COST[tierOf(G)] || GREEN_COST.county, yAbs = absY(G);
+    if (!C.land[plan.key]) C.land[plan.key] = {};
+    C.land[plan.key][cell.i] = "农";
+    if (!C.landY) C.landY = {};
+    var yk = plan.key + "|" + yAbs;
+    C.landY[yk] = (C.landY[yk] || 0) + 1;
+    if (!C.landLog) C.landLog = {};
+    if (!C.landLog[plan.key]) C.landLog[plan.key] = [];
+    C.landLog[plan.key].push({ i: cell.i, cost: cost, y: yAbs, from: "工", to: "农" });
+    var qAfter = znSpend(G, cost);
+    var fxGot = [];
+    try {
+      var rng = (typeof root.RNG === "function") ? new root.RNG((G.seed || 1) + ((typeof root.strHash === "function") ? root.strHash("green|" + plan.key + "|" + cell.i + "|" + yAbs) : cell.i)) : { range: function (lo) { return lo; } };
+      if (typeof root.applyFx === "function") fxGot = root.applyFx({ economy: -0.5 }, rng) || [];
+    } catch (eFx) { }
+    try { if (typeof root.pushLog === "function") root.pushLog("退工还绿·" + unitName(u) + "：工业片区第 " + (cell.i + 1) + " 号格厂房用地复为生态农地（概算 " + cost + " 万元，本级财政列支），邻近片区的环境承载改善，工业产出短期让位。", "good"); } catch (eL) { }
+    try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("政事", unitName(u) + "退工还绿一处，工业片区第 " + (cell.i + 1) + " 号格复为生态农地，投入 " + cost + " 万元。"); } catch (eAn) { }
+    return { ok: true, cell: cell.i, cost: cost, qAfter: qAfter, fx: fxGot, left: greenLeft(G, plan) };
+  }
+  function roadWhy(G, u, z) {
+    if (!G || G.ended) return "当前不在任职状态";
+    if (!znMine(u)) return "只能治理你任职辖区的片区";
+    if (Z_ORDER.indexOf(z) < 0) return "未知片区";
+    var plan = root.hxCityPlan(u);
+    if (!plan || !plan.cells.some(function (c) { return c.z === z; })) return "本辖区没有这一片区";
+    var C = root.hxCityEnsure(), works = Array.isArray(C.works) ? C.works : [];
+    var mineIng = works.filter(function (w) { return w && w.st === "ing" && w.key === plan.key; });
+    if (mineIng.some(function (w) { return w.zone === z; })) return zName(z) + "片区已有微循环工程在施工";
+    if (mineIng.length >= ROAD_PARALLEL) return "本辖区同时在建微循环最多 " + ROAD_PARALLEL + " 处，先把在建的干完";
+    return fiscalWhy(G, ROAD_COST[tierOf(G)] || ROAD_COST.county);
+  }
+  function roadWith(G, u, z) {
+    G = G || root.G;
+    var why = roadWhy(G, u, z);
+    if (why) return { ok: false, err: why };
+    var C = root.hxCityEnsure(), plan = root.hxCityPlan(u), cost = ROAD_COST[tierOf(G)] || ROAD_COST.county;
+    var w = { id: "rw" + (++C.seq), kind: "road", key: plan.key, u: { k: u.k, city: u.city || null, county: u.county || null, town: u.town || null },
+      zone: z, name: zName(z) + "片区微循环疏堵", cost: cost, mo: ROAD_MO, left: ROAD_MO, pct: 0, st: "ing",
+      y0: G.year, m0: G.month, y0Abs: absY(G) };
+    C.works.push(w);
+    var qAfter = znSpend(G, cost);
+    try { if (typeof root.pushLog === "function") root.pushLog("开工·" + unitName(u) + w.name + "（概算 " + cost + " 万元，工期 " + ROAD_MO + " 个月，本级财政列支）", "up"); } catch (eL) { }
+    return { ok: true, id: w.id, item: w, qAfter: qAfter };
+  }
+  /* 本级维度朝目标缓推：每月走差距的 rate，单月不超过 maxStep */
+  function applyDrift(G, k, target, rate, maxStep) {
+    if (!G.local || typeof G.local[k] !== "number") return 0;
+    var b = G.local[k], d = cl(Math.round((target - b) * rate * 100) / 100, -maxStep, maxStep);
+    var a = Math.round(cl(b + d, 0, 100) * 100) / 100;
+    G.local[k] = a;
+    return Math.round((a - b) * 100) / 100;
+  }
+  function tickMonth(G) {
+    G = G || root.G;
+    var out = { skipped: false, doneWorks: 0, drift: null };
+    if (!G || G.ended) return { skipped: true, reason: "ended" };
+    var Z = znEnsure(G), ym = ymOf(G);
+    if (Z.lastYm === ym) return { skipped: true, reason: "same-month" };
+    Z.lastYm = ym;
+    var C = root.hxCityEnsure();
+    (Array.isArray(C.works) ? C.works : []).forEach(function (w) {
+      if (!w || w.st !== "ing") return;
+      w.left = Math.max(0, (w.left || 0) - 1);
+      w.pct = Math.round((1 - w.left / (w.mo || 1)) * 100);
+      if (w.left > 0) return;
+      w.st = "done"; w.doneY = G.year; w.doneAbsY = absY(G); w.pct = 100;
+      if (!C.roadFix) C.roadFix = {};
+      if (!C.roadFix[w.key]) C.roadFix[w.key] = {};
+      C.roadFix[w.key][w.zone] = (C.roadFix[w.key][w.zone] || 0) + 1;
+      out.doneWorks++;
+      try { if (typeof root.pushLog === "function") root.pushLog("完工·" + w.name + "：片区内部道路微循环打通，居民通勤改善", "good"); } catch (eL) { }
+      try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("政事", unitName(w.u) + w.name + "完工，投入 " + w.cost + " 万元。"); } catch (eAn) { }
+    });
+    var pu = znPlayerUnit(G);
+    if (!pu) return out;
+    var res = compute(pu);
+    if (!res) return out;
+    var snap = { y: G.year, m: G.month, key: res.key, name: res.name, totalSat: res.totalSat, air: res.airAvg, commute: res.commuteAvg,
+      service: res.svcAvg, house: res.houseAvg, minBuiltSat: res.minBuiltSat, worstZone: res.worstZone, worstGapName: res.worstGapName };
+    Z.last = snap;
+    if (!Z.hist[res.key]) Z.hist[res.key] = [];
+    Z.hist[res.key].push(snap);
+    if (Z.hist[res.key].length > 24) Z.hist[res.key].splice(0, Z.hist[res.key].length - 24);
+    /* 到任基准：这一格第一次月结时记下片区得分与本级维度；此后只按「相对基准的变化」推 */
+    var lEnv = G.local.environment, lLiv = G.local.livelihood, lPet = G.local.petition;
+    var A = Z.anchor[res.key];
+    var ready = typeof lEnv === "number" && typeof lLiv === "number" && typeof lPet === "number";
+    if (ready && (!A || typeof A.env !== "number" || typeof A.lEnv !== "number")) {
+      A = Z.anchor[res.key] = { ym: ym, y: absY(G), env: res.airAvg, liv: res.livMix, sat: res.totalSat, lEnv: lEnv, lLiv: lLiv, lPet: lPet };
+    }
+    var dEnv = 0, dLiv = 0, dPet = 0, tg = null;
+    if (A && ready) {
+      tg = { environment: A.lEnv + (res.airAvg - A.env), livelihood: A.lLiv + (res.livMix - A.liv), petition: A.lPet - (res.totalSat - A.sat) };
+      dEnv = applyDrift(G, "environment", tg.environment, PUSH_RATE, PUSH_MAX);
+      dLiv = applyDrift(G, "livelihood", tg.livelihood, PUSH_RATE, PUSH_MAX);
+      dPet = applyDrift(G, "petition", tg.petition, PUSH_RATE, PUSH_MAX);
+    }
+    Z.lastDrift = { environment: dEnv, livelihood: dLiv, petition: dPet };
+    Z.lastTarget = tg;
+    out.drift = Z.lastDrift; out.anchor = A || null;
+    if (res.minBuiltSat < WARN_SAT && ym - Z.warnYm >= WARN_EVERY_MO) {
+      Z.warnYm = ym;
+      try {
+        if (typeof root.pushLog === "function") root.pushLog("民生诉求·" + res.name + "：「" + zName(res.worstZone) + "」的" + res.worstGapName + "明显跟不上（片区综合 " + res.minBuiltSat + " 分），居民意见在积累，宜尽早治理。", "warn");
+      } catch (eW) { }
+    }
+    return out;
+  }
+
+  function scoreCol(v) { return v >= 68 ? "#2F6B52" : (v >= 45 ? "#A9792B" : "#B03A2E"); }
+  function sgn(v) { return (v > 0 ? "+" : "") + v; }
+  function panelHtml(s) {
+    var G = root.G; if (!G || !s || !s.k) return "";
+    var u = root.hxFacUnitOfSel ? root.hxFacUnitOfSel(s) : null;
+    if (!u) return "";
+    var res = compute(u); if (!res) return "";
+    var Z = znEnsure(G), C = root.hxCityEnsure(), mine = znMine(u), tier = tierOf(G), canGov = !!znPlayerUnit(G);
+    var greenCost = GREEN_COST[tier] || GREEN_COST.county, roadCost = ROAD_COST[tier] || ROAD_COST.county;
+    var A = Z.anchor[res.key] || null;
+    var h = '<div class="sec-t" style="margin-top:14px">分区环境与居民需求 <span class="pill">片区综合 ' + res.totalSat + ' 分</span></div>';
+    h += '<div class="kp-row" style="font-size:12.5px;color:var(--ink-2)">住在哪一格，过的就是那一格的日子：工业邻近度、水农绿地、公服设施与建成密度按格计算，六类用地各有各的盼头。片区比你到任时好，本级生态环境、民生福祉就慢慢往上走、信访往下落；比到任时差就反过来；没有变化就不推。年末随辖区账回写省账本。</div>';
+    h += '<div class="kp-row" style="font-size:12.5px;color:var(--ink-2)">本级片区均值：环境健康 ' + res.airAvg + ' · 通勤通达 ' + res.commuteAvg + '（省道路拥堵指数 ' + res.ctx.congIdx + '） · 公共服务 ' + res.svcAvg + ' · 居住就业 ' + res.houseAvg
+      + '；最薄弱的建成片区：<b>' + escH(zName(res.worstZone)) + '</b>（最缺' + escH(res.worstGapName) + '）。'
+      + (A ? '到任基准：环境 ' + A.env + ' · 综合 ' + A.sat + '，现比基准 ' + sgn(r2(res.totalSat - A.sat)) + ' 分。' : '')
+      + (Z.last && Z.lastDrift && Z.last.key === res.key ? '本月片区修正：生态环境 ' + sgn(Z.lastDrift.environment) + '、民生福祉 ' + sgn(Z.lastDrift.livelihood) + '、信访压力 ' + sgn(Z.lastDrift.petition) + '（信访降了是好事）。' : '')
+      + '</div>';
+    h += '<div style="overflow-x:auto"><table class="rank" style="min-width:640px"><thead><tr>'
+      + '<th style="text-align:left">片区</th><th>格数(建成)</th><th>环境健康</th><th>通勤通达</th><th>公共服务</th><th>居住就业</th><th>综合</th><th style="text-align:left">最短板</th></tr></thead><tbody>';
+    res.zones.forEach(function (z) {
+      /* 没有这种用地的片区四项都画「—」，别拿默认的 50 冒充分数 */
+      function sc(k) { return z.active ? '<b style="color:' + scoreCol(z[k]) + '">' + z[k] + '</b>' : '—'; }
+      h += '<tr class="zn-row" data-z="' + z.z + '"><td style="text-align:left">' + escH(z.name) + '</td>'
+        + '<td>' + z.n + '(' + z.builtN + ')</td>'
+        + '<td>' + sc("air") + '</td>'
+        + '<td>' + sc("commute") + '</td>'
+        + '<td>' + sc("service") + '</td>'
+        + '<td>' + sc("house") + '</td>'
+        + '<td><b>' + (z.active ? z.sat : "—") + '</b></td>'
+        + '<td style="text-align:left;font-size:12px">' + (z.active ? '<span style="color:' + scoreCol(z.gapVal) + '">缺' + escH(z.gapName) + '(' + z.gapVal + ')</span>' : '<span style="color:var(--ink-3)">本辖区无此用地</span>') + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+    /* 治理钥匙单独一行，窄屏不用横向滚表也能点到 */
+    var acts = [];
+    res.zones.forEach(function (z) {
+      if (!z.active) return;
+      if (z.z === "工" && z.builtN > 0) acts.push('<button type="button" class="fac-go zn-act" data-act="green" data-z="工" onclick="HX.zoneNeed.greenDom(this)" style="margin:4px 6px 4px 0">退工还绿 · ' + escH(z.name) + ' ' + greenCost + '万</button>');
+      acts.push('<button type="button" class="fac-go zn-act" data-act="road" data-z="' + z.z + '" onclick="HX.zoneNeed.roadDom(this)" style="margin:4px 6px 4px 0">疏堵微循环 · ' + escH(z.name) + ' ' + roadCost + '万/' + ROAD_MO + '月</button>');
+    });
+    var hint = !canGov ? '<span style="color:var(--ink-3);font-size:12px">中央岗位不直接经办片区治理</span>'
+      : '<span style="color:var(--ink-3);font-size:12px">非你任职辖区，只能看不能动</span>';
+    h += '<div class="kp-row" style="display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:8px"><b style="font-size:13px">治理：</b>' + (mine ? acts.join("") : hint) + '</div>';
+    var ing = (Array.isArray(C.works) ? C.works : []).filter(function (w) { return w && w.st === "ing" && w.key === res.key; });
+    if (ing.length) {
+      h += '<div class="kp-row" style="margin-top:4px"><b>在建微循环（' + ing.length + '/' + ROAD_PARALLEL + '）</b>：' + ing.map(function (w) {
+        return escH(w.name) + '（已 ' + w.pct + '%，剩 ' + w.left + '/' + w.mo + ' 个月）';
+      }).join('；') + '</div>';
+    }
+    if (mine) {
+      var hasInd = res.zones.some(function (z) { return z.z === "工" && z.builtN > 0; });
+      h += '<div class="kp-row" style="font-size:12px;color:var(--ink-2)">' + (hasInd ? '本年退工还绿余量 ' + greenLeft(G, root.hxCityPlan(u)) + '/' + GREEN_PER_YEAR + ' 格；' : '本辖区暂无已建成的工业地块，退工还绿无处可退；')
+        + '同时在建微循环最多 ' + ROAD_PARALLEL + ' 处；所有治理支出与其他工程共用本级年收入 35% 的年度追加支出上限。</div>';
+    }
+    h += '<div class="kp-row" style="font-size:12px;color:var(--ink-2)">补短板路径：环境健康差 → 退工还绿、少建帮扶车间，建/升水厂也有帮助；通勤通达差 → 疏堵微循环、建/升道路设施，或修对外通道压低全省拥堵；公共服务差 → 建/升卫生院、学校、敬老院、文化馆（设施等级 ×1.6 / ×2.4 计入）；居住就业差 → 建农贸市场，或退掉拥挤地段的工业地块。</div>';
+    return h;
+  }
+  function panelUnit() {
+    var G = root.G, s = (typeof root.mapSelGet === "function") ? root.mapSelGet() : null;
+    var u = (s && s.k) ? root.hxFacUnitOfSel(s) : null;
+    return u || znPlayerUnit(G);
+  }
+  function greenDom(btn) {
+    var G = root.G, u = panelUnit();
+    var z = (btn && btn.getAttribute) ? (btn.getAttribute("data-z") || "工") : "工";
+    var why = greenWhy(G, u, z);
+    if (why) { if (typeof root.toast === "function") root.toast(why); return { ok: false, err: why }; }
+    if (typeof root.confirm2 === "function" && !root.confirm2("退工还绿？\n把" + unitName(u) + "工业片区负荷最高的一格厂房用地复为生态农地，概算 " + (GREEN_COST[tierOf(G)] || GREEN_COST.county) + " 万元从本级财政列支，工业短期受点影响。")) return { ok: false, cancel: true };
+    var r = greenWith(G, u, z);
+    if (typeof root.toast === "function") root.toast(r.ok ? ("已退工还绿 1 格（概算 " + r.cost + " 万元），今年还可退 " + r.left + " 格") : r.err);
+    try { if (typeof root.save === "function") root.save(); if (typeof root.render === "function") root.render(); } catch (e) { }
+    return r;
+  }
+  function roadDom(btn) {
+    var G = root.G, u = panelUnit();
+    var z = (btn && btn.getAttribute) ? (btn.getAttribute("data-z") || "居") : "居";
+    var why = roadWhy(G, u, z);
+    if (why) { if (typeof root.toast === "function") root.toast(why); return { ok: false, err: why }; }
+    if (typeof root.confirm2 === "function" && !root.confirm2("开工「' + zName(z) + '片区微循环疏堵」？\n概算 " + (ROAD_COST[tierOf(G)] || ROAD_COST.county) + " 万元从本级财政列支，工期 " + ROAD_MO + " 个月，完工后这一片的通勤会松快些。")) return { ok: false, cancel: true };
+    var r = roadWith(G, u, z);
+    if (typeof root.toast === "function") root.toast(r.ok ? ("微循环已开工：" + ROAD_MO + " 个月后完工") : r.err);
+    try { if (typeof root.save === "function") root.save(); if (typeof root.render === "function") root.render(); } catch (e) { }
+    return r;
+  }
+  HX.zoneNeed = { ensure: znEnsure, compute: compute, computeForProvName: computeForProvName, tickMonth: tickMonth,
+    greenWith: greenWith, greenWhy: greenWhy, roadWith: roadWith, roadWhy: roadWhy, greenLeft: greenLeft,
+    panelHtml: panelHtml, greenDom: greenDom, roadDom: roadDom, WEIGHTS: Z_W, COST: { green: GREEN_COST, road: ROAD_COST },
+    LIMIT: { greenPerYear: GREEN_PER_YEAR, roadMo: ROAD_MO, roadParallel: ROAD_PARALLEL }, SAT_BASE: SAT_BASE };
+})(typeof window !== "undefined" ? window : this);
 function mapNationalTable(){
   var gdpSorted=MAP_REGIONS.slice().sort(function(a,b){return regionGdp(b.k)-regionGdp(a.k);});
   return gdpSorted.map(function(x,i){
@@ -113246,6 +113726,25 @@ var HX_GD = (function () {
   /* 分层抽样：每省 6 户各占一个阶层槽位，免得六户全抽成同一类人。
      槽位顺序固定，户号 i 与种子 |i 一一对应：旧档补户、跨年重算都不会换人。 */
   var TIER_SLOTS = ["工薪", "个体", "事业", "退休", "灵活", "工薪"];
+  var TIER_ZONE = { "工薪": "居", "个体": "商", "事业": "公", "退休": "居", "灵活": "工" };
+  var ZONE_LABEL = { "居": "居住区", "商": "商业区", "工": "工业区", "公": "公共服务区", "农": "农田与近郊", "水": "水域与绿地" };
+  /* 分区需求对接（31.4-9，0.93.22）：家庭按阶层住进所在省的某个用地片区，片区满意度按两成并入家庭满意度 */
+  function znOfProv(name) {
+    var zn = root.HX && root.HX.zoneNeed;
+    try { if (zn && zn.computeForProvName) return zn.computeForProvName(name); } catch (eZ) { }
+    return null;
+  }
+  function znFill(h, zn) {
+    var zInfo = null;
+    if (zn && zn.zones) zn.zones.forEach(function (zz) { if (!zInfo && zz.z === h.zone) zInfo = zz; });
+    if (zInfo && zInfo.n > 0) {
+      h.zoneSat = Math.round(zInfo.sat * 10) / 10; h.zoneGap = zInfo.gapName; h.zoneGapVal = Math.round(zInfo.gapVal);
+      return true;
+    }
+    h.zoneSat = null; h.zoneGap = ""; h.zoneGapVal = null;
+    return false;
+  }
+
   var HH_N = TIER_SLOTS.length;
   var JOBS_BY_TIER = {};
   JOBS.forEach(function (j) { (JOBS_BY_TIER[j.tier] = JOBS_BY_TIER[j.tier] || []).push(j); });
@@ -113274,6 +113773,10 @@ var HX_GD = (function () {
       if (pack.samples.length < HH_N) {
         for (var i = pack.samples.length; i < HH_N; i++) pack.samples.push(makeSampleAt(G, r, i));
       }
+      /* 分区评分只在有家庭还没打过分时才算一次，平时不重复算 */
+      var needZn = false;
+      pack.samples.forEach(function (h) { if (!h) return; if (!h.zone) h.zone = TIER_ZONE[h.tier] || "居"; if (h.zoneSat === undefined) needZn = true; });
+      if (needZn) { var zn0 = znOfProv(r.name); pack.samples.forEach(function (h) { if (h && h.zoneSat === undefined) znFill(h, zn0); }); }
       if (!Array.isArray(pack.hist)) pack.hist = [];
       recordHist(G, pack);
     });
@@ -113306,7 +113809,7 @@ var HX_GD = (function () {
     if (members.length < 2) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)].n });
     var edu = members.some(function (m) { return m.role === "子女" && m.age >= 6 && m.age <= 22; }) ? Math.round(500 + r() * 1600) : 0;
     var med = Math.round(r() * 700 + (members.length >= 4 ? 300 : 0));
-    var h = { id: "hh:" + row.name + ":" + i, prov: row.name, job: j0.n, tier: j0.tier, name: sur + "家", members: members, income: income, housing: HOUSING[Math.floor(r() * HOUSING.length)], area: 45 + Math.floor(r() * 75), eduBurden: edu, medBurden: med, consumption: Math.round(income * (0.55 + r() * 0.2)), note: "" };
+    var h = { id: "hh:" + row.name + ":" + i, prov: row.name, job: j0.n, tier: j0.tier, zone: TIER_ZONE[j0.tier] || "居", name: sur + "家", members: members, income: income, housing: HOUSING[Math.floor(r() * HOUSING.length)], area: 45 + Math.floor(r() * 75), eduBurden: edu, medBurden: med, consumption: Math.round(income * (0.55 + r() * 0.2)), note: "" };
     h.sat = satisfaction(h, live);
     return h;
   }
@@ -113332,6 +113835,8 @@ var HX_GD = (function () {
       var d = row.dims || {};
       var g = fin(row.ledger && row.ledger.outputGrowth, 0);
       var score = fin(d.economy, 50) * 0.38 + fin(d.livelihood, 50) * 0.32 + fin(d.safety, 50) * 0.12 + fin(d.environment, 50) * 0.10 + clamp(g * 100, -10, 10) * 0.8;
+      var zn = znOfProv(row.name);
+      if (zn) score += (zn.totalSat - 60) * 0.12;
       scores.push({ name: row.name, score: score, pop: fin(row.pop, 0), row: row });
       avgScore += score;
       var pack = H.prov[row.name] || (H.prov[row.name] = { samples: makeSamples(G, row) });
@@ -113341,8 +113846,12 @@ var HX_GD = (function () {
         h.consumption = Math.round(h.income * 0.6);
         h.eduBurden = Math.round(h.eduBurden * (1 + 0.02 * r()));
         h.medBurden = Math.round(h.medBurden * (1 + 0.03 * r()));
-        h.sat = satisfaction(h, fin(d.livelihood, 50));
+        var baseSat = satisfaction(h, fin(d.livelihood, 50));
+        h.baseSat = baseSat;
+        if (!h.zone) h.zone = TIER_ZONE[h.tier] || "居";
+        h.sat = znFill(h, zn) ? Math.round(clamp(baseSat * 0.8 + h.zoneSat * 0.2, 5, 98)) : baseSat;
         h.note = h.sat >= 70 ? "日子还算过得去，最大的盼头是孩子。" : (h.sat >= 50 ? "紧巴巴地过，怕的是家里有人生病。" : "账算到月底总是差一截，正琢磨着换个地方。");
+        if (h.zoneSat !== null && h.zoneSat !== undefined && h.zoneSat < 48) h.note = "住在" + (ZONE_LABEL[h.zone] || h.zone) + "，" + h.zoneGap + "跟不上（" + h.zoneGapVal + " 分），日子不顺，正琢磨换个片区。";
       });
       recordHist(G, pack);
     });
@@ -113417,6 +113926,8 @@ var HX_GD = (function () {
       + '<div><span>住房</span><b>' + esc(h.housing) + ' · ' + h.area + '㎡</b></div>'
       + '<div><span>月消费</span><b>' + Math.round(h.consumption) + ' 元</b></div>'
       + '<div><span>教育 / 医疗月支出</span><b>' + Math.round(h.eduBurden) + ' / ' + Math.round(h.medBurden) + ' 元</b></div>'
+      + '<div><span>居住片区</span><b>' + esc(ZONE_LABEL[h.zone] || h.zone || "居住区") + (h.zoneSat !== undefined && h.zoneSat !== null ? ' · 片区 ' + h.zoneSat + ' 分' : '') + '</b></div>'
+      + '<div><span>片区最短板</span><b>' + (h.zoneGap ? esc(h.zoneGap + "（" + h.zoneGapVal + " 分）") : '—') + '</b></div>'
       + '</div>'
       + '<div class="hh-bar"><i style="width:' + h.sat + '%;background:' + col + '"></i></div>'
       + '<div class="hh-kv"><div><span>生活满意度</span><b style="color:' + col + '">' + h.sat + ' / 100</b></div></div>'
