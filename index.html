@@ -1342,6 +1342,25 @@ table.rank tr:last-child td{border-bottom:none;}
   border:1px solid var(--line); border-radius:9px; background:var(--paper-2); font-size:11.5px; color:var(--ink-2);}
 .fac-up-row b{color:var(--navy); font-size:12.5px;}
 .fac-up-row .fac-go{margin-top:0; margin-left:auto; padding:3px 12px;}
+/* 城市格局：用地分区示意图与图例 */
+.cz-box{margin-top:14px; border-top:1px dashed var(--line); padding-top:12px;}
+.cz-main{display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap; margin-top:9px;}
+.cz-map{flex:none; border:1px solid var(--line); border-radius:8px; background:var(--paper-2);}
+.cz-map rect{stroke:rgba(253,251,245,.7); stroke-width:.6;}
+.cz-map rect.on{stroke:rgba(39,56,75,.55); stroke-width:.8;}
+.cz-z0{fill:#D9C9A3;}
+.cz-z1{fill:#C4715A;}
+.cz-z2{fill:#7D8896;}
+.cz-z3{fill:#6F9479;}
+.cz-z4{fill:#A9B878;}
+.cz-z5{fill:#7FA6BE;}
+.cz-side{flex:1; min-width:150px;}
+.cz-legend{display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--ink-2);}
+.cz-lg{display:inline-flex; align-items:center; gap:6px;}
+.cz-lg i{display:inline-block; width:10px; height:10px; border-radius:2px; border:1px solid rgba(39,56,75,.25);}
+.cz-note{font-size:11px; color:var(--ink-3); line-height:1.65; margin-top:6px;}
+.cz-ent{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; font-size:11.5px; color:var(--ink-2);}
+.cz-ent i{font-style:normal; border:1px solid var(--line); border-radius:6px; padding:1px 7px; background:var(--paper-2);}
 /* 摊派图上的设施徽标：底在左下角，与右上角的工地徽标错开 */
 .pd-fac rect{fill:rgba(39,56,75,.78); stroke:rgba(253,251,245,.85); stroke-width:.8;}
 .pd-fac text{font-size:8.5px; font-weight:700; fill:#F7F2E6; letter-spacing:.3px;}
@@ -38642,6 +38661,10 @@ function economyYearTick(reports){
     reports.push("辖区账回写：你管的这块地方按 "+Math.round(lb.w*100)+"% 折进"+lb.prov+"账本"
       +(lbCs?"（"+lbCs+"）":"")+(lb.debtAdj?("，省账本债务 "+(lb.debtAdj>0?"+":"")+fmtWan(lb.debtAdj)):"")+"。");
   }
+  var cz=null; try{cz=hxCityYearTick(G);}catch(eCZ){}
+  if(reports&&reports.push&&cz&&cz.newN>0){
+    reports.push("城市格局：你这一格的建成区今年扩张 "+cz.newN+" 格，面积 "+cz.area0+" → "+cz.area1+" 平方公里。");
+  }
   /* 资源禀赋：煤铁粮林这些家底，每年给本省 GDP 添一点自然增速（省名对资源表，对不上的不动） */
   try{
     G.juris.prov.list.forEach(function(e){
@@ -47949,11 +47972,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.15";
-var GAME_BUILD="2026-12-23.58";
+var GAME_VERSION="0.93.16";
+var GAME_BUILD="2026-12-23.59";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.16",name:"城图",date:"2026-12-23",
+   lead:"本次更新给每一格画出城市格局：用地分六大片区、企业按行业落区、建成区随家底逐年往外扩。",
+   groups:[
+    {kind:"new",items:[
+      "每格一张用地分区图：居住区、商业区、工业区、公共服务区、农田与近郊、水域与绿地六类；中心是公共服务区，紧邻一圈商业与居住，外围边上排工业，再往外是农田与水域。分区按种子固定，同一局里每一格各不相同。",
+      "企业落区：制造、能源、科技类企业落在工业区，服务类落在商业区，农业类落在农田与近郊；企业卡片上写明「落区 工业区」，城市格局块统计各片区有几家在营企业。",
+      "建成区扩张：家底越厚建成区越大（离中心近的先建，水域永不建），开发强度越高楼层档越高；每年年末记下你这一格的建成区，面积涨了就写进年报「城市格局」。",
+      "辖区地图信息面板新增「城市格局」整块：建成区格数、面积（平方公里）、今年扩张格数、六片区占比图例与开发强度。"
+    ]},
+    {kind:"tune",items:[
+      "县级 6×6 格、市级 5×5 格、省级 4×4 格、乡镇 6×6 格，每格按层级折算 1.5 / 3 / 6 / 0.5 平方公里。"
+    ]}
+   ]},
   {v:"0.93.15",name:"救灾",date:"2026-12-23",
    lead:"本次更新把灾后处置落到物资与伤亡两本账：救灾物资有储备、有调拨、有缺口外购，伤亡按灾情与响应分档记进省账本。",
    groups:[
@@ -52814,7 +52850,7 @@ function facEntHtml(s,u,lvl){
     return '<div class="fac-ent'+(en.status==="bankrupt"?" off":"")+'">'
       +'<b>'+esc(en.name)+'</b>'
       +'<span>'+esc(en.industryName||en.industry)+' · '+esc(st)+'</span>'
-      +'<em>'+(en.employees||0)+' 人 · 营收 '+comma(en.revenue||0)+' 万</em>'
+      +'<em>'+(en.employees||0)+' 人 · 营收 '+comma(en.revenue||0)+' 万 · 落区 '+esc(hxCityPlotOf(u,en).zone)+'</em>'
       +'</div>';
   }).join("")+'</div>';
   return h;
@@ -52912,6 +52948,169 @@ function facPanelHtml(s){
       +'</div>';
   }
   return h+'</div>';
+}
+/* ===== 城市格局：用地分区（功能区分）、企业落区（住商工布局）、建成区扩张 ===== */
+var HX_CITY_ZONE=[
+  {k:"居", n:"居住区", cls:"cz-z0"},
+  {k:"商", n:"商业区", cls:"cz-z1"},
+  {k:"工", n:"工业区", cls:"cz-z2"},
+  {k:"公", n:"公共服务区", cls:"cz-z3"},
+  {k:"农", n:"农田与近郊", cls:"cz-z4"},
+  {k:"水", n:"水域与绿地", cls:"cz-z5"}
+];
+function hxCityZoneName(k){
+  for(var i=0;i<HX_CITY_ZONE.length;i++)if(HX_CITY_ZONE[i].k===k)return HX_CITY_ZONE[i].n;
+  return k;
+}
+function hxCityZoneCls(k){
+  for(var i=0;i<HX_CITY_ZONE.length;i++)if(HX_CITY_ZONE[i].k===k)return HX_CITY_ZONE[i].cls;
+  return "cz-z0";
+}
+function hxCityKey(u){
+  if(!u||!u.k)return "";
+  return [u.k,u.city||"",u.county||"",u.town||""].join("|");
+}
+function hxCityGdp(u){
+  var lvl=hxFacLvl(u);
+  try{
+    if(lvl===1)return regionGdp(u.k)||0;
+    if(lvl===2)return cityEconLive(u.k,u.city).gdp||0;
+    if(lvl===3)return countyEconLive(u.k,u.city,u.county).gdp||0;
+    return townEconLive(u.k,u.city,u.county,u.town).gdp||0;
+  }catch(e){return 0;}
+}
+function hxCityDim(u){
+  var lvl=hxFacLvl(u);
+  if(lvl===1)return {cols:4,rows:4,th:42000,cellKm:6};
+  if(lvl===2)return {cols:5,rows:5,th:3800,cellKm:3};
+  if(lvl===3)return {cols:6,rows:6,th:330,cellKm:1.5};
+  return {cols:6,rows:6,th:26,cellKm:0.5};
+}
+/* 纯派生：同一颗种子、同一格，分区逐格一致；家底越厚建成区越大。 */
+function hxCityPlan(u){
+  if(!G||!u||!u.k)return null;
+  var key=hxCityKey(u), dim=hxCityDim(u), lvl=hxFacLvl(u);
+  var gdp=hxCityGdp(u);
+  var r=new RNG(strHash("cityz|"+G.seed+"|"+key));
+  var cols=dim.cols, rows=dim.rows, n=cols*rows, cx=(cols-1)/2, cy=(rows-1)/2;
+  var cells=[], zones={};
+  for(var i=0;i<n;i++){
+    var x=i%cols, y=Math.floor(i/cols);
+    var d=Math.max(Math.abs(x-cx),Math.abs(y-cy));
+    var edge=(x===0||y===0||x===cols-1||y===rows-1);
+    var z;
+    if(d<=0.5) z="公";
+    else if(d<=1.5) z=(r.chance(0.6)?"商":"居");
+    else if(edge&&r.chance(0.34)) z="工";
+    else if(r.chance(0.10)) z="水";
+    else if(d>=2&&r.chance(0.32)) z="农";
+    else z="居";
+    cells.push({i:i,x:x,y:y,d:d,z:z});
+    zones[z]=(zones[z]||0)+1;
+  }
+  /* 建成区：按离中心远近排优先级（同环按种子定序），水域永不建成 */
+  var cand=[];
+  cells.forEach(function(c){ if(c.z==="水")return; c._ord=r.next(); cand.push(c); });
+  cand.sort(function(a,b){ return (a.d-b.d)||(a._ord-b._ord); });
+  var dev=Math.round(clamp(gdp/(dim.th*3),0,1)*100)/100;
+  var tgt=clamp(Math.round(n*(0.16+0.56*dev)),3,n-3);
+  var built=0;
+  cand.forEach(function(c,idx){
+    var isB=idx<tgt;
+    c.built=isB; if(isB)built++;
+    c.ord=idx;
+    c.den=isB?clamp(Math.round(1+dev*2+(c.z==="商"?0.6:0)),1,3):0;
+  });
+  cells.forEach(function(c){ if(c.built===undefined){c.built=false;c.den=0;c.ord=99;} });
+  var area=Math.round(built*dim.cellKm*(1+dev*0.5)*10)/10;
+  return {key:key,lvl:lvl,cols:cols,rows:rows,total:n,gdp:Math.round(gdp*10)/10,dev:Math.round(dev*100)/100,
+    zones:zones,built:built,builtRatio:Math.round(built/n*100),cellKm:dim.cellKm,area:area,
+    cells:cells.map(function(c){return {i:c.i,x:c.x,y:c.y,z:c.z,built:!!c.built,den:c.den||0,ord:c.ord};})};
+}
+/* 企业落区：制造/能源/科技落在工业区，服务落在商业区，农业落在农田与近郊 */
+function hxCityPlotOf(u,en){
+  var plan=hxCityPlan(u);
+  if(!plan||!en)return {zone:"",cell:-1};
+  var ind=String(en.industry||"");
+  var z=(ind==="service")?"商":((ind==="agri")?"农":"工");
+  var pool=plan.cells.filter(function(c){return c.z===z;});
+  if(!pool.length)pool=plan.cells.filter(function(c){return c.built;});
+  if(!pool.length)pool=plan.cells;
+  var h=strHash("plot|"+String(en.id||en.name||""))%pool.length;
+  var c=pool[h];
+  return {zone:hxCityZoneName(z),cell:c.i,x:c.x,y:c.y,built:!!c.built};
+}
+function hxCityEntsAt(u){
+  if(!G||!G.juris||!G.juris.prov)return [];
+  var pname=regionName(u.k);
+  var prow=G.juris.prov.list.filter(function(e){return !e.isNation&&e.name===pname;})[0];
+  var all=(prow&&prow.enterprises)||[];
+  var lvl=hxFacLvl(u);
+  if(lvl<=1)return all.slice();
+  if(lvl===2)return all.filter(function(en){return en.city===u.city;});
+  if(lvl===3)return all.filter(function(en){return en.city===u.city&&en.county===u.county;});
+  return all.filter(function(en){return en.town===u.town;});
+}
+function hxCityEnsure(){
+  if(!G)return null;
+  if(!G.hxCity||typeof G.hxCity!=="object"||Array.isArray(G.hxCity))G.hxCity={hist:{}};
+  if(!G.hxCity.hist||typeof G.hxCity.hist!=="object")G.hxCity.hist={};
+  return G.hxCity;
+}
+/* 年度：记下你这一格的建成区，算今年扩张了几格（家底涨了，建成区跟着往外推）。 */
+function hxCityYearTick(G){
+  if(!G)return null;
+  var C=hxCityEnsure();
+  var mu=hxFacMyUnit();
+  if(!mu)return null;
+  var plan=hxCityPlan(mu); if(!plan)return null;
+  var key=plan.key, prev=C.hist[key]||null;
+  var newN=prev?Math.max(0,plan.built-(prev.built||0)):0;
+  var out={key:key,prov:hxFacUnitName(mu),y:G.year,built:plan.built,newN:newN,
+    area0:prev?(prev.area||0):plan.area,area1:plan.area,gdp:plan.gdp,dev:plan.dev};
+  C.hist[key]={y:G.year,built:plan.built,area:plan.area,gdp:plan.gdp};
+  return out;
+}
+function hxCityPanelHtml(s){
+  if(!G||!s||!s.k)return "";
+  var u=hxFacUnitOfSel(s);
+  if(!u)return "";
+  var plan=hxCityPlan(u);
+  if(!plan)return "";
+  var C=hxCityEnsure();
+  var prev=C.hist[plan.key]||null;
+  var newN=prev?Math.max(0,plan.built-(prev.built||0)):0;
+  var cell=13, pad=2, W=plan.cols*cell+pad*2, H=plan.rows*cell+pad*2;
+  var svg='<svg class="cz-map" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="用地分区示意">';
+  plan.cells.forEach(function(c){
+    var op=c.built?1:0.5;
+    svg+='<rect class="'+hxCityZoneCls(c.z)+(c.built?' on':'')+'" x="'+(pad+c.x*cell+0.5)+'" y="'+(pad+c.y*cell+0.5)+'" width="'+(cell-1)+'" height="'+(cell-1)+'" rx="2" fill-opacity="'+op+'"><title>'+esc(hxCityZoneName(c.z)+(c.built?' · 已建成 '+(c.den||1)+' 档':' · 未建成'))+'</title></rect>';
+  });
+  svg+='</svg>';
+  var legend=HX_CITY_ZONE.map(function(z){
+    var n=plan.zones[z.k]||0;
+    return '<span class="cz-lg"><i class="'+z.cls+'"></i>'+esc(z.n)+' '+n+' 格（'+Math.round(n/plan.total*100)+'%）</span>';
+  }).join("");
+  var ents=hxCityEntsAt(u), byZone={}, alive=0;
+  ents.forEach(function(en){
+    if(en.status==="bankrupt")return;
+    alive++;
+    var zn=hxCityPlotOf(u,en).zone;
+    byZone[zn]=(byZone[zn]||0)+1;
+  });
+  var entHtml=alive?'<div class="cz-ent">'+HX_CITY_ZONE.map(function(z){
+    var n=byZone[z.n]||0; if(!n)return "";
+    return '<i>'+esc(z.n)+' '+n+' 家</i>';
+  }).join("")+'</div>'
+    :'<div class="cz-note">这一格还没有登记在册的企业，落区等招商谈成新厂子。</div>';
+  var h='<div class="cz-box"><div class="sec-t">城市格局 '
+    +'<span class="pill">建成区 '+plan.built+' / '+plan.total+' 格</span>'
+    +'<span class="pill y">面积 '+plan.area+' 平方公里</span>'
+    +(newN?'<span class="pill b">今年扩张 +'+newN+' 格</span>':'')+'</div>'
+    +'<div class="cz-main">'+svg+'<div class="cz-side"><div class="cz-legend">'+legend+'</div>'
+    +'<div class="cz-note">开发强度 '+Math.round(plan.dev*100)+'%，建成区占全图 '+plan.builtRatio+'%，每格约 '+plan.cellKm+' 平方公里；实心格为已建成，浅色格为预留。</div></div></div>'
+    +'<div class="fac-sub"><b>企业落区</b><span>厂子按行业落在对应的片区里</span></div>'+entHtml+'</div>';
+  return h;
 }
 /* 全国表上的设施计数：省本级 + 该省各市在册（含你自己建成的）。 */
 function hxProvFacCount(k){
@@ -89904,7 +90103,7 @@ function mapNodeHtml(s){
   var ledger=(!s.city)?mpProvLedgerHtml(s.k):'';
   return '<div class="mp-info"><div class="sec-t">'+title+' '+pill+'</div>'
     +'<div class="scene-text" style="font-size:13px">'+note+'</div>'
-    +'<div class="mp-kv">'+kv+'</div>'+ledger+rgPanel+bar+vbtn+facPanelHtml(s)+'</div>';
+    +'<div class="mp-kv">'+kv+'</div>'+ledger+rgPanel+bar+vbtn+facPanelHtml(s)+hxCityPanelHtml(s)+'</div>';
 }
 function mapNationalTable(){
   var gdpSorted=MAP_REGIONS.slice().sort(function(a,b){return regionGdp(b.k)-regionGdp(a.k);});
