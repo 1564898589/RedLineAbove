@@ -3,7 +3,7 @@
    ------------------------------------------------------------
    每个省生成 3 户可查看的普通家庭样本（成员/职业/收入/住房/教育与医疗负担/
    满意度），按年随本省经济与企业产出变化；年度计算人口吸引力并迁移。
-   状态落在 G.hh：{v, lastYear, sel, prov:{name:{samples[]}}, lastMig[], hist[]}
+   状态落在 G.hh：{v, lastYear, sel, prov:{name:{samples[],hist[]}}, lastMig[], hist[]}
    挂载：window.HX.hh
    ============================================================ */
 (function (root) {
@@ -212,7 +212,8 @@
         + '<text x="' + (x0 - 5) + '" y="' + (gy + 3.2) + '" text-anchor="end" font-size="9.5" fill="#5F676E">' + gv + '</text>';
     });
     var ya = years[0], yb = years[years.length - 1];
-    var xlab = '<text x="' + x0 + '" y="' + (H - 6) + '" text-anchor="start" font-size="9.5" fill="#5F676E">' + ya + ' 年</text>';
+    var one = vals.length === 1;
+    var xlab = '<text x="' + (one ? ((x0 + x1) / 2).toFixed(1) : x0) + '" y="' + (H - 6) + '" text-anchor="' + (one ? "middle" : "start") + '" font-size="9.5" fill="#5F676E">' + ya + ' 年</text>';
     if (yb !== ya) xlab += '<text x="' + x1 + '" y="' + (H - 6) + '" text-anchor="end" font-size="9.5" fill="#5F676E">' + yb + ' 年</text>';
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria) + '" data-n="' + vals.length + '" data-first="' + ya + '" data-last="' + yb + '">'
       + grid
@@ -228,7 +229,8 @@
     return { t: "较上年 " + ((r > 0 ? "+" : "") + r) + "%", c: d > 0 ? "up" : (d < 0 ? "down" : "") };
   }
   function trendHtml(pack, sel) {
-    var hs = (pack && Array.isArray(pack.hist)) ? pack.hist.slice(-12) : [];
+    var all = (pack && Array.isArray(pack.hist)) ? pack.hist : [];
+    var hs = all.slice(-12);
     if (!hs.length) return "";
     var last = hs[hs.length - 1], prev = hs.length > 1 ? hs[hs.length - 2] : null;
     var years = hs.map(function (x) { return dispYear(fin(x.y, 0)); });
@@ -236,8 +238,9 @@
     var sats = hs.map(function (x) { return fin(x.sat, 0); });
     var di = deltaOf(last.inc, prev && prev.inc, true);
     var ds = deltaOf(last.sat, prev && prev.sat, false);
+    var tail = all.length > 12 ? ("（最近 12 年，共保留 " + all.length + " 年）") : "";
     var span = hs.length > 1
-      ? (years[0] + "—" + years[years.length - 1] + " 年 · 3 户均值")
+      ? (years[0] + "—" + years[years.length - 1] + " 年" + tail + " · 3 户均值")
       : (years[0] + " 年 · 首年基线，待下一次年度结算");
     return '<div class="hh-trend"><div class="hh-trend-h"><b>' + esc(sel) + ' 家庭样本走势</b><span>' + span + '</span></div>'
       + '<div class="hh-charts">'

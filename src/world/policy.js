@@ -2124,6 +2124,14 @@
         + '<rect x="' + m.x0 + '" y="' + m.y0 + '" width="' + (m.x1 - m.x0) + '" height="' + (m.y1 - m.y0) + '" rx="6" fill="' + fill + '" fill-opacity="' + (sel ? 0.96 : 0.84) + '" stroke="' + (sel ? "#27384B" : "#F6F1E4") + '" stroke-width="' + (sel ? 3 : 1.5) + '"/>'
         + '<title>' + tip + '</title></g>';
     }).join("");
+    var hits = mapReg.filter(function (m) { var sh = SH[m.k]; return !!(sh && sh.d); })
+      .sort(function (a, b) { return (SH[b.k].a || 0) - (SH[a.k].a || 0); })
+      .map(function (m) {
+        var r = reg[m.n] || { status: "none", reason: "尚未安排", exec: 0, spend: 0, alloc: 0 };
+        var st = r.status || "none";
+        var tip = esc(m.n + " · " + (STATUS_N[st] || "") + (r.exec !== undefined ? (" · 执行 " + Math.round(fin(r.exec, 0) * 100) + "%") : "") + "：" + (r.reason || ""));
+        return '<g onclick="HX.policy.uiPickRegion(\'' + esc(m.n) + '\')"><path class="mp-hit" style="stroke-width:26" d="' + SH[m.k].d + '" aria-hidden="true"/><title>' + tip + '</title></g>';
+      }).join("");
     var labels = mapReg.map(function (m) {
       var sh = SH[m.k]; if (!sh || !sh.c) return "";
       var sel = _selRegion === m.n;
@@ -2151,7 +2159,7 @@
     }
     return card("区域执行地图 · " + p.name + "（按省份着色，点击查看原因）",
       '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">'
-      + '<svg viewBox="0 0 ' + GW + ' ' + GH + '" role="img" aria-label="区域执行地图" style="width:100%;max-width:480px;height:auto;background:#E6ECE8;border:1px solid var(--line);border-radius:8px">' + rects + labels + '</svg>'
+      + '<svg viewBox="0 0 ' + GW + ' ' + GH + '" role="img" aria-label="区域执行地图" style="width:100%;max-width:480px;height:auto;background:#E6ECE8;border:1px solid var(--line);border-radius:8px">' + rects + hits + labels + '</svg>'
       + '<div style="flex:1;min-width:260px"><div style="margin-bottom:6px">' + legend + '</div><div class="map-note">颜色 = 本省对该政策的年度执行判断；悬停看状态与执行率，下方列表逐省列出原因（由该省财政质量、经济活力、债务率与政策匹配度算出）。</div></div></div>'
       + (selTxt || '<div class="map-note" style="margin-top:8px">点击地图上任一省份，查看该省对各项政策的落实状态与原因。</div>')
       + list);
