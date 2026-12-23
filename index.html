@@ -40466,7 +40466,7 @@ function placeFixedNames(r){
     if(!t)return;
     t.name=nameFor(nm,10+i);t.fixed=true;
     /* 这七个名字绑定的是男像照片（HX.portraits.NAMED），固定为男性，避免女干部配到男脸 */
-    if(t.name===nm&&(nm==="曹逸凡"||nm==="陈世斌"||nm==="曹征圣"||nm==="刘芮州"||nm==="张正宇"||nm==="陈嘉豪"||nm==="李昊轩"))t.gender="男";
+    t.gender="男";t.female=false;   /* 固定具名者一律男性（含夏钦阳），避免随机成女、配到女脸 */
     t.terms=[{y:1,title:t.title}];
     makeAmbition(t,r);
     _usedNames[t.name]=1;
@@ -42413,7 +42413,16 @@ function maybeInsiderRumor(context){
     "协调事情时听说"+p.name+"手上压着一份没批下来的方案，已经退回去两趟。",
     "有人私下讲，"+p.name+"连着两个月的会都请了假，机关里说他是在避什么。",
     "机关里传"+p.name+"可能要动，去向有三个说法，哪一个都没落到纸上。"];
-  pushRumor("insider",r.pick(texts),1,[p.id]);
+  var _txt = r.pick(texts);
+  try {
+    var _nf = (typeof window.npcFlavor === "function") ? window.npcFlavor(p) : null;
+    if (_nf && _nf.hobbyShort && (strHash("nfr|" + p.id + "|" + G.year + "|" + G.month) % 100) < 32) {
+      _txt = _nf.nick
+        ? ("席间有人拿" + p.name + "的外号「" + _nf.nick + "」说笑，说他不当班的时候还是老样子，一得空就" + _nf.hobbyShort + "。")
+        : ("有人提起" + p.name + "，说他近来一得空就" + _nf.hobbyShort + "，别的应酬一概能推就推。");
+    }
+  } catch (eNF) {}
+  pushRumor("insider",_txt,1,[p.id]);
   /* 席上听来的那一句，有时候顺手就落进你手里那一本。
      ★ 落的是薄薄一页：证据撑不起要挟，也撑不起反映 —— 它只值一次暗中查访。
        传闻失实的会自己作废（见 secretTick），坐实了才算材料。
@@ -50847,7 +50856,7 @@ function clueCardHtml(){
 }
 function historyCardHtml(){
   var rows=G.history.slice().reverse().map(function(h){
-    return '<div class="log-item up"><span class="when">第'+h.year+'年</span><span class="what">'+esc(h.title)+' · '+esc(h.place)+'</span></div>';
+    return '<div class="log-item up"><span class="when">'+absYearOf(h.year)+'年</span><span class="what">'+esc(h.title)+' · '+esc(h.place)+'</span></div>';
   }).join("");
   return '<details class="card fold"><summary class="card-h" style="border-radius:var(--r)"><h2 style="margin-left:4px">任职履历</h2></summary>'
     +'<div class="card-b"><div class="log" style="max-height:200px">'+rows+'</div></div></details>';
@@ -52448,10 +52457,10 @@ function dossierScreenHtml(){
   }).join(""):'<div class="empty">工地上还没有一处动土的。头一年，先把手边的碎事理顺。</div>';
   var facts=G.facts.length?G.facts.map(function(f){
     return '<div class="clue '+(f.kind==="severe"?"seal":f.kind==="good"?"pine":"gold")+'"><span class="dot"></span>'
-      +'<div><div class="ct">'+esc(f.title)+'</div><div class="cd">'+esc(f.detail)+' · 第'+f.year+'年</div></div></div>';
+      +'<div><div class="ct">'+esc(f.title)+'</div><div class="cd">'+esc(f.detail)+' · '+absYearOf(f.year)+'年</div></div></div>';
   }).join(""):'<div class="empty">眼下没有摊在桌上的隐患。</div>';
   var fired=G.fired.length?G.fired.map(function(f){
-    return '<div class="log-item '+(f.kind==="severe"?"bad":f.kind==="good"?"up":"")+'"><span class="when">第'+f.year+'年</span>'
+    return '<div class="log-item '+(f.kind==="severe"?"bad":f.kind==="good"?"up":"")+'"><span class="when">'+absYearOf(f.year)+'年</span>'
       +'<span class="what">'+esc(f.title)+'</span></div>';
   }).join(""):'<div class="empty">已办结的事项会记在这里。眼下还没有结掉的那一笔。</div>';
   /* 关系网 */
@@ -52484,7 +52493,7 @@ function dossierScreenHtml(){
     +'<div class="dosx-por">'+officialPortraitHtml(G.rank,{age:G.age,label:false})
       +'<div class="por-tag">'+esc(insigniaOf(role.grade))+' · '+esc(porTrackShort(curTrackKey()))+'制服</div></div>'
     +'<div class="dosx-id">'
-      +'<div class="dosx-k">在册第 '+G.year+' 年度</div>'
+      +'<div class="dosx-k">在册 '+absYear()+' 年</div>'
       +'<div class="dosx-name">'+esc(G.pcName||"—")+'</div>'
       +'<div class="dosx-post">'+esc(titleOf(G.rank))+'<span>'+esc(placeOf(G.rank))+'</span></div>'
       +'<div class="dosx-tags"><span class="dosx-tag">'+esc(trackName(curTrackKey()))+(curDeptKey()?(" · "+esc(deptName(curDeptKey()))):"")+'</span>'
@@ -52492,7 +52501,7 @@ function dossierScreenHtml(){
     +'</div>'
     +'<div class="dosx-mets">'+met("考核预估",esc(appraisal+"（"+ratingOf(appraisal)+"）"))
       +met("辖区排名",rankTxt)+met("年龄",G.age+" 岁")
-      +met("任现职",(G.tenure+1)+" 年")+met("第几年度",G.year+" 年")+'</div>'
+      +met("任现职",(G.tenure+1)+" 年")+met("在册年份",absYear()+" 年")+'</div>'
     +'</div>';
   var main=''
     +'<section class="dosx-sec"><div class="sec-t">任职履历 <span class="pill">'+G.history.length+' 站</span></div>'
@@ -55213,7 +55222,7 @@ function yearReportHtml(head){
     +rankLine+reports+outcome
     +promoAuditHtml(head)
     +placeScorecardHtml()
-    +'<div class="btn-row" style="margin-top:16px"><button class="btn block seal" onclick="confirmYear(this)">进入第'+(G.year+1)+'年</button></div>'
+    +'<div class="btn-row" style="margin-top:16px"><button class="btn block seal" onclick="confirmYear(this)">进入'+(typeof absYear==="function"?(absYear()+1):(G.year+1))+'年</button></div>'
     +'</div></div></div>';
 }
 function flowHtml(head){
@@ -60061,6 +60070,54 @@ var FIXED_LORE={
   "曹逸凡":{lore:[{k:"习惯",v:"睡觉鼾声如雷，出差同屋的人没有不提的"}]},
   "周均谕":{nick:"股神",lore:[{k:"嗜好",v:"炒股。早年证券交易所开市就敢下场，低买高卖赚下第一桶金，圈里私下叫他「股神」"}]}
 };
+/* ---------- 生成人物的喜好 / 爱好 / 外号 ----------
+   按性格定池、按 id+姓名+种子定序：同一个人一辈子不变，读档刷新仍是这一份；
+   不动世界生成用的那颗骰子。外号只有一部分人有，不是人人都有名号。 */
+var NPC_FLAVOR_POOLS = {
+  "作风强硬": { nickChance: .30, likes: ["口味重，吃饭离不开辣子", "爱喝烈酒，喝酒不爱人劝"], hobbies: ["清早绕操场跑几圈，风雨无阻", "周末约人去爬山，专挑难走的路", "看拳赛，边看边评两脚"], nicks: ["铁榔头", "硬茬子"] },
+  "求稳务实": { nickChance: .28, likes: ["偏爱面食，口味清淡", "吃饭不挑，一碗面就知足"], hobbies: ["钓鱼，一坐半天不说话", "看报剪报，把有用的贴成一本", "在阳台养花，摆了满满一排"], nicks: ["老黄牛", "稳当人"] },
+  "看重政绩": { nickChance: .34, likes: ["爱喝浓茶提神，吃饭随便对付一口", "早饭吃得急，午饭常拖到下午"], hobbies: ["天天盯着本地新闻和报表", "周末爱去工地和街上转一圈", "记工作笔记，一本接一本"], nicks: ["拼命三郎", "救火队长"] },
+  "讲人情": { nickChance: .36, likes: ["爱吃家常菜，饭桌上爱给人夹菜", "好一口热汤面，吃完爱拉着人唠嗑"], hobbies: ["爱串门，逢年过节帮人写对联", "张罗老同学聚会，一个不落", "在家里腌咸菜，左邻右舍都来要"], nicks: ["和事佬", "热心肠"] },
+  "喜怒不形于色": { nickChance: .24, likes: ["吃得清淡，饭量不大", "不挑食，席上话少筷子也慢"], hobbies: ["喝茶，爱在旁边看人下棋", "侍弄几盆兰花，轻易不给人看", "临帖练字，一写就是半宿"], nicks: ["闷葫芦", "笑面虎"] },
+  "雷厉风行": { nickChance: .32, likes: ["早饭吃得快，爱吃面食", "吃饭三两口解决，从不客套"], hobbies: ["爱开车兜风，喜欢利索的车型", "打羽毛球，球风又凶又急", "晨跑十公里，雷打不动"], nicks: ["快刀", "急先锋"] },
+  "绵里藏针": { nickChance: .26, likes: ["不挑食，酒桌上话少", "爱吃清蒸的鱼，讲究个原味"], hobbies: ["下围棋，落子慢心思深", "看侦探悬疑小说，一看一通宵", "听评书，最爱听人斗心眼"], nicks: ["笑面虎", "软刀子"] },
+  "谨小慎微": { nickChance: .18, likes: ["口味清淡，不沾酒", "吃饭定时定量，从不多吃一口"], hobbies: ["看养生节目，记了半本笔记", "练书法，写得一笔正楷", "记账精打细算，一分不差"], nicks: ["铁算盘", "细心人"] },
+  "敢闯敢干": { nickChance: .30, likes: ["爱吃辣，吃什么都愿意尝个鲜", "吃饭不挑，路边摊也吃得香"], hobbies: ["户外徒步，专挑没开发的山路", "自驾跑长途，说走就走", "打篮球，一上场就往前冲"], nicks: ["拼命三郎", "敢吃螃蟹的"] },
+  "明哲保身": { nickChance: .26, likes: ["爱喝茶，口味清淡", "吃饭七分饱，从不贪杯"], hobbies: ["钓鱼，图个清净", "下象棋，输赢都不急", "晚饭后散步听广播"], nicks: ["老好人", "不倒翁"] },
+  "爱惜羽毛": { nickChance: .22, likes: ["讲究饮食，少油少盐", "爱吃素，说清清爽爽舒服"], hobbies: ["写毛笔字，一笔一画不肯将就", "念古诗词，抄了厚厚几本", "每天跑步健身，雷打不动"], nicks: ["书袋子", "正派人"] },
+  "长袖善舞": { nickChance: .38, likes: ["爱张罗饭局，酒量好，谁都能喝两杯", "爱吃火锅，越热闹越好"], hobbies: ["打桥牌，不算钱纯图个乐", "唱歌，聚会必被推上台", "爱结交各路朋友，手机里存满了号码"], nicks: ["张罗王", "酒桌通"] },
+  "书生气重": { nickChance: .26, likes: ["爱喝清茶，吃饭讲究个名堂", "偏爱甜口，包里常揣两块点心"], hobbies: ["看书，一屋子藏书", "写诗填词，出了小册子不肯送人", "逛旧书摊，一蹲就是半天"], nicks: ["书袋子", "老夫子"] },
+  "老成持重": { nickChance: .32, likes: ["爱吃家常面，饭后一杯茶", "吃饭慢条斯理，从不多话"], hobbies: ["养花养鸟，清早起来先伺候它们", "听戏曲，跟着哼两句", "下象棋，残局能琢磨一晚上"], nicks: ["定盘星", "老黄牛"] },
+  "锋芒毕露": { nickChance: .34, likes: ["爱吃辣，说话也冲", "吃饭快，口味越重越对胃口"], hobbies: ["爱辩论，一聊时政就停不下来", "打篮球，非要争个输赢", "背着相机到处拍，取景讲究"], nicks: ["炮筒子", "刺头"] },
+  "城府极深": { nickChance: .22, likes: ["不显山不露水，吃什么都行", "爱喝陈茶，味越浓越好"], hobbies: ["独来独往去钓鱼，不让人跟着", "收藏老物件，懂行却从不显摆", "清晨一个人爬山，从不约伴"], nicks: ["笑面虎", "深水"] }
+};
+function _nfHash(s){ var h=2166136261>>>0; s=String(s||""); for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h>>>0; }
+function _nfRng(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function _nfShort(s){ return String(s||"").split(/[，；。]/)[0] || ""; }
+/* 统一出口：固定设定优先，其次才按性格给生成人物派一份 */
+function npcFlavor(n){
+  if(!n) return null;
+  var lo = (typeof FIXED_LORE !== "undefined") ? FIXED_LORE[n.name] : null;
+  if(lo){
+    var lk="", hb="";
+    (lo.lore||[]).forEach(function(x){
+      if(!lk && x.k==="喜好") lk=x.v;
+      if(!hb && (x.k==="爱好"||x.k==="嗜好"||x.k==="癖好"||x.k==="习惯")) hb=x.v;
+    });
+    if(!lo.nick && !lk && !hb) return null;
+    return { fixed:true, nick:lo.nick||null, like:lk, hobby:hb, hobbyShort:_nfShort(hb||lk), lore:lo.lore||[] };
+  }
+  var trait = n.trait || "求稳务实";
+  var def = NPC_FLAVOR_POOLS[trait] || NPC_FLAVOR_POOLS["求稳务实"];
+  var r = _nfRng(_nfHash("nf|" + (n.id||"") + "|" + (n.name||"") + "|" + ((typeof G!=="undefined"&&G&&G.seed)||0)));
+  var like = def.likes[Math.floor(r() * def.likes.length)];
+  var hobby = def.hobbies[Math.floor(r() * def.hobbies.length)];
+  var nick = null;
+  var nch = (def.nickChance != null) ? def.nickChance : 0.26;
+  if(r() < nch && def.nicks && def.nicks.length) nick = def.nicks[Math.floor(r() * def.nicks.length)];
+  return { generated:true, trait:trait, nick:nick, like:like, hobby:hobby, hobbyShort:_nfShort(hobby||like) };
+}
+try { if(typeof window!=="undefined"){ window.npcFlavor = npcFlavor; window.HX = window.HX || {}; window.HX.npcFlavor = npcFlavor; } } catch (eNF) {}
 /* ---------- 十三张脸 ----------
    名字后面那句注释是这个人的说法，不是他的职务 —— 职务每一局不一样。 */
 var PERSON_SAY={
@@ -75178,7 +75235,7 @@ function hxProfileCardHtml(){
   var drift=last?lab.lean:"";
   var log=(A.politicalAxisLog||[]).slice(-3).reverse().map(function(e){
     var ks=AXIS_KEYS.filter(function(k){return e.d[k];}).map(function(k){return AXIS_CN[k]+(e.d[k]>0?"+":"")+e.d[k];}).join("、");
-    return '<div class="dz-row"><span class="dz-k">'+esc(e.y)+"年"+e.m+'月</span><span class="dz-v">'
+    return '<div class="dz-row"><span class="dz-k">'+esc(absYearOf(e.y))+"年"+e.m+'月</span><span class="dz-v">'
       +esc(ks)+' —— '+esc(e.why)+'</span></div>';}).join("");
   return '<div class="dz-sec"><div class="dz-sec-t">政治坐标</div>'
     +AXIS_KEYS.map(function(k){return hxAxisBar(k,ax[k]);}).join("")
@@ -75198,11 +75255,11 @@ function hxEndPoliticalHtml(){
   var G=window.G,A=hxAxisEnsure(); if(!A||!G.ended)return "";
   var ax=A.politicalAxis,lab=politicalLabelOf(ax,0);
   var hist=(A.politicalProfileHistory||[]).slice(-5).map(function(h){
-    return '<div class="dz-row"><span class="dz-k">'+esc(h.y)+'年</span><span class="dz-v">'+esc(h.label)+'</span></div>';
+    return '<div class="dz-row"><span class="dz-k">'+esc(absYearOf(h.y))+'年</span><span class="dz-v">'+esc(h.label)+'</span></div>';
   }).join("");
   var log=(A.politicalAxisLog||[]).slice(-5).reverse().map(function(e){
     var ks=AXIS_KEYS.filter(function(k){return e.d[k];}).map(function(k){return AXIS_CN[k]+(e.d[k]>0?"+":"")+e.d[k];}).join("、");
-    return '<div class="dz-row"><span class="dz-k">'+esc(e.y)+"年"+e.m+'月</span><span class="dz-v">'
+    return '<div class="dz-row"><span class="dz-k">'+esc(absYearOf(e.y))+"年"+e.m+'月</span><span class="dz-v">'
       +esc(ks)+' —— '+esc(e.why)+'</span></div>';}).join("");
   return '<div class="dz-sec"><div class="dz-sec-t">政治画像</div>'
     +'<div class="dz-row"><span class="dz-k">判定</span><span class="dz-v">'+esc(lab.full)
@@ -82750,10 +82807,14 @@ function letterDocStep(delta){
      年龄相关字段（老化/压力）不入缓存，每次按现值重算） ---------- */
   function profileOf(n) {
     n = n || {};
+    var _fixedMale = false;
+    try { _fixedMale = n.name === window.VILLAIN_NAME || (window.FIXED_NAMES || []).indexOf(n.name) >= 0; } catch (e) {}
+    if (_fixedMale && n.gender !== "男") { n.gender = "男"; n.female = false; }
     try {
       var G0 = window.G;
       if (G0 && n.id && G0.hxPortraitProfiles) {
         var cached = G0.hxPortraitProfiles[n.id];
+        if (cached && _fixedMale && cached.female) { try { delete G0.hxPortraitProfiles[n.id]; } catch (eDel) {} cached = null; }
         if (cached) return applyAging(Object.assign({ age: 40 }, cached, { face: FACES[cached.fi], hair: (cached.female ? HAIR_F : HAIR_M)[cached.hi], hairline: HAIRLINES[cached.hli], brow: BROWS[cached.bi], eye: EYES[cached.ei], nose: NOSES[cached.ni], mouth: MOUTHS[cached.mi], exp: EXPRESSIONS[cached.exi], gaze: GAZES[cached.gi], pos: POSTURES[cached.pi], skin: SKINS[cached.ski], hairCol: HAIR_COLS[cached.hci] }), n);
       }
     } catch (e) {}
@@ -83194,6 +83255,13 @@ function letterDocStep(delta){
     if (_lo) {
       if (_lo.nick) row("外号", esc(_lo.nick));
       (_lo.lore || []).forEach(function (x) { row(x.k, esc(x.v)); });
+    } else if (typeof npcFlavor === "function") {
+      var _fx = npcFlavor(n);
+      if (_fx) {
+        if (_fx.nick) row("外号", esc(_fx.nick));
+        if (_fx.like) row("喜好", esc(_fx.like));
+        if (_fx.hobby) row("爱好", esc(_fx.hobby));
+      }
     }
     if (n.stockWin) row("家底", esc("早年炒股赚下一笔，约 " + n.stockWin.wan + " 万（" + (typeof absYearOf === "function" ? absYearOf(n.stockWin.year) : n.stockWin.year) + "年）"));
     row("出身", esc([n.bg, n.edu].filter(Boolean).join(" · ") || "—"));
@@ -91621,7 +91689,8 @@ var HX_GD = (function () {
   }
   function fmtAm(am) {
     var y = Math.floor((am - 1) / 12), m = ((am - 1) % 12) + 1;
-    return "第" + y + "年" + m + "月";
+    y = (typeof root.absYearOf === "function") ? root.absYearOf(y) : y;
+    return y + "年" + m + "月";
   }
   function placeNow() {
     try { return (typeof root.placeOf === "function") ? root.placeOf(root.G.rank) : ""; } catch (e) { return ""; }
@@ -98906,7 +98975,18 @@ var HX_GD = (function () {
       cache = root.G && root.G.hxPortraitProfiles ? root.G.hxPortraitProfiles : null;
     } catch (e) {}
     if (cache) reconcile(cache);
+    /* 固定具名者一律男性：旧档若随机成女性，改回男并把缓存里的女脸作废 */
+    var _fixedMale = false;
+    try { _fixedMale = n.name === root.VILLAIN_NAME || (root.FIXED_NAMES || []).indexOf(n.name) >= 0; } catch (e) {}
+    if (_fixedMale && n.gender !== "男") { n.gender = "男"; n.female = false; }
+    if (_fixedMale && cache && n.id) {
+      var _oc = cache[n.id];
+      if (_oc && ((_oc.por && BY[_oc.por] && BY[_oc.por].g !== "男") || /^f/i.test(String(_oc.root || "")))) {
+        try { delete cache[n.id]; } catch (eDel) {}
+      }
+    }
     var gender = n.gender || (n.female ? "女" : "男");
+    if (_fixedMale) gender = "男";
     var age = npcAge(n), tier = tierOf(age);
     /* 固定姓名：先于缓存与随机分配，始终用这个姓名绑定的那张脸及其年龄档 */
     var nroot = (n.name && NAMED[n.name]) ? NAMED[n.name] : null;
@@ -123912,6 +123992,8 @@ function meetOrdersCardHtml(){
     { k: "past", n: "经历", d: "他这个人是怎样一步步走到今天的", kind: "plain", cost: 2, grp: "联络", need: function () { return null; } },
     { k: "thanks", n: "道谢", d: "谢他一句，劝他保重", kind: "plain", cost: 1, grp: "联络", need: function () { return null; } },
     { k: "daily", n: "日常", d: "吃住行、天气、时令，什么都聊", kind: "plain", cost: 1, grp: "联络", need: function () { return null; } },
+    { k: "hobby", n: "聊喜好", d: "从他平时的喜好、爱好上搭句话", kind: "plain", cost: 1, grp: "联络",
+      need: function (n) { var f = (typeof root.npcFlavor === "function") ? root.npcFlavor(n) : null; return (f && (f.hobby || f.like)) ? null : "还没摸清他私下喜欢什么"; } },
     { k: "bond", n: "拉近私交", d: "把话往交情上引，往后好走动", kind: "social", cost: 2, grp: "联络",
       need: function (n, rel) { return (fin(rel.like, 0) >= 5 || fin(rel.known, 0) >= 8) ? null : "交情还浅，这话说得太早"; } },
     { k: "support", n: "争取支持", d: "请他在关键时候替你说句话", kind: "social", cost: 3, grp: "联络",
@@ -123941,6 +124023,7 @@ function meetOrdersCardHtml(){
     past: { soft: "请他讲讲从前", blunt: "问他哪一步最难", probe: "问有没有后悔的事" },
     thanks: { soft: "道一声谢，劝他保重", blunt: "把欠的情当面说清", probe: "问他近来是不是太累" },
     daily: { soft: "说说天气吃喝", blunt: "直说这日子过得太赶", probe: "问日子紧不紧" },
+    hobby: { soft: "顺着他那点喜好说两句", blunt: "直说这东西我也觉得好", probe: "先打听他平时好哪一口" },
     bond: { soft: "先说自己的事，再问他", blunt: "把往后走动的话说明", probe: "探探他愿不愿意走近" },
     support: { soft: "先讲情分，再提请求", blunt: "把利害摆开请他表态", probe: "先探他口风再开口" },
     stance: { soft: "从旁人身上说起", blunt: "单刀直入问他押哪边", probe: "先放个风声看他反应" },
@@ -124133,6 +124216,7 @@ function meetOrdersCardHtml(){
     past: "过去的事，没什么可说的。",
     thanks: "客气了。",
     daily: "嗯。",
+    hobby: "这些闲事，不提也罢。",
     bond: "交情的事，急不得。",
     support: "这种事，我不好应。",
     stance: "我没什么想法，按文件办。",
@@ -124236,10 +124320,42 @@ function meetOrdersCardHtml(){
   }
 
   /* ---------- 闲话：不掷骰子 ---------- */
+  function flavorReply(S, n, rel, seed, tone) {
+    var f = null;
+    try { f = (typeof root.npcFlavor === "function") ? root.npcFlavor(n) : null; } catch (e) {}
+    if (!f) return "";
+    var hb = f.hobby || "", lk = f.like || "", sh = f.hobbyShort || _nfShort(hb || lk);
+    if (!sh) return "";
+    var band = bandOf(n);
+    var arr;
+    if (tone === "soft") arr = [
+      "你也知道这个？" + hb + "——这点爱好不值什么钱，就是离不了。",
+      "难得有人提这个。" + hb + "，平时在单位里我是不说的。",
+      "眼力不错。" + (lk || hb) + "，这点讲究我认。"
+    ];
+    else if (tone === "blunt") arr = [
+      "我就这点爱好：" + hb + "。不耽误正事，也不碍着谁。",
+      "别的都能将就，" + (lk || hb) + "，这上头我认死理。",
+      "喜好这东西藏不住：" + (lk || hb) + "；要说爱好，" + hb + "。"
+    ];
+    else arr = [
+      "你打听这个做什么？" + hb + "——也不是什么见不得人的。",
+      "要说喜好，是" + (lk || hb) + "；要说爱好，" + hb + "。你还想听什么？",
+      "平时好哪一口？" + (lk || hb) + "，闲下来就" + sh + "。"
+    ];
+    if (f.nick) arr.push("外号「" + f.nick + "」是底下人乱叫的；" + hb + "，你听听就罢。");
+    var text = pickFresh(arr, seed + "|hf", S);
+    if (hash32(seed + "|hg") % 100 < 28) text = pickFresh(GESTURE[band], seed + "|hgg", S) + text;
+    return text;
+  }
   function plainReply(G, S, n, rel, d, topic, tone, seed, fitv) {
     var band = bandOf(n);
     if (fin(rel.like, 0) <= -20 || (hasGrievance(n) && fin(rel.like, 0) <= -8)) return pickFresh(COLD[band], seed + "|cold", S);
     if (isVillain(n) && fin(rel.known, 0) < 45 && GUARD[topic.k]) return GUARD[topic.k];
+    if (topic.k === "hobby") {
+      var _fr = flavorReply(S, n, rel, seed, tone);
+      if (_fr) return _fr;
+    }
     var text = pickFresh(POOLS[topic.k][band], seed + "|c", S);
     if (hash32(seed + "|g") % 100 < 24) text = pickFresh(GESTURE[band], seed + "|gg", S) + text;
     var mh = memHook(n, seed);
@@ -124255,7 +124371,9 @@ function meetOrdersCardHtml(){
     var tags = [];
     var mood = fitv.adv ? 4 : (fitv.dis ? -3 : 1);
     var like = 0, trust = 0, kn = 0;
+    var hobbyHit = (topic.k === "hobby" && !S.hobbyDone && fin(rel.like, 0) > -20);
     if (S.plainN < 10 && rng.chance(0.55)) kn = 1;
+    if (hobbyHit) { kn += 1; like += 1; S.hobbyDone = true; S.used.hobby = 1; }
     if (topic.k === "thanks") { like += 1; trust += 1; }
     if (topic.k === "family" && d.family >= .55) like += 1;
     if (topic.k === "life" && d.warm >= .6) like += 1;
@@ -124266,6 +124384,16 @@ function meetOrdersCardHtml(){
     if (like > 0 && S.likeGain >= 3) like = 0;
     if (like) { rel.like = clamp(fin(rel.like, 0) + like, -100, 100); if (like > 0) S.likeGain += like; tags.push("好感" + (like > 0 ? "+" : "") + like); }
     if (trust) { rel.trust = clamp(fin(rel.trust, 30) + trust, 0, 100); tags.push("信任+" + trust); }
+    if (hobbyHit) {
+      tags.push("聊到心头好");
+      try {
+        var _hn = root.findNpc(S.id);
+        if (_hn && typeof root.remember === "function") {
+          var _hf = (typeof root.npcFlavor === "function") ? root.npcFlavor(_hn) : null;
+          root.remember(_hn, "陪他就着" + ((_hf && _hf.hobbyShort) || "喜好") + "聊了几句", "good");
+        }
+      } catch (eHR) {}
+    }
     S.plainN++;
     S.mood = Math.round(clamp(S.mood + mood, 0, 100));
     return tags;
@@ -124544,6 +124672,7 @@ function meetOrdersCardHtml(){
     ".tl2-age{font-size:11.5px;font-weight:400;color:var(--ink-3,#8a8072);margin-left:6px}",
     ".tl2-post{font-size:12px;color:var(--ink-2,#6b6154);margin-top:2px}",
     ".tl2-meta{font-size:11px;color:var(--ink-3,#8a8072);margin-top:3px;line-height:1.55}",
+    ".tl2-flavor{font-size:11px;color:var(--ink-2,#6b6154);margin-top:3px;line-height:1.55;overflow-wrap:anywhere}",
     ".tl2-rel{flex:0 0 auto;display:flex;flex-direction:column;gap:4px;min-width:126px}",
     ".tl2-bar{display:grid;grid-template-columns:34px 1fr 34px;gap:5px;align-items:center;font-size:10.5px;color:var(--ink-3,#8a8072)}",
     ".tl2-bar i{font-style:normal;height:4px;border-radius:2px;background:rgba(43,38,32,.12);position:relative;overflow:hidden}",
@@ -124599,7 +124728,7 @@ function meetOrdersCardHtml(){
 
   function topicsHtml(G, S, n, rel) {
     var groups = [
-      { h: "闲话 · 不掷骰子", keys: ["greet", "chat", "life", "family", "work", "past", "thanks", "daily"] },
+      { h: "闲话 · 不掷骰子", keys: ["greet", "chat", "life", "family", "work", "past", "thanks", "daily", "hobby"] },
       { h: "交涉 · 他当面给话", keys: ["bond", "support", "stance", "intel", "persuade", "soothe", "help"] },
       { h: "摊牌 · 要摊骰面", keys: ["press"] }
     ];
@@ -124660,7 +124789,17 @@ function meetOrdersCardHtml(){
       + "<div class='tl2-id'><div class='tl2-name'>" + esc(n.name) + "<span class='tl2-age'>" + esc(n.age) + "岁</span></div>"
       + "<div class='tl2-post'>" + esc(titleOf(n)) + "</div>"
       + "<div class='tl2-meta'>" + esc((n.jur || n.place || n.home || "") + (n.bg ? " · " + n.bg : "")) + "<br>"
-      + esc((HX.persona.tags(n) || []).slice(0, 3).join(" · ")) + "</div></div>"
+      + esc((HX.persona.tags(n) || []).slice(0, 3).join(" · ")) + "</div>"
+      + (function () {
+        var f = null;
+        try { f = (typeof root.npcFlavor === "function") ? root.npcFlavor(n) : null; } catch (e) {}
+        if (!f) return "";
+        var bits = [];
+        if (f.nick) bits.push("外号「" + f.nick + "」");
+        if (f.like) bits.push("喜好：" + f.like);
+        if (f.hobby) bits.push("爱好：" + f.hobby);
+        return bits.length ? "<div class='tl2-flavor'>" + esc(bits.join(" · ")) + "</div>" : "";
+      })() + "</div>"
       + "<div class='tl2-rel'>"
       + barHtml("好感", "", rel.like, -100, 100)
       + barHtml("信任", "t", rel.trust, 0, 100)
