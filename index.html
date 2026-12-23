@@ -47811,11 +47811,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.6";
-var GAME_BUILD="2026-12-23.49";
+var GAME_VERSION="0.93.7";
+var GAME_BUILD="2026-12-23.50";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.7",name:"谁在喊",date:"2026-12-23",
+   lead:"本次更新给危机屏补上一张「群体在喊什么」：按压力最高的三格，把对应的派系和一句大白话诉求摆出来，不用再自己猜谁在着急。",
+   groups:[
+    {kind:"new",items:[
+      "危机屏左侧新增「群体在喊什么」：取当前压力最高的三格（20 以上才上榜），写明是哪几个派系在喊（发展派、稳定派、民生派、环保派、务实派）以及喊的那句话——如「菜价别再涨了（物价 32）」「年轻人的饭碗先保住（青年就业 23）」。",
+      "诉求跟着实时压力走：哪一格涨上去，谁的声音就顶到前面；三格都不高时不硬凑。",
+      "只读展示，不改动任何账目或投票结果。"
+    ]}
+   ]},
   {v:"0.93.6",name:"牵线",date:"2026-12-23",
    lead:"本次更新给关系网补上「结」这一手：在人物接触页出面做个东，把两位同派系、够得着的干部引到一起，结一条盟友线，两边都记你一笔提携。",
    groups:[
@@ -74089,6 +74098,42 @@ function crTallyWord(t){
   if(t.absent)s.push("没来 "+t.absent);
   return s.join("、");
 }
+/* ---------- 危机里的群体诉求（31.7-2） ----------
+   原先危机屏只列压力格子，不写谁在喊、喊什么。
+   现在按压力最高的三格，把对应派系与一句大白话诉求摆出来：
+   数值来自 crPressure 的实时结果，不另存状态、不掷骰。 */
+var CR_VOICE_ASK={
+  youthEmployment:"年轻人的饭碗先保住",
+  inflation:"菜价别再涨了",
+  housingBurden:"房价得压一压",
+  educationPressure:"孩子上学的事得松一松",
+  incomeGap:"贫富差距不能再拉大",
+  corruptionExposure:"先拿几个贪的出来交代",
+  trustErosion:"说话得算数，把信任挣回来",
+  channelBlock:"下面的话得有条路递上来",
+  censorshipPressure:"别老想着捂，堵不如疏",
+  localDebt:"旧债先理清，别再加了",
+  policyFailure:"定下来的事得办成，别烂尾",
+  eliteDivision:"上头别先吵起来",
+  grassrootsGrievance:"基层的怨气得有人管",
+  urbanMigration:"进城的人得有落脚处",
+  healthRisk:"看病吃药的事得兜住",
+  responseGap:"出了事得有人头一个到场"
+};
+function crVoiceRows(p){
+  var rows=(p&&p.rows)||[];
+  return rows.filter(function(r){return r&&(+r.v)>=20;}).slice().sort(function(a,b){return (+b.v)-(+a.v);}).slice(0,3);
+}
+function crVoiceHtml(p){
+  var rs=crVoiceRows(p);
+  if(!rs.length)return "";
+  var body=rs.map(function(r){
+    var facs=(r.fac||[]).map(function(k){return (FACTIONS[k]&&FACTIONS[k].n)||k;}).join("、")||"各界";
+    var ask=CR_VOICE_ASK[r.k]||("「"+(r.n||r.k)+"」这一格得管一管");
+    return '<div class="sh-row"><span>'+esc(facs)+'</span><span>'+esc(ask)+'（'+esc(r.n||r.k)+' '+Math.round(+r.v)+'）</span></div>';
+  }).join("");
+  return '<div class="stat-help" style="margin-top:8px"><b>群体在喊什么</b> · 压力最高的三格，谁在喊、喊的是什么</div>'+body;
+}
 function crisisScreenHtml(){
   if(!G)return "<div></div>";
   var c=crBandCtx(),p=crPressure(c),r=crReg(),ms=G.meetState,g=crGate();
@@ -74105,7 +74150,7 @@ function crisisScreenHtml(){
     +'<span class="right">'+esc(band.n)+'</span></div>'
     +'<div class="card-b">'+crSeenBars(c,p)
     +'<div class="stat-help">'+esc(crWideLine(c,p))+'</div>'+stageLine
-    +'<div class="delta-note">'+esc(band.d)+'<br>'+esc(crBlameWord(band))+'</div></div></div>';
+    +'<div class="delta-note">'+esc(band.d)+'<br>'+esc(crBlameWord(band))+'</div>'+crVoiceHtml(p)+'</div></div>';
   var mid='';
   if(!ms){
     var hgate=crHardGate(g);
