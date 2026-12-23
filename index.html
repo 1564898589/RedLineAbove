@@ -40457,6 +40457,7 @@ function placeFixedNames(r){
     vill.note="乡镇上的同期干部，话不多，但事情总能办得妥帖，口碑不坏。";
     vill.terms=[{y:1,title:vill.title}];
     vill.amb={tone:"villain",i:0,rungs:VILLAIN_RUNGS,goal:"career"};
+    vill.stockWin=null;
     G.villainId=vill.id;
     pool=pool.filter(function(x){return x!==vill;});
   }
@@ -41966,6 +41967,14 @@ function cohortTick(){
   }
   W.cohorts=keep;
 }
+/* 周均谕早年炒股：头几年跟着行情感知下场，赚下一笔钱，只在档案与风闻里留痕。 */
+function villainStockTick(G,p){
+  if(!p||p.stockWin||G.year>4)return;
+  var r=new RNG(strHash(p.id)+G.seed+9091);
+  var wan=Math.round(r.range(40,90));
+  p.stockWin={year:G.year,wan:wan};
+  try{pushRumor("biz",p.name+"这两年炒股赚了一笔，手头比同级干部宽裕不少，只是从不往外声张。",1,[p.id]);}catch(e){}
+}
 function livingTickYear(){
   /* 家口跟着长一岁：父母更老，分居的年头更久，两口子那点话也更少。
      放在世界闸门之前 —— 家里有没有人，跟世界搭没搭起来是两件事。 */
@@ -41993,6 +42002,7 @@ function livingTickYear(){
     if(p.status!=="active")return;
     /* 反派盘根错节、势力庞大，常规推演撼动不了他；只会随年龄稳步高升 */
     if(p.villain){
+      try{villainStockTick(G,p);}catch(eVs){}
       if(p.age>=70){npcRetire(p,r,out);return;}
       return;
     }
@@ -60043,12 +60053,13 @@ function pvGateOK(g,n){
 /* ---------- 具名者的固定设定 ----------
    只写进档案「画像」区公开可见的几行，不改数值、不改台词池。 */
 var FIXED_LORE={
-  "张正宇":{nick:"懂车帝",lore:[{k:"喜好",v:"车，尤其豪车；聊起车比聊账本有兴致"},{k:"爱好",v:"乐器，尤其弹吉他；喜欢洋人的重金属摇滚，金属、核都听，越吵越重越好"}]},
+  "张正宇":{nick:"懂车帝",lore:[{k:"喜好",v:"见了好车走不动道，尤其豪车，参数配置张口就来"},{k:"爱好",v:"下了班爱弹吉他；听歌只听洋人的重金属，鞭挞、死亡、金属核都来，越重越过瘾"}]},
   "刘芮州":{lore:[{k:"异于常人",v:"睾丸较常人大（体检记录在册，本人从不提起）"}]},
   "刘芮洲":{lore:[{k:"异于常人",v:"睾丸较常人大（体检记录在册，本人从不提起）"}]},
   "陈世斌":{lore:[{k:"来历",v:"早年赴海外一个岛国修习忍道"}]},
   "曹征圣":{lore:[{k:"癖好",v:"喜欢控制别人，凡事要按他的安排来"}]},
-  "曹逸凡":{lore:[{k:"习惯",v:"睡觉鼾声如雷，出差同屋的人没有不提的"}]}
+  "曹逸凡":{lore:[{k:"习惯",v:"睡觉鼾声如雷，出差同屋的人没有不提的"}]},
+  "周均谕":{nick:"股神",lore:[{k:"嗜好",v:"炒股。早年证券交易所开市就敢下场，低买高卖赚下第一桶金，圈里私下叫他「股神」"}]}
 };
 /* ---------- 十三张脸 ----------
    名字后面那句注释是这个人的说法，不是他的职务 —— 职务每一局不一样。 */
@@ -83184,6 +83195,7 @@ function letterDocStep(delta){
       if (_lo.nick) row("外号", esc(_lo.nick));
       (_lo.lore || []).forEach(function (x) { row(x.k, esc(x.v)); });
     }
+    if (n.stockWin) row("家底", esc("早年炒股赚下一笔，约 " + n.stockWin.wan + " 万（" + (typeof absYearOf === "function" ? absYearOf(n.stockWin.year) : n.stockWin.year) + "年）"));
     row("出身", esc([n.bg, n.edu].filter(Boolean).join(" · ") || "—"));
     row("年龄", esc((n.age || "—") + "岁" + (n.health != null && lvl >= 2 && n.health < .45 ? " · 健康欠佳" : "")));
     /* 派系：推测级。摸得不透就只给"听说"口径。 */
