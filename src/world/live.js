@@ -320,6 +320,7 @@
           date: dateTxt(nowAbs), incomeBefore: inc0, incomeAfter: inc1, satBefore: sat0, satAfter: sat1, costWan: result.costWan };
         h.disasterNote = dateTxt(nowAbs) + " " + kindTxt + "：" + opt.hhNote + "（家庭月收入 " + inc0 + " → " + inc1 + " 元，满意度 " + sat0 + " → " + sat1 + "）";
         result.household = { id: h.id, name: h.name, incomeBefore: inc0, incomeAfter: inc1, satBefore: sat0, satAfter: sat1, note: h.disasterNote };
+        if (root.HX && root.HX.hh && root.HX.hh.ensure) root.HX.hh.ensure(G);
       }
     } catch (e) { }
     if (opt.fx) {
@@ -920,7 +921,7 @@
       + '<span>已更新 ' + rev + ' / ' + stages.length + ' 段 · 时间跨度约 ' + (fin(ev.total, 0) + 1) + ' 个月</span>'
       + '<span>· 首发 ' + esc(dateTxt(ev.startAbs)) + '</span></div>';
     var sub = (ev.sub || "") + " · 首发媒体：" + outletName(ev.outlet);
-    return '<div class="lv-detail">'
+    return '<div class="lv-detail" id="lv-detail">'
       + '<div class="lv-cover">' + coverImg(ev.img)
       + '<div class="lv-cover-t"><span class="lv-kind">' + esc(ev.kindName) + '</span>' + (ev.ended ? "" : '<span class="lv-badge live"><i></i>直播中</span>')
       + '<h2>' + esc(ev.title) + '</h2><span>' + esc(sub) + '</span></div></div>'
@@ -977,6 +978,15 @@
     L.sel = id;
     if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
     if (typeof root.render === "function") root.render();
+    try {
+      var sc = root.document ? root.document.querySelector(".screen") : null;
+      var el = root.document ? root.document.getElementById("lv-detail") : null;
+      if (el && sc) {
+        var head = sc.querySelector(".screen-top");
+        var off = (head ? head.getBoundingClientRect().height : 0) + 8;
+        sc.scrollTop = Math.max(0, el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - off);
+      } else if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" });
+    } catch (e) { }
   }
   function back() {
     var G = root.G; if (!G) return;

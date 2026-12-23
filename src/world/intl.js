@@ -300,7 +300,10 @@
     if (typeof root.render === "function") root.render();
     if (I.sel) {
       var el = document.getElementById("itl-detail"), sc = screenEl();
-      if (el && sc) sc.scrollTop = Math.max(0, el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8);
+      if (el && sc) {
+        var head = sc.querySelector(".screen-top");
+        sc.scrollTop = Math.max(0, el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - ((head ? head.getBoundingClientRect().height : 0) + 8));
+      }
       else if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" });
     } else restoreListScroll();
   }

@@ -40,7 +40,7 @@
     rows(G).forEach(function (r) {
       if (!H.prov[r.name]) H.prov[r.name] = { samples: makeSamples(G, r), hist: [] };
       if (!Array.isArray(H.prov[r.name].hist)) H.prov[r.name].hist = [];
-      if (!H.prov[r.name].hist.length) recordHist(G, H.prov[r.name]);
+      recordHist(G, H.prov[r.name]);
     });
     if (!H.sel) H.sel = (root.WORLD && root.WORLD.province) || (rows(G)[0] && rows(G)[0].name) || null;
     return H;

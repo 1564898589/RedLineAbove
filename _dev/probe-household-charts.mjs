@@ -14,7 +14,7 @@ export default async function (page) {
   await page.goto(base);
   await page.waitFor("document.querySelector('.start')");
   await page.eval("(function(){window.confirm=function(){return true;};startGame('county',12345,'jianglan');G.queue=[];return true;})()");
-  await page.waitFor("G && G.world && window.HX && HX.hh");
+  await page.waitFor("G && G.world && window.HX && HX.hh && HX.live");
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   await sleep(120);
 
@@ -81,7 +81,7 @@ export default async function (page) {
 
   const C = await page.eval(`(async function(){try{
     var wait=function(ms){return new Promise(function(r){setTimeout(r,ms);});};
-    var H=HX.hh.ensure(G), rs=G.juris.prov.list.filter(function(x){return !x.isNation;return true;});
+    var H=HX.hh.ensure(G), rs=G.juris.prov.list.filter(function(x){return !x.isNation;});
     var others=rs.map(function(x){return x.name;}).filter(function(n){return n!==H.sel;});
     var other=others[0];
     HX.hh.select(other); await wait(120);
@@ -118,6 +118,38 @@ export default async function (page) {
   chk(!D.err && D.charts === 2 && D.parts === 1 && D.w > 280 && D.w <= 390
     && D.wrapSW <= D.wrapCW + 1 && D.docSW <= D.iw + 1 && D.svgW > 240 && D.svgW <= D.w,
     "390 窄屏两张走势图改为单列、图表铺满卡片且无横向溢出", D);
+
+  const E = await page.eval(`(async function(){try{
+    var wait=function(ms){return new Promise(function(r){setTimeout(r,ms);});};
+    var seqR=function(){var a=[0.11,0.73,0.31,0.58,0.22,0.47],i=0;return function(){return a[(i++)%a.length];};};
+    var L=HX.live.ensure(G), y0=G.year;
+    var o=HX.live._gen.disaster(G,seqR(),y0); o.kind='disaster'; o.year=y0; o.month=G.month; HX.live.start(G,o);
+    var ev=L.ev.filter(function(x){return x.kind==='disaster';}).slice(-1)[0];
+    var H=HX.hh.ensure(G), prov=ev.place, pack=H.prov[prov]||H.prov[H.sel];
+    HX.hh.select(pack===H.prov[H.sel]?H.sel:prov); await wait(120);
+    var before=pack.hist.length, beforeLast=JSON.parse(JSON.stringify(pack.hist[pack.hist.length-1]||{}));
+    var r=HX.live.respond(ev.id,'full'); await wait(160);
+    var avgInc=Math.round(pack.samples.reduce(function(a,h){return a+h.income;},0)/pack.samples.length);
+    var avgSat=Math.round(pack.samples.reduce(function(a,h){return a+h.sat;},0)/pack.samples.length);
+    var last=pack.hist[pack.hist.length-1]||{}, histLen=pack.hist.length;
+    var chart=document.querySelector('.hh-trend .hh-chart'), val=chart?chart.querySelector('.hh-chart-val').textContent:'';
+    var aria=document.querySelector('.hh-trend svg')?document.querySelector('.hh-trend svg').getAttribute('aria-label'):'';
+    var oldInc=avgInc, oldSat=avgSat;
+    G.year=y0+1; H.lastYear=y0; HX.hh.yearTick(G,[]);
+    var after=pack.hist[pack.hist.length-2]||{}, newLast=pack.hist[pack.hist.length-1]||{};
+    return {prov:prov,sel:H.sel,y0:y0,before:before,beforeLast:beforeLast,histLen:histLen,last:last,
+      avgInc:avgInc,avgSat:avgSat,r:r?r.key:'',val:val,aria:aria,oldInc:oldInc,oldSat:oldSat,
+      after:after,newLast:newLast,newLen:pack.hist.length,
+      postBand:r&&r.household?{before:r.household.incomeBefore,after:r.household.incomeAfter}:null};
+  }catch(e){return {err:String(e),stack:String(e.stack||'').slice(0,240)};}})()`);
+  chk(!E.err && E.r === "full" && E.histLen === E.before && E.last.y === E.y0
+    && E.last.inc === E.avgInc && E.last.sat === E.avgSat
+    && E.postBand && E.last.inc < E.beforeLast.inc
+    && E.val.indexOf(String(E.avgInc)) >= 0 && E.val.indexOf("元") >= 0
+    && E.aria.indexOf("最新" + E.avgInc + "元") >= 0
+    && E.after.y === E.y0 && E.after.inc === E.avgInc && E.after.sat === E.avgSat
+    && E.newLast.y === E.y0 + 1 && E.newLen === E.before + 1,
+    "灾害处置后当年走势立即刷新为最新样本均值且不重复，次年结算保留已修正的受灾年", E);
 
   const errors = page.errors.filter(e => !/favicon|Failed to load resource/.test(e));
   chk(errors.length === 0, "全程无脚本异常", errors.slice(0, 2));
