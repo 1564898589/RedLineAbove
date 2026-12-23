@@ -523,6 +523,23 @@
           if (x.def) bits.push("赤字 " + (x.def > 0 ? "+" : "") + x.def);
           return '<span class="itlm-tag">' + esc(x.n) + (bits.length ? "：" + esc(bits.join("、")) : "") + '</span>';
         }).join("") + '</div>' : '';
+    var stHtml = "";
+    try {
+      var IS = root.HX && root.HX.intlSim;
+      if (IS && IS.techStage && IS.stageEffect) {
+        var prevK = (c.stage && typeof c.stage.k === "number") ? c.stage.k : null;
+        var st = IS.techStage(c, prevK), se = IS.stageEffect(c, st.k);
+        var sgTxt = (se.g >= 0 ? "+" : "") + se.g.toFixed(2);
+        stHtml = '<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)">'
+          + '<div style="font-weight:600;color:var(--navy)">发展方式阶段 · ' + esc(st.name) + '<span class="itlm-tag" style="margin-left:6px">科技指数 ' + Math.round(fin(c.tech, 0)) + ' · 人均产出 ' + (fin(c.gdp, 0) / Math.max(1, fin(c.pop, 1))).toFixed(1) + '</span></div>'
+          + '<div class="itlm-3" style="margin-top:5px">'
+          + '<div class="itlm-kv"><span>阶段 · 年增长</span>' + sgTxt + '</div>'
+          + '<div class="itlm-kv"><span>科技积累倍率</span>×' + se.techMul.toFixed(2) + '</div>'
+          + '<div class="itlm-kv"><span>物价 / 赤字</span>' + (se.infl >= 0 ? "+" : "") + se.infl.toFixed(2) + ' / ' + (se.def >= 0 ? "+" : "") + se.def.toFixed(2) + '</div>'
+          + '</div>'
+          + '<div class="stat-help" style="margin-top:5px">' + esc(st.desc) + (st.next ? '下一阶段「' + esc(st.next) + '」：' + esc(st.need) : esc(st.need)) + '</div></div>';
+      }
+    } catch (eSt) { stHtml = ""; }
     var brHtml = mil.branches.map(function (b) { return '<div class="itlm-br"><span>' + esc(b.n) + '</span><i><b style="width:' + b.eq + '%"></b></i><u>' + wan(b.ppl) + ' · 装 ' + b.eq + '</u></div>'; }).join("");
     var catHtml = mil.budgetCats.map(function (x) { return '<span class="itlm-tag">' + esc(x.n) + " " + x.pct + "%</span>"; }).join("");
     var fx = '<div class="itlm-fx">'
@@ -550,7 +567,7 @@
       + '<div class="itlm-cell"><span>意识形态</span><b>' + esc(m.ide.n) + '</b><em>' + esc(m.ide.fam) + '谱系 · ' + esc(m.ide.desc) + '</em><div class="itlm-bars"><span>自由</span><i style="width:' + Math.round(m.ide.tags.free * 0.5) + 'px"></i><span>平等</span><i class="mut" style="width:' + Math.round(m.ide.tags.eq * 0.5) + 'px"></i><span>秩序</span><i class="mut" style="width:' + Math.round(m.ide.tags.order * 0.5) + 'px"></i><span>传统</span><i class="mut" style="width:' + Math.round(m.ide.tags.trad * 0.5) + 'px"></i></div></div>'
       + '<div class="itlm-cell"><span>政治制度</span><b>' + esc(m.pol.n) + '</b><em>' + esc(co.system) + ' · 元首：' + esc(co.leadTitle) + '</em><div class="itlm-bars"><span>集中</span><i style="width:' + Math.round(m.pol.power * 0.5) + 'px"></i><span>制衡</span><i class="mut" style="width:' + Math.round(m.pol.checks * 0.5) + 'px"></i></div></div>'
       + '<div class="itlm-cell"><span>经济制度</span><b>' + esc(m.eco.kind) + '</b><em>计划度 ' + m.eco.plan + ' · 开放度 ' + m.eco.open + ' · 福利 ' + m.eco.welfare + '</em>' + bars + '</div>'
-      + '</div>' + inst + ieHtml
+      + '</div>' + inst + ieHtml + stHtml
       + '<div class="stat-help" style="margin-top:6px">三套制度各自独立：同一政体可以配不同意识形态，同一意识形态也可以采用不同经济制度。它们每年折成增长、物价、科技、稳定与赤字修正，直接进各国年度推演。</div></div>'
       + '<div class="itl-box"><h4>军事与兵役 <em class="stat-help">' + esc(mil.cons) + (m.war ? ' · 战时动员' : '') + '</em></h4>'
       + '<div class="itlm-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">'

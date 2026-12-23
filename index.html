@@ -48005,11 +48005,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.19";
-var GAME_BUILD="2026-12-23.62";
+var GAME_VERSION="0.93.20";
+var GAME_BUILD="2026-12-23.63";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.20",name:"换轨",date:"2026-12-23",
+   lead:"科技不再只是每年加一点分：科技指数与人均产出把各国推过三道发展门槛，增长引擎随之换挡。",
+   groups:[
+    {kind:"new",items:[
+      "三档发展方式：要素驱动（科技 <38）→ 投资驱动（科技 ≥38 且人均产出 ≥3.2）→ 创新驱动（科技 ≥65 且人均产出 ≥10）。升级看科技与人均双门槛，降级留缓冲带（创新驱动科技跌破 60 退回投资驱动、投资驱动跌破 32 退回要素驱动），不会一年一翻。",
+      "不同档位吃不同增长引擎：要素驱动年增长 +0.45、科技积累 ×0.85、物价 +0.2；投资驱动年增长 +0.25、赤字每年多 0.6 个点；创新驱动年增长随科技 −0.3~+0.8、科技积累 ×1.35、物价 −0.45、赤字 −0.3。这些直接并进 33 国年度推演。",
+      "换挡留痕：各国记 c.stage（档位、名称、起始年、当年修正），跨档那年出国际新闻「发展方式换挡」（不额外抽随机数）。",
+      "国情面板加「发展方式阶段」栏：写明当前档位、增长/科技积累/物价与赤字修正，以及下一阶段门槛（或退回条件）。"
+    ]},
+    {kind:"tune",items:[
+      "阶段修正与制度修正（institutionEffects）并列叠加，随机数抽取顺序不变；co.grow 基础增速口径保留。"
+    ]}
+   ]},
   {v:"0.93.19",name:"聚散",date:"2026-12-23",
    lead:"城市人口不再按省总量一刀切：人随业走，各市常住人口每年按人均产出拉力、规模挤出与自然增长重新分配。",
    groups:[
@@ -109629,6 +109642,41 @@ var HX_GD = (function () {
     c.lean = Math.round((r() - 0.5) * 22);
     return nm;
   }
+  /* ---------------- 科技阶段切换（31.6-2，0.93.20） ----------
+     发展方式分三档：要素驱动（0）→ 投资驱动（1）→ 创新驱动（2）。
+     档位由科技指数与人均产出共同决定，升级看科技+人均，降级留缓冲带（不来回跳档）。 */
+  var STAGE_N = ["要素驱动", "投资驱动", "创新驱动"];
+  function techStage(c, prevK) {
+    c = c || {};
+    var tech = fin(c.tech, 50), pc = pcOf(c), k;
+    if (prevK === 0 || prevK === 1 || prevK === 2) {
+      k = prevK;
+      if (k === 0 && tech >= 38 && pc >= 3.2) k = 1;
+      if (k === 1 && tech >= 65 && pc >= 10) k = 2;
+      if (k === 2 && tech < 60) k = 1;
+      if (k === 1 && tech < 32) k = 0;
+    } else {
+      k = (tech >= 65 && pc >= 10) ? 2 : (tech >= 38 ? 1 : 0);
+    }
+    var desc, next, need;
+    if (k === 0) {
+      desc = "靠低成本劳动力、资源与要素投入铺规模，增长快但底子薄，技术积累慢（科技增速 ×0.85）。";
+      next = "投资驱动"; need = "科技指数 ≥38 且人均产出 ≥3.2 万美元时升入投资驱动（科技跌破 32 也会退回要素驱动）。";
+    } else if (k === 1) {
+      desc = "靠资本深化、基建与制造业扩张拉增长，投资拉动强、杠杆负担也重（赤字每年多 0.6 个点）。";
+      next = "创新驱动"; need = "科技指数 ≥65 且人均产出 ≥10 万美元时升入创新驱动（科技跌破 32 退回要素驱动）。";
+    } else {
+      desc = "增长引擎换成技术与生产率：科技越高增长越稳（+0~0.8 个点），科技积累更快（×1.35），创新压物价（−0.45），杠杆负担减轻。";
+      next = ""; need = "已到最高发展阶段；科技指数跌破 60 会退回投资驱动。";
+    }
+    return { k: k, name: STAGE_N[k], desc: desc, next: next, need: need };
+  }
+  function stageEffect(c, k) {
+    if (k === 0) return { g: 0.45, techMul: 0.85, infl: 0.2, def: 0.2 };
+    if (k === 1) return { g: 0.25, techMul: 1.0, infl: 0.0, def: 0.6 };
+    var tech = fin(c && c.tech, 65);
+    return { g: r2(clamp((tech - 65) * 0.04, -0.3, 0.8)), techMul: 1.35, infl: -0.45, def: -0.3 };
+  }
   function stepCountries(G, I, r, L, minor, year) {
     var W = I.w, TMP = S.TMP;
     C.forEach(function (co) {
@@ -109636,28 +109684,36 @@ var HX_GD = (function () {
       var dl = TMP.drag[co.id] || 0; /* 贸易战等事件预记的增速拖累 */
       var ie = null; try { if (root.HX && HX.intlModel && HX.intlModel.institutionEffects) ie = HX.intlModel.institutionEffects(I, co.id); } catch (e) { }
       var ig = ie ? fin(ie.g, 0) : 0, ii = ie ? fin(ie.infl, 0) : 0, itc = ie ? fin(ie.tech, 0) : 0, ist = ie ? fin(ie.stab, 0) : 0, idf = ie ? fin(ie.def, 0) : 0;
+      var prevSk = (c.stage && typeof c.stage.k === "number") ? c.stage.k : null;
+      var stg = techStage(c, prevSk), se = stageEffect(c, stg.k);
       var sancDrag = Math.min(2.5, sancIn * 0.9 * sancFade(I, co.id, year)) + (c.sanction ? clamp(1.5 * Math.pow(I.own.gdp / Math.max(1, c.gdp), 0.35), 0.3, 2.6) * clamp(1 - (year - fin(c.sanctionY, year)) / 8, 0.2, 1) : 0);
       var g = aiGrowth(co, c) + 2.6 * W.cyc + dl
         + (co.res > 0.04 ? (W.oil / 100 - 1) * 3.2 : -(W.oil / 100 - 1) * 1.0)
-        + (c.stability - 50) * 0.035 + (c.tech - 60) * 0.012 - wars * 2.4 - sancDrag + ig + (r() - 0.5) * 2.4;
+        + (c.stability - 50) * 0.035 + (c.tech - 60) * 0.012 - wars * 2.4 - sancDrag + ig + se.g + (r() - 0.5) * 2.4;
       if (W.shock === "跨洲疫病大流行") g -= 2.6;
       g = clamp(g, -13, 15);
       var pg = (dev === 2 ? 0.15 + r() * 0.5 : (dev === 1 ? 0.6 + r() * 0.7 : 1.1 + r() * 1.3)) - (wars ? 0.6 : 0) - (pc < 1 && c.stability < 35 ? 0.3 : 0);
       c.pop = Math.max(20, Math.round(c.pop * (1 + pg / 100)));
       var it = (dev === 2 ? 1.8 : (dev === 1 ? 4.2 : 7.5)) + (W.food / 100 - 1) * (dev === 2 ? 2 : 7) + (W.oil / 100 - 1) * (co.res > 0.04 ? 3 : 1.5)
-        + wars * 3 + sancIn * 2.5 + (c.stability < 35 ? 4 : 0) + (c.debt > 120 ? 5 : 0) + ii;
+        + wars * 3 + sancIn * 2.5 + (c.stability < 35 ? 4 : 0) + (c.debt > 120 ? 5 : 0) + ii + se.infl;
       c.infl = r1(clamp(c.infl * 0.42 + Math.min(26, it) * 0.5 + (r() - 0.5) * 1.6, -2, 30));
       c.g = r1(g); c.gdp = Math.max(50, Math.round(c.gdp * (1 + (g + c.infl) / 100)));
-      var deficit = (dev === 2 ? -1.2 : (dev === 1 ? 0.8 : 2.2)) + wars * 4 + sancIn * 1.5 + (W.shock ? 3 : 0) - (co.res > 0.1 && W.oil > 120 ? 3 : 0) - clamp(g - 3, 0, 5) * 0.5 - (c.infl > 8 ? 1.5 : 0) - (c.debt > 90 ? 1.2 : 0) + idf;
+      var deficit = (dev === 2 ? -1.2 : (dev === 1 ? 0.8 : 2.2)) + wars * 4 + sancIn * 1.5 + (W.shock ? 3 : 0) - (co.res > 0.1 && W.oil > 120 ? 3 : 0) - clamp(g - 3, 0, 5) * 0.5 - (c.infl > 8 ? 1.5 : 0) - (c.debt > 90 ? 1.2 : 0) + idf + se.def;
       c.debt = clamp(c.debt + deficit, 3, 140);
       /* 军力目标只随「相对本国的经济体量变化」微调（以开局为基准，现价口径两边同步膨胀不改变判定） */
       var rel = I.own.gdp0 > 0 && I.own.gdp > 0 ? (c.gdp / Math.max(1, I.own.gdp)) / (co.gdp / I.own.gdp0) - 1 : 0;
       var milT = S.milTarget(co, rel, wars);
       c.mil = clamp(c.mil + (milT - c.mil) * 0.08 + (r() - 0.5) * 0.8, 5, 98);
-      c.tech = clamp(c.tech + (0.35 + (dev === 2 ? 0.55 : 0.15) + itc + r() * 0.5) * (1 - c.tech / 96) * 2, 5, 97);
+      c.tech = clamp(c.tech + (0.35 + (dev === 2 ? 0.55 : 0.15) + itc + r() * 0.5) * se.techMul * (1 - c.tech / 96) * 2, 5, 97);
       var stT = clamp(56 + (g - 3) * 1.2 - (c.infl > 10 ? 6 : 0) - (c.debt > 100 ? 6 : 0) - wars * 10 - Math.min(3, sancIn) * 4 + (c.stability < 30 ? 20 : 0) + ist, 8, 98);
       c.stability = clamp(Math.round(c.stability + (stT - c.stability) * 0.4 + (r() - 0.5) * 5), 5, 99);
       c.inst = { y: year, g: ig, infl: ii, tech: itc, stab: ist, def: idf };
+      c.stage = { k: stg.k, name: stg.name, since: (prevSk !== null && prevSk === stg.k && c.stage && c.stage.since) ? c.stage.since : year, y: year, g: se.g, techMul: se.techMul };
+      if (prevSk !== null && prevSk !== stg.k) {
+        L({ title: co.name + "发展方式换挡", sub: "由「" + STAGE_N[prevSk] + "」转入「" + stg.name + "」",
+          body: [co.name + "科技指数 " + r1(c.tech) + "、人均产出 " + r2(pcOf(c)) + "，增长引擎由" + STAGE_N[prevSk] + "切换为" + stg.name + "。" + stg.desc],
+          place: co.capital, related: { country: co.id }, importance: 2, month: 6, kind: "stage" });
+      }
       /* 领导人更替：定期选举按周期；非选举制看稳定度 */
       if (co.term > 0 && year - c.lastElec >= co.term) {
         c.lastElec = year;
@@ -109701,7 +109757,7 @@ var HX_GD = (function () {
   S.pcOf = pcOf; S.sancFade = sancFade; S.devOf = devOf; S.sizeF = sizeF; S.compF = compF; S.phaseOf = phaseOf; S.emit = emit; S.ownLvl = ownLvl; S.ownName = ownName;
   S.natBias = natBias; S.milTarget = milTarget; S.allyChance = allyChance; S.tradeChance = tradeChance; S.sancChance = sancChance; S.warChance = warChance;
   S.newState = newState; S.ensure = ensure; S.potGrowth = potGrowth; S.aiGrowth = aiGrowth; S.logPush = logPush;
-  S.stepGlobal = stepGlobal; S.startShock = startShock; S.stepCountries = stepCountries;
+  S.stepGlobal = stepGlobal; S.startShock = startShock; S.stepCountries = stepCountries; S.techStage = techStage; S.stageEffect = stageEffect; S.STAGE_N = STAGE_N;
   S.C = C; S.BY = BY; S.ORGS = ORGS; S.FEUD = D.FEUD || {};
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
@@ -111558,6 +111614,23 @@ var HX_GD = (function () {
           if (x.def) bits.push("赤字 " + (x.def > 0 ? "+" : "") + x.def);
           return '<span class="itlm-tag">' + esc(x.n) + (bits.length ? "：" + esc(bits.join("、")) : "") + '</span>';
         }).join("") + '</div>' : '';
+    var stHtml = "";
+    try {
+      var IS = root.HX && root.HX.intlSim;
+      if (IS && IS.techStage && IS.stageEffect) {
+        var prevK = (c.stage && typeof c.stage.k === "number") ? c.stage.k : null;
+        var st = IS.techStage(c, prevK), se = IS.stageEffect(c, st.k);
+        var sgTxt = (se.g >= 0 ? "+" : "") + se.g.toFixed(2);
+        stHtml = '<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)">'
+          + '<div style="font-weight:600;color:var(--navy)">发展方式阶段 · ' + esc(st.name) + '<span class="itlm-tag" style="margin-left:6px">科技指数 ' + Math.round(fin(c.tech, 0)) + ' · 人均产出 ' + (fin(c.gdp, 0) / Math.max(1, fin(c.pop, 1))).toFixed(1) + '</span></div>'
+          + '<div class="itlm-3" style="margin-top:5px">'
+          + '<div class="itlm-kv"><span>阶段 · 年增长</span>' + sgTxt + '</div>'
+          + '<div class="itlm-kv"><span>科技积累倍率</span>×' + se.techMul.toFixed(2) + '</div>'
+          + '<div class="itlm-kv"><span>物价 / 赤字</span>' + (se.infl >= 0 ? "+" : "") + se.infl.toFixed(2) + ' / ' + (se.def >= 0 ? "+" : "") + se.def.toFixed(2) + '</div>'
+          + '</div>'
+          + '<div class="stat-help" style="margin-top:5px">' + esc(st.desc) + (st.next ? '下一阶段「' + esc(st.next) + '」：' + esc(st.need) : esc(st.need)) + '</div></div>';
+      }
+    } catch (eSt) { stHtml = ""; }
     var brHtml = mil.branches.map(function (b) { return '<div class="itlm-br"><span>' + esc(b.n) + '</span><i><b style="width:' + b.eq + '%"></b></i><u>' + wan(b.ppl) + ' · 装 ' + b.eq + '</u></div>'; }).join("");
     var catHtml = mil.budgetCats.map(function (x) { return '<span class="itlm-tag">' + esc(x.n) + " " + x.pct + "%</span>"; }).join("");
     var fx = '<div class="itlm-fx">'
@@ -111585,7 +111658,7 @@ var HX_GD = (function () {
       + '<div class="itlm-cell"><span>意识形态</span><b>' + esc(m.ide.n) + '</b><em>' + esc(m.ide.fam) + '谱系 · ' + esc(m.ide.desc) + '</em><div class="itlm-bars"><span>自由</span><i style="width:' + Math.round(m.ide.tags.free * 0.5) + 'px"></i><span>平等</span><i class="mut" style="width:' + Math.round(m.ide.tags.eq * 0.5) + 'px"></i><span>秩序</span><i class="mut" style="width:' + Math.round(m.ide.tags.order * 0.5) + 'px"></i><span>传统</span><i class="mut" style="width:' + Math.round(m.ide.tags.trad * 0.5) + 'px"></i></div></div>'
       + '<div class="itlm-cell"><span>政治制度</span><b>' + esc(m.pol.n) + '</b><em>' + esc(co.system) + ' · 元首：' + esc(co.leadTitle) + '</em><div class="itlm-bars"><span>集中</span><i style="width:' + Math.round(m.pol.power * 0.5) + 'px"></i><span>制衡</span><i class="mut" style="width:' + Math.round(m.pol.checks * 0.5) + 'px"></i></div></div>'
       + '<div class="itlm-cell"><span>经济制度</span><b>' + esc(m.eco.kind) + '</b><em>计划度 ' + m.eco.plan + ' · 开放度 ' + m.eco.open + ' · 福利 ' + m.eco.welfare + '</em>' + bars + '</div>'
-      + '</div>' + inst + ieHtml
+      + '</div>' + inst + ieHtml + stHtml
       + '<div class="stat-help" style="margin-top:6px">三套制度各自独立：同一政体可以配不同意识形态，同一意识形态也可以采用不同经济制度。它们每年折成增长、物价、科技、稳定与赤字修正，直接进各国年度推演。</div></div>'
       + '<div class="itl-box"><h4>军事与兵役 <em class="stat-help">' + esc(mil.cons) + (m.war ? ' · 战时动员' : '') + '</em></h4>'
       + '<div class="itlm-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">'

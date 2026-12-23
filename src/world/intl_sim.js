@@ -283,6 +283,41 @@
     c.lean = Math.round((r() - 0.5) * 22);
     return nm;
   }
+  /* ---------------- 科技阶段切换（31.6-2，0.93.20） ----------
+     发展方式分三档：要素驱动（0）→ 投资驱动（1）→ 创新驱动（2）。
+     档位由科技指数与人均产出共同决定，升级看科技+人均，降级留缓冲带（不来回跳档）。 */
+  var STAGE_N = ["要素驱动", "投资驱动", "创新驱动"];
+  function techStage(c, prevK) {
+    c = c || {};
+    var tech = fin(c.tech, 50), pc = pcOf(c), k;
+    if (prevK === 0 || prevK === 1 || prevK === 2) {
+      k = prevK;
+      if (k === 0 && tech >= 38 && pc >= 3.2) k = 1;
+      if (k === 1 && tech >= 65 && pc >= 10) k = 2;
+      if (k === 2 && tech < 60) k = 1;
+      if (k === 1 && tech < 32) k = 0;
+    } else {
+      k = (tech >= 65 && pc >= 10) ? 2 : (tech >= 38 ? 1 : 0);
+    }
+    var desc, next, need;
+    if (k === 0) {
+      desc = "靠低成本劳动力、资源与要素投入铺规模，增长快但底子薄，技术积累慢（科技增速 ×0.85）。";
+      next = "投资驱动"; need = "科技指数 ≥38 且人均产出 ≥3.2 万美元时升入投资驱动（科技跌破 32 也会退回要素驱动）。";
+    } else if (k === 1) {
+      desc = "靠资本深化、基建与制造业扩张拉增长，投资拉动强、杠杆负担也重（赤字每年多 0.6 个点）。";
+      next = "创新驱动"; need = "科技指数 ≥65 且人均产出 ≥10 万美元时升入创新驱动（科技跌破 32 退回要素驱动）。";
+    } else {
+      desc = "增长引擎换成技术与生产率：科技越高增长越稳（+0~0.8 个点），科技积累更快（×1.35），创新压物价（−0.45），杠杆负担减轻。";
+      next = ""; need = "已到最高发展阶段；科技指数跌破 60 会退回投资驱动。";
+    }
+    return { k: k, name: STAGE_N[k], desc: desc, next: next, need: need };
+  }
+  function stageEffect(c, k) {
+    if (k === 0) return { g: 0.45, techMul: 0.85, infl: 0.2, def: 0.2 };
+    if (k === 1) return { g: 0.25, techMul: 1.0, infl: 0.0, def: 0.6 };
+    var tech = fin(c && c.tech, 65);
+    return { g: r2(clamp((tech - 65) * 0.04, -0.3, 0.8)), techMul: 1.35, infl: -0.45, def: -0.3 };
+  }
   function stepCountries(G, I, r, L, minor, year) {
     var W = I.w, TMP = S.TMP;
     C.forEach(function (co) {
@@ -290,28 +325,36 @@
       var dl = TMP.drag[co.id] || 0; /* 贸易战等事件预记的增速拖累 */
       var ie = null; try { if (root.HX && HX.intlModel && HX.intlModel.institutionEffects) ie = HX.intlModel.institutionEffects(I, co.id); } catch (e) { }
       var ig = ie ? fin(ie.g, 0) : 0, ii = ie ? fin(ie.infl, 0) : 0, itc = ie ? fin(ie.tech, 0) : 0, ist = ie ? fin(ie.stab, 0) : 0, idf = ie ? fin(ie.def, 0) : 0;
+      var prevSk = (c.stage && typeof c.stage.k === "number") ? c.stage.k : null;
+      var stg = techStage(c, prevSk), se = stageEffect(c, stg.k);
       var sancDrag = Math.min(2.5, sancIn * 0.9 * sancFade(I, co.id, year)) + (c.sanction ? clamp(1.5 * Math.pow(I.own.gdp / Math.max(1, c.gdp), 0.35), 0.3, 2.6) * clamp(1 - (year - fin(c.sanctionY, year)) / 8, 0.2, 1) : 0);
       var g = potGrowth(co, c) + 2.6 * W.cyc + dl
         + (co.res > 0.04 ? (W.oil / 100 - 1) * 3.2 : -(W.oil / 100 - 1) * 1.0)
-        + (c.stability - 50) * 0.035 + (c.tech - 60) * 0.012 - wars * 2.4 - sancDrag + ig + (r() - 0.5) * 2.4;
+        + (c.stability - 50) * 0.035 + (c.tech - 60) * 0.012 - wars * 2.4 - sancDrag + ig + se.g + (r() - 0.5) * 2.4;
       if (W.shock === "跨洲疫病大流行") g -= 2.6;
       g = clamp(g, -13, 15);
       var pg = (dev === 2 ? 0.15 + r() * 0.5 : (dev === 1 ? 0.6 + r() * 0.7 : 1.1 + r() * 1.3)) - (wars ? 0.6 : 0) - (pc < 1 && c.stability < 35 ? 0.3 : 0);
       c.pop = Math.max(20, Math.round(c.pop * (1 + pg / 100)));
       var it = (dev === 2 ? 1.8 : (dev === 1 ? 4.2 : 7.5)) + (W.food / 100 - 1) * (dev === 2 ? 2 : 7) + (W.oil / 100 - 1) * (co.res > 0.04 ? 3 : 1.5)
-        + wars * 3 + sancIn * 2.5 + (c.stability < 35 ? 4 : 0) + (c.debt > 120 ? 5 : 0) + ii;
+        + wars * 3 + sancIn * 2.5 + (c.stability < 35 ? 4 : 0) + (c.debt > 120 ? 5 : 0) + ii + se.infl;
       c.infl = r1(clamp(c.infl * 0.42 + Math.min(26, it) * 0.5 + (r() - 0.5) * 1.6, -2, 30));
       c.g = r1(g); c.gdp = Math.max(50, Math.round(c.gdp * (1 + (g + c.infl) / 100)));
-      var deficit = (dev === 2 ? -1.2 : (dev === 1 ? 0.8 : 2.2)) + wars * 4 + sancIn * 1.5 + (W.shock ? 3 : 0) - (co.res > 0.1 && W.oil > 120 ? 3 : 0) - clamp(g - 3, 0, 5) * 0.5 - (c.infl > 8 ? 1.5 : 0) - (c.debt > 90 ? 1.2 : 0) + idf;
+      var deficit = (dev === 2 ? -1.2 : (dev === 1 ? 0.8 : 2.2)) + wars * 4 + sancIn * 1.5 + (W.shock ? 3 : 0) - (co.res > 0.1 && W.oil > 120 ? 3 : 0) - clamp(g - 3, 0, 5) * 0.5 - (c.infl > 8 ? 1.5 : 0) - (c.debt > 90 ? 1.2 : 0) + idf + se.def;
       c.debt = clamp(c.debt + deficit, 3, 140);
       /* 军力目标只随「相对本国的经济体量变化」微调（以开局为基准，现价口径两边同步膨胀不改变判定） */
       var rel = I.own.gdp0 > 0 && I.own.gdp > 0 ? (c.gdp / Math.max(1, I.own.gdp)) / (co.gdp / I.own.gdp0) - 1 : 0;
       var milT = clamp(co.mil + clamp(rel, -0.4, 0.4) * 2 + (wars ? 6 : 0), 10, 97);
       c.mil = clamp(c.mil + (milT - c.mil) * 0.08 + (r() - 0.5) * 0.8, 5, 98);
-      c.tech = clamp(c.tech + (0.35 + (dev === 2 ? 0.55 : 0.15) + itc + r() * 0.5) * (1 - c.tech / 96) * 2, 5, 97);
+      c.tech = clamp(c.tech + (0.35 + (dev === 2 ? 0.55 : 0.15) + itc + r() * 0.5) * se.techMul * (1 - c.tech / 96) * 2, 5, 97);
       var stT = clamp(56 + (g - 3) * 1.2 - (c.infl > 10 ? 6 : 0) - (c.debt > 100 ? 6 : 0) - wars * 10 - Math.min(3, sancIn) * 4 + (c.stability < 30 ? 20 : 0) + ist, 8, 98);
       c.stability = clamp(Math.round(c.stability + (stT - c.stability) * 0.4 + (r() - 0.5) * 5), 5, 99);
       c.inst = { y: year, g: ig, infl: ii, tech: itc, stab: ist, def: idf };
+      c.stage = { k: stg.k, name: stg.name, since: (prevSk !== null && prevSk === stg.k && c.stage && c.stage.since) ? c.stage.since : year, y: year, g: se.g, techMul: se.techMul };
+      if (prevSk !== null && prevSk !== stg.k) {
+        L({ title: co.name + "发展方式换挡", sub: "由「" + STAGE_N[prevSk] + "」转入「" + stg.name + "」",
+          body: [co.name + "科技指数 " + r1(c.tech) + "、人均产出 " + r2(pcOf(c)) + "，增长引擎由" + STAGE_N[prevSk] + "切换为" + stg.name + "。" + stg.desc],
+          place: co.capital, related: { country: co.id }, importance: 2, month: 6, kind: "stage" });
+      }
       /* 领导人更替：定期选举按周期；非选举制看稳定度 */
       if (co.term > 0 && year - c.lastElec >= co.term) {
         c.lastElec = year;
@@ -354,6 +397,6 @@
   S.pairKey = pairKey; S.pairOf = pairOf; S.eachPair = eachPair; S.warsOf = warsOf; S.activeWars = activeWars; S.sanctionsOn = sanctionsOn;
   S.pcOf = pcOf; S.sancFade = sancFade; S.devOf = devOf; S.sizeF = sizeF; S.compF = compF; S.phaseOf = phaseOf; S.emit = emit; S.ownLvl = ownLvl; S.ownName = ownName;
   S.newState = newState; S.ensure = ensure; S.potGrowth = potGrowth; S.logPush = logPush;
-  S.stepGlobal = stepGlobal; S.startShock = startShock; S.stepCountries = stepCountries;
+  S.stepGlobal = stepGlobal; S.startShock = startShock; S.stepCountries = stepCountries; S.techStage = techStage; S.stageEffect = stageEffect; S.STAGE_N = STAGE_N;
   S.C = C; S.BY = BY; S.ORGS = ORGS; S.FEUD = D.FEUD || {};
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
