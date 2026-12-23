@@ -95289,7 +95289,7 @@ var HX_GD = (function () {
         var r = reg[m.n] || { status: "none", reason: "尚未安排", exec: 0, spend: 0, alloc: 0 };
         var st = r.status || "none";
         var tip = esc(m.n + " · " + (STATUS_N[st] || "") + (r.exec !== undefined ? (" · 执行 " + Math.round(fin(r.exec, 0) * 100) + "%") : "") + "：" + (r.reason || ""));
-        return '<g onclick="HX.policy.uiPickRegion(\'' + esc(m.n) + '\')"><path class="mp-hit" style="stroke-width:26" d="' + SH[m.k].d + '" aria-hidden="true"/><title>' + tip + '</title></g>';
+        return '<g onclick="HX.policy.uiPickRegion(\'' + esc(m.n) + '\')"><path class="mp-hit" style="fill:none;pointer-events:stroke;stroke-width:10" d="' + SH[m.k].d + '" aria-hidden="true"/><title>' + tip + '</title></g>';
       }).join("");
     var labels = mapReg.map(function (m) {
       var sh = SH[m.k]; if (!sh || !sh.c) return "";
