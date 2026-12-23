@@ -11956,6 +11956,57 @@ var TRAIT_P={
 };
 function traitProfile(t){return TRAIT_P[t]||{amb:.5,guile:.5,warm:.5,risk:.5};}
 
+/* ---------- 长期受压改性子（31.9-4） ----------
+   原先一个人的性子从入局定到出局，几十年被整、被压、被冷落也纹丝不动。
+   现在每年按处境积一分压力：关系交恶、连着挨整、失势退下来、身子垮了、上了岁数；
+   压力攒到 60，性子转到另一路（只变一次），处事风格与提拔冲劲随之改变。
+   全程不掷骰子 —— 只用当年已有的状态，同一存档同一局结果可复现。 */
+var TRAIT_DRIFT={
+  "作风强硬":{to:"绵里藏针",why:"硬碰硬吃过亏，话还是硬的，只是裹了层软"},
+  "求稳务实":{to:"谨小慎微",why:"出过一回岔子，凡事都要先看三遍"},
+  "看重政绩":{to:"老成持重",why:"冲了几回没冲到，学会了等"},
+  "讲人情":  {to:"明哲保身",why:"人情没换来照应，先把自己护住"},
+  "喜怒不形于色":{to:"城府极深",why:"笑还是那个笑，心里那本账越记越细"},
+  "雷厉风行":{to:"老成持重",why:"被人拖了几回后手，办事不再一竿子捅到底"},
+  "绵里藏针":{to:"城府极深",why:"软话底下那根针，藏得更深了"},
+  "谨小慎微":{to:"明哲保身",why:"怕出错怕到后来，索性先顾自己"},
+  "敢闯敢干":{to:"喜怒不形于色",why:"摔过跟头，闯劲还在，只是不摆在脸上"},
+  "明哲保身":{to:"城府极深",why:"谁也不得罪，心里那本账越记越细"},
+  "爱惜羽毛":{to:"谨小慎微",why:"名声护得太累，人也跟着缩了"},
+  "长袖善舞":{to:"喜怒不形于色",why:"场面还是圆，只是每句话都留了后手"},
+  "书生气重":{to:"明哲保身",why:"书里的道理不管用了，先学会护住自己"},
+  "老成持重":{to:"城府极深",why:"看得越多，越不肯把话说透"},
+  "锋芒毕露":{to:"绵里藏针",why:"锋芒吃过亏，收进袖子里了"}
+};
+function npcStressYear(p){
+  if(!p||!p.alive||p.close||p.biz||!p.trait)return;
+  var y0=(typeof p.stress==="number"&&isFinite(p.stress))?p.stress:0, d=0;
+  var rel=(typeof getRel==="function")?getRel(p.id):null;
+  if(rel){
+    if(rel.like<=-10)d+=6;
+    if(rel.trust<25&&rel.like<0)d+=5;
+    if(rel.fear>=50)d+=4;
+  }
+  if(Array.isArray(p.mem)){
+    var cnt=0;
+    p.mem.forEach(function(m){ if(m&&m.imp<0&&(m.y||m.year||0)>=G.year-3)cnt++; });
+    d+=Math.min(8,cnt*2);
+  }
+  if(p.status==="retire"||p.status==="removed"||p.status==="investigate")d+=8;
+  if(p.health<40)d+=4;
+  if(p.age>=58)d+=2;
+  if(d<=0){p.stress=Math.max(0,y0-4);return;}
+  p.stress=Math.min(100,y0+d);
+  if(p.stress>=60&&!p.drift&&TRAIT_DRIFT[p.trait]&&TRAIT_DRIFT[p.trait].to!==p.trait){
+    var dr=TRAIT_DRIFT[p.trait], from=p.trait;
+    p.drift={from:from,to:dr.to,year:(typeof absYear==="function"?absYear():G.year)};
+    p.trait=dr.to;
+    var np=traitProfile(dr.to);
+    p.persona=Object.assign({},p.persona||{},{amb:np.amb,guile:np.guile,warm:np.warm,risk:np.risk});
+    try{remember(p,"这几年接连受挫，性子从「"+from+"」磨成了「"+dr.to+"」："+dr.why+"。","shift");}catch(e){}
+  }
+}
+
 var _usedNames={};
 /* ---------- 固定人物：这些人名每一局必定出现，但职位随机 ---------- */
 var FIXED_NAMES=["张正宇","陈世斌","曹征圣","曹逸凡","刘芮州",
@@ -12098,6 +12149,7 @@ var MEM_META={
   grievance:{k:"积怨",w:90,att:"积着这一笔怨",imp:-9},
   scheme:{k:"算计",w:72,att:"心里挂了号",imp:-4},
   warn:{k:"敲打",w:64,att:"端着",imp:-3},
+  shift:{k:"性情",w:70,att:"看在眼里",imp:0},
   "":{k:"往来",w:28,att:"看在眼里",imp:0}
 };
 function memMetaOf(cls){return MEM_META[cls]||MEM_META[""];}
@@ -42000,6 +42052,7 @@ function livingTickYear(){
   G.world.npcs.forEach(function(p){
     if(!p.alive)return;
     var _ayL=absYear(); if(p._agedY!==_ayL){p.age++;p._agedY=_ayL;}
+    try{if(typeof npcStressYear==="function")npcStressYear(p);}catch(eSt){}
     /* 有成长线的人先按自己的阶梯走，再谈随机的病与落马 */
     if(p.amb)ambitionTick(p,out);
     if(p.close)return;
@@ -47729,11 +47782,26 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.1";
-var GAME_BUILD="2026-12-22.44";
+var GAME_VERSION="0.93.2";
+var GAME_BUILD="2026-12-23.45";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.2",name:"性情",date:"2026-12-23",
+   lead:"本次更新给人物加了一层长期变化：连着几年受挫、被压着、退下来的人，性子会被磨变，档案里写明从前是什么性子；同时把近期体验打磨一并写进公告。",
+   groups:[
+    {kind:"new",items:[
+      "人物长期受压会改性子：关系交恶、连着挨整、失势退下来、身子垮了、上了岁数，每年都会在心里积一分压力；压力攒够了，性格会从原来那一路转成另一路（如「讲人情」磨成「明哲保身」、「雷厉风行」磨成「老成持重」、「敢闯敢干」磨成「喜怒不形于色」），处事风格、预算松紧与提拔冲劲跟着变。",
+      "档案画像的「性格」一栏会注明从前是什么性子、哪一年变的，压力大了多一行「心境」（心里压着事／心气低了不少）；记忆里留一条「性情」，同一件事只记一次。",
+      "每个人只变一次性子，且不额外掷骰，同一存档同一局结果可复现；旧档读进来从零开始攒压力。"
+    ]},
+    {kind:"tune",items:[
+      "滚动与导航：整屏与详情页记住滚动位置，人物档案开合不再跳回顶部；股市详情与历史档案顶栏吸顶；打开详情自动回顶、返回时恢复列表位置；新增右下角全局回顶按钮（滚动超过一屏且无弹窗时出现）。",
+      "Esc 逐层返回：先关弹窗与人物卡，再退详情，最后退整屏；会议、议题选择、方案选择、危机处置等强确认弹窗保持不误关。",
+      "切换页签回到新页签顶部：历史档案、全球经济、国际世界、人物卡、音乐鉴赏室、新闻中心、世界档案、时代政策均适用。",
+      "区域执行地图热区收紧到省界轮廓环带，小省仍可点到且不再抢邻省的点击；家庭走势图首年单点对齐、超过 12 年注明保留年数；音乐鉴赏室卡片接入 28 张曲目封面。"
+    ]}
+   ]},
   {v:"0.93.1",name:"六十年国史",date:"2026-12-22",
    lead:"本次更新上线 1940—1999 国家历史模拟与「国家历史档案中心」：六十年连续年度账本、财政债务恒等式、派系与人物履历、企业经营史、地区发展、军事国防、银行金融与股市沿革，2000 年开局完整继承 1999 年终局。",
    groups:[
@@ -83306,7 +83374,9 @@ function letterDocStep(delta){
     function row(k, v, cls) {
       rows.push('<div class="dz-row"><span class="dz-k">' + esc(k) + '</span><span class="dz-v ' + (cls || "") + '">' + v + '</span></div>');
     }
-    row("性格", esc(n.trait || "—"));
+    var _trDrift = (n.drift && n.drift.from) ? (' <span class="tagline">从前是「' + esc(n.drift.from) + '」，' + esc(String(n.drift.year)) + ' 年起变了性子</span>') : "";
+    row("性格", esc(n.trait || "—") + _trDrift);
+    if (typeof n.stress === "number" && n.stress >= 30) row("心境", esc(n.stress >= 60 ? "这些年被磨得厉害，心气低了不少" : "心里压着事，话比从前少"));
     var _lo = (typeof FIXED_LORE !== "undefined") ? FIXED_LORE[n.name] : null;
     if (_lo) {
       if (_lo.nick) row("外号", esc(_lo.nick));
