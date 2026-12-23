@@ -202,7 +202,11 @@
     if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
     if (typeof root.render === "function") root.render();
   }
-  function setTab(t) { curTab = t || "all"; if (typeof root.render === "function") root.render(); }
+  function setTab(t) {
+    curTab = t || "all";
+    if (typeof root.render === "function") root.render();
+    try { var sc = root.document ? root.document.querySelector(".screen") : null; if (sc) sc.scrollTop = 0; } catch (e) { }
+  }
 
   function readyCount() { var n = 0; TRACKS.forEach(function (t) { if (eff(t).ready) n++; }); return n; }
   function pendingCount() { return TRACKS.length - readyCount(); }

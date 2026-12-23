@@ -34,12 +34,14 @@ export default async function (page) {
     for(var i=0;i<cs.length;i++){var hm=M.factions(I,cs[i].id);if(hm&&hm.list&&hm.list.length){co=cs[i];break;}}
     if(!co) return {err:'no-faction-country'};
     HX.intl.select(co.id);
-    var t0=Date.now(), yOpen=999, gap=999;
+    var t0=Date.now(), yOpen=999, gap=999, hh=0;
     while(Date.now()-t0<1500){
       var sc=document.querySelector('.screen'), det=document.getElementById('itl-detail');
+      var head=sc?sc.querySelector('.screen-top'):null;
+      hh=head?Math.round(head.getBoundingClientRect().height):0;
       yOpen=sc?sc.scrollTop:999;
       gap=(sc&&det)?Math.round(det.getBoundingClientRect().top-sc.getBoundingClientRect().top):999;
-      if(Math.abs(gap)<=12)break;
+      if(gap>=hh+4&&gap<=hh+18)break;
       await wait(50);
     }
     var hasDetail=!!document.getElementById('itl-detail');
@@ -57,10 +59,10 @@ export default async function (page) {
     document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
     await wait(120);
     var closed=(G.screen===null);
-    return {max:max,y0:y0,yOpen:yOpen,gap:gap,hasDetail:hasDetail,facShown:facShown,afterFac:afterFac,
+    return {max:max,y0:y0,yOpen:yOpen,gap:gap,hh:hh,hasDetail:hasDetail,facShown:facShown,afterFac:afterFac,
       afterSel:afterSel,yBack:yBack,closed:closed};
   }catch(e){return {err:String(e),stack:String(e.stack||'').slice(0,200)};}})()`);
-  chk(!A.err && A.max >= 400 && A.y0 >= 350 && Math.abs(A.gap) <= 12 && A.hasDetail && A.facShown
+  chk(!A.err && A.max >= 400 && A.y0 >= 350 && A.gap >= A.hh + 4 && A.gap <= A.hh + 18 && A.hasDetail && A.facShown
     && A.afterFac && A.afterSel && Math.abs(A.yBack - A.y0) <= 6 && A.closed,
     "列国列表滚动记忆、详情回顶、Esc 逐层收派系/详情/整屏并恢复列表位置", A);
 

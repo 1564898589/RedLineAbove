@@ -1646,7 +1646,12 @@
   }
 
   function uiOf(H) { if (!H.ui) H.ui = { tab: "overview", year: Y1, prov: null, query: "", evType: "", entKind: "" }; return H.ui; }
-  function setTab(t) { var G = root.G, H = G && G.histsim; if (!H) return; uiOf(H).tab = t; if (typeof root.render === "function") root.render(); }
+  function setTab(t) {
+    var G = root.G, H = G && G.histsim; if (!H) return;
+    uiOf(H).tab = t;
+    if (typeof root.render === "function") root.render();
+    try { var sc = root.document ? root.document.querySelector(".screen") : null; if (sc) sc.scrollTop = 0; } catch (e) { }
+  }
   function setYear(y) {
     var G = root.G, H = G && G.histsim; if (!H) return;
     var maxY = Math.max(Y1, H.years[H.years.length - 1].year, 2000);

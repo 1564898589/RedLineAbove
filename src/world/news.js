@@ -1397,6 +1397,7 @@
     var N = ensure(G); N.tab = t; N.view = null; N.q = "";
     if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
     if (typeof root.render === "function") root.render();
+    try { var sc = root.document ? root.document.querySelector(".screen") : null; if (sc) sc.scrollTop = 0; } catch (e) { }
   }
 
   HX.news = {

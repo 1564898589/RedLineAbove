@@ -2307,7 +2307,11 @@
     return '<div class="screen"><div class="screen-in">' + top + '<div class="screen-body">' + body + '</div></div></div>';
   }
   function uiPick(id) { _sel = id; _uiMsg = ""; if (root.render) root.render(); }
-  function uiPickTerm(i) { _selTerm = (i === currentTerm(ensure(root.G)).idx) ? null : i; _sel = null; _uiMsg = ""; if (root.render) root.render(); }
+  function uiPickTerm(i) {
+    _selTerm = (i === currentTerm(ensure(root.G)).idx) ? null : i; _sel = null; _uiMsg = "";
+    if (root.render) root.render();
+    try { var sc = root.document ? root.document.querySelector(".screen") : null; if (sc) sc.scrollTop = 0; } catch (e) { }
+  }
   function uiPickRegion(name) { _selRegion = name; if (root.render) root.render(); }
   function uiAct(op, arg) {
     var G = root.G;

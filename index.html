@@ -83675,6 +83675,7 @@ function letterDocStep(delta){
     for (var j = 0; j < panels.length; j++) {
       panels[j].classList.toggle("on", panels[j].getAttribute("data-dz-panel") === name);
     }
+    m.scrollTop = 0;
   };
   window.HX_CARDS = { takeover: takeover, dossierHtml: dossierHtml };
   if (typeof document !== "undefined" && document.currentScript && document.currentScript.dataset) {
@@ -95478,7 +95479,11 @@ var HX_GD = (function () {
     return '<div class="screen polx-screen"><div class="screen-in">' + top + '<div class="screen-body">' + body + '</div></div></div>';
   }
   function uiPick(id) { _sel = id; _uiMsg = ""; if (root.render) root.render(); }
-  function uiPickTerm(i) { _selTerm = (i === currentTerm(ensure(root.G)).idx) ? null : i; _sel = null; _uiMsg = ""; if (root.render) root.render(); }
+  function uiPickTerm(i) {
+    _selTerm = (i === currentTerm(ensure(root.G)).idx) ? null : i; _sel = null; _uiMsg = "";
+    if (root.render) root.render();
+    try { var sc = root.document ? root.document.querySelector(".screen") : null; if (sc) sc.scrollTop = 0; } catch (e) { }
+  }
   function uiPickRegion(name) { _selRegion = name; if (root.render) root.render(); }
   function uiAct(op, arg) {
     var G = root.G;
@@ -111479,14 +111484,25 @@ var HX_GD = (function () {
     var heading = document.getElementById("itl-admin-heading");
     if (heading) heading.focus({ preventScroll: true });
   };
-  I2.setView = function (v) { setUi(function (ui) { ui.view = v; }); };
+  function resetScreenScroll() { try { var sc = root.document ? root.document.querySelector(".screen") : null; if (sc) sc.scrollTop = 0; } catch (e) { } }
+  function scrollDetailTop() {
+    try {
+      var sc = root.document ? root.document.querySelector(".screen") : null;
+      var el = root.document ? root.document.getElementById("itl-detail") : null;
+      if (el && sc) {
+        var head = sc.querySelector(".screen-top");
+        sc.scrollTop = Math.max(0, el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - ((head ? head.getBoundingClientRect().height : 0) + 8));
+      } else if (sc) sc.scrollTop = 0;
+    } catch (e) { }
+  }
+  I2.setView = function (v) { setUi(function (ui) { ui.view = v; }); resetScreenScroll(); };
   I2.setCont = function (c) { setUi(function (ui) { ui.cont = c; }); };
   I2.setTier = function (t) { setUi(function (ui) { ui.tier = t; }); };
   I2.setQuery = function (q) { setUi(function (ui) { ui.q = String(q || "").trim(); }); };
   I2.setSort = function (k) { setUi(function (ui) { ui.sort = k; if (ui.view !== "table" && ui.view !== "list") ui.view = "table"; }); };
   I2.setLogKind = function (k) { setUi(function (ui) { ui.logKind = k; }); };
   I2.clearSel = function () { var G = root.G; if (!G) return; var I = I2.ensure(G); I.sel = null; try { if (typeof root.save === "function") root.save(); } catch (e) { } if (typeof root.render === "function") root.render(); try { if (root.HX && root.HX.intl && root.HX.intl._restoreListScroll) root.HX.intl._restoreListScroll(); } catch (e) { } };
-  I2.setDetailTab = function (k) { setUi(function (ui) { ui.detailTab = (k === "eco" || k === "intel" || k === "admin" || k === "fac") ? k : "rel"; }); };
+  I2.setDetailTab = function (k) { setUi(function (ui) { ui.detailTab = (k === "eco" || k === "intel" || k === "admin" || k === "fac") ? k : "rel"; }); scrollDetailTop(); };
   I2.selectFaction = function (idx) {
     var G = root.G, M = root.HX && root.HX.intlModel;
     if (!G || !M || !M.factions) return;
@@ -113595,6 +113611,7 @@ var HX_GD = (function () {
     var N = ensure(G); N.tab = t; N.view = null; N.q = "";
     if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
     if (typeof root.render === "function") root.render();
+    try { var sc = root.document ? root.document.querySelector(".screen") : null; if (sc) sc.scrollTop = 0; } catch (e) { }
   }
 
   HX.news = {
@@ -116216,7 +116233,11 @@ var HX_GD = (function () {
     if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
     if (typeof root.render === "function") root.render();
   }
-  function setTab(t) { curTab = t || "all"; if (typeof root.render === "function") root.render(); }
+  function setTab(t) {
+    curTab = t || "all";
+    if (typeof root.render === "function") root.render();
+    try { var sc = root.document ? root.document.querySelector(".screen") : null; if (sc) sc.scrollTop = 0; } catch (e) { }
+  }
 
   function readyCount() { var n = 0; TRACKS.forEach(function (t) { if (eff(t).ready) n++; }); return n; }
   function pendingCount() { return TRACKS.length - readyCount(); }
@@ -129057,7 +129078,7 @@ function meetOrdersCardHtml(){
       + '<div class="wa-tabs">' + tabs.map(function (t) { return '<button class="wa-tab' + (ui.tab === t[0] ? " on" : "") + '" aria-pressed="' + (ui.tab === t[0] ? "true" : "false") + '" onclick="HX.worldArc.setTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>'
       + body + '</div></div></div></div>';
   }
-  function setTab(t) { ui.tab = t; ui.view = null; ui.nv = null; ui.returnNews = false; rep(); }
+  function setTab(t) { ui.tab = t; ui.view = null; ui.nv = null; ui.returnNews = false; rep(); try { var sc = document.querySelector(".screen"); if (sc) sc.scrollTop = 0; } catch (e) { } }
   function setQ(q) { ui.q = String(q === undefined || q === null ? "" : q).trim(); ui.view = null; ui.viewTab = "people"; rep(); }
   function setFilter(k, v) { if (k === "status" || k === "cat" || k === "country" || k === "jstage") ui[k] = v; ui.view = null; rep(); }
   function clearFilters() { ui.q = ""; ui.status = ""; ui.cat = ""; ui.jstage = ""; ui.watch = false; ui.view = null; rep(); }
@@ -130759,7 +130780,12 @@ function meetOrdersCardHtml(){
         else st.ui = { t: (res && res.err) || "交易未完成", cls: "dn" };
       }
     }
-    try { if (root.save) root.save(); if (root.render) root.render(); if (_restoreScroll !== null) { _glSetScroll(_restoreScroll); _restoreScroll = null; } } catch (e) { _restoreScroll = null; }
+    try {
+      if (root.save) root.save();
+      if (root.render) root.render();
+      if (_restoreScroll !== null) { _glSetScroll(_restoreScroll); _restoreScroll = null; }
+      else if (k === "tab" || k === "ex" || k === "sector" || k === "q" || k === "hctry" || k === "mctry" || k === "news") _glSetScroll(0);
+    } catch (e) { _restoreScroll = null; }
   }
   function refresh() { try { if (root.save) root.save(); if (root.render) root.render(); } catch (e) { } }
 
@@ -133018,7 +133044,12 @@ function meetOrdersCardHtml(){
   }
 
   function uiOf(H) { if (!H.ui) H.ui = { tab: "overview", year: Y1, prov: null, query: "", evType: "", entKind: "" }; return H.ui; }
-  function setTab(t) { var G = root.G, H = G && G.histsim; if (!H) return; uiOf(H).tab = t; if (typeof root.render === "function") root.render(); }
+  function setTab(t) {
+    var G = root.G, H = G && G.histsim; if (!H) return;
+    uiOf(H).tab = t;
+    if (typeof root.render === "function") root.render();
+    try { var sc = root.document ? root.document.querySelector(".screen") : null; if (sc) sc.scrollTop = 0; } catch (e) { }
+  }
   function setYear(y) {
     var G = root.G, H = G && G.histsim; if (!H) return;
     var maxY = Math.max(Y1, H.years[H.years.length - 1].year, 2000);

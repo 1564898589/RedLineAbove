@@ -514,14 +514,25 @@
     var heading = document.getElementById("itl-admin-heading");
     if (heading) heading.focus({ preventScroll: true });
   };
-  I2.setView = function (v) { setUi(function (ui) { ui.view = v; }); };
+  function resetScreenScroll() { try { var sc = root.document ? root.document.querySelector(".screen") : null; if (sc) sc.scrollTop = 0; } catch (e) { } }
+  function scrollDetailTop() {
+    try {
+      var sc = root.document ? root.document.querySelector(".screen") : null;
+      var el = root.document ? root.document.getElementById("itl-detail") : null;
+      if (el && sc) {
+        var head = sc.querySelector(".screen-top");
+        sc.scrollTop = Math.max(0, el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - ((head ? head.getBoundingClientRect().height : 0) + 8));
+      } else if (sc) sc.scrollTop = 0;
+    } catch (e) { }
+  }
+  I2.setView = function (v) { setUi(function (ui) { ui.view = v; }); resetScreenScroll(); };
   I2.setCont = function (c) { setUi(function (ui) { ui.cont = c; }); };
   I2.setTier = function (t) { setUi(function (ui) { ui.tier = t; }); };
   I2.setQuery = function (q) { setUi(function (ui) { ui.q = String(q || "").trim(); }); };
   I2.setSort = function (k) { setUi(function (ui) { ui.sort = k; if (ui.view !== "table" && ui.view !== "list") ui.view = "table"; }); };
   I2.setLogKind = function (k) { setUi(function (ui) { ui.logKind = k; }); };
   I2.clearSel = function () { var G = root.G; if (!G) return; var I = I2.ensure(G); I.sel = null; try { if (typeof root.save === "function") root.save(); } catch (e) { } if (typeof root.render === "function") root.render(); try { if (root.HX && root.HX.intl && root.HX.intl._restoreListScroll) root.HX.intl._restoreListScroll(); } catch (e) { } };
-  I2.setDetailTab = function (k) { setUi(function (ui) { ui.detailTab = (k === "eco" || k === "intel" || k === "admin" || k === "fac") ? k : "rel"; }); };
+  I2.setDetailTab = function (k) { setUi(function (ui) { ui.detailTab = (k === "eco" || k === "intel" || k === "admin" || k === "fac") ? k : "rel"; }); scrollDetailTop(); };
   I2.selectFaction = function (idx) {
     var G = root.G, M = root.HX && root.HX.intlModel;
     if (!G || !M || !M.factions) return;

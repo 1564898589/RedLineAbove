@@ -1521,7 +1521,12 @@
         else st.ui = { t: (res && res.err) || "交易未完成", cls: "dn" };
       }
     }
-    try { if (root.save) root.save(); if (root.render) root.render(); if (_restoreScroll !== null) { _glSetScroll(_restoreScroll); _restoreScroll = null; } } catch (e) { _restoreScroll = null; }
+    try {
+      if (root.save) root.save();
+      if (root.render) root.render();
+      if (_restoreScroll !== null) { _glSetScroll(_restoreScroll); _restoreScroll = null; }
+      else if (k === "tab" || k === "ex" || k === "sector" || k === "q" || k === "hctry" || k === "mctry" || k === "news") _glSetScroll(0);
+    } catch (e) { _restoreScroll = null; }
   }
   function refresh() { try { if (root.save) root.save(); if (root.render) root.render(); } catch (e) { } }
 
