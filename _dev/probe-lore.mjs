@@ -10,7 +10,7 @@ export default async function (page) {
   await page.eval("(function(){window.confirm=function(){return true;};startGame('county',12345,'jianglan');G.queue=[];return true;})()");
   await page.waitFor("G && G.world && G.world.npcs && G.world.npcs.length && window.HX");
   const R = await page.eval(`(async function(){try{
-    var want={"张正宇":["懂车帝","豪车","吉他","重金属"],"刘芮州":["异于常人","睾丸"],"陈世斌":["来历","岛国","忍道"],"曹征圣":["癖好","控制别人"],"曹逸凡":["习惯","鼾声如雷"]};
+    var want={"张正宇":["懂车帝","豪车","吉他","重金属摇滚","金属、核"],"刘芮州":["异于常人","睾丸"],"陈世斌":["来历","岛国","忍道"],"曹征圣":["癖好","控制别人"],"曹逸凡":["习惯","鼾声如雷"]};
     var out={}, npcs=G.world.npcs||[];
     for(var nm in want){
       var n=null; for(var i=0;i<npcs.length;i++){ if(npcs[i].name===nm){n=npcs[i];break;} }
