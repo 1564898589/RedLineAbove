@@ -47891,11 +47891,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.8";
-var GAME_BUILD="2026-12-23.51";
+var GAME_VERSION="0.93.9";
+var GAME_BUILD="2026-12-23.52";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.9",name:"门面",date:"2026-12-23",
+   lead:"本次更新给「房与车」的总览补上这一城的行情与按揭试算，给空荡荡的「物件」背包补上商城速览——点进去不再只有几行字。",
+   groups:[
+    {kind:"new",items:[
+      "房与车 · 总览新增「这一城的行情」：四个区位各列单价、90 平米总价、70 平米月租与通勤远近，并按滨河近郊 90 平米当场试算三成首付与二十年月供；右上角三个按钮直接切去买房、租房、车市。",
+      "房与车 · 总览新增「车行行情」：三款车的落地价、每月油修与年保险一并列出，买不买先看养不养得起。",
+      "物件 · 背包为空时新增「商城里有什么」：六类货各挑一件入门货，写明品类门道与在本地地面的起步价，下面一个按钮直接去商城。"
+    ]}
+   ]},
   {v:"0.93.8",name:"清爽与充实",date:"2026-12-23",
    lead:"本次更新把开局页收拾清爽，也把出行这一屏从一张价目表填成能看、能算、能办事的一页。",
    groups:[
@@ -119670,6 +119679,38 @@ var HX_GD = (function () {
     if (!S.ui) return '<div class="es-receipt"><b>安家账</b><span>房租、物业、通勤与车险按月一笔；买卖与装修各走银行流水。</span></div>';
     return '<div class="es-receipt ' + (S.ui.cls === "warn" ? "warn" : "") + '"><b>' + S.ui.y + "年" + S.ui.m + '月</b><span>' + esc(S.ui.t) + "</span></div>";
   }
+  function commLabel(n) { return ["走路上班", "通勤一刻钟", "通勤半小时", "通勤一小时"][clampInt(n, 0, 3)]; }
+  /* 0.93.9：总览不再只有几个数字。把这一城四个区位的单价、总价、月租摆出来，
+     再拿滨河近郊 90 平米试算一笔按揭，买不买、养不养得起心里先有数。 */
+  function marketHtml(G, S) {
+    var rows = DISTRICTS.map(function (d, i) {
+      var unit = unitAt(G, i);
+      return '<div class="es-row"><div class="g"><div class="n">' + d.n + '<span class="es-tag">' + commLabel(d.com) + '</span></div><div class="d">' + d.d + '</div></div>'
+        + '<span class="es-num">' + yuan(unit) + '/平米</span>'
+        + '<span class="es-num" style="min-width:92px">90 平 ' + money(unit * 90) + '</span>'
+        + '<span class="es-num" style="font-weight:400;color:var(--ink-2);min-width:96px">月租 70 平 ' + yuan(rentOf(G, i, 70)) + '</span></div>';
+    }).join("");
+    var cars = CAR_MODELS.slice(0, 3).map(function (m) {
+      return '<div class="es-row"><div class="g"><div class="n">' + esc(m.name) + '</div><div class="d">' + esc(m.d) + '</div></div>'
+        + '<span class="es-num">' + money(m.price) + '</span>'
+        + '<span class="es-num" style="font-weight:400;color:var(--ink-2)">月耗约 ' + yuan(m.use) + ' · 年险约 ' + yuan(m.price * 0.018 + m.ins) + '</span></div>';
+    }).join("");
+    var mtxt = "";
+    try {
+      var total = r2(unitAt(G, 1) * 90), loan = r2(total * 0.7);
+      var mr = HX.wealth.loanRate(G, "mortgage"), mm = HX.wealth.quote(mr, loan, 240);
+      mtxt = "拿滨河近郊 90 平米算：总价 " + money(total) + "，三成首付 " + money(total * 0.3) + "，贷 " + money(loan) + " 二十年，月供约 " + money(mm) + "（年 " + (mr * 100).toFixed(2) + "%）。";
+    } catch (eM) { mtxt = ""; }
+    var idxTxt = fin(S.idx[ck(G)], 1).toFixed(2);
+    return '<div class="es-card"><div class="es-h">这一城的行情 <span class="s">' + esc(cityOf(G)) + " · 基准 " + yuan(unitPrice(G)) + "/平米 · 房价指数 " + idxTxt + '</span>'
+      + '<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">'
+      + '<button class="mini-btn" onclick="HX.estate.setTab(\'buy\')">去买房</button>'
+      + '<button class="mini-btn" onclick="HX.estate.setTab(\'rent\')">去租房</button>'
+      + '<button class="mini-btn" onclick="HX.estate.setTab(\'car\')">去车市</button></span></div>'
+      + rows
+      + '<div class="es-note">' + (mtxt ? esc(mtxt) + " " : "") + '<button class="mini-btn" onclick="HX.estate.goBankLoan()">去银行看按揭额度与月供 →</button></div></div>'
+      + '<div class="es-card"><div class="es-h">车行行情 <span class="s">共 ' + CAR_MODELS.length + ' 款 · 落地八五折，之后每年再跌一成</span></div>' + cars + "</div>";
+  }
   function tabHome(G, S) {
     var res = residence(G), fixed = monthlyFixed(G);
     var hv = 0; S.houses.forEach(function (h) { hv += houseValue(G, h); });
@@ -119705,6 +119746,7 @@ var HX_GD = (function () {
         + '<button class="mini-btn" onclick="HX.estate.actSellCar(\'' + c.id + '\')">卖掉</button></div>';
     }).join("") || '<div class="es-empty">还没有车。城郊住得远，没车每月通勤要多花些。</div>';
     return '<div class="es-grid">' + kp + "</div>"
+      + marketHtml(G, S)
       + '<div class="es-card"><div class="es-h">这一处居处 <span class="s">' + esc(res.label) + " · " + esc(DISTRICTS[res.district].d) + "</span></div>"
       + (S.rent ? '<div class="es-row"><div class="g"><div class="n">租约 · ' + DISTRICTS[S.rent.district].n + " " + S.rent.area + " 平米</div>"
         + '<div class="d">月租 ' + yuan(S.rent.rent) + " · 押金 " + yuan(S.rent.deposit) + " · " + dateTxt(S.rent.startAbs) + " 起租</div></div>"
@@ -127559,6 +127601,24 @@ function meetOrdersCardHtml(){
     return '<div class="iy-roomwrap">' + svg + '</div>';
   }
 
+  /* 0.93.9：背包空着的时候别只留一句「背包是空的」。
+     把六类货各挑一件入门货、写明门道与本地起步价，顺手给个去商城的入口。 */
+  function shopPeekHtml(G) {
+    var rows = CATS.map(function (c) {
+      var list = GOODS.filter(function (g) { return g.cat === c.k; });
+      if (!list.length) return "";
+      var cheap = list.slice().sort(function (a, b) { return a.p - b.p; })[0];
+      var st = STORES.filter(function (x) { return x.cats.indexOf(c.k) >= 0; })[0] || STORES[0];
+      var pr = 0; try { pr = priceOf(G, st.id, cheap); } catch (eP) { pr = cheap.p; }
+      return "<div class='iy-row'><span><b>" + esc(c.n) + "</b> · " + esc(c.t) + "</span>"
+        + "<span>" + esc(cheap.n) + " <b>" + money(pr) + "</b> 起</span></div>";
+    }).join("");
+    return "<div class='iy-det iy-peek'><h3>商城里有什么</h3>"
+      + "<div style='font-size:12px;opacity:.65'>五家店 · 六类货 · 在" + esc(regionName(G)) + "地面上的价，随当地行情与月份上下浮</div>"
+      + rows
+      + "<div class='iy-acts'><button class='iy-btn' onclick=\"HX.items.tab('shop')\">去商城转一圈</button></div>"
+      + "<div style='font-size:11.5px;opacity:.65;margin-top:6px'>登门带什么、送谁收不收，看他性子、交情与这份礼的分量；收进来的东西也能寄卖换钱。</div></div>";
+  }
   function bagTab(G) {
     var S = ensure(G);
     var total = S.bag.reduce(function (a, it) { return a + valOf(G, it); }, 0);
@@ -127582,6 +127642,7 @@ function meetOrdersCardHtml(){
     }
     if (!S.bag.length) {
       h += "<div class='iy-det'><div style='font-size:13px;opacity:.7'>背包是空的。去商城转一圈，或者回头收一份别人的心意。</div></div>";
+      h += shopPeekHtml(G);
       return h;
     }
     h += "<div class='iy-grid'>" + S.bag.map(function (it) {
