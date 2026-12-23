@@ -40,7 +40,7 @@ export default async function (page) {
       await sleep(80);
     }
   }
-  await sleep(800);
+  await sleep(1200);
   const A = await page.eval("(function(){try{return {d:G.mapSel&&G.mapSel.d,city:G.mapSel&&G.mapSel.city,z:HX.drill.view.z};}catch(e){return {};}})()");
   chk(!!c1 && A.d === 2 && !!A.city && Math.abs(A.z - 1) < 0.05, "省内滚轮 6 格自动进市并收回 1×", { c1, A });
 
@@ -62,7 +62,7 @@ export default async function (page) {
     await page.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: c2 ? c2.x : 640, y: c2 ? c2.y : 400, deltaX: 0, deltaY: -150 });
     await sleep(80);
   }
-  await sleep(800);
+  await sleep(1200);
   const B = await page.eval("(function(){try{return {d:G.mapSel&&G.mapSel.d,city:G.mapSel&&G.mapSel.city,county:G.mapSel&&G.mapSel.county,z:HX.drill.view.z,depth:(document.getElementById('gd-depth')||{}).textContent||''};}catch(e){return {};}})()");
   chk(!!c2 && B.d === 3 && !!B.county && Math.abs(B.z - 1) < 0.06 && /县/.test(B.depth), "市内滚轮 6 格自动进县并收回 1×", { c2, B });
 

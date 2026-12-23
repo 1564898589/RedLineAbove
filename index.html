@@ -117310,6 +117310,8 @@ var HX_GD = (function () {
     if (typeof S.idx !== "number") S.idx = 1000;
     if (!S.idxHist.length) S.idxHist = [1000];
     if (!S.ui) S.ui = null;
+    if (typeof S.filter !== "string") S.filter = "all";
+    if (typeof S.sort !== "string") S.sort = "list";
     return S;
   }
 
@@ -117726,7 +117728,7 @@ var HX_GD = (function () {
     var st = document.createElement("style");
     st.id = CSS_ID;
     st.textContent = [
-      ".stk-wrap{max-width:1080px;width:100%;box-sizing:border-box;margin:0 auto;padding:4px 2px 30px;min-width:0}",
+      ".stk-wrap{max-width:1120px;width:100%;box-sizing:border-box;margin:0 auto;padding:4px 2px 32px;min-width:0}",
       ".stk-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px;min-width:0}",
       ".stk-hl{display:flex;align-items:center;gap:10px;min-width:0;flex:1}",
       ".stk-back{all:unset;cursor:pointer;font-size:12.5px;padding:5px 14px;border-radius:999px;border:1px solid var(--ink);color:var(--ink);flex:none}",
@@ -117734,13 +117736,27 @@ var HX_GD = (function () {
       ".stk-title{font-size:20px;font-weight:600;color:var(--ink);min-width:0}",
       ".stk-title em{font-style:normal;font-size:12.5px;color:var(--ink-2);font-weight:400;margin-left:8px}",
       ".stk-kpi{font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;text-align:right;line-height:1.6}",
-      ".stk-quote{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:12px 0 2px}",
-      ".stk-px{font-size:30px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--ink)}",
-      ".stk-px.up{color:#B03A2E}.stk-px.dn{color:#3C6E47}",
-      ".stk-quote span{font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}",
-      ".stk-rcpt{margin:10px 0 0;padding:7px 11px;border-radius:8px;font-size:12.5px;border:1px solid var(--line);background:var(--paper-2,#FBF8EF)}",
+      ".stk-kpi b{color:var(--ink);font-weight:600}.stk-kpi b.up{color:#B03A2E}.stk-kpi b.dn{color:#3C6E47}",
+      ".stk-rcpt{margin:10px 0 0;padding:8px 12px;border-radius:9px;font-size:12.5px;border:1px solid var(--line);background:var(--paper-2,#FBF8EF)}",
       ".stk-rcpt.up{border-color:#BBD3BE;background:#F1F7EF;color:#2F5A37}",
       ".stk-rcpt.warn{border-color:#E2C9A6;background:#FBF3E6;color:#7A5A1E}",
+      ".stk-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px 22px;margin-top:12px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--paper-2,#FBF8EF);min-width:0}",
+      ".stk-hero-k{font-size:12px;color:var(--ink-3,#8A8375);letter-spacing:.04em}",
+      ".stk-hero-v{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:2px;font-variant-numeric:tabular-nums}",
+      ".stk-hero-v > b{font-size:34px;line-height:1.05;font-weight:600;color:var(--ink);letter-spacing:-.01em}",
+      ".stk-hero-v > b.up{color:#B03A2E}.stk-hero-v > b.dn{color:#3C6E47}.stk-hero-v b.up{color:#B03A2E}.stk-hero-v b.dn{color:#3C6E47}",
+      ".stk-pill{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;font-variant-numeric:tabular-nums}",
+      ".stk-pill.up{background:#F6E3DE;color:#9B3227}.stk-pill.dn{background:#E2EEE5;color:#2F5A37}.stk-pill.ft{background:var(--paper-3,#EFE9DA);color:var(--ink-2)}",
+      ".stk-hero-m{font-size:11.5px;color:var(--ink-3,#8A8375);margin-top:7px;line-height:1.6;font-variant-numeric:tabular-nums}",
+      ".stk-breadth{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}",
+      ".stk-breadth b{font-weight:600}.stk-breadth .up b{color:#B03A2E}.stk-breadth .dn b{color:#3C6E47}",
+      ".stk-bbar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--paper-3,#EFE9DA);margin-top:7px;gap:1px}",
+      ".stk-bbar i{display:block;min-width:0}",
+      ".stk-bbar i.up{background:#C2564A}.stk-bbar i.ft{background:#C9C1AD}.stk-bbar i.dn{background:#5E8A72}",
+      ".stk-hero-t{font-size:11.5px;color:var(--ink-2);margin-top:8px;line-height:1.6}",
+      ".stk-hero-t b.up{color:#B03A2E}.stk-hero-t b.dn{color:#3C6E47}",
+      ".stk-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;align-items:stretch}",
+      ".stk-grid2 .stk-chart{margin-top:0}",
       ".stk-chart{margin-top:12px;padding:8px 10px 6px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2,#FBF8EF);min-width:0}",
       ".stk-chart svg{display:block;width:100%;height:auto}",
       ".stk-chart-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);padding:0 2px 4px;font-variant-numeric:tabular-nums}",
@@ -117750,32 +117766,57 @@ var HX_GD = (function () {
       ".stk-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}",
       ".stk-tab{all:unset;cursor:pointer;font-size:12px;padding:4px 13px;border-radius:999px;border:1px solid var(--line-2,#D8D2C2);color:var(--ink-2)}",
       ".stk-tab.on{background:var(--navy);border-color:var(--navy);color:#F2ECDD}",
-      ".stk-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:8px;margin-top:10px}",
-      ".stk-stat{border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:var(--paper,#F7F4EA);min-width:0}",
+      ".stk-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}",
+      ".stk-stat{border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:var(--paper-2,#FBF8EF);min-width:0}",
       ".stk-stat i{display:block;font-style:normal;font-size:11px;color:var(--ink-3,#8A8375)}",
       ".stk-stat b{display:block;font-size:14px;margin-top:2px;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}",
       ".stk-stat b.up{color:#B03A2E}.stk-stat b.dn{color:#3C6E47}",
-      ".stk-row{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:9px 0;background:var(--paper,#F7F4EA)}",
+      ".stk-ctl{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:14px}",
+      ".stk-ctl-l{font-size:12px;color:var(--ink-3,#8A8375);margin-right:2px}",
+      ".stk-chip{all:unset;cursor:pointer;font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--line-2,#D8D2C2);color:var(--ink-2);background:var(--paper-2,#FBF8EF);white-space:nowrap}",
+      ".stk-chip:hover{border-color:var(--ink-3,#8A8375);color:var(--ink)}",
+      ".stk-chip.on{background:var(--navy);border-color:var(--navy);color:#F2ECDD}",
+      ".stk-ctl-sep{width:1px;height:16px;background:var(--line);margin:0 2px}",
+      ".stk-ctl-n{margin-left:auto;font-size:11.5px;color:var(--ink-3,#8A8375)}",
+      ".stk-board{margin-top:8px;display:flex;flex-direction:column;gap:8px}",
+      ".stk-row{display:grid;grid-template-columns:minmax(170px,1.25fr) minmax(150px,1fr) 118px minmax(150px,1.05fr);gap:8px 14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--paper-2,#FBF8EF);min-width:0;transition:border-color .15s,box-shadow .15s}",
+      ".stk-row:hover{border-color:var(--line-2,#D8D2C2);box-shadow:var(--shadow-sm,0 1px 3px rgba(0,0,0,.06))}",
       ".stk-row.off{opacity:.62}",
-      ".stk-name{font-size:15px;font-weight:600;color:var(--ink);cursor:pointer}@media(max-width:760px){.stk-name{padding:4px 0}}",
-      ".stk-name:hover{color:var(--seal)}",
-      ".stk-code{font-size:11.5px;color:var(--ink-3,#8A8375);font-variant-numeric:tabular-nums}",
-      ".stk-tag{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:4px;margin-left:5px;vertical-align:2px}",
+      ".stk-id{min-width:0}",
+      ".stk-name{font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;line-height:1.35}",
+      ".stk-name:hover{color:var(--seal)}@media(max-width:760px){.stk-name{padding:4px 0}}",
+      ".stk-code{font-size:11.5px;color:var(--ink-3,#8A8375);font-variant-numeric:tabular-nums;font-weight:400}",
+      ".stk-tag{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:4px;margin-left:5px;vertical-align:2px;font-weight:500}",
       ".stk-tag.warn{background:#F7E7CF;color:#8A5A12}",
       ".stk-tag.off{background:#E8E4DA;color:#6B6455}",
       ".stk-tag.new{background:#E3ECF5;color:#31536E}",
-      ".stk-sub{font-size:11.5px;color:var(--ink-3,#8A8375);margin-top:2px}",
-      ".stk-brief{font-size:12.5px;color:var(--ink-2);margin-top:5px;line-height:1.55}",
-      ".stk-fund{font-size:12px;color:var(--ink-2);margin-top:6px;font-variant-numeric:tabular-nums;line-height:1.6}",
-      ".stk-evt{font-size:12px;color:#7A5A1E;margin-top:5px}",
-      ".stk-trade{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:9px}",
-      ".stk-trade input{width:88px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;font-size:12.5px;background:#fff;font-variant-numeric:tabular-nums}",
-      ".stk-btn{all:unset;cursor:pointer;padding:5px 14px;border-radius:999px;font-size:12.5px;border:1px solid var(--ink);color:var(--ink);background:transparent}",
+      ".stk-sub{font-size:11.5px;color:var(--ink-3,#8A8375);margin-top:3px;line-height:1.5}",
+      ".stk-quote{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums;min-width:0}",
+      ".stk-px{font-size:21px;font-weight:600;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}",
+      ".stk-px.up{color:#B03A2E}.stk-px.dn{color:#3C6E47}",
+      ".stk-quote .stk-tiny{font-size:11.5px;color:var(--ink-3,#8A8375);flex-basis:100%;margin-top:1px}",
+      ".stk-spark{min-width:0;cursor:pointer;line-height:0}",
+      ".stk-spark svg{width:100%;height:auto;display:block}",
+      ".stk-metrics{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:11.5px;color:var(--ink-3,#8A8375);font-variant-numeric:tabular-nums;min-width:0}",
+      ".stk-metrics span{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}",
+      ".stk-metrics b{color:var(--ink-2);font-weight:600}",
+      ".stk-trade{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}",
+      ".stk-board .stk-trade{grid-column:1/-1;margin-top:0;padding-top:9px;border-top:1px dashed var(--line)}",
+      ".stk-trade input{width:92px;padding:5px 8px;border:1px solid var(--line-2,#D8D2C2);border-radius:8px;font-size:12.5px;background:#fff;font-variant-numeric:tabular-nums}",
+      ".stk-trade input:focus{outline:none;border-color:var(--navy)}",
+      ".stk-btn{all:unset;cursor:pointer;padding:5px 14px;border-radius:999px;font-size:12.5px;border:1px solid var(--ink);color:var(--ink);background:transparent;white-space:nowrap}",
       ".stk-btn.buy{background:var(--seal);border-color:var(--seal);color:#fff}",
+      ".stk-btn.sell{border-color:var(--pine,#3E6B5E);color:var(--pine,#3E6B5E)}",
+      ".stk-btn.ghost{border-color:var(--line-2,#D8D2C2);color:var(--ink-2);padding:4px 11px;font-size:12px}",
       ".stk-btn:hover{opacity:.86}",
       ".stk-btn[disabled]{opacity:.4;cursor:not-allowed}",
-      ".stk-mini{width:150px;flex:none}",
+      ".stk-mini{width:118px;flex:none;display:block}",
       ".stk-hold{font-size:11.5px;color:var(--ink-3,#8A8375);margin-left:auto;font-variant-numeric:tabular-nums}",
+      ".stk-hold b{color:var(--ink-2);font-weight:600}",
+      ".stk-hold b.up{color:#B03A2E}.stk-hold b.dn{color:#3C6E47}",
+      ".stk-brief{font-size:12.5px;color:var(--ink-2);margin-top:5px;line-height:1.55}",
+      ".stk-evt{font-size:12px;color:#7A5A1E;margin-top:5px}",
+      ".stk-board .stk-evt{grid-column:1/-1;margin-top:0;padding:6px 9px;border-radius:7px;background:var(--gold-soft,#F1E8D2);font-size:11.5px;line-height:1.5}",
       ".stk-pin{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}",
       ".stk-pin-h{flex:1 0 100%;font-size:12px;color:var(--ink-2);margin:0}",
       ".stk-pin-h em{font-style:normal;color:var(--ink-3,#8A8375);margin-left:6px}",
@@ -117785,11 +117826,40 @@ var HX_GD = (function () {
       ".stk-pc span{display:block;font-size:11.5px;color:var(--ink-3,#8A8375);margin-top:2px;font-variant-numeric:tabular-nums}",
       ".stk-pc i{font-style:normal;font-size:12px;font-variant-numeric:tabular-nums}",
       ".stk-pc i.up{color:#B03A2E}.stk-pc i.dn{color:#3C6E47}",
+      ".stk-dwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;margin-top:12px;align-items:start}",
+      ".stk-dmain{min-width:0}",
+      ".stk-aside{min-width:0}",
+      ".stk-quote-card{display:flex;align-items:baseline;gap:10px 12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper-2,#FBF8EF)}",
+      ".stk-quote-card .stk-px{font-size:32px}",
+      ".stk-qmeta{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}",
+      ".stk-ticket{border:1px solid var(--line);border-radius:14px;background:var(--paper-2,#FBF8EF);padding:14px;box-shadow:var(--shadow-sm,0 1px 3px rgba(0,0,0,.06));position:sticky;top:10px}",
+      ".stk-tk-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 8px}",
+      ".stk-tk-h b{font-size:15px;font-weight:600;color:var(--ink)}",
+      ".stk-tk-h span{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}",
+      ".stk-pos{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper,#F7F4EA);font-size:12px;font-variant-numeric:tabular-nums;line-height:1.75}",
+      ".stk-pos div{display:flex;justify-content:space-between;gap:8px}",
+      ".stk-pos i{font-style:normal;color:var(--ink-3,#8A8375)}",
+      ".stk-pos b{font-weight:600;color:var(--ink)}",
+      ".stk-pos b.up{color:#B03A2E}.stk-pos b.dn{color:#3C6E47}",
+      ".stk-lbl{font-size:11.5px;color:var(--ink-3,#8A8375);margin:10px 0 5px}",
+      ".stk-qbtns{display:flex;gap:5px;flex-wrap:wrap}",
+      ".stk-qbtn{all:unset;cursor:pointer;font-size:11.5px;padding:3px 9px;border-radius:7px;border:1px solid var(--line-2,#D8D2C2);color:var(--ink-2);background:#fff;white-space:nowrap}",
+      ".stk-qbtn:hover{border-color:var(--ink-2);color:var(--ink)}",
+      ".stk-qbtn.buy{border-color:#DDB5AE;color:#9B3227}",
+      ".stk-qbtn.sell{border-color:#B9D0C0;color:#2F5A37}",
+      ".stk-est{font-size:11.5px;color:var(--ink-3,#8A8375);line-height:1.55;margin-top:6px;font-variant-numeric:tabular-nums;min-height:18px}",
+      ".stk-tk-btns{display:flex;gap:8px;margin-top:10px}",
+      ".stk-tk-btns .stk-btn{flex:1;text-align:center;padding:7px 10px}",
+      ".stk-ticket .stk-trade{margin-top:8px}",
+      ".stk-ticket .stk-trade input{flex:1;min-width:0;width:auto}",
       ".stk-log{margin-top:16px}",
       ".stk-log h4{font-size:13px;margin:0 0 6px;color:var(--ink-2);font-weight:600}",
       ".stk-log div{font-size:12px;color:var(--ink-2);padding:3px 0;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}",
       ".stk-note{font-size:11.5px;color:var(--ink-3,#8A8375);margin-top:10px;line-height:1.65}",
-      "@media(max-width:640px){.stk-head{display:block}.stk-kpi{margin-top:6px;text-align:left}.stk-trade input{width:110px}.stk-mini{width:100%}.stk-px{font-size:26px}}"
+      "@media(max-width:920px){.stk-dwrap{grid-template-columns:minmax(0,1fr)}.stk-ticket{position:static}.stk-stats{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}}",
+      "@media(max-width:860px){.stk-grid2{grid-template-columns:minmax(0,1fr)}.stk-hero{grid-template-columns:minmax(0,1fr)}}",
+      "@media(max-width:760px){.stk-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;padding:10px 12px}.stk-id{grid-column:1/-1}.stk-spark{grid-column:2}.stk-quote{grid-column:1}.stk-metrics{grid-column:1/-1}.stk-mini{width:100%}.stk-hold{margin-left:0;flex-basis:100%}.stk-hero-v > b{font-size:28px}}",
+      "@media(max-width:640px){.stk-head{display:block}.stk-kpi{margin-top:6px;text-align:left}.stk-trade input{width:110px}.stk-ticket .stk-trade input{width:auto}.stk-px{font-size:26px}.stk-quote-card .stk-px{font-size:28px}}"
     ].join("");
     document.head.appendChild(st);
   }
@@ -117820,6 +117890,68 @@ var HX_GD = (function () {
     return s + '</div>';
   }
 
+  function allSecs(S) {
+    var out = [];
+    allCos(S).forEach(function (c) { if (out.indexOf(c.sector) < 0) out.push(c.sector); });
+    return out;
+  }
+  function cellsOf(G, S) {
+    var out = [];
+    allCos(S).forEach(function (c) {
+      var px = fin(S.px[c.id], c.px0), hist = S.hist[c.id] || [px];
+      var pv = hist.length > 1 ? hist[hist.length - 2] : px;
+      var pc = pv > 0 ? r2((px - pv) / pv * 100) : 0;
+      var h = S.hold[c.id], eps = fin(S.eps[c.id], c.eps0), pe = eps > 0 ? px / eps : 0;
+      var dy = px > 0 ? fin(S.div[c.id], r2(c.eps0 * c.pay)) / px * 100 : 0;
+      var hal = fin(S.halt[c.id], 0) > curAbs(G), del = S.status[c.id] === "delisted";
+      var ev = null;
+      for (var i = 0; i < S.events.length; i++) if (S.events[i].id === c.id) { ev = S.events[i]; break; }
+      out.push({ c: c, px: px, pc: pc, pv: pv, eps: eps, pe: pe, dy: dy, fl: fin(S.flow[c.id], 0), cap: fin(c.sh, 0) * px, h: h, hal: hal, del: del, ev: ev });
+    });
+    return out;
+  }
+  function setFilter(k) {
+    var G = root.G; if (!G) return;
+    var S = ensure(G);
+    S.filter = (typeof k === "string" && k) ? k : "all";
+    try { if (root.render) root.render(); } catch (e) { }
+  }
+  function setSort(k) {
+    var G = root.G; if (!G) return;
+    ensure(G).sort = (k === "list" || k === "chg" || k === "px" || k === "pe" || k === "name" || k === "cap") ? k : "list";
+    try { if (root.render) root.render(); } catch (e) { }
+  }
+  function estLine(px, sh) {
+    sh = Math.floor(fin(sh, 0) / 100) * 100;
+    if (sh < 100) return "按整手（100 股）成交；填上股数看预估金额与费用。";
+    var amt = r2(px * sh), fee = Math.max(5, r2(amt * 0.0003)), stamp = r2(amt * 0.001);
+    return "买 " + sh + " 股 " + money(amt + fee) + "（手续费 " + money(fee) + "） · 卖 " + sh + " 股到账 " + money(amt - fee - stamp) + "（费税 " + money(fee + stamp) + "）";
+  }
+  function est(id) {
+    var G = root.G; if (!G) return;
+    var S = ensure(G), c = company(id, S); if (!c) return;
+    var box = document.getElementById("ste_" + id); if (!box) return;
+    var el = document.getElementById("stq_" + id);
+    box.textContent = estLine(fin(S.px[id], 0), el ? el.value : 0);
+  }
+  function qty(id, kind) {
+    var G = root.G; if (!G) return;
+    var S = ensure(G), c = company(id, S); if (!c) return;
+    var el = document.getElementById("stq_" + id); if (!el) return;
+    var px = fin(S.px[id], 0);
+    var W = (root.HX && HX.wealth && HX.wealth._state) ? HX.wealth._state() : null;
+    var avail = W ? fin(W.demand, 0) : 0;
+    function maxBuy(cash) { var one = r2(px * 100) + Math.max(5, r2(px * 100 * 0.0003)); return one > 0 ? Math.floor(cash / one) * 100 : 0; }
+    var h = S.hold[id], sh = 100;
+    if (kind === "maxbuy") sh = Math.max(100, maxBuy(avail));
+    else if (kind === "halfbuy") sh = Math.max(100, maxBuy(avail / 2));
+    else if (kind === "allhold") sh = (h && h.sh > 0) ? h.sh : 100;
+    else if (kind === "halfhold") sh = (h && h.sh > 0) ? Math.max(100, Math.floor(h.sh / 2 / 100) * 100) : 100;
+    else sh = Math.max(100, Math.floor(fin(kind, 100) / 100) * 100);
+    el.value = String(sh);
+    est(id);
+  }
+
   function listHtml(G, S) {
     var W = (root.HX && HX.wealth && HX.wealth._state) ? HX.wealth._state() : null;
     var avail = W ? r2(W.demand) : 0;
@@ -117827,53 +117959,100 @@ var HX_GD = (function () {
     allCos(S).forEach(function (c) { var h = S.hold[c.id]; if (h) hc += h.cost; });
     hc = r2(hc);
     var prev = S.idxHist.length > 1 ? S.idxHist[S.idxHist.length - 2] : S.idx;
-    var chg = r2(S.idx - prev);
+    var chg = r2(S.idx - prev), chgPct = prev > 0 ? (S.idx - prev) / prev * 100 : 0;
     var lastAbs = fin(S.lastAbs, curAbs(G));
     var i0 = Math.max(0, S.idxHist.length - 13), y0 = S.idxHist[i0];
     var y1pc = y0 > 0 ? (S.idx - y0) / y0 * 100 : 0;
+
+    var cells = cellsOf(G, S);
+    var up = 0, dn = 0, flat = 0, totCap = 0, totVol = 0, halted = 0, delisted = 0;
+    var secMap = {};
+    cells.forEach(function (o) {
+      totCap += o.cap;
+      var bar1 = barsOf(S, o.c, 1);
+      if (bar1.length) totVol += fin(bar1[bar1.length - 1][4], 0);
+      if (o.del) { delisted++; return; }
+      if (o.hal) halted++;
+      if (o.pc > 0) up++; else if (o.pc < 0) dn++; else flat++;
+      var m = secMap[o.c.sector] || (secMap[o.c.sector] = { n: 0, s: 0 });
+      m.n++; m.s += o.pc;
+    });
+    var secs = Object.keys(secMap).map(function (k) { return { k: k, pc: secMap[k].s / secMap[k].n }; });
+    secs.sort(function (a, b) { return b.pc - a.pc; });
+    var lead = secs.length ? secs[0] : null, lag = secs.length > 1 ? secs[secs.length - 1] : null;
+
     var out = '<div class="stk-head"><div class="stk-hl">'
       + '<button class="stk-back" onclick="closeScreen()">返回</button>'
-      + '<div class="stk-title">东澜证券交易所<em>东澜综指 ' + S.idx.toFixed(1) + '（' + (chg >= 0 ? "+" : "") + chg.toFixed(1) + '）</em></div></div>'
-      + '<div class="stk-kpi">持仓 ' + money(hv) + ' · 成本 ' + money(hc) + ' · 浮动 ' + (hv - hc >= 0 ? "+" : "") + money(hv - hc) + '<br>活期可用 ' + money(avail) + '</div></div>'
+      + '<div class="stk-title">东澜证券交易所<em>' + dateTxt(lastAbs) + ' · 按月开市</em></div></div>'
+      + '<div class="stk-kpi">持仓 <b>' + money(hv) + '</b> · 成本 ' + money(hc) + ' · 浮动 <b class="' + clsOf(hv - hc) + '">' + (hv - hc >= 0 ? "+" : "") + money(hv - hc) + '</b><br>活期可用 <b>' + money(avail) + '</b></div></div>'
       + (S.ui ? '<div class="stk-rcpt ' + esc(S.ui.cls) + '">' + esc(S.ui.t) + '</div>' : "")
+      + '<div class="stk-hero"><div class="stk-hero-l">'
+      + '<div class="stk-hero-k">东澜综指 · 成份按股本加权</div>'
+      + '<div class="stk-hero-v"><b class="' + clsOf(chg) + '">' + S.idx.toFixed(1) + '</b>'
+      + '<span class="stk-pill ' + (chg > 0 ? "up" : chg < 0 ? "dn" : "ft") + '">' + (chg >= 0 ? "+" : "") + chg.toFixed(1) + ' · ' + pctTxt(chgPct) + '</span>'
+      + '<span class="stk-hero-k">近一年 <b class="' + clsOf(y1pc) + '">' + pctTxt(y1pc) + '</b></span></div>'
+      + '<div class="stk-hero-m">总市值 ' + (totCap >= 10000 ? (totCap / 10000).toFixed(2) + " 万亿" : Math.round(totCap) + " 亿") + ' · 本月成交 ' + Math.round(totVol) + ' 万手 · 停牌 ' + halted + ' 家' + (delisted ? ' · 已退市 ' + delisted + ' 家' : '') + '</div>'
+      + '</div><div class="stk-hero-r">'
+      + '<div class="stk-breadth"><span class="up">上涨 <b>' + up + '</b></span><span>平 <b>' + flat + '</b></span><span class="dn">下跌 <b>' + dn + '</b></span><span class="stk-hero-k" style="margin-left:auto">涨跌家数</span></div>'
+      + '<div class="stk-bbar"><i class="up" style="flex:' + up + '"></i><i class="ft" style="flex:' + flat + '"></i><i class="dn" style="flex:' + dn + '"></i></div>'
+      + '<div class="stk-hero-t">' + (lead ? '领涨板块 <b class="' + clsOf(lead.pc) + '">' + esc(lead.k) + ' ' + pctTxt(lead.pc) + '</b>' : '还没有板块报价') + (lag && lead && lag.k !== lead.k ? ' · 领跌板块 <b class="' + clsOf(lag.pc) + '">' + esc(lag.k) + ' ' + pctTxt(lag.pc) + '</b>' : '') + '</div>'
+      + '</div></div>'
       + pinHtml(G, S)
+      + '<div class="stk-grid2">'
       + '<div class="stk-chart"><div class="stk-chart-h"><span>综指月线 · 近 ' + S.idxHist.length + ' 个月（虚线为十二月均线）</span>'
       + '<span>近一年 <b class="' + clsOf(y1pc) + '">' + pctTxt(y1pc) + '</b> · 收 ' + S.idx.toFixed(1) + '</span></div>'
       + lineChart(S.idxHist, 680, 220, { lastAbs: lastAbs, aria: "东澜综指月线走势" }) + '</div>'
       + '<div class="stk-chart"><div class="stk-chart-h"><span>综指月度涨跌幅</span><span>红涨绿跌，悬停看月份与幅度</span></div>'
-      + chgBars(S.idxHist, 680, 120, { lastAbs: lastAbs }) + '</div>';
+      + chgBars(S.idxHist, 680, 220, { lastAbs: lastAbs }) + '</div></div>';
 
-    allCos(S).forEach(function (c) {
-      var px = fin(S.px[c.id], c.px0);
-      var hist = S.hist[c.id] || [px];
-      var pv = hist.length > 1 ? hist[hist.length - 2] : px;
-      var pc = pv > 0 ? r2((px - pv) / pv * 100) : 0;
-      var h = S.hold[c.id];
-      var hal = fin(S.halt[c.id], 0) > curAbs(G);
-      var del = S.status[c.id] === "delisted";
-      var eps = fin(S.eps[c.id], c.eps0);
-      var pe = eps > 0 ? px / eps : 0;
-      var dy = px > 0 ? fin(S.div[c.id], r2(c.eps0 * c.pay)) / px * 100 : 0;
-      var fl = fin(S.flow[c.id], 0);
-      var ev = null;
-      for (var i = 0; i < S.events.length; i++) if (S.events[i].id === c.id) { ev = S.events[i]; break; }
-      out += '<div class="stk-row' + (del ? " off" : "") + '">'
-        + '<div class="stk-name" onclick="HX.stock.openDetail(\'' + c.id + '\')">' + esc(c.name) + ' <span class="stk-code">' + esc(c.code) + '</span>'
+    /* 板块筛选与排序 */
+    out += '<div class="stk-ctl"><span class="stk-ctl-l">板块</span>';
+    out += '<button class="stk-chip' + (S.filter === "all" ? " on" : "") + '" aria-pressed="' + (S.filter === "all" ? "true" : "false") + '" onclick="HX.stock.setFilter(\'all\')">全部</button>';
+    allSecs(S).forEach(function (k) {
+      out += '<button class="stk-chip' + (S.filter === k ? " on" : "") + '" aria-pressed="' + (S.filter === k ? "true" : "false") + '" onclick="HX.stock.setFilter(\'' + esc(k) + '\')">' + esc(k) + '</button>';
+    });
+    out += '<span class="stk-ctl-sep"></span><span class="stk-ctl-l">排序</span>';
+    [["list", "挂牌"], ["chg", "涨幅"], ["px", "现价"], ["cap", "市值"], ["pe", "市盈"], ["name", "名称"]].forEach(function (t) {
+      out += '<button class="stk-chip' + (S.sort === t[0] ? " on" : "") + '" aria-pressed="' + (S.sort === t[0] ? "true" : "false") + '" onclick="HX.stock.setSort(\'' + t[0] + '\')">' + t[1] + '</button>';
+    });
+    var show = cells.filter(function (o) { return S.filter === "all" || o.c.sector === S.filter; });
+    show.sort(function (a, b) {
+      if (S.sort === "px") return b.px - a.px;
+      if (S.sort === "cap") return b.cap - a.cap;
+      if (S.sort === "pe") return b.pe - a.pe;
+      if (S.sort === "name") return a.c.name < b.c.name ? -1 : a.c.name > b.c.name ? 1 : 0;
+      if (S.sort === "chg") return b.pc - a.pc || b.px - a.px;
+      return 0;
+    });
+    out += '<span class="stk-ctl-n">共 ' + show.length + ' 只 · 点名称或走势图看盘</span></div>';
+
+    out += '<div class="stk-board">';
+    if (!show.length) out += '<div class="stk-empty">这个板块眼下没有挂牌的公司。</div>';
+    show.forEach(function (o) {
+      var c = o.c, px = o.px, pc = o.pc, h = o.h;
+      var flTxt = (o.fl >= 0 ? "净买 " : "净卖 ") + Math.abs(o.fl).toFixed(1) + " 万";
+      var mv = h && h.sh > 0 ? h.sh * px : 0, flv = mv - (h ? h.cost : 0);
+      out += '<div class="stk-row' + (o.del ? " off" : "") + '" data-k="' + c.id + '">'
+        + '<div class="stk-id"><div class="stk-name" onclick="HX.stock.openDetail(\'' + c.id + '\')">' + esc(c.name) + ' <span class="stk-code">' + esc(c.code) + '</span>'
         + (c.entId ? ' <b class="stk-tag new">新股</b>' : "")
-        + (S.st[c.id] && !del ? ' <b class="stk-tag warn">ST</b>' : "")
-        + (del ? ' <b class="stk-tag off">已退市</b>' : (hal ? ' <b class="stk-tag warn">停牌</b>' : "")) + '</div>'
-        + '<div class="stk-sub">' + esc(c.sector) + ' · 上市 ' + c.listed + ' 年' + (c.prov ? ' · ' + esc(c.prov) + '改制' : "") + ' · 股本 ' + c.sh + ' 亿股</div>'
-        + '<div class="stk-brief">' + esc(c.brief) + '</div>'
-        + '<div class="stk-fund">现价 ' + px.toFixed(2) + '（' + pctTxt(pc) + '） · 每股收益 ' + eps.toFixed(2) + ' · 市盈 ' + (pe > 0 ? pe.toFixed(1) + ' 倍' : "亏损") + ' · 股息率 ' + dy.toFixed(2) + '% · 机构本月 ' + (fl >= 0 ? "净买 " + Math.abs(fl).toFixed(1) + " 万" : "净卖 " + Math.abs(fl).toFixed(1) + " 万") + '</div>'
-        + (ev ? '<div class="stk-evt">' + dateTxt(ev.abs) + ' · ' + esc(ev.text) + '</div>' : "")
-        + '<div class="stk-trade"><span class="stk-mini">' + candleChart(barsOf(S, c, 36), 150, 48, { mini: true, lastAbs: lastAbs, aria: esc(c.name) + "月K线" }) + '</span>'
-        + '<button class="stk-btn" onclick="HX.stock.openDetail(\'' + c.id + '\')">看盘</button>'
-        + (del ? "" : '<input id="stq_' + c.id + '" type="number" min="100" step="100" value="100" aria-label="股数"> 股'
+        + (S.st[c.id] && !o.del ? ' <b class="stk-tag warn">ST</b>' : "")
+        + (o.del ? ' <b class="stk-tag off">已退市</b>' : (o.hal ? ' <b class="stk-tag warn">停牌</b>' : "")) + '</div>'
+        + '<div class="stk-sub">' + esc(c.sector) + ' · 上市 ' + c.listed + ' 年' + (c.prov ? ' · ' + esc(c.prov) + '改制' : "") + ' · 股本 ' + c.sh + ' 亿股 · 市值 ' + (o.cap >= 10000 ? (o.cap / 10000).toFixed(2) + ' 万亿' : Math.round(o.cap) + ' 亿') + '</div></div>'
+        + '<div class="stk-quote"><b class="stk-px ' + clsOf(pc) + '">' + px.toFixed(2) + '</b>'
+        + '<span class="stk-pill ' + (pc > 0 ? "up" : pc < 0 ? "dn" : "ft") + '">' + pctTxt(pc) + '</span>'
+        + '<span class="stk-tiny">较上月 ' + (px - o.pv >= 0 ? "+" : "") + (px - o.pv).toFixed(2) + '</span></div>'
+        + '<div class="stk-spark" onclick="HX.stock.openDetail(\'' + c.id + '\')"><span class="stk-mini">' + candleChart(barsOf(S, c, 36), 150, 48, { mini: true, lastAbs: lastAbs, aria: esc(c.name) + "月K线" }) + '</span></div>'
+        + '<div class="stk-metrics"><span>市盈 <b>' + (o.pe > 0 ? o.pe.toFixed(1) + ' 倍' : "亏损") + '</b></span><span>股息率 <b>' + o.dy.toFixed(2) + '%</b></span><span>每股收益 <b>' + o.eps.toFixed(2) + '</b></span><span>机构 <b>' + flTxt + '</b></span></div>'
+        + '<div class="stk-trade">'
+        + '<button class="stk-btn ghost" onclick="HX.stock.openDetail(\'' + c.id + '\')">看盘</button>'
+        + (o.del ? "" : '<input id="stq_' + c.id + '" type="number" min="100" step="100" value="100" aria-label="股数"> 股'
           + '<button class="stk-btn buy" onclick="HX.stock.act(\'buy\',\'' + c.id + '\')">买入</button>'
-          + '<button class="stk-btn" onclick="HX.stock.act(\'sell\',\'' + c.id + '\')">卖出</button>')
-        + '<span class="stk-hold">' + (h && h.sh > 0 ? "持有 " + h.sh + " 股 · 成本 " + money(h.cost) + ' · 市值 ' + money(h.sh * px) : "未持有") + '</span></div>'
+          + '<button class="stk-btn sell" onclick="HX.stock.act(\'sell\',\'' + c.id + '\')">卖出</button>')
+        + '<span class="stk-hold">' + (h && h.sh > 0 ? "持有 <b>" + h.sh + "</b> 股 · 成本 " + money(h.cost) + ' · 市值 ' + money(mv) + ' · 浮动 <b class="' + clsOf(flv) + '">' + (flv >= 0 ? "+" : "") + money(flv) + '</b>' : "未持有") + '</span></div>'
+        + (o.ev ? '<div class="stk-evt">' + dateTxt(o.ev.abs) + ' · ' + esc(o.ev.text) + '</div>' : "")
         + '</div>';
     });
+    out += '</div>';
 
     out += '<div class="stk-log"><h4>近来的成交</h4>';
     if (!S.trades.length) out += "<div>还没有递过单子。</div>";
@@ -117914,16 +118093,42 @@ var HX_GD = (function () {
     [[6, "半年"], [12, "一年"], [24, "两年"], [72, "全部"]].forEach(function (t) {
       tabs += '<button class="stk-tab' + (range === t[0] ? " on" : "") + '" aria-pressed="' + (range === t[0] ? "true" : "false") + '" onclick="HX.stock.setRange(' + t[0] + ')">' + t[1] + "</button>";
     });
+    var W = (root.HX && HX.wealth && HX.wealth._state) ? HX.wealth._state() : null;
+    var avail = W ? r2(W.demand) : 0;
+    var unit = h && h.sh > 0 ? h.cost / h.sh : 0;
+    var mc = h && h.sh > 0 ? h.sh * px : 0, flv = mc - (h ? h.cost : 0);
+    var flPc = h && h.sh > 0 && h.cost > 0 ? flv / h.cost * 100 : 0;
+    var posHtml = h && h.sh > 0
+      ? '<div class="stk-pos"><div><i>持股</i><b>' + h.sh + ' 股</b></div><div><i>成本价</i><b>' + unit.toFixed(2) + '</b></div><div><i>市值</i><b>' + money(mc) + '</b></div><div><i>浮动盈亏</i><b class="' + clsOf(flv) + '">' + (flv >= 0 ? "+" : "") + money(flv) + '（' + pctTxt(flPc) + '）</b></div></div>'
+      : '<div class="stk-pos"><div><i>持股</i><b>未持有</b></div><div><i>可用资金</i><b>' + money(avail) + '</b></div><div><i>现价一手约</i><b>' + money(r2(px * 100) + Math.max(5, r2(px * 100 * 0.0003))) + '</b></div></div>';
+    var ticket = '<aside class="stk-aside"><div class="stk-ticket"><div class="stk-tk-h"><b>交易台</b><span>现价 ' + px.toFixed(2) + ' · 一手 100 股</span></div>'
+      + posHtml
+      + (del ? '<div class="stk-lbl" style="margin-bottom:0">这一只已经退市，不再接受委托。</div>'
+        : '<div class="stk-lbl">买多少</div><div class="stk-qbtns">'
+        + '<button class="stk-qbtn buy" onclick="HX.stock.qty(\'' + id + '\',\'100\')">100 股</button>'
+        + '<button class="stk-qbtn buy" onclick="HX.stock.qty(\'' + id + '\',\'500\')">500 股</button>'
+        + '<button class="stk-qbtn buy" onclick="HX.stock.qty(\'' + id + '\',\'halfbuy\')">半仓</button>'
+        + '<button class="stk-qbtn buy" onclick="HX.stock.qty(\'' + id + '\',\'maxbuy\')">全仓</button></div>'
+        + (h && h.sh > 0 ? '<div class="stk-lbl">卖多少</div><div class="stk-qbtns">'
+          + '<button class="stk-qbtn sell" onclick="HX.stock.qty(\'' + id + '\',\'halfhold\')">卖一半</button>'
+          + '<button class="stk-qbtn sell" onclick="HX.stock.qty(\'' + id + '\',\'allhold\')">全部</button></div>' : '')
+        + '<div class="stk-trade"><input id="stq_' + id + '" type="number" min="100" step="100" value="100" aria-label="股数" oninput="HX.stock.est(\'' + id + '\')"><span style="font-size:12.5px;color:var(--ink-2)">股</span></div>'
+        + '<div class="stk-est" id="ste_' + id + '">' + estLine(px, 100) + '</div>'
+        + '<div class="stk-tk-btns"><button class="stk-btn buy" onclick="HX.stock.act(\'buy\',\'' + id + '\')">买入</button>'
+        + '<button class="stk-btn sell" onclick="HX.stock.act(\'sell\',\'' + id + '\')">卖出</button></div>'
+        + (h && h.sh > 0 ? '<div class="stk-lbl" style="margin-bottom:0">可用资金 <b style="color:var(--ink-2)">' + money(avail) + '</b> · 持仓 ' + h.sh + ' 股</div>' : ''))
+      + '</div></aside>';
     var out = '<div class="stk-head"><div class="stk-hl">'
       + '<button class="stk-back" onclick="HX.stock.closeDetail()">返回</button>'
       + '<div class="stk-title">' + esc(c.name) + ' <em>' + esc(c.code) + " · " + esc(c.sector) + "</em></div></div>"
-      + '<div class="stk-kpi">' + esc(c.sector) + ' · 上市 ' + c.listed + ' 年' + (c.prov ? ' · ' + esc(c.prov) + "改制" : "") + '<br>股本 ' + c.sh + " 亿股</div></div>"
-      + '<div class="stk-quote"><span class="stk-px ' + clsOf(dayPc) + '">' + px.toFixed(2) + '</span>'
-      + '<span class="' + clsOf(dayPc) + '">' + pctTxt(dayPc) + '</span>'
-      + '<span>今开 ' + fin(lb[0], px).toFixed(2) + ' · 高 ' + fin(lb[1], px).toFixed(2) + ' · 低 ' + fin(lb[2], px).toFixed(2) + ' · 成交 ' + fin(lb[4], 0).toFixed(1) + " 万手</span>"
+      + '<div class="stk-kpi">上市 ' + c.listed + ' 年' + (c.prov ? ' · ' + esc(c.prov) + "改制" : "") + ' · 股本 ' + c.sh + " 亿股<br>总市值 " + (c.sh * px >= 10000 ? (c.sh * px / 10000).toFixed(2) + ' 万亿' : Math.round(c.sh * px) + ' 亿') + '</div></div>'
+      + (S.ui ? '<div class="stk-rcpt ' + esc(S.ui.cls) + '">' + esc(S.ui.t) + '</div>' : "")
+      + '<div class="stk-dwrap"><div class="stk-dmain">'
+      + '<div class="stk-quote-card"><span class="stk-px ' + clsOf(dayPc) + '">' + px.toFixed(2) + '</span>'
+      + '<span class="stk-pill ' + (dayPc > 0 ? "up" : dayPc < 0 ? "dn" : "ft") + '">' + pctTxt(dayPc) + '</span>'
+      + '<span class="stk-qmeta">较上月 ' + (px - prev >= 0 ? "+" : "") + (px - prev).toFixed(2) + ' · 今开 ' + fin(lb[0], px).toFixed(2) + ' · 高 ' + fin(lb[1], px).toFixed(2) + ' · 低 ' + fin(lb[2], px).toFixed(2) + ' · 成交 ' + fin(lb[4], 0).toFixed(1) + " 万手</span>"
       + (del ? '<span><b class="stk-tag off">已退市</b></span>' : hal ? '<span><b class="stk-tag warn">停牌核查</b></span>' : S.st[id] ? '<span><b class="stk-tag warn">ST</b></span>' : "")
       + "</div>"
-      + (S.ui ? '<div class="stk-rcpt ' + esc(S.ui.cls) + '">' + esc(S.ui.t) + '</div>' : "")
       + '<div class="stk-stats">'
       + stat("近一月", ago(1) === null ? "—" : pctTxt(ago(1)), clsOf(ago(1) || 0))
       + stat("近三月", ago(3) === null ? "—" : pctTxt(ago(3)), clsOf(ago(3) || 0))
@@ -117943,11 +118148,6 @@ var HX_GD = (function () {
       + '<div class="stk-brief" style="margin-top:12px">' + esc(c.brief) + "</div>";
     var evs = S.events.filter(function (e) { return e.id === id; }).slice(0, 3);
     evs.forEach(function (e) { out += '<div class="stk-evt">' + dateTxt(e.abs) + " · " + esc(e.text) + "</div>"; });
-    out += '<div class="stk-trade" style="margin-top:12px">'
-      + (del ? "" : '<input id="stq_' + id + '" type="number" min="100" step="100" value="100" aria-label="股数"> 股'
-        + '<button class="stk-btn buy" onclick="HX.stock.act(\'buy\',\'' + id + '\')">买入</button>'
-        + '<button class="stk-btn" onclick="HX.stock.act(\'sell\',\'' + id + '\')">卖出</button>')
-      + '<span class="stk-hold">' + (h && h.sh > 0 ? "持有 " + h.sh + " 股 · 成本 " + money(h.cost) + ' · 市值 ' + money(h.sh * px) : "未持有") + "</span></div>";
     var tr = S.trades.filter(function (t) { return t.id === id; }).slice(0, 6);
     out += '<div class="stk-log"><h4>这一只的成交</h4>';
     if (!tr.length) out += "<div>还没有在这一只上递过单子。</div>";
@@ -117955,7 +118155,7 @@ var HX_GD = (function () {
       out += "<div>" + dateTxt(t.abs) + " · " + esc(t.k) + " " + t.sh + " 股 @" + fin(t.px, 0).toFixed(2)
         + (t.pnl !== undefined ? " · 落袋 " + (t.pnl >= 0 ? "+" : "") + money(t.pnl) : "") + "</div>";
     });
-    out += "</div>";
+    out += "</div></div>" + ticket + "</div>";
     return out;
   }
 
@@ -118011,6 +118211,7 @@ var HX_GD = (function () {
     ensure: ensure, tick: tick, value: value, buy: buy, sell: sell,
     screenHtml: screenHtml, navHint: navHint, act: act,
     openDetail: openDetail, closeDetail: closeDetail, setRange: setRange,
+    setFilter: setFilter, setSort: setSort, qty: qty, est: est,
     COMPANIES: COMPANIES, all: allCos, _company: company
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

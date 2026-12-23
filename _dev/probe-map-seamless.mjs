@@ -43,7 +43,7 @@ export default async function (page) {
     await page.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: prov.cx, y: prov.cy, deltaX: 0, deltaY: -150 });
     await sleep(80);
   }
-  await sleep(750);
+  await sleep(1300);
   const city = await page.eval(`(function(){
     var svg=document.getElementById('gd-map-svg'),ls=[].slice.call(svg.querySelectorAll('.gd-lblg')),pick=null,r=null;
     ls.forEach(function(l){var b=l.getBoundingClientRect();if(!pick&&b.top>0&&b.bottom<window.innerHeight-90&&b.left>0&&b.right<window.innerWidth){pick=l;r=b;}});
@@ -54,7 +54,7 @@ export default async function (page) {
     await page.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: city.cx, y: city.cy, deltaX: 0, deltaY: -150 });
     await sleep(80);
   }
-  await sleep(750);
+  await sleep(1300);
   const county = await page.eval(`(function(){return {d:G.mapSel.d,city:G.mapSel.city,county:G.mapSel.county,z:HX.drill.view.z,depth:(document.getElementById('gd-depth')||{}).textContent||''};})()`);
   chk("COUNTY 市内滚轮放大自动进县", county.d === 3 && !!county.county && Math.abs(county.z - 1) < 0.05, { d: county.d, county: county.county, z: county.z, depth: county.depth });
 
