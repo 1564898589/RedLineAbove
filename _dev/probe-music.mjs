@@ -24,6 +24,9 @@ export default async function (page) {
 
   const r = await page.eval(`(function(){
     var out = {};
+    // 屏蔽真实音频探测，固定回到登记态（库里可能已有外部交付的 mp3）
+    HX.music._resetProbe();
+    HX.music._setProbe(function(src, ok, err){ err(); });
     G.queue = []; G.ended = null; G.screen = "music"; location.hash = "#/game"; render();
     var wrap = document.querySelector(".mus-wrap");
     out.hasWrap = !!wrap;
@@ -85,6 +88,28 @@ export default async function (page) {
   rec("停止：调 stopMusic 且不再显示正在播放", r.calls3.length === 2 && r.calls3[1][0] === "stop" && r.playing2 === false, r.calls3);
   rec("旧档兜底：musicRoom 缺失时 ensure 建默认结构；SAVE_DEFAULTS 已登记", r.ensureOld === true && r.hasSaveDef === true, { ensureOld: r.ensureOld, hasSaveDef: r.hasSaveDef });
   rec("导航提示文案", typeof r.navHint === "string" && r.navHint.indexOf("已上线 2 首") >= 0, r.navHint);
+
+  // 配乐封面（外部交付 assets/music/<track-id>.jpg）
+  const cv = await page.eval(`(async function(){
+    var out = {};
+    G.screen = "music"; location.hash = "#/game"; render();
+    for (var i = 0; i < 60; i++) { if (document.querySelectorAll(".mus-cov img").length === 28) break; await new Promise(function(r){ setTimeout(r, 100); }); }
+    var imgs = Array.prototype.slice.call(document.querySelectorAll(".mus-cov img"));
+    out.n = imgs.length;
+    for (var j = 0; j < 30; j++) { if (imgs.every(function(im){ return im.complete && im.naturalWidth > 0; })) break; await new Promise(function(r){ setTimeout(r, 100); }); }
+    out.loaded = imgs.filter(function(im){ return im.complete && im.naturalWidth === 512 && im.naturalHeight === 512; }).length;
+    out.srcs = imgs.slice(0, 2).map(function(im){ return im.getAttribute("src"); });
+    out.missing = HX.music.tracks.filter(function(t){ return !document.querySelector('.mus-card[data-id="' + t.id + '"] .mus-cov img'); }).length;
+    var card = document.querySelector('.mus-card[data-id="shanhe"]');
+    out.hasMain = !!card && !!card.querySelector('.mus-main');
+    out.coverFromExt = HX.extArt.has("cover", "shanhe") && HX.extArt.url("cover", "shanhe") === "assets/music/shanhe.jpg";
+    HX.music.setTab("theme");
+    out.themeCoverN = document.querySelectorAll(".mus-cov img").length;
+    HX.music.setTab("all");
+    return out;
+  })()`);
+  rec("配乐封面：28 张卡片全部显示封面并真实载入（512×512）", cv.n === 28 && cv.loaded === 28 && cv.missing === 0 && cv.hasMain === true && cv.coverFromExt === true, cv);
+  rec("配乐封面：页签过滤后主题 6 张带封面", cv.themeCoverN === 6, { n: cv.themeCoverN });
 
   // 外部交付自动探测：用桩模拟 music/shanhe.mp3 到位 → 自动转已上线、可试听、计数与提示同步
   const p = await page.eval(`(function(){
@@ -151,6 +176,15 @@ export default async function (page) {
   rec("探测到的曲目可试听：走 playMusic(music/shanhe.mp3) 并标正在播放", p.playOk === true && p.playCalls.length === 1 && p.playCalls[0][1] === "music/shanhe.mp3" && p.playing === true, { playOk: p.playOk, calls: p.playCalls, playing: p.playing });
   rec("备用扩展名：.mp3 失败自动试 .ogg 并登记", p.oggCalls.length === 2 && p.oggCalls[0] === "music/shanhe.mp3" && p.oggCalls[1] === "music/shanhe.ogg" && p.oggEff && p.oggEff.ready === true && p.oggEff.file === "music/shanhe.ogg" && p.oggReady === 3, { calls: p.oggCalls, eff: p.oggEff, ready: p.oggReady });
   rec("复位：清空探测结果后回到登记态 2 已上线 / 26 待制作", p.resetReady === 2 && p.resetPending === 26 && p.backReadyN === 2 && p.backPendingN === 26, { resetReady: p.resetReady, resetPending: p.resetPending, backReadyN: p.backReadyN, backPendingN: p.backPendingN });
+
+  // 配乐封面缺图兜底：探测失败时卡片仍正常渲染，仅省略封面
+  const fb = await page.eval(`(function(){
+    HX.extArt._resetProbe();
+    HX.extArt._setProbe(function(src, ok, err){ err(); });
+    G.screen = "music"; location.hash = "#/game"; render();
+    return { cards: document.querySelectorAll(".mus-card").length, cov: document.querySelectorAll(".mus-cov").length, main: document.querySelectorAll(".mus-main").length };
+  })()`);
+  rec("配乐封面缺图兜底：无封面时卡片仍正常渲染 28 张", fb.cards === 28 && fb.cov === 0 && fb.main === 28, fb);
   rec("全程无控制台异常", page.errors.length === 0, page.errors.slice(0, 3));
   console.log("SUMMARY: " + pass + "/" + (pass + fail) + " passed");
 }

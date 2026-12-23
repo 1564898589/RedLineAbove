@@ -8,6 +8,7 @@
      打开音乐鉴赏室时自动探测文件，探测到即转「已上线」并读出时长，不用改代码。
    · 待制作曲目只登记、不冒充：本作不使用 JS 音符、MIDI 或循环音阶冒充配乐；
      缺口与外部制作流程写在本屏顶部与 _dev/音乐资产索引.md。
+   · 配乐封面：assets/music/<曲目 id>.jpg 由 HX.extArt（kind:"cover"）探测，卡片左侧显示 88px 缩略图，缺图自动省略。
    · 状态落在 G.musicRoom：{ v, fav:[], played:{}, last:null }，旧档由 ensure 惰性建起。
    · 入口：导航栏「音乐鉴赏室」→ G.screen='music'；挂载：window.HX.music
    ============================================================ */
@@ -214,8 +215,11 @@
     + ".mus-tab{all:unset;cursor:pointer;border:1px solid var(--mus-line);border-radius:999px;padding:5px 12px;font-size:12.5px;background:#FBF9F3;color:var(--mus-ink);white-space:nowrap}"
     + ".mus-tab.on{background:var(--mus-seal);border-color:var(--mus-seal);color:#fff}"
     + ".mus-list{display:flex;flex-direction:column;gap:9px}"
-    + ".mus-card{border:1px solid var(--mus-line);border-radius:12px;padding:11px 13px;background:var(--mus-paper)}"
+    + ".mus-card{border:1px solid var(--mus-line);border-radius:12px;padding:11px 13px;background:var(--mus-paper);display:flex;gap:12px;align-items:flex-start}"
     + ".mus-card.playing{border-color:var(--mus-seal);box-shadow:0 0 0 1px var(--mus-seal) inset}"
+    + ".mus-main{flex:1;min-width:0}"
+    + ".mus-cov{width:88px;height:88px;flex:none;border-radius:8px;overflow:hidden;border:1px solid var(--mus-line);background:#E7E2D6}"
+    + ".mus-cov img{display:block;width:100%;height:100%;object-fit:cover}"
     + ".mus-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}"
     + ".mus-h b{font-size:14.5px;color:var(--mus-ink)}"
     + ".mus-pill{font-size:11px;border-radius:999px;padding:1px 8px;border:1px solid var(--mus-line)}"
@@ -231,7 +235,7 @@
     + ".mus-wait{color:#7A5A1E}"
     + ".mus-empty{border:1px dashed var(--mus-line);border-radius:12px;padding:18px;text-align:center;font-size:12.5px;color:var(--mus-ink3)}"
     + ".mus-foot .mus-file{margin-left:auto;font-variant-numeric:tabular-nums}"
-    + "@media(max-width:640px){.mus-cat{margin-left:0}.mus-foot .mus-file{margin-left:0;width:100%}}";
+    + "@media(max-width:640px){.mus-cat{margin-left:0}.mus-foot .mus-file{margin-left:0;width:100%}.mus-cov{width:64px;height:64px}}";
 
   function cardHtml(G, M, t) {
     var fav = M.fav.indexOf(t.id) >= 0;
@@ -250,19 +254,35 @@
         + '<button class="mus-btn' + (fav ? " on" : "") + '" onclick="HX.music.toggleFav(\'' + esc(t.id) + '\')">' + (fav ? "★ 已收藏" : "☆ 收藏") + '</button>'
         + '<span class="mus-file">' + (t.loop ? "循环" : "单次") + ' · 时长未定</span>';
     }
+    var cov = "", X = root.HX && root.HX.extArt;
+    if (X && X.has("cover", t.id)) cov = '<div class="mus-cov"><img src="' + esc(X.url("cover", t.id)) + '" alt="" loading="lazy" onerror="this.parentNode.remove()"></div>';
     return '<div class="mus-card' + (playing ? " playing" : "") + '" data-id="' + esc(t.id) + '">'
+      + cov
+      + '<div class="mus-main">'
       + '<div class="mus-h"><b>' + esc(t.title) + '</b>'
       + '<span class="mus-pill ' + (ready ? "ready" : "pending") + '">' + (ready ? "已上线" : "待制作") + '</span>'
       + '<span class="mus-cat">' + esc(CAT_NAME[t.cat] || t.cat) + '</span></div>'
       + '<div class="mus-sub">对应场景：' + esc(t.sub) + '</div>'
       + '<div class="mus-brief">' + esc(t.brief) + '</div>'
       + '<div class="mus-foot">' + foot + '</div>'
+      + '</div>'
       + '</div>';
+  }
+
+  var coversAsked = false;
+  function probeCovers() {
+    var X = root.HX && root.HX.extArt;
+    if (!X || coversAsked) return;
+    coversAsked = true;
+    X.probeAll("cover", TRACKS.map(function (t) { return t.id; }), function () {
+      X.rerenderIf(function () { return root.G && root.G.screen === "music"; });
+    });
   }
 
   function screenHtml() {
     var G = root.G; if (!G) return "";
     probe();
+    probeCovers();
     var M = ensure(G);
     var list = TRACKS.filter(function (t) {
       if (curTab === "all") return true;
