@@ -670,6 +670,105 @@
   }
 
   /* ---------------- 年度推进：宏观账本 + 供应链 + 企业生命周期 + 招商线索 ---------------- */
+  /* ---------------- 单品市场：五类大宗商品供需出清与行业构成（31.5-4 / 31.5-6） ---------------- */
+  var GOODS = [
+    { k: "food", n: "粮食", w: 0.28, inds: { agri: 1 } },
+    { k: "energy", n: "能源", w: 0.14, inds: { energy: 1 } },
+    { k: "build", n: "建材", w: 0.18, inds: { manufacture: 1 } },
+    { k: "light", n: "日用消费品", w: 0.24, inds: { manufacture: 0.5, service: 1 } },
+    { k: "equip", n: "装备与电子", w: 0.16, inds: { tech: 1, manufacture: 0.4 } }
+  ];
+  var IND_K = ["manufacture", "service", "agri", "energy", "tech"];
+  var IND_N = { manufacture: "制造", service: "服务", agri: "农业", energy: "能源", tech: "科技" };
+  function escG(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  /* 供给看本省企业营收的行业构成，需求看人口、投资、消费与出口；价格按缺口往均衡回归；
+     贸易开放度大于 1 时，行业构成逐年往出口占比高的行业挪（31.5-6）。 */
+  function goodsClear(eList, payroll, gdp, pop, ext, tradeOpen, prevLed) {
+    var gWan = Math.max(1, gdp * 10000);
+    var pg = (prevLed && prevLed.goods) || null;
+    var prevInvRate = clamp(fin(prevLed && prevLed.investmentRate, 0.35), 0.05, 0.9);
+    var prevConsRate = clamp(fin(prevLed && prevLed.consumptionRate, 0.55), 0.2, 0.95);
+    var expRate = clamp(fin(prevLed && prevLed.exports, 0) / gWan, 0, 0.6);
+    var popK = clamp(pop / 1000, 0.05, 9);
+    var indRev = {}, indExp = {}, totRev = 0, totExp = 0;
+    eList.forEach(function (x) {
+      var ind = x.en.industry || "service";
+      var rv = Math.max(0, fin(x.en.revenue, 0));
+      indRev[ind] = (indRev[ind] || 0) + rv; totRev += rv;
+      var ex = rv * fin(x.shr, 0);
+      indExp[ind] = (indExp[ind] || 0) + ex; totExp += ex;
+    });
+    var led = { goods: {}, index: 100, infl: 0, indMix: {}, indShift: "", indShiftPct: 0 };
+    var wsum = 0, psum = 0, shiftSum = 0;
+    GOODS.forEach(function (g1) {
+      var supShare = 0;
+      Object.keys(g1.inds).forEach(function (ind) {
+        supShare += (totRev > 0 ? (indRev[ind] || 0) / totRev : 0.2) * g1.inds[ind];
+      });
+      var sup = clamp(12 + supShare * 88, 8, 100);
+      var dem;
+      if (g1.k === "food") dem = 34 + popK * 9 + (ext ? clamp((ext.food - 100) * 0.35, -8, 8) : 0);
+      else if (g1.k === "energy") dem = 28 + prevInvRate * 70 + (ext ? clamp((ext.energy - 100) * 0.3, -10, 10) : 0);
+      else if (g1.k === "build") dem = 22 + prevInvRate * 95;
+      else if (g1.k === "light") dem = 28 + prevConsRate * 55 + clamp(payroll / gWan * 45, 0, 22);
+      else dem = 22 + expRate * 95 + prevInvRate * 26 + (ext ? clamp(ext.demand * 1.1, -8, 8) : 0);
+      dem = clamp(dem, 8, 120);
+      var p0 = pg && pg[g1.k] ? fin(pg[g1.k].p, 100) : 100;
+      var gap = (dem - sup) / Math.max(20, sup);
+      var p1 = r1(clamp(p0 * (1 + 0.4 * gap), 55, 190));
+      led.goods[g1.k] = { n: g1.n, s: Math.round(sup), d: Math.round(dem), p: p1 };
+      var chg = p0 > 0 ? p1 / p0 - 1 : 0;
+      wsum += g1.w; psum += g1.w * p1; shiftSum += g1.w * chg;
+    });
+    led.index = r1(wsum > 0 ? psum / wsum : 100);
+    led.infl = r2(clamp(shiftSum * 100, -8, 12));
+    /* 行业构成：基数沿用上年构成（首次按企业营收占比），再往出口占比高的行业逐年推移 */
+    var base = {}, hasBase = !!(prevLed && prevLed.indMix && typeof prevLed.indMix.manufacture === "number");
+    IND_K.forEach(function (k) {
+      base[k] = hasBase ? clamp(fin(prevLed.indMix[k], 0.2), 0.02, 0.75) : (totRev > 0 ? (indRev[k] || 0) / totRev : 0.2);
+    });
+    var open = clamp(tradeOpen - 1, -0.2, 0.35);
+    var tilt = 0.16 * open;
+    var nm = {}, nsum = 0;
+    IND_K.forEach(function (k) {
+      var exSh = totExp > 0 ? (indExp[k] || 0) / totExp : 0.2;
+      var v = base[k] + tilt * (exSh - base[k]) + (base[k] - 0.2) * 0.02;
+      nm[k] = clamp(v, 0.02, 0.75); nsum += nm[k];
+    });
+    var best = IND_K[0], bestGain = -9;
+    IND_K.forEach(function (k) {
+      nm[k] = Math.round(nm[k] / Math.max(0.01, nsum) * 1000) / 1000;
+      led.indMix[k] = nm[k];
+      var gain = nm[k] - base[k];
+      if (gain > bestGain) { bestGain = gain; best = k; }
+    });
+    led.indShift = bestGain > 0.0005 ? (IND_N[best] || best) : "";
+    led.indShiftPct = r2(bestGain * 100);
+    return led;
+  }
+  function goodsHtml(goods, indMix) {
+    if (!goods) return "";
+    var h = "";
+    GOODS.forEach(function (g) {
+      var x = goods[g.k]; if (!x) return;
+      var gap = x.d - x.s;
+      var cls = gap > 8 ? "b" : (gap < -8 ? "g" : "m");
+      var pct = Math.round(clamp(x.d / Math.max(1, x.s + x.d) * 100, 2, 98));
+      h += '<div class="gd-row"><b>' + escG(x.n || g.n) + '</b>'
+        + '<span>供给 ' + x.s + ' · 需求 ' + x.d + '</span>'
+        + '<div class="gd-bar"><i class="' + cls + '" style="width:' + pct + '%"></i></div>'
+        + '<em>价格指数 ' + x.p + (gap > 0 ? '（偏紧）' : (gap < 0 ? '（偏松）' : '（平衡）')) + '</em></div>';
+    });
+    if (indMix) {
+      h += '<div class="gd-mix"><b>行业构成</b>';
+      IND_K.forEach(function (k) {
+        var v = fin(indMix[k], 0);
+        h += '<span>' + escG(IND_N[k] || k) + ' ' + (Math.round(v * 1000) / 10) + '%</span>';
+      });
+      h += '</div>';
+    }
+    return h;
+  }
   function yearTick(G) {
     if (!G || !G.juris || !G.juris.prov) return null;
     var M = ensure(G); if (!M) return null;
@@ -749,6 +848,16 @@
       var port = isPort(k) ? 1 : 0;
       var portBonus = port * (0.22 + clamp((60 - logiRef) / 150, -0.08, 0.25));
       var tradeOpen = clamp(0.85 + portBonus + logiFactor * 0.45 + (econ - 50) * 0.003 + (r() - 0.5) * 0.04, 0.55, 1.35);
+      /* 单品市场出清（0.93.17）：五类商品供需定价，物价波动按 35% 并入通胀目标后重算物价与实际收入 */
+      var gm = null;
+      try { gm = goodsClear(eList, payroll, g, pop, ext, tradeOpen, led); } catch (eG) { gm = null; }
+      if (gm) {
+        targetInf += clamp(gm.infl * 0.35, -1.2, 1.5);
+        inflation = r2(clamp(fin(prev.inflation, 1.8) * 0.5 + targetInf * 0.5, -1.5, 12));
+        cpi = r2(fin(prev.cpi, 100) * (1 + inflation / 100));
+        realIncome = Math.round(payroll / (cpi / 100));
+        realIncomeYoY = r3(fin(prev.realIncome, 0) > 0 ? realIncome / prev.realIncome - 1 : -inflation / 100);
+      }
 
       /* 3) 进出口：出口按 GDP×行业外向度组合×口岸开放度建模，再按企业外向权重分摊到企业出口额；
          进口按消费+投资派生；同步写入企业下年贸易气候（tradeShock） */
@@ -818,6 +927,10 @@
       led.investmentRate = invRate; led.consumptionRate = consRate;
       led.supplyLinks = ss.links; led.supplyDisrupted = ss.disrupted;
       led.extDemand = ext ? r2(ext.demand) : 0; led.extEnergy = ext ? Math.round(ext.energy) : 100; led.extNet = r2(extG * 100);
+      if (gm) {
+        led.goods = gm.goods; led.goodsIndex = gm.index; led.goodsInfl = gm.infl;
+        led.indMix = gm.indMix; led.indShift = gm.indShift; led.indShiftPct = gm.indShiftPct;
+      }
 
       M.prov[e.name] = {
         name: e.name, year: year, cpi: cpi, inflation: inflation,
@@ -825,7 +938,9 @@
         unemployment: u, laborForceRate: lfr, employed: employed, unemployed: unemployed,
         exports: exports, imports: imports, tradeBalance: tradeBalance, tradeOpen: r3(tradeOpen),
         investmentRate: invRate, consumptionRate: consRate, inv: inv, cons: cons,
-        port: port, logiCost: logiCost, supplyLinks: ss.links, supplyDisrupted: ss.disrupted
+        port: port, logiCost: logiCost, supplyLinks: ss.links, supplyDisrupted: ss.disrupted,
+        goods: gm ? gm.goods : null, goodsIndex: gm ? gm.index : 100, goodsInfl: gm ? gm.infl : 0,
+        indMix: gm ? gm.indMix : null, indShift: gm ? gm.indShift : ""
       };
 
       /* 7) 企业涉外行为年度事件（外资/合资/并购/撤资） */
@@ -1015,7 +1130,8 @@
     locate: locate, provView: provView, nationView: nationView, supplyView: supplyView,
     promoteView: promoteView, corpView: corpView, selfTest: selfTest,
     STAGES: PROMOTE_STAGES, STAGE_CN: PROMOTE_CN, IND_CN: IND_CN,
-    _rngFrom: rngFrom, _hashStr: hashStr
+    _rngFrom: rngFrom, _hashStr: hashStr,
+    goodsHtml: goodsHtml, GOODS: GOODS, IND_N: IND_N
   };
   root.HX = root.HX || {};
   root.HX.macro = API;
