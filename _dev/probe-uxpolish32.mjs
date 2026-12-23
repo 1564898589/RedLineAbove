@@ -117,6 +117,35 @@ export default async function (page) {
     "390 窄屏滚动后 HUD 仍贴标题栏下方且不溢出", F);
   await page.send("Emulation.clearDeviceMetricsOverride");
 
+  /* G. 贴底过渡带扫描：任意可见位置都不得被吸顶标题栏遮挡或越出地图（ia34 修复回归） */
+  const sizes = [{ w: 1280, h: 700, m: false }, { w: 900, h: 500, m: false }, { w: 390, h: 700, m: true }];
+  let bandBad = [], bandSamples = 0;
+  for (const sz of sizes) {
+    await page.send("Emulation.setDeviceMetricsOverride", { width: sz.w, height: sz.h, deviceScaleFactor: 1, mobile: sz.m });
+    await sleep(220);
+    await page.eval("(function(){try{var scr=document.querySelector('.screen');scr.scrollTop=0;mpSetHover('P01');mpSetHover('P06');}catch(e){}return true;})()");
+    await sleep(140);
+    const maxSt = await page.eval("(function(){try{var s=document.querySelector('.screen');return Math.max(0,s.scrollHeight-s.clientHeight);}catch(e){return 0;}})()");
+    const start = Math.max(0, maxSt - 320);
+    for (let st = start; st <= maxSt; st += 20) {
+      await page.eval("(function(){try{var scr=document.querySelector('.screen');scr.scrollTop=" + st + ";}catch(e){}return true;})()");
+      await sleep(45);
+      const r = await page.eval(`(function(){try{
+        var hud=document.getElementById('mp-hud'), head=document.querySelector('.screen .screen-top'), svg=document.getElementById('mp-map-svg');
+        if(!hud||!head||!svg)return {skip:true};
+        var hr=hud.getBoundingClientRect(), hb=head.getBoundingClientRect().bottom, sb=svg.getBoundingClientRect().bottom;
+        return {st:Math.round(document.querySelector('.screen').scrollTop), vis:getComputedStyle(hud).visibility,
+          top:Math.round(hr.top), bottom:Math.round(hr.bottom), hb:Math.round(hb), sb:Math.round(sb)};
+      }catch(e){return {err:String(e)}}})()`);
+      if (r.skip || r.err) { bandBad.push({ sz: sz.w + "x" + sz.h, st: st, err: r.err || "skip" }); continue; }
+      bandSamples++;
+      if (r.vis !== "hidden") {
+        if (r.top < r.hb + 4) bandBad.push({ sz: sz.w + "x" + sz.h, r: r, why: "above-header" });
+      }
+    }
+  }
+  chk(bandBad.length === 0 && bandSamples >= 30, "贴底过渡带任意可见位置不压标题栏", { bandSamples, bandBad: bandBad.slice(0, 5) });
+
   const errors = page.errors.filter(e => !/favicon|Failed to load resource/.test(e));
   chk(errors.length === 0, "全程无脚本异常", errors.slice(0, 2));
   console.log("SUMMARY probe-uxpolish32 " + passed + "/" + (passed + failed));

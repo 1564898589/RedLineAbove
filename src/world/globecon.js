@@ -1426,13 +1426,13 @@
     var svg = '<svg class="gl-kline" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" data-tf="' + tf + '" data-bars="' + n + '" data-w="' + (wpx || 0) + '">';
     for (var g = 0; g <= 4; g++) {
       var gy = padT + pvH * g / 4, gv = hi - (hi - lo) * g / 4;
-      svg += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="' + (g === 4 ? "#8a7a64" : "#2b3a4a") + '" stroke-width="0.6" opacity="' + (g === 4 ? 0.6 : 0.5) + '"/>';
+      svg += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="' + (g === 4 ? "#B8AD94" : "#E3DCCB") + '" stroke-width="0.7" opacity="0.9"/>';
       svg += '<text x="' + (padL - 5) + '" y="' + (gy + 3).toFixed(1) + '" text-anchor="end" class="gl-ax">' + gv.toFixed(2) + '</text>';
     }
     svg += '<text x="' + (W - padR + 4) + '" y="' + (vTop - 5) + '" class="gl-ax">成交量</text>';
-    svg += '<line x1="' + padL + '" y1="' + vTop + '" x2="' + (W - padR) + '" y2="' + vTop + '" stroke="#8a7a64" stroke-width="0.5" opacity="0.5"/>';
+    svg += '<line x1="' + padL + '" y1="' + vTop + '" x2="' + (W - padR) + '" y2="' + vTop + '" stroke="#B8AD94" stroke-width="0.6" opacity="0.8"/>';
     bars.forEach(function (b, i) {
-      var up = b.c >= b.o, col = up ? "#e2574c" : "#2f9e6e";
+      var up = b.c >= b.o, col = up ? "#B03A2E" : "#2F6B52";
       var x = X(i), x1 = padL + i * step, x2 = padL + (i + 1) * step;
       var yo = Y(b.o), yc = Y(b.c), yh = Y(b.h), yl = Y(b.l);
       var top = Math.min(yo, yc), bh = Math.max(1, Math.abs(yc - yo));
@@ -1441,10 +1441,10 @@
       var vh = Math.max(0.6, (vTop + vH) - VY(b.v || 0));
       svg += '<rect x="' + (x - bw / 2).toFixed(2) + '" y="' + VY(b.v || 0).toFixed(2) + '" width="' + bw.toFixed(2) + '" height="' + vh.toFixed(2) + '" fill="' + col + '" opacity="0.55"/>';
     });
-    [["MA5", 5, "#e8b84a"], ["MA10", 10, "#5aa9e6"], ["MA20", 20, "#c66bd8"], ["MA60", 60, "#d9d2c3"]].forEach(function (mm) {
+    [["MA5", 5, "#8A5F1E"], ["MA10", 10, "#2E5F8A"], ["MA20", 20, "#6B3F82"], ["MA60", 60, "#6F6A5E"]].forEach(function (mm) {
       var pts = [];
       for (var i = 0; i < n; i++) { var v = maAt(bars, i, mm[1]); if (v != null) pts.push(X(i).toFixed(1) + "," + Y(v).toFixed(1)); }
-      if (pts.length > 1) svg += '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + mm[2] + '" stroke-width="1.3" opacity="0.9" data-ma="' + mm[1] + '"/>';
+      if (pts.length > 1) svg += '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + mm[2] + '" stroke-width="1.5" opacity="0.95" data-ma="' + mm[1] + '"/>';
     });
     /* 事件对齐标记：把事件时间映射到最近的可见 K 线 */
     var evs = (f.events || []).filter(function (e) { return e.abs <= bars[n - 1].abs + 1.5 && e.abs >= bars[0].abs - 0.99; }).slice(0, 12);
@@ -1453,13 +1453,13 @@
       for (var i = 0; i < n; i++) { var d = Math.abs((bars[i].srcAbs != null ? bars[i].srcAbs : Math.floor(bars[i].abs)) - e.abs); if (d < best) { best = d; idx = i; } }
       if (idx < 0 || best > 14) return;
       var ex = X(idx), ey = Math.max(padT + 4, Math.min(vTop - 4, Y(bars[idx].h) - 8));
-      svg += '<g class="gl-evm" data-ev="' + esc(e.type) + '" data-title="' + esc(e.title) + '"><path d="M' + ex.toFixed(1) + ' ' + (ey - 7).toFixed(1) + ' l4 6 l-8 0 z" fill="#f2c14e" stroke="#2b1f0e" stroke-width="0.6"/><line x1="' + ex.toFixed(1) + '" y1="' + (ey - 1).toFixed(1) + '" x2="' + ex.toFixed(1) + '" y2="' + (vTop + vH).toFixed(1) + '" stroke="#f2c14e" stroke-width="0.5" stroke-dasharray="2 3" opacity="0.55"/><title>' + dateTxt(e.abs) + ' ' + esc(e.title) + '</title></g>';
+      svg += '<g class="gl-evm" data-ev="' + esc(e.type) + '" data-title="' + esc(e.title) + '"><path d="M' + ex.toFixed(1) + ' ' + (ey - 7).toFixed(1) + ' l4 6 l-8 0 z" fill="#C9962E" stroke="#6B4A12" stroke-width="0.6"/><line x1="' + ex.toFixed(1) + '" y1="' + (ey - 1).toFixed(1) + '" x2="' + ex.toFixed(1) + '" y2="' + (vTop + vH).toFixed(1) + '" stroke="#B8860B" stroke-width="0.6" stroke-dasharray="2 3" opacity="0.7"/><title>' + dateTxt(e.abs) + ' ' + esc(e.title) + '</title></g>';
     });
     var loB = bars[Math.min(2, n - 1)], hiB = bars[n - 1];
     svg += '<text x="' + (padL + 2) + '" y="' + (H - 3) + '" class="gl-ax">' + dateTxt(Math.floor(bars[0].abs)) + '</text>';
     svg += '<text x="' + (W - padR) + '" y="' + (H - 3) + '" text-anchor="end" class="gl-ax">' + dateTxt(Math.floor(bars[n - 1].abs)) + '</text>';
     svg += '</svg>';
-    var leg = '<div class="gl-chartleg"><span class="lk up">红涨</span><span class="lk dn">绿跌</span><span style="color:#e8b84a">MA5</span><span style="color:#5aa9e6">MA10</span><span style="color:#c66bd8">MA20</span><span style="color:#d9d2c3">MA60</span><span>事件 ▲ ' + evs.length + '</span></div>';
+    var leg = '<div class="gl-chartleg"><span class="lk up">红涨</span><span class="lk dn">绿跌</span><span style="color:#7A5316">MA5</span><span style="color:#24527A">MA10</span><span style="color:#6B3F82">MA20</span><span style="color:#5F5A50">MA60</span><span>事件 ▲ ' + evs.length + '</span></div>';
     return svg + leg;
   }
   function sparkSvg(vals, w, h, color) {
@@ -1467,19 +1467,24 @@
     if (vals.length < 2) return '<span class="gl-nospark">数据不足</span>';
     var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
     if (hi === lo) hi = lo + 1;
-    var pts = vals.map(function (v, i) { return (i / (vals.length - 1) * (w - 4) + 2).toFixed(1) + "," + (h - 3 - (v - lo) / (hi - lo) * (h - 6)).toFixed(1); }).join(" ");
-    return '<svg class="gl-spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><polyline points="' + pts + '" fill="none" stroke="' + (color || "#e2574c") + '" stroke-width="1.6"/></svg>';
+    var pts = [], i, x, y;
+    for (i = 0; i < vals.length; i++) { x = i / (vals.length - 1) * (w - 4) + 2; y = h - 3 - (vals[i] - lo) / (hi - lo) * (h - 7); pts.push(x.toFixed(1) + "," + y.toFixed(1)); }
+    var line = pts.join(" "), fx = pts[0].split(",")[0], lx = pts[pts.length - 1].split(",")[0];
+    var area = line + " " + lx + "," + (h - 1) + " " + fx + "," + (h - 1);
+    var col = color || "#B03A2E";
+    return '<svg class="gl-spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><line x1="2" y1="' + (h - 3) + '" x2="' + (w - 2) + '" y2="' + (h - 3) + '" stroke="#CFC5AC" stroke-width="0.6" opacity="0.7"/><polygon points="' + area + '" fill="' + col + '" opacity="0.10"/><polyline points="' + line + '" fill="none" stroke="' + col + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
   }
   function barsSvg(vals, w, h, colors) {
     if (!vals || vals.length < 1) return "";
     var lo = Math.min(0, Math.min.apply(null, vals)), hi = Math.max(0, Math.max.apply(null, vals));
     if (hi === lo) hi = lo + 1;
-    var bw = (w - 4) / vals.length;
+    var slot = (w - 4) / Math.max(vals.length, 8), bw = Math.min(slot, 16);
+    var offX = 2 + (w - 4 - slot * vals.length) / 2;
     var s = '<svg class="gl-spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">';
     vals.forEach(function (v, i) {
       var y0 = h - 3 - (Math.max(0, v) - lo) / (hi - lo) * (h - 6), y1 = h - 3 - (Math.min(0, v) - lo) / (hi - lo) * (h - 6);
-      var c = colors ? colors[i] : (v >= 0 ? "#e2574c" : "#2f9e6e");
-      s += '<rect x="' + (2 + i * bw).toFixed(1) + '" y="' + Math.min(y0, y1).toFixed(1) + '" width="' + Math.max(1, bw - 1).toFixed(1) + '" height="' + Math.max(1, Math.abs(y0 - y1)).toFixed(1) + '" fill="' + c + '" opacity="0.85"/>';
+      var c = colors ? colors[i] : (v >= 0 ? "#B03A2E" : "#2F6B52");
+      s += '<rect x="' + (offX + i * slot + (slot - bw) / 2).toFixed(1) + '" y="' + Math.min(y0, y1).toFixed(1) + '" width="' + Math.max(2, bw - 1).toFixed(1) + '" height="' + Math.max(1, Math.abs(y0 - y1)).toFixed(1) + '" fill="' + c + '" opacity="0.85"/>';
     });
     return s + '</svg>';
   }
@@ -1552,7 +1557,7 @@
     exs.slice(0, 9).forEach(function (ex) {
       var chg = (ex.index / Math.max(1, ex.prevIndex || ex.index) - 1) * 100;
       var m = st.macro[ex.country] || {};
-      h += '<div class="gl-idx" onclick="HX.globe.act(\'ex\',\'' + ex.id + '\')"><div class="gl-idx-t"><b>' + esc(ex.short || ex.name) + '</b><span class="gl-pill">' + (ex.tier === 1 ? "核心" : ex.tier === 2 ? "区域" : "新兴") + '</span></div><div class="gl-idx-v">' + num(ex.index, 1) + ' <span class="' + (chg >= 0 ? "up" : "dn") + '">' + pct(chg) + '</span></div>' + sparkSvg((ex.idxHist || []).slice(-36), 220, 44, chg >= 0 ? "#e2574c" : "#2f9e6e") + '<div class="gl-idx-m">' + esc(ex.currency) + ' · 成交 ' + money(ex.turnover) + ' · 涨' + (ex.breadth ? ex.breadth.up : 0) + '/跌' + (ex.breadth ? ex.breadth.down : 0) + '</div></div>';
+      h += '<div class="gl-idx" onclick="HX.globe.act(\'ex\',\'' + ex.id + '\')"><div class="gl-idx-t"><b>' + esc(ex.short || ex.name) + '</b><span class="gl-pill">' + (ex.tier === 1 ? "核心" : ex.tier === 2 ? "区域" : "新兴") + '</span></div><div class="gl-idx-v">' + num(ex.index, 1) + ' <span class="' + (chg >= 0 ? "up" : "dn") + '">' + pct(chg) + '</span></div>' + sparkSvg((ex.idxHist || []).slice(-36), 220, 44, chg >= 0 ? "#B03A2E" : "#2F6B52") + '<div class="gl-idx-m">' + esc(ex.currency) + ' · 成交 ' + money(ex.turnover) + ' · 涨' + (ex.breadth ? ex.breadth.up : 0) + '/跌' + (ex.breadth ? ex.breadth.down : 0) + '</div></div>';
     });
     h += '</div>';
     /* 国家表现 */
@@ -1560,7 +1565,7 @@
     exs.slice(0, 8).forEach(function (ex) {
       var m = st.macro[ex.country]; if (!m) return;
       var chg = (ex.index / Math.max(1, ex.prevIndex || ex.index) - 1) * 100;
-      h += '<div class="gl-card"><div class="gl-c-h"><b>' + esc(m.name || ex.country) + '</b><span class="gl-pill">' + DEV_N[m.dev] + ' · ' + esc(m.credit) + '</span></div><div class="gl-kv"><span>增长 <b class="' + (m.growth >= 0 ? "up" : "dn") + '">' + pct(m.growth, 1) + '</b></span><span>通胀 ' + r1(m.infl) + '%</span><span>利率 ' + r2(m.rate) + '%</span><span>股指 ' + pct(chg) + '</span></div>' + sparkSvg(m.growthHist.slice(-20), 260, 38, "#e8b84a") + '<div class="gl-mini">汇率 ' + fmtFx(m.fx) + ' · 外资流 ' + (fin(m.flow, 0) >= 0 ? "+" : "") + Math.round(fin(m.flow, 0)) + ' 亿 · 评级 ' + m.credit + '</div></div>';
+      h += '<div class="gl-card"><div class="gl-c-h"><b>' + esc(m.name || ex.country) + '</b><span class="gl-pill">' + DEV_N[m.dev] + ' · ' + esc(m.credit) + '</span></div><div class="gl-kv"><span>增长 <b class="' + (m.growth >= 0 ? "up" : "dn") + '">' + pct(m.growth, 1) + '</b></span><span>通胀 ' + r1(m.infl) + '%</span><span>利率 ' + r2(m.rate) + '%</span><span>股指 ' + pct(chg) + '</span></div>' + sparkSvg(m.growthHist.slice(-20), 260, 38, "#B8860B") + '<div class="gl-mini">汇率 ' + fmtFx(m.fx) + ' · 外资流 ' + (fin(m.flow, 0) >= 0 ? "+" : "") + Math.round(fin(m.flow, 0)) + ' 亿 · 评级 ' + m.credit + '</div></div>';
     });
     h += '</div>';
     /* 热门板块 */
@@ -1577,7 +1582,7 @@
       });
       return s + '</div></div>';
     }
-    h += '<div class="gl-grid2">' + rankTable("市值榜 TOP10", caps, "cap") + rankTable("涨幅榜", gainers, "chg") + rankTable("跌幅榜", losers, "chg") + '</div>';
+    h += '<div class="gl-grid3">' + rankTable("市值榜 TOP10", caps, "cap") + rankTable("涨幅榜", gainers, "chg") + rankTable("跌幅榜", losers, "chg") + '</div>';
     /* 财经新闻与事件 */
     var evs = (st.events || []).slice(0, 10);
     h += '<div class="gl-sec-h">财经快讯与事件<span class="gl-note">自动生成，与真实企业/国家事件绑定，点击查看成因与影响</span></div><div class="gl-news">';
@@ -1613,7 +1618,7 @@
       h += '<div class="gl-ex"><div class="gl-c-h"><b>' + esc(ex.name) + '</b><span class="gl-pill">' + (ex.tier === 1 ? "核心所" : ex.tier === 2 ? "区域所" : "新兴所") + '</span></div>' +
         '<div class="gl-kv"><span>国家/城市 ' + esc(cidName(ex.country)) + ' · ' + esc(ex.city) + '</span></div>' +
         '<div class="gl-kv"><span>币种 ' + esc(ex.currency) + ' · 汇率 ' + fmtFx(ex.fx) + '</span><span>设立 ' + fin(ex.openYear, 0) + ' 年</span></div>' +
-        '<div class="gl-kv"><span>指数 <b>' + num(ex.index, 1) + '</b> <b class="' + (chg >= 0 ? "up" : "dn") + '">' + pct(chg) + '</b></span><span>上市 ' + fin(ex.listed, 0) + ' 家</span></div>' + sparkSvg((ex.idxHist || []).slice(-40), 280, 40, chg >= 0 ? "#e2574c" : "#2f9e6e") +
+        '<div class="gl-kv"><span>指数 <b>' + num(ex.index, 1) + '</b> <b class="' + (chg >= 0 ? "up" : "dn") + '">' + pct(chg) + '</b></span><span>上市 ' + fin(ex.listed, 0) + ' 家</span></div>' + sparkSvg((ex.idxHist || []).slice(-40), 280, 40, chg >= 0 ? "#B03A2E" : "#2F6B52") +
         '<div class="gl-kv"><span>规则 T+' + (ex.rule && ex.rule.settlement === "T+2" ? "2" : "1") + ' · 涨跌停 ±' + lim + '%</span><span>佣金 ' + (ex.rule ? ex.rule.feeBps : 0) + '‰ · 印花 ' + (ex.rule ? ex.rule.stampBps : 0) + '‰</span></div>' +
         '<div class="gl-kv"><span>监管 ' + esc(ex.regulator && ex.regulator.strict || "中") + '（评分 ' + (ex.regulator ? ex.regulator.quality : 0) + '）</span><span>资本管制 ' + esc(ex.capControl || "开放") + '</span></div>' +
         '<div class="gl-kv"><span>投资者结构 本地 ' + (ex.investor ? ex.investor.local : 0) + '% / 机构 ' + (ex.investor ? ex.investor.inst : 0) + '%</span><span>外资上限 ' + Math.round((ex.investor ? ex.investor.foreignLimit : 0) * 100) + '%</span></div>' +
@@ -1628,10 +1633,10 @@
     var inst = allInstruments(G, st).filter(function (f) { if (!f.listed || f.status !== "active") return false; if (ui.ex && ui.ex !== "all" && (f.ex || "own") !== ui.ex && !(ui.ex === "own" && f.country === "own")) return false; if (ui.sector && f.industry !== ui.sector) return false; if (ui.q && (f.name + " " + f.code + " " + f.countryName).toLowerCase().indexOf(ui.q.toLowerCase()) < 0) return false; return true; });
     var sorters = { cap: function (a, b) { return b.shares * b.price - a.shares * a.price; }, chg: function (a, b) { return (b.price / Math.max(0.01, b.prevPx || b.price)) - (a.price / Math.max(0.01, a.prevPx || a.price)); }, pe: function (a, b) { return (a.price / Math.max(0.01, a.eps)) - (b.price / Math.max(0.01, b.eps)); }, name: function (a, b) { return a.name.localeCompare(b.name); } };
     inst.sort(sorters[ui.sort] || sorters.cap);
-    var h = '<div class="gl-filter"><input id="gl-q" class="gl-inp" placeholder="搜索名称/代码/国家" value="' + esc(ui.q) + '"><button class="gl-btn" onclick="HX.globe.act(\'q\')">搜索</button>' +
-      '<select class="gl-sel" onchange="HX.globe.act(\'ex\',this.value)"><option value="all"' + (!ui.ex || ui.ex === "all" ? " selected" : "") + '>全部交易所</option>' + exs.map(function (e) { return '<option value="' + e.id + '"' + (ui.ex === e.id ? " selected" : "") + '>' + esc(e.short || e.name) + '</option>'; }).join("") + '</select>' +
-      '<select class="gl-sel" onchange="HX.globe.act(\'sector\',this.value)"><option value="">全部行业</option>' + SEC_KEYS.map(function (k) { return '<option value="' + k + '"' + (ui.sector === k ? " selected" : "") + '>' + SEC[k].n + '</option>'; }).join("") + '</select>' +
-      '<select class="gl-sel" onchange="HX.globe.act(\'sort\',this.value)"><option value="cap"' + (ui.sort === "cap" ? " selected" : "") + '>按总市值</option><option value="chg"' + (ui.sort === "chg" ? " selected" : "") + '>按涨跌幅</option><option value="pe"' + (ui.sort === "pe" ? " selected" : "") + '>按市盈率</option><option value="name"' + (ui.sort === "name" ? " selected" : "") + '>按名称</option></select></div>';
+    var h = '<div class="gl-filter"><input id="gl-q" class="gl-inp" aria-label="搜索全球经济名称、代码或国家" placeholder="搜索名称/代码/国家" value="' + esc(ui.q) + '"><button class="gl-btn" onclick="HX.globe.act(\'q\')">搜索</button>' +
+      '<select class="gl-sel" aria-label="交易所筛选" onchange="HX.globe.act(\'ex\',this.value)"><option value="all"' + (!ui.ex || ui.ex === "all" ? " selected" : "") + '>全部交易所</option>' + exs.map(function (e) { return '<option value="' + e.id + '"' + (ui.ex === e.id ? " selected" : "") + '>' + esc(e.short || e.name) + '</option>'; }).join("") + '</select>' +
+      '<select class="gl-sel" aria-label="行业筛选" onchange="HX.globe.act(\'sector\',this.value)"><option value="">全部行业</option>' + SEC_KEYS.map(function (k) { return '<option value="' + k + '"' + (ui.sector === k ? " selected" : "") + '>' + SEC[k].n + '</option>'; }).join("") + '</select>' +
+      '<select class="gl-sel" aria-label="证券排序方式" onchange="HX.globe.act(\'sort\',this.value)"><option value="cap"' + (ui.sort === "cap" ? " selected" : "") + '>按总市值</option><option value="chg"' + (ui.sort === "chg" ? " selected" : "") + '>按涨跌幅</option><option value="pe"' + (ui.sort === "pe" ? " selected" : "") + '>按市盈率</option><option value="name"' + (ui.sort === "name" ? " selected" : "") + '>按名称</option></select></div>';
     h += '<div class="gl-count">筛选到 ' + inst.length + ' 只在市证券（含东澜旧交易所 10 只）</div>';
     /* 行业排名表 */
     if (inst.length) {
@@ -1640,7 +1645,7 @@
       h += '<div class="gl-firmgrid">';
       inst.slice(0, 160).forEach(function (f) {
         var chg = (f.price / Math.max(0.01, f.prevPx || f.price) - 1) * 100;
-        h += '<div class="gl-firm" onclick="HX.globe.act(\'open\',\'' + f.id + '\')"><div class="gl-c-h"><b>' + esc(f.name) + '</b><span class="gl-code">' + esc(f.code || f.id.split(":").pop()) + '</span></div>' +
+        h += '<div class="gl-firm" onclick="HX.globe.act(\'open\',\'' + f.id + '\')"><div class="gl-c-h"><b>' + esc(f.name) + '</b><span class="gl-code">代码 ' + esc(String(f.code || f.id).split(":").pop()) + '</span></div>' +
           '<div class="gl-kv"><span>' + esc(cidName(f.country)) + ' · ' + esc(f.sector) + '</span><span class="gl-pill">' + esc(OWN_N[f.ownership] || f.ownership) + '</span></div>' +
           '<div class="gl-firm-px"><b class="gl-px">' + f.price.toFixed(2) + '</b><span class="' + (chg >= 0 ? "up" : "dn") + '">' + pct(chg) + '</span></div>' +
           '<div class="gl-kv"><span>市值 ' + money(f.shares * f.price * 10000) + '</span><span>PE ' + (f.eps > 0 ? (f.price / f.eps).toFixed(1) : "亏损") + ' · PB ' + (f.bvps > 0 ? (f.price / f.bvps).toFixed(1) : "—") + '</span></div>' +
@@ -1655,57 +1660,50 @@
     var f = findInst(G, st, ui.firm);
     if (!f) {
       var list = allInstruments(G, st).filter(function (x) { return x.listed && x.status === "active"; }).slice(0, 20);
-      return '<div class="gl-empty">还没有选择个股。可从行情首页/全球个股点开，或先看这几只：</div><div class="gl-firmgrid">' + list.map(function (x) { return '<div class="gl-firm" onclick="HX.globe.act(\'open\',\'' + x.id + '\')"><div class="gl-c-h"><b>' + esc(x.name) + '</b></div><div class="gl-firm-px"><b>' + x.price.toFixed(2) + '</b></div></div>'; }).join("") + '</div>';
+      return '<div class="gl-empty">还没有选择个股。可从行情首页/全球个股点开，或先看这几只：</div><div class="gl-firmgrid">' + list.map(function (x) { return '<div class="gl-firm" onclick="HX.globe.act(\'open\',\'' + x.id + '\')"><div class="gl-c-h"><b>' + esc(x.name) + '</b></div><div class="gl-firm-px"><b class="gl-px">' + x.price.toFixed(2) + '</b></div></div>'; }).join("") + '</div>';
     }
     var ex = f.own || f.country === "own" ? ownExchange(G) : (exById(st, f.ex) || exByCountry(st, f.country));
-    var m = st.macro[f.country] || st.macro.own || {};
     var chg = (f.price / Math.max(0.01, f.prevPx || f.price) - 1) * 100;
-    var h = '<div class="gl-dhead"><button class="gl-back" onclick="HX.globe.act(\'back\')">← 返回列表</button><div class="gl-dtitle"><b>' + esc(f.name) + '</b><span class="gl-code">' + esc(f.code || f.id) + '</span><span class="gl-pill">' + esc(ex ? ex.name : "无交易所") + '</span><span class="gl-pill">' + esc(OWN_N[f.ownership] || f.ownership) + '</span></div></div>';
-    h += '<div class="gl-dquote"><div><b class="gl-big ' + (chg >= 0 ? "up" : "dn") + '">' + f.price.toFixed(2) + '</b> <span class="' + (chg >= 0 ? "up" : "dn") + '">' + pct(chg) + '</span><em>' + esc(ex ? ex.currency : "") + '</em></div><div class="gl-dmeta">' + esc(cidName(f.country)) + ' · ' + esc(f.sector) + ' · ' + esc(f.region) + ' · 成立于 ' + fin(f.founded, 0) + ' 年 · 创始人 ' + esc(f.founder || "—") + '</div></div>';
-    /* 生命周期标签 */
+    var h = '<div class="gl-dhead"><button class="gl-back" onclick="HX.globe.act(\'back\')">← 返回列表</button><div class="gl-dtitle"><b>' + esc(f.name) + '</b><span class="gl-code">代码 ' + esc(String(f.code || f.id).split(":").pop()) + '</span><span class="gl-pill">' + esc(ex ? ex.name : "无交易所") + '</span><span class="gl-pill">' + esc(OWN_N[f.ownership] || f.ownership) + '</span></div></div>';
+    h += '<div class="gl-dquote"><div><b class="gl-big ' + (chg >= 0 ? "up" : "dn") + '">' + f.price.toFixed(2) + '</b><span class="' + (chg >= 0 ? "up" : "dn") + '">' + pct(chg) + '</span><em>' + esc(ex ? ex.currency : "") + '</em></div><div class="gl-dmeta">' + esc(cidName(f.country)) + ' · ' + esc(f.sector) + ' · ' + esc(f.region) + ' · 成立于 ' + fin(f.founded, 0) + ' 年 · 创始人 ' + esc(f.founder || "—") + '</div></div>';
     var stages = ["new", "growing", "mature", "declining", "bankrupt"];
     h += '<div class="gl-stagebar">' + stages.map(function (s) { return '<span class="gl-stage' + (f.stage === s ? " on" : "") + '">' + STAGE_N[s] + '</span>'; }).join("<i>→</i>") + '<span class="gl-pill">' + (STATUS_N[f.status] || f.status) + '</span>' + (f.everListed ? '<span class="gl-pill">' + (f.listYear || "") + ' 上市' + (f.listed ? "" : " · 已退市") + '</span>' : "") + '</div>';
-    /* 图表周期与缩放 */
     var tfs = ["I", "D", "W", "M", "Y"];
-    h += '<div class="gl-chartctl">';
-    tfs.forEach(function (t) { h += '<button class="gl-tf' + (ui.tf === t ? " on" : "") + '" data-tf="' + t + '" onclick="HX.globe.act(\'tf\',\'' + t + '\')">' + TF_N[t] + '</button>'; });
-    h += '<span class="gl-zoom">区间：' + [60, 120, 240].map(function (s) { return '<button class="gl-z' + (fin(ui.span, 60) === s ? " on" : "") + '" onclick="HX.globe.act(\'span\',' + s + ')">' + (s === 60 ? "1 年/60" : s === 120 ? "2 年/120" : "更长") + '</button>'; }).join("") + '</span></div>';
-    h += '<div class="gl-chartbox" id="gl-chart">' + klineSvg(G, st, f, ui.tf || "M", fin(ui.span, 60)) + '</div>';
     var barL = (f.bars || [])[(f.bars || []).length - 1];
+    h += '<div class="gl-dlayout"><div class="gl-dmain">';
+    /* 图表卡 */
+    h += '<div class="gl-card gl-chartcard"><div class="gl-chartctl">';
+    tfs.forEach(function (t) { h += '<button class="gl-tf' + (ui.tf === t ? " on" : "") + '" aria-pressed="' + (ui.tf === t ? "true" : "false") + '" data-tf="' + t + '" onclick="HX.globe.act(\'tf\',\'' + t + '\')">' + TF_N[t] + '</button>'; });
+    h += '<span class="gl-zoom">区间：' + [60, 120, 240].map(function (s) { return '<button class="gl-z' + (fin(ui.span, 60) === s ? " on" : "") + '" aria-pressed="' + (fin(ui.span, 60) === s ? "true" : "false") + '" onclick="HX.globe.act(\'span\',' + s + ')">' + (s === 60 ? "1 年/60" : s === 120 ? "2 年/120" : "更长") + '</button>'; }).join("") + '</span></div>';
+    h += '<div class="gl-chartbox" id="gl-chart">' + klineSvg(G, st, f, ui.tf || "M", fin(ui.span, 60)) + '</div>';
     if (barL) h += '<div class="gl-ohlc">' + dateTxt(barL[0]) + ' 开 ' + barL[1] + ' 高 ' + barL[2] + ' 低 ' + barL[3] + ' 收 ' + barL[4] + ' 量 ' + (barL[5] || 0) + '（OHLC 与成交量来自月度真实轨迹，分时/日/周由同源派生并保持守恒）</div>';
+    h += '</div>';
     /* 指标全表 */
     var pe = f.eps > 0 ? (f.price / f.eps) : null, pb = f.bvps > 0 ? (f.price / f.bvps) : null, dy = f.price > 0 ? fin(f.dps, 0) / f.price * 100 : 0;
     var hi52 = 0, lo52 = 1e9; (f.bars || []).slice(-12).forEach(function (b) { hi52 = Math.max(hi52, b[2]); lo52 = Math.min(lo52, b[3]); });
     var indCap = allInstruments(G, st).filter(function (x) { return x.industry === f.industry && x.listed && x.status === "active"; }).sort(function (a, b) { return b.shares * b.price - a.shares * a.price; });
     var indRank = 0; for (var ri = 0; ri < indCap.length; ri++) if (indCap[ri].id === f.id) { indRank = ri + 1; break; }
-    h += '<div class="gl-indgrid">';
+    h += '<div class="gl-sec-h">核心指标<span class="gl-note">估值 / 交易 / 区间</span></div><div class="gl-indgrid">';
     [["现价", f.price.toFixed(2)], ["涨跌幅", pct(chg)], ["总市值", money(f.shares * f.price * 10000)], ["成交额", money(f.price * (barL ? barL[5] : 0) / Math.max(0.01, ex ? ex.fx : 1))], ["换手率", (f.freeSh > 0 && barL ? Math.min(99, barL[5] / (f.freeSh * 10000) * 100) : 0).toFixed(2) + "%"],
       ["PE", pe != null ? pe.toFixed(1) : "亏损"], ["PB", pb != null ? pb.toFixed(1) : "—"], ["EPS", fin(f.eps, 0).toFixed(2)], ["股息率", dy.toFixed(2) + "%"], ["总股本", num(f.shares, 2) + " 亿"], ["流通股", num(f.freeSh, 2) + " 亿"], ["流通比例", (f.shares > 0 ? f.freeSh / f.shares * 100 : 0).toFixed(1) + "%"],
       ["52周高", hi52 ? hi52.toFixed(2) : "—"], ["52周低", lo52 < 1e8 ? lo52.toFixed(2) : "—"], ["行业排名", "#" + (indRank || 1) + " / " + indCap.length], ["风险评分", Math.round(fin(f.risk, 0)) + " / 100"]].forEach(function (x) { h += '<div class="gl-ind"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; });
     h += '</div>';
-    /* 基本面与生命周期指标 */
+    /* 基本面 */
     h += '<div class="gl-card"><div class="gl-c-h"><b>基本面与企业信息</b><span class="gl-note">' + esc(STATUS_N[f.status] || "") + '</span></div><div class="gl-kvwrap">';
     [["注册资本", money(f.capital)], ["初始资金", money(f.initialFunds)], ["员工", num(f.employees, 0) + " 人"], ["产能", num(f.capacity || 0, 0)], ["分支/工厂", (f.branches || 0) + " / " + (f.factories || 0)], ["海外子公司", (f.overseas || 0) + " 家"], ["区域", (f.regions || []).join("、")], ["产品", (f.products || []).join("、")],
       ["营业收入", money(f.revenue)], ["净利润", money(f.profit)], ["总资产", money(f.assets)], ["总负债", money(f.debt)], ["净资产", money(f.equity)], ["现金", money(f.cash)], ["研发投入", money(f.rd || 0)], ["银行贷款", fin(f.loans, 0) + " 笔"], ["出口占比", (fin(f.exportShare, 0) * 100).toFixed(1) + "%"], ["技术评分", Math.round(fin(f.tech, 0))], ["国有/外资持股", (f.stateStake || 0) + "% / " + (f.foreignOwn || 0) + "%"], ["历史上市/退市", (f.listYear || "—") + " / " + (f.delistReason || "—")]].forEach(function (x) { h += '<div class="gl-kv2"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; });
     h += '</div></div>';
-    /* 财务历史图 */
+    /* 财务历史 */
     var hist = (f.hist || []).filter(function (x) { return x.y >= 1990; });
     if (hist.length >= 2) {
       var rv = hist.map(function (x) { return fin(x.rev, 0) / 10000; }), pf = hist.map(function (x) { return fin(x.prof, 0) / 10000; });
       h += '<div class="gl-card"><div class="gl-c-h"><b>财务历史（营收 / 利润）</b><span class="gl-note">' + hist[0].y + "—" + hist[hist.length - 1].y + ' 年 · 单位万元</span></div><div class="gl-fin">';
-      h += '<div class="gl-fin-l"><span>营收</span>' + barsSvg(rv, 300, 90, rv.map(function () { return "#5aa9e6"; })) + '<em>' + money(rv[0] * 10000) + " → " + money(rv[rv.length - 1] * 10000) + '</em></div>';
+      h += '<div class="gl-fin-l"><span>营收</span>' + barsSvg(rv, 300, 90, rv.map(function () { return "#2E5F8A"; })) + '<em>' + money(rv[0] * 10000) + " → " + money(rv[rv.length - 1] * 10000) + '</em></div>';
       h += '<div class="gl-fin-l"><span>净利润</span>' + barsSvg(pf, 300, 90) + '<em>' + money(pf[0] * 10000) + " → " + money(pf[pf.length - 1] * 10000) + '</em></div>';
       h += (f.ybars && f.ybars.length ? '<div class="gl-fin-l wide"><span>年度股价区间（高/低/收）</span><div class="gl-yearbars">' + f.ybars.slice(-10).map(function (b) { return '<div class="gl-ybar"><i style="bottom:' + clamp((b[3] / Math.max(0.1, b[2]) - 0.7) * 100, 0, 65).toFixed(0) + '%;height:' + clamp((b[2] - b[3]) / Math.max(0.1, b[2]) * 100, 6, 70).toFixed(0) + '%"></i><b>' + b[4].toFixed(1) + '</b><em>' + yearOf(b[0]) + '</em></div>'; }).join("") + '</div></div>' : "") + '</div></div>';
     }
-    /* 交易面板 */
-    h += '<div class="gl-trade"><div class="gl-c-h"><b>交易（整手 100 股）</b><span class="gl-note">' + (f.listed && f.status === "active" ? "佣金 " + (ex ? ex.rule.feeBps : 4) + "‰" + (f.country === "own" ? " · 印花税走交易所规则" : " · 卖出税 " + (ex ? ex.rule.stampBps : 8) + "‰") : "当前不可交易：" + esc(STATUS_N[f.status] || f.status) + (f.delistReason ? "（" + esc(f.delistReason) + "）" : "")) + '</span></div>';
-    if (f.listed && f.status === "active") {
-      h += '<div class="gl-trow"><button class="gl-btn buy" onclick="HX.globe.act(\'trade\',\'b\')">买入</button><input id="gl-buy" class="gl-inp" type="number" min="100" step="100" value="100" placeholder="股数"><span class="gl-own">持有 ' + ((st.hold[f.id] && st.hold[f.id].sh) || 0) + ' 股</span><button class="gl-btn sell" onclick="HX.globe.act(\'trade\',\'s\')">卖出</button><input id="gl-sell" class="gl-inp" type="number" min="100" step="100" value="100" placeholder="股数"></div>';
-      h += '<div class="gl-tnote">买入金额按成交价 × 股数 ÷ 汇率 + 佣金从个人活期扣款；卖出扣佣金与印花税回到活期。停牌/交易所休市/退市/破产会拒绝成交。</div>';
-    } else h += '<div class="gl-blocked">' + (f.status === "bankrupt" ? "已破产清算，禁止交易；历史与档案永久保留。" : "已退市或未上市，禁止交易；历史与档案永久保留。") + '</div>';
-    h += '</div>';
     /* 事件时间线 */
-    h += '<div class="gl-sec-h">事件与公告（对齐 K 线标记）</div><div class="gl-evtlist">';
+    h += '<div class="gl-sec-h">事件与公告<span class="gl-note">对齐 K 线标记，含成因与影响</span></div><div class="gl-evtlist">';
     (f.events || []).slice(0, 12).forEach(function (e) {
       h += '<div class="gl-evte"><span class="gl-nt">' + esc(typeName(e.type)) + '</span><div><b>' + esc(e.title) + '</b> <em>' + dateTxt(e.abs) + '</em><p>' + esc(e.detail || "") + '</p>' + (e.cause || e.effect ? '<span class="gl-cause">成因：' + esc(e.cause || "—") + ' · 影响：' + esc(e.effect || "—") + '</span>' : "") + '</div></div>';
     });
@@ -1720,6 +1718,16 @@
       });
       h += '</div>';
     }
+    h += '</div><aside class="gl-dside">';
+    /* 交易台 */
+    h += '<div class="gl-trade"><div class="gl-c-h"><b>交易台 · 整手 100 股</b><span class="gl-note">' + (f.listed && f.status === "active" ? "佣金 " + (ex ? ex.rule.feeBps : 4) + "‰" + (f.country === "own" ? " · 印花税走交易所规则" : " · 卖出税 " + (ex ? ex.rule.stampBps : 8) + "‰") : "当前不可交易：" + esc(STATUS_N[f.status] || f.status) + (f.delistReason ? "（" + esc(f.delistReason) + "）" : "")) + '</span></div>';
+    if (f.listed && f.status === "active") {
+      h += '<div class="gl-trow"><span class="gl-tlab">买入股数</span><input id="gl-buy" class="gl-inp" aria-label="买入股数" type="number" min="100" step="100" value="100" placeholder="股数"><button class="gl-btn buy" onclick="HX.globe.act(\'trade\',\'b\')">买入</button></div>';
+      h += '<div class="gl-trow"><span class="gl-tlab">卖出股数</span><input id="gl-sell" class="gl-inp" aria-label="卖出股数" type="number" min="100" step="100" value="100" placeholder="股数"><button class="gl-btn sell" onclick="HX.globe.act(\'trade\',\'s\')">卖出</button></div>';
+      h += '<div class="gl-own">持有 ' + ((st.hold[f.id] && st.hold[f.id].sh) || 0) + ' 股</div>';
+      h += '<div class="gl-tnote">买入金额按成交价 × 股数 ÷ 汇率 + 佣金从个人活期扣款；卖出扣佣金与印花税回到活期。停牌/交易所休市/退市/破产会拒绝成交。</div>';
+    } else h += '<div class="gl-blocked">' + (f.status === "bankrupt" ? "已破产清算，禁止交易；历史与档案永久保留。" : "已退市或未上市，禁止交易；历史与档案永久保留。") + '</div>';
+    h += '</div></aside></div>';
     return h;
   }
 
@@ -1756,19 +1764,18 @@
     var sel = ui.macroCtry && cids.indexOf(ui.macroCtry) >= 0 ? ui.macroCtry : (cids[0] || "own");
     var m = st.macro[sel] || {};
     var fl = st.flows && st.flows.last;
-    var h = '<div class="gl-filter"><select class="gl-sel" onchange="HX.globe.act(\'mctry\',this.value)">' + cids.map(function (c) { return '<option value="' + c + '"' + (c === sel ? " selected" : "") + '>' + esc(cidName(c)) + '</option>'; }).join("") + '</select><span class="gl-note">全球利率均值 ' + (st.macro._globalRate != null ? r2(st.macro._globalRate) : "—") + '% · 外资由五类投资者按利差/汇率/风险/盈利/管制/制裁逐国计算</span></div>';
+    var h = '<div class="gl-filter"><select class="gl-sel" aria-label="选择宏观分析国家" onchange="HX.globe.act(\'mctry\',this.value)">' + cids.map(function (c) { return '<option value="' + c + '"' + (c === sel ? " selected" : "") + '>' + esc(cidName(c)) + '</option>'; }).join("") + '</select><span class="gl-note">全球利率均值 ' + (st.macro._globalRate != null ? r2(st.macro._globalRate) : "—") + '% · 外资由五类投资者按利差/汇率/风险/盈利/管制/制裁逐国计算</span></div>';
     h += '<div class="gl-grid2"><div class="gl-card"><div class="gl-c-h"><b>' + esc(cidName(sel)) + ' 宏观决定链</b><span class="gl-pill">' + DEV_N[m.dev] + ' · ' + esc(m.credit) + ' 级 · 利差 ' + r2(m.spread) + '%</span></div><div class="gl-kvwrap">';
     [["GDP", money(fin(m.gdp, 0) * 10000)], ["增长率", pct(m.growth, 1)], ["通胀率", r2(m.infl) + "%"], ["政策利率", r2(m.rate) + "%" + (m.rateDelta ? " (" + (m.rateDelta > 0 ? "+" : "") + r2(m.rateDelta) + ")" : "")], ["失业率", r2(m.unemp) + "%"], ["债务率", r2(m.debt) + "%"], ["稳定度", fin(m.stability, 0)], ["信用评级", esc(m.credit) + "（利差 " + r2(m.spread) + "%）"],
       ["汇率", fmtFx(m.fx) + " / 东元"], ["资本管制", esc(m.control)], ["开放度", Math.round(fin(m.open, 0) * 100) + "%"], ["制裁/战争", (m.sanction ? "受制裁" : "否") + " / " + (m.war ? "战争中" : "和平")], ["年度外资净流", (fin(m.flow, 0) >= 0 ? "+" : "") + Math.round(fin(m.flow, 0)) + " 亿"], ["融资条件指数", r2(m.financing || 0)]].forEach(function (x) { h += '<div class="gl-kv2"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; });
     h += '</div></div>';
     h += '<div class="gl-card"><div class="gl-c-h"><b>趋势（近 ' + Math.max(1, (m.growthHist || []).length - 1) + ' 年）</b></div>' +
-      '<div class="gl-chartrow"><span>增长</span>' + sparkSvg(m.growthHist || [], 260, 44, "#e8b84a") + '</div>' +
-      '<div class="gl-chartrow"><span>通胀</span>' + sparkSvg(m.inflHist || [], 260, 44, "#e2574c") + '</div>' +
-      '<div class="gl-chartrow"><span>政策利率</span>' + sparkSvg(m.rateHist || [], 260, 44, "#5aa9e6") + '</div>' +
-      '<div class="gl-chartrow"><span>汇率（越低越弱）</span>' + sparkSvg(m.fxHist || [], 260, 44, "#c66bd8") + '</div>' +
+      '<div class="gl-chartrow"><span>增长</span>' + sparkSvg(m.growthHist || [], 260, 44, "#B8860B") + '</div>' +
+      '<div class="gl-chartrow"><span>通胀</span>' + sparkSvg(m.inflHist || [], 260, 44, "#B03A2E") + '</div>' +
+      '<div class="gl-chartrow"><span>政策利率</span>' + sparkSvg(m.rateHist || [], 260, 44, "#2E5F8A") + '</div>' +
+      '<div class="gl-chartrow"><span>汇率（越低越弱）</span>' + sparkSvg(m.fxHist || [], 260, 44, "#6B3F82") + '</div>' +
       '<div class="gl-chartrow"><span>年度外资流</span>' + barsSvg((m.flowHist || []).slice(-16), 260, 54) + '</div>' +
       '<div class="gl-note">因果链：利率随通胀/风险反应 → 利差与汇率预期驱动外资流 → 汇率反馈出口与企业盈利 → 外资流与盈利/估值驱动股指与企业融资成本。</div></div></div>';
-    /* 外资类型 */
     h += '<div class="gl-sec-h">国际投资者类型与流向<span class="gl-note">五类风险偏好不同的投资者，各自按不同权重对每个国家打分</span></div><div class="gl-invgrid">';
     INV.forEach(function (iv) {
       var amt = fl && fl.byType ? fin(fl.byType[iv.id], 0) : 0;
@@ -1776,20 +1783,19 @@
         '<div class="gl-ws">' + Object.keys(iv.w).map(function (k) { return '<span>' + ({ rate: "利差", value: "估值", growth: "增长", fx: "汇率", stability: "稳定", risk: "风险", momentum: "动量" })[k] + ' ' + Math.round(iv.w[k] * 100) + '%</span>'; }).join("") + '</div></div>';
     });
     h += '</div>';
-    /* 各国表 */
-    h += '<div class="gl-sec-h">全球宏观对照</div><div class="gl-card"><div class="gl-tbl gl-mtbl"><div class="gl-row gl-mrow"><span>国家</span><span>增长</span><span>通胀</span><span>利率</span><span>失业</span><span>评级</span><span>汇率</span><span>外资流</span><span>管制</span></div>';
+    h += '<div class="gl-sec-h">全球宏观对照<span class="gl-note">点击某行切换上方分析国家</span></div><div class="gl-card"><div class="gl-mtbl-wrap"><div class="gl-tbl gl-mtbl"><div class="gl-mrow gl-mhead"><span>国家</span><span>增长</span><span>通胀</span><span>利率</span><span>失业</span><span>评级</span><span>汇率</span><span>外资流</span><span>管制</span></div>';
     cids.forEach(function (c) {
       var x = st.macro[c];
       h += '<div class="gl-row gl-mrow' + (c === sel ? " sel" : "") + '" onclick="HX.globe.act(\'mctry\',\'' + c + '\')"><span class="gl-nm">' + esc(cidName(c)) + '</span><span class="' + (x.growth >= 0 ? "up" : "dn") + '">' + pct(x.growth, 1) + '</span><span>' + r1(x.infl) + '%</span><span>' + r2(x.rate) + '%</span><span>' + r1(x.unemp) + '%</span><span>' + esc(x.credit) + '</span><span>' + fmtFx(x.fx) + '</span><span class="' + (fin(x.flow, 0) >= 0 ? "up" : "dn") + '">' + Math.round(fin(x.flow, 0)) + '</span><span>' + esc(x.control) + '</span></div>';
     });
-    return h + '</div></div>';
+    return h + '</div></div></div>';
   }
 
   function historyHtml(G, st) {
     var cids = Object.keys(st.base);
     var sel = ui.histCtry && st.base[ui.histCtry] ? ui.histCtry : "own";
     var b = st.base[sel], m = st.macro[sel] || {};
-    var h = '<div class="gl-filter"><select class="gl-sel" onchange="HX.globe.act(\'hctry\',this.value)">' + cids.map(function (c) { return '<option value="' + c + '"' + (c === sel ? " selected" : "") + '>' + esc(st.base[c].name) + '</option>'; }).join("") + '</select><span class="gl-note">' + (sel === "own" ? "东澜国 1940—1999 年历史与国史模拟同源，由 HX.worldArc 提供" : "1950—1999 各国历史由 HX.worldArc 生成并复用") + '；历史遗产直接进入当代宏观与估值</span></div>';
+    var h = '<div class="gl-filter"><select class="gl-sel" aria-label="选择历史基线国家" onchange="HX.globe.act(\'hctry\',this.value)">' + cids.map(function (c) { return '<option value="' + c + '"' + (c === sel ? " selected" : "") + '>' + esc(st.base[c].name) + '</option>'; }).join("") + '</select><span class="gl-note">' + (sel === "own" ? "东澜国 1940—1999 年历史与国史模拟同源，由 HX.worldArc 提供" : "1950—1999 各国历史由 HX.worldArc 生成并复用") + '；历史遗产直接进入当代宏观与估值</span></div>';
     if (!b) return h + '<div class="gl-empty">没有历史基线。</div>';
     var isHs = b.histSrc === "histsim";
     var spanTxt = isHs ? "1940—2000" : "1950—2000";
@@ -1839,44 +1845,215 @@
   }
 
   function cssText() {
-    return '' +
-      '.gl-mrow{display:grid;grid-template-columns:1.4fr .8fr .7fr .7fr .7fr .7fr .8fr .8fr .8fr;gap:4px;align-items:center}' +
-      '.gl-dhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.gl-dtitle{display:flex;align-items:center;gap:6px;flex-wrap:wrap}' +
-      '.gl-tabs{display:flex;gap:6px;flex-wrap:wrap}.gl-tab{padding:6px 12px;border-radius:999px;border:1px solid rgba(160,180,200,.3);background:transparent;color:inherit;font-size:13px;cursor:pointer}' +
-      '.gl-tab.on{background:#e2574c;color:#fff;border-color:#e2574c}.gl-back{padding:6px 12px;border-radius:8px;border:1px solid rgba(160,180,200,.35);background:transparent;color:inherit;cursor:pointer}' +
-      '.gl-chartctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}.gl-tf,.gl-z{padding:5px 10px;border-radius:8px;border:1px solid rgba(160,180,200,.3);background:transparent;color:inherit;cursor:pointer;font-size:12px}' +
-      '.gl-tf.on,.gl-z.on{background:#e8b84a;color:#22170b;border-color:#e8b84a}.gl-zoom{margin-left:auto;display:flex;gap:4px}' +
-      '.gl-kline{width:100%;background:#17222c;border-radius:10px;display:block}.gl-ax{font-size:10px;fill:#c8bda9;font-family:monospace}' +
-      '.gl-chartleg{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;margin-top:4px}.gl-chartleg .lk{padding:1px 5px;border-radius:4px}.gl-chartleg .lk.up{background:#e2574c;color:#fff}.gl-chartleg .lk.dn{background:#2f9e6e;color:#fff}' +
-      '.gl-ohlc,.gl-note,.gl-mini{font-size:11px;opacity:.75}.gl-ohlc{margin:4px 0 8px}' +
-      '.gl-dquote{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);margin-bottom:8px}.gl-big{font-size:26px}.gl-dquote em{font-style:normal;font-size:11px;opacity:.7;margin-left:6px}' +
-      '.gl-stagebar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;font-size:12px}.gl-stage{padding:3px 8px;border-radius:999px;border:1px solid rgba(160,180,200,.25)}.gl-stage.on{background:#e8b84a;color:#22170b;font-weight:600}' +
-      '.gl-indgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.gl-ind{padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04)}.gl-ind span{display:block;font-size:10px;opacity:.7}.gl-ind b{font-size:13px}' +
-      '.gl-kvwrap{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gl-kv2{display:flex;flex-direction:column;gap:2px;padding:4px 6px;border-radius:6px;background:rgba(255,255,255,.03)}.gl-kv2 span{font-size:10px;opacity:.65}.gl-kv2 b{font-size:12px}' +
-      '.gl-pulse{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.gl-pulse-i{padding:8px;border-radius:10px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;gap:2px}.gl-pulse-i b{font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}.gl-pulse-i span{font-size:10px;opacity:.7}' +
-      '.gl-sec-h{font-size:14px;font-weight:600;margin:12px 0 6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}' +
-      '.gl-idxgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.gl-idx{padding:8px;border-radius:10px;background:rgba(255,255,255,.04);cursor:pointer}.gl-idx-t{display:flex;justify-content:space-between;font-size:12px}.gl-idx-v{font-size:16px;margin:2px 0}.gl-idx-m{font-size:10px;opacity:.7}' +
-      '.gl-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gl-card{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);margin:4px 0}.gl-c-h{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px}' +
-      '.gl-kv{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;opacity:.9;margin:2px 0}.gl-pill{padding:1px 6px;border-radius:999px;background:rgba(232,184,74,.16);color:#e8b84a;font-size:10px}' +
-      '.gl-secgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.gl-sector{padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04);cursor:pointer;display:flex;flex-direction:column;gap:3px;font-size:12px}.gl-sector em{font-style:normal;opacity:.55;font-size:10px}.gl-bar{height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}.gl-bar i{display:block;height:100%;border-radius:2px}.bg-up{background:#e2574c}.bg-dn{background:#2f9e6e}' +
-      '.gl-tbl{display:flex;flex-direction:column;gap:3px}.gl-row{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:12px}.gl-row:hover{background:rgba(255,255,255,.05)}.gl-row.sel{background:rgba(232,184,74,.14)}.gl-rk{width:18px;opacity:.6}.gl-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gl-nm em{font-style:normal;opacity:.55;margin-left:5px;font-size:10px}.gl-px{font-variant-numeric:tabular-nums}' +
-      '.up{color:#f0685c}.dn{color:#37b07c}.gl-news{display:flex;flex-direction:column;gap:6px;max-height:560px;overflow:auto}.gl-newsi{display:flex;gap:8px;padding:6px;border-radius:8px;background:rgba(255,255,255,.035);cursor:pointer}.gl-newsi:hover,.gl-newsi.sel{background:rgba(232,184,74,.12)}.gl-newsi b{font-size:12px}.gl-newsi p{margin:2px 0;font-size:11px;opacity:.8}.gl-nt{flex:none;height:20px;padding:0 6px;border-radius:5px;background:rgba(90,169,230,.2);color:#8cc6f0;font-size:10px;line-height:20px}.gl-nd{font-size:10px;opacity:.55}' +
-      '.gl-exgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.gl-ex{padding:10px;border-radius:12px;background:rgba(255,255,255,.04)}' +
-      '.gl-filter{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.gl-inp,.gl-sel{padding:6px 8px;border-radius:8px;border:1px solid rgba(160,180,200,.3);background:rgba(0,0,0,.15);color:inherit;font-size:12px}.gl-inp{width:150px}.gl-btn{padding:6px 12px;border-radius:8px;border:1px solid rgba(160,180,200,.3);background:rgba(255,255,255,.06);color:inherit;cursor:pointer;font-size:12px}.gl-btn.buy{background:#e2574c;border-color:#e2574c;color:#fff}.gl-btn.sell{background:#2f9e6e;border-color:#2f9e6e;color:#fff}' +
-      '.gl-firmgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.gl-firm{padding:8px;border-radius:10px;background:rgba(255,255,255,.04);cursor:pointer}.gl-firm:hover,.gl-ex:hover{background:rgba(232,184,74,.08)}.gl-firm-px{display:flex;gap:8px;align-items:baseline}.gl-code{font-size:10px;opacity:.55}.gl-count{font-size:11px;opacity:.65;margin-bottom:6px}' +
-      '.gl-trade{padding:10px;border-radius:12px;background:rgba(255,255,255,.04);margin:8px 0}.gl-trow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.gl-own{font-size:12px;opacity:.8}.gl-tnote,.gl-blocked{font-size:11px;opacity:.7;margin-top:4px}.gl-blocked{color:#f0685c;opacity:.9}' +
-      '.gl-evtlist,.gl-linklist{display:flex;flex-direction:column;gap:4px}.gl-evte,.gl-link{display:flex;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.035);font-size:12px;align-items:flex-start}.gl-evte b{font-size:12px}.gl-evte em{font-style:normal;opacity:.5;font-size:10px;margin-left:4px}.gl-evte p{margin:2px 0;font-size:11px;opacity:.8}.gl-cause{font-size:10px;opacity:.7}.gl-link{align-items:center;flex-wrap:wrap;cursor:pointer}.gl-link em{font-style:normal;font-size:10px;opacity:.6;flex-basis:100%}' +
-      '.gl-life{padding:8px;border-radius:10px;background:rgba(255,255,255,.04);cursor:pointer}.gl-life.dead{opacity:.62;border:1px dashed rgba(240,104,92,.4)}.gl-lifegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.gl-dead{font-size:10px;color:#f0685c;margin-top:4px}' +
-      '.gl-spark{width:100%;height:44px;display:block}.gl-nospark{font-size:10px;opacity:.5}' +
-      '.gl-fin{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gl-fin-l{display:flex;flex-direction:column;gap:2px;font-size:11px}.gl-fin-l.wide{grid-column:1/-1}.gl-fin-l em{font-style:normal;opacity:.7;font-size:10px}.gl-yearbars{display:flex;gap:4px;align-items:flex-end;height:90px}' +
-      '.gl-ybar{flex:1;position:relative;height:100%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;font-size:9px}.gl-ybar i{position:absolute;width:8px;left:50%;margin-left:-4px;background:linear-gradient(#e2574c,#2f9e6e);border-radius:2px;opacity:.75}.gl-ybar b{position:relative;z-index:1;font-size:9px}.gl-ybar em{font-style:normal;opacity:.6;font-size:9px}' +
-      '.gl-invgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.gl-ws{display:flex;flex-wrap:wrap;gap:4px;font-size:10px;opacity:.8}.gl-ws span{padding:1px 4px;border-radius:4px;background:rgba(255,255,255,.05)}' +
-      '.gl-chartrow{display:flex;align-items:center;gap:8px;font-size:11px;margin:4px 0}.gl-chartrow span{flex:none;width:120px;opacity:.75}.gl-chartrow .gl-spark{height:40px}' +
-      '.gl-basebars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}.gl-bb{padding:6px;border-radius:8px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;gap:2px;font-size:10px}.gl-bb b{font-size:12px}.gl-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.gl-tag{padding:2px 6px;border-radius:999px;background:rgba(232,184,74,.15);color:#e8b84a;font-size:10px}' +
-      '.gl-timeline{display:flex;flex-direction:column;gap:6px}.gl-tli{display:flex;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.035);font-size:12px}.gl-ty{flex:none;width:42px;font-weight:600;color:#e8b84a}.gl-tli p{margin:2px 0;font-size:11px;opacity:.8}.gl-tli em{font-style:normal;font-size:10px;opacity:.7}' +
-      '.gl-drill h3{margin:4px 0;font-size:16px}.gl-drill p{font-size:12px;opacity:.85}.gl-msg{padding:6px 10px;border-radius:8px;background:rgba(226,87,76,.12);font-size:12px;margin-bottom:6px}.gl-msg.dn{background:rgba(47,158,110,.14)}.gl-empty{padding:10px;border-radius:8px;background:rgba(255,255,255,.03);font-size:12px;opacity:.75}' +
-      '.gl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.gl-title{display:flex;align-items:center;gap:8px;font-weight:600;flex-wrap:wrap}.gl-sub{font-size:11px;opacity:.6;font-weight:400}' + '@media(max-width:760px){.gl-head{flex-direction:column;align-items:flex-start}.gl-sec-h{flex-direction:column;align-items:flex-start;gap:2px}.gl-tabs{flex-wrap:wrap;gap:4px}.gl-pulse{grid-template-columns:repeat(2,1fr)}.gl-pulse-i{padding:6px}.gl-pulse-i b{font-size:15px}.gl-idxgrid,.gl-grid2,.gl-exgrid,.gl-firmgrid,.gl-lifegrid,.gl-invgrid{grid-template-columns:1fr}.gl-secgrid{grid-template-columns:repeat(2,1fr)}.gl-indgrid,.gl-basebars,.gl-kvwrap{grid-template-columns:repeat(2,1fr)}.gl-dquote{flex-direction:column}.gl-trade .gl-trow{flex-wrap:wrap}.gl-mtbl .gl-mrow{grid-template-columns:1.2fr .7fr .6fr .6fr .6fr .6fr .7fr .7fr .7fr;font-size:10px}.gl-chartrow{flex-direction:column;align-items:stretch;gap:2px}.gl-kline{min-height:260px}.gl-row{min-height:30px;padding:6px 6px}}';
+    return [
+      '.gl-wrap{max-width:1180px;margin:0 auto;padding:0 16px 46px;color:var(--ink,#21262C)}',
+      '.gl-head{position:sticky;top:0;z-index:9;display:flex;flex-direction:column;align-items:stretch;gap:9px;margin:0 -16px 14px;padding:11px 16px 10px;background:rgba(244,240,230,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line-2,#CFC5AC)}',
+      '.gl-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}',
+      '.gl-title > span:not(.gl-sub){font-family:var(--serif,"Noto Serif SC",serif);font-size:19px;font-weight:700;color:var(--navy,#27384B);letter-spacing:1.2px}',
+      '.gl-sub{font-size:11.5px;color:var(--ink-2,#545B63);font-weight:400;white-space:nowrap}',
+      '.gl-back{padding:5px 11px;border-radius:8px;border:1px solid var(--line-2,#CFC5AC);background:var(--paper-2,#FCFAF3);color:var(--navy,#27384B);cursor:pointer;font-size:12px;font-family:inherit;line-height:1.5}',
+      '.gl-back:hover{background:var(--paper-3,#EFE9DA);border-color:var(--navy,#27384B)}',
+      '.gl-tabs{display:flex;gap:4px;flex-wrap:wrap}',
+      '.gl-tab{padding:5px 12px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--ink-2,#545B63);font-size:12.5px;cursor:pointer;font-family:inherit;line-height:1.5}',
+      '.gl-tab:hover{background:var(--paper-3,#EFE9DA);color:var(--navy,#27384B)}',
+      '.gl-tab.on{background:var(--navy,#27384B);color:#F6F1E4;border-color:var(--navy,#27384B);font-weight:600}',
+      '.gl-msg{padding:8px 12px;border-radius:9px;background:var(--seal-soft,#F3E2DF);border:1px solid #E6C3BD;color:#7E2A21;font-size:12px;margin-bottom:10px;line-height:1.5}',
+      '.gl-msg.up{color:#7E2A21}.gl-msg.dn{background:var(--pine-soft,#E2ECE7);border-color:#BFD8CE;color:#245240}',
+      '.gl-card{padding:14px 16px;border-radius:12px;background:var(--paper-2,#FCFAF3);border:1px solid var(--line,#DED6C2);box-shadow:var(--shadow-sm);margin:0;min-width:0}',
+      '.gl-c-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}',
+      '.gl-c-h b{font-family:var(--serif,"Noto Serif SC",serif);font-size:13.5px;color:var(--navy,#27384B);letter-spacing:.4px}',
+      '.gl-sec-h{font-family:var(--serif,"Noto Serif SC",serif);font-size:16px;font-weight:700;color:var(--navy,#27384B);letter-spacing:.8px;margin:20px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding-left:10px;border-left:3px solid var(--seal,#B03A2E)}',
+      '.gl-note{font-family:var(--sans,sans-serif);font-size:11.5px;font-weight:400;color:var(--ink-2,#545B63);letter-spacing:0;line-height:1.5}',
+      '.gl-mini{font-size:11px;color:var(--ink-2,#545B63);line-height:1.5}',
+      '.gl-pulse{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:2px 0 6px}',
+      '.gl-pulse-i{padding:11px 13px;border-radius:12px;background:var(--paper-2,#FCFAF3);border:1px solid var(--line,#DED6C2);box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:1px;min-width:0}',
+      '.gl-pulse-i b{font-size:21px;line-height:1.25;font-weight:700;color:var(--navy,#27384B);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}',
+      '.gl-pulse-i b.up{color:#B03A2E}.gl-pulse-i b.dn{color:#2F6B52}',
+      '.gl-pulse-i span{font-size:11px;color:var(--ink-2,#545B63)}',
+      '.gl-idxgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}',
+      '.gl-idx{padding:12px 14px;border-radius:12px;background:var(--paper-2,#FCFAF3);border:1px solid var(--line,#DED6C2);box-shadow:var(--shadow-sm);cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s;min-width:0}',
+      '.gl-idx:hover{border-color:var(--line-2,#CFC5AC);box-shadow:var(--shadow);transform:translateY(-1px)}',
+      '.gl-idx-t{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2,#545B63)}',
+      '.gl-idx-t b{font-weight:600;color:var(--navy,#27384B)}',
+      '.gl-idx-v{font-size:20px;font-weight:700;color:var(--navy,#27384B);margin:5px 0 4px;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}',
+      '.gl-idx-v .up,.gl-idx-v .dn{font-size:12.5px;font-weight:600}',
+      '.gl-idx .gl-spark{height:42px;margin:2px 0 6px}',
+      '.gl-idx-m{font-size:11px;color:var(--ink-2,#545B63);line-height:1.45;font-variant-numeric:tabular-nums}',
+      '.gl-pill{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;background:var(--gold-soft,#F1E8D2);color:#73500F;font-size:10.5px;line-height:1.55;white-space:nowrap;font-weight:500}',
+      '.gl-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}',
+      '.gl-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}',
+      '.gl-tbl{display:flex;flex-direction:column;gap:2px}',
+      '.gl-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:12.5px;min-height:30px;min-width:0}',
+      '.gl-row:hover{background:var(--paper-3,#EFE9DA)}',
+      '.gl-row.sel{background:var(--gold-soft,#F1E8D2)}',
+      '.gl-rk{flex:none;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--ink-2,#545B63);background:var(--paper-3,#EFE9DA);font-variant-numeric:tabular-nums}',
+      '.gl-tbl > .gl-row:first-child .gl-rk{background:var(--navy,#27384B);color:#F6F1E4}',
+      '.gl-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink,#21262C)}',
+      '.gl-nm em{font-style:normal;color:var(--ink-2,#545B63);margin-left:6px;font-size:10.5px}',
+      '.gl-px{font-variant-numeric:tabular-nums;color:var(--ink-2,#545B63);flex:none}',
+      '.up{color:#B03A2E}.dn{color:#2F6B52}',
+      '.gl-secgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}',
+      '.gl-sector{padding:10px 12px;border-radius:10px;background:var(--paper-2,#FCFAF3);border:1px solid var(--line,#DED6C2);cursor:pointer;display:flex;flex-direction:column;gap:5px;font-size:12.5px;transition:border-color .15s,box-shadow .15s;min-width:0}',
+      '.gl-sector:hover{border-color:var(--line-2,#CFC5AC);box-shadow:var(--shadow-sm)}',
+      '.gl-sector > span{display:flex;justify-content:space-between;align-items:baseline;gap:6px;color:var(--ink,#21262C);font-weight:600}',
+      '.gl-sector em{font-style:normal;color:var(--ink-2,#545B63);font-weight:400;font-size:10.5px}',
+      '.gl-sector b{font-size:14px;font-variant-numeric:tabular-nums}',
+      '.gl-bar{height:4px;border-radius:99px;background:var(--paper-3,#EFE9DA);overflow:hidden}',
+      '.gl-bar i{display:block;height:100%;border-radius:99px}',
+      '.bg-up{background:#B03A2E}.bg-dn{background:#2F6B52}',
+      '.gl-news{display:flex;flex-direction:column;gap:8px;max-height:560px;overflow:auto;padding-right:2px}',
+      '.gl-newsi{display:flex;gap:9px;padding:9px 10px;border-radius:10px;background:var(--paper,#F4F0E6);border:1px solid var(--line,#DED6C2);cursor:pointer;transition:border-color .15s,background .15s}',
+      '.gl-newsi:hover{background:var(--paper-2,#FCFAF3);border-color:var(--line-2,#CFC5AC)}',
+      '.gl-newsi.sel{border-color:var(--seal,#B03A2E);background:var(--seal-soft,#F3E2DF)}',
+      '.gl-newsi > div{min-width:0}',
+      '.gl-newsi b{font-size:12.5px;color:var(--navy,#27384B);font-weight:600;line-height:1.45}',
+      '.gl-newsi p{margin:3px 0;font-size:11.5px;color:var(--ink-2,#545B63);line-height:1.5}',
+      '.gl-nt{flex:none;height:19px;padding:0 7px;border-radius:5px;background:var(--navy-soft,#E4E9EE);color:var(--navy,#27384B);font-size:10px;font-weight:600;line-height:19px;white-space:nowrap}',
+      '.gl-nd{font-size:10.5px;color:var(--ink-2,#545B63)}',
+      '.gl-exgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}',
+      '.gl-ex{padding:13px 15px;border-radius:12px;background:var(--paper-2,#FCFAF3);border:1px solid var(--line,#DED6C2);box-shadow:var(--shadow-sm);transition:border-color .15s,box-shadow .15s;min-width:0}',
+      '.gl-ex:hover{border-color:var(--line-2,#CFC5AC);box-shadow:var(--shadow)}',
+      '.gl-ex .gl-c-h b{font-size:14.5px}',
+      '.gl-ex .gl-kv{gap:4px 14px;font-size:12px;color:var(--ink-2,#545B63);margin:3px 0}',
+      '.gl-ex .gl-kv b{color:var(--ink,#21262C)}',
+      '.gl-ex .gl-spark{height:44px;margin:6px 0}',
+      '.gl-ex .gl-btn{margin-top:8px}',
+      '.gl-kv{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-2,#545B63);margin:2px 0;align-items:baseline}',
+      '.gl-kv b{color:var(--ink,#21262C)}',
+      '.gl-filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:2px 0 10px;padding:10px 12px;border-radius:11px;background:var(--paper-2,#FCFAF3);border:1px solid var(--line,#DED6C2)}',
+      '.gl-inp,.gl-sel{padding:6px 9px;border-radius:8px;border:1px solid var(--line-2,#CFC5AC);background:#FFFDF8;color:var(--ink,#21262C);font-size:12.5px;font-family:inherit;height:31px;box-sizing:border-box}',
+      '.gl-inp{width:180px}',
+      '.gl-inp:focus,.gl-sel:focus{outline:2px solid var(--navy,#27384B);outline-offset:1px}',
+      '.gl-btn{padding:6px 12px;border-radius:8px;border:1px solid var(--line-2,#CFC5AC);background:var(--paper-2,#FCFAF3);color:var(--navy,#27384B);cursor:pointer;font-size:12.5px;font-family:inherit;line-height:1.5;min-height:31px}',
+      '.gl-btn:hover{background:var(--paper-3,#EFE9DA)}',
+      '.gl-btn.buy{background:var(--seal,#B03A2E);border-color:var(--seal,#B03A2E);color:#fff}',
+      '.gl-btn.buy:hover{background:#9A3227}',
+      '.gl-btn.sell{background:#2F6B52;border-color:#2F6B52;color:#fff}',
+      '.gl-btn.sell:hover{background:#275A45}',
+      '.gl-count{font-size:11.5px;color:var(--ink-2,#545B63);margin:0 0 10px}',
+      '.gl-firmgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}',
+      '.gl-firm{padding:11px 12px;border-radius:11px;background:var(--paper-2,#FCFAF3);border:1px solid var(--line,#DED6C2);box-shadow:var(--shadow-sm);cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s;min-width:0}',
+      '.gl-firm:hover{border-color:var(--line-2,#CFC5AC);box-shadow:var(--shadow);transform:translateY(-1px)}',
+      '.gl-firm .gl-c-h{gap:6px;margin-bottom:6px;flex-wrap:nowrap}',
+      '.gl-firm .gl-c-h b{font-family:var(--sans,sans-serif);font-size:12.5px;font-weight:600;color:var(--navy,#27384B);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;letter-spacing:0}',
+      '.gl-code{font-size:10px;color:var(--ink-2,#545B63);white-space:nowrap}',
+      '.gl-firm .gl-kv{gap:3px 8px;font-size:11px;color:var(--ink-2,#545B63);margin:3px 0;align-items:center}',
+      '.gl-firm-px{display:flex;gap:8px;align-items:baseline;margin:4px 0 2px}',
+      '.gl-firm-px .gl-px{font-size:17px;font-weight:700;color:var(--navy,#27384B)}',
+      '.gl-firm-px span{font-size:12px;font-weight:600}',
+      '.gl-dhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}',
+      '.gl-dtitle{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}',
+      '.gl-dtitle b{font-family:var(--serif,"Noto Serif SC",serif);font-size:17px;color:var(--navy,#27384B);letter-spacing:.5px}',
+      '.gl-dquote{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 16px;border-radius:12px;background:var(--paper-2,#FCFAF3);border:1px solid var(--line,#DED6C2);box-shadow:var(--shadow-sm);margin-bottom:10px}',
+      '.gl-dquote > div:first-child{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}',
+      '.gl-big{font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--navy,#27384B)}',
+      '.gl-big.up{color:#B03A2E}.gl-big.dn{color:#2F6B52}',
+      '.gl-dquote > div:first-child > span{font-size:13px;font-weight:600}',
+      '.gl-dquote em{font-style:normal;font-size:11px;color:var(--ink-2,#545B63);margin-left:2px}',
+      '.gl-dmeta{font-size:11.5px;color:var(--ink-2,#545B63);line-height:1.6;text-align:right;max-width:60%}',
+      '.gl-stagebar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 12px;font-size:12px;color:var(--ink-2,#545B63)}',
+      '.gl-stagebar i{font-style:normal;color:var(--ink-2,#545B63);font-size:10px}',
+      '.gl-stage{padding:3px 10px;border-radius:999px;border:1px solid var(--line-2,#CFC5AC);background:var(--paper-2,#FCFAF3);color:var(--ink-2,#545B63)}',
+      '.gl-stage.on{background:var(--navy,#27384B);color:#F6F1E4;border-color:var(--navy,#27384B);font-weight:600}',
+      '.gl-dlayout{display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:14px;align-items:start}',
+      '.gl-dmain{min-width:0}',
+      '.gl-dside{position:sticky;top:100px;display:flex;flex-direction:column;gap:10px;min-width:0}',
+      '.gl-chartcard{margin:0 0 2px}',
+      '.gl-chartctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 9px}',
+      '.gl-tf,.gl-z{padding:5px 11px;border-radius:8px;border:1px solid var(--line-2,#CFC5AC);background:var(--paper-2,#FCFAF3);color:var(--ink-2,#545B63);cursor:pointer;font-size:12px;font-family:inherit;line-height:1.5}',
+      '.gl-tf:hover,.gl-z:hover{background:var(--paper-3,#EFE9DA);color:var(--navy,#27384B)}',
+      '.gl-tf.on,.gl-z.on{background:var(--navy,#27384B);color:#F6F1E4;border-color:var(--navy,#27384B);font-weight:600}',
+      '.gl-zoom{margin-left:auto;display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px;color:var(--ink-2,#545B63)}',
+      '.gl-kline{width:100%;background:var(--paper,#F4F0E6);border:1px solid var(--line,#DED6C2);border-radius:10px;display:block}',
+      '.gl-ax{font-size:10px;fill:#545B63;font-family:monospace}',
+      '.gl-chartleg{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:11px;margin-top:6px;color:var(--ink-2,#545B63)}',
+      '.gl-chartleg .lk{padding:1px 6px;border-radius:4px;font-size:10px}',
+      '.gl-chartleg .lk.up{background:#B03A2E;color:#fff}',
+      '.gl-chartleg .lk.dn{background:#2F6B52;color:#fff}',
+      '.gl-ohlc{font-size:11.5px;color:var(--ink-2,#545B63);margin:6px 0 0;line-height:1.5}',
+      '.gl-indgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}',
+      '.gl-ind{padding:8px 10px;border-radius:9px;background:var(--paper-2,#FCFAF3);border:1px solid var(--line,#DED6C2)}',
+      '.gl-ind span{display:block;font-size:10.5px;color:var(--ink-2,#545B63);margin-bottom:1px}',
+      '.gl-ind b{font-size:13px;color:var(--navy,#27384B);font-variant-numeric:tabular-nums}',
+      '.gl-kvwrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}',
+      '.gl-kv2{display:flex;flex-direction:column;gap:2px;padding:7px 9px;border-radius:8px;background:var(--paper,#F4F0E6);border:1px solid var(--line,#DED6C2);min-width:0}',
+      '.gl-kv2 span{font-size:10.5px;color:var(--ink-2,#545B63)}',
+      '.gl-kv2 b{font-size:12px;color:var(--ink,#21262C);line-height:1.45;word-break:break-word}',
+      '.gl-dmain > .gl-card{margin-bottom:12px}',
+      '.gl-trade{padding:14px 16px;border-radius:12px;background:var(--paper-2,#FCFAF3);border:1px solid var(--line,#DED6C2);box-shadow:var(--shadow-sm);margin:0}',
+      '.gl-trade .gl-c-h b{font-size:13.5px}',
+      '.gl-trow{display:flex;gap:7px;align-items:center;flex-wrap:nowrap;margin:8px 0}',
+      '.gl-tlab{flex:none;font-size:11.5px;color:var(--ink-2,#545B63);width:54px}',
+      '.gl-trow .gl-inp{flex:1;min-width:0;width:auto}',
+      '.gl-trow .gl-btn{flex:none;min-height:32px}',
+      '.gl-own{font-size:12px;color:var(--ink,#21262C);font-weight:600;padding:6px 9px;border-radius:8px;background:var(--paper,#F4F0E6);border:1px solid var(--line,#DED6C2);margin:4px 0}',
+      '.gl-tnote{font-size:11px;color:var(--ink-2,#545B63);margin-top:6px;line-height:1.55}',
+      '.gl-blocked{font-size:12px;color:#7E2A21;background:var(--seal-soft,#F3E2DF);border:1px solid #E6C3BD;border-radius:8px;padding:8px 10px;margin-top:6px;line-height:1.5}',
+      '.gl-evtlist,.gl-linklist{display:flex;flex-direction:column;gap:7px}',
+      '.gl-evte,.gl-link{display:flex;gap:9px;padding:9px 10px;border-radius:9px;background:var(--paper-2,#FCFAF3);border:1px solid var(--line,#DED6C2);font-size:12px;align-items:flex-start;min-width:0}',
+      '.gl-evte > div{min-width:0}',
+      '.gl-evte b{font-size:12.5px;color:var(--navy,#27384B);font-weight:600}',
+      '.gl-evte em{font-style:normal;color:var(--ink-2,#545B63);font-size:10.5px;margin-left:4px}',
+      '.gl-evte p{margin:3px 0;font-size:11.5px;color:var(--ink-2,#545B63);line-height:1.5}',
+      '.gl-cause{font-size:10.5px;color:var(--ink-2,#545B63);line-height:1.5}',
+      '.gl-link{align-items:center;flex-wrap:wrap;cursor:pointer}',
+      '.gl-link:hover{border-color:var(--line-2,#CFC5AC);background:var(--paper,#F4F0E6)}',
+      '.gl-link b{color:var(--navy,#27384B);font-weight:600}',
+      '.gl-link em{font-style:normal;font-size:10.5px;color:var(--ink-2,#545B63);flex-basis:100%}',
+      '.gl-life{padding:11px 12px;border-radius:11px;background:var(--paper-2,#FCFAF3);border:1px solid var(--line,#DED6C2);box-shadow:var(--shadow-sm);cursor:pointer;min-width:0;transition:border-color .15s,box-shadow .15s}',
+      '.gl-life:hover{border-color:var(--line-2,#CFC5AC);box-shadow:var(--shadow)}',
+      '.gl-life.dead{background:var(--paper-3,#EFE9DA);border-style:dashed;border-color:#C9B9A6;box-shadow:none}',
+      '.gl-life.dead .gl-c-h b{color:var(--ink-2,#545B63)}',
+      '.gl-lifegrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}',
+      '.gl-dead{font-size:10.5px;color:#8A2A20;margin-top:5px;line-height:1.5}',
+      '.gl-spark{width:100%;height:44px;display:block}',
+      '.gl-nospark{font-size:10.5px;color:var(--ink-2,#545B63)}',
+      '.gl-fin{display:grid;grid-template-columns:1fr 1fr;gap:12px}',
+      '.gl-fin-l{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--ink-2,#545B63)}',
+      '.gl-fin-l.wide{grid-column:1/-1}',
+      '.gl-fin-l em{font-style:normal;color:var(--ink-2,#545B63);font-size:10.5px}',
+      '.gl-yearbars{display:flex;gap:5px;align-items:flex-end;height:96px;padding-top:4px}',
+      '.gl-ybar{flex:1;position:relative;height:100%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;font-size:9px;color:var(--ink-2,#545B63)}',
+      '.gl-ybar i{position:absolute;width:8px;left:50%;margin-left:-4px;background:linear-gradient(#B03A2E,#2F6B52);border-radius:2px;opacity:.85}',
+      '.gl-ybar b{position:relative;z-index:1;font-size:9px;color:var(--ink,#21262C)}',
+      '.gl-ybar em{font-style:normal;color:var(--ink-2,#545B63);font-size:9px}',
+      '.gl-invgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}',
+      '.gl-ws{display:flex;flex-wrap:wrap;gap:4px;font-size:10.5px;color:var(--ink-2,#545B63);margin-top:6px}',
+      '.gl-ws span{padding:2px 6px;border-radius:5px;background:var(--paper-3,#EFE9DA);color:var(--ink-2,#545B63)}',
+      '.gl-chartrow{display:flex;align-items:center;gap:10px;font-size:11.5px;margin:5px 0;color:var(--ink-2,#545B63)}',
+      '.gl-chartrow span{flex:none;width:104px}',
+      '.gl-chartrow .gl-spark{height:40px}',
+      '.gl-basebars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}',
+      '.gl-bb{padding:9px 10px;border-radius:9px;background:var(--paper,#F4F0E6);border:1px solid var(--line,#DED6C2);display:flex;flex-direction:column;gap:2px;font-size:10.5px;color:var(--ink-2,#545B63)}',
+      '.gl-bb b{font-size:13px;color:var(--navy,#27384B);font-variant-numeric:tabular-nums}',
+      '.gl-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}',
+      '.gl-tag{padding:2px 8px;border-radius:999px;background:var(--gold-soft,#F1E8D2);color:#73500F;font-size:10.5px}',
+      '.gl-timeline{display:flex;flex-direction:column;gap:8px}',
+      '.gl-tli{display:flex;gap:10px;padding:10px 12px;border-radius:10px;background:var(--paper-2,#FCFAF3);border:1px solid var(--line,#DED6C2);font-size:12px;min-width:0}',
+      '.gl-tli > div{min-width:0}',
+      '.gl-ty{flex:none;width:44px;font-weight:700;color:var(--navy,#27384B);font-variant-numeric:tabular-nums}',
+      '.gl-tli b{color:var(--navy,#27384B)}',
+      '.gl-tli p{margin:3px 0;font-size:11.5px;color:var(--ink-2,#545B63);line-height:1.5}',
+      '.gl-tli em{font-style:normal;font-size:10.5px;color:var(--ink-2,#545B63)}',
+      '.gl-drill h3{margin:6px 0;font-size:16px;font-family:var(--serif,"Noto Serif SC",serif);color:var(--navy,#27384B)}',
+      '.gl-drill p{font-size:12.5px;line-height:1.65;color:var(--ink,#21262C)}',
+      '.gl-drill .gl-nd{margin:2px 0 6px}',
+      '.gl-drill .gl-btn{margin-top:8px}',
+      '.gl-empty{padding:14px;border-radius:10px;background:var(--paper-2,#FCFAF3);border:1px dashed var(--line-2,#CFC5AC);font-size:12px;color:var(--ink-2,#545B63);line-height:1.6}',
+      '.gl-mrow{display:grid;grid-template-columns:1.5fr .75fr .75fr .7fr .7fr .55fr .8fr .85fr .85fr;gap:6px;align-items:center}',
+      '.gl-mtbl-wrap{overflow-x:auto;margin:0 -2px;padding:0 2px}',
+      '.gl-mtbl{min-width:720px;display:flex;flex-direction:column;gap:2px}',
+      '.gl-mhead{font-size:10.5px;color:var(--ink-2,#545B63);padding:5px 8px;border-bottom:1px solid var(--line,#DED6C2);cursor:default}',
+      '.gl-mhead span{white-space:nowrap}',
+      '.gl-mhead span:not(:first-child){text-align:right}',
+      '.gl-mrow.gl-row{display:grid;min-height:30px;padding:6px 8px;font-size:12px}',
+      '.gl-mrow.gl-row > span{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}',
+      '.gl-mrow.gl-row > span.gl-nm{text-align:left;overflow:visible}',
+      '@media(max-width:900px){.gl-idxgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.gl-secgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.gl-grid3{grid-template-columns:minmax(0,1fr)}.gl-firmgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.gl-dlayout{grid-template-columns:minmax(0,1fr) 260px}.gl-invgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}',
+      '@media(max-width:760px){.gl-wrap{padding:0 11px 40px}.gl-head{flex-direction:column;align-items:flex-start;margin:0 -11px 12px;padding:9px 11px 8px;gap:7px}.gl-title > span:not(.gl-sub){font-size:17px}.gl-tab{padding:5px 10px;font-size:12px}.gl-sec-h{flex-direction:column;align-items:flex-start;gap:2px;font-size:15px;margin:16px 0 8px}.gl-pulse{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gl-pulse-i{padding:9px 10px}.gl-pulse-i b{font-size:15px}.gl-idxgrid,.gl-grid2,.gl-grid3,.gl-exgrid,.gl-firmgrid,.gl-lifegrid,.gl-invgrid,.gl-dlayout{grid-template-columns:minmax(0,1fr)}.gl-secgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.gl-indgrid,.gl-basebars,.gl-kvwrap{grid-template-columns:repeat(2,minmax(0,1fr))}.gl-dside{position:static}.gl-dquote{flex-direction:column;align-items:flex-start}.gl-dmeta{text-align:left;max-width:none}.gl-trade .gl-trow{flex-wrap:wrap}.gl-mtbl{min-width:700px}.gl-mrow{grid-template-columns:1.35fr .7fr .7fr .65fr .65fr .5fr .75fr .8fr .8fr;font-size:10.5px}.gl-chartrow{flex-direction:column;align-items:stretch;gap:2px}.gl-chartrow span{width:auto}.gl-kline{min-height:220px}.gl-row{min-height:30px;padding:6px 6px}.gl-filter{padding:8px 9px;gap:6px}.gl-inp{width:100%}.gl-fin{grid-template-columns:1fr}.gl-zoom{margin-left:0}}'
+    ].join("");
   }
+
   function installCss() {
     try {
       if (document.getElementById("hx-globe-css")) return;
