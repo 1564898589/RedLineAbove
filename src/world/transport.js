@@ -554,6 +554,15 @@
           stations: p.line.stations || [], progress: Math.round(p.progress || 0), projectId: p.id, pname: p.name });
       });
     } catch (e) { }
+    try {
+      var P = G.roadPlan;
+      if (P && P.list) P.list.forEach(function (f) {
+        if (!f || f.st !== "ing") return;
+        if (T.lines.some(function (l) { return l.id === f.id; })) return;
+        out.push({ id: f.id, status: "building", kind: f.kind, name: f.name, from: f.from, to: f.to, a: f.a, b: f.b,
+          km: f.km, year: f.y0, stations: [f.nodeA, f.nodeB], progress: f.pct || 0, planned: true });
+      });
+    } catch (eR) { }
     return out;
   }
 
@@ -588,7 +597,9 @@
     T.lines.forEach(function (l) {
       if (l.status !== "built") return;
       if ((l.effectN || 0) >= 4) return;
+      var seenP = {};
       [l.a, l.b].forEach(function (k) {
+        if (!k || seenP[k]) return; seenP[k] = 1;
         var rg = regionOf(k); if (!rg) return;
         var row = null;
         try {
@@ -796,9 +807,9 @@
         /* 在建 / 已通车线路 */
         all.forEach(function (l) {
           if (l.a !== k && l.b !== k) return;
-          var A2 = b.byId[capId(l.a)], C2 = b.byId[capId(l.b)];
+          var A2 = b.byId[l.a + "|" + l.from] || b.byId[capId(l.a)], C2 = b.byId[l.b + "|" + l.to] || b.byId[capId(l.b)];
           if (!A2 || !C2) return;
-          var pa2 = cityPos(l.a)[A2.city] || [A2.x, A2.y], pc2 = cityPos(l.b)[C2.city] || [C2.x, C2.y];
+          var pa2 = cityPos(A2.k)[A2.city] || [A2.x, A2.y], pc2 = cityPos(C2.k)[C2.city] || [C2.x, C2.y];
           var built = l.status === "built";
           var col = built ? (l.kind === "hsr" ? "#b3261e" : "#1d5f8a") : "#c9772a";
           var dd2 = built ? "" : ' stroke-dasharray="6 4"';
@@ -833,6 +844,278 @@
     res.legs.forEach(function (l) { kinds[l.kind] = (kinds[l.kind] || 0) + l.km; });
     return fmtMin(res.min) + "（" + Object.keys(kinds).map(function (kk) { return MODE_N[kk] || kk; }).join("+") + "）";
   }
+  /* ---------- 玩家通道规划（31.4-1，0.93.21） ----------
+     闭环：自选任意两市与制式 → 概算/工期/通行与货运成本预估（纯图计算，不改档）→
+     按职级权限、同级直通道去重、月度/并发与财政承受力审查立项 → 本级账本 queueSpend 列支 →
+     月度推进施工 → 竣工写入 G.transport.lines 进全国路网 → Dijkstra 通行时间、拥堵与物流成本重算 →
+     企业 logiCost、宏观 logiFactor/tradeOpen、4 年沿线 GDP 红利（同省只计一次）与 cityPop 人口流向联动。 */
+  var RP_UNIT = { hsr: 110, expr: 48 };   /* 万元/公里 */
+  var RP_KIND_N = { hsr: "高速铁路", expr: "高速/高等级公路" };
+  function rpEnsure(G) {
+    if (!G.roadPlan || typeof G.roadPlan !== "object" || Array.isArray(G.roadPlan)) G.roadPlan = { seq: 0, list: [] };
+    var P = G.roadPlan;
+    if (!Array.isArray(P.list)) P.list = [];
+    if (typeof P.seq !== "number") P.seq = P.list.length;
+    if (!P.sel || typeof P.sel !== "object") P.sel = null;
+    return P;
+  }
+  function rpAbsY(G) { return ((G && G.startYear) || 2000) + (((G && G.year) || 1) - 1); }
+  function rpYm(G) { return ((G && G.year) || 1) * 12 + ((G && G.month) || 1); }
+  function rpHomeK(G) {
+    try { if (typeof root.playerRegionKey === "function") { var k = root.playerRegionKey(); if (k) return k; } } catch (e) { }
+    return (root.WORLD && root.WORLD.home) || (G && G.home) || "";
+  }
+  function rpTier(G) {
+    try { return (root.ROLES && root.ROLES[G.rank] && root.ROLES[G.rank].tier) || "county"; } catch (e) { return "county"; }
+  }
+  function rpSelfRow(G) {
+    var t = rpTier(G), J = G.juris || {}, b = J[t], row = null;
+    if (b && b.list) b.list.forEach(function (e) { if (!row && e && e.self) row = e; });
+    var p = J.prov && J.prov.list;
+    if (!row && p) p.forEach(function (e) { if (!row && e && !e.isNation && e.self) row = e; });
+    if (!row && p) p.forEach(function (e) { if (!row && e && e.isNation) row = e; });
+    return row;
+  }
+  function rpGraphWith(G, cand) {
+    var g0 = graphOf(G), adj = {};
+    g0.ids.forEach(function (id) { adj[id] = (g0.adj[id] || []).slice(); });
+    var na = cand.nodeA, nb = cand.nodeB, kind = cand.kind, km = cand.km;
+    if (!adj[na] || !adj[nb]) return g0;
+    adj[na].push({ to: nb, kind: kind, km: km, min: minOf(kind, km), fr: freightOf(kind, km), eid: cand.cid || "preview" });
+    adj[nb].push({ to: na, kind: kind, km: km, min: minOf(kind, km), fr: freightOf(kind, km), eid: cand.cid || "preview" });
+    return { adj: adj, ids: g0.ids, byId: g0.byId };
+  }
+  function quote(G, o) {
+    if (!G || !o) return { ok: false, err: "缺少起终点" };
+    var b = buildBase(), na = o.from || o.nodeA, nb = o.to || o.nodeB, kind = o.kind === "hsr" ? "hsr" : (o.kind === "expr" ? "expr" : null);
+    if (!na || !nb || na === nb) return { ok: false, err: "起点与终点不能是同一座城" };
+    var A = b.byId[na], B = b.byId[nb];
+    if (!A || !B) return { ok: false, err: "所选城市不在交通节点表内" };
+    if (!kind) return { ok: false, err: "请选择通道等级" };
+    var dx = A.x - B.x, dy = A.y - B.y, km = Math.max(40, Math.round(Math.sqrt(dx * dx + dy * dy) * KM_PER_PX));
+    var unit = RP_UNIT[kind], cost = Math.round(km * unit);
+    var mo = kind === "hsr" ? Math.max(10, Math.min(32, Math.round(km / 14))) : Math.max(8, Math.min(24, Math.round(km / 18)));
+    var t0 = timeBetweenG(G, na, nb), minBefore = t0 ? t0.min : null, minDirect = Math.round(minOf(kind, km));
+    var g1 = rpGraphWith(G, { nodeA: na, nodeB: nb, kind: kind, km: km, cid: "q" + na + nb + kind });
+    var d1 = dijkstraAll(g1, na), minAfterEst = d1.dist[nb] === undefined ? minDirect : Math.round(d1.dist[nb]);
+    var lg0 = logiOfGraph(graphOf(G)), lg1 = logiOfGraph(g1);
+    var fa0 = lg0.city[na] || 0, fa1 = lg1.city[na] || 0, fb0 = lg0.city[nb] || 0, fb1 = lg1.city[nb] || 0;
+    var pa = regionOf(A.k), pb = regionOf(B.k);
+    return {
+      ok: true, nodeA: na, nodeB: nb, a: A.k, b: B.k, provA: pa ? pa.n : A.k, provB: pb ? pb.n : B.k,
+      from: A.city, to: B.city, kind: kind, kindName: RP_KIND_N[kind], km: km, unit: unit, cost: cost, mo: mo,
+      minBefore: minBefore, minDirect: minDirect, minAfterEst: minAfterEst,
+      fa0: Math.round(fa0 * 10) / 10, fa1: Math.round(fa1 * 10) / 10,
+      fb0: Math.round(fb0 * 10) / 10, fb1: Math.round(fb1 * 10) / 10,
+      name: A.city + "—" + B.city + (kind === "hsr" ? "高铁" : "高速")
+    };
+  }
+  function startWhy(G, q) {
+    if (!G || G.ended) return "当前不在任职状态";
+    if (!q || !q.ok) return (q && q.err) || "起终点无效";
+    var tier = rpTier(G), home = rpHomeK(G);
+    if (tier === "town") return "乡镇一级不批跨城干线，请到县级及以上岗位申报";
+    if (tier === "county") {
+      if (q.kind !== "expr") return "县级本级只承担高速/高等级公路建设，高铁需市级及以上立项";
+      if (q.a !== home && q.b !== home) return "县级只能申报连通本省（" + (regionOf(home) ? regionOf(home).n : home) + "）的通道";
+    } else if (tier === "city") {
+      if (q.a !== home && q.b !== home) return "市级只能申报连通本省的通道，跨省干线请由省级统筹";
+    }
+    var T = ensure(G), P = rpEnsure(G);
+    var dup = (T.lines || []).some(function (l) {
+      return l && l.status === "built" && l.kind === q.kind &&
+        ((l.a === q.a && l.b === q.b && l.from === q.from && l.to === q.to) || (l.a === q.b && l.b === q.a && l.from === q.to && l.to === q.from));
+    });
+    if (dup) return "这两城之间已有同类通道通车，不必重复建设";
+    var ing = P.list.filter(function (f) { return f && f.st === "ing"; });
+    if (ing.some(function (f) { return (f.nodeA === q.nodeA && f.nodeB === q.nodeB) || (f.nodeA === q.nodeB && f.nodeB === q.nodeA); })) {
+      return "这条走廊已经在施工中";
+    }
+    if (ing.length >= 2) return "最多同时在建 2 条通道，先把在建的干完";
+    if (P.lastYm === rpYm(G)) return "本月已新立一条通道，下月再报";
+    var row = rpSelfRow(G), led = row && row.ledger;
+    if (led && led.revenue > 0) {
+      var room = Math.floor(led.revenue * 0.35 - (led.queueSpend || 0));
+      if (q.cost > room) return "本级年度追加支出上限为本级收入 35%，本年额度余 " + Math.max(0, Math.round(room)) + " 万元，装不下这条线";
+    } else if (G.local && G.local.finance !== undefined && G.local.finance < 25) {
+      return "本级财力吃紧（财政维度低于 25），先恢复财政再上大工程";
+    }
+    return "";
+  }
+  function startWith(G, o) {
+    G = G || root.G;
+    var q = quote(G, o), why = startWhy(G, q);
+    if (why) return { ok: false, err: why };
+    var P = rpEnsure(G), T = ensure(G);
+    var f = {
+      id: "rp" + (++P.seq), kind: q.kind, a: q.a, b: q.b, from: q.from, to: q.to,
+      nodeA: q.nodeA, nodeB: q.nodeB, name: q.name, km: q.km, unit: q.unit,
+      cost: q.cost, mo: q.mo, left: q.mo, pct: 0, minBefore: q.minBefore,
+      st: "ing", y0: G.year, m0: G.month, y0Abs: rpAbsY(G), tier: rpTier(G)
+    };
+    /* 本级财政列支：与预算、设施同一本 queueSpend 账；国家/中央岗位账挂全国行兜底 */
+    var row = rpSelfRow(G), beforeQ = 0;
+    if (row) { if (!row.ledger) row.ledger = {}; beforeQ = row.ledger.queueSpend || 0; }
+    try { if (root.HX && HX.economy && HX.economy.addBudgetSpend) HX.economy.addBudgetSpend(G.juris, rpTier(G), q.cost); } catch (eS) { }
+    if (row) {
+      if (typeof row.ledger.queueSpend !== "number" || row.ledger.queueSpend < beforeQ + q.cost) row.ledger.queueSpend = beforeQ + q.cost;
+      f.ledgerAfter = row.ledger.queueSpend;
+    }
+    P.list.push(f); P.lastYm = rpYm(G);
+    P.sel = { from: q.nodeA, to: q.nodeB, kind: q.kind };
+    try { if (typeof root.pushLog === "function") root.pushLog("开工·" + q.name + "（" + q.km + " 公里，概算 " + q.cost + " 万元，工期 " + q.mo + " 个月）", "up"); } catch (eL) { }
+    return { ok: true, id: f.id, item: f, quote: q };
+  }
+  function tickMonth(G) {
+    G = G || root.G;
+    var out = { ticked: 0, done: [], items: [] };
+    if (!G || G.ended) return out;
+    var P = rpEnsure(G), T = ensure(G), changed = false;
+    P.list.forEach(function (f) {
+      if (!f || f.st !== "ing") return;
+      f.left = Math.max(0, (f.left || 0) - 1);
+      f.pct = Math.round((1 - f.left / (f.mo || 1)) * 100);
+      out.ticked++;
+      if (f.left > 0) return;
+      f.st = "done"; f.doneY = G.year; f.doneM = G.month; f.doneAbsY = rpAbsY(G); f.pct = 100;
+      var ex = null;
+      (T.lines || []).forEach(function (l) { if (l && l.id === f.id) ex = l; });
+      if (!ex) {
+        var spec = {
+          id: f.id, pid: "rp" + f.id, kind: f.kind, a: f.a, b: f.b, from: f.from, to: f.to,
+          nodeA: f.nodeA, nodeB: f.nodeB, km: f.km, name: f.name, stations: [f.nodeA, f.nodeB],
+          year: G.year, status: "built", effectN: 0, planned: true
+        };
+        T.lines.push(spec); ex = spec;
+      }
+      GC = { sig: "", graph: null };
+      var cg0A = congestionOf(G, f.a), cg0B = f.b !== f.a ? congestionOf(G, f.b) : null;
+      var t1 = timeBetweenG(G, f.nodeA, f.nodeB);
+      f.minAfter = t1 ? t1.min : Math.round(minOf(f.kind, f.km));
+      recomputeLogi(G);
+      var lg1 = T.logi || { city: {} }, ca1 = lg1.city[f.nodeA], cb1 = lg1.city[f.nodeB];
+      var qBefore = f.freightA0 !== undefined ? f.freightA0 : null;
+      try {
+        var lg0 = logiOfGraph(baseGraph()), bA = (lg0.city || {})[f.nodeA] || 0, bB = (lg0.city || {})[f.nodeB] || 0;
+        f.vsBaseA = Math.round((bA - (ca1 || 0)) * 10) / 10;
+        f.vsBaseB = Math.round((bB - (cb1 || 0)) * 10) / 10;
+      } catch (eLg) { }
+      f.cgA1 = congestionOf(G, f.a) ? congestionOf(G, f.a).index : null;
+      /* 本级实绩：通道经过当前任职省才给本级七维与政绩，跨区域为全国贡献记少量政绩 */
+      var home = rpHomeK(G), isHome = f.a === home || f.b === home, gain = isHome ? (f.kind === "hsr" ? 4 : 3) : 1;
+      if (G.stats && typeof G.stats.achievement === "number") G.stats.achievement = Math.max(0, Math.min(100, Math.round(G.stats.achievement * 10) / 10 + gain));
+      if (isHome) {
+        var fx = f.kind === "hsr" ? { economy: 3.2, livelihood: 1.4, popularity: 1.4 } : { economy: 2.2, livelihood: 1.0, popularity: 1.2 };
+        try {
+          var rng = (typeof root.RNG === "function") ? new root.RNG((G.seed || 1) + strHash0(f.id) + G.year * 13 + G.month * 7) : { range: function (lo, hi) { return Math.round((lo + hi) / 2); } };
+          if (typeof root.applyFx === "function") root.applyFx(fx, rng);
+        } catch (eFx) { }
+      }
+      f.homeGain = isHome;
+      changed = true;
+      out.done.push(f.name);
+      out.items.push(f);
+      try { if (typeof root.pushLog === "function") root.pushLog("通车·" + f.name + "：两端通行由 " + (f.minBefore === null ? "—" : f.minBefore + " 分钟") + " 缩至 " + f.minAfter + " 分钟，接入全国路网", "good"); } catch (eL2) { }
+      try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("政事", "「" + f.name + "」建成通车，全长 " + f.km + " 公里，总投资 " + f.cost + " 万元。"); } catch (eAn) { }
+    });
+    if (changed || out.ticked) recomputeLogi(G);
+    return out;
+  }
+  function rpDefaultSel(G, s) {
+    var P = rpEnsure(G), b = buildBase(), sel = P.sel;
+    if (sel && sel.from && sel.to && sel.from !== sel.to && b.byId[sel.from] && b.byId[sel.to]) return sel;
+    var hk = (s && s.k && citiesOf(s.k).length ? s.k : rpHomeK(G)) || (regions()[0] && regions()[0].k);
+    var pk = rpHomeK(G), fromId = pk + "|" + ((root.WORLD && WORLD.city) || (regionOf(pk) && regionOf(pk).cap) || "");
+    if (!b.byId[fromId]) fromId = capId(hk) || (b.nodes[0] && b.nodes[0].id);
+    var cs = citiesOf(hk), toId = null;
+    for (var i = 0; i < cs.length; i++) {
+      var cid = hk + "|" + cs[i].n;
+      if (cid !== fromId && b.byId[cid]) { toId = cid; break; }
+    }
+    if (!toId) {
+      for (var j = 0; j < b.nodes.length; j++) { if (b.nodes[j].id !== fromId) { toId = b.nodes[j].id; break; } }
+    }
+    P.sel = { from: fromId, to: toId || fromId, kind: "hsr" };
+    return P.sel;
+  }
+  function rpQuoteInner(q) {
+    if (!q || !q.ok) return '<span style="color:#a33">概算不可用：' + esc(q && q.err || "") + '</span>';
+    var t0 = q.minBefore === null ? "不通直达" : fmtMin(q.minBefore), t1 = fmtMin(q.minAfterEst);
+    var saveA = Math.round((q.fa0 - q.fa1) * 10) / 10, saveB = Math.round((q.fb0 - q.fb1) * 10) / 10;
+    return '里程 <b>' + q.km + '</b> 公里 · 概算 <b>' + q.cost + '</b> 万元 · 工期 <b>' + q.mo + '</b> 个月'
+      + '<br>通行时间：现在 ' + t0 + ' → 建成后 <b>' + t1 + '</b>（本线直达约 ' + fmtMin(q.minDirect) + '）'
+      + '<br>货运到枢纽：' + esc(q.from) + ' ' + q.fa0 + ' → ' + q.fa1 + ' 元/吨（' + (saveA >= 0 ? '省 ' + saveA : '增 ' + (-saveA)) + '）'
+      + '；' + esc(q.to) + ' ' + q.fb0 + ' → ' + q.fb1 + ' 元/吨（' + (saveB >= 0 ? '省 ' + saveB : '增 ' + (-saveB)) + '）';
+  }
+  function previewDom() {
+    var G = root.G; if (!G || !root.document) return null;
+    var ef = root.document.getElementById("rp-from"), et = root.document.getElementById("rp-to"), ek = root.document.getElementById("rp-kind");
+    if (!ef || !et || !ek) return null;
+    var P = rpEnsure(G); P.sel = { from: ef.value, to: et.value, kind: ek.value };
+    var q = quote(G, P.sel), box = root.document.getElementById("rp-quote");
+    if (box) box.innerHTML = rpQuoteInner(q);
+    return q;
+  }
+  function startDom() {
+    var G = root.G; if (!G) return { ok: false, err: "无档案" };
+    var ef = root.document && root.document.getElementById("rp-from"), et = root.document && root.document.getElementById("rp-to"), ek = root.document && root.document.getElementById("rp-kind");
+    var sel = (ef && et && ek) ? { from: ef.value, to: et.value, kind: ek.value } : (rpEnsure(G).sel || {});
+    var q = quote(G, sel), why = startWhy(G, q);
+    if (why) { if (typeof root.toast === "function") root.toast(why); return { ok: false, err: why }; }
+    if (typeof root.confirm2 === "function" && !root.confirm2("立项「" + q.name + "」？\n里程 " + q.km + " 公里，概算 " + q.cost + " 万元从本级财政列支，工期 " + q.mo + " 个月。")) return { ok: false, cancel: true };
+    var r = startWith(G, sel);
+    if (typeof root.toast === "function") root.toast(r.ok ? ("已立项开工：" + q.name + "，" + q.mo + " 个月后竣工") : r.err);
+    try { if (typeof root.save === "function") root.save(); if (typeof root.render === "function") root.render(); } catch (e) { }
+    return r;
+  }
+  function rpHtml(G, s) {
+    var P = rpEnsure(G), sel = rpDefaultSel(G, s), b = buildBase();
+    var q = quote(G, sel);
+    function optsFor(which) {
+      var out = "";
+      regions().forEach(function (p) {
+        var ns = b.nodes.filter(function (n) { return n.k === p.k; });
+        if (!ns.length) return;
+        out += '<optgroup label="' + esc(p.n) + '">' + ns.map(function (n) {
+          return '<option value="' + esc(n.id) + '"' + (n.id === sel[which] ? ' selected' : '') + '>' + esc(n.city) + '</option>';
+        }).join("") + '</optgroup>';
+      });
+      return out;
+    }
+    var h = '<div class="sec-t" style="margin-top:14px">道路规划 · 自选走廊建设</div>';
+    h += '<div class="kp-row" style="font-size:12.5px;color:var(--ink-2)">自选两端城市（不限省会）与等级，造价从本级财政追加支出列支；月度施工，竣工即并入上方全国路网，缩短通行、分流拥堵、压低物流成本并给沿线省份连续 4 年 GDP 红利。</div>';
+    h += '<div class="kp-row" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px">'
+      + '<label>起点 <select id="rp-from" onchange="HX.roadPlan.preview()">' + optsFor("from") + '</select></label>'
+      + '<label>终点 <select id="rp-to" onchange="HX.roadPlan.preview()">' + optsFor("to") + '</select></label>'
+      + '<label>等级 <select id="rp-kind" onchange="HX.roadPlan.preview()">'
+      + '<option value="hsr"' + (sel.kind !== "expr" ? ' selected' : '') + '>高铁（250 km/h）</option>'
+      + '<option value="expr"' + (sel.kind === "expr" ? ' selected' : '') + '>高速/高等级公路（95 km/h）</option></select></label>'
+      + '<button type="button" class="fac-go" id="rp-go" onclick="HX.roadPlan.startDom()">立项修路</button></div>';
+    h += '<div class="kp-row" id="rp-quote">' + rpQuoteInner(q) + '</div>';
+    var tier = rpTier(G);
+    h += '<div class="kp-row" style="font-size:12px;color:var(--ink-2)">权限与额度：'
+      + (tier === "county" ? '县级可建高速类且须连通本省' : tier === "city" ? '市级可建高铁/高速但须连通本省' : tier === "town" ? '乡镇暂不可立项跨城干线' : '当前职级可建全国任意走廊')
+      + '；每月新立 1 条、同时在建不超过 2 条；本年本级追加支出（含其他工程）累计不超过本级年收入 35%。货运预估为静态路网测算，未计入通车后拥堵缓解的额外收益。</div>';
+    var ing = P.list.filter(function (f) { return f && f.st === "ing"; });
+    var done = P.list.filter(function (f) { return f && f.st === "done"; }).slice(-6).reverse();
+    if (ing.length) {
+      h += '<div class="kp-row" style="margin-top:4px"><b>在建通道（' + ing.length + '/2）</b>：' + ing.map(function (f) {
+        return esc(f.name) + ' ' + f.km + ' 公里（已 ' + f.pct + '%，剩 ' + f.left + '/' + f.mo + ' 个月）';
+      }).join('；') + '</div>';
+    }
+    if (done.length) {
+      h += '<div class="kp-row" style="font-size:12.5px"><b>已通车走廊</b>：' + done.map(function (f) {
+        return esc(f.name) + '（' + (f.minBefore === null ? '—' : f.minBefore) + '→' + f.minAfter + ' 分钟' + (f.vsBaseA !== undefined ? '，较基础网省货运 ' + f.vsBaseA + ' 元/吨' : '') + '）';
+      }).join('；') + '</div>';
+    }
+    return h;
+  }
+  var roadPlan = {
+    ensure: rpEnsure, quote: quote, startWhy: startWhy, startWith: startWith, tickMonth: tickMonth,
+    preview: previewDom, startDom: startDom, html: rpHtml, KIND: RP_KIND_N, UNIT: RP_UNIT
+  };
+  HX.roadPlan = roadPlan;
+
   function screenHtml(s) {
     var G = root.G;
     if (!G) return "";
@@ -878,6 +1161,7 @@
           + '<div class="kp-row">拥堵按本省通行需求与路网承载算，1.0 附近为平稳：堵车会抬高物流成本，修通干线能分流。</div>';
       }
     }
+    html += rpHtml(G, s);
     /* 普通公路网（0.18.56）：逐级路网条数与代表性示例（省→市→县→乡四层） */
     try {
       var dcl = (root.HX && HX.drill) ? HX.drill : null;
@@ -945,6 +1229,9 @@
         });
       }
       if (typeof root.SAVE_DEFAULTS !== "undefined" && !("transport" in root.SAVE_DEFAULTS)) flags.push("G.transport 没登记进 SAVE_DEFAULTS");
+      if (G && G.roadPlan && Array.isArray(G.roadPlan.list)) {
+        G.roadPlan.list.forEach(function (f) { if (f && f.st === "done" && !T.lines.some(function (l) { return l.id === f.id; })) flags.push("通道规划已竣工但未入路网：" + f.id); });
+      }
       /* 普通公路网（0.18.56）：省层路网非空、每条有路号/名/里程、两次生成一致 */
       var gk1 = capKeyOf(regions());
       var rsG = regions();
@@ -970,7 +1257,7 @@
     attachProject: attachProject, onProjectDone: onProjectDone, lines: lines, yearTick: yearTick, synergy: synergy,
     mapOverlaySvg: mapOverlaySvg, screenHtml: screenHtml, selfTest: selfTest,
     roadNet: roadNet, roadSvg: hwSvg, roadCls: CLS_CN, hwOn: true,
-    modeName: MODE_N, speed: SPEED, freight: FREIGHT, baseRail: function () { return baseLinks().filter(function (t) { return t[2] === "rail" || t[2] === "hsr"; }); }, hubs: hubsOf
+    roadPlan: roadPlan, modeName: MODE_N, speed: SPEED, freight: FREIGHT, baseRail: function () { return baseLinks().filter(function (t) { return t[2] === "rail" || t[2] === "hsr"; }); }, hubs: hubsOf
   };
   if (typeof root.hxTransportAttach === "undefined") {
     root.hxTransportAttach = function (p, G) { return attachProject(G || root.G, p); };
