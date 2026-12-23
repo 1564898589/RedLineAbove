@@ -12,6 +12,10 @@
   function fin(v, d) { return (v === undefined || v === null || isNaN(v)) ? d : v; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function dispYear(y) {
+    try { if (typeof root.absYearOf === "function") return root.absYearOf(y); } catch (e) { }
+    return y;
+  }
   function rng(seed) {
     var s = 0; seed = String(seed);
     for (var i = 0; i < seed.length; i++) s = (Math.imul(s, 31) + seed.charCodeAt(i)) | 0;
@@ -33,9 +37,24 @@
     if (!H.prov) H.prov = {};
     if (!H.lastMig) H.lastMig = [];
     if (!Array.isArray(H.hist)) H.hist = [];
-    rows(G).forEach(function (r) { if (!H.prov[r.name]) H.prov[r.name] = { samples: makeSamples(G, r) }; });
+    rows(G).forEach(function (r) {
+      if (!H.prov[r.name]) H.prov[r.name] = { samples: makeSamples(G, r), hist: [] };
+      if (!Array.isArray(H.prov[r.name].hist)) H.prov[r.name].hist = [];
+      if (!H.prov[r.name].hist.length) recordHist(G, H.prov[r.name]);
+    });
     if (!H.sel) H.sel = (root.WORLD && root.WORLD.province) || (rows(G)[0] && rows(G)[0].name) || null;
     return H;
+  }
+  function recordHist(G, pack) {
+    if (!pack || !pack.samples || !pack.samples.length) return;
+    var n = pack.samples.length, inc = 0, sat = 0;
+    pack.samples.forEach(function (h) { inc += fin(h.income, 0); sat += fin(h.sat, 0); });
+    var item = { y: fin(G.year, 0), inc: Math.round(inc / n), sat: Math.round(sat / n) };
+    if (!Array.isArray(pack.hist)) pack.hist = [];
+    var last = pack.hist[pack.hist.length - 1];
+    if (last && last.y === item.y) pack.hist[pack.hist.length - 1] = item;
+    else pack.hist.push(item);
+    if (pack.hist.length > 24) pack.hist.splice(0, pack.hist.length - 24);
   }
   function makeSamples(G, row) {
     var out = [], econ = fin(row.dims && row.dims.economy, 50), live = fin(row.dims && row.dims.livelihood, 50);
@@ -86,6 +105,7 @@
         h.sat = satisfaction(h, fin(d.livelihood, 50));
         h.note = h.sat >= 70 ? "日子还算过得去，最大的盼头是孩子。" : (h.sat >= 50 ? "紧巴巴地过，怕的是家里有人生病。" : "账算到月底总是差一截，正琢磨着换个地方。");
       });
+      recordHist(G, pack);
     });
     avgScore /= scores.length;
     /* 人口迁移：吸引力高于均值者净流入，低于均值者净流出 */
@@ -129,7 +149,21 @@
       ".hh-note{font-size:12px;line-height:1.7;color:#6B5A3E;margin-top:8px;border-left:2px solid #D8CFBB;padding-left:8px}",
       ".hh-bar{height:6px;border-radius:3px;background:#EDE7D8;overflow:hidden;margin-top:6px}",
       ".hh-bar i{display:block;height:100%}",
-      "@media(max-width:720px){.hh-cards{grid-template-columns:1fr}}"
+      ".hh-trend{margin:0 0 14px}",
+      ".hh-trend-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}",
+      ".hh-trend-h b{font-size:14px;color:var(--ink,#27384B)}",
+      ".hh-trend-h span{font-size:11.5px;color:var(--ink-3,#5F676E)}",
+      ".hh-charts{display:grid;grid-template-columns:1fr 1fr;gap:10px}",
+      ".hh-chart{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:12px;padding:10px 12px 8px}",
+      ".hh-chart-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}",
+      ".hh-chart-top span{font-size:11.5px;color:var(--ink-3,#5F676E)}",
+      ".hh-chart-val{font-size:17px;font-weight:700;color:var(--ink,#27384B);letter-spacing:-.2px}",
+      ".hh-chart-val em{font-style:normal;font-size:11px;font-weight:400;color:var(--ink-3,#5F676E);margin-left:2px}",
+      ".hh-chart-delta{font-size:11px;color:var(--ink-3,#5F676E);white-space:nowrap}",
+      ".hh-chart-delta.up{color:#2F6B52}",
+      ".hh-chart-delta.down{color:#B03A2E}",
+      ".hh-chart svg{display:block;width:100%;height:auto;margin-top:6px}",
+      "@media(max-width:720px){.hh-cards{grid-template-columns:1fr}.hh-charts{grid-template-columns:1fr}}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(st);
   }
@@ -150,6 +184,71 @@
       + (h.disasterNote ? '<div class="hh-note" style="border-left-color:#B03A2E;color:#8C3A2B">' + esc(h.disasterNote) + '</div>' : '')
       + '</div>';
   }
+  function trendSvg(vals, years, col, aria) {
+    var W = 320, H = 96, x0 = 38, x1 = W - 8, y0 = 10, y1 = H - 22;
+    var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+    if (mx - mn < 1) { mx += 1; mn = Math.max(0, mn - 1); }
+    var pad = (mx - mn) * 0.12; mx += pad; mn = Math.max(0, mn - pad);
+    var xy = function (i, v) {
+      var x = vals.length > 1 ? x0 + i * (x1 - x0) / (vals.length - 1) : (x0 + x1) / 2;
+      var y = y1 - (v - mn) / (mx - mn) * (y1 - y0);
+      return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+    };
+    var line = "", area = "", dots = "";
+    vals.forEach(function (v, i) {
+      var p = xy(i, v);
+      line += (i ? "L" : "M") + p[0] + "," + p[1];
+      area += (i ? "L" : "M") + p[0] + "," + p[1];
+      dots += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i === vals.length - 1 ? 3 : 2.2) + '" fill="' + (i === vals.length - 1 ? col : "#fff") + '" stroke="' + col + '" stroke-width="1.4"/>';
+    });
+    var fp = xy(0, vals[0]);
+    area += "L" + xy(vals.length - 1, vals[vals.length - 1])[0] + "," + y1 + "L" + fp[0] + "," + y1 + "Z";
+    var grid = "", digits = (mx - mn) < 6 ? 1 : 0;
+    [0, 0.5, 1].forEach(function (t) {
+      var gy = Math.round((y0 + (y1 - y0) * t) * 10) / 10;
+      var raw = mx - (mx - mn) * t;
+      var gv = digits ? (Math.round(raw * 10) / 10).toFixed(1) : String(Math.round(raw));
+      grid += '<line x1="' + x0 + '" y1="' + gy + '" x2="' + x1 + '" y2="' + gy + '" stroke="#EDE7D8" stroke-width="1"/>'
+        + '<text x="' + (x0 - 5) + '" y="' + (gy + 3.2) + '" text-anchor="end" font-size="9.5" fill="#5F676E">' + gv + '</text>';
+    });
+    var ya = years[0], yb = years[years.length - 1];
+    var xlab = '<text x="' + x0 + '" y="' + (H - 6) + '" text-anchor="start" font-size="9.5" fill="#5F676E">' + ya + ' 年</text>';
+    if (yb !== ya) xlab += '<text x="' + x1 + '" y="' + (H - 6) + '" text-anchor="end" font-size="9.5" fill="#5F676E">' + yb + ' 年</text>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria) + '" data-n="' + vals.length + '" data-first="' + ya + '" data-last="' + yb + '">'
+      + grid
+      + (vals.length > 1 ? '<path d="' + area + '" fill="' + col + '" fill-opacity=".1"/>' : '')
+      + (vals.length > 1 ? '<path d="' + line + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' : '')
+      + dots + xlab + '</svg>';
+  }
+  function deltaOf(cur, prev, pct) {
+    if (prev === null || prev === undefined) return { t: "首年基线", c: "" };
+    var d = cur - prev;
+    if (!pct) return { t: "较上年 " + ((d > 0 ? "+" : "") + Math.round(d)) + " 点", c: d > 0 ? "up" : (d < 0 ? "down" : "") };
+    var r = prev ? Math.round(d / prev * 1000) / 10 : 0;
+    return { t: "较上年 " + ((r > 0 ? "+" : "") + r) + "%", c: d > 0 ? "up" : (d < 0 ? "down" : "") };
+  }
+  function trendHtml(pack, sel) {
+    var hs = (pack && Array.isArray(pack.hist)) ? pack.hist.slice(-12) : [];
+    if (!hs.length) return "";
+    var last = hs[hs.length - 1], prev = hs.length > 1 ? hs[hs.length - 2] : null;
+    var years = hs.map(function (x) { return dispYear(fin(x.y, 0)); });
+    var incs = hs.map(function (x) { return fin(x.inc, 0); });
+    var sats = hs.map(function (x) { return fin(x.sat, 0); });
+    var di = deltaOf(last.inc, prev && prev.inc, true);
+    var ds = deltaOf(last.sat, prev && prev.sat, false);
+    var span = hs.length > 1
+      ? (years[0] + "—" + years[years.length - 1] + " 年 · 3 户均值")
+      : (years[0] + " 年 · 首年基线，待下一次年度结算");
+    return '<div class="hh-trend"><div class="hh-trend-h"><b>' + esc(sel) + ' 家庭样本走势</b><span>' + span + '</span></div>'
+      + '<div class="hh-charts">'
+      + '<div class="hh-chart"><div class="hh-chart-top"><span>家庭月收入均值</span><span class="hh-chart-delta ' + di.c + '">' + di.t + '</span></div>'
+      + '<div class="hh-chart-val">' + Math.round(last.inc) + '<em>元</em></div>'
+      + trendSvg(incs, years, "#8C3A2B", sel + "家庭样本月收入均值走势：" + years[0] + "年" + Math.round(incs[0]) + "元，最新" + Math.round(last.inc) + "元") + '</div>'
+      + '<div class="hh-chart"><div class="hh-chart-top"><span>生活满意度均值</span><span class="hh-chart-delta ' + ds.c + '">' + ds.t + '</span></div>'
+      + '<div class="hh-chart-val">' + Math.round(last.sat) + '<em>/ 100</em></div>'
+      + trendSvg(sats, years, "#2F6B52", sel + "家庭样本生活满意度均值走势：" + years[0] + "年" + Math.round(sats[0]) + "分，最新" + Math.round(last.sat) + "分") + '</div>'
+      + '</div></div>';
+  }
   function screenHtml() {
     var G = root.G; if (!G) return "";
     injectCss();
@@ -159,6 +258,7 @@
     var picks = rs.map(function (r) { return '<button class="hh-pick' + (r.name === sel ? " on" : "") + '" onclick="HX.hh.select(\'' + esc(r.name) + '\')">' + esc(r.name) + '</button>'; }).join("");
     var pack = H.prov[sel];
     var cards = pack ? pack.samples.map(card).join("") : '<div class="stat-help">暂无样本。</div>';
+    var trend = pack ? trendHtml(pack, sel) : "";
     var mig = H.lastMig && H.lastMig.year ? ('<div class="sec-t">最近年度人口流动 <span class="pill">' + H.lastMig.year + ' 年</span></div>'
       + '<div class="hh-kv" style="grid-template-columns:1fr 1fr;gap:12px">'
       + '<div><span>净流入居前</span><b style="font-weight:400;font-size:12.5px;line-height:1.8">' + (H.lastMig.gain.length ? H.lastMig.gain.map(function (x) { return esc(x.name) + " +" + x.n + " 万"; }).join("<br>") : "—") + '</b></div>'
@@ -169,6 +269,7 @@
       + ((root.HX && root.HX.assets && root.HX.assets.banner) ? root.HX.assets.banner("hh-life", { h: 170 }) : "")
       + '<div class="stat-help" style="margin-bottom:8px">每省 3 户家庭样本：收入随本省企业产出与民生状况逐年变动；满意度由收入扣除教育、医疗与基本消费后的余量决定。人口每年按地区吸引力净流入或净流出。</div>'
       + '<div class="hh-picks">' + picks + '</div>'
+      + trend
       + '<div class="hh-cards">' + cards + '</div>'
       + mig
       + '</div></div></div></div>';
