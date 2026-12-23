@@ -12007,6 +12007,35 @@ function npcStressYear(p){
   }
 }
 
+/* ---------- 灾害落到人头（31.9-7） ----------
+   原先灾害只落省账与样本户，名册上的人纹丝不动。
+   现在每次灾情定处置时，在受灾省的干部里挑两个人：一个去一线抢险，记一条人生节点；
+   另一个老家进了水，心里压一分压力。谁被点到由灾情编号与人物 id 定，不掷骰、不重复。 */
+function npcDisasterFate(G, ev, key, r){
+  try{
+    if(!G||!ev||!G.world||!G.world.npcs)return;
+    var regs=(typeof MAP_REGIONS!=="undefined"&&MAP_REGIONS)||[];
+    var prov=(r&&r.prov)||ev.place||"";
+    var reg=null;
+    for(var i=0;i<regs.length;i++){ var g=regs[i]; if(g&&(prov===g.n||prov===g.k||prov===g.cap)){reg=g;break;} }
+    if(!reg)return;
+    var pool=G.world.npcs.filter(function(p){return p.alive&&!p.close&&!p.biz&&(typeof kinProvKey==="function"?kinProvKey(p):"")===reg.k;});
+    if(!pool.length)return;
+    pool=pool.slice().sort(function(a,b){return (strHash(ev.id+"|d|"+a.id)%997)-(strHash(ev.id+"|d|"+b.id)%997);});
+    var yAbs=(typeof absYear==="function")?absYear():G.year;
+    var kindTxt=(ev.disaster&&ev.disaster.kind)||"灾害";
+    var duty=pool[0], kd="disaster:"+ev.id;
+    if(duty&&!lifeEvHas(duty,kd)){
+      lifeEvAdd(duty,kd,"抢险",yAbs+"年"+reg.n+"遭了"+kindTxt+"，他"+(key==="full"?"带队在堤上守了三天三夜，回来瘦了一圈。":(key==="none"?"被派去现场维持秩序，眼看着水漫过堤脚。":"在安置点跑前跑后，嗓子哑了好几天。")),"");
+    }
+    var who=pool[1], kh="disasterhome:"+ev.id;
+    if(who&&!lifeEvHas(who,kh)){
+      lifeEvAdd(who,kh,"老家受灾",yAbs+"年"+reg.n+"遭了"+kindTxt+"，老家的房子进了水，电话打了一整夜才接通。","");
+      who.stress=Math.min(100,(+who.stress||0)+6);
+    }
+  }catch(e){}
+}
+
 var _usedNames={};
 /* ---------- 固定人物：这些人名每一局必定出现，但职位随机 ---------- */
 var FIXED_NAMES=["张正宇","陈世斌","曹征圣","曹逸凡","刘芮州",
@@ -47782,11 +47811,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.3";
-var GAME_BUILD="2026-12-23.46";
+var GAME_VERSION="0.93.4";
+var GAME_BUILD="2026-12-23.47";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.4",name:"人祸天灾",date:"2026-12-23",
+   lead:"本次更新让灾害落到具体的人头上：灾发省的在任干部会被派去一线抢险，另一位老家进了水、心里压一分事；人物履历里多出这一笔，与上一版的「性情」压力相接。",
+   groups:[
+    {kind:"new",items:[
+      "每次自然灾害定下处置（应急调度或收官自动结算）时，在受灾省的干部里挑两个人：一位带队抢险——全力抢险是守了三天三夜，按标准处置是在安置点跑前跑后，量力而行则只是去现场维持秩序；另一位老家进了水，记一条人生节点并积 6 点压力。",
+      "两条节点都写进人物履历的时间线（抢险／老家受灾），同一场灾害不重复记；挑谁由灾情编号和人物编号决定，同一存档同一局结果可复现。",
+      "老家的那一位若常年受压，会顺着上一版的规矩慢慢改性子——天灾与人情连成了一条线。"
+    ]}
+   ]},
   {v:"0.93.3",name:"压担子",date:"2026-12-23",
    lead:"本次更新补上玩家亲手培养人的动作：在人物接触页送他进修、给他压担子，往后三年提拔都算你这一把。",
    groups:[
@@ -114106,6 +114144,7 @@ var HX_GD = (function () {
     }
     if (root.syncNationalTotals) { try { root.syncNationalTotals(); } catch (e) { } }
     ev.relief = result;
+    try { if (typeof root.npcDisasterFate === "function") root.npcDisasterFate(G, ev, key, result); } catch (e) { }
     return result;
   }
 
