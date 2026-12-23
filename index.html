@@ -90321,6 +90321,7 @@ var HX_GD = (function () {
   }
   function zoomAt(f, vx, vy) {
     if (!CUR) return;
+    stopAnim();
     var z0 = VIEW.z, z1 = z0 * f;
     /* 缩到本层边界还继续往回缩：自然退回上一级，而不是卡在 1× */
     if (z1 < 0.94 && CUR.d >= 1) {
