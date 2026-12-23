@@ -61,7 +61,7 @@ export default async function (page) {
   /* C. 生成人物人人有喜好+爱好，外号有有无；确定性；固定设定不被覆盖 */
   const C = await page.eval(`(function(){try{
     var fixed=(window.FIXED_NAMES||[]).concat([window.VILLAIN_NAME||"周均谕"]);
-    var gen=[],withNick=0,noNick=0,bad=[],det=true,traitBad=0;
+    var gen=[],withNick=0,noNick=0,bad=[],det=true,traitBad=0,oddCount=0,oddBad=0;
     var npcs=G.world.npcs||[];
     for(var i=0;i<npcs.length;i++){
       var n=npcs[i]; if(!HX.npcFlavor) return {err:"no api"};
@@ -73,8 +73,9 @@ export default async function (page) {
         if(!f.like||!f.hobby) bad.push(n.name+":空");
         if(f.trait!==n.trait) traitBad++;
         if(f.nick) withNick++; else noNick++;
+        if(f.odd){ oddCount++; var pool=(window.NPC_ODD_POOLS||{})[f.trait]; if(!pool||pool.indexOf(f.odd)<0) oddBad++; }
         var f2=HX.npcFlavor(n);
-        if(f2.like!==f.like||f2.hobby!==f.hobby||f2.nick!==f.nick) det=false;
+        if(f2.like!==f.like||f2.hobby!==f.hobby||f2.nick!==f.nick||f2.odd!==f.odd) det=false;
       }
     }
     var zy=(G.world.npcs||[]).filter(function(x){return x.name==="张正宇";})[0];
@@ -84,37 +85,40 @@ export default async function (page) {
     var csb=(G.world.npcs||[]).filter(function(x){return x.name==="陈世斌";})[0];
     var fcsb=csb&&HX.npcFlavor(csb);
     return {gen:gen.length,withNick:withNick,noNick:noNick,bad:bad.slice(0,3),det:det,traitBad:traitBad,
+      oddCount:oddCount,oddBad:oddBad,
       zy:fz&&{nick:fz.nick,hobby:fz.hobby}, zj:fzj&&{nick:fzj.nick,hobby:fzj.hobby}, csbFixed:!!fcsb&&fcsb.fixed};
   }catch(e){return {err:String(e)};}})()`);
   chk(!C.err && C.gen >= 10 && C.bad.length === 0 && C.det && C.traitBad === 0
-    && C.withNick > 0 && C.noNick > 0
+    && C.withNick > 0 && C.noNick > 0 && C.oddCount > 0 && C.oddBad === 0
     && C.zy && C.zy.nick === "懂车帝" && /吉他/.test(C.zy.hobby || "")
     && C.zj && C.zj.nick === "股神" && /炒股/.test(C.zj.hobby || ""),
-    "生成人物人人有喜好/爱好、部分有外号、按性格且稳定，固定设定优先", C);
+    "生成人物人人有喜好/爱好、部分有外号、部分有异于常人、按性格且稳定，固定设定优先", C);
 
   /* D. 档案页展示：生成人物有喜好/爱好/(外号)，固定人物只显示自己的设定 */
   const D = await page.eval(`(async function(){try{
     var npcs=G.world.npcs||[];
     var fixed=(window.FIXED_NAMES||[]).concat([window.VILLAIN_NAME||"周均谕"]);
-    var withNick=null,noNick=null;
+    var withNick=null,noNick=null,withOdd=null;
     for(var i=0;i<npcs.length;i++){
       var n=npcs[i]; if(fixed.indexOf(n.name)>=0) continue;
       var f=HX.npcFlavor(n);
       if(f.nick&&!withNick) withNick=n; if(!f.nick&&!noNick) noNick=n;
-      if(withNick&&noNick) break;
+      if(f.odd&&!withOdd) withOdd=n;
+      if(withNick&&noNick&&withOdd) break;
     }
     function grab(n){ openPerson(n.id); var el=document.querySelector('.person-modal'); var t=el?el.textContent:''; var ks=[].slice.call(document.querySelectorAll('.person-modal .dz-k')).map(function(x){return x.textContent;}); try{closePerson();}catch(e){} return {t:t,ks:ks}; }
-    var w=grab(withNick), nn=grab(noNick);
+    var w=grab(withNick), nn=grab(noNick), oo=withOdd?grab(withOdd):null;
     var rj=npcs.filter(function(x){return x.name==="刘芮州";})[0];
     var r=grab(rj);
-    var fw=HX.npcFlavor(withNick), fn=HX.npcFlavor(noNick);
+    var fw=HX.npcFlavor(withNick), fn=HX.npcFlavor(noNick), fo=withOdd?HX.npcFlavor(withOdd):null;
     return {
       wOk:/喜好/.test(w.t)&&/爱好/.test(w.t)&&w.t.indexOf(fw.like)>=0&&w.t.indexOf(fw.hobby)>=0&&w.t.indexOf(fw.nick)>=0,
       nOk:/喜好/.test(nn.t)&&/爱好/.test(nn.t)&&nn.t.indexOf(fn.like)>=0&&nn.t.indexOf(fn.hobby)>=0&&nn.ks.indexOf("外号")<0,
-      fixedOk:r.ks.indexOf("喜好")<0&&/异于常人/.test(r.t)
+      oddOk:!!oo&&oo.ks.indexOf("异于常人")>=0&&oo.t.indexOf(fo.odd)>=0,
+      fixedOk:r.ks.indexOf("喜好")<0&&/异于常人/.test(r.t)&&!/体检记录/.test(r.t)
     };
   }catch(e){return {err:String(e)};}})()`);
-  chk(!D.err && D.wOk && D.nOk && D.fixedOk, "档案页：生成人物展示喜好/爱好/外号，固定人物保留原设定", D);
+  chk(!D.err && D.wOk && D.nOk && D.oddOk && D.fixedOk, "档案页：生成人物展示喜好/爱好/外号/异于常人，固定人物保留原设定且刘芮州无体检记录字样", D);
 
   /* E. 谈话闭环：头卡显示喜好，聊喜好给出对应回话并小幅涨了解/好感（一趟一次），无喜好者被挡 */
   const E = await page.eval(`(async function(){try{

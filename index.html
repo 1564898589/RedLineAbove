@@ -60063,8 +60063,8 @@ function pvGateOK(g,n){
    只写进档案「画像」区公开可见的几行，不改数值、不改台词池。 */
 var FIXED_LORE={
   "张正宇":{nick:"懂车帝",lore:[{k:"喜好",v:"见了好车走不动道，尤其豪车，参数配置张口就来"},{k:"爱好",v:"下了班爱弹吉他；听歌只听洋人的重金属和金属核，越重越吵越过瘾"}]},
-  "刘芮州":{lore:[{k:"异于常人",v:"睾丸较常人大（体检记录在册，本人从不提起）"}]},
-  "刘芮洲":{lore:[{k:"异于常人",v:"睾丸较常人大（体检记录在册，本人从不提起）"}]},
+  "刘芮州":{lore:[{k:"异于常人",v:"睾丸较常人大（本人从不提起）"}]},
+  "刘芮洲":{lore:[{k:"异于常人",v:"睾丸较常人大（本人从不提起）"}]},
   "陈世斌":{lore:[{k:"来历",v:"早年赴海外一个岛国修习忍道"}]},
   "曹征圣":{lore:[{k:"癖好",v:"喜欢控制别人，凡事要按他的安排来"}]},
   "曹逸凡":{lore:[{k:"习惯",v:"睡觉鼾声如雷，出差同屋的人没有不提的"}]},
@@ -60091,6 +60091,25 @@ var NPC_FLAVOR_POOLS = {
   "锋芒毕露": { nickChance: .34, likes: ["爱吃辣，说话也冲", "吃饭快，口味越重越对胃口"], hobbies: ["爱辩论，一聊时政就停不下来", "打篮球，非要争个输赢", "背着相机到处拍，取景讲究"], nicks: ["炮筒子", "刺头"] },
   "城府极深": { nickChance: .22, likes: ["不显山不露水，吃什么都行", "爱喝陈茶，味越浓越好"], hobbies: ["独来独往去钓鱼，不让人跟着", "收藏老物件，懂行却从不显摆", "清晨一个人爬山，从不约伴"], nicks: ["笑面虎", "深水"] }
 };
+/* 异于常人：同样按性格给，约四分之一的人有一处，跟性格对得上；固定人物以 FIXED_LORE 为准。 */
+var NPC_ODD_POOLS = {
+  "作风强硬": ["酒量奇大，半斤白酒下去面不改色", "天生嗓门大，隔着一层楼都听得见他说话"],
+  "求稳务实": ["记性极好，多年前经手的数目还能一口报出来"],
+  "看重政绩": ["觉少，每晚只睡三四个钟头，第二天照样精神"],
+  "讲人情": ["过目不忘，见过一面的人隔几年还能叫出名字"],
+  "喜怒不形于色": ["对语气极敏感，一句话里能听出几层意思"],
+  "雷厉风行": ["走路极快，旁人常常得小跑才跟得上"],
+  "绵里藏针": ["记仇，谁哪年哪月说过哪句话都记在心里"],
+  "谨小慎微": ["随身揣个小本，什么零碎开销都记在上面"],
+  "敢闯敢干": ["方向感奇好，走过一遍的路从不迷"],
+  "明哲保身": ["觉沉，沾了枕头就着，打雷也不醒"],
+  "爱惜羽毛": ["鼻子极灵，屋里有一点烟味就坐不住"],
+  "长袖善舞": ["酒量深不见底，从没见谁把他喝倒过"],
+  "书生气重": ["看东西离不得眼镜，摘下来看谁都像熟人"],
+  "老成持重": ["不怕冷，数九寒天也只肯穿一件单衣"],
+  "锋芒毕露": ["性子急，话没听完就先接了半句"],
+  "城府极深": ["觉极浅，屋里进来个人立刻就醒"]
+};
 function _nfHash(s){ var h=2166136261>>>0; s=String(s||""); for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h>>>0; }
 function _nfRng(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function _nfShort(s){ return String(s||"").split(/[，；。]/)[0] || ""; }
@@ -60099,13 +60118,14 @@ function npcFlavor(n){
   if(!n) return null;
   var lo = (typeof FIXED_LORE !== "undefined") ? FIXED_LORE[n.name] : null;
   if(lo){
-    var lk="", hb="";
+    var lk="", hb="", od="";
     (lo.lore||[]).forEach(function(x){
       if(!lk && x.k==="喜好") lk=x.v;
       if(!hb && (x.k==="爱好"||x.k==="嗜好"||x.k==="癖好"||x.k==="习惯")) hb=x.v;
+      if(!od && x.k==="异于常人") od=x.v;
     });
-    if(!lo.nick && !lk && !hb) return null;
-    return { fixed:true, nick:lo.nick||null, like:lk, hobby:hb, hobbyShort:_nfShort(hb||lk), lore:lo.lore||[] };
+    if(!lo.nick && !lk && !hb && !od) return null;
+    return { fixed:true, nick:lo.nick||null, like:lk, hobby:hb, odd:od, hobbyShort:_nfShort(hb||lk), lore:lo.lore||[] };
   }
   var trait = n.trait || "求稳务实";
   var def = NPC_FLAVOR_POOLS[trait] || NPC_FLAVOR_POOLS["求稳务实"];
@@ -60115,7 +60135,10 @@ function npcFlavor(n){
   var nick = null;
   var nch = (def.nickChance != null) ? def.nickChance : 0.26;
   if(r() < nch && def.nicks && def.nicks.length) nick = def.nicks[Math.floor(r() * def.nicks.length)];
-  return { generated:true, trait:trait, nick:nick, like:like, hobby:hobby, hobbyShort:_nfShort(hobby||like) };
+  var odd = null;
+  var odds = NPC_ODD_POOLS[trait];
+  if(odds && odds.length && r() < 0.24) odd = odds[Math.floor(r() * odds.length)];
+  return { generated:true, trait:trait, nick:nick, like:like, hobby:hobby, odd:odd, hobbyShort:_nfShort(hobby||like) };
 }
 try { if(typeof window!=="undefined"){ window.npcFlavor = npcFlavor; window.HX = window.HX || {}; window.HX.npcFlavor = npcFlavor; } } catch (eNF) {}
 /* ---------- 十三张脸 ----------
@@ -83261,6 +83284,7 @@ function letterDocStep(delta){
         if (_fx.nick) row("外号", esc(_fx.nick));
         if (_fx.like) row("喜好", esc(_fx.like));
         if (_fx.hobby) row("爱好", esc(_fx.hobby));
+        if (_fx.odd) row("异于常人", esc(_fx.odd));
       }
     }
     if (n.stockWin) row("家底", esc("早年炒股赚下一笔，约 " + n.stockWin.wan + " 万（" + (typeof absYearOf === "function" ? absYearOf(n.stockWin.year) : n.stockWin.year) + "年）"));
