@@ -503,12 +503,33 @@
     return out;
   }
 
+  /* ---------- 基建×科技共推（31.6-7，0.93.12）----------
+     以前通车只按 0.5% 硬加 GDP，科技指数另在列国模型里自己涨，两条线互不相干。
+     现在合成一项判断：协同系数 = 0.75 + 科技指数 × 0.005（科技 50 为 1.0，封顶 1.25），
+     通车红利按系数放大；反过来，成网的在运线路每年给科技指数添一点增速
+     （每条 +0.02，封顶 +0.25）。通车多、科技强，两边互相推着走。 */
+  function synergy(G) {
+    var tech = 50;
+    try { if (G && G.intl && G.intl.own && typeof G.intl.own.tech === "number") tech = G.intl.own.tech; } catch (e) { }
+    if (!(tech >= 0)) tech = 50; if (tech > 100) tech = 100;
+    var T = G ? ensure(G) : null;
+    var linesN = 0;
+    if (T && T.lines) T.lines.forEach(function (l) { if (l && l.status === "built") linesN++; });
+    var coef = 0.75 + tech * 0.005;
+    if (coef > 1.25) coef = 1.25; if (coef < 0.75) coef = 0.75;
+    coef = Math.round(coef * 1000) / 1000;
+    var bonus = Math.round(Math.min(0.25, linesN * 0.02) * 1000) / 1000;
+    return { tech: Math.round(tech * 10) / 10, lines: linesN, coef: coef, techBonus: bonus,
+      upliftPct: Math.round(0.5 * coef * 1000) / 1000 };
+  }
+
   /* ---------- 年度后果：沿线经济 + 企业物流成本 + 财政/考核沿用既有结算 ---------- */
   function yearTick(G) {
     if (!G) return { applied: 0, upliftPct: 0 };
     var T = ensure(G);
     if (!T || T.lastYear === G.year) return { applied: 0, upliftPct: 0 };
     T.lastYear = G.year;
+    var syn = synergy(G), upPct = syn.upliftPct;     /* 基建×科技协同：通车红利按科技水平放大 */
     var applied = 0, upliftPct = 0;
     T.lines.forEach(function (l) {
       if (l.status !== "built") return;
@@ -520,18 +541,18 @@
           (G.juris && G.juris.prov && G.juris.prov.list || []).forEach(function (e) { if (!e.isNation && e.name === rg.n) row = e; });
         } catch (e) { }
         if (!row) return;
-        row.gdp = Math.round((row.gdp || 0) * 1.005 * 10) / 10;
+        row.gdp = Math.round((row.gdp || 0) * (1 + upPct / 100) * 10) / 10;
         applied++;
-        upliftPct += 0.5;
+        upliftPct += upPct;
       });
       l.effectN = (l.effectN || 0) + 1;
     });
     if (applied) {
       T.uplift = T.uplift || {};
-      T.uplift[G.year] = { prov: applied, pct: Math.round(upliftPct * 10) / 10 };
+      T.uplift[G.year] = { prov: applied, pct: Math.round(upliftPct * 10) / 10, coef: syn.coef, tech: syn.tech, per: Math.round(upPct * 1000) / 1000 };
       recomputeLogi(G);
     }
-    return { applied: applied, upliftPct: Math.round(upliftPct * 10) / 10 };
+    return { applied: applied, upliftPct: Math.round(upliftPct * 10) / 10, coef: syn.coef, tech: syn.tech, lines: syn.lines, techBonus: syn.techBonus, per: Math.round(upPct * 1000) / 1000 };
   }
 
   /* ---------- 地图叠加（下钻 SVG 组内的普通公路网＋线路层；同一投影、随缩放拖动） ---------- */
@@ -767,6 +788,8 @@
     var bld = all.filter(function (l) { return l.status !== "built"; });
     var html = '<div class="sec-t" style="margin-top:18px">交通网络 · 线路与通行时间</div><div class="mp-info">';
     html += '<div class="scene-text" style="font-size:13px">已通车线路 <b>' + built.length + '</b> 条 · 在建 <b>' + bld.length + '</b> 条（铁路与高速按里程计通行时间；物流成本为到最近枢纽的元/吨，不含民航）</div>';
+    var syn0 = synergy(G);
+    html += '<div class="kp-row">基建×科技协同：科技指数 <b>' + syn0.tech + '</b>，协同系数 <b>' + syn0.coef.toFixed(2) + '</b>；通车线路每年给沿线省份 <b>+' + syn0.upliftPct.toFixed(3) + '%</b> 的 GDP 红利（连吃 4 年），成网 <b>' + syn0.lines + '</b> 条线路每年给科技指数添 <b>+' + syn0.techBonus.toFixed(2) + '</b>。</div>';
     if (all.length) {
       html += all.slice(0, 14).map(function (l) {
         var isB = l.status === "built";
@@ -880,7 +903,7 @@
   HX.transport = {
     ensure: ensure, graphOf: graphOf, base: buildBase, cityPos: cityPos, nodeId: function (k, city) { return k + "|" + city; },
     capId: capId, timeBetween: timeBetween, logiOfGraph: logiOfGraph, recomputeLogi: recomputeLogi,
-    attachProject: attachProject, onProjectDone: onProjectDone, lines: lines, yearTick: yearTick,
+    attachProject: attachProject, onProjectDone: onProjectDone, lines: lines, yearTick: yearTick, synergy: synergy,
     mapOverlaySvg: mapOverlaySvg, screenHtml: screenHtml, selfTest: selfTest,
     roadNet: roadNet, roadSvg: hwSvg, roadCls: CLS_CN, hwOn: true,
     modeName: MODE_N, speed: SPEED, freight: FREIGHT, baseRail: function () { return baseLinks().filter(function (t) { return t[2] === "rail" || t[2] === "hsr"; }); }, hubs: hubsOf

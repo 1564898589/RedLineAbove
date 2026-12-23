@@ -225,7 +225,11 @@
     o.rank = rank; o.share = world > 0 ? o.gdp / world : 0;
     o.world = { gdp: world, pop: W.restPop + o.pop + C.reduce(function (a, co) { return a + I.c[co.id].pop; }, 0) };
     o.mil = clamp(o.mil + 0.25 + (o.share - 0.128) * 8, 30, 97);
-    o.tech = clamp(o.tech + 0.5 + techN * 0.35, 5, 97);
+    /* 基建×科技共推（0.93.12）：成网的交通线路每年给科技指数添一点增速（每条 +0.02，封顶 +0.25），
+       通车红利又在 HX.transport.yearTick 里按科技指数放大 —— 两条线合成一项判断。 */
+    var netBonus = 0;
+    try { if (root.HX && root.HX.transport && root.HX.transport.synergy) netBonus = fin(root.HX.transport.synergy(G).techBonus, 0); } catch (eNb) { netBonus = 0; }
+    o.tech = clamp(o.tech + 0.5 + techN * 0.35 + netBonus, 5, 97);
   }
 
   function snapshot(G, I, year) {
