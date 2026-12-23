@@ -217,6 +217,46 @@
     return { id: id, ide: ide, pol: pol, eco: eco, mil: mil, war: war };
   }
 
+  /* ---------------- 制度进推演：把三套制度折成年度修正 ---------------- */
+  function rd2(v) { return Math.round(v * 100) / 100; }
+  function institutionEffects(I, id) {
+    var m = model(I, id);
+    if (!m) return null;
+    var eco = m.eco, pol = m.pol, ide = m.ide || {}, tags = ide.tags || {};
+    var free = fin(tags.free, 50), eq = fin(tags.eq, 50), order = fin(tags.order, 50), trad = fin(tags.trad, 50);
+    var g = 0, infl = 0, tech = 0, stab = 0, def = 0, rows = [];
+    function add(n, dg, di, dt, ds, dd) {
+      dg = dg || 0; di = di || 0; dt = dt || 0; ds = ds || 0; dd = dd || 0;
+      g += dg; infl += di; tech += dt; stab += ds; def += dd;
+      rows.push({ n: n, g: rd2(dg), infl: rd2(di), tech: rd2(dt), stab: rd2(ds), def: rd2(dd) });
+    }
+    /* 经济制度：开放度换增长，计划压物价，福利买稳定但要花钱，国有主导多担债务 */
+    if (eco.open >= 75) add("高度开放（开放度 " + eco.open + "）", 0.45, 0.25, 0.12, 0, 0);
+    else if (eco.open >= 50) add("中等开放（开放度 " + eco.open + "）", 0.15, 0, 0.05, 0, 0);
+    else if (eco.open <= 30) add("低开放·内向（开放度 " + eco.open + "）", -0.25, -0.30, 0, 0, 0);
+    if (eco.plan >= 60) add("计划主导（计划度 " + eco.plan + "）", -0.35, -0.80, 0, 1.5, 0);
+    else if (eco.plan >= 40) add("部分计划（计划度 " + eco.plan + "）", -0.10, -0.30, 0, 0.5, 0);
+    else if (eco.plan <= 20) add("市场主导（计划度 " + eco.plan + "）", 0.15, 0.10, 0.04, 0, 0);
+    if (eco.welfare >= 60) add("高福利（福利 " + eco.welfare + "）", 0, 0, 0, 2.2, 0.5);
+    else if (eco.welfare >= 35) add("中等福利（福利 " + eco.welfare + "）", 0, 0, 0, 0.8, 0);
+    else if (eco.welfare <= 25) add("低福利（福利 " + eco.welfare + "）", 0.10, 0, 0, -0.8, -0.2);
+    var stShare = fin(eco.own && eco.own.state, 30);
+    if (stShare >= 50) add("国有主导（国有占比 " + stShare + "%）", -0.15, 0, 0, 0.6, 0.35);
+    else if (stShare <= 12) add("私营主导（国有占比 " + stShare + "%）", 0.20, 0, 0.08, 0, 0);
+    /* 政治制度：集中换稳定压效率，制衡与代议换稳定与活力 */
+    if (pol.power >= 70) add("权力集中（集中度 " + pol.power + "）", -0.15, 0, -0.08, 2.0, 0);
+    else if (pol.power <= 38) add("分权制衡（集中度 " + pol.power + "）", 0.10, 0, 0.06, 0.4, 0);
+    if (pol.legP >= 60) add("代议制成熟（议会权重 " + pol.legP + "）", 0.05, 0, 0, 1.0, 0);
+    /* 意识形态：四条谱系 */
+    if (free >= 75) add("自由倾向（自由 " + Math.round(free) + "）", 0.25, 0, 0.08, 0, 0);
+    if (eq >= 70) add("平等倾向（平等 " + Math.round(eq) + "）", 0, 0, 0, 1.0, 0.3);
+    if (order >= 75) add("秩序倾向（秩序 " + Math.round(order) + "）", -0.05, 0, -0.10, 1.2, 0);
+    if (trad >= 80) add("传统倾向（传统 " + Math.round(trad) + "）", 0, 0, -0.18, 0.8, 0);
+    g = rd2(clamp(g, -1.2, 1.2)); infl = rd2(clamp(infl, -1.5, 1.0)); tech = rd2(clamp(tech, -0.4, 0.4));
+    stab = rd2(clamp(stab, -2, 6)); def = rd2(clamp(def, -1, 1.5));
+    return { g: g, infl: infl, tech: tech, stab: stab, def: def, rows: rows };
+  }
+
   /* 行政名录按现有国家账本逐级分摊，静态层级由架空国家设定决定。 */
   var ADMIN_LEVELS = ["国家", "省级区", "市", "县区", "乡镇"];
   var ADMIN_LEADS = ["", "行政长官", "市政负责人", "县区负责人", "乡镇负责人"];
@@ -467,6 +507,22 @@
       + '<div class="itlm-kv"><span>军令</span>' + esc(m.pol.cmd) + '</div>'
       + '<div class="itlm-kv"><span>继承 / 更替</span>' + esc(m.pol.succ) + '</div>'
       + '<div class="itlm-kv"><span>政党格局</span>' + esc(m.pol.parties) + '</div></div>';
+    var ie = institutionEffects(I, id);
+    var ieHtml = ie ? '<div class="itlm-3" style="margin-top:6px">'
+      + '<div class="itlm-kv"><span>进推演 · 年增长</span>' + (ie.g >= 0 ? "+" : "") + ie.g.toFixed(2) + ' 个点</div>'
+      + '<div class="itlm-kv"><span>物价</span>' + (ie.infl >= 0 ? "+" : "") + ie.infl.toFixed(2) + '</div>'
+      + '<div class="itlm-kv"><span>科技</span>' + (ie.tech >= 0 ? "+" : "") + ie.tech.toFixed(2) + '</div>'
+      + '<div class="itlm-kv"><span>稳定目标</span>' + (ie.stab >= 0 ? "+" : "") + ie.stab.toFixed(1) + '</div>'
+      + '<div class="itlm-kv"><span>赤字</span>' + (ie.def >= 0 ? "+" : "") + ie.def.toFixed(2) + '</div>'
+      + '</div><div style="margin-top:5px">' + ie.rows.map(function (x) {
+          var bits = [];
+          if (x.g) bits.push("增长 " + (x.g > 0 ? "+" : "") + x.g);
+          if (x.infl) bits.push("物价 " + (x.infl > 0 ? "+" : "") + x.infl);
+          if (x.tech) bits.push("科技 " + (x.tech > 0 ? "+" : "") + x.tech);
+          if (x.stab) bits.push("稳定 " + (x.stab > 0 ? "+" : "") + x.stab);
+          if (x.def) bits.push("赤字 " + (x.def > 0 ? "+" : "") + x.def);
+          return '<span class="itlm-tag">' + esc(x.n) + (bits.length ? "：" + esc(bits.join("、")) : "") + '</span>';
+        }).join("") + '</div>' : '';
     var brHtml = mil.branches.map(function (b) { return '<div class="itlm-br"><span>' + esc(b.n) + '</span><i><b style="width:' + b.eq + '%"></b></i><u>' + wan(b.ppl) + ' · 装 ' + b.eq + '</u></div>'; }).join("");
     var catHtml = mil.budgetCats.map(function (x) { return '<span class="itlm-tag">' + esc(x.n) + " " + x.pct + "%</span>"; }).join("");
     var fx = '<div class="itlm-fx">'
@@ -494,8 +550,8 @@
       + '<div class="itlm-cell"><span>意识形态</span><b>' + esc(m.ide.n) + '</b><em>' + esc(m.ide.fam) + '谱系 · ' + esc(m.ide.desc) + '</em><div class="itlm-bars"><span>自由</span><i style="width:' + Math.round(m.ide.tags.free * 0.5) + 'px"></i><span>平等</span><i class="mut" style="width:' + Math.round(m.ide.tags.eq * 0.5) + 'px"></i><span>秩序</span><i class="mut" style="width:' + Math.round(m.ide.tags.order * 0.5) + 'px"></i><span>传统</span><i class="mut" style="width:' + Math.round(m.ide.tags.trad * 0.5) + 'px"></i></div></div>'
       + '<div class="itlm-cell"><span>政治制度</span><b>' + esc(m.pol.n) + '</b><em>' + esc(co.system) + ' · 元首：' + esc(co.leadTitle) + '</em><div class="itlm-bars"><span>集中</span><i style="width:' + Math.round(m.pol.power * 0.5) + 'px"></i><span>制衡</span><i class="mut" style="width:' + Math.round(m.pol.checks * 0.5) + 'px"></i></div></div>'
       + '<div class="itlm-cell"><span>经济制度</span><b>' + esc(m.eco.kind) + '</b><em>计划度 ' + m.eco.plan + ' · 开放度 ' + m.eco.open + ' · 福利 ' + m.eco.welfare + '</em>' + bars + '</div>'
-      + '</div>' + inst
-      + '<div class="stat-help" style="margin-top:6px">三套制度各自独立：同一政体可以配不同意识形态，同一意识形态也可以采用不同经济制度。</div></div>'
+      + '</div>' + inst + ieHtml
+      + '<div class="stat-help" style="margin-top:6px">三套制度各自独立：同一政体可以配不同意识形态，同一意识形态也可以采用不同经济制度。它们每年折成增长、物价、科技、稳定与赤字修正，直接进各国年度推演。</div></div>'
       + '<div class="itl-box"><h4>军事与兵役 <em class="stat-help">' + esc(mil.cons) + (m.war ? ' · 战时动员' : '') + '</em></h4>'
       + '<div class="itlm-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">'
       + '<div class="itlm-cell"><span>现役</span><b>' + wan(mil.active) + '</b><em>训练 ' + mil.training + ' · 士气 ' + mil.morale + '</em></div>'
@@ -1186,5 +1242,6 @@
 
   M.POL = POL; M.LAYERS = LAYERS; M.model = model; M.report = report; M.access = access;
   M.administration = administration; M.verify = verify; M.panelHtml = panelHtml; M.selfTest = selfTest;
+  M.institutionEffects = institutionEffects;
   M.factions = factions; M.factionDetail = factionDetail; M.factionYearTick = factionYearTick; M.facSelfTest = facSelfTest; M.facKinds = FAC_KINDS;
 })(typeof window !== "undefined" ? window : this);

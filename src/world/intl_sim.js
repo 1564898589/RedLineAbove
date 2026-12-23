@@ -288,27 +288,30 @@
     C.forEach(function (co) {
       var c = I.c[co.id], dev = devOf(c), pc = pcOf(c), wars = warsOf(I, co.id).length, sancIn = sanctionsOn(I, co.id).length;
       var dl = TMP.drag[co.id] || 0; /* 贸易战等事件预记的增速拖累 */
+      var ie = null; try { if (root.HX && HX.intlModel && HX.intlModel.institutionEffects) ie = HX.intlModel.institutionEffects(I, co.id); } catch (e) { }
+      var ig = ie ? fin(ie.g, 0) : 0, ii = ie ? fin(ie.infl, 0) : 0, itc = ie ? fin(ie.tech, 0) : 0, ist = ie ? fin(ie.stab, 0) : 0, idf = ie ? fin(ie.def, 0) : 0;
       var sancDrag = Math.min(2.5, sancIn * 0.9 * sancFade(I, co.id, year)) + (c.sanction ? clamp(1.5 * Math.pow(I.own.gdp / Math.max(1, c.gdp), 0.35), 0.3, 2.6) * clamp(1 - (year - fin(c.sanctionY, year)) / 8, 0.2, 1) : 0);
       var g = potGrowth(co, c) + 2.6 * W.cyc + dl
         + (co.res > 0.04 ? (W.oil / 100 - 1) * 3.2 : -(W.oil / 100 - 1) * 1.0)
-        + (c.stability - 50) * 0.035 + (c.tech - 60) * 0.012 - wars * 2.4 - sancDrag + (r() - 0.5) * 2.4;
+        + (c.stability - 50) * 0.035 + (c.tech - 60) * 0.012 - wars * 2.4 - sancDrag + ig + (r() - 0.5) * 2.4;
       if (W.shock === "跨洲疫病大流行") g -= 2.6;
       g = clamp(g, -13, 15);
       var pg = (dev === 2 ? 0.15 + r() * 0.5 : (dev === 1 ? 0.6 + r() * 0.7 : 1.1 + r() * 1.3)) - (wars ? 0.6 : 0) - (pc < 1 && c.stability < 35 ? 0.3 : 0);
       c.pop = Math.max(20, Math.round(c.pop * (1 + pg / 100)));
       var it = (dev === 2 ? 1.8 : (dev === 1 ? 4.2 : 7.5)) + (W.food / 100 - 1) * (dev === 2 ? 2 : 7) + (W.oil / 100 - 1) * (co.res > 0.04 ? 3 : 1.5)
-        + wars * 3 + sancIn * 2.5 + (c.stability < 35 ? 4 : 0) + (c.debt > 120 ? 5 : 0);
+        + wars * 3 + sancIn * 2.5 + (c.stability < 35 ? 4 : 0) + (c.debt > 120 ? 5 : 0) + ii;
       c.infl = r1(clamp(c.infl * 0.42 + Math.min(26, it) * 0.5 + (r() - 0.5) * 1.6, -2, 30));
       c.g = r1(g); c.gdp = Math.max(50, Math.round(c.gdp * (1 + (g + c.infl) / 100)));
-      var deficit = (dev === 2 ? -1.2 : (dev === 1 ? 0.8 : 2.2)) + wars * 4 + sancIn * 1.5 + (W.shock ? 3 : 0) - (co.res > 0.1 && W.oil > 120 ? 3 : 0) - clamp(g - 3, 0, 5) * 0.5 - (c.infl > 8 ? 1.5 : 0) - (c.debt > 90 ? 1.2 : 0);
+      var deficit = (dev === 2 ? -1.2 : (dev === 1 ? 0.8 : 2.2)) + wars * 4 + sancIn * 1.5 + (W.shock ? 3 : 0) - (co.res > 0.1 && W.oil > 120 ? 3 : 0) - clamp(g - 3, 0, 5) * 0.5 - (c.infl > 8 ? 1.5 : 0) - (c.debt > 90 ? 1.2 : 0) + idf;
       c.debt = clamp(c.debt + deficit, 3, 140);
       /* 军力目标只随「相对本国的经济体量变化」微调（以开局为基准，现价口径两边同步膨胀不改变判定） */
       var rel = I.own.gdp0 > 0 && I.own.gdp > 0 ? (c.gdp / Math.max(1, I.own.gdp)) / (co.gdp / I.own.gdp0) - 1 : 0;
       var milT = clamp(co.mil + clamp(rel, -0.4, 0.4) * 2 + (wars ? 6 : 0), 10, 97);
       c.mil = clamp(c.mil + (milT - c.mil) * 0.08 + (r() - 0.5) * 0.8, 5, 98);
-      c.tech = clamp(c.tech + (0.35 + (dev === 2 ? 0.55 : 0.15) + r() * 0.5) * (1 - c.tech / 96) * 2, 5, 97);
-      var stT = clamp(56 + (g - 3) * 1.2 - (c.infl > 10 ? 6 : 0) - (c.debt > 100 ? 6 : 0) - wars * 10 - Math.min(3, sancIn) * 4 + (c.stability < 30 ? 20 : 0), 8, 98);
+      c.tech = clamp(c.tech + (0.35 + (dev === 2 ? 0.55 : 0.15) + itc + r() * 0.5) * (1 - c.tech / 96) * 2, 5, 97);
+      var stT = clamp(56 + (g - 3) * 1.2 - (c.infl > 10 ? 6 : 0) - (c.debt > 100 ? 6 : 0) - wars * 10 - Math.min(3, sancIn) * 4 + (c.stability < 30 ? 20 : 0) + ist, 8, 98);
       c.stability = clamp(Math.round(c.stability + (stT - c.stability) * 0.4 + (r() - 0.5) * 5), 5, 99);
+      c.inst = { y: year, g: ig, infl: ii, tech: itc, stab: ist, def: idf };
       /* 领导人更替：定期选举按周期；非选举制看稳定度 */
       if (co.term > 0 && year - c.lastElec >= co.term) {
         c.lastElec = year;
