@@ -1122,7 +1122,7 @@
     var A = root.HX && root.HX.assets;
     if (!A || !A.img) return "";
     var obituary = /^(?:death|obitmem):/.test(it.eventKey || "") || it.type === "obituary" || /讣告/.test(it.title || "");
-    var id = obituary ? "v9-ev-funeral" : (it.img || (A.forEvent ? A.forEvent({ title: it.title, text: (it.sub || "") + " " + (it.body || []).join(" "), kicker: it.cat }) : ""));
+    var id = obituary ? "v9-ev-obituary" : (it.img || (A.forEvent ? A.forEvent({ title: it.title, text: (it.sub || "") + " " + (it.body || []).join(" "), kicker: it.cat }) : ""));
     return id ? A.img(id).replace('class="hxa-img', 'class="nws-art-img hxa-img') : "";
   }
   function articleHtml(G, N, it) {

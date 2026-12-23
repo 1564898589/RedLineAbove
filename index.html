@@ -3117,6 +3117,8 @@ button:focus-visible, .pact:focus-visible{outline:1.5px dashed var(--navy); outl
 .dz-cols{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 18px; margin-bottom:10px;}
 .dz-col{min-width:0;}
 .dz-sec{margin-bottom:12px; padding-bottom:10px; border-bottom:1px dotted var(--line-2);}
+.dz-jud-ban{margin:8px 0 10px; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--paper-2);}
+.dz-jud-ban .hxa-img{display:block; width:100%; height:132px; object-fit:cover;}
 .dz-sec:last-child{border-bottom:none; margin-bottom:0;}
 .dz-sec-t{
   font-family:var(--serif); font-size:12.5px; font-weight:700; letter-spacing:.22em;
@@ -41646,7 +41648,7 @@ function graveTick(){
       hxHeatAdd(5);
       G.hidden.suspicion=clamp(G.hidden.suspicion+3,0,100);
       out.push({kind:"insider",depth:1,related:c.tid?[c.tid]:[],
-        text:"有风声说，"+c.y+"年那桩「"+clueKindName(c.kind)+"」的旧事被人重新翻了出来，问话问到了当年的知情人。"});
+        text:"有风声说，"+absYearOf(c.y)+"年那桩「"+clueKindName(c.kind)+"」的旧事被人重新翻了出来，问话问到了当年的知情人。"});
     }
   });
   /* 嫌疑累积到一定程度，专案组会进驻 */
@@ -83305,7 +83307,11 @@ function letterDocStep(delta){
       return '<div class="dz-row"><span class="dz-k">' + esc(j.y || "—") + (j.m ? "." + esc(j.m) : "") + '</span>'
         + '<span class="dz-v">' + esc(lb) + (j.detail ? '：' + esc(j.detail) : '') + (j.src ? ' <span class="isrc pub">' + esc(j.src) + '</span>' : '') + '</span></div>';
     }).join("");
-    return '<div class="dz-sec"><div class="dz-sec-t">司法与审查履历 <span class="dz-src">档案在册 ' + js.length + ' 条</span></div>' + rows + '</div>';
+    var last = js[js.length - 1] || {}; var jst = last.stage || "";
+    var jImg = (jst === "serving") ? "v9-ev-jail" : (jst === "released") ? "v9-ev-release" : (jst === "convicted" || jst === "verdict_eff") ? "v9-ev-verdict" : (jst === "trial" || jst === "sue" || jst === "transfer_justice") ? "v9-ev-court" : (jst === "investigate" || jst === "suspend" || jst === "removed" || jst === "discipline") ? "v9-ev-investigation" : "";
+    var jBan = "";
+    try { if (jImg && window.HX && HX.assets && HX.assets.img) { var _jm = HX.assets.img(jImg); if (_jm) jBan = '<div class="dz-jud-ban">' + _jm + '</div>'; } } catch (e) { }
+    return '<div class="dz-sec"><div class="dz-sec-t">司法与审查履历 <span class="dz-src">档案在册 ' + js.length + ' 条</span></div>' + jBan + rows + '</div>';
   }
 
   /* ============================================================
@@ -83448,7 +83454,7 @@ function letterDocStep(delta){
     return '<div class="overlay person-overlay" onclick="if(event.target===this)closePerson()"><div class="modal person-modal dz">'
       /* 档案头：编号 + 更新时间 + 状态印章 */
       + '<div class="dz-head">'
-      + '<span class="dz-code">档案 № HX-' + seedPart + ' · 更新于 ' + esc(G ? (G.year + "年" + G.month + "月") : "") + '</span>'
+      + '<span class="dz-code">档案 № HX-' + seedPart + ' · 更新于 ' + esc(G ? ((typeof absDateStr === "function" ? absDateStr() : (G.year + "年" + G.month + "月"))) : "") + '</span>'
       + (stamp ? '<span class="dz-stamp ' + stampCls + '">' + esc(stamp) + '</span>' : '')
       + '</div>'
       /* 身份区：画像 + 姓名 + 职务（原任/现任分开） + 状态条 */
@@ -83629,7 +83635,7 @@ function letterDocStep(delta){
     var sev = severityOf(n);
     var office = call(window.displayNpcOffice, n) || (n.title ? "原任：" + n.title : "");
     var title, paras = [], decision = [], follow = [];
-    var when = (G ? (G.year + "年" + G.month + "月") : "");
+    var when = (G ? ((typeof absDateStr === "function" ? absDateStr() : (G.year + "年" + G.month + "月"))) : "");
     var inYears = tenureText(n);
 
     if (stage === "investigate") {
@@ -83740,9 +83746,9 @@ function letterDocStep(delta){
   function noticeHtml(rec, compact) {
     if (!rec) return "";
     var orgLine = rec.org + "文件";
-    var docNo = rec.docNo || (rec.docNo = "景纪发〔" + ((window.G && window.G.year) || 1) + "〕" +
+    var docNo = rec.docNo || (rec.docNo = "景纪发〔" + (typeof absYear === "function" ? absYear() : ((window.G && window.G.year) || 1)) + "〕" +
       String((hash32(rec.caseKey || rec.title) % 90) + 10) + "号");
-    var dateLine = rec.publishedAt ? (rec.publishedAt.y + "年" + rec.publishedAt.m + "月") : (rec.when || "");
+    var dateLine = rec.publishedAt ? (absY(rec.publishedAt.y) + "年" + rec.publishedAt.m + "月") : (rec.when || "");
     var body = (rec.paras || []).map(function (p) { return '<p class="nt-p">' + esc(p) + '</p>'; }).join("")
       + '<div class="nt-dec"><div class="nt-dec-t">处理决定</div>'
       + (rec.decision || []).map(function (d) { return '<p class="nt-p">' + esc(d) + '</p>'; }).join("") + '</div>'
@@ -83801,7 +83807,7 @@ function letterDocStep(delta){
       org: "中央监察委员会", title: title, paras: paras, decision: decision,
       follow: ["有关涉案人员问题线索，按规定另行处理。其任职期间签批事项，由有关部门组织复查。"],
       stampText: "处理决定", secret: "公开", body: paras.join("\n") + "\n" + decision.join("\n"),
-      when: (G.year + "年" + G.month + "月")
+      when: (typeof absDateStr === "function" ? absDateStr() : (G.year + "年" + G.month + "月"))
     };
     return publish(key, rec);
   }
@@ -86432,6 +86438,12 @@ var HX_SCENE_LIB = [
   { id:"v9-ev-policy", cat:"event", use:["event","story"], tags:["政务","文件","批注"], region:null, industry:null, ptype:null, cond:"v9_policy", w:1280, h:720, source:"aigen", license:"project" },
   { id:"v9-ev-town", cat:"event", use:["event","story"], tags:["城建","塔吊","新区"], region:null, industry:null, ptype:null, cond:"v9_town", w:1280, h:720, source:"aigen", license:"project" },
   { id:"v9-ev-street", cat:"event", use:["event","story"], tags:["街巷","早市","小城"], region:null, industry:null, ptype:null, cond:"v9_street", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"v9-ev-obituary", cat:"event", use:["event","story"], tags:["讣告","送别","花圈"], region:null, industry:null, ptype:null, cond:"v9_obituary", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"v9-ev-court", cat:"event", use:["event","story"], tags:["法庭","开庭","审判"], region:null, industry:null, ptype:null, cond:"v9_court", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"v9-ev-verdict", cat:"event", use:["event","story"], tags:["判决","卷宗","法槌"], region:null, industry:null, ptype:null, cond:"v9_verdict", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"v9-ev-jail", cat:"event", use:["event","story"], tags:["入狱","服刑","监室"], region:null, industry:null, ptype:null, cond:"v9_jail", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"v9-ev-investigation", cat:"event", use:["event","story"], tags:["审查","谈话","卷宗"], region:null, industry:null, ptype:null, cond:"v9_investigation", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"v9-ev-release", cat:"event", use:["event","story"], tags:["出狱","刑满","归途"], region:null, industry:null, ptype:null, cond:"v9_release", w:1280, h:720, source:"aigen", license:"project" },
 
   /* —— A4 回忆录九章旧照（v9 人生纪事各章头图）—— */
   { id:"mem-ch1", cat:"event", use:["memoir","story"], tags:["回忆录","初入仕途","旧照"], region:null, industry:null, ptype:null, cond:"memoir_ch1", w:1280, h:720, source:"aigen", license:"project" },
@@ -91408,7 +91420,7 @@ var HX_GD = (function () {
     if (all.length) {
       html += all.slice(0, 14).map(function (l) {
         var isB = l.status === "built";
-        var st = isB ? ('已通车 · ' + l.year + ' 年') : ('在建 ' + l.progress + '%');
+        var st = isB ? ('已通车 · ' + (typeof absYearOf === 'function' ? absYearOf(l.year) : l.year) + ' 年') : ('在建 ' + l.progress + '%');
         return '<div style="display:flex;gap:8px;align-items:baseline;font-size:13px;line-height:1.7;padding:1px 0">'
           + '<span class="pill' + (isB ? '' : ' y') + '">' + esc(st) + '</span>'
           + '<span><b>' + esc(l.name) + '</b> · ' + l.km + ' 公里 · 约 ' + fmtMin(minOf(l.kind, l.km))
@@ -96607,7 +96619,7 @@ var HX_GD = (function () {
     if (!G || !p || !p.biz) return null;
     if (p.age >= 50) p.health = clamp(fin(p.health, 80) - r.range(0, 2), 0, 100);
     if (p.health <= 10 || (p.health <= 28 && r.chance(.16))) {
-      p.alive = false; p.status = "dead"; p.note = G.year + "年去世";
+      p.alive = false; p.status = "dead"; p.note = (typeof absYear === "function" ? absYear() : G.year) + "年去世";
       var en = p.enId ? findEnterprise(G, p.enId) : null;
       if (out) out.push({ kind: "death", depth: 0, related: [p.id],
         text: "商界人物" + p.name + (en ? "（" + en.name + "）" : "") + "走了，名下的生意交给了家里人。" });
@@ -96618,7 +96630,7 @@ var HX_GD = (function () {
     if (p.age >= 68 && p.status === "active" && r.chance(.08 + (p.age - 68) * 0.04)) {
       p.status = "retire";
       p.title = String(p.title || "").replace(/董事长$/, "名誉董事长");
-      p.note = G.year + "年退居二线";
+      p.note = (typeof absYear === "function" ? absYear() : G.year) + "年退居二线";
       if (root.remember) root.remember(p, "退下来了，把摊子交给了小辈", "");
       var en2 = p.enId ? findEnterprise(G, p.enId) : null;
       if (en2) succeed(G, en2, p, "retire");
@@ -97218,7 +97230,7 @@ var HX_GD = (function () {
         var bnpc = en.ownerId && root.findNpc ? root.findNpc(en.ownerId) : null;
         if (bnpc) {
           bnpc.status = "removed";
-          bnpc.note = G.year + "年企业破产";
+          bnpc.note = (typeof absYear === "function" ? absYear() : G.year) + "年企业破产";
           /* 走统一的那本账（MEM v2 的分量、态度、单位都由 remember 补齐）；
              早先这里直写一条，字段缺一半，评价与卡片读到的是半条 */
           if (typeof root.remember === "function") root.remember(bnpc, "企业倒了，人也散了", "bad");
@@ -98339,6 +98351,12 @@ var HX_GD = (function () {
     [/峰会|国际会议|国事访问|外长|建交|双边会谈|外交斡旋|元首会晤/, "intl-summit"],
     [/和平条约|经贸协定|投资协定|科技协定|条约|协定|外交签约|和约/, "intl-treaty"],
     [/宣战|战争|交战|边境冲突|停火|停战|和谈|军事对峙|军演/, "intl-war"],
+    [/讣告|逝世|去世|病逝|悼念|缅怀|追悼|遗体告别/, "v9-ev-obituary"],
+    [/刑满释放|出狱|获释|假释/, "v9-ev-release"],
+    [/入狱|服刑|在押|看守所|监狱|收监/, "v9-ev-jail"],
+    [/判刑|宣判|一审判决|判决生效|判决书|定罪|量刑|判决/, "v9-ev-verdict"],
+    [/开庭|庭审|审理|法院|法庭|公诉|起诉|被告席|受审/, "v9-ev-court"],
+    [/接受审查|审查调查|纪律审查|监察调查|被调查|留置|双规|停职|免职|党纪政务处分|处分决定/, "v9-ev-investigation"],
     /* 各国首都图规则（国名｜简称｜首都 → intl-cap-<id>）由 insertCountryRules 按国家表插在此处 */
     [/谈判|商务洽谈|备忘录|合资经营|并购重组|协议磋商/, "biz-negotiation"],
     [/夜景|夜市|灯光秀|不夜城|江景/, "city-night"],
@@ -98415,7 +98433,9 @@ var HX_GD = (function () {
     office: "v9-ev-office", meeting: "v9-ev-meeting", field: "v9-ev-field", village: "v9-ev-village",
     factory: "v9-ev-factory", disaster: "v9-ev-disaster", home: "v9-ev-home", night: "v9-ev-night",
     funeral: "v9-ev-funeral", reunion: "v9-ev-reunion", memory: "v9-ev-memory", policy: "v9-ev-policy",
-    town: "v9-ev-town", street: "v9-ev-street"
+    town: "v9-ev-town", street: "v9-ev-street",
+    obituary: "v9-ev-obituary", court: "v9-ev-court", verdict: "v9-ev-verdict",
+    jail: "v9-ev-jail", investigation: "v9-ev-investigation", release: "v9-ev-release"
   };
   function storyScene(ev) {
     var v = (ev && ev._v9) || ev || {};
@@ -98523,7 +98543,7 @@ var HX_GD = (function () {
     if (en.stage === "declining") lines.push("近两年订单承压，利润转薄，风险升至 " + (en.risk || 0) + "。");
     if (en.stage === "bankrupt") lines.push("资金链断裂，已停产；职工安置与债权处置由属地牵头。");
     if (en.movedYear && root.G && en.movedYear === root.G.year) lines.push("本年自" + E(en.movedFrom || "外县") + "迁入，享受当地落地政策。");
-    if (en.favor && root.G && en.favor.until >= root.G.year) lines.push("当前在受照顾名录中（至 " + (en.favor.until || "") + " 年）。");
+    if (en.favor && root.G && en.favor.until >= root.G.year) lines.push("当前在受照顾名录中（至 " + (typeof absYearOf === "function" ? absYearOf(en.favor.until) : en.favor.until) + " 年）。");
     return lines;
   }
   function entScreenHtml() {
@@ -99654,7 +99674,7 @@ var HX_GD = (function () {
     var lines = [];
     if (mem.length) {
       lines.push('<div class="v9-pm-sec"><h4>他记得的事</h4><ul>' + mem.slice(0, 8).map(function (x) {
-        return '<li><em>' + esc(x.y + "年") + '</em><span class="v9-pm-k">' + esc(x.k) + '</span>' + esc(x.t) + '</li>';
+        return '<li><em>' + esc((typeof absYearOf === "function" ? absYearOf(x.y) : x.y) + "年") + '</em><span class="v9-pm-k">' + esc(x.k) + '</span>' + esc(x.t) + '</li>';
       }).join("") + '</ul></div>');
     }
     var att = [];
@@ -113004,7 +113024,7 @@ var HX_GD = (function () {
     var A = root.HX && root.HX.assets;
     if (!A || !A.img) return "";
     var obituary = /^(?:death|obitmem):/.test(it.eventKey || "") || it.type === "obituary" || /讣告/.test(it.title || "");
-    var id = obituary ? "v9-ev-funeral" : (it.img || (A.forEvent ? A.forEvent({ title: it.title, text: (it.sub || "") + " " + (it.body || []).join(" "), kicker: it.cat }) : ""));
+    var id = obituary ? "v9-ev-obituary" : (it.img || (A.forEvent ? A.forEvent({ title: it.title, text: (it.sub || "") + " " + (it.body || []).join(" "), kicker: it.cat }) : ""));
     return id ? A.img(id).replace('class="hxa-img', 'class="nws-art-img hxa-img') : "";
   }
   function articleHtml(G, N, it) {
@@ -124721,75 +124741,46 @@ function meetOrdersCardHtml(){
   function setPref(G, k, v) { var p = prefs(G); p[k] = v; try { if (typeof root.save === "function") root.save(); } catch (e) { } }
   function reduced() { try { return !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } }
 
-  /* ---------- 合成音效（无外链，WebAudio） ---------- */
-  var AC = null;
-  function ac() {
+  /* ---------- 真实采样音效（assets/sfx 实录音效拼装；受偏好约束） ---------- */
+  var SFX_SRC = {
+    roll: ["assets/sfx/die-roll-1.mp3", "assets/sfx/die-roll-2.mp3", "assets/sfx/die-roll-3.mp3"],
+    rollShort: ["assets/sfx/die-roll-short-1.mp3", "assets/sfx/die-roll-short-2.mp3"],
+    land: ["assets/sfx/die-land-1.mp3", "assets/sfx/die-land-2.mp3"],
+    win: ["assets/sfx/dice-win-1.mp3"],
+    winBig: ["assets/sfx/dice-win-big-1.mp3"],
+    fail: ["assets/sfx/dice-fail-1.mp3"],
+    failBig: ["assets/sfx/dice-fail-big-1.mp3"]
+  };
+  var SFX_CACHE = {};
+  function sfxPlay(key, vol) {
     try {
-      if (!AC) { var C = root.AudioContext || root.webkitAudioContext; if (C) AC = new C(); }
-      if (AC && AC.state === "suspended") { try { AC.resume(); } catch (e) { } }
-    } catch (e) { AC = null; }
-    return AC;
-  }
-  function tone(f0, f1, dur, type, vol, at) {
-    var a = ac(); if (!a) return;
-    try {
-      var t0 = (a.currentTime || 0) + (at || 0);
-      var o = a.createOscillator(), g = a.createGain();
-      o.type = type || "sine";
-      o.frequency.setValueAtTime(Math.max(20, f0), t0);
-      if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.12), t0 + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(a.destination);
-      o.start(t0); o.stop(t0 + dur + 0.03);
-    } catch (e) { }
-  }
-  function noiseBurst(dur, vol, freq, at) {
-    var a = ac(); if (!a) return;
-    try {
-      var t0 = (a.currentTime || 0) + (at || 0);
-      var n = Math.max(1, Math.floor(a.sampleRate * dur));
-      var buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0);
-      for (var i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
-      var src = a.createBufferSource(); src.buffer = buf;
-      var bp = a.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = freq || 2200; bp.Q.value = 0.9;
-      var g = a.createGain();
-      g.gain.setValueAtTime(vol || 0.1, t0);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      src.connect(bp); bp.connect(g); g.connect(a.destination);
-      src.start(t0); src.stop(t0 + dur + 0.02);
+      var list = SFX_SRC[key]; if (!list || !list.length) return;
+      var url = list[Math.floor(Math.random() * list.length)];
+      var el = SFX_CACHE[url];
+      if (!el && typeof root.Audio === "function") { el = new root.Audio(url); el.preload = "auto"; SFX_CACHE[url] = el; }
+      if (!el) return;
+      try { el.currentTime = 0; } catch (e) { }
+      el.volume = clamp(vol == null ? 0.7 : vol, 0, 1);
+      var pr = el.play();
+      if (pr && pr.catch) pr.catch(function () { });
     } catch (e) { }
   }
   var sfx = {
     roll: function (dur, p) {
       if (!p || !p.sound) return;
-      var T = dur || 1500, t = 0, i = 0;
-      while (t < T * 0.8 && i < 20) {
-        noiseBurst(0.035, 0.04 + 0.03 * Math.random(), 1500 + Math.random() * 1800, t / 1000);
-        if (i % 2 === 0) tone(820 + Math.random() * 500, 680, 0.04, "triangle", 0.022, t / 1000);
-        t += Math.max(55, T * (0.075 + 0.012 * i));
-        i++;
-      }
+      sfxPlay(dur && dur <= 1000 ? "rollShort" : "roll", 0.55);
     },
     land: function (p) {
       if (!p || !p.sound) return;
-      noiseBurst(0.05, 0.15, 900, 0);
-      tone(170, 60, 0.16, "sine", 0.2, 0);
-      tone(430, 300, 0.05, "triangle", 0.06, 0.012);
+      sfxPlay("land", 0.62);
     },
     win: function (p, big) {
       if (!p || !p.sound) return;
-      tone(523, 523, 0.14, "triangle", 0.09, 0);
-      tone(659, 659, 0.14, "triangle", 0.09, 0.1);
-      tone(784, 784, 0.24, "triangle", 0.11, 0.2);
-      if (big) tone(1046, 1046, 0.3, "triangle", 0.1, 0.33);
+      sfxPlay(big ? "winBig" : "win", 0.5);
     },
     fail: function (p, big) {
       if (!p || !p.sound) return;
-      tone(196, 150, 0.22, "sawtooth", 0.055, 0);
-      tone(147, 98, 0.34, "sine", 0.09, 0.1);
-      if (big) tone(110, 70, 0.42, "sawtooth", 0.045, 0.2);
+      sfxPlay(big ? "failBig" : "fail", 0.5);
     }
   };
 
@@ -125450,58 +125441,43 @@ function meetOrdersCardHtml(){
     return r;
   }
 
-  /* ---------- 音效（合成，无外链；受偏好与减动效约束） ---------- */
-  var AC = null;
-  function ac() {
-    if (AC) return AC;
-    try { var C = W.AudioContext || W.webkitAudioContext; if (C) AC = new C(); } catch (e) { AC = null; }
-    return AC;
-  }
-  function tone(f0, f1, dur, type, vol, at) {
-    var c = ac(); if (!c) return;
-    var t = c.currentTime + (at || 0);
-    var o = c.createOscillator(), g = c.createGain();
-    o.type = type || "sine";
-    o.frequency.setValueAtTime(f0, t);
-    if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(c.destination);
-    o.start(t); o.stop(t + dur + 0.03);
-  }
-  function noise(dur, vol, cut, at) {
-    var c = ac(); if (!c) return;
-    var t = c.currentTime + (at || 0);
-    var len = Math.max(1, Math.floor(c.sampleRate * dur));
-    var buf = c.createBuffer(1, len, c.sampleRate);
-    var d = buf.getChannelData(0);
-    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    var src = c.createBufferSource(); src.buffer = buf;
-    var f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = cut || 1800; f.Q.value = 0.9;
-    var g = c.createGain(); g.gain.value = vol;
-    src.connect(f); f.connect(g); g.connect(c.destination);
-    src.start(t); src.stop(t + dur + 0.02);
+  /* ---------- 真实采样音效（assets/sfx 实录音效；受偏好与减动效约束） ---------- */
+  var SFX_SRC = {
+    shuffle: ["assets/sfx/poker-shuffle-1.mp3"],
+    deal: ["assets/sfx/poker-deal-1.mp3"],
+    flip: ["assets/sfx/poker-flip-1.mp3"],
+    chip: ["assets/sfx/poker-chip-1.mp3"],
+    fold: ["assets/sfx/poker-fold-1.mp3"],
+    allin: ["assets/sfx/poker-allin-1.mp3"],
+    win: ["assets/sfx/poker-win-1.mp3"],
+    lose: ["assets/sfx/poker-lose-1.mp3"],
+    show: ["assets/sfx/poker-show-1.mp3"]
+  };
+  var SFX_CACHE = {};
+  function sfxPlay(key, vol) {
+    try {
+      var list = SFX_SRC[key]; if (!list || !list.length) return;
+      var url = list[Math.floor(Math.random() * list.length)];
+      var el = SFX_CACHE[url];
+      if (!el && typeof W.Audio === "function") { el = new W.Audio(url); el.preload = "auto"; SFX_CACHE[url] = el; }
+      if (!el) return;
+      try { el.currentTime = 0; } catch (e) { }
+      el.volume = Math.max(0, Math.min(1, vol == null ? 0.7 : vol));
+      var pr = el.play();
+      if (pr && pr.catch) pr.catch(function () { });
+    } catch (e) { }
   }
   function sfx(name, vol) {
     var v = vol === undefined ? 1 : vol;
-    if (!v) return;
-    if (name === "shuffle") { noise(0.16, 0.05 * v, 2400); noise(0.12, 0.04 * v, 1300, 0.08); }
-    else if (name === "deal") { for (var i = 0; i < 4; i++) noise(0.045, 0.05 * v, 2800, i * 0.06); }
-    else if (name === "flip") { noise(0.05, 0.06 * v, 3200); }
-    else if (name === "chip") { tone(1280, 900, 0.05, "square", 0.035 * v); tone(1500, 1100, 0.05, "square", 0.03 * v, 0.05); }
-    else if (name === "fold") { noise(0.08, 0.035 * v, 900); }
-    else if (name === "allin") { tone(420, 760, 0.16, "sawtooth", 0.035 * v); tone(760, 980, 0.12, "triangle", 0.03 * v, 0.12); }
-    else if (name === "win") { tone(523, 523, 0.12, "triangle", 0.05 * v); tone(659, 659, 0.12, "triangle", 0.05 * v, 0.1); tone(784, 784, 0.2, "triangle", 0.055 * v, 0.2); }
-    else if (name === "lose") { tone(330, 220, 0.3, "sine", 0.05 * v); }
-    else if (name === "show") { tone(660, 660, 0.08, "triangle", 0.05 * v); tone(880, 880, 0.1, "triangle", 0.05 * v, 0.08); }
+    if (!v || !SFX_SRC[name]) return;
+    sfxPlay(name, Math.min(1, 0.75 * v));
   }
+
   function playSfx(name) {
     var G = G_(); var p = prefs(G);
     if (!p.sound || !p.vol) return;
     sfx(name, p.vol);
   }
-
   /* ---------- 观察：声音与每局结算（记忆 / 牌技 / 交情） ---------- */
   var WATCH = null;
   function observe() {
@@ -127793,7 +127769,7 @@ function meetOrdersCardHtml(){
       cat: cat, importance: imp, outlet: outlet, src: "tonggao", year: G.year, month: G.month,
       title: title, sub: (rec.org || rec.region || "") + " · 讣告与生平", body: body,
       place: rec.region || "", people: [rec.id], related: { regions: rec.region ? [rec.region] : [] },
-      eventKey: "death:" + rec.id, img: "v9-ev-funeral", facts: facts, ticker: imp >= 4
+      eventKey: "death:" + rec.id, img: "v9-ev-obituary", facts: facts, ticker: imp >= 4
     });
     var ids = main ? [main.id] : [];
     if (imp >= 3 && main) {
@@ -128173,6 +128149,9 @@ function meetOrdersCardHtml(){
       ".wa-name{font-size:16px;font-weight:700}",
       ".wa-aka{font-size:12px;color:var(--ink-3,#5F676E)}",
       ".wa-badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#f1ece2;color:#6b6355;border:1px solid #e3dacb}",
+      ".wa-banner{margin:0 0 10px;border:1px solid #e3dacb;border-radius:10px;overflow:hidden;background:#ece6d8;position:relative}",
+      ".wa-banner img{display:block;width:100%;height:180px;object-fit:cover}",
+      ".wa-banner figcaption{position:absolute;left:10px;bottom:8px;padding:2px 9px;border-radius:999px;background:rgba(33,38,44,.68);color:#f5efe2;font-size:11px;letter-spacing:.04em}",
       ".wa-badge.s-dead{background:#efe9e4;color:#6a5f58}",
       ".wa-badge.s-retire{background:#eaf0ea;color:#3f6b45}",
       ".wa-badge.s-investigate{background:#fbefd8;color:#8a5a10}",
@@ -128251,6 +128230,12 @@ function meetOrdersCardHtml(){
       + '<button class="wa-tab' + ((A.watch || []).indexOf(rec.id) >= 0 ? ' on' : '') + '" aria-pressed="' + ((A.watch || []).indexOf(rec.id) >= 0 ? 'true' : 'false') + '" onclick="HX.worldArc.toggleWatch(\'' + esc(rec.id) + '\')">' + ((A.watch || []).indexOf(rec.id) >= 0 ? '★ 已关注' : '☆ 关注') + '</button>'
       + (rec.cat === "historical" && rec.country && ui.viewTab === "countries" ? '' : '')
       + '</div>';
+    var _stImg = rec.status === "jailed" ? "v9-ev-jail" : rec.status === "released" ? "v9-ev-release" : rec.status === "convicted" ? "v9-ev-verdict" : (rec.status === "investigate" || rec.status === "removed") ? "v9-ev-investigation" : rec.status === "dead" ? "v9-ev-obituary" : "";
+    var _stCap = rec.status === "jailed" ? "服刑中" : rec.status === "released" ? "刑满释放" : rec.status === "convicted" ? "判决在档" : (rec.status === "investigate" || rec.status === "removed") ? "审查与处分" : rec.status === "dead" ? "讣告与身后" : "";
+    if (_stImg && root.HX && root.HX.assets && root.HX.assets.img) {
+      var _stHtml = root.HX.assets.img(_stImg);
+      if (_stHtml) h += '<figure class="wa-banner">' + _stHtml.replace('class="hxa-img', 'class="wa-banner-img hxa-img') + '<figcaption>' + _stCap + '</figcaption></figure>';
+    }
     h += '<div class="wa-card">'
       + '<div class="wa-rowhead"><b class="wa-name" style="font-size:20px">' + esc(rec.name) + '</b>'
       + ((rec.aka && rec.aka.length) ? '<span class="wa-aka">曾用名：' + esc(rec.aka.join("、")) + '</span>' : '')

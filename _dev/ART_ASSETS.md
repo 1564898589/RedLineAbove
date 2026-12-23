@@ -138,3 +138,18 @@ ch1 青年背影站在县委旧楼前 · ch2 雨后乡间土路与自行车 · c
 - 接入（已做，2026-12-20）：`HX.extArt` 新增 `cap` 约定（`assets/scenes/intl-cap-<id>.jpg`）；首都图三处取图（`src/ui/scenes.js` 的 `img()`、`src/world/intl_ui.js` 的 `U.cover`、`src/world/intl_detail.js` 的详情头图）在矢量分支先查 `HX.extArt.has("cap", id)`，未命中则探测一次并在同屏重画；命中即改用 JPG；加载失败经 `HX.assets.capErr` 回退矢量。**外部交付文件入目录即自动生效，无需再改代码或重建**；缺图国家静默保持矢量。
 - 验证：`probe-intl.mjs` 39/39（新增 2 项：约定路径与非法 key；实景探到后换 JPG+同屏重画、未到位国家保持矢量、已命中不重复探测）；真实文件级临时实测（放一张 1280×720 JPG 为 weilan 首都 → 列表卡片从 data URI 矢量自动切成 `assets/scenes/intl-cap-weilan.jpg` 并真实加载 1280×720，其余国家仍矢量，0 控制台异常；测后已删）；`probe-v9assets` 41 项 OK、`probe-extart` 17/17、`probe-music` 22/22。
 - **交付到位（2026-12-22）**：23 张 1280×720 JPG 全部落盘 `assets/scenes/intl-cap-<id>.jpg`（cangwu/hanhai/jinchuan/songling/bingjiao/weilan/aiselan/luojia/yinhai/alma/shenghui/nanan/yunling/hezhou/chilin/jiajiao/zhusha/xihe/linhan/fanhe/jinxiang/bihuan/lanmei），单张 133–284 KB（ffmpeg q3，≤400 KB），AI 出图（原创虚构城市，无文字/无现实地标）；33 国首都图至此 10 实景 + 23 实景 = 全实景，`probe-intl` 39/39 全绿；`index.html` 重新构建内联 cap 约定。
+
+## 包 9 · 司法/讣告写实配图 6 张（2026-12-23，本批）
+
+| 文件（`assets/scenes/`） | 场景 | 接线 |
+|---|---|---|
+| `v9-ev-obituary.jpg` | 黑布蒙住的空遗像架 + 白菊花圈 + 香炉（**无任何人脸/肖像**，避免与 NPC 长相不符） | 讣告新闻 `articleImage`、事件规则「讣告/逝世/追悼」、世界档案 dead 状态、`V9_SCENE.obituary` |
+| `v9-ev-court.jpg` | 空法庭木法官席与法槌 | 事件规则「开庭/庭审/法院/公诉」、`V9_SCENE.court`、人物卡司法履历 trial/sue/transfer_justice |
+| `v9-ev-verdict.jpg` | 案卷 + 法槌 + 钢笔 + 红章局部静物 | 事件规则「判刑/宣判/判决生效」、`V9_SCENE.verdict`、档案 convicted / 人物卡 convicted/verdict_eff |
+| `v9-ev-jail.jpg` | 看守所铁栅走廊 | 事件规则「入狱/服刑/看守所/监狱」、`V9_SCENE.jail`、档案 jailed / 人物卡 serving |
+| `v9-ev-investigation.jpg` | 纪委谈话室夜灯 + 卷宗 + 录音笔 | 事件规则「审查调查/留置/停职/政务处分」、`V9_SCENE.investigation`、档案 investigate/removed / 人物卡 investigate/suspend/removed/discipline |
+| `v9-ev-release.jpg` | 出狱男子提袋背影走离铁门 | 事件规则「刑满释放/出狱/假释」、`V9_SCENE.release`、档案 released / 人物卡 released |
+
+- 规格与来源：1280×720 JPEG（约 70–140 KB/张），`source:"aigen"`、`license:"project"`；由 ImageGen 生成 1536×1024 后裁掉带“AI生成”水印的底部 160px、按 16:9 缩至 1280×720。全部无文字/logo/徽标/水印，无固定肖像人脸。
+- 接线点：`HX_SCENE_LIB`（6 条新登记，`src/data/scenes.js` 同步）；`EV_RULES` 优先匹配 6 条（`src/ui/scenes.js` 同步）；`V9_SCENE` 6 个 theme（`src/ui/scenes.js` 同步）；`HX.news.articleImage` 讣告改用 `v9-ev-obituary`（`src/world/news.js` 同步）；`HX.worldArc` 死亡主稿改 `v9-ev-obituary`（缅怀副稿保留 `v9-ev-funeral`），档案详情按 `rec.status` 插入 `.wa-banner` 场景图 + 图注；人物卡司法履历按最新 stage 插入 `.dz-jud-ban` 场景图。
+- 实测：`HX_BASE=http://127.0.0.1:8780/index.html node _dev/cdp.mjs _dev/probe-art-justice.mjs` → `SUMMARY probe-art-justice 7/7`（6 图加载/规格、规则映射、讣告新闻、档案三状态、人物卡服刑配图、390 窄屏不溢出、无异常）。

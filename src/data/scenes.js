@@ -61,7 +61,13 @@ var HX_SCENE_LIB = [
   { id:"v9-ev-memory", cat:"event", use:["event","story"], tags:["旧事","相册","旧信"], region:null, industry:null, ptype:null, cond:"v9_memory", w:1280, h:720, source:"aigen", license:"project" },
   { id:"v9-ev-policy", cat:"event", use:["event","story"], tags:["政务","文件","批注"], region:null, industry:null, ptype:null, cond:"v9_policy", w:1280, h:720, source:"aigen", license:"project" },
   { id:"v9-ev-town", cat:"event", use:["event","story"], tags:["城建","塔吊","新区"], region:null, industry:null, ptype:null, cond:"v9_town", w:1280, h:720, source:"aigen", license:"project" },
-  { id:"v9-ev-street", cat:"event", use:["event","story"], tags:["街巷","早市","小城"], region:null, industry:null, ptype:null, cond:"v9_street", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"v9-ev-street", cat:"event", use:["event","story"], tags:["街巷","早市","小城"], region:null, industry:null, ptype:null, cond:"v9_street", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"v9-ev-obituary", cat:"event", use:["event","story"], tags:["讣告","送别","花圈"], region:null, industry:null, ptype:null, cond:"v9_obituary", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"v9-ev-court", cat:"event", use:["event","story"], tags:["法庭","开庭","审判"], region:null, industry:null, ptype:null, cond:"v9_court", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"v9-ev-verdict", cat:"event", use:["event","story"], tags:["判决","卷宗","法槌"], region:null, industry:null, ptype:null, cond:"v9_verdict", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"v9-ev-jail", cat:"event", use:["event","story"], tags:["入狱","服刑","监室"], region:null, industry:null, ptype:null, cond:"v9_jail", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"v9-ev-investigation", cat:"event", use:["event","story"], tags:["审查","谈话","卷宗"], region:null, industry:null, ptype:null, cond:"v9_investigation", w:1280, h:720, source:"aigen", license:"project" },
+  { id:"v9-ev-release", cat:"event", use:["event","story"], tags:["出狱","刑满","归途"], region:null, industry:null, ptype:null, cond:"v9_release", w:1280, h:720, source:"aigen", license:"project" },
 
   /* —— A4 回忆录九章旧照（v9 人生纪事各章头图）—— */
   { id:"mem-ch1", cat:"event", use:["memoir","story"], tags:["回忆录","初入仕途","旧照"], region:null, industry:null, ptype:null, cond:"memoir_ch1", w:1280, h:720, source:"aigen", license:"project" },

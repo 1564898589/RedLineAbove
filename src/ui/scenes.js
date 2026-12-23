@@ -309,6 +309,12 @@
     [/峰会|国际会议|国事访问|外长|建交|双边会谈|外交斡旋|元首会晤/, "intl-summit"],
     [/和平条约|经贸协定|投资协定|科技协定|条约|协定|外交签约|和约/, "intl-treaty"],
     [/宣战|战争|交战|边境冲突|停火|停战|和谈|军事对峙|军演/, "intl-war"],
+    [/讣告|逝世|去世|病逝|悼念|缅怀|追悼|遗体告别/, "v9-ev-obituary"],
+    [/刑满释放|出狱|获释|假释/, "v9-ev-release"],
+    [/入狱|服刑|在押|看守所|监狱|收监/, "v9-ev-jail"],
+    [/判刑|宣判|一审判决|判决生效|判决书|定罪|量刑|判决/, "v9-ev-verdict"],
+    [/开庭|庭审|审理|法院|法庭|公诉|起诉|被告席|受审/, "v9-ev-court"],
+    [/接受审查|审查调查|纪律审查|监察调查|被调查|留置|双规|停职|免职|党纪政务处分|处分决定/, "v9-ev-investigation"],
     /* 各国首都图规则（国名｜简称｜首都 → intl-cap-<id>）由 insertCountryRules 按国家表插在此处 */
     [/谈判|商务洽谈|备忘录|合资经营|并购重组|协议磋商/, "biz-negotiation"],
     [/夜景|夜市|灯光秀|不夜城|江景/, "city-night"],
@@ -379,7 +385,9 @@
     office: "v9-ev-office", meeting: "v9-ev-meeting", field: "v9-ev-field", village: "v9-ev-village",
     factory: "v9-ev-factory", disaster: "v9-ev-disaster", home: "v9-ev-home", night: "v9-ev-night",
     funeral: "v9-ev-funeral", reunion: "v9-ev-reunion", memory: "v9-ev-memory", policy: "v9-ev-policy",
-    town: "v9-ev-town", street: "v9-ev-street"
+    town: "v9-ev-town", street: "v9-ev-street",
+    obituary: "v9-ev-obituary", court: "v9-ev-court", verdict: "v9-ev-verdict",
+    jail: "v9-ev-jail", investigation: "v9-ev-investigation", release: "v9-ev-release"
   };
   function storyScene(ev) {
     var v = (ev && ev._v9) || ev || {};
