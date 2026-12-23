@@ -48,6 +48,33 @@
     figure: { n: "重大人物活动", img: "reception-room", cat: "people", outlet: "mszk" }
   };
   var KIND_ORDER = ["crisis", "completion", "summit", "disaster", "project", "congress", "festival", "figure"];
+  var DISASTER_RESP = {
+    full: {
+      label: "启动一级响应，全力抢险", desc: "急调救援力量与安置物资，先保人、再保财产",
+      costPct: 0.008, gdpLoss: 0.002, dims: { safety: 2.2, livelihood: 1.2, finance: -1.0 },
+      hhLoss: 0.02, hhSat: 10, hhNote: "救灾款与安置物资及时到位，房屋抢修有着落",
+      fx: { energy: [-8, -6], popularity: [3, 4], achievement: [2, 3], trust: [1, 2] }
+    },
+    standard: {
+      label: "按预案分级响应", desc: "按灾情等级调拨力量，重点险段值守，不搞运动式加码",
+      costPct: 0.004, gdpLoss: 0.005, dims: { safety: 0.8, livelihood: 0.4, finance: -0.3 },
+      hhLoss: 0.05, hhSat: 2, hhNote: "按程序领到基本救助，损失需自己再撑一撑",
+      fx: { energy: [-5, -4], competence: [1, 2], integrity: [1, 2] }
+    },
+    lite: {
+      label: "保生产为主，核灾后再说", desc: "抢险力量只保重点企业，救灾款等核完灾再定",
+      costPct: 0.001, gdpLoss: 0.012, dims: { safety: -2.0, livelihood: -1.4, economy: 0.6 },
+      hhLoss: 0.12, hhSat: -8, hhNote: "企业很快复工，家里的损失却迟迟没等到说法",
+      fx: { energy: [-3, -2], achievement: [1, 2], popularity: [-4, -2] }
+    },
+    none: {
+      label: "未作专项调度", desc: "未安排专项抢险资金，灾情按一般口径自行消化",
+      costPct: 0, gdpLoss: 0.018, dims: { safety: -2.5, livelihood: -2.0, economy: -0.6 },
+      hhLoss: 0.18, hhSat: -16, hhNote: "没有等到专项救助，灾后恢复只能靠自己撑",
+      fx: null
+    }
+  };
+  var FX_NAME = { energy: "精力", popularity: "口碑", achievement: "政绩", trust: "组织信任", competence: "能力", integrity: "操守", peers: "同僚关系", heat: "举报热值" };
 
   function ensure(G) {
     if (!G) return null;
@@ -123,7 +150,7 @@
       year: year, month: month,
       startAbs: curAbs(G), total: total,
       stages: st, result: o.result || null,
-      eventKey: o.eventKey || "",
+      eventKey: o.eventKey || "", disaster: o.disaster || null, relief: null,
       ended: false, endAbs: null, createdAbs: curAbs(G)
     };
     L.ev.push(ev);
@@ -147,9 +174,21 @@
   /* 事件收官：写后续结果 + 新闻追踪稿（只执行一次） */
   function finalize(G, ev) {
     if (!ev || ev.ended) return;
+    if (ev.kind === "disaster" && !ev.relief) applyDisasterImpact(G, ev, "none", { auto: true });
     ev.ended = true;
     ev.endAbs = ev.startAbs + fin(ev.total, 0);
     var res = ev.result || {};
+    if (ev.kind === "disaster" && ev.relief && res) {
+      var facts = (res.facts || []).slice();
+      facts.push({ k: "应急处置", v: ev.relief.label + (ev.relief.costWan ? " · 列支 " + ev.relief.costTxt : "") });
+      if (ev.relief.household) facts.push({ k: "受灾户", v: ev.relief.household.name + " · 满意度 " + ev.relief.household.satBefore + " → " + ev.relief.household.satAfter });
+      res.facts = facts;
+      var pn = ev.relief.prov || ev.place || "灾区";
+      if (ev.relief.key === "full") res.text = pn + "启动一级响应，抢险力量与救灾资金先行到位，受灾群众得到转移安置；灾害损失被压到较低水平，重建支出进入省财政账本。";
+      else if (ev.relief.key === "standard") res.text = pn + "按预案分级处置，重点险段完成排查与安置；灾害损失与重建支出按常规口径计入省财政账本。";
+      else if (ev.relief.key === "lite") res.text = pn + "以保生产为主，抢险与救助投入有限；企业生产较快恢复，但受灾户恢复慢，群众满意度下降。";
+      else res.text = pn + "未作专项调度，灾情按一般口径收官；灾区恢复主要靠自身消化，受灾户与省财政均承受损失。";
+    }
     if (res.news) {
       var list = Array.isArray(res.news) ? res.news : [res.news];
       list.forEach(function (n) { addNews(G, ev, n); });
@@ -217,6 +256,7 @@
     return {
       kind: "disaster", img: "ev-flood", cat: "breaking", outlet: "hqss",
       title: title, sub: "突发 · " + prov + " · 现场持续更新", place: prov,
+      disaster: { prov: prov, kind: kind, isFlood: isFlood, moved: moved },
       stages: [
         { at: 0, tag: "预警", head: isFlood ? "水文部门升级发布预警" : "气象部门发布干旱橙色预警", text: (isFlood ? "受上游来水与本地强降雨叠加影响，" + prov + "多处河段水位快速上涨，部分站点超过警戒水位。" : prov + "连续少雨，主要水库蓄水量低于常年同期，部分灌区出现旱情。") + "应急部门已向重点乡镇发出通知，要求提前转移危险区域群众。", ticker: prov + "发布" + (isFlood ? "洪水" : "干旱") + "预警", map: "地图变化：" + prov + "受灾风险图层亮起" },
         { at: 0, tag: "灾情", head: "受灾人口约 " + moved + " 万人，紧急转移安置", text: "据初步统计，" + prov + "受灾人口约 " + moved + " 万人，紧急转移安置 " + moved + " 万人，部分低洼地段进水，若干道路与供电线路中断。", quote: { who: "受灾村民", role: prov + "居民", say: "水来得快，村干部半夜敲门叫我们往高处走，家里东西没顾上拿。" }, ticker: "紧急转移安置 " + moved + " 万人", map: "地图变化：" + prov + "部分道路中断、安置点启用" },
@@ -230,6 +270,82 @@
         news: { cat: "breaking", title: prov + (isFlood ? "汛情趋缓：转移群众得到安置，重建与复盘启动" : "旱情趋缓：抗旱调度持续，农业损失待评估"), sub: "突发灾害追踪报道", body: [prov + "遭遇" + kind + "，紧急转移安置 " + moved + " 万人。", "目前险情总体趋缓，卫生防疫、房屋鉴定与农业补种陆续展开。", "此次灾害暴露的排涝与预警短板已列入整改清单，相关重建支出将体现在来年财政预算中。"], outlet: "hqss", importance: 3, img: "ev-flood", ticker: true, facts: [{ k: "地区", v: prov }, { k: "转移安置", v: moved + " 万人" }] }
       }
     };
+  }
+
+  /* 灾害处置落到省账与受灾户：列支、省情、GDP、家庭样本与个人代价一并结算 */
+  function applyDisasterImpact(G, ev, key, o) {
+    if (!G || !ev) return null;
+    key = key || "none";
+    var opt = DISASTER_RESP[key] || DISASTER_RESP.none;
+    var prov = ev.place || (ev.disaster && ev.disaster.prov) || "";
+    var rows = provRows(G);
+    var row = rows.filter(function (x) { return x.name === prov; })[0] || rows[0];
+    var year = fin(G.year, 0), nowAbs = curAbs(G);
+    var result = { key: key, label: opt.label, desc: opt.desc, auto: !!(o && o.auto),
+      atAbs: nowAbs, date: dateTxt(nowAbs), prov: prov, costWan: 0, costTxt: "0 亿元", dims: {}, household: null, fx: [] };
+    if (row) {
+      var gdp0 = fin(row.gdp, 0);
+      var costWan = opt.costPct ? Math.round(gdp0 * 10000 * opt.costPct) : 0;
+      if (!row.ledger) row.ledger = {};
+      if (costWan > 0) {
+        row.ledger.queueSpend = Math.round(fin(row.ledger.queueSpend, 0) + costWan);
+        row.ledger.disasterSpend = Math.round(fin(row.ledger.disasterSpend, 0) + costWan);
+        row.ledger.disasterYear = year;
+      }
+      row.gdp = Math.max(1, Math.round(gdp0 * (1 - opt.gdpLoss) * 10) / 10);
+      if (row.dims) {
+        var dk = opt.dims || {};
+        Object.keys(dk).forEach(function (k) {
+          if (typeof row.dims[k] !== "number") return;
+          var v0 = row.dims[k], v1 = Math.round(clamp(v0 + dk[k], 18, 90) * 10) / 10;
+          row.dims[k] = v1;
+          result.dims[k] = { before: v0, after: v1, delta: Math.round((v1 - v0) * 10) / 10 };
+        });
+      }
+      result.gdpBefore = gdp0; result.gdpAfter = row.gdp; result.gdpLossPct = opt.gdpLoss;
+      result.costWan = costWan; result.costTxt = wan(costWan);
+    }
+    try {
+      var H = root.HX && root.HX.hh && root.HX.hh.ensure ? root.HX.hh.ensure(G) : null;
+      var pack = H && H.prov && (H.prov[prov] || (rows[0] && H.prov[rows[0].name]));
+      var samples = pack && pack.samples || [];
+      if (samples.length) {
+        var h = samples.slice().sort(function (a, b) { return fin(a.sat, 50) - fin(b.sat, 50); })[0];
+        var inc0 = Math.round(fin(h.income, 0)), sat0 = Math.round(fin(h.sat, 50));
+        var inc1 = Math.max(1200, Math.round(inc0 * (1 - opt.hhLoss)));
+        var sat1 = clamp(Math.round(sat0 + opt.hhSat), 5, 98);
+        h.income = inc1; h.consumption = Math.round(inc1 * 0.6); h.sat = sat1;
+        var kindTxt = (ev.disaster && ev.disaster.kind) || "自然灾害";
+        h.disaster = { year: year, prov: prov, kind: kindTxt, reliefKey: key, reliefLabel: opt.label,
+          date: dateTxt(nowAbs), incomeBefore: inc0, incomeAfter: inc1, satBefore: sat0, satAfter: sat1, costWan: result.costWan };
+        h.disasterNote = dateTxt(nowAbs) + " " + kindTxt + "：" + opt.hhNote + "（家庭月收入 " + inc0 + " → " + inc1 + " 元，满意度 " + sat0 + " → " + sat1 + "）";
+        result.household = { id: h.id, name: h.name, incomeBefore: inc0, incomeAfter: inc1, satBefore: sat0, satAfter: sat1, note: h.disasterNote };
+      }
+    } catch (e) { }
+    if (opt.fx) {
+      try {
+        if (typeof root.applyFx === "function") {
+          var got = root.applyFx(opt.fx, { range: function (a, b) { return Math.round((fin(a, 0) + fin(b, 0)) / 2); } }) || [];
+          result.fx = got.filter(function (x) { return x && x.k; });
+        }
+      } catch (e) { }
+    }
+    if (root.syncNationalTotals) { try { root.syncNationalTotals(); } catch (e) { } }
+    ev.relief = result;
+    return result;
+  }
+
+  function disasterRespond(id, key) {
+    var G = root.G; if (!G) return null;
+    var L = ensure(G);
+    var ev = (L.ev || []).filter(function (x) { return x.id === id; })[0];
+    if (!ev) return null;
+    sync(G);
+    if (ev.kind !== "disaster" || ev.ended || ev.relief || !DISASTER_RESP[key] || key === "none") return null;
+    var r = applyDisasterImpact(G, ev, key, { auto: false });
+    try { if (typeof root.save === "function") root.save(); } catch (e) { }
+    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+    return r;
   }
 
   /* 3. 国际峰会 */
@@ -702,7 +818,24 @@
       ".lv-fact span{display:block;font-size:11px;color:var(--ink-3,#7A7466)}",
       ".lv-fact b{display:block;font-size:13px;margin-top:2px;color:var(--ink,#27384B)}",
       ".lv-newup{font-size:11px;color:#fff;background:var(--seal,#8C3A2B);border-radius:10px;padding:1px 7px;margin-left:6px}",
-      "@media(max-width:640px){.lv-cover{height:160px}.lv-body{padding:12px}}"
+      ".lv-relief{margin-top:12px;border:1px solid #D8CFBB;border-radius:10px;padding:11px 12px;background:#FBF9F3}",
+      ".lv-relief.done{background:#F8F4E8}",
+      ".lv-rh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}",
+      ".lv-rh b{font-size:14px;color:var(--seal,#8C3A2B)}",
+      ".lv-rhint,.lv-rdate{font-size:11.5px;color:var(--ink-3,#5F676E)}",
+      ".lv-ropts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}",
+      ".lv-ropt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;cursor:pointer;border:1px solid #D8CFBB;border-radius:9px;background:#fff;padding:9px 10px;color:var(--ink,#27384B);font:inherit;transition:border-color .15s,box-shadow .15s}",
+      ".lv-ropt:hover{border-color:var(--seal,#8C3A2B);box-shadow:0 2px 8px rgba(0,0,0,.08)}",
+      ".lv-ropt b{font-size:13px}",
+      ".lv-ro-desc{font-size:12px;line-height:1.55;color:var(--ink-2,#4A5666)}",
+      ".lv-ro-cost{font-size:11.5px;color:#8C3A2B}",
+      ".lv-rlabel{font-size:14px;font-weight:700;margin-bottom:8px}",
+      ".lv-rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}",
+      ".lv-rgrid span{display:block;font-size:11px;color:var(--ink-3,#5F676E)}",
+      ".lv-rgrid b{display:block;font-size:13px;margin-top:2px}",
+      ".lv-rnote{font-size:12px;line-height:1.7;color:#6B5A3E;margin-top:8px;border-left:2px solid #D8CFBB;padding-left:8px}",
+      ".lv-rfx{font-size:12px;color:var(--ink-2,#4A5666);margin-top:8px}",
+      "@media(max-width:640px){.lv-cover{height:160px}.lv-body{padding:12px}.lv-ropts{grid-template-columns:1fr}.lv-relief{padding:9px 10px}}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(st);
   }
@@ -722,6 +855,38 @@
       + (s.ticker ? '<span class="lv-tick">最新消息 · ' + esc(s.ticker) + '</span>' : "")
       + (s.map ? '<div><span class="lv-map">' + esc(s.map) + '</span></div>' : "")
       + '</div>';
+  }
+
+  function reliefHtml(G, ev) {
+    if (!ev || ev.kind !== "disaster") return "";
+    var r = ev.relief;
+    if (r) {
+      var hh = r.household;
+      var fxs = (r.fx || []).map(function (x) { return (FX_NAME[x.k] || x.k) + (x.d > 0 ? " +" : " ") + (Math.round(fin(x.d, 0) * 10) / 10); }).join(" · ");
+      return '<div class="lv-relief done"><div class="lv-rh"><b>应急处置已落账</b><span class="lv-rdate">' + esc(r.date || "") + '</span></div>'
+        + '<div class="lv-rlabel">' + esc(r.label || "") + (r.auto ? ' <span class="lv-rhint">· 收官自动结算</span>' : '') + '</div>'
+        + '<div class="lv-rgrid">'
+        + '<div><span>财政列支</span><b>' + esc(r.costTxt || "0 亿元") + '</b></div>'
+        + '<div><span>受灾省 GDP</span><b>' + (r.gdpBefore != null ? esc(r.gdpBefore) + ' → ' + esc(r.gdpAfter) + ' 亿元' : '—') + '</b></div>'
+        + '<div><span>受灾户</span><b>' + (hh ? esc(hh.name) : '—') + '</b></div>'
+        + '<div><span>家庭月收入</span><b>' + (hh ? hh.incomeBefore + ' → ' + hh.incomeAfter + ' 元' : '—') + '</b></div>'
+        + '<div><span>生活满意度</span><b>' + (hh ? hh.satBefore + ' → ' + hh.satAfter : '—') + '</b></div>'
+        + '</div>'
+        + (hh && hh.note ? '<div class="lv-rnote">' + esc(hh.note) + '</div>' : '')
+        + (fxs ? '<div class="lv-rfx">个人影响：' + esc(fxs) + '</div>' : '')
+        + '</div>';
+    }
+    var row = provRows(G).filter(function (x) { return x.name === ev.place; })[0] || provRows(G)[0];
+    var gdp = row ? fin(row.gdp, 0) : 0;
+    var opts = ["full", "standard", "lite"].map(function (k) {
+      var o = DISASTER_RESP[k];
+      var cost = Math.round(gdp * 10000 * (o.costPct || 0));
+      return '<button class="lv-ropt" onclick="HX.live.respond(\'' + esc(ev.id) + '\',\'' + k + '\')">'
+        + '<b>' + esc(o.label) + '</b><span class="lv-ro-desc">' + esc(o.desc) + '</span>'
+        + '<span class="lv-ro-cost">预计列支 ' + esc(wan(cost)) + ' · 受灾户收入损失约 ' + Math.round((o.hhLoss || 0) * 100) + '%</span></button>';
+    }).join("");
+    return '<div class="lv-relief"><div class="lv-rh"><b>应急调度</b><span class="lv-rhint">灾情处置只可定一次，直接计入省账与受灾户</span></div>'
+      + '<div class="lv-ropts">' + opts + '</div></div>';
   }
 
   function detailHtml(G, L, ev, ca) {
@@ -759,7 +924,7 @@
       + '<div class="lv-cover">' + coverImg(ev.img)
       + '<div class="lv-cover-t"><span class="lv-kind">' + esc(ev.kindName) + '</span>' + (ev.ended ? "" : '<span class="lv-badge live"><i></i>直播中</span>')
       + '<h2>' + esc(ev.title) + '</h2><span>' + esc(sub) + '</span></div></div>'
-      + '<div class="lv-body">' + bar + '<div class="lv-tl">' + timeline + '</div>' + res + '</div></div>';
+      + '<div class="lv-body">' + bar + '<div class="lv-tl">' + timeline + '</div>' + reliefHtml(G, ev) + res + '</div></div>';
   }
 
   function outletName(id) {
@@ -821,7 +986,7 @@
 
   HX.live = {
     ensure: ensure, start: start, sync: sync, tick: tick, monthTick: monthTick, fromIntl: fromIntl, fromWorld: fromWorld, fromPolicy: fromPolicy, fromProject: fromProject,
-    screenHtml: screenHtml, select: select, back: back,
-    KINDS: KINDS, _gen: GENS, _curAbs: curAbs, _revealed: revealedCount
+    screenHtml: screenHtml, select: select, back: back, respond: disasterRespond,
+    KINDS: KINDS, _gen: GENS, _curAbs: curAbs, _revealed: revealedCount, _relief: DISASTER_RESP
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

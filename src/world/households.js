@@ -147,6 +147,7 @@
       + '<div class="hh-bar"><i style="width:' + h.sat + '%;background:' + col + '"></i></div>'
       + '<div class="hh-kv"><div><span>生活满意度</span><b style="color:' + col + '">' + h.sat + ' / 100</b></div></div>'
       + (h.note ? '<div class="hh-note">' + esc(h.note) + '</div>' : '')
+      + (h.disasterNote ? '<div class="hh-note" style="border-left-color:#B03A2E;color:#8C3A2B">' + esc(h.disasterNote) + '</div>' : '')
       + '</div>';
   }
   function screenHtml() {
