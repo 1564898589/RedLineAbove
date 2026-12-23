@@ -383,15 +383,69 @@
     BASE_G = { adj: adj, edges: b.edges, nodes: b.nodes, byId: b.byId, ids: b.nodes.map(function (n) { return n.id; }) };
     return BASE_G;
   }
-  function recomputeLogi(G) {
-    var T = ensure(G); if (!T) return null;
+  /* ---------- 道路拥堵与物流成本（31.4-5，0.93.18） ----------
+     通行需求按本省 GDP、常住人口、景气折算；承载力按省内普通公路网当量里程、地市数
+     与已通车干线折算（直辖市按城市路网保底）。拥堵指数 0.80~1.75（1.0 附近为平稳），
+     乘进路网物流成本：成本 = 基础成本 ×（0.72 + 0.28 × 拥堵指数）。 */
+  var CONG_W = { expr: 1.0, nat: 0.55, prov: 0.35 };
+  function cClamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function cFin(v, d) { return (typeof v === "number" && isFinite(v)) ? v : d; }
+  function congLabel(c) {
+    if (c >= 1.35) return "拥堵";
+    if (c >= 1.15) return "偏挤";
+    if (c >= 0.95) return "平稳";
+    return "通畅";
+  }
+  function computeCongestion(G) {
+    var T = G ? ensure(G) : null, out = { prov: {} };
+    if (!G || !T) return out;
+    var b = buildBase(), W = CONG_W, roadEq = {};
+    b.edges.forEach(function (e) {
+      if (!e.lv) return;
+      var ka = e.a.split("|")[0];
+      if (e.b.indexOf(ka + "|") !== 0) return;
+      roadEq[ka] = (roadEq[ka] || 0) + (e.km || 0) * (W[e.lv] || 0.35);
+    });
+    var list = (G.juris && G.juris.prov && G.juris.prov.list) || [];
+    regions().forEach(function (p) {
+      var row = null;
+      list.forEach(function (r) { if (!r.isNation && r.name === p.n) row = r; });
+      var cs = citiesOf(p.k), muni = cs.length <= 2 || p.kind === "muni" || p.kind === "capital";
+      var eq = muni ? Math.max(roadEq[p.k] || 0, 900) : (roadEq[p.k] || 300);
+      var cityF = muni ? 1 : cClamp(cs.length / 11, 0.4, 1.2);
+      var linesN = 0, lineBonus = 0;
+      (T.lines || []).forEach(function (l) {
+        if (!l || l.status !== "built") return;
+        if (l.a === p.k || l.b === p.k) { linesN++; lineBonus += (l.kind === "hsr" ? 0.28 : 0.22); }
+      });
+      var gdp = cFin(row && row.gdp, p.gdp || 0), pop = cFin(row && row.pop, 1800);
+      var econ = cFin(row && row.dims && row.dims.economy, 65);
+      var load = 0.45 * (gdp / 12000) + 0.30 * (pop / 2000) + 0.25 * (econ / 70);
+      var cap = 0.6 * (eq / 1000) + 0.4 * cityF + lineBonus;
+      var ratio = cap > 0 ? load / cap : 3;
+      var index = Math.round(cClamp(0.62 + 0.30 * ratio, 0.80, 1.75) * 100) / 100;
+      out.prov[p.k] = {
+        index: index, load: Math.round(load * 100) / 100, cap: Math.round(cap * 100) / 100,
+        ratio: Math.round(ratio * 100) / 100, lines: linesN, label: congLabel(index)
+      };
+    });
+    return out;
+  }
+  function congestionOf(G, k) {
+    if (!G || !k) return null;
+    return computeCongestion(G).prov[k] || null;
+  }
+  function recomputeLogi(G) {    var T = ensure(G); if (!T) return null;
     var g = graphOf(G);
     var now = logiOfGraph(g), base = baseLogi();
     var out = { prov: {}, city: now.city };
+    var cg = computeCongestion(G);
     regions().forEach(function (p) {
       var b0 = base.prov[p.k] || 0, c0 = now.prov[p.k];
       if (c0 === undefined) return;
-      out.prov[p.k] = { cost: c0, base: b0, delta: Math.round((c0 - b0) * 10) / 10 };
+      var ci = (cg.prov && cg.prov[p.k]) ? cg.prov[p.k].index : 1;
+      var cc = Math.round(c0 * (0.72 + 0.28 * ci) * 10) / 10;
+      out.prov[p.k] = { cost: cc, base: b0, delta: Math.round((cc - b0) * 10) / 10, raw: c0, cong: ci };
       T.base[p.k] = b0;
     });
     T.logi = out;
@@ -550,8 +604,8 @@
     if (applied) {
       T.uplift = T.uplift || {};
       T.uplift[G.year] = { prov: applied, pct: Math.round(upliftPct * 10) / 10, coef: syn.coef, tech: syn.tech, per: Math.round(upPct * 1000) / 1000 };
-      recomputeLogi(G);
     }
+    recomputeLogi(G);
     return { applied: applied, upliftPct: Math.round(upliftPct * 10) / 10, coef: syn.coef, tech: syn.tech, lines: syn.lines, techBonus: syn.techBonus, per: Math.round(upPct * 1000) / 1000 };
   }
 
@@ -817,8 +871,11 @@
       /* 物流成本 */
       var lg = T.logi && T.logi.prov && T.logi.prov[kk];
       if (lg) {
+        var lc = (typeof lg.cong === "number") ? lg.cong : 1;
         html += '<div class="kp-row">全省物流成本均值 <b>' + lg.cost + ' 元/吨</b>（基础网 ' + lg.base + ' 元/吨'
-          + (lg.delta < 0 ? ('，降 ' + Math.abs(lg.delta) + ' 元/吨') : '') + '）</div>';
+          + (lg.delta < 0 ? ('，省 ' + Math.abs(lg.delta) + ' 元/吨') : (lg.delta > 0 ? ('，多 ' + lg.delta + ' 元/吨') : '')) + '）'
+          + ' · 道路拥堵指数 <b>' + lc + '</b>（' + congLabel(lc) + '）</div>'
+          + '<div class="kp-row">拥堵按本省通行需求与路网承载算，1.0 附近为平稳：堵车会抬高物流成本，修通干线能分流。</div>';
       }
     }
     /* 普通公路网（0.18.56）：逐级路网条数与代表性示例（省→市→县→乡四层） */
@@ -881,6 +938,12 @@
       if (T && T.lines) {
         T.lines.forEach(function (l) { if (!(l.km > 0)) flags.push("线路缺里程：" + l.id); });
       }
+      if (T && T.logi && T.logi.prov) {
+        Object.keys(T.logi.prov).forEach(function (kk) {
+          var row = T.logi.prov[kk];
+          if (row && typeof row.cong === "number" && (row.cong < 0.8 || row.cong > 1.75)) flags.push("拥堵指数越界：" + kk);
+        });
+      }
       if (typeof root.SAVE_DEFAULTS !== "undefined" && !("transport" in root.SAVE_DEFAULTS)) flags.push("G.transport 没登记进 SAVE_DEFAULTS");
       /* 普通公路网（0.18.56）：省层路网非空、每条有路号/名/里程、两次生成一致 */
       var gk1 = capKeyOf(regions());
@@ -903,6 +966,7 @@
   HX.transport = {
     ensure: ensure, graphOf: graphOf, base: buildBase, cityPos: cityPos, nodeId: function (k, city) { return k + "|" + city; },
     capId: capId, timeBetween: timeBetween, logiOfGraph: logiOfGraph, recomputeLogi: recomputeLogi,
+    congestionOf: congestionOf, congLabel: congLabel,
     attachProject: attachProject, onProjectDone: onProjectDone, lines: lines, yearTick: yearTick, synergy: synergy,
     mapOverlaySvg: mapOverlaySvg, screenHtml: screenHtml, selfTest: selfTest,
     roadNet: roadNet, roadSvg: hwSvg, roadCls: CLS_CN, hwOn: true,
