@@ -23,7 +23,7 @@
   }
   var SUR = "赵钱孙李周吴郑王冯陈褚卫蒋沈韩杨朱秦尤许何吕施张孔曹严华金魏陶姜".split("");
   var GN = ["建国", "秀兰", "志强", "桂英", "海涛", "晓梅", "国强", "玉兰", "建军", "红梅", "文斌", "小燕", "德明", "秀英", "立新", "春梅"];
-  var JOBS = ["工厂工人", "超市店员", "个体摊主", "出租车司机", "小学教师", "社区卫生站护士", "快递员", "建筑工人", "办公室文员", "农技员", "退休职工", "家政工", "餐馆厨师", "公交司机"];
+  var JOBS = [{ n: "工厂工人", pay: 0.92, tier: "工薪" }, { n: "超市店员", pay: 0.78, tier: "工薪" }, { n: "个体摊主", pay: 1.18, tier: "个体" }, { n: "出租车司机", pay: 1.02, tier: "工薪" }, { n: "小学教师", pay: 1.08, tier: "事业" }, { n: "社区卫生站护士", pay: 1.0, tier: "事业" }, { n: "快递员", pay: 0.85, tier: "工薪" }, { n: "建筑工人", pay: 0.95, tier: "工薪" }, { n: "办公室文员", pay: 1.0, tier: "工薪" }, { n: "农技员", pay: 0.88, tier: "事业" }, { n: "退休职工", pay: 0.62, tier: "退休" }, { n: "家政工", pay: 0.72, tier: "工薪" }, { n: "餐馆厨师", pay: 0.94, tier: "个体" }, { n: "公交司机", pay: 0.96, tier: "工薪" }];
   var HOUSING = ["老旧小区两居", "自建平房", "商品房小三居", "单位宿舍", "租住城中村", "安置房"];
 
   function rows(G) {
@@ -62,15 +62,16 @@
       var r = rng(fin(G.seed, 0) + "|hh|" + row.name + "|" + i);
       var sur = SUR[Math.floor(r() * SUR.length)];
       var age = 32 + Math.floor(r() * 22);
-      var income = Math.round(2600 + econ * 32 + r() * 2600);
-      var members = [{ role: "户主", name: sur + GN[Math.floor(r() * GN.length)], age: age, job: JOBS[Math.floor(r() * JOBS.length)] }];
-      if (r() < 0.85) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)] });
+      var j0 = JOBS[Math.floor(r() * JOBS.length)];
+      var income = Math.round((2600 + econ * 32) * j0.pay * (0.82 + r() * 0.36) + 400);
+      var members = [{ role: "户主", name: sur + GN[Math.floor(r() * GN.length)], age: age, job: j0.n, tier: j0.tier }];
+      if (r() < 0.85) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)].n });
       if (r() < 0.75) members.push({ role: "子女", name: sur + GN[Math.floor(r() * GN.length)], age: 6 + Math.floor(r() * 14), job: "在读" });
       if (r() < 0.45) members.push({ role: "老人", name: sur + GN[Math.floor(r() * GN.length)], age: 60 + Math.floor(r() * 18), job: "退休/务农" });
-      if (members.length < 2) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)] });
+      if (members.length < 2) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)].n });
       var edu = members.some(function (m) { return m.role === "子女" && m.age >= 6 && m.age <= 22; }) ? Math.round(500 + r() * 1600) : 0;
       var med = Math.round(r() * 700 + (members.length >= 4 ? 300 : 0));
-      var h = { id: "hh:" + row.name + ":" + i, prov: row.name, name: sur + "家", members: members, income: income, housing: HOUSING[Math.floor(r() * HOUSING.length)], area: 45 + Math.floor(r() * 75), eduBurden: edu, medBurden: med, consumption: Math.round(income * (0.55 + r() * 0.2)), note: "" };
+      var h = { id: "hh:" + row.name + ":" + i, prov: row.name, job: j0.n, tier: j0.tier, name: sur + "家", members: members, income: income, housing: HOUSING[Math.floor(r() * HOUSING.length)], area: 45 + Math.floor(r() * 75), eduBurden: edu, medBurden: med, consumption: Math.round(income * (0.55 + r() * 0.2)), note: "" };
       h.sat = satisfaction(h, live);
       out.push(h);
     }
@@ -173,6 +174,7 @@
     return '<div class="hh-card"><h3>' + esc(h.name) + ' <span class="pill" style="font-size:11px">' + esc(h.prov) + '</span></h3>'
       + '<div class="hh-mem">' + mem + '</div>'
       + '<div class="hh-kv">'
+      + '<div><span>户主饭碗</span><b>' + esc((h.job || (h.members && h.members[0] && h.members[0].job) || '') + ((h.tier || (h.members && h.members[0] && h.members[0].tier)) ? ' · ' + (h.tier || (h.members && h.members[0] && h.members[0].tier)) : '')) + '</b></div>'
       + '<div><span>家庭月收入</span><b>' + Math.round(h.income) + ' 元</b></div>'
       + '<div><span>住房</span><b>' + esc(h.housing) + ' · ' + h.area + '㎡</b></div>'
       + '<div><span>月消费</span><b>' + Math.round(h.consumption) + ' 元</b></div>'
