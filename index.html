@@ -34851,7 +34851,7 @@ function yearEnd(){
      放在 rankUpdate 之前，名次才会读到企业带来的真实变化。 */
   try{if(window.HX&&HX.dyn)HX.dyn.contractTick(G,reports);}catch(e){}
   try{if(window.HX&&HX.regEv&&HX.regEv.yearTick)HX.regEv.yearTick(G,reports);}catch(eRegEv){}
-  try{economyYearTick();}catch(e){}
+  try{economyYearTick(reports);}catch(e){}
   /* 企业这一年的兴衰要回到你的成绩单上：就业、注销、税账、排污，
      都在 rankUpdate 之前落，年报与考核读到的才是同一年的事。 */
   try{if(window.HX&&HX.dyn)HX.dyn.yearTick(G,reports);}catch(e){}
@@ -38573,7 +38573,44 @@ function economyInit(){
   /* 宏观账本（V8-5）：读档/开局补齐省级初始指标与招商项目册 */
   try{if(window.HX&&HX.macro&&HX.macro.ensure)HX.macro.ensure(G);}catch(errM){}
 }
-function economyYearTick(){
+/* ---------- 辖区账回写省账本（31.8-7，0.93.11）----------
+   以前地方态势 G.local 只管你升迁那一下：干得好、干得差，省榜和省账本都看不见。
+   现在每年年结把你这块地方的账按任职层级折算回本省那一行：
+     乡镇 4% · 县区 8% · 地市 16% · 省 100%（省一级管的本来就是全省）。
+   七项省榜指标（经济/财政/民生/生态/平安/信访/口碑）向你的辖区账靠拢；
+   辖区债务压力折成省账本里的一笔债务增减，记在 ledger.localBack 里备查。
+   回写后的省 dims 会被省榜、次年企业气候（HX.dyn.localClimate）、居民家庭（HX.hh）
+   与派系读到，你亲手干出来的成绩不再只进考核表。同一年只回写一次。 */
+var LOCAL_BACK_W={town:0.04,county:0.08,city:0.16,prov:1.0};
+function localBookWriteback(G){
+  if(!G||!G.local||!G.juris||!G.juris.prov||!G.juris.prov.list)return null;
+  var role=(typeof ROLES!=="undefined"&&G.rank!==undefined)?ROLES[G.rank]:null;
+  var tier=role&&role.tier;
+  var W=LOCAL_BACK_W[tier];
+  if(!W)return null;                                   /* 中央岗位没有辖区账 */
+  var provName=(G.place2&&G.place2.prov)||((typeof WORLD!=="undefined"&&WORLD&&WORLD.province)||"");
+  if(!provName)return null;
+  var row=null;
+  G.juris.prov.list.forEach(function(e){if(e&&!e.isNation&&e.name===provName)row=e;});
+  if(!row)return null;
+  var led=row.ledger||(row.ledger={});
+  if(led.localBack&&led.localBack.y===G.year)return led.localBack;   /* 幂等：同一年不重复折算 */
+  if(!row.dims)row.dims={};
+  var changes=[];
+  RANK_DIM.forEach(function(d){
+    var lv=G.local[d.k];if(lv===undefined)return;
+    var pv=fin(row.dims[d.k],50);
+    var nv=Math.round(clamp(pv+(fin(lv,50)-pv)*W,18,90)*100)/100;
+    if(Math.abs(nv-pv)>=0.01){changes.push({k:d.k,l:d.n,from:Math.round(pv*10)/10,to:Math.round(nv*10)/10});row.dims[d.k]=nv;}
+  });
+  var gdpWan=Math.max(0,fin(row.gdp,0))*10000;
+  var debtAdj=Math.round((fin(G.local.debt,30)-30)*W*gdpWan*0.001);
+  if(debtAdj){led.debt=Math.max(0,Math.round(fin(led.debt,0)+debtAdj));}
+  var back={y:G.year,tier:tier,prov:provName,w:W,changes:changes,debtAdj:debtAdj};
+  led.localBack=back;
+  return back;
+}
+function economyYearTick(reports){
   if(!window.HX||!HX.economy||!G||!G.juris||!G.juris.prov)return;
   HX.economy.ensurePools(G.juris);
   HX.economy.tickYear(G.juris,G.seed,G.year,mulberry32,{
@@ -38590,6 +38627,15 @@ function economyYearTick(){
   }catch(e3){}
   /* 市/县两级同步结算本级财政（省级已在 tickYear 里一并算过） */
   try{HX.economy.tickFiscal(G.juris,G.year);}catch(e2){}
+  /* 辖区账回写省账本（31.8-7）：放在企业池与财政结算之后、省账快照之前，
+     省榜、次年企业气候、居民家庭与派系读到的都是回写后的省 dims 与债务。 */
+  var lb=null;
+  try{lb=localBookWriteback(G);}catch(eLB){}
+  if(reports&&reports.push&&lb&&(lb.changes.length||lb.debtAdj)){
+    var lbCs=lb.changes.map(function(c){return c.l+" "+c.from+"→"+c.to;}).join("、");
+    reports.push("辖区账回写：你管的这块地方按 "+Math.round(lb.w*100)+"% 折进"+lb.prov+"账本"
+      +(lbCs?"（"+lbCs+"）":"")+(lb.debtAdj?("，省账本债务 "+(lb.debtAdj>0?"+":"")+fmtWan(lb.debtAdj)):"")+"。");
+  }
   /* 资源禀赋：煤铁粮林这些家底，每年给本省 GDP 添一点自然增速（省名对资源表，对不上的不动） */
   try{
     G.juris.prov.list.forEach(function(e){
@@ -47891,11 +47937,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.10";
-var GAME_BUILD="2026-12-23.53";
+var GAME_VERSION="0.93.11";
+var GAME_BUILD="2026-12-23.54";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.11",name:"回账",date:"2026-12-23",
+   lead:"本次更新把你管的那块地方的账接回全省：干得好不好，省榜与省账本都会跟着动，不再只写进你一个人的考核表。",
+   groups:[
+    {kind:"new",items:[
+      "辖区账每年回写本省：你管的这块地方（经济活力、财政质量、民生福祉、生态环境、平安建设、信访压力、社会口碑）按任职层级折算进本省那一行——乡镇 4%、县区 8%、地市 16%，到了省一级整本账就是全省的账。",
+      "辖区债务压力一并折进省账本：你这边债压得低，省账上的债就往下走；压得高，省账也跟着背一点。",
+      "回写后的省账本不再只是数字：企业气候、居民家庭的日子、派系的态度与省级排名都会读到它；每年年报里多一行「辖区账回写」，写明哪些指标动了、动了多少。",
+      "「地方态势」卡片下加一行小字，写明你这块地方的账按多大比重折进全省。"
+    ]}
+   ]},
   {v:"0.93.10",name:"上路",date:"2026-12-23",
    lead:"本次更新把拜访与出行这两页的逻辑理顺：一个人到底在哪个省、哪个市、哪一级，先认准再说话；居民家庭样本也从每省 3 户加到 6 户，按阶层分层。",
    groups:[
@@ -51085,6 +51141,14 @@ function localCardHtml(){
     }).join("")+'</div>'):"")
     +'<div class="mini-state">'+LOCAL_BARS.map(function(b){return row(b.k);}).join("")+'</div>'
     +'<div class="delta-note">民生、生态、平安、经济每月自然下滑，靠预算和行动补回来。</div>'
+    +(function(){
+      var t=(typeof ROLES!=="undefined"&&ROLES[G.rank])?ROLES[G.rank].tier:"";
+      var w=(typeof LOCAL_BACK_W!=="undefined")?LOCAL_BACK_W[t]:0;
+      if(!w)return "";
+      return '<div class="delta-note">'+(w>=1
+        ?'你在省一级，这本账就是全省的账，每年直接记进省账本。'
+        :'你管的这块地方干得怎么样，每年按 '+Math.round(w*100)+'% 折进本省账本。')+'</div>';
+    })()
     +'</div></div>';
 }
 /* 举报热值过去只活在数据层：它实实在在决定身边人会不会写你的材料（_p10.txt exposeRateOf），
