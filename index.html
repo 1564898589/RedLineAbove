@@ -1336,6 +1336,12 @@ table.rank tr:last-child td{border-bottom:none;}
 .fac-go:hover{filter:brightness(1.06);}
 .fac-go:disabled{background:var(--line); border-color:var(--line); color:var(--ink-3); cursor:default;}
 .fac-card .fac-note{margin-top:0; font-size:10.5px;}
+.fac-lv{font-style:normal; font-size:10px; font-weight:700; color:var(--seal); border:1px solid var(--seal);
+  border-radius:5px; padding:0 4px; margin-left:4px; vertical-align:1px;}
+.fac-up-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:7px; padding:6px 9px;
+  border:1px solid var(--line); border-radius:9px; background:var(--paper-2); font-size:11.5px; color:var(--ink-2);}
+.fac-up-row b{color:var(--navy); font-size:12.5px;}
+.fac-up-row .fac-go{margin-top:0; margin-left:auto; padding:3px 12px;}
 /* 摊派图上的设施徽标：底在左下角，与右上角的工地徽标错开 */
 .pd-fac rect{fill:rgba(39,56,75,.78); stroke:rgba(253,251,245,.85); stroke-width:.8;}
 .pd-fac text{font-size:8.5px; font-weight:700; fill:#F7F2E6; letter-spacing:.3px;}
@@ -47943,11 +47949,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.12";
-var GAME_BUILD="2026-12-23.55";
+var GAME_VERSION="0.93.13";
+var GAME_BUILD="2026-12-23.56";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.13",name:"升格",date:"2026-12-23",
+   lead:"本次更新给公共设施加上等级：建成是一级，还能再投钱升到二级、三级，见效按倍率放大。",
+   groups:[
+    {kind:"new",items:[
+      "公共设施建成后带等级：一级见效按 1 倍、二级 1.6 倍、三级 2.4 倍；新建成的都是 1 倍，效果和以前一样。",
+      "你管的这一格可以给已建成的设施「升格」：升二级概算按原造价 60%、工期按原工期一半，升三级 80%、工期六成；钱从本级财政列支、年末进账本。",
+      "升格完工那天把追加的那一截效果补记进本级民生账（二级 +0.6 倍、三级再 +0.8 倍），再走辖区账回写折进省账本。",
+      "同一格一次只能升一处，升格不占两处新建的在建名额；辖区家当卡给自建设施挂上等级签，并列出每处设施当前等级、升级概算与工期，升格中显示进度条。"
+    ]},
+    {kind:"tune",items:[
+      "设施升到顶（三级）后不再显示升格按钮，改标「已到顶」。"
+    ]}
+   ]},
   {v:"0.93.12",name:"共推",date:"2026-12-23",
    lead:"本次更新把基建与科技合成一项判断：路修得越好、科技越强，两边互相推着走。",
    groups:[
@@ -52489,6 +52508,32 @@ function hxFacTypeName(t,lvl){
   if(!t)return "";
   return lvl<=1?t.pn:(lvl===2?t.mn:(lvl===3?t.cn:t.n));
 }
+/* 设施等级：建成是一级，还能再投钱升到二级、三级，每升一级见效按倍率放大。 */
+var HX_FAC_LV_MAX=3;
+var HX_FAC_LV_MUL=[0,1,1.6,2.4];
+var HX_FAC_LV_N=["","一级","二级","三级"];
+function hxFacLvOf(f){
+  var v=Math.round(+((f&&f.lv)||1));
+  return v<1?1:(v>HX_FAC_LV_MAX?HX_FAC_LV_MAX:v);
+}
+function hxFacLvMul(lv){
+  var v=Math.round(+lv||1);
+  return HX_FAC_LV_MUL[v]||1;
+}
+function hxFacUpCost(t,f){
+  var cur=hxFacLvOf(f);
+  if(!t||cur>=HX_FAC_LV_MAX)return 0;
+  return Math.round((t.cost||0)*(cur===1?0.6:0.8));
+}
+function hxFacUpMo(t,f){
+  var cur=hxFacLvOf(f);
+  if(!t||cur>=HX_FAC_LV_MAX)return 0;
+  return Math.max(2,Math.round((t.mo||6)*(cur===1?0.5:0.6)));
+}
+function hxFacUpBusy(u){
+  if(!G||!G.hxFac||!G.hxFac.list)return false;
+  return G.hxFac.list.some(function(f){return f&&f.up&&hxFacSame(f.u,u);});
+}
 function hxFacDimName(k){
   for(var i=0;i<RANK_DIM.length;i++)if(RANK_DIM[i].k===k)return RANK_DIM[i].n;
   return k;
@@ -52575,7 +52620,7 @@ function hxFacDoneAt(u){
     if(f.st!=="done"||!hxFacSame(f.u,u))return;
     var t=hxFacType(f.t);
     if(!t)return;
-    out.push({t:f.t,sym:t.sym,n:hxFacTypeName(t,hxFacLvl(f.u)),y:f.doneY||absYear(),note:"你这一任建成 · 概算 "+comma(f.cost)+" 万元",own:true});
+    out.push({t:f.t,sym:t.sym,n:hxFacTypeName(t,hxFacLvl(f.u)),y:f.doneY||absYear(),note:"你这一任建成 · 概算 "+comma(f.cost)+" 万元",own:true,lv:hxFacLvOf(f),up:f.up?{lv:f.up.lv,left:f.up.left,mo:f.up.mo}:null,fid:f.id});
   });
   return out;
 }
@@ -52613,7 +52658,7 @@ function facBuild(k){
   if(typeof confirm2==="function"
      &&!confirm2("在"+hxFacUnitName(u)+"建「"+nm+"」？\n概算 "+comma(t.cost)+" 万元，工期 "+t.mo+" 个月，从本级财政列支。"))return;
   var f={id:"fac"+(++G.hxFac.seq),t:k,u:deep(u),cost:t.cost,mo:t.mo,left:t.mo,
-    st:"ing",y0:absYear(),m0:G.month};
+    st:"ing",y0:absYear(),m0:G.month,lv:1};
   G.hxFac.list.push(f);
   try{economyFacSpend(t.cost);}catch(e){}
   pushLog("开工·"+nm+"（"+hxFacUnitName(u)+"）：概算 "+comma(t.cost)+" 万元，工期 "+t.mo+" 个月","");
@@ -52627,7 +52672,7 @@ function economyFacSpend(amount){
   try{HX.economy.addBudgetSpend(G.juris,tier,amount);}catch(e){}
 }
 function hxFacComplete(f){
-  f.st="done";f.doneY=absYear();
+  f.st="done";f.doneY=absYear();if(!f.lv)f.lv=1;
   var t=hxFacType(f.t);
   if(!t)return;
   var lvl=hxFacLvl(f.u),nm=hxFacTypeName(t,lvl);
@@ -52638,6 +52683,46 @@ function hxFacComplete(f){
     G.stats.achievement=clamp(G.stats.achievement+1,0,100);
   }
   pushLog("竣工·"+nm+"（"+hxFacUnitName(f.u)+"）："+(hxFacMine(f.u)?"民生账记进本级。":"交付当地。"),"good");
+}
+/* 升格：给已建成的设施追加投入，从一级升到三级；钱同样走本级财政、年末进账本。 */
+function facUpgrade(id){
+  if(!G||G.ended)return;
+  hxFacEnsure();
+  var f=null;
+  G.hxFac.list.forEach(function(x){if(x&&x.id===id)f=x;});
+  if(!f||f.st!=="done"){toast("这一处还没建成，谈不上升格");return;}
+  if(!hxFacMine(f.u)){toast("升格只能落在你任职的那一级");return;}
+  if(f.up){toast("这一处正在升格，等它完工");return;}
+  var t=hxFacType(f.t);if(!t)return;
+  var cur=hxFacLvOf(f);
+  if(cur>=HX_FAC_LV_MAX){toast("已经是最高等级");return;}
+  if(hxFacUpBusy(f.u)){toast("手上已有另外一处在升格，先把它干完");return;}
+  var cost=hxFacUpCost(t,f),mo=hxFacUpMo(t,f);
+  var lvl=hxFacLvl(f.u),nm=hxFacTypeName(t,lvl);
+  var dlt=Math.round((hxFacLvMul(cur+1)-hxFacLvMul(cur))*100)/100;
+  if(typeof confirm2==="function"
+     &&!confirm2("把"+hxFacUnitName(f.u)+"的「"+nm+"」从"+HX_FAC_LV_N[cur]+"升到"+HX_FAC_LV_N[cur+1]+"？\n概算 "+comma(cost)+" 万元，工期 "+mo+" 个月，见效按 "+dlt+" 倍追加。"))return;
+  f.up={lv:cur+1,cost:cost,mo:mo,left:mo,y0:absYear(),m0:G.month};
+  try{economyFacSpend(cost);}catch(e){}
+  pushLog("升格开工·"+nm+"（"+hxFacUnitName(f.u)+"）："+HX_FAC_LV_N[cur]+"升"+HX_FAC_LV_N[cur+1]+"，概算 "+comma(cost)+" 万元，工期 "+mo+" 个月","");
+  toast("已开工升格："+nm+"（"+mo+" 个月后到"+HX_FAC_LV_N[cur+1]+"）");
+  save();render();
+}
+function hxFacUpDone(f){
+  var t=hxFacType(f.t),up=f.up;
+  if(!up)return;
+  var from=hxFacLvOf(f),to=Math.min(HX_FAC_LV_MAX,Math.max(from+1,up.lv||from+1));
+  f.lv=to;delete f.up;f.upY=absYear();
+  if(!t)return;
+  var lvl=hxFacLvl(f.u),nm=hxFacTypeName(t,lvl);
+  if(hxFacMine(f.u)){
+    var fx={},r=new RNG(G.seed+strHash(f.id)+G.year*13+G.month*7+to*31);
+    var dlt=hxFacLvMul(to)-hxFacLvMul(from);
+    Object.keys(t.dims).forEach(function(k){fx[k]=Math.round(t.dims[k]*dlt*100)/100;});
+    try{applyFx(fx,r);}catch(e){}
+    G.stats.achievement=clamp(G.stats.achievement+1,0,100);
+  }
+  pushLog("升格竣工·"+nm+"（"+hxFacUnitName(f.u)+"）："+HX_FAC_LV_N[from]+"升"+HX_FAC_LV_N[to]+"，见效按 "+hxFacLvMul(to)+" 倍计。","good");
 }
 /* 月初一格：在建往前推一个月，走到头就竣工。 */
 function hxFacTick(){
@@ -52650,8 +52735,18 @@ function hxFacTick(){
     if(f.left<=0)done.push(f);
   });
   done.forEach(hxFacComplete);
+  var ups=[];
+  G.hxFac.list.forEach(function(f){
+    if(f.st!=="done"||!f.up)return;
+    f.up.left=Math.max(0,(f.up.left||0)-1);
+    if(f.up.left<=0)ups.push(f);
+  });
+  ups.forEach(hxFacUpDone);
   if(done.length)toast("工程竣工："+done.map(function(f){
     var t=hxFacType(f.t);return t?hxFacTypeName(t,hxFacLvl(f.u)):"";
+  }).join("、"));
+  if(ups.length)toast("升格完工："+ups.map(function(f){
+    var t=hxFacType(f.t);return t?(hxFacTypeName(t,hxFacLvl(f.u))+" "+HX_FAC_LV_N[hxFacLvOf(f)]):"";
   }).join("、"));
 }
 /* 建设卡上的效果小字：负向指标（治理/口碑）按"改善"读。 */
@@ -52726,8 +52821,10 @@ function facPanelHtml(s){
   var hasA=!!(window.HX&&HX.assets&&HX.assets.facThumb);
   h+='<div class="fac-grid">'+done.map(function(x){
     var ico=hasA?HX.assets.facThumb(x.t,lvl):'<i class="fac-sym">'+esc(x.sym)+'</i>';
+    var lvTag=(x.own&&x.lv)?'<i class="fac-lv">'+esc(HX_FAC_LV_N[x.lv])+'</i>':'';
+    var lvNote=x.own?(x.up?" · 升格中，还剩 "+Math.max(0,x.up.left)+" 个月":(x.lv>1?" · 见效 ×"+hxFacLvMul(x.lv):"")):"";
     return '<span class="fac-item'+(x.own?" own":"")+'">'+ico
-      +'<span><b>'+esc(x.n)+'</b><em>'+esc(String(x.y))+' 年 · '+esc(x.note)+'</em></span></span>';
+      +'<span><b>'+esc(x.n)+lvTag+'</b><em>'+esc(String(x.y))+' 年 · '+esc(x.note)+esc(lvNote)+'</em></span></span>';
   }).join("")+'</div>';
   if(ing.length){
     h+='<div class="fac-sub"><b>在建</b><span>工期按月走，竣工那天才见效</span></div>'
@@ -52738,6 +52835,30 @@ function facPanelHtml(s){
           +'<span>还剩 '+Math.max(0,f.left)+' 个月 · 概算 '+comma(f.cost)+' 万元</span></div>'
           +'<div class="fac-bar"><i style="width:'+pct+'%"></i></div></div>';
       }).join("");
+  }
+  if(mine){
+    var ups=G.hxFac.list.filter(function(f){return f&&f.st==="done"&&hxFacSame(f.u,u);});
+    if(ups.length){
+      h+='<div class="fac-sub"><b>升格</b><span>建成是一级，再投钱可升到三级；每升一级见效按倍率放大。</span></div>'
+        +ups.map(function(f){
+          var t=hxFacType(f.t);if(!t)return "";
+          var cur=hxFacLvOf(f),nm=hxFacTypeName(t,lvl);
+          if(f.up){
+            var pct=Math.round((f.up.mo-Math.max(0,f.up.left))/f.up.mo*100);
+            return '<div class="fac-prog"><div class="fac-prog-h"><b>'+esc(nm)+' '+HX_FAC_LV_N[cur]+'→'+HX_FAC_LV_N[f.up.lv]+'</b>'
+              +'<span>还剩 '+Math.max(0,f.up.left)+' 个月 · 概算 '+comma(f.up.cost)+' 万元</span></div>'
+              +'<div class="fac-bar"><i style="width:'+pct+'%"></i></div></div>';
+          }
+          if(cur>=HX_FAC_LV_MAX){
+            return '<div class="fac-up-row"><b>'+esc(nm)+'</b><span class="pill">'+HX_FAC_LV_N[cur]+' · 已到顶</span></div>';
+          }
+          var cost=hxFacUpCost(t,f),mo=hxFacUpMo(t,f);
+          var dlt=Math.round((hxFacLvMul(cur+1)-hxFacLvMul(cur))*100)/100;
+          return '<div class="fac-up-row"><b>'+esc(nm)+'</b><span class="pill">'+HX_FAC_LV_N[cur]+'</span>'
+            +'<span>升'+HX_FAC_LV_N[cur+1]+'：'+comma(cost)+' 万 · '+mo+' 个月 · 见效 ×'+dlt+'</span>'
+            +'<button class="fac-go" onclick="facUpgrade(\''+esc(f.id)+'\')">升格</button></div>';
+        }).join("");
+    }
   }
   h+=facEntHtml(s,u,lvl);
   h+=facProjHtml(mine);
