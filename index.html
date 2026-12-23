@@ -42094,7 +42094,7 @@ function livingTickYear(){
     /* 口径对齐改造前："有一个靠山"约 +0.14，再按关系强度缩放，两个靠山最多 +0.22。
        不这么做的话，靠山的作用会比改造前弱一半，整局都没人爬得上去。 */
     var patronBoost=Math.min(patronPush/0.7*0.14,0.22);
-    var upP=clamp(traitProfile(p.trait).amb*0.28+patronBoost+Math.min(students,2)*0.01
+    var upP=clamp(traitProfile(p.trait).amb*0.28+patronBoost+((typeof npcTrainBoost==="function")?npcTrainBoost(p):0)+Math.min(students,2)*0.01
       +(p.health>70?0.05:0)-(p.age>=54?0.12:0)-(1-p.probity)*0.05,0,0.5);
     if(r.chance(upP))npcMoveUp(p,r,out);
   });
@@ -47782,11 +47782,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.2";
-var GAME_BUILD="2026-12-23.45";
+var GAME_VERSION="0.93.3";
+var GAME_BUILD="2026-12-23.46";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.3",name:"压担子",date:"2026-12-23",
+   lead:"本次更新补上玩家亲手培养人的动作：在人物接触页送他进修、给他压担子，往后三年提拔都算你这一把。",
+   groups:[
+    {kind:"new",items:[
+      "人物接触页新增「培养」一块：送去进修（费精力 3）与压担子（费精力 4），每人每年一回，只对够得着的在职干部显示。",
+      "进修：他记你一笔「提携」，好感与信任上涨，眼界与心气跟着长；压担子：好感涨得少些，胆气与冒险劲更足。两种都在往后三年里给提拔把握加分（进修 +9%，压担子 +7%）。",
+      "档案画像新增「培养」一栏，写明哪一年被送去进修或被压过担子；同一人当年带过之后，两个按钮都会灰掉并写明原因。"
+    ]}
+   ]},
   {v:"0.93.2",name:"性情",date:"2026-12-23",
    lead:"本次更新给人物加了一层长期变化：连着几年受挫、被压着、退下来的人，性子会被磨变，档案里写明从前是什么性子；同时把近期体验打磨一并写进公告。",
    groups:[
@@ -51105,6 +51114,54 @@ function npcLifeTimelineHtml(n){
     +'</div>';
 }
 function personDecade(d){if(!G)return;G.personDecade=d;save();render();}
+/* ---------- 培养：你亲手推一把（31.3-3） ----------
+   原先提拔只看靠山与门生，玩家没有主动培养人的动作。
+   现在在人物接触页可以送他进修、给他压担子：每人每年一回，花精力，
+   往后三年提拔时多算你这一把；他记你一笔「提携」，档案上留一行「培养」。 */
+var TRAIN_ACTS=[
+  {key:"study", name:"送去进修", cost:3, desc:"给他争取一个省校进修的名额，学半年再回来。眼界开了，提拔时也拿得出手。", amb:0.04, guile:0.02, risk:0, trust:3, like:2, boost:0.09,
+   mem:"你给他争取了一个进修名额，送他去省校学了半年。"},
+  {key:"load", name:"压担子", cost:4, desc:"把一件难办的差事交到他手上，让他挑大梁。练得出来，也担着风险。", amb:0.03, guile:0.0, risk:0.03, trust:2, like:1, boost:0.07,
+   mem:"你把一件难办的差事交到他手上，让他挑大梁。"}
+];
+function npcTrainBoost(p){
+  if(!p||!p.boostY||!G)return 0;
+  var dy=G.year-p.boostY;
+  if(dy<0||dy>2)return 0;
+  return (p.train&&p.train.kind==="load")?0.07:0.09;
+}
+function trainBlock(n){
+  if(!n||!n.alive||n.close||n.biz||n.status!=="active")return "";
+  if(typeof reachOf==="function"&&reachOf(n)>=2)return "";
+  var used=!!(n.train&&n.train.y===G.year);
+  var rows=TRAIN_ACTS.map(function(a){
+    var noE=G.energy<a.cost;
+    var dis=used||noE;
+    var why=used?"今年已经带过他":(noE?"眼下的精力不够":"费精力 "+a.cost);
+    return '<button class="pact'+(dis?' dis':'')+'" '+(dis?'disabled':'')+' onclick="trainNpc(\''+n.id+'\',\''+a.key+'\')">'
+      +'<div class="pact-top"><span class="pact-name">'+esc(a.name)+'</span><span class="pact-rate">'+esc(why)+'</span></div>'
+      +'<div class="pact-desc">'+esc(a.desc)+'</div><div class="pact-cost">费精力 '+a.cost+'</div></button>';
+  }).join("");
+  var last=n.train?('<div class="stat-help">上次：'+esc((G.startYear||2000)+n.train.y-1)+' 年'+(n.train.kind==="load"?"压过担子":"送去进修")+'，往后三年提拔时都算数。</div>'):"";
+  return '<div class="pgrp sch-launch"><div class="pgrp-t">培养 <span class="tagline">亲手推他一把 · 每人每年一回</span></div>'+rows+last+'</div>';
+}
+function trainNpc(id,key){
+  var n=findNpc(id); if(!n)return;
+  var a=TRAIN_ACTS.filter(function(x){return x.key===key;})[0]; if(!a)return;
+  if(n.train&&n.train.y===G.year){try{toast("今年已经带过他了，明年再说。");}catch(e){}return;}
+  if(G.energy<a.cost){try{toast("眼下的精力不够。");}catch(e){}return;}
+  G.energy-=a.cost;
+  var rel=getRel(n.id); rel.trust+=a.trust; rel.like+=a.like;
+  n.persona=n.persona||{amb:.5,guile:.5,warm:.5,risk:.5};
+  n.persona.amb=Math.min(0.97,(+n.persona.amb||0.5)+a.amb);
+  n.persona.guile=Math.min(0.97,(+n.persona.guile||0.5)+a.guile);
+  if(a.risk)n.persona.risk=Math.min(0.97,(+n.persona.risk||0.5)+a.risk);
+  n.train={y:G.year,kind:a.key}; n.boostY=G.year;
+  try{remember(n,a.mem,"up");}catch(e){}
+  try{toast("已"+a.name+"："+n.name+"。这三年里，提拔时会多算你这一把。");}catch(e){}
+  try{save();}catch(e){}
+  try{render();}catch(e){}
+}
 function personMenuHtml(){
   if(!G.personView)return "";
   var n=findNpc(G.personView);if(!n)return "";
@@ -51184,7 +51241,7 @@ function personMenuHtml(){
     +(typeof personFirstSayHtml==="function"?personFirstSayHtml(n):"")
     +(vq?('<div class="ph-voice"><div class="ph-voice-k">他这会儿的话</div>'
       +'<div class="ph-voice-q">“'+esc(vq)+'”</div></div>'):"")
-    +'<div class="person-acts">'+blocks+reachNote+npcLifeTimelineHtml(n)+npcIntelHtml(n)+bonds+bondHist+mem+evalH+holdsHtml+schemeLaunchBlock(n)+'</div>'
+    +'<div class="person-acts">'+blocks+reachNote+npcLifeTimelineHtml(n)+npcIntelHtml(n)+bonds+trainBlock(n)+bondHist+mem+evalH+holdsHtml+schemeLaunchBlock(n)+'</div>'
     +'<div class="person-close"><button class="btn ghost" onclick="closePerson()">先不接触</button></div>'
     +'</div></div>';
 }
@@ -83377,6 +83434,7 @@ function letterDocStep(delta){
     var _trDrift = (n.drift && n.drift.from) ? (' <span class="tagline">从前是「' + esc(n.drift.from) + '」，' + esc(String(n.drift.year)) + ' 年起变了性子</span>') : "";
     row("性格", esc(n.trait || "—") + _trDrift);
     if (typeof n.stress === "number" && n.stress >= 30) row("心境", esc(n.stress >= 60 ? "这些年被磨得厉害，心气低了不少" : "心里压着事，话比从前少"));
+    if (n.train && n.train.y) row("培养", esc(String(((window.G && window.G.startYear) || 2000) + n.train.y - 1)) + " 年" + (n.train.kind === "load" ? "被压过担子" : "被送去省校进修"));
     var _lo = (typeof FIXED_LORE !== "undefined") ? FIXED_LORE[n.name] : null;
     if (_lo) {
       if (_lo.nick) row("外号", esc(_lo.nick));
@@ -83670,6 +83728,7 @@ function letterDocStep(delta){
     var relPanel = (call(window.npcBondsHtml, n) || "") + bondHistHtml;
     var talkPanel = '<div class="dz-acts">'
       + pactBlocks(n, rel)
+      + ((typeof window.trainBlock === "function") ? (window.trainBlock(n) || "") : "")
       + ((window.reachOf && window.reachOf(n) >= 2) ? "" : (call(window.schemeLaunchBlock, n) || ""))
       + '</div>';
 

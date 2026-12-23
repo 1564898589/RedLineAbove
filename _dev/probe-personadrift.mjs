@@ -78,8 +78,8 @@ export default async function (page) {
   ok("F1 存档→刷新读回：trait/stress/drift/性情记忆全保留", !!F1 && F1.trait === F0.trait && F1.stress === F0.stress && F1.drift === F0.drift && F1.shift === 1, { a: F0, b: F1 });
 
   /* G. 版本与更新公告 */
-  const Gv = await page.eval(`(function(){ var p=PATCHNOTES[0]; return {ver:GAME_VERSION, v:p.v, name:p.name, date:p.date, txt:JSON.stringify(p)}; })()`);
-  ok("G1 版本 0.93.2，更新公告首条为 0.93.2「性情」并写明改性子与近期打磨", Gv.ver === "0.93.2" && Gv.v === "0.93.2" && Gv.name === "性情" && /改性子/.test(Gv.txt) && /回顶|滚动/.test(Gv.txt), { ver: Gv.ver, v: Gv.v, name: Gv.name });
+  const Gv = await page.eval(`(function(){ var p=PATCHNOTES.filter(function(x){return x.v==="0.93.2";})[0]||{}; return {ver:GAME_VERSION, v:p.v, name:p.name, date:p.date, txt:JSON.stringify(p), top:PATCHNOTES[0]&&PATCHNOTES[0].v}; })()`);
+  ok("G1 版本 ≥0.93.2，更新公告含 0.93.2「性情」并写明改性子与近期打磨", /^0\.93\.(2|[3-9])/.test(Gv.ver) && Gv.v === "0.93.2" && Gv.name === "性情" && /改性子/.test(Gv.txt) && /回顶|滚动/.test(Gv.txt), { ver: Gv.ver, v: Gv.v, name: Gv.name, top: Gv.top });
 
   console.log("SUMMARY probe-personadrift " + pass + "/" + (pass + fail));
   return fail === 0;
