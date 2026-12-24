@@ -1029,7 +1029,7 @@
   HX.dyn = {
     ensure: ensure, ensureAll: ensureAll, ownerFor: ownerFor, ownerNpc: ownerNpc,
     bizTick: bizTick, succeed: succeed, findEnterprise: findEnterprise, touchOwner: touchOwner,
-    climateForRow: climateForRow, localClimate: localClimate, storedClimate: storedClimate,
+    climateForRow: climateForRow, localClimate: localClimate, storedClimate: storedClimate, addClimate: addClimate,
     policyShift: policyShift, budgetShift: budgetShift,
     monthTick: monthTick, yearTick: yearTick,
     maybeGift: maybeGift, giftEvent: giftEvent, findEnt: findEnt,

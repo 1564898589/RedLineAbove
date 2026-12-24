@@ -48011,11 +48011,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.22";
-var GAME_BUILD="2026-12-23.65";
+var GAME_VERSION="0.93.23";
+var GAME_BUILD="2026-12-24.67";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.23",name:"交付",date:"2026-12-24",
+   lead:"工程不再只是账面上一行：竣工那天，编年史收一笔，企业招工跟着松一档，投资方主动来问，打过交道的人也记得这件事。",
+   groups:[
+    {kind:"new",items:[
+      "竣工记入编年史：公共设施建成、升格完工当年各收一条（此前只有道路与片区治理入册）；交付给别人辖区的工程不记。",
+      "建成带动招工：竣工给本省企业气候挂一档三年线性衰减的招工红利（升格减半），企业用工随气候自然放大，与会议、预算同一本气候账。",
+      "建成带动招商：竣工当月在招商线索池自动记一条「配套完善引来问询」的线索，在办项目到 8 个上限就不再新增，不打断你手上原有的招商节奏。",
+      "竣工落进人物记忆：两位打过交道的人各自记下这件事并小幅提升好感；升格完工不重复记人。"
+    ]},
+    {kind:"fix",items:[
+      "补齐建设链三断边（32.1）：建成→招工、竣工→人物反应、工程→编年史；审计表对应环改为已连。"
+    ]}
+  ]},
   {v:"0.93.22",name:"宜居",date:"2026-12-23",
    lead:"居民不再只看你辖区那一个总分：住在工业区旁边还是水边绿地，周围有没有学校医院，路上堵不堵，如今按格子算清楚，也能动手去改。",
    groups:[
@@ -52865,6 +52878,34 @@ function hxFacComplete(f){
     G.stats.achievement=clamp(G.stats.achievement+1,0,100);
   }
   pushLog("竣工·"+nm+"（"+hxFacUnitName(f.u)+"）："+(hxFacMine(f.u)?"民生账记进本级。":"交付当地。"),"good");
+  if(hxFacMine(f.u)){
+    /* 建成→反馈（0.93.23「交付」，32.1 三断边）：编年史收一笔；企业气候挂一档
+       三年线性衰减的招工红利（G.entClimate 册，economy.js 读 cl.hire，不用另起一本账）；
+       招商线索池自动记一条（在办到上限就不再新增，不打断既有节奏）；两位打过交道的人留记忆与好感。 */
+    try{hxAnnalsLine("pol","「"+nm+"」建成交付（概算 "+comma(f.cost)+" 万元）。");}catch(eA){}
+    try{if(window.HX&&HX.dyn&&HX.dyn.addClimate)HX.dyn.addClimate(G,{hire:0.008,grow:0.002});}catch(eC){}
+    try{
+      var pm=window.HX&&HX.macro,pmM=pm&&pm.ensure?pm.ensure(G):null;
+      var pmOpen=pmM&&pmM.promote?pmM.promote.items.filter(function(x){return x&&x.status==="open";}).length:0;
+      if(pm&&pm.addLead&&pmOpen<8){
+        var pmIt=pm.addLead(G,{auto:true,prov:regionName(f.u.k)});
+        if(pmIt){pmIt.note="「"+nm+"」建成交付，配套完善引来问询";
+          pmIt.history.push({stage:"lead",year:G.year,note:"「"+nm+"」建成后产业配套更实，投资方主动来问"});}
+      }
+    }catch(eP){}
+    try{
+      var zn=(G.world&&G.world.npcs||[]).filter(function(n){return n&&n.id&&knownOf(n.id)>0;});
+      if(zn.length){
+        var zh=G.seed+strHash(f.id),z0=zh%zn.length,z1=z0;
+        if(zn.length>1){z1=(z0+1+((zh^(strHash(f.id+"b"))>>>0))%(zn.length-1))%zn.length;if(z1===z0)z1=(z0+1)%zn.length;}
+        [z0,z1].forEach(function(zi){
+          var n=zn[zi];
+          remember(n,"你任上把「"+nm+"」建成了，交付那天他在场，说起这事语气不错。","good");
+          var b=getRel(n.id);if(b)b.like=clamp((b.like||0)+2,-100,100);
+        });
+      }
+    }catch(eN){}
+  }
 }
 /* 升格：给已建成的设施追加投入，从一级升到三级；钱同样走本级财政、年末进账本。 */
 function facUpgrade(id){
@@ -52905,6 +52946,11 @@ function hxFacUpDone(f){
     G.stats.achievement=clamp(G.stats.achievement+1,0,100);
   }
   pushLog("升格竣工·"+nm+"（"+hxFacUnitName(f.u)+"）："+HX_FAC_LV_N[from]+"升"+HX_FAC_LV_N[to]+"，见效按 "+hxFacLvMul(to)+" 倍计。","good");
+  if(hxFacMine(f.u)){
+    /* 升格完工（0.93.23「交付」）：编年史收一笔；招工红利减半（不与建成同额）。 */
+    try{hxAnnalsLine("pol","「"+nm+"」完成升格（"+HX_FAC_LV_N[from]+"升"+HX_FAC_LV_N[to]+"）。");}catch(eA2){}
+    try{if(window.HX&&HX.dyn&&HX.dyn.addClimate)HX.dyn.addClimate(G,{hire:0.004,grow:0.001});}catch(eC2){}
+  }
 }
 /* 月初一格：在建往前推一个月，走到头就竣工。 */
 function hxFacTick(){
@@ -99702,7 +99748,7 @@ var HX_GD = (function () {
   HX.dyn = {
     ensure: ensure, ensureAll: ensureAll, ownerFor: ownerFor, ownerNpc: ownerNpc,
     bizTick: bizTick, succeed: succeed, findEnterprise: findEnterprise, touchOwner: touchOwner,
-    climateForRow: climateForRow, localClimate: localClimate, storedClimate: storedClimate,
+    climateForRow: climateForRow, localClimate: localClimate, storedClimate: storedClimate, addClimate: addClimate,
     policyShift: policyShift, budgetShift: budgetShift,
     monthTick: monthTick, yearTick: yearTick,
     maybeGift: maybeGift, giftEvent: giftEvent, findEnt: findEnt,
