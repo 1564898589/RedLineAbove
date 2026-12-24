@@ -142,13 +142,13 @@ export default async function (page) {
 
   /* F. 版本公告与架空红线 */
   const F = await page.eval(`(function(){try{
-    var p=PATCHNOTES[0]||{}, txt=JSON.stringify(p);
+    var p=PATCHNOTES.filter(function(x){return x.v==="0.93.23";})[0]||{}, txt=JSON.stringify(p);
     var bad=(txt.match(/中国|美国|苏联|日本|英国|法国|德国|俄罗斯|共产党|中共|北京|上海|广东|深圳|毛泽东|邓小平|马克思|列宁/g)||[]);
     var full=/编年史/.test(txt)&&/招工/.test(txt)&&/招商/.test(txt)&&/记忆/.test(txt)&&/8 个上限/.test(txt);
     return {ver:GAME_VERSION, v:p.v, name:p.name, kinds:(p.groups||[]).map(function(g){return g.kind;}), bad:bad, full:full};
   }catch(e){return {err:String(e)};}})()`);
   ok("F1 版本 0.93.23，公告「交付」含 new/fix，写明编年史、招工、招商、记忆与 8 上限；无现实专名",
-    !F.err && /^0\.93\.(23|[4-9]\d)$/.test(F.ver) && F.v === "0.93.23" && F.name === "交付" && F.kinds.indexOf("new") >= 0 && F.kinds.indexOf("fix") >= 0 && F.full && F.bad.length === 0, F);
+    !F.err && /^0\.93\.(23|[2-9]\d)$/.test(F.ver) && F.v === "0.93.23" && F.name === "交付" && F.kinds.indexOf("new") >= 0 && F.kinds.indexOf("fix") >= 0 && F.full && F.bad.length === 0, F);
 
   const errs = page.errors.filter((e) => !/favicon|Failed to load resource/.test(e));
   ok("全程无脚本异常", errs.length === 0, errs.slice(0, 2));
