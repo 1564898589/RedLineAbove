@@ -51461,11 +51461,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.43";
-var GAME_BUILD="2026-12-24.85";
+var GAME_VERSION="0.93.44";
+var GAME_BUILD="2026-12-24.86";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.44",name:"正音",date:"2026-12-24",
+   lead:"实机端到端验收揪出一个隐蔽的配乐静默缺陷：若干高优先级事件虽然算对了曲目编号，却没带上音频文件路径，播放引擎因此悄悄留在原曲。本版把这一整条链路彻底接通，并补齐闭环验证。",
+   groups:[
+     {kind:"fix",items:[
+       "修复国际事件（谈判/危机/战事/停火/合作/会议）、突发事件危机曲、民生事件、重大历史仪式单次曲《大潮》、五年规划节点与年度述职共 6 类配乐分支缺失音频文件字段的问题——此前这些场景实际并未切入目标配乐。",
+       "播放层新增曲目文件兜底解析：即使未来新增分支只写了曲目编号，引擎也会自动补齐文件与循环属性，杜绝同类静默失灵复发。",
+       "地图体验小修：桌面端 19 图层与缩放工具栏改为地图内吸底浮层，1600×1000 首屏无需滚动即可切换图层。"
+     ]}
+   ]},
   {v:"0.93.43",name:"经纬",date:"2026-12-24",
    lead:"界面色彩、派系辨识度与会议桌面做了一次统一：五派在全国任何页面都是同一套五色与徽记，派系卡亮出领袖或首席代表头像，与会人员带头像与立场色环，纸面墨色与圆角收拢统一。",
    groups:[
@@ -128482,20 +128491,20 @@ var HX_GD = (function () {
             title: isCold ? "冷水" : "事件配乐", kind: "event", fadeMs: 900, reason: "事件专属配乐" };
         }
       }
-      if (ev.cat === "intl" || /外交|国际|峰|条约|国事访问|制裁|战事|停火|战争/.test(s)) return { id: intlPick(s), chain: ["shidai"], reason: "国际事件" };
-      if (ev.crisis) return { id: "anliu", reason: "危机事件" };
-      if (ev.cat === "livelihood" || ev.cat === "folk" || ev.cat === "grass") return { id: "renjian", reason: "民生事件" };
+      if (ev.cat === "intl" || /外交|国际|峰|条约|国事访问|制裁|战事|停火|战争/.test(s)) return Object.assign(trackOf(intlPick(s)), { chain: ["shidai"], reason: "国际事件" });
+      if (ev.crisis) return Object.assign(trackOf("anliu"), { reason: "危机事件" });
+      if (ev.cat === "livelihood" || ev.cat === "folk" || ev.cat === "grass") return Object.assign(trackOf("renjian"), { reason: "民生事件" });
       /* 重大国家级事件 / 仪式：单次历史曲《大潮》，自然收束后回政务曲 */
       if (head.ceremony || (ev.tier && ev.tier.indexOf && ev.tier.indexOf("state") >= 0 && ev.major)) {
-        if (!oneShotDone["hist-moment"] || Date.now() - oneShotDone["hist-moment"] > 90000) return { id: "hist-moment", reason: "重大历史节点（单次）" };
+        if (!oneShotDone["hist-moment"] || Date.now() - oneShotDone["hist-moment"] > 90000) return Object.assign(trackOf("hist-moment"), { kind: "once", reason: "重大历史节点（单次）" });
       }
     }
     if (head && head.yearReport) {
       var yr = (root.absYear && typeof root.absYear === "function") ? root.absYear() : 0;
       if (yr && yr % 5 === 0 && (!oneShotDone["hist-moment"] || Date.now() - oneShotDone["hist-moment"] > 180000)) {
-        return { id: "hist-moment", reason: "五年规划历史节点" };
+        return Object.assign(trackOf("hist-moment"), { kind: "once", reason: "五年规划历史节点" });
       }
-      return { id: "shidai", reason: "年度述职" };
+      return Object.assign(trackOf("shidai"), { reason: "年度述职" });
     }
 
     /* 深谈 / 人物档案聚焦某 NPC：人物主题 + 命运变奏 */
@@ -128564,7 +128573,7 @@ var HX_GD = (function () {
     if (!force && cur && cur.file && now - lastAnySwitch < cooldownMs && w.kind === "scene" && cur.kind === "scene") {
       return; /* 极短间隔来回点屏由下一次 render / 定时器收束，防机关枪切歌 */
     }
-    var chain = w.chain || [], chosen = w;
+    var chain = w.chain || [], chosen = w.file ? w : Object.assign(trackOf(w.id) || {}, w);
     while (chosen && lastFail[chosen.id] && now - lastFail[chosen.id] < 60000 && chain.length) {
       var alt = trackOf(chain.shift());
       chosen = alt ? Object.assign(alt, { kind: "scene", reason: w.reason }) : null;
@@ -146506,6 +146515,9 @@ html:root{
 .map-wrap{border:1px solid var(--line-2);border-radius:10px;background:#EAE5D8;box-shadow:var(--shadow);}
 .map-wrap>.map-svg{background:#DCE4E8;}
 .mp-lays button.on{box-shadow:0 1px 3px rgba(31,58,82,.3);}
+@media (min-width:761px){
+  .map-wrap>.mp-bar{position:sticky;bottom:10px;z-index:25;background:rgba(251,249,243,.96);box-shadow:0 6px 22px rgba(31,45,58,.20);padding:8px 10px;margin:8px 6px;border:1px solid var(--line);backdrop-filter:blur(4px);}
+}
 @media (max-width:760px){
   .map-wrap>.mp-bar{position:sticky;bottom:56px;z-index:25;background:rgba(251,249,243,.97);box-shadow:0 4px 18px rgba(31,45,58,.18);margin:6px 4px 0;}
   .mp-zooms button{height:34px;min-width:34px;font-size:13px;}

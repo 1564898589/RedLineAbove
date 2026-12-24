@@ -491,20 +491,20 @@
             title: isCold ? "冷水" : "事件配乐", kind: "event", fadeMs: 900, reason: "事件专属配乐" };
         }
       }
-      if (ev.cat === "intl" || /外交|国际|峰|条约|国事访问|制裁|战事|停火|战争/.test(s)) return { id: intlPick(s), chain: ["shidai"], reason: "国际事件" };
-      if (ev.crisis) return { id: "anliu", reason: "危机事件" };
-      if (ev.cat === "livelihood" || ev.cat === "folk" || ev.cat === "grass") return { id: "renjian", reason: "民生事件" };
+      if (ev.cat === "intl" || /外交|国际|峰|条约|国事访问|制裁|战事|停火|战争/.test(s)) return Object.assign(trackOf(intlPick(s)), { chain: ["shidai"], reason: "国际事件" });
+      if (ev.crisis) return Object.assign(trackOf("anliu"), { reason: "危机事件" });
+      if (ev.cat === "livelihood" || ev.cat === "folk" || ev.cat === "grass") return Object.assign(trackOf("renjian"), { reason: "民生事件" });
       /* 重大国家级事件 / 仪式：单次历史曲《大潮》，自然收束后回政务曲 */
       if (head.ceremony || (ev.tier && ev.tier.indexOf && ev.tier.indexOf("state") >= 0 && ev.major)) {
-        if (!oneShotDone["hist-moment"] || Date.now() - oneShotDone["hist-moment"] > 90000) return { id: "hist-moment", reason: "重大历史节点（单次）" };
+        if (!oneShotDone["hist-moment"] || Date.now() - oneShotDone["hist-moment"] > 90000) return Object.assign(trackOf("hist-moment"), { kind: "once", reason: "重大历史节点（单次）" });
       }
     }
     if (head && head.yearReport) {
       var yr = (root.absYear && typeof root.absYear === "function") ? root.absYear() : 0;
       if (yr && yr % 5 === 0 && (!oneShotDone["hist-moment"] || Date.now() - oneShotDone["hist-moment"] > 180000)) {
-        return { id: "hist-moment", reason: "五年规划历史节点" };
+        return Object.assign(trackOf("hist-moment"), { kind: "once", reason: "五年规划历史节点" });
       }
-      return { id: "shidai", reason: "年度述职" };
+      return Object.assign(trackOf("shidai"), { reason: "年度述职" });
     }
 
     /* 深谈 / 人物档案聚焦某 NPC：人物主题 + 命运变奏 */
@@ -573,7 +573,7 @@
     if (!force && cur && cur.file && now - lastAnySwitch < cooldownMs && w.kind === "scene" && cur.kind === "scene") {
       return; /* 极短间隔来回点屏由下一次 render / 定时器收束，防机关枪切歌 */
     }
-    var chain = w.chain || [], chosen = w;
+    var chain = w.chain || [], chosen = w.file ? w : Object.assign(trackOf(w.id) || {}, w);
     while (chosen && lastFail[chosen.id] && now - lastFail[chosen.id] < 60000 && chain.length) {
       var alt = trackOf(chain.shift());
       chosen = alt ? Object.assign(alt, { kind: "scene", reason: w.reason }) : null;
