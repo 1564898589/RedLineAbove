@@ -116,7 +116,7 @@
     var favor = (en.favor && fin(en.favor.until, 0) >= fin(year, 0)) ? en.favor : null;
     var ageRamp = en.age < 3 ? (1.05 + en.age * 0.06) : (en.age < 9 ? 1.05 : 1.0);
     var market = 0.9 + econFactor * 0.2;           // 省经济活力带来的市场系数
-    var risk = clamp(en.risk + (r() - 0.55) * 8 + fin(cl.risk, 0) + fin(indCl.risk, 0) + fin(en.supplyRisk, 0), 0, 100);
+    var risk = clamp(en.risk + (r() - 0.55) * 8 + fin(cl.risk, 0) + fin(indCl.risk, 0) + fin(en.supplyRisk, 0) + fin(en.xpRisk, 0), 0, 100);
     if (favor) risk -= fin(favor.riskCut, 0);
 
     // 营收按阶段与市场变化
@@ -126,6 +126,7 @@
     if (risk > 70) growth -= 0.10;
     growth += fin(cl.grow, 0) + fin(indCl.grow, 0);
     growth += fin(en.tradeShock, 0) + fin(en.supplyCut, 0);
+    growth += fin(en.xpCut, 0);   // 跨省上游供给冲击对增速的净拖累（HX.xChain 按企业个体货源明细折算）
     growth += fin(en.extOrdGrow, 0);   // 外部订单簿净增减（HX.extTrade 按国别买家订单明细折算）
     if (favor) growth += fin(favor.grow, 0);
     en.revenue = Math.max(0, Math.round(en.revenue * (1 + growth)));

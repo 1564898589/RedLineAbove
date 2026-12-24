@@ -525,6 +525,7 @@
       : en.ownership === "jv" ? ("合资 · 外资持股 " + fSh + "%") : "内资";
     var acts = (en.corpActions || []).slice(-4).reverse();
     var supTxt = (en.supplyCut && en.supplyCut < 0) ? ("受上游断供拖累（下年营收约 " + Math.round(en.supplyCut * 100) + "%）") : "供应链正常";
+    if (en.xpCut && en.xpCut < -0.004) supTxt += "；外省原料供给冲击另拖累营收增速 " + (Math.round(en.xpCut * 1000) / 10) + "%";
     var top = (typeof root.screenTop === "function")
       ? root.screenTop(en.name, (en.industryName || "") + " · " + (en.city || en.prov || ""), '<button class="icon-btn" onclick="HX.assets.closeEnt()">返回</button>')
       : '<div class="screen-top"><h2>' + E(en.name) + '</h2></div>';
@@ -593,6 +594,7 @@
         return h;
       })()
       + '</div></div>'
+      + ((root.HX && root.HX.xChain && root.HX.xChain.entCardHtml) ? root.HX.xChain.entCardHtml(en) : "")
       + '<div class="card"><div class="card-h"><h2>沿革</h2></div><div class="card-b">'
       + entHistory(en).map(function (l) { return '<div class="ent-hist">' + l + '</div>'; }).join("")
       + '</div></div>'

@@ -37,8 +37,8 @@ export default async function (page) {
       sw:document.documentElement.scrollWidth,iw:window.innerWidth};
   })()`);
   await page.shot("_dev/shots/eco-tab-over.png").catch(() => { });
-  ok("TAB 默认总览页签：三个页签在位，走势/雷达显示，企业名录与招商不同屏，无横向溢出",
-    a.tabs.length === 3 && a.tabs.join(",") === "总览,企业,招商" && a.cards >= 1 && a.radar === 1
+  ok("TAB 默认总览页签：四个页签在位，走势/雷达显示，企业名录与招商不同屏，无横向溢出",
+    a.tabs.length === 4 && a.tabs.join(",") === "总览,企业,招商,跨省链" && a.cards >= 1 && a.radar === 1
     && a.hasTrend && !a.hasEnt && !a.hasZs && a.sw <= a.iw + 1, a);
 
   /* B. 切到企业页签：企业名录/供应链/涉外/重点企业在，走势卡不再出现 */
@@ -75,7 +75,7 @@ export default async function (page) {
   await page.shot("_dev/shots/eco-tabs-mobile.png").catch(() => { });
   await page.send("Emulation.clearDeviceMetricsOverride", {});
   await sleep(150);
-  ok("TAB 390 窄屏页签不溢出", !d.over && d.tabs === 3, d);
+  ok("TAB 390 窄屏页签不溢出", !d.over && d.tabs === 4, d);
 
   /* E. 会议筛选：打开一场会，四档按钮带人数；点靠拢只看靠拢，点反对只看反对，全部恢复 */
   const e1 = await page.eval(`(function(){

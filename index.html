@@ -34652,6 +34652,7 @@ function startOfMonth(){
   try{if(window.HX&&HX.hhDetail)HX.hhDetail.tickMonth(G);}catch(eITD){}
   try{if(window.HX&&HX.followLife)HX.followLife.tickMonth(G);}catch(eFL){}
   try{if(window.HX&&HX.budgetMix)HX.budgetMix.tickMonth(G);}catch(eBM){}
+  try{if(window.HX&&HX.xChain)HX.xChain.tickMonth(G);}catch(eXCm){}
   if(window.HX&&HX.admin&&HX.admin.tick){try{HX.admin.tick(G);}catch(e){}}
   var st=G.stats,lo=G.local;
   G.energy=clamp(Math.round(BAL.energyBase+st.health*BAL.energyPerHealth+(G.energyBonus||0)),0,BAL.energyMax);
@@ -39035,6 +39036,840 @@ function localBookWriteback(G){
   };
 })(typeof window !== "undefined" ? window : this);
 
+
+/* ============================================================
+   跨省产业链上下游相互依赖（0.93.34「链脉」· 31.5-3）HX.xChain
+   ------------------------------------------------------------
+   1. 按 32 省资源禀赋、在营上游企业产能与 bbox 运距确定性建跨年度投入产出走廊；
+      每家企业落自己的 en.xSup = [{p:上游省, u:上游行业, s:供货份额}]（短键省存档体积）。
+   2. 上游省按行业算真实供给压力 stress = 企业经营困难基线 + 行业限产/灾害事件；
+      扣除常态线后按企业个体货源份额与省际协议/专班折扣折算为 en.xpCut（负增速）与 en.xpRisk。
+      economy.tickEnterprise 直接读取（与 macro 每年清零的 supplyCut 不冲突，时序为年结后重算供次年用）。
+   3. 信息门控联动：无协议/无驻点/无疏通情报时只看上游「通报压力」（偏粉饰），已核实才见真值。
+   4. 玩家动作：保供协议(24月,砍65%冲击,上游厂商拿订单扶持)、驻点专班(12月,砍45%冲击,见真值)、
+      人脉疏通(信任+14,10月全行业真值情报)、第二货源(把最痛货源 60% 份额转到更稳省份/本地配套 24 月)。
+   全部可 JSON 序列化（模块内缓存 _memo 不挂 G 或 XP）。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var U_IND = ["energy", "agri", "manufacture", "tech"];
+  var U_NAME = { energy: "能源电力", agri: "农产原料", manufacture: "金属装备与零部件", tech: "工业技术与软件" };
+  var D_LIST = ["manufacture", "tech", "service", "energy", "agri"];
+  var IO_W = {
+    "manufacture|energy": 1.0, "manufacture|manufacture": 1.1, "manufacture|agri": 0.65, "manufacture|tech": 0.55,
+    "tech|manufacture": 0.85, "tech|tech": 0.75, "tech|energy": 0.5,
+    "service|energy": 0.45, "service|agri": 0.35, "service|tech": 0.45,
+    "energy|manufacture": 0.4, "agri|manufacture": 0.35
+  };
+  var EX_PROP = { energy: 0.52, agri: 0.42, manufacture: 0.34, tech: 0.40 };
+  var EV_KINDS = {
+    energy: ["矿山安全整治限产", "流域枯水火电检修叠加", "输气管线检修压减外送"],
+    agri: ["春旱秋涝主产区减产", "畜禽疫病调运受限", "极端霜冻秋收受损"],
+    manufacture: ["上游工业园环保停产整治", "金属原料港口压港滞期", "冶炼厂年度大修扎堆"],
+    tech: ["关键设备交付周期拉长", "精密元器件产能排期爆满"]
+  };
+  var _memo = { key: "", links: [], corridors: null };
+
+  function fin(v, d) { return (v === undefined || v === null || isNaN(v)) ? d : v; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function r3(v) { return Math.round(v * 1000) / 1000; }
+  function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function G0() { try { return root.G; } catch (e) { return null; } }
+  function h32(s) {
+    s = String(s); var h = 2166136261 >>> 0;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function h01(s) { return (h32(s) % 10000) / 10000; }
+  function ymNow(G) { return fin(G.year, 1) * 12 + clamp(fin(G.month, 1), 1, 12); }
+
+  function ensure(G) {
+    G = G || G0(); if (!G) return null;
+    if (!G.xChain || typeof G.xChain !== "object") {
+      G.xChain = { events: [], pacts: [], posts: [], divs: {}, trust: {}, peek: {}, lubCool: {}, acts: [], seq: 1, lastYm: 0, lastRollYear: 0, uiMsg: "", lastYearNote: "" };
+    }
+    var X = G.xChain;
+    if (!Array.isArray(X.events)) X.events = [];
+    if (!Array.isArray(X.pacts)) X.pacts = [];
+    if (!Array.isArray(X.posts)) X.posts = [];
+    if (!X.divs || typeof X.divs !== "object") X.divs = {};
+    if (!X.trust || typeof X.trust !== "object") X.trust = {};
+    if (!X.peek || typeof X.peek !== "object") X.peek = {};
+    if (!X.lubCool || typeof X.lubCool !== "object") X.lubCool = {};
+    if (!Array.isArray(X.acts)) X.acts = [];
+    if (typeof X.seq !== "number") X.seq = 1;
+    return X;
+  }
+
+  function provRows(G) { return (G && G.juris && G.juris.prov && G.juris.prov.list || []).filter(function (r) { return r && !r.isNation; }); }
+  function provRow(G, name) {
+    var rs = provRows(G);
+    for (var i = 0; i < rs.length; i++) if (rs[i].name === name) return rs[i];
+    return null;
+  }
+  function myProvName(G) {
+    try { if (G.place2 && G.place2.prov) return G.place2.prov; } catch (e0) { }
+    try { if (root.WORLD && root.WORLD.province) return root.WORLD.province; } catch (e1) { }
+    try { if (root.WORLD && root.WORLD.province) return root.WORLD.province; } catch (e2) { }
+    var mine = provRows(G).filter(function (r) { return r.self; })[0];
+    return mine ? mine.name : "";
+  }
+  function mapReg(name) {
+    var rs = root.MAP_REGIONS || [];
+    for (var i = 0; i < rs.length; i++) if (rs[i].n === name) return rs[i];
+    return null;
+  }
+  function regionText(pr) {
+    var mr = mapReg(pr.name);
+    return ((mr && (mr.tone || "")) + " " + (mr && mr.trait || "") + " " + (pr.trait || "") + " " + (pr.tone || ""));
+  }
+  function resBonus(pr, uInd) {
+    var t = regionText(pr);
+    if (uInd === "energy" && /煤|天然气|能源|水能|矿|油/.test(t)) return 1.35;
+    if (uInd === "agri" && /粮|农业|农产|棉|牧/.test(t)) return 1.3;
+    if (uInd === "manufacture" && /铁|有色|矿|钢|制造|工业|稀/.test(t)) return 1.22;
+    if (uInd === "tech") {
+      var mr = mapReg(pr.name);
+      if ((mr && mr.coastal) || /港|商贸|科技|数字|制造/.test(t)) return 1.12;
+    }
+    return 1.0;
+  }
+  function adjFactor(fromName, toName) {
+    var a = mapReg(fromName), b = mapReg(toName);
+    if (!a || !b || typeof a.x0 !== "number" || typeof b.x0 !== "number") return 1.0;
+    var ax = (a.x0 + a.x1) / 2, ay = (a.y0 + a.y1) / 2, bx = (b.x0 + b.x1) / 2, by = (b.y0 + b.y1) / 2;
+    var d = Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
+    return clamp(1.32 - d / 850, 0.5, 1.32);
+  }
+
+  /* 行业可外供产能（亿元口径 × 外供比例 × 资源加成 × 本省困难折扣） */
+  function supplyCap(G, fromProv, uInd) {
+    var pr = provRow(G, fromProv); if (!pr) return 0;
+    var es = pr.enterprises || [], rev = 0;
+    for (var i = 0; i < es.length; i++) if (es[i] && es[i].status === "active" && es[i].industry === uInd) rev += fin(es[i].revenue, 0);
+    if (rev <= 0) return 0;
+    var base = pr._xpBaseStress || 0;
+    return (rev / 10000) * (EX_PROP[uInd] || 0.3) * resBonus(pr, uInd) * (1 - clamp(base, 0, 80) * 0.0035);
+  }
+
+  function baseStressOf(G, pr) {
+    var es = pr.enterprises || [], all = 0, bad = 0;
+    for (var i = 0; i < es.length; i++) {
+      var e = es[i]; if (!e) continue;
+      all++;
+      if (e.status !== "active" || e.stage === "declining" || fin(e.risk, 0) >= 65 || fin(e.profit, 0) < 0) bad++;
+    }
+    if (!all) return 0;
+    var saf = pr.dims && typeof pr.dims.safety === "number" ? pr.dims.safety : 70;
+    var safDrag = clamp((60 - saf) / 200, 0, 0.18);
+    return clamp(Math.round((bad / all) * 62 + safDrag * 40), 0, 55);
+  }
+
+  function activePact(XP, fromProv, toProv, uInd, ym) {
+    for (var i = 0; i < XP.pacts.length; i++) {
+      var p = XP.pacts[i];
+      if (p.fromProv === fromProv && p.toProv === toProv && p.uInd === uInd && p.untilYm > ym) return p;
+    }
+    return null;
+  }
+  function activePost(XP, fromProv, toProv, uInd, ym) {
+    for (var i = 0; i < XP.posts.length; i++) {
+      var p = XP.posts[i];
+      if (p.fromProv === fromProv && p.toProv === toProv && p.uInd === uInd && p.untilYm > ym) return p;
+    }
+    return null;
+  }
+  function hasIntel(G, XP, fromProv, uInd) {
+    var ym = ymNow(G), my = myProvName(G);
+    if (activePact(XP, fromProv, my, uInd, ym) || activePost(XP, fromProv, my, uInd, ym)) return true;
+    if (fin(XP.peek[fromProv + "|*"], 0) > ym) return true;
+    return false;
+  }
+  function trueStress(G, XP, fromProv, uInd) {
+    var pr = provRow(G, fromProv); if (!pr) return 0;
+    var base = fin(pr._xpBaseStress, baseStressOf(G, pr)) * 0.8, evL = 0;
+    for (var i = 0; i < XP.events.length; i++) {
+      var ev = XP.events[i];
+      if (ev.prov === fromProv && ev.untilYm > ymNow(G) && (ev.uInd === uInd || ev.uInd === "all")) evL += fin(ev.level, 0);
+    }
+    return clamp(Math.round(base + evL), 0, 100);
+  }
+  function shownStress(G, XP, fromProv, uInd) {
+    var ts = trueStress(G, XP, fromProv, uInd);
+    return hasIntel(G, XP, fromProv, uInd) ? ts : Math.max(0, Math.round(ts * 0.58 - 3));
+  }
+
+  /* 构建年度投入产出走廊（闭包缓存，不落 G） */
+  function structKey(G) {
+    var s = fin(G.seed, 0) + "|" + fin(G.year, 0), rows = provRows(G);
+    for (var i = 0; i < rows.length; i++) {
+      var es = rows[i].enterprises || [], n = 0, rev = 0;
+      for (var j = 0; j < es.length; j++) if (es[j] && es[j].status === "active") { n++; rev += fin(es[j].revenue, 0) / 10000; }
+      s += "|" + rows[i].name + ":" + n + ":" + Math.round(rev);
+    }
+    return s;
+  }
+  function buildLinks(G) {
+    var rows = provRows(G), caps = {}, baseSt = {};
+    for (var i = 0; i < rows.length; i++) {
+      var pr = rows[i]; baseSt[pr.name] = baseStressOf(G, pr); pr._xpBaseStress = baseSt[pr.name];
+      caps[pr.name] = {};
+      for (var u = 0; u < U_IND.length; u++) caps[pr.name][U_IND[u]] = supplyCap(G, pr.name, U_IND[u]);
+    }
+    /* 清理临时字段：baseStress 用纯函数每次现算，不留易过期的临时属性在 row 上（非 G 循环但保持干净） */
+    for (var j = 0; j < rows.length; j++) delete rows[j]._xpBaseStress;
+
+    var links = [], byPair = {};
+    rows.forEach(function (toP) {
+      var toName = toP.name, es = toP.enterprises || [];
+      D_LIST.forEach(function (dInd) {
+        var hasD = false;
+        for (var k = 0; k < es.length; k++) if (es[k] && es[k].status === "active" && es[k].industry === dInd) { hasD = true; break; }
+        if (!hasD) return;
+        U_IND.forEach(function (uInd) {
+          var w = IO_W[dInd + "|" + uInd]; if (!w) return;
+          var cands = [];
+          rows.forEach(function (fromP) {
+            if (fromP.name === toName) return;
+            var cap = caps[fromP.name][uInd]; if (cap <= 0) return;
+            var sc = cap * adjFactor(fromP.name, toName) * (0.8 + 0.4 * h01(fromP.name + "|" + toName + "|" + uInd));
+            cands.push({ name: fromP.name, sc: sc });
+          });
+          if (!cands.length) return;
+          cands.sort(function (a, b) { return b.sc - a.sc; });
+          var top = cands.slice(0, 3), sw = 0;
+          top.forEach(function (c) { sw += c.sc; });
+          var extTotal = clamp(0.17 * w, 0.04, 0.23);
+          top.forEach(function (c) {
+            var sh = sw > 0 ? extTotal * (c.sc / sw) : extTotal / top.length;
+            var lk = { fromProv: c.name, toProv: toName, uInd: uInd, dInd: dInd, w: sh };
+            links.push(lk);
+            var bk = toName + "|" + dInd + "|" + uInd;
+            if (!byPair[bk]) byPair[bk] = [];
+            byPair[bk].push(lk);
+          });
+        });
+      });
+    });
+    return { links: links, byPair: byPair, caps: caps, baseSt: baseSt };
+  }
+  function dataPack(G) {
+    var k = structKey(G);
+    if (_memo.key !== k) { _memo.key = k; _memo.pack = buildLinks(G); _memo.caps = _memo.pack.caps; _memo.baseSt = _memo.pack.baseSt; }
+    return _memo.pack;
+  }
+
+  /* 上游供货企业名录（用于明细展示，确定性挑选该省该行业前几家有代表性的在营企业） */
+  function supplierNames(G, fromProv, uInd, salt) {
+    var pr = provRow(G, fromProv), out = [];
+    if (!pr) return out;
+    var es = (pr.enterprises || []).filter(function (e) { return e && e.status === "active" && e.industry === uInd; });
+    if (!es.length) return out;
+    var start = h32(String(salt || "s") + fromProv + uInd) % es.length;
+    for (var i = 0; i < es.length && out.length < 2; i++) {
+      var e = es[(start + i * 3) % es.length];
+      if (out.indexOf(e.name) < 0) out.push(e.name);
+    }
+    return out;
+  }
+
+  /* 给每家企业分配具体外省货源明细（年内稳定、跨省走廊权重 + 企业个体确定性偏移） */
+  function ensureFirmSources(G) {
+    var pack = dataPack(G), rows = provRows(G);
+    rows.forEach(function (pr) {
+      (pr.enterprises || []).forEach(function (en) {
+        if (!en || en.status !== "active") { if (en) en.xSup = []; return; }
+        if (en.xSupY === G.year && Array.isArray(en.xSup) && en.xSup.length) return;
+        var list = [];
+        U_IND.forEach(function (uInd) {
+          var ls = pack.byPair[pr.name + "|" + en.industry + "|" + uInd];
+          if (!ls || !ls.length) return;
+          var wTot = 0, wts = ls.map(function (lk, idx) {
+            var w = lk.w * (0.45 + h01(en.id + "|" + uInd + "|" + idx));
+            wTot += w; return w;
+          });
+          /* 企业一般固定 1~2 家主力外省渠道，不同厂子主供省不同 */
+          var order = ls.map(function (lk, idx) { return idx; }).sort(function (a, b) { return wts[b] - wts[a]; });
+          var pickN = Math.min(ls.length, (ls.length > 1 && h01(en.id + "|n|" + uInd) > 0.42) ? 2 : 1);
+          var chosen = order.slice(0, pickN), cw = 0;
+          chosen.forEach(function (idx) { cw += wts[idx]; });
+          chosen.forEach(function (idx) {
+            var lk = ls[idx];
+            var s = r3(lk.w * 1.45 * (wts[idx] / (cw || 1)));
+            s = clamp(s, 0.02, 0.26);
+            if (s > 0) list.push({ p: lk.fromProv, u: uInd, s: s });
+          });
+        });
+        en.xSup = list;
+        en.xSupY = G.year;
+      });
+    });
+  }
+
+  function effSources(en, XP, ym) {
+    var out = [];
+    (en.xSup || []).forEach(function (s) { if (s.s > 0.0005) out.push({ p: s.p, u: s.u, s: s.s }); });
+    var d = XP.divs[en.id];
+    if (d && d.untilYm > ym) {
+      var moved = 0;
+      out.forEach(function (o) {
+        if (o.p === d.fromProv && o.u === d.uInd) {
+          var m = Math.min(o.s, d.share);
+          o.s = r3(o.s - m); moved += m;
+        }
+      });
+      moved = r3(moved);
+      if (moved > 0) {
+        var hit = false;
+        out.forEach(function (o) { if (o.p === d.toAlt && o.u === d.uInd) { o.s = r3(o.s + moved); hit = true; } });
+        if (!hit) out.push({ p: d.toAlt, u: d.uInd, s: moved });
+      }
+    }
+    return out.filter(function (o) { return o.s > 0.0005; });
+  }
+  function mitFor(XP, toProv, myProv, fromProv, uInd, ym) {
+    var m = 1;
+    if (toProv === myProv) {
+      var p1 = activePact(XP, fromProv, toProv, uInd, ym); if (p1) m *= (1 - fin(p1.cutRatio, 0.65));
+      var p2 = activePost(XP, fromProv, toProv, uInd, ym); if (p2) m *= (1 - fin(p2.cutRatio, 0.45));
+    } else {
+      m *= 0.88; /* 外省自行常规调剂 */
+    }
+    return m;
+  }
+  function firmImpact(G, en, XP) {
+    var ym = ymNow(G), my = myProvName(G), toProv = en.prov || "";
+    var srcs = effSources(en, XP, ym), cut = 0, riskAcc = 0, dep = 0;
+    var detail = srcs.map(function (s) {
+      var ts = trueStress(G, XP, s.p, s.u), mit = mitFor(XP, toProv, my, s.p, s.u, ym);
+      var ex = Math.max(0, ts - 20) / 80;
+      var c = s.s * ex * mit * 0.62, rk = s.s * Math.max(0, ts - 15) / 85 * mit * 38;
+      cut += c; riskAcc += rk; dep += s.s;
+      return { p: s.p, u: s.u, s: s.s, stress: ts, mit: mit, cutPct: -(c * 100), names: supplierNames(G, s.p, s.u, en.id) };
+    });
+    var xc = cut < 0.0004 ? 0 : -Math.round(Math.min(0.12, cut) * 10000) / 10000;
+    var xr = Math.round(Math.min(24, riskAcc));
+    return { cut: xc, risk: xr, dep: dep, detail: detail };
+  }
+
+  /* 重算全省/全国传导：幂等纯计算（按当前事件、协议、专班、替代源与 en.xSup），可反复调用 */
+  function recompute(G) {
+    G = G || G0(); if (!G) return null;
+    var XP = ensure(G), ym = ymNow(G);
+    ensureFirmSources(G);
+    provRows(G).forEach(function (pr) { pr._xpBaseStress = baseStressOf(G, pr); });
+    /* trueStress 读 pr._xpBaseStress，用完统一删掉，避免把临时字段留在存档 */
+    var stats = { hurtN: 0, activeN: 0, avgCut: 0, depAvg: 0 };
+    provRows(G).forEach(function (pr) {
+      var my = myProvName(G);
+      var hurt = 0, n = 0, sumCut = 0, sumDep = 0;
+      (pr.enterprises || []).forEach(function (en) {
+        if (!en || en.status !== "active") { if (en) { en.xpCut = 0; en.xpRisk = 0; } return; }
+        var r = firmImpact(G, en, XP);
+        en.xpCut = r.cut; en.xpRisk = r.risk;
+        n++; sumCut += r.cut; sumDep += r.dep;
+        if (r.cut <= -0.005) hurt++;
+      });
+      pr._xpSum = { hurtN: hurt, activeN: n, avgCut: n ? sumCut / n : 0, depAvg: n ? sumDep / n : 0 };
+      if (pr.name === my) {
+        stats.hurtN = hurt; stats.activeN = n; stats.avgCut = n ? sumCut / n : 0; stats.depAvg = n ? sumDep / n : 0;
+      }
+    });
+    var out = {};
+    provRows(G).forEach(function (pr) { out[pr.name] = pr._xpSum || { hurtN: 0, activeN: 0, avgCut: 0, depAvg: 0 }; delete pr._xpBaseStress; delete pr._xpSum; });
+    return out;
+  }
+
+  function trustGet(XP, a, b) {
+    var k = a + ">" + b;
+    if (typeof XP.trust[k] !== "number") XP.trust[k] = Math.round(46 + h01(k) * 16);
+    return XP.trust[k];
+  }
+  function logAct(XP, type, text, G) {
+    XP.acts.unshift({ y: G.year, m: G.month, type: type, text: text });
+    if (XP.acts.length > 80) XP.acts.length = 80;
+  }
+
+  /* 财政与任职约束（沿用 35% 追加额度铁律） */
+  function selfRow(G) {
+    try { if (typeof root.selfJurisRow === "function") { var r = root.selfJurisRow(); if (r) return r; } } catch (e) { }
+    var t = (root.ROLES && root.ROLES[G.rank] || {}).tier || "prov", b = G.juris && G.juris[t];
+    if (b && b.list) for (var i = 0; i < b.list.length; i++) if (b.list[i].self) return b.list[i];
+    return null;
+  }
+  function fiscalWhy(G, cost) {
+    var row = selfRow(G), led = row && row.ledger;
+    if (led && fin(led.revenue, 0) > 0) {
+      var room = Math.floor(led.revenue * 0.35 - fin(led.queueSpend, 0));
+      if (cost > room) return "本级当年追加支出额度不足（收入 35% 上限内还差 " + (cost - Math.max(0, room)) + " 万）";
+    }
+    return "";
+  }
+  function spendLocal(G, cost) {
+    var t = (root.ROLES && root.ROLES[G.rank] || {}).tier || "prov", row = selfRow(G), b0 = 0;
+    if (row) { if (!row.ledger) row.ledger = {}; b0 = fin(row.ledger.queueSpend, 0); }
+    try { if (HX.economy && HX.economy.addBudgetSpend) HX.economy.addBudgetSpend(G.juris, t, cost); } catch (e1) { }
+    if (row && (typeof row.ledger.queueSpend !== "number" || row.ledger.queueSpend < b0 + cost)) row.ledger.queueSpend = b0 + cost;
+  }
+  function entScopeWhy(G, en) {
+    if (!en || en.status !== "active") return "这家企业不在营，谈不上找货源";
+    if (en.prov && en.prov !== myProvName(G)) return "这家企业不在你所在省，跨省的厂子得找当地干部协调";
+    var tier = (root.ROLES && root.ROLES[G.rank] || {}).tier, pc = (G.place2 && G.place2.city) || "";
+    if (tier === "city" && en.city && pc && en.city !== pc) return "这家企业归 " + en.city + " 管，不在你现任地市辖区";
+    return "";
+  }
+
+  /* 玩家动作：省际走廊列表（供面板与动作前置校验共用） */
+  function corridorRows(G, provName) {
+    G = G || G0(); var XP = ensure(G); ensureFirmSources(G);
+    provRows(G).forEach(function (pr) { pr._xpBaseStress = baseStressOf(G, pr); });
+    var target = provName || myProvName(G), agg = {};
+    provRows(G).forEach(function (pr) {
+      if (pr.name !== target) return;
+      (pr.enterprises || []).forEach(function (en) {
+        if (!en || en.status !== "active" || !Array.isArray(en.xSup)) return;
+        var ym = ymNow(G), eff = effSources(en, XP, ym);
+        eff.forEach(function (s) {
+          var k = s.p + "|" + s.u, o = agg[k] || (agg[k] = { fromProv: s.p, uInd: s.u, shareSum: 0, firmsN: 0, dragSum: 0 });
+          o.shareSum += s.s;
+          if (s.s >= 0.02) o.firmsN++;
+          var ts = trueStress(G, XP, s.p, s.u), mit = mitFor(XP, target, target, s.p, s.u, ym);
+          o.dragSum += s.s * (Math.max(0, ts - 20) / 80) * mit * 0.62;
+        });
+      });
+    });
+    provRows(G).forEach(function (pr) { delete pr._xpBaseStress; });
+    var out = [], my = myProvName(G), ym = ymNow(G);
+    Object.keys(agg).forEach(function (k) {
+      var o = agg[k];
+      o.trueStress = trueStress(G, XP, o.fromProv, o.uInd);
+      o.shownStress = shownStress(G, XP, o.fromProv, o.uInd);
+      o.intel = hasIntel(G, XP, o.fromProv, o.uInd);
+      o.pact = activePact(XP, o.fromProv, target, o.uInd, ym);
+      o.post = activePost(XP, o.fromProv, target, o.uInd, ym);
+      o.trust = trustGet(XP, o.fromProv, target);
+      o.shareAvgPct = Math.round(o.shareSum / Math.max(1, agg[k].firmsN) * 1000) / 10; /* 覆盖企业的户均份额 */
+      o.shareSumPct = Math.round(o.shareSum * 1000) / 10; /* 全部本省企业敞口合计（份额百分点） */
+      o.avgDragPct = Math.round(o.dragSum / Math.max(1, provRow(G, target) ? provRow(G, target).enterprises.length : 1) * 10000) / 100;
+      out.push(o);
+    });
+    out.sort(function (a, b) { return b.dragSum - a.dragSum; });
+    return out;
+  }
+
+  function costPact(G) {
+    var row = provRow(G, myProvName(G)), rev = row && row.ledger ? fin(row.ledger.revenue, 50000) : 50000;
+    return Math.max(150, Math.round(clamp(rev * 0.008, 150, 1800)));
+  }
+  function pactWhy(G, fromProv, uInd) {
+    G = G || G0(); if (!G) return "未开局";
+    var XP = ensure(G), my = myProvName(G), ym = ymNow(G);
+    if (G.ended) return "这一代已经落幕";
+    if (!uInd || U_IND.indexOf(uInd) < 0) return "请选择上游投入行业";
+    if (!provRow(G, fromProv)) return "找不到这个上游省份";
+    if (fromProv === my) return "本省供给不用跟自己签跨省保供协议";
+    var found = false;
+    (provRow(G, my).enterprises || []).forEach(function (en) {
+      (en.xSup || []).forEach(function (s) { if (s.p === fromProv && s.u === uInd && s.s >= 0.015) found = true; });
+    });
+    if (!found) return "本省目前没有企业从该省采购这类投入";
+    if (activePact(XP, fromProv, my, uInd, ym)) return "这条走廊已有在期保供协议";
+    var cnt = XP.pacts.filter(function (p) { return p.untilYm > ym; }).length;
+    if (cnt >= 4) return "同时在谈的保供协议最多 4 份，先把到期的续上";
+    var tr = trustGet(XP, fromProv, my);
+    if (tr < 38) return "两省协作信任只有 " + tr + "（须 ≥38），先「人脉疏通」再签";
+    if (fin(G.energy, 50) < 10) return "精力不足 10";
+    var fw = fiscalWhy(G, costPact(G)); if (fw) return fw;
+    return "";
+  }
+  function signPact(fromProv, uInd) {
+    var G = G0(); var why = pactWhy(G, fromProv, uInd);
+    if (why) return { ok: false, err: why };
+    var XP = ensure(G), my = myProvName(G), cost = costPact(G);
+    G.energy = Math.max(0, fin(G.energy, 50) - 10);
+    spendLocal(G, cost);
+    XP.pacts.push({ fromProv: fromProv, toProv: my, uInd: uInd, untilYm: ymNow(G) + 24, cutRatio: 0.65, signYear: G.year });
+    var tk = fromProv + ">" + my;
+    XP.trust[tk] = Math.min(85, trustGet(XP, fromProv, my) + 4);
+    /* 跨省双赢：上游省该行业厂商拿到长期供货订单，拿到经营扶持（favor 由企业引擎原生读取） */
+    var up = provRow(G, fromProv), nUp = 0;
+    (up.enterprises || []).forEach(function (en) {
+      if (!en || en.status !== "active" || en.industry !== uInd) return;
+      var f = en.favor || {}, yEnd = Math.max(fin(f.until, 0), G.year + 1);
+      en.favor = { until: yEnd, taxCut: Math.max(fin(f.taxCut, 0), 0.05), riskCut: Math.max(fin(f.riskCut, 0), 5), grow: Math.max(fin(f.grow, 0), 0.02), hire: Math.max(fin(f.hire, 0), 0.01) };
+      nUp++;
+    });
+    var txt = "与" + fromProv + "签下" + (U_NAME[uInd] || uInd) + "跨省保供协议（本级列支 " + cost + " 万，为期两年），上游 " + nUp + " 家在营厂商拿到长期订单，本省受冲击传导压减 65%。";
+    logAct(XP, "pact", txt, G);
+    try { if (root.pushLog) root.pushLog("保供协议：" + txt, "good"); } catch (eL) { }
+    try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("econ", txt); } catch (eA) { }
+    recompute(G);
+    return { ok: true, cost: cost, msg: txt };
+  }
+
+  function costPost(G) { return 0; }
+  function postWhy(G, fromProv, uInd) {
+    G = G || G0(); if (!G) return "未开局";
+    var XP = ensure(G), my = myProvName(G), ym = ymNow(G);
+    if (G.ended) return "这一代已经落幕";
+    if (!provRow(G, fromProv) || fromProv === my) return "请选择外省作为驻点上游省";
+    var found = false;
+    (provRow(G, my).enterprises || []).forEach(function (en) {
+      (en.xSup || []).forEach(function (s) { if (s.p === fromProv && s.u === uInd && s.s > 0.01) found = true; });
+    });
+    if (!found) return "本省企业没有从这条上游走廊进货，不必派专班";
+    if (activePost(XP, fromProv, my, uInd, ym)) return "这条走廊的驻点专班还在岗";
+    var cnt = XP.posts.filter(function (p) { return p.untilYm > ym; }).length;
+    if (cnt >= 3) return "同时在岗的驻点专班最多 3 个";
+    if (fin(G.energy, 50) < 8) return "精力不足 8";
+    if (fin(G.conn, 0) < 2) return "人脉不足 2";
+    return "";
+  }
+  function stationPost(fromProv, uInd) {
+    var G = G0(); var why = postWhy(G, fromProv, uInd);
+    if (why) return { ok: false, err: why };
+    var XP = ensure(G), my = myProvName(G);
+    G.energy = Math.max(0, fin(G.energy, 50) - 8); G.conn = Math.max(0, fin(G.conn, 0) - 2);
+    XP.posts.push({ fromProv: fromProv, toProv: my, uInd: uInd, untilYm: ymNow(G) + 12, cutRatio: 0.45, signYear: G.year });
+    var txt = "派驻" + fromProv + "协调专班盯" + (U_NAME[uInd] || uInd) + "保供一年（精力 -8、人脉 -2），走廊冲击传导削 45%，上游通报以外的真实开工与限产情况也能按月看到。";
+    logAct(XP, "post", txt, G);
+    try { if (root.pushLog) root.pushLog("跨省驻点：" + txt, ""); } catch (eL) { }
+    recompute(G);
+    return { ok: true, msg: txt };
+  }
+
+  function lubWhy(G, fromProv) {
+    G = G || G0(); if (!G) return "未开局";
+    var XP = ensure(G), my = myProvName(G), ym = ymNow(G);
+    if (fromProv === my || !provRow(G, fromProv)) return "请选择外省";
+    if (fin(XP.lubCool[fromProv], 0) > ym) return "联络组刚从那里回来，得歇口气再去（冷却未满）";
+    if (fin(G.energy, 50) < 6) return "精力不足 6";
+    if (fin(G.conn, 0) < 3) return "人脉不足 3";
+    return "";
+  }
+  function lubricate(fromProv) {
+    var G = G0(); var why = lubWhy(G, fromProv);
+    if (why) return { ok: false, err: why };
+    var XP = ensure(G), my = myProvName(G), ym = ymNow(G);
+    G.energy = Math.max(0, fin(G.energy, 50) - 6); G.conn = Math.max(0, fin(G.conn, 0) - 3);
+    var before = trustGet(XP, fromProv, my);
+    XP.trust[fromProv + ">" + my] = Math.min(85, before + 14);
+    XP.lubCool[fromProv] = ym + 10;
+    XP.peek[fromProv + "|*"] = ym + 10;
+    var txt = "派省际联络组赴" + fromProv + "跑了一个月酒厂和园区，两省协作信任 " + before + "→" + XP.trust[fromProv + ">" + my] + "，十个月内可见该省各类上游的真实供给压力。";
+    logAct(XP, "lub", txt, G);
+    recompute(G);
+    return { ok: true, trustBefore: before, trustAfter: XP.trust[fromProv + ">" + my], msg: txt };
+  }
+
+  function findDivAlt(G, XP, fromProv, uInd, myProv) {
+    var curTs = trueStress(G, XP, fromProv, uInd), best = null, bestScore = Infinity;
+    provRows(G).forEach(function (pr) {
+      if (pr.name === fromProv) return;
+      var cap = supplyCap(G, pr.name, uInd); if (cap <= 0) return;
+      var ts = trueStress(G, XP, pr.name, uInd);
+      var score = ts - Math.min(25, cap * 0.6);
+      if (score < bestScore) { bestScore = score; best = { prov: pr.name, stress: ts, curStress: curTs, score: score }; }
+    });
+    return best;
+  }
+  function divCost(en) { return Math.max(100, Math.round(clamp(fin(en.revenue, 0) * 0.012, 100, 900))); }
+  function findEntInMy(G, entId) {
+    var pr = provRow(G, myProvName(G)), es = (pr && pr.enterprises) || [], en = null;
+    es.forEach(function (e) { if (e && e.id === entId) en = e; });
+    return en;
+  }
+  function divPlan(G, entId) {
+    G = G || G0(); if (!G) return { err: "未开局" };
+    var XP = ensure(G), ym = ymNow(G), en = findEntInMy(G, entId);
+    var w = entScopeWhy(G, en); if (w) return { err: w };
+    if (XP.divs[en.id] && XP.divs[en.id].untilYm > ym) return { err: "这家企业已切换了替代货源，两年观察期内不再折腾" };
+    if (!Array.isArray(en.xSup) || !en.xSup.length) return { err: "这家企业当前没有外省货源可调配" };
+    if (fin(G.energy, 50) < 8) return { err: "精力不足 8" };
+    var fw = fiscalWhy(G, divCost(en)); if (fw) return { err: fw };
+    ensureFirmSources(G);
+    var eff = effSources(en, XP, ym), my = myProvName(G), worst = null, worstW = -1;
+    eff.forEach(function (s) {
+      var st = trueStress(G, XP, s.p, s.u), m = mitFor(XP, en.prov, my, s.p, s.u, ym);
+      var wt = s.s * (Math.max(0, st - 12) / 88) * m;
+      if (wt > worstW) { worstW = wt; worst = s; }
+    });
+    if (!worst) return { err: "这家企业暂时没有可替换的外省货源" };
+    var curStress = trueStress(G, XP, worst.p, worst.u);
+    var alt = findDivAlt(G, XP, worst.p, worst.u, my);
+    if (!alt || alt.prov === worst.p) return { err: "全国这类上游货源一时都紧张，找不到更稳的替代省" };
+    if (curStress <= 24) return { err: "现货源供给压力平稳（" + curStress + "），没有换货源的必要" };
+    if (alt.stress >= curStress) return { err: "替代省压力不低过现货源（" + alt.stress + " 对 " + curStress + "），换了也是白换" };
+    return { err: "", en: en, worst: worst, alt: alt, moved: r3(worst.s * 0.6) };
+  }
+  function divWhy(G, entId) { return divPlan(G, entId).err; }
+  function diversify(entId) {
+    var G = G0(), plan = divPlan(G, entId);
+    if (plan.err) return { ok: false, err: plan.err };
+    var XP = ensure(G), ym = ymNow(G), en = plan.en, worst = plan.worst, alt = plan.alt;
+    var imp0 = firmImpact(G, en, XP);
+    var moved = plan.moved, cost = divCost(en);
+    G.energy = Math.max(0, fin(G.energy, 50) - 8);
+    spendLocal(G, cost);
+    XP.divs[en.id] = { fromProv: worst.p, toAlt: alt.prov, uInd: worst.u, share: moved, untilYm: ym + 24 };
+    var afterImp = firmImpact(G, en, XP);
+    en.xpCut = afterImp.cut; en.xpRisk = afterImp.risk;
+    var txt = "帮" + en.name + "把" + (U_NAME[worst.u] || worst.u) + "六成外省份额从" + worst.p + "转到" + alt.prov + (alt.prov === myProvName(G) ? "（本地配套）" : "") + "，营收增速拖累由 " + (imp0.cut * 100).toFixed(1) + "% 变为 " + (afterImp.cut * 100).toFixed(1) + "%（企业掏 " + cost + " 万协调费走本级扶持列支，精力 -8）。";
+    logAct(XP, "div", txt, G);
+    recompute(G);
+    return { ok: true, cost: cost, beforeCut: imp0.cut, afterCut: afterImp.cut, fromProv: worst.p, toAlt: alt.prov, uInd: worst.u, msg: txt };
+  }
+
+  /* 自然冲击事件与年度结算 */
+  function rollYearEvents(G, XP) {
+    var y = fin(G.year, 0), seed = fin(G.seed, 0);
+    provRows(G).forEach(function (pr) {
+      var h = h32(seed + "|xpEv|" + y + "|" + pr.name) % 100;
+      if (h >= 25) return; /* 每省每年约四分之一概率出一起供给端事件 */
+      /* 优先砸在本省可外供较强的上游行业 */
+      var weights = U_IND.map(function (u) { return { u: u, w: supplyCap(G, pr.name, u) * (0.4 + h01(pr.name + u + y)) }; }).filter(function (x) { return x.w > 0; });
+      if (!weights.length) return;
+      weights.sort(function (a, b) { return b.w - a.w; });
+      var pool = weights.slice(0, 3), sum = 0;
+      pool.forEach(function (p) { sum += p.w; });
+      var pickV = (h32(seed + "|xpPick|" + y + "|" + pr.name) % 10000) / 10000 * sum, uInd = pool[pool.length - 1].u;
+      for (var i = 0; i < pool.length; i++) { if (pickV < pool[i].w) { uInd = pool[i].u; break; } pickV -= pool[i].w; }
+      var kinds = EV_KINDS[uInd] || EV_KINDS.manufacture;
+      var label = kinds[h32(pr.name + uInd + y) % kinds.length];
+      var lvl = 28 + (h32("lv|" + pr.name + y) % 20);
+      XP.events.push({ id: "xev" + (XP.seq++), prov: pr.name, uInd: uInd, level: lvl, untilYm: ymNow(G) + 6, label: label, natural: true });
+    });
+  }
+
+  function tickYear(G) {
+    G = G || G0(); if (!G) return null;
+    var XP = ensure(G), y = fin(G.year, 0);
+    if (XP.lastRollYear !== y) {
+      XP.events = XP.events.filter(function (ev) { return ev.untilYm > ymNow(G); });
+      rollYearEvents(G, XP);
+      /* 履约维护省际信任：有保供协议的省份每年履约增进信任；历史自然信任向 52 缓慢回归 */
+      var touched = {};
+      XP.pacts.forEach(function (p) { touched[p.fromProv + ">" + p.toProv] = 1; });
+      Object.keys(XP.trust).forEach(function (k) {
+        XP.trust[k] += touched[k] ? 2 : (XP.trust[k] < 52 ? 1 : -1);
+        XP.trust[k] = clamp(XP.trust[k], 15, 90);
+      });
+      XP.lastRollYear = y;
+    }
+    /* 清理过期协议/专班/替代源 */
+    var ym = ymNow(G);
+    XP.pacts = XP.pacts.filter(function (p) { return p.untilYm > ym; });
+    XP.posts = XP.posts.filter(function (p) { return p.untilYm > ym; });
+    Object.keys(XP.divs).forEach(function (k) { if (XP.divs[k].untilYm <= ym) delete XP.divs[k]; });
+    /* 货源明细随年度供货关系重排 */
+    provRows(G).forEach(function (pr) { (pr.enterprises || []).forEach(function (en) { if (en) en.xSupY = 0; }); });
+    var out = recompute(G);
+    var my = myProvName(G), ms = out[my] || { hurtN: 0, avgCut: 0 }, cors = corridorRows(G, my), hot = cors.filter(function (c) { return c.trueStress >= 45; });
+    XP.lastYearNote = ms.hurtN > 0
+      ? (y + " 年：本省 " + ms.hurtN + " 家企业受外省上游供给冲击，平均营收增速拖累 " + (ms.avgCut * 100).toFixed(2) + "%。")
+      : (y + " 年：外省上游供给总体平稳，本省企业未见明显跨省断供拖累。");
+    if (ms.hurtN >= 2 || hot.length) {
+      var hotTxt = hot.slice(0, 2).map(function (c) { return c.fromProv + (U_NAME[c.uInd] || "").slice(0, 4); }).join("、");
+      try { if (root.pushLog) root.pushLog("跨省链年报：" + XP.lastYearNote + (hotTxt ? "上游偏紧来源：「" + hotTxt + "」。" : "") + "可去经济企业屏「跨省链」签保供协议或调替代货源。", ms.hurtN >= 5 ? "bad" : ""); } catch (eL) { }
+    }
+    return { year: y, hurtN: ms.hurtN, avgCut: ms.avgCut, events: XP.events.length };
+  }
+
+  function tickMonth(G) {
+    G = G || G0(); if (!G) return;
+    var XP = ensure(G), ym = ymNow(G);
+    if (XP.lastYm === ym) return;
+    XP.lastYm = ym;
+    var n0 = XP.pacts.length + XP.posts.length;
+    XP.events = XP.events.filter(function (ev) { return ev.untilYm > ym; });
+    XP.pacts = XP.pacts.filter(function (p) { return p.untilYm > ym; });
+    XP.posts = XP.posts.filter(function (p) { return p.untilYm > ym; });
+    Object.keys(XP.divs).forEach(function (k) { if (XP.divs[k].untilYm <= ym) delete XP.divs[k]; });
+    /* 月度例行重算（上游月度新警情或协议到期当月就反映到 xpCut，无需等年底） */
+    recompute(G);
+    if (n0 !== XP.pacts.length + XP.posts.length) {
+      try { if (root.pushLog) root.pushLog("有跨省保供协议或驻点专班到期撤岗，相应走廊的供给冲击分担回到原水平。", ""); } catch (eL) { }
+    }
+  }
+
+  /* 测试/剧情接口：人为注入一条上游供给冲击（当即可传导） */
+  function triggerShock(fromProv, uInd, level, months, label) {
+    var G = G0(), XP = ensure(G);
+    if (!provRow(G, fromProv)) return { ok: false, err: "无此省份" };
+    var u = (uInd && U_NAME[uInd]) ? uInd : "energy", lv = clamp(Math.round(fin(level, 45)), 5, 95), m = Math.max(1, Math.round(fin(months, 6)));
+    var ev = { id: "xev" + (XP.seq++), prov: fromProv, uInd: u, level: lv, untilYm: ymNow(G) + m, label: label || "突发上游限产", natural: false };
+    XP.events.push(ev);
+    recompute(G);
+    return { ok: true, id: ev.id, trueStress: trueStress(G, XP, fromProv, u) };
+  }
+
+  /* ---------- UI 渲染 ---------- */
+  function findEnAny(G, id) {
+    var rows = provRows(G);
+    for (var i = 0; i < rows.length; i++) {
+      var es = rows[i].enterprises || [];
+      for (var j = 0; j < es.length; j++) if (es[j] && es[j].id === id) return es[j];
+    }
+    return null;
+  }
+  function entCardHtml(en) {
+    if (!en || !en.id) return "";
+    var G = G0(); if (!G) return "";
+    var XP = ensure(G), ym = ymNow(G), my = myProvName(G);
+    ensureFirmSources(G);
+    var imp = firmImpact(G, en, XP), eff = effSources(en, XP, ym);
+    var h = '<div class="card" style="margin-top:10px"><div class="card-h"><h2>跨省供货来源明细</h2><span class="tagline">外部中间投入占比约 ' + Math.round(imp.dep * 100) + '%</span></div><div class="card-b">';
+    h += '<div class="scene-text" style="font-size:12.5px">跨省链当年给这家企业带来的营收增速影响 <b style="color:' + (imp.cut < -0.004 ? "#B03A2E" : "#2F6B4F") + '">' + (imp.cut * 100).toFixed(2) + '%</b>，供给风险加成 <b>+' + imp.risk + '</b>。';
+    if (en.xpCut && en.xpCut !== imp.cut) h += '<span class="stat-help">（本年度结算口径含月内变动）</span>';
+    h += '</div>';
+    if (!eff.length) {
+      h += '<div class="stat-help" style="margin-top:6px">主要用省内与自有货源，暂无明显外省上游敞口。</div>';
+    } else {
+      h += '<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:12px;margin-top:6px"><thead><tr><th style="text-align:left">上游省</th><th>投入类别</th><th>份额</th><th>上游压力</th><th>协议/专班</th><th style="text-align:left">对应上游厂商（示例）</th></tr></thead><tbody>';
+      eff.slice().sort(function (a, b) { return b.s - a.s; }).forEach(function (s) {
+        var itl = (en.prov === my && hasIntel(G, XP, s.p, s.u));
+        var stTxt = en.prov === my ? (itl ? ("已核实 " + s.stress) : ("通报 " + shownStress(G, XP, s.p, s.u))) : String(s.stress);
+        var tags = [];
+        if (en.prov === my) {
+          if (activePact(XP, s.p, en.prov, s.u, ym)) tags.push("保供");
+          if (activePost(XP, s.p, en.prov, s.u, ym)) tags.push("驻点");
+        }
+        h += '<tr><td style="text-align:left">' + esc(s.p) + '</td><td>' + esc(U_NAME[s.u] || s.u) + '</td><td>' + Math.round(s.s * 100) + '%</td>'
+          + '<td' + (s.stress >= 45 ? ' style="color:#B03A2E"' : "") + '>' + stTxt + '</td><td>' + (tags.length ? esc(tags.join("·")) : "—") + '</td>'
+          + '<td style="text-align:left;font-size:11.5px">' + esc((s.names || []).join("、") || "上游多家厂") + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
+    var d = XP.divs[en.id];
+    if (d && d.untilYm > ym) h += '<div class="stat-help" style="margin-top:6px">替代货源生效中：从' + esc(d.fromProv) + '转出 ' + Math.round(d.share * 100) + '% 份额至' + esc(d.toAlt) + '，至 ' + Math.floor(d.untilYm / 12) + ' 年 ' + (d.untilYm % 12 || 12) + ' 月期满。</div>';
+    var dw = entScopeWhy(G, en);
+    if (!dw) {
+      var wy = divWhy(G, en.id);
+      h += '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'
+        + (wy ? '<button class="btn ghost" disabled title="' + esc(wy) + '">开辟第二货源（不可用）</button><span class="stat-help" style="align-self:center">' + esc(wy) + '</span>'
+              : '<button class="btn" onclick="HX.xChain.uiDiv(\'' + esc(en.id) + '\')">开辟第二货源（精力8 + 协调费' + divCost(en) + '万）</button>')
+        + '</div>';
+    }
+    h += '</div></div>';
+    return h;
+  }
+
+  function btn(label, act, a, b, why) {
+    if (why) return '<button class="btn ghost" disabled title="' + esc(why) + '" style="font-size:11.5px;padding:2px 7px">' + label + '</button>';
+    return '<button class="btn ghost" style="font-size:11.5px;padding:2px 7px" onclick="HX.xChain.uiAct(\'' + act + '\',\'' + esc(a || "") + '\',\'' + esc(b || "") + '\')">' + label + '</button>';
+  }
+
+  function panelHtml(G, meProv) {
+    G = G || G0(); if (!G) return "";
+    var XP = ensure(G), my = myProvName(G) || meProv || WORLD.province, ym = ymNow(G);
+    ensureFirmSources(G);
+    provRows(G).forEach(function (pr) { pr._xpBaseStress = baseStressOf(G, pr); });
+    var pack = dataPack(G), myStats = recompute(G) || {};
+    /* recompute 已清掉 _xpBaseStress，corridorRows 内部自行再算一次基准压力，直接用其结果 */
+    var cors = corridorRows(G, my), st = (myStats && myStats[my]) || { hurtN: 0, activeN: 0, avgCut: 0, depAvg: 0 };
+
+    var h = '<div class="result" style="margin-top:10px"><div class="rt ok">跨省产业链 · 上游供给与外部投入</div>'
+      + '<div class="scene-text" style="font-size:13px">'
+      + esc(my) + '在营企业平均外部中间投入占比约 <b>' + Math.round(st.depAvg * 100) + '%</b>；当前因外省供给偏紧受拖累企业 <b>' + st.hurtN + '</b> 家，全省企业平均营收增速受跨省链影响 <b style="color:' + (st.avgCut < -0.004 ? "#B03A2E" : "#2F6B4F") + '">' + (st.avgCut * 100).toFixed(2) + '%</b>。</div>'
+      + '<div class="stat-help">上游通报压力不等于真值：未签协议、未驻点、未疏通情报时，外省报来的压力往往打对折；签保供协议或派专班能核实底数并削减冲击传导。保供协议与本级扶持列支受年收入 35% 追加额度约束。</div>';
+    if (XP.uiMsg) h += '<div class="result" style="margin-top:8px;font-size:12.5px">' + esc(XP.uiMsg) + '</div>';
+    h += '</div>';
+
+    h += '<div class="sec-t" style="margin-top:14px">对本省最关键的跨省上游走廊 <span class="pill">' + cors.length + ' 条 · 按当前拖累排序</span></div>';
+    if (cors.length) {
+      h += '<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:12px"><thead><tr>'
+        + '<th style="text-align:left">上游省</th><th>投入类别</th><th>覆盖企业</th><th>上游压力</th><th>协作信任</th><th>协议/驻点</th><th style="text-align:left">跨省协调</th></tr></thead><tbody>';
+      cors.slice(0, 16).forEach(function (c) {
+        var stCell = c.intel
+          ? ('<b style="color:' + (c.trueStress >= 45 ? "#B03A2E" : "#2F6B4F") + '">核实 ' + c.trueStress + '</b>')
+          : ('通报 ' + c.shownStress + '<div class="stat-help" style="font-size:10.5px">真值未核</div>');
+        var tg = [];
+        if (c.pact) tg.push("保供剩" + Math.max(1, Math.ceil((c.pact.untilYm - ym) / 12)) + "年");
+        if (c.post) tg.push("驻点中");
+        var bPact = btn("保供协议(" + costPact(G) + "万)", "pact", c.fromProv, c.uInd, pactWhy(G, c.fromProv, c.uInd));
+        var bPost = btn("驻点专班", "post", c.fromProv, c.uInd, postWhy(G, c.fromProv, c.uInd));
+        var bLub = btn("人脉疏通", "lub", c.fromProv, "", lubWhy(G, c.fromProv));
+        h += '<tr><td style="text-align:left"><b>' + esc(c.fromProv) + '</b></td><td>' + esc(U_NAME[c.uInd]) + '</td><td>' + c.firmsN + ' 家</td>'
+          + '<td>' + stCell + '</td><td>' + c.trust + '</td><td style="font-size:11.5px">' + (tg.length ? esc(tg.join(" / ")) : "无") + '</td>'
+          + '<td style="text-align:left"><div style="display:flex;gap:4px;flex-wrap:wrap">' + bPact + bPost + bLub + '</div></td></tr>';
+      });
+      h += '</tbody></table></div>';
+    } else h += '<div class="stat-help">暂未识别到稳定跨省供货走廊。</div>';
+
+    /* 承压重点企业榜 */
+    var prMy = provRow(G, my), firms = ((prMy && prMy.enterprises) || []).filter(function (en) { return en && en.status === "active"; });
+    firms.sort(function (a, b) { return (a.xpCut || 0) - (b.xpCut || 0); });
+    var tracked = firms.filter(function (en) { return Array.isArray(en.xSup) && en.xSup.length; });
+    h += '<div class="sec-t" style="margin-top:16px">本省企业跨省货源与承压明细 <span class="pill">展示前 12 家 · 点厂名看完整供货单</span></div>';
+    if (tracked.length) {
+      h += '<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:12px"><thead><tr>'
+        + '<th style="text-align:left">企业</th><th>行业</th><th>外省投入</th><th style="text-align:left">主力货源</th><th>年增速拖累</th><th>供给风险</th><th style="text-align:left">操作</th></tr></thead><tbody>';
+      tracked.slice(0, 12).forEach(function (en) {
+        var s0 = (en.xSup || []).slice().sort(function (a, b) { return b.s - a.s; })[0] || { p: "—", u: "energy", s: 0 };
+        var dw = divWhy(G, en.id), lbl = "找替代货源(" + divCost(en) + "万)";
+        h += '<tr><td style="text-align:left"><a href="javascript:void(0)" onclick="HX.assets.openEnt(\'' + esc(en.id) + '\')">' + esc(en.name) + '</a></td>'
+          + '<td>' + esc(en.industryName || en.industry) + '</td><td>' + Math.round((function (l) { var s = 0; (l || []).forEach(function (x) { s += x.s; }); return s; })(en.xSup) * 100) + '%</td>'
+          + '<td style="text-align:left">' + esc(s0.p) + ' · ' + esc((U_NAME[s0.u] || "").slice(0, 6)) + '</td>'
+          + '<td style="color:' + (en.xpCut < -0.004 ? "#B03A2E" : "#333") + '">' + ((en.xpCut || 0) * 100).toFixed(2) + '%</td><td>+' + (en.xpRisk || 0) + '</td>'
+          + '<td style="text-align:left"><div style="display:flex;gap:4px;flex-wrap:wrap">' + btn(lbl, "div", en.id, "", dw) + '</div></td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
+
+    /* 本省作为上游对外供货地位 */
+    var outs = {};
+    pack.links.forEach(function (lk) {
+      if (lk.fromProv !== my) return;
+      var k = lk.uInd; outs[k] = outs[k] || { uInd: k, provs: {}, totalW: 0 };
+      outs[k].provs[lk.toProv] = (outs[k].provs[lk.toProv] || 0) + lk.w;
+      outs[k].totalW += lk.w;
+    });
+    h += '<div class="sec-t" style="margin-top:16px">本省作为上游向外省的供货盘子</div>';
+    var oks = Object.keys(outs).map(function (k) { return outs[k]; }).sort(function (a, b) { return b.totalW - a.totalW; });
+    if (oks.length) {
+      h += '<div class="result" style="font-size:12.5px;line-height:1.8">';
+      oks.forEach(function (o) {
+        var dests = Object.keys(o.provs).sort(function (a, b) { return o.provs[b] - o.provs[a]; }).slice(0, 4).map(function (p) { return p + "(" + Math.round(o.provs[p] * 100) + "%权重)"; });
+        var tsArr = trueStress(G, XP, my, o.uInd);
+        h += '<div><b>' + esc(U_NAME[o.uInd]) + '</b>：对外走廊总权重 ' + o.totalW.toFixed(2) + '，主要输往 ' + esc(dests.join("、")) + '；本省该行业当前供给压力 <b>' + tsArr + '</b>（若本省限产，外省这些厂子跟着遭殃）。</div>';
+      });
+      h += '</div>';
+    } else h += '<div class="stat-help">本省暂无明显可外供的上游余力，更多是吃外省原料。</div>';
+
+    if (XP.acts && XP.acts.length) {
+      h += '<div class="sec-t" style="margin-top:16px">跨省协调台账</div><div class="result" style="font-size:12px;line-height:1.75">'
+        + XP.acts.slice(0, 6).map(function (a) { return '<div>' + (a.y || "") + '年' + (a.m || "") + '月 · ' + esc(a.text) + '</div>'; }).join("") + '</div>';
+    }
+    return h;
+  }
+
+  function uiAct(kind, a, b) {
+    var G = G0(), XP = ensure(G), r = null;
+    if (kind === "pact") r = signPact(a, b);
+    else if (kind === "post") r = stationPost(a, b);
+    else if (kind === "lub") r = lubricate(a);
+    else if (kind === "div") r = diversify(a);
+    if (XP) XP.uiMsg = r ? (r.ok ? ("已办成：" + r.msg) : ("没办成：" + r.err)) : "";
+    try { if (typeof root.render === "function") root.render(); } catch (eR) { }
+    return r;
+  }
+  function uiDiv(id) { return uiAct("div", id, ""); }
+
+  HX.xChain = {
+    U_IND: U_IND, U_NAME: U_NAME,
+    ensure: ensure, supplyCap: supplyCap, baseStressOf: baseStressOf, trueStress: trueStress, shownStress: shownStress, hasIntel: hasIntel,
+    recompute: recompute, tickYear: tickYear, tickMonth: tickMonth, corridorRows: corridorRows,
+    pactWhy: pactWhy, signPact: signPact, postWhy: postWhy, stationPost: stationPost,
+    lubWhy: lubWhy, lubricate: lubricate, divWhy: divWhy, diversify: diversify, divCost: divCost, costPact: costPact,
+    entScopeWhy: entScopeWhy, entCardHtml: entCardHtml, panelHtml: panelHtml,
+    triggerShock: triggerShock, uiAct: uiAct, uiDiv: uiDiv, trustOf: function (a, b) { return trustGet(ensure(G0()), a, b); },
+    stressOf: function (a, b) { var g = G0(); return trueStress(g, ensure(g), a, b); },
+    shownOf: function (a, b) { var g = G0(); return shownStress(g, ensure(g), a, b); },
+    intelOn: function (a, b) { var g = G0(); return hasIntel(g, ensure(g), a, b); }
+  };
+})(typeof window !== "undefined" ? window : this);
+
 function economyYearTick(reports){
   if(!window.HX||!HX.economy||!G||!G.juris||!G.juris.prov)return;
   HX.economy.ensurePools(G.juris);
@@ -39084,6 +39919,7 @@ function economyYearTick(reports){
   }
   /* 宏观经济（V8-5）：CPI/失业/进出口/投资消费独立建模，供应链断供、涉外行为与招商线索 */
   try{if(window.HX&&HX.macro)HX.macro.yearTick(G);}catch(e7){}
+  try{if(window.HX&&HX.xChain)HX.xChain.tickYear(G);}catch(eXC){}
   var cpR=null; try{cpR=(window.HX&&HX.cityPop)?HX.cityPop.yearTick(G):null;}catch(eCP){}
   if(reports&&reports.push&&cpR&&cpR.inflow&&cpR.outflow){
     reports.push("城市人口：人随业走，"+cpR.inflow.prov+cpR.inflow.n+"净迁入 "+cpR.inflow.v+" 万人居首，"
@@ -39302,7 +40138,7 @@ function economyHtml(){
   G.ecoUi=G.ecoUi||{};
   var ecoTab=G.ecoUi.tab||"over";
   var ecoTabBar=function(){
-    var ts=[["over","总览"],["ent","企业"],["zs","招商"]];
+    var ts=[["over","总览"],["ent","企业"],["zs","招商"],["xchain","跨省链"]];
     return '<div class="eco-tabs">'+ts.map(function(x){return '<button class="eco-tab'+(ecoTab===x[0]?" on":"")+'" aria-pressed="'+(ecoTab===x[0]?"true":"false")+'" onclick="ecoSetTab(\''+x[0]+'\')">'+x[1]+'</button>';}).join("")+'</div>';
   };
   if(window.HX&&HX.assets)body+=HX.assets.economyBanner();
@@ -39340,6 +40176,7 @@ function economyHtml(){
     body+='<div class="scene-text" style="font-size:12.5px;margin-top:6px">资源禀赋：<b>'+esc(resTextOf(rk))+'</b>'
       +(rg>0?'（每年给全省 GDP 添 <b>'+resGrowthPct(rk)+'</b> 自然增速）':'')+'。</div>';
     body+=ecoTabBar();
+    if(ecoTab==="xchain"&&window.HX&&HX.xChain){ try{ body+=HX.xChain.panelHtml(G,meProv); }catch(eXCUI){ body+='<div class="stat-help">跨省链面板暂不可用</div>'; } }
     /* 本省走势：GDP、财政收入、债务率、常住人口 —— 取自 P.history 每年快照 */
     if(ecoTab==="over"){
     var eHist=(prow.yHist||[]).slice(-12);
@@ -47501,6 +48338,7 @@ var SAVE_DEFAULTS={
   news:null, intl:null, hh:null, live:null, entConfirm:null, pmConfirm:null, musicRoom:null, worldArc:null, globecon:null,
   /* 0.93.33 常态五本账 + 前两批个人档案/跟访：旧档补 null，由各自 ensure 惰性建起 */
   budgetMix:null, hhDetail:null, followLife:null,
+  xChain:null,
   histsim:null, military:null, banking:null,
   /* 计数与状态位 */
   stall:0, demoteCount:0, flatCount:0, lowFamilyStreak:0, monthHeavy:0,
@@ -48400,11 +49238,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.33";
-var GAME_BUILD="2026-12-24.77";
+var GAME_VERSION="0.93.34";
+var GAME_BUILD="2026-12-24.78";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.34",name:"链脉",date:"2026-12-24",
+   lead:"以前供应链只串同省几家企业，外省矿山限产、电荒、港口堵货，到你这儿只剩一个平均数。现在每家企业都挂着具体的外省货源，上游哪省哪个行业出了事，冲击会顺着真实供货份额一路传到你省工厂的营收和账本上。",
+   groups:[
+     {kind:"new",items:[
+       "32 省按资源家底、在营上游产能与地理运距结成跨省投入产出链：每家企业有自己的外省供货来源明细（上游省、原料行业、供货占比、对应上游供货商），经济企业屏新增「跨省链」页签集中查看，企业详情页也能直接看这家厂的货源构成。",
+       "上游减产真伤下游产能：上游省能源、农产、金属装备、工业技术四类投入各自有真实供给压力（企业经营困难面、安全与季节限产事件叠加），压力越过常态线就按供货占比压减下游企业次年营收增速、抬升经营风险，不再只是同省链那条线。",
+       "上游通报也会报喜不报忧：没派人去上游省摸清底数前，面板只看到外省通报口径的压力；通过「人脉疏通」拿短期实情、派「驻点协调专班」全程盯梢，或签「保供协议」共享月度保供账，才能看到真实压力并拿到相应折扣。",
+       "跨省协调三招都能落账：签保供协议（花精力与本级财政追加支出、受年收入上限约束，压冲击并拉来上游厂商扩产）、派驻点专班（花精力人脉，削冲击兼核实真值）、帮承压企业找「第二货源」（把拖累最重的货源份额转到更稳的外省或本地配套厂）。省际协作信任会随履约涨、被卡脖子掉，关系太僵的省份还得先疏通才肯签。"
+     ]}
+   ]},
   {v:"0.93.33",name:"统筹",date:"2026-12-24",
    lead:"财政紧的时候，钱不够花不是一句「勒紧裤腰带」就完了。教育、医疗养老、基建交通、治安治理、产业招商这五本账，每月的底钱按什么比例分、吃紧先砍谁，现在真能从你手里定，也会真疼到人身上。",
    groups:[
@@ -98962,7 +99810,7 @@ var HX_GD = (function () {
     var favor = (en.favor && fin(en.favor.until, 0) >= fin(year, 0)) ? en.favor : null;
     var openingJobs = en.employees;
     var market = 0.9 + econFactor * 0.2;           // 省经济活力带来的市场系数
-    var risk = clamp(en.risk + (r() - 0.55) * 8 + fin(cl.risk, 0) + fin(indCl.risk, 0) + fin(en.supplyRisk, 0), 0, 100);
+    var risk = clamp(en.risk + (r() - 0.55) * 8 + fin(cl.risk, 0) + fin(indCl.risk, 0) + fin(en.supplyRisk, 0) + fin(en.xpRisk, 0), 0, 100);
     if (favor) risk -= fin(favor.riskCut, 0);
 
     // 营收按阶段与市场变化
@@ -98972,6 +99820,7 @@ var HX_GD = (function () {
     if (risk > 70) growth -= 0.10;
     growth += fin(cl.grow, 0) + fin(indCl.grow, 0);
     growth += fin(en.tradeShock, 0) + fin(en.supplyCut, 0);
+    growth += fin(en.xpCut, 0);   // 跨省上游供给冲击对增速的净拖累（HX.xChain 按企业个体货源明细折算）
     growth += fin(en.extOrdGrow, 0);   // 外部订单簿净增减（HX.extTrade 按国别买家订单明细折算）
     if (favor) growth += fin(favor.grow, 0);
     /* 难度（V14 P3）· 经济管理：顺水年多长一点，逆水年少长一点；标准档加 0。 */
@@ -105134,6 +105983,7 @@ var HX_GD = (function () {
       : en.ownership === "jv" ? ("合资 · 外资持股 " + fSh + "%") : "内资";
     var acts = (en.corpActions || []).slice(-4).reverse();
     var supTxt = (en.supplyCut && en.supplyCut < 0) ? ("受上游断供拖累（下年营收约 " + Math.round(en.supplyCut * 100) + "%）") : "供应链正常";
+    if (en.xpCut && en.xpCut < -0.004) supTxt += "；外省原料供给冲击另拖累营收增速 " + (Math.round(en.xpCut * 1000) / 10) + "%";
     var top = (typeof root.screenTop === "function")
       ? root.screenTop(en.name, (en.industryName || "") + " · " + (en.city || en.prov || ""), '<button class="icon-btn" onclick="HX.assets.closeEnt()">返回</button>')
       : '<div class="screen-top"><h2>' + E(en.name) + '</h2></div>';
@@ -105202,6 +106052,7 @@ var HX_GD = (function () {
         return h;
       })()
       + '</div></div>'
+      + ((root.HX && root.HX.xChain && root.HX.xChain.entCardHtml) ? root.HX.xChain.entCardHtml(en) : "")
       + '<div class="card"><div class="card-h"><h2>沿革</h2></div><div class="card-b">'
       + entHistory(en).map(function (l) { return '<div class="ent-hist">' + l + '</div>'; }).join("")
       + '</div></div>'
