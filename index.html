@@ -34649,6 +34649,7 @@ function startOfMonth(){
   try{if(window.HX&&HX.hhChain)HX.hhChain.tickMonth(G);}catch(eHC){}
   try{if(window.HX&&HX.infoGate)HX.infoGate.tickMonth(G);}catch(eIG2){}
   try{if(window.HX&&HX.intGroups)HX.intGroups.tickMonth(G);}catch(eITG){}
+  try{if(window.HX&&HX.hhDetail)HX.hhDetail.tickMonth(G);}catch(eITD){}
   if(window.HX&&HX.admin&&HX.admin.tick){try{HX.admin.tick(G);}catch(e){}}
   var st=G.stats,lo=G.local;
   G.energy=clamp(Math.round(BAL.energyBase+st.health*BAL.energyPerHealth+(G.energyBonus||0)),0,BAL.energyMax);
@@ -48395,11 +48396,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.29";
-var GAME_BUILD="2026-12-24.73";
+var GAME_VERSION="0.93.30";
+var GAME_BUILD="2026-12-24.74";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.30",name:"人家",date:"2026-12-24",
+   lead:"居民家庭不再只是一家一行总数。六户人家里每个成员都有自己的年龄、脾气、饭碗、私房钱和心路，政策的冷暖落到谁头上，谁的心里都有一笔账。",
+   groups:[
+     {kind:"new",items:[
+       "个人档案页：居民家庭屏新增「点人看档案」入口，每户每位成员都能点开独立个人档案——年龄、两个性格标签、职业与单位类型、所属收入群体、个人月度进账与花销明细（基本生活、教育、医疗、零花）、私房钱结余。",
+       "月度流水与心路节点：个人账每月真实结算，进账是家庭月收入按饭碗份额拆到人（全家加起来正好等于家庭月收入），开销按人头与负担分摊家庭账并加个人零花；逐月记录个人月度流水与心路节点（换岗、遭遇冲击、政策观感转向、攒下积蓄、被人帮衬），年龄逢生日月增长。",
+       "遭遇链处境与政策观感：个人的处境跟着家庭遭遇链走（受冲击、硬撑、转岗恢复、滑落、外迁、长期困难），政策观感把六类收入群体的真实满意度与倾斜政策净加减，跟个人收支余量揉在一起算，显示拥护到愤怒五档。",
+       "私人的帮衬与群体联动：能以私人身份托人找门路（花自己的钱打点，成不成都可能，成了真实推进家庭再就业链且不占公家额度）、私下贴补家用（减遭遇链欠账、进个人当月账）或坐下聊聊解锁心里话；个人真过不下去会推成本级真实信访压力，个人档案也可一键跳去对应收入群体的诉求博弈面板。"
+     ]}
+   ]},
   {v:"0.93.29",name:"众声",date:"2026-12-24",
    lead:"干部派系的心思要猜，街面上六类人的账却天天在算。工厂订单、菜价、房租、养老金，哪一样变了，他们的火气或笑脸最后都会传到你的会上和文件里。",
    groups:[
@@ -54093,6 +54104,635 @@ function hxFacTick(){
     tickMonth: tickMonth, chipsHtml: chipsHtml, optChipsHtml: optChipsHtml, panelHtml: panelHtml, bodyHtml: bodyHtml,
     openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom
   };
+})(typeof window !== "undefined" ? window : this);
+
+/* ===== 个人档案与普通人物生活细节（0.93.30「人家」，31.9-2） =====
+   不另起一套孤立数字，而是把 HX.hh 的家庭账、HX.hhChain 的遭遇链、HX.intGroups 的群体满意度与倾斜政策、
+   HX.zoneNeed 的片区环境与 G.local 信访真值串到「个人」这一层：
+   · 收入拆分守恒：同户成员的个人基准进账之和恒等于家庭月收入（largest remainder 整数分摊）；
+   · 开销按责分摊：基本消费按人头、教育归在读、医疗老人权重更高，再加个人零花，与家庭账对得上；
+   · 私人帮衬改真状态：托人找门路直接给家庭遭遇链接岗位帮扶（c.aidJob / 拉回转岗分支），不走公家预算与额度；
+     私下贴补入当月个人流水并压遭遇链欠账；过不下去的个人把本级真实 G.local.petition 推高（呈报仍会被信息门控修饰）。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  function fin(v, d) { return (v === undefined || v === null || isNaN(v)) ? d : v; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function h32(str) { var s = String(str), h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) | 0; } return (h >>> 0); }
+  function absM(G) { return fin(G.year, 0) * 12 + fin(G.month, 1); }
+  function yLab(G) { try { if (typeof root.absYear === "function") return root.absYear(); } catch (e) { } return fin(G.year, 0); }
+
+  var TRAITS = ["要强", "顾家", "老实", "精明", "肯吃苦", "爱面子", "心软", "认死理", "安稳", "敢闯", "内向", "外向", "精打细算", "急性子", "慢性子", "有手艺"];
+  var JOBST = { study: "在读求学", retire: "退休在家", work: "在岗稳当", shock: "受冲击减收", strain: "硬撑耗蓄", rework: "转岗恢复", slip: "下滑返贫", move: "外迁途中", away: "外迁谋生", hard: "长期困难", boom: "向好增收" };
+  var POOL_NEWJOB = ["车间正式工", "超市理货员", "单位后勤岗", "园区操作工", "门店营业员"];
+  var SEL = null, WRAPPED = false;
+
+  function ensure(G) {
+    G = G || root.G; if (!G) return null;
+    if (!G.hhDetail || typeof G.hhDetail !== "object") G.hhDetail = { v: 1, lastYm: 0, seq: 0, people: {}, petitionPush: 0 };
+    var S = G.hhDetail;
+    if (!S.people || typeof S.people !== "object") S.people = {};
+    if (typeof S.seq !== "number") S.seq = 0;
+    if (typeof S.lastYm !== "number") S.lastYm = 0;
+    return S;
+  }
+  function hhAPI() { return (HX.hh && HX.hh.ensure) ? HX.hh : null; }
+  function findH(G, hid) {
+    var HH = hhAPI(); if (!HH || !hid) return null;
+    var H = HH.ensure(G), pr = H && H.prov || {};
+    for (var k in pr) {
+      if (!Object.prototype.hasOwnProperty.call(pr, k)) continue;
+      var ss = (pr[k] && pr[k].samples) || [];
+      for (var i = 0; i < ss.length; i++) if (ss[i] && ss[i].id === hid) return { h: ss[i], provName: k };
+    }
+    return null;
+  }
+  function pKey(hid, idx) { return hid + "#m" + idx; }
+  function isStudy(m) { return m.job === "在读" || (m.role === "子女" && fin(m.age, 0) < 16); }
+  function isRetire(m) { return m.role === "老人" || /退休/.test(m.job || "") || fin(m.age, 0) >= 60; }
+  function gidOf(m, h) {
+    if (isRetire(m)) return "retired";
+    if (isStudy(m)) return (h && h.intGroup && h.intGroup !== "retired") ? h.intGroup : "worker";
+    var t = m.tier || "", j = m.job || "";
+    if (t === "个体" || /个体|开店|小店|生意/.test(j)) return "biz";
+    if (t === "灵活" || /零工|摆摊|跑腿|打零|快递|出租|外卖/.test(j)) return "flex";
+    if (t === "事业" || /教师|医生|护士|文员|公务|干部|会计/.test(j)) return "tech";
+    if (/务农|种植|庄稼|农户|养殖/.test(j)) return "farm";
+    if (m.role === "户主" && h && h.intGroup) return h.intGroup;
+    if (t === "退休") return "retired";
+    return "worker";
+  }
+  function unitOf(m) {
+    var j = m.job || "";
+    if (isStudy(m)) return fin(m.age, 0) >= 16 ? "高中 / 职校在读" : "小学 / 初中在读";
+    if (isRetire(m)) return /务农|田/.test(j) ? "自家田地 · 无退休单位" : "退休在家 · 原单位已退";
+    if (/教师/.test(j)) return "公办中小学";
+    if (/医生|护士|医/.test(j)) return "公立医院 / 卫生院";
+    if (/公务|干部|科员|职员/.test(j) || m.tier === "事业") return "机关事业单位";
+    if (m.tier === "个体") return "自家小门面 · 个体经营";
+    if (/摆摊|零工|跑腿|打零/.test(j) || m.tier === "灵活") return "劳务市场 / 流动摊位";
+    if (/快递/.test(j)) return "快递网点 / 平台站点";
+    if (/出租|司机/.test(j)) return "客运出租公司";
+    if (m.role === "配偶") return "镇街服务门店 / 民企";
+    return "制造加工企业车间";
+  }
+
+  /* 最大余数法整数分摊：返回的整数数组之和严格等于 total */
+  function splitInts(weights, total) {
+    total = Math.max(0, Math.round(fin(total, 0)));
+    var n = weights.length, sumW = 0, i;
+    for (i = 0; i < n; i++) sumW += Math.max(0, weights[i]);
+    if (!n) return [];
+    if (sumW <= 0) { weights = weights.map(function () { return 1; }); sumW = n; }
+    var out = [], frac = [], sum = 0;
+    for (i = 0; i < n; i++) {
+      var v = total * Math.max(0, weights[i]) / sumW, f = Math.floor(v);
+      out.push(f); frac.push({ i: i, f: v - f }); sum += f;
+    }
+    frac.sort(function (a, b) { return b.f - a.f || a.i - b.i; });
+    var rem = total - sum, k = 0;
+    while (rem > 0 && k < 10000) { out[frac[k % n].i]++; rem--; k++; }
+    while (rem < 0 && k < 10000) {
+      for (var j = frac.length - 1; j >= 0 && rem < 0; j--) if (out[frac[j].i] > 0) { out[frac[j].i]--; rem++; }
+      k++;
+    }
+    return out;
+  }
+  function splitFor(h) {
+    var ms = h.members || [], wInc = ms.map(function (m) {
+      if (isStudy(m)) return 0;
+      if (isRetire(m)) return 0.22;
+      if (m.role === "配偶") return /零工|摆摊|跑腿|打零/.test(m.job || "") ? 0.36 : 0.44;
+      return m.tier === "退休" ? 0.3 : 0.95;
+    });
+    var incS = splitInts(wInc, h.income || 0);
+    var wC = ms.map(function (m) { return isStudy(m) ? 0.7 : (isRetire(m) ? 0.95 : 1); });
+    var cS = splitInts(wC, h.consumption || 0);
+    var wE = ms.map(function (m) { return isStudy(m) ? 1 : 0; });
+    if (!wE.some(function (x) { return x > 0; })) wE[0] = 1;
+    var eS = splitInts(wE, h.eduBurden || 0);
+    var wM = ms.map(function (m) { return isRetire(m) ? 2.4 : (isStudy(m) ? 0.9 : 1); });
+    var mS = splitInts(wM, h.medBurden || 0);
+    return ms.map(function (m, i) { return { m: m, idx: i, base: incS[i] || 0, b: cS[i] || 0, e: eS[i] || 0, med: mS[i] || 0 }; });
+  }
+  function jobStOf(h, m, P) {
+    if (isStudy(m)) return "study";
+    if (isRetire(m)) return "retire";
+    var c = h.chain;
+    if (c) {
+      if (c.st === "act") {
+        if (c.dir === "good") return "boom";
+        if (c.branch === "r") return "rework";
+        if (c.branch === "s") return "slip";
+        if (c.branch === "m") return "move";
+        return c.stage === 0 ? "shock" : "strain";
+      }
+      if (c.out === "slip") return "hard";
+      if (c.out === "moved") return "away";
+    }
+    if (P && P.jobOver && /零工|灵活/.test(m.job || "") === false) return "work";
+    return "work";
+  }
+  function groupInfo(G, gid) {
+    var out = null;
+    try { var arr = HX.intGroups.compute(G) || []; for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === gid) { out = arr[i]; break; } } catch (e) { }
+    if (!out) {
+      try { var IG = HX.intGroups.ensure(G); out = IG.groups && (IG.groups[gid] || (IG.groups.filter && IG.groups.filter(function (x) { return x.id === gid; })[0])); } catch (e2) { }
+    }
+    return out || { id: gid, name: gid, short: gid, sat: 50, bonus: 0, topWorry: "收入稳不稳", topHope: "日子有奔头", demands: [], word: "观望" };
+  }
+  function curJob(m, P) { return (P && P.jobOver) ? P.jobOver : (m.job || "打零工"); }
+  function curTier(m, P) { return (P && P.stableJob) ? "工薪" : (m.tier || (m.role === "配偶" ? "灵活" : "")); }
+
+  function pushMile(P, ym, G, txt) {
+    P.miles.push({ ym: ym, t: yLab(G) + "年" + fin(G.month, 1) + "月", txt: txt });
+    if (P.miles.length > 24) P.miles.splice(0, P.miles.length - 24);
+  }
+  function wordOf(v) { return v >= 68 ? "拥护" : (v >= 52 ? "支持" : (v >= 40 ? "观望" : (v >= 30 ? "不满" : "愤怒"))); }
+
+  function calcNumbers(G, P, h, m) {
+    var sp = splitFor(h), i, my = sp[P.idx] || sp[0] || { base: 0, b: 0, e: 0, med: 0 };
+    var ym = absM(G), extra = 0;
+    if (jobStOf(h, m, P) !== "study" && (curTier(m, P) === "灵活" || curTier(m, P) === "个体" || P.gid === "flex")) {
+      extra = Math.round(my.base * ((h32(P.key + "|incj|" + ym) % 17) - 8) / 100);
+    }
+    var pocket = Math.round((50 + h32(P.key + "|pkt") % 160) * (P.traits.indexOf("爱面子") >= 0 || P.traits.indexOf("外向") >= 0 ? 1.35 : 1));
+    return { base: my.base, extra: extra, expB: my.b, expE: my.e, expM: my.med, pocket: pocket, exp: my.b + my.e + my.med + pocket };
+  }
+  /* 写入或更新某月流水（同一 ym 幂等，私房钱只按差值增减） */
+  function putMonthLed(P, ym, G, inc, exp, note) {
+    var led = P.led, e = null, oldNet = 0;
+    for (var i = 0; i < led.length; i++) if (led[i].ym === ym) { e = led[i]; break; }
+    if (e) { oldNet = e.net; e.g = e.g || 0; e.inc = Math.round(inc); e.exp = Math.round(exp); e.net = e.inc - e.exp; e.note = note || e.note; e.part = false; }
+    else { e = { ym: ym, t: yLab(G) + "-" + (fin(G.month, 1) < 10 ? "0" : "") + fin(G.month, 1), inc: Math.round(inc), exp: Math.round(exp), net: Math.round(inc) - Math.round(exp), g: 0, note: note || "月度收支结算", part: false }; led.push(e); led.sort(function (a, b) { return a.ym - b.ym; }); }
+    P.sumNet = P.sumNet - oldNet + e.net;
+    P.stash = P.stash0 + P.sumNet;
+    P.mInc = e.inc; P.mExp = e.exp; P.net = e.net;
+    while (led.length > 18) led.shift();
+    return e;
+  }
+
+  function profile(G, hid, idx) {
+    G = G || root.G; var S = ensure(G); if (!S) return null;
+    var key = pKey(hid, idx), P = S.people[key];
+    if (P) return P;
+    var fh = findH(G, hid); if (!fh || !fh.h.members || !fh.h.members[idx]) return null;
+    var h = fh.h, m = h.members[idx], ym = absM(G);
+    var t1 = TRAITS[h32(key + "|t1") % TRAITS.length], t2 = TRAITS[h32(key + "|t2") % TRAITS.length];
+    if (t2 === t1) t2 = TRAITS[(h32(key + "|t1") + 5) % TRAITS.length];
+    P = {
+      key: key, hid: hid, prov: h.prov || fh.provName, idx: idx, role: m.role || "家人", name: m.name || "家人",
+      bAge: fin(m.age, 30), agePlus: 0, bMonth: 1 + h32(key + "|bm") % 12, createdYm: ym,
+      traits: [t1, t2], gid: gidOf(m, h), jobOver: "", stableJob: false, unit: unitOf(m),
+      stash0: (isStudy(m) ? 0 : (isRetire(m) ? 1200 : 2400)) + (h32(key + "|st") % 3000), sumNet: 0, stash: ((isStudy(m) ? 0 : (isRetire(m) ? 1200 : 2400)) + (h32(key + "|st") % 3000)),
+      lastYm: ym, mInc: 0, mExp: 0, net: 0, mood: 50, bond: 50 + (h32(key + "|bd") % 16), viewSat: 50, viewWord: "观望",
+      jobSt: jobStOf(h, m, null), jobStLabel: "", unlocked: false, inner: "", innerYm: 0,
+      cool: {}, miles: [], led: [], refN: 0, refPrivateN: 0, lastJobSt: "", lastWord: "", hardM: 0
+    };
+    var jNow = curJob(m, P);
+    P.jobSt = jobStOf(h, m, P); P.jobStLabel = JOBST[P.jobSt] || "在岗稳当";
+    pushMile(P, ym, G, "眼下在" + P.unit + "，干的是「" + jNow + "」，" + (P.jobSt === "study" ? "念书要紧，还没拿工资。" : (P.jobSt === "retire" ? "退休了，进项主要靠养老金和家里贴补。" : "算家里的一份进项。")));
+    refreshMoodView(G, P, h, m, true);
+    putMonthLed(P, ym, G, mNumbers(G, P, h, m).inc, mNumbers(G, P, h, m).exp, "建档当月按现账折算");
+    pushMile(P, ym, G, P.net >= 0 ? "自己名下一个月下来还能余下 " + P.net + " 元，攒着手里有个底。" : "自己名下这个月收支倒挂 " + Math.abs(P.net) + " 元，得掂量着花。");
+    P.lastJobSt = P.jobSt; P.lastWord = P.viewWord;
+    S.people[key] = P;
+    return P;
+  }
+
+  function mNumbers(G, P, h, m) {
+    var n = calcNumbers(G, P, h, m), inc = n.base + n.extra;
+    return { base: n.base, extra: n.extra, inc: inc, exp: n.exp, expD: { b: n.expB, e: n.expE, med: n.expM, p: n.pocket }, net: inc - n.exp };
+  }
+  function computeView(G, P, h, m) {
+    var mn = mNumbers(G, P, h, m), g = groupInfo(G, P.gid);
+    var denom = Math.max(500, mn.inc);
+    var lifeScore = clamp(Math.round(46 + (mn.net / denom) * 34 + (P.stash - P.stash0) / Math.max(1500, h.income || 3000) * 5 + (fin(h.sat, 50) - 50) * 0.22), 5, 98);
+    var bonus = fin(g.bonus, 0);
+    var view = clamp(Math.round(g.sat * 0.46 + lifeScore * 0.32 + bonus * 1.5 + (P.bond - 50) * 0.12), 5, 98);
+    var js = jobStOf(h, m, P), badSt = (js === "strain" || js === "slip" || js === "hard" || js === "move" || js === "shock");
+    var tMood = clamp(Math.round(52 + (mn.net / denom) * 28 + (view - 50) * 0.25 - (badSt ? 10 : 0) + (P.stash < 0 ? -8 : 2)), 3, 98);
+    return { view: view, word: wordOf(view), bonus: Math.round(bonus * 10) / 10, gsat: g.sat, gname: g.name || P.gid,
+      tw: g.topWorry || (g.demands[0] && g.demands[0].n) || "日子开销", th: g.topHope || "收入稳当",
+      dp: (g.demands || []).slice().sort(function (a, b) { return a.val - b.val; }).slice(0, 2).map(function (d) { return { n: d.n, val: d.val }; }),
+      tMood: tMood, js: js, jsLabel: JOBST[js] || js };
+  }
+  function refreshMoodView(G, P, h, m, first) {
+    var c = computeView(G, P, h, m);
+    P.viewSat = c.view; P.viewWord = c.word; P.groupBonus = c.bonus; P.groupName = c.gname; P.groupSat = c.gsat;
+    P.topWorry = c.tw; P.topHope = c.th; P.demandPreview = c.dp; P.jobSt = c.js; P.jobStLabel = c.jsLabel;
+    P.mood = first ? clamp(Math.round(c.tMood), 5, 98) : clamp(Math.round(P.mood * 0.55 + c.tMood * 0.45), 0, 100);
+  }
+  /* 渲染前的即时轻同步：只更新由当前状态纯函数推导的字段，不滚心情、不碰流水与私房钱 */
+  function syncLive(G, P, h, m) {
+    var c = computeView(G, P, h, m);
+    P.viewSat = c.view; P.viewWord = c.word; P.groupBonus = c.bonus; P.groupName = c.gname; P.groupSat = c.gsat;
+    P.topWorry = c.tw; P.topHope = c.th; P.demandPreview = c.dp; P.jobSt = c.js; P.jobStLabel = c.jsLabel;
+  }
+
+  function innerTextOf(P, h, m) {
+    var mn = mNumbers(root.G, P, h, m);
+    if (P.jobSt === "shock" || P.jobSt === "strain") return "外头都说风头过去了，可我家这个月实打实只拿到 " + mn.inc + " 元，原先的手头活钱也贴进去了。欠着的账能拖一天是一天，先别跟老人讲。";
+    if (P.jobSt === "slip" || P.jobSt === "hard") return "真不是我不肯下力气。到手这点钱扣掉药费跟家里开销就见底，夜里翻来覆去睡不着，就怕再出一点事。";
+    if (P.jobSt === "move" || P.jobSt === "away") return "本地实在留不住人，出来是出来了，就是心里老惦记家里。外头能多挣几个是几个吧。";
+    if (P.viewSat <= 34) return "文件上看着热闹，我最犯愁的是「" + P.topWorry + "」这一桩，到现在没觉着哪样真便宜了、松快了。";
+    if (P.viewSat >= 68) return "说句公道话，这阵日子松快了些，尤其「" + P.topHope + "」这桩，落到咱身上的好处看得见。";
+    return "没什么大起大落。就想自己多攒点私房钱，遇上急事不求人，家里该花的钱别断顿。";
+  }
+
+  function tickMonth(G, force) {
+    G = G || root.G; if (!G || G.ended) return { ok: false, err: "不在进行中" };
+    var S = ensure(G), ym = absM(G);
+    if (S.lastYm === ym && !force) return { ok: true, ran: false, why: "本月已推进" };
+    S.lastYm = ym; ensureWrap();
+    var keys = Object.keys(S.people), hardN = 0, happyN = 0, touched = 0, myProv = "";
+    try { if (HX.hhChain && HX.hhChain.playerProvName) myProv = HX.hhChain.playerProvName(G); } catch (eP) { }
+    keys.forEach(function (k) {
+      var P = S.people[k]; if (!P) return;
+      var fh = findH(G, P.hid); if (!fh || !fh.h.members || !fh.h.members[P.idx]) return;
+      var h = fh.h, m = h.members[P.idx];
+      if (G.month === P.bMonth && ym > P.createdYm && !P.bDoneMap) P.bDoneMap = {};
+      if (P.bDoneMap && G.month === P.bMonth && ym > P.createdYm && !P.bDoneMap[ym]) { P.agePlus++; P.bDoneMap[ym] = 1; pushMile(P, ym, G, "又长了一岁（" + (P.bAge + P.agePlus) + " 岁），心里的盘算也换了一茬。"); }
+      if (P.idx === 0 && !P.jobOver) { P.gid = gidOf(m, h); P.unit = unitOf(m); }
+      var beforeStash = P.stash, mn = mNumbers(G, P, h, m);
+      var exG = 0; for (var i = 0; i < P.led.length; i++) if (P.led[i].ym === ym) exG = P.led[i].g || 0;
+      refreshMoodView(G, P, h, m, false);
+      mn = mNumbers(G, P, h, m);
+      var note = P.jobSt === "shock" || P.jobSt === "strain" ? "家里碰上事，进项跟着打折" : (mn.extra > 30 ? "零活多接了两单，手头宽些" : (mn.extra < -30 ? "活淡了些，零活进项少了几笔" : "按月正常过账"));
+      putMonthLed(P, ym, G, mn.inc + exG, mn.exp, note);
+      /* 私房钱恒等于初始积蓄加累计净流水差（由 sumNet 推导，与流水对账） */
+      P.stash = P.stash0 + P.sumNet;
+        touched++;
+      if (P.jobSt !== P.lastJobSt) {
+        var stLine = {
+          study: "还在念书，花销照旧。", retire: "退了休，日子慢下来了。",
+          work: "饭碗稳住了，日子回到平常轨道。", boom: "沾上项目带动的好风，进项往上走了。",
+          shock: "大事件砸下来，这个月的进项立刻瘦了一圈。", strain: "冲击没缓过去，家里开始吃老本、省着花。",
+          rework: "托门路找岗位起了作用，转岗恢复有奔头了。", slip: "没接上活儿，家里的日子往下出溜。",
+          move: "本地待不住了，跟着家里张罗外迁谋生。", away: "人已经到了外地谋生，汇款和牵挂隔着路。", hard: "老久缓不过劲，落进了长期困难，钱袋子瘪着。"
+        }[P.jobSt] || "处境变了。";
+        pushMile(P, ym, G, stLine); P.lastJobSt = P.jobSt;
+      }
+      if (P.viewWord !== P.lastWord) {
+        var polLine = P.viewWord === "拥护" || P.viewWord === "支持"
+          ? "说起上面的政策，口气缓了（改口「" + P.viewWord + "」）：觉得「" + P.topHope + "」有点盼头。"
+          : "说起眼下的政策，心里不痛快（转「" + P.viewWord + "」）：就卡在「" + P.topWorry + "」上。";
+        pushMile(P, ym, G, polLine); P.lastWord = P.viewWord;
+      }
+      var m10 = Math.floor(beforeStash / 10000), n10 = Math.floor(P.stash / 10000);
+      if (n10 > m10 && n10 >= 1) pushMile(P, ym, G, "私房钱攒过了 " + (n10 * 10000) + " 元这个坎，遇上事心里不慌了大半。");
+      if (P.jobSt === "slip" || P.jobSt === "hard") { P.hardM = (P.hardM || 0) + 1; if (P.hardM === 3) pushMile(P, ym, G, "连着三个月都缓不过来，人瘦了一圈，话也少了。"); } else P.hardM = 0;
+
+      var isHard = P.mood <= 28 || P.viewSat <= 26 || P.jobSt === "hard" || P.jobSt === "slip";
+      if (isHard && (!myProv || h.prov === myProv)) hardN++;
+      else if (!isHard && P.mood >= 66 && P.viewSat >= 60 && (!myProv || h.prov === myProv)) happyN++;
+    });
+    var dp = hardN > 0 ? Math.min(2.4, Math.round(hardN * 0.6 * 10) / 10) : (happyN >= 3 ? -0.3 : 0);
+    if (dp !== 0 && G.local) G.local.petition = clamp(Math.round((fin(G.local.petition, 20) + dp) * 10) / 10, 0, 100);
+    S.petitionPush = dp;
+    return { ok: true, ran: true, touched: touched, hardN: hardN, petitionDelta: dp };
+  }
+
+  function payPersonal(G, cost, note, tag) {
+    var W = HX.wealth.ensure(G), S = ensure(G), ym = absM(G);
+    var have = Math.floor(fin(W.demand, 0)) + Math.floor(fin(W.cash, 0));
+    if (have < cost) return { ok: false, err: "手头活钱不够（需 " + cost + " 元，只有 " + have + " 元）" };
+    var key = "hhd|" + tag + "|" + ym + "|" + (++S.seq), d = Math.min(Math.floor(fin(W.demand, 0)), cost), rem = cost - d;
+    if (d > 0) { var r1 = HX.wealth.post(G, { t: "flow", from: "demand", to: "ext", amt: d, key: key + "|d", note: note }); if (!r1.ok) return { ok: false, err: r1.err || "扣款失败" }; }
+    if (rem > 0) { var r2 = HX.wealth.post(G, { t: "flow", from: "cash", to: "ext", amt: rem, key: key + "|c", note: note }); if (!r2.ok) return { ok: false, err: r2.err || "扣款失败" }; }
+    return { ok: true };
+  }
+  function chainLog(C, G, txt) {
+    if (!C) return;
+    if (!Array.isArray(C.log)) C.log = [];
+    C.log.push({ y: fin(G.year, 0), m: fin(G.month, 1), txt: txt, priv: true });
+    if (C.log.length > 8) C.log.splice(0, C.log.length - 8);
+  }
+
+  function refRate(G, P) {
+    var b = 56 + Math.min(20, fin(G.rank, 0) * 2), t = P.traits || [];
+    if (t.indexOf("敢闯") >= 0 || t.indexOf("外向") >= 0) b += 8;
+    if (t.indexOf("精明") >= 0) b += 5;
+    if (t.indexOf("认死理") >= 0) b -= 5;
+    return clamp(Math.round(b), 25, 90);
+  }
+  function quotes(G, hid, idx) {
+    var P = profile(G, hid, idx), fh = findH(G, hid); if (!P || !fh) return null;
+    var h = fh.h, m = h.members[idx], ym = absM(G), en = fin(G.energy, 0), W = HX.wealth.ensure(G);
+    syncLive(G, P, h, m);
+    var money = fin(W.demand, 0) + fin(W.cash, 0);
+    function moneyWhy(c) { return money < c ? "手头活钱不够（需 " + c + " 元，现有 " + Math.round(money) + " 元）" : ""; }
+    var q = {};
+    var rWhy = "";
+    if (P.jobSt === "study") rWhy = "人还在念书，先以学业为重";
+    else if (P.jobSt === "retire") rWhy = "已经退休了，不用再托人找活儿";
+    else if (fin(P.cool.refer, 0) > ym) rWhy = "刚托过一轮，得给人家 " + (P.cool.refer - ym) + " 个月工夫去张罗";
+    else if (en < 4) rWhy = "精力不够（需 4 点）";
+    if (!rWhy) rWhy = moneyWhy(1200);
+    q.refer = { cost: 1200, en: 4, rate: refRate(G, P), why: rWhy, ok: !rWhy };
+    var gWhy = "";
+    if (fin(P.cool.gift, 0) > ym) gWhy = "这个月已经贴补过了，下月再说";
+    else if (en < 1) gWhy = "精力不够（需 1 点）";
+    if (!gWhy) gWhy = moneyWhy(1500);
+    q.gift = { cost: 1500, en: 1, why: gWhy, ok: !gWhy };
+    var tWhy = "";
+    if (fin(P.cool.talk, 0) > ym) tWhy = "这个月刚聊过，给人家留点空";
+    else if (en < 2) tWhy = "精力不够（需 2 点）";
+    q.talk = { en: 2, why: tWhy, ok: !tWhy };
+    return q;
+  }
+
+  function referJob(G, hid, idx) {
+    G = G || root.G; if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
+    var fh = findH(G, hid); if (!fh) return { ok: false, err: "找不到这户人" };
+    var q = quotes(G, hid, idx); if (!q || !q.refer.ok) return { ok: false, err: (q && q.refer.why) || "眼下托不了" };
+    var S = ensure(G), P = S.people[pKey(hid, idx)], h = fh.h, m = h.members[idx], ym = absM(G);
+    var pay = payPersonal(G, 1200, "托人给" + P.name + "找门路的打点", "ref"); if (!pay.ok) return pay;
+    G.energy = clamp(fin(G.energy, 0) - 4, 0, 100);
+    P.cool.refer = ym + 2; P.refN++;
+    var roll = h32("refRoll|" + P.key + "|" + ym + "|" + P.refN) % 100, hit = roll < q.refer.rate;
+    var msg = "";
+    if (hit) {
+      var C = h.chain, pulled = false;
+      if (C && C.st === "act") {
+        C.aidJob = true; C.aidN = fin(C.aidN, 0) + 1; C.privateRef = fin(C.privateRef, 0) + 1;
+        if (C.branch === "s") {
+          C.branch = "r"; C.stage = 3; C.stageName = "转岗恢复"; C.step = 0; C.dur = 2; C.startMul = C.mul; C.targetEnd = 0.98; pulled = true;
+          chainLog(C, G, "有人私下托关系给这户接上了岗位，滑落途中转入再就业。");
+        } else if (C.stage < 3) {
+          C.dur = Math.max(C.step + 1, C.dur - 1);
+          chainLog(C, G, "私人门路提前帮着找好了下家，家里硬撑期少熬一个月。");
+        } else chainLog(C, G, "私人托门路又给添了一把劲，再就业的把握更足了。");
+      } else if (C && C.st === "done" && (C.out === "slip" || C.out === "moved")) {
+        C.st = "act"; C.out = ""; C.branch = "r"; C.stage = 3; C.stageName = "转岗恢复"; C.step = 0; C.dur = 2; C.startMul = C.mul; C.targetEnd = 0.98;
+        C.aidJob = true; C.privateRef = fin(C.privateRef, 0) + 1; pulled = true;
+        chainLog(C, G, "靠私人托来的岗位，把滑落的人家重新拉回了再就业的路。");
+      } else {
+        P.jobOver = POOL_NEWJOB[h32(P.key + "|nj|" + ym) % POOL_NEWJOB.length]; P.stableJob = true;
+      }
+      if (m.role !== "户主") P.jobOver = P.jobOver || POOL_NEWJOB[h32(P.key + "|nj2|" + ym) % POOL_NEWJOB.length];
+      P.mood = clamp(P.mood + 12, 0, 100); P.bond = clamp(P.bond + 12, 0, 100); P.viewSat = clamp(P.viewSat + 5, 5, 98);
+      msg = P.name + "接上了新门路" + (P.jobOver ? "（" + P.jobOver + "）" : "") + "，家里那条遭遇链也跟着松动了。";
+      pushMile(P, ym, G, "托人找门路成了！新饭碗有着落" + (P.jobOver ? "：" + P.jobOver : "") + "，这份人情记在心里。");
+      try { root.pushLog("私人托门路·" + P.name + "：成了（花私人 1200 元打点，未动公家账）。", "good"); } catch (eL) { }
+    } else {
+      P.mood = clamp(P.mood - 6, 0, 100); P.bond = clamp(P.bond + 3, 0, 100);
+      msg = "礼送到了、话也说尽了，对方还是没松口。1200 元打了水漂，但" + P.name + "知道你替他奔走过。";
+      pushMile(P, ym, G, "托门路那事黄了，礼钱也没退回来。心里闷得慌，可也念着你替他跑过这一趟。");
+      try { root.pushLog("私人托门路·" + P.name + "：门路没走通，私人打点 1200 元没拿回来。", "warn"); } catch (eM) { }
+    }
+    refreshMoodView(G, P, h, m, false); P.lastJobSt = P.jobSt;
+    try { root.save(); } catch (eS) { }
+    return { ok: true, hit: hit, cost: 1200, rate: q.refer.rate, msg: msg, pulled: pulled };
+  }
+
+  function giftCash(G, hid, idx) {
+    G = G || root.G; if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
+    var fh = findH(G, hid); if (!fh) return { ok: false, err: "找不到这户人" };
+    var q = quotes(G, hid, idx); if (!q || !q.gift.ok) return { ok: false, err: (q && q.gift.why) || "眼下贴补不了" };
+    var S = ensure(G), P = S.people[pKey(hid, idx)], h = fh.h, m = h.members[idx], ym = absM(G);
+    var pay = payPersonal(G, 1500, "私下贴补" + P.name + "家用", "gift"); if (!pay.ok) return pay;
+    G.energy = clamp(fin(G.energy, 0) - 1, 0, 100);
+    P.cool.gift = ym + 1; P.giftCount++;
+    /* 先把这笔帮补记进当月流水（若月度 tick 还没跑，写带 g 的分项，tick 时会原样保留 g） */
+    var curE = null, i;
+    for (i = 0; i < P.led.length; i++) if (P.led[i].ym === ym) curE = P.led[i];
+    var mn = mNumbers(G, P, h, m);
+    if (curE) { curE.g = (curE.g || 0) + 1500; putMonthLed(P, ym, G, mn.inc + curE.g, mn.exp, (curE.note || "月度收支结算") + "；另有私下帮补 1500 元"); }
+    else putMonthLed(P, ym, G, mn.inc + 1500, mn.exp, "月度收支含私下帮补 1500 元"), P.led[P.led.length - 1].g = 1500;
+    /* 上面 putMonthLed 在 curE 分支里已把 g 保留，else 分支 sumNet 已含 1500 */
+    P.stash = P.stash0 + P.sumNet;
+    P.mood = clamp(P.mood + 9, 0, 100); P.bond = clamp(P.bond + 6, 0, 100);
+    var C = h.chain;
+    if (C && C.st === "act" && C.debt > 0) { C.debt = Math.max(0, C.debt - 1200); chainLog(C, G, "收到一笔私下帮补 1500 元，手里松快了些，欠账压力减了一点。"); }
+    refreshMoodView(G, P, h, m, false);
+    pushMile(P, ym, G, "收到一笔私下贴补的 1500 元，没走公家的账。这笔钱解了眼前的急，心里记下了这份情。");
+    try { root.pushLog("私下贴补·" + P.name + "：个人腰包出 1500 元帮补家用。", "info"); } catch (eL) { }
+    try { root.save(); } catch (eS) { }
+    return { ok: true, cost: 1500, mInc: P.mInc, stash: P.stash, msg: "1500 元已经悄悄交到" + P.name + "手里。" };
+  }
+
+  function talkTo(G, hid, idx) {
+    G = G || root.G; if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
+    var fh = findH(G, hid); if (!fh) return { ok: false, err: "找不到这户人" };
+    var q = quotes(G, hid, idx); if (!q || !q.talk.ok) return { ok: false, err: (q && q.talk.why) || "眼下聊不了" };
+    var P = ensure(G).people[pKey(hid, idx)], h = fh.h, m = h.members[idx], ym = absM(G);
+    G.energy = clamp(fin(G.energy, 0) - 2, 0, 100);
+    P.cool.talk = ym + 1; P.unlocked = true; P.innerYm = ym;
+    P.inner = innerTextOf(P, h, m);
+    P.bond = clamp(P.bond + 5, 0, 100); P.mood = clamp(P.mood + 3, 0, 100);
+    refreshMoodView(G, P, h, m, false);
+    pushMile(P, ym, G, "跟你坐下来聊了半个晚上，把平时不往外说的话都说了。");
+    try { root.save(); } catch (eS) { }
+    return { ok: true, inner: P.inner };
+  }
+
+  /* ---------------- UI 渲染 ---------------- */
+  function injectCss() {
+    if (typeof document === "undefined" || document.getElementById("hxHhdCss")) return;
+    var st = document.createElement("style"); st.id = "hxHhdCss";
+    st.textContent = [
+      ".hhd-gate{margin:12px 0 14px;background:var(--paper-2,#f6f3eb);border:1px solid var(--line,#d8d0c0);border-radius:var(--r,10px);padding:10px 12px}",
+      ".hhd-grow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px dashed var(--line,#ded6c6)}",
+      ".hhd-grow:first-of-type{border-top:none}",
+      ".hhd-grow b{font-size:13px;margin-right:4px}.hhd-grow .ginc{font-size:11.5px;color:var(--muted,#667078);margin-right:8px}",
+      ".hhd-mbtn{border:1px solid var(--line,#cfc6b4);background:#fff;border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer;color:inherit;text-align:left;line-height:1.35}",
+      ".hhd-mbtn:hover{border-color:#8C3A2B}.hhd-mbtn i{font-style:normal;color:#6b737b;font-size:11px;margin-left:4px}",
+      ".hhd-box{background:#FBF9F3;color:#2B3138;border:1px solid #D8D0C0;border-radius:12px;max-width:940px;margin:0 auto;padding:18px 20px;box-sizing:border-box;font-size:13px;line-height:1.6}",
+      ".hhd-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:1px solid #E2DACB;padding-bottom:10px}",
+      ".hhd-hd h2{margin:0;font-size:20px}.hhd-sub{font-size:12px;color:#626A72;margin-top:4px}",
+      ".hhd-sw{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}",
+      ".hhd-pill{display:inline-block;border:1px solid #CFC6B4;border-radius:99px;padding:1px 8px;font-size:11px;background:#F3EFE5;margin:2px 4px 2px 0}",
+      ".hhd-pill.on{background:#8C3A2B;color:#fff;border-color:#8C3A2B}",
+      ".hhd-tag{display:inline-block;background:#EFE9DC;border-radius:5px;padding:1px 7px;font-size:11.5px;margin:2px 4px 2px 0;color:#4A3F30}",
+      ".hhd-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}",
+      ".hhd-cd{background:#fff;border:1px solid #E3DCCD;border-radius:10px;padding:10px 12px}",
+      ".hhd-cd h4{margin:0 0 8px;font-size:13.5px;color:#7A2F22}",
+      ".hhd-kv{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0;border-bottom:1px dashed #F0EBE1}",
+      ".hhd-kv span{color:#687078;flex-shrink:0}.hhd-kv b{font-weight:600;text-align:right;flex:1}",
+      ".hhd-bar{height:6px;background:#EFEAE0;border-radius:4px;overflow:hidden;margin:3px 0 8px}.hhd-bar i{display:block;height:100%;background:#2F6B52}",
+      ".hhd-in{background:#F7F3E8;border-left:3px solid #8C3A2B;padding:8px 10px;border-radius:6px;font-size:12.5px;margin-top:8px}",
+      ".hhd-tblw{overflow-x:auto}.hhd-tbl{width:100%;border-collapse:collapse;font-size:12px;min-width:440px}",
+      ".hhd-tbl th,.hhd-tbl td{border-bottom:1px solid #EEE8DC;padding:5px 6px;text-align:right}.hhd-tbl th:first-child,.hhd-tbl td:first-child{text-align:left}",
+      ".hhd-ml{display:flex;gap:10px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed #EFE9DD;font-size:12.5px}.hhd-ml time{flex:none;color:#7B838A;font-size:11.5px;min-width:88px}",
+      ".hhd-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}",
+      ".hhd-act{background:#fff;border:1px solid #DDD5C5;border-radius:10px;padding:10px 11px;display:flex;flex-direction:column;gap:6px}",
+      ".hhd-act b{font-size:13.5px}.hhd-act p{margin:0;font-size:11.5px;color:#667078;line-height:1.5;flex:1}",
+      ".hhd-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:14px}",
+      "@media (max-width:760px){.hhd-grid{grid-template-columns:1fr}.hhd-acts{grid-template-columns:1fr}.hhd-box{padding:12px}.hhd-hd h2{font-size:17px}}"
+    ].join("\n");
+    (document.head || document.body).appendChild(st);
+  }
+
+  function entryHtml(G) {
+    var HH = hhAPI(); if (!HH) return "";
+    var H = HH.ensure(G), sel = H.sel || "", pack = H.prov[sel];
+    if (!pack || !pack.samples) return "";
+    var S = ensure(G);
+    var rows = pack.samples.map(function (h) {
+      if (!h) return "";
+      var inc = Math.round(fin(h.income, 0));
+      var btns = (h.members || []).map(function (m, i) {
+        var sp = splitFor(h)[i], key = pKey(h.id, i), P = S.people[key];
+        var stTxt = P ? P.jobStLabel : JOBST[jobStOf(h, m, null)];
+        var mInc = P ? P.mInc : sp.base;
+        return '<button type="button" class="hhd-mbtn" data-hid="' + esc(h.id) + '" data-idx="' + i + '" onclick="HX.hhDetail.openMember(\'' + esc(h.id) + '\',' + i + ')">'
+          + esc(m.name) + '<i>' + esc(m.role + " · " + mInc + "元") + '</i></button>';
+      }).join("");
+      return '<div class="hhd-grow"><b>' + esc(h.name) + '</b><span class="ginc">户月收入 ' + inc + ' 元</span>' + btns + '</div>';
+    }).join("");
+    return '<div class="hhd-gate"><div class="sec-t" style="margin-bottom:6px">点人看个人档案 <span class="pill">年龄 · 性格 · 个人收支 · 遭遇处境 · 心路 · 对政策的看法</span></div>'
+      + '<div class="stat-help" style="margin-bottom:4px">卡片下面是全家的总账，这里按人拆开。每位成员括号旁显示的是他个人每月到手与当前身份，点名字进他的个人档案。</div>'
+      + rows + '</div>';
+  }
+
+  function barHtml(label, v, col) {
+    return '<div class="hhd-kv" style="border:none;padding-bottom:0"><span>' + label + '</span><b>' + Math.round(v) + ' / 100</b></div>'
+      + '<div class="hhd-bar"><i style="width:' + clamp(Math.round(v), 0, 100) + '%;background:' + col + '"></i></div>';
+  }
+  function bodyHtml(G) {
+    G = G || root.G; if (!G || !SEL) return "";
+    injectCss();
+    var P = profile(G, SEL.hid, SEL.idx); if (!P) return '<div class="hhd-box">找不到这个人。</div>';
+    var fh = findH(G, P.hid), h = fh.h, m = h.members[P.idx], H = hhAPI().ensure(G), pack = H.prov[h.prov] || { samples: [h] };
+    syncLive(G, P, h, m);
+    var sp = splitFor(h)[P.idx], mn = mNumbers(G, P, h, m);
+    var jobTxt = curJob(m, P), stTxt = P.jobStLabel || JOBST[P.jobSt];
+    var switcher = [h].map(function (x) {
+      return (x.members || []).map(function (mm, ii) {
+        var on = x.id === P.hid && ii === P.idx;
+        return '<button type="button" class="hhd-pill' + (on ? " on" : "") + '" onclick="HX.hhDetail.openMember(\'' + esc(x.id) + '\',' + ii + ')">' + esc(x.name + "·" + mm.role) + '</button>';
+      }).join("");
+    }).join("");
+    var traitHtml = P.traits.map(function (t) { return '<span class="hhd-tag">' + esc(t) + '</span>'; }).join("");
+    var demHtml = (P.demandPreview && P.demandPreview.length ? P.demandPreview : [{ n: P.topWorry, val: 40 }]).map(function (d) {
+      return '<div class="hhd-kv"><span>' + esc(d.n) + '</span><b>' + Math.round(d.val) + ' 分</b></div>';
+    }).join("");
+    var C = h.chain, chHtml = "";
+    if (C) {
+      var outTxt = C.st === "done" ? "已落定（" + (C.outName || C.out || "落定") + "）" : "还在跟踪处置中";
+      var clogs = (C.log || []).slice(-3).map(function (l) { return '<div class="hhd-kv"><span>' + l.y + "年" + l.m + '月</span><b style="font-weight:400;text-align:left;flex:1;margin-left:8px">' + esc(l.txt) + '</b></div>'; }).join("");
+      chHtml = '<div class="hhd-kv"><span>牵连大事件</span><b>「' + esc(C.title || C.kindName || "大事件") + '」</b></div><div class="hhd-kv"><span>事件类别与状态</span><b>' + esc((C.kindName || "大事件") + " · " + outTxt) + '</b></div>'
+        + '<div class="hhd-kv"><span>家庭遭遇阶段</span><b>' + esc(C.stageName || "—") + '</b></div>'
+        + '<div class="hhd-kv"><span>家庭收入倍率 / 累计欠账</span><b>' + (C.mul || 1) + " 倍 / " + Math.round(fin(C.debt, 0)) + ' 元</b></div>'
+        + '<div class="hhd-kv"><span>公家就业帮扶轮次</span><b>' + ((C.aidJob ? 1 : 0) + "（私人托门路促成 " + fin(C.privateRef, 0) + " 次）") + '</b></div>' + clogs;
+    } else {
+      var ZN = { "居": "居住区", "工": "工业区", "商": "商业区", "农": "农业片区", "公": "公共服务区" }, zoneTxt = h.zone ? ('住在' + (ZN[h.zone] || h.zone) + (h.zoneSat !== undefined ? "（片区满意 " + Math.round(h.zoneSat) + " 分）" : "")) : "按平常日子过";
+      chHtml = '<div class="stat-help" style="margin:2px 0 6px">家里眼下没挂在大事件遭遇链上，收入按省里经济与民生底色走。</div>'
+        + '<div class="hhd-kv"><span>居住与环境</span><b>' + esc(zoneTxt) + '</b></div>'
+        + (h.zoneGap ? '<div class="hhd-kv"><span>片区最短板</span><b>' + esc(h.zoneGap + "（" + h.zoneGapVal + " 分）") + '</b></div>' : '');
+    }
+    var ledRows = P.led.slice(-8).reverse().map(function (e) {
+      return '<tr><td>' + esc(e.t) + '</td><td>' + e.inc + '</td><td>' + e.exp + '</td><td style="color:' + (e.net >= 0 ? "#2F6B52" : "#B03A2E") + '">' + (e.net > 0 ? "+" : "") + e.net + '</td><td style="text-align:left">' + esc(e.note || "") + '</td></tr>';
+    }).join("");
+    var mileHtml = P.miles.slice(-10).reverse().map(function (x) {
+      return '<div class="hhd-ml"><time>' + esc(x.t) + '</time><div>' + esc(x.txt) + '</div></div>';
+    }).join("");
+    var innerHtml = P.unlocked
+      ? '<div class="hhd-in"><b>他跟你说的掏心窝子话：</b>「' + esc(P.inner) + '」</div>'
+      : '<div class="hhd-in" style="border-left-color:#B9B2A4;color:#687078">面子上只说「都还行、凑合过」。还没跟你说过掏心窝子的话——点下面的「坐下聊聊」，他才会把真顾虑讲出来。</div>';
+    var q = quotes(G, P.hid, P.idx);
+    var vc = P.viewSat >= 68 ? "#2F6B52" : (P.viewSat >= 40 ? "#8A5F1E" : "#B03A2E");
+    return '<div class="hhd-box" role="dialog" aria-label="' + esc(P.name + " 的个人档案") + '">'
+      + '<div class="hhd-hd"><div><h2>' + esc(P.name) + ' <span class="hhd-pill">' + esc(P.role) + '</span> <span class="hhd-pill">' + (P.bAge + P.agePlus) + ' 岁</span></h2>'
+      + '<div class="hhd-sub">' + esc(h.name + "（" + P.prov + "）") + ' · 个人档案 · 每户成员各有自己的账本</div></div>'
+      + '<button type="button" class="icon-btn hhd-close" style="background:#fff;border:1px solid #CFC6B4;color:#2B3138;border-radius:8px;padding:4px 11px;cursor:pointer;font-size:12.5px" onclick="HX.hhDetail.closeDom()">关闭</button></div>'
+      + '<div class="hhd-sw">' + switcher + '</div>'
+      + '<div class="hhd-grid">'
+      + '<div class="hhd-cd"><h4>一、饭碗、单位与性格</h4>'
+      + '<div class="hhd-kv"><span>职业 / 岗位</span><b>' + esc(jobTxt) + '</b></div>'
+      + '<div class="hhd-kv"><span>单位类型</span><b>' + esc(P.unit) + '</b></div>'
+      + '<div class="hhd-kv"><span>所属收入群体</span><b>' + esc(P.groupName || P.gid) + " · 群体 " + Math.round(fin(P.groupSat, 50)) + " 分 · 政策" + (P.groupBonus >= 0 ? "+" : "") + (P.groupBonus || 0) + '</b></div>'
+      + '<div class="hhd-kv"><span>当前处境</span><b style="color:' + (P.jobSt === "work" || P.jobSt === "study" ? "#2F6B52" : "#B03A2E") + '">' + esc(stTxt) + '</b></div>'
+      + '<div style="margin-top:6px"><span style="color:#687078;font-size:12px">脾气标签：</span>' + traitHtml + '</div>'
+      + '<div class="hhd-kv" style="margin-top:4px"><span>个人私房钱结余</span><b>' + P.stash + ' 元</b></div>'
+      + '</div>'
+      + '<div class="hhd-cd"><h4>二、个人月度收支</h4>'
+      + '<div class="hhd-kv"><span>本月个人到手（含零活浮动）</span><b>' + mn.inc + ' 元</b></div>'
+      + '<div class="hhd-kv"><span>本月个人总开销</span><b>' + mn.exp + ' 元</b></div>'
+      + '<div class="hhd-kv"><span style="padding-left:10px">基本生活分摊</span><b>' + mn.expD.b + ' 元</b></div>'
+      + '<div class="hhd-kv"><span style="padding-left:10px">教育费用分摊</span><b>' + mn.expD.e + ' 元</b></div>'
+      + '<div class="hhd-kv"><span style="padding-left:10px">医疗负担分摊</span><b>' + mn.expD.med + ' 元</b></div>'
+      + '<div class="hhd-kv"><span style="padding-left:10px">个人零花社交</span><b>' + mn.expD.p + ' 元</b></div>'
+      + '<div class="hhd-kv"><span>本月个人净余</span><b style="color:' + (mn.net >= 0 ? "#2F6B52" : "#B03A2E") + '">' + (mn.net > 0 ? "+" : "") + mn.net + ' 元</b></div>'
+      + '</div>'
+      + '<div class="hhd-cd"><h4>三、遭遇链与生活环境中的处境</h4>' + chHtml + '</div>'
+      + '<div class="hhd-cd"><h4>四、心气与对政策的看法</h4>'
+      + barHtml("心情心气", P.mood, "#3B6E8C") + barHtml("对家主亲近", P.bond, "#7B5E9B") + barHtml("对政策观感（" + P.viewWord + "）", P.viewSat, vc)
+      + '<div style="margin-top:4px;color:#687078;font-size:12px">所属群体最揪心的两项诉求（接上「众声」群体账）：</div>' + demHtml
+      + innerHtml + '</div>'
+      + '</div>'
+      + '<div class="hhd-cd" style="margin-top:12px"><h4>五、个人月度流水（近 8 个月）</h4><div class="hhd-tblw"><table class="hhd-tbl"><thead><tr><th>月份</th><th>个人进账</th><th>个人开销</th><th>月净余</th><th>事由</th></tr></thead><tbody>' + ledRows + '</tbody></table></div></div>'
+      + '<div class="hhd-cd" style="margin-top:12px"><h4>六、心路节点</h4>' + mileHtml + '</div>'
+      + '<div class="hhd-acts">'
+      + '<div class="hhd-act"><b>托人找门路</b><p>以私人身份花 1200 元烟酒茶水打点 + 4 精力，成功率约 ' + q.refer.rate + '%。成了把家里遭遇链往再就业方向推（或直接换个稳当活），不占公家帮扶轮次、不动财政；不成钱也收不回。</p>'
+      + (q.refer.why ? '<div class="stat-help" style="font-size:11px">' + esc(q.refer.why) + '</div>' : '') + '<button type="button" class="fac-go hhd-b-ref" ' + (q.refer.ok ? "" : "disabled") + ' onclick="HX.hhDetail.actDom(\'refer\')">托人找门路</button></div>'
+      + '<div class="hhd-act"><b>私下贴补家用</b><p>从自己腰包出 1500 元 + 1 精力，直接进他当月个人账与私房钱；若家里正在扛遭遇链，帮着压欠账，也改善他对你的亲近。</p>'
+      + (q.gift.why ? '<div class="stat-help" style="font-size:11px">' + esc(q.gift.why) + '</div>' : '') + '<button type="button" class="fac-go hhd-b-gift" ' + (q.gift.ok ? "" : "disabled") + ' onclick="HX.hhDetail.actDom(\'gift\')">贴补 1500 元</button></div>'
+      + '<div class="hhd-act"><b>坐下聊聊</b><p>花 2 精力陪他聊半个晚上，解锁他不明说的顾虑与心里话，也拉近跟家主的关系。每月聊一回就够。</p>'
+      + (q.talk.why ? '<div class="stat-help" style="font-size:11px">' + esc(q.talk.why) + '</div>' : '') + '<button type="button" class="fac-go hhd-b-talk" ' + (q.talk.ok ? "" : "disabled") + ' onclick="HX.hhDetail.actDom(\'talk\')">坐下聊聊</button></div>'
+      + '</div>'
+      + '<div class="hhd-foot"><button type="button" class="btn ghost hhd-to-grp" onclick="HX.hhDetail.closeDom();if(window.HX&&HX.intGroups)HX.intGroups.openDom();">去看「' + esc(P.groupName || P.gid) + '」这类人的群体诉求 →</button>'
+      + '<button type="button" class="btn ghost" onclick="HX.hhDetail.closeDom()">合上个人档案</button></div>'
+      + '</div>';
+  }
+
+  function ensureWrap() {
+    var HH = hhAPI(); if (!HH || typeof HH.screenHtml !== "function" || WRAPPED) return false;
+    var orig = HH.screenHtml;
+    HH.screenHtml = function () {
+      var html = orig.apply(this, arguments);
+      try {
+        var tag = '<div class="hh-cards">', at = html.indexOf(tag);
+        if (at >= 0 && html.indexOf('class="hhd-gate"') < 0) {
+          var G = root.G;
+          if (G && G.hhDetail) { /* 只读预览：即使首次渲染也不强建全部档案，entryHtml 内部只读不写 */ }
+          html = html.slice(0, at) + entryHtml(G) + html.slice(at);
+        }
+      } catch (e) { }
+      return html;
+    };
+    WRAPPED = true;
+    if (typeof document !== "undefined") injectCss();
+    return true;
+  }
+  function openMember(hid, idx) {
+    G_ensureSafe();
+    var G = root.G; if (!G) return false;
+    var P = profile(G, hid, idx); if (!P) { try { root.toast("找不到这位成员"); } catch (eT) { } return false; }
+    SEL = { hid: hid, idx: idx };
+    try { root.save(); } catch (eS) { }
+    return openDom();
+  }
+  function G_ensureSafe() { try { ensureWrap(); injectCss(); } catch (e) { } }
+  function openDom() {
+    if (typeof document === "undefined" || !SEL) return false;
+    var el = document.getElementById("hxHhDetailOv");
+    if (!el) { el = document.createElement("div"); el.id = "hxHhDetailOv"; el.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px"; document.body.appendChild(el); }
+    el.innerHTML = bodyHtml(root.G);
+    return true;
+  }
+  function refreshDom() { var el = typeof document !== "undefined" && document.getElementById("hxHhDetailOv"); if (el) el.innerHTML = bodyHtml(root.G); }
+  function closeDom() { var el = typeof document !== "undefined" && document.getElementById("hxHhDetailOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
+  function actDom(kind) {
+    if (!SEL) return null;
+    var r = kind === "refer" ? referJob(root.G, SEL.hid, SEL.idx) : (kind === "gift" ? giftCash(root.G, SEL.hid, SEL.idx) : (kind === "talk" ? talkTo(root.G, SEL.hid, SEL.idx) : { ok: false, err: "未知操作" }));
+    if (r && r.err) { try { root.toast(r.err); } catch (eT) { } }
+    try { if (root.save) root.save(); } catch (eS) { }
+    try { if (root.render) root.render(); } catch (eR) { }
+    refreshDom();
+    return r;
+  }
+
+  HX.hhDetail = {
+    ensure: ensure, profile: profile, findH: findH, splitFor: splitFor, calcNumbers: calcNumbers,
+    quotes: quotes, referJob: referJob, giftCash: giftCash, talkTo: talkTo,
+    tickMonth: tickMonth, refRate: refRate, groupInfo: groupInfo, entryHtml: entryHtml,
+    ensureWrap: ensureWrap, openMember: openMember, openDom: openDom, refreshDom: refreshDom, closeDom: closeDom,
+    bodyHtml: bodyHtml, actDom: actDom, JOBST: JOBST
+  };
+  if (typeof setTimeout === "function") setTimeout(function () { try { ensureWrap(); } catch (e) { } }, 0);
 })(typeof window !== "undefined" ? window : this);
 
 /* ===== 信息分层门控与呈报修饰（0.93.28「虚实」，31.2-10） =====
