@@ -1,0 +1,864 @@
+{
+  "auditDate": "2026-12-24",
+  "phase": "阶段一：全面盘点与质量审计（基线快照，未做整改）",
+  "gitCheckpointBase": "23f5d85",
+  "music": [],
+  "sfx": {
+    "existingPokerDice": [
+      {
+        "path": "assets/sfx/dice-fail-1.mp3",
+        "sizeKB": 4.6,
+        "dur": 0.33,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/dice-fail-big-1.mp3",
+        "sizeKB": 7.4,
+        "dur": 0.57,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/dice-win-1.mp3",
+        "sizeKB": 5.6,
+        "dur": 0.39,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/dice-win-big-1.mp3",
+        "sizeKB": 8.6,
+        "dur": 0.66,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/die-land-1.mp3",
+        "sizeKB": 7.4,
+        "dur": 0.55,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/die-land-2.mp3",
+        "sizeKB": 7.4,
+        "dur": 0.55,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/die-roll-1.mp3",
+        "sizeKB": 21.2,
+        "dur": 1.75,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/die-roll-2.mp3",
+        "sizeKB": 20.2,
+        "dur": 1.65,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/die-roll-3.mp3",
+        "sizeKB": 21.2,
+        "dur": 1.75,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/die-roll-short-1.mp3",
+        "sizeKB": 13.5,
+        "dur": 1.09,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/die-roll-short-2.mp3",
+        "sizeKB": 13.5,
+        "dur": 1.09,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/poker-allin-1.mp3",
+        "sizeKB": 12.3,
+        "dur": 0.99,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/poker-chip-1.mp3",
+        "sizeKB": 7.4,
+        "dur": 0.55,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/poker-deal-1.mp3",
+        "sizeKB": 9.8,
+        "dur": 0.78,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/poker-flip-1.mp3",
+        "sizeKB": 3.7,
+        "dur": 0.24,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/poker-fold-1.mp3",
+        "sizeKB": 4.9,
+        "dur": 0.34,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/poker-lose-1.mp3",
+        "sizeKB": 4.6,
+        "dur": 0.33,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/poker-show-1.mp3",
+        "sizeKB": 8.6,
+        "dur": 0.67,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/poker-shuffle-1.mp3",
+        "sizeKB": 8.0,
+        "dur": 0.62,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      },
+      {
+        "path": "assets/sfx/poker-win-1.mp3",
+        "sizeKB": 5.6,
+        "dur": 0.39,
+        "usedBy": "牌桌/骰子独立 sfxPlay（不经 HX_AUDIO，不受 MUSIC.volume/静音控制）",
+        "license": "CC0 真实录音采样（sfx_build.py 注明 Wyzowl SFX Kit 经 fastmotion 分发；LICENSE-SOUNDS 为 CC0 1.0）"
+      }
+    ],
+    "hxAudioEngine": {
+      "enabledFlag": "window.HX_AUDIO_ENABLED = false（index.html:5880）",
+      "ambienceFlag": "window.HX_AMBIENCE = false（index.html:5886）",
+      "buses": [
+        "master",
+        "ui",
+        "sfx",
+        "env",
+        "dlg",
+        "meet",
+        "spec"
+      ],
+      "registeredWavPaths": 87,
+      "missingWavCount": 87,
+      "missingWavSample": [
+        "audio/sfx/archive_flip_01.wav",
+        "audio/sfx/archive_flip_02.wav",
+        "audio/sfx/box_close_01.wav",
+        "audio/sfx/cabinet_01.wav",
+        "audio/sfx/cabinet_02.wav",
+        "audio/sfx/copier_01.wav",
+        "audio/sfx/cup_place_01.wav",
+        "audio/sfx/cup_place_02.wav",
+        "audio/sfx/door_close_01.wav",
+        "audio/sfx/door_close_02.wav",
+        "audio/sfx/door_open_01.wav",
+        "audio/sfx/door_open_02.wav"
+      ],
+      "registeredEnvPaths": 16,
+      "missingEnvCount": 16,
+      "missingEnvList": [
+        "audio/env/env_archive_01.mp3",
+        "audio/env/env_cicada_01.mp3",
+        "audio/env/env_conference_01.mp3",
+        "audio/env/env_corridor_01.mp3",
+        "audio/env/env_crickets_01.mp3",
+        "audio/env/env_hall_vast_01.mp3",
+        "audio/env/env_heater_01.mp3",
+        "audio/env/env_meeting_room_01.mp3",
+        "audio/env/env_office_day_01.mp3",
+        "audio/env/env_office_night_01.mp3",
+        "audio/env/env_rain_out_01.mp3",
+        "audio/env/env_rain_window_01.mp3",
+        "audio/env/env_street_city_01.mp3",
+        "audio/env/env_street_town_01.mp3",
+        "audio/env/env_wind_01.mp3",
+        "audio/env/env_wind_sand_01.mp3"
+      ],
+      "verdict": "引擎代码完整（dB总线/闪避/并发上限/localStorage），但因总开关 false 全链路静默，且引用音频文件全部缺失（抽样 HTTP 404）"
+    },
+    "loudnessAndRoutingBugs": [
+      "HX_AUDIO.music 音量被 lin(spec=-10dB)*lin(master=-3dB)*MUSIC.volume 叠乘≈0.134，而 musicdyn 为 MUSIC.volume*0.85≈0.51，相差约 11.6dB",
+      "HX_AUDIO.music 不回写 MUSIC.src，musicdyn 避让判断检查 MUSIC.src 失效 → 双 BGM 同播风险",
+      "musicdyn 自有 Audio 不受 setVolume 实时控制、不受 toggleMusic 开关停止（实测 setVolume(0.1) 后仍 0.51，toggleMusic 后仍播放）",
+      "鉴赏室试听音乐与 musicdyn 旧曲实测同时播放至少 480ms（双 BGM 叠音）",
+      "playMusic / toggleMusic 无平滑交叉淡入淡出（playMusic 立即 pause+currentTime=0）",
+      "4 首曲目自动调度不可达：luomu / c-donglan / npc-family / npc-faction（全文各仅出现 1 次）",
+      "全游戏 185 个主事件仅 1 个事件写了 bgm 键（cold_water_end），结局三阶段（告别/晚年/封卷）全部无自动配乐",
+      "扑克/骰子音效独立 sfxPlay 硬编码音量，绕过音乐静音与音效设置"
+    ]
+  },
+  "portraits": {
+    "painterly_f_m": {
+      "files": [
+        "portraits/f01.jpg",
+        "portraits/f01_2.jpg",
+        "portraits/f01_3.jpg",
+        "portraits/f02.jpg",
+        "portraits/f02_2.jpg",
+        "portraits/f02_3.jpg",
+        "portraits/f03.jpg",
+        "portraits/f03_2.jpg",
+        "portraits/f03_3.jpg",
+        "portraits/f04.jpg",
+        "portraits/f04_2.jpg",
+        "portraits/f04_3.jpg",
+        "portraits/f05.jpg",
+        "portraits/f05_2.jpg",
+        "portraits/f05_3.jpg",
+        "portraits/f06.jpg",
+        "portraits/f07.jpg",
+        "portraits/f08.jpg",
+        "portraits/f09.jpg",
+        "portraits/f09_2.jpg",
+        "portraits/f09_3.jpg",
+        "portraits/f10.jpg",
+        "portraits/f10_2.jpg",
+        "portraits/f10_3.jpg",
+        "portraits/f11.jpg",
+        "portraits/f11_2.jpg",
+        "portraits/f11_3.jpg",
+        "portraits/f12.jpg",
+        "portraits/f12_2.jpg",
+        "portraits/f12_3.jpg",
+        "portraits/f13.jpg",
+        "portraits/f13_2.jpg",
+        "portraits/f13_3.jpg",
+        "portraits/f14.jpg",
+        "portraits/f14_2.jpg",
+        "portraits/f14_3.jpg",
+        "portraits/m01.jpg",
+        "portraits/m01_2.jpg",
+        "portraits/m01_3.jpg",
+        "portraits/m02.jpg",
+        "portraits/m02_2.jpg",
+        "portraits/m02_3.jpg",
+        "portraits/m03.jpg",
+        "portraits/m03_2.jpg",
+        "portraits/m03_3.jpg",
+        "portraits/m04.jpg",
+        "portraits/m04_2.jpg",
+        "portraits/m04_3.jpg",
+        "portraits/m05.jpg",
+        "portraits/m05_2.jpg",
+        "portraits/m05_3.jpg",
+        "portraits/m06.jpg",
+        "portraits/m07.jpg",
+        "portraits/m08.jpg",
+        "portraits/m09.jpg",
+        "portraits/m09_2.jpg",
+        "portraits/m09_3.jpg",
+        "portraits/m10.jpg",
+        "portraits/m10_2.jpg",
+        "portraits/m10_3.jpg",
+        "portraits/m11.jpg",
+        "portraits/m11_2.jpg",
+        "portraits/m11_3.jpg",
+        "portraits/m12.jpg",
+        "portraits/m12_2.jpg",
+        "portraits/m12_3.jpg",
+        "portraits/m13.jpg",
+        "portraits/m13_2.jpg",
+        "portraits/m13_3.jpg",
+        "portraits/m14.jpg",
+        "portraits/m14_2.jpg",
+        "portraits/m14_3.jpg"
+      ],
+      "style": "灰蓝底油画肖像风（22条三档链+6张老年单档）",
+      "dim": "300×400",
+      "count": 72,
+      "sizeMB": 1.08,
+      "exactMd5Dup": 0
+    },
+    "photo_k": {
+      "files": [
+        "portraits/k01.jpg",
+        "portraits/k01_2.jpg",
+        "portraits/k01_3.jpg",
+        "portraits/k02.jpg",
+        "portraits/k02_2.jpg",
+        "portraits/k02_3.jpg",
+        "portraits/k03.jpg",
+        "portraits/k03_2.jpg",
+        "portraits/k03_3.jpg",
+        "portraits/k04.jpg",
+        "portraits/k04_2.jpg",
+        "portraits/k04_3.jpg",
+        "portraits/k05.jpg",
+        "portraits/k05_2.jpg",
+        "portraits/k05_3.jpg",
+        "portraits/k06.jpg",
+        "portraits/k06_2.jpg",
+        "portraits/k06_3.jpg",
+        "portraits/k07.jpg",
+        "portraits/k07_2.jpg",
+        "portraits/k07_3.jpg",
+        "portraits/k08.jpg",
+        "portraits/k08_2.jpg",
+        "portraits/k08_3.jpg"
+      ],
+      "style": "AI照片证件照风（8条三档链），米色底为主、与油画风不统一；k06 皮夹克胡茬形象与干部池不符",
+      "dim": "300×400",
+      "count": 24,
+      "sizeMB": 0.47,
+      "exactMd5Dup": 0
+    },
+    "photo_named": {
+      "files": [
+        "portraits/m15.jpg",
+        "portraits/m15_2.jpg",
+        "portraits/m15_3.jpg",
+        "portraits/m16.jpg",
+        "portraits/m16_2.jpg",
+        "portraits/m16_3.jpg",
+        "portraits/m17.jpg",
+        "portraits/m17_2.jpg",
+        "portraits/m17_3.jpg",
+        "portraits/m18.jpg",
+        "portraits/m18_2.jpg",
+        "portraits/m18_3.jpg",
+        "portraits/m19.jpg",
+        "portraits/m19_2.jpg",
+        "portraits/m19_3.jpg",
+        "portraits/m20.jpg",
+        "portraits/m20_2.jpg",
+        "portraits/m20_3.jpg",
+        "portraits/m21.jpg",
+        "portraits/m21_2.jpg",
+        "portraits/m21_3.jpg",
+        "portraits/m22.jpg",
+        "portraits/m22_2.jpg",
+        "portraits/m22_3.jpg"
+      ],
+      "style": "具名绑定 m15–m22（曹逸凡等8人）三档链，照片感强，与油画链并存",
+      "dim": "300×400",
+      "count": 24,
+      "sizeMB": 0.28,
+      "exactMd5Dup": 0
+    },
+    "intl_leaders": {
+      "files": [
+        "portraits/intl-aiselan.jpg",
+        "portraits/intl-alma.jpg",
+        "portraits/intl-baijing.jpg",
+        "portraits/intl-beiyuan.jpg",
+        "portraits/intl-bihuan.jpg",
+        "portraits/intl-bingjiao.jpg",
+        "portraits/intl-canglan.jpg",
+        "portraits/intl-cangwu.jpg",
+        "portraits/intl-chilin.jpg",
+        "portraits/intl-chisha.jpg",
+        "portraits/intl-cuizhou.jpg",
+        "portraits/intl-fanhe.jpg",
+        "portraits/intl-hanhai.jpg",
+        "portraits/intl-hezhou.jpg",
+        "portraits/intl-jiajiao.jpg",
+        "portraits/intl-jinchuan.jpg",
+        "portraits/intl-jinxiang.jpg",
+        "portraits/intl-lanmei.jpg",
+        "portraits/intl-linhan.jpg",
+        "portraits/intl-luojia.jpg",
+        "portraits/intl-nanan.jpg",
+        "portraits/intl-nanyu.jpg",
+        "portraits/intl-shenghui.jpg",
+        "portraits/intl-shuangyuan.jpg",
+        "portraits/intl-songling.jpg",
+        "portraits/intl-tieling.jpg",
+        "portraits/intl-weilan.jpg",
+        "portraits/intl-xihe.jpg",
+        "portraits/intl-yinhai.jpg",
+        "portraits/intl-yinshan.jpg",
+        "portraits/intl-yunling.jpg",
+        "portraits/intl-yuntai.jpg",
+        "portraits/intl-zhusha.jpg"
+      ],
+      "style": "33 国领导人油画感深色背景肖像（4:5 比例）",
+      "dim": "512×640",
+      "count": 33,
+      "sizeMB": 1.13,
+      "exactMd5Dup": 0
+    }
+  },
+  "scenes": {
+    "dir": "assets/scenes/",
+    "fileCount": 207,
+    "totalMB": 28.96,
+    "dimensionsHistogram": {
+      "": 207
+    },
+    "lowRes640Count": 0,
+    "registrySelfTest": {
+      "ok": true,
+      "total": 199
+    },
+    "extArtExtraStory": 8,
+    "exactMd5Dup": 0,
+    "eventPoolCoverage": {
+      "total": 185,
+      "uniqueScenes": 23,
+      "fallbackN": 122,
+      "fallbackPct": 65.9,
+      "top": [
+        [
+          "gov-prov",
+          44
+        ],
+        [
+          "city-district",
+          35
+        ],
+        [
+          "gov-town",
+          27
+        ],
+        [
+          "cap-admin",
+          16
+        ],
+        [
+          "ev-policy",
+          9
+        ],
+        [
+          "meet-gov",
+          8
+        ],
+        [
+          "ev-signing",
+          5
+        ],
+        [
+          "ev-livelihood",
+          5
+        ],
+        [
+          "meet-appoint",
+          4
+        ],
+        [
+          "ev-accident",
+          4
+        ],
+        [
+          "press-hall",
+          4
+        ],
+        [
+          "hh-life",
+          4
+        ],
+        [
+          "meet-report",
+          3
+        ],
+        [
+          "ev-reform",
+          3
+        ],
+        [
+          "reception-room",
+          3
+        ]
+      ]
+    },
+    "mismatchExample": "EVENTS「先签约，后补手续？」（县内企业地块手续）被 STORY_RULES 优先匹配 story-treaty.jpg（桌摆两面外国旗帜的国际签约照），见 shots/phase1_event_card_real.jpg",
+    "unusedInMainEvents": "207 张场景仅 23 张被 forEvent(EVENTS) 选中，其余 184 张在主事件池不命中"
+  },
+  "endingsFlagsItemsCovers": {
+    "endings": {
+      "count": 8,
+      "dim": "1280×720",
+      "usedBy": "HX.endArt → endingHtml 顶部 .ea-img（SVG 兜底）",
+      "issues": [
+        "整体偏暗（end-death/end-fall 极暗）",
+        "图注固定写「随本局历程生成」，静态 JPG 名不副实",
+        "8 张图覆盖 25 种结局（8 族）"
+      ]
+    },
+    "flags": {
+      "countPng": 10,
+      "dimPng": "512×320",
+      "countSvg": 23,
+      "issues": [
+        "10 张扁平几何 PNG 与 23 张 HX.intlArt 程序 SVG 国旗两套画法并存",
+        "yuntai 紫底紫结对比度极低、baijing 青色旗图标辨识度弱"
+      ]
+    },
+    "items": {
+      "count": 13,
+      "dim": "640×640",
+      "issues": [
+        "13 件物品全为传统礼品/奢侈品（瓷、玉、茶、酒、火腿、手表、大衣等），无政治/公文/时代象征物",
+        "背景分暖米丝绸与黑盒两种风格，拼盘不统一"
+      ]
+    },
+    "poker": {
+      "count": 3,
+      "dims": {
+        "club.jpg": "1792×1024",
+        "table.jpg": "1024×1024",
+        "teahouse.jpg": "1792×1024"
+      },
+      "issues": [
+        "table.jpg 为 1:1 方形，另外两张 16:9，背景铺陈比例不一致"
+      ]
+    },
+    "musicCovers": {
+      "count": 28,
+      "dim": "512×512",
+      "assessment": "电影静帧风统一、暖灰/墨绿/赭石/藏蓝色调一致，质量较好；仅用于鉴赏室 88px 小方图，未在别处复用"
+    }
+  },
+  "fontsAndUI": {
+    "bundledFontFiles": 0,
+    "serifStack": "--serif:\"Noto Serif SC\",\"Source Han Serif SC\",\"Songti SC\",\"SimSun\",\"STSong\",serif（Windows 多数回退到中易宋体 SimSun，无内嵌字体文件）",
+    "sansStack": "--sans:\"Noto Sans SC\",\"Source Han Sans SC\",...,\"Microsoft YaHei\",sans-serif",
+    "palette": "--paper:#F4F0E6 --paper-2:#FCFAF3 --ink:#21262C --seal:#B03A2E --navy:#27384B --pine:#3E6B5E --gold:#8A5F1E",
+    "cssAnimations": {
+      "uniqueKeyframes": 18,
+      "transitionRules": 108,
+      "note": "多为 fade/pop/印章/骰子牌桌微动画，无音乐可视化、无肖像切换过渡、无数据变化联动动画"
+    },
+    "screenVisualMetricsDesktop": [
+      {
+        "screen": "start",
+        "textLen": 1308,
+        "imgs": 4,
+        "imgAreaRatio": 0.024,
+        "svg": 2,
+        "por": 0,
+        "tbl": 0,
+        "ovf": false,
+        "docW": 1590
+      },
+      {
+        "screen": "start",
+        "textLen": 3695,
+        "imgs": 10,
+        "imgAreaRatio": 0.012,
+        "svg": 53,
+        "por": 9,
+        "tbl": 1,
+        "ovf": false,
+        "docW": 1590,
+        "musicId": "shanhe"
+      },
+      {
+        "screen": "map",
+        "textLen": 4383,
+        "imgs": 0,
+        "imgAreaRatio": 0,
+        "svg": 10,
+        "por": 0,
+        "tbl": 1,
+        "ovf": false,
+        "docW": 1600,
+        "musicId": "shanhe"
+      },
+      {
+        "screen": "dossier",
+        "textLen": 1502,
+        "imgs": 33,
+        "imgAreaRatio": 0.155,
+        "svg": 2,
+        "por": 32,
+        "tbl": 0,
+        "ovf": false,
+        "docW": 1600,
+        "musicId": "shitu"
+      },
+      {
+        "screen": "economy",
+        "textLen": 2161,
+        "imgs": 1,
+        "imgAreaRatio": 0.104,
+        "svg": 12,
+        "por": 0,
+        "tbl": 2,
+        "ovf": false,
+        "docW": 1600,
+        "musicId": "shitu"
+      },
+      {
+        "screen": "stock",
+        "textLen": 1439,
+        "imgs": 0,
+        "imgAreaRatio": 0,
+        "svg": 9,
+        "por": 0,
+        "tbl": 0,
+        "ovf": false,
+        "docW": 1590,
+        "musicId": "shitu"
+      },
+      {
+        "screen": "factions",
+        "textLen": 1326,
+        "imgs": 0,
+        "imgAreaRatio": 0,
+        "svg": 0,
+        "por": 0,
+        "tbl": 0,
+        "ovf": false,
+        "docW": 1600,
+        "musicId": "anliu"
+      },
+      {
+        "screen": "intl",
+        "textLen": 579,
+        "imgs": 1,
+        "imgAreaRatio": 0.104,
+        "svg": 1,
+        "por": 0,
+        "tbl": 1,
+        "ovf": false,
+        "docW": 1600,
+        "musicId": "shidai"
+      },
+      {
+        "screen": "family",
+        "textLen": 1390,
+        "imgs": 0,
+        "imgAreaRatio": 0,
+        "svg": 0,
+        "por": 0,
+        "tbl": 0,
+        "ovf": false,
+        "docW": 1600,
+        "musicId": "renjian"
+      },
+      {
+        "screen": "annals",
+        "textLen": 7569,
+        "imgs": 0,
+        "imgAreaRatio": 0,
+        "svg": 0,
+        "por": 0,
+        "tbl": 0,
+        "ovf": false,
+        "docW": 1600,
+        "musicId": "shidai"
+      },
+      {
+        "screen": "policy",
+        "textLen": 7198,
+        "imgs": 0,
+        "imgAreaRatio": 0,
+        "svg": 14,
+        "por": 0,
+        "tbl": 1,
+        "ovf": false,
+        "docW": 1600,
+        "musicId": "shitu"
+      },
+      {
+        "screen": "meeting",
+        "textLen": 3695,
+        "imgs": 10,
+        "imgAreaRatio": 0.012,
+        "svg": 53,
+        "por": 9,
+        "tbl": 1,
+        "ovf": false,
+        "docW": 1590,
+        "musicId": "shitu"
+      },
+      {
+        "screen": "music",
+        "textLen": 3136,
+        "imgs": 28,
+        "imgAreaRatio": 0.129,
+        "svg": 0,
+        "por": 0,
+        "tbl": 0,
+        "ovf": false,
+        "docW": 1600,
+        "musicId": null
+      }
+    ],
+    "screenVisualMetricsMobile": [
+      {
+        "screen": "start",
+        "textLen": 2711,
+        "imgs": 9,
+        "imgAreaRatio": 0.022,
+        "svg": 57,
+        "por": 9,
+        "tbl": 1,
+        "ovf": false,
+        "docW": 390,
+        "vw": 390
+      },
+      {
+        "screen": "map",
+        "textLen": 4358,
+        "imgs": 0,
+        "imgAreaRatio": 0,
+        "svg": 10,
+        "por": 0,
+        "tbl": 1,
+        "ovf": false,
+        "docW": 390,
+        "vw": 390
+      },
+      {
+        "screen": "dossier",
+        "textLen": 1503,
+        "imgs": 33,
+        "imgAreaRatio": 0.378,
+        "svg": 2,
+        "por": 32,
+        "tbl": 0,
+        "ovf": false,
+        "docW": 390,
+        "vw": 390
+      },
+      {
+        "screen": "intl",
+        "textLen": 567,
+        "imgs": 1,
+        "imgAreaRatio": 0.168,
+        "svg": 1,
+        "por": 0,
+        "tbl": 1,
+        "ovf": false,
+        "docW": 390,
+        "vw": 390
+      },
+      {
+        "screen": "music",
+        "textLen": 3136,
+        "imgs": 28,
+        "imgAreaRatio": 0.327,
+        "svg": 0,
+        "por": 0,
+        "tbl": 0,
+        "ovf": false,
+        "docW": 390,
+        "vw": 390
+      },
+      {
+        "screen": "family",
+        "textLen": 1390,
+        "imgs": 0,
+        "imgAreaRatio": 0,
+        "svg": 0,
+        "por": 0,
+        "tbl": 0,
+        "ovf": false,
+        "docW": 390,
+        "vw": 390
+      }
+    ],
+    "pureTextOrLowArtScreens": [
+      "派系格局 factions（0图0SVG，派系领袖无头像）",
+      "家庭 family（0图）",
+      "编年史 annals（7569字，0图）",
+      "政策 policy（7198字，0图）",
+      "股票 stock（0 HTML 图，9 小 SVG 图，无场景插画）",
+      "排名 rank（515字，0图0SVG）",
+      "会议室与会人卡片（4–7人全部无头像）",
+      "月度结算/流水提示弹窗（抽样 3 个事件中 2 个无图弹窗）",
+      "结局前「散场之前」页与晚年页（无横幅图，见证人 NPC 无头像）"
+    ],
+    "mapFindings": [
+      "19 个图层（经济/人口/地形/资源/设施/财政/企业/项目/公路/铁路/交通/政策/生态/民生/平安/督查/产业/科技人才/发展潜力）",
+      "支持滚轮缩放、拖动、双击、捏合与省市县乡村下钻",
+      "默认 econ 层 32 省着色接近一片米褐羊皮纸，国界/省界与海岸轮廓对比弱，深褐地名压深色山体难辨",
+      "19 图层按钮排地图下方（桌面首屏外，移动端自然顺排较好）",
+      "proj 项目层只显示玩家当前任职省工地（其它 31 省提示「不在你当前任职省」），全国重大建设联动缺失"
+    ]
+  },
+  "mirrorStatus": {
+    "dataBuildBlocks": 75,
+    "identicalToSrc": 17,
+    "inlineNewerDriftCount": 33,
+    "inlineNewerDrift": [
+      "world/intl_data.js",
+      "world/world_map.js",
+      "data/scenes.js",
+      "world/map.js",
+      "world/drill.js",
+      "world/transport.js",
+      "world/admin.js",
+      "economy/economy.js",
+      "world/policy.js",
+      "economy/macro.js",
+      "world/dynamics.js",
+      "ui/scenes.js",
+      "ui/portraits.js",
+      "story/core.js",
+      "story/content.js",
+      "story/events_lib.js",
+      "story/memoir.js",
+      "story/npc_life.js",
+      "story/dossier.js",
+      "world/intl_sim.js",
+      "world/intl_sim2.js",
+      "world/intl_sim3.js",
+      "world/intl_ui.js",
+      "world/intl_detail.js",
+      "world/households.js",
+      "world/command.js",
+      "world/forecast.js",
+      "world/news.js",
+      "world/live.js",
+      "world/timeline.js",
+      "world/factions.js",
+      "world/music.js",
+      "world/histsim.js"
+    ],
+    "inlineOnlyNoSrcCount": 25,
+    "inlineOnlyNoSrc": [
+      "world/famtree.js",
+      "world/romance.js",
+      "world/npcmarr.js",
+      "world/diff.js",
+      "story/marriage.js",
+      "world/region.js",
+      "world/region_events.js",
+      "world/musicdyn.js",
+      "world/bank.js",
+      "world/stock.js",
+      "world/estate.js",
+      "world/d20.js",
+      "world/meet_exec.js",
+      "world/poker.js",
+      "story/voice.js",
+      "world/travel.js",
+      "world/persona.js",
+      "world/visit.js",
+      "world/reach.js",
+      "world/talk.js",
+      "world/dice.js",
+      "world/poker-plus.js",
+      "world/items.js",
+      "world/warhome.js",
+      "world/archive.js"
+    ]
+  },
+  "duplicatesAndStretching": {
+    "exactMd5DuplicateGroups": 0,
+    "cssObjectFit": "肖像 .por .por-ph 3/4 object-fit:cover 无拉伸；intl 领袖按 4:5 框 object-fit 显示；地图 SVG preserveAspectRatio 正常，未发现 CSS 硬拉伸变形",
+    "resolutionRisk": "102 张 640×360 低清图在 1100px 宽横幅位放大近 2 倍显糊（含高频兜底的 gov-prov/city-district/cap-admin）"
+  }
+}
