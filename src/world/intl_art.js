@@ -105,7 +105,7 @@
     if (svgCache["f:" + co.id]) return svgCache["f:" + co.id];
     var fl = co.fl || { l: "h3", e: "none" }, pos = EM_POS[fl.l] || EM_POS.h3;
     var em = pos[2] > 0 && EM[fl.e] ? '<g transform="translate(' + pos[0] + "," + pos[1] + ") scale(" + pos[2] + ')">' + EM[fl.e](fl.c || co.flag[2]) + '</g>' : "";
-    var s = '<svg class="itl-fsvg" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' + flagBg(fl.l, co.flag) + em + '</svg>';
+    var s = '<svg class="itl-fsvg" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' + flagBg(fl.l, co.flag) + em + '<rect x="0" y="0" width="320" height="64" fill="#FFFFFF" opacity="0.05" pointer-events="none"/><rect x="0" y="136" width="320" height="64" fill="#0B1622" opacity="0.06" pointer-events="none"/><rect x="1.5" y="1.5" width="317" height="197" fill="none" stroke="#14202E" stroke-opacity="0.2" stroke-width="3" pointer-events="none"/></svg>';
     svgCache["f:" + co.id] = s;
     return s;
   }

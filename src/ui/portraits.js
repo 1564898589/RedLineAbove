@@ -103,12 +103,27 @@
     }
     return used;
   }
+  /* 首次定脸时的职位/性格权重：只影响第一次分配，一旦写入缓存 root 终身锁死不换脸 */
+  function roleFit(n, rid) {
+    if (!n) return 0;
+    var tier = String(n.tier || ""), title = String(n.title || ""), tr = String(n.trait || n.persona || "");
+    var high = tier === "prov" || tier === "nation" || tier === "state" || (typeof n.rank === "number" && n.rank >= 6) ||
+      /书记|市长|省长|部长|主席|主任|常委/.test(title);
+    var fit = 0;
+    if (high) {
+      if (rid === "k06") fit -= 170;   /* k06 休闲皮夹克造型不派给厅局级以上领导 */
+      if (/^(m04|m05|m13|m14|f05|f09|f13)$/.test(rid)) fit += 42;
+    }
+    if (/敢闯|锋芒|果断|雷厉/.test(tr) && /^(m02|m10|m11|k01|k07)$/.test(rid)) fit += 34;
+    if (/谨小慎微|爱惜羽毛|稳健|稳重/.test(tr) && /^(m03|m12|m13|f04|f12)$/.test(rid)) fit += 34;
+    return fit;
+  }
   /* 优先用没被同档 NPC 占过的脸；池子用尽后按使用次数均摊，并保持确定性 */
-  function pickFresh(gender, age, salt, used) {
+  function pickFresh(gender, age, salt, used, npcObj) {
     var pool = poolOf(gender, tierOf(age)), best = pool[0], bs = 1e9;
     for (var i = 0; i < pool.length; i++) {
       var e = pool[i], rid = e.root, u = used[rid] || 0;
-      var score = u * 1000 + Math.abs(e.age - age) * 3 + (hstr(salt + "|" + rid) % 17);
+      var score = u * 1000 + Math.abs(e.age - age) * 3 + (hstr(salt + "|" + rid) % 17) - roleFit(npcObj, rid);
       if (score < bs) { bs = score; best = e; }
     }
     return best;
@@ -129,7 +144,9 @@
     }
     cache.__v = 2;
   }
-  function url(id) { return "portraits/" + id + ".jpg"; }
+  /* k01–k08 与具名 m15–m22 共 48 张已重制为统一油画风肖像（原图保留在 portraits/ 根目录） */
+  var OIL_RE = /^(k0[1-8]|m(1[5-9]|2[0-2]))(_2|_3)?$/;
+  function url(id) { return (OIL_RE.test(String(id || "")) ? "portraits/oil/" : "portraits/") + id + ".jpg"; }
 
   function npcAge(n) {
     var age = (n.age != null) ? n.age : null;
@@ -145,7 +162,18 @@
       cache = root.G && root.G.hxPortraitProfiles ? root.G.hxPortraitProfiles : null;
     } catch (e) {}
     if (cache) reconcile(cache);
+    /* 固定具名者一律男性：旧档若随机成女性，改回男并把缓存里的女脸作废 */
+    var _fixedMale = false;
+    try { _fixedMale = n.name === root.VILLAIN_NAME || (root.FIXED_NAMES || []).indexOf(n.name) >= 0; } catch (e) {}
+    if (_fixedMale && n.gender !== "男") { n.gender = "男"; n.female = false; }
+    if (_fixedMale && cache && n.id) {
+      var _oc = cache[n.id];
+      if (_oc && ((_oc.por && BY[_oc.por] && BY[_oc.por].g !== "男") || /^f/i.test(String(_oc.root || "")))) {
+        try { delete cache[n.id]; } catch (eDel) {}
+      }
+    }
     var gender = n.gender || (n.female ? "女" : "男");
+    if (_fixedMale) gender = "男";
     var age = npcAge(n), tier = tierOf(age);
     /* 固定姓名：先于缓存与随机分配，始终用这个姓名绑定的那张脸及其年龄档 */
     var nroot = (n.name && NAMED[n.name]) ? NAMED[n.name] : null;
@@ -167,7 +195,7 @@
     if (!id) {
       /* 首次登场，或旧底图只有单档（无青年/中年版）→ 从当前年龄对应档池里定 root */
       var used = usedRoots(gender, tier, cache, n.id);
-      var chosen = pickFresh(gender, age, "npc:" + (n.id || n.name || "") + ":" + (n.title || "") + ":" + gender, used);
+      var chosen = pickFresh(gender, age, "npc:" + (n.id || n.name || "") + ":" + (n.title || "") + ":" + gender, used, n);
       id = chosen.id;
       rootId = BY[id].root;
     }
@@ -191,6 +219,17 @@
     return pickId(g, age, salt);
   }
 
+  /* 人物命运状态叠加：直接由 n.status / n.alive 实时推导，状态恢复自动还原，不改底图 */
+  function stateOf(n) {
+    if (!n) return null;
+    var st = String(n.status || "");
+    if (n.alive === false || st === "dead") return { k: "dead", label: "故", cls: "st-dead" };
+    if (/jailed|convicted|prison|arrest/.test(st)) return { k: "jailed", label: "在押", cls: "st-jail" };
+    if (/investig|suspended/.test(st)) return { k: "investigate", label: "停职审查", cls: "st-inv" };
+    if (/retire/.test(st)) return { k: "retire", label: "退休", cls: "st-ret" };
+    if (/removed|demot/.test(st)) return { k: "removed", label: "免职", cls: "st-inv" };
+    return null;
+  }
   function imgTag(id, cls, opt) {
     opt = opt || {};
     var src = url(id || "m03");
@@ -212,7 +251,10 @@
     else if (opt.player) id = playerPick();
     else id = pickId(female ? "女" : "男", age, "d:" + (opt.uid || opt.name || "") + ":" + grade + ":" + (d.track || ""));
     var pw = opt.w ? ' style="--pw:' + opt.w + 'px"' : "";
-    var ph = '<span class="por-ph">' + imgTag(id, "por-img", { alt: grade + "肖像" }) + '</span>';
+    var stObj = opt.npc ? stateOf(opt.npc) : null;
+    var ph = '<span class="por-ph' + (stObj ? " " + stObj.cls : "") + '">' + imgTag(id, "por-img", { alt: grade + "肖像" })
+      + (stObj && stObj.k === "dead" ? '<i class="por-ribbon"></i>' : "")
+      + (stObj ? '<em class="por-badge">' + E(stObj.label) + '</em>' : "") + '</span>';
     if (opt.raw) return ph;
     var line = opt.line;
     if (line === undefined) {
@@ -255,8 +297,10 @@
   }
 
   function npcFaceHtml(n) {
-    var id = profileOfNpc(n);
-    return '<div class="net-face">' + imgTag(id, "net-face-img", { top: true, alt: (n && n.name) || "人物" }) + '</div>';
+    var id = profileOfNpc(n), stObj = stateOf(n);
+    return '<div class="net-face' + (stObj ? " " + stObj.cls : "") + '" style="position:relative">'
+      + imgTag(id, "net-face-img", { top: true, alt: (n && n.name) || "人物" })
+      + (stObj ? '<em class="por-badge">' + E(stObj.label) + '</em>' : "") + '</div>';
   }
 
   /* —— 入局选像：只列与入局年龄同档（青年）的底图 —— */
@@ -271,7 +315,7 @@
     if (!cur) cur = BY[pickId(g, age, "pc:" + (root._pcName || "") + ":" + (root._originPick || ""))].root;
     return '<div class="porpick">' + list.map(function (rid) {
       var id = CHAIN[rid][t], e = BY[id];
-      return '<button class="ppick' + (rid === cur ? " on" : "") + '" onclick="HX.portraits.pickPor(\'' + rid + '\')" title="' + E(e.g + " · 约 " + e.age + " 岁") + '">'
+      return '<button class="ppick' + (rid === cur ? " on" : "") + '" aria-pressed="' + (rid === cur ? "true" : "false") + '" aria-label="肖像 ' + rid + ' · 约 ' + e.age + ' 岁" onclick="HX.portraits.pickPor(\'' + rid + '\')" title="' + E(e.g + " · 约 " + e.age + " 岁") + '">'
         + '<img src="' + url(id) + '" alt="" loading="lazy">'
         + '<em>' + e.age + '</em></button>';
     }).join("") + '</div><span class="sr-hint">同一个人从入职到退休始终是同一张脸：随年龄增长自动换成年长档的肖像（青年 → 中年 → 老年）。</span>';
@@ -287,7 +331,7 @@
     pickerHtml: pickerHtml, pickPor: pickPor, tierOf: tierOf, rootOf: function (id) { return BY[id] ? BY[id].root : null; },
     CHAIN: CHAIN, ROOTS: ROOTS, NAMED: NAMED,
     portraitHtml: portraitHtml, officialPortraitHtml: officialPortraitHtml,
-    npcPortraitHtml: npcPortraitHtml, npcFaceHtml: npcFaceHtml
+    npcPortraitHtml: npcPortraitHtml, npcFaceHtml: npcFaceHtml, stateOf: stateOf, OIL_RE: OIL_RE
   };
 
   /* 接管全局入口；内部再守卫一次：出任何错都落回旧 SVG 层 */
@@ -308,7 +352,13 @@
     var st = document.createElement("style");
     st.id = "hxp2-css";
     st.textContent = [
-      ".por .por-ph{display:block;width:var(--pw,132px);aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#E4E8ED;border:1px solid #D9E0E8;box-shadow:0 1px 0 rgba(23,34,48,.04)}",
+      ".por .por-ph{position:relative;display:block;width:var(--pw,132px);aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#E4E8ED;border:1px solid #D5CBB8;box-shadow:0 1px 0 rgba(23,34,48,.04)}",
+      ".st-dead img{filter:grayscale(1) brightness(.88) contrast(1.06)}",
+      ".st-inv img{filter:grayscale(.5) brightness(.96)}",
+      ".st-jail img{filter:grayscale(.85) brightness(.88)}",
+      ".por-ribbon{position:absolute;left:0;top:0;width:0;height:0;border-style:solid;border-width:30px 30px 0 0;border-color:#1D2127 transparent transparent transparent;opacity:.88;pointer-events:none}",
+      ".por-badge{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);font-style:normal;font-size:10px;line-height:1.35;padding:1px 6px;border-radius:4px;white-space:nowrap;background:rgba(92,82,62,.88);color:#F7F1E3;letter-spacing:.04em;pointer-events:none}",
+      ".st-inv .por-badge{background:rgba(43,76,126,.92)}.st-jail .por-badge{background:rgba(42,45,52,.92)}.st-dead .por-badge{background:rgba(28,30,34,.92)}",
       ".por .por-ph img{display:block;width:100%;height:100%;object-fit:cover}",
       ".por .por-ph.por-miss{background:repeating-linear-gradient(45deg,#E6E0D2,#E6E0D2 10px,#DDD6C5 10px,#DDD6C5 20px)}",
       ".net-face{background:#E4E8ED}",

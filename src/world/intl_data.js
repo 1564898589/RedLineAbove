@@ -104,7 +104,7 @@
       interest: "渔场权益与航运保险", ik: "sealane", rb: 44, stance: "中立", bl: "", x: 445, y: 230,
       trait: "体量很小的岛国，靠渔场与航运保险立足，是世界航运赔款的裁定地之一" },
     { id: "yuntai", name: "云台城邦", short: "云台", capital: "云台城", cont: "zhong", tier: "city", kinds: ["城邦", "发达国家", "金融中心"], geo: "island", hca: 1,
-      flag: ["#6B4E8C", "#F3EFE6", "#C9A227"], fl: { l: "pale", e: "ring", c: "#C9A227" },
+      flag: ["#6B4E8C", "#F3EFE6", "#C9A227"], fl: { l: "pale", e: "ring", c: "#4B3168" },
       pop: 480, gdp: 10800, mil: 18, tech: 84, industry: "数字服务 · 金融 · 会展", exp: "svc", res: 0, food: 0,
       system: "城邦议事会", leadTitle: "首席议事", leader: "首席议事 官季明", pool: "zh", term: 4,
       interest: "数据流通与中立金融中心", ik: "finance", rb: 52, stance: "友好", bl: "", x: 430, y: 325,
@@ -269,6 +269,36 @@
       trait: "窄长的沿海国家，制造业增速全东洲最快，承接了大量自东澜转出的加工订单" }
   ];
 
+  /* 国家性格：trait 是给人看的散文，nature 才是模拟里真正起作用的秉性。
+     八类各有四个权重：mil（军费目标）/ ally（结盟倾向）/ trade（贸易开放）/ sanc、war（危机反应）。
+     强度 natureW 1–2，2 表示这类秉性更鲜明，权重按倍数放大。 */
+  var NATURES = {
+    trade: { n: "贸易立国", ally: 1, trade: 5, sanc: -1, war: -1, mil: -2 },
+    military: { n: "军事强国", ally: 0, trade: -2, sanc: 5, war: 4, mil: 6 },
+    balance: { n: "均势外交", ally: 3, trade: 2, sanc: -1, war: -1, mil: 1 },
+    peace: { n: "和平主义", ally: 2, trade: 2, sanc: -4, war: -3, mil: -4 },
+    resource: { n: "资源立国", ally: 0, trade: 1, sanc: 1, war: 1, mil: 2 },
+    tech: { n: "科技立国", ally: 2, trade: 4, sanc: 0, war: 0, mil: 0 },
+    regional: { n: "地区强国", ally: 2, trade: 1, sanc: 2, war: 2, mil: 3 },
+    opportunist: { n: "机会主义", ally: -2, trade: 0, sanc: 3, war: 2, mil: 1 }
+  };
+  var NATURE_OF = {
+    tieling: ["military", 2], cuizhou: ["peace", 1], chisha: ["resource", 2], canglan: ["trade", 2],
+    yinshan: ["tech", 1], shuangyuan: ["tech", 2], baijing: ["trade", 1], yuntai: ["balance", 1],
+    nanyu: ["trade", 1], cangwu: ["peace", 1], hanhai: ["resource", 1], jinchuan: ["regional", 1],
+    beiyuan: ["military", 2], songling: ["balance", 1], bingjiao: ["peace", 1],
+    weilan: ["military", 2], aiselan: ["trade", 2], luojia: ["balance", 2], yinhai: ["trade", 1],
+    alma: ["resource", 2], shenghui: ["peace", 1],
+    nanan: ["resource", 1], yunling: ["resource", 1], hezhou: ["balance", 1], chilin: ["resource", 1],
+    jiajiao: ["regional", 1], zhusha: ["resource", 2],
+    xihe: ["tech", 2], linhan: ["tech", 2], fanhe: ["regional", 2], jinxiang: ["balance", 1],
+    bihuan: ["resource", 2], lanmei: ["opportunist", 2]
+  };
+  COUNTRIES.forEach(function (co) {
+    var q = NATURE_OF[co.id] || ["balance", 1];
+    co.nature = q[0]; co.natureW = q[1];
+  });
+
   /* 世仇对：历史积怨未解的对手，关系长期为负、易升级为制裁与战争（世界地图上以红色虚线相连） */
   var FEUD = {
     "chisha|zhusha": "近海油气田与能源定价权", "cuizhou|tieling": "跨境河流上游筑坝与粮食过境通道",
@@ -302,6 +332,6 @@
 
   HX.intlData = {
     CONTINENTS: CONTINENTS, TIERS: TIERS, COUNTRIES: COUNTRIES, NAME_POOLS: NAME_POOLS,
-    ORGS: ORGS, WORLD_REST: WORLD_REST, OLD_BASE: OLD_BASE, FEUD: FEUD
+    NATURES: NATURES, ORGS: ORGS, WORLD_REST: WORLD_REST, OLD_BASE: OLD_BASE, FEUD: FEUD
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

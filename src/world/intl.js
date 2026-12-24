@@ -314,13 +314,12 @@
     try { if (typeof root.save === "function") root.save(); } catch (e) { }
     try { if (typeof root.render === "function") root.render(); } catch (e) { }
   }
-  /* 国旗：矢量旗面常驻（零请求）；既有人工交付的国旗位图加载成功后覆盖其上 */
+  /* 国旗：33 国统一使用矢量旗面（零网络请求，杜绝无 PNG 的 23 国 404 与两套画风叠加） */
   function flagHtml(co, lg, sm) {
-    var A = root.HX && HX.assets, art = root.HX && HX.intlArt;
+    var art = root.HX && HX.intlArt;
     var svg = (art && co && BY[co.id]) ? art.flagSvg(co.id) : "";
-    return '<span class="itl-flag' + (lg ? " lg" : (sm ? " sm" : "")) + '">' + svg
-      + ((A && A.flagUrl) ? '<img src="' + A.flagUrl(co.id) + '" alt="' + (co.short || co.name) + '国旗" loading="lazy" decoding="async" onerror="this.remove()">' : "")
-      + '</span>';
+    if (!svg && co && co.flag && co.flag.length) svg = '<svg class="itl-fsvg" viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="' + co.flag[0] + '"/><circle cx="160" cy="100" r="34" fill="' + (co.flag[1] || "#F3EFE6") + '"/></svg>';
+    return '<span class="itl-flag' + (lg ? " lg" : (sm ? " sm" : "")) + '" title="' + esc(co && (co.name || co.short) || "") + '">' + svg + '</span>';
   }
 
   HX.intl = {
