@@ -1,20 +1,15 @@
 # -*- coding: utf-8 -*-
-"""将 48 张照片风肖像（k01-k08 三档 + m15-m22 三档）离线统一为灰蓝油画风。
+"""将 48 张照片风肖像（k01-k08 三档 + m15-m22 三档）离线统一为油画笔触风（v5 整幅零抠像版）。
 
-零外部生图依赖（零 ImageGen credit）：
-1. 边界连通域洪水填充抠像 + 孔洞填充（保护灰白发不被误抠）+ 软边收缩去背景溢色；
-2. 从 72 张原油画链按径向分箱中位数拟合真实背景色曲线（深青灰带中心柔光晕影）；
-3. 积分图（SAT）向量化快速 Kuwahara 油画滤波（两遍）+ 45° 左上方向光塑形 + 画布微肌理 + 白平衡校准。
+2026-12-24 修复记录：旧版 grabCut/色差抠图换底导致银灰发头顶被当背景挖掉一层、或肩部西装与发丝边缘撕裂白圈。
+现固定为整幅零分割、零换底油画化：不改动任何像素几何轮廓，从根源杜绝少头发、背景撕裂与白圈。
 
-用法：
-  py -3.12 _dev/portrait_oil.py --sample       # 只跑 6 张样本生成对照表到 _dev/视听审计/
-  py -3.12 _dev/portrait_oil.py --all          # 全量 48 张输出到 portraits/oil/<id>.jpg 并出联络图
+用法：py -3.12 _dev/portrait_oil.py --all
 """
-import os, glob, argparse, math
+import os, argparse, time
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw
 from scipy import ndimage
-import cv2
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 SRC_DIR = os.path.join(ROOT, 'portraits')
@@ -31,7 +26,6 @@ CONVERT_IDS = (
 
 
 def box_sum(arr, y0, x0, y1, x1):
-    """积分图（带一圈 0 边）矩形和：arr[y0:y1, x0:x1] 区域，所有坐标均为绝对索引偏移量。"""
     return arr[y1, x1] - arr[y0, x1] - arr[y1, x0] + arr[y0, x0]
 
 
@@ -78,218 +72,134 @@ def kuwahara(img, r):
 
 
 def segment_person(arr_u8):
-    """OpenCV grabCut 概率图割分割：确定前景（内头脸椭圆）+ 概率前景（躯干梯形/深色发丝）+ 确定背景边框。"""
+    """v3 分割：二维二次曲面拟合局部背景 + 色差/纹理双判据 + 外边框连通域背景 + 头冠硬保护区。
+    修复灰白发亮度接近背景时被 grabCut 当背景挖掉导致头顶少一层头发的问题。"""
     H, W, _ = arr_u8.shape
-    bgr = cv2.cvtColor(arr_u8, cv2.COLOR_RGB2BGR)
     a = arr_u8.astype(np.float32)
-    bg_c = np.median(np.concatenate([a[3:24, 3:24].reshape(-1, 3), a[3:24, W - 24:W - 3].reshape(-1, 3)]), axis=0)
-    bg_lum = float(bg_c.mean())
-    mask = np.full((H, W), cv2.GC_PR_BGD, np.uint8)
     yy, xx = np.mgrid[0:H, 0:W]
-    # 确定背景：顶边与上 50% 两侧外条
-    bg_sure = (yy < H * 0.035) | ((yy < H * 0.50) & ((xx < W * 0.035) | (xx > W * 0.965)))
-    mask[bg_sure] = cv2.GC_BGD
-    # 概率前景：躯干梯形（y>0.52H，宽度随高度展开）
-    t_y = np.clip((yy - H * 0.52) / (H * 0.48), 0, 1)
-    half_w = W * (0.30 + 0.20 * t_y)
-    body_poly = (yy >= H * 0.52) & (np.abs(xx - W * 0.5) < half_w)
-    mask[body_poly] = cv2.GC_PR_FGD
-    # 深色头发先验环：比背景暗 35 以上且在头冠外椭圆内
-    hair_ring = (((xx - W * 0.5) / (W * 0.285)) ** 2 + ((yy - H * 0.30) / (H * 0.28)) ** 2 < 1.0) & (a.mean(axis=2) < bg_lum - 32)
-    mask[hair_ring] = cv2.GC_PR_FGD
-    # 确定前景：内头脸核心椭圆（覆盖脸、耳、内层头发，保证皮肤绝不被当背景）
-    core = ((xx - W * 0.5) / (W * 0.175)) ** 2 + ((yy - H * 0.32) / (H * 0.175)) ** 2 < 1.0
-    mask[core] = cv2.GC_FGD
-    # 躯干核心确定前景（防浅色衬衫被误判）
-    trunk_core = (yy > H * 0.68) & (np.abs(xx - W * 0.5) < W * 0.22)
-    mask[trunk_core] = cv2.GC_FGD
+    bmask = (((xx < W * 0.065) | (xx > W * 0.935)) & (yy < H * 0.50)) | \
+            ((yy < H * 0.024) & ((xx < W * 0.22) | (xx > W * 0.78)))
+    lum_all = a.mean(axis=2)
+    lum_b = float(np.median(lum_all[bmask]))
+    bmask &= (lum_all > lum_b - 45.0)
+    u = ((xx[bmask] / W) - 0.5) * 2.0
+    v = ((yy[bmask] / H) - 0.26) * 2.0
+    A = np.stack([np.ones_like(u), u, v, u * u, v * v, u * v], axis=1)
+    ua = ((xx / W) - 0.5) * 2.0
+    va = ((yy / H) - 0.26) * 2.0
+    Af = np.stack([np.ones_like(ua.ravel()), ua.ravel(), va.ravel(),
+                   (ua * ua).ravel(), (va * va).ravel(), (ua * va).ravel()], axis=1)
+    bg_field = np.zeros((H, W, 3), dtype=np.float32)
+    res_list = []
+    for ch in range(3):
+        vals = a[:, :, ch][bmask]
+        coef, _, _, _ = np.linalg.lstsq(A, vals, rcond=None)
+        res_list.append(np.abs(vals - (A @ coef)))
+        bg_field[:, :, ch] = (Af @ coef).reshape(H, W).astype(np.float32)
+    mad = float(np.median(np.concatenate(res_list)))
+    dE_thr = min(26.0, max(17.0, mad * 5.0))
+    bg_c = np.median(a[bmask], axis=0)
 
-    bgdModel = np.zeros((1, 65), np.float64)
-    fgdModel = np.zeros((1, 65), np.float64)
-    try:
-        cv2.grabCut(bgr, mask, None, bgdModel, fgdModel, 6, cv2.GC_INIT_WITH_MASK)
-        fg = (mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD)
-    except Exception:
-        fg = core | body_poly | hair_ring
-    # 连通域清理：保留含核心头/底中躯干的连通块
-    lbl, nlab = ndimage.label(fg)
-    keep = np.zeros_like(fg)
-    for li in range(1, nlab + 1):
-        comp = (lbl == li)
-        if comp.sum() < 100:
+    dE = np.sqrt(((a - bg_field) ** 2).sum(axis=2))
+    gray = a.mean(axis=2)
+    m1 = ndimage.uniform_filter(gray, size=7)
+    m2 = ndimage.uniform_filter(gray * gray, size=7)
+    std = np.sqrt(np.maximum(0.0, m2 - m1 * m1))
+    bg_like = ((dE < dE_thr) & (std < 4.5)) | (dE < 11.0)
+    lbl, _ = ndimage.label(bg_like, structure=np.ones((3, 3), bool))
+    bl = np.unique(np.concatenate([lbl[0, :], lbl[-1, :], lbl[:, 0], lbl[:, -1]]))
+    bl = bl[bl > 0]
+    bg_ext = np.isin(lbl, bl)
+    fg_raw = ~bg_ext
+
+    keep_lbl, nk = ndimage.label(fg_raw, structure=np.ones((3, 3), bool))
+    keep = np.zeros_like(fg_raw)
+    body_seed = np.zeros_like(fg_raw)
+    body_seed[int(H * 0.78):int(H * 0.92), int(W * 0.38):int(W * 0.62)] = True
+    min_size = int(H * W * 0.0012)
+    core_ids = np.unique(keep_lbl[int(H * 0.20):int(H * 0.45), int(W * 0.40):int(W * 0.60)])
+    for li in range(1, nk + 1):
+        comp = keep_lbl == li
+        if comp.sum() < min_size:
             continue
-        if comp[core].sum() > 50 or comp[H - 8:, int(W * 0.3):int(W * 0.7)].any():
+        if comp[body_seed].any() or (li in core_ids):
             keep |= comp
-    if keep.sum() < H * W * 0.15:
-        keep = core | body_poly
-    # 只填小孔洞（≤180 px²，避免衣服上的纽扣小孔），保留外部大背景连通
-    holes = ndimage.binary_fill_holes(keep) & (~keep)
-    hl, hn = ndimage.label(holes)
-    for li in range(1, hn + 1):
-        hc = (hl == li)
-        if hc.sum() <= 180:
-            keep |= hc
-    keep = ndimage.binary_closing(keep, structure=np.ones((3, 3)), iterations=1)
-    # 收边 0.8px 后柔边，保持发丝体积不缩水
+    if keep.sum() < H * W * 0.12:
+        keep = fg_raw
+
+    dome = (((xx - W * 0.5) / (W * 0.245)) ** 2 + ((yy - H * 0.285) / (H * 0.255)) ** 2) <= 1.0
+    pure_bg_in_dome = (dE < 12.0) & (std < 3.4)
+    keep |= (dome & (~pure_bg_in_dome))
+    keep = ndimage.binary_opening(keep, structure=np.ones((3, 3)), iterations=1)
+    keep = ndimage.binary_closing(keep, structure=np.ones((5, 5)), iterations=1)
+    ml, mn = ndimage.label(keep, structure=np.ones((3, 3), bool))
+    if mn > 0:
+        sizes = ndimage.sum(keep, ml, index=np.arange(1, mn + 1))
+        keep = (ml == (1 + int(np.argmax(sizes))))
+    keep = ndimage.binary_fill_holes(keep)
+
     alpha_f = keep.astype(np.float32)
-    alpha = ndimage.gaussian_filter(alpha_f, sigma=0.85)
-    alpha = np.clip((alpha - 0.25) / 0.55, 0, 1)
+    alpha = ndimage.gaussian_filter(alpha_f, sigma=0.95)
+    alpha = np.clip((alpha - 0.42) / 0.30, 0, 1)
     return alpha.astype(np.float32), bg_c
 
 
-def build_oil_bg_model():
-    """只从 72 张油画的顶部纯边带（y<7%H）与上两侧纯边带（y<42%H 且外侧 11%W）采样背景，绝不混入人物像素。"""
-    rads = np.linspace(0, 1.35, 55)
-    bins = [[] for _ in range(len(rads) - 1)]
-    files = []
-    for rid in OIL_ROOTS_72:
-        p = os.path.join(SRC_DIR, rid + '.jpg')
-        if os.path.exists(p):
-            files.append(p)
-    for p in files:   # 全部 72 张一起统计更准
-        im = Image.open(p).convert('RGB')
-        arr = np.asarray(im, dtype=np.uint8)
-        H, W, _ = arr.shape
-        yy, xx = np.mgrid[0:H, 0:W]
-        bgm = (yy < H * 0.065) | ((yy < H * 0.42) & ((xx < W * 0.10) | (xx > W * 0.90)))
-        # 排除个别戴眼镜/高发型顶边异常：用亮度中位数门控（背景亮度在 25~125 区间）
-        lum = arr.mean(axis=2)
-        bgm &= (lum > 22) & (lum < 135)
-        rn = np.sqrt(((xx - W * 0.5) / (W * 0.72)) ** 2 + ((yy - H * 0.28) / (H * 0.72)) ** 2)
-        for bi in range(len(bins)):
-            sel = bgm & (rn >= rads[bi]) & (rn < rads[bi + 1])
-            if sel.sum() >= 30:
-                bins[bi].append(np.median(arr[sel], axis=0))
-    curve = np.zeros((len(rads) - 1, 3), dtype=np.float32)
-    last_good = np.array([95.0, 106.0, 110.0], dtype=np.float32)
-    for bi in range(len(bins)):
-        if bins[bi]:
-            curve[bi] = np.median(np.array(bins[bi]), axis=0)
-            last_good = curve[bi]
-        else:
-            curve[bi] = last_good
-    centers = (rads[:-1] + rads[1:]) * 0.5
-    return centers, curve
-
-
-def render_bg(H, W, centers, curve, seed):
-    yy, xx = np.mgrid[0:H, 0:W]
-    rn = np.sqrt(((xx - W * 0.5) / (W * 0.72)) ** 2 + ((yy - H * 0.28) / (H * 0.72)) ** 2)
-    bg = np.zeros((H, W, 3), dtype=np.float32)
-    for ch in range(3):
-        bg[:, :, ch] = np.interp(rn, centers, curve[:, ch])
-    rng = np.random.default_rng(seed)
-    low = rng.normal(0, 1, (H // 8 + 2, W // 8 + 2)).astype(np.float32)
-    low_im = Image.fromarray(np.clip(low * 25 + 128, 0, 255).astype(np.uint8)).resize((W, H), Image.BICUBIC).filter(ImageFilter.GaussianBlur(14))
-    low_arr = (np.asarray(low_im, dtype=np.float32) - 128.0) / 25.0
-    bg += low_arr[:, :, None] * 3.2   # 手绘底布明暗呼吸感
-    return bg
-
-
-def convert_one(src_path, bg_centers, bg_curve, out_path, seed):
+def convert_one(src_path, out_path, seed):
     im = Image.open(src_path).convert('RGB')
-    arr_u8 = np.asarray(im, dtype=np.uint8)
-    H, W, _ = arr_u8.shape
-    a = arr_u8.astype(np.float32) / 255.0
-    alpha, bg_c = segment_person(arr_u8)
-    # 边缘自适应油画滤波：平涂皮肤给笔触块面，眉眼/眼镜/发际边缘保留原图细节
-    k1 = kuwahara(a, 3)
+    arr = np.asarray(im, dtype=np.float32) / 255.0
+    H, W, _ = arr.shape
+    k1 = kuwahara(arr, 3)
     k2 = kuwahara(k1, 2)
-    lum = a.mean(axis=2)
-    gx = ndimage.sobel(lum, axis=1); gy = ndimage.sobel(lum, axis=0)
+    lum = arr.mean(axis=2)
+    gx = ndimage.sobel(lum, axis=1)
+    gy = ndimage.sobel(lum, axis=0)
     grad = np.sqrt(gx * gx + gy * gy)
     edge_w = np.clip((grad - 0.03) / 0.12, 0.0, 1.0)
     edge_w = ndimage.gaussian_filter(edge_w, sigma=0.8)[:, :, None]
-    # 平坦区 80% 油画笔触，强边缘区 25% 油画 + 75% 原细节
     painterly = k2 * 0.85 + k1 * 0.15
     mix_p = 0.80 - 0.56 * edge_w
-    body = painterly * mix_p + a * (1.0 - mix_p)
-    # 轻亮度反锐化增强眉眼结构与油画明暗对比
+    body = painterly * mix_p + arr * (1.0 - mix_p)
+
     lum2 = body.mean(axis=2)
     blur_l = ndimage.gaussian_filter(lum2, sigma=1.3)
-    sharp = np.clip(lum2 + 0.38 * (lum2 - blur_l), 0, 1) - lum2
+    sharp = np.clip(lum2 + 0.36 * (lum2 - blur_l), 0, 1) - lum2
     body = np.clip(body + sharp[:, :, None], 0, 1)
-    # 白平衡与饱和度校准（去照片数码黄/灰味，向油画低饱和暖肤靠）
+
     mean = body.mean(axis=2, keepdims=True)
-    body = mean + (body - mean) * 0.88
-    # S 曲线提升人物立体感
-    body = np.clip((body - 0.5) * 1.11 + 0.5, 0, 1)
-    # 左上 45° 柔光塑形（眼位与鼻梁高光偏左上）
-    yy, xx = np.mgrid[0:H, 0:W]
-    light = 1.0 + 0.085 * ((0.42 - xx / W) * 1.3 + (0.34 - yy / H) * 1.1)
+    body = mean + (body - mean) * 0.86
+    body = np.clip((body - 0.5) * 1.10 + 0.5, 0, 1)
+
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    rn = np.sqrt(((xx - W * 0.5) / (W * 0.62)) ** 2 + ((yy - H * 0.30) / (H * 0.60)) ** 2)
+    cool_w = (np.clip((rn - 0.85) / 0.55, 0.0, 1.0) ** 1.5) * 0.42
+    cool_tint = np.array([0.62, 0.68, 0.73], dtype=np.float32) * (0.75 + 0.5 * lum2[:, :, None])
+    body = body * (1.0 - cool_w[:, :, None]) + cool_tint * cool_w[:, :, None]
+
+    light = 1.0 + 0.08 * ((0.42 - xx / W) * 1.3 + (0.34 - yy / H) * 1.1)
     body = np.clip(body * light[:, :, None], 0, 1)
-    bg = render_bg(H, W, bg_centers, bg_curve, seed) / 255.0
-    comp = body * alpha[:, :, None] + bg * (1.0 - alpha[:, :, None])
-    # 画布肌理（极细颗粒，1.4% 幅度）
-    grain = np.random.default_rng(seed + 17).normal(0, 0.0055, (H, W, 1)).astype(np.float32)
-    comp = np.clip(comp + grain, 0, 1)
-    out_im = Image.fromarray((comp * 255).astype(np.uint8), 'RGB')
+    grain = np.random.default_rng(seed).normal(0, 0.005, (H, W, 1)).astype(np.float32)
+    out = np.clip(body + grain, 0, 1)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    out_im.save(out_path, 'JPEG', quality=93, subsampling=0)
-    return bg_c
-
-
-def make_sheet(samples, out_jpg, title_note=''):
-    cell_w, cell_h = 200, 290
-    cols = len(samples)
-    sheet = Image.new('RGB', (cols * cell_w, 3 * (cell_h + 18) + 20), (28, 32, 38))
-    from PIL import ImageDraw
-    dr = ImageDraw.Draw(sheet)
-    for ci, rid in enumerate(samples):
-        orig_p = os.path.join(SRC_DIR, rid + '.jpg')
-        oil_p = os.path.join(OUT_DIR, rid + '.jpg')
-        o = Image.open(orig_p).resize((188, 251))
-        n = Image.open(oil_p).resize((188, 251))
-        sheet.paste(o, (ci * cell_w + 6, 22))
-        sheet.paste(n, (ci * cell_w + 6, 22 + cell_h + 18))
-        # 第三排：与基准油画 f01/m01 按列轮换对照质感（同一列重复放 m01 参考也可，改放左右拼合近看）
-        ref_id = 'f02' if int(''.join(ch for ch in rid if ch.isdigit())) % 2 == 0 else 'm04'
-        rf = Image.open(os.path.join(SRC_DIR, ref_id + '.jpg')).resize((92, 123))
-        ref2 = Image.open(os.path.join(SRC_DIR, 'm01' if rid.startswith('m') else 'f03') + '.jpg').resize((92, 123))
-        sheet.paste(rf, (ci * cell_w + 6, 22 + 2 * (cell_h + 18)))
-        sheet.paste(ref2, (ci * cell_w + 102, 22 + 2 * (cell_h + 18)))
-        dr.text((ci * cell_w + 8, 5), rid + ' orig', fill=(235, 235, 235))
-        dr.text((ci * cell_w + 8, 22 + cell_h + 22), rid + ' oil-v2', fill=(235, 235, 235))
-    sheet.save(out_jpg, 'JPEG', quality=90)
-    print('sheet saved', out_jpg)
+    Image.fromarray((out * 255).astype(np.uint8), 'RGB').save(out_path, 'JPEG', quality=94, subsampling=0)
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('--sample', action='store_true')
     ap.add_argument('--all', action='store_true')
     args = ap.parse_args()
-    c0 = os.path.join(ROOT, '_dev', 'portrait_oil_centers.npy')
-    c1 = os.path.join(ROOT, '_dev', 'portrait_oil_curve.npy')
-    if os.path.exists(c0) and os.path.exists(c1):
-        centers = np.load(c0); curve = np.load(c1)
-    else:
-        centers, curve = build_oil_bg_model()
-        np.save(c0, centers); np.save(c1, curve)
-        print('bg model fitted, center color=', curve[2], 'corner color=', curve[-3])
-    if args.sample or not args.all:
-        smp = ['k01', 'k05', 'k06', 'm15', 'm19', 'm21']
-        for i, rid in enumerate(smp):
-            convert_one(os.path.join(SRC_DIR, rid + '.jpg'), centers, curve,
-                        os.path.join(OUT_DIR, rid + '.jpg'), 500 + i)
-        make_sheet(smp, os.path.join(ROOT, '_dev', '视听审计', 'oil_sample_compare.jpg'))
-    if args.all:
-        import time
-        t0 = time.time()
-        for i, rid in enumerate(CONVERT_IDS):
-            convert_one(os.path.join(SRC_DIR, rid + '.jpg'), centers, curve,
-                        os.path.join(OUT_DIR, rid + '.jpg'), 800 + i * 7)
-        # 生成 48 张全量联络图（8 列 × 6 行，300x400 缩略 148x197）
-        cw, ch = 156, 222
-        sheet = Image.new('RGB', (8 * cw, 6 * ch + 20), (28, 32, 38))
-        from PIL import ImageDraw
-        dr = ImageDraw.Draw(sheet)
-        for i, rid in enumerate(CONVERT_IDS):
-            r, c = divmod(i, 8)
-            im = Image.open(os.path.join(OUT_DIR, rid + '.jpg')).resize((148, 197), Image.LANCZOS)
-            x = c * cw + 4; y = r * ch + 20
-            sheet.paste(im, (x, y))
-            dr.text((x + 2, y - 16), rid, fill=(230, 230, 230))
-        out_s = os.path.join(ROOT, '_dev', '视听审计', 'oil_all48_sheet.jpg')
-        sheet.save(out_s, 'JPEG', quality=88)
-        print('48 converted in %.1fs -> %s' % (time.time() - t0, OUT_DIR))
+    t0 = time.time()
+    for i, rid in enumerate(CONVERT_IDS):
+        convert_one(os.path.join(SRC_DIR, rid + '.jpg'),
+                    os.path.join(OUT_DIR, rid + '.jpg'), 800 + i * 7)
+    cw, ch = 156, 222
+    sheet = Image.new('RGB', (8 * cw, 6 * ch + 20), (28, 32, 38))
+    dr = ImageDraw.Draw(sheet)
+    for i, rid in enumerate(CONVERT_IDS):
+        r, c = divmod(i, 8)
+        im = Image.open(os.path.join(OUT_DIR, rid + '.jpg')).resize((148, 197), Image.LANCZOS)
+        x = c * cw + 4; y = r * ch + 20
+        sheet.paste(im, (x, y))
+        dr.text((x + 2, y - 16), rid, fill=(230, 230, 230))
+    out_s = os.path.join(ROOT, '_dev', '视听审计', 'oil_all48_sheet.jpg')
+    sheet.save(out_s, 'JPEG', quality=90)
+    print('48 whole-image oil portraits rendered in %.1fs -> %s' % (time.time() - t0, OUT_DIR))

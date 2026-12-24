@@ -90,14 +90,19 @@
 
   /* 各国首都图规则（国名｜简称｜首都 → intl-cap-<id>）：按国家表统一生成并插在「谈判/夜景」之前，
      保持「国事访问/协定/战争」三图优先；在 EV_RULES 定义之后调用（见下方）。 */
+  var COUNTRY_RULES = [];
   function insertCountryRules() {
-    var ID = root.HX && root.HX.intlData, at = -1, i;
-    if (!ID || !ID.COUNTRIES || typeof EV_RULES === "undefined") return;
-    for (i = 0; i < EV_RULES.length; i++) if (EV_RULES[i][1] === "biz-negotiation") { at = i; break; }
-    if (at < 0) return;
+    var ID = root.HX && root.HX.intlData;
+    if (!ID || !ID.COUNTRIES) return;
     ID.COUNTRIES.forEach(function (co) {
-      if (!BY_ID["intl-cap-" + co.id]) return;
-      EV_RULES.splice(at++, 0, [new RegExp(co.name + "|" + co.short + "|" + co.capital), "intl-cap-" + co.id]);
+      if (!co || !co.id) return;
+      var cid = "intl-cap-" + co.id;
+      /* 磁盘上 33 张首都实景 JPG 全部存在：未进 HX_SCENE_LIB 的 23 张也补登记进 BY_ID，确保 img/banner 直接可渲染 */
+      if (!BY_ID[cid]) BY_ID[cid] = { id: cid, cat: "intl", use: ["intl", "news"], tags: [co.name, co.capital || "首都", "首都"], source: "aigen", license: "project" };
+      var alts = [co.name, co.short, co.capital].filter(function (x) { return x && String(x).length >= 2; }).map(function (x) {
+        return String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      });
+      if (alts.length) COUNTRY_RULES.push({ re: new RegExp(alts.join("|")), id: cid, name: co.name, short: co.short });
     });
   }
 
@@ -305,81 +310,245 @@
   }
 
   /* —— 新闻 / 事件 —— */
+  /* 高特异命运/司法/突发规则：在标题与正文中优先匹配，防止「走访」等泛词或正文国名抢走真实事件性质 */
+  var CRIT_RULES = [
+    [/讣告|逝世|去世|病逝|病故|殉职|牺牲|遗体告别|追悼会|追悼|默哀/, "v9-ev-obituary"],
+    [/刑满释放|出狱|获释|假释|刑满/, "v9-ev-release"],
+    [/判刑|宣判|一审判决|二审判决|判决生效|判决书|定罪|量刑|死刑|无期徒刑|有期徒刑/, "v9-ev-verdict"],
+    [/开庭|庭审|法庭辩论|法院宣判|公诉|提起公诉|被告席|受审|刑事审判/, "v9-ev-court"],
+    [/入狱|服刑|在押|看守所|监狱|收监|逮捕|批捕|刑事拘留/, "v9-ev-jail"],
+    [/接受审查|审查调查|纪律审查|监察调查|被调查|留置|双规|双开|党纪政务处分|严重违纪违法|接受调查/, "v9-ev-investigation"],
+    [/事故|爆炸|坍塌|垮塌|火灾|泄漏|矿难|伤亡|燃气泄漏|危化品/, "ev-accident"],
+    [/洪涝|洪水|汛情|暴雨|台风|泥石流|山洪|内涝|决堤|溃坝/, "ev-flood"]
+  ];
+
+  /* 事件主规则：目标 ID 全部为 HX_SCENE_LIB（或补登记首都库）中真实存在的 JPG */
   var EV_RULES = [
-    [/峰会|国际会议|国事访问|外长|建交|双边会谈|外交斡旋|元首会晤/, "intl-summit"],
-    [/和平条约|经贸协定|投资协定|科技协定|条约|协定|外交签约|和约/, "intl-treaty"],
-    [/宣战|战争|交战|边境冲突|停火|停战|和谈|军事对峙|军演/, "intl-war"],
-    [/讣告|逝世|去世|病逝|悼念|缅怀|追悼|遗体告别/, "v9-ev-obituary"],
-    [/刑满释放|出狱|获释|假释/, "v9-ev-release"],
-    [/入狱|服刑|在押|看守所|监狱|收监/, "v9-ev-jail"],
-    [/判刑|宣判|一审判决|判决生效|判决书|定罪|量刑|判决/, "v9-ev-verdict"],
-    [/开庭|庭审|审理|法院|法庭|公诉|起诉|被告席|受审/, "v9-ev-court"],
-    [/接受审查|审查调查|纪律审查|监察调查|被调查|留置|双规|停职|免职|党纪政务处分|处分决定/, "v9-ev-investigation"],
-    /* 各国首都图规则（国名｜简称｜首都 → intl-cap-<id>）由 insertCountryRules 按国家表插在此处 */
-    [/谈判|商务洽谈|备忘录|合资经营|并购重组|协议磋商/, "biz-negotiation"],
+    /* —— 国际与外交（forEvent 强制要求 isIntl 才会返回 intl-* 目标） —— */
+    [/峰会|国际会议|国事访问|外长|建交|双边会谈|外交斡旋|元首会晤|国事接待|使节|国书/, "intl-summit"],
+    [/和平条约|经贸协定|投资协定|边界条约|停战协定|外交签约|和约|国际公约/, "intl-treaty"],
+    [/宣战|战争|交战|边境冲突|停火|停战|和谈|军事对峙|军演|武装冲突|空袭|前线/, "intl-war"],
+    /* —— 纪检审查与干部任免 —— */
+    [/纪委|纪检|反腐|巡察|巡视|廉政|违纪|贪腐|受贿|行贿|反腐倡廉/, "dept-discipline"],
+    [/停职|免职|撤职|降级|问责|引咎辞职/, "v9-ev-investigation"],
+    [/任免|任命|调整干部|人事调整|干部选拔|换届选举|组织任命|履新/, "meet-appoint"],
+    [/干部大会|述职|述廉|民主评议|领导班子考核/, "meet-cadre"],
+    [/组织部|党建工作|党员|党组织|党课|主题教育|理论学习|中心组学习/, "dept-org"],
+    /* —— 签约招商与谈判 —— */
+    [/签约|合同签订|合作协议|框架协议|战略合作|集中签约/, "ev-signing"],
+    [/招商|引资|投资促进|客商投资|项目推介|投资环境/, "ev-investment"],
+    [/商务谈判|经贸谈判|投资洽谈|商务洽谈|合资经营|并购重组|协议磋商|备忘录/, "biz-negotiation"],
+    /* —— 开工竣工与基建工程 —— */
+    [/开工|奠基|动土|破土|动工/, "ev-groundbreaking"],
+    [/竣工|建成投用|落成|启用|投运|交付使用|建成投运/, "ev-completion"],
+    [/高铁|动车组|铁路线|铁路建设|车站改造/, "rail-hsr"],
+    [/隧道|穿山隧道/, "rail-tunnel"],
+    [/铁路桥|跨河大桥|大桥|桥梁|桥隧/, "river-bridge"],
+    [/高速|公路改扩建|国道|省道|公路养护/, "highway"],
+    [/地铁|轨道交通/, "metro"],
+    [/机场|航线|通航|航站楼|民航/, "airport"],
+    [/港口|码头|泊位|航道|航运|海运|集装箱/, "port-dock"],
+    [/集装箱堆场|堆场/, "container-yard"],
+    [/物流园|物流枢纽|仓储|快递分拨|供应链仓库/, "logistics-park"],
+    [/水库|水利枢纽|灌溉工程|引水工程|水利工程|大坝/, "reservoir"],
+    [/变电站|电网|特高压|输配电/, "substation"],
+    [/电厂|火电|水电|核电|发电站/, "power-plant"],
+    [/光伏|风电|新能源发电|储能|清洁能源基地/, "plant-energy"],
+    /* —— 工业产业与科技创新 —— */
+    [/钢铁|炼钢|钢厂|冶炼/, "plant-steel"],
+    [/汽车|整车|车企|零部件|新能源汽车/, "plant-auto"],
+    [/电子|芯片|半导体|集成电路|光电|显示屏/, "plant-electronics"],
+    [/化工|石化|化纤|炼油|煤化工/, "plant-chemical"],
+    [/智能制造|工业母机|机械加工|装备制造|自动化产线|产业升级改造/, "line-auto"],
+    [/矿山|煤矿|采矿|矿区|矿业|稀土/, "resource-city"],
+    [/研发|实验室|科研|科技创新|产学研|基础研究|高校科研/, "lab"],
+    [/园区|开发区|高新区|经开区|产业园/, "industrial-park"],
+    [/工厂|车间|制造业|生产线|技改|企业技改|工业项目/, "factory-modern"],
+    [/停产|破产|倒闭|歇业|裁员|企业破产|兼并重组/, "ent-bankrupt"],
+    [/国企|央企|企业总部|集团总部|上市公司总部/, "ent-hq"],
+    [/在建工程|项目施工|项目建设|施工现场|工地上/, "ent-construction"],
+    /* —— 农业乡村与县域 —— */
+    [/高标准农田|农田|耕地|粮食生产|春耕|秋收|播种|丰收/, "farmland"],
+    [/农业园|现代农业|设施农业|大棚|果蔬基地|农业产业化/, "agri-park"],
+    [/乡村振兴|乡村建设|农村人居环境|村庄整治/, "v9-ev-village"],
+    [/村庄|自然村|农户|宅基地/, "village-houses"],
+    [/村道|农村公路|四好农村路/, "road-rural"],
+    [/乡镇政府|镇政府|乡镇机关|街道办事处/, "township-gov"],
+    [/乡镇|集镇|赶集/, "town-street"],
+    [/县城|县域经济|县级/, "county-seat"],
+    /* —— 教育医疗民生与社会 —— */
+    [/乡村学校|乡村小学|村小|山区学校/, "rural-school"],
+    [/大学|高校|大学生|学位|研究生/, "university"],
+    [/学校|中小学|教育|教师|校长|招生|中考|高考|课业|减负/, "school"],
+    [/卫生院|乡镇医院|基层医疗/, "village-clinic"],
+    [/医院|卫生院|三甲|床位|医护人员/, "hospital"],
+    [/医保|就医|看病|诊疗|药品集采|健康|公共卫生|疾控/, "medical-care"],
+    [/养老|养老金|敬老院|养老院|老龄|银发/, "elderly"],
+    [/物价|菜价|肉价|粮价|农产品价格|农贸市场|菜市场/, "market"],
+    [/消费|商业街|商圈|夜市经济|零售|餐饮|促销/, "shopping-street"],
+    [/政务大厅|便民|窗口|办事|审批服务|放管服|一网通办/, "service-hall"],
+    [/社区|网格|居委会|业委会|邻里/, "community"],
+    [/安置房|保交楼|保障房|住房|住宅|物业|交房/, "residential"],
+    [/棚改|旧改|城市更新|老旧小区改造|城中村改造/, "ev-renewal"],
+    [/旧城|老街|老城区|历史街区|历史文化街区/, "old-town"],
+    [/公园|绿地|绿道|城市绿化|市民广场/, "city-park"],
     [/夜景|夜市|灯光秀|不夜城|江景/, "city-night"],
-    [/居民|家庭收支|家庭|物价|菜价|教育负担|医疗负担|满意度|晚饭/, "hh-life"],
-    [/医保|就医|医疗|看病|健康|卫生/, "medical-care"],
-    [/政务大厅|便民|窗口|办事|审批服务|放管服/, "service-hall"],
-    [/发布会|记者|新闻发布|通气会/, "press-hall"],
-    [/接待|来访|会见|座谈|外宾|客商/, "reception-room"],
-    [/小区|住房|物业|安置房|居住|保交楼/, "residential"],
-    [/旧城|老街|老城区|城中村/, "old-town"],
-    [/签约|合作协议|框架协议|落地签约/, "ev-signing"],
-    [/开工|奠基|动土|破土/, "ev-groundbreaking"],
-    [/竣工|建成|通车|通航|启用|落成|投运|开通/, "ev-completion"],
-    [/招商|引资|洽谈|投资考察/, "ev-investment"],
-    [/棚改|旧改|城市更新|改造提升/, "ev-renewal"],
-    [/论坛|峰会|大会开幕|博览会/, "ev-forum"],
-    [/洪|汛|暴雨|台风|救灾|抢险|灾情/, "ev-flood"],
-    [/事故|爆炸|坍塌|火灾|泄漏|伤亡/, "ev-accident"],
-    [/环保|污染|督察|排放|生态/, "ev-pollution"],
-    [/民生|群众|走访|慰问|上访|信访|救助/, "ev-livelihood"],
+    [/交通|拥堵|交警|路网|立交桥|高峰期/, "city-traffic"],
+    [/家庭|家事|婚姻|夫妻|子女|婚育|生育|育儿|家务/, "v9-ev-home"],
+    [/居民|家庭收支|生活成本|民生负担|晚饭|收入/, "hh-life"],
+    [/民生|群众|信访|上访|救助|低保|帮扶|就业困难|失业救济/, "ev-livelihood"],
+    /* —— 环保生态与应急安全 —— */
+    [/环保|污染|督察|排放|生态|碳排放|减碳|碳中和|蓝天|碧水|净土/, "ev-pollution"],
+    [/应急|调度|防汛指挥|值班值守|指挥中心|演练|救援指挥/, "command-center"],
+    [/险情|灾害|救援|应急预案/, "v9-ev-disaster"],
+    /* —— 财政金融经贸 —— */
+    [/金融|股市|股票|证券|基金|银行|汇率|信贷|资本市场|上市|股价/, "cap-cbd"],
+    [/财政|税收|税务|预算|决算|债务|专项债|转移支付|国库|财政资金/, "dept-fiscal"],
+    [/发改委|立项|规划编制|五年规划|发展规划|审批核准/, "dept-drc"],
+    [/经济工作会议|经济形势|经济增长|宏观|GDP|外贸|进出口|出口订单/, "meet-econ"],
+    /* —— 办公会议会见发布 —— */
+    [/发布会|记者|新闻发布|通气会|媒体见面/, "press-hall"],
+    [/接待|来访|会见|接见|座谈|外宾|客商来访/, "reception-room"],
+    [/常委|党委|市委全会|省委全会/, "meet-party"],
+    [/人事任免会|组织谈话/, "meet-org"],
+    [/政策学习|专题学习|理论学习会/, "meet-policy"],
+    [/项目会|项目推进会|工程调度会/, "meet-project"],
+    [/调研|考察|视察|蹲点调研|下基层/, "meet-research"],
+    [/汇报|请示|批示|呈报|专题报告/, "meet-report"],
+    [/档案|卷宗|文书|资料归档|机要文件/, "archive-room"],
+    [/办公室|批阅|签批|案头|深夜办公/, "office-leader"],
+    [/论坛|博览会|展会|展览会/, "ev-forum"],
     [/改革|体制|机制调整|简政/, "ev-reform"],
-    [/政策|文件|出台|规定|办法|试行/, "ev-policy"],
-    [/调研|考察|视察/, "meet-research"],
-    [/汇报|请示|批示|报告/, "meet-report"],
-    [/任免|任命|调整干部|人事/, "meet-appoint"],
-    [/会议|常委会|常务会|专题会|部署会/, "meet-gov"]
+    [/政策|文件|出台|规定|办法|条例|试行|印发/, "ev-policy"],
+    [/大会|会议|常委会|常务会|专题会|部署会|办公会|协调会|推进会/, "meet-gov"],
+    [/走访|慰问|下访|访贫|入户/, "ev-livelihood"],
+    /* —— 叙事型事件补充映射（覆盖家事、人情请托、班子协调、审计台账、突发险情与文旅等） —— */
+    [/征地|补偿争议|堵门|村民|群众诉求|诉求未解/, "ev-livelihood"],
+    [/隐患|监理报告|脚手架|边坡|停工整改/, "ent-construction"],
+    [/滑坡|山体垮塌|泥石流|转移安置|受灾|救灾物资/, "v9-ev-disaster"],
+    [/防汛|堤坝|上堤|水位|决口|裂口/, "ev-flood"],
+    [/专项审计|审计组|审计署|巡视组|督查|通报|问责函/, "dept-discipline"],
+    [/台账|调档|调阅|卷宗|原始记录|档案袋/, "archive-room"],
+    [/举报信|线索|串供|对抗审查|对抗组织/, "v9-ev-investigation"],
+    [/名单上的|花名册|名单里/, "v9-ev-office"],
+    [/体检|血压|血糖|复查|住院|重病|手术|病要|号在周末/, "medical-care"],
+    [/家里来|两地分居|分居|两口子|老人住|家长里短|家里把话/, "v9-ev-home"],
+    [/升学|考公|考场|划片|学区|幼儿园|特长|同学会上|同学打来电话/, "school"],
+    [/请托|办事打招呼|递名片|信封|送礼|压岁钱|桌布|请吃|饭局|宴会|结识/, "reception-room"],
+    [/站队|两边都在|班子里的|互不相让|分工分歧|圈子|陪绑/, "meet-party"],
+    [/人选|人事安排|借人|岗位竞聘|后备干部|转正|提他的人/, "meet-appoint"],
+    [/河水发黑|水质超标|断面水质|水体|黑臭|发臭|排污口/, "ev-pollution"],
+    [/改制|买断工龄|发不出工资|欠薪|欠了.*工资|工人.*厂门|停工的工地/, "ent-bankrupt"],
+    [/办厂|回乡办点|厂房的|扩产|新增产能/, "factory-modern"],
+    [/关税|外部市场|出口企业|出口订单|外贸订单/, "meet-econ"],
+    [/渔港|渔船|海捕|港口一期/, "port-dock"],
+    [/人才公寓|人才住房|职工宿舍|周转房/, "residential"],
+    [/撂荒|没人种|连片的田|好田/, "farmland"],
+    [/旅游|民宿|游客|假期|订满|旺季/, "prov-tourism-a"],
+    [/老宅|古屋|修缮|梁柱|挂牌保护/, "old-town"],
+    [/上解|财力|帮扶资金|配套资金|专项补助|煤款/, "dept-fiscal"],
+    [/跑项目|争取项目|争取支持|跑部/, "reception-room"],
+    [/货架|抢购|超市|囤购|矿泉水|食用油/, "market"],
+    [/听证会/, "press-hall"],
+    [/征求意见稿|审批事项|通稿|措辞|口径/, "ev-policy"],
+    [/专访|记者|稿件|媒体|报道/, "press-hall"],
+    [/开标|中标|招标|采购参数|参数公示/, "ev-signing"],
+    [/退二线|转任非领导|交接|到龄|期满/, "meet-appoint"],
+    [/纪要|起草|心得|材料|写材料|说明材料|一份材料/, "meet-report"],
+    [/验收单|验收组|验收/, "meet-project"],
+    [/工期|检测报告|桩长/, "ent-construction"]
   ];
-  insertCountryRules();
-  /* 外部交付关键剧情插画（assets/scenes/story-<key>.jpg）：文件到位才启用，未交付时完全走原规则 */
+
+  /* 外部交付剧情插画：只在标题（或高特异上下文）匹配；treaty 必须国际语境，避免国内「先签约」配外交签约图 */
   var STORY_RULES = [
-    ["visit", /走访|慰问|下访|访贫|入户/],
-    ["flood", /洪|汛|暴雨|台风|抢险|救灾/],
-    ["vote", /表决|票决/],
-    ["talk", /纪委|谈话|约谈|函询|诫勉/],
-    ["nego", /招商|引资|谈判|洽谈/],
-    ["road", /通车|竣工|贯通/],
-    ["treaty", /签约|条约|协定|外交签约/],
-    ["retire", /退休|还乡|离任/]
+    ["treaty", /和平条约|边界条约|停战协定|经贸协定|外交签约|和约|签署条约/, { intlOnly: true }],
+    ["vote", /表决|票决|人大选举|选举投票/],
+    ["talk", /纪委|谈话|约谈|函询|诫勉|廉政提醒|组织谈话/],
+    ["retire", /退休|离任|卸任|还乡|荣退|退居二线/],
+    ["flood", /洪|汛|暴雨|台风|内涝|抢险|救灾/],
+    ["road", /通车|竣工|贯通|全线开通|落成/],
+    ["nego", /招商|引资|商务谈判|经贸谈判|投资洽谈|项目洽谈/],
+    ["visit", /走访|慰问|下访|访贫|入户/]
   ];
-  function forEvent(ev) {
-    if (!ev) return "city-district";
-    var s = [ev.id, ev.kicker, ev.title, ev.series && (ev.series.name || ""), ev.text].join(" ");
-    var X = root.HX && root.HX.extArt;
-    if (X) {
-      for (var j = 0; j < STORY_RULES.length; j++) {
-        if (!STORY_RULES[j][1].test(s)) continue;
-        var sk = STORY_RULES[j][0];
-        if (X.has("story", sk)) return "story-" + sk;
-        X.probe("story", sk);   /* 首次匹配时探一次；命中后即改用插画（异步命中则下次渲染生效，不强行重画，避免打断输入） */
-        if (X.has("story", sk)) return "story-" + sk;
+  var EV_FB = ["v9-ev-office", "meet-report", "office-leader", "v9-ev-meeting", "office-staff", "meet-gov", "v9-ev-field", "dept-drc"];
+
+  function isIntlEv(ev, sTitle) {
+    if (!ev) return false;
+    if (ev.intl || ev.countryId || ev.coId || ev.dip || ev.scope === "intl" || ev.kind === "intl" || ev.type === "intl") return true;
+    if (/外交|国际|外国|外方|邻国|两国|跨国|大使|领事|元首|总统|首相|国王|王室|维和|免签|国界|停火|和谈|制裁|关税|入境|出境|边境/.test(sTitle)) return true;
+    var ID = root.HX && root.HX.intlData;
+    if (ID && ID.COUNTRIES) {
+      for (var k = 0; k < ID.COUNTRIES.length; k++) {
+        var co = ID.COUNTRIES[k];
+        if (co.name && sTitle.indexOf(co.name) >= 0) return true;
+        if (co.short && co.short.length >= 2 && sTitle.indexOf(co.short) >= 0) return true;
       }
     }
-    var i = 0;
-    for (i = 0; i < EV_RULES.length; i++) { if (EV_RULES[i][0].test(s)) return EV_RULES[i][1]; }
-    if (ev.crisis) return "dept-discipline";
-    var tier = String(ev.tier || "");
-    if (tier.indexOf("state") >= 0) return "cap-admin";
-    if (tier.indexOf("prov") >= 0) return "gov-prov";
-    if (tier.indexOf("town") >= 0) return "gov-town";
-    return "city-district";
+    return false;
   }
+
+  function forEvent(ev) {
+    var st = forEvent._stats;
+    st.total++;
+    if (!ev) { st.fb++; return "v9-ev-office"; }
+    var sTitle = [ev.id, ev.kicker, ev.title, ev.series && (ev.series.name || "")].join(" ");
+    var sAll = sTitle + " " + String(ev.text || "");
+    var intl = isIntlEv(ev, sTitle);
+    function okImg(id) { return !!(BY_ID[id] || /^story-/.test(id)); }
+    function ret(id, kind) { st[kind]++; return id; }
+    var i, j;
+    /* 1. 高特异命运/司法/灾情（全文本，但绝不碰走访类泛词） */
+    for (i = 0; i < CRIT_RULES.length; i++) {
+      if (CRIT_RULES[i][0].test(sAll)) return ret(CRIT_RULES[i][1], "crit");
+    }
+    var X = root.HX && root.HX.extArt;
+    /* 2. 标题命中剧情插画（严格 sTitle，国际守卫） */
+    if (X) {
+      for (j = 0; j < STORY_RULES.length; j++) {
+        var sr = STORY_RULES[j], sk = sr[0];
+        if (sr[2] && sr[2].intlOnly && !intl) continue;
+        if (!sr[1].test(sTitle)) continue;
+        if (X.has("story", sk)) return ret("story-" + sk, "story");
+        X.probe("story", sk);
+        if (X.has("story", sk)) return ret("story-" + sk, "story");
+      }
+    }
+    /* 3. 标题命中事件主规则（intl-* 非国际标题一律跳过） */
+    for (i = 0; i < EV_RULES.length; i++) {
+      var t0 = EV_RULES[i][1];
+      if (!intl && t0.indexOf("intl-") === 0) continue;
+      if (EV_RULES[i][0].test(sTitle)) return ret(t0, "title");
+    }
+    /* 4. 国别首都图：只允许标题匹配且国际语境（正文顺带提国名绝不劫持） */
+    if (intl) {
+      for (j = 0; j < COUNTRY_RULES.length; j++) {
+        if (COUNTRY_RULES[j].re.test(sTitle) && okImg(COUNTRY_RULES[j].id)) return ret(COUNTRY_RULES[j].id, "cap");
+      }
+    }
+    /* 5. 正文匹配事件主规则（同样禁止非国际事件返回 intl-*） */
+    for (i = 0; i < EV_RULES.length; i++) {
+      var t1 = EV_RULES[i][1];
+      if (!intl && t1.indexOf("intl-") === 0) continue;
+      if (EV_RULES[i][0].test(sAll)) return ret(t1, "body");
+    }
+    if (intl && BY_ID["intl-summit"]) return ret("intl-summit", "body");
+    if (ev.crisis) return ret("command-center", "fb");
+    /* 6. 收尾：用机关办公/会议/调研/基层室内实景替代千事件一图的街景兜底 */
+    var fb = EV_FB[hstr(String(ev.id || ev.title || ev.kicker || "x")) % EV_FB.length];
+    if (!okImg(fb)) fb = "city-district";
+    return ret(fb, "fb");
+  }
+  forEvent._stats = { total: 0, crit: 0, story: 0, title: 0, cap: 0, body: 0, fb: 0 };
   function eventBanner(ev) {
     if (!ev) return "";
     var id = forEvent(ev);
     return banner(id, { t: (ev.kicker || ev.title || "现场"), s: "事件现场", h: 170, cls: "hxa-event" });
+  }
+  /* 提示回执与人物结果卡复用同一套类目图规则，挑一张现场图压成窄幅 */
+  function tipBanner(t) {
+    if (!t) return "";
+    var id = forEvent({ title: t.title, text: t.msg, kicker: t.src || "", id: t.id || "" });
+    return banner(id, { t: "办理回执", h: 112, cls: "hxa-tip" });
   }
   var V9_SCENE = {
     office: "v9-ev-office", meeting: "v9-ev-meeting", field: "v9-ev-field", village: "v9-ev-village",
@@ -495,7 +664,7 @@
     if (en.stage === "declining") lines.push("近两年订单承压，利润转薄，风险升至 " + (en.risk || 0) + "。");
     if (en.stage === "bankrupt") lines.push("资金链断裂，已停产；职工安置与债权处置由属地牵头。");
     if (en.movedYear && root.G && en.movedYear === root.G.year) lines.push("本年自" + E(en.movedFrom || "外县") + "迁入，享受当地落地政策。");
-    if (en.favor && root.G && en.favor.until >= root.G.year) lines.push("当前在受照顾名录中（至 " + (en.favor.until || "") + " 年）。");
+    if (en.favor && root.G && en.favor.until >= root.G.year) lines.push("当前在受照顾名录中（至 " + (typeof absYearOf === "function" ? absYearOf(en.favor.until) : en.favor.until) + " 年）。");
     return lines;
   }
   function entScreenHtml() {
@@ -636,9 +805,9 @@
     st.textContent = [
       ".hxa-banner{position:relative;margin:0 0 14px;border-radius:10px;overflow:hidden;background:#E7E2D6;height:var(--hxa-h,190px)}",
       ".hxa-banner .hxa-img{width:100%;height:100%;object-fit:cover;display:block}",
-      ".hxa-cap{position:absolute;left:0;right:0;bottom:0;padding:9px 12px;background:linear-gradient(rgba(12,18,26,0),rgba(12,18,26,.72));color:#F6F2E7;font-size:12px;line-height:1.45;display:flex;gap:8px;align-items:baseline}",
+      ".hxa-cap{position:absolute;left:0;right:0;bottom:0;padding:9px 12px;background:linear-gradient(rgba(12,18,26,.65),rgba(12,18,26,.88));color:#F6F2E7;font-size:12px;line-height:1.45;display:flex;gap:8px;align-items:baseline}",
       ".hxa-cap b{font-size:13px;letter-spacing:.02em}",
-      ".hxa-cap span{opacity:.82}",
+      ".hxa-cap span{opacity:1}",
       ".hxa-img.hxa-miss{height:100%;background:repeating-linear-gradient(45deg,#E6E0D2,#E6E0D2 12px,#DDD6C5 12px,#DDD6C5 24px)}",
       ".pj-scene{position:relative;border-radius:8px;overflow:hidden;margin:8px 0 2px;height:104px;background:#E7E2D6}",
       ".pj-scene .hxa-img{width:100%;height:100%;object-fit:cover;display:block}",
@@ -647,7 +816,7 @@
       ".gz-img .hxa-img{width:100%;height:100%;object-fit:cover;display:block}",
       ".ent-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}",
       ".ent-cell{border:1px solid #DCD5C4;border-radius:8px;padding:8px 10px;background:#FBF9F3}",
-      ".ent-cell span{display:block;font-size:11px;color:#7A7466}",
+      ".ent-cell span{display:block;font-size:11px;color:#5F676E}",
       ".ent-cell b{display:block;font-size:14px;margin-top:2px}",
       ".ent-hist{font-size:12.5px;line-height:1.7;color:#3F4A57;border-left:2px solid #D8CFBB;padding:2px 0 2px 10px;margin:6px 0}",
       ".ent-link{all:unset;cursor:pointer;border-bottom:1px dotted rgba(39,56,75,.45)}",
@@ -655,7 +824,7 @@
       ".hxa-ribbon{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 4px}",
       ".hxa-rib{position:relative;margin:0;border-radius:8px;overflow:hidden;height:86px;background:#E7E2D6}",
       ".hxa-rib .hxa-img{width:100%;height:100%;object-fit:cover;display:block}",
-      ".hxa-rib figcaption{position:absolute;left:0;right:0;bottom:0;padding:3px 7px;font-size:10.5px;color:#F6F2E7;background:linear-gradient(rgba(0,0,0,0),rgba(10,16,24,.6))}",
+      ".hxa-rib figcaption{position:absolute;left:0;right:0;bottom:0;padding:3px 7px;font-size:10.5px;color:#F6F2E7;background:linear-gradient(rgba(10,16,24,.65),rgba(10,16,24,.86))}",
       ".fac-thumb{display:block;flex:none;width:52px;height:32px;border-radius:6px;overflow:hidden;background:#E7E2D6}",
       ".fac-thumb .hxa-img{width:100%;height:100%;object-fit:cover;display:block}",
       ".fac-cover{height:78px;border-radius:8px;overflow:hidden;margin-bottom:8px;background:#E7E2D6}",
@@ -673,7 +842,7 @@
     forMeeting: forMeeting, meetBanner: meetBanner,
     forIndustry: forIndustry, entScene: entScene,
     forProject: forProject, projectThumb: projectThumb,
-    forEvent: forEvent, eventBanner: eventBanner, newsImg: newsImg,
+    forEvent: forEvent, eventBanner: eventBanner, tipBanner: tipBanner, newsImg: newsImg,
     V9_SCENE: V9_SCENE, storyScene: storyScene, storyBanner: storyBanner, memoirImg: memoirImg,
     economyBanner: economyBanner, archiveBanner: archiveBanner,
     forFacility: forFacility, facThumb: facThumb,
