@@ -34650,6 +34650,7 @@ function startOfMonth(){
   try{if(window.HX&&HX.infoGate)HX.infoGate.tickMonth(G);}catch(eIG2){}
   try{if(window.HX&&HX.intGroups)HX.intGroups.tickMonth(G);}catch(eITG){}
   try{if(window.HX&&HX.hhDetail)HX.hhDetail.tickMonth(G);}catch(eITD){}
+  try{if(window.HX&&HX.followLife)HX.followLife.tickMonth(G);}catch(eFL){}
   if(window.HX&&HX.admin&&HX.admin.tick){try{HX.admin.tick(G);}catch(e){}}
   var st=G.stats,lo=G.local;
   G.energy=clamp(Math.round(BAL.energyBase+st.health*BAL.energyPerHealth+(G.energyBonus||0)),0,BAL.energyMax);
@@ -48396,11 +48397,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.30";
-var GAME_BUILD="2026-12-24.74";
+var GAME_VERSION="0.93.31";
+var GAME_BUILD="2026-12-24.75";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.31",name:"选路",date:"2026-12-24",
+   lead:"过日子遇上坎，最难的是咬牙拿主意那一下。现在你能跟住一户或一个人的难处：看他当时有哪几条路、按什么心思选了哪条、后来到底走成了什么样。",
+   groups:[
+     {kind:"new",items:[
+       "跟访开关：在个人档案里可以「跟访这个人」（同时最多跟 6 人）。平时顺当不吵你，一旦碰上收入受冲击、入不敷出或家庭遭遇链吃紧，当月自动记下一回完整的遭遇抉择。",
+       "几条路与为什么选：每回列出当时真实摆在面前的四条路（兼职贴补、借钱周转、换行当碰机会、窗口申请救助、全家紧缩开销、去外地闯荡按处境取舍），按本人性格标签、私房钱与欠账家底、外部救助与群体政策环境逐项打分排序，并写明白哪几条具体原因让他选了这一条。",
+       "结果见真章（跨月兑现）：选择不是写一段文案就完——兼职真进个人当月账、借钱真减家庭欠账但分期还本付息、紧缩开销真省钱但会连累家里孩子情绪、申请救助按民生和政策批、换行当要约一个月后才能知道成没成。上月的选择在下月结算时自动回填「后来的结果」，攒成可核对的全过程账。",
+       "回放与出主意：回放弹层支持按回查看、上一回/下一回、每 1.1 秒自动播放与时间线总览。跟访时你还能花精力「给他出个主意」，但他听不听由你们的亲近度和他的脾气决定；听了你的话走出好结果，亲近加深，带你栽了跟头，下回他就不那么信你了。"
+     ]}
+   ]},
   {v:"0.93.30",name:"人家",date:"2026-12-24",
    lead:"居民家庭不再只是一家一行总数。六户人家里每个成员都有自己的年龄、脾气、饭碗、私房钱和心路，政策的冷暖落到谁头上，谁的心里都有一笔账。",
    groups:[
@@ -54403,6 +54414,29 @@ function hxFacTick(){
     if (rem > 0) { var r2 = HX.wealth.post(G, { t: "flow", from: "cash", to: "ext", amt: rem, key: key + "|c", note: note }); if (!r2.ok) return { ok: false, err: r2.err || "扣款失败" }; }
     return { ok: true };
   }
+  /* 供跟访/回放等外部生活模块改个人当月收支：对当月流水做增量并同步 sumNet、私房钱与心情/亲近，幂等由调用方按 ym 保证 */
+  function applyDelta(G, hid, idx, dInc, dExp, note, moodD, bondD, mileTxt) {
+    G = G || root.G;
+    var P = profile(G, hid, idx); if (!P) return { ok: false };
+    var ym = absM(G), cur = null;
+    for (var i = 0; i < P.led.length; i++) if (P.led[i].ym === ym) cur = P.led[i];
+    dInc = Math.round(fin(dInc, 0)); dExp = Math.round(fin(dExp, 0));
+    if (cur) {
+      var oldNet = cur.net;
+      cur.inc = Math.max(0, cur.inc + dInc); cur.exp = Math.max(0, cur.exp + dExp);
+      cur.net = cur.inc - cur.exp;
+      cur.note = String(cur.note || "月度收支结算") + "；" + String(note || "变动");
+      P.sumNet = P.sumNet - oldNet + cur.net;
+      P.mInc = cur.inc; P.mExp = cur.exp; P.net = cur.net;
+    } else {
+      putMonthLed(P, ym, G, Math.max(0, dInc), Math.max(0, dExp), note || "临时收支");
+    }
+    P.stash = P.stash0 + P.sumNet;
+    if (moodD) P.mood = clamp(Math.round(P.mood + moodD), 0, 100);
+    if (bondD) P.bond = clamp(Math.round(P.bond + bondD), 0, 100);
+    if (mileTxt) pushMile(P, ym, G, mileTxt);
+    return { ok: true, stash: P.stash, mood: P.mood };
+  }
   function chainLog(C, G, txt) {
     if (!C) return;
     if (!Array.isArray(C.log)) C.log = [];
@@ -54675,6 +54709,7 @@ function hxFacTick(){
       + '</div>'
       + '<div class="hhd-foot"><button type="button" class="btn ghost hhd-to-grp" onclick="HX.hhDetail.closeDom();if(window.HX&&HX.intGroups)HX.intGroups.openDom();">去看「' + esc(P.groupName || P.gid) + '」这类人的群体诉求 →</button>'
       + '<button type="button" class="btn ghost" onclick="HX.hhDetail.closeDom()">合上个人档案</button></div>'
+      + (HX.followLife ? HX.followLife.cardHtml(G, P.hid, P.idx) : '')
       + '</div>';
   }
 
@@ -54726,6 +54761,7 @@ function hxFacTick(){
   }
 
   HX.hhDetail = {
+    applyDelta: applyDelta,
     ensure: ensure, profile: profile, findH: findH, splitFor: splitFor, calcNumbers: calcNumbers,
     quotes: quotes, referJob: referJob, giftCash: giftCash, talkTo: talkTo,
     tickMonth: tickMonth, refRate: refRate, groupInfo: groupInfo, entryHtml: entryHtml,
@@ -54733,6 +54769,505 @@ function hxFacTick(){
     bodyHtml: bodyHtml, actDom: actDom, JOBST: JOBST
   };
   if (typeof setTimeout === "function") setTimeout(function () { try { ensureWrap(); } catch (e) { } }, 0);
+})(typeof window !== "undefined" ? window : this);
+
+/* ===== 面对困难的不同选择：跟访与遭遇决策回放（0.93.31「选路」，31.9-3） =====
+   只有开启「跟访这个人」的对象才记抉择；没真难处不硬编剧情。
+   每回：4 条候选路线按性格/家底/外部救助与政策打分 → 本人选最高分那条（玩家可出主意，听不听看 bond 与脾气）
+   → 当月真实生效 + 挂跨月 pending，下月结算回填「后来的结果」（含玩家被采纳后的信誉反馈 bond 增减）。
+   全部状态存于 G.followLife（纯数据，不存函数/DOM/G 引用）；播放定时器只在闭包内。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  function fin(v, d) { return (v === undefined || v === null || isNaN(v)) ? d : v; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function h32(str) { var s = String(str), h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) | 0; } return (h >>> 0); }
+  function absM(G) { return fin(G.year, 0) * 12 + fin(G.month, 1); }
+  function yLab(G) { try { if (typeof root.absYear === "function") return root.absYear(); } catch (e) { } return fin(G.year, 0); }
+
+  var ODEF = {
+    gig: { n: "兼职能扛", tag: "吃苦补贴", desc: "正职之外再接零活、跑夜班，当月就多一笔进项，累的是自己。" },
+    borrow: { n: "借钱周转", tag: "借新补旧", desc: "找亲友借笔现钱堵窟窿，当月宽松、家庭欠账立减，之后两月连本带息还。" },
+    rejob: { n: "换行当碰机会", tag: "另谋生路", desc: "掏点车马置装钱去新厂新行当应聘，成败得下个月才见分晓。" },
+    aid: { n: "申请政策救助", tag: "找政策兜底", desc: "去街道民政窗口申请临时救助，能不能批全看民生账和政策倾向。" },
+    cut: { n: "全家紧缩开销", tag: "省吃俭用", desc: "零花砍掉、菜金压薄，当月立刻省钱，但家里气氛和孩子难免受委屈。" },
+    move: { n: "去外地闯荡", tag: "换个地方", desc: "本地实在熬不住就去外地找活路，进项机会多些，人得离家。" }
+  };
+  var NEW_JOBS = ["园区操作工", "物流分拣员", "门店理货员", "设备维保学徒", "食堂帮厨班长"];
+  var MAX_FOLLOW = 6, PLAY_T = null, CUR_KEY = "", CUR_IDX = 0, VIEW = "play";
+
+  function ensure(G) {
+    G = G || root.G; if (!G) return null;
+    if (!G.followLife || typeof G.followLife !== "object") G.followLife = { v: 1, lastYm: 0, seq: 0, follows: {}, eps: {} };
+    var S = G.followLife;
+    if (!S.follows || typeof S.follows !== "object") S.follows = {};
+    if (!S.eps || typeof S.eps !== "object") S.eps = {};
+    if (typeof S.seq !== "number") S.seq = 0;
+    return S;
+  }
+  function hd() { return HX.hhDetail || null; }
+  function keyOf(hid, idx) { return hid + "#m" + idx; }
+  function findF(S, hid, idx) { return S.follows[keyOf(hid, idx)] || null; }
+
+  function isTriggered(P, h) {
+    var js = P.jobSt;
+    if (js === "shock" || js === "strain" || js === "slip" || js === "hard" || js === "move" || js === "rework") return true;
+    if (h.chain && h.chain.st === "act") return true;
+    if (fin(P.net, 0) < 0 || P.stash < 600) return true;
+    return false;
+  }
+  function buildOpts(G, P, h, m, mn, adv) {
+    var C = h.chain, traits = P.traits || [], has = function (t) { return traits.indexOf(t) >= 0; };
+    var st = 0, money = 0, pol = 0;
+    try { st = fin(G.local.economy, 50); money = fin(G.local.finance, 50); } catch (e) { st = 50; money = 50; }
+    var liv = fin(h.sat, 50), D_eco = 50;
+    try { D_eco = fin(G.local.economy, 50); } catch (e2) { }
+    var borrowAmt = clamp(Math.round((h.income || 3000) * 0.28), 600, 1600);
+    var gigPay = clamp(Math.round((h.income || 3000) * 0.14), 300, 950);
+    var rejobCost = clamp(Math.round(Math.max(500, mn.inc) * 0.12), 80, 260);
+    var saveAmt = clamp(Math.round(Math.max(300, mn.exp) * 0.2), 60, 320);
+    var aidProb = clamp(0.28 + (liv - 45) * 0.006 + fin(P.groupBonus, 0) * 0.012 + (C && fin(C.fillNow, 0) > 0.8 ? 0.12 : 0), 0.1, 0.86);
+    var rejobProb = clamp(0.34 + (st - 50) * 0.008 + (has("有手艺") ? 0.13 : 0) + (has("敢闯") ? 0.08 : 0) + (C && C.aidJob ? 0.16 : 0) - (has("认死理") ? 0.06 : 0), 0.15, 0.88);
+    var pool = [];
+    function push(id, extra) {
+      var d = ODEF[id], o = { id: id, n: d.n, tag: d.tag, desc: d.desc, score: 0 };
+      var s = 50;
+      if (id === "gig") {
+        s = 54 + (st - 50) * 0.25 - (P.mood - 50) * 0.1 + (has("肯吃苦") ? 14 : 0) + (has("要强") ? 9 : 0) - (has("慢性病") ? 6 : 0);
+        if (P.gigLastYm === absM(G) - 1) s -= 16; /* 上月刚连轴转过，人吃不消 */
+        o.meta = { amt: Math.round(gigPay * (P.gigLastYm === absM(G) - 1 ? 0.85 : 1)) };
+      } else if (id === "borrow") {
+        s = 44 + (C && fin(C.debt, 0) > (C.baseInc || 3000) ? 14 : 0) + (P.stash < 1200 ? 10 : -6) + (has("安稳") ? 8 : 0) - (has("爱面子") ? 7 : 0) - (has("精打细算") ? 8 : 0) - (P.loanLeft > 0 ? 22 : 0);
+        o.meta = { amt: borrowAmt };
+      } else if (id === "rejob") {
+        s = 46 + rejobProb * 34 + (has("有手艺") ? 10 : 0) + (has("敢闯") ? 8 : 0) - (has("安稳") ? 12 : 0) + (P.stash < rejobCost ? -12 : 6);
+        o.meta = { cost: rejobCost, prob: Math.round(rejobProb * 100) / 100 };
+      } else if (id === "aid") {
+        s = 38 + aidProb * 42 - (has("爱面子") ? 18 : 0) - (has("要强") ? 12 : 0) + (has("精打细算") ? 7 : 0);
+        o.meta = { prob: Math.round(aidProb * 100) / 100 };
+      } else if (id === "cut") {
+        s = 50 + (P.stash < 1000 ? 10 : 0) + (has("精打细算") ? 13 : 0) - (has("顾家") ? 20 : 0) - (has("心软") ? 10 : 0) - (P.jobSt === "shock" ? 0 : 4);
+        o.meta = { save: saveAmt };
+      } else if (id === "move") {
+        var canM = (st < 50 || P.jobSt === "slip" || P.jobSt === "hard" || P.jobSt === "move" || (C && C.branch === "s"));
+        s = canM ? (46 + (50 - st) * 0.9 + (has("敢闯") ? 12 : 0) - (has("顾家") ? 14 : 0) - (has("安稳") ? 12 : 0)) : 12;
+        o.meta = {};
+      }
+      if (adv && adv.optId === id) {
+        var trustB = 24 + (P.bond - 50) * 0.65 - ((has("认死理") || has("要强")) ? 9 : 0);
+        s += trustB; o.advBoost = Math.round(trustB);
+      }
+      o.score = Math.round(s * 10) / 10;
+      pool.push(o);
+    }
+    push("gig"); push("borrow"); push("rejob"); push("aid"); push("cut"); push("move");
+    pool.sort(function (a, b) { return b.score - a.score || a.id.localeCompare(b.id); });
+    var top = pool.slice(0, 4);
+    if (adv && top.map(function (x) { return x.id; }).indexOf(adv.optId) < 0) {
+      var ao = pool.filter(function (x) { return x.id === adv.optId; })[0];
+      if (ao) top[top.length - 1] = ao;
+    }
+    return top;
+  }
+
+  function buildWhy(G, P, h, m, mn, chosen, adv, accepted) {
+    var out = [], C = h.chain, traits = P.traits || [], has = function (t) { return traits.indexOf(t) >= 0; };
+    if (chosen.id === "borrow") out.push("家里眼下欠账紧巴（私房钱只剩 " + P.stash + " 元），他盘算先弄笔现钱把窟窿填平最急。");
+    else if (chosen.id === "gig") out.push("求人不如求己，他宁可自己多受累把进项补上" + (P.gigLastYm ? "（不过连着熬夜，身子也吃不消）" : "") + "。");
+    else if (chosen.id === "rejob") out.push("他觉得老这么耗着不是个事，想赌一把换个有奔头的行当（粗算约有 " + Math.round((chosen.meta.prob || 0.5) * 100) + "% 把握）。");
+    else if (chosen.id === "aid") out.push("眼下实在没别的活路，政策窗口救助只要批下来就是真金白银，不需要自己硬扛。");
+    else if (chosen.id === "cut") out.push("借钱要还、外头活也不好找，他宁可先从自家嘴上、零花上省出一笔来应急。");
+    else out.push("本地机会实在太少，他觉得换个地方凭力气吃饭兴许还能闯出来。");
+
+    var tPhrase = [];
+    if (has("爱面子") || has("要强")) tPhrase.push("性子要强、脸皮薄，抹不开面子伸手求人");
+    if (has("精打细算")) tPhrase.push("会算账，知道借钱利息贵");
+    if (has("顾家") || has("心软")) tPhrase.push("最心疼家里人，不肯省孩子的嘴和老人的药");
+    if (has("敢闯") || has("有手艺")) tPhrase.push("胆子大、身上有手艺，不怕从头再来");
+    if (tPhrase.length) out.push("他的脾气在这摆着：" + tPhrase.join("；") + "。");
+
+    if (chosen.id === "aid" || chosen.id === "rejob" || chosen.id === "gig") {
+      out.push("外头环境也压秤：本级经济 " + Math.round(fin(G.local.economy, 50)) + " 分、这家人生活满意 " + Math.round(fin(h.sat, 50)) + " 分" + (P.groupBonus ? "，政策对这类群体的净影响是 " + (P.groupBonus > 0 ? "+" : "") + P.groupBonus + " 分" : "") + "，这条路的现实把握就是这么算出来的。");
+    }
+    if (adv) {
+      out.push(accepted
+        ? "你提前劝过他走这条：你们亲近分有 " + Math.round(P.bond) + "，他把你这话听进去了。"
+        : "你劝他走「" + (ODEF[adv.optId] ? ODEF[adv.optId].n : adv.optId) + "」，但他这性子拗、更信自己的盘算，没听你的。");
+    }
+    return out;
+  }
+
+  function snapNums(P, h) { return { stash: P.stash, debt: Math.round(fin(h.chain && h.chain.debt, 0)), mood: Math.round(P.mood), inc: P.mInc }; }
+
+  function makeEpisode(G, key, F) {
+    var H = hd(); if (!H) return null;
+    var fh = H.findH(G, F.hid); if (!fh || !fh.h.members || !fh.h.members[F.idx]) return null;
+    var h = fh.h, m = h.members[F.idx], P = H.profile(G, F.hid, F.idx); if (!P) return null;
+    if (!isTriggered(P, h)) return null;
+    var list = (G.followLife.eps[key] || []), ym = absM(G);
+    for (var i = 0; i < list.length; i++) if (list[i].ym === ym) return null; /* 同月已有，不重复造 */
+    var mn = { inc: P.mInc, exp: P.mExp, net: fin(P.net, P.mInc - P.mExp) };
+    var adv = (F.adv && F.adv.optId) ? F.adv : null;
+    var opts = buildOpts(G, P, h, m, mn, adv), chosen = opts[0];
+    var accepted = !!(adv && adv.optId === chosen.id);
+    var before = snapNums(P, h), C = h.chain, why = buildWhy(G, P, h, m, mn, chosen, adv, accepted);
+    var immTxt = "", pend = null;
+
+    if (chosen.id === "gig") {
+      var gp = chosen.meta.amt;
+      H.applyDelta(G, F.hid, F.idx, gp, 0, "打零工加班补贴", -5, 0, "遇上难处没闲着，晚上出去跑零活，多挣了 " + gp + " 元回来。");
+      P.gigLastYm = ym;
+      pend = { kind: "gig", dueYm: ym + 1, epN: list.length + 1, amt: gp };
+      immTxt = "当晚就接了活，当月个人进账多了 " + gp + " 元，人也累掉一层皮。";
+    } else if (chosen.id === "borrow") {
+      var ba = chosen.meta.amt, debtDrop = 0;
+      if (C && C.debt > 0) { debtDrop = Math.min(C.debt, Math.round(ba * 0.55)); C.debt = Math.max(0, C.debt - debtDrop); }
+      H.applyDelta(G, F.hid, F.idx, ba, 0, "亲友周转借款", 4, 0, "低头找人借了 " + ba + " 元周转，嘴上说着不急，心里压了块石头。");
+      P.loanLeft = fin(P.loanLeft, 0) + Math.round(ba * 1.08);
+      pend = { kind: "loan", dueYm: ym + 1, epN: list.length + 1, principal: ba, debtDrop: debtDrop };
+      immTxt = "当月借来 " + ba + " 元到账，还掉家庭一部分欠账（" + debtDrop + " 元），手头松了，但肩上多了一笔带息的人情债。";
+    } else if (chosen.id === "rejob") {
+      var rc = chosen.meta.cost;
+      H.applyDelta(G, F.hid, F.idx, 0, rc, "换行应聘车马置装", -2, 0, "决定去新行当碰碰机会，先贴进去 " + rc + " 元车马置装钱。");
+      pend = { kind: "rejob", dueYm: ym + 1, epN: list.length + 1, prob: chosen.meta.prob };
+      immTxt = "当月先贴出 " + rc + " 元置装路费去跑面试，offer 还没影，结果要等下个月才见分晓。";
+    } else if (chosen.id === "aid") {
+      var ap = chosen.meta.prob, hitA = (h32("aidRes|" + key + "|" + ym) % 1000) / 1000 < ap;
+      if (hitA) {
+        var aa = clamp(Math.round((h.income || 3000) * 0.2), 300, 1100), dd = 0;
+        if (C && C.debt > 0) { dd = Math.min(C.debt, Math.round(aa * 0.5)); C.debt = Math.max(0, C.debt - dd); }
+        H.applyDelta(G, F.hid, F.idx, aa, 0, "临时救助金拨付", 4, 0, "窗口救助批下来了，" + aa + " 元救助金到账，心里一块石头落了地。");
+        immTxt = "跑了一趟窗口，材料核过后救助金 " + aa + " 元当场批拨到位" + (dd ? "，顺手抵了一部分欠账" : "") + "。";
+      } else {
+        H.applyDelta(G, F.hid, F.idx, 0, 35, "跑窗口路费", -4, 0, "去申请救助没被当场批下，让回去补证明，白搭了工夫。");
+        immTxt = "窗口看完材料说还差证明、暂不符合当批条件，白跑了这一趟（路费花去 35 元）。结果当下了然。";
+      }
+    } else if (chosen.id === "cut") {
+      var sv = chosen.meta.save;
+      H.applyDelta(G, F.hid, F.idx, 0, -sv, "全家紧缩开销", -4, 0, "为了省钱，这个月零花和菜金都往最紧里掐，省下了 " + sv + " 元。");
+      /* 跨成员传导：家里有在读孩子，省到教育上孩子心里委屈 */
+      var sideKid = null;
+      for (var k = 0; k < (h.members || []).length; k++) {
+        if (k !== F.idx && h.members[k].role === "子女" && /在读/.test(h.members[k].job || "")) {
+          H.applyDelta(G, h.id, k, 0, 0, "", -6, 0, "爸妈说家里紧，我的学习资料开销先缓一缓，嘴上答应心里不是滋味。");
+          sideKid = h.members[k].name; break;
+        }
+      }
+      pend = { kind: "cut", dueYm: ym + 1, epN: list.length + 1, save: sv, kid: sideKid };
+      immTxt = "当月硬是从牙缝里省下 " + sv + " 元" + (sideKid ? "，可孩子的" + sideKid + "费用也跟着受了牵连" : "，家里饭桌明显素了不少") + "。";
+    } else if (chosen.id === "move") {
+      H.applyDelta(G, F.hid, F.idx, 0, 80, "外出车马盘缠", -3, 0, "收拾好包袱准备去外地谋生，先花了 80 元盘缠。");
+      pend = { kind: "move", dueYm: ym + 1, epN: list.length + 1 };
+      immTxt = "先买了车票备了盘缠，人准备动身，能不能在外地站住脚得下个月看。";
+    }
+
+    var ep = {
+      n: (list.length ? list[list.length - 1].n : 0) + 1, ym: ym, t: yLab(G) + "年" + fin(G.month, 1) + "月",
+      name: P.name, role: P.role, hid: F.hid, idx: F.idx,
+      sit: sitLineOf(P, h, mn),
+      opts: opts.map(function (o) { return { id: o.id, n: o.n, tag: o.tag, desc: o.desc, score: o.score, prob: o.meta.prob !== undefined ? Math.round(o.meta.prob * 100) + "%" : "" }; }),
+      chosen: chosen.id, chosenN: chosen.n, why: why,
+      advice: adv ? { optId: adv.optId, name: (ODEF[adv.optId] || {}).n || adv.optId, accepted: accepted } : null,
+      before: before, after: null, imm: immTxt,
+      outcome: pend ? { status: "wait", lines: [] } : { status: "done", lines: [] },
+      pendKind: pend ? pend.kind : ""
+    };
+    if (!pend) { ep.after = snapNums(P, h); ep.outcome.lines.push(immTxt); }
+    list.push(ep);
+    G.followLife.eps[key] = list.slice(-36);
+    F.pend = F.pend || [];
+    if (pend) F.pend.push(pend);
+    F.adv = null; /* 主意用完即清，下一回再重新出 */
+    F.lastGenYm = ym;
+    return ep;
+  }
+
+  function sitLineOf(P, h, mn) {
+    var C = h.chain;
+    if (C && C.st === "act") return "家里正摊上「" + (C.title || C.kindName || "大事件") + "」（" + (C.stageName || "处置中") + "），这个月个人到手约 " + P.mInc + " 元、开销 " + P.mExp + " 元" + (C.debt > 0 ? "，家里还欠着 " + Math.round(C.debt) + " 元" : "") + "。";
+    if (C && C.st === "done" && C.out === "slip") return "家里那场事没缓过来，落进了长期困难，个人私房钱只剩 " + P.stash + " 元。";
+    return "家里这个月手头转不开（个人净余 " + P.net + " 元、私房钱剩 " + P.stash + " 元），得拿个主意怎么腾挪。";
+  }
+
+  function settlePend(G, key, F, ym) {
+    if (!F.pend || !F.pend.length) return 0;
+    var H = hd(), list = G.followLife.eps[key] || [], doneN = 0, keep = [], nextPends = [];
+    F.pend.forEach(function (pd) {
+      if (!pd || ym < pd.dueYm) { keep.push(pd); return; }
+      var ep = list.filter(function (x) { return x.n === pd.epN; })[0];
+      var fh = H.findH(G, F.hid); if (!fh || !ep) return;
+      var h = fh.h, P = H.profile(G, F.hid, F.idx); if (!P) return;
+      var line = "", good = false;
+      if (pd.kind === "rejob") {
+        var rHit = (h32("rejobRes|" + key + "|" + pd.dueYm) % 1000) / 1000 < pd.prob;
+        if (rHit) {
+          var nj = NEW_JOBS[h32("rejobJob|" + key + "|" + pd.dueYm) % NEW_JOBS.length];
+          P.jobOver = nj; P.stableJob = true;
+          var C = h.chain;
+          if (C && C.st === "act") {
+            C.aidJob = true;
+            if (C.branch === "s") { C.branch = "r"; C.stage = 3; C.stageName = "转岗恢复"; C.step = 0; C.dur = 2; C.startMul = C.mul; C.targetEnd = 0.98; }
+          }
+          H.applyDelta(G, F.hid, F.idx, 0, 0, "", 11, 0, "换行当真应聘上了「" + nj + "」，新活儿有了着落，人又精神了。");
+          line = "后来的结果：换行当成了！他应聘上「" + nj + "」，重新进入挣钱的正轨，人也松快了。"; good = true;
+        } else {
+          H.applyDelta(G, F.hid, F.idx, 0, 0, "", -6, 0, "出去跑了一轮应聘没一家要，置装钱打了水漂，还得回来想别的辙。");
+          line = "后来的结果：换行当没成。跑了几家厂子都没招他，上个月贴的路费置装钱收不回来，只好再寻出路。";
+        }
+      } else if (pd.kind === "loan") {
+        var curLeft = Math.max(0, fin(P.loanLeft, 0)), payNow = curLeft > 0 ? Math.min(Math.ceil(curLeft / 2), curLeft) : 0;
+        P.loanLeft = curLeft - payNow;
+        H.applyDelta(G, F.hid, F.idx, 0, payNow, "归还借款本息", P.stash >= payNow ? -1 : -5, 0, "到了还钱的日子，掏出 " + payNow + " 元归还本息，手头又紧了。");
+        var C2 = h.chain;
+        if (C2 && C2.debt > 0) C2.debt = Math.max(0, C2.debt - 150);
+        if (P.loanLeft > 0) nextPends.push({ kind: "loan", dueYm: ym + 1 });
+        line = "后来的结果：借款到期要还，这个月连本带息还出去 " + payNow + " 元" + (P.loanLeft > 0 ? "（还有约 " + P.loanLeft + " 元本息下个月再还一期）" : "（这笔人情债连本带息总算清完了）") + "。" + (P.stash < 500 ? "为了还债，他自己的私房钱见了底。" : "");
+      } else if (pd.kind === "gig") {
+        H.applyDelta(G, F.hid, F.idx, 0, 0, "", -3, 0, "连着一个月夜班零活下来，挣是挣到了钱，腰和腿开始抗议了。");
+        line = "后来的结果：兼职这路稳是稳，当月实打实多挣了钱，代价是人熬得够呛，腰腿疼了好几天。";
+        good = P.mood >= 45;
+      } else if (pd.kind === "cut") {
+        H.applyDelta(G, F.hid, F.idx, 0, 0, "", -2, 0, "紧缩过了一个月，钱是省下了，家里饭桌和气也跟着淡了。");
+        line = "后来的结果：一个月下来确实省下了约 " + pd.save + " 元应急，" + (pd.kid ? "只是孩子 " + pd.kid + " 那阵子闷闷不乐，学习开销还是没补上。" : "就是家里大人孩子跟着过了阵紧日子。");
+      } else if (pd.kind === "move") {
+        var mHit = (h32("moveRes|" + key + "|" + pd.dueYm) % 1000) / 1000 < 0.58;
+        if (mHit) {
+          H.applyDelta(G, F.hid, F.idx, 220, 0, "外地工头预支工钱", 5, 0, "到外地找着了活干，头个月就领了预支工钱，眼界也宽了。");
+          line = "后来的结果：出去闯这一步走对了，在外头找到正经活干，还预支到 220 元工钱寄回家。"; good = true;
+        } else {
+          H.applyDelta(G, F.hid, F.idx, 0, 60, "外地吃住花销", -7, 0, "外地活没想象中好找，吃住天天花钱，人有些想家。");
+          line = "后来的结果：外地也不比家里好混，待了快一个月还没落定长期活，吃住倒花出去 60 元。";
+        }
+      }
+      if (ep.advice && ep.advice.accepted) {
+        var dB = good ? 7 : -9;
+        P.bond = clamp(P.bond + dB, 0, 100);
+        H.applyDelta(G, F.hid, F.idx, 0, 0, "", 0, 0, good ? "亏得当初听了你的劝，这步棋走对了，他对你更信一分。" : "当初听了你的主意却落了这么个结果，他心里难免有点埋怨。");
+        line += good ? "（因听了你的主意走对了，他对你更亲近了。）" : "（这条是你劝他走的，结果不好，他嘴上不说心里有点犯嘀咕。）";
+      }
+      ep.outcome.status = "done"; ep.outcome.lines.push(line); ep.after = snapNums(P, h);
+      ep.after.bond = Math.round(P.bond);
+      doneN++;
+    });
+    F.pend = keep.concat(nextPends);
+    return doneN;
+  }
+
+  function tickMonth(G, force) {
+    G = G || root.G; if (!G || G.ended) return { ok: false, err: "不在进行中" };
+    var S = ensure(G), ym = absM(G);
+    if (S.lastYm === ym && !force) return { ok: true, ran: false };
+    S.lastYm = ym;
+    var settled = 0, created = 0;
+    Object.keys(S.follows).forEach(function (k) {
+      var F = S.follows[k]; if (!F) return;
+      if (!G.followLife.eps[k]) G.followLife.eps[k] = [];
+      settled += settlePend(G, k, F, ym);
+      var ep = makeEpisode(G, k, F);
+      if (ep) created++;
+    });
+    return { ok: true, ran: true, created: created, settled: settled };
+  }
+
+  function startFollow(hid, idx) {
+    var G = root.G; if (!G) return { ok: false, err: "没有存档" };
+    var H = hd(); if (!H || !H.findH(G, hid)) return { ok: false, err: "找不到这个人" };
+    var S = ensure(G), key = keyOf(hid, idx);
+    if (S.follows[key]) return { ok: true, already: true };
+    if (Object.keys(S.follows).length >= MAX_FOLLOW) return { ok: false, err: "最多同时跟访 " + MAX_FOLLOW + " 个人，先取消一个再跟新的" };
+    S.follows[key] = { key: key, hid: hid, idx: idx, sinceYm: absM(G), sinceT: yLab(G) + "年" + G.month + "月", pend: [], adv: null };
+    if (!S.eps[key]) S.eps[key] = [];
+    makeEpisode(G, key, S.follows[key]); /* 若此刻正在难处，立刻记第 1 回 */
+    try { root.save(); } catch (eS) { }
+    return { ok: true, eps: S.eps[key].length };
+  }
+  function stopFollow(hid, idx) {
+    var S = ensure(root.G), key = keyOf(hid, idx);
+    if (S.follows[key]) delete S.follows[key];
+    try { root.save(); } catch (eS) { }
+    return true;
+  }
+  function advise(hid, idx, optId) {
+    var G = root.G, S = ensure(G), key = keyOf(hid, idx), F = S.follows[key];
+    if (!F) return { ok: false, err: "还没开启跟访这个人" };
+    if (!ODEF[optId]) return { ok: false, err: "没有这条路" };
+    if (fin(G.energy, 0) < 1) return { ok: false, err: "精力不够（出趟主意也要跑一趟说说话，需 1 点精力）" };
+    G.energy = clamp(fin(G.energy, 0) - 1, 0, 100);
+    F.adv = { optId: optId, setYm: absM(G) };
+    var P = hd().profile(G, hid, idx);
+    if (P) P.lastAdvNote = "你给他出主意，劝他下回优先考虑「" + ODEF[optId].n + "」——下回遇困拿主意时生效。";
+    try { root.save(); } catch (eS) { }
+    return { ok: true, optId: optId };
+  }
+  function testTriggerNext(G, hid, idx) { return makeEpisode(G || root.G, keyOf(hid, idx), ensure(G || root.G).follows[keyOf(hid, idx)]); }
+
+  /* ---------------- UI ---------------- */
+  function cardHtml(G, hid, idx) {
+    var S = ensure(G), key = keyOf(hid, idx), F = S.follows[key], list = S.eps[key] || [];
+    var P = hd().profile(G, hid, idx);
+    var pendTxt = F && F.adv ? ('你已出主意：下回劝他走「' + (ODEF[F.adv.optId] || {}).n + '」（还没用上，可换）') : '';
+    var optsB = F ? (['gig', 'rejob', 'cut', 'aid']).map(function (oid) {
+      return '<button type="button" class="fac-go" style="font-size:11.5px;padding:3px 8px" onclick="HX.followLife.advDom(\'' + esc(hid) + '\',' + idx + ',\'' + oid + '\')">劝他走「' + ODEF[oid].n + '」</button>';
+    }).join(" ") : "";
+    return '<div class="hhd-cd hhd-follow-card" style="margin-top:12px"><h4>七、跟访与遭遇决策回放（他遇坎时怎么拿主意）</h4>'
+      + '<div class="stat-help" style="margin-bottom:6px">开启跟访后，只要他碰上减收冲击、入不敷出或家庭遭遇链吃紧，当月就自动记下一回：摆着哪几条路、他按什么心思选了哪条、后来走成什么样。</div>'
+      + (F ? '<div style="margin-bottom:6px"><span class="hhd-tag">跟访中 · 自 ' + esc(F.sinceT) + '</span><span class="hhd-tag">已记 ' + list.length + ' 回</span><span class="hhd-tag">' + (F.pend && F.pend.length ? F.pend.length + ' 个抉择等下月看结果' : '结果均已见分晓') + '</span></div>'
+      : '<div style="margin-bottom:6px;color:#687078">眼下还没跟访这个人。同时最多跟 ' + MAX_FOLLOW + ' 人。</div>')
+      + (pendTxt ? '<div class="hhd-in" style="margin-bottom:6px">' + esc(pendTxt) + '</div>' : '')
+      + '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">'
+      + (F ? '<button type="button" class="fac-go hhd-open-replay" onclick="HX.followLife.openReplay(\'' + esc(hid) + '\',' + idx + ')">打开遭遇回放（' + list.length + '）</button>'
+           + '<button type="button" class="btn ghost" onclick="HX.followLife.stopFollowDom(\'' + esc(hid) + '\',' + idx + ')">取消跟访</button>'
+      : '<button type="button" class="fac-go hhd-start-follow" onclick="HX.followLife.startFollowDom(\'' + esc(hid) + '\',' + idx + ')">开启跟访这个人</button>')
+      + '</div>'
+      + (F ? '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #E3DCCD"><div class="stat-help" style="font-size:11.5px;margin-bottom:5px">给他出个主意（费 1 精力，下个未发生的抉择回合生效；他听不听由你们亲近度与他的脾气决定，结果好坏也会影响他往后信不信你）：</div>' + optsB + '</div>' : '')
+      + (P && P.lastAdvNote && F && F.adv ? '<div style="font-size:11.5px;color:#626A72;margin-top:4px">' + esc(P.lastAdvNote) + '</div>' : '')
+      + '</div>';
+  }
+  function openReplay(hid, idx) {
+    var G = root.G, S = ensure(G), key = keyOf(hid, idx), list = S.eps[key] || [];
+    if (!S.follows[key]) startFollow(hid, idx); /* 直接看回放也能顺手开启跟访 */
+    CUR_KEY = key; CUR_IDX = Math.max(0, list.length - 1); VIEW = "play";
+    stopPlay();
+    injectRCss();
+    var el = document.getElementById("hxFollowOv");
+    if (!el) { el = document.createElement("div"); el.id = "hxFollowOv"; el.style.cssText = "position:fixed;inset:0;z-index:100001;background:rgba(18,26,36,.64);overflow-y:auto;padding:18px 10px 36px"; document.body.appendChild(el); }
+    el.innerHTML = replayHtml(G);
+    return true;
+  }
+  function closeReplay() { stopPlay(); var el = typeof document !== "undefined" && document.getElementById("hxFollowOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
+  function refreshReplay() { var el = typeof document !== "undefined" && document.getElementById("hxFollowOv"); if (el) el.innerHTML = replayHtml(root.G); }
+  function curEpList(G) { return (ensure(G).eps[CUR_KEY] || []); }
+  function stepPlay(d) {
+    var list = curEpList(root.G); if (!list.length) return 0;
+    CUR_IDX = clamp(CUR_IDX + d, 0, list.length - 1);
+    if (CUR_IDX >= list.length - 1 && d > 0) stopPlay();
+    refreshReplay();
+    return CUR_IDX;
+  }
+  function stopPlay() { if (PLAY_T) { clearInterval(PLAY_T); PLAY_T = null; } }
+  function togglePlay() {
+    if (PLAY_T) { stopPlay(); refreshReplay(); return false; }
+    var list = curEpList(root.G); if (!list.length) return false;
+    if (CUR_IDX >= list.length - 1) CUR_IDX = 0;
+    var self = this;
+    PLAY_T = setInterval(function () {
+      try { if (CUR_IDX >= curEpList(root.G).length - 1) { stopPlay(); refreshReplay(); } else stepPlay(1); } catch (e) { stopPlay(); }
+    }, 1100);
+    refreshReplay();
+    return true;
+  }
+  function playState() { return { playing: !!PLAY_T, idx: CUR_IDX, view: VIEW, key: CUR_KEY }; }
+  function setView(v) { VIEW = v === "tl" ? "tl" : "play"; refreshReplay(); }
+
+  function replayHtml(G) {
+    if (!G) return "";
+    var S = ensure(G), list = S.eps[CUR_KEY] || [], F = S.follows[CUR_KEY];
+    var titleName = list.length ? list[0].name : (CUR_KEY ? (function () { var p = hd().profile(G, F ? F.hid : "", F ? F.idx : 0); return p ? p.name : "跟访对象"; })() : "");
+    var head = '<div class="hhd-hd"><div><h2>遭遇抉择回放 · ' + esc(titleName || "跟访对象") + '</h2>'
+      + '<div class="hhd-sub">共记下 ' + list.length + ' 回遇困抉择' + (F ? " · 自 " + esc(F.sinceT) + " 开始跟访" : " · 跟访已取消（记录保留）") + '</div></div>'
+      + '<button type="button" class="hhd-fc" style="background:#fff;border:1px solid #CFC6B4;color:#2B3138;border-radius:8px;padding:4px 11px;cursor:pointer" onclick="HX.followLife.closeReplay()">关闭</button></div>';
+    var bar = '<div class="hhd-rbar">'
+      + '<button type="button" class="fac-go" onclick="HX.followLife.playStep(-1)">上一回</button>'
+      + '<button type="button" class="fac-go hhd-auto-btn" onclick="HX.followLife.togglePlay()">' + (PLAY_T ? "暂停播放" : "自动播放") + '</button>'
+      + '<button type="button" class="fac-go" onclick="HX.followLife.playStep(1)">下一回</button>'
+      + '<span style="font-size:12px;color:#626A72">第 ' + (list.length ? CUR_IDX + 1 : 0) + ' / ' + list.length + ' 回</span>'
+      + '<button type="button" class="hhd-rtab' + (VIEW === "play" ? " on" : "") + '" onclick="HX.followLife.setView(\'play\')">按回播放</button>'
+      + '<button type="button" class="hhd-rtab' + (VIEW === "tl" ? " on" : "") + '" onclick="HX.followLife.setView(\'tl\')">全过程时间线</button>'
+      + '</div>';
+    if (!list.length) {
+      return '<div class="hhd-box" style="max-width:920px">' + head + bar + '<div class="hhd-in">跟访已经开启。眼下这人还没碰上非得咬牙拿主意的难处；等他遇上大事件减收、收支倒挂或欠债见底，每到一个这样的月份，这里会自动记下一回他的抉择。你也可以在个人档案底部花 1 精力提前「给他出个主意」，到时候看他听不听。</div></div>';
+    }
+    CUR_IDX = clamp(CUR_IDX, 0, list.length - 1);
+    if (VIEW === "tl") {
+      var nodes = list.map(function (ep, i) {
+        return '<div class="hhd-tl-node"><div class="hhd-tl-dot"></div><div class="hhd-tl-body"><div><b>' + esc(ep.t) + '</b> · 第 ' + ep.n + ' 回：选了「' + esc(ep.chosenN) + '」'
+          + '<span class="hhd-tag">' + (ep.outcome.status === "done" ? "结果已明" : "待下月见分晓") + '</span></div>'
+          + '<div style="font-size:12px;color:#555F68;margin:3px 0">' + esc(ep.imm) + '</div>'
+          + '<div style="font-size:12px;color:#2F5D46">' + esc(ep.outcome.lines[ep.outcome.lines.length - 1] || "（后文待结算）") + '</div>'
+          + '<button type="button" class="hhd-rtab" style="margin-top:4px" onclick="HX.followLife.jumpEp(' + i + ')">翻到这一回看详情</button></div></div>';
+      }).join("");
+      return '<div class="hhd-box" style="max-width:920px">' + head + bar + '<div class="hhd-tl">' + nodes + '</div></div>';
+    }
+    var ep = list[CUR_IDX], maxSc = Math.max.apply(null, ep.opts.map(function (o) { return o.score; }));
+    var optsH = ep.opts.map(function (o) {
+      var sel = o.id === ep.chosen, adv = ep.advice && ep.advice.optId === o.id;
+      return '<div class="hhd-opt' + (sel ? " sel" : "") + '"><div class="hhd-opt-h"><b>' + esc(o.n) + '</b><span class="hhd-tag">' + esc(o.tag) + '</span>'
+        + (sel ? '<b class="hhd-sel-tag">他选了这条</b>' : '') + (adv ? '<span class="hhd-pill">你劝的路' + (ep.advice.accepted ? " · 听了" : " · 没听") + '</span>' : '')
+        + '<span class="hhd-sc">倾向分 ' + o.score + '</span></div>'
+        + '<div class="hhd-opt-d">' + esc(o.desc) + (o.prob ? "（现实成功率约 " + esc(o.prob) + "）" : "") + '</div>'
+        + '<div class="hhd-bar" style="margin:4px 0 0"><i style="width:' + clamp(Math.round(o.score / Math.max(1, maxSc) * 100), 0, 100) + '%;background:' + (sel ? "#8C3A2B" : "#B8C0C8") + '"></i></div></div>';
+    }).join("");
+    var whyH = ep.why.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join("");
+    var b = ep.before || {}, af = ep.after || b;
+    var numDiff = function (lab, k, unit) { var d = Math.round(((af && af[k]) || 0) - ((b && b[k]) || 0)); return '<div class="hhd-kv"><span>' + lab + '</span><b>' + (b[k] || 0) + ' → ' + (af[k] || 0) + (unit || "") + '（' + (d > 0 ? "+" : "") + d + '）</b></div>'; };
+    var outLines = ep.outcome.lines.map(function (l) { return '<div style="margin-top:4px">' + esc(l) + '</div>'; }).join("");
+    return '<div class="hhd-box" style="max-width:920px">' + head + bar
+      + '<div class="hhd-rgrid"><div class="hhd-cd"><h4>' + esc(ep.t) + ' · 第 ' + ep.n + ' 回：摆在他面前的几条路</h4>'
+      + '<div class="hhd-in" style="margin:0 0 8px;border-left-color:#5B7A99">' + esc(ep.sit) + '</div>' + optsH + '</div>'
+      + '<div class="hhd-cd"><h4>他为什么选了「' + esc(ep.chosenN) + '」</h4><ul class="hhd-why">' + whyH + '</ul>'
+      + '<div class="hhd-kv" style="margin-top:8px"><span>数值变化（私房钱 / 欠账 / 心情）</span><b></b></div>'
+      + numDiff("个人私房钱", "stash", " 元") + numDiff("家庭欠账", "debt", " 元") + numDiff("心情心气", "mood", " 分")
+      + '</div></div>'
+      + '<div class="hhd-cd" style="margin-top:12px"><h4>走出来的结果</h4><div style="font-size:12.5px"><b>当月动静：</b>' + esc(ep.imm) + '</div>'
+      + (outLines && ep.outcome.status === "done" ? outLines : '<div style="margin-top:6px;color:#8A6A1F;font-size:12.5px">这一回的后文还没走完——换行当、借款或外出闯荡这类抉择，要等下个月结算才知道到底成没成。往后推进月份后再来看，这里会自动补上结果。</div>')
+      + '</div></div>';
+  }
+  function jumpEp(i) { VIEW = "play"; stopPlay(); CUR_IDX = clamp(i, 0, curEpList(root.G).length - 1); refreshReplay(); }
+
+  function injectRCss() {
+    if (typeof document === "undefined" || document.getElementById("hxFollowCss")) return;
+    var st = document.createElement("style"); st.id = "hxFollowCss";
+    st.textContent = [
+      "#hxFollowOv .hhd-box{background:#FBF9F3;color:#2B3138;border:1px solid #D8D0C0;border-radius:12px;max-width:940px;margin:0 auto;padding:18px 20px;box-sizing:border-box;font-size:13px;line-height:1.6;box-shadow:0 14px 40px rgba(0,0,0,.28)}",
+      "#hxFollowOv .hhd-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:1px solid #E2DACB;padding-bottom:10px}#hxFollowOv .hhd-hd h2{margin:0;font-size:19px;color:#2B3138}",
+      "#hxFollowOv .hhd-sub{font-size:12px;color:#6B737B;margin-top:3px}",
+      "#hxFollowOv .hhd-cd{background:#fff;border:1px solid #E3DCCD;border-radius:10px;padding:10px 12px}#hxFollowOv .hhd-cd h4{margin:0 0 6px;font-size:14px;color:#2B3138}",
+      "#hxFollowOv .hhd-kv{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0;border-bottom:1px dashed #F0EBE1}",
+      "#hxFollowOv .hhd-bar{height:6px;background:#EFEAE0;border-radius:4px;overflow:hidden;margin:3px 0 8px}.hhd-bar i{display:block;height:100%}",
+      "#hxFollowOv .hhd-in{background:#F7F3E8;border-left:3px solid #8C3A2B;padding:8px 10px;border-radius:6px;font-size:12.5px;margin-top:8px}",
+      "#hxFollowOv .hhd-pill{display:inline-block;border:1px solid #CFC6B4;border-radius:99px;padding:1px 8px;font-size:11px;background:#F3EFE5;margin:2px 4px 2px 0}",
+      "#hxFollowOv .hhd-tag{display:inline-block;background:#EFE9DC;border-radius:5px;padding:1px 7px;font-size:11.5px;margin:2px 4px 2px 0;color:#4A3F30}",
+      ".hhd-rbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}",
+      ".hhd-rtab{border:1px solid #CFC6B4;background:#fff;color:#2B3138;border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer}.hhd-rtab.on{background:#2F6B52;color:#fff;border-color:#2F6B52}",
+      ".hhd-rgrid{display:grid;grid-template-columns:1.35fr 1fr;gap:12px}",
+      ".hhd-opt{border:1px solid #E0D8C8;border-radius:9px;padding:8px 10px;margin-bottom:8px;background:#FDFCF9}",
+      ".hhd-opt.sel{border-color:#8C3A2B;background:#FBF2EF;box-shadow:0 0 0 1px rgba(140,58,43,.15)}",
+      ".hhd-opt-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}.hhd-sel-tag{color:#8C3A2B;font-size:12px}.hhd-sc{margin-left:auto;font-size:12px;color:#667078}",
+      ".hhd-opt-d{font-size:12px;color:#56606A;margin-top:3px}",
+      ".hhd-why{margin:4px 0;padding-left:18px;font-size:12.5px}.hhd-why li{margin-bottom:5px}",
+      ".hhd-tl{position:relative;margin-top:8px;border-left:2px solid #D5CCBA;padding-left:18px}",
+      ".hhd-tl-node{position:relative;padding:0 0 12px}.hhd-tl-dot{position:absolute;left:-25px;top:4px;width:10px;height:10px;border-radius:50%;background:#8C3A2B;border:2px solid #fff}",
+      ".hhd-tl-body{background:#fff;border:1px solid #E3DCCD;border-radius:9px;padding:9px 11px}",
+      "@media (max-width:760px){.hhd-rgrid{grid-template-columns:1fr}.hhd-box{padding:12px}}"
+    ].join("\n");
+    (document.head || document.body).appendChild(st);
+  }
+
+  function startFollowDom(hid, idx) {
+    var r = startFollow(hid, idx);
+    if (!r.ok && r.err) { try { root.toast(r.err); } catch (eT) { } }
+    try { if (root.save) root.save(); if (root.render) root.render(); } catch (eR) { }
+    if (HX.hhDetail) HX.hhDetail.refreshDom();
+    return r;
+  }
+  function stopFollowDom(hid, idx) { stopFollow(hid, idx); if (HX.hhDetail) HX.hhDetail.refreshDom(); return true; }
+  function advDom(hid, idx, oid) {
+    var r = advise(hid, idx, oid);
+    if (!r.ok && r.err) { try { root.toast(r.err); } catch (eT) { } }
+    try { if (root.save) root.save(); if (root.render) root.render(); } catch (eR) { }
+    if (HX.hhDetail) HX.hhDetail.refreshDom();
+    return r;
+  }
+
+  HX.followLife = {
+    ensure: ensure, startFollow: startFollow, stopFollow: stopFollow, advise: advise,
+    tickMonth: tickMonth, makeEpisode: testTriggerNext, isTriggered: isTriggered, ODEF: ODEF,
+    openReplay: openReplay, closeReplay: closeReplay, togglePlay: togglePlay, playStep: stepPlay,
+    setView: setView, jumpEp: jumpEp, playState: playState, replayHtml: replayHtml, cardHtml: cardHtml,
+    startFollowDom: startFollowDom, stopFollowDom: stopFollowDom, advDom: advDom,
+    MAX_FOLLOW: MAX_FOLLOW
+  };
 })(typeof window !== "undefined" ? window : this);
 
 /* ===== 信息分层门控与呈报修饰（0.93.28「虚实」，31.2-10） =====

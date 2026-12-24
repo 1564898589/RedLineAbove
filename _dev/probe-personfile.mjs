@@ -226,10 +226,10 @@ export default async function (page) {
     e3b && e3b.cnt > 0 && e3b.matched && e3b.cyc, e3b);
 
   /* F1 版本与公告 */
-  const f1 = await page.eval(`(function(){var p=PATCHNOTES[0]||{}, txt=JSON.stringify(p);
+  const f1 = await page.eval(`(function(){var p=PATCHNOTES.filter(function(x){return x.v==="0.93.30";})[0]||{}, txt=JSON.stringify(p);
     var bad=(txt.match(/中国|美国|苏联|日本|英国|法国|德国|俄罗斯|共产党|中共|北京|上海|广东|深圳|毛泽东|邓小平|马克思|列宁/g)||[]);
     return {ver:GAME_VERSION, v:p.v, name:p.name, full:txt.indexOf('个人档案')>=0&&txt.indexOf('私房钱')>=0&&txt.indexOf('群体')>=0, bad:bad.length};})()`);
-  ok("F1 版本 0.93.30、PATCHNOTES 首条「人家」口径完整且无现实专名", f1.ver === "0.93.30" && f1.v === "0.93.30" && f1.name === "人家" && f1.full && f1.bad === 0, f1);
+  ok("F1 版本 >=0.93.30、PATCHNOTES「人家」条目口径完整且无现实专名", /^0\.93\.(3\d|[4-9]\d)$/.test(f1.ver) && f1.v === "0.93.30" && f1.name === "人家" && f1.full && f1.bad === 0, f1);
 
   const errs = (page.errors || []).filter((e) => !/favicon|Failed to load resource/.test(e));
   ok("F2 全程无脚本异常", errs.length === 0, errs.slice(0, 3));
