@@ -34650,6 +34650,7 @@ function startOfMonth(){
   try{if(window.HX&&HX.infoGate)HX.infoGate.tickMonth(G);}catch(eIG2){}
   try{if(window.HX&&HX.intGroups)HX.intGroups.tickMonth(G);}catch(eITG){}
   try{if(window.HX&&HX.facGrid)HX.facGrid.tickMonth(G);}catch(eFGm){}
+  try{if(window.HX&&HX.pubQuota)HX.pubQuota.tickMonth(G);}catch(ePQm){}
   try{if(window.HX&&HX.hhDetail)HX.hhDetail.tickMonth(G);}catch(eITD){}
   try{if(window.HX&&HX.followLife)HX.followLife.tickMonth(G);}catch(eFL){}
   try{if(window.HX&&HX.budgetMix)HX.budgetMix.tickMonth(G);}catch(eBM){}
@@ -40884,7 +40885,7 @@ function localBookWriteback(G){
     var reloF = st.reloId ? findF(st.reloId) : null;
     if (st.reloId && (!reloF || reloF.u && !sameU(reloF.u, u))) { reloF = null; st.reloId = ""; }
 
-    var h = '<div class="sec-t" style="margin-top:14px">设施落格布局 <span class="pill">选址落格决定成效与受益人群</span>' + (reloF ? '<span class="pill y">迁址模式：' + esc(root.hxFacType(reloF.t).n) + '</span>' : '') + '</div>';
+    var h = '<div class="sec-t" id="fgPanelTitle" style="margin-top:14px">设施落格布局 <span class="pill">选址落格决定成效与受益人群</span>' + (reloF ? '<span class="pill y">迁址模式：' + esc(root.hxFacType(reloF.t).n) + '</span>' : '') + '</div>';
     h += '<div class="result"><div class="scene-text" style="font-size:12.5px">在下方网格里选一块地。便民设施爱挨着住家与公服圈，怕挨着工业烟粉尘；厂房爱工业格与路网，怕挤进人堆里。选好后确认开工，竣工时按实际落位效果多退少补。</div>';
 
     /* 类型选择 */
@@ -40957,6 +40958,383 @@ function localBookWriteback(G){
     RULES: RULES, Z_COLORS: Z_COLORS, evalAt: evalAt, buildWhyAt: buildWhyAt, buildAt: buildAt,
     reloWhy: reloWhy, relocate: relocate, reloCost: reloCost, tickMonth: tickMonth, ensureCells: ensureCells,
     panelHtml: panelHtml, pickType: pickType, pickCell: pickCell, reloMode: reloMode, cancelRelo: cancelRelo, actDom: actDom
+  };
+})(typeof window !== "undefined" ? window : this);
+
+
+/* ===== 公共设施分级配置定额与达标压力（0.93.37「定额」· 31.4-6）HX.pubQuota
+   按辖区人口与行政层级给六类公共服务三级定额（一级底线/二级标准/三级示范）；
+   有效供给统筹：原有家底、自建等级升格、facOm 工况效率、五本账运转经费、落格可及性；
+   缺口折算人数与优先级建议，月度传导民生/信访压力与六群体脉冲。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var ELDER_SHARE = 0.20;
+
+  var SERVICES = [
+    { key: "edu", n: "教育学位", t: "school", unit: "个", unitTxt: "学位", qName: "个学位/千人", baseQ: [12, 17, 23],
+      cap: { 1: 200000, 2: 30000, 3: 3600, 4: 320 }, w: 1.25, book: "edu", groups: ["worker", "tech", "biz"], tip: "义务教育与学前就近入学的核心公办学位保障" },
+    { key: "med", n: "医疗床位", t: "clinic", unit: "张", unitTxt: "床位", qName: "张床位/千人", baseQ: [1.4, 2.2, 3.0],
+      cap: { 1: 26000, 2: 3600, 3: 450, 4: 60 }, w: 1.2, book: "med", groups: ["retired", "worker", "flex"], tip: "基层诊疗与常见病住院床位保障" },
+    { key: "care", n: "养老照护", t: "care", unit: "张", unitTxt: "养老床位", qName: "张床位/千名老人", baseQ: [18, 28, 40],
+      cap: { 1: 55000, 2: 8000, 3: 900, 4: 120 }, w: 1.0, book: "med", denom: "elder", groups: ["retired", "flex"], tip: "按常住 60 岁以上老人占 20% 核定，兜底失能照护" },
+    { key: "cul", n: "公共文化", t: "culture", unit: "万人次", unitTxt: "万人次/年", qName: "万人次/千人·年", baseQ: [0.6, 1.1, 1.8],
+      cap: { 1: 18000, 2: 1500, 3: 260, 4: 22 }, w: 0.75, book: "edu", groups: ["retired", "tech", "worker"], tip: "文化礼堂、图书阅览与公共文化活动年服务人次" },
+    { key: "wat", n: "安全供水", t: "water", unit: "千吨/日", unitTxt: "千吨/日", qName: "千吨/日·千人", baseQ: [0.08, 0.11, 0.14],
+      cap: { 1: 1500, 2: 200, 3: 24, 4: 2.4 }, w: 1.15, book: "infra", groups: ["worker", "farm", "retired"], tip: "人均日供水能力 80 / 110 / 140 升三级标准" },
+    { key: "mkt", n: "商贸便民", t: "market", unit: "个", unitTxt: "摊位", qName: "个摊位/千人", baseQ: [8, 12, 16],
+      cap: { 1: 150000, 2: 20000, 3: 2400, 4: 240 }, w: 0.8, book: "biz", groups: ["biz", "flex", "farm"], tip: "农贸市场与社区便民商业标准化摊位供给" }
+  ];
+  var TIER_Q = { 1: 1.15, 2: 1.05, 3: 1.0, 4: 0.95 };
+  var TIER_NAME = { 1: "省级统筹标准", 2: "地市级中心标准", 3: "县级配置标准", 4: "乡镇级基层标准" };
+  var GRADE_NAME = ["未达底线", "一级达标", "二级标准", "三级示范"];
+  var GRADE_COLOR = ["#B03A2E", "#8A6A1F", "#2F6B52", "#1D4E89"];
+
+  function fin(v, d) { return (v === undefined || v === null || isNaN(v)) ? d : v; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function G0() { try { return root.G; } catch (e) { return null; } }
+  function ymNow(G) { return fin(G.year, 1) * 12 + clamp(fin(G.month, 1), 1, 12); }
+
+  function ensure(G) {
+    if (!G) return null;
+    if (!G.pubQuota || typeof G.pubQuota !== "object") G.pubQuota = { v: 1, ym: 0, dragYm: 0, year: 0, baseAvg: null, lastAvg: 0, hist: [] };
+    var S = G.pubQuota;
+    if (typeof S.ym !== "number") S.ym = 0;
+    if (typeof S.dragYm !== "number") S.dragYm = 0;
+    if (typeof S.year !== "number") S.year = 0;
+    if (!Array.isArray(S.hist)) S.hist = [];
+    return S;
+  }
+
+  function popWanOf(u) {
+    var lvl = root.hxFacLvl(u);
+    try {
+      if (lvl === 4) return Math.max(0.1, fin(root.townEconLive(u.k, u.city, u.county, u.town).pop, 1));
+      if (lvl === 3) return Math.max(0.1, fin(root.countyEconLive(u.k, u.city, u.county).pop, 1));
+      if (lvl === 2) return Math.max(0.1, fin(root.cityEconLive(u.k, u.city).pop, 1));
+      var rn = root.regionName(u.k), row = (G0().juris.prov.list || []).filter(function (x) { return x.name === rn; })[0];
+      return Math.max(1, fin(row && row.pop, 100));
+    } catch (e) { return 10; }
+  }
+
+  function budgetFactor(G, bookKey) {
+    var base = { edu: 24, med: 26, infra: 22, biz: 16 }[bookKey] || 22;
+    try {
+      if (HX.budgetMix && HX.budgetMix.ensure) {
+        var B = HX.budgetMix.ensure(G), ap = B && B.applied && B.applied[bookKey];
+        if (typeof ap === "number" && ap > 0) {
+          var ratio = ap / base;
+          return { ratio: ratio, bf: r2(clamp(1 + (ratio - 1) * 0.35, 0.85, 1.08)), pct: fin(B.applied[bookKey], base), base: base };
+        }
+      }
+    } catch (e) { }
+    return { ratio: 1, bf: 1, pct: base, base: base };
+  }
+
+  function unitOf(f) {
+    if (HX.facOm && HX.facOm.effMul) {
+      var cp = { cond: f.cond, hz: f.hz, doneY: f.doneY, lv: f.lv };
+      try { return HX.facOm.effMul(cp); } catch (e) { }
+    }
+    return 1;
+  }
+
+  function siteFactorOf(f) {
+    if (f.fgPlaced && typeof f.fgMul === "number") return clamp(0.92 + (f.fgMul - 1) * 0.4, 0.86, 1.12);
+    return 1;
+  }
+
+  function cleanDec(v, dec) {
+    var m = Math.pow(10, dec), x = Math.round(v * m) / m;
+    return String(x);
+  }
+
+  function compute(G, u) {
+    G = G || G0(); if (!G || !u || !u.k) return null;
+    if (!root.hxFacMyUnit || !u.town && !u.county && !u.city) return null;
+    var lvl = root.hxFacLvl(u), tq = TIER_Q[lvl] || 1;
+    var popWan = popWanOf(u), popK = popWan * 10, popPersons = Math.round(popWan * 10000), elderK = popK * ELDER_SHARE;
+    var plan = null;
+    try { plan = root.hxCityPlan(u); } catch (eP) { }
+    var occ = {};
+    (G.hxFac && G.hxFac.list || []).forEach(function (f) {
+      if (f && root.hxFacSame(f.u, u) && typeof f.cell === "number") occ[f.cell] = 1;
+    });
+    var roster = [];
+    try { roster = root.hxFacRoster(u) || []; } catch (eR) { }
+    var ownAll = (G.hxFac && G.hxFac.list) || [];
+    var items = [], deficitIdx = 0, sumR1 = 0, pass1N = 0, pass2N = 0, pass3N = 0;
+
+    SERVICES.forEach(function (S) {
+      var baseK = S.denom === "elder" ? elderK : popK;
+      var qs = S.baseQ.map(function (q) { return q * tq; });
+      var need = qs.map(function (q) { return q * baseK; });
+      var capBase = S.cap[lvl] || S.cap[3];
+      var bfInfo = budgetFactor(G, S.book), bf = bfInfo.bf;
+      var rosterN = 0, rosterCap = 0, ownN = 0, ownCap = 0, ingN = 0, ingCap = 0, ingMinLeft = 99;
+      roster.forEach(function (r) {
+        if (r.t === S.t) { rosterN++; rosterCap += capBase * 0.85 * bf; }
+      });
+      var bestUp = null, bestUpGain = 0;
+      ownAll.forEach(function (f) {
+        if (!f || f.t !== S.t || !root.hxFacSame(f.u, u)) return;
+        if (f.st === "done") {
+          ownN++;
+          var lvM = root.hxFacLvMul(root.hxFacLvOf(f)), eff = unitOf(f), sf = siteFactorOf(f);
+          ownCap += capBase * lvM * eff * sf * bf;
+          var lvCur = root.hxFacLvOf(f);
+          if (lvCur < 3 && !f.up) {
+            var gain = capBase * (root.hxFacLvMul(lvCur + 1) - lvM) * eff * sf * bf;
+            if (gain > bestUpGain) { bestUpGain = gain; bestUp = f; }
+          }
+        } else if (f.st === "ing") {
+          ingN++;
+          ingCap += capBase * 1.0 * 1.0 * bf;
+          if (fin(f.left, 1) < ingMinLeft) ingMinLeft = fin(f.left, 1);
+        }
+      });
+      var supply = rosterCap + ownCap, totalNeed1 = Math.max(0.01, need[0]);
+      var rate1 = supply / totalNeed1, rate2 = supply / Math.max(0.01, need[1]), rate3 = supply / Math.max(0.01, need[2]);
+      var grade = rate1 >= 1 ? (rate2 >= 1 ? (rate3 >= 1 ? 3 : 2) : 1) : 0;
+      var dec = (S.key === "wat" || S.key === "med" || S.key === "cul") ? 1 : 0;
+      var gap1 = Math.max(0, need[0] - supply), gap2 = Math.max(0, need[1] - supply);
+      var gapPeople1 = Math.round(popPersons * Math.max(0, 1 - Math.min(1, rate1)));
+      var gapRatio1 = Math.max(0, 1 - Math.min(1, rate1)), gapRatio2 = Math.max(0, 1 - Math.min(1, rate2));
+      var prioScore = gapRatio1 > 0.0005 ? gapRatio1 * S.w : gapRatio2 * S.w * 0.35;
+
+      /* 最优可建空格（非水、未占用） */
+      var bestCell = -1, bestMul = 1;
+      if (plan && HX.facGrid && HX.facGrid.evalAt) {
+        plan.cells.forEach(function (c) {
+          if (c.z === "水" || occ[c.i]) return;
+          var ev = HX.facGrid.evalAt(u, S.t, c.i, null);
+          if (ev && (bestCell < 0 || ev.mul > bestMul)) { bestCell = c.i; bestMul = ev.mul; }
+        });
+      }
+
+      /* 建议动作：wait（在建够补） / upgrade（升格补得上） / build（落格新建） */
+      var action = "build", reason = "", afterSupply = supply + ingCap;
+      if (grade === 3) {
+        action = "none";
+        reason = "已达三级示范配置，可作为辖区招牌经验向外推广，重点转入日常维保防退化。";
+      } else if (grade >= 1 && gapRatio1 <= 0) {
+        /* 已过一级但未达二/三级 */
+        if (ingN > 0 && (afterSupply >= need[grade] * 0.98)) {
+          action = "wait";
+          reason = "一级已达标，在建的 " + ingN + " 处投用后（预计新增 " + cleanDec(ingCap, dec) + " " + S.unit + "）就能冲上" + (grade === 1 ? "二级" : "三级") + "线，先催工验收更划算。";
+        } else if (bestUp && bestUpGain >= gap2 * 0.7) {
+          action = "upgrade";
+          reason = "一级已过线，距" + (grade === 1 ? "二级标准" : "三级示范") + "只差 " + cleanDec(gap2, dec) + " " + S.unit + "，升格一处现有设施即可大幅逼近。";
+        } else {
+          action = "build";
+          reason = "一级底线已过，再落一处优质地块的建设项目可冲击" + (grade === 1 ? "二级标准" : "三级示范") + "。";
+        }
+      } else if (ingN > 0 && afterSupply >= need[0] * 0.95) {
+        action = "wait";
+        reason = "在建 " + ingN + " 处预计投用后可达一级需求的 " + Math.round(afterSupply / totalNeed1 * 100) + "%（最快 " + Math.max(1, ingMinLeft) + " 个月后），别重复铺摊子，先盯工期与验收。";
+      } else if (bestUp && bestUpGain >= gap1 * 0.6) {
+        action = "upgrade";
+        reason = "现有存量设施升一级比新建更省指标更快见效：预计可增 " + cleanDec(bestUpGain, dec) + " " + S.unit + "，先把离达标线最近的一格补齐。";
+      } else {
+        action = "build";
+        reason = "距一级底线还差 " + cleanDec(gap1, dec) + " " + S.unit + "（影响约 " + (gapPeople1 / 10000).toFixed(2) + " 万常住人口的配置权益），建议落格新建补齐。";
+      }
+
+      deficitIdx += S.w * gapRatio1;
+      sumR1 += Math.min(1.5, rate1);
+      if (grade >= 1) pass1N++;
+      if (grade >= 2) pass2N++;
+      if (grade >= 3) pass3N++;
+
+      items.push({
+        key: S.key, n: S.n, t: S.t, facName: root.hxFacTypeName(root.hxFacType(S.t), lvl), tip: S.tip,
+        unit: S.unit, unitTxt: S.unitTxt, qName: S.qName, dec: dec, denomNote: S.denom === "elder" ? "按千名老人" : "按每千人",
+        qs: qs, need: need, capBase: capBase, supply: r2(supply), rosterN: rosterN, ownN: ownN, ingN: ingN, ingCap: r2(ingCap), ingMinLeft: ingMinLeft === 99 ? 0 : ingMinLeft,
+        rosterCap: r2(rosterCap), ownCap: r2(ownCap), bf: bf, bfPct: bfInfo.pct, bfBase: bfInfo.base,
+        rate1: rate1, rate2: rate2, rate3: rate3, pct1: Math.round(rate1 * 100), pct2: Math.round(rate2 * 100), pct3: Math.round(rate3 * 100),
+        grade: grade, gradeName: GRADE_NAME[grade], gap1: gap1, gap2: gap2, gapPeople1: gapPeople1,
+        w: S.w, prioScore: prioScore, bestCell: bestCell, bestMul: bestMul, canUp: !!bestUp, upFid: bestUp ? bestUp.id : null, upGain: bestUpGain,
+        action: action, reason: reason, groups: S.groups
+      });
+    });
+
+    var avgRate1 = sumR1 / items.length;
+    /* 月度民生/信访压力（全过一级线则停压，达多类二级给小幅口碑） */
+    var mLiv = 0, mPet = 0, mSen = 0;
+    if (deficitIdx > 0.05) {
+      mLiv = -r2(Math.min(0.22, deficitIdx * 0.045));
+      mPet = r2(Math.min(0.14, deficitIdx * 0.028));
+    } else if (pass2N >= 4) {
+      mLiv = 0.06; mSen = -0.05;
+    }
+    var priorities = items.filter(function (it) { return it.action !== "none"; }).sort(function (a, b) {
+      if (Math.abs(b.prioScore - a.prioScore) > 0.0001) return b.prioScore - a.prioScore;
+      return b.gapPeople1 - a.gapPeople1;
+    }).slice(0, 3);
+
+    return {
+      lvl: lvl, tierName: TIER_NAME[lvl] || "分级标准", uLabel: root.hxFacUnitName(u), popWan: r2(popWan), popPersons: popPersons,
+      elderK: r2(elderK), items: items, pass1N: pass1N, pass2N: pass2N, pass3N: pass3N, avgRate1: avgRate1, deficitIdx: r2(deficitIdx),
+      mLiv: mLiv, mPet: mPet, mSen: mSen, priorities: priorities
+    };
+  }
+
+  function tickMonth(G, force) {
+    G = G || G0(); if (!G) return { skipped: true };
+    var S = ensure(G), ym = ymNow(G);
+    if (!force && S.ym === ym) return { skipped: true };
+    S.ym = ym;
+    var u = root.hxFacMyUnit && root.hxFacMyUnit();
+    if (!u) return { skipped: true, reason: "no-unit" };
+    var m = compute(G, u); if (!m) return { skipped: true };
+    if (G.year !== S.year) {
+      if (S.year > 0 && typeof S.lastAvg === "number") S.hist.push({ y: G.year - 1, avg: Math.round(S.lastAvg * 1000) / 10, pass1: S.lastPass1 || 0 });
+      if (S.hist.length > 12) S.hist = S.hist.slice(S.hist.length - 12);
+      S.year = G.year; S.baseAvg = m.avgRate1;
+    }
+    S.lastAvg = m.avgRate1; S.lastPass1 = m.pass1N;
+
+    /* 月度民生/信访压力：dragYm 严格防同月重复施加 */
+    var firstDrag = S.dragYm !== ym;
+    S.dragYm = ym;
+    if (firstDrag && (Math.abs(m.mLiv) >= 0.01 || Math.abs(m.mPet) >= 0.01 || Math.abs(m.mSen) >= 0.01) && typeof root.applyFx === "function") {
+      var fx = {};
+      if (Math.abs(m.mLiv) >= 0.01) fx.livelihood = m.mLiv;
+      if (Math.abs(m.mPet) >= 0.01) fx.petition = m.mPet;
+      if (Math.abs(m.mSen) >= 0.01) fx.sentiment = m.mSen;
+      try { root.applyFx(fx, new root.RNG(S.ym * 97 + m.pass1N)); } catch (eFx) { }
+      if (deficitWarn(m)) {
+        try { root.pushLog("公共服务定额缺口：本级有 " + (6 - m.pass1N) + " 类公共服务未达一级底线（最紧的是" + (m.priorities[0] ? m.priorities[0].n : "教育医疗") + "），群众办事难直接转成民生与信访压力。", "bad"); } catch (eL) { }
+      }
+    }
+
+    /* 六群体脉冲：先清 pqKey 再写，与落格 fgKey、其他模块脉冲互不覆盖 */
+    try {
+      if (HX.intGroups && HX.intGroups.ensure) {
+        var IG = HX.intGroups.ensure(G);
+        if (IG && Array.isArray(IG.impulses)) {
+          IG.impulses = IG.impulses.filter(function (im) { return im && !im.pqKey; });
+          m.items.forEach(function (it) {
+            var addP = 0, msg = "";
+            if (it.rate1 < 1) {
+              addP = -r1(clamp((1 - Math.min(1, it.rate1)) * 3.8 * it.w * 0.85, 0.6, 3.8));
+              msg = "分级定额缺口·" + it.n + "一级仅达标 " + it.pct1 + "%";
+            } else if (it.grade >= 2) {
+              addP = it.grade >= 3 ? 1.6 : 1.0;
+              msg = "分级定额达标·" + it.n + it.gradeName;
+            }
+            if (addP !== 0) {
+              it.groups.forEach(function (gid) {
+                IG.impulses.push({ gid: gid, amt: addP, left: 2, src: msg, pqKey: it.key + "|" + gid });
+              });
+            }
+          });
+        }
+      }
+    } catch (eIG) { }
+    return { skipped: false, pass1N: m.pass1N, avgRate1: r2(m.avgRate1), deficitIdx: m.deficitIdx, dragApplied: firstDrag };
+  }
+  function deficitWarn(m) { return m.deficitIdx >= 1.2 && m.pass1N <= 3; }
+
+  /* ---------- 交互 ---------- */
+  function prioGo(mode, key) {
+    var G = G0(); if (!G) return { ok: false, err: "未开局" };
+    var u = root.hxFacMyUnit(); if (!u) return { ok: false, err: "当前岗位无本级市/县/乡单元" };
+    var m = compute(G, u); if (!m) return { ok: false, err: "无法计算定额" };
+    var it = m.items.filter(function (x) { return x.key === key; })[0];
+    if (!it) return { ok: false, err: "找不到该配置项" };
+    if (mode === "upgrade") {
+      if (!it.upFid) return { ok: false, err: "当前没有可升格的存量设施" };
+      try { root.facUpgrade(it.upFid); return { ok: true, mode: "upgrade" }; } catch (eU) { return { ok: false, err: String(eU) }; }
+    }
+    if (it.bestCell < 0) return { ok: false, err: "网格内暂无合适的空余地块" };
+    if (HX.facGrid) {
+      HX.facGrid.cancelRelo();
+      HX.facGrid.pickType(it.t);
+      HX.facGrid.pickCell(it.bestCell);
+    }
+    try {
+      if (root.render) root.render();
+      var el = document.getElementById("fgPanelTitle") || document.querySelector(".mp-info");
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (eS) { }
+    return { ok: true, mode: "build", cell: it.bestCell, mul: it.bestMul };
+  }
+
+  function panelHtml(G, u) {
+    G = G || G0(); if (!G || !u || !u.k) return "";
+    var my = root.hxFacMine(u), m = compute(G, u);
+    if (!m) return "";
+    var S = ensure(G), hasBase = S.baseAvg !== null && S.year === G.year && typeof S.baseAvg === "number";
+    var dBase = hasBase ? Math.round((m.avgRate1 - S.baseAvg) * 1000) / 10 : null;
+
+    var h = '<div class="sec-t" style="margin-top:14px">公共设施分级配置 <span class="pill">' + esc(m.tierName) + '</span>' + (m.pass1N === 6 ? '<span class="pill g">六类均过一级底线</span>' : '<span class="pill y">一级达标 ' + m.pass1N + '/6 类</span>') + '</div>';
+    h += '<div class="result"><div class="scene-text" style="font-size:12.5px">按本辖区常住人口 <b>' + m.popWan.toFixed(2) + ' 万人</b>（其中核定 60 岁以上老人约占 ' + Math.round(ELDER_SHARE * 100) + '%，计 ' + m.elderK.toFixed(2) + ' 千人）核定三级定额。达标按<b>有效可用量</b>算：原有家底含老化折损，自建设施算等级升格、工况完好、预算运转保障与落位可及性。</div>';
+
+    /* 总览指标 */
+    var pressureTxt = m.mLiv < 0
+      ? ('当前底线缺口正带来每月民生 <b style="color:#B03A2E">' + m.mLiv.toFixed(2) + '</b>、信访压力 <b style="color:#B03A2E">+' + m.mPet.toFixed(2) + '</b>，并压低相关职业群体满意度；补齐过一级线即停压。')
+      : (m.mLiv > 0 ? '六类底线全部达标且四类以上冲上二级，优质服务每月反哺民生与口碑。' : '六类底线全部达标，配置缺口对民生账的月度压力已消除。');
+    h += '<div class="stat-help" style="margin-top:6px;line-height:1.7">平均一级底线达成度 <b>' + Math.round(m.avgRate1 * 100) + '%</b>'
+      + (dBase !== null ? '（较本年初 ' + (dBase >= 0 ? '+' : '') + dBase.toFixed(1) + ' 个百分点）' : '')
+      + ' · 二级标准过线 ' + m.pass2N + '/6 类 · 三级示范 ' + m.pass3N + '/6 类。<br>' + pressureTxt + '</div>';
+
+    /* 分级定额标准表 */
+    h += '<div class="fac-sub" style="margin-top:10px"><b>① 六类配置定额与达标明细</b><span>一级底线 / 二级标准 / 三级示范</span></div>';
+    h += '<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:11.8px"><thead><tr>'
+      + '<th style="text-align:left">类别（对应工程）</th><th>分级定额<br>一级/二级/三级</th><th>现有有效量<br>（+在建预计）</th><th>一级达成率</th><th>二/三级达成率</th><th style="text-align:left">底线实物缺口<br>与折算缺口人数</th><th>配置等级</th></tr></thead><tbody>';
+    m.items.forEach(function (it) {
+      var qStr = it.qs.map(function (q) { return cleanDec(q, it.key === "wat" ? 2 : (it.key === "med" ? 1 : 1)); }).join(" / ");
+      var barCls = it.pct1 >= 100 ? "g" : (it.pct1 >= 65 ? "m" : "b"), barW = Math.min(100, Math.max(2, it.pct1));
+      h += '<tr>'
+        + '<td style="text-align:left"><b>' + esc(it.n) + '</b><br><span class="stat-help">' + esc(it.facName) + '</span></td>'
+        + '<td style="white-space:nowrap">' + qStr + '<br><span class="stat-help">' + it.denomNote + '</span></td>'
+        + '<td style="white-space:nowrap"><b>' + cleanDec(it.supply, it.dec) + '</b> ' + esc(it.unit) + (it.ingCap > 0 ? '<br><span class="stat-help">在建 +' + cleanDec(it.ingCap, it.dec) + '</span>' : '<br><span class="stat-help">定额需求 ' + cleanDec(it.need[0], it.dec) + '</span>') + '</td>'
+        + '<td style="min-width:86px"><div class="ps-row" style="margin:0"><span class="ps-bar" style="flex:1;min-width:40px"><i class="' + barCls + '" style="width:' + barW + '%"></i></span><span class="ps-v">' + it.pct1 + '%</span></div></td>'
+        + '<td style="white-space:nowrap">' + it.pct2 + '% / ' + it.pct3 + '%</td>'
+        + '<td style="text-align:left">' + (it.gap1 > 0.01
+          ? '<span style="color:#B03A2E">还缺 ' + cleanDec(it.gap1, it.dec) + ' ' + esc(it.unit) + '</span><br><span class="stat-help">约 ' + (it.gapPeople1 >= 10000 ? (it.gapPeople1 / 10000).toFixed(2) + " 万" : Math.round(it.gapPeople1) + " 人") + ' 保障人口受影响</span>'
+          : '<span style="color:#2F6B52">底线无缺口</span><br><span class="stat-help">距二级差 ' + cleanDec(it.gap2, it.dec) + ' ' + esc(it.unit) + '</span>') + '</td>'
+        + '<td style="white-space:nowrap;color:' + GRADE_COLOR[it.grade] + ';font-weight:700">' + it.gradeName + '</td></tr>';
+      h += '<tr style="background:rgba(120,105,80,0.04)"><td colspan="7" class="stat-help" style="padding:2px 8px 5px;font-size:11px;text-align:left">'
+        + esc(it.tip) + '：原有家底 ' + it.rosterN + ' 处（折后 ' + cleanDec(it.rosterCap, it.dec) + '）＋ 自建 ' + it.ownN + ' 处（' + cleanDec(it.ownCap, it.dec) + '）；'
+        + '本级五本账「' + (it.key === "edu" || it.key === "cul" ? "教育" : (it.key === "med" || it.key === "care" ? "医疗养老" : (it.key === "wat" ? "基建交通" : "产业招商"))) + '」拨付 ' + cleanDec(it.bfPct, 1) + '%（基准 ' + it.bfBase + '%），运转保障系数 ×' + it.bf.toFixed(2) + '。</td></tr>';
+    });
+    h += '</tbody></table></div>';
+
+    /* 建设优先级建议 */
+    if (my && m.priorities.length) {
+      h += '<div class="fac-sub" style="margin-top:10px"><b>② 建设优先级与补短板建议</b><span>按底线缺口率与紧迫权重排序，可直接带去落格</span></div>';
+      m.priorities.forEach(function (it, idx) {
+        var btn = '';
+        if (it.action === "build") {
+          btn = it.bestCell >= 0
+            ? '<button class="btn seal" style="font-size:12px;padding:3px 10px" onclick="HX.pubQuota.prioGo(\'build\',\'' + it.key + '\')">按建议去落格新建</button>'
+            : '<span class="stat-help">网格内暂无空余地块</span>';
+        } else if (it.action === "upgrade") {
+          btn = '<button class="btn seal" style="font-size:12px;padding:3px 10px" onclick="HX.pubQuota.prioGo(\'upgrade\',\'' + it.key + '\')">优先升格现有设施</button>';
+        } else {
+          btn = '<span class="stat-help" style="color:#2F6B52">先催在建工期（剩 ' + it.ingMinLeft + ' 月）</span>';
+        }
+        h += '<div style="margin-top:7px;padding:8px 10px;border:1px solid #D8CEB8;border-radius:6px;background:#FCFBF7">'
+          + '<div style="font-size:12.8px;font-weight:700;color:#2B3A42">优先级 ' + (idx + 1) + ' · ' + esc(it.n) + '（一级达成 ' + it.pct1 + '%） <span class="pill ' + (idx === 0 ? "y" : "") + '">' + (it.action === "build" ? "新建补齐" : it.action === "upgrade" ? "升格提容" : "催工见效") + '</span></div>'
+          + '<div style="font-size:12px;color:#4A5257;margin-top:4px;line-height:1.6">' + esc(it.reason) + (it.action === "build" ? '<br><span class="stat-help">系统已在六色落格图中为你选好该类型最合适的地块，点右侧按钮直接带入预览后确认开工。</span>' : '') + '</div>'
+          + '<div style="margin-top:6px">' + btn + '</div></div>';
+      });
+    } else if (!my) {
+      h += '<div class="stat-help" style="margin-top:6px">非你本级直管辖区，上表为按当地人口与设施台账核算的配置参考，建设动作请在任职单元面板操作。</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  HX.pubQuota = {
+    V: 1, SERVICES: SERVICES, TIER_Q: TIER_Q, ELDER_SHARE: ELDER_SHARE,
+    ensure: ensure, compute: compute, budgetFactor: budgetFactor, tickMonth: tickMonth,
+    prioGo: prioGo, panelHtml: panelHtml
   };
 })(typeof window !== "undefined" ? window : this);
 
@@ -49433,6 +49811,7 @@ var SAVE_DEFAULTS={
   xChain:null,
   labFactor:null,
   facGridUi:null,
+  pubQuota:null,
   histsim:null, military:null, banking:null,
   /* 计数与状态位 */
   stall:0, demoteCount:0, flatCount:0, lowFamilyStreak:0, monthHeavy:0,
@@ -50332,11 +50711,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.36";
-var GAME_BUILD="2026-12-24.80";
+var GAME_VERSION="0.93.37";
+var GAME_BUILD="2026-12-24.81";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.37",name:"定额",date:"2026-12-24",
+   lead:"过去辖区公共服务只有「有几处设施」，多少孩子缺学位、多少老人缺床位没人算得清。现在按辖区人口与行政层级立下三级配置定额，达标率与缺口人数一目了然，缺口直接压着民生账与群众心气。",
+   groups:[
+     {kind:"new",items:[
+       "六类公共服务三级定额标准：教育学位（个/千人）、医疗床位（张/千人）、养老床位（张/千名老人）、公共文化（万人次/千人·年）、安全供水（千吨/日·千人）、商贸摊位（个/千人），按乡镇、县、地市、省四级行政层级分别核定一级底线、二级标准、三级示范定额；单处标准工程容量随层级体量匹配。",
+       "达标率算的是「有效可用」而非纸上数量：原有家底按老化折损计入，自建设施按一/二/三级等级倍率放大，工况磨损、限负荷与事故停用通过运维效率真实扣减，五本账运转经费拨付比例影响设施实际开出的能力，落格位置好坏影响服务可及性；在建工程单独列出投用后预计可达水平。",
+       "逐类给出达标率、实物缺口与折算缺口人数：明确列出当前配置等级（未达底线/一级达标/二级标准/三级示范）、一级与二级实物缺口（还缺多少学位/床位/人次）、按人均配置权益折算的缺口保障人口，以及「较本年初」达标率变化。",
+       "缺口变压力、建议能落地：未达一级底线的缺口每月对本级民生指标形成微压并推高信访压力，同时按受影响职业群体写入六类收入群体诉求（教育缺额家长焦虑、养老床位不足老人不满等）；全部过线后压力消除、优质服务转为正向口碑。面板按紧迫度给出建设优先级：缺口大时建议优先落格新建（自动挑好地块带去落格面板）或优先升格现有设施（省指标见效快），在建已够补缺口时提醒先催工不重复铺摊子。"
+     ]}
+   ]},
   {v:"0.93.36",name:"落格",date:"2026-12-24",
    lead:"以前建学校、卫生院、厂房只要点了开工，就会自动落在看不见的地方，效果人人一样。现在每一项工程都要真正落到辖区的用地格上，盖在哪条街、挨着谁，直接决定谁得实惠、谁跟着遭殃。",
    groups:[
@@ -59355,6 +59744,7 @@ function facPanelHtml(s){
   try{if(window.HX&&HX.infoGate)h+=HX.infoGate.panelHtml(G);}catch(eIG){}
   try{if(window.HX&&HX.intGroups)h+=HX.intGroups.panelHtml(G);}catch(eITG){}
   try{if(window.HX&&HX.facGrid)h+=HX.facGrid.panelHtml(G,u);}catch(eFG){}
+  try{if(window.HX&&HX.pubQuota)h+=HX.pubQuota.panelHtml(G,u);}catch(ePQ){}
   try{if(window.HX&&HX.facOm)h+=HX.facOm.panelHtml(G,u);}catch(eOP){}
   try{if(window.HX&&HX.extTrade)h+=HX.extTrade.panelHtml(G,u);}catch(eEP){}
   h+=facEntHtml(s,u,lvl);

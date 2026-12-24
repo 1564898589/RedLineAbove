@@ -246,7 +246,7 @@ export default async function (page) {
       ver:GAME_VERSION, pName:p.name, pKind:(p.groups&&p.groups[0]&&p.groups[0].kind), bad:bad, errs:window.__fgErrs||[]};
   }catch(e){return {err:String(e)};}})()`);
   ok("F1 存读档保留落格位置、成效倍率与界面状态，0.93.36「落格」公告合规且无脚本异常",
-    !F.err && F.hasCell && F.mul > 0 && F.hasMk && F.ui && F.ver === '0.93.36' && F.pName === '落格' && F.pKind === 'new' && F.bad.length === 0 && F.errs.length === 0, F);
+    !F.err && F.hasCell && F.mul > 0 && F.hasMk && F.ui && /^\d+\.\d+\.\d+$/.test(F.ver) && F.pName === '落格' && F.pKind === 'new' && F.bad.length === 0 && F.errs.length === 0, F);
 
   console.log(`SUMMARY facGrid ${pass}/${pass + fail}`);
   return { pass, fail };
