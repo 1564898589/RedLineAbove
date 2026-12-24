@@ -48015,11 +48015,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.25";
-var GAME_BUILD="2026-12-24.69";
+var GAME_VERSION="0.93.26";
+var GAME_BUILD="2026-12-24.70";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.26",name:"养患",date:"2026-12-24",
+   lead:"楼盖起来那天最风光，往后十年才见真章。管网会老、路基会沉，是趁早大修还是咬牙限负荷，甚至把隐患先捂一捂，账都在后面等着你。",
+   groups:[
+    {kind:"new",items:[
+      "设施工况与老化工龄：你在本辖区自建的公共设施每月按等级负荷自然磨损，辖区遭灾害当月额外受损；旧档里早年建成的设施按建成年份折算出各自不同的工况，不再是全部满血。工况越低，设施的有效发挥越打折。",
+      "隐患后续事件链（32.1 最后一环）：工况跌破警戒线会埋下带名字的隐患（管网渗漏、路基沉陷、配电老化等）。明患拖得越久越容易爆发，拖满 14 个月必出事故；事故直接伤本级安全、民生与相关经济指标、打击当地企业招工气候并写进编年史。",
+      "四条处置路线各有代价：大修根治花本级财政（受年收入 35% 追加额度约束）彻底销号；小修保养便宜但每月限一轮、只能销轻患，已爆停用后小修救不回来；限负荷免费防爆，但服务与产能大打折扣；压报遮掩免费捂约 6 个月，却要背审计风险、掉廉政分，期间设备照常磨损，捂不住时按瞒报事故从重追责。"
+    ]},
+    {kind:"tune",items:[
+      "设施升格完工时一并翻新工况、清除既有隐患；地图面板新增「设施运维与隐患」卡，实时显示各处工况进度条、有效发挥比例与可用处置按钮，桌面与 390 窄屏自适应。"
+    ]}
+  ]},
   {v:"0.93.25",name:"接棒",date:"2026-12-24",
    lead:"这一生落幕不是只能重开。趁着年轻把孩子往对的方向带，等你交棒的那天，他接着你留下的世界接着干——路还是那条路，人换了，账也重新算起。",
    groups:[
@@ -52899,6 +52911,7 @@ function economyFacSpend(amount){
 }
 function hxFacComplete(f){
   f.st="done";f.doneY=absYear();if(!f.lv)f.lv=1;
+  f.cond=96+(strHash(f.id)%5);f.hz=null;delete f.lastMaintYm;
   var t=hxFacType(f.t);
   if(!t)return;
   var lvl=hxFacLvl(f.u),nm=hxFacTypeName(t,lvl);
@@ -52967,6 +52980,7 @@ function hxFacUpDone(f){
   if(!up)return;
   var from=hxFacLvOf(f),to=Math.min(HX_FAC_LV_MAX,Math.max(from+1,up.lv||from+1));
   f.lv=to;delete f.up;f.upY=absYear();
+  f.cond=98;f.hz=null;
   if(!t)return;
   var lvl=hxFacLvl(f.u),nm=hxFacTypeName(t,lvl);
   if(hxFacMine(f.u)){
@@ -53007,7 +53021,369 @@ function hxFacTick(){
   if(ups.length)toast("升格完工："+ups.map(function(f){
     var t=hxFacType(f.t);return t?(hxFacTypeName(t,hxFacLvl(f.u))+" "+HX_FAC_LV_N[hxFacLvOf(f)]):"";
   }).join("、"));
+  try{if(window.HX&&HX.facOm)HX.facOm.tickMonth(G);}catch(eFO){}
 }
+
+/* ===== 设施隐患与运维闭环（0.93.26「养患」，31.8-4 / 32.1 后续事件环） =====
+   竣工不是终点：工况 cond（0~100）随年头与等级负荷磨损，受灾额外受损；低于 72 可能埋隐患 hz。
+   hz 状态机：open（明患，按月概率爆发；拖满 14 个月必爆）
+     → strained（限负荷：免费，防爆但设施有效发挥大打折扣）
+     → covered（压报：免费，6 个月不爆但工况加速恶化，到点升一级回到 open；期内 cond<25 或到期撑不住按瞒报事故重罚）
+     → burst（已爆停用：只能大修销号）
+     → 大修 repair（花本级财政、占年收入 35% 追加额度，根治隐患并恢复满工况）
+     / 小修 maintain（便宜、每月一次，补工况并有机会销轻度明患，压报中与已爆停用后只能稳一时不能销号）。
+   事故后果走 applyFx 打击本级安全/民生/经济，写编年史与日志，并通过 HX.dyn.addClimate 挂负向招工气候；
+   压报另扣廉政与信任、加审计风险。全部状态挂在 f.cond / f.hz 上随档保存，旧档按建成年份确定性补齐。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  function fin(v, d) { return (v === undefined || v === null || isNaN(v)) ? d : v; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function G0() { return root.G; }
+  function ymNow(G) { return fin(G.year, 1) * 12 + fin(G.month, 1); }
+  function h32(str) { var s = String(str), h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) | 0; } return (h >>> 0); }
+
+  var HZ_TITLES = {
+    clinic: ["配电线路老化打火", "锅炉压力阀超期未检", "消毒供应室管线渗漏"],
+    school: ["教学楼外墙砖松动", "宿舍线路负荷过载", "食堂燃气软管老化"],
+    water: ["主供水管网接口渗漏", "沉淀池加药泵老化", "高位水池护栏锈蚀"],
+    market: ["棚顶钢架锈穿", "摊位私拉电线成串", "消防通道被货箱堵死"],
+    road: ["路基局部掏空沉陷", "临水护栏松动倾斜", "涵洞排水淤堵积水"],
+    plant: ["车间行车限位失灵", "消防喷淋水压不足", "配电房电缆过热"],
+    culture: ["舞台吊杆钢丝绳磨损", "老电路绝缘层开裂", "看台护栏松动"],
+    care: ["供暖管道锈蚀渗水", "夜间呼叫器电池老化", "厨房排烟道积油严重"]
+  };
+  var TYPE_ECON = { road: 1, market: 1, plant: 1, water: 0.5 };
+
+  function findF(G, id) {
+    if (!G || !G.hxFac || !G.hxFac.list) return null;
+    for (var i = 0; i < G.hxFac.list.length; i++) {
+      var f = G.hxFac.list[i]; if (f && f.id === id) return f;
+    }
+    return null;
+  }
+  function ensureF(f) {
+    if (!f) return f;
+    if (typeof f.cond !== "number" || isNaN(f.cond)) {
+      var ageY = 0;
+      try { ageY = Math.max(0, root.absYear() - fin(f.doneY, root.absYear())); } catch (e) { ageY = 0; }
+      f.cond = clamp(Math.round(95 - ageY * 2.4), 38, 97);
+    }
+    return f;
+  }
+  function wearOf(f) {
+    var lv = 1;
+    try { lv = root.hxFacLvOf(f); } catch (e) { }
+    return Math.round((0.22 + (lv - 1) * 0.05) * 100) / 100;
+  }
+  function effMul(f) {
+    ensureF(f);
+    var c = f.cond, m = c >= 85 ? 1 : (c >= 55 ? 0.75 + (c - 55) / 30 * 0.25 : 0.4 + Math.max(0, c) / 55 * 0.35);
+    if (f.hz) {
+      if (f.hz.st === "strained") m *= 0.55;
+      else if (f.hz.st === "burst") m *= 0.35;
+    }
+    return Math.round(clamp(m, 0.2, 1) * 100) / 100;
+  }
+  function tierOf(G) { return (root.ROLES[G.rank] || root.ROLES[0]).tier || "county"; }
+  function selfRow(G) {
+    var row = null;
+    try { if (typeof root.selfJurisRow === "function") row = root.selfJurisRow(); } catch (e) { }
+    if (row) return row;
+    var b = G.juris && G.juris[tierOf(G)];
+    if (b && b.list) b.list.forEach(function (e) { if (!row && e && e.self) row = e; });
+    return row;
+  }
+  function fiscalWhy(G, cost) {
+    var row = selfRow(G), led = row && row.ledger;
+    if (led && led.revenue > 0) {
+      var room = Math.floor(led.revenue * 0.35 - fin(led.queueSpend, 0));
+      if (cost > room) return "本级当年追加支出额度不足（控制在年收入 35% 以内，还差 " + (cost - Math.max(0, room)) + " 万）";
+    }
+    return "";
+  }
+  function spendLocal(G, cost) {
+    var b0 = 0, row = selfRow(G), t = tierOf(G);
+    if (row) { if (!row.ledger) row.ledger = {}; b0 = fin(row.ledger.queueSpend, 0); }
+    try { if (root.HX && root.HX.economy && root.HX.economy.addBudgetSpend) root.HX.economy.addBudgetSpend(G.juris, t, cost); } catch (e) { }
+    if (row) {
+      if (typeof row.ledger.queueSpend !== "number" || row.ledger.queueSpend < b0 + cost) row.ledger.queueSpend = b0 + cost;
+    }
+    try { if (typeof root.save === "function") root.save(); } catch (eS) { }
+    return b0 + cost;
+  }
+  function facName(f) {
+    var t = root.hxFacType(f.t);
+    try { return root.hxFacTypeName(t, root.hxFacLvl(f.u)); } catch (e) { return t ? t.n : f.t; }
+  }
+  function quotes(G, f) {
+    ensureF(f);
+    var t = root.hxFacType(f.t), base = t ? t.cost : 3000;
+    var rep = Math.max(200, Math.round(base * (0.14 + Math.max(0, 100 - f.cond) * 0.0024)));
+    return { repCost: rep, mntCost: Math.max(80, Math.round(rep * 0.35)), eff: effMul(f), wear: wearOf(f) };
+  }
+  function mineWhy(G, f) {
+    G = G || G0();
+    if (!G || !f) return "找不到这处设施";
+    if (G.ended) return "这一代已经落幕，设施运维交由接棒人处理";
+    if (f.st !== "done") return "设施尚未竣工，等交付后再谈运维";
+    if (!root.hxFacMine(f.u)) return "这处设施不在你现任职的辖区，不归你排";
+    ensureF(f);
+    if (f.up) return "正在升格施工中，完工时会一并翻新";
+    return "";
+  }
+
+  function repair(G, id) {
+    G = G || G0(); var f = findF(G, id), w = mineWhy(G, f);
+    if (w) return { ok: false, err: w };
+    var q = quotes(G, f), fw = fiscalWhy(G, q.repCost);
+    if (fw) return { ok: false, err: fw };
+    spendLocal(G, q.repCost);
+    f.cond = 98; f.hz = null; f.repairN = (f.repairN || 0) + 1; f.lastRepairY = root.absYear();
+    try { root.pushLog("设施大修·" + facName(f) + "：投入 " + q.repCost + " 万元彻底大修，隐患销号，工况恢复。", "good"); } catch (eL) { }
+    try { root.hxAnnalsLine("pol", "「" + facName(f) + "」完成大修销号（投入 " + q.repCost + " 万元），工况恢复如新。"); } catch (eA) { }
+    try { root.save(); } catch (eS) { }
+    return { ok: true, cost: q.repCost, cond: f.cond };
+  }
+
+  function maintain(G, id) {
+    G = G || G0(); var f = findF(G, id), w = mineWhy(G, f);
+    if (w) return { ok: false, err: w };
+    if (f.hz && f.hz.st === "covered") return { ok: false, err: "这处设施正在对外按「例行检修」遮掩，小修签字等于自己戳破口径；要根治请大修，或先解除压报转明患" };
+    if (f.lastMaintYm === ymNow(G)) return { ok: false, err: "本月已经做过一轮小修保养，频繁拆装反而伤机器" };
+    var q = quotes(G, f), fw = fiscalWhy(G, q.mntCost);
+    if (fw) return { ok: false, err: fw };
+    spendLocal(G, q.mntCost);
+    f.cond = Math.min(92, Math.round((f.cond + 24) * 10) / 10);
+    f.lastMaintYm = ymNow(G);
+    var cleared = false;
+    if (f.hz) {
+      if (f.hz.st === "burst") {
+        f.cond = Math.min(60, f.cond); // 已爆停用后小修只能保应急，回不了满负荷，必须大修
+      } else if (f.hz.st === "open" || f.hz.st === "strained") {
+        var r = new root.RNG(h32("mnt|" + G.seed + "|" + f.id + "|" + ymNow(G)));
+        if (f.hz.sev <= 1 && r.chance(0.65)) { f.hz = null; cleared = true; }
+        else { f.hz.sev = Math.max(1, (f.hz.sev || 1) - 1); f.hz.mo = Math.max(0, (f.hz.mo || 0) - 4); }
+      }
+    }
+    try { root.pushLog("小修保养·" + facName(f) + "：花 " + q.mntCost + " 万元做一轮保养" + (cleared ? "，顺手把隐患根子除掉了" : "，工况回升至 " + Math.round(f.cond) + "%"), ""); } catch (eL2) { }
+    try { root.save(); } catch (eS2) { }
+    return { ok: true, cost: q.mntCost, cond: f.cond, cleared: cleared };
+  }
+
+  function strain(G, id) {
+    G = G || G0(); var f = findF(G, id), w = mineWhy(G, f);
+    if (w) return { ok: false, err: w };
+    if (!f.hz && f.cond >= 68) return { ok: false, err: "这处设施工况良好，不需要限负荷" };
+    var t = root.hxFacType(f.t), wasCov = f.hz && f.hz.st === "covered";
+    if (!f.hz) {
+      var titles = HZ_TITLES[f.t] || ["部件老化磨损"];
+      f.hz = { k: f.t, title: titles[0], mo: 2, sev: 1, st: "strained", coverMo: 0 };
+    } else {
+      if (f.hz.st === "burst") return { ok: false, err: "事故已经发生，设施在停用抢修，只能大修销号" };
+      f.hz.st = "strained";
+    }
+    if (wasCov) { G.hidden = G.hidden || { audit: 0 }; G.hidden.audit = fin(G.hidden.audit, 0) + 2; }
+    try { root.pushLog("限负荷·" + facName(f) + "：压掉高峰负荷保住安全底线，服务与产能要打折" + (wasCov ? "；改为公开限负荷后，先前的遮掩被审计记下一笔" : "") + "。", ""); } catch (eL) { }
+    try { root.save(); } catch (eS) { }
+    return { ok: true, st: "strained", eff: effMul(f) };
+  }
+
+  function unstrain(G, id) {
+    G = G || G0(); var f = findF(G, id), w = mineWhy(G, f);
+    if (w) return { ok: false, err: w };
+    if (!f.hz || f.hz.st !== "strained") return { ok: false, err: "这处设施当前不在限负荷状态" };
+    if (f.cond >= 80 && (f.hz.mo || 0) >= 2) { f.hz = null; }
+    else { f.hz.st = "open"; }
+    try { root.pushLog("恢复满负荷·" + facName(f) + "：" + (f.hz ? "恢复带患运行，须盯紧后续风险" : "工况稳住，隐患观察销号，恢复满负荷") + "。", ""); } catch (eL) { }
+    try { root.save(); } catch (eS) { }
+    return { ok: true, hz: !!f.hz };
+  }
+
+  function uncover(G, id) {
+    G = G || G0(); var f = findF(G, id), w = mineWhy(G, f);
+    if (w) return { ok: false, err: w };
+    if (!f.hz || f.hz.st !== "covered") return { ok: false, err: "这处设施不在压报状态" };
+    f.hz.st = "open";
+    try { root.pushLog("终止压报·" + facName(f) + "：主动把问题摆到明面，隐患回到公开整改单上。", ""); } catch (eL) { }
+    try { root.save(); } catch (eS) { }
+    return { ok: true, st: "open" };
+  }
+
+  function coverUp(G, id) {
+    G = G || G0(); var f = findF(G, id), w = mineWhy(G, f);
+    if (w) return { ok: false, err: w };
+    if (!f.hz || f.hz.st === "covered") return { ok: false, err: f.hz && f.hz.st === "covered" ? "已经在压报遮掩中了" : "当前没有需要遮掩的隐患" };
+    if (f.hz.st === "burst") return { ok: false, err: "事故已经出了、群众看在眼里，压不住了" };
+    G.hidden = G.hidden || { audit: 0, discipline: 10, suspicion: 0 };
+    G.hidden.audit = fin(G.hidden.audit, 0) + 5;
+    G.stats.integrity = clamp(fin(G.stats.integrity, 68) - 4, 5, 100);
+    f.hz.st = "covered"; f.hz.coverMo = 0;
+    try { root.pushLog("隐患压报·" + facName(f) + "：统一口径为「例行检修」，账面暂时好看，但你多背了一笔审计与廉政风险（约保 6 个月，设备磨损不会停）。", "warn"); } catch (eL) { }
+    try { root.save(); } catch (eS) { }
+    return { ok: true, st: "covered", audit: G.hidden.audit };
+  }
+
+  function burst(G, f, covered) {
+    var hz = f.hz || { sev: 1, title: "设备老化突发故障", burstN: 0 }, sev = hz.sev || 1;
+    var mult = 1 + (sev - 1) * 0.45 + (covered ? 0.6 : 0), nm = facName(f);
+    var fx = { safety: -(3.2 * mult), livelihood: -(2.2 * mult) };
+    if (TYPE_ECON[f.t]) fx.economy = -1.4 * mult * TYPE_ECON[f.t] * 2;
+    if (f.t === "clinic" || f.t === "school" || f.t === "care") fx.sentiment = 0.9 * mult;
+    try { root.applyFx(fx, new root.RNG(h32("burst|" + f.id + "|" + ymNow(G)))); } catch (eF) { }
+    f.cond = clamp(Math.round((f.cond - (20 + sev * 4)) * 10) / 10, 5, 100);
+    f.hz.st = "burst"; f.hz.mo = 0; f.hz.burstN = (hz.burstN || 0) + 1;
+    G.stats.achievement = clamp(fin(G.stats.achievement, 30) - 2, 0, 100);
+    if (covered) {
+      G.hidden.audit = fin(G.hidden.audit, 0) + 8;
+      G.stats.integrity = clamp(fin(G.stats.integrity, 68) - 6, 5, 100);
+      G.stats.trust = clamp(fin(G.stats.trust, 50) - 4, 0, 100);
+    }
+    try { if (root.HX && root.HX.dyn && root.HX.dyn.addClimate) root.HX.dyn.addClimate(G, { hire: covered ? -0.008 : -0.005, grow: covered ? -0.004 : -0.002 }); } catch (eC) { }
+    var why = f.hz.title || hz.title;
+    try { root.hxAnnalsLine("pol", "「" + nm + "」因「" + why + "」酿成运维事故，临时停用抢修" + (covered ? "；此前瞒报压事的问题一并被点名追责" : "") + "。"); } catch (eA) { }
+    try { root.pushLog("设施事故·" + nm + "：" + why + "扛不住了，" + (covered ? "压了多时的消息一起炸开，审计与口碑双重受损" : "安全与民生账受挫") + "，须大修才能重新投用。", "bad"); } catch (eL) { }
+  }
+
+  function disasterHit(G, f, ym) {
+    try {
+      var evs = (G.live && G.live.ev) || [];
+      var provNm = root.regionName(f.u.k);
+      for (var i = 0; i < evs.length; i++) {
+        var ev = evs[i]; if (!ev || ev.kind !== "disaster" || ev.ended) continue;
+        var evYm = fin(ev.year, G.year) * 12 + fin(ev.month, 1);
+        if (evYm > ym || ym - evYm > 1) continue;
+        var dp = ev.disaster && (ev.disaster.prov || ev.disaster.p);
+        if (!dp || dp === provNm || dp === f.u.k) return true;
+      }
+    } catch (e) { }
+    return false;
+  }
+
+  function tickMonth(G, force) {
+    G = G || G0();
+    if (!G || !G.hxFac || !G.hxFac.list) return { skipped: true };
+    var ym = ymNow(G);
+    if (!force && G.hxFac.omYm === ym) return { skipped: true };
+    G.hxFac.omYm = ym;
+    var spawned = 0, bursts = 0, cured = 0, mineN = 0;
+    G.hxFac.list.forEach(function (f) {
+      if (!f || f.st !== "done") return;
+      ensureF(f);
+      if (!root.hxFacMine(f.u)) return;
+      mineN++;
+      var r = new root.RNG(h32("om|" + G.seed + "|" + f.id + "|" + ym));
+      var w = wearOf(f);
+      if (disasterHit(G, f, ym)) w += 4.5;
+      f.cond = clamp(Math.round((f.cond - w) * 10) / 10, 5, 100);
+      if (f.hz) {
+        if (f.hz.st === "covered") {
+          f.hz.coverMo = (f.hz.coverMo || 0) + 1;
+          f.cond = clamp(Math.round((f.cond - 2.2) * 10) / 10, 5, 100);
+          if (f.cond < 25) { burst(G, f, true); bursts++; return; }
+          if (f.hz.coverMo >= 6) {
+            f.hz.st = "open"; f.hz.sev = Math.min(3, (f.hz.sev || 1) + 1); f.hz.coverMo = 0;
+            try { root.pushLog("隐患回潮·" + facName(f) + "：捂了半年的问题捂不住了，重新摆到明面上且比先前更重，须尽快处置。", "warn"); } catch (eL0) { }
+          }
+        } else if (f.hz.st === "open") {
+          f.hz.mo = (f.hz.mo || 0) + 1;
+          var bp = clamp(0.05 + Math.max(0, 68 - f.cond) * 0.005 + (f.hz.sev || 1) * 0.035 + Math.max(0, f.hz.mo - 5) * 0.012, 0.05, 0.65);
+          if (f.hz.mo >= 14 || r.chance(bp)) { burst(G, f, false); bursts++; return; }
+        }
+      } else if (!f.up && f.cond < 72) {
+        var p = f.cond < 50 ? 0.30 : (f.cond < 62 ? 0.15 : 0.06);
+        if (r.chance(p)) {
+          var titles = HZ_TITLES[f.t] || ["关键部件老化"];
+          f.hz = { k: f.t, title: titles[h32("hzt|" + f.id + "|" + ym) % titles.length], mo: 0, sev: f.cond < 50 ? 2 : 1, st: "open", coverMo: 0 };
+          spawned++;
+          try { root.pushLog("设施隐患·" + facName(f) + "：巡查发现「" + f.hz.title + "」，工况只剩 " + Math.round(f.cond) + "%，趁早小修或大修，别拖成事故。", "warn"); } catch (eL1) { }
+        }
+      }
+    });
+    /* 带病/限负荷设施每月对本级民生与经济轻微欠账（额度小、年结自然回写省账，不占财政支出） */
+    if (mineN > 0 && root.applyFx) {
+      var dragL = 0, dragE = 0;
+      G.hxFac.list.forEach(function (f) {
+        if (!f || f.st !== "done" || !root.hxFacMine(f.u)) return;
+        if (f.hz && (f.hz.st === "strained" || f.hz.st === "burst")) dragL += 0.06, dragE += 0.04;
+        else if (f.cond < 55) dragL += 0.04, dragE += 0.03;
+      });
+      if (dragL > 0) {
+        try { root.applyFx({ livelihood: -Math.min(0.2, Math.round(dragL * 100) / 100), economy: -Math.min(0.15, Math.round(dragE * 100) / 100) }, new root.RNG(h32("omd|" + G.seed + "|" + ym))); } catch (eD) { }
+      }
+    }
+    return { skipped: false, mineN: mineN, spawned: spawned, bursts: bursts, cured: cured };
+  }
+
+  function actDom(id, mode) {
+    var G = G0(), r = null;
+    if (mode === "repair") r = repair(G, id);
+    else if (mode === "maintain") r = maintain(G, id);
+    else if (mode === "strain") r = strain(G, id);
+    else if (mode === "unstrain") r = unstrain(G, id);
+    else if (mode === "coverUp") r = coverUp(G, id);
+    else if (mode === "uncover") r = uncover(G, id);
+    else r = { ok: false, err: "未知操作" };
+    if (!r.ok) { try { root.toast(r.err); } catch (eT) { } }
+    else { try { root.save(); } catch (eS) { } }
+    try { root.render(); } catch (eR) { }
+    return r;
+  }
+
+  function panelHtml(G, u) {
+    G = G || G0();
+    if (!G || G.ended || !u || !root.hxFacMine(u)) return "";
+    var fs = (G.hxFac && G.hxFac.list || []).filter(function (f) { return f && f.st === "done" && root.hxFacSame(f.u, u); });
+    if (!fs.length) return "";
+    var rows = fs.map(function (f) {
+      ensureF(f);
+      var q = quotes(G, f), nm = facName(f), hz = f.hz, stTxt = "", stCls = "", btns = "";
+      var cCls = f.cond >= 75 ? "#2E7D4F" : (f.cond >= 55 ? "#B07B24" : "#B03A2E");
+      if (f.up) {
+        stTxt = "升格施工中 · 完工自动翻新";
+      } else if (!hz) {
+        stTxt = f.cond >= 75 ? "运转正常" : "磨损偏重 · 未到隐患线";
+      } else if (hz.st === "open") {
+        stTxt = "明患：" + hz.title + "（已拖 " + (hz.mo || 0) + " 月 · " + hz.sev + " 级）";
+      } else if (hz.st === "strained") {
+        stTxt = "限负荷运行：" + hz.title;
+      } else if (hz.st === "covered") {
+        stTxt = "压报中（剩 " + Math.max(0, 6 - (hz.coverMo || 0)) + " 月回潮）· " + hz.title;
+      } else {
+        stTxt = "事故停用抢修中：" + hz.title + "（须大修才能重新投用）";
+      }
+      var dis = f.up ? " disabled" : "";
+      btns += '<button type="button" class="fac-go fom-btn" data-fom="repair" data-fid="' + esc(f.id) + '" onclick="HX.facOm.actDom(\'' + esc(f.id) + '\',\'repair\')"' + dis + '>大修根治 · ' + q.repCost + '万</button>';
+      var mDis = dis || ((hz && (hz.st === "covered" || hz.st === "burst")) || f.lastMaintYm === ymNow(G)) ? " disabled" : "";
+      btns += '<button type="button" class="fac-go fom-btn" data-fom="maintain" data-fid="' + esc(f.id) + '" onclick="HX.facOm.actDom(\'' + esc(f.id) + '\',\'maintain\')"' + mDis + '>小修保养 · ' + q.mntCost + '万</button>';
+      if (!f.up && hz && hz.st === "open") {
+        btns += '<button type="button" class="fac-go fom-btn" data-fom="strain" data-fid="' + esc(f.id) + '" onclick="HX.facOm.actDom(\'' + esc(f.id) + '\',\'strain\')">限负荷</button>';
+        btns += '<button type="button" class="fac-go fom-btn" data-fom="coverUp" data-fid="' + esc(f.id) + '" onclick="HX.facOm.actDom(\'' + esc(f.id) + '\',\'coverUp\')">压报遮掩</button>';
+      }
+      if (!f.up && hz && hz.st === "strained") {
+        btns += '<button type="button" class="fac-go fom-btn" data-fom="unstrain" data-fid="' + esc(f.id) + '" onclick="HX.facOm.actDom(\'' + esc(f.id) + '\',\'unstrain\')">解除限负荷</button>';
+      }
+      if (!f.up && hz && hz.st === "covered") {
+        btns += '<button type="button" class="fac-go fom-btn" data-fom="uncover" data-fid="' + esc(f.id) + '" onclick="HX.facOm.actDom(\'' + esc(f.id) + '\',\'uncover\')">终止压报</button>';
+      }
+      return '<div class="card fom-row" style="margin:0 0 8px;padding:9px 11px">'
+        + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:center">'
+        + '<b style="font-size:13.5px">' + esc(nm) + '</b><span style="font-size:12px;color:' + cCls + ';font-weight:600">工况 ' + Math.round(f.cond) + '% · 有效发挥 ' + Math.round(q.eff * 100) + '%</span></div>'
+        + '<div style="height:5px;background:#E8E2D4;border-radius:4px;margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(f.cond) + '%;background:' + cCls + '"></i></div>'
+        + '<div style="font-size:12px;color:#5C5548;margin-bottom:6px">' + esc(stTxt) + '</div>'
+        + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + btns + '</div></div>';
+    }).join("");
+    return '<div class="fac-sub fom-box" style="margin-top:10px"><b>设施运维与隐患</b><span>每月磨损约 0.2~0.3 点，受灾额外受损；工况低于 72% 易埋隐患。大修占本级年收入 35% 追加额度，小修便宜难根治；限负荷保命但打折服务，压报遮掩约 6 个月且背审计风险。</span></div>' + rows;
+  }
+
+  HX.facOm = {
+    ensureF: ensureF, wearOf: wearOf, effMul: effMul, quotes: quotes, mineWhy: mineWhy,
+    repair: repair, maintain: maintain, strain: strain, unstrain: unstrain, coverUp: coverUp, uncover: uncover,
+    tickMonth: tickMonth, actDom: actDom, panelHtml: panelHtml, HZ_TITLES: HZ_TITLES
+  };
+})(typeof window !== "undefined" ? window : this);
+
 /* 建设卡上的效果小字：负向指标（治理/口碑）按"改善"读。 */
 function hxFacEffChips(t){
   var out=[];
@@ -53119,6 +53495,7 @@ function facPanelHtml(s){
         }).join("");
     }
   }
+  try{if(window.HX&&HX.facOm)h+=HX.facOm.panelHtml(G,u);}catch(eOP){}
   h+=facEntHtml(s,u,lvl);
   h+=facProjHtml(mine);
   if(mine){
