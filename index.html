@@ -34649,6 +34649,7 @@ function startOfMonth(){
   try{if(window.HX&&HX.hhChain)HX.hhChain.tickMonth(G);}catch(eHC){}
   try{if(window.HX&&HX.infoGate)HX.infoGate.tickMonth(G);}catch(eIG2){}
   try{if(window.HX&&HX.intGroups)HX.intGroups.tickMonth(G);}catch(eITG){}
+  try{if(window.HX&&HX.facGrid)HX.facGrid.tickMonth(G);}catch(eFGm){}
   try{if(window.HX&&HX.hhDetail)HX.hhDetail.tickMonth(G);}catch(eITD){}
   try{if(window.HX&&HX.followLife)HX.followLife.tickMonth(G);}catch(eFL){}
   try{if(window.HX&&HX.budgetMix)HX.budgetMix.tickMonth(G);}catch(eBM){}
@@ -40340,6 +40341,622 @@ function localBookWriteback(G){
     trainWhy: trainWhy, vocTrain: vocTrain, impWhy: impWhy, importLabor: importLabor, poachWhy: poachWhy, poachRaise: poachRaise,
     trainCost: function (G) { return trainCost(G || G0()); }, poachCost: poachCost, impCost: impCost, impAmt: impAmt,
     entScopeWhy: entScopeWhy, panelHtml: panelHtml, entCardHtml: entCardHtml, uiAct: uiAct, setProvU: setProvU
+  };
+})(typeof window !== "undefined" ? window : this);
+
+
+/* ============================================================
+   自建设施落到具体分区格（0.93.36「落格」· 31.8-1）HX.facGrid
+   ------------------------------------------------------------
+   网格直接复用 hxCityPlan(u).cells（六类用地：居/商/工/公/农/水，含 built/den/z 与退工还绿覆盖）。
+   新建工程带 f.cell（格索引 i）推入 G.hxFac.list，工期推进与竣工原生走 hxFacTick/hxFacComplete；
+   本模块在月结（hxFacTick 之后）做差额结算：
+     · 竣工差额：原生 hxFacComplete 按 1.0 发过一次 t.dims，这里按 (ev.mul - 1)*t.dims 多退少补；
+     · 邻域变化重估：周边新建厂房投用或退工还绿把工格变农格，重算 ev.mul，若相对已结算 f.fgMul
+       偏差 ≥0.06 按 (新 - 旧)*t.dims 补差并更新 f.fgMul，绝不重复发放；
+     · 迁建：按 (新址 mul - 已记录 f.fgMul)*t.dims 补差，花钱花精力有年度次数上限，守恒无套利。
+   群体口碑：对在役设施按覆盖与倍率给 intGroups.impulses 写入带 fgKey 的脉冲（先删后写不堆积），
+     持续环境外部性每月小步作用于本级 environment / petition。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var Z_COLORS = { "居": "#D9BE7A", "商": "#D08C60", "工": "#8B939B", "公": "#74A3C7", "农": "#8BB474", "水": "#5E9EC4" };
+  var Z_LABEL = { "居": "居住区格", "商": "商业格", "工": "工业格", "公": "公服格", "农": "农地格", "水": "水域格" };
+  var RULES = {
+    clinic:  { zFit: { "居": 1.14, "公": 1.15, "商": 1.02, "工": 0.78, "农": 0.88, "水": 0 }, radius: 3, avoidInd: 1.0, pub: 1, overlapR: 2, groups: { retired: 0.34, worker: 0.24, flex: 0.2, tech: 0.14, biz: 0.08, farm: 0.06 } },
+    school:  { zFit: { "居": 1.15, "公": 1.12, "商": 0.96, "工": 0.70, "农": 0.88, "水": 0 }, radius: 3, avoidInd: 1.15, pub: 1, overlapR: 2, groups: { worker: 0.28, tech: 0.24, biz: 0.2, flex: 0.2, farm: 0.08 } },
+    water:   { zFit: { "居": 0.98, "公": 0.98, "商": 0.94, "工": 0.82, "农": 1.08, "水": 0 }, radius: 4, avoidInd: 0.85, pub: 0, overlapR: 1, groups: { worker: 0.24, farm: 0.24, biz: 0.2, retired: 0.18, flex: 0.14 } },
+    market:  { zFit: { "居": 1.10, "公": 1.00, "商": 1.16, "工": 0.85, "农": 0.96, "水": 0 }, radius: 2, avoidInd: 0.3, pub: 1, overlapR: 2, groups: { biz: 0.38, flex: 0.24, worker: 0.18, farm: 0.2 } },
+    road:    { zFit: { "居": 1.04, "公": 1.00, "商": 1.12, "工": 1.12, "农": 1.04, "水": 0 }, radius: 4, avoidInd: 0, pub: 0, overlapR: 1, groups: { biz: 0.28, farm: 0.26, worker: 0.24, flex: 0.22 } },
+    plant:   { zFit: { "居": 0.72, "公": 0.78, "商": 0.95, "工": 1.18, "农": 0.88, "水": 0 }, radius: 4, avoidInd: 0, pub: 0, overlapR: 1, groups: { worker: 0.46, flex: 0.3, biz: 0.14, tech: 0.1 } },
+    culture: { zFit: { "居": 1.12, "公": 1.15, "商": 1.05, "工": 0.84, "农": 0.95, "水": 0 }, radius: 3, avoidInd: 0.8, pub: 1, overlapR: 1, groups: { retired: 0.3, tech: 0.22, worker: 0.22, biz: 0.14, flex: 0.12 } },
+    care:    { zFit: { "居": 1.14, "公": 1.10, "商": 0.98, "工": 0.74, "农": 1.00, "水": 0 }, radius: 3, avoidInd: 1.05, pub: 1, overlapR: 2, groups: { retired: 0.56, worker: 0.18, flex: 0.14, tech: 0.12 } }
+  };
+
+  function fin(v, d) { return (v === undefined || v === null || isNaN(v)) ? d : v; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function G0() { try { return root.G; } catch (e) { return null; } }
+  function h32(s) {
+    s = String(s); var h = 2166136261 >>> 0;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function ymNow(G) { return fin(G.year, 1) * 12 + clamp(fin(G.month, 1), 1, 12); }
+  function sameU(a, b) { return root.hxFacSame(a, b); }
+
+  function meta(G) {
+    try { if (typeof root.hxFacEnsure === "function") root.hxFacEnsure(); } catch (e) { }
+    if (!G.hxFac || typeof G.hxFac !== "object") G.hxFac = { list: [], seq: 0 };
+    if (!G.hxFac.fgRelo || typeof G.hxFac.fgRelo !== "object") G.hxFac.fgRelo = { y: 0, n: 0 };
+    if (G.hxFac.fgYm === undefined) G.hxFac.fgYm = 0;
+    return G.hxFac;
+  }
+  function uiState(G) {
+    if (!G.facGridUi || typeof G.facGridUi !== "object") G.facGridUi = { type: "school", cell: -1, reloId: "", msg: "" };
+    var u = G.facGridUi;
+    if (typeof u.type !== "string") u.type = "school";
+    if (typeof u.cell !== "number") u.cell = -1;
+    if (typeof u.reloId !== "string") u.reloId = "";
+    if (typeof u.msg !== "string") u.msg = "";
+    return u;
+  }
+
+  function popW(c) {
+    if (!c) return 0;
+    if (c.z === "水") return 0;
+    var b = c.built ? (c.den || 1) : 0;
+    if (c.z === "居") return c.built ? (c.den || 1) * 1.5 : 0.6;
+    if (c.z === "商") return c.built ? 1.1 : 0.3;
+    if (c.z === "公") return c.built ? 0.6 : 0.2;
+    if (c.z === "工") return c.built ? 0.45 : 0.15;
+    return 0.85; /* 农 */
+  }
+
+  function placedAt(G, u, exceptFid) {
+    var out = [], list = (G.hxFac && G.hxFac.list) || [];
+    list.forEach(function (f) {
+      if (!f || !u || !sameU(f.u, u)) return;
+      if (exceptFid && f.id === exceptFid) return;
+      if (typeof f.cell === "number" && f.cell >= 0) out.push(f);
+    });
+    return out;
+  }
+
+  function buildWhyAt(G, u, typeKey, cellIdx, mode, fid) {
+    if (!G || !u || !u.k) return "找不到辖区单元";
+    if (G.ended) return "这一代已经落幕";
+    if (!root.hxFacMine(u)) return "只能在你任职的这一格做设施选址建设";
+    var t = root.hxFacType(typeKey); if (!t) return "未知设施类型";
+    if (typeof root.hxFacType !== "function") return "设施模块未加载";
+    var plan = root.hxCityPlan(u); if (!plan || !plan.cells) return "网格尚未生成";
+    var c = plan.cells[cellIdx];
+    if (!c) return "请选择网格内的一块地";
+    if (c.z === "水") return "水域格不能填水动工建设";
+    var occ = placedAt(G, u, fid);
+    for (var i = 0; i < occ.length; i++) if (occ[i].cell === cellIdx) return "这一格已经落了「" + (root.hxFacTypeName(root.hxFacType(occ[i].t), root.hxFacLvl(u))) + "」，请另选一格";
+    if (mode !== "moveIng") {
+      var ing = (G.hxFac.list || []).filter(function (f) { return f && f.st === "ing" && sameU(f.u, u); }).length;
+      if (ing >= 3) return "手上已有三处在建工地，先腾出手再开工（含地图普通建设）";
+      /* 35% 追加额度校验 */
+      var row = null;
+      try { row = root.selfJurisRow(); } catch (e) { }
+      if (row && row.ledger && fin(row.ledger.revenue, 0) > 0) {
+        var room = Math.floor(row.ledger.revenue * 0.35 - fin(row.ledger.queueSpend, 0));
+        if (t.cost > room) return "本级当年追加支出额度不足（收入 35% 上限内还差 " + (t.cost - Math.max(0, room)) + " 万）";
+      }
+    }
+    return "";
+  }
+
+  /* 核心纯评估：不修改任何状态，预览与实际结算完全同源 */
+  function evalAt(u, typeKey, cellIdx, excludeFid) {
+    var G = G0(); if (!G || !u) return null;
+    var R = RULES[typeKey] || RULES.school, t = root.hxFacType(typeKey);
+    var plan = root.hxCityPlan(u); if (!plan || !plan.cells || !plan.cells.length) return null;
+    var cells = plan.cells, c = cells[cellIdx];
+    if (!c) return null;
+
+    function md(q) { return Math.abs(q.x - c.x) + Math.abs(q.y - c.y); }
+    function cellWeight(q) { return q.built ? (q.den || 1) : 0.25; }
+
+    var indNear = 0, indAdjN = 0, ecoNear = 0, resNearW = 0, totalW = 0, bizNear = 0, nearCells = { res: 0, ind: 0, pub: 0 };
+    for (var i = 0; i < cells.length; i++) {
+      var q = cells[i], d = md(q);
+      totalW += popW(q);
+      if (q.i !== c.i && d <= 2) {
+        if (q.z === "居") nearCells.res++;
+        if (q.z === "工") nearCells.ind++;
+        if (q.z === "公") nearCells.pub++;
+      }
+      if (d < 1 || d > 3) continue;
+      var dw = d === 1 ? 1 : (d === 2 ? 0.5 : 0.25);
+      if (q.z === "工") {
+        var iw = cellWeight(q) * dw;
+        indNear += iw;
+        if (d === 1) indAdjN++;
+      }
+      if (q.z === "水") ecoNear += 1.0 * dw;
+      if (q.z === "农") ecoNear += 0.35 * dw;
+      if (q.z === "居") resNearW += popW(q) * dw;
+      if ((q.z === "工" || q.z === "商") && q.built) bizNear += (q.den || 1) * dw;
+    }
+
+    /* 周边已落格/在建工程设施（同辖区） */
+    var others = placedAt(G, u, excludeFid), ovN = 0, pubNearN = 0, roadFacW = 0, plantFacW = 0, plantAdj = false;
+    others.forEach(function (f) {
+      var fc = cells[f.cell]; if (!fc) return;
+      var d = Math.abs(fc.x - c.x) + Math.abs(fc.y - c.y); if (d < 1 || d > 3) return;
+      var w = d === 1 ? 1 : (d === 2 ? 0.5 : 0.2);
+      if (f.t === typeKey && d <= R.overlapR) ovN += w;
+      var otherPub = f.t && RULES[f.t] ? RULES[f.t].pub : 0;
+      if (R.pub && otherPub && f.t !== typeKey && d <= 2) pubNearN += w;
+      if (f.t === "road" && d <= 2) roadFacW += (d === 1 ? 1 : 0.5);
+      if (f.t === "plant" && d <= 2) { plantFacW += w; if (d === 1) plantAdj = true; }
+    });
+    indNear += plantFacW * 1.2;
+
+    var details = [];
+    function addD(d, txt) { if (Math.abs(d) >= 0.005) details.push({ d: r2(d), txt: txt }); }
+
+    /* 1. 用地格适宜底数 */
+    var zFit = (R.zFit && R.zFit[c.z]) || 1;
+    addD(zFit - 1, "落在「" + (Z_LABEL[c.z] || c.z) + "」，用地属性" + (zFit >= 1.1 ? "高度契合" : zFit >= 0.98 ? "基本合适" : "不太对路"));
+    var dSum = zFit - 1;
+
+    /* 2. 工业污染/噪声对怕污染设施的折扣 */
+    var indPen = 0;
+    if (R.avoidInd > 0) {
+      indPen = clamp(indNear * 0.085 * R.avoidInd, 0, 0.42);
+      if (indPen >= 0.03) {
+        dSum -= indPen;
+        addD(-indPen, plantAdj || indAdjN > 0 ? "紧邻工业格/厂房，粉尘噪声直接影响日常运转" : "周边工业片区较多，环境干扰打折");
+      }
+    }
+
+    /* 3. 贴近居住区加成（便民公服） / 厂房邻居民冲突 */
+    var envLoad = 0, envOnce = 0;
+    if (R.pub) {
+      var totalNearW = 0, nW = 0;
+      for (var j = 0; j < cells.length; j++) { var qj = cells[j], dj = Math.abs(qj.x - c.x) + Math.abs(qj.y - c.y); if (dj <= 2 && qj.z !== "水") { totalNearW += popW(qj); } }
+      /* 与全图平均居住密度的比值衡量“出门就是住户”的程度 */
+      var localDensity = totalNearW / Math.max(1, cells.length * 0.65);
+      var livBonus = clamp((localDensity - 1.0) * 0.16, -0.06, 0.12);
+      addD(livBonus, livBonus >= 0 ? "贴近居住区，出门步行可达、服务人群密" : "周边住户稀疏，服务人口基数偏小");
+      dSum += livBonus;
+      /* 受工业牵连，学校医院周边居民环境受损 */
+      envLoad = clamp(indPen * R.avoidInd * 2.2, 0, 1);
+      if (plantAdj) { dSum -= 0.1; addD(-0.1, "与厂房设施仅隔一格，家长与住户强烈邻避"); envLoad = clamp(envLoad + 0.35, 0, 1); }
+      envOnce = -r2(envLoad * 2.4);
+    } else if (typeKey === "plant") {
+      var resWAll = totalW || 1, resRatio = resNearW / (resWAll * 0.45);
+      var resPen = clamp((resRatio - 0.55) * 0.22, 0, 0.24);
+      if (resPen > 0.01) { dSum -= resPen; addD(-resPen, "厂区贴近密集居住区，环保投诉与噪声邻避拖累生产"); }
+      envLoad = clamp(resPen * 4, 0, 1);
+      envOnce = -r2(envLoad * 2.8);
+    } else if (typeKey === "water") {
+      var ecoAdd = clamp(ecoNear * 0.045, 0, 0.14);
+      addD(ecoAdd, "邻近水系或农地，取水生态条件好");
+      dSum += ecoAdd;
+      var waterPoll = (indAdjN > 0 || plantAdj) ? 0.14 : 0;
+      if (waterPoll) { dSum -= waterPoll; addD(-waterPoll, "紧邻工业地块，取水口有水源污染隐患"); envLoad = 0.85; envOnce = -2.6; }
+      else envLoad = clamp(indPen * 2, 0, 1) * 0.6;
+    } else if (typeKey === "road" || typeKey === "market") {
+      var rb = clamp(roadFacW * 0.08, 0, 0.15);
+      if (rb > 0.01) { dSum += rb; addD(rb, "挨着已有路网，集散与通勤顺畅"); }
+      if (typeKey === "road" && bizNear > 0.5) {
+        var ba = clamp(bizNear * 0.018, 0, 0.12);
+        dSum += ba; addD(ba, "串起工业与商业地块，客货通道效益高");
+      }
+    }
+
+    /* 4. 同类型服务半径重叠 & 异类生活圈协同 */
+    if (ovN > 0.01) {
+      var ovPen = clamp(ovN * 0.14, 0, 0.32);
+      dSum -= ovPen; addD(-ovPen, "与附近同类型设施的服务半径重叠，覆盖被摊薄");
+    }
+    if (pubNearN >= 1 && R.pub) {
+      var pubSyn = pubNearN >= 2 ? 0.08 : 0.04;
+      dSum += pubSyn; addD(pubSyn, "与周边异类公服设施组成便民生活圈");
+    }
+    if (!c.built) {
+      dSum -= 0.04; addD(-0.04, "落在尚未充分开发的建成区边缘，初期人气略淡");
+    }
+
+    var mul = clamp(r2(1 + dSum), 0.45, 1.45);
+
+    /* 覆盖与受益群体 */
+    var covW = 0;
+    for (var k = 0; k < cells.length; k++) { if (md(cells[k]) <= R.radius) covW += popW(cells[k]); }
+    var coverShare = totalW > 0 ? covW / totalW : 0;
+    var coverPct = Math.round(coverShare * 100);
+
+    var pulses = {}, gNames = [], gList = [];
+    Object.keys(R.groups).forEach(function (gid) {
+      var w = R.groups[gid];
+      var p = ((mul - 1) * 10 + (coverShare - 0.45) * 8) * w * 2;
+      if (typeKey === "plant" && envLoad > 0.3 && (gid === "retired" || gid === "tech")) p -= 3.2;
+      if (envLoad > 0.45 && (gid === "retired" || gid === "worker")) p -= envLoad * 2;
+      p = clamp(Math.round(p * 10) / 10, -6, 6);
+      if (Math.abs(p) >= 0.3) pulses[gid] = p;
+    });
+    var sortedG = Object.keys(R.groups).map(function (gid) {
+      var w = R.groups[gid], effW = w * (coverShare * 2 + 0.4);
+      var gn = (HX.intGroups && HX.intGroups.GDEF && HX.intGroups.GDEF[gid]) ? HX.intGroups.GDEF[gid].n : gid;
+      return { gid: gid, n: gn, w: w, effW: effW, pulse: pulses[gid] || 0 };
+    }).sort(function (a, b) { return b.effW - a.effW; });
+    var topG = sortedG.slice(0, 3).map(function (g) { return g.n; });
+
+    var rTxt = "";
+    if (typeKey === "plant" && envLoad > 0.3) rTxt = "厂房贴近住户密集区：周边老人与居民有噪声、环境怨言，每月持续小幅拖累本级环境账。";
+    else if (envLoad > 0.4) rTxt = "受邻近工业污染源挤压：教学/诊疗/取水环境打折，每月持续产生轻微环境与诉求压力，宜迁址或推动周边退工还绿。";
+    else if (mul >= 1.12) rTxt = "选址得当：覆盖人群多、邻里协同好，实际民生效益高于平铺基准。";
+
+    return {
+      ok: c.z !== "水", cell: cellIdx, x: c.x, y: c.y, z: c.z, zLabel: Z_LABEL[c.z] || c.z, built: !!c.built,
+      mul: mul, zFit: zFit, details: details, coverShare: r2(coverShare), coverPct: coverPct,
+      pulses: pulses, groups: topG, groupRows: sortedG.slice(0, 4), riskTxt: rTxt,
+      envLoad: r2(envLoad), envOnce: envOnce, near: nearCells,
+      dims: t ? (function () { var o = {}; Object.keys(t.dims).forEach(function (k) { o[k] = Math.round(t.dims[k] * mul * 100) / 100; }); return o; })() : {}
+    };
+  }
+
+  /* 差额结算工具：调用原生 applyFx 并返回实际落盘变化 */
+  function applyDimsDelta(t, mFrom, mTo, tag, fid) {
+    var G = G0(), fx = {}, has = false;
+    if (!t) return [];
+    Object.keys(t.dims).forEach(function (k) {
+      var d = r2((mTo - mFrom) * t.dims[k]);
+      if (Math.abs(d) >= 0.01) { fx[k] = d; has = true; }
+    });
+    if (!has || typeof root.applyFx !== "function") return [];
+    try { return root.applyFx(fx, new root.RNG(h32(tag + "|" + fid + "|" + G.year + "|" + G.month))); } catch (e) { return []; }
+  }
+
+  /* 自动给旧设施挂一个未被占用的好位置（不回溯历史竣工账，f.fgMul 记 1.0 作为历史基准） */
+  function ensureCells(G, u) {
+    if (!G || !u || !sameU(u, root.hxFacMyUnit ? root.hxFacMyUnit() : u)) return;
+    var list = (G.hxFac && G.hxFac.list) || [];
+    var plan = root.hxCityPlan(u); if (!plan) return;
+    /* 找出本辖区工程 */
+    var own = list.filter(function (f) { return f && sameU(f.u, u); });
+    var changed = false;
+    own.forEach(function (f) {
+      if (typeof f.cell === "number" && f.cell >= 0) return;
+      /* 挑空地中 mul 最高且未被占用的一格 */
+      var bestI = -1, bestM = -1;
+      for (var i = 0; i < plan.cells.length; i++) {
+        if (plan.cells[i].z === "水") continue;
+        /* legacy 补挂不受额度/在建数限制，只查占用与水格 */
+        var occ = own.some(function (o) { return o !== f && o.cell === i; });
+        if (occ || plan.cells[i].z === "水") continue;
+        var ev = evalAt(u, f.t, i, f.id);
+        var sc = ev ? ev.mul : 1;
+        if (sc > bestM) { bestM = sc; bestI = i; }
+      }
+      if (bestI >= 0) {
+        f.cell = bestI; f.fgAuto = true;
+        if (f.st === "done") { f.fgSettled = true; f.fgMul = 1.0; } /* 历史已按基准结过，差值以 1.0 为基准 */
+        changed = true;
+      }
+    });
+    return changed;
+  }
+
+  /* 新建到具体格 */
+  function buildAt(typeKey, cellIdx) {
+    var G = G0(); if (!G) return { ok: false, err: "未开局" };
+    var u = root.hxFacMyUnit();
+    var w = buildWhyAt(G, u, typeKey, cellIdx, "new", null);
+    if (w) return { ok: false, err: w };
+    var t = root.hxFacType(typeKey), ev = evalAt(u, typeKey, cellIdx, null);
+    meta(G);
+    var f = { id: "fac" + (++G.hxFac.seq), t: typeKey, u: JSON.parse(JSON.stringify(u)), cost: t.cost, mo: t.mo, left: t.mo,
+      st: "ing", y0: root.absYear(), m0: G.month, lv: 1, cell: cellIdx, zone: ev ? ev.z : "", fgPlaced: true, fgSettled: false };
+    G.hxFac.list.push(f);
+    try { root.economyFacSpend(t.cost); } catch (eS) { }
+    var nm = root.hxFacTypeName(t, root.hxFacLvl(u));
+    var txt = nm + " 选在「" + ev.zLabel + "」（第 " + (ev.y + 1) + " 行第 " + (ev.x + 1) + " 列）开工，预计成效 ×" + ev.mul.toFixed(2) + "，覆盖周边约 " + ev.coverPct + "% 家庭权重，主要惠及" + ev.groups.join("、") + "。概算 " + t.cost + " 万元，工期 " + t.mo + " 个月。";
+    try { root.pushLog("落格开工·" + nm + "：" + txt, ""); } catch (eL) { }
+    return { ok: true, id: f.id, mul: ev.mul, msg: txt };
+  }
+
+  /* 迁建 / 在建改址 */
+  function reloWhy(fid, newCell) {
+    var G = G0(); if (!G) return "未开局";
+    var f = findF(fid);
+    if (!f || !sameU(f.u, root.hxFacMyUnit())) return "这处设施不在你现任辖区";
+    if (f.st !== "done" && f.st !== "ing") return "这处设施当前状态不可迁址";
+    var u = f.u, plan = root.hxCityPlan(u), c = plan && plan.cells[newCell];
+    var w = buildWhyAt(G, u, f.t, newCell, f.st === "ing" ? "moveIng" : "relo", f.id);
+    if (w) return w;
+    var mg = meta(G), yr = root.absYear();
+    if (f.st === "done") {
+      if (mg.fgRelo.y !== yr) { mg.fgRelo = { y: yr, n: 0 }; }
+      if (mg.fgRelo.n >= 2) return "今年迁建指标已用完（每年最多迁建 2 处）";
+      if (fin(G.energy, 50) < 8) return "精力不足 8";
+      var row = root.selfJurisRow && root.selfJurisRow(), cost = reloCost(f);
+      if (row && row.ledger && fin(row.ledger.revenue, 0) > 0) {
+        var room = Math.floor(row.ledger.revenue * 0.35 - fin(row.ledger.queueSpend, 0));
+        if (cost > room) return "本级迁建资金超出收入 35% 追加额度（还差 " + (cost - Math.max(0, room)) + " 万）";
+      }
+    } else {
+      if (fin(G.energy, 50) < 5) return "精力不足 5";
+      if (f.left >= f.mo) return "工程刚铺摊子，直接等建成就行";
+    }
+    return "";
+  }
+  function reloCost(f) { var t = root.hxFacType(f.t); return Math.max(150, Math.round((t ? t.cost : 1000) * 0.35)); }
+  function findF(fid) {
+    var l = (G0() && G.hxFac && G.hxFac.list) || [];
+    for (var i = 0; i < l.length; i++) if (l[i] && l[i].id === fid) return l[i];
+    return null;
+  }
+  function relocate(fid, newCell) {
+    var w = reloWhy(fid, newCell); if (w) return { ok: false, err: w };
+    var G = G0(), f = findF(fid), u = f.u, t = root.hxFacType(f.t), nm = root.hxFacTypeName(t, root.hxFacLvl(u));
+    var evOld = evalAt(u, f.t, f.cell, f.id), oldMulRec = (typeof f.fgMul === "number") ? f.fgMul : 1.0;
+    if (f.st === "ing") {
+      G.energy = Math.max(0, fin(G.energy, 50) - 5);
+      f.cell = newCell; f.zone = evOld.z; f.left += 2; f.mo += 2;
+      var mTxt = nm + " 在建改址到新地块（第 " + (evOld.y + 1) + " 行第 " + (evOld.x + 1) + " 列），返工顺延 2 个月，精力 -5。";
+      try { root.pushLog("在建改址：" + mTxt, ""); } catch (eL) { }
+      return { ok: true, mode: "moveIng", msg: mTxt };
+    }
+    var cost = reloCost(f), evNew = evalAt(u, f.t, newCell, f.id);
+    G.energy = Math.max(0, fin(G.energy, 50) - 8);
+    try { root.economyFacSpend(cost); } catch (eS) { }
+    /* 按已结算倍率基准结差额 */
+    applyDimsDelta(t, oldMulRec, evNew.mul, "fgRelo", f.id);
+    /* 环境一次性外部性差值结清（仅对当年重估未在月结重复计的 envOnce 差额做一次清算） */
+    var mg = meta(G); mg.fgRelo.n += 1;
+    var beforeE = G.local && G.local.environment;
+    if (G.local && typeof evNew.envOnce === "number") {
+      /* 迁离重污染环境可恢复一次性环境分，但不超过上限 */
+      var dEnv = r2(evNew.envOnce - (f.fgEnvOnce || 0));
+      if (Math.abs(dEnv) >= 0.1 && root.applyFx) root.applyFx({ environment: dEnv }, new root.RNG(h32("fgEnvRelo|" + f.id + "|" + ymNow(G))));
+    }
+    f.cell = newCell; f.zone = evNew.z; f.fgMul = evNew.mul; f.fgSettled = true; f.fgEnvOnce = evNew.envOnce; f.fgAuto = false;
+    var txt = nm + " 完成迁建，新址成效倍率由 ×" + oldMulRec.toFixed(2) + " 变为 ×" + evNew.mul.toFixed(2) + "（覆盖约 " + evNew.coverPct + "% 家庭），本级列支迁建补偿 " + cost + " 万元、精力 -8。";
+    try { root.pushLog("迁建落成·" + nm + "：" + txt, "good"); } catch (eL) { }
+    return { ok: true, cost: cost, oldMul: oldMulRec, newMul: evNew.mul, msg: txt };
+  }
+
+  /* 月结核心：自动挂旧格 → 竣工差额 → 邻域变化差额 → 持续群体脉冲与外部性 */
+  function tickMonth(G, force) {
+    G = G || G0(); if (!G || !G.hxFac) return { skipped: true };
+    var ym = ymNow(G);
+    if (!force && G.hxFac.fgYm === ym) return { skipped: true };
+    G.hxFac.fgYm = ym;
+    var u = root.hxFacMyUnit && root.hxFacMyUnit();
+    if (!u) return { skipped: true, reason: "no-unit" };
+    ensureCells(G, u);
+
+    var list = (G.hxFac && G.hxFac.list) || [];
+    var settledN = 0, adjN = 0, pulsesN = 0, envDragSum = 0, envFx = null;
+
+    list.forEach(function (f) {
+      if (!f || !sameU(f.u, u) || typeof f.cell !== "number") return;
+      var t = root.hxFacType(f.t); if (!t) return;
+      if (f.st === "done" && f.fgPlaced && !f.fgSettled) {
+        /* 竣工补差 */
+        var ev0 = evalAt(u, f.t, f.cell, f.id);
+        applyDimsDelta(t, 1.0, ev0.mul, "fgDone", f.id);
+        if (Math.abs(ev0.envOnce) >= 0.1 && root.applyFx) {
+          root.applyFx({ environment: ev0.envOnce }, new root.RNG(h32("fgEnv0|" + f.id + "|" + ym)));
+        }
+        f.fgSettled = true; f.fgMul = ev0.mul; f.fgEnvOnce = ev0.envOnce;
+        settledN++;
+        var note = "竣工选址账·" + t.n + "：" + (ev0.mul >= 1.06 ? "选址占了地利，实际见效按 ×" + ev0.mul.toFixed(2) + " 补足，覆盖约 " + ev0.coverPct + "% 家庭，惠及" + ev0.groups.join("、") + "。"
+          : ev0.mul <= 0.94 ? "选址受了地形邻里拖累，实际见效只有 ×" + ev0.mul.toFixed(2) + "（因" + (ev0.details.length ? ev0.details[ev0.details.length - 1].txt : "区位不佳") + "）。" : "选址中规中矩，按实际落位结算成效 ×" + ev0.mul.toFixed(2) + "。");
+        try { root.pushLog(note, ev0.mul >= 1.06 ? "good" : (ev0.mul <= 0.94 ? "bad" : "")); } catch (eL0) { }
+      } else if (f.st === "done" && f.fgSettled) {
+        /* 邻域变化（如邻格新厂房落成、退工还绿）引发的效果倍率重估 */
+        var evN = evalAt(u, f.t, f.cell, f.id), lastM = fin(f.fgMul, evN.mul);
+        if (Math.abs(evN.mul - lastM) >= 0.06) {
+          applyDimsDelta(t, lastM, evN.mul, "fgAdj", f.id);
+          f.fgMul = evN.mul;
+          adjN++;
+          try { root.pushLog("邻里用地变化影响「" + t.n + "」：周边格局改变，成效倍率由 ×" + lastM.toFixed(2) + " 变为 ×" + evN.mul.toFixed(2) + "，本级民生经济账已同步重结。", evN.mul > lastM ? "good" : "bad"); } catch (eLA) { }
+        }
+      }
+      if (f.st === "done") {
+        var ev = evalAt(u, f.t, f.cell, f.id);
+        f.place = { mul: ev.mul, cov: ev.coverPct, z: ev.zLabel, g: ev.groups.join("、") }; /* 纯小平面对象缓存 */
+        var activeOk = !(f.hz && f.hz.st === "burst");
+        if (activeOk) {
+          Object.keys(ev.pulses).forEach(function (gid) { pulsesN++; });
+          if (ev.envLoad > 0.2) envDragSum += ev.envLoad;
+        }
+      }
+    });
+
+    /* 写入 intGroups 脉冲：先删后写，不堆积，直接作用于群体满意度与会议立场 */
+    try {
+      if (HX.intGroups && HX.intGroups.ensure) {
+        var IG = HX.intGroups.ensure(G);
+        if (IG && Array.isArray(IG.impulses)) {
+          IG.impulses = IG.impulses.filter(function (im) { return im && !im.fgKey; });
+          list.forEach(function (f) {
+            if (!f || f.st !== "done" || !sameU(f.u, u) || (f.hz && f.hz.st === "burst") || typeof f.cell !== "number") return;
+            var ev = evalAt(u, f.t, f.cell, f.id), t = root.hxFacType(f.t);
+            Object.keys(ev.pulses).forEach(function (gid) {
+              IG.impulses.push({ gid: gid, amt: ev.pulses[gid], left: 2, src: "落格服务·" + t.n + "（" + ev.zLabel + "，覆盖" + ev.coverPct + "%）", fgKey: f.id + "|" + gid });
+            });
+          });
+        }
+      }
+    } catch (eIG) { }
+
+    /* 持续环境外部性：邻避没解除就每月小幅疼到本级环境账与信访 */
+    if (envDragSum > 0.2 && root.applyFx) {
+      envFx = { environment: -r2(Math.min(0.18, envDragSum * 0.045)), petition: r2(Math.min(0.12, envDragSum * 0.03)) };
+      try { root.applyFx(envFx, new root.RNG(h32("fgEnvMo|" + G.seed + "|" + ym))); } catch (eEF) { envFx = null; }
+    }
+    return { skipped: false, settledN: settledN, adjN: adjN, envDrag: r2(envDragSum) };
+  }
+
+  /* ---------- UI ---------- */
+  function pickType(k) {
+    var G = G0(); if (!G) return;
+    var u = uiState(G); u.type = k; u.msg = "";
+    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+  }
+  function pickCell(ci) {
+    var G = G0(); if (!G) return;
+    var u = uiState(G); u.cell = ci; u.msg = "";
+    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+  }
+  function reloMode(fid) {
+    var G = G0(); if (!G) return;
+    var u = uiState(G); u.reloId = fid; u.msg = "";
+    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+  }
+  function cancelRelo() {
+    var G = G0(); if (!G) return;
+    var u = uiState(G); u.reloId = ""; u.msg = "";
+    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+  }
+  function actDom(mode) {
+    var G = G0(), u = uiState(G), r = null;
+    if (mode === "build") r = buildAt(u.type, u.cell);
+    else if (mode === "relo") r = relocate(u.reloId, u.cell);
+    else r = { ok: false, err: "未知操作" };
+    u.msg = r ? (r.ok ? r.msg : ("未办成：" + r.err)) : "";
+    if (r && r.ok) { if (mode === "relo") u.reloId = ""; }
+    try { if (typeof root.save === "function") root.save(); } catch (eS) { }
+    try { if (typeof root.render === "function") root.render(); } catch (eR) { }
+    return r;
+  }
+
+  function svgGridHtml(G, u, selCell, reloF) {
+    var plan = root.hxCityPlan(u); if (!plan) return "";
+    var cells = plan.cells, cs = 46, pad = 4, W = plan.cols * cs + pad * 2, H = plan.rows * cs + pad * 2;
+    var my = root.hxFacMyUnit(), fs = placedAt(G, u, reloF ? reloF.id : null);
+    var occMap = {};
+    fs.forEach(function (f) {
+      var t = root.hxFacType(f.t);
+      occMap[f.cell] = { sym: t ? t.sym : "设", st: f.st, name: t ? t.n : f.t };
+    });
+    var h = '<div style="overflow-x:auto;text-align:center"><svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:' + Math.max(W, 320) + 'px;height:auto;display:inline-block" role="img" aria-label="设施落格图">';
+    cells.forEach(function (c) {
+      var x = pad + c.x * cs, y = pad + c.y * cs;
+      var isSel = c.i === selCell, isOld = reloF && c.i === reloF.cell;
+      var fill = Z_COLORS[c.z] || "#ccc", op = c.z === "水" ? 0.92 : (c.built ? 1 : 0.55);
+      h += '<g style="cursor:' + (c.z === "水" || !my ? "default" : "pointer") + '" onclick="HX.facGrid.pickCell(' + c.i + ')">';
+      h += '<rect x="' + (x + 2) + '" y="' + (y + 2) + '" width="' + (cs - 4) + '" height="' + (cs - 4) + '" rx="4" fill="' + fill + '" fill-opacity="' + op + '" stroke="' + (isSel ? "#B03A2E" : (isOld ? "#1F4E79" : "#5A5A52")) + '" stroke-width="' + (isSel || isOld ? 3 : 0.8) + '"' + (isOld ? ' stroke-dasharray="4 3"' : "") + ' />';
+      h += '<text x="' + (x + cs / 2) + '" y="' + (y + (occMap[c.i] ? 20 : 27)) + '" text-anchor="middle" font-size="11" fill="#1E2A32">' + c.z + (c.built ? "" : "·空") + '</text>';
+      if (occMap[c.i]) {
+        var o = occMap[c.i];
+        h += '<text x="' + (x + cs / 2) + '" y="' + (y + 37) + '" text-anchor="middle" font-size="14" font-weight="700" fill="' + (o.st === "ing" ? "#7A3E12" : "#14324A") + '">' + esc(o.sym) + (o.st === "ing" ? "…" : "") + '</text>';
+      }
+      h += '</g>';
+    });
+    h += '</svg></div>';
+    h += '<div class="stat-help" style="font-size:11px;text-align:center;margin-top:2px">图例：';
+    ["居", "商", "工", "公", "农", "水"].forEach(function (z) {
+      h += '<span style="display:inline-block;margin:0 6px"><i style="display:inline-block;width:10px;height:10px;background:' + Z_COLORS[z] + ';border-radius:2px;margin-right:3px"></i>' + z + '</span>';
+    });
+    h += ' · 点一格看落位；带「·空」为未充分开发格；字徽为已落设施（…为在建）</div>';
+    return h;
+  }
+
+  function panelHtml(G, u) {
+    G = G || G0(); if (!G || !u || !u.k) return "";
+    try { if (typeof root.hxFacEnsure === "function") root.hxFacEnsure(); } catch (eE) { }
+    var my = root.hxFacMine(u);
+    var st = uiState(G), plan = root.hxCityPlan(u); if (!plan) return "";
+    if (!my) {
+      /* 非本辖区只展示已落格位置，不给建设操作 */
+      var placed = placedAt(G, u, null);
+      if (!placed.length) return "";
+      return '<div class="sec-t" style="margin-top:12px">设施落位分布</div>' + svgGridHtml(G, u, -1, null);
+    }
+    ensureCells(G, u);
+    if (st.cell < 0 || st.cell >= plan.cells.length) {
+      /* 默认挑一个推荐的空闲格作为初始预览（非水非占用） */
+      var occ = {};
+      placedAt(G, u, st.reloId || null).forEach(function (f) { occ[f.cell] = 1; });
+      for (var i = 0; i < plan.cells.length; i++) if (plan.cells[i].z !== "水" && !occ[i]) { st.cell = i; break; }
+    }
+    var reloF = st.reloId ? findF(st.reloId) : null;
+    if (st.reloId && (!reloF || reloF.u && !sameU(reloF.u, u))) { reloF = null; st.reloId = ""; }
+
+    var h = '<div class="sec-t" style="margin-top:14px">设施落格布局 <span class="pill">选址落格决定成效与受益人群</span>' + (reloF ? '<span class="pill y">迁址模式：' + esc(root.hxFacType(reloF.t).n) + '</span>' : '') + '</div>';
+    h += '<div class="result"><div class="scene-text" style="font-size:12.5px">在下方网格里选一块地。便民设施爱挨着住家与公服圈，怕挨着工业烟粉尘；厂房爱工业格与路网，怕挤进人堆里。选好后确认开工，竣工时按实际落位效果多退少补。</div>';
+
+    /* 类型选择 */
+    if (!reloF) {
+      h += '<div class="fac-sub" style="margin-top:8px"><b>① 选要建的项目类型</b><span>不同项目适合的地块不同</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">';
+      HX_FAC_TYPES.forEach(function (t) {
+        var on = st.type === t.k && !reloF;
+        h += '<button class="btn' + (on ? "" : " ghost") + '" style="font-size:12px;padding:3px 9px" onclick="HX.facGrid.pickType(\'' + t.k + '\')">' + esc(t.n) + '</button>';
+      });
+      h += '</div>';
+    } else {
+      h += '<div style="margin-top:6px;font-size:12.5px"><b>正在为「' + esc(root.hxFacType(reloF.t).n) + '」挑新位置</b>：选中空地上确认即可（蓝虚线框为旧址）。 <button class="btn ghost" style="font-size:11.5px;padding:2px 8px" onclick="HX.facGrid.cancelRelo()">取消迁建</button></div>';
+    }
+
+    h += svgGridHtml(G, u, st.cell, reloF);
+
+    /* 选格预览 */
+    var evalType = reloF ? reloF.t : st.type, c0 = plan.cells[st.cell];
+    var ev = evalAt(u, evalType, st.cell, reloF ? reloF.id : null);
+    var why = reloF ? reloWhy(reloF.id, st.cell) : buildWhyAt(G, u, evalType, st.cell, "new", null);
+    if (ev) {
+      h += '<div class="result" style="margin-top:10px;border-color:' + (ev.mul >= 1.08 ? "#7EA88C" : (ev.mul <= 0.88 ? "#C08B84" : "#C8BDA6")) + '">'
+        + '<div style="font-size:14px;font-weight:700">选址预览：' + esc(root.hxFacType(evalType).n) + ' → 第 ' + (ev.y + 1) + ' 行第 ' + (ev.x + 1) + ' 列（' + esc(ev.zLabel) + '） '
+        + '<span style="color:' + (ev.mul >= 1.06 ? "#2F6B52" : ev.mul <= 0.9 ? "#B03A2E" : "#333") + '">预计成效 ×' + ev.mul.toFixed(2) + '</span></div>'
+        + '<div class="stat-help" style="margin-top:3px">周边 2 格内：居住格 ' + ev.near.res + ' 块 · 工业格 ' + ev.near.ind + ' 块 · 公服格 ' + ev.near.pub + ' 块；服务半径内覆盖家庭权重约 ' + ev.coverPct + '%；主要受益：' + esc(ev.groups.join("、")) + '</div>';
+      h += '<div style="margin-top:6px;font-size:12px;line-height:1.7">';
+      ev.details.forEach(function (d) {
+        var col = d.d >= 0 ? "#2F6B52" : "#B03A2E";
+        h += '<div>· <b style="color:' + col + '">' + (d.d >= 0 ? "+" : "") + Math.round(d.d * 100) + '%</b> ' + esc(d.txt) + '</div>';
+      });
+      h += '</div>';
+      if (ev.riskTxt) h += '<div class="stat-help" style="margin-top:5px;color:#8A4B22">' + esc(ev.riskTxt) + '</div>';
+      var tObj = root.hxFacType(evalType);
+      if (!reloF) {
+        h += '<div class="stat-help" style="margin-top:5px">概算 ' + tObj.cost + ' 万 · 工期 ' + tObj.mo + ' 个月（从本级财政列支，收入 35% 额度内）</div>';
+        h += why
+          ? '<div style="margin-top:8px"><button class="btn" disabled>就在这一格开工</button> <span class="stat-help" style="color:#B03A2E">' + esc(why) + '</span></div>'
+          : '<div style="margin-top:8px"><button class="btn seal" onclick="HX.facGrid.actDom(\'build\')">就在这一格开工（' + tObj.cost + ' 万）</button></div>';
+      } else {
+        var isIng = reloF.st === "ing";
+        var rcTxt = isIng ? "精力 5 · 工期顺延 2 个月" : ("列支 " + reloCost(reloF) + " 万 · 精力 8");
+        h += why
+          ? '<div style="margin-top:8px"><button class="btn" disabled>' + (isIng ? "确认在建改址" : "确认迁建") + '</button> <span class="stat-help" style="color:#B03A2E">' + esc(why) + '</span></div>'
+          : '<div style="margin-top:8px"><button class="btn seal" onclick="HX.facGrid.actDom(\'relo\')">' + (isIng ? "确认在建改址" : "确认迁建到新格") + '（' + rcTxt + '）</button></div>';
+      }
+      h += '</div>';
+    }
+
+    if (st.msg) h += '<div class="result" style="margin-top:8px;font-size:12.5px">' + esc(st.msg) + '</div></div>';
+
+    /* 已落格设施一览与迁址入口 */
+    var ownPlaced = (G.hxFac.list || []).filter(function (f) { return f && sameU(f.u, u) && typeof f.cell === "number"; });
+    if (ownPlaced.length) {
+      h += '<div class="fac-sub" style="margin-top:10px"><b>本格设施落位一览</b><span>点「调整选址」可迁建已竣工设施（年限 2 处）或给在建改址</span></div>';
+      h += '<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:12px"><thead><tr><th style="text-align:left">设施</th><th>所在格</th><th>成效倍率</th><th>覆盖</th><th style="text-align:left">主要受益</th><th>操作</th></tr></thead><tbody>';
+      ownPlaced.forEach(function (f) {
+        var t = root.hxFacType(f.t), evc = evalAt(u, f.t, f.cell, f.id), c = plan.cells[f.cell];
+        var nm = root.hxFacTypeName(t, root.hxFacLvl(u)) + (f.st === "ing" ? "（在建）" : "");
+        h += '<tr><td style="text-align:left">' + esc(nm) + '</td><td>' + (c.y + 1) + '行' + (c.x + 1) + '列·' + c.z + '</td>'
+          + '<td style="color:' + (evc.mul >= 1.06 ? "#2F6B52" : evc.mul <= 0.9 ? "#B03A2E" : "#333") + '">×' + evc.mul.toFixed(2) + '</td><td>' + evc.coverPct + '%</td>'
+          + '<td style="text-align:left;font-size:11.5px">' + esc(evc.groups.slice(0, 2).join("、")) + '</td>'
+          + '<td><button class="btn ghost" style="font-size:11px;padding:2px 7px" onclick="HX.facGrid.reloMode(\'' + esc(f.id) + '\')">' + (f.st === "ing" ? "在建改址" : "调整选址") + '</button></td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
+    return h;
+  }
+
+  HX.facGrid = {
+    RULES: RULES, Z_COLORS: Z_COLORS, evalAt: evalAt, buildWhyAt: buildWhyAt, buildAt: buildAt,
+    reloWhy: reloWhy, relocate: relocate, reloCost: reloCost, tickMonth: tickMonth, ensureCells: ensureCells,
+    panelHtml: panelHtml, pickType: pickType, pickCell: pickCell, reloMode: reloMode, cancelRelo: cancelRelo, actDom: actDom
   };
 })(typeof window !== "undefined" ? window : this);
 
@@ -48815,6 +49432,7 @@ var SAVE_DEFAULTS={
   budgetMix:null, hhDetail:null, followLife:null,
   xChain:null,
   labFactor:null,
+  facGridUi:null,
   histsim:null, military:null, banking:null,
   /* 计数与状态位 */
   stall:0, demoteCount:0, flatCount:0, lowFamilyStreak:0, monthHeavy:0,
@@ -49714,11 +50332,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.35";
-var GAME_BUILD="2026-12-24.79";
+var GAME_VERSION="0.93.36";
+var GAME_BUILD="2026-12-24.80";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.36",name:"落格",date:"2026-12-24",
+   lead:"以前建学校、卫生院、厂房只要点了开工，就会自动落在看不见的地方，效果人人一样。现在每一项工程都要真正落到辖区的用地格上，盖在哪条街、挨着谁，直接决定谁得实惠、谁跟着遭殃。",
+   groups:[
+     {kind:"new",items:[
+       "自建设施落到六色用地格：在地图「辖区里的家当」面板新增设施落格布局图，居、商、工、公、农、水六类地块一格一图，点格子看选址、点类型再落子；同一类型可以建在不同片区服务不同人群（占用格不重叠、水面禁建、在建总数受限）。",
+       "位置算细账，不再是平铺数个数：便民设施贴近居住区与公服圈有加成、能组成生活圈，但同类型设施挨太近会服务半径重叠；学校、医院、养老院、水厂挨着工业格或厂房会吃工业污染折扣并压低环境账；厂房落在工业格并靠着路网最旺，硬塞进居民密处则会招来周边住户怨言。",
+       "建好才算数、错了能纠偏：工程仍按原生工期施工，竣工时按落格成效倍率对本级民生/经济/口碑账多退少补，并算出覆盖家庭比例与主要受益群体（产业工人、小微、农户、白领、老人、零工），口碑持续进六类收入群体满意度。周边后来新建厂房或「退工还绿」改变相邻用地，已落成设施的效益也会跟着重估变动。",
+       "选址失误有救但代价不小：已竣工设施支持花钱「迁建」（走本级财政额度、扣精力，把新旧位置的效果差值结清），在建项目也能花精力改址顺延工期。选格预览把每一分加减、覆盖人群与潜在环境冲突写得明明白白。"
+     ]}
+   ]},
   {v:"0.93.35",name:"抢工",date:"2026-12-24",
    lead:"人不够，单子再多也交不出货。以前劳动力只在账本里算一笔工资成本，现在各省人口、失业率、劳务流动和技能工储备会真刀真枪地决定一家厂子能接多少活、敢招多少人、得掏多高工钱。",
    groups:[
@@ -58726,6 +59354,7 @@ function facPanelHtml(s){
   }
   try{if(window.HX&&HX.infoGate)h+=HX.infoGate.panelHtml(G);}catch(eIG){}
   try{if(window.HX&&HX.intGroups)h+=HX.intGroups.panelHtml(G);}catch(eITG){}
+  try{if(window.HX&&HX.facGrid)h+=HX.facGrid.panelHtml(G,u);}catch(eFG){}
   try{if(window.HX&&HX.facOm)h+=HX.facOm.panelHtml(G,u);}catch(eOP){}
   try{if(window.HX&&HX.extTrade)h+=HX.extTrade.panelHtml(G,u);}catch(eEP){}
   h+=facEntHtml(s,u,lvl);
