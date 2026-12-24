@@ -34646,12 +34646,13 @@ function startOfMonth(){
   try{hxFacTick();}catch(e){}
   try{if(window.HX&&HX.roadPlan)HX.roadPlan.tickMonth(G);}catch(eRP){}
   try{if(window.HX&&HX.zoneNeed)HX.zoneNeed.tickMonth(G);}catch(eZN){}
-  try{if(window.HX&&HX.hhChain)HX.hhChain.tickMonth(G);}catch(eHC){}
+  try{if(window.HX&&HX.hhChain){if(window.HX.migLedger)HX.migLedger.preTick(G);HX.hhChain.tickMonth(G);if(window.HX.migLedger)HX.migLedger.postTick(G);}}catch(eHC){}
   try{if(window.HX&&HX.infoGate)HX.infoGate.tickMonth(G);}catch(eIG2){}
   try{if(window.HX&&HX.intGroups)HX.intGroups.tickMonth(G);}catch(eITG){}
   try{if(window.HX&&HX.facGrid)HX.facGrid.tickMonth(G);}catch(eFGm){}
   try{if(window.HX&&HX.pubQuota)HX.pubQuota.tickMonth(G);}catch(ePQm){}
   try{if(window.HX&&HX.buildPull)HX.buildPull.tickMonth(G);}catch(eBPm){}
+  try{if(window.HX&&HX.migLedger)HX.migLedger.tickMonth(G);}catch(eMGm){}
   try{if(window.HX&&HX.hhDetail)HX.hhDetail.tickMonth(G);}catch(eITD){}
   try{if(window.HX&&HX.followLife)HX.followLife.tickMonth(G);}catch(eFL){}
   try{if(window.HX&&HX.budgetMix)HX.budgetMix.tickMonth(G);}catch(eBM){}
@@ -41746,6 +41747,342 @@ function localBookWriteback(G){
   HX.buildPull = {
     V: 1, FAC_PULL: FAC_PULL, ensure: ensure, planPull: planPull, attractOf: attractOf,
     tickMonth: tickMonth, checkNow: checkNow, panelHtml: panelHtml
+  };
+})(typeof window !== "undefined" ? window : this);
+
+
+/* ===== 人口迁移下沉到市/县/乡与家庭外迁四级对账（0.93.39「迁流」· 31.5-9）HX.migLedger
+   常态：乡/县/市三级同级流动月度零和（整数人数守恒）+ 年度累计吸纳/流出名单；
+   家庭：hhChain movedOut 单向锁存检测，原生省行真实核减量同步落到所属镇/县/市行并记去向。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var _pre = null;
+
+  function fin(v, d) { return (v === undefined || v === null || isNaN(v)) ? d : v; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function r4(v) { return Math.round(v * 10000) / 10000; }
+  function h32(s) {
+    s = String(s); var h = 2166136261 >>> 0;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function G0() { try { return root.G; } catch (e) { return null; } }
+  function ymNow(G) { return fin(G.year, 1) * 12 + clamp(fin(G.month, 1), 1, 12); }
+  function provNameOf(G) { return (G.place2 && G.place2.prov) || (root.WORLD && root.WORLD.province) || ""; }
+
+  function provRowOf(G, str) {
+    var rs = (G.juris && G.juris.prov && G.juris.prov.list || []).filter(function (x) { return x && !x.isNation; });
+    var s = String(str || "");
+    if (!s) return null;
+    for (var i = 0; i < rs.length; i++) if (rs[i].name === s) return rs[i];
+    var short = function (x) { return String(x || "").replace(/(壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/g, ""); };
+    for (var j = 0; j < rs.length; j++) { var ns = short(rs[j].name); if (ns && (ns === s || ns === short(s))) return rs[j]; }
+    return null;
+  }
+
+  function ensure(G) {
+    G = G || G0(); if (!G) return null;
+    if (!G.migLedger || typeof G.migLedger !== "object") {
+      G.migLedger = {
+        v: 1, ym: 0, flowYm: 0, accYear: 0, acc: { town: {}, county: {}, city: {} },
+        hhUnit: {}, hhDone: {}, hhMig: { count: 0, personsWan: 0, localCount: 0, entries: [] },
+        lastFlows: null, seq: 0
+      };
+    }
+    var B = G.migLedger;
+    if (!B.hhUnit || typeof B.hhUnit !== "object") B.hhUnit = {};
+    if (!B.hhDone || typeof B.hhDone !== "object") B.hhDone = {};
+    if (!B.acc || !B.acc.town) B.acc = { town: {}, county: {}, city: {} };
+    if (!B.hhMig || typeof B.hhMig !== "object") B.hhMig = { count: 0, personsWan: 0, localCount: 0, entries: [] };
+    if (typeof B.flowYm !== "number") B.flowYm = 0;
+    return B;
+  }
+
+  function homeTownOf(G, h, isLocal) {
+    var B = ensure(G);
+    if (!isLocal) return null;
+    if (B.hhUnit[h.id]) {
+      var ex = (G.juris.town.list || []).filter(function (r) { return r.name === B.hhUnit[h.id]; })[0];
+      if (ex) return ex.name;
+    }
+    var tl = G.juris.town.list || [];
+    if (!tl.length) return null;
+    var nm = tl[h32(h.id) % tl.length].name;
+    B.hhUnit[h.id] = nm;
+    return nm;
+  }
+
+  /* 家庭外迁对齐：原生已扣省行 dProvWan（负数），本模块把同额核减落到所属镇/县/市行，不重复扣省行 */
+  function applyHouseholdOutflow(G, h, provName, dProvWan) {
+    var B = ensure(G), pnLocal = provNameOf(G), isLocal = provName === pnLocal;
+    var magWan = r4(Math.max(0, -dProvWan));
+    if (magWan <= 0) return null;
+    var pRow = provRowOf(G, provName);
+    var provBefore = pRow ? r4(fin(pRow.pop, 0)) : 0;
+    /* 省行已被原生扣过，这里只核对记录：provAfter 即当前省行 pop */
+    var provAfter = provBefore;
+
+    var townName = homeTownOf(G, h, isLocal), tRow = null, cRow = null, ciRow = null;
+    var tB = 0, tA = 0, cB = 0, cA = 0, ciB = 0, ciA = 0, tD = 0, cD = 0, ciD = 0;
+    if (isLocal && townName) {
+      tRow = (G.juris.town.list || []).filter(function (r) { return r.name === townName; })[0] || null;
+      var u = root.hxFacMyUnit ? root.hxFacMyUnit() : null;
+      var cName = (u && u.county) || (root.WORLD && root.WORLD.county);
+      var ciName = (u && u.city) || (root.WORLD && root.WORLD.city);
+      cRow = (G.juris.county.list || []).filter(function (r) { return r.name === cName; })[0] || (G.juris.county.list || []).filter(function (r) { return r.self; })[0] || null;
+      ciRow = (G.juris.city.list || []).filter(function (r) { return r.name === ciName; })[0] || (G.juris.city.list || []).filter(function (r) { return r.self; })[0] || null;
+      if (tRow) { tB = r4(fin(tRow.pop, 0)); tRow.pop = r4(Math.max(0.1, tB - magWan)); tA = tRow.pop; tD = r4(tA - tB); }
+      if (cRow) { cB = r4(fin(cRow.pop, 0)); cRow.pop = r4(Math.max(0.1, cB - magWan)); cA = cRow.pop; cD = r4(cA - cB); }
+      if (ciRow) { ciB = r4(fin(ciRow.pop, 0)); ciRow.pop = r4(Math.max(0.1, ciB - magWan)); ciA = ciRow.pop; ciD = r4(ciA - ciB); }
+    }
+
+    /* 吸纳地（外迁去向）名单：选经济活力较好的外省承接，人数拆分严格等于核减总人数 */
+    var totalPersons = Math.round(magWan * 10000);
+    var cand = (G.juris.prov.list || []).filter(function (r) { return r && !r.isNation && r.name !== provName && r.name !== pnLocal; }).slice();
+    cand.sort(function (a, b) { return fin(b.dims && b.dims.economy, 50) - fin(a.dims && a.dims.economy, 50); });
+    var pool = cand.slice(0, 10), base = h32(h.id + "|dest"), destList = [];
+    if (pool.length) {
+      var p1 = pool[base % pool.length], p2 = pool[(base + 3) % pool.length], p3 = pool[(base + 7) % pool.length];
+      if (p1 === p2 && pool.length > 1) p2 = pool[(base + 1) % pool.length];
+      if ((p1 === p3 || p2 === p3) && pool.length > 2) p3 = pool[(base + 5) % pool.length];
+      var n1 = Math.round(totalPersons * 0.45), n2 = Math.round(totalPersons * 0.32), n3 = Math.max(0, totalPersons - n1 - n2);
+      destList = [{ name: p1.name, n: n1 }, { name: p2.name, n: n2 }, { name: p3.name, n: n3 }];
+    }
+    var destSum = destList.reduce(function (a, x) { return a + x.n; }, 0);
+    var famN = h.members && h.members.length ? h.members.length : 3;
+    var allFourEq = !isLocal || (Math.abs(tD - dProvWan) < 0.00005 && Math.abs(cD - dProvWan) < 0.00005 && Math.abs(ciD - dProvWan) < 0.00005);
+
+    var entry = {
+      id: "mg" + (++B.seq), ym: ymNow(G), y: root.absYear(), m: G.month,
+      hName: (h.name || "样本户"), hId: h.id, provName: provName, isLocal: isLocal, famN: famN,
+      townName: townName || "（外省）", ctyName: tRow ? ((root.WORLD && root.WORLD.county) || "") : "",
+      magWan: magWan, totalPersons: totalPersons,
+      provD: dProvWan, cityD: ciD, ctyD: cD, townD: tD, allFourEq: allFourEq,
+      tBefore: tB, tAfter: tA, cBefore: cB, cAfter: cA, provBefore: provBefore, provAfter: provAfter,
+      destList: destList, destSum: destSum
+    };
+    B.hhMig.count++; B.hhMig.personsWan = r4(B.hhMig.personsWan + magWan);
+    if (isLocal) B.hhMig.localCount++;
+    B.hhMig.entries.unshift(entry);
+    if (B.hhMig.entries.length > 40) B.hhMig.entries.length = 40;
+    B.hhDone[h.id] = 1;
+    return entry;
+  }
+
+  function preTick(G) {
+    if (!G || !HX.hh || !HX.hh.ensure) return;
+    var H = HX.hh.ensure(G), state = { moved: {}, provPop: {} };
+    Object.keys(H.prov || {}).forEach(function (pn) {
+      var pr = H.prov[pn], prRow = provRowOf(G, pn);
+      state.provPop[pn] = prRow ? r4(fin(prRow.pop, 0)) : null;
+      (pr.samples || []).forEach(function (h) { if (h) state.moved[h.id] = !!(h.chain && h.chain.movedOut); });
+    });
+    _pre = state;
+  }
+
+  function postTick(G) {
+    if (!G || !HX.hh || !HX.hh.ensure) return { caught: 0 };
+    var B = ensure(G), H = HX.hh.ensure(G), caught = 0;
+    Object.keys(H.prov || {}).forEach(function (pn) {
+      var pr = H.prov[pn], prRow = provRowOf(G, pn), afterPop = prRow ? r4(fin(prRow.pop, 0)) : null;
+      var beforePop = (_pre && _pre.provPop[pn] !== undefined && _pre.provPop[pn] !== null) ? _pre.provPop[pn] : afterPop;
+      var news = [];
+      (pr.samples || []).forEach(function (h) {
+        if (h && h.chain && h.chain.movedOut && !B.hhDone[h.id]) news.push(h);
+      });
+      if (!news.length) return;
+      var sumFam = news.reduce(function (a, h) { return a + (h.members ? h.members.length : 3); }, 0);
+      var dTot = r4(fin(afterPop, 0) - fin(beforePop, 0)), accD = 0;
+      news.forEach(function (h, idx) {
+        var dOne;
+        if (dTot < 0) {
+          dOne = idx === news.length - 1 ? r4(dTot - accD) : -r4(Math.abs(dTot) * ((h.members ? h.members.length : 3) / Math.max(1, sumFam)));
+        } else {
+          dOne = -r4(Math.round((h.members ? h.members.length : 3) * 0.03 * 10000) / 10000);
+        }
+        accD = r4(accD + dOne);
+        applyHouseholdOutflow(G, h, pn, dOne);
+        caught++;
+      });
+    });
+    _pre = null;
+    return { caught: caught };
+  }
+
+  /* 兜底对齐（探针或外部直接调用 hhChain.tickMonth 未走主月结钩子时） */
+  function reconcileNow(G) {
+    G = G || G0(); if (!G || !HX.hh || !HX.hh.ensure) return { fixed: 0 };
+    var B = ensure(G), H = HX.hh.ensure(G), fixed = 0;
+    Object.keys(H.prov || {}).forEach(function (pn) {
+      var pr = H.prov[pn];
+      (pr.samples || []).forEach(function (h) {
+        if (!h || !h.chain || !h.chain.movedOut || B.hhDone[h.id]) return;
+        var famN = h.members ? h.members.length : 3;
+        var dWan = -r4(Math.round(famN * 0.03 * 10000) / 10000);
+        applyHouseholdOutflow(G, h, pn, dWan);
+        fixed++;
+      });
+    });
+    return { fixed: fixed };
+  }
+
+  /* 同级流动：返回按整数人数严格零和的净迁移表 */
+  function runOneTier(G, rows, tierKey) {
+    if (!Array.isArray(rows) || rows.length < 2) return { poolPersons: 0, inSum: 0, outSum: 0, gain: [], lose: [] };
+    function rawS(e) {
+      var d = e.dims || {}, pc = fin(e.gdp, 0) / Math.max(0.1, fin(e.pop, 1));
+      return fin(d.economy, 50) * 0.45 + fin(d.livelihood, 50) * 0.55 + fin(d.environment, 50) * 0.2 + pc * 22;
+    }
+    var scores = rows.map(function (e) { return rawS(e); }), mean = scores.reduce(function (a, b) { return a + b; }, 0) / scores.length;
+    var outInt = rows.map(function (e, i) {
+      var dev = scores[i] - mean;
+      return dev < 0 ? Math.round(fin(e.pop, 1) * clamp(-dev * 0.00008, 0.00005, 0.0022) * 10000) : 0;
+    });
+    var wts = scores.map(function (s) { return Math.max(0, s - mean); });
+    var sumOut = outInt.reduce(function (a, b) { return a + b; }, 0), sumW = wts.reduce(function (a, b) { return a + b; }, 0);
+    if (sumOut <= 0 || sumW <= 0) return { poolPersons: 0, inSum: 0, outSum: 0, netSum: 0, gain: [], lose: [] };
+    var inInt = rows.map(function (e, i) { return Math.round(sumOut * (wts[i] / sumW)); });
+    var sumIn = inInt.reduce(function (a, b) { return a + b; }, 0);
+    if (sumIn !== sumOut) {
+      /* 整数舍入尾差全部压到吸纳权重最大的一行，保证 Σ流入 == Σ流出 精确相等 */
+      var maxWi = 0;
+      for (var i = 1; i < wts.length; i++) if (wts[i] > wts[maxWi]) maxWi = i;
+      inInt[maxWi] = Math.max(0, inInt[maxWi] - (sumIn - sumOut));
+      /* 若极端权重差导致 maxWi 不足抵尾差，差额在正流入行间摊平 */
+      var rem = inInt.reduce(function (a, b) { return a + b; }, 0) - sumOut;
+      if (rem > 0) {
+        for (var j = 0; j < inInt.length && rem > 0; j++) {
+          var cut = Math.min(inInt[j], rem);
+          inInt[j] -= cut; rem -= cut;
+        }
+      } else if (rem < 0) {
+        for (var j2 = 0; j2 < inInt.length && rem < 0; j2++) {
+          if (wts[j2] <= 0) continue;
+          inInt[j2] += 1; rem += 1;
+        }
+      }
+    }
+    var netInt = rows.map(function (e, i) { return inInt[i] - outInt[i]; });
+    var sumBefore = 0, sumAfter = 0;
+    rows.forEach(function (e, i) {
+      sumBefore += fin(e.pop, 0);
+      e.pop = r4(fin(e.pop, 0) + netInt[i] / 10000);
+      sumAfter += e.pop;
+    });
+    var gain = [], lose = [];
+    rows.forEach(function (e, i) {
+      if (netInt[i] > 0) gain.push({ name: e.name, n: netInt[i] });
+      else if (netInt[i] < 0) lose.push({ name: e.name, n: -netInt[i] });
+    });
+    gain.sort(function (a, b) { return b.n - a.n; });
+    lose.sort(function (a, b) { return b.n - a.n; });
+    return {
+      poolPersons: sumOut, inSum: inInt.reduce(function (a, b) { return a + b; }, 0), outSum: outInt.reduce(function (a, b) { return a + b; }, 0),
+      netSum: netInt.reduce(function (a, b) { return a + b; }, 0), popDrift: Math.round((sumAfter - sumBefore) * 10000),
+      gain: gain.slice(0, 3), lose: lose.slice(0, 3), netMap: netInt
+    };
+  }
+
+  function runMonthFlow(G) {
+    var B = ensure(G), defs = [["town", G.juris.town.list], ["county", G.juris.county.list], ["city", G.juris.city.list]];
+    if (B.accYear !== G.year) { B.accYear = G.year; B.acc = { town: {}, county: {}, city: {} }; }
+    var out = { ym: ymNow(G), tiers: {} };
+    defs.forEach(function (d) {
+      var key = d[0], rows = d[1], r = runOneTier(G, rows, key);
+      out.tiers[key] = r;
+      (rows || []).forEach(function (row, idx) {
+        if (row && row.name) B.acc[key][row.name] = (B.acc[key][row.name] || 0) + (r.netMap ? r.netMap[idx] : 0);
+      });
+    });
+    B.lastFlows = out;
+    return out;
+  }
+
+  function tickMonth(G, force) {
+    G = G || G0(); if (!G || G.ended) return { skipped: true };
+    var B = ensure(G), ym = ymNow(G);
+    if (!force && B.ym === ym) return { skipped: true };
+    B.ym = ym;
+    var rec = reconcileNow(G);
+    var f = null;
+    if (B.flowYm !== ym) { B.flowYm = ym; f = runMonthFlow(G); }
+    return { skipped: false, flowRan: !!f, fixedHh: rec.fixed };
+  }
+
+  /* 年度累计名单（从 B.acc 整数累计读取，与榜单人口累计净变化一致） */
+  function yearLists(G, tierKey, rows) {
+    var B = ensure(G), acc = (B.acc && B.acc[tierKey]) || {};
+    var arr = (rows || []).map(function (r) { return { name: r.name, net: acc[r.name] || 0 }; });
+    var gain = arr.filter(function (x) { return x.net > 0; }).sort(function (a, b) { return b.net - a.net; }).slice(0, 3).map(function (x) { return { name: x.name, n: x.net }; });
+    var lose = arr.filter(function (x) { return x.net < 0; }).sort(function (a, b) { return a.net - b.net; }).slice(0, 3).map(function (x) { return { name: x.name, n: -x.net }; });
+    var sumNet = arr.reduce(function (a, b) { return a + b.net; }, 0);
+    return { gain: gain, lose: lose, sumNet: sumNet, y: B.accYear };
+  }
+
+  function panelHtml(G, u) {
+    G = G || G0(); if (!G || !u || !u.k) return "";
+    var B = ensure(G), curY = B.accYear || G.year;
+    var defs = [["town", "乡镇级（本县各乡镇）", G.juris.town.list], ["county", "县级（本市各县区）", G.juris.county.list], ["city", "地市级（全省各地市）", G.juris.city.list]];
+    var H = HX.hh && HX.hh.ensure ? HX.hh.ensure(G) : null;
+    var lm = H && H.lastMig;
+
+    var h = '<div class="sec-t" style="margin-top:14px">人口迁移下沉台账 <span class="pill">市 / 县 / 乡三级名单</span>' + (B.hhMig.count ? '<span class="pill b">遭遇外迁已对齐 ' + B.hhMig.count + ' 户</span>' : '') + '</div>';
+    h += '<div class="result"><div class="scene-text" style="font-size:12.5px">人随机会与生活条件走：每月在同一张榜单内按经济与民生表现重新分流出与吸纳，<b>流出多少人就吸纳多少人，同级总人口严格不变</b>。家庭遭遇链里欠账外迁的抽样户单独核减到归属乡镇与所属县、市，并连同原生省级扣减逐笔对账。</div>';
+
+    h += '<div class="fac-sub" style="margin-top:10px"><b>① 本年度（' + curY + ' 年累计）三级吸纳地与流出地名单</b><span>括号内为净迁移人数</span></div>';
+    h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:4px">';
+    defs.forEach(function (d) {
+      var yl = yearLists(G, d[0], d[2]);
+      h += '<div style="border:1px solid #D8CEB8;border-radius:6px;padding:8px 9px;background:#FCFBF7">'
+        + '<div style="font-weight:700;font-size:12.5px;color:#2B3A42">' + esc(d[1]) + '</div>'
+        + '<div style="margin-top:5px;font-size:11.8px;color:#2F6B52"><b>吸纳地：</b>' + (yl.gain.length ? yl.gain.map(function (x) { return esc(x.name) + ' +' + x.n + '人'; }).join('、') : '暂无明显净流入') + '</div>'
+        + '<div style="margin-top:3px;font-size:11.8px;color:#B03A2E"><b>流出地：</b>' + (yl.lose.length ? yl.lose.map(function (x) { return esc(x.name) + ' -' + x.n + '人'; }).join('、') : '暂无明显净流出') + '</div>'
+        + '<div class="stat-help" style="font-size:10.8px;margin-top:4px">本年累计净额加总 ' + yl.sumNet + ' 人（内部零和）· 覆盖 ' + (d[2] || []).length + ' 个单元</div></div>';
+    });
+    h += '</div>';
+    if (lm && lm.year) {
+      h += '<div class="stat-help" style="margin-top:5px;font-size:11.3px">对照原生省级年度流动（' + lm.year + ' 年）：流入居前 ' + (lm.gain || []).map(function (x) { return esc(x.name) + ' +' + Math.round(x.n * 10) / 10 + '万'; }).join('、') + '；流出居前 ' + (lm.lose || []).map(function (x) { return esc(x.name) + ' ' + Math.round(x.n * 10) / 10 + '万'; }).join('、') + '。</div>';
+    }
+
+    /* hhChain 外迁对账 */
+    h += '<div class="fac-sub" style="margin-top:10px"><b>② 家庭外迁人口核减与辖区人口账对齐</b><span>累计外迁样本 ' + B.hhMig.count + ' 户 · 核减代表人口折算 ' + B.hhMig.personsWan.toFixed(4) + ' 万人</span></div>';
+    var es = B.hhMig.entries || [];
+    if (es.length) {
+      h += '<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:11.5px"><thead><tr>'
+        + '<th style="text-align:left">外迁家庭</th><th>归属与成员</th><th>人口账核减差（万人）</th><th>对齐核对</th><th style="text-align:left">迁往吸纳地</th></tr></thead><tbody>';
+      es.slice(0, 8).forEach(function (e) {
+        h += '<tr>'
+          + '<td style="text-align:left"><b>' + esc(e.hName) + '</b><br><span class="stat-help">' + e.y + '年' + e.m + '月 · ' + esc(e.provName) + '</span></td>'
+          + '<td style="white-space:nowrap">' + (e.isLocal ? esc(e.townName) + '<br><span class="stat-help">' + esc(e.ctyName) + '</span>' : '<span class="stat-help">外省样本</span>') + '<br><span class="stat-help">样本 ' + e.famN + ' 人</span></td>'
+          + '<td style="font-size:11px;line-height:1.45">' + (e.isLocal
+            ? ('省 ' + e.provD.toFixed(4) + '<br>市 ' + e.cityD.toFixed(4) + ' · 县 ' + e.ctyD.toFixed(4) + '<br>镇 ' + e.townD.toFixed(4))
+            : ('省 ' + e.provD.toFixed(4) + '（省级）')) + '</td>'
+          + '<td style="color:' + (e.allFourEq ? '#2F6B52' : '#B03A2E') + ';font-weight:700;white-space:nowrap">' + (e.allFourEq ? '四级一致' : '仅省账') + '<br><span class="stat-help" style="font-weight:400">-' + Math.round(e.magWan * 10000) + ' 人</span></td>'
+          + '<td style="text-align:left;font-size:11.2px">' + (e.destList.length ? e.destList.map(function (d) { return esc(d.name) + ' ' + d.n + '人'; }).join('、') : '—') + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    } else {
+      h += '<div class="stat-help" style="margin-top:4px">当前跟踪的样本家庭中尚无因欠账举家外迁的分支；出现外迁当月会自动核对省/市/县/镇四级扣减并登记去向。</div>';
+    }
+    h += '<div style="margin-top:8px"><button class="btn ghost" style="font-size:11.5px;padding:3px 9px" onclick="HX.migLedger.checkNow()">立即核对迁移与外迁对账</button> <span class="stat-help">已登记的外迁样本与本月已推进的流动不会重复记账。</span></div>';
+    h += '</div>';
+    return h;
+  }
+
+  function checkNow() {
+    var G = G0(); if (!G) return { ok: false };
+    var B = ensure(G), r = reconcileNow(G);
+    if (B.flowYm !== ymNow(G)) { B.flowYm = ymNow(G); B.ym = ymNow(G); runMonthFlow(G); }
+    try { if (root.save) root.save(); } catch (e1) { }
+    try { if (root.render) root.render(); } catch (e2) { }
+    return { ok: true, fixed: r.fixed };
+  }
+
+  HX.migLedger = {
+    V: 1, ensure: ensure, preTick: preTick, postTick: postTick, reconcileNow: reconcileNow, checkNow: checkNow,
+    tickMonth: tickMonth, runMonthFlow: runMonthFlow, yearLists: yearLists, panelHtml: panelHtml
   };
 })(typeof window !== "undefined" ? window : this);
 
@@ -50224,6 +50561,7 @@ var SAVE_DEFAULTS={
   facGridUi:null,
   pubQuota:null,
   buildPull:null,
+  migLedger:null,
   histsim:null, military:null, banking:null,
   /* 计数与状态位 */
   stall:0, demoteCount:0, flatCount:0, lowFamilyStreak:0, monthHeavy:0,
@@ -51123,11 +51461,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.38";
-var GAME_BUILD="2026-12-24.82";
+var GAME_VERSION="0.93.39";
+var GAME_BUILD="2026-12-24.83";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.39",name:"迁流",date:"2026-12-24",
+   lead:"以前看人口流动，名单只写到省：某个省流入、某个省流出，至于人具体往哪座城、哪个县、哪个镇跑，账本上看不见。现在市、县、乡三级都有自己的吸纳地与流出地名单，家庭遭遇里的外迁户也会一层层核减到人口账上。",
+   groups:[
+     {kind:"new",items:[
+       "市/县/乡三级迁移名单落地：按各区县乡镇的经济收入、民生、环境与公共服务表现逐月计算人口迁移动向，在乡镇榜、县级榜、地市榜分别给出本年度累计吸纳地名单与流出地名单（具体地名与净流入/净流出人数），并与原生省级年度流向并排对照。",
+       "同级迁移严格零和守恒：乡镇之间、县与县之间、市与市之间的人口流动属于此消彼长的空间重分配，每月各层级的流出总人数与吸纳总人数按整数严格相等，不因四舍五入凭空造人或吞人。",
+       "家庭遭遇外迁与四级人口账对齐：家庭遭遇链里因欠账与失业选择举家外迁的抽样户，每一户的归属乡镇固定可查；该户外迁触发的人口核减，从原生省账本真实减少量出发，同步等额核减到其所属镇、县、市人口行，并记录外迁家庭人口、去向吸纳地名单与各省承接人数。",
+       "对账明细一屏可查：地图设施面板新增「人口迁移下沉台账」，展示三级吸纳/流出名单、零和校验结果，以及逐户家庭外迁的省/市/县/乡四级人口账前后差额（标出四级核减是否完全一致）与具体迁往目的地。"
+     ]}
+   ]},
   {v:"0.93.38",name:"兴业",date:"2026-12-24",
    lead:"工程剪彩不等于人留下来。现在厂房投产、道路通车、学校医院开办都会实实在在地放出岗位名额，招来外地劳力带着家眷迁入落户，写进市县乡三级人口台账和家庭抽样户。",
    groups:[
@@ -60168,6 +60516,7 @@ function facPanelHtml(s){
   try{if(window.HX&&HX.facGrid)h+=HX.facGrid.panelHtml(G,u);}catch(eFG){}
   try{if(window.HX&&HX.pubQuota)h+=HX.pubQuota.panelHtml(G,u);}catch(ePQ){}
   try{if(window.HX&&HX.buildPull)h+=HX.buildPull.panelHtml(G,u);}catch(eBPh){}
+  try{if(window.HX&&HX.migLedger)h+=HX.migLedger.panelHtml(G,u);}catch(eMGh){}
   try{if(window.HX&&HX.facOm)h+=HX.facOm.panelHtml(G,u);}catch(eOP){}
   try{if(window.HX&&HX.extTrade)h+=HX.extTrade.panelHtml(G,u);}catch(eEP){}
   h+=facEntHtml(s,u,lvl);
