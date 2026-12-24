@@ -24,7 +24,7 @@
       prefer: ["p_industry", "p_infra", "p_rail", "p_tech", "p_tax_cut", "p_consumption", "p_trade"],
       avoid: ["p_green", "p_energy"],
       bottoms: ["keep_job"],
-      color: "#8C3A2B"
+      color: "#A63228"
     },
     stab: {
       motto: "不出事，就是最大的政绩",
@@ -32,7 +32,7 @@
       prefer: ["p_safety", "p_food", "p_admin", "p_finance_risk"],
       avoid: ["p_rail"],
       bottoms: ["no_death", "no_riot", "keep_job"],
-      color: "#27384B"
+      color: "#2B4C7E"
     },
     live: {
       motto: "账要算到老百姓身上",
@@ -40,7 +40,7 @@
       prefer: ["p_edu", "p_health", "p_housing", "p_childcare", "p_pension", "p_population", "p_consumption"],
       avoid: ["p_industry"],
       bottoms: ["no_riot", "keep_job"],
-      color: "#2F6B4F"
+      color: "#4A6B3A"
     },
     eco: {
       motto: "红线就是红线",
@@ -48,7 +48,7 @@
       prefer: ["p_green", "p_energy", "p_tech"],
       avoid: ["p_industry", "p_infra"],
       bottoms: ["no_env"],
-      color: "#3E6E8E"
+      color: "#276B73"
     },
     prag: {
       motto: "先算账，再表态",
@@ -56,7 +56,7 @@
       prefer: ["p_admin", "p_soe", "p_finance_risk", "p_tax_cut", "p_tech"],
       avoid: ["p_consumption", "p_childcare"],
       bottoms: ["no_debt"],
-      color: "#8A6A2F"
+      color: "#8C6423"
     }
   };
 
@@ -83,6 +83,31 @@
       return { motto: p.motto, planks: p.planks.slice(), prefer: p.prefer.slice(), avoid: p.avoid.slice(), bottoms: p.bottoms.slice(), color: p.color };
     }
     return p;
+  }
+  /* 五派矢量徽记与软底色（锋芒 / 方印盾 / 禾穗 / 青叶 / 天平）：颜色 + 图形 + 简称三编码 */
+  var EMB_SOFT = { dev: "#F9ECEA", stab: "#EBF0F8", live: "#EEF4EA", eco: "#E8F3F4", prag: "#F8F1E4" };
+  function emblemSvg(hk) {
+    var col = (PLATFORM[hk] || PLATFORM.prag).color;
+    var inner = "";
+    if (hk === "dev") {
+      inner = '<path d="M5 17L11 11l3.5 3.5L19 10" fill="none" stroke="' + col + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
+        + '<path d="M14.5 9.5H19.5V14.5" fill="none" stroke="' + col + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
+        + '<path d="M4 20.5h16" stroke="' + col + '" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>';
+    } else if (hk === "stab") {
+      inner = '<path d="M12 3.2L19.5 6v5.4c0 4.6-3 7.7-7.5 9.4C7.5 19.1 4.5 16 4.5 11.4V6L12 3.2z" fill="none" stroke="' + col + '" stroke-width="1.9" stroke-linejoin="round"/>'
+        + '<rect x="9" y="9.5" width="6" height="6" rx="1" fill="' + col + '" opacity=".85"/>';
+    } else if (hk === "live") {
+      inner = '<path d="M12 20V5" stroke="' + col + '" stroke-width="1.9" stroke-linecap="round"/>'
+        + '<path d="M12 14c-3.5 0-5.5-2-5.5-5 3.5 0 5.5 2 5.5 5zm0 0c3.5 0 5.5-2 5.5-5-3.5 0-5.5 2-5.5 5z" fill="' + col + '" opacity=".88"/>'
+        + '<path d="M12 9.5c-2.5-.3-3.8-1.8-3.8-4.2 2.5.3 3.8 1.8 3.8 4.2zm0 0c2.5-.3 3.8-1.8 3.8-4.2-2.5.3-3.8 1.8-3.8 4.2z" fill="' + col + '" opacity=".65"/>';
+    } else if (hk === "eco") {
+      inner = '<path d="M19.5 4.5c-8.5-.5-14.5 3-14.5 9.5 0 2.5 1.5 4.5 4.5 4.5 6.5 0 10-5.5 10-14z" fill="' + col + '" fill-opacity=".14" stroke="' + col + '" stroke-width="1.8" stroke-linejoin="round"/>'
+        + '<path d="M5.5 18.5L16 8" stroke="' + col + '" stroke-width="1.8" stroke-linecap="round"/>';
+    } else {
+      inner = '<path d="M12 4v15.5M6.5 19.5h11M4.5 7.5h15" stroke="' + col + '" stroke-width="1.8" stroke-linecap="round"/>'
+        + '<path d="M4.5 7.5L2.5 13h4L4.5 7.5zM19.5 7.5l-2 5.5h4l-2-5.5z" fill="' + col + '" opacity=".85"/>';
+    }
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + inner + '</svg>';
   }
   function canAct(n) {
     if (!n) return false;
@@ -142,6 +167,27 @@
         if (pf.prefer.indexOf(p.tplId) >= 0) { res.byKey[k].sat++; res.byKey[k].support.push(p.name); }
         else if (pf.avoid.indexOf(p.tplId) >= 0) { res.byKey[k].sat--; res.byKey[k].oppose.push(p.name); }
       });
+    });
+    /* 派系领袖与首席代表：优先读真实 G.factions[k].leaderId/leader，缺失时取该派在任最高职务者 */
+    var facState = (G && G.factions) || {};
+    var byIdNpc = {};
+    npcs.forEach(function (n) { if (n && n.id) byIdNpc[n.id] = n; });
+    keys.forEach(function (k) {
+      var row = res.byKey[k];
+      var fs = facState[k] || {};
+      var lid = fs.leaderId || (typeof fs.leader === "string" ? fs.leader : null);
+      var lnpc = (lid && byIdNpc[lid] && canAct(byIdNpc[lid])) ? byIdNpc[lid] : null;
+      row.leaderRole = lnpc ? "派系领袖" : "首席代表";
+      if (!lnpc) {
+        npcs.forEach(function (n) {
+          if (!canAct(n) || n.faction !== k) return;
+          if (!lnpc || fin(n.rank, 0) > fin(lnpc.rank, 0) ||
+              (fin(n.rank, 0) === fin(lnpc.rank, 0) && fin(n.age, 0) > fin(lnpc.age, 0))) lnpc = n;
+        });
+      }
+      row.leaderId = lnpc ? lnpc.id : null;
+      row.leaderName = lnpc ? lnpc.name : "";
+      row.leaderTitle = lnpc ? (lnpc.title || "") : "";
     });
     res.list = keys.map(function (k) {
       var r = res.byKey[k];
@@ -853,36 +899,65 @@
     var s = document.createElement("style");
     s.id = "hx-fac-css";
     s.textContent = [
-      ".fac-wrap{max-width:1040px;margin:0 auto}",
-      ".fac-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:14px}",
-      ".fac-card{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:12px;padding:12px 14px}",
-      ".fac-card h3{margin:0 0 2px;font-size:15px;color:var(--ink,#27384B)}",
-      ".fac-motto{font-size:12px;color:var(--seal,#8C3A2B);margin-bottom:6px}",
-      ".fac-bar{height:8px;background:#EDE7D8;border-radius:4px;overflow:hidden;margin:4px 0 8px}",
-      ".fac-bar i{display:block;height:100%;background:var(--seal,#8C3A2B)}",
-      ".fac-meta{font-size:12px;color:var(--ink-2,#4A5568);line-height:1.7}",
-      ".fac-planks{margin:6px 0 0;padding-left:16px;font-size:12.5px;line-height:1.75;color:#2B3542}",
+      ".fac-wrap{max-width:1200px;margin:0 auto}",
+      ".facx-head{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:center;margin-bottom:16px;background:#FDFCF8;border:1px solid var(--line,#E3E0D5);border-radius:var(--r-lg,16px);padding:16px 18px;box-shadow:var(--shadow-sm,0 1px 2px rgba(35,28,16,.08))}",
+      ".facx-sharebar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#EFE9DB;gap:2px}",
+      ".facx-sharebar i{display:block;height:100%}",
+      ".facx-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:11px}",
+      ".facx-lg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2,#4A525A)}",
+      ".facx-lg i{width:10px;height:10px;border-radius:3px;flex:none}",
+      ".facx-lg b{font-variant-numeric:tabular-nums;color:var(--navy,#1B344D)}",
+      ".facx-lg em{font-style:normal;font-size:11px;color:var(--ink-3,#6B7278)}",
+      ".facx-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}",
+      ".facx-stat{background:var(--paper-3,#F6F4EE);border:1px solid var(--line,#E3E0D5);border-radius:10px;padding:7px 10px;display:flex;flex-direction:column;gap:1px}",
+      ".facx-stat span{font-size:10.5px;color:var(--ink-3,#6B7278)}",
+      ".facx-stat b{font-family:var(--serif);font-size:18px;color:var(--navy,#1B344D);line-height:1.25}",
+      ".facx-stat em{font-style:normal;font-size:10.5px;color:var(--ink-3,#6B7278)}",
+      ".facx-cols{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}",
+      ".facx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}",
+      ".fac-card{background:#FDFCF8;border:1px solid var(--line,#E3E0D5);border-top:3px solid var(--fc,#8C3A2B);border-radius:var(--r,12px);padding:12px 14px;box-shadow:var(--shadow-sm,0 1px 2px rgba(35,28,16,.08))}",
+      ".fac-card h3{margin:0 0 2px;font-size:15px;color:var(--navy,#1B344D);display:flex;align-items:center;gap:6px;flex-wrap:wrap}",
+      ".facx-card-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}",
+      ".facx-share{text-align:right;flex:none}",
+      ".facx-share b{display:block;font-family:var(--serif);font-size:20px;color:var(--fc,#8C3A2B);line-height:1.1;font-variant-numeric:tabular-nums}",
+      ".facx-share span{font-size:10.5px;color:var(--ink-3,#6B7278)}",
+      ".fac-motto{font-size:12px;color:var(--seal,#8C3A2B);margin:1px 0 8px}",
+      ".fac-bar{height:7px;background:#EDE7D8;border-radius:4px;overflow:hidden;margin:0 0 8px}",
+      ".fac-bar i{display:block;height:100%}",
+      ".fac-meta{font-size:12px;color:var(--ink-2,#4A525A);line-height:1.7}",
+      ".facx-meta{display:flex;flex-wrap:wrap;gap:2px 14px;margin-bottom:4px}",
+      ".fac-planks{margin:4px 0 6px;padding-left:16px;font-size:12.5px;line-height:1.7;color:#2B3542}",
+      ".fac-planks li{margin:1px 0}",
+      ".facx-att{font-size:12px;color:var(--ink-2,#4A525A);background:var(--paper-3,#F6F4EE);border-radius:8px;padding:5px 9px;margin:6px 0 2px;line-height:1.6}",
+      ".facx-att span{color:var(--ink-3,#6B7278);margin-right:6px;font-size:11px}",
       ".fac-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}",
       ".fac-tag{font-size:11px;padding:1px 7px;border-radius:10px;background:#F1ECE0;color:#4A5568}",
       ".fac-tag.good{background:#E7F1E9;color:#2F6B4F}",
       ".fac-tag.bad{background:#F7E6E2;color:#9C3B2E}",
-      ".fac-box{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:12px;padding:12px 14px;margin-bottom:14px}",
-      ".fac-box h3{margin:0 0 8px;font-size:14px;color:var(--ink,#27384B)}",
-      ".fac-pair{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #EDE7D8;font-size:12.5px}",
+      ".facx-side{display:flex;flex-direction:column;gap:12px;min-width:0}",
+      ".fac-box{background:#FDFCF8;border:1px solid var(--line,#E3E0D5);border-radius:var(--r,12px);padding:12px 14px;box-shadow:var(--shadow-sm,0 1px 2px rgba(35,28,16,.08))}",
+      ".fac-box h3{margin:0 0 8px;font-size:14px;color:var(--navy,#1B344D);display:flex;align-items:center;gap:8px}",
+      ".fac-box h3 .pill{margin-left:auto;font-weight:400}",
+      ".facx-box-sub{font-size:11px;color:var(--ink-3,#6B7278);line-height:1.55;margin:-4px 0 8px}",
+      ".fac-pair{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #EDE7D8;font-size:12.5px;flex-wrap:wrap}",
       ".fac-pair:last-child{border-bottom:0}",
-      ".fac-pair b{min-width:120px}",
-      ".fac-pair .fac-bar{flex:1;margin:0}",
-      ".fac-pair .fac-sc{width:42px;text-align:right;font-variant-numeric:tabular-nums}",
+      ".fac-pair b{min-width:104px;color:var(--navy,#1B344D)}",
+      ".fac-pair .fac-bar{flex:1;margin:0;min-width:60px}",
+      ".fac-pair .fac-sc{width:42px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2,#4A525A)}",
+      ".fac-pair .fac-meta{min-width:72px;font-size:11px;color:var(--ink-3,#6B7278)}",
       ".fac-lab{font-size:11px;padding:1px 7px;border-radius:10px;min-width:36px;text-align:center}",
       ".fac-lab.merge{background:#B03A2E;color:#fff}",
       ".fac-lab.tacit{background:#E7F1E9;color:#2F6B4F}",
       ".fac-lab.watch{background:#F1ECE0;color:#6B6456}",
       ".fac-lab.rival{background:#F7E6E2;color:#9C3B2E}",
-      ".fac-log{font-size:12.5px;line-height:1.8;color:#2B3542}",
-      ".fac-log div{padding:2px 0;border-bottom:1px dashed #F0EADB}",
+      ".fac-log{font-size:12.5px;line-height:1.7;color:#2B3542;max-height:330px;overflow-y:auto;padding-right:2px}",
+      ".fac-log div{padding:3px 0;border-bottom:1px dashed #F0EADB}",
       ".fac-log div:last-child{border-bottom:0}",
       ".fac-log .fac-log-link{all:unset;cursor:pointer;margin-left:6px;font-size:11.5px;color:var(--seal,#8C3A2B);border-bottom:1px dashed var(--seal,#8C3A2B)}",
-      ".fac-log .fac-log-link:hover{color:#B03A2E}"
+      ".fac-log .fac-log-link:hover{color:#B03A2E}",
+      ".facx-note{margin-top:12px;line-height:1.7}",
+      "@media(max-width:1180px){.facx-head{grid-template-columns:1fr}.facx-cols{grid-template-columns:1fr}.facx-side{position:static}.facx-side .fac-log{max-height:none}}",
+      "@media(max-width:760px){.facx-grid{grid-template-columns:1fr}.facx-sharebar{height:12px}.fac-pair b{min-width:100%}.fac-card{padding:11px 12px}}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(s);
   }
@@ -896,7 +971,27 @@
     var top = (typeof root.screenTop === "function")
       ? root.screenTop("派系格局", "五派纲领 · 实力对比 · 联盟与角力 · 在册干部 " + st.total + " 人", '<button class="icon-btn" onclick="closeScreen()">返回</button>')
       : "";
-    var cards = st.list.map(function (r) {
+    var sorted = st.list.slice().sort(function (a, b) { return b.share - a.share; });
+    var segs = sorted.map(function (r) {
+      var pf = platformOf(r.k);
+      return '<i style="width:' + Math.max(0, r.share * 100).toFixed(1) + '%;background:' + pf.color + '" title="' + esc(r.n + " " + pct(r.share)) + '"></i>';
+    }).join("");
+    var legend = sorted.map(function (r) {
+      var pf = platformOf(r.k);
+      return '<span class="facx-lg"><i style="background:' + pf.color + '"></i>' + esc(r.n) + '<b>' + pct(r.share) + '</b><em>' + r.members + ' 人</em></span>';
+    }).join("");
+    var mergeN = al.filter(function (x) { return x.label === "合流"; }).length;
+    var rivalN = al.filter(function (x) { return x.label === "角力"; }).length;
+    var doneN = st.list.filter(function (r) { return storyState(G, r.k) === "done"; }).length;
+    var head = '<div class="facx-head">'
+      + '<div class="facx-shares"><div class="facx-sharebar">' + segs + '</div><div class="facx-legend">' + legend + '</div></div>'
+      + '<div class="facx-stats">'
+      + '<div class="facx-stat"><span>在册干部</span><b>' + st.total + ' 人</b><em>五派合计</em></div>'
+      + '<div class="facx-stat"><span>合流</span><b>' + mergeN + ' 对</b><em>倾向走近</em></div>'
+      + '<div class="facx-stat"><span>角力</span><b>' + rivalN + ' 对</b><em>公开较劲</em></div>'
+      + '<div class="facx-stat"><span>剧情线</span><b>' + doneN + ' / 5</b><em>已收尾</em></div>'
+      + '</div></div>';
+    var cards = sorted.map(function (r) {
       var pf = platformOf(r.k);
       var prefer = (pf.prefer || []).map(function (id) {
         var t = (HX.policy && HX.policy.TPL && HX.policy.TPL[id]) ? HX.policy.TPL[id].name : id;
@@ -917,15 +1012,31 @@
       var ss = storyState(G, r.k);
       var stTag = ss === "done" ? '<span class="fac-tag good">剧情线已收尾</span>'
         : (ss === "active" ? '<span class="fac-tag">剧情线推进中</span>' : "");
-      return '<div class="fac-card" style="border-top:3px solid ' + pf.color + '">'
-        + '<h3>' + esc(r.n) + (r.dyn ? ' <span class="fac-tag">分裂翼</span>' : "") + '</h3>'
+      var hk = homeOf(r.k);
+      var softBg = EMB_SOFT[hk] || EMB_SOFT.prag;
+      var lface = "";
+      if (r.leaderId) {
+        var lnpc = (typeof root.findNpc === "function" && root.findNpc(r.leaderId)) || null;
+        if (!lnpc) lnpc = ((root.G && root.G.world && root.G.world.npcs) || []).filter(function (x) { return x.id === r.leaderId; })[0];
+        if (lnpc && typeof root.npcPortraitHtml === "function") {
+          try { lface = root.npcPortraitHtml(lnpc, { raw: true, w: 34 }) || ""; } catch (eLp) { lface = ""; }
+        }
+      }
+      var leaderHtml = r.leaderId ? '<div class="facx-leader" title="' + esc(r.leaderName + (r.leaderTitle ? " · " + r.leaderTitle : "")) + '">'
+        + '<div class="facx-leader-face">' + lface + '</div>'
+        + '<div class="facx-leader-meta"><b>' + esc(r.leaderName) + '</b><span>' + esc(r.leaderTitle || "在任干部") + '</span></div>'
+        + '<span class="facx-leader-role">' + esc(r.leaderRole || "首席代表") + '</span></div>' : "";
+      return '<div class="fac-card" style="--fc:' + pf.color + '">'
+        + '<div class="facx-card-top"><div class="facx-h-title"><div class="facx-emblem" style="border-color:' + pf.color + ';background:' + softBg + '">' + emblemSvg(hk) + '</div><div>'
+        + '<h3>' + esc(r.n) + (r.dyn ? '<span class="fac-tag">分裂翼</span>' : "") + '</h3>'
         + '<div class="fac-motto">「' + esc(pf.motto) + '」</div>'
+        + '</div></div><div class="facx-share"><b>' + pct(r.share) + '</b><span>在册 ' + r.members + ' 人</span></div></div>'
+        + leaderHtml
         + '<div class="fac-bar"><i style="width:' + Math.round(r.share * 100) + '%;background:' + pf.color + '"></i></div>'
-        + '<div class="fac-meta">在册 <b>' + r.members + '</b> 人 · 占 <b>' + pct(r.share) + '</b>'
-        + ' · 今年转入 ' + r.inYear + ' / 转出 ' + r.outYear
-        + ' · 对你在册成员平均信任 <b>' + (r.trustN ? r.trust : "—") + '</b>（' + r.relLabel + '）</div>'
+        + '<div class="fac-meta facx-meta"><span>今年转入 <b>' + r.inYear + '</b> / 转出 <b>' + r.outYear + '</b></span>'
+        + '<span>平均信任 <b>' + (r.trustN ? r.trust : "—") + '</b>（' + r.relLabel + '）</span></div>'
         + '<ul class="fac-planks">' + (pf.planks || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>'
-        + '<div class="fac-meta" style="margin-top:6px">在施政策态度：' + esc(att) + '</div>'
+        + '<div class="facx-att"><span>在施政策</span>' + esc(att) + '</div>'
         + '<div class="fac-tags">' + prefer + avoid + bottom + stTag + '</div>'
         + '</div>';
     }).join("");
@@ -935,20 +1046,26 @@
         + '<span class="fac-lab ' + x.cls + '">' + x.label + '</span>'
         + '<div class="fac-bar"><i style="width:' + w + '%;background:' + (x.score >= 0 ? "#2F6B4F" : "#B03A2E") + '"></i></div>'
         + '<span class="fac-sc">' + (x.score >= 0 ? "+" : "") + x.score.toFixed(2) + '</span>'
-        + '<span class="fac-meta" style="min-width:120px">合计占 ' + pct(x.power) + '</span></div>';
+        + '<span class="fac-meta">合计占 ' + pct(x.power) + '</span></div>';
     }).join("");
     var logs = (G.factionLedger || []).slice(-12).reverse().map(function (L) {
       var t = (L.y !== undefined) ? ((typeof root.absYearOf === "function" ? root.absYearOf(L.y) : L.y) + " 年 " + fin(L.m, 1) + " 月") : "";
       var aid = articleOf(G, L);
       var link = aid ? '<button class="fac-log-link" onclick="HX.factions.openNews(\'' + esc(aid) + '\')">看报道</button>' : "";
-      return '<div><span style="color:var(--ink-3,#7A7466)">' + esc(t) + '</span> · <b>' + esc(L.act || "动态") + '</b> · ' + esc(L.text || "") + link + '</div>';
-    }).join("") || '<div class="fac-log"><div>暂无派系动态记录。</div></div>';
+      return '<div><span style="color:var(--ink-3,#5F676E)">' + esc(t) + '</span> · <b>' + esc(L.act || "动态") + '</b> · ' + esc(L.text || "") + link + '</div>';
+    }).join("") || '<div>暂无派系动态记录。</div>';
     return '<div class="screen"><div class="screen-in">' + top
       + '<div class="screen-body"><div class="fac-wrap">'
-      + '<div class="fac-grid">' + cards + '</div>'
-      + '<div class="fac-box"><h3>联盟与角力（合流指数 = 纲领底分 + 在施政策满意度 + 近年人员渗透与跨派/回响联动）</h3>' + pairs + '</div>'
-      + '<div class="fac-box"><h3>派系动态纪要</h3><div class="fac-log">' + logs + '</div></div>'
-      + '<div class="stat-help" style="margin-top:10px">实力按在册干部人数计；对在施政策的态度只统计实施中或调整中的政策；信任取自你与本派在册成员的关系均值。合流指数 ≥ 0.55 且两派合计占在册干部 35% 以上时，年度结算会记一笔「合流」并写进年报与风闻。</div>'
+      + head
+      + '<div class="facx-cols">'
+      + '<div class="facx-grid">' + cards + '</div>'
+      + '<aside class="facx-side">'
+      + '<div class="fac-box"><h3>联盟与角力<span class="pill">' + al.length + ' 对</span></h3>'
+      + '<div class="facx-box-sub">合流指数 = 纲领底分 + 在施政策满意度 + 近年人员渗透与跨派/回响联动；≥ 0.55 且两派合计占在册干部 35% 以上，年度结算记一笔「合流」并写进年报与风闻。</div>'
+      + pairs + '</div>'
+      + '<div class="fac-box"><h3>派系动态纪要<span class="pill">近 ' + Math.min(12, (G.factionLedger || []).length) + ' 条</span></h3><div class="fac-log">' + logs + '</div></div>'
+      + '</aside></div>'
+      + '<div class="stat-help facx-note">实力按在册干部人数计；对在施政策的态度只统计实施中或调整中的政策；信任取自你与本派在册成员的关系均值。</div>'
       + '</div></div></div></div>';
   }
 
@@ -1005,3 +1122,4 @@
   };
   registerStory();
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+
