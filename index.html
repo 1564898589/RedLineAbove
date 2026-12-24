@@ -6293,6 +6293,7 @@ function rolePlace(rank){
      入局页的牌子上写着「岭山区民政局办公室」，报到那天就不该把人放进镇大院 ——
      两处都从 ORIGIN_NODES.place 取，就不会再各说各话。 */
   if(rank===0){var op=originStartPlace();if(op)t=op;}
+  if(G&&G.rolePlaceOverride&&G.rolePlaceOverride[rank]&&G.rank===rank)t=G.rolePlaceOverride[rank];
   if(t.indexOf("{")<0)return t;
   var dk=(typeof curDeptKey==="function")?curDeptKey():null;
   var ministry=dk?DEPT_MAP[dk].n:"某部";
@@ -47304,6 +47305,7 @@ var SAVE_DEFAULTS={
   /* 玩家通道规划（0.93.21）：自选城市间高铁/高速走廊的立项、施工与通车档案。 */
   roadPlan:{seq:0,list:[]},
   hhChain:{seq:0,lastYm:0,events:[],seen:{}},
+  dynasty:{v:1,gen:1,ancestors:[],clanN:0},
   /* 分区需求与治理（0.93.22）：月度快照、最短板与历史；旧档缺这一栏 = 此前没有这一层，给空册。 */
   hxZone:{lastYm:0,hist:{},anchor:{}},
   /* 时代政策（0.19.0）：历届领导集体任期册、政策册、跨届接续记录、台账与全国底账历史。
@@ -48013,11 +48015,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.24";
-var GAME_BUILD="2026-12-24.68";
+var GAME_VERSION="0.93.25";
+var GAME_BUILD="2026-12-24.69";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.25",name:"接棒",date:"2026-12-24",
+   lead:"这一生落幕不是只能重开。趁着年轻把孩子往对的方向带，等你交棒的那天，他接着你留下的世界接着干——路还是那条路，人换了，账也重新算起。",
+   groups:[
+    {kind:"new",items:[
+      "主动培养子女：在家事档案「子女培养与家族接棒」里，可给 16~34 岁的子女安排送学深造、下基层挂职、跟着学政务。花的是家庭财富账里的钱与你的精力，同一人每 3 个月只能安排一轮；培养直接攒学历档、基层/政务资历月数与能力养成值。",
+      "多代接棒续局：年满 22 岁的子女（或经族中立嗣的 22 岁侄辈，限两次）可以在你主动交棒或生涯落幕（含退休与特殊终局）后接棒。接棒后你以这名新人亲手继续玩，世界年份不回退——省账本、企业池、修好的路、分区治理与家庭遭遇链、家产与贷款、编年史全部延续。",
+      "传承有分寸，污点有代价：接棒人异地履新、不原地继承父辈岗位；起始职级由学历与资历折算并封顶（最高副厅级边缘），绝不一步登天。在世交棒传一半人脉，正常落幕传三成半；落马或被清洗的家庭人脉只传一成多，且门荫尽失只能从一级科员做起、背同僚与口碑折价去外省基层。",
+      "人脉与记忆接续：门生故吏的好感信任按传承系数折算，两位与父辈交情最深的在任旧部会留下「念着旧情帮衬新人」的记忆并提升好感；家谱档案永久记录每一代家主的任期、落幕原因与履历，接棒人自己成家生子后还能继续培养第三代。"
+    ]},
+    {kind:"tune",items:[
+      "一级科员职务单位名支持按当前角色落位覆盖；普通生涯没有该覆盖项，开局与升迁显示保持原样。"
+    ]}
+  ]},
   {v:"0.93.24",name:"落家",date:"2026-12-24",
    lead:"大事件落到普通人家不再只是一句通报：它按你家的房子、住的片区和端的饭碗挑中具体几户，往后几个月怎么扛、能不能转岗、会不会搬走，都一笔笔跟着走。",
    groups:[
@@ -56337,6 +56352,7 @@ function endingHtml(){
     +easterBox
     +pickBox
     +(typeof retireCardHtml==="function"?retireCardHtml():"")
+    +(window.HX&&HX.succession?HX.succession.endingCardHtml():"")
     +(typeof endingPortraitHtml==="function"?endingPortraitHtml():"")
     +'<div class="card"><div class="card-h"><h2>任职履历</h2></div><div class="card-b"><div class="timeline">'+tl+'</div></div></div>'
     +(keyChoices?'<div class="card"><div class="card-h"><h2>关键抉择</h2></div><div class="card-b"><div class="log">'+keyChoices+'</div></div></div>':"")
@@ -59654,6 +59670,7 @@ function finaleHtml(){
     +'<div class="easter-box"><div class="ek">一路走来</div>'
     +'<div class="everdict">'+esc(easterVerdict())+'</div>'
     +'<button class="btn ghost" onclick="playEasterEgg()">再听一遍</button></div>'
+    +((window.HX&&HX.succession)?HX.succession.endingCardHtml():'')
     +'<div class="btn-row" style="justify-content:center;margin:6px 0 20px">'
     +'<button class="btn seal" onclick="restart()">重开一局（新命运）</button>'
     +'<button class="btn ghost" onclick="goStart()">回到标题</button></div>'
@@ -103658,6 +103675,7 @@ var HX_GD = (function () {
     var out = [];
     if (fam.spouse) out.push('<p><b>伴侣</b> ' + esc(fam.spouse.name || "") + (fam.spouse.job ? " · " + esc(fam.spouse.job) : "") + (fam.spouse.alive === false ? "（已故" + (fam.spouse.deadYear ? "·" + esc(fam.spouse.deadYear) + "年" : "") + "）" : (fam.spouse.sick ? "（抱病）" : "")) + '</p>');
     (fam.kids || []).forEach(function (k) { out.push('<p><b>子女</b> ' + esc(k.name || "") + ' · ' + (k.birth ? "生于" + esc((G.startYear || 2000) + (k.birth || 1) - 1) + "年" : "") + '</p>'); });
+    if (window.HX && HX.succession) out.push(HX.succession.familyEntryHtml());
     (fam.parents || []).forEach(function (p) { out.push('<p><b>' + esc(p.rel || "亲人") + '</b> ' + esc(p.name || "") + (p.alive === false ? ' <span class="v9-tag">已故' + (p.deadYear ? "·" + esc(p.deadYear) : "") + '</span>' : '') + '</p>'); });
     out.push('<p class="v9-local-snap">家庭牵挂 ' + esc(fmt(G.stats && G.stats.family)) + (fam.bond != null ? '，夫妻感情 ' + esc(Math.round(fam.bond)) : '') + '</p>');
     return out.join("");
@@ -106003,6 +106021,539 @@ var HX_GD = (function () {
     famId: famId, migrate: migrate, selfTest: selfTest
   };
 })(typeof window !== "undefined" ? window : this);
+/* ============================================================
+   HX.succession —— 玩家主动培养与多代接棒续局（31.1-9 / 31.3-3，0.93.25「接棒」）
+   ------------------------------------------------------------
+   · 培养（主动动作）：对家庭里 16~34 岁的子女安排送学深造 / 下基层挂职 / 政务见习，
+     花家庭财富账（HX.wealth，单位元）与玩家精力，且同一子女两次培养须隔 3 个月。
+     培养积累学历档（eduLv 0~3）、基层/政务资历月数与能力值，并决定接任时的 PC_TRAITS
+     履历标签（alumni / topscorer / floodrescue / ordinary），全部喂进现成属性与动作系统。
+   · 接棒（换代续局）：
+     - 在世主动交棒（玩家≥50 岁，或健康<40 时≥40 岁）→ 人脉保留系数 0.50；
+     - 结局后身后接棒：正常离任/退休/病逝 → 0.35；落马/被清洗（fall/purge）→ 0.12，
+       且门荫清零只能从一级科员做起、背负同僚与口碑折价（外省基层从头干）。
+     - 起始职级 = min(职级上限, 学历加成 + 资历月数折算)，上限封顶县处级/副厅边缘，
+       绝不一步登天；父辈职位本身不由子女原地继承（异地任职回避）。
+   · 延续什么、重置什么：
+     - 延续：G.year/G.month/startYear（世界时间不回退）、各省账本/企业池/工程与路网/
+       zoneNeed/roadPlan/hhChain、宏观与国际推演、G.wealth（家产与贷款一起传）、
+       G.annals 编年史；人脉按系数折算并在两位父辈旧部记忆里留下「托他照应」。
+     - 重置为新人：姓名/性别/年龄/肖像、rank/tenure/history 履历、G.local（按新辖区家底）、
+       G.stats（基础+特质+培养折算）、G.fam（接棒人自己的配偶与下一代，形成第三代闭环）、
+       G.ended/结局态/中央权力台 power、当玩家私人风险与案件队列。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  function fin(v, d) { return (v === undefined || v === null || isNaN(v)) ? d : v; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function absY(G) { try { return root.absYear(); } catch (e) { return fin(G.startYear, 2000) + fin(G.year, 1) - 1; } }
+  function ymNow(G) { return absY(G) * 12 + fin(G.month, 1); }
+  function h32(str) { var s = String(str), h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) | 0; } return (h >>> 0); }
+  function seedPick(seedStr, arr) { return arr && arr.length ? arr[h32(seedStr) % arr.length] : null; }
+  function R() { return root; }
+  function G0() { return root.G; }
+
+  var DISGRACE_IDS = ["fall", "purge"];
+  var EDU_NAMES = ["本科起点", "本科深造", "硕士学历", "博士学历"];
+  var CULT = {
+    study: { name: "送学深造", cost: 18000, energy: 10, minAge: 16, maxAge: 34, hint: "学历档 +1（最多博士），能力养成 +5" },
+    grass: { name: "下基层挂职", cost: 5000, energy: 12, minAge: 18, maxAge: 45, hint: "基层资历 +6 个月，能力养成 +4，满 12 月偏向「那年大水」实干标签" },
+    gov: { name: "跟着学政务", cost: 10000, energy: 8, minAge: 16, maxAge: 40, hint: "政务见习 +6 个月，能力养成 +3（父辈厅局级以上额外 +1）" }
+  };
+  var CD_MO = 3;
+
+  function ensure(G) {
+    G = G || G0(); if (!G) return null;
+    if (!G.dynasty || typeof G.dynasty !== "object") G.dynasty = { v: 1, gen: 1, ancestors: [], clanN: 0 };
+    var D = G.dynasty;
+    if (typeof D.gen !== "number") D.gen = 1;
+    if (!Array.isArray(D.ancestors)) D.ancestors = [];
+    if (typeof D.clanN !== "number") D.clanN = 0;
+    return D;
+  }
+  function cultView(k) {
+    var c = (k && k.cult) || {};
+    return { eduLv: fin(c.eduLv, 0), study: fin(c.study, 0), grass: fin(c.grass, 0), gov: fin(c.gov, 0),
+      abil: fin(c.abil, 0), lastYm: fin(c.lastYm, -999), logs: Array.isArray(c.logs) ? c.logs : [] };
+  }
+  function cultMut(k) {
+    if (!k.cult || typeof k.cult !== "object") k.cult = { eduLv: 0, study: 0, grass: 0, gov: 0, abil: 0, lastYm: -999, logs: [] };
+    if (!Array.isArray(k.cult.logs)) k.cult.logs = [];
+    return k.cult;
+  }
+  function traitFor(c) {
+    if (c.study >= 2) return "alumni";
+    if (c.study === 1) return "topscorer";
+    if (c.grass >= 12 && c.grass >= c.gov) return "floodrescue";
+    return "ordinary";
+  }
+  function traitName(tk) {
+    try { var t = root.pcTraitOf && root.pcTraitOf(tk); return t ? t.name : tk; } catch (e) { return tk; }
+  }
+  function traitTitle(tk) {
+    try { var t = root.pcTraitOf && root.pcTraitOf(tk); return t ? t.name + "（" + t.short + "）" : tk; } catch (e) { return tk; }
+  }
+  function isDisgraced(G) { return DISGRACE_IDS.indexOf(G.ended) >= 0; }
+
+  function listKids(G) {
+    G = G || G0(); if (!G || !G.fam || !Array.isArray(G.fam.kids)) return [];
+    var y = absY(G);
+    return G.fam.kids.map(function (k, i) {
+      if (!k) return null;
+      var age = Math.max(0, y - fin(k.birth, y));
+      var c = cultView(k);
+      return { idx: i, k: k, name: k.name || ("子女" + (i + 1)), gender: k.gender || "男", age: age,
+        inOffice: !!k.inOffice, alive: k.alive !== false && !k.dead, cult: c,
+        traitKey: traitFor(c), traitName: traitName(traitFor(c)), eduName: EDU_NAMES[clamp(c.eduLv, 0, 3)] || EDU_NAMES[0] };
+    }).filter(function (x) { return !!x; });
+  }
+
+  function cultWhy(G, kidIdx, actKey) {
+    G = G || G0();
+    if (!G) return "无存档";
+    if (G.ended) return "这一代已经落幕，先安排接棒，由新一代再来培养后辈";
+    var cfg = CULT[actKey]; if (!cfg) return "未知培养方式";
+    var ks = listKids(G), it = ks.filter(function (x) { return x.idx === kidIdx; })[0];
+    if (!it) return "找不到这名子女";
+    if (it.inOffice) return "此人已接棒主政，不能再以子女身份安排培养";
+    if (!it.alive) return "此人已故";
+    if (it.age < cfg.minAge || it.age > cfg.maxAge) return "年龄不合适（此项限 " + cfg.minAge + "~" + cfg.maxAge + " 岁）";
+    var left = CD_MO - (ymNow(G) - it.cult.lastYm);
+    if (left > 0) return "刚安排过培养，须再过 " + left + " 个月才能进行下一轮";
+    var c = it.cult;
+    if (actKey === "study" && c.study >= 3) return "学业已读到顶（最高博士），再去不如到实践里摔打";
+    if (actKey === "grass" && c.grass >= 36) return "基层挂职已满三年，资历够用，该回机关或接棒历练";
+    if (actKey === "gov" && c.gov >= 36) return "政务见习已满三年，该放手让其独当一面";
+    if (fin(G.energy, 50) < cfg.energy) return "你最近精力不济（需精力 " + cfg.energy + "），先休整一阵";
+    var W = HX.wealth && HX.wealth.ensure ? HX.wealth.ensure(G) : null;
+    var have = W ? (fin(W.demand, 0) + fin(W.cash, 0)) : 0;
+    if (have < cfg.cost) return "家里活期与手头现金不够（需 " + cfg.cost + " 元，现有 " + Math.round(have) + " 元）";
+    return "";
+  }
+
+  function payWealth(G, cost, note, keyBase) {
+    var W = HX.wealth.ensure(G), rem = cost, logKeys = [];
+    if (fin(W.demand, 0) >= rem) {
+      HX.wealth.post(G, { key: keyBase + "|d", amt: rem, from: "demand", to: "ext", note: note }); rem = 0;
+    } else if (fin(W.demand, 0) > 0) {
+      var d0 = Math.round(W.demand * 100) / 100;
+      HX.wealth.post(G, { key: keyBase + "|d", amt: d0, from: "demand", to: "ext", note: note });
+      rem = Math.round((cost - d0) * 100) / 100;
+    }
+    if (rem > 0 && fin(W.cash, 0) >= rem - 0.01) {
+      HX.wealth.post(G, { key: keyBase + "|c", amt: rem, from: "cash", to: "ext", note: note }); rem = 0;
+    }
+    return rem <= 0.01;
+  }
+
+  function cultivate(G, kidIdx, actKey) {
+    G = G || G0();
+    var why = cultWhy(G, kidIdx, actKey);
+    if (why) return { ok: false, err: why };
+    var cfg = CULT[actKey], ks = listKids(G), it = ks.filter(function (x) { return x.idx === kidIdx; })[0];
+    var k = G.fam.kids[it.idx], c = cultMut(k), D = ensure(G), ym = ymNow(G);
+    var keyBase = "cult|" + D.gen + "|" + k.birth + "|" + k.name + "|" + ym + "|" + actKey;
+    if (!payWealth(G, cfg.cost, "培养支出·" + cfg.name + "（" + it.name + "）", keyBase)) return { ok: false, err: "家庭账户扣款未完成" };
+    G.energy = clamp(fin(G.energy, 50) - cfg.energy, 0, 100);
+    c.lastYm = ym;
+    if (actKey === "study") { c.study++; c.eduLv = clamp(c.eduLv + 1, 0, 3); c.abil += 5; }
+    else if (actKey === "grass") { c.grass = Math.min(36, c.grass + 6); c.abil += 4; }
+    else if (actKey === "gov") { c.gov = Math.min(36, c.gov + 6); c.abil += 3 + (fin(G.rank, 0) >= 6 ? 1 : 0); }
+    var summary = "深造至" + EDU_NAMES[c.eduLv];
+    if (actKey === "grass") summary = "基层挂职累计 " + c.grass + " 个月";
+    if (actKey === "gov") summary = "政务见习累计 " + c.gov + " 个月";
+    c.logs.push({ y: absY(G), m: fin(G.month, 1), act: actKey, txt: cfg.name + "（花 " + cfg.cost + " 元）：" + summary + "，养成标签趋向「" + traitName(traitFor(c)) + "」" });
+    if (c.logs.length > 12) c.logs.splice(0, c.logs.length - 12);
+    k.eduName = EDU_NAMES[c.eduLv];
+    try { if (typeof root.pushLog === "function") root.pushLog("家事·培养子女：" + it.name + "——" + summary + "，花去 " + cfg.cost + " 元，" + CD_MO + " 个月后可再安排下一步。", "good"); } catch (eL) { }
+    return { ok: true, name: it.name, cost: cfg.cost, summary: summary, traitKey: traitFor(c), traitName: traitName(traitFor(c)) };
+  }
+
+  /* 族中立嗣：给子嗣单薄或意外早逝的一代一个合法的接棒来源（22 岁侄辈入继） */
+  function adoptQuote(G) {
+    G = G || G0(); if (!G) return { ok: false, err: "无存档" };
+    var D = ensure(G);
+    if (D.clanN >= 2) return { ok: false, err: "族中立嗣最多两次，不能借宗族反复塞人" };
+    var cost = 3000, W = HX.wealth && HX.wealth.ensure ? HX.wealth.ensure(G) : null;
+    var have = W ? (fin(W.demand, 0) + fin(W.cash, 0)) : 0;
+    if (have < cost) return { ok: false, err: "家里现金不够宗族立嗣仪程开销（需 " + cost + " 元）" };
+    return { ok: true, cost: cost };
+  }
+  function adoptClan(G) {
+    G = G || G0();
+    var q = adoptQuote(G); if (!q.ok) return { ok: false, err: q.err };
+    var D = ensure(G), y = absY(G);
+    if (!G.fam) G.fam = { marry: 0, spouse: null, kids: [], parents: [] };
+    if (!Array.isArray(G.fam.kids)) G.fam.kids = [];
+    var sur = (typeof root.pcSurname === "function" && G.pcName) ? root.pcSurname() : String(G.pcName || "华").slice(0, 1);
+    var GN = ["承志", "怀远", "继明", "思齐", "守正", "弘毅", "嘉树", "清和"];
+    var nm = sur + GN[(h32("clan|" + D.clanN + "|" + G.seed) % GN.length)];
+    var gd = (h32("clanG|" + D.clanN + "|" + G.seed) % 2) ? "女" : "男";
+    var k = { name: nm, gender: gd, birth: y - 22, clan: true };
+    G.fam.kids.push(k);
+    D.clanN++;
+    payWealth(G, q.cost, "族中立嗣仪程费", "clan|" + D.clanN + "|" + y);
+    return { ok: true, name: nm, gender: gd, age: 22 };
+  }
+
+  /* 接班落点：异地任职回避。落马家庭去外省基层，其余优先本省异市或邻省；不走父辈原岗 */
+  function pickPlace(G, disgraced) {
+    var D = ensure(G), curP = (G.place2 && G.place2.prov) || (root.WORLD && root.WORLD.province) || "";
+    var regions = (root.MAP_REGIONS || []).filter(function (p) {
+      if (!p || !p.k) return false;
+      try { return (root.citiesOfProvince(p.k) || []).length > 1; } catch (e) { return false; }
+    });
+    if (!regions.length) regions = [{ k: (root.WORLD && root.WORLD.home) || "P06", n: curP }];
+    var outPool = regions.filter(function (p) { return p.n !== curP; });
+    var pool = (!disgraced && D.gen % 2 === 0 && outPool.length) ? outPool : regions.filter(function (p) { return p.n !== curP; });
+    if (pool.length === 0) pool = regions;
+    var rp = seedPick("prov|" + G.seed + "|" + D.gen + "|" + (disgraced ? "d" : "n"), pool);
+    var k = rp.k, provName = rp.n || (root.regionName && root.regionName(k)) || curP;
+    var prow = ((G.juris && G.juris.prov && G.juris.prov.list) || []).filter(function (r) { return r.name === provName && !r.isNation; })[0];
+    if (prow) provName = prow.name;
+    var cities = [];
+    try { cities = root.liveCitiesOf(k) || []; } catch (e) { cities = []; }
+    if (!cities.length && root.citiesOfProvince) cities = root.citiesOfProvince(k) || [];
+    var oldCity = (G.place2 && G.place2.city) || (root.WORLD && root.WORLD.city) || "";
+    var cPool = cities.filter(function (c) { return (c.n || c.name) !== oldCity; });
+    if (!cPool.length) cPool = cities;
+    var cityObj = seedPick("city|" + G.seed + "|" + D.gen, cPool) || { n: oldCity };
+    var cName = cityObj.n || cityObj.name || oldCity;
+    var cts = [];
+    try { cts = root.liveCountiesOf(k, cName) || []; } catch (e2) { cts = []; }
+    if (!cts.length && root.countiesOfCity) cts = root.countiesOfCity(k, cName) || [];
+    var coObj = seedPick("cty|" + G.seed + "|" + D.gen, cts) || { n: cName };
+    var coName = coObj.n || coObj.name || cName;
+    var tws = [];
+    try { tws = root.liveTownsOf(k, cName, coName) || []; } catch (e3) { tws = []; }
+    var twObj = seedPick("twn|" + G.seed + "|" + D.gen, tws) || { n: coName };
+    var tName = twObj.n || twObj.name || coName;
+    return { k: k, prov: provName, city: cName, county: coName, town: tName };
+  }
+
+  function placeChainOnBoards(G, ch, tier) {
+    G.place2 = { prov: ch.prov, city: ch.city, county: ch.county, town: ch.town };
+    var provList = (G.juris && G.juris.prov && G.juris.prov.list) || [];
+    provList.forEach(function (e) { if (e && !e.isNation) { e.self = (e.name === ch.prov); if (e.self) e.chiefId = root.PC_ID || "pc"; } });
+    function rebuildBoard(t, listNames, mkEntry, selfName) {
+      var b = G.juris[t]; if (!b) return;
+      var oldMap = {};
+      (b.list || []).forEach(function (e) { if (e && !e.isNation && e.name) oldMap[e.name] = e; });
+      var used = {}, next = [];
+      listNames.forEach(function (it) {
+        var nm = it.name || it.n; if (!nm || used[nm]) return; used[nm] = true;
+        var isS = (nm === selfName);
+        var row = oldMap[nm] || mkEntry(nm, it, isS);
+        if (!row) return;
+        row.self = isS; row.tier = t;
+        if (isS) row.chiefId = root.PC_ID || "pc";
+        next.push(row);
+      });
+      /* 若目标名不在同级榜样本里（极特殊政区），补一行真名行兜底，保证 selfJurisRow 永远找得到 */
+      if (selfName && !next.some(function (r) { return r.name === selfName; })) {
+        var sr = oldMap[selfName] || mkEntry(selfName, { name: selfName }, true);
+        if (sr) { sr.self = true; sr.tier = t; sr.chiefId = root.PC_ID || "pc"; next.unshift(sr); }
+      }
+      b.list = next;
+      return b.list.filter(function (r) { return r.self; })[0] || null;
+    }
+    var cities = [];
+    try { cities = root.liveCitiesOf(ch.k) || []; } catch (e) { }
+    rebuildBoard("city", cities, function (nm, it, isS) {
+      var rr = new root.RNG((G.seed || 1) + h32(nm + "|c")); return root.jurisEntry(rr, nm, "city", "市委书记", it.gdp || 1000, it.pop || 100, isS);
+    }, ch.city);
+    var cts = [];
+    try { cts = root.liveCountiesOf(ch.k, ch.city) || []; } catch (e2) { }
+    rebuildBoard("county", cts, function (nm, it, isS) {
+      var rr = new root.RNG((G.seed || 1) + h32(nm + "|co")); return root.jurisEntry(rr, nm, "county", root.countyBossTitle(nm), it.gdp || 300, it.pop || 40, isS);
+    }, ch.county);
+    var tws = [];
+    try { tws = root.liveTownsOf(ch.k, ch.city, ch.county) || []; } catch (e3) { }
+    rebuildBoard("town", tws, function (nm, it, isS) {
+      var rr = new root.RNG((G.seed || 1) + h32(nm + "|t")); return root.jurisEntry(rr, nm, "town", "镇长", it.gdp || 30, it.pop || 4, isS);
+    }, ch.town);
+    if (G.juris.city) G.juris.city.name = ch.prov + " · 地市综合排名";
+    if (G.juris.county) G.juris.county.name = ch.city + " · 县区综合排名";
+    if (G.juris.town) G.juris.town.name = ch.county + " · 乡镇综合排名";
+    var b = G.juris[tier], row = b && b.list ? b.list.filter(function (e) { return e.self; })[0] : null;
+    if (!row && G.juris.prov) row = G.juris.prov.list.filter(function (e) { return e.self && !e.isNation; })[0];
+    var bl = root.baseLocal();
+    if (!G.local) G.local = bl;
+    (root.RANK_DIM || []).forEach(function (d) {
+      var v = (row && row.dims && row.dims[d.k] !== undefined) ? row.dims[d.k] : bl[d.k];
+      G.local[d.k] = clamp(Math.round(v), 0, 100);
+    });
+    G.local.debt = clamp(Math.round(bl.debt), 0, 100);
+    if (row && !row.ledger) row.ledger = { revenue: Math.max(500, Math.round((row.gdp || 200) * 0.12)), queueSpend: 0, expense: 0, debt: 10 };
+    G.rolePlaceOverride = {};
+    try { G.rolePlaceOverride[0] = root.townUnitName(ch.town); } catch (e4) { G.rolePlaceOverride[0] = ch.town; }
+    (root.ROLES || []).forEach(function (rl) { rl.place = root.rolePlace(rl.rank); });
+    return row;
+  }
+
+  function quote(G, kidIdx) {
+    G = G || G0();
+    if (!G) return { ok: false, err: "无存档" };
+    ensure(G);
+    var ks = listKids(G), it = ks.filter(function (x) { return x.idx === kidIdx; })[0];
+    if (!it) return { ok: false, err: "找不到这名子女" };
+    if (it.inOffice) return { ok: false, err: "此人已接棒过一代家主，不能重复接棒" };
+    if (!it.alive) return { ok: false, err: "此人已故，不能接棒" };
+    if (it.age < 22) return { ok: false, err: "接棒须年满 22 岁（TA 今年 " + it.age + " 岁），可先做培养并等其成年" };
+    var mode = G.ended ? "after" : "living";
+    if (mode === "living" && !(fin(G.age, 0) >= 50 || (fin(G.stats && G.stats.health, 50) < 40 && fin(G.age, 0) >= 40))) {
+      return { ok: false, err: "在世主动交棒须年满 50 岁（健康低于 40 时满 40 岁也可提前交棒），现在先安心把子女培养好" };
+    }
+    var disgraced = isDisgraced(G);
+    var relScale = mode === "living" ? 0.50 : (disgraced ? 0.12 : 0.35);
+    var c = it.cult, eduBonus = [0, 1, 2, 3][clamp(c.eduLv, 0, 3)], expBonus = Math.min(3, Math.floor((c.grass + c.gov) / 12));
+    var raw = eduBonus + expBonus, capRank = disgraced ? 0 : 5;
+    var startRank = clamp(Math.min(capRank, raw), 0, capRank);
+    var ability = clamp(50 + c.abil, 30, 95);
+    var tk = traitFor(c);
+    var connAfter = Math.max(0, Math.round(fin(G.conn, 0) * relScale * 0.5 + ability * 0.08));
+    var nw = 0;
+    try { nw = root.HX.wealth && root.HX.wealth.netWorth ? root.HX.wealth.netWorth(G) : 0; } catch (eW) { }
+    var titleStr = "";
+    try { titleStr = root.titleOf(startRank); } catch (eT) { titleStr = (root.ROLES[startRank] || {}).title || ""; }
+    return { ok: true, kidIdx: kidIdx, name: it.name, gender: it.gender, age: it.age, mode: mode, disgraced: disgraced,
+      eduLv: c.eduLv, eduName: EDU_NAMES[c.eduLv], eduBonus: eduBonus, expBonus: expBonus, startRank: startRank, startTitle: titleStr,
+      ability: ability, traitKey: tk, traitName: traitName(tk), relScale: relScale, connBefore: fin(G.conn, 0), connAfter: connAfter,
+      netWorth: Math.round(nw), prevRank: G.rank, prevName: G.pcName };
+  }
+
+  function buildHeirFamily(G, q, prevInfo) {
+    var y = absY(G), gen = G.dynasty.gen, rSeed = (G.seed || 1) + gen * 104729;
+    var f = { marry: 0, spouse: null, kids: [], parents: [], court: 0, dual: 0, bond: 60, stage: "single", events: [] };
+    var h = h32("famMarry|" + rSeed);
+    if (q.age >= 27 && (h % 10) < 8) {
+      f.marry = y - 2;
+      try {
+        var r = new root.RNG(rSeed + 13);
+        root.buildSpouse(f, r, q.gender || "男", q.traitKey || "ordinary");
+        f.stage = "married";
+        if (q.age >= 29) {
+          var sur = (typeof root.pcSurname === "function") ? root.pcSurname() : String(q.name).slice(0, 1);
+          var GN = ["小树", "念安", "知夏", "亦舟", "清宁", "明远"];
+          var babyName = sur + GN[h32("baby|" + rSeed) % GN.length];
+          f.kids.push({ name: babyName, gender: (h32("babyG|" + rSeed) % 2) ? "女" : "男", birth: y - 2 });
+        }
+      } catch (eB) { f.spouse = null; f.marry = 0; f.stage = "single"; }
+    }
+    var relTitle = (prevInfo.gender === "女") ? "母亲" : "父亲";
+    f.parents = [{ rel: relTitle, name: prevInfo.name, alive: q.mode === "living", age: prevInfo.age }];
+    G.fam = f;
+  }
+
+  function succeedWith(G, kidIdx) {
+    G = G || G0();
+    var q = quote(G, kidIdx);
+    if (!q.ok) return { ok: false, err: q.err };
+    var D = ensure(G), y = absY(G), ch = pickPlace(G, q.disgraced);
+    var prevName = G.pcName, prevGender = G.gender || "男", prevAge = fin(G.age, 30), prevRank = fin(G.rank, 0);
+    var prevTitle = "", prevPlace = "";
+    try { prevTitle = root.titleOf(prevRank); prevPlace = root.placeOf(prevRank); } catch (eP) { }
+    /* 1. 归档上一代 */
+    var histCopy = [];
+    try { histCopy = JSON.parse(JSON.stringify(G.history || [])); } catch (eH) { }
+    var oldKidsBrief = listKids(G).map(function (x) { return { name: x.name, age: x.age, birth: x.k.birth, gender: x.gender, inOffice: x.idx === kidIdx }; });
+    var anc = { gen: D.gen, name: prevName, gender: prevGender, age: prevAge, endAge: prevAge, rank: prevRank, title: prevTitle, place: prevPlace,
+      ended: G.ended || "handover", endReason: G.endReason || (q.mode === "living" ? "在世主动交棒" : "生涯落幕"),
+      endAbsY: y, endRelYear: fin(G.year, 1), disgraced: q.disgraced, history: histCopy, kidsBrief: oldKidsBrief };
+    D.ancestors.push(anc);
+    D.gen = fin(D.gen, 1) + 1;
+    var k = G.fam.kids[kidIdx]; k.inOffice = true; k.succAbsY = y;
+    /* 2. 换身份 */
+    G.pcName = q.name; G.gender = q.gender || "男"; G.age = q.age; G.startAge = q.age; G.porPick = null;
+    G.trait = q.traitKey; G.playStyle = null;
+    G.rank = q.startRank; G.tenure = 0; G.terms = 0; G.stall = 0; G.demoteCount = 0; G.flatCount = 0; G.prevRank = q.startRank;
+    G.ministry = null; G.dept = null; G.track = null; G.trackPick = null; G.trackHistory = []; G.pickState = null;
+    G.power = null; G.energyBonus = 0;
+    G.stats = root.baseStats();
+    try {
+      var pt = root.pcTraitOf(q.traitKey);
+      if (pt && pt.stats) Object.keys(pt.stats).forEach(function (kk) { if (G.stats[kk] !== undefined) G.stats[kk] = clamp(G.stats[kk] + pt.stats[kk], 5, 95); });
+
+    } catch (eT) { }
+    G.conn = q.connAfter;
+    try { var pt2 = root.pcTraitOf(q.traitKey); if (pt2 && pt2.conn) G.conn = Math.max(0, G.conn + pt2.conn); } catch (eC2) { }
+    G.stats.competence = clamp(G.stats.competence + Math.round((q.ability - 50) * 0.7), 5, 95);
+    G.stats.health = 78; G.stats.achievement = 28; G.stats.family = 62;
+    if (q.disgraced) { G.stats.peers = clamp(G.stats.peers - 8, 5, 95); G.stats.popularity = clamp(G.stats.popularity - 8, 5, 95); G.stats.trust = clamp(G.stats.trust - 5, 5, 95); }
+    G.energy = (root.BAL && root.BAL.energyMax) ? root.BAL.energyMax : 90;
+    G.hidden = root.baseHidden();
+    /* 3. 人脉打折传承 + 父辈旧部记忆 */
+    var rel = G.rel || {}, positive = [];
+    Object.keys(rel).forEach(function (id) {
+      var b = rel[id]; if (!b) return;
+      if (fin(b.like, 0) > 0) { positive.push({ id: id, like: b.like }); b.like = Math.round(b.like * q.relScale); }
+      else b.like = Math.round(fin(b.like, 0) * 0.4);
+      b.trust = Math.round(fin(b.trust, 0) * q.relScale);
+    });
+    positive.sort(function (a, b) { return b.like - a.like; });
+    var memoN = 0, called = {};
+    for (var i = 0; i < positive.length && memoN < 2; i++) {
+      var nObj = null; try { nObj = root.findNpc(positive[i].id); } catch (eN) { }
+      if (!nObj || nObj.alive === false || nObj.status !== "active") continue;
+      try {
+        var relWord = (q.gender === "女" ? "女儿" : "儿子");
+        if (typeof root.remember === "function") root.remember(nObj, "长辈" + prevName + "当年与你共过事，如今换作他" + (q.mode === "living" ? "主动交棒" : "离场") + "，其" + (k.clan ? "族嗣" : relWord) + G.pcName + "初到任，你念着旧情愿帮衬一把。", "good");
+        var rb = root.getRel(nObj.id); if (rb) rb.like = clamp(fin(rb.like, 0) + 8, -100, 100);
+        called[nObj.id] = 1; memoN++;
+      } catch (eM) { }
+    }
+    /* 4. 新家庭（接棒人自己的家庭，供再下一代培养接棒） */
+    buildHeirFamily(G, q, { name: prevName, gender: prevGender, age: prevAge, mode: q.mode });
+    /* 5. 清理上一代私人状态与队列 */
+    G.ended = null; G.endReason = ""; G.endLeft = 0; G.endPick = null; G.endMark = null; G.finalePick = null;
+    G.queue = []; G.screen = null; G.flow = null; G.fired = []; G.projects = []; G.cases = []; G.clues = [];
+    G.schemes = []; G.schemeAfter = []; G.npcPlots = []; G.secrets = []; G.askDocs = [];
+    G.hoTally = { keep: 0, undo: 0, shelve: 0 }; G.hoSaid = {};
+    G.rolePlaceOverride = {};
+    /* 6. 异地落位新职 */
+    var tier = (root.ROLES[q.startRank] && root.ROLES[q.startRank].tier) || "town";
+    placeChainOnBoards(G, ch, tier);
+    var curTitle = root.titleOf(G.rank), curPlace = root.placeOf(G.rank);
+    G.history = [{ year: G.year, age: G.age, title: curTitle, place: curPlace }];
+    /* 7. 留痕 */
+    try { if (typeof root.pushLog === "function") root.pushLog("家族接棒·第" + D.gen + "代 " + G.pcName + "异地接任" + curTitle + "（" + curPlace + "）：承接" + prevName + "留下的家业与门生故吏情谊，往事编年俱在。", "up"); } catch (eL2) { }
+    try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("pol", "【家族接棒】第" + anc.gen + "代" + prevName + "（至" + prevTitle + "止）谢幕，第" + D.gen + "代" + G.pcName + "于" + y + "年异地接任" + curTitle + "；门生故吏与人脉有传承，家业承续。"); } catch (eA2) { }
+    D.lastSucc = { gen: D.gen, name: G.pcName, prevName: prevName, absY: y, startRank: G.rank, startTitle: curTitle, place: curPlace, disgraced: q.disgraced };
+    try { if (typeof root.save === "function") root.save(); } catch (eS) { }
+    return { ok: true, gen: D.gen, prevName: prevName, name: G.pcName, age: G.age, rank: G.rank, title: curTitle, place: curPlace,
+      placeChain: ch, relScale: q.relScale, memoN: memoN, trait: q.traitKey, disgraced: q.disgraced };
+  }
+
+  /* ---------- UI：全屏弹层，不依赖 G.screen 路由，结局态与在任态都能开 ---------- */
+  function overlayEl() {
+    if (typeof document === "undefined") return null;
+    var el = document.getElementById("hxSuccOv");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "hxSuccOv";
+      el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px;-webkit-overflow-scrolling:touch";
+      (document.body || document.documentElement).appendChild(el);
+    }
+    return el;
+  }
+  function closeDom() { var el = overlayEl(); if (el) el.parentNode && el.parentNode.removeChild(el); return true; }
+  function bodyHtml() {
+    var G = G0(), D = ensure(G), kids = listKids(G), y = absY(G);
+    var stRows = kids.map(function (it) {
+      var c = it.cult, btns = "";
+      if (!it.inOffice && it.alive) {
+        Object.keys(CULT).forEach(function (ak) {
+          var cfg = CULT[ak], why = cultWhy(G, it.idx, ak);
+          if (why) btns += '<button type="button" disabled class="btn ghost succ-cult" title="' + esc(why) + '" style="opacity:.45;margin:4px 6px 0 0;font-size:12px">' + cfg.name + '</button>';
+          else btns += '<button type="button" class="btn seal succ-cult" data-idx="' + it.idx + '" data-act="' + ak + '" onclick="HX.succession.cultDom(this)" style="margin:4px 6px 0 0;font-size:12px">' + cfg.name + ' · ' + (cfg.cost >= 10000 ? (cfg.cost / 10000) + "万" : (cfg.cost / 1000) + "千") + '</button>';
+        });
+      }
+      var statusTxt = it.inOffice ? "已任过家主" : (it.age < 16 ? "尚在年幼（16 岁起可培养）" : "可培养年龄段");
+      return '<div class="card" style="margin:0 0 10px;padding:10px 12px"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><b>' + esc(it.name) + '</b>'
+        + '<span style="font-size:12px;color:var(--ink-3,#666)">' + (it.gender === "女" ? "女" : "男") + ' · ' + it.age + ' 岁 · ' + esc(it.eduName) + (it.k.clan ? " · 族中入嗣" : "") + '</span>'
+        + '<span class="pill" style="font-size:11px">' + esc(statusTxt) + '</span></div>'
+        + '<div style="font-size:12px;line-height:1.7;margin-top:6px">深造 ' + c.study + ' 次 · 基层挂职 ' + c.grass + ' 月 · 政务见习 ' + c.gov + ' 月 · 能力养成 +' + c.abil + '<br>养成标签趋向：<b>' + esc(it.traitName) + '</b></div>'
+        + (btns ? '<div style="margin-top:4px">' + btns + '</div>' : '') + '</div>';
+    }).join("");
+    var aq = adoptQuote(G);
+    var adoptHtml = '<div style="margin:4px 0 14px;padding:10px 12px;background:#F7F3EA;border-radius:10px;font-size:12.5px;line-height:1.7">'
+      + '子嗣单薄或尚未成年？可由宗族立一名 22 岁晚辈入继（花费 3000 元家资，限 2 次）。'
+      + (aq.ok ? '<div><button type="button" class="btn ghost succ-adopt" onclick="HX.succession.adoptDom()" style="margin-top:6px;font-size:12.5px">族中立嗣 · 3000 元</button></div>'
+               : '<div style="color:#8A5A17">' + esc(aq.err) + '</div>') + '</div>';
+
+    var succCards = "";
+    kids.forEach(function (it) {
+      var q = quote(G, it.idx);
+      if (!q.ok && !it.inOffice && it.age >= 22) {
+        succCards += '<div style="font-size:12.5px;color:#6B5A3E;margin:4px 0 8px">' + esc(it.name) + '：' + esc(q.err) + '</div>';
+        return;
+      }
+      if (!q.ok) return;
+      succCards += '<div class="card" style="margin:0 0 10px;padding:11px 12px;border:1px solid #C8BFA9"><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">'
+        + '<b style="font-size:15px">' + esc(q.name) + '</b><span class="pill">' + q.age + ' 岁</span><span class="pill">' + esc(q.eduName) + '</span><span class="pill">' + esc(q.traitName) + '</span></div>'
+        + '<div style="font-size:12.5px;line-height:1.8;margin-top:6px">'
+        + '接棒起点：<b>' + esc(q.startTitle) + '</b>（职级 ' + q.startRank + '） · 异地履新、不原地接任父辈岗位<br>'
+        + '能力估值 ' + q.ability + ' · 人脉传承系数 ' + Math.round(q.relScale * 100) + '%（人脉约 ' + q.connBefore + ' → ' + q.connAfter + '）<br>'
+        + (q.disgraced ? '<span style="color:#B03A2E">家族曾逢大挫：门荫尽失，只能从一级科员做起，外省基层从头打拼，初始同僚与口碑承压。</span>' : '门荫与家学折算：学历 +' + q.eduBonus + '、资历 +' + q.expBonus + '；家族家产与负债净值约 ' + Math.round(q.netWorth / 10000) + ' 万元原样承接。')
+        + '</div><div style="margin-top:8px"><button type="button" class="btn seal succ-go" data-idx="' + it.idx + '" onclick="HX.succession.succeedDom(this)">由 ' + esc(q.name) + ' 接棒为第 ' + (D.gen + 1) + ' 代</button></div></div>';
+    });
+    if (!succCards) succCards = '<div class="stat-help" style="margin:6px 0 12px">暂无年满 22 岁且未任过家主的接棒人。可先培养家中未成年子女等其成年，或用上面的「族中立嗣」。</div>';
+
+    var ancHtml = "";
+    (D.ancestors || []).slice().reverse().forEach(function (a) {
+      ancHtml += '<div style="font-size:12px;padding:7px 0;border-bottom:1px solid #EEE7D6"><b>第 ' + a.gen + ' 代 · ' + esc(a.name) + '</b>（谢幕时 ' + a.age + ' 岁，' + esc(a.title) + '）'
+        + '<div style="color:#6B655A">' + esc(a.endAbsY) + ' 年落幕：' + esc(a.endReason || a.ended) + (a.disgraced ? ' · 家族受挫' : '') + ' · 履历任数 ' + (a.history || []).length + '</div></div>';
+    });
+    var modeTxt = G.ended ? "这一代已落幕（结局：当前结算）——接棒后世界时间不回退，你以接棒人的身份继续。" : "当前仍在世：年满 50 岁可主动提前交棒（人脉传承 50%）；也可离任/退休后在结局页接棒。";
+    return '<div class="succ-in" style="max-width:880px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px">'
+      + '<div><b style="font-size:20px">家族传承 · 多代接棒</b><div style="font-size:12px;color:#6B655A">当前第 ' + D.gen + ' 代 · ' + absY(G) + ' 年 · ' + (G.pcName ? "现任家主：" + esc(G.pcName) : "") + '</div></div>'
+      + '<button type="button" class="btn ghost" onclick="HX.succession.closeDom()">关闭返回</button></div>'
+      + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">'
+      + esc(modeTxt) + '<br>培养改变接棒人的起点职级、能力与履历标签；选谁接棒，谁就成为你之后亲手操作的人物。你修的路、治过的省、企业池与家产账本全部延续。</div>'
+      + '<div class="sec-t" style="margin:12px 0 8px">一、子女培养（花家资与精力，同一人每 ' + CD_MO + ' 个月一轮）</div>' + stRows + adoptHtml
+      + '<div class="sec-t" style="margin:14px 0 8px">二、选择接棒人</div>' + succCards
+      + (ancHtml ? '<div class="sec-t" style="margin:14px 0 6px">三、历代家主谱系</div>' + ancHtml : '')
+      + '</div>';
+  }
+  function openDom() { var el = overlayEl(); if (!el) return false; el.innerHTML = bodyHtml(); return true; }
+  function refreshIfOpen() { var el = document.getElementById("hxSuccOv"); if (el) el.innerHTML = bodyHtml(); }
+  function cultDom(btn) {
+    if (!btn) return { ok: false };
+    var r = cultivate(G0(), parseInt(btn.getAttribute("data-idx"), 10), btn.getAttribute("data-act"));
+    if (!r.ok) { try { if (typeof root.toast === "function") root.toast(r.err); } catch (e) { } }
+    refreshIfOpen();
+    try { if (r.ok && typeof root.save === "function") root.save(); } catch (e1) { }
+    return r;
+  }
+  function adoptDom() {
+    var r = adoptClan(G0());
+    if (!r.ok) { try { if (typeof root.toast === "function") root.toast(r.err); } catch (e) { } }
+    refreshIfOpen();
+    try { if (r.ok && typeof root.save === "function") root.save(); } catch (e1) { }
+    return r;
+  }
+  function succeedDom(btn) {
+    if (!btn) return { ok: false };
+    var idx = parseInt(btn.getAttribute("data-idx"), 10), q = quote(G0(), idx);
+    if (!q.ok) { try { if (typeof root.toast === "function") root.toast(q.err); } catch (e) { } return q; }
+    var msg = "确认由 " + q.name + "（" + q.age + " 岁）接棒成为第 " + (ensure(G0()).gen + 1) + " 代？\n\n" + q.name + "将以「" + q.startTitle + "」异地履新，家产与人脉按规则传承，上一代落幕不可撤回。";
+    try { if (typeof root.confirm === "function" && !root.confirm(msg)) return { ok: false, canceled: true }; } catch (eC) { }
+    var r = succeedWith(G0(), idx);
+    if (r.ok) {
+      closeDom();
+      try { if (typeof location !== "undefined") location.hash = "#/game"; } catch (eL) { }
+      try { if (typeof root.render === "function") root.render(); } catch (eR) { }
+    } else {
+      refreshIfOpen();
+      try { if (typeof root.toast === "function") root.toast(r.err || "暂不能接棒"); } catch (e2) { }
+    }
+    return r;
+  }
+  function endingCardHtml() {
+    if (!G0() || !G0().ended) return "";
+    var D = ensure(G0());
+    return '<div class="card"><div class="card-h"><h2>家族传承 · 接棒续局</h2><span class="tagline">已传承至第 ' + D.gen + ' 代</span></div><div class="card-b">'
+      + '<p style="line-height:1.8;font-size:13px">你这一生的荣辱已经写定，但家门还能往下传。由成年子女或族中晚辈接棒，不必退回开局：你修过的桥路、治过的省情、攒下的家产与全部编年史都会留给下一代。若这一代曾有污点，后辈也能接，只是要从更底层自己爬起来。</p>'
+      + '<div class="btn-row" style="margin-top:10px"><button type="button" class="btn seal" onclick="HX.succession.openDom()">选择接棒人 / 看子女培养</button></div>'
+      + '</div></div>';
+  }
+  function familyEntryHtml() {
+    if (!G0()) return "";
+    var D = ensure(G0());
+    return '<p style="margin-top:10px"><button type="button" class="btn seal" onclick="HX.succession.openDom()">子女培养与家族接棒（当前第 ' + D.gen + ' 代）</button></p>';
+  }
+
+  HX.succession = {
+    ensure: ensure, listKids: listKids, cultWhy: cultWhy, cultivate: cultivate, adoptQuote: adoptQuote, adoptClan: adoptClan,
+    quote: quote, succeedWith: succeedWith, pickPlace: pickPlace,
+    openDom: openDom, closeDom: closeDom, refreshIfOpen: refreshIfOpen, cultDom: cultDom, adoptDom: adoptDom, succeedDom: succeedDom,
+    bodyHtml: bodyHtml, endingCardHtml: endingCardHtml, familyEntryHtml: familyEntryHtml, CULT: CULT
+  };
+})(typeof window !== "undefined" ? window : this);
+
 </script>
 <script data-build="world/romance.js">
 /* V15 M2 婚恋阶段机（HX.romance）：
