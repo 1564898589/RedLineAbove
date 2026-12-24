@@ -34651,6 +34651,7 @@ function startOfMonth(){
   try{if(window.HX&&HX.intGroups)HX.intGroups.tickMonth(G);}catch(eITG){}
   try{if(window.HX&&HX.hhDetail)HX.hhDetail.tickMonth(G);}catch(eITD){}
   try{if(window.HX&&HX.followLife)HX.followLife.tickMonth(G);}catch(eFL){}
+  try{if(window.HX&&HX.budgetMix)HX.budgetMix.tickMonth(G);}catch(eBM){}
   if(window.HX&&HX.admin&&HX.admin.tick){try{HX.admin.tick(G);}catch(e){}}
   var st=G.stats,lo=G.local;
   G.energy=clamp(Math.round(BAL.energyBase+st.health*BAL.energyPerHealth+(G.energyBonus||0)),0,BAL.energyMax);
@@ -47498,6 +47499,8 @@ function initTopPower(prevRank){
 var SAVE_DEFAULTS={
   /* V13 新系统：新闻中心（G.news）与国际世界（G.intl），旧档补 null，由 ensure 惰性建起 */
   news:null, intl:null, hh:null, live:null, entConfirm:null, pmConfirm:null, musicRoom:null, worldArc:null, globecon:null,
+  /* 0.93.33 常态五本账 + 前两批个人档案/跟访：旧档补 null，由各自 ensure 惰性建起 */
+  budgetMix:null, hhDetail:null, followLife:null,
   histsim:null, military:null, banking:null,
   /* 计数与状态位 */
   stall:0, demoteCount:0, flatCount:0, lowFamilyStreak:0, monthHeavy:0,
@@ -48397,11 +48400,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.32";
-var GAME_BUILD="2026-12-24.76";
+var GAME_VERSION="0.93.33";
+var GAME_BUILD="2026-12-24.77";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.33",name:"统筹",date:"2026-12-24",
+   lead:"财政紧的时候，钱不够花不是一句「勒紧裤腰带」就完了。教育、医疗养老、基建交通、治安治理、产业招商这五本账，每月的底钱按什么比例分、吃紧先砍谁，现在真能从你手里定，也会真疼到人身上。",
+   groups:[
+     {kind:"new",items:[
+       "常态五本账总和 100%：财政预算屏最上方新增「常态五本账 · 月度钱袋子分配」，与一年编一次的追加档数并行。五本账比例基准为教育 24%、医疗养老 26%、基建交通 22%、治安治理 12%、产业招商 16%，加减都是零和划拨，任何时刻草案与执行比例总和严格等于 100%。",
+       "压哪本账都有代价（当月与当季两笔账）：财政吃紧度随财政健康与债务压力上升，自动按比例和弹性砍钱——基建与产业弹性大先挨刀，治安与民生相对刚性。你可以指定「吃紧时优先保它」护住一本，但省下的缺口要由其它四本多扛。压减实拨比应拨省下的钱按月回补财政健康，同时把民生、经济、安全、信访、环境代价和六类职业收入群体的不满逐月结清；每个季度末再做一次集中清算，连续一季欠账会爆出欠薪投诉、社保排队、工程断档等更重后果，持续加码也有季度红利。",
+       "上常务会算票与部门阻力：改比例不是点完就生效，得按真实班子成员和经办人的关注指标（沿用 affinityOn 口径）与各自分管地盘（职务文本里的教育/卫生/交通/政法/招商等分工）逐人算支持、反对、弃权票和具体理由。削减越多，归口部门阻力越大，通过后的头几个月拨款执行也会打折（钱没足额到位）。票不够时可以「找部门谈」「拜会派系做工作」（花精力与人脉）化解阻力，或花精力「督办拨款到位」消除执行折扣。",
+       "一把手强行拍板与派系反应：会上票数过不去，你也可以强行把方案压下去——代价是投反对票的人真实掉好感与信任、把你记进不良记忆，所属派系对你记仇，而且被砍部门口服心不服、首月拨款执行折扣更重。面板实时显示赞成/反对名单与具体理由，先跟谁打招呼、砍谁保谁一目了然。"
+     ]}
+   ]},
   {v:"0.93.32",name:"弦外",date:"2026-12-24",
    lead:"坐下说话，嘴上说的和心里想的常常不是一回事。现在每句回话底下都有一层没说出口的本意：你看不看得穿，全看眼力、交情和他的城府；接明面还是点破本意，后果自负。",
    groups:[
@@ -55842,6 +55855,675 @@ function hxFacTick(){
     makeSub: makeSub, syncSub: syncSub, subState: subState, openScoreOf: openScoreOf, calcLevel: calcLevel,
     peek: peek, respond: respond, peekDom: peekDom, respondDom: respondDom, panelHtml: panelHtml,
     wire: wire, INTENT: INTENT
+  };
+
+  if (typeof setTimeout === "function") {
+    var tries = 0, tm = setInterval(function () {
+      tries++;
+      if (wire() || tries > 20) clearInterval(tm);
+    }, 120);
+    setTimeout(wire, 0);
+  }
+})(typeof window !== "undefined" ? window : this);
+
+/* ===== 常态五本账分配与吃紧削减博弈（0.93.33「统筹」，31.7-1） =====
+   与年初一次性「档数」追加预算并行：这里定的是每月常态财政支出在五本账
+   （教育 edu / 医疗养老 med / 基建交通 infra / 治安治理 sec / 产业招商 biz）
+   之间的比例，任意时刻 draft 与 applied 总和都严格等于 100。
+   · 财政吃紧（G.local.finance 低、debt 高）自动产生被动压减 cutRatio，压哪本看弹性系数
+     与玩家指定的「重点保护账 shield」；削减欠账由月度维度漂移和季度集中清算兑现，
+     并给 HX.intGroups 对应职业收入群体注入真实满意度脉冲。
+   · 压减省下的钱真回补 G.local.finance（财政健康），实现「缓财政燃眉之急 vs 伤民生/安全/经济」闭环。
+   · 改比例要过常务会审议：按真实参会人（execRoom/meetView/affinityOn）与各人分管领域（n.duty）
+     算每票支持/反对/弃权及理由；削减越多部门阻力越大（deptResist），通过后有首季执行折扣 drag。
+   · 可做工作（lobbyDept/lobbyFaction 花精力与人脉）或督办（supervise）化解阻力，也可一把手强行拍板
+     （forcePass）但反对者真实掉好感信任、记 bad 记忆、派系记仇、落地打折。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function hash32(s) {
+    s = String(s == null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  var KEYS = ["edu", "med", "infra", "sec", "biz"];
+  var BOOKS = {
+    edu: { n: "教育", dept: "教体部门", base: 24, focus: "学校运转、师资绩效与校舍修缮", dims: "民生 · 信访", groups: ["tech", "worker"], elast: 0.9 },
+    med: { n: "医疗养老", dept: "卫健与社保部门", base: 26, focus: "医院补助、医保结算与养老发放", dims: "民生 · 信访", groups: ["retired", "tech"], elast: 0.8 },
+    infra: { n: "基建交通", dept: "住建与交通部门", base: 22, focus: "路桥建设养护与市政工程进度", dims: "经济 · 环境", groups: ["worker", "biz"], elast: 1.2 },
+    sec: { n: "治安治理", dept: "政法与公安部门", base: 12, focus: "基层巡防、矛盾化解与平安建设", dims: "安全 · 信访", groups: ["farm", "worker", "retired"], elast: 0.65 },
+    biz: { n: "产业招商", dept: "发改与招商部门", base: 16, focus: "园区配套、产业扶持与企业服务", dims: "经济 · 财源", groups: ["biz", "tech", "worker"], elast: 1.3 }
+  };
+  var PRESETS = {
+    base: { n: "基准常态", s: { edu: 24, med: 26, infra: 22, sec: 12, biz: 16 } },
+    live: { n: "民生倾斜", s: { edu: 30, med: 32, infra: 16, sec: 10, biz: 12 } },
+    dev: { n: "产业基建优先", s: { edu: 18, med: 22, infra: 28, sec: 10, biz: 22 } },
+    stab: { n: "平安兜底", s: { edu: 22, med: 28, infra: 18, sec: 20, biz: 12 } }
+  };
+  var FK_NAMES = { dev: "发展派", stab: "稳定派", live: "民生派", eco: "环保派", prag: "务实派" };
+
+  function sumObj(o) { return KEYS.reduce(function (a, k) { return a + fin(o[k], 0); }, 0); }
+  function ensure(G) {
+    if (!G) return null;
+    var B = G.budgetMix;
+    if (!B || typeof B !== "object" || B.v !== 1) {
+      B = G.budgetMix = {
+        v: 1, year: fin(G.year, 2000),
+        base: clone(BOOKS_BASE), applied: clone(BOOKS_BASE), draft: clone(BOOKS_BASE),
+        shield: "", lastYm: 0, pressure: 0, cuts: { edu: 0, med: 0, infra: 0, sec: 0, biz: 0 },
+        ratios: { edu: 1, med: 1, infra: 1, sec: 1, biz: 1 },
+        execRate: { edu: 1, med: 1, infra: 1, sec: 1, biz: 1 },
+        drag: { edu: 0, med: 0, infra: 0, sec: 0, biz: 0 },
+        dragPct: { edu: 0, med: 0, infra: 0, sec: 0, biz: 0 },
+        workDone: { edu: 0, med: 0, infra: 0, sec: 0, biz: 0 },
+        deptBase: { edu: 0, med: 0, infra: 0, sec: 0, biz: 0 },
+        facRel: { dev: 0, stab: 0, live: 0, eco: 0, prag: 0 },
+        facWork: { dev: 0, stab: 0, live: 0, eco: 0, prag: 0 },
+        led: [], qLog: [], hist: [], totSavedWan: 0, totCutCount: 0
+      };
+    }
+    return B;
+  }
+  var BOOKS_BASE = { edu: 24, med: 26, infra: 22, sec: 12, biz: 16 };
+
+  function pressureOf(G) {
+    var f = fin(G.local && G.local.finance, 50), d = fin(G.local && G.local.debt, 35);
+    return Math.round(clamp((58 - f) * 2.4 + (d - 40) * 1.1, 0, 100));
+  }
+
+  /* 被动压减预览：shield 保护账少挨刀，其他弹性账多扛 */
+  function cutRatiosOf(G, B) {
+    var p = pressureOf(G), cutBase = p <= 35 ? 0 : (p - 35) / 130, out = {};
+    KEYS.forEach(function (k) {
+      var e = BOOKS[k].elast;
+      if (B.shield === k) e *= 0.4; else if (B.shield) e *= 1.15;
+      out[k] = Math.round(clamp(cutBase * e, 0, 0.5) * 1000) / 1000;
+    });
+    return { pressure: p, cuts: out };
+  }
+
+  function poolWanOf(G) {
+    var sl = null;
+    try { if (typeof root.selfJurisLedger === "function") sl = root.selfJurisLedger(); } catch (e) { }
+    var annual = sl && fin(sl.revenue, 0) > 0 ? fin(sl.revenue, 0) : Math.round(18000 + fin(G.local && G.local.finance, 50) * 600);
+    return { pool: Math.round(annual / 12 * 10) / 10, annual: annual, approx: !(sl && fin(sl.revenue, 0) > 0) };
+  }
+
+  /* 部门阻力（0–60）：本次草案相对现行再砍 → 阻力骤增；长期低于基准 → 存量怨气；做工作 workDone 抵扣 */
+  function deptResistOf(G, B, draft, k) {
+    var chgCut = Math.max(0, fin(B.applied[k], 0) - fin(draft[k], 0));
+    var chronCut = Math.max(0, BOOKS[k].base - fin(B.applied[k], 0));
+    var work = fin(B.workDone[k], 0);
+    return Math.round(clamp(chgCut * 4 + chronCut * 2.2 - work, 0, 60));
+  }
+
+  /* 方案维度影响卡：直接复用游戏原生 fxGood / affinityOn 口径 */
+  function planCardOf(draft, applied) {
+    var fx = {}, w = {}, sFx = { livelihood: 0, economy: 0, safety: 0, environment: 0, petition: 0, finance: 0 };
+    KEYS.forEach(function (k) { w[k] = (fin(draft[k], 0) - fin(applied[k], 0)) * 0.32; });
+    sFx.livelihood = w.edu * 1.2 + w.med * 1.0;
+    sFx.petition = -w.med * 1.1 - w.sec * 1.0;
+    sFx.economy = w.infra * 1.4 + w.biz * 1.1;
+    sFx.environment = -w.infra * 0.5;
+    sFx.safety = w.sec * 1.5;
+    sFx.finance = -Math.max(0, w.biz) * 0.9;
+    Object.keys(sFx).forEach(function (k) { if (Math.abs(sFx[k]) > 0.05) fx[k] = Math.round(sFx[k] * 10) / 10; });
+    return { fx: fx, w: w };
+  }
+
+  function dutyAOf(n, chg, B) {
+    var txt = String((n && (n.duty || n.dutyTag || n.postName || n.roleName)) || "");
+    var s = 0, tag = "", wWork = 1, kHit = "";
+    function match(re, k, mult) {
+      if (re.test(txt)) {
+        var cutRelief = 1 - Math.min(0.85, (fin(B.workDone[k], 0) + fin(B.deptBase[k], 0)) / 45);
+        s += chg[k] * mult * (chg[k] < 0 ? cutRelief : 1);
+        if (!kHit || Math.abs(chg[k] * mult) > Math.abs(tagW)) { kHit = k; tagW = chg[k] * mult; }
+      }
+    }
+    var tagW = 0;
+    match(/教育|教科|教学/, "edu", 0.06);
+    match(/卫生|医疗|卫健|民政|社保|养老/, "med", 0.06);
+    match(/交通|住建|城建|建设|基建|公路/, "infra", 0.06);
+    match(/政法|公安|平安|综治|司法|稳定/, "sec", 0.065);
+    match(/工业|招商|商务|经济|发改|园区/, "biz", 0.05);
+    match(/财政|发改/, "infra", 0.025);
+    /* 若职务文本没写分管，看派系利益兜底 */
+    if (!tagW) {
+      var fk = ""; try { fk = (root.factionOf(n) || {}).k || n.faction || ""; } catch (e) { }
+      if (fk === "dev") s += chg.biz * 0.035 + chg.infra * 0.03;
+      else if (fk === "live") s += (chg.edu + chg.med) * 0.035;
+      else if (fk === "stab") s += (chg.sec + chg.med) * 0.035;
+      else if (fk === "eco") s -= chg.infra * 0.03 + chg.biz * 0.02;
+    }
+    return { s: clamp(s, -0.55, 0.55), kHit: kHit, tagW: tagW };
+  }
+
+  function factionOfPerson(n) {
+    try { var f = root.factionOf(n); return f && f.k ? f.k : (n.faction || "prag"); }
+    catch (e) { return (n && n.faction) || "prag"; }
+  }
+
+  /* 审议预览（纯读）：真参会人按 affinityOn + 分管盘子 + 派系关系与做工作算票 */
+  function meetingPreview(G, draftOpt) {
+    G = G || root.G;
+    var B = ensure(G), draft = draftOpt || B.draft;
+    var sum = sumObj(draft);
+    if (sum !== 100) return { valid: false, err: "五本账比例总和必须等于 100%，现在是 " + sum + "%" };
+    var chg = {};
+    KEYS.forEach(function (k) { chg[k] = fin(draft[k], 0) - fin(B.applied[k], 0); });
+    var card = planCardOf(draft, B.applied);
+    var room = [];
+    try { if (typeof root.execRoom === "function") room = root.execRoom() || []; } catch (eR) { room = []; }
+    var pseudo = false;
+    if (!room || room.length < 3) {
+      pseudo = true;
+      room = Object.keys(FK_NAMES).map(function (fk) {
+        return { id: "fac_" + fk, name: FK_NAMES[fk] + "召集人", faction: fk, _facFocus: true };
+      });
+    }
+    var list = [], yes = 0, no = 0, abs = 0;
+    room.forEach(function (n) {
+      var fk = factionOfPerson(n), v;
+      if (n._facFocus && root.FACTIONS && root.FACTIONS[fk]) v = { focus: root.FACTIONS[fk].focus };
+      else { try { v = root.meetView(n); } catch (eV) { v = { focus: [] }; } }
+      var a = 0;
+      try { a = (typeof root.affinityOn === "function") ? root.affinityOn(v.focus || [], card) : 0; } catch (eA) { a = 0; }
+      var da = n._facFocus ? { s: (fk === "dev" ? chg.biz * 0.035 + chg.infra * 0.03 : fk === "live" ? (chg.edu + chg.med) * 0.035 : fk === "stab" ? (chg.sec + chg.med) * 0.035 : fk === "eco" ? -(chg.infra * 0.03 + chg.biz * 0.02) : chg.edu * 0.01), kHit: "" } : dutyAOf(n, chg, B);
+      var facShift = clamp(fin(B.facWork[fk], 0), 0, 0.75) * 0.6 + clamp(fin(B.facRel[fk], 0), -40, 40) * 0.004;
+      var stance = clamp(a + da.s + facShift, -1, 1);
+      var vote = stance >= 0.08 ? "yes" : stance <= -0.10 ? "no" : "abs";
+      if (vote === "yes") yes++; else if (vote === "no") no++; else abs++;
+      /* 一句理由：找对他最要命的那笔增减 */
+      var reason = "这个比例大体过得去，先听大家意见", bestAbs = 0, bestK = "", bestV = 0;
+      KEYS.forEach(function (k) { var av = Math.abs(chg[k]); if (av > bestAbs) { bestAbs = av; bestK = k; bestV = chg[k]; } });
+      if (bestAbs >= 1 && (vote !== "abs" || da.kHit)) {
+        var bk = da.kHit || bestK, bv = da.kHit ? chg[da.kHit] : bestV;
+        if (Math.abs(bv) < 1) bv = bestV, bk = bestK;
+        if (vote === "no") reason = BOOKS[bk].n + (bv < 0 ? " 减了 " + (-bv) + " 个点，" + BOOKS[bk].dept + "这摊难交代" : " 这方案动了我的盘子和底线");
+        else if (vote === "yes") reason = BOOKS[bk].n + (bv > 0 ? " 加了 " + bv + " 个点，正合我意" : " 这么挪腾，结构上说得通");
+        else reason = BOOKS[bk].n + " 挪了 " + Math.abs(bv) + " 个点，再议一议也行";
+      }
+      list.push({ id: n.id || "", name: n.name || "委员", fk: fk, fkName: FK_NAMES[fk] || fk, stance: Math.round(stance * 100) / 100, vote: vote, reason: reason, dutyHit: da.kHit || "" });
+    });
+    list.sort(function (x, y) { return x.stance - y.stance; });
+    var pass = sum === 100 && yes > no && yes * 2 >= list.length;
+    return { valid: true, yes: yes, no: no, abs: abs, total: list.length, pass: pass, pseudo: pseudo, chg: chg, planFx: card.fx, list: list, dept: KEYS.map(function (k) { return { k: k, n: BOOKS[k].n, resist: deptResistOf(G, B, draft, k) }; }) };
+  }
+
+  function diffDraft(B) {
+    return KEYS.some(function (k) { return B.draft[k] !== B.applied[k]; });
+  }
+
+  /* 在草案上做零和划拨：+delta 从占比最高且 >5% 的别账匀来；−delta 匀给当前占比最低的别账 */
+  function bump(k, delta) {
+    var G = root.G, B = ensure(G);
+    if (!G || !B) return { ok: false, err: "没有游戏" };
+    if (KEYS.indexOf(k) < 0) return { ok: false, err: "没有这本账" };
+    delta = Math.round(fin(delta, 0));
+    if (!delta) return { ok: true, draft: clone(B.draft) };
+    var step = delta > 0 ? 1 : -1, n = Math.abs(delta), moved = 0;
+    for (var i = 0; i < n; i++) {
+      if (step > 0) {
+        if (B.draft[k] >= 50) break;
+        var donor = "", maxV = 5;
+        KEYS.forEach(function (k2) { if (k2 !== k && B.draft[k2] > maxV) { maxV = B.draft[k2]; donor = k2; } });
+        if (!donor) break;
+        B.draft[k]++; B.draft[donor]--; moved++;
+      } else {
+        if (B.draft[k] <= 5) break;
+        var recv = "", minV = 999;
+        KEYS.forEach(function (k2) { if (k2 !== k && B.draft[k2] < minV) { minV = B.draft[k2]; recv = k2; } });
+        if (!recv || B.draft[recv] >= 50) break;
+        B.draft[k]--; B.draft[recv]++; moved++;
+      }
+    }
+    return { ok: true, moved: moved, draft: clone(B.draft), sum: sumObj(B.draft) };
+  }
+
+  function preset(name) {
+    var G = root.G, B = ensure(G), P = PRESETS[name];
+    if (!B || !P) return { ok: false, err: "没有这套方案" };
+    B.draft = clone(P.s);
+    return { ok: true, draft: clone(B.draft), sum: sumObj(B.draft) };
+  }
+
+  function toggleShield(k) {
+    var G = root.G, B = ensure(G);
+    if (!B || KEYS.indexOf(k) < 0) return { ok: false, err: "没有这本账" };
+    B.shield = B.shield === k ? "" : k;
+    return { ok: true, shield: B.shield };
+  }
+
+  /* 做工作：找归口部门谈（降部门阻力与执行折扣） */
+  function lobbyDept(k) {
+    var G = root.G, B = ensure(G);
+    if (!G || !B) return { ok: false, err: "没有游戏" };
+    if (KEYS.indexOf(k) < 0) return { ok: false, err: "没有这本账" };
+    if (fin(G.energy, 0) < 2) return { ok: false, err: "精力不够（需 2）" };
+    if (fin(G.conn, 0) < 2) return { ok: false, err: "人脉不够（需 2 点人脉托人递话）" };
+    G.energy = clamp(fin(G.energy, 0) - 2, 0, 100);
+    G.conn = clamp(fin(G.conn, 0) - 2, 0, 999);
+    B.workDone[k] = clamp(fin(B.workDone[k], 0) + 15, 0, 45);
+    var msg = "你请" + BOOKS[k].dept + "负责人坐下来谈了一次：底线跟利益摆开，对方松了口（该部门阻力抵减累计 " + B.workDone[k] + "）。";
+    try { if (typeof root.pushLog === "function") root.pushLog(msg, ""); } catch (e) { }
+    return { ok: true, workDone: B.workDone[k], msg: msg };
+  }
+
+  function lobbyFaction(fk) {
+    var G = root.G, B = ensure(G);
+    if (!G || !B) return { ok: false, err: "没有游戏" };
+    if (!FK_NAMES[fk]) return { ok: false, err: "没有这个派系" };
+    if (fin(G.energy, 0) < 2) return { ok: false, err: "精力不够（需 2）" };
+    if (fin(G.conn, 0) < 3) return { ok: false, err: "人脉不够（需 3 点人脉走动）" };
+    G.energy = clamp(fin(G.energy, 0) - 2, 0, 100);
+    G.conn = clamp(fin(G.conn, 0) - 3, 0, 999);
+    B.facWork[fk] = clamp(fin(B.facWork[fk], 0) + 0.22, 0, 1.2);
+    var msg = "你挨个拜会了" + FK_NAMES[fk] + "几位有分量的人物，把五本账里的考量跟他们交了底（该派系在审议中支持你方案的分量上升）。";
+    try { if (typeof root.pushLog === "function") root.pushLog(msg, ""); } catch (e) { }
+    return { ok: true, facWork: B.facWork[fk], msg: msg };
+  }
+
+  function applyShares(G, B, forced) {
+    B.applied = clone(B.draft);
+    KEYS.forEach(function (k) {
+      var res = deptResistOf(G, B, B.draft, k); /* 注：apply 后 draft==applied，res 只剩长期存量 */
+      var preCut = Math.max(0, fin(B.prevAppliedCut[k], 0));
+      var months = Math.min(3, Math.ceil((B.lastPreviewResist && B.lastPreviewResist[k] || 0) / 14));
+      var dp = months > 0 ? clamp(0.05 + (B.lastPreviewResist[k] || 0) * 0.003, 0.05, 0.22) : 0;
+      if (forced && preCut > 0) { months = Math.max(months, 2); dp = clamp(dp + 0.04, 0, 0.26); }
+      B.drag[k] = Math.max(fin(B.drag[k], 0), months);
+      B.dragPct[k] = Math.max(fin(B.dragPct[k], 0), Math.round(dp * 1000) / 1000);
+    });
+  }
+
+  function submit() {
+    var G = root.G, B = ensure(G);
+    if (!G || !B) return { ok: false, err: "没有游戏" };
+    if (sumObj(B.draft) !== 100) return { ok: false, err: "比例总和必须 100%" };
+    if (!diffDraft(B)) return { ok: false, err: "草案跟现行执行比例一样，不用重上会" };
+    if (fin(G.energy, 0) < 4) return { ok: false, err: "上会审议精力不够（需 4）" };
+    var pv = meetingPreview(G, B.draft);
+    G.energy = clamp(fin(G.energy, 0) - 4, 0, 100);
+    if (!pv.pass) {
+      B.hist.unshift({ y: G.year, m: G.month, pass: false, forced: false, yes: pv.yes, no: pv.no, note: "提交常务会审议未过，退回重拟（支持 " + pv.yes + " / 反对 " + pv.no + " / 弃权 " + pv.abs + "）" });
+      if (B.hist.length > 16) B.hist.pop();
+      try { if (typeof root.pushLog === "function") root.pushLog("五本账分配方案上会没通过（支持 " + pv.yes + " 票、反对 " + pv.no + " 票），退回修改。", "warn"); } catch (e) { }
+      return { ok: true, passed: false, yes: pv.yes, no: pv.no, abs: pv.abs, err: "常务会审议未过：支持 " + pv.yes + "、反对 " + pv.no + "，方案退回（耗精力 4）" };
+    }
+    B.lastPreviewResist = {};
+    KEYS.forEach(function (k) { B.lastPreviewResist[k] = deptResistOf(G, B, B.draft, k); });
+    B.prevAppliedCut = {};
+    KEYS.forEach(function (k) { B.prevAppliedCut[k] = Math.max(0, B.applied[k] - B.draft[k]); });
+    applyShares(G, B, false);
+    B.year = G.year;
+    B.hist.unshift({ y: G.year, m: G.month, pass: true, forced: false, yes: pv.yes, no: pv.no, s: clone(B.applied), note: "常务会通过常态五本账方案（支持 " + pv.yes + " 票）" });
+    if (B.hist.length > 16) B.hist.pop();
+    try { if (typeof root.pushLog === "function") root.pushLog("你的常态五本账分配方案在会上一举通过（支持 " + pv.yes + " 票），本月起按新比例拨钱。", ""); } catch (e) { }
+    return { ok: true, passed: true, yes: pv.yes, no: pv.no, abs: pv.abs, applied: clone(B.applied) };
+  }
+
+  /* 一把手强行拍板：压得过会议，压不住人心与部门执行 */
+  function forcePass() {
+    var G = root.G, B = ensure(G);
+    if (!G || !B) return { ok: false, err: "没有游戏" };
+    if (sumObj(B.draft) !== 100) return { ok: false, err: "比例总和必须 100%" };
+    if (!diffDraft(B)) return { ok: false, err: "草案跟现行执行比例一样，不用拍板" };
+    if (fin(G.energy, 0) < 6) return { ok: false, err: "强行压下去协调拍板更费神（需精力 6）" };
+    var pv = meetingPreview(G, B.draft);
+    G.energy = clamp(fin(G.energy, 0) - 6, 0, 100);
+    B.lastPreviewResist = {};
+    KEYS.forEach(function (k) { B.lastPreviewResist[k] = deptResistOf(G, B, B.draft, k); });
+    B.prevAppliedCut = {};
+    KEYS.forEach(function (k) { B.prevAppliedCut[k] = Math.max(0, B.applied[k] - B.draft[k]); });
+    applyShares(G, B, true);
+    var dissenters = pv.list.filter(function (x) { return x.vote === "no"; });
+    var touched = 0;
+    dissenters.forEach(function (x) {
+      B.facRel[x.fk] = clamp(fin(B.facRel[x.fk], 0) - 10, -60, 40);
+      if (!x.id || (x.id || "").indexOf("fac_") === 0) return;
+      try {
+        var n = (typeof root.findNpc === "function") ? root.findNpc(x.id) : null;
+        if (!n) return;
+        var rel = root.getRel(x.id);
+        if (rel) {
+          rel.like = clamp(fin(rel.like, 0) - 4, -100, 100);
+          rel.trust = clamp(fin(rel.trust, 30) - 3, 0, 100);
+        }
+        if (typeof root.remember === "function") root.remember(n, "常态五本账方案被你强行拍板压了过去，他心里不服气", "bad");
+        touched++;
+      } catch (eN) { }
+    });
+    B.hist.unshift({ y: G.year, m: G.month, pass: true, forced: true, yes: pv.yes, no: pv.no, s: clone(B.applied), note: "一把手强行拍板通过（反对 " + pv.no + " 席，结怨 " + touched + " 人）" });
+    if (B.hist.length > 16) B.hist.pop();
+    try { if (typeof root.pushLog === "function") root.pushLog("五本账方案没等到表决过半就被你强行拍板，反对的人憋着一口气，下面拨款恐怕也要打折扣。", "warn"); } catch (e) { }
+    return { ok: true, passed: true, forced: true, touched: touched, yes: pv.yes, no: pv.no, applied: clone(B.applied) };
+  }
+
+  /* 督办落地：把执行折扣最深的一本账当月督通 */
+  function supervise() {
+    var G = root.G, B = ensure(G);
+    if (!G || !B) return { ok: false, err: "没有游戏" };
+    if (fin(G.energy, 0) < 2) return { ok: false, err: "精力不够（需 2）" };
+    var bk = "", worst = 0;
+    KEYS.forEach(function (k) { if (fin(B.drag[k], 0) > 0 && fin(B.dragPct[k], 0) > worst) { worst = B.dragPct[k]; bk = k; } });
+    if (!bk) return { ok: false, err: "眼下五本账拨款都足额到位，不用督办" };
+    G.energy = clamp(fin(G.energy, 0) - 2, 0, 100);
+    B.drag[bk] = 0; B.dragPct[bk] = 0;
+    return { ok: true, k: bk, msg: "你专门就" + BOOKS[bk].n + "经费到位开了个短督办会，归口部门当场把拖欠和折扣补齐了（该账执行折扣清零）。" };
+  }
+
+  /* ---------- 月度常态结算：幂等、真改 G.local、真发 intGroups 脉冲、季度清算 ---------- */
+  function localAdd(G, key, dv) {
+    if (!G.local || !dv) return 0;
+    var nv = clamp(fin(G.local[key], 50) + dv, 0, 100);
+    var real = Math.round((nv - fin(G.local[key], 50)) * 100) / 100;
+    G.local[key] = nv;
+    return real;
+  }
+
+  function tickMonth(G, force) {
+    G = G || root.G;
+    if (!G || !G.local) return { ran: false };
+    var B = ensure(G), ym = fin(G.year, 2000) * 12 + fin(G.month, 1) - 1;
+    if (!force && B.lastYm === ym) return { ran: false };
+    B.lastYm = ym;
+
+    var cr = cutRatiosOf(G, B), pw = poolWanOf(G), pool = pw.pool;
+    var exp = {}, act = {}, cutW = {}, ratios = {}, rates = {};
+    var sumExp = 0, sumAct = 0, sumCut = 0;
+    KEYS.forEach(function (k) {
+      var eW = Math.round(pool * fin(B.applied[k], 0) / 100 * 10) / 10;
+      var rate = 1 - (fin(B.drag[k], 0) > 0 ? fin(B.dragPct[k], 0) : 0);
+      /* 长期高阻力未化解，部门每月办事也留尾巴（最多扣 5%） */
+      var standRes = deptResistOf(G, B, B.applied, k);
+      rate -= Math.max(0, standRes - 30) * 0.003;
+      rate = clamp(rate, 0.65, 1);
+      var aW = Math.round(eW * (1 - cr.cuts[k]) * rate * 10) / 10;
+      var cW = Math.round((eW - aW) * 10) / 10;
+      exp[k] = eW; act[k] = aW; cutW[k] = cW; rates[k] = Math.round(rate * 1000) / 1000;
+      ratios[k] = clamp((fin(B.applied[k], 0) / BOOKS[k].base) * (aW / Math.max(0.1, eW)), 0.3, 1.65);
+      sumExp += eW; sumAct += aW; sumCut += cW;
+    });
+    sumExp = Math.round(sumExp * 10) / 10; sumAct = Math.round(sumAct * 10) / 10; sumCut = Math.round(sumCut * 10) / 10;
+
+    /* 省下回补财政 */
+    var saveRate = sumExp > 0 ? sumCut / sumExp : 0;
+    var dFinSave = saveRate > 0 ? Math.min(3.5, Math.round(saveRate * 16 * 100) / 100) : 0;
+    var fxApplied = { finance: 0, livelihood: 0, economy: 0, safety: 0, environment: 0, petition: 0 };
+    var pulse = { worker: 0, biz: 0, farm: 0, tech: 0, retired: 0, flex: 0 };
+    function addGroupPulse(arr, val) { arr.forEach(function (g) { pulse[g] = (pulse[g] || 0) + val; }); }
+
+    /* 每本账偏离 1 的缺口/超配映射到辖区维度与群体 */
+    var r = ratios, devEdu = r.edu - 1, devMed = r.med - 1, devInf = r.infra - 1, devSec = r.sec - 1, devBiz = r.biz - 1;
+    fxApplied.livelihood += devEdu * 3.2 + devMed * 2.2;
+    fxApplied.petition += -devMed * 4.5;
+    fxApplied.economy += devInf * 2.4 + devBiz * 2.2;
+    fxApplied.environment += -devInf * 1.5 - Math.max(0, devBiz) * 0.6;
+    fxApplied.safety += devSec * 3.0;
+    fxApplied.petition += -devSec * 5.0;
+
+    addGroupPulse(["tech", "worker"], devEdu * 20);
+    addGroupPulse(["retired"], devMed * 24); addGroupPulse(["tech"], devMed * 10);
+    addGroupPulse(["worker"], devInf * 18); addGroupPulse(["biz"], devInf * 10);
+    addGroupPulse(["farm", "worker", "retired"], devSec * 13);
+    addGroupPulse(["biz"], devBiz * 24); addGroupPulse(["tech"], devBiz * 13);
+
+    /* 落账：finance = 压减省下的回补 − 超配招商补贴占款，一次算清并取实改值 */
+    Object.keys(fxApplied).forEach(function (k) {
+      var d = k === "finance" ? (dFinSave - Math.max(0, devBiz) * 1.2) : fxApplied[k];
+      fxApplied[k] = localAdd(G, k, d);
+    });
+
+    /* 群体脉冲写入 intGroups（每条 left:2 覆盖当月与下月） */
+    var pushed = 0;
+    if (HX.intGroups && typeof HX.intGroups.ensure === "function") {
+      try {
+        var IG = HX.intGroups.ensure(G), mLab = fin(G.month, 1) + "月五本账分配";
+        Object.keys(pulse).forEach(function (gid) {
+          var v = pulse[gid];
+          if (Math.abs(v) >= 1.2) { IG.impulses.push({ gid: gid, amt: Math.round(v * 10) / 10, left: 2, src: mLab + "（群体钱袋与日子感受）" }); pushed++; }
+        });
+      } catch (eIG) { }
+    }
+
+    var row = {
+      ym: ym, y: G.year, m: G.month, pool: pool, approxPool: pw.approx,
+      shares: clone(B.applied), cuts: clone(cr.cuts), rates: rates, ratios: ratios,
+      exp: exp, act: act, cutW: cutW, sumExp: sumExp, sumAct: sumAct, sumCut: sumCut,
+      dFinSave: dFinSave, fx: fxApplied, pulsePushed: pushed, pressure: cr.pressure
+    };
+    B.led.unshift(row);
+    while (B.led.length > 24) B.led.pop();
+    B.pressure = cr.pressure; B.cuts = clone(cr.cuts); B.ratios = ratios; B.execRate = rates;
+    B.totSavedWan = Math.round((fin(B.totSavedWan, 0) + sumCut) * 10) / 10;
+
+    /* 执行折扣月份递减 */
+    KEYS.forEach(function (k) {
+      if (fin(B.drag[k], 0) > 0) { B.drag[k] = Math.max(0, B.drag[k] - 1); if (B.drag[k] === 0) B.dragPct[k] = 0; }
+    });
+
+    /* 季度集中清算：3/6/9/12 月算当季三本账均值，压太狠给硬后果，加码给奖励 */
+    var qOut = null, qPulseAcc = {};
+    curQPulse = qPulseAcc;
+    if (fin(G.month, 1) % 3 === 0 && B.led.length >= 1) {
+      var qs = B.led.slice(0, 3), qn = fin(G.year, 2000) + "Q" + Math.ceil(fin(G.month, 1) / 3);
+      qOut = [];
+      KEYS.forEach(function (k) {
+        var avg = qs.reduce(function (a, x) { return a + fin(x.ratios[k], 1); }, 0) / qs.length;
+        avg = Math.round(avg * 1000) / 1000;
+        var note = "", qfx = {};
+        if (avg < 0.82) {
+          if (k === "edu") { qfx = { livelihood: -1.6, petition: 1.6 }; note = "教育经费拖了一季，教师绩效与校舍修缮欠款被捅了上来"; addGroupPulseQ(["tech", "worker"], -8); }
+          else if (k === "med") { qfx = { livelihood: -2.2, petition: 2.5 }; note = "养老发放与医保结算紧了一季，社保窗口排起长队"; addGroupPulseQ(["retired"], -10); }
+          else if (k === "infra") { qfx = { economy: -2.0, debt: 1.2 }; note = "道路养护和工地拨款断档，工程队欠薪欠料转向借债"; addGroupPulseQ(["worker"], -8); }
+          else if (k === "sec") { qfx = { safety: -2.6, petition: 2.0 }; note = "基层巡防与调解人手经费不够，治安案子和积怨一起冒头"; addGroupPulseQ(["worker", "farm", "retired"], -6); }
+          else if (k === "biz") { qfx = { economy: -1.8, finance: -1.0 }; note = "园区配套和招商服务断了一季，企业订单与税源跟着掉"; addGroupPulseQ(["biz", "tech"], -8); }
+        } else if (avg > 1.14) {
+          if (k === "edu") { qfx = { livelihood: 1.2, petition: -0.8 }; note = "连续一季重金投教育，师资稳了、家长口碑起来了"; addGroupPulseQ(["tech", "worker"], 7); }
+          else if (k === "med") { qfx = { livelihood: 1.4, petition: -1.2 }; note = "医保报销顺畅、养老足额按时，老人就医不发愁了"; addGroupPulseQ(["retired"], 9); }
+          else if (k === "infra") { qfx = { economy: 1.4, environment: -0.6 }; note = "路桥管网赶工见效，物流顺了但工地扬尘也多了"; addGroupPulseQ(["worker", "biz"], 6); }
+          else if (k === "sec") { qfx = { safety: 1.5, petition: -1.0 }; note = "街面巡防密了、矛盾有人管，辖区安稳口碑回升"; addGroupPulseQ(["farm", "worker", "retired"], 6); }
+          else if (k === "biz") { qfx = { economy: 1.5, finance: -0.4 }; note = "招商项目接连落地开工，产业链热闹起来"; addGroupPulseQ(["biz", "tech"], 8); }
+        }
+        Object.keys(qfx).forEach(function (key) { qfx[key] = localAdd(G, key, qfx[key]); });
+        if (note) {
+          qOut.push({ k: k, avg: avg, note: note, fx: qfx });
+          B.qLog.unshift({ q: qn, k: k, n: BOOKS[k].n, avg: avg, note: note, fx: qfx });
+        }
+      });
+      while (B.qLog.length > 15) B.qLog.pop();
+      if (HX.intGroups && typeof HX.intGroups.ensure === "function") {
+        try {
+          var IG2 = HX.intGroups.ensure(G);
+          Object.keys(qPulseAcc).forEach(function (gid) {
+            var v = qPulseAcc[gid];
+            if (Math.abs(v) >= 1) IG2.impulses.push({ gid: gid, amt: Math.round(v * 10) / 10, left: 3, src: qn + "五本账季度清算" });
+          });
+        } catch (eQ) { }
+      }
+    }
+    return { ran: true, ym: ym, sumExp: sumExp, sumAct: sumAct, sumCut: sumCut, ratios: ratios, fx: fxApplied, qOut: qOut };
+  }
+  function addGroupPulseQ(arr, val) {
+    /* 季度脉冲临时挂到上一次 qPulseAcc 容器上（tickMonth 内部闭包变量） */
+    if (curQPulse) arr.forEach(function (g) { curQPulse[g] = (curQPulse[g] || 0) + val; });
+  }
+  var curQPulse = null;
+
+  /* ---------- UI：嵌进既有「财政预算」屏最上方 ---------- */
+  var MIX_CSS = [
+    ".hxmix{border:1px solid var(--line,#d9cfbd);border-radius:12px;background:var(--paper-2,#f8f3e8);padding:12px 14px;margin-bottom:14px;color:var(--ink,#2b2620);box-sizing:border-box}",
+    ".hxmix-hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}",
+    ".hxmix-hd h3{margin:0;font-size:15px;color:var(--ink,#2b2620)}",
+    ".hxmix-sub{font-size:11.5px;color:var(--ink-3,#8a8072);margin-top:3px;line-height:1.6}",
+    ".hxmix-pill{display:inline-block;font-size:11px;border-radius:99px;padding:2px 9px;background:#efe9dd;color:#5b4f3d;margin:2px 4px 2px 0;border:1px solid var(--line,#d9cfbd)}",
+    ".hxmix-pill.ok{background:#e7f1ea;color:#2f5d46;border-color:#c5dccb}",
+    ".hxmix-pill.bad{background:#f7e8e5;color:#9a3324;border-color:#e8c5bf}",
+    ".hxmix-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}",
+    ".hxmix-card{background:#fff;border:1px solid #e5dece;border-radius:10px;padding:9px 10px;min-width:0;box-sizing:border-box}",
+    ".hxmix-card.shielded{border-color:#2f5d46;box-shadow:inset 0 0 0 1px #2f5d46}",
+    ".hxmix-row1{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px;font-size:13px;font-weight:600}",
+    ".hxmix-nums{font-size:11.5px;color:var(--ink-2,#6b6154);margin-top:4px;line-height:1.65}",
+    ".hxmix-bar{height:7px;border-radius:4px;background:#efeae0;overflow:hidden;margin-top:5px;display:flex}",
+    ".hxmix-bar i{display:block;height:100%}",
+    ".hxmix-ctrl{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;align-items:center}",
+    ".hxmix-b{border:1px solid var(--line,#d9cfbd);border-radius:6px;background:#faf7ef;color:var(--ink,#2b2620);font-size:11.5px;padding:3px 8px;cursor:pointer}",
+    ".hxmix-b.pri{background:var(--navy,#1f2d3d);color:#fff;border-color:var(--navy,#1f2d3d)}",
+    ".hxmix-b.red{background:#8c3a2b;color:#fff;border-color:#8c3a2b}",
+    ".hxmix-sec{margin-top:10px;background:#fff;border:1px dashed #d5ccba;border-radius:9px;padding:8px 10px;font-size:12px;line-height:1.7}",
+    ".hxmix-vote{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:11.5px}",
+    ".hxmix-v{flex:1 1 200px;min-width:0;border-left:3px solid #bbb;padding-left:7px;line-height:1.5}",
+    ".hxmix-v.yes{border-left-color:#2f5d46}.hxmix-v.no{border-left-color:#9a3324}.hxmix-v.abs{border-left-color:#a59263}",
+    "@media(max-width:760px){.hxmix-grid{grid-template-columns:1fr}}"
+  ].join("");
+
+  function panelHtml(G) {
+    G = G || root.G;
+    if (!G || !G.local) return "";
+    var B = ensure(G), draftSum = sumObj(B.draft), cr = cutRatiosOf(G, B);
+    var pv = meetingPreview(G, B.draft), pw = poolWanOf(G);
+    var last = B.led[0] || null;
+    var h = '<div id="hxMixBox" class="hxmix"><style>' + MIX_CSS + '</style>'
+      + '<div class="hxmix-hd"><div><h3>常态五本账 · 月度钱袋子分配</h3>'
+      + '<div class="hxmix-sub">这是每月发工资、养学校、修路招商的「底比例」，跟下面一年编一次的追加档数两本账并行。任何调整总和必须恒等于 100%，改完要上常务会过票。</div></div>'
+      + '<div><span class="hxmix-pill ' + (draftSum === 100 ? "ok" : "bad") + '">草案总和 ' + draftSum + '%</span>'
+      + '<span class="hxmix-pill ' + (cr.pressure >= 45 ? "bad" : cr.pressure >= 25 ? "" : "ok") + '">财政吃紧度 ' + cr.pressure + '/100</span></div></div>';
+
+    h += '<div class="hxmix-grid">' + KEYS.map(function (k) {
+      var bm = BOOKS[k], d = B.draft[k] - B.applied[k], res = deptResistOf(G, B, B.draft, k);
+      var rat = last ? last.ratios[k] : 1, ratPct = Math.round(rat * 100);
+      var shieldOn = B.shield === k;
+      var barA = Math.round(B.applied[k] * 2.5), barD = Math.max(0, Math.round(d * 2.5));
+      return '<div class="hxmix-card' + (shieldOn ? " shielded" : "") + '">'
+        + '<div class="hxmix-row1"><span>' + bm.n + '<span style="font-weight:400;font-size:11px;color:#8a8072"> · ' + bm.dept + '</span></span>'
+        + '<span class="hxmix-pill ' + (shieldOn ? "ok" : "") + '">' + (shieldOn ? "重点保护中" : "保护权重常规") + '</span></div>'
+        + '<div class="hxmix-nums">基准 ' + bm.base + '% ｜ 执行中 <b>' + B.applied[k] + '%</b> ｜ 草案 <b>' + B.draft[k] + '%</b>'
+        + (d ? '（' + (d > 0 ? "+" : "") + d + '）' : '') + '</div>'
+        + '<div class="hxmix-bar"><i style="width:' + barA + '%;background:#9aa8b5"></i>' + (barD > 0 ? '<i style="width:' + barD + '%;background:#2f5d46"></i>' : '') + '</div>'
+        + '<div class="hxmix-nums">上月/当前实到位率 <b>' + ratPct + '%</b>（执行折扣 ' + Math.round((1 - fin(B.execRate[k], 1)) * 100) + '%）'
+        + (last ? '<br>当月应拨 ' + last.exp[k] + ' 万 · 实拨 <b>' + last.act[k] + ' 万</b> · 压减/拖欠 ' + last.cutW[k] + ' 万' : '<br>月常态池约 ' + Math.round(pw.pool) + ' 万元（到月末首月结算后出明细）') + '</div>'
+        + '<div class="hxmix-nums">管什么：' + bm.focus + '｜影响 ' + bm.dims + '<br>部门阻力：<b>' + res + '</b>/60' + (fin(B.drag[k], 0) > 0 ? ' · <span style="color:#9a3324">执行折扣还剩 ' + B.drag[k] + ' 个月</span>' : '') + '</div>'
+        + '<div class="hxmix-ctrl">'
+        + '<button type="button" class="hxmix-b" onclick="HX.budgetMix.bumpDom(\'' + k + '\',-1)">−1%</button>'
+        + '<button type="button" class="hxmix-b" onclick="HX.budgetMix.bumpDom(\'' + k + '\',1)">+1%</button>'
+        + '<button type="button" class="hxmix-b" onclick="HX.budgetMix.lobbyDeptDom(\'' + k + '\')">找部门谈 · 精力2/人脉2</button>'
+        + '<button type="button" class="hxmix-b ' + (shieldOn ? "pri" : "") + '" onclick="HX.budgetMix.shieldDom(\'' + k + '\')">' + (shieldOn ? "取消保护" : "吃紧时优先保它") + '</button>'
+        + '</div></div>';
+    }).join("") + '</div>';
+
+    /* 快速方案与派系做工作 */
+    h += '<div class="hxmix-ctrl">'
+      + Object.keys(PRESETS).map(function (pk) { return '<button type="button" class="hxmix-b" onclick="HX.budgetMix.presetDom(\'' + pk + '\')">' + PRESETS[pk].n + '</button>'; }).join("")
+      + '</div>';
+    h += '<div class="hxmix-ctrl"><span style="font-size:11.5px;color:#6b6154">派系做工作（精力2/人脉3）：</span>'
+      + Object.keys(FK_NAMES).map(function (fk) { return '<button type="button" class="hxmix-b" onclick="HX.budgetMix.lobbyFactionDom(\'' + fk + '\')">' + FK_NAMES[fk] + (B.facWork[fk] ? " +" + Math.round(B.facWork[fk] * 100) + "%" : "") + '</button>'; }).join("")
+      + '</div>';
+
+    /* 会议票数预览与反对意见 */
+    if (!pv.valid) {
+      h += '<div class="hxmix-sec" style="border-color:#9a3324;color:#9a3324">' + esc(pv.err) + '</div>';
+    } else {
+      var nos = pv.list.filter(function (x) { return x.vote === "no"; });
+      var tops = nos.slice(0, 3);
+      h += '<div class="hxmix-sec"><b>常务会审议预览' + (pv.pseudo ? "（按五派召集席测算）" : ("（按班子与经办 " + pv.total + " 人逐票测算）")) + '</b>：'
+        + '<span style="color:#2f5d46">支持 ' + pv.yes + '</span> · <span style="color:#9a3324">反对 ' + pv.no + '</span> · 弃权 ' + pv.abs
+        + ' —— <b style="color:' + (pv.pass ? "#2f5d46" : "#9a3324") + '">' + (draftSum !== 100 ? "总和不是 100 不能上会" : pv.pass ? "按当前票数能过会" : "按当前票数过不了会（需支持过半且多于反对）") + '</b>'
+        + (diffDraft(B) ? '' : '<div style="color:#8a8072">当前草案与执行中的比例完全一致，改几个百分点再上会。</div>');
+      if (tops.length) {
+        h += '<div class="hxmix-vote">' + tops.map(function (x) {
+          return '<div class="hxmix-v no"><b>' + esc(x.name) + '</b>（' + esc(x.fkName) + '）：' + esc(x.reason) + '</div>';
+        }).join("") + '</div>';
+      }
+      var yesTops = pv.list.filter(function (x) { return x.vote === "yes"; }).slice(0, 2);
+      if (yesTops.length) {
+        h += '<div class="hxmix-vote">' + yesTops.map(function (x) {
+          return '<div class="hxmix-v yes"><b>' + esc(x.name) + '</b>（' + esc(x.fkName) + '）：' + esc(x.reason) + '</div>';
+        }).join("") + '</div>';
+      }
+      h += '</div>';
+    }
+
+    h += '<div class="hxmix-ctrl">'
+      + '<button type="button" class="hxmix-b pri" onclick="HX.budgetMix.submitDom()">提交常务会审议 · 精力4</button>'
+      + '<button type="button" class="hxmix-b red" onclick="HX.budgetMix.forceDom()">一把手强行拍板 · 精力6</button>'
+      + '<button type="button" class="hxmix-b" onclick="HX.budgetMix.superviseDom()">督办拨款到位 · 精力2</button>'
+      + '</div>';
+
+    if (last) {
+      h += '<div class="hxmix-sec">上月常态结算核对：应拨 <b>' + last.sumExp + '</b> 万 = 实拨 <b>' + last.sumAct + '</b> 万 + 压减/未到位 <b>' + last.sumCut + '</b> 万；'
+        + '压减省下的钱回补财政健康 <b>+' + last.dFinSave + '</b> 分。累计已省出回补 ' + Math.round(B.totSavedWan * 10) / 10 + ' 万元。'
+        + (last.fx.livelihood || last.fx.economy || last.fx.safety ? '<br>当月维度变动：民生 ' + fmtD(last.fx.livelihood) + ' · 经济 ' + fmtD(last.fx.economy) + ' · 安全 ' + fmtD(last.fx.safety) + ' · 环境 ' + fmtD(last.fx.environment) + ' · 信访 ' + fmtD(last.fx.petition) + ' · 财政净变 ' + fmtD(last.fx.finance) : '') + '</div>';
+    }
+    if (B.qLog.length) {
+      h += '<div class="hxmix-sec"><b>最近季度清算（当季欠账与红利集中兑现）</b>' + B.qLog.slice(0, 3).map(function (q) {
+        return '<div style="margin-top:3px">· ' + esc(q.q) + ' ' + esc(q.n) + '（季均到位 ' + Math.round(q.avg * 100) + '%）：' + esc(q.note) + '</div>';
+      }).join("") + '</div>';
+    }
+    return h + '</div>';
+  }
+  function fmtD(v) { v = Math.round(fin(v, 0) * 100) / 100; return (v > 0 ? "+" : "") + v; }
+
+  function afterDom(fn) {
+    var r = fn();
+    if (r.err) { try { root.toast(r.err); } catch (eT) { } }
+    else if (r.msg) { try { root.toast(r.msg); } catch (eT2) { } }
+    try { root.save(); } catch (eS) { }
+    try { root.render(); } catch (eR) { }
+    return r;
+  }
+
+  function wire() {
+    if (root.__budgetMixWired) return true;
+    if (typeof root.budgetHtml !== "function") return false;
+    var origBud = root.budgetHtml;
+    root.budgetHtml = function () {
+      var h = origBud.apply(this, arguments);
+      try {
+        var tag = '<div class="screen-body">';
+        var ix = h.indexOf(tag);
+        if (ix >= 0) return h.slice(0, ix + tag.length) + panelHtml(root.G) + h.slice(ix + tag.length);
+      } catch (e) { }
+      return h;
+    };
+    root.__budgetMixWired = true;
+    return true;
+  }
+
+  HX.budgetMix = {
+    V: 1, KEYS: KEYS, BOOKS: BOOKS, PRESETS: PRESETS, ensure: ensure,
+    sumObj: sumObj, pressureOf: pressureOf, cutRatiosOf: cutRatiosOf, poolWanOf: poolWanOf,
+    deptResistOf: deptResistOf, meetingPreview: meetingPreview, planCardOf: planCardOf,
+    bump: bump, preset: preset, toggleShield: toggleShield,
+    lobbyDept: lobbyDept, lobbyFaction: lobbyFaction, submit: submit, forcePass: forcePass, supervise: supervise,
+    tickMonth: tickMonth, panelHtml: panelHtml, wire: wire,
+    bumpDom: function (k, d) { return afterDom(function () { return bump(k, d); }); },
+    presetDom: function (p) { return afterDom(function () { return preset(p); }); },
+    shieldDom: function (k) { return afterDom(function () { return toggleShield(k); }); },
+    lobbyDeptDom: function (k) { return afterDom(function () { return lobbyDept(k); }); },
+    lobbyFactionDom: function (fk) { return afterDom(function () { return lobbyFaction(fk); }); },
+    submitDom: function () {
+      return afterDom(function () {
+        var r = submit();
+        if (r.ok && !r.passed) r.err = r.err;
+        else if (r.ok && r.passed) r.msg = "五本账新方案已审议通过，从本月起按新比例执行。";
+        return r;
+      });
+    },
+    forceDom: function () {
+      return afterDom(function () {
+        var r = forcePass();
+        if (r.ok) r.msg = "你强行拍板把方案定了下来（" + r.touched + " 位反对者记下了这笔，下面执行也可能打折扣）。";
+        return r;
+      });
+    },
+    superviseDom: function () { return afterDom(function () { return supervise(); }); }
   };
 
   if (typeof setTimeout === "function") {
