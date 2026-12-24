@@ -27791,6 +27791,7 @@ function execVerdict(c){
     dev=dev/st.length*(st.length/n);
   }
   heat-=dev*0.7;
+  try{if(window.HX&&HX.intGroups)heat+=HX.intGroups.execInfo(c).shift;}catch(eIGE){}
   /* 有一处碰不得的，平均数说不了话：他不吵，只是把这一份压在抽屉里 */
   if(blocker){heat=Math.min(heat,-0.45);SCHEME_TALLY.blockers++;}
   SCHEME_TALLY.verdicts++;
@@ -34647,6 +34648,7 @@ function startOfMonth(){
   try{if(window.HX&&HX.zoneNeed)HX.zoneNeed.tickMonth(G);}catch(eZN){}
   try{if(window.HX&&HX.hhChain)HX.hhChain.tickMonth(G);}catch(eHC){}
   try{if(window.HX&&HX.infoGate)HX.infoGate.tickMonth(G);}catch(eIG2){}
+  try{if(window.HX&&HX.intGroups)HX.intGroups.tickMonth(G);}catch(eITG){}
   if(window.HX&&HX.admin&&HX.admin.tick){try{HX.admin.tick(G);}catch(e){}}
   var st=G.stats,lo=G.local;
   G.energy=clamp(Math.round(BAL.energyBase+st.health*BAL.energyPerHealth+(G.energyBonus||0)),0,BAL.energyMax);
@@ -37012,6 +37014,7 @@ function meetingVote(optIdx){
   applyFx(fx,r);
   /* 会上定了的事，不只落在几个数值上：它是一份持续三年的企业气候 */
   try{if(window.HX&&HX.dyn&&pass)HX.dyn.policyShift(G,ag,ag.options[optIdx],fx);}catch(e){}
+  try{if(window.HX&&HX.intGroups)HX.intGroups.onMeetingVote(G,ag,optIdx,pass,fx);}catch(eIGV){}
   /* 表决是行为账上最重的一笔：文档要的"是否推进改革 / 是否优先稳定 /
      是否尊重程序"，在这里看得最清楚 —— 方案摆在桌上，他举了哪只手。
      tone 是方案本身的保守↔进取刻度，直接拿来记改革/稳定两轴。 */
@@ -47682,6 +47685,7 @@ var SAVE_DEFAULTS={
   dynasty:{v:1,gen:1,ancestors:[],clanN:0},
   extTrade:{year:0,acts:{},devY:{},dpY:{}},
   infoGate:{verified:{},orders:[],cool:{},lastYm:0,seq:0},
+  intGroups:{active:[],impulses:[],cool:{},moUsed:{},meetLobby:{},alertCool:{},alerts:[],hist:[],groups:{},lastYm:0},
   /* 分区需求与治理（0.93.22）：月度快照、最短板与历史；旧档缺这一栏 = 此前没有这一层，给空册。 */
   hxZone:{lastYm:0,hist:{},anchor:{}},
   /* 时代政策（0.19.0）：历届领导集体任期册、政策册、跨届接续记录、台账与全国底账历史。
@@ -48391,11 +48395,26 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.28";
-var GAME_BUILD="2026-12-24.72";
+var GAME_VERSION="0.93.29";
+var GAME_BUILD="2026-12-24.73";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.29",name:"众声",date:"2026-12-24",
+   lead:"干部派系的心思要猜，街面上六类人的账却天天在算。工厂订单、菜价、房租、养老金，哪一样变了，他们的火气或笑脸最后都会传到你的会上和文件里。",
+   groups:[
+    {kind:"new",items:[
+      "六大职业收入群体分层：产业工人、个体小微、农业种植户、技术白领、退休老人、灵活零工各有 4 项具体诉求与规模占比（由本辖区企业行业就业、失业率与家庭抽样户推算，合计 100%）。",
+      "群体满意度真账计算：读宏观账本 CPI/通胀（通胀伤退休购买力却帮农户卖粮价）、企业利润率/外贸订单/扶持减免、本级 G.local 经济民生财政安全环境账、自建设施数与抽样户收入，每月驱动家庭样本满意度与群体诉求演变。",
+      "十项群体倾斜政策与零和拉扯：每项政策持续 12 个月，本群体加分的同时给特定群体带来明确代价（如最低收购价托农户却抬菜篮子压老人），受本级收入 35% 支出上限、精力、14 月冷却与每月最多 2 项约束。",
+      "进会议提案与表决博弈：所有议题的各方案自动算出六群体得失标签并在表决页展示；受益/受损群体按诉求与人群占比左右代表立场（民生口看加权民意、发展口看就业纳税群体、秩序口怕激怒本已愤怒的群体）；会中可花 8 精力 3 人脉「动员受益群体递话」改变摇摆票。",
+      "政策落实支持与反对反馈：政策文件的执行推进系数额外受群体支持/抵触调节；表决通过或否决某方案后，受益与受损群体按真实得失记入脉冲情绪，群体净倾向两极时直接抬升或压降信访与民心口碑。",
+      "群体积怨事件苗头：任一群体满意度跌破 30 且持续冷却期满，触发该类群体专属聚集/歇业/联名苗头，实扣本级信访与治安经济账并写编年史与博弈记录。"
+    ]},
+    {kind:"tune",items:[
+      "地图设施面板新增「六类收入群体风向」速览条与「诉求清单与群体博弈」弹层，显示各群体诉求进度条、政策代价预览、会议议题风向与历史博弈记录。"
+    ]}
+  ]},
   {v:"0.93.28",name:"虚实",date:"2026-12-24",
    lead:"报表上的太平，不一定是底下的太平。你刚坐位子时看到的那些数，有多少是底下修饰过的？是真去下面暗访，还是凭那张表在会上把话放满，结果大不一样。",
    groups:[
@@ -52661,13 +52680,13 @@ function meetingHtml(){
       +'<div class="attend">'+atts+'</div>'
       +'<div class="sec-t" style="margin-top:18px">会上的动作 <span class="pill">先改局面，再表态</span></div>'
       +meetActionsHtml()
-      +'<div class="sec-t" style="margin-top:18px">你的表态 <span class="pill">表决通过后按优势放大效果</span></div>'
+      +'<div class="sec-t" style="margin-top:18px">你的表态 <span class="pill">表决通过后按优势放大效果</span></div>'+(window.HX&&HX.intGroups?'<div style="margin:6px 0"><button type="button" class="fac-go" onclick="HX.intGroups.openDom()">群体风向与递话动员</button></div>':'')
       +ag.options.map(function(o,i){
         return '<button class="pact" onclick="meetingVote('+i+')" style="margin-bottom:8px">'
           +'<div class="pact-top"><span class="pact-name">'+esc(o.t)+'</span>'
           +'<span class="pact-rate">'+(o.tone>0.35?"进取":o.tone<-0.35?"保守":"稳妥")+'</span></div>'
           +'<div class="pact-desc">'+esc(o.d)+'</div>'
-          +'<div class="cost-preview">'+fxPreview(o.fx,new RNG(1))+'</div></button>';
+          +'<div class="cost-preview">'+fxPreview(o.fx,new RNG(1))+'</div>'+(window.HX&&HX.intGroups?HX.intGroups.optChipsHtml(ag,i):'')+'</button>';
       }).join("")
       +'</div></div>';
   }else if(ms.phase==="result"){
@@ -53425,6 +53444,656 @@ function hxFacTick(){
   try{if(window.HX&&HX.facOm)HX.facOm.tickMonth(G);}catch(eFO){}
 }
 
+
+
+/* ===== 利益群体职业收入分层与诉求博弈（0.93.29「众声」，31.8-2） =====
+   不再只有干部派系：把辖区居民拆成产业工人、个体小微、农业种植户、技术白领、退休老人、灵活零工六类。
+   各群体规模占比由本辖区企业行业就业结构与失业率/抽样户推算（合计 100%）；
+   满意度由真实商品价格（G.macro CPI/通胀）、企业利润与用工订单（en.profit/favor/extOrdGrow）、
+   本级 G.local 民生/经济/财政/安全/环境账与抽样户收入、以及设施与倾斜政策共同算出。
+   政策倾斜是零和拉扯：给小微降负会摊派压力、提工人工资底线抬小微用工成本、托农产品价抬退休群体菜篮子；
+   满意度与议题立场接进会议 stanceDetail 与政策落地 execVerdict，支持「动员受益群体递话」改变摇摆票。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  function fin(v, d) { return (v === undefined || v === null || isNaN(v)) ? d : v; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function sc(v) { return clamp(Math.round(v), 5, 98); }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function G0() { return root.G; }
+  function ymNow(G) { return fin(G.year, 1) * 12 + fin(G.month, 1); }
+  function myProvName(G) { return (G.place2 && G.place2.prov) || (root.WORLD && root.WORLD.province) || ""; }
+
+  var ORDER = ["worker", "biz", "farm", "tech", "retired", "flex"];
+  var GDEF = {
+    worker: { n: "产业工人", short: "工人", incRef: 4800,
+      demands: ["订单足不裁员", "工资按时足额发", "技能提升有奔头", "厂区安全与环境"] },
+    biz: { n: "个体小微", short: "小微", incRef: 5600,
+      demands: ["税费租金负担轻", "进店客流与消费", "货款结算不拖欠", "少折腾公平经营"] },
+    farm: { n: "农业种植户", short: "农户", incRef: 4200,
+      demands: ["农产品收购价托底", "农资成本不暴涨", "水利排灌抗灾底子", "种养销路有门路"] },
+    tech: { n: "技术白领", short: "白领", incRef: 6800,
+      demands: ["体面岗位与晋升", "住房教育可负担", "宜居环境与配套", "规则透明少折腾"] },
+    retired: { n: "退休老人", short: "老人", incRef: 3600,
+      demands: ["养老金购买力强", "看病方便报销顺", "社区养老有照料", "治安好少受骗"] },
+    flex: { n: "灵活零工", short: "零工", incRef: 3900,
+      demands: ["零活多接得上单", "工钱日结不被坑", "摊位能摆少驱赶", "工伤大病有兜底"] }
+  };
+
+  /* 倾斜政策：selfSat 为本群体持续加成，cross 为其他群体在持续期内的零和得失；dur 月后自然到期 */
+  var TILTS = [
+    { id: "wageFloor", gid: "worker", name: "工人工资与加班底线保障", costRate: 0.014, energy: 12, durMo: 12, selfSat: 15,
+      cross: { biz: -10, tech: -2 }, localFx: { livelihood: 2, economy: -1 },
+      desc: "严查欠薪与超时加班，抬高违法成本。工人腰杆直了，但用工紧的小厂与餐馆成本跟着涨。" },
+    { id: "skillSub", gid: "worker", name: "产业工人技能与稳岗补贴", costRate: 0.012, energy: 10, durMo: 12, selfSat: 11,
+      cross: { biz: -4, flex: -3 }, localFx: { economy: 2 },
+      desc: "给在岗培训与稳岗返还发钱。工厂更稳，但补贴向大厂集中，小微与零工觉得好处没轮到自己。" },
+    { id: "taxRelief", gid: "biz", name: "小微个体税费与门店减负", costRate: 0.016, energy: 10, durMo: 12, selfSat: 16,
+      cross: { worker: -4, retired: -4 }, localFx: { finance: -2, economy: 2 },
+      desc: "减免小微杂费、补贴门店租金。商户缓口气，但本级财力口子紧后，工人岗位补贴与养老支出都得让。" },
+    { id: "arrearsPay", gid: "biz", name: "清理拖欠小微工程款货款", costRate: 0.02, energy: 12, durMo: 12, selfSat: 13,
+      cross: { tech: -3, farm: -3 }, localFx: { economy: 2, finance: -1 },
+      desc: "拿财政清欠资金先还拖欠商户的账。商户资金链活了，其他条线能分的项目款就得往后压。" },
+    { id: "grainFloor", gid: "farm", name: "农产品最低收购价托底", costRate: 0.018, energy: 10, durMo: 12, selfSat: 17,
+      cross: { retired: -9, worker: -6, tech: -4 }, localFx: { livelihood: 1, economy: 1 },
+      desc: "财政补贴托住粮菜收购底价，谷贱伤农不再重演。坏处是城里菜篮子米袋子涨价，老人与工薪阶层多掏钱。" },
+    { id: "waterFarm", gid: "farm", name: "农田水利与农资稳价直补", costRate: 0.015, energy: 11, durMo: 12, selfSat: 12,
+      cross: { biz: -5, tech: -4 }, localFx: { safety: 1, environment: 1 },
+      desc: "修排灌沟渠、直补化肥柴油差价。田间旱涝有底，挤占的是城区商贸与公共配套预算。" },
+    { id: "talentRent", gid: "tech", name: "技术白领人才公寓与子女入学", costRate: 0.013, energy: 11, durMo: 12, selfSat: 15,
+      cross: { worker: -6, farm: -6, flex: -4 }, localFx: { economy: 2, livelihood: 1 },
+      desc: "给年轻工程师与教师医护分人才公寓、开入学绿色通道。白领安心了，普通工人和务农家庭觉得公共资源偏了心。" },
+    { id: "pensionCare", gid: "retired", name: "退休群体医疗养老加力保障", costRate: 0.018, energy: 11, durMo: 12, selfSat: 17,
+      cross: { biz: -8, worker: -3 }, localFx: { livelihood: 3, finance: -2 },
+      desc: "提社区门诊报销额度、给高龄困难老人发照护补贴。老人得实惠，小微单位社保与税费分担压力变重。" },
+    { id: "streetFree", gid: "flex", name: "零工便民摊点备案放宽", costRate: 0.006, energy: 8, durMo: 12, selfSat: 16,
+      cross: { biz: -8, tech: -5, retired: -3 }, localFx: { economy: 1, environment: -1 },
+      desc: "划定时段放活流动摊位、建零工驿站。打零工的有了活路，租门店的小商户怨客流被抢，住户嫌街面乱。" },
+    { id: "gigShield", gid: "flex", name: "零工工伤意外险与欠薪快处", costRate: 0.012, energy: 10, durMo: 12, selfSat: 12,
+      cross: { biz: -6 }, localFx: { safety: 2, livelihood: 1 },
+      desc: "财政贴一半保费、设零工讨薪快处窗。零工敢接活了，而雇零工的小微与包工头得多掏雇主责任那份钱。" }
+  ];
+  var TILT_MAP = {}; TILTS.forEach(function (t) { TILT_MAP[t.id] = t; });
+
+  function ensure(G) {
+    G = G || G0(); if (!G) return null;
+    if (!G.intGroups || typeof G.intGroups !== "object") G.intGroups = {};
+    var IG = G.intGroups;
+    if (!Array.isArray(IG.active)) IG.active = [];
+    if (!Array.isArray(IG.impulses)) IG.impulses = [];
+    if (!IG.cool || typeof IG.cool !== "object") IG.cool = {};
+    if (!IG.moUsed || typeof IG.moUsed !== "object") IG.moUsed = {};
+    if (!IG.meetLobby || typeof IG.meetLobby !== "object") IG.meetLobby = {};
+    if (!IG.alertCool || typeof IG.alertCool !== "object") IG.alertCool = {};
+    if (!Array.isArray(IG.alerts)) IG.alerts = [];
+    if (!Array.isArray(IG.hist)) IG.hist = [];
+    if (!IG.groups || typeof IG.groups !== "object") IG.groups = {};
+    return IG;
+  }
+
+  function jurRow(G) { try { return (root.selfJurisRow && root.selfJurisRow()) || null; } catch (e) { return null; } }
+  function provRow(G) {
+    try {
+      var pn = myProvName(G), list = (G.juris && G.juris.prov && G.juris.prov.list) || [];
+      for (var i = 0; i < list.length; i++) if (list[i] && list[i].name === pn) return list[i];
+      return list.filter(function (x) { return x && !x.isNation; })[0] || null;
+    } catch (e) { return null; }
+  }
+  function jurEnts(G) {
+    var r = jurRow(G), pr = provRow(G);
+    if (r && Array.isArray(r.enterprises) && r.enterprises.length) return r.enterprises;
+    if (pr && Array.isArray(pr.enterprises)) return pr.enterprises;
+    var out = [], list = (G.juris && G.juris.prov && G.juris.prov.list) || [];
+    list.forEach(function (x) { if (x && !x.isNation && Array.isArray(x.enterprises)) x.enterprises.forEach(function (e) { if (e) out.push(e); }); });
+    return out;
+  }
+  function dim(G, k) {
+    var v = G.local && G.local[k];
+    if (typeof v !== "number") { var r = jurRow(G); v = r && r.dims && r.dims[k]; }
+    return fin(v, 50);
+  }
+  function macro(G) {
+    try {
+      var M = (HX.macro && HX.macro.provView) ? HX.macro.provView(G, myProvName(G)) : ((G.macro && G.macro.prov) || {})[myProvName(G)];
+      if (M) return { cpi: fin(M.cpi, 100), infl: fin(M.inflation, 1.4), unemp: fin(M.unemployment, 5.2), cons: fin(M.consumptionRate, 0.6) };
+    } catch (e) { }
+    return { cpi: 100, infl: 1.4, unemp: 5.2, cons: 0.6 };
+  }
+  function facCount(G, ts) {
+    var list = (G.hxFac && G.hxFac.list) || [], sum = 0;
+    var lvMul = [0, 1, 1.6, 2.4];
+    list.forEach(function (f) {
+      if (!f || f.st !== "done" || ts.indexOf(f.t) < 0) return;
+      try { if (root.hxFacMine && !root.hxFacMine(f.u)) return; } catch (eM) { return; }
+      sum += lvMul[clamp(fin(f.lv, 1), 1, 3)] || 1;
+    });
+    return sum;
+  }
+  function sampleStats(G) {
+    var map = {}, out = { worker: [], biz: [], farm: [], tech: [], retired: [], flex: [] };
+    function grpOf(h) {
+      if (!h) return null;
+      if (h.intGroup && GDEF[h.intGroup]) return h.intGroup;
+      var t = h.tier || "", j = h.job || "";
+      if (t === "退休" || /退休/.test(j)) return "retired";
+      if (t === "个体" || /个体|摊主|餐馆/.test(j)) return "biz";
+      if (t === "灵活" || /零工|摆摊|跑腿|家政|快递/.test(j)) return "flex";
+      if (/农技|种植|务农/.test(j)) return "farm";
+      if (t === "事业" || /教师|护士|文员|工程|技术/.test(j)) return "tech";
+      return "worker";
+    }
+    try {
+      var H = HX.hh && HX.hh.ensure ? HX.hh.ensure(G) : null, pn = myProvName(G);
+      var pack = H && H.prov && H.prov[pn];
+      (pack && pack.samples || []).forEach(function (h) {
+        if (!h) return;
+        var g = grpOf(h);
+        h.intGroup = g;
+        if (out[g]) out[g].push(h);
+      });
+    } catch (e) { }
+    ORDER.forEach(function (g) {
+      var arr = out[g], inc = 0;
+      arr.forEach(function (h) { inc += fin(h.income, 0); });
+      map[g] = { n: arr.length, inc: arr.length ? Math.round(inc / arr.length) : 0, arr: arr };
+    });
+    map._grpOf = grpOf;
+    return map;
+  }
+
+  function indAgg(G) {
+    var ents = jurEnts(G), keys = ["manufacture", "service", "agri", "energy", "tech"], agg = {};
+    keys.forEach(function (k) { agg[k] = { n: 0, emp: 0, rev: 0, prof: 0, fav: 0, ord: 0, ordN: 0 }; });
+    var totEmp = 0, yr = fin(G.year, 0);
+    ents.forEach(function (en) {
+      if (!en || (en.status && en.status !== "active")) return;
+      var k = en.industry; if (!agg[k]) k = "service";
+      var a = agg[k], emp = fin(en.employees, 10);
+      a.n++; a.emp += emp; a.rev += fin(en.revenue, 0); a.prof += fin(en.profit, 0); totEmp += emp;
+      if (en.favor && fin(en.favor.until, 0) >= yr) a.fav++;
+      if (typeof en.extOrdGrow === "number") { a.ord += en.extOrdGrow; a.ordN++; }
+    });
+    keys.forEach(function (k) {
+      var a = agg[k];
+      a.empShare = totEmp > 0 ? a.emp / totEmp : (k === "service" ? 0.3 : (k === "manufacture" ? 0.3 : 0.1));
+      a.margin = a.rev > 0 ? a.prof / a.rev : 0.04;
+      a.ordGrow = a.ordN ? a.ord / a.ordN : 0;
+    });
+    return { by: agg, totEmp: totEmp, totN: ents.length };
+  }
+
+  function activeBonus(IG, gid) {
+    var ym = ymNow(G0()), b = 0;
+    IG.active.forEach(function (a) {
+      if (!a || ym >= a.endYm) return;
+      var t = TILT_MAP[a.id]; if (!t) return;
+      if (t.gid === gid) b += t.selfSat;
+      else if (t.cross && t.cross[gid]) b += t.cross[gid];
+    });
+    IG.impulses.forEach(function (im) { if (im && im.gid === gid && im.left > 0) b += fin(im.amt, 0); });
+    return b;
+  }
+
+  function computeGroups(G) {
+    G = G || G0(); var IG = ensure(G);
+    var D_eco = dim(G, "economy"), D_liv = dim(G, "livelihood"), D_fin = dim(G, "finance"),
+        D_env = dim(G, "environment"), D_saf = dim(G, "safety"), D_pet = dim(G, "petition");
+    var mc = macro(G), ind = indAgg(G), ss = sampleStats(G), facs = {
+      clinic: facCount(G, ["clinic"]), water: facCount(G, ["water", "plant"]),
+      school: facCount(G, ["school"]), care: facCount(G, ["care", "culture"])
+    };
+    var by = ind.by, infl = mc.infl, unemp = mc.unemp;
+    /* 行业健康 0~100：本级经济底账 + 真实企业利润率 + 外贸订单增减 + 扶持倾斜 */
+    function indH(keys) {
+      var sum = 0, wsum = 0;
+      keys.forEach(function (k) {
+        var a = by[k], w = a.empShare + 0.02;
+        var mSc = clamp(50 + a.margin * 320, 8, 95), oSc = clamp(50 + a.ordGrow * 600, 10, 95);
+        var base = D_eco * 0.40 + mSc * 0.30 + oSc * 0.18 + Math.min(10, a.fav * 2.5) + (a.n > 0 ? 6 : -8);
+        sum += clamp(base, 5, 98) * w; wsum += w;
+      });
+      return wsum ? sum / wsum : D_eco;
+    }
+    function sInc(g, ref) { var s = ss[g].inc || ref; return clamp(50 + (s - ref) / 90, 10, 95); }
+
+    var rawShare = {
+      worker: 0.25 + (by.manufacture.empShare + by.energy.empShare) * 0.45,
+      biz: 0.13 + by.service.empShare * 0.08 + (D_eco > 55 ? 0.02 : 0),
+      farm: clamp(0.04 + by.agri.empShare * 0.85, 0.04, 0.42),
+      tech: 0.12 + by.tech.empShare * 0.5 + by.service.empShare * 0.12,
+      retired: 0.16 + Math.max(0, 50 - D_liv) * 0.0012,
+      flex: clamp(0.10 + unemp * 0.013, 0.08, 0.24)
+    };
+    var rSum = 0; ORDER.forEach(function (g) { rSum += rawShare[g]; });
+    var shares = {}, sumInt = 0;
+    ORDER.forEach(function (g) { shares[g] = Math.max(5, Math.round(rawShare[g] / rSum * 100)); sumInt += shares[g]; });
+    var bigG = ORDER.slice().sort(function (a, b) { return shares[b] - shares[a]; })[0];
+    shares[bigG] += (100 - sumInt);
+
+    var defs = [
+      { id: "worker", ds: [
+        { n: GDEF.worker.demands[0], v: indH(["manufacture", "energy"]) * 0.65 + (100 - unemp * 6) * 0.35 },
+        { n: GDEF.worker.demands[1], v: D_liv * 0.40 + D_fin * 0.28 + sInc("worker", 4800) * 0.32 },
+        { n: GDEF.worker.demands[2], v: D_eco * 0.35 + D_liv * 0.25 + activeBonus(IG, "worker") * 1.1 + 38 },
+        { n: GDEF.worker.demands[3], v: D_saf * 0.5 + D_env * 0.5 }
+      ] },
+      { id: "biz", ds: [
+        { n: GDEF.biz.demands[0], v: D_fin * 0.55 + 28 - Math.max(0, infl - 1.5) * 5 },
+        { n: GDEF.biz.demands[1], v: D_eco * 0.42 + clamp(mc.cons * 100, 20, 80) * 0.28 + (100 - unemp * 5) * 0.30 - Math.max(0, infl - 3.5) * 6 },
+        { n: GDEF.biz.demands[2], v: D_fin * 0.52 + (100 - dim(G, "debt")) * 0.28 + D_eco * 0.20 },
+        { n: GDEF.biz.demands[3], v: D_saf * 0.35 + (100 - D_pet) * 0.30 + D_fin * 0.35 }
+      ] },
+      { id: "farm", ds: [
+        { n: GDEF.farm.demands[0], v: 46 + (infl - 1.5) * 6 + indH(["agri"]) * 0.25 }, /* 农户怕谷贱，温和涨价反而利好 */
+        { n: GDEF.farm.demands[1], v: 68 - Math.max(0, infl - 1.2) * 9 - Math.max(0, infl + 1) * 1.5 },
+        { n: GDEF.farm.demands[2], v: D_env * 0.32 + D_saf * 0.28 + Math.min(30, facs.water * 8) + 15 },
+        { n: GDEF.farm.demands[3], v: indH(["agri"]) * 0.6 + D_eco * 0.4 }
+      ] },
+      { id: "tech", ds: [
+        { n: GDEF.tech.demands[0], v: indH(["tech"]) * 0.45 + indH(["service"]) * 0.3 + D_eco * 0.25 },
+        { n: GDEF.tech.demands[1], v: D_liv * 0.55 + (100 - Math.max(0, infl - 1.5) * 10) * 0.25 + Math.min(15, facs.school * 4) },
+        { n: GDEF.tech.demands[2], v: D_env * 0.5 + D_liv * 0.22 + Math.min(28, (facs.care + facs.school) * 4) },
+        { n: GDEF.tech.demands[3], v: D_fin * 0.35 + (100 - D_pet) * 0.3 + D_saf * 0.35 }
+      ] },
+      { id: "retired", ds: [
+        { n: GDEF.retired.demands[0], v: D_fin * 0.52 + (100 - Math.max(0, infl - 1.2) * 15) * 0.48 }, /* 通胀直接吃购买力 */
+        { n: GDEF.retired.demands[1], v: D_liv * 0.55 + Math.min(28, facs.clinic * 10) + 12 },
+        { n: GDEF.retired.demands[2], v: D_liv * 0.42 + Math.min(32, facs.care * 9) + 16 },
+        { n: GDEF.retired.demands[3], v: D_saf * 0.75 + (100 - D_pet) * 0.25 }
+      ] },
+      { id: "flex", ds: [
+        { n: GDEF.flex.demands[0], v: (100 - unemp * 7.5) * 0.52 + D_eco * 0.48 },
+        { n: GDEF.flex.demands[1], v: D_liv * 0.42 + sInc("flex", 3900) * 0.58 },
+        { n: GDEF.flex.demands[2], v: 50 + D_saf * 0.25 + activeBonus(IG, "flex") * 0.6 },
+        { n: GDEF.flex.demands[3], v: D_liv * 0.5 + D_fin * 0.25 + 18 }
+      ] }
+    ];
+    var out = [];
+    defs.forEach(function (d) {
+      var w = [0.3, 0.25, 0.25, 0.2], base = 0;
+      var dsOut = d.ds.map(function (x, i) { var v = sc(x.v); base += v * w[i]; return { n: x.n, val: v }; });
+      /* activeBonus 已部分进单项（如 worker skill/flex street），这里只再补自项政策与一次性脉冲差值 */
+      var ab = activeBonus(IG, d.id), extra = 0;
+      IG.active.forEach(function (a) {
+        if (!a || ymNow(G) >= a.endYm) return;
+        var t = TILT_MAP[a.id]; if (!t) return;
+        if (t.gid === d.id) extra += t.selfSat * 0.55; else if (t.cross && t.cross[d.id]) extra += t.cross[d.id] * 0.55;
+      });
+      IG.impulses.forEach(function (im) { if (im && im.gid === d.id && im.left > 0) extra += im.amt * 0.65; });
+      var sat = sc(base + extra);
+      var prev = IG.groups[d.id] && typeof IG.groups[d.id].sat === "number" ? IG.groups[d.id].sat : sat;
+      var s = ss[d.id], refInc = GDEF[d.id].incRef, inc = s.inc || refInc;
+      out.push({
+        id: d.id, name: GDEF[d.id].n, short: GDEF[d.id].short, share: shares[d.id], income: inc,
+        demands: dsOut, sat: sat, trend: sat - prev, deltaSat: Math.round((sat - base) * 10) / 10,
+        bonus: Math.round(extra * 10) / 10, samples: s.n,
+        topWorry: dsOut.slice().sort(function (a, b) { return a.val - b.val; })[0].n,
+        topHope: dsOut.slice().sort(function (a, b) { return b.val - a.val; })[0].n,
+        word: sat >= 68 ? "拥护" : (sat >= 52 ? "支持" : (sat >= 40 ? "观望" : (sat >= 30 ? "不满" : "愤怒")))
+      });
+    });
+    return out;
+  }
+
+  /* 议题方案 → 六群体得失（-32~+32）：从方案真实 fx 账本推，再叠加特定议题的分配机制 */
+  function agendaGroupImpact(G, ag, opt, optIdx) {
+    opt = opt || {}; var fx = opt.fx || {};
+    function fv(k) { var v = fx[k]; if (Array.isArray(v)) return (v[0] + v[1]) / 2; return fin(v, 0); }
+    var L = fv("livelihood"), E = fv("economy"), V = fv("environment"), S = fv("safety"),
+        F = fv("finance"), DB = fv("debt"), AU = fv("audit"), P = fv("popularity");
+    var m = {
+      worker: 0.85 * L + 0.9 * E - 0.35 * V + 0.4 * S + 0.3 * F + 0.2 * DB + 0.2 * P,
+      biz: 0.3 * L + 0.85 * E - 0.2 * V - 0.2 * S + 0.55 * F + 0.4 * DB - 0.5 * AU + 0.2 * P,
+      farm: 0.6 * L + 0.45 * E + 0.55 * V + 0.4 * S + 0.25 * F + 0.1 * P,
+      tech: 0.6 * L + 0.85 * E + 0.8 * V + 0.6 * S + 0.3 * F + 0.2 * DB - 0.4 * AU + 0.2 * P,
+      retired: 1.0 * L + 0.1 * E + 0.8 * V + 0.95 * S + 0.45 * F + 0.3 * DB + 0.2 * P,
+      flex: 1.05 * L + 0.55 * E - 0.2 * V - 0.35 * S + 0.2 * F + 0.25 * P
+    };
+    var id = (ag && (ag.id || ag.tplId)) || "", topic = (ag && ag.topic) || "";
+    if (topic === "cadre") { ORDER.forEach(function (k) { m[k] *= 0.35; }); }
+    if (topic === "project") { m.worker += 6; m.biz += 3; m.tech += 2; }
+    if (id === "proj_land" && optIdx === 2) { m.biz -= 8; m.farm -= 7; m.worker += 8; m.tech += 2; }
+    if (id === "proj_land" && optIdx === 0) { m.biz += 5; m.tech += 4; m.farm += 3; }
+    if (id === "bud_budget") {
+      if (optIdx === 0) { m.retired += 5; m.worker += 4; }
+      if (optIdx === 2) { m.biz -= 4; m.retired -= 5; m.flex -= 4; }
+    }
+    if (topic === "debt") {
+      var tn = fin(opt.tone, 0);
+      if (tn < -0.2) { m.retired -= 5; m.tech -= 4; m.biz -= 3; }
+      if (tn > 0.2) { m.retired -= 3; m.biz += 3; }
+    }
+    var tTxt = String((opt && opt.t) || "") + String((ag && ag.t) || "");
+    if (/摊|城管|占道|市容/.test(tTxt)) { m.flex -= 10; m.tech += 5; m.retired += 5; m.biz -= 2; }
+    if (/扶持|补贴|减税|小微/.test(tTxt)) { m.biz += 7; m.worker += 3; }
+    if (/高薪|人才|科创/.test(tTxt)) { m.tech += 6; m.worker -= 2; }
+    var out = {};
+    ORDER.forEach(function (k) { out[k] = Math.round(clamp(m[k], -32, 32)); });
+    return out;
+  }
+
+  function weightedImp(G, imp) {
+    var gs = computeGroups(G), s = 0;
+    gs.forEach(function (g) { s += (imp[g.id] || 0) * (g.share / 100); });
+    return s;
+  }
+
+  /* 会议席位权重：民生派看全体加权，发展派看就业纳税大户，秩序派怕把本就愤怒的群体再逼反 */
+  function meetStanceShift(n, ag, opt) {
+    try {
+      var G = G0(); if (!G || !ag || !opt) return 0;
+      var IG = ensure(G), optIdx = ag.options ? ag.options.indexOf(opt) : -1;
+      var imp = agendaGroupImpact(G, ag, opt, optIdx >= 0 ? optIdx : 0), gs = computeGroups(G);
+      var fk = ""; try { fk = (root.factionOf && root.factionOf(n) && root.factionOf(n).k) || n.faction || ""; } catch (eF) { }
+      var focusTxt = ""; try { focusTxt = (n.focus || []).join(",") + "," + ((root.factionOf && root.factionOf(n) || {}).focus || []); } catch (eF2) { }
+      var wAvg = weightedImp(G, imp), s = 0;
+      if (fk === "develop" || /economy|market/.test(focusTxt)) {
+        s = (imp.worker * 0.35 + imp.tech * 0.3 + imp.biz * 0.35) / 85;
+      } else {
+        s = wAvg / 95;
+      }
+      /* 把已经很不满的群体再往下踩，稳健与秩序口怕出群体性事件 */
+      var angerRisk = 0;
+      gs.forEach(function (g) {
+        if (g.sat < 32 && imp[g.id] <= -10) angerRisk += (g.share / 100) * Math.abs(imp[g.id]) * (fk === "order" || fk === "steady" ? 0.016 : 0.010);
+      });
+      s -= angerRisk;
+      /* 玩家动员受益群体向代表递话的加成 */
+      var lk = (ag.id || ag.t || "ag") + ":" + Math.max(0, optIdx), lb = IG.meetLobby[lk];
+      if (lb && lb.left > 0) s += 0.12 * fin(lb.st, 1);
+      return clamp(s, -0.28, 0.28);
+    } catch (e) { return 0; }
+  }
+
+  function lobbyGroupOpt(agId, optIdx) {
+    var G = G0(); if (!G) return { ok: false, err: "无存档" };
+    if (G.ended) return { ok: false, err: "这一代已经落幕" };
+    var ms = G.meetState, ag = null;
+    if (ms && Array.isArray(ms.agendas)) {
+      for (var i = 0; i < ms.agendas.length; i++) if (ms.agendas[i] && (ms.agendas[i].id === agId || ms.agendas[i].t === agId || String(i) === String(agId))) { ag = ms.agendas[i]; break; }
+      if (!ag && ms.agendas[ms.idx] && (ms.agendas[ms.idx].id === agId || ms.phase === "agenda")) ag = ms.agendas[ms.idx];
+    }
+    if (!ag || !ag.options || !ag.options[optIdx]) return { ok: false, err: "要动员的议题不在当前会议议程里（开会时才能递话）" };
+    if (ms.phase !== "agenda") return { ok: false, err: "这一题已经表过态，现在递话晚了" };
+    var IG = ensure(G), opt = ag.options[optIdx], lk = (ag.id || ag.t || "ag") + ":" + optIdx;
+    if (IG.meetLobby[lk] && IG.meetLobby[lk].left > 0) return { ok: false, err: "这个方案的群体动员已经铺开了，话递一遍就够，再找人去就是扎堆惹嫌" };
+    if (fin(G.energy, 50) < 8) return { ok: false, err: "精力不够（动员群体递话需 8 点精力）" };
+    if (fin(G.conn, 0) < 3) return { ok: false, err: "人脉不够（需 3 点人脉托人传话）" };
+    G.energy -= 8; G.conn -= 3;
+    IG.meetLobby[lk] = { st: 2, left: 3, agT: ag.t || "", optT: opt.t || "" };
+    var imp = agendaGroupImpact(G, ag, opt, optIdx);
+    ORDER.forEach(function (k) { if (imp[k] >= 8) IG.impulses.push({ gid: k, amt: 3, left: 3, src: "动员递话被重视：" + opt.t }); });
+    try { root.pushLog("群体动员·" + opt.t + "：你让办公室把受益群体的盼头整理成代表意见建议递出去，几户老党员和商户代表连着打了几个电话（本题表决获群体风向额外推力，持续 3 个月）。", "good"); } catch (eL) { }
+    try { if (typeof root.save === "function") root.save(); } catch (eS) { }
+    try { if (typeof root.render === "function") root.render(); } catch (eR) { }
+    return { ok: true, key: lk };
+  }
+
+  function execInfo(c) {
+    try {
+      if (!c || !c.fx) return { shift: 0, note: "" };
+      var G = G0(), imp = agendaGroupImpact(G, { id: c.id || "", topic: c.topic || "", t: c.t || c.title || "" }, c, 0);
+      var w = weightedImp(G, imp), gs = computeGroups(G), gAvg = 0;
+      ORDER.forEach(function (k) { gAvg += (imp[k] || 0) / 6; });
+      var shift = clamp((w * 0.6 + gAvg * 0.4) / 150, -0.12, 0.12);
+      var note = shift >= 0.05 ? "受益群体支持、下面办起来顺手" : (shift <= -0.05 ? "受损群体抵触、基层推进也跟着拖" : "");
+      return { shift: shift, note: note };
+    } catch (e) { return { shift: 0, note: "" }; }
+  }
+
+  function onMeetingVote(G, ag, optIdx, pass, fx) {
+    if (!G || !ag || !ag.options || !ag.options[optIdx]) return;
+    var IG = ensure(G), opt = ag.options[optIdx], imp = agendaGroupImpact(G, ag, opt, optIdx), gs = computeGroups(G);
+    ORDER.forEach(function (k) {
+      var amt = (imp[k] || 0) * (pass ? 0.85 : -0.35);
+      if (Math.abs(amt) >= 1) IG.impulses.push({ gid: k, amt: Math.round(amt * 10) / 10, left: 4, src: (pass ? "会议通过：" : "会议否决：") + (opt.t || ag.t || "") });
+    });
+    var w = weightedImp(G, imp);
+    if (pass && w >= 12) { G.stats.popularity = clamp(fin(G.stats.popularity, 50) + 2, 0, 100); G.local.sentiment = Math.max(0, fin(G.local.sentiment, 20) - 2); }
+    else if (pass && w <= -14) { G.local.petition = clamp(fin(G.local.petition, 20) + 3, 0, 100); G.local.sentiment = clamp(fin(G.local.sentiment, 20) + 2, 0, 100); G.stats.popularity = clamp(fin(G.stats.popularity, 50) - 2, 0, 100); }
+    /* 清理本题所有动员，结果摘要入群体博弈记录 */
+    Object.keys(IG.meetLobby).forEach(function (k) { if (k.indexOf((ag.id || ag.t || "ag") + ":") === 0) delete IG.meetLobby[k]; });
+    var ranked = ORDER.map(function (k) { return { k: k, n: GDEF[k].short, v: imp[k] }; }).sort(function (a, b) { return b.v - a.v; });
+    var pos = ranked.filter(function (x) { return x.v >= 8; }).map(function (x) { return x.n + "+" + x.v; }).slice(0, 3).join("、");
+    var neg = ranked.filter(function (x) { return x.v <= -8; }).map(function (x) { return x.n + x.v; }).slice(-2).join("、");
+    var line = (pass ? "表决通过「" : "会议否决「") + (opt.t || "") + "」：群体反应——受益 " + (pos || "不明显") + (neg ? "；受损 " + neg : "") + "。";
+    IG.alerts.unshift({ ym: ymNow(G), txt: line, kind: pass ? "vote" : "voteNo" });
+    if (IG.alerts.length > 24) IG.alerts.length = 24;
+    try { root.pushLog("群体反响·" + line, pass && w >= 0 ? "good" : (pass ? "warn" : "")); } catch (eL) { }
+  }
+
+  function tiltCost(G, t) {
+    var row = jurRow(G), led = row && row.ledger, rev = led && fin(led.revenue, 0);
+    return Math.max(200, Math.min(20000, Math.round((rev > 0 ? rev : 12000) * t.costRate)));
+  }
+  function tiltWhy(G, tid) {
+    G = G || G0(); if (!G) return "无存档";
+    if (G.ended) return "这一代已经落幕";
+    var t = TILT_MAP[tid]; if (!t) return "未知倾斜政策";
+    var IG = ensure(G), ym = ymNow(G), cu = fin(IG.cool[tid], 0);
+    if (ym < cu) return "这项政策刚推过，还要再过 " + (cu - ym) + " 个月才能再续推";
+    if (fin(IG.moUsed[ym], 0) >= 2) return "这个月已经推了两项群体倾斜政策，班子精力与财政都兜不住了，下月再议";
+    if (fin(G.energy, 50) < t.energy) return "精力不够（需 " + t.energy + " 点）";
+    var row = jurRow(G), led = row && row.ledger;
+    if (led && fin(led.revenue, 0) > 0) {
+      var room = Math.floor(led.revenue * 0.35 - fin(led.queueSpend, 0)), cost = tiltCost(G, t);
+      if (cost > room) return "本级收入 35% 支出上限内没钱了（缺口 " + (cost - room) + " 万）";
+    }
+    return "";
+  }
+  function enactTilt(tid) {
+    var G = G0(), w = tiltWhy(G, tid);
+    if (w) return { ok: false, err: w };
+    var t = TILT_MAP[tid], IG = ensure(G), ym = ymNow(G), row = jurRow(G), led = row && row.ledger;
+    var cost = tiltCost(G, t), b0 = led ? fin(led.queueSpend, 0) : 0;
+    G.energy = clamp(G.energy - t.energy, 0, 100);
+    try {
+      if (HX.economy && HX.economy.addBudgetSpend) HX.economy.addBudgetSpend(G.juris, (root.ROLES && ROLES[G.rank] && ROLES[G.rank].tier) || "county", cost);
+      else if (led) led.queueSpend = b0 + cost;
+    } catch (eB) { if (led) led.queueSpend = fin(led.queueSpend, 0) + cost; }
+    if (led && led.revenue > 0 && fin(led.queueSpend, 0) < b0 + cost) led.queueSpend = b0 + cost;
+    if (led && led.revenue > 0 && fin(led.queueSpend, 0) > Math.floor(led.revenue * 0.35)) {
+      led.queueSpend = b0; G.energy = clamp(G.energy + t.energy, 0, 100);
+      return { ok: false, err: "超本级收入 35% 支出口径，未立项" };
+    }
+    /* 持续期到期替换同 id 旧政策 */
+    IG.active = IG.active.filter(function (a) { return a.id !== tid; });
+    IG.active.push({ id: tid, startYm: ym, endYm: ym + t.durMo });
+    IG.cool[tid] = ym + 14;
+    IG.moUsed[ym] = fin(IG.moUsed[ym], 0) + 1;
+    IG.impulses.push({ gid: t.gid, amt: 4, left: 3, src: "新政出台利好：" + t.name });
+    var lf = t.localFx || {};
+    Object.keys(lf).forEach(function (k) { G.local[k] = clamp(fin(G.local[k], 50) + lf[k], 0, 100); });
+    var crossTxt = Object.keys(t.cross || {}).map(function (k) { return GDEF[k].short + (t.cross[k] > 0 ? "+" : "") + t.cross[k]; }).join("、");
+    var line = "出台「" + t.name + "」（支 " + cost + " 万元、持续 " + t.durMo + " 个月）：" + GDEF[t.gid].short + "+" + t.selfSat + (crossTxt ? "；其他群体承压 " + crossTxt : "") + "。";
+    IG.alerts.unshift({ ym: ym, txt: line, kind: "tilt" });
+    if (IG.alerts.length > 24) IG.alerts.length = 24;
+    try { root.pushLog("群体政策·" + line, "good"); } catch (eL) { }
+    try { if (root.hxAnnalsLine) root.hxAnnalsLine("liv", "本级出台「" + t.name + "」，" + GDEF[t.gid].n + "反响积极，但相关利益群体出现不同声音。"); } catch (eA) { }
+    computeGroups(G);
+    try { if (typeof root.save === "function") root.save(); } catch (eS) { }
+    try { if (typeof root.render === "function") root.render(); } catch (eR) { }
+    return { ok: true, cost: cost, id: tid };
+  }
+
+  var INCIDENT = {
+    worker: "产业工人聚集在园区门口反映欠薪与停工问题，讨薪讨说法的人群越聚越多",
+    biz: "沿街商户因税费与经营压力集体提前关门歇业半天，商业街气氛僵冷",
+    farm: "周边村镇种粮大户把滞销农产品拉到路口讨说法，反映收购价托不住本",
+    tech: "单位里的年轻骨干与技术人员联名递了意见信，埋怨住房入学与政策不确定性",
+    retired: "社区老年活动中心里老人围在一起议论菜价药价和养老金，不少人激动拍桌",
+    flex: "劳务市场零工因接不到活、工钱被拖欠堵在街边理论，影响交通秩序"
+  };
+
+  function tickMonth(G, force) {
+    G = G || G0(); if (!G) return { skipped: true };
+    var IG = ensure(G), ym = ymNow(G);
+    if (!force && IG.lastYm === ym) return { skipped: true };
+    IG.lastYm = ym;
+    IG.active = IG.active.filter(function (a) { return a && a.endYm > ym; });
+    IG.impulses = IG.impulses.filter(function (im) { if (im) im.left--; return im && im.left > 0; });
+    Object.keys(IG.meetLobby).forEach(function (k) { var lb = IG.meetLobby[k]; lb.left--; if (lb.left <= 0) delete IG.meetLobby[k]; });
+    var gs = computeGroups(G), IGg = {};
+    gs.forEach(function (g) {
+      IGg[g.id] = { sat: g.sat, share: g.share, word: g.word, topWorry: g.topWorry };
+      /* trend 由 computeGroups 对比上月快照 IG.groups[d.id].sat 得出 */
+    });
+    var angryW = 0, happyW = 0, snaps = {};
+    gs.forEach(function (g) {
+      snaps[g.id] = g.sat;
+      if (g.sat < 36) angryW += g.share / 100;
+      if (g.sat >= 68) happyW += g.share / 100;
+      if (g.sat < 30 && ym - fin(IG.alertCool[g.id], -99) >= 9) {
+        IG.alertCool[g.id] = ym;
+        G.local.petition = clamp(fin(G.local.petition, 20) + 3, 0, 100);
+        G.local.safety = clamp(fin(G.local.safety, 60) - 1, 0, 100);
+        if (g.id === "biz" || g.id === "worker") G.local.economy = clamp(fin(G.local.economy, 50) - 1, 0, 100);
+        IG.alerts.unshift({ ym: ym, txt: g.name + "满意度跌到 " + g.sat + "（最揪心：「" + g.topWorry + "」）：" + INCIDENT[g.id] + "（本级信访压力 +3）。", kind: "alert" });
+        if (IG.alerts.length > 24) IG.alerts.length = 24;
+        try { root.pushLog("群体事件苗头·" + INCIDENT[g.id] + "。根子在「" + g.topWorry + "」跟不上（满意度 " + g.sat + "），信访压力上升。", "bad"); } catch (eL) { }
+        try { if (root.hxAnnalsLine) root.hxAnnalsLine("liv", g.name + "因「" + g.topWorry + "」积怨发酵出现聚集苗头，本级信访压力承压。"); } catch (eA) { }
+      }
+    });
+    IG.groups = IGg;
+    if (angryW > 0.18) { G.local.petition = clamp(fin(G.local.petition, 20) + (angryW >= 0.4 ? 2 : 1), 0, 100); G.local.sentiment = clamp(fin(G.local.sentiment, 20) + 1, 0, 100); }
+    else if (happyW >= 0.35 && angryW < 0.06) { G.local.sentiment = Math.max(0, fin(G.local.sentiment, 20) - 1); G.stats.popularity = clamp(fin(G.stats.popularity, 50) + 1, 0, 100); }
+    /* 家庭样本回写：先算映射再按原 sat 混合，避免 computeGroups 里读出的 prev 干扰 */
+    try {
+      var pn = myProvName(G), H = HX.hh && HX.hh.ensure ? HX.hh.ensure(G) : null, pack = H && H.prov && H.prov[pn];
+      var satById = {}; gs.forEach(function (g) { satById[g.id] = g.sat; });
+      (pack && pack.samples || []).forEach(function (h) {
+        if (!h) return; var gid = h.intGroup;
+        if (!gid || !satById[gid]) return;
+        h.sat = clamp(Math.round(fin(h.sat, 50) * 0.82 + satById[gid] * 0.18), 5, 98);
+      });
+    } catch (eH) { }
+    IG.hist.push({ ym: ym, s: snaps });
+    if (IG.hist.length > 18) IG.hist.splice(0, IG.hist.length - 18);
+    return { skipped: false, angryW: Math.round(angryW * 100) / 100, groups: snaps };
+  }
+
+  function stanceTag(v) {
+    if (v >= 8) return { t: "赞成", c: "#2E7D4F" };
+    if (v <= -8) return { t: "反对", c: "#A04A2A" };
+    return { t: "中立", c: "#8A6A1F" };
+  }
+  function chipsHtml(imp, compact) {
+    var out = "";
+    ORDER.forEach(function (k) {
+      var v = imp[k], st = stanceTag(v);
+      if (compact && Math.abs(v) < 6) return;
+      out += '<span style="display:inline-block;margin:2px 4px 0 0;padding:1px 6px;border-radius:4px;background:#F4F1EA;font-size:11px;color:' + st.c + '">'
+        + esc(GDEF[k].short) + ' ' + (v > 0 ? "+" : "") + v + '·' + st.t + '</span>';
+    });
+    return out || '<span style="font-size:11px;color:#777">各群体利益触动不大</span>';
+  }
+  function optChipsHtml(ag, i) {
+    try {
+      var G = G0(), opt = ag && ag.options && ag.options[i]; if (!opt) return "";
+      return '<div style="margin-top:4px">' + chipsHtml(agendaGroupImpact(G, ag, opt, i), true) + '</div>';
+    } catch (e) { return ""; }
+  }
+
+  function panelHtml(G) {
+    G = G || G0();
+    if (!G || G.ended) return "";
+    computeGroups(G);
+    var gs = computeGroups(G), chips = gs.map(function (g) {
+      var c = g.sat >= 52 ? "#2E7D4F" : (g.sat < 38 ? "#A04A2A" : "#8A6A1F");
+      return '<span style="display:inline-block;margin:2px 5px 2px 0;padding:2px 7px;border-radius:5px;background:#F3EFE5;font-size:12px">'
+        + esc(g.short) + ' <b style="color:' + c + '">' + g.sat + '</b> <i style="font-style:normal;color:#777;font-size:11px">' + g.share + '%</i></span>';
+    }).join("");
+    var worst = gs.slice().sort(function (a, b) { return a.sat - b.sat; })[0];
+    return '<div class="fac-sub igp-box" style="margin-top:10px"><b>六类收入群体风向</b><span>（CPI 与用工一起算：最吃紧的是 <b>' + esc(worst.name) + '</b> ' + worst.sat + ' 分，卡在「' + esc(worst.topWorry) + '」；政策倾斜有得有失，会牵动会上票数。）</span>'
+      + '<button type="button" class="fac-go" style="margin-left:auto" onclick="HX.intGroups.openDom()">诉求清单与群体博弈</button></div>'
+      + '<div style="margin:2px 0 6px">' + chips + '</div>';
+  }
+
+  function bodyHtml() {
+    var G = G0(), IG = ensure(G), gs = computeGroups(G), mc = macro(G), ym = ymNow(G);
+    var moLeft = Math.max(0, 2 - fin(IG.moUsed[ym], 0));
+    var cards = gs.map(function (g) {
+      var ds = g.demands.map(function (d) {
+        var col = d.val >= 65 ? "#2E7D4F" : (d.val < 40 ? "#A04A2A" : "#8A6A1F");
+        return '<div style="margin-top:4px;font-size:12px"><div style="display:flex;justify-content:space-between"><span>' + esc(d.n) + '</span><b style="color:' + col + '">' + d.val + '</b></div>'
+          + '<div style="height:4px;background:#E9E3D6;border-radius:2px;margin-top:2px"><div style="height:4px;width:' + d.val + '%;background:' + col + ';border-radius:2px"></div></div></div>';
+      }).join("");
+      var myTilts = TILTS.filter(function (t) { return t.gid === g.id; }).map(function (t) {
+        var w = tiltWhy(G, t.id), cost = tiltCost(G, t);
+        var crossTxt = Object.keys(t.cross).map(function (k) { return GDEF[k].short + (t.cross[k] > 0 ? "+" : "") + t.cross[k]; }).join(" / ");
+        return '<div style="margin-top:6px;padding:6px 8px;background:#F5F2EA;border-radius:6px">'
+          + '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px"><b style="font-size:12.5px">' + esc(t.name) + '</b>'
+          + '<button type="button" class="fac-go xgp-tbtn" data-tid="' + t.id + '" onclick="HX.intGroups.actDom(\'tilt\',\'' + t.id + '\')"' + (w ? ' disabled title="' + esc(w) + '"' : '') + '>出台 · ' + cost + '万/' + t.energy + '精力</button></div>'
+          + '<div style="font-size:11.5px;color:#555;margin-top:3px">持续 ' + t.durMo + ' 月：本群体 +' + t.selfSat + '；代价：' + crossTxt + '</div>'
+          + (w ? '<div style="font-size:11px;color:#A04A2A;margin-top:2px">' + esc(w) + '</div>' : '') + '</div>';
+      }).join("");
+      return '<div class="card xgp-card" data-gid="' + g.id + '" style="margin:0 0 10px;padding:10px 12px">'
+        + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px"><b style="font-size:15px">' + esc(g.name) + '</b>'
+        + '<span style="font-size:12.5px">占辖区约 <b>' + g.share + '%</b> · 月均收入参考 <b>' + g.income + ' 元</b> · 满意度 <b style="font-size:16px;color:' + (g.sat >= 52 ? "#2E7D4F" : (g.sat < 38 ? "#A04A2A" : "#8A6A1F")) + '">' + g.sat + '</b>（' + g.word + (g.trend ? '，较上月 ' + (g.trend > 0 ? "+" : "") + g.trend : '') + '）</span></div>'
+        + '<div style="font-size:12px;color:#666;margin-top:3px">最盼解决：<b>' + esc(g.topWorry) + '</b>；相对认可：' + esc(g.topHope) + '；当前倾斜净加减 ' + (g.bonus > 0 ? "+" : "") + g.bonus + '</div>'
+        + ds + '<div style="margin-top:6px">' + myTilts + '</div></div>';
+    }).join("");
+
+    /* 会议议题部分：优先当前会上的题，不在会里时预览可上的议题 */
+    var meetRows = "", inMeet = false, ms = G.meetState;
+    if (ms && ms.phase === "agenda" && Array.isArray(ms.agendas) && ms.agendas[ms.idx]) {
+      inMeet = true;
+      ms.agendas.slice(ms.idx, ms.idx + 2).forEach(function (ag) {
+        if (!ag || !ag.options) return;
+        meetRows += '<div class="card" style="padding:10px 12px;margin-bottom:8px"><b>' + esc(ag.t || "议题") + '</b><div style="font-size:11.5px;color:#666;margin-top:2px">' + (ag.id === ms.agendas[ms.idx].id ? "当前正在表决的议题" : "后续议题预览") + '</div>'
+          + ag.options.map(function (o, i) {
+            var imp = agendaGroupImpact(G, ag, o, i), lk = (ag.id || ag.t || "ag") + ":" + i, lb = IG.meetLobby[lk];
+            var canL = !lb && fin(G.energy, 50) >= 8 && fin(G.conn, 0) >= 3 && ag.id === ms.agendas[ms.idx].id;
+            return '<div style="margin-top:8px;border-top:1px dashed #E4DECF;padding-top:6px"><div style="font-size:12.5px"><b>方案：' + esc(o.t) + '</b>'
+              + ' <button type="button" class="fac-go xgp-lbtn" data-ag="' + esc(ag.id || ag.t || "ag") + '" data-idx="' + i + '" onclick="HX.intGroups.actDom(\'lobby\',\'' + esc(ag.id || ag.t || "ag") + '\',\'' + i + '\')"' + (canL ? '' : ' disabled') + ' style="font-size:11px;padding:3px 8px;margin-left:6px">'
+              + (lb ? '已动员（剩 ' + lb.left + ' 月）' : '动员受益群体递话（8精力/3人脉）') + '</button></div>' + chipsHtml(imp, false) + '</div>';
+          }).join("") + '</div>';
+      });
+    } else {
+      try {
+        var pool = (typeof root.meetPool === "function") ? root.meetPool() : [];
+        pool.slice(0, 2).forEach(function (ag) {
+          meetRows += '<div class="card" style="padding:10px 12px;margin-bottom:8px"><b>' + esc(ag.t || "议题") + '</b> <span style="font-size:11.5px;color:#777">（未开会时的议题风向预览）</span>'
+            + ag.options.map(function (o, i) { return '<div style="margin-top:6px;font-size:12.5px"><b>· ' + esc(o.t) + '</b>' + chipsHtml(agendaGroupImpact(G, ag, o, i), true) + '</div>'; }).join("") + '</div>';
+        });
+      } catch (e) { }
+    }
+    var logs = IG.alerts.slice(0, 8).map(function (a) { return '<div style="padding:5px 0;border-bottom:1px solid #EFEAE0;font-size:12px">' + esc(a.txt) + '</div>'; }).join("");
+
+    return '<div class="xgp-in" style="max-width:940px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px">'
+      + '<div><b style="font-size:19px">六类收入群体诉求与利益博弈</b><div style="font-size:12px;color:#666">CPI ' + mc.cpi.toFixed(1) + '（通胀 ' + mc.infl.toFixed(2) + '%） · 失业率 ' + mc.unemp.toFixed(2) + '% · 精力 ' + Math.round(fin(G.energy, 0)) + ' · 人脉 ' + Math.round(fin(G.conn, 0)) + ' · 本月还能推 ' + moLeft + ' 项倾斜</div></div>'
+      + '<button type="button" class="btn ghost" onclick="HX.intGroups.closeDom()">关闭返回</button></div>'
+      + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">六类群体各有账本：通胀抬高老人生活成本，却让农户多卖点钱；工人加薪底线让工人高兴，却压小商户利润；放宽摊点让零工有活，却抢门店客流。<b>没有任何政策能讨所有人欢心</b>。群体满意度会改变会上代表的投票倾向与政策落地的推进阻力；把本来不满的群体再往死里逼，还会直接引爆信访苗头。</div>'
+      + cards
+      + '<div class="sec-t" style="margin:12px 0 6px">' + (inMeet ? '二、当前会议议题：群体风向与递话动员' : '二、会议议题群体风向预览（开会时此处可动员递话）') + '</div>' + (meetRows || '<div class="fac-note">暂无可预览议题。</div>')
+      + '<div class="sec-t" style="margin:12px 0 6px">三、近期群体博弈与动向记录</div>' + (logs || '<div class="fac-note">最近风平浪静，还没有群体层面的博弈记录。</div>');
+  }
+
+  function openDom(mode) {
+    if (typeof document === "undefined") return false;
+    var el = document.getElementById("hxIntGroupsOv");
+    if (!el) { el = document.createElement("div"); el.id = "hxIntGroupsOv"; el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px"; document.body.appendChild(el); }
+    el.innerHTML = bodyHtml(); return true;
+  }
+  function refreshDom() { var el = document.getElementById("hxIntGroupsOv"); if (el) el.innerHTML = bodyHtml(); }
+  function closeDom() { var el = document.getElementById("hxIntGroupsOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
+
+  function actDom(fn, a1, a2) {
+    var r = fn === "tilt" ? enactTilt(a1) : (fn === "lobby" ? lobbyGroupOpt(a1, parseInt(a2, 10)) : { ok: false, err: "未知操作" });
+    if (!r.ok && r.err) { try { root.toast(r.err); } catch (eT) { } }
+    refreshDom();
+    return r;
+  }
+
+  HX.intGroups = {
+    ORDER: ORDER, GDEF: GDEF, TILTS: TILTS, ensure: ensure, compute: computeGroups, activeBonus: activeBonus,
+    agendaGroupImpact: agendaGroupImpact, weightedImp: weightedImp, meetStanceShift: meetStanceShift, lobbyGroupOpt: lobbyGroupOpt,
+    execInfo: execInfo, onMeetingVote: onMeetingVote, tiltCost: tiltCost, tiltWhy: tiltWhy, enactTilt: enactTilt,
+    tickMonth: tickMonth, chipsHtml: chipsHtml, optChipsHtml: optChipsHtml, panelHtml: panelHtml, bodyHtml: bodyHtml,
+    openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom
+  };
+})(typeof window !== "undefined" ? window : this);
 
 /* ===== 信息分层门控与呈报修饰（0.93.28「虚实」，31.2-10） =====
    G.local 存真实态势（不动真值，兼容全部账本/回写探针）；玩家日常在面板与文件里读到的是
@@ -54282,6 +54951,7 @@ function facPanelHtml(s){
     }
   }
   try{if(window.HX&&HX.infoGate)h+=HX.infoGate.panelHtml(G);}catch(eIG){}
+  try{if(window.HX&&HX.intGroups)h+=HX.intGroups.panelHtml(G);}catch(eITG){}
   try{if(window.HX&&HX.facOm)h+=HX.facOm.panelHtml(G,u);}catch(eOP){}
   try{if(window.HX&&HX.extTrade)h+=HX.extTrade.panelHtml(G,u);}catch(eEP){}
   h+=facEntHtml(s,u,lvl);
@@ -124270,6 +124940,7 @@ function stanceDetail(n,ag,opt){
   if(typeof lineStanceShift==="function")s+=lineStanceShift(n);
   s+=charterStanceShift(n);
   s+=factionWhipShift(n,ag,opt);
+  if(window.HX&&HX.intGroups)s+=HX.intGroups.meetStanceShift(n,ag,opt);
   /* 主持人点了他的名：被点到的人要先说话，说话前总要往主持人那边靠半步 */
   if(n.calledOn===ag.id)s+=0.10;
   var th=(BAL.meetStanceTh!==undefined?BAL.meetStanceTh:0.16);
