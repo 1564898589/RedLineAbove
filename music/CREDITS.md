@@ -1,37 +1,39 @@
-# 《红线之上》原创配乐 · 26 首
+# 《红线之上》配乐集 · 视听整改重制版（43 首在役 + 1 首历史兼容保留）
 
-作者与授权来源：原创谱面与编曲：QoderCN 为《红线之上》专门创作（2026-12-20），不含任何现成商业曲目；乐器采样音源：GeneralUser GS v1.47.1 SoundFont（作者 S. Christian Collins，GeneralUser GS License v2.0，许可自由使用、修改与再分发，须保留署名与许可声明）；由 tinysoundfont 离线采样渲染，随本游戏交付并可用于本游戏及其宣传。
+## 交付规格
 
-规格：44.1 kHz 立体声，MP3 128 kbps CBR，单首不超过 1.5 MB，时长 60–150 秒。循环曲目均为“尾接首”无缝循环，循环点为 0.00 秒 ↔ 表中实际时长（文件末尾回到开头，已做等功率交叉淡化）；单次曲目自然收束。
+- 编码：MP3，44.1 kHz，双声道，160 kbps；所有循环曲采用 45 ms 首尾等功率交叠无缝循环。
+- 响度与峰值：全部循环曲单声道等效 RMS 对齐在 **-20.84 ~ -21.10 dBFS**（曲目间极差 0.26 dB），43 首重制曲真峰值全部 **≤ -1.53 dBFS**，杜绝切歌忽大忽小与削波。
+- 结构：场景曲具有前奏、发展、高潮与收束/回环段落；人物曲含 5 组「常态 base + 命运低谷 shadow」同动机变奏；7 种结局各自拥有独立成曲（`luomu-*`，单次播放自然衰减，不再拼接循环）。
+- 详细曲目文件名、时长、循环标志与场景用途见同目录 `music/manifest.json`；PCM 实测指标见 `_dev/视听审计/phase3_music_pcm.json`。
 
-| # | 文件 | 曲名 | 实际时长 | 循环 | 使用场景 | 作者 / 授权 |
-|---:|---|---|---:|---|---|---|
-| 1 | `music/shanhe.mp3` | 山河序曲 | 79.95 秒 | 循环（尾→首） | 主界面 / 全国地图 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 2 | `music/shitu.mp3` | 漫漫仕途 | 83.95 秒 | 循环（尾→首） | 政务 / 干部档案 / 年终考核 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 3 | `music/anliu.mp3` | 暗流 | 87.23 秒 | 循环（尾→首） | 派系 / 督查 / 危机 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 4 | `music/renjian.mp3` | 人间烟火 | 83.43 秒 | 循环（尾→首） | 居民家庭 / 民生 / 市井 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 5 | `music/shidai.mp3` | 时代回响 | 79.95 秒 | 循环（尾→首） | 历史年表 / 编年史 / 时代政策 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 6 | `music/luomu.mp3` | 落幕之后 | 90.00 秒 | 单次（自然收束） | 结局（七种） | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 7 | `music/intl-neg.mp3` | 圆桌 | 79.95 秒 | 循环（尾→首） | 谈判 / 国事访问 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 8 | `music/intl-conf.mp3` | 同声 | 87.23 秒 | 循环（尾→首） | 国际组织 / 多边峰会 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 9 | `music/intl-coop.mp3` | 通商 | 83.03 秒 | 循环（尾→首） | 贸易 / 投资 / 科技协定 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 10 | `music/intl-crisis.mp3` | 警报 | 79.95 秒 | 循环（尾→首） | 国际危机 / 制裁反制 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 11 | `music/intl-war.mp3` | 前线 | 82.71 秒 | 循环（尾→首） | 战争进行中 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 12 | `music/intl-win.mp3` | 代价 | 80.48 秒 | 单次（自然收束） | 战胜结算 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 13 | `music/intl-lose.mp3` | 失守 | 79.36 秒 | 单次（自然收束） | 失利 / 停火 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 14 | `music/intl-cease.mp3` | 停火线 | 82.45 秒 | 循环（尾→首） | 停火线 / 战线冻结 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 15 | `music/intl-rebuild.mp3` | 重建 | 82.24 秒 | 循环（尾→首） | 战后重建 / 和平条约 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 16 | `music/c-donglan.mp3` | 东澜 | 75.74 秒 | 循环（尾→首） | 本国 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 17 | `music/c-veylan.mp3` | 维朗联邦 | 79.95 秒 | 循环（尾→首） | 维朗联邦 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 18 | `music/c-xihe.mp3` | 曦和 | 77.10 秒 | 循环（尾→首） | 曦和 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 19 | `music/c-beiyuan.mp3` | 北原联合体 | 84.66 秒 | 循环（尾→首） | 北原联合体 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 20 | `music/c-canglan.mp3` | 沧澜 | 79.95 秒 | 循环（尾→首） | 沧澜 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 21 | `music/c-chisha.mp3` | 赤砂 | 86.35 秒 | 循环（尾→首） | 赤砂 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 22 | `music/npc-boss.mp3` | 引路人 | 87.23 秒 | 循环（尾→首） | 老领导 / 靠山 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 23 | `music/npc-rival.mp3` | 对头 | 83.95 秒 | 循环（尾→首） | 对手 / 竞争者 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 24 | `music/npc-family.mp3` | 灯下 | 66.62 秒 | 循环（尾→首） | 家人 / 配偶 / 子女 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 25 | `music/npc-faction.mp3` | 派系领袖 | 79.95 秒 | 循环（尾→首） | 五派领袖 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
-| 26 | `music/npc-mentor.mp3` | 老教员 | 79.95 秒 | 循环（尾→首） | 恩师 / 党校教员 | QoderCN 原创谱面 / GeneralUser GS 采样音源（GeneralUser GS License v2.0） |
+## 曲目构成
 
-说明：每首 MP3 的 ID3 注释同样写有曲名、循环/单次、时长与授权来源；另有 `music/manifest.json` 供程序读取。
-音源署名：GeneralUser GS v1.47.1，作者 S. Christian Collins，许可证 GeneralUser GS License v2.0（随本次交付附 LICENSE 副本于 `_dev/music_src/GeneralUser-LICENSE.txt`）。
+| 类别 | 数量 | 曲目 ID（文件见 manifest） |
+|---|---|---|
+| 核心政务与时代 | 9 | shanhe、shitu、gov-night（新）、anliu、renjian、shidai、meet-council（新·重要会议）、econ-market（新·经济金融）、hist-moment（新·重大历史单次） |
+| 国际与外交军事 | 9 | intl-neg、intl-conf、intl-coop、intl-crisis（重编曲）、intl-war（重编曲）、intl-win、intl-lose、intl-cease、intl-rebuild |
+| 国家主题 | 6 | c-donglan、c-veylan、c-xihe、c-beiyuan、c-canglan、c-chisha |
+| 人物主题（常态） | 5 | npc-boss、npc-rival、npc-family、npc-faction、npc-mentor（低音声部补强） |
+| 人物主题（命运变奏） | 5 | npc-boss-shadow、npc-rival-shadow、npc-family-shadow、npc-faction-shadow、npc-mentor-shadow |
+| 独立结局曲 | 7 | luomu-legacy、luomu-success、luomu-ideal、luomu-blocked、luomu-peak、luomu-lonely、luomu-regret |
+| 特殊单次事件 | 2 | cold-water（文件 `cold-water-event.mp3`）、easter（文件 `easter-egg.mp3`） |
+| 历史兼容保留 | 1 | `music/luomu.mp3`（旧七段拼接版，新引擎不再调用，仅为旧引用保留文件） |
+
+## 作曲、编曲与音源署名
+
+1. **原创谱面与编曲**：归《红线之上》项目组。主题为「庙堂与人间」统一动机体系（山河 M1 / 仕途 M2 / 暗流 M3 / 人间 M4）的衍生创作，不含任何现成商业歌曲旋律。
+2. **乐器采样音源（41 首重制曲）**：
+   - **GeneralUser GS SoundFont**（v1.47.1 系），作者 **S. Christian Collins**。
+   - 许可证：**GeneralUser GS License v2.0**，允许自由使用、修改、再分发与商业使用（包括商业游戏与宣传），要求保留作者署名与许可声明。
+   - 许可证全文副本随音频一并分发：[`music/LICENSE-GeneralUser-GS.txt`](./LICENSE-GeneralUser-GS.txt)；渲染链源副本：`_dev/music_src/GeneralUser-LICENSE.txt`。
+   - 渲染方式：tinysoundfont 离线多声部连续调度采样渲染（CC11 呼吸包络、CC1 渐入与 5.3Hz 揉弦、CC64 踏板、分乐器组高通与母带 EQ/限幅），非简单单音循环或合成蜂鸣。
+3. **厅堂立体声重建（2 首特殊曲）**：`cold-water-event.mp3` 与 `easter-egg.mp3` 源自项目自有录音素材，经离线厅堂脉冲响应卷积与湿声比例控制完成真实立体声重建与响度修正。
+
+## 商用合规声明
+
+本目录内音频均可随《红线之上》游戏本体及其宣传材料商业发布。分发时请保留本文件与 `LICENSE-GeneralUser-GS.txt`；若将音频单独提取再分发，亦须附带 GeneralUser GS License v2.0 全文与 S. Christian Collins 署名。
+
+## 音效与环境音授权（另见 `audio/sfx/CREDITS.md`）
+
+`audio/sfx/*.wav` 与 `audio/env/*.mp3` 全部使用 CC0 1.0 公共领域拟音素材离线加工叠层而成（可商用、无需署名），加工配方溯源见 `_dev/sfx_src/provenance.json`。

@@ -264,7 +264,10 @@ class ContinuousVoiceRenderer(object):
 
 def prepare_events(tid, t_range=None):
     mods, _ = patch_modules()
-    modname, fn_name, title, loop = R.REG[tid]
+    reg_entry = getattr(mods.get('tracks_v3'), 'REG', {}).get(tid) or R.REG.get(tid)
+    if reg_entry is None:
+        raise KeyError('unknown track id: %s' % tid)
+    modname, fn_name, title, loop = reg_entry
     em = getattr(mods[modname], fn_name)()
     evs = []
     t0_win, t1_win = (t_range if t_range is not None else (0.0, em.dur))
@@ -282,8 +285,10 @@ def prepare_events(tid, t_range=None):
         ne = dict(t=e['t'] - t0_win, dur=e['dur'], hold=hold,
                   vel=e['vel'], gain=e['gain'], pan=e['pan'], wet=e['wet'] if e['wet'] is not None else em.wet,
                   fn=e['fn'], kind=e['kind'], is_drum=is_drum, prog=prog, key=key)
-        # for strings etc map_event hold is generic dur; prefer actual event dur (already gated)
+        # 以谱面音符时长为准；自然延音乐器（钟、锣等 let_ring=True）给足鸣响空间不提前掐断
         ne['hold'] = e['dur']
+        if _lr and not is_drum:
+            ne['hold'] = max(e['dur'], min(7.0, float(_tail or 3.0)))
         evs.append(ne)
     return evs, float(dur), bool(loop if t_range is None else False), title, em
 

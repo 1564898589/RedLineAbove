@@ -1,247 +1,503 @@
 {
-  "author": "QoderCN",
-  "license": "原创谱面与编曲：QoderCN 为《红线之上》专门创作（2026-12-20），不含任何现成商业曲目；乐器采样音源：GeneralUser GS v1.47.1 SoundFont（作者 S. Christian Collins，GeneralUser GS License v2.0，许可自由使用、修改与再分发，须保留署名与许可声明）；由 tinysoundfont 离线采样渲染，随本游戏交付并可用于本游戏及其宣传。",
-  "sample_source": "GeneralUser GS v1.47.1 SoundFont by S. Christian Collins (GeneralUser GS License v2.0)",
+  "version": "3.0 (视听整改重制版)",
+  "author": "《红线之上》项目组（原创谱面与编曲）；重制离线采样渲染管线 sf_render_v2 + tracks_v3",
+  "license": "原创谱面与编曲归《红线之上》项目组；乐器采样音源 GeneralUser GS SoundFont（作者 S. Christian Collins，GeneralUser GS License v2.0，许可自由使用、修改、再分发与商业使用，须保留署名与许可声明，全文见 music/LICENSE-GeneralUser-GS.txt）；cold-water-event 与 easter-egg 为项目自有录音经厅堂卷积立体声重建。",
+  "sample_source": "GeneralUser GS SoundFont by S. Christian Collins (GeneralUser GS License v2.0)",
   "format": {
     "codec": "mp3",
     "sample_rate": 44100,
     "channels": 2,
-    "bitrate_kbps": 128
+    "bitrate_kbps": 160
+  },
+  "counts": {
+    "active": 43,
+    "loop": 31,
+    "once": 12,
+    "legacy_retained": 1
   },
   "tracks": [
     {
       "id": "shanhe",
       "file": "music/shanhe.mp3",
       "title": "山河序曲",
-      "duration": 79.954,
+      "duration": 79.89,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "主界面 / 全国地图"
+      "scene": "主界面 / 全国地图",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
       "id": "shitu",
       "file": "music/shitu.mp3",
       "title": "漫漫仕途",
-      "duration": 83.954,
+      "duration": 83.89,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "政务 / 干部档案 / 年终考核"
+      "scene": "政务 / 干部档案 / 年终考核",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "gov-night",
+      "file": "music/gov-night.mp3",
+      "title": "夜灯",
+      "duration": 77.31,
+      "loop": true,
+      "loop_point": "end->start",
+      "scene": "深夜政务 / 案头批阅与独思",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
       "id": "anliu",
       "file": "music/anliu.mp3",
       "title": "暗流",
-      "duration": 87.226,
+      "duration": 87.16,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "派系 / 督查 / 危机"
+      "scene": "派系 / 督查 / 危机",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
       "id": "renjian",
       "file": "music/renjian.mp3",
       "title": "人间烟火",
-      "duration": 83.432,
+      "duration": 83.37,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "居民家庭 / 民生 / 市井"
+      "scene": "居民家庭 / 民生 / 市井",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
       "id": "shidai",
       "file": "music/shidai.mp3",
       "title": "时代回响",
-      "duration": 79.954,
+      "duration": 79.89,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "历史年表 / 编年史 / 时代政策"
+      "scene": "历史年表 / 编年史 / 时代政策",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
-      "id": "luomu",
-      "file": "music/luomu.mp3",
-      "title": "落幕之后",
-      "duration": 90.0,
+      "id": "meet-council",
+      "file": "music/meet-council.mp3",
+      "title": "议程之上",
+      "duration": 71.89,
+      "loop": true,
+      "loop_point": "end->start",
+      "scene": "重要会议 / 常委会与议程表决",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "econ-market",
+      "file": "music/econ-market.mp3",
+      "title": "脉动之城",
+      "duration": 78.44,
+      "loop": true,
+      "loop_point": "end->start",
+      "scene": "经济金融 / 股票市场与商业谈判",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "hist-moment",
+      "file": "music/hist-moment.mp3",
+      "title": "大潮",
+      "duration": 55.54,
       "loop": false,
-      "loop_point": null,
-      "scene": "结局（七种）"
-    },
-    {
-      "id": "intl-neg",
-      "file": "music/intl-neg.mp3",
-      "title": "圆桌",
-      "duration": 79.954,
-      "loop": true,
-      "loop_point": "end->start",
-      "scene": "谈判 / 国事访问"
-    },
-    {
-      "id": "intl-conf",
-      "file": "music/intl-conf.mp3",
-      "title": "同声",
-      "duration": 87.226,
-      "loop": true,
-      "loop_point": "end->start",
-      "scene": "国际组织 / 多边峰会"
-    },
-    {
-      "id": "intl-coop",
-      "file": "music/intl-coop.mp3",
-      "title": "通商",
-      "duration": 83.03,
-      "loop": true,
-      "loop_point": "end->start",
-      "scene": "贸易 / 投资 / 科技协定"
-    },
-    {
-      "id": "intl-crisis",
-      "file": "music/intl-crisis.mp3",
-      "title": "警报",
-      "duration": 79.954,
-      "loop": true,
-      "loop_point": "end->start",
-      "scene": "国际危机 / 制裁反制"
-    },
-    {
-      "id": "intl-war",
-      "file": "music/intl-war.mp3",
-      "title": "前线",
-      "duration": 82.712,
-      "loop": true,
-      "loop_point": "end->start",
-      "scene": "战争进行中"
-    },
-    {
-      "id": "intl-win",
-      "file": "music/intl-win.mp3",
-      "title": "代价",
-      "duration": 80.483,
-      "loop": false,
-      "loop_point": null,
-      "scene": "战胜结算"
-    },
-    {
-      "id": "intl-lose",
-      "file": "music/intl-lose.mp3",
-      "title": "失守",
-      "duration": 79.357,
-      "loop": false,
-      "loop_point": null,
-      "scene": "失利 / 停火"
+      "loop_point": "once",
+      "scene": "重大历史事件（单次曲，演完回落场景曲）",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
       "id": "intl-cease",
       "file": "music/intl-cease.mp3",
       "title": "停火线",
-      "duration": 82.454,
+      "duration": 82.39,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "停火线 / 战线冻结"
+      "scene": "停火线 / 战线冻结",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "intl-conf",
+      "file": "music/intl-conf.mp3",
+      "title": "同声",
+      "duration": 87.16,
+      "loop": true,
+      "loop_point": "end->start",
+      "scene": "国际组织 / 多边峰会",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "intl-coop",
+      "file": "music/intl-coop.mp3",
+      "title": "通商",
+      "duration": 82.97,
+      "loop": true,
+      "loop_point": "end->start",
+      "scene": "贸易 / 投资 / 科技协定",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "intl-crisis",
+      "file": "music/intl-crisis.mp3",
+      "title": "警报",
+      "duration": 72.94,
+      "loop": true,
+      "loop_point": "end->start",
+      "scene": "国际危机 / 制裁反制",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "intl-lose",
+      "file": "music/intl-lose.mp3",
+      "title": "失守",
+      "duration": 74.76,
+      "loop": false,
+      "loop_point": "once",
+      "scene": "失利 / 停火",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "intl-neg",
+      "file": "music/intl-neg.mp3",
+      "title": "圆桌",
+      "duration": 79.89,
+      "loop": true,
+      "loop_point": "end->start",
+      "scene": "谈判 / 国事访问",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
       "id": "intl-rebuild",
       "file": "music/intl-rebuild.mp3",
       "title": "重建",
-      "duration": 82.239,
+      "duration": 82.18,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "战后重建 / 和平条约"
+      "scene": "战后重建 / 和平条约",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
-      "id": "c-donglan",
-      "file": "music/c-donglan.mp3",
-      "title": "东澜",
-      "duration": 75.743,
+      "id": "intl-war",
+      "file": "music/intl-war.mp3",
+      "title": "前线",
+      "duration": 76.69,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "本国"
+      "scene": "战争进行中",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
-      "id": "c-veylan",
-      "file": "music/c-veylan.mp3",
-      "title": "维朗联邦",
-      "duration": 79.954,
-      "loop": true,
-      "loop_point": "end->start",
-      "scene": "维朗联邦"
-    },
-    {
-      "id": "c-xihe",
-      "file": "music/c-xihe.mp3",
-      "title": "曦和",
-      "duration": 77.096,
-      "loop": true,
-      "loop_point": "end->start",
-      "scene": "曦和"
+      "id": "intl-win",
+      "file": "music/intl-win.mp3",
+      "title": "代价",
+      "duration": 75.88,
+      "loop": false,
+      "loop_point": "once",
+      "scene": "战胜结算",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
       "id": "c-beiyuan",
       "file": "music/c-beiyuan.mp3",
       "title": "北原联合体",
-      "duration": 84.659,
+      "duration": 84.6,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "北原联合体"
+      "scene": "北原联合体",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
       "id": "c-canglan",
       "file": "music/c-canglan.mp3",
       "title": "沧澜",
-      "duration": 79.954,
+      "duration": 79.89,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "沧澜"
+      "scene": "沧澜",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
       "id": "c-chisha",
       "file": "music/c-chisha.mp3",
       "title": "赤砂",
-      "duration": 86.354,
+      "duration": 86.29,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "赤砂"
+      "scene": "赤砂",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "c-donglan",
+      "file": "music/c-donglan.mp3",
+      "title": "东澜",
+      "duration": 75.68,
+      "loop": true,
+      "loop_point": "end->start",
+      "scene": "本国",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "c-veylan",
+      "file": "music/c-veylan.mp3",
+      "title": "维朗联邦",
+      "duration": 79.89,
+      "loop": true,
+      "loop_point": "end->start",
+      "scene": "维朗联邦",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "c-xihe",
+      "file": "music/c-xihe.mp3",
+      "title": "曦和",
+      "duration": 77.03,
+      "loop": true,
+      "loop_point": "end->start",
+      "scene": "曦和",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
       "id": "npc-boss",
       "file": "music/npc-boss.mp3",
       "title": "引路人",
-      "duration": 87.226,
+      "duration": 87.16,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "老领导 / 靠山"
+      "scene": "老领导 / 靠山",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "npc-boss-shadow",
+      "file": "music/npc-boss-shadow.mp3",
+      "title": "引路人·夜雨",
+      "duration": 82.65,
+      "loop": true,
+      "loop_point": "end->start",
+      "scene": "老领导 / 靠山失势或疏远（命运变奏）",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
       "id": "npc-rival",
       "file": "music/npc-rival.mp3",
       "title": "对头",
-      "duration": 83.954,
+      "duration": 83.89,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "对手 / 竞争者"
+      "scene": "对手 / 竞争者",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "npc-rival-shadow",
+      "file": "music/npc-rival-shadow.mp3",
+      "title": "对头·逆转",
+      "duration": 62.5,
+      "loop": true,
+      "loop_point": "end->start",
+      "scene": "对手 / 竞争者压制与摊牌（命运变奏）",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
       "id": "npc-family",
       "file": "music/npc-family.mp3",
       "title": "灯下",
-      "duration": 66.62,
+      "duration": 66.56,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "家人 / 配偶 / 子女"
+      "scene": "家人 / 配偶 / 子女",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "npc-family-shadow",
+      "file": "music/npc-family-shadow.mp3",
+      "title": "灯下·凉秋",
+      "duration": 79.89,
+      "loop": true,
+      "loop_point": "end->start",
+      "scene": "家人 / 配偶 / 子女病重或离散（命运变奏）",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
       "id": "npc-faction",
       "file": "music/npc-faction.mp3",
       "title": "派系领袖",
-      "duration": 79.954,
+      "duration": 79.89,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "五派领袖"
+      "scene": "五派领袖",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "npc-faction-shadow",
+      "file": "music/npc-faction-shadow.mp3",
+      "title": "派系·暗涌",
+      "duration": 77.73,
+      "loop": true,
+      "loop_point": "end->start",
+      "scene": "五派领袖对立与派系危机（命运变奏）",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
     },
     {
       "id": "npc-mentor",
       "file": "music/npc-mentor.mp3",
       "title": "老教员",
-      "duration": 79.954,
+      "duration": 79.89,
       "loop": true,
       "loop_point": "end->start",
-      "scene": "恩师 / 党校教员"
+      "scene": "恩师 / 党校教员",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "npc-mentor-shadow",
+      "file": "music/npc-mentor-shadow.mp3",
+      "title": "老教员·秋深",
+      "duration": 95.89,
+      "loop": true,
+      "loop_point": "end->start",
+      "scene": "恩师 / 党校教员晚年或病榻（命运变奏）",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "luomu-blocked",
+      "file": "music/luomu-blocked.mp3",
+      "title": "壮志未酬",
+      "duration": 53.83,
+      "loop": false,
+      "loop_point": "once",
+      "scene": "结局：壮志未酬 / 仕途受阻",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "luomu-ideal",
+      "file": "music/luomu-ideal.mp3",
+      "title": "初心如愿",
+      "duration": 49.97,
+      "loop": false,
+      "loop_point": "once",
+      "scene": "结局：初心如愿 / 理想达成",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "luomu-legacy",
+      "file": "music/luomu-legacy.mp3",
+      "title": "山河为名",
+      "duration": 52.6,
+      "loop": false,
+      "loop_point": "once",
+      "scene": "结局：青史留名 / 山河为名",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "luomu-lonely",
+      "file": "music/luomu-lonely.mp3",
+      "title": "灯下独行",
+      "duration": 62.9,
+      "loop": false,
+      "loop_point": "once",
+      "scene": "结局：灯下独行 / 孤独终老",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "luomu-peak",
+      "file": "music/luomu-peak.mp3",
+      "title": "高处寒",
+      "duration": 55.74,
+      "loop": false,
+      "loop_point": "once",
+      "scene": "结局：高处不胜寒 / 权力巅峰孤独",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "luomu-regret",
+      "file": "music/luomu-regret.mp3",
+      "title": "晚钟遗恨",
+      "duration": 59.4,
+      "loop": false,
+      "loop_point": "once",
+      "scene": "结局：晚钟遗恨 / 忏悔与追悔",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "luomu-success",
+      "file": "music/luomu-success.mp3",
+      "title": "功成身退",
+      "duration": 51.05,
+      "loop": false,
+      "loop_point": "once",
+      "scene": "结局：功成身退 / 平稳交接",
+      "bitrate_kbps": 160,
+      "sample_source": "GeneralUser GS SoundFont (S. Christian Collins, GeneralUser GS License v2.0); tinysoundfont multi-voice offline render"
+    },
+    {
+      "id": "cold-water",
+      "file": "music/cold-water-event.mp3",
+      "title": "冷水",
+      "duration": 21.32,
+      "loop": false,
+      "loop_point": "once",
+      "scene": "特殊事件：冷水事件（单次，与彩蛋互斥）",
+      "bitrate_kbps": 160,
+      "sample_source": "Original recording with offline hall convolution stereo reconstruction"
+    },
+    {
+      "id": "easter",
+      "file": "music/easter-egg.mp3",
+      "title": "画像之前",
+      "duration": 46.28,
+      "loop": false,
+      "loop_point": "once",
+      "scene": "特殊彩蛋：人民彩蛋曲（单次，与冷水事件互斥）",
+      "bitrate_kbps": 160,
+      "sample_source": "Original recording with offline hall convolution stereo reconstruction"
+    }
+  ],
+  "legacy_tracks": [
+    {
+      "id": "luomu",
+      "file": "music/luomu.mp3",
+      "title": "落幕（旧七段拼接版，已由 7 首独立结局曲替代）",
+      "loop": false,
+      "legacy": true,
+      "note": "保留仅为旧存档/外部引用兼容，新引擎不再播放此拼接文件。"
     }
   ]
 }
