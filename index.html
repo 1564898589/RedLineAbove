@@ -38656,9 +38656,382 @@ function localBookWriteback(G){
   led.localBack=back;
   return back;
 }
+
+/* ===== 外部经济与外交 → 企业订单明细（0.93.27「订单」，31.8-3 / 31.8-5） =====
+   原有传导只到省级 tradeShock 均值；本模块为玩家所在省的在营企业建逐企业外部订单簿 en.xOrd：
+   按企业行业出口敞口与个体外贸依赖度 expDep 拆出 3 个海外买家订单槽（国别读 G.intl 真实关系、
+   互制裁/制裁我方、战争与 trade 协定），订单倍数变化按 expDep 折算成 en.extOrdGrow 喂进
+   economy.tickEnterprise（与省级均值 tradeShock 叠加，不冲掉政府工程 en.contract）。
+   玩家三条干预路线：
+   · 拓市拿单 developOrders：花本级财政（35% 额度）与精力，在关系友好且无制裁国家签新订单（衰减加成）；
+   · 纾困稳岗 bailout：本级财政 35% 额度，写引擎原生 en.favor（2 年减税/降险/增营收/稳用工）并当年补订单缺口；
+   · 经贸交涉 diploPush：花精力与人脉，直接提升 G.intl.c[coId].rel（跨过自然解制裁阈值后由国际模型解除制裁），
+     关系与订单即时重算。玩家干预 → 国别关系 → 企业订单明细 → 营收/利润/用工/税（economy 原生链）闭环。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  function fin(v, d) { return (v === undefined || v === null || isNaN(v)) ? d : v; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function G0() { return root.G; }
+  function h32(str) { var s = String(str), h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) | 0; } return (h >>> 0); }
+
+  var IND_EXP = { manufacture: 0.78, tech: 0.72, agri: 0.42, energy: 0.45, service: 0.18 };
+
+  function ensure(G) {
+    G = G || G0(); if (!G) return null;
+    if (!G.extTrade || typeof G.extTrade !== "object") G.extTrade = { year: 0, acts: {}, devY: {}, dpY: {} };
+    if (!G.extTrade.acts || typeof G.extTrade.acts !== "object") G.extTrade.acts = {};
+    if (!G.extTrade.devY || typeof G.extTrade.devY !== "object") G.extTrade.devY = {};
+    if (!G.extTrade.dpY || typeof G.extTrade.dpY !== "object") G.extTrade.dpY = {};
+    return G.extTrade;
+  }
+  function myProvName(G) { return (G.place2 && G.place2.prov) || (root.WORLD && root.WORLD.province) || ""; }
+  function myProvRow(G) {
+    var pn = myProvName(G);
+    return ((G.juris && G.juris.prov && G.juris.prov.list) || []).filter(function (r) { return !r.isNation && r.name === pn; })[0] || null;
+  }
+  function allCountries() { return (root.HX && HX.intlData && HX.intlData.COUNTRIES) || []; }
+  function intlC(G, coId) {
+    try {
+      if (!G.intl || !G.intl.c || !G.intl.c[coId]) {
+        if (root.HX && HX.intlSim && HX.intlSim.ensure) HX.intlSim.ensure(G);
+      }
+      return (G.intl && G.intl.c) ? G.intl.c[coId] : null;
+    } catch (e) { return null; }
+  }
+  function expDepOf(en) {
+    var base = IND_EXP[en.industry]; if (base === undefined) base = 0.25;
+    var r = (h32("dep|" + en.id) % 1000) / 1000;
+    return Math.round(clamp(base * (0.5 + r * 0.9), 0.05, 0.85) * 100) / 100;
+  }
+  function pickBuyers(en, n) {
+    var cs = allCountries(), out = [], used = {}, seed = h32("buyers|" + en.id);
+    for (var i = 0; i < cs.length && out.length < n; i++) {
+      var idx = (seed + i * 7) % cs.length, c = cs[idx];
+      if (c && c.id && c.name && !used[c.id]) { used[c.id] = 1; out.push(c); }
+    }
+    return out;
+  }
+  function ensureEnt(G, en) {
+    if (!en || en.status === "bankrupt") return null;
+    if (!en.xOrd || typeof en.xOrd !== "object" || !Array.isArray(en.xOrd.slots)) {
+      var dep = expDepOf(en);
+      en.xOrd = { dep: dep, grow: 0, total: 0, baseTotal: Math.max(10, Math.round(en.revenue * dep)), aidGrow: 0, slots: [] };
+      var bs = pickBuyers(en, 3), each = Math.max(20, Math.round(en.revenue * dep / Math.max(1, bs.length)));
+      bs.forEach(function (c) { en.xOrd.slots.push({ co: c.id, name: c.name, amt: each, lastAmt: each, mul: 1, st: "ok", why: "外需平稳", boost: 0 }); });
+      en.xOrd.total = each * bs.length;
+    }
+    if (typeof en.xOrd.dep !== "number") en.xOrd.dep = expDepOf(en);
+    return en.xOrd;
+  }
+
+  function slotCalc(G, en, s, noise) {
+    var c = intlC(G, s.co), rel = c ? fin(c.rel, 50) : 50;
+    var add = (rel - 50) * 0.004, why = "外需平稳";
+    var war = c && c.war && c.war.status === "ongoing";
+    var sBy = c && c.sanctionBy, sMine = c && c.sanction;
+    var fta = c && c.treaties && c.treaties.trade;
+    if (sBy) { add -= (en.industry === "tech" ? 0.50 : 0.38); why = "对方制裁我方限制进口"; }
+    if (war) { add -= 0.55; why = "对方处在战争中航运受阻"; }
+    if (sMine) { add -= 0.18; why = why === "外需平稳" ? "我方限制与其贸易往来" : why + "，兼受我方贸易限制"; }
+    if (fta) { add += 0.15; if (why === "外需平稳") why = "贸易协定生效关税下调"; else why += "（有贸易协定缓冲）"; }
+    add += (rel - 50) * 0.0012; // 额外体现关系连续斜率（高于 65 的关系溢价明显）
+    add += fin(s.boost, 0) + (noise || 0);
+    var mul = clamp(1 + add, 0.2, 1.6);
+    var st = mul < 0.75 ? "cut" : (mul < 0.92 ? "warn" : "ok");
+    return { mul: Math.round(mul * 100) / 100, st: st, why: why, rel: Math.round(rel) };
+  }
+
+  function refreshEnt(G, en) {
+    var o = ensureEnt(G, en); if (!o) return null;
+    var tot = 0, badWhy = null;
+    o.slots.forEach(function (s) {
+      var r = slotCalc(G, en, s, 0);
+      s.mul = r.mul; s.st = r.st; s.why = r.why;
+      s.lastAmt = Math.max(0, Math.round(s.amt * s.mul));
+      tot += s.lastAmt;
+      if (!badWhy && (r.st === "cut" || r.st === "warn")) badWhy = s.name + "：" + r.why;
+    });
+    o.total = tot;
+    var base = Math.max(10, fin(o.baseTotal, tot));
+    var relChg = tot / base - 1;
+    o.grow = Math.round(clamp(relChg * fin(o.dep, 0.3) + fin(o.aidGrow, 0), -0.12, 0.08) * 10000) / 10000;
+    en.extOrdGrow = o.grow;
+    o.note = badWhy || (relChg >= 0.08 ? "海外订单扩容" : "外部订单大体平稳");
+    return o;
+  }
+
+  function myEnts(G, u) {
+    var prow = myProvRow(G), all = (prow && prow.enterprises) || [];
+    var provP = (u && u.k && root.regionName) ? root.regionName(u.k) : myProvName(G);
+    var sameProv = all.filter(function (en) { return en && en.status !== "bankrupt" && (!en.prov || en.prov === myProvName(G)); });
+    if (!sameProv.length && provP && provP !== myProvName(G)) {
+      var pr2 = ((G.juris && G.juris.prov && G.juris.prov.list) || []).filter(function (r) { return !r.isNation && r.name === provP; })[0];
+      if (pr2) sameProv = (pr2.enterprises || []).filter(function (en) { return en && en.status !== "bankrupt"; });
+    }
+    return sameProv.filter(function (en) {
+      if (!u) return true;
+      if (u.city && en.city) return en.city === u.city;
+      return true;
+    });
+  }
+
+  function tickYear(G, force) {
+    G = G || G0();
+    if (!G || !G.juris) return { skipped: true };
+    ensure(G);
+    if (!force && G.extTrade.year === G.year) return { skipped: true };
+    G.extTrade.year = G.year;
+    var list = myEnts(G, null), n = 0, sumChg = 0, hurtN = 0;
+    list.forEach(function (en) {
+      var o = ensureEnt(G, en); if (!o) return;
+      o.aidGrow = 0;
+      o.slots.forEach(function (s) {
+        s.boost = Math.round(fin(s.boost, 0) * 0.45 * 1000) / 1000;
+        /* 上一年基数按本年营收×dep 渐进更新，避免永远咬死开局老基数 */
+        var baseSlot = en.revenue * o.dep / o.slots.length;
+        s.amt = Math.max(20, Math.round(s.amt * 0.5 + baseSlot * 0.5));
+      });
+      o.baseTotal = Math.max(10, Math.round(o.amtPrev && o.amtPrev > 0 ? o.amtPrev : en.revenue * o.dep));
+      refreshEnt(G, en);
+      o.amtPrev = o.total;
+      n++; sumChg += o.grow; if (o.grow < -0.02) hurtN++;
+    });
+    try { if (n > 0) root.pushLog("外贸订单年报：本省跟踪的 " + n + " 家有外单企业中，" + hurtN + " 家外部订单下滑，可在地图「外贸订单与外事拓单」里逐家拓市、纾困或开展经贸交涉。", ""); } catch (eL) { }
+    return { skipped: false, n: n, hurtN: hurtN, avgGrow: n ? Math.round(sumChg / n * 10000) / 10000 : 0 };
+  }
+
+  /* 玩家可干预企业：在本省、且若到市/县层级须与任职城市一致（省级管全省，市级管本市，县级管本县有城市名的企业） */
+  function entWhy(G, en) {
+    G = G || G0();
+    if (!G || !en) return "找不到这家企业";
+    if (G.ended) return "这一代已经落幕，先安排接棒";
+    if (en.status === "bankrupt") return "这家企业已经破产退市，救不回来";
+    var pr = myProvRow(G); if (!pr) return "找不到本省的省份账本";
+    if (en.prov && en.prov !== pr.name) return "这家企业不在你当前所在省（" + pr.name + "）";
+    var tier = (root.ROLES[G.rank] || root.ROLES[0]).tier, pc = (G.place2 && G.place2.city) || "";
+    if (tier === "city" && en.city && pc && en.city !== pc) return "这家企业属 " + en.city + "，不在你现任的地市辖区";
+    return "";
+  }
+  function fiscalRoomWhy(G, cost) {
+    var row = null, t = (root.ROLES[G.rank] || root.ROLES[0]).tier || "prov";
+    try { row = root.selfJurisRow(); } catch (e) { }
+    if (!row) {
+      var b = G.juris && G.juris[t]; if (b && b.list) b.list.forEach(function (e) { if (!row && e.self) row = e; });
+    }
+    var led = row && row.ledger;
+    if (led && led.revenue > 0) {
+      var room = Math.floor(led.revenue * 0.35 - fin(led.queueSpend, 0));
+      if (cost > room) return "本级当年追加支出额度不足（年收入 35% 上限内还差 " + (cost - Math.max(0, room)) + " 万）";
+    }
+    return "";
+  }
+  function spendLocal(G, cost) {
+    var t = (root.ROLES[G.rank] || root.ROLES[0]).tier || "prov", row = null, b0 = 0;
+    try { row = root.selfJurisRow(); } catch (e) { }
+    if (row) { if (!row.ledger) row.ledger = {}; b0 = fin(row.ledger.queueSpend, 0); }
+    try { if (HX.economy && HX.economy.addBudgetSpend) HX.economy.addBudgetSpend(G.juris, t, cost); } catch (e1) { }
+    if (row && (typeof row.ledger.queueSpend !== "number" || row.ledger.queueSpend < b0 + cost)) row.ledger.queueSpend = b0 + cost;
+    return b0 + cost;
+  }
+  function findEnt(G, enId) {
+    var all = ((myProvRow(G) || {}).enterprises) || [];
+    for (var i = 0; i < all.length; i++) if (all[i] && all[i].id === enId) return all[i];
+    return null;
+  }
+  function friendlyCountries(G, exclude) {
+    return allCountries().filter(function (c) {
+      if (exclude && exclude[c.id]) return false;
+      var st = intlC(G, c.id); if (!st) return false;
+      return fin(st.rel, 50) >= 45 && !st.sanction && !st.sanctionBy && !(st.war && st.war.status === "ongoing");
+    });
+  }
+
+  function developCost(en) { return Math.max(150, Math.round(clamp(en.revenue * 0.03, 150, 1200))); }
+  function developWhy(G, en) {
+    var w = entWhy(G, en); if (w) return w;
+    var E = ensure(G), n = fin(E.devY[en.id], 0);
+    if (E.year !== G.year) { E.devY = {}; n = 0; E.year = G.year; }
+    if (n >= 2) return "今年已为这家企业跑过两轮拓市招商，买方渠道要慢慢消化";
+    if (fin(G.energy, 50) < 8) return "精力不够（需 8 点），先休整";
+    var have = friendlyCountries(G);
+    if (!have.length) return "眼下没有跟你关系尚可又未互相制裁的国家可推，得先靠经贸交涉缓和关系";
+    var fw = fiscalRoomWhy(G, developCost(en)); if (fw) return fw;
+    return "";
+  }
+  function developOrders(G, enId) {
+    G = G || G0(); var en = findEnt(G, enId), why = developWhy(G, en);
+    if (why) return { ok: false, err: why };
+    var o = ensureEnt(G, en), cost = developCost(en);
+    spendLocal(G, cost);
+    G.energy = clamp(fin(G.energy, 50) - 8, 0, 100);
+    var haveIds = {}; o.slots.forEach(function (s) { haveIds[s.co] = 1; });
+    var pool = friendlyCountries(G, haveIds); if (!pool.length) pool = friendlyCountries(G);
+    var c1 = pool[h32("c1|" + enId + "|" + G.extTrade.devY[enId] + "|" + G.year) % pool.length];
+    /* 新订单落到关系好国家：替换最差的一个旧槽，或补第 4 槽 */
+    var worstI = 0; for (var i = 1; i < o.slots.length; i++) if (o.slots[i].lastAmt * o.slots[i].mul < o.slots[worstI].lastAmt) worstI = i;
+    var baseEach = Math.max(30, Math.round(en.revenue * o.dep / 3 * 1.25));
+    var slotObj = { co: c1.id, name: c1.name, amt: baseEach, lastAmt: baseEach, mul: 1, st: "ok", why: "外经贸团牵线新签", boost: 0.30 };
+    if (o.slots.length < 5) o.slots.push(slotObj); else o.slots[worstI] = slotObj;
+    o.baseTotal = Math.max(10, Math.round(en.revenue * o.dep));
+    refreshEnt(G, en);
+    /* 商务往来本身又反哺双边关系 +1（进真国际状态） */
+    var st = intlC(G, c1.id); if (st) st.rel = clamp(fin(st.rel, 50) + 1, 0, 100);
+    G.extTrade.devY[enId] = fin(G.extTrade.devY[enId], 0) + 1;
+    try { root.pushLog("外事拓单·" + en.name + "：花本级经费 " + cost + " 万在「" + c1.name + "」签下新买家单，外部订单总额升至 " + o.total + " 万元。", "good"); } catch (eL) { }
+    try { root.save(); } catch (eS) { }
+    return { ok: true, cost: cost, coName: c1.name, total: o.total, grow: o.grow };
+  }
+
+  function bailoutCost(en) { return Math.max(200, Math.round(clamp(en.revenue * 0.04, 200, 1500))); }
+  function bailoutWhy(G, en) {
+    var w = entWhy(G, en); if (w) return w;
+    if (en.favor && fin(en.favor.until, 0) >= G.year) return "这家企业已经在扶持期内（到 " + en.favor.until + " 年），不必重复撒钱";
+    if (!(en.xOrd && en.xOrd.grow < -0.005)) return "这家企业外部订单并未明显下滑，暂不需要专项纾困";
+    var fw = fiscalRoomWhy(G, bailoutCost(en)); if (fw) return fw;
+    return "";
+  }
+  function bailout(G, enId) {
+    G = G || G0(); var en = findEnt(G, enId), why = bailoutWhy(G, en);
+    if (why) return { ok: false, err: why };
+    var cost = bailoutCost(en);
+    spendLocal(G, cost);
+    en.favor = { until: G.year + 2, taxCut: 0.18, riskCut: 5, grow: 0.018, hire: 0.006 };
+    en.favorNote = "外贸订单纾困扶持（你任上批）";
+    var o = ensureEnt(G, en); o.aidGrow = fin(o.aidGrow, 0) + 0.035; refreshEnt(G, en);
+    try { root.pushLog("订单纾困·" + en.name + "：批本级资金 " + cost + " 万元做两年税费减免与稳岗托底，当年外部订单缺口已部分对冲，扶持到 " + (G.year + 2) + " 年。", "good"); } catch (eL) { }
+    try { root.hxAnnalsLine("pol", "本级财政出资 " + cost + " 万元对受外需冲击企业「" + en.name + "」实施订单纾困与稳岗扶持。"); } catch (eA) { }
+    try { root.save(); } catch (eS) { }
+    return { ok: true, cost: cost, until: G.year + 2 };
+  }
+
+  function diploWhy(G, coId) {
+    G = G || G0(); if (!G) return "无存档";
+    if (G.ended) return "这一代已经落幕";
+    if (fin(G.energy, 50) < 12) return "精力不够（需 12 点）";
+    if (fin(G.conn, 0) < 4) return "人脉太薄（需消耗 4 点人脉请动商务与侨商渠道）";
+    var E = ensure(G), k = coId + "@" + G.year;
+    if (E.dpY[k]) return "今年已对这个国家做过一轮经贸代表团交涉，外交动作讲节奏不能一年跑三趟";
+    var st = intlC(G, coId); if (!st) return "找不到这个国家的外交档案";
+    return "";
+  }
+  function diploPush(G, coId) {
+    G = G || G0(); var why = diploWhy(G, coId);
+    if (why) return { ok: false, err: why };
+    var st = intlC(G, coId), cObj = allCountries().filter(function (c) { return c.id === coId; })[0];
+    var cname = cObj ? cObj.name : coId;
+    var add = clamp(3 + Math.round(fin(G.conn, 20) * 0.06), 3, 8);
+    var rel0 = fin(st.rel, 50);
+    st.rel = clamp(rel0 + add, 0, 100);
+    G.energy = clamp(fin(G.energy, 50) - 12, 0, 100);
+    G.conn = Math.max(0, fin(G.conn, 0) - 4);
+    G.extTrade.dpY[coId + "@" + G.year] = true;
+    /* 立即刷新全省有该国订单槽的企业外部订单 */
+    var ents = myEnts(G, null), changed = 0;
+    ents.forEach(function (en) {
+      if (en.xOrd && en.xOrd.slots.some(function (s) { return s.co === coId; })) { refreshEnt(G, en); changed++; }
+    });
+    var liftedHint = (st.sanctionBy && st.rel >= 35) ? "，关系已回升到自然解除制裁线以上，年底有望解除限制" : "";
+    try { root.pushLog("经贸交涉·" + cname + "：派经贸代表团登门斡旋，双边关系 " + Math.round(rel0) + " → " + Math.round(st.rel) + liftedHint + "，涉该国订单的 " + changed + " 家企业订单预期同步更新。", "good"); } catch (eL) { }
+    try { root.save(); } catch (eS) { }
+    return { ok: true, relBefore: Math.round(rel0), relAfter: Math.round(st.rel), changedEnts: changed };
+  }
+
+  function actDom(fn, arg1) {
+    var G = G0(), r = null;
+    if (fn === "dev") r = developOrders(G, arg1);
+    else if (fn === "bail") r = bailout(G, arg1);
+    else if (fn === "dip") r = diploPush(G, arg1);
+    else r = { ok: false, err: "未知操作" };
+    if (!r.ok) { try { root.toast(r.err); } catch (eT) { } }
+    else { try { root.save(); } catch (eS) { } }
+    try { if (document.getElementById("hxExtTradeOv")) refreshDom(); } catch (eR1) { }
+    try { root.render(); } catch (eR) { }
+    return r;
+  }
+
+  function entCardHtml(G, en) {
+    ensureEnt(G, en);
+    var o = en.xOrd, gPct = Math.round(o.grow * 1000) / 10, gCol = gPct < -1 ? "#B03A2E" : (gPct > 1 ? "#2E7D4F" : "#5C5548");
+    var slotsHtml = o.slots.map(function (s) {
+      return '<span style="display:inline-block;margin:2px 6px 2px 0;padding:2px 6px;border-radius:5px;background:#F2EDE2;font-size:11.5px;color:' + (s.st === "cut" ? "#B03A2E" : "#444") + '">'
+        + esc(s.name) + ' ' + s.lastAmt + ' 万（' + (s.mul >= 1 ? "+" : "") + Math.round((s.mul - 1) * 100) + '%）· ' + esc(s.why) + '</span>';
+    }).join("");
+    var wDev = developWhy(G, en), wBail = bailoutWhy(G, en), dc = developCost(en), bc = bailoutCost(en);
+    return '<div class="card xt-ent" style="margin:0 0 8px;padding:9px 11px">'
+      + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:center">'
+      + '<b style="font-size:13.5px">' + esc(en.name) + '</b><span style="font-size:12px;color:#666">' + esc(en.industryName || en.industry) + ' · ' + en.employees + ' 人 · 营收 ' + en.revenue + ' 万</span></div>'
+      + '<div style="font-size:12.5px;margin-top:4px;color:' + gCol + '">外部订单合计 <b>' + (o.total || o.slots.reduce(function (a, x) { return a + (x.lastAmt || 0); }, 0)) + ' 万</b>（外贸依赖度 ' + Math.round(o.dep * 100) + '%）· 折算营收冲击 <b>' + (gPct >= 0 ? "+" : "") + gPct + '%</b>' + (o.note ? " · " + esc(o.note) : "") + '</div>'
+      + '<div style="margin-top:3px">' + slotsHtml + '</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'
+      + '<button type="button" class="fac-go xt-btn" data-xt="dev" data-id="' + esc(en.id) + '" onclick="HX.extTrade.actDom(\'dev\',\'' + esc(en.id) + '\')" ' + (wDev ? "disabled" : "") + ' title="' + esc(wDev || "派经贸团到友好国家签新订单") + '">拓市拿单 · ' + dc + '万/8精力</button>'
+      + '<button type="button" class="fac-go xt-btn" data-xt="bail" data-id="' + esc(en.id) + '" onclick="HX.extTrade.actDom(\'bail\',\'' + esc(en.id) + '\')" ' + (wBail ? "disabled" : "") + ' title="' + esc(wBail || "本级财政扶持两年，稳定利润与用工") + '">纾困稳岗 · ' + bc + '万</button>'
+      + '</div></div>';
+  }
+
+  function panelHtml(G, u) {
+    G = G || G0();
+    if (!G || G.ended) return "";
+    var ents = myEnts(G, u).filter(function (en) { return expDepOf(en) >= 0.08; });
+    if (!ents.length) return "";
+    ents.forEach(function (en) { ensureEnt(G, en); });
+    var sorted = ents.slice().sort(function (a, b) { return fin(a.xOrd.grow, 0) - fin(b.xOrd.grow, 0); }).slice(0, 4);
+    return '<div class="fac-sub xt-box" style="margin-top:10px"><b>外贸订单与外事拓单</b><span>外部关系与制裁按「国别买家订单明细」落到每家企业，不再只是全省均值。</span>'
+      + '<button type="button" class="fac-go" style="margin-left:auto" onclick="HX.extTrade.openDom()">打开完整台账与经贸交涉</button></div>'
+      + sorted.map(function (en) { return entCardHtml(G, en); }).join("");
+  }
+
+  function bodyHtml() {
+    var G = G0(), E = ensure(G), ents = myEnts(G, null).filter(function (en) { return expDepOf(en) >= 0.08; });
+    ents.forEach(function (en) { ensureEnt(G, en); });
+    ents.sort(function (a, b) { return fin(a.xOrd.grow, 0) - fin(b.xOrd.grow, 0); });
+    /* 按企业受影响槽汇总重点买家国 */
+    var coMap = {};
+    ents.slice(0, 12).forEach(function (en) {
+      en.xOrd.slots.forEach(function (s) { if (!coMap[s.co]) coMap[s.co] = { name: s.name, n: 0, hurt: 0 }; coMap[s.co].n++; if (s.mul < 0.9) coMap[s.co].hurt++; });
+    });
+    var coList = Object.keys(coMap).map(function (k) { return coMap[k]; }).sort(function (a, b) { return b.hurt - a.hurt; }).slice(0, 6);
+    var dipHtml = coList.map(function (c) {
+      var coId = allCountries().filter(function (x) { return x.name === c.name; })[0];
+      if (!coId) return "";
+      var st = intlC(G, coId.id), w = diploWhy(G, coId.id);
+      return '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-bottom:1px solid #E8E2D4;font-size:12.5px">'
+        + '<div><b>' + esc(c.name) + '</b> · 关系 ' + Math.round(st ? st.rel : 50) + ' · 涉及 ' + c.n + ' 家样本企业' + (c.hurt ? '（' + c.hurt + ' 家订单受压）' : '') + (st && st.sanctionBy ? ' · <span style="color:#B03A2E">对方在制裁我方</span>' : '') + '</div>'
+        + '<button type="button" class="fac-go xt-dip" onclick="HX.extTrade.actDom(\'dip\',\'' + esc(coId.id) + '\')" ' + (w ? "disabled title=\"" + esc(w) + "\"" : "") + '>派经贸团交涉 · 12精力/4人脉</button></div>';
+    }).join("");
+    return '<div class="xt-in" style="max-width:920px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px">'
+      + '<div><b style="font-size:19px">外贸订单明细与外事拓单</b><div style="font-size:12px;color:#666">所在省：' + esc(myProvName(G)) + ' · 共跟踪 ' + ents.length + ' 家有外单企业（另有内贸为主的企业不受直接外单冲击）</div></div>'
+      + '<button type="button" class="btn ghost" onclick="HX.extTrade.closeDom()">关闭返回</button></div>'
+      + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">每家企业的外部订单拆到具体海外买家：对方关系、互制裁、战争与贸易协定逐项决定该笔订单增减，再按企业外贸依赖度折算进企业引擎的年营收与用工。交涉把国别关系推回正常区间后，限制会按国际规则自然解除。</div>'
+      + '<div class="sec-t" style="margin:10px 0 6px">一、重点买家国与经贸交涉</div>' + (dipHtml || '<div class="fac-note">暂无买家国数据。</div>')
+      + '<div class="sec-t" style="margin:14px 0 8px">二、企业订单明细（按受损程度排序）</div>' + ents.slice(0, 12).map(function (en) { return entCardHtml(G, en); }).join("");
+  }
+  function openDom() {
+    if (typeof document === "undefined") return false;
+    var el = document.getElementById("hxExtTradeOv");
+    if (!el) {
+      el = document.createElement("div"); el.id = "hxExtTradeOv";
+      el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
+      document.body.appendChild(el);
+    }
+    el.innerHTML = bodyHtml(); return true;
+  }
+  function refreshDom() { var el = document.getElementById("hxExtTradeOv"); if (el) el.innerHTML = bodyHtml(); }
+  function closeDom() { var el = document.getElementById("hxExtTradeOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
+
+  HX.extTrade = {
+    ensure: ensure, expDepOf: expDepOf, ensureEnt: ensureEnt, refreshEnt: refreshEnt, tickYear: tickYear,
+    developOrders: developOrders, bailout: bailout, diploPush: diploPush, developWhy: developWhy, bailoutWhy: bailoutWhy, diploWhy: diploWhy,
+    developCost: developCost, bailoutCost: bailoutCost, actDom: actDom, panelHtml: panelHtml, openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, bodyHtml: bodyHtml
+  };
+})(typeof window !== "undefined" ? window : this);
+
 function economyYearTick(reports){
   if(!window.HX||!HX.economy||!G||!G.juris||!G.juris.prov)return;
   HX.economy.ensurePools(G.juris);
+  try{if(HX.extTrade)HX.extTrade.tickYear(G);}catch(eXT){}
   HX.economy.tickYear(G.juris,G.seed,G.year,mulberry32,{
     activityYear:Math.max(1,G.year-1), activityAbsYear:absYearOf(Math.max(1,G.year-1)),
     diffMul:(window.HX&&HX.diff)?HX.diff.drag("econ"):1,
@@ -47306,6 +47679,7 @@ var SAVE_DEFAULTS={
   roadPlan:{seq:0,list:[]},
   hhChain:{seq:0,lastYm:0,events:[],seen:{}},
   dynasty:{v:1,gen:1,ancestors:[],clanN:0},
+  extTrade:{year:0,acts:{},devY:{},dpY:{}},
   /* 分区需求与治理（0.93.22）：月度快照、最短板与历史；旧档缺这一栏 = 此前没有这一层，给空册。 */
   hxZone:{lastYm:0,hist:{},anchor:{}},
   /* 时代政策（0.19.0）：历届领导集体任期册、政策册、跨届接续记录、台账与全国底账历史。
@@ -48015,11 +48389,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.26";
-var GAME_BUILD="2026-12-24.70";
+var GAME_VERSION="0.93.27";
+var GAME_BUILD="2026-12-24.71";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.27",name:"订单",date:"2026-12-24",
+   lead:"国际新闻里的一句「加征限制」，落到地上是哪家厂少了几千万元订单、哪几百号人没了活干。现在你能看到具体的买家、具体的厂，也能真动手去帮他们找单、谈关系。",
+   groups:[
+    {kind:"new",items:[
+      "企业级外部订单簿：你所在省的外贸企业不再只吃全省平均气候——每家企业按行业出口敞口与自身外贸依赖度，拆出 3~5 个具体海外买家订单槽，逐笔显示订单额、涨跌幅和原因（双边关系冷暖、对方制裁我方、我方限制贸易、当地战争封锁、贸易协定减免）。",
+      "真引擎传导：外部订单的增减按企业外贸依赖度折算成营收增长偏移，直接进企业年度经营引擎，与原有省级均值叠加，进而影响利润、税负、员工增减与破产风险。以内贸为主的低依赖企业不会被外交风浪一刀切误伤。",
+      "三条主动干预路线：一是「拓市拿单」——花本级经费与精力，在关系友好且无制裁的国家替企业签下新买家单（每年每厂限两轮，成交还顺带拉近双边关系）；二是「纾困稳岗」——外部订单下滑的企业可批本级财政做两年税费减免与稳岗托底（走企业引擎原生的扶持通道）；三是「派经贸团交涉」——花精力与人脉直接提升目标国双边关系，关系回升跨过自然解制裁线后由国际推演规则解除限制，订单即时重算。"
+    ]},
+    {kind:"tune",items:[
+      "地图信息面板新增「外贸订单与外事拓单」区，按受损程度列出企业与海外买家明细，并可一键打开完整台账（桌面与 390 窄屏自适应）；年度结算前自动刷新全省外部订单簿并出年报日志。"
+    ]}
+  ]},
   {v:"0.93.26",name:"养患",date:"2026-12-24",
    lead:"楼盖起来那天最风光，往后十年才见真章。管网会老、路基会沉，是趁早大修还是咬牙限负荷，甚至把隐患先捂一捂，账都在后面等着你。",
    groups:[
@@ -53496,6 +53882,7 @@ function facPanelHtml(s){
     }
   }
   try{if(window.HX&&HX.facOm)h+=HX.facOm.panelHtml(G,u);}catch(eOP){}
+  try{if(window.HX&&HX.extTrade)h+=HX.extTrade.panelHtml(G,u);}catch(eEP){}
   h+=facEntHtml(s,u,lvl);
   h+=facProjHtml(mine);
   if(mine){
@@ -95074,6 +95461,7 @@ var HX_GD = (function () {
     if (risk > 70) growth -= 0.10;
     growth += fin(cl.grow, 0) + fin(indCl.grow, 0);
     growth += fin(en.tradeShock, 0) + fin(en.supplyCut, 0);
+    growth += fin(en.extOrdGrow, 0);   // 外部订单簿净增减（HX.extTrade 按国别买家订单明细折算）
     if (favor) growth += fin(favor.grow, 0);
     /* 难度（V14 P3）· 经济管理：顺水年多长一点，逆水年少长一点；标准档加 0。 */
     growth += (fin(econMul, 1) - 1) * 0.25;

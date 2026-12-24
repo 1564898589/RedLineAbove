@@ -126,6 +126,7 @@
     if (risk > 70) growth -= 0.10;
     growth += fin(cl.grow, 0) + fin(indCl.grow, 0);
     growth += fin(en.tradeShock, 0) + fin(en.supplyCut, 0);
+    growth += fin(en.extOrdGrow, 0);   // 外部订单簿净增减（HX.extTrade 按国别买家订单明细折算）
     if (favor) growth += fin(favor.grow, 0);
     en.revenue = Math.max(0, Math.round(en.revenue * (1 + growth)));
     /* 承建的工程：政府工地上的钱进了这家企业的账（HX.dyn 每年结算一次） */
