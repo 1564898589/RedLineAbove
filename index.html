@@ -34651,6 +34651,7 @@ function startOfMonth(){
   try{if(window.HX&&HX.intGroups)HX.intGroups.tickMonth(G);}catch(eITG){}
   try{if(window.HX&&HX.facGrid)HX.facGrid.tickMonth(G);}catch(eFGm){}
   try{if(window.HX&&HX.pubQuota)HX.pubQuota.tickMonth(G);}catch(ePQm){}
+  try{if(window.HX&&HX.buildPull)HX.buildPull.tickMonth(G);}catch(eBPm){}
   try{if(window.HX&&HX.hhDetail)HX.hhDetail.tickMonth(G);}catch(eITD){}
   try{if(window.HX&&HX.followLife)HX.followLife.tickMonth(G);}catch(eFL){}
   try{if(window.HX&&HX.budgetMix)HX.budgetMix.tickMonth(G);}catch(eBM){}
@@ -41335,6 +41336,416 @@ function localBookWriteback(G){
     V: 1, SERVICES: SERVICES, TIER_Q: TIER_Q, ELDER_SHARE: ELDER_SHARE,
     ensure: ensure, compute: compute, budgetFactor: budgetFactor, tickMonth: tickMonth,
     prioGo: prioGo, panelHtml: panelHtml
+  };
+})(typeof window !== "undefined" ? window : this);
+
+
+/* ===== 建设直接拉动岗位与人口迁入（0.93.38「兴业」· 31.4-10）HX.buildPull
+   存量已竣工不追溯；挂载后新竣工、扩建升级与新通车线路触发一次（seen 键持久幂等）；
+   岗位名额 → 本地失业吸纳 + 外来劳力带眷迁入 → 县内/跨县/省外三段守恒落到三级人口台账与抽样户。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+
+  var FAC_PULL = {
+    plant:   { direct: { 4: 420, 3: 900, 2: 1800, 1: 3600 }, linkMul: 0.25, fam: 1.35, job: "标准厂房操作工", jobTier: "工薪", pay: [4800, 6600], label: "厂房投产" },
+    road:    { direct: { 4: 95,  3: 230, 2: 520, 1: 1100 },  linkMul: 0.40, fam: 1.25, job: "路网养护与物流调度", jobTier: "工薪", pay: [4200, 5600], label: "道路通车" },
+    market:  { direct: { 4: 170, 3: 410, 2: 880, 1: 1800 },  linkMul: 0.20, fam: 1.45, job: "市场经营与配送商户", jobTier: "个体", pay: [4500, 7200], label: "市场开业" },
+    clinic:  { direct: { 4: 85,  3: 260, 2: 680, 1: 1500 },  linkMul: 0.20, fam: 1.50, job: "医护药技人员", jobTier: "事业", pay: [5000, 7200], label: "医疗投用" },
+    school:  { direct: { 4: 55,  3: 165, 2: 430, 1: 980 },   linkMul: 0.18, fam: 1.75, job: "教师与学校后勤", jobTier: "事业", pay: [4500, 6100], label: "学校开办" },
+    culture: { direct: { 4: 28,  3: 82,  2: 210, 1: 460 },   linkMul: 0.25, fam: 1.35, job: "文化馆站运营人员", jobTier: "事业", pay: [3900, 5200], label: "场馆开放" },
+    care:    { direct: { 4: 65,  3: 190, 2: 430, 1: 950 },   linkMul: 0.15, fam: 1.30, job: "养老护理员", jobTier: "工薪", pay: [3600, 4800], label: "养老机构投用" },
+    water:   { direct: { 4: 26,  3: 72,  2: 165, 1: 360 },   linkMul: 0.25, fam: 1.30, job: "供水管网运维工", jobTier: "工薪", pay: [4000, 5400], label: "供水投用" }
+  };
+  var SURNAMES = ["陈", "林", "周", "吴", "郑", "许", "何", "罗", "宋", "谢", "唐", "韩"];
+
+  function fin(v, d) { return (v === undefined || v === null || isNaN(v)) ? d : v; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function r4(v) { return Math.round(v * 10000) / 10000; }
+  function h32(s) {
+    s = String(s); var h = 2166136261 >>> 0;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function G0() { try { return root.G; } catch (e) { return null; } }
+  function ymNow(G) { return fin(G.year, 1) * 12 + clamp(fin(G.month, 1), 1, 12); }
+  function provNameOf(G) { return (G.place2 && G.place2.prov) || (root.WORLD && root.WORLD.province) || ""; }
+
+  function ensure(G) {
+    G = G || G0(); if (!G) return null;
+    if (!G.buildPull || typeof G.buildPull !== "object") {
+      G.buildPull = { v: 1, ym: 0, seenFac: {}, seenLine: {}, seq: 0, hhSeq: 0, ledger: [], totalJobs: 0, totalFilled: 0, totalFromLocalUnemp: 0, totalNetIn: 0, totalHh: 0 };
+      /* 存量已竣工工程与已通车线路不追溯补发；在途工程未来竣工照常拉动 */
+      (G.hxFac && G.hxFac.list || []).forEach(function (f) {
+        if (f && f.st === "done") G.buildPull.seenFac[f.id] = root.hxFacLvOf ? root.hxFacLvOf(f) : fin(f.lv, 1);
+      });
+      try {
+        if (HX.transport && HX.transport.ensure) {
+          (HX.transport.ensure(G).lines || []).forEach(function (l) { if (l && l.id) G.buildPull.seenLine[l.id] = 1; });
+        }
+      } catch (eT) { }
+    }
+    var B = G.buildPull;
+    if (!B.seenFac || typeof B.seenFac !== "object") B.seenFac = {};
+    if (!B.seenLine || typeof B.seenLine !== "object") B.seenLine = {};
+    if (!Array.isArray(B.ledger)) B.ledger = [];
+    if (typeof B.seq !== "number") B.seq = 0;
+    if (typeof B.hhSeq !== "number") B.hhSeq = 0;
+    ["totalJobs", "totalFilled", "totalFromLocalUnemp", "totalNetIn", "totalHh"].forEach(function (k) { if (typeof B[k] !== "number") B[k] = 0; });
+    return B;
+  }
+
+  function findRow(list, name, preferSelf) {
+    if (!Array.isArray(list)) return null;
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].name === name) return list[i];
+    if (preferSelf) for (var j = 0; j < list.length; j++) if (list[j] && list[j].self) return list[j];
+    return null;
+  }
+
+  function attractOf(G, u) {
+    var svR = 0.75;
+    try { if (HX.pubQuota && HX.pubQuota.compute) { var m = HX.pubQuota.compute(G, u); if (m) svR = m.avgRate1; } } catch (e1) { }
+    var svBonus = clamp((Math.min(1.35, svR) - 0.7) * 0.4, -0.18, 0.2);
+    var envBonus = (fin(G.local && G.local.environment, 50) - 50) * 0.003;
+    var lvl = root.hxFacLvl(u), gdp = 0, popWan = 0;
+    try {
+      if (lvl === 4) { var te = root.townEconLive(u.k, u.city, u.county, u.town); gdp = fin(te.gdp, 0); popWan = fin(te.pop, 1); }
+      else if (lvl === 3) { var ce = root.countyEconLive(u.k, u.city, u.county); gdp = fin(ce.gdp, 0); popWan = fin(ce.pop, 1); }
+      else { var cie = root.cityEconLive(u.k, u.city); gdp = fin(cie.gdp, 0); popWan = fin(cie.pop, 1); }
+    } catch (e2) { }
+    var provRow = null;
+    try { provRow = (G.juris.prov.list || []).filter(function (x) { return x.name === provNameOf(G); })[0]; } catch (e3) { }
+    var provGdp = fin(provRow && provRow.gdp, 5000), provPop = Math.max(1, fin(provRow && provRow.pop, 3000));
+    var gdpRatio = popWan > 0 ? ((gdp * 10000) / popWan) / Math.max(1, (provGdp * 10000) / provPop) : 1;
+    var M = G.macro && G.macro.prov ? G.macro.prov[provNameOf(G)] : null;
+    var uRate = fin(M && M.unemployment, 6);
+    var attract = clamp(0.85 + svBonus + envBonus + clamp(gdpRatio - 1, -0.4, 0.5) * 0.25 - (uRate - 5.5) * 0.03, 0.55, 1.35);
+    return { attract: r2(attract), svRate: r2(svR), gdpRatio: r2(gdpRatio) };
+  }
+
+  /* 纯计算：不修改 G，返回预计岗位与迁入拆分 */
+  function planPull(G, u, t, opts) {
+    G = G || G0(); if (!G || !u) return null;
+    opts = opts || {};
+    var lvl = root.hxFacLvl(u), C = FAC_PULL[t], isLine = t === "transport";
+    var baseD = 0, linkMul = 0.35, fam = 1.4, job = "交通通道运营与服务", jobTier = "工薪", pay = [4800, 6800], label = "通车拉动", kindName = opts.name || "交通线路";
+    if (isLine) {
+      var ln = opts.line || {}, km = fin(ln.km, 80), isHsr = ln.kind === "hsr";
+      baseD = Math.round((isHsr ? 280 : 150) + km * 0.22);
+      label = isHsr ? "高铁通车" : "高速通车";
+      job = isHsr ? "站区枢纽运营与服务岗" : "通道物流运输从业岗";
+    } else if (C) {
+      baseD = C.direct[lvl] || C.direct[3];
+      linkMul = C.linkMul; fam = C.fam; job = C.job; jobTier = C.jobTier; pay = C.pay; label = C.label;
+    } else return null;
+
+    if (opts.lvFrom !== undefined && opts.lvTo !== undefined) {
+      var mFrom = root.hxFacLvMul(opts.lvFrom), mTo = root.hxFacLvMul(opts.lvTo);
+      baseD = C ? Math.round(C.direct[lvl] * (mTo - mFrom) * 0.8) : Math.round(baseD * (mTo - mFrom) * 0.5);
+      label = "扩建增岗（升" + (opts.lvTo === 2 ? "二" : "三") + "级）";
+    }
+    var siteEff = 1;
+    if (!isLine && opts.mul) siteEff = clamp(0.9 + (opts.mul - 1) * 0.3, 0.88, 1.08);
+    var directJobs = Math.max(1, Math.round(baseD * siteEff)), linkedJobs = Math.round(directJobs * linkMul);
+    var jobs = directJobs + linkedJobs;
+
+    /* 本地失业劳力吸纳 */
+    var popWan = 0;
+    try {
+      if (lvl === 4) popWan = fin(root.townEconLive(u.k, u.city, u.county, u.town).pop, 1);
+      else if (lvl === 3) popWan = fin(root.countyEconLive(u.k, u.city, u.county).pop, 1);
+      else popWan = fin(root.cityEconLive(u.k, u.city).pop, 1);
+    } catch (eP) { popWan = 10; }
+    var M = G.macro && G.macro.prov ? G.macro.prov[provNameOf(G)] : null;
+    var lfr = fin(M && M.laborForceRate, 58) / 100, uRate = fin(M && M.unemployment, 6);
+    var localUnempPool = popWan * 10000 * lfr * (uRate / 100) * 0.55;
+    var shareAbsorb = clamp(jobs / Math.max(1, localUnempPool * 1.5), 0.12, 0.85);
+    var fromLocal = Math.min(jobs, Math.round(localUnempPool * shareAbsorb));
+
+    var at = attractOf(G, u), attract = at.attract;
+    var openSlots = Math.max(0, jobs - fromLocal);
+    var settledWorkers = Math.min(openSlots, Math.round(openSlots * clamp(attract * 0.92, 0.45, 1.05)));
+    var netIn = Math.round(settledWorkers * fam);
+    var jobsFilled = fromLocal + settledWorkers;
+
+    /* 三段来源拆分：严格整数相加等于 netIn */
+    var inCountyN = 0, outCountyN = 0, outProvN = 0;
+    if (u.town) {
+      inCountyN = Math.round(netIn * 0.45);
+      var rest = netIn - inCountyN;
+      outCountyN = Math.round(rest * 0.636);
+      outProvN = rest - outCountyN;
+    } else {
+      outCountyN = Math.round(netIn * 0.58);
+      outProvN = netIn - outCountyN;
+    }
+    var incomeMid = Math.round((pay[0] + pay[1]) / 2);
+    return {
+      t: t, label: label, kindName: kindName, directJobs: directJobs, linkedJobs: linkedJobs, jobs: jobs,
+      fromLocal: fromLocal, settledWorkers: settledWorkers, jobsFilled: jobsFilled,
+      netIn: netIn, inCountyN: inCountyN, outCountyN: outCountyN, outProvN: outProvN,
+      attract: attract, famRatio: fam, job: job, jobTier: jobTier, payMid: incomeMid
+    };
+  }
+
+  /* 从一组兄弟行按人口比例扣减 totalPersons 人（万人 r4 精度轧差），返回实际扣减人数 */
+  function deductFromRows(rows, totalPersons, keyName) {
+    if (totalPersons <= 0 || !rows || !rows.length) return 0;
+    var pool = rows.filter(function (e) { return e && fin(e.pop, 0) > 0.2; });
+    if (!pool.length) return 0;
+    var sumW = 0; pool.forEach(function (e) { sumW += fin(e.pop, 0); });
+    var dWanTotal = r4(totalPersons / 10000), assigned = 0, used = [];
+    pool.forEach(function (e, idx) {
+      var d = idx === pool.length - 1 ? r4(dWanTotal - assigned) : r4(dWanTotal * (fin(e.pop, 0) / sumW));
+      d = Math.min(d, r4(Math.max(0, e.pop - 0.1)));
+      if (d > 0) { e.pop = r4(e.pop - d); assigned = r4(assigned + d); used.push({ name: e.name, n: Math.round(d * 10000) }); }
+    });
+    used.sort(function (a, b) { return b.n - a.n; });
+    return { persons: Math.round(assigned * 10000), top: used.slice(0, 3) };
+  }
+
+  function addMigrantSamples(G, u, plan, entry) {
+    if (!HX.hh || !HX.hh.ensure || plan.netIn < 60) return { n: 0, names: [] };
+    var H = HX.hh.ensure(G), pn = provNameOf(G);
+    if (!H.prov || !H.prov[pn]) return { n: 0, names: [] };
+    var pack = H.prov[pn];
+    if (!Array.isArray(pack.samples)) pack.samples = [];
+    var addN = plan.netIn >= 500 ? 2 : 1, B = ensure(G), rng = new root.RNG(h32("migHh|" + entry.id + "|" + B.hhSeq)), names = [], created = [];
+    var jobTier = plan.jobTier || "工薪", zone = jobTier === "事业" ? "公" : (jobTier === "个体" ? "商" : "居");
+    for (var i = 0; i < addN; i++) {
+      B.hhSeq++;
+      var sur = SURNAMES[(rng.next() * SURNAMES.length) | 0];
+      var age0 = 27 + ((rng.next() * 11) | 0), pay = Math.round((plan.payMid || 4800) * (0.92 + rng.next() * 0.18));
+      var members = [
+        { role: "户主", name: sur + (age0 % 2 ? "建国" : "志强"), age: age0, job: plan.job, tier: jobTier },
+        { role: "配偶", name: "随迁就业务工", age: age0 - 2, job: "本地商贸服务岗", tier: "工薪" },
+        { role: "子女", name: "随迁学龄子女", age: 5 + ((rng.next() * 8) | 0), job: "在读" }
+      ];
+      if (plan.famRatio >= 1.5 && i === 0) members.push({ role: "老人", name: "随迁照料老人", age: 63 + ((rng.next() * 8) | 0), job: "退休/随迁" });
+      var hh = {
+        id: "hh:" + pn + ":in" + B.hhSeq, prov: pn, job: plan.job, tier: jobTier, zone: zone, name: sur + "家（迁入）",
+        members: members, income: pay, housing: "园区/单位周转住房", area: 72 + ((rng.next() * 28) | 0),
+        eduBurden: Math.round(pay * 0.14), medBurden: Math.round(pay * 0.09), consumption: Math.round(pay * 0.62),
+        note: "随「" + entry.kindName + "」投产岗位迁入" + (entry.uLabel || "本片区"), sat: 62, zoneSat: 62,
+        zoneGap: "通勤通达", zoneGapVal: 56, baseSat: 62,
+        migIn: { y: root.absYear(), m: G.month, unit: entry.uLabel, size: members.length }
+      };
+      pack.samples.push(hh); names.push(hh.name); created.push(hh);
+    }
+    /* 抽样库规模软上限：超 16 户时只淘汰本模块最早迁入的样本，不动原生初始样本 */
+    while (pack.samples.length > 16) {
+      var mi = -1;
+      for (var k = 0; k < pack.samples.length; k++) { if (pack.samples[k] && pack.samples[k].migIn) { mi = k; break; } }
+      if (mi < 0) break;
+      pack.samples.splice(mi, 1);
+    }
+    return { n: created.length, names: names, incomeAdd: created.reduce(function (a, h) { return a + h.income; }, 0) };
+  }
+
+  function executePlan(G, u, plan, metaObj) {
+    var B = ensure(G), U = root.hxFacMyUnit() || u;
+    var townRow = u.town ? findRow(G.juris.town.list, u.town, true) : null;
+    var ctyName = u.county || root.WORLD.county, cityName = u.city || root.WORLD.city;
+    var ctyRow = ctyName ? findRow(G.juris.county.list, ctyName, !!u.county) : null;
+    var cityRow = cityName ? findRow(G.juris.city.list, cityName, !!u.city) : null;
+    var targetRow = townRow || ctyRow || cityRow;
+    if (!targetRow) return null;
+    var popBefore = r4(fin(targetRow.pop, 0));
+
+    /* 1. 内部与跨区对冲扣减（严格守恒） */
+    var inCountyActual = 0, outCountyActual = 0, topFrom = [], deductIn = 0, deductOut = 0;
+    if (u.town && townRow) {
+      var sibTowns = (G.juris.town.list || []).filter(function (e) { return e !== townRow && e.name !== townRow.name; });
+      if (sibTowns.length && plan.inCountyN > 0) {
+        var rIn = deductFromRows(sibTowns, plan.inCountyN);
+        inCountyActual = rIn.persons || 0; topFrom = topFrom.concat((rIn.top || []).map(function (x) { x.kind = "县内"; return x; }));
+      }
+    }
+    if (plan.outCountyN > 0) {
+      var sibCtys = (G.juris.county.list || []).filter(function (e) { return e !== ctyRow && e.name !== (ctyRow && ctyRow.name); });
+      if (sibCtys.length) {
+        var rOut = deductFromRows(sibCtys, plan.outCountyN);
+        outCountyActual = rOut.persons || 0; topFrom = topFrom.concat((rOut.top || []).map(function (x) { x.kind = "跨县"; return x; }));
+      }
+    }
+    var outProvActual = Math.max(0, plan.netIn - inCountyActual - outCountyActual);
+    topFrom.sort(function (a, b) { return b.n - a.n; });
+
+    /* 2. 三级人口台账同步：镇行净增 = netIn；聚合县/市行净增 = netIn - 内部县内集聚扣减 */
+    var netAddPersons = Math.max(0, plan.netIn);
+    targetRow.pop = r4(popBefore + netAddPersons / 10000);
+    var aggAddWan = r4((netAddPersons - inCountyActual) / 10000);
+    if (townRow && ctyRow && ctyRow !== targetRow) ctyRow.pop = r4(fin(ctyRow.pop, 0) + aggAddWan);
+    if (townRow && cityRow && cityRow !== targetRow) cityRow.pop = r4(fin(cityRow.pop, 0) + aggAddWan);
+    var provRow = null, pn = provNameOf(G);
+    if (Array.isArray(G.juris.prov.list)) provRow = G.juris.prov.list.filter(function (x) { return x.name === pn; })[0] || null;
+    if (provRow) provRow.pop = r4(fin(provRow.pop, 0) + outProvActual / 10000);
+
+    var popAfter = targetRow.pop;
+    var popDeltaPersons = Math.round((popAfter - popBefore) * 10000);
+
+    /* 3. 岗位与失业/经济台账回写 */
+    var M = G.macro && G.macro.prov ? G.macro.prov[pn] : null;
+    var uBefore = M ? fin(M.unemployment, 6) : null, uAfter = uBefore;
+    if (M) {
+      M.unemployed = r4(Math.max(0, fin(M.unemployed, 0) - plan.fromLocal / 10000));
+      M.employed = r4(fin(M.employed, 0) + (plan.fromLocal + plan.settledWorkers) / 10000);
+      var du = -Math.min(0.25, (plan.fromLocal / Math.max(10000, fin(M.employed, 10000) * 10000)) * 100 * 1.6);
+      M.unemployment = r2(clamp(uBefore + du, 1.5, 20));
+      uAfter = M.unemployment;
+    }
+    var gdpAdd = r2(plan.directJobs * 0.0015);
+    if (targetRow.gdp !== undefined) targetRow.gdp = r2(fin(targetRow.gdp, 0) + gdpAdd);
+    if (provRow && provRow.gdp !== undefined) provRow.gdp = r2(fin(provRow.gdp, 0) + gdpAdd);
+    if (provRow && provRow.dims) provRow.dims.economy = clamp(fin(provRow.dims.economy, 50) + clamp(plan.directJobs / 900, 0.04, 0.4), 0, 100);
+
+    var got = [];
+    try {
+      var ecoGain = r2(clamp(plan.jobs / 1100, 0.12, 1.1)), senGain = -r2(clamp(plan.jobs / 2200, 0.04, 0.35));
+      got = root.applyFx({ economy: ecoGain, sentiment: senGain }, new root.RNG(h32("bpFx|" + B.seq + "|" + fin(B.ym, 0))));
+    } catch (eFx) { }
+
+    var entry = {
+      id: "bp" + (++B.seq), ym: ymNow(G), y: root.absYear(), m: G.month, uLabel: root.hxFacUnitName(u),
+      kindName: plan.kindName, label: plan.label, t: plan.t,
+      jobs: plan.jobs, directJobs: plan.directJobs, linkedJobs: plan.linkedJobs, jobsFilled: plan.jobsFilled,
+      fromLocal: plan.fromLocal, netIn: plan.netIn,
+      inCounty: netAddPersons > 0 ? inCountyActual : 0, outCounty: outCountyActual, outProv: Math.max(0, netAddPersons - inCountyActual - outCountyActual),
+      popBefore: popBefore, popAfter: popAfter, popDeltaPersons: popDeltaPersons,
+      gdpAdd: gdpAdd, uBefore: uBefore, uAfter: uAfter, fromList: topFrom.slice(0, 3),
+      hhAdded: 0, hhNames: [], hhIncomeAdd: 0, srcType: metaObj.srcType || "fac"
+    };
+    var hhRes = addMigrantSamples(G, u, plan, entry);
+    entry.hhAdded = hhRes.n || 0; entry.hhNames = hhRes.names || []; entry.hhIncomeAdd = hhRes.incomeAdd || 0;
+
+    B.ledger.unshift(entry);
+    if (B.ledger.length > 40) B.ledger.length = 40;
+    B.totalJobs += entry.jobs; B.totalFilled += entry.jobsFilled; B.totalFromLocalUnemp += entry.fromLocal;
+    B.totalNetIn += Math.max(0, entry.popDeltaPersons); B.totalHh += entry.hhAdded;
+
+    try {
+      root.pushLog("兴业聚人·" + plan.kindName + "：" + plan.label + "带来 " + entry.jobs + " 个岗位名额（吸纳就业 " + entry.jobsFilled + " 人，其中本地失业转岗 " + entry.fromLocal + " 人），净迁入 " + Math.max(0, entry.popDeltaPersons) + " 人（人口账 " + popBefore.toFixed(4) + "→" + popAfter.toFixed(4) + " 万人），" + (entry.hhAdded ? "抽样户新迁来 " + entry.hhAdded + " 户。" : ""), "good");
+    } catch (eL) { }
+    return entry;
+  }
+
+  function settleFacility(G, u, f) {
+    var lvCur = root.hxFacLvOf(f), seen = G.buildPull.seenFac[f.id];
+    if (seen !== undefined && seen >= lvCur) return null;
+    var lvFrom = seen, lvTo = lvCur, opts = { lvTo: lvTo, mul: f.fgMul || 1 };
+    if (lvFrom !== undefined && lvFrom < lvTo) opts.lvFrom = lvFrom;
+    var plan = planPull(G, u, f.t, opts);
+    if (!plan) { G.buildPull.seenFac[f.id] = lvTo; return null; }
+    var tObj = root.hxFacType(f.t);
+    plan.kindName = (tObj ? root.hxFacTypeName(tObj, root.hxFacLvl(u)) : f.t) + (opts.lvFrom !== undefined ? "扩建" : "");
+    if (opts.lvFrom === undefined) G.buildPull.seenFac[f.id] = lvTo; else G.buildPull.seenFac[f.id] = Math.max(seen, lvTo);
+    return executePlan(G, u, plan, { srcType: "fac", fid: f.id });
+  }
+
+  function tickMonth(G, force) {
+    G = G || G0(); if (!G || G.ended) return { skipped: true };
+    var B = ensure(G), ym = ymNow(G);
+    if (!force && B.ym === ym) return { skipped: true };
+    B.ym = ym;
+    var u = root.hxFacMyUnit && root.hxFacMyUnit();
+    if (!u) return { skipped: true, reason: "no-unit" };
+    var settled = [], lineN = 0;
+
+    /* 1. 新通车的交通线：只有连接本省（两端之一为本省）的线路带动本级枢纽就业与人口 */
+    try {
+      if (HX.transport && HX.transport.ensure) {
+        var T = HX.transport.ensure(G), lines = T.lines || [];
+        lines.forEach(function (l) {
+          if (!l || !l.id || B.seenLine[l.id]) return;
+          B.seenLine[l.id] = 1;
+          if (l.a !== u.k && l.b !== u.k) return;
+          var plan = planPull(G, u, "transport", { line: l, name: l.name });
+          if (!plan) return;
+          plan.kindName = l.name || "新建通道";
+          var e = executePlan(G, u, plan, { srcType: "transport", lid: l.id });
+          if (e) { settled.push(e); lineN++; }
+        });
+      }
+    } catch (eTr) { }
+
+    /* 2. 本任职单元新竣工与扩建升级工程 */
+    var list = (G.hxFac && G.hxFac.list) || [];
+    list.forEach(function (f) {
+      if (!f || f.st !== "done" || !root.hxFacSame(f.u, u)) return;
+      var seen = B.seenFac[f.id], lvCur = root.hxFacLvOf(f);
+      if (seen !== undefined && seen >= lvCur) return;
+      var e = settleFacility(G, u, f);
+      if (e) settled.push(e);
+    });
+
+    return {
+      skipped: false, settledN: settled.length, lineN: lineN,
+      jobs: settled.reduce(function (a, e) { return a + e.jobs; }, 0),
+      netIn: settled.reduce(function (a, e) { return a + e.popDeltaPersons; }, 0)
+    };
+  }
+
+  function checkNow() {
+    var G = G0(); if (!G) return { ok: false };
+    var r = tickMonth(G, true);
+    try { if (root.save) root.save(); } catch (e1) { }
+    try { if (root.render) root.render(); } catch (e2) { }
+    return { ok: true, res: r };
+  }
+
+  function panelHtml(G, u) {
+    G = G || G0(); if (!G || !u || !u.k) return "";
+    if (!u.town && !u.county && !u.city) return "";
+    var B = ensure(G), my = root.hxFacMine(u), mU = root.hxFacMyUnit();
+    var showU = my ? u : mU;
+    /* 非本辖区只展示本级汇总（本模块只拉动玩家任职单元） */
+    var entries = B.ledger || [], ingList = ((G.hxFac && G.hxFac.list) || []).filter(function (f) { return f && f.st === "ing" && showU && root.hxFacSame(f.u, showU); }).slice(0, 6);
+
+    var h = '<div class="sec-t" style="margin-top:14px">建设拉动台账 · 岗位与人口迁入 '
+      + '<span class="pill">累计岗位名额 ' + B.totalJobs.toLocaleString() + '</span><span class="pill g">累计净迁入 ' + B.totalNetIn.toLocaleString() + ' 人</span></div>';
+    h += '<div class="result"><div class="scene-text" style="font-size:12.5px">工程竣工投产、扩建升级与通道通车直接放出岗位名额。本地失业劳力先原地转岗（不加人口、压失业率），外地劳力招进来后带着家眷落户，按「县内集聚 / 跨县流入 / 省外迁入」三笔守恒写进三级人口台账。注意：<b>人口迁入会抬高公共服务分级定额需求</b>，配套跟不上会摊薄达标率。</div>';
+
+    if (ingList.length && my) {
+      h += '<div class="fac-sub" style="margin-top:9px"><b>在途工程投产后预计拉动</b><span>按当前吸引力与选址预估，竣工时实算</span></div>';
+      h += '<div class="stat-help" style="line-height:1.7;font-size:11.8px">';
+      ingList.forEach(function (f) {
+        var tObj = root.hxFacType(f.t), evM = f.fgMul || 1;
+        try { if (HX.facGrid && HX.facGrid.evalAt && typeof f.cell === "number") evM = HX.facGrid.evalAt(showU, f.t, f.cell, f.id).mul; } catch (eE) { }
+        var p = planPull(G, showU, f.t, { mul: evM });
+        if (p) h += '· ' + esc(tObj ? root.hxFacTypeName(tObj, root.hxFacLvl(showU)) : f.t) + '（剩 ' + Math.max(0, f.left || 0) + ' 个月）：预计带来约 <b>' + p.jobs + '</b> 个岗位、净迁入约 <b>' + p.netIn + '</b> 人<br>';
+      });
+      h += '</div>';
+    }
+
+    h += '<div class="stat-help" style="margin-top:6px">就业吸纳合计 ' + B.totalFilled.toLocaleString() + ' 人（其中本地失业转岗 ' + B.totalFromLocalUnemp.toLocaleString() + ' 人） · 抽样户累计迁入 ' + B.totalHh + ' 户</div>';
+
+    if (entries.length) {
+      h += '<div class="fac-sub" style="margin-top:8px"><b>竣工投产拉动明细（台账前后差）</b><span>最近 ' + Math.min(10, entries.length) + ' 笔</span></div>';
+      h += '<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:11.8px"><thead><tr>'
+        + '<th style="text-align:left">工程与时间</th><th>带来岗位名额</th><th>净迁入（拆分）</th><th>片区人口账前后差</th><th style="text-align:left">抽样户与主要来源</th></tr></thead><tbody>';
+      entries.slice(0, 10).forEach(function (e) {
+        h += '<tr>'
+          + '<td style="text-align:left"><b>' + esc(e.kindName) + '</b><br><span class="stat-help">' + esc(e.label) + ' · ' + e.y + '年' + e.m + '月</span></td>'
+          + '<td style="white-space:nowrap"><b>' + e.jobs + '</b> 个<br><span class="stat-help">吸纳 ' + e.jobsFilled + '（本地转岗 ' + e.fromLocal + '）</span></td>'
+          + '<td style="white-space:nowrap;color:#2F6B52;font-weight:700">' + e.popDeltaPersons + ' 人<br><span class="stat-help" style="font-weight:400">内部 ' + e.inCounty + ' · 跨区 ' + e.outCounty + ' · 省外 ' + e.outProv + '</span></td>'
+          + '<td style="white-space:nowrap">' + e.popBefore.toFixed(4) + ' → ' + e.popAfter.toFixed(4) + ' 万<br><span class="stat-help">净增 ' + Math.round((e.popAfter - e.popBefore) * 10000) + ' 人</span></td>'
+          + '<td style="text-align:left;font-size:11.3px">' + (e.hhAdded ? '<span style="color:#2F6B52">+' + e.hhAdded + ' 户（' + esc(e.hhNames.join('、')) + '）</span>' : '<span class="stat-help">未达抽样户登记规模</span>')
+          + (e.fromList && e.fromList.length ? '<br><span class="stat-help">流出地：' + esc(e.fromList.map(function (x) { return x.name + '-' + x.n + '人'; }).join('、')) + '</span>' : '') + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    } else {
+      h += '<div class="stat-help" style="margin-top:6px">本任期挂载后尚无新建工程竣工投产；上方在建工程到期竣工后会自动记入此台账。</div>';
+    }
+    if (my) h += '<div style="margin-top:8px"><button class="btn ghost" style="font-size:11.5px;padding:3px 9px" onclick="HX.buildPull.checkNow()">立即核对当月竣工与通车账</button> <span class="stat-help">按竣工标记幂等记账，重复点击不会重复迁入人口。</span></div>';
+    h += '</div>';
+    return h;
+  }
+
+  HX.buildPull = {
+    V: 1, FAC_PULL: FAC_PULL, ensure: ensure, planPull: planPull, attractOf: attractOf,
+    tickMonth: tickMonth, checkNow: checkNow, panelHtml: panelHtml
   };
 })(typeof window !== "undefined" ? window : this);
 
@@ -49812,6 +50223,7 @@ var SAVE_DEFAULTS={
   labFactor:null,
   facGridUi:null,
   pubQuota:null,
+  buildPull:null,
   histsim:null, military:null, banking:null,
   /* 计数与状态位 */
   stall:0, demoteCount:0, flatCount:0, lowFamilyStreak:0, monthHeavy:0,
@@ -50711,11 +51123,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.37";
-var GAME_BUILD="2026-12-24.81";
+var GAME_VERSION="0.93.38";
+var GAME_BUILD="2026-12-24.82";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.38",name:"兴业",date:"2026-12-24",
+   lead:"工程剪彩不等于人留下来。现在厂房投产、道路通车、学校医院开办都会实实在在地放出岗位名额，招来外地劳力带着家眷迁入落户，写进市县乡三级人口台账和家庭抽样户。",
+   groups:[
+     {kind:"new",items:[
+       "竣工投产与通车的岗位红利：八类自建工程与新建高铁/高速线路按类型、行政层级与落格选址测算直接岗位与上下游带动岗位；升级扩建按新增产能追加岗位名额。优先吸纳本地失业劳力原地转岗（同步压降省失业率与失业人数），本地填不满的部分才向外地招人。",
+       "人随岗走落到三级人口台账：片区吸引力由公共服务分级达标率、环境、人均产出与就业机会决定——服务配套越好越留得住人。外来劳力带眷迁入的人数严格拆成「本县内部集聚 / 省内跨区流入 / 省外净迁入」三笔：内部集聚从同县兄弟乡镇人口账等额扣减，跨县流入从兄弟县人口账扣减，只有外部净流入才增加全县、全市人口，前后差逐人可核对。",
+       "家庭抽样户真实迁入：净迁入达标时，带着新岗位职业、工资收入与家庭成员结构的迁入家庭会真实进入本省家庭抽样户库，能点进个人档案、参与年度收支与满意度演算；重复读取存档不会重复发人口。",
+       "新增人口反哺公共服务压力与建设账：迁入人口实时计入市县乡常住人口台账，联动抬升六类公共服务定额需求（人多配套跟不上就会摊薄达标率），同时在地图设施面板新增「建设拉动台账」展示在途工程预计带动岗位与迁入预估、已竣工项目的「带来 X 个岗位、净迁入 X 人」台账前后差明细。"
+     ]}
+   ]},
   {v:"0.93.37",name:"定额",date:"2026-12-24",
    lead:"过去辖区公共服务只有「有几处设施」，多少孩子缺学位、多少老人缺床位没人算得清。现在按辖区人口与行政层级立下三级配置定额，达标率与缺口人数一目了然，缺口直接压着民生账与群众心气。",
    groups:[
@@ -59745,6 +60167,7 @@ function facPanelHtml(s){
   try{if(window.HX&&HX.intGroups)h+=HX.intGroups.panelHtml(G);}catch(eITG){}
   try{if(window.HX&&HX.facGrid)h+=HX.facGrid.panelHtml(G,u);}catch(eFG){}
   try{if(window.HX&&HX.pubQuota)h+=HX.pubQuota.panelHtml(G,u);}catch(ePQ){}
+  try{if(window.HX&&HX.buildPull)h+=HX.buildPull.panelHtml(G,u);}catch(eBPh){}
   try{if(window.HX&&HX.facOm)h+=HX.facOm.panelHtml(G,u);}catch(eOP){}
   try{if(window.HX&&HX.extTrade)h+=HX.extTrade.panelHtml(G,u);}catch(eEP){}
   h+=facEntHtml(s,u,lvl);
