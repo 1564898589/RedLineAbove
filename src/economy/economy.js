@@ -127,6 +127,7 @@
     growth += fin(cl.grow, 0) + fin(indCl.grow, 0);
     growth += fin(en.tradeShock, 0) + fin(en.supplyCut, 0);
     growth += fin(en.xpCut, 0);   // 跨省上游供给冲击对增速的净拖累（HX.xChain 按企业个体货源明细折算）
+    growth += fin(en.labGrow, 0);   // 劳动力到位率与技能匹配对产能释放/订单交付的影响（HX.labFactor）
     growth += fin(en.extOrdGrow, 0);   // 外部订单簿净增减（HX.extTrade 按国别买家订单明细折算）
     if (favor) growth += fin(favor.grow, 0);
     en.revenue = Math.max(0, Math.round(en.revenue * (1 + growth)));
@@ -135,7 +136,7 @@
     if (contractWan > 0) en.revenue = Math.round(en.revenue + contractWan);
 
     // 成本：人工 + 付息 + 经营（经营成本率 0.62~0.70，留出正常利润空间）
-    var payroll = Math.round(en.employees * (4.6 + r() * 1.6));   // 万元/年
+    var payroll = Math.round(en.employees * (4.6 + r() * 1.6) * fin(en.wageMul, 1));   // 万元/年（wageMul 为加薪抢人/用工荒工资压力倍率）
     var interest = Math.round(en.debt * 0.05);
     var cost = payroll + interest + Math.round(en.revenue * (0.60 + ind.risk * 0.08));
     en.profit = en.revenue - cost;
@@ -152,6 +153,7 @@
     if (contractWan > 0) empMul += clamp(contractWan / Math.max(en.revenue, 1) * 0.3, 0, 0.08);
     if (en.profit < 0) empMul = Math.min(empMul, 0.96);
     var empTarget = Math.max(10, Math.round(en.employees * empMul * (0.99 + r() * 0.02)));
+    if (typeof en.hireCap === "number" && isFinite(en.hireCap)) { var hcEmp = Math.max(10, Math.round(en.employees * en.hireCap)); if (empTarget > hcEmp) empTarget = hcEmp; }
     en.employees = Math.round(en.employees + (empTarget - en.employees) * 0.6);
 
     // 风险：亏损抬升，盈利下降

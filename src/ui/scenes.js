@@ -595,6 +595,7 @@
       })()
       + '</div></div>'
       + ((root.HX && root.HX.xChain && root.HX.xChain.entCardHtml) ? root.HX.xChain.entCardHtml(en) : "")
+      + ((root.HX && root.HX.labFactor && root.HX.labFactor.entCardHtml) ? root.HX.labFactor.entCardHtml(en) : "")
       + '<div class="card"><div class="card-h"><h2>沿革</h2></div><div class="card-b">'
       + entHistory(en).map(function (l) { return '<div class="ent-hist">' + l + '</div>'; }).join("")
       + '</div></div>'

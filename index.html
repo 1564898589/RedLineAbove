@@ -34653,6 +34653,7 @@ function startOfMonth(){
   try{if(window.HX&&HX.followLife)HX.followLife.tickMonth(G);}catch(eFL){}
   try{if(window.HX&&HX.budgetMix)HX.budgetMix.tickMonth(G);}catch(eBM){}
   try{if(window.HX&&HX.xChain)HX.xChain.tickMonth(G);}catch(eXCm){}
+  try{if(window.HX&&HX.labFactor)HX.labFactor.tickMonth(G);}catch(eLFm){}
   if(window.HX&&HX.admin&&HX.admin.tick){try{HX.admin.tick(G);}catch(e){}}
   var st=G.stats,lo=G.local;
   G.energy=clamp(Math.round(BAL.energyBase+st.health*BAL.energyPerHealth+(G.energyBonus||0)),0,BAL.energyMax);
@@ -39870,6 +39871,478 @@ function localBookWriteback(G){
   };
 })(typeof window !== "undefined" ? window : this);
 
+
+/* ============================================================
+   劳动力要素进入企业生产（0.93.35「抢工」· 31.5-5）HX.labFactor
+   ------------------------------------------------------------
+   口径：宏观 G.macro.prov[name] 的 unemployment(%) / laborForceRate(%) 与 row.pop(万人)
+   推出「当年可招劳动力供给（万人）」与「岗位用工需求（万人）」→ 供需比 ratio（均衡≈1.0）。
+   技能匹配：技能门槛 SKILL_REQ + 省技能指数（学校设施、教育拨付、订单式培训叠加）→ match。
+   企业级结果写 en.labGrow / en.wageMul / en.hireCap 三个生产函数参数（由 tickEnterprise 原生读取）：
+     - 均衡区间 [0.92, 1.10]：labGrow 在 -0.6% ~ +2.5% 微幅、wageMul≈1.0、hireCap≥1.05 不卡正常扩张；
+     - 用工荒：labGrow 最低 -10%、hireCap 压到 0.95~1.02（扩张封顶甚至净流失）、wageMul 1.05~1.30。
+   守恒规则：加薪抢人只是在全省固定劳力池里重分配争抢权重（ΣfirmRatio 变动严格为 0），
+            并额外推高本企业与全省平均人工成本；跨省引进在输出省扣减等量劳力供给。
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  var SKILL_REQ = { tech: 0.72, manufacture: 0.56, energy: 0.50, service: 0.46, agri: 0.36 };
+  var SKILL_LABEL = { tech: "数字与工程技术工", manufacture: "数控与高级技工", energy: "电工与能源操作工", service: "商贸与专业服务工", agri: "农机与农技员" };
+  var TRAIN_INDS = ["manufacture", "tech", "energy", "service", "agri"];
+  var _memo = {};
+
+  function fin(v, d) { return (v === undefined || v === null || isNaN(v)) ? d : v; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function r3(v) { return Math.round(v * 1000) / 1000; }
+  function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function G0() { try { return root.G; } catch (e) { return null; } }
+  function h32(s) {
+    s = String(s); var h = 2166136261 >>> 0;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function ymNow(G) { return fin(G.year, 1) * 12 + clamp(fin(G.month, 1), 1, 12); }
+
+  function ensure(G) {
+    G = G || G0(); if (!G) return null;
+    if (!G.labFactor || typeof G.labFactor !== "object") {
+      G.labFactor = { skillIdx: {}, trainCool: {}, indBuff: [], imports: [], raise: {}, acts: [], seq: 1, lastYm: 0, lastYear: 0, market: {}, uiMsg: "" };
+    }
+    var L = G.labFactor;
+    if (!L.skillIdx || typeof L.skillIdx !== "object") L.skillIdx = {};
+    if (!L.trainCool || typeof L.trainCool !== "object") L.trainCool = {};
+    if (!Array.isArray(L.indBuff)) L.indBuff = [];
+    if (!Array.isArray(L.imports)) L.imports = [];
+    if (!L.raise || typeof L.raise !== "object") L.raise = {};
+    if (!Array.isArray(L.acts)) L.acts = [];
+    if (!L.market || typeof L.market !== "object") L.market = {};
+    if (typeof L.seq !== "number") L.seq = 1;
+    return L;
+  }
+
+  function provRows(G) { return (G && G.juris && G.juris.prov && G.juris.prov.list || []).filter(function (r) { return r && !r.isNation; }); }
+  function provRow(G, name) {
+    var rs = provRows(G);
+    for (var i = 0; i < rs.length; i++) if (rs[i].name === name) return rs[i];
+    return null;
+  }
+  function myProvName(G) {
+    try { if (G.place2 && G.place2.prov) return G.place2.prov; } catch (e0) { }
+    try { if (root.WORLD && root.WORLD.province) return root.WORLD.province; } catch (e1) { }
+    var mine = provRows(G).filter(function (r) { return r.self; })[0];
+    return mine ? mine.name : "";
+  }
+
+  function schoolBonus(G, provName) {
+    var list = (G.hxFac && G.hxFac.list) || [], add = 0, cnt = 0, provKey = "";
+    try { if (root.MAP_REGIONS) for (var i = 0; i < root.MAP_REGIONS.length; i++) if (root.MAP_REGIONS[i].n === provName) provKey = root.MAP_REGIONS[i].k; } catch (e) { }
+    list.forEach(function (f) {
+      if (!f || f.t !== "school" || f.st !== "done") return;
+      var uk = f.u && f.u.k;
+      var match = provKey && uk ? (uk === provKey) : (provName === myProvName(G));
+      if (!match) return;
+      var lv = clamp(fin(f.lv, 1), 1, 3), cond = clamp(fin(f.cond, 95), 0, 100) / 100;
+      if (f.hz && f.hz.st === "burst") cond *= 0.4;
+      add += 1.8 * lv * cond; cnt++;
+    });
+    return { add: Math.min(18, add), cnt: cnt };
+  }
+
+  function skillIndexOf(G, provName, pr) {
+    var L = ensure(G);
+    if (typeof L.skillIdx[provName] === "number") {
+      /* 玩家培训/政策变动后的持久底子仍叠加实时设施与教育拨付项 */
+    }
+    var pop = Math.max(1, fin(pr.pop, 3000)), gdpYi = fin(pr.gdp, 0);
+    var pcRatio = gdpYi / pop; /* 亿/万人 ≈ 万元/人量级 */
+    var base = 49 + clamp((pcRatio - 6) * 0.8, -6, 10) + ((h32("skBase|" + provName) % 7) - 3);
+    var sc = schoolBonus(G, provName), eduCut = 0;
+    try {
+      if (HX.budgetMix && HX.budgetMix.cutRatiosOf && HX.budgetMix.ensure) {
+        var cr = HX.budgetMix.cutRatiosOf(G, HX.budgetMix.ensure(G));
+        if (cr && cr.cuts) Object.keys(cr.cuts).forEach(function (k) { if (/edu|教/i.test(k)) eduCut = Math.max(eduCut, fin(cr.cuts[k], 0)); });
+      }
+    } catch (eB) { }
+    var v = clamp(base + sc.add + fin(L.skillIdx[provName], 0) - eduCut * 14, 25, 92);
+    return Math.round(v * 10) / 10;
+  }
+
+  /* 宏观劳动力池：供给/需求（万人） */
+  function macroLab(G, provName, pr) {
+    var mp = G.macro && G.macro.prov && G.macro.prov[provName] || {};
+    var popL = Math.max(50, fin(pr.pop, 0) || (function () { try { var rs = root.MAP_REGIONS || []; for (var i = 0; i < rs.length; i++) if (rs[i].n === provName) return rs[i].pop; } catch (e) { } return 3000; })());
+    var lfr = fin(mp.laborForceRate, 58), u = fin(mp.unemployment, 0);
+    if (!(u > 0)) u = 4.8 + (h32("u0|" + provName) % 24) / 10; /* 宏观未跑年时给确定基准 4.8~7.1% */
+    var poolWan = popL * lfr / 100, unempWan = poolWan * u / 100, empWan = Math.max(1, poolWan - unempWan);
+    return { u: u, lfr: lfr, popL: popL, poolWan: poolWan, unempWan: unempWan, empWan: empWan };
+  }
+
+  function marketRaw(G, provName, L, ym, ignoreRaise) {
+    var pr = provRow(G, provName); if (!pr) return null;
+    var ml = macroLab(G, provName, pr);
+    /* 当年可招劳力供给（万人） */
+    var inImp = 0, outImp = 0;
+    L.imports.forEach(function (it) {
+      if (it.untilYm <= ym) return;
+      if (it.toProv === provName) inImp += it.amtWan;
+      if (it.fromProv === provName) outImp += it.amtWan;
+    });
+    var reSeek = ml.unempWan * 0.82, natIn = ml.poolWan * 0.0075;
+    var supplyWan = Math.max(4, reSeek + natIn + inImp - outImp);
+    /* 岗位需求（万人）：存量补员 + 企业扩张意愿（工程在建拉动基建用工） */
+    var es = (pr.enterprises || []).filter(function (e) { return e && e.status === "active"; });
+    var expSum = 0;
+    es.forEach(function (en) {
+      var g = en.stage === "growing" ? 0.038 : en.stage === "new" ? 0.05 : en.stage === "declining" ? -0.03 : 0.016;
+      if (fin(en.contract && en.contract.wan, 0) > 0) g += 0.008;
+      expSum += g;
+    });
+    var avgExp = es.length ? expSum / es.length : 0.02, infraAdd = 0;
+    ((G.hxFac && G.hxFac.list) || []).forEach(function (f) {
+      if (f && f.st === "ing" && (f.t === "road" || f.t === "plant" || f.t === "water") && provName === myProvName(G)) infraAdd += 0.0015;
+    });
+    var demandWan = Math.max(6, ml.empWan * (0.032 + Math.max(-0.02, avgExp) + Math.min(0.012, infraAdd)));
+    var ratio = supplyWan / demandWan;
+    var skIdx = skillIndexOf(G, provName, pr);
+    return { name: provName, ratio: ratio, supplyWan: supplyWan, demandWan: demandWan, u: ml.u, skillIdx: skIdx, inImp: inImp, outImp: outImp, schools: schoolBonus(G, provName).cnt };
+  }
+
+  function skillMatchFor(G, provName, ind, en, L, ym, skillIdx) {
+    var req = SKILL_REQ[ind] || 0.5, buff = 0;
+    L.indBuff.forEach(function (b) { if (b.prov === provName && b.uInd === ind && b.untilYm > ym) buff += b.add; });
+    var match = (skillIdx / 100 + buff) / req;
+    return { match: clamp(match, 0.45, 1.15), buff: buff };
+  }
+
+  /* 核心纯重算：为全省所有在营企业写 labGrow / wageMul / hireCap / labInfo（展示只读缓存不落复杂结构） */
+  function recompute(G) {
+    G = G || G0(); if (!G) return {};
+    var L = ensure(G), ym = ymNow(G), my = myProvName(G);
+    L.indBuff = L.indBuff.filter(function (b) { return b.untilYm > ym; });
+    L.imports = L.imports.filter(function (b) { return b.untilYm > ym; });
+    Object.keys(L.raise).forEach(function (k) { if (L.raise[k].untilYm <= ym) delete L.raise[k]; });
+
+    /* 先按省汇总加薪抢人，用于严格零和分配劳力争抢权重与计算全省跟风工资 */
+    var provAgg = {};
+    provRows(G).forEach(function (pr) {
+      var es = (pr.enterprises || []).filter(function (e) { return e && e.status === "active"; });
+      var sumAdd = 0, nRaise = 0;
+      es.forEach(function (en) { var r = L.raise[en.id]; if (r && r.untilYm > ym) { sumAdd += r.add; nRaise++; } });
+      provAgg[pr.name] = { n: es.length, sumAdd: sumAdd, nRaise: nRaise, burden: es.length ? sumAdd / es.length : 0, envBid: es.length ? (sumAdd / es.length) * 0.25 : 0 };
+    });
+
+    var mkt = {};
+    provRows(G).forEach(function (pr) {
+      var name = pr.name, mk = marketRaw(G, name, L, ym, true);
+      var pa = provAgg[name], activeN = Math.max(1, pa.n);
+      mkt[name] = mk;
+      var sumFirmRatio = 0, nCnt = 0, utilSum = 0;
+      (pr.enterprises || []).forEach(function (en) {
+        if (!en || en.status !== "active") return;
+        var ind = en.industry, sm = skillMatchFor(G, name, ind, en, L, ym, mk.skillIdx);
+        var match = sm.match;
+        var skillAdj = clamp(0.84 + 0.16 * match, 0.8, 1.06);
+        var baseRatio = mk.ratio * skillAdj;
+        /* 加薪抢人：全省池子守恒（raiser 多得的部分 = 全部企业各自让出的 burden） */
+        var rg = L.raise[en.id];
+        var selfAdd = (rg && rg.untilYm > ym) ? rg.add : 0;
+        var delta = selfAdd - pa.burden;
+        var firmRatio = baseRatio + delta;
+        var util = clamp(0.66 + clamp(firmRatio, 0.55, 1.12) * 0.34, 0.62, 1.04);
+        var labGrow = firmRatio >= 0.92
+          ? clamp((firmRatio - 0.98) * 0.18, -0.01, 0.025)
+          : clamp(-0.01 + (firmRatio - 0.92) * 0.2, -0.055, -0.01);
+        var hireCap = firmRatio >= 0.92
+          ? clamp(1.06 + (firmRatio - 0.95) * 0.4, 1.04, 1.16)
+          : clamp(0.97 + (firmRatio - 0.55) * 0.14, 0.965, 1.015);
+        var wagePress = mk.ratio < 0.95 ? (0.95 - mk.ratio) * 0.26 : (mk.ratio > 1.2 ? -(mk.ratio - 1.2) * 0.04 : 0);
+        var skillPrem = match < 0.92 ? (0.92 - match) * 0.35 : 0;
+        var wageMul = clamp(1 + wagePress + skillPrem + selfAdd * 0.8 + pa.envBid, 0.96, 1.35);
+        en.labGrow = r3(labGrow);
+        en.wageMul = r3(wageMul);
+        en.hireCap = r3(hireCap);
+        en.labInfo = { r: r3(firmRatio), util: Math.round(util * 100), match: Math.round(match * 100), tight: firmRatio < 0.92 };
+        sumFirmRatio += firmRatio; nCnt++; utilSum += util;
+      });
+      mk.avgUtil = nCnt ? Math.round(utilSum / nCnt * 1000) / 10 : 100;
+      L.market[name] = mk;
+    });
+    return mkt;
+  }
+
+  /* 财政/精力约束（35% 铁律） */
+  function selfRow(G) {
+    try { if (typeof root.selfJurisRow === "function") { var r = root.selfJurisRow(); if (r) return r; } } catch (e) { }
+    var t = (root.ROLES && root.ROLES[G.rank] || {}).tier || "prov", b = G.juris && G.juris[t];
+    if (b && b.list) for (var i = 0; i < b.list.length; i++) if (b.list[i].self) return b.list[i];
+    return null;
+  }
+  function fiscalWhy(G, cost) {
+    var led = selfRow(G) && selfRow(G).ledger;
+    if (led && fin(led.revenue, 0) > 0) {
+      var room = Math.floor(led.revenue * 0.35 - fin(led.queueSpend, 0));
+      if (cost > room) return "本级当年追加支出额度不足（收入 35% 上限内还差 " + (cost - Math.max(0, room)) + " 万）";
+    }
+    return "";
+  }
+  function spendLocal(G, cost) {
+    var t = (root.ROLES && root.ROLES[G.rank] || {}).tier || "prov", row = selfRow(G), b0 = 0;
+    if (row) { if (!row.ledger) row.ledger = {}; b0 = fin(row.ledger.queueSpend, 0); }
+    try { if (HX.economy && HX.economy.addBudgetSpend) HX.economy.addBudgetSpend(G.juris, t, cost); } catch (e1) { }
+    if (row && (typeof row.ledger.queueSpend !== "number" || row.ledger.queueSpend < b0 + cost)) row.ledger.queueSpend = b0 + cost;
+  }
+  function findMyEnt(G, entId) {
+    var es = (provRow(G, myProvName(G)) || {}).enterprises || [];
+    for (var i = 0; i < es.length; i++) if (es[i] && es[i].id === entId) return es[i];
+    return null;
+  }
+  function entScopeWhy(G, en) {
+    if (!en || en.status !== "active") return "这家企业不在营";
+    if (en.prov && en.prov !== myProvName(G)) return "这家企业不在你当前所在省";
+    var tier = (root.ROLES && root.ROLES[G.rank] || {}).tier, pc = (G.place2 && G.place2.city) || "";
+    if (tier === "city" && en.city && pc && en.city !== pc) return "这家企业归 " + en.city + " 管，不在你现任地市辖区";
+    return "";
+  }
+
+  /* 1. 订单式职业技能培训 */
+  function trainCost(G) {
+    var row = provRow(G, myProvName(G)), rev = row && row.ledger ? fin(row.ledger.revenue, 50000) : 50000;
+    return Math.max(120, Math.round(clamp(rev * 0.006, 120, 900)));
+  }
+  function trainWhy(G, uInd) {
+    G = G || G0(); if (!G) return "未开局";
+    var L = ensure(G), ym = ymNow(G);
+    if (G.ended) return "这一代已经落幕";
+    if (TRAIN_INDS.indexOf(uInd) < 0) return "请选择培训工种方向";
+    if (fin(L.trainCool[uInd], 0) > ym) return "这一工种刚办完班，学员还在消化，须再过 " + Math.ceil((L.trainCool[uInd] - ym)) + " 个月才能再办";
+    if (fin(G.energy, 50) < 10) return "精力不足 10";
+    var fw = fiscalWhy(G, trainCost(G)); if (fw) return fw;
+    return "";
+  }
+  function vocTrain(uInd) {
+    var G = G0(); var w = trainWhy(G, uInd); if (w) return { ok: false, err: w };
+    var L = ensure(G), my = myProvName(G), cost = trainCost(G), ym = ymNow(G), pr = provRow(G, my);
+    var curSk = skillIndexOf(G, my, pr), gainSk = curSk >= 75 ? 2.2 : 4.5;
+    /* skillIdx[my] 是叠加在底子上的增量 */
+    var baseExtra = fin(L.skillIdx[my], 0);
+    L.skillIdx[my] = r3(baseExtra + gainSk);
+    L.trainCool[uInd] = ym + 6;
+    L.indBuff.push({ prov: my, uInd: uInd, add: 0.075, untilYm: ym + 36 });
+    G.energy = Math.max(0, fin(G.energy, 50) - 10);
+    spendLocal(G, cost);
+    recompute(G);
+    var txt = "开办「" + (SKILL_LABEL[uInd] || uInd) + "」订单式职业培训班（本级列支 " + cost + " 万、精力 -10），36 个月内本省该行业技能匹配显著改善，全省技能人才底子 +约 " + gainSk.toFixed(1) + " 点。";
+    L.acts.unshift({ y: G.year, m: G.month, text: txt }); if (L.acts.length > 60) L.acts.length = 60;
+    try { if (root.pushLog) root.pushLog("技能培训：" + txt, "good"); } catch (eL) { }
+    return { ok: true, cost: cost, gainSk: gainSk, msg: txt };
+  }
+
+  /* 2. 跨省劳务引进 */
+  function impAmt(G, fromProv) {
+    var pr = provRow(G, fromProv), mk = pr ? marketRaw(G, fromProv, ensure(G), ymNow(G)) : null;
+    var pool = mk ? mk.supplyWan : 100;
+    return Math.round(clamp(pool * 0.09, 6, 18) * 10) / 10; /* 万人/年当量 */
+  }
+  function impCost(G, fromProv) { return Math.max(120, Math.round(impAmt(G, fromProv) * 32)); }
+  function impWhy(G, fromProv) {
+    G = G || G0(); if (!G) return "未开局";
+    var L = ensure(G), my = myProvName(G), ym = ymNow(G);
+    if (G.ended) return "这一代已经落幕";
+    if (!provRow(G, fromProv) || fromProv === my) return "请选择外省作为劳力输出地";
+    for (var i = 0; i < L.imports.length; i++) if (L.imports[i].fromProv === fromProv && L.imports[i].toProv === my && L.imports[i].untilYm > ym) return "与这个省的劳务协作引进协议还在执行期";
+    var cnt = 0; L.imports.forEach(function (it) { if (it.toProv === my && it.untilYm > ym) cnt++; });
+    if (cnt >= 3) return "同时在办的跨省劳务引进最多 3 项";
+    var mOut = marketRaw(G, fromProv, L, ym), mMy = marketRaw(G, my, L, ym);
+    if (mOut.ratio <= mMy.ratio + 0.03) return "对方省劳力也不宽裕（供需比 " + mOut.ratio.toFixed(2) + " 对本省 " + mMy.ratio.toFixed(2) + "），不肯往外省放人";
+    if (fin(G.energy, 50) < 9) return "精力不足 9";
+    var fw = fiscalWhy(G, impCost(G, fromProv)); if (fw) return fw;
+    return "";
+  }
+  function importLabor(fromProv) {
+    var G = G0(); var w = impWhy(G, fromProv); if (w) return { ok: false, err: w };
+    var L = ensure(G), my = myProvName(G), amt = impAmt(G, fromProv), cost = impCost(G, fromProv), ym = ymNow(G);
+    G.energy = Math.max(0, fin(G.energy, 50) - 9);
+    spendLocal(G, cost);
+    L.imports.push({ fromProv: fromProv, toProv: my, amtWan: amt, untilYm: ym + 24 });
+    recompute(G);
+    var txt = "与" + fromProv + "签下两年劳务协作引进（安家交通补贴列支 " + cost + " 万、精力 -9），每年可为本省多引来约 " + amt + " 万劳动力，相应也从对方劳力池抽走这一块。";
+    L.acts.unshift({ y: G.year, m: G.month, text: txt }); if (L.acts.length > 60) L.acts.length = 60;
+    try { if (root.pushLog) root.pushLog("劳务引进：" + txt, "good"); } catch (eL) { }
+    return { ok: true, amt: amt, cost: cost, msg: txt };
+  }
+
+  /* 3. 重点企业加薪抢人协调 */
+  function poachCost(en) { return Math.max(80, Math.round(clamp(fin(en.revenue, 0) * 0.006, 80, 500))); }
+  function poachWhy(G, entId) {
+    G = G || G0(); if (!G) return "未开局";
+    var L = ensure(G), ym = ymNow(G);
+    if (G.ended) return "这一代已经落幕";
+    var en = findMyEnt(G, entId), w = entScopeWhy(G, en); if (w) return w;
+    var rg = L.raise[en.id]; if (rg && rg.untilYm > ym) return "这家企业的加薪抢人协调还在两年执行期内";
+    if (fin(G.energy, 50) < 7) return "精力不足 7";
+    var fw = fiscalWhy(G, poachCost(en)); if (fw) return fw;
+    return "";
+  }
+  function poachRaise(entId) {
+    var G = G0(); var w = poachWhy(G, entId); if (w) return { ok: false, err: w };
+    var L = ensure(G), en = findMyEnt(G, entId), cost = poachCost(en), ym = ymNow(G);
+    G.energy = Math.max(0, fin(G.energy, 50) - 7);
+    spendLocal(G, cost);
+    L.raise[en.id] = { add: 0.075, untilYm: ym + 24 };
+    /* 记录前后对比验证守恒 */
+    var ratioSumBefore = 0; (provRow(G, myProvName(G)).enterprises || []).forEach(function (e) { if (e && e.status === "active" && e.labInfo) ratioSumBefore += e.labInfo.r; });
+    recompute(G);
+    var ratioSumAfter = 0; (provRow(G, myProvName(G)).enterprises || []).forEach(function (e) { if (e && e.status === "active" && e.labInfo) ratioSumAfter += e.labInfo.r; });
+    var txt = "帮" + en.name + "协调加薪抢人（招工稳岗补贴列支 " + cost + " 万、精力 -7），两年内它在本地劳力池里抢人权重更高、扩张上限放宽，但它自己的人工成本倍率也会往上走。";
+    L.acts.unshift({ y: G.year, m: G.month, text: txt }); if (L.acts.length > 60) L.acts.length = 60;
+    return { ok: true, cost: cost, sumBefore: Math.round(ratioSumBefore * 1000), sumAfter: Math.round(ratioSumAfter * 1000), msg: txt };
+  }
+
+  /* 年度/月度结算 */
+  function tickYear(G) {
+    G = G || G0(); if (!G) return null;
+    var L = ensure(G), y = fin(G.year, 0), my = myProvName(G);
+    recompute(G);
+    if (L.lastYear !== y) {
+      L.lastYear = y;
+      /* 年度失业率温和反馈：劳力供大于求抬失业、用工荒抢人压失业（夹紧 ±0.3 个百分点/年） */
+      var M = G.macro;
+      if (M && M.prov) {
+        provRows(G).forEach(function (pr) {
+          var mk = L.market[pr.name]; if (!mk || !M.prov[pr.name]) return;
+          var du = mk.ratio > 1.15 ? (mk.ratio - 1.15) * 1.4 : (mk.ratio < 0.85 ? -(0.85 - mk.ratio) * 1.2 : 0);
+          du = clamp(du, -0.3, 0.3);
+          M.prov[pr.name].unemployment = Math.round(clamp(fin(M.prov[pr.name].unemployment, mk.u) + du, 1.8, 13.5) * 100) / 100;
+        });
+      }
+      var myMk = L.market[my];
+      if (myMk && myMk.ratio < 0.82) {
+        try { if (root.pushLog) root.pushLog("用工预警：本省劳动力供需比降到 " + myMk.ratio.toFixed(2) + "（低于 1 即供不应求），多家企业因缺工与技能不匹配放不开产能，可去经济企业屏「企业」页签办劳务引进、订单培训或加薪协调。", "bad"); } catch (eL) { }
+      }
+    }
+    recompute(G); /* 用刚更新的失业率再校一遍参数 */
+    return { year: y, myRatio: L.market[my] ? L.market[my].ratio : 1 };
+  }
+  function tickMonth(G) {
+    G = G || G0(); if (!G) return;
+    var L = ensure(G), ym = ymNow(G);
+    if (L.lastYm === ym) return;
+    L.lastYm = ym;
+    recompute(G);
+  }
+
+  /* 测试辅助：把某省失业率人为拉高/压低以制造宽裕或紧缺（也用于探针构造场景） */
+  function setProvU(provName, u) {
+    var G = G0();
+    G.macro = G.macro || { prov: {} }; G.macro.prov = G.macro.prov || {};
+    G.macro.prov[provName] = G.macro.prov[provName] || { laborForceRate: 58 };
+    G.macro.prov[provName].unemployment = clamp(fin(u, 6), 1, 20);
+    recompute(G);
+  }
+
+  /* ---------- UI ---------- */
+  function btn(label, act, a, why) {
+    if (why) return '<button class="btn ghost" disabled style="font-size:11.5px;padding:2px 7px" title="' + esc(why) + '">' + label + '</button>';
+    return '<button class="btn ghost" style="font-size:11.5px;padding:2px 7px" onclick="HX.labFactor.uiAct(\'' + act + '\',\'' + esc(a) + '\')">' + label + '</button>';
+  }
+  function entCardHtml(en) {
+    if (!en || !en.id) return "";
+    var G = G0(); if (!G) return "";
+    var L = ensure(G);
+    if (!en.labInfo) recompute(G);
+    var li = en.labInfo || { r: 1, util: 100, match: 100 }, mk = L.market[en.prov || myProvName(G)] || { ratio: 1, skillIdx: 60 };
+    var extraPay = Math.round(fin(en.employees, 0) * 5.4 * Math.max(0, fin(en.wageMul, 1) - 1));
+    var h = '<div class="card" style="margin-top:10px"><div class="card-h"><h2>劳动力与产能利用</h2><span class="tagline">本企业招工供需比 ' + li.r.toFixed(2) + '（省均值 ' + fin(mk.ratio, 1).toFixed(2) + '）</span></div><div class="card-b">'
+      + '<div class="ent-grid">'
+      + '<div class="ent-cell"><span>产能利用率</span><b>' + li.util + '%</b></div>'
+      + '<div class="ent-cell"><span>技能匹配度</span><b>' + li.match + '%</b></div>'
+      + '<div class="ent-cell"><span>工资成本倍率</span><b>' + fin(en.wageMul, 1).toFixed(3) + '</b></div>'
+      + '<div class="ent-cell"><span>劳动力对增速</span><b style="color:' + (en.labGrow < -0.004 ? "#B03A2E" : "#2F6B4F") + '">' + ((fin(en.labGrow, 0)) * 100).toFixed(2) + '%</b></div>'
+      + '<div class="ent-cell"><span>年扩张上限</span><b>最多 ' + ((fin(en.hireCap, 1.1) - 1) * 100).toFixed(1) + '%</b></div>'
+      + '<div class="ent-cell"><span>抢人加价年多支出</span><b>约 ' + extraPay + ' 万</b></div>'
+      + '</div>';
+    var dw = entScopeWhy(G, en);
+    if (!dw) {
+      var pw = poachWhy(G, en.id);
+      h += '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
+        + (pw ? '<button class="btn ghost" disabled>' + '加薪抢人协调（不可用）</button><span class="stat-help">' + esc(pw) + '</span>'
+              : '<button class="btn" onclick="HX.labFactor.uiAct(\'poach\',\'' + esc(en.id) + '\')">加薪抢人协调（精力7 + 补贴' + poachCost(en) + '万）</button>')
+        + '</div>';
+    }
+    return h + '</div></div>';
+  }
+
+  function panelHtml(G, meProv) {
+    G = G || G0(); if (!G) return "";
+    var L = ensure(G), my = myProvName(G) || meProv;
+    var mkt = recompute(G), mk = mkt[my] || { ratio: 1, supplyWan: 0, demandWan: 0, u: 5, skillIdx: 50, avgUtil: 100 };
+    var ym = ymNow(G), pr = provRow(G, my);
+    var tightLbl = mk.ratio < 0.82 ? "明显用工荒" : mk.ratio < 0.92 ? "劳力偏紧" : mk.ratio > 1.18 ? "劳力充裕" : "供需大体平衡";
+    var h = '<div class="result" style="margin-top:10px"><div class="rt ok">劳动力要素与用工约束 · ' + esc(my) + '（' + tightLbl + '）</div>'
+      + '<div class="scene-text" style="font-size:13px">'
+      + '当年可招劳动力约 <b>' + mk.supplyWan.toFixed(1) + ' 万人</b>，岗位需求约 <b>' + mk.demandWan.toFixed(1) + ' 万人</b>，劳动力供需比 <b>' + mk.ratio.toFixed(3) + '</b>（低于 0.92 开始卡产能）；'
+      + '全省失业率 <b>' + fin(mk.u, 5).toFixed(2) + '%</b>，技能人才指数 <b>' + fin(mk.skillIdx, 50).toFixed(1) + '</b>，企业在营平均产能利用率 <b>' + fin(mk.avgUtil, 100) + '%</b>。</div>'
+      + '<div class="stat-help">供需比同时受失业率、岗位扩张、劳务引进（外省劳力此消彼长）影响；技能匹配取决于行业门槛与本省技能指数（建成学校、教育拨付与订单培训决定）。紧缺时企业「有单招不到人」：扩张上限压低、工资成本上涨、订单交付增速受损。</div>';
+    if (L.uiMsg) h += '<div class="result" style="margin-top:8px;font-size:12.5px">' + esc(L.uiMsg) + '</div>';
+    h += '</div>';
+
+    /* 干预操作区 */
+    h += '<div class="sec-t" style="margin-top:12px">劳动力与技能培训干预 <span class="pill">受本级年收入 35% 追加额度约束</span></div><div class="result" style="font-size:12.5px">';
+    h += '<div style="margin-bottom:6px"><b>订单式技能培训</b>（精力10 · 费用 ' + trainCost(G) + ' 万/期，技能底子长期提升、行业匹配加成 3 年）：<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">';
+    TRAIN_INDS.forEach(function (uInd) {
+      h += btn(SKILL_LABEL[uInd].slice(0, 5) + (L.trainCool[uInd] > ym ? "(冷却)" : ""), "train", uInd, trainWhy(G, uInd));
+    });
+    h += '</div></div>';
+    /* 劳务引进候选：挑劳力最宽松的前两个外省 */
+    var cands = Object.keys(mkt).filter(function (k) { return k !== my; }).map(function (k) { return mkt[k]; }).sort(function (a, b) { return b.ratio - a.ratio; }).slice(0, 3);
+    h += '<div style="margin-top:6px"><b>跨省劳务引进</b>（精力9 · 引进越多本省劳力池越大、对方劳力池等额减少，为期两年）：<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">';
+    if (cands.length) cands.forEach(function (c) {
+      h += btn("从" + c.name + "引进约" + impAmt(G, c.name) + "万(" + impCost(G, c.name) + "万)", "imp", c.name, impWhy(G, c.name));
+    });
+    h += '</div></div></div>';
+
+    /* 重点企业用工明细 */
+    var firms = ((pr && pr.enterprises) || []).filter(function (en) { return en && en.status === "active"; });
+    firms.sort(function (a, b) { return ((a.labInfo && a.labInfo.r) || 1) - ((b.labInfo && b.labInfo.r) || 1); });
+    h += '<div class="sec-t" style="margin-top:14px">本省重点企业用工与产能明细 <span class="pill">按招工难易度排序 · 前 12 家</span></div>';
+    if (firms.length) {
+      h += '<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:12px"><thead><tr>'
+        + '<th style="text-align:left">企业</th><th>在册员工</th><th>产能利用</th><th>技能匹配</th><th>工资倍率</th><th>扩张封顶</th><th>增速影响</th><th style="text-align:left">干预</th></tr></thead><tbody>';
+      firms.slice(0, 12).forEach(function (en) {
+        var li = en.labInfo || { r: 1, util: 100, match: 100 };
+        h += '<tr><td style="text-align:left"><a href="javascript:void(0)" onclick="HX.assets.openEnt(\'' + esc(en.id) + '\')">' + esc(en.name) + '</a></td>'
+          + '<td>' + (en.employees || 0) + '</td><td>' + li.util + '%</td><td>' + li.match + '%</td><td>' + fin(en.wageMul, 1).toFixed(3) + '</td>'
+          + '<td style="' + ((en.hireCap || 1.1) < 1.04 ? 'color:#B03A2E;font-weight:700' : '') + '">' + ((fin(en.hireCap, 1.1) - 1) * 100).toFixed(1) + '%</td>'
+          + '<td style="color:' + (en.labGrow < -0.004 ? "#B03A2E" : "#2F6B4F") + '">' + (fin(en.labGrow, 0) * 100).toFixed(2) + '%</td>'
+          + '<td style="text-align:left">' + btn("加薪抢人(" + poachCost(en) + "万)", "poach", en.id, poachWhy(G, en.id)) + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
+    return h;
+  }
+
+  function uiAct(kind, a) {
+    var G = G0(), L = ensure(G), r = null;
+    if (kind === "train") r = vocTrain(a);
+    else if (kind === "imp") r = importLabor(a);
+    else if (kind === "poach") r = poachRaise(a);
+    if (L) L.uiMsg = r ? (r.ok ? ("已办成：" + r.msg) : ("没办成：" + r.err)) : "";
+    try { if (typeof root.render === "function") root.render(); } catch (eR) { }
+    return r;
+  }
+
+  HX.labFactor = {
+    SKILL_REQ: SKILL_REQ, SKILL_LABEL: SKILL_LABEL, TRAIN_INDS: TRAIN_INDS,
+    ensure: ensure, recompute: recompute, tickYear: tickYear, tickMonth: tickMonth,
+    skillIndexOf: function (provName) { var G = G0(); return skillIndexOf(G, provName, provRow(G, provName)); },
+    marketOf: function (provName) { var G = G0(); return marketRaw(G, provName || myProvName(G), ensure(G), ymNow(G)); },
+    trainWhy: trainWhy, vocTrain: vocTrain, impWhy: impWhy, importLabor: importLabor, poachWhy: poachWhy, poachRaise: poachRaise,
+    trainCost: function (G) { return trainCost(G || G0()); }, poachCost: poachCost, impCost: impCost, impAmt: impAmt,
+    entScopeWhy: entScopeWhy, panelHtml: panelHtml, entCardHtml: entCardHtml, uiAct: uiAct, setProvU: setProvU
+  };
+})(typeof window !== "undefined" ? window : this);
+
 function economyYearTick(reports){
   if(!window.HX||!HX.economy||!G||!G.juris||!G.juris.prov)return;
   HX.economy.ensurePools(G.juris);
@@ -39920,6 +40393,7 @@ function economyYearTick(reports){
   /* 宏观经济（V8-5）：CPI/失业/进出口/投资消费独立建模，供应链断供、涉外行为与招商线索 */
   try{if(window.HX&&HX.macro)HX.macro.yearTick(G);}catch(e7){}
   try{if(window.HX&&HX.xChain)HX.xChain.tickYear(G);}catch(eXC){}
+  try{if(window.HX&&HX.labFactor)HX.labFactor.tickYear(G);}catch(eLFy){}
   var cpR=null; try{cpR=(window.HX&&HX.cityPop)?HX.cityPop.yearTick(G):null;}catch(eCP){}
   if(reports&&reports.push&&cpR&&cpR.inflow&&cpR.outflow){
     reports.push("城市人口：人随业走，"+cpR.inflow.prov+cpR.inflow.n+"净迁入 "+cpR.inflow.v+" 万人居首，"
@@ -40177,6 +40651,7 @@ function economyHtml(){
       +(rg>0?'（每年给全省 GDP 添 <b>'+resGrowthPct(rk)+'</b> 自然增速）':'')+'。</div>';
     body+=ecoTabBar();
     if(ecoTab==="xchain"&&window.HX&&HX.xChain){ try{ body+=HX.xChain.panelHtml(G,meProv); }catch(eXCUI){ body+='<div class="stat-help">跨省链面板暂不可用</div>'; } }
+    if(ecoTab==="ent"&&window.HX&&HX.labFactor){ try{ body+=HX.labFactor.panelHtml(G,meProv); }catch(eLFUI){ } }
     /* 本省走势：GDP、财政收入、债务率、常住人口 —— 取自 P.history 每年快照 */
     if(ecoTab==="over"){
     var eHist=(prow.yHist||[]).slice(-12);
@@ -48339,6 +48814,7 @@ var SAVE_DEFAULTS={
   /* 0.93.33 常态五本账 + 前两批个人档案/跟访：旧档补 null，由各自 ensure 惰性建起 */
   budgetMix:null, hhDetail:null, followLife:null,
   xChain:null,
+  labFactor:null,
   histsim:null, military:null, banking:null,
   /* 计数与状态位 */
   stall:0, demoteCount:0, flatCount:0, lowFamilyStreak:0, monthHeavy:0,
@@ -49238,11 +49714,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.34";
-var GAME_BUILD="2026-12-24.78";
+var GAME_VERSION="0.93.35";
+var GAME_BUILD="2026-12-24.79";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.35",name:"抢工",date:"2026-12-24",
+   lead:"人不够，单子再多也交不出货。以前劳动力只在账本里算一笔工资成本，现在各省人口、失业率、劳务流动和技能工储备会真刀真枪地决定一家厂子能接多少活、敢招多少人、得掏多高工钱。",
+   groups:[
+     {kind:"new",items:[
+       "劳动力供需与技能匹配进入企业生产：各省按失业再就业、自然新增劳力、跨省流入与全省岗位扩张需求算出劳动力供需比，再叠加行业技能门槛和本地技能人才指数（学校建成水准、财政教育拨付力度、订单式培训都管用），决定每家企业的产能利用率与当年营收增速。",
+       "用工荒三道硬约束同时咬人：招不到工时企业用工扩张被硬性封顶（严重的甚至净流失员工）、为抢人推高人工成本倍率，订单交付不足压低营收增速；反过来劳动力充裕且技能匹配好的地方满产顺畅、用工扩张放得开。年度用工松紧还会回写全省失业率形成反馈。",
+       "三张干预牌各有代价：「订单式技能培训」定向补某行业的技能缺口、长期抬高省技能底子；「跨省劳务引进」从劳力更宽裕的外省签人进来，引进省劳力池多一块、输出省劳力池就实打实少一块；「加薪抢人」能帮重点企业从本地有限劳力池里多抢到工人，但全省劳力池总量不变、未加薪同行份额被挤占，且本企业与跟风同行的工钱成本都会涨。",
+       "经济企业屏「企业」页签新增劳动力要素面板（供需比、技能指数、各厂产能利用率/技能匹配/工资倍率/扩张上限），企业详情页新增劳动力与产能卡，可就近给企业办加薪抢人协调。"
+     ]}
+   ]},
   {v:"0.93.34",name:"链脉",date:"2026-12-24",
    lead:"以前供应链只串同省几家企业，外省矿山限产、电荒、港口堵货，到你这儿只剩一个平均数。现在每家企业都挂着具体的外省货源，上游哪省哪个行业出了事，冲击会顺着真实供货份额一路传到你省工厂的营收和账本上。",
    groups:[
@@ -99821,6 +100307,7 @@ var HX_GD = (function () {
     growth += fin(cl.grow, 0) + fin(indCl.grow, 0);
     growth += fin(en.tradeShock, 0) + fin(en.supplyCut, 0);
     growth += fin(en.xpCut, 0);   // 跨省上游供给冲击对增速的净拖累（HX.xChain 按企业个体货源明细折算）
+    growth += fin(en.labGrow, 0);   // 劳动力到位率与技能匹配对产能释放/订单交付的影响（HX.labFactor）
     growth += fin(en.extOrdGrow, 0);   // 外部订单簿净增减（HX.extTrade 按国别买家订单明细折算）
     if (favor) growth += fin(favor.grow, 0);
     /* 难度（V14 P3）· 经济管理：顺水年多长一点，逆水年少长一点；标准档加 0。 */
@@ -99831,7 +100318,7 @@ var HX_GD = (function () {
     if (contractWan > 0) en.revenue = Math.round(en.revenue + contractWan);
 
     // 成本：人工 + 付息 + 经营（经营成本率 0.62~0.70，留出正常利润空间）
-    var payroll = Math.round(en.employees * (4.6 + r() * 1.6));   // 万元/年
+    var payroll = Math.round(en.employees * (4.6 + r() * 1.6) * fin(en.wageMul, 1));   // 万元/年（wageMul 为加薪抢人/用工荒工资压力倍率）
     var interest = Math.round(en.debt * 0.05);
     var cost = payroll + interest + Math.round(en.revenue * (0.60 + ind.risk * 0.08));
     en.profit = en.revenue - cost;
@@ -99848,6 +100335,7 @@ var HX_GD = (function () {
     if (contractWan > 0) empMul += clamp(contractWan / Math.max(en.revenue, 1) * 0.3, 0, 0.08);
     if (en.profit < 0) empMul = Math.min(empMul, 0.96);
     var empTarget = Math.max(10, Math.round(en.employees * empMul * (0.99 + r() * 0.02)));
+    if (typeof en.hireCap === "number" && isFinite(en.hireCap)) { var hcEmp = Math.max(10, Math.round(en.employees * en.hireCap)); if (empTarget > hcEmp) empTarget = hcEmp; }
     en.employees = Math.round(en.employees + (empTarget - en.employees) * 0.6);
 
     en.lossY = en.profit < 0 ? fin(en.lossY, 0) + 1 : 0;
@@ -106053,6 +106541,7 @@ var HX_GD = (function () {
       })()
       + '</div></div>'
       + ((root.HX && root.HX.xChain && root.HX.xChain.entCardHtml) ? root.HX.xChain.entCardHtml(en) : "")
+      + ((root.HX && root.HX.labFactor && root.HX.labFactor.entCardHtml) ? root.HX.labFactor.entCardHtml(en) : "")
       + '<div class="card"><div class="card-h"><h2>沿革</h2></div><div class="card-b">'
       + entHistory(en).map(function (l) { return '<div class="ent-hist">' + l + '</div>'; }).join("")
       + '</div></div>'
