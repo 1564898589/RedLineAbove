@@ -71,8 +71,8 @@ export default async function (page) {
   ok("E1 镇得住场声望条加成提示合并显示「私下打听把握 91% · 接话关系分 +1」，熟门熟路不显示",
     E.bar && E.perk && /私下打听把握 91%/.test(E.txt) && /接话关系分 \+1/.test(E.txt) && /接话关系分 \+1/.test(E.barTxt) && !E.perk1, E);
 
-  const F = await page.eval("({v:GAME_VERSION, b:GAME_BUILD, pn:PATCHNOTES[0].name, pv:PATCHNOTES[0].v, lead:PATCHNOTES[0].lead.slice(-1)})");
-  ok("F1 版本号与更新公告头部正确", F.v === "0.93.77" && F.b === "2026-12-25.32" && F.pn === "分量" && F.pv === "0.93.77" && F.lead === "。", F);
+  const F = await page.eval("(function(){var p=PATCHNOTES.filter(function(x){return x&&x.v==='0.93.77';})[0]; return {v:GAME_VERSION, pnV:PATCHNOTES[0].v, has077:!!p&&p.name==='分量', lead:PATCHNOTES[0].lead.slice(-1)};})()");
+  ok("F1 公告含 0.93.77「分量」且头条为当前版本", /^0\.93\.(7[7-9]|[89]\d)$/.test(F.v) && F.pnV === F.v && F.has077 && F.lead === "。", F);
 
   console.log("SUMMARY " + pass + "/" + (pass + fail));
 }

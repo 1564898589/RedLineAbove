@@ -51474,11 +51474,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.77";
-var GAME_BUILD="2026-12-25.32";
+var GAME_VERSION="0.93.78";
+var GAME_BUILD="2026-12-25.33";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.78",name:"回响",date:"2026-12-25",
+   lead:"场面弹层的声望条多了一根看得见的进度条，点「领本月压场回响」会弹出到手数值回执；会议结果和近期记事里的小演出卡也直接标出当前场合声望。",
+   groups:[
+    {kind:"new",items:[
+      "场面弹层声望条底部新增进度条（按当前档位到下一档的差额算进度，最高档满格），手机窄屏自动换到下一行不挤按钮。",
+      "点「领本月压场回响」成功后弹出提示回执「压场回响 · 称谓：口碑/信任数值」，不再只看按钮变灰。",
+      "会议结果、近期记事里的小演出卡右上角新增「场合声望 X · 称谓」标签，与弹层声望条同源实时读取。"
+    ]},
+    {kind:"tune",items:[
+      "本次只加进度条、领取提示与小卡声望标签，不改声望累加、档位数值、压场回响收益与接话规则。"
+    ]}
+   ]
+  },
   {v:"0.93.77",name:"分量",date:"2026-12-25",
    lead:"在某一摊场面成了「镇得住场」（声望 6）以后，你的表态在在场人眼里更重：顺着官话接的关系分加成由 +4 提到 +5，当众点破由 -5 压到 -6，善度不变。",
    groups:[
@@ -62506,9 +62519,11 @@ function hxFacTick(){
   }
   function miniCardHtml(card) {
     if (!card) return "";
+    var mst = standOf(G0(), card.occ);
+    var mstHtml = '<span class="ts-mini-stand" style="font-size:11px;color:#8A5F1E;white-space:nowrap">场合声望 ' + mst.n + ' · ' + esc(mst.name) + '</span>';
     return '<div class="ts-mini" data-occ="' + esc(card.occ) + '" style="margin-top:10px;background:#F7F2E7;border:1px solid #E4DCCB;border-radius:10px;padding:9px 12px">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:12.5px;color:#8C3A2B">场面 · ' + esc(card.occName) + (card.archived ? ' <span class="ts-arch" style="font-size:11px;font-weight:400;color:#8A5F1E;border:1px solid #D8C9A8;border-radius:6px;padding:1px 5px;margin-left:4px">往月</span>' : '') + '</b>'
-      + '<button type="button" class="icon-btn" style="font-size:11.5px" onclick="HX.toneShow.openDom(\'' + esc(card.occ) + '\')">看更多场面</button></div>'
+      + '<span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' + mstHtml + '<button type="button" class="icon-btn" style="font-size:11.5px" onclick="HX.toneShow.openDom(\'' + esc(card.occ) + '\')">看更多场面</button></span></div>'
       + '<div class="ts-official" style="font-size:12.5px;line-height:1.7;margin-top:4px">台面：「' + esc(card.official) + '」</div>'
       + '<div class="ts-contrast" style="font-size:12.5px;line-height:1.7;color:#3A4650">真账：' + esc(card.contrast) + '</div>'
       + '<div class="ts-aside" style="font-size:12px;line-height:1.7;color:#5C6570;margin-top:2px"><span class="ts-micro">' + esc(card.micro) + '</span> <span class="ts-cold" style="font-style:italic">' + esc(card.cold) + '</span></div>'
@@ -62531,6 +62546,12 @@ function hxFacTick(){
     var list = T.cards.filter(function (c) { return c.occ === cur; }).slice(-6).reverse();
     var cardsHtml = list.length ? list.map(cardHtml).join("") : '<div style="font-size:12.5px;color:#7A6A58;padding:8px 0">这一场合还没有演出卡，点下面按钮现场生成一张。</div>';
     var st = standOf(G, cur);
+    var sPct = 100;
+    if (st.tier < 3) {
+      var prevAt = st.tier === 0 ? 0 : STAND_TIERS[st.tier - 1].at;
+      var nextAt = STAND_TIERS[st.tier].at;
+      sPct = Math.round(Math.max(0, Math.min(100, (st.n - prevAt) / (nextAt - prevAt) * 100)));
+    }
     var standBar = '<div class="ts-stand-bar" data-occ="' + esc(cur) + '" data-tier="' + st.tier + '" data-claimed="' + (st.claimed ? "1" : "0") + '" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#F7F2E7;border:1px solid #E4DCCB;border-radius:9px;padding:7px 10px;margin-bottom:8px;font-size:12px;color:#5C6570">'
       + '<div><b style="color:#8C3A2B">场合声望 ' + st.n + ' · ' + esc(st.name) + '</b>'
       + (st.tier >= 2 ? '<span class="ts-stand-perk" style="color:#2F6B4F;margin-left:6px">私下打听把握 91% · 接话关系分 +1</span>' : '')
@@ -62539,6 +62560,7 @@ function hxFacTick(){
       + (st.tier < 1
           ? '<span style="color:#8A7A58">声望到 3 解锁每月「压场」回响</span>'
           : '<button type="button" class="ts-stand-btn" data-act="stand" data-ready="' + (st.canClaim ? "1" : "0") + '"' + (st.canClaim ? "" : " disabled") + ' onclick="HX.toneShow.actDom(\'stand\',\'' + esc(cur) + '\')" style="padding:4px 10px;border-radius:7px;border:1.5px solid ' + (st.canClaim ? "#2F6B4F" : "#D8D0BF") + ';background:' + (st.canClaim ? "#EFF8F2" : "#F4F0E6") + ';cursor:' + (st.canClaim ? "pointer" : "not-allowed") + ';font-size:11.5px;color:#27384B;font-weight:600">' + (st.claimed ? "本月已领压场回响" : "领本月压场回响") + '</button>')
+      + '<div class="ts-stand-prog" data-pct="' + sPct + '" style="flex-basis:100%;height:5px;background:#E7DFCE;border-radius:99px;overflow:hidden;margin-top:2px"><i style="display:block;height:100%;width:' + sPct + '%;background:#C98C2B;border-radius:99px"></i></div>'
       + '</div>';
     return '<div id="hxToneShowBody" style="max-width:900px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
       + '<div class="ts-head">'
@@ -62582,6 +62604,7 @@ function hxFacTick(){
     else if (fn === "stand") {
       var sr = claimStand(G, a1 || _cur);
       if (!sr.ok) { try { if (typeof root.toast === "function") root.toast(sr.err); } catch (eT5) { } return { ok: false, err: sr.err }; }
+      try { if (typeof root.toast === "function") root.toast("压场回响 · " + sr.name + "：" + (sr.fxText || "已领")); } catch (eT6) { }
       r.stand = sr; r.occ = sr.occ;
     }
     else return { ok: false, err: "未知操作" };
