@@ -51474,11 +51474,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.85";
-var GAME_BUILD="2026-12-25.40";
+var GAME_VERSION="0.93.86";
+var GAME_BUILD="2026-12-25.41";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.86",name:"居中",date:"2026-12-25",
+   lead:"顶栏音乐胶囊不再左对齐留半截空位：圆点与曲名在槽位里居中，槽位也略收紧，手机小钮里的圆点同样居中。",
+   groups:[
+    {kind:"tune",items:[
+      "桌面端顶栏音乐胶囊内容改为居中排列（圆点 + 曲名居中于槽位），槽位宽度由 132px 收到 124px；手机/窄屏 30px 小钮内圆点保持居中，桌面与手机均不压顶栏按钮。",
+      "本次只调顶栏音乐坞槽位宽度与对齐方式，不改曲名截断上限、点击弹层、配乐调度与回顶按钮位置。"
+    ]}
+   ]
+  },
   {v:"0.93.85",name:"顺排",date:"2026-12-25",
    lead:"手机上的场面声望条改了顺序：先看声望与加成文字，紧接着是进度条，最后才是通栏的领取按钮，读起来顺、点起来也宽。",
    groups:[
@@ -150808,11 +150817,11 @@ html:root{
 <style id="hx-home-09371">
 /* 0.93.71「归位」：顶栏/近况卡头预留槽位，音乐坞与回顶按钮贴合槽位显示，不再压住正文与折叠项 */
 .tb-float-slot{display:inline-flex;align-items:center;justify-content:center;flex:none;height:30px;}
-#tbDockSlot{width:132px;}
+#tbDockSlot{width:124px;}
 #tbTopSlot{width:30px;display:none;}
 .rail-slot{display:inline-flex;width:24px;height:24px;margin-left:8px;flex:none;}
 .mx-dock.in-bar{position:fixed;left:auto;right:auto;top:auto;bottom:auto;z-index:70;margin:0;font-family:inherit;}
-.mx-dock.in-bar .mx-dock-btn{box-sizing:border-box;width:100%;max-width:none;height:100%;padding:0 10px;gap:6px;justify-content:flex-start;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);box-shadow:none;color:#DCE5EE;font-size:11.5px;}
+.mx-dock.in-bar .mx-dock-btn{box-sizing:border-box;width:100%;max-width:none;height:100%;padding:0 10px;gap:6px;justify-content:center;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);box-shadow:none;color:#DCE5EE;font-size:11.5px;}
 .mx-dock.in-bar .mx-dock-btn:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.24);}
 .mx-dock.in-bar .mx-dock-name{max-width:88px;color:#DCE5EE;font-size:11.5px;}
 .mx-dock.in-bar .mx-dock-dot{width:7px;height:7px;}
