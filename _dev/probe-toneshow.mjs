@@ -40,12 +40,16 @@ export default async function (page) {
     });
     var shared = 0;
     ['official','cold','micro'].forEach(function(p){ TS.OCC_KEYS.forEach(function(k){ (TS.POOLS[p][k]||[]).forEach(function(s){ if (psStrings[s]) shared++; }); }); });
+    var p051 = PATCHNOTES.filter(function(x){ return x && x.v === '0.93.51'; })[0];
+    var k051 = {}; if (p051) (p051.groups || []).forEach(function(g){ k051[g.kind] = (g.items || []).length; });
     return {ver: (typeof GAME_VERSION!=='undefined'?GAME_VERSION:''), pnV: pn?pn.v:'', pnName: pn?pn.name:'', newN: kinds.new||0, tuneN: kinds.tune||0,
+      has051: !!p051 && p051.name === '场面', new051: k051.new||0, tune051: k051.tune||0,
       sdTone: (typeof SAVE_DEFAULTS==='object' && SAVE_DEFAULTS && Object.prototype.hasOwnProperty.call(SAVE_DEFAULTS,'toneShow')) ? SAVE_DEFAULTS.toneShow : 'MISSING',
       occOk: occOk, occNames: occNames, poolShape: poolShape, poolBad: poolBad, psKeys: psKeys.length, psTotal: psTotal, shared: shared};
   }catch(e){return {err:String(e),st:(e&&e.stack||'').slice(0,300)};}})()`);
-  ok("A1 版本 0.93.51、公告头条「场面」含 new+tune、SAVE_DEFAULTS.toneShow===null 已登记",
-    !A.err && A.ver === "0.93.51" && A.pnV === "0.93.51" && A.pnName === "场面" && A.newN >= 4 && A.tuneN >= 1 && A.sdTone === null, A);
+  ok("A1 版本≥0.93.51、公告含 0.93.51「场面」且头条为当前版本、SAVE_DEFAULTS.toneShow===null 已登记",
+    !A.err && /^0\.93\.(5[1-9]|[6-9]\d)$/.test(A.ver) && A.pnV === A.ver && A.pnName.length >= 2 &&
+    A.has051 && A.new051 >= 4 && A.tune051 >= 1 && A.sdTone === null, A);
   ok("A2 四场合齐全（会议汇报/迎检述职/饭局敬酒/交办批复）；官话/冷评/微表情三池各 6 句×4 场合；PERSON_SAY 仍为 14 池 136 条且无共用句",
     !A.err && A.occOk && A.occNames === "会议汇报,迎检述职,饭局敬酒,交办批复" && A.poolShape && A.psKeys === 14 && A.psTotal === 136 && A.shared === 0, A);
 

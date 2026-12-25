@@ -51472,11 +51472,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.55";
-var GAME_BUILD="2026-12-25.10";
+var GAME_VERSION="0.93.56";
+var GAME_BUILD="2026-12-25.11";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.56",name:"接话",date:"2026-12-25",
+   lead:"台面上的话摆出来了，账上的数也摊开了，轮到你接一句：顺着说、当众点破，还是散场后私下问底。接法不同，上面的看法和下面的口碑就分岔。",
+   groups:[
+    {kind:"new",items:[
+      "场面卡接话：每张演出卡可接一次——顺着官话接（高层信任 +0.3、口碑 -0.2）、当众点破（口碑 +0.4、高层信任 -0.4、纪律热度 +0.3）、私下打听（精力 1：从 HX.infoGate 呈报口径里挑偏差最大的一项，摊开呈报值、真账、偏差与把握度）。",
+      "接话落盘：写入卡片 card.react 与近期记事；演出层大卡显示你的接话、即时效果与现场回响，会议结果/纪要/记事里的摘要小卡同步显示。",
+      "弹层操作：actDom('react', 卡号|接法) 即时结算并刷新，每张卡只能接一次，精力不足不可私下打听。"
+    ]},
+    {kind:"tune",items:[
+      "不改动演出卡三段式正文与四场合文本池；G.toneShow 存档结构不变（接话写在既有卡片对象里，旧卡按未接显示）。"
+    ]}
+   ]
+  },
   {v:"0.93.55",name:"站台",date:"2026-12-25",
    lead:"弧光不只在面板上：人物档案里就能看见他现在站哪边，当面递台阶、给好处、把话说透由你亲自动手；月底结账时，盟友会当众替你说话，变质的人会把旧账递到上面。",
    groups:[
@@ -61351,6 +61364,105 @@ function hxFacTick(){
   }
 
   /* ---------------- 渲染 ---------------- */
+  /* ---- 接话：对一张演出卡当场表态（0.93.56「接话」）----
+     顺着官话接（高层信任 +0.3、口碑 -0.2）/ 当众点破（口碑 +0.4、高层信任 -0.4、纪律热度 +0.3）/
+     私下打听（精力 1：挑呈报偏差最大的一项，摊开呈报值与真账）。每张卡只能接一次，落盘 card.react。 */
+  var REACT = {
+    follow: { k: "follow", n: "顺着官话接", cost: 0, d: "场面上把官话接下去：上面满意，下面觉得你只会打官腔。" },
+    callout: { k: "callout", n: "当众点破", cost: 0, d: "把台面话和账上的数并排念出来：下面叫好，上面记你一笔。" },
+    dig: { k: "dig", n: "私下打听", cost: 1, d: "散场后拉个熟人问底：摊开呈报偏差最大那一项的真账。" }
+  };
+  var REACT_KEYS = ["follow", "callout", "dig"];
+
+  function bumpStatT(G, k, d) {
+    if (!G.stats || typeof G.stats[k] !== "number") return 0;
+    var b = G.stats[k]; G.stats[k] = r1(clamp(b + d, 0, 100)); return r1(G.stats[k] - b);
+  }
+  function findCard(G, cardId) {
+    var T = ensure(G), cs = T.cards || [];
+    for (var i = cs.length - 1; i >= 0; i--) if (cs[i] && cs[i].id === cardId) return cs[i];
+    return null;
+  }
+  function pickDigDim(G) {
+    var best = null;
+    try {
+      if (root.HX && HX.infoGate && HX.infoGate.viewRow && Array.isArray(HX.infoGate.DIMS)) {
+        var lo = G.local || {};
+        HX.infoGate.DIMS.forEach(function (dd) {
+          if (!dd || !dd.k || lo[dd.k] === undefined) return;
+          var row = HX.infoGate.viewRow(G, dd.k);
+          if (!row) return;
+          if (!best || row.bias > best.bias) best = { k: dd.k, name: row.name, neg: row.neg, reported: row.reported, clarity: row.clarity, bias: row.bias, truth: r1(fin(lo[dd.k], 50)) };
+        });
+      }
+    } catch (e) { }
+    if (!best) {
+      var l2 = G.local || {};
+      var keys = ["livelihood", "petition", "safety", "economy"];
+      var nm = { livelihood: "民生底子", petition: "信访压力", safety: "安全底子", economy: "经济景气" };
+      keys.forEach(function (k) { if (l2[k] !== undefined && !best) best = { k: k, name: nm[k], reported: Math.round(fin(l2[k], 50)), clarity: 40, bias: 0, truth: r1(fin(l2[k], 50)) }; });
+    }
+    return best;
+  }
+
+  function reactCard(G, cardId, key) {
+    G = G || G0(); if (!G) return { ok: false, err: "没有游戏" };
+    var R = REACT[key]; if (!R) return { ok: false, err: "未知接话" };
+    var card = findCard(G, cardId); if (!card) return { ok: false, err: "没有这张演出卡" };
+    if (card.react) return { ok: false, err: "这张卡已经接过了" };
+    if (R.cost && fin(G.energy, 50) < R.cost) return { ok: false, err: "精力不足 " + R.cost };
+    var fx = {}, text = "";
+    if (R.cost) { G.energy = r1(clamp(fin(G.energy, 50) - R.cost, 0, 100)); fx.energy = -R.cost; }
+    if (key === "follow") {
+      fx.trust = bumpStatT(G, "trust", 0.3);
+      fx.popularity = bumpStatT(G, "popularity", -0.2);
+      text = "场面上的话顺了下去，台下没人接茬，只有本子上的字又密了一行。";
+    } else if (key === "callout") {
+      fx.popularity = bumpStatT(G, "popularity", 0.4);
+      fx.trust = bumpStatT(G, "trust", -0.4);
+      if (G.hidden && typeof G.hidden.discipline === "number") { var bd = G.hidden.discipline; G.hidden.discipline = r1(clamp(bd + 0.3, 0, 100)); fx.discipline = r1(G.hidden.discipline - bd); }
+      text = "你把台面话和账上的数当众并排念了一遍，屋里安静了几秒，散会后有人小声叫好。";
+    } else {
+      var d = pickDigDim(G);
+      if (d) text = "散场后你拉了个熟人问底：「" + d.name + "」上面报 " + d.reported + "，实际约 " + d.truth + "（偏差 " + ((d.reported - d.truth) > 0 ? "+" : "") + r1(d.reported - d.truth) + "，把握 " + d.clarity + "%）。";
+      else text = "散场后你拉了个熟人问底，对方只摇头说「回头再说」。";
+    }
+    function sg(v) { v = fin(v, 0); return (v > 0 ? "+" : "") + v; }
+    var bits = [];
+    if (fx.trust !== undefined) bits.push("高层信任 " + sg(fx.trust));
+    if (fx.popularity !== undefined) bits.push("口碑 " + sg(fx.popularity));
+    if (fx.discipline !== undefined) bits.push("纪律热度 " + sg(fx.discipline));
+    if (fx.energy !== undefined) bits.push("精力 " + sg(fx.energy));
+    card.react = { k: key, n: R.n, y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), fx: fx, text: text, fxText: bits.join("、") };
+    try { if (typeof root.pushLog === "function") root.pushLog("场面 · " + card.occName + "：你选择「" + R.n + "」" + (bits.length ? "（" + bits.join("、") + "）" : "") + "。" + text, key === "callout" ? "warn" : ""); } catch (eL) { }
+    try { if (typeof root.save === "function") root.save(); } catch (eS) { }
+    return { ok: true, card: card, react: card.react, fx: fx };
+  }
+
+  function reactHtml(card) {
+    if (!card) return "";
+    var r = card.react;
+    if (!r) {
+      var btns = REACT_KEYS.map(function (k) {
+        var R = REACT[k];
+        return '<button type="button" class="ts-react-btn" data-react="' + k + '" onclick="HX.toneShow.actDom(\'react\',\'' + esc(card.id) + '|' + k + '\')" style="padding:4px 9px;border-radius:7px;border:1.5px solid #D8D0BF;background:#FBF9F4;cursor:pointer;font-size:11.5px;color:#27384B">' + esc(R.n) + (R.cost ? ' · 精力 ' + R.cost : '') + '</button>';
+      }).join("");
+      return '<div class="ts-react" data-id="' + esc(card.id) + '" style="margin-top:8px;border-top:1px dashed #DCD2BE;padding-top:7px">'
+        + '<div style="font-size:12px;color:#8C3A2B;font-weight:700;margin-bottom:4px">你接一句（每张卡只能接一次）</div>'
+        + '<div style="display:flex;gap:6px;flex-wrap:wrap">' + btns + '</div>'
+        + '<div style="font-size:11.5px;color:#7A6A58;margin-top:4px">' + REACT_KEYS.map(function (k) { return esc(REACT[k].n + "：" + REACT[k].d); }).join("　") + '</div></div>';
+    }
+    return '<div class="ts-react" data-id="' + esc(card.id) + '" data-react="' + esc(r.k) + '" style="margin-top:8px;border-top:1px dashed #DCD2BE;padding-top:7px">'
+      + '<div style="font-size:12px;color:#8C3A2B;font-weight:700">你的接话：' + esc(r.n) + ' <span style="color:#7A6A58;font-weight:400">' + esc(r.ay) + ' 年 ' + esc(r.m) + ' 月</span></div>'
+      + (r.fxText ? '<div class="ts-react-fx" style="font-size:12px;color:#5C6570;margin-top:2px">即时效果：' + esc(r.fxText) + '</div>' : '')
+      + '<div class="ts-react-text" style="font-size:12.5px;line-height:1.7;margin-top:3px">' + esc(r.text) + '</div></div>';
+  }
+  function reactBriefHtml(card) {
+    if (!card || !card.react) return "";
+    var r = card.react;
+    return '<div class="ts-react" data-react="' + esc(r.k) + '" style="margin-top:5px;font-size:12px;color:#8C3A2B">你的接话：' + esc(r.n) + (r.fxText ? '（' + esc(r.fxText) + '）' : '') + ' — ' + esc(r.text) + '</div>';
+  }
+
   function partHtml(label, body, cls) {
     return '<div class="ts-part ' + (cls || "") + '" style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#F7F2E7;border-left:3px solid #B9A88C">'
       + '<div style="font-size:11.5px;color:#8A5F1E;font-weight:700;letter-spacing:.5px;margin-bottom:3px">' + esc(label) + '</div>'
@@ -61365,6 +61477,7 @@ function hxFacTick(){
       + partHtml("① 台面官话", '「' + esc(card.official) + '」', "ts-official")
       + partHtml("② 现场真实数据", esc(card.contrast), "ts-contrast")
       + partHtml("③ 旁白冷评 · 微表情", '<div class="ts-micro">' + esc(card.micro) + '</div><div class="ts-cold" style="margin-top:4px;font-style:italic;color:#5C6570">' + esc(card.cold) + '</div>', "ts-aside")
+      + reactHtml(card)
       + '</div>';
   }
   function miniCardHtml(card) {
@@ -61375,6 +61488,7 @@ function hxFacTick(){
       + '<div class="ts-official" style="font-size:12.5px;line-height:1.7;margin-top:4px">台面：「' + esc(card.official) + '」</div>'
       + '<div class="ts-contrast" style="font-size:12.5px;line-height:1.7;color:#3A4650">真账：' + esc(card.contrast) + '</div>'
       + '<div class="ts-aside" style="font-size:12px;line-height:1.7;color:#5C6570;margin-top:2px"><span class="ts-micro">' + esc(card.micro) + '</span> <span class="ts-cold" style="font-style:italic">' + esc(card.cold) + '</span></div>'
+      + reactBriefHtml(card)
       + '</div>';
   }
 
@@ -61424,6 +61538,11 @@ function hxFacTick(){
     var r = { ok: true };
     if (fn === "tab" && OCC[a1]) { _cur = a1; r.occ = a1; }
     else if (fn === "make" && OCC[a1]) { _cur = a1; r.card = makeCard(G, a1); r.occ = a1; }
+    else if (fn === "react") {
+      var parts = String(a1 || "").split("|"), r2 = reactCard(G, parts[0], parts[1]);
+      if (!r2.ok) return { ok: false, err: r2.err };
+      r.cardId = parts[0]; r.react = parts[1];
+    }
     else return { ok: false, err: "未知操作" };
     try { if (typeof root.render === "function") root.render(); } catch (e) { }
     refreshDom();
@@ -61462,6 +61581,7 @@ function hxFacTick(){
     cardForKey: cardForKey, cardForDoc: cardForDoc, cardForMeet: cardForMeet, latestOf: latestOf,
     cardHtml: cardHtml, miniCardHtml: miniCardHtml, bodyHtml: bodyHtml,
     openDom: openDom, closeDom: closeDom, refreshDom: refreshDom, actDom: actDom,
+    REACT: REACT, REACT_KEYS: REACT_KEYS, reactCard: reactCard, reactHtml: reactHtml, reactBriefHtml: reactBriefHtml,
     meetingCardHtml: meetingCardHtml, docCardHtml: docCardHtml, logCardHtml: logCardHtml
   };
 })(typeof window !== "undefined" ? window : this);
