@@ -51474,11 +51474,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.68";
-var GAME_BUILD="2026-12-25.23";
+var GAME_VERSION="0.93.69";
+var GAME_BUILD="2026-12-25.24";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.69",name:"对账",date:"2026-12-25",
+   lead:"在场合上偷听到的那句真话，不该转身就忘——现在它会直接记进你的底数核实表里；底数面板也把「为什么不能核」写明在按钮底下。",
+   groups:[
+    {kind:"new",items:[
+      "场面卡「私下打听」与信息门控底数核实打通：打听成功后，该指标自动登记进本级底数核实记录（来源「内线私下透底」、把握 88%），6 个月内按现有回潮规则衰减。",
+      "新增 HX.infoGate.markVerified 受控登记接口（带精度保护：6 个月内已有更高把握记录时不降级覆盖），演出卡已接区显示「已同步到底数核实表」回执，底数面板同步亮起已核实标记与真值。",
+      "信息门控弹层每行新增「未可办理原因」说明（直接写明调台账/内线透底/暗访为何暂不可点，手机端无需悬停也能看懂），并显示每行「已核实 / 待核实」状态胶囊。"
+    ]},
+    {kind:"tune",items:[
+      "信息门控面板补全分区标题（一、八项态势底数 → 二、态势承诺 → 三、密级调阅），三档承诺按钮按稳妥/进取/军令状风险分色，禁用态降低不透明度；私下打听数值与三种正式核实渠道成本不变。"
+    ]}
+   ]
+  },
   {v:"0.93.68",name:"分头",date:"2026-12-25",
    lead:"一件事四种说法，处置之前你还可以先拉着其中一方坐下来单独聊聊——每一方在意的账不一样。",
    groups:[
@@ -62089,7 +62102,7 @@ function hxFacTick(){
     if (card.react) return { ok: false, err: "这张卡已经接过了" };
     if (isOldCard(G, card)) return { ok: false, err: "这张卡是往月的，接话只在当月有效" };
     if (R.cost && fin(G.energy, 50) < R.cost) return { ok: false, err: "精力不足 " + R.cost };
-    var fx = {}, text = "";
+    var fx = {}, text = "", gateName = "";
     if (R.cost) { G.energy = r1(clamp(fin(G.energy, 50) - R.cost, 0, 100)); fx.energy = -R.cost; }
     if (key === "follow") {
       fx.trust = bumpStatT(G, "trust", 0.3);
@@ -62104,6 +62117,10 @@ function hxFacTick(){
       var d = pickDigDim(G);
       if (d) text = "散场后你拉了个熟人问底：「" + d.name + "」上面报 " + d.reported + "，实际约 " + d.truth + "（偏差 " + ((d.reported - d.truth) > 0 ? "+" : "") + r1(d.reported - d.truth) + "，把握 " + d.clarity + "%）。";
       else text = "散场后你拉了个熟人问底，对方只摇头说「回头再说」。";
+      if (d && d.k && root.HX && HX.infoGate && typeof HX.infoGate.markVerified === "function") {
+        var gR = HX.infoGate.markVerified(G, d.k, 88, "insider");
+        if (gR && gR.ok) gateName = d.name || gR.k;
+      }
     }
     var arcRes = null;
     if (card.whoId && root.HX && HX.arcLight && typeof HX.arcLight.shiftBy === "function") {
@@ -62121,8 +62138,10 @@ function hxFacTick(){
       bits.push("在场人" + arcRes.name + " 关系分 " + sg(fx.arcScore) + "、善度 " + sg(fx.arcMoral));
       if (arcRes.changed) bits.push("在场人转为" + arcRes.toName);
     }
+    if (gateName) bits.push("已记入底数核实（" + gateName + "）");
     card.react = { k: key, n: R.n, y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), fx: fx, text: text, fxText: bits.join("、"),
       arc: arcRes ? { id: arcRes.id, name: arcRes.name, from: arcRes.from, to: arcRes.to, fromName: arcRes.fromName, toName: arcRes.toName, changed: arcRes.changed, dScore: arcRes.dScore, dMoral: arcRes.dMoral } : null };    card.react.crowd = crowdFor(G, card, key);
+    if (gateName) card.react.gateName = gateName;
 
     try { if (typeof root.pushLog === "function") root.pushLog("场面 · " + card.occName + "：你选择「" + R.n + "」" + (bits.length ? "（" + bits.join("、") + "）" : "") + "。" + text, key === "callout" ? "warn" : ""); } catch (eL) { }
     try { if (typeof root.save === "function") root.save(); } catch (eS) { }
@@ -62149,6 +62168,7 @@ function hxFacTick(){
       + '<div style="font-size:12px;color:#8C3A2B;font-weight:700">你的接话：' + esc(r.n) + ' · <span style="color:#7A6A58;font-weight:400">' + esc(r.ay) + ' 年 ' + esc(r.m) + ' 月</span></div>'
       + (r.fxText ? '<div class="ts-react-fx" style="font-size:12px;color:#5C6570;margin-top:2px">即时效果：' + esc(r.fxText) + '</div>' : '')
       + '<div class="ts-react-text" style="font-size:12.5px;line-height:1.7;margin-top:3px">' + esc(r.text) + '</div>'
+      + (r.gateName ? '<div class="ts-gate-k" style="font-size:12px;color:#2E7D4F;background:#EFF8F2;border-radius:7px;padding:4px 8px;margin-top:5px"><b>已同步到底数核实表</b>：' + esc(r.gateName) + '（内线私下透底 · 把握 88%，随时间回潮）</div>' : '')
       + (r.crowd ? '<div class="ts-crowd" style="font-size:12px;color:#4F5964;background:#F3EFE5;border-radius:7px;padding:5px 8px;margin-top:6px;line-height:1.65"><span style="color:#8A5F1E;font-weight:700;margin-right:5px">现场反应</span>' + esc(r.crowd) + '</div>' : '') + '</div>';
   }
   function reactBriefHtml(card) {
@@ -62252,7 +62272,7 @@ function hxFacTick(){
     else if (fn === "make" && OCC[a1]) { _cur = a1; r.card = makeCard(G, a1); r.occ = a1; }
     else if (fn === "react") {
       var parts = String(a1 || "").split("|"), r2 = reactCard(G, parts[0], parts[1]);
-      if (!r2.ok) return { ok: false, err: r2.err };
+      if (!r2.ok) { try { if (typeof root.toast === "function") root.toast(r2.err); } catch (eT4) { } return { ok: false, err: r2.err }; }
       r.cardId = parts[0]; r.react = parts[1];
     }
     else return { ok: false, err: "未知操作" };
@@ -63198,7 +63218,16 @@ function hxFacTick(){
     return { skipped: false, settled: r.length };
   }
 
-  function actDom(fn, a1, a2) {
+  /* 受控外部登记（0.93.69「对账」）：如场面私下打听等二手渠道，不扣本模块精力，带精度保护 */
+  function markVerified(G, k, st, src) {
+    G = G || G0(); if (!G || !DIM_MAP[k]) return { ok: false, err: "未知指标" };
+    var IG = ensure(G), ym = ymNow(G), stN = clamp(Math.round(fin(st, 88)), 50, 95), old = IG.verified[k], updated = false;
+    if (!old || (ym - fin(old.ym, 0)) > 6 || stN >= fin(old.st, 0)) {
+      IG.verified[k] = { st: stN, ym: ym, src: SRC_N[src] ? src : "insider" };
+      updated = true;
+    }
+    return { ok: true, k: k, updated: updated, clarity: clarityOf(G, k), trueVal: Math.round(trueVal(G, k)), reported: reportedVal(G, k) };
+  }  function actDom(fn, a1, a2) {
     var G = G0(), r = null;
     if (fn === "verify") r = verify(G, a1, a2);
     else if (fn === "pledge") r = pledge(G, a1, parseInt(a2, 10));
@@ -63241,16 +63270,26 @@ function hxFacTick(){
         return '<button type="button" class="fac-go ig-vbtn" data-ch="' + ch + '" data-k="' + d.k + '" onclick="HX.infoGate.actDom(\'verify\',\'' + d.k + '\',\'' + ch + '\')"' + disabled + '>' + label + ' · ' + costTxt + '</button>';
       }
       var pres = pledgePresets(G, d.k), pw = pledgeWhy(G, d.k);
+      var tierC = [["#7BA78E", "#2F6B4F", "#F1F8F4"], ["#8DA6C4", "#345B86", "#F1F6FC"], ["#D9A49B", "#8C3A2B", "#FCF2EF"]];
       var pBtns = pres.map(function (p, i) {
-        return '<button type="button" class="btn ghost ig-pbtn" data-k="' + d.k + '" data-idx="' + i + '" onclick="HX.infoGate.actDom(\'pledge\',\'' + d.k + '\',\'' + i + '\')"' + (pw ? ' disabled title="' + esc(pw) + '"' : '') + ' style="font-size:11.5px;padding:4px 7px">' + p.label + '：做到 ' + p.target + '</button>';
+        var c3 = tierC[i] || tierC[0];
+        return '<button type="button" class="btn ghost ig-pbtn" data-k="' + d.k + '" data-idx="' + i + '" data-tier="' + i + '" onclick="HX.infoGate.actDom(\'pledge\',\'' + d.k + '\',\'' + i + '\')"' + (pw ? ' disabled title="' + esc(pw) + '"' : '') + ' style="font-size:11.5px;padding:4px 7px;border-color:' + (pw ? "#D8D0BF" : c3[0]) + ';color:' + (pw ? "#7A6A58" : c3[1]) + ';background:' + (pw ? "#F3EFE7" : c3[2]) + (pw ? ';opacity:.6' : '') + '">' + p.label + '：做到 ' + p.target + '</button>';
       }).join("");
-      return '<div class="card ig-row" style="margin:0 0 10px;padding:10px 12px">'
-        + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px"><b>' + esc(d.n) + '</b>'
+      var whyList = [];
+      if (whyF.err) whyList.push("实地暗访：" + whyF.err);
+      if (whyL.err) whyList.push("调台账：" + whyL.err);
+      if (whyI.err) whyList.push("内线透底：" + whyI.err);
+      var whyHtml = whyList.length ? '<div class="ig-why" style="font-size:11px;color:#8A5F1E;margin-top:4px;line-height:1.5">暂不可办：' + esc(whyList.join("；")) + '</div>' : '';
+      var stTag = v.verified
+        ? '<span class="ig-verified-tag" style="font-size:11px;font-weight:700;color:#2E7D4F;border:1px solid #9CC7AE;background:#EFF8F2;border-radius:5px;padding:0 5px;margin-right:5px">已核实</span>'
+        : '<span class="ig-verified-tag" data-un="1" style="font-size:11px;color:#A04A2A;border:1px solid #E0B8A8;background:#FCF4F0;border-radius:5px;padding:0 5px;margin-right:5px">待核实</span>';
+      return '<div class="card ig-row" data-k="' + d.k + '" style="margin:0 0 10px;padding:10px 12px">'
+        + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline"><b>' + stTag + esc(d.n) + '</b>'
         + '<span style="font-size:12.5px">你看到的呈报值：<b style="font-size:16px">' + v.reported + '</b>（把握 ' + v.clarity + '%）' + truthHtml + '</span></div>'
         + (v.srcName ? '<div style="font-size:11.5px;color:#2E7D4F;margin-top:2px">信息来源：' + esc(v.srcName) + '</div>' : '')
         + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'
         + vBtn("field", "实地暗访", whyF, "12精力") + vBtn("ledger", "调台账", whyL, "7精力") + vBtn("insider", "内线透底", whyI, "5精力/2人脉")
-        + '</div><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;align-items:center"><span style="font-size:11.5px;color:#666">立 6 个月硬指标承诺：</span>' + pBtns + '</div></div>';
+        + '</div>' + whyHtml + '<div style="margin-top:6px;font-size:11.5px;color:#666;margin-bottom:3px">立 6 个月硬指标承诺（未核实按呈报数立誓有坑）：</div><div class="ig-pbtns" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center">' + pBtns + '</div></div>';
     }).join("");
     var orders = IG.orders.slice().reverse().map(function (o) {
       var left = Math.max(0, o.deadlineYm - ymNow(G));
@@ -63270,9 +63309,9 @@ function hxFacTick(){
       + '<div><b style="font-size:19px">呈报虚实与信息门控</b><div style="font-size:12px;color:#666">当前职级序 ' + G.rank + ' · 精力 ' + Math.round(fin(G.energy, 0)) + ' · 人脉 ' + Math.round(fin(G.conn, 0)) + ' · 审计风险 ' + Math.round(fin(G.hidden && G.hidden.audit, 0)) + '</div></div>'
       + '<button type="button" class="btn ghost" onclick="HX.infoGate.closeDom()">关闭返回</button></div>'
       + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">你看到的面板数字是「下级呈报值」，正向往高报、压力往低报，真值越糟遮得越狠。核实过的数 6 个月内可信（随时间缓慢回潮）。按未核实的呈报数立硬指标承诺，到期上级按真值考核；先核实再立誓最稳，发现被坑后可在核实真值后更正口径止损。</div>'
-      + rows
-      + '<div class="sec-t" style="margin:12px 0 6px">三、你立过的态势承诺（最多同时 2 份未结）</div>' + (orders || '<div class="fac-note">目前没有立下的态势承诺。</div>')
-      + '<div class="sec-t" style="margin:12px 0 6px">四、密级文件调阅门控（测试你的权限边界）</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + secBtns + '</div>';
+      + '<div class="sec-t" style="margin:12px 0 6px">一、八项态势底数：核实与立誓</div>' + rows
+      + '<div class="sec-t" style="margin:12px 0 6px">二、你立过的态势承诺（最多同时 2 份未结）</div>' + (orders || '<div class="fac-note">目前没有立下的态势承诺。</div>')
+      + '<div class="sec-t" style="margin:12px 0 6px">三、密级文件调阅门控（测试你的权限边界）</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + secBtns + '</div>';
   }
   function openDom() {
     if (typeof document === "undefined") return false;
@@ -63291,7 +63330,7 @@ function hxFacTick(){
     ensure: ensure, baseClarity: baseClarity, clarityOf: clarityOf, biasMag: biasMag, reportedVal: reportedVal, viewRow: viewRow,
     verifyWhy: verifyWhy, verify: verify, docQuote: docQuote, peekDoc: peekDoc, pledgePresets: pledgePresets, pledgeWhy: pledgeWhy, pledge: pledge,
     reviseWhy: reviseWhy, revise: revise, settle: settle, tickMonth: tickMonth, actDom: actDom, panelHtml: panelHtml,
-    openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, bodyHtml: bodyHtml, DIMS: DIMS
+    openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, bodyHtml: bodyHtml, DIMS: DIMS, markVerified: markVerified
   };
 })(typeof window !== "undefined" ? window : this);
 

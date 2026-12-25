@@ -33,6 +33,7 @@ export default async function (page) {
     var TS = HX.toneShow, T = TS.ensure(G);
     function r1(v){ return Math.round(v*10)/10; }
     var snap = JSON.parse(JSON.stringify({ts:G.toneShow, st:G.stats, lo:G.local, hi:G.hidden, en:G.energy, logN:G.log.length}));
+    snap.ig = G.infoGate ? JSON.parse(JSON.stringify(G.infoGate)) : null;
     if (typeof G.hidden.discipline !== 'number') G.hidden.discipline = 20;
     T.cards = []; T.seq = 0; T.byOcc = {meet:0, inspect:0, banquet:0, approve:0};
     function s(){ return {en:r1(+G.energy), tr:r1(+G.stats.trust), pop:r1(+G.stats.popularity), dis:r1(+G.hidden.discipline), logN:G.log.length}; }
@@ -50,11 +51,11 @@ export default async function (page) {
     var enKeep = G.energy; G.energy = 0;
     var r3low = TS.reactCard(G, c3.id, 'dig');
     G.energy = 50;
-    var s4 = s(); var r3a = TS.reactCard(G, c3.id, 'dig'); var s5 = s();
-    var c3r = c3.react && {k:c3.react.k, n:c3.react.n, text:c3.react.text, fxText:c3.react.fxText, fx:c3.react.fx};
-    // 期望的真账项：viewRow 偏差最大者
+    // 期望的真账项：打听前 viewRow 偏差最大者（0.93.69 起打听后会把该项登记进 infoGate 核实表，故须在动作前取基准）
     var best = null, lo = G.local || {};
     HX.infoGate.DIMS.forEach(function(dd){ if (!dd || !dd.k || lo[dd.k] === undefined) return; var row = HX.infoGate.viewRow(G, dd.k); if (row && (!best || row.bias > best.bias)) best = {k:dd.k, name:row.name, reported:row.reported, truth:r1(+lo[dd.k]), clarity:row.clarity, bias:row.bias}; });
+    var s4 = s(); var r3a = TS.reactCard(G, c3.id, 'dig'); var s5 = s();
+    var c3r = c3.react && {k:c3.react.k, n:c3.react.n, text:c3.react.text, fxText:c3.react.fxText, fx:c3.react.fx};
     // 限制
     var rDup = TS.reactCard(G, c1.id, 'callout');
     var rBad = TS.reactCard(G, c1.id, 'nope');
@@ -62,6 +63,7 @@ export default async function (page) {
     var rNoKey = TS.reactCard(G, c2.id, 'follow');
     // 还原
     G.toneShow = snap.ts; G.stats = snap.st; G.local = snap.lo; G.hidden = snap.hi; G.energy = snap.en; G.log.length = snap.logN;
+    if (snap.ig) G.infoGate = JSON.parse(JSON.stringify(snap.ig));
     return {r1ok:r1a && r1a.ok, d1:d(s0,s1), c1r:c1r, r2ok:r2a && r2a.ok, d2:d(s2,s3), c2r:c2r,
       r3low:{ok:r3low && r3low.ok, err:r3low.err}, r3ok:r3a && r3a.ok, d3:d(s4,s5), c3r:c3r, best:best,
       rDup:{ok:rDup && rDup.ok, err:rDup.err}, rBad:{ok:rBad && rBad.ok, err:rBad.err}, rNo:{ok:rNo && rNo.ok, err:rNo.err}, rNoKey:{ok:rNoKey && rNoKey.ok, err:rNoKey.err}};
