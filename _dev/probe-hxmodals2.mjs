@@ -28,8 +28,8 @@ export default async function (page) {
       padL:parseInt(getComputedStyle(body).paddingLeft,10), sw:document.documentElement.scrollWidth, iw:window.innerWidth};
   })`;
 
-  const D = await page.eval("({v:GAME_VERSION, b:GAME_BUILD, pn:PATCHNOTES[0].name, pv:PATCHNOTES[0].v, lead:PATCHNOTES[0].lead.slice(-1)})");
-  ok("D1 版本号与更新公告头部正确", D.v === "0.93.74" && D.b === "2026-12-25.29" && D.pn === "齐边" && D.pv === "0.93.74" && D.lead === "。", D);
+  const D = await page.eval("({v:GAME_VERSION, b:GAME_BUILD, pn:PATCHNOTES[0].name, pv:PATCHNOTES[0].v, lead:PATCHNOTES[0].lead.slice(-1), has74:(function(){var p=PATCHNOTES.filter(function(x){return x&&x.v==='0.93.74';})[0]; return !!p&&p.name==='齐边';})()})");
+  ok("D1 版本号与更新公告头部正确", /^0\.93\.(7[4-9]|[89]\d)$/.test(D.v) && D.pv === D.v && D.lead === "。" && /^2026-12-25\.\d+$/.test(D.b) && D.has74, D);
 
   // 桌面端外贸订单保持原布局
   await page.eval("(function(){HX.extTrade.openDom(); return true;})()");

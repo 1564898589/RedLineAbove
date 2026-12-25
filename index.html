@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.88";
-var GAME_BUILD="2026-12-25.43";
+var GAME_VERSION="0.93.89";
+var GAME_BUILD="2026-12-25.44";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.89",name:"不拆",date:"2026-12-25",
+   lead:"外部政局弹层的五派力量对比行与五本账执行比例行在窄屏上不再拆字：整行允许换行，「信任 30（观望）」与「0 点」整块挪到下一行，名字、占比、差额各自不拆。",
+   groups:[
+    {kind:"fix",items:[
+      "「外部冲击与国内政局」弹层第三栏五派力量对比行（.fac-row）改为 flex-wrap 换行：派系名、占比人数（.fac-share）、信任与称谓（.fac-trust）都加 white-space:nowrap，手机 390px 下信任整块换到下一行而不是「（观」/「望）」拆字，桌面端仍保持单行排列。",
+      "同弹层第四栏五本账执行比例行（.ep-bud-row）同样改为 flex-wrap：科目名、比例基准（.ep-bud-val）、差额（.ep-bud-delta）各自 nowrap（另起名避开主屏预算页既有 .bud-row 样式），窄屏下「0 点」不再竖着拆成两行。"
+    ]},
+    {kind:"tune",items:[
+      "本次只修窄屏折行，不改五派占比、在册人数、信任与称谓、五本账比例与差额的计算和文案。"
+    ]}
+   ]
+  },
   {v:"0.93.88",name:"总望",date:"2026-12-25",
    lead:"场面弹层的四枚场合标签下面多了一行「四摊声望合计」：四摊声望加总算总望，过 12/24/36 分依次得「小有名气」「左右逢源」「八面玲珑」三个总称谓，并提示离下一个还差多少。",
    groups:[
@@ -63343,10 +63355,10 @@ function hxFacTick(){
       facRows = st.list.map(function (r) {
         var nm = (F[r.k] && F[r.k].n) || r.n || r.k;
         var col = r.k === "stab" ? "#8C3A2B" : (r.k === "dev" ? "#2F6B4F" : "#8A5F1E");
-        return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 0"><b style="min-width:74px">' + esc(nm) + '</b>'
+        return '<div class="fac-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;padding:4px 0"><b style="min-width:74px;white-space:nowrap">' + esc(nm) + '</b>'
           + barHtml(r.share * 100, col)
-          + '<span style="min-width:52px;text-align:right">' + (r.share * 100).toFixed(1) + '% · ' + r.members + ' 人</span>'
-          + '<span style="font-size:11.5px;color:#7A6A58">信任 ' + (r.trustN ? r.trust : "—") + '（' + esc(r.relLabel || "") + '）</span></div>';
+          + '<span class="fac-share" style="min-width:52px;text-align:right;white-space:nowrap">' + (r.share * 100).toFixed(1) + '% · ' + r.members + ' 人</span>'
+          + '<span class="fac-trust" style="font-size:11.5px;color:#7A6A58;white-space:nowrap">信任 ' + (r.trustN ? r.trust : "—") + '（' + esc(r.relLabel || "") + '）</span></div>';
       }).join("");
     } else facRows = '<div class="fac-note">暂无在册干部统计。</div>';
     var budRows = "";
@@ -63355,10 +63367,10 @@ function hxFacTick(){
       var names = { edu: "教育", med: "医疗养老", infra: "基建交通", sec: "治安治理", biz: "产业招商" };
       budRows = ["biz", "infra", "sec", "med", "edu"].map(function (k) {
         var v = fin(B.applied[k], base[k]), d = Math.round((v - base[k]) * 10) / 10;
-        return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:3px 0"><b style="min-width:74px">' + names[k] + '</b>'
+        return '<div class="ep-bud-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;padding:3px 0"><b style="min-width:74px;white-space:nowrap">' + names[k] + '</b>'
           + barHtml(v * 2.5, k === "biz" || k === "infra" ? "#2F6B4F" : (k === "sec" ? "#8C3A2B" : "#8A5F1E"))
-          + '<span style="min-width:88px">' + v.toFixed(1) + '%（基准 ' + base[k] + '%）</span>'
-          + '<span style="color:' + (d < 0 ? "#B03A2E" : d > 0 ? "#2F6B4F" : "#7A6A58") + '">' + (d > 0 ? "+" : "") + d + ' 点</span></div>';
+          + '<span class="ep-bud-val" style="min-width:88px;white-space:nowrap">' + v.toFixed(1) + '%（基准 ' + base[k] + '%）</span>'
+          + '<span class="ep-bud-delta" style="color:' + (d < 0 ? "#B03A2E" : d > 0 ? "#2F6B4F" : "#7A6A58") + ';white-space:nowrap">' + (d > 0 ? "+" : "") + d + ' 点</span></div>';
       }).join("");
     } else budRows = '<div class="fac-note">五本账尚未建立。</div>';
     var hist = P.stabHist.slice(-12).map(function (x) {

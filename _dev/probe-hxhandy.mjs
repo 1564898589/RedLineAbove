@@ -89,8 +89,8 @@ export default async function (page) {
   ok("A2 手机场面弹层按 Esc 可直接收起", A2.closed, A2);
 
   // D. 版本与公告
-  const D = await page.eval("({v:GAME_VERSION, b:GAME_BUILD, pn:PATCHNOTES[0].name, pv:PATCHNOTES[0].v, lead:PATCHNOTES[0].lead.slice(-1)})");
-  ok("D1 版本号与更新公告头部正确", D.v === "0.93.72" && D.b === "2026-12-25.27" && D.pn === "顺手" && D.pv === "0.93.72" && D.lead === "。", D);
+  const D = await page.eval("({v:GAME_VERSION, b:GAME_BUILD, pn:PATCHNOTES[0].name, pv:PATCHNOTES[0].v, lead:PATCHNOTES[0].lead.slice(-1), has72:(function(){var p=PATCHNOTES.filter(function(x){return x&&x.v==='0.93.72';})[0]; return !!p&&p.name==='顺手';})()})");
+  ok("D1 版本号与更新公告头部正确", /^0\.93\.(7[2-9]|[89]\d)$/.test(D.v) && D.pv === D.v && D.lead === "。" && /^2026-12-25\.\d+$/.test(D.b) && D.has72, D);
 
   console.log("SUMMARY " + pass + "/" + (pass + fail));
 }
