@@ -51474,11 +51474,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.93";
-var GAME_BUILD="2026-12-25.48";
+var GAME_VERSION="0.93.94";
+var GAME_BUILD="2026-12-25.49";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.94",name:"不串",date:"2026-12-25",
+   lead:"门控、场面、各说、弧光等八个独立弹层打开时终于锁住背后主屏：滚到弹层底部不会带着主屏一起滚，Tab 键在弹层里循环不跑到背景上，关闭后焦点自动还给原来点的按钮。",
+   groups:[
+    {kind:"new",items:[
+      "弹层锁纳入统一选择器 _MODAL_SEL（原 .overlay/.hs-modal 之外补入 #hxInfoGateOv、#hxToneShowOv、#hxMultiVoiceOv、#hxArcLightOv、#hxExtTradeOv、#hxIntGroupsOv、#hxExtPolOv、#hxHhDetailOv 八个 ID）：打开时自动给 body 加 modal-lock 锁背景滚动、标 role=dialog / aria-modal / aria-label（新增识别 .ts-title/.hxm-title），Tab / Shift+Tab 焦点限制在最上层弹层内，关闭后归还焦点到弹前按钮。",
+      "新增 body 子节点 MutationObserver 经 requestAnimationFrame 合并调度 syncModalLock，无论是 openDom、closeDom、Esc 关闭还是弹层叠开/叠关都能及时同步锁定状态。",
+      "八个弹层容器统一加 overscroll-behavior:contain（style#hx-modals-09394），弹层自身滚到底或滚到顶不再把滚动传给外层页面。"
+    ]},
+    {kind:"tune",items:[
+      "本次只补背景锁定、焦点圈定与防滚动穿透，不改八个弹层的打开/关闭入口、Esc 优先级顺序与任何内容样式。"
+    ]}
+   ]
+  },
   {v:"0.93.93",name:"显字",date:"2026-12-25",
    lead:"场面演出卡上的「看更多场面」「打开语调演出层」以及各说卡上的「看媒体主稿」「展开四份完整自述」以前淡得几乎看不见，现在改成米白底深字按钮，一眼能看清、好找好按。",
    groups:[
@@ -53123,8 +53136,20 @@ function syncToTop(){try{syncFloatChrome();}catch(eF){}try{syncToTopCls();}catch
 })();
 function toTopClick(){try{var sc=null;try{sc=_toTopHost();}catch(e){}var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;var opts={top:0,behavior:reduce?"auto":"smooth"};if(sc){if(sc.scrollTo)sc.scrollTo(opts);else sc.scrollTop=0;}else{if(window.scrollTo)window.scrollTo(opts);else window.scrollTo(0,0);}}catch(e){}try{syncToTop();}catch(e2){}}
 var _mlWas=false,_mlFocus=null,_mlOpenAttr=null,_preOnclick=null;
+var _MODAL_SEL=".overlay,.hs-modal,#hxInfoGateOv,#hxToneShowOv,#hxMultiVoiceOv,#hxArcLightOv,#hxExtTradeOv,#hxIntGroupsOv,#hxExtPolOv,#hxHhDetailOv";
 function _modalFocusables(top){var out=[],els=top?top.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]'):[];for(var i=0;i<els.length;i++){var e=els[i];if(e.getClientRects&&e.getClientRects().length)out.push(e);}return out;}
-function syncModalLock(){try{var ovs=document.querySelectorAll(".overlay,.hs-modal"),on=ovs.length>0,top=on?ovs[ovs.length-1]:null;document.body.classList.toggle("modal-lock",on);if(top){if(!top.hasAttribute("role"))top.setAttribute("role","dialog");top.setAttribute("aria-modal","true");if(!top.getAttribute("aria-label")&&!top.getAttribute("aria-labelledby")){var hd=top.querySelector(".ph-name,.dz-name,.modal h2,.modal h3,.modal-title,h2,h3"),tx=hd?(hd.textContent||"").trim().replace(/\s+/g," ").slice(0,60):"";if(tx)top.setAttribute("aria-label",tx);}}if(on&&!_mlWas){_mlFocus=document.activeElement;_mlOpenAttr=((!_mlFocus||_mlFocus===document.body||!_mlFocus.closest||!_mlFocus.closest("#app"))&&_preOnclick)?_preOnclick:null;var fs=_modalFocusables(top);if(fs.length&&!top.contains(document.activeElement)){try{fs[0].focus({preventScroll:true});}catch(eF){try{fs[0].focus();}catch(eF2){}}}}else if(!on&&_mlWas){var p=_mlFocus;if(p&&p!==document.body&&document.contains(p)&&typeof p.focus==="function"){try{p.focus({preventScroll:true});}catch(eR){try{p.focus();}catch(eR2){}}}else{try{var ocp=(p&&p.getAttribute?p.getAttribute("onclick"):null)||_mlOpenAttr;var rp=null;if(ocp){var cs=document.querySelectorAll("#app [onclick]");for(var ci=0;ci<cs.length;ci++){if(cs[ci].getAttribute("onclick")===ocp&&cs[ci].getClientRects().length){rp=cs[ci];break;}}}if(rp&&rp.focus){try{rp.focus({preventScroll:true});}catch(eR3){try{rp.focus();}catch(eR4){}}}else{var m=document.getElementById("main")||document.querySelector(".screen .screen-top button:not([disabled]),.screen button:not([disabled])");if(m&&m.focus)m.focus({preventScroll:true});}}catch(eM2){}}_mlFocus=null;_mlOpenAttr=null;}_mlWas=on;try{if(typeof syncToTop==="function")syncToTop();}catch(eTT){}}catch(eML){}}
+function syncModalLock(){try{var ovs=document.querySelectorAll(_MODAL_SEL),on=ovs.length>0,top=on?ovs[ovs.length-1]:null;document.body.classList.toggle("modal-lock",on);if(top){if(!top.hasAttribute("role"))top.setAttribute("role","dialog");top.setAttribute("aria-modal","true");if(!top.getAttribute("aria-label")&&!top.getAttribute("aria-labelledby")){var hd=top.querySelector(".ph-name,.dz-name,.ts-title,.hxm-title,.modal h2,.modal h3,.modal-title,h2,h3"),tx=hd?(hd.textContent||"").trim().replace(/\s+/g," ").slice(0,60):"";if(tx)top.setAttribute("aria-label",tx);}}if(on){if(!_mlWas){_mlFocus=document.activeElement;_mlOpenAttr=((!_mlFocus||_mlFocus===document.body||!_mlFocus.closest||!_mlFocus.closest("#app"))&&_preOnclick)?_preOnclick:null;}var fs=_modalFocusables(top);if(fs.length&&!top.contains(document.activeElement)){try{fs[0].focus({preventScroll:true});}catch(eF){try{fs[0].focus();}catch(eF2){}}}}else if(!on&&_mlWas){var p=_mlFocus;if(p&&p!==document.body&&document.contains(p)&&typeof p.focus==="function"){try{p.focus({preventScroll:true});}catch(eR){try{p.focus();}catch(eR2){}}}else{try{var ocp=(p&&p.getAttribute?p.getAttribute("onclick"):null)||_mlOpenAttr;var rp=null;if(ocp){var cs=document.querySelectorAll("#app [onclick]");for(var ci=0;ci<cs.length;ci++){if(cs[ci].getAttribute("onclick")===ocp&&cs[ci].getClientRects().length){rp=cs[ci];break;}}}if(rp&&rp.focus){try{rp.focus({preventScroll:true});}catch(eR3){try{rp.focus();}catch(eR4){}}}else{var m=document.getElementById("main")||document.querySelector(".screen .screen-top button:not([disabled]),.screen button:not([disabled])");if(m&&m.focus)m.focus({preventScroll:true});}}catch(eM2){}}_mlFocus=null;_mlOpenAttr=null;}_mlWas=on;try{if(typeof syncToTop==="function")syncToTop();}catch(eTT){}}catch(eML){}}
+(function(){
+  try{
+    var _mlRaf=0;
+    function _schedLock(){
+      if(_mlRaf)return;
+      var run=function(){_mlRaf=0;try{syncModalLock();}catch(e){}};
+      _mlRaf=(typeof requestAnimationFrame==="function")?requestAnimationFrame(run):setTimeout(run,16);
+    }
+    if(typeof MutationObserver==="function"&&document.body)new MutationObserver(_schedLock).observe(document.body,{childList:true});
+  }catch(e){}
+})();
 var _renderedScreen=null,_homeOpenerAttr=null,_refocusSnap=null;
 function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _newScr=(G&&G.screen&&!G.ended)?G.screen:null;if(_newScr&&!_renderedScreen){try{var _ae=document.activeElement;if(_ae&&_ae!==document.body&&_ae.getAttribute&&_ae.hasAttribute("onclick"))_homeOpenerAttr=_ae.getAttribute("onclick");}catch(eFO){}}var _same=(_rk===_lastRenderKey);if(!_same)_rkAt=Date.now();if(_app)_app.classList.toggle("rerender",_same&&(Date.now()-_rkAt>150));var _scy=0,_scw=0,_scs=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}if(_same){try{_scw=window.scrollY||window.pageYOffset||0;}catch(eSW){}}else{try{if(_lastRenderKey){_rscroll[_lastRenderKey]=window.scrollY||window.pageYOffset||0;var _oldSc=_app&&_app.querySelector(".screen");if(_oldSc)_rscrollScreen[_lastRenderKey]=_oldSc.scrollTop||0;}var _rm=_rscroll[_rk];_scw=(typeof _rm==="number")?_rm:0;_scs=_rscrollScreen[_rk];if(typeof _scs!=="number")_scs=0;}catch(eSW){}}_refocusSnap=null;if(_same&&_app&&!document.querySelector(".overlay,.hs-modal")){try{var _afe=document.activeElement;if(_afe&&_afe!==document.body&&_app.contains(_afe)){_refocusSnap={id:_afe.id||"",tag:_afe.tagName,cls:typeof _afe.className==="string"?_afe.className:"",oc:_afe.getAttribute?_afe.getAttribute("onclick"):null,txt:(_afe.textContent||"").replace(/\s+/g," ").trim().slice(0,80)};}}catch(eRF){}}try{var _pfa=document.activeElement;_preOnclick=(_pfa&&_pfa!==document.body&&_pfa.getAttribute&&_pfa.hasAttribute("onclick"))?_pfa.getAttribute("onclick"):null;}catch(ePO){}_lastRenderKey=_rk;renderInto();attachQueueOverlay();armClickables(_app);armLandmarks(_app);syncModalLock();try{var _sc2=_app.querySelector(".screen");if(_sc2){if(_same){if(_scy)_sc2.scrollTop=_scy;}else if(_scs){_sc2.scrollTop=_scs;}}}catch(eR){}try{window.scrollTo(0,_scw);}catch(eSW2){}syncSideChrome();syncToTop();syncScreenFocus(_app,_newScr);syncRefocus(_app);paceArm();try{if(window.HX&&HX.musicdyn)HX.musicdyn.frame();}catch(eM){}}
 /* 某一屏开着的时候，队列里又排进了东西（会议屏里点"集体吹风"就是这样）：
@@ -54927,7 +54952,7 @@ document.addEventListener("keydown",function(e){
 document.addEventListener("keydown",function(e){
   if(e.key!=="Tab")return;
   try{
-    var ovs=document.querySelectorAll(".overlay,.hs-modal,#side.open");if(!ovs.length)return;
+    var ovs=document.querySelectorAll(_MODAL_SEL + ",#side.open");if(!ovs.length)return;
     var top=ovs[ovs.length-1],fs=_modalFocusables(top);if(!fs.length){e.preventDefault();return;}
     var first=fs[0],last=fs[fs.length-1],act=document.activeElement;
     if(!top.contains(act)){e.preventDefault();(e.shiftKey?last:first).focus();return;}
@@ -151048,6 +151073,9 @@ button.icon-btn.ts-card-btn{background:#FBF9F4 !important;border:1px solid #D8C9
 button.icon-btn.ts-card-btn:hover{background:#F4EADB !important;border-color:#C98C2B !important;}
 button.icon-btn.mv-card-btn{background:#FBF9F4 !important;border:1px solid #D8D0BF !important;color:#27384B !important;box-shadow:none !important;font-weight:600;}
 button.icon-btn.mv-card-btn:hover{background:#EFE8D9 !important;border-color:#B8A98C !important;}
+</style>
+<style id="hx-modals-09394">
+#hxInfoGateOv,#hxToneShowOv,#hxMultiVoiceOv,#hxArcLightOv,#hxExtTradeOv,#hxIntGroupsOv,#hxExtPolOv,#hxHhDetailOv{overscroll-behavior:contain;}
 </style>
 <style>
 /* 0.93.47「同辉」：地图连续图例、省名可读性、项目脉冲、编年史时间轴、政策卡片与封签印章 */
