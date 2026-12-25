@@ -51476,11 +51476,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.96";
-var GAME_BUILD="2026-12-25.51";
+var GAME_VERSION="0.93.97";
+var GAME_BUILD="2026-12-25.52";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.97",name:"疾检",date:"2026-12-26",
+   lead:"世界档案打开人物列表、切筛选或翻检索结果时不再给没显示出来的几百个人逐个拼新闻全文数报道，列表打开和翻页一下子轻快很多。",
+   groups:[
+    {kind:"tune",items:[
+      "worldArc.search 性能重写（返回值 total / list / rec / newsN 与排序规则逐项保持一致）：原先在候选循环里先给全部通过筛选的记录（默认空查询即 400+ 人）逐个遍历全部新闻并重复执行 String(x.title + body.join(' ')) 全文拼接，再 slice 截断；而排序比较器只读 name/alive/updated 不读 newsN。现改为先只按原条件过滤并暂存 r，按原比较器排序后 slice(0, fin(opt.limit, 80)) 截断，再只为最终展示的记录统计报道数；统计前一次性预拼全部新闻文本缓存数组，内层只做原生 indexOf 查找不再重复 join/concat。",
+      "peopleTab 调用 search 增加 noSync 标记：screenHtml 进入分支前已执行 syncAll(G)，原先 search 内部又调一遍 syncAll 属重复全量同步；外部直接调用 HX.worldArc.search 默认仍走 syncAll 保证即时同步不变。",
+      "recRow 增加可选 npcMap 参数：peopleTab 渲染前一次性建立 npc id → 对象映射（首条匹配优先，与原 G.world.npcs.filter(x=>x.id===id)[0] 等价），列表每行判断是否显示「人物卡」按钮不再调用全局 findNpc（原先每次内部 .filter 分配新数组做全量线性扫描），80 行由 80 次 O(npc) 扫描分配降为 1 次建表 + 80 次 O(1) 查表。"
+    ]}
+   ]
+  },
   {v:"0.93.96",name:"顺文",date:"2026-12-26",
    lead:"外部冲击与政局面板不再把 G.intl、damp、31.8-5 这些内部代码字样摆给玩家看，窄屏小节标题不拆「高层信任」也不歪竖条，稳定度柱图补上了月份与颜色说明。",
    groups:[
@@ -145897,7 +145907,7 @@ function meetOrdersCardHtml(){
   function search(G, q, opt) {
     G = G || G_(); if (!G) return { total: 0, list: [] };
     opt = opt || {};
-    var A = syncAll(G); if (!A) return { total: 0, list: [] };
+    var A = opt.noSync ? ensure(G) : syncAll(G); if (!A) return { total: 0, list: [] };
     var k = String(q || "").trim().toLowerCase();
     var out = [];
     Object.keys(A.people).forEach(function (id) {
@@ -145919,24 +145929,35 @@ function meetOrdersCardHtml(){
         (r.judicial || []).forEach(function (j) { hay += " " + (j.label || "") + " " + (j.detail || ""); });
         if (hay.toLowerCase().indexOf(k) < 0) return;
       }
-      var nw = 0;
-      for (var i = 0; i < A.news.length; i++) {
-        var x = A.news[i]; if (!x) continue;
-        var hit = (x.people || []).indexOf(r.id) >= 0 || (x.pn && x.pn[r.id]);
-        if (!hit && r.name && String(x.title + " " + (x.body || []).join(" ")).indexOf(r.name) >= 0) hit = true;
-        if (hit) nw++;
-      }
-      out.push({ rec: r, newsN: nw });
+      out.push(r);
     });
     out.sort(function (a, b) {
-      var an = (a.rec.name || "").toLowerCase() === k ? 0 : 1, bn = (b.rec.name || "").toLowerCase() === k ? 0 : 1;
+      var an = (a.name || "").toLowerCase() === k ? 0 : 1, bn = (b.name || "").toLowerCase() === k ? 0 : 1;
       if (an !== bn) return an - bn;
-      var as = a.rec.alive === false ? 1 : 0, bs = b.rec.alive === false ? 1 : 0;
+      var as = a.alive === false ? 1 : 0, bs = b.alive === false ? 1 : 0;
       if (as !== bs) return as - bs;
-      return (fin(b.rec.updated, 0) - fin(a.rec.updated, 0)) || String(a.rec.name).localeCompare(String(b.rec.name));
+      return (fin(b.updated, 0) - fin(a.updated, 0)) || String(a.name).localeCompare(String(b.name));
     });
-    var total = out.length;
-    return { total: total, list: out.slice(0, fin(opt.limit, 80)) };
+    var total = out.length, slice = out.slice(0, fin(opt.limit, 80)), newsHay = null;
+    var list = slice.map(function (r) {
+      if (!newsHay) {
+        newsHay = [];
+        for (var j = 0; j < A.news.length; j++) {
+          var x = A.news[j];
+          if (!x) { newsHay.push(null); continue; }
+          newsHay.push({ p: x.people || [], pn: x.pn, txt: String(x.title + " " + (x.body || []).join(" ")) });
+        }
+      }
+      var nw = 0;
+      for (var m = 0; m < newsHay.length; m++) {
+        var h = newsHay[m]; if (!h) continue;
+        var hit = h.p.indexOf(r.id) >= 0 || (h.pn && h.pn[r.id]);
+        if (!hit && r.name && h.txt.indexOf(r.name) >= 0) hit = true;
+        if (hit) nw++;
+      }
+      return { rec: r, newsN: nw };
+    });
+    return { total: total, list: list };
   }
   function personNews(G, rec) {
     G = G || G_(); if (!G || !rec) return [];
@@ -146030,8 +146051,10 @@ function meetOrdersCardHtml(){
     return "普通动态";
   }
   function catName(c) { for (var i = 0; i < CATS.length; i++) if (CATS[i][0] === c) return CATS[i][1]; return c === "history" ? "历史档案" : (c || "新闻"); }
-  function recRow(r, nw) {
-    var np = null; try { np = typeof root.findNpc === "function" ? root.findNpc(r.id) : null; } catch (e) { }
+  function recRow(r, nw, npcMap) {
+    var np = null;
+    if (npcMap) np = npcMap[r.id] || null;
+    else { try { np = typeof root.findNpc === "function" ? root.findNpc(r.id) : null; } catch (e) { } }
     var lastTitle = r.title || ((r.posts || []).slice(-1)[0] || {}).title || "";
     var catLbl = r.cat === "foreign" ? "外国政要" : (r.cat === "historical" ? "历史人物" : (r.cat === "ordinary" ? "普通人物" : "干部"));
     return '<div class="wa-card wa-row" data-id="' + esc(r.id) + '">'
@@ -146246,10 +146269,14 @@ function meetOrdersCardHtml(){
       + '<option value="">全部司法阶段</option>'
       + Object.keys(ST_J).map(function (k) { return '<option value="' + k + '"' + (ui.jstage === k ? " selected" : "") + '>' + esc(ST_J[k].n) + '</option>'; }).join("")
       + '</select></div>';
-    var res = search(G, ui.q, { status: ui.status, cat: ui.cat, watch: ui.watch, jstage: ui.jstage });
+    var res = search(G, ui.q, { status: ui.status, cat: ui.cat, watch: ui.watch, jstage: ui.jstage, noSync: true });
     h += '<div class="wa-count">共 ' + res.total + ' 人' + (ui.q ? '匹配「' + esc(ui.q) + '」' : '') + ' 条已建档人物记录 · 按辖区查干部请用「全国干部名录」</div>';
     if (!res.list.length) h += '<div class="wa-empty">没有找到符合条件的人物。可换个姓名、曾用名、国家、地区、职务、单位、司法阶段或状态再试。</div>';
-    else h += res.list.map(function (x) { return recRow(x.rec, x.newsN); }).join("");
+    else {
+      var npcMap = {};
+      ((G.world && G.world.npcs) || []).forEach(function (p) { if (p && p.id && !npcMap[p.id]) npcMap[p.id] = p; });
+      h += res.list.map(function (x) { return recRow(x.rec, x.newsN, npcMap); }).join("");
+    }
     h += '<div class="wa-note">档案说明：人物档案以永久编号保存，退休、离世、判刑、出狱均不删除；判决生效前只记程序阶段，起诉与判决内容以司法机关公开信息为准。内部与机密字段按级别开放。</div>';
     return h;
   }
