@@ -51474,11 +51474,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.67";
-var GAME_BUILD="2026-12-25.22";
+var GAME_VERSION="0.93.68";
+var GAME_BUILD="2026-12-25.23";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.68",name:"分头",date:"2026-12-25",
+   lead:"一件事四种说法，处置之前你还可以先拉着其中一方坐下来单独聊聊——每一方在意的账不一样。",
+   groups:[
+    {kind:"new",items:[
+      "各说四份自述支持「单独约谈」：对任一角色花精力私下谈一次（每件事的每一方各限一次），已谈的一方直接展示约谈内容与效果。",
+      "单独约谈因人施策：直接当事人升关系好感与信任、弧光在册者同步加关系分并计入本月好处；受损群体信访下降、口碑上升；对手派系给对方领袖信任加分会折损自身一点廉洁；上级组织者加高层信任并降低纪律热度。",
+      "约谈结果写进角色块「单独约谈」回执、事件动作流水与日志，动作区支持 actDom('talk', 事件号|角色) 调用，失败弹出原因轻提示。"
+    ]},
+    {kind:"tune",items:[
+      "四份自述按角色分色（当事人钢蓝、受损群体琥珀、对手派系砖红、上级组织者松绿）区分左边条与底色，摘要卡角色名同步着色；原四方自动动作与三种处置数值不变。"
+    ]}
+   ]
+  },
   {v:"0.93.67",name:"机锋",date:"2026-12-25",
    lead:"台上的话和台下的数，最怕接着连着还是一个味儿；这回同月说过的俏皮话不重复讲，接完话现场也有人给你反应。",
    groups:[
@@ -60801,6 +60814,7 @@ function hxFacTick(){
     }
     if (!Array.isArray(M.events)) M.events = [];
     if (!Array.isArray(M.follows)) M.follows = [];
+    M.events.forEach(function (e) { if (e && Array.isArray(e.voices)) e.voices.forEach(function (v) { if (v && !v.evId) v.evId = e.id; }); });
     if (!M.byKind || typeof M.byKind !== "object") M.byKind = { policy: 0, accident: 0, personnel: 0 };
     KIND_KEYS.forEach(function (k) { if (typeof M.byKind[k] !== "number") M.byKind[k] = 0; });
     if (!Array.isArray(M.acts)) M.acts = [];
@@ -61081,6 +61095,7 @@ function hxFacTick(){
       voices: voices, netFx: {}, acts: []
     };
     voices.forEach(function (v) {
+      v.evId = ev.id;
       applyAct(G, ev, v);
       ev.acts.push({ role: v.role, who: v.who, k: v.act.k, name: v.act.name, fx: v.act.fx, arc: v.arc ? v.arc.stage : "", mult: v.arc ? v.arc.mult : 1 });
     });
@@ -61391,12 +61406,96 @@ function hxFacTick(){
 
   /* ---------------- 渲染 ---------------- */
   function fmtFx(v) { v = fin(v, 0); return (v > 0 ? "+" : "") + v; }
+  /* ---- 单独约谈（0.93.68「分头」）：处置整件事之外，可先单独找某一方私下聊 ---- */
+  var TALK = {
+    cost: 1,
+    tip: { direct: "私下把难处与安排说开，拉近当事人关系", hurt: "坐下听完诉求给时限，压一压信访", rival: "跟对手递话各退半步（略损廉洁观感）", superior: "提前对齐口径汇报思路，稳上级信任" },
+    n: { direct: "单独交底", hurt: "听诉安抚", rival: "私下递话", superior: "对齐口径" }
+  };
+  var ROLE_STYLE = {
+    direct: { col: "#2F5D7C", bg: "#F1F6FA", bar: "#4A7FA5" },
+    hurt: { col: "#A86B14", bg: "#FCF6E8", bar: "#D49A35" },
+    rival: { col: "#8C3A2B", bg: "#FBF1EE", bar: "#B55241" },
+    superior: { col: "#35684C", bg: "#F1F7F3", bar: "#5A8F72" }
+  };
+  function tBump(obj, key, delta, min, max) {
+    if (!obj || typeof obj[key] !== "number") return 0;
+    var b = obj[key]; obj[key] = r1(clamp(b + delta, min, max)); return r1(obj[key] - b);
+  }
+  function findEv(G, evId) {
+    var M = ensure(G), es = (M && M.events) || [];
+    for (var i = es.length - 1; i >= 0; i--) if (es[i] && es[i].id === evId) return es[i];
+    return null;
+  }
+  function talkRole(G, evId, role) {
+    G = G || G0(); if (!G) return { ok: false, err: "没有游戏" };
+    if (ROLE_KEYS.indexOf(role) < 0 || !TALK.n[role]) return { ok: false, err: "未知角色" };
+    var M = ensure(G), ev = findEv(G, evId);
+    if (!ev) return { ok: false, err: "没有这件事" };
+    var v = (ev.voices || []).filter(function (x) { return x && x.role === role; })[0];
+    if (!v) return { ok: false, err: "这件事没有这个角色的自述" };
+    if (v.talk) return { ok: false, err: "这一方已经单独谈过了" };
+    if (fin(G.energy, 50) < TALK.cost) return { ok: false, err: "精力不足 " + TALK.cost };
+    G.energy = r1(clamp(fin(G.energy, 50) - TALK.cost, 0, 100));
+    var fx = { energy: -TALK.cost }, text = "", bits = [];
+    function sg(k, label) { if (fx[k] !== undefined && fx[k] !== 0) bits.push(label + " " + fmtFx(fx[k])); }
+    sg("energy", "精力");
+    if (role === "direct") {
+      if (v.whoId && G.rel && G.rel[v.whoId]) {
+        fx.relLike = tBump(G.rel[v.whoId], "like", 3, -100, 100);
+        fx.relTrust = tBump(G.rel[v.whoId], "trust", 3, 0, 100);
+      } else {
+        fx.popularity = tBump(G.stats, "popularity", 0.2, 0, 100);
+      }
+      if (v.whoId && root.HX && HX.arcLight && typeof HX.arcLight.shiftBy === "function") {
+        var ar = HX.arcLight.shiftBy(G, v.whoId, 3, 1, "各说：单独约谈安抚");
+        if (ar) { fx.arcScore = ar.dScore; fx.arcMoral = ar.dMoral; if (ar.changed) fx.arcToName = ar.toName; }
+      }
+      text = "你把" + v.who + "拉到一边，把这件事的难处和后续安排原原本本说了一遍，他脸色缓和了些，没再当场顶回去。";
+      sg("relLike", "好感"); sg("relTrust", "信任"); sg("popularity", "口碑");
+      if (fx.arcScore !== undefined) bits.push("弧光关系分 +" + fx.arcScore + "、善度 +" + fx.arcMoral + (fx.arcToName ? "，转为" + fx.arcToName : ""));
+    } else if (role === "hurt") {
+      fx.petition = tBump(G.local, "petition", -0.7, 0, 100);
+      fx.popularity = tBump(G.stats, "popularity", 0.3, 0, 100);
+      text = "你坐下来把" + v.who + "代表提的几条委屈逐条记在本子上，当场给了答复时限，人群里的火气明显小了一截。";
+      sg("petition", "信访"); sg("popularity", "口碑");
+    } else if (role === "rival") {
+      if (v.whoId && G.rel && G.rel[v.whoId]) fx.rivalTrust = tBump(G.rel[v.whoId], "trust", 2, 0, 100);
+      fx.integrity = tBump(G.stats, "integrity", -0.2, 0, 100);
+      text = "你托话给" + v.who + "，希望这件事点到为止、双方各退半步；对方应下了，只是你们私下通气的事也让旁人看了去。";
+      sg("rivalTrust", "对方信任"); sg("integrity", "廉洁");
+    } else {
+      fx.trust = tBump(G.stats, "trust", 0.4, 0, 100);
+      if (G.hidden && typeof G.hidden.discipline === "number") fx.discipline = tBump(G.hidden, "discipline", -0.2, 0, 100);
+      text = "你提前向" + v.who + "把这件事的前因后果与你的处置思路汇报了一遍，口径对齐了，他点头让你放手去办。";
+      sg("trust", "高层信任"); sg("discipline", "纪律热度");
+    }
+    v.talk = { k: "talk", role: role, name: TALK.n[role], y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), text: text, fx: fx, fxText: bits.join("、") };
+    M.acts.unshift({ y: v.talk.y, m: v.talk.m, id: ev.id, title: ev.title, role: role, who: v.who, k: "talk_" + role, name: "单独约谈·" + TALK.n[role], fx: fx });
+    while (M.acts.length > 60) M.acts.pop();
+    pushLogText(G, "各说 · 「" + ev.title + "」你单独约谈" + v.roleName + "（" + TALK.n[role] + "）：" + v.talk.fxText, "good");
+    try { if (typeof root.save === "function") root.save(); } catch (eS) { }
+    return { ok: true, evId: evId, role: role, talk: v.talk, fx: fx };
+  }  function talkHtml(v) {
+    if (!v || !ROLE_KEYS.includes(v.role)) return "";
+    if (v.talk) {
+      return '<div class="mv-talk-done" data-role="' + esc(v.role) + '" style="margin-top:6px;padding:5px 8px;border-radius:7px;background:rgba(255,255,255,.72);border:1px solid #DFD6C3;font-size:12px;line-height:1.6;color:#3E5A4B">'
+        + '<b style="color:#35684C">已单独约谈 · ' + esc(v.talk.name) + '</b>（' + esc(v.talk.ay) + ' 年 ' + esc(v.talk.m) + ' 月）' + (v.talk.fxText ? ' · <span style="color:#5C6570">' + esc(v.talk.fxText) + '</span>' : '')
+        + '<div style="color:#5C6570;font-size:11.5px;margin-top:1px">' + esc(v.talk.text) + '</div></div>';
+    }
+    if (!v.evId) return "";
+    return '<div class="mv-talk" style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">'
+      + '<button type="button" class="mv-talk-btn" data-role="' + esc(v.role) + '" onclick="HX.multiVoice.actDom(\'talk\',\'' + esc(v.evId) + '|' + esc(v.role) + '\')" style="padding:3px 9px;border-radius:7px;border:1.5px solid #C9C0AE;background:#FBF9F4;cursor:pointer;font-size:11.5px;color:#27384B">单独约谈 · 精力 ' + TALK.cost + '</button>'
+      + '<span class="mv-talk-tip" style="font-size:11px;color:#7A6A58">' + esc(TALK.tip[v.role] || "") + '</span></div>';
+  }
   function voiceHtml(v) {
-    return '<div class="mv-v" data-role="' + esc(v.role) + '" style="margin-top:8px;padding:9px 11px;border-radius:9px;background:#F7F2E7;border-left:3px solid #8C3A2B">'
-      + '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><b style="font-size:12.5px;color:#8C3A2B">' + esc(v.roleName) + ' · ' + esc(v.who) + '</b><span style="font-size:11.5px;color:#7A6A58">' + esc(v.whoTitle) + '</span></div>'
+    var st = ROLE_STYLE[v && v.role] || { col: "#8C3A2B", bg: "#F7F2E7", bar: "#8C3A2B" };
+    return '<div class="mv-v" data-role="' + esc(v.role) + '" style="margin-top:8px;padding:9px 11px;border-radius:9px;background:' + st.bg + ';border-left:3px solid ' + st.bar + '">'
+      + '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><b style="font-size:12.5px;color:' + st.col + '">' + esc(v.roleName) + ' · ' + esc(v.who) + '</b><span style="font-size:11.5px;color:#7A6A58">' + esc(v.whoTitle) + '</span></div>'
       + '<div class="mv-cause" style="font-size:12px;color:#5C6570;margin-top:3px">他们怎么解释因果：' + esc(v.cause) + '</div>'
       + '<div class="mv-say" style="font-size:13px;line-height:1.7;margin-top:3px">「' + esc(v.text) + '」</div>'
       + '<div class="mv-act" style="font-size:12px;color:#8A5F1E;margin-top:3px">已采取 · ' + esc(v.act.name) + '：' + esc(v.act.desc) + (v.arc ? ' <span class="mv-arc" data-stage="' + esc(v.arc.stage) + '" style="font-size:11px;color:#8A5F1E;border:1px solid #D8C9A8;border-radius:6px;padding:1px 5px;margin-left:4px">弧光·' + esc(v.arc.name) + ' ×' + esc(v.arc.mult) + '</span>' : '') + '</div>'
+      + talkHtml(v)
       + '</div>';
   }
   function eventHtml(e) {
@@ -61423,7 +61522,7 @@ function hxFacTick(){
         + ROLE_KEYS.map(function (rk) {
           var v = (e.voices || []).filter(function (x) { return x.role === rk; })[0];
           if (!v) return '';
-          return '<div class="mv-brief" data-role="' + esc(rk) + '" style="margin-top:5px;font-size:12.5px;line-height:1.65"><b>' + esc(v.roleName) + '（' + esc(v.who) + '）：</b>「' + esc(v.text) + '」<span style="color:#8A5F1E"> → 已' + esc(v.act.name) + '</span></div>';
+          return '<div class="mv-brief" data-role="' + esc(rk) + '" style="margin-top:5px;font-size:12.5px;line-height:1.65"><b style="color:' + ((ROLE_STYLE[rk] || {}).col || "#8C3A2B") + '">' + esc(v.roleName) + '（' + esc(v.who) + '）：</b>「' + esc(v.text) + '」<span style="color:#8A5F1E"> → 已' + esc(v.act.name) + '</span></div>';
         }).join('')
         + respBriefHtml(e)
         + '</div>';
@@ -61488,8 +61587,13 @@ function hxFacTick(){
     else if (fn === "focus") { _focus = a1 || ""; r.focus = _focus; }
     else if (fn === "resp") {
       var parts = String(a1 || "").split("|"), r2 = respond(G, parts[0], parts[1]);
-      if (!r2.ok) return { ok: false, err: r2.err };
+      if (!r2.ok) { try { if (typeof root.toast === "function") root.toast(r2.err); } catch (eT1) { } return { ok: false, err: r2.err }; }
       r.evId = parts[0]; r.resp = parts[1];
+    }
+    else if (fn === "talk") {
+      var tp = String(a1 || "").split("|"), r3 = talkRole(G, tp[0], tp[1]);
+      if (!r3.ok) { try { if (typeof root.toast === "function") root.toast(r3.err); } catch (eT2) { } return { ok: false, err: r3.err }; }
+      r.evId = tp[0]; r.talkRole = tp[1];
     }
     else return { ok: false, err: "未知操作" };
     try { if (typeof root.render === "function") root.render(); } catch (e) { }
@@ -61505,7 +61609,7 @@ function hxFacTick(){
     voiceHtml: voiceHtml, eventHtml: eventHtml, articleCardHtml: articleCardHtml, newsBarHtml: newsBarHtml, bodyHtml: bodyHtml,
     openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom, openNews: openNews,
     RESP: RESP, RESP_KEYS: RESP_KEYS, respond: respond, respHtml: respHtml, respBriefHtml: respBriefHtml, echoFor: echoFor, ARCFX: ARCFX,
-    tickMonth: tickMonth, followHtml: followHtml, RESP_ARC: RESP_ARC, FOLLOW_ARC: FOLLOW_ARC, arcFxTxt: arcFxTxt,
+    tickMonth: tickMonth, followHtml: followHtml, RESP_ARC: RESP_ARC, FOLLOW_ARC: FOLLOW_ARC, arcFxTxt: arcFxTxt, TALK: TALK, ROLE_STYLE: ROLE_STYLE, talkRole: talkRole, talkHtml: talkHtml,
     _pickGroup: pickGroup, _pickRival: pickRivalFaction
   };
 })(typeof window !== "undefined" ? window : this);
