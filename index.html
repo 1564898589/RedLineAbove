@@ -42340,6 +42340,7 @@ function ecoLineSvg(points,opt){
   });
   dArea+="L"+rd(lastQ[0])+","+(H-padB)+"L"+rd(firstQ[0])+","+(H-padB)+"Z";
   var fmt=opt.fmt||function(v){return String(Math.round(v*10)/10);};
+  var rng=function(a,b){return typeof opt.rng==="function"?opt.rng(a,b):("低 "+fmt(a)+" · 高 "+fmt(b));};
   var lp=points[points.length-1];
   return '<svg class="eco-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="'+esc(opt.aria||"走势")+'">'
     +'<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+col+'" stop-opacity=".24"/><stop offset="100%" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs>'
@@ -42348,7 +42349,7 @@ function ecoLineSvg(points,opt){
     +'<path d="'+dLine+'" fill="none" stroke="'+col+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
     +'<circle cx="'+rd(lastQ[0])+'" cy="'+rd(lastQ[1])+'" r="2.2" fill="'+col+'"><title>'+esc((lp.t||"")+" "+fmt(lp.v))+'</title></circle>'
     +'</svg>'
-    +'<div class="eco-axis"><span>'+esc(points[0].t||"")+'</span><span>低 '+esc(fmt(mn))+' · 高 '+esc(fmt(mx))+'</span><span>'+esc(lp.t||"")+" "+esc(fmt(lp.v))+'</span></div>';
+    +'<div class="eco-axis"><span class="ea-l">'+esc(points[0].t||"")+'</span><span class="ea-m">'+esc(rng(mn,mx))+'</span><span class="ea-r">'+esc(lp.t||"")+'</span></div>';
 }
 function ecoSetTab(t){if(!G)return;G.ecoUi=G.ecoUi||{};G.ecoUi.tab=t;render();}
 function economyHtml(){
@@ -42419,7 +42420,7 @@ function economyHtml(){
     if(eHist.length>=2){
       body+='<div class="eco-grid">'
         +'<div class="eco-card"><h4><span>地区生产总值</span><b>'+fmtGdp(prow.gdp)+'</b><em>'+eYoy("gdp")+'</em></h4>'
-        +ecoLineSvg(ePts("gdp"),{color:"#8C3A2B",fmt:fmtGdp,aria:"全省 GDP 走势"})+'</div>'
+        +ecoLineSvg(ePts("gdp"),{color:"#8C3A2B",fmt:fmtGdp,rng:function(a,b){if(b>=10000){var r2=function(v){var x=Math.round(v*100)/100;return x===Math.round(x)?String(Math.round(x)):String(x);};return r2(a/10000)+"–"+r2(b/10000)+"万亿";}return Math.round(a)+"–"+Math.round(b)+"亿";},aria:"全省 GDP 走势"})+'</div>'
         +'<div class="eco-card"><h4><span>财政收入</span><b>'+fmtWan((prow.ledger||{}).revenue||0)+'</b><em>'+eYoy("rev")+'</em></h4>'
         +ecoLineSvg(ePts("rev"),{color:"#2E4A6B",fmt:fmtWan,aria:"全省财政收入走势"})+'</div>'
         +'<div class="eco-card"><h4><span>债务率</span><b>'+Math.round(fin(eLast&&eLast.debtRatio,0)*100)+'%</b><em>债务 '+fmtWan(eLast?eLast.debt:0)+'</em></h4>'
@@ -51476,11 +51477,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.100";
-var GAME_BUILD="2026-12-25.55";
+var GAME_VERSION="0.93.101";
+var GAME_BUILD="2026-12-25.56";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.101",name:"清朗",date:"2026-12-26",
+   lead:"手机上看窄屏导航条最右边那个按钮不再被硬切半拉字、而是柔和淡出提醒你往右滑；国际屏「外部冲击」速览里的「对外路线」等词条不再从词中间折断、竖线也不再孤零零挂在行首；本省经济走势图下不再出现「7.7千亿」挨着「1.7万亿」的单位混排。",
+   groups:[
+    {kind:"tune",items:[
+      "窄屏主导航横滑条（max-width:1319px 下 .main.has-nav > .navbar）：隐藏细滚动条，右端 26px 加 mask-image 渐隐遮罩，被截住的下一个按钮平滑淡出提示可继续横滑（纯样式覆盖 style#hx-polish-093101，不改按钮、徽标与滚动逻辑）。",
+      "国际屏「外部冲击 → 国内政局」速览条（intlBarHtml）：原先一长串「｜」分隔裸文本改为首行综合压力与括号细项（内部词组 nowrap）加下方四枚浅色胶囊词条 .itl-chip（对外路线/政局稳定度/强硬话语权/发展派预算累计被压），保留全部原措辞与数值，不再拆词或挂悬空竖线；国际屏顶栏副标题「世界经济 平稳」去空格改「世界经济·平稳」。"
+    ]},
+    {kind:"fix",items:[
+      "本省走势折线小卡（ecoLineSvg）：右端横轴标签由重复的「末年 末值」精简为末年年份（末值本来就在卡片标题大字里），支持可选 opt.rng(mn,mx) 区间格式；GDP 卡传入统一量级区间格式（峰值过万 亿元时用 0.77–1.7万亿 两位小数精度，不再 7.7千亿 与 1.7万亿 混排；其余财政/债务/人口/宏观走势默认文案格式不变），中列统一深色 #4E5A64 不折行。"
+    ]}
+   ]},
   {v:"0.93.100",name:"原位",date:"2026-12-26",
    lead:"在态势、外贸、派系、家庭、弧光、众声、外部政局与信息门控八个弹层里点按钮核实、立誓、交涉或安抚，弹层不再猛地跳回最顶上、按钮焦点也不再丢；只有切到新标签页或新做一张表态卡时才回到顶部从头看。",
    groups:[
@@ -63513,7 +63525,8 @@ function hxFacTick(){
     var P = ensure(G), ext = readExt(G), sc = shockScores(G, ext, P);
     var rn = (ROUTES[P.route] && ROUTES[P.route].n) || "未定";
     return '<div class="itl-box" id="hxExtPolBar" style="margin-bottom:10px;border-left:3px solid #8C3A2B"><h4>外部冲击 → 国内政局</h4>'
-      + '<div class="itl-sub">综合压力 <b>' + sc.press + ' / 100</b>（战争 ' + sc.war + ' · 全面制裁 ' + sc.sanc + ' · 依附危机 ' + sc.depend + '）｜ 对外路线 <b>' + esc(rn) + '</b> ｜ 政局稳定度 <b>' + P.polStab + '</b> ｜ 强硬话语权 ' + Math.round(P.hardline) + ' ｜ 发展派预算累计被压 ' + P.squeeze + ' 点</div>'
+      + '<div class="itl-sub" style="line-height:1.65"><div style="margin-bottom:6px">综合压力 <b>' + sc.press + ' / 100</b>（<span style="white-space:nowrap">战争 ' + sc.war + '</span> · <span style="white-space:nowrap">全面制裁 ' + sc.sanc + '</span> · <span style="white-space:nowrap">依附危机 ' + sc.depend + '</span>）</div>'
+      + '<div class="itl-chips"><span class="itl-chip">对外路线 <b>' + esc(rn) + '</b></span><span class="itl-chip">政局稳定度 <b>' + P.polStab + '</b></span><span class="itl-chip">强硬话语权 <b>' + Math.round(P.hardline) + '</b></span><span class="itl-chip">发展派预算累计被压 <b>' + P.squeeze + ' 点</b></span></div></div>'
       + '<div class="itl-acts"><button class="itl-btn" onclick="HX.extPol.openDom()">查看外部冲击与国内政局</button></div></div>';
   }
 
@@ -126102,7 +126115,7 @@ var HX_GD = (function () {
     var tabs = '<div class="itl-tabs">' + [["world", "世界地图"], ["list", "列国"], ["table", "对比表"], ["orgs", "国际组织"], ["log", "大事记"], ["climate", "外部环境"]].map(function (t) { return '<button class="itl-tab' + (view === t[0] ? " on" : "") + '" aria-pressed="' + (view === t[0] ? "true" : "false") + '" onclick="HX.intl.setView(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>';
     var body = view === "list" ? listView(G, I) : view === "table" ? U.tableHtml(I, ui) : view === "orgs" ? orgsView(G, I) : view === "log" ? logView(G, I) : view === "climate" ? climateView(G, I) : worldView(G, I);
     return '<div class="screen"><div class="screen-in">'
-      + (typeof root.screenTop === "function" ? root.screenTop("国际世界", C.length + " 个建交国 · 世界经济 " + esc(st.phase) + " · 进行中战事 " + st.wars + " 场", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
+      + (typeof root.screenTop === "function" ? root.screenTop("国际世界", C.length + " 个建交国 · 世界经济·" + esc(st.phase) + " · 进行中战事 " + st.wars + " 场", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
       + '<div class="screen-body"><div class="itl-wrap">'
       + ((A && A.banner) ? A.banner("intl-summit", { s: "五大洲 " + C.length + " 个建交国自主演变：增长、结盟、制裁、战争与和平，并传导到本国经济", h: 150 }) : "")
       + kpis + tabs
@@ -151241,6 +151254,18 @@ html:root{
   .mx-dock.in-bar .mx-dock-dot{width:8px;height:8px;}
   .mx-dock.in-bar .mx-dock-pop{left:auto;right:0;top:calc(100% + 8px);bottom:auto;width:min(330px,calc(100vw - 24px));}
   .to-top.in-bar{width:30px;height:30px;}
+}
+</style>
+<style id="hx-polish-093101">
+/* 0.93.101「清朗」：窄屏主导航横滑右缘渐隐提示、经济走势横轴三列对齐、外部冲击速览词条不拆词 */
+.eco-axis{display:flex;flex-wrap:nowrap;align-items:baseline;justify-content:space-between;gap:6px;font-variant-numeric:tabular-nums}
+.eco-axis .ea-l,.eco-axis .ea-r{flex:none;white-space:nowrap}
+.eco-axis .ea-m{flex:1;min-width:0;text-align:center;white-space:nowrap;color:#4E5A64}
+.itl-chips{display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px;margin-top:2px}
+.itl-chip{display:inline-block;white-space:nowrap;background:rgba(140,58,43,.055);border:1px solid #E6DEC9;border-radius:6px;padding:2px 8px;font-size:12px;color:#3B4652;line-height:1.55}
+@media (max-width:1319px){
+  .main.has-nav > .navbar{scrollbar-width:none;-ms-overflow-style:none;-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%);mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%);}
+  .main.has-nav > .navbar::-webkit-scrollbar{display:none;width:0;height:0;}
 }
 </style>
 <style id="hx-ts-09372">

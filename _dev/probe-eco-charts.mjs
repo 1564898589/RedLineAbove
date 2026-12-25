@@ -55,7 +55,7 @@ export default async function (page) {
     var labels=Array.from(app.querySelectorAll('.eco-card h4 span')).map(function(x){return x.textContent;});
     return {cards:cards,svgs:svgs,paths:paths,radar:radar,
       hasTrend:t.indexOf('本省走势')>=0,hasMacro:t.indexOf('宏观账本')>=0,
-      labels:labels,years:t.indexOf((first.absY||first.y)+'年')>=0&&t.indexOf((last.absY||last.y)+'年')>=0,
+      labels:labels,years:(function(){var w=row.yHist.slice(-12),w0=w[0],w1=w[w.length-1];return t.indexOf((w0.absY||w0.y)+'年')>=0&&t.indexOf((w1.absY||w1.y)+'年')>=0;})(),
       sw:document.documentElement.scrollWidth,iw:window.innerWidth,
       cpiShow:(Math.round(mv.cpi*10)/10),
       cpiTxt:t.indexOf(String(Math.round(mv.cpi*10)/10))>=0};

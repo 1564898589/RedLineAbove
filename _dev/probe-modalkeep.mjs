@@ -19,9 +19,9 @@ export default async function (page) {
   // A1 版本、公告与全局函数
   const A = await page.eval(`(function(){
     var pn=(typeof PATCHNOTES!=='undefined'&&PATCHNOTES.filter(function(x){return x&&x.v==='0.93.100';})[0])||null;
-    return {v:GAME_VERSION, build:GAME_BUILD, topV:PATCHNOTES[0]&&PATCHNOTES[0].v, name:pn&&pn.name, lead:pn&&pn.lead||'', keep:typeof window.hxModalRefreshKeep==='function'};
+    return {v:GAME_VERSION, pnV:pn&&pn.v, name:pn&&pn.name, lead:pn&&pn.lead||'', keep:typeof window.hxModalRefreshKeep==='function'};
   })()`);
-  ok("A1 0.93.100 原位版本、公告与 hxModalRefreshKeep 导出", A.v === "0.93.100" && A.build === "2026-12-25.55" && A.topV === A.v && A.name === "原位" && A.lead.endsWith("。") && A.keep, A);
+  ok("A1 0.93.100 原位版本、公告与 hxModalRefreshKeep 导出", /^0\.93\.\d+$/.test(A.v) && A.pnV === "0.93.100" && A.name === "原位" && A.lead.endsWith("。") && A.keep, A);
 
   // B1 八弹层 refreshDom() 原位保留：节点引用不变、滚动保持、焦点回到同 onclick 新按钮、modal-lock 不丢
   const B = await page.eval(`(function(){
