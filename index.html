@@ -34660,6 +34660,7 @@ function startOfMonth(){
   try{if(window.HX&&HX.extPol&&HX.extPol.tickMonth)HX.extPol.tickMonth(G);}catch(eEPm){}
   try{if(window.HX&&HX.arcLight&&HX.arcLight.tickMonth)HX.arcLight.tickMonth(G);}catch(eALm){}
   try{if(window.HX&&HX.multiVoice&&HX.multiVoice.tickMonth)HX.multiVoice.tickMonth(G);}catch(eMVm){}
+  try{if(window.HX&&HX.toneShow&&HX.toneShow.tickMonth)HX.toneShow.tickMonth(G);}catch(eTSm){}
   try{if(window.HX&&HX.budgetMix)HX.budgetMix.tickMonth(G);}catch(eBM){}
   try{if(window.HX&&HX.xChain)HX.xChain.tickMonth(G);}catch(eXCm){}
   try{if(window.HX&&HX.labFactor)HX.labFactor.tickMonth(G);}catch(eLFm){}
@@ -51473,11 +51474,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.59";
-var GAME_BUILD="2026-12-25.14";
+var GAME_VERSION="0.93.60";
+var GAME_BUILD="2026-12-25.15";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.60",name:"归档",date:"2026-12-25",
+   lead:"场面上的话只在当时算数。过了这个月，旧卡挂上「往月」标记，没接的话接不了，只能回看。",
+   groups:[
+    {kind:"new",items:[
+      "场面演出卡接进月结：HX.toneShow.tickMonth 把 ym 早于本月的卡标记 archived（记 archivedYm 与 missed），幂等；月结顺序在弧光、各说之后接场面。",
+      "往月旧卡：卡头挂「往月」标记；没接话的不再出接话按钮，只显示「往月旧卡：当时没接话，现在只能回看」；已接话的保留你的接话与即时效果。",
+      "接话窗口只认当月：reactCard 拒绝往月旧卡（这张卡是往月的，接话只在当月有效），当月新卡照常可接。"
+    ]},
+    {kind:"tune",items:[
+      "只加归档与窗口限制，不改接话三法与数值；旧档缺 ym 的卡不归档也不报错；大卡与摘要小卡同步显示「往月」标记。"
+    ]}
+   ]
+  },
   {v:"0.93.59",name:"后账",date:"2026-12-25",
    lead:"处置不是按完就完。照单处置、交办核查、冷处理各有一笔后账，过一两个月回话：按当时的真数改数据，也按当时的真数说话。",
    groups:[
@@ -61547,11 +61561,30 @@ function hxFacTick(){
     return best;
   }
 
+  function curYmT(G) { return fin(G.year, 1) * 12 + fin(G.month, 1); }
+  function isOldCard(G, card) { if (!card) return false; if (card.archived) return true; return !!(card.ym && G && card.ym < curYmT(G)); }
+  /* ---- 归档（0.93.60「归档」）：接话只在当月有效，往月旧卡只供回看 ----
+     月结 tickMonth 把 ym 早于本月的卡标记 archived（幂等），没接话的记 missed；
+     reactCard 拒绝往月卡；大卡/小卡给往月卡挂「往月」标记；未接话的往月卡不再出接话按钮。 */
+  function tickMonth(G) {
+    G = G || G0(); if (!G) return { archived: 0, missed: 0, ids: [] };
+    var T = ensure(G), curYm = curYmT(G), n = 0, missed = 0, ids = [];
+    for (var i = 0; i < T.cards.length; i++) {
+      var c = T.cards[i]; if (!c || c.archived) continue;
+      if (!c.ym || c.ym >= curYm) continue;
+      c.archived = true; c.archivedYm = curYm; c.missed = !c.react;
+      n++; if (c.missed) missed++; ids.push(c.id);
+    }
+    T.lastYm = curYm;
+    return { archived: n, missed: missed, ids: ids };
+  }
+
   function reactCard(G, cardId, key) {
     G = G || G0(); if (!G) return { ok: false, err: "没有游戏" };
     var R = REACT[key]; if (!R) return { ok: false, err: "未知接话" };
     var card = findCard(G, cardId); if (!card) return { ok: false, err: "没有这张演出卡" };
     if (card.react) return { ok: false, err: "这张卡已经接过了" };
+    if (isOldCard(G, card)) return { ok: false, err: "这张卡是往月的，接话只在当月有效" };
     if (R.cost && fin(G.energy, 50) < R.cost) return { ok: false, err: "精力不足 " + R.cost };
     var fx = {}, text = "";
     if (R.cost) { G.energy = r1(clamp(fin(G.energy, 50) - R.cost, 0, 100)); fx.energy = -R.cost; }
@@ -61585,6 +61618,9 @@ function hxFacTick(){
     if (!card) return "";
     var r = card.react;
     if (!r) {
+      if (isOldCard(G0(), card)) {
+        return '<div class="ts-react ts-react-old" data-id="' + esc(card.id) + '" data-old="1" style="margin-top:8px;border-top:1px dashed #DCD2BE;padding-top:7px;font-size:12px;color:#7A6A58">往月旧卡：当时没接话，现在只能回看。</div>';
+      }
       var btns = REACT_KEYS.map(function (k) {
         var R = REACT[k];
         return '<button type="button" class="ts-react-btn" data-react="' + k + '" onclick="HX.toneShow.actDom(\'react\',\'' + esc(card.id) + '|' + k + '\')" style="padding:4px 9px;border-radius:7px;border:1.5px solid #D8D0BF;background:#FBF9F4;cursor:pointer;font-size:11.5px;color:#27384B">' + esc(R.n) + (R.cost ? ' · 精力 ' + R.cost : '') + '</button>';
@@ -61614,7 +61650,7 @@ function hxFacTick(){
     if (!card) return "";
     return '<div class="ts-card" data-occ="' + esc(card.occ) + '" data-id="' + esc(card.id) + '" style="background:#FBF9F4;border:1px solid #E4DCCB;border-radius:11px;padding:11px 13px;margin-bottom:10px">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px dashed #DCD2BE;padding-bottom:6px">'
-      + '<b style="font-size:13.5px;color:#8C3A2B">场面 · ' + esc(card.occName) + '</b>'
+      + '<b style="font-size:13.5px;color:#8C3A2B">场面 · ' + esc(card.occName) + (card.archived ? ' <span class="ts-arch" style="font-size:11px;font-weight:400;color:#8A5F1E;border:1px solid #D8C9A8;border-radius:6px;padding:1px 5px;margin-left:4px">往月</span>' : '') + '</b>'
       + '<span style="font-size:11.5px;color:#7A6A58">' + esc(card.ay) + ' 年 ' + esc(card.m) + ' 月 · ' + esc(card.who) + '（' + esc(card.whoTitle) + '）</span></div>'
       + partHtml("① 台面官话", '「' + esc(card.official) + '」', "ts-official")
       + partHtml("② 现场真实数据", esc(card.contrast), "ts-contrast")
@@ -61625,7 +61661,7 @@ function hxFacTick(){
   function miniCardHtml(card) {
     if (!card) return "";
     return '<div class="ts-mini" data-occ="' + esc(card.occ) + '" style="margin-top:10px;background:#F7F2E7;border:1px solid #E4DCCB;border-radius:10px;padding:9px 12px">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:12.5px;color:#8C3A2B">场面 · ' + esc(card.occName) + '</b>'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:12.5px;color:#8C3A2B">场面 · ' + esc(card.occName) + (card.archived ? ' <span class="ts-arch" style="font-size:11px;font-weight:400;color:#8A5F1E;border:1px solid #D8C9A8;border-radius:6px;padding:1px 5px;margin-left:4px">往月</span>' : '') + '</b>'
       + '<button type="button" class="icon-btn" style="font-size:11.5px" onclick="HX.toneShow.openDom(\'' + esc(card.occ) + '\')">看更多场面</button></div>'
       + '<div class="ts-official" style="font-size:12.5px;line-height:1.7;margin-top:4px">台面：「' + esc(card.official) + '」</div>'
       + '<div class="ts-contrast" style="font-size:12.5px;line-height:1.7;color:#3A4650">真账：' + esc(card.contrast) + '</div>'
@@ -61724,6 +61760,7 @@ function hxFacTick(){
     cardHtml: cardHtml, miniCardHtml: miniCardHtml, bodyHtml: bodyHtml,
     openDom: openDom, closeDom: closeDom, refreshDom: refreshDom, actDom: actDom,
     REACT: REACT, REACT_KEYS: REACT_KEYS, reactCard: reactCard, reactHtml: reactHtml, reactBriefHtml: reactBriefHtml,
+    tickMonth: tickMonth, isOldCard: isOldCard,
     meetingCardHtml: meetingCardHtml, docCardHtml: docCardHtml, logCardHtml: logCardHtml
   };
 })(typeof window !== "undefined" ? window : this);
