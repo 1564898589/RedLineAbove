@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.62";
-var GAME_BUILD="2026-12-25.17";
+var GAME_VERSION="0.93.63";
+var GAME_BUILD="2026-12-25.18";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.63",name:"场面账",date:"2026-12-25",
+   lead:"台面上的接话不只改上面的看法和下面的口碑，还要落到在场那个人的关系账上：给面子还是拆台，他记着。",
+   groups:[
+    {kind:"new",items:[
+      "场面接话接进弧光：顺着官话接 → 在场人关系分 +4、善度 +1（给足面子）；当众点破 → 在场人关系分 -5、善度 -2（下不来台）；私下打听是在场人不知情的问底，不动关系账。",
+      "弧光新增 HX.arcLight.shiftBy(G, npcId, dScore, dMoral, note)：直接移动关系分/善度并按阶段规则重判阶段，跨阶段时写历史（kind scene）、动作流水、日志、风闻与编年史；接话效果行显示「在场人 X 关系分 +4、善度 +1」及「在场人转为…」，card.react.arc 落盘。"
+    ]},
+    {kind:"tune",items:[
+      "接话原有的信任/口碑/纪律/精力数值不变；在场人不在弧光名册或卡上没有 whoId 时只走原效果；旧档 react 无 arc 字段照常显示。"
+    ]}
+   ]
+  },
   {v:"0.93.62",name:"看人",date:"2026-12-25",
    lead:"同一件事，谁开口分量不一样：四份自述里在弧光名册上的人，自动动作的力度按你们的关系缩放——盟友撑得更实，敌对发难更狠。",
    groups:[
@@ -60210,6 +60222,32 @@ function hxFacTick(){
     return { p: p, rec: rec, from: before, to: after, changed: before !== after, fx: fx };
   }
 
+  /* ---- 场面表态改关系（0.93.63「场面账」）：在场上给人留面子或当众拆台，直接写进弧光分 ---- */
+  function shiftBy(G, npcId, dScore, dMoral, note) {
+    G = G || G0(); if (!G || !npcId) return null;
+    var A = ensure(G), p = A.people[npcId]; if (!p) return null;
+    var before = p.stage, bs = fin(p.score, 30), bm = fin(p.moral, 50);
+    p.score = r1(clamp(bs + fin(dScore, 0), 0, 100));
+    p.moral = r1(clamp(bm + fin(dMoral, 0), 0, 100));
+    var after = decideStage(p.score, p.moral, p.acts || {});
+    p.prevStage = before; p.stage = after;
+    var fx = {};
+    if (after !== before) {
+      fx = applyShiftFx(G, npcId, before, after, {});
+      pushActLog(G, A, p, before, after, "scene", "场面表态", note || "", fx);
+      pushLogText(G, "弧光 · " + p.name + "：" + STAGES[before].n + " → " + STAGES[after].n + "（场面表态）", after === "rotten" || after === "hostile" ? "warn" : "good");
+      try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("pol", "人物弧光：" + p.name + "由" + STAGES[before].n + "转为" + STAGES[after].n + "（场面表态）。"); } catch (e) { }
+      if (after === "rotten") pushRumorSafe(G, "faction", p.name + "最近手段变了，背地里有人说他靠不住。", p.id);
+      if (after === "ally") pushRumorSafe(G, "faction", p.name + "最近明显往你这边靠，会上会下都在替你说话。", p.id);
+      p.history.push({ y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), from: before, to: after, kind: "scene", cause: "场面表态", note: note || "", changed: true });
+      while (p.history.length > 16) p.history.shift();
+      p.lastShift = p.history[p.history.length - 1];
+    }
+    try { if (typeof root.save === "function") root.save(); } catch (e) { }
+    return { id: npcId, name: p.name, from: before, to: after, fromName: STAGES[before] ? STAGES[before].n : before, toName: STAGES[after] ? STAGES[after].n : after,
+      changed: before !== after, score: p.score, moral: p.moral, dScore: r1(p.score - bs), dMoral: r1(p.moral - bm), fx: fx };
+  }
+
   function onInteract(G, n, key, ok) {
     if (!G || !n || !n.id) return null;
     var actKey = INTERACT_MAP[key];
@@ -60515,6 +60553,7 @@ function hxFacTick(){
     statsOf: statsOf, personHtml: personHtml, bodyHtml: bodyHtml, screenCardHtml: screenCardHtml,
     openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom,
     MANUAL: MANUAL, MANUAL_KEYS: MANUAL_KEYS, ROLE_N: ROLE_N, manualAct: manualAct, personBadgeHtml: personBadgeHtml, eventsHtml: eventsHtml,
+    shiftBy: shiftBy,
     MONTH_NOTE: MONTH_NOTE, EVK: EVK,
     _conflictOf: conflictOf, _crisisOf: crisisOf, _decideStage: decideStage
   };
@@ -61683,13 +61722,24 @@ function hxFacTick(){
       if (d) text = "散场后你拉了个熟人问底：「" + d.name + "」上面报 " + d.reported + "，实际约 " + d.truth + "（偏差 " + ((d.reported - d.truth) > 0 ? "+" : "") + r1(d.reported - d.truth) + "，把握 " + d.clarity + "%）。";
       else text = "散场后你拉了个熟人问底，对方只摇头说「回头再说」。";
     }
+    var arcRes = null;
+    if (card.whoId && root.HX && HX.arcLight && typeof HX.arcLight.shiftBy === "function") {
+      if (key === "follow") arcRes = HX.arcLight.shiftBy(G, card.whoId, 4, 1, "场面：顺着官话接");
+      else if (key === "callout") arcRes = HX.arcLight.shiftBy(G, card.whoId, -5, -2, "场面：当众点破");
+    }
+    if (arcRes) { fx.arcScore = arcRes.dScore; fx.arcMoral = arcRes.dMoral; }
     function sg(v) { v = fin(v, 0); return (v > 0 ? "+" : "") + v; }
     var bits = [];
     if (fx.trust !== undefined) bits.push("高层信任 " + sg(fx.trust));
     if (fx.popularity !== undefined) bits.push("口碑 " + sg(fx.popularity));
     if (fx.discipline !== undefined) bits.push("纪律热度 " + sg(fx.discipline));
     if (fx.energy !== undefined) bits.push("精力 " + sg(fx.energy));
-    card.react = { k: key, n: R.n, y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), fx: fx, text: text, fxText: bits.join("、") };
+    if (arcRes) {
+      bits.push("在场人" + arcRes.name + " 关系分 " + sg(fx.arcScore) + "、善度 " + sg(fx.arcMoral));
+      if (arcRes.changed) bits.push("在场人转为" + arcRes.toName);
+    }
+    card.react = { k: key, n: R.n, y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), fx: fx, text: text, fxText: bits.join("、"),
+      arc: arcRes ? { id: arcRes.id, name: arcRes.name, from: arcRes.from, to: arcRes.to, fromName: arcRes.fromName, toName: arcRes.toName, changed: arcRes.changed, dScore: arcRes.dScore, dMoral: arcRes.dMoral } : null };
     try { if (typeof root.pushLog === "function") root.pushLog("场面 · " + card.occName + "：你选择「" + R.n + "」" + (bits.length ? "（" + bits.join("、") + "）" : "") + "。" + text, key === "callout" ? "warn" : ""); } catch (eL) { }
     try { if (typeof root.save === "function") root.save(); } catch (eS) { }
     return { ok: true, card: card, react: card.react, fx: fx };
