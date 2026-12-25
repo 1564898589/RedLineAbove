@@ -56,8 +56,8 @@ export default async function (page) {
     return out;
   })()`);
   ok("B1 声望条按档位显示加成：一言九鼎「93% · 关系分+1」、镇得住场「91% · 关系分+1」、熟门熟路无提示，且标已达最高称谓",
-    /私下打听把握 93%/.test(E.p1) && /接话关系分 \+1/.test(E.p1) && /已达最高称谓/.test(E.b1) && E.tier === "3"
-    && /私下打听把握 91%/.test(E.p2) && !/93%/.test(E.p2) && !E.p3, E);
+    /私下打听把握 93%/.test(E.p1) && /接话关系分 \+2/.test(E.p1) && /已达最高称谓/.test(E.b1) && E.tier === "3"
+    && /私下打听把握 91%/.test(E.p2) && /接话关系分 \+1/.test(E.p2) && !/93%/.test(E.p2) && !E.p3, E);
 
   const F = await page.eval(`(function(){
     var TS=HX.toneShow;
@@ -67,8 +67,8 @@ export default async function (page) {
   })()`);
   ok("C1 旧卡缺 gateSt 按 88 兜底，带 gateSt=93 的卡回执显示 93% 与加成", F.old88 && F.new93, F);
 
-  const G = await page.eval("({v:GAME_VERSION, b:GAME_BUILD, pn:PATCHNOTES[0].name, pv:PATCHNOTES[0].v, lead:PATCHNOTES[0].lead.slice(-1)})");
-  ok("D1 版本号与更新公告头部正确", G.v === "0.93.82" && G.b === "2026-12-25.37" && G.pn === "九鼎" && G.pv === "0.93.82" && G.lead === "。", G);
+  const D = await page.eval("(function(){var p=PATCHNOTES.filter(function(x){return x&&x.v==='0.93.82'})[0]; return {v:GAME_VERSION, pnV:PATCHNOTES[0].v, has:!!p&&p.name==='九鼎', lead:PATCHNOTES[0].lead.slice(-1)};})()");
+  ok("D1 公告含 0.93.82「九鼎」且头条为当前版本", /^0\.93\.(8[2-9]|[89]\d)$/.test(D.v) && D.pnV === D.v && D.has && D.lead === "。", D);
 
   console.log("SUMMARY " + pass + "/" + (pass + fail));
 }

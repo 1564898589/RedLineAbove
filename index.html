@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.83";
-var GAME_BUILD="2026-12-25.38";
+var GAME_VERSION="0.93.84";
+var GAME_BUILD="2026-12-25.39";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.84",name:"压秤",date:"2026-12-25",
+   lead:"把场面做到最高档「一言九鼎」（声望 10）以后，你的表态在在场人眼里再重一分：顺着官话接关系分 +6、当众点破 -7，善度不变。",
+   groups:[
+    {kind:"new",items:[
+      "场合声望最高档「一言九鼎」（≥10）的接话弧光分量由 +1 再抬到 +2：顺着官话接关系分 +4→+6、当众点破 -5→-7，善度仍 +1/-2；「镇得住场」（6）保持 +5/-6；私下打听仍不碰弧光关系账。",
+      "card.react.arcBoost 按档记 1 或 2；声望条提示按档显示「私下打听把握 91% · 接话关系分 +1」与「私下打听把握 93% · 接话关系分 +2」，接话回执按实际弧光变动显示 +6/-7 并落盘加成标记。"
+    ]},
+    {kind:"tune",items:[
+      "本次只把最高档「一言九鼎」的接话弧光分量由 +1 抬到 +2，不改镇得住场档、接话基础数值、声望累加、压场回响与弧光阶段阈值。"
+    ]}
+   ]
+  },
   {v:"0.93.83",name:"加码",date:"2026-12-25",
    lead:"把某一摊场面做到最高档「一言九鼎」（声望 10）以后，各说里单独约谈四方的主收益从 +1 档再抬到 +2 档，场面上压得住的人私下说话更管用。",
    groups:[
@@ -62473,13 +62485,13 @@ function hxFacTick(){
     }
     var standTierNow = 0;
     try { if (card.occ && OCC[card.occ]) standTierNow = standOf(G, card.occ).tier; } catch (eST) { }
-    var arcBoost = standTierNow >= 2 ? 1 : 0;
+    var arcBoost = standTierNow >= 3 ? 2 : (standTierNow >= 2 ? 1 : 0);
     var arcRes = null;
     if (card.whoId && root.HX && HX.arcLight && typeof HX.arcLight.shiftBy === "function") {
-      if (key === "follow") arcRes = HX.arcLight.shiftBy(G, card.whoId, arcBoost ? 5 : 4, 1, "场面：顺着官话接");
-      else if (key === "callout") arcRes = HX.arcLight.shiftBy(G, card.whoId, arcBoost ? -6 : -5, -2, "场面：当众点破");
+      if (key === "follow") arcRes = HX.arcLight.shiftBy(G, card.whoId, 4 + arcBoost, 1, "场面：顺着官话接");
+      else if (key === "callout") arcRes = HX.arcLight.shiftBy(G, card.whoId, -5 - arcBoost, -2, "场面：当众点破");
     }
-    var arcBoostFlag = (arcBoost && arcRes) ? 1 : 0;
+    var arcBoostFlag = (arcBoost && arcRes) ? arcBoost : 0;
     if (arcRes) { fx.arcScore = arcRes.dScore; fx.arcMoral = arcRes.dMoral; }
     function sg(v) { v = fin(v, 0); return (v > 0 ? "+" : "") + v; }
     var bits = [];
@@ -62496,7 +62508,7 @@ function hxFacTick(){
       arc: arcRes ? { id: arcRes.id, name: arcRes.name, from: arcRes.from, to: arcRes.to, fromName: arcRes.fromName, toName: arcRes.toName, changed: arcRes.changed, dScore: arcRes.dScore, dMoral: arcRes.dMoral } : null };    card.react.crowd = crowdFor(G, card, key);
     if (gateName) card.react.gateName = gateName;
     if (gateName && gateSt) card.react.gateSt = gateSt;
-    if (arcBoostFlag) card.react.arcBoost = 1;
+    if (arcBoostFlag) card.react.arcBoost = arcBoostFlag;
     try {
       var Tst = ensure(G), occK = OCC[card.occ] ? card.occ : "";
       var sGain = occK ? (STAND_GAIN[key] || 1) : 0;
@@ -62624,7 +62636,7 @@ function hxFacTick(){
     }
     var standBar = '<div class="ts-stand-bar" data-occ="' + esc(cur) + '" data-tier="' + st.tier + '" data-claimed="' + (st.claimed ? "1" : "0") + '" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#F7F2E7;border:1px solid #E4DCCB;border-radius:9px;padding:7px 10px;margin-bottom:8px;font-size:12px;color:#5C6570">'
       + '<div><b style="color:#8C3A2B">场合声望 ' + st.n + ' · ' + esc(st.name) + '</b>'
-      + (st.tier >= 2 ? '<span class="ts-stand-perk" style="color:#2F6B4F;margin-left:6px">' + (st.tier >= 3 ? '私下打听把握 93%' : '私下打听把握 91%') + ' · 接话关系分 +1</span>' : '')
+      + (st.tier >= 2 ? '<span class="ts-stand-perk" style="color:#2F6B4F;margin-left:6px">' + (st.tier >= 3 ? '私下打听把握 93% · 接话关系分 +2' : '私下打听把握 91% · 接话关系分 +1') + '</span>' : '')
       + (st.next ? '<span style="margin-left:6px">再攒 ' + Math.max(0, st.next - st.n) + ' 点到「' + esc(st.nextName) + '」</span>' : '<span style="margin-left:6px">已达最高称谓</span>')
       + '</div>'
       + (st.tier < 1

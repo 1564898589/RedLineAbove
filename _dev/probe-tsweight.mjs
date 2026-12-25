@@ -54,8 +54,8 @@ export default async function (page) {
   const D1 = await page.eval(runFn + "(10,'approve','follow')");
   const D2 = await page.eval(runFn + "(10,'approve','callout')");
   const D3 = await page.eval(runFn + "(10,'approve','dig')");
-  ok("D1 声望 10「一言九鼎」：按当前场合同样 +5 / -6；私下打听不碰弧光关系账",
-    D1.ok && D1.fx.arcScore === 5 && D1.boost === 1 && D2.ok && D2.fx.arcScore === -6 && D2.boost === 1
+  ok("D1 声望 10「一言九鼎」：按当前场合再抬到 +6 / -7（arcBoost 记 2）；私下打听不碰弧光关系账",
+    D1.ok && D1.fx.arcScore === 6 && D1.boost === 2 && D2.ok && D2.fx.arcScore === -7 && D2.boost === 2
     && D3.ok && !D3.arc && !D3.boost && D3.standGain === 1, { D1, D2, D3 });
 
   const E = await page.eval(`(function(){

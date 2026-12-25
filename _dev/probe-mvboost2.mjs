@@ -73,8 +73,8 @@ export default async function (page) {
     U.n3 === 4 && /场合声望加成：主收益 \+2/.test(U.txt3) && /场合声望加成：主收益 \+1/.test(U.txt2) && !/\+2/.test(U.txt2) && U.n1 === 0
     && /场合声望加成/.test(U.doneTxt) && /好感 \+5/.test(U.doneTxt) && /信任 \+5/.test(U.doneTxt), U);
 
-  const D = await page.eval("({v:GAME_VERSION, b:GAME_BUILD, pn:PATCHNOTES[0].name, pv:PATCHNOTES[0].v, lead:PATCHNOTES[0].lead.slice(-1)})");
-  ok("D1 版本号与更新公告头部正确", D.v === "0.93.83" && D.b === "2026-12-25.38" && D.pn === "加码" && D.pv === "0.93.83" && D.lead === "。", D);
+  const D = await page.eval("(function(){var p=PATCHNOTES.filter(function(x){return x&&x.v==='0.93.83'})[0]; return {v:GAME_VERSION, pnV:PATCHNOTES[0].v, has:!!p&&p.name==='加码', lead:PATCHNOTES[0].lead.slice(-1)};})()");
+  ok("D1 公告含 0.93.83「加码」且头条为当前版本", /^0\.93\.(8[3-9]|[89]\d)$/.test(D.v) && D.pnV === D.v && D.has && D.lead === "。", D);
 
   console.log("SUMMARY " + pass + "/" + (pass + fail));
 }
