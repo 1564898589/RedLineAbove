@@ -51474,11 +51474,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.90";
-var GAME_BUILD="2026-12-25.45";
+var GAME_VERSION="0.93.91";
+var GAME_BUILD="2026-12-25.46";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.91",name:"轻切",date:"2026-12-25",
+   lead:"人物弧光、各说、场面三个弹层里切换标签或选中人物，不再把背后主屏整块重绘一遍：只刷新弹层自己的内容，点切标签明显更轻快；真改数值的操作照旧刷新主屏。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.arcLight.actDom 的 tab / focus、HX.multiVoice.actDom 的 tab / focus、HX.toneShow.actDom 的 tab 分支标记只读视图切换（返回 r.skipMain=true），跳过 root.render() 全屏重建，仅执行 refreshDom() 刷新弹层；主屏卡片不读取 _cur/_focus，筛选与排序结果不变。",
+      "本次只省去纯视图切换的后台主屏重绘，不改手动操作、收心、说和、接话、现场生成、各说处置与约谈等动作重绘主屏的逻辑，也不改任何数值。"
+    ]}
+   ]
+  },
   {v:"0.93.90",name:"减负",date:"2026-12-25",
    lead:"主屏滚动与刷新时不再反复重算悬浮音乐坞和回顶钮的位置：滚动与界面变动统一合并到每一帧最多算一次，位置没变就不写样式，来回滚动、连续点按更跟手。",
    groups:[
@@ -61139,8 +61148,8 @@ function hxFacTick(){
   function actDom(fn, a1) {
     var G = G0(); if (!G) return { ok: false, err: "没有游戏" };
     var r = { ok: true };
-    if (fn === "tab" && (a1 === "all" || STAGES[a1])) { _cur = a1; r.stage = a1; }
-    else if (fn === "focus") { _focus = a1 || ""; r.focus = _focus; }
+    if (fn === "tab" && (a1 === "all" || STAGES[a1])) { _cur = a1; r.stage = a1; r.skipMain = true; }
+    else if (fn === "focus") { _focus = a1 || ""; r.focus = _focus; r.skipMain = true; }
     else if (fn === "act") {
       var parts = String(a1 || "").split("|"), r2 = manualAct(G, parts[0], parts[1]);
       if (!r2.ok) { try { if (typeof root.toast === "function") root.toast(r2.err); } catch (eT1) { } return { ok: false, err: r2.err }; }
@@ -61157,7 +61166,7 @@ function hxFacTick(){
       r.who = mParts[0]; r.medId = r4.medId; r.from = r4.from; r.to = r4.to; r.changed = r4.changed;
     }
     else return { ok: false, err: "未知操作" };
-    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+    if (!r.skipMain) { try { if (typeof root.render === "function") root.render(); } catch (e) { } }
     refreshDom();
     return r;
   }
@@ -61987,8 +61996,8 @@ function hxFacTick(){
   function actDom(fn, a1) {
     var G = G0(); if (!G) return { ok: false, err: "没有游戏" };
     var r = { ok: true };
-    if (fn === "tab" && (a1 === "all" || KINDS[a1])) { _cur = a1; r.kind = a1; }
-    else if (fn === "focus") { _focus = a1 || ""; r.focus = _focus; }
+    if (fn === "tab" && (a1 === "all" || KINDS[a1])) { _cur = a1; r.kind = a1; r.skipMain = true; }
+    else if (fn === "focus") { _focus = a1 || ""; r.focus = _focus; r.skipMain = true; }
     else if (fn === "resp") {
       var parts = String(a1 || "").split("|"), r2 = respond(G, parts[0], parts[1]);
       if (!r2.ok) { try { if (typeof root.toast === "function") root.toast(r2.err); } catch (eT1) { } return { ok: false, err: r2.err }; }
@@ -62000,7 +62009,7 @@ function hxFacTick(){
       r.evId = tp[0]; r.talkRole = tp[1];
     }
     else return { ok: false, err: "未知操作" };
-    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+    if (!r.skipMain) { try { if (typeof root.render === "function") root.render(); } catch (e) { } }
     refreshDom();
     return r;
   }
@@ -62778,7 +62787,7 @@ function hxFacTick(){
   function actDom(fn, a1) {
     var G = G0(); if (!G) return { ok: false, err: "没有游戏" };
     var r = { ok: true };
-    if (fn === "tab" && OCC[a1]) { _cur = a1; r.occ = a1; }
+    if (fn === "tab" && OCC[a1]) { _cur = a1; r.occ = a1; r.skipMain = true; }
     else if (fn === "make" && OCC[a1]) { _cur = a1; r.card = makeCard(G, a1); r.occ = a1; }
     else if (fn === "react") {
       var parts = String(a1 || "").split("|"), r2 = reactCard(G, parts[0], parts[1]);
@@ -62792,7 +62801,7 @@ function hxFacTick(){
       r.stand = sr; r.occ = sr.occ;
     }
     else return { ok: false, err: "未知操作" };
-    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+    if (!r.skipMain) { try { if (typeof root.render === "function") root.render(); } catch (e) { } }
     refreshDom();
     return r;
   }
