@@ -50566,6 +50566,7 @@ var SAVE_DEFAULTS={
   buildPull:null,
   migLedger:null,
   extPol:null,
+  toneShow:null,
   histsim:null, military:null, banking:null,
   /* 计数与状态位 */
   stall:0, demoteCount:0, flatCount:0, lowFamilyStreak:0, monthHeavy:0,
@@ -51465,11 +51466,25 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.50";
-var GAME_BUILD="2026-12-25.05";
+var GAME_VERSION="0.93.51";
+var GAME_BUILD="2026-12-25.06";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.51",name:"场面",date:"2026-12-25",
+   lead:"会开得怎么样，材料写得多漂亮，酒喝得多热闹，批示落得多干脆——台面上有一套话，账本上又是另一套数。把这中间的落差摆到一张卡上，笑完还是得回去办事。",
+   groups:[
+    {kind:"new",items:[
+      "四类场景化语调演出卡：会议汇报、迎检述职、饭局敬酒、交办批复，各带台面官话池、旁白冷评池与人物微表情动作池（HX.toneShow 自带文本池，不触碰 PERSON_SAY 任何池）。",
+      "三段式黑色幽默与讽刺骨架：① 台面官话引用（按场合套用官话模板并带入真实部门/人物/议题）② 现场真实数据反差（现读 G.meetState/G.meetDocs 表决票数与到会人数、HX.infoGate.viewRow 呈报值 vs G.local 真账、G.energy/G.conn/G.wealth.cash/G.local 财政债务/G.budgetMix 招商比例、G.execOrders 交办单在办/逾期/已回告/未通过与待批请示）③ 旁白冷评 + 人物微表情动作（按 G.seed+场合+年月+序号哈希确定性取句）。",
+      "会议界面接入：表态区新增「场面 · 语调演出」入口；表决结果区自动挂一张本场会议的会议汇报演出卡，可直接打开演出层。",
+      "记录回看界面接入：会议纪要回看（meetDocHtml）同一份纪要固定生成一张会议汇报演出卡（按纪要 id 幂等）；近期记事卡（logCardHtml）展示最近一张演出卡并提供回看入口。",
+      "演出层弹层：四场合切换、现场生成新卡、历史卡（最近 6 张）三段式完整展示；G.toneShow 落盘存档（最多 24 张，旧档 ensure 补空册）。"
+    ]},
+    {kind:"tune",items:[
+      "新增 G.toneShow 存档默认字段，旧档缺字段自动补空册；会议纪要回看与近期记事卡不改动原有内容，只在下方追加演出卡区。"
+    ]}
+  ]},
   {v:"0.93.50",name:"内外",date:"2026-12-25",
    lead:"外头一打仗、一断供、一轮制裁，最先变的不是国际屏上的数字，是你自己会上的座位——稳定派嗓门变大，发展派的预算被挪走，干部一个个往硬处站。你怎么应对外面，里面的人就怎么记你的账。",
    groups:[
@@ -54721,7 +54736,7 @@ function logCardHtml(){
   var rows=G.log.slice(0,14).map(function(l){
     return '<div class="log-item '+esc(l.cls)+'"><span class="when">'+esc(l.when)+'</span><span class="what">'+esc(l.text)+'</span></div>';
   }).join("");
-  return '<div class="card"><div class="card-h"><h2>近期记事</h2></div><div class="card-b"><div class="log">'+(rows||'<div class="empty">这个月还没发生值得写进记事的事。</div>')+'</div></div></div>';
+  return '<div class="card"><div class="card-h"><h2>近期记事</h2></div><div class="card-b"><div class="log">'+(rows||'<div class="empty">这个月还没发生值得写进记事的事。</div>')+'</div>'+((window.HX&&HX.toneShow)?HX.toneShow.logCardHtml(G):'')+'</div></div>';
 }
 /* 体裁一格要说的是「这是哪一档事」。街面上与问政平台上那两类各有来路，
    原先不在表上，一律落进兜底的「风闻」—— 那一格等于没说话，还和牌名撞字。
@@ -55988,7 +56003,7 @@ function meetingHtml(){
       +'<div class="attend">'+atts+'</div>'
       +'<div class="sec-t" style="margin-top:18px">会上的动作 <span class="pill">先改局面，再表态</span></div>'
       +meetActionsHtml()
-      +'<div class="sec-t" style="margin-top:18px">你的表态 <span class="pill">表决通过后按优势放大效果</span></div>'+(window.HX&&HX.intGroups?'<div style="margin:6px 0"><button type="button" class="fac-go" onclick="HX.intGroups.openDom()">群体风向与递话动员</button></div>':'')+(window.HX&&HX.extPol?'<div style="margin:6px 0"><button type="button" class="fac-go" onclick="HX.extPol.openDom()">外部冲击与国内政局</button></div>':'')
+      +'<div class="sec-t" style="margin-top:18px">你的表态 <span class="pill">表决通过后按优势放大效果</span></div>'+(window.HX&&HX.intGroups?'<div style="margin:6px 0"><button type="button" class="fac-go" onclick="HX.intGroups.openDom()">群体风向与递话动员</button></div>':'')+(window.HX&&HX.extPol?'<div style="margin:6px 0"><button type="button" class="fac-go" onclick="HX.extPol.openDom()">外部冲击与国内政局</button></div>':'')+(window.HX&&HX.toneShow?'<div style="margin:6px 0"><button type="button" class="fac-go" onclick="HX.toneShow.openDom(\'meet\')">场面 · 语调演出</button></div>':'')
       +ag.options.map(function(o,i){
         return '<button class="pact" onclick="meetingVote('+i+')" style="margin-bottom:8px">'
           +'<div class="pact-top"><span class="pact-name">'+esc(o.t)+'</span>'
@@ -56059,7 +56074,7 @@ function meetingHtml(){
       +(vrec?'<span><i class="sw" style="background:var(--gold)"></i>回避 '+vrec+'</span>':'')
       +(vac?'<span><i class="sw" style="background:#E7E0D0"></i>缺席 '+vac+'</span>':'')
       +'<span>优势 '+v.margin+' 票</span><span>门槛 '+needN+' 票（'+esc(v.barLabel||bar.label)+'）</span></div>'
-      +(hostLine?'<div class="host-said">'+esc(hostLine)+'</div>':'')
+      +(hostLine?'<div class="host-said">'+esc(hostLine)+'</div>':'')+((window.HX&&HX.toneShow)?HX.toneShow.meetingCardHtml(G):'')
       +'<div class="fxline">'+fxPreview(v.fxShow,new RNG(1))+'</div>'
       +(typeof meetExecDocHtml==="function"?meetExecDocHtml(v.exec):"")
       +(v.cadre?('<div class="stat-help land-cadre">人事：<b>'+esc(v.cadre.line)+'</b></div>'):"")
@@ -59796,6 +59811,502 @@ function hxFacTick(){
     }, 120);
     setTimeout(wire, 0);
   }
+})(typeof window !== "undefined" ? window : this);
+
+/* ===== 幽默与讽刺专门语调演出层（0.93.51「场面」，31.8-6） =====
+   四类场合：会议汇报 meet / 迎检述职 inspect / 饭局敬酒 banquet / 交办批复 approve。
+   每张演出卡固定三段：① 台面官话引用 ② 现场真实数据反差（全部现读 G.local / G.stats / G.infoGate /
+   G.energy / G.conn / G.wealth / G.budgetMix / G.execOrders / G.meetDocs 真实数值）③ 旁白冷评 + 人物微表情动作。
+   接进会议界面、会议纪要回看（meetDocHtml）与近期记事/记录回看（logCardHtml）；自带文本池，不触碰 PERSON_SAY。
+   确定性取句（按 G.seed + 场合 + 年月 + 序号哈希），落 G.toneShow 存档。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function G0() { return root.G; }
+  function hash32(s) { s = String(s == null ? "" : s); var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+  function pick(arr, h, salt) { if (!arr || !arr.length) return ""; return arr[(hash32(h + "|" + (salt || 0)) % arr.length + arr.length) % arr.length]; }
+  function absY(G, y) { try { if (typeof root.absYearOf === "function") return root.absYearOf(y); } catch (e) { } return fin(y, 1); }
+
+  var OCC = {
+    meet: { k: "meet", n: "会议汇报", d: "会上念的稿子与表决器上的票数" },
+    inspect: { k: "inspect", n: "迎检述职", d: "汇报材料里的漂亮数与核实过的真账" },
+    banquet: { k: "banquet", n: "饭局敬酒", d: "酒桌上的承诺与精力、现金、财政底数" },
+    approve: { k: "approve", n: "交办批复", d: "批复里的限期办结与交办单上的逾期" }
+  };
+  var OCC_KEYS = ["meet", "inspect", "banquet", "approve"];
+
+  var POOLS = {
+    official: {
+      meet: [
+        "下面我代表{dept}汇报：本季度各项工作总体平稳、稳中有进，主要指标好于预期。",
+        "这件事会上已经形成共识，大家一致同意，没有不同意见。",
+        "问题不大，都在可控范围内，回去再细化一下方案。",
+        "我们坚持问题导向，已经逐项建立台账、明确责任、限期整改。",
+        "成绩是主要的，困难是暂时的，信心比黄金更重要。",
+        "这个议题先原则通过，具体细节会后由{dept}再研究。"
+      ],
+      inspect: [
+        "我代表班子述职：一年来各项民生实事全部兑现，群众满意度持续提升。",
+        "迎检材料都准备好了，数据经得起看，台账一本不少。",
+        "我们对标对表、逐项销号，问题已经全部整改到位。",
+        "这个数字是经过反复核实的，口径没有问题。",
+        "群众反映的问题我们高度重视，已经第一时间回应。",
+        "请检查组放心，我们一定以此次检查为契机，推动工作再上台阶。"
+      ],
+      banquet: [
+        "这杯酒我干了，{who}的事就是我的事，下周就办。",
+        "项目的事包在我身上，资金下周到位，你只管开工。",
+        "咱们是自己人，有什么困难尽管开口，别见外。",
+        "今天不谈工作，只叙感情；工作上的事，酒醒了都好说。",
+        "只要{who}一句话，我这边一路绿灯。",
+        "这顿饭不算什么，主要是大家聚一聚、通通气。"
+      ],
+      approve: [
+        "同意。请{dept}牵头，限期办结，确保落地见效。",
+        "原则同意，请按程序抓紧办理，结果及时回告。",
+        "此事关系全局，务必高度重视，不得拖延。",
+        "照此办理，十五日内报结果，逾期要说明原因。",
+        "同意上报，材料要实、数字要准、责任要到人。",
+        "已阅。请会同有关部门认真研究，尽快拿出方案。"
+      ]
+    },
+    cold: {
+      meet: [
+        "没人反对，因为没人真在听；表决器按下去，比谁都快。",
+        "材料念完了，会也就开完了；至于事情，等下回开会再说。",
+        "掌声很整齐，像提前排练过。",
+        "纪要写得比方案漂亮，落实起来比谁都慢。",
+        "票数是够的，底气是借来的。",
+        "会开得很成功——对开会这件事来说。"
+      ],
+      inspect: [
+        "汇报材料是精心装订的，账本却是临时补的。",
+        "数字在纸上很好看，在街上不太好找。",
+        "检查看的是材料，材料看的是谁写的。",
+        "整改清单很齐全，就是不知道改的是哪一年的事。",
+        "把握度写在表上，心里那本账谁也不翻。",
+        "满意率很高，只是没写抽了谁。"
+      ],
+      banquet: [
+        "酒桌上许的愿，醒酒后就归零；只有账单留了下来。",
+        "他说包在他身上，没说包在哪个账上。",
+        "杯子碰得很响，事一点没动。",
+        "感情越喝越深，承诺越说越轻。",
+        "菜是公家的，人情是自己的，事是没人办的。",
+        "散场时人人都是兄弟，第二天见面只谈程序。"
+      ],
+      approve: [
+        "批示写得斩钉截铁，办起来悄无声息。",
+        "限期的意思，是到期再想个理由。",
+        "回告写得及时，事情还停在原处。",
+        "交办单越积越厚，办结率薄得像张便签。",
+        "批下去的是责任，转一圈又回到了自己桌上。",
+        "文号编得很规范，事情办得很随意。"
+      ]
+    },
+    micro: {
+      meet: [
+        "{who}端起茶杯，吹了吹浮沫，一口没喝。",
+        "{who}低头在本子上画了个圈，又描了三遍。",
+        "{who}跟着大家鼓掌，手掌几乎没碰出声。",
+        "{who}把眼镜摘下来擦了擦，其实镜片不脏。",
+        "{who}看了一眼表，又看了一眼门口。",
+        "{who}在材料空白处写了两个字，随即划掉。"
+      ],
+      inspect: [
+        "{who}把台账往检查组那边推了推，手一直按着封面。",
+        "{who}笑着回答，脚尖在桌下轻轻点地。",
+        "{who}翻材料的速度很快，快到不用看内容。",
+        "{who}把茶杯端起来又放下，说「这个数据我再核一下」。",
+        "{who}站在展板前讲解，眼睛始终没离开讲稿。",
+        "{who}趁人不注意，把一页纸反扣在桌上。"
+      ],
+      banquet: [
+        "{who}举杯时笑容很满，落座后一直看手机。",
+        "{who}给你倒酒倒到杯口，自己只抿了一下。",
+        "{who}拍着胸脯保证，转头问旁边的人「刚才说到哪了」。",
+        "{who}把菜单往你面前推，说「随便点，别客气」。",
+        "{who}离席接了个电话，回来时脸色淡了半分。",
+        "{who}结账时把发票折得很整齐，顺手塞进内袋。"
+      ],
+      approve: [
+        "{who}在批示件上画了个圈，笔尖在「同意」二字上顿了一下。",
+        "{who}把交办单翻到背面，看了看空白处才落笔。",
+        "{who}签完字把笔帽扣上，轻轻叹了口气。",
+        "{who}一边签字一边问「这个之前是谁在跟」，没人接话。",
+        "{who}把文件递给秘书，又抽回来补了一句「先放一放」。",
+        "{who}批完这一件，顺手把桌角另一摞往里推了推。"
+      ]
+    }
+  };
+
+  function ensure(G) {
+    if (!G) return null;
+    var T = G.toneShow;
+    if (!T || typeof T !== "object" || T.v !== 1) {
+      T = G.toneShow = { v: 1, seq: 0, lastYm: 0, cards: [], byOcc: { meet: 0, inspect: 0, banquet: 0, approve: 0 }, seen: {} };
+    }
+    if (!Array.isArray(T.cards)) T.cards = [];
+    if (!T.byOcc || typeof T.byOcc !== "object") T.byOcc = { meet: 0, inspect: 0, banquet: 0, approve: 0 };
+    OCC_KEYS.forEach(function (k) { if (typeof T.byOcc[k] !== "number") T.byOcc[k] = 0; });
+    if (!T.seen || typeof T.seen !== "object") T.seen = {};
+    if (typeof T.seq !== "number") T.seq = T.cards.length;
+    if (typeof T.lastYm !== "number") T.lastYm = 0;
+    return T;
+  }
+
+  function rankTitle(G) {
+    try { if (root.ROLES && root.ROLES[G.rank]) return root.ROLES[G.rank].title || "干部"; } catch (e) { }
+    return "干部";
+  }
+  function npcName(n, fallback) { return (n && n.name) ? n.name : (fallback || "在场的人"); }
+  function activeNpcs(G) {
+    var out = [];
+    try { (G && G.world && G.world.npcs || []).forEach(function (n) { if (n && n.alive !== false && !n.dead) out.push(n); }); } catch (e) { }
+    return out;
+  }
+  function bossNpc(G) {
+    try { if (G && G.npc && G.npc.boss && G.npc.boss.wid && typeof root.findNpc === "function") { var b = root.findNpc(G.npc.boss.wid); if (b) return b; } } catch (e) { }
+    return null;
+  }
+  function leadNpc(G, salt) {
+    var b = bossNpc(G); if (b) return b;
+    try {
+      if (root.HX && HX.factions && HX.factions.stats) {
+        var st = HX.factions.stats(G);
+        var cands = (st.list || []).filter(function (r) { return r.leaderId; });
+        if (cands.length) {
+          var r = cands[hash32(String(G.seed || 0) + "|tsLead|" + (salt || 0)) % cands.length];
+          var n = activeNpcs(G).filter(function (x) { return x.id === r.leaderId; })[0];
+          if (n) return n;
+        }
+      }
+    } catch (e) { }
+    var list = activeNpcs(G).sort(function (a, b2) { return fin(b2.rank, 0) - fin(a.rank, 0); });
+    return list[0] || null;
+  }
+
+  /* 现读真实数据（同时返回给卡片与探针核对） */
+  function collect(G, occ, ctx) {
+    ctx = ctx || {};
+    var st = G.stats || {}, lo = G.local || {};
+    var en = Math.round(fin(G.energy, 0)), conn = Math.round(fin(G.conn, 0));
+    var out = { occ: occ, y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), rankTitle: rankTitle(G),
+      lo: { livelihood: r1(fin(lo.livelihood, 0)), petition: r1(fin(lo.petition, 0)), safety: r1(fin(lo.safety, 0)), economy: r1(fin(lo.economy, 0)), environment: r1(fin(lo.environment, 0)), finance: r1(fin(lo.finance, 0)), debt: r1(fin(lo.debt, 0)) },
+      stats: { trust: r1(fin(st.trust, 0)), achievement: r1(fin(st.achievement, 0)), popularity: r1(fin(st.popularity, 0)), integrity: r1(fin(st.integrity, 0)), health: r1(fin(st.health, 0)), competence: r1(fin(st.competence, 0)) },
+      energy: en, conn: conn, who: "", whoId: "", whoTitle: "" };
+
+    if (occ === "meet") {
+      var doc = ctx.doc || null;
+      if (!doc && Array.isArray(G.meetDocs) && G.meetDocs.length) doc = G.meetDocs[G.meetDocs.length - 1];
+      var ms = ctx.ms || G.meetState || null;
+      var v = null;
+      if (ms && ms.lastVote) v = ms.lastVote;
+      if (!v && doc && doc.items) {
+        for (var i = doc.items.length - 1; i >= 0; i--) { if (doc.items[i] && doc.items[i].vote) { v = doc.items[i].vote; break; } }
+      }
+      out.meet = { name: (doc && doc.name) || (ms && ms.name) || "例会", no: doc ? doc.no : "", items: doc ? (doc.items || []).length : (ms && ms.history ? ms.history.length : 0),
+        passed: doc ? fin(doc.passed, 0) : 0, failed: doc ? fin(doc.failed, 0) : 0, deferred: doc ? fin(doc.deferredN, 0) : 0,
+        body: doc ? fin(doc.body, 0) : 0, present: doc ? fin(doc.present, 0) : 0, host: doc ? doc.host : "" };
+      if (v) out.meet.vote = { sup: fin(v.sup, 0), opp: fin(v.opp, 0), abs: fin(v.abs, 0), pass: !!v.pass, need: fin(v.need, 0), margin: fin(v.margin, 0) };
+      var hostName = (doc && doc.host ? String(doc.host).split("（")[0] : "");
+      var hostNpc = null;
+      if (ms && ms.hostId) { try { hostNpc = root.findNpc(ms.hostId); } catch (e) { } }
+      if (!hostNpc) hostNpc = leadNpc(G, 1);
+      out.who = hostName || npcName(hostNpc, "主持人"); out.whoId = hostNpc ? hostNpc.id : ""; out.whoTitle = hostNpc ? (hostNpc.title || rankTitle(G)) : "主持人";
+      out.topic = (doc && doc.title) || (ms && ms.name) || "例会";
+      out.dept = (doc && doc.org) || "综合部门";
+    } else if (occ === "inspect") {
+      var dims = [];
+      try {
+        if (root.HX && HX.infoGate && HX.infoGate.viewRow) {
+          var keys = [];
+          if (Array.isArray(HX.infoGate.DIMS)) HX.infoGate.DIMS.forEach(function (dd) { if (dd && dd.k && lo[dd.k] !== undefined) keys.push(dd.k); });
+          if (!keys.length) keys = ["livelihood", "petition", "safety", "economy", "environment", "finance"];
+          var h0 = hash32(String(G.seed || 0) + "|tsInsp|" + out.ay + "|" + out.m);
+          var pool = keys.slice();
+          var chosen = [];
+          for (var d = 0; d < 3 && pool.length; d++) { var ix = (h0 + d * 7) % pool.length; chosen.push(pool.splice(ix, 1)[0]); }
+          chosen.forEach(function (k) {
+            try {
+              var row = HX.infoGate.viewRow(G, k);
+              if (row) dims.push({ k: k, name: row.name || k, reported: row.reported, clarity: row.clarity, bias: row.bias, truth: r1(fin(lo[k], 50)) });
+            } catch (e) { }
+          });
+        }
+      } catch (e) { }
+      if (!dims.length) {
+        dims.push({ k: "livelihood", name: "民生", reported: Math.round(fin(lo.livelihood, 0) + 8), clarity: 45, bias: 8, truth: r1(fin(lo.livelihood, 0)) });
+        dims.push({ k: "petition", name: "信访", reported: Math.round(Math.max(0, fin(lo.petition, 0) - 8)), clarity: 45, bias: 8, truth: r1(fin(lo.petition, 0)) });
+        dims.push({ k: "safety", name: "安全", reported: Math.round(fin(lo.safety, 0) + 6), clarity: 50, bias: 6, truth: r1(fin(lo.safety, 0)) });
+      }
+      out.inspect = { dims: dims };
+      var duty = (Array.isArray(G.dutyDocs) && G.dutyDocs.length) ? G.dutyDocs[G.dutyDocs.length - 1] : null;
+      out.topic = (duty && (duty.title || duty.name)) || "年度述职";
+      out.dept = "本级班子";
+      var insN = leadNpc(G, 2);
+      out.who = npcName(insN, "汇报人"); out.whoId = insN ? insN.id : ""; out.whoTitle = insN ? (insN.title || rankTitle(G)) : rankTitle(G);
+    } else if (occ === "banquet") {
+      var bn = leadNpc(G, 3);
+      out.who = npcName(bn, "同桌的人"); out.whoId = bn ? bn.id : ""; out.whoTitle = bn ? (bn.title || rankTitle(G)) : rankTitle(G);
+      var cash = 0;
+      try { if (root.HX && HX.wealth && HX.wealth.ensure) { var W = HX.wealth.ensure(G); cash = fin(W && W.cash, 0); } else if (G.wealth) cash = fin(G.wealth.cash, 0); } catch (e) { }
+      var biz = 16;
+      try { if (root.HX && HX.budgetMix && HX.budgetMix.ensure) { var B = HX.budgetMix.ensure(G); biz = r1(fin(B.applied && B.applied.biz, 16)); } } catch (e) { }
+      var openN = 0, lateN = 0;
+      (G.execOrders || []).forEach(function (o) { if (!o) return; var w = ""; try { w = (typeof root.meetExecStatusWord === "function") ? root.meetExecStatusWord(o) : ""; } catch (e) { } if (w === "在办") openN++; else if (w === "逾期未回") lateN++; });
+      out.banquet = { cash: Math.round(cash), biz: biz, openOrders: openN, lateOrders: lateN };
+      out.topic = "饭局";
+      out.dept = "办公室";
+    } else if (occ === "approve") {
+      var orders = (G.execOrders || []).filter(Boolean);
+      var cnt = { total: orders.length, open: 0, late: 0, done: 0, void: 0 };
+      var latest = orders.length ? orders[orders.length - 1] : null;
+      orders.forEach(function (o) {
+        var w = ""; try { w = (typeof root.meetExecStatusWord === "function") ? root.meetExecStatusWord(o) : ""; } catch (e) { }
+        if (w === "已回告") cnt.done++; else if (w === "逾期未回") cnt.late++; else if (w === "未通过") cnt.void++; else cnt.open++;
+      });
+      var asks = (G.askDocs || []).filter(function (x) { return x && !x.reply; }).length;
+      var dueText = ""; if (latest) { try { dueText = (typeof root.meetExecDueText === "function") ? root.meetExecDueText(latest) : ""; } catch (e) { } }
+      out.approve = { cnt: cnt, latest: latest ? { no: latest.no || "", t: latest.t || "", dept: latest.dept || "", spend: fin(latest.spend, 0), signer: latest.signer || "", dueText: dueText, word: (function () { try { return (typeof root.meetExecStatusWord === "function") ? root.meetExecStatusWord(latest) : ""; } catch (e) { return ""; } })() } : null, pendingAsks: asks };
+      out.topic = latest ? (latest.t || "交办事项") : "待批事项";
+      out.dept = latest ? (latest.dept || "承办部门") : "承办部门";
+      var signerNpc = null;
+      if (latest && latest.signer) signerNpc = activeNpcs(G).filter(function (x) { return x.name === latest.signer; })[0] || null;
+      if (!signerNpc) signerNpc = leadNpc(G, 4);
+      out.who = (latest && latest.signer) || npcName(signerNpc, "签发人"); out.whoId = signerNpc ? signerNpc.id : ""; out.whoTitle = signerNpc ? (signerNpc.title || rankTitle(G)) : rankTitle(G);
+    }
+    return out;
+  }
+
+  function officialText(G, occ, data, salt) {
+    var h = hash32(String(G.seed || 0) + "|tsOff|" + occ + "|" + data.ay + "|" + data.m + "|" + (salt || 0));
+    var s = pick(POOLS.official[occ], h, salt);
+    return s.replace(/\{who\}/g, data.who || "你").replace(/\{dept\}/g, data.dept || "有关部门").replace(/\{topic\}/g, data.topic || "这项工作").replace(/\{meet\}/g, (data.meet && data.meet.name) || "会议");
+  }
+
+  function contrastText(G, occ, data, salt) {
+    var h = hash32(String(G.seed || 0) + "|tsCon|" + occ + "|" + data.ay + "|" + data.m + "|" + (salt || 0));
+    var lo = data.lo, st = data.stats;
+    if (occ === "meet") {
+      var m = data.meet || {};
+      if (m.vote) {
+        var v = m.vote;
+        if (h % 2 === 0) {
+          return "汇报口径「一致同意」；现场表决：赞成 " + v.sup + " · 反对 " + v.opp + " · 弃权 " + v.abs + "，" + (v.pass ? "通过" : "未通过") + "（门槛 " + v.need + " 票，优势 " + v.margin + " 票）。应到 " + m.body + " 人、实到 " + m.present + " 人。";
+        }
+        return "材料写「顺利通过」；计票器上 " + v.sup + " 票赞成、" + v.opp + " 票反对、" + v.abs + " 票弃权，" + Math.max(0, m.body - m.present) + " 人没到。同期民生 " + lo.livelihood + "、信访 " + lo.petition + "、经济 " + lo.economy + "，你的精力只剩 " + data.energy + "。";
+      }
+      if (m.no) {
+        return "纪要 " + m.no + "（" + m.name + "）：议题 " + m.items + " 项，通过 " + m.passed + "、否决 " + m.failed + "、暂缓 " + m.deferred + "；应到 " + m.body + " 人、实到 " + m.present + " 人。同期民生 " + lo.livelihood + "、信访 " + lo.petition + "、经济 " + lo.economy + "，你的精力 " + data.energy + "。";
+      }
+      return "会上念的是「稳中向好」；本级民生 " + lo.livelihood + "、信访 " + lo.petition + "、安全 " + lo.safety + "、经济 " + lo.economy + "，高层信任 " + st.trust + "，本月精力 " + data.energy + "。";
+    }
+    if (occ === "inspect") {
+      var dims = (data.inspect && data.inspect.dims) || [];
+      var parts = dims.map(function (d) {
+        var diff = Math.round((d.reported - d.truth) * 10) / 10;
+        return d.name + " 呈报 " + d.reported + " / 真账 " + d.truth + "（偏差 " + (diff > 0 ? "+" : "") + diff + "，把握 " + d.clarity + "%）";
+      });
+      var head = (h % 2 === 0) ? "汇报材料写道「全部达标、群众满意」；" : "述职口径「经得起看、口径没有问题」；";
+      return head + parts.join("；") + "。综合信任 " + st.trust + "、廉洁 " + st.integrity + "、精力 " + data.energy + "。";
+    }
+    if (occ === "banquet") {
+      var b = data.banquet || {};
+      if (h % 2 === 0) {
+        return "酒桌承诺「下周落地、资金到位」；你手头精力 " + data.energy + "、人脉 " + data.conn + "、现金 " + b.cash + " 元；本级财政 " + lo.finance + "、债务 " + lo.debt + "、健康 " + st.health + "；五本账产业招商 " + b.biz + "%（基准 16%），在办交办单 " + b.openOrders + " 件。";
+      }
+      return "敬酒词说「包在我身上」；账上：财政 " + lo.finance + "、债务 " + lo.debt + "、现金 " + b.cash + " 元、精力 " + data.energy + "、人脉 " + data.conn + "、健康 " + st.health + "；招商盘 " + b.biz + "%，逾期交办 " + b.lateOrders + " 件。";
+    }
+    var ap = data.approve || {}, c = ap.cnt || {};
+    var lt = ap.latest;
+    var lead = lt ? ("批复「限十五日办结」；最近一件 " + lt.no + "「" + lt.t + "」交" + lt.dept + "承办，限 " + (lt.dueText || "—") + "，状态：" + (lt.word || "在办") + (lt.spend ? "，列支 " + lt.spend + " 元" : "") + "。") : "批复「限期办结、落地见效」；桌上暂时没有交办单。";
+    return lead + "交办单共 " + c.total + " 件：在办 " + c.open + "、逾期 " + c.late + "、已回告 " + c.done + "、未通过 " + c.void + "；待批请示 " + ap.pendingAsks + " 件；你的精力 " + data.energy + "、财政 " + lo.finance + "、信任 " + st.trust + "。";
+  }
+
+  function asideText(G, occ, data, salt) {
+    var h = hash32(String(G.seed || 0) + "|tsA|" + occ + "|" + data.ay + "|" + data.m + "|" + (salt || 0));
+    var cold = pick(POOLS.cold[occ], h, salt);
+    var micro = pick(POOLS.micro[occ], h, (salt || 0) + 17).replace(/\{who\}/g, data.who || "他");
+    return { cold: cold, micro: micro };
+  }
+
+  function storeCard(G, T, card) {
+    T.cards.push(card);
+    while (T.cards.length > 24) T.cards.shift();
+    T.byOcc[card.occ] = fin(T.byOcc[card.occ], 0) + 1;
+    return card;
+  }
+
+  function makeCard(G, occ, ctx) {
+    G = G || G0(); if (!G) return null;
+    if (!OCC[occ]) occ = "meet";
+    var T = ensure(G);
+    var data = collect(G, occ, ctx);
+    var salt = T.seq;
+    var aside = asideText(G, occ, data, salt);
+    T.seq = fin(T.seq, 0) + 1;
+    var card = {
+      id: "ts" + T.seq, occ: occ, occName: OCC[occ].n,
+      y: fin(G.year, 1), m: fin(G.month, 1), ay: data.ay, ym: fin(G.year, 1) * 12 + fin(G.month, 1),
+      who: data.who, whoId: data.whoId, whoTitle: data.whoTitle,
+      official: officialText(G, occ, data, salt),
+      contrast: contrastText(G, occ, data, salt),
+      cold: aside.cold, micro: aside.micro,
+      nums: { energy: data.energy, conn: data.conn, lo: data.lo, stats: data.stats, meet: data.meet || null, inspect: data.inspect || null, banquet: data.banquet || null, approve: data.approve || null }
+    };
+    storeCard(G, T, card);
+    return card;
+  }
+
+  /* 同一纪要/同一场会只生成一张卡（幂等），保证回看稳定 */
+  function cardForKey(G, occ, key, ctx) {
+    G = G || G0(); if (!G) return null;
+    var T = ensure(G);
+    if (key && T.seen[key]) {
+      var id = T.seen[key];
+      for (var i = T.cards.length - 1; i >= 0; i--) if (T.cards[i].id === id) return T.cards[i];
+    }
+    var card = makeCard(G, occ, ctx || {});
+    if (card && key) T.seen[key] = card.id;
+    return card;
+  }
+  function cardForDoc(G, doc) {
+    if (!doc) return null;
+    return cardForKey(G, "meet", "doc|" + (doc.id || doc.no || "x"), { doc: doc });
+  }
+  function cardForMeet(G) {
+    var ms = G && G.meetState;
+    if (ms) {
+      var key = "live|" + (ms.key || ((ms.seed || 0) + "-" + (ms.idx || 0) + "-" + (ms.phase || "")));
+      return cardForKey(G, "meet", key, { ms: ms });
+    }
+    return null;
+  }
+  function latestOf(G, occ) {
+    var T = ensure(G);
+    for (var i = T.cards.length - 1; i >= 0; i--) if (!occ || T.cards[i].occ === occ) return T.cards[i];
+    return null;
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function partHtml(label, body, cls) {
+    return '<div class="ts-part ' + (cls || "") + '" style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#F7F2E7;border-left:3px solid #B9A88C">'
+      + '<div style="font-size:11.5px;color:#8A5F1E;font-weight:700;letter-spacing:.5px;margin-bottom:3px">' + esc(label) + '</div>'
+      + '<div style="font-size:13px;line-height:1.75;color:#27384B">' + body + '</div></div>';
+  }
+  function cardHtml(card) {
+    if (!card) return "";
+    return '<div class="ts-card" data-occ="' + esc(card.occ) + '" data-id="' + esc(card.id) + '" style="background:#FBF9F4;border:1px solid #E4DCCB;border-radius:11px;padding:11px 13px;margin-bottom:10px">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px dashed #DCD2BE;padding-bottom:6px">'
+      + '<b style="font-size:13.5px;color:#8C3A2B">场面 · ' + esc(card.occName) + '</b>'
+      + '<span style="font-size:11.5px;color:#7A6A58">' + esc(card.ay) + ' 年 ' + esc(card.m) + ' 月 · ' + esc(card.who) + '（' + esc(card.whoTitle) + '）</span></div>'
+      + partHtml("① 台面官话", '「' + esc(card.official) + '」', "ts-official")
+      + partHtml("② 现场真实数据", esc(card.contrast), "ts-contrast")
+      + partHtml("③ 旁白冷评 · 微表情", '<div class="ts-micro">' + esc(card.micro) + '</div><div class="ts-cold" style="margin-top:4px;font-style:italic;color:#5C6570">' + esc(card.cold) + '</div>', "ts-aside")
+      + '</div>';
+  }
+  function miniCardHtml(card) {
+    if (!card) return "";
+    return '<div class="ts-mini" data-occ="' + esc(card.occ) + '" style="margin-top:10px;background:#F7F2E7;border:1px solid #E4DCCB;border-radius:10px;padding:9px 12px">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:12.5px;color:#8C3A2B">场面 · ' + esc(card.occName) + '</b>'
+      + '<button type="button" class="icon-btn" style="font-size:11.5px" onclick="HX.toneShow.openDom(\'' + esc(card.occ) + '\')">看更多场面</button></div>'
+      + '<div class="ts-official" style="font-size:12.5px;line-height:1.7;margin-top:4px">台面：「' + esc(card.official) + '」</div>'
+      + '<div class="ts-contrast" style="font-size:12.5px;line-height:1.7;color:#3A4650">真账：' + esc(card.contrast) + '</div>'
+      + '<div class="ts-aside" style="font-size:12px;line-height:1.7;color:#5C6570;margin-top:2px"><span class="ts-micro">' + esc(card.micro) + '</span> <span class="ts-cold" style="font-style:italic">' + esc(card.cold) + '</span></div>'
+      + '</div>';
+  }
+
+  var _cur = "meet";
+  function bodyHtml(occ) {
+    var G = G0(); if (!G) return "";
+    var T = ensure(G);
+    if (occ && OCC[occ]) _cur = occ;
+    var cur = OCC[_cur] ? _cur : "meet";
+    var tabs = OCC_KEYS.map(function (k) {
+      var on = k === cur;
+      return '<button type="button" class="ts-tab' + (on ? " on" : "") + '" data-occ="' + k + '" onclick="HX.toneShow.actDom(\'tab\',\'' + k + '\')" style="padding:7px 12px;border-radius:8px;border:1.5px solid ' + (on ? "#8C3A2B" : "#D8D0BF") + ';background:' + (on ? "#F6EAE5" : "#FBF9F4") + ';cursor:pointer;font-size:13px;color:#27384B">'
+        + esc(OCC[k].n) + '<span style="font-size:11px;color:#8A7A66"> · ' + fin(T.byOcc[k], 0) + '</span></button>';
+    }).join("");
+    var newest = latestOf(G, cur);
+    var list = T.cards.filter(function (c) { return c.occ === cur; }).slice(-6).reverse();
+    var cardsHtml = list.length ? list.map(cardHtml).join("") : '<div style="font-size:12.5px;color:#7A6A58;padding:8px 0">这一场合还没有演出卡，点下面按钮现场生成一张。</div>';
+    return '<div id="hxToneShowBody" style="max-width:900px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px">'
+      + '<div><b style="font-size:19px">场面 · 幽默与讽刺语调演出</b><div style="font-size:12px;color:#666">台面官话引用 + 现场真实数据反差 + 旁白冷评与微表情动作 · 四类场合</div></div>'
+      + '<button type="button" class="btn ghost" onclick="HX.toneShow.closeDom()">关闭返回</button></div>'
+      + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">每一张卡都按同一副骨架现搭：先摆台面上那句官话，再把此刻账上的真实数字摊出来，最后给一句冷评和一个在场人的小动作。<b>数字全部现读存档，不编、不演给空气看。</b></div>'
+      + '<div class="ts-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">' + tabs + '</div>'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
+      + '<div style="font-size:12.5px;color:#5C6570">当前场合：<b>' + esc(OCC[cur].n) + '</b> — ' + esc(OCC[cur].d) + '</div>'
+      + '<button type="button" class="fac-go" onclick="HX.toneShow.actDom(\'make\',\'' + cur + '\')">现场生成一张 · ' + esc(OCC[cur].n) + '</button></div>'
+      + '<div class="ts-cards">' + cardsHtml + '</div>'
+      + '</div>';
+  }
+  function openDom(occ) {
+    if (typeof document === "undefined") return false;
+    if (occ && OCC[occ]) _cur = occ;
+    var el = document.getElementById("hxToneShowOv");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "hxToneShowOv";
+      el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
+      document.body.appendChild(el);
+    }
+    el.innerHTML = bodyHtml();
+    return true;
+  }
+  function refreshDom() { var el = document.getElementById("hxToneShowOv"); if (el) el.innerHTML = bodyHtml(); }
+  function closeDom() { var el = document.getElementById("hxToneShowOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
+  function actDom(fn, a1) {
+    var G = G0(); if (!G) return { ok: false, err: "没有游戏" };
+    var r = { ok: true };
+    if (fn === "tab" && OCC[a1]) { _cur = a1; r.occ = a1; }
+    else if (fn === "make" && OCC[a1]) { _cur = a1; r.card = makeCard(G, a1); r.occ = a1; }
+    else return { ok: false, err: "未知操作" };
+    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+    refreshDom();
+    return r;
+  }
+
+  /* 会议结果区：自动挂一张会议汇报演出卡 */
+  function meetingCardHtml(G) {
+    G = G || G0(); if (!G) return "";
+    try {
+      var card = cardForMeet(G);
+      if (!card) return "";
+      return miniCardHtml(card);
+    } catch (e) { return ""; }
+  }
+  /* 会议纪要回看：同一份纪要固定一张卡 */
+  function docCardHtml(G, doc) {
+    G = G || G0(); if (!G || !doc) return "";
+    try { return miniCardHtml(cardForDoc(G, doc)); } catch (e) { return ""; }
+  }
+  /* 近期记事/记录回看：展示最近一张卡并给回看入口 */
+  function logCardHtml(G) {
+    G = G || G0(); if (!G) return "";
+    try {
+      var T = ensure(G), card = latestOf(G, null);
+      if (!card) card = cardForKey(G, "meet", "log|" + fin(G.year, 1) + "|" + fin(G.month, 1), {});
+      return '<div class="ts-log" style="margin-top:12px;border-top:1px dashed #DCD2BE;padding-top:10px">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><b style="font-size:13px;color:#8C3A2B">场面 · 语调演出回看</b>'
+        + '<button type="button" class="icon-btn" style="font-size:11.5px" onclick="HX.toneShow.openDom()">打开语调演出层</button></div>'
+        + miniCardHtml(card) + '</div>';
+    } catch (e) { return ""; }
+  }
+
+  HX.toneShow = {
+    OCC: OCC, OCC_KEYS: OCC_KEYS, POOLS: POOLS, ensure: ensure, collect: collect, makeCard: makeCard,
+    cardForKey: cardForKey, cardForDoc: cardForDoc, cardForMeet: cardForMeet, latestOf: latestOf,
+    cardHtml: cardHtml, miniCardHtml: miniCardHtml, bodyHtml: bodyHtml,
+    openDom: openDom, closeDom: closeDom, refreshDom: refreshDom, actDom: actDom,
+    meetingCardHtml: meetingCardHtml, docCardHtml: docCardHtml, logCardHtml: logCardHtml
+  };
 })(typeof window !== "undefined" ? window : this);
 
 /* ===== 国际关系改本国政局（0.93.50「内外」，31.8-5） =====
@@ -89468,7 +89979,7 @@ function meetDocHtml(doc){
     +'<div class="mtd-sec">议题与表决</div>'+itemsHtml
     +decHtml
     +'<div class="mtd-sec">落实要求</div><div class="mtd-note">'+esc(doc.work)+'</div>'
-    +'<div class="mtd-sign">'+esc("记录人："+doc.recorder)+'　'+esc(doc.sign.org)+'　'+esc(doc.sign.date)
+    +((window.HX&&HX.toneShow)?HX.toneShow.docCardHtml(G,doc):'')+'<div class="mtd-sign">'+esc("记录人："+doc.recorder)+'　'+esc(doc.sign.org)+'　'+esc(doc.sign.date)
     +'<span class="mtd-stamp">办公室</span></div>'
     +'</div></div></div></div></div>';
 }
