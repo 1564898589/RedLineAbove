@@ -51474,11 +51474,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.84";
-var GAME_BUILD="2026-12-25.39";
+var GAME_VERSION="0.93.85";
+var GAME_BUILD="2026-12-25.40";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.85",name:"顺排",date:"2026-12-25",
+   lead:"手机上的场面声望条改了顺序：先看声望与加成文字，紧接着是进度条，最后才是通栏的领取按钮，读起来顺、点起来也宽。",
+   groups:[
+    {kind:"tune",items:[
+      "手机端（≤600px）声望条改为纵向排列：声望/加成文字 → 档位进度条 → 通栏领取按钮（或解锁提示），按钮不再挤在半行；桌面端仍保持文字左、按钮右、进度条下方一行。",
+      "本次只调声望条在手机端的排列顺序与按钮宽度，不改声望、进度、领取与加成数值。"
+    ]}
+   ]
+  },
   {v:"0.93.84",name:"压秤",date:"2026-12-25",
    lead:"把场面做到最高档「一言九鼎」（声望 10）以后，你的表态在在场人眼里再重一分：顺着官话接关系分 +6、当众点破 -7，善度不变。",
    groups:[
@@ -150872,6 +150881,16 @@ html:root{
 /* 0.93.74「齐边」：外贸/群体诉求/外部政局弹层手机端内边距收窄，头部沿用 hxm 齐边布局 */
 @media (max-width:600px){
   .xt-in,.xgp-in,#hxExtPolBody{padding:13px 13px 18px !important;border-radius:12px !important;}
+}
+</style>
+<style id="hx-ts-09385">
+/* 0.93.85「顺排」：手机端声望条纵向顺排（文字 → 进度条 → 通栏按钮） */
+@media (max-width:600px){
+  .ts-stand-bar{flex-direction:column !important;align-items:stretch !important;}
+  .ts-stand-bar > div:first-child{order:1;}
+  .ts-stand-bar > .ts-stand-prog{order:2;margin-top:4px;}
+  .ts-stand-bar > span,.ts-stand-bar > .ts-stand-btn{order:3;}
+  .ts-stand-bar > .ts-stand-btn{width:100%;padding:7px 10px !important;text-align:center;}
 }
 </style>
 <style>
