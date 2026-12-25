@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.79";
-var GAME_BUILD="2026-12-25.34";
+var GAME_VERSION="0.93.80";
+var GAME_BUILD="2026-12-25.35";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.80",name:"分色",date:"2026-12-25",
+   lead:"主屏行动卡的线条图标按事分色：应急风险类转砖红、歇一歇转金褐、环保账转松绿、走访调研类转钢蓝，其余保持藏青；图标也补上无障碍隐藏标记。",
+   groups:[
+    {kind:"new",items:[
+      "行动卡图标新增类别着色 actIconColor：风险应急/危机/稳定/安全类（盾牌）转砖红 #A8442F，歇一歇/休息类（热茶）转金褐 #9A7426，环保账（绿叶）转松绿 #2F6B52，走访/调研/视察/跟随类转钢蓝 #2F5D7C，其余保持藏青 #27384B；导航与列表图标不变。",
+      "行动卡图标 SVG 补 aria-hidden=\"true\"，纯装饰图标不再被读屏重复朗读。"
+    ]},
+    {kind:"tune",items:[
+      "本次只调行动卡图标颜色与无障碍属性，不改行动消耗、筛选、图标映射与任何数值。"
+    ]}
+   ]
+  },
   {v:"0.93.79",name:"入册",date:"2026-12-25",
    lead:"领下每月压场回响会记进国家编年史的「政事」一栏，日后翻年表能看见你在哪一摊镇过场；场面弹层四枚场合标签也各自标出当前声望。",
    groups:[
@@ -54377,7 +54389,8 @@ var ICON_ALIAS={
   te_adjust_agenda:"draft",te_local_party_report:"hear",te_party_dispute:"scale",
   te_line_study:"study",te_central_report:"mic",tp_setline:"flag"
 };
-function iconFor(k,color){var key=ICONS[k]?k:(ICON_ALIAS[k]||"");var body=ICONS[key]||ICONS.desk;return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="'+(color||"#27384B")+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none">'+body+'</svg>';}
+function iconFor(k,color){var key=ICONS[k]?k:(ICON_ALIAS[k]||"");var body=ICONS[key]||ICONS.desk;return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="'+(color||"#27384B")+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none" aria-hidden="true">'+body+'</svg>';}
+function actIconColor(a){try{var k=String((a&&(a.icon||a.key))||"");if(/shield|emergency|crisis|risk|stabilize|security|accident|burst/.test(k))return "#A8442F";if(/nap|rest/.test(k))return "#9A7426";if(/leaf|green/.test(k))return "#2F6B52";if(/visit|follow|route|inspect_local|industry_visit|field_visit/.test(k))return "#2F5D7C";}catch(e){}return "#27384B";}
 
 function nbBtn(o){
   return '<button class="nb'+(o.hot?" hot":"")+'" onclick="'+o.go+'"'
@@ -54550,7 +54563,7 @@ function renderActBtn(a,v,ok,why,vwhy){
   var brief=(ok?'<button type="button" class="act-q" onclick="openActionBrief(\''+a.key+'\')" title="办之前，先看清楚" aria-label="预看「'+esc(v.name)+'」的后果与记录">?</button>':"");
   return '<div class="act-wrap">'
     +'<button class="act" '+(ok?"":"disabled")+' onclick="perform(\''+a.key+'\')">'
-    +'<div class="at">'+iconFor(a.icon||a.key)+esc(v.name)+(a.once?'<span class="tpx-once">大牌</span>':"")+'</div>'
+    +'<div class="at">'+iconFor(a.icon||a.key, actIconColor(a))+esc(v.name)+(a.once?'<span class="tpx-once">大牌</span>':"")+'</div>'
     +'<div class="ad">'+esc(v.desc)+'</div>'
     +'<div class="ae">'+(cc<0?("养回精力 "+(-cc)):("费精力 "+cc))+'</div>'
     +(vwhy?('<div class="ad tpx-why">'+esc(vwhy)+'</div>'):"")
