@@ -50567,6 +50567,7 @@ var SAVE_DEFAULTS={
   migLedger:null,
   extPol:null,
   toneShow:null,
+  multiVoice:null,
   histsim:null, military:null, banking:null,
   /* 计数与状态位 */
   stall:0, demoteCount:0, flatCount:0, lowFamilyStreak:0, monthHeavy:0,
@@ -51466,11 +51467,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.51";
-var GAME_BUILD="2026-12-25.06";
+var GAME_VERSION="0.93.52";
+var GAME_BUILD="2026-12-25.07";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.52",name:"各说",date:"2026-12-25",
+   lead:"同一份文件、同一场事故、同一纸任免，落到不同人头上就是四本账：有人算前程，有人算日子，有人算派系得失，有人算怎么把事先按住。媒体主稿之外，把四个位置上的说法和动作一并摊开。",
+   groups:[
+    {kind:"new",items:[
+      "四份立场自述：重大政策、事故灾害、人事任免事件落地后，除媒体主稿外自动生成「直接当事人 / 受损群体 / 对手派系 / 上级组织者」四份自述，各自用真实存档数值解释因果（G.local 民生/信访/安全/财政/债务、G.stats 信任/口碑/廉洁、HX.intGroups 群体满意度与占比、HX.factions 派系在册人数与平均信任）。",
+      "四类真实后续动作：上访（抬高 G.local.petition 并留风闻）、拥护（抬 G.stats.popularity 与 trust、当事人 G.rel.trust 上升）、借力发难（压 G.stats.trust 与对手派系领袖信任、添信访）、护短压事（压下一部分信访，但折 G.stats.integrity、升纪律热度）；每件事记录四方动作净效果与动作流水（G.multiVoice.acts）。",
+      "落地入口：HX.news.add 重大报道（重要度≥2、非次稿）按标题/副题/正文与频道自动判类并落一件；会议表决通过的交办单（meetExecOnVote）、邸报任免/通报（pushGazette）、重大自然灾害收官（HX.live.finalize）各自补落；同一事件键/同一报道/同一单号幂等不重复。",
+      "界面接入：新闻正文页底部「同一件事，四种说法」摘要卡与展开按钮；新闻中心顶部速览条（各类计数 + 打开各说）；「各说」弹层按全部/政策/事故/人事切换、四份自述完整展示与看媒体主稿按钮；G.multiVoice 落盘存档（最多 24 件、60 条动作，旧档 ensure 补空册）。"
+    ]},
+    {kind:"tune",items:[
+      "新增 G.multiVoice 存档默认字段；新闻正文、新闻中心与既有媒体主稿内容不改，只在正文下方与顶部追加各说区域。"
+    ]}
+  ]},
   {v:"0.93.51",name:"场面",date:"2026-12-25",
    lead:"会开得怎么样，材料写得多漂亮，酒喝得多热闹，批示落得多干脆——台面上有一套话，账本上又是另一套数。把这中间的落差摆到一张卡上，笑完还是得回去办事。",
    groups:[
@@ -59813,6 +59827,465 @@ function hxFacTick(){
   }
 })(typeof window !== "undefined" ? window : this);
 
+/* ===== 同一件事四种说法（0.93.52「各说」，31.10-4） =====
+   重大政策 / 事故灾害 / 人事任免事件落地后，除媒体主稿外自动生成四份立场自述：
+   直接当事人 / 受损群体 / 对手派系 / 上级组织者。四份自述各自用真实存档数值解释因果，
+   并据此采取真实后续动作：上访（抬 G.local.petition 并留风闻）、拥护（抬口碑与高层信任、
+   当事人信任）、借力发难（压高层信任与对手派系信任、添信访）、护短压事（压下一部分信访，
+   但折廉洁、升纪律热度）。接进新闻正文页、新闻中心速览条与「各说」弹层；落 G.multiVoice。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function G0() { return root.G; }
+  function absY(G, y) { try { if (typeof root.absYearOf === "function") return root.absYearOf(y); } catch (e) { } return fin(y, 1); }
+  function pushLogText(G, text, cls) { try { if (typeof root.pushLog === "function") root.pushLog(text, cls || ""); } catch (e) { } }
+  function pushRumorSafe(G, kind, text, id) { try { if (typeof root.pushRumor === "function") root.pushRumor(kind, text, 1, id ? [id] : []); } catch (e) { } }
+
+  var KINDS = {
+    policy: { k: "policy", n: "重大政策" },
+    accident: { k: "accident", n: "事故灾害" },
+    personnel: { k: "personnel", n: "人事任免" }
+  };
+  var KIND_KEYS = ["policy", "accident", "personnel"];
+  var ROLE_KEYS = ["direct", "hurt", "rival", "superior"];
+  var ROLE_NAME = { direct: "直接当事人", hurt: "受损群体", rival: "对手派系", superior: "上级组织者" };
+  var ACT_NAME = { petition: "上访", support: "拥护", attack: "借力发难", cover: "护短压事" };
+
+  function ensure(G) {
+    if (!G) return null;
+    var M = G.multiVoice;
+    if (!M || typeof M !== "object" || M.v !== 1) {
+      M = G.multiVoice = { v: 1, seq: 0, lastYm: 0, events: [], byKind: { policy: 0, accident: 0, personnel: 0 }, acts: [], seen: {} };
+    }
+    if (!Array.isArray(M.events)) M.events = [];
+    if (!M.byKind || typeof M.byKind !== "object") M.byKind = { policy: 0, accident: 0, personnel: 0 };
+    KIND_KEYS.forEach(function (k) { if (typeof M.byKind[k] !== "number") M.byKind[k] = 0; });
+    if (!Array.isArray(M.acts)) M.acts = [];
+    if (!M.seen || typeof M.seen !== "object") M.seen = {};
+    if (typeof M.seq !== "number") M.seq = M.events.length;
+    if (typeof M.lastYm !== "number") M.lastYm = 0;
+    return M;
+  }
+
+  /* 按标题/副题/正文开头与频道判类：事故 → 人事 → 政策 */
+  function classify(it) {
+    if (!it) return "";
+    var t = [it.title || "", it.sub || "", (it.body || []).join(" ").slice(0, 160)].join(" ");
+    if (/事故|灾情|灾害|洪|火灾|塌|泄漏|抢险|伤亡|疫情|风暴|地震|决堤|汛情|险情/.test(t) || it.cat === "breaking") return "accident";
+    if (/任免|任命|免职|调任|履新|提拔|被查|落马|双开|通报|换届|辞职|退休|讣告|追悼|处分|当选|就任/.test(t)) return "personnel";
+    if (/政策|办法|方案|规划|条例|措施|规定|意见|决定|通知|批复|实施|新政|改革|整治|行动|部署/.test(t) || it.cat === "policy") return "policy";
+    return "";
+  }
+
+  function activeNpcs(G) {
+    var out = [];
+    try { ((G && G.world && G.world.npcs) || []).forEach(function (n) { if (n && n.alive !== false && !n.dead) out.push(n); }); } catch (e) { }
+    return out;
+  }
+  function findNpcById(G, id) {
+    if (!id) return null;
+    try { if (typeof root.findNpc === "function") { var n0 = root.findNpc(id); if (n0) return n0; } } catch (e) { }
+    var arr = (G && G.world && G.world.npcs) || [];
+    for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === id) return arr[i];
+    return null;
+  }
+  function findPersonInText(G, text) {
+    var list = activeNpcs(G), s = String(text || "");
+    for (var i = 0; i < list.length; i++) { var n = list[i]; if (n.name && n.name.length >= 2 && s.indexOf(n.name) >= 0) return n; }
+    return null;
+  }
+  function bossNpc(G) {
+    try { if (G && G.npc && G.npc.boss && G.npc.boss.wid) { var b = findNpcById(G, G.npc.boss.wid); if (b) return b; } } catch (e) { }
+    return null;
+  }
+  function leadNpc(G) {
+    var b = bossNpc(G); if (b) return b;
+    var list = activeNpcs(G).sort(function (a, b2) { return fin(b2.rank, 0) - fin(a.rank, 0); });
+    return list[0] || null;
+  }
+  function pickGroup(G) {
+    try {
+      if (root.HX && HX.intGroups && HX.intGroups.compute) {
+        var gs = HX.intGroups.compute(G) || [], best = null;
+        gs.forEach(function (g) { if (!g) return; if (!best || fin(g.sat, 50) < fin(best.sat, 50)) best = g; });
+        if (best) return { id: best.id, name: best.name, share: fin(best.share, 0), sat: r1(fin(best.sat, 50)) };
+      }
+    } catch (e) { }
+    return { id: "", name: "周边居民", share: 10, sat: r1(fin(G && G.local && G.local.livelihood, 50)) };
+  }
+  function pickRivalFaction(G) {
+    try {
+      if (root.HX && HX.factions && HX.factions.stats) {
+        var st = HX.factions.stats(G), list = (st && st.list) || [], best = null;
+        list.forEach(function (r) { if (!r || fin(r.members, 0) <= 0) return; if (!best || fin(r.trust, 50) < fin(best.trust, 50)) best = r; });
+        if (best) return { k: best.k, name: best.n || best.k, members: fin(best.members, 0), trust: r1(fin(best.trust, 50)), leaderId: best.leaderId || "", leaderName: best.leaderName || "" };
+      }
+    } catch (e) { }
+    return { k: "", name: "在野派系", members: 0, trust: r1(fin(G && G.stats && G.stats.trust, 50)), leaderId: "", leaderName: "" };
+  }
+
+  function buildVoices(G, kind, input) {
+    var lo = G.local || {}, st = G.stats || {};
+    var grp = pickGroup(G), fac = pickRivalFaction(G);
+    var title = input.title || "这件事";
+    var place = input.place || ((root.WORLD && root.WORLD.province) || "本地");
+    var dept = input.dept || "承办部门";
+    var liv = r1(fin(lo.livelihood, 50)), pet = r1(fin(lo.petition, 50)), saf = r1(fin(lo.safety, 50)),
+      finV = r1(fin(lo.finance, 50)), debt = r1(fin(lo.debt, 50));
+    var tr = r1(fin(st.trust, 50)), integ = r1(fin(st.integrity, 50));
+    var gName = grp.name, gShare = grp.share, gSat = grp.sat;
+    var fName = fac.name, fMem = fac.members, fTrust = fac.trust;
+    var pos = /任|提|履新|当选|就任|表扬|嘉奖/.test(title) && !/免|查|辞|退|落马|双开|处分|降|撤/.test(title);
+
+    var dNpc = null;
+    if (kind === "personnel") {
+      dNpc = findPersonInText(G, title) || ((input.people && input.people.length) ? findNpcById(G, input.people[0]) : null) || leadNpc(G);
+    } else if (kind === "accident") {
+      dNpc = findPersonInText(G, title) || null;
+    } else {
+      dNpc = (input.signer ? activeNpcs(G).filter(function (n) { return n.name === input.signer; })[0] : null) || findPersonInText(G, title) || leadNpc(G);
+    }
+    var dName = dNpc ? dNpc.name : (kind === "accident" ? (place + "受灾户代表") : (kind === "personnel" ? "涉事干部" : (dept + "承办人")));
+    var dId = dNpc ? dNpc.id : "";
+    var dTitle = kind === "policy" ? (dept + "承办人") : (kind === "accident" ? "直接当事人" : (dNpc && dNpc.title ? dNpc.title : "当事人"));
+    var sNpc = bossNpc(G) || leadNpc(G);
+    var sName = sNpc ? sNpc.name : "上级机关", sId = sNpc ? sNpc.id : "", sTitle = sNpc ? ("上级组织者 · " + (sNpc.title || "领导")) : "上级组织者";
+    var rName = fac.leaderName || (fName + "代表"), rId = fac.leaderId || "";
+    var rTitle = fName + " · 在册 " + fMem + " 人 · 平均信任 " + fTrust;
+
+    var v = {};
+    if (kind === "policy") {
+      v.direct = {
+        cause: "这纸文件最后由" + dept + "承办，钱从财政 " + finV + " 的盘子里出；办好了是分内，办砸了第一个被问的是我们。",
+        text: "「" + title + "」我们按文件一条条落实。可财政只有 " + finV + "、民生 " + liv + "、债务 " + debt + "，要办事就得罪人；功劳往上走，责任往下压。"
+      };
+      v.hurt = {
+        cause: "政策的好处先到" + dept + "那头，代价却摊到" + gName + "身上——这一群满意度只有 " + gSat + "，占全区 " + gShare + "%，本来就垫底。",
+        text: "上面说「" + title + "」是为我们好，可我们日子是民生 " + liv + "、信访 " + pet + "、安全 " + saf + "。过不下去的只能往上走，递材料讨个说法。"
+      };
+      v.rival = {
+        cause: fName + "在册 " + fMem + " 人、平均信任只有 " + fTrust + "，这政策把资源给了别人，正好给了我们发难的口实。",
+        text: "「" + title + "」一落地我们就盯着漏洞：财政 " + finV + "、民生 " + liv + "、信访 " + pet + "，哪一样不是他们自己没做好？这笔账该算到主事的人头上。"
+      };
+      v.superior = {
+        cause: "这摊子是我们在会上定的，出了岔子下面可以推，我们推不掉。",
+        text: "「" + title + "」是按程序定的，方向没错；下面有情绪可以理解，但话不能乱传。先把口子按住，后面再慢慢消化。"
+      };
+    } else if (kind === "accident") {
+      v.direct = {
+        cause: "灾情事故出在" + place + "，我们是最先挨上的那批人：房子、庄稼、生意都在这一下里。",
+        text: "现场没人提前打招呼，出了事才知道。「" + title + "」之后，民生 " + liv + "、安全 " + saf + " 摆在这里，我们只问一句：赔怎么算、责怎么追。"
+      };
+      v.hurt = {
+        cause: "事情出在" + place + "，" + gName + "本来满意度就只有 " + gSat + "（占 " + gShare + "%），日子更难了。",
+        text: "新闻里说处置及时，可我们看到的还是老样子：民生 " + liv + "、信访 " + pet + "、安全 " + saf + "。只能往上递材料讨说法。"
+      };
+      v.rival = {
+        cause: fName + "在册 " + fMem + " 人、平均信任 " + fTrust + "，这次「" + title + "」是现成的把柄。",
+        text: "「" + title + "」根子在平时的安全账上——安全 " + saf + "、信访 " + pet + "、财政 " + finV + "。现在出了事才想起补救，晚了。"
+      };
+      v.superior = {
+        cause: "事情已经出了，上面追的是我们的处置，不是下面一句话。",
+        text: "「" + title + "」先把舆情和上访压住：该安置的安置、该解释的解释，别让 " + place + " 的事再往上烧。"
+      };
+    } else {
+      v.direct = pos ? {
+        cause: "这次调整把我放到了新位子上，机会是上面给的，账也要记在上面名下。",
+        text: "组织上让我挑起这副担子，我服从安排：「" + title + "」。眼下财政 " + finV + "、民生 " + liv + "，我先按上面的部署干起来。"
+      } : {
+        cause: "「" + title + "」这一纸下来，最先被问的是我：账是别人定的，名字写的是我。",
+        text: "我不服，但先按程序申诉：财政 " + finV + "、民生 " + liv + "、廉洁 " + integ + " 都摆在那儿，凭什么由我一个人担？"
+      };
+      v.hurt = {
+        cause: "人事一动，" + gName + "这些人的指望就跟着悬了——满意度 " + gSat + "、占 " + gShare + "%，本来就没多少余地。",
+        text: "换人换得勤，政策跟着变；我们民生 " + liv + "、信访 " + pet + "，谁来了都得重新讨一遍说法。"
+      };
+      v.rival = {
+        cause: fName + "在册 " + fMem + " 人、平均信任 " + fTrust + "，这次人事安排我们没份，正好借题发挥。",
+        text: "「" + title + "」这个安排明摆着排挤异己；账上财政 " + finV + "、信访 " + pet + "，这样的班子能带出什么好结果？"
+      };
+      v.superior = {
+        cause: "用人是我们定的，下面有议论，先护住自己人，再慢慢平。",
+        text: "「" + title + "」是按组织程序办的，谁有意见走正常渠道；眼下先把话头压下去，别让议论烧到班子。"
+      };
+    }
+
+    var actOf = {
+      direct: (kind === "policy") ? "support" : (kind === "accident" ? "petition" : (pos ? "support" : "petition")),
+      hurt: "petition", rival: "attack", superior: "cover"
+    };
+    var who = {
+      direct: { name: dName, id: dId, title: dTitle },
+      hurt: { name: gName, id: "", title: "满意度 " + gSat + " · 占比 " + gShare + "%" },
+      rival: { name: rName, id: rId, title: rTitle },
+      superior: { name: sName, id: sId, title: sTitle }
+    };
+    var out = [];
+    ROLE_KEYS.forEach(function (rk) {
+      var k = actOf[rk], w = who[rk];
+      out.push({
+        role: rk, roleName: ROLE_NAME[rk], who: w.name, whoId: w.id, whoTitle: w.title,
+        cause: v[rk].cause, text: v[rk].text,
+        act: { k: k, name: ACT_NAME[k], desc: "", fx: {}, log: "" }
+      });
+    });
+    return out;
+  }
+
+  function actDesc(act) {
+    var fx = act.fx || {};
+    function sg(v) { return (v > 0 ? "+" : "") + v; }
+    if (act.k === "petition") return "联名上访递材料（信访 " + sg(fin(fx.petition, 0)) + "）";
+    if (act.k === "support") return "公开表态拥护（口碑 " + sg(fin(fx.popularity, 0)) + "、高层信任 " + sg(fin(fx.trust, 0)) + (fx.whoTrust ? "、当事人信任 " + sg(fx.whoTrust) : "") + "）";
+    if (act.k === "attack") return "借这件事在派系里发难（高层信任 " + sg(fin(fx.trust, 0)) + "、信访 " + sg(fin(fx.petition, 0)) + (fx.rivalTrust ? "、对手派系信任 " + sg(fx.rivalTrust) : "") + "）";
+    if (act.k === "cover") return "向下打招呼压事（信访 " + sg(fin(fx.petition, 0)) + "、廉洁 " + sg(fin(fx.integrity, 0)) + "、高层信任 " + sg(fin(fx.trust, 0)) + (fx.discipline ? "、纪律热度 +" + fx.discipline : "") + "）";
+    return "";
+  }
+
+  function applyAct(G, ev, v) {
+    var lo = G.local || (G.local = {}), st = G.stats || (G.stats = {});
+    var fx = {}, k = v.act.k;
+    function bump(obj, key, delta, min, max) {
+      if (typeof obj[key] !== "number") return 0;
+      var b = obj[key], nv = clamp(b + delta, min, max);
+      obj[key] = r1(nv);
+      return r1(obj[key] - r1(b));
+    }
+    if (k === "petition") {
+      fx.petition = bump(lo, "petition", 1.3, 0, 100);
+      pushLogText(G, "各说 · " + ev.kindName + "「" + ev.title + "」：" + v.roleName + "（" + v.who + "）联名上访递材料，信访 " + fx.petition + " 点。", "warn");
+      pushRumorSafe(G, "appeal", v.who + "那边的人为「" + ev.title + "」的事递了材料，说日子过不下去。", v.whoId);
+    } else if (k === "support") {
+      fx.popularity = bump(st, "popularity", 0.8, 0, 100);
+      fx.trust = bump(st, "trust", 0.5, 0, 100);
+      if (v.whoId && G.rel && G.rel[v.whoId] && typeof G.rel[v.whoId].trust === "number") {
+        var b1 = G.rel[v.whoId].trust; G.rel[v.whoId].trust = r1(clamp(b1 + 2, 0, 100)); fx.whoTrust = r1(G.rel[v.whoId].trust - b1);
+      }
+      pushLogText(G, "各说 · " + ev.kindName + "「" + ev.title + "」：" + v.who + "公开表态拥护，口碑 +" + fx.popularity + "、高层信任 +" + fx.trust + "。", "good");
+    } else if (k === "attack") {
+      fx.trust = bump(st, "trust", -1.1, 0, 100);
+      fx.petition = bump(lo, "petition", 0.6, 0, 100);
+      if (v.whoId && G.rel && G.rel[v.whoId] && typeof G.rel[v.whoId].trust === "number") {
+        var b2 = G.rel[v.whoId].trust; G.rel[v.whoId].trust = r1(clamp(b2 - 3, 0, 100)); fx.rivalTrust = r1(G.rel[v.whoId].trust - b2);
+      }
+      pushLogText(G, "各说 · " + ev.kindName + "「" + ev.title + "」：" + v.whoTitle + "借这件事在派系里发难，高层信任 " + fx.trust + "、信访 +" + fx.petition + "。", "warn");
+      pushRumorSafe(G, "faction", v.whoTitle + "的人拿「" + ev.title + "」说事，会上会下都在递话。", v.whoId);
+    } else if (k === "cover") {
+      fx.petition = bump(lo, "petition", -0.9, 0, 100);
+      fx.integrity = bump(st, "integrity", -0.5, 0, 100);
+      fx.trust = bump(st, "trust", 0.3, 0, 100);
+      if (G.hidden && typeof G.hidden.discipline === "number") {
+        var bd = G.hidden.discipline; G.hidden.discipline = r1(clamp(bd + 0.8, 0, 100)); fx.discipline = r1(G.hidden.discipline - bd);
+      }
+      pushLogText(G, "各说 · " + ev.kindName + "「" + ev.title + "」：" + v.who + "向下打招呼压事，信访 " + fx.petition + "、廉洁 " + fx.integrity + "。", "");
+    }
+    v.act.fx = fx;
+    v.act.desc = actDesc(v.act);
+    return fx;
+  }
+
+  function land(G, input) {
+    G = G || G0(); if (!G || !input) return null;
+    var kind = KINDS[input.kind] ? input.kind : "";
+    if (!kind) return null;
+    var M = ensure(G);
+    if (input.eventKey && M.seen["key:" + input.eventKey]) return null;
+    if (input.newsId && M.seen["news:" + input.newsId]) return null;
+    if (input.ref && M.seen["ref:" + input.ref]) return null;
+    var before = {
+      petition: fin(G.local && G.local.petition, 50), popularity: fin(G.stats && G.stats.popularity, 50),
+      trust: fin(G.stats && G.stats.trust, 50), integrity: fin(G.stats && G.stats.integrity, 50)
+    };
+    var voices = buildVoices(G, kind, input);
+    M.seq = fin(M.seq, 0) + 1;
+    var ev = {
+      id: "mv" + M.seq, kind: kind, kindName: KINDS[kind].n,
+      y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), ym: fin(G.year, 1) * 12 + fin(G.month, 1),
+      title: input.title || "未名事件", sub: input.sub || "", place: input.place || "", outlet: input.outlet || "",
+      newsId: input.newsId || "", ref: input.ref || "", eventKey: input.eventKey || "",
+      voices: voices, netFx: {}, acts: []
+    };
+    voices.forEach(function (v) {
+      applyAct(G, ev, v);
+      ev.acts.push({ role: v.role, who: v.who, k: v.act.k, name: v.act.name, fx: v.act.fx });
+    });
+    ev.netFx = {
+      petition: r1(fin(G.local && G.local.petition, 50) - before.petition),
+      popularity: r1(fin(G.stats && G.stats.popularity, 50) - before.popularity),
+      trust: r1(fin(G.stats && G.stats.trust, 50) - before.trust),
+      integrity: r1(fin(G.stats && G.stats.integrity, 50) - before.integrity)
+    };
+    M.events.push(ev);
+    while (M.events.length > 24) M.events.shift();
+    M.byKind[kind] = fin(M.byKind[kind], 0) + 1;
+    if (input.eventKey) M.seen["key:" + input.eventKey] = ev.id;
+    if (input.newsId) M.seen["news:" + input.newsId] = ev.id;
+    if (input.ref) M.seen["ref:" + input.ref] = ev.id;
+    ev.acts.forEach(function (a) {
+      M.acts.unshift({ y: ev.y, m: ev.m, id: ev.id, title: ev.title, role: a.role, who: a.who, k: a.k, name: a.name, fx: a.fx });
+    });
+    while (M.acts.length > 60) M.acts.pop();
+    return ev;
+  }
+
+  function onNews(G, it) {
+    if (!G || !it || it.same) return null;
+    if (fin(it.importance, 1) < 2) return null;
+    var kind = classify(it);
+    if (!kind) return null;
+    return land(G, { kind: kind, title: it.title, sub: it.sub || "", place: it.place || "", outlet: it.outlet || "", newsId: it.id, eventKey: it.eventKey || "", cat: it.cat, facts: it.facts || [], people: it.people || [] });
+  }
+  function onPolicyOrder(G, order) {
+    if (!G || !order || !order.pass) return null;
+    return land(G, {
+      kind: "policy", title: order.t || "会议决议",
+      sub: (order.no || "") + " 交" + (order.dept || "承办部门") + "承办",
+      place: (root.WORLD && root.WORLD.province) || "", outlet: "", ref: "order:" + (order.id || order.no || ""),
+      dept: order.dept || "", signer: order.signer || ""
+    });
+  }
+  function onGazette(G, type, title, text) {
+    if (!G || (type !== "personnel" && type !== "notice")) return null;
+    if (!title || !/任|免|调|提|查|通|退|辞|换|选|就|奖|处/.test(title)) return null;
+    return land(G, { kind: "personnel", title: title, sub: String(text || "").slice(0, 60), place: "", outlet: "", ref: "gz:" + absY(G, G.year) + "|" + fin(G.month, 1) + "|" + title });
+  }
+  function onDisaster(G, ev) {
+    if (!G || !ev) return null;
+    return land(G, { kind: "accident", title: ev.title || ("灾情·" + (ev.place || "灾区")), sub: ev.sub || "", place: ev.place || "", outlet: ev.outlet || "", eventKey: ev.eventKey || ("live:" + ev.id), ref: "live:" + ev.id });
+  }
+
+  function findForNews(G, it) {
+    if (!G || !it) return null;
+    var M = ensure(G), out = null;
+    for (var i = M.events.length - 1; i >= 0; i--) {
+      var e = M.events[i];
+      if (!e) continue;
+      if (e.newsId === it.id || (it.eventKey && e.eventKey === it.eventKey) || (it.same && e.newsId === it.same) || (it.same && e.eventKey && e.eventKey === it.eventKey)) { out = e; break; }
+    }
+    return out;
+  }
+  function latestOf(G, kind) {
+    var M = ensure(G || G0()); if (!M) return null;
+    for (var i = M.events.length - 1; i >= 0; i--) if (!kind || M.events[i].kind === kind) return M.events[i];
+    return null;
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function fmtFx(v) { v = fin(v, 0); return (v > 0 ? "+" : "") + v; }
+  function voiceHtml(v) {
+    return '<div class="mv-v" data-role="' + esc(v.role) + '" style="margin-top:8px;padding:9px 11px;border-radius:9px;background:#F7F2E7;border-left:3px solid #8C3A2B">'
+      + '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><b style="font-size:12.5px;color:#8C3A2B">' + esc(v.roleName) + ' · ' + esc(v.who) + '</b><span style="font-size:11.5px;color:#7A6A58">' + esc(v.whoTitle) + '</span></div>'
+      + '<div class="mv-cause" style="font-size:12px;color:#5C6570;margin-top:3px">他们怎么解释因果：' + esc(v.cause) + '</div>'
+      + '<div class="mv-say" style="font-size:13px;line-height:1.7;margin-top:3px">「' + esc(v.text) + '」</div>'
+      + '<div class="mv-act" style="font-size:12px;color:#8A5F1E;margin-top:3px">已采取 · ' + esc(v.act.name) + '：' + esc(v.act.desc) + '</div>'
+      + '</div>';
+  }
+  function eventHtml(e) {
+    if (!e) return "";
+    return '<div class="mv-ev" data-kind="' + esc(e.kind) + '" data-id="' + esc(e.id) + '" style="background:#FBF9F4;border:1px solid #E4DCCB;border-radius:12px;padding:12px 14px;margin-bottom:12px">'
+      + '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><b style="font-size:14px">' + esc(e.title) + '</b>'
+      + '<span style="font-size:11.5px;color:#7A6A58">' + esc(e.kindName) + ' · ' + esc(e.ay) + ' 年 ' + esc(e.m) + ' 月' + (e.place ? ' · ' + esc(e.place) : '') + '</span></div>'
+      + (e.sub ? '<div style="font-size:12px;color:#5C6570;margin-top:2px">' + esc(e.sub) + '</div>' : '')
+      + ROLE_KEYS.map(function (rk) { var v = (e.voices || []).filter(function (x) { return x.role === rk; })[0]; return v ? voiceHtml(v) : ''; }).join('')
+      + '<div class="mv-net" style="font-size:12px;color:#5C6570;margin-top:8px">四方动作净效果：信访 ' + fmtFx(e.netFx && e.netFx.petition) + '、口碑 ' + fmtFx(e.netFx && e.netFx.popularity) + '、高层信任 ' + fmtFx(e.netFx && e.netFx.trust) + '、廉洁 ' + fmtFx(e.netFx && e.netFx.integrity) + '</div>'
+      + (e.newsId ? '<div style="margin-top:6px"><button type="button" class="icon-btn" style="font-size:11.5px" onclick="HX.multiVoice.openNews(\'' + esc(e.newsId) + '\')">看媒体主稿</button></div>' : '')
+      + '</div>';
+  }
+  function articleCardHtml(G, it) {
+    G = G || G0(); if (!G || !it) return "";
+    try {
+      var e = findForNews(G, it);
+      if (!e) return "";
+      return '<div class="mv-art" data-id="' + esc(e.id) + '" style="margin-top:14px;background:#F7F2E7;border:1px solid #E4DCCB;border-radius:11px;padding:11px 13px">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:13px;color:#8C3A2B">同一件事，四种说法</b>'
+        + '<button type="button" class="icon-btn" style="font-size:11.5px" onclick="HX.multiVoice.openDom(\'\',\'' + esc(e.id) + '\')">展开四份完整自述</button></div>'
+        + '<div style="font-size:12px;color:#5C6570;margin:4px 0 2px">除了媒体主稿，这件事在四个位置上各有各的因果和算法：</div>'
+        + ROLE_KEYS.map(function (rk) {
+          var v = (e.voices || []).filter(function (x) { return x.role === rk; })[0];
+          if (!v) return '';
+          return '<div class="mv-brief" data-role="' + esc(rk) + '" style="margin-top:5px;font-size:12.5px;line-height:1.65"><b>' + esc(v.roleName) + '（' + esc(v.who) + '）：</b>「' + esc(v.text) + '」<span style="color:#8A5F1E"> → 已' + esc(v.act.name) + '</span></div>';
+        }).join('')
+        + '</div>';
+    } catch (err) { return ""; }
+  }
+  function newsBarHtml(G) {
+    G = G || G0(); if (!G) return "";
+    try {
+      var M = ensure(G), total = (M.events || []).length;
+      return '<div id="hxMultiVoiceBar" class="nws-wbox" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px">'
+        + '<div style="font-size:12.5px"><b style="color:#8C3A2B">各说 · 同一件事四种说法</b><span style="color:#5C6570">　已记 ' + total + ' 件事：政策 ' + fin(M.byKind.policy, 0) + ' · 事故 ' + fin(M.byKind.accident, 0) + ' · 人事 ' + fin(M.byKind.personnel, 0) + '。每件除主稿外还有当事人、受损群体、对手派系、上级组织者四份自述与已落地的后续动作。</span></div>'
+        + '<button type="button" class="nws-wbtn" onclick="HX.multiVoice.openDom()">打开各说</button></div>';
+    } catch (err) { return ""; }
+  }
+
+  var _cur = "all", _focus = "";
+  function bodyHtml(kind) {
+    var G = G0(); if (!G) return "";
+    var M = ensure(G);
+    if (kind && (kind === "all" || KINDS[kind])) _cur = kind;
+    var cur = (_cur === "all" || KINDS[_cur]) ? _cur : "all";
+    var tabs = [{ k: "all", n: "全部" }].concat(KIND_KEYS.map(function (k) { return { k: k, n: KINDS[k].n }; })).map(function (t) {
+      var on = t.k === cur;
+      return '<button type="button" class="mv-tab' + (on ? " on" : "") + '" data-kind="' + t.k + '" onclick="HX.multiVoice.actDom(\'tab\',\'' + t.k + '\')" style="padding:7px 12px;border-radius:8px;border:1.5px solid ' + (on ? "#8C3A2B" : "#D8D0BF") + ';background:' + (on ? "#F6EAE5" : "#FBF9F4") + ';cursor:pointer;font-size:13px;color:#27384B">'
+        + esc(t.n) + '<span style="font-size:11px;color:#8A7A66"> · ' + (t.k === "all" ? (M.events || []).length : fin(M.byKind[t.k], 0)) + '</span></button>';
+    }).join("");
+    var list = (M.events || []).filter(function (e) { return cur === "all" || e.kind === cur; }).slice().reverse();
+    if (_focus) list.sort(function (a, b) { return (b.id === _focus ? 1 : 0) - (a.id === _focus ? 1 : 0); });
+    var cards = list.length ? list.map(function (e) { return eventHtml(e); }).join("") : '<div style="font-size:12.5px;color:#7A6A58;padding:10px 0">这一栏还没有记录。重大政策、事故灾害与人事任免落地后，这里会自动生成四份立场自述。</div>';
+    return '<div id="hxMultiVoiceBody" style="max-width:920px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px"><div><b style="font-size:19px">各说 · 同一件事四种说法</b><div style="font-size:12px;color:#666">媒体主稿之外：直接当事人 / 受损群体 / 对手派系 / 上级组织者各说各的因果，并各自采取真实后续动作</div></div>'
+      + '<button type="button" class="btn ghost" onclick="HX.multiVoice.closeDom()">关闭返回</button></div>'
+      + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">同一份文件、同一场事故、同一纸任免，落到不同人头上就是四本账：有人算前程，有人算日子，有人算派系得失，有人算怎么把事先按住。四份自述里引用的数字全部现读存档。</div>'
+      + '<div class="mv-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + tabs + '</div>'
+      + '<div class="mv-list">' + cards + '</div></div>';
+  }
+  function openDom(kind, focusId) {
+    if (typeof document === "undefined") return false;
+    if (kind && (kind === "all" || KINDS[kind])) _cur = kind;
+    if (focusId !== undefined) _focus = focusId || "";
+    var el = document.getElementById("hxMultiVoiceOv");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "hxMultiVoiceOv";
+      el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
+      document.body.appendChild(el);
+    }
+    el.innerHTML = bodyHtml();
+    return true;
+  }
+  function refreshDom() { var el = document.getElementById("hxMultiVoiceOv"); if (el) el.innerHTML = bodyHtml(); }
+  function closeDom() { var el = document.getElementById("hxMultiVoiceOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
+  function openNews(id) {
+    try { closeDom(); } catch (e) { }
+    try { if (root.HX && HX.news && HX.news.openArticle) HX.news.openArticle(id); } catch (e) { }
+    return true;
+  }
+  function actDom(fn, a1) {
+    var G = G0(); if (!G) return { ok: false, err: "没有游戏" };
+    var r = { ok: true };
+    if (fn === "tab" && (a1 === "all" || KINDS[a1])) { _cur = a1; r.kind = a1; }
+    else if (fn === "focus") { _focus = a1 || ""; r.focus = _focus; }
+    else return { ok: false, err: "未知操作" };
+    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+    refreshDom();
+    return r;
+  }
+
+  HX.multiVoice = {
+    KINDS: KINDS, KIND_KEYS: KIND_KEYS, ROLE_KEYS: ROLE_KEYS, ROLE_NAME: ROLE_NAME, ACT_NAME: ACT_NAME,
+    ensure: ensure, classify: classify, buildVoices: buildVoices, land: land,
+    onNews: onNews, onPolicyOrder: onPolicyOrder, onGazette: onGazette, onDisaster: onDisaster,
+    findForNews: findForNews, latestOf: latestOf,
+    voiceHtml: voiceHtml, eventHtml: eventHtml, articleCardHtml: articleCardHtml, newsBarHtml: newsBarHtml, bodyHtml: bodyHtml,
+    openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom, openNews: openNews,
+    _pickGroup: pickGroup, _pickRival: pickRivalFaction
+  };
+})(typeof window !== "undefined" ? window : this);
+
 /* ===== 幽默与讽刺专门语调演出层（0.93.51「场面」，31.8-6） =====
    四类场合：会议汇报 meet / 迎检述职 inspect / 饭局敬酒 banquet / 交办批复 approve。
    每张演出卡固定三段：① 台面官话引用 ② 现场真实数据反差（全部现读 G.local / G.stats / G.infoGate /
@@ -67645,6 +68118,7 @@ function pushGazette(type,title,text,when){
       pools[k]--;
     }
   });
+  if(type==="personnel"||type==="notice"){try{if(typeof G!=="undefined"&&G&&window.HX&&HX.multiVoice)HX.multiVoice.onGazette(G,type,title,text);}catch(eMv){}}
 }
 function gzSeen(title){
   return (G.gazette||[]).some(function(g){return g.abs===absYear()&&g.title===title;});
@@ -124819,6 +125293,7 @@ var HX_GD = (function () {
     /* 重大报道（重要度≥4、非次稿）自动列入督办台账，最多 3 项自动条目 */
     if (!o.same && it.importance >= 4) { try { autoWatch(G, N, it); } catch (eAw) { } }
     if (N.items.length > 420) N.items.length = 420;
+    try { if (!o.same && it.importance >= 2 && root.HX && root.HX.multiVoice) root.HX.multiVoice.onNews(G, it); } catch (eMv) { }
     return it;
   }
 
@@ -125926,6 +126401,7 @@ var HX_GD = (function () {
       + (o ? '<p class="nws-p" style="font-size:12.5px;color:var(--ink-3,#5F676E);text-indent:0">媒体立场：' + esc(o.stance) + '。</p>' : '')
       + pplBox + countryBox + watchBox + relBox + facBox + regionBox
       + follow + relHtml
+      + ((root.HX && root.HX.multiVoice) ? root.HX.multiVoice.articleCardHtml(G, it) : '')
       + '</article></div>';
   }
 
@@ -126055,7 +126531,7 @@ var HX_GD = (function () {
     var total = (N.items || []).length;
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function" ? root.screenTop("新闻中心", "中枢通讯 · 今日 " + absY(G.year) + " 年 " + fin(G.month, 1) + " 月 · 累计 " + total + " 条", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
-      + '<div class="screen-body"><div class="nws-wrap">' + tickHtml + watchListHtml(G, N) + searchBar + '<div class="nws-tabs">' + tabs + '</div>' + body
+      + '<div class="screen-body"><div class="nws-wrap">' + tickHtml + watchListHtml(G, N) + ((root.HX && root.HX.multiVoice) ? root.HX.multiVoice.newsBarHtml(G) : '') + searchBar + '<div class="nws-tabs">' + tabs + '</div>' + body
       + '<div class="stat-help" style="margin-top:12px">所有稿件均由游戏内真实状态生成：经济、财政、企业、政策台账、年度公报与涉外事件；同一事件的不同媒体视角共用同一组事实。每条稿都标明来源与可信度：官方通稿（高）、部门通报与记者走访与驻外电讯（较高）、外媒转引（待核实）、坊间传闻（未证实）。</div>'
       + '</div></div></div></div>';
   }
@@ -126338,6 +126814,7 @@ var HX_GD = (function () {
       var list = Array.isArray(res.news) ? res.news : [res.news];
       list.forEach(function (n) { addNews(G, ev, n); });
     }
+    if (ev.kind === "disaster") { try { if (root.HX && root.HX.multiVoice) root.HX.multiVoice.onDisaster(G, ev); } catch (eMv) { } }
   }
 
   /* 按当前时间同步所有事件：解锁阶段、结束收官 */
@@ -133824,6 +134301,7 @@ function meetExecOnVote(ms,ag,optIdx,pass){
       order.no+"。"+(pass?"表决通过，交"+dept+"承办，限四个月内回告。":"议题未通过，方案搁下。")
       +(spend?("本级为此列支 "+spend+" 元，年末账上见。"):""),{tags:["会议"]});}catch(eCh){}
   }
+  if(pass){try{if(window.HX&&HX.multiVoice)HX.multiVoice.onPolicyOrder(G,order);}catch(eMv){}}
   return order;
 }
 function meetExecTick(){
