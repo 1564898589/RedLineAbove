@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.72";
-var GAME_BUILD="2026-12-25.27";
+var GAME_VERSION="0.93.73";
+var GAME_BUILD="2026-12-25.28";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.73",name:"齐头",date:"2026-12-25",
+   lead:"人物弧光、各说四份自述、呈报虚实三个弹层在手机上也把标题和「关闭返回」摆到同一排，标签改成两列或三列齐头排列。",
+   groups:[
+    {kind:"fix",items:[
+      "人物弧光 / 各说 / 信息门控三个弹层手机端（≤600px）统一版式：标题与「关闭返回」同排左右对齐、副标题在标题下整行铺开、弹层内边距由 18px 收到 13px。",
+      "人物弧光六枚阶段标签在手机端排成三列两行、各说四枚标签排成两列两行，按钮等宽居中；桌面端保持原单行自适应排列。"
+    ]},
+    {kind:"tune",items:[
+      "本次只调三个弹层的手机头部与标签排布，不改弧光阶段规则、各说角色数值与门控核实渠道。"
+    ]}
+   ]
+  },
   {v:"0.93.72",name:"顺手",date:"2026-12-25",
    lead:"手机上打开场面弹层，标题和「关闭返回」不再上下错开占两行；四个常用弹层也都能按 Esc 直接收起，不用再去够那个按钮。",
    groups:[
@@ -60871,8 +60883,8 @@ function hxFacTick(){
     if (_focus) list.sort(function (a, b) { return (b.id === _focus ? 1 : 0) - (a.id === _focus ? 1 : 0); });
     var cards = list.length ? list.map(personHtml).join("") : '<div style="font-size:12.5px;color:#7A6A58;padding:10px 0">这一栏暂时没有人。</div>';
     return '<div id="hxArcLightBody" style="max-width:920px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px"><div><b style="font-size:19px">人物弧光 · 敌友与手段善恶</b><div style="font-size:12px;color:#666">敌对 → 戒备 → 有限合作 → 盟友 → 变质：按利益冲突、共同危机与玩家恩怨互动动态演化，每次转变改变其后续行为概率</div></div>'
-      + '<button type="button" class="btn ghost" onclick="HX.arcLight.closeDom()">关闭返回</button></div>'
+      + '<div class="hxm-head"><b class="hxm-title">人物弧光 · 敌友与手段善恶</b><div class="hxm-sub">敌对 → 戒备 → 有限合作 → 盟友 → 变质：按利益冲突、共同危机与玩家恩怨互动动态演化，每次转变改变其后续行为概率</div>'
+      + '<button type="button" class="btn ghost hxm-close" onclick="HX.arcLight.closeDom()">关闭返回</button></div>'
       + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">没有谁天生是反派，也没有谁永远是盟友：宽恕、让利、联手能把宿敌拉上桌，背刺与利益冲突也能把盟友推成变质。分数与善度每月按真实关系、派系冲突与外部危机漂移，四类互动由你的私下动作直接写入。</div>'
       + eventsHtml(G, A)
       + '<div class="al-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + tabs + '</div>'
@@ -61720,8 +61732,8 @@ function hxFacTick(){
     if (_focus) list.sort(function (a, b) { return (b.id === _focus ? 1 : 0) - (a.id === _focus ? 1 : 0); });
     var cards = list.length ? list.map(function (e) { return eventHtml(e); }).join("") : '<div style="font-size:12.5px;color:#7A6A58;padding:10px 0">这一栏还没有记录。重大政策、事故灾害与人事任免落地后，这里会自动生成四份立场自述。</div>';
     return '<div id="hxMultiVoiceBody" style="max-width:920px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px"><div><b style="font-size:19px">各说 · 同一件事四种说法</b><div style="font-size:12px;color:#666">媒体主稿之外：直接当事人 / 受损群体 / 对手派系 / 上级组织者各说各的因果，并各自采取真实后续动作</div></div>'
-      + '<button type="button" class="btn ghost" onclick="HX.multiVoice.closeDom()">关闭返回</button></div>'
+      + '<div class="hxm-head"><b class="hxm-title">各说 · 同一件事四种说法</b><div class="hxm-sub">媒体主稿之外：直接当事人 / 受损群体 / 对手派系 / 上级组织者各说各的因果，并各自采取真实后续动作</div>'
+      + '<button type="button" class="btn ghost hxm-close" onclick="HX.multiVoice.closeDom()">关闭返回</button></div>'
       + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">同一份文件、同一场事故、同一纸任免，落到不同人头上就是四本账：有人算前程，有人算日子，有人算派系得失，有人算怎么把事先按住。四份自述里引用的数字全部现读存档。</div>'
       + '<div class="mv-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + tabs + '</div>'
       + '<div class="mv-list">' + cards + '</div></div>';
@@ -63471,9 +63483,9 @@ function hxFacTick(){
     }).join("");
 
     return '<div class="ig-in" style="max-width:920px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px">'
-      + '<div><b style="font-size:19px">呈报虚实与信息门控</b><div style="font-size:12px;color:#666">当前职级序 ' + G.rank + ' · 精力 ' + Math.round(fin(G.energy, 0)) + ' · 人脉 ' + Math.round(fin(G.conn, 0)) + ' · 审计风险 ' + Math.round(fin(G.hidden && G.hidden.audit, 0)) + '</div></div>'
-      + '<button type="button" class="btn ghost" onclick="HX.infoGate.closeDom()">关闭返回</button></div>'
+      + '<div class="hxm-head">'
+      + '<b class="hxm-title">呈报虚实与信息门控</b><div class="hxm-sub">当前职级序 ' + G.rank + ' · 精力 ' + Math.round(fin(G.energy, 0)) + ' · 人脉 ' + Math.round(fin(G.conn, 0)) + ' · 审计风险 ' + Math.round(fin(G.hidden && G.hidden.audit, 0)) + '</div>'
+      + '<button type="button" class="btn ghost hxm-close" onclick="HX.infoGate.closeDom()">关闭返回</button></div>'
       + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">你看到的面板数字是「下级呈报值」，正向往高报、压力往低报，真值越糟遮得越狠。核实过的数 6 个月内可信（随时间缓慢回潮）。按未核实的呈报数立硬指标承诺，到期上级按真值考核；先核实再立誓最稳，发现被坑后可在核实真值后更正口径止损。</div>'
       + '<div class="sec-t" style="margin:12px 0 6px">一、八项态势底数：核实与立誓</div>' + rows
       + '<div class="sec-t" style="margin:12px 0 6px">二、你立过的态势承诺（最多同时 2 份未结）</div>' + (orders || '<div class="fac-note">目前没有立下的态势承诺。</div>')
@@ -150599,6 +150611,23 @@ html:root{
   .ts-close{padding:6px 10px !important;font-size:12px !important;align-self:start;margin-top:2px;}
   .ts-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
   .ts-tabs .ts-tab{width:100%;text-align:center;padding:8px 6px !important;font-size:12.5px !important;}
+}
+</style>
+<style id="hx-modals-09373">
+/* 0.93.73「齐头」：弧光/各说/门控弹层手机端头部与标签齐头排列 */
+.hxm-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title close" "sub close";align-items:center;column-gap:10px;border-bottom:2px solid #8C3A2B;padding-bottom:10px;}
+.hxm-title{grid-area:title;font-size:19px;line-height:1.35;color:#27384B;}
+.hxm-sub{grid-area:sub;font-size:12px;line-height:1.6;color:#666;margin-top:2px;}
+.hxm-close{grid-area:close;align-self:center;white-space:nowrap;}
+@media (max-width:600px){
+  #hxMultiVoiceBody,#hxArcLightBody,.ig-in{padding:13px 13px 18px !important;border-radius:12px !important;}
+  .hxm-title{font-size:16px;}
+  .hxm-sub{font-size:11.5px;}
+  .hxm-close{padding:6px 10px !important;font-size:12px !important;align-self:start;margin-top:2px;}
+  #hxMultiVoiceBody .mv-tabs{display:grid !important;grid-template-columns:1fr 1fr;gap:8px !important;}
+  #hxMultiVoiceBody .mv-tabs .mv-tab{width:100%;text-align:center;padding:7px 6px !important;font-size:12.5px !important;}
+  #hxArcLightBody .al-tabs{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px !important;}
+  #hxArcLightBody .al-tabs .al-tab{width:100%;text-align:center;padding:7px 4px !important;font-size:12px !important;}
 }
 </style>
 <style>
