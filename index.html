@@ -51474,11 +51474,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.69";
-var GAME_BUILD="2026-12-25.24";
+var GAME_VERSION="0.93.70";
+var GAME_BUILD="2026-12-25.25";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.70",name:"看准",date:"2026-12-25",
+   lead:"主屏态势上的「未核」标不再只是看着着急——点一下就直接跳到那一项底数前；场面卡上的真账块也能一眼看出有几项已经核过。",
+   groups:[
+    {kind:"new",items:[
+      "主屏「本级态势呈报表」八枚指标胶囊升级为可点按钮（按已核绿/较实黄/未核红描边），点击直接打开信息门控面板并定位滚动到对应指标行、亮起琥珀色高亮描边。",
+      "场面演出卡「② 现场真实数据」标题行右侧新增「底数核实 已核 M/N」小胶囊按钮：实时显示八项态势底数中已核实的项数，点击一键打开核实面板；私下打听核完一项后数字即时增加。",
+      "信息门控弹层打开时自动提升到场面等弹层之上（层叠顺序修正），从其他弹层内点入不会被遮挡。"
+    ]},
+    {kind:"tune",items:[
+      "本次只加跨面板定位跳转与核实覆盖状态展示，不改核实渠道成本、把握度回潮与承诺结算数值。"
+    ]}
+   ]
+  },
   {v:"0.93.69",name:"对账",date:"2026-12-25",
    lead:"在场合上偷听到的那句真话，不该转身就忘——现在它会直接记进你的底数核实表里；底数面板也把「为什么不能核」写明在按钮底下。",
    groups:[
@@ -62182,8 +62195,18 @@ function hxFacTick(){
     if (cls === "ts-official") { bg = "#F1F5F8"; bar = "#5B7691"; lc = "#4A627A"; tc = "#2E4359"; }
     else if (cls === "ts-contrast") { bg = "#FCF4E2"; bar = "#C98C2B"; lc = "#A36D15"; tc = "#27384B"; }
     else if (cls === "ts-aside") { bg = "#F3F1F6"; bar = "#7A6A86"; lc = "#6A5878"; tc = "#27384B"; }
+    var gateBtn = "";
+    if (cls === "ts-contrast") {
+      try {
+        if (root.HX && HX.infoGate && typeof HX.infoGate.gateCoverage === "function") {
+          var gc = HX.infoGate.gateCoverage(G0());
+          gateBtn = '<button type="button" class="ts-gate-btn" title="点击查看/核实本级底数" onclick="HX.infoGate.openDom()" style="font-size:11px;padding:1px 7px;border-radius:6px;border:1px solid ' + (gc.v > 0 ? "#9CC7AE" : "#D8C9A8") + ';background:' + (gc.v > 0 ? "#EFF8F2" : "#FBF9F4") + ';color:' + (gc.v > 0 ? "#2E7D4F" : "#8A6A1F") + ';cursor:pointer;letter-spacing:0;font-weight:400">底数核实 已核 ' + gc.v + '/' + gc.n + '</button>';
+        }
+      } catch (eG) { }
+    }
+    var lblStyle = gateBtn ? 'display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:' + lc + ';font-weight:700;letter-spacing:.5px;margin-bottom:3px' : 'font-size:11.5px;color:' + lc + ';font-weight:700;letter-spacing:.5px;margin-bottom:3px';
     return '<div class="ts-part ' + (cls || "") + '" style="margin-top:8px;padding:8px 11px;border-radius:8px;background:' + bg + ';border-left:3px solid ' + bar + '">'
-      + '<div style="font-size:11.5px;color:' + lc + ';font-weight:700;letter-spacing:.5px;margin-bottom:3px">' + esc(label) + '</div>'
+      + '<div style="' + lblStyle + '"><span>' + esc(label) + '</span>' + gateBtn + '</div>'
       + '<div style="font-size:13px;line-height:1.75;color:' + tc + '">' + body + '</div></div>';
   }
   function hlNums(escaped) {
@@ -63248,9 +63271,10 @@ function hxFacTick(){
     ensure(G);
     var chips = DIMS.map(function (d) {
       var v = viewRow(G, d.k);
-      var tag = v.clarity >= 88 ? "已核" : (v.clarity >= 72 ? "较实" : "未核");
-      return '<span style="display:inline-block;margin:2px 5px 2px 0;padding:2px 7px;border-radius:5px;background:#F3EFE5;font-size:12px">'
-        + esc(d.n) + ' <b>' + v.reported + '</b> <i style="font-style:normal;color:' + (v.clarity >= 88 ? "#2E7D4F" : (v.clarity >= 72 ? "#8A6A1F" : "#A04A2A")) + '">[' + tag + ']</i></span>';
+      var lv = v.clarity >= 88 ? 2 : (v.clarity >= 72 ? 1 : 0), tag = lv === 2 ? "已核" : (lv === 1 ? "较实" : "未核");
+      var cc = lv === 2 ? ["#7BA78E", "#2F6B4F", "#F0F8F3"] : (lv === 1 ? ["#D8BC74", "#8A6A1F", "#FCF8EC"] : ["#DDA596", "#A04A2A", "#FCF3F0"]);
+      return '<button type="button" class="ig-chip" data-k="' + esc(d.k) + '" data-ver="' + (v.verified ? 1 : 0) + '" title="点击打开「' + esc(d.n) + '」底数核实与立誓" onclick="HX.infoGate.openDom(\'' + esc(d.k) + '\')" style="display:inline-block;margin:2px 5px 2px 0;padding:2px 8px;border-radius:6px;background:' + cc[2] + ';border:1px solid ' + cc[0] + ';font-size:12px;font-family:inherit;cursor:pointer;color:#27384B">'
+        + esc(d.n) + ' <b>' + v.reported + '</b> <span style="color:' + cc[1] + ';font-weight:700">[' + tag + ']</span></button>';
     }).join("");
     var openN = ensure(G).orders.filter(function (o) { return o.st === "open"; }).length;
     return '<div class="fac-sub ig-box" style="margin-top:10px"><b>本级态势呈报表</b><span>这是你日常看到的呈报口径：下面报喜不报忧时会修饰数字，标 [未核] 的尤其要留个心眼。' + (openN ? ' 当前背着 ' + openN + ' 份硬指标承诺。' : '') + '</span>'
@@ -63313,15 +63337,34 @@ function hxFacTick(){
       + '<div class="sec-t" style="margin:12px 0 6px">二、你立过的态势承诺（最多同时 2 份未结）</div>' + (orders || '<div class="fac-note">目前没有立下的态势承诺。</div>')
       + '<div class="sec-t" style="margin:12px 0 6px">三、密级文件调阅门控（测试你的权限边界）</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + secBtns + '</div>';
   }
-  function openDom() {
+  function gateCoverage(G) {
+    G = G || G0(); if (!G) return { v: 0, n: DIMS.length };
+    var m = 0; DIMS.forEach(function (d) { if (viewRow(G, d.k).verified) m++; });
+    return { v: m, n: DIMS.length };
+  }
+  function openDom(focusK) {
     if (typeof document === "undefined") return false;
     var el = document.getElementById("hxInfoGateOv");
     if (!el) {
       el = document.createElement("div"); el.id = "hxInfoGateOv";
-      el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
-      document.body.appendChild(el);
+      el.style.cssText = "position:fixed;inset:0;z-index:100002;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
     }
-    el.innerHTML = bodyHtml(); return true;
+    el.style.zIndex = "100002";
+    if (el.parentNode !== document.body || document.body.lastElementChild !== el) document.body.appendChild(el);
+    el.innerHTML = bodyHtml();
+    if (focusK && DIM_MAP[focusK]) {
+      var row = el.querySelector('.ig-row[data-k="' + focusK + '"]');
+      if (row) {
+        row.setAttribute("data-flash", "1");
+        row.style.border = "2px solid #C98C2B"; row.style.boxShadow = "0 0 0 3px rgba(201,140,43,.24)";
+        row.style.transition = "box-shadow .4s, border-color .4s";
+        if (typeof row.scrollIntoView === "function") row.scrollIntoView({ block: "center" });
+        setTimeout(function () {
+          if (row && row.getAttribute && row.getAttribute("data-flash") === "1") { row.style.boxShadow = "none"; row.style.border = ""; row.setAttribute("data-flash", "0"); }
+        }, 1800);
+      }
+    }
+    return true;
   }
   function refreshDom() { var el = document.getElementById("hxInfoGateOv"); if (el) el.innerHTML = bodyHtml(); }
   function closeDom() { var el = document.getElementById("hxInfoGateOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
@@ -63330,7 +63373,7 @@ function hxFacTick(){
     ensure: ensure, baseClarity: baseClarity, clarityOf: clarityOf, biasMag: biasMag, reportedVal: reportedVal, viewRow: viewRow,
     verifyWhy: verifyWhy, verify: verify, docQuote: docQuote, peekDoc: peekDoc, pledgePresets: pledgePresets, pledgeWhy: pledgeWhy, pledge: pledge,
     reviseWhy: reviseWhy, revise: revise, settle: settle, tickMonth: tickMonth, actDom: actDom, panelHtml: panelHtml,
-    openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, bodyHtml: bodyHtml, DIMS: DIMS, markVerified: markVerified
+    openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, bodyHtml: bodyHtml, DIMS: DIMS, markVerified: markVerified, gateCoverage: gateCoverage
   };
 })(typeof window !== "undefined" ? window : this);
 
