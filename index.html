@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.86";
-var GAME_BUILD="2026-12-25.41";
+var GAME_VERSION="0.93.87";
+var GAME_BUILD="2026-12-25.42";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.87",name:"借势",date:"2026-12-25",
+   lead:"你在任一摊场合攒到「镇得住场」以上，托人说和时出面的人看在你的面子上少担一份人情：出面人关系分扣减由 4 减到 3（一言九鼎减到 2），说和栏也标出这行加成。",
+   groups:[
+    {kind:"new",items:[
+      "托人说和（斡旋）接入场合声望：四摊场合里取最高档位，达到「镇得住场」档时出面人关系分扣减 -4→-3，达到「一言九鼎」档时 -4→-2；目标方关系分 +6、善度 +2 与出面人信任 -1 不变，返回结果新增 standTier / standSaved / medCost 三个字段。",
+      "弧光弹层人物卡的说和栏在提示语后追加绿色小字「场合声望加成：出面人少扣关系分 1/2」，并给说和栏加 data-boost 属性；提示语里的「关系分 -4」也随档同步显示为 -3 / -2；未达档时两者都不变。"
+    ]},
+    {kind:"tune",items:[
+      "本次只把场合声望接入托人说和的出面人扣分，不改说和条件、精力消耗、每月次数、关系分/善度收益与事件、编年史、流水的其余文案。"
+    ]}
+   ]
+  },
   {v:"0.93.86",name:"居中",date:"2026-12-25",
    lead:"顶栏音乐胶囊不再左对齐留半截空位：圆点与曲名在槽位里居中，槽位也略收紧，手机小钮里的圆点同样居中。",
    groups:[
@@ -60627,7 +60639,7 @@ function hxFacTick(){
   }
 
   /* ---- 托人说和 / 斡旋（0.93.66「斡旋」）：借盟友的人情去捂热敌意，人情从盟友身上扣 ---- */
-  var MEDIATE = { k: "mediate", n: "托人说和", cost: 1, minMedScore: 35, dScore: 6, dMoral: 2, medScoreCost: 4, medTrustCost: 1, dLike: 2, dTrust: 1,
+  var MEDIATE = { k: "mediate", n: "托人说和", cost: 1, minMedScore: 35, dScore: 6, dMoral: 2, medScoreCost: 4, medTrustCost: 1, dLike: 2, dTrust: 1, standSaves: [0, 0, 1, 2],
     d: "请有限合作或盟友出面替你说和：对方关系分 +6、善度 +2（计入本月好处）；出面人替你担人情，关系分 -4、信任 -1。" };
   function meditorsFor(G, targetId) {
     var A = ensure(G), out = [], ym = ymNow(G);
@@ -60657,6 +60669,10 @@ function hxFacTick(){
     } else med = cands[0];
     if (fin(G.energy, 50) < MEDIATE.cost) return { ok: false, err: "精力不足 " + MEDIATE.cost };
     G.energy = r1(clamp(fin(G.energy, 50) - MEDIATE.cost, 0, 100));
+    var mTier = 0;
+    try { if (root.HX && HX.toneShow && typeof HX.toneShow.standOf === "function") { ["meet", "inspect", "banquet", "approve"].forEach(function (oc) { var tt = HX.toneShow.standOf(G, oc).tier; if (tt > mTier) mTier = tt; }); } } catch (eMS) { }
+    var mSave = MEDIATE.standSaves[mTier] || 0;
+    var mCost = Math.max(1, MEDIATE.medScoreCost - mSave);
     var before = p.stage, scB = fin(p.score, 0), bm = fin(p.moral, 50);
     p.score = r1(clamp(scB + MEDIATE.dScore, 0, 100));
     p.moral = r1(clamp(bm + MEDIATE.dMoral, 0, 100));
@@ -60673,7 +60689,7 @@ function hxFacTick(){
     p.lastShift = p.history[p.history.length - 1];
     /* 出面人担人情：关系分下降、信任下降，若因此掉阶段同样走转变修正与历史 */
     var mBefore = med.stage, mScB = fin(med.score, 50);
-    med.score = r1(clamp(mScB - MEDIATE.medScoreCost, 0, 100));
+    med.score = r1(clamp(mScB - mCost, 0, 100));
     med.medOutYm = ym;
     var mAfter = decideStage(med.score, fin(med.moral, 50), med.acts || {});
     med.prevStage = mBefore; med.stage = mAfter;
@@ -60692,7 +60708,7 @@ function hxFacTick(){
     pushRumorSafe(G, "faction", med.name + "前阵子替你向" + p.name + "递了话，两人私下松动了些。", npcId);
     try { if (typeof root.save === "function") root.save(); } catch (eS) { }
     return { ok: true, id: npcId, medId: med.id, medName: med.name, medStage: med.stage, medFrom: mBefore, medScore: med.score, medScoreDelta: r1(med.score - mScB),
-      from: before, to: after, changed: before !== after, score: p.score, moral: p.moral, dScore: dS, dMoral: dM, giveAcc: giveInfo(G, p).acc, energy: -MEDIATE.cost, fx: fx, medFx: mFx };
+      from: before, to: after, changed: before !== after, score: p.score, moral: p.moral, dScore: dS, dMoral: dM, giveAcc: giveInfo(G, p).acc, energy: -MEDIATE.cost, fx: fx, medFx: mFx, standTier: mTier, standSaved: mSave, medCost: mCost };
   }
   function mediateHtml(p) {
     if (!p || p.stage === "coop" || p.stage === "ally") return "";
@@ -60704,14 +60720,19 @@ function hxFacTick(){
       sel = '<select class="al-med-sel" id="al-med-sel-' + esc(p.id) + '" style="max-width:100%;min-width:0;font-size:11.5px;padding:3px 5px;border-radius:6px;border:1px solid #D8D0BF;background:#FBF9F4;color:#27384B">'
         + cands.map(function (q) { return '<option value="' + esc(q.id) + '">' + esc(q.name) + '（' + esc(STAGES[q.stage] ? STAGES[q.stage].n : q.stage) + ' · 关系分 ' + esc(q.score) + '）</option>'; }).join("") + "</select>";
     }
+    var msTier = 0;
+    try { if (root.HX && HX.toneShow && typeof HX.toneShow.standOf === "function") { ["meet", "inspect", "banquet", "approve"].forEach(function (oc) { var tt = HX.toneShow.standOf(G, oc).tier; if (tt > msTier) msTier = tt; }); } } catch (eMB) { }
+    var msSave = MEDIATE.standSaves[msTier] || 0;
+    var boostTip = msSave ? '<span class="al-med-boost" data-save="' + msSave + '" style="font-size:11px;color:#2F6B4F;font-weight:600;margin-left:6px">场合声望加成：出面人少扣关系分 ' + msSave + '</span>' : '';
     var allN = 0;
     Object.keys(ensure(G).people).forEach(function (id) { var q = ensure(G).people[id]; if (q && id !== p.id && (q.stage === "coop" || q.stage === "ally") && fin(q.score, 0) >= MEDIATE.minMedScore) allN++; });
     var btnLabel = done ? "本月已托人说和" : (has ? "托人说和 · 精力 " + MEDIATE.cost : (allN > 0 ? "本月出面人已用完" : "暂无出面人"));
     var hint = done ? "本月已托人说和，下月可再请；双方的人情往来已记入最近记录。" : (has ? MEDIATE.d : (allN > 0 ? "本月能出面的人已经都替你跑过了，下月再请。" : "托人说和需要至少一名有限合作/盟友且关系分 ≥" + MEDIATE.minMedScore + " 的人出面；先把关系经营到有限合作。"));
-    return '<div class="al-med" data-ready="' + (ok ? "1" : "0") + '" data-done="' + (done ? "1" : "0") + '" style="margin-top:6px;padding:6px 8px;border-radius:8px;background:#F3EFE6;border:1px dashed #D8CFC0">'
+    if (msSave && has && hint.indexOf("关系分 -" + MEDIATE.medScoreCost) >= 0) hint = hint.replace("关系分 -" + MEDIATE.medScoreCost, "关系分 -" + (MEDIATE.medScoreCost - msSave));
+    return '<div class="al-med" data-ready="' + (ok ? "1" : "0") + '" data-done="' + (done ? "1" : "0") + '" data-boost="' + msSave + '" style="margin-top:6px;padding:6px 8px;border-radius:8px;background:#F3EFE6;border:1px dashed #D8CFC0">'
       + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' + (done ? "" : sel)
       + '<button type="button" class="al-med-btn" data-act="mediate" data-ready="' + (ok ? "1" : "0") + '" onclick="HX.arcLight.medDom(\'' + esc(p.id) + '\')" style="padding:4px 9px;border-radius:7px;border:1.5px solid ' + (ok ? "#2F6B4F" : "#D8D0BF") + ';background:' + (ok ? "#EAF3EE" : "#F3EEE2") + ';cursor:' + (ok ? "pointer" : "default") + ';font-size:11.5px;color:' + (ok ? "#2F6B4F" : "#7A6A58") + '">' + esc(btnLabel) + "</button></div>"
-      + '<div class="al-med-d" style="font-size:11.5px;color:#6A6052;margin-top:3px;line-height:1.5">' + esc(hint) + "</div></div>";
+      + '<div class="al-med-d" style="font-size:11.5px;color:#6A6052;margin-top:3px;line-height:1.5">' + esc(hint) + boostTip + "</div></div>";
   }
   function medDom(npcId) {
     var mid = null;
