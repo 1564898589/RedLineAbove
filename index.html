@@ -51474,11 +51474,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.71";
-var GAME_BUILD="2026-12-25.26";
+var GAME_VERSION="0.93.72";
+var GAME_BUILD="2026-12-25.27";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.72",name:"顺手",date:"2026-12-25",
+   lead:"手机上打开场面弹层，标题和「关闭返回」不再上下错开占两行；四个常用弹层也都能按 Esc 直接收起，不用再去够那个按钮。",
+   groups:[
+    {kind:"fix",items:[
+      "场面演出弹层手机端（≤600px）改版式：标题与「关闭返回」同排左右对齐、副标题在标题下整行铺开，四类场合标签改成两列两行网格，弹层内边距收窄；桌面端保持原标题左、按钮右布局。",
+      "信息门控、场面演出、各说四份自述、人物弧光四个弹层接入 Esc 关闭：按 Esc 先收起最上层弹层，不误关底下的整屏页或侧栏。",
+      "顶栏槽位归位扩展到带顶栏的结局/终局/退休规划等界面：音乐坞与回顶钮按顶栏槽位贴合，槽位不可见时自动退回默认悬浮位，不再残留上次位置。"
+    ]},
+    {kind:"tune",items:[
+      "本次只调弹层版式与键盘关闭，不改四类场合文本池、接话数值、核实渠道与弧光阶段规则。"
+    ]}
+   ]
+  },
   {v:"0.93.71",name:"归位",date:"2026-12-25",
    lead:"第一眼看到的行动卡上，那一格空白不再是缺图——每一张行动卡都配上了对题的线条图标；音乐坞和回顶按钮也各归其位，不再压住正文。",
    groups:[
@@ -52802,21 +52815,27 @@ function _toTopHost(){try{var sc=document.querySelector(".screen");if(sc&&sc.scr
 function _toTopNow(){var sc=null;try{sc=_toTopHost();}catch(e){}if(sc)return sc.scrollTop||0;return window.scrollY||window.pageYOffset||0;}
 function syncFloatChrome(){
   try{
-    var home=!!(typeof G!=="undefined"&&G&&!G.ended&&!G.screen&&document.querySelector("#app .layout"));
+    var bar=document.querySelector("#app .topbar-in");
+    var dockSlot=document.getElementById("tbDockSlot");
+    var slotMode=!!(bar&&dockSlot);
     var dk=document.getElementById("mxDock");
     var tb=document.getElementById("toTopBtn");
-    if(!home){
-      if(dk){dk.classList.remove("in-bar");dk.style.position="";dk.style.left="";dk.style.right="";dk.style.top="";dk.style.bottom="";dk.style.width="";dk.style.height="";}
-      if(tb){tb.classList.remove("in-bar");tb.classList.remove("in-rail");tb.style.position="";tb.style.left="";tb.style.right="";tb.style.top="";tb.style.bottom="";tb.style.width="";tb.style.height="";}
+    function clearEl(el){
+      if(!el)return;
+      el.classList.remove("in-bar");el.classList.remove("in-rail");
+      el.style.position="";el.style.left="";el.style.right="";el.style.top="";el.style.bottom="";el.style.width="";el.style.height="";
+    }
+    if(!slotMode){
+      clearEl(dk);clearEl(tb);
       return;
     }
-    var dockSlot=document.getElementById("tbDockSlot");
     var topSlot=document.getElementById("tbTopSlot");
     var railSlot=document.getElementById("railTopSlot");
     function placeCenter(el,slot,cls){
       if(!el||!slot)return;
       var r=slot.getBoundingClientRect();
-      if(r.width<1||r.height<1){el.classList.remove(cls);el.style.left="";el.style.right="";el.style.top="";el.style.bottom="";el.style.width="";el.style.height="";return;}
+      if(r.width<1||r.height<1){clearEl(el);return;}
+      el.classList.remove(cls==="in-rail"?"in-bar":"in-rail");
       el.classList.add(cls);
       el.style.position="fixed";
       el.style.left=Math.round(r.left)+"px";
@@ -52828,7 +52847,8 @@ function syncFloatChrome(){
     function placeExact(el,slot,cls){
       if(!el||!slot)return;
       var r=slot.getBoundingClientRect();
-      if(r.width<1||r.height<1){el.classList.remove(cls);return;}
+      if(r.width<1||r.height<1){clearEl(el);return;}
+      el.classList.remove(cls==="in-rail"?"in-bar":"in-rail");
       el.classList.add(cls);
       el.style.position="fixed";
       el.style.left=Math.round(r.left)+"px";
@@ -52841,10 +52861,8 @@ function syncFloatChrome(){
     var mob=window.innerWidth<768;
     var side=document.getElementById("side");
     if(!mob&&railSlot&&side&&getComputedStyle(side).display!=="none"&&getComputedStyle(side).position==="sticky"){
-      tb.classList.remove("in-bar");
       placeExact(tb,railSlot,"in-rail");
     }else{
-      tb.classList.remove("in-rail");
       placeExact(tb,topSlot,"in-bar");
     }
   }catch(eFC){}
@@ -54609,6 +54627,12 @@ function toggleSide(force){
 /* 抽屉挡住整屏，Esc 和转屏都得能收回去 */
 document.addEventListener("keydown",function(e){
   if(e.key!=="Escape")return;
+  try{
+    if(document.getElementById("hxInfoGateOv")&&window.HX&&HX.infoGate&&HX.infoGate.closeDom){HX.infoGate.closeDom();return;}
+    if(document.getElementById("hxToneShowOv")&&window.HX&&HX.toneShow&&HX.toneShow.closeDom){HX.toneShow.closeDom();return;}
+    if(document.getElementById("hxMultiVoiceOv")&&window.HX&&HX.multiVoice&&HX.multiVoice.closeDom){HX.multiVoice.closeDom();return;}
+    if(document.getElementById("hxArcLightOv")&&window.HX&&HX.arcLight&&HX.arcLight.closeDom){HX.arcLight.closeDom();return;}
+  }catch(eModEsc){}
   if(_sideOpen){toggleSide(false);return;}
   try{
     if(document.querySelector(".hs-modal")&&window.HX&&HX.histsim&&HX.histsim.closeModal){HX.histsim.closeModal();return;}
@@ -62379,11 +62403,12 @@ function hxFacTick(){
     var list = T.cards.filter(function (c) { return c.occ === cur; }).slice(-6).reverse();
     var cardsHtml = list.length ? list.map(cardHtml).join("") : '<div style="font-size:12.5px;color:#7A6A58;padding:8px 0">这一场合还没有演出卡，点下面按钮现场生成一张。</div>';
     return '<div id="hxToneShowBody" style="max-width:900px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px">'
-      + '<div><b style="font-size:19px">场面 · 幽默与讽刺语调演出</b><div style="font-size:12px;color:#666">台面官话引用 + 现场真实数据反差 + 旁白冷评与微表情动作 · 四类场合</div></div>'
-      + '<button type="button" class="btn ghost" onclick="HX.toneShow.closeDom()">关闭返回</button></div>'
+      + '<div class="ts-head">'
+      + '<b class="ts-title">场面 · 幽默与讽刺语调演出</b>'
+      + '<div class="ts-sub">台面官话引用 + 现场真实数据反差 + 旁白冷评与微表情动作 · 四类场合</div>'
+      + '<button type="button" class="btn ghost ts-close" onclick="HX.toneShow.closeDom()">关闭返回</button></div>'
       + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">每一张卡都按同一副骨架现搭：先摆台面上那句官话，再把此刻账上的真实数字摊出来，最后给一句冷评和一个在场人的小动作。<b>数字全部现读存档，不编、不演给空气看。</b></div>'
-      + '<div class="ts-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">' + tabs + '</div>'
+      + '<div class="ts-tabs">' + tabs + '</div>'
       + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
       + '<div style="font-size:12.5px;color:#5C6570">当前场合：<b>' + esc(OCC[cur].n) + '</b> — ' + esc(OCC[cur].d) + '</div>'
       + '<button type="button" class="fac-go" onclick="HX.toneShow.actDom(\'make\',\'' + cur + '\')">现场生成一张 · ' + esc(OCC[cur].n) + '</button></div>'
@@ -150558,6 +150583,22 @@ html:root{
   .mx-dock.in-bar .mx-dock-dot{width:8px;height:8px;}
   .mx-dock.in-bar .mx-dock-pop{left:auto;right:0;top:calc(100% + 8px);bottom:auto;width:min(330px,calc(100vw - 24px));}
   .to-top.in-bar{width:30px;height:30px;}
+}
+</style>
+<style id="hx-ts-09372">
+/* 0.93.72「顺手」：场面弹层头部/场合标签版式（桌面不变，手机两列两行） */
+.ts-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title close" "sub close";align-items:center;column-gap:10px;border-bottom:2px solid #8C3A2B;padding-bottom:10px;}
+.ts-title{grid-area:title;font-size:19px;line-height:1.35;color:#27384B;}
+.ts-sub{grid-area:sub;font-size:12px;line-height:1.6;color:#666;margin-top:2px;}
+.ts-close{grid-area:close;align-self:center;white-space:nowrap;}
+.ts-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+@media (max-width:600px){
+  #hxToneShowBody{padding:13px 13px 18px !important;border-radius:12px !important;}
+  .ts-title{font-size:16px;}
+  .ts-sub{font-size:11.5px;}
+  .ts-close{padding:6px 10px !important;font-size:12px !important;align-self:start;margin-top:2px;}
+  .ts-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .ts-tabs .ts-tab{width:100%;text-align:center;padding:8px 6px !important;font-size:12.5px !important;}
 }
 </style>
 <style>
