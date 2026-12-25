@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.87";
-var GAME_BUILD="2026-12-25.42";
+var GAME_VERSION="0.93.88";
+var GAME_BUILD="2026-12-25.43";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.88",name:"总望",date:"2026-12-25",
+   lead:"场面弹层的四枚场合标签下面多了一行「四摊声望合计」：四摊声望加总算总望，过 12/24/36 分依次得「小有名气」「左右逢源」「八面玲珑」三个总称谓，并提示离下一个还差多少。",
+   groups:[
+    {kind:"new",items:[
+      "HX.toneShow 新增 STAND_TOTAL 三档总望（12 小有名气 / 24 左右逢源 / 36 八面玲珑）与 standTotal(G)：汇总会议汇报、迎检述职、饭局敬酒、交办批复四摊当前声望，返回 sum / tier / name / next / nextName / bestOcc / best；只读，不新增存档字段。",
+      "场面弹层在四枚场合标签与声望条之间新增一行 .ts-stand-total（data-sum / data-tier）：「四摊声望合计 N · 总称谓（再攒 M 点到「下一称谓」）」，最高档显示「已达最高总望」；未达第一档显示「尚未起名」，手机窄屏自动折行不挤标签。"
+    ]},
+    {kind:"tune",items:[
+      "本次只加总望汇总与展示，不改单摊声望累加、档位数值、压场回响收益、打听把握、接话与各说加成。"
+    ]}
+   ]
+  },
   {v:"0.93.87",name:"借势",date:"2026-12-25",
    lead:"你在任一摊场合攒到「镇得住场」以上，托人说和时出面的人看在你的面子上少担一份人情：出面人关系分扣减由 4 减到 3（一言九鼎减到 2），说和栏也标出这行加成。",
    groups:[
@@ -62463,6 +62475,24 @@ function hxFacTick(){
     try { if (typeof root.save === "function") root.save(); } catch (eSS) { }
     return { ok: true, occ: st.occ, tier: st.tier, name: st.name, fx: fx, fxText: bits.join("、"), text: text };
   }
+  /* ---- 0.93.88「总望」：四摊声望合计与总称谓（只读展示） ---- */
+  var STAND_TOTAL = [
+    { at: 12, name: "小有名气", d: "四个场合加起来已经有人记得你的名字。" },
+    { at: 24, name: "左右逢源", d: "几摊场面都转得开，到哪儿都有人递话。" },
+    { at: 36, name: "八面玲珑", d: "四摊皆镇得住，场面上的事已难不倒你。" }
+  ];
+  function standTotal(G) {
+    var Gx = G || G0(), sum = 0, best = 0, bestOcc = "meet";
+    ["meet", "inspect", "banquet", "approve"].forEach(function (oc) {
+      var st1 = standOf(Gx, oc);
+      sum += fin(st1.n, 0);
+      if (st1.n > best) { best = st1.n; bestOcc = oc; }
+    });
+    var tier = 0;
+    for (var i = 0; i < STAND_TOTAL.length; i++) { if (sum >= STAND_TOTAL[i].at) tier = i + 1; }
+    var next = (tier < STAND_TOTAL.length) ? STAND_TOTAL[tier] : null;
+    return { sum: sum, tier: tier, name: tier ? STAND_TOTAL[tier - 1].name : "尚未起名", next: next ? next.at : 0, nextName: next ? next.name : "", bestOcc: bestOcc, best: best };
+  }
   function isOldCard(G, card) { if (!card) return false; if (card.archived) return true; return !!(card.ym && G && card.ym < curYmT(G)); }
   /* ---- 归档（0.93.60「归档」）：接话只在当月有效，往月旧卡只供回看 ----
      月结 tickMonth 把 ym 早于本月的卡标记 archived（幂等），没接话的记 missed；
@@ -62673,6 +62703,10 @@ function hxFacTick(){
       var nextAt = STAND_TIERS[st.tier].at;
       sPct = Math.round(Math.max(0, Math.min(100, (st.n - prevAt) / (nextAt - prevAt) * 100)));
     }
+    var stt = standTotal(G);
+    var sttHtml = '<div class="ts-stand-total" data-sum="' + stt.sum + '" data-tier="' + stt.tier + '" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#6A6052;margin:-2px 2px 8px">'
+      + '<span>四摊声望合计 <b style="color:#8A5F1E">' + stt.sum + '</b> · <b style="color:#8C3A2B">' + esc(stt.name) + '</b>'
+      + (stt.next ? '（再攒 ' + Math.max(0, stt.next - stt.sum) + ' 点到「' + esc(stt.nextName) + '」）' : '（已达最高总望）') + '</span></div>';
     var standBar = '<div class="ts-stand-bar" data-occ="' + esc(cur) + '" data-tier="' + st.tier + '" data-claimed="' + (st.claimed ? "1" : "0") + '" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#F7F2E7;border:1px solid #E4DCCB;border-radius:9px;padding:7px 10px;margin-bottom:8px;font-size:12px;color:#5C6570">'
       + '<div><b style="color:#8C3A2B">场合声望 ' + st.n + ' · ' + esc(st.name) + '</b>'
       + (st.tier >= 2 ? '<span class="ts-stand-perk" style="color:#2F6B4F;margin-left:6px">' + (st.tier >= 3 ? '私下打听把握 93% · 接话关系分 +2' : '私下打听把握 91% · 接话关系分 +1') + '</span>' : '')
@@ -62690,6 +62724,7 @@ function hxFacTick(){
       + '<button type="button" class="btn ghost ts-close" onclick="HX.toneShow.closeDom()">关闭返回</button></div>'
       + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">每一张卡都按同一副骨架现搭：先摆台面上那句官话，再把此刻账上的真实数字摊出来，最后给一句冷评和一个在场人的小动作。<b>数字全部现读存档，不编、不演给空气看。</b></div>'
       + '<div class="ts-tabs">' + tabs + '</div>'
+      + sttHtml
       + standBar
       + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
       + '<div style="font-size:12.5px;color:#5C6570">当前场合：<b>' + esc(OCC[cur].n) + '</b> — ' + esc(OCC[cur].d) + '</div>'
@@ -62767,7 +62802,7 @@ function hxFacTick(){
     cardHtml: cardHtml, miniCardHtml: miniCardHtml, bodyHtml: bodyHtml,
     openDom: openDom, closeDom: closeDom, refreshDom: refreshDom, actDom: actDom,
     REACT: REACT, REACT_KEYS: REACT_KEYS, reactCard: reactCard, reactHtml: reactHtml, reactBriefHtml: reactBriefHtml,
-    STAND_TIERS: STAND_TIERS, STAND_GAIN: STAND_GAIN, standOf: standOf, claimStand: claimStand,
+    STAND_TIERS: STAND_TIERS, STAND_GAIN: STAND_GAIN, STAND_TOTAL: STAND_TOTAL, standOf: standOf, standTotal: standTotal, claimStand: claimStand,
     tickMonth: tickMonth, isOldCard: isOldCard, CROWD: CROWD, crowdFor: crowdFor, speakerArcHtml: speakerArcHtml,
     meetingCardHtml: meetingCardHtml, docCardHtml: docCardHtml, logCardHtml: logCardHtml
   };
