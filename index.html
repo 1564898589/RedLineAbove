@@ -51472,11 +51472,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.56";
-var GAME_BUILD="2026-12-25.11";
+var GAME_VERSION="0.93.57";
+var GAME_BUILD="2026-12-25.12";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.57",name:"体面",date:"2026-12-25",
+   lead:"把露在玩家眼前的生处修掉：人物弧光里不再蹦出英文岗位代号，同一件事的四份自述里也不再让直接当事人和上级组织者撞成同一个人。",
+   groups:[
+    {kind:"fix",items:[
+      "人物弧光面板与人物档案徽章里的岗位代号改为中文：领导（boss）/ 同僚（peer）/ 下属（staff）/ 纪委（disc）/ 宿敌（rival）/ 亲信（appointee），不再直接显示英文 closeTag。",
+      "同一件事四种说法：当直接当事人是回退取到的领导本人、与上级组织者撞成同一人时，改从非领导的同僚或下属里另选一人（明确点名的签发人或标题人物仍按原名，不替换）；政策类无点名时直接当事人改为承办部门承办人。"
+    ]},
+    {kind:"tune",items:[
+      "只改显示与选人回退，不改四份自述数值口径、四类自动动作与存档结构；旧档已存的英文 role 在显示时同样按中文映射。"
+    ]}
+   ]
+  },
   {v:"0.93.56",name:"接话",date:"2026-12-25",
    lead:"台面上的话摆出来了，账上的数也摊开了，轮到你接一句：顺着说、当众点破，还是散场后私下问底。接法不同，上面的看法和下面的口碑就分岔。",
    groups:[
@@ -60256,6 +60268,8 @@ function hxFacTick(){
     ally: { k: "ally", n: "联手 · 结盟", cost: 3, d: "当面把话说透，拉他站到你这边。" }
   };
   var MANUAL_KEYS = ["concede", "forgive", "ally"];
+  /* 岗位代号中文映射：面板与档案徽章不直接给玩家看英文 closeTag */
+  var ROLE_N = { boss: "领导", peer: "同僚", staff: "下属", disc: "纪委", rival: "宿敌", appointee: "亲信" };
 
   function manualAct(G, npcId, actKey) {
     G = G || G0(); if (!G) return { ok: false, err: "没有游戏" };
@@ -60311,7 +60325,7 @@ function hxFacTick(){
     }).join("");
     var acts = p.acts || {};
     return '<div class="al-p" data-stage="' + esc(p.stage) + '" data-id="' + esc(p.id) + '" style="background:#FBF9F4;border:1px solid #E4DCCB;border-radius:11px;padding:10px 13px;margin-bottom:10px">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b style="font-size:13.5px">' + esc(p.name) + '</b> <span style="font-size:11.5px;color:#7A6A58">' + esc(p.factionName) + (p.role ? ' · ' + esc(p.role) : '') + '</span></div>'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b style="font-size:13.5px">' + esc(p.name) + '</b> <span style="font-size:11.5px;color:#7A6A58">' + esc(p.factionName) + (p.role ? ' · ' + esc(ROLE_N[p.role] || p.role) : '') + '</span></div>'
       + '<div style="display:flex;align-items:center;gap:8px">' + stageBadge(p.stage) + '<span style="font-size:11.5px;color:#5C6570">关系分 ' + esc(p.score) + ' · 善度 ' + esc(p.moral) + '</span></div></div>'
       + '<div style="font-size:12px;color:#5C6570;margin-top:3px">' + esc(STAGES[p.stage] ? STAGES[p.stage].d : '') + '</div>'
       + '<div style="font-size:12px;color:#27384B;margin-top:4px">互动：宽恕 ' + fin(acts.forgive, 0) + ' · 让利 ' + fin(acts.concede, 0) + ' · 联手 ' + fin(acts.ally, 0) + ' · 背刺 ' + fin(acts.betray, 0) + '</div>'
@@ -60396,7 +60410,7 @@ function hxFacTick(){
     probMods: probMods, rateMod: rateMod, meetStanceShift: meetStanceShift, execShift: execShift,
     statsOf: statsOf, personHtml: personHtml, bodyHtml: bodyHtml, screenCardHtml: screenCardHtml,
     openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom,
-    MANUAL: MANUAL, MANUAL_KEYS: MANUAL_KEYS, manualAct: manualAct, personBadgeHtml: personBadgeHtml, eventsHtml: eventsHtml,
+    MANUAL: MANUAL, MANUAL_KEYS: MANUAL_KEYS, ROLE_N: ROLE_N, manualAct: manualAct, personBadgeHtml: personBadgeHtml, eventsHtml: eventsHtml,
     _conflictOf: conflictOf, _crisisOf: crisisOf, _decideStage: decideStage
   };
 })(typeof window !== "undefined" ? window : this);
@@ -60472,6 +60486,17 @@ function hxFacTick(){
     for (var i = 0; i < list.length; i++) { var n = list[i]; if (n.name && n.name.length >= 2 && s.indexOf(n.name) >= 0) return n; }
     return null;
   }
+  function altNpcFor(G, excludeId) {
+    var list = activeNpcs(G).filter(function (x) { return x && x.id !== excludeId && x.closeTag !== "boss"; });
+    if (!list.length) return null;
+    var pref = { staff: 3, peer: 2, appointee: 1 };
+    list.sort(function (a, b) {
+      var pa = pref[a.closeTag] || 0, pb = pref[b.closeTag] || 0;
+      if (pb !== pa) return pb - pa;
+      return String(a.id) < String(b.id) ? -1 : 1;
+    });
+    return list[0] || null;
+  }
   function bossNpc(G) {
     try { if (G && G.npc && G.npc.boss && G.npc.boss.wid) { var b = findNpcById(G, G.npc.boss.wid); if (b) return b; } } catch (e) { }
     return null;
@@ -60515,18 +60540,25 @@ function hxFacTick(){
     var fName = fac.name, fMem = fac.members, fTrust = fac.trust;
     var pos = /任|提|履新|当选|就任|表扬|嘉奖/.test(title) && !/免|查|辞|退|落马|双开|处分|降|撤/.test(title);
 
-    var dNpc = null;
+    var dNpc = null, dExplicit = false;
     if (kind === "personnel") {
-      dNpc = findPersonInText(G, title) || ((input.people && input.people.length) ? findNpcById(G, input.people[0]) : null) || leadNpc(G);
+      dNpc = findPersonInText(G, title) || ((input.people && input.people.length) ? findNpcById(G, input.people[0]) : null);
+      dExplicit = !!dNpc;
+      if (!dNpc) dNpc = leadNpc(G);
     } else if (kind === "accident") {
       dNpc = findPersonInText(G, title) || null;
+      dExplicit = !!dNpc;
     } else {
-      dNpc = (input.signer ? activeNpcs(G).filter(function (n) { return n.name === input.signer; })[0] : null) || findPersonInText(G, title) || leadNpc(G);
+      dNpc = (input.signer ? activeNpcs(G).filter(function (n) { return n.name === input.signer; })[0] : null) || findPersonInText(G, title);
+      dExplicit = !!dNpc;
+      if (!dNpc) dNpc = leadNpc(G);
     }
+    var sNpc = bossNpc(G) || leadNpc(G);
+    /* 直接当事人若只是回退取到的领导本人，就与上级组织者撞成同一人：改从非领导的同僚/下属里另选一人 */
+    if (!dExplicit && dNpc && sNpc && dNpc.id === sNpc.id) dNpc = altNpcFor(G, sNpc.id) || null;
     var dName = dNpc ? dNpc.name : (kind === "accident" ? (place + "受灾户代表") : (kind === "personnel" ? "涉事干部" : (dept + "承办人")));
     var dId = dNpc ? dNpc.id : "";
     var dTitle = kind === "policy" ? (dept + "承办人") : (kind === "accident" ? "直接当事人" : (dNpc && dNpc.title ? dNpc.title : "当事人"));
-    var sNpc = bossNpc(G) || leadNpc(G);
     var sName = sNpc ? sNpc.name : "上级机关", sId = sNpc ? sNpc.id : "", sTitle = sNpc ? ("上级组织者 · " + (sNpc.title || "领导")) : "上级组织者";
     var rName = fac.leaderName || (fName + "代表"), rId = fac.leaderId || "";
     var rTitle = fName + " · 在册 " + fMem + " 人 · 平均信任 " + fTrust;
