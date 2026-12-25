@@ -51474,11 +51474,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.64";
-var GAME_BUILD="2026-12-25.19";
+var GAME_VERSION="0.93.65";
+var GAME_BUILD="2026-12-25.20";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.65",name:"收心",date:"2026-12-25",
+   lead:"台阶不是白给的：这个月你先给过他足够多的好处，再当面递一句，他才肯接。" ,
+   groups:[
+    {kind:"new",items:[
+      "弧光累计「本月给好处」：关系分的正向增量自动记账（给台阶/让利/联手、场面给面子、各说照单处置都算），按自然月归零，显示在敌对/变质者卡片上（本月已给好处 X/8）。",
+      "新增「给台阶 · 收心」：仅敌对或变质者可用，要求本月累计好处 ≥8、精力 2、每人每月一次。成功后关系分抬到至少 24、善度抬到 50、消一次背刺前科，重判阶段（通常敌对 → 戒备），关系值 like/trust 各 +3，并写历史（kind soothe）、动作流水、日志、风闻与编年史。",
+      "入口：人物卡按钮（可直接点）与 HX.arcLight.actDom('soothe', npcId)；同月递过台阶的人也不能再当面摊牌。"
+    ]},
+    {kind:"tune",items:[
+      "只加累计记账与收心动作，不改原有四动作、漂移、站台/反水/拆台/拖累数值；旧档缺 giveYm/giveAcc/sootheYm 字段时按 0 处理。"
+    ]}
+   ]
+  },
   {v:"0.93.64",name:"记账",date:"2026-12-25",
    lead:"各说上的处置也有人记着：照单、核查、冷处理不只改账上的数，还写进直接当事人和上级组织者对你的关系账；过些日子的后账同样落笔。",
    groups:[
@@ -60196,6 +60209,48 @@ function hxFacTick(){
     return rec;
   }
 
+  /* ---- 收心与本月给好处（0.93.65「收心」）：先给够好处，再递台阶 ---- */
+  var SOOTHE = { k: "soothe", n: "给台阶 · 收心", cost: 2, need: 8, minScore: 24, minMoral: 50, d: "本月先给够好处（累计关系分 +8），再把敌对或变质的人拉回戒备/有限合作。" };
+  function accGive(G, p, ds) {
+    if (!p || !(ds > 0)) return;
+    var ym = ymNow(G);
+    if (p.giveYm !== ym) { p.giveYm = ym; p.giveAcc = 0; }
+    p.giveAcc = r1(fin(p.giveAcc, 0) + ds);
+  }
+  function giveInfo(G, p) {
+    var ym = ymNow(G);
+    return { acc: (p && p.giveYm === ym) ? r1(fin(p.giveAcc, 0)) : 0, need: SOOTHE.need, ym: ym };
+  }
+  function soothe(G, npcId) {
+    G = G || G0(); if (!G) return { ok: false, err: "没有游戏" };
+    var A = ensure(G), p = A.people[npcId];
+    if (!p) return { ok: false, err: "这个人不在弧光名册里" };
+    var ym = ymNow(G);
+    if (p.sootheYm === ym) return { ok: false, err: "本月已经给他递过台阶了" };
+    if (p.stage !== "hostile" && p.stage !== "rotten") return { ok: false, err: "只有敌对或变质的人才需要给台阶" };
+    var gi = giveInfo(G, p);
+    if (gi.acc < SOOTHE.need) return { ok: false, err: "这个月给他的好处还不够（" + gi.acc + " / " + SOOTHE.need + "）" };
+    if (fin(G.energy, 50) < SOOTHE.cost) return { ok: false, err: "精力不足 " + SOOTHE.cost };
+    G.energy = r1(clamp(fin(G.energy, 50) - SOOTHE.cost, 0, 100));
+    var before = p.stage, scB = p.score;
+    p.score = r1(clamp(Math.max(p.score, SOOTHE.minScore), 0, 100));
+    p.moral = r1(clamp(Math.max(p.moral, SOOTHE.minMoral), 0, 100));
+    if (p.acts && fin(p.acts.betray, 0) > 0) p.acts.betray = Math.max(0, fin(p.acts.betray, 0) - 1);
+    var after = decideStage(p.score, p.moral, p.acts || {});
+    p.prevStage = before; p.stage = after; p.sootheYm = ym; p.manualYm = ym;
+    var fx = applyShiftFx(G, npcId, before, after, {});
+    fx = mergeFx(fx, bumpRel(G, npcId, 3, 3));
+    pushActLog(G, A, p, before, after, "soothe", "收心 · 给台阶", "本月好处 +" + gi.acc, fx);
+    p.history.push({ y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), from: before, to: after, kind: "soothe", cause: "给台阶收心", note: "本月好处 +" + gi.acc, changed: before !== after });
+    while (p.history.length > 16) p.history.shift();
+    p.lastShift = p.history[p.history.length - 1];
+    pushLogText(G, "弧光 · 你给" + p.name + "递了台阶，他接了：" + STAGES[before].n + " → " + STAGES[after].n + "（关系分 " + p.score + "）", "good");
+    try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("pol", "人物弧光：你向" + p.name + "递出台阶，" + p.name + "收心，由" + STAGES[before].n + "转为" + STAGES[after].n + "。"); } catch (e) { }
+    pushRumorSafe(G, "faction", p.name + "接了上级递来的台阶，态度缓和了不少。", npcId);
+    try { if (typeof root.save === "function") root.save(); } catch (e) { }
+    return { ok: true, from: before, to: after, changed: before !== after, energy: -SOOTHE.cost, score: p.score, moral: p.moral, giveAcc: gi.acc };
+  }
+
   function record(G, npcId, actKey, note, opts) {
     G = G || G0(); if (!G || !ACT_KEYS[actKey]) return null;
     var A = ensure(G);
@@ -60211,9 +60266,11 @@ function hxFacTick(){
       dScore = 8 * w; dMoral = 6 * w;
       if (p.acts.betray > 0) p.acts.betray = Math.max(0, p.acts.betray - 1);
     } else if (actKey === "betray") { dScore = -22 * w; dMoral = -14 * w; }
+    var scBefore = p.score;
     p.score = r1(clamp(p.score + dScore, 0, 100));
     p.moral = r1(clamp(p.moral + dMoral, 0, 100));
     if (actKey === "betray" && w >= 0.9) p.moral = Math.min(p.moral, 44);
+    if (p.score - scBefore > 0) accGive(G, p, r1(p.score - scBefore));
     var after = decideStage(p.score, p.moral, p.acts);
     p.prevStage = before; p.stage = after;
     var fx = {};
@@ -60242,6 +60299,7 @@ function hxFacTick(){
     var before = p.stage, bs = fin(p.score, 30), bm = fin(p.moral, 50);
     p.score = r1(clamp(bs + fin(dScore, 0), 0, 100));
     p.moral = r1(clamp(bm + fin(dMoral, 0), 0, 100));
+    if (p.score - bs > 0) accGive(G, p, r1(p.score - bs));
     var after = decideStage(p.score, p.moral, p.acts || {});
     p.prevStage = before; p.stage = after;
     var fx = {};
@@ -60472,6 +60530,12 @@ function hxFacTick(){
     ally: "公开站台（信任 +0.4、口碑 +0.3/月）",
     rotten: "打旗号办事（廉洁 -0.3/月）；背刺过你的人另会反水"
   };
+  function sootheBtnHtml(p) {
+    if (!p || (p.stage !== "hostile" && p.stage !== "rotten")) return "";
+    var gi = giveInfo(G0(), p), ok = gi.acc >= SOOTHE.need;
+    return '<button type="button" class="al-soothe-btn" data-act="soothe" data-ready="' + (ok ? "1" : "0") + '" onclick="HX.arcLight.actDom(\'soothe\',\'' + esc(p.id) + '\')" style="padding:4px 9px;border-radius:7px;border:1.5px solid ' + (ok ? "#8C3A2B" : "#D8D0BF") + ';background:' + (ok ? "#F6EAE5" : "#F3EEE2") + ';cursor:pointer;font-size:11.5px;color:' + (ok ? "#8C3A2B" : "#7A6A58") + '">' + esc(SOOTHE.n) + ' · 精力 ' + SOOTHE.cost + '</button>'
+      + '<span class="al-give" style="font-size:11.5px;color:#7A6A58;align-self:center">本月已给好处 ' + gi.acc + '/' + SOOTHE.need + '</span>';
+  }
   function personHtml(p) {
     var m = probMods(G0(), p.id);
     var hist = (p.history || []).slice(-4).reverse().map(function (h) {
@@ -60488,7 +60552,7 @@ function hxFacTick(){
       + '<div class="al-acts" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + MANUAL_KEYS.map(function (k) {
           var R = MANUAL[k];
           return '<button type="button" class="al-act-btn" data-act="' + k + '" onclick="HX.arcLight.actDom(\'act\',\'' + esc(p.id) + '|' + k + '\')" style="padding:4px 9px;border-radius:7px;border:1.5px solid #D8D0BF;background:#FBF9F4;cursor:pointer;font-size:11.5px;color:#27384B">' + esc(R.n) + ' · 精力 ' + R.cost + '</button>';
-        }).join('') + '</div>'
+        }).join('') + sootheBtnHtml(p) + '</div>'
       + (hist ? '<div style="margin-top:5px;border-top:1px dashed #DCD2BE;padding-top:4px">' + hist + '</div>' : '<div style="font-size:11.5px;color:#7A6A58;margin-top:4px">还没有转变记录。</div>')
       + '</div>';
   }
@@ -60553,6 +60617,11 @@ function hxFacTick(){
       if (!r2.ok) return { ok: false, err: r2.err };
       r.who = parts[0]; r.act = parts[1]; r.from = r2.from; r.to = r2.to; r.changed = r2.changed;
     }
+    else if (fn === "soothe") {
+      var r3 = soothe(G, a1);
+      if (!r3.ok) return { ok: false, err: r3.err };
+      r.who = a1; r.from = r3.from; r.to = r3.to; r.changed = r3.changed;
+    }
     else return { ok: false, err: "未知操作" };
     try { if (typeof root.render === "function") root.render(); } catch (e) { }
     refreshDom();
@@ -60566,7 +60635,7 @@ function hxFacTick(){
     statsOf: statsOf, personHtml: personHtml, bodyHtml: bodyHtml, screenCardHtml: screenCardHtml,
     openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom,
     MANUAL: MANUAL, MANUAL_KEYS: MANUAL_KEYS, ROLE_N: ROLE_N, manualAct: manualAct, personBadgeHtml: personBadgeHtml, eventsHtml: eventsHtml,
-    shiftBy: shiftBy,
+    shiftBy: shiftBy, SOOTHE: SOOTHE, soothe: soothe, giveInfo: giveInfo,
     MONTH_NOTE: MONTH_NOTE, EVK: EVK,
     _conflictOf: conflictOf, _crisisOf: crisisOf, _decideStage: decideStage
   };
