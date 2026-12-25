@@ -51474,11 +51474,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.66";
-var GAME_BUILD="2026-12-25.21";
+var GAME_VERSION="0.93.67";
+var GAME_BUILD="2026-12-25.22";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.67",name:"机锋",date:"2026-12-25",
+   lead:"台上的话和台下的数，最怕接着连着还是一个味儿；这回同月说过的俏皮话不重复讲，接完话现场也有人给你反应。",
+   groups:[
+    {kind:"new",items:[
+      "同月同一场合连续生成场面卡时，台面官话、微表情、冷评自动避开本月同场合已用过的句子，一轮池子抽完再循环（跨月自然重置）；已生成的卡片文本固定不变，同一纪要/同一场会照旧幂等。",
+      "三种接话新增「现场反应」描写：顺着官话接按高层信任高低、当众点破按点破后的口碑高低给出不同现场氛围反馈，私下打听附带凑耳说底的细节；随卡片存档保留并显示在已接区域。",
+      "演出卡标题栏新增说话人当前弧光阶段与关系分实时徽章（说话人在弧光名册内时显示），接话后刷新即可直观看到对方态度阶段与分数变化。"
+    ]},
+    {kind:"tune",items:[
+      "场面卡三段视觉分层：① 台面官话改为公文蓝灰调，② 现场真实数据改为暖底并加粗标红关键数字，③ 微表情弱化为小字、冷评加粗深红突出；三池各 6 句与三种接话数值均不变。"
+    ]}
+   ]
+  },
   {v:"0.93.66",name:"斡旋",date:"2026-12-25",
    lead:"自己抹不开面子的时候，可以请跟你走得近的人出面递句话——只是这份人情，要从他身上扣。",
    groups:[
@@ -61767,10 +61780,26 @@ function hxFacTick(){
     return out;
   }
 
+  function monthUsed(G, occ, field) {
+    var T = ensure(G), cs = (T && T.cards) || [], ym = fin(G.year, 1) * 12 + fin(G.month, 1), out = [];
+    for (var i = 0; i < cs.length; i++) { var c = cs[i]; if (c && c.occ === occ && c.ym === ym && c[field] !== undefined) out.push(c[field]); }
+    return out;
+  }
+  function pickFresh(arr, h, salt, avoid, fmt) {
+    if (!arr || !arr.length) return "";
+    var b = (hash32(h + "|" + (salt || 0)) % arr.length + arr.length) % arr.length;
+    for (var step = 0; step < arr.length; step++) {
+      var idx = (b + step) % arr.length, cand = fmt ? fmt(arr[idx]) : arr[idx];
+      if (!avoid || avoid.indexOf(cand) < 0) return cand;
+    }
+    return fmt ? fmt(arr[b]) : arr[b];
+  }
+  function renderOff(s, data) {
+    return s.replace(/\{who\}/g, data.who || "你").replace(/\{dept\}/g, data.dept || "有关部门").replace(/\{topic\}/g, data.topic || "这项工作").replace(/\{meet\}/g, (data.meet && data.meet.name) || "会议");
+  }
   function officialText(G, occ, data, salt) {
     var h = hash32(String(G.seed || 0) + "|tsOff|" + occ + "|" + data.ay + "|" + data.m + "|" + (salt || 0));
-    var s = pick(POOLS.official[occ], h, salt);
-    return s.replace(/\{who\}/g, data.who || "你").replace(/\{dept\}/g, data.dept || "有关部门").replace(/\{topic\}/g, data.topic || "这项工作").replace(/\{meet\}/g, (data.meet && data.meet.name) || "会议");
+    return pickFresh(POOLS.official[occ], h, salt, monthUsed(G, occ, "official"), function (s) { return renderOff(s, data); });
   }
 
   function contrastText(G, occ, data, salt) {
@@ -61814,8 +61843,8 @@ function hxFacTick(){
 
   function asideText(G, occ, data, salt) {
     var h = hash32(String(G.seed || 0) + "|tsA|" + occ + "|" + data.ay + "|" + data.m + "|" + (salt || 0));
-    var cold = pick(POOLS.cold[occ], h, salt);
-    var micro = pick(POOLS.micro[occ], h, (salt || 0) + 17).replace(/\{who\}/g, data.who || "他");
+    var cold = pickFresh(POOLS.cold[occ], h, salt, monthUsed(G, occ, "cold"), null);
+    var micro = pickFresh(POOLS.micro[occ], h, (salt || 0) + 17, monthUsed(G, occ, "micro"), function (s) { return s.replace(/\{who\}/g, data.who || "他"); });
     return { cold: cold, micro: micro };
   }
 
@@ -61937,7 +61966,19 @@ function hxFacTick(){
     return { archived: n, missed: missed, ids: ids };
   }
 
-  function reactCard(G, cardId, key) {
+  var CROWD = {
+    followHi: ["台下几个老科员交换了个眼神，低头把「落实」两个字抄得更工整了。", "前排带头鼓了两下掌，后排跟着响成一片，气氛倒是很稳。"],
+    followLo: ["台下静悄悄的，只有笔尖划纸的声音，没人抬头看你。", "后排有人轻轻叹了口气，把椅子往边上挪了挪。"],
+    callHi: ["会场里嗡地炸开一阵低语，年轻干事们眼睛发亮，拼命忍着笑。", "后排不知谁没忍住笑出了声，随即咳嗽着憋回去，气氛一下子活了。"],
+    callLo: ["满屋子的目光「唰」地聚到你脸上，又纷纷避开，空气绷得紧紧的。", "坐在角落的人皱起眉，笔尖在纸上重重戳了一下；也有人暗暗替你捏把汗。"],
+    dig: ["他左右看了看，把你拉到楼梯拐角，声音压得几乎听不见。", "对方掸了掸烟灰，先看了一眼门外，才低声把那串数报给你。", "熟人把纸杯捏扁了扔进垃圾桶，凑到你耳边说了句实话。"]
+  };
+  function crowdFor(G, card, key) {
+    var h = hash32(String(G.seed || 0) + "|tsCrowd|" + (card.id || "") + "|" + key);
+    if (key === "follow") return pick(CROWD[fin(G.stats && G.stats.trust, 50) >= 60 ? "followHi" : "followLo"], h, 0);
+    if (key === "callout") return pick(CROWD[fin(G.stats && G.stats.popularity, 50) >= 60 ? "callHi" : "callLo"], h, 0);
+    return pick(CROWD.dig, h, 0);
+  }  function reactCard(G, cardId, key) {
     G = G || G0(); if (!G) return { ok: false, err: "没有游戏" };
     var R = REACT[key]; if (!R) return { ok: false, err: "未知接话" };
     var card = findCard(G, cardId); if (!card) return { ok: false, err: "没有这张演出卡" };
@@ -61977,7 +62018,8 @@ function hxFacTick(){
       if (arcRes.changed) bits.push("在场人转为" + arcRes.toName);
     }
     card.react = { k: key, n: R.n, y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), fx: fx, text: text, fxText: bits.join("、"),
-      arc: arcRes ? { id: arcRes.id, name: arcRes.name, from: arcRes.from, to: arcRes.to, fromName: arcRes.fromName, toName: arcRes.toName, changed: arcRes.changed, dScore: arcRes.dScore, dMoral: arcRes.dMoral } : null };
+      arc: arcRes ? { id: arcRes.id, name: arcRes.name, from: arcRes.from, to: arcRes.to, fromName: arcRes.fromName, toName: arcRes.toName, changed: arcRes.changed, dScore: arcRes.dScore, dMoral: arcRes.dMoral } : null };    card.react.crowd = crowdFor(G, card, key);
+
     try { if (typeof root.pushLog === "function") root.pushLog("场面 · " + card.occName + "：你选择「" + R.n + "」" + (bits.length ? "（" + bits.join("、") + "）" : "") + "。" + text, key === "callout" ? "warn" : ""); } catch (eL) { }
     try { if (typeof root.save === "function") root.save(); } catch (eS) { }
     return { ok: true, card: card, react: card.react, fx: fx };
@@ -62002,7 +62044,8 @@ function hxFacTick(){
     return '<div class="ts-react" data-id="' + esc(card.id) + '" data-react="' + esc(r.k) + '" style="margin-top:8px;border-top:1px dashed #DCD2BE;padding-top:7px">'
       + '<div style="font-size:12px;color:#8C3A2B;font-weight:700">你的接话：' + esc(r.n) + ' · <span style="color:#7A6A58;font-weight:400">' + esc(r.ay) + ' 年 ' + esc(r.m) + ' 月</span></div>'
       + (r.fxText ? '<div class="ts-react-fx" style="font-size:12px;color:#5C6570;margin-top:2px">即时效果：' + esc(r.fxText) + '</div>' : '')
-      + '<div class="ts-react-text" style="font-size:12.5px;line-height:1.7;margin-top:3px">' + esc(r.text) + '</div></div>';
+      + '<div class="ts-react-text" style="font-size:12.5px;line-height:1.7;margin-top:3px">' + esc(r.text) + '</div>'
+      + (r.crowd ? '<div class="ts-crowd" style="font-size:12px;color:#4F5964;background:#F3EFE5;border-radius:7px;padding:5px 8px;margin-top:6px;line-height:1.65"><span style="color:#8A5F1E;font-weight:700;margin-right:5px">现场反应</span>' + esc(r.crowd) + '</div>' : '') + '</div>';
   }
   function reactBriefHtml(card) {
     if (!card || !card.react) return "";
@@ -62011,19 +62054,37 @@ function hxFacTick(){
   }
 
   function partHtml(label, body, cls) {
-    return '<div class="ts-part ' + (cls || "") + '" style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#F7F2E7;border-left:3px solid #B9A88C">'
-      + '<div style="font-size:11.5px;color:#8A5F1E;font-weight:700;letter-spacing:.5px;margin-bottom:3px">' + esc(label) + '</div>'
-      + '<div style="font-size:13px;line-height:1.75;color:#27384B">' + body + '</div></div>';
+    var bg = "#F7F2E7", bar = "#B9A88C", lc = "#8A5F1E", tc = "#27384B";
+    if (cls === "ts-official") { bg = "#F1F5F8"; bar = "#5B7691"; lc = "#4A627A"; tc = "#2E4359"; }
+    else if (cls === "ts-contrast") { bg = "#FCF4E2"; bar = "#C98C2B"; lc = "#A36D15"; tc = "#27384B"; }
+    else if (cls === "ts-aside") { bg = "#F3F1F6"; bar = "#7A6A86"; lc = "#6A5878"; tc = "#27384B"; }
+    return '<div class="ts-part ' + (cls || "") + '" style="margin-top:8px;padding:8px 11px;border-radius:8px;background:' + bg + ';border-left:3px solid ' + bar + '">'
+      + '<div style="font-size:11.5px;color:' + lc + ';font-weight:700;letter-spacing:.5px;margin-bottom:3px">' + esc(label) + '</div>'
+      + '<div style="font-size:13px;line-height:1.75;color:' + tc + '">' + body + '</div></div>';
+  }
+  function hlNums(escaped) {
+    return String(escaped || "").replace(/(^|[^&#\w])([+-]?\d+(?:\.\d+)?%?)/g, function (m, pre, num) { return pre + '<b class="ts-num" style="color:#8C3A2B">' + num + '</b>'; });
+  }
+  function speakerArcHtml(card) {
+    try {
+      var G = G0();
+      if (!card || !card.whoId || !G || !G.arcLight || !G.arcLight.people) return "";
+      var p = G.arcLight.people[card.whoId]; if (!p) return "";
+      var AL = (typeof root.HX !== "undefined" && HX.arcLight) ? HX.arcLight : null;
+      var stName = (AL && AL.STAGES && AL.STAGES[p.stage]) ? AL.STAGES[p.stage].n : p.stage;
+      var col = p.stage === "ally" ? "#2F6B4F" : (p.stage === "coop" ? "#3A5A7A" : (p.stage === "wary" ? "#8A6A2E" : (p.stage === "rotten" ? "#7A2E4A" : "#8C3A2B")));
+      return '<span class="ts-arc-badge" data-stage="' + esc(p.stage) + '" data-id="' + esc(card.whoId) + '" style="font-size:11px;font-weight:700;color:' + col + ';border:1px solid ' + col + ';border-radius:6px;padding:1px 6px;white-space:nowrap">弧光·' + esc(stName) + ' ' + esc(p.score) + '分</span>';
+    } catch (e) { return ""; }
   }
   function cardHtml(card) {
     if (!card) return "";
     return '<div class="ts-card" data-occ="' + esc(card.occ) + '" data-id="' + esc(card.id) + '" style="background:#FBF9F4;border:1px solid #E4DCCB;border-radius:11px;padding:11px 13px;margin-bottom:10px">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px dashed #DCD2BE;padding-bottom:6px">'
       + '<b style="font-size:13.5px;color:#8C3A2B">场面 · ' + esc(card.occName) + (card.archived ? ' <span class="ts-arch" style="font-size:11px;font-weight:400;color:#8A5F1E;border:1px solid #D8C9A8;border-radius:6px;padding:1px 5px;margin-left:4px">往月</span>' : '') + '</b>'
-      + '<span style="font-size:11.5px;color:#7A6A58">' + esc(card.ay) + ' 年 ' + esc(card.m) + ' 月 · ' + esc(card.who) + '（' + esc(card.whoTitle) + '）</span></div>'
+      + '<span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:#7A6A58"><span>' + esc(card.ay) + ' 年 ' + esc(card.m) + ' 月 · ' + esc(card.who) + '（' + esc(card.whoTitle) + '）</span>' + speakerArcHtml(card) + '</span></div>'
       + partHtml("① 台面官话", '「' + esc(card.official) + '」', "ts-official")
-      + partHtml("② 现场真实数据", esc(card.contrast), "ts-contrast")
-      + partHtml("③ 旁白冷评 · 微表情", '<div class="ts-micro">' + esc(card.micro) + '</div><div class="ts-cold" style="margin-top:4px;font-style:italic;color:#5C6570">' + esc(card.cold) + '</div>', "ts-aside")
+      + partHtml("② 现场真实数据", hlNums(esc(card.contrast)), "ts-contrast")
+      + partHtml("③ 旁白冷评 · 微表情", '<div class="ts-micro" style="font-size:12.5px;color:#5C6570"><span style="color:#8A7A99;font-size:11px;margin-right:4px">动作</span>' + esc(card.micro) + '</div><div class="ts-cold" style="margin-top:5px;font-weight:700;font-size:13.5px;color:#8C3A2B">—— ' + esc(card.cold) + '</div>', "ts-aside")
       + reactHtml(card)
       + '</div>';
   }
@@ -62129,7 +62190,7 @@ function hxFacTick(){
     cardHtml: cardHtml, miniCardHtml: miniCardHtml, bodyHtml: bodyHtml,
     openDom: openDom, closeDom: closeDom, refreshDom: refreshDom, actDom: actDom,
     REACT: REACT, REACT_KEYS: REACT_KEYS, reactCard: reactCard, reactHtml: reactHtml, reactBriefHtml: reactBriefHtml,
-    tickMonth: tickMonth, isOldCard: isOldCard,
+    tickMonth: tickMonth, isOldCard: isOldCard, CROWD: CROWD, crowdFor: crowdFor, speakerArcHtml: speakerArcHtml,
     meetingCardHtml: meetingCardHtml, docCardHtml: docCardHtml, logCardHtml: logCardHtml
   };
 })(typeof window !== "undefined" ? window : this);
