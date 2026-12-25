@@ -28,7 +28,7 @@ export default async function (page) {
     var keys=Object.keys(G.infoGate.verified||{}); var vk=keys[0]||null; var vst=vk?G.infoGate.verified[vk].st:0;
     var html=TS.reactHtml(c);
     return {ok:r.ok, gateSt:c.react.gateSt, gateName:c.react.gateName, verifiedSt:vst, vk:vk,
-      htmlHas88:/把握 88%/.test(html), htmlHas91:/把握 91%/.test(html), htmlBonus:/场合声望加成/.test(html),
+      htmlHas88:/把握 88%/.test(html), htmlHas91:/把握 91%/.test(html), htmlHas93:/把握 93%/.test(html), htmlBonus:/场合声望加成/.test(html),
       st:TS.standOf(G, occ)};
   })`;
 
@@ -45,8 +45,8 @@ export default async function (page) {
     C.ok && C.gateSt === 91 && C.verifiedSt === 91 && C.htmlHas91 && C.htmlBonus && !C.htmlHas88 && C.st.tier === 2, C);
 
   const D = await page.eval(trial + "(10,'inspect')");
-  ok("D1 声望 10「一言九鼎」：把握同样为 91（不越过 95 上限），按当前场合计",
-    D.ok && D.gateSt === 91 && D.verifiedSt === 91 && D.htmlHas91 && D.st.tier === 3 && D.st.occ === "inspect", D);
+  ok("D1 声望 10「一言九鼎」：把握再提到 93（不越过 95 上限），按当前场合计",
+    D.ok && D.gateSt === 93 && D.verifiedSt === 93 && D.htmlHas93 && D.htmlBonus && D.st.tier === 3 && D.st.occ === "inspect", D);
 
   // E. 弹层声望条加成提示（tier2 有，tier1 无）
   const E = await page.eval(`(function(){
@@ -57,11 +57,14 @@ export default async function (page) {
     T.stand.meet=3; TS.refreshDom();
     var perk1=document.querySelector('.ts-stand-perk');
     out2.perk1=!!perk1;
+    T.stand.meet=10; TS.refreshDom();
+    var perk3=document.querySelector('.ts-stand-perk');
+    out2.perkTxt3=perk3?perk3.textContent:'';
     TS.closeDom();
     return out2;
   })()`);
   ok("E1 声望条在镇得住场及以上显示「私下打听把握 91%」，熟门熟路不显示",
-    E.bar && E.perk && /私下打听把握 91%/.test(E.perkTxt) && /私下打听把握 91%/.test(E.barTxt) && !E.perk1, E);
+    E.bar && E.perk && /私下打听把握 91%/.test(E.perkTxt) && /私下打听把握 91%/.test(E.barTxt) && !E.perk1 && /私下打听把握 93%/.test(E.perkTxt3), E);
 
   // F. 旧回执缺 gateSt 按 88 兜底
   const F = await page.eval(`(function(){

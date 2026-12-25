@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.81";
-var GAME_BUILD="2026-12-25.36";
+var GAME_VERSION="0.93.82";
+var GAME_BUILD="2026-12-25.37";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.82",name:"九鼎",date:"2026-12-25",
+   lead:"把某一摊场面做到最高档「一言九鼎」（声望 10）以后，散场后私下拉人问底更压得住人：打听记进底数核实表的把握从 91% 再提到 93%。",
+   groups:[
+    {kind:"new",items:[
+      "场合声望达到最高档「一言九鼎」（≥10）后，场面接话「私下打听」写入 HX.infoGate 的核实把握由 91 再提到 93（仍受 markVerified 上限 95 与 6 个月精度保护约束）；「镇得住场」（6）保持 91，未到档仍 88。",
+      "场面弹层声望条加成提示按档位区分：镇得住场显示「私下打听把握 91% · 接话关系分 +1」，一言九鼎显示「私下打听把握 93% · 接话关系分 +1」；回执按实际把握显示 88/91/93 并注场合声望加成。"
+    ]},
+    {kind:"tune",items:[
+      "本次只把最高档「一言九鼎」的私下打听把握从 91 提到 93，不改其他档位、接话基础数值、压场回响收益与核实渠道规则。"
+    ]}
+   ]
+  },
   {v:"0.93.81",name:"有面",date:"2026-12-25",
    lead:"只要在任一场合场面成了「镇得住场」（声望 6），你在各说里单独约谈四方时也更有面子：每一方的主收益都 +1 档。",
    groups:[
@@ -62441,7 +62453,7 @@ function hxFacTick(){
       else text = "散场后你拉了个熟人问底，对方只摇头说「回头再说」。";
       if (d && d.k && root.HX && HX.infoGate && typeof HX.infoGate.markVerified === "function") {
         var digSt = 88;
-        try { if (card.occ && OCC[card.occ] && standOf(G, card.occ).tier >= 2) digSt = 91; } catch (eDS) { }
+        try { if (card.occ && OCC[card.occ]) { var sT = standOf(G, card.occ).tier; if (sT >= 3) digSt = 93; else if (sT >= 2) digSt = 91; } } catch (eDS) { }
         gateSt = digSt;
         var gR = HX.infoGate.markVerified(G, d.k, digSt, "insider");
         if (gR && gR.ok) gateName = d.name || gR.k;
@@ -62600,7 +62612,7 @@ function hxFacTick(){
     }
     var standBar = '<div class="ts-stand-bar" data-occ="' + esc(cur) + '" data-tier="' + st.tier + '" data-claimed="' + (st.claimed ? "1" : "0") + '" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#F7F2E7;border:1px solid #E4DCCB;border-radius:9px;padding:7px 10px;margin-bottom:8px;font-size:12px;color:#5C6570">'
       + '<div><b style="color:#8C3A2B">场合声望 ' + st.n + ' · ' + esc(st.name) + '</b>'
-      + (st.tier >= 2 ? '<span class="ts-stand-perk" style="color:#2F6B4F;margin-left:6px">私下打听把握 91% · 接话关系分 +1</span>' : '')
+      + (st.tier >= 2 ? '<span class="ts-stand-perk" style="color:#2F6B4F;margin-left:6px">' + (st.tier >= 3 ? '私下打听把握 93%' : '私下打听把握 91%') + ' · 接话关系分 +1</span>' : '')
       + (st.next ? '<span style="margin-left:6px">再攒 ' + Math.max(0, st.next - st.n) + ' 点到「' + esc(st.nextName) + '」</span>' : '<span style="margin-left:6px">已达最高称谓</span>')
       + '</div>'
       + (st.tier < 1
