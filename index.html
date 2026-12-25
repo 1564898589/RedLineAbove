@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.76";
-var GAME_BUILD="2026-12-25.31";
+var GAME_VERSION="0.93.77";
+var GAME_BUILD="2026-12-25.32";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.77",name:"分量",date:"2026-12-25",
+   lead:"在某一摊场面成了「镇得住场」（声望 6）以后，你的表态在在场人眼里更重：顺着官话接的关系分加成由 +4 提到 +5，当众点破由 -5 压到 -6，善度不变。",
+   groups:[
+    {kind:"new",items:[
+      "场合声望到「镇得住场」（≥ 6）后，场面接话对在场人的弧光关系分变化加 1 分：顺着官话接 +4→+5、当众点破 -5→-6，善度仍为 +1/-2；私下打听不碰弧光关系账，规则不变。",
+      "声望条「镇得住场」以上加成提示合并显示「私下打听把握 91% · 接话关系分 +1」；接话回执按实际弧光变动显示关系分 +5 或 -6，并落盘 card.react.arcBoost 标记。"
+    ]},
+    {kind:"tune",items:[
+      "本次只把场合声望与接话弧光分量打通，不改三接法基础信任/口碑/纪律数值、声望累加值、压场回响与弧光阶段阈值。"
+    ]}
+   ]
+  },
   {v:"0.93.76",name:"人熟",date:"2026-12-25",
    lead:"在某一摊场面攒到「镇得住场」（声望 6）以后，散场后私下拉人问底，对方也更肯交底：私下打听记进底数核实表的把握从 88% 提到 91%。",
    groups:[
@@ -62377,11 +62389,15 @@ function hxFacTick(){
         if (gR && gR.ok) gateName = d.name || gR.k;
       }
     }
+    var standTierNow = 0;
+    try { if (card.occ && OCC[card.occ]) standTierNow = standOf(G, card.occ).tier; } catch (eST) { }
+    var arcBoost = standTierNow >= 2 ? 1 : 0;
     var arcRes = null;
     if (card.whoId && root.HX && HX.arcLight && typeof HX.arcLight.shiftBy === "function") {
-      if (key === "follow") arcRes = HX.arcLight.shiftBy(G, card.whoId, 4, 1, "场面：顺着官话接");
-      else if (key === "callout") arcRes = HX.arcLight.shiftBy(G, card.whoId, -5, -2, "场面：当众点破");
+      if (key === "follow") arcRes = HX.arcLight.shiftBy(G, card.whoId, arcBoost ? 5 : 4, 1, "场面：顺着官话接");
+      else if (key === "callout") arcRes = HX.arcLight.shiftBy(G, card.whoId, arcBoost ? -6 : -5, -2, "场面：当众点破");
     }
+    var arcBoostFlag = (arcBoost && arcRes) ? 1 : 0;
     if (arcRes) { fx.arcScore = arcRes.dScore; fx.arcMoral = arcRes.dMoral; }
     function sg(v) { v = fin(v, 0); return (v > 0 ? "+" : "") + v; }
     var bits = [];
@@ -62398,6 +62414,7 @@ function hxFacTick(){
       arc: arcRes ? { id: arcRes.id, name: arcRes.name, from: arcRes.from, to: arcRes.to, fromName: arcRes.fromName, toName: arcRes.toName, changed: arcRes.changed, dScore: arcRes.dScore, dMoral: arcRes.dMoral } : null };    card.react.crowd = crowdFor(G, card, key);
     if (gateName) card.react.gateName = gateName;
     if (gateName && gateSt) card.react.gateSt = gateSt;
+    if (arcBoostFlag) card.react.arcBoost = 1;
     try {
       var Tst = ensure(G), occK = OCC[card.occ] ? card.occ : "";
       var sGain = occK ? (STAND_GAIN[key] || 1) : 0;
@@ -62516,7 +62533,7 @@ function hxFacTick(){
     var st = standOf(G, cur);
     var standBar = '<div class="ts-stand-bar" data-occ="' + esc(cur) + '" data-tier="' + st.tier + '" data-claimed="' + (st.claimed ? "1" : "0") + '" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#F7F2E7;border:1px solid #E4DCCB;border-radius:9px;padding:7px 10px;margin-bottom:8px;font-size:12px;color:#5C6570">'
       + '<div><b style="color:#8C3A2B">场合声望 ' + st.n + ' · ' + esc(st.name) + '</b>'
-      + (st.tier >= 2 ? '<span class="ts-stand-perk" style="color:#2F6B4F;margin-left:6px">私下打听把握 91%</span>' : '')
+      + (st.tier >= 2 ? '<span class="ts-stand-perk" style="color:#2F6B4F;margin-left:6px">私下打听把握 91% · 接话关系分 +1</span>' : '')
       + (st.next ? '<span style="margin-left:6px">再攒 ' + Math.max(0, st.next - st.n) + ' 点到「' + esc(st.nextName) + '」</span>' : '<span style="margin-left:6px">已达最高称谓</span>')
       + '</div>'
       + (st.tier < 1

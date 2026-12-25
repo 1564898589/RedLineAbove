@@ -71,8 +71,8 @@ export default async function (page) {
   })()`);
   ok("F1 旧卡回执缺 gateSt 时按 88% 兜底显示", F.has88 && F.no91, F);
 
-  const G = await page.eval("({v:GAME_VERSION, b:GAME_BUILD, pn:PATCHNOTES[0].name, pv:PATCHNOTES[0].v, lead:PATCHNOTES[0].lead.slice(-1)})");
-  ok("G1 版本号与更新公告头部正确", G.v === "0.93.76" && G.b === "2026-12-25.31" && G.pn === "人熟" && G.pv === "0.93.76" && G.lead === "。", G);
+  const G = await page.eval("(function(){var p=PATCHNOTES.filter(function(x){return x&&x.v==='0.93.76';})[0]; return {v:GAME_VERSION, pnV:PATCHNOTES[0].v, has076:!!p&&p.name==='人熟', lead:PATCHNOTES[0].lead.slice(-1)};})()");
+  ok("G1 公告含 0.93.76「人熟」且头条为当前版本", /^0\.93\.(7[6-9]|[89]\d)$/.test(G.v) && G.pnV === G.v && G.has076 && G.lead === "。", G);
 
   console.log("SUMMARY " + pass + "/" + (pass + fail));
 }
