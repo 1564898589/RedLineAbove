@@ -24,14 +24,18 @@ export default async function (page) {
       policy: MV.classify({title:'关于推进老旧小区改造的实施办法', cat:'policy', body:[]}),
       none: MV.classify({title:'本地举办春季花市', cat:'society', body:['市民踊跃参加']})
     };
+    var p052 = PATCHNOTES.filter(function(x){ return x && x.v === '0.93.52'; })[0];
+    var k052 = {}; if (p052) (p052.groups || []).forEach(function(g){ k052[g.kind] = (g.items || []).length; });
     return {ver:GAME_VERSION, pnV:pn.v, pnName:pn.name, newN:kinds.new||0, tuneN:kinds.tune||0,
+      has052: !!p052 && p052.name === '各说', new052: k052.new || 0, tune052: k052.tune || 0,
       sd:Object.prototype.hasOwnProperty.call(SAVE_DEFAULTS,'multiVoice')?SAVE_DEFAULTS.multiVoice:'MISSING',
       kinds:MV.KIND_KEYS.join(','), roles:MV.ROLE_KEYS.join(','),
       roleNames:MV.ROLE_KEYS.map(function(k){return MV.ROLE_NAME[k];}).join(','),
       actNames:Object.keys(MV.ACT_NAME).map(function(k){return MV.ACT_NAME[k];}).join(','), cl:cl};
   }catch(e){return {err:String(e),st:(e&&e.stack||'').slice(0,300)};}})()`);
-  ok("A1 版本 0.93.52、公告头条「各说」含 new+tune、SAVE_DEFAULTS.multiVoice===null 已登记",
-    !A.err && A.ver === "0.93.52" && A.pnV === "0.93.52" && A.pnName === "各说" && A.newN >= 3 && A.tuneN >= 1 && A.sd === null, A);
+  ok("A1 版本≥0.93.52、公告含 0.93.52「各说」且头条为当前版本、SAVE_DEFAULTS.multiVoice===null 已登记",
+    !A.err && /^0\.93\.(5[2-9]|[6-9]\d)$/.test(A.ver) && A.pnV === A.ver && A.pnName.length >= 2 &&
+    A.has052 && A.new052 >= 3 && A.tune052 >= 1 && A.sd === null, A);
   ok("A2 三类事件（政策/事故/人事）与四角色（直接当事人/受损群体/对手派系/上级组织者）、四动作（上访/拥护/借力发难/护短压事）齐备；分类器判对且中性新闻不落",
     !A.err && A.kinds === "policy,accident,personnel" && A.roles === "direct,hurt,rival,superior" &&
     A.roleNames === "直接当事人,受损群体,对手派系,上级组织者" && A.actNames === "上访,拥护,借力发难,护短压事" &&

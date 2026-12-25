@@ -51472,11 +51472,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.53";
-var GAME_BUILD="2026-12-25.08";
+var GAME_VERSION="0.93.54";
+var GAME_BUILD="2026-12-25.09";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.54",name:"回声",date:"2026-12-25",
+   lead:"四份自述落地之后，轮到你说话：照单处置、交办核查，还是冷处理。你怎么回，数字怎么动，那四个位置的人就照着新数字再开口。",
+   groups:[
+    {kind:"new",items:[
+      "玩家处置：每件政策、事故、人事事件，四份自述落地后可在「各说」弹层或新闻正文摘要卡上处置一次——照单处置（精力 2：信访 -1.6、信任 +0.6、口碑 +0.4、廉洁 +0.3）、交办核查（精力 1：纪律热度 +1.0、廉洁 +0.5、信访 -0.5、信任 +0.2）、冷处理（不费精力：信访 +0.5、信任 -0.4、口碑 -0.3、廉洁 -0.2）。",
+      "回声：处置落地后立刻生成两段角色回声（受损群体、上级组织者或对手派系按处置后的真实信访/信任/口碑/廉洁/纪律热度数字再开口），写入事件并落盘 ev.resp；每件事只能处置一次，精力不足时不可选。",
+      "处置留痕：写入 G.multiVoice.acts（处置·照单处置/交办核查/冷处理）与近期记事、风闻；「各说」事件卡与新闻正文摘要卡同步显示你的处置、即时效果与两段回声。"
+    ]},
+    {kind:"tune",items:[
+      "不改动四份自述与四类自动动作原有数值；旧档事件无 resp 字段按「尚未处置」显示，G.multiVoice 存档结构不变。"
+    ]}
+   ]
+  },
   {v:"0.93.53",name:"弧光",date:"2026-12-25",
    lead:"没有谁天生是反派，也没有谁永远是盟友。宽恕、让利、联手能把宿敌拉上桌，背刺与利益冲突也能把盟友推成变质；人变了，办事的成色也跟着变。",
    groups:[
@@ -60605,6 +60618,121 @@ function hxFacTick(){
     return null;
   }
 
+  /* ---- 你的处置与回声（0.93.54「回声」）----
+     四份自述与各自动作落地后，玩家可以就这件事表态一次：
+     照单处置（费精力 2）/ 交办核查（费精力 1）/ 冷处理（不费精力）。
+     处置真实改动 G.energy / G.local / G.stats / G.hidden.discipline，并立刻生成两段
+     「回声」——相关角色按处置后的真实数字再开口；每件事只能处置一次，落盘 ev.resp。 */
+  var RESP = {
+    handle: { k: "handle", n: "照单处置", cost: 2, d: "采纳受损方诉求照单整改：压信访、补信任、抬口碑与廉洁。" },
+    check: { k: "check", n: "交办核查", cost: 1, d: "派核查组下去把账翻一遍：升纪律热度与廉洁，轻微压信访。" },
+    hush: { k: "hush", n: "冷处理", cost: 0, d: "不公开回应、把材料压一压：省精力，但信访与口碑都要付代价。" }
+  };
+  var RESP_KEYS = ["handle", "check", "hush"];
+
+  function bumpField(obj, key, delta, min, max) {
+    if (!obj || typeof obj[key] !== "number") return 0;
+    var b = obj[key], nv = clamp(b + delta, min, max);
+    obj[key] = r1(nv);
+    return r1(obj[key] - r1(b));
+  }
+
+  function echoFor(G, ev, key) {
+    var lo = G.local || {}, st = G.stats || {};
+    var pet = r1(fin(lo.petition, 50)), tr = r1(fin(st.trust, 50)), pop = r1(fin(st.popularity, 50)), integ = r1(fin(st.integrity, 50));
+    var dis = r1(fin(G.hidden && G.hidden.discipline, 0));
+    var hv = (ev.voices || []).filter(function (x) { return x.role === "hurt"; })[0] || {};
+    var sv = (ev.voices || []).filter(function (x) { return x.role === "superior"; })[0] || {};
+    var rv = (ev.voices || []).filter(function (x) { return x.role === "rival"; })[0] || {};
+    var out = [];
+    if (key === "handle") {
+      out.push({ role: "hurt", roleName: ROLE_NAME.hurt, who: hv.who || "受损群体", text: "这回没打官腔。信访压到 " + pet + "、口碑回到 " + pop + "，话我们记下了，就看兑现。" });
+      out.push({ role: "superior", roleName: ROLE_NAME.superior, who: sv.who || "上级组织者", text: "照单处置动静不小，班子脸上挂不住；可信访确实降到 " + pet + "、信任 " + tr + "，先按这个办。" });
+    } else if (key === "check") {
+      out.push({ role: "superior", roleName: ROLE_NAME.superior, who: sv.who || "上级组织者", text: "核查组已经下去，纪律热度升到 " + dis + "、廉洁 " + integ + "；下面的人开始翻账本了。" });
+      out.push({ role: "rival", roleName: ROLE_NAME.rival, who: rv.who || "对手派系", text: "他们自己查自己，能查出什么？不过信访 " + pet + " 倒真降了一点，先看着。" });
+    } else {
+      out.push({ role: "hurt", roleName: ROLE_NAME.hurt, who: hv.who || "受损群体", text: "递上去的材料石沉大海。信访已经到 " + pet + "，我们只能接着往上走。" });
+      out.push({ role: "rival", roleName: ROLE_NAME.rival, who: rv.who || "对手派系", text: "压得了一时：信访 " + pet + "、口碑 " + pop + "、信任 " + tr + "，这笔账迟早要算。" });
+    }
+    return out;
+  }
+
+  function respond(G, evId, key) {
+    G = G || G0(); if (!G) return { ok: false, err: "没有游戏" };
+    var R = RESP[key]; if (!R) return { ok: false, err: "未知处置" };
+    var M = ensure(G), ev = null;
+    for (var i = 0; i < M.events.length; i++) if (M.events[i] && M.events[i].id === evId) { ev = M.events[i]; break; }
+    if (!ev) return { ok: false, err: "没有这件事" };
+    if (ev.resp) return { ok: false, err: "这件事已经处置过了" };
+    if (fin(G.energy, 50) < R.cost) return { ok: false, err: "精力不足 " + R.cost };
+    var lo = G.local || (G.local = {}), st = G.stats || (G.stats = {});
+    var fx = {};
+    if (R.cost) { G.energy = r1(clamp(fin(G.energy, 50) - R.cost, 0, 100)); fx.energy = -R.cost; }
+    if (key === "handle") {
+      fx.petition = bumpField(lo, "petition", -1.6, 0, 100);
+      fx.trust = bumpField(st, "trust", 0.6, 0, 100);
+      fx.popularity = bumpField(st, "popularity", 0.4, 0, 100);
+      fx.integrity = bumpField(st, "integrity", 0.3, 0, 100);
+    } else if (key === "check") {
+      fx.discipline = bumpField(G.hidden || (G.hidden = {}), "discipline", 1.0, 0, 100);
+      fx.integrity = bumpField(st, "integrity", 0.5, 0, 100);
+      fx.petition = bumpField(lo, "petition", -0.5, 0, 100);
+      fx.trust = bumpField(st, "trust", 0.2, 0, 100);
+    } else {
+      fx.petition = bumpField(lo, "petition", 0.5, 0, 100);
+      fx.trust = bumpField(st, "trust", -0.4, 0, 100);
+      fx.popularity = bumpField(st, "popularity", -0.3, 0, 100);
+      fx.integrity = bumpField(st, "integrity", -0.2, 0, 100);
+    }
+    ev.resp = {
+      k: key, name: R.n, y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), fx: fx,
+      echo: echoFor(G, ev, key)
+    };
+    pushLogText(G, "各说 · " + ev.kindName + "「" + ev.title + "」：你决定" + R.n + (fx.energy ? "（精力 " + fx.energy + "）" : "") + "。", key === "hush" ? "warn" : "good");
+    if (key === "hush") pushRumorSafe(G, "appeal", "「" + ev.title + "」的事被压了下来，下面的人私下说上面不想听。", "");
+    if (key === "handle") pushRumorSafe(G, "faction", "「" + ev.title + "」照单处置，受损那边说这回总算有人管。", "");
+    M.acts.unshift({ y: ev.y, m: ev.m, id: ev.id, title: ev.title, role: "you", who: "你", k: "resp_" + key, name: "处置·" + R.n, fx: fx });
+    while (M.acts.length > 60) M.acts.pop();
+    try { if (typeof root.save === "function") root.save(); } catch (e) { }
+    return { ok: true, ev: ev, resp: ev.resp, fx: fx };
+  }
+
+  function respHtml(e) {
+    if (!e) return "";
+    var r = e.resp;
+    if (!r) {
+      var btns = RESP_KEYS.map(function (k) {
+        var R = RESP[k];
+        return '<button type="button" class="mv-resp-btn" data-resp="' + k + '" onclick="HX.multiVoice.actDom(\'resp\',\'' + esc(e.id) + '|' + k + '\')" style="padding:5px 10px;border-radius:7px;border:1.5px solid #D8D0BF;background:#FBF9F4;cursor:pointer;font-size:12px;color:#27384B">' + esc(R.n) + (R.cost ? ' · 精力 ' + R.cost : ' · 不费精力') + '</button>';
+      }).join("");
+      return '<div class="mv-resp" data-id="' + esc(e.id) + '" style="margin-top:8px;border-top:1px dashed #DCD2BE;padding-top:7px">'
+        + '<div style="font-size:12px;color:#8C3A2B;font-weight:700;margin-bottom:4px">你怎么办（每件事只能处置一次）</div>'
+        + '<div style="display:flex;gap:6px;flex-wrap:wrap">' + btns + '</div>'
+        + '<div style="font-size:11.5px;color:#7A6A58;margin-top:4px">' + RESP_KEYS.map(function (k) { return esc(RESP[k].n + "：" + RESP[k].d); }).join("　") + '</div></div>';
+    }
+    var fxT = r.fx || {};
+    function sg(v) { v = fin(v, 0); return (v > 0 ? "+" : "") + v; }
+    var fxTxt = "精力 " + sg(fxT.energy) + "、信访 " + sg(fxT.petition) + "、口碑 " + sg(fxT.popularity) + "、信任 " + sg(fxT.trust) + "、廉洁 " + sg(fxT.integrity) + (fxT.discipline !== undefined ? "、纪律热度 " + sg(fxT.discipline) : "");
+    return '<div class="mv-resp" data-id="' + esc(e.id) + '" data-resp="' + esc(r.k) + '" style="margin-top:8px;border-top:1px dashed #DCD2BE;padding-top:7px">'
+      + '<div style="font-size:12px;color:#8C3A2B;font-weight:700">你的处置：' + esc(r.name) + ' <span style="color:#7A6A58;font-weight:400">' + esc(r.ay) + ' 年 ' + esc(r.m) + ' 月' + (fxT.energy ? ' · 精力 ' + sg(fxT.energy) : '') + '</span></div>'
+      + '<div class="mv-resp-fx" style="font-size:12px;color:#5C6570;margin-top:2px">即时效果：' + esc(fxTxt) + '</div>'
+      + (r.echo || []).map(function (x) {
+          return '<div class="mv-echo" data-role="' + esc(x.role) + '" style="margin-top:5px;font-size:12.5px;line-height:1.65"><b>' + esc(x.roleName) + '（' + esc(x.who) + '）的回声：</b>「' + esc(x.text) + '」</div>';
+        }).join('')
+      + '</div>';
+  }
+
+  function respBriefHtml(e) {
+    if (!e) return "";
+    var r = e.resp;
+    if (r) return '<div class="mv-art-resp" data-resp="' + esc(r.k) + '" style="margin-top:6px;font-size:12px;color:#8C3A2B">你的处置：' + esc(r.name) + (r.echo && r.echo[0] ? ' → 「' + esc(r.echo[0].text) + '」' : '') + '</div>';
+    return '<div class="mv-art-resp" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
+      + '<span style="font-size:11.5px;color:#7A6A58">你怎么办：</span>'
+      + RESP_KEYS.map(function (k) { return '<button type="button" class="mv-resp-btn" data-resp="' + k + '" onclick="HX.multiVoice.actDom(\'resp\',\'' + esc(e.id) + '|' + k + '\')" style="padding:4px 9px;border-radius:7px;border:1.5px solid #D8D0BF;background:#FBF9F4;cursor:pointer;font-size:11.5px;color:#27384B">' + esc(RESP[k].n) + '</button>'; }).join('')
+      + '</div>';
+  }
+
   /* ---------------- 渲染 ---------------- */
   function fmtFx(v) { v = fin(v, 0); return (v > 0 ? "+" : "") + v; }
   function voiceHtml(v) {
@@ -60622,6 +60750,7 @@ function hxFacTick(){
       + '<span style="font-size:11.5px;color:#7A6A58">' + esc(e.kindName) + ' · ' + esc(e.ay) + ' 年 ' + esc(e.m) + ' 月' + (e.place ? ' · ' + esc(e.place) : '') + '</span></div>'
       + (e.sub ? '<div style="font-size:12px;color:#5C6570;margin-top:2px">' + esc(e.sub) + '</div>' : '')
       + ROLE_KEYS.map(function (rk) { var v = (e.voices || []).filter(function (x) { return x.role === rk; })[0]; return v ? voiceHtml(v) : ''; }).join('')
+      + respHtml(e)
       + '<div class="mv-net" style="font-size:12px;color:#5C6570;margin-top:8px">四方动作净效果：信访 ' + fmtFx(e.netFx && e.netFx.petition) + '、口碑 ' + fmtFx(e.netFx && e.netFx.popularity) + '、高层信任 ' + fmtFx(e.netFx && e.netFx.trust) + '、廉洁 ' + fmtFx(e.netFx && e.netFx.integrity) + '</div>'
       + (e.newsId ? '<div style="margin-top:6px"><button type="button" class="icon-btn" style="font-size:11.5px" onclick="HX.multiVoice.openNews(\'' + esc(e.newsId) + '\')">看媒体主稿</button></div>' : '')
       + '</div>';
@@ -60640,6 +60769,7 @@ function hxFacTick(){
           if (!v) return '';
           return '<div class="mv-brief" data-role="' + esc(rk) + '" style="margin-top:5px;font-size:12.5px;line-height:1.65"><b>' + esc(v.roleName) + '（' + esc(v.who) + '）：</b>「' + esc(v.text) + '」<span style="color:#8A5F1E"> → 已' + esc(v.act.name) + '</span></div>';
         }).join('')
+        + respBriefHtml(e)
         + '</div>';
     } catch (err) { return ""; }
   }
@@ -60700,6 +60830,11 @@ function hxFacTick(){
     var r = { ok: true };
     if (fn === "tab" && (a1 === "all" || KINDS[a1])) { _cur = a1; r.kind = a1; }
     else if (fn === "focus") { _focus = a1 || ""; r.focus = _focus; }
+    else if (fn === "resp") {
+      var parts = String(a1 || "").split("|"), r2 = respond(G, parts[0], parts[1]);
+      if (!r2.ok) return { ok: false, err: r2.err };
+      r.evId = parts[0]; r.resp = parts[1];
+    }
     else return { ok: false, err: "未知操作" };
     try { if (typeof root.render === "function") root.render(); } catch (e) { }
     refreshDom();
@@ -60713,6 +60848,7 @@ function hxFacTick(){
     findForNews: findForNews, latestOf: latestOf,
     voiceHtml: voiceHtml, eventHtml: eventHtml, articleCardHtml: articleCardHtml, newsBarHtml: newsBarHtml, bodyHtml: bodyHtml,
     openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom, openNews: openNews,
+    RESP: RESP, RESP_KEYS: RESP_KEYS, respond: respond, respHtml: respHtml, respBriefHtml: respBriefHtml, echoFor: echoFor,
     _pickGroup: pickGroup, _pickRival: pickRivalFaction
   };
 })(typeof window !== "undefined" ? window : this);
