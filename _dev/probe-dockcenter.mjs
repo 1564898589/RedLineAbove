@@ -44,8 +44,8 @@ export default async function (page) {
   ok("B1 手机 390 音乐小钮 30×30，圆点在钮内居中、曲名隐藏、槽位 30px 无溢出",
     B.w === 30 && B.h === 30 && B.nm === "none" && Math.abs(B.dx) <= 1.5 && Math.abs(B.dy) <= 1.5 && B.slotW === 30 && B.sw <= B.iw, B);
 
-  const D = await page.eval("({v:GAME_VERSION, b:GAME_BUILD, pn:PATCHNOTES[0].name, pv:PATCHNOTES[0].v, lead:PATCHNOTES[0].lead.slice(-1)})");
-  ok("D1 版本号与更新公告头部正确", D.v === "0.93.86" && D.b === "2026-12-25.41" && D.pn === "居中" && D.pv === "0.93.86" && D.lead === "。", D);
+  const D = await page.eval("({v:GAME_VERSION, b:GAME_BUILD, pn:PATCHNOTES[0].name, pv:PATCHNOTES[0].v, lead:PATCHNOTES[0].lead.slice(-1), has86:(function(){var p=PATCHNOTES.filter(function(x){return x&&x.v==='0.93.86';})[0]; return !!p&&p.name==='居中';})()})");
+  ok("D1 版本号与更新公告头部正确", /^0\.93\.(8[6-9]|9\d)$/.test(D.v) && D.pv === D.v && D.lead === "。" && /^2026-12-25\.\d+$/.test(D.b) && D.has86, D);
 
   console.log("SUMMARY " + pass + "/" + (pass + fail));
 }

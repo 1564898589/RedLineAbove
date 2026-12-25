@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.89";
-var GAME_BUILD="2026-12-25.44";
+var GAME_VERSION="0.93.90";
+var GAME_BUILD="2026-12-25.45";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.90",name:"减负",date:"2026-12-25",
+   lead:"主屏滚动与刷新时不再反复重算悬浮音乐坞和回顶钮的位置：滚动与界面变动统一合并到每一帧最多算一次，位置没变就不写样式，来回滚动、连续点按更跟手。",
+   groups:[
+    {kind:"new",items:[
+      "悬浮槽位同步新增 requestAnimationFrame 合并调度（无 rAF 环境退回 16ms setTimeout）：DOM MutationObserver 与 document/window 两组 scroll 监听在同一帧内只触发一次槽位重算，新增 __hxFloatSyncN 计数便于性能验证。"
+    ]},
+    {kind:"tune",items:[
+      "拆出轻量 syncToTopCls（只切回顶钮 show 类）供合并调度与滚动复用，syncToTop() 对外行为不变；placeCenter/placeExact 合并为 placeIn，位置与样式仅在数值变化时写入，clearEl 也只清非空内联属性，减少滚动/重绘时的样式重算与布局读取。",
+      "本次只改调度与写入方式，不改槽位尺寸、档位判定、回顶阈值（360px）与弹层锁定逻辑。"
+    ]}
+   ]
+  },
   {v:"0.93.89",name:"不拆",date:"2026-12-25",
    lead:"外部政局弹层的五派力量对比行与五本账执行比例行在窄屏上不再拆字：整行允许换行，「信任 30（观望）」与「0 点」整块挪到下一行，名字、占比、差额各自不拆。",
    groups:[
@@ -53014,16 +53026,19 @@ var _lastRenderKey=null,_rscroll={},_rscrollScreen={},_rkAt=0;
 function _toTopHost(){try{var sc=document.querySelector(".screen");if(sc&&sc.scrollHeight>sc.clientHeight+2)return sc;}catch(e){}return null;}
 function _toTopNow(){var sc=null;try{sc=_toTopHost();}catch(e){}if(sc)return sc.scrollTop||0;return window.scrollY||window.pageYOffset||0;}
 function syncFloatChrome(){
+  try{window.__hxFloatSyncN=(window.__hxFloatSyncN||0)+1;}catch(eN){}
   try{
     var bar=document.querySelector("#app .topbar-in");
     var dockSlot=document.getElementById("tbDockSlot");
     var slotMode=!!(bar&&dockSlot);
     var dk=document.getElementById("mxDock");
     var tb=document.getElementById("toTopBtn");
+    function clearIf(el,cls){if(el.classList.contains(cls))el.classList.remove(cls);}
+    function clearProp(el,k){if(el.style[k])el.style[k]="";}
     function clearEl(el){
       if(!el)return;
-      el.classList.remove("in-bar");el.classList.remove("in-rail");
-      el.style.position="";el.style.left="";el.style.right="";el.style.top="";el.style.bottom="";el.style.width="";el.style.height="";
+      clearIf(el,"in-bar");clearIf(el,"in-rail");
+      clearProp(el,"position");clearProp(el,"left");clearProp(el,"right");clearProp(el,"top");clearProp(el,"bottom");clearProp(el,"width");clearProp(el,"height");
     }
     if(!slotMode){
       clearEl(dk);clearEl(tb);
@@ -53031,52 +53046,45 @@ function syncFloatChrome(){
     }
     var topSlot=document.getElementById("tbTopSlot");
     var railSlot=document.getElementById("railTopSlot");
-    function placeCenter(el,slot,cls){
+    function setIfDiff(el,k,v){if(el.style[k]!==v)el.style[k]=v;}
+    function placeIn(el,slot,cls){
       if(!el||!slot)return;
       var r=slot.getBoundingClientRect();
       if(r.width<1||r.height<1){clearEl(el);return;}
-      el.classList.remove(cls==="in-rail"?"in-bar":"in-rail");
-      el.classList.add(cls);
-      el.style.position="fixed";
-      el.style.left=Math.round(r.left)+"px";
-      el.style.top=Math.round(r.top)+"px";
-      el.style.width=Math.round(r.width)+"px";
-      el.style.height=Math.round(r.height)+"px";
-      el.style.right="auto";el.style.bottom="auto";
+      if(!el.classList.contains(cls)){clearIf(el,cls==="in-rail"?"in-bar":"in-rail");el.classList.add(cls);}
+      setIfDiff(el,"position","fixed");
+      setIfDiff(el,"left",Math.round(r.left)+"px");
+      setIfDiff(el,"top",Math.round(r.top)+"px");
+      setIfDiff(el,"width",Math.round(r.width)+"px");
+      setIfDiff(el,"height",Math.round(r.height)+"px");
+      setIfDiff(el,"right","auto");setIfDiff(el,"bottom","auto");
     }
-    function placeExact(el,slot,cls){
-      if(!el||!slot)return;
-      var r=slot.getBoundingClientRect();
-      if(r.width<1||r.height<1){clearEl(el);return;}
-      el.classList.remove(cls==="in-rail"?"in-bar":"in-rail");
-      el.classList.add(cls);
-      el.style.position="fixed";
-      el.style.left=Math.round(r.left)+"px";
-      el.style.top=Math.round(r.top)+"px";
-      el.style.width=Math.round(r.width)+"px";
-      el.style.height=Math.round(r.height)+"px";
-      el.style.right="auto";el.style.bottom="auto";
-    }
-    placeCenter(dk,dockSlot,"in-bar");
+    placeIn(dk,dockSlot,"in-bar");
     var mob=window.innerWidth<768;
     var side=document.getElementById("side");
     if(!mob&&railSlot&&side&&getComputedStyle(side).display!=="none"&&getComputedStyle(side).position==="sticky"){
-      placeExact(tb,railSlot,"in-rail");
+      placeIn(tb,railSlot,"in-rail");
     }else{
-      placeExact(tb,topSlot,"in-bar");
+      placeIn(tb,topSlot,"in-bar");
     }
   }catch(eFC){}
 }
-function syncToTop(){try{syncFloatChrome();}catch(eF){}try{var b=document.getElementById("toTopBtn");if(!b)return;var blocked=!!document.querySelector(".overlay,.hs-modal,.person-overlay,#side.open");b.classList.toggle("show",_toTopNow()>360&&!blocked);}catch(e){}}
+function syncToTopCls(){try{var b=document.getElementById("toTopBtn");if(!b)return;var blocked=!!document.querySelector(".overlay,.hs-modal,.person-overlay,#side.open");b.classList.toggle("show",_toTopNow()>360&&!blocked);}catch(e){}}
+function syncToTop(){try{syncFloatChrome();}catch(eF){}try{syncToTopCls();}catch(e){}}
 (function(){
   try{
-    var cb=function(){try{syncFloatChrome();syncToTop();}catch(e){}};
+    var _pend=0;
+    var cb=function(){
+      if(_pend)return;
+      var run=function(){_pend=0;try{syncFloatChrome();}catch(e1){}try{syncToTopCls();}catch(e2){}};
+      _pend=(typeof requestAnimationFrame==="function")?requestAnimationFrame(run):setTimeout(run,16);
+    };
     if(typeof MutationObserver==="function"){
       var ap=document.getElementById("app");
       if(ap)new MutationObserver(cb).observe(ap,{childList:true});
       if(document.body)new MutationObserver(cb).observe(document.body,{childList:true});
     }
-    cb();
+    syncToTop();cb();
   }catch(e){}
 })();
 function toTopClick(){try{var sc=null;try{sc=_toTopHost();}catch(e){}var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;var opts={top:0,behavior:reduce?"auto":"smooth"};if(sc){if(sc.scrollTo)sc.scrollTo(opts);else sc.scrollTop=0;}else{if(window.scrollTo)window.scrollTo(opts);else window.scrollTo(0,0);}}catch(e){}try{syncToTop();}catch(e2){}}
@@ -54894,8 +54902,16 @@ document.addEventListener("keydown",function(e){
   }catch(eTab){}
 });
 window.addEventListener("resize",function(){syncSideChrome();syncToTop();});
-document.addEventListener("scroll",function(){syncToTop();},true);
-window.addEventListener("scroll",function(){syncToTop();},{passive:true});
+(function(){
+  var _sraf=0;
+  function _onScrollChrome(){
+    if(_sraf)return;
+    var run=function(){_sraf=0;try{syncFloatChrome();}catch(e1){}try{syncToTopCls();}catch(e2){}};
+    _sraf=(typeof requestAnimationFrame==="function")?requestAnimationFrame(run):setTimeout(run,16);
+  }
+  document.addEventListener("scroll",_onScrollChrome,{capture:true,passive:true});
+  window.addEventListener("scroll",_onScrollChrome,{passive:true});
+})();
 function openScreen(name){if(!G||G.ended)return;_sideOpen=false;G.screen=name;render();}
 function closeScreen(){G.screen=null;G.flow=null;render();}
 
