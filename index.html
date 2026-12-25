@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.75";
-var GAME_BUILD="2026-12-25.30";
+var GAME_VERSION="0.93.76";
+var GAME_BUILD="2026-12-25.31";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.76",name:"人熟",date:"2026-12-25",
+   lead:"在某一摊场面攒到「镇得住场」（声望 6）以后，散场后私下拉人问底，对方也更肯交底：私下打听记进底数核实表的把握从 88% 提到 91%。",
+   groups:[
+    {kind:"new",items:[
+      "场合声望到「镇得住场」（声望 ≥ 6）后，场面接话「私下打听」写入 HX.infoGate 的核实把握由 88 提到 91（仍受 markVerified 上限 95 与 6 个月精度保护约束）；未到该档仍按 88。",
+      "场面弹层声望条在「镇得住场」及以上显示「私下打听把握 91%」加成提示；已接话回执的核实条按实际把握显示 88% 或 91%（注明场合声望加成），旧卡缺字段按 88% 兜底。"
+    ]},
+    {kind:"tune",items:[
+      "本次只把场合声望与私下打听核实把握打通，不改接话精力成本、声望累加值、压场回响数值与 infoGate 三渠道规则。"
+    ]}
+   ]
+  },
   {v:"0.93.75",name:"镇场",date:"2026-12-25",
    lead:"同一类场合你接的话多了，会攒出「场合声望」：到 3、6、10 分别成「熟门熟路」「镇得住场」「一言九鼎」，每月能在那一摊领一次压场回响。",
    groups:[
@@ -62342,7 +62354,7 @@ function hxFacTick(){
     if (card.react) return { ok: false, err: "这张卡已经接过了" };
     if (isOldCard(G, card)) return { ok: false, err: "这张卡是往月的，接话只在当月有效" };
     if (R.cost && fin(G.energy, 50) < R.cost) return { ok: false, err: "精力不足 " + R.cost };
-    var fx = {}, text = "", gateName = "";
+    var fx = {}, text = "", gateName = "", gateSt = 0;
     if (R.cost) { G.energy = r1(clamp(fin(G.energy, 50) - R.cost, 0, 100)); fx.energy = -R.cost; }
     if (key === "follow") {
       fx.trust = bumpStatT(G, "trust", 0.3);
@@ -62358,7 +62370,10 @@ function hxFacTick(){
       if (d) text = "散场后你拉了个熟人问底：「" + d.name + "」上面报 " + d.reported + "，实际约 " + d.truth + "（偏差 " + ((d.reported - d.truth) > 0 ? "+" : "") + r1(d.reported - d.truth) + "，把握 " + d.clarity + "%）。";
       else text = "散场后你拉了个熟人问底，对方只摇头说「回头再说」。";
       if (d && d.k && root.HX && HX.infoGate && typeof HX.infoGate.markVerified === "function") {
-        var gR = HX.infoGate.markVerified(G, d.k, 88, "insider");
+        var digSt = 88;
+        try { if (card.occ && OCC[card.occ] && standOf(G, card.occ).tier >= 2) digSt = 91; } catch (eDS) { }
+        gateSt = digSt;
+        var gR = HX.infoGate.markVerified(G, d.k, digSt, "insider");
         if (gR && gR.ok) gateName = d.name || gR.k;
       }
     }
@@ -62382,6 +62397,7 @@ function hxFacTick(){
     card.react = { k: key, n: R.n, y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), fx: fx, text: text, fxText: bits.join("、"),
       arc: arcRes ? { id: arcRes.id, name: arcRes.name, from: arcRes.from, to: arcRes.to, fromName: arcRes.fromName, toName: arcRes.toName, changed: arcRes.changed, dScore: arcRes.dScore, dMoral: arcRes.dMoral } : null };    card.react.crowd = crowdFor(G, card, key);
     if (gateName) card.react.gateName = gateName;
+    if (gateName && gateSt) card.react.gateSt = gateSt;
     try {
       var Tst = ensure(G), occK = OCC[card.occ] ? card.occ : "";
       var sGain = occK ? (STAND_GAIN[key] || 1) : 0;
@@ -62417,7 +62433,7 @@ function hxFacTick(){
       + (r.fxText ? '<div class="ts-react-fx" style="font-size:12px;color:#5C6570;margin-top:2px">即时效果：' + esc(r.fxText) + '</div>' : '')
       + (r.standGain ? '<div class="ts-stand-gain" style="font-size:12px;color:#8A5F1E;margin-top:2px">场合声望 +' + esc(r.standGain) + '（当前 ' + esc(r.standNow) + '）</div>' : '')
       + '<div class="ts-react-text" style="font-size:12.5px;line-height:1.7;margin-top:3px">' + esc(r.text) + '</div>'
-      + (r.gateName ? '<div class="ts-gate-k" style="font-size:12px;color:#2E7D4F;background:#EFF8F2;border-radius:7px;padding:4px 8px;margin-top:5px"><b>已同步到底数核实表</b>：' + esc(r.gateName) + '（内线私下透底 · 把握 88%，随时间回潮）</div>' : '')
+      + (r.gateName ? '<div class="ts-gate-k" style="font-size:12px;color:#2E7D4F;background:#EFF8F2;border-radius:7px;padding:4px 8px;margin-top:5px"><b>已同步到底数核实表</b>：' + esc(r.gateName) + '（内线私下透底 · 把握 ' + (r.gateSt || 88) + '%' + ((r.gateSt || 88) >= 91 ? '（场合声望加成）' : '') + '，随时间回潮）</div>' : '')
       + (r.crowd ? '<div class="ts-crowd" style="font-size:12px;color:#4F5964;background:#F3EFE5;border-radius:7px;padding:5px 8px;margin-top:6px;line-height:1.65"><span style="color:#8A5F1E;font-weight:700;margin-right:5px">现场反应</span>' + esc(r.crowd) + '</div>' : '') + '</div>';
   }
   function reactBriefHtml(card) {
@@ -62500,6 +62516,7 @@ function hxFacTick(){
     var st = standOf(G, cur);
     var standBar = '<div class="ts-stand-bar" data-occ="' + esc(cur) + '" data-tier="' + st.tier + '" data-claimed="' + (st.claimed ? "1" : "0") + '" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#F7F2E7;border:1px solid #E4DCCB;border-radius:9px;padding:7px 10px;margin-bottom:8px;font-size:12px;color:#5C6570">'
       + '<div><b style="color:#8C3A2B">场合声望 ' + st.n + ' · ' + esc(st.name) + '</b>'
+      + (st.tier >= 2 ? '<span class="ts-stand-perk" style="color:#2F6B4F;margin-left:6px">私下打听把握 91%</span>' : '')
       + (st.next ? '<span style="margin-left:6px">再攒 ' + Math.max(0, st.next - st.n) + ' 点到「' + esc(st.nextName) + '」</span>' : '<span style="margin-left:6px">已达最高称谓</span>')
       + '</div>'
       + (st.tier < 1

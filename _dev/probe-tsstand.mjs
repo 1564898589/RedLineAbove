@@ -125,11 +125,12 @@ export default async function (page) {
   const F = await page.eval(`(function(){
     var T=HX.toneShow.ensure(G);
     var raw=JSON.stringify(T), back=JSON.parse(raw);
+    var p075=PATCHNOTES.filter(function(x){return x&&x.v==='0.93.75';})[0];
     return {stand:back.stand&&back.stand.meet, got:back.standGot&&back.standGot.meet===HX.toneShow.standOf(G,'meet').ym,
-      v:GAME_VERSION, b:GAME_BUILD, pn:PATCHNOTES[0].name, pv:PATCHNOTES[0].v, lead:PATCHNOTES[0].lead.slice(-1)};
+      v:GAME_VERSION, pnV:PATCHNOTES[0].v, has075:!!p075&&p075.name==='镇场', lead:PATCHNOTES[0].lead.slice(-1)};
   })()`);
-  ok("F1 声望与领取账随 toneShow 存档往返保留，版本与公告头部正确",
-    F.stand === 4 && F.got && F.v === "0.93.75" && F.b === "2026-12-25.30" && F.pn === "镇场" && F.pv === "0.93.75" && F.lead === "。", F);
+  ok("F1 声望与领取账随 toneShow 存档往返保留，公告含 0.93.75「镇场」且头条为当前版本",
+    F.stand === 4 && F.got && /^0\.93\.(7[5-9]|[89]\d)$/.test(F.v) && F.pnV === F.v && F.has075 && F.lead === "。", F);
 
   console.log("SUMMARY " + pass + "/" + (pass + fail));
 }
