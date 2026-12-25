@@ -51474,11 +51474,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.63";
-var GAME_BUILD="2026-12-25.18";
+var GAME_VERSION="0.93.64";
+var GAME_BUILD="2026-12-25.19";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.64",name:"记账",date:"2026-12-25",
+   lead:"各说上的处置也有人记着：照单、核查、冷处理不只改账上的数，还写进直接当事人和上级组织者对你的关系账；过些日子的后账同样落笔。",
+   groups:[
+    {kind:"new",items:[
+      "各说处置接进弧光：照单处置 → 直接当事人关系分 +4、善度 +1，上级组织者关系分 -2（班子脸上挂不住）；交办核查 → 直接当事人 -3/-1、上级组织者 +1；冷处理 → 直接当事人 -4/-2、上级组织者 +1。",
+      "后账也记账：照单后账 直接当事人 +2；交办后账 直接当事人 -2、上级组织者 +1；冷处理后账 直接当事人 -2。跨阶段时写历史（kind scene）、动作流水、日志与编年史。",
+      "处置卡与摘要卡新增「关系账：直接当事人X 关系分 +4、善度 +1；上级组织者Y 关系分 -2」，后账块同样带出关系账；ev.resp.arc 与 resp.follow.arc 落盘。"
+    ]},
+    {kind:"tune",items:[
+      "原有处置/后账数值、回声与文本池不变；当事人不在弧光名册或没有 whoId 时只走原效果；旧档 resp 无 arc 字段照常显示。"
+    ]}
+   ]
+  },
   {v:"0.93.63",name:"场面账",date:"2026-12-25",
    lead:"台面上的接话不只改上面的看法和下面的口碑，还要落到在场那个人的关系账上：给面子还是拆台，他记着。",
    groups:[
@@ -60979,6 +60992,45 @@ function hxFacTick(){
     return out;
   }
 
+  /* ---- 处置/后账写进弧光关系账（0.93.64「记账」）：照单/核查/冷处理各动当事人与上级 ----
+     处置：照单处置 direct +4/+1、superior -2；交办核查 direct -3/-1、superior +1；冷处理 direct -4/-2、superior +1。
+     后账：照单 direct +2；交办 direct -2、superior +1；冷处理 direct -2。 */
+  var RESP_ARC = {
+    handle: { direct: [4, 1], superior: [-2, 0] },
+    check: { direct: [-3, -1], superior: [1, 0] },
+    hush: { direct: [-4, -2], superior: [1, 0] }
+  };
+  var FOLLOW_ARC = {
+    handle: { direct: [2, 0] },
+    check: { direct: [-2, 0], superior: [1, 0] },
+    hush: { direct: [-2, 0] }
+  };
+  function arcTouch(G, ev, role, dS, dM, note) {
+    if (!root.HX || !HX.arcLight || typeof HX.arcLight.shiftBy !== "function") return null;
+    var v = (ev.voices || []).filter(function (x) { return x && x.role === role; })[0];
+    if (!v || !v.whoId) return null;
+    var res = null;
+    try { res = HX.arcLight.shiftBy(G, v.whoId, dS, dM, note); } catch (e) { return null; }
+    if (!res) return null;
+    return { role: role, roleName: ROLE_NAME[role] || role, who: res.name, id: res.id, from: res.from, to: res.to, fromName: res.fromName, toName: res.toName, changed: res.changed, dScore: res.dScore, dMoral: res.dMoral };
+  }
+  function arcFxApply(G, ev, table, key, note) {
+    var row = table[key] || {}, out = [];
+    ["direct", "superior"].forEach(function (role) {
+      var d = row[role]; if (!d) return;
+      var r = arcTouch(G, ev, role, d[0], d[1], note);
+      if (r) out.push(r);
+    });
+    return out;
+  }
+  function arcFxTxt(list) {
+    if (!list || !list.length) return "";
+    function sg(v) { v = fin(v, 0); return (v > 0 ? "+" : "") + v; }
+    return list.map(function (a) {
+      return (a.roleName || a.role) + a.who + " 关系分 " + sg(a.dScore) + (a.dMoral ? "、善度 " + sg(a.dMoral) : "") + (a.changed ? "（转" + a.toName + "）" : "");
+    }).join("；");
+  }
+
   function respond(G, evId, key) {
     G = G || G0(); if (!G) return { ok: false, err: "没有游戏" };
     var R = RESP[key]; if (!R) return { ok: false, err: "未知处置" };
@@ -61013,6 +61065,8 @@ function hxFacTick(){
     var curYmR = fin(G.year, 1) * 12 + fin(G.month, 1), dueYmR = curYmR + fin(R.due, 1);
     ev.resp.dueYm = dueYmR; ev.resp.dueY = Math.floor((dueYmR - 1) / 12); ev.resp.dueM = ((dueYmR - 1) % 12) + 1;
     ev.resp.followDone = false;
+    var arcR = arcFxApply(G, ev, RESP_ARC, key, "各说：处置·" + R.n);
+    if (arcR.length) ev.resp.arc = arcR;
     pushLogText(G, "各说 · " + ev.kindName + "「" + ev.title + "」：你决定" + R.n + (fx.energy ? "（精力 " + fx.energy + "）" : "") + "。", key === "hush" ? "warn" : "good");
     if (key === "hush") pushRumorSafe(G, "appeal", "「" + ev.title + "」的事被压了下来，下面的人私下说上面不想听。", "");
     if (key === "handle") pushRumorSafe(G, "faction", "「" + ev.title + "」照单处置，受损那边说这回总算有人管。", "");
@@ -61040,7 +61094,7 @@ function hxFacTick(){
     var fxTxt = "精力 " + sg(fxT.energy) + "、信访 " + sg(fxT.petition) + "、口碑 " + sg(fxT.popularity) + "、信任 " + sg(fxT.trust) + "、廉洁 " + sg(fxT.integrity) + (fxT.discipline !== undefined ? "、纪律热度 " + sg(fxT.discipline) : "");
     return '<div class="mv-resp" data-id="' + esc(e.id) + '" data-resp="' + esc(r.k) + '" style="margin-top:8px;border-top:1px dashed #DCD2BE;padding-top:7px">'
       + '<div style="font-size:12px;color:#8C3A2B;font-weight:700">你的处置：' + esc(r.name) + ' <span style="color:#7A6A58;font-weight:400">' + esc(r.ay) + ' 年 ' + esc(r.m) + ' 月' + (fxT.energy ? ' · 精力 ' + sg(fxT.energy) : '') + '</span></div>'
-      + '<div class="mv-resp-fx" style="font-size:12px;color:#5C6570;margin-top:2px">即时效果：' + esc(fxTxt) + '</div>'
+      + '<div class="mv-resp-fx" style="font-size:12px;color:#5C6570;margin-top:2px">即时效果：' + esc(fxTxt) + (r.arc && r.arc.length ? '；关系账：' + esc(arcFxTxt(r.arc)) : '') + '</div>'
       + (r.echo || []).map(function (x) {
           return '<div class="mv-echo" data-role="' + esc(x.role) + '" style="margin-top:5px;font-size:12.5px;line-height:1.65"><b>' + esc(x.roleName) + '（' + esc(x.who) + '）的回声：</b>「' + esc(x.text) + '」</div>';
         }).join('')
@@ -61052,6 +61106,7 @@ function hxFacTick(){
     if (!e) return "";
     var r = e.resp;
     if (r) return '<div class="mv-art-resp" data-resp="' + esc(r.k) + '" style="margin-top:6px;font-size:12px;color:#8C3A2B">你的处置：' + esc(r.name) + (r.echo && r.echo[0] ? ' → 「' + esc(r.echo[0].text) + '」' : '') + '</div>'
+      + ((r.arc && r.arc.length) ? '<div class="mv-art-arc" style="margin-top:2px;font-size:11.5px;color:#5C6570">关系账：' + esc(arcFxTxt(r.arc)) + '</div>' : '')
       + ((r.followDone && r.follow) ? '<div class="mv-art-follow" data-k="' + esc(r.follow.k) + '" style="margin-top:3px;font-size:11.5px;color:#8A5F1E">后账（' + esc(r.follow.ay) + ' 年 ' + esc(r.follow.m) + ' 月）：' + esc(r.follow.text) + '</div>' : '');
     return '<div class="mv-art-resp" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
       + '<span style="font-size:11.5px;color:#7A6A58">你怎么办：</span>'
@@ -61102,6 +61157,8 @@ function hxFacTick(){
       text: followText(G, ev), fx: fx
     };
     r.followDone = true; r.follow = f;
+    var arcF = arcFxApply(G, ev, FOLLOW_ARC, r.k, "各说：后账·" + f.name);
+    if (arcF.length) f.arc = arcF;
     M.follows.unshift(f); while (M.follows.length > 40) M.follows.pop();
     pushLogText(G, "各说 · 后账：" + f.text, r.k === "hush" ? "warn" : "good");
     pushRumorSafe(G, r.k === "hush" ? "appeal" : "faction", f.text, "");
@@ -61130,7 +61187,8 @@ function hxFacTick(){
       return '<div class="mv-follow" data-k="' + esc(f.k) + '" data-done="1" style="margin-top:6px;padding:7px 10px;border-radius:8px;background:#F3EEE2;border-left:3px solid #8A5F1E">'
         + '<div style="font-size:12px;color:#8A5F1E;font-weight:700">后账 · ' + esc(f.name) + ' <span style="color:#7A6A58;font-weight:400">' + esc(f.ay) + ' 年 ' + esc(f.m) + ' 月回话</span></div>'
         + '<div class="mv-follow-text" style="font-size:12.5px;line-height:1.65;margin-top:2px">' + esc(f.text) + '</div>'
-        + '<div class="mv-follow-fx" style="font-size:11.5px;color:#5C6570;margin-top:2px">后账效果：' + esc(followFxLine(f.fx)) + '</div></div>';
+        + '<div class="mv-follow-fx" style="font-size:11.5px;color:#5C6570;margin-top:2px">后账效果：' + esc(followFxLine(f.fx)) + '</div>'
+        + ((f.arc && f.arc.length) ? '<div class="mv-follow-arc" style="font-size:11.5px;color:#5C6570;margin-top:1px">关系账：' + esc(arcFxTxt(f.arc)) + '</div>' : '') + '</div>';
     }
     if (r.dueYm) {
       return '<div class="mv-follow-pending" data-k="' + esc(r.k) + '" style="margin-top:6px;font-size:12px;color:#7A6A58">后账未到：约 ' + esc(absY(G0() || {}, r.dueY)) + ' 年 ' + r.dueM + ' 月会有回话。</div>';
@@ -61254,7 +61312,7 @@ function hxFacTick(){
     voiceHtml: voiceHtml, eventHtml: eventHtml, articleCardHtml: articleCardHtml, newsBarHtml: newsBarHtml, bodyHtml: bodyHtml,
     openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom, openNews: openNews,
     RESP: RESP, RESP_KEYS: RESP_KEYS, respond: respond, respHtml: respHtml, respBriefHtml: respBriefHtml, echoFor: echoFor, ARCFX: ARCFX,
-    tickMonth: tickMonth, followHtml: followHtml,
+    tickMonth: tickMonth, followHtml: followHtml, RESP_ARC: RESP_ARC, FOLLOW_ARC: FOLLOW_ARC, arcFxTxt: arcFxTxt,
     _pickGroup: pickGroup, _pickRival: pickRivalFaction
   };
 })(typeof window !== "undefined" ? window : this);
