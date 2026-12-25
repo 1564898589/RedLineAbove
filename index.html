@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.78";
-var GAME_BUILD="2026-12-25.33";
+var GAME_VERSION="0.93.79";
+var GAME_BUILD="2026-12-25.34";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.79",name:"入册",date:"2026-12-25",
+   lead:"领下每月压场回响会记进国家编年史的「政事」一栏，日后翻年表能看见你在哪一摊镇过场；场面弹层四枚场合标签也各自标出当前声望。",
+   groups:[
+    {kind:"new",items:[
+      "领「压场回响」成功时写入一条国家编年史（政事类）：「场面「会议汇报」：你领下「熟门熟路」压场回响（口碑 +0.4、高层信任 +0.1）。」，同月重复领取被拒时不重复入册，跨月再领再记一条。",
+      "场面弹层四枚场合标签（会议汇报/迎检述职/饭局敬酒/交办批复）各自追加「· 声望 N」小字，达到称谓档位时转金褐色并带称谓提示，切场合即可一眼比较四摊声望。"
+    ]},
+    {kind:"tune",items:[
+      "本次只加编年史入册与标签声望显示，不改声望累加、档位数值、压场回响收益、接话规则与编年史其他条目。"
+    ]}
+   ]
+  },
   {v:"0.93.78",name:"回响",date:"2026-12-25",
    lead:"场面弹层的声望条多了一根看得见的进度条，点「领本月压场回响」会弹出到手数值回执；会议结果和近期记事里的小演出卡也直接标出当前场合声望。",
    groups:[
@@ -62339,6 +62351,7 @@ function hxFacTick(){
     if (fx.discipline !== undefined) bits.push("纪律热度 " + (fx.discipline > 0 ? "+" : "") + fx.discipline);
     T.standGot[st.occ] = st.ym;
     var text = "你在「" + OCC[st.occ].n + "」这一摊已经「" + st.name + "」（声望 " + st.n + "），这回把场子压住，众人都给你几分面子。";
+    try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("pol", "场面「" + OCC[st.occ].n + "」：你领下「" + st.name + "」压场回响（" + bits.join("、") + "）。"); } catch (eSA) { }
     try { if (typeof root.pushLog === "function") root.pushLog("场面 · " + OCC[st.occ].n + "：领「" + st.name + "」压场回响（" + bits.join("、") + "）。", ""); } catch (eSL) { }
     try { if (typeof root.save === "function") root.save(); } catch (eSS) { }
     return { ok: true, occ: st.occ, tier: st.tier, name: st.name, fx: fx, fxText: bits.join("、"), text: text };
@@ -62538,9 +62551,10 @@ function hxFacTick(){
     if (occ && OCC[occ]) _cur = occ;
     var cur = OCC[_cur] ? _cur : "meet";
     var tabs = OCC_KEYS.map(function (k) {
-      var on = k === cur;
+      var on = k === cur, stK = standOf(G, k);
       return '<button type="button" class="ts-tab' + (on ? " on" : "") + '" data-occ="' + k + '" onclick="HX.toneShow.actDom(\'tab\',\'' + k + '\')" style="padding:7px 12px;border-radius:8px;border:1.5px solid ' + (on ? "#8C3A2B" : "#D8D0BF") + ';background:' + (on ? "#F6EAE5" : "#FBF9F4") + ';cursor:pointer;font-size:13px;color:#27384B">'
-        + esc(OCC[k].n) + '<span style="font-size:11px;color:#8A7A66"> · ' + fin(T.byOcc[k], 0) + '</span></button>';
+        + esc(OCC[k].n) + '<span style="font-size:11px;color:#8A7A66"> · ' + fin(T.byOcc[k], 0) + '</span>'
+        + '<span class="ts-tab-stand" data-tier="' + stK.tier + '" title="' + esc(stK.name) + '" style="font-size:10.5px;color:' + (stK.tier >= 1 ? "#8A5F1E" : "#A39B8B") + '"> · 声望 ' + stK.n + '</span></button>';
     }).join("");
     var newest = latestOf(G, cur);
     var list = T.cards.filter(function (c) { return c.occ === cur; }).slice(-6).reverse();
