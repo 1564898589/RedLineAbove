@@ -1201,6 +1201,8 @@ function mpDefsSvg(){
     +'<stop offset="0" stop-color="#d3dfda"/><stop offset=".55" stop-color="#c7d8d4"/><stop offset="1" stop-color="#b9cecc"/></linearGradient>'
     +'<radialGradient id="mp-vig" cx=".5" cy=".46" r=".72">'
     +'<stop offset=".62" stop-color="#2b3c48" stop-opacity="0"/><stop offset="1" stop-color="#2b3c48" stop-opacity=".16"/></radialGradient>'
+    +'<linearGradient id="mpBcnBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#C9502E" stop-opacity=".88"/><stop offset=".55" stop-color="#E0A248" stop-opacity=".55"/><stop offset="1" stop-color="#F5D78E" stop-opacity="0"/></linearGradient>'
+    +'<radialGradient id="mpBcnGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#D45832" stop-opacity=".65"/><stop offset=".6" stop-color="#E6A852" stop-opacity=".28"/><stop offset="1" stop-color="#E6A852" stop-opacity="0"/></radialGradient>'
     +'</defs>';
 }
 
@@ -1760,8 +1762,71 @@ function mpLayLegend(layer){
   return '<span class="mp-cont-legend" title="'+esc(title)+'">'
     +'<span class="mp-cl-bar" style="background:linear-gradient(90deg,'+cs.join(',')+')"></span>'
     +'<span class="mp-cl-vals"><i>'+esc(mpLayerFmtVal(layer,st.min))+'</i><i>'+esc(mpLayerFmtVal(layer,mid))+'</i><i>'+esc(mpLayerFmtVal(layer,st.max))+'</i></span>'
+    +'<span class="mp-cl-qs" role="group" aria-label="按色阶区间高亮省份">'+['低','次低','次高','高'].map(function(t,bi){var on=(typeof window!=='undefined'&&window._mpLegBand===bi);return '<button type="button" class="mp-cl-q'+(on?' on':'')+'" data-bi="'+bi+'" aria-pressed="'+(on?'true':'false')+'" onclick="mpSetLegendBand('+bi+')" title="只高亮'+t+'区间省份（再点一次恢复全部）">'+t+'</button>';}).join('')+'</span>'
     +'</span>';
 }
+/* 连续图例四分位区间筛选：不触发整屏 render，原地调整 .mp-reg 不透明度与按钮态；切图层自动复位 */
+/* 连续色阶区间高亮纱罩：位于陆域裁切内、晕渲/柔光浮雕与省界之上、标注与星标之下，pointer-events:none。
+   未命中省份覆 72% 暖纸薄纱退成底纸，命中省份勾朱砂细边；随初始 SVG 一并输出，整屏 render 后仍保持筛选视觉。 */
+function mpBandIdxOfVal(v,st){
+  if(!st||!(st.max>st.min))return -1;
+  var t=(v-st.min)/(st.max-st.min);if(!isFinite(t))t=0.5;
+  return (t<=0.25)?0:((t<=0.5)?1:((t<=0.75)?2:3));
+}
+function mpBandVeilInner(){
+  var band=(typeof window!=="undefined"&&(window._mpLegBand===0||window._mpLegBand===1||window._mpLegBand===2||window._mpLegBand===3))?window._mpLegBand:null;
+  var lay=(typeof _mpLayer!=="undefined")?_mpLayer:"";
+  if(band===null||!lay||lay==="econ"||lay==="terrain"||typeof GEO_SHAPES==="undefined")return "";
+  var st=mpLayerStats(lay);if(!st)return "";
+  var ks=Object.keys(GEO_SHAPES),dim=[],hit=[],i,k,v,bi;
+  for(i=0;i<ks.length;i++){
+    k=ks[i];v=mpLayerVal(k,lay);if(!isFinite(v))v=0;
+    bi=mpBandIdxOfVal(v,st);
+    if(bi===band)hit.push(k);else dim.push(k);
+  }
+  var out=[];
+  for(i=0;i<dim.length;i++){k=dim[i];out.push('<path class="mp-bv-dim" d="'+GEO_SHAPES[k].d+'" fill="#F4F0E6" fill-opacity="0.72"/>');}
+  for(i=0;i<hit.length;i++){k=hit[i];out.push('<path class="mp-bv-hit" d="'+GEO_SHAPES[k].d+'" fill="none" stroke="#B53828" stroke-width="1.8" stroke-opacity="0.95"/>');}
+  return out.join("");
+}
+function mpApplyLegendBand(){
+  var band=(window._mpLegBand===0||window._mpLegBand===1||window._mpLegBand===2||window._mpLegBand===3)?window._mpLegBand:null;
+  var svg=document.getElementById("mp-map-svg");
+  var total=0,matched=0;
+  if(svg){
+    var regs=svg.querySelectorAll(".mp-reg");
+    var lay=(typeof _mpLayer!=="undefined")?_mpLayer:"";
+    var st=(lay&&lay!=="econ"&&lay!=="terrain")?mpLayerStats(lay):null;
+    for(var i=0;i<regs.length;i++){
+      var el=regs[i];total++;
+      if(band===null||!st){el.style.opacity="";el.classList.remove("mp-band-dim");el.classList.remove("mp-band-hit");matched++;continue;}
+      var k=el.getAttribute("data-k"),v=mpLayerVal(k,lay);
+      if(!isFinite(v))v=0;
+      var t=st.max>st.min?(v-st.min)/(st.max-st.min):0.5;
+      var bi=(t<=0.25)?0:((t<=0.5)?1:((t<=0.75)?2:3));
+      var hit=(bi===band);
+      el.style.opacity=hit?"1":"0.2";
+      if(hit){el.classList.remove("mp-band-dim");el.classList.add("mp-band-hit");}else{el.classList.add("mp-band-dim");el.classList.remove("mp-band-hit");}
+      if(hit)matched++;
+    }
+  }
+  if(typeof document!=="undefined"){
+    var bs=document.querySelectorAll("#mp-layer-leg .mp-cl-q");
+    for(var j=0;j<bs.length;j++){
+      var bj=parseInt(bs[j].getAttribute("data-bi"),10),on=(bj===band);
+      if(on)bs[j].classList.add("on");else bs[j].classList.remove("on");
+      bs[j].setAttribute("aria-pressed",on?"true":"false");
+    }
+  }
+  var bv=document.getElementById("mp-band-veil");if(bv)bv.innerHTML=mpBandVeilInner();
+  return {band:band,matched:matched,total:total};
+}
+function mpSetLegendBand(bi){
+  if(bi!==0&&bi!==1&&bi!==2&&bi!==3){window._mpLegBand=null;}
+  else window._mpLegBand=(window._mpLegBand===bi)?null:bi;
+  return mpApplyLegendBand();
+}
+
 /* ---------- 省域督查提示栏：下钻到省域时，把本省在查/已通报的专项督查事项亮出来 ----------
    读 G.news.watch 的 inspectRegion，与地图「督查」图层同一口径；点条目回原文，点按钮进新闻中心。 */
 function mpWatchBarHtml(k){
@@ -1883,6 +1948,8 @@ function mpSetLayer(layer){
   for(var i=0;i<regs.length;i++){
     var e=regs[i],k=e.getAttribute("data-k");
     e.setAttribute("fill",mpLayerFill(k,layer));
+    e.style.opacity="";
+    e.classList.remove("mp-band-dim","mp-band-hit");
     var t=e.querySelector("title");if(t)t.textContent=mpLayerTitle(k,layer);
   }
   var btns=svg.parentNode?svg.parentNode.querySelectorAll(".mp-lay"):[];
@@ -1891,6 +1958,8 @@ function mpSetLayer(layer){
   }
   var note=document.getElementById("mp-layer-note");if(note)note.textContent=mpLayerNote(layer);
   var leg=document.getElementById("mp-layer-leg");
+  window._mpLegBand=null;
+  var bv=document.getElementById("mp-band-veil");if(bv)bv.innerHTML="";
   if(leg){var lh=mpLayLegend(layer);leg.innerHTML=lh;leg.style.display=lh?"":"none";}
   if(_mpHoverK)mpHudShow(_mpHoverK);
 }
@@ -2097,12 +2166,73 @@ function mpEvPulseSvg(k){
   var n=mpEvWatchCount(k);if(!n)return "";
   return '<g class="mp-ev-mark" data-ev="'+n+'" pointer-events="none" transform="translate(-15,-9)"><circle class="mp-ev-ring" cx="0" cy="0" r="8"></circle><circle class="mp-ev-core" cx="0" cy="0" r="4.3"></circle><title>在查督办事项 '+n+' 项</title></g>';
 }
+
+/* ---------- 工程光柱（真实数据源：G.projects 在建项目 + G.hxFac.list 在施公共设施 st==='ing'） ----------
+   无真实在建工程时返回空串，不画假光柱；挂在 .mp-lblg 内部左上角外空档 (-44,14)，位于文字与星标下层、pointer-events:none。 */
+function mpBcnData(k){
+  var out={proj:0,fac:0,progSum:0,spent:0,tip:""};
+  try{
+    var gg=(typeof G!=="undefined")?G:null;
+    if(!gg)return out;
+    if(typeof projGeoSite==="function"){
+      var site=projGeoSite();
+      if(site&&site.k===k){
+        var lines=[],typeN=0;
+        (gg.projects||[]).forEach(function(p){
+          if(!p||p.done||p.stopped)return;
+          out.proj++;
+          var pr=Number(p.progress)||0;if(pr<0)pr=0;if(pr>100)pr=100;
+          out.progSum+=pr;out.spent+=Number(p.spent)||0;
+          if(lines.length<5){var stN=(typeof PROJ_STAGES!=="undefined"&&PROJ_STAGES[mpProjStage(p)])?PROJ_STAGES[mpProjStage(p)]:"在建";lines.push("· "+(p.name||"项目")+" · "+stN+" · 进度 "+Math.round(pr)+"%");}
+        });
+      }
+    }
+    var fl=(gg.hxFac&&gg.hxFac.list)||[];
+    var tmap={school:"学校",hosp:"医院",hospital:"医院",road:"道路",bridge:"桥梁",park:"公园",grid:"电网",water:"水利",clinic:"卫生院",station:"车站"};
+    var tseen={};
+    fl.forEach(function(f){
+      if(!f||f.st!=="ing"||!f.u||f.u.k!==k)return;
+      out.fac++;
+      var tn=tmap[f.t]||"公共设施";
+      tseen[tn]=(tseen[tn]||0)+1;
+    });
+    if(out.proj||out.fac){
+      var tip=[((regionByKey(k)||{}).n)||k+" 在建工程光柱"];
+      if(out.proj)tip.push("你名下在建项目 "+out.proj+" 个（已投约 "+Math.round(out.spent)+" 万）");
+      tip=tip.concat(lines);
+      if(out.fac){
+        var tparts=[];for(var tk in tseen)tparts.push(tk+" "+tseen[tk]);
+        tip.push("在施公共设施 "+out.fac+" 处（"+tparts.slice(0,3).join("、")+"）");
+      }
+      out.tip=tip.join("\n");
+    }
+  }catch(e){}
+  return out;
+}
+function mpBcnSvg(k){
+  var d=mpBcnData(k),tot=d.proj+d.fac;
+  if(tot<=0)return "";
+  var avg=d.proj>0?(d.progSum/d.proj):50;
+  var bh=Math.round(Math.min(44,18+Math.min(12,tot)*1.6+avg*0.12));
+  var op=(0.8+Math.min(0.2,(d.spent||0)/5000000)).toFixed(2);
+  var tip=d.tip||"在建工程";
+  return '<g class="mp-bcn-mark" data-k="'+esc(k)+'" data-proj="'+d.proj+'" data-fac="'+d.fac+'" transform="translate(-44,14)" pointer-events="none" style="--bh:-'+bh+'px;opacity:'+op+'">'
+    +'<title>'+esc(tip)+'</title>'
+    +'<ellipse class="mp-bcn-glow" cx="0" cy="0" rx="9.5" ry="3.6" fill="url(#mpBcnGlow)"/>'
+    +'<path class="mp-bcn-col" d="M-3.4,0 L-1.1,-'+bh+' L1.1,-'+bh+' L3.4,0 Z" fill="url(#mpBcnBeam)"/>'
+    +'<line class="mp-bcn-line" x1="0" y1="0" x2="0" y2="-'+(bh-3)+'"/>'
+    +'<circle class="mp-bcn-tip" cx="0" cy="-'+bh+'" r="2"/>'
+    +'<circle class="mp-bcn-m m1" cx="0" cy="0" r="1.5"/><circle class="mp-bcn-m m2" cx="0" cy="0" r="1.2"/>'
+    +'</g>';
+}
+
 function mpLabelSvg(p,here,pick,fn,lbl,inv,off){
   var sh=GEO_SHAPES[p.k];if(!sh)return "";
   var c=sh.c,bd=regionBand(p.k),isPick=(p.k===pick),isHere=(p.k===here),ink=bd.ink;
   var ox=(off&&off.dx)||0,oy=(off&&off.dy)||0;
   var g=['<g class="mp-lblg" data-k="'+p.k+'" data-mx="'+c[0]+'" data-my="'+c[1]+'" data-ox="'+ox+'" data-oy="'+oy+'" transform="translate('+(c[0]+ox*inv).toFixed(2)+','+(c[1]+oy*inv).toFixed(2)+') scale('+inv+')">'];
   if(ox||oy)g.push('<line class="mp-lead" x1="'+(-ox)+'" y1="'+(-oy)+'" x2="0" y2="0"/>');
+  g.push(mpBcnSvg(p.k));
   g.push(mpEvPulseSvg(p.k));
   if(p.kind==="capital"){
     g.push('<circle class="mp-star-bg" cx="0" cy="0" r="7.2" pointer-events="none"/>');
@@ -2186,6 +2316,7 @@ function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
   });
   /* 设色层之上再压一层晕渲（multiply）：省色变淡彩，山川起伏透出来 */
   g.push('<image class="mp-shade" href="'+G.hill.png+'" x="0" y="0" width="'+W+'" height="'+H+'" preserveAspectRatio="none"/>');
+  g.push('<image class="mp-relief-sl" href="assets/map/relief_softlight.jpg" x="0" y="0" width="'+W+'" height="'+H+'" preserveAspectRatio="none"/>');
   MAP_REGIONS.forEach(function(p){
     var sh=GEO_SHAPES[p.k];if(!sh)return;
     g.push('<path class="mp-bord" d="'+sh.d+'"/>');
@@ -2197,6 +2328,7 @@ function mapSvgHtml(hereKey,pickKey,clickFn,hereLabel){
     g.push('<path class="mp-river" style="stroke-width:'+(r.w*2.3).toFixed(2)+'" d="M'+r.pts.map(function(q){return q[0]+","+q[1];}).join("L")+'"/>');
   });
   g.push('</g>');
+  g.push('<g id="mp-band-veil" clip-path="url(#mp-land-clip)" pointer-events="none">'+mpBandVeilInner()+'</g>');
   g.push(mpTransportSvg());
   var ps=GEO_SHAPES[pick];
   if(ps)g.push('<path class="mp-pick-line" d="'+ps.d+'" clip-path="url(#mp-land-clip)" pointer-events="none"/>');

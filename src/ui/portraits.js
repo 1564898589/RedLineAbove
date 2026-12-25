@@ -252,7 +252,7 @@
     else id = pickId(female ? "女" : "男", age, "d:" + (opt.uid || opt.name || "") + ":" + grade + ":" + (d.track || ""));
     var pw = opt.w ? ' style="--pw:' + opt.w + 'px"' : "";
     var stObj = opt.npc ? stateOf(opt.npc) : null;
-    var ph = '<span class="por-ph' + (stObj ? " " + stObj.cls : "") + '">' + imgTag(id, "por-img", { alt: grade + "肖像" })
+    var ph = '<span class="por-ph' + (stObj ? " " + stObj.cls : "") + '"' + (opt.npc && opt.npc.id ? ' data-npc="' + E(opt.npc.id) + '"' : "") + '>' + imgTag(id, "por-img", { alt: grade + "肖像" })
       + (stObj && stObj.k === "dead" ? '<i class="por-ribbon"></i>' : "")
       + (stObj ? '<em class="por-badge">' + E(stObj.label) + '</em>' : "") + '</span>';
     if (opt.raw) return ph;
@@ -298,7 +298,7 @@
 
   function npcFaceHtml(n) {
     var id = profileOfNpc(n), stObj = stateOf(n);
-    return '<div class="net-face' + (stObj ? " " + stObj.cls : "") + '" style="position:relative">'
+    return '<div class="net-face' + (stObj ? " " + stObj.cls : "") + '"' + (n && n.id ? ' data-npc="' + E(n.id) + '"' : "") + ' style="position:relative">'
       + imgTag(id, "net-face-img", { top: true, alt: (n && n.name) || "人物" })
       + (stObj ? '<em class="por-badge">' + E(stObj.label) + '</em>' : "") + '</div>';
   }
