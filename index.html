@@ -5305,6 +5305,7 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
 </style>
 <link rel="stylesheet" href="assets/fonts/noto-serif-sc/fonts.css">
 <style id="hx-modals-09395">body.modal-lock .screen{overscroll-behavior:contain}.hs-modal,.hs-modal-in{overscroll-behavior:contain}@media(max-width:760px){.hs-wrap .hs-tabs{flex-wrap:nowrap;overflow-x:auto;margin:6px -4px 10px;padding:4px 4px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.hs-wrap .hs-tabs::-webkit-scrollbar{display:none}.hs-wrap .hs-tab{flex:0 0 auto;white-space:nowrap;padding:5px 11px}}</style>
+<style id="hx-extpol-09396">.ep-sec-t{display:flex;align-items:flex-start;gap:8px;margin:12px 0 6px;font-size:14px;font-weight:700;line-height:1.55;color:#27384B;letter-spacing:.02em}.ep-sec-t::before{content:"";flex:0 0 3px;width:3px;height:1.05em;margin-top:.26em;background:#8C3A2B;border-radius:2px}.ep-sec-t>span{flex:1;min-width:0;text-wrap:pretty}.ep-hist-bar{display:flex;align-items:flex-end;height:52px;line-height:1;margin:6px 0 2px}.ep-hist-note{font-size:11px;color:#7A6A58;line-height:1.5;margin:0 0 4px}</style>
 </head>
 
 <body>
@@ -51475,11 +51476,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.95";
-var GAME_BUILD="2026-12-25.50";
+var GAME_VERSION="0.93.96";
+var GAME_BUILD="2026-12-25.51";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.96",name:"顺文",date:"2026-12-26",
+   lead:"外部冲击与政局面板不再把 G.intl、damp、31.8-5 这些内部代码字样摆给玩家看，窄屏小节标题不拆「高层信任」也不歪竖条，稳定度柱图补上了月份与颜色说明。",
+   groups:[
+    {kind:"fix",items:[
+      "外部政局弹层正文与小标题去内部代号：「一、外部三项来源（读 G.intl 真实状态）」改为「一、外部三项来源（按真实外交态势折算）」；闭关自给路线说明去掉英文变量括号注（damp 累积）改为「外部冲击缓冲逐月累积」；国际屏入口条 h4 里的审计表编号 31.8-5 角标移除。",
+      "小节标题原先复用全局 .sec-t（display:flex 里裸文本折行导致「高层信任」拆成「高层信/任）」、左侧竖条偏移，且第一项在灰框内、后五项才带竖条样式不一）：改为独立 .ep-sec-t 结构（style#hx-extpol-09396），竖条 ::before 顶端对齐固定 3px 宽、正文 span 自适应折行并加 text-wrap:pretty，「高层信任」「现行执行比例」nowrap 不拆词。"
+    ]},
+    {kind:"tune",items:[
+      "稳定度历史柱图改为 flex 底部对齐容器 .ep-hist-bar，并在有数据时补一行图例说明（近 N 个月走势左旧右新起止年月 · 红柱低于 38 偏弱 / 绿柱高于 62 向好 / 褐柱居中），无数据时直接显示提示文字不再留 52px 空白框；纯界面展示与文案调整，不改压力计算、路线数值与冷却规则。"
+    ]}
+   ]
+  },
   {v:"0.93.95",name:"锁底",date:"2026-12-25",
       lead:"弹层打开时背后真正滚动的主屏现在滚不动了，历史档案中心切换标签、点年份、开关人物与事件详情弹层也不再整屏重画，手机上十一个标签收成一行横滑。",
       groups:[
@@ -62960,7 +62973,7 @@ function hxFacTick(){
   var ROUTES = {
     hard: { k: "hard", n: "强硬反制", energy: 6, d: "对制裁或交战国实施对等反制：稳定派与强硬路线话语权上升、高层信任短期看涨；外部压力与经贸代价上升，发展派更受挤压。" },
     dove: { k: "dove", n: "外交缓和", energy: 8, d: "对制裁或紧张国家释放缓和、争取解除制裁：务实、民生与发展派拥护上升，压力回落；稳定派强硬派略不满。" },
-    autarky: { k: "autarky", n: "闭关自给", energy: 6, d: "收缩外部依赖、保供内循环：外部冲击逐月折减（damp 累积），稳定派支持；发展派预算与信任承压。" }
+    autarky: { k: "autarky", n: "闭关自给", energy: 6, d: "收缩外部依赖、保供内循环：外部冲击缓冲逐月累积，稳定派支持；发展派预算与信任承压。" }
   };
 
   function ensure(G) {
@@ -63443,7 +63456,7 @@ function hxFacTick(){
     G = G || G0(); if (!G) return "";
     var P = ensure(G), ext = readExt(G), sc = shockScores(G, ext, P);
     var rn = (ROUTES[P.route] && ROUTES[P.route].n) || "未定";
-    return '<div class="itl-box" id="hxExtPolBar" style="margin-bottom:10px;border-left:3px solid #8C3A2B"><h4>外部冲击 → 国内政局 <em class="stat-help">31.8-5</em></h4>'
+    return '<div class="itl-box" id="hxExtPolBar" style="margin-bottom:10px;border-left:3px solid #8C3A2B"><h4>外部冲击 → 国内政局</h4>'
       + '<div class="itl-sub">综合压力 <b>' + sc.press + ' / 100</b>（战争 ' + sc.war + ' · 全面制裁 ' + sc.sanc + ' · 依附危机 ' + sc.depend + '）｜ 对外路线 <b>' + esc(rn) + '</b> ｜ 政局稳定度 <b>' + P.polStab + '</b> ｜ 强硬话语权 ' + Math.round(P.hardline) + ' ｜ 发展派预算累计被压 ' + P.squeeze + ' 点</div>'
       + '<div class="itl-acts"><button class="itl-btn" onclick="HX.extPol.openDom()">查看外部冲击与国内政局</button></div></div>';
   }
@@ -63498,18 +63511,18 @@ function hxFacTick(){
       + '<div class="hxm-head">'
       + '<b class="hxm-title">外部冲击与国内政局</b><div class="hxm-sub">压力 ' + sc.press + ' / 100 · 政局稳定度 ' + P.polStab + ' · 强硬话语权 ' + Math.round(P.hardline) + ' · 当前路线 ' + esc(rn) + ' ' + cool + ' · 精力 ' + Math.round(fin(G.energy, 0)) + '</div>'
       + '<button type="button" class="btn ghost hxm-close" onclick="HX.extPol.closeDom()">关闭返回</button></div>'
-      + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px"><b>一、外部三项来源（读 G.intl 真实状态）</b><br>' + esc(extLine)
+      + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px"><b>一、外部三项来源（按真实外交态势折算）</b><br>' + esc(extLine)
       + '<br>战争冲击 <b>' + sc.war + '</b> · 全面制裁冲击 <b>' + sc.sanc + '</b>' + (fullSanc ? '（已达全面制裁）' : '') + ' · 依附危机 <b>' + sc.depend + '</b> ｜ 闭关缓冲 ' + Math.round(sc.damp * 100) + '%</div>'
-      + '<div class="sec-t" style="margin:10px 0 6px">二、对外路线（反过来改变国内派系拥护与高层信任）</div>'
+      + '<div class="ep-sec-t"><span>二、对外路线（反过来改变国内派系拥护与<span style="white-space:nowrap">高层信任</span>）</span></div>'
       + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">' + routeBtns + '</div>'
-      + '<div class="sec-t" style="margin:12px 0 6px">三、五派力量对比（真实在册人数 / 信任）</div>' + facRows
-      + '<div class="sec-t" style="margin:12px 0 6px">四、发展派预算受挤压（五本账现行执行比例，合计 100%）</div>' + budRows
+      + '<div class="ep-sec-t"><span>三、五派力量对比（真实在册人数 / 信任）</span></div>' + facRows
+      + '<div class="ep-sec-t"><span>四、发展派预算受挤压（五本账<span style="white-space:nowrap">现行执行比例</span>，<span style="white-space:nowrap">合计 100%</span>）</span></div>' + budRows
       + '<div style="font-size:12px;color:#666;margin-top:4px">累计挤压发展盘 <b>' + P.squeeze + '</b> 个点（基建+产业招商）；外部压力 ≥ 35 时每月自动向治安治理与医疗养老倾斜。</div>'
-      + '<div class="sec-t" style="margin:12px 0 6px">五、本国政局稳定度与原生状态</div>'
+      + '<div class="ep-sec-t"><span>五、本国政局稳定度与原生状态</span></div>'
       + '<div style="font-size:12.5px;line-height:1.8">稳定度 <b>' + P.polStab + ' / 100</b>（' + (P.polStab < 38 ? "低位：拖累高层信任、抬高信访" : P.polStab > 62 ? "高位：高层信任与信访受惠" : "平稳") + '）'
       + ' ｜ 高层信任 <b>' + r1(fin((G.stats || {}).trust, 0)) + '</b> · 信访 <b>' + r1(fin((G.local || {}).petition, 0)) + '</b> · 安全 <b>' + r1(fin((G.local || {}).safety, 0)) + '</b></div>'
-      + '<div style="margin:6px 0 2px;height:52px;line-height:1">' + (hist || '<span style="font-size:12px;color:#888">还没有月度记录</span>') + '</div>'
-      + '<div class="sec-t" style="margin:12px 0 6px">六、近期内外联动记录</div>' + logs + '</div>';
+      + (hist ? ('<div class="ep-hist-bar">' + hist + '</div><div class="ep-hist-note">近 ' + Math.min(12, P.stabHist.length) + ' 个月走势（左旧右新 ' + absY(G, P.stabHist[Math.max(0, P.stabHist.length - 12)].y) + '.' + P.stabHist[Math.max(0, P.stabHist.length - 12)].m + ' → ' + absY(G, P.stabHist[P.stabHist.length - 1].y) + '.' + P.stabHist[P.stabHist.length - 1].m + '）· 红柱低于 38 偏弱、绿柱高于 62 向好、褐柱居中</div>') : '<div style="font-size:12px;color:#888;margin-top:4px">还没有月度记录</div>')
+      + '<div class="ep-sec-t"><span>六、近期内外联动记录</span></div>' + logs + '</div>';
   }
 
   function openDom() {
