@@ -51474,11 +51474,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.65";
-var GAME_BUILD="2026-12-25.20";
+var GAME_VERSION="0.93.66";
+var GAME_BUILD="2026-12-25.21";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.66",name:"斡旋",date:"2026-12-25",
+   lead:"自己抹不开面子的时候，可以请跟你走得近的人出面递句话——只是这份人情，要从他身上扣。",
+   groups:[
+    {kind:"new",items:[
+      "弧光新增「托人说和」：对敌对、变质或戒备的人，可指定一名有限合作或盟友（关系分足够）替你出面说和，消耗精力；受说和者与出面人都每人每月限一次。",
+      "说和后对方关系分与善度上升、关系值同步升温，并计入当月「本月已给好处」，可接着攒给台阶收心；出面人替你担人情，自身关系分与信任小幅下降，掉出原阶段的也会如实转变。",
+      "人物卡新增说和栏与出面人下拉选择，弧光顶部近期事件同步收录「托人说和」，双方卡片最近记录与日志/风闻留痕。"
+    ]},
+    {kind:"tune",items:[
+      "人物弧光卡片细节打磨：人名与派系岗位标签拉开间距、右侧阶段徽章与分数整行不折行；说和不改原有漂移、站台/反水/拆台/拖累与收心数值。"
+    ]}
+   ]
+  },
   {v:"0.93.65",name:"收心",date:"2026-12-25",
    lead:"台阶不是白给的：这个月你先给过他足够多的好处，再当面递一句，他才肯接。" ,
    groups:[
@@ -60251,6 +60264,99 @@ function hxFacTick(){
     return { ok: true, from: before, to: after, changed: before !== after, energy: -SOOTHE.cost, score: p.score, moral: p.moral, giveAcc: gi.acc };
   }
 
+  /* ---- 托人说和 / 斡旋（0.93.66「斡旋」）：借盟友的人情去捂热敌意，人情从盟友身上扣 ---- */
+  var MEDIATE = { k: "mediate", n: "托人说和", cost: 1, minMedScore: 35, dScore: 6, dMoral: 2, medScoreCost: 4, medTrustCost: 1, dLike: 2, dTrust: 1,
+    d: "请有限合作或盟友出面替你说和：对方关系分 +6、善度 +2（计入本月好处）；出面人替你担人情，关系分 -4、信任 -1。" };
+  function meditorsFor(G, targetId) {
+    var A = ensure(G), out = [], ym = ymNow(G);
+    Object.keys(A.people).forEach(function (id) {
+      var q = A.people[id]; if (!q || id === targetId) return;
+      if (q.stage !== "ally" && q.stage !== "coop") return;
+      if (q.medOutYm === ym || fin(q.score, 0) < MEDIATE.minMedScore) return;
+      out.push(q);
+    });
+    out.sort(function (a, b) { var d = fin(b.score, 0) - fin(a.score, 0); return d !== 0 ? d : (String(a.id) < String(b.id) ? -1 : 1); });
+    return out;
+  }
+  function mediate(G, npcId, medId) {
+    G = G || G0(); if (!G) return { ok: false, err: "没有游戏" };
+    var A = ensure(G), p = A.people[npcId];
+    if (!p) return { ok: false, err: "这个人不在弧光名册里" };
+    if (p.stage === "coop" || p.stage === "ally") return { ok: false, err: "他本来就站在你这边，用不着托人说和" };
+    var ym = ymNow(G);
+    if (p.mediateYm === ym) return { ok: false, err: "本月已经托人替他说过话了" };
+    var cands = meditorsFor(G, npcId);
+    if (!cands.length) return { ok: false, err: "手上还没有能出面说和的有限合作者或盟友（需关系分 ≥" + MEDIATE.minMedScore + "）" };
+    var med = null;
+    if (medId) {
+      for (var i = 0; i < cands.length; i++) if (cands[i].id === medId) med = cands[i];
+      if (!med && A.people[medId] && A.people[medId].medOutYm === ym) return { ok: false, err: "他这个月已经替你出面说过一次话了" };
+      if (!med) return { ok: false, err: "这位出面人现在不便出面（需有限合作以上且关系分 ≥" + MEDIATE.minMedScore + "）" };
+    } else med = cands[0];
+    if (fin(G.energy, 50) < MEDIATE.cost) return { ok: false, err: "精力不足 " + MEDIATE.cost };
+    G.energy = r1(clamp(fin(G.energy, 50) - MEDIATE.cost, 0, 100));
+    var before = p.stage, scB = fin(p.score, 0), bm = fin(p.moral, 50);
+    p.score = r1(clamp(scB + MEDIATE.dScore, 0, 100));
+    p.moral = r1(clamp(bm + MEDIATE.dMoral, 0, 100));
+    var dS = r1(p.score - scB), dM = r1(p.moral - bm);
+    if (dS > 0) accGive(G, p, dS);
+    p.mediateYm = ym;
+    var after = decideStage(p.score, p.moral, p.acts || {});
+    p.prevStage = before; p.stage = after;
+    var fx = applyShiftFx(G, npcId, before, after, {});
+    fx = mergeFx(fx, bumpRel(G, npcId, MEDIATE.dLike, MEDIATE.dTrust));
+    pushActLog(G, A, p, before, after, "mediate", "托人说和", med.name + "出面递话", fx);
+    p.history.push({ y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), from: before, to: after, kind: "mediate", cause: "托" + med.name + "说和", note: "关系分 +" + dS, changed: before !== after });
+    while (p.history.length > 16) p.history.shift();
+    p.lastShift = p.history[p.history.length - 1];
+    /* 出面人担人情：关系分下降、信任下降，若因此掉阶段同样走转变修正与历史 */
+    var mBefore = med.stage, mScB = fin(med.score, 50);
+    med.score = r1(clamp(mScB - MEDIATE.medScoreCost, 0, 100));
+    med.medOutYm = ym;
+    var mAfter = decideStage(med.score, fin(med.moral, 50), med.acts || {});
+    med.prevStage = mBefore; med.stage = mAfter;
+    var mFx = applyShiftFx(G, med.id, mBefore, mAfter, {});
+    mFx = mergeFx(mFx, bumpRel(G, med.id, 0, -MEDIATE.medTrustCost));
+    pushActLog(G, A, med, mBefore, mAfter, "mediate_out", "出面说和", "替你向 " + p.name + " 递话", mFx);
+    med.history.push({ y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), from: mBefore, to: mAfter, kind: "mediate_out", cause: "替你说和 · 对象：" + p.name, note: "关系分 " + r1(med.score - mScB), changed: mBefore !== mAfter });
+    while (med.history.length > 16) med.history.shift();
+    med.lastShift = med.history[med.history.length - 1];
+    var mDrop = r1(mScB - med.score);
+    A.events.unshift({ y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), kind: "med", who: p.id, name: p.name,
+      text: med.name + "出面替你说和：关系分 +" + dS + "、善度 +" + dM + (before !== after ? "（" + STAGES[before].n + "→" + STAGES[after].n + "）" : "") + "；出面人担人情（关系分 -" + mDrop + (mBefore !== mAfter ? "，转为" + STAGES[mAfter].n : "") + "）", fx: fx });
+    while (A.events.length > 40) A.events.pop();
+    pushLogText(G, "弧光 · 你托 " + med.name + " 替" + p.name + "说和：关系分 +" + dS + (before !== after ? "，" + STAGES[before].n + " → " + STAGES[after].n : "") + "；" + med.name + "替你担了人情（关系分 -" + mDrop + "）", "good");
+    if (before !== after) { try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("pol", "人物弧光：托 " + med.name + " 说和，" + p.name + "由" + STAGES[before].n + "转为" + STAGES[after].n + "。"); } catch (eA) { } }
+    pushRumorSafe(G, "faction", med.name + "前阵子替你向" + p.name + "递了话，两人私下松动了些。", npcId);
+    try { if (typeof root.save === "function") root.save(); } catch (eS) { }
+    return { ok: true, id: npcId, medId: med.id, medName: med.name, medStage: med.stage, medFrom: mBefore, medScore: med.score, medScoreDelta: r1(med.score - mScB),
+      from: before, to: after, changed: before !== after, score: p.score, moral: p.moral, dScore: dS, dMoral: dM, giveAcc: giveInfo(G, p).acc, energy: -MEDIATE.cost, fx: fx, medFx: mFx };
+  }
+  function mediateHtml(p) {
+    if (!p || p.stage === "coop" || p.stage === "ally") return "";
+    var G = G0(); if (!G) return "";
+    var ym = ymNow(G), done = p.mediateYm === ym, cands = meditorsFor(G, p.id), has = cands.length > 0;
+    var ok = !done && has && fin(G.energy, 50) >= MEDIATE.cost;
+    var sel = "";
+    if (has) {
+      sel = '<select class="al-med-sel" id="al-med-sel-' + esc(p.id) + '" style="max-width:100%;min-width:0;font-size:11.5px;padding:3px 5px;border-radius:6px;border:1px solid #D8D0BF;background:#FBF9F4;color:#27384B">'
+        + cands.map(function (q) { return '<option value="' + esc(q.id) + '">' + esc(q.name) + '（' + esc(STAGES[q.stage] ? STAGES[q.stage].n : q.stage) + ' · 关系分 ' + esc(q.score) + '）</option>'; }).join("") + "</select>";
+    }
+    var allN = 0;
+    Object.keys(ensure(G).people).forEach(function (id) { var q = ensure(G).people[id]; if (q && id !== p.id && (q.stage === "coop" || q.stage === "ally") && fin(q.score, 0) >= MEDIATE.minMedScore) allN++; });
+    var btnLabel = done ? "本月已托人说和" : (has ? "托人说和 · 精力 " + MEDIATE.cost : (allN > 0 ? "本月出面人已用完" : "暂无出面人"));
+    var hint = done ? "本月已托人说和，下月可再请；双方的人情往来已记入最近记录。" : (has ? MEDIATE.d : (allN > 0 ? "本月能出面的人已经都替你跑过了，下月再请。" : "托人说和需要至少一名有限合作/盟友且关系分 ≥" + MEDIATE.minMedScore + " 的人出面；先把关系经营到有限合作。"));
+    return '<div class="al-med" data-ready="' + (ok ? "1" : "0") + '" data-done="' + (done ? "1" : "0") + '" style="margin-top:6px;padding:6px 8px;border-radius:8px;background:#F3EFE6;border:1px dashed #D8CFC0">'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' + (done ? "" : sel)
+      + '<button type="button" class="al-med-btn" data-act="mediate" data-ready="' + (ok ? "1" : "0") + '" onclick="HX.arcLight.medDom(\'' + esc(p.id) + '\')" style="padding:4px 9px;border-radius:7px;border:1.5px solid ' + (ok ? "#2F6B4F" : "#D8D0BF") + ';background:' + (ok ? "#EAF3EE" : "#F3EEE2") + ';cursor:' + (ok ? "pointer" : "default") + ';font-size:11.5px;color:' + (ok ? "#2F6B4F" : "#7A6A58") + '">' + esc(btnLabel) + "</button></div>"
+      + '<div class="al-med-d" style="font-size:11.5px;color:#6A6052;margin-top:3px;line-height:1.5">' + esc(hint) + "</div></div>";
+  }
+  function medDom(npcId) {
+    var mid = null;
+    if (typeof document !== "undefined") { var sel = document.getElementById("al-med-sel-" + npcId); if (sel && sel.value) mid = sel.value; }
+    return actDom("mediate", npcId + (mid ? "|" + mid : ""));
+  }
+
   function record(G, npcId, actKey, note, opts) {
     G = G || G0(); if (!G || !ACT_KEYS[actKey]) return null;
     var A = ensure(G);
@@ -60504,12 +60610,12 @@ function hxFacTick(){
       + '<div style="color:#8A5F1E">私交成功率 ' + sg(m.interact, '%') + ' · 会议表态 ' + sg(m.stance) + ' · 决议执行 ' + sg(m.exec) + last + '</div></div>';
   }
 
-  var EVK = { back: "盟友站台", leak: "变质反水", snipe: "敌对拆台", rot: "变质拖累" };
+  var EVK = { back: "盟友站台", leak: "变质反水", snipe: "敌对拆台", rot: "变质拖累", med: "托人说和" };
   function eventsHtml(G, A) {
     var evs = (A && A.events) || [];
     if (!evs.length) return "";
     return '<div class="al-evs" style="margin:8px 0 10px;background:#F2EDE2;border-radius:8px;padding:8px 11px">'
-      + '<div style="font-size:12.5px;font-weight:700;color:#8C3A2B;margin-bottom:3px">近期弧光事件（站台 / 反水 / 拆台 / 拖累）</div>'
+      + '<div style="font-size:12.5px;font-weight:700;color:#8C3A2B;margin-bottom:3px">近期弧光事件（站台 / 反水 / 拆台 / 拖累 / 说和）</div>'
       + evs.slice(0, 6).map(function (e) {
           return '<div class="al-ev" data-kind="' + esc(e.kind) + '" data-id="' + esc(e.who) + '" style="font-size:12px;line-height:1.7;color:#27384B">'
             + esc(e.ay) + ' 年 ' + esc(e.m) + ' 月 · <b>' + esc(EVK[e.kind] || e.kind) + '</b> · ' + esc(e.name) + '：' + esc(e.text) + '</div>';
@@ -60543,8 +60649,8 @@ function hxFacTick(){
     }).join("");
     var acts = p.acts || {};
     return '<div class="al-p" data-stage="' + esc(p.stage) + '" data-id="' + esc(p.id) + '" style="background:#FBF9F4;border:1px solid #E4DCCB;border-radius:11px;padding:10px 13px;margin-bottom:10px">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b style="font-size:13.5px">' + esc(p.name) + '</b> <span style="font-size:11.5px;color:#7A6A58">' + esc(p.factionName) + (p.role ? ' · ' + esc(ROLE_N[p.role] || p.role) : '') + '</span></div>'
-      + '<div style="display:flex;align-items:center;gap:8px">' + stageBadge(p.stage) + '<span style="font-size:11.5px;color:#5C6570">关系分 ' + esc(p.score) + ' · 善度 ' + esc(p.moral) + '</span></div></div>'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b style="font-size:13.5px">' + esc(p.name) + '</b> <span style="font-size:11.5px;color:#7A6A58;margin-left:5px">' + esc(p.factionName) + (p.role ? ' · ' + esc(ROLE_N[p.role] || p.role) : '') + '</span></div>'
+      + '<div style="display:flex;align-items:center;gap:8px;white-space:nowrap">' + stageBadge(p.stage) + '<span style="font-size:11.5px;color:#5C6570">关系分 ' + esc(p.score) + ' · 善度 ' + esc(p.moral) + '</span></div></div>'
       + '<div style="font-size:12px;color:#5C6570;margin-top:3px">' + esc(STAGES[p.stage] ? STAGES[p.stage].d : '') + '</div>'
       + '<div style="font-size:12px;color:#27384B;margin-top:4px">互动：宽恕 ' + fin(acts.forgive, 0) + ' · 让利 ' + fin(acts.concede, 0) + ' · 联手 ' + fin(acts.ally, 0) + ' · 背刺 ' + fin(acts.betray, 0) + '</div>'
       + '<div style="font-size:12px;color:#8A5F1E;margin-top:3px">后续行为概率：私交成功率 ' + (m.interact > 0 ? '+' : '') + m.interact + '%、会议表态权重 ' + (m.stance > 0 ? '+' : '') + m.stance + '、决议执行折扣 ' + (m.exec > 0 ? '+' : '') + m.exec + '</div>'
@@ -60552,7 +60658,7 @@ function hxFacTick(){
       + '<div class="al-acts" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + MANUAL_KEYS.map(function (k) {
           var R = MANUAL[k];
           return '<button type="button" class="al-act-btn" data-act="' + k + '" onclick="HX.arcLight.actDom(\'act\',\'' + esc(p.id) + '|' + k + '\')" style="padding:4px 9px;border-radius:7px;border:1.5px solid #D8D0BF;background:#FBF9F4;cursor:pointer;font-size:11.5px;color:#27384B">' + esc(R.n) + ' · 精力 ' + R.cost + '</button>';
-        }).join('') + sootheBtnHtml(p) + '</div>'
+        }).join('') + sootheBtnHtml(p) + '</div>' + mediateHtml(p)
       + (hist ? '<div style="margin-top:5px;border-top:1px dashed #DCD2BE;padding-top:4px">' + hist + '</div>' : '<div style="font-size:11.5px;color:#7A6A58;margin-top:4px">还没有转变记录。</div>')
       + '</div>';
   }
@@ -60614,13 +60720,18 @@ function hxFacTick(){
     else if (fn === "focus") { _focus = a1 || ""; r.focus = _focus; }
     else if (fn === "act") {
       var parts = String(a1 || "").split("|"), r2 = manualAct(G, parts[0], parts[1]);
-      if (!r2.ok) return { ok: false, err: r2.err };
+      if (!r2.ok) { try { if (typeof root.toast === "function") root.toast(r2.err); } catch (eT1) { } return { ok: false, err: r2.err }; }
       r.who = parts[0]; r.act = parts[1]; r.from = r2.from; r.to = r2.to; r.changed = r2.changed;
     }
     else if (fn === "soothe") {
       var r3 = soothe(G, a1);
-      if (!r3.ok) return { ok: false, err: r3.err };
+      if (!r3.ok) { try { if (typeof root.toast === "function") root.toast(r3.err); } catch (eT2) { } return { ok: false, err: r3.err }; }
       r.who = a1; r.from = r3.from; r.to = r3.to; r.changed = r3.changed;
+    }
+    else if (fn === "mediate") {
+      var mParts = String(a1 || "").split("|"), r4 = mediate(G, mParts[0], mParts[1] || null);
+      if (!r4.ok) { try { if (typeof root.toast === "function") root.toast(r4.err); } catch (eT3) { } return { ok: false, err: r4.err }; }
+      r.who = mParts[0]; r.medId = r4.medId; r.from = r4.from; r.to = r4.to; r.changed = r4.changed;
     }
     else return { ok: false, err: "未知操作" };
     try { if (typeof root.render === "function") root.render(); } catch (e) { }
@@ -60635,7 +60746,7 @@ function hxFacTick(){
     statsOf: statsOf, personHtml: personHtml, bodyHtml: bodyHtml, screenCardHtml: screenCardHtml,
     openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom,
     MANUAL: MANUAL, MANUAL_KEYS: MANUAL_KEYS, ROLE_N: ROLE_N, manualAct: manualAct, personBadgeHtml: personBadgeHtml, eventsHtml: eventsHtml,
-    shiftBy: shiftBy, SOOTHE: SOOTHE, soothe: soothe, giveInfo: giveInfo,
+    shiftBy: shiftBy, SOOTHE: SOOTHE, soothe: soothe, giveInfo: giveInfo, MEDIATE: MEDIATE, mediate: mediate, meditorsFor: meditorsFor, mediateHtml: mediateHtml, medDom: medDom,
     MONTH_NOTE: MONTH_NOTE, EVK: EVK,
     _conflictOf: conflictOf, _crisisOf: crisisOf, _decideStage: decideStage
   };
