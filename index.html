@@ -51474,11 +51474,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.91";
-var GAME_BUILD="2026-12-25.46";
+var GAME_VERSION="0.93.92";
+var GAME_BUILD="2026-12-25.47";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.92",name:"门路",date:"2026-12-25",
+   lead:"三条主动核实渠道不再一个价：你在交办批复摊越压得住场，调原始台账越不费劲；迎检述职声望帮你省钱实地暗访；饭局敬酒攒下的人面，让内线少收你的人情、少让你跑腿。",
+   groups:[
+    {kind:"new",items:[
+      "HX.infoGate 新增 standCosts(G)（导出）：按场合声望档位计算三渠道有效成本并列出中文门路说明——「交办批复」镇得住场（tier≥2）调阅台账精力 7→6，一言九鼎（tier≥3）→5；「迎检述职」tier≥2 实地暗访精力 12→11，tier≥3 →10；「饭局敬酒」tier≥2 内线透底人脉 2→1，tier≥3 精力 5→4。",
+      "信息门控弹层在有门路加成时于第一栏上方显示绿色提示条 .ig-stand-perk（列出各项省下来的门路）；每个指标下的三个核实按钮成本文案同步显示当前有效成本（如「调台账 · 6精力」「内线透底 · 5精力/1人脉」），未达档显示原成本。"
+    ]},
+    {kind:"tune",items:[
+      "verifyWhy 与 verify 三个渠道统一按 standCosts 检查并扣减精力/人脉、给出对应不足提示，暗访日志的花费精力数也按实扣写。",
+      "零声望（未达镇得住场）时三渠道成本、冷却、把握度（96/91/94）与全部门槛完全不变；场合专属：按摊读取对应声望，不用四摊总声望替代。"
+    ]}
+   ]
+  },
   {v:"0.93.91",name:"轻切",date:"2026-12-25",
    lead:"人物弧光、各说、场面三个弹层里切换标签或选中人物，不再把背后主屏整块重绘一遍：只刷新弹层自己的内容，点切标签明显更轻快；真改数值的操作照旧刷新主屏。",
    groups:[
@@ -63562,20 +63575,39 @@ function hxFacTick(){
       bias: biasMag(G, k) };
   }
 
+  /* ---- 0.93.92「门路」：场合声望对应核实渠道的成本减免（按摊读取对应声望） ---- */
+  function standCosts(G) {
+    G = G || G0();
+    var r = { fieldE: 12, ledgerE: 7, insiderE: 5, insiderC: 2, perks: [] };
+    try {
+      if (root.HX && HX.toneShow && typeof HX.toneShow.standOf === "function") {
+        var ap = HX.toneShow.standOf(G, "approve").tier, ins = HX.toneShow.standOf(G, "inspect").tier, bq = HX.toneShow.standOf(G, "banquet").tier;
+        if (ap >= 2) { r.ledgerE = ap >= 3 ? 5 : 6; r.perks.push("交办批复声望（" + (ap >= 3 ? "一言九鼎" : "镇得住场") + "）：调台账精力 7→" + r.ledgerE); }
+        if (ins >= 2) { r.fieldE = ins >= 3 ? 10 : 11; r.perks.push("迎检述职声望（" + (ins >= 3 ? "一言九鼎" : "镇得住场") + "）：实地暗访精力 12→" + r.fieldE); }
+        if (bq >= 2) {
+          r.insiderC = 1;
+          var tip = "饭局敬酒声望（" + (bq >= 3 ? "一言九鼎" : "镇得住场") + "）：内线透底人脉 2→1";
+          if (bq >= 3) { r.insiderE = 4; tip += "、精力 5→4"; }
+          r.perks.push(tip);
+        }
+      }
+    } catch (eSC) { }
+    return r;
+  }
   function verifyWhy(G, k, channel) {
     G = G || G0();
     if (!G) return "无存档";
     if (G.ended) return "这一代已经落幕，先安排接棒";
     var d = DIM_MAP[k]; if (!d) return "未知指标";
-    var IG = ensure(G), ym = ymNow(G), coolUntil = fin(IG.cool[k + "@" + channel], 0);
+    var IG = ensure(G), ym = ymNow(G), coolUntil = fin(IG.cool[k + "@" + channel], 0), SC = standCosts(G);
     if (ym < coolUntil) return "刚核过不久，须再过 " + (coolUntil - ym) + " 个月";
-    if (channel === "field") return fin(G.energy, 50) < 12 ? "精力不足 12" : "";
+    if (channel === "field") return fin(G.energy, 50) < SC.fieldE ? "精力不足 " + SC.fieldE : "";
     if (channel === "ledger") {
       if (!d.hardBook && k !== "livelihood") return "仅财政/债务/经济/民生可调台账";
-      return fin(G.energy, 50) < 7 ? "精力不足 7" : "";
+      return fin(G.energy, 50) < SC.ledgerE ? "精力不足 " + SC.ledgerE : "";
     }
     if (channel === "insider") {
-      if (fin(G.energy, 50) < 5 || fin(G.conn, 0) < 2) return "需精力5与人脉2";
+      if (fin(G.energy, 50) < SC.insiderE || fin(G.conn, 0) < SC.insiderC) return "需精力" + SC.insiderE + "与人脉" + SC.insiderC;
       var cands = (G.world && G.world.npcs || []).filter(function (n) { return n && n.status === "active" && n.alive !== false && root.getRel && fin(root.getRel(n.id).like, 0) >= 20; });
       return cands.length ? "" : "无好感≥20 的熟人肯透底";
     }
@@ -63588,34 +63620,35 @@ function hxFacTick(){
     var d = DIM_MAP[k]; if (!d) return { ok: false, err: "未知指标" };
     var IG = ensure(G), ym = ymNow(G), coolUntil = fin(IG.cool[k + "@" + channel], 0);
     if (ym < coolUntil) return { ok: false, err: "这一渠道刚核过不久，须再过 " + (coolUntil - ym) + " 个月才能再用（同法查太勤，下面也会防着你）" };
+    var SCV = standCosts(G);
     if (channel === "field") {
-      if (fin(G.energy, 50) < 12) return { ok: false, err: "精力不够（暗访调研需 12 点）" };
-      G.energy = clamp(G.energy - 12, 0, 100);
+      if (fin(G.energy, 50) < SCV.fieldE) return { ok: false, err: "精力不够（暗访调研需 " + SCV.fieldE + " 点）" };
+      G.energy = clamp(G.energy - SCV.fieldE, 0, 100);
       IG.verified[k] = { st: 96, ym: ym, src: "field" };
       IG.cool[k + "@field"] = ym + 2;
       var m1 = fin(G.local[k], 50);
-      try { root.pushLog("实地暗访·" + d.n + "：没打招呼直奔基层核了一遍，拿到一手实情（呈报修饰基本被戳破），花费 12 点精力，两个月内该数可信。", "good"); } catch (eL) { }
+      try { root.pushLog("实地暗访·" + d.n + "：没打招呼直奔基层核了一遍，拿到一手实情（呈报修饰基本被戳破），花费 " + SCV.fieldE + " 点精力，两个月内该数可信。", "good"); } catch (eL) { }
       try { root.save(); } catch (eS) { }
-      return { ok: true, channel: channel, clarity: clarityOf(G, k), trueVal: m1 };
+      return { ok: true, channel: channel, clarity: clarityOf(G, k), trueVal: m1, costE: SCV.fieldE, costC: 0 };
     }
     if (channel === "ledger") {
       if (!d.hardBook && k !== "livelihood") return { ok: false, err: "原始财政/项目台账只能核对财政、债务、经济类硬账；民生与情绪账得靠暗访或内线" };
-      if (fin(G.energy, 50) < 7) return { ok: false, err: "精力不够（调阅台账需 7 点）" };
-      G.energy = clamp(G.energy - 7, 0, 100);
+      if (fin(G.energy, 50) < SCV.ledgerE) return { ok: false, err: "精力不够（调阅台账需 " + SCV.ledgerE + " 点）" };
+      G.energy = clamp(G.energy - SCV.ledgerE, 0, 100);
       IG.verified[k] = { st: 91, ym: ym, src: "ledger" };
       IG.cool[k + "@ledger"] = ym + 2;
       try { root.pushLog("调阅原始台账·" + d.n + "：让办公室把原始凭证与汇总表并排调来，账实差额已心里有数（把握约九成，可用两个月）。", "good"); } catch (eL2) { }
       try { root.save(); } catch (eS2) { }
-      return { ok: true, channel: channel, clarity: clarityOf(G, k) };
+      return { ok: true, channel: channel, clarity: clarityOf(G, k), costE: SCV.ledgerE, costC: 0 };
     }
     if (channel === "insider") {
       var cands = (G.world && G.world.npcs || []).filter(function (n) { return n && n.status === "active" && n.alive !== false && root.getRel && fin(root.getRel(n.id).like, 0) >= 20; });
       cands.sort(function (a, b) { return fin(root.getRel(b.id).like, 0) - fin(root.getRel(a.id).like, 0); });
       if (!cands.length) return { ok: false, err: "眼下没有跟你交情够深（好感≥20）的人肯私下跟你说掏心窝的话" };
-      if (fin(G.energy, 50) < 5 || fin(G.conn, 0) < 2) return { ok: false, err: "透底需精力 5 点与人脉 2 点，当前不足" };
+      if (fin(G.energy, 50) < SCV.insiderE || fin(G.conn, 0) < SCV.insiderC) return { ok: false, err: "透底需精力 " + SCV.insiderE + " 点与人脉 " + SCV.insiderC + " 点，当前不足" };
       var npc = cands[h32("ins|" + G.seed + "|" + k + "|" + ym) % Math.min(cands.length, 4)];
-      G.energy = clamp(G.energy - 5, 0, 100);
-      G.conn = Math.max(0, fin(G.conn, 0) - 2);
+      G.energy = clamp(G.energy - SCV.insiderE, 0, 100);
+      G.conn = Math.max(0, fin(G.conn, 0) - SCV.insiderC);
       IG.verified[k] = { st: 94, ym: ym, src: "insider" };
       IG.cool[k + "@insider"] = ym + 3;
       var rb = root.getRel(npc.id); if (rb) rb.like = clamp(fin(rb.like, 0) - 1, -100, 100);
@@ -63623,7 +63656,7 @@ function hxFacTick(){
       var tv = trueVal(G, k), gapWord = d.neg ? (tv > 55 ? "比上面报的紧张得多，压不得" : "还算平稳，没被压出大事") : (tv < 45 ? "底下虚得很，没报表写得那么光鲜" : "底子还算扎实，不用太愁");
       try { root.pushLog("内线透底·" + npc.name + "私下跟你说：「" + d.n + "这块我跟你交个底，实际大概在 " + Math.round(tv) + " 上下，" + gapWord + "。你别拿外头那张表去拍板。」", "good"); } catch (eL3) { }
       try { root.save(); } catch (eS3) { }
-      return { ok: true, channel: channel, clarity: clarityOf(G, k), who: npc.name, trueVal: Math.round(tv) };
+      return { ok: true, channel: channel, clarity: clarityOf(G, k), who: npc.name, trueVal: Math.round(tv), costE: SCV.insiderE, costC: SCV.insiderC };
     }
     return { ok: false, err: "未知核实渠道" };
   }
@@ -63787,6 +63820,7 @@ function hxFacTick(){
 
   function bodyHtml() {
     var G = G0(), IG = ensure(G);
+    var SC = standCosts(G);
     var rows = DIMS.map(function (d) {
       var v = viewRow(G, d.k);
       var truthHtml = v.clarity >= 86 ? (' · 核实真值约 <b style="color:#2E7D4F">' + Math.round(trueVal(G, d.k)) + '</b>（呈报修饰 ' + (d.neg ? "压低" : "抬高") + ' 了约 ' + v.bias + ' 点）')
@@ -63815,7 +63849,7 @@ function hxFacTick(){
         + '<span style="font-size:12.5px">你看到的呈报值：<b style="font-size:16px">' + v.reported + '</b>（把握 ' + v.clarity + '%）' + truthHtml + '</span></div>'
         + (v.srcName ? '<div style="font-size:11.5px;color:#2E7D4F;margin-top:2px">信息来源：' + esc(v.srcName) + '</div>' : '')
         + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'
-        + vBtn("field", "实地暗访", whyF, "12精力") + vBtn("ledger", "调台账", whyL, "7精力") + vBtn("insider", "内线透底", whyI, "5精力/2人脉")
+        + vBtn("field", "实地暗访", whyF, SC.fieldE + "精力") + vBtn("ledger", "调台账", whyL, SC.ledgerE + "精力") + vBtn("insider", "内线透底", whyI, SC.insiderE + "精力/" + SC.insiderC + "人脉")
         + '</div>' + whyHtml + '<div style="margin-top:6px;font-size:11.5px;color:#666;margin-bottom:3px">立 6 个月硬指标承诺（未核实按呈报数立誓有坑）：</div><div class="ig-pbtns" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center">' + pBtns + '</div></div>';
     }).join("");
     var orders = IG.orders.slice().reverse().map(function (o) {
@@ -63836,6 +63870,7 @@ function hxFacTick(){
       + '<b class="hxm-title">呈报虚实与信息门控</b><div class="hxm-sub">当前职级序 ' + G.rank + ' · 精力 ' + Math.round(fin(G.energy, 0)) + ' · 人脉 ' + Math.round(fin(G.conn, 0)) + ' · 审计风险 ' + Math.round(fin(G.hidden && G.hidden.audit, 0)) + '</div>'
       + '<button type="button" class="btn ghost hxm-close" onclick="HX.infoGate.closeDom()">关闭返回</button></div>'
       + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">你看到的面板数字是「下级呈报值」，正向往高报、压力往低报，真值越糟遮得越狠。核实过的数 6 个月内可信（随时间缓慢回潮）。按未核实的呈报数立硬指标承诺，到期上级按真值考核；先核实再立誓最稳，发现被坑后可在核实真值后更正口径止损。</div>'
+      + (SC.perks.length ? '<div class="ig-stand-perk" style="font-size:12px;color:#2F6B4F;background:#EFF8F2;border:1px solid #CBE3D3;border-radius:8px;padding:6px 10px;margin:8px 0 0;line-height:1.6">场合门路加成：' + esc(SC.perks.join("；")) + '</div>' : '')
       + '<div class="sec-t" style="margin:12px 0 6px">一、八项态势底数：核实与立誓</div>' + rows
       + '<div class="sec-t" style="margin:12px 0 6px">二、你立过的态势承诺（最多同时 2 份未结）</div>' + (orders || '<div class="fac-note">目前没有立下的态势承诺。</div>')
       + '<div class="sec-t" style="margin:12px 0 6px">三、密级文件调阅门控（测试你的权限边界）</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + secBtns + '</div>';
@@ -63874,7 +63909,7 @@ function hxFacTick(){
 
   HX.infoGate = {
     ensure: ensure, baseClarity: baseClarity, clarityOf: clarityOf, biasMag: biasMag, reportedVal: reportedVal, viewRow: viewRow,
-    verifyWhy: verifyWhy, verify: verify, docQuote: docQuote, peekDoc: peekDoc, pledgePresets: pledgePresets, pledgeWhy: pledgeWhy, pledge: pledge,
+    verifyWhy: verifyWhy, verify: verify, standCosts: standCosts, docQuote: docQuote, peekDoc: peekDoc, pledgePresets: pledgePresets, pledgeWhy: pledgeWhy, pledge: pledge,
     reviseWhy: reviseWhy, revise: revise, settle: settle, tickMonth: tickMonth, actDom: actDom, panelHtml: panelHtml,
     openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, bodyHtml: bodyHtml, DIMS: DIMS, markVerified: markVerified, gateCoverage: gateCoverage
   };
