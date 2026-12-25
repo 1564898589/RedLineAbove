@@ -39021,9 +39021,9 @@ function localBookWriteback(G){
         + '<button type="button" class="fac-go xt-dip" onclick="HX.extTrade.actDom(\'dip\',\'' + esc(coId.id) + '\')" ' + (w ? "disabled title=\"" + esc(w) + "\"" : "") + '>派经贸团交涉 · 12精力/4人脉</button></div>';
     }).join("");
     return '<div class="xt-in" style="max-width:920px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px">'
-      + '<div><b style="font-size:19px">外贸订单明细与外事拓单</b><div style="font-size:12px;color:#666">所在省：' + esc(myProvName(G)) + ' · 共跟踪 ' + ents.length + ' 家有外单企业（另有内贸为主的企业不受直接外单冲击）</div></div>'
-      + '<button type="button" class="btn ghost" onclick="HX.extTrade.closeDom()">关闭返回</button></div>'
+      + '<div class="hxm-head">'
+      + '<b class="hxm-title">外贸订单明细与外事拓单</b><div class="hxm-sub">所在省：' + esc(myProvName(G)) + ' · 共跟踪 ' + ents.length + ' 家有外单企业（另有内贸为主的企业不受直接外单冲击）</div>'
+      + '<button type="button" class="btn ghost hxm-close" onclick="HX.extTrade.closeDom()">关闭返回</button></div>'
       + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">每家企业的外部订单拆到具体海外买家：对方关系、互制裁、战争与贸易协定逐项决定该笔订单增减，再按企业外贸依赖度折算进企业引擎的年营收与用工。交涉把国别关系推回正常区间后，限制会按国际规则自然解除。</div>'
       + '<div class="sec-t" style="margin:10px 0 6px">一、重点买家国与经贸交涉</div>' + (dipHtml || '<div class="fac-note">暂无买家国数据。</div>')
       + '<div class="sec-t" style="margin:14px 0 8px">二、企业订单明细（按受损程度排序）</div>' + ents.slice(0, 12).map(function (en) { return entCardHtml(G, en); }).join("");
@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.73";
-var GAME_BUILD="2026-12-25.28";
+var GAME_VERSION="0.93.74";
+var GAME_BUILD="2026-12-25.29";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.74",name:"齐边",date:"2026-12-25",
+   lead:"外贸订单、六类群体诉求、外部冲击与国内政局三个弹层在手机上也把标题和「关闭返回」摆齐；连同户内个人档案，其余四个弹层也能按 Esc 收起。",
+   groups:[
+    {kind:"fix",items:[
+      "外贸订单明细、六类收入群体诉求、外部冲击与国内政局三个弹层手机端（≤600px）统一为标题与「关闭返回」同排、副标题在标题下整行铺开、内边距收窄到 13px；桌面端保持原标题左、按钮右。",
+      "Esc 关闭补全到外贸订单、六类群体诉求、外部冲击、户内成员个人档案四个弹层，和此前四层合计八个弹层均可按 Esc 逐层收起。"
+    ]},
+    {kind:"tune",items:[
+      "本次只调三个弹层手机头部版式与 Esc 接线，不改外贸订单、群体诉求、外部政局数值与户内档案动作。"
+    ]}
+   ]
+  },
   {v:"0.93.73",name:"齐头",date:"2026-12-25",
    lead:"人物弧光、各说四份自述、呈报虚实三个弹层在手机上也把标题和「关闭返回」摆到同一排，标签改成两列或三列齐头排列。",
    groups:[
@@ -54644,6 +54656,10 @@ document.addEventListener("keydown",function(e){
     if(document.getElementById("hxToneShowOv")&&window.HX&&HX.toneShow&&HX.toneShow.closeDom){HX.toneShow.closeDom();return;}
     if(document.getElementById("hxMultiVoiceOv")&&window.HX&&HX.multiVoice&&HX.multiVoice.closeDom){HX.multiVoice.closeDom();return;}
     if(document.getElementById("hxArcLightOv")&&window.HX&&HX.arcLight&&HX.arcLight.closeDom){HX.arcLight.closeDom();return;}
+    if(document.getElementById("hxExtTradeOv")&&window.HX&&HX.extTrade&&HX.extTrade.closeDom){HX.extTrade.closeDom();return;}
+    if(document.getElementById("hxIntGroupsOv")&&window.HX&&HX.intGroups&&HX.intGroups.closeDom){HX.intGroups.closeDom();return;}
+    if(document.getElementById("hxExtPolOv")&&window.HX&&HX.extPol&&HX.extPol.closeDom){HX.extPol.closeDom();return;}
+    if(document.getElementById("hxHhDetailOv")&&window.HX&&HX.hhDetail&&HX.hhDetail.closeDom){HX.hhDetail.closeDom();return;}
   }catch(eModEsc){}
   if(_sideOpen){toggleSide(false);return;}
   try{
@@ -57787,9 +57803,9 @@ function hxFacTick(){
     var logs = IG.alerts.slice(0, 8).map(function (a) { return '<div style="padding:5px 0;border-bottom:1px solid #EFEAE0;font-size:12px">' + esc(a.txt) + '</div>'; }).join("");
 
     return '<div class="xgp-in" style="max-width:940px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px">'
-      + '<div><b style="font-size:19px">六类收入群体诉求与利益博弈</b><div style="font-size:12px;color:#666">CPI ' + mc.cpi.toFixed(1) + '（通胀 ' + mc.infl.toFixed(2) + '%） · 失业率 ' + mc.unemp.toFixed(2) + '% · 精力 ' + Math.round(fin(G.energy, 0)) + ' · 人脉 ' + Math.round(fin(G.conn, 0)) + ' · 本月还能推 ' + moLeft + ' 项倾斜</div></div>'
-      + '<button type="button" class="btn ghost" onclick="HX.intGroups.closeDom()">关闭返回</button></div>'
+      + '<div class="hxm-head">'
+      + '<b class="hxm-title">六类收入群体诉求与利益博弈</b><div class="hxm-sub">CPI ' + mc.cpi.toFixed(1) + '（通胀 ' + mc.infl.toFixed(2) + '%） · 失业率 ' + mc.unemp.toFixed(2) + '% · 精力 ' + Math.round(fin(G.energy, 0)) + ' · 人脉 ' + Math.round(fin(G.conn, 0)) + ' · 本月还能推 ' + moLeft + ' 项倾斜</div>'
+      + '<button type="button" class="btn ghost hxm-close" onclick="HX.intGroups.closeDom()">关闭返回</button></div>'
       + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">六类群体各有账本：通胀抬高老人生活成本，却让农户多卖点钱；工人加薪底线让工人高兴，却压小商户利润；放宽摊点让零工有活，却抢门店客流。<b>没有任何政策能讨所有人欢心</b>。群体满意度会改变会上代表的投票倾向与政策落地的推进阻力；把本来不满的群体再往死里逼，还会直接引爆信访苗头。</div>'
       + cards
       + '<div class="sec-t" style="margin:12px 0 6px">' + (inMeet ? '二、当前会议议题：群体风向与递话动员' : '二、会议议题群体风向预览（开会时此处可动员递话）') + '</div>' + (meetRows || '<div class="fac-note">暂无可预览议题。</div>')
@@ -63058,9 +63074,9 @@ function hxFacTick(){
     var cool = (P.route && ymNow(G) - fin(P.routeCool, 0) < 3) ? ('（路线冷却：还差 ' + (3 - (ymNow(G) - fin(P.routeCool, 0))) + ' 个月）') : "";
 
     return '<div id="hxExtPolBody" style="max-width:960px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px">'
-      + '<div><b style="font-size:19px">外部冲击与国内政局</b><div style="font-size:12px;color:#666">压力 ' + sc.press + ' / 100 · 政局稳定度 ' + P.polStab + ' · 强硬话语权 ' + Math.round(P.hardline) + ' · 当前路线 ' + esc(rn) + ' ' + cool + ' · 精力 ' + Math.round(fin(G.energy, 0)) + '</div></div>'
-      + '<button type="button" class="btn ghost" onclick="HX.extPol.closeDom()">关闭返回</button></div>'
+      + '<div class="hxm-head">'
+      + '<b class="hxm-title">外部冲击与国内政局</b><div class="hxm-sub">压力 ' + sc.press + ' / 100 · 政局稳定度 ' + P.polStab + ' · 强硬话语权 ' + Math.round(P.hardline) + ' · 当前路线 ' + esc(rn) + ' ' + cool + ' · 精力 ' + Math.round(fin(G.energy, 0)) + '</div>'
+      + '<button type="button" class="btn ghost hxm-close" onclick="HX.extPol.closeDom()">关闭返回</button></div>'
       + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px"><b>一、外部三项来源（读 G.intl 真实状态）</b><br>' + esc(extLine)
       + '<br>战争冲击 <b>' + sc.war + '</b> · 全面制裁冲击 <b>' + sc.sanc + '</b>' + (fullSanc ? '（已达全面制裁）' : '') + ' · 依附危机 <b>' + sc.depend + '</b> ｜ 闭关缓冲 ' + Math.round(sc.damp * 100) + '%</div>'
       + '<div class="sec-t" style="margin:10px 0 6px">二、对外路线（反过来改变国内派系拥护与高层信任）</div>'
@@ -150628,6 +150644,12 @@ html:root{
   #hxMultiVoiceBody .mv-tabs .mv-tab{width:100%;text-align:center;padding:7px 6px !important;font-size:12.5px !important;}
   #hxArcLightBody .al-tabs{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px !important;}
   #hxArcLightBody .al-tabs .al-tab{width:100%;text-align:center;padding:7px 4px !important;font-size:12px !important;}
+}
+</style>
+<style id="hx-modals-09374">
+/* 0.93.74「齐边」：外贸/群体诉求/外部政局弹层手机端内边距收窄，头部沿用 hxm 齐边布局 */
+@media (max-width:600px){
+  .xt-in,.xgp-in,#hxExtPolBody{padding:13px 13px 18px !important;border-radius:12px !important;}
 }
 </style>
 <style>
