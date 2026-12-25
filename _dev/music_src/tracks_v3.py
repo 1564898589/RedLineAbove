@@ -862,3 +862,7 @@ REG = {
     'luomu-lonely': ('tracks_v3', 'track_luomu_lonely', '灯下独行', False),
     'luomu-regret': ('tracks_v3', 'track_luomu_regret', '晚钟遗恨', False),
 }
+
+import tracks_a_plus as _ta_plus
+REG.update(_ta_plus.REG_EXTRA)
+

@@ -430,7 +430,7 @@
     if (sc === "meeting" || sc === "meetpick" || sc === "schemepick" || G.meetState) return { id: "meet-council", reason: "重要会议" };
     if (sc === "stock" || sc === "economy" || sc === "bank" || sc === "ent") return { id: "econ-market", reason: "经济金融" };
     if (sc === "factions") return { id: "anliu", reason: "派系博弈与暗流" };
-    if (sc === "crisis" || sc === "crforce") return { id: "anliu", reason: "危机与纪律" };
+    if (sc === "crisis" || sc === "crforce") return { id: "crisis-front", reason: "危机与纪律风暴" };
     if (sc === "family" || sc === "estate" || sc === "live" || sc === "hh") return { id: "renjian", reason: "家庭民生" };
     if (sc === "timeline" || sc === "annals" || sc === "memoir" || sc === "news" || sc === "history" || sc === "top") return { id: "shidai", reason: "时代与编年" };
     if (sc === "intl" || sc === "globe" || sc === "worldarc" || sc === "warhome") {
@@ -499,7 +499,7 @@
         }
       }
       if (ev.cat === "intl" || /外交|国际|峰|条约|国事访问|制裁|战事|停火|战争/.test(s)) return Object.assign(trackOf(intlPick(s)), { chain: ["shidai"], reason: "国际事件" });
-      if (ev.crisis) return Object.assign(trackOf("anliu"), { reason: "危机事件" });
+      if (ev.crisis) return Object.assign(trackOf("crisis-front"), { reason: "危机事件·风暴前线" });
       if (ev.cat === "livelihood" || ev.cat === "folk" || ev.cat === "grass") return Object.assign(trackOf("renjian"), { reason: "民生事件" });
       /* 重大国家级事件 / 仪式：单次历史曲《大潮》，自然收束后回政务曲 */
       if (head.ceremony || (ev.tier && ev.tier.indexOf && ev.tier.indexOf("state") >= 0 && ev.major)) {

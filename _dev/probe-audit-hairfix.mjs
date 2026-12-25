@@ -41,8 +41,8 @@ export default async function (page) {
     var bad=dims.filter(function(d){return d.w<200||d.h<200;});
     return {count:dims.length,errs:errs,bad:bad.length,sampleSrc:dims[0].src,m19u:HX.portraits.url('m19_3')};
   })()`);
-  ok("48 张 v5 油画肖像全部实载成功（带 ?v=2 缓存刷新参数、尺寸 ≥200）",
-    load48.count === 48 && load48.errs.length === 0 && load48.bad === 0 && /\?v=2$/.test(load48.m19u), load48);
+  ok("48 张 v5 油画肖像全部实载成功（带 ?v=3 缓存刷新参数、尺寸 ≥200）",
+    load48.count === 48 && load48.errs.length === 0 && load48.bad === 0 && /\?v=3$/.test(load48.m19u), load48);
 
   await page.eval("(function(){localStorage.clear();startGame('county',12345,'P06');G.queue=[];location.hash='#/game';render();return 1;})()");
   await sleep(700);
@@ -65,7 +65,7 @@ export default async function (page) {
     var imgs=Array.from(document.querySelectorAll('#app img')).filter(function(im){return /portraits\\/oil\\//.test(im.src);});
     return {oilCount:imgs.length,oilSrcs:imgs.map(function(i){return i.src.split('/').slice(-2).join('/');}),broken:imgs.filter(function(i){return i.complete&&i.naturalWidth===0;}).length};
   })()`);
-  ok("档案页油画头像全部加载无破图（带 v=2 防缓存参数）", domCheck.oilCount >= 1 && domCheck.broken === 0 && domCheck.oilSrcs.every(function (s) { return s.indexOf("?v=2") > 0; }), domCheck);
+  ok("档案页油画头像全部加载无破图（带 v=3 防缓存参数）", domCheck.oilCount >= 1 && domCheck.broken === 0 && domCheck.oilSrcs.every(function (s) { return s.indexOf("?v=3") > 0; }), domCheck);
   await page.shot("_dev/视听审计/shot_m19_3_hair_fixed_ingame.png");
 
   // 第二张：k02 链灰白短发肖像档案页

@@ -134,10 +134,10 @@ def patch_modules():
         setattr(engine, fx, wrap_fx(getattr(engine, fx)))
 
     for m in list(sys.modules):
-        if m in ('common', 'tracks_theme', 'tracks_intl', 'tracks_country', 'tracks_npc', 'tracks_v3'):
+        if m in ('common', 'tracks_theme', 'tracks_intl', 'tracks_country', 'tracks_npc', 'tracks_a_plus', 'tracks_v3'):
             del sys.modules[m]
     mods = {}
-    for mn in ['common', 'tracks_theme', 'tracks_intl', 'tracks_country', 'tracks_npc', 'tracks_v3']:
+    for mn in ['common', 'tracks_theme', 'tracks_intl', 'tracks_country', 'tracks_npc', 'tracks_a_plus', 'tracks_v3']:
         md = importlib.import_module(mn)
         for nm, fn in stubs.items():
             setattr(md, nm, fn)

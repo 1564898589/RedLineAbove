@@ -36,7 +36,7 @@ export default async function (page) {
     }
     return {count:ids.length,bad:bad,urlSample:[HX.portraits.url('k01'),HX.portraits.url('m15_3'),HX.portraits.url('m06')]};
   })()`);
-  ok("48 张油画肖像文件全部存在且 url() 正确分流（非油画走原目录）", oilHeads.count === 48 && oilHeads.bad.length === 0 && oilHeads.urlSample[0] === "portraits/oil/k01.jpg?v=2" && oilHeads.urlSample[1] === "portraits/oil/m15_3.jpg?v=2" && oilHeads.urlSample[2] === "portraits/m06.jpg", oilHeads);
+  ok("48 张油画肖像文件全部存在且 url() 正确分流（非油画走原目录）", oilHeads.count === 48 && oilHeads.bad.length === 0 && oilHeads.urlSample[0] === "portraits/oil/k01.jpg?v=3" && oilHeads.urlSample[1] === "portraits/oil/m15_3.jpg?v=3" && oilHeads.urlSample[2] === "portraits/m06.jpg", oilHeads);
 
   await page.eval("(function(){localStorage.clear();startGame('county',12345,'P06');G.queue=[];G.screen=null;location.hash='#/game';render();return 1;})()");
   await sleep(800);

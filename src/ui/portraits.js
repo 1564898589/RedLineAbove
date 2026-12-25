@@ -146,7 +146,7 @@
   }
   /* k01–k08 与具名 m15–m22 共 48 张已重制为统一油画风肖像（原图保留在 portraits/ 根目录） */
   var OIL_RE = /^(k0[1-8]|m(1[5-9]|2[0-2]))(_2|_3)?$/;
-  function url(id) { var s = String(id || ""); return OIL_RE.test(s) ? "portraits/oil/" + s + ".jpg?v=2" : "portraits/" + s + ".jpg"; }
+  function url(id) { var s = String(id || ""); return OIL_RE.test(s) ? "portraits/oil/" + s + ".jpg?v=3" : "portraits/" + s + ".jpg"; }
 
   function npcAge(n) {
     var age = (n.age != null) ? n.age : null;

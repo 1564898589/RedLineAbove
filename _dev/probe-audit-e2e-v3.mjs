@@ -281,7 +281,7 @@ export default async function (page) {
     G.ended=null;HX.musicdyn._gap(0);HX.musicdyn.backToAuto();HX.musicdyn.frame();return out;
   })()`);
   ok("重大历史事件单次曲《大潮》真实切入播放槽且非循环（loop=false）", histInfo.want === "hist-moment" && histInfo.loop === false && histInfo.stId === "hist-moment" && histInfo.stLoop === false && !!histInfo.file, histInfo);
-  ok("危机/民生/国际事件配乐修复后均真实切入对应音频槽（anliu / renjian / intl-coop）", evBranchPlay[0].st.stId === "anliu" && evBranchPlay[1].st.stId === "renjian" && /^intl-/.test(evBranchPlay[2].st.stId) && evBranchPlay.every(function (x) { return x.st.want === x.st.stId; }), evBranchPlay);
+  ok("危机/民生/国际事件配乐真实切入专属音频槽（crisis-front / renjian / intl-coop）", evBranchPlay[0].st.stId === "crisis-front" && evBranchPlay[1].st.stId === "renjian" && /^intl-/.test(evBranchPlay[2].st.stId) && evBranchPlay.every(function (x) { return x.st.want === x.st.stId; }), evBranchPlay);
   ok("结局/退休/落马/特殊结局曲独立映射且均为单次非循环（retire→luomu-success 等）", endMap.retire === "luomu-success" && endMap.fall === "luomu-regret" && endMap.legacy === "luomu-legacy" && endMap.people === "easter" && endMap.cold_water === "cold-water", endMap);
 
   // ---------------- 10. 连续推进 8 年（96 月）+ NPC 年龄跨档换像不换脸 + 趋势累积 ----------------
@@ -323,7 +323,7 @@ export default async function (page) {
     }
     return {total:tr.length,ready:tr.filter(function(t){return t.status==='ready';}).length,bad:bad};
   })()`);
-  ok("曲库 43 首全部就位且文件 HTTP 可达（0 个 404/失败）", audioAll.total === 43 && audioAll.ready === 43 && audioAll.bad.length === 0, audioAll);
+  ok("曲库 72 首全部就位且文件 HTTP 可达（0 个 404/失败）", audioAll.total === 72 && audioAll.ready === 72 && audioAll.bad.length === 0, audioAll);
 
   // 鉴赏室打开与试听快速切换不叠播
   await page.eval("(function(){openScreen('music');HX.musicdyn._gap(0);render();return 1;})()");

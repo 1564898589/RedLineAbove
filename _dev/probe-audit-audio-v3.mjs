@@ -43,7 +43,7 @@ export default async function (page) {
       ['shanhe','',{screen:null}], ['shanhe','map',{screen:'map'}],
       ['meet-council','meeting',{screen:'meeting'}],
       ['econ-market','stock',{screen:'stock'}], ['econ-market','economy',{screen:'economy'}],
-      ['anliu','factions',{screen:'factions'}], ['anliu','crisis',{screen:'crisis'}],
+      ['anliu','factions',{screen:'factions'}], ['crisis-front','crisis',{screen:'crisis'}],
       ['renjian','family',{screen:'family'}], ['shidai','timeline',{screen:'timeline'}],
       ['gov-night','dossier',{screen:'dossier'}], ['shitu','policy',{screen:'policy'}]
     ];
@@ -120,7 +120,7 @@ export default async function (page) {
   })()`);
   await sleep(1600);
   st = await page.eval("HX.musicdyn.status()");
-  ok("鉴赏室 43 首全 ready、无开发者缺口文案、有署名与四控件", roomInfo.total === 43 && roomInfo.ready === 43 && roomInfo.pending === 0 && !roomInfo.hasPendingText && roomInfo.hasCredits && roomInfo.hasSliders, roomInfo);
+  ok("鉴赏室 72 首全 ready、无开发者缺口文案、有署名与四控件", roomInfo.total === 72 && roomInfo.ready === 72 && roomInfo.pending === 0 && !roomInfo.hasPendingText && roomInfo.hasCredits && roomInfo.hasSliders, roomInfo);
   ok("鉴赏室试听《议程之上》走统一引擎", st.playing && st.id === "meet-council" && st.manual, st);
   await page.eval("HX.music.play('econ-market')");
   await sleep(1600);
