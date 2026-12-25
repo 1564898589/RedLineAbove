@@ -3179,7 +3179,7 @@ button:focus-visible, .pact:focus-visible{outline:1.5px dashed var(--navy); outl
   display:grid; grid-template-columns:58px minmax(0,1fr); gap:8px;
   padding:3px 0; font-size:12.5px; line-height:1.65; align-items:start;
 }
-.dz-k{color:var(--ink-3); font-size:11.5px; padding-top:1px; letter-spacing:.2em;}
+.dz-k{color:var(--ink-3); font-size:11.5px; padding-top:1px; letter-spacing:.2em; white-space:nowrap;}
 .dz-v{color:var(--ink); min-width:0;}
 .dz-v .relbar{margin:0; max-width:220px;}
 .dz-unk{color:var(--ink-3);}
@@ -3233,7 +3233,7 @@ button:focus-visible, .pact:focus-visible{outline:1.5px dashed var(--navy); outl
 }
 @media (max-width:480px){
   .dz-por{width:84px;}
-  .dz-row{grid-template-columns:50px minmax(0,1fr); gap:6px;}
+  .dz-row{grid-template-columns:60px minmax(0,1fr); gap:6px;}
   .dz-v .relbar{max-width:100%;}
   .dz-name{word-break:break-all;}
 }
@@ -51472,11 +51472,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.57";
-var GAME_BUILD="2026-12-25.12";
+var GAME_VERSION="0.93.58";
+var GAME_BUILD="2026-12-25.13";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.58",name:"齐整",date:"2026-12-25",
+   lead:"手机窄屏上两处不齐整的地方修掉：人物档案里四字栏目名不再折成两行，场面卡「你的接话」一行把接法和日期分开。",
+   groups:[
+    {kind:"fix",items:[
+      "人物档案（手机 ≤480px）画像栏位 50px→60px、栏目名不换行：「异于常人」等四字栏目不再被折成「异于常 / 人」，桌面端同样不折行。"
+    ]},
+    {kind:"tune",items:[
+      "场面演出卡已接话标题行：接法与年月之间加「·」分隔（你的接话：当众点破 · 2000 年 1 月），不再连成一串。"
+    ]}
+   ]
+  },
   {v:"0.93.57",name:"体面",date:"2026-12-25",
    lead:"把露在玩家眼前的生处修掉：人物弧光里不再蹦出英文岗位代号，同一件事的四份自述里也不再让直接当事人和上级组织者撞成同一个人。",
    groups:[
@@ -61485,7 +61496,7 @@ function hxFacTick(){
         + '<div style="font-size:11.5px;color:#7A6A58;margin-top:4px">' + REACT_KEYS.map(function (k) { return esc(REACT[k].n + "：" + REACT[k].d); }).join("　") + '</div></div>';
     }
     return '<div class="ts-react" data-id="' + esc(card.id) + '" data-react="' + esc(r.k) + '" style="margin-top:8px;border-top:1px dashed #DCD2BE;padding-top:7px">'
-      + '<div style="font-size:12px;color:#8C3A2B;font-weight:700">你的接话：' + esc(r.n) + ' <span style="color:#7A6A58;font-weight:400">' + esc(r.ay) + ' 年 ' + esc(r.m) + ' 月</span></div>'
+      + '<div style="font-size:12px;color:#8C3A2B;font-weight:700">你的接话：' + esc(r.n) + ' · <span style="color:#7A6A58;font-weight:400">' + esc(r.ay) + ' 年 ' + esc(r.m) + ' 月</span></div>'
       + (r.fxText ? '<div class="ts-react-fx" style="font-size:12px;color:#5C6570;margin-top:2px">即时效果：' + esc(r.fxText) + '</div>' : '')
       + '<div class="ts-react-text" style="font-size:12.5px;line-height:1.7;margin-top:3px">' + esc(r.text) + '</div></div>';
   }
