@@ -1649,9 +1649,35 @@ function mpLayScale(v,mode){
   if(mode==="watch")return v>=4?"#b58a6a":(v>=2?"#cfa98a":(v>=1?"#e0c6ac":"#ece3d4"));
   return "#e4dfca";
 }
+/* 地图经济连续五锚点色阶（仅控制地图填色，不改 GEO_BANDS 入局难度分档口径）：
+   陶土暖赭（低）→ 暖沙 → 艾绿 → 青碧 → 深黛绿（富），避免半数省份挤在同一浅米色块。 */
+var MP_ECON_RAMP=[
+  {v:0.55,c:"#C98A63"},{v:0.85,c:"#E2CBA4"},{v:1.08,c:"#A4C3A6"},{v:1.35,c:"#5E9B82"},{v:1.75,c:"#2C6E5B"}
+];
+function mpHexRgb(h){
+  h=String(h||"").replace("#","");
+  if(h.length===3)h=h.charAt(0)+h.charAt(0)+h.charAt(1)+h.charAt(1)+h.charAt(2)+h.charAt(2);
+  var n=parseInt(h,16)||0;
+  return [(n>>16)&255,(n>>8)&255,n&255];
+}
+function mpRampAt(stops,v){
+  v=Number(v);
+  if(!isFinite(v))v=stops[0].v;
+  if(v<=stops[0].v)return stops[0].c;
+  if(v>=stops[stops.length-1].v)return stops[stops.length-1].c;
+  for(var i=0;i<stops.length-1;i++){
+    var a=stops[i],b=stops[i+1];
+    if(v<=b.v){
+      var t=(v-a.v)/(b.v-a.v||1),ca=mpHexRgb(a.c),cb=mpHexRgb(b.c),out=[];
+      for(var k=0;k<3;k++)out.push(Math.round(ca[k]+(cb[k]-ca[k])*t));
+      return "rgb("+out[0]+","+out[1]+","+out[2]+")";
+    }
+  }
+  return stops[stops.length-1].c;
+}
 function mpLayerFill(k,layer){
   layer=layer||_mpLayer;
-  if(layer==="econ")return regionBand(k).c;
+  if(layer==="econ")return mpRampAt(MP_ECON_RAMP,homeEconIndex(k));
   if(layer==="terrain")return "rgba(0,0,0,0)";
   if(layer==="pop"){
     var avg=nationalPopLive()/MAP_REGIONS.length,r=avg>0?regionPop(k)/avg:1;
@@ -1678,7 +1704,7 @@ function mpLayerTitle(k,layer){
   return p.n+" · "+mpLayerMetric(k,layer).title;
 }
 function mpLayerNote(layer){
-  if(layer==="econ")return "底色 = 富裕分档 · 全国 GDP "+fmtGdp(nationalGdpLive());
+  if(layer==="econ")return "底色 = 经济指数连续色阶（陶土低 → 黛绿高，标签为指数锚点）· 全国 GDP "+fmtGdp(nationalGdpLive());
   if(layer==="pop")return "底色越深 · 常住人口越多";
   if(layer==="terrain")return "地貌晕渲 · 真实地形";
   if(layer==="res")return "底色越深 · 资源禀赋越多";
@@ -1691,9 +1717,8 @@ function mpLayLegend(layer){
   var arr=[];
   if(layer==="terrain")return "";
   if(layer==="econ"){
-    try{
-      (GEO_BANDS||[]).slice().reverse().forEach(function(b){if(b)arr.push({c:b.c,t:b.n});});
-    }catch(e){}
+    var econLbl=["0.55 低","0.85","1.08 均","1.35","1.75 高"];
+    for(var ei=0;ei<MP_ECON_RAMP.length;ei++)arr.push({c:MP_ECON_RAMP[ei].c,t:econLbl[ei]||String(MP_ECON_RAMP[ei].v)});
   } else if(layer==="pop"){
     arr=[{c:"#7f98ab",t:"偏多"},{c:"#9fb4bf",t:"持平"},{c:"#c2c9bf",t:"偏少"},{c:"#ded8c4",t:"稀少"}];
   } else if(layer==="res"){

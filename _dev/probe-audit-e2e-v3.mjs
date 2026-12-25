@@ -371,6 +371,30 @@ export default async function (page) {
   })()`);
   ok("音乐独立开关关闭即停声、不影响音效闸门（SFX 独立开关有效）", swTest.mOffPlaying === false && swTest.mOffLive === 0 && swTest.mOffSfxStillOn === true && swTest.sfxGateOff && swTest.sfxOffKeepsMusic, swTest);
   ok("音乐/音效音量独立设置、旧版 setVolume/toggleMusic 桥接均生效", Math.abs(swTest.volInd.musicVol - 0.4) < 0.005 && Math.abs(swTest.volInd.sfxVol - 0.25) < 0.005 && Math.abs(swTest.legacyVol - 0.33) < 0.005 && swTest.afterTogOff === false && swTest.afterTogOn === true, swTest);
+  // 音乐淡出竞态专项：中途打断淡出重开不被旧定时器暂停；交叉淡化中关音乐不留旧槽漏停
+  const fadeRace = await page.eval(`(async function(){
+    var sleep=function(ms){return new Promise(function(r){setTimeout(r,ms);});};
+    // A: 关→150ms 就重开（在 420ms 淡出未完成时打断）
+    HX.musicdyn.setMusicOn(false,{silent:true});
+    await sleep(150);
+    HX.musicdyn.setMusicOn(true,{silent:true});
+    await sleep(850);
+    var reopen={on:HX.musicdyn.enabled(),playing:HX.musicdyn.status().playing,live:HX.musicdyn.status().liveAudios};
+    // B: 快速连开 5 首制造交叉淡化中途关音乐
+    HX.musicdyn.preview('gov-night');
+    await sleep(180);
+    HX.musicdyn.preview('anliu');
+    await sleep(140);
+    HX.musicdyn.setMusicOn(false,{silent:true});
+    await sleep(900);
+    var midOff={on:HX.musicdyn.enabled(),playing:HX.musicdyn.status().playing,live:HX.musicdyn.status().liveAudios};
+    HX.musicdyn.setMusicOn(true,{silent:true});
+    await sleep(900);
+    var restored={on:HX.musicdyn.enabled(),playing:HX.musicdyn.status().playing,live:HX.musicdyn.status().liveAudios};
+    HX.musicdyn.backToAuto();
+    return {reopen:reopen,midOff:midOff,restored:restored};
+  })()`);
+  ok("音乐淡出竞态回归：淡出没完就重开不被旧定时器停声；交叉淡化中途关音乐双槽全停零漏音，恢复后稳态≤1路", fadeRace.reopen.playing === true && fadeRace.reopen.live <= 1 && fadeRace.midOff.on === false && fadeRace.midOff.playing === false && fadeRace.midOff.live === 0 && fadeRace.restored.playing === true && fadeRace.restored.live <= 1, fadeRace);
   ok("鉴赏室连续快速切换 5 首后稳态最多 1 路在响（无叠播）", roomSt.live <= 1 && roomSt.live >= 1, roomSt);
 
   // ---------------- 12. 政务/家庭/家族/退休等场景曲矩阵快速复核 + 手机端全核心屏溢出扫查 ----------------

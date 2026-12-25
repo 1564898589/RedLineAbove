@@ -51461,11 +51461,25 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.44";
-var GAME_BUILD="2026-12-24.86";
+var GAME_VERSION="0.93.45";
+var GAME_BUILD="2026-12-24.87";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.45",name:"焕彩",date:"2026-12-24",
+   lead:"针对二次审计中仍为 C 级的地图色阶与交互过渡做专项补强：全国地图经济底色改为连续色阶不再半张图一片浅米；横幅不再切掉人物头顶；换场景与换像有了柔和平滑过渡。",
+   groups:[
+     {kind:"new",items:[
+       "全国地图经济图层改连续五锚点色阶（陶土低→暖沙→艾绿→青碧→深黛绿），相邻省份可平滑区分，图例色块与锚点完全对应；原「富庶/平稳/欠发达/贫困」分档标签与入局难度口径保持不变，非地形图层色块清晰度同步提升。"
+     ]},
+     {kind:"tune",items:[
+       "场景横幅高度改为随视口自适应（约 184–226px）并将裁切焦点上移至人物头肩区域（26%），改善原 170px 扁条裁掉头顶的问题。",
+       "新增「真变更才动」过渡层：仅当横幅图片或人物肖像 src 实际变化时才播柔和淡入（重绘同一画面不反复闪），音乐鉴赏室进度条平滑推进，按钮增加轻量按压回弹反馈；尊重系统「减少动态效果」设置。",
+       "手机端左下角音乐浮标收拢为 36px 圆形播放指示钮（点开仍是完整音乐与音效设置弹层），不再遮挡行动卡片说明文字。",
+       "数值进度条补间：右侧属性条、派系条等 .bar 宽度变化时从旧值平滑过渡到新值，不再生硬跳变。",
+       "音乐开关竞态修复：关闭音乐改为双槽同时淡出到底并暂停（杜绝交叉淡化中途关音乐留下旧曲漏停）；重开音乐立即取消未跑完的淡出定时器并平滑回升音量，修复「关了又开仍被旧定时器暂停/关音乐后仍有残余音」。"
+     ]}
+   ]},
   {v:"0.93.44",name:"正音",date:"2026-12-24",
    lead:"实机端到端验收揪出一个隐蔽的配乐静默缺陷：若干高优先级事件虽然算对了曲目编号，却没带上音频文件路径，播放引擎因此悄悄留在原曲。本版把这一整条链路彻底接通，并补齐闭环验证。",
    groups:[
@@ -97092,9 +97106,35 @@ function mpLayScale(v,mode){
   if(mode==="potential")return v>=68?"#6f927d":(v>=60?"#8fae96":(v>=52?"#b3c6aa":(v>=44?"#d2d5b6":"#e6dfca")));
   return "#e4dfca";
 }
+/* 地图经济连续五锚点色阶（仅控制地图填色，不改 GEO_BANDS 入局难度分档口径）：
+   陶土暖赭（低）→ 暖沙 → 艾绿 → 青碧 → 深黛绿（富），避免半数省份挤在同一浅米色块。 */
+var MP_ECON_RAMP=[
+  {v:0.55,c:"#C98A63"},{v:0.85,c:"#E2CBA4"},{v:1.08,c:"#A4C3A6"},{v:1.35,c:"#5E9B82"},{v:1.75,c:"#2C6E5B"}
+];
+function mpHexRgb(h){
+  h=String(h||"").replace("#","");
+  if(h.length===3)h=h.charAt(0)+h.charAt(0)+h.charAt(1)+h.charAt(1)+h.charAt(2)+h.charAt(2);
+  var n=parseInt(h,16)||0;
+  return [(n>>16)&255,(n>>8)&255,n&255];
+}
+function mpRampAt(stops,v){
+  v=Number(v);
+  if(!isFinite(v))v=stops[0].v;
+  if(v<=stops[0].v)return stops[0].c;
+  if(v>=stops[stops.length-1].v)return stops[stops.length-1].c;
+  for(var i=0;i<stops.length-1;i++){
+    var a=stops[i],b=stops[i+1];
+    if(v<=b.v){
+      var t=(v-a.v)/(b.v-a.v||1),ca=mpHexRgb(a.c),cb=mpHexRgb(b.c),out=[];
+      for(var k=0;k<3;k++)out.push(Math.round(ca[k]+(cb[k]-ca[k])*t));
+      return "rgb("+out[0]+","+out[1]+","+out[2]+")";
+    }
+  }
+  return stops[stops.length-1].c;
+}
 function mpLayerFill(k,layer){
   layer=layer||_mpLayer;
-  if(layer==="econ")return regionBand(k).c;
+  if(layer==="econ")return mpRampAt(MP_ECON_RAMP,homeEconIndex(k));
   if(layer==="terrain")return "rgba(0,0,0,0)";
   if(layer==="pop"){
     var avg=nationalPopLive()/MAP_REGIONS.length,r=avg>0?regionPop(k)/avg:1;
@@ -97125,7 +97165,7 @@ function mpLayerTitle(k,layer){
   return p.n+" · "+mpLayerMetric(k,layer).title;
 }
 function mpLayerNote(layer){
-  if(layer==="econ")return "底色 = 富裕分档 · 全国 GDP "+fmtGdp(nationalGdpLive());
+  if(layer==="econ")return "底色 = 经济指数连续色阶（陶土低 → 黛绿高，标签为指数锚点）· 全国 GDP "+fmtGdp(nationalGdpLive());
   if(layer==="pop")return "底色越深 · 常住人口相对全国均值越密（悬停看人口密度）";
   if(layer==="terrain")return "地貌晕渲 · 真实地形";
   if(layer==="res")return "底色越深 · 资源禀赋越多";
@@ -97138,9 +97178,8 @@ function mpLayLegend(layer){
   var arr=[];
   if(layer==="terrain")return "";
   if(layer==="econ"){
-    try{
-      (GEO_BANDS||[]).slice().reverse().forEach(function(b){if(b)arr.push({c:b.c,t:b.n});});
-    }catch(e){}
+    var econLbl=["0.55 低","0.85","1.08 均","1.35","1.75 高"];
+    for(var ei=0;ei<MP_ECON_RAMP.length;ei++)arr.push({c:MP_ECON_RAMP[ei].c,t:econLbl[ei]||String(MP_ECON_RAMP[ei].v)});
   } else if(layer==="pop"){
     arr=[{c:"#7f98ab",t:"偏密"},{c:"#9fb4bf",t:"持平"},{c:"#c2c9bf",t:"偏疏"},{c:"#ded8c4",t:"稀少"}];
   } else if(layer==="res"){
@@ -128081,7 +128120,7 @@ var HX_GD = (function () {
   }
   var slots = [makeSlot(0), makeSlot(1)];
   var activeIdx = 0, cur = null;
-  var fadeTimer = null, fadeGen = 0;
+  var fadeTimer = null, fadeGen = 0, fadeOutActive = false;
   var startSeq = 0, lastSwitch = 0, lastAnySwitch = 0;
   var cooldownMs = 900;          /* 非紧急切歌最小间隔；交叉淡化本身可取消 */
   var armed = false, timer = null;
@@ -128122,6 +128161,7 @@ var HX_GD = (function () {
 
   function clearFade() {
     fadeGen++;
+    fadeOutActive = false;
     if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; }
   }
 
@@ -128138,6 +128178,7 @@ var HX_GD = (function () {
     try { from = slot.volume || 0; } catch (e) { from = 0; }
     if (target <= 0.0001) {
       slot.volume = 0;
+      try { slot.pause(); } catch (e) { }
       for (var k = 0; k < others.length; k++) { try { others[k].el.pause(); } catch (e) { } }
       return;
     }
@@ -128174,21 +128215,26 @@ var HX_GD = (function () {
     applyMirrors();
   }
   function crossfadeOutOnly(ms, pauseAfter) {
+    if (fadeTimer && fadeOutActive) return; /* 淡出进行中不重复重启，避免淡出被无限拉长 */
     clearFade();
-    var gen = fadeGen, s = activeEl();
-    if (!s) return;
-    var from = s.volume || 0, steps = Math.max(2, Math.round((ms || 500) / 50)), n = 0;
-    fadeTimer = setInterval(function () {
-      if (gen !== fadeGen) { clearInterval(fadeTimer); fadeTimer = null; return; }
+    var gen = fadeGen, targets = [];
+    for (var i = 0; i < slots.length; i++) if (slots[i] && !slots[i].paused) targets.push({ el: slots[i], v0: slots[i].volume || 0 });
+    if (!targets.length) { if (root.MUSIC) root.MUSIC.playing = false; return; }
+    var steps = Math.max(2, Math.round((ms || 500) / 50)), n = 0;
+    fadeOutActive = true;
+    var timer = setInterval(function () {
+      if (gen !== fadeGen) { clearInterval(timer); if (fadeTimer === timer) { fadeTimer = null; fadeOutActive = false; } return; }
       n++;
       var t = Math.min(1, n / steps);
-      try { s.volume = Math.max(0, from * (1 - t)); } catch (e) { }
+      for (var j = 0; j < targets.length; j++) { try { targets[j].el.volume = Math.max(0, targets[j].v0 * (1 - t)); } catch (e) { } }
       if (n >= steps) {
-        clearInterval(fadeTimer); fadeTimer = null;
-        if (pauseAfter !== false) { try { s.pause(); } catch (e) { } }
+        clearInterval(timer);
+        if (fadeTimer === timer) { fadeTimer = null; fadeOutActive = false; }
+        for (var k = 0; k < targets.length; k++) { try { if (pauseAfter !== false) targets[k].el.pause(); targets[k].el.volume = 0; } catch (e) { } }
         if (root.MUSIC && (!root.MUSIC.src || (cur && root.MUSIC.src === cur.file))) root.MUSIC.playing = false;
       }
     }, 50);
+    fadeTimer = timer;
   }
 
   function armGesture() {
@@ -128587,7 +128633,12 @@ var HX_GD = (function () {
     cfg.musicOn = !!on;
     manualPaused = false;
     persistCfg(); applyMirrors();
-    if (cfg.musicOn) { lastAnySwitch = 0; frame(true); }
+    if (cfg.musicOn) {
+      clearFade(); lastAnySwitch = 0; frame(true);
+      /* 开启时确保旧淡出定时器已取消，并把当前槽从残余音量平滑拉回目标音量 */
+      if (cur && cur.el && !cur.el.paused && !cur.error && (!fadeTimer || (cur.el.volume || 0) < effVol() * 0.95)) crossfadeTo(cur.el, 420);
+      syncMUSIC();
+    }
     else { crossfadeOutOnly(420, true); if (root.MUSIC) root.MUSIC.playing = false; }
     syncSettingsControls();
     refreshRoomSoon();
@@ -146523,5 +146574,91 @@ html:root{
   .mp-zooms button{height:34px;min-width:34px;font-size:13px;}
 }
 </style>
+
+<style id="hx-polish-09345">
+/* 地图非地形图层：色阶可读性与清晰政区边界 */
+.map-svg[data-layer]:not([data-layer="terrain"]) .mp-reg{fill-opacity:.64;stroke:rgba(31,45,58,.30);stroke-width:1;transition:fill .25s ease,fill-opacity .15s ease,filter .15s;}
+.map-svg[data-layer]:not([data-layer="terrain"]) .mp-reg:hover{fill-opacity:.80;}
+/* 场景横幅：高度自适应 + 保头焦点 + 真变更淡入 */
+.hxa-banner{height:clamp(184px,21vw,226px);}
+.hxa-banner .hxa-img,.hxa-banner>img{object-position:center 26%;}
+@keyframes hxBannerIn{from{opacity:0;transform:scale(1.022);}to{opacity:1;transform:scale(1);}}
+@keyframes hxPorIn{from{opacity:.2;}to{opacity:1;}}
+.hx-fx-banner{animation:hxBannerIn .48s cubic-bezier(.2,.7,.3,1) both;}
+.hx-fx-por{animation:hxPorIn .36s ease-out both;}
+/* 音乐进度平滑与按钮按压反馈 */
+[data-mus-progress]{transition:width .28s linear;}
+.btn,.mx-mini,.mx-tg,.fac-chip,.mp-lay{transition:transform .12s ease,background-color .15s ease,border-color .15s ease,color .15s ease;}
+.btn:active,.mx-mini:active,.mx-tg:active,.mp-lay:active{transform:translateY(1px);}
+/* 手机音乐坞收成小圆钮，不再遮挡卡片正文（点开仍是完整设置弹层） */
+@media (max-width:760px){
+  .mx-dock{left:10px;bottom:68px;}
+  .mx-dock-btn{padding:0;width:34px;height:34px;justify-content:center;border-radius:50%;background:rgba(248,245,237,.94);box-shadow:0 2px 10px rgba(20,26,34,.18);}
+  .mx-dock-name{display:none;}
+  .mx-dock-dot{width:10px;height:10px;}
+  .mx-dock-pop{left:0;bottom:44px;max-width:calc(100vw - 20px);}
+}
+@media (prefers-reduced-motion:reduce){
+  .hx-fx-banner,.hx-fx-por{animation:none!important;}
+}
+.hx-fx-bar{transition:width .38s cubic-bezier(.2,.7,.3,1)!important;}
+</style>
+<script>
+/* HX.fx：innerHTML 重绘环境下只在内容真变更时加过渡类（避免每次 render 全屏乱闪） */
+(function(){
+  if(typeof window.render!=="function"||window.__hxFxWrapped)return;
+  window.__hxFxWrapped=true;
+  var origRender=window.render;
+  function portraitSrcs(){
+    var list=document.querySelectorAll(".por-ph img.por-img,.att-por img,.net-face-img"),out=[];
+    for(var i=0;i<list.length&&i<80;i++)out.push(list[i].getAttribute("src")||"");
+    out.n=list.length;return out;
+  }
+  function bannerSrc(){
+    var b=document.querySelector(".hxa-banner .hxa-img,.hxa-banner>img");
+    return b?(b.getAttribute("src")||""):"";
+  }
+  var BAR_SEL=".bar>i,.ps-bar>i,.fac-bar>i";
+  function barWidths(root){
+    var els=(root||document).querySelectorAll(BAR_SEL),out=[];
+    for(var i=0;i<els.length&&i<120;i++)out.push(els[i].style.width||"");
+    out.n=els.length;return out;
+  }
+  function afterBars(prev,root){
+    if(!prev||!prev.length)return 0;
+    var els=(root||document).querySelectorAll(BAR_SEL),n=0;
+    for(var i=0;i<els.length&&i<prev.length&&i<120;i++){
+      var oldW=prev[i],el=els[i],target=el.style.width||"";
+      if(oldW&&target&&oldW!==target){
+        el.style.width=oldW;void el.offsetWidth;el.classList.add("hx-fx-bar");
+        (function(elm,tw){requestAnimationFrame(function(){requestAnimationFrame(function(){elm.style.width=tw;setTimeout(function(){elm.classList.remove("hx-fx-bar");},420);});});})(el,target);
+        n++;
+      }
+    }
+    return n;
+  }
+  window.render=function(){
+    var b0=bannerSrc(),p0=portraitSrcs(),bw=barWidths();
+    var r=origRender.apply(this,arguments);
+    try{afterBars(bw);}catch(e){}
+    try{
+      var b1=document.querySelector(".hxa-banner .hxa-img,.hxa-banner>img"),s1=b1?(b1.getAttribute("src")||""):"";
+      if(b1&&s1&&s1!==b0)b1.classList.add("hx-fx-banner");
+      var p1=portraitSrcs();
+      for(var i=0;i<p1.length&&i<p0.n&&i<80;i++){
+        if(p1[i]&&p1[i]!==p0[i]){
+          var pe=listElAt(i);if(pe)pe.classList.add("hx-fx-por");
+        }
+      }
+    }catch(e){}
+    return r;
+  };
+  function listElAt(i){
+    var list=document.querySelectorAll(".por-ph img.por-img,.att-por img,.net-face-img");
+    return list[i]||null;
+  }
+  window.HX=window.HX||{};window.HX.fx={version:"0.93.45",afterBars:afterBars,_barWidths:barWidths};
+})();
+</script>
 </body>
 </html>

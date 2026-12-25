@@ -81,7 +81,7 @@
   }
   var slots = [makeSlot(0), makeSlot(1)];
   var activeIdx = 0, cur = null;
-  var fadeTimer = null, fadeGen = 0;
+  var fadeTimer = null, fadeGen = 0, fadeOutActive = false;
   var startSeq = 0, lastSwitch = 0, lastAnySwitch = 0;
   var cooldownMs = 900;          /* 非紧急切歌最小间隔；交叉淡化本身可取消 */
   var armed = false, timer = null;
@@ -122,6 +122,7 @@
 
   function clearFade() {
     fadeGen++;
+    fadeOutActive = false;
     if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; }
   }
 
@@ -138,6 +139,7 @@
     try { from = slot.volume || 0; } catch (e) { from = 0; }
     if (target <= 0.0001) {
       slot.volume = 0;
+      try { slot.pause(); } catch (e) { }
       for (var k = 0; k < others.length; k++) { try { others[k].el.pause(); } catch (e) { } }
       return;
     }
@@ -174,21 +176,26 @@
     applyMirrors();
   }
   function crossfadeOutOnly(ms, pauseAfter) {
+    if (fadeTimer && fadeOutActive) return; /* 淡出进行中不重复重启，避免淡出被无限拉长 */
     clearFade();
-    var gen = fadeGen, s = activeEl();
-    if (!s) return;
-    var from = s.volume || 0, steps = Math.max(2, Math.round((ms || 500) / 50)), n = 0;
-    fadeTimer = setInterval(function () {
-      if (gen !== fadeGen) { clearInterval(fadeTimer); fadeTimer = null; return; }
+    var gen = fadeGen, targets = [];
+    for (var i = 0; i < slots.length; i++) if (slots[i] && !slots[i].paused) targets.push({ el: slots[i], v0: slots[i].volume || 0 });
+    if (!targets.length) { if (root.MUSIC) root.MUSIC.playing = false; return; }
+    var steps = Math.max(2, Math.round((ms || 500) / 50)), n = 0;
+    fadeOutActive = true;
+    var timer = setInterval(function () {
+      if (gen !== fadeGen) { clearInterval(timer); if (fadeTimer === timer) { fadeTimer = null; fadeOutActive = false; } return; }
       n++;
       var t = Math.min(1, n / steps);
-      try { s.volume = Math.max(0, from * (1 - t)); } catch (e) { }
+      for (var j = 0; j < targets.length; j++) { try { targets[j].el.volume = Math.max(0, targets[j].v0 * (1 - t)); } catch (e) { } }
       if (n >= steps) {
-        clearInterval(fadeTimer); fadeTimer = null;
-        if (pauseAfter !== false) { try { s.pause(); } catch (e) { } }
+        clearInterval(timer);
+        if (fadeTimer === timer) { fadeTimer = null; fadeOutActive = false; }
+        for (var k = 0; k < targets.length; k++) { try { if (pauseAfter !== false) targets[k].el.pause(); targets[k].el.volume = 0; } catch (e) { } }
         if (root.MUSIC && (!root.MUSIC.src || (cur && root.MUSIC.src === cur.file))) root.MUSIC.playing = false;
       }
     }, 50);
+    fadeTimer = timer;
   }
 
   function armGesture() {
@@ -587,7 +594,12 @@
     cfg.musicOn = !!on;
     manualPaused = false;
     persistCfg(); applyMirrors();
-    if (cfg.musicOn) { lastAnySwitch = 0; frame(true); }
+    if (cfg.musicOn) {
+      clearFade(); lastAnySwitch = 0; frame(true);
+      /* 开启时确保旧淡出定时器已取消，并把当前槽从残余音量平滑拉回目标音量 */
+      if (cur && cur.el && !cur.el.paused && !cur.error && (!fadeTimer || (cur.el.volume || 0) < effVol() * 0.95)) crossfadeTo(cur.el, 420);
+      syncMUSIC();
+    }
     else { crossfadeOutOnly(420, true); if (root.MUSIC) root.MUSIC.playing = false; }
     syncSettingsControls();
     refreshRoomSoon();
