@@ -23,12 +23,16 @@ export default async function (page) {
     var ids = Object.keys(A.people);
     var allOk = ids.length > 0 && ids.every(function(id){ var p=A.people[id]; return p && AL.STAGES[p.stage] && typeof p.score==='number' && typeof p.moral==='number' && Array.isArray(p.history) && p.acts && typeof p.acts.betray==='number'; });
     var rid = (G.npc && G.npc.rival) ? (G.npc.rival.wid || G.npc.rival.id) : '';
+    var p053 = PATCHNOTES.filter(function(x){ return x && x.v === '0.93.53'; })[0];
+    var k053 = {}; if (p053) (p053.groups || []).forEach(function(g){ k053[g.kind] = (g.items || []).length; });
     return {ver:GAME_VERSION, pnV:pn.v, pnName:pn.name, newN:kinds.new||0, tuneN:kinds.tune||0,
+      has053: !!p053 && p053.name === '弧光', new053: k053.new || 0, tune053: k053.tune || 0,
       sd:Object.prototype.hasOwnProperty.call(SAVE_DEFAULTS,'arcLight')?SAVE_DEFAULTS.arcLight:'MISSING',
       stages:AL.STAGE_KEYS.join(','), names:names, actNames:actNames, n:ids.length, allOk:allOk, rid:rid, hasRival:!!(rid && A.people[rid])};
   }catch(e){return {err:String(e),st:(e&&e.stack||'').slice(0,300)};}})()`);
-  ok("A1 版本 0.93.53、公告头条「弧光」含 new+tune、SAVE_DEFAULTS.arcLight===null 已登记",
-    !A.err && A.ver === "0.93.53" && A.pnV === "0.93.53" && A.pnName === "弧光" && A.newN >= 3 && A.tuneN >= 1 && A.sd === null, A);
+  ok("A1 版本≥0.93.53、公告含 0.93.53「弧光」且头条为当前版本、SAVE_DEFAULTS.arcLight===null 已登记",
+    !A.err && /^0\.93\.(5[3-9]|[6-9]\d)$/.test(A.ver) && A.pnV === A.ver && A.pnName.length >= 2 &&
+    A.has053 && A.new053 >= 3 && A.tune053 >= 1 && A.sd === null, A);
   ok("A2 五段齐备（敌对/戒备/有限合作/盟友/变质）、四类互动（宽恕/让利/联手/背刺）；ensure 已按真实名册纳入核心人物且含宿敌，字段齐全",
     !A.err && A.stages === "hostile,wary,coop,ally,rotten" && A.names === "敌对,戒备,有限合作,盟友,变质" && A.actNames === "宽恕,让利,联手,背刺" &&
     A.n >= 3 && A.allOk && A.hasRival, A);

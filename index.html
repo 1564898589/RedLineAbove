@@ -51472,11 +51472,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.54";
-var GAME_BUILD="2026-12-25.09";
+var GAME_VERSION="0.93.55";
+var GAME_BUILD="2026-12-25.10";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.55",name:"站台",date:"2026-12-25",
+   lead:"弧光不只在面板上：人物档案里就能看见他现在站哪边，当面递台阶、给好处、把话说透由你亲自动手；月底结账时，盟友会当众替你说话，变质的人会把旧账递到上面。",
+   groups:[
+    {kind:"new",items:[
+      "人物面板弧光徽章：打开任一被追踪者的档案，关系条下方直接显示其当前弧光阶段、关系分与善度、私交成功率/会议表态/决议执行三项修正与最近一次转变，不必再翻弹层。",
+      "当面摊牌：弧光面板里可对任一被追踪者当面表态——宽恕 · 递台阶（精力 2）、让利 · 给好处（精力 1）、联手 · 结盟（精力 3），每人每月一次，真实走弧光档案改关系分、善度与阶段。",
+      "月度弧光事件：月结时盟友至多一人公开站台（高层信任 +0.4、口碑 +0.3，留风闻与日志）；变质且背刺过你的人至多一人反水，把旧账递到上面（纪律热度 +1.0、信访 +0.4、高层信任 -0.5，留风闻与日志）。事件写入 G.arcLight.events，弧光弹层顶部展示近期站台/反水记录。"
+    ]},
+    {kind:"tune",items:[
+      "不改动既有四类互动映射、月结漂移与三处行为概率修正；G.arcLight 存档新增 events 数组（旧档 ensure 自动补空）。"
+    ]}
+   ]
+  },
   {v:"0.93.54",name:"回声",date:"2026-12-25",
    lead:"四份自述落地之后，轮到你说话：照单处置、交办核查，还是冷处理。你怎么回，数字怎么动，那四个位置的人就照着新数字再开口。",
    groups:[
@@ -55592,6 +55605,7 @@ function personMenuHtml(){
     +relBar("信任",rel.trust,"pine",0)
     +relBar("畏惧",rel.fear,"seal",0)+'</div>'
     +(rel.favor?('<div class="favor-line">'+(rel.favor>0?("他欠你 "+rel.favor+" 个人情"):("你欠他 "+(-rel.favor)+" 个人情"))+'</div>'):"")
+    +((window.HX&&HX.arcLight&&HX.arcLight.personBadgeHtml)?HX.arcLight.personBadgeHtml(G,n):'')
     +'</div></div></div>'
     /* 头一回点开这个人，他会先说一句什么。说什么、说不说、什么口气，
        由他那边的身份与脾性决定（见 _p20.txt 的三道门）。 */
@@ -59982,11 +59996,12 @@ function hxFacTick(){
     if (!G) return null;
     var A = G.arcLight;
     if (!A || typeof A !== "object" || A.v !== 1) {
-      A = G.arcLight = { v: 1, seq: 0, lastYm: 0, lastYear: 0, people: {}, log: [], acts: [] };
+      A = G.arcLight = { v: 1, seq: 0, lastYm: 0, lastYear: 0, people: {}, log: [], acts: [], events: [] };
     }
     if (!A.people || typeof A.people !== "object") A.people = {};
     if (!Array.isArray(A.log)) A.log = [];
     if (!Array.isArray(A.acts)) A.acts = [];
+    if (!Array.isArray(A.events)) A.events = [];
     if (typeof A.seq !== "number") A.seq = 0;
     if (typeof A.lastYm !== "number") A.lastYm = 0;
     if (typeof A.lastYear !== "number") A.lastYear = 0;
@@ -60165,7 +60180,45 @@ function hxFacTick(){
         pushLogText(G, "弧光 · " + pickP.name + "（" + STAGES[pickP.stage].n + "）在背后递话，信访 +" + pp + "。", "warn");
       }
     }
-    return { changed: changed, ym: ym };
+    /* 盟友站台：每月至多一位盟友公开替你说话 */
+    var mEvents = [];
+    var allys = [];
+    Object.keys(A.people).forEach(function (id) { var p = A.people[id]; if (p && p.stage === "ally") allys.push(p); });
+    if (allys.length) {
+      var pickA = allys[hash32(String(G.seed || 0) + "|arcAlly|" + ym) % allys.length];
+      if (pickA) {
+        var dTrA = bumpStat(G, "trust", 0.4), dPopA = bumpStat(G, "popularity", 0.3);
+        var fxA = {};
+        if (dTrA) fxA.trust = dTrA;
+        if (dPopA) fxA.popularity = dPopA;
+        var evA = { y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), kind: "back", who: pickA.id, name: pickA.name, text: "会上公开替你说话，把杂音顶了回去（高层信任 +" + (dTrA || 0) + "、口碑 +" + (dPopA || 0) + "）", fx: fxA };
+        A.events.unshift(evA); while (A.events.length > 40) A.events.pop();
+        pushRumorSafe(G, "faction", pickA.name + "在会上公开替你说话，下面的人看在眼里。", pickA.id);
+        pushLogText(G, "弧光 · 盟友 " + pickA.name + " 公开站台：高层信任 +" + (dTrA || 0) + "、口碑 +" + (dPopA || 0) + "。", "good");
+        mEvents.push(evA);
+      }
+    }
+    /* 变质且背刺过你的人每月至多一位反水：把旧账往上递 */
+    var leaks = [];
+    Object.keys(A.people).forEach(function (id) { var p = A.people[id]; if (p && p.stage === "rotten" && fin(p.acts && p.acts.betray, 0) > 0) leaks.push(p); });
+    if (leaks.length) {
+      var pickL = leaks[hash32(String(G.seed || 0) + "|arcLeak|" + ym) % leaks.length];
+      if (pickL) {
+        var dDisL = 0;
+        if (G.hidden && typeof G.hidden.discipline === "number") { var bdL = G.hidden.discipline; G.hidden.discipline = r1(clamp(bdL + 1.0, 0, 100)); dDisL = r1(G.hidden.discipline - bdL); }
+        var dPetL = bumpLocal(G, "petition", 0.4), dTrL = bumpStat(G, "trust", -0.5);
+        var fxL = {};
+        if (dDisL) fxL.discipline = dDisL;
+        if (dPetL) fxL.petition = dPetL;
+        if (dTrL) fxL.trust = dTrL;
+        var evL = { y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), kind: "leak", who: pickL.id, name: pickL.name, text: "把旧账递到了上面（纪律热度 +" + dDisL + "、信访 +" + dPetL + "、高层信任 " + dTrL + "）", fx: fxL };
+        A.events.unshift(evL); while (A.events.length > 40) A.events.pop();
+        pushRumorSafe(G, "faction", pickL.name + "把旧账递到了上面，说你用人不察。", pickL.id);
+        pushLogText(G, "弧光 · " + pickL.name + "（变质）反水：把旧账递了上去，纪律热度 +" + dDisL + "、信访 +" + dPetL + "、高层信任 " + dTrL + "。", "warn");
+        mEvents.push(evL);
+      }
+    }
+    return { changed: changed, ym: ym, events: mEvents };
   }
 
   function statsOf(G) {
@@ -60177,6 +60230,59 @@ function hxFacTick(){
     });
     list.sort(function (a, b) { return fin(b.score, 0) - fin(a.score, 0); });
     return { by: by, list: list, total: list.length };
+  }
+
+  /* ---- 当面摊牌与月度站台/反水（0.93.55「站台」）----
+     ① 弧光面板里可对任一被追踪者当面表态：宽恕（精力 2）/ 让利（精力 1）/ 联手（精力 3），
+        每人每月只能摊一次牌，真实走 record 改关系分/善度/阶段；
+     ② 月结时盟友公开站台（高层信任 +0.4、口碑 +0.3），变质且有背刺前科者反水递旧账
+        （纪律热度 +1.0、信访 +0.4、高层信任 -0.5）；均写 A.events 与日志、风闻。 */
+  var MANUAL = {
+    forgive: { k: "forgive", n: "宽恕 · 递台阶", cost: 2, d: "对敌对或变质者主动递个台阶，抵消一笔背刺。" },
+    concede: { k: "concede", n: "让利 · 给好处", cost: 1, d: "当面给一点实惠，关系分与善度都往上走。" },
+    ally: { k: "ally", n: "联手 · 结盟", cost: 3, d: "当面把话说透，拉他站到你这边。" }
+  };
+  var MANUAL_KEYS = ["concede", "forgive", "ally"];
+
+  function manualAct(G, npcId, actKey) {
+    G = G || G0(); if (!G) return { ok: false, err: "没有游戏" };
+    var R = MANUAL[actKey]; if (!R) return { ok: false, err: "未知动作" };
+    var A = ensure(G), p = A.people[npcId];
+    if (!p) return { ok: false, err: "这个人不在弧光名册里" };
+    var n = findNpcById(G, npcId); if (!n) return { ok: false, err: "找不到这个人" };
+    var ym = ymNow(G);
+    if (p.manualYm === ym) return { ok: false, err: "本月已经和他当面谈过了" };
+    if (fin(G.energy, 50) < R.cost) return { ok: false, err: "精力不足 " + R.cost };
+    G.energy = r1(clamp(fin(G.energy, 50) - R.cost, 0, 100));
+    p.manualYm = ym;
+    var res = record(G, npcId, actKey, "当面：" + R.n, { w: 1 });
+    try { if (typeof root.save === "function") root.save(); } catch (e) { }
+    return { ok: true, res: res, from: res ? res.from : p.stage, to: p.stage, changed: res ? res.changed : false, energy: -R.cost };
+  }
+
+  function personBadgeHtml(G, n) {
+    G = G || G0(); if (!G || !n || !n.id) return "";
+    var A = G.arcLight; if (!A || !A.people) return "";
+    var p = A.people[n.id]; if (!p) return "";
+    var m = probMods(G, n.id);
+    function sg(v, suf) { return (v > 0 ? "+" : "") + v + (suf || ""); }
+    var last = p.lastShift ? (' · 最近：' + esc(p.lastShift.ay) + ' 年 ' + esc(p.lastShift.m) + ' 月 ' + esc(p.lastShift.cause) + ' → ' + esc(STAGES[p.stage] ? STAGES[p.stage].n : p.stage)) : "";
+    return '<div class="al-pbadge" data-stage="' + esc(p.stage) + '" data-id="' + esc(p.id) + '" style="margin-top:6px;font-size:11.5px;color:#5C6570;line-height:1.7">'
+      + '<span style="color:#8A5F1E;font-weight:700">弧光</span> ' + stageBadge(p.stage)
+      + ' <span>关系分 ' + esc(p.score) + ' · 善度 ' + esc(p.moral) + '</span>'
+      + '<div style="color:#8A5F1E">私交成功率 ' + sg(m.interact, '%') + ' · 会议表态 ' + sg(m.stance) + ' · 决议执行 ' + sg(m.exec) + last + '</div></div>';
+  }
+
+  function eventsHtml(G, A) {
+    var evs = (A && A.events) || [];
+    if (!evs.length) return "";
+    return '<div class="al-evs" style="margin:8px 0 10px;background:#F2EDE2;border-radius:8px;padding:8px 11px">'
+      + '<div style="font-size:12.5px;font-weight:700;color:#8C3A2B;margin-bottom:3px">近期弧光事件（站台 / 反水）</div>'
+      + evs.slice(0, 6).map(function (e) {
+          return '<div class="al-ev" data-kind="' + esc(e.kind) + '" data-id="' + esc(e.who) + '" style="font-size:12px;line-height:1.7;color:#27384B">'
+            + esc(e.ay) + ' 年 ' + esc(e.m) + ' 月 · <b>' + esc(e.kind === "back" ? "盟友站台" : "变质反水") + '</b> · ' + esc(e.name) + '：' + esc(e.text) + '</div>';
+        }).join('')
+      + '</div>';
   }
 
   /* ---------------- 渲染 ---------------- */
@@ -60197,6 +60303,10 @@ function hxFacTick(){
       + '<div style="font-size:12px;color:#5C6570;margin-top:3px">' + esc(STAGES[p.stage] ? STAGES[p.stage].d : '') + '</div>'
       + '<div style="font-size:12px;color:#27384B;margin-top:4px">互动：宽恕 ' + fin(acts.forgive, 0) + ' · 让利 ' + fin(acts.concede, 0) + ' · 联手 ' + fin(acts.ally, 0) + ' · 背刺 ' + fin(acts.betray, 0) + '</div>'
       + '<div style="font-size:12px;color:#8A5F1E;margin-top:3px">后续行为概率：私交成功率 ' + (m.interact > 0 ? '+' : '') + m.interact + '%、会议表态权重 ' + (m.stance > 0 ? '+' : '') + m.stance + '、决议执行折扣 ' + (m.exec > 0 ? '+' : '') + m.exec + '</div>'
+      + '<div class="al-acts" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + MANUAL_KEYS.map(function (k) {
+          var R = MANUAL[k];
+          return '<button type="button" class="al-act-btn" data-act="' + k + '" onclick="HX.arcLight.actDom(\'act\',\'' + esc(p.id) + '|' + k + '\')" style="padding:4px 9px;border-radius:7px;border:1.5px solid #D8D0BF;background:#FBF9F4;cursor:pointer;font-size:11.5px;color:#27384B">' + esc(R.n) + ' · 精力 ' + R.cost + '</button>';
+        }).join('') + '</div>'
       + (hist ? '<div style="margin-top:5px;border-top:1px dashed #DCD2BE;padding-top:4px">' + hist + '</div>' : '<div style="font-size:11.5px;color:#7A6A58;margin-top:4px">还没有转变记录。</div>')
       + '</div>';
   }
@@ -60219,6 +60329,7 @@ function hxFacTick(){
       + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px"><div><b style="font-size:19px">人物弧光 · 敌友与手段善恶</b><div style="font-size:12px;color:#666">敌对 → 戒备 → 有限合作 → 盟友 → 变质：按利益冲突、共同危机与玩家恩怨互动动态演化，每次转变改变其后续行为概率</div></div>'
       + '<button type="button" class="btn ghost" onclick="HX.arcLight.closeDom()">关闭返回</button></div>'
       + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">没有谁天生是反派，也没有谁永远是盟友：宽恕、让利、联手能把宿敌拉上桌，背刺与利益冲突也能把盟友推成变质。分数与善度每月按真实关系、派系冲突与外部危机漂移，四类互动由你的私下动作直接写入。</div>'
+      + eventsHtml(G, A)
       + '<div class="al-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + tabs + '</div>'
       + '<div class="al-list">' + cards + '</div></div>';
   }
@@ -60255,6 +60366,11 @@ function hxFacTick(){
     var r = { ok: true };
     if (fn === "tab" && (a1 === "all" || STAGES[a1])) { _cur = a1; r.stage = a1; }
     else if (fn === "focus") { _focus = a1 || ""; r.focus = _focus; }
+    else if (fn === "act") {
+      var parts = String(a1 || "").split("|"), r2 = manualAct(G, parts[0], parts[1]);
+      if (!r2.ok) return { ok: false, err: r2.err };
+      r.who = parts[0]; r.act = parts[1]; r.from = r2.from; r.to = r2.to; r.changed = r2.changed;
+    }
     else return { ok: false, err: "未知操作" };
     try { if (typeof root.render === "function") root.render(); } catch (e) { }
     refreshDom();
@@ -60267,6 +60383,7 @@ function hxFacTick(){
     probMods: probMods, rateMod: rateMod, meetStanceShift: meetStanceShift, execShift: execShift,
     statsOf: statsOf, personHtml: personHtml, bodyHtml: bodyHtml, screenCardHtml: screenCardHtml,
     openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom,
+    MANUAL: MANUAL, MANUAL_KEYS: MANUAL_KEYS, manualAct: manualAct, personBadgeHtml: personBadgeHtml, eventsHtml: eventsHtml,
     _conflictOf: conflictOf, _crisisOf: crisisOf, _decideStage: decideStage
   };
 })(typeof window !== "undefined" ? window : this);
@@ -94353,6 +94470,7 @@ function letterDocStep(delta){
       return '<div class="dz-panel' + (name === curTab ? " on" : "") + '" data-dz-panel="' + name + '">' + inner + '</div>';
     };
     var idPanel = profileHtml(n, rel)
+      + ((window.HX && window.HX.arcLight && window.HX.arcLight.personBadgeHtml) ? window.HX.arcLight.personBadgeHtml(G, n) : "")
       + riskHtml(n)
       + judicialSection(n)
       + schemeAlertHtml(n)
