@@ -2079,12 +2079,31 @@ function mpTransportSvg(){
 /* 一个省的标注组：省标（星/圆点）落在省域中心上，省名与省会名在下方排开，
    民航小飞机贴在省标旁，你在这里另起一行，资源章压在最下面。
    整组随缩放反向缩放，屏幕上字号恒定。 */
+/* 地图事件脉冲：只绑定真实「在查督办」台账（G.news.watch 中 inspected 且 status==="inspected"），无在查事项不渲染 */
+function mpEvWatchCount(k){
+  try{
+    if(typeof G==="undefined"||!G||!G.news||!Array.isArray(G.news.watch))return 0;
+    var p=regionByKey(k);if(!p||!p.n)return 0;
+    var ws=G.news.watch,cnt=0;
+    for(var i=0;i<ws.length;i++){
+      var w=ws[i];if(!w||!w.inspected||w.status!=="inspected")continue;
+      var regs=String(w.inspectRegion||"").split("、");
+      if(regs.indexOf(p.n)>=0)cnt++;
+    }
+    return cnt;
+  }catch(e){return 0;}
+}
+function mpEvPulseSvg(k){
+  var n=mpEvWatchCount(k);if(!n)return "";
+  return '<g class="mp-ev-mark" data-ev="'+n+'" pointer-events="none" transform="translate(-15,-9)"><circle class="mp-ev-ring" cx="0" cy="0" r="8"></circle><circle class="mp-ev-core" cx="0" cy="0" r="4.3"></circle><title>在查督办事项 '+n+' 项</title></g>';
+}
 function mpLabelSvg(p,here,pick,fn,lbl,inv,off){
   var sh=GEO_SHAPES[p.k];if(!sh)return "";
   var c=sh.c,bd=regionBand(p.k),isPick=(p.k===pick),isHere=(p.k===here),ink=bd.ink;
   var ox=(off&&off.dx)||0,oy=(off&&off.dy)||0;
   var g=['<g class="mp-lblg" data-k="'+p.k+'" data-mx="'+c[0]+'" data-my="'+c[1]+'" data-ox="'+ox+'" data-oy="'+oy+'" transform="translate('+(c[0]+ox*inv).toFixed(2)+','+(c[1]+oy*inv).toFixed(2)+') scale('+inv+')">'];
   if(ox||oy)g.push('<line class="mp-lead" x1="'+(-ox)+'" y1="'+(-oy)+'" x2="0" y2="0"/>');
+  g.push(mpEvPulseSvg(p.k));
   if(p.kind==="capital"){
     g.push('<circle class="mp-star-bg" cx="0" cy="0" r="7.2" pointer-events="none"/>');
     g.push('<path class="mp-star" d="'+mpStar(0,0,5.4)+'" pointer-events="none"/>');

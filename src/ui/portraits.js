@@ -144,9 +144,9 @@
     }
     cache.__v = 2;
   }
-  /* k01–k08 与具名 m15–m22 共 48 张已重制为统一油画风肖像（原图保留在 portraits/ 根目录） */
-  var OIL_RE = /^(k0[1-8]|m(1[5-9]|2[0-2]))(_2|_3)?$/;
-  function url(id) { var s = String(id || ""); return OIL_RE.test(s) ? "portraits/oil/" + s + ".jpg?v=3" : "portraits/" + s + ".jpg"; }
+  /* 选脸库 LIB 全量 120 张（44 条人物链：m01–m22、f01–f14、k01–k08 含单档老年）均为统一 v6 油画，原图保留在 portraits/ 根目录 */
+  var OIL_RE = /^(m(0[1-9]|1[0-9]|2[0-2])|f(0[1-9]|1[0-4])|k0[1-8])(_2|_3)?$/;
+  function url(id) { var s = String(id || ""); return OIL_RE.test(s) ? "portraits/oil/" + s + ".jpg?v=4" : "portraits/" + s + ".jpg"; }
 
   function npcAge(n) {
     var age = (n.age != null) ? n.age : null;

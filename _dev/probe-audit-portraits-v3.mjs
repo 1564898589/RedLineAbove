@@ -26,17 +26,17 @@ export default async function (page) {
   await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 400, y: 400, button: "left", clickCount: 1 });
 
   const oilHeads = await page.eval(`(async function(){
-    var ids=[];
-    for(var i=1;i<=8;i++)ids.push('k0'+i,'k0'+i+'_2','k0'+i+'_3');
-    for(var j=15;j<=22;j++)ids.push('m'+j,'m'+j+'_2','m'+j+'_3');
+    var ids=HX.portraits.LIB.map(function(x){return x.id;});
     var bad=[];
     for(var k=0;k<ids.length;k++){
       var r=await fetch(HX.portraits.url(ids[k]),{method:'HEAD'});
       if(!r.ok)bad.push(ids[k]);
     }
-    return {count:ids.length,bad:bad,urlSample:[HX.portraits.url('k01'),HX.portraits.url('m15_3'),HX.portraits.url('m06')]};
+    var nonOilUrl=HX.portraits.url('intl-beiyuan');
+    var allOil=HX.portraits.LIB.every(function(x){var u=HX.portraits.url(x.id);return u.indexOf('portraits/oil/')===0&&u.slice(-8)==='.jpg?v=4';});
+    return {count:ids.length,bad:bad,allOil:allOil,nonOilUrl:nonOilUrl,urlSample:[HX.portraits.url('k01'),HX.portraits.url('m15_3'),HX.portraits.url('m06'),HX.portraits.url('f01_2')]};
   })()`);
-  ok("48 张油画肖像文件全部存在且 url() 正确分流（非油画走原目录）", oilHeads.count === 48 && oilHeads.bad.length === 0 && oilHeads.urlSample[0] === "portraits/oil/k01.jpg?v=3" && oilHeads.urlSample[1] === "portraits/oil/m15_3.jpg?v=3" && oilHeads.urlSample[2] === "portraits/m06.jpg", oilHeads);
+  ok("选脸库全量 120 张（44 条人物链）均为油画且 HEAD 全 200，非 LIB 政要头像仍正确走原目录", oilHeads.count === 120 && oilHeads.bad.length === 0 && oilHeads.allOil && oilHeads.nonOilUrl === "portraits/intl-beiyuan.jpg" && oilHeads.urlSample[2] === "portraits/oil/m06.jpg?v=4", oilHeads);
 
   await page.eval("(function(){localStorage.clear();startGame('county',12345,'P06');G.queue=[];G.screen=null;location.hash='#/game';render();return 1;})()");
   await sleep(800);

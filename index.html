@@ -5303,6 +5303,7 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
   .start-wiz .wiz-grid.wiz-preview .pv-wrap{grid-template-columns:1fr;}
 }
 </style>
+<link rel="stylesheet" href="assets/fonts/noto-serif-sc/fonts.css">
 </head>
 
 <body>
@@ -51461,11 +51462,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.47";
-var GAME_BUILD="2026-12-25.02";
+var GAME_VERSION="0.93.48";
+var GAME_BUILD="2026-12-25.03";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.48",name:"群像",date:"2026-12-25",
+   lead:"继续冲击 A+：把选脸库 LIB 中剩余 72 张照片风立绘（含 11 条女性三档链与 6 张单档老年）全部纳入零抠像 v6 油画工艺，选脸油画从 48 张扩至 120 张全覆盖，大幅压低撞脸率；地图新增绑定真实在查督办数据的事件脉冲圈。",
+   groups:[
+     {kind:"new",items:[
+       "选脸库油画全池化：m01–m22（含具名 m15–m22 与单档 m06–m08）、f01–f14（11 条三档链与单档 f06–f08）、k01–k08 共 44 条人物链、120 张立绘全部拥有统一 v6 流向笔触与画廊色温油画版，原照片底图仍保留在根目录。",
+       "非具名随机油画人物链由 8 条扩至 36 条（30 条完整三档年龄链 + 6 张单档老年），其中女性可随机三档油画脸从 3 条增至 14 条；所有已锁定 root 的老档人物不换脸，只从照片底平滑切换为同链油画版。",
+       "全国地图新增事件脉冲圈：仅当省份存在真实「在查督办」事项（督查台账 inspected 且状态在查）时在省标下显示朱砂扩散圆环，无在查事项不渲染，鼠标穿透不挡点选，reduced-motion 下转为静态细环。",
+       "随包内嵌 Noto Serif SC（思源宋体）标题/正文衬线字体：Google Fonts 官方未修改 unicode-range 分片本地托管（188 个 WOFF2，附 SIL OFL 1.1 许可证），覆盖游戏全部 3670 个用字，浏览器按屏幕字形按需加载本地分片，彻底消除 Windows 下宋体回退且离线/无代理均可正常加载。"
+     ]}
+   ]},
   {v:"0.93.47",name:"同辉",date:"2026-12-25",
    lead:"视听冲 A 交互与界面收口：全国地图全部数值图层改实测连续色阶与渐变图例；编年史改年代轴卡片并支持类别与关键词筛选；补齐切屏、弹窗、折线与人物档案状态封签联动。",
    groups:[
@@ -97587,12 +97598,31 @@ function mpTransportSvg(){
 /* 一个省的标注组：省标（星/圆点）落在省域中心上，省名与省会名在下方排开，
    民航小飞机贴在省标旁，你在这里另起一行，资源章压在最下面。
    整组随缩放反向缩放，屏幕上字号恒定。 */
+/* 地图事件脉冲：只绑定真实「在查督办」台账（G.news.watch 中 inspected 且 status==="inspected"），无在查事项不渲染 */
+function mpEvWatchCount(k){
+  try{
+    if(typeof G==="undefined"||!G||!G.news||!Array.isArray(G.news.watch))return 0;
+    var p=regionByKey(k);if(!p||!p.n)return 0;
+    var ws=G.news.watch,cnt=0;
+    for(var i=0;i<ws.length;i++){
+      var w=ws[i];if(!w||!w.inspected||w.status!=="inspected")continue;
+      var regs=String(w.inspectRegion||"").split("、");
+      if(regs.indexOf(p.n)>=0)cnt++;
+    }
+    return cnt;
+  }catch(e){return 0;}
+}
+function mpEvPulseSvg(k){
+  var n=mpEvWatchCount(k);if(!n)return "";
+  return '<g class="mp-ev-mark" data-ev="'+n+'" pointer-events="none" transform="translate(-15,-9)"><circle class="mp-ev-ring" cx="0" cy="0" r="8"></circle><circle class="mp-ev-core" cx="0" cy="0" r="4.3"></circle><title>在查督办事项 '+n+' 项</title></g>';
+}
 function mpLabelSvg(p,here,pick,fn,lbl,inv,off){
   var sh=GEO_SHAPES[p.k];if(!sh)return "";
   var c=sh.c,bd=regionBand(p.k),isPick=(p.k===pick),isHere=(p.k===here),ink=bd.ink;
   var ox=(off&&off.dx)||0,oy=(off&&off.dy)||0;
   var g=['<g class="mp-lblg" data-k="'+p.k+'" data-mx="'+c[0]+'" data-my="'+c[1]+'" data-ox="'+ox+'" data-oy="'+oy+'" transform="translate('+(c[0]+ox*inv).toFixed(2)+','+(c[1]+oy*inv).toFixed(2)+') scale('+inv+')">'];
   if(ox||oy)g.push('<line class="mp-lead" x1="'+(-ox)+'" y1="'+(-oy)+'" x2="0" y2="0"/>');
+  g.push(mpEvPulseSvg(p.k));
   if(p.kind==="capital"){
     g.push('<circle class="mp-star-bg" cx="0" cy="0" r="7.2" pointer-events="none"/>');
     g.push('<path class="mp-star" d="'+mpStar(0,0,5.4)+'" pointer-events="none"/>');
@@ -108886,9 +108916,9 @@ var HX_GD = (function () {
     }
     cache.__v = 2;
   }
-  /* k01–k08 与具名 m15–m22 共 48 张已重制为统一油画风肖像（原图保留在 portraits/ 根目录） */
-  var OIL_RE = /^(k0[1-8]|m(1[5-9]|2[0-2]))(_2|_3)?$/;
-  function url(id) { var s = String(id || ""); return OIL_RE.test(s) ? "portraits/oil/" + s + ".jpg?v=3" : "portraits/" + s + ".jpg"; }
+  /* 选脸库 LIB 全量 120 张（44 条人物链：m01–m22、f01–f14、k01–k08 含单档老年）均为统一 v6 油画，原图保留在 portraits/ 根目录 */
+  var OIL_RE = /^(m(0[1-9]|1[0-9]|2[0-2])|f(0[1-9]|1[0-4])|k0[1-8])(_2|_3)?$/;
+  function url(id) { var s = String(id || ""); return OIL_RE.test(s) ? "portraits/oil/" + s + ".jpg?v=4" : "portraits/" + s + ".jpg"; }
 
   function npcAge(n) {
     var age = (n.age != null) ? n.age : null;
@@ -147100,6 +147130,12 @@ html:root{
   .hx-fx-banner,.hx-fx-por,.hx-fx-screen,.hx-fx-modal,.mp-proj .mp-proj-h{animation:none !important;}
   .mp-proj .mp-proj-h{filter:none !important;}
 }
+
+.mp-ev-mark{pointer-events:none;}
+.mp-ev-core{fill:#B83227;stroke:#FDFBF5;stroke-width:1.3;pointer-events:none;}
+.mp-ev-ring{fill:rgba(184,50,39,.14);stroke:#B83227;stroke-width:1.6;pointer-events:none;transform-box:fill-box;transform-origin:center;animation:mpEvPulseRing 2.4s cubic-bezier(.2,.6,.3,1) infinite;}
+@keyframes mpEvPulseRing{0%{transform:scale(.7);opacity:.92;}75%{opacity:.32;}100%{transform:scale(2.1);opacity:0;}}
+@media (prefers-reduced-motion:reduce){.mp-ev-ring{animation:none !important;opacity:.62;transform:scale(1.25);}}
 </style>
 <script>
 /* HX.fx：innerHTML 重绘环境下只在内容真变更时加过渡类（避免每次 render 全屏乱闪） */
