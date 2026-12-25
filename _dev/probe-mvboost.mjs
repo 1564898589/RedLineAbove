@@ -81,8 +81,8 @@ export default async function (page) {
   ok("D1 弹层：未到档不显示加成提示，镇得住场后四份自述各显示「场合声望加成：主收益 +1」，约谈回执同步带加成",
     D.b1 === 0 && D.b2 === 4 && /场合声望加成：主收益 \+1/.test(D.txt) && D.ok && D.done && /场合声望加成/.test(D.doneTxt) && D.boostsAfter === 3, D);
 
-  const E = await page.eval("({v:GAME_VERSION, b:GAME_BUILD, pn:PATCHNOTES[0].name, pv:PATCHNOTES[0].v, lead:PATCHNOTES[0].lead.slice(-1)})");
-  ok("E1 版本号与更新公告头部正确", E.v === "0.93.81" && E.b === "2026-12-25.36" && E.pn === "有面" && E.pv === "0.93.81" && E.lead === "。", E);
+  const E = await page.eval("(function(){var p=PATCHNOTES.filter(function(x){return x&&x.v==='0.93.81';})[0]; return {v:GAME_VERSION, pnV:PATCHNOTES[0].v, has081:!!p&&p.name==='有面', lead:PATCHNOTES[0].lead.slice(-1)};})()");
+  ok("E1 公告含 0.93.81「有面」且头条为当前版本", /^0\.93\.(8[1-9]|9\d)$/.test(E.v) && E.pnV === E.v && E.has081 && E.lead === "。", E);
 
   console.log("SUMMARY " + pass + "/" + (pass + fail));
 }

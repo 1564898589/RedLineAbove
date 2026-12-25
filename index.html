@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.82";
-var GAME_BUILD="2026-12-25.37";
+var GAME_VERSION="0.93.83";
+var GAME_BUILD="2026-12-25.38";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.83",name:"加码",date:"2026-12-25",
+   lead:"把某一摊场面做到最高档「一言九鼎」（声望 10）以后，各说里单独约谈四方的主收益从 +1 档再抬到 +2 档，场面上压得住的人私下说话更管用。",
+   groups:[
+    {kind:"new",items:[
+      "各说单独约谈的场合声望加成按档位区分：任一场合「镇得住场」（≥6）主收益 +1 档，达到「一言九鼎」（≥10）再抬到 +2 档——直接当事人好感/信任 +3→+5、受损群体口碑 +0.3→+0.5、对手派系对方信任 +2→+4、上级组织者高层信任 +0.4→+0.6；代价不变。",
+      "fx.standBoost 记 1 或 2，约谈区提示按档显示「场合声望加成：主收益 +1」或「+2」，已谈回执效果行仍标「场合声望加成」。"
+    ]},
+    {kind:"tune",items:[
+      "本次只把最高档「一言九鼎」的各说约谈加成由 +1 抬到 +2，不改镇得住场档、接话数值、压场回响与各说事件规则。"
+    ]}
+   ]
+  },
   {v:"0.93.82",name:"九鼎",date:"2026-12-25",
    lead:"把某一摊场面做到最高档「一言九鼎」（声望 10）以后，散场后私下拉人问底更压得住人：打听记进底数核实表的把握从 91% 再提到 93%。",
    groups:[
@@ -61733,8 +61745,8 @@ function hxFacTick(){
     G.energy = r1(clamp(fin(G.energy, 50) - TALK.cost, 0, 100));
     var fx = { energy: -TALK.cost }, text = "", bits = [];
     var standBoost = 0;
-    try { if (root.HX && HX.toneShow && typeof HX.toneShow.standOf === "function") { ["meet", "inspect", "banquet", "approve"].forEach(function (oc) { if (HX.toneShow.standOf(G, oc).tier >= 2) standBoost = 1; }); } } catch (eSB) { }
-    if (standBoost) fx.standBoost = 1;
+    try { if (root.HX && HX.toneShow && typeof HX.toneShow.standOf === "function") { var any2 = false, any3 = false; ["meet", "inspect", "banquet", "approve"].forEach(function (oc) { var tr = HX.toneShow.standOf(G, oc).tier; if (tr >= 3) any3 = true; if (tr >= 2) any2 = true; }); if (any3) standBoost = 2; else if (any2) standBoost = 1; } } catch (eSB) { }
+    if (standBoost) fx.standBoost = standBoost;
     function sg(k, label) { if (fx[k] !== undefined && fx[k] !== 0) bits.push(label + " " + fmtFx(fx[k])); }
     sg("energy", "精力");
     if (role === "direct") {
@@ -61783,7 +61795,7 @@ function hxFacTick(){
     }
     if (!v.evId) return "";
     var boostTip = "";
-    try { if (root.HX && HX.toneShow && typeof HX.toneShow.standOf === "function") { var Gt = G0(); if (Gt && ["meet", "inspect", "banquet", "approve"].some(function (oc) { return HX.toneShow.standOf(Gt, oc).tier >= 2; })) boostTip = '<span class="mv-talk-boost" style="font-size:11px;color:#2F6B4F;font-weight:600">场合声望加成：主收益 +1</span>'; } } catch (eTB) { }
+    try { if (root.HX && HX.toneShow && typeof HX.toneShow.standOf === "function") { var Gt = G0(); if (Gt) { var bt2 = false, bt3 = false; ["meet", "inspect", "banquet", "approve"].forEach(function (oc) { var t2 = HX.toneShow.standOf(Gt, oc).tier; if (t2 >= 3) bt3 = true; if (t2 >= 2) bt2 = true; }); if (bt3) boostTip = '<span class="mv-talk-boost" style="font-size:11px;color:#2F6B4F;font-weight:600">场合声望加成：主收益 +2</span>'; else if (bt2) boostTip = '<span class="mv-talk-boost" style="font-size:11px;color:#2F6B4F;font-weight:600">场合声望加成：主收益 +1</span>'; } } } catch (eTB) { }
     return '<div class="mv-talk" style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">'
       + boostTip
       + '<button type="button" class="mv-talk-btn" data-role="' + esc(v.role) + '" onclick="HX.multiVoice.actDom(\'talk\',\'' + esc(v.evId) + '|' + esc(v.role) + '\')" style="padding:3px 9px;border-radius:7px;border:1.5px solid #C9C0AE;background:#FBF9F4;cursor:pointer;font-size:11.5px;color:#27384B">单独约谈 · 精力 ' + TALK.cost + '</button>'
