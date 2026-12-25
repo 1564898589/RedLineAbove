@@ -34656,6 +34656,7 @@ function startOfMonth(){
   try{if(window.HX&&HX.migLedger)HX.migLedger.tickMonth(G);}catch(eMGm){}
   try{if(window.HX&&HX.hhDetail)HX.hhDetail.tickMonth(G);}catch(eITD){}
   try{if(window.HX&&HX.followLife)HX.followLife.tickMonth(G);}catch(eFL){}
+  try{if(window.HX&&HX.extPol&&HX.extPol.tickMonth)HX.extPol.tickMonth(G);}catch(eEPm){}
   try{if(window.HX&&HX.budgetMix)HX.budgetMix.tickMonth(G);}catch(eBM){}
   try{if(window.HX&&HX.xChain)HX.xChain.tickMonth(G);}catch(eXCm){}
   try{if(window.HX&&HX.labFactor)HX.labFactor.tickMonth(G);}catch(eLFm){}
@@ -34906,6 +34907,7 @@ function yearEnd(){
   try{if(window.HX&&HX.intl&&HX.intl.yearTick)HX.intl.yearTick(G,reports);}catch(eIntl0){}
   /* 战火按户落地：本年战事在开打之后才落，读的是刚刚结算完的战果 */
   try{if(window.HX&&HX.warHome&&HX.warHome.yearTick)HX.warHome.yearTick(G,reports);}catch(eWh){}
+  try{if(window.HX&&HX.extPol&&HX.extPol.yearTick)HX.extPol.yearTick(G,reports);}catch(eEPy){}
   /* 经济引擎：企业池推进一年（企业→就业→税→省财政/经济），
      放在 rankUpdate 之前，名次才会读到企业带来的真实变化。 */
   try{if(window.HX&&HX.dyn)HX.dyn.contractTick(G,reports);}catch(e){}
@@ -50563,6 +50565,7 @@ var SAVE_DEFAULTS={
   pubQuota:null,
   buildPull:null,
   migLedger:null,
+  extPol:null,
   histsim:null, military:null, banking:null,
   /* 计数与状态位 */
   stall:0, demoteCount:0, flatCount:0, lowFamilyStreak:0, monthHeavy:0,
@@ -51462,11 +51465,28 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.49";
-var GAME_BUILD="2026-12-25.04";
+var GAME_VERSION="0.93.50";
+var GAME_BUILD="2026-12-25.05";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.50",name:"内外",date:"2026-12-25",
+   lead:"外头一打仗、一断供、一轮制裁，最先变的不是国际屏上的数字，是你自己会上的座位——稳定派嗓门变大，发展派的预算被挪走，干部一个个往硬处站。你怎么应对外面，里面的人就怎么记你的账。",
+   groups:[
+    {kind:"new",items:[
+      "外部三项真实来源：从 G.intl 读本国交战（国数/战果/年数）、对本国制裁（国数/制裁国占世界经济比重，≥5 国或 ≥28% 为全面制裁）与依附危机（油价、粮价、汇率、环球危机、紧张度、平均关系），折算战争/全面制裁/依附危机三项冲击与综合外部压力 0–100。",
+      "外部压力真实改国内政局：稳定派与强硬路线话语权（hardline）随压力漂移并进入会议表态权重；发展派预算受挤压——五本账现行执行比例每月自动把产业招商/基建各降若干点、转给治安治理与医疗养老（总和恒等 100%，真实影响 HX.budgetMix 月度维度与群体感受）。",
+      "五派力量对比真实漂移：高压下发展/民生/务实/环保派中较谨慎的干部逐月真改 n.faction 转入稳定派，写入派系台账并留下记忆与风闻，HX.factions.stats 的在册人数、占比与信任随之变化；派系信任（G.rel.trust）也按压力与路线真实加减。",
+      "本国政局稳定度：G.extPol.polStab 按月向目标漂移并落盘，低位时拖累 G.stats.trust、抬高 G.local.petition、压低 safety，高位时反哺信任与信访。",
+      "玩家对外三条路线：强硬反制（对施压源国实施对等反制、关系降 12、紧张升，稳定派拥护上升、高层信任短期看涨但发展派承压）、外交缓和（关系升 9、可解除对方制裁、紧张回落，务实/民生/发展派拥护上升）、闭关自给（外部冲击缓冲 damp 逐月累积，依附危机折减 75%，稳定派支持、发展派承压）；每条路线耗精力、三月冷却，切换即时生效并写入台账与编年史。",
+      "外交动作反作用国内：HX.intl 的制裁/宣战自动抬高强硬声量与稳定派拥护，访问/贸易/投资/科技/能源/援助/斡旋/停火/和平/解除制裁自动抬升务实与发展派拥护；全部记入内外联动台账。",
+      "会议表态联动：stanceDetail 接入 HX.extPol.meetStanceShift，外部压力与路线按议题安全/发展属性改变各派 NPC 的真实表态权重，影响摇摆票与表决结果。"
+    ]},
+    {kind:"tune",items:[
+      "派系格局屏与国际世界屏新增「外部冲击与国内政局」入口卡片：展示三项冲击与综合压力、对外路线三按钮与效果说明、五派力量对比条（在册占比/信任）、五本账现行执行比例与基准差、政局稳定度柱状历史与原生信任/信访/安全值、近期内外联动记录。",
+      "会议界面在表态区新增「外部冲击与国内政局」入口，开会时可直接查看压力与调整路线；国际屏顶部新增一行外部冲击→国内政局速览。"
+    ]}
+  ]},
   {v:"0.93.49",name:"万象",date:"2026-12-25",
    lead:"继续向 A+ 推进：102 张场景图由插值放大升级为本地 GPU 神经网络超分重建真实细节，修正 8 张横幅人脸裁切焦点；地图叠加制图级双向柔光浮雕与真实工程光柱；数值变化滚动补间、弹窗自触发点 FLIP 展开、场景季节光影与人物低谷气色外环上线。",
    groups:[
@@ -55968,7 +55988,7 @@ function meetingHtml(){
       +'<div class="attend">'+atts+'</div>'
       +'<div class="sec-t" style="margin-top:18px">会上的动作 <span class="pill">先改局面，再表态</span></div>'
       +meetActionsHtml()
-      +'<div class="sec-t" style="margin-top:18px">你的表态 <span class="pill">表决通过后按优势放大效果</span></div>'+(window.HX&&HX.intGroups?'<div style="margin:6px 0"><button type="button" class="fac-go" onclick="HX.intGroups.openDom()">群体风向与递话动员</button></div>':'')
+      +'<div class="sec-t" style="margin-top:18px">你的表态 <span class="pill">表决通过后按优势放大效果</span></div>'+(window.HX&&HX.intGroups?'<div style="margin:6px 0"><button type="button" class="fac-go" onclick="HX.intGroups.openDom()">群体风向与递话动员</button></div>':'')+(window.HX&&HX.extPol?'<div style="margin:6px 0"><button type="button" class="fac-go" onclick="HX.extPol.openDom()">外部冲击与国内政局</button></div>':'')
       +ag.options.map(function(o,i){
         return '<button class="pact" onclick="meetingVote('+i+')" style="margin-bottom:8px">'
           +'<div class="pact-top"><span class="pact-name">'+esc(o.t)+'</span>'
@@ -59776,6 +59796,618 @@ function hxFacTick(){
     }, 120);
     setTimeout(wire, 0);
   }
+})(typeof window !== "undefined" ? window : this);
+
+/* ===== 国际关系改本国政局（0.93.50「内外」，31.8-5） =====
+   外部战争、全面制裁与重大依附危机不只写在国际屏上，它们真实改写国内政局：
+   · 稳定派与强硬路线话语权上升（G.extPol.hardline，并进入会议 stanceDetail 表态权重）；
+   · 发展派预算被挤压（真实改 G.budgetMix.applied 的 biz/infra → sec/med，恒等 100%）；
+   · 五派力量对比真实漂移（NPC 真改 n.faction 转入 stab，HX.factions.stats 的 share/trust 跟着变）；
+   · 本国政局稳定度（G.extPol.polStab）按月真实漂移，并反向牵动 G.stats.trust / G.local.petition / safety；
+   · 玩家对外路线（强硬反制 hard / 外交缓和 dove / 闭关自给 autarky）与每一次真实外交动作
+     反过来改变国内派系拥护与高层信任。
+   全部读真实 G.intl / G.stats / G.local / G.budgetMix / G.world，确定性计算，落 G.extPol。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function G0() { return root.G; }
+  function ymNow(G) { return fin(G.year, 1) * 12 + fin(G.month, 1); }
+  function absY(G, y) { try { if (typeof root.absYearOf === "function") return root.absYearOf(y); } catch (e) { } return fin(y, 1); }
+  function hash32(s) { s = String(s == null ? "" : s); var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+  function facTable() { return (typeof FACTIONS !== "undefined" && FACTIONS) ? FACTIONS : (root.FACTIONS || {}); }
+  function pushLogText(G, text, cls) { try { if (typeof root.pushLog === "function") root.pushLog(text, cls || ""); } catch (e) { } }
+
+  var ROUTES = {
+    hard: { k: "hard", n: "强硬反制", energy: 6, d: "对制裁或交战国实施对等反制：稳定派与强硬路线话语权上升、高层信任短期看涨；外部压力与经贸代价上升，发展派更受挤压。" },
+    dove: { k: "dove", n: "外交缓和", energy: 8, d: "对制裁或紧张国家释放缓和、争取解除制裁：务实、民生与发展派拥护上升，压力回落；稳定派强硬派略不满。" },
+    autarky: { k: "autarky", n: "闭关自给", energy: 6, d: "收缩外部依赖、保供内循环：外部冲击逐月折减（damp 累积），稳定派支持；发展派预算与信任承压。" }
+  };
+
+  function ensure(G) {
+    if (!G) return null;
+    var P = G.extPol;
+    if (!P || typeof P !== "object" || P.v !== 1) {
+      P = G.extPol = {
+        v: 1, lastYm: 0, lastYear: 0, route: "", routeSince: 0, routeCool: 0,
+        polStab: 55, press: 0, shocks: { war: 0, sanc: 0, depend: 0 }, hardline: 20, squeeze: 0, damp: 0,
+        stabHist: [], log: [], acts: [], ext: null, flags: {}
+      };
+    }
+    if (!P.shocks || typeof P.shocks !== "object") P.shocks = { war: 0, sanc: 0, depend: 0 };
+    if (!Array.isArray(P.stabHist)) P.stabHist = [];
+    if (!Array.isArray(P.log)) P.log = [];
+    if (!Array.isArray(P.acts)) P.acts = [];
+    if (!P.flags || typeof P.flags !== "object") P.flags = {};
+    if (typeof P.polStab !== "number" || isNaN(P.polStab)) P.polStab = 55;
+    if (typeof P.route !== "string") P.route = "";
+    ["press", "hardline", "squeeze", "damp", "routeSince", "routeCool", "lastYm", "lastYear"].forEach(function (k) {
+      if (typeof P[k] !== "number" || isNaN(P[k])) P[k] = (k === "hardline" ? 20 : 0);
+    });
+    return P;
+  }
+
+  /* 只读外部真实状态：从 G.intl（33 国、国家对、全球态势）汇总战争/制裁/依附三项来源 */
+  function readExt(G) {
+    var I = null;
+    try { if (root.HX && HX.intl && HX.intl.ensure) I = HX.intl.ensure(G); } catch (e) { I = G && G.intl; }
+    if (!I && G && G.intl) I = G.intl;
+    var out = { ready: !!(I && I.c), warCnt: 0, warSelf: 0, warScore: 0, warYrs: 0, worldWars: 0, sancCnt: 0, sancGdpShare: 0, sancOwnCnt: 0, oil: 100, food: 100, fx: 100, shock: "", tension: 30, allyCnt: 0, relAvg: 50, targetId: "", targetName: "", targetRel: 100 };
+    if (!out.ready) return out;
+    var C = (HX.intl && HX.intl.COUNTRIES) || [];
+    var totGdp = 0, relSum = 0, relN = 0, sancGdp = 0, ids = Object.keys(I.c);
+    ids.forEach(function (id) {
+      var c = I.c[id]; if (!c) return;
+      totGdp += Math.max(0, fin(c.gdp, 0));
+      relSum += fin(c.rel, 50); relN++;
+      if (c.sanctionBy) { out.sancCnt++; sancGdp += Math.max(0, fin(c.gdp, 0)); }
+      if (c.sanction) out.sancOwnCnt++;
+      if (c.war && c.war.status === "ongoing") {
+        out.warSelf++; out.warCnt++;
+        var yrs = Math.max(0, fin(G.year, 1) - fin(c.war.startYear, G.year));
+        out.warYrs = Math.max(out.warYrs, yrs);
+        out.warScore = Math.max(out.warScore, fin(c.war.score, 0));
+      }
+    });
+    if (I.p) {
+      Object.keys(I.p).forEach(function (k) {
+        var p = I.p[k];
+        if (p && p.war && p.war.on) { out.worldWars++; if (out.warSelf === 0) out.warCnt = out.worldWars; }
+        if (p && p.ally) out.allyCnt++;
+      });
+    }
+    out.sancGdpShare = totGdp > 0 ? sancGdp / totGdp : 0;
+    out.relAvg = relN ? relSum / relN : 50;
+    var W = I.w || {};
+    out.oil = fin(W.oil, 100); out.food = fin(W.food, 100); out.fx = fin(W.fx, 100);
+    out.shock = String(W.shock || ""); out.tension = fin(W.tension, 30);
+    /* 施压源优先级：与本国交战 > 制裁本国（按体量） > 关系最冷者 */
+    var bestId = "", bestW = -1;
+    ids.forEach(function (id) {
+      var c = I.c[id]; if (!c) return;
+      var w = 0;
+      if (c.war && c.war.status === "ongoing") w = 1000;
+      else if (c.sanctionBy) w = 500 + fin(c.gdp, 0) / 10000;
+      else if (fin(c.rel, 50) < 35) w = 100 + (35 - fin(c.rel, 35));
+      if (w > bestW) { bestW = w; bestId = id; }
+    });
+    out.targetId = bestId;
+    if (bestId && I.c[bestId]) {
+      var co = null;
+      try { if (HX.intl && HX.intl.countryOf) co = HX.intl.countryOf(bestId); } catch (e) { }
+      if (!co) { for (var i = 0; i < C.length; i++) if (C[i].id === bestId) co = C[i]; }
+      out.targetName = co ? (co.name || co.short || bestId) : bestId;
+      out.targetRel = fin(I.c[bestId].rel, 50);
+    }
+    return out;
+  }
+
+  /* 三项外部冲击折算 0..100 与综合压力；闭关自给 damp 对依附危机折减 75%、对战争/制裁折减 25% */
+  function shockScores(G, ext, P) {
+    var damp = P ? clamp(fin(P.damp, 0), 0, 0.35) : 0;
+    var war = 0;
+    if (ext.warSelf > 0) {
+      war = 48 + Math.min(16, ext.warYrs * 4) + Math.min(8, Math.max(0, 30 - ext.warScore) * 0.25);
+      if (ext.warSelf > 1) war += 10;
+    } else if (ext.worldWars > 0) {
+      war = Math.min(28, ext.worldWars * 6 + Math.max(0, ext.tension - 45) * 0.25);
+    } else {
+      war = Math.max(0, ext.tension - 60) * 0.2;
+    }
+    var sanc = Math.min(100, ext.sancCnt * 9 + ext.sancGdpShare * 140);
+    if (ext.sancCnt >= 5 || ext.sancGdpShare >= 0.28) sanc = Math.min(100, sanc + 12);
+    if (ext.sancOwnCnt > 0) sanc = Math.min(100, sanc + ext.sancOwnCnt * 2);
+    var dep = 0;
+    dep += Math.max(0, ext.oil - 115) * 1.05;
+    dep += Math.max(0, ext.food - 115) * 0.95;
+    dep += ext.fx < 88 ? (88 - ext.fx) * 1.15 : (ext.fx > 112 ? (ext.fx - 112) * 0.8 : 0);
+    if (ext.shock) dep += 15;
+    dep += Math.max(0, ext.tension - 55) * 0.45;
+    dep += Math.max(0, 45 - ext.relAvg) * 0.5;
+    war = Math.round(clamp(war, 0, 100)); sanc = Math.round(clamp(sanc, 0, 100)); dep = Math.round(clamp(dep, 0, 100));
+    var warEff = Math.round(clamp(war * (1 - damp * 0.25), 0, 100));
+    var sancEff = Math.round(clamp(sanc * (1 - damp * 0.25), 0, 100));
+    var depEff = Math.round(clamp(dep * (1 - damp * 0.75), 0, 100));
+    var press = Math.round(clamp(warEff * 0.44 + sancEff * 0.34 + depEff * 0.34, 0, 100));
+    return { war: warEff, sanc: sancEff, depend: depEff, press: press, raw: { war: war, sanc: sanc, depend: dep }, damp: damp };
+  }
+
+  function routeMods(P) {
+    var r = (P && P.route) || "";
+    return { hard: r === "hard" ? 1 : 0, dove: r === "dove" ? 1 : 0, autarky: r === "autarky" ? 1 : 0 };
+  }
+
+  /* 发展派预算被挤压：真实改五本账现行比例（biz/infra 降，sec/med 升，总和恒等 100） */
+  function applyBudgetSqueeze(G, press, P) {
+    if (!root.HX || !HX.budgetMix || typeof HX.budgetMix.ensure !== "function") return 0;
+    if (press < 35) return 0;
+    var B = null;
+    try { B = HX.budgetMix.ensure(G); } catch (e) { return 0; }
+    if (!B || !B.applied) return 0;
+    var cut = clamp(0.4 + (press - 30) * 0.055, 0, 2.6);
+    var rm = routeMods(P);
+    if (rm.hard) cut += 0.35;
+    if (rm.autarky) cut += 0.5;
+    if (rm.dove) cut -= 0.35;
+    cut = clamp(cut, 0, 3.0);
+    var biz = fin(B.applied.biz, 16), infra = fin(B.applied.infra, 22), sec = fin(B.applied.sec, 12), med = fin(B.applied.med, 26), edu = fin(B.applied.edu, 24);
+    var takeBiz = Math.min(Math.max(0, biz - 8), cut * 0.6);
+    var takeInfra = Math.min(Math.max(0, infra - 10), cut * 0.4);
+    var total = takeBiz + takeInfra;
+    if (total < 0.05) return 0;
+    var addSec = Math.round(total * 0.7 * 10) / 10, addMed = Math.round((total - addSec) * 10) / 10;
+    var newBiz = Math.round((biz - takeBiz) * 10) / 10;
+    var newInfra = Math.round((infra - takeInfra) * 10) / 10;
+    var newSec = Math.round((sec + addSec) * 10) / 10;
+    var newMed = Math.round((med + addMed) * 10) / 10;
+    var sum = Math.round((newBiz + newInfra + newSec + newMed + edu) * 10) / 10;
+    var diff = Math.round((100 - sum) * 10) / 10;
+    newSec = Math.round((newSec + diff) * 10) / 10;
+    if (newSec < 0) return 0;
+    var moved = Math.round(((biz - newBiz) + (infra - newInfra)) * 10) / 10;
+    B.applied.biz = newBiz; B.applied.infra = newInfra; B.applied.sec = newSec; B.applied.med = newMed;
+    if (B.draft) { B.draft.biz = newBiz; B.draft.infra = newInfra; B.draft.sec = newSec; B.draft.med = newMed; }
+    if (B.facRel) {
+      B.facRel.dev = clamp(fin(B.facRel.dev, 0) - (0.6 + press * 0.012), -60, 40);
+      B.facRel.stab = clamp(fin(B.facRel.stab, 0) + 0.35, -60, 40);
+    }
+    P.squeeze = r1(fin(P.squeeze, 0) + moved);
+    return moved;
+  }
+
+  /* 五派力量对比真实漂移：外部高压下 dev/live/prag/eco 中较谨慎者真转投 stab */
+  function factionMoves(G, press, P, rm, capOpt) {
+    var out = [];
+    if (!G || !G.world || !Array.isArray(G.world.npcs)) return out;
+    var F = facTable();
+    var cap = capOpt !== undefined ? capOpt : (press >= 70 ? 2 : 1);
+    var r = new RNG((fin(G.seed, 0) ^ 0x5a3c) + fin(G.year, 0) * 131 + fin(G.month, 1) * 17 + 7);
+    var cands = [];
+    G.world.npcs.forEach(function (n) {
+      if (!n || n.alive === false || n.dead) return;
+      if (typeof root.hxCanAct === "function") { try { if (!root.hxCanAct(n)) return; } catch (e) { } }
+      var f = n.faction; if (f !== "dev" && f !== "live" && f !== "prag" && f !== "eco") return;
+      var p = n.persona || { risk: 0.5, amb: 0.5 };
+      var w = 0.35 + (1 - fin(p.risk, 0.5)) * 0.9 + (1 - fin(p.amb, 0.5)) * 0.3;
+      if (f === "dev") w += 0.25 + press / 400;
+      if (rm && rm.hard) w += (f === "dev" ? 0.25 : 0.1);
+      if (rm && rm.autarky) w += 0.15;
+      if (rm && rm.dove) w -= 0.2;
+      cands.push({ n: n, f: f, w: Math.max(0.05, w) });
+    });
+    cands.sort(function (a, b) { return (b.w - a.w) || (hash32(String(a.n.id)) - hash32(String(b.n.id))); });
+    var pool = cands.slice(0, Math.max(6, cap * 4));
+    if (!pool.length) return out;
+    var start = Math.floor(r.range(0, 1000)) % pool.length;
+    for (var i = 0; i < pool.length && out.length < cap; i++) {
+      var pick = pool[(start + i) % pool.length];
+      var n = pick.n, from = pick.f;
+      n.faction = "stab";
+      try { if (typeof root.focusFor === "function") n.focus = root.focusFor(n, "stab"); } catch (e) { }
+      var frm = (F[from] && F[from].n) || from;
+      var stn = (F.stab && F.stab.n) || "稳定派";
+      if (!Array.isArray(G.factionLedger)) G.factionLedger = [];
+      G.factionLedger.push({ y: G.year, m: G.month, f: "stab", from: from, act: "转投", extPol: 1, t: n.id, text: "外局吃紧，由" + frm + "转入" + stn });
+      if (G.factionLedger.length > 120) G.factionLedger.splice(0, G.factionLedger.length - 120);
+      try { if (typeof root.remember === "function") root.remember(n, "外头吃紧，他改投了稳定派。", null); } catch (e) { }
+      try { if (typeof root.pushRumor === "function") root.pushRumor("insider", "外头局势一紧，" + n.name + "就转去" + stn + "那边了。", 1, [n.id]); } catch (e) { }
+      out.push({ id: n.id, name: n.name, from: from });
+    }
+    return out;
+  }
+
+  /* 派系拥护漂移：按外部压力与路线给各派在册 NPC 的真实信任（G.rel.trust）加减 */
+  function trustShift(G, press, P, rm) {
+    if (!G || !G.world || !Array.isArray(G.world.npcs) || !G.rel) return 0;
+    if (press < 30 && !P.route) return 0;
+    var w = press / 100;
+    var d = {
+      stab: 0.15 + w * 0.55 + (rm.hard ? 0.35 : 0) + (rm.autarky ? 0.15 : 0) - (rm.dove ? 0.2 : 0),
+      dev: -(0.10 + w * 0.35) - ((rm.hard || rm.autarky) ? 0.2 : 0) + (rm.dove ? 0.3 : 0),
+      prag: -w * 0.12 + (rm.dove ? 0.2 : 0),
+      live: -w * 0.06 + (rm.dove ? 0.2 : 0),
+      eco: 0
+    };
+    var n = 0;
+    G.world.npcs.forEach(function (x) {
+      if (!x || x.alive === false || x.dead) return;
+      var dv = d[x.faction]; if (!dv) return;
+      var rl = G.rel[x.id]; if (!rl || typeof rl.trust !== "number") return;
+      rl.trust = clamp(r1(rl.trust + dv), 0, 100); n++;
+    });
+    return n;
+  }
+
+  function factionTrustBias(G, map) {
+    if (!G || !G.world || !Array.isArray(G.world.npcs) || !G.rel) return 0;
+    var n = 0;
+    G.world.npcs.forEach(function (x) {
+      if (!x || x.alive === false || x.dead) return;
+      var dv = map[x.faction]; if (!dv) return;
+      var rl = G.rel[x.id]; if (!rl || typeof rl.trust !== "number") return;
+      rl.trust = clamp(r1(rl.trust + dv), 0, 100); n++;
+    });
+    return n;
+  }
+
+  function polStabTarget(G, press, P, rm) {
+    var st = G.stats || {}, lo = G.local || {};
+    var t = 50 + (fin(st.trust, 45) - 50) * 0.25 + (fin(lo.safety, 50) - 50) * 0.12 - (fin(lo.petition, 40) - 40) * 0.18 - press * 0.20;
+    if (rm.hard) t += 3;
+    if (rm.dove) t += 4;
+    if (rm.autarky) t += 1;
+    return clamp(t, 5, 95);
+  }
+
+  function polStabFeedback(G, P, ym) {
+    var st = G.stats || {}, lo = G.local || {};
+    if (P.polStab < 38) {
+      var k = (38 - P.polStab) / 38;
+      if (typeof st.trust === "number") st.trust = clamp(r1(st.trust - (0.4 + k * 1.4)), 0, 100);
+      if (typeof lo.petition === "number") lo.petition = clamp(r1(lo.petition + (0.4 + k * 1.2)), 0, 100);
+      if (typeof lo.safety === "number") lo.safety = clamp(r1(lo.safety - (0.25 + k * 0.75)), 0, 100);
+      if (P.polStab < 30 && P.flags.stabWarnYm !== ym) {
+        P.flags.stabWarnYm = ym;
+        pushLogText(G, "政局稳定度跌到 " + P.polStab + "：外头压力顶到国内，会上和街面都开始不安。", "warn");
+        try { if (typeof root.pushRumor === "function") root.pushRumor("insider", "外头一紧，内部人心浮动，几个要害部门都在观望。", 1, []); } catch (e) { }
+      }
+    } else if (P.polStab > 62) {
+      if (typeof st.trust === "number") st.trust = clamp(r1(st.trust + 0.35), 0, 100);
+      if (typeof lo.petition === "number") lo.petition = clamp(r1(lo.petition - 0.35), 0, 100);
+    }
+  }
+
+  function tickMonth(G) {
+    G = G || root.G; if (!G || G.ended) return { ran: false };
+    var P = ensure(G), ym = ymNow(G);
+    if (P.lastYm === ym) return { ran: false };
+    P.lastYm = ym;
+    var ext = readExt(G);
+    var sc = shockScores(G, ext, P);
+    P.ext = ext; P.shocks = { war: sc.war, sanc: sc.sanc, depend: sc.depend }; P.press = sc.press;
+    var rm = routeMods(P);
+    var hlTarget = clamp(18 + sc.press * 0.55 + (rm.hard ? 20 : 0) + (rm.autarky ? 8 : 0) - (rm.dove ? 10 : 0), 5, 95);
+    P.hardline = clamp(r1(P.hardline + clamp(hlTarget - P.hardline, -3, 3)), 5, 95);
+    if (rm.autarky) P.damp = clamp(r2(P.damp + 0.025), 0, 0.35);
+    else P.damp = clamp(r2(P.damp - 0.012), 0, 0.35);
+    var movedBudget = applyBudgetSqueeze(G, sc.press, P);
+    var movedNpc = [];
+    if (sc.press >= 38) movedNpc = factionMoves(G, sc.press, P, rm);
+    trustShift(G, sc.press, P, rm);
+    var tgt = polStabTarget(G, sc.press, P, rm);
+    P.polStab = clamp(r1(P.polStab + clamp(tgt - P.polStab, -4, 4)), 5, 95);
+    polStabFeedback(G, P, ym);
+    P.stabHist.push({ y: G.year, m: G.month, s: P.polStab, p: sc.press, hl: P.hardline, sq: P.squeeze });
+    while (P.stabHist.length > 36) P.stabHist.shift();
+    if (movedBudget > 0 || movedNpc.length) {
+      pushLogText(G, "外局压力 " + sc.press + "：五本账再压发展盘 " + movedBudget + " 个点" + (movedNpc.length ? ("，" + movedNpc.length + " 名干部转入稳定派") : ""), "warn");
+      P.log.unshift({ y: G.year, m: G.month, k: "month", text: "外部压力 " + sc.press + "：压发展盘 " + movedBudget + " 点" + (movedNpc.length ? ("，" + movedNpc.length + " 人转入稳定派") : "") + "；稳定度 " + P.polStab });
+      if (P.log.length > 40) P.log.pop();
+    }
+    return { ran: true, press: sc.press, shocks: P.shocks, polStab: P.polStab, hardline: P.hardline, budgetMoved: movedBudget, movedNpc: movedNpc };
+  }
+
+  function setRoute(G, route) {
+    G = G || root.G; if (!G) return { ok: false, err: "没有游戏" };
+    var P = ensure(G), R = ROUTES[route];
+    if (!R) return { ok: false, err: "未知对外路线" };
+    var ym = ymNow(G);
+    if (P.route === route) return { ok: false, err: "当前已经是「" + R.n + "」" };
+    if (P.route && ym - fin(P.routeCool, 0) < 3) return { ok: false, err: "对外路线刚调整过，满三个月再改（还差 " + (3 - (ym - fin(P.routeCool, 0))) + " 个月）" };
+    if (fin(G.energy, 0) < R.energy) return { ok: false, err: "精力不足：「" + R.n + "」需 " + R.energy + " 精力" };
+    G.energy = clamp(fin(G.energy, 0) - R.energy, 0, 100);
+    var ext = readExt(G), I = G.intl, tgtId = ext.targetId, tgtName = ext.targetName || "主要对手";
+    var eff = "";
+    if (route === "hard") {
+      if (I && tgtId && I.c[tgtId]) {
+        var c = I.c[tgtId], wasSanc = !!c.sanction;
+        c.sanction = true; c.sanctionY = fin(G.year, 0);
+        c.rel = clamp(fin(c.rel, 50) - 12, 0, 100);
+        eff = "对" + tgtName + "实施对等反制" + (wasSanc ? "（原已制裁，再加码）" : "并列入反制清单") + "，双边关系降至 " + Math.round(c.rel);
+        if (I.w) I.w.tension = clamp(fin(I.w.tension, 30) + 4, 5, 100);
+        if (I.own) I.own.prestige = clamp(fin(I.own.prestige, 40) + 1.5, 0, 100);
+      } else { eff = "对外宣示强硬立场"; }
+      factionTrustBias(G, { stab: 3, dev: -2.2, prag: -1.2, live: -0.5, eco: 0.4 });
+      P.hardline = clamp(P.hardline + 8, 5, 95);
+      if (G.stats) G.stats.trust = clamp(r1(fin(G.stats.trust, 45) + (P.polStab >= 40 ? 2 : -1)), 0, 100);
+      if (G.local) { G.local.finance = clamp(r1(fin(G.local.finance, 50) - 1), 0, 100); G.local.economy = clamp(r1(fin(G.local.economy, 50) - 1), 0, 100); }
+      P.polStab = clamp(r1(P.polStab + 1.5), 5, 95);
+    } else if (route === "dove") {
+      if (I && tgtId && I.c[tgtId]) {
+        var c2 = I.c[tgtId];
+        c2.rel = clamp(fin(c2.rel, 50) + 9, 0, 100);
+        var lifted = false;
+        if (c2.sanctionBy && c2.rel >= 45) { c2.sanctionBy = false; lifted = true; }
+        eff = "向" + tgtName + "释放缓和诚意，双边关系回升至 " + Math.round(c2.rel) + (lifted ? "，对方解除对本国制裁" : "");
+        if (I.w) I.w.tension = clamp(fin(I.w.tension, 30) - 3, 5, 100);
+        if (I.own) I.own.prestige = clamp(fin(I.own.prestige, 40) + 0.8, 0, 100);
+      } else { eff = "对外释放缓和信号"; }
+      factionTrustBias(G, { dev: 2.4, live: 2.0, prag: 2.0, stab: -1.6, eco: 0.4 });
+      P.hardline = clamp(P.hardline - 4, 5, 95);
+      if (G.stats) { G.stats.trust = clamp(r1(fin(G.stats.trust, 45) + 1), 0, 100); G.stats.peers = clamp(r1(fin(G.stats.peers, 45) + 1), 0, 100); }
+      if (G.local) G.local.petition = clamp(r1(fin(G.local.petition, 40) - 1), 0, 100);
+      P.polStab = clamp(r1(P.polStab + 1), 5, 95);
+    } else if (route === "autarky") {
+      P.damp = clamp(r2(P.damp + 0.08), 0, 0.35);
+      if (I && I.w) I.w.tension = clamp(fin(I.w.tension, 30) - 1, 5, 100);
+      eff = "收缩外部依赖、启动内循环保供，外部冲击缓冲升至 " + Math.round(P.damp * 100) + "%";
+      factionTrustBias(G, { stab: 2.4, dev: -3.0, prag: -1.0, live: -0.4, eco: 0.6 });
+      P.hardline = clamp(P.hardline + 2, 5, 95);
+      if (G.local) { G.local.finance = clamp(r1(fin(G.local.finance, 50) - 1.2), 0, 100); G.local.economy = clamp(r1(fin(G.local.economy, 50) - 1.0), 0, 100); }
+      if (G.stats) G.stats.trust = clamp(r1(fin(G.stats.trust, 45) - 0.5), 0, 100);
+    }
+    P.route = route; P.routeSince = ym; P.routeCool = ym;
+    var row = { y: G.year, m: G.month, k: "route:" + route, n: R.n, text: eff };
+    P.log.unshift(row); if (P.log.length > 40) P.log.pop();
+    P.acts.unshift(row); if (P.acts.length > 20) P.acts.pop();
+    pushLogText(G, "对外路线定为「" + R.n + "」：" + eff, "warn");
+    try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("pol", "对外路线定为「" + R.n + "」：" + eff); } catch (e) { }
+    try { if (typeof root.save === "function") root.save(); } catch (e) { }
+    return { ok: true, route: route, eff: eff, polStab: P.polStab, hardline: P.hardline, damp: P.damp, energy: G.energy };
+  }
+
+  /* 每一次真实外交动作（HX.intl.act）反过来改变国内派系拥护与强硬声量 */
+  function onIntlAct(G, id, k, c) {
+    G = G || root.G; if (!G || !k) return null;
+    var P = ensure(G), coName = id;
+    try { if (HX.intl && HX.intl.countryOf) { var co = HX.intl.countryOf(id); if (co) coName = co.name || co.short || id; } } catch (e) { }
+    var hard = { sanction: 1, war: 1 }, soft = { visit: 1, trade: 1, invest: 1, tech: 1, energy: 1, aid: 1, mediate: 1, peace: 1, unsanction: 1, ceasefire: 1 };
+    var txt = "";
+    if (hard[k]) {
+      P.hardline = clamp(P.hardline + (k === "war" ? 9 : 4), 5, 95);
+      factionTrustBias(G, { stab: k === "war" ? 2.0 : 1.2, dev: -1.2, prag: -0.5 });
+      if (k === "war") { P.polStab = clamp(r1(P.polStab - 2), 5, 95); if (G.stats) G.stats.trust = clamp(r1(fin(G.stats.trust, 45) + 1), 0, 100); }
+      txt = "对外" + (k === "war" ? "宣战" : "制裁") + "（" + coName + "）：国内强硬声量抬头，稳定派拥护上升";
+    } else if (soft[k]) {
+      P.hardline = clamp(P.hardline - (k === "peace" || k === "unsanction" ? 4 : 2), 5, 95);
+      factionTrustBias(G, { dev: 1.2, live: 0.9, prag: 1.2, stab: -0.8 });
+      if (G.stats) G.stats.trust = clamp(r1(fin(G.stats.trust, 45) + 0.4), 0, 100);
+      txt = "对外" + (k === "peace" ? "缔和" : k === "visit" ? "国事访问" : "合作交涉") + "（" + coName + "）：务实与发展派拥护上升，强硬派略冷";
+    } else return null;
+    var row = { y: G.year, m: G.month, k: k, id: id, text: txt };
+    P.log.unshift(row); if (P.log.length > 40) P.log.pop();
+    P.acts.unshift(row); if (P.acts.length > 20) P.acts.pop();
+    return row;
+  }
+
+  function optionTone(opt) {
+    if (!opt) return { ord: 0, dev: 0 };
+    var fx = opt.fx || {}, txt = String(opt.t || "") + " " + String(opt.d || "");
+    var ord = 0, dev = 0;
+    if (fin(fx.safety, 0) > 0) ord += 1;
+    if (fin(fx.petition, 0) < 0) ord += 1;
+    if (fin(fx.security, 0) > 0) ord += 1;
+    if (fin(fx.trust, 0) > 0) ord += 0.4;
+    if (/安全|维稳|反制|制裁|管控|整治|防范|应急|备战|主权|封锁|排查|监管/.test(txt)) ord += 1;
+    if (fin(fx.economy, 0) > 0 || fin(fx.achievement, 0) > 0) dev += 1;
+    if (/招商|开放|贸易|外资|合作|发展|基建|出口|产业|项目|投资|市场/.test(txt)) dev += 1;
+    return { ord: clamp(ord, 0, 2), dev: clamp(dev, 0, 2) };
+  }
+
+  /* 会议表态权重：外部压力大时稳定派/强硬路线在秩序类议题上更响，发展派话语权被压 */
+  function meetStanceShift(n, ag, opt) {
+    var G = G0(); if (!G) return 0;
+    var P = G.extPol; if (!P) return 0;
+    var press = fin(P.press, 0), hl = fin(P.hardline, 20), r = P.route || "";
+    if (press < 25 && !r) return 0;
+    var fk = n && n.faction; if (!fk) return 0;
+    var ot = optionTone(opt), s = 0;
+    if (press >= 35) {
+      var w = press / 100;
+      if (fk === "stab") {
+        s += ot.ord * (0.03 + w * 0.05 + hl / 1800);
+        s -= ot.dev * (0.015 + w * 0.025);
+      } else if (fk === "dev") {
+        s += ot.dev * (0.03 - w * 0.065);
+        s -= ot.ord * (0.01 + w * 0.02);
+      } else if (fk === "prag") {
+        s += ot.ord * (w * 0.025);
+        s -= ot.dev * (w * 0.015);
+      } else if (fk === "live") {
+        s -= ot.ord * (w * 0.02);
+        s += ot.dev * (w * 0.012);
+      }
+    }
+    if (r === "hard") {
+      if (fk === "stab") s += ot.ord * 0.035;
+      if (fk === "dev") s -= ot.ord * 0.02;
+    } else if (r === "dove") {
+      if (fk === "stab") s -= ot.ord * 0.02;
+      if (fk === "dev" || fk === "prag" || fk === "live") s += ot.dev * 0.03;
+    } else if (r === "autarky") {
+      if (fk === "stab") s += ot.ord * 0.03;
+      if (fk === "dev") s -= ot.dev * 0.02 + ot.ord * 0.015;
+    }
+    return clamp(s, -0.32, 0.32);
+  }
+
+  function yearTick(G, reports) {
+    G = G || root.G; if (!G || G.ended) return null;
+    var P = ensure(G), y = fin(G.year, 0);
+    if (P.lastYear === y) return null;
+    P.lastYear = y;
+    var ext = readExt(G), sc = shockScores(G, ext, P);
+    P.ext = ext; P.shocks = { war: sc.war, sanc: sc.sanc, depend: sc.depend }; P.press = sc.press;
+    var movedNpc = [];
+    if (sc.press >= 45) movedNpc = factionMoves(G, sc.press + 10, P, routeMods(P), 2);
+    var fullSanc = (ext.sancCnt >= 5 || ext.sancGdpShare >= 0.28);
+    var lines = [];
+    if (ext.warSelf > 0) lines.push("本国与" + ext.warSelf + "国交战（战果 " + Math.round(ext.warScore) + "，已 " + ext.warYrs + " 年）");
+    if (fullSanc) lines.push("全面制裁（" + ext.sancCnt + " 国、占世界经济 " + Math.round(ext.sancGdpShare * 100) + "%）");
+    else if (ext.sancCnt > 0) lines.push("受 " + ext.sancCnt + " 国制裁");
+    if (sc.depend >= 35) lines.push("依附危机（油价 " + Math.round(ext.oil) + "、粮价 " + Math.round(ext.food) + "、" + (ext.shock || "汇率") + "）");
+    var line = "";
+    if (lines.length) {
+      line = "外局压政局：外部压力 " + sc.press + "/100（" + lines.join("；") + "）；政局稳定度 " + P.polStab + "，强硬路线话语权 " + Math.round(P.hardline) + "，发展派预算累计被压 " + P.squeeze + " 个点";
+      if (movedNpc.length) line += "，年内又有 " + movedNpc.length + " 名干部转入稳定派";
+      if (reports) reports.push(line);
+      pushLogText(G, line, "warn");
+      P.log.unshift({ y: y, m: fin(G.month, 1), k: "year", text: line });
+      if (P.log.length > 40) P.log.pop();
+      try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("pol", line); } catch (e) { }
+      if (fullSanc || ext.warSelf > 0) {
+        if (G.stats) G.stats.trust = clamp(r1(fin(G.stats.trust, 45) + (P.polStab >= 50 ? -1.2 : -2.5)), 0, 100);
+        if (G.local) G.local.finance = clamp(r1(fin(G.local.finance, 50) - 1.5), 0, 100);
+      } else if (sc.press < 30 && P.polStab >= 55) {
+        if (G.stats) G.stats.trust = clamp(r1(fin(G.stats.trust, 45) + 0.8), 0, 100);
+      }
+    }
+    return { press: sc.press, polStab: P.polStab, line: line, movedNpc: movedNpc.length };
+  }
+
+  /* ---------------- 界面 ---------------- */
+  function summaryOf(G) {
+    G = G || G0();
+    var P = ensure(G), ext = readExt(G), sc = shockScores(G, ext, P);
+    var st = null; try { if (root.HX && HX.factions && HX.factions.stats) st = HX.factions.stats(G); } catch (e) { }
+    var B = null; try { if (root.HX && HX.budgetMix && HX.budgetMix.ensure) B = HX.budgetMix.ensure(G); } catch (e) { }
+    return { P: P, ext: ext, sc: sc, st: st, B: B };
+  }
+
+  function barHtml(v, col) {
+    v = clamp(fin(v, 0), 0, 100);
+    return '<span style="display:inline-block;width:110px;height:8px;background:#E9E2D3;border-radius:5px;overflow:hidden;vertical-align:middle"><i style="display:block;height:100%;width:' + Math.round(v) + '%;background:' + (col || "#8C3A2B") + '"></i></span>';
+  }
+
+  function screenCardHtml(G) {
+    G = G || G0(); if (!G) return "";
+    var P = ensure(G), ext = readExt(G), sc = shockScores(G, ext, P);
+    var rn = (ROUTES[P.route] && ROUTES[P.route].n) || "未定";
+    var rm = routeMods(P);
+    return '<div class="fac-box" style="margin-top:12px" id="hxExtPolCard"><h3>外部冲击与国内政局<span class="pill">压力 ' + sc.press + ' / 100</span></h3>'
+      + '<div class="facx-box-sub">战争 ' + sc.war + ' · 全面制裁 ' + sc.sanc + ' · 依附危机 ' + sc.depend + ' ｜ 当前对外路线：<b>' + esc(rn) + '</b> ｜ 政局稳定度 <b>' + P.polStab + '</b> ｜ 强硬路线话语权 ' + Math.round(P.hardline) + '</div>'
+      + '<div style="font-size:12.5px;line-height:1.75;color:#3A4650;margin-bottom:8px">外部压力会真改国内政局：稳定派与强硬路线话语权上升、发展派预算被挤压、五派在册人数与信任漂移；选定的对外路线反过来改变派系拥护与高层信任。</div>'
+      + '<button type="button" class="fac-go" onclick="HX.extPol.openDom()">打开外部冲击与国内政局</button></div>';
+  }
+
+  function intlBarHtml(G) {
+    G = G || G0(); if (!G) return "";
+    var P = ensure(G), ext = readExt(G), sc = shockScores(G, ext, P);
+    var rn = (ROUTES[P.route] && ROUTES[P.route].n) || "未定";
+    return '<div class="itl-box" id="hxExtPolBar" style="margin-bottom:10px;border-left:3px solid #8C3A2B"><h4>外部冲击 → 国内政局 <em class="stat-help">31.8-5</em></h4>'
+      + '<div class="itl-sub">综合压力 <b>' + sc.press + ' / 100</b>（战争 ' + sc.war + ' · 全面制裁 ' + sc.sanc + ' · 依附危机 ' + sc.depend + '）｜ 对外路线 <b>' + esc(rn) + '</b> ｜ 政局稳定度 <b>' + P.polStab + '</b> ｜ 强硬话语权 ' + Math.round(P.hardline) + ' ｜ 发展派预算累计被压 ' + P.squeeze + ' 点</div>'
+      + '<div class="itl-acts"><button class="itl-btn" onclick="HX.extPol.openDom()">查看外部冲击与国内政局</button></div></div>';
+  }
+
+  function panelHtml(G) { return screenCardHtml(G); }
+
+  function bodyHtml() {
+    var G = G0(); if (!G) return "";
+    var sm = summaryOf(G), P = sm.P, ext = sm.ext, sc = sm.sc, st = sm.st, B = sm.B;
+    var rn = (ROUTES[P.route] && ROUTES[P.route].n) || "未定";
+    var extLine = "交战 " + ext.warSelf + " 国 · 受制裁 " + ext.sancCnt + " 国（占世界经济 " + Math.round(ext.sancGdpShare * 100) + "%）· 全球战事 " + ext.worldWars + " 场 · 油价 " + Math.round(ext.oil) + " · 粮价 " + Math.round(ext.food) + " · 汇率 " + Math.round(ext.fx) + " · 环球危机 " + (ext.shock || "无") + " · 紧张度 " + Math.round(ext.tension);
+    var fullSanc = (ext.sancCnt >= 5 || ext.sancGdpShare >= 0.28);
+    var routeBtns = Object.keys(ROUTES).map(function (k) {
+      var R = ROUTES[k], on = P.route === k;
+      return '<button type="button" onclick="HX.extPol.actDom(\'route\',\'' + k + '\')" style="flex:1;min-width:150px;text-align:left;padding:9px 11px;border-radius:9px;border:1.5px solid ' + (on ? "#8C3A2B" : "#D8D0BF") + ';background:' + (on ? "#F6EAE5" : "#FBF9F4") + ';cursor:pointer">'
+        + '<b style="font-size:13.5px;color:#27384B">' + esc(R.n) + (on ? '（当前）' : '') + '</b><span style="font-size:11.5px;color:#7A6A58"> · 精力 ' + R.energy + '</span>'
+        + '<div style="font-size:11.5px;line-height:1.55;color:#5C6570;margin-top:3px">' + esc(R.d) + '</div></button>';
+    }).join("");
+    var facRows = "";
+    if (st && st.list && st.list.length) {
+      var F = facTable();
+      facRows = st.list.map(function (r) {
+        var nm = (F[r.k] && F[r.k].n) || r.n || r.k;
+        var col = r.k === "stab" ? "#8C3A2B" : (r.k === "dev" ? "#2F6B4F" : "#8A5F1E");
+        return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 0"><b style="min-width:74px">' + esc(nm) + '</b>'
+          + barHtml(r.share * 100, col)
+          + '<span style="min-width:52px;text-align:right">' + (r.share * 100).toFixed(1) + '% · ' + r.members + ' 人</span>'
+          + '<span style="font-size:11.5px;color:#7A6A58">信任 ' + (r.trustN ? r.trust : "—") + '（' + esc(r.relLabel || "") + '）</span></div>';
+      }).join("");
+    } else facRows = '<div class="fac-note">暂无在册干部统计。</div>';
+    var budRows = "";
+    if (B && B.applied) {
+      var base = { edu: 24, med: 26, infra: 22, sec: 12, biz: 16 };
+      var names = { edu: "教育", med: "医疗养老", infra: "基建交通", sec: "治安治理", biz: "产业招商" };
+      budRows = ["biz", "infra", "sec", "med", "edu"].map(function (k) {
+        var v = fin(B.applied[k], base[k]), d = Math.round((v - base[k]) * 10) / 10;
+        return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:3px 0"><b style="min-width:74px">' + names[k] + '</b>'
+          + barHtml(v * 2.5, k === "biz" || k === "infra" ? "#2F6B4F" : (k === "sec" ? "#8C3A2B" : "#8A5F1E"))
+          + '<span style="min-width:88px">' + v.toFixed(1) + '%（基准 ' + base[k] + '%）</span>'
+          + '<span style="color:' + (d < 0 ? "#B03A2E" : d > 0 ? "#2F6B4F" : "#7A6A58") + '">' + (d > 0 ? "+" : "") + d + ' 点</span></div>';
+      }).join("");
+    } else budRows = '<div class="fac-note">五本账尚未建立。</div>';
+    var hist = P.stabHist.slice(-12).map(function (x) {
+      return '<span title="' + absY(G, x.y) + '年' + x.m + '月 稳定度 ' + x.s + ' 压力 ' + x.p + '" style="display:inline-block;width:12px;margin-right:2px;height:' + Math.max(4, Math.round(x.s * 0.5)) + 'px;background:' + (x.s < 38 ? "#B03A2E" : x.s > 62 ? "#2F6B4F" : "#8A5F1E") + ';vertical-align:bottom"></span>';
+    }).join("");
+    var logs = P.log.slice(0, 12).map(function (l) {
+      return '<div style="padding:4px 0;border-bottom:1px solid #EFEAE0;font-size:12px">' + absY(G, l.y) + ' 年 ' + fin(l.m, 1) + ' 月 · ' + esc(l.text) + '</div>';
+    }).join("") || '<div class="fac-note">还没有内外联动记录。</div>';
+    var cool = (P.route && ymNow(G) - fin(P.routeCool, 0) < 3) ? ('（路线冷却：还差 ' + (3 - (ymNow(G) - fin(P.routeCool, 0))) + ' 个月）') : "";
+
+    return '<div id="hxExtPolBody" style="max-width:960px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px">'
+      + '<div><b style="font-size:19px">外部冲击与国内政局</b><div style="font-size:12px;color:#666">压力 ' + sc.press + ' / 100 · 政局稳定度 ' + P.polStab + ' · 强硬话语权 ' + Math.round(P.hardline) + ' · 当前路线 ' + esc(rn) + ' ' + cool + ' · 精力 ' + Math.round(fin(G.energy, 0)) + '</div></div>'
+      + '<button type="button" class="btn ghost" onclick="HX.extPol.closeDom()">关闭返回</button></div>'
+      + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px"><b>一、外部三项来源（读 G.intl 真实状态）</b><br>' + esc(extLine)
+      + '<br>战争冲击 <b>' + sc.war + '</b> · 全面制裁冲击 <b>' + sc.sanc + '</b>' + (fullSanc ? '（已达全面制裁）' : '') + ' · 依附危机 <b>' + sc.depend + '</b> ｜ 闭关缓冲 ' + Math.round(sc.damp * 100) + '%</div>'
+      + '<div class="sec-t" style="margin:10px 0 6px">二、对外路线（反过来改变国内派系拥护与高层信任）</div>'
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">' + routeBtns + '</div>'
+      + '<div class="sec-t" style="margin:12px 0 6px">三、五派力量对比（真实在册人数 / 信任）</div>' + facRows
+      + '<div class="sec-t" style="margin:12px 0 6px">四、发展派预算受挤压（五本账现行执行比例，合计 100%）</div>' + budRows
+      + '<div style="font-size:12px;color:#666;margin-top:4px">累计挤压发展盘 <b>' + P.squeeze + '</b> 个点（基建+产业招商）；外部压力 ≥ 35 时每月自动向治安治理与医疗养老倾斜。</div>'
+      + '<div class="sec-t" style="margin:12px 0 6px">五、本国政局稳定度与原生状态</div>'
+      + '<div style="font-size:12.5px;line-height:1.8">稳定度 <b>' + P.polStab + ' / 100</b>（' + (P.polStab < 38 ? "低位：拖累高层信任、抬高信访" : P.polStab > 62 ? "高位：高层信任与信访受惠" : "平稳") + '）'
+      + ' ｜ 高层信任 <b>' + r1(fin((G.stats || {}).trust, 0)) + '</b> · 信访 <b>' + r1(fin((G.local || {}).petition, 0)) + '</b> · 安全 <b>' + r1(fin((G.local || {}).safety, 0)) + '</b></div>'
+      + '<div style="margin:6px 0 2px;height:52px;line-height:1">' + (hist || '<span style="font-size:12px;color:#888">还没有月度记录</span>') + '</div>'
+      + '<div class="sec-t" style="margin:12px 0 6px">六、近期内外联动记录</div>' + logs + '</div>';
+  }
+
+  function openDom() {
+    if (typeof document === "undefined") return false;
+    var el = document.getElementById("hxExtPolOv");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "hxExtPolOv";
+      el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
+      document.body.appendChild(el);
+    }
+    el.innerHTML = bodyHtml();
+    return true;
+  }
+  function refreshDom() { var el = document.getElementById("hxExtPolOv"); if (el) el.innerHTML = bodyHtml(); }
+  function closeDom() { var el = document.getElementById("hxExtPolOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
+
+  function actDom(fn, a1) {
+    var G = G0(); if (!G) return { ok: false, err: "没有游戏" };
+    var r = fn === "route" ? setRoute(G, a1) : { ok: false, err: "未知操作" };
+    if (!r.ok && r.err) { try { if (typeof root.toast === "function") root.toast(r.err); } catch (eT) { } }
+    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+    refreshDom();
+    return r;
+  }
+
+  HX.extPol = {
+    ensure: ensure, readExt: readExt, shockScores: shockScores, tickMonth: tickMonth, yearTick: yearTick,
+    setRoute: setRoute, onIntlAct: onIntlAct, meetStanceShift: meetStanceShift, optionTone: optionTone,
+    panelHtml: panelHtml, screenCardHtml: screenCardHtml, intlBarHtml: intlBarHtml, bodyHtml: bodyHtml,
+    openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom, summaryOf: summaryOf,
+    ROUTES: ROUTES, factionMoves: factionMoves, applyBudgetSqueeze: applyBudgetSqueeze
+  };
 })(typeof window !== "undefined" ? window : this);
 
 /* ===== 信息分层门控与呈报修饰（0.93.28「虚实」，31.2-10） =====
@@ -120008,6 +120640,7 @@ var HX_GD = (function () {
     }
     hist(G, c, k, msg);
     try { if (HX.live && HX.live.fromIntl) HX.live.fromIntl(G, co, k, c); } catch (eLv) { }
+    try { if (HX.extPol) HX.extPol.onIntlAct(G, id, k, c); } catch (eEPa) { }
     return { ok: true, msg: msg + "（耗 " + m.energy + " 精力）" };
   }
 
@@ -122188,6 +122821,7 @@ var HX_GD = (function () {
       + '<div class="screen-body"><div class="itl-wrap">'
       + ((A && A.banner) ? A.banner("intl-summit", { s: "五大洲 " + C.length + " 个建交国自主演变：增长、结盟、制裁、战争与和平，并传导到本国经济", h: 150 }) : "")
       + kpis + tabs
+      + ((root.HX && root.HX.extPol) ? root.HX.extPol.intlBarHtml(G) : "")
       + (I.sel ? detailHtml(G, I, I.sel) : "")
       + body
       + '</div></div></div></div>';
@@ -127446,6 +128080,7 @@ var HX_GD = (function () {
       + pairs + '</div>'
       + '<div class="fac-box"><h3>派系动态纪要<span class="pill">近 ' + Math.min(12, (G.factionLedger || []).length) + ' 条</span></h3><div class="fac-log">' + logs + '</div></div>'
       + '</aside></div>'
+      + ((root.HX && root.HX.extPol) ? root.HX.extPol.screenCardHtml(G) : "")
       + '<div class="stat-help facx-note">实力按在册干部人数计；对在施政策的态度只统计实施中或调整中的政策；信任取自你与本派在册成员的关系均值。</div>'
       + '</div></div></div></div>';
   }
@@ -132528,6 +133163,7 @@ function stanceDetail(n,ag,opt){
   s+=charterStanceShift(n);
   s+=factionWhipShift(n,ag,opt);
   if(window.HX&&HX.intGroups)s+=HX.intGroups.meetStanceShift(n,ag,opt);
+  if(window.HX&&HX.extPol)s+=HX.extPol.meetStanceShift(n,ag,opt);
   /* 主持人点了他的名：被点到的人要先说话，说话前总要往主持人那边靠半步 */
   if(n.calledOn===ag.id)s+=0.10;
   var th=(BAL.meetStanceTh!==undefined?BAL.meetStanceTh:0.16);
