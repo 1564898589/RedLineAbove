@@ -51474,11 +51474,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.70";
-var GAME_BUILD="2026-12-25.25";
+var GAME_VERSION="0.93.71";
+var GAME_BUILD="2026-12-25.26";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.71",name:"归位",date:"2026-12-25",
+   lead:"第一眼看到的行动卡上，那一格空白不再是缺图——每一张行动卡都配上了对题的线条图标；音乐坞和回顶按钮也各归其位，不再压住正文。",
+   groups:[
+    {kind:"fix",items:[
+      "行动卡图标补齐：81 个此前没有配图的行动键（私下走动、歇一歇、起草材料、整理数据，以及县/市/省/部委/总理各档专属行动）全部配上语义对应的线条图标，新增走访、热茶、钢笔、柱图、档案盒、路线、班子、盾牌、协调、天平、靶心、话筒、侧耳、绿叶、旗帜、核查、公文包 17 枚 24×24 线条图标；图标解析加别名表与兜底，不再出现空白方框占位。",
+      "音乐坞在游戏主界面归入顶栏右侧，与顶栏按钮同一行：桌面端显示「圆点 + 曲名」深色胶囊，1100 像素以下与手机端收成 30×30 圆角小钮，点开设置弹层向下展开并右对齐，不再悬浮压在左下行动卡文字上；进入子屏时仍回到左下悬浮位。",
+      "回顶按钮在主界面不再悬浮压住右侧「近况」栏底部与手机行动卡的「?」角标：桌面端滚过一屏后出现在「近况」卡头右侧，手机端出现在顶栏第二行按钮之后；子屏（历史档案/证券等）保持右下固定圆钮。"
+    ]},
+    {kind:"tune",items:[
+      "本次只调整图标与悬浮件挂载位置，不改行动消耗、时段筛选、配乐调度与回顶触发阈值。"
+    ]}
+   ]
+  },
   {v:"0.93.70",name:"看准",date:"2026-12-25",
    lead:"主屏态势上的「未核」标不再只是看着着急——点一下就直接跳到那一项底数前；场面卡上的真账块也能一眼看出有几项已经核过。",
    groups:[
@@ -52787,7 +52800,67 @@ function go(h){location.hash=h;setTimeout(render,0);}
 var _lastRenderKey=null,_rscroll={},_rscrollScreen={},_rkAt=0;
 function _toTopHost(){try{var sc=document.querySelector(".screen");if(sc&&sc.scrollHeight>sc.clientHeight+2)return sc;}catch(e){}return null;}
 function _toTopNow(){var sc=null;try{sc=_toTopHost();}catch(e){}if(sc)return sc.scrollTop||0;return window.scrollY||window.pageYOffset||0;}
-function syncToTop(){try{var b=document.getElementById("toTopBtn");if(!b)return;var blocked=!!document.querySelector(".overlay,.hs-modal,.person-overlay,#side.open");b.classList.toggle("show",_toTopNow()>360&&!blocked);}catch(e){}}
+function syncFloatChrome(){
+  try{
+    var home=!!(typeof G!=="undefined"&&G&&!G.ended&&!G.screen&&document.querySelector("#app .layout"));
+    var dk=document.getElementById("mxDock");
+    var tb=document.getElementById("toTopBtn");
+    if(!home){
+      if(dk){dk.classList.remove("in-bar");dk.style.position="";dk.style.left="";dk.style.right="";dk.style.top="";dk.style.bottom="";dk.style.width="";dk.style.height="";}
+      if(tb){tb.classList.remove("in-bar");tb.classList.remove("in-rail");tb.style.position="";tb.style.left="";tb.style.right="";tb.style.top="";tb.style.bottom="";tb.style.width="";tb.style.height="";}
+      return;
+    }
+    var dockSlot=document.getElementById("tbDockSlot");
+    var topSlot=document.getElementById("tbTopSlot");
+    var railSlot=document.getElementById("railTopSlot");
+    function placeCenter(el,slot,cls){
+      if(!el||!slot)return;
+      var r=slot.getBoundingClientRect();
+      if(r.width<1||r.height<1){el.classList.remove(cls);el.style.left="";el.style.right="";el.style.top="";el.style.bottom="";el.style.width="";el.style.height="";return;}
+      el.classList.add(cls);
+      el.style.position="fixed";
+      el.style.left=Math.round(r.left)+"px";
+      el.style.top=Math.round(r.top)+"px";
+      el.style.width=Math.round(r.width)+"px";
+      el.style.height=Math.round(r.height)+"px";
+      el.style.right="auto";el.style.bottom="auto";
+    }
+    function placeExact(el,slot,cls){
+      if(!el||!slot)return;
+      var r=slot.getBoundingClientRect();
+      if(r.width<1||r.height<1){el.classList.remove(cls);return;}
+      el.classList.add(cls);
+      el.style.position="fixed";
+      el.style.left=Math.round(r.left)+"px";
+      el.style.top=Math.round(r.top)+"px";
+      el.style.width=Math.round(r.width)+"px";
+      el.style.height=Math.round(r.height)+"px";
+      el.style.right="auto";el.style.bottom="auto";
+    }
+    placeCenter(dk,dockSlot,"in-bar");
+    var mob=window.innerWidth<768;
+    var side=document.getElementById("side");
+    if(!mob&&railSlot&&side&&getComputedStyle(side).display!=="none"&&getComputedStyle(side).position==="sticky"){
+      tb.classList.remove("in-bar");
+      placeExact(tb,railSlot,"in-rail");
+    }else{
+      tb.classList.remove("in-rail");
+      placeExact(tb,topSlot,"in-bar");
+    }
+  }catch(eFC){}
+}
+function syncToTop(){try{syncFloatChrome();}catch(eF){}try{var b=document.getElementById("toTopBtn");if(!b)return;var blocked=!!document.querySelector(".overlay,.hs-modal,.person-overlay,#side.open");b.classList.toggle("show",_toTopNow()>360&&!blocked);}catch(e){}}
+(function(){
+  try{
+    var cb=function(){try{syncFloatChrome();syncToTop();}catch(e){}};
+    if(typeof MutationObserver==="function"){
+      var ap=document.getElementById("app");
+      if(ap)new MutationObserver(cb).observe(ap,{childList:true});
+      if(document.body)new MutationObserver(cb).observe(document.body,{childList:true});
+    }
+    cb();
+  }catch(e){}
+})();
 function toTopClick(){try{var sc=null;try{sc=_toTopHost();}catch(e){}var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;var opts={top:0,behavior:reduce?"auto":"smooth"};if(sc){if(sc.scrollTo)sc.scrollTo(opts);else sc.scrollTop=0;}else{if(window.scrollTo)window.scrollTo(opts);else window.scrollTo(0,0);}}catch(e){}try{syncToTop();}catch(e2){}}
 var _mlWas=false,_mlFocus=null,_mlOpenAttr=null,_preOnclick=null;
 function _modalFocusables(top){var out=[],els=top?top.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]'):[];for(var i=0;i<els.length;i++){var e=els[i];if(e.getClientRects&&e.getClientRects().length)out.push(e);}return out;}
@@ -54119,6 +54192,8 @@ function topbarHtml(){
     +'<button class="icon-btn" onclick="openScreen(\'slots\')">存档</button>'
     +'<button class="icon-btn" onclick="goStart()">回标题</button>'
     +'</div>'
+    +'<span id="tbDockSlot" class="tb-float-slot"></span>'
+    +'<span id="tbTopSlot" class="tb-float-slot"></span>'
     +'</div></div>';
 }
 var ICONS={
@@ -54154,9 +54229,51 @@ var ICONS={
   tp_reshuffle:'<path d="M3 7h13l-3-3"/><path d="M21 17H8l3 3"/>',
   tp_cadre:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/>',
   tp_line:'<path d="M4 19.5V5a2 2 0 0 1 2-2h13v18H6.5A2.5 2.5 0 0 1 4 19.5z"/><path d="M8 7h7"/>',
-  tp_control:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'
+  tp_control:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+  /* 0.93.71「归位」：补 17 枚语义图标，行动卡不再留空框 */
+  visit:'<path d="M14 3H5v18h9"/><path d="M14 12h8"/><path d="M19 9l3 3-3 3"/>',
+  nap:'<path d="M5 10h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-5z"/><path d="M16 11h2a2 2 0 0 1 0 4h-2"/><path d="M8 3v3M11.5 3v3"/>',
+  draft:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  data:'<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>',
+  archive:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/>',
+  route:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8h7"/>',
+  org:'<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
+  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 8v4M12 15h.01"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  scale:'<path d="M12 3v18M5 21h14M4 7h16"/><path d="M6 7l-3 7h6zM18 7l-3 7h6z"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>',
+  hear:'<path d="M6 8.5a6 6 0 0 1 12 0c0 4-4 4.5-4 8a3 3 0 0 1-6 0"/><path d="M10 8.5a2 2 0 0 1 4 0c0 1.5-2 2-2 3.5"/>',
+  leaf:'<path d="M5 19c0-8 5-13 15-14 0 10-4 15-12 15"/><path d="M5 19l8-8"/>',
+  flag:'<path d="M5 21V4"/><path d="M5 4h13l-3 4 3 4H5"/>',
+  audit:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M14 3v6h6v4"/><circle cx="16" cy="17" r="3"/><path d="M18.2 19.2L21 22"/>',
+  briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>'
 };
-function iconFor(k,color){return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="'+(color||"#27384B")+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none">'+(ICONS[k]||"")+'</svg>';}
+var ICON_ALIAS={
+  visit:"visit",nap:"nap",
+  ta_draft:"draft",ta_data:"data",ta_archive:"archive",ta_follow:"route",ta_assist:"meeting",
+  ta_report_boss:"reportup",ta_petition_desk:"petition",ta_team:"org",ta_local_proj:"project",
+  ta_emergency:"shield",ta_coord_dept:"link",ta_report_county:"reportup",ta_budget:"budget",
+  ta_gov_meet:"convene",ta_key_proj:"target",ta_talk_dept:"people",ta_county_crisis:"shield",
+  ta_npc_report:"mic",ta_report_city:"reportup",ta_prov_risk:"shield",ta_call_mayors:"convene",
+  ta_prov_hear:"hear",ta_prov_plan:"map",ta_prov_org:"org",ta_prov_stabilize:"shield",
+  ta_prov_to_central:"reportup",ta_prov_pilot:"research",ta_prov_report:"mic",
+  ta_org_review:"inspect",ta_proj_start:"project",ta_proj_apply:"seal",ta_ministry_meet:"convene",
+  ta_industry_report:"hear",ta_industry_visit:"visit",ta_policy_make:"draft",ta_local_dev:"scale",
+  ta_report_statecouncil:"reportup",ta_industry_crisis:"shield",ta_charge_field:"briefcase",
+  ta_coord_govdepts:"link",ta_attend_sc:"convene",ta_special_task:"target",ta_field_report:"reportup",
+  ta_field_visit:"visit",ta_field_green:"leaf",ta_field_crisis:"shield",ta_after_accident:"shield",
+  ta_after_talk:"draft",ta_after_oldcase:"audit",ta_after_burst:"shield",
+  te_sc_daily:"briefcase",te_coord_ministries:"scale",te_inspect_local:"research",
+  te_minister_report:"hear",te_call_governors:"convene",te_gov_report:"mic",te_hear_npc:"hear",
+  te_hear_cppcc:"hear",te_econ_conf:"tp_econ",te_study_npc:"study",te_urge_report:"target",
+  te_mid_check:"audit",te_year_review:"audit",te_state_visit:"tp_diplo",te_credentials:"seal",
+  te_ceremony:"flag",te_diplo_crisis:"shield",te_sec_report:"hear",te_security_meet:"shield",
+  te_report_npc_chair:"mic",te_central_meet:"convene",te_org_report:"org",te_cadre_study:"org",
+  te_adjust_agenda:"draft",te_local_party_report:"hear",te_party_dispute:"scale",
+  te_line_study:"study",te_central_report:"mic",tp_setline:"flag"
+};
+function iconFor(k,color){var key=ICONS[k]?k:(ICON_ALIAS[k]||"");var body=ICONS[key]||ICONS.desk;return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="'+(color||"#27384B")+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none">'+body+'</svg>';}
 
 function nbBtn(o){
   return '<button class="nb'+(o.hot?" hot":"")+'" onclick="'+o.go+'"'
@@ -55344,7 +55461,7 @@ function statCardHtml(){
       +(ps?deltaTag(v,ps[b.k],false):"")+'</b></div>'
       +'<div class="bar sm'+(ticks?" has-tick":"")+'"><i style="width:'+v+'%;background:'+color+'"></i>'+ticks+'</div></div>';
   }).join("");
-  return '<div class="card" id="side-stat"><div class="card-h"><h2>近况</h2><span class="right">▲▼是比上月的起落</span></div><div class="card-b">'
+  return '<div class="card" id="side-stat"><div class="card-h"><h2>近况</h2><span class="right">▲▼是比上月的起落</span><span id="railTopSlot" class="rail-slot"></span></div><div class="card-b">'
     +((window.HX&&HX.viz)?('<div class="stat-radar">'+HX.viz.radar(BARS.map(function(b){return {l:b.l,v:fin(G.stats[b.k],0)};}),{aria:"八项属性雷达图"})+'</div>'+HX.viz.trendRow(G)):"")
     +'<div class="energy-wrap"><div class="energy-top"><span>本月精力</span><b>'+Math.round(G.energy)+' / 100</b></div>'
     +'<div class="bar"><i style="width:'+G.energy+'%;background:'+ecColor+'"></i></div></div>'
@@ -150403,6 +150520,45 @@ html:root{
   .hx-fx-banner,.hx-fx-por{animation:none!important;}
 }
 .hx-fx-bar{transition:width .38s cubic-bezier(.2,.7,.3,1)!important;}
+</style>
+<style id="hx-home-09371">
+/* 0.93.71「归位」：顶栏/近况卡头预留槽位，音乐坞与回顶按钮贴合槽位显示，不再压住正文与折叠项 */
+.tb-float-slot{display:inline-flex;align-items:center;justify-content:center;flex:none;height:30px;}
+#tbDockSlot{width:132px;}
+#tbTopSlot{width:30px;display:none;}
+.rail-slot{display:inline-flex;width:24px;height:24px;margin-left:8px;flex:none;}
+.mx-dock.in-bar{position:fixed;left:auto;right:auto;top:auto;bottom:auto;z-index:70;margin:0;font-family:inherit;}
+.mx-dock.in-bar .mx-dock-btn{box-sizing:border-box;width:100%;max-width:none;height:100%;padding:0 10px;gap:6px;justify-content:flex-start;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);box-shadow:none;color:#DCE5EE;font-size:11.5px;}
+.mx-dock.in-bar .mx-dock-btn:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.24);}
+.mx-dock.in-bar .mx-dock-name{max-width:88px;color:#DCE5EE;font-size:11.5px;}
+.mx-dock.in-bar .mx-dock-dot{width:7px;height:7px;}
+.mx-dock.in-bar .mx-dock-pop{top:calc(100% + 8px);bottom:auto;left:auto;right:0;width:330px;max-width:calc(100vw - 24px);z-index:120;}
+.to-top.in-bar,.to-top.in-rail{box-sizing:border-box;position:fixed;right:auto;bottom:26px;display:none;flex:none;box-shadow:none;opacity:1;visibility:visible;pointer-events:auto;}
+.to-top.in-bar{width:30px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#F2F6FA;}
+.to-top.in-bar:hover{background:rgba(255,255,255,.16);box-shadow:none;}
+.to-top.in-bar svg{width:15px;height:15px;}
+.to-top.in-rail{width:24px;height:24px;border-radius:6px;border:1px solid var(--line-2,#CFC5AC);background:var(--paper-2,#FCFAF3);color:var(--navy,#27384B);}
+.to-top.in-rail:hover{border-color:var(--navy,#27384B);box-shadow:none;}
+.to-top.in-rail svg{width:13px;height:13px;}
+.to-top.in-bar.show,.to-top.in-rail.show{display:inline-flex;align-items:center;justify-content:center;}
+@media (max-width:1100px){
+  #tbDockSlot{width:30px;}
+  .mx-dock.in-bar .mx-dock-btn{width:100%;max-width:none;padding:0;justify-content:center;}
+  .mx-dock.in-bar .mx-dock-name{display:none;}
+}
+@media (max-width:767px){
+  #tbDockSlot{margin-left:auto;}
+  #tbTopSlot{display:inline-flex;margin-left:6px;}
+  .rail-slot{display:none;}
+}
+@media (max-width:760px){
+  .mx-dock.in-bar{left:auto;right:auto;top:auto;bottom:auto;}
+  .mx-dock.in-bar .mx-dock-btn{width:100%;height:100%;max-width:none;padding:0;justify-content:center;border-radius:8px;}
+  .mx-dock.in-bar .mx-dock-name{display:none;}
+  .mx-dock.in-bar .mx-dock-dot{width:8px;height:8px;}
+  .mx-dock.in-bar .mx-dock-pop{left:auto;right:0;top:calc(100% + 8px);bottom:auto;width:min(330px,calc(100vw - 24px));}
+  .to-top.in-bar{width:30px;height:30px;}
+}
 </style>
 <style>
 /* 0.93.47「同辉」：地图连续图例、省名可读性、项目脉冲、编年史时间轴、政策卡片与封签印章 */
