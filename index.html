@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.61";
-var GAME_BUILD="2026-12-25.16";
+var GAME_VERSION="0.93.62";
+var GAME_BUILD="2026-12-25.17";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.62",name:"看人",date:"2026-12-25",
+   lead:"同一件事，谁开口分量不一样：四份自述里在弧光名册上的人，自动动作的力度按你们的关系缩放——盟友撑得更实，敌对发难更狠。",
+   groups:[
+    {kind:"new",items:[
+      "各说四份自述的自动动作（拥护 / 上访 / 借力发难 / 护短压事）按说话人的弧光阶段缩放：盟友 拥护×1.5、发难×0.5、压事×1.3、上访×0.8；有限合作 ×1.2 / ×0.8 / ×1.1 / ×0.9；戒备 ×1；敌对 ×0.5 / ×1.4 / ×0.6 / ×1.2；变质 ×0.4 / ×1.5 / ×0.5 / ×1.3。不在名册的人照旧 ×1。",
+      "自述卡在「已采取」后显示弧光标记（弧光·盟友 ×1.5），动作描述与净效果按缩放后的真值写；ev.acts 记下 arc 与 mult。"
+    ]},
+    {kind:"tune",items:[
+      "只缩放四类动作的基础数值，不改各说事件生成、处置/后账、四份自述文本池与存档结构；旧档 voices 无 arc 字段照常渲染。"
+    ]}
+   ]
+  },
   {v:"0.93.61",name:"余波",date:"2026-12-25",
    lead:"人变了，不会只挂在墙上：敌对的按月拆台，变质的按月拖累，当面摊牌与反水都写进编年史。",
    groups:[
@@ -60746,9 +60758,23 @@ function hxFacTick(){
     return "";
   }
 
+  /* ---- 看人下菜（0.93.62「看人」）：四份自述里在弧光名册中的人，动作力度按弧光阶段缩放 ----
+     盟友/有限合作更肯出力（拥护、压事更实，发难留余地），敌对/变质更狠（发难、上访更重，拥护与压事打折扣）。 */
+  var ARCFX = {
+    ally: { n: "盟友", support: 1.5, attack: 0.5, cover: 1.3, petition: 0.8 },
+    coop: { n: "有限合作", support: 1.2, attack: 0.8, cover: 1.1, petition: 0.9 },
+    wary: { n: "戒备", support: 1.0, attack: 1.0, cover: 1.0, petition: 1.0 },
+    hostile: { n: "敌对", support: 0.5, attack: 1.4, cover: 0.6, petition: 1.2 },
+    rotten: { n: "变质", support: 0.4, attack: 1.5, cover: 0.5, petition: 1.3 }
+  };
+
   function applyAct(G, ev, v) {
     var lo = G.local || (G.local = {}), st = G.stats || (G.stats = {});
     var fx = {}, k = v.act.k;
+    var arcP = (v.whoId && G.arcLight && G.arcLight.people) ? G.arcLight.people[v.whoId] : null;
+    var arcRow = arcP ? ARCFX[arcP.stage] : null;
+    var mult = arcRow ? fin(arcRow[k], 1) : 1;
+    if (arcRow && mult !== 1) v.arc = { stage: arcP.stage, name: arcRow.n, mult: mult, k: k };
     function bump(obj, key, delta, min, max) {
       if (typeof obj[key] !== "number") return 0;
       var b = obj[key], nv = clamp(b + delta, min, max);
@@ -60756,30 +60782,30 @@ function hxFacTick(){
       return r1(obj[key] - r1(b));
     }
     if (k === "petition") {
-      fx.petition = bump(lo, "petition", 1.3, 0, 100);
+      fx.petition = bump(lo, "petition", 1.3 * mult, 0, 100);
       pushLogText(G, "各说 · " + ev.kindName + "「" + ev.title + "」：" + v.roleName + "（" + v.who + "）联名上访递材料，信访 " + fx.petition + " 点。", "warn");
       pushRumorSafe(G, "appeal", v.who + "那边的人为「" + ev.title + "」的事递了材料，说日子过不下去。", v.whoId);
     } else if (k === "support") {
-      fx.popularity = bump(st, "popularity", 0.8, 0, 100);
-      fx.trust = bump(st, "trust", 0.5, 0, 100);
+      fx.popularity = bump(st, "popularity", 0.8 * mult, 0, 100);
+      fx.trust = bump(st, "trust", 0.5 * mult, 0, 100);
       if (v.whoId && G.rel && G.rel[v.whoId] && typeof G.rel[v.whoId].trust === "number") {
-        var b1 = G.rel[v.whoId].trust; G.rel[v.whoId].trust = r1(clamp(b1 + 2, 0, 100)); fx.whoTrust = r1(G.rel[v.whoId].trust - b1);
+        var b1 = G.rel[v.whoId].trust; G.rel[v.whoId].trust = r1(clamp(b1 + 2 * mult, 0, 100)); fx.whoTrust = r1(G.rel[v.whoId].trust - b1);
       }
       pushLogText(G, "各说 · " + ev.kindName + "「" + ev.title + "」：" + v.who + "公开表态拥护，口碑 +" + fx.popularity + "、高层信任 +" + fx.trust + "。", "good");
     } else if (k === "attack") {
-      fx.trust = bump(st, "trust", -1.1, 0, 100);
-      fx.petition = bump(lo, "petition", 0.6, 0, 100);
+      fx.trust = bump(st, "trust", -1.1 * mult, 0, 100);
+      fx.petition = bump(lo, "petition", 0.6 * mult, 0, 100);
       if (v.whoId && G.rel && G.rel[v.whoId] && typeof G.rel[v.whoId].trust === "number") {
-        var b2 = G.rel[v.whoId].trust; G.rel[v.whoId].trust = r1(clamp(b2 - 3, 0, 100)); fx.rivalTrust = r1(G.rel[v.whoId].trust - b2);
+        var b2 = G.rel[v.whoId].trust; G.rel[v.whoId].trust = r1(clamp(b2 - 3 * mult, 0, 100)); fx.rivalTrust = r1(G.rel[v.whoId].trust - b2);
       }
       pushLogText(G, "各说 · " + ev.kindName + "「" + ev.title + "」：" + v.whoTitle + "借这件事在派系里发难，高层信任 " + fx.trust + "、信访 +" + fx.petition + "。", "warn");
       pushRumorSafe(G, "faction", v.whoTitle + "的人拿「" + ev.title + "」说事，会上会下都在递话。", v.whoId);
     } else if (k === "cover") {
-      fx.petition = bump(lo, "petition", -0.9, 0, 100);
-      fx.integrity = bump(st, "integrity", -0.5, 0, 100);
-      fx.trust = bump(st, "trust", 0.3, 0, 100);
+      fx.petition = bump(lo, "petition", -0.9 * mult, 0, 100);
+      fx.integrity = bump(st, "integrity", -0.5 * mult, 0, 100);
+      fx.trust = bump(st, "trust", 0.3 * mult, 0, 100);
       if (G.hidden && typeof G.hidden.discipline === "number") {
-        var bd = G.hidden.discipline; G.hidden.discipline = r1(clamp(bd + 0.8, 0, 100)); fx.discipline = r1(G.hidden.discipline - bd);
+        var bd = G.hidden.discipline; G.hidden.discipline = r1(clamp(bd + 0.8 * mult, 0, 100)); fx.discipline = r1(G.hidden.discipline - bd);
       }
       pushLogText(G, "各说 · " + ev.kindName + "「" + ev.title + "」：" + v.who + "向下打招呼压事，信访 " + fx.petition + "、廉洁 " + fx.integrity + "。", "");
     }
@@ -60811,7 +60837,7 @@ function hxFacTick(){
     };
     voices.forEach(function (v) {
       applyAct(G, ev, v);
-      ev.acts.push({ role: v.role, who: v.who, k: v.act.k, name: v.act.name, fx: v.act.fx });
+      ev.acts.push({ role: v.role, who: v.who, k: v.act.k, name: v.act.name, fx: v.act.fx, arc: v.arc ? v.arc.stage : "", mult: v.arc ? v.arc.mult : 1 });
     });
     ev.netFx = {
       petition: r1(fin(G.local && G.local.petition, 50) - before.petition),
@@ -61080,7 +61106,7 @@ function hxFacTick(){
       + '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><b style="font-size:12.5px;color:#8C3A2B">' + esc(v.roleName) + ' · ' + esc(v.who) + '</b><span style="font-size:11.5px;color:#7A6A58">' + esc(v.whoTitle) + '</span></div>'
       + '<div class="mv-cause" style="font-size:12px;color:#5C6570;margin-top:3px">他们怎么解释因果：' + esc(v.cause) + '</div>'
       + '<div class="mv-say" style="font-size:13px;line-height:1.7;margin-top:3px">「' + esc(v.text) + '」</div>'
-      + '<div class="mv-act" style="font-size:12px;color:#8A5F1E;margin-top:3px">已采取 · ' + esc(v.act.name) + '：' + esc(v.act.desc) + '</div>'
+      + '<div class="mv-act" style="font-size:12px;color:#8A5F1E;margin-top:3px">已采取 · ' + esc(v.act.name) + '：' + esc(v.act.desc) + (v.arc ? ' <span class="mv-arc" data-stage="' + esc(v.arc.stage) + '" style="font-size:11px;color:#8A5F1E;border:1px solid #D8C9A8;border-radius:6px;padding:1px 5px;margin-left:4px">弧光·' + esc(v.arc.name) + ' ×' + esc(v.arc.mult) + '</span>' : '') + '</div>'
       + '</div>';
   }
   function eventHtml(e) {
@@ -61188,7 +61214,7 @@ function hxFacTick(){
     findForNews: findForNews, latestOf: latestOf,
     voiceHtml: voiceHtml, eventHtml: eventHtml, articleCardHtml: articleCardHtml, newsBarHtml: newsBarHtml, bodyHtml: bodyHtml,
     openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom, openNews: openNews,
-    RESP: RESP, RESP_KEYS: RESP_KEYS, respond: respond, respHtml: respHtml, respBriefHtml: respBriefHtml, echoFor: echoFor,
+    RESP: RESP, RESP_KEYS: RESP_KEYS, respond: respond, respHtml: respHtml, respBriefHtml: respBriefHtml, echoFor: echoFor, ARCFX: ARCFX,
     tickMonth: tickMonth, followHtml: followHtml,
     _pickGroup: pickGroup, _pickRival: pickRivalFaction
   };
