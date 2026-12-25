@@ -5821,13 +5821,13 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
     var rows = BUSES.map(function (b) {
       var pct = Math.round((st.db[b] + 60) / 60 * 100);
       return '<label class="hxa-row" style="display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12px">'
-        + '<span style="width:5.5em;flex:none;opacity:.75">' + BUS_LABEL[b] + '</span>'
+        + '<span style="width:5.5em;flex:none;color:#4E5A64">' + BUS_LABEL[b] + '</span>'
         + '<input type="range" min="0" max="100" value="' + pct + '" data-hxa="' + b + '" style="flex:1;accent-color:#B03A2E">'
-        + '<span data-hxav="' + b + '" style="width:3.2em;text-align:right;opacity:.6;font-variant-numeric:tabular-nums">' + st.db[b].toFixed(0) + 'dB</span>'
+        + '<span data-hxav="' + b + '" style="width:3.2em;text-align:right;color:#4E5A64;font-variant-numeric:tabular-nums">' + st.db[b].toFixed(0) + 'dB</span>'
         + '</label>';
     }).join("");
     return '<div class="hxa-panel" style="margin-top:10px;border-top:1px solid var(--line,#ddd);padding-top:8px">'
-      + '<div style="font-size:12px;letter-spacing:.12em;opacity:.65;margin-bottom:2px">声 音</div>'
+      + '<div style="font-size:12px;letter-spacing:.12em;color:#4E5A64;font-weight:600;margin-bottom:2px">声 音</div>'
       + rows
       + '<div style="display:flex;gap:8px;margin-top:8px">'
       + '<button type="button" class="ibtn" data-hxa-mute>' + (st.mute ? "取消静音" : "静音") + '</button>'
@@ -51476,11 +51476,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.97";
-var GAME_BUILD="2026-12-25.52";
+var GAME_VERSION="0.93.98";
+var GAME_BUILD="2026-12-25.53";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.98",name:"清读",date:"2026-12-26",
+   lead:"预算页两处浅灰说明、物件商城副标题和卷宗页音量标签以前浅得发虚，现在改成不透明深字，小字号看着不费眼，音量滑杆功能一点没变。",
+   groups:[
+    {kind:"fix",items:[
+      "预算编制页 hxmix 科目行右侧部门小字与底部「当前草案与执行中的比例完全一致…」提示原先硬编码 #8a8072（在白底上 WCAG 对比度仅 3.88，低于小字 AA 标准 4.5），统一改为暖深灰 #5C554B（实测对比度 6.4 以上）；只改这两处内联硬编码颜色，不动 --ink-3 变量与其他组件。",
+      "物件商城副标题与说明（「五家店 · 六类货…」「登门带什么…」及品类弹层「始于…」「行情线」共 4 处）原先叠 opacity:.65 导致浅底上有效对比度仅 4.49 踩线失败，统一去掉透明度改实色 #4E5A64；存档卷宗页内嵌音量面板（HX_AUDIO.panelHtml）标题「声 音」与各总线名称、右侧 dB 数值原先用 opacity:.6~.75 把 #5d646c 压到 2.5~3.3，现统一去透明度改实色 #4E5A64（对比度 >6），仅改展示样式，滑杆 input 事件、textContent 数值刷新与静音/重置逻辑完全不动。"
+    ]}
+   ]
+  },
   {v:"0.93.97",name:"疾检",date:"2026-12-26",
    lead:"世界档案打开人物列表、切筛选或翻检索结果时不再给没显示出来的几百个人逐个拼新闻全文数报道，列表打开和翻页一下子轻快很多。",
    groups:[
@@ -60412,7 +60421,7 @@ function hxFacTick(){
       var shieldOn = B.shield === k;
       var barA = Math.round(B.applied[k] * 2.5), barD = Math.max(0, Math.round(d * 2.5));
       return '<div class="hxmix-card' + (shieldOn ? " shielded" : "") + '">'
-        + '<div class="hxmix-row1"><span>' + bm.n + '<span style="font-weight:400;font-size:11px;color:#8a8072"> · ' + bm.dept + '</span></span>'
+        + '<div class="hxmix-row1"><span>' + bm.n + '<span style="font-weight:400;font-size:11px;color:#5C554B"> · ' + bm.dept + '</span></span>'
         + '<span class="hxmix-pill ' + (shieldOn ? "ok" : "") + '">' + (shieldOn ? "重点保护中" : "保护权重常规") + '</span></div>'
         + '<div class="hxmix-nums">基准 ' + bm.base + '% ｜ 执行中 <b>' + B.applied[k] + '%</b> ｜ 草案 <b>' + B.draft[k] + '%</b>'
         + (d ? '（' + (d > 0 ? "+" : "") + d + '）' : '') + '</div>'
@@ -60445,7 +60454,7 @@ function hxFacTick(){
       h += '<div class="hxmix-sec"><b>常务会审议预览' + (pv.pseudo ? "（按五派召集席测算）" : ("（按班子与经办 " + pv.total + " 人逐票测算）")) + '</b>：'
         + '<span style="color:#2f5d46">支持 ' + pv.yes + '</span> · <span style="color:#9a3324">反对 ' + pv.no + '</span> · 弃权 ' + pv.abs
         + ' —— <b style="color:' + (pv.pass ? "#2f5d46" : "#9a3324") + '">' + (draftSum !== 100 ? "总和不是 100 不能上会" : pv.pass ? "按当前票数能过会" : "按当前票数过不了会（需支持过半且多于反对）") + '</b>'
-        + (diffDraft(B) ? '' : '<div style="color:#8a8072">当前草案与执行中的比例完全一致，改几个百分点再上会。</div>');
+        + (diffDraft(B) ? '' : '<div style="color:#5C554B">当前草案与执行中的比例完全一致，改几个百分点再上会。</div>');
       if (tops.length) {
         h += '<div class="hxmix-vote">' + tops.map(function (x) {
           return '<div class="hxmix-v no"><b>' + esc(x.name) + '</b>（' + esc(x.fkName) + '）：' + esc(x.reason) + '</div>';
@@ -144300,10 +144309,10 @@ function meetOrdersCardHtml(){
         + "<span>" + esc(cheap.n) + " <b>" + money(pr) + "</b> 起</span></div>";
     }).join("");
     return "<div class='iy-det iy-peek'><h3>商城里有什么</h3>"
-      + "<div style='font-size:12px;opacity:.65'>五家店 · 六类货 · 在" + esc(regionName(G)) + "地面上的价，随当地行情与月份上下浮</div>"
+      + "<div style='font-size:12px;color:#4E5A64'>五家店 · 六类货 · 在" + esc(regionName(G)) + "地面上的价，随当地行情与月份上下浮</div>"
       + rows
       + "<div class='iy-acts'><button class='iy-btn' onclick=\"HX.items.tab('shop')\">去商城转一圈</button></div>"
-      + "<div style='font-size:11.5px;opacity:.65;margin-top:6px'>登门带什么、送谁收不收，看他性子、交情与这份礼的分量；收进来的东西也能寄卖换钱。</div></div>";
+      + "<div style='font-size:11.5px;color:#4E5A64;margin-top:6px'>登门带什么、送谁收不收，看他性子、交情与这份礼的分量；收进来的东西也能寄卖换钱。</div></div>";
   }
   function bagTab(G) {
     var S = ensure(G);
@@ -144344,7 +144353,7 @@ function meetOrdersCardHtml(){
   function detHtml(G, it) {
     var g = SKU[it.sku], b = BRANDS[g.b], of = sellOffer(G, it);
     var h = "<div class='iy-det'><h3>" + esc(g.n) + "</h3>"
-      + "<div style='font-size:12px;opacity:.65'>" + esc(b.n) + " · 始于 " + b.since + " 年 · " + esc(b.t) + "</div>"
+      + "<div style='font-size:12px;color:#4E5A64'>" + esc(b.n) + " · 始于 " + b.since + " 年 · " + esc(b.t) + "</div>"
       + "<div class='kv'><span>品类：" + esc(CATN[g.cat].n) + "</span><span>单位：" + esc(g.u) + "</span>"
       + "<span>买入：" + money(it.buyP) + " / " + esc(g.u) + "（" + it.buyY + "年" + it.buyM + "月" + (it.src ? " · " + esc(it.src) : "") + "）</span>"
       + "<span>现值：" + money(valOf(G, it)) + "</span><span>寄卖价：" + money(of.unit) + "/" + esc(g.u) + "</span>"
@@ -144380,7 +144389,7 @@ function meetOrdersCardHtml(){
   }
   function shopTab(G) {
     var h = "<div class='iy-sum'><span>在 <b>" + esc(regionName(G)) + "</b> 地面上的店</span><span>价格随当地行情与月份上下浮</span><span>货架每月补一次</span></div>";
-    h += "<div style='margin-top:6px;font-size:12px;opacity:.65'>行情线（近十二个月，按品类）</div>"
+    h += "<div style='margin-top:6px;font-size:12px;color:#4E5A64'>行情线（近十二个月，按品类）</div>"
       + "<div class='iy-tabs' style='margin-top:4px'>" + CATS.map(function (c) {
         return "<span class='iy-chip' style='cursor:default'>" + esc(c.n) + " " + sparkline(G, c.k) + "</span>";
       }).join("") + "</div>";
