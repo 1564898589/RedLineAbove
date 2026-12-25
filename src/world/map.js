@@ -1675,23 +1675,56 @@ function mpRampAt(stops,v){
   }
   return stops[stops.length-1].c;
 }
+/* 非经济/地形图层：按 32 省实测 min–max 归一的五锚点连续色阶（图例与填色同一套 ramp） */
+var MP_CONT_HEX={"pop":["#F0ECE2","#CBD8DF","#9BB4C4","#6489A1","#3D647E"],"res":["#F2EFE4","#D8E2C8","#B3C89B","#84A46B","#587E4B"],"fac":["#F4EEE2","#E8D6BE","#D5B48B","#B8885A","#8F5E38"],"fiscal":["#EEF0E6","#CFDEC9","#9FC0A6","#659B7B","#397355"],"ent":["#ECEFF0","#C7D6E0","#94B2C6","#5D87A4","#355D7C"],"proj":["#F3ECE4","#E8CFC0","#D6A88C","#BC7958","#94492F"],"road":["#F0EDF1","#DCD3E3","#BFAECB","#9680A8","#6A527F"],"rail":["#EEEDF3","#D3D3E6","#ABAED2","#7D82B0","#525888"],"traffic":["#ECF0F0","#CCDDDC","#9BBFBC","#679E9B","#3B7272"],"policy":["#EDF1EC","#CFE0D5","#9EC4B2","#649E86","#3A735C"],"eco":["#F0F2E6","#D6E2BE","#ABC98D","#7BA65E","#4E7A38"],"live":["#F3EFE3","#E5DCBC","#CEBC8A","#AE9854","#806E32"],"safe":["#EDF0F2","#D1DAE1","#A6B8C6","#748FA4","#4A687E"],"watch":["#F5EEE6","#EDD3B9","#DDAE84","#C27F4E","#94552C"],"ind":["#ECEEF0","#CBD3DC","#9BAAB9","#6B8094","#42596E"],"talent":["#F0EEF3","#D9D2E6","#B3A4CD","#8371AC","#56427F"],"potential":["#EDF1EE","#CBDDD5","#95BCAC","#5E987F","#346B55"]};
+var MP_CONT_RAMPS={},_mpLS={layer:"",min:0,max:1,t:0};
+(function(){
+  for(var k in MP_CONT_HEX){
+    if(!MP_CONT_HEX.hasOwnProperty(k))continue;
+    var arr=MP_CONT_HEX[k],st=[];
+    for(var i=0;i<arr.length;i++)st.push({v:i/(arr.length-1),c:arr[i]});
+    MP_CONT_RAMPS[k]=st;
+  }
+})();
+function mpLayerVal(k,layer){
+  if(layer==="pop"){var avg=nationalPopLive()/MAP_REGIONS.length;return avg>0?regionPop(k)/avg:1;}
+  if(layer==="res")return (RES_BY_PROV[k]||[]).length;
+  if(layer==="fac")return (typeof hxProvFacCount==="function")?hxProvFacCount(k):0;
+  var m=mpLayerMetric(k,layer);
+  return (m&&isFinite(Number(m.n)))?Number(m.n):0;
+}
+function mpLayerProvKeys(){
+  if(typeof GEO_SHAPES!=="undefined"&&GEO_SHAPES)return Object.keys(GEO_SHAPES);
+  return MAP_REGIONS.map(function(r){return r.k;});
+}
+function mpLayerStats(layer){
+  var now=(typeof performance!=="undefined"?performance.now():Date.now());
+  if(_mpLS.layer===layer&&(now-_mpLS.t)<1200)return _mpLS;
+  var ks=mpLayerProvKeys(),min=Infinity,max=-Infinity;
+  for(var i=0;i<ks.length;i++){
+    var v=mpLayerVal(ks[i],layer);
+    if(!isFinite(v))v=0;
+    if(v<min)min=v;if(v>max)max=v;
+  }
+  if(!isFinite(min)){min=0;max=1;}
+  _mpLS={layer:layer,min:min,max:max,t:now};
+  return _mpLS;
+}
+function mpLayerFmtVal(layer,v){
+  if(layer==="fiscal"||layer==="policy"||layer==="pop")return Math.round(v*100)+"%";
+  var u={res:"种",fac:"处",ent:"家",proj:"个",road:"条",rail:"条",traffic:"条",watch:"项"}[layer];
+  if(u)return (Math.round(v*10)/10)+" "+u;
+  return Math.round(v)+" 分";
+}
 function mpLayerFill(k,layer){
   layer=layer||_mpLayer;
   if(layer==="econ")return mpRampAt(MP_ECON_RAMP,homeEconIndex(k));
   if(layer==="terrain")return "rgba(0,0,0,0)";
-  if(layer==="pop"){
-    var avg=nationalPopLive()/MAP_REGIONS.length,r=avg>0?regionPop(k)/avg:1;
-    return r>=1.15?"#7f98ab":(r>=1.0?"#9fb4bf":(r>=0.85?"#c2c9bf":"#ded8c4"));
-  }
-  if(layer==="res"){
-    var n=(RES_BY_PROV[k]||[]).length;
-    return n>=4?"#93b07e":(n===3?"#aec292":(n===2?"#c6cfa6":(n===1?"#dad9bb":"#e6e0cc")));
-  }
-  if(layer==="fac"){
-    var f=(typeof hxProvFacCount==="function")?hxProvFacCount(k):0;
-    return f>=18?"#8fa48f":(f>=10?"#aabf9f":(f>=4?"#c9d1b4":"#e4dfca"));
-  }
-  return mpLayScale(mpLayerMetric(k,layer).n,layer);
+  var ramp=MP_CONT_RAMPS[layer]||MP_CONT_RAMPS.fiscal,st=mpLayerStats(layer),v=mpLayerVal(k,layer);
+  if(!isFinite(v))v=0;
+  var t=st.max>st.min?(v-st.min)/(st.max-st.min):0.5;
+  if(t<0)t=0;if(t>1)t=1;
+  return mpRampAt(ramp,t);
 }
 function mpLayerTitle(k,layer){
   layer=layer||_mpLayer;
@@ -1712,40 +1745,22 @@ function mpLayerNote(layer){
   return mpLayerMetric("P06",layer).note||"底色越深 · 指标越高";
 }
 /* 图层图例：与 mpLayerFill / mpLayScale 同一套色阶，浅→深逐档标出来 */
+/* 图层图例：econ 保留五锚点芯片，其余数值图层给连续渐变条 + 实测最低/中位/最高值 */
 function mpLayLegend(layer){
   layer=layer||_mpLayer;
-  var arr=[];
   if(layer==="terrain")return "";
   if(layer==="econ"){
-    var econLbl=["0.55 低","0.85","1.08 均","1.35","1.75 高"];
+    var arr=[],econLbl=["0.55 低","0.85","1.08 均","1.35","1.75 高"];
     for(var ei=0;ei<MP_ECON_RAMP.length;ei++)arr.push({c:MP_ECON_RAMP[ei].c,t:econLbl[ei]||String(MP_ECON_RAMP[ei].v)});
-  } else if(layer==="pop"){
-    arr=[{c:"#7f98ab",t:"偏多"},{c:"#9fb4bf",t:"持平"},{c:"#c2c9bf",t:"偏少"},{c:"#ded8c4",t:"稀少"}];
-  } else if(layer==="res"){
-    arr=[{c:"#93b07e",t:"≥4 种"},{c:"#aec292",t:"3 种"},{c:"#c6cfa6",t:"2 种"},{c:"#dad9bb",t:"1 种"},{c:"#e6e0cc",t:"无"}];
-  } else if(layer==="fac"){
-    arr=[{c:"#8fa48f",t:"≥18 处"},{c:"#aabf9f",t:"10–17"},{c:"#c9d1b4",t:"4–9"},{c:"#e4dfca",t:"<4"}];
-  } else if(layer==="fiscal"){
-    arr=[{c:"#7f9a7e",t:"≥100%"},{c:"#9bb091",t:"85–99%"},{c:"#bcc7a4",t:"72–84%"},{c:"#d3d4b3",t:"60–71%"},{c:"#e3dcc5",t:"<60%"}];
-  } else if(layer==="ent"){
-    arr=[{c:"#7f98ab",t:"≥220 家"},{c:"#9fb4bf",t:"160–219"},{c:"#c2c9bf",t:"100–159"},{c:"#d9d5bc",t:"40–99"},{c:"#e7e1cd",t:"<40"}];
-  } else if(layer==="proj"){
-    arr=[{c:"#a77f62",t:"≥6 个"},{c:"#c19c78",t:"4–5"},{c:"#d6bd96",t:"2–3"},{c:"#e5d7b9",t:"1 个"},{c:"#ebe5d4",t:"0"}];
-  } else if(layer==="road"||layer==="rail"){
-    arr=[{c:"#8e7c9e",t:"≥10 条"},{c:"#ad9bb8",t:"6–9"},{c:"#c9bdd0",t:"3–5"},{c:"#dfd7e3",t:"1–2"},{c:"#eae5d8",t:"0"}];
-  } else if(layer==="policy"){
-    arr=[{c:"#7e9a8a",t:"≥80%"},{c:"#9ab5a2",t:"60–79%"},{c:"#bfcdb2",t:"40–59%"},{c:"#d8d6b9",t:"20–39%"},{c:"#e7dfcc",t:"<20%"}];
-  } else if(layer==="eco"){
-    arr=[{c:"#79957a",t:"≥68 分"},{c:"#9db090",t:"58–67"},{c:"#c0c7a4",t:"48–57"},{c:"#d9d5b8",t:"38–47"},{c:"#e5dfcc",t:"<38"}];
-  } else if(layer==="live"){
-    arr=[{c:"#8a9a7e",t:"≥68 分"},{c:"#aab59b",t:"58–67"},{c:"#c8c9ae",t:"48–57"},{c:"#ddd6bd",t:"38–47"},{c:"#e6dfcd",t:"<38"}];
-  } else if(layer==="safe"){
-    arr=[{c:"#7b8a97",t:"≥68 分"},{c:"#98a7b3",t:"58–67"},{c:"#bac4cc",t:"48–57"},{c:"#d5d8d9",t:"38–47"},{c:"#e5e3da",t:"<38"}];
-  } else if(layer==="watch"){
-    arr=[{c:"#b58a6a",t:"≥4 项"},{c:"#cfa98a",t:"2–3 项"},{c:"#e0c6ac",t:"1 项"},{c:"#ece3d4",t:"无"}];
+    return arr.map(function(x){return '<span class="mp-lg"><i style="background:'+x.c+'"></i>'+esc(x.t)+'</span>';}).join("");
   }
-  if(!arr.length)return "";
-  return arr.map(function(x){return '<span class="mp-lg"><i style="background:'+x.c+'"></i>'+esc(x.t)+'</span>';}).join("");
+  var ramp=MP_CONT_RAMPS[layer]||MP_CONT_RAMPS.fiscal,st=mpLayerStats(layer);
+  var cs=ramp.map(function(s){return s.c;}),mid=(st.min+st.max)/2;
+  var title="实测区间 "+mpLayerFmtVal(layer,st.min)+" 至 "+mpLayerFmtVal(layer,st.max)+"，按全国 32 省最低到最高连续着色";
+  return '<span class="mp-cont-legend" title="'+esc(title)+'">'
+    +'<span class="mp-cl-bar" style="background:linear-gradient(90deg,'+cs.join(',')+')"></span>'
+    +'<span class="mp-cl-vals"><i>'+esc(mpLayerFmtVal(layer,st.min))+'</i><i>'+esc(mpLayerFmtVal(layer,mid))+'</i><i>'+esc(mpLayerFmtVal(layer,st.max))+'</i></span>'
+    +'</span>';
 }
 /* ---------- 省域督查提示栏：下钻到省域时，把本省在查/已通报的专项督查事项亮出来 ----------
    读 G.news.watch 的 inspectRegion，与地图「督查」图层同一口径；点条目回原文，点按钮进新闻中心。 */
@@ -1926,8 +1941,8 @@ function mpBarHtml(){
     +'<button class="mp-go" onclick="mpLocate(document.getElementById(\'mp-loc-in\').value)">定位</button></span>'
     +'<span class="mp-zooms"><button onclick="mpZoom(0.74)" title="缩小">－</button><button onclick="mpZoom(1.35)" title="放大">＋</button><button onclick="mpResetView()" title="复位视图">复位</button><span id="mp-zoom-val">'+MP_VIEW.z.toFixed(1)+'×</span></span>'
     +'<span class="mp-lay-note" id="mp-layer-note">'+esc(mpLayerNote(_mpLayer))+'</span>'
-    +'</div>'
-    +'<div class="mp-lay-leg" id="mp-layer-leg"'+(leg0?'':' style="display:none"')+'>'+leg0+'</div>';
+    +'<div class="mp-lay-leg" id="mp-layer-leg"'+(leg0?'':' style="display:none"')+'>'+leg0+'</div>'
+    +'</div>';
 }
 /* 资源徽标：省名底下排一行纸底圆章，一个字一门资源；悬停看全名，点一下等同点省。
    坐标是标注组内的屏幕像素，不随缩放放大。 */

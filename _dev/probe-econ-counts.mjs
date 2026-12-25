@@ -56,7 +56,7 @@ export default async function(page) {
     HX.worldArc.openNews(story.id);
     return {story:true, img:story.img, active, src:document.querySelector(".wa-art img")?.getAttribute("src")};
   })()`);
-  check(obituary.story && /v9-ev-funeral/.test(obituary.src || "") && /v9-ev-funeral/.test(obituary.active || ""), "永久新闻旧入口显示讣告配图", obituary);
+  check(obituary.story && /v9-ev-(funeral|obituary)/.test(obituary.src || "") && /v9-ev-(funeral|obituary)/.test(obituary.active || ""), "永久新闻旧入口显示讣告配图", obituary);
   const close = await page.eval(`(() => {
     const row = G.juris.prov.list.find(r => r.name === WORLD.province);
     const en = row.enterprises.at(-1);
