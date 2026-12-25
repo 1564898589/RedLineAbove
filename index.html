@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.92";
-var GAME_BUILD="2026-12-25.47";
+var GAME_VERSION="0.93.93";
+var GAME_BUILD="2026-12-25.48";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.93",name:"显字",date:"2026-12-25",
+   lead:"场面演出卡上的「看更多场面」「打开语调演出层」以及各说卡上的「看媒体主稿」「展开四份完整自述」以前淡得几乎看不见，现在改成米白底深字按钮，一眼能看清、好找好按。",
+   groups:[
+    {kind:"fix",items:[
+      "浅色卡片内的四处入口按钮误用了顶栏深色底专用的浅色字样式 .icon-btn（字色 #DCE5EE / #EDE7D8），在 #FBF9F4 / #F7F2E7 卡底上对比度极低近乎隐形。现分别加 .ts-card-btn 与 .mv-card-btn 覆盖类（style#hx-ts-09393）：米白底、暖棕描边、深红褐 #7A2E25 / 深青灰 #27384B 粗体字，WCAG 对比度 >9。",
+      "顶栏与深色 screenTop 里的 .icon-btn（近况/保存/存档/回标题/各屏返回）保持原样，不改全局 .icon-btn 规则。"
+    ]},
+    {kind:"tune",items:[
+      "本次只修按钮配色与对比度，不改四处按钮的点击函数、入口位置与各说/场面生成逻辑。"
+    ]}
+   ]
+  },
   {v:"0.93.92",name:"门路",date:"2026-12-25",
    lead:"三条主动核实渠道不再一个价：你在交办批复摊越压得住场，调原始台账越不费劲；迎检述职声望帮你省钱实地暗访；饭局敬酒攒下的人面，让内线少收你的人情、少让你跑腿。",
    groups:[
@@ -61933,7 +61945,7 @@ function hxFacTick(){
       + ROLE_KEYS.map(function (rk) { var v = (e.voices || []).filter(function (x) { return x.role === rk; })[0]; return v ? voiceHtml(v) : ''; }).join('')
       + respHtml(e)
       + '<div class="mv-net" style="font-size:12px;color:#5C6570;margin-top:8px">四方动作净效果：信访 ' + fmtFx(e.netFx && e.netFx.petition) + '、口碑 ' + fmtFx(e.netFx && e.netFx.popularity) + '、高层信任 ' + fmtFx(e.netFx && e.netFx.trust) + '、廉洁 ' + fmtFx(e.netFx && e.netFx.integrity) + '</div>'
-      + (e.newsId ? '<div style="margin-top:6px"><button type="button" class="icon-btn" style="font-size:11.5px" onclick="HX.multiVoice.openNews(\'' + esc(e.newsId) + '\')">看媒体主稿</button></div>' : '')
+      + (e.newsId ? '<div style="margin-top:6px"><button type="button" class="icon-btn mv-card-btn" style="font-size:11.5px" onclick="HX.multiVoice.openNews(\'' + esc(e.newsId) + '\')">看媒体主稿</button></div>' : '')
       + '</div>';
   }
   function articleCardHtml(G, it) {
@@ -61943,7 +61955,7 @@ function hxFacTick(){
       if (!e) return "";
       return '<div class="mv-art" data-id="' + esc(e.id) + '" style="margin-top:14px;background:#F7F2E7;border:1px solid #E4DCCB;border-radius:11px;padding:11px 13px">'
         + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:13px;color:#8C3A2B">同一件事，四种说法</b>'
-        + '<button type="button" class="icon-btn" style="font-size:11.5px" onclick="HX.multiVoice.openDom(\'\',\'' + esc(e.id) + '\')">展开四份完整自述</button></div>'
+        + '<button type="button" class="icon-btn mv-card-btn" style="font-size:11.5px" onclick="HX.multiVoice.openDom(\'\',\'' + esc(e.id) + '\')">展开四份完整自述</button></div>'
         + '<div style="font-size:12px;color:#5C6570;margin:4px 0 2px">除了媒体主稿，这件事在四个位置上各有各的因果和算法：</div>'
         + ROLE_KEYS.map(function (rk) {
           var v = (e.voices || []).filter(function (x) { return x.role === rk; })[0];
@@ -62723,7 +62735,7 @@ function hxFacTick(){
     var mstHtml = '<span class="ts-mini-stand" style="font-size:11px;color:#8A5F1E;white-space:nowrap">场合声望 ' + mst.n + ' · ' + esc(mst.name) + '</span>';
     return '<div class="ts-mini" data-occ="' + esc(card.occ) + '" style="margin-top:10px;background:#F7F2E7;border:1px solid #E4DCCB;border-radius:10px;padding:9px 12px">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:12.5px;color:#8C3A2B">场面 · ' + esc(card.occName) + (card.archived ? ' <span class="ts-arch" style="font-size:11px;font-weight:400;color:#8A5F1E;border:1px solid #D8C9A8;border-radius:6px;padding:1px 5px;margin-left:4px">往月</span>' : '') + '</b>'
-      + '<span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' + mstHtml + '<button type="button" class="icon-btn" style="font-size:11.5px" onclick="HX.toneShow.openDom(\'' + esc(card.occ) + '\')">看更多场面</button></span></div>'
+      + '<span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' + mstHtml + '<button type="button" class="icon-btn ts-card-btn" style="font-size:11.5px" onclick="HX.toneShow.openDom(\'' + esc(card.occ) + '\')">看更多场面</button></span></div>'
       + '<div class="ts-official" style="font-size:12.5px;line-height:1.7;margin-top:4px">台面：「' + esc(card.official) + '」</div>'
       + '<div class="ts-contrast" style="font-size:12.5px;line-height:1.7;color:#3A4650">真账：' + esc(card.contrast) + '</div>'
       + '<div class="ts-aside" style="font-size:12px;line-height:1.7;color:#5C6570;margin-top:2px"><span class="ts-micro">' + esc(card.micro) + '</span> <span class="ts-cold" style="font-style:italic">' + esc(card.cold) + '</span></div>'
@@ -62841,7 +62853,7 @@ function hxFacTick(){
       if (!card) card = cardForKey(G, "meet", "log|" + fin(G.year, 1) + "|" + fin(G.month, 1), {});
       return '<div class="ts-log" style="margin-top:12px;border-top:1px dashed #DCD2BE;padding-top:10px">'
         + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><b style="font-size:13px;color:#8C3A2B">场面 · 语调演出回看</b>'
-        + '<button type="button" class="icon-btn" style="font-size:11.5px" onclick="HX.toneShow.openDom()">打开语调演出层</button></div>'
+        + '<button type="button" class="icon-btn ts-card-btn" style="font-size:11.5px" onclick="HX.toneShow.openDom()">打开语调演出层</button></div>'
         + miniCardHtml(card) + '</div>';
     } catch (e) { return ""; }
   }
@@ -151029,6 +151041,13 @@ html:root{
   .ts-stand-bar > span,.ts-stand-bar > .ts-stand-btn{order:3;}
   .ts-stand-bar > .ts-stand-btn{width:100%;padding:7px 10px !important;text-align:center;}
 }
+</style>
+<style id="hx-ts-09393">
+/* 0.93.93「显字」：浅色卡片里的入口按钮不再沿用顶栏浅色字 .icon-btn，避免白字落在米白底上 */
+button.icon-btn.ts-card-btn{background:#FBF9F4 !important;border:1px solid #D8C9A8 !important;color:#7A2E25 !important;box-shadow:none !important;font-weight:600;}
+button.icon-btn.ts-card-btn:hover{background:#F4EADB !important;border-color:#C98C2B !important;}
+button.icon-btn.mv-card-btn{background:#FBF9F4 !important;border:1px solid #D8D0BF !important;color:#27384B !important;box-shadow:none !important;font-weight:600;}
+button.icon-btn.mv-card-btn:hover{background:#EFE8D9 !important;border-color:#B8A98C !important;}
 </style>
 <style>
 /* 0.93.47「同辉」：地图连续图例、省名可读性、项目脉冲、编年史时间轴、政策卡片与封签印章 */
