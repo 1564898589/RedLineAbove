@@ -5304,6 +5304,7 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
 }
 </style>
 <link rel="stylesheet" href="assets/fonts/noto-serif-sc/fonts.css">
+<style id="hx-modals-09395">body.modal-lock .screen{overscroll-behavior:contain}.hs-modal,.hs-modal-in{overscroll-behavior:contain}@media(max-width:760px){.hs-wrap .hs-tabs{flex-wrap:nowrap;overflow-x:auto;margin:6px -4px 10px;padding:4px 4px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.hs-wrap .hs-tabs::-webkit-scrollbar{display:none}.hs-wrap .hs-tab{flex:0 0 auto;white-space:nowrap;padding:5px 11px}}</style>
 </head>
 
 <body>
@@ -51474,11 +51475,25 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.94";
-var GAME_BUILD="2026-12-25.49";
+var GAME_VERSION="0.93.95";
+var GAME_BUILD="2026-12-25.50";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.95",name:"锁底",date:"2026-12-25",
+      lead:"弹层打开时背后真正滚动的主屏现在滚不动了，历史档案中心切换标签、点年份、开关人物与事件详情弹层也不再整屏重画，手机上十一个标签收成一行横滑。",
+      groups:[
+       {kind:"fix",items:[
+         "弹层锁定状态同步改微任务即时合并（queueMicrotask 优先，rAF/计时器兜底并在执行后取消句柄）：同一同步批次内的多次增删仍只算一次，但打开当帧微任务即完成 modal-lock、role/aria 与焦点进入，不受后台 rAF 节流拖延。","背景真锁底：主屏 .screen 本身是 position:fixed 的独立滚动容器，原先只锁 body.modal-lock 的 overflow 管不到它，弹层开着时滚轮与触屏滑动仍会带动背景；现在 document 捕获阶段拦截弹层之外的 wheel / touchmove（不影响触控板缩放），并给 body.modal-lock .screen 与 .hs-modal / .hs-modal-in 加 overscroll-behavior:contain（style#hx-modals-09395）。",
+         "历史档案中心 Esc 关闭详情弹层路径同步走局部刷新，关闭后焦点精确还给打开弹层前点的那颗按钮。"
+       ]},
+       {kind:"tune",items:[
+         "国家历史档案中心切标签（setTab）、选年份（setYear）、选省（setProv）、类型筛选与检索（setQuery/setEvType/setEntKind）在当前已处于 history 屏时只局部替换 .hs-body 内容并同步标签 .on 与 aria-pressed 高亮：标签按钮节点不重建、切标签前滚动位置按原规则归零、筛选与搜索保持原滚动位置和输入框焦点光标；不在 history 屏时回退原 root.render()。",
+         "详情弹层 openModal / closeModal 只增删当前 .hs-modal 节点并显式调用 syncModalLock 与 armClickables，背景长表（人物名册、企业明细、地区明细等）的 DOM 节点在弹层开关期间保持原引用不变。",
+         "手机端（max-width:760px）十一个档案标签由排 4 行改为横向单行滑动（.hs-wrap .hs-tabs 高优先级覆盖），切标签时自动把当前标签横向滚入可视区，桌面端仍保持换行排布。"
+       ]}
+      ]
+     },
   {v:"0.93.94",name:"不串",date:"2026-12-25",
    lead:"门控、场面、各说、弧光等八个独立弹层打开时终于锁住背后主屏：滚到弹层底部不会带着主屏一起滚，Tab 键在弹层里循环不跑到背景上，关闭后焦点自动还给原来点的按钮。",
    groups:[
@@ -53141,14 +53156,37 @@ function _modalFocusables(top){var out=[],els=top?top.querySelectorAll('button:n
 function syncModalLock(){try{var ovs=document.querySelectorAll(_MODAL_SEL),on=ovs.length>0,top=on?ovs[ovs.length-1]:null;document.body.classList.toggle("modal-lock",on);if(top){if(!top.hasAttribute("role"))top.setAttribute("role","dialog");top.setAttribute("aria-modal","true");if(!top.getAttribute("aria-label")&&!top.getAttribute("aria-labelledby")){var hd=top.querySelector(".ph-name,.dz-name,.ts-title,.hxm-title,.modal h2,.modal h3,.modal-title,h2,h3"),tx=hd?(hd.textContent||"").trim().replace(/\s+/g," ").slice(0,60):"";if(tx)top.setAttribute("aria-label",tx);}}if(on){if(!_mlWas){_mlFocus=document.activeElement;_mlOpenAttr=((!_mlFocus||_mlFocus===document.body||!_mlFocus.closest||!_mlFocus.closest("#app"))&&_preOnclick)?_preOnclick:null;}var fs=_modalFocusables(top);if(fs.length&&!top.contains(document.activeElement)){try{fs[0].focus({preventScroll:true});}catch(eF){try{fs[0].focus();}catch(eF2){}}}}else if(!on&&_mlWas){var p=_mlFocus;if(p&&p!==document.body&&document.contains(p)&&typeof p.focus==="function"){try{p.focus({preventScroll:true});}catch(eR){try{p.focus();}catch(eR2){}}}else{try{var ocp=(p&&p.getAttribute?p.getAttribute("onclick"):null)||_mlOpenAttr;var rp=null;if(ocp){var cs=document.querySelectorAll("#app [onclick]");for(var ci=0;ci<cs.length;ci++){if(cs[ci].getAttribute("onclick")===ocp&&cs[ci].getClientRects().length){rp=cs[ci];break;}}}if(rp&&rp.focus){try{rp.focus({preventScroll:true});}catch(eR3){try{rp.focus();}catch(eR4){}}}else{var m=document.getElementById("main")||document.querySelector(".screen .screen-top button:not([disabled]),.screen button:not([disabled])");if(m&&m.focus)m.focus({preventScroll:true});}}catch(eM2){}}_mlFocus=null;_mlOpenAttr=null;}_mlWas=on;try{if(typeof syncToTop==="function")syncToTop();}catch(eTT){}}catch(eML){}}
 (function(){
   try{
-    var _mlRaf=0;
+    var _mlRaf=0,_mlQ=0;
     function _schedLock(){
-      if(_mlRaf)return;
-      var run=function(){_mlRaf=0;try{syncModalLock();}catch(e){}};
+      if(_mlQ)return;
+      _mlQ=1;var done=false;
+      var run=function(){
+        if(done)return;done=true;_mlQ=0;
+        if(_mlRaf){try{if(typeof cancelAnimationFrame==="function")cancelAnimationFrame(_mlRaf);else clearTimeout(_mlRaf);}catch(eC){}_mlRaf=0;}
+        try{syncModalLock();}catch(e){}
+      };
+      if(typeof queueMicrotask==="function")queueMicrotask(run);else Promise.resolve().then(run);
       _mlRaf=(typeof requestAnimationFrame==="function")?requestAnimationFrame(run):setTimeout(run,16);
     }
     if(typeof MutationObserver==="function"&&document.body)new MutationObserver(_schedLock).observe(document.body,{childList:true});
   }catch(e){}
+})();
+(function(){
+  try{
+    function bgScrollBlock(e){
+      try{
+        if(e.ctrlKey)return;
+        if(!document.body||!document.body.classList.contains("modal-lock"))return;
+        var ovs=document.querySelectorAll(_MODAL_SEL);
+        if(!ovs.length)return;
+        var top=ovs[ovs.length-1],t=e.target;
+        if(t&&top.contains&&top.contains(t))return;
+        if(e.cancelable)e.preventDefault();
+      }catch(eIn){}
+    }
+    document.addEventListener("wheel",bgScrollBlock,{passive:false,capture:true});
+    document.addEventListener("touchmove",bgScrollBlock,{passive:false,capture:true});
+  }catch(eOut){}
 })();
 var _renderedScreen=null,_homeOpenerAttr=null,_refocusSnap=null;
 function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _newScr=(G&&G.screen&&!G.ended)?G.screen:null;if(_newScr&&!_renderedScreen){try{var _ae=document.activeElement;if(_ae&&_ae!==document.body&&_ae.getAttribute&&_ae.hasAttribute("onclick"))_homeOpenerAttr=_ae.getAttribute("onclick");}catch(eFO){}}var _same=(_rk===_lastRenderKey);if(!_same)_rkAt=Date.now();if(_app)_app.classList.toggle("rerender",_same&&(Date.now()-_rkAt>150));var _scy=0,_scw=0,_scs=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}if(_same){try{_scw=window.scrollY||window.pageYOffset||0;}catch(eSW){}}else{try{if(_lastRenderKey){_rscroll[_lastRenderKey]=window.scrollY||window.pageYOffset||0;var _oldSc=_app&&_app.querySelector(".screen");if(_oldSc)_rscrollScreen[_lastRenderKey]=_oldSc.scrollTop||0;}var _rm=_rscroll[_rk];_scw=(typeof _rm==="number")?_rm:0;_scs=_rscrollScreen[_rk];if(typeof _scs!=="number")_scs=0;}catch(eSW){}}_refocusSnap=null;if(_same&&_app&&!document.querySelector(".overlay,.hs-modal")){try{var _afe=document.activeElement;if(_afe&&_afe!==document.body&&_app.contains(_afe)){_refocusSnap={id:_afe.id||"",tag:_afe.tagName,cls:typeof _afe.className==="string"?_afe.className:"",oc:_afe.getAttribute?_afe.getAttribute("onclick"):null,txt:(_afe.textContent||"").replace(/\s+/g," ").trim().slice(0,80)};}}catch(eRF){}}try{var _pfa=document.activeElement;_preOnclick=(_pfa&&_pfa!==document.body&&_pfa.getAttribute&&_pfa.hasAttribute("onclick"))?_pfa.getAttribute("onclick"):null;}catch(ePO){}_lastRenderKey=_rk;renderInto();attachQueueOverlay();armClickables(_app);armLandmarks(_app);syncModalLock();try{var _sc2=_app.querySelector(".screen");if(_sc2){if(_same){if(_scy)_sc2.scrollTop=_scy;}else if(_scs){_sc2.scrollTop=_scs;}}}catch(eR){}try{window.scrollTo(0,_scw);}catch(eSW2){}syncSideChrome();syncToTop();syncScreenFocus(_app,_newScr);syncRefocus(_app);paceArm();try{if(window.HX&&HX.musicdyn)HX.musicdyn.frame();}catch(eM){}}
@@ -150262,6 +150300,7 @@ function meetOrdersCardHtml(){
   function setTab(t) {
     var G = root.G, H = G && G.histsim; if (!H) return;
     uiOf(H).tab = t;
+    if (refreshLocal("body", true)) return;
     if (typeof root.render === "function") root.render();
     try { var sc = root.document ? root.document.querySelector(".screen") : null; if (sc) sc.scrollTop = 0; } catch (e) { }
   }
@@ -150270,16 +150309,99 @@ function meetOrdersCardHtml(){
     var maxY = Math.max(Y1, H.years[H.years.length - 1].year, 2000);
     uiOf(H).year = clamp(fin(y, Y1), Y0, maxY);
     if (uiOf(H).tab === "overview") uiOf(H).tab = "year";
+    if (refreshLocal("body", false)) return;
     if (typeof root.render === "function") root.render();
   }
-  function setProv(p) { var G = root.G, H = G && G.histsim; if (!H) return; uiOf(H).prov = p; if (typeof root.render === "function") root.render(); }
-  function setQuery(q) { var G = root.G, H = G && G.histsim; if (!H) return; uiOf(H).query = String(q || ""); if (typeof root.render === "function") root.render(); }
-  function setEvType(t) { var G = root.G, H = G && G.histsim; if (!H) return; var u = uiOf(H); u.evType = (u.evType === t ? "" : t); if (typeof root.render === "function") root.render(); }
-  function setEntKind(k) { var G = root.G, H = G && G.histsim; if (!H) return; var u = uiOf(H); u.entKind = (u.entKind === k ? "" : k); if (typeof root.render === "function") root.render(); }
+  function setProv(p) { var G = root.G, H = G && G.histsim; if (!H) return; uiOf(H).prov = p; if (refreshLocal("body", false)) return; if (typeof root.render === "function") root.render(); }
+  function setQuery(q) { var G = root.G, H = G && G.histsim; if (!H) return; uiOf(H).query = String(q || ""); if (refreshLocal("body", false)) return; if (typeof root.render === "function") root.render(); }
+  function setEvType(t) { var G = root.G, H = G && G.histsim; if (!H) return; var u = uiOf(H); u.evType = (u.evType === t ? "" : t); if (refreshLocal("body", false)) return; if (typeof root.render === "function") root.render(); }
+  function setEntKind(k) { var G = root.G, H = G && G.histsim; if (!H) return; var u = uiOf(H); u.entKind = (u.entKind === k ? "" : k); if (refreshLocal("body", false)) return; if (typeof root.render === "function") root.render(); }
   var MODAL = "";
-  function openModal(html) { MODAL = html; if (typeof root.render === "function") root.render(); }
-  function closeModal() { MODAL = ""; if (typeof root.render === "function") root.render(); }
+  function openModal(html) { MODAL = html; if (refreshLocal("modal", false)) return; if (typeof root.render === "function") root.render(); }
+  function closeModal() { MODAL = ""; if (refreshLocal("modal", false)) return; if (typeof root.render === "function") root.render(); }
   function modalHtml() { return MODAL ? '<div class="hs-modal" onclick="if(event.target===this)HX.histsim.closeModal()"><div class="hs-modal-in">' + MODAL + '</div></div>' : ""; }
+  function _hsChild(el, cls) { if (!el) return null; for (var i = 0; i < el.children.length; i++) { if (el.children[i].classList && el.children[i].classList.contains(cls)) return el.children[i]; } return null; }
+  function _hsTabsSync(wrap, u, centerTab) {
+    var tabsBox = wrap.querySelector(".hs-tabs");
+    if (!tabsBox) return;
+    var btns = tabsBox.querySelectorAll(".hs-tab"), i, b, on, ok = btns.length > 0;
+    for (i = 0; i < btns.length; i++) { if (!btns[i].hasAttribute("data-tabkey")) { ok = false; break; } }
+    if (!ok) {
+      var tmp = document.createElement("div"); tmp.innerHTML = tabsHtml(u);
+      if (tabsBox.parentNode && tmp.firstChild) tabsBox.parentNode.replaceChild(tmp.firstChild, tabsBox);
+      tabsBox = wrap.querySelector(".hs-tabs"); btns = tabsBox ? tabsBox.querySelectorAll(".hs-tab") : [];
+    }
+    var active = null;
+    for (i = 0; i < btns.length; i++) {
+      b = btns[i]; on = b.getAttribute("data-tabkey") === u.tab;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+      if (on) active = b;
+    }
+    if (active && centerTab && tabsBox) {
+      try {
+        var L = active.offsetLeft, W = active.offsetWidth, cw = tabsBox.clientWidth, sl = tabsBox.scrollLeft;
+        if (L < sl + 6 || L + W > sl + cw - 6) tabsBox.scrollLeft = Math.max(0, Math.round(L - (cw - W) / 2));
+      } catch (eS) { }
+    }
+  }
+  function _hsModalSync(wrap) {
+    var old = wrap.querySelector(".hs-modal");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var mh = modalHtml(), node = null;
+    if (mh) {
+      var tmp = document.createElement("div"); tmp.innerHTML = mh;
+      node = tmp.firstChild;
+      if (node) wrap.appendChild(node);
+      if (node && typeof root.armClickables === "function") { try { root.armClickables(node); } catch (eA) { } }
+    }
+    try { if (typeof syncModalLock === "function") syncModalLock(); else if (typeof root.syncModalLock === "function") root.syncModalLock(); } catch (eL) { }
+    return node;
+  }
+  function refreshLocal(mode, resetScroll) {
+    try {
+      var G = root.G, H = G && G.histsim;
+      if (!G || G.screen !== "history" || !H || !H.years || !H.years.length || !root.document) return false;
+      var app = root.document.getElementById("app"); if (!app) return false;
+      var wrap = app.querySelector(".hs-wrap"); if (!wrap) return false;
+      var bodyBox = _hsChild(wrap, "hs-body"); if (!bodyBox) return false;
+      var u = uiOf(H);
+      if (mode === "modal") { _hsModalSync(wrap); return true; }
+      var sc = null;
+      for (var p = wrap.parentNode; p; p = p.parentNode) { if (p.classList && p.classList.contains("screen")) { sc = p; break; } if (p === app) break; }
+      var y = sc ? sc.scrollTop : 0;
+      var prevTab = wrap.getAttribute("data-hstab"), tabChanged = prevTab !== u.tab;
+      var fid = "", foc = null, fsel = -1, fs2 = -1, fInBody = false;
+      try {
+        var ae = root.document.activeElement;
+        if (ae && ae !== root.document.body && bodyBox.contains(ae)) {
+          fInBody = true; fid = ae.id || ""; foc = ae.getAttribute ? ae.getAttribute("onclick") : null;
+          if (typeof ae.selectionStart === "number") { try { fsel = ae.selectionStart; fs2 = ae.selectionEnd; } catch (eSe) { } }
+        }
+      } catch (eF0) { }
+      bodyBox.innerHTML = bodyHtmlFor(G, H, u);
+      wrap.setAttribute("data-hstab", u.tab);
+      _hsTabsSync(wrap, u, resetScroll === true || tabChanged);
+      _hsModalSync(wrap);
+      if (typeof root.armClickables === "function") { try { root.armClickables(bodyBox); } catch (eA2) { } }
+      if (typeof root.armLandmarks === "function") { try { root.armLandmarks(wrap); } catch (eL2) { } }
+      if (sc) { try { sc.scrollTop = resetScroll ? 0 : y; } catch (eR1) { } }
+      if (fInBody && !wrap.querySelector(".hs-modal")) {
+        try {
+          var target = null;
+          if (fid) target = root.document.getElementById(fid);
+          if (!target && foc) {
+            var cs = bodyBox.querySelectorAll("[onclick]");
+            for (var ci = 0; ci < cs.length; ci++) { if (cs[ci].getAttribute("onclick") === foc) { target = cs[ci]; break; } }
+          }
+          if (target && target.focus) {
+            target.focus({ preventScroll: true });
+            if (fsel >= 0 && target.setSelectionRange) { try { target.setSelectionRange(fsel, fs2); } catch (eR2) { } }
+          }
+        } catch (eF1) { }
+      }
+      return true;
+    } catch (eAll) { return false; }
+  }
 
   function lineSvg(points, opts) {
     opts = opts || {};
@@ -150521,7 +150643,7 @@ function meetOrdersCardHtml(){
   }
   function tabsHtml(u) {
     var tabs = [["overview", "总览"], ["year", "年度全貌"], ["chronicle", "大事记"], ["finance", "财政债务"], ["factions", "派系权力"], ["people", "人物履历"], ["enterprises", "企业与股市"], ["regions", "地区发展"], ["military", "军事国防"], ["banking", "银行金融"], ["search", "档案检索"]];
-    return '<div class="hs-tabs">' + tabs.map(function (t) { return '<button class="hs-tab' + (u.tab === t[0] ? " on" : "") + '" aria-pressed="' + (u.tab === t[0] ? "true" : "false") + '" onclick="HX.histsim.setTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>';
+    return '<div class="hs-tabs">' + tabs.map(function (t) { return '<button class="hs-tab' + (u.tab === t[0] ? " on" : "") + '" data-tabkey="' + t[0] + '" aria-pressed="' + (u.tab === t[0] ? "true" : "false") + '" onclick="HX.histsim.setTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>';
   }
   function yearChips(u, H, minY) {
     var ys = [1940, 1945, 1949, 1954, 1956, 1960, 1963, 1968, 1973, 1976, 1980, 1982, 1985, 1989, 1991, 1996, 1999, 2000];
@@ -150850,27 +150972,26 @@ function meetOrdersCardHtml(){
       + '<button class="hs-btn" onclick="HX.histsim.setQuery(document.getElementById(\'hsSearchInput\').value)">搜索</button></div></div></div>' + out;
   }
 
+  function bodyHtmlFor(G, H, u) {
+    if (u.tab === "year") return viewYear(G, H, u);
+    if (u.tab === "chronicle") return viewChronicle(G, H, u);
+    if (u.tab === "finance") return viewFinance(G, H, u);
+    if (u.tab === "factions") return viewFactions(G, H, u);
+    if (u.tab === "people") return viewPeople(G, H, u);
+    if (u.tab === "enterprises") return viewEnterprises(G, H, u);
+    if (u.tab === "regions") return viewRegions(G, H, u);
+    if (u.tab === "military") return viewMilitary(G, H, u);
+    if (u.tab === "banking") return viewBanking(G, H, u);
+    if (u.tab === "search") return viewSearch(G, H, u);
+    return viewOverview(G, H, u);
+  }
   function screenHtml() {
     ensureCss();
     var G = root.G, H = G && G.histsim;
     if (!H || !H.years || !H.years.length) { H = apply(G); }
     if (!H) return '<div class="screen"><div class="screen-in"><div class="hs-wrap">' + topBar() + '<div class="hs-box">历史模拟未初始化。</div></div></div></div>';
     var u = uiOf(H);
-    if (u.tab === "chronicle" && u.evType === "") u.evType = "";
-    var body = "";
-    if (u.tab === "overview") body = viewOverview(G, H, u);
-    else if (u.tab === "year") body = viewYear(G, H, u);
-    else if (u.tab === "chronicle") body = viewChronicle(G, H, u);
-    else if (u.tab === "finance") body = viewFinance(G, H, u);
-    else if (u.tab === "factions") body = viewFactions(G, H, u);
-    else if (u.tab === "people") body = viewPeople(G, H, u);
-    else if (u.tab === "enterprises") body = viewEnterprises(G, H, u);
-    else if (u.tab === "regions") body = viewRegions(G, H, u);
-    else if (u.tab === "military") body = viewMilitary(G, H, u);
-    else if (u.tab === "banking") body = viewBanking(G, H, u);
-    else if (u.tab === "search") body = viewSearch(G, H, u);
-    else body = viewOverview(G, H, u);
-    return '<div class="screen"><div class="screen-in"><div class="hs-wrap">' + topBar() + tabsHtml(u) + body + modalHtml() + '</div></div></div>';
+    return '<div class="screen"><div class="screen-in"><div class="hs-wrap" data-hstab="' + esc(u.tab) + '">' + topBar() + tabsHtml(u) + '<div class="hs-body">' + bodyHtmlFor(G, H, u) + '</div>' + modalHtml() + '</div></div></div>';
   }
 
   var API = { compressSaveText: compressSaveText, decompressSaveText: decompressSaveText, V: V, Y0: Y0, Y1: Y1, ensure: function (G) { return G && G.histsim ? G.histsim : null; }, simulate: simulate, apply: apply, install: install, migrate: migrate, tick: tick,
