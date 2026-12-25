@@ -193,7 +193,7 @@ export default async function (page) {
     return {ver:GAME_VERSION, v:p.v, name:p.name, txt:JSON.stringify(p)};
   })()`);
   ok("F1 版本 0.93.10，公告「上路」写明驻地判定重做与出行扩到本省地市",
-    /^0\.93\.(10|[1-9]\d*)$/.test(F.ver) && F.v === "0.93.10" && F.name === "上路" && /驻地/.test(F.txt) && /本省其他地市/.test(F.txt), { ver: F.ver, v: F.v, name: F.name });
+    /^0\.93\.\d+$/.test(F.ver) && F.v === "0.93.10" && F.name === "上路" && /驻地/.test(F.txt) && /本省其他地市/.test(F.txt), { ver: F.ver, v: F.v, name: F.name });
 
   const errs = page.errors.filter((e) => !/favicon|Failed to load resource/.test(e));
   ok("no console/runtime errors", errs.length === 0, errs.slice(0, 3));

@@ -39040,7 +39040,7 @@ function localBookWriteback(G){
     }
     el.innerHTML = bodyHtml(); return true;
   }
-  function refreshDom() { var el = document.getElementById("hxExtTradeOv"); if (el) el.innerHTML = bodyHtml(); }
+  function refreshDom(resetScroll) { var el = document.getElementById("hxExtTradeOv"); if (el) { if (typeof hxModalRefreshKeep === "function") { try { hxModalRefreshKeep(el, bodyHtml(), resetScroll === true); return; } catch (eK) { } } el.innerHTML = bodyHtml(); } }
   function closeDom() { var el = document.getElementById("hxExtTradeOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
 
   HX.extTrade = {
@@ -51476,11 +51476,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.99";
-var GAME_BUILD="2026-12-25.54";
+var GAME_VERSION="0.93.100";
+var GAME_BUILD="2026-12-25.55";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.100",name:"原位",date:"2026-12-26",
+   lead:"在态势、外贸、派系、家庭、弧光、众声、外部政局与信息门控八个弹层里点按钮核实、立誓、交涉或安抚，弹层不再猛地跳回最顶上、按钮焦点也不再丢；只有切到新标签页或新做一张表态卡时才回到顶部从头看。",
+   groups:[
+    {kind:"fix",items:[
+      "新增全局 hxModalRefreshKeep(el, html, resetScroll)：重绘弹层内容前记录 el.scrollTop 与当前聚焦按钮的 id 或 onclick 属性，替换 innerHTML 后同步恢复 modal-lock 状态、回原滚动位置，并把键盘焦点还给同位置新按钮（focus 带 preventScroll 防二次跳动，随后再校准一次 scrollTop）；重置开关打开时不恢复旧滚动也不强行拉焦点。",
+      "八个自绘弹层 refreshDom 统一升级为 refreshDom(resetScroll)（均带 try/catch 回退原生 innerHTML）：外贸明细 extTrade、内部派系 intGroups、家庭详情 hhDetail、信息门控 infoGate、外部政局 extPol 的全部动作原位保留滚动与焦点；弧光档案 arcLight、众声 multiVoice 仅 fn==='tab' 回顶（focus 筛选仍原位保留），舆情表态 toneShow 在 fn==='tab' 或新生成表态卡 fn==='make' 时回顶。",
+      "版本号进入三位补丁号（0.93.100）：同步把 81 份旧回归探针里只匹配两位补丁号的 /^0\.93\./ 格式正则统一放宽为 /^0\.93\.\d+$/（各探针原有 pnV===当前版本与公告专属名称断言保持不变），清理 probe-igcredit 的版本特判使其改为核对 0.93.99 立信历史条目。"
+    ]}
+   ]},
   {v:"0.93.99",name:"立信",date:"2026-12-26",
    lead:"平时在会议汇报场上镇得住场、说得上话的人，当众立硬指标承诺时话更算数：到期兑现多挣政绩与信任，万一没兑现，平日攒下的场面人缘也会替你说项少伤人脉。",
    groups:[
@@ -53232,6 +53241,22 @@ function syncModalLock(){try{var ovs=document.querySelectorAll(_MODAL_SEL),on=ov
     document.addEventListener("touchmove",bgScrollBlock,{passive:false,capture:true});
   }catch(eOut){}
 })();
+function hxModalRefreshKeep(el,html,resetScroll){
+  if(!el)return false;
+  var y=el.scrollTop||0,fid="",oc=null,ae=document.activeElement;
+  if(ae&&el.contains(ae)){fid=ae.id||"";oc=ae.getAttribute?ae.getAttribute("onclick"):null;}
+  el.innerHTML=html;
+  try{if(typeof syncModalLock==="function")syncModalLock();}catch(eS){}
+  var ny=resetScroll?0:y;
+  try{el.scrollTop=ny;}catch(eY){}
+  if(!resetScroll&&(fid||oc)){
+    var t=null,i,list;
+    if(fid){try{var cand=document.getElementById(fid);if(cand&&el.contains(cand))t=cand;}catch(eI){}}
+    if(!t&&oc){list=el.querySelectorAll("[onclick]");for(i=0;i<list.length;i++){if(list[i].getAttribute("onclick")===oc){t=list[i];break;}}}
+    if(t){try{t.focus({preventScroll:true});}catch(eF){try{t.focus();}catch(eF2){}}try{el.scrollTop=ny;}catch(eY2){}}
+  }
+  return true;
+}
 var _renderedScreen=null,_homeOpenerAttr=null,_refocusSnap=null;
 function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _newScr=(G&&G.screen&&!G.ended)?G.screen:null;if(_newScr&&!_renderedScreen){try{var _ae=document.activeElement;if(_ae&&_ae!==document.body&&_ae.getAttribute&&_ae.hasAttribute("onclick"))_homeOpenerAttr=_ae.getAttribute("onclick");}catch(eFO){}}var _same=(_rk===_lastRenderKey);if(!_same)_rkAt=Date.now();if(_app)_app.classList.toggle("rerender",_same&&(Date.now()-_rkAt>150));var _scy=0,_scw=0,_scs=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}if(_same){try{_scw=window.scrollY||window.pageYOffset||0;}catch(eSW){}}else{try{if(_lastRenderKey){_rscroll[_lastRenderKey]=window.scrollY||window.pageYOffset||0;var _oldSc=_app&&_app.querySelector(".screen");if(_oldSc)_rscrollScreen[_lastRenderKey]=_oldSc.scrollTop||0;}var _rm=_rscroll[_rk];_scw=(typeof _rm==="number")?_rm:0;_scs=_rscrollScreen[_rk];if(typeof _scs!=="number")_scs=0;}catch(eSW){}}_refocusSnap=null;if(_same&&_app&&!document.querySelector(".overlay,.hs-modal")){try{var _afe=document.activeElement;if(_afe&&_afe!==document.body&&_app.contains(_afe)){_refocusSnap={id:_afe.id||"",tag:_afe.tagName,cls:typeof _afe.className==="string"?_afe.className:"",oc:_afe.getAttribute?_afe.getAttribute("onclick"):null,txt:(_afe.textContent||"").replace(/\s+/g," ").trim().slice(0,80)};}}catch(eRF){}}try{var _pfa=document.activeElement;_preOnclick=(_pfa&&_pfa!==document.body&&_pfa.getAttribute&&_pfa.hasAttribute("onclick"))?_pfa.getAttribute("onclick"):null;}catch(ePO){}_lastRenderKey=_rk;renderInto();attachQueueOverlay();armClickables(_app);armLandmarks(_app);syncModalLock();try{var _sc2=_app.querySelector(".screen");if(_sc2){if(_same){if(_scy)_sc2.scrollTop=_scy;}else if(_scs){_sc2.scrollTop=_scs;}}}catch(eR){}try{window.scrollTo(0,_scw);}catch(eSW2){}syncSideChrome();syncToTop();syncScreenFocus(_app,_newScr);syncRefocus(_app);paceArm();try{if(window.HX&&HX.musicdyn)HX.musicdyn.frame();}catch(eM){}}
 /* 某一屏开着的时候，队列里又排进了东西（会议屏里点"集体吹风"就是这样）：
@@ -58152,7 +58177,7 @@ function hxFacTick(){
     if (!el) { el = document.createElement("div"); el.id = "hxIntGroupsOv"; el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px"; document.body.appendChild(el); }
     el.innerHTML = bodyHtml(); return true;
   }
-  function refreshDom() { var el = document.getElementById("hxIntGroupsOv"); if (el) el.innerHTML = bodyHtml(); }
+  function refreshDom(resetScroll) { var el = document.getElementById("hxIntGroupsOv"); if (el) { if (typeof hxModalRefreshKeep === "function") { try { hxModalRefreshKeep(el, bodyHtml(), resetScroll === true); return; } catch (eK) { } } el.innerHTML = bodyHtml(); } }
   function closeDom() { var el = document.getElementById("hxIntGroupsOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
 
   function actDom(fn, a1, a2) {
@@ -58802,7 +58827,7 @@ function hxFacTick(){
     el.innerHTML = bodyHtml(root.G);
     return true;
   }
-  function refreshDom() { var el = typeof document !== "undefined" && document.getElementById("hxHhDetailOv"); if (el) el.innerHTML = bodyHtml(root.G); }
+  function refreshDom(resetScroll) { var el = typeof document !== "undefined" && document.getElementById("hxHhDetailOv"); if (el) { if (typeof hxModalRefreshKeep === "function") { try { hxModalRefreshKeep(el, bodyHtml(root.G), resetScroll === true); return; } catch (eK) { } } el.innerHTML = bodyHtml(root.G); } }
   function closeDom() { var el = typeof document !== "undefined" && document.getElementById("hxHhDetailOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
   function actDom(kind) {
     if (!SEL) return null;
@@ -61275,7 +61300,7 @@ function hxFacTick(){
     el.innerHTML = bodyHtml();
     return true;
   }
-  function refreshDom() { var el = document.getElementById("hxArcLightOv"); if (el) el.innerHTML = bodyHtml(); }
+  function refreshDom(resetScroll) { var el = document.getElementById("hxArcLightOv"); if (el) { if (typeof hxModalRefreshKeep === "function") { try { hxModalRefreshKeep(el, bodyHtml(), resetScroll === true); return; } catch (eK) { } } el.innerHTML = bodyHtml(); } }
   function closeDom() { var el = document.getElementById("hxArcLightOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
   function actDom(fn, a1) {
     var G = G0(); if (!G) return { ok: false, err: "没有游戏" };
@@ -61299,7 +61324,7 @@ function hxFacTick(){
     }
     else return { ok: false, err: "未知操作" };
     if (!r.skipMain) { try { if (typeof root.render === "function") root.render(); } catch (e) { } }
-    refreshDom();
+    refreshDom(fn === "tab");
     return r;
   }
 
@@ -62118,7 +62143,7 @@ function hxFacTick(){
     el.innerHTML = bodyHtml();
     return true;
   }
-  function refreshDom() { var el = document.getElementById("hxMultiVoiceOv"); if (el) el.innerHTML = bodyHtml(); }
+  function refreshDom(resetScroll) { var el = document.getElementById("hxMultiVoiceOv"); if (el) { if (typeof hxModalRefreshKeep === "function") { try { hxModalRefreshKeep(el, bodyHtml(), resetScroll === true); return; } catch (eK) { } } el.innerHTML = bodyHtml(); } }
   function closeDom() { var el = document.getElementById("hxMultiVoiceOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
   function openNews(id) {
     try { closeDom(); } catch (e) { }
@@ -62142,7 +62167,7 @@ function hxFacTick(){
     }
     else return { ok: false, err: "未知操作" };
     if (!r.skipMain) { try { if (typeof root.render === "function") root.render(); } catch (e) { } }
-    refreshDom();
+    refreshDom(fn === "tab");
     return r;
   }
 
@@ -62914,7 +62939,7 @@ function hxFacTick(){
     el.innerHTML = bodyHtml();
     return true;
   }
-  function refreshDom() { var el = document.getElementById("hxToneShowOv"); if (el) el.innerHTML = bodyHtml(); }
+  function refreshDom(resetScroll) { var el = document.getElementById("hxToneShowOv"); if (el) { if (typeof hxModalRefreshKeep === "function") { try { hxModalRefreshKeep(el, bodyHtml(), resetScroll === true); return; } catch (eK) { } } el.innerHTML = bodyHtml(); } }
   function closeDom() { var el = document.getElementById("hxToneShowOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
   function actDom(fn, a1) {
     var G = G0(); if (!G) return { ok: false, err: "没有游戏" };
@@ -62934,7 +62959,7 @@ function hxFacTick(){
     }
     else return { ok: false, err: "未知操作" };
     if (!r.skipMain) { try { if (typeof root.render === "function") root.render(); } catch (e) { } }
-    refreshDom();
+    refreshDom(fn === "tab" || fn === "make");
     return r;
   }
 
@@ -63568,7 +63593,7 @@ function hxFacTick(){
     el.innerHTML = bodyHtml();
     return true;
   }
-  function refreshDom() { var el = document.getElementById("hxExtPolOv"); if (el) el.innerHTML = bodyHtml(); }
+  function refreshDom(resetScroll) { var el = document.getElementById("hxExtPolOv"); if (el) { if (typeof hxModalRefreshKeep === "function") { try { hxModalRefreshKeep(el, bodyHtml(), resetScroll === true); return; } catch (eK) { } } el.innerHTML = bodyHtml(); } }
   function closeDom() { var el = document.getElementById("hxExtPolOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
 
   function actDom(fn, a1) {
@@ -64041,7 +64066,7 @@ function hxFacTick(){
     }
     return true;
   }
-  function refreshDom() { var el = document.getElementById("hxInfoGateOv"); if (el) el.innerHTML = bodyHtml(); }
+  function refreshDom(resetScroll) { var el = document.getElementById("hxInfoGateOv"); if (el) { if (typeof hxModalRefreshKeep === "function") { try { hxModalRefreshKeep(el, bodyHtml(), resetScroll === true); return; } catch (eK) { } } el.innerHTML = bodyHtml(); } }
   function closeDom() { var el = document.getElementById("hxInfoGateOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
 
   HX.infoGate = {

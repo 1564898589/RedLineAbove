@@ -214,7 +214,7 @@ export default async function (page) {
       ver:GAME_VERSION, v:p.v, name:p.name, kinds:(p.groups||[]).map(function(g){return g.kind;}), full:/培养/.test(txt)&&/落马/.test(txt)&&/异地/.test(txt), bad:bad};
   }catch(e){return {err:String(e)};}})()`);
   ok("G1 存读档往返保留接棒后新人身份、代次与历代归档；版本 0.93.25 公告「接棒」口径完整且无现实专名",
-    !G1.err && G1.nameOk && G1.genOk && G1.ancOk && /^0\.93\.(25|[2-9]\d)$/.test(G1.ver) && G1.v === "0.93.25" && G1.name === "接棒" && G1.kinds.indexOf("new") >= 0 && G1.full && G1.bad.length === 0, G1);
+    !G1.err && G1.nameOk && G1.genOk && G1.ancOk && /^0\.93\.\d+$/.test(G1.ver) && G1.v === "0.93.25" && G1.name === "接棒" && G1.kinds.indexOf("new") >= 0 && G1.full && G1.bad.length === 0, G1);
 
   const errs = page.errors.filter((e) => !/favicon|Failed to load resource/.test(e));
   ok("全程无脚本异常", errs.length === 0, errs.slice(0, 2));

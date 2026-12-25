@@ -181,7 +181,7 @@ export default async function (page) {
     var p=PATCHNOTES.filter(function(x){return x.v==="0.93.8";})[0]||{};
     return {ver:GAME_VERSION, pv:p.v, name:p.name, items:(p.groups||[]).reduce(function(a,g){return a+g.items.length;},0), build:GAME_BUILD};
   })()`);
-  ok("版本不低于 0.93.8，公告里「清爽与充实」在册且有条目", /^0\.93\.(8|[1-9]\d*)$/.test(c.ver) && c.pv === "0.93.8" && c.name === "清爽与充实" && c.items >= 5, c);
+  ok("版本不低于 0.93.8，公告里「清爽与充实」在册且有条目", /^0\.93\.\d+$/.test(c.ver) && c.pv === "0.93.8" && c.name === "清爽与充实" && c.items >= 5, c);
 
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   ok("无控制台/运行时错误", errs.length === 0, errs.slice(0, 3));

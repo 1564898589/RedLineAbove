@@ -18,7 +18,7 @@ export default async function (page) {
     return {v:GAME_VERSION, pnV:pn.v, has:!!p && p.name==='轻切', lead:pn.lead.slice(-1), tn:k.tune||0};
   }catch(e){return {err:String(e)};}})()`);
   ok("A1 版本 0.93.91「轻切」公告置顶且版本无关、含 tune 项",
-    !A.err && /^0\.93\.9\d$/.test(A.v) && A.pnV === A.v && A.has && A.lead === "。" && A.tn >= 1, A);
+    !A.err && /^0\.93\.\d+$/.test(A.v) && A.pnV === A.v && A.has && A.lead === "。" && A.tn >= 1, A);
 
   /* B. 三个弹层切标签 / 焦点：render 调用次数为 0，弹层仍正常刷新且选中态正确 */
   const B = await page.eval(`(function(){try{
