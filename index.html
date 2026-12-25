@@ -34659,6 +34659,7 @@ function startOfMonth(){
   try{if(window.HX&&HX.followLife)HX.followLife.tickMonth(G);}catch(eFL){}
   try{if(window.HX&&HX.extPol&&HX.extPol.tickMonth)HX.extPol.tickMonth(G);}catch(eEPm){}
   try{if(window.HX&&HX.arcLight&&HX.arcLight.tickMonth)HX.arcLight.tickMonth(G);}catch(eALm){}
+  try{if(window.HX&&HX.multiVoice&&HX.multiVoice.tickMonth)HX.multiVoice.tickMonth(G);}catch(eMVm){}
   try{if(window.HX&&HX.budgetMix)HX.budgetMix.tickMonth(G);}catch(eBM){}
   try{if(window.HX&&HX.xChain)HX.xChain.tickMonth(G);}catch(eXCm){}
   try{if(window.HX&&HX.labFactor)HX.labFactor.tickMonth(G);}catch(eLFm){}
@@ -51472,11 +51473,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.58";
-var GAME_BUILD="2026-12-25.13";
+var GAME_VERSION="0.93.59";
+var GAME_BUILD="2026-12-25.14";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.59",name:"后账",date:"2026-12-25",
+   lead:"处置不是按完就完。照单处置、交办核查、冷处理各有一笔后账，过一两个月回话：按当时的真数改数据，也按当时的真数说话。",
+   groups:[
+    {kind:"new",items:[
+      "各说处置后记一笔到期月（照单处置 1 个月、交办核查 2 个月、冷处理 1 个月）；月结时 HX.multiVoice.tickMonth 逐件回账：照单处置 → 高层信任 +0.4、口碑 +0.3、廉洁 +0.2；交办核查 → 纪律热度 +0.5、廉洁 +0.3、高层信任 +0.2、信访 -0.3；冷处理 → 信访 +0.6、口碑 -0.3、高层信任 -0.2。",
+      "后账落盘 ev.resp.follow 与 M.follows（上限 40），写日志、留一条风闻、记入各说动作流水；事件卡与新闻摘要卡同步显示「后账未到 / 后账回话」。"
+    ]},
+    {kind:"tune",items:[
+      "每件事只回一次账（resp.followDone）；旧档已处置但没记到期月的事件不回账也不报错；月结在弧光月结之后接各说月结。"
+    ]}
+   ]
+  },
   {v:"0.93.58",name:"齐整",date:"2026-12-25",
    lead:"手机窄屏上两处不齐整的地方修掉：人物档案里四字栏目名不再折成两行，场面卡「你的接话」一行把接法和日期分开。",
    groups:[
@@ -60458,9 +60471,10 @@ function hxFacTick(){
     if (!G) return null;
     var M = G.multiVoice;
     if (!M || typeof M !== "object" || M.v !== 1) {
-      M = G.multiVoice = { v: 1, seq: 0, lastYm: 0, events: [], byKind: { policy: 0, accident: 0, personnel: 0 }, acts: [], seen: {} };
+      M = G.multiVoice = { v: 1, seq: 0, lastYm: 0, events: [], follows: [], byKind: { policy: 0, accident: 0, personnel: 0 }, acts: [], seen: {} };
     }
     if (!Array.isArray(M.events)) M.events = [];
+    if (!Array.isArray(M.follows)) M.follows = [];
     if (!M.byKind || typeof M.byKind !== "object") M.byKind = { policy: 0, accident: 0, personnel: 0 };
     KIND_KEYS.forEach(function (k) { if (typeof M.byKind[k] !== "number") M.byKind[k] = 0; });
     if (!Array.isArray(M.acts)) M.acts = [];
@@ -60797,9 +60811,9 @@ function hxFacTick(){
      处置真实改动 G.energy / G.local / G.stats / G.hidden.discipline，并立刻生成两段
      「回声」——相关角色按处置后的真实数字再开口；每件事只能处置一次，落盘 ev.resp。 */
   var RESP = {
-    handle: { k: "handle", n: "照单处置", cost: 2, d: "采纳受损方诉求照单整改：压信访、补信任、抬口碑与廉洁。" },
-    check: { k: "check", n: "交办核查", cost: 1, d: "派核查组下去把账翻一遍：升纪律热度与廉洁，轻微压信访。" },
-    hush: { k: "hush", n: "冷处理", cost: 0, d: "不公开回应、把材料压一压：省精力，但信访与口碑都要付代价。" }
+    handle: { k: "handle", n: "照单处置", cost: 2, due: 1, d: "采纳受损方诉求照单整改：压信访、补信任、抬口碑与廉洁。" },
+    check: { k: "check", n: "交办核查", cost: 1, due: 2, d: "派核查组下去把账翻一遍：升纪律热度与廉洁，轻微压信访。" },
+    hush: { k: "hush", n: "冷处理", cost: 0, due: 1, d: "不公开回应、把材料压一压：省精力，但信访与口碑都要付代价。" }
   };
   var RESP_KEYS = ["handle", "check", "hush"];
 
@@ -60862,6 +60876,9 @@ function hxFacTick(){
       k: key, name: R.n, y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), fx: fx,
       echo: echoFor(G, ev, key)
     };
+    var curYmR = fin(G.year, 1) * 12 + fin(G.month, 1), dueYmR = curYmR + fin(R.due, 1);
+    ev.resp.dueYm = dueYmR; ev.resp.dueY = Math.floor((dueYmR - 1) / 12); ev.resp.dueM = ((dueYmR - 1) % 12) + 1;
+    ev.resp.followDone = false;
     pushLogText(G, "各说 · " + ev.kindName + "「" + ev.title + "」：你决定" + R.n + (fx.energy ? "（精力 " + fx.energy + "）" : "") + "。", key === "hush" ? "warn" : "good");
     if (key === "hush") pushRumorSafe(G, "appeal", "「" + ev.title + "」的事被压了下来，下面的人私下说上面不想听。", "");
     if (key === "handle") pushRumorSafe(G, "faction", "「" + ev.title + "」照单处置，受损那边说这回总算有人管。", "");
@@ -60893,17 +60910,98 @@ function hxFacTick(){
       + (r.echo || []).map(function (x) {
           return '<div class="mv-echo" data-role="' + esc(x.role) + '" style="margin-top:5px;font-size:12.5px;line-height:1.65"><b>' + esc(x.roleName) + '（' + esc(x.who) + '）的回声：</b>「' + esc(x.text) + '」</div>';
         }).join('')
+      + followHtml(e)
       + '</div>';
   }
 
   function respBriefHtml(e) {
     if (!e) return "";
     var r = e.resp;
-    if (r) return '<div class="mv-art-resp" data-resp="' + esc(r.k) + '" style="margin-top:6px;font-size:12px;color:#8C3A2B">你的处置：' + esc(r.name) + (r.echo && r.echo[0] ? ' → 「' + esc(r.echo[0].text) + '」' : '') + '</div>';
+    if (r) return '<div class="mv-art-resp" data-resp="' + esc(r.k) + '" style="margin-top:6px;font-size:12px;color:#8C3A2B">你的处置：' + esc(r.name) + (r.echo && r.echo[0] ? ' → 「' + esc(r.echo[0].text) + '」' : '') + '</div>'
+      + ((r.followDone && r.follow) ? '<div class="mv-art-follow" data-k="' + esc(r.follow.k) + '" style="margin-top:3px;font-size:11.5px;color:#8A5F1E">后账（' + esc(r.follow.ay) + ' 年 ' + esc(r.follow.m) + ' 月）：' + esc(r.follow.text) + '</div>' : '');
     return '<div class="mv-art-resp" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
       + '<span style="font-size:11.5px;color:#7A6A58">你怎么办：</span>'
       + RESP_KEYS.map(function (k) { return '<button type="button" class="mv-resp-btn" data-resp="' + k + '" onclick="HX.multiVoice.actDom(\'resp\',\'' + esc(e.id) + '|' + k + '\')" style="padding:4px 9px;border-radius:7px;border:1.5px solid #D8D0BF;background:#FBF9F4;cursor:pointer;font-size:11.5px;color:#27384B">' + esc(RESP[k].n) + '</button>'; }).join('')
       + '</div>';
+  }
+
+  /* ---- 后账（0.93.59「后账」）：处置过了些日子要有回话 ----
+     照单处置 / 交办核查 / 冷处理 三种处置各有一个到期月（1 / 2 / 1 个月）。
+     月结时 tickMonth 逐件检查：到期就把「后账」按当时真值落进事件与 M.follows，
+     真实改动 G.local / G.stats / G.hidden.discipline，并留一条风闻与日志；
+     每件只回一次（resp.followDone），旧档没有 dueYm 的事件不回账也不报错。 */
+  function followFxLine(fxT) {
+    fxT = fxT || {};
+    function sg(v) { v = fin(v, 0); return (v > 0 ? "+" : "") + v; }
+    return "信访 " + sg(fxT.petition) + "、口碑 " + sg(fxT.popularity) + "、信任 " + sg(fxT.trust) + "、廉洁 " + sg(fxT.integrity) + (fxT.discipline !== undefined ? "、纪律热度 " + sg(fxT.discipline) : "");
+  }
+
+  function followText(G, ev) {
+    var k = ev.resp.k, lo = G.local || {}, st = G.stats || {};
+    var pet = r1(fin(lo.petition, 50)), pop = r1(fin(st.popularity, 50)), tr = r1(fin(st.trust, 50)), integ = r1(fin(st.integrity, 50));
+    var dis = r1(fin(G.hidden && G.hidden.discipline, 0));
+    if (k === "handle") return "「" + ev.title + "」照单处置的回访到了：该改的改了、该补的补了。信访 " + pet + "、口碑 " + pop + "、廉洁 " + integ + "。";
+    if (k === "check") return "核查组把「" + ev.title + "」的账翻完回了话：纪律热度 " + dis + "、廉洁 " + integ + "，底下人知道这回不是走过场。";
+    return "「" + ev.title + "」压下去的事没完：当事人又把材料递了上来，信访 " + pet + "、口碑 " + pop + "、信任 " + tr + "。";
+  }
+
+  function applyFollow(G, ev) {
+    var r = ev && ev.resp; if (!r) return null;
+    var lo = G.local || (G.local = {}), st = G.stats || (G.stats = {}), fx = {};
+    if (r.k === "handle") {
+      fx.trust = bumpField(st, "trust", 0.4, 0, 100);
+      fx.popularity = bumpField(st, "popularity", 0.3, 0, 100);
+      fx.integrity = bumpField(st, "integrity", 0.2, 0, 100);
+    } else if (r.k === "check") {
+      fx.discipline = bumpField(G.hidden || (G.hidden = {}), "discipline", 0.5, 0, 100);
+      fx.integrity = bumpField(st, "integrity", 0.3, 0, 100);
+      fx.trust = bumpField(st, "trust", 0.2, 0, 100);
+      fx.petition = bumpField(lo, "petition", -0.3, 0, 100);
+    } else {
+      fx.petition = bumpField(lo, "petition", 0.6, 0, 100);
+      fx.popularity = bumpField(st, "popularity", -0.3, 0, 100);
+      fx.trust = bumpField(st, "trust", -0.2, 0, 100);
+    }
+    var M = ensure(G);
+    var f = {
+      y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), k: r.k, name: (RESP[r.k] ? RESP[r.k].n : "处置"), evId: ev.id, title: ev.title,
+      text: followText(G, ev), fx: fx
+    };
+    r.followDone = true; r.follow = f;
+    M.follows.unshift(f); while (M.follows.length > 40) M.follows.pop();
+    pushLogText(G, "各说 · 后账：" + f.text, r.k === "hush" ? "warn" : "good");
+    pushRumorSafe(G, r.k === "hush" ? "appeal" : "faction", f.text, "");
+    M.acts.unshift({ y: f.y, m: f.m, id: ev.id, title: ev.title, role: "you", who: "后账", k: "follow_" + r.k, name: "后账·" + f.name, fx: fx });
+    while (M.acts.length > 60) M.acts.pop();
+    try { if (typeof root.save === "function") root.save(); } catch (e) { }
+    return f;
+  }
+
+  function tickMonth(G) {
+    G = G || G0(); if (!G) return { done: [] };
+    var M = ensure(G), curYm = fin(G.year, 1) * 12 + fin(G.month, 1), done = [];
+    for (var i = 0; i < M.events.length; i++) {
+      var ev = M.events[i]; if (!ev || !ev.resp || ev.resp.followDone) continue;
+      var due = fin(ev.resp.dueYm, 0); if (!due || curYm < due) continue;
+      var f = applyFollow(G, ev); if (f) done.push(f);
+    }
+    return { done: done };
+  }
+
+  function followHtml(e) {
+    if (!e || !e.resp) return "";
+    var r = e.resp;
+    if (r.followDone && r.follow) {
+      var f = r.follow;
+      return '<div class="mv-follow" data-k="' + esc(f.k) + '" data-done="1" style="margin-top:6px;padding:7px 10px;border-radius:8px;background:#F3EEE2;border-left:3px solid #8A5F1E">'
+        + '<div style="font-size:12px;color:#8A5F1E;font-weight:700">后账 · ' + esc(f.name) + ' <span style="color:#7A6A58;font-weight:400">' + esc(f.ay) + ' 年 ' + esc(f.m) + ' 月回话</span></div>'
+        + '<div class="mv-follow-text" style="font-size:12.5px;line-height:1.65;margin-top:2px">' + esc(f.text) + '</div>'
+        + '<div class="mv-follow-fx" style="font-size:11.5px;color:#5C6570;margin-top:2px">后账效果：' + esc(followFxLine(f.fx)) + '</div></div>';
+    }
+    if (r.dueYm) {
+      return '<div class="mv-follow-pending" data-k="' + esc(r.k) + '" style="margin-top:6px;font-size:12px;color:#7A6A58">后账未到：约 ' + esc(absY(G0() || {}, r.dueY)) + ' 年 ' + r.dueM + ' 月会有回话。</div>';
+    }
+    return "";
   }
 
   /* ---------------- 渲染 ---------------- */
@@ -61022,6 +61120,7 @@ function hxFacTick(){
     voiceHtml: voiceHtml, eventHtml: eventHtml, articleCardHtml: articleCardHtml, newsBarHtml: newsBarHtml, bodyHtml: bodyHtml,
     openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom, openNews: openNews,
     RESP: RESP, RESP_KEYS: RESP_KEYS, respond: respond, respHtml: respHtml, respBriefHtml: respBriefHtml, echoFor: echoFor,
+    tickMonth: tickMonth, followHtml: followHtml,
     _pickGroup: pickGroup, _pickRival: pickRivalFaction
   };
 })(typeof window !== "undefined" ? window : this);
