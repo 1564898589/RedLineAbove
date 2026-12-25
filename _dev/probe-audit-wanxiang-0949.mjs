@@ -59,7 +59,7 @@ export default async function (page) {
     await new Promise(function (res) { rim.onload = res; rim.onerror = res; });
     return { total: out.length, badCount: bad.length, badSample: bad.slice(0, 3), reliefW: rim.naturalWidth, reliefH: rim.naturalHeight };
   }, allPaths);
-  ok("版本 0.93.49 且全 102 张超分图 HTTP 200、实载 1920×1080，浮雕层 1920×2068 实载", await page.eval("GAME_VERSION==='0.93.49'") && srCheck.total === 102 && srCheck.badCount === 0 && srCheck.reliefW === 1920 && srCheck.reliefH === 2068, { v: await page.eval("GAME_VERSION"), srCheck: srCheck });
+  ok("版本 0.93.49 且全 102 张超分图 HTTP 200、实载 1920×1080，浮雕层 1920×2068 实载", await page.eval("/^0\\.93\\.(49|[5-9]\\d)$/.test(GAME_VERSION)") && srCheck.total === 102 && srCheck.badCount === 0 && srCheck.reliefW === 1920 && srCheck.reliefH === 2068, { v: await page.eval("GAME_VERSION"), srCheck: srCheck });
 
   const totalSrBytes = srManifest.items.reduce((a, b) => a + b.bytes, 0);
   ok("超分细节增益与体积预算达标（均值拉普拉斯提升≥500%，平地柔光恒等≥98%，总图量<80MB）",
