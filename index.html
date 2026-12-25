@@ -27774,6 +27774,7 @@ function execVerdict(c){
   var room=execRoom(),n=0,sum=0,blocker=null,vs=[];
   room.forEach(function(x){
     var v=meetView(x),a=affinityOn(v.focus,c);
+    if(window.HX&&HX.arcLight){try{a+=HX.arcLight.execShift(G,x);}catch(eALe){}}
     sum+=a;vs.push(a);n++;
     /* 谁划的这条线，将来这份文件压在他手上 —— 记下名字，屏上要说得出是谁 */
     if(!blocker&&breachOn(v.bottom,c))blocker=x;
@@ -34657,6 +34658,7 @@ function startOfMonth(){
   try{if(window.HX&&HX.hhDetail)HX.hhDetail.tickMonth(G);}catch(eITD){}
   try{if(window.HX&&HX.followLife)HX.followLife.tickMonth(G);}catch(eFL){}
   try{if(window.HX&&HX.extPol&&HX.extPol.tickMonth)HX.extPol.tickMonth(G);}catch(eEPm){}
+  try{if(window.HX&&HX.arcLight&&HX.arcLight.tickMonth)HX.arcLight.tickMonth(G);}catch(eALm){}
   try{if(window.HX&&HX.budgetMix)HX.budgetMix.tickMonth(G);}catch(eBM){}
   try{if(window.HX&&HX.xChain)HX.xChain.tickMonth(G);}catch(eXCm){}
   try{if(window.HX&&HX.labFactor)HX.labFactor.tickMonth(G);}catch(eLFm){}
@@ -47499,6 +47501,7 @@ function interact(id,key){
   G.energy=clamp(G.energy-act.cost,0,100);
   if(act.hp)G.stats.health=clamp(G.stats.health+act.hp,0,100);
   var msg=act.done(n,rel,r,ok);
+  try{if(window.HX&&HX.arcLight)HX.arcLight.onInteract(G,n,key,ok);}catch(eALi){}
   /* 每一次私下动作都进行为账：拉拢、查办、架空、灭口，是八条派系
      判断"这个人是不是我们一伙的"最直接的证据，光看指标反推分不出轻重。 */
   if(typeof behavAction==="function"){try{behavAction(act);}catch(e){}}
@@ -49005,6 +49008,7 @@ function reachMul(n){
 function interactRate(a,n,rel){
   var r=(a&&a.rate)?a.rate(n,rel):0;
   if(typeof reachMul==="function")r*=reachMul(n);
+  if(window.HX&&HX.arcLight){try{r=HX.arcLight.rateMod(r,G,n,a);}catch(eALr){}}
   return clamp(Math.round(r),2,98);
 }
 
@@ -50568,6 +50572,7 @@ var SAVE_DEFAULTS={
   extPol:null,
   toneShow:null,
   multiVoice:null,
+  arcLight:null,
   histsim:null, military:null, banking:null,
   /* 计数与状态位 */
   stall:0, demoteCount:0, flatCount:0, lowFamilyStreak:0, monthHeavy:0,
@@ -51467,11 +51472,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.52";
-var GAME_BUILD="2026-12-25.07";
+var GAME_VERSION="0.93.53";
+var GAME_BUILD="2026-12-25.08";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.53",name:"弧光",date:"2026-12-25",
+   lead:"没有谁天生是反派，也没有谁永远是盟友。宽恕、让利、联手能把宿敌拉上桌，背刺与利益冲突也能把盟友推成变质；人变了，办事的成色也跟着变。",
+   groups:[
+    {kind:"new",items:[
+      "五段人物弧光：敌对 → 戒备 → 有限合作 → 盟友 → 变质。每个核心人物（领导、纪委、宿敌、同僚、下属与各派系领袖）按真实关系（G.rel 的 like/trust/favor）、利益冲突（宿敌位、纪委位、与领导不同派系）与共同危机（HX.extPol 外压与 G.local.petition）计算关系分与善度，动态落在五段之一。",
+      "四类玩家恩怨互动真实写入：宽恕（对敌对/变质者主动上门示好或宽恕接口，抵消一笔背刺）、让利（走动/宴请/看望/美言/旁敲）、联手（提拔亲信/联手接口）、背刺（敲打/打压/构陷/查访/划清界限或背刺接口）；interact 私下动作自动映射并写入弧光档案。",
+      "每次转变写入 G.arcLight.people[id].history 与 G.arcLight.acts/log，并真实改变后续行为概率：interactRate 私交成功率按阶段加减（盟友 +12 / 有限合作 +6 / 戒备 -2 / 敌对 -10 / 变质 -14，敌对类动作反向），stanceDetail 会议表态权重 ±0.03~0.07，execVerdict 决议执行折扣 ±0.05~0.14；阶段变化真实改 G.rel 与 G.stats.peers、G.local.petition。",
+      "月结漂移与敌对递话：startOfMonth 调 tickMonth，分数/善度向真实目标按月漂移（同月幂等），敌对与变质者每月至多一人背后递话添信访并留风闻；派系格局屏新增「人物弧光」卡片，弹层可按五段筛选查看每人档案与最近转变。"
+    ]},
+    {kind:"tune",items:[
+      "新增 G.arcLight 存档默认字段（旧档 ensure 自动纳入核心人物）；私交成功率、会议表态与决议执行三处原有计算只追加弧光修正，不改原有口径。"
+    ]}
+  ]},
   {v:"0.93.52",name:"各说",date:"2026-12-25",
    lead:"同一份文件、同一场事故、同一纸任免，落到不同人头上就是四本账：有人算前程，有人算日子，有人算派系得失，有人算怎么把事先按住。媒体主稿之外，把四个位置上的说法和动作一并摊开。",
    groups:[
@@ -59825,6 +59843,419 @@ function hxFacTick(){
     }, 120);
     setTimeout(wire, 0);
   }
+})(typeof window !== "undefined" ? window : this);
+
+/* ===== 人物敌友与手段善恶弧光（0.93.53「弧光」，31.10-5） =====
+   NPC 的敌友与手段善恶不再是写死标签，而是随真实状态动态演化：
+   五段：敌对 hostile → 戒备 wary → 有限合作 coop → 盟友 ally → 变质 rotten。
+   驱动力全部现读存档：G.rel（like/trust/favor）、角色冲突（宿敌/纪委/不同派系）、
+   共同危机（G.extPol.press 与 G.local.petition）、玩家恩怨互动（宽恕/让利/联手/背刺，
+   由 interact 的私下动作、会议 stanceDetail 与 record 接口真实写入）。
+   每次转变写入 G.arcLight.people[id].history 弧光档案与 G.arcLight.acts 流水，并真实改变其后续行为概率：
+   · interactRate 私交成功率按阶段加减（盟友 +12 / 有限合作 +6 / 戒备 -2 / 敌对 -10 / 变质 -14，敌对类动作反向）；
+   · stanceDetail 会议表态权重按阶段加减（±0.03~0.07）；
+   · execVerdict 决议执行折扣按阶段加减（±0.05~0.14）；
+   · 月结 tickMonth 按关系/冲突/共同危机漂移分数与善度，敌对与变质者每月递话添信访。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function G0() { return root.G; }
+  function ymNow(G) { return fin(G.year, 1) * 12 + fin(G.month, 1); }
+  function absY(G, y) { try { if (typeof root.absYearOf === "function") return root.absYearOf(y); } catch (e) { } return fin(y, 1); }
+  function hash32(s) { s = String(s == null ? "" : s); var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+  function pushLogText(G, text, cls) { try { if (typeof root.pushLog === "function") root.pushLog(text, cls || ""); } catch (e) { } }
+  function pushRumorSafe(G, kind, text, id) { try { if (typeof root.pushRumor === "function") root.pushRumor(kind, text, 1, id ? [id] : []); } catch (e) { } }
+
+  var STAGES = {
+    hostile: { k: "hostile", n: "敌对", d: "能拆台就拆台，见面只谈程序。" },
+    wary: { k: "wary", n: "戒备", d: "嘴上客气，心里防着你。" },
+    coop: { k: "coop", n: "有限合作", d: "利益对得上就一起办，对不上各走各路。" },
+    ally: { k: "ally", n: "盟友", d: "会上替你说话，办事肯出力。" },
+    rotten: { k: "rotten", n: "变质", d: "手段变坏：背刺过、手脚不干净，合作随时反噬。" }
+  };
+  var STAGE_KEYS = ["hostile", "wary", "coop", "ally", "rotten"];
+  var ACT_KEYS = { forgive: "宽恕", concede: "让利", ally: "联手", betray: "背刺" };
+  var ACT_ORDER = ["forgive", "concede", "ally", "betray"];
+  var INTERACT_MAP = { visit: "concede", dine: "concede", gift: "concede", praise: "concede", probe: "concede", appoint: "ally", warn: "betray", suppress: "betray", frame: "betray", investigate: "betray", boundary: "betray" };
+  var INTERACT_NAME = { visit: "私下走动", dine: "单独宴请", gift: "走动看望", praise: "替他美言", probe: "旁敲侧击", appoint: "提拔亲信", warn: "当面敲打", suppress: "打压排挤", frame: "安排罪名", investigate: "暗中查访", boundary: "划清界限" };
+
+  function findNpcById(G, id) {
+    if (!id) return null;
+    try { if (typeof root.findNpc === "function") { var n0 = root.findNpc(id); if (n0) return n0; } } catch (e) { }
+    var arr = (G && G.world && G.world.npcs) || [];
+    for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === id) return arr[i];
+    return null;
+  }
+  function activeNpcs(G) {
+    var out = [];
+    try { ((G && G.world && G.world.npcs) || []).forEach(function (n) { if (n && n.alive !== false && !n.dead) out.push(n); }); } catch (e) { }
+    return out;
+  }
+  function safeRel(G, id) {
+    try { if (typeof root.getRel === "function") return root.getRel(id) || {}; } catch (e) { }
+    return (G && G.rel && G.rel[id]) || { like: 0, trust: 30, favor: 0 };
+  }
+  function facName(k) {
+    try {
+      var F = (typeof FACTIONS !== "undefined") ? FACTIONS : root.FACTIONS;
+      if (F && F[k]) return F[k].n || k;
+    } catch (e) { }
+    return k || "无派系";
+  }
+  function coreNpcIds(G) {
+    var out = [], seen = {};
+    function add(n) {
+      if (!n) return;
+      var id = n.wid || n.id; if (!id || seen[id]) return;
+      var npc = findNpcById(G, id); if (!npc) return;
+      seen[id] = 1; out.push(npc);
+    }
+    try { if (G.npc) { add(G.npc.boss); add(G.npc.disc); add(G.npc.rival); (G.npc.peers || []).forEach(add); (G.npc.staff || []).forEach(add); } } catch (e) { }
+    try {
+      if (root.HX && HX.factions && HX.factions.stats) {
+        var st = HX.factions.stats(G);
+        (st.list || []).forEach(function (r) { if (r && r.leaderId) add({ id: r.leaderId }); });
+      }
+    } catch (e2) { }
+    if (!out.length) activeNpcs(G).slice(0, 6).forEach(function (n) { if (!seen[n.id]) { seen[n.id] = 1; out.push(n); } });
+    return out.slice(0, 14);
+  }
+  function conflictOf(G, n) {
+    if (!n) return 10;
+    var c = 10;
+    try { if (G.npc && G.npc.rival && (G.npc.rival.wid === n.id || G.npc.rival.id === n.id)) c += 24; } catch (e) { }
+    try { if (n.closeTag === "rival") c += 8; if (n.closeTag === "disc") c += 6; } catch (e) { }
+    try {
+      var boss = (G.npc && G.npc.boss) ? findNpcById(G, G.npc.boss.wid || G.npc.boss.id) : null;
+      if (boss && boss.faction && n.faction && boss.faction !== n.faction) c += 12;
+    } catch (e) { }
+    return clamp(c, 0, 46);
+  }
+  function crisisOf(G) {
+    var press = 0;
+    try { if (root.HX && HX.extPol && HX.extPol.ensure) press = fin(HX.extPol.ensure(G).press, 0); } catch (e) { }
+    var pet = fin(G && G.local && G.local.petition, 40);
+    return clamp(press * 0.3 + Math.max(0, pet - 55) * 0.4, 0, 40);
+  }
+  function decideStage(score, moral, acts) {
+    if (acts && acts.betray > 0 && moral < 50) return "rotten";
+    if (moral < 32 && score >= 40) return "rotten";
+    if (score >= 65) return "ally";
+    if (score >= 40) return "coop";
+    if (score >= 20) return "wary";
+    return "hostile";
+  }
+  function initPerson(G, A, n) {
+    var rel = safeRel(G, n.id);
+    var conflict = conflictOf(G, n), crisis = crisisOf(G);
+    var like = fin(rel.like, 0), trust = fin(rel.trust, 30), favor = fin(rel.favor, 0);
+    var score = clamp(30 + like * 0.45 + (trust - 30) * 0.55 + favor * 3 - conflict * 0.5 + crisis * 0.35, 0, 100);
+    var moral = clamp(50 + (trust - 30) * 0.25 + like * 0.15 - conflict * 0.3 + crisis * 0.1, 0, 100);
+    var acts = { forgive: 0, concede: 0, ally: 0, betray: 0 };
+    var stage = decideStage(score, moral, acts);
+    var p = {
+      id: n.id, name: n.name || "", faction: n.faction || "", factionName: facName(n.faction),
+      role: n.closeTag || "", stage: stage, prevStage: stage, score: r1(score), moral: r1(moral),
+      sinceYm: ymNow(G), history: [], lastShift: null, acts: acts
+    };
+    A.people[n.id] = p;
+    return p;
+  }
+  function ensure(G) {
+    if (!G) return null;
+    var A = G.arcLight;
+    if (!A || typeof A !== "object" || A.v !== 1) {
+      A = G.arcLight = { v: 1, seq: 0, lastYm: 0, lastYear: 0, people: {}, log: [], acts: [] };
+    }
+    if (!A.people || typeof A.people !== "object") A.people = {};
+    if (!Array.isArray(A.log)) A.log = [];
+    if (!Array.isArray(A.acts)) A.acts = [];
+    if (typeof A.seq !== "number") A.seq = 0;
+    if (typeof A.lastYm !== "number") A.lastYm = 0;
+    if (typeof A.lastYear !== "number") A.lastYear = 0;
+    coreNpcIds(G).forEach(function (n) { if (!A.people[n.id]) initPerson(G, A, n); });
+    return A;
+  }
+
+  function probMods(G, id) {
+    var A = G ? ensure(G) : null;
+    var p = A && A.people ? A.people[id] : null;
+    if (!p) return { interact: 0, stance: 0, exec: 0 };
+    var st = p.stage;
+    if (st === "ally") return { interact: 12, stance: 0.06, exec: 0.10 };
+    if (st === "coop") return { interact: 6, stance: 0.03, exec: 0.05 };
+    if (st === "wary") return { interact: -2, stance: 0, exec: 0 };
+    if (st === "hostile") return { interact: -10, stance: -0.05, exec: -0.10 };
+    if (st === "rotten") return { interact: -14, stance: -0.07, exec: -0.14 };
+    return { interact: 0, stance: 0, exec: 0 };
+  }
+  function rateMod(r, G, n, a) {
+    if (!G || !n || !n.id) return r;
+    var key = a && a.key ? String(a.key) : "";
+    var actKey = INTERACT_MAP[key];
+    if (!actKey) return r;
+    var positive = actKey !== "betray";
+    var p = ensure(G).people[n.id];
+    if (!p) return r;
+    var m = probMods(G, n.id).interact;
+    return r + (positive ? m : -m);
+  }
+  function meetStanceShift(n, ag, opt) {
+    var G = G0(); if (!G || !n || !n.id) return 0;
+    var p = ensure(G).people[n.id];
+    if (!p) return 0;
+    return probMods(G, n.id).stance;
+  }
+  function execShift(G, x) {
+    G = G || G0(); if (!G || !x || !x.id) return 0;
+    var A = ensure(G);
+    if (!A.people[x.id]) return 0;
+    return probMods(G, x.id).exec;
+  }
+
+  function bumpRel(G, id, dl, dt) {
+    var rel = safeRel(G, id), fx = {};
+    if (typeof rel.like === "number") { var b = rel.like; rel.like = r1(clamp(b + dl, -100, 100)); fx.like = r1(rel.like - b); }
+    if (typeof rel.trust === "number") { var t = rel.trust; rel.trust = r1(clamp(t + dt, 0, 100)); fx.trust = r1(rel.trust - t); }
+    return fx;
+  }
+  function bumpStat(G, k, d) {
+    if (!G.stats || typeof G.stats[k] !== "number") return 0;
+    var b = G.stats[k]; G.stats[k] = r1(clamp(b + d, 0, 100)); return r1(G.stats[k] - b);
+  }
+  function bumpLocal(G, k, d) {
+    if (!G.local || typeof G.local[k] !== "number") return 0;
+    var b = G.local[k]; G.local[k] = r1(clamp(b + d, 0, 100)); return r1(G.local[k] - b);
+  }
+  function mergeFx(a, b) {
+    var out = {}, k;
+    for (k in (a || {})) if (typeof a[k] === "number") out[k] = r1((out[k] || 0) + a[k]);
+    for (k in (b || {})) if (typeof b[k] === "number") out[k] = r1((out[k] || 0) + b[k]);
+    return out;
+  }
+  function applyShiftFx(G, id, before, after, fx) {
+    if (after === before) return fx;
+    if (after === "ally") { fx = mergeFx(fx, bumpRel(G, id, 0, 2)); var pz = bumpStat(G, "peers", 0.6); if (pz) fx.peers = pz; }
+    else if (after === "coop") { fx = mergeFx(fx, bumpRel(G, id, 0, 1)); }
+    else if (after === "hostile") { fx = mergeFx(fx, bumpRel(G, id, 0, -2)); }
+    else if (after === "rotten") { fx = mergeFx(fx, bumpRel(G, id, 0, -1)); var pp = bumpLocal(G, "petition", 0.3); if (pp) fx.petition = pp; }
+    return fx;
+  }
+  function pushActLog(G, A, p, before, after, kind, actName, note, fx) {
+    A.seq = fin(A.seq, 0) + 1;
+    var rec = { id: "al" + A.seq, y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), who: p.id, name: p.name, from: before, to: after, kind: kind, act: actName, note: note || "", fx: fx || {} };
+    A.acts.unshift(rec);
+    while (A.acts.length > 80) A.acts.pop();
+    A.log.unshift({ y: rec.y, m: rec.m, who: p.id, name: p.name, from: before, to: after, kind: kind, text: actName + (note ? "（" + note + "）" : "") + "：" + (STAGES[before] ? STAGES[before].n : before) + " → " + (STAGES[after] ? STAGES[after].n : after) });
+    while (A.log.length > 60) A.log.pop();
+    return rec;
+  }
+
+  function record(G, npcId, actKey, note, opts) {
+    G = G || G0(); if (!G || !ACT_KEYS[actKey]) return null;
+    var A = ensure(G);
+    var p = A.people[npcId];
+    if (!p) { var n0 = findNpcById(G, npcId); if (!n0) return null; p = initPerson(G, A, n0); }
+    var w = opts && typeof opts.w === "number" ? opts.w : 1;
+    var before = p.stage;
+    p.acts[actKey] = fin(p.acts[actKey], 0) + 1;
+    var dScore = 0, dMoral = 0;
+    if (actKey === "concede") { dScore = 7 * w; dMoral = 2 * w; }
+    else if (actKey === "ally") { dScore = 12 * w; dMoral = 3 * w; }
+    else if (actKey === "forgive") {
+      dScore = 8 * w; dMoral = 6 * w;
+      if (p.acts.betray > 0) p.acts.betray = Math.max(0, p.acts.betray - 1);
+    } else if (actKey === "betray") { dScore = -22 * w; dMoral = -14 * w; }
+    p.score = r1(clamp(p.score + dScore, 0, 100));
+    p.moral = r1(clamp(p.moral + dMoral, 0, 100));
+    if (actKey === "betray" && w >= 0.9) p.moral = Math.min(p.moral, 44);
+    var after = decideStage(p.score, p.moral, p.acts);
+    p.prevStage = before; p.stage = after;
+    var fx = {};
+    if (actKey === "concede") fx = bumpRel(G, npcId, 1, 0);
+    else if (actKey === "ally") fx = bumpRel(G, npcId, 1, 1);
+    else if (actKey === "forgive") fx = bumpRel(G, npcId, 2, 2);
+    else if (actKey === "betray") fx = bumpRel(G, npcId, -4, -4);
+    fx = applyShiftFx(G, npcId, before, after, fx);
+    var rec = pushActLog(G, A, p, before, after, actKey, ACT_KEYS[actKey], note || "", fx);
+    p.history.push({ y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), from: before, to: after, kind: actKey, cause: ACT_KEYS[actKey], note: note || "", changed: before !== after });
+    while (p.history.length > 16) p.history.shift();
+    p.lastShift = p.history[p.history.length - 1];
+    if (before !== after) {
+      pushLogText(G, "弧光 · " + p.name + "：" + STAGES[before].n + " → " + STAGES[after].n + "（" + ACT_KEYS[actKey] + "）", actKey === "betray" ? "warn" : "good");
+      try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("pol", "人物弧光：" + p.name + "由" + STAGES[before].n + "转为" + STAGES[after].n + "。"); } catch (e) { }
+      if (after === "rotten") pushRumorSafe(G, "faction", p.name + "最近手段变了，背地里有人说他靠不住。", p.id);
+      if (after === "ally") pushRumorSafe(G, "faction", p.name + "最近明显往你这边靠，会上会下都在替你说话。", p.id);
+    }
+    return { p: p, rec: rec, from: before, to: after, changed: before !== after, fx: fx };
+  }
+
+  function onInteract(G, n, key, ok) {
+    if (!G || !n || !n.id) return null;
+    var actKey = INTERACT_MAP[key];
+    if (!actKey) return null;
+    var w = ok ? 1 : 0.4;
+    var A = ensure(G), p = A.people[n.id];
+    if (actKey === "concede" && key === "probe") w *= 0.5;
+    else if (actKey === "concede") w *= 0.6;
+    /* 对敌对/变质者主动上门示好，算宽恕（递台阶），不清旧账但给一次机会 */
+    if ((key === "visit" || key === "dine" || key === "gift") && p && (p.stage === "hostile" || p.stage === "rotten") && ok) actKey = "forgive";
+    return record(G, n.id, actKey, "私下互动：" + (INTERACT_NAME[key] || key), { w: w });
+  }
+
+  function tickMonth(G) {
+    G = G || G0(); if (!G) return null;
+    var A = ensure(G);
+    var ym = ymNow(G);
+    if (A.lastYm === ym) return null;
+    A.lastYm = ym;
+    var crisis = crisisOf(G);
+    var changed = [];
+    Object.keys(A.people).forEach(function (id) {
+      var p = A.people[id]; if (!p) return;
+      var n = findNpcById(G, id); if (!n) return;
+      var rel = safeRel(G, id);
+      var conflict = conflictOf(G, n);
+      var like = fin(rel.like, 0), trust = fin(rel.trust, 30), favor = fin(rel.favor, 0);
+      var acts = p.acts || {};
+      var targetScore = clamp(30 + like * 0.45 + (trust - 30) * 0.55 + favor * 3 + (acts.concede || 0) * 4 + (acts.ally || 0) * 8 + (acts.forgive || 0) * 5 - (acts.betray || 0) * 18 - conflict * 0.5 + crisis * 0.35 + (p.moral - 50) * 0.15, 0, 100);
+      var targetMoral = clamp(50 + (trust - 30) * 0.25 + like * 0.15 + (acts.concede || 0) * 2 + (acts.ally || 0) * 3 - (acts.betray || 0) * 10 - conflict * 0.3 + crisis * 0.1, 0, 100);
+      var before = p.stage;
+      p.score = r1(clamp(p.score + clamp((targetScore - p.score) * 0.25, -6, 6), 0, 100));
+      p.moral = r1(clamp(p.moral + clamp((targetMoral - p.moral) * 0.2, -4, 4), 0, 100));
+      var after = decideStage(p.score, p.moral, acts);
+      p.prevStage = before; p.stage = after;
+      if (after !== before) {
+        var cause = crisis >= 18 ? "共同危机" : (conflict >= 24 ? "利益冲突" : "月结漂移");
+        var fx = applyShiftFx(G, id, before, after, {});
+        pushActLog(G, A, p, before, after, "drift", cause, "外压 " + r1(crisis), fx);
+        p.history.push({ y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), from: before, to: after, kind: "drift", cause: cause, note: "外压 " + r1(crisis), changed: true });
+        while (p.history.length > 16) p.history.shift();
+        p.lastShift = p.history[p.history.length - 1];
+        pushLogText(G, "弧光 · " + p.name + "：" + STAGES[before].n + " → " + STAGES[after].n + "（" + cause + "）", after === "rotten" || after === "hostile" ? "warn" : "good");
+        try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("pol", "人物弧光：" + p.name + "由" + STAGES[before].n + "转为" + STAGES[after].n + "。"); } catch (e) { }
+        changed.push({ id: id, name: p.name, from: before, to: after, cause: cause });
+      }
+    });
+    /* 敌对与变质者每月至多一人背后递话，真实添一点信访 */
+    var bad = [];
+    Object.keys(A.people).forEach(function (id) { var p = A.people[id]; if (p && (p.stage === "hostile" || p.stage === "rotten")) bad.push(p); });
+    if (bad.length) {
+      var pickP = bad[hash32(String(G.seed || 0) + "|arcBad|" + ym) % bad.length];
+      if (pickP && ((ym + pickP.id.length) % 2 === 0)) {
+        var pp = bumpLocal(G, "petition", 0.3);
+        pushRumorSafe(G, "faction", pickP.name + (pickP.stage === "rotten" ? "最近手脚不太干净，有人拿这事做文章。" : "对你最近的做法有意见，底下有人跟着附和。"), pickP.id);
+        pushLogText(G, "弧光 · " + pickP.name + "（" + STAGES[pickP.stage].n + "）在背后递话，信访 +" + pp + "。", "warn");
+      }
+    }
+    return { changed: changed, ym: ym };
+  }
+
+  function statsOf(G) {
+    var A = ensure(G), by = { hostile: 0, wary: 0, coop: 0, ally: 0, rotten: 0 }, list = [];
+    Object.keys(A.people).forEach(function (id) {
+      var p = A.people[id]; if (!p) return;
+      by[p.stage] = fin(by[p.stage], 0) + 1;
+      list.push(p);
+    });
+    list.sort(function (a, b) { return fin(b.score, 0) - fin(a.score, 0); });
+    return { by: by, list: list, total: list.length };
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  var _cur = "all", _focus = "";
+  function stageBadge(st) {
+    var col = st === "ally" ? "#2F6B4F" : (st === "coop" ? "#3A5A7A" : (st === "wary" ? "#8A6A2E" : (st === "rotten" ? "#7A2E4A" : "#8C3A2B")));
+    return '<span class="al-badge" data-stage="' + esc(st) + '" style="font-size:11.5px;font-weight:700;color:' + col + ';border:1px solid ' + col + ';border-radius:6px;padding:1px 7px">' + esc(STAGES[st] ? STAGES[st].n : st) + '</span>';
+  }
+  function personHtml(p) {
+    var m = probMods(G0(), p.id);
+    var hist = (p.history || []).slice(-4).reverse().map(function (h) {
+      return '<div class="al-h" style="font-size:11.5px;color:#5C6570;line-height:1.6">' + esc(h.ay) + ' 年 ' + esc(h.m) + ' 月 · ' + esc(h.cause) + (h.note ? '（' + esc(h.note) + '）' : '') + '：' + esc(STAGES[h.from] ? STAGES[h.from].n : h.from) + ' → ' + esc(STAGES[h.to] ? STAGES[h.to].n : h.to) + '</div>';
+    }).join("");
+    var acts = p.acts || {};
+    return '<div class="al-p" data-stage="' + esc(p.stage) + '" data-id="' + esc(p.id) + '" style="background:#FBF9F4;border:1px solid #E4DCCB;border-radius:11px;padding:10px 13px;margin-bottom:10px">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b style="font-size:13.5px">' + esc(p.name) + '</b> <span style="font-size:11.5px;color:#7A6A58">' + esc(p.factionName) + (p.role ? ' · ' + esc(p.role) : '') + '</span></div>'
+      + '<div style="display:flex;align-items:center;gap:8px">' + stageBadge(p.stage) + '<span style="font-size:11.5px;color:#5C6570">关系分 ' + esc(p.score) + ' · 善度 ' + esc(p.moral) + '</span></div></div>'
+      + '<div style="font-size:12px;color:#5C6570;margin-top:3px">' + esc(STAGES[p.stage] ? STAGES[p.stage].d : '') + '</div>'
+      + '<div style="font-size:12px;color:#27384B;margin-top:4px">互动：宽恕 ' + fin(acts.forgive, 0) + ' · 让利 ' + fin(acts.concede, 0) + ' · 联手 ' + fin(acts.ally, 0) + ' · 背刺 ' + fin(acts.betray, 0) + '</div>'
+      + '<div style="font-size:12px;color:#8A5F1E;margin-top:3px">后续行为概率：私交成功率 ' + (m.interact > 0 ? '+' : '') + m.interact + '%、会议表态权重 ' + (m.stance > 0 ? '+' : '') + m.stance + '、决议执行折扣 ' + (m.exec > 0 ? '+' : '') + m.exec + '</div>'
+      + (hist ? '<div style="margin-top:5px;border-top:1px dashed #DCD2BE;padding-top:4px">' + hist + '</div>' : '<div style="font-size:11.5px;color:#7A6A58;margin-top:4px">还没有转变记录。</div>')
+      + '</div>';
+  }
+  function bodyHtml(stage) {
+    var G = G0(); if (!G) return "";
+    var A = ensure(G);
+    if (stage && (stage === "all" || STAGES[stage])) _cur = stage;
+    var cur = (_cur === "all" || STAGES[_cur]) ? _cur : "all";
+    var st = statsOf(G);
+    var tabs = [{ k: "all", n: "全部" }].concat(STAGE_KEYS.map(function (k) { return { k: k, n: STAGES[k].n }; })).map(function (t) {
+      var on = t.k === cur;
+      var cnt = t.k === "all" ? st.total : fin(st.by[t.k], 0);
+      return '<button type="button" class="al-tab' + (on ? " on" : "") + '" data-stage="' + t.k + '" onclick="HX.arcLight.actDom(\'tab\',\'' + t.k + '\')" style="padding:7px 12px;border-radius:8px;border:1.5px solid ' + (on ? "#8C3A2B" : "#D8D0BF") + ';background:' + (on ? "#F6EAE5" : "#FBF9F4") + ';cursor:pointer;font-size:13px;color:#27384B">'
+        + esc(t.n) + '<span style="font-size:11px;color:#8A7A66"> · ' + cnt + '</span></button>';
+    }).join("");
+    var list = st.list.filter(function (p) { return cur === "all" || p.stage === cur; });
+    if (_focus) list.sort(function (a, b) { return (b.id === _focus ? 1 : 0) - (a.id === _focus ? 1 : 0); });
+    var cards = list.length ? list.map(personHtml).join("") : '<div style="font-size:12.5px;color:#7A6A58;padding:10px 0">这一栏暂时没有人。</div>';
+    return '<div id="hxArcLightBody" style="max-width:920px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px"><div><b style="font-size:19px">人物弧光 · 敌友与手段善恶</b><div style="font-size:12px;color:#666">敌对 → 戒备 → 有限合作 → 盟友 → 变质：按利益冲突、共同危机与玩家恩怨互动动态演化，每次转变改变其后续行为概率</div></div>'
+      + '<button type="button" class="btn ghost" onclick="HX.arcLight.closeDom()">关闭返回</button></div>'
+      + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">没有谁天生是反派，也没有谁永远是盟友：宽恕、让利、联手能把宿敌拉上桌，背刺与利益冲突也能把盟友推成变质。分数与善度每月按真实关系、派系冲突与外部危机漂移，四类互动由你的私下动作直接写入。</div>'
+      + '<div class="al-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + tabs + '</div>'
+      + '<div class="al-list">' + cards + '</div></div>';
+  }
+  function screenCardHtml(G) {
+    G = G || G0(); if (!G) return "";
+    try {
+      var st = statsOf(G);
+      return '<div id="hxArcLightCard" style="margin-top:12px;background:#FBF9F4;border:1px solid #E4DCCB;border-radius:11px;padding:11px 13px">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:13.5px;color:#8C3A2B">人物弧光 · 敌友与手段善恶</b>'
+        + '<button type="button" class="fac-go" onclick="HX.arcLight.openDom()">打开人物弧光</button></div>'
+        + '<div style="font-size:12.5px;color:#27384B;margin-top:5px">追踪 ' + st.total + ' 人：敌对 ' + fin(st.by.hostile, 0) + ' · 戒备 ' + fin(st.by.wary, 0) + ' · 有限合作 ' + fin(st.by.coop, 0) + ' · 盟友 ' + fin(st.by.ally, 0) + ' · 变质 ' + fin(st.by.rotten, 0) + '</div>'
+        + '<div style="font-size:12px;color:#5C6570;margin-top:3px">宽恕、让利、联手、背刺会真实移动其阶段，并改变私交成功率、会议表态权重与决议执行折扣。</div>'
+        + '</div>';
+    } catch (e) { return ""; }
+  }
+  function openDom(stage, focusId) {
+    if (typeof document === "undefined") return false;
+    if (stage && (stage === "all" || STAGES[stage])) _cur = stage;
+    if (focusId !== undefined) _focus = focusId || "";
+    var el = document.getElementById("hxArcLightOv");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "hxArcLightOv";
+      el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
+      document.body.appendChild(el);
+    }
+    el.innerHTML = bodyHtml();
+    return true;
+  }
+  function refreshDom() { var el = document.getElementById("hxArcLightOv"); if (el) el.innerHTML = bodyHtml(); }
+  function closeDom() { var el = document.getElementById("hxArcLightOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
+  function actDom(fn, a1) {
+    var G = G0(); if (!G) return { ok: false, err: "没有游戏" };
+    var r = { ok: true };
+    if (fn === "tab" && (a1 === "all" || STAGES[a1])) { _cur = a1; r.stage = a1; }
+    else if (fn === "focus") { _focus = a1 || ""; r.focus = _focus; }
+    else return { ok: false, err: "未知操作" };
+    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+    refreshDom();
+    return r;
+  }
+
+  HX.arcLight = {
+    STAGES: STAGES, STAGE_KEYS: STAGE_KEYS, ACT_KEYS: ACT_KEYS, ACT_ORDER: ACT_ORDER, INTERACT_MAP: INTERACT_MAP,
+    ensure: ensure, record: record, onInteract: onInteract, tickMonth: tickMonth,
+    probMods: probMods, rateMod: rateMod, meetStanceShift: meetStanceShift, execShift: execShift,
+    statsOf: statsOf, personHtml: personHtml, bodyHtml: bodyHtml, screenCardHtml: screenCardHtml,
+    openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom,
+    _conflictOf: conflictOf, _crisisOf: crisisOf, _decideStage: decideStage
+  };
 })(typeof window !== "undefined" ? window : this);
 
 /* ===== 同一件事四种说法（0.93.52「各说」，31.10-4） =====
@@ -129069,6 +129500,7 @@ var HX_GD = (function () {
       + '<div class="fac-box"><h3>派系动态纪要<span class="pill">近 ' + Math.min(12, (G.factionLedger || []).length) + ' 条</span></h3><div class="fac-log">' + logs + '</div></div>'
       + '</aside></div>'
       + ((root.HX && root.HX.extPol) ? root.HX.extPol.screenCardHtml(G) : "")
+      + ((root.HX && root.HX.arcLight) ? root.HX.arcLight.screenCardHtml(G) : "")
       + '<div class="stat-help facx-note">实力按在册干部人数计；对在施政策的态度只统计实施中或调整中的政策；信任取自你与本派在册成员的关系均值。</div>'
       + '</div></div></div></div>';
   }
@@ -134152,6 +134584,7 @@ function stanceDetail(n,ag,opt){
   s+=factionWhipShift(n,ag,opt);
   if(window.HX&&HX.intGroups)s+=HX.intGroups.meetStanceShift(n,ag,opt);
   if(window.HX&&HX.extPol)s+=HX.extPol.meetStanceShift(n,ag,opt);
+  if(window.HX&&HX.arcLight)s+=HX.arcLight.meetStanceShift(n,ag,opt);
   /* 主持人点了他的名：被点到的人要先说话，说话前总要往主持人那边靠半步 */
   if(n.calledOn===ag.id)s+=0.10;
   var th=(BAL.meetStanceTh!==undefined?BAL.meetStanceTh:0.16);
