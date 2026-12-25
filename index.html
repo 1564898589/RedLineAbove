@@ -51476,11 +51476,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.98";
-var GAME_BUILD="2026-12-25.53";
+var GAME_VERSION="0.93.99";
+var GAME_BUILD="2026-12-25.54";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.99",name:"立信",date:"2026-12-26",
+   lead:"平时在会议汇报场上镇得住场、说得上话的人，当众立硬指标承诺时话更算数：到期兑现多挣政绩与信任，万一没兑现，平日攒下的场面人缘也会替你说项少伤人脉。",
+   groups:[
+    {kind:"new",items:[
+      "信息门控「立军令状」接入会议汇报场合声望（HX.toneShow.standOf(G,'meet').tier，沿用 tier≥2「镇得住场」/「一言九鼎」门槛）：infoGate 新增 creditTerms(tier) 与 currentCreditTier(G)，pledge 立誓时把当时档位写入承诺 o.creditTier 持久锁档（立誓后才涨声望不改旧誓、读档后依然按立誓时档位结算）。",
+      "到期 settle 结算：tier2 兑现额外政绩 +1、上级信任 +1（合计政绩 +5、信任 +4），tier3 额外 +2/+2（合计 +6/+5）；未兑现时政绩/信任惩罚保持原威慑不减，人脉扣减由 -4 降为 -3（tier2）/ -2（tier3）。有加成时日志括号附信用锁档说明并在返回项带 creditTier / bonusAch / bonusTrust / connSaved 字段；零声望与旧档承诺按 0 档处理，数值与原日志字符串逐字不变。"
+    ]},
+    {kind:"tune",items:[
+      "信息门控弹层在会议声望达 tier2 以上时，各指标立誓按钮组下方显示绿色 .ig-credit-tip 锁档说明；已立承诺列表带锁档承诺时显示 .ig-credit-tag 绿色标签（含未兑现少扣人脉明细）；声望未达档时不渲染额外元素、不占版面。"
+    ]}
+   ]
+  },
   {v:"0.93.98",name:"清读",date:"2026-12-26",
    lead:"预算页两处浅灰说明、物件商城副标题和卷宗页音量标签以前浅得发虚，现在改成不透明深字，小字号看着不费眼，音量滑杆功能一点没变。",
    groups:[
@@ -63701,6 +63713,22 @@ function hxFacTick(){
     } catch (eSC) { }
     return r;
   }
+
+  /* 会议汇报声望 → 会上立誓信用锁档（立誓时记录档位，零声望不生效） */
+  function creditTerms(tier) {
+    var t = clamp(Math.round(fin(tier, 0)), 0, 3);
+    if (t < 2) return { tier: t, name: "", extraAch: 0, extraTrust: 0, connSave: 0 };
+    return t >= 3
+      ? { tier: 3, name: "一言九鼎", extraAch: 2, extraTrust: 2, connSave: 2 }
+      : { tier: 2, name: "镇得住场", extraAch: 1, extraTrust: 1, connSave: 1 };
+  }
+  function currentCreditTier(G) {
+    G = G || G0(); if (!G) return 0;
+    try {
+      if (root.HX && HX.toneShow && typeof HX.toneShow.standOf === "function") return clamp(Math.round(fin(HX.toneShow.standOf(G, "meet").tier, 0)), 0, 3);
+    } catch (eC) { }
+    return 0;
+  }
   function verifyWhy(G, k, channel) {
     G = G || G0();
     if (!G) return "无存档";
@@ -63824,12 +63852,13 @@ function hxFacTick(){
     var d = DIM_MAP[k], pres = pledgePresets(G, k), p = pres[clamp(fin(presetIdx, 1), 0, 2)];
     var IG = ensure(G), clar = clarityOf(G, k), ym = ymNow(G);
     var o = { id: "po" + (++IG.seq), k: k, name: d.n, neg: d.neg, target: p.target, baseReported: p.reported,
-      baseTrue: Math.round(trueVal(G, k)), clarAtPledge: clar, startYm: ym, deadlineYm: ym + 6, st: "open" };
+      baseTrue: Math.round(trueVal(G, k)), clarAtPledge: clar, startYm: ym, deadlineYm: ym + 6, st: "open", creditTier: currentCreditTier(G) };
     IG.orders.push(o);
+    var crP = creditTerms(o.creditTier), crPtxt = crP.extraAch > 0 ? "（会议声望「" + crP.name + "」立誓信用锁档：到期兑现额外政绩 +" + crP.extraAch + "、信任 +" + crP.extraTrust + "；若未兑现人脉少扣 " + crP.connSave + "）" : "";
     var riskTxt = clar < 75 ? "（注：你立誓依据的是未经核实的呈报数，若下面有瞒报，到期按真实态势验收吃亏的是你自己）" : "（你按核实过的一手数定的目标，兑现心里有底）";
-    try { root.pushLog("立下态势承诺·" + d.n + "：你在会上公开表态 6 个月内把这一项做到 " + p.target + " 左右" + riskTxt + "。", clar < 75 ? "warn" : "good"); } catch (eL) { }
+    try { root.pushLog("立下态势承诺·" + d.n + "：你在会上公开表态 6 个月内把这一项做到 " + p.target + " 左右" + riskTxt + crPtxt + "。", clar < 75 ? "warn" : "good"); } catch (eL) { }
     try { root.save(); } catch (eS) { }
-    return { ok: true, id: o.id, target: p.target, clarAtPledge: clar, reliedOnReport: clar < 75 };
+    return { ok: true, id: o.id, target: p.target, clarAtPledge: clar, reliedOnReport: clar < 75, creditTier: o.creditTier };
   }
   function reviseWhy(G, id) {
     G = G || G0(); if (!G) return "无存档";
@@ -63858,20 +63887,21 @@ function hxFacTick(){
       var tv = Math.round(trueVal(G, o.k));
       var met = o.neg ? (tv <= o.target) : (tv >= o.target);
       o.st = met ? "met" : "failed"; o.endTrue = tv; o.endYm = ym;
+      var crS = creditTerms(fin(o.creditTier, 0));
       if (met) {
-        G.stats.achievement = clamp(fin(G.stats.achievement, 30) + 4, 0, 100);
-        G.stats.trust = clamp(fin(G.stats.trust, 50) + 3, 0, 100);
-        try { root.pushLog("承诺兑现·" + o.name + "：半年期满按真实考核值 " + tv + " 核验，兑现了当初的表态（目标 " + o.target + "），政绩与上级信任双收。", "good"); } catch (eL1) { }
+        G.stats.achievement = clamp(fin(G.stats.achievement, 30) + 4 + crS.extraAch, 0, 100);
+        G.stats.trust = clamp(fin(G.stats.trust, 50) + 3 + crS.extraTrust, 0, 100);
+        try { root.pushLog("承诺兑现·" + o.name + "：半年期满按真实考核值 " + tv + " 核验，兑现了当初的表态（目标 " + o.target + "），政绩与上级信任双收" + (crS.extraAch > 0 ? "（会议声望「" + crS.name + "」信用加持：额外政绩 +" + crS.extraAch + "、信任 +" + crS.extraTrust + "）" : "") + "。", "good"); } catch (eL1) { }
         try { root.hxAnnalsLine("pol", "玩家此前立下的「" + o.name + "」硬指标承诺按期兑现（真值核验 " + tv + "）。"); } catch (eA1) { }
       } else {
-        var heavy = !o.revised && o.clarAtPledge < 75;
+        var heavy = !o.revised && o.clarAtPledge < 75, connLoss = 4 - crS.connSave;
         G.stats.achievement = clamp(fin(G.stats.achievement, 30) - (heavy ? 6 : 4), 0, 100);
         G.stats.trust = clamp(fin(G.stats.trust, 50) - (heavy ? 6 : 4), 0, 100);
-        G.conn = Math.max(0, fin(G.conn, 0) - 4);
-        try { root.pushLog("承诺落空·" + o.name + "：到期真值核验为 " + tv + "，远没达到你在会上承诺的 " + o.target + "。被上级当众点名「报喜不报忧、盲目拍板」（政绩与信任受损，人脉 -4）。", "bad"); } catch (eL2) { }
+        G.conn = Math.max(0, fin(G.conn, 0) - connLoss);
+        try { root.pushLog("承诺落空·" + o.name + "：到期真值核验为 " + tv + "，远没达到你在会上承诺的 " + o.target + "。被上级当众点名「报喜不报忧、盲目拍板」（政绩与信任受损，人脉 -" + connLoss + (crS.connSave > 0 ? "；会议声望「" + crS.name + "」说项，人脉少扣 " + crS.connSave : "") + "）。", "bad"); } catch (eL2) { }
         try { root.hxAnnalsLine("pol", "玩家「" + o.name + "」承诺到期未兑现（承诺 " + o.target + "、实测 " + tv + "），遭上级点名批评。"); } catch (eA2) { }
       }
-      out.push({ id: o.id, st: o.st, target: o.target, endTrue: tv });
+      out.push({ id: o.id, st: o.st, target: o.target, endTrue: tv, creditTier: crS.tier, bonusAch: crS.extraAch, bonusTrust: crS.extraTrust, connSaved: crS.connSave });
     });
     return out;
   }
@@ -63957,7 +63987,7 @@ function hxFacTick(){
         + (v.srcName ? '<div style="font-size:11.5px;color:#2E7D4F;margin-top:2px">信息来源：' + esc(v.srcName) + '</div>' : '')
         + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'
         + vBtn("field", "实地暗访", whyF, SC.fieldE + "精力") + vBtn("ledger", "调台账", whyL, SC.ledgerE + "精力") + vBtn("insider", "内线透底", whyI, SC.insiderE + "精力/" + SC.insiderC + "人脉")
-        + '</div>' + whyHtml + '<div style="margin-top:6px;font-size:11.5px;color:#666;margin-bottom:3px">立 6 个月硬指标承诺（未核实按呈报数立誓有坑）：</div><div class="ig-pbtns" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center">' + pBtns + '</div></div>';
+        + '</div>' + whyHtml + '<div style="margin-top:6px;font-size:11.5px;color:#666;margin-bottom:3px">立 6 个月硬指标承诺（未核实按呈报数立誓有坑）：</div><div class="ig-pbtns" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center">' + pBtns + '</div>' + (creditTerms(currentCreditTier(G)).extraAch > 0 ? '<div class="ig-credit-tip" style="margin-top:4px;font-size:11.5px;color:#2F6B4F">会议声望「' + creditTerms(currentCreditTier(G)).name + '」立誓信用：现在立誓即锁档，到期兑现额外政绩 +' + creditTerms(currentCreditTier(G)).extraAch + '、信任 +' + creditTerms(currentCreditTier(G)).extraTrust + '；若未兑现人脉少扣 ' + creditTerms(currentCreditTier(G)).connSave + '</div>' : '') + '</div>';
     }).join("");
     var orders = IG.orders.slice().reverse().map(function (o) {
       var left = Math.max(0, o.deadlineYm - ymNow(G));
@@ -63965,7 +63995,7 @@ function hxFacTick(){
       var rw = o.st === "open" ? reviseWhy(G, o.id) : "已了结";
       var rb = o.st === "open" ? ('<button type="button" class="fac-go ig-rbtn" data-id="' + o.id + '" onclick="HX.infoGate.actDom(\'revise\',\'' + o.id + '\')"' + (rw && rw !== "已了结" ? ' disabled title="' + esc(rw) + '"' : '') + '>核实后更正承诺口径</button>') : "";
       return '<div style="padding:7px 0;border-bottom:1px solid #E8E2D4;font-size:12.5px"><b>' + esc(o.name) + '</b> · 目标 ' + o.target + '（立誓时呈报 ' + o.baseReported + ' / 把握 ' + o.clarAtPledge + '%）· ' + stTxt
-        + (o.st !== "open" && typeof o.endTrue === "number" ? ' · 到期实测 ' + o.endTrue : '') + (o.revised ? ' · 曾更正口径' : '') + (rb ? '<div style="margin-top:4px">' + rb + '</div>' : '') + '</div>';
+        + (o.st !== "open" && typeof o.endTrue === "number" ? ' · 到期实测 ' + o.endTrue : '') + (o.revised ? ' · 曾更正口径' : '') + (fin(o.creditTier, 0) >= 2 ? ' · <span class="ig-credit-tag" style="color:#2F6B4F">会议声望「' + esc(creditTerms(o.creditTier).name) + '」锁档（兑现加成/少扣人脉 ' + creditTerms(o.creditTier).connSave + '）</span>' : '') + (rb ? '<div style="margin-top:4px">' + rb + '</div>' : '') + '</div>';
     }).join("");
     var secBtns = [1, 2, 3, 4].map(function (t) {
       var q = docQuote(G, t);
@@ -64017,7 +64047,7 @@ function hxFacTick(){
   HX.infoGate = {
     ensure: ensure, baseClarity: baseClarity, clarityOf: clarityOf, biasMag: biasMag, reportedVal: reportedVal, viewRow: viewRow,
     verifyWhy: verifyWhy, verify: verify, standCosts: standCosts, docQuote: docQuote, peekDoc: peekDoc, pledgePresets: pledgePresets, pledgeWhy: pledgeWhy, pledge: pledge,
-    reviseWhy: reviseWhy, revise: revise, settle: settle, tickMonth: tickMonth, actDom: actDom, panelHtml: panelHtml,
+    reviseWhy: reviseWhy, revise: revise, settle: settle, tickMonth: tickMonth, actDom: actDom, panelHtml: panelHtml, creditTerms: creditTerms, currentCreditTier: currentCreditTier,
     openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, bodyHtml: bodyHtml, DIMS: DIMS, markVerified: markVerified, gateCoverage: gateCoverage
   };
 })(typeof window !== "undefined" ? window : this);
