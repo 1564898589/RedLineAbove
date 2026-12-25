@@ -51474,11 +51474,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.80";
-var GAME_BUILD="2026-12-25.35";
+var GAME_VERSION="0.93.81";
+var GAME_BUILD="2026-12-25.36";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.81",name:"有面",date:"2026-12-25",
+   lead:"只要在任一场合场面成了「镇得住场」（声望 6），你在各说里单独约谈四方时也更有面子：每一方的主收益都 +1 档。",
+   groups:[
+    {kind:"new",items:[
+      "HX.multiVoice.talkRole 接入场合声望：任一场合达到「镇得住场」（≥6）后，单独约谈四角色主收益 +1 档——直接当事人好感/信任 +3→+4、受损群体口碑 +0.3→+0.4、对手派系对方信任 +2→+3、上级组织者高层信任 +0.4→+0.5；其余代价（精力 1、廉洁 -0.2、纪律热度 -0.2、信访 -0.7）不变。",
+      "加成生效时 fx 落 standBoost=1、效果行追加「场合声望加成」，各说自述约谈区显示「场合声望加成：主收益 +1」提示；未到档（0/3）不显示也不改数值。"
+    ]},
+    {kind:"tune",items:[
+      "本次只把场合声望接入各说单独约谈，不改各说事件生成、四角色文本、弧光联动与约谈每月每方一次限制。"
+    ]}
+   ]
+  },
   {v:"0.93.80",name:"分色",date:"2026-12-25",
    lead:"主屏行动卡的线条图标按事分色：应急风险类转砖红、歇一歇转金褐、环保账转松绿、走访调研类转钢蓝，其余保持藏青；图标也补上无障碍隐藏标记。",
    groups:[
@@ -61708,14 +61720,17 @@ function hxFacTick(){
     if (fin(G.energy, 50) < TALK.cost) return { ok: false, err: "精力不足 " + TALK.cost };
     G.energy = r1(clamp(fin(G.energy, 50) - TALK.cost, 0, 100));
     var fx = { energy: -TALK.cost }, text = "", bits = [];
+    var standBoost = 0;
+    try { if (root.HX && HX.toneShow && typeof HX.toneShow.standOf === "function") { ["meet", "inspect", "banquet", "approve"].forEach(function (oc) { if (HX.toneShow.standOf(G, oc).tier >= 2) standBoost = 1; }); } } catch (eSB) { }
+    if (standBoost) fx.standBoost = 1;
     function sg(k, label) { if (fx[k] !== undefined && fx[k] !== 0) bits.push(label + " " + fmtFx(fx[k])); }
     sg("energy", "精力");
     if (role === "direct") {
       if (v.whoId && G.rel && G.rel[v.whoId]) {
-        fx.relLike = tBump(G.rel[v.whoId], "like", 3, -100, 100);
-        fx.relTrust = tBump(G.rel[v.whoId], "trust", 3, 0, 100);
+        fx.relLike = tBump(G.rel[v.whoId], "like", 3 + standBoost, -100, 100);
+        fx.relTrust = tBump(G.rel[v.whoId], "trust", 3 + standBoost, 0, 100);
       } else {
-        fx.popularity = tBump(G.stats, "popularity", 0.2, 0, 100);
+        fx.popularity = tBump(G.stats, "popularity", 0.2 + 0.1 * standBoost, 0, 100);
       }
       if (v.whoId && root.HX && HX.arcLight && typeof HX.arcLight.shiftBy === "function") {
         var ar = HX.arcLight.shiftBy(G, v.whoId, 3, 1, "各说：单独约谈安抚");
@@ -61726,20 +61741,21 @@ function hxFacTick(){
       if (fx.arcScore !== undefined) bits.push("弧光关系分 +" + fx.arcScore + "、善度 +" + fx.arcMoral + (fx.arcToName ? "，转为" + fx.arcToName : ""));
     } else if (role === "hurt") {
       fx.petition = tBump(G.local, "petition", -0.7, 0, 100);
-      fx.popularity = tBump(G.stats, "popularity", 0.3, 0, 100);
+      fx.popularity = tBump(G.stats, "popularity", 0.3 + 0.1 * standBoost, 0, 100);
       text = "你坐下来把" + v.who + "代表提的几条委屈逐条记在本子上，当场给了答复时限，人群里的火气明显小了一截。";
       sg("petition", "信访"); sg("popularity", "口碑");
     } else if (role === "rival") {
-      if (v.whoId && G.rel && G.rel[v.whoId]) fx.rivalTrust = tBump(G.rel[v.whoId], "trust", 2, 0, 100);
+      if (v.whoId && G.rel && G.rel[v.whoId]) fx.rivalTrust = tBump(G.rel[v.whoId], "trust", 2 + standBoost, 0, 100);
       fx.integrity = tBump(G.stats, "integrity", -0.2, 0, 100);
       text = "你托话给" + v.who + "，希望这件事点到为止、双方各退半步；对方应下了，只是你们私下通气的事也让旁人看了去。";
       sg("rivalTrust", "对方信任"); sg("integrity", "廉洁");
     } else {
-      fx.trust = tBump(G.stats, "trust", 0.4, 0, 100);
+      fx.trust = tBump(G.stats, "trust", 0.4 + 0.1 * standBoost, 0, 100);
       if (G.hidden && typeof G.hidden.discipline === "number") fx.discipline = tBump(G.hidden, "discipline", -0.2, 0, 100);
       text = "你提前向" + v.who + "把这件事的前因后果与你的处置思路汇报了一遍，口径对齐了，他点头让你放手去办。";
       sg("trust", "高层信任"); sg("discipline", "纪律热度");
     }
+    if (standBoost) bits.push("场合声望加成");
     v.talk = { k: "talk", role: role, name: TALK.n[role], y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), text: text, fx: fx, fxText: bits.join("、") };
     M.acts.unshift({ y: v.talk.y, m: v.talk.m, id: ev.id, title: ev.title, role: role, who: v.who, k: "talk_" + role, name: "单独约谈·" + TALK.n[role], fx: fx });
     while (M.acts.length > 60) M.acts.pop();
@@ -61754,7 +61770,10 @@ function hxFacTick(){
         + '<div style="color:#5C6570;font-size:11.5px;margin-top:1px">' + esc(v.talk.text) + '</div></div>';
     }
     if (!v.evId) return "";
+    var boostTip = "";
+    try { if (root.HX && HX.toneShow && typeof HX.toneShow.standOf === "function") { var Gt = G0(); if (Gt && ["meet", "inspect", "banquet", "approve"].some(function (oc) { return HX.toneShow.standOf(Gt, oc).tier >= 2; })) boostTip = '<span class="mv-talk-boost" style="font-size:11px;color:#2F6B4F;font-weight:600">场合声望加成：主收益 +1</span>'; } } catch (eTB) { }
     return '<div class="mv-talk" style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">'
+      + boostTip
       + '<button type="button" class="mv-talk-btn" data-role="' + esc(v.role) + '" onclick="HX.multiVoice.actDom(\'talk\',\'' + esc(v.evId) + '|' + esc(v.role) + '\')" style="padding:3px 9px;border-radius:7px;border:1.5px solid #C9C0AE;background:#FBF9F4;cursor:pointer;font-size:11.5px;color:#27384B">单独约谈 · 精力 ' + TALK.cost + '</button>'
       + '<span class="mv-talk-tip" style="font-size:11px;color:#7A6A58">' + esc(TALK.tip[v.role] || "") + '</span></div>';
   }
