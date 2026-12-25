@@ -51474,11 +51474,24 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.60";
-var GAME_BUILD="2026-12-25.15";
+var GAME_VERSION="0.93.61";
+var GAME_BUILD="2026-12-25.16";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.61",name:"余波",date:"2026-12-25",
+   lead:"人变了，不会只挂在墙上：敌对的按月拆台，变质的按月拖累，当面摊牌与反水都写进编年史。",
+   groups:[
+    {kind:"new",items:[
+      "弧光月结新增长期连锁：敌对者每月至多一人公开拆台（口碑 -0.3，写事件 snipe、风闻与日志）；变质者每月至多一人打着你的旗号办事（廉洁 -0.3，写事件 rot、风闻与日志）；均按 seed+ym 哈希确定性抽人，事件与站台/反水共用 A.events（上限 40）。",
+      "弧光面板事件区扩展为「站台 / 反水 / 拆台 / 拖累」，人物卡加一行「按月连锁」写明该阶段每月会发生什么（MONTH_NOTE）。",
+      "补进编年史（hxAnnalsLine）：当面摊牌导致阶段转变、变质者反水递旧账，都记一条「人物弧光」。"
+    ]},
+    {kind:"tune",items:[
+      "只加月结连锁与史册记录，不改阶段判定、四类互动数值与已有站台/反水口径；旧档无 events 仍由 ensure 补齐。"
+    ]}
+   ]
+  },
   {v:"0.93.60",name:"归档",date:"2026-12-25",
    lead:"场面上的话只在当时算数。过了这个月，旧卡挂上「往月」标记，没接的话接不了，只能回看。",
    groups:[
@@ -60278,7 +60291,38 @@ function hxFacTick(){
         A.events.unshift(evL); while (A.events.length > 40) A.events.pop();
         pushRumorSafe(G, "faction", pickL.name + "把旧账递到了上面，说你用人不察。", pickL.id);
         pushLogText(G, "弧光 · " + pickL.name + "（变质）反水：把旧账递了上去，纪律热度 +" + dDisL + "、信访 +" + dPetL + "、高层信任 " + dTrL + "。", "warn");
+        try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("pol", "人物弧光：" + pickL.name + "（变质）把旧账递了上去，反水。"); } catch (e) { }
         mEvents.push(evL);
+      }
+    }
+    /* 敌对者公开拆台（0.93.61「余波」）：每月至多一位，口碑 -0.3 */
+    var hostiles = [];
+    Object.keys(A.people).forEach(function (id) { var p = A.people[id]; if (p && p.stage === "hostile") hostiles.push(p); });
+    if (hostiles.length) {
+      var pickH = hostiles[hash32(String(G.seed || 0) + "|arcHostile|" + ym) % hostiles.length];
+      if (pickH) {
+        var dPopH = bumpStat(G, "popularity", -0.3);
+        var fxH = {}; if (dPopH) fxH.popularity = dPopH;
+        var evH = { y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), kind: "snipe", who: pickH.id, name: pickH.name, text: "在下头说你独断专行（口碑 " + dPopH + "）", fx: fxH };
+        A.events.unshift(evH); while (A.events.length > 40) A.events.pop();
+        pushRumorSafe(G, "faction", pickH.name + "在下面说你独断专行，听的人还不少。", pickH.id);
+        pushLogText(G, "弧光 · " + pickH.name + "（敌对）公开拆台：口碑 " + dPopH + "。", "warn");
+        mEvents.push(evH);
+      }
+    }
+    /* 变质者打着你的旗号办事（0.93.61「余波」）：每月至多一位，廉洁 -0.3 */
+    var rottens = [];
+    Object.keys(A.people).forEach(function (id) { var p = A.people[id]; if (p && p.stage === "rotten") rottens.push(p); });
+    if (rottens.length) {
+      var pickR = rottens[hash32(String(G.seed || 0) + "|arcRotten|" + ym) % rottens.length];
+      if (pickR) {
+        var dIntR = bumpStat(G, "integrity", -0.3);
+        var fxR = {}; if (dIntR) fxR.integrity = dIntR;
+        var evR = { y: fin(G.year, 1), m: fin(G.month, 1), ay: absY(G, G.year), kind: "rot", who: pickR.id, name: pickR.name, text: "在外头打着你的旗号办事（廉洁 " + dIntR + "）", fx: fxR };
+        A.events.unshift(evR); while (A.events.length > 40) A.events.pop();
+        pushRumorSafe(G, "faction", pickR.name + "在外头打着你的旗号办事，风言风语传了回来。", pickR.id);
+        pushLogText(G, "弧光 · " + pickR.name + "（变质）打你旗号办事：廉洁 " + dIntR + "。", "warn");
+        mEvents.push(evR);
       }
     }
     return { changed: changed, ym: ym, events: mEvents };
@@ -60321,6 +60365,7 @@ function hxFacTick(){
     G.energy = r1(clamp(fin(G.energy, 50) - R.cost, 0, 100));
     p.manualYm = ym;
     var res = record(G, npcId, actKey, "当面：" + R.n, { w: 1 });
+    if (res && res.changed) { try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("pol", "人物弧光：你当面「" + R.n + "」，" + p.name + "由" + STAGES[res.from].n + "转为" + STAGES[p.stage].n + "。"); } catch (e) { } }
     try { if (typeof root.save === "function") root.save(); } catch (e) { }
     return { ok: true, res: res, from: res ? res.from : p.stage, to: p.stage, changed: res ? res.changed : false, energy: -R.cost };
   }
@@ -60338,14 +60383,15 @@ function hxFacTick(){
       + '<div style="color:#8A5F1E">私交成功率 ' + sg(m.interact, '%') + ' · 会议表态 ' + sg(m.stance) + ' · 决议执行 ' + sg(m.exec) + last + '</div></div>';
   }
 
+  var EVK = { back: "盟友站台", leak: "变质反水", snipe: "敌对拆台", rot: "变质拖累" };
   function eventsHtml(G, A) {
     var evs = (A && A.events) || [];
     if (!evs.length) return "";
     return '<div class="al-evs" style="margin:8px 0 10px;background:#F2EDE2;border-radius:8px;padding:8px 11px">'
-      + '<div style="font-size:12.5px;font-weight:700;color:#8C3A2B;margin-bottom:3px">近期弧光事件（站台 / 反水）</div>'
+      + '<div style="font-size:12.5px;font-weight:700;color:#8C3A2B;margin-bottom:3px">近期弧光事件（站台 / 反水 / 拆台 / 拖累）</div>'
       + evs.slice(0, 6).map(function (e) {
           return '<div class="al-ev" data-kind="' + esc(e.kind) + '" data-id="' + esc(e.who) + '" style="font-size:12px;line-height:1.7;color:#27384B">'
-            + esc(e.ay) + ' 年 ' + esc(e.m) + ' 月 · <b>' + esc(e.kind === "back" ? "盟友站台" : "变质反水") + '</b> · ' + esc(e.name) + '：' + esc(e.text) + '</div>';
+            + esc(e.ay) + ' 年 ' + esc(e.m) + ' 月 · <b>' + esc(EVK[e.kind] || e.kind) + '</b> · ' + esc(e.name) + '：' + esc(e.text) + '</div>';
         }).join('')
       + '</div>';
   }
@@ -60356,6 +60402,13 @@ function hxFacTick(){
     var col = st === "ally" ? "#2F6B4F" : (st === "coop" ? "#3A5A7A" : (st === "wary" ? "#8A6A2E" : (st === "rotten" ? "#7A2E4A" : "#8C3A2B")));
     return '<span class="al-badge" data-stage="' + esc(st) + '" style="font-size:11.5px;font-weight:700;color:' + col + ';border:1px solid ' + col + ';border-radius:6px;padding:1px 7px">' + esc(STAGES[st] ? STAGES[st].n : st) + '</span>';
   }
+  var MONTH_NOTE = {
+    hostile: "公开拆台（口碑 -0.3/月）",
+    wary: "无固定动作，外压大时会漂移",
+    coop: "无固定动作",
+    ally: "公开站台（信任 +0.4、口碑 +0.3/月）",
+    rotten: "打旗号办事（廉洁 -0.3/月）；背刺过你的人另会反水"
+  };
   function personHtml(p) {
     var m = probMods(G0(), p.id);
     var hist = (p.history || []).slice(-4).reverse().map(function (h) {
@@ -60368,6 +60421,7 @@ function hxFacTick(){
       + '<div style="font-size:12px;color:#5C6570;margin-top:3px">' + esc(STAGES[p.stage] ? STAGES[p.stage].d : '') + '</div>'
       + '<div style="font-size:12px;color:#27384B;margin-top:4px">互动：宽恕 ' + fin(acts.forgive, 0) + ' · 让利 ' + fin(acts.concede, 0) + ' · 联手 ' + fin(acts.ally, 0) + ' · 背刺 ' + fin(acts.betray, 0) + '</div>'
       + '<div style="font-size:12px;color:#8A5F1E;margin-top:3px">后续行为概率：私交成功率 ' + (m.interact > 0 ? '+' : '') + m.interact + '%、会议表态权重 ' + (m.stance > 0 ? '+' : '') + m.stance + '、决议执行折扣 ' + (m.exec > 0 ? '+' : '') + m.exec + '</div>'
+      + '<div class="al-month" style="font-size:12px;color:#5C6570;margin-top:2px">按月连锁：' + esc(MONTH_NOTE[p.stage] || "无") + '</div>'
       + '<div class="al-acts" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + MANUAL_KEYS.map(function (k) {
           var R = MANUAL[k];
           return '<button type="button" class="al-act-btn" data-act="' + k + '" onclick="HX.arcLight.actDom(\'act\',\'' + esc(p.id) + '|' + k + '\')" style="padding:4px 9px;border-radius:7px;border:1.5px solid #D8D0BF;background:#FBF9F4;cursor:pointer;font-size:11.5px;color:#27384B">' + esc(R.n) + ' · 精力 ' + R.cost + '</button>';
@@ -60449,6 +60503,7 @@ function hxFacTick(){
     statsOf: statsOf, personHtml: personHtml, bodyHtml: bodyHtml, screenCardHtml: screenCardHtml,
     openDom: openDom, refreshDom: refreshDom, closeDom: closeDom, actDom: actDom,
     MANUAL: MANUAL, MANUAL_KEYS: MANUAL_KEYS, ROLE_N: ROLE_N, manualAct: manualAct, personBadgeHtml: personBadgeHtml, eventsHtml: eventsHtml,
+    MONTH_NOTE: MONTH_NOTE, EVK: EVK,
     _conflictOf: conflictOf, _crisisOf: crisisOf, _decideStage: decideStage
   };
 })(typeof window !== "undefined" ? window : this);

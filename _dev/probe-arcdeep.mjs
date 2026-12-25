@@ -151,12 +151,13 @@ export default async function (page) {
   }catch(e){return {err:String(e),st:(e&&e.stack||'').slice(0,300)};}})()`);
   const backEv = !D.err && D.evs ? D.evs.filter(e => e.kind === "back")[0] : null;
   const leakEv = !D.err && D.evs ? D.evs.filter(e => e.kind === "leak")[0] : null;
-  ok("D1 月结盟友站台 + 变质反水各一：back.fx.trust=0.4/popularity=0.3，leak.fx.discipline=1.0/petition=0.4/trust=-0.5；总账 信任 -0.1、口碑 +0.3、信访 +0.4（若同日敌对递话另 +0.3）、纪律 +1.0",
-    !D.err && D.resEv === 2 && backEv && leakEv &&
+  const snipeEv = !D.err && D.evs ? D.evs.filter(e => e.kind === "snipe")[0] : null;
+  ok("D1 月结盟友站台 + 变质反水各一：back.fx.trust=0.4/popularity=0.3，leak.fx.discipline=1.0/petition=0.4/trust=-0.5；总账 信任 -0.1、口碑 +0.3（若同日敌对拆台另 -0.3）、信访 +0.4（若同日敌对递话另 +0.3）、纪律 +1.0",
+    !D.err && D.resEv >= 2 && D.evs.length === D.resEv && backEv && leakEv &&
     Math.abs(backEv.fx.trust - 0.4) < 0.001 && Math.abs(backEv.fx.popularity - 0.3) < 0.001 &&
     Math.abs(leakEv.fx.discipline - 1.0) < 0.001 && Math.abs(leakEv.fx.petition - 0.4) < 0.001 && Math.abs(leakEv.fx.trust + 0.5) < 0.001 &&
     backEv.who === D.allyId && leakEv.who === D.rotId &&
-    Math.abs(D.d.tr + 0.1) < 0.001 && Math.abs(D.d.pop - 0.3) < 0.001 &&
+    Math.abs(D.d.tr + 0.1) < 0.001 && Math.abs(D.d.pop - (0.3 + (snipeEv ? snipeEv.fx.popularity : 0))) < 0.001 &&
     Math.abs(D.d.pet - (0.4 + (D.badFire ? 0.3 : 0))) < 0.001 && Math.abs(D.d.dis - 1.0) < 0.001, D);
   ok("D2 事件写日志（公开站台/反水）、留风闻（替你说话/旧账）；同月再调 tickMonth 幂等返回 null",
     !D.err && D.d.logN >= 2 && D.logs.indexOf("公开站台") >= 0 && D.logs.indexOf("反水") >= 0 && D.d.rumN >= 2 &&
@@ -176,13 +177,16 @@ export default async function (page) {
     AL.tickMonth(G);
     var w1 = A.events[0] && A.events[0].who;
     var ev1 = JSON.stringify(A.events[0]);
+    var b1 = A.events.filter(function(e){ return e.kind === 'back'; })[0];
+    var bw1 = b1 && b1.who;
     A.events = []; A.lastYm = 0;
     AL.tickMonth(G);
     var w2 = A.events[0] && A.events[0].who;
     var ev2 = JSON.stringify(A.events[0]);
     // 存档往返
     var round = JSON.parse(JSON.stringify(A.events));
-    var rtOk = round.length === 1 && round[0].who === w1 && typeof round[0].fx.trust === 'number';
+    var rBack = round.filter(function(e){ return e.kind === 'back'; })[0];
+    var rtOk = round.length >= 1 && !!rBack && rBack.who === bw1 && typeof rBack.fx.trust === 'number';
     // 旧档缺 events 再 ensure
     var oldA = {v:1, people: A.people, log: [], acts: []};
     G.arcLight = oldA; var A2 = AL.ensure(G);
