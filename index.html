@@ -51477,11 +51477,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.113";
-var GAME_BUILD="2026-12-25.69";
+var GAME_VERSION="0.93.114";
+var GAME_BUILD="2026-12-25.70";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.114",name:"即览",date:"2026-12-26",
+   lead:"「出行」里换选目的地城市时不再重绘整屏：城市胶囊原地高亮并带过渡，上方位置小图与下方城市名片、路费方式表即时替换，常去速达、行程记录和页面滚动位置原样不动，挨个比价选城更顺滑。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.travel 拆出 previewInnerHtml(G,T,cur) 片段与 refreshTravelDest() 局部刷新：处于 travel 屏且 .tr-pick-box/.tr-map-slot 与带 data-did 的城市胶囊在 DOM 中时，setDest 仅更新小地图与目的地预览容器，原地同步胶囊 on 与 aria-pressed（胶囊节点不重建、焦点保留、触发 CSS 过渡），保存恢复 .screen 滚动位置，不调用 root.render()。",
+      "城市胶囊加 data-did 属性，胶囊边框色纳入 0.18s 过渡；同键重复点选直接返回 false 不刷新。"
+    ]},
+    {kind:"fix",items:[
+      "非 travel 屏、预览容器缺失或旧胶囊未带 data-did 时回退原 root.render() 完整重绘并补齐 data-did，保证旧页面切换兼容。"
+    ]}
+   ]
+  },
   {v:"0.93.113",name:"顺轴",date:"2026-12-26",
    lead:"「历史年表」里点筛选（个人履历/政事/新闻/直播等）不再重算全量条目、不重绘整屏：只换下面那条时间轴，上方统计与筛选胶囊原地更新，滚动位置不动，连点筛选更跟手。",
    groups:[
@@ -141169,7 +141181,7 @@ function meetOrdersCardHtml(){
     ".tr-now{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:baseline;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-top:10px}",
     ".tr-now b{font-size:15px}",
     ".tr-dests{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}",
-    ".tr-chip{padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2);font-size:12.5px;cursor:pointer;transition:background .18s ease,color .18s ease}",
+    ".tr-chip{padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2);font-size:12.5px;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease}",
     ".tr-chip:hover{background:var(--paper-3,#efe9dd)}",
     ".tr-chip.on{background:var(--ink,#2b2620);color:var(--paper,#faf6ee);border-color:var(--ink,#2b2620)}",
     ".tr-chip em{font-style:normal;opacity:.6;margin-left:5px;font-size:11.5px}",
@@ -141269,7 +141281,7 @@ function meetOrdersCardHtml(){
               + "<button class='mini-btn' onclick=\"HX.travel.stay('hotel')\">宾馆 ¥90 · 回 18</button><em style='font-style:normal;opacity:.65;font-size:11.5px'>一月一次</em>") + "</span>"
         : "<span style='font-size:12px;color:var(--ink-3)'>人在常驻地的可以直接选城出发；在外时这里会出现回常驻地与住店歇脚。</span>")
       + "</div>";
-    h += miniMapHtml(T.loc, cur ? { k: cur.k, city: cur.city } : null, "去");
+    h += "<div class='tr-map-slot'>" + miniMapHtml(T.loc, cur ? { k: cur.k, city: cur.city } : null, "去") + "</div>";
 
     /* 常去速达：按 T.trips 实账统计最常去的 3 个可达目的地；没有记录时给最近的两座城作起步建议 */
     var cntMap = {}, cityLabel = {};
@@ -141307,7 +141319,7 @@ function meetOrdersCardHtml(){
     T.trips.forEach(function (t) { if (t) beenMap[t.tk + "|" + t.tc] = (beenMap[t.tk + "|" + t.tc] || 0) + 1; });
     function chip(d) {
       var bc = beenMap[d.k + "|" + d.city] || 0;
-      return "<button type='button' title='" + esc(d.title) + " · 约 " + (d.km == null ? "—" : d.km) + " km" + (bc ? " · 去过 " + bc + " 次" : "") + "' class='tr-chip" + (d.id === SEL ? " on" : "") + "' aria-pressed='" + (d.id === SEL ? "true" : "false") + "' onclick=\"HX.travel.setDest('" + esc(d.id) + "')\">"
+      return "<button type='button' title='" + esc(d.title) + " · 约 " + (d.km == null ? "—" : d.km) + " km" + (bc ? " · 去过 " + bc + " 次" : "") + "' data-did='" + esc(d.id) + "' class='tr-chip" + (d.id === SEL ? " on" : "") + "' aria-pressed='" + (d.id === SEL ? "true" : "false") + "' onclick=\"HX.travel.setDest('" + esc(d.id) + "')\">"
         + "<span>" + esc(d.title) + "</span><em>" + (d.km == null ? "—" : d.km + " km") + (bc && d.km != null ? "·" + bc : "") + "</em></button>";
     }
     if (nearDs.length) {
@@ -141316,24 +141328,7 @@ function meetOrdersCardHtml(){
     }
     h += "<div class='tr-h'>去哪儿<span>外省省城 " + farDs.length + " 个</span></div>";
     h += "<div class='tr-dests tr-far'>" + farDs.map(chip).join("") + "</div>";
-    if (cur) {
-      var di = destInfo(G, cur);
-      h += destCardHtml(G, cur, di);
-      var modes = modesFor(G, cur.km == null ? 0 : cur.km);
-      h += "<div class='tr-h'>怎么走<span>挑一种 · 到站后世界前进一个时段" + (T.prefMode ? " · 常用走法已标角标" : "") + "</span></div>";
-      h += "<div class='tr-way'><div class='row'><span>方式</span><span>路上</span><span>路费</span><span>说明</span><span></span></div>"
-        + modes.map(function (m) {
-          return "<div class='row" + (m.why ? " off" : "") + (m.k === T.prefMode ? " fav" : "") + "'>"
-            + "<span>" + esc(m.n) + (m.k === T.prefMode ? "<em class='tr-fav-tag'>常用</em>" : "") + "</span>"
-            + "<span>" + (m.hours > 48 ? "两段 · " + fmtH(m.hours) : fmtH(m.hours)) + "</span>"
-            + "<span>" + yuan(m.cost) + "</span>"
-            + "<span class='d'>" + esc(m.why || m.d) + "</span>"
-            + (m.why ? "<span></span>" : "<span><button class='mini-btn' onclick=\"HX.travel.act('" + cur.k + "','" + esc(cur.city) + "','" + m.k + "')\">出发</button></span>")
-            + "</div>";
-        }).join("") + "</div>";
-      h += "<div class='es-note' style='margin-top:8px;font-size:12px'>去到 " + esc(di.cityMode ? cur.city : (cur.n + " · " + cur.city)) + "：一段行程占一个时段，世界照常运转；到站扣 6 点精力" + (di.erHere.length ? "，手上 " + di.erHere.length + " 句托你带的话一到就自动带到。" : "。") + "</div>";
-      h += localPplHtml(cur, di);
-    }
+    h += "<div class='tr-pick-box'>" + previewInnerHtml(G, T, cur) + "</div>";
     /* 行程总账：全部来自 T.trips 实账 */
     var totKm = 0, totCost = 0, cCity = {}, cMode = {};
     T.trips.forEach(function (t) {
@@ -141369,14 +141364,66 @@ function meetOrdersCardHtml(){
     var near = cs.filter(function (c) { return c && c.n && c.n !== T.loc.city; }).length;
     return "身在 " + labelOf(T.loc) + " · 本省 " + near + " 市可去 · " + regions().length + " 省会可达";
   }
-  function setDest(k) { SEL = k; try { root.render(); } catch (e) { } }
+  function previewInnerHtml(G, T, cur) {
+    if (!cur) return "";
+    var h = "", di = destInfo(G, cur);
+    h += destCardHtml(G, cur, di);
+    var modes = modesFor(G, cur.km == null ? 0 : cur.km);
+    h += "<div class='tr-h'>怎么走<span>挑一种 · 到站后世界前进一个时段" + (T.prefMode ? " · 常用走法已标角标" : "") + "</span></div>";
+    h += "<div class='tr-way'><div class='row'><span>方式</span><span>路上</span><span>路费</span><span>说明</span><span></span></div>"
+      + modes.map(function (m) {
+        return "<div class='row" + (m.why ? " off" : "") + (m.k === T.prefMode ? " fav" : "") + "'>"
+          + "<span>" + esc(m.n) + (m.k === T.prefMode ? "<em class='tr-fav-tag'>常用</em>" : "") + "</span>"
+          + "<span>" + (m.hours > 48 ? "两段 · " + fmtH(m.hours) : fmtH(m.hours)) + "</span>"
+          + "<span>" + yuan(m.cost) + "</span>"
+          + "<span class='d'>" + esc(m.why || m.d) + "</span>"
+          + (m.why ? "<span></span>" : "<span><button class='mini-btn' onclick=\"HX.travel.act('" + cur.k + "','" + esc(cur.city) + "','" + m.k + "')\">出发</button></span>")
+          + "</div>";
+      }).join("") + "</div>";
+    h += "<div class='es-note' style='margin-top:8px;font-size:12px'>去到 " + esc(di.cityMode ? cur.city : (cur.n + " · " + cur.city)) + "：一段行程占一个时段，世界照常运转；到站扣 6 点精力" + (di.erHere.length ? "，手上 " + di.erHere.length + " 句托你带的话一到就自动带到。" : "。") + "</div>";
+    h += localPplHtml(cur, di);
+    return h;
+  }
+
+  function refreshTravelDest() {
+    if (typeof document === "undefined" || !root.document) return false;
+    var G = root.G;
+    if (!G || G.screen !== "travel") return false;
+    var box = document.querySelector(".tr-pick-box"), mapSlot = document.querySelector(".tr-map-slot");
+    var chips = document.querySelectorAll(".tr-chip[data-did]");
+    if (!box || !mapSlot) return false;
+    if (document.querySelector(".tr-chip") && !chips.length) return false;
+    var T = ensure(G), ds = dests(G);
+    if (!SEL || !ds.some(function (d) { return d.id === SEL; })) SEL = ds.length ? ds[0].id : "";
+    var cur = ds.filter(function (d) { return d.id === SEL; })[0];
+    var sc = document.querySelector(".screen"), stTop = sc ? sc.scrollTop : null;
+    var wy = 0; try { wy = window.scrollY || 0; } catch (eW) { }
+    mapSlot.innerHTML = miniMapHtml(T.loc, cur ? { k: cur.k, city: cur.city } : null, "去");
+    box.innerHTML = previewInnerHtml(G, T, cur);
+    for (var i = 0; i < chips.length; i++) {
+      var on = chips[i].getAttribute("data-did") === SEL;
+      if (chips[i].classList.contains("on") !== on) chips[i].classList.toggle("on", on);
+      chips[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    if (sc && stTop !== null && sc.scrollTop !== stTop) sc.scrollTop = stTop;
+    try { if ((window.scrollY || 0) !== wy) window.scrollTo(0, wy); } catch (eW2) { }
+    return true;
+  }
+
+  function setDest(k) {
+    if (SEL === k) return false;
+    SEL = k;
+    if (refreshTravelDest()) return true;
+    try { root.render(); } catch (e) { }
+    return true;
+  }
   function act(k, city, mode) {
     var r = depart(root.G, k, city, mode);
     if (!r.ok) { try { root.toast(r.err); } catch (e) { } return; }
     try { root.render(); } catch (e) { }
   }
 
-  HX.travel = { ensure: ensure, depart: depart, modes: modesFor, km: kmOf, homeLoc: homeLoc, label: labelOf, screenHtml: screenHtml, navHint: navHint, setDest: setDest, act: act, stay: stay, miniMap: miniMapHtml, MODES: MODES, destInfo: destInfo, goVisit: goVisit };
+  HX.travel = { ensure: ensure, depart: depart, modes: modesFor, km: kmOf, homeLoc: homeLoc, label: labelOf, screenHtml: screenHtml, navHint: navHint, setDest: setDest, refreshLocal: refreshTravelDest, act: act, stay: stay, miniMap: miniMapHtml, MODES: MODES, destInfo: destInfo, goVisit: goVisit };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
 </script>
