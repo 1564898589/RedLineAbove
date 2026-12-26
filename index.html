@@ -51477,11 +51477,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.120";
-var GAME_BUILD="2026-12-25.76";
+var GAME_VERSION="0.93.121";
+var GAME_BUILD="2026-12-25.77";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.121",name:"轻球",date:"2026-12-26",
+   lead:"「全球经济」里切页签、进个股详情再返回、按交易所/行业/排序/搜索筛选个股、切换时间周期或历史/宏观国家、点开财经新闻时，不再每次写一遍大存档再重画整屏：顶部页签栏原地不动只同步选中高亮，只换正文槽内容，且这些纯看界面的操作不再立即触发整档写盘。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.globe 拆出 bodyHtml(G,st) 片段，正文包进 .gl-body-slot 槽位，顶部 .gl-tab 增加 data-gt 与 0.16s 颜色过渡；新增 refreshGlobeLocal(opts)：处于 globe 屏且 .scr-globe/.gl-body-slot/.gl-tabs 齐备时，act 的 12 项纯视图操作（tab/open/back/tf/span/ex/sector/sort/q/hctry/mctry/news）只更新 .gl-body-slot 内部 HTML 并原位同步 .gl-tab 的 on/aria-pressed，顶部标题页签栏节点身份保持不变。",
+      "上述纯视图操作在局部刷新成功时不再调用 root.save() 与 root.render()（视图状态留在内存 ui 并同步 st.ui，随后真实交易、月结或自动存档一并落盘）；滚动行为与原逻辑一致（tab/open/ex/sector/q/hctry/mctry/news 回顶、back 恢复 _listScroll、tf/span/sort 保留当前滚动），open/back 仍在离开个股详情前记住列表滚动位置。"
+    ]},
+    {kind:"fix",items:[
+      "局部替换正文后按原控件 id、onchange 或 onclick 归还焦点（preventScroll），点「搜索」后焦点与光标回到 #gl-q 末尾；不在 globe 屏或槽位缺失时回退原 save()+render() 与滚动恢复逻辑，真实买卖交易 trade 始终走原 save()+render() 全量结算刷新。"
+    ]}
+   ]
+  },
   {v:"0.93.120",name:"聆曲",date:"2026-12-26",
    lead:"「音乐鉴赏室」里切分类页签、收藏或取消收藏曲目时，不再每次重画整屏：正在播放的封面横幅、设置面板与底部授权说明原地不动，切页签只换曲目列表，收藏只同步徽标数字与当前列表，也不再因切页签触发整档序列化。",
    groups:[
@@ -149529,22 +149541,69 @@ function meetOrdersCardHtml(){
   function _glScroll() { var sc = _glScreen(); return sc ? sc.scrollTop : 0; }
   function _glSetScroll(y) { var sc = _glScreen(); if (sc) sc.scrollTop = y || 0; }
   function setUi(patch) { var G = root.G; var st = G ? ensure(G) : null; for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) ui[k] = patch[k]; if (st) st.ui = { tab: ui.tab, q: ui.q, ex: ui.ex, sector: ui.sector, sort: ui.sort, firm: ui.firm, tf: ui.tf, span: ui.span, histCtry: ui.histCtry, macroCtry: ui.macroCtry, newsId: ui.newsId }; }
+  function refreshGlobeLocal(opts) {
+    var G = root.G, doc = root.document;
+    if (!G || !doc || G.screen !== "globe") return false;
+    var sc = doc.querySelector(".scr-globe"); if (!sc) return false;
+    var slot = sc.querySelector(".gl-body-slot"), tabsBox = sc.querySelector(".gl-tabs");
+    if (!slot || !tabsBox) return false;
+    opts = opts || {};
+    var prevTop = _glScroll(), active = doc.activeElement, restoreKey = null, restoreKind = "";
+    if (active && slot.contains(active)) {
+      if (active.id) { restoreKey = active.id; restoreKind = "id"; }
+      else if (active.getAttribute("onchange")) { restoreKey = active.getAttribute("onchange"); restoreKind = "onchange"; }
+      else if (active.getAttribute("onclick")) { restoreKey = active.getAttribute("onclick"); restoreKind = "onclick"; }
+    }
+    if (ui.tab === "exchanges" || ui.tab === "firms") ui.lastTab = ui.tab;
+    slot.innerHTML = bodyHtml(G, ensure(G));
+    var btns = tabsBox.querySelectorAll(".gl-tab[data-gt]");
+    for (var i = 0; i < btns.length; i++) {
+      var on = ui.tab === btns[i].getAttribute("data-gt");
+      if (btns[i].classList.contains("on") !== on) btns[i].classList.toggle("on", on);
+      btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    if (opts.qFocus) {
+      var qel = doc.getElementById("gl-q");
+      if (qel && qel.focus) {
+        try { qel.focus({ preventScroll: true }); var L = qel.value ? qel.value.length : 0; if (qel.setSelectionRange) qel.setSelectionRange(L, L); } catch (e2) { }
+      }
+    } else if (restoreKey) {
+      var cands = slot.querySelectorAll("[id],[onchange],[onclick]"), hit = null;
+      for (var j = 0; j < cands.length; j++) {
+        if (restoreKind === "id" && cands[j].id === restoreKey) { hit = cands[j]; break; }
+        if (restoreKind !== "id" && cands[j].getAttribute(restoreKind) === restoreKey) { hit = cands[j]; break; }
+      }
+      if (hit && hit.focus) { try { hit.focus({ preventScroll: true }); } catch (e3) { } }
+    }
+    if (opts.scrollTop) _glSetScroll(0);
+    else if (typeof opts.scrollY === "number") _glSetScroll(opts.scrollY);
+    else _glSetScroll(prevTop);
+    return true;
+  }
   function act(k, v, ev) {
-    var G = root.G; if (!G) return;
+    var G = root.G; if (!G) return false;
     if (ev && ev.stopPropagation) ev.stopPropagation();
-    if (k === "tab") { setUi({ tab: v, firm: null }); }
-    else if (k === "open") { if (ui.tab !== "detail") _listScroll = _glScroll(); setUi({ tab: "detail", firm: v }); _restoreScroll = 0; }
-    else if (k === "back") { setUi({ tab: ui.lastTab || "firms", firm: null }); _restoreScroll = _listScroll || 0; }
-    else if (k === "tf") { var st0 = ensure(G); var f0 = findInst(G, st0, ui.firm); setUi({ tf: v }); }
-    else if (k === "span") { setUi({ span: parseInt(v, 10) || 60 }); }
-    else if (k === "ex") { setUi({ ex: v, tab: "firms" }); }
-    else if (k === "sector") { setUi({ sector: v, tab: "firms" }); }
-    else if (k === "sort") { setUi({ sort: v }); }
-    else if (k === "q") { var inp = document.getElementById("gl-q"); setUi({ q: inp ? String(inp.value || "").trim() : "" , tab: "firms" }); }
-    else if (k === "hctry") { setUi({ histCtry: v, tab: "history" }); }
-    else if (k === "mctry") { setUi({ macroCtry: v, tab: "macro" }); }
-    else if (k === "news") { setUi({ newsId: v, tab: "news" }); }
-    else if (k === "trade") {
+    var isView = (k === "tab" || k === "open" || k === "back" || k === "tf" || k === "span" || k === "ex" || k === "sector" || k === "sort" || k === "q" || k === "hctry" || k === "mctry" || k === "news");
+    if (isView) {
+      if (k === "tab") { setUi({ tab: v, firm: null }); }
+      else if (k === "open") { if (ui.tab !== "detail") _listScroll = _glScroll(); setUi({ tab: "detail", firm: v }); }
+      else if (k === "back") { setUi({ tab: ui.lastTab || "firms", firm: null }); }
+      else if (k === "tf") { setUi({ tf: v }); }
+      else if (k === "span") { setUi({ span: parseInt(v, 10) || 60 }); }
+      else if (k === "ex") { setUi({ ex: v, tab: "firms" }); }
+      else if (k === "sector") { setUi({ sector: v, tab: "firms" }); }
+      else if (k === "sort") { setUi({ sort: v }); }
+      else if (k === "q") { var inp = document.getElementById("gl-q"); setUi({ q: inp ? String(inp.value || "").trim() : "" , tab: "firms" }); }
+      else if (k === "hctry") { setUi({ histCtry: v, tab: "history" }); }
+      else if (k === "mctry") { setUi({ macroCtry: v, tab: "macro" }); }
+      else if (k === "news") { setUi({ newsId: v, tab: "news" }); }
+      var lopts = {};
+      if (k === "open" || k === "tab" || k === "ex" || k === "sector" || k === "q" || k === "hctry" || k === "mctry" || k === "news") lopts.scrollTop = true;
+      else if (k === "back") lopts.scrollY = _listScroll || 0;
+      if (k === "q") lopts.qFocus = true;
+      if (refreshGlobeLocal(lopts)) { _restoreScroll = null; return true; }
+      _restoreScroll = k === "open" ? 0 : (k === "back" ? (_listScroll || 0) : null);
+    } else if (k === "trade") {
       var st = ensure(G); var inp = document.getElementById(v === "b" ? "gl-buy" : "gl-sell");
       var sh = inp ? parseInt(inp.value, 10) : 0;
       if (!sh || sh <= 0) { st.ui = { t: "请先填写整手股数（100 的整数倍）。", cls: "dn" }; }
@@ -149561,6 +149620,7 @@ function meetOrdersCardHtml(){
       if (_restoreScroll !== null) { _glSetScroll(_restoreScroll); _restoreScroll = null; }
       else if (k === "tab" || k === "ex" || k === "sector" || k === "q" || k === "hctry" || k === "mctry" || k === "news") _glSetScroll(0);
     } catch (e) { _restoreScroll = null; }
+    return false;
   }
   function refresh() { try { if (root.save) root.save(); if (root.render) root.render(); } catch (e) { } }
 
@@ -149574,8 +149634,8 @@ function meetOrdersCardHtml(){
   function topbar(G, st, title) {
     var tabs = [["home", "行情首页"], ["exchanges", "交易所"], ["firms", "全球个股"], ["chain", "产业链"], ["macro", "宏观外资"], ["history", "历史基线"], ["news", "财经新闻"]];
     var h = '<div class="gl-head"><div class="gl-title"><button class="gl-back" onclick="closeScreen()">返回</button><span>' + esc(title || "全球经济与全球市场") + '</span><span class="gl-sub">' + esc((GEO_COUNTRY || "东澜")) + " · " + ay() + "年" + fin(G && G.month, 1) + "月</span></div><div class=\"gl-tabs\">";
-    tabs.forEach(function (t) { h += '<button class="gl-tab' + (ui.tab === t[0] ? " on" : "") + '" aria-pressed="' + (ui.tab === t[0] ? "true" : "false") + '" onclick="HX.globe.act(\'tab\',\'' + t[0] + '\')">' + t[1] + '</button>'; });
-    h += '<button class="gl-tab' + (ui.tab === "detail" ? " on" : "") + '" aria-pressed="' + (ui.tab === "detail" ? "true" : "false") + '" onclick="HX.globe.act(\'tab\',\'detail\')">个股详情</button>';
+    tabs.forEach(function (t) { h += '<button class="gl-tab' + (ui.tab === t[0] ? " on" : "") + '" data-gt="' + t[0] + '" aria-pressed="' + (ui.tab === t[0] ? "true" : "false") + '" onclick="HX.globe.act(\'tab\',\'' + t[0] + '\')">' + t[1] + '</button>'; });
+    h += '<button class="gl-tab' + (ui.tab === "detail" ? " on" : "") + '" data-gt="detail" aria-pressed="' + (ui.tab === "detail" ? "true" : "false") + '" onclick="HX.globe.act(\'tab\',\'detail\')">个股详情</button>';
     h += '</div></div>';
     if (st.ui && st.ui.t) h += '<div class="gl-msg ' + esc(st.ui.cls || "up") + '">' + esc(st.ui.t) + '</div>';
     return h;
@@ -149897,7 +149957,7 @@ function meetOrdersCardHtml(){
       '.gl-back{padding:5px 11px;border-radius:8px;border:1px solid var(--line-2,#CFC5AC);background:var(--paper-2,#FCFAF3);color:var(--navy,#27384B);cursor:pointer;font-size:12px;font-family:inherit;line-height:1.5}',
       '.gl-back:hover{background:var(--paper-3,#EFE9DA);border-color:var(--navy,#27384B)}',
       '.gl-tabs{display:flex;gap:4px;flex-wrap:wrap}',
-      '.gl-tab{padding:5px 12px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--ink-2,#545B63);font-size:12.5px;cursor:pointer;font-family:inherit;line-height:1.5}',
+      '.gl-tab{padding:5px 12px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--ink-2,#545B63);font-size:12.5px;cursor:pointer;font-family:inherit;line-height:1.5;transition:background-color .16s,color .16s,border-color .16s}',
       '.gl-tab:hover{background:var(--paper-3,#EFE9DA);color:var(--navy,#27384B)}',
       '.gl-tab.on{background:var(--navy,#27384B);color:#F6F1E4;border-color:var(--navy,#27384B);font-weight:600}',
       '.gl-msg{padding:8px 12px;border-radius:9px;background:var(--seal-soft,#F3E2DF);border:1px solid #E6C3BD;color:#7E2A21;font-size:12px;margin-bottom:10px;line-height:1.5}',
@@ -150103,14 +150163,7 @@ function meetOrdersCardHtml(){
       var s = document.createElement("style"); s.id = "hx-globe-css"; s.textContent = cssText(); document.head.appendChild(s);
     } catch (e) { }
   }
-  function screenHtml() {
-    var G = root.G; if (!G) return "";
-    installCss();
-    var st = ensure(G);
-    try { tick(G); } catch (e) { }
-    if (!ui.tab) ui.tab = "home";
-    if (ui.tab === "exchanges") ui.lastTab = "exchanges";
-    if (ui.tab === "firms") ui.lastTab = "firms";
+  function bodyHtml(G, st) {
     var body = "";
     try {
       if (ui.tab === "exchanges") body = exchangesHtml(G, st);
@@ -150122,7 +150175,17 @@ function meetOrdersCardHtml(){
       else if (ui.tab === "news") body = newsHtml(G, st);
       else body = homeHtml(G, st);
     } catch (e) { body = '<div class="gl-empty">页面渲染出错：' + esc(e && (e.stack || e.message) || e) + '</div>'; }
-    return '<div class="screen scr-globe" data-screen="globe"><div class="gl-wrap">' + topbar(G, st) + body + '</div></div>';
+    return body;
+  }
+  function screenHtml() {
+    var G = root.G; if (!G) return "";
+    installCss();
+    var st = ensure(G);
+    try { tick(G); } catch (e) { }
+    if (!ui.tab) ui.tab = "home";
+    if (ui.tab === "exchanges") ui.lastTab = "exchanges";
+    if (ui.tab === "firms") ui.lastTab = "firms";
+    return '<div class="screen scr-globe" data-screen="globe"><div class="gl-wrap">' + topbar(G, st) + '<div class="gl-body-slot">' + bodyHtml(G, st) + '</div></div></div>';
   }
 
   HX.globe = {
@@ -150151,6 +150214,7 @@ function meetOrdersCardHtml(){
   HX.globe.screenHtml = screenHtml;
   HX.globe.navHint = navHint;
   HX.globe.act = act;
+  HX.globe.refreshLocal = function () { return refreshGlobeLocal({}); };
   function openDetail(id) {
     if (ui.tab !== "detail") _listScroll = _glScroll();
     setUi({ tab: "detail", firm: id });
