@@ -51520,11 +51520,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.128";
-var GAME_BUILD="2026-12-25.84";
+var GAME_VERSION="0.93.129";
+var GAME_BUILD="2026-12-25.85";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.129",name:"轻礼",date:"2026-12-26",
+   lead:"在物件背包里点「留着登门带 / 不带着登门」、或在登门拜访页点「不带」时，不再整屏重画：背包列表、物件详情与滚动位置原地保留，只更新那一个按钮与提示，登门页的携礼提示条直接收起。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.items.visToggle 在物件屏（G.screen === 'items'）改走既有 refreshItems() 局部重绘：只替换 .screen-in 内容并保留 .screen 滚动、按 onclick 找回同一操作按钮归还焦点，免 root.render()；visClear 在登门屏（G.screen === 'visit'）直接移除 .iy-vis 携礼提示条并清空 visIid，保留页面其余内容与滚动，免 root.render()。"
+    ]},
+    {kind:"fix",items:[
+      "不在 items / visit 屏或对应容器缺失时回退原 root.render() 全量重绘；visIid 数据照旧记在物件账内随存档保存。"
+    ]}
+   ]
+  },
   {v:"0.93.128",name:"轻闻",date:"2026-12-26",
    lead:"「新闻中心」里切栏目页签、搜关键词、清空搜索时，不再整屏重画：滚动快讯、督办清单与栏目页签原地不动，只换搜索栏与下方稿件列表，搜索后光标回到搜索框，切栏目回到顶部，这些纯看稿件的操作也不再立即整档写盘。",
    groups:[
@@ -145730,7 +145741,9 @@ function meetOrdersCardHtml(){
   function visToggle(iid) {
     var G = gm(), S = ensure(G);
     S.visIid = S.visIid === iid ? "" : iid;
+    if (typeof refreshItems === "function" && refreshItems()) return true;
     try { root.render(); } catch (e) { }
+    return false;
   }
   function visBar(G) {
     var S = ensure(G), it = S.visIid ? findIt(G, S.visIid) : null;
@@ -145739,7 +145752,16 @@ function meetOrdersCardHtml(){
     return "<div class='iy-vis'>这次上门带：<b>" + esc(g.n) + "</b> · " + money(valOf(G, it))
       + "<button class='mini-btn' onclick=\"HX.items.visClear()\">不带</button></div>";
   }
-  function visClear() { var S = ensure(gm()); S.visIid = ""; try { root.render(); } catch (e) { } }
+  function visClear() {
+    var S = ensure(gm()); S.visIid = "";
+    var doc = root.document;
+    if (doc && root.G && root.G.screen === "visit") {
+      var bar = doc.querySelector(".iy-vis");
+      if (bar && bar.parentNode) { try { bar.parentNode.removeChild(bar); return true; } catch (eR) { } }
+    }
+    try { root.render(); } catch (e) { }
+    return false;
+  }
   function visApply(G, n) {
     var S = ensure(G), it = S.visIid ? findIt(G, S.visIid) : null;
     if (!it || !n) return null;
