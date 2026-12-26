@@ -51477,11 +51477,26 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.106";
-var GAME_BUILD="2026-12-25.62";
+var GAME_VERSION="0.93.107";
+var GAME_BUILD="2026-12-25.63";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.107",name:"结缘",date:"2026-12-26",
+   lead:"婚姻说亲屏补齐玩家底牌、相性与引见起点好感参考、两家三笔账预估、默认/相性排序与在筛条件胶囊、持久牵线回访簿；走动中屏补本月还能不能走动与下一关好感/情分门槛策略卡，并把往来流水与事件簿一直错印成「1年1月」的年份改回真实公元年。",
+   groups:[
+    {kind:"new",items:[
+      "未婚页新增「你的说亲底牌」卡：年龄、职级层级、出身标签（转中文）、家风环境账加减分与籍贯真实读数，并讲清门第账、家风往来、意愿账三笔账怎么算",
+      "候选卡与三张推荐卡亮出 compat 相性与 affBase 引见起点好感（对照初步交往 14 点底线），候选卡可展开按起点好感预估的联姻接受度三笔账与在册者翻档；筛选结果支持默认/相性排序切换与在筛条件胶囊单独摘除，默认顺序不动",
+      "新增持久 f.romHist 说亲与走动底账（上限 36 条）：记录每次引见成败、断线与登记成家，在未婚页与走动中页渲染「牵线回访簿」（累计引见/成/婉拒统计、最近 8 条与再托一次、翻档案入口）",
+      "走动中 pursuitHtml 新增「下一步怎么处最划算」策略卡：本月还能否走动（含被回绝也耗本月次数）、当前阶段到下一关 NEED 门槛差额、对方最吃话题（talkBest）、家庭接触两关、协商每回推进区间与领证情分 55 门槛及点头把握",
+      "已婚页补「这一路怎么过来的」缘分回顾卡（相识/成婚/携手年数、当年说亲三笔事、感情与分居健康实读数）"
+    ]},
+    {kind:"fix",items:[
+      "出行小图底注「里程为省会坐标口径约数」颜色由 #7A7062 改深至 #4E5A64（原对比度 4.39 不达 AA 4.5），uxpolish19 回 11/11",
+      "修 pushRomLog 把局内第几年 g.year 当公元年存入 rom.log，导致界面打印「1年1月」且 marEv 时间轴错乱：新日志改存 nowY()，显示与并入 marEv 统一经 calY 把旧档小年份换算回公元年；endPursuit 的 romNote.y 同步改公元年"
+    ]}
+   ]},
   {v:"0.93.106",name:"在途",date:"2026-12-26",
    lead:"出行屏重做位置小图、常去速达与目的地档案：小图从 420 宽小框放大到整幅 640×206 宽图，站名标签不再互相压字，图下直接写明最快走法与路费区间；新增按真实行程统计的「常去速达」卡与出行总账（累计里程、路费、最常去城市、常用方式），常用走法在价目表里挂角标。行程记录里早就算出来的「顺手捎到几句」「自驾后车况」以前从不显示，现在逐段亮出来；目的地那边的人扩充到 6 位且每位可翻档。另修两处真 bug：人在目标城市点「到了就去拜访」会被「你人已经在这里了」挡住打不开拜访页，且反复连试多种走法；招待所/宾馆本月已歇过也不再假装能再住。",
    groups:[
@@ -118806,7 +118821,7 @@ var HX_GD = (function () {
   var FILTER_KEYS = ["age", "bg", "job", "tier", "region", "infl", "trait", "edu", "tie"];
   var FILTER_TITLE = { age: "年龄", bg: "家庭背景", job: "职业", tier: "社会地位", region: "所在地区",
     infl: "家族影响力", trait: "性格", edu: "教育背景", tie: "双方家庭关系" };
-  var F = {}, _msg = null, _armStop = null;
+  var F = {}, _msg = null, _armStop = null, _sort = "default", _peek = {};
 
   function G0() { return root.G; }
   function esc(s) {
@@ -119166,6 +119181,7 @@ var HX_GD = (function () {
   /* ---------- 阶段机 ---------- */
   function ensure(g) {
     g = g || G0(); var f = fam(g); if (!f) return null;
+    if (!Array.isArray(f.romHist)) f.romHist = [];
     if (f.spouse && f.marry) {
       if (f.stage !== "married") f.stage = "married";
       if (f.rom) f.rom = null;
@@ -119198,9 +119214,38 @@ var HX_GD = (function () {
   function pushRomLog(rom, text, g) {
     g = g || G0();
     rom.log = rom.log || [];
-    rom.log.push({ y: (g && g.year) || 1, m: (g && g.month) || 1, t: text });
+    rom.log.push({ y: nowY(), m: (g && g.month) || 1, t: text });
     if (rom.log.length > 24) rom.log.shift();
   }
+  /* 旧档 rom.log 存的是局内第几年（1、2、3…），换算回公元年；新记录本身已是公元年 */
+  function calY(e) {
+    var y = (e && +e.y) || 0;
+    if (y >= 1900) return y;
+    var st = (G0() && G0().startYear) || 2000;
+    return st + Math.max(1, y) - 1;
+  }
+  function pushRomHist(f, kind, ok, name, id, text) {
+    if (!f) return;
+    if (!Array.isArray(f.romHist)) f.romHist = [];
+    f.romHist.unshift({ y: nowY(), m: (G0() && G0().month) || 1, k: kind, ok: !!ok, name: String(name || ""), id: String(id || ""), t: String(text || "") });
+    if (f.romHist.length > 36) f.romHist.length = 36;
+  }
+  function myTierText(g) {
+    g = g || G0();
+    try {
+      var r0 = root.ROLES && root.ROLES[g.rank || 0];
+      if (r0) {
+        var tn = (root.TIER_NAME && root.TIER_NAME[r0.tier]) || "";
+        return (r0.title || "") + (tn ? " · " + tn : "");
+      }
+    } catch (e) {}
+    return "在任干部";
+  }
+  function dossierBtn(n, label) {
+    if (!n || n.roster || !n.id) return "";
+    return '<button type="button" class="mini-btn rm-pbtn" onclick="if(typeof openPerson===\'function\')openPerson(\'' + esc(String(n.id).replace(/[^A-Za-z0-9_\-]/g, "")) + '\')">' + esc(label || "翻他的档案") + '</button>';
+  }
+  var TALK_NAME = { talk_work: "谈工作上的事", talk_home: "拉家常", talk_idea: "谈书与志趣", help: "搭把手" };
   function res(ok, text) { _msg = { ok: !!ok, text: text }; return { ok: !!ok, msg: text }; }
   function notify(text) { try { if (typeof root.pushLog === "function") root.pushLog(text); } catch (e) {} }
   function witness(n, text, cls) { try { if (typeof root.remember === "function" && n) root.remember(n, text, cls || ""); } catch (e) {} }
@@ -119217,8 +119262,10 @@ var HX_GD = (function () {
     return r() < p;
   }
   function endPursuit(g, f, why) {
+    var old = f.rom, on = old ? personOf(g, old.id) : null;
+    if (old) pushRomHist(f, "end", false, on ? on.name : "那一位", old.id, why || "这条线断了。");
     f.rom = null; f.stage = ""; f.court = 0;
-    if (why) { f.romNote = { y: (g && g.year) || 1, t: why }; notify(why); }
+    if (why) { f.romNote = { y: nowY(), t: why }; notify(why); }
   }
   function refuse(g, f, rom, n, text, delta, opt) {
     opt = opt || {};
@@ -119325,6 +119372,7 @@ var HX_GD = (function () {
     var p = clamp(0.16 + a / 76 + (warm - 0.5) * 0.2, 0.1, 0.97);
     var r = rng("prop|" + id + "|" + midIdx(g) + "|" + seedOf(g));
     if (a < 9 || r() >= p) {
+      pushRomHist(f, "intro", false, n.name, n.id, "媒人回话：" + n.name + "那边说眼下不谈这个（引见起点好感 " + a + "）。");
       notify("托人引见" + n.name + "，没成。");
       return res(false, "媒人的话带回来了：" + n.name + "那边说眼下不谈这个。");
     }
@@ -119332,6 +119380,7 @@ var HX_GD = (function () {
     f.rom = { id: n.id, stage: "met", sinceY: nowY(), sinceM: midIdx(g), aff: a, talk: 0, famMeet: 0, agree: 0, refuseN: 0, refuseAt: 0, lastAt: 0, log: [] };
     f.stage = "met";
     pushRomLog(f.rom, "经人引见，和" + n.name + "见了头一面。", g);
+    pushRomHist(f, "intro", true, n.name, n.id, "托人引见成了：" + n.name + "答应见一面（起点好感 " + a + "）。");
     witness(n, "有人替你递了话，" + (g.pcName || "对方") + "同你见了头一面。", "meet");
     return res(true, "托人把话递到了：" + n.name + "答应见一面。");
   }
@@ -119365,7 +119414,8 @@ var HX_GD = (function () {
     f.rom = null;
     f.romNote = { y: y, t: "与" + n.name + "成了家。" };
     /* 说亲的那些回合并进家事流水：成了家之后，族谱页还念得出这一路怎么走过来的 */
-    f.marEv = (rom.log || []).slice(-24).map(function (e) { return { y: e.y, m: e.m, k: "rom", t: e.t }; });
+    f.marEv = (rom.log || []).slice(-24).map(function (e) { return { y: calY(e), m: e.m, k: "rom", t: e.t }; });
+    pushRomHist(f, "wed", true, n.name, n.id, "在 " + y + " 年登记成家，结缘落到了实处。");
     f.marEv.push({ y: y, m: (g.month || 1), k: "wed", t: "与" + n.name + "登记成家。" });
     n.marriedY = y; n.spouseOf = (root.PC_ID || "pc");
     /* 社会面人家的那一份家口账（说亲时落下的那页）当场补上配偶，家里那头也有个交代 */
@@ -119641,7 +119691,51 @@ var HX_GD = (function () {
     ".rom-evl{list-style:none;margin:6px 0 0;padding:0 0 0 12px;border-left:2px solid #E2DAC8}",
     ".rom-evl li{font-size:12px;color:#5a5040;padding:2px 0;line-height:1.6}",
     ".rom-evl em{font-style:normal;color:var(--ink-3,#5F676E);margin-right:6px}",
-    "@media(max-width:640px){.rom-cands{grid-template-columns:1fr}}"
+    ".rm-card{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:10px;padding:11px 13px;margin-bottom:12px}",
+    ".rm-ch{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin-bottom:8px}",
+    ".rm-ch b{font-size:13.5px;color:var(--navy,#27384B);letter-spacing:.5px}",
+    ".rm-ch span{font-size:11.5px;color:#5a5040}",
+    ".rm-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin-bottom:8px}",
+    ".rm-kpi{background:#FBF8F0;border:1px solid #E7DEC9;border-radius:8px;padding:7px 9px;min-width:0}",
+    ".rm-kpi em{display:block;font-style:normal;font-size:11px;color:#5a5040}",
+    ".rm-kpi b{display:block;font-size:13.5px;color:#27384B;margin-top:2px;line-height:1.4;word-break:break-word}",
+    ".rm-rules{margin:4px 0 0;padding:0;list-style:none;font-size:12px;line-height:1.7;color:#4a4438}",
+    ".rm-rules li{padding:4px 0;border-top:1px dashed #ECE6D8}",
+    ".rm-rules b{color:#8C3A2B}",
+    ".rm-recfit{font-size:11.5px;color:#3f4b3a;margin:2px 0 7px;background:#fff;border:1px solid #E4DAC2;border-radius:6px;padding:3px 7px;display:inline-block}",
+    ".rm-cmetrics{display:flex;gap:8px;flex-wrap:wrap;margin:7px 0 4px}",
+    ".rm-cm{flex:1;min-width:108px;background:#F7F4EB;border-radius:7px;padding:5px 8px;font-size:11.5px;color:#5a5040}",
+    ".rm-cm b{font-size:14px;color:#27384B;margin:0 2px}",
+    ".rm-cm i{font-style:normal;font-size:10.5px;color:#5a5040}",
+    ".rm-mbar{display:block;height:4px;background:#E6DFCE;border-radius:3px;margin-top:4px;overflow:hidden}",
+    ".rm-mbar i{display:block;height:100%;background:#8C3A2B;margin:0}",
+    ".rm-peek{margin-top:8px;border-top:1px dashed #E8E0CE;padding-top:7px}",
+    ".rm-peeknote{font-size:11.5px;color:#5a5040;line-height:1.6;margin-top:6px}",
+    ".rm-cbtnrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}",
+    ".rm-sortbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:#4a4438}",
+    ".rm-sortbar .sp{flex:1}",
+    ".rm-sbtn{border:1px solid var(--line,#D8CFBB);background:#fff;border-radius:14px;padding:2px 10px;font-size:11.5px;color:#4a4438;cursor:pointer}",
+    ".rm-sbtn.on{background:#8C3A2B;border-color:#8C3A2B;color:#fff}",
+    ".rm-fchip{display:inline-flex;align-items:center;gap:4px;border:1px solid #DFD3B9;background:#FBF7EC;border-radius:12px;padding:1px 8px;font-size:11px;color:#4a4438;cursor:pointer}",
+    ".rm-mstate{display:inline-block;font-size:11px;border-radius:10px;padding:1px 8px;margin-left:4px;background:#EEF3E4;color:#3F5A24}",
+    ".rm-mstate.off{background:#F7ECE8;color:#8C3A2B}",
+    ".rm-nsteps{font-size:12.5px;line-height:1.75;color:#3b352b}",
+    ".rm-nsteps p{margin:4px 0}",
+    ".rm-nsteps b{color:#8C3A2B}",
+    ".rm-hstats{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11.5px;color:#4a4438;margin-bottom:6px}",
+    ".rm-hlist{list-style:none;margin:0;padding:0}",
+    ".rm-hrow{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 8px;padding:7px 0;border-top:1px dashed #ECE6D8;font-size:12px;line-height:1.6}",
+    ".rm-hdate{flex:none;font-size:11.5px;color:#5a5040;min-width:84px;padding-top:1px}",
+    ".rm-htag{flex:none;font-size:11px;border-radius:5px;padding:0 6px;line-height:19px;background:#F1EEE6;color:#4A5666}",
+    ".rm-htag.ok{background:#EEF3E4;color:#3F5A24}",
+    ".rm-htag.no{background:#F7ECE8;color:#8C3A2B}",
+    ".rm-htag.wed{background:#FBF1DC;color:#6B4A22}",
+    ".rm-hbody{flex:1;min-width:170px;color:#3b352b}",
+    ".rm-hbody b{margin-right:5px;color:#27384B}",
+    ".rm-hbody p{margin:1px 0 0;font-size:11.5px;color:#5a5040}",
+    ".rm-hact{flex:none;display:flex;gap:5px;flex-wrap:wrap}",
+    ".rm-wedline{font-size:12.5px;line-height:1.8;color:#3b352b;margin:4px 0}",
+    "@media(max-width:640px){.rom-cands{grid-template-columns:1fr}.rm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rm-hrow{gap:4px 6px}.rm-hbody{min-width:140px}.rm-cm{min-width:0}}"
   ].join("\n");
   function injectCss() {
     if (typeof document === "undefined" || document.getElementById("rom-css")) return;
@@ -119719,6 +119813,45 @@ var HX_GD = (function () {
       + chip("所在地区", n.home || "—") + chip("家族影响力", inflBand(influenceOf(n, g)))
       + chip("学历", n.edu || "—") + chip("与你家", tieOf(n, g)) + '</div>';
   }
+  /* 当前阶段下一关与本月节奏：全部按 act/consent/talkDelta 的真实规则写 */
+  function nextStepHtml(g, f, rom, n, st) {
+    var aff = Math.round(rom.aff || 0), used = rom.lastAt === midIdx(g), c = compat(n, g);
+    var mTxt = used
+      ? '<span class="rm-mstate off">本月已走动过（含被回绝），下月才能再办</span>'
+      : '<span class="rm-mstate">本月还能走动一回</span>';
+    var paras = [];
+    var gapOf = function (need) { return Math.max(0, need - aff); };
+    if (st === "met") {
+      paras.push("下一关是<b>初步交往</b>：需要好感 ≥ <b>" + NEED.casual + "</b>，眼下 <b>" + aff + "</b>" + (aff < NEED.casual ? ("（还差 " + gapOf(NEED.casual) + " 点，硬约多半被回绝，白耗掉本月这一次）") : "（火候够再约一面了）") + "。");
+    } else if (st === "casual") {
+      var tb = TALK_NAME[talkBest(n)] || "拉家常";
+      paras.push("下一关是<b>好感变化</b>：走动满 <b>2</b> 回（眼下第 <b>" + (rom.talk || 0) + "</b> 回）且好感 ≥ <b>" + NEED.aff + "</b>（眼下 <b>" + aff + "</b>" + (aff < NEED.aff ? ("，还差 " + gapOf(NEED.aff) + " 点") : "，情分到了") + "）。");
+      paras.push("这个人最吃<b>「" + esc(tb) + "」</b>这一套：聊对路的话题一回能涨好感，不对路的话题反而可能倒扣一两点。走动满 2 回且好感到位后，再点「把话往深里说」进下一阶。");
+    } else if (st === "aff") {
+      paras.push("下一关是<b>深入交往</b>：好感 ≥ <b>" + NEED.deep + "</b>（眼下 <b>" + aff + "</b>" + (aff < NEED.deep ? ("，还差 " + gapOf(NEED.deep) + " 点，继续投其所好") : "，可以「把话说开」了") + "）。对方若还在犹豫，被岔开话头会掉好感，同一月内反复挑明没用。");
+    } else if (st === "deep") {
+      paras.push("下一关是<b>恋爱关系</b>：好感 ≥ <b>" + NEED.love + "</b>（眼下 <b>" + aff + "</b>" + (aff < NEED.love ? ("，还差 " + gapOf(NEED.love) + " 点") : "，够挑明关系了") + "）。挑明被拒会扣好感并记一回回绝，连着回绝到 5 回这条线就淡了。");
+    } else if (st === "love") {
+      paras.push("两个人情分已定，下一步是<b>双方家庭接触</b>：先点「请两边老人见一面」把日子定下来，再分头过对方父母和自家老人两关。");
+    } else if (st === "family") {
+      if ((rom.famMeet || 0) < 1) {
+        paras.push("眼下卡在<b>对方父母那一关</b>：「登门拜访对方父母」看的是联姻接受度三笔账，低于 <b>36</b> 分老人不放行（眼下预估 <b>" + acceptParts(n, g, rom).total + "</b> 分）。先把好感与家风往来抬一抬再去。");
+      } else {
+        paras.push("对方父母这关过了，下一关是<b>自家老人表态</b>：看你们的家风、相性与家境，低了好感也会受挫；两边都点头后自动进入「婚姻协商」。");
+      }
+    } else if (st === "nego") {
+      var ap = acceptParts(n, g, rom), base = 14 + Math.round(aff * 0.16) + Math.round(ap.total * 0.08), ag = Math.round(rom.agree || 0);
+      paras.push("婚期与条件眼下谈成 <b>" + ag + "%</b>：到 <b>45%</b> 可先订婚，到 <b>70%</b> 可提登记。按当前情分与接受度，每「商量婚期与条件」一回大约推进 <b>" + base + "～" + (base + 8) + "</b> 个百分点。");
+      paras.push("订婚不是非走不可；但无论订没订婚，去登记时对方心里情分还得够（见下）。");
+    }
+    if (st === "nego" || st === "engaged") {
+      var prof = n.persona || {}, warm = (prof.warm != null) ? prof.warm : 0.5;
+      var pm = clamp(0.30 + (aff - NEED.marry) * 0.04 + (c - 50) * 0.005 + (warm - 0.5) * 0.25 - Math.min(0.2, (rom.refuseN || 0) * 0.04), 0.08, 0.95);
+      paras.push("最后登记那一下，除了条件谈拢，对方心里情分还得 ≥ <b>" + NEED.marry + "</b>（眼下好感 <b>" + aff + "</b>" + (aff < NEED.marry ? ("，还差 <b>" + gapOf(NEED.marry) + "</b> 点，硬去登记会被劝「再处处」并扣 3 点好感，建议先补情分") : "，情分到了") + "），当场点头把握按相性与人缘推算约 <b>" + Math.round(pm * 100) + "%</b>。");
+    }
+    return '<div class="rm-card"><div class="rm-ch"><b>下一步怎么处最划算</b>' + mTxt + '</div><div class="rm-nsteps">'
+      + paras.map(function (t) { return "<p>" + t + "</p>"; }).join("") + '</div></div>';
+  }
   function pursuitHtml(g, f) {
     var rom = f.rom, n = personOf(g, rom.id);
     if (!n) return "";
@@ -119728,12 +119861,16 @@ var HX_GD = (function () {
       + candidateChips(n, g)
       + '<div class="rom-why" style="font-size:12px;color:#6b5f4a;margin-top:6px">眼下：' + esc(LABEL[st] || st) + ' · 从 ' + (rom.sinceY || nowY()) + ' 年起走动' + ' · 婚期条件谈成 '
       + (rom.agree || 0) + '%</div>'
-      + affHtml(rom) + acceptHtml(g, n, rom) + '</div>'
+      + affHtml(rom) + acceptHtml(g, n, rom)
+      + (dossierBtn(n, "翻他的档案") ? '<div class="rm-cbtnrow">' + dossierBtn(n, "翻他的档案") + '</div>' : "")
+      + '</div>'
       + stepperHtml(st)
-      + '<div class="rom-card2">' + opsHtml(g, f, rom, n, st)
-      + '<ul class="rom-log">' + (rom.log || []).slice(-6).reverse().map(function (e) {
-        return '<li><em>' + e.y + '年' + e.m + '月</em>' + esc(e.t) + '</li>';
-      }).join("") + '</ul></div>';
+      + nextStepHtml(g, f, rom, n, st)
+      + '<div class="rom-card2"><h3 style="margin-top:0">往来手记</h3>' + opsHtml(g, f, rom, n, st)
+      + '<ul class="rom-log">' + (rom.log || []).slice(-10).reverse().map(function (e) {
+        return '<li><em>' + calY(e) + '年' + e.m + '月</em>' + esc(e.t) + '</li>';
+      }).join("") + '</ul></div>'
+      + romHistCardHtml(g, f);
   }
   function filtersHtml(g, all) {
     var h = '<div class="sec-t">相看：按九样条件筛一筛</div><div class="rom-filters">';
@@ -119746,12 +119883,78 @@ var HX_GD = (function () {
     });
     return h + '</div>';
   }
+  function handCardHtml(g, all) {
+    var tr = pcTraitOfG(g), st = (tr && tr.stats) || {}, famEnv = Math.round((st.family || 0) * 1.2);
+    var r0 = (root.ROLES && root.ROLES[g.rank || 0]) || {};
+    return '<div class="rm-card"><div class="rm-ch"><b>你的说亲底牌</b><span>媒人先掂量你这几样，再看对方家答不答应</span></div>'
+      + '<div class="rm-kpis">'
+      + '<div class="rm-kpi"><em>你的岁数</em><b>' + (g.age || 0) + ' 岁</b></div>'
+      + '<div class="rm-kpi"><em>职级层级</em><b>' + esc(myTierText(g)) + '</b></div>'
+      + '<div class="rm-kpi"><em>出身档案那一栏</em><b>' + esc((tr && tr.name) || "平常人家") + '</b></div>'
+      + '<div class="rm-kpi"><em>家风给环境账的加减</em><b>' + (famEnv > 0 ? "+" : "") + famEnv + ' 分</b></div>'
+      + '</div>'
+      + '<ul class="rm-rules">'
+      + '<li><b>门第账：</b>两家层级差在 1 级以内不扣分，差到 3 级起每多差 1 级扣 9 分；对方家族影响力 ≥68 而你还在基层（层级值 ' + pcLevel(g) + '）再扣 8 分。层级从「' + esc(r0.grade || "科员级") + '」往上挪，门第账自然跟着涨。</li>'
+      + '<li><b>家风与往来账：</b>家风加减只是底子，两家关系更直接——世交 +6、姻亲旧识 +5、同乡 +2、有旧怨 -8。籍贯「' + esc(provShort() || "本地") + '」与同乡、旧识处出来的人，最容易搭上话。</li>'
+      + '<li><b>意愿账：</b>情分（好感）与两人相性合算：好感每涨 10 点，意愿账大约多 3.5 分。所以先引见见了面、处出情分再谈婚嫁，比闭眼挑门第管用。</li>'
+      + '</ul></div>';
+  }
+  function romHistCardHtml(g, f) {
+    var arr = Array.isArray(f.romHist) ? f.romHist : [];
+    var introN = 0, okN = 0, noN = 0;
+    arr.forEach(function (e) { if (e && e.k === "intro") { introN++; if (e.ok) okN++; else noN++; } });
+    var h = '<div class="rm-card"><div class="rm-ch"><b>牵线回访簿</b><span>托过谁、谁回了什么话、哪段走动散了，都记在这本簿子里</span></div>'
+      + '<div class="rm-hstats"><span>累计托人引见 <b>' + introN + '</b> 回</span><span>答应见面 <b>' + okN + '</b> 回</span><span>婉拒 <b>' + noN + '</b> 回</span><span>断线/淡了 ' + arr.filter(function (e) { return e && e.k === "end"; }).length + ' 回</span></div>';
+    if (!arr.length) {
+      return h + '<div class="rm-hbody" style="font-size:12px;color:#5a5040">这本簿子还空着。等你点下第一回「托人引见」，媒人带回的准话、回绝的话都会记在这里；往后过了几年想回头再找谁，翻一翻就不用凭记性。</div></div>';
+    }
+    var htag = { intro: ["ok", "见了面"], end: ["no", "线断了"], wed: ["wed", "成了家"] };
+    h += '<ul class="rm-hlist">' + arr.slice(0, 8).map(function (e) {
+      var tag = (e.k === "intro" && !e.ok) ? ["no", "婉拒"] : (htag[e.k] || ["", "记一笔"]);
+      var n = e.id ? personOf(g, e.id) : null;
+      var acts = "";
+      if (!f.spouse && !f.rom && n && e.k === "intro" && eligible(n, g)) {
+        acts += '<button type="button" class="mini-btn" onclick="HX.romance.uiPropose(\'' + esc(String(e.id).replace(/[^A-Za-z0-9_\-]/g, "")) + '\')">再托一次</button>';
+      }
+      acts += dossierBtn(n, "翻档案");
+      return '<li class="rm-hrow"><span class="rm-hdate">' + (e.y || nowY()) + '年' + (e.m || 1) + '月</span>'
+        + '<span class="rm-htag ' + tag[0] + '">' + tag[1] + '</span>'
+        + '<div class="rm-hbody"><b>' + esc(e.name || "一位") + '</b><p>' + esc(e.t) + '</p></div>'
+        + (acts ? '<div class="rm-hact">' + acts + '</div>' : '') + '</li>';
+    }).join("") + '</ul></div>';
+    return h;
+  }
+  function wedStoryHtml(g, f) {
+    var sp = f.spouse || {}, y0 = f.marry || nowY(), yrs = Math.max(0, nowY() - y0);
+    var lines = [];
+    lines.push("你们在 <b>" + y0 + " 年</b> 成了家，到现在一起过了 <b>" + yrs + " 年</b>。起初是" + esc(sp.meet || "经人介绍") + "。");
+    if (sp.alive === false) lines.push("那一位已在 <b>" + esc(sp.deadYear || "前些年") + "</b> 年过世，族谱与婚姻事件记录里留着你们这一页。");
+    else {
+      if (sp.apart) lines.push("眼下是<b>两地分居</b>的状态：人在外任职，家里这一头多靠书信与电话，感情账容易慢慢往下掉，回常驻地看看比送礼管用。");
+      if (sp.sick) lines.push("那一位这些日子<b>身子不大好</b>，家口与探病照护多上心些，别光顾着外头的应酬。");
+      if (!sp.apart && !sp.sick) lines.push("眼下两个人在一个屋檐下过日子，感情底子记在家口账的「感情」一栏里，平日走动与年节都在往里写。");
+    }
+    var romEv = (f.marEv || []).filter(function (e) { return e && e.k === "rom"; }).slice(0, 3);
+    return '<div class="rm-card"><div class="rm-ch"><b>你们这一路怎么过来的</b><span>从说亲到成家的来路</span></div>'
+      + lines.map(function (t) { return '<p class="rm-wedline">' + t + '</p>'; }).join("")
+      + (romEv.length ? '<ul class="rom-evl">' + romEv.map(function (e) { return '<li><em>' + calY(e) + '年' + (e.m || 1) + '月</em>' + esc(e.t) + '</li>'; }).join("") + '</ul>' : "")
+      + '</div>';
+  }
   function candCardHtml(n, g) {
+    var c = compat(n, g), ab = affBase(n, g), pk = !!_peek[n.id];
+    var abHint = ab >= NEED.casual ? "够再约一面的 14 点底线" : "离 14 点底线还差口气";
     return '<div class="rom-cand">'
       + '<div class="rom-cand-h"><b>' + esc(n.name || "干部") + '</b><span>' + (+n.age || 0) + '岁 · ' + esc(n.trait || "性情未见记载") + '</span></div>'
       + candidateChips(n, g)
+      + '<div class="rom-cmetrics">'
+      + '<div class="rm-cm">相性参考 <b>' + c + '</b><i>/100</i><span class="rm-mbar"><i style="width:' + c + '%"></i></span></div>'
+      + '<div class="rm-cm">引见起点好感 <b>' + ab + '</b><i> · ' + abHint + '</i><span class="rm-mbar"><i style="width:' + Math.min(100, ab * 2) + '%"></i></span></div>'
+      + '</div>'
       + '<div class="rom-why">' + esc(matchWhy(n, g, "tie")) + '</div>'
-      + '<button class="mini-btn" onclick="HX.romance.uiPropose(\'' + esc(n.id) + '\')">托人引见</button>'
+      + '<div class="rm-cbtnrow"><button type="button" class="mini-btn" onclick="HX.romance.uiPropose(\'' + esc(n.id) + '\')">托人引见</button>'
+      + '<button type="button" class="mini-btn" onclick="HX.romance.uiPeek(\'' + esc(n.id) + '\')">' + (pk ? "收起两家账" : "看两家三笔账") + '</button>'
+      + dossierBtn(n, "翻档案") + '</div>'
+      + (pk ? '<div class="rm-peek"><div class="rm-peeknote">还没走动前，按引见起点好感 ' + ab + ' 预估两家态度；真见上面、处出情分后意愿账还会往上走：</div>' + acceptHtml(g, n, { aff: ab }) + '</div>' : "")
       + '</div>';
   }
   function screenSingleHtml(g, f) {
@@ -119760,24 +119963,35 @@ var HX_GD = (function () {
       + '<span>眼下能托人相看的：<b>' + all.length + '</b> 位</span>'
       + '<span>合现在条件的：<b>' + list(g, F).length + '</b> 位</span></div>';
     if (!all.length) {
-      return h + '<div class="rom-empty">名下认得的人里，眼下没有能说亲的。往上升一升、多认得几个人，再回来看看。<br><button class="mini-btn" onclick="closeScreen()">先回去</button></div>';
+      return h + handCardHtml(g, all) + romHistCardHtml(g, f) + '<div class="rom-empty">名下认得的人里，眼下没有能说亲的。往上升一升、多认得几个人，再回来看看。<br><button class="mini-btn" onclick="closeScreen()">先回去</button></div>';
     }
+    h += handCardHtml(g, all);
     var recs = recommend(g, all);
     h += '<div class="sec-t">该托谁去问：三位先说给你听</div><div class="rom-recs">'
       + recs.map(function (r) {
         return '<div class="rom-rec"><div class="rk">' + esc(r.label) + '</div><b>' + esc(r.n.name) + '</b>'
           + '<p>' + (+r.n.age || 0) + '岁 · ' + esc(r.n.trait || "") + ' · ' + esc(jobText(r.n)) + '<br>' + esc(r.why) + '</p>'
+          + '<div class="rm-recfit">相性 ' + compat(r.n, g) + ' · 起点好感 ' + affBase(r.n, g) + '</div><br>'
           + '<button class="mini-btn" onclick="HX.romance.uiPropose(\'' + esc(r.n.id) + '\')">托人引见</button></div>';
       }).join("") + '</div>';
     h += filtersHtml(g, all);
     var shown = list(g, F);
+    if (_sort === "compat") shown = shown.slice().sort(function (a, b) { return compat(b, g) - compat(a, g) || affBase(b, g) - affBase(a, g); });
+    var fks = Object.keys(F).filter(function (k) { return F[k]; });
+    h += '<div class="rm-sortbar"><span>在筛条件 ' + fks.length + ' 项</span>'
+      + fks.map(function (k) {
+        return '<button type="button" class="rm-fchip" onclick="HX.romance.setF(\'' + k + '\',\'\')" title="点一下去掉这项筛选">' + esc(FILTER_TITLE[k] || k) + '：' + esc(F[k]) + ' ×</button>';
+      }).join("")
+      + '<span class="sp"></span>'
+      + '<button type="button" class="rm-sbtn' + (_sort !== "compat" ? " on" : "") + '" onclick="HX.romance.uiSort(\'default\')">默认顺序</button>'
+      + '<button type="button" class="rm-sbtn' + (_sort === "compat" ? " on" : "") + '" onclick="HX.romance.uiSort(\'compat\')">相性优先</button></div>';
     if (!shown.length) {
-      h += '<div class="rom-empty">这个条件下一位也没有。<br><button class="mini-btn" onclick="HX.romance.resetF()">清空条件，重新看看</button></div>';
+      h += '<div class="rom-empty" style="margin-top:10px">这个条件下一位也没有。<br><button class="mini-btn" onclick="HX.romance.resetF()">清空条件，重新看看</button></div>';
     } else {
-      h += '<div class="stat-help">合条件的共 ' + shown.length + ' 位' + (shown.length > 12 ? '，先列前 12 位' : '') + '。点“托人引见”先见一面；成不成，要看人家自己的意思。</div>'
+      h += '<div class="stat-help" style="margin-top:10px">合条件的共 ' + shown.length + ' 位' + (shown.length > 12 ? '，先列前 12 位' : '') + (_sort === "compat" ? '（已按相性从高到低排）' : '') + '。点“托人引见”先见一面；成不成，要看人家自己的意思。</div>'
         + '<div class="rom-cands">' + shown.slice(0, 12).map(function (n) { return candCardHtml(n, g); }).join("") + '</div>';
     }
-    return h;
+    return h + romHistCardHtml(g, f);
   }
   /* ---------- 族谱页（V15 M4）：可缩放、可点开详情的族谱 ----------
      数据只从 G.fam 与配偶那一页的家口账里读，不另存一份谱。 */
@@ -119982,8 +120196,8 @@ var HX_GD = (function () {
       });
       if (f.spouse && f.spouse.sickYear) push(f.spouse.sickYear, 0, f.spouse.name + "身子那栏添了字。");
     }
-    (f.marEv || []).forEach(function (e) { push(e.y, e.m, e.t); });
-    if (f.rom) (f.rom.log || []).forEach(function (e) { push(e.y, e.m, e.t); });
+    (f.marEv || []).forEach(function (e) { push(calY(e), e.m, e.t); });
+    if (f.rom) (f.rom.log || []).forEach(function (e) { push(calY(e), e.m, e.t); });
     var seen = {}, uniq = [];
     ev.sort(function (a, b) { return b.y - a.y || b.m - a.m; });
     ev.forEach(function (e) { var key = e.y + "|" + e.t; if (!seen[key]) { seen[key] = 1; uniq.push(e); } });
@@ -120046,7 +120260,8 @@ var HX_GD = (function () {
         + '<span>' + esc(f.spouse.meet) + '</span></div>' + card
         + '<div class="stat-help" style="margin-top:10px">' + (spGone
           ? "那一位走了，档案与族谱上都留着这一页；家里的事往后由你带着孩子过。"
-          : "成了家，家口那几栏就跟着档案走：配偶有她（他）自己的单位与日子，不归你调遣，也不在你手下当差。") + '</div>';
+          : "成了家，家口那几栏就跟着档案走：配偶有她（他）自己的单位与日子，不归你调遣，也不在你手下当差。") + '</div>'
+        + wedStoryHtml(g, f) + romHistCardHtml(g, f);
     } else if (f.rom) {
       body = pursuitHtml(g, f);
     } else {
@@ -120078,7 +120293,9 @@ var HX_GD = (function () {
     _armStop = null; stopPursuit(); rerender();
   }
   function setF(k, v) { if (v) F[k] = v; else delete F[k]; rerender(); }
-  function resetF() { F = {}; _armStop = null; rerender(); }
+  function resetF() { F = {}; _armStop = null; _peek = {}; rerender(); }
+  function uiSort(k) { _sort = (k === "compat") ? "compat" : "default"; rerender(); }
+  function uiPeek(id) { _peek[id] = !_peek[id]; rerender(); }
 
   HX.romance = {
     v: 1, STAGES: STAGES, LABEL: LABEL, NEED: NEED, FILTER_KEYS: FILTER_KEYS, FILTER_TITLE: FILTER_TITLE,
@@ -120094,6 +120311,7 @@ var HX_GD = (function () {
     },
     uiAct: uiAct, uiPropose: uiPropose, uiStop: uiStop, setF: setF, resetF: resetF,
     uiTab: uiTab, uiZoom: uiZoom, uiHome: uiHome, uiPick: uiPick, uiSpExp: uiSpExp,
+    uiSort: uiSort, uiPeek: uiPeek, sortMode: function () { return _sort; },
     famView: function () { return { tab: _tab, zoom: _zoom, cx: _cx, cy: _cy, pick: _pick, spExp: _spExp }; },
     filters: function () { return F; }, msg: function () { return _msg; }
   };
@@ -140670,7 +140888,7 @@ function meetOrdersCardHtml(){
             foot = '<div style="display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:#4E5A64;margin-top:6px;padding-top:6px;border-top:1px dashed #ddd3c2">'
               + '<span>最快可用：<b style="color:#27384B">' + esc(fast.n) + '</b> ' + esc(fmtH(fast.hours)) + '</span>'
               + '<span>路费区间：<b style="color:#27384B">' + yuan(costs[0]) + '</b>' + (costs[costs.length - 1] !== costs[0] ? ' — ' + yuan(costs[costs.length - 1]) : '') + '</span>'
-              + '<span style="color:#7A7062">里程为省会坐标口径约数</span></div>';
+              + '<span style="color:#4E5A64">里程为省会坐标口径约数</span></div>';
           }
         }
       } catch (eF) { foot = ""; }
