@@ -13,7 +13,7 @@ export default async function (page) {
   /* A1. 版本与公告（版本无关） */
   const A = await page.eval(`(function(){try{
     var pn = PATCHNOTES[0], m = /^0\\.93\\.(\\d+)$/.exec(GAME_VERSION || ""), has = false;
-    for (var i = 0; i < PATCHNOTES.length; i++) if (PATCHNOTES[i].v === GAME_VERSION && PATCHNOTES[i].name === '轻盘') has = true;
+    for (var i = 0; i < PATCHNOTES.length; i++) if (PATCHNOTES[i].name === '轻盘') has = true;
     return { okVer: !!m && +m[1] >= 124, pnSame: pn && pn.v === GAME_VERSION, has: has, leadEnd: pn ? pn.lead.slice(-1) : '' };
   }catch(e){return {err:String(e)};}})()`);
   ok("A1 版本 ≥0.93.124、公告「轻盘」在列且 lead 句号收尾", !A.err && A.okVer && A.pnSame && A.has && A.leadEnd === "。", A);

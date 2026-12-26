@@ -42375,9 +42375,11 @@ function refreshEcoTabLocal(){
       lbtns[i].setAttribute("aria-pressed",nbtns[i].getAttribute("aria-pressed")||"false");
     }
     var n=ltabs.nextSibling;while(n){var nx=n.nextSibling;lcard.removeChild(n);n=nx;}
-    var m=ntabs.nextSibling;while(m){lcard.appendChild(m.cloneNode(true));m=m.nextSibling;}
+    var added=[];
+    var m=ntabs.nextSibling;while(m){var cm=m.cloneNode(true);lcard.appendChild(cm);added.push(cm);m=m.nextSibling;}
     var o=lcard.nextSibling;while(o){var ox=o.nextSibling;lb.removeChild(o);o=ox;}
-    var p=ncard.nextSibling;while(p){lb.appendChild(p.cloneNode(true));p=p.nextSibling;}
+    var p=ncard.nextSibling;while(p){var cp=p.cloneNode(true);lb.appendChild(cp);added.push(cp);p=p.nextSibling;}
+    if(typeof window!=="undefined"){for(var ai=0;ai<added.length;ai++){if(added[ai].nodeType!==1)continue;if(typeof window.armClickables==="function"){try{window.armClickables(added[ai]);}catch(eA){}}if(typeof window.armLandmarks==="function"){try{window.armLandmarks(added[ai]);}catch(eL){}}}}
     try{lsc.scrollTop=0;}catch(e0){}
     return true;
   }catch(e){return false;}
@@ -51518,11 +51520,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.125";
-var GAME_BUILD="2026-12-25.81";
+var GAME_VERSION="0.93.126";
+var GAME_BUILD="2026-12-25.82";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.126",name:"补障",date:"2026-12-26",
+   lead:"把近几批「局部刷新」漏掉的一步无障碍补齐：切页签、筛选项或点卡片后新换上去的卡片、地图区域和可点行，现在和整屏重绘时一样自带读屏可识别的按钮角色、名称与键盘聚焦能力，不再出现局部刷新后新内容读屏读不出、键盘 Tab 也进不去的情况。",
+   groups:[
+    {kind:"fix",items:[
+      "render() 之后原本统一调用 armClickables/armLandmarks 给非原生可点击元素补 aria-label、role=button、tabindex=0 与地标/标题角色，但 0.93.112–0.93.124 的局部刷新直接替换 innerHTML/outerHTML 跳过了这一步。现为谈话 refreshTalkMid、历史年表 refreshTimeline、出行 refreshTravelDest、股市 refreshStockBoard 与 setRange、银行 refreshBankTab、房与车 refreshEstateTab、国际 refreshIntlMain/refreshIntlDetail、音乐 refreshMusicLocal、全球经济 refreshGlobeLocal、经济企业 refreshEcoTabLocal、家与婚姻 romViewLocal、物件 refreshItems 全部补跑这两个幂等增强函数（outerHTML 替换处先重查新节点再补），与 0.93.125 政策屏做法一致。"
+    ]}
+   ]
+  },
   {v:"0.93.125",name:"轻策",date:"2026-12-26",
    lead:"「时代政策」里切换往届与本届政策、点选某条政策看详情、点选地区看分布时，不再整屏重画：只换 .polx-wrap 里的内容卡片，点往届页签回到顶部、点政策卡与地区保留原滚动位置，正在操作的按钮焦点也不丢。",
    groups:[
@@ -120551,6 +120561,8 @@ var HX_GD = (function () {
     }
     ensure(g);
     slot.innerHTML = bodyHtml(g, fam(g));
+    if (typeof root.armClickables === "function") { try { root.armClickables(slot); } catch (eA) { } }
+    if (typeof root.armLandmarks === "function") { try { root.armLandmarks(slot); } catch (eL) { } }
     var btns = tabs.querySelectorAll(".rom-tab[data-rt]");
     for (var i = 0; i < btns.length; i++) {
       var on = _tab === btns[i].getAttribute("data-rt");
@@ -127115,6 +127127,8 @@ var HX_GD = (function () {
     var ae = document.activeElement, focusQ = !!(ae && ae.id === "itl-q"), focusOc = "";
     if (!focusQ && ae && vs.contains(ae)) focusOc = ae.getAttribute("onclick") || "";
     vs.innerHTML = viewBodyHtml(G, I);
+    if (typeof root.armClickables === "function") { try { root.armClickables(vs); } catch (eA) { } }
+    if (typeof root.armLandmarks === "function") { try { root.armLandmarks(vs); } catch (eL) { } }
     var btns = tabsEl.querySelectorAll(".itl-tab[data-v]");
     for (var i = 0; i < btns.length; i++) {
       var on = btns[i].getAttribute("data-v") === view;
@@ -127142,6 +127156,8 @@ var HX_GD = (function () {
     var I = I2.ensure(G); if (!I.sel) return false;
     var ae = document.activeElement, focusOc = (ae && slot.contains(ae)) ? (ae.getAttribute("onclick") || "") : "";
     slot.innerHTML = detailHtml(G, I, I.sel);
+    if (typeof root.armClickables === "function") { try { root.armClickables(slot); } catch (eA) { } }
+    if (typeof root.armLandmarks === "function") { try { root.armLandmarks(slot); } catch (eL) { } }
     if (focusOc) {
       var cand = slot.querySelectorAll("button[onclick]");
       for (var j = 0; j < cand.length; j++) if (cand[j].getAttribute("onclick") === focusOc) { try { cand[j].focus({ preventScroll: true }); } catch (eF) { } break; }
@@ -131260,6 +131276,9 @@ var HX_GD = (function () {
     var all = allCached(G);
     var sc = document.querySelector(".screen"), stTop = sc ? sc.scrollTop : null;
     bodyEl.outerHTML = bodyHtml(G, all);
+    var tlNew = wrap.querySelector(".tl-body");
+    if (tlNew && typeof root.armClickables === "function") { try { root.armClickables(tlNew); } catch (eA) { } }
+    if (tlNew && typeof root.armLandmarks === "function") { try { root.armLandmarks(tlNew); } catch (eL) { } }
     var btns = wrap.querySelectorAll(".tl-f[data-f]");
     for (var i = 0; i < btns.length; i++) {
       var on = btns[i].getAttribute("data-f") === curFilter;
@@ -133452,6 +133471,9 @@ var HX_GD = (function () {
     if (!listEl || !tabsEl) return false;
     var st = wrap.scrollTop;
     listEl.outerHTML = listHtml(G, M);
+    var newList = wrap.querySelector(".mus-list");
+    if (newList && typeof root.armClickables === "function") { try { root.armClickables(newList); } catch (eA) { } }
+    if (newList && typeof root.armLandmarks === "function") { try { root.armLandmarks(newList); } catch (eL) { } }
     syncTabsInPlace(M);
     try { wrap.scrollTop = st; } catch (e1) { }
     if (keepFavFocus) {
@@ -135681,6 +135703,8 @@ var HX_GD = (function () {
     if (!bodyEl || !tabsEl) return false;
     var W = ensure(G);
     bodyEl.innerHTML = tabBodyHtml(G, W);
+    if (typeof root.armClickables === "function") { try { root.armClickables(bodyEl); } catch (eA) { } }
+    if (typeof root.armLandmarks === "function") { try { root.armLandmarks(bodyEl); } catch (eL) { } }
     var btns = tabsEl.querySelectorAll(".bk-tab[data-t]");
     for (var i = 0; i < btns.length; i++) {
       var on = btns[i].getAttribute("data-t") === TAB;
@@ -136448,6 +136472,8 @@ var HX_GD = (function () {
     var wy = _stkWinScroll(), ae = document.activeElement, aid = (ae && board.contains(ae) && ae.id) ? ae.id : "";
     var bd = boardInnerHtml(G, S, cellsOf(G, S));
     board.innerHTML = bd.html;
+    if (typeof root.armClickables === "function") { try { root.armClickables(board); } catch (eA) { } }
+    if (typeof root.armLandmarks === "function") { try { root.armLandmarks(board); } catch (eL) { } }
     cntEl.textContent = "共 " + bd.n + " 只 · 点名称或走势图看盘";
     var sc = ctl.querySelectorAll(".stk-chip[data-sec]"), so = ctl.querySelectorAll(".stk-chip[data-sort]");
     for (var i = 0; i < sc.length; i++) {
@@ -136774,6 +136800,9 @@ var HX_GD = (function () {
       if (c) {
         var y = _stkWinScroll();
         box.outerHTML = chartBoxHtml(G, S, c, null, null, null, null);
+        var newBox = doc.querySelector(".stk-chart");
+        if (newBox && typeof root.armClickables === "function") { try { root.armClickables(newBox); } catch (eA) { } }
+        if (newBox && typeof root.armLandmarks === "function") { try { root.armLandmarks(newBox); } catch (eL) { } }
         _stkScrollTo(y);
         if (fOc) {
           var nb = doc.querySelectorAll(".stk-chart .stk-tab"), hit = null;
@@ -137467,6 +137496,8 @@ var HX_GD = (function () {
     if (!bodyEl || !tabsEl) return false;
     var S = ensure(G);
     bodyEl.innerHTML = tabBodyHtml(G, S);
+    if (typeof root.armClickables === "function") { try { root.armClickables(bodyEl); } catch (eA) { } }
+    if (typeof root.armLandmarks === "function") { try { root.armLandmarks(bodyEl); } catch (eL) { } }
     var btns = tabsEl.querySelectorAll(".es-tab[data-t]");
     for (var i = 0; i < btns.length; i++) {
       var on = btns[i].getAttribute("data-t") === TAB;
@@ -141890,6 +141921,8 @@ function meetOrdersCardHtml(){
     var wy = 0; try { wy = window.scrollY || 0; } catch (eW) { }
     mapSlot.innerHTML = miniMapHtml(T.loc, cur ? { k: cur.k, city: cur.city } : null, "去");
     box.innerHTML = previewInnerHtml(G, T, cur);
+    if (typeof root.armClickables === "function") { try { root.armClickables(mapSlot); root.armClickables(box); } catch (eA) { } }
+    if (typeof root.armLandmarks === "function") { try { root.armLandmarks(box); } catch (eL) { } }
     for (var i = 0; i < chips.length; i++) {
       var on = chips[i].getAttribute("data-did") === SEL;
       if (chips[i].classList.contains("on") !== on) chips[i].classList.toggle("on", on);
@@ -143972,6 +144005,8 @@ function meetOrdersCardHtml(){
       var ae = document.activeElement, onclick = null;
       if (ae && mid.contains(ae)) onclick = ae.getAttribute("onclick") || "";
       mid.innerHTML = midHtml(G, S, n, rel);
+      if (typeof root.armClickables === "function") { try { root.armClickables(mid); } catch (eA) { } }
+      if (typeof root.armLandmarks === "function") { try { root.armLandmarks(mid); } catch (eL) { } }
       var lg1 = mid.querySelector(".tl2-log"); if (lg1) lg1.scrollTop = lgSt;
       if (onclick) {
         var all = mid.querySelectorAll("button"), hit = null;
@@ -145968,6 +146003,8 @@ function meetOrdersCardHtml(){
         for (var i = 0; i < sibs.length; i++) { if (sibs[i] === ae) { pos = i; break; } }
       }
       si.innerHTML = innerHtml(root.G);
+      if (typeof root.armClickables === "function") { try { root.armClickables(si); } catch (eA) { } }
+      if (typeof root.armLandmarks === "function") { try { root.armLandmarks(si); } catch (eL) { } }
       if (tag) {
         var target = null;
         if (key) {
@@ -149761,6 +149798,8 @@ function meetOrdersCardHtml(){
     }
     if (ui.tab === "exchanges" || ui.tab === "firms") ui.lastTab = ui.tab;
     slot.innerHTML = bodyHtml(G, ensure(G));
+    if (typeof root.armClickables === "function") { try { root.armClickables(slot); } catch (eA) { } }
+    if (typeof root.armLandmarks === "function") { try { root.armLandmarks(slot); } catch (eL) { } }
     var btns = tabsBox.querySelectorAll(".gl-tab[data-gt]");
     for (var i = 0; i < btns.length; i++) {
       var on = ui.tab === btns[i].getAttribute("data-gt");

@@ -13,7 +13,7 @@ export default async function (page) {
   /* A1. 版本与公告（版本无关） */
   const A = await page.eval(`(function(){try{
     var pn = PATCHNOTES[0], m = /^0\\.93\\.(\\d+)$/.exec(GAME_VERSION || ""), has = false;
-    for (var i = 0; i < PATCHNOTES.length; i++) if (PATCHNOTES[i].v === GAME_VERSION && PATCHNOTES[i].name === '轻球') has = true;
+    for (var i = 0; i < PATCHNOTES.length; i++) if (PATCHNOTES[i].name === '轻球') has = true;
     return { okVer: !!m && +m[1] >= 121, pnSame: pn && pn.v === GAME_VERSION, has: has, leadEnd: pn ? pn.lead.slice(-1) : '', rl: typeof HX.globe.refreshLocal === 'function' };
   }catch(e){return {err:String(e)};}})()`);
   ok("A1 版本 ≥0.93.121、公告「轻球」在列且 lead 句号收尾、refreshLocal 已导出", !A.err && A.okVer && A.pnSame && A.has && A.leadEnd === "。" && A.rl, A);
