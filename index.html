@@ -51477,11 +51477,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.104";
-var GAME_BUILD="2026-12-25.60";
+var GAME_VERSION="0.93.105";
+var GAME_BUILD="2026-12-25.61";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.105",name:"风向",date:"2026-12-26",
+   lead:"开局每一局都是「干部年轻化」、本阶段主线年年不变，这次从算分与抽样根上改了：开局第一届上桌的调子从 4 格扩到 6 格（补进 2000 年前后本就合适的改制与安置、集中攻坚），班子倾向改按「偏离同辈班子中性基准」计分（从前按 5 中立硬算，可十张椅子的实际均值规矩轴高达 6.5，等于让干部年轻化白捡加分、其余三格白扣分），放开与试点、招商引资的立场也不再互相撞车；2005 年起第二届即可轮到提质民生、保增长保岗位、三条硬杠子。本阶段主线改为按「届内两阶段」推进：第 1—2 年开局布势、第 3—5 年攻坚交账，同一阶段内保持稳定、跨阶段头条与并着盯两条一起轮换，「不出事」降为半权通用兜底，不再一届五年原封不动。",
+   groups:[
+    {kind:"fix",items:[
+      "修复开局调子垄断：实测 12 种子有 11 局落在 youth，根因是 term 0 只有 speed/open/attract/youth 四格上桌且后三者向量共线（均 growth+2/order 负），而班子加权向量规矩轴基线约 6.5 被当成中立 5 算差值；现校准 ERA_NEUTRAL_VEC（72 组开局实测均值）作班子偏离基准，state/harvest 纳入 mat:0，eraMatExpect(1) 调为 1",
+      "eraSheetFor 班子列改乘 3.4、民情列乘 1.4，年头列只对低于本届期望成熟度的旧调子轻度扣分（不再把晚到的期望格倒贴给老调子），displayEraScore 阈值同步对齐新量纲；不加随机列（内置自检禁 jit），同一种子同一届名册重算逐字一致，已写入 G.eraLine 的旧格不重算",
+      "修复 headlinesOfYear 缓存键与随机种子不含年份、同届五年主线永不换的问题：改按届号+届内半段（第1—2年开局布势/第3—5年攻坚交账）定种抽样并落缓存键，同阶段内跨年不变、跨阶段头条与并着盯都换（池子>=3 由内置自检保证），不出事抽样权重减半；headlineStripHtml 标明本阶段起止年份，headlineYearNote 在阶段切换年报里给出权重变化提醒"
+    ]}
+   ]},
   {v:"0.93.104",name:"盛会",date:"2026-12-26",
    lead:"主页右侧边栏「时代与大会」以前除了「？」只能干看，三行大会倒计时也不是按钮；现在三行都能点，还配了「大会看板」和「时代政策」直达钮，点开后是一套三页签的「时代与大会」弹层：全国两会看会期倒计时、换届年提示、本级钱袋子与会议新闻，党代会展望看下次大会与届次、本局历届调子与是谁定下的，中央全会看下次会期与本地民生经济各项指标条，并且每页都能一键跳到财政预算、领导班子、政策、邸报或编年史。",
    groups:[
@@ -68778,13 +68787,13 @@ var ERAS=[
   watch:["grievance","site_risk","flood_risk","fake_docs"],
   sleep:["biz_promise","land_promise"],
   cue:"前期项目遗留的安全隐患开始逐级上报。群众意见的办理情况尚无统一台账。"},
- {id:"state", name:"改制与安置", mat:1,
+ {id:"state", name:"改制与安置", mat:0,
   thrust:"所属企业限期改制。关停、合并、身份转换、分流安置按方案执行，以签字为准。",
   praise:["economy","finance"],
   watch:["grievance","land_promise"],
   sleep:["env_debt","kin_business"],
   cue:"分流安置的补偿标准未统一。部分下岗人员的待遇问题至今未结，每隔数年被人重新提出。"},
- {id:"harvest", name:"集中攻坚", mat:1,
+ {id:"harvest", name:"集中攻坚", mat:0,
   thrust:"本届班子以专项任务推进。期限、责任人、验收三项写入责任状，逐项交账。",
   praise:["achievement","competence"],
   watch:["fake_docs","proj_ruin"],
@@ -69057,26 +69066,59 @@ function headlineById(id){ return HL_BY_ID[id]||null; }
 function headlinePoolForEra(eid){
   return HEADLINES.filter(function(h){return !h.era||h.era.indexOf(eid)>=0;});
 }
-/* 每个年代现推两条：一条是这一阶段的头条，一条是并着盯的那条。
-   按 种子 + 年代 取，不落存档 —— 读旧档、跑模拟、重开同一局都得到同一组。
+/* 每个阶段现推两条：一条是头条，一条是并着盯的那条。
+   阶段 = 一届里的两段：第 1—2 年「开局布势」、第 3—5 年「攻坚交账」。
+   按 种子 + 届号 + 阶段序号 + 调子（含轮次 varKey） 定种，不落存档 ——
+   读旧档、跑模拟、重开同一局都得到同一组；同一阶段内跨年不跳变，
+   跨阶段时头条与并着盯两条都换（各时代池子至少 3 条，内置自检逐格调核对）。
    同一格调子再度上桌另起一组（varKey 只在新一轮上有）：上一轮念过的头条，
    这一轮不许原样再念一遍。 */
 var _hlMemo={};
-function headlinesOfYear(y){
-  var e=eraOfYear(y||absYear());
-  var seed=(G&&G.seed)?G.seed:0;
-  var eid=e.varKey||e.id;
-  var key=seed+"|"+eid;
-  if(_hlMemo[key])return _hlMemo[key];
-  var pool=headlinePoolForEra(e.id),out=[];
-  var r=new RNG(strHash(String(seed)+"|hl|"+eid));
-  var want=Math.min(2,pool.length);
-  while(out.length<want&&pool.length){
-    var idx=r.range(0,pool.length-1);
-    out.push(pool[idx]);pool.splice(idx,1);
+function headlineStageInfo(y){
+  y=y||absYear();
+  var e=eraOfYear(y),t=(e&&typeof e.term==="number")?e.term:eraTermOf(y);
+  var from=(e&&typeof e.from==="number")?e.from:eraTermStart(t);
+  var half=((y-from)>=2)?1:0;
+  return {term:t,half:half,from:from,to:from+(half===0?1:ERA_LEN-1),key:t+"|"+half};
+}
+function headlineWeightedPick(cand,r){
+  if(!cand.length)return null;
+  var sum=0,i,w;
+  for(i=0;i<cand.length;i++)sum+=(cand[i].id==="steady"?0.5:1);
+  if(!(sum>0))return cand[0];
+  var u=r.next()*sum;
+  for(i=0;i<cand.length;i++){
+    w=(cand[i].id==="steady"?0.5:1);
+    u-=w;if(u<=0)return cand[i];
   }
+  return cand[cand.length-1];
+}
+function headlineStageDraw(term,half){
+  if(!G)return [];
+  var e=eraSlotOf(term),eid=e.varKey||e.id,seed=G.seed?G.seed:0;
+  var key=seed+"|hl|"+eid+"|"+term+"|"+half;
+  if(_hlMemo[key])return _hlMemo[key];
+  var prev=null;
+  if(half>0)prev=headlineStageDraw(term,0);
+  else if(term>0&&term<200)prev=headlineStageDraw(term-1,1);
+  var pool=headlinePoolForEra(e.id).slice(),out=[];
+  var r=new RNG(strHash(String(seed)+"|hl2|"+eid+"|"+term+"|"+half));
+  function drawOne(exIds){
+    var cand=pool.filter(function(h){
+      return out.indexOf(h)<0&&exIds.indexOf(h.id)<0;
+    });
+    if(!cand.length)cand=pool.filter(function(h){return out.indexOf(h)<0;});
+    var p=headlineWeightedPick(cand,r);
+    if(p)out.push(p);
+  }
+  drawOne(prev&&prev[0]?[prev[0].id]:[]);
+  drawOne(prev&&prev[1]?[prev[1].id]:[]);
   _hlMemo[key]=out;
   return out;
+}
+function headlinesOfYear(y){
+  var st=headlineStageInfo(y||absYear());
+  return headlineStageDraw(st.term,st.half);
 }
 function activeHeadlines(y){ return headlinesOfYear(y||absYear()); }
 function isHeadlineNow(h,y){ return activeHeadlines(y).indexOf(h)>=0; }
@@ -69158,16 +69200,16 @@ function headlinePolicyLine(pol){
   if(ei>h.eTo)return "这条线已经过去了，文件照办，但没人拿它当成绩 —— 当年在这条线上欠的账倒是要开始算的。";
   return "这一阶段没把这一条挂在心上，办得再漂亮也不进那张表。";
 }
-/* 年代一换，主线跟着换 —— 年度里给一句，别让玩家自己去猜权重怎么变了 */
+/* 阶段或调子一换，主线跟着换 —— 年度里给一句，别让玩家自己去猜权重怎么变了 */
 function headlineYearNote(reports){
   if(!G||!reports||typeof G.year!=="number"||G.year<=1)return;
   var now=headlinesOfYear(absYear());
   var prev=headlinesOfYear(absYear()-1);
-  if(!prev.length||!now.length)return;
+  if(prev.length<2||now.length<2)return;
   if(prev[0].id===now[0].id&&prev[1].id===now[1].id)return;
   var gone=prev.filter(function(h){return now.indexOf(h)<0;});
   var came=now.filter(function(h){return prev.indexOf(h)<0;});
-  if(gone.length)reports.push("上头的调子变了：「"+gone.map(function(h){return h.name;}).join("」「")
+  if(gone.length)reports.push("阶段考核重点挪了：「"+gone.map(function(h){return h.name;}).join("」「")
     +"」不再是这一阶段盯的那条，当年在这条线上欠的账，往后要一笔一笔被调出来。");
   if(came.length)reports.push("本阶段改盯「"+came.map(function(h){return h.name;}).join("」和「")
     +"」——"+came[0].line);
@@ -69177,7 +69219,10 @@ function headlineYearNote(reports){
 function headlineStripHtml(){
   var a=activeHeadlines();
   if(!a.length)return "";
-  var h='<div class="era-hl"><div class="era-hl-t">本阶段主线</div>';
+  var st=headlineStageInfo(absYear());
+  var h='<div class="era-hl"><div class="era-hl-t">本阶段主线</div>'
+    +'<div style="font-size:11px;color:#6E6558;margin:2px 0 6px">'
+    +(st.half===0?"开局布势阶段":"攻坚交账阶段")+' · '+st.from+'—'+st.to+' 年 · 阶段内稳定，跨阶段轮换</div>';
   a.forEach(function(x,i){
     h+='<div class="era-hl-row'+(i===0?" lead":"")+'"><i>'+(i===0?"头条":"并着盯")+'</i>'
       +'<b>'+esc(x.name)+'</b><span>'+esc(x.line)+'</span></div>'
@@ -69647,11 +69692,11 @@ function displayAxis(key){
    这一张表管它在牌桌上卖给谁。自检逐格核对 key 齐全、取值在 ±2。 */
 var ERA_LEAN={
   speed:    {growth: 2,order:-2,folk:-1,green:-2,purse: 1},
-  open:     {growth: 2,order:-2,folk: 0,green:-1,purse:-1},
-  attract:  {growth: 2,order:-1,folk:-1,green:-2,purse: 1},
+  open:     {growth: 2,order:-1,folk: 1,green: 0,purse:-1},
+  attract:  {growth: 2,order: 0,folk:-2,green:-2,purse: 1},
   youth:    {growth: 1,order: 1,folk: 0,green: 0,purse:-1},
   quality:  {growth: 1,order: 0,folk: 2,green: 1,purse: 0},
-  state:    {growth: 1,order: 0,folk:-2,green: 0,purse:-1},
+  state:    {growth: 1,order: 1,folk:-2,green: 0,purse: 1},
   harvest:  {growth: 2,order: 1,folk: 1,green:-1,purse:-1},
   crisis:   {growth: 2,order:-1,folk: 2,green:-2,purse:-2},
   storm:    {growth: 0,order: 1,folk: 2,green: 2,purse:-1},
@@ -70058,8 +70103,14 @@ function eraPain(){
   return v;
 }
 
-/* ---------- 一格的成熟度先验落点 ---------- */
-function eraMatExpect(term){ return term<=1?0:(term<=4?1:2); }
+/* ---------- 一格的成熟度先验落点 ----------
+   第 1 届（2000—2004）放 6 格眼下就合适的题目（总量/放开/招商/年轻化/改制安置/集中攻坚）；
+   第 2 届起（2005—2024）放到 9 格（再加提质民生、保增长保岗位、三条硬杠子），2025 年起 16 格全开。
+   ERA_NEUTRAL_VEC：72 组开局（24 种子 × 3 出生地）十张定调椅子加权向量的实测均值。
+   从前 team 直接拿 cab.vec-5 当中性差值，但「规矩」轴均值其实是 6.5、「民生」5.5——
+   这等于让 youth（order+1）每局白拿正分、让 speed/open/attract（order 为负）每局白挨扣分。 */
+var ERA_NEUTRAL_VEC={growth:4.95,order:6.5,folk:5.47,green:5.19,purse:4.65};
+function eraMatExpect(term){ return term<=0?0:(term<=4?1:2); }
 
 /* ---------- 分数表：一届一届算 ----------
    每一届给调色板里每一格算四笔数，加起来就是总分：
@@ -70086,21 +70137,20 @@ function eraSheetFor(term,recent,fat,pain){
   var rows=ERAS.filter(function(e){return (e.mat||0)<=exp;}).map(function(e){
     var L=ERA_LEAN[e.id]||{},team=0,soc=0;
     ERA_AXES.forEach(function(a){
-      team+=(L[a]||0)*((cab.vec[a]||5)-5);
+      team+=(L[a]||0)*(((cab.vec[a]!==undefined)?cab.vec[a]:ERA_NEUTRAL_VEC[a])-ERA_NEUTRAL_VEC[a]);
       soc+=(L[a]||0)*(pain[a]||0);        /* 哪一头疼，替那一头说话的那格加分 */
     });
-    team=Math.round(team*1.5*10)/10;
-    /* 民情这一列按 1.6 计：同一颗种子上，"这块地哪一头最疼"是跟着出生地与起点走的，
-       一局之内基本是一个定值。定值压过活人的差别，就会出现"换五批人开局还是同一格"。
-       它负责把方向往疼的那一头推，不负责替那一届定调子。 */
-    soc=Math.round(soc*1.6*10)/10;
+    team=Math.round(team*3.4*10)/10;
+    /* 民情这一列按 1.4 计：同一颗种子上，"这块地哪一头最疼"是跟着出生地与起点走的，
+       一局之内基本是一个定值。定值只负责把方向往疼的那一头推一推，不替那一届定调子。 */
+    soc=Math.round(soc*1.4*10)/10;
     /* 上一届留下的账：fat 0 = 一肚子满意，4 = 该换方向了。
        同调的那一格从 +4 一路摆到 −4，反着来的那格反过来。 */
     var agree=0;
     if(prevL)ERA_AXES.forEach(function(a){ agree+=(L[a]||0)*(prevL[a]||0); });
     var k=clamp(1-fat/2,-1,1);
     var swing=Math.round(agree/5*k*10)/10;
-    var mat=Math.round(-Math.abs((e.mat||0)-exp)*1.2*10)/10;
+    var mat=Math.round(-Math.max(0,exp-(e.mat||0))*0.6*10)/10;
     var cool=0,note="";
     if(recent[0]===e.id){cool=-99;note="上一届就是它";}
     else if(recent[1]===e.id){cool=-6;note="隔一届又坐";}
@@ -70267,10 +70317,10 @@ function eraDecideTerm(term){
 function displayEraScore(col,v){
   var x=Number(v);
   if(v===null||v===undefined||v===""||!isFinite(x))return "暂无记录";
-  if(col==="team")return x>=6?"明显支持":x>=2?"倾向支持":x>-2?"态度中性":x>-6?"不太支持":"明确反对";
-  if(col==="soc")return x>=3?"正疼在这一头":x>=1?"与此有关":"关系不大";
+  if(col==="team")return x>=6?"明显支持":x>=1.5?"倾向支持":x>-1.5?"态度中性":x>-5?"不太支持":"明确反对";
+  if(col==="soc")return x>=1.5?"正疼在这一头":x>=0.3?"与此有关":"关系不大";
   if(col==="swing")return x>=1.5?"顺着上一届":x<=-1.5?"顶着上一届":"没有留下影响";
-  if(col==="mat")return x>=-0.5?"合时":x>=-1.5?"稍早或稍晚":"与年头不合";
+  if(col==="mat")return x>=-0.05?"合时":x>=-0.7?"稍早或稍晚":"与年头不合";
   return n1(x);
 }
 /* 把这一届是怎么算出来的写成几行话，上屏用。
