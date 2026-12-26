@@ -51477,11 +51477,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.101";
-var GAME_BUILD="2026-12-25.56";
+var GAME_VERSION="0.93.102";
+var GAME_BUILD="2026-12-25.57";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.102",name:"净览",date:"2026-12-26",
+   lead:"手机上打开全国地图，不再有一大块工具条浮上来盖住半个地图和比例尺，图层按钮收成一行可横滑、搜索与缩放同一行；干部档案左下「制服」小胶囊不再把「制服」二字孤零零折到第二行；政务运行「累计办结」括号里的数字不再拆开换行；世界档案人物卡职务行不再出现「省长 · 燕岭省 · 省长」这种首尾重复，搜索框提示也不会只剩半个斜杠。",
+   groups:[
+    {kind:"fix",items:[
+      "全国地图手机端（max-width:760px）.map-wrap > .mp-bar 由 sticky bottom:56px 改为静态文档流置于图下，不再吸底上提遮挡图面与比例尺（桌面端 sticky 不变）；21 个图层按钮收成单行横向滑动，搜索框与缩放按钮同排，切换图层时当前图层钮自动横滚入可视区；移除手机端为已隐藏的 depth-chip 预留的 28px 底垫",
+      "干部档案 .dosx-por .por-tag 取消 108px 最大宽并设 white-space:nowrap，「素色无饰 · 行政治理制服」整枚一行居中不再拆出单字尾行",
+      "政务运行累计办结砖卡把「（实 X · 半 Y · 空 Z）」整体包 nowrap 内联块，只允许在「累计办结」后换行，数字与括号不拆开",
+      "世界档案 recRow 职务行将 r.title 与 r.org 按「 · 」拆段去重（去掉末尾重复的职务名，如「省长 · 燕岭省 · 省长」→「省长 · 燕岭省」），搜索框 placeholder 精简为「搜姓名 / 曾用名 / 国家 / 职务」不再截出悬空斜杠"
+    ]}
+   ]},
   {v:"0.93.101",name:"清朗",date:"2026-12-26",
    lead:"手机上看窄屏导航条最右边那个按钮不再被硬切半拉字、而是柔和淡出提醒你往右滑；国际屏「外部冲击」速览里的「对外路线」等词条不再从词中间折断、竖线也不再孤零零挂在行首；本省经济走势图下不再出现「7.7千亿」挨着「1.7万亿」的单位混排。",
    groups:[
@@ -101415,6 +101425,7 @@ function mpSetLayer(layer){
   for(var j=0;j<btns.length;j++){
     var _onL=btns[j].getAttribute("data-layer")===layer;if(_onL)btns[j].classList.add("on");else btns[j].classList.remove("on");btns[j].setAttribute("aria-pressed",_onL?"true":"false");
   }
+  try{var ls=document.querySelector(".mp-lays"),lb=ls?ls.querySelector(".mp-lay.on"):null;if(ls&&lb){var r=lb.getBoundingClientRect(),sr=ls.getBoundingClientRect();if(r.left<sr.left)ls.scrollLeft+=(r.left-sr.left)-4;else if(r.right>sr.right)ls.scrollLeft+=(r.right-sr.right)+4;}}catch(e0){}
   var note=document.getElementById("mp-layer-note");if(note)note.textContent=mpLayerNote(layer);
   var leg=document.getElementById("mp-layer-leg");
   window._mpLegBand=null;
@@ -106131,7 +106142,7 @@ var HX_GD = (function () {
       + '<div class="adm-tile"><b>' + live.length + '</b><span>在办批件</span></div>'
       + '<div class="adm-tile"><b>' + nNew + '</b><span>待拟请示</span></div>'
       + '<div class="adm-tile"><b>' + od + '</b><span>逾期未结</span></div>'
-      + '<div class="adm-tile"><b>' + A.tally.closed + '</b><span>累计办结（实 ' + A.tally.real + " · 半 " + A.tally.half + " · 空 " + A.tally.empty + "）</span></div>"
+      + '<div class="adm-tile"><b>' + A.tally.closed + '</b><span>累计办结<span style="white-space:nowrap">（实 ' + A.tally.real + " · 半 " + A.tally.half + " · 空 " + A.tally.empty + "）</span></span></div>"
       + "</div>";
 
     body += '<div class="adm-work card"><div class="card-b">'
@@ -146128,6 +146139,17 @@ function meetOrdersCardHtml(){
     return "普通动态";
   }
   function catName(c) { for (var i = 0; i < CATS.length; i++) if (CATS[i][0] === c) return CATS[i][1]; return c === "history" ? "历史档案" : (c || "新闻"); }
+  function metaTitleOf(r, lastTitle) {
+    var segs = [], seen = {}, parts = [];
+    if (lastTitle) parts.push(String(lastTitle));
+    if (r.org) String(r.org).split("·").forEach(function (x) { x = x.replace(/^\s+|\s+$/g, ""); if (x) parts.push(x); });
+    for (var i = 0; i < parts.length; i++) {
+      var k = parts[i];
+      if (!k || seen[k]) continue;
+      seen[k] = 1; segs.push(k);
+    }
+    return segs.join(" · ");
+  }
   function recRow(r, nw, npcMap) {
     var np = null;
     if (npcMap) np = npcMap[r.id] || null;
@@ -146141,7 +146163,7 @@ function meetOrdersCardHtml(){
       + '<span class="wa-badge cat">' + esc(catLbl) + '</span>'
       + (r.vis && r.vis !== "public" ? '<span class="wa-badge">' + (r.vis === "internal" ? "内部" : "机密") + '</span>' : '')
       + '</div>'
-      + '<div class="wa-meta">' + esc(lastTitle) + (r.org ? ' · ' + esc(r.org) : '') + '</div>'
+      + '<div class="wa-meta">' + esc(metaTitleOf(r, lastTitle)) + '</div>'
       + '<div class="wa-meta2">' + esc(r.countryName || "") + (r.region ? ' · ' + esc(r.region) : '') + (r.born ? ' · ' + r.born + '年生' : '')
       + (r.death ? ' · ' + r.death.y + '年逝世' : '') + '</div>'
       + '<div class="wa-rowfoot"><span>' + (nw || 0) + ' 条相关报道</span><span>'
@@ -146329,7 +146351,7 @@ function meetOrdersCardHtml(){
       if (!rec) { ui.view = null; }
       else return detailHtml(G, A, rec);
     }
-    var h = '<div class="wa-search"><input id="wa-q" class="wa-q" aria-label="搜索世界档案人物" placeholder="搜姓名 / 曾用名 / 国家 / 地区 / 历任或现任职 / 单位 / 状态" value="' + esc(ui.q) + '" onkeydown="if(event.key===\'Enter\'){HX.worldArc.setQ(this.value);}">'
+    var h = '<div class="wa-search"><input id="wa-q" class="wa-q" aria-label="搜索世界档案人物" placeholder="搜姓名 / 曾用名 / 国家 / 职务" value="' + esc(ui.q) + '" onkeydown="if(event.key===\'Enter\'){HX.worldArc.setQ(this.value);}">'
       + '<button class="wa-btn" onclick="HX.worldArc.setQ(document.getElementById(\'wa-q\').value)">搜索</button>'
       + (ui.q || ui.status || ui.cat || ui.jstage ? '<button class="wa-btn ghost" onclick="HX.worldArc.clearFilters()">清除</button>' : '') + '</div>';
     h += '<div class="wa-chips">';
@@ -151186,6 +151208,24 @@ html:root{
 @media (max-width:760px){
   .map-wrap>.mp-bar{position:sticky;bottom:56px;z-index:25;background:rgba(251,249,243,.97);box-shadow:0 4px 18px rgba(31,45,58,.18);margin:6px 4px 0;}
   .mp-zooms button{height:34px;min-width:34px;font-size:13px;}
+}
+</style>
+
+<style id="hx-tidyview-093102">
+.dosx-por .por-tag{max-width:none;white-space:nowrap;}
+@media (max-width:760px){
+  .map-wrap>.mp-bar{position:static;box-shadow:none;background:var(--paper-2);backdrop-filter:none;margin:8px 0 2px;padding:8px 10px;gap:6px 8px;}
+  .map-wrap .mp-bar{padding-bottom:8px;}
+  .map-wrap>.mp-bar .mp-lays{display:flex;width:100%;max-width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;box-sizing:border-box;mask-image:linear-gradient(to right,#000 calc(100% - 20px),rgba(0,0,0,.25));-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 20px),rgba(0,0,0,.25));}
+  .map-wrap>.mp-bar .mp-lays::-webkit-scrollbar{display:none;}
+  .map-wrap>.mp-bar .mp-lays button{flex:0 0 auto;min-height:32px;padding:4px 10px;}
+  .map-wrap>.mp-bar .mp-searchwrap{flex:1 1 120px;min-width:0;}
+  .map-wrap>.mp-bar .mp-search{width:100%;min-width:0;box-sizing:border-box;height:32px;}
+  .map-wrap>.mp-bar .mp-go{height:32px;white-space:nowrap;flex:0 0 auto;}
+  .map-wrap>.mp-bar .mp-zooms{margin-left:auto;flex:0 0 auto;}
+  .map-wrap>.mp-bar .mp-zooms button{height:32px;min-width:32px;}
+  .map-wrap>.mp-bar .mp-lay-note{flex:1 1 100%;margin-left:0;line-height:1.45;}
+  .map-wrap>.mp-bar .mp-lay-leg{flex:1 1 100%;margin-top:2px;}
 }
 </style>
 

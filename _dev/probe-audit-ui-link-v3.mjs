@@ -113,8 +113,8 @@ export default async function (page) {
 
   await setView(390, 844, true);
   await sleep(500);
-  const mapMob = await page.eval("(function(){var b=document.querySelector('.map-wrap > .mp-bar');return {pos:b?getComputedStyle(b).position:'',overflow:document.documentElement.scrollWidth-window.innerWidth};})()");
-  ok("手机 390 宽地图工具栏吸底（sticky）且全页横向溢出为 0", mapMob.pos === "sticky" && mapMob.overflow <= 0, mapMob);
+  const mapMob = await page.eval("(function(){var b=document.querySelector('.map-wrap > .mp-bar'),m=document.getElementById('mp-map-svg');var br=b?b.getBoundingClientRect():null,mr=m?m.getBoundingClientRect():null;return {pos:b?getComputedStyle(b).position:'',gap:(br&&mr)?Math.round(br.top-mr.bottom):-999,overflow:document.documentElement.scrollWidth-window.innerWidth};})()");
+  ok("手机 390 宽地图工具栏不遮图面且全页横向溢出为 0", (mapMob.pos === "static" || mapMob.pos === "relative") && mapMob.gap >= -1 && mapMob.overflow <= 0, mapMob);
   await page.shot("_dev/视听审计/shot_map_mobile_v3.png");
   await setView(1600, 1000, false);
 
