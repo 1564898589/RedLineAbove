@@ -51477,11 +51477,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.109";
-var GAME_BUILD="2026-12-25.65";
+var GAME_VERSION="0.93.110";
+var GAME_BUILD="2026-12-25.66";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.110",name:"轻页",date:"2026-12-26",
+   lead:"「物件」屏（背包/商城/流水与往来）切页签、点选物品、展开送礼面板、买入寄卖与使用物件都不再重绘整屏：只更新屏幕内部这一块内容，滚动留在原地、点过的按钮还在焦点上。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.items 拆出 innerHtml(G) 与 refreshItems() 局部刷新：处于 items 屏且 .screen/.screen-in 在 DOM 中时，仅替换 .screen-in.innerHTML（.screen 这个滚动容器本身不重建），随后恢复滚动位置并给原焦点对应的按钮补焦点（preventScroll，按原 onclick 属性匹配、匹配不到取同位按钮），不再调用全局 render() 重建侧栏与全页。",
+      "tab / pick / giftOpen / giftCancel / actBuy / actSell / actUse / actGift / actCar 统一先走 refreshItems，不在物件屏或节点缺失时回退原 root.render()；所有动作与数值结算函数原样不改。"
+    ]},
+    {kind:"fix",items:[
+      "页签胶囊补 data-t 属性，便于定位与焦点识别；被用掉/寄卖掉的物品原按钮消失时焦点落到同位置按钮而非丢到 body。"
+    ]}
+   ]
+  },
   {v:"0.93.109",name:"随点",date:"2026-12-26",
    lead:"「战火下的家户」切换记录类别时不再重绘整屏：只原位换掉筛选胶囊、汇总行与列表三块，滚动位置留在原地、键盘焦点也留在当前胶囊上，连点同一枚胶囊不重复刷新。",
    groups:[
@@ -145259,24 +145271,58 @@ function meetOrdersCardHtml(){
     return h;
   }
 
-  function screenHtml() {
-    var G = root.G;
-    if (!G) return "";
+  function innerHtml(G) {
     ensure(G);
     transfersTick(G);
     var top = "背包 " + ensure(G).bag.length + " 件 · 在" + regionName(G);
-    var h = "<div class='screen'><div class='screen-in'>"
-      + (typeof root.screenTop === "function"
+    var h = (typeof root.screenTop === "function"
         ? root.screenTop("物件", esc(top), '<button class="icon-btn" onclick="closeScreen()">返回</button>')
         : "<div class='screen-h'><h2>物件</h2></div>")
       + "<div class='screen-body'><style>" + CSS + "</style>";
     h += "<div class='iy-tabs'>"
-      + "<button class='iy-chip" + (TAB === "bag" ? " on" : "") + "' aria-pressed='" + (TAB === "bag" ? "true" : "false") + "' onclick=\"HX.items.tab('bag')\">背包</button>"
-      + "<button class='iy-chip" + (TAB === "shop" ? " on" : "") + "' aria-pressed='" + (TAB === "shop" ? "true" : "false") + "' onclick=\"HX.items.tab('shop')\">商城</button>"
-      + "<button class='iy-chip" + (TAB === "log" ? " on" : "") + "' aria-pressed='" + (TAB === "log" ? "true" : "false") + "' onclick=\"HX.items.tab('log')\">流水与往来</button></div>";
+      + "<button class='iy-chip" + (TAB === "bag" ? " on" : "") + "' data-t='bag' aria-pressed='" + (TAB === "bag" ? "true" : "false") + "' onclick=\"HX.items.tab('bag')\">背包</button>"
+      + "<button class='iy-chip" + (TAB === "shop" ? " on" : "") + "' data-t='shop' aria-pressed='" + (TAB === "shop" ? "true" : "false") + "' onclick=\"HX.items.tab('shop')\">商城</button>"
+      + "<button class='iy-chip" + (TAB === "log" ? " on" : "") + "' data-t='log' aria-pressed='" + (TAB === "log" ? "true" : "false") + "' onclick=\"HX.items.tab('log')\">流水与往来</button></div>";
     h += TAB === "shop" ? shopTab(G) : TAB === "log" ? logTab(G) : bagTab(G);
-    h += "</div></div></div>";
-    return h;
+    return h + "</div>";
+  }
+  function screenHtml() {
+    var G = root.G;
+    if (!G) return "";
+    return "<div class='screen'><div class='screen-in'>" + innerHtml(G) + "</div></div>";
+  }
+  function refreshItems() {
+    try {
+      if (typeof document === "undefined" || !root.G || root.G.screen !== "items") return false;
+      var sc = document.querySelector(".screen"), si = sc ? sc.querySelector(".screen-in") : null;
+      if (!sc || !si) return false;
+      var st = sc.scrollTop, sy = (typeof window !== "undefined" ? (window.scrollY || 0) : 0);
+      var ae = document.activeElement, tag = "", key = null, pos = 0;
+      if (ae && si.contains(ae) && ae.tagName !== "INPUT" && ae.tagName !== "SELECT" && ae.tagName !== "TEXTAREA") {
+        tag = ae.tagName;
+        key = ae.getAttribute("onclick") || "";
+        var sibs = si.querySelectorAll(tag);
+        for (var i = 0; i < sibs.length; i++) { if (sibs[i] === ae) { pos = i; break; } }
+      }
+      si.innerHTML = innerHtml(root.G);
+      if (tag) {
+        var target = null;
+        if (key) {
+          var all = si.querySelectorAll(tag), cand = [];
+          for (var j = 0; j < all.length; j++) { if ((all[j].getAttribute("onclick") || "") === key) cand.push(all[j]); }
+          target = cand[0] || null;
+        }
+        if (!target) {
+          var sameTag = si.querySelectorAll(tag);
+          target = sameTag[pos] || sameTag[0] || null;
+        }
+        if (!target) target = si.querySelector(".iy-chip.on");
+        if (target && target.focus) { try { target.focus({ preventScroll: true }); } catch (eF) { try { target.focus(); } catch (eF2) {} } }
+      }
+      sc.scrollTop = st;
+      if (typeof window !== "undefined") { try { window.scrollTo(0, sy); } catch (eW) {} }
+      return true;
+    } catch (eR) { return false; }
   }
   function navHint(G) {
     var S = ensure(G);
@@ -145284,30 +145330,30 @@ function meetOrdersCardHtml(){
   }
 
   /* 界面动作 */
-  function tab(t) { TAB = t; SEL = ""; GIFT_FOR = ""; try { root.render(); } catch (e) { } }
-  function pick(iid) { SEL = iid || ""; GIFT_FOR = ""; try { root.render(); } catch (e) { } }
-  function giftOpen(iid) { GIFT_FOR = iid; try { root.render(); } catch (e) { } }
-  function giftCancel() { GIFT_FOR = ""; try { root.render(); } catch (e) { } }
+  function tab(t) { TAB = t; SEL = ""; GIFT_FOR = ""; if (refreshItems()) return; try { root.render(); } catch (e) { } }
+  function pick(iid) { SEL = iid || ""; GIFT_FOR = ""; if (refreshItems()) return; try { root.render(); } catch (e) { } }
+  function giftOpen(iid) { GIFT_FOR = iid; if (refreshItems()) return; try { root.render(); } catch (e) { } }
+  function giftCancel() { GIFT_FOR = ""; if (refreshItems()) return; try { root.render(); } catch (e) { } }
   function actBuy(storeId, sku) {
     var r = buy(root.G, storeId, sku, 1);
     try { root.toast(r.ok ? ("买到手了，花了 " + money(r.amt)) : r.err); } catch (e) { }
-    try { root.render(); } catch (e) { }
+    if (!refreshItems()) { try { root.render(); } catch (e) { } }
   }
   function actSell(iid) {
     var r = sell(root.G, iid, 1);
     try { root.toast(r.ok ? ("寄卖得 " + money(r.amt)) : r.err); } catch (e) { }
-    try { root.render(); } catch (e) { }
+    if (!refreshItems()) { try { root.render(); } catch (e) { } }
   }
   function actUse(iid) {
     var r = useItem(root.G, iid);
     try { root.toast(r.ok ? r.msg : r.err); } catch (e) { }
-    try { root.render(); } catch (e) { }
+    if (!refreshItems()) { try { root.render(); } catch (e) { } }
   }
   function actGift(iid, npcId) {
     var r = gift(root.G, iid, npcId);
     GIFT_FOR = "";
     try { root.toast(r.ok ? (r.accept ? "他收下了：" + r.why : "没收：" + r.why) : r.err); } catch (e) { }
-    try { root.render(); } catch (e) { }
+    if (!refreshItems()) { try { root.render(); } catch (e) { } }
   }
   function actVis(iid) {
     visToggle(iid);
@@ -145315,7 +145361,7 @@ function meetOrdersCardHtml(){
   function actCar(iid) {
     var r = carToggle(root.G, iid);
     try { root.toast(r.ok ? r.msg : r.err); } catch (e) { }
-    try { root.render(); } catch (e) { }
+    if (!refreshItems()) { try { root.render(); } catch (e) { } }
   }
 
   HX.items = {
@@ -145326,7 +145372,7 @@ function meetOrdersCardHtml(){
     npcItems: npcItems, npcTransfers: function (G) { return ensure(G).transfers; }, transfersTick: transfersTick,
     visBar: visBar, visApply: visApply, visClear: visClear, visToggle: visToggle, dineUse: dineUse, roomHtml: roomHtml,
     idx: idxOf, idxHist: idxHist, regionName: regionName, regionMult: regionMult,
-    screenHtml: screenHtml, navHint: navHint,
+    screenHtml: screenHtml, navHint: navHint, refreshLocal: refreshItems,
     tab: tab, pick: pick, giftOpen: giftOpen, actGiftOpen: giftOpen, giftCancel: giftCancel,
     actBuy: actBuy, actSell: actSell, actUse: actUse, actGift: actGift, actVis: actVis, actCar: actCar,
     _setTab: function (t) { TAB = t; }, _setSel: function (i) { SEL = i; }, _tab: function () { return TAB; }
