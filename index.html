@@ -51477,11 +51477,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.108";
-var GAME_BUILD="2026-12-25.64";
+var GAME_VERSION="0.93.109";
+var GAME_BUILD="2026-12-25.65";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.109",name:"随点",date:"2026-12-26",
+   lead:"「战火下的家户」切换记录类别时不再重绘整屏：只原位换掉筛选胶囊、汇总行与列表三块，滚动位置留在原地、键盘焦点也留在当前胶囊上，连点同一枚胶囊不重复刷新。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.warHome.uiFilter 拆出 fbarHtml / sumHtml / rowsHtml 三个片段渲染函数与 screenHtml 共用：当前正处于 warhome 屏且三个节点在 DOM 中时，仅替换这三个节点的 outerHTML，并恢复 window.scrollY 与点击胶囊的 focus（preventScroll）；其余背景卡、战事说明与自家孩子卡 DOM 节点保持不变，不触发全局 render()。",
+      "筛选目标与当前类别相同时 uiFilter 直接返回 false 不刷新；不在 warhome 屏或节点缺失时回退原 root.render() 逻辑，行为不变。"
+    ]},
+    {kind:"fix",items:[
+      "筛选胶囊补 data-f 属性用于焦点找回，并给 .wh-fbtn 加 0.16s 背景/边框/文字颜色过渡，选中态切换不生硬；列表 HTML 结构与类名保持原样。"
+    ]}
+   ]
+  },
   {v:"0.93.108",name:"万家",date:"2026-12-26",
    lead:"「战火下的家户」从非战时一句话、战时纯流水，补成天下战事背景与战局传导、六类记录统计筛选、伤亡家庭档案直达与自家孩子从军家信专卡；顺手修家户记录把局内第几年当公元年打印「1 年」的问题。侧边「线索与隐患」知情人名与风声里最可能开口的人可直接点开档案，「任职履历」折叠头标出共几站。",
    groups:[
@@ -145553,7 +145565,7 @@ function meetOrdersCardHtml(){
     ".wh-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}",
     ".wh-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 14px;font-size:11.5px;color:#4A5666;line-height:1.6;margin-top:6px}",
     ".wh-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px}",
-    ".wh-fbtn{border:1px solid var(--line,#D8CFBB);background:#fff;border-radius:14px;padding:2px 10px;font-size:11.5px;color:#3b352b;cursor:pointer}",
+    ".wh-fbtn{border:1px solid var(--line,#D8CFBB);background:#fff;border-radius:14px;padding:2px 10px;font-size:11.5px;color:#3b352b;cursor:pointer;transition:background-color .16s ease,border-color .16s ease,color .16s ease}",
     ".wh-fbtn.on{background:#8C3A2B;border-color:#8C3A2B;color:#fff}",
     ".wh-sum{font-size:11.5px;color:#4A5666;margin-top:6px;line-height:1.6}",
     ".wh-kinrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:7px 0;border-top:1px dashed var(--line,#D8CFBB);font-size:12.5px;line-height:1.65;color:#3b352b}",
@@ -145613,9 +145625,72 @@ function meetOrdersCardHtml(){
     }
     return h + "</div>";
   }
+  function fbarHtml(W) {
+    var cnt = {}, orderK = ["levy", "loss", "move", "back", "far", "kin"].filter(function (k) {
+      return W.log.some(function (x) { return x.kind === k; });
+    });
+    return "<div class='wh-fbar'>"
+      + "<button type='button' data-f='all' class='wh-fbtn" + (_kf === "all" ? " on" : "") + "' onclick=\"HX.warHome.uiFilter('all')\">全部 " + W.log.length + "</button>"
+      + orderK.map(function (k) {
+        var n = 0;
+        W.log.forEach(function (x) { if (x.kind === k) n++; });
+        return "<button type='button' data-f='" + k + "' class='wh-fbtn" + (_kf === k ? " on" : "") + "' onclick=\"HX.warHome.uiFilter('" + k + "')\">" + esc(KIND_LAB[k]) + " " + n + "</button>";
+      }).join("") + "</div>";
+  }
+  function sumHtml(W) {
+    var provSet = {}, kinN = 0;
+    W.log.forEach(function (x) {
+      if (x.prov) provSet[x.prov] = 1;
+      if (x.kind === "kin") kinN++;
+    });
+    return "<div class='wh-sum'>实账合计：涉及 " + Object.keys(provSet).length + " 个省份 · 家里捎来家书 " + kinN + " 封"
+      + (_kf !== "all" ? (" · 当前只看「" + esc(KIND_LAB[_kf] || _kf) + "」一类") : " · 按年份从新到旧排列") + "</div>";
+  }
+  function rowsHtml(W) {
+    var listRows = (_kf === "all") ? W.log : W.log.filter(function (x) { return x.kind === _kf; });
+    var h = "<div class='wh-wrap'>", yrs = {};
+    listRows.forEach(function (x) { var gk = gyOf(x); (yrs[gk] = yrs[gk] || []).push(x); });
+    Object.keys(yrs).sort(function (a, b) { return b - a; }).forEach(function (y) {
+      h += "<div class='wh-yr'><div class='wh-yh'>" + esc(y) + " 年</div>";
+      yrs[y].forEach(function (x) {
+        var extra = "";
+        if (x.kind === "loss" && x.who) {
+          var n = null; try { n = (typeof root.findNpc === "function") ? root.findNpc(x.who) : null; } catch (eN) {}
+          if (n) extra = "<button type='button' class='mini-btn' style='margin-left:8px;padding:1px 7px;font-size:11px' onclick=\"if(typeof openPerson==='function')openPerson('" + esc(String(x.who).replace(/[^A-Za-z0-9_\-]/g, "")) + "')\">翻开这户人家档案</button>";
+        }
+        h += "<div class='wh-row'><span class='wh-tag " + esc(x.kind) + "'>" + esc(KIND_LAB[x.kind] || x.kind) + "</span>"
+          + "<div class='wh-txt'>" + esc(x.text) + (x.prov ? "<span class='wh-prov'>" + esc(x.prov) + "</span>" : "") + extra + "</div></div>";
+      });
+      h += "</div>";
+    });
+    return h + "</div>";
+  }
   function uiFilterWar(k) {
-    _kf = (k && (k === "all" || KIND_LAB[k])) ? k : "all";
-    try { root.render(); } catch (e) {}
+    var nk = (k && (k === "all" || KIND_LAB[k])) ? k : "all";
+    if (nk === _kf) return false;
+    _kf = nk;
+    var done = false;
+    try {
+      if (typeof document !== "undefined" && root.G && root.G.screen === "warhome") {
+        var fb = document.querySelector(".wh-fbar"), sm = document.querySelector(".wh-sum"), wp = document.querySelector(".wh-wrap");
+        if (fb && sm && wp) {
+          var W = ensure(root.G), sy = (typeof window !== "undefined" ? (window.scrollY || 0) : 0), scEl = document.querySelector(".screen"), st0 = scEl ? scEl.scrollTop : 0;
+          var ae = document.activeElement, fk = (ae && (" " + ae.className + " ").indexOf(" wh-fbtn ") >= 0) ? (ae.getAttribute("data-f") || "") : "";
+          fb.outerHTML = fbarHtml(W);
+          sm.outerHTML = sumHtml(W);
+          wp.outerHTML = rowsHtml(W);
+          if (fk) {
+            var nb = document.querySelector(".wh-fbtn[data-f='" + fk + "']") || document.querySelector(".wh-fbtn[data-f='" + _kf + "']");
+            if (nb && nb.focus) { try { nb.focus({ preventScroll: true }); } catch (eF) { try { nb.focus(); } catch (eF2) {} } }
+          }
+          if (scEl) { try { scEl.scrollTop = st0; } catch (eSC) {} }
+          if (typeof window !== "undefined") { try { window.scrollTo(0, sy); } catch (eS) {} }
+          done = true;
+        }
+      }
+    } catch (eU) { done = false; }
+    if (!done) { try { root.render(); } catch (e) {} }
+    return true;
   }
   function screenHtml() {
     var G = root.G; if (!G) return "";
@@ -145627,38 +145702,7 @@ function meetOrdersCardHtml(){
     if (!W.log.length) {
       h += "<div class='wh-empty'>眼下没有战事落到人家头上。等仗打起来，征调、伤亡与迁避会一条一条记在这里。</div>";
     } else {
-      var cnt = {}, provSet = {}, kinN = 0;
-      W.log.forEach(function (x) {
-        cnt[x.kind] = (cnt[x.kind] || 0) + 1;
-        if (x.prov) provSet[x.prov] = 1;
-        if (x.kind === "kin") kinN++;
-      });
-      var orderK = ["levy", "loss", "move", "back", "far", "kin"].filter(function (k) { return cnt[k]; });
-      h += "<div class='wh-fbar'>"
-        + "<button type='button' class='wh-fbtn" + (_kf === "all" ? " on" : "") + "' onclick=\"HX.warHome.uiFilter('all')\">全部 " + W.log.length + "</button>"
-        + orderK.map(function (k) {
-          return "<button type='button' class='wh-fbtn" + (_kf === k ? " on" : "") + "' onclick=\"HX.warHome.uiFilter('" + k + "')\">" + esc(KIND_LAB[k]) + " " + cnt[k] + "</button>";
-        }).join("") + "</div>"
-        + "<div class='wh-sum'>实账合计：涉及 " + Object.keys(provSet).length + " 个省份 · 家里捎来家书 " + kinN + " 封"
-        + (_kf !== "all" ? (" · 当前只看「" + esc(KIND_LAB[_kf] || _kf) + "」一类") : " · 按年份从新到旧排列") + "</div>";
-      var listRows = (_kf === "all") ? W.log : W.log.filter(function (x) { return x.kind === _kf; });
-      h += "<div class='wh-wrap'>";
-      var yrs = {};
-      listRows.forEach(function (x) { var gk = gyOf(x); (yrs[gk] = yrs[gk] || []).push(x); });
-      Object.keys(yrs).sort(function (a, b) { return b - a; }).forEach(function (y) {
-        h += "<div class='wh-yr'><div class='wh-yh'>" + esc(y) + " 年</div>";
-        yrs[y].forEach(function (x) {
-          var extra = "";
-          if (x.kind === "loss" && x.who) {
-            var n = null; try { n = (typeof root.findNpc === "function") ? root.findNpc(x.who) : null; } catch (eN) {}
-            if (n) extra = "<button type='button' class='mini-btn' style='margin-left:8px;padding:1px 7px;font-size:11px' onclick=\"if(typeof openPerson==='function')openPerson('" + esc(String(x.who).replace(/[^A-Za-z0-9_\-]/g, "")) + "')\">翻开这户人家档案</button>";
-          }
-          h += "<div class='wh-row'><span class='wh-tag " + esc(x.kind) + "'>" + esc(KIND_LAB[x.kind] || x.kind) + "</span>"
-            + "<div class='wh-txt'>" + esc(x.text) + (x.prov ? "<span class='wh-prov'>" + esc(x.prov) + "</span>" : "") + extra + "</div></div>";
-        });
-        h += "</div>";
-      });
-      h += "</div>";
+      h += fbarHtml(W) + sumHtml(W) + rowsHtml(W);
     }
     h += warKinHtml(G);
     h += "</div></div>";
