@@ -51477,11 +51477,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.118";
-var GAME_BUILD="2026-12-25.74";
+var GAME_VERSION="0.93.119";
+var GAME_BUILD="2026-12-25.75";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.119",name:"轻国",date:"2026-12-26",
+   lead:"「国际世界」里切页签、筛大洲/档位/大事记分类、搜国名、改排序、切国家详情子页时，不再每次写一遍大存档再重画整屏：只换列表或详情那一块，已打开的国家详情、上方横幅与指标卡原地不动，搜索框打字焦点也不丢。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.intl 拆出 viewBodyHtml(G,I) 片段并新增 refreshIntlMain / refreshIntlDetail 局部刷新：处于 intl 屏且 .itl-view-slot/.itl-tabs（或 .itl-detail-slot）在 DOM 中时，setView/setCont/setTier/setQuery/setSort/setLogKind 只更新 .itl-view-slot 并原位同步顶部 .itl-tab 的 on/aria-pressed（加 data-v 与 0.16s 过渡），.itl-detail-slot（已选国家详情）、横幅与 KPI 节点不重建；setDetailTab 只更新 .itl-detail-slot 并按 onclick 归还按钮焦点（preventScroll）再滚到详情顶部。",
+      "上述 7 个纯界面状态操作在局部刷新成功时不再调用 root.save()（ui 视图状态记在内存档内，随后真实外交动作、月结或自动存档一并落盘），消除切一次页签/筛一次国家就同步序列化整份大存档的卡顿；.itl-tab 与 .itl-dtab 补 0.16s 过渡。"
+    ]},
+    {kind:"fix",items:[
+      "不在 intl 屏或局部容器缺失时回退原 save()+root.render() 逻辑（切主屏页签仍回顶 resetScreenScroll，切详情子页仍滚到详情顶部 scrollDetailTop，搜索后焦点与光标回到搜索框）。"
+    ]}
+   ]
+  },
   {v:"0.93.118",name:"齐签",date:"2026-12-26",
    lead:"「国际」列表的筛选胶囊（大洲/档位/大事记分类）补上 0.16 秒底色过渡，切换高亮更柔和；这些胶囊的开关状态（aria-pressed）与筛选控件身份在无障碍扫描中被准确区分，不再和搜索按钮、顶部只读词条混作一团。",
    groups:[
@@ -124912,7 +124924,7 @@ var HX_GD = (function () {
       ".itl-kpi b{display:block;font-size:16px;color:var(--ink,#27384B);margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       ".itl-kpi i{display:block;font-style:normal;font-size:11px;line-height:1.45;color:var(--ink-3,#5F676E);overflow-wrap:anywhere}",
       ".itl-tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px;-webkit-overflow-scrolling:touch}",
-      ".itl-tab{all:unset;flex:none;cursor:pointer;border:1px solid var(--line,#D8CFBB);border-radius:999px;padding:5px 12px;font-size:12.5px;background:#FBF9F3;color:var(--ink,#27384B);white-space:nowrap}",
+      ".itl-tab{all:unset;flex:none;cursor:pointer;border:1px solid var(--line,#D8CFBB);border-radius:999px;padding:5px 12px;font-size:12.5px;background:#FBF9F3;color:var(--ink,#27384B);white-space:nowrap;transition:background .16s,color .16s,border-color .16s}",
       ".itl-tab.on{background:#8C3A2B;border-color:#8C3A2B;color:#fff}",
       ".itl-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}",
       ".itl-chip{all:unset;cursor:pointer;display:inline-block;font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--line,#D8CFBB);background:#FBF9F3;color:var(--ink,#27384B);white-space:nowrap;transition:background .16s,color .16s,border-color .16s}",
@@ -126374,7 +126386,7 @@ var HX_GD = (function () {
       ".itl-dh h3{margin:0;font-size:18px;color:var(--ink,#27384B)}",
       ".itl-x{all:unset;cursor:pointer;margin-left:auto;border:1px solid var(--line,#D8CFBB);border-radius:8px;padding:2px 9px;font-size:12px;background:#FBF9F3;color:var(--ink,#27384B)}",
       ".itl-dtabs{display:flex;gap:6px;margin:2px 0 8px}",
-      ".itl-dtab{all:unset;cursor:pointer;flex:1 1 0;text-align:center;border:1px solid var(--line,#D8CFBB);border-radius:8px;padding:5px 8px;font-size:12.5px;background:#FBF9F3;color:var(--ink,#27384B)}",
+      ".itl-dtab{all:unset;cursor:pointer;flex:1 1 0;text-align:center;border:1px solid var(--line,#D8CFBB);border-radius:8px;padding:5px 8px;font-size:12.5px;background:#FBF9F3;color:var(--ink,#27384B);transition:background .16s,color .16s,border-color .16s}",
       ".itl-dtab.on{background:var(--navy,#27384B);border-color:var(--navy,#27384B);color:#F2ECDD}",
       ".itl-pane{display:none}.itl-pane.on{display:block}",
       ".itl-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px;margin:8px 0;font-size:12.5px;line-height:1.6}",
@@ -126833,6 +126845,11 @@ var HX_GD = (function () {
       + '<div class="itl-acts"><button class="itl-btn" onclick="openScreen(\'economy\')">去经济企业屏 →</button><button class="itl-btn" onclick="openScreen(\'command\')">去运行总览 →</button><button class="itl-btn" onclick="HX.intl.setView(\'log\')">看国际大事记 →</button></div></div>';
   }
 
+  function viewBodyHtml(G, I) {
+    var ui = I.ui || (I.ui = {}), view = ui.view || "world";
+    return view === "list" ? listView(G, I) : view === "table" ? U.tableHtml(I, ui) : view === "orgs" ? orgsView(G, I) : view === "log" ? logView(G, I) : view === "climate" ? climateView(G, I) : worldView(G, I);
+  }
+
   function screenHtml() {
     var G = root.G; if (!G) return "";
     U.injectCss(); injectCss2();
@@ -126846,16 +126863,16 @@ var HX_GD = (function () {
       + kpi("进行中战事", st.wars + " 场", "国家间制裁 " + st.pairSanc + " 项 · 同盟 " + st.allies + " 对", st.wars ? "itl-neg" : "")
       + kpi("本国国际威望", Math.round(st.prestige), "协定越多、斡旋越成则越高")
       + kpi("本国经济总量", "世界第 " + st.rank + " 位", "占世界 " + st.share + "%") + '</div>';
-    var tabs = '<div class="itl-tabs">' + [["world", "世界地图"], ["list", "列国"], ["table", "对比表"], ["orgs", "国际组织"], ["log", "大事记"], ["climate", "外部环境"]].map(function (t) { return '<button class="itl-tab' + (view === t[0] ? " on" : "") + '" aria-pressed="' + (view === t[0] ? "true" : "false") + '" onclick="HX.intl.setView(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>';
-    var body = view === "list" ? listView(G, I) : view === "table" ? U.tableHtml(I, ui) : view === "orgs" ? orgsView(G, I) : view === "log" ? logView(G, I) : view === "climate" ? climateView(G, I) : worldView(G, I);
+    var tabs = '<div class="itl-tabs">' + [["world", "世界地图"], ["list", "列国"], ["table", "对比表"], ["orgs", "国际组织"], ["log", "大事记"], ["climate", "外部环境"]].map(function (t) { return '<button class="itl-tab' + (view === t[0] ? " on" : "") + '" data-v=\"' + t[0] + '\" aria-pressed="' + (view === t[0] ? "true" : "false") + '" onclick="HX.intl.setView(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>';
+    var body = viewBodyHtml(G, I);
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function" ? root.screenTop("国际世界", C.length + " 个建交国 · 世界经济·" + esc(st.phase) + " · 进行中战事 " + st.wars + " 场", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
       + '<div class="screen-body"><div class="itl-wrap">'
       + ((A && A.banner) ? A.banner("intl-summit", { s: "五大洲 " + C.length + " 个建交国自主演变：增长、结盟、制裁、战争与和平，并传导到本国经济", h: 150 }) : "")
       + kpis + tabs
       + ((root.HX && root.HX.extPol) ? root.HX.extPol.intlBarHtml(G) : "")
-      + (I.sel ? detailHtml(G, I, I.sel) : "")
-      + body
+      + '<div class="itl-detail-slot">' + (I.sel ? detailHtml(G, I, I.sel) : "") + '</div>'
+      + '<div class="itl-view-slot">' + body + '</div>'
       + '</div></div></div></div>';
   }
 
@@ -126881,14 +126898,71 @@ var HX_GD = (function () {
       } else if (sc) sc.scrollTop = 0;
     } catch (e) { }
   }
-  I2.setView = function (v) { setUi(function (ui) { ui.view = v; }); resetScreenScroll(); };
-  I2.setCont = function (c) { setUi(function (ui) { ui.cont = c; }); };
-  I2.setTier = function (t) { setUi(function (ui) { ui.tier = t; }); };
-  I2.setQuery = function (q) { setUi(function (ui) { ui.q = String(q || "").trim(); }); };
-  I2.setSort = function (k) { setUi(function (ui) { ui.sort = k; if (ui.view !== "table" && ui.view !== "list") ui.view = "table"; }); };
-  I2.setLogKind = function (k) { setUi(function (ui) { ui.logKind = k; }); };
+  function viewUi(fn, localFn) {
+    var G = root.G; if (!G) return;
+    var I = I2.ensure(G); fn(I.ui || (I.ui = {}));
+    if (localFn && localFn()) return true;
+    try { if (typeof root.save === "function") root.save(); } catch (e) { }
+    if (typeof root.render === "function") root.render();
+    return true;
+  }
+  function refreshIntlMain(topScroll) {
+    if (typeof document === "undefined" || !root.document) return false;
+    var G = root.G; if (!G || G.screen !== "intl") return false;
+    var vs = document.querySelector(".itl-view-slot"), tabsEl = document.querySelector(".itl-tabs");
+    if (!vs || !tabsEl) return false;
+    var I = I2.ensure(G), ui = I.ui || (I.ui = {}), view = ui.view || "world";
+    var sc = document.querySelector(".screen"), stTop = sc ? sc.scrollTop : null;
+    var ae = document.activeElement, focusQ = !!(ae && ae.id === "itl-q"), focusOc = "";
+    if (!focusQ && ae && vs.contains(ae)) focusOc = ae.getAttribute("onclick") || "";
+    vs.innerHTML = viewBodyHtml(G, I);
+    var btns = tabsEl.querySelectorAll(".itl-tab[data-v]");
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute("data-v") === view;
+      if (btns[i].classList.contains("on") !== on) btns[i].classList.toggle("on", on);
+      btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    if (focusQ) {
+      var qEl = document.getElementById("itl-q");
+      if (qEl && qEl.focus) { try { qEl.focus({ preventScroll: true }); if (qEl.setSelectionRange) { var L = (qEl.value || "").length; qEl.setSelectionRange(L, L); } } catch (eF) { } }
+    } else if (focusOc) {
+      var cand = vs.querySelectorAll("button[onclick]");
+      for (var j = 0; j < cand.length; j++) if (cand[j].getAttribute("onclick") === focusOc) { try { cand[j].focus({ preventScroll: true }); } catch (eF2) { } break; }
+    }
+    try {
+      if (topScroll) { if (sc) sc.scrollTop = 0; }
+      else if (sc && stTop !== null && sc.scrollTop !== stTop) sc.scrollTop = stTop;
+    } catch (eS) { }
+    return true;
+  }
+  function refreshIntlDetail() {
+    if (typeof document === "undefined" || !root.document) return false;
+    var G = root.G; if (!G || G.screen !== "intl") return false;
+    var slot = document.querySelector(".itl-detail-slot");
+    if (!slot || !slot.querySelector("#itl-detail")) return false;
+    var I = I2.ensure(G); if (!I.sel) return false;
+    var ae = document.activeElement, focusOc = (ae && slot.contains(ae)) ? (ae.getAttribute("onclick") || "") : "";
+    slot.innerHTML = detailHtml(G, I, I.sel);
+    if (focusOc) {
+      var cand = slot.querySelectorAll("button[onclick]");
+      for (var j = 0; j < cand.length; j++) if (cand[j].getAttribute("onclick") === focusOc) { try { cand[j].focus({ preventScroll: true }); } catch (eF) { } break; }
+    }
+    return true;
+  }
+
+  I2.setView = function (v) {
+    viewUi(function (ui) { ui.view = v; }, function () { return refreshIntlMain(true); });
+    try { var sc = document.querySelector(".screen"); if (G_screenIsIntl() && sc && sc.scrollTop !== 0) sc.scrollTop = 0; } catch (eT) { }
+  };
+  function G_screenIsIntl() { return !!(root.G && root.G.screen === "intl"); }
+  I2.refreshLocal = refreshIntlMain;
+  I2.setCont = function (c) { viewUi(function (ui) { ui.cont = c; }, function () { return refreshIntlMain(false); }); };
+  I2.setTier = function (t) { viewUi(function (ui) { ui.tier = t; }, function () { return refreshIntlMain(false); }); };
+  I2.setQuery = function (q) { viewUi(function (ui) { ui.q = String(q || "").trim(); }, function () { return refreshIntlMain(false); }); };
+  I2.setSort = function (k) { viewUi(function (ui) { ui.sort = k; if (ui.view !== "table" && ui.view !== "list") ui.view = "table"; }, function () { return refreshIntlMain(false); }); };
+  I2.setLogKind = function (k) { viewUi(function (ui) { ui.logKind = k; }, function () { return refreshIntlMain(false); }); };
   I2.clearSel = function () { var G = root.G; if (!G) return; var I = I2.ensure(G); I.sel = null; try { if (typeof root.save === "function") root.save(); } catch (e) { } if (typeof root.render === "function") root.render(); try { if (root.HX && root.HX.intl && root.HX.intl._restoreListScroll) root.HX.intl._restoreListScroll(); } catch (e) { } };
-  I2.setDetailTab = function (k) { setUi(function (ui) { ui.detailTab = (k === "eco" || k === "intel" || k === "admin" || k === "fac") ? k : "rel"; }); scrollDetailTop(); };
+  I2.setDetailTab = function (k) { viewUi(function (ui) { ui.detailTab = (k === "eco" || k === "intel" || k === "admin" || k === "fac") ? k : "rel"; }, refreshIntlDetail); scrollDetailTop(); };
   I2.selectFaction = function (idx) {
     var G = root.G, M = root.HX && root.HX.intlModel;
     if (!G || !M || !M.factions) return;
