@@ -29,10 +29,10 @@ export default async function (page) {
 
   /* A1. 公告与全局局部刷新函数（版本无关按 name 查公告） */
   const A1 = await page.eval(`(function(){
-    var pn = PATCHNOTES[0], has = false;
-    for (var i = 0; i < PATCHNOTES.length; i++) if (PATCHNOTES[i].name === '轻看') { has = true; break; }
+    var pn = PATCHNOTES[0], found = null;
+    for (var i = 0; i < PATCHNOTES.length; i++) if (PATCHNOTES[i].name === '轻看') { found = PATCHNOTES[i]; break; }
     return { okVer: /^0\\.93\\.(\\d+)$/.exec(GAME_VERSION || "") && +RegExp.$1 >= 132, pnSame: pn && pn.v === GAME_VERSION,
-      has: has, leadEnd: pn && pn.name === '轻看' ? pn.lead.slice(-1) : '', tuneN: pn && pn.name === '轻看' ? pn.groups[0].items.length : 0,
+      has: !!found, leadEnd: found ? found.lead.slice(-1) : '', tuneN: found ? found.groups[0].items.length : 0,
       fns: typeof briefLocal === 'function' && typeof hbLocal === 'function' && typeof sowLocal === 'function' && !!(window.HX && HX.facGrid && HX.facGrid.panelHtml) };
   })()`);
   ok("A1 版本 ≥0.93.132、公告「轻看」在列（lead 句号收尾）且四处局部刷新函数就位", A1.okVer && A1.pnSame && A1.has && A1.leadEnd === "。" && A1.tuneN === 4 && A1.fns, A1);

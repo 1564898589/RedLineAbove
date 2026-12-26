@@ -14529,6 +14529,36 @@ function briefLocal(){
     return true;
   }catch(e){return false;}
 }
+/* 文书类弹层（考核/纪要/述职/任免/汇报/通报/请示/函件等）局部插拔：仅主屏无队列无人物卡时处理 */
+function docModalLocal(){
+  try{
+    if(typeof G==="undefined"||!G||G.ended||G.screen!=null||G.personView)return false;
+    if(G.queue&&G.queue.length)return false;
+    if(document.querySelector("#app .person-overlay,#app .person-modal"))return false;
+    var app=document.getElementById("app");
+    if(!app||location.hash!=="#/game")return false;
+    var mh=modalHtml();
+    if(mh&&!/^\s*<div class="overlay[\s"]/.test(mh))return false;
+    var ovs=app.querySelectorAll(":scope > .overlay");
+    if(mh){
+      if(ovs.length>1)return false;
+      if(ovs.length)ovs[0].outerHTML=mh;
+      else app.insertAdjacentHTML("beforeend",mh);
+      var all=app.querySelectorAll(":scope > .overlay"),nw=all[all.length-1];
+      if(nw){
+        if(typeof armClickables==="function")try{armClickables(nw);}catch(eA){}
+        if(typeof armLandmarks==="function")try{armLandmarks(nw);}catch(eL){}
+      }
+      if(typeof syncModalLock==="function")syncModalLock();
+      return true;
+    }
+    if(!ovs.length)return true;
+    if(ovs.length>1)return false;
+    ovs[0].parentNode.removeChild(ovs[0]);
+    if(typeof syncModalLock==="function")syncModalLock();
+    return true;
+  }catch(e){return false;}
+}
 function openActionBrief(key){
   /* ★ 用 findAction：补救行动不在 ACTIONS 里，只搜 ACTIONS 会让补救格点不开预览 */
   var a=(typeof findAction==="function")?findAction(key):ACTIONS.filter(function(x){return x.key===key;})[0];
@@ -51630,11 +51660,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.132";
-var GAME_BUILD="2026-12-25.88";
+var GAME_VERSION="0.93.133";
+var GAME_BUILD="2026-12-25.89";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.133",name:"轻牍",date:"2026-12-26",
+   lead:"在主界面近况栏与案头点开考核登记表、会议纪要、述职报告、谈话记录、任免通知、工作汇报、通报、请示批复、往来函等存档文书，以及翻看上一份、下一份或关闭时，都只原地插拔那份文书弹层，不再整屏重画。",
+   groups:[
+    {kind:"tune",items:[
+      "新增 docModalLocal()：在主屏、事件队列为空且无人物面板时，把 modalHtml() 对应的文书遮罩原位替换、插入或移除到 #app 直属层，并调用 armClickables/armLandmarks/syncModalLock 保持无障碍与滚动锁、焦点归还。",
+      "13 类文书（考核登记/会议纪要/离任评价/述职报告/谈话记录/任免通知/部门报告/调查材料/工作总结/工作汇报/通报/请示批复/往来函）的 open/close/DocStep 改走 docModalLocal() 免 render()；年报队列、会议屏、人物面板在场等非主屏场景自动回退原 render()。"
+    ]}
+  ]},
   {v:"0.93.132",name:"轻看",date:"2026-12-26",
    lead:"在主屏点行动右上角「?」查看 8 问预览卡、翻「应知应会」词条与目录、在设施落格面板挑项目类型与地块位置，以及在人物档案展开「离间·拆哪一环」时，都只原地更新对应弹层或面板，不再整屏重画，也不再为看一眼预览卡而额外写一次存档。",
    groups:[
@@ -93492,9 +93530,9 @@ function openAppDoc(y){
     if(ks.length)d=G.apprDocs[ks[ks.length-1]];
   }
   if(!d)return false;
-  _apDoc=d;render();return true;
+  _apDoc=d;if(!docModalLocal())render();return true;
 }
-function closeAppDoc(){_apDoc=null;render();}
+function closeAppDoc(){_apDoc=null;if(!docModalLocal())render();}
 (function(){
   var H=window.HX=window.HX||{};
   H.apprdoc={docFor:apprDocFor,html:appDocHtml,open:openAppDoc,close:closeAppDoc,
@@ -93693,7 +93731,7 @@ function meetDocHtml(doc){
 }
 var _meetDoc=null;
 function openMeetDoc(id){
-  if(id==="__live"&&G&&G.meetState){_meetDoc=meetDocFor(G.meetState);render();return true;}
+  if(id==="__live"&&G&&G.meetState){_meetDoc=meetDocFor(G.meetState);if(!docModalLocal())render();return true;}
   var list=(G&&Array.isArray(G.meetDocs))?G.meetDocs:[];
   var d=null;
   if(id!==undefined&&id!==null&&id!=="__live"){
@@ -93701,9 +93739,9 @@ function openMeetDoc(id){
   }
   if(!d&&list.length)d=list[list.length-1];
   if(!d)return false;
-  _meetDoc=d;render();return true;
+  _meetDoc=d;if(!docModalLocal())render();return true;
 }
-function closeMeetDoc(){_meetDoc=null;render();}
+function closeMeetDoc(){_meetDoc=null;if(!docModalLocal())render();}
 function meetDocStep(delta){
   if(!_meetDoc)return;
   var list=(G&&Array.isArray(G.meetDocs))?G.meetDocs:[];
@@ -93712,7 +93750,7 @@ function meetDocStep(delta){
   var j=i+delta;
   if(j<0){toast("已经是最早一份纪要了");return;}
   if(j>=list.length){toast("已经是最新一份纪要了");return;}
-  _meetDoc=list[j];render();
+  _meetDoc=list[j];if(!docModalLocal())render();
 }
 (function(){
   var H=window.HX=window.HX||{};
@@ -93988,9 +94026,9 @@ function openLeaveDoc(id){
   }
   if(!d&&list.length)d=list[list.length-1];
   if(!d)return false;
-  _leaveDoc=d;render();return true;
+  _leaveDoc=d;if(!docModalLocal())render();return true;
 }
-function closeLeaveDoc(){_leaveDoc=null;render();}
+function closeLeaveDoc(){_leaveDoc=null;if(!docModalLocal())render();}
 function leaveDocStep(delta){
   if(!_leaveDoc)return;
   var list=(G&&Array.isArray(G.leaveDocs))?G.leaveDocs:[];
@@ -93999,7 +94037,7 @@ function leaveDocStep(delta){
   var j=i+delta;
   if(j<0){toast("已经是最早一份了");return;}
   if(j>=list.length){toast("已经是最新一份了");return;}
-  _leaveDoc=list[j];render();
+  _leaveDoc=list[j];if(!docModalLocal())render();
 }
 (function(){
   var H=window.HX=window.HX||{};
@@ -94270,9 +94308,9 @@ function openDutyDoc(y){
   if(!d&&y!=="__last"&&G&&G.queue&&G.queue[0]&&G.queue[0].dutyDoc)d=G.queue[0].dutyDoc;
   if(!d&&list.length)d=list[list.length-1];
   if(!d)return false;
-  _dutyDoc=d;render();return true;
+  _dutyDoc=d;if(!docModalLocal())render();return true;
 }
-function closeDutyDoc(){_dutyDoc=null;render();}
+function closeDutyDoc(){_dutyDoc=null;if(!docModalLocal())render();}
 function dutyDocStep(delta){
   if(!_dutyDoc)return;
   var list=(G&&Array.isArray(G.dutyDocs))?G.dutyDocs:[];
@@ -94281,7 +94319,7 @@ function dutyDocStep(delta){
   var j=i+delta;
   if(j<0){toast("已经是最早一份了");return;}
   if(j>=list.length){toast("已经是最新一份了");return;}
-  _dutyDoc=list[j];render();
+  _dutyDoc=list[j];if(!docModalLocal())render();
 }
 (function(){
   var H=window.HX=window.HX||{};
@@ -94498,9 +94536,9 @@ function openTalkDoc(id){
   if(!d&&id!=="__last"&&G&&G.queue&&G.queue[0]&&G.queue[0].talkDoc)d=G.queue[0].talkDoc;
   if(!d&&list.length)d=list[list.length-1];
   if(!d)return false;
-  _talkDoc=d;render();return true;
+  _talkDoc=d;if(!docModalLocal())render();return true;
 }
-function closeTalkDoc(){_talkDoc=null;render();}
+function closeTalkDoc(){_talkDoc=null;if(!docModalLocal())render();}
 function talkDocStep(delta){
   if(!_talkDoc)return;
   var list=(G&&Array.isArray(G.talkDocs))?G.talkDocs:[];
@@ -94509,7 +94547,7 @@ function talkDocStep(delta){
   var j=i+delta;
   if(j<0){toast("已经是最早一次了");return;}
   if(j>=list.length){toast("已经是最新一次了");return;}
-  _talkDoc=list[j];render();
+  _talkDoc=list[j];if(!docModalLocal())render();
 }
 (function(){
   var H=window.HX=window.HX||{};
@@ -94664,9 +94702,9 @@ function openAptDoc(id){
   }
   if(!d&&list.length)d=list[list.length-1];
   if(!d)return false;
-  _aptDoc=d;render();return true;
+  _aptDoc=d;if(!docModalLocal())render();return true;
 }
-function closeAptDoc(){_aptDoc=null;render();}
+function closeAptDoc(){_aptDoc=null;if(!docModalLocal())render();}
 function aptDocStep(delta){
   if(!_aptDoc)return;
   var list=(G&&Array.isArray(G.aptDocs))?G.aptDocs:[];
@@ -94675,7 +94713,7 @@ function aptDocStep(delta){
   var j=i+delta;
   if(j<0){toast("已经是最早一份了");return;}
   if(j>=list.length){toast("已经是最新一份了");return;}
-  _aptDoc=list[j];render();
+  _aptDoc=list[j];if(!docModalLocal())render();
 }
 (function(){
   var H=window.HX=window.HX||{};
@@ -94871,9 +94909,9 @@ function openDeptDoc(y){
   if(!d&&y!=="__last"&&G&&G.queue&&G.queue[0]&&G.queue[0].deptDoc)d=G.queue[0].deptDoc;
   if(!d&&list.length)d=list[list.length-1];
   if(!d)return false;
-  _deptDoc=d;render();return true;
+  _deptDoc=d;if(!docModalLocal())render();return true;
 }
-function closeDeptDoc(){_deptDoc=null;render();}
+function closeDeptDoc(){_deptDoc=null;if(!docModalLocal())render();}
 function deptDocStep(delta){
   if(!_deptDoc)return;
   var list=(G&&Array.isArray(G.deptDocs))?G.deptDocs:[];
@@ -94882,7 +94920,7 @@ function deptDocStep(delta){
   var j=i+delta;
   if(j<0){toast("已经是最早一份了");return;}
   if(j>=list.length){toast("已经是最新一份了");return;}
-  _deptDoc=list[j];render();
+  _deptDoc=list[j];if(!docModalLocal())render();
 }
 (function(){
   var H=window.HX=window.HX||{};
@@ -95054,9 +95092,9 @@ function openInvDoc(y){
   if(!d&&y!=="__last"&&G&&G.queue&&G.queue[0]&&G.queue[0].invDoc)d=G.queue[0].invDoc;
   if(!d&&list.length)d=list[list.length-1];
   if(!d)return false;
-  _invDoc=d;render();return true;
+  _invDoc=d;if(!docModalLocal())render();return true;
 }
-function closeInvDoc(){_invDoc=null;render();}
+function closeInvDoc(){_invDoc=null;if(!docModalLocal())render();}
 function invDocStep(delta){
   if(!_invDoc)return;
   var list=(G&&Array.isArray(G.invDocs))?G.invDocs:[];
@@ -95065,7 +95103,7 @@ function invDocStep(delta){
   var j=i+delta;
   if(j<0){toast("已经是最早一份了");return;}
   if(j>=list.length){toast("已经是最新一份了");return;}
-  _invDoc=list[j];render();
+  _invDoc=list[j];if(!docModalLocal())render();
 }
 (function(){
   var H=window.HX=window.HX||{};
@@ -95229,9 +95267,9 @@ function openSumDoc(y){
   if(!d&&y!=="__last"&&G&&G.queue&&G.queue[0]&&G.queue[0].sumDoc)d=G.queue[0].sumDoc;
   if(!d&&list.length)d=list[list.length-1];
   if(!d)return false;
-  _sumDoc=d;render();return true;
+  _sumDoc=d;if(!docModalLocal())render();return true;
 }
-function closeSumDoc(){_sumDoc=null;render();}
+function closeSumDoc(){_sumDoc=null;if(!docModalLocal())render();}
 function sumDocStep(delta){
   if(!_sumDoc)return;
   var list=(G&&Array.isArray(G.sumDocs))?G.sumDocs:[];
@@ -95240,7 +95278,7 @@ function sumDocStep(delta){
   var j=i+delta;
   if(j<0){toast("已经是最早一份了");return;}
   if(j>=list.length){toast("已经是最新一份了");return;}
-  _sumDoc=list[j];render();
+  _sumDoc=list[j];if(!docModalLocal())render();
 }
 (function(){
   var H=window.HX=window.HX||{};
@@ -95373,9 +95411,9 @@ function openRepDoc(y){
   }
   if(!d&&list.length)d=list[list.length-1];
   if(!d)return false;
-  _repDoc=d;render();return true;
+  _repDoc=d;if(!docModalLocal())render();return true;
 }
-function closeRepDoc(){_repDoc=null;render();}
+function closeRepDoc(){_repDoc=null;if(!docModalLocal())render();}
 function repDocStep(delta){
   if(!_repDoc)return;
   var list=(G&&Array.isArray(G.repDocs))?G.repDocs:[];
@@ -95384,7 +95422,7 @@ function repDocStep(delta){
   var j=i+delta;
   if(j<0){toast("已经是最早一份了");return;}
   if(j>=list.length){toast("已经是最新一份了");return;}
-  _repDoc=list[j];render();
+  _repDoc=list[j];if(!docModalLocal())render();
 }
 /* 向上汇报这一格办完，把带上去的汇报材料当真造一份、按月份落档。 */
 function repDocOnReport(v){
@@ -95541,9 +95579,9 @@ function openNoticeDoc(y){
   if(!d&&y!=="__last"&&G&&G.queue&&G.queue[0]&&G.queue[0].noticeDoc)d=G.queue[0].noticeDoc;
   if(!d&&list.length)d=list[list.length-1];
   if(!d)return false;
-  _noticeDoc=d;render();return true;
+  _noticeDoc=d;if(!docModalLocal())render();return true;
 }
-function closeNoticeDoc(){_noticeDoc=null;render();}
+function closeNoticeDoc(){_noticeDoc=null;if(!docModalLocal())render();}
 function noticeDocStep(delta){
   if(!_noticeDoc)return;
   var list=(G&&Array.isArray(G.noticeDocs))?G.noticeDocs:[];
@@ -95552,7 +95590,7 @@ function noticeDocStep(delta){
   var j=i+delta;
   if(j<0){toast("已经是最早一份了");return;}
   if(j>=list.length){toast("已经是最新一份了");return;}
-  _noticeDoc=list[j];render();
+  _noticeDoc=list[j];if(!docModalLocal())render();
 }
 (function(){
   var H=window.HX=window.HX||{};
@@ -95836,9 +95874,9 @@ function openAskDoc(y){
   }
   if(!d&&list.length)d=list[list.length-1];
   if(!d)return false;
-  _askDoc=d;render();return true;
+  _askDoc=d;if(!docModalLocal())render();return true;
 }
-function closeAskDoc(){_askDoc=null;render();}
+function closeAskDoc(){_askDoc=null;if(!docModalLocal())render();}
 function askDocStep(delta){
   if(!_askDoc)return;
   var list=(G&&Array.isArray(G.askDocs))?G.askDocs:[];
@@ -95847,7 +95885,7 @@ function askDocStep(delta){
   var j=i+delta;
   if(j<0){toast("已经是最早一件了");return;}
   if(j>=list.length){toast("已经是最新一件了");return;}
-  _askDoc=list[j];render();
+  _askDoc=list[j];if(!docModalLocal())render();
 }
 (function(){
   var H=window.HX=window.HX||{};
@@ -96081,9 +96119,9 @@ function openLetterDoc(y){
   }
   if(!d&&list.length)d=list[list.length-1];
   if(!d)return false;
-  _letterDoc=d;render();return true;
+  _letterDoc=d;if(!docModalLocal())render();return true;
 }
-function closeLetterDoc(){_letterDoc=null;render();}
+function closeLetterDoc(){_letterDoc=null;if(!docModalLocal())render();}
 function letterDocStep(delta){
   if(!_letterDoc)return;
   var list=(G&&Array.isArray(G.letterDocs))?G.letterDocs:[];
@@ -96092,7 +96130,7 @@ function letterDocStep(delta){
   var j=i+delta;
   if(j<0){toast("已经是最早一件了");return;}
   if(j>=list.length){toast("已经是最新一件了");return;}
-  _letterDoc=list[j];render();
+  _letterDoc=list[j];if(!docModalLocal())render();
 }
 (function(){
   var H=window.HX=window.HX||{};
