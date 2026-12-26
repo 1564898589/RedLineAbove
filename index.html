@@ -51477,11 +51477,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.112";
-var GAME_BUILD="2026-12-25.68";
+var GAME_VERSION="0.93.113";
+var GAME_BUILD="2026-12-25.69";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.113",name:"顺轴",date:"2026-12-26",
+   lead:"「历史年表」里点筛选（个人履历/政事/新闻/直播等）不再重算全量条目、不重绘整屏：只换下面那条时间轴，上方统计与筛选胶囊原地更新，滚动位置不动，连点筛选更跟手。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.timeline 拆出 statsHtml / filtersHtml / bodyHtml 片段与 refreshTimeline() 局部刷新：处于 timeline 屏且 .tl-body 在 DOM 中时，setFilter 仅替换时间轴列表并原位同步筛选胶囊 on 与 aria-pressed（按钮节点不重建、焦点天然保留），保存恢复 .screen 滚动位置，不调用 root.render()。",
+      "条目汇总 collect(G) 增加按各来源长度与年月拼章的缓存（allCached），首次进屏或数据变化时才重算，连续切换筛选不再重复聚合编年史、履历、新闻、直播、国际与工程记录；年表筛选按钮补 data-f 与底色过渡。"
+    ]},
+    {kind:"fix",items:[
+      "setFilter 点击当前已选中的筛选键时直接返回 false 不重复刷新；非 timeline 屏或容器缺失时回退原 root.render()，返回 true。"
+    ]}
+   ]
+  },
   {v:"0.93.112",name:"顺谈",date:"2026-12-26",
    lead:"「坐下谈一谈」里切换流水筛选（全部/交涉/摊牌）或点选一个话题看语气选项时，不再写一次存档、重绘整屏：头像与顶部信息原地不动，只看筛选和话题选项那块即时变化，手感更跟手。",
    groups:[
@@ -130712,7 +130724,9 @@ var HX_GD = (function () {
   }
 
   /* 汇总条目：{y:绝对年, m:月(可空), k:类型, t:文本, ref:{type,id}} */
+  var _collectN = 0;
   function collect(G) {
+    _collectN++;
     var out = [];
     if (!G) return out;
     /* 1. 国家编年史 */
@@ -130791,7 +130805,7 @@ var HX_GD = (function () {
     st.textContent = [
       ".tl-wrap{max-width:980px;margin:0 auto}",
       ".tl-filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}",
-      ".tl-f{all:unset;cursor:pointer;padding:4px 11px;border-radius:20px;font-size:12.5px;border:1px solid var(--line,#D8CFBB);background:#fff;color:var(--ink-2,#4A5666)}",
+      ".tl-f{all:unset;cursor:pointer;padding:4px 11px;border-radius:20px;font-size:12.5px;border:1px solid var(--line,#D8CFBB);background:#fff;color:var(--ink-2,#4A5666);transition:background .16s,color .16s,border-color .16s}",
       ".tl-f.on{background:var(--seal,#8C3A2B);color:#fff;border-color:var(--seal,#8C3A2B)}",
       ".tl-f.tl-exp{margin-left:auto;border-color:var(--seal,#8C3A2B);color:var(--seal,#8C3A2B);background:#fff}",
       ".tl-f.tl-exp:hover{background:var(--seal-soft,#F6EEE4)}",
@@ -130820,15 +130834,27 @@ var HX_GD = (function () {
     (document.head || document.documentElement).appendChild(st);
   }
 
-  function screenHtml() {
-    var G = root.G; if (!G) return "";
-    injectCss();
-    var all = collect(G);
-    var nowY = curAbsYear();
-    var startY = all.length ? Math.min.apply(null, all.map(function (x) { return x.y; })) : nowY;
-    /* 统计（全量，不受筛选影响） */
+  var _tlCacheG = null, _tlCacheStamp = "", _tlCacheAll = null;
+
+  function stampOf(G) {
+    return [curAbsYear(), G.year, G.month,
+      (G.annals || []).length, (G.history || []).length,
+      (G.news && G.news.items ? G.news.items.length : 0),
+      (G.live && G.live.ev ? G.live.ev.length : 0),
+      (G.intl && G.intl.log ? G.intl.log.length : 0),
+      (G.projects || []).length,
+      (G.story && G.story.chron ? G.story.chron.length : 0)].join("|");
+  }
+  function allCached(G) {
+    var st = stampOf(G);
+    if (_tlCacheAll && _tlCacheG === G && _tlCacheStamp === st) return _tlCacheAll;
+    _tlCacheG = G; _tlCacheStamp = st; _tlCacheAll = collect(G);
+    return _tlCacheAll;
+  }
+
+  function statsHtml(all, nowY, startY) {
     function cnt(k) { return all.filter(function (x) { return x.k === k; }).length; }
-    var stats = '<div class="tl-stats">'
+    return '<div class="tl-stats">'
       + '<div class="tl-stat"><span>时间跨度</span><b>' + (nowY - startY + 1) + ' 年</b></div>'
       + '<div class="tl-stat"><span>记录总数</span><b>' + all.length + ' 条</b></div>'
       + '<div class="tl-stat"><span>个人履历变动</span><b>' + cnt("self") + ' 次</b></div>'
@@ -130838,12 +130864,18 @@ var HX_GD = (function () {
       + '<div class="tl-stat"><span>竣工工程</span><b>' + cnt("project") + ' 项</b></div>'
       + '<div class="tl-stat"><span>会议决议</span><b>' + cnt("meet") + ' 场</b></div>'
       + '</div>';
-    var filters = '<div class="tl-filters">' + FILTERS.map(function (f) {
-      return '<button class="tl-f' + (curFilter === f[0] ? " on" : "") + '" aria-pressed="' + (curFilter === f[0] ? "true" : "false") + '" onclick="HX.timeline.setFilter(\'' + f[0] + '\')">' + esc(f[1]) + '</button>';
+  }
+
+  function filtersHtml() {
+    return '<div class="tl-filters">' + FILTERS.map(function (f) {
+      return '<button class="tl-f' + (curFilter === f[0] ? " on" : "") + '" data-f="' + f[0] + '" aria-pressed="' + (curFilter === f[0] ? "true" : "false") + '" onclick="HX.timeline.setFilter(\'' + f[0] + '\')">' + esc(f[1]) + '</button>';
     }).join("")
       + '<button class="tl-f tl-exp" onclick="HX.timeline.exportMd()" title="把整份年表导出为 Markdown 文件">导出年表</button>'
       + '<button class="tl-f tl-exp ghost" onclick="HX.timeline.copyMd()" title="复制整份年表到剪贴板">复制</button>'
       + '</div>';
+  }
+
+  function bodyHtml(G, all) {
     var list = all.filter(function (x) { return filterItem(x, curFilter); });
     var body;
     if (!list.length) {
@@ -130855,7 +130887,6 @@ var HX_GD = (function () {
       body = years.map(function (y) {
         var arr = byY[y].slice().sort(function (a, b) { return fin(a.m, 99) - fin(b.m, 99); });
         var ageTxt = "";
-        /* 这一年玩家几岁：由履历里第一条推 */
         var h = (G.history || []).filter(function (x) { return absY(fin(x.year, 1)) === y; })[0];
         if (h && h.age) ageTxt = '<em>你 ' + h.age + ' 岁</em>';
         else if (G.age != null) { var baseAge = (G.history && G.history[0] && G.history[0].age) || G.age; var baseY = absY(fin((G.history && G.history[0] && G.history[0].year), 1)); if (y >= baseY) ageTxt = '<em>你 ' + (baseAge + (y - baseY)) + ' 岁</em>'; }
@@ -130871,20 +130902,53 @@ var HX_GD = (function () {
           }).join("") + '</div>';
       }).join("");
     }
+    return '<div class="tl-body">' + body + '</div>';
+  }
+
+  function screenHtml() {
+    var G = root.G; if (!G) return "";
+    injectCss();
+    var all = allCached(G);
+    var nowY = curAbsYear();
+    var startY = all.length ? Math.min.apply(null, all.map(function (x) { return x.y; })) : nowY;
     var top = (typeof root.screenTop === "function")
       ? root.screenTop("历史年表", "国家 · 组织 · 个人 · 全部记录按年份排列 · 共 " + all.length + " 条", '<button class="icon-btn" onclick="closeScreen()">返回</button>')
       : "";
     return '<div class="screen"><div class="screen-in">' + top
       + '<div class="screen-body"><div class="tl-wrap">'
-      + stats + filters + body
+      + statsHtml(all, nowY, startY) + filtersHtml() + bodyHtml(G, all)
       + '<div class="stat-help" style="margin-top:12px">本页只读聚合：编年史、个人履历、新闻中心（重要度≥2）、现场直播、国际大事记、竣工工程与谋划因果链（当场留痕与延迟后续）；点新闻、直播或国际条目可直接跳转原文／现场／大事记。</div>'
       + '</div></div></div></div>';
   }
 
-  function setFilter(f) {
-    curFilter = f || "all";
-    if (typeof root.render === "function") root.render();
+  function refreshTimeline() {
+    if (typeof document === "undefined" || !root.document) return false;
+    var G = root.G;
+    if (!G || G.screen !== "timeline") return false;
+    var wrap = document.querySelector(".tl-wrap"), bodyEl = wrap && wrap.querySelector(".tl-body");
+    if (!wrap || !bodyEl) return false;
+    var all = allCached(G);
+    var sc = document.querySelector(".screen"), stTop = sc ? sc.scrollTop : null;
+    bodyEl.outerHTML = bodyHtml(G, all);
+    var btns = wrap.querySelectorAll(".tl-f[data-f]");
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute("data-f") === curFilter;
+      if (btns[i].classList.contains("on") !== on) btns[i].classList.toggle("on", on);
+      btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    if (sc && stTop !== null && sc.scrollTop !== stTop) sc.scrollTop = stTop;
+    return true;
   }
+
+  function setFilter(f) {
+    var nf = f || "all";
+    if (curFilter === nf) return false;
+    curFilter = nf;
+    if (refreshTimeline()) return true;
+    if (typeof root.render === "function") root.render();
+    return true;
+  }
+
   function openNews(id) {
     var G = root.G; if (!G) return;
     G.screen = "news";
@@ -130972,7 +131036,7 @@ var HX_GD = (function () {
 
   HX.timeline = {
     screenHtml: screenHtml, setFilter: setFilter, openNews: openNews, openLive: openLive, openIntl: openIntl,
-    exportText: exportText, exportMd: exportMd, copyMd: copyMd,
+    exportText: exportText, exportMd: exportMd, copyMd: copyMd, refreshLocal: refreshTimeline, _collectCalls: function () { return _collectN; },
     _collect: collect, _filters: FILTERS, _setYear: function (y) { curYear = y; }, _state: function () { return { f: curFilter }; }
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
