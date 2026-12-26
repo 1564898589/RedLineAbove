@@ -51518,11 +51518,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.122";
-var GAME_BUILD="2026-12-25.78";
+var GAME_VERSION="0.93.123";
+var GAME_BUILD="2026-12-25.79";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.123",name:"顺缘",date:"2026-12-26",
+   lead:"「家与婚姻」屏里切换「婚事 / 族谱」页签、调整择偶筛选下拉、切换默认/相性排序、展开或收起某家的「三笔账」、清空筛选条件时，不再每次重画整屏：页签按钮与顶部说明原地不动，只换下方内容卡片，滚动位置和正在操作的筛选框焦点都保留。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.romance 拆出 bodyHtml(g,f) 片段并包进 .rom-body-slot 槽位，tabsHtml 的 .rom-tab 增加 data-rt 与 0.16s 颜色过渡；新增 romViewLocal(opts)：处于 family 屏且 .rom-wrap/.rom-body-slot/.rom-tabs 齐备时，只替换 .rom-body-slot 内 HTML 并原位同步 .rom-tab 的 on/aria-pressed，不重建页签按钮。",
+      "uiTab、uiSort、uiPeek、setF、resetF 在局部刷新成功时免 root.render()（_tab、_sort、_peek、F 均为模块内纯界面视图状态，不落存档；不再触发整屏重算）；uiTab 切页签后滚回顶部，uiSort/uiPeek/setF/resetF 保留当前 .screen 滚动位置，并按原控件 id、onchange 或 onclick 归还焦点（preventScroll）。"
+    ]},
+    {kind:"fix",items:[
+      "uiTab 同键重复点击当前页签直接返回不改 DOM；不在 family 屏或槽位缺失时回退原 rerender() 全量重绘，跨屏返回后仍按内存中的页签与筛选条件正确显示。"
+    ]}
+   ]
+  },
   {v:"0.93.122",name:"轻经",date:"2026-12-26",
    lead:"「经济企业」里在总览、企业、招商、跨省链四个页签之间切换时，不再每次重画整屏：顶部标题、本省 GDP 概览与页签栏原地不动，只换页签栏下方的图表和表格，切换只改内存里的页签记号、不立即触发整档写盘。",
    groups:[
@@ -119890,7 +119902,7 @@ var HX_GD = (function () {
     ".rom-cand .rom-why{font-size:11.5px;color:#6b5f4a;line-height:1.6;margin:6px 0}",
     ".rom-empty{background:#fff;border:1px dashed var(--line,#D8CFBB);border-radius:10px;padding:14px;font-size:13px;color:var(--ink-3,#5F676E);line-height:1.9}",
     ".rom-tabs{display:flex;gap:6px;margin:2px 0 10px}",
-    ".rom-tab{border:1px solid var(--line,#D8CFBB);background:#fff;border-radius:18px;padding:4px 16px;font-size:12.5px;color:#5a5040;cursor:pointer}",
+    ".rom-tab{border:1px solid var(--line,#D8CFBB);background:#fff;border-radius:18px;padding:4px 16px;font-size:12.5px;color:#5a5040;cursor:pointer;transition:background-color .16s,color .16s,border-color .16s}",
     ".rom-tab.on{background:var(--seal,#8C3A2B);border-color:var(--seal,#8C3A2B);color:#fff}",
     ".rom-acc{background:#FBF7EC;border:1px solid #E2D6BA;border-radius:10px;padding:8px 12px;margin-top:8px}",
     ".rom-acc-h{font-size:12px;color:#6b5f4a}",
@@ -120455,11 +120467,53 @@ var HX_GD = (function () {
   }
   function tabsHtml() {
     function b(k, n) {
-      return '<button class="rom-tab' + (_tab === k ? " on" : "") + '" aria-pressed="' + (_tab === k ? "true" : "false") + '" onclick="HX.romance.uiTab(\'' + k + '\')">' + n + '</button>';
+      return '<button class="rom-tab' + (_tab === k ? " on" : "") + '" data-rt="' + k + '" aria-pressed="' + (_tab === k ? "true" : "false") + '" onclick="HX.romance.uiTab(\'' + k + '\')">' + n + '</button>';
     }
     return '<div class="rom-tabs">' + b("marry", "婚事") + b("tree", "族谱") + '</div>';
   }
-  function uiTab(k) { _tab = (k === "tree") ? "tree" : "marry"; rerender(); }
+  function romViewLocal(opts) {
+    var g = G0(), doc = root.document;
+    if (!g || !doc || root.G !== g || g.screen !== "family") return false;
+    var wrap = doc.querySelector(".rom-wrap"); if (!wrap) return false;
+    var slot = wrap.querySelector(".rom-body-slot"), tabs = wrap.querySelector(".rom-tabs");
+    if (!slot || !tabs) return false;
+    var f = fam(g); if (!f) return false;
+    opts = opts || {};
+    var sc = wrap.closest ? wrap.closest(".screen") : null, prevTop = sc ? sc.scrollTop : 0;
+    var active = doc.activeElement, rKey = null, rKind = "";
+    if (active && slot.contains(active)) {
+      if (active.id) { rKey = active.id; rKind = "id"; }
+      else if (active.getAttribute("onchange")) { rKey = active.getAttribute("onchange"); rKind = "onchange"; }
+      else if (active.getAttribute("onclick")) { rKey = active.getAttribute("onclick"); rKind = "onclick"; }
+    }
+    ensure(g);
+    slot.innerHTML = bodyHtml(g, fam(g));
+    var btns = tabs.querySelectorAll(".rom-tab[data-rt]");
+    for (var i = 0; i < btns.length; i++) {
+      var on = _tab === btns[i].getAttribute("data-rt");
+      if (btns[i].classList.contains("on") !== on) btns[i].classList.toggle("on", on);
+      btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    if (rKey) {
+      var cands = slot.querySelectorAll("[id],[onchange],[onclick]"), hit = null;
+      for (var j = 0; j < cands.length; j++) {
+        if (rKind === "id" && cands[j].id === rKey) { hit = cands[j]; break; }
+        if (rKind !== "id" && cands[j].getAttribute(rKind) === rKey) { hit = cands[j]; break; }
+      }
+      if (hit && hit.focus) { try { hit.focus({ preventScroll: true }); } catch (e1) { } }
+    }
+    if (sc) { try { sc.scrollTop = opts.topScroll ? 0 : prevTop; } catch (e2) { } }
+    return true;
+  }
+  function uiTab(k) {
+    var next = (k === "tree") ? "tree" : "marry", same = (_tab === next);
+    _tab = next;
+    if (root.G && root.G.screen === "family") {
+      if (same && root.document && root.document.querySelector(".rom-body-slot")) return false;
+      if (romViewLocal({ topScroll: true })) return true;
+    }
+    rerender(); return false;
+  }
   function uiZoom(d) {
     if (!d) { _zoom = 1; _cx = 390; _cy = 175; }
     else _zoom = clamp(Math.round((_zoom + d * 0.2) * 10) / 10, 0.6, 1.8);
@@ -120479,11 +120533,7 @@ var HX_GD = (function () {
   function uiPick(k) { _pick = (_pick === k) ? "" : String(k); rerender(); }
   function uiSpExp() { _spExp = !_spExp; rerender(); }
 
-  function screenHtml() {
-    var g = G0(); if (!g) return "";
-    injectCss();
-    var f = fam(g); if (!f) return "";
-    ensure(g);
+  function bodyHtml(g, f) {
     var body;
     if (_tab === "tree") {
       body = treeTabHtml(g, f);
@@ -120501,6 +120551,15 @@ var HX_GD = (function () {
     } else {
       body = screenSingleHtml(g, f);
     }
+    return body;
+  }
+
+  function screenHtml() {
+    var g = G0(); if (!g) return "";
+    injectCss();
+    var f = fam(g); if (!f) return "";
+    ensure(g);
+    var body = bodyHtml(g, f);
     var sub;
     if (f.spouse) sub = f.spouse.alive === false ? "成过家，那一位已故" : "已成了家";
     else if (f.rom) { var rn = personOf(g, f.rom.id); sub = "和" + (rn ? rn.name : "人家") + " · " + (LABEL[f.stage] || "相处中"); }
@@ -120509,7 +120568,7 @@ var HX_GD = (function () {
       ? root.screenTop("家与婚姻", nowY() + "年" + (g.month || 1) + "月 · " + sub, '<button class="icon-btn" onclick="closeScreen()">返回</button>')
       : "";
     return '<div class="screen"><div class="screen-in">' + top
-      + '<div class="screen-body"><div class="rom-wrap">' + msgHtml() + tabsHtml() + body + '</div></div></div></div>';
+      + '<div class="screen-body"><div class="rom-wrap">' + msgHtml() + tabsHtml() + '<div class="rom-body-slot">' + body + '</div></div></div></div>';
   }
   function courtLine() {
     var f = fam(); var rom = f && f.rom;
@@ -120526,10 +120585,10 @@ var HX_GD = (function () {
     if (_armStop !== f.rom.id) { _armStop = f.rom.id; rerender(); return; }
     _armStop = null; stopPursuit(); rerender();
   }
-  function setF(k, v) { if (v) F[k] = v; else delete F[k]; rerender(); }
-  function resetF() { F = {}; _armStop = null; _peek = {}; rerender(); }
-  function uiSort(k) { _sort = (k === "compat") ? "compat" : "default"; rerender(); }
-  function uiPeek(id) { _peek[id] = !_peek[id]; rerender(); }
+  function setF(k, v) { if (v) F[k] = v; else delete F[k]; if (romViewLocal({})) return true; rerender(); return false; }
+  function resetF() { F = {}; _armStop = null; _peek = {}; if (romViewLocal({})) return true; rerender(); return false; }
+  function uiSort(k) { _sort = (k === "compat") ? "compat" : "default"; if (romViewLocal({})) return true; rerender(); return false; }
+  function uiPeek(id) { _peek[id] = !_peek[id]; if (romViewLocal({})) return true; rerender(); return false; }
 
   HX.romance = {
     v: 1, STAGES: STAGES, LABEL: LABEL, NEED: NEED, FILTER_KEYS: FILTER_KEYS, FILTER_TITLE: FILTER_TITLE,
@@ -120537,7 +120596,7 @@ var HX_GD = (function () {
     influenceOf: influenceOf, inflBand: inflBand, jobKind: jobKind, ageBand: ageBand, eligible: eligible,
     propose: propose, act: act, stopPursuit: stopPursuit, yearTick: yearTick, ensure: ensure, migrate: migrate,
     rosterList: rosterList,
-    screenHtml: screenHtml, courtLine: courtLine,
+    screenHtml: screenHtml, courtLine: courtLine, refreshLocal: function () { return romViewLocal({}); },
     acceptParts: acceptParts,
     acceptance: function (id, g) {
       g = g || G0(); var n = personOf(g, id); if (!n) return null;
