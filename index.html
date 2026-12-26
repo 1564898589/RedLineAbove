@@ -51477,11 +51477,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.111";
-var GAME_BUILD="2026-12-25.67";
+var GAME_VERSION="0.93.112";
+var GAME_BUILD="2026-12-25.68";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.112",name:"顺谈",date:"2026-12-26",
+   lead:"「坐下谈一谈」里切换流水筛选（全部/交涉/摊牌）或点选一个话题看语气选项时，不再写一次存档、重绘整屏：头像与顶部信息原地不动，只看筛选和话题选项那块即时变化，手感更跟手。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.talk 拆出 midHtml(G,S,n,rel) 片段与 refreshTalkMid() 局部刷新：处于 talk 屏且 .tl2-mid 在 DOM 中时，filter 与 opt 仅更新筛选条/流水/话题与语气面板所在容器，保留 .screen 滚动位置与按钮焦点（preventScroll），不调用 root.render() 重建头像与侧栏。",
+      "filter 与 opt 在局部刷新路径下不再触发同步 root.save()（S.filter 与 S.pick 仍记在内存档内，随后真实行动、月结或自动存档时一并落盘），消除纯界面切换时的大存档 JSON 序列化卡顿；非 talk 屏回退原 save+render。"
+    ]},
+    {kind:"fix",items:[
+      "filter 在点击与当前相同的筛选类别时直接返回 false 不重复刷新；选中按钮的 aria-pressed 与 on 样式同步更新。"
+    ]}
+   ]
+  },
   {v:"0.93.111",name:"正历",date:"2026-12-26",
    lead:"「物件」屏三处年份不再把局内第几年直接印出来：买入日期、我的流水年月、人情往来年月统一按本局开局年折算成公元年，选了别的开局年代也不会对不上。",
    groups:[
@@ -143323,6 +143335,11 @@ function meetOrdersCardHtml(){
       + barHtml("了解", "k", rel.known, 0, 100)
       + "<div class='tl2-mood'>他此刻 <b>" + moodWord(S.mood) + "</b>" + (S.appt ? " · 约好的" : "") + "</div>"
       + "</div></div>";
+    h += "<div class='tl2-mid'>" + midHtml(G, S, n, rel) + "</div>";
+    h += "</div></div></div>";
+    return h;
+  }
+  function midHtml(G, S, n, rel) {
     /* 只看交涉/只看摊牌：先过滤再截最近 16 条，摊牌那一回不会被后面的闲话顶出视野 */
     var fil = (S.filter === "social" || S.filter === "risky") ? S.filter : "";
     var nSoc = 0, nRisk = 0;
@@ -143333,7 +143350,7 @@ function meetOrdersCardHtml(){
     var fbar = "<div class='tl2-fil'>" + [["", "全部"], ["social", "只看交涉 " + nSoc], ["risky", "只看摊牌 " + nRisk]].map(function (f0) {
       return "<button class='tl2-t" + (fil === f0[0] ? " on" : "") + "' aria-pressed='" + (fil === f0[0] ? "true" : "false") + "' onclick=\"HX.talk.filter('" + f0[0] + "')\">" + f0[1] + "</button>";
     }).join("") + "</div>";
-    h += fbar + "<div class='tl2-log'>" + (filtRows || (fil ? "<div class='tl2-b s'>这一趟还没" + (fil === "risky" ? "摊过牌" : "交涉过") + "。</div>" : "")) + "</div>";
+    var h = fbar + "<div class='tl2-log'>" + (filtRows || (fil ? "<div class='tl2-b s'>这一趟还没" + (fil === "risky" ? "摊过牌" : "交涉过") + "。</div>" : "")) + "</div>";
     h += pickBlock(G, S, n, rel);
     if (!S.pick) h += topicsHtml(G, S, n, rel);
     h += "<div class='tl2-foot'>"
@@ -143341,21 +143358,47 @@ function meetOrdersCardHtml(){
       + "<button class='tl2-t' onclick=\"HX.talk.say('bye')\">告辞</button>"
       + "</div>";
     h += "<div class='tl2-hint'>闲话不掷骰子，好感一趟封顶、不会说两句就熟；交涉背后照算，结果写在他的话里；摊牌才摊骰面。同一趟里交涉只提一次。</div>";
-    h += "</div></div></div>";
     return h;
+  }
+  function refreshTalkMid() {
+    try {
+      if (typeof document === "undefined" || !root.G || root.G.screen !== "talk") return false;
+      var sc = document.querySelector(".screen"), mid = sc ? sc.querySelector(".tl2-mid") : null;
+      if (!sc || !mid) return false;
+      var G = root.G, S = ensure(G), n = root.findNpc(S.id);
+      if (!n) return false;
+      var rel = relOf(S.id), st = sc.scrollTop, sy = (typeof window !== "undefined" ? (window.scrollY || 0) : 0), lg0 = mid.querySelector(".tl2-log"), lgSt = lg0 ? lg0.scrollTop : 0;
+      var ae = document.activeElement, onclick = null;
+      if (ae && mid.contains(ae)) onclick = ae.getAttribute("onclick") || "";
+      mid.innerHTML = midHtml(G, S, n, rel);
+      var lg1 = mid.querySelector(".tl2-log"); if (lg1) lg1.scrollTop = lgSt;
+      if (onclick) {
+        var all = mid.querySelectorAll("button"), hit = null;
+        for (var i = 0; i < all.length; i++) { if ((all[i].getAttribute("onclick") || "") === onclick) { hit = all[i]; break; } }
+        if (hit && hit.focus) { try { hit.focus({ preventScroll: true }); } catch (eF) { try { hit.focus(); } catch (eF2) {} } }
+      }
+      sc.scrollTop = st;
+      if (typeof window !== "undefined") { try { window.scrollTo(0, sy); } catch (eW) {} }
+      return true;
+    } catch (eR) { return false; }
   }
 
   function filter(f) {
     var G = root.G, S = ensure(G);
-    if (!S) return;
-    S.filter = (f === "social" || f === "risky") ? f : "";
+    if (!S) return false;
+    var nf = (f === "social" || f === "risky") ? f : "";
+    if (nf === S.filter) return false;
+    S.filter = nf;
+    if (refreshTalkMid()) return true;
     try { root.save(); root.render(); } catch (e) { }
+    return true;
   }
 
   function opt(k) {
     var G = root.G, S = ensure(G);
     if (!S) return;
     S.pick = k || "";
+    if (refreshTalkMid()) return;
     try { root.save(); root.render(); } catch (e) { }
   }
 
@@ -143383,7 +143426,7 @@ function meetOrdersCardHtml(){
 
   HX.talk = {
     V: V, start: start, say: say, end: end, screenHtml: screenHtml,
-    opt: opt, go: go, follow: follow, filter: filter, TOPICS: TOPICS, OPT: OPT,
+    opt: opt, go: go, follow: follow, filter: filter, refreshLocal: refreshTalkMid, TOPICS: TOPICS, OPT: OPT,
     _pickBlock: pickBlock, _bandOf: bandOf
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
