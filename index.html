@@ -42237,9 +42237,11 @@ function economyYearTick(reports){
   if(!window.HX||!HX.economy||!G||!G.juris||!G.juris.prov)return;
   HX.economy.ensurePools(G.juris);
   try{if(HX.extTrade)HX.extTrade.tickYear(G);}catch(eXT){}
+  var _cycW=(window.HX&&HX.macro&&HX.macro.cycle)?HX.macro.cycle(G).wave:0;
   HX.economy.tickYear(G.juris,G.seed,G.year,mulberry32,{
     activityYear:Math.max(1,G.year-1), activityAbsYear:absYearOf(Math.max(1,G.year-1)),
     diffMul:(window.HX&&HX.diff)?HX.diff.drag("econ"):1,
+    cycleWave:_cycW,
     climateFor:function(row){
       try{return (window.HX&&HX.dyn)?HX.dyn.climateForRow(G,row):null;}catch(e){return null;}
     }
@@ -42914,7 +42916,8 @@ function econGrowth(e,r,pcMean){
      于是选海岛省会让榜上十个省一起提速，跟注释说的恰好相反。 */
   var pc=(e.pop>0?e.gdp/e.pop:0);
   var gap=(pcMean>0&&pc>0)?(pcMean/pc):1;
-  var catchUp=1+(clamp(gap,0.75,1.3)-1)*0.5;
+  var catchUp=1+(clamp(gap,0.72,1.38)-1)*0.65;
+  if(gap<0.72)catchUp*=0.985;
   /* 基准增速（0.21.1）：全国潜在增速（现价口径＝实际 × 物价，见 HX.macro.potential），
      随不变价人均收入向前沿收敛而回落；本辖区只在活力与追赶项上加减。 */
   var pot=((typeof HX!=="undefined")&&HX.macro&&HX.macro.potential)?HX.macro.potential(G).nom:8.5;
@@ -51768,11 +51771,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.136";
-var GAME_BUILD="2026-12-27.92";
+var GAME_VERSION="0.93.137";
+var GAME_BUILD="2026-12-27.93";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.137",name:"景气",date:"2026-12-27",
+   lead: "打通宏观经济周期、国内企业破产出清与持续创业、股市退市释名额新陈交替与省际追赶收敛，消除百年长局通胀/失业率钉死与企业股市僵化。",
+   groups:[
+    {kind:"new",items:[
+      "宏观经济新增 7~12 年内生景气周期（HX.macro.cycle：扩张/过热/放缓/收缩），真实驱动通胀、失业率、潜在增速与企业新设起伏，并修复前沿增速负不动点。"
+    ]},
+    {kind:"tune",items:[
+      "国内企业池破产满 8 年自动出清热池并持续按缺口创业补新；股市改按在市家数计数并采用单调上市序号，退市满 4 年无持仓标的归档释放上市席位，亏损企业可触发退市代谢。",
+      "增强省际人均 GDP 追赶收敛与成熟期物价锚定，抑制百年以上长局物价与省际差距指数级发散。"
+    ]}
+   ]},
   {v:"0.93.136",name:"代谢",date:"2026-12-27",
    lead: "解除相对年 999 硬顶、补齐退休及退场干部自然衰老离世与冷热名册分层归档、拓宽基层年轻干部考录管线，百年以上超长世界不再滞留高龄退休群或锁死国际推演。",
    groups:[
@@ -108131,11 +108145,25 @@ var HX_GD = (function () {
       ledger.sectorEmployment = sumEmp;
       ledger.jobsYoY = sumEmp - prevEmp;
       ledger.margin = Math.round(margin * 1000) / 1000;
+      /* 0.93.137 破产出清：破产满 8 年的僵尸企业移出热池，累计破产数保留在 ledger.bankrupt */
+      var closedKeep = [], prunedN = 0;
+      e.enterprises.forEach(function (en) {
+        if (en && en.status === "bankrupt") {
+          var by = fin(en.bankruptcyYear, fin(en.closedYear, year - 9));
+          if (year - by >= 8) { prunedN++; return; }
+        }
+        closedKeep.push(en);
+      });
+      if (prunedN > 0) {
+        e.enterprises = closedKeep;
+        ledger.archivedClosed = fin(ledger.archivedClosed, 0) + prunedN;
+      }
       /* ---- 新设：企业池不是开局的死名单。按省级名额（8~16 家）补齐缺口，
              地方活力高补得快、破产多补得慢；每年一省最多新设 2 家。 ---- */
       var quota = provQuota(gdp);
       var gap = Math.max(0, quota - alive);
-      var want = clamp(0.05 + gap * 0.35 + (econFactor - 1) * 0.45 - bankruptNow * 0.35 +
+      var cycEnt = (opts && Number.isFinite(opts.cycleWave)) ? opts.cycleWave * 0.25 : 0;
+      var want = clamp(0.08 + gap * 0.35 + (econFactor - 1) * 0.40 - bankruptNow * 0.22 + cycEnt +
         fin(climate && climate.entry, 0), 0, 2.0);
       want *= 0.6 + r();
       var nNew = Math.floor(want) + (r() < (want - Math.floor(want)) ? 1 : 0);
@@ -111395,20 +111423,32 @@ var HX_GD = (function () {
      加成（正常经营一年合计约 2.5 个百分点，见 econGrowth / policy / macro），所以净基准要把它扣掉——
      开局不变价人均 7.75 万时净基准约 2.3%，加上加成实际增速约 4.5%–5.5%；
      到了前沿净基准 −0.5%，加成照拿，实际增速约 2%，正好是前沿自己的速度。 */
-  var FRONTIER_PC = 30, FRONTIER_G = -0.5, CONV_W = 2.1;
+  /* 0.93.137 内生宏观景气周期（7~12 年复合波）+ 正向前沿收敛（修复负不动点） */
+  var FRONTIER_PC = 32, FRONTIER_G = 0.6, CONV_W = 1.4;
+  function macroCycle(G) {
+    var y = Math.max(1, fin(G && G.year, 1));
+    var sd = fin(G && G.seed, 1);
+    var ph1 = ((sd % 97) / 97) * Math.PI * 2;
+    var ph2 = ((sd % 53) / 53) * Math.PI * 2;
+    var wave = Math.sin(y * 0.62 + ph1) * 0.65 + Math.cos(y * 0.27 + ph2) * 0.35;
+    wave = r2(clamp(wave, -1, 1));
+    var phase = wave >= 0.45 ? "过热" : (wave >= 0.05 ? "扩张" : (wave <= -0.45 ? "收缩" : "放缓"));
+    return { wave: wave, phase: phase };
+  }
   function potential(G) {
     var M = ensure(G);
-    if (!G) return { real: 2.3, nom: 2.3, infl: 0, pc: 0, frontier: FRONTIER_PC, gap: 1.35 };
+    var cyc = macroCycle(G);
+    if (!G) return { real: 2.3, nom: 2.3, infl: 0, pc: 0, frontier: FRONTIER_PC, gap: 1.35, cycle: cyc };
     var gdp = 0, pop = 0;
     provRows(G).forEach(function (r) { gdp += fin(r.gdp, 0); pop += fin(r.pop, 0); });
     var n = M.nation || {}, cpi = fin(n.cpi, 100) || 100;
     var pc = pop > 0 ? gdp / pop / (cpi / 100) : 0;
     var t = Math.max(0, fin(G.year, 1) - 1);
     var frontier = FRONTIER_PC * Math.pow(1 + FRONTIER_G / 100, t);
-    var gap = pc > 0.05 ? Math.log(frontier / pc) : 1.35;
-    var real = clamp(FRONTIER_G + CONV_W * gap, -1, 6);
+    var gap = pc > 0.05 ? clamp(Math.log(frontier / pc), -0.8, 1.8) : 1.2;
+    var real = clamp(FRONTIER_G + CONV_W * gap + cyc.wave * 1.4, -1.5, 6.2);
     var infl = clamp(fin(n.inflation, 3), -2, 25);
-    return { real: r1(real), nom: r1((1 + real / 100) * (1 + infl / 100) * 100 - 100), infl: infl, pc: r1(pc), frontier: r1(frontier), gap: r2(gap) };
+    return { real: r1(real), nom: r1((1 + real / 100) * (1 + infl / 100) * 100 - 100), infl: infl, pc: r1(pc), frontier: r1(frontier), gap: r2(gap), cycle: cyc };
   }
   function extClimate(G) {
     try {
@@ -111582,11 +111622,9 @@ var HX_GD = (function () {
       /* 1) CPI 与通胀（0.21.1 改口径）：预期惯性 + 菲利普斯（失业低于 5.5% 抬物价、高于则压）
          + 财政缺口 + 景气过热 + 输入性成本。原先把名义产出与工资增速整项加进来（9% × 0.22 + 9% × 0.26），
          等于把实际增长也当成通胀，二十年全国物价涨到 3 倍。 */
-      var targetInf = 1.8 + clamp(5.5 - fin(prev.unemployment, 5), -4, 4) * 0.25 + clamp(outG, 0, 0.2) * 6 + defRatio * 2.2 + (econ - 50) * 0.012 + extInfl + (r() - 0.5) * 0.7;
-      var inflation = r2(clamp(fin(prev.inflation, 1.8) * 0.5 + targetInf * 0.5, -1.5, 12));
-      var cpi = r2(fin(prev.cpi, 100) * (1 + inflation / 100));
-      var realIncome = Math.round(payroll / (cpi / 100));
-      var realIncomeYoY = r3(fin(prev.realIncome, 0) > 0 ? realIncome / prev.realIncome - 1 : -inflation / 100);
+      var cycWave = macroCycle(G).wave;
+      var matDrag = fin(prev.cpi, 100) > 240 ? Math.min(7.0, Math.log(fin(prev.cpi, 100) / 180) * 3.0) : 0;
+      var targetInf = 1.4 + cycWave * 2.1 - matDrag + clamp(5.5 - fin(prev.unemployment, 5), -4, 4) * 0.28 + clamp(outG, -0.1, 0.2) * 5.0 + defRatio * 1.8 + (econ - 50) * 0.012 + extInfl + (r() - 0.5) * 0.85;
 
       /* 2) 物流与口岸：从交通网络取物流成本，口岸省份出口更顺 */
       var logiCost = 0;
@@ -111596,16 +111634,14 @@ var HX_GD = (function () {
       var port = isPort(k) ? 1 : 0;
       var portBonus = port * (0.22 + clamp((60 - logiRef) / 150, -0.08, 0.25));
       var tradeOpen = clamp(0.85 + portBonus + logiFactor * 0.45 + (econ - 50) * 0.003 + (r() - 0.5) * 0.04, 0.55, 1.35);
-      /* 单品市场出清（0.93.17）：五类商品供需定价，物价波动按 35% 并入通胀目标后重算物价与实际收入 */
+      /* 单品市场出清（0.93.17）：五类商品供需定价，物价波动按 35% 并入通胀目标后统一结算通胀与物价 */
       var gm = null;
       try { gm = goodsClear(eList, payroll, g, pop, ext, tradeOpen, led); } catch (eG) { gm = null; }
-      if (gm) {
-        targetInf += clamp(gm.infl * 0.35, -1.2, 1.5);
-        inflation = r2(clamp(fin(prev.inflation, 1.8) * 0.5 + targetInf * 0.5, -1.5, 12));
-        cpi = r2(fin(prev.cpi, 100) * (1 + inflation / 100));
-        realIncome = Math.round(payroll / (cpi / 100));
-        realIncomeYoY = r3(fin(prev.realIncome, 0) > 0 ? realIncome / prev.realIncome - 1 : -inflation / 100);
-      }
+      if (gm) targetInf += clamp(gm.infl * 0.35, -1.2, 1.5);
+      var inflation = r2(clamp(fin(prev.inflation, 1.8) * 0.5 + targetInf * 0.5, -1.5, 12));
+      var cpi = r2(fin(prev.cpi, 100) * (1 + inflation / 100));
+      var realIncome = Math.round(payroll / (cpi / 100));
+      var realIncomeYoY = r3(fin(prev.realIncome, 0) > 0 ? realIncome / prev.realIncome - 1 : -inflation / 100);
 
       /* 3) 进出口：出口按 GDP×行业外向度组合×口岸开放度建模，再按企业外向权重分摊到企业出口额；
          进口按消费+投资派生；同步写入企业下年贸易气候（tradeShock） */
@@ -111629,8 +111665,8 @@ var HX_GD = (function () {
       var empRate = clamp(jobsYoY / Math.max(1, empNow - jobsYoY), -0.2, 0.2);
       var closed = fin(led.closed, 0), aliveN = Math.max(1, fin(led.alive, 0) + closed);
       var bRate = clamp(closed / aliveN, 0, 0.5);
-      var uTarget = 6.8 + (50 - econ) * 0.055 + (inflation - 2) * 0.45 + bRate * 16 - empRate * 20 - outG * 9 - (ext ? ext.demand * 0.08 * extOpen : 0) + (r() - 0.5) * 0.5;
-      var u = r2(clamp(prevU * 0.74 + uTarget * 0.26, 2.0, 16));
+      var uTarget = 6.5 - cycWave * 1.85 + (50 - econ) * 0.055 + (inflation - 2) * 0.48 + bRate * 16 - empRate * 20 - outG * 9 - (ext ? ext.demand * 0.08 * extOpen : 0) + (r() - 0.5) * 0.65;
+      var u = r2(clamp(prevU * 0.62 + uTarget * 0.38, 2.0, 16));
       var lfr = clamp(fin(prev.laborForceRate, 58) + (r() - 0.5) * 0.6, 50, 68);
       var labor = Math.round(pop * lfr / 100);
       var unemployed = Math.round(pop * lfr / 100 * u / 100);
@@ -111730,7 +111766,8 @@ var HX_GD = (function () {
       tradeBalance: Math.round(nat.exports - nat.imports),
       inv: Math.round(nat.inv), cons: Math.round(nat.cons),
       investmentRate: r3(nat.inv / gdpWan), consumptionRate: r3(nat.cons / gdpWan),
-      gdp: Math.round(nat.gdp * 10) / 10
+      gdp: Math.round(nat.gdp * 10) / 10,
+      cycle: macroCycle(G)
     };
     M.lastYear = year; M.year = year;
     return { year: year, prov: rows.length, nation: M.nation };
@@ -111887,7 +111924,7 @@ var HX_GD = (function () {
   }
 
   var API = {
-    ensure: ensure, yearTick: yearTick, ensureSupply: ensureSupply, evalSupply: evalSupply, extClimate: extClimate, potential: potential,
+    ensure: ensure, yearTick: yearTick, ensureSupply: ensureSupply, evalSupply: evalSupply, extClimate: extClimate, potential: potential, cycle: macroCycle,
     findEnterprise: findEnterprise, exportShareOf: exportShareOf,
     corpAct: corpAct, applyCorpAction: applyCorpAction,
     canCorpAct: canCorpAct, CORP_ACT_META: CORP_ACT_META, corpLvl: corpLvl,
@@ -136870,6 +136907,8 @@ var HX_GD = (function () {
     if (S.status[c.id] === "delisted") return;
     S.status[c.id] = "delisted";
     S.low[c.id] = 999;
+    if (!S.delistedAbs || typeof S.delistedAbs !== "object") S.delistedAbs = {};
+    S.delistedAbs[c.id] = abs;
     S.events.unshift({ abs: abs, id: c.id, text: c.name + why });
     if (S.events.length > 40) S.events.length = 40;
     var h = S.hold[c.id];
@@ -136887,7 +136926,33 @@ var HX_GD = (function () {
      上市之后它的每股收益跟着那家企业的利润走，企业破产它就得退市 —— 公司不是凭空的一串代码。 */
   var SECTORS = { manufacture: "装备制造", service: "商贸服务", agri: "农业食品", energy: "能源化工", tech: "电子科技" };
   function ipoYear(G, S, abs, y, emap) {
-    if (S.listed.length >= 18) return;
+    /* 0.93.137 退市释名额：退市满 4 年且无持仓的标的移入 delistedArc，按在市数量计数释放上市席位 */
+    if (!S.delistedAbs || typeof S.delistedAbs !== "object") S.delistedAbs = {};
+    if (!Array.isArray(S.delistedArc)) S.delistedArc = [];
+    var keepL = [];
+    S.listed.forEach(function (c0) {
+      var isDel = S.status[c0.id] === "delisted";
+      var held = S.hold[c0.id] && fin(S.hold[c0.id].sh, 0) > 0;
+      if (isDel && !held && S.delistedAbs[c0.id] !== undefined && (abs - S.delistedAbs[c0.id]) >= 48) {
+        S.delistedArc.push({ id: c0.id, code: c0.code, name: c0.name, sector: c0.sector, delistedAbs: S.delistedAbs[c0.id] });
+        return;
+      }
+      keepL.push(c0);
+    });
+    if (keepL.length !== S.listed.length) S.listed = keepL;
+    if (S.delistedArc.length > 60) S.delistedArc.splice(0, S.delistedArc.length - 60);
+    var actN = 0, maxSeq = 11;
+    for (var ai = 0; ai < S.listed.length; ai++) {
+      if (S.status[S.listed[ai].id] !== "delisted") actN++;
+      var ms = /^IP(\d+)$/.exec(S.listed[ai].id || "");
+      if (ms) maxSeq = Math.max(maxSeq, parseInt(ms[1], 10));
+    }
+    for (var di = 0; di < S.delistedArc.length; di++) {
+      var ms2 = /^IP(\d+)$/.exec(S.delistedArc[di].id || "");
+      if (ms2) maxSeq = Math.max(maxSeq, parseInt(ms2[1], 10));
+    }
+    if (actN >= 18) return;
+    if (typeof S.listedSeq !== "number" || S.listedSeq < maxSeq) S.listedSeq = maxSeq;
     var cands = [];
     try {
       ((G.juris && G.juris.prov && G.juris.prov.list) || []).forEach(function (r) {
@@ -136909,13 +136974,13 @@ var HX_GD = (function () {
     for (var k = 0; k < cands.length && made < 2; k++) {
       var c0 = cands[k], en = c0.en;
       var h = hash01("ipo|" + fin(G.seed, 0) + "|" + en.id + "|" + y);
-      if (h > 0.34) continue;
+      if (h > 0.45) continue;
       var h2 = hash01("ipo2|" + fin(G.seed, 0) + "|" + en.id);
       var px0 = r2(7 + h2 * 23);
       var sh = r2(clamp(fin(en.revenue, 5000) / 10000 * (1.4 - h2 * 0.5) / px0, 0.6, 30));
       var eps0 = r2(Math.max(0.06, fin(en.profit, 0) / 10000 / Math.max(0.01, sh)));
       var ind = en.industry || "manufacture";
-      var seqNo = 11 + S.listed.length;
+      var seqNo = ++S.listedSeq;
       var c = {
         id: "IP" + seqNo, code: "东字 " + ("000" + seqNo).slice(-4), name: en.name,
         sector: SECTORS[ind] || "综合", px0: px0, eps0: eps0, sh: sh,
@@ -137000,7 +137065,8 @@ var HX_GD = (function () {
       S.px[c.id] = r2(p);
       if (p < c.px0 * 0.45) S.st[c.id] = 1;
       else if (p > c.px0 * 0.60) S.st[c.id] = 0;
-      if (p < c.px0 * 0.30) S.low[c.id] = fin(S.low[c.id], 0) + 1;
+      var enLoss = c.entId && emap[c.entId] && emap[c.entId].status === "active" && fin(emap[c.entId].profit, 1) < 0;
+      if (p < c.px0 * 0.34 || enLoss) S.low[c.id] = fin(S.low[c.id], 0) + 1;
       else S.low[c.id] = 0;
       if (fin(S.low[c.id], 0) >= 24) delist(G, S, c, abs, "连年亏损、股价长期低于面值，交易所决定终止上市。");
       pushHist(S.hist[c.id], S.px[c.id]);

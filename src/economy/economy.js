@@ -419,11 +419,25 @@
       ledger.sectorEmployment = sumEmp;
       ledger.jobsYoY = sumEmp - prevEmp;
       ledger.margin = Math.round(margin * 1000) / 1000;
+      /* 0.93.137 破产出清：破产满 8 年的僵尸企业移出热池，累计破产数保留在 ledger.bankrupt */
+      var closedKeep = [], prunedN = 0;
+      e.enterprises.forEach(function (en) {
+        if (en && en.status === "bankrupt") {
+          var by = fin(en.bankruptcyYear, fin(en.closedYear, year - 9));
+          if (year - by >= 8) { prunedN++; return; }
+        }
+        closedKeep.push(en);
+      });
+      if (prunedN > 0) {
+        e.enterprises = closedKeep;
+        ledger.archivedClosed = fin(ledger.archivedClosed, 0) + prunedN;
+      }
       /* ---- 新设：企业池不是开局的死名单。按省级名额（8~16 家）补齐缺口，
              地方活力高补得快、破产多补得慢；每年一省最多新设 2 家。 ---- */
       var quota = provQuota(gdp);
       var gap = Math.max(0, quota - alive);
-      var want = clamp(0.05 + gap * 0.35 + (econFactor - 1) * 0.45 - bankruptNow * 0.35 +
+      var cycEnt = (opts && Number.isFinite(opts.cycleWave)) ? opts.cycleWave * 0.25 : 0;
+      var want = clamp(0.08 + gap * 0.35 + (econFactor - 1) * 0.40 - bankruptNow * 0.22 + cycEnt +
         fin(climate && climate.entry, 0), 0, 2.0);
       want *= 0.6 + r();
       var nNew = Math.floor(want) + (r() < (want - Math.floor(want)) ? 1 : 0);

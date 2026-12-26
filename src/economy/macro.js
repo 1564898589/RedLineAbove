@@ -646,20 +646,32 @@
      加成（正常经营一年合计约 2.5 个百分点，见 econGrowth / policy / macro），所以净基准要把它扣掉——
      开局不变价人均 7.75 万时净基准约 2.3%，加上加成实际增速约 4.5%–5.5%；
      到了前沿净基准 −0.5%，加成照拿，实际增速约 2%，正好是前沿自己的速度。 */
-  var FRONTIER_PC = 30, FRONTIER_G = -0.5, CONV_W = 2.1;
+  /* 0.93.137 内生宏观景气周期（7~12 年复合波）+ 正向前沿收敛（修复负不动点） */
+  var FRONTIER_PC = 32, FRONTIER_G = 0.6, CONV_W = 1.4;
+  function macroCycle(G) {
+    var y = Math.max(1, fin(G && G.year, 1));
+    var sd = fin(G && G.seed, 1);
+    var ph1 = ((sd % 97) / 97) * Math.PI * 2;
+    var ph2 = ((sd % 53) / 53) * Math.PI * 2;
+    var wave = Math.sin(y * 0.62 + ph1) * 0.65 + Math.cos(y * 0.27 + ph2) * 0.35;
+    wave = r2(clamp(wave, -1, 1));
+    var phase = wave >= 0.45 ? "过热" : (wave >= 0.05 ? "扩张" : (wave <= -0.45 ? "收缩" : "放缓"));
+    return { wave: wave, phase: phase };
+  }
   function potential(G) {
     var M = ensure(G);
-    if (!G) return { real: 2.3, nom: 2.3, infl: 0, pc: 0, frontier: FRONTIER_PC, gap: 1.35 };
+    var cyc = macroCycle(G);
+    if (!G) return { real: 2.3, nom: 2.3, infl: 0, pc: 0, frontier: FRONTIER_PC, gap: 1.35, cycle: cyc };
     var gdp = 0, pop = 0;
     provRows(G).forEach(function (r) { gdp += fin(r.gdp, 0); pop += fin(r.pop, 0); });
     var n = M.nation || {}, cpi = fin(n.cpi, 100) || 100;
     var pc = pop > 0 ? gdp / pop / (cpi / 100) : 0;
     var t = Math.max(0, fin(G.year, 1) - 1);
     var frontier = FRONTIER_PC * Math.pow(1 + FRONTIER_G / 100, t);
-    var gap = pc > 0.05 ? Math.log(frontier / pc) : 1.35;
-    var real = clamp(FRONTIER_G + CONV_W * gap, -1, 6);
+    var gap = pc > 0.05 ? clamp(Math.log(frontier / pc), -0.8, 1.8) : 1.2;
+    var real = clamp(FRONTIER_G + CONV_W * gap + cyc.wave * 1.4, -1.5, 6.2);
     var infl = clamp(fin(n.inflation, 3), -2, 25);
-    return { real: r1(real), nom: r1((1 + real / 100) * (1 + infl / 100) * 100 - 100), infl: infl, pc: r1(pc), frontier: r1(frontier), gap: r2(gap) };
+    return { real: r1(real), nom: r1((1 + real / 100) * (1 + infl / 100) * 100 - 100), infl: infl, pc: r1(pc), frontier: r1(frontier), gap: r2(gap), cycle: cyc };
   }
   function extClimate(G) {
     try {
@@ -834,11 +846,9 @@
       /* 1) CPI 与通胀（0.21.1 改口径）：预期惯性 + 菲利普斯（失业低于 5.5% 抬物价、高于则压）
          + 财政缺口 + 景气过热 + 输入性成本。原先把名义产出与工资增速整项加进来（9% × 0.22 + 9% × 0.26），
          等于把实际增长也当成通胀，二十年全国物价涨到 3 倍。 */
-      var targetInf = 1.8 + clamp(5.5 - fin(prev.unemployment, 5), -4, 4) * 0.25 + clamp(outG, 0, 0.2) * 6 + defRatio * 2.2 + (econ - 50) * 0.012 + extInfl + (r() - 0.5) * 0.7;
-      var inflation = r2(clamp(fin(prev.inflation, 1.8) * 0.5 + targetInf * 0.5, -1.5, 12));
-      var cpi = r2(fin(prev.cpi, 100) * (1 + inflation / 100));
-      var realIncome = Math.round(payroll / (cpi / 100));
-      var realIncomeYoY = r3(fin(prev.realIncome, 0) > 0 ? realIncome / prev.realIncome - 1 : -inflation / 100);
+      var cycWave = macroCycle(G).wave;
+      var matDrag = fin(prev.cpi, 100) > 240 ? Math.min(7.0, Math.log(fin(prev.cpi, 100) / 180) * 3.0) : 0;
+      var targetInf = 1.4 + cycWave * 2.1 - matDrag + clamp(5.5 - fin(prev.unemployment, 5), -4, 4) * 0.28 + clamp(outG, -0.1, 0.2) * 5.0 + defRatio * 1.8 + (econ - 50) * 0.012 + extInfl + (r() - 0.5) * 0.85;
 
       /* 2) 物流与口岸：从交通网络取物流成本，口岸省份出口更顺 */
       var logiCost = 0;
@@ -848,16 +858,14 @@
       var port = isPort(k) ? 1 : 0;
       var portBonus = port * (0.22 + clamp((60 - logiRef) / 150, -0.08, 0.25));
       var tradeOpen = clamp(0.85 + portBonus + logiFactor * 0.45 + (econ - 50) * 0.003 + (r() - 0.5) * 0.04, 0.55, 1.35);
-      /* 单品市场出清（0.93.17）：五类商品供需定价，物价波动按 35% 并入通胀目标后重算物价与实际收入 */
+      /* 单品市场出清（0.93.17）：五类商品供需定价，物价波动按 35% 并入通胀目标后统一结算通胀与物价 */
       var gm = null;
       try { gm = goodsClear(eList, payroll, g, pop, ext, tradeOpen, led); } catch (eG) { gm = null; }
-      if (gm) {
-        targetInf += clamp(gm.infl * 0.35, -1.2, 1.5);
-        inflation = r2(clamp(fin(prev.inflation, 1.8) * 0.5 + targetInf * 0.5, -1.5, 12));
-        cpi = r2(fin(prev.cpi, 100) * (1 + inflation / 100));
-        realIncome = Math.round(payroll / (cpi / 100));
-        realIncomeYoY = r3(fin(prev.realIncome, 0) > 0 ? realIncome / prev.realIncome - 1 : -inflation / 100);
-      }
+      if (gm) targetInf += clamp(gm.infl * 0.35, -1.2, 1.5);
+      var inflation = r2(clamp(fin(prev.inflation, 1.8) * 0.5 + targetInf * 0.5, -1.5, 12));
+      var cpi = r2(fin(prev.cpi, 100) * (1 + inflation / 100));
+      var realIncome = Math.round(payroll / (cpi / 100));
+      var realIncomeYoY = r3(fin(prev.realIncome, 0) > 0 ? realIncome / prev.realIncome - 1 : -inflation / 100);
 
       /* 3) 进出口：出口按 GDP×行业外向度组合×口岸开放度建模，再按企业外向权重分摊到企业出口额；
          进口按消费+投资派生；同步写入企业下年贸易气候（tradeShock） */
@@ -881,8 +889,8 @@
       var empRate = clamp(jobsYoY / Math.max(1, empNow - jobsYoY), -0.2, 0.2);
       var closed = fin(led.closed, 0), aliveN = Math.max(1, fin(led.alive, 0) + closed);
       var bRate = clamp(closed / aliveN, 0, 0.5);
-      var uTarget = 6.8 + (50 - econ) * 0.055 + (inflation - 2) * 0.45 + bRate * 16 - empRate * 20 - outG * 9 - (ext ? ext.demand * 0.08 * extOpen : 0) + (r() - 0.5) * 0.5;
-      var u = r2(clamp(prevU * 0.74 + uTarget * 0.26, 2.0, 16));
+      var uTarget = 6.5 - cycWave * 1.85 + (50 - econ) * 0.055 + (inflation - 2) * 0.48 + bRate * 16 - empRate * 20 - outG * 9 - (ext ? ext.demand * 0.08 * extOpen : 0) + (r() - 0.5) * 0.65;
+      var u = r2(clamp(prevU * 0.62 + uTarget * 0.38, 2.0, 16));
       var lfr = clamp(fin(prev.laborForceRate, 58) + (r() - 0.5) * 0.6, 50, 68);
       var labor = Math.round(pop * lfr / 100);
       var unemployed = Math.round(pop * lfr / 100 * u / 100);
@@ -963,7 +971,8 @@
       tradeBalance: Math.round(nat.exports - nat.imports),
       inv: Math.round(nat.inv), cons: Math.round(nat.cons),
       investmentRate: r3(nat.inv / gdpWan), consumptionRate: r3(nat.cons / gdpWan),
-      gdp: Math.round(nat.gdp * 10) / 10
+      gdp: Math.round(nat.gdp * 10) / 10,
+      cycle: macroCycle(G)
     };
     M.lastYear = year; M.year = year;
     return { year: year, prov: rows.length, nation: M.nation };
@@ -1120,7 +1129,7 @@
   }
 
   var API = {
-    ensure: ensure, yearTick: yearTick, ensureSupply: ensureSupply, evalSupply: evalSupply, extClimate: extClimate, potential: potential,
+    ensure: ensure, yearTick: yearTick, ensureSupply: ensureSupply, evalSupply: evalSupply, extClimate: extClimate, potential: potential, cycle: macroCycle,
     findEnterprise: findEnterprise, exportShareOf: exportShareOf,
     corpAct: corpAct, applyCorpAction: applyCorpAction,
     canCorpAct: canCorpAct, CORP_ACT_META: CORP_ACT_META, corpLvl: corpLvl,
