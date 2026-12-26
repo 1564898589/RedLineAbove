@@ -14499,14 +14499,48 @@ function actionBriefHtml(a){
     +'<button class="btn seal" onclick="closeActionBrief()">知道了</button>'
     +'</div></div></div></div>';
 }
+/* 行动预览卡是纯查看动作：_briefKey 为内存态，局部插拔遮罩，免 save 与整屏 render */
+function briefLocal(){
+  try{
+    if(typeof G==="undefined"||!G||G.ended||G.screen!=null)return false;
+    var app=document.getElementById("app");
+    if(!app||location.hash!=="#/game")return false;
+    var mh=modalHtml();
+    var wantBrief=!!(_briefKey&&mh&&mh.indexOf('class="act-brief"')>=0);
+    var ovs=app.querySelectorAll(":scope > .overlay");
+    if(wantBrief){
+      if(ovs.length>1)return false;
+      var cur=ovs.length?ovs[0]:null;
+      if(cur&&!cur.querySelector(".act-brief"))return false;
+      if(cur)cur.outerHTML=mh;
+      else app.insertAdjacentHTML("beforeend",mh);
+      var all=app.querySelectorAll(":scope > .overlay"),nw=all[all.length-1];
+      if(nw){
+        if(typeof armClickables==="function")try{armClickables(nw);}catch(eA){}
+        if(typeof armLandmarks==="function")try{armLandmarks(nw);}catch(eL){}
+      }
+      if(typeof syncModalLock==="function")syncModalLock();
+      return true;
+    }
+    if(!ovs.length)return true;
+    if(ovs.length>1||!ovs[0].querySelector(".act-brief")||mh)return false;
+    ovs[0].parentNode.removeChild(ovs[0]);
+    if(typeof syncModalLock==="function")syncModalLock();
+    return true;
+  }catch(e){return false;}
+}
 function openActionBrief(key){
   /* ★ 用 findAction：补救行动不在 ACTIONS 里，只搜 ACTIONS 会让补救格点不开预览 */
   var a=(typeof findAction==="function")?findAction(key):ACTIONS.filter(function(x){return x.key===key;})[0];
   if(!a)return;
   if(!canDo(a))return;         /* 办不了的没必要展开 —— 界面上已经是灰的 */
-  _briefKey=key;save();render();
+  _briefKey=key;
+  if(!briefLocal()){save();render();}
 }
-function closeActionBrief(){_briefKey=null;save();render();}
+function closeActionBrief(){
+  _briefKey=null;
+  if(!briefLocal()){save();render();}
+}
 var _briefKey=null;
 
 /* ============================================================
@@ -40812,25 +40846,49 @@ function localBookWriteback(G){
   }
 
   /* ---------- UI ---------- */
+  var _lastFgU = null;
+  function fgPanelLocal() {
+    try {
+      var G = G0(); if (!G || !_lastFgU) return false;
+      var slots = document.querySelectorAll(".fg-panel-slot");
+      if (!slots.length) return false;
+      var active = document.activeElement, oc = null;
+      if (active && active.getAttribute) {
+        for (var i = 0; i < slots.length; i++) if (slots[i].contains(active)) { oc = active.getAttribute("onclick"); break; }
+      }
+      var sy = window.scrollY || window.pageYOffset || 0;
+      for (var j = 0; j < slots.length; j++) {
+        slots[j].innerHTML = panelInnerHtml(G, _lastFgU);
+        if (root.armClickables) try { root.armClickables(slots[j]); } catch (eA) {}
+        if (root.armLandmarks) try { root.armLandmarks(slots[j]); } catch (eL) {}
+      }
+      if (oc) {
+        var all = document.querySelectorAll(".fg-panel-slot [onclick]");
+        for (var k = 0; k < all.length; k++) if (all[k].getAttribute("onclick") === oc) { try { all[k].focus({ preventScroll: true }); } catch (eF) {} break; }
+      }
+      if ((window.scrollY || 0) !== sy) try { window.scrollTo(0, sy); } catch (eS) {}
+      return true;
+    } catch (e) { return false; }
+  }
   function pickType(k) {
     var G = G0(); if (!G) return;
     var u = uiState(G); u.type = k; u.msg = "";
-    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+    if (!fgPanelLocal()) { try { if (typeof root.render === "function") root.render(); } catch (e) { } }
   }
   function pickCell(ci) {
     var G = G0(); if (!G) return;
     var u = uiState(G); u.cell = ci; u.msg = "";
-    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+    if (!fgPanelLocal()) { try { if (typeof root.render === "function") root.render(); } catch (e) { } }
   }
   function reloMode(fid) {
     var G = G0(); if (!G) return;
     var u = uiState(G); u.reloId = fid; u.msg = "";
-    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+    if (!fgPanelLocal()) { try { if (typeof root.render === "function") root.render(); } catch (e) { } }
   }
   function cancelRelo() {
     var G = G0(); if (!G) return;
     var u = uiState(G); u.reloId = ""; u.msg = "";
-    try { if (typeof root.render === "function") root.render(); } catch (e) { }
+    if (!fgPanelLocal()) { try { if (typeof root.render === "function") root.render(); } catch (e) { } }
   }
   function actDom(mode) {
     var G = G0(), u = uiState(G), r = null;
@@ -40876,8 +40934,9 @@ function localBookWriteback(G){
     return h;
   }
 
-  function panelHtml(G, u) {
+  function panelInnerHtml(G, u) {
     G = G || G0(); if (!G || !u || !u.k) return "";
+    _lastFgU = u;
     try { if (typeof root.hxFacEnsure === "function") root.hxFacEnsure(); } catch (eE) { }
     var my = root.hxFacMine(u);
     var st = uiState(G), plan = root.hxCityPlan(u); if (!plan) return "";
@@ -40946,7 +41005,8 @@ function localBookWriteback(G){
       h += '</div>';
     }
 
-    if (st.msg) h += '<div class="result" style="margin-top:8px;font-size:12.5px">' + esc(st.msg) + '</div></div>';
+    if (st.msg) h += '<div class="result" style="margin-top:8px;font-size:12.5px">' + esc(st.msg) + '</div>';
+    h += '</div>';
 
     /* 已落格设施一览与迁址入口 */
     var ownPlaced = (G.hxFac.list || []).filter(function (f) { return f && sameU(f.u, u) && typeof f.cell === "number"; });
@@ -40964,6 +41024,10 @@ function localBookWriteback(G){
       h += '</tbody></table></div>';
     }
     return h;
+  }
+  function panelHtml(G, u) {
+    var h = panelInnerHtml(G, u);
+    return h ? '<div class="fg-panel-slot">' + h + '</div>' : "";
   }
 
   HX.facGrid = {
@@ -51566,11 +51630,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.131";
-var GAME_BUILD="2026-12-25.87";
+var GAME_VERSION="0.93.132";
+var GAME_BUILD="2026-12-25.88";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.132",name:"轻看",date:"2026-12-26",
+   lead:"在主屏点行动右上角「?」查看 8 问预览卡、翻「应知应会」词条与目录、在设施落格面板挑项目类型与地块位置，以及在人物档案展开「离间·拆哪一环」时，都只原地更新对应弹层或面板，不再整屏重画，也不再为看一眼预览卡而额外写一次存档。",
+   groups:[
+    {kind:"tune",items:[
+      "行动预览卡 openActionBrief/closeActionBrief 新增 briefLocal()：只插拔主屏末尾的 .overlay 遮罩并调用 syncModalLock() 处理滚动锁、aria-modal 与开关弹层焦点，不再写盘 save() 或整屏 render()。",
+      "应知应会 hbPick/hbStep/hbNav 新增 hbLocal()：原位替换 .hb-rail 与 #hb-main、同步「目录/收起目录」按钮，保留搜索框节点与词条，继续走 hbSettle() 定位与命中高亮。",
+      "设施落格 HX.facGrid 的 pickType/pickCell/reloMode/cancelRelo 改走 fgPanelLocal() 只更新 .fg-panel-slot（ wherever 挂在地图页或独立面板宿主内），保留窗口滚动与按钮焦点；顺带补齐设施落格外层 .result 原先漏写的闭合 div（原先无提示消息时会把后续公共设施分级等面板吞进卡片框）。",
+      "人物档案离间选线 openSowPick/cancelSow 新增 sowLocal()：在 .person-modal 内只替换 .sch-launch 节点并补跑无障碍增强、归还焦点；非对应屏或容器缺失一律回退原 render()。"
+    ]}
+  ]},
   {v:"0.93.131",name:"轻启",date:"2026-12-26",
    lead:"开局七步向导里切步骤、选性别、挑家庭与学历背景、点入职起点与岗位分口、选来路与存档位、挑肖像时，只原地更新向导面板，不再整页重画：上方标题台与更新公告不动，输入框文字、文件选择与页面滚动位置保留。",
    groups:[
@@ -56965,8 +57039,38 @@ function schemeLaunchBlock(n){
    早先这个功能只有一句"放大他和靠山、盟友之间的嫌隙"，既没说靠山是谁、
    也没说盟友是谁 —— 因为它背后根本没有这两样数据。现在关系网是真的了，
    所以可以让玩家自己挑：拆哪一条，代价与后果各是什么。 */
-function openSowPick(tid){G.sowPick=tid;render();}
-function cancelSow(){G.sowPick=null;render();}
+function sowLocal(){
+  try{
+    if(typeof G==="undefined"||!G||!G.personView)return false;
+    var modals=document.querySelectorAll(".person-modal");
+    if(!modals.length)return false;
+    var box=null;
+    for(var i=0;i<modals.length;i++){
+      var b=modals[i].querySelector(".person-acts .sch-launch")||modals[i].querySelector(".sch-launch");
+      if(b)box=b;
+    }
+    if(!box)return false;
+    var n=findNpc(G.personView);
+    if(!n)return false;
+    var active=document.activeElement,oc=(active&&box.contains(active)&&active.getAttribute)?active.getAttribute("onclick"):null;
+    var tmp=document.createElement("div");
+    tmp.innerHTML=schemeLaunchBlock(n);
+    var nn=tmp.firstElementChild;
+    if(!nn)return false;
+    box.parentNode.replaceChild(nn,box);
+    if(typeof window!=="undefined"){
+      if(typeof window.armClickables==="function")window.armClickables(nn);
+      if(typeof window.armLandmarks==="function")window.armLandmarks(nn);
+    }
+    if(oc){
+      var all=nn.querySelectorAll("[onclick]");
+      for(var j=0;j<all.length;j++)if(all[j].getAttribute("onclick")===oc){try{all[j].focus({preventScroll:true});}catch(eF){}break;}
+    }
+    return true;
+  }catch(e){return false;}
+}
+function openSowPick(tid){G.sowPick=tid;if(!sowLocal())render();}
+function cancelSow(){G.sowPick=null;if(!sowLocal())render();}
 function startSow(tid,otherId){G.sowPick=null;startScheme("sow",tid,otherId);}
 var SOW_EFFECT={patron:"往后没人替你递话了，台阶要一级一级自己爬",
   ally:"会上没人替他帮腔",sworn:"最硬的一条线，断了伤筋动骨",
@@ -67050,14 +67154,40 @@ function hbFind(k,q){
   var start=h.pos[at]||0;
   return {n:n,at:at,snip:h.raw.slice(Math.max(0,start-4),start+20).replace(/\s+/g," ")};
 }
-function hbPick(k){_hbCur=k;_hbNav=false;render();setTimeout(hbSettle,0);}
+/* 应知应会：切词条/上下格/开合目录只换目录栏与正文栏，搜索框节点与输入内容不动 */
+function hbLocal(){
+  try{
+    if(typeof G==="undefined"||!G||G.screen!=="handbook")return false;
+    var sc=document.querySelector("#app .screen"),rail=document.querySelector("#app .hb-rail"),main=document.getElementById("hb-main");
+    if(!sc||!rail||!main||!sc.contains(rail)||!sc.contains(main))return false;
+    var tmp=document.createElement("div");
+    tmp.innerHTML=hbRailHtml();
+    var nRail=tmp.firstElementChild;
+    rail.parentNode.replaceChild(nRail,rail);
+    tmp.innerHTML=hbMainHtml();
+    var nMain=tmp.firstElementChild;
+    main.parentNode.replaceChild(nMain,main);
+    var folds=sc.querySelectorAll(".hb-fold");
+    for(var i=0;i<folds.length;i++){
+      folds[i].setAttribute("onclick","hbNav("+(!_hbNav)+")");
+      folds[i].textContent=_hbNav?"收起目录":"目录";
+    }
+    var wrap=sc.querySelector(".hb")||sc;
+    if(typeof window!=="undefined"){
+      if(typeof window.armClickables==="function")window.armClickables(wrap);
+      if(typeof window.armLandmarks==="function")window.armLandmarks(wrap);
+    }
+    return true;
+  }catch(e){return false;}
+}
+function hbPick(k){_hbCur=k;_hbNav=false;if(!hbLocal())render();setTimeout(hbSettle,0);}
 function hbStep(d){
   var i=hbSecOf(_hbCur).i+d;
   if(i<0||i>=HB_TOC.length)return;
-  _hbCur=HB_TOC[i][0];_hbNav=false;render();setTimeout(hbSettle,0);
+  _hbCur=HB_TOC[i][0];_hbNav=false;if(!hbLocal())render();setTimeout(hbSettle,0);
 }
 function hbNav(v){
-  _hbNav=v;render();
+  _hbNav=v;if(!hbLocal())render();
   if(v)setTimeout(function(){var el=document.getElementById("hb-q");if(el)el.focus();},0);
 }
 /* 目录顶上那一行数：不搜的时候顺带报一句"这一级的桌上摊得开几格"。
