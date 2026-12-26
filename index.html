@@ -51520,11 +51520,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.127";
-var GAME_BUILD="2026-12-25.83";
+var GAME_VERSION="0.93.128";
+var GAME_BUILD="2026-12-25.84";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.128",name:"轻闻",date:"2026-12-26",
+   lead:"「新闻中心」里切栏目页签、搜关键词、清空搜索时，不再整屏重画：滚动快讯、督办清单与栏目页签原地不动，只换搜索栏与下方稿件列表，搜索后光标回到搜索框，切栏目回到顶部，这些纯看稿件的操作也不再立即整档写盘。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.news 拆出 searchBarHtml(q) 片段，正文包进 .nws-body-slot、搜索栏包进 .nws-search-slot，.nws-tab 增加 data-nt 与 0.16s 颜色过渡；新增 refreshNewsLocal(opts)：处于 news 屏且槽位齐备时只替换搜索栏与稿件列表并原位同步 .nws-tab 的 on/aria-pressed，按 armClickables/armLandmarks 补跑新内容无障碍增强。",
+      "setTab、setQuery 在局部刷新成功时免 root.save() 免 root.render()（N.tab、N.q 记在内存档内，随后真实行动/月结/自动存档一并落盘）；setTab 切栏目回顶、同键重复点击当前栏目不改 DOM，setQuery 保留滚动位置并把焦点与光标还给 #nws-q。"
+    ]},
+    {kind:"fix",items:[
+      "不在 news 屏或槽位缺失时回退原 save()+render() 逻辑（setTab 仍回顶）；文章详情 openArticle/back 与真实新闻督办操作保持原全量刷新不变。"
+    ]}
+   ]
+  },
   {v:"0.93.127",name:"修面",date:"2026-12-26",
    lead:"修掉四处界面遮挡与错位：下钻地图底部的图层切换条不再被压扁裁切，国家运行指挥中心成对卡片底边对齐、操作链接贴底，时代政策雷达图的指标名与数字分行不再叠在一起，牌桌中央说明文字不再被底边手牌挡住；同时把场景配乐的切换改得更顺：冷却结束立即补切当前场景曲、场景间交叉淡化更长更细、切回同一首曲续接上次播放位置、弹层压低音量改为平滑过渡。",
    groups:[
@@ -129504,7 +129516,7 @@ var HX_GD = (function () {
       ".nws-ticker b{flex:none;color:var(--seal,#8C3A2B);letter-spacing:.06em}",
       ".nws-ticker span{flex:none;cursor:pointer;border-bottom:1px dotted var(--line,#B9AD92);padding:6px 0;line-height:1.5}",
       ".nws-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}",
-      ".nws-tab{all:unset;cursor:pointer;padding:5px 12px;border-radius:20px;font-size:13px;border:1px solid var(--line,#D8CFBB);color:var(--ink-2,#4A5666);background:#fff}",
+      ".nws-tab{all:unset;cursor:pointer;padding:5px 12px;border-radius:20px;font-size:13px;border:1px solid var(--line,#D8CFBB);color:var(--ink-2,#4A5666);background:#fff;transition:background-color .16s,color .16s,border-color .16s}",
       ".nws-tab.on{background:var(--seal,#8C3A2B);color:#fff;border-color:var(--seal,#8C3A2B)}",
       ".nws-hero{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;margin-bottom:14px}",
       ".nws-card{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}",
@@ -129874,28 +129886,60 @@ var HX_GD = (function () {
       return '<span onclick="HX.news.openArticle(\'' + esc(x.id) + '\')">' + esc(dateTxt(x)) + ' · ' + esc(x.title) + '</span>';
     }).join("") + '</div>' : "";
     var tabs = TABS.map(function (t) {
-      return '<button class="nws-tab' + (!q && tab === t[0] ? " on" : "") + '" aria-pressed="' + (!q && tab === t[0] ? "true" : "false") + '" onclick="HX.news.setTab(\'' + t[0] + '\')">' + esc(t[1]) + '</button>';
+      return '<button class="nws-tab' + (!q && tab === t[0] ? " on" : "") + '" data-nt="' + t[0] + '" aria-pressed="' + (!q && tab === t[0] ? "true" : "false") + '" onclick="HX.news.setTab(\'' + t[0] + '\')">' + esc(t[1]) + '</button>';
     }).join("");
-    var searchBar = '<div class="nws-search"><input id="nws-q" class="nws-q" aria-label="搜索新闻" placeholder="搜标题 / 正文 / 地点" value="' + esc(q) + '" onkeydown="if(event.key===\'Enter\'){HX.news.setQuery(this.value);}">'
-      + '<button class="nws-wbtn" onclick="HX.news.setQuery(document.getElementById(\'nws-q\').value)">搜索</button>'
-      + (q ? '<button class="nws-wbtn ghost" onclick="HX.news.setQuery(\'\')">清除</button>' : "")
-      + '</div>';
+    var searchBar = searchBarHtml(q);
     var body = q ? searchHtml(G, N, q) : listByTab(G, N, tab);
     var total = (N.items || []).length;
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function" ? root.screenTop("新闻中心", "中枢通讯 · 今日 " + absY(G.year) + " 年 " + fin(G.month, 1) + " 月 · 累计 " + total + " 条", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : "")
-      + '<div class="screen-body"><div class="nws-wrap">' + tickHtml + watchListHtml(G, N) + ((root.HX && root.HX.multiVoice) ? root.HX.multiVoice.newsBarHtml(G) : '') + searchBar + '<div class="nws-tabs">' + tabs + '</div>' + body
+      + '<div class="screen-body"><div class="nws-wrap">' + tickHtml + watchListHtml(G, N) + ((root.HX && root.HX.multiVoice) ? root.HX.multiVoice.newsBarHtml(G) : '') + '<div class="nws-search-slot">' + searchBar + '</div><div class="nws-tabs">' + tabs + '</div><div class="nws-body-slot">' + body + '</div>'
       + '<div class="stat-help" style="margin-top:12px">所有稿件均由游戏内真实状态生成：经济、财政、企业、政策台账、年度公报与涉外事件；同一事件的不同媒体视角共用同一组事实。每条稿都标明来源与可信度：官方通稿（高）、部门通报与记者走访与驻外电讯（较高）、外媒转引（待核实）、坊间传闻（未证实）。</div>'
       + '</div></div></div></div>';
   }
 
+  function searchBarHtml(q) {
+    return '<div class="nws-search"><input id="nws-q" class="nws-q" aria-label="搜索新闻" placeholder="搜标题 / 正文 / 地点" value="' + esc(q) + '" onkeydown="if(event.key===\'Enter\'){HX.news.setQuery(this.value);}">'
+      + '<button class="nws-wbtn" onclick="HX.news.setQuery(document.getElementById(\'nws-q\').value)">搜索</button>'
+      + (q ? '<button class="nws-wbtn ghost" onclick="HX.news.setQuery(\'\')">清除</button>' : "")
+      + '</div>';
+  }
+  function refreshNewsLocal(opts) {
+    var G = root.G, doc = root.document;
+    if (!G || !doc || G.screen !== "news") return false;
+    var N = ensure(G), wrap = doc.querySelector(".nws-wrap");
+    if (!wrap) return false;
+    var sSlot = wrap.querySelector(".nws-search-slot"), bSlot = wrap.querySelector(".nws-body-slot"), tabsEl = wrap.querySelector(".nws-tabs");
+    if (!sSlot || !bSlot || !tabsEl) return false;
+    opts = opts || {};
+    var sc = wrap.closest ? wrap.closest(".screen") : null, prevTop = sc ? sc.scrollTop : 0;
+    var q = String(N.q || "").trim(), tab = N.tab || "home";
+    sSlot.innerHTML = searchBarHtml(q);
+    bSlot.innerHTML = q ? searchHtml(G, N, q) : listByTab(G, N, tab);
+    if (typeof root.armClickables === "function") { try { root.armClickables(sSlot); root.armClickables(bSlot); } catch (eA) { } }
+    if (typeof root.armLandmarks === "function") { try { root.armLandmarks(bSlot); } catch (eL) { } }
+    var btns = tabsEl.querySelectorAll(".nws-tab[data-nt]");
+    for (var i = 0; i < btns.length; i++) {
+      var on = !q && tab === btns[i].getAttribute("data-nt");
+      if (btns[i].classList.contains("on") !== on) btns[i].classList.toggle("on", on);
+      btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    if (opts.qFocus) {
+      var qel = doc.getElementById("nws-q");
+      if (qel && qel.focus) { try { qel.focus({ preventScroll: true }); var L = qel.value ? qel.value.length : 0; if (qel.setSelectionRange) qel.setSelectionRange(L, L); } catch (eF) { } }
+    }
+    if (sc) { try { sc.scrollTop = opts.topScroll ? 0 : prevTop; } catch (eS) { } }
+    return true;
+  }
   function setQuery(q) {
-    var G = root.G; if (!G) return;
+    var G = root.G; if (!G) return false;
     var N = ensure(G);
     N.q = String(q === undefined || q === null ? "" : q).trim();
     N.view = null;
+    if (refreshNewsLocal({ qFocus: true })) return true;
     if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
     if (typeof root.render === "function") root.render();
+    return false;
   }
 
   function openArticle(id) {
@@ -129919,11 +129963,17 @@ var HX_GD = (function () {
     if (typeof root.render === "function") root.render();
   }
   function setTab(t) {
-    var G = root.G; if (!G) return;
-    var N = ensure(G); N.tab = t; N.view = null; N.q = "";
+    var G = root.G; if (!G) return false;
+    var N = ensure(G);
+    var prevTab = N.tab || "home", prevQ = String(N.q || "").trim();
+    var same = (!prevQ && prevTab === t);
+    N.tab = t; N.view = null; N.q = "";
+    if (same && G.screen === "news" && root.document && root.document.querySelector(".nws-body-slot")) return false;
+    if (refreshNewsLocal({ topScroll: true })) return true;
     if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
     if (typeof root.render === "function") root.render();
     try { var sc = root.document ? root.document.querySelector(".screen") : null; if (sc) sc.scrollTop = 0; } catch (e) { }
+    return false;
   }
 
   HX.news = {
@@ -129935,7 +129985,7 @@ var HX_GD = (function () {
     yearNote: watchYearNote,
     _watchOf: watchOf, _watchStatus: watchStatusTxt,
     _genFactions: genFactions,
-    screenHtml: screenHtml, openArticle: openArticle, back: back, setTab: setTab, setQuery: setQuery, toggleWatchAll: toggleWatchAll, _search: searchHtml, _dueTxt: dueTxt,
+    screenHtml: screenHtml, openArticle: openArticle, back: back, setTab: setTab, setQuery: setQuery, refreshLocal: function () { return refreshNewsLocal({}); }, toggleWatchAll: toggleWatchAll, _search: searchHtml, _dueTxt: dueTxt,
     _outlets: outlets, _CAT_NAME: CAT_NAME,
     _SRC: SRC, _SRC_BY_OUTLET: SRC_BY_OUTLET, _srcOf: srcOf, _srcMeta: srcMeta
   };
