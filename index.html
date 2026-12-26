@@ -51518,11 +51518,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.123";
-var GAME_BUILD="2026-12-25.79";
+var GAME_VERSION="0.93.124";
+var GAME_BUILD="2026-12-25.80";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.124",name:"轻盘",date:"2026-12-26",
+   lead:"「东澜证券交易所」个股详情里切换月 K 线区间（半年/一年/两年/全部）时，不再整页重画：行情卡、统计格与右侧交易台原地不动，只换中间 K 线图和区间按钮，买卖股数输入框里填到一半的数字与滚动位置都不会丢。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.stock 抽出模块级 chartBoxHtml(G,S,c,allBars,lastAbs,hi12,lo12) 生成 .stk-chart 整块（区间涨跌/高低、candleChart 与 .stk-tab 区间按钮），detailHtml 复用同一片段；.stk-tab 补 0.16s 颜色过渡。",
+      "setRange 在个股详情页（.stk-wrap 且 .stk-chart 在位、S.focus 有效）时改为局部替换 .stk-chart outerHTML 并保持 window 滚动位置，按原按钮 onclick 归还 .stk-tab 焦点（preventScroll），不再调 root.render()，也不再重算或重绘交易台输入框与持仓/成交记录。"
+    ]},
+    {kind:"fix",items:[
+      "同区间重复点击直接返回不改 DOM；不在个股详情或图表容器缺失时回退原 root.render() 全量重绘，S.range 数值照旧写入股票账并随存档保存。"
+    ]}
+   ]
+  },
   {v:"0.93.123",name:"顺缘",date:"2026-12-26",
    lead:"「家与婚姻」屏里切换「婚事 / 族谱」页签、调整择偶筛选下拉、切换默认/相性排序、展开或收起某家的「三笔账」、清空筛选条件时，不再每次重画整屏：页签按钮与顶部说明原地不动，只换下方内容卡片，滚动位置和正在操作的筛选框焦点都保留。",
    groups:[
@@ -136229,7 +136241,7 @@ var HX_GD = (function () {
       ".stk-chart-h b.up{color:#B03A2E}.stk-chart-h b.dn{color:#3C6E47}",
       ".stk-empty{padding:26px 8px;text-align:center;font-size:12px;color:var(--ink-3,#8A8375)}",
       ".stk-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}",
-      ".stk-tab{all:unset;cursor:pointer;font-size:12px;padding:4px 13px;border-radius:999px;border:1px solid var(--line-2,#D8D2C2);color:var(--ink-2)}",
+      ".stk-tab{all:unset;cursor:pointer;font-size:12px;padding:4px 13px;border-radius:999px;border:1px solid var(--line-2,#D8D2C2);color:var(--ink-2);transition:background-color .16s,color .16s,border-color .16s}",
       ".stk-tab.on{background:var(--navy);border-color:var(--navy);color:#F2ECDD}",
       ".stk-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}",
       ".stk-stat{border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:var(--paper-2,#FBF8EF);min-width:0}",
@@ -136568,15 +136580,33 @@ var HX_GD = (function () {
     return out;
   }
 
-  function detailHtml(G, S, c) {
-    var id = c.id, px = fin(S.px[id], c.px0);
-    var allBars = barsOf(S, c), lastAbs = fin(S.lastAbs, curAbs(G));
+  function chartBoxHtml(G, S, c, allBars, lastAbs, hi12, lo12) {
+    var px = fin(S.px[c.id], c.px0);
+    if (!allBars) allBars = barsOf(S, c);
+    if (lastAbs == null) lastAbs = fin(S.lastAbs, curAbs(G));
+    if (hi12 == null || lo12 == null) {
+      hi12 = 0; lo12 = Infinity;
+      allBars.slice(-12).forEach(function (b) { hi12 = Math.max(hi12, b[1]); lo12 = Math.min(lo12, b[2]); });
+      if (!hi12) { hi12 = px; lo12 = px; }
+    }
     var range = fin(S.range, 24);
     if (range < 6) range = 6;
     var bars = allBars.length > range ? allBars.slice(allBars.length - range) : allBars;
-    var lb = allBars.length ? allBars[allBars.length - 1] : [px, px, px, px, 0];
     var first = bars.length ? bars[0][0] : px, lastC = bars.length ? bars[bars.length - 1][3] : px;
     var rpc = first > 0 ? (lastC - first) / first * 100 : 0;
+    var tabs = "";
+    [[6, "半年"], [12, "一年"], [24, "两年"], [72, "全部"]].forEach(function (t) {
+      tabs += '<button class="stk-tab' + (range === t[0] ? " on" : "") + '" aria-pressed="' + (range === t[0] ? "true" : "false") + '" onclick="HX.stock.setRange(' + t[0] + ')">' + t[1] + "</button>";
+    });
+    return '<div class="stk-chart"><div class="stk-chart-h"><span>月 K 线 · 开高低收与成交量</span>'
+      + '<span>区间 <b class="' + clsOf(rpc) + '">' + pctTxt(rpc) + "</b> · 高 " + hi12.toFixed(2) + " · 低 " + lo12.toFixed(2) + "</span></div>"
+      + candleChart(bars, 680, 300, { lastAbs: lastAbs, aria: esc(c.name) + "月K线" })
+      + '<div class="stk-tabs">' + tabs + "</div></div>";
+  }
+  function detailHtml(G, S, c) {
+    var id = c.id, px = fin(S.px[id], c.px0);
+    var allBars = barsOf(S, c), lastAbs = fin(S.lastAbs, curAbs(G));
+    var lb = allBars.length ? allBars[allBars.length - 1] : [px, px, px, px, 0];
     function ago(k) {
       var i = allBars.length - 1 - k;
       if (i < 0) return null;
@@ -136592,10 +136622,6 @@ var HX_GD = (function () {
     allBars.slice(-12).forEach(function (b) { hi12 = Math.max(hi12, b[1]); lo12 = Math.min(lo12, b[2]); });
     if (!hi12) { hi12 = px; lo12 = px; }
     var stat = function (lab, val, cls) { return '<div class="stk-stat"><i>' + esc(lab) + '</i><b class="' + (cls || "") + '">' + val + '</b></div>'; };
-    var tabs = "";
-    [[6, "半年"], [12, "一年"], [24, "两年"], [72, "全部"]].forEach(function (t) {
-      tabs += '<button class="stk-tab' + (range === t[0] ? " on" : "") + '" aria-pressed="' + (range === t[0] ? "true" : "false") + '" onclick="HX.stock.setRange(' + t[0] + ')">' + t[1] + "</button>";
-    });
     var W = (root.HX && HX.wealth && HX.wealth._state) ? HX.wealth._state() : null;
     var avail = W ? r2(W.demand) : 0;
     var unit = h && h.sh > 0 ? h.cost / h.sh : 0;
@@ -136644,10 +136670,7 @@ var HX_GD = (function () {
       + stat("每股收益", eps.toFixed(2))
       + stat("持仓", h && h.sh > 0 ? h.sh + " 股" : "未持有", h && h.sh > 0 && h.sh * px >= h.cost ? "up" : "")
       + "</div>"
-      + '<div class="stk-chart"><div class="stk-chart-h"><span>月 K 线 · 开高低收与成交量</span>'
-      + '<span>区间 <b class="' + clsOf(rpc) + '">' + pctTxt(rpc) + "</b> · 高 " + hi12.toFixed(2) + " · 低 " + lo12.toFixed(2) + "</span></div>"
-      + candleChart(bars, 680, 300, { lastAbs: lastAbs, aria: esc(c.name) + "月K线" })
-      + '<div class="stk-tabs">' + tabs + "</div></div>"
+      + chartBoxHtml(G, S, c, allBars, lastAbs, hi12, lo12)
       + '<div class="stk-brief" style="margin-top:12px">' + esc(c.brief) + "</div>";
     var evs = S.events.filter(function (e) { return e.id === id; }).slice(0, 3);
     evs.forEach(function (e) { out += '<div class="stk-evt">' + dateTxt(e.abs) + " · " + esc(e.text) + "</div>"; });
@@ -136689,9 +136712,28 @@ var HX_GD = (function () {
     _stkScrollTo(_stkListScroll);
   }
   function setRange(n) {
-    var G = root.G; if (!G) return;
-    ensure(G).range = fin(n, 24);
+    var G = root.G; if (!G) return false;
+    var S = ensure(G), val = fin(n, 24), same = (fin(S.range, 24) === val);
+    S.range = val;
+    var doc = root.document, box = doc ? doc.querySelector(".stk-chart") : null;
+    if (S.focus && box && doc.querySelector(".stk-wrap")) {
+      if (same) return false;
+      var ae = doc.activeElement, fOc = (ae && ae.getAttribute) ? ae.getAttribute("onclick") : null;
+      var c = company(S.focus, S);
+      if (c) {
+        var y = _stkWinScroll();
+        box.outerHTML = chartBoxHtml(G, S, c, null, null, null, null);
+        _stkScrollTo(y);
+        if (fOc) {
+          var nb = doc.querySelectorAll(".stk-chart .stk-tab"), hit = null;
+          for (var i = 0; i < nb.length; i++) if (nb[i].getAttribute("onclick") === fOc) { hit = nb[i]; break; }
+          if (hit && hit.focus) { try { hit.focus({ preventScroll: true }); } catch (e1) { } }
+        }
+        return true;
+      }
+    }
     try { if (root.render) root.render(); } catch (e) { }
+    return false;
   }
 
   function setUi(S, t, cls) { S.ui = { t: t, cls: cls || "up" }; }
