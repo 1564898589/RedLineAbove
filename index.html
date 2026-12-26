@@ -51477,11 +51477,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.119";
-var GAME_BUILD="2026-12-25.75";
+var GAME_VERSION="0.93.120";
+var GAME_BUILD="2026-12-25.76";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.120",name:"聆曲",date:"2026-12-26",
+   lead:"「音乐鉴赏室」里切分类页签、收藏或取消收藏曲目时，不再每次重画整屏：正在播放的封面横幅、设置面板与底部授权说明原地不动，切页签只换曲目列表，收藏只同步徽标数字与当前列表，也不再因切页签触发整档序列化。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.music 拆出 tabListHtml(G,M) 与 listHtml(G,M) 片段，.mus-tab 增加 data-cat 与 0.16s 颜色过渡；新增 syncTabsInPlace 与 refreshMusicLocal：处于 music 屏且 .mus-wrap/.mus-list/.mus-tabs 齐备时，setTab 只替换 .mus-list（outerHTML）并原位同步各 .mus-tab 的 on/aria-pressed/文案计数，.mus-hero 播放横幅、设置面板与 .mus-credits 节点身份保持不变，切页签后滚回顶部，纯视图状态 curTab 只留在内存不再调 root.render()。",
+      "toggleFav 在 music 屏内改为局部刷新：仍调 root.save() 保存收藏数据，但免 root.render()，原地更新 .mus-list 与各页签上的收藏数量，保持 .mus-wrap 原滚动位置不变，并把焦点还给该曲目仍在列表中的收藏按钮（preventScroll）。"
+    ]},
+    {kind:"fix",items:[
+      "同键重复点当前页签直接返回不重建 DOM；不在 music 屏或局部容器缺失时 setTab 回退原 root.render() 并回顶、toggleFav 回退原 save()+root.render()，跨屏切换后回来仍按 curTab 正确渲染。"
+    ]}
+   ]
+  },
   {v:"0.93.119",name:"轻国",date:"2026-12-26",
    lead:"「国际世界」里切页签、筛大洲/档位/大事记分类、搜国名、改排序、切国家详情子页时，不再每次写一遍大存档再重画整屏：只换列表或详情那一块，已打开的国家详情、上方横幅与指标卡原地不动，搜索框打字焦点也不丢。",
    groups:[
@@ -133245,17 +133257,50 @@ var HX_GD = (function () {
     if (D) D.backToAuto();
     if (typeof root.render === "function") root.render();
   }
+  function refreshMusicLocal(G, M, keepFavFocus) {
+    var doc = root.document; if (!doc || !G || root.G !== G) return false;
+    if (G.screen !== "music") return false;
+    var wrap = doc.querySelector(".mus-wrap"); if (!wrap) return false;
+    var listEl = wrap.querySelector(".mus-list"), tabsEl = wrap.querySelector(".mus-tabs");
+    if (!listEl || !tabsEl) return false;
+    var st = wrap.scrollTop;
+    listEl.outerHTML = listHtml(G, M);
+    syncTabsInPlace(M);
+    try { wrap.scrollTop = st; } catch (e1) { }
+    if (keepFavFocus) {
+      var cards = wrap.querySelectorAll(".mus-card"), target = null;
+      for (var i = 0; i < cards.length; i++) if (cards[i].getAttribute("data-id") === keepFavFocus) { target = cards[i]; break; }
+      if (target) {
+        var fbs = target.querySelectorAll("button"), fb = null;
+        for (var j = 0; j < fbs.length; j++) if ((fbs[j].getAttribute("onclick") || "").indexOf("toggleFav") >= 0) { fb = fbs[j]; break; }
+        if (fb && fb.focus) { try { fb.focus({ preventScroll: true }); } catch (e2) { } }
+      }
+    }
+    return true;
+  }
   function toggleFav(G, id) {
-    var M = ensure(G); if (!M) return;
+    var M = ensure(G); if (!M) return false;
     var i = M.fav.indexOf(id);
     if (i >= 0) M.fav.splice(i, 1); else M.fav.push(id);
     if (typeof root.save === "function") { try { root.save(); } catch (e) { } }
+    if (refreshMusicLocal(G, M, String(id || ""))) return true;
     if (typeof root.render === "function") root.render();
+    return false;
   }
   function setTab(t) {
-    curTab = t || "all";
+    var next = t || "all", same = (curTab === next);
+    curTab = next;
+    if (root.G && root.G.screen === "music") {
+      if (same) {
+        try { var w0 = root.document.querySelector(".mus-wrap"); if (w0 && w0.querySelector(".mus-list")) return false; } catch (e0) { }
+      } else if (refreshMusicLocal(root.G, ensure(root.G), null)) {
+        try { var wrap = root.document.querySelector(".mus-wrap"); if (wrap) wrap.scrollTop = 0; } catch (e1) { }
+        return true;
+      }
+    }
     if (typeof root.render === "function") root.render();
     try { var sc = root.document ? root.document.querySelector(".screen") : null; if (sc) sc.scrollTop = 0; } catch (e) { }
+    return false;
   }
 
   function readyCount() { var n = 0; TRACKS.forEach(function (t) { if (eff(t).ready) n++; }); return n; }
@@ -133290,7 +133335,7 @@ var HX_GD = (function () {
     ".mus-grid-set{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}",
     ".mus-grid-set .mx-set{margin-top:0;background:#FBF9F3}",
     ".mus-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 10px}",
-    ".mus-tab{all:unset;cursor:pointer;border:1px solid var(--mus-line);border-radius:999px;padding:5px 12px;font-size:12.5px;background:#FBF9F3;color:var(--mus-ink);white-space:nowrap}",
+    ".mus-tab{all:unset;cursor:pointer;border:1px solid var(--mus-line);border-radius:999px;padding:5px 12px;font-size:12.5px;background:#FBF9F3;color:var(--mus-ink);white-space:nowrap;transition:background-color .16s,color .16s,border-color .16s}",
     ".mus-tab.on{background:var(--mus-navy);border-color:var(--mus-navy);color:#fff}",
     ".mus-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}",
     ".mus-card{border:1px solid var(--mus-line);border-radius:12px;padding:11px 12px;background:var(--mus-paper);display:flex;gap:11px;align-items:flex-start;transition:border-color .15s}",
@@ -133322,6 +133367,37 @@ var HX_GD = (function () {
     "@media(max-width:640px){.mus-cat{margin-left:0;width:100%}.mus-hero-cov{width:76px;height:76px}.mus-hero-title{font-size:16px}.mus-hero-top{gap:10px}.mus-cov{width:64px;height:64px}}"
   ].join("");
 
+  function tabListHtml(G, M) {
+    return '<div class="mus-tabs">' + CATS.map(function (c) {
+      var n = c[0] === "all" ? TRACKS.length : (c[0] === "fav" ? M.fav.length : TRACKS.filter(function (t) { return t.cat === c[0]; }).length);
+      return '<button type="button" class="mus-tab' + (curTab === c[0] ? " on" : "") + '" data-cat="' + esc(c[0]) + '" aria-pressed="' + (curTab === c[0] ? "true" : "false") + '" onclick="HX.music.setTab(\'' + c[0] + '\')">' + esc(c[1]) + ' ' + n + '</button>';
+    }).join("") + '</div>';
+  }
+  function listHtml(G, M) {
+    var list = TRACKS.filter(function (t) {
+      if (curTab === "all") return true;
+      if (curTab === "fav") return M.fav.indexOf(t.id) >= 0;
+      return t.cat === curTab;
+    });
+    return !list.length
+      ? '<div class="mus-list"><div class="mus-empty">这一栏还没有曲目。点曲目卡上的「☆ 收藏」把喜欢的曲子收进来。</div></div>'
+      : '<div class="mus-list">' + list.map(function (t) { return cardHtml(G, M, t); }).join("") + '</div>';
+  }
+  function syncTabsInPlace(M) {
+    var doc = root.document; if (!doc) return;
+    var btns = doc.querySelectorAll(".mus-tabs .mus-tab"), labels = {};
+    for (var i = 0; i < CATS.length; i++) {
+      var c = CATS[i];
+      labels[c[0]] = c[1] + " " + (c[0] === "all" ? TRACKS.length : (c[0] === "fav" ? M.fav.length : TRACKS.filter(function (t) { return t.cat === c[0]; }).length));
+    }
+    for (var j = 0; j < btns.length; j++) {
+      var b = btns[j], k = b.getAttribute("data-cat") || "", on = (curTab === k);
+      if (b.classList.contains("on") !== on) b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      if (labels[k] && b.textContent !== labels[k]) b.textContent = labels[k];
+    }
+  }
+
   function cardHtml(G, M, t) {
     var fav = M.fav.indexOf(t.id) >= 0;
     var playing = isPlaying(t);
@@ -133346,15 +133422,7 @@ var HX_GD = (function () {
     var G = root.G; if (!G) return "";
     probe();
     var M = ensure(G);
-    var list = TRACKS.filter(function (t) {
-      if (curTab === "all") return true;
-      if (curTab === "fav") return M.fav.indexOf(t.id) >= 0;
-      return t.cat === curTab;
-    });
-    var tabs = '<div class="mus-tabs">' + CATS.map(function (c) {
-      var n = c[0] === "all" ? TRACKS.length : (c[0] === "fav" ? M.fav.length : TRACKS.filter(function (t) { return t.cat === c[0]; }).length);
-      return '<button type="button" class="mus-tab' + (curTab === c[0] ? " on" : "") + '" aria-pressed="' + (curTab === c[0] ? "true" : "false") + '" onclick="HX.music.setTab(\'' + c[0] + '\')">' + esc(c[1]) + ' ' + n + '</button>';
-    }).join("") + '</div>';
+    var tabs = tabListHtml(G, M);
 
     var D = mdyn(), st = D ? D.status() : { playing: !!(root.MUSIC && root.MUSIC.playing), title: null, file: (root.MUSIC && root.MUSIC.src), reason: "" };
     var lastT = (st.id && byId(st.id)) || byId(M.last) || TRACKS[0];
@@ -133378,9 +133446,7 @@ var HX_GD = (function () {
       + '<button type="button" class="mus-btn" onclick="HX.music.setTab(\'npc\')">人物与命运 10 首</button>'
       + '</div></div></div>' + settings + '</div>';
 
-    var body = !list.length
-      ? '<div class="mus-list"><div class="mus-empty">这一栏还没有曲目。点曲目卡上的「☆ 收藏」把喜欢的曲子收进来。</div></div>'
-      : '<div class="mus-list">' + list.map(function (t) { return cardHtml(G, M, t); }).join("") + '</div>';
+    var body = listHtml(G, M);
 
     var credits = '<details class="mus-credits"><summary>作曲、音源与商业授权说明（GeneralUser GS License v2.0）</summary>'
       + '<p><b>统一美学「庙堂与人间」</b>：山河（M1）、仕途（M2）、暗流（M3）、人间（M4）四组核心动机贯穿场景与人物曲。人物曲提供「常态 + 命运低谷」双版本，随人物审查、落马、病弱、退休或关系破裂自动切换变奏；七种结局各有独立成曲，自然收束不再循环。</p>'
@@ -133399,6 +133465,7 @@ var HX_GD = (function () {
     backToAuto: backToAuto,
     toggleFav: function (id) { toggleFav(root.G, id); }, setTab: setTab, screenHtml: screenHtml, navHint: navHint,
     isPlaying: isPlaying, CATS: CATS, CAT_NAME: CAT_NAME, readyCount: readyCount, pendingCount: pendingCount,
+    refreshLocal: function () { return refreshMusicLocal(root.G, ensure(root.G), null); },
     eff: eff, probe: probe,
     _state: function () { return { tab: curTab }; },
     _live: function () { return LIVE; },
