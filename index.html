@@ -51477,11 +51477,21 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.102";
-var GAME_BUILD="2026-12-25.57";
+var GAME_VERSION="0.93.103";
+var GAME_BUILD="2026-12-25.58";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.103",name:"补短",date:"2026-12-26",
+   lead:"分区环境与居民需求里，公共服务、居住就业这两项最短板以前只能看着分数干着急或跑别的屏盖楼；现在哪一片区的最短板落在公共服务或居住就业上，治理栏会直接亮出「公服补短板」「稳岗带岗」专线按钮，花本级财政开工、按期施工完工后实实在在地抬高这一片的对应分，并照样按到任基准慢慢反哺本级民生与信访。",
+   groups:[
+    {kind:"new",items:[
+      "分区需求新增两条直达治理专线：公服补短板（svc，工期 6 月，概算按层级 town 1100 / county 3000 / city 4800 / prov 7600 万）与稳岗带岗（jobs，工期 4 月，概算 town 900 / county 2400 / city 4000 / prov 6400 万），计入本级年收入 35% 追加支出上限并走 queueSpend 同一本账",
+      "完工分别累计 hxCity.svcFix 与 hxCity.jobsFix：目标片区公共服务或居住就业 +4.5 分/处，其他片区外溢 +0.6 分/处（未开工时原四项分与通勤公式逐字不变）；月度完工日志与编年史按工程类型分别记述，不再统一写成「道路微循环打通」",
+      "公服/就业专线合计同时在建最多 2 处（GOV2_PARALLEL），与疏堵微循环的 2 处并行额度分开计算；疏堵微循环在建判定同步只数 kind==='road'，避免其它工程被误报为「已有微循环工程在施工」",
+      "片区治理面板新增「短板直达治理」按钮行（仅对最短板为公共服务或居住就业的片区出现，class zn-gov2 不影响原 zn-act 计数），在建区分为「在建微循环」与「在建补短板」两行展示，短板路径说明同步补充直达专线；导出 svcWith/svcWhy/jobsWith/jobsWhy/svcDom/jobsDom 并在 hxCityEnsure 立 svcFix/jobsFix 空账兼容旧档"
+    ]}
+   ]},
   {v:"0.93.102",name:"净览",date:"2026-12-26",
    lead:"手机上打开全国地图，不再有一大块工具条浮上来盖住半个地图和比例尺，图层按钮收成一行可横滑、搜索与缩放同一行；干部档案左下「制服」小胶囊不再把「制服」二字孤零零折到第二行；政务运行「累计办结」括号里的数字不再拆开换行；世界档案人物卡职务行不再出现「省长 · 燕岭省 · 省长」这种首尾重复，搜索框提示也不会只剩半个斜杠。",
    groups:[
@@ -64724,6 +64734,8 @@ function hxCityEnsure(){
   if(!G.hxCity.landY||typeof G.hxCity.landY!=="object")G.hxCity.landY={};
   if(!G.hxCity.landLog||typeof G.hxCity.landLog!=="object")G.hxCity.landLog={};
   if(!G.hxCity.roadFix||typeof G.hxCity.roadFix!=="object")G.hxCity.roadFix={};
+  if(!G.hxCity.svcFix||typeof G.hxCity.svcFix!=="object")G.hxCity.svcFix={};
+  if(!G.hxCity.jobsFix||typeof G.hxCity.jobsFix!=="object")G.hxCity.jobsFix={};
   if(!Array.isArray(G.hxCity.works))G.hxCity.works=[];
   if(typeof G.hxCity.seq!=="number")G.hxCity.seq=G.hxCity.works.length;
   return G.hxCity;
@@ -102157,6 +102169,11 @@ function mapNodeHtml(s){
   var GREEN_PER_YEAR = 2;      /* 每辖区每年最多退工还绿格数 */
   var ROAD_MO = 5;             /* 微循环工期（月） */
   var ROAD_PARALLEL = 2;       /* 每辖区同时在建上限 */
+  var SVC_COST = { town: 1100, county: 3000, city: 4800, prov: 7600 };
+  var JOBS_COST = { town: 900, county: 2400, city: 4000, prov: 6400 };
+  var SVC_MO = 6;              /* 公服补短板工期（月） */
+  var JOBS_MO = 4;             /* 稳岗带岗工期（月） */
+  var GOV2_PARALLEL = 2;       /* 公服/就业专线合计同时在建上限（与微循环分开） */
   var WARN_EVERY_MO = 6;       /* 同一短板的民生诉求日志最短间隔（月） */
   var WARN_SAT = 40;           /* 最薄弱建成片区综合分低于此值出民生诉求 */
   var PUSH_RATE = 0.04;        /* 片区相对到任基准每差 1 分，本级维度每月向目标走 4% */
@@ -102293,6 +102310,10 @@ function mapNodeHtml(s){
     var C = root.hxCityEnsure ? root.hxCityEnsure() : (G.hxCity || {});
     var rfAll = (C.roadFix && C.roadFix[plan.key]) || null, rfTotal = 0;
     if (rfAll) Z_ORDER.forEach(function (z) { rfTotal += (rfAll[z] || 0); });
+    var sfAll = (C.svcFix && C.svcFix[plan.key]) || null, sfTotal = 0;
+    if (sfAll) Z_ORDER.forEach(function (z) { sfTotal += (sfAll[z] || 0); });
+    var jfAll = (C.jobsFix && C.jobsFix[plan.key]) || null, jfTotal = 0;
+    if (jfAll) Z_ORDER.forEach(function (z) { jfTotal += (jfAll[z] || 0); });
     var facCredit = fac.med * 0.55 + fac.edu * 0.5 + fac.care * 0.4 + fac.cul * 0.3 + fac.mkt * 0.35 + fac.svcWater * 0.25;
 
     /* 逐格算四项需求，再按片区汇总（建成格权重 1、未建格 0.35） */
@@ -102310,9 +102331,10 @@ function mapNodeHtml(s){
       var jobNear = kernelSum(cells, cell, function (q) { return q.built && (q.z === "商" || q.z === "工"); }, function (q) { return q.den || 1; }, 3);
       var airC = cl(provEnv * 0.72 + 28 - indNear * 5.5 - fac.plant * 1.2 - Math.max(0, congIdx - 1) * 14 + ecoNear * 5.0 + fac.water * 0.45 / (0.8 + loadN) - (cell.z === "工" ? 6 : 0), 5, 98);
       var rfZ = rfAll ? (rfAll[cell.z] || 0) : 0, rfO = rfTotal - rfZ;
+      var sfZ = sfAll ? (sfAll[cell.z] || 0) : 0, sfO = sfTotal - sfZ, jfZ = jfAll ? (jfAll[cell.z] || 0) : 0, jfO = jfTotal - jfZ;
       var commuteC = cl(84 - (congIdx - 0.8) * 95 + fac.road * 0.5 / (0.8 + loadN) + rfZ * 3.5 + rfO * 0.8 + Math.min(8, linesTouch * 1.2) - (cell.z === "商" || cell.z === "工" ? 3 : 0), 5, 98);
-      var serviceC = cl(provLiv * 0.55 + 22 + facCredit / (0.6 + loadN * 1.2) + pubNear * 3.2, 5, 98);
-      var houseC = cl(provLiv * 0.45 + provEcon * 0.2 + 14 - crowdNear * 9 + jobNear * 2.4 + fac.mkt * 0.45 / (0.7 + loadN), 5, 98);
+      var serviceC = cl(provLiv * 0.55 + 22 + facCredit / (0.6 + loadN * 1.2) + pubNear * 3.2 + sfZ * 4.5 + sfO * 0.6, 5, 98);
+      var houseC = cl(provLiv * 0.45 + provEcon * 0.2 + 14 - crowdNear * 9 + jobNear * 2.4 + fac.mkt * 0.45 / (0.7 + loadN) + jfZ * 4.5 + jfO * 0.6, 5, 98);
       acc.a += airC * wc; acc.c += commuteC * wc; acc.s += serviceC * wc; acc.h += houseC * wc;
       acc.ind += indNear * wc; acc.eco += ecoNear * wc;
     }
@@ -102403,7 +102425,7 @@ function mapNodeHtml(s){
     var plan = root.hxCityPlan(u);
     if (!plan || !plan.cells.some(function (c) { return c.z === z; })) return "本辖区没有这一片区";
     var C = root.hxCityEnsure(), works = Array.isArray(C.works) ? C.works : [];
-    var mineIng = works.filter(function (w) { return w && w.st === "ing" && w.key === plan.key; });
+    var mineIng = works.filter(function (w) { return w && w.st === "ing" && w.key === plan.key && (w.kind || "road") === "road"; });
     if (mineIng.some(function (w) { return w.zone === z; })) return zName(z) + "片区已有微循环工程在施工";
     if (mineIng.length >= ROAD_PARALLEL) return "本辖区同时在建微循环最多 " + ROAD_PARALLEL + " 处，先把在建的干完";
     return fiscalWhy(G, ROAD_COST[tierOf(G)] || ROAD_COST.county);
@@ -102421,6 +102443,45 @@ function mapNodeHtml(s){
     try { if (typeof root.pushLog === "function") root.pushLog("开工·" + unitName(u) + w.name + "（概算 " + cost + " 万元，工期 " + ROAD_MO + " 个月，本级财政列支）", "up"); } catch (eL) { }
     return { ok: true, id: w.id, item: w, qAfter: qAfter };
   }
+  function gov2KindName(kind) { return kind === "svc" ? "公服补短板" : "稳岗带岗"; }
+  function gov2Cost(G, kind) { return (kind === "svc" ? SVC_COST : JOBS_COST)[tierOf(G)] || (kind === "svc" ? SVC_COST : JOBS_COST).county; }
+  function gov2Mo(kind) { return kind === "svc" ? SVC_MO : JOBS_MO; }
+  function gov2Why(G, u, z, kind) {
+    if (kind !== "svc" && kind !== "jobs") return "未知补短板工程类型";
+    if (!G || G.ended) return "当前不在任职状态";
+    if (!znMine(u)) return "只能治理你任职辖区的片区";
+    if (Z_ORDER.indexOf(z) < 0) return "未知片区";
+    var plan = root.hxCityPlan(u);
+    if (!plan || !plan.cells.some(function (c) { return c.z === z; })) return "本辖区没有这一片区";
+    var works = (root.hxCityEnsure().works || []).filter(function (w) { return w && w.st === "ing" && w.key === plan.key && (w.kind === "svc" || w.kind === "jobs"); });
+    if (works.some(function (w) { return w.zone === z && w.kind === kind; })) return zName(z) + "片区已有" + gov2KindName(kind) + "工程在施工";
+    if (works.length >= GOV2_PARALLEL) return "本辖区公服/就业补短板同时在建最多 " + GOV2_PARALLEL + " 处，先把在建的干完";
+    var res = compute(u), zo = null;
+    if (res) for (var i = 0; i < res.zones.length; i++) if (res.zones[i].z === z) zo = res.zones[i];
+    var key = kind === "svc" ? "service" : "house";
+    if (zo && zo[key] >= 88) return "该片区" + GAP_N[key] + "已接近满格（" + zo[key] + " 分），不必重复投入";
+    return fiscalWhy(G, gov2Cost(G, kind));
+  }
+  function gov2With(G, u, z, kind) {
+    G = G || root.G;
+    var why = gov2Why(G, u, z, kind);
+    if (why) return { ok: false, err: why };
+    var C = root.hxCityEnsure(), plan = root.hxCityPlan(u), cost = gov2Cost(G, kind), mo = gov2Mo(kind);
+    if (!C.svcFix) C.svcFix = {};
+    if (!C.jobsFix) C.jobsFix = {};
+    var w = { id: "gw" + (++C.seq), kind: kind, key: plan.key, u: { k: u.k, city: u.city || null, county: u.county || null, town: u.town || null },
+      zone: z, name: zName(z) + "片区" + gov2KindName(kind), cost: cost, mo: mo, left: mo, pct: 0, st: "ing",
+      y0: G.year, m0: G.month, y0Abs: absY(G) };
+    C.works.push(w);
+    var qAfter = znSpend(G, cost);
+    try { if (typeof root.pushLog === "function") root.pushLog("开工·" + unitName(u) + w.name + "（概算 " + cost + " 万元，工期 " + mo + " 个月，本级财政列支）", "up"); } catch (eL) { }
+    return { ok: true, id: w.id, item: w, qAfter: qAfter };
+  }
+  function svcWhy(G, u, z) { return gov2Why(G, u, z, "svc"); }
+  function jobsWhy(G, u, z) { return gov2Why(G, u, z, "jobs"); }
+  function svcWith(G, u, z) { return gov2With(G, u, z, "svc"); }
+  function jobsWith(G, u, z) { return gov2With(G, u, z, "jobs"); }
+
   /* 本级维度朝目标缓推：每月走差距的 rate，单月不超过 maxStep */
   function applyDrift(G, k, target, rate, maxStep) {
     if (!G.local || typeof G.local[k] !== "number") return 0;
@@ -102443,12 +102504,26 @@ function mapNodeHtml(s){
       w.pct = Math.round((1 - w.left / (w.mo || 1)) * 100);
       if (w.left > 0) return;
       w.st = "done"; w.doneY = G.year; w.doneAbsY = absY(G); w.pct = 100;
-      if (!C.roadFix) C.roadFix = {};
-      if (!C.roadFix[w.key]) C.roadFix[w.key] = {};
-      C.roadFix[w.key][w.zone] = (C.roadFix[w.key][w.zone] || 0) + 1;
       out.doneWorks++;
-      try { if (typeof root.pushLog === "function") root.pushLog("完工·" + w.name + "：片区内部道路微循环打通，居民通勤改善", "good"); } catch (eL) { }
-      try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("政事", unitName(w.u) + w.name + "完工，投入 " + w.cost + " 万元。"); } catch (eAn) { }
+      if (w.kind === "svc") {
+        if (!C.svcFix) C.svcFix = {};
+        if (!C.svcFix[w.key]) C.svcFix[w.key] = {};
+        C.svcFix[w.key][w.zone] = (C.svcFix[w.key][w.zone] || 0) + 1;
+        try { if (typeof root.pushLog === "function") root.pushLog("完工·" + w.name + "：片区社区卫生、文体与养老服务点补位见效，公共服务改善", "good"); } catch (eL) { }
+        try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("政事", unitName(w.u) + w.name + "完工，投入 " + w.cost + " 万元。"); } catch (eAn) { }
+      } else if (w.kind === "jobs") {
+        if (!C.jobsFix) C.jobsFix = {};
+        if (!C.jobsFix[w.key]) C.jobsFix[w.key] = {};
+        C.jobsFix[w.key][w.zone] = (C.jobsFix[w.key][w.zone] || 0) + 1;
+        try { if (typeof root.pushLog === "function") root.pushLog("完工·" + w.name + "：社区岗位对接、技能培训与小微铺面扶持落地，居住就业改善", "good"); } catch (eL) { }
+        try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("政事", unitName(w.u) + w.name + "完工，投入 " + w.cost + " 万元。"); } catch (eAn) { }
+      } else {
+        if (!C.roadFix) C.roadFix = {};
+        if (!C.roadFix[w.key]) C.roadFix[w.key] = {};
+        C.roadFix[w.key][w.zone] = (C.roadFix[w.key][w.zone] || 0) + 1;
+        try { if (typeof root.pushLog === "function") root.pushLog("完工·" + w.name + "：片区内部道路微循环打通，居民通勤改善", "good"); } catch (eL) { }
+        try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("政事", unitName(w.u) + w.name + "完工，投入 " + w.cost + " 万元。"); } catch (eAn) { }
+      }
     });
     var pu = znPlayerUnit(G);
     if (!pu) return out;
@@ -102528,9 +102603,25 @@ function mapNodeHtml(s){
     var hint = !canGov ? '<span style="color:var(--ink-3);font-size:12px">中央岗位不直接经办片区治理</span>'
       : '<span style="color:var(--ink-3);font-size:12px">非你任职辖区，只能看不能动</span>';
     h += '<div class="kp-row" style="display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:8px"><b style="font-size:13px">治理：</b>' + (mine ? acts.join("") : hint) + '</div>';
-    var ing = (Array.isArray(C.works) ? C.works : []).filter(function (w) { return w && w.st === "ing" && w.key === res.key; });
+    if (mine) {
+      var gov2 = [];
+      res.zones.forEach(function (z) {
+        if (!z.active) return;
+        if (z.gapKey === "service") gov2.push('<button type="button" class="fac-go zn-gov2" data-act="svc" data-z="' + z.z + '" onclick="HX.zoneNeed.svcDom(this)" style="margin:4px 6px 4px 0">公服补短板 · ' + escH(z.name) + ' ' + (SVC_COST[tier] || SVC_COST.county) + '万/' + SVC_MO + '月</button>');
+        if (z.gapKey === "house") gov2.push('<button type="button" class="fac-go zn-gov2" data-act="jobs" data-z="' + z.z + '" onclick="HX.zoneNeed.jobsDom(this)" style="margin:4px 6px 4px 0">稳岗带岗 · ' + escH(z.name) + ' ' + (JOBS_COST[tier] || JOBS_COST.county) + '万/' + JOBS_MO + '月</button>');
+      });
+      if (gov2.length) h += '<div class="kp-row zn-gov2-row" style="display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:4px"><b style="font-size:13px">短板直达治理：</b>' + gov2.join("") + '</div>';
+    }
+    var allWorks = Array.isArray(C.works) ? C.works : [];
+    var ing = allWorks.filter(function (w) { return w && w.st === "ing" && w.key === res.key && (w.kind || "road") === "road"; });
     if (ing.length) {
       h += '<div class="kp-row" style="margin-top:4px"><b>在建微循环（' + ing.length + '/' + ROAD_PARALLEL + '）</b>：' + ing.map(function (w) {
+        return escH(w.name) + '（已 ' + w.pct + '%，剩 ' + w.left + '/' + w.mo + ' 个月）';
+      }).join('；') + '</div>';
+    }
+    var ing2 = allWorks.filter(function (w) { return w && w.st === "ing" && w.key === res.key && (w.kind === "svc" || w.kind === "jobs"); });
+    if (ing2.length) {
+      h += '<div class="kp-row zn-ing2" style="margin-top:4px"><b>在建补短板（' + ing2.length + '/' + GOV2_PARALLEL + '）</b>：' + ing2.map(function (w) {
         return escH(w.name) + '（已 ' + w.pct + '%，剩 ' + w.left + '/' + w.mo + ' 个月）';
       }).join('；') + '</div>';
     }
@@ -102539,7 +102630,7 @@ function mapNodeHtml(s){
       h += '<div class="kp-row" style="font-size:12px;color:var(--ink-2)">' + (hasInd ? '本年退工还绿余量 ' + greenLeft(G, root.hxCityPlan(u)) + '/' + GREEN_PER_YEAR + ' 格；' : '本辖区暂无已建成的工业地块，退工还绿无处可退；')
         + '同时在建微循环最多 ' + ROAD_PARALLEL + ' 处；所有治理支出与其他工程共用本级年收入 35% 的年度追加支出上限。</div>';
     }
-    h += '<div class="kp-row" style="font-size:12px;color:var(--ink-2)">补短板路径：环境健康差 → 退工还绿、少建帮扶车间，建/升水厂也有帮助；通勤通达差 → 疏堵微循环、建/升道路设施，或修对外通道压低全省拥堵；公共服务差 → 建/升卫生院、学校、敬老院、文化馆（设施等级 ×1.6 / ×2.4 计入）；居住就业差 → 建农贸市场，或退掉拥挤地段的工业地块。</div>';
+    h += '<div class="kp-row" style="font-size:12px;color:var(--ink-2)">补短板路径：环境健康差 → 退工还绿、少建帮扶车间，建/升水厂也有帮助；通勤通达差 → 疏堵微循环、建/升道路设施，或修对外通道压低全省拥堵；公共服务差 → 建/升卫生院、学校、敬老院、文化馆（设施等级 ×1.6 / ×2.4 计入）；居住就业差 → 建农贸市场，或退掉拥挤地段的工业地块。最短板为公共服务或居住就业的片区，上方「短板直达治理」行会直接给出对应专线开工按钮。</div>';
     return h;
   }
   function panelUnit() {
@@ -102569,10 +102660,25 @@ function mapNodeHtml(s){
     try { if (typeof root.save === "function") root.save(); if (typeof root.render === "function") root.render(); } catch (e) { }
     return r;
   }
+  function gov2Dom(btn, kind) {
+    var G = root.G, u = panelUnit();
+    var z = (btn && btn.getAttribute) ? (btn.getAttribute("data-z") || "居") : "居";
+    var why = gov2Why(G, u, z, kind), cost = gov2Cost(G, kind), mo = gov2Mo(kind);
+    if (why) { if (typeof root.toast === "function") root.toast(why); return { ok: false, err: why }; }
+    if (typeof root.confirm2 === "function" && !root.confirm2("开工「" + zName(z) + "片区" + gov2KindName(kind) + "」？\n概算 " + cost + " 万元从本级财政列支，工期 " + mo + " 个月，完工后这一片的" + GAP_N[kind === "svc" ? "service" : "house"] + "会实实在在改善。")) return { ok: false, cancel: true };
+    var r = gov2With(G, u, z, kind);
+    if (typeof root.toast === "function") root.toast(r.ok ? (gov2KindName(kind) + "已开工：" + mo + " 个月后完工") : r.err);
+    try { if (typeof root.save === "function") root.save(); if (typeof root.render === "function") root.render(); } catch (e) { }
+    return r;
+  }
+  function svcDom(btn) { return gov2Dom(btn, "svc"); }
+  function jobsDom(btn) { return gov2Dom(btn, "jobs"); }
   HX.zoneNeed = { ensure: znEnsure, compute: compute, computeForProvName: computeForProvName, tickMonth: tickMonth,
     greenWith: greenWith, greenWhy: greenWhy, roadWith: roadWith, roadWhy: roadWhy, greenLeft: greenLeft,
-    panelHtml: panelHtml, greenDom: greenDom, roadDom: roadDom, WEIGHTS: Z_W, COST: { green: GREEN_COST, road: ROAD_COST },
-    LIMIT: { greenPerYear: GREEN_PER_YEAR, roadMo: ROAD_MO, roadParallel: ROAD_PARALLEL }, SAT_BASE: SAT_BASE };
+    svcWith: svcWith, svcWhy: svcWhy, jobsWith: jobsWith, jobsWhy: jobsWhy, svcDom: svcDom, jobsDom: jobsDom,
+    panelHtml: panelHtml, greenDom: greenDom, roadDom: roadDom, WEIGHTS: Z_W,
+    COST: { green: GREEN_COST, road: ROAD_COST, svc: SVC_COST, jobs: JOBS_COST },
+    LIMIT: { greenPerYear: GREEN_PER_YEAR, roadMo: ROAD_MO, roadParallel: ROAD_PARALLEL, svcMo: SVC_MO, jobsMo: JOBS_MO, gov2Parallel: GOV2_PARALLEL }, SAT_BASE: SAT_BASE };
 })(typeof window !== "undefined" ? window : this);
 function mapNationalTable(){
   var gdpSorted=MAP_REGIONS.slice().sort(function(a,b){return regionGdp(b.k)-regionGdp(a.k);});
