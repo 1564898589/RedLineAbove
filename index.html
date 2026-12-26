@@ -51477,11 +51477,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.105";
-var GAME_BUILD="2026-12-25.61";
+var GAME_VERSION="0.93.106";
+var GAME_BUILD="2026-12-25.62";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.106",name:"在途",date:"2026-12-26",
+   lead:"出行屏重做位置小图、常去速达与目的地档案：小图从 420 宽小框放大到整幅 640×206 宽图，站名标签不再互相压字，图下直接写明最快走法与路费区间；新增按真实行程统计的「常去速达」卡与出行总账（累计里程、路费、最常去城市、常用方式），常用走法在价目表里挂角标。行程记录里早就算出来的「顺手捎到几句」「自驾后车况」以前从不显示，现在逐段亮出来；目的地那边的人扩充到 6 位且每位可翻档。另修两处真 bug：人在目标城市点「到了就去拜访」会被「你人已经在这里了」挡住打不开拜访页，且反复连试多种走法；招待所/宾馆本月已歇过也不再假装能再住。",
+   groups:[
+    {kind:"new",items:[
+      "miniMapHtml 改 640×206 宽画幅、以起讫中点定视野且按两省城市全幅定比例（近处两城不再被拉到天各一方），起讫胶囊标签上下错开并加字晕、省会标签避让起讫点，图底附最快可用方式耗时与可用方式路费区间（纯只读）",
+      "新增常去速达卡（从 T.trips 统计最常去 3 个可达目的地一键 setDest，空档时给最近两城建议）与行程总账四格（累计公里/累计路费/最常去/常用方式），价目表按 T.prefMode 标常用角标并在 depart 成功时持久化 prefMode",
+      "行程记录补显 t.errand 捎话到达件数与 t.carCond 自驾后车况；那边的人列表前 6 位带翻档按钮，熟悉度标签区分熟/打过交道/认得/当地在册；CSS 改为对齐网格（窄屏 3 列不横滑遮半屏）"
+    ]},
+    {kind:"fix",items:[
+      "goVisit 修复已在目标城时先调 depart 报「你人已经在这里了」导致打不开拜访页：同城直接 openScreen('visit') 不扣精力路费；异地优先按常用方式尝试，遇到路费/精力/页面硬拦截不再无意义连试四种走法；stay 当月已歇脚状态上屏提示"
+    ]}
+   ]},
   {v:"0.93.105",name:"风向",date:"2026-12-26",
    lead:"开局每一局都是「干部年轻化」、本阶段主线年年不变，这次从算分与抽样根上改了：开局第一届上桌的调子从 4 格扩到 6 格（补进 2000 年前后本就合适的改制与安置、集中攻坚），班子倾向改按「偏离同辈班子中性基准」计分（从前按 5 中立硬算，可十张椅子的实际均值规矩轴高达 6.5，等于让干部年轻化白捡加分、其余三格白扣分），放开与试点、招商引资的立场也不再互相撞车；2005 年起第二届即可轮到提质民生、保增长保岗位、三条硬杠子。本阶段主线改为按「届内两阶段」推进：第 1—2 年开局布势、第 3—5 年攻坚交账，同一阶段内保持稳定、跨阶段头条与并着盯两条一起轮换，「不出事」降为半权通用兜底，不再一届五年原封不动。",
    groups:[
@@ -140397,6 +140409,7 @@ function meetOrdersCardHtml(){
     if (typeof T.v !== "number") T.v = V;
     if (typeof T.seq !== "number") T.seq = 0;
     if (!Array.isArray(T.trips)) T.trips = [];
+    if (typeof T.prefMode !== "string") T.prefMode = "";
     if (!T.loc || typeof T.loc !== "object" || !T.loc.k) T.loc = homeLoc(G);
     return T;
   }
@@ -140469,6 +140482,7 @@ function meetOrdersCardHtml(){
     var idx = T.seq + 1;
     T.seq = idx;
     T.loc = to;
+    T.prefMode = m.k;
     G.energy = clamp(fin(G.energy, 0) - 6, 0, 100);
     T.trips.unshift({ id: "T" + idx, fk: from.k, fc: from.city, tk: to.k, tc: city, mode: m.n, km: km, cost: m.cost, hours: Math.round(m.hours * 10) / 10, y: ay(G), m: fin(G.month, 1), slot: fin(G.sched && G.sched.cur, 0) });
     if (T.trips.length > 24) T.trips.length = 24;
@@ -140567,49 +140581,102 @@ function meetOrdersCardHtml(){
         var q = m[loc.city] || (reg && reg.cap && m[reg.cap]) || null;
         return q ? { x: q[0], y: q[1] } : null;
       }
-      var pA = near(a), pB = near(b), mx = 320, my = 146, pad = 26;
-      var all = pts.slice();
-      if (pA) all.push(pA);
-      if (pB) all.push(pB);
-      if (!all.length) return "";
+      var pA = near(a), pB = near(b), mx = 640, my = 206, padX = 74, padY = 42;
+      var box = pts.slice();
+      if (pA) box.push(pA);
+      if (pB) box.push(pB);
+      if (!box.length) return "";
       var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-      all.forEach(function (q) { if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; });
-      var sx = Math.max(1, x1 - x0), sy = Math.max(1, y1 - y0);
-      var sc = Math.min((mx - pad * 2) / sx, (my - pad * 2) / sy);
+      box.forEach(function (q) { if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; });
+      var sx = Math.max(60, x1 - x0), sy = Math.max(40, y1 - y0);
+      var sc = Math.min((mx - padX * 2) / sx, (my - padY * 2) / sy);
       if (!(sc > 0) || !isFinite(sc)) sc = 1;
-      var ox = (mx - sx * sc) / 2, oy = (my - sy * sc) / 2;
-      function pr(q) { return [(q.x - x0) * sc + ox, (q.y - y0) * sc + oy]; }
+      var cx0 = (x0 + x1) / 2, cy0 = (y0 + y1) / 2;
+      if (pA && pB) { cx0 = (pA.x + pB.x) / 2; cy0 = (pA.y + pB.y) / 2; }
+      else if (pA) { cx0 = pA.x; cy0 = pA.y; }
+      function pr(q) { return [(q.x - cx0) * sc + mx / 2, (q.y - cy0) * sc + my / 2]; }
       var g = [];
-      g.push('<rect x="0.5" y="0.5" width="' + (mx - 1) + '" height="' + (my - 1) + '" rx="12" fill="#f5efe2" stroke="#ddd3c2"/>');
+      g.push('<rect x="0.5" y="0.5" width="' + (mx - 1) + '" height="' + (my - 1) + '" rx="12" fill="#f6f1e6" stroke="#d8ccb4"/>');
+      for (var gx = 80; gx < mx - 20; gx += 80) g.push('<line x1="' + gx + '" y1="8" x2="' + gx + '" y2="' + (my - 8) + '" stroke="#ebe3d1" stroke-width="1"/>');
+      for (var gy = 52; gy < my - 10; gy += 52) g.push('<line x1="8" y1="' + gy + '" x2="' + (mx - 8) + '" y2="' + gy + '" stroke="#ebe3d1" stroke-width="1"/>');
+      var pa = pA ? pr(pA) : null, pb = pB ? pr(pB) : null;
+      var dxa = (b && a.k === b.k && a.city === b.city) ? -12 : 0, dxb = (b && a.k === b.k && a.city === b.city) ? 12 : 0;
+      var same = !!(b && a.k === b.k && a.city === b.city);
       pts.forEach(function (q) {
-        var p2 = pr(q);
+        var p2 = pr(q), px = p2[0], py = p2[1];
+        if (px < 8 || px > mx - 8 || py < 8 || py > my - 8) return;
+        var nearEnd = (pa && Math.abs(px - pa[0]) < 36 && Math.abs(py - pa[1]) < 30) || (pb && Math.abs(px - pb[0]) < 36 && Math.abs(py - pb[1]) < 30);
         if (q.cap) {
-          g.push('<circle cx="' + p2[0].toFixed(1) + '" cy="' + p2[1].toFixed(1) + '" r="2.8" fill="#b8ad99"/>');
-          g.push('<text x="' + (p2[0] + 4).toFixed(1) + '" y="' + (p2[1] + 3.5).toFixed(1) + '" font-size="9" fill="#8a8072">' + esc(q.n) + '</text>');
+          g.push('<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="3.2" fill="#a39782"/>');
+          if (!nearEnd) g.push('<text x="' + (px + 6).toFixed(1) + '" y="' + (py + 4).toFixed(1) + '" font-size="11.5" fill="#756b5c" stroke="#f6f1e6" stroke-width="3.5" paint-order="stroke">' + esc(q.n) + '</text>');
         } else {
-          g.push('<circle cx="' + p2[0].toFixed(1) + '" cy="' + p2[1].toFixed(1) + '" r="1.8" fill="#cfc5b2"/>');
+          g.push('<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="2.2" fill="#c9bfaa"/>');
         }
       });
-      var same = !!(b && a.k === b.k && a.city === b.city);
-      if (pA && pB && !same) {
-        var qa = pr(pA), qb = pr(pB);
-        var qmx = (qa[0] + qb[0]) / 2, qmy = (qa[1] + qb[1]) / 2 - Math.min(26, Math.abs(qb[0] - qa[0]) * 0.16 + 10);
-        g.push('<path class="lm-route" d="M' + qa[0].toFixed(1) + ',' + qa[1].toFixed(1) + ' Q' + qmx.toFixed(1) + ',' + qmy.toFixed(1) + ' ' + qb[0].toFixed(1) + ',' + qb[1].toFixed(1) + '" fill="none" stroke="#9a3324" stroke-opacity=".5" stroke-width="1.4" stroke-dasharray="4 3"/>');
+      if (pa && pb && !same) {
+        var qmx = (pa[0] + pb[0]) / 2, qmy = (pa[1] + pb[1]) / 2 - Math.min(44, Math.abs(pb[0] - pa[0]) * 0.16 + 18);
+        g.push('<path class="lm-route" d="M' + pa[0].toFixed(1) + ',' + pa[1].toFixed(1) + ' Q' + qmx.toFixed(1) + ',' + qmy.toFixed(1) + ' ' + pb[0].toFixed(1) + ',' + pb[1].toFixed(1) + '" fill="none" stroke="#9a3324" stroke-opacity=".65" stroke-width="2.4" stroke-dasharray="6 4"/>');
+        var mxT = (pa[0] + 2 * qmx + pb[0]) / 4, myT = (pa[1] + 2 * qmy + pb[1]) / 4, kmT = kmOf(a, b);
+        if (kmT != null) {
+          var kw = String(kmT).length * 7.5 + 22;
+          g.push('<rect x="' + (mxT - kw / 2).toFixed(1) + '" y="' + (myT - 11).toFixed(1) + '" width="' + kw.toFixed(1) + '" height="20" rx="10" fill="#fffaf0" stroke="#d5c7ab"/>');
+          g.push('<text x="' + mxT.toFixed(1) + '" y="' + (myT + 3.5).toFixed(1) + '" text-anchor="middle" font-size="11" fill="#7c4a35">' + kmT + ' km</text>');
+        }
       }
-      if (pA) {
-        var pa = pr(pA), dxa = same ? -8 : 0;
-        g.push('<circle class="lm-me" cx="' + (pa[0] + dxa).toFixed(1) + '" cy="' + pa[1].toFixed(1) + '" r="4.6" fill="#9a3324" stroke="#faf6ee" stroke-width="1.5"/>');
-        g.push('<text x="' + (pa[0] + dxa).toFixed(1) + '" y="' + (pa[1] - 8).toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="600" fill="#9a3324">你</text>');
+      function pillBox(px, py, txt, above) {
+        var w = txt.length * 12.5 + 18, x = px - w / 2, y = above ? py - 35 : py + 13;
+        if (x < 6) x = 6; if (x + w > mx - 6) x = mx - 6 - w;
+        if (y < 5) y = 5; if (y + 23 > my - 5) y = my - 28;
+        return { x: x, y: y, w: w, h: 23 };
       }
-      if (pB) {
-        var pb = pr(pB), dxb = same ? 8 : 0;
-        g.push('<circle class="lm-him" cx="' + (pb[0] + dxb).toFixed(1) + '" cy="' + pb[1].toFixed(1) + '" r="4.6" fill="#2f5d4a" stroke="#faf6ee" stroke-width="1.5"/>');
-        g.push('<text x="' + (pb[0] + dxb).toFixed(1) + '" y="' + (pb[1] + 15).toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="600" fill="#2f5d4a">' + esc(markB || "他") + '</text>');
+      function hitP(r1, r2) { return r1 && r2 && r1.x < r2.x + r2.w + 4 && r1.x + r1.w + 4 > r2.x && r1.y < r2.y + r2.h + 3 && r1.y + r1.h + 3 > r2.y; }
+      function drawPill(r, txt, col) {
+        return '<rect x="' + r.x.toFixed(1) + '" y="' + r.y.toFixed(1) + '" width="' + r.w.toFixed(1) + '" height="' + r.h + '" rx="7" fill="' + col + '"/>'
+          + '<text x="' + (r.x + r.w / 2).toFixed(1) + '" y="' + (r.y + 16).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="600" fill="#FFFDF8">' + esc(txt) + '</text>';
       }
-      var rel = !b ? "" : same ? "同城" : ((a.k === b.k ? "同省 · 两城" : "跨省") + (kmOf(a, b) != null ? " · 约 " + kmOf(a, b) + " 公里" : ""));
-      return '<div class="lm-card" style="margin-top:10px;background:#f8f3e8;border:1px solid #ddd3c2;border-radius:10px;padding:9px 11px 7px;max-width:460px">'
-        + '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-bottom:4px"><span>你在 <b>' + esc(labelOf(a)) + '</b>' + (b ? ' · 去 <b>' + esc(labelOf(b)) + '</b>' : '') + '</span><em style="font-style:normal;opacity:.7">' + rel + '</em></div>'
-        + '<svg viewBox="0 0 ' + mx + ' ' + my + '" style="width:100%;max-width:420px;height:auto;display:block" role="img" aria-label="位置示意图">' + g.join("") + '</svg></div>';
+      var aCity = String(a.city || "").replace(/市$/, ""), aTxt = "你 · " + aCity, ra = null, rb = null;
+      var bCity = b ? String(b.city || "").replace(/市$/, "") : "", bTxt = (markB || "去") + " · " + bCity;
+      var ax = pa ? pa[0] + dxa : 0, bx = pb ? pb[0] + dxb : 0;
+      /* 胶囊各自朝外侧放：在上的点标签朝上，在下的点标签朝下，不挤进两城之间 */
+      var aUp = pb && pa ? (pa[1] <= pb[1] + 2) : true;
+      if (pa) ra = pillBox(ax, pa[1], aTxt, aUp);
+      if (pb) rb = pillBox(bx, pb[1], bTxt, !aUp);
+      if (hitP(ra, rb)) {
+        if (aUp) {
+          ra.y = rb.y - 28;
+          if (ra.y < 5) { ra.y = 5; rb.y = Math.min(my - 28, ra.y + 28); }
+        } else {
+          rb.y = ra.y - 28;
+          if (rb.y < 5) { rb.y = 5; ra.y = Math.min(my - 28, rb.y + 28); }
+        }
+      }
+      if (pa) {
+        g.push('<circle class="lm-me" cx="' + ax.toFixed(1) + '" cy="' + pa[1].toFixed(1) + '" r="6.5" fill="#9a3324" stroke="#faf6ee" stroke-width="2"/>');
+        g.push(drawPill(ra, aTxt, "#9a3324"));
+      }
+      if (pb) {
+        g.push('<circle class="lm-him" cx="' + bx.toFixed(1) + '" cy="' + pb[1].toFixed(1) + '" r="6.5" fill="#2f5d4a" stroke="#faf6ee" stroke-width="2"/>');
+        g.push(drawPill(rb, bTxt, "#2f5d4a"));
+      }
+      var kmB = b ? kmOf(a, b) : null;
+      var rel = !b ? "" : same ? "同城" : ((a.k === b.k ? "同省 · 两城" : "跨省") + (kmB != null ? " · 约 " + kmB + " 公里" : ""));
+      var foot = "";
+      try {
+        if (b && kmB != null && kmB > 0) {
+          var ms = modesFor(root.G, kmB), avail = ms.filter(function (m) { return !m.why; });
+          if (avail.length) {
+            var fast = avail.slice().sort(function (u, v) { return u.hours - v.hours; })[0];
+            var costs = avail.map(function (m) { return m.cost; }).sort(function (u, v) { return u - v; });
+            foot = '<div style="display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:#4E5A64;margin-top:6px;padding-top:6px;border-top:1px dashed #ddd3c2">'
+              + '<span>最快可用：<b style="color:#27384B">' + esc(fast.n) + '</b> ' + esc(fmtH(fast.hours)) + '</span>'
+              + '<span>路费区间：<b style="color:#27384B">' + yuan(costs[0]) + '</b>' + (costs[costs.length - 1] !== costs[0] ? ' — ' + yuan(costs[costs.length - 1]) : '') + '</span>'
+              + '<span style="color:#7A7062">里程为省会坐标口径约数</span></div>';
+          }
+        }
+      } catch (eF) { foot = ""; }
+      return '<div class="lm-card" style="margin-top:10px;background:#f8f3e8;border:1px solid #d8ccb4;border-radius:12px;padding:11px 14px 9px;max-width:100%">'
+        + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;font-size:12.5px;margin-bottom:6px"><span>你在 <b>' + esc(labelOf(a)) + '</b>' + (b ? ' · 去 <b>' + esc(labelOf(b)) + '</b>' : '') + '</span><em style="font-style:normal;color:#6B5E4E">' + rel + '</em></div>'
+        + '<svg viewBox="0 0 ' + mx + ' ' + my + '" style="width:100%;height:auto;display:block" role="img" aria-label="位置示意图">' + g.join("") + '</svg>' + foot + '</div>';
     } catch (e) { return ""; }
   }
 
@@ -140707,24 +140774,36 @@ function meetOrdersCardHtml(){
   }
   function localPplHtml(cur, di) {
     if (!di || !di.ppl.length) return "";
-    var top = di.ppl.slice(0, 4);
+    var top = di.ppl.slice(0, 6);
     var whereT = di.cityMode ? cur.city : (cur.n + " · " + cur.city);
-    return "<div class='tr-card tr-ppl'><div class='tr-ch'><b>那边认得的人</b><span>" + esc(whereT) + " · 共 " + di.ppl.length + " 位在册，认得 " + di.known + " 位</span>"
+    return "<div class='tr-card tr-ppl'><div class='tr-ch'><b>那边认得的人与当地人</b><span>" + esc(whereT) + " · 共 " + di.ppl.length + " 位在册，认得 " + di.known + " 位</span>"
       + "<button class='mini-btn' onclick=\"HX.travel.goVisit('" + esc(cur.k) + "','" + esc(cur.city) + "')\">到了就去拜访</button></div>"
       + "<div class='tr-ppl-list'>" + top.map(function (p) {
-          var rel = p.kn >= 40 ? "熟" : (p.kn >= 15 ? "打过交道" : "听说过");
-          return "<div class='tr-ppl-it'><b>" + esc(p.n.name) + "</b><span>" + esc(p.title || "") + (p.county ? " · " + esc(p.county) : "") + "</span><em>" + rel + "</em></div>";
+          var rel = p.kn >= 40 ? "熟" : (p.kn >= 15 ? "打过交道" : (p.kn > 0 ? "认得" : "当地在册"));
+          return "<div class='tr-ppl-it'><b>" + esc(p.n.name) + "</b><span title='" + esc(p.title || "") + "'>" + esc(p.title || "") + (p.county ? " · " + esc(p.county) : "") + "</span>"
+            + "<em>" + rel + "</em>" + (p.n.id ? "<button type='button' class='mini-btn tr-look' onclick=\"openPerson('" + esc(p.n.id) + "')\">翻档</button>" : "") + "</div>";
         }).join("") + "</div>"
-      + (di.ppl.length > top.length ? "<div class='tr-more'>还有 " + (di.ppl.length - top.length) + " 位，到了拜访页按「同城」一个个看。</div>" : "")
+      + "<div class='tr-more'>" + (di.ppl.length > top.length ? ("还有 " + (di.ppl.length - top.length) + " 位，") : "") + "「翻档」看履历与关系；「到了就去拜访」" + (di.cityMode ? "会直接出发到这座城再开拜访页（人已在此城则直接进拜访页）。" : "会先动身去省会。") + "</div>"
       + "</div>";
   }
   function goVisit(k, city) {
     var G = root.G;
     if (!G) return;
-    var r = depart(G, k, city, "hsr");
-    if (!r.ok) r = depart(G, k, city, "rail");
-    if (!r.ok) r = depart(G, k, city, "car");
-    if (!r.ok) { try { root.toast(r.err); } catch (e) { } return; }
+    var T = ensure(G), r = null;
+    var sameHere = (T.loc.k === k && T.loc.city === city);
+    if (!sameHere) {
+      var pref = T.prefMode || "hsr", order = [pref, "hsr", "rail", "car", "air"], seenM = {};
+      for (var mi = 0; mi < order.length; mi++) {
+        var mk = order[mi];
+        if (seenM[mk]) continue;
+        seenM[mk] = 1;
+        r = depart(G, k, city, mk);
+        if (r.ok) break;
+        var er = String(r.err || "");
+        if (er.indexOf("路费") >= 0 || er.indexOf("精力不够") >= 0 || er.indexOf("先在别的页面") >= 0) break;
+      }
+    }
+    if (!sameHere && (!r || !r.ok)) { try { root.toast((r && r.err) || "这趟过不去"); } catch (e) { } return; }
     try { if (root.openScreen) root.openScreen("visit"); } catch (e) { }
   }
 
@@ -140784,9 +140863,25 @@ function meetOrdersCardHtml(){
     ".tr-ppl-it span{color:var(--ink-3);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}",
     ".tr-ppl-it em{font-style:normal;margin-left:auto;font-size:10.5px;color:var(--ink-2);background:var(--paper-3);padding:1px 7px;border-radius:20px;flex:none}",
     ".tr-more{margin-top:7px;font-size:11px;color:var(--ink-3)}",
-    "@media(max-width:760px){.tr-grid{grid-template-columns:1fr}.tr-ppl-list{grid-template-columns:1fr}}",
-    "@media(max-width:640px){.tr-dests{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:thin}.tr-chip{flex:none;white-space:nowrap}}",
-    "@media(max-width:640px){.tr-way .row{grid-template-columns:50px 1fr 62px auto;padding:8px 10px}.tr-way .row:first-child{display:none}.tr-way .row .d{display:none}}"
+    ".tr-way .row.fav{background:#F7F1E2}",
+    ".tr-fav-tag{display:inline-block;font-style:normal;font-size:10px;line-height:1.4;padding:0 5px;border-radius:8px;background:#8C3A2B;color:#FFFDF8;margin-left:5px;vertical-align:1px}",
+    ".tr-fq{margin-top:10px}",
+    ".tr-fq-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;margin-top:8px}",
+    ".tr-fq-it{background:var(--paper-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:3px}",
+    ".tr-fq-it b{font-size:13.5px;color:var(--navy)}",
+    ".tr-fq-it span{font-size:11.5px;color:var(--ink-3)}",
+    ".tr-fq-it .mini-btn{margin-top:4px;align-self:flex-start}",
+    ".tr-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 10px}",
+    ".tr-sum>div{background:var(--paper-2);border:1px solid var(--line);border-radius:9px;padding:7px 10px}",
+    ".tr-sum em{display:block;font-style:normal;font-size:11px;color:var(--ink-3)}",
+    ".tr-sum b{display:block;font-size:14.5px;color:var(--navy);margin-top:2px;font-variant-numeric:tabular-nums}",
+    ".tr-sub{flex-basis:100%;font-size:11.5px;color:#4E6B5B}",
+    ".tr-look{padding:1px 7px;font-size:11px;margin-left:4px}",
+    ".tr-stay-off{font-size:11.5px;color:var(--ink-3);background:var(--paper-3);border-radius:8px;padding:3px 8px}",
+    "@media(max-width:760px){.tr-grid{grid-template-columns:1fr}.tr-ppl-list{grid-template-columns:1fr}.tr-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}",
+    "@media(max-width:640px){.tr-dests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.tr-chip{border-radius:8px;padding:6px 6px;text-align:center;justify-content:center;flex-wrap:wrap;line-height:1.25;white-space:nowrap;overflow:hidden}.tr-chip em{display:none}.tr-fq-grid{grid-template-columns:1fr}}",
+    "@media(min-width:641px){.tr-dests{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:6px}.tr-chip{display:inline-flex;justify-content:space-between;align-items:center;border-radius:8px;white-space:nowrap}}",
+    "@media(max-width:640px){.tr-way .row{grid-template-columns:78px 1fr 64px auto;padding:8px 8px}.tr-way .row:first-child{display:none}.tr-way .row .d{display:none}}"
   ].join("");
 
   function screenHtml() {
@@ -140797,6 +140892,9 @@ function meetOrdersCardHtml(){
     var ds = dests(G);
     if (!SEL || !ds.some(function (d) { return d.id === SEL; })) SEL = ds.length ? ds[0].id : "";
     var cur = ds.filter(function (d) { return d.id === SEL; })[0];
+    var hereReg = regionByKey(T.loc.k) || {};
+    var away = home.k !== T.loc.k || home.city !== T.loc.city;
+    var ymNow = fin(G.year, 1) * 12 + fin(G.month, 1), rested = fin(T.stayYm, 0) === ymNow;
     var h = "";
     h += "<div class='screen'><div class='screen-in'>"
       + (typeof root.screenTop === "function"
@@ -140805,23 +140903,57 @@ function meetOrdersCardHtml(){
       + "<div class='screen-body'><style>" + CSS + "</style>";
     h += "<div class='tr-now'><span>你人现在在 <b>" + esc(labelOf(T.loc)) + "</b></span>"
       + "<span>常驻地 <b>" + esc(labelOf(home)) + "</b></span>"
-      + "<span>已走 " + T.trips.length + " 段行程</span>"
-      + (home.k !== T.loc.k || home.city !== T.loc.city
+      + "<span>精力 <b>" + Math.round(fin(G.energy, 0)) + "</b>（上车 -6）</span>"
+      + (away
         ? "<button class='mini-btn' onclick=\"HX.travel.act('" + esc(home.k) + "','" + esc(home.city) + "','hsr')\">回常驻地</button>"
-          + "<span class='tr-stay'>在外歇脚"
-          + "<button class='mini-btn' onclick=\"HX.travel.stay('guest')\">招待所 ¥25 · 回 8</button>"
-          + "<button class='mini-btn' onclick=\"HX.travel.stay('hotel')\">宾馆 ¥90 · 回 18</button>"
-          + "<em style='font-style:normal;opacity:.6;font-size:11.5px'>一月一次</em></span>" : "")
+          + "<span class='tr-stay'>" + (rested ? "<span class='tr-stay-off'>本月已在外歇过脚</span>"
+            : "在外歇脚 <button class='mini-btn' onclick=\"HX.travel.stay('guest')\">招待所 ¥25 · 回 8</button>"
+              + "<button class='mini-btn' onclick=\"HX.travel.stay('hotel')\">宾馆 ¥90 · 回 18</button><em style='font-style:normal;opacity:.65;font-size:11.5px'>一月一次</em>") + "</span>"
+        : "<span style='font-size:12px;color:var(--ink-3)'>人在常驻地的可以直接选城出发；在外时这里会出现回常驻地与住店歇脚。</span>")
       + "</div>";
     h += miniMapHtml(T.loc, cur ? { k: cur.k, city: cur.city } : null, "去");
+
+    /* 常去速达：按 T.trips 实账统计最常去的 3 个可达目的地；没有记录时给最近的两座城作起步建议 */
+    var cntMap = {}, cityLabel = {};
+    T.trips.forEach(function (t) {
+      if (!t || (t.tk === T.loc.k && t.tc === T.loc.city)) return;
+      var ck = t.tk + "|" + t.tc;
+      cntMap[ck] = (cntMap[ck] || 0) + 1;
+      cityLabel[ck] = t.tc;
+    });
+    var freqKeys = Object.keys(cntMap).sort(function (a, b) { return cntMap[b] - cntMap[a]; });
+    var fqItems = [];
+    freqKeys.forEach(function (ck) {
+      if (fqItems.length >= 3) return;
+      var parts = ck.split("|"), fk = parts[0], fc = parts[1], fid = (fk === T.loc.k && fc !== hereReg.cap) ? (fk + "|" + fc) : fk;
+      var dd = ds.filter(function (d) { return d.id === fid; })[0];
+      if (dd) fqItems.push({ d: dd, n: cntMap[ck] });
+    });
+    h += "<div class='tr-card tr-fq'><div class='tr-ch'><b>常去速达</b><span>按你的真实行程统计 · 点「选为目的地」只换下方预览，不扣精力与路费</span></div>";
+    if (fqItems.length) {
+      h += "<div class='tr-fq-grid'>" + fqItems.map(function (f) {
+        return "<div class='tr-fq-it'><b>" + esc(f.d.city || f.d.title) + (f.n > 1 ? " · 去过 " + f.n + " 回" : "") + "</b><span>距你当前 " + (f.d.km == null ? "里程不详" : f.d.km + " km") + " · " + esc(f.d.kind === "city" ? (f.d.prov || "") : ((f.d.prov || f.d.title || "") + "省会")) + "</span>"
+          + "<button type='button' class='mini-btn' onclick=\"HX.travel.setDest('" + esc(f.d.id) + "')\">选为目的地</button></div>";
+      }).join("") + "</div>";
+    } else {
+      var sug = ds.slice(0, 2);
+      h += "<div style='font-size:12.5px;color:var(--ink-2);line-height:1.7'>还没攒下常跑路。" + (sug.length ? "离你最近、眼下好去的有：" + sug.map(function (d) {
+        return "<button type='button' class='mini-btn' style='margin-left:6px' onclick=\"HX.travel.setDest('" + esc(d.id) + "')\">" + esc(d.title) + "（" + (d.km || 0) + " km）</button>";
+      }).join("") : "") + "</div>";
+    }
+    h += "</div>";
+
     var nearDs = ds.filter(function (d) { return d.kind === "city"; });
     var farDs = ds.filter(function (d) { return d.kind !== "city"; });
+    var beenMap = {};
+    T.trips.forEach(function (t) { if (t) beenMap[t.tk + "|" + t.tc] = (beenMap[t.tk + "|" + t.tc] || 0) + 1; });
     function chip(d) {
-      return "<button class='tr-chip" + (d.id === SEL ? " on" : "") + "' aria-pressed='" + (d.id === SEL ? "true" : "false") + "' onclick=\"HX.travel.setDest('" + esc(d.id) + "')\">"
-        + esc(d.title) + "<em>" + (d.km == null ? "里程不详" : d.km + " km") + "</em></button>";
+      var bc = beenMap[d.k + "|" + d.city] || 0;
+      return "<button type='button' title='" + esc(d.title) + " · 约 " + (d.km == null ? "—" : d.km) + " km" + (bc ? " · 去过 " + bc + " 次" : "") + "' class='tr-chip" + (d.id === SEL ? " on" : "") + "' aria-pressed='" + (d.id === SEL ? "true" : "false") + "' onclick=\"HX.travel.setDest('" + esc(d.id) + "')\">"
+        + "<span>" + esc(d.title) + "</span><em>" + (d.km == null ? "—" : d.km + " km") + (bc && d.km != null ? "·" + bc : "") + "</em></button>";
     }
     if (nearDs.length) {
-      h += "<div class='tr-h'>本省其他地市<span>" + esc((regionByKey(T.loc.k) || {}).n || "") + " · " + nearDs.length + " 个 · 一趟车就到</span></div>";
+      h += "<div class='tr-h'>本省其他地市<span>" + esc(hereReg.n || "") + " · " + nearDs.length + " 个 · 一趟车就到</span></div>";
       h += "<div class='tr-dests tr-near'>" + nearDs.map(chip).join("") + "</div>";
     }
     h += "<div class='tr-h'>去哪儿<span>外省省城 " + farDs.length + " 个</span></div>";
@@ -140830,26 +140962,45 @@ function meetOrdersCardHtml(){
       var di = destInfo(G, cur);
       h += destCardHtml(G, cur, di);
       var modes = modesFor(G, cur.km == null ? 0 : cur.km);
-      h += "<div class='tr-h'>怎么走<span>挑一种 · 到站后世界前进一个时段</span></div>";
+      h += "<div class='tr-h'>怎么走<span>挑一种 · 到站后世界前进一个时段" + (T.prefMode ? " · 常用走法已标角标" : "") + "</span></div>";
       h += "<div class='tr-way'><div class='row'><span>方式</span><span>路上</span><span>路费</span><span>说明</span><span></span></div>"
         + modes.map(function (m) {
-          return "<div class='row" + (m.why ? " off" : "") + "'>"
-            + "<span>" + esc(m.n) + "</span>"
+          return "<div class='row" + (m.why ? " off" : "") + (m.k === T.prefMode ? " fav" : "") + "'>"
+            + "<span>" + esc(m.n) + (m.k === T.prefMode ? "<em class='tr-fav-tag'>常用</em>" : "") + "</span>"
             + "<span>" + (m.hours > 48 ? "两段 · " + fmtH(m.hours) : fmtH(m.hours)) + "</span>"
             + "<span>" + yuan(m.cost) + "</span>"
             + "<span class='d'>" + esc(m.why || m.d) + "</span>"
             + (m.why ? "<span></span>" : "<span><button class='mini-btn' onclick=\"HX.travel.act('" + cur.k + "','" + esc(cur.city) + "','" + m.k + "')\">出发</button></span>")
             + "</div>";
         }).join("") + "</div>";
-      h += "<div class='es-note' style='margin-top:8px;font-size:12px'>去到 " + esc(di.cityMode ? cur.city : (cur.n + " · " + cur.city)) + "：一段行程占一个时段，世界照常运转。</div>";
+      h += "<div class='es-note' style='margin-top:8px;font-size:12px'>去到 " + esc(di.cityMode ? cur.city : (cur.n + " · " + cur.city)) + "：一段行程占一个时段，世界照常运转；到站扣 6 点精力" + (di.erHere.length ? "，手上 " + di.erHere.length + " 句托你带的话一到就自动带到。" : "。") + "</div>";
       h += localPplHtml(cur, di);
     }
-    h += "<div class='tr-hist'><div class='tr-h'>行程记录<span>最近 10 段 · 共 " + T.trips.length + " 段</span></div>"
+    /* 行程总账：全部来自 T.trips 实账 */
+    var totKm = 0, totCost = 0, cCity = {}, cMode = {};
+    T.trips.forEach(function (t) {
+      totKm += fin(t.km, 0); totCost += fin(t.cost, 0);
+      cCity[t.tc] = (cCity[t.tc] || 0) + 1;
+      cMode[t.mode] = (cMode[t.mode] || 0) + 1;
+    });
+    function topKey(obj) { var best = "", bv = -1; Object.keys(obj).forEach(function (k) { if (obj[k] > bv) { bv = obj[k]; best = k; } }); return best ? { k: best, n: bv } : null; }
+    var tcCity = topKey(cCity), tcMode = topKey(cMode);
+    h += "<div class='tr-hist'><div class='tr-h'>行程记录<span>最近 10 段明细 · 共留存 " + T.trips.length + " 段</span></div>"
+      + (T.trips.length
+        ? "<div class='tr-sum'><div><em>累计走过里程</em><b>" + Math.round(totKm).toLocaleString() + " km</b></div>"
+          + "<div><em>累计花去路费</em><b>" + yuan(totCost) + "</b></div>"
+          + "<div><em>最常去的地方</em><b>" + (tcCity ? esc(tcCity.k) + "（" + tcCity.n + " 次）" : "—") + "</b></div>"
+          + "<div><em>最常用的方式</em><b>" + (tcMode ? esc(tcMode.k) + "（" + tcMode.n + " 次）" : "—") + "</b></div></div>"
+        : "")
       + (T.trips.length ? T.trips.slice(0, 10).map(function (t) {
         var f = labelOf({ k: t.fk, city: t.fc }), to = labelOf({ k: t.tk, city: t.tc });
-        return "<div class='it'><span>" + t.y + "年" + t.m + "月 · " + esc(t.mode) + " · " + esc(f) + " → " + esc(to) + "</span><span>" + t.km + " km · " + yuan(t.cost) + "</span>"
+        var extra = [];
+        if (t.errand) extra.push("顺手把 " + t.errand + " 句托人带的话带给了那边");
+        if (t.carCond !== undefined) extra.push("到站车况剩 " + t.carCond + "%");
+        return "<div class='it'><span>" + t.y + "年" + t.m + "月 · <b>" + esc(t.mode) + "</b> · " + esc(f) + " → " + esc(to) + "</span><span>" + t.km + " km · " + yuan(t.cost) + "</span>"
+          + (extra.length ? "<div class='tr-sub'>" + esc(extra.join("；")) + "</div>" : "")
           + (t.evt ? "<div class='tr-ev'>" + esc(t.evt) + "</div>" : "") + "</div>";
-      }).join("") : "<div class='it'><span>还没有出过远门。</span></div>")
+      }).join("") : "<div class='it'><span>还没有出过远门。上面选一座城、挑一种走法点出发，行程、盘缠、车上见闻与顺路捎话都会记进这本账。</span></div>")
       + "</div></div></div></div>";
     return h;
   }
