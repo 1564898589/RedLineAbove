@@ -392,7 +392,7 @@ details.fold[open] summary::after{content:"收起";}
 /* 人生时间线（V17 十一）：年代筛选在前，一行一年；点人名翻档案 */
 .lt-chips{display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;}
 .lt-chip{font-size:11px; color:var(--ink-2); border:1px solid var(--line); border-radius:20px;
-  padding:2px 9px; background:var(--paper-2); cursor:pointer; font-variant-numeric:tabular-nums;}
+  padding:2px 9px; background:var(--paper-2); cursor:pointer; font-variant-numeric:tabular-nums; transition:background-color .15s,color .15s,border-color .15s;}
 .lt-chip:hover{border-color:var(--line-2); color:var(--navy);}
 .lt-chip.on{background:var(--navy); color:var(--paper); border-color:var(--navy);}
 .lt-row{display:flex; gap:9px; align-items:baseline; font-size:12px; color:var(--ink-2);
@@ -1846,7 +1846,7 @@ table.rank tr:last-child td{border-bottom:none;}
 .pn-in{padding:11px 13px 13px;text-align:left;}
 .pn-tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px;}
 .pn-tab{font-size:11px;padding:3px 10px;border-radius:20px;border:1px solid var(--line-2);
-        background:var(--paper);color:var(--ink-2);cursor:pointer;font-family:inherit;}
+        background:var(--paper);color:var(--ink-2);cursor:pointer;font-family:inherit;transition:background-color .15s,color .15s,border-color .15s;}
 .pn-tab:hover{border-color:var(--navy);color:var(--navy);}
 .pn-tab.on{background:var(--navy);border-color:var(--navy);color:#F7F4EC;}
 .pn-ver{display:flex;align-items:baseline;gap:9px;}
@@ -42979,9 +42979,54 @@ function rankViewKey(){
   var v=(G&&G.rankView&&G.juris&&G.juris[G.rankView])?G.rankView:bk;
   return v;
 }
+function rankLocalSync(){
+  if(!G||G.screen!=="rank")return false;
+  try{
+    var app=document.getElementById("app");
+    var sc=app&&app.querySelector(".screen");
+    var bodyEl=sc&&sc.querySelector(".screen-body");
+    if(!sc||!bodyEl)return false;
+    var tmp=document.createElement("div");tmp.innerHTML=rankHtml();
+    var fresh=tmp.firstElementChild;
+    if(!fresh||!fresh.classList||!fresh.classList.contains("screen"))return false;
+    var fBody=fresh.querySelector(".screen-body"),fTop=fresh.querySelector(".screen-top");
+    var lTop=sc.querySelector(".screen-top");
+    if(!fBody||!fTop||!lTop)return false;
+    var sy=(window.scrollY||window.pageYOffset||0),scy=sc.scrollTop||0;
+    var _ae=document.activeElement,oc=(_ae&&sc.contains(_ae)&&_ae.getAttribute)?_ae.getAttribute("onclick"):null;
+    lTop.parentNode.replaceChild(fTop,lTop);
+    bodyEl.innerHTML=fBody.innerHTML;
+    armClickables(sc);armLandmarks(sc);
+    sc.scrollTop=scy;try{window.scrollTo(0,sy);}catch(eW){}
+    if(oc){var nb=null,all=sc.querySelectorAll("[onclick]");for(var i=0;i<all.length;i++){if(all[i].getAttribute("onclick")===oc){nb=all[i];break;}}if(nb&&nb.focus)try{nb.focus({preventScroll:true});}catch(eF){}}
+    return true;
+  }catch(eR){return false;}
+}
+function rankModeLocal(){
+  if(!G||G.screen!=="rank")return false;
+  try{
+    var app=document.getElementById("app");
+    var sc=app&&app.querySelector(".screen");
+    var tabsEl=sc&&sc.querySelector(".rank-modes"),wrapEl=sc&&sc.querySelector(".rank-wrap");
+    if(!sc||!tabsEl||!wrapEl)return false;
+    var tmp=document.createElement("div");tmp.innerHTML=rankTableHtml(rankViewKey(),G.rankTab||"total");
+    var freshWrap=tmp.querySelector(".rank-wrap");if(!freshWrap)return false;
+    var mode=G.rankTab||"total",btns=tabsEl.querySelectorAll("button.tab");
+    for(var i=0;i<btns.length;i++){
+      var b=btns[i],m=RANK_MODE[i]&&RANK_MODE[i][0],on=(m===mode);
+      b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");
+    }
+    wrapEl.innerHTML=freshWrap.innerHTML;
+    armClickables(wrapEl);armLandmarks(wrapEl);
+    return true;
+  }catch(eM){return false;}
+}
 function setRankView(t){
   if(!G||!G.juris||!G.juris[t])return;
-  G.rankView=(t===boardKey())?null:t;
+  var nv=(t===boardKey())?null:t,prev=(G.rankView||null);
+  G.rankView=nv;
+  if(prev===nv&&G.screen==="rank"&&document.querySelector(".rank-modes")&&document.querySelector(".rank-wrap"))return;
+  if(rankLocalSync())return;
   save();render();
 }
 /* 这一级的一把手是不是你：职务写着"主持……全面工作"才算。
@@ -51520,11 +51565,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.129";
-var GAME_BUILD="2026-12-25.85";
+var GAME_VERSION="0.93.130";
+var GAME_BUILD="2026-12-25.86";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.130",name:"轻筛",date:"2026-12-26",
+   lead:"同级榜切职级与榜单模式、会议屏按靠拢/不明/反对筛选与会人员、人物档案点年代牌翻人生时间线、入局页展开更新公告与切换版本号时，只原地更新对应列表或面板：不再整屏重画与即时写盘，按钮选中态即时同步，焦点与滚动位置保留。",
+   groups:[
+    {kind:"tune",items:[
+      "同级榜 setRankTab 原位同步模式页签并只换 .rank-wrap 表格内容，setRankView 只换 .screen-body 与顶部标题栏；两者保留 .screen 滚动与焦点，免 save() 与 render()。",
+      "会议屏 meetAttFilter 在议题阶段原位同步 .meet-att-tabs 四档按钮、只替换 .meet-att-list 名单并保留 .screen 滚动，免 render()；同档重复点击不动 DOM。",
+      "人物人生时间线外层带 .lt-grp[data-npc]，personDecade 只替换该时间线分组并归还 .lt-chip 焦点、保留弹窗与底层滚动，免 save() 与 render()；入局页 pnToggle/pnShow 只替换 .pn 内容并归还按钮焦点，免 render()。"
+    ]},
+    {kind:"fix",items:[
+      "所有局部替换后对新节点补跑 armClickables 与 armLandmarks 保持键盘与读屏可达；非目标屏、非议程阶段或容器缺失时回退原 save()/render() 路径；.pn-tab 与 .lt-chip 补背景与文字颜色过渡。"
+    ]}
+   ]},
   {v:"0.93.129",name:"轻礼",date:"2026-12-26",
    lead:"在物件背包里点「留着登门带 / 不带着登门」、或在登门拜访页点「不带」时，不再整屏重画：背包列表、物件详情与滚动位置原地保留，只更新那一个按钮与提示，登门页的携礼提示条直接收起。",
    groups:[
@@ -53441,8 +53498,24 @@ var PATCHNOTES=[
 /* ---------- 状态（只在入局页出现，不进存档） ---------- */
 var _pnOpen=false;     /* 公告默认收起：发布说明不该在首页占满一屏 */
 var _pnVer=null;       /* null=只看最新版；点旧版本号则展开那一版 */
-function pnToggle(){_pnOpen=!_pnOpen;render();}
-function pnShow(v){_pnVer=(_pnVer===v?null:v);render();}
+function pnLocal(){
+  try{
+    if((location.hash||"")==="#/game")return false;
+    var box=document.querySelector(".start-card .pn")||document.querySelector(".pn");
+    if(!box)return false;
+    var tmp=document.createElement("div");tmp.innerHTML=patchNotesHtml();
+    var fresh=tmp.querySelector(".pn");if(!fresh)return false;
+    var _ae=document.activeElement,oc=(_ae&&box.contains(_ae)&&_ae.getAttribute)?_ae.getAttribute("onclick"):null;
+    var sy=(window.scrollY||window.pageYOffset||0);
+    box.parentNode.replaceChild(fresh,box);
+    armClickables(fresh);armLandmarks(fresh);
+    try{window.scrollTo(0,sy);}catch(eW){}
+    if(oc){var all=fresh.querySelectorAll("[onclick]");for(var i=0;i<all.length;i++){if(all[i].getAttribute("onclick")===oc&&all[i].focus){try{all[i].focus({preventScroll:true});}catch(eF){}break;}}}
+    return true;
+  }catch(eN){return false;}
+}
+function pnToggle(){_pnOpen=!_pnOpen;if(!pnLocal())render();}
+function pnShow(v){_pnVer=(_pnVer===v?null:v);if(!pnLocal())render();}
 function pnItemCount(n){var c=0;n.groups.forEach(function(g){c+=g.items.length;});return c;}
 function pnKindLabel(k){return k==="new"?"新增":k==="fix"?"修复":"调整";}
 function pnKindCls(k){return k==="new"?"g":k==="fix"?"b":"y";}
@@ -56538,13 +56611,49 @@ function npcLifeTimelineHtml(n){
     cmp='<div class="trk-cmp '+(gap>0?"ahead":(gap<0?"behind":"even"))+'">'+esc(txt)+'</div>';
   }
   var goalTxt=(n.amb&&n.amb.goal&&typeof ambGoalName==="function")?ambGoalName(n.amb.goal):"";
-  return '<div class="pgrp"><div class="pgrp-t">人生时间线 '+srcTag("eye")+'</div>'+cmp
+  return '<div class="pgrp lt-grp" data-npc="'+esc(n.id)+'"><div class="pgrp-t">人生时间线 '+srcTag("eye")+'</div>'+cmp
     +(goalTxt?'<div class="lt-goal">他心里的打算：'+esc(goalTxt)+'</div>':"")
     +'<div class="lt-chips">'+chips+'</div>'+html
     +(over?'<div class="lt-more">这一段里还有更早的事，换一个年代再翻。</div>':"")
     +'</div>';
 }
-function personDecade(d){if(!G)return;G.personDecade=d;save();render();}
+function personDecade(d){
+  if(!G)return;
+  var prev=(G.personDecade==null?null:G.personDecade);
+  G.personDecade=d;
+  if(prev===d&&document.querySelector(".lt-grp"))return;
+  if(personDecadeLocal())return;
+  save();render();
+}
+function personDecadeLocal(){
+  try{
+    var grps=document.querySelectorAll(".lt-grp");if(!grps.length)return false;
+    var pm=document.querySelector(".person-modal"),pmTop=pm?pm.scrollTop:0;
+    var sc=document.querySelector("#app .screen"),scy=sc?sc.scrollTop:0;
+    var sy=(window.scrollY||window.pageYOffset||0);
+    var _ae=document.activeElement,dec=(_ae&&_ae.getAttribute)?_ae.getAttribute("data-dec"):null,wasIn=false;
+    for(var k=0;k<grps.length;k++){if(grps[k].contains(_ae))wasIn=true;}
+    for(var i=0;i<grps.length;i++){
+      var grp=grps[i],nid=grp.getAttribute("data-npc"),n=(nid&&typeof findNpc==="function")?findNpc(nid):null;
+      if(!n&&G.personView)n=findNpc(G.personView);
+      if(!n)return false;
+      var html=npcLifeTimelineHtml(n);
+      if(!html)return false;
+      var tmp=document.createElement("div");tmp.innerHTML=html;
+      var fresh=tmp.firstElementChild;if(!fresh)return false;
+      armClickables(fresh);armLandmarks(fresh);
+      grp.parentNode.replaceChild(fresh,grp);
+    }
+    if(pm)pm.scrollTop=pmTop;
+    if(sc)sc.scrollTop=scy;
+    try{window.scrollTo(0,sy);}catch(eW){}
+    if(wasIn){
+      var want=dec||"all",target=document.querySelector('.lt-grp .lt-chip[data-dec="'+want+'"]')||document.querySelector('.lt-grp .lt-chip[data-dec="all"]');
+      if(target&&target.focus)try{target.focus({preventScroll:true});}catch(eF){}
+    }
+    return true;
+  }catch(eP){return false;}
+}
 /* ---------- 培养：你亲手推一把（31.3-3） ----------
    原先提拔只看靠山与门生，玩家没有主动培养人的动作。
    现在在人物接触页可以送他进修、给他压担子：每人每年一回，花精力，
@@ -57057,7 +57166,34 @@ function meetDelegHtml(ms,here,ag){
   return '<div class="sec-t">代表团 <span class="pill">唱票唱到团，一个团举一只手</span></div>'
     +'<div class="attend">'+rows+'</div>';
 }
-function meetAttFilter(f){if(!G||!G.meetState)return;G.meetState.attFilter=f;render();}
+function meetAttLocal(f){
+  if(!G||G.screen!=="meeting"||!G.meetState||G.meetState.phase!=="agenda")return false;
+  try{
+    var app=document.getElementById("app");
+    var sc=app&&app.querySelector(".screen");
+    var tabsEl=sc&&sc.querySelector(".meet-att-tabs"),listEl=sc&&sc.querySelector(".meet-att-list");
+    if(!sc||!tabsEl||!listEl)return false;
+    var tmp=document.createElement("div");tmp.innerHTML=meetingHtml();
+    var fTabs=tmp.querySelector(".meet-att-tabs"),fList=tmp.querySelector(".meet-att-list");
+    if(!fTabs||!fList)return false;
+    var lb=tabsEl.querySelectorAll("button"),fb=fTabs.querySelectorAll("button");
+    if(lb.length!==fb.length)return false;
+    for(var i=0;i<lb.length;i++){lb[i].className=fb[i].className;lb[i].setAttribute("aria-pressed",fb[i].getAttribute("aria-pressed")||"false");}
+    var sy=(window.scrollY||window.pageYOffset||0),scy=sc.scrollTop||0;
+    listEl.innerHTML=fList.innerHTML;
+    armClickables(listEl);armLandmarks(listEl);
+    sc.scrollTop=scy;try{window.scrollTo(0,sy);}catch(eW){}
+    return true;
+  }catch(eA){return false;}
+}
+function meetAttFilter(f){
+  if(!G||!G.meetState)return;
+  var prev=G.meetState.attFilter||"all";
+  G.meetState.attFilter=f;
+  if(prev===f&&G.screen==="meeting"&&document.querySelector(".meet-att-tabs .eco-tab.on"))return;
+  if(meetAttLocal(f))return;
+  render();
+}
 function meetingHtml(){
   var ms=G.meetState;
   if(!ms)return gameHtml();
@@ -57168,13 +57304,13 @@ function meetingHtml(){
       +meetActsHtml()
       +delegHtml
       +'<div class="sec-t">与会人员 <span class="pill">会前沟通可改变立场 · 别人也在谈</span></div>'
-      +'<div class="eco-tabs" style="margin:0 0 10px">'
+      +'<div class="eco-tabs meet-att-tabs" style="margin:0 0 10px">'
       +['all','good','mid','bad'].map(function(k){
         var lab={all:"全部",good:"靠拢",mid:"不明",bad:"反对"}[k];
         var n=k==="all"?(_an.good+_an.bad+_an.mid):_an[k];
         return '<button class="eco-tab'+(_flt===k?' on':'')+'" aria-pressed="'+(_flt===k?'true':'false')+'" onclick="meetAttFilter(\''+k+'\')">'+lab+' '+n+'</button>';
       }).join("")+'</div>'
-      +'<div class="attend">'+atts+'</div>'
+      +'<div class="attend meet-att-list">'+atts+'</div>'
       +'<div class="sec-t" style="margin-top:18px">会上的动作 <span class="pill">先改局面，再表态</span></div>'
       +meetActionsHtml()
       +'<div class="sec-t" style="margin-top:18px">你的表态 <span class="pill">表决通过后按优势放大效果</span></div>'+(window.HX&&HX.intGroups?'<div style="margin:6px 0"><button type="button" class="fac-go" onclick="HX.intGroups.openDom()">群体风向与递话动员</button></div>':'')+(window.HX&&HX.extPol?'<div style="margin:6px 0"><button type="button" class="fac-go" onclick="HX.extPol.openDom()">外部冲击与国内政局</button></div>':'')+(window.HX&&HX.toneShow?'<div style="margin:6px 0"><button type="button" class="fac-go" onclick="HX.toneShow.openDom(\'meet\')">场面 · 语调演出</button></div>':'')
@@ -57507,7 +57643,14 @@ function rankTableHtml(tier,mode){
     +'<th>名次</th><th>辖区 / 主官</th><th>综合分</th><th>GDP</th><th>人口</th><th>变化</th><th>七维</th>'
     +'</tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
-function setRankTab(m){if(!G)return;G.rankTab=m;save();render();}
+function setRankTab(m){
+  if(!G)return;
+  var prev=G.rankTab||"total";
+  G.rankTab=m;
+  if(prev===m&&G.screen==="rank"&&document.querySelector(".rank-modes")&&document.querySelector(".rank-wrap"))return;
+  if(rankModeLocal())return;
+  save();render();
+}
 /* 榜上点一行 = 地图上走到那一格：两屏说的是同一个世界 */
 function rankGoto(tier,name){
   if(!G||!name)return;
@@ -57583,7 +57726,7 @@ function rankHtml(){
       +'<div class="rankx-dims">'+dimRows+'</div>'
       +'<div class="dim-legend">各项占比：'+legend+'</div>'
       +'<div class="stat-help" style="margin-top:8px">信访压力、舆情温度是越低越好，条子上已折成正着看的分。</div></div>'):"")
-    +'<div class="tabs">'+tabs+'</div>'
+    +'<div class="tabs rank-modes">'+tabs+'</div>'
     +rankTableHtml(v,mode)
     +'<div class="map-note">点榜上一行，全国地图就走到那一格。</div>';
   return '<div class="screen"><div class="screen-in">'
