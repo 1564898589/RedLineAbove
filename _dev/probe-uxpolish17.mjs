@@ -18,10 +18,14 @@ export default async function (page) {
       var oc=e.getAttribute('onclick')||'';
       return oc.indexOf('setNewsFilter(')>=0||e.classList.contains('on');
     }
+    function isToggleItl(e){
+      var oc=e.getAttribute('onclick')||'';
+      return e.tagName==='BUTTON' && (oc.indexOf('setCont(')>=0 || oc.indexOf('setTier(')>=0 || oc.indexOf('setLogKind(')>=0);
+    }
     function toggles(root){
       if(!root)return [];
       var out=[],els=root.querySelectorAll(SEL);
-      for(var i=0;i<els.length;i++)out.push(els[i]);
+      for(var i=0;i<els.length;i++){if(els[i].classList.contains('itl-chip')&&!isToggleItl(els[i]))continue;out.push(els[i]);}
       var ws=root.querySelectorAll('.wa-chip');
       for(var j=0;j<ws.length;j++){if(isToggleWa(ws[j]))out.push(ws[j]);}
       return out;

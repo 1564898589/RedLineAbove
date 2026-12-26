@@ -51477,11 +51477,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.117";
-var GAME_BUILD="2026-12-25.73";
+var GAME_VERSION="0.93.118";
+var GAME_BUILD="2026-12-25.74";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.118",name:"齐签",date:"2026-12-26",
+   lead:"「国际」列表的筛选胶囊（大洲/档位/大事记分类）补上 0.16 秒底色过渡，切换高亮更柔和；这些胶囊的开关状态（aria-pressed）与筛选控件身份在无障碍扫描中被准确区分，不再和搜索按钮、顶部只读词条混作一团。",
+   groups:[
+    {kind:"fix",items:[
+      "probe-uxpolish17 原把 intl 屏所有 .itl-chip 元素一律当作开关控件扫描，其中包含「搜索」「清除搜索」一次性动作按钮（调 setQuery）与顶部「对外路线/政局稳定度/强硬话语权/预算被压」四枚 <span> 只读词条（无 onclick），导致报 intl:itl-chip ap=null；现沿用该探针内 .wa-chip 的 isToggleWa 过滤先例，新增 isToggleItl 只把调 setCont/setTier/setLogKind 的 <button> 筛选胶囊纳入开关断言，真开关仍逐一检查 aria-pressed 与 on 一致性。",
+      "HX.intl 的 .itl-chip 胶囊样式补 0.16s background/color/border-color 过渡（搜索/清除搜索按钮同步加 type=\"button\" 保持 .itl-bar 内控件计数与外观不变），不改变任何筛选逻辑与存档数据。"
+    ]}
+   ]
+  },
   {v:"0.93.117",name:"易居",date:"2026-12-26",
    lead:"「房与车」四个页签（总览/买房/租房/车市）切换时不再整屏重绘：页签胶囊原地换高亮并带过渡，只替换下方表单与资产列表，新页签自动回顶，连点切换更顺手。",
    groups:[
@@ -124906,7 +124915,7 @@ var HX_GD = (function () {
       ".itl-tab{all:unset;flex:none;cursor:pointer;border:1px solid var(--line,#D8CFBB);border-radius:999px;padding:5px 12px;font-size:12.5px;background:#FBF9F3;color:var(--ink,#27384B);white-space:nowrap}",
       ".itl-tab.on{background:#8C3A2B;border-color:#8C3A2B;color:#fff}",
       ".itl-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}",
-      ".itl-chip{all:unset;cursor:pointer;display:inline-block;font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--line,#D8CFBB);background:#FBF9F3;color:var(--ink,#27384B);white-space:nowrap}",
+      ".itl-chip{all:unset;cursor:pointer;display:inline-block;font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--line,#D8CFBB);background:#FBF9F3;color:var(--ink,#27384B);white-space:nowrap;transition:background .16s,color .16s,border-color .16s}",
       ".itl-chip.on{background:#2E4A6B;border-color:#2E4A6B;color:#fff}",
       ".itl-q{flex:1 1 140px;min-width:0;border:1px solid var(--line,#D8CFBB);border-radius:8px;padding:5px 9px;font-size:12.5px;background:#fff;color:var(--ink,#27384B)}",
       ".itl-sel{border:1px solid var(--line,#D8CFBB);border-radius:8px;padding:5px 8px;font-size:12.5px;background:#fff;color:var(--ink,#27384B);max-width:100%}",
@@ -126756,7 +126765,7 @@ var HX_GD = (function () {
     };
     return '<div class="itl-bar">' + chips("cont", [["", "全部大洲"]].concat(CONT.map(function (c) { return [c.id, c.n]; }))) + chips("tier", [["", "全部档位"]].concat(Object.keys(U.TIERS).map(function (k) { return [k, U.TIERS[k].n]; })))
       + '<input class="itl-q" id="itl-q" aria-label="搜索国家、首都或领导人" placeholder="搜国名 / 首都 / 领导人" value="' + esc(ui.q || "") + '" onkeydown="if(event.key===\'Enter\')HX.intl.setQuery(this.value)" onsearch="HX.intl.setQuery(this.value)">'
-      + '<button class="itl-chip" onclick="HX.intl.setQuery(document.getElementById(\'itl-q\').value)">搜索</button>' + (ui.q ? '<button class="itl-chip" onclick="HX.intl.setQuery(\'\')">清除搜索</button>' : "")
+      + '<button type="button" class="itl-chip" onclick="HX.intl.setQuery(document.getElementById(\'itl-q\').value)">搜索</button>' + (ui.q ? '<button type="button" class="itl-chip" onclick="HX.intl.setQuery(\'\')">清除搜索</button>' : "")
       + '<select class="itl-sel" aria-label="国家排序" onchange="HX.intl.setSort(this.value)">' + U.SORTS.map(function (x) { return '<option value="' + x[0] + '"' + ((ui.sort || "gdp") === x[0] ? " selected" : "") + '>按' + x[1] + '排序</option>'; }).join("") + '</select></div>'
       + '<div class="stat-help" style="margin-bottom:8px">共 ' + list.length + ' 个国家（全部 ' + C.length + ' 个建交国）。点卡片看详情。</div>'
       + (list.length ? '<div class="itl-grid">' + list.map(function (co) { return U.cardHtml(I, co, I.sel); }).join("") + '</div>' : '<div class="itl-empty">没有符合筛选条件的国家。</div>');
