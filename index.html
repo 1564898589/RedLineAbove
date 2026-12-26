@@ -51477,11 +51477,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.115";
-var GAME_BUILD="2026-12-25.71";
+var GAME_VERSION="0.93.116";
+var GAME_BUILD="2026-12-25.72";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.116",name:"顺账",date:"2026-12-26",
+   lead:"「个人财务」七个页签（总览/账户/存款/理财/基金债券/贷款/流水）互相切换时不再重绘整屏：页签胶囊原地切换高亮并带过渡，只换下方表单与列表区，新页签自动回到顶部，切换更轻快。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.bank 拆出 tabBodyHtml(G,W) 片段与 refreshBankTab() 局部刷新：处于 bank 屏且 .bk-body/.bk-tabs 在 DOM 中时，setTab 仅更新页签体并原位同步胶囊 on 与 aria-pressed（新增 data-t 与边框过渡），胶囊与顶部标题/回执节点不重建，不调用 root.render()。",
+      "局部切换页签后将外层 .screen 滚动位置归零（切标签回顶），胶囊节点不替换因此键盘焦点不丢。"
+    ]},
+    {kind:"fix",items:[
+      "在 bank 屏且目标页签与当前相同时返回 false 不重复刷新；非 bank 屏或容器缺失时回退原 root.render() 并返回 true（兼容 goBankLoan 等先设页签再 openScreen 的调用）。"
+    ]}
+   ]
+  },
   {v:"0.93.115",name:"精盘",date:"2026-12-26",
    lead:"「股票」行情页点板块筛选或排序时，不再把综指大图、月度柱图、领涨领跌卡整页重画：只换下面那张行情表与「共 N 只」计数，筛选/排序按钮原地亮灯带过渡，页面滚动位置不动，看盘切换更利落。",
    groups:[
@@ -135035,7 +135047,13 @@ var HX_GD = (function () {
 
   /* ================= 界面 ================= */
   var TAB = "home";
-  function setTab(t) { TAB = t; try { root.render(); } catch (e) { } }
+  function setTab(t) {
+    if (t === TAB && root.G && root.G.screen === "bank" && typeof document !== "undefined" && document.querySelector(".bk-body")) return false;
+    TAB = t;
+    if (refreshBankTab()) return true;
+    try { root.render(); } catch (e) { }
+    return true;
+  }
   function readNum(id) { var el = document.getElementById(id); if (!el) return 0; var v = parseFloat(el.value); return isFinite(v) ? v : 0; }
   function readSel(id) { var el = document.getElementById(id); return el ? el.value : ""; }
   function setUi(msg, cls) { var W = ensure(root.G); W.ui = { t: msg, cls: cls || "up", y: ay(root.G), m: fin(root.G.month, 1) }; }
@@ -135075,7 +135093,7 @@ var HX_GD = (function () {
     st.id = CSS_ID;
     st.textContent = [
       ".bk-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px}",
-      ".bk-tab{padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2);font-size:12.5px;color:var(--ink-2);cursor:pointer;transition:background .18s ease,color .18s ease}",
+      ".bk-tab{padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2);font-size:12.5px;color:var(--ink-2);cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease}",
       ".bk-tab:hover{background:var(--paper-3)}",
       ".bk-tab.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}",
       ".bk-receipt{display:flex;gap:8px;align-items:baseline;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--paper-2);font-size:12.5px;color:var(--ink-2);margin-bottom:4px}",
@@ -135296,27 +135314,45 @@ var HX_GD = (function () {
     }).join("") || '<div class="bk-empty">还没有流水。</div>';
     return '<div class="bk-card bk-flow"><div class="bk-h">交易流水 <span class="s">最近 80 笔 · 每笔都能追到来源与去向</span></div>' + rows + "</div>";
   }
+  var TABS_LIST = [["home", "总览"], ["acct", "账户"], ["dep", "存款"], ["plan", "理财"], ["fund", "基金债券"], ["loan", "贷款"], ["flow", "流水"]];
+  function tabBodyHtml(G, W) {
+    if (TAB === "acct") return tabAcct(G, W);
+    if (TAB === "dep") return tabDep(G, W);
+    if (TAB === "plan") return tabPlan(G, W);
+    if (TAB === "fund") return tabFund(G, W);
+    if (TAB === "loan") return tabLoan(G, W);
+    if (TAB === "flow") return tabFlow(G, W);
+    return tabHome(G, W);
+  }
+  function refreshBankTab() {
+    if (typeof document === "undefined" || !root.document) return false;
+    var G = root.G;
+    if (!G || G.screen !== "bank") return false;
+    var bodyEl = document.querySelector(".bk-body"), tabsEl = document.querySelector(".bk-tabs");
+    if (!bodyEl || !tabsEl) return false;
+    var W = ensure(G);
+    bodyEl.innerHTML = tabBodyHtml(G, W);
+    var btns = tabsEl.querySelectorAll(".bk-tab[data-t]");
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute("data-t") === TAB;
+      if (btns[i].classList.contains("on") !== on) btns[i].classList.toggle("on", on);
+      btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    try { var sc = document.querySelector(".screen"); if (sc) sc.scrollTop = 0; } catch (eS) { }
+    return true;
+  }
   function screenHtml() {
     var G = root.G;
     if (!G) return "";
     var W = ensure(G);
     ensureStyle();
-    var tabs = [["home", "总览"], ["acct", "账户"], ["dep", "存款"], ["plan", "理财"], ["fund", "基金债券"], ["loan", "贷款"], ["flow", "流水"]];
-    var tabBar = tabs.map(function (t) {
-      return '<button class="bk-tab' + (TAB === t[0] ? " on" : "") + '" aria-pressed="' + (TAB === t[0] ? "true" : "false") + '" onclick="HX.bank.setTab(\'' + t[0] + '\')">' + t[1] + "</button>";
+    var tabBar = TABS_LIST.map(function (t) {
+      return '<button class="bk-tab' + (TAB === t[0] ? " on" : "") + '" data-t="' + t[0] + '" aria-pressed="' + (TAB === t[0] ? "true" : "false") + '" onclick="HX.bank.setTab(\'' + t[0] + '\')">' + t[1] + "</button>";
     }).join("");
-    var body;
-    if (TAB === "acct") body = tabAcct(G, W);
-    else if (TAB === "dep") body = tabDep(G, W);
-    else if (TAB === "plan") body = tabPlan(G, W);
-    else if (TAB === "fund") body = tabFund(G, W);
-    else if (TAB === "loan") body = tabLoan(G, W);
-    else if (TAB === "flow") body = tabFlow(G, W);
-    else body = tabHome(G, W);
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function" ? root.screenTop("个人财务", ay(G) + "年" + fin(G.month, 1) + "月 · " + esc(root.titleOf ? root.titleOf(G.rank) : "") + " · 月薪 " + yuan(salaryOf(G)), '<button class="icon-btn" onclick="closeScreen()">返回</button>') : '<div class="screen-h"><h2>个人财务</h2></div>')
       + '<div class="screen-body">' + receiptHtml(W)
-      + '<div class="bk-tabs">' + tabBar + "</div>" + body
+      + '<div class="bk-tabs">' + tabBar + '</div><div class="bk-body">' + tabBodyHtml(G, W) + "</div>"
       + "</div></div></div>";
   }
   function navHint(G) {
@@ -135339,7 +135375,7 @@ var HX_GD = (function () {
     _state: function () { return ensure(root.G); }
   };
   HX.bank = {
-    screenHtml: screenHtml, setTab: setTab, navHint: navHint,
+    screenHtml: screenHtml, setTab: setTab, refreshLocal: refreshBankTab, navHint: navHint,
     actMove: actMove, actOpenDep: actOpenDep, actEarlyDep: actEarlyDep,
     actBuyPlan: actBuyPlan, actBuyFund: actBuyFund, actSellFund: actSellFund, actBuyBond: actBuyBond,
     actApplyLoan: actApplyLoan, actPrepay: actPrepay, actArrears: actArrears,
