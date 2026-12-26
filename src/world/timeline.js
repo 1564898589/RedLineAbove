@@ -57,8 +57,8 @@
   function collect(G) {
     var out = [];
     if (!G) return out;
-    /* 1. 国家编年史 */
-    (G.annals || []).forEach(function (a) {
+    /* 1. 国家编年史（含 annalsArc 分年代归档） */
+    (typeof annalsAll === "function" ? annalsAll(G) : (G.annals || [])).forEach(function (a) {
       if (!a || !a.t) return;
       out.push({ y: fin(a.y, absY(a.g)), m: null, k: normAnnalsKind(a.k), rawK: a.k, t: String(a.t), ref: null });
     });

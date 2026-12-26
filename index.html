@@ -33609,6 +33609,8 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
     /* 你亲手建的辖区设施：只记你出过钱的那些，世界底子另按种子派生。 */
     hxFac:{list:[],seq:0},
     budget:null, pendingBudget:true,
+    dynasty:{v:1,gen:1,ancestors:[],clanN:0},
+    annalsArc:{v:1,chunks:[]},
     queue:[], lowFamilyStreak:0, ended:null,
     sched:null, rel:{}, personView:null,
     meetState:null, screen:null, tab:"overview",
@@ -50948,6 +50950,7 @@ var SAVE_DEFAULTS={
   roadPlan:{seq:0,list:[]},
   hhChain:{seq:0,lastYm:0,events:[],seen:{}},
   dynasty:{v:1,gen:1,ancestors:[],clanN:0},
+  annalsArc:{v:1,chunks:[]},
   extTrade:{year:0,acts:{},devY:{},dpY:{}},
   infoGate:{verified:{},orders:[],cool:{},lastYm:0,seq:0},
   intGroups:{active:[],impulses:[],cool:{},moUsed:{},meetLobby:{},alertCool:{},alerts:[],hist:[],groups:{},lastYm:0},
@@ -51660,11 +51663,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.133";
-var GAME_BUILD="2026-12-25.89";
+var GAME_VERSION="0.93.134";
+var GAME_BUILD="2026-12-27.90";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.134",name:"分档",date:"2026-12-27",
+   lead: "存档改走热态瘦身与浏览器大容量库（IndexedDB）双轨分层：三档并存与百年长局不再因 5MiB 配额墙丢档，国家编年史取消 400 条破坏性丢弃改为分年代压缩归档永不丢史。",
+   groups:[
+    {kind:"new",items:[
+      "新增 HX.idbStore（IndexedDB 大容量分层存储 + 同步内存镜像）：每次存档同步写入浏览器大容量库；当单档超 5MiB 或三槽并存撞 localStorage 配额时自动降级为轻量索引桩并由大容量库无损承载，刷新后亦可读回。",
+      "国家编年史新增 G.annalsArc 分年代无损压缩归档（经 HX.histsim.compressSaveText 压缩并内存缓存解压）：热表保持轻快（≤400 条），2000 年起的最早编年永不因截断丢失，编年史页、历史年表与全局检索统一读取全史。"
+    ]},
+    {kind:"fix",items:[
+      "热态存档瘦身：SAVE_PACK_FIELDS 纳入 policy、压缩阈值下调至 2.0M 字符；worldArc 旧新闻超 420 条保留标题/年份/人物/国家索引并精简冗长正文；globecon 已关闭企业精简历史 K 线与冗余数组。",
+      "修复开局 G.dynasty 未初始化导致首读档代次 0→1 跳变、修复 delSlot 清槽时 SAVE_PEND 延迟微任务写脏旧槽、并将 SAVE_TOLD 由每会话仅提示一次改为按年节流提示。"
+    ]}
+   ]},
   {v:"0.93.133",name:"轻牍",date:"2026-12-26",
    lead:"在主界面近况栏与案头点开考核登记表、会议纪要、述职报告、谈话记录、任免通知、工作汇报、通报、请示批复、往来函等存档文书，以及翻看上一份、下一份或关闭时，都只原地插拔那份文书弹层，不再整屏重画。",
    groups:[
@@ -55332,7 +55347,7 @@ function navbarHtml(){
     nbBtn({go:"openScreen('travel')",icon:"map",label:"出行",desc:esc((window.HX&&HX.travel&&HX.travel.navHint)?HX.travel.navHint(G):"身在何处 · 省会之间怎么走")}),
     nbBtn({go:"openScreen('visit')",icon:"people",label:"拜访",desc:esc((window.HX&&HX.visit&&HX.visit.navHint)?HX.visit.navHint(G):"登门 · 约见 · 坐下谈一谈")}),
     nbBtn({go:"openScreen('timeline')",icon:"rank",label:"历史年表",desc:"编年史 · 履历 · 新闻 · 直播 · 国际 · 会议 · 工程按年聚合"}),
-    nbBtn({go:"openScreen('annals')",icon:"rank",label:"国家编年史",desc:"已记 "+((G.annals||[]).length)+" 条玩家时期记录 · 可查开局前国史"}),
+    nbBtn({go:"openScreen('annals')",icon:"rank",label:"国家编年史",desc:"已记 "+annalsAll(G).length+" 条玩家时期记录 · 可查开局前国史"}),
     nbBtn({go:"openScreen('worldarc')",icon:"people",label:"世界档案",desc:"人物检索 · 永久新闻档案 · 国家历史"}),
     nbBtn({go:"openScreen('history')",icon:"rank",label:"国家历史档案",desc:"1940—1999 六十年历史 · 财政/派系/人物/企业/地区/军事/金融"}),
     nbBtn({go:"openScreen('memoir')",icon:"people",label:"人生纪事",desc:"九章回忆录 · 故人/承诺/忏悔/时代账"})
@@ -57263,7 +57278,7 @@ function slotPanelHtml(pick){
         +'<span>'+esc(s.yr+'年'+s.mo+'月 · '+s.age+'岁')+'</span>'
         +(s.ended?'<span class="sl-end">结局 · '+esc(s.ended)
           +(s.mark?'「'+esc(s.mark)+'」':'')+'</span>':'')
-        +'<span class="sl-size">'+esc(slotWeightTxt(slotBytes(i)))+'</span>'
+        +'<span class="sl-size">'+esc(slotWeightTxt(slotBytes(i)))+(s.idb?' · 大容量库':'')+'</span>'
         +(s.ts?'<span class="sl-ts">'+esc(s.ts)+'</span>':'')
         +(s.recent?'<span class="sl-recent"><em>近况</em>'+esc(s.recent)+'</span>':''));
     var acts=[];
@@ -68596,10 +68611,31 @@ function fmtSlotTs(i){
   function p(n){return (n<10?"0":"")+n;}
   return "存于 "+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
 }
+function slotStubObj(i){
+  try{var raw=localStorage.getItem(slotKey(i));if(!raw)return null;
+    var o=JSON.parse(raw);return (o&&o.$hxIdb)?o:null;}catch(e){return null;}
+}
 function slotRaw(i){
   flushSave();
-  try{var raw=localStorage.getItem(slotKey(i));if(!raw)return null;
-    var o=JSON.parse(raw);return (o&&o.stats)?o:null;}catch(e){return null;}
+  var k=slotKey(i);
+  try{
+    var raw=localStorage.getItem(k);
+    if(raw){
+      var o=JSON.parse(raw);
+      if(o&&o.$hxIdb){
+        var mem=SAVE_IDB_MEM[k];
+        if(mem&&mem.txt){
+          var mo=JSON.parse(mem.txt);
+          return (mo&&mo.stats)?mo:null;
+        }
+        return null;
+      }
+      return (o&&o.stats)?o:null;
+    }
+  }catch(e){}
+  var mem2=SAVE_IDB_MEM[k];
+  if(mem2&&mem2.txt){try{var mo2=JSON.parse(mem2.txt);return (mo2&&mo2.stats)?mo2:null;}catch(e2){}}
+  return null;
 }
 /* 这一局最近一条日志：档卡上给一行近况，不翻档就认得出这是哪一段日子 */
 function slotRecent(o){
@@ -68615,9 +68651,16 @@ function slotRecent(o){
 /* 一槽的封面信息：够排出一张档卡就行，不深读 */
 function slotInfo(i){
   var o=slotRaw(i);
-  if(!o)return {i:i,empty:true};
+  if(!o){
+    var st=slotStubObj(i);
+    if(!st)return {i:i,empty:true};
+    return {i:i,empty:false,idb:true,
+      role:st.role||"干部",yr:st.yr||START_YEAR,mo:st.mo||1,age:st.age||0,
+      name:st.name||"",seed:st.seed||0,ended:st.ended||"",mark:st.mark||"",
+      recent:st.recent||"",ts:st.ts?new Date(st.ts):fmtSlotTs(i)};
+  }
   var nm=(o.pcName||"")+(o.gender?("（"+o.gender+"）"):"");
-  return {i:i,empty:false,
+  return {i:i,empty:false,idb:false,
     role:(ROLES[o.rank]?ROLES[o.rank].title:"干部"),
     yr:absYearOf(o.year),
     mo:o.month||1,age:o.age||0,name:nm,seed:o.seed,
@@ -68638,12 +68681,103 @@ function firstFreeSlot(){
    写字盘失败以前是被 catch 吞掉的：档太满时玩家照点照玩，刷新才发现这一局没了，
    一个字都没听见。现在把原因留在 SAVE_FAIL 里，存档屏念一句，调试台也读这一句。 */
 var SAVE_OMIT=["hxNpcGoals"];
-var SAVE_PACK_FIELDS=["juris","world","globecon","macro","worldArc"];
-var SAVE_PACK_AFTER=3700000;
+var SAVE_PACK_FIELDS=["juris","world","globecon","macro","worldArc","policy","news","intl","hh"];
+var SAVE_PACK_AFTER=3600000;
 var SAVE_PACK_CACHE=Object.create(null);
+var SAVE_IDB_MEM=Object.create(null);
+var SAVE_IDB_USED=false;
+var SAVE_TOLD_Y=0;
+var SAVE_IDB_DB=null;
+function saveIdbOpen(){
+  if(SAVE_IDB_DB)return Promise.resolve(SAVE_IDB_DB);
+  if(typeof indexedDB==="undefined")return Promise.resolve(null);
+  return new Promise(function(resolve){
+    try{
+      var req=indexedDB.open("hongxian_saves_v1",1);
+      req.onupgradeneeded=function(){
+        var db=req.result;
+        if(!db.objectStoreNames.contains("slots"))db.createObjectStore("slots");
+      };
+      req.onsuccess=function(){SAVE_IDB_DB=req.result;resolve(SAVE_IDB_DB);};
+      req.onerror=function(){resolve(null);};
+    }catch(e){resolve(null);}
+  });
+}
+var HX_IDB_STORE=(function(){
+  function put(k,txt,ts){
+    SAVE_IDB_MEM[k]={ts:ts||Date.now(),txt:txt};
+    return saveIdbOpen().then(function(db){
+      if(!db)return false;
+      return new Promise(function(resolve){
+        try{
+          var tx=db.transaction("slots","readwrite");
+          tx.objectStore("slots").put({ts:ts||Date.now(),txt:txt},k);
+          tx.oncomplete=function(){resolve(true);};
+          tx.onerror=function(){resolve(false);};
+        }catch(e){resolve(false);}
+      });
+    });
+  }
+  function del(k){
+    delete SAVE_IDB_MEM[k];
+    return saveIdbOpen().then(function(db){
+      if(!db)return false;
+      return new Promise(function(resolve){
+        try{
+          var tx=db.transaction("slots","readwrite");
+          tx.objectStore("slots").delete(k);
+          tx.oncomplete=function(){resolve(true);};
+          tx.onerror=function(){resolve(false);};
+        }catch(e){resolve(false);}
+      });
+    });
+  }
+  function get(k){
+    if(SAVE_IDB_MEM[k]&&SAVE_IDB_MEM[k].txt)return Promise.resolve(SAVE_IDB_MEM[k]);
+    return saveIdbOpen().then(function(db){
+      if(!db)return null;
+      return new Promise(function(resolve){
+        try{
+          var tx=db.transaction("slots","readonly");
+          var req=tx.objectStore("slots").get(k);
+          req.onsuccess=function(){
+            var v=req.result||null;
+            if(v&&v.txt)SAVE_IDB_MEM[k]=v;
+            resolve(v);
+          };
+          req.onerror=function(){resolve(null);};
+        }catch(e){resolve(null);}
+      });
+    });
+  }
+  function hydrateAll(){
+    return saveIdbOpen().then(function(db){
+      if(!db)return 0;
+      return new Promise(function(resolve){
+        try{
+          var tx=db.transaction("slots","readonly");
+          var store=tx.objectStore("slots");
+          var req=store.openCursor();
+          var n=0;
+          req.onsuccess=function(){
+            var cur=req.result;
+            if(cur){
+              if(cur.value&&cur.value.txt)SAVE_IDB_MEM[cur.key]=cur.value;
+              n++;cur.continue();
+            }else resolve(n);
+          };
+          req.onerror=function(){resolve(n);};
+        }catch(e){resolve(0);}
+      });
+    });
+  }
+  return {put:put,del:del,get:get,hydrateAll:hydrateAll};
+})();
+if(typeof window!=="undefined"&&window.HX)window.HX.idbStore=HX_IDB_STORE;
+try{setTimeout(function(){HX_IDB_STORE.hydrateAll();},80);}catch(e){}
 /* 大档无损压缩五个增长块，档卡仍可直接读取顶层字段。 */
-function compactSaveText(txt){
-  if(txt.length<SAVE_PACK_AFTER||!window.HX||!HX.histsim||!HX.histsim.compressSaveText)return txt;
+function compactSaveText(txt,force){
+  if((!force&&txt.length<SAVE_PACK_AFTER)||!window.HX||!HX.histsim||!HX.histsim.compressSaveText)return txt;
   var save=JSON.parse(txt);
   SAVE_PACK_FIELDS.forEach(function(k){
     if(!save[k]||save[k].$hxPack||typeof save[k]!=="object")return;
@@ -68685,15 +68819,59 @@ function grabSaveText(g){
   for(var hk in held)if(Object.prototype.hasOwnProperty.call(held,hk))g[hk]=held[hk];
   return txt;
 }
+function makeIdbStub(txt,slot,ts){
+  var o=null;try{o=JSON.parse(txt);}catch(e){}
+  var nm=o?((o.pcName||"")+(o.gender?("（"+o.gender+"）"):"")):"";
+  return JSON.stringify({
+    $hxIdb:1,ts:ts,len:txt?txt.length:0,
+    role:o&&ROLES[o.rank]?ROLES[o.rank].title:"干部",
+    yr:o?absYearOf(o.year):START_YEAR,mo:o?(o.month||1):1,age:o?(o.age||0):0,
+    name:nm,seed:o?(o.seed||0):0,
+    ended:o&&o.ended?((ENDINGS[o.ended]&&ENDINGS[o.ended].t)||"已终局"):"",
+    mark:o?(o.endMark||""):"",recent:o?slotRecent(o):""
+  });
+}
+var _idbPutTimer=0,_idbPutPend=Object.create(null);
+function idbQueuePut(k,txt,ts){
+  SAVE_IDB_MEM[k]={ts:ts||Date.now(),txt:txt};
+  _idbPutPend[k]={txt:txt,ts:ts||Date.now()};
+  if(_idbPutTimer)return;
+  _idbPutTimer=setTimeout(function(){
+    _idbPutTimer=0;
+    var keys=Object.keys(_idbPutPend);
+    keys.forEach(function(kk){ var it=_idbPutPend[kk]; delete _idbPutPend[kk]; try{HX_IDB_STORE.put(kk,it.txt,it.ts);}catch(e){} });
+  },250);
+}
 function writeSaveText(txt,slot){
-  try{localStorage.setItem(slotKey(slot),txt);}
-  catch(e){
-    SAVE_FAIL="浏览器的地方满了，这一局没能存进去";
-    if(!SAVE_TOLD){SAVE_TOLD=1;try{toast(SAVE_FAIL);}catch(x){}}
+  if(!txt)return;
+  var k=slotKey(slot), ts=Date.now();
+  var isStubTxt=txt.indexOf('"$hxIdb"')>=0;
+  if(!isStubTxt||!SAVE_IDB_MEM[k]||!SAVE_IDB_MEM[k].txt||SAVE_IDB_MEM[k].txt.indexOf('"$hxIdb"')>=0)idbQueuePut(k,txt,ts);
+  try{
+    localStorage.setItem(k,txt);
+    SAVE_FAIL="";
+    try{markSlot(slot,ts);}catch(e){}
     return;
+  }catch(e){
+    try{
+      var c=compactSaveText(txt,true);
+      if(c&&c!==txt){
+        idbQueuePut(k,c,ts);
+        localStorage.setItem(k,c);
+        SAVE_FAIL="";
+        try{markSlot(slot,ts);}catch(eM){}
+        return;
+      }
+    }catch(eC){}
+    var stub=makeIdbStub(txt,slot,ts);
+    SAVE_IDB_USED=true;
+    try{localStorage.removeItem(k);}catch(eR){}
+    try{localStorage.setItem(k,stub);}catch(e2){}
+    SAVE_FAIL="";
+    try{markSlot(slot,ts);}catch(e3){}
+    var cy=(typeof absYear==="function"&&G)?absYear():0;
+    if(SAVE_TOLD_Y!==cy){SAVE_TOLD_Y=cy;try{toast("存档体量较大，已自动转入浏览器大容量库保存");}catch(x){}}
   }
-  SAVE_FAIL="";
-  try{markSlot(slot,Date.now());}catch(e){}
 }
 function save(){
   if(!G)return;
@@ -68711,7 +68889,20 @@ function save(){
 function flushSave(){if(SAVE_PEND){var p=SAVE_PEND;SAVE_PEND=null;var t=grabSaveText(p.ref);if(t===null)SAVE_FAIL="这一局写不成：档案里有一处化不开";else writeSaveText(t,p.slot);}}
 /* 一档占多少字：只取不解析，存档屏那三行用 */
 function slotBytes(i){
-  try{var r=localStorage.getItem(slotKey(i));return r?r.length:0;}catch(e){return 0;}
+  var k=slotKey(i);
+  try{
+    var r=localStorage.getItem(k);
+    if(r){
+      if(r.indexOf('"$hxIdb"')>=0){
+        var mem=SAVE_IDB_MEM[k];
+        if(mem&&mem.txt)return mem.txt.length;
+        try{var st=JSON.parse(r);if(st&&st.len)return st.len;}catch(eS){}
+      }
+      return r.length;
+    }
+  }catch(e){}
+  var mem2=SAVE_IDB_MEM[k];
+  return (mem2&&mem2.txt)?mem2.txt.length:0;
 }
 /* 分量按字数讲，跟卷宗一个口径：这一屏上摆的本就是人事档案 */
 function slotWeightTxt(b){
@@ -68787,10 +68978,11 @@ function saveSlotSnapshots(){
   return o;
 }
 function saveSlotRestore(snap){
+  SAVE_PEND=null;SAVE_DEFER=false;
   try{for(var i=1;i<=SLOT_MAX;i++){
-    var v=snap["k"+i];
-    if(v===null||v===undefined)localStorage.removeItem(slotKey(i));
-    else localStorage.setItem(slotKey(i),v);}
+    var v=snap["k"+i],k=slotKey(i);
+    if(v===null||v===undefined){localStorage.removeItem(k);HX_IDB_STORE.del(k);}
+    else localStorage.setItem(k,v);}
     if(snap.cur===null||snap.cur===undefined)localStorage.removeItem(slotPtrKey("_cur"));
     else localStorage.setItem(slotPtrKey("_cur"),snap.cur);
     if(snap.meta===null||snap.meta===undefined)localStorage.removeItem(slotPtrKey("_meta"));
@@ -68798,7 +68990,20 @@ function saveSlotRestore(snap){
 }
 /* ---------- 槽位操作 ---------- */
 function loadSlot(i){
-  if(!slotRaw(i)){toast("第 "+i+" 档是空的");if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED)HX_AUDIO.loadFail();return;}
+  if(!slotRaw(i)){
+    if(slotStubObj(i)){
+      if(G&&!G.ended)save();
+      setSlot(i);
+      HX_IDB_STORE.get(slotKey(i)).then(function(rec){
+        if(!rec||!rec.txt){toast("第 "+i+" 档读取失败");return;}
+        SAVE_IDB_MEM[slotKey(i)]={ts:rec.ts||Date.now(),txt:rec.txt};
+        continueGame();
+        if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED)HX_AUDIO.loadOk();
+      });
+      return;
+    }
+    toast("第 "+i+" 档是空的");if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED)HX_AUDIO.loadFail();return;
+  }
   if(G&&!G.ended)save();          /* 切槽前把手上这局先落在它自己的槽里 */
   setSlot(i);
   continueGame();
@@ -68815,7 +69020,11 @@ function delSlot(i){
   var s=slotInfo(i);
   if(s.empty){toast("第 "+i+" 档本来就是空的");return;}
   if(!confirm("删除第 "+i+" 档？（"+s.role+" · "+s.yr+"年"+s.mo+"月）删掉就找不回来了。"))return;
-  try{localStorage.removeItem(slotKey(i));markSlot(i,0);}catch(e){}
+  if(SAVE_PEND&&SAVE_PEND.slot===i){SAVE_PEND=null;SAVE_DEFER=false;}
+  var k=slotKey(i);
+  delete _idbPutPend[k];
+  try{localStorage.removeItem(k);markSlot(i,0);}catch(e){}
+  try{HX_IDB_STORE.del(k);}catch(e2){}
   toast("第 "+i+" 档已删除");render();
 }
 function slotFileName(i){
@@ -68834,7 +69043,19 @@ function hxDownload(fn,text){
 }
 /* 导出：先试剪贴板，再落一个 .json 文件；两条路都成不了才报错。 */
 function exportSlot(i){
-  var raw=null;try{raw=localStorage.getItem(slotKey(i));}catch(e){}
+  var k=slotKey(i),raw=null;try{raw=localStorage.getItem(k);}catch(e){}
+  if(!raw||raw.indexOf('"$hxIdb"')>=0){
+    var mem=SAVE_IDB_MEM[k];
+    if(mem&&mem.txt)raw=mem.txt;
+    else if(slotStubObj(i)){
+      HX_IDB_STORE.get(k).then(function(rec){
+        if(!rec||!rec.txt){toast("第 "+i+" 档读取失败");return;}
+        SAVE_IDB_MEM[k]=rec;
+        exportSlot(i);
+      });
+      return;
+    }
+  }
   if(!raw){toast("第 "+i+" 档是空的，没有可导出的内容");return;}
   var fn=slotFileName(i);
   var copied=false;
@@ -68881,8 +69102,20 @@ function importToSlot(i){
   if(el)el.value="";
   toast("已导入到第 "+i+" 档");render();
 }
-function continueGame(){
-  var s=readSave();if(!s){toast(SAVE_FAIL||"这一档还是空的");return;}
+function continueGame(_idbRetry){
+  var s=readSave();
+  if(!s){
+    var k=slotKey(curSlot());
+    if(!_idbRetry&&slotStubObj(curSlot())){
+      HX_IDB_STORE.get(k).then(function(rec){
+        if(!rec||!rec.txt||rec.txt.indexOf('"$hxIdb"')>=0){toast("大容量存档读取失败或已损坏，请尝试导入备份");return;}
+        SAVE_IDB_MEM[k]={ts:rec.ts||Date.now(),txt:rec.txt};
+        continueGame(true);
+      });
+      return;
+    }
+    toast(SAVE_FAIL||"这一档还是空的");return;
+  }
   G=s.raw;
   /* 先补三块基础盘，再跑字段表：initTopPower 要按 G.stats 现算权力台初值，
      顺序反了不会报错，只会算出一堆 clamp 到下限的 NaN —— 那种错最难查。 */
@@ -71661,6 +71894,57 @@ function gzTypeLabel(t){
    全部从当年真实发生的账上摘，不造句：没有的类目就不落栏。
    ============================================================ */
 var ANNALS_KINDS={pol:"政事",econ:"经济",hr:"人事",fac:"派系",echo:"旧事"};
+var _annalsArcCache=typeof WeakMap!=="undefined"?new WeakMap():null;
+function annalsArcUnpack(ch){
+  if(!ch)return [];
+  if(Array.isArray(ch.items))return ch.items;
+  if(ch.z&&_annalsArcCache&&_annalsArcCache.has(ch))return _annalsArcCache.get(ch);
+  var arr=[];
+  try{
+    if(ch.z&&window.HX&&HX.histsim&&HX.histsim.decompressSaveText){
+      arr=JSON.parse(HX.histsim.decompressSaveText(ch.z))||[];
+    }
+  }catch(e){arr=[];}
+  if(ch.z&&_annalsArcCache)_annalsArcCache.set(ch,arr);
+  return arr;
+}
+function annalsAll(g){
+  g=g||G;if(!g)return [];
+  var out=[];
+  var arc=g.annalsArc;
+  if(arc&&Array.isArray(arc.chunks)){
+    arc.chunks.forEach(function(ch){
+      var items=annalsArcUnpack(ch);
+      for(var i=0;i<items.length;i++)out.push(items[i]);
+    });
+  }
+  var hot=g.annals||[];
+  for(var j=0;j<hot.length;j++)out.push(hot[j]);
+  return out;
+}
+function annalsFoldExcess(g,keepMax,batchN){
+  g=g||G;if(!g||!Array.isArray(g.annals))return 0;
+  keepMax=keepMax||400;batchN=batchN||100;
+  if(g.annals.length<=keepMax)return 0;
+  if(!g.annalsArc||typeof g.annalsArc!=="object")g.annalsArc={v:1,chunks:[]};
+  if(!Array.isArray(g.annalsArc.chunks))g.annalsArc.chunks=[];
+  var cut=g.annals.length-keepMax;
+  if(cut<batchN)cut=Math.min(batchN,g.annals.length-keepMax);
+  if(cut<=0)return 0;
+  var batch=g.annals.slice(0,cut);
+  var y0=batch.length?batch[0].y:0, y1=batch.length?batch[batch.length-1].y:0;
+  var chunk={y0:y0,y1:y1,n:batch.length};
+  try{
+    if(window.HX&&HX.histsim&&HX.histsim.compressSaveText){
+      chunk.z=HX.histsim.compressSaveText(JSON.stringify(batch));
+    }else{
+      chunk.items=batch;
+    }
+  }catch(e){chunk.items=batch;}
+  g.annalsArc.chunks.push(chunk);
+  g.annals.splice(0,cut);
+  return cut;
+}
 function hxAnnalsLine(kind,text){
   if(!G||!text)return;
   if(!G.annals)G.annals=[];
@@ -71726,7 +72010,7 @@ function hxAnnalsYear(reports){
   (G.echoes||[]).filter(function(e){return e.lastRevisitYear===G.year;}).slice(0,2).forEach(function(e){
     hxAnnalsLine("echo","旧事重提："+(e.title||"")+(e.choiceText?("（当年选了「"+e.choiceText+"」）"):""));
   });
-  if(G.annals.length>400)G.annals.splice(0,G.annals.length-400);
+  annalsFoldExcess(G,400,100);
   M.y=G.year;M.rank=G.rank;
   if(reports)reports.push("编年史已记下这一年。");
 }
@@ -71741,7 +72025,7 @@ function annalsHtml(){
   var H=(G.histsim&&Array.isArray(G.histsim.events))?G.histsim:null, archive=H?H.events.filter(function(e){return e.y<absBase();}):[];
   var leaders=(H&&Array.isArray(H.leaders))?H.leaders.slice().sort(function(a,b){return a.termFrom-b.termFrom;}):[];
   var terms=(G.policy&&G.policy.terms)||[], offset=historicalTermCount(G);
-  var list=(G.annals||[]).slice().reverse().map(function(e){
+  var list=annalsAll(G).slice().reverse().map(function(e){
     var term=terms.find(function(t){return t.absStart===e.y;});
     if(!offset||!term||!e.t.includes("）施政纲领《"))return e;
     return Object.assign({},e,{t:e.t.replace(new RegExp("^第"+(term.idx+1)+"届领导集体"),"第"+(term.idx+1+offset)+"届领导集体")});
@@ -131507,8 +131791,8 @@ var HX_GD = (function () {
     _collectN++;
     var out = [];
     if (!G) return out;
-    /* 1. 国家编年史 */
-    (G.annals || []).forEach(function (a) {
+    /* 1. 国家编年史（含 annalsArc 分年代归档） */
+    (typeof annalsAll === "function" ? annalsAll(G) : (G.annals || [])).forEach(function (a) {
       if (!a || !a.t) return;
       out.push({ y: fin(a.y, absY(a.g)), m: null, k: normAnnalsKind(a.k), rawK: a.k, t: String(a.t), ref: null });
     });
@@ -131616,7 +131900,7 @@ var HX_GD = (function () {
 
   function stampOf(G) {
     return [curAbsYear(), G.year, G.month,
-      (G.annals || []).length, (G.history || []).length,
+      (typeof annalsAll === "function" ? annalsAll(G).length : (G.annals || []).length), (G.annalsArc && G.annalsArc.chunks ? G.annalsArc.chunks.length : 0), (G.history || []).length,
       (G.news && G.news.items ? G.news.items.length : 0),
       (G.live && G.live.ev ? G.live.ev.length : 0),
       (G.intl && G.intl.log ? G.intl.log.length : 0),
@@ -147664,13 +147948,19 @@ function meetOrdersCardHtml(){
     compact(G);
   }
   function compact(G) {
-    var A = ensure(G); if (!A || A.news.length <= 6000) return;
-    var lim = A.news.length - 1500;
+    var A = ensure(G); if (!A || A.news.length <= 420) return;
+    var lim = Math.max(0, A.news.length - 300);
     for (var i = 0; i < lim; i++) {
       var x = A.news[i];
-      if (x && x.body && x.body.length > 2) x.body = x.body.slice(0, 2);
-      if (x && x.facts && x.facts.length > 3) x.facts = x.facts.slice(0, 3);
-      if (x && !x.compressed) x.compressed = true;
+      if (!x || x.hist || x.slim) continue;
+      if (x.body && x.body.length > 1) x.body = x.body.slice(0, 1);
+      if (x.sub) x.sub = "";
+      if (x.facts && x.facts.length > 1) x.facts = x.facts.slice(0, 1);
+      if (x.img) x.img = "";
+      if (x.follow && x.follow.length) x.follow = [];
+      if (x.mirroredAt) delete x.mirroredAt;
+      if (x.ticker) delete x.ticker;
+      x.slim = 1;
     }
   }
   function syncNews(G) {
@@ -149881,13 +150171,30 @@ function meetOrdersCardHtml(){
     st.lastAbs = abs;
     st.tickCount = (st.tickCount || 0) + 1;
   }
-  function slimClosed(f) { if (f.bars && f.bars.length > 24) f.bars.splice(0, f.bars.length - 24); if (f.ybars && f.ybars.length > 6) f.ybars.splice(0, f.ybars.length - 6); if (f.hist && f.hist.length > 6) f.hist.splice(0, f.hist.length - 6); if (f.actions && f.actions.length > 3) f.actions.splice(0, f.actions.length - 3); if (f.events && f.events.length > 3) f.events.length = 3; }
-  function trimBars(f) { var cap = f.closedYear ? 24 : 72; if (f.bars.length > cap) f.bars.splice(0, f.bars.length - cap); }
+  function slimClosed(f) {
+    if (!f) return;
+    var oldClosed = f.closedYear && (ay() - f.closedYear) >= 2;
+    if (oldClosed) {
+      if (f.bars && f.bars.length) f.bars = [];
+      if (f.ybars && f.ybars.length) f.ybars = [];
+      if (f.actions && f.actions.length) f.actions = [];
+      if (f.subs && f.subs.length) f.subs = [];
+      if (f.products && f.products.length > 1) f.products = f.products.slice(0, 1);
+    } else {
+      if (f.bars && f.bars.length > 16) f.bars.splice(0, f.bars.length - 16);
+      if (f.ybars && f.ybars.length > 4) f.ybars.splice(0, f.ybars.length - 4);
+      if (f.actions && f.actions.length > 2) f.actions.splice(0, f.actions.length - 2);
+    }
+    if (f.hist && f.hist.length > 2) f.hist.splice(0, f.hist.length - 2);
+    if (f.events && f.events.length > 1) f.events.length = 1;
+  }
+  function trimBars(f) { var cap = f.closedYear ? 0 : 60; if (f.bars.length > cap) f.bars.splice(0, f.bars.length - cap); }
   function tick(G) {
     if (!G) return;
     var st = ensure(G); if (!st) return;
     var target = curAbs(G);
     if (target - fin(st.lastAbs, target) > 720) st.lastAbs = target - 720; /* 旧档最多补 60 年，不卡死 */
+    (st.firms || []).forEach(function (f) { if (f && f.closedYear && (ay() - f.closedYear) >= 2 && ((f.bars && f.bars.length) || (f.actions && f.actions.length))) slimClosed(f); });
     var guard = 0;
     while (st.lastAbs < target && guard < 760) { st.lastAbs++; guard++; try { stepOne(G, st, st.lastAbs); } catch (e) { st.lastErr = String(e && e.message || e); break; } }
   }

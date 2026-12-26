@@ -1124,8 +1124,24 @@
     st.lastAbs = abs;
     st.tickCount = (st.tickCount || 0) + 1;
   }
-  function slimClosed(f) { if (f.bars && f.bars.length > 24) f.bars.splice(0, f.bars.length - 24); if (f.ybars && f.ybars.length > 6) f.ybars.splice(0, f.ybars.length - 6); if (f.hist && f.hist.length > 6) f.hist.splice(0, f.hist.length - 6); if (f.actions && f.actions.length > 3) f.actions.splice(0, f.actions.length - 3); if (f.events && f.events.length > 3) f.events.length = 3; }
-  function trimBars(f) { var cap = f.closedYear ? 24 : 72; if (f.bars.length > cap) f.bars.splice(0, f.bars.length - cap); }
+  function slimClosed(f) {
+    if (!f) return;
+    var oldClosed = f.closedYear && (ay() - f.closedYear) >= 2;
+    if (oldClosed) {
+      if (f.bars && f.bars.length) f.bars = [];
+      if (f.ybars && f.ybars.length) f.ybars = [];
+      if (f.actions && f.actions.length) f.actions = [];
+      if (f.subs && f.subs.length) f.subs = [];
+      if (f.products && f.products.length > 1) f.products = f.products.slice(0, 1);
+    } else {
+      if (f.bars && f.bars.length > 16) f.bars.splice(0, f.bars.length - 16);
+      if (f.ybars && f.ybars.length > 4) f.ybars.splice(0, f.ybars.length - 4);
+      if (f.actions && f.actions.length > 2) f.actions.splice(0, f.actions.length - 2);
+    }
+    if (f.hist && f.hist.length > 2) f.hist.splice(0, f.hist.length - 2);
+    if (f.events && f.events.length > 1) f.events.length = 1;
+  }
+  function trimBars(f) { var cap = f.closedYear ? 0 : 60; if (f.bars.length > cap) f.bars.splice(0, f.bars.length - cap); }
   function tick(G) {
     if (!G) return;
     var st = ensure(G); if (!st) return;
