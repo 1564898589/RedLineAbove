@@ -4897,7 +4897,7 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
 .polx-tt{font-size:11px; color:var(--ink-3); margin-left:2px;}
 .polx-tabs{margin-left:auto; display:flex; gap:6px; flex-wrap:wrap;}
 .polx-tab{font-size:11.5px; padding:5px 11px; border-radius:20px; border:1px solid var(--line-2);
-  background:#FDFCF8; color:var(--ink-2);}
+  background:#FDFCF8; color:var(--ink-2); transition:background-color .16s,color .16s,border-color .16s;}
 .polx-tab em{font-style:normal; font-size:10px; color:var(--ink-3); margin-left:4px;}
 .polx-tab.on{background:var(--navy); border-color:var(--navy); color:#F6F2E7;}
 .polx-tab.on em{color:#D8CFBB;}
@@ -51518,11 +51518,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.124";
-var GAME_BUILD="2026-12-25.80";
+var GAME_VERSION="0.93.125";
+var GAME_BUILD="2026-12-25.81";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.125",name:"轻策",date:"2026-12-26",
+   lead:"「时代政策」里切换往届与本届政策、点选某条政策看详情、点选地区看分布时，不再整屏重画：只换 .polx-wrap 里的内容卡片，点往届页签回到顶部、点政策卡与地区保留原滚动位置，正在操作的按钮焦点也不丢。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.policy 把 .polx-wrap 内部拼装抽成模块级 polxWrapInnerHtml(G)，screenHtml 改为复用同一片段并保留外层 .polx-wrap 节点；新增 polxLocal(opts)：处于 policy 屏且 .polx-wrap 在位时只替换其 innerHTML，不重建 .screen 外壳。",
+      "uiPick、uiPickTerm、uiPickRegion 在局部刷新成功时免 root.render()（_sel、_selTerm、_selRegion、_uiMsg 均为模块内纯界面视图状态，不落存档）；uiPickTerm 切届次后滚回 .screen 顶部，uiPick/uiPickRegion 保留原滚动位置，并按原控件 id、onchange 或 onclick 归还焦点（preventScroll）。"
+    ]},
+    {kind:"fix",items:[
+      "不在 policy 屏、政策数据缺失或 .polx-wrap 容器缺失时回退原 root.render() 全量重绘（uiPickTerm 仍回顶），真实政策操作 uiAct 照旧走 save()+render() 全量刷新。"
+    ]}
+   ]
+  },
   {v:"0.93.124",name:"轻盘",date:"2026-12-26",
    lead:"「东澜证券交易所」个股详情里切换月 K 线区间（半年/一年/两年/全部）时，不再整页重画：行情卡、统计格与右侧交易台原地不动，只换中间 K 线图和区间按钮，买卖股数输入框里填到一半的数字与滚动位置都不会丢。",
    groups:[
@@ -109748,12 +109760,12 @@ var HX_GD = (function () {
       + '<div class="polx-arch-det">' + (det || '<div class="map-note" style="margin-top:0">先任满一届，这里才会有可查的任期总结；点左侧某一届打开。</div>') + '</div></div>', "", "polx-arch-card");
   }
 
-  function screenHtml() {
+  function polxWrapInnerHtml(G) {
     var G = root.G;
-    if (!G || !G.juris || !G.juris.prov || !root.screenTop) return root.gameHtml ? root.gameHtml() : "";
+    if (!G || !G.juris || !G.juris.prov || !root.screenTop) return "";
     var P = ensure(G);
     var curTerm = currentTerm(P);
-    if (!curTerm) return root.gameHtml ? root.gameHtml() : "";
+    if (!curTerm) return "";
     var terms = P.terms || [];
     var snap = snapshot(G);
     var hist = P.history || [], last = hist.length ? hist[hist.length - 1] : null;
@@ -109771,9 +109783,7 @@ var HX_GD = (function () {
     var selP = _sel ? P.policies[_sel] : null;
     if (selP && !plist.some(function (p) { return p.id === selP.id; })) { selP = plist[0] || null; _sel = selP ? selP.id : null; }
     var archived = viewTerm.idx !== curTerm.idx && !!viewTerm.summary;
-    var top = root.screenTop("时代政策", absY() + "年 · 第 " + displayTerm(G, curTerm.idx) + " 届领导集体 · " + curTerm.program.title + " · 你可参与层级：" + LEVEL_NAME[playerLevel(G)],
-      '<button class="icon-btn" onclick="closeScreen()">返回</button>');
-    var body = '<div class="polx-wrap">'
+    var body = ""
       + ( _uiMsg ? '<div class="polx-msg"><b>操作回执</b>' + esc(_uiMsg) + '</div>' : "")
       + '<div class="polx-hero">' + overviewCard(G, viewTerm, curTerm, snap, P, terms) + '</div>'
       + '<div class="polx-cols">'
@@ -109790,16 +109800,56 @@ var HX_GD = (function () {
       + '</aside></div>'
       + budgetCard(G, viewTerm, curTerm, P, snap)
       + archiveCard(G, terms, curTerm)
-      + '</div>';
-    return '<div class="screen polx-screen"><div class="screen-in">' + top + '<div class="screen-body">' + body + '</div></div></div>';
+      ;
+    return body;
   }
-  function uiPick(id) { _sel = id; _uiMsg = ""; if (root.render) root.render(); }
+  function screenHtml() {
+    var G = root.G;
+    if (!G || !G.juris || !G.juris.prov || !root.screenTop) return root.gameHtml ? root.gameHtml() : "";
+    var P = ensure(G);
+    var curTerm = currentTerm(P);
+    if (!curTerm) return root.gameHtml ? root.gameHtml() : "";
+    var top = root.screenTop("时代政策", absY() + "年 · 第 " + displayTerm(G, curTerm.idx) + " 届领导集体 · " + curTerm.program.title + " · 你可参与层级：" + LEVEL_NAME[playerLevel(G)],
+      '<button class="icon-btn" onclick="closeScreen()">返回</button>');
+    return '<div class="screen polx-screen"><div class="screen-in">' + top + '<div class="screen-body"><div class="polx-wrap">' + polxWrapInnerHtml(G) + '</div></div></div></div>';
+  }
+  function polxLocal(opts) {
+    var G = root.G, doc = root.document;
+    if (!G || !doc || G.screen !== "policy" || !G.juris || !G.juris.prov) return false;
+    var wrap = doc.querySelector(".polx-wrap"); if (!wrap) return false;
+    opts = opts || {};
+    var sc = wrap.closest ? wrap.closest(".screen") : null, prevTop = sc ? sc.scrollTop : 0;
+    var active = doc.activeElement, rKey = null, rKind = "";
+    if (active && wrap.contains(active)) {
+      if (active.id) { rKey = active.id; rKind = "id"; }
+      else if (active.getAttribute("onchange")) { rKey = active.getAttribute("onchange"); rKind = "onchange"; }
+      else if (active.getAttribute("onclick")) { rKey = active.getAttribute("onclick"); rKind = "onclick"; }
+    }
+    var html = polxWrapInnerHtml(G);
+    if (!html) return false;
+    wrap.innerHTML = html;
+    if (typeof root.armClickables === "function") { try { root.armClickables(wrap); } catch (eA) { } }
+    if (typeof root.armLandmarks === "function") { try { root.armLandmarks(wrap); } catch (eL) { } }
+    if (rKey) {
+      var cands = wrap.querySelectorAll("[id],[onchange],[onclick]"), hit = null;
+      for (var i = 0; i < cands.length; i++) {
+        if (rKind === "id" && cands[i].id === rKey) { hit = cands[i]; break; }
+        if (rKind !== "id" && cands[i].getAttribute(rKind) === rKey) { hit = cands[i]; break; }
+      }
+      if (hit && hit.focus) { try { hit.focus({ preventScroll: true }); } catch (e1) { } }
+    }
+    if (sc) { try { sc.scrollTop = opts.topScroll ? 0 : prevTop; } catch (e2) { } }
+    return true;
+  }
+  function uiPick(id) { _sel = id; _uiMsg = ""; if (polxLocal({})) return true; if (root.render) root.render(); return false; }
   function uiPickTerm(i) {
     _selTerm = (i === currentTerm(ensure(root.G)).idx) ? null : i; _sel = null; _uiMsg = "";
+    if (polxLocal({ topScroll: true })) return true;
     if (root.render) root.render();
     try { var sc = root.document ? root.document.querySelector(".screen") : null; if (sc) sc.scrollTop = 0; } catch (e) { }
+    return false;
   }
-  function uiPickRegion(name) { _selRegion = name; if (root.render) root.render(); }
+  function uiPickRegion(name) { _selRegion = name; if (polxLocal({})) return true; if (root.render) root.render(); return false; }
   function uiAct(op, arg) {
     var G = root.G;
     if (!G) return;
@@ -109879,6 +109929,7 @@ var HX_GD = (function () {
     currentTerm: function (G) { return currentTerm(ensure(G)); },
     _empty: emptyPolicy
   };
+  API.refreshLocal = function () { return polxLocal({}); };
   HX.policy = API;
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 </script>
