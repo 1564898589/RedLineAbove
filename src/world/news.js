@@ -186,19 +186,52 @@
     }
     var g = prev.gdp > 0 ? (cur.gdp / prev.gdp - 1) * 100 : 0;
     var dir = g >= 0 ? "增长" : "下降";
+    var gv = Math.abs(n1(g)) + "%", gs = (g >= 0 ? "+" : "") + n1(g) + "%";
+    var cyc = null; try { cyc = root.HX && HX.macro && HX.macro.cycle ? HX.macro.cycle(G) : null; } catch (eC) { }
+    var cycNote = cyc ? ("当前宏观景气处于「" + cyc.phase + "」区间，") : "";
+    var idxE = Math.abs(Math.round(fin(year, 1) * 7 + fin(G.seed, 0))) % 6;
+    var ecoTitles = [
+      "全国经济总量达 " + wan(cur.gdp) + "，同比" + dir + " " + gv,
+      "年度经济核算出炉：" + wan(cur.gdp) + "大盘" + (g >= 2.5 ? "稳步抬升" : (g <= 0 ? "承压回落" : "温和放缓")) + "（" + gs + "）",
+      "总量 " + wan(cur.gdp) + "、同比 " + gs + "：东澜经济交出年度账单",
+      (g >= 3 ? "景气带动放量" : (g <= 0 ? "周期下行承压" : "平稳换挡运行")) + "：全国生产总值录得 " + wan(cur.gdp) + "（" + gs + "）",
+      "东澜年度总账：" + wan(cur.gdp) + "背后，财政与就业同步校准",
+      "宏观年报观察：" + wan(cur.gdp) + "体量下同比" + dir + " " + gv + "，结构分化显现"
+    ];
+    var ecoSubs = [
+      "年度地区生产总值汇总发布：总量与增速一升一稳",
+      cycNote + "财政收支与企业进出同步折射经济温度",
+      "三十二省核算数据汇齐，" + (cur.rev >= cur.exp ? "财政账面留有结余" : "收支紧平衡仍需留意"),
+      "总量口径保持连贯，" + (cur.jobs >= 0 ? "城镇就业继续净增" : "就业市场压力抬升"),
+      "经济观察： headline 增速之外更看财政腾挪与企业活力",
+      "本年度各地区核算数据公布，债务与税源结构成焦点"
+    ];
+    var ecoLeads = [
+      "据各地区汇总数据，本年度全国生产总值 " + wan(cur.gdp) + "，较上年" + dir + " " + gv + "；上年同期为 " + wan(prev.gdp) + "。",
+      cycNote + "全国核算总量录得 " + wan(cur.gdp) + "，较上年基数 " + wan(prev.gdp) + " " + dir + " " + gv + "。",
+      "年度经济总账于岁末收口：全国合计 " + wan(cur.gdp) + "，实际名义变动" + dir + " " + gv + "，各省梯次分化依然清晰。",
+      "统计汇算显示，本年度经济总量站上 " + wan(cur.gdp) + "（同比 " + gs + "），相较上年 " + wan(prev.gdp) + " 呈现" + (g >= 2.5 ? "扩张" : (g <= 0 ? "收缩" : "平缓")) + "态势。"
+    ];
+    var altLeads = [
+      "《公共评论》注意到，总量数字之外，收支差与就业净变动才是决定下一年腾挪空间的关键。",
+      "《公共评论》指出，" + (cur.rev >= cur.exp ? "账面结余并不等于基层宽裕" : "收支缺口叠加债务付息正在压缩地方投资余地") + "。",
+      "《公共评论》提醒，单看 " + gs + " 的总量容易忽略企业新设与注销背后的就业再分配。",
+      "《公共评论》分析，结合当前" + (cyc ? cyc.phase : "周期") + "态势，下一年的财政与信贷节奏比总量数字更关键。"
+    ];
+    var ecoOutlets = ["zsrb", "cjgc", "zsrb", "cjgc", "ggpl", "zsrb"];
     add(G, {
-      cat: "finance", ticker: true, importance: 2, outlet: "zsrb",
-      title: "全国经济总量达 " + wan(cur.gdp) + "，同比" + dir + " " + Math.abs(n1(g)) + "%",
-      sub: "年度地区生产总值汇总发布：总量与增速一升一稳",
+      cat: "finance", ticker: true, importance: 2, outlet: ecoOutlets[idxE],
+      title: ecoTitles[idxE],
+      sub: ecoSubs[idxE].replace("headline ", ""),
       body: [
-        "据各地区汇总数据，本年度全国生产总值 " + wan(cur.gdp) + "，较上年" + dir + " " + Math.abs(n1(g)) + "%；上年同期为 " + wan(prev.gdp) + "。",
+        ecoLeads[idxE % ecoLeads.length],
         "财政收入 " + wan(cur.rev) + "，财政支出 " + wan(cur.exp) + "，" + (cur.rev >= cur.exp ? "收支结余 " : "收支缺口 ") + wan(Math.abs(cur.rev - cur.exp)) + "；年末债务余额 " + wan(cur.debt) + "。",
         "企业方面，全年新设 " + Math.round(cur.founded) + " 家、注销 " + Math.round(cur.closed) + " 家，城镇就业岗位净" + (cur.jobs >= 0 ? "增 " : "减 ") + Math.abs(Math.round(cur.jobs)) + " 个。"
       ],
-      facts: [{ k: "全国GDP", v: wan(cur.gdp) }, { k: "同比", v: (g >= 0 ? "+" : "") + n1(g) + "%" }, { k: "财政收入", v: wan(cur.rev) }, { k: "债务余额", v: wan(cur.debt) }],
+      facts: [{ k: "全国GDP", v: wan(cur.gdp) }, { k: "同比", v: gs }, { k: "财政收入", v: wan(cur.rev) }, { k: "债务余额", v: wan(cur.debt) }],
       eventKey: "eco:" + year,
-      altTitle: "增速 " + (g >= 0 ? "+" : "") + n1(g) + "% 背后：财政缺口与就业账本更值得细看",
-      altLead: "《公共评论》注意到，总量数字之外，收支差与就业净变动才是决定下一年腾挪空间的关键。"
+      altTitle: "增速 " + gs + " 背后：财政缺口与就业账本更值得细看",
+      altLead: altLeads[idxE % altLeads.length]
     });
     /* 地区增速榜 */
     var list = rows.map(function (r) {
@@ -208,10 +241,17 @@
     if (list.length >= 3) {
       list.sort(function (a, b) { return b.g - a.g; });
       var top = list.slice(0, 3), low = list.slice(-2).reverse();
+      var idxR = Math.abs(Math.round(fin(year, 1) * 5 + fin(G.seed, 0))) % 4;
+      var rkTitles = [
+        "地区增速榜：" + top[0].name + "领跑（+" + n1(top[0].g) + "%），" + low[0].name + "增速垫底",
+        "省域赛马：" + top[0].name + "居首、" + low[0].name + "承压，首尾相差 " + n1(top[0].g - low[0].g) + " 个点",
+        "三十二省年度排位：前三落定" + top[0].name + "、" + top[1].name + "、" + top[2].name,
+        "区域分化扫描：" + top[0].name + "提速至 " + n1(top[0].g) + "%，" + low[0].name + "仍待破局"
+      ];
       add(G, {
-        cat: "local", importance: 2, outlet: "dfrb", ticker: true,
-        title: "地区增速榜：" + top[0].name + "领跑（+" + n1(top[0].g) + "%），" + low[0].name + "增速垫底",
-        sub: "各地区经济增速分化，" + top[0].name + "、 " + top[1].name + "、 " + top[2].name + "居前",
+        cat: "local", importance: 2, outlet: idxR % 2 === 0 ? "dfrb" : "cjgc", ticker: true,
+        title: rkTitles[idxR],
+        sub: "各地区经济增速分化，" + top[0].name + "、" + top[1].name + "、" + top[2].name + "居前",
         body: [
           "按各地区上报数据计算，增速前三为 " + top.map(function (x) { return x.name + "（" + (x.g >= 0 ? "+" : "") + n1(x.g) + "%）"; }).join("、") + "。",
           "增速靠后的为 " + low.map(function (x) { return x.name + "（" + (x.g >= 0 ? "+" : "") + n1(x.g) + "%）"; }).join("、") + "，与头部地区差距 " + n1(top[0].g - low[0].g) + " 个百分点。",
@@ -224,9 +264,15 @@
     }
     /* 企业动态 */
     if (cur.founded + cur.closed > 0) {
+      var idxF = Math.abs(Math.round(fin(year, 1) * 3 + fin(G.seed, 0))) % 3;
+      var fndTitles = [
+        "全年新设企业 " + Math.round(cur.founded) + " 家、注销 " + Math.round(cur.closed) + " 家，就业净" + (cur.jobs >= 0 ? "增 " : "减 ") + Math.abs(Math.round(cur.jobs)) + " 人",
+        "工商年报：新设 " + Math.round(cur.founded) + " 家对冲注销 " + Math.round(cur.closed) + " 家，岗位净变 " + (cur.jobs >= 0 ? "+" : "") + Math.round(cur.jobs),
+        "市场主体进出账：" + Math.round(cur.founded) + " 家入场、" + Math.round(cur.closed) + " 家离场，税源合计 " + wan(cur.tax)
+      ];
       add(G, {
         cat: "finance", importance: 1, outlet: "cygc",
-        title: "全年新设企业 " + Math.round(cur.founded) + " 家、注销 " + Math.round(cur.closed) + " 家，就业净" + (cur.jobs >= 0 ? "增 " : "减 ") + Math.abs(Math.round(cur.jobs)) + " 人",
+        title: fndTitles[idxF],
         sub: "企业池年度进出账：新设与注销相抵后净增 " + Math.max(0, Math.round(cur.founded - cur.closed)) + " 家",
         body: [
           "本年度各地区企业池新设 " + Math.round(cur.founded) + " 家、注销 " + Math.round(cur.closed) + " 家；企业税收合计 " + wan(cur.tax) + "。",

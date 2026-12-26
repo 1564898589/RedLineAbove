@@ -345,9 +345,16 @@
       var rel = I.own.gdp0 > 0 && I.own.gdp > 0 ? (c.gdp / Math.max(1, I.own.gdp)) / (co.gdp / I.own.gdp0) - 1 : 0;
       var milT = clamp(co.mil + clamp(rel, -0.4, 0.4) * 2 + (wars ? 6 : 0), 10, 97);
       c.mil = clamp(c.mil + (milT - c.mil) * 0.08 + (r() - 0.5) * 0.8, 5, 98);
-      c.tech = clamp(c.tech + (0.35 + (dev === 2 ? 0.55 : 0.15) + itc + r() * 0.5) * se.techMul * (1 - c.tech / 96) * 2, 5, 97);
-      var stT = clamp(56 + (g - 3) * 1.2 - (c.infl > 10 ? 6 : 0) - (c.debt > 100 ? 6 : 0) - wars * 10 - Math.min(3, sancIn) * 4 + (c.stability < 30 ? 20 : 0) + ist, 8, 98);
-      c.stability = clamp(Math.round(c.stability + (stT - c.stability) * 0.4 + (r() - 0.5) * 5), 5, 99);
+      /* 0.93.138 防收敛：按禀赋/发展阶段/制度分化的科技上限与稳态锚，叠加周期与战乱侵蚀 */
+      var techCap = dev === 2 ? 96 : (dev === 1 ? 82 : 66);
+      var techErode = (wars > 0 ? 0.45 * wars : 0) + (sancIn > 0 ? 0.2 * sancIn : 0) + (c.stability < 40 ? 0.35 : 0);
+      var techRoom = clamp(1 - c.tech / techCap, -0.15, 1);
+      c.tech = clamp(c.tech + (0.28 + (dev === 2 ? 0.52 : (dev === 1 ? 0.24 : 0.10)) + itc + r() * 0.42) * se.techMul * techRoom * 1.8 - techErode, 12, 97);
+      var coH = hstr("gov|" + co.id + "|" + fin(G && G.seed, 1));
+      var govBase = 38 + (coH % 34) + (dev === 2 ? 6 : (dev === 0 ? -4 : 0)) + (co.res > 0.08 && c.stability < 45 ? -5 : 0);
+      var cycSwing = Math.sin(year * 0.48 + (coH % 19)) * 7;
+      var stT = clamp(govBase + cycSwing + (g - 3) * 1.2 - (c.infl > 10 ? 6 : 0) - (c.debt > 100 ? 6 : 0) - wars * 12 - Math.min(3, sancIn) * 4.5 + (c.stability < 28 ? 12 : 0) + ist * 1.4, 8, 96);
+      c.stability = clamp(Math.round(c.stability + (stT - c.stability) * 0.32 + (r() - 0.5) * 6), 8, 96);
       c.inst = { y: year, g: ig, infl: ii, tech: itc, stab: ist, def: idf };
       c.stage = { k: stg.k, name: stg.name, since: (prevSk !== null && prevSk === stg.k && c.stage && c.stage.since) ? c.stage.since : year, y: year, g: se.g, techMul: se.techMul };
       if (prevSk !== null && prevSk !== stg.k) {

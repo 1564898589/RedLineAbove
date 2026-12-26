@@ -17804,7 +17804,10 @@ function archUseTable(){
   return G.archUse;
 }
 function archUsed(id){var t=archUseTable();return t?(t[id]||0):0;}
-function archMarkUsed(id){var t=archUseTable();if(t)t[id]=(t[id]||0)+1;}
+function archMarkUsed(id){
+  var t=archUseTable();if(t)t[id]=(t[id]||0)+1;
+  if(G){G.archUsedY=G.archUsedY||{};G.archUsedY[id]=absYear();}
+}
 function archDef(a){
   if(!a||!a.id||!a.name)return null;
   if(ARCH_BY[a.id]){HISTORY_ARCHETYPES._dups.push(a.id);return ARCH_BY[a.id];}
@@ -17942,10 +17945,15 @@ function pickArchetype(r,opt){
     var over=(p&&p.stage!==undefined)?(p.stage-ti):0;
     wt[a.id]=over>0?Math.max(0.06,1-0.34*over):1;
     if(opt.pool&&a.pool!==opt.pool)return false;
-    /* 一条原型默认只演一次：机制写出来是给人看的，同一个"满意度是填出来的"
-       在一局里出现三遍就成了注水。允许重演的条目（repeat:1）走 cd 闸门。
-       注意判的是"已经演过"—— 写成 !archUsed 会把整层锁死：从没演过的才该被筛掉。 */
-    if(!a.repeat&&archUsed(a.id))return false;
+    /* 0.93.138 长周期重演：同一条原型优先演未见过的新条目；若已演过且距今满 15 年（跨代/长局），
+       允许以 0.28 低权重回归候选，兼顾单局不注水与百年多代可重演。 */
+    var archReplayW=1;
+    if(!a.repeat&&archUsed(a.id)){
+      var ly=(G&&G.archUsedY&&G.archUsedY[a.id])||0;
+      if(!ly||(absYear()-ly)<15)return false;
+      archReplayW=0.28;
+    }
+    wt[a.id]=(wt[a.id]||1)*archReplayW;
     if(!cdOk("arch_"+a.id,a.cd||{months:ARCH_CD_MONTHS}))return false;
     if(!condOk(a.triggerConditions))return false;
     if(a.suitableDepartments&&a.suitableDepartments.length&&G.dept
@@ -33652,6 +33660,7 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
     budget:null, pendingBudget:true,
     dynasty:{v:1,gen:1,ancestors:[],clanN:0},
     annalsArc:{v:1,chunks:[]},
+    worldClock:null,
     queue:[], lowFamilyStreak:0, ended:null,
     sched:null, rel:{}, personView:null,
     meetState:null, screen:null, tab:"overview",
@@ -51059,6 +51068,8 @@ var SAVE_DEFAULTS={
   hhChain:{seq:0,lastYm:0,events:[],seen:{}},
   dynasty:{v:1,gen:1,ancestors:[],clanN:0},
   annalsArc:{v:1,chunks:[]},
+  /* 0.93.138 独立世界时钟与大事自动暂停状态（HX.worldClock） */
+  worldClock:null,
   extTrade:{year:0,acts:{},devY:{},dpY:{}},
   infoGate:{verified:{},orders:[],cool:{},lastYm:0,seq:0},
   intGroups:{active:[],impulses:[],cool:{},moUsed:{},meetLobby:{},alertCool:{},alerts:[],hist:[],groups:{},lastYm:0},
@@ -51771,11 +51782,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.137";
-var GAME_BUILD="2026-12-27.93";
+var GAME_VERSION="0.93.138";
+var GAME_BUILD="2026-12-27.94";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.138",name:"长流",date:"2026-12-27",
+   lead: "上线独立世界时钟（HX.worldClock）支持按月/季/年观世快进与六类大事自动暂停；历史原型支持 15 年长周期重演、新闻年度宏观稿件去模板化轮换、列国科技与稳定度防收敛分化。",
+   groups:[
+    {kind:"new",items:[
+      "新增独立世界时钟（HX.worldClock）：支持按月、按季、按年或 3 年快进推进世界历史，并在家族代际、国际战事、宏观危机、高层换届、股市企潮、仕途终局六类大事触发时自动暂停留痕。"
+    ]},
+    {kind:"tune",items:[
+      "历史原型事件新增 15 年跨代低权重重演窗口：单局内优先抽未见原型，百年多代长局可自然重演经典政治困境；年度经济/省域/企业新闻新增多套导语与标题轮换，消除长局千篇一律模板感。",
+      "国际模拟按各国禀赋、发展阶段与制度差异化科技上限与稳态锚，并纳入战乱制裁侵蚀，防止百年后 33 国科技与稳定度趋同收敛。"
+    ]}
+   ]},
   {v:"0.93.137",name:"景气",date:"2026-12-27",
    lead: "打通宏观经济周期、国内企业破产出清与持续创业、股市退市释名额新陈交替与省际追赶收敛，消除百年长局通胀/失业率钉死与企业股市僵化。",
    groups:[
@@ -120046,13 +120068,15 @@ var HX_GD = (function () {
     var D = ensure(G0());
     return '<div class="card"><div class="card-h"><h2>家族传承 · 接棒续局</h2><span class="tagline">已传承至第 ' + D.gen + ' 代</span></div><div class="card-b">'
       + '<p style="line-height:1.8;font-size:13px">你这一生的荣辱已经写定，但家门还能往下传。由成年子女或族中晚辈接棒，不必退回开局：你修过的桥路、治过的省情、攒下的家产与全部编年史都会留给下一代。若这一代曾有污点，后辈也能接，只是要从更底层自己爬起来。</p>'
-      + '<div class="btn-row" style="margin-top:10px"><button type="button" class="btn seal" onclick="HX.succession.openDom()">选择接棒人 / 看子女培养</button></div>'
+      + '<div class="btn-row" style="margin-top:10px"><button type="button" class="btn seal" onclick="HX.succession.openDom()">选择接棒人 / 看子女培养</button> '
+      + '<button type="button" class="btn ghost" onclick="HX.worldClock.openDom()">独立世界时钟 · 观世快进</button></div>'
       + '</div></div>';
   }
   function familyEntryHtml() {
     if (!G0()) return "";
     var D = ensure(G0());
-    return '<p style="margin-top:10px"><button type="button" class="btn seal" onclick="HX.succession.openDom()">子女培养与家族接棒（当前第 ' + D.gen + ' 代）</button></p>';
+    return '<p style="margin-top:10px"><button type="button" class="btn seal" onclick="HX.succession.openDom()">子女培养与家族接棒（当前第 ' + D.gen + ' 代）</button> '
+      + '<button type="button" class="btn ghost" onclick="HX.worldClock.openDom()">独立世界时钟 · 观世快进</button></p>';
   }
 
   HX.succession = {
@@ -120061,6 +120085,200 @@ var HX_GD = (function () {
     quote: quote, succeedWith: succeedWith, pickPlace: pickPlace,
     openDom: openDom, closeDom: closeDom, refreshIfOpen: refreshIfOpen, cultDom: cultDom, adoptDom: adoptDom, waitHeirDom: waitHeirDom, succeedDom: succeedDom,
     bodyHtml: bodyHtml, endingCardHtml: endingCardHtml, familyEntryHtml: familyEntryHtml, CULT: CULT
+  };
+
+  /* ============================================================
+     HX.worldClock —— 独立世界时钟与 6 类大事自动暂停快进（P1-2，0.93.138「长流」）
+     支持按月/季/年推进世界时间，命中 6 类开启监控的大事时自动暂停并留痕：
+     1. succession（家族代际/幼子成年） 2. war（国际战事） 3. crisis（宏观重衰/通胀骤升）
+     4. politics（换届/中枢交替） 5. economy（股市退市潮/企业破产潮） 6. ending（仕途终局）
+     ============================================================ */
+  var WC_CATS = [
+    { k: "succession", name: "家族代际与成年", desc: "接棒换代或家中子女年满 22 岁" },
+    { k: "war", name: "国际战事与冲突", desc: "新国际战争爆发或战局扩散" },
+    { k: "crisis", name: "宏观危机与物价", desc: "经济转入收缩或高通胀冲击" },
+    { k: "politics", name: "换届与高层变动", desc: "五年换届或中枢核心职务更替" },
+    { k: "economy", name: "股市与企业震荡", desc: "新上市公司退市或单年破产潮" },
+    { k: "ending", name: "仕途终局触发", desc: "当前人物触发退休/落马/辞退等结局" }
+  ];
+  function wcEnsure(G) {
+    G = G || G0(); if (!G) return null;
+    if (!G.worldClock || typeof G.worldClock !== "object") {
+      G.worldClock = { v: 1, stepMode: "quarter", totalMo: 0, pausedReason: "", pauseCat: "", pauseAbsY: 0, pauses: [],
+        watch: { succession: true, war: true, crisis: true, politics: true, economy: true, ending: true } };
+    }
+    var W = G.worldClock;
+    if (!W.watch || typeof W.watch !== "object") W.watch = { succession: true, war: true, crisis: true, politics: true, economy: true, ending: true };
+    if (!Array.isArray(W.pauses)) W.pauses = [];
+    if (typeof W.totalMo !== "number") W.totalMo = 0;
+    return W;
+  }
+  function wcSnap(G) {
+    if (!G) return null;
+    var D = ensure(G), I = G.intl, S = G.stock, M = G.macro;
+    var wars = 0, topN = "", delN = 0, bkN = 0, adultKids = 0;
+    try { if (I && I.p) Object.keys(I.p).forEach(function (k) { if (I.p[k] && I.p[k].war && I.p[k].war.on) wars++; }); } catch (e1) { }
+    try { var tl = (G.leadership || [])[0]; topN = tl && tl.npc ? (tl.npc.id || tl.npc.name || "") : ""; } catch (e2) { }
+    try { if (S && S.status) Object.keys(S.status).forEach(function (id) { if (S.status[id] === "delisted") delN++; }); } catch (e3) { }
+    try { (listKids(G) || []).forEach(function (x) { if (x.alive && !x.inOffice && x.age >= 22) adultKids++; }); } catch (e4) { }
+    try {
+      var rows = (G.juris && G.juris.prov && G.juris.prov.list) || [];
+      rows.forEach(function (r) { if (r && r.ledger && fin(r.ledger.closed, 0) > 0) bkN += fin(r.ledger.closed, 0); });
+    } catch (e5) { }
+    var cyc = (M && M.nation && M.nation.cycle) ? M.nation.cycle.phase : "";
+    var cpi = (M && M.nation) ? fin(M.nation.cpi, 100) : 100;
+    return { absY: absY(G), year: fin(G.year, 1), month: fin(G.month, 1), gen: D.gen, adultKids: adultKids,
+      ended: G.ended || "", wars: wars, topN: topN, cyc: cyc, cpi: cpi, delN: delN, bkN: bkN };
+  }
+  function wcDetect(G, prev) {
+    var W = wcEnsure(G), cur = wcSnap(G);
+    if (!W || !prev || !cur) return null;
+    function on(k) { return !W.watch || W.watch[k] !== false; }
+    if (on("ending") && cur.ended && cur.ended !== prev.ended) {
+      return { cat: "ending", catName: "仕途终局触发", title: "当前生涯触发终局（" + cur.ended + "）", detail: "已于 " + cur.absY + " 年落幕，可安排家族接棒或观世。", absY: cur.absY };
+    }
+    if (on("succession") && (cur.gen !== prev.gen || cur.adultKids > prev.adultKids)) {
+      var sTxt = cur.gen !== prev.gen ? ("家族迈入第 " + cur.gen + " 代") : ("家中子女已年满 22 岁，可安排培养或接棒");
+      return { cat: "succession", catName: "家族代际与成年", title: sTxt, detail: cur.absY + " 年 " + cur.month + " 月", absY: cur.absY };
+    }
+    if (on("war") && cur.wars > prev.wars) {
+      return { cat: "war", catName: "国际战事与冲突", title: "国际局势升温：新增战事（当前在战 " + cur.wars + " 处）", detail: cur.absY + " 年 " + cur.month + " 月", absY: cur.absY };
+    }
+    if (on("crisis") && ((cur.cyc === "收缩" && prev.cyc !== "收缩") || cur.cpi >= 220 && (cur.cpi - prev.cpi) >= 12)) {
+      var cTxt = cur.cyc === "收缩" && prev.cyc !== "收缩" ? "宏观景气转入收缩区间" : ("物价显著上行（CPI 升至 " + Math.round(cur.cpi) + "）");
+      return { cat: "crisis", catName: "宏观危机与物价", title: cTxt, detail: cur.absY + " 年 " + cur.month + " 月", absY: cur.absY };
+    }
+    if (on("politics") && (prev.topN && cur.topN && cur.topN !== prev.topN)) {
+      return { cat: "politics", catName: "换届与高层变动", title: "中枢最高层发生人事交替", detail: cur.absY + " 年 " + cur.month + " 月", absY: cur.absY };
+    }
+    if (on("economy") && (cur.delN > prev.delN || cur.bkN >= prev.bkN + 3)) {
+      var eTxt = cur.delN > prev.delN ? "股市出现新退市标的，上市席位重新洗牌" : ("年内企业破产数显著增加（+" + (cur.bkN - prev.bkN) + " 家）");
+      return { cat: "economy", catName: "股市与企业震荡", title: eTxt, detail: cur.absY + " 年 " + cur.month + " 月", absY: cur.absY };
+    }
+    return null;
+  }
+  function wcStepOneMonth(G, opts) {
+    opts = opts || {};
+    if (!G) return { ok: false, err: "无存档" };
+    var prev = wcSnap(G), W = wcEnsure(G);
+    if (G.ended && !(opts.allowEnded || (W.watch && W.watch.ending === false))) {
+      return { ok: true, advancedMo: 0, absYBefore: prev.absY, absYAfter: prev.absY, paused: true,
+        event: { cat: "ending", catName: "仕途终局触发", title: "当前人物已终局（" + G.ended + "）", detail: "可切换家族接棒或关闭终局暂停继续观世", absY: prev.absY } };
+    }
+    var origRender = root.render, origSave = root.save, wrapped = false;
+    try {
+      if (typeof origRender === "function") { root.render = function () {}; wrapped = true; }
+      if (typeof origSave === "function") root.save = function () {};
+      if (G.queue && G.queue.length) G.queue = [];
+      if (G.screen) G.screen = null;
+      if (G.sched && fin(G.sched.cur, 0) < 4) G.sched.cur = 4;
+      if (typeof root.advanceMonth === "function") root.advanceMonth();
+    } finally {
+      if (wrapped) { root.render = origRender; root.save = origSave; }
+    }
+    W.totalMo++;
+    var hit = wcDetect(G, prev);
+    if (hit) {
+      W.pauseCat = hit.cat; W.pausedReason = hit.title; W.pauseAbsY = hit.absY;
+      W.pauses.unshift({ absY: hit.absY, month: fin(G.month, 1), cat: hit.cat, catName: hit.catName, title: hit.title, detail: hit.detail });
+      if (W.pauses.length > 40) W.pauses.length = 40;
+    } else { W.pauseCat = ""; W.pausedReason = ""; }
+    return { ok: true, advancedMo: 1, absYBefore: prev.absY, absYAfter: absY(G), paused: !!hit, event: hit, ending: G.ended || null };
+  }
+  function wcStep(G, mode, opts) {
+    G = G || G0(); if (!G) return { ok: false, err: "无存档" };
+    var n = mode === "year" ? 12 : (mode === "quarter" ? 3 : (mode === "month" ? 1 : Math.max(1, Math.min(60, parseInt(mode, 10) || 1))));
+    var abs0 = absY(G), adv = 0, lastHit = null;
+    for (var i = 0; i < n; i++) {
+      var r = wcStepOneMonth(G, opts);
+      if (!r.ok) return r;
+      adv += r.advancedMo;
+      if (r.paused) { lastHit = r.event; break; }
+    }
+    try { if (typeof root.save === "function") root.save(); } catch (eS) { }
+    return { ok: true, mode: mode, advancedMo: adv, absYBefore: abs0, absYAfter: absY(G), paused: !!lastHit, event: lastHit, ending: G.ended || null };
+  }
+  function wcFastForward(G, months, opts) {
+    G = G || G0(); if (!G) return { ok: false, err: "无存档" };
+    var lim = Math.max(1, Math.min(120, parseInt(months, 10) || 12));
+    var abs0 = absY(G), adv = 0, lastHit = null;
+    while (adv < lim) {
+      var r = wcStepOneMonth(G, opts);
+      if (!r.ok) return r;
+      adv += r.advancedMo;
+      if (r.paused) { lastHit = r.event; break; }
+      if (r.advancedMo === 0) break;
+    }
+    try { if (typeof root.save === "function") root.save(); } catch (eS) { }
+    return { ok: true, advancedMo: adv, absYBefore: abs0, absYAfter: absY(G), paused: !!lastHit, event: lastHit, ending: G.ended || null };
+  }
+  function wcOverlay() {
+    if (typeof document === "undefined") return null;
+    var el = document.getElementById("hxWcOv");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "hxWcOv";
+      el.style.cssText = "position:fixed;inset:0;z-index:99998;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px;-webkit-overflow-scrolling:touch";
+      (document.body || document.documentElement).appendChild(el);
+    }
+    return el;
+  }
+  function wcClose() { var el = wcOverlay(); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
+  function wcBodyHtml() {
+    var G = G0(), W = wcEnsure(G), D = ensure(G);
+    var cyc = (HX.macro && HX.macro.cycle) ? HX.macro.cycle(G) : { phase: "平稳", wave: 0 };
+    var pauseBox = W.pausedReason
+      ? '<div class="card wc-pause" style="margin:0 0 12px;padding:10px 12px;border:1px solid #B03A2E;background:#FDF5F3"><b>已因大事自动暂停：' + esc(W.pausedReason) + '</b><div style="font-size:12px;color:#6B5548;margin-top:4px">类别：' + esc(W.pauseCat) + ' · 发生于 ' + W.pauseAbsY + ' 年</div></div>'
+      : '<div style="font-size:12.5px;color:#5B5246;margin:0 0 12px">当前无未处理大事暂停。选择步长推进世界时间，命中下方勾选的大事会自动停下。</div>';
+    var catHtml = WC_CATS.map(function (c) {
+      var on = !W.watch || W.watch[c.k] !== false;
+      return '<label style="display:inline-flex;align-items:center;gap:5px;margin:4px 12px 4px 0;font-size:12.5px;cursor:pointer">'
+        + '<input type="checkbox" class="wc-cat" data-cat="' + c.k + '" ' + (on ? "checked " : "") + 'onchange="HX.worldClock.toggleCatDom(this)">'
+        + '<span><b>' + esc(c.name) + '</b>（' + esc(c.desc) + '）</span></label>';
+    }).join("");
+    var histHtml = (W.pauses || []).slice(0, 12).map(function (p) {
+      return '<div style="font-size:12px;padding:6px 0;border-bottom:1px solid #EEE7D6"><b>' + p.absY + ' 年 ' + p.month + ' 月 · ' + esc(p.catName) + '</b>：' + esc(p.title) + '</div>';
+    }).join("") || '<div style="font-size:12px;color:#777">尚无大事暂停记录。</div>';
+    return '<div class="wc-in" style="max-width:820px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #2C4A6E;padding-bottom:10px">'
+      + '<div><b style="font-size:19px">独立世界时钟 · 观世快进</b><div style="font-size:12px;color:#5B5246">当前 ' + absY(G) + ' 年 ' + fin(G.month, 1) + ' 月 · 第 ' + D.gen + ' 代 · 宏观景气：' + esc(cyc.phase) + ' · 累计快进 ' + W.totalMo + ' 月</div></div>'
+      + '<button type="button" class="btn ghost" onclick="HX.worldClock.closeDom()">关闭返回</button></div>'
+      + '<div style="margin-top:12px">' + pauseBox + '</div>'
+      + '<div class="btn-row" style="margin:0 0 12px;flex-wrap:wrap;gap:8px">'
+      + '<button type="button" class="btn ghost wc-step" data-mode="month" onclick="HX.worldClock.stepDom(this)">推进 1 个月</button>'
+      + '<button type="button" class="btn ghost wc-step" data-mode="quarter" onclick="HX.worldClock.stepDom(this)">推进 1 季度</button>'
+      + '<button type="button" class="btn seal wc-step" data-mode="year" onclick="HX.worldClock.stepDom(this)">推进 1 年</button>'
+      + '<button type="button" class="btn ghost wc-ff" data-mo="36" onclick="HX.worldClock.ffDom(this)">快进 3 年（遇大事即停）</button></div>'
+      + '<div class="sec-t" style="margin:10px 0 6px">六类大事自动暂停开关</div><div style="background:#F2EDE2;padding:8px 10px;border-radius:8px">' + catHtml + '</div>'
+      + '<div class="sec-t" style="margin:12px 0 6px">最近大事暂停记录</div>' + histHtml + '</div>';
+  }
+  function wcOpen() { var el = wcOverlay(); if (!el) return false; el.innerHTML = wcBodyHtml(); return true; }
+  function wcRefresh() { var el = document.getElementById("hxWcOv"); if (el) el.innerHTML = wcBodyHtml(); }
+  function wcStepDom(btn) {
+    var mode = btn ? btn.getAttribute("data-mode") : "quarter";
+    var r = wcStep(G0(), mode);
+    wcRefresh();
+    try { if (r && r.paused && r.event && typeof root.toast === "function") root.toast("世界时钟已暂停：" + r.event.title); } catch (e) { }
+    return r;
+  }
+  function wcFfDom(btn) {
+    var mo = btn ? parseInt(btn.getAttribute("data-mo"), 10) : 36;
+    var r = wcFastForward(G0(), mo);
+    wcRefresh();
+    try { if (r && r.paused && r.event && typeof root.toast === "function") root.toast("快进已暂停：" + r.event.title); } catch (e) { }
+    return r;
+  }
+  function wcToggleCat(inp) {
+    if (!inp) return false;
+    var W = wcEnsure(G0()), cat = inp.getAttribute("data-cat");
+    if (W && cat) { W.watch[cat] = !!inp.checked; try { if (typeof root.save === "function") root.save(); } catch (e) { } }
+    return !!(W && cat && W.watch[cat]);
+  }
+  HX.worldClock = {
+    CATS: WC_CATS, ensure: wcEnsure, snapshot: wcSnap, detectMajor: wcDetect,
+    step: wcStep, fastForward: wcFastForward,
+    openDom: wcOpen, closeDom: wcClose, refreshIfOpen: wcRefresh,
+    stepDom: wcStepDom, ffDom: wcFfDom, toggleCatDom: wcToggleCat, bodyHtml: wcBodyHtml
   };
 })(typeof window !== "undefined" ? window : this);
 
@@ -124868,9 +125086,16 @@ var HX_GD = (function () {
       var rel = I.own.gdp0 > 0 && I.own.gdp > 0 ? (c.gdp / Math.max(1, I.own.gdp)) / (co.gdp / I.own.gdp0) - 1 : 0;
       var milT = S.milTarget(co, rel, wars);
       c.mil = clamp(c.mil + (milT - c.mil) * 0.08 + (r() - 0.5) * 0.8, 5, 98);
-      c.tech = clamp(c.tech + (0.35 + (dev === 2 ? 0.55 : 0.15) + itc + r() * 0.5) * se.techMul * (1 - c.tech / 96) * 2, 5, 97);
-      var stT = clamp(56 + (g - 3) * 1.2 - (c.infl > 10 ? 6 : 0) - (c.debt > 100 ? 6 : 0) - wars * 10 - Math.min(3, sancIn) * 4 + (c.stability < 30 ? 20 : 0) + ist, 8, 98);
-      c.stability = clamp(Math.round(c.stability + (stT - c.stability) * 0.4 + (r() - 0.5) * 5), 5, 99);
+      /* 0.93.138 防收敛：按禀赋/发展阶段/制度分化的科技上限与稳态锚，叠加周期与战乱侵蚀 */
+      var techCap = dev === 2 ? 96 : (dev === 1 ? 82 : 66);
+      var techErode = (wars > 0 ? 0.45 * wars : 0) + (sancIn > 0 ? 0.2 * sancIn : 0) + (c.stability < 40 ? 0.35 : 0);
+      var techRoom = clamp(1 - c.tech / techCap, -0.15, 1);
+      c.tech = clamp(c.tech + (0.28 + (dev === 2 ? 0.52 : (dev === 1 ? 0.24 : 0.10)) + itc + r() * 0.42) * se.techMul * techRoom * 1.8 - techErode, 12, 97);
+      var coH = hstr("gov|" + co.id + "|" + fin(G && G.seed, 1));
+      var govBase = 38 + (coH % 34) + (dev === 2 ? 6 : (dev === 0 ? -4 : 0)) + (co.res > 0.08 && c.stability < 45 ? -5 : 0);
+      var cycSwing = Math.sin(year * 0.48 + (coH % 19)) * 7;
+      var stT = clamp(govBase + cycSwing + (g - 3) * 1.2 - (c.infl > 10 ? 6 : 0) - (c.debt > 100 ? 6 : 0) - wars * 12 - Math.min(3, sancIn) * 4.5 + (c.stability < 28 ? 12 : 0) + ist * 1.4, 8, 96);
+      c.stability = clamp(Math.round(c.stability + (stT - c.stability) * 0.32 + (r() - 0.5) * 6), 8, 96);
       c.inst = { y: year, g: ig, infl: ii, tech: itc, stab: ist, def: idf };
       c.stage = { k: stg.k, name: stg.name, since: (prevSk !== null && prevSk === stg.k && c.stage && c.stage.since) ? c.stage.since : year, y: year, g: se.g, techMul: se.techMul };
       if (prevSk !== null && prevSk !== stg.k) {
@@ -129609,19 +129834,52 @@ var HX_GD = (function () {
     }
     var g = prev.gdp > 0 ? (cur.gdp / prev.gdp - 1) * 100 : 0;
     var dir = g >= 0 ? "增长" : "下降";
+    var gv = Math.abs(n1(g)) + "%", gs = (g >= 0 ? "+" : "") + n1(g) + "%";
+    var cyc = null; try { cyc = root.HX && HX.macro && HX.macro.cycle ? HX.macro.cycle(G) : null; } catch (eC) { }
+    var cycNote = cyc ? ("当前宏观景气处于「" + cyc.phase + "」区间，") : "";
+    var idxE = Math.abs(Math.round(fin(year, 1) * 7 + fin(G.seed, 0))) % 6;
+    var ecoTitles = [
+      "全国经济总量达 " + wan(cur.gdp) + "，同比" + dir + " " + gv,
+      "年度经济核算出炉：" + wan(cur.gdp) + "大盘" + (g >= 2.5 ? "稳步抬升" : (g <= 0 ? "承压回落" : "温和放缓")) + "（" + gs + "）",
+      "总量 " + wan(cur.gdp) + "、同比 " + gs + "：东澜经济交出年度账单",
+      (g >= 3 ? "景气带动放量" : (g <= 0 ? "周期下行承压" : "平稳换挡运行")) + "：全国生产总值录得 " + wan(cur.gdp) + "（" + gs + "）",
+      "东澜年度总账：" + wan(cur.gdp) + "背后，财政与就业同步校准",
+      "宏观年报观察：" + wan(cur.gdp) + "体量下同比" + dir + " " + gv + "，结构分化显现"
+    ];
+    var ecoSubs = [
+      "年度地区生产总值汇总发布：总量与增速一升一稳",
+      cycNote + "财政收支与企业进出同步折射经济温度",
+      "三十二省核算数据汇齐，" + (cur.rev >= cur.exp ? "财政账面留有结余" : "收支紧平衡仍需留意"),
+      "总量口径保持连贯，" + (cur.jobs >= 0 ? "城镇就业继续净增" : "就业市场压力抬升"),
+      "经济观察： headline 增速之外更看财政腾挪与企业活力",
+      "本年度各地区核算数据公布，债务与税源结构成焦点"
+    ];
+    var ecoLeads = [
+      "据各地区汇总数据，本年度全国生产总值 " + wan(cur.gdp) + "，较上年" + dir + " " + gv + "；上年同期为 " + wan(prev.gdp) + "。",
+      cycNote + "全国核算总量录得 " + wan(cur.gdp) + "，较上年基数 " + wan(prev.gdp) + " " + dir + " " + gv + "。",
+      "年度经济总账于岁末收口：全国合计 " + wan(cur.gdp) + "，实际名义变动" + dir + " " + gv + "，各省梯次分化依然清晰。",
+      "统计汇算显示，本年度经济总量站上 " + wan(cur.gdp) + "（同比 " + gs + "），相较上年 " + wan(prev.gdp) + " 呈现" + (g >= 2.5 ? "扩张" : (g <= 0 ? "收缩" : "平缓")) + "态势。"
+    ];
+    var altLeads = [
+      "《公共评论》注意到，总量数字之外，收支差与就业净变动才是决定下一年腾挪空间的关键。",
+      "《公共评论》指出，" + (cur.rev >= cur.exp ? "账面结余并不等于基层宽裕" : "收支缺口叠加债务付息正在压缩地方投资余地") + "。",
+      "《公共评论》提醒，单看 " + gs + " 的总量容易忽略企业新设与注销背后的就业再分配。",
+      "《公共评论》分析，结合当前" + (cyc ? cyc.phase : "周期") + "态势，下一年的财政与信贷节奏比总量数字更关键。"
+    ];
+    var ecoOutlets = ["zsrb", "cjgc", "zsrb", "cjgc", "ggpl", "zsrb"];
     add(G, {
-      cat: "finance", ticker: true, importance: 2, outlet: "zsrb",
-      title: "全国经济总量达 " + wan(cur.gdp) + "，同比" + dir + " " + Math.abs(n1(g)) + "%",
-      sub: "年度地区生产总值汇总发布：总量与增速一升一稳",
+      cat: "finance", ticker: true, importance: 2, outlet: ecoOutlets[idxE],
+      title: ecoTitles[idxE],
+      sub: ecoSubs[idxE].replace("headline ", ""),
       body: [
-        "据各地区汇总数据，本年度全国生产总值 " + wan(cur.gdp) + "，较上年" + dir + " " + Math.abs(n1(g)) + "%；上年同期为 " + wan(prev.gdp) + "。",
+        ecoLeads[idxE % ecoLeads.length],
         "财政收入 " + wan(cur.rev) + "，财政支出 " + wan(cur.exp) + "，" + (cur.rev >= cur.exp ? "收支结余 " : "收支缺口 ") + wan(Math.abs(cur.rev - cur.exp)) + "；年末债务余额 " + wan(cur.debt) + "。",
         "企业方面，全年新设 " + Math.round(cur.founded) + " 家、注销 " + Math.round(cur.closed) + " 家，城镇就业岗位净" + (cur.jobs >= 0 ? "增 " : "减 ") + Math.abs(Math.round(cur.jobs)) + " 个。"
       ],
-      facts: [{ k: "全国GDP", v: wan(cur.gdp) }, { k: "同比", v: (g >= 0 ? "+" : "") + n1(g) + "%" }, { k: "财政收入", v: wan(cur.rev) }, { k: "债务余额", v: wan(cur.debt) }],
+      facts: [{ k: "全国GDP", v: wan(cur.gdp) }, { k: "同比", v: gs }, { k: "财政收入", v: wan(cur.rev) }, { k: "债务余额", v: wan(cur.debt) }],
       eventKey: "eco:" + year,
-      altTitle: "增速 " + (g >= 0 ? "+" : "") + n1(g) + "% 背后：财政缺口与就业账本更值得细看",
-      altLead: "《公共评论》注意到，总量数字之外，收支差与就业净变动才是决定下一年腾挪空间的关键。"
+      altTitle: "增速 " + gs + " 背后：财政缺口与就业账本更值得细看",
+      altLead: altLeads[idxE % altLeads.length]
     });
     /* 地区增速榜 */
     var list = rows.map(function (r) {
@@ -129631,10 +129889,17 @@ var HX_GD = (function () {
     if (list.length >= 3) {
       list.sort(function (a, b) { return b.g - a.g; });
       var top = list.slice(0, 3), low = list.slice(-2).reverse();
+      var idxR = Math.abs(Math.round(fin(year, 1) * 5 + fin(G.seed, 0))) % 4;
+      var rkTitles = [
+        "地区增速榜：" + top[0].name + "领跑（+" + n1(top[0].g) + "%），" + low[0].name + "增速垫底",
+        "省域赛马：" + top[0].name + "居首、" + low[0].name + "承压，首尾相差 " + n1(top[0].g - low[0].g) + " 个点",
+        "三十二省年度排位：前三落定" + top[0].name + "、" + top[1].name + "、" + top[2].name,
+        "区域分化扫描：" + top[0].name + "提速至 " + n1(top[0].g) + "%，" + low[0].name + "仍待破局"
+      ];
       add(G, {
-        cat: "local", importance: 2, outlet: "dfrb", ticker: true,
-        title: "地区增速榜：" + top[0].name + "领跑（+" + n1(top[0].g) + "%），" + low[0].name + "增速垫底",
-        sub: "各地区经济增速分化，" + top[0].name + "、 " + top[1].name + "、 " + top[2].name + "居前",
+        cat: "local", importance: 2, outlet: idxR % 2 === 0 ? "dfrb" : "cjgc", ticker: true,
+        title: rkTitles[idxR],
+        sub: "各地区经济增速分化，" + top[0].name + "、" + top[1].name + "、" + top[2].name + "居前",
         body: [
           "按各地区上报数据计算，增速前三为 " + top.map(function (x) { return x.name + "（" + (x.g >= 0 ? "+" : "") + n1(x.g) + "%）"; }).join("、") + "。",
           "增速靠后的为 " + low.map(function (x) { return x.name + "（" + (x.g >= 0 ? "+" : "") + n1(x.g) + "%）"; }).join("、") + "，与头部地区差距 " + n1(top[0].g - low[0].g) + " 个百分点。",
@@ -129647,9 +129912,15 @@ var HX_GD = (function () {
     }
     /* 企业动态 */
     if (cur.founded + cur.closed > 0) {
+      var idxF = Math.abs(Math.round(fin(year, 1) * 3 + fin(G.seed, 0))) % 3;
+      var fndTitles = [
+        "全年新设企业 " + Math.round(cur.founded) + " 家、注销 " + Math.round(cur.closed) + " 家，就业净" + (cur.jobs >= 0 ? "增 " : "减 ") + Math.abs(Math.round(cur.jobs)) + " 人",
+        "工商年报：新设 " + Math.round(cur.founded) + " 家对冲注销 " + Math.round(cur.closed) + " 家，岗位净变 " + (cur.jobs >= 0 ? "+" : "") + Math.round(cur.jobs),
+        "市场主体进出账：" + Math.round(cur.founded) + " 家入场、" + Math.round(cur.closed) + " 家离场，税源合计 " + wan(cur.tax)
+      ];
       add(G, {
         cat: "finance", importance: 1, outlet: "cygc",
-        title: "全年新设企业 " + Math.round(cur.founded) + " 家、注销 " + Math.round(cur.closed) + " 家，就业净" + (cur.jobs >= 0 ? "增 " : "减 ") + Math.abs(Math.round(cur.jobs)) + " 人",
+        title: fndTitles[idxF],
         sub: "企业池年度进出账：新设与注销相抵后净增 " + Math.max(0, Math.round(cur.founded - cur.closed)) + " 家",
         body: [
           "本年度各地区企业池新设 " + Math.round(cur.founded) + " 家、注销 " + Math.round(cur.closed) + " 家；企业税收合计 " + wan(cur.tax) + "。",
