@@ -4149,7 +4149,7 @@ button:focus-visible, .btn:focus-visible, .choice:focus-visible, input:focus-vis
 #gd-map-svg[data-d="4"] .gd-lblg .gd-name{font-size:11.8px;stroke-width:3px;letter-spacing:.2px;}
 #gd-map-svg[data-d="4"] .gd-lblg .gd-sub{font-size:8.8px;stroke-width:2.4px;}
 .gd-tick-p{fill:none;stroke:var(--seal);stroke-width:2;stroke-linecap:butt;}
-.gd-bar{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-top:6px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--paper-2);}
+.map-wrap>.gd-bar{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-top:6px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--paper-2);height:auto;overflow:visible;flex:none;min-width:0;}
 .gd-lays{display:inline-flex;gap:4px;flex-wrap:wrap;}
 .gd-lay{font:inherit;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line-2);background:#fff;color:var(--ink-2);cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease;}
 .gd-lay:hover{border-color:var(--navy);}
@@ -51520,11 +51520,25 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.126";
-var GAME_BUILD="2026-12-25.82";
+var GAME_VERSION="0.93.127";
+var GAME_BUILD="2026-12-25.83";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.127",name:"修面",date:"2026-12-26",
+   lead:"修掉四处界面遮挡与错位：下钻地图底部的图层切换条不再被压扁裁切，国家运行指挥中心成对卡片底边对齐、操作链接贴底，时代政策雷达图的指标名与数字分行不再叠在一起，牌桌中央说明文字不再被底边手牌挡住；同时把场景配乐的切换改得更顺：冷却结束立即补切当前场景曲、场景间交叉淡化更长更细、切回同一首曲续接上次播放位置、弹层压低音量改为平滑过渡。",
+   groups:[
+    {kind:"fix",items:[
+      "地图：经济柱状条与下钻地图工具条共用 .gd-bar 类名，经济图表的 .gd-bar{height:6px;overflow:hidden} 把地图图层条压成 14px 高并裁掉按钮；下钻地图样式改为限定 .map-wrap>.gd-bar 并补 height:auto;overflow:visible;flex:none;min-width:0，经济柱条恢复原样。",
+      "国家运行指挥中心：.cmd-2col 由 align-items:start 改为 stretch、.cmd-card 改纵向弹性布局，成对卡片底边对齐；底部操作链接行统一 .cmd-acts 并 margin-top:auto 贴底，不再出现左右卡片一高一矮、按钮悬在中间。",
+      "时代政策雷达图 vizRadar：指标数值原沿射线再外移 R+38，非正上/正下轴会压到指标名；改为与指标名同 x 同锚点、按上下方向错开 15px 分行显示，数值不再重叠或贴边。",
+      "牌桌：.pk-stage 高度下限由 330px 提到 420px（避免 421–536px 窄桌面宽度下舞台随 82vw 缩矮而底边手牌顶进桌面文字区），.pk-felt 底部留白 40→56px，中央说明与手牌留出安全间距。"
+    ]},
+    {kind:"tune",items:[
+      "场景配乐 HX.musicdyn：场景切换冷却 900→450ms，冷却期内不再直接丢弃切换请求而是定时到点补切（不再等 1.5s 轮询）；场景曲交叉淡化 900→1200ms、步进 40→30ms 且随实时音量目标变化；切回同一首循环曲（2 分钟内）从上次离开位置续播；弹层压低音量由瞬时跳变改为 35ms 步进平滑过渡。"
+    ]}
+   ]
+  },
   {v:"0.93.126",name:"补障",date:"2026-12-26",
    lead:"把近几批「局部刷新」漏掉的一步无障碍补齐：切页签、筛选项或点卡片后新换上去的卡片、地图区域和可点行，现在和整屏重绘时一样自带读屏可识别的按钮角色、名称与键盘聚焦能力，不再出现局部刷新后新内容读屏读不出、键盘 Tab 也进不去的情况。",
    groups:[
@@ -109194,12 +109208,13 @@ var HX_GD = (function () {
       var v2 = clamp(fin((dimsB || {})[DIMS[i]], 0), 0, 100);
       var p2 = pt(i, R * v2 / 100);
       g += '<circle cx="' + p2[0].toFixed(1) + '" cy="' + p2[1].toFixed(1) + '" r="4" fill="#3E6B5E" stroke="#FBF7EE" stroke-width="1.5"/>';
-      var lp = pt(i, R + 24);
-      var lp2 = pt(i, R + 38);
-      var cos = Math.cos(-Math.PI / 2 + i * 2 * Math.PI / n);
+      var ang = -Math.PI / 2 + i * 2 * Math.PI / n;
+      var cos = Math.cos(ang), sin = Math.sin(ang);
+      var lp = pt(i, R + 22);
       var anchor = cos > 0.25 ? "start" : (cos < -0.25 ? "end" : "middle");
+      var vy = lp[1] + (sin < -0.35 ? -15 : 15);
       g += '<text x="' + lp[0].toFixed(1) + '" y="' + lp[1].toFixed(1) + '" text-anchor="' + anchor + '" font-size="12" fill="#545B63" font-weight="600">' + esc(DIM_NAME[DIMS[i]]) + '</text>';
-      g += '<text x="' + lp2[0].toFixed(1) + '" y="' + lp2[1].toFixed(1) + '" text-anchor="' + anchor + '" font-size="11" fill="#8C8F93">' + num1(fin((dimsB || {})[DIMS[i]], 0)) + '</text>';
+      g += '<text x="' + lp[0].toFixed(1) + '" y="' + vy.toFixed(1) + '" text-anchor="' + anchor + '" font-size="11.5" fill="#6E747A" font-weight="600">' + num1(fin((dimsB || {})[DIMS[i]], 0)) + '</text>';
     }
     g += '<rect x="14" y="12" width="16" height="8" rx="2" fill="rgba(176,58,46,0.10)" stroke="#B03A2E" stroke-dasharray="4 3"/>'
       + '<text x="36" y="20" font-size="11.5" fill="#545B63">' + esc(labelA) + '</text>'
@@ -128141,8 +128156,8 @@ var HX_GD = (function () {
       ".cmd-kpi span{display:block;font-size:11.5px;color:var(--ink-3,#5F676E)}",
       ".cmd-kpi b{display:block;font-size:19px;color:var(--ink,#27384B);margin-top:2px;font-variant-numeric:tabular-nums}",
       ".cmd-kpi i{display:block;font-style:normal;font-size:11px;color:var(--ink-3,#5F676E);margin-top:2px}",
-      ".cmd-2col{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-bottom:12px;align-items:start}",
-      ".cmd-card{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:12px;padding:12px 14px}",
+      ".cmd-2col{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-bottom:12px;align-items:stretch}",
+      ".cmd-card{background:#fff;border:1px solid var(--line,#D8CFBB);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column}",
       ".cmd-card h3{margin:0 0 8px;font-size:14px;color:var(--ink,#27384B);display:flex;justify-content:space-between;align-items:baseline}",
       ".cmd-card h3 em{font-style:normal;font-weight:400;font-size:11.5px;color:var(--ink-3,#5F676E)}",
       ".cmd-row{display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:1.9}",
@@ -128155,6 +128170,8 @@ var HX_GD = (function () {
       ".cmd-news a{cursor:pointer;color:var(--ink,#27384B);border-bottom:1px dotted var(--line,#B9AD92);display:inline-block;padding:4px 0;line-height:1.6}",
       ".cmd-news a:hover{color:var(--seal,#8C3A2B)}",
       ".cmd-link{all:unset;cursor:pointer;font-size:12px;display:inline-flex;align-items:center;min-height:30px;padding:4px 2px;color:var(--seal,#8C3A2B);border-bottom:1px dotted var(--seal,#8C3A2B)}",
+      ".cmd-acts{display:flex;gap:14px;margin-top:10px;flex-wrap:wrap}",
+      ".cmd-card>.cmd-acts{margin-top:auto;padding-top:10px}",
       ".cmd-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}",
       ".cmd-tag{font-size:11.5px;padding:2px 8px;border-radius:10px;background:var(--seal-soft,#F6EEE4);color:var(--seal,#8C3A2B)}",
       "@media(max-width:760px){.cmd-kpis{grid-template-columns:repeat(2,1fr)}.cmd-2col{grid-template-columns:1fr}}"
@@ -128250,7 +128267,7 @@ var HX_GD = (function () {
         }).join("");
         facHtml = '<div class="cmd-card"><h3>派系格局 <em>在册 ' + fst.total + ' 人</em></h3>' + (fb || '<div class="stat-help">尚未形成派系分布。</div>')
           + '<div class="cmd-tags" style="margin-top:8px"><span class="cmd-tag">合流 ' + mN + ' 对</span><span class="cmd-tag">角力 ' + rN + ' 对</span></div>'
-          + '<div style="display:flex;gap:14px;margin-top:10px"><button class="cmd-link" onclick="openScreen(\'factions\')">查看派系格局 →</button></div></div>';
+          + '<div class="cmd-acts"><button class="cmd-link" onclick="openScreen(\'factions\')">查看派系格局 →</button></div></div>';
       }
     } catch (eFac) { }
 
@@ -128268,7 +128285,7 @@ var HX_GD = (function () {
       watchHtml = '<div class="cmd-card"><h3>专项督查 <em>督办台账 ' + ws.length + ' 项</em></h3>'
         + '<div class="cmd-tags"><span class="cmd-tag">在查 ' + wIns.length + ' 项</span><span class="cmd-tag">已通报 ' + wDone.length + ' 项</span><span class="cmd-tag">待批转 ' + wOpen.length + ' 项</span></div>'
         + '<div class="cmd-news" style="margin-top:8px">' + (wRows || '<div class="stat-help">眼下没有在查的专项督查事项。重要报道可列入督办，再转专项督查。</div>') + '</div>'
-        + '<div style="display:flex;gap:14px;margin-top:10px"><button class="cmd-link" onclick="openScreen(\'news\')">进入新闻中心 →</button><button class="cmd-link" onclick="openScreen(\'map\')">在地图上查看督查 →</button></div></div>';
+        + '<div class="cmd-acts"><button class="cmd-link" onclick="openScreen(\'news\')">进入新闻中心 →</button><button class="cmd-link" onclick="openScreen(\'map\')">在地图上查看督查 →</button></div></div>';
     } catch (eW) { }
 
     return '<div class="screen"><div class="screen-in">'
@@ -128292,7 +128309,7 @@ var HX_GD = (function () {
       + '<div class="cmd-card"><h3>国际与民生 <em>对外 · 居民</em></h3>'
       + '<div class="cmd-tags"><span class="cmd-tag">贸易/投资/科技协定 ' + treaties + ' 项</span><span class="cmd-tag">进行中战事 ' + wars + ' 场</span><span class="cmd-tag">居民样本平均满意度 ' + (avgSat || "—") + '</span></div>'
       + '<div class="stat-help" style="margin-top:8px">' + esc(mig) + '</div>'
-      + '<div style="display:flex;gap:14px;margin-top:10px;flex-wrap:wrap">'
+      + '<div class="cmd-acts">'
       + '<button class="cmd-link" onclick="openScreen(\'intl\')">进入国际世界 →</button>'
       + '<button class="cmd-link" onclick="openScreen(\'hh\')">查看居民家庭 →</button>'
       + '<button class="cmd-link" onclick="openScreen(\'policy\')">时代政策 →</button>'
@@ -133769,12 +133786,13 @@ var HX_GD = (function () {
   var activeIdx = 0, cur = null;
   var fadeTimer = null, fadeGen = 0, fadeOutActive = false;
   var startSeq = 0, lastSwitch = 0, lastAnySwitch = 0;
-  var cooldownMs = 900;          /* 非紧急切歌最小间隔；交叉淡化本身可取消 */
+  var cooldownMs = 450;          /* 非紧急切歌最小间隔；交叉淡化本身可取消 */
   var armed = false, timer = null;
   var lastFail = {}, oneShotDone = {};
   var override = null;           /* 手动试听/指定播放 {id,file,loop,title,source} */
   var manualPaused = false;      /* 鉴赏室点停止后保持暂停，直到再次播放或离开音乐屏 */
   var duckFactor = 1, dockOpen = false, lastVolFromUs = cfg.musicVol;
+  var posByFile = {}, pendingTimer = null, duckTimer = null, duckTarget = 1;
 
   function musicMod() { return (root.HX && root.HX.music) ? root.HX.music : null; }
   function trackOf(id) {
@@ -133829,12 +133847,13 @@ var HX_GD = (function () {
       for (var k = 0; k < others.length; k++) { try { others[k].el.pause(); } catch (e) { } }
       return;
     }
-    var dur = Math.max(120, fadeMs || 850), steps = Math.max(3, Math.round(dur / 40)), n = 0;
+    var dur = Math.max(120, fadeMs || 850), steps = Math.max(3, Math.round(dur / 30)), n = 0;
     fadeTimer = setInterval(function () {
       if (gen !== fadeGen) { clearInterval(fadeTimer); fadeTimer = null; return; }
       n++;
       var t = Math.min(1, n / steps), inG = Math.sin(t * Math.PI / 2), outG = Math.cos(t * Math.PI / 2);
-      try { slot.volume = Math.max(0, Math.min(1, from * (1 - t) * 0.25 + target * inG * (0.75 + 0.25 * t))); } catch (e) { }
+      var liveTarget = effVol();
+      try { slot.volume = Math.max(0, Math.min(1, from * (1 - t) * 0.20 + liveTarget * inG)); } catch (e) { }
       for (var j = 0; j < others.length; j++) {
         try { others[j].el.volume = Math.max(0, Math.min(1, others[j].v0 * outG)); } catch (e) { }
       }
@@ -133946,15 +133965,30 @@ var HX_GD = (function () {
     /* 复用另一个槽位；若两个都在播（理论不会发生），先全停再播 */
     var nextIdx = (activeIdx + 1) % slots.length, slot = slots[nextIdx];
     if (!slot) return false;
+    if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null; }
+    if (cur && cur.el && cur.loop && cur.file && !cur.manual && !cur.ended) {
+      try { var oldT = cur.el.currentTime || 0; if (oldT > 1) posByFile[cur.file] = { p: oldT, t: Date.now() }; } catch (eOld) { }
+    }
+    var resumeAt = 0;
+    if (t.loop !== false && !opts.manual && opts.kind !== "event") {
+      var rp = posByFile[t.file];
+      if (rp && Date.now() - rp.t < 120000 && rp.p > 1) resumeAt = rp.p;
+    }
     activeIdx = nextIdx;
     startSeq++;
     try {
       slot.pause();
       slot.src = t.file;
       slot.loop = t.loop !== false;
-      slot.currentTime = 0;
+      slot.currentTime = resumeAt;
       slot.volume = 0;
     } catch (e) { }
+    if (resumeAt > 0 && slot.readyState === 0 && slot.addEventListener) {
+      var onMeta = function () {
+        try { slot.removeEventListener("loadedmetadata", onMeta); if (cur && cur.el === slot) slot.currentTime = resumeAt; } catch (eSeek) { }
+      };
+      try { slot.addEventListener("loadedmetadata", onMeta); } catch (eMeta) { }
+    }
     cur = {
       id: t.id, file: t.file, title: t.title || t.id, loop: t.loop !== false,
       el: slot, kind: opts.kind || (t.loop ? "scene" : "once"), manual: !!opts.manual,
@@ -134245,9 +134279,14 @@ var HX_GD = (function () {
 
     /* 对话/会议/事件弹窗期间 BGM 自动压低约 4.2dB，不盖对话提示 */
     var wantDuck = shouldDuck(G) ? 0.62 : 1;
-    if (Math.abs(wantDuck - duckFactor) > 0.02) {
-      duckFactor = wantDuck;
-      if (cur && cur.el && !cur.el.paused) { try { cur.el.volume = effVol(); } catch (e) { } }
+    if (Math.abs(wantDuck - duckTarget) > 0.01) {
+      duckTarget = wantDuck;
+      if (!duckTimer) duckTimer = setInterval(function () {
+        var diff = duckTarget - duckFactor;
+        if (Math.abs(diff) <= 0.015) { duckFactor = duckTarget; clearInterval(duckTimer); duckTimer = null; }
+        else duckFactor += diff * 0.22;
+        if (cur && cur.el && !cur.el.paused && !fadeTimer) { try { cur.el.volume = effVol(); } catch (eDuck) { } }
+      }, 35);
     }
 
     var w = want();
@@ -134264,7 +134303,11 @@ var HX_GD = (function () {
     }
     var now = Date.now();
     if (!force && cur && cur.file && now - lastAnySwitch < cooldownMs && w.kind === "scene" && cur.kind === "scene") {
-      return; /* 极短间隔来回点屏由下一次 render / 定时器收束，防机关枪切歌 */
+      if (!pendingTimer) {
+        var wait = Math.max(60, cooldownMs - (now - lastAnySwitch) + 30);
+        pendingTimer = setTimeout(function () { pendingTimer = null; try { frame(false); } catch (ePend) { } }, wait);
+      }
+      return; /* 极短间隔来回点屏：冷却结束即补切当前场景曲，不等 1.5s 轮询 */
     }
     var chain = w.chain || [], chosen = w.file ? w : Object.assign(trackOf(w.id) || {}, w);
     while (chosen && lastFail[chosen.id] && now - lastFail[chosen.id] < 60000 && chain.length) {
@@ -134272,7 +134315,7 @@ var HX_GD = (function () {
       chosen = alt ? Object.assign(alt, { kind: "scene", reason: w.reason }) : null;
     }
     if (!chosen || !chosen.file) return;
-    playTrack(chosen, { kind: chosen.kind, reason: chosen.reason, fadeMs: chosen.fadeMs || (chosen.kind === "ending" ? 1500 : 900) });
+    playTrack(chosen, { kind: chosen.kind, reason: chosen.reason, fadeMs: chosen.fadeMs || (chosen.kind === "ending" ? 1500 : (chosen.kind === "scene" ? 1200 : 1000)) });
   }
 
   /* ---------------- 公开控制方法 ---------------- */
@@ -134600,7 +134643,7 @@ var HX_GD = (function () {
         return { id: w.id || null, file: w.file || null, loop: w.loop, kind: w.kind || "", reason: w.reason || "", title: w.title || "", chain: w.chain || [] };
       } catch (e) { return { id: null, error: String(e) }; }
     },
-    _gap: function (ms) { cooldownMs = (ms === undefined || ms === null) ? 900 : Math.max(0, +ms || 0); },
+    _gap: function (ms) { cooldownMs = (ms === undefined || ms === null) ? 450 : Math.max(0, +ms || 0); },
     _stop: function () { stopUser("internal"); _stopInternalReset(); }
   };
   function _stopInternalReset() { manualPaused = false; override = null; }
@@ -139041,8 +139084,8 @@ function meetOrdersCardHtml(){
       ".pk-meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:12px;color:var(--ink-3);margin:2px 0 6px}",
       ".pk-meta b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}",
       ".pk-meta .pk-chip{display:inline-flex;gap:4px;align-items:baseline;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2)}",
-      ".pk-stage{position:relative;margin:6px auto 2px;width:100%;max-width:520px;height:clamp(330px,82vw,440px)}",
-      ".pk-felt{position:absolute;left:13%;right:13%;top:14%;bottom:14%;border-radius:50%/46%;background:radial-gradient(120% 90% at 50% 38%,#F6EDDA 0%,#EDE0C4 62%,#E2D0AC 100%);border:2px solid #D6C098;box-shadow:inset 0 0 0 7px rgba(201,116,58,.10),inset 0 10px 24px rgba(120,88,40,.08),0 6px 18px rgba(74,52,22,.10);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 8px 40px}",
+      ".pk-stage{position:relative;margin:6px auto 2px;width:100%;max-width:520px;height:clamp(420px,82vw,440px)}",
+      ".pk-felt{position:absolute;left:13%;right:13%;top:14%;bottom:14%;border-radius:50%/46%;background:radial-gradient(120% 90% at 50% 38%,#F6EDDA 0%,#EDE0C4 62%,#E2D0AC 100%);border:2px solid #D6C098;box-shadow:inset 0 0 0 7px rgba(201,116,58,.10),inset 0 10px 24px rgba(120,88,40,.08),0 6px 18px rgba(74,52,22,.10);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 8px 56px}",
       ".pk-felt .pk-tag{font-size:10.5px;letter-spacing:.18em;color:#A9792B;opacity:.85}",
       ".pk-pot{font-size:12.5px;color:#7A5B2A;font-variant-numeric:tabular-nums;white-space:nowrap}",
       ".pk-pot b{font-size:16px;color:#8C4A1E;font-weight:700;margin-left:4px}",
