@@ -42314,7 +42314,7 @@ function ecoEnsureCss(){
     ".eco-radar{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:12px;align-items:center;margin-top:10px}",
     ".eco-radar .viz-radar{width:100%;max-width:260px;height:auto;display:block;margin:0 auto}",
     ".eco-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px}",
-    ".eco-tab{border:1px solid var(--line,#D8CFBB);background:#fff;color:var(--ink-3,#5F676E);border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer}",
+    ".eco-tab{border:1px solid var(--line,#D8CFBB);background:#fff;color:var(--ink-3,#5F676E);border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer;transition:background-color .16s,color .16s,border-color .16s}",
     ".eco-tab.on{background:var(--ink,#27384B);border-color:var(--ink,#27384B);color:#fff;font-weight:600}",
     "@media(max-width:640px){.eco-grid{grid-template-columns:1fr}.eco-radar{grid-template-columns:1fr}}"
   ].join("\n");
@@ -42351,7 +42351,48 @@ function ecoLineSvg(points,opt){
     +'</svg>'
     +'<div class="eco-axis"><span class="ea-l">'+esc(points[0].t||"")+'</span><span class="ea-m">'+esc(rng(mn,mx))+'</span><span class="ea-r">'+esc(lp.t||"")+'</span></div>';
 }
-function ecoSetTab(t){if(!G)return;G.ecoUi=G.ecoUi||{};G.ecoUi.tab=t;render();}
+function refreshEcoTabLocal(){
+  try{
+    if(!G||G.screen!=="economy"||typeof document==="undefined")return false;
+    var ltabs=document.querySelector(".eco-tabs");if(!ltabs)return false;
+    var lcard=ltabs.parentElement,lb=lcard?lcard.parentElement:null;if(!lcard||!lb)return false;
+    var lsc=lb.closest?lb.closest(".screen"):null;if(!lsc)return false;
+    var tmp=document.createElement("div");tmp.innerHTML=economyHtml();
+    var ntabs=tmp.querySelector(".eco-tabs");if(!ntabs)return false;
+    var ncard=ntabs.parentElement,nb=ncard?ncard.parentElement:null;if(!ncard||!nb)return false;
+    if(lcard.tagName!==ncard.tagName||lcard.className!==ncard.className||lb.className!==nb.className)return false;
+    var lbtns=ltabs.querySelectorAll(".eco-tab"),nbtns=ntabs.querySelectorAll(".eco-tab");
+    if(!lbtns.length||lbtns.length!==nbtns.length)return false;
+    function preInner(card,tabs){
+      var c=card.cloneNode(false),n=card.firstChild;
+      while(n&&n!==tabs){c.appendChild(n.cloneNode(true));n=n.nextSibling;}
+      return c.innerHTML;
+    }
+    if(preInner(lcard,ltabs)!==preInner(ncard,ntabs))return false;
+    for(var i=0;i<lbtns.length;i++){
+      var on=nbtns[i].classList.contains("on");
+      if(lbtns[i].classList.contains("on")!==on)lbtns[i].classList.toggle("on",on);
+      lbtns[i].setAttribute("aria-pressed",nbtns[i].getAttribute("aria-pressed")||"false");
+    }
+    var n=ltabs.nextSibling;while(n){var nx=n.nextSibling;lcard.removeChild(n);n=nx;}
+    var m=ntabs.nextSibling;while(m){lcard.appendChild(m.cloneNode(true));m=m.nextSibling;}
+    var o=lcard.nextSibling;while(o){var ox=o.nextSibling;lb.removeChild(o);o=ox;}
+    var p=ncard.nextSibling;while(p){lb.appendChild(p.cloneNode(true));p=p.nextSibling;}
+    try{lsc.scrollTop=0;}catch(e0){}
+    return true;
+  }catch(e){return false;}
+}
+function ecoSetTab(t){
+  if(!G)return false;
+  var next=t||"over",prev=G.ecoUi&&G.ecoUi.tab?G.ecoUi.tab:"over";
+  G.ecoUi=G.ecoUi||{};G.ecoUi.tab=next;
+  if(G.screen==="economy"){
+    if(prev===next&&document.querySelector(".eco-tabs"))return false;
+    if(refreshEcoTabLocal())return true;
+  }
+  render();
+  return false;
+}
 function economyHtml(){
   if(!G||!G.juris||!G.juris.prov)return gameHtml();
   /* 名录上每家企业都要有人名：新设、招商落地的那些在这里补老板 */
@@ -42366,7 +42407,7 @@ function economyHtml(){
   var ecoTab=G.ecoUi.tab||"over";
   var ecoTabBar=function(){
     var ts=[["over","总览"],["ent","企业"],["zs","招商"],["xchain","跨省链"]];
-    return '<div class="eco-tabs">'+ts.map(function(x){return '<button class="eco-tab'+(ecoTab===x[0]?" on":"")+'" aria-pressed="'+(ecoTab===x[0]?"true":"false")+'" onclick="ecoSetTab(\''+x[0]+'\')">'+x[1]+'</button>';}).join("")+'</div>';
+    return '<div class="eco-tabs">'+ts.map(function(x){return '<button class="eco-tab'+(ecoTab===x[0]?" on":"")+'" data-et="'+x[0]+'" aria-pressed="'+(ecoTab===x[0]?"true":"false")+'" onclick="ecoSetTab(\''+x[0]+'\')">'+x[1]+'</button>';}).join("")+'</div>';
   };
   if(window.HX&&HX.assets)body+=HX.assets.economyBanner();
   /* 本省概览 */
@@ -51477,11 +51518,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.121";
-var GAME_BUILD="2026-12-25.77";
+var GAME_VERSION="0.93.122";
+var GAME_BUILD="2026-12-25.78";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.122",name:"轻经",date:"2026-12-26",
+   lead:"「经济企业」里在总览、企业、招商、跨省链四个页签之间切换时，不再每次重画整屏：顶部标题、本省 GDP 概览与页签栏原地不动，只换页签栏下方的图表和表格，切换只改内存里的页签记号、不立即触发整档写盘。",
+   groups:[
+    {kind:"tune",items:[
+      "ecoTabBar 的 .eco-tab 增加 data-et 与 0.16s 颜色过渡；新增 refreshEcoTabLocal：处于 economy 屏且 .eco-tabs/.screen-body 齐备时，先在内存生成 economyHtml() 字符串并用游离 DOM 解析，预检 .eco-tabs 之前的概览片段与原卡片结构完全一致后，原位同步现有 .eco-tab 按钮的 on/aria-pressed（不重建按钮、保留焦点），只克隆替换 .eco-tabs 之后的卡内片段与 .result 卡之后的全部页签内容，切页签后滚回 .screen 顶部。",
+      "ecoSetTab 在局部刷新成功时不再调用 render() 与 save()（G.ecoUi.tab 记在内存中，随后真实行动、月结或自动存档一并落盘），消除切换经济页签时整屏重算与 DOM 重排造成的卡顿；同键重复点击当前页签直接返回不改 DOM。"
+    ]},
+    {kind:"fix",items:[
+      "若不在 economy 屏、.eco-tabs 或容器缺失、或预检发现页签栏之前的结构不一致，则不改动任何局部 DOM 并回退原 render() 全量重绘，保证页面内容与整屏渲染严格一致。"
+    ]}
+   ]
+  },
   {v:"0.93.121",name:"轻球",date:"2026-12-26",
    lead:"「全球经济」里切页签、进个股详情再返回、按交易所/行业/排序/搜索筛选个股、切换时间周期或历史/宏观国家、点开财经新闻时，不再每次写一遍大存档再重画整屏：顶部页签栏原地不动只同步选中高亮，只换正文槽内容，且这些纯看界面的操作不再立即触发整档写盘。",
    groups:[
