@@ -51477,11 +51477,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.110";
-var GAME_BUILD="2026-12-25.66";
+var GAME_VERSION="0.93.111";
+var GAME_BUILD="2026-12-25.67";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.111",name:"正历",date:"2026-12-26",
+   lead:"「物件」屏三处年份不再把局内第几年直接印出来：买入日期、我的流水年月、人情往来年月统一按本局开局年折算成公元年，选了别的开局年代也不会对不上。",
+   groups:[
+    {kind:"fix",items:[
+      "修物品详情「买入：× / 件（1年2月…）」、流水表「1.1」与人情往来「1.1」把 G.year（局内第几年）当公元年显示：新增显示层换算 iyY(y)，<1900 按本局 G.startYear + y - 1 折算，>=1900 的旧值原样保留。",
+      "仅改显示文案，不改 S.log / S.transfers / bag.buyY 存储字段，ageMonths 折旧与行情账龄计算完全不受影响。"
+    ]},
+    {kind:"tune",items:[
+      "开局年非 2000 的剧本同样按实际 G.startYear 显示，与 warHome、rom.log 的公元年口径一致。"
+    ]}
+   ]
+  },
   {v:"0.93.110",name:"轻页",date:"2026-12-26",
    lead:"「物件」屏（背包/商城/流水与往来）切页签、点选物品、展开送礼面板、买入寄卖与使用物件都不再重绘整屏：只更新屏幕内部这一块内容，滚动留在原地、点过的按钮还在焦点上。",
    groups:[
@@ -144666,6 +144678,13 @@ function meetOrdersCardHtml(){
     })();
     return S;
   }
+  function iyY(y) {
+    var n = Math.round(fin(y, 1));
+    if (n >= 1900) return n;
+    var st = 2000;
+    try { if (root.G && root.G.startYear) st = root.G.startYear; } catch (e) { }
+    return st + Math.max(1, n) - 1;
+  }
   function logAdd(S, G, o) {
     S.log.unshift({ y: fin(G.year, 1), m: fin(G.month, 1), t: o.t, sku: o.sku || "", qty: fin(o.qty, 1), amt: Math.round(fin(o.amt, 0)), who: o.who || "", note: o.note || "" });
     if (S.log.length > 120) S.log.length = 120;
@@ -145203,7 +145222,7 @@ function meetOrdersCardHtml(){
     var h = "<div class='iy-det'><h3>" + esc(g.n) + "</h3>"
       + "<div style='font-size:12px;color:#4E5A64'>" + esc(b.n) + " · 始于 " + b.since + " 年 · " + esc(b.t) + "</div>"
       + "<div class='kv'><span>品类：" + esc(CATN[g.cat].n) + "</span><span>单位：" + esc(g.u) + "</span>"
-      + "<span>买入：" + money(it.buyP) + " / " + esc(g.u) + "（" + it.buyY + "年" + it.buyM + "月" + (it.src ? " · " + esc(it.src) : "") + "）</span>"
+      + "<span>买入：" + money(it.buyP) + " / " + esc(g.u) + "（" + iyY(it.buyY) + "年" + it.buyM + "月" + (it.src ? " · " + esc(it.src) : "") + "）</span>"
       + "<span>现值：" + money(valOf(G, it)) + "</span><span>寄卖价：" + money(of.unit) + "/" + esc(g.u) + "</span>"
       + "<span>数量：" + fin(it.qty, 1) + "</span>" + (fin(it.uses, 0) ? "<span>用过：" + fin(it.uses, 0) + " 回</span>" : "")
       + (it.disp ? "<span>陈设于 " + (it.at && it.at !== "home" ? (function () { var es1 = estateOf(G), hh = es1 && es1.houses.filter(function (x) { return x.id === it.at; })[0]; return hh ? houseName(G, hh) : "宅中"; })() : "住处") + "</span>" : "")
@@ -145261,12 +145280,12 @@ function meetOrdersCardHtml(){
     h += S.log.length ? "<table class='iy-tbl'><tr><th>年月</th><th>事</th><th>物件</th><th>数额</th></tr>"
       + S.log.slice(0, 20).map(function (l) {
         var g = SKU[l.sku], k = { buy: "买", sell: "卖", gift: "赠", use: "用" }[l.t] || l.t;
-        return "<tr><td>" + l.y + "." + l.m + "</td><td>" + k + " · " + esc(l.note) + "</td><td>" + esc(g ? g.n : "—") + "</td><td>" + (l.amt ? money(l.amt) : "—") + "</td></tr>";
+        return "<tr><td>" + iyY(l.y) + "." + l.m + "</td><td>" + k + " · " + esc(l.note) + "</td><td>" + esc(g ? g.n : "—") + "</td><td>" + (l.amt ? money(l.amt) : "—") + "</td></tr>";
       }).join("") + "</table>"
       : "<div class='iy-row'><span>还没有买进卖出。</span></div>";
     h += "<div style='font-size:12.5px;font-weight:600;margin-top:14px'>人情往来（别人之间）</div>";
     h += S.transfers.length ? S.transfers.slice(0, 10).map(function (t) {
-      return "<div class='iy-row'><span>" + t.y + "." + t.m + " · " + esc(t.text) + "</span></div>";
+      return "<div class='iy-row'><span>" + iyY(t.y) + "." + t.m + " · " + esc(t.text) + "</span></div>";
     }).join("") : "<div class='iy-row'><span>这个月还没听说谁给谁送了东西。</span></div>";
     return h;
   }
