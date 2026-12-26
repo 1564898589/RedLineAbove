@@ -12582,7 +12582,12 @@ function memReunionNote(n){
   if(!top)return lead+"。寒暄的话照样客气，只是客气底下没有话头。";
   return lead+"。他先提起的还是那一桩：「"+top.text+"」";
 }
-function findNpc(id){return G.world.npcs.filter(function(x){return x.id===id;})[0];}
+function findNpc(id){
+  var hit=G.world.npcs.filter(function(x){return x.id===id;})[0];
+  if(hit)return hit;
+  var arc=G.world&&G.world.deadArchive;
+  return (arc&&arc[id])||undefined;
+}
 function relSum(r){return r.like*0.4+r.trust*0.4+r.favor*8-r.fear*0.2;}
 
 /* 姓名合规：源码里不出现任何真实姓名，只存无声调拼音音节序列。
@@ -28122,7 +28127,7 @@ var NUM_BOUNDS={
   hidden:{ "*":[0,100] },
   power:{ "*":[0,100] },
   rel:{ "*":[0,100], like:[-100,100], favor:[-9,9] },
-  scalar:{ energy:[0,100], monthHeavy:[0,99], age:[10,120], year:[1,999], month:[1,12],
+  scalar:{ energy:[0,100], monthHeavy:[0,99], age:[10,120], year:[1,99999], month:[1,12],
            rank:[0,14], tenure:[0,60], stall:[0,999], demoteCount:[0,99], flatCount:[0,99],
            merit:[0,3],
            lowFamilyStreak:[0,99], conn:[0,9], energyBonus:[-40,40] },
@@ -45713,7 +45718,7 @@ function cohortFamPick(r,perCap){
    与人物推演、世界演进互不相干。机关这条路不是一人一条椅子：先记进
    「候补名册」，等乡镇出缺时再由 fillWorldVacancies 用 makePerson 接进来，
    此后升迁走既有的 npcMoveUp —— 名册只候缺，不凭空造官。 */
-var COHORT_WAIT=8, COHORT_CADRE_CAP=160, COHORT_INTAKE=2, COHORT_POT_MIN=40;
+var COHORT_WAIT=8, COHORT_CADRE_CAP=200, COHORT_INTAKE=4, COHORT_POT_MIN=40;
 var COHORT_CAREER=[
   {k:"普通就业", w:18},
   {k:"农业",     w:18},
@@ -45946,12 +45951,35 @@ function livingTickYear(){
     try{if(typeof npcStressYear==="function")npcStressYear(p);}catch(eSt){}
     /* 有成长线的人先按自己的阶梯走，再谈随机的病与落马 */
     if(p.amb)ambitionTick(p,out);
-    if(p.close)return;
+    if(p.close){
+      /* 0.93.136 近臣/旧班子到龄退场：不再永久活到 150+ 岁触发年龄越界修复 */
+      var inCurCircle=false;
+      if(G.npc){if(G.npc.boss===p)inCurCircle=true;else if(Array.isArray(G.npc.staff)&&G.npc.staff.indexOf(p)>=0)inCurCircle=true;}
+      if((!inCurCircle&&p.age>=68)||(p.age>=84)){
+        var rc0=new RNG(strHash(p.id)+G.year*101+7);
+        p.close=false;p.closeTag=null;
+        npcRetire(p,rc0,out);
+      }
+      return;
+    }
     var r=new RNG(strHash(p.id)+G.year*101+7);
     /* 企业主不是官：不提拔、不到龄退休、不被纪委谈话 —— 单走 HX.dyn.bizTick */
     if(p.biz){if(typeof HX!=="undefined"&&HX.dyn&&HX.dyn.bizTick)HX.dyn.bizTick(G,p,r,out);return;}
     if(p.status==="investigate"){resolveInvestigation(p,r,out);return;}
-    if(p.status!=="active")return;
+    if(p.status!=="active"){
+      /* 0.93.136 退休/退场/出狱 NPC 自然衰老与离世：不再永久滞留百岁占名册 */
+      if(p.age>=62)p.health=clamp(p.health-r.range(1,4),0,100);
+      var npD=0;
+      if(p.age>=96)npD=0.45;
+      else if(p.age>=88)npD=0.24+(p.age-88)*0.03;
+      else if(p.age>=78)npD=0.08+(p.age-78)*0.015+(p.health<=35?0.08:0);
+      else if(p.age>=68&&p.health<=22)npD=0.18;
+      if(npD>0&&r.chance(npD)){
+        p.close=false;
+        npcDie(p,r,out);
+      }
+      return;
+    }
     /* 反派盘根错节、势力庞大，常规推演撼动不了他；只会随年龄稳步高升 */
     if(p.villain){
       try{villainStockTick(G,p);}catch(eVs){}
@@ -45993,6 +46021,7 @@ function livingTickYear(){
   try{if(typeof HX!=="undefined"&&HX.npcMarriage&&HX.npcMarriage.yearTick)HX.npcMarriage.yearTick(G,out);}catch(eM3){}
   npcGovernTick(out);
   fillWorldVacancies(out);
+  archiveDeadNpcs();
   fadeBondsYear(out);
   /* 收年对一遍人头：今年从这一格动走的，登进顺位册（见十·F）。
      补位的那一个新名字不在开年那份人头里，所以不会被误记成抢先。 */
@@ -46146,13 +46175,13 @@ function resolveInvestigation(p,r,out){
   }
 }
 function npcRetire(p,r,out){
-  p.status="retire";p.note=absYear()+"年退休";
+  p.status="retire";p.retireYear=absYear();p.note=absYear()+"年退休";
   if(typeof lifeEvAdd==="function")
     lifeEvAdd(p,"homeRetire","归乡","到龄办了退休，回了"+p.home+"，侍弄几分菜地，偶尔回城里开个会。","");
   out.push({kind:"retire",depth:0,related:[p.id],text:p.name+"到龄办了退休，听说打算回原籍养老。"});
 }
 function npcDie(p,r,out){
-  p.alive=false;p.status="dead";p.note=absYear()+"年去世";
+  p.alive=false;p.status="dead";p.deadYear=absYear();p.note=absYear()+"年去世";
   out.push({kind:"death",depth:0,related:[p.id],text:p.name+"走了，单位发了讣告，不少人去送了最后一程。"});
   try{
     if(typeof HX!=="undefined"&&HX.dossier&&HX.dossier.kinDeath
@@ -46230,6 +46259,43 @@ function cohortHire(tier,title,r,out){
     text:"考录进来一位年轻干部，叫"+p.name+"，"+cohortProvName(cad.p)+"人。"});
   return p;
 }
+/* 0.93.136 长局热名册清理：离世满 8 年且非史料/非近亲/非反派/非关注/非高好感旧部的普通已故 NPC
+   同步进世界档案后归入 G.world.deadArchive（findNpc 透明回查），同时清理其陈旧关系边。 */
+function archiveDeadNpcs(){
+  if(!G||!G.world||!Array.isArray(G.world.npcs))return 0;
+  if(G.world.npcs.length<=520)return 0;
+  var y=absYear(), prot=Object.create(null);
+  if(G.villainId)prot[G.villainId]=1;
+  if(G.fam&&G.fam.spouse&&G.fam.spouse.npcId)prot[G.fam.spouse.npcId]=1;
+  (G.leadership||[]).forEach(function(l){if(l&&l.npc&&l.npc.id)prot[l.npc.id]=1;});
+  if(G.rel){Object.keys(G.rel).forEach(function(id){var b=G.rel[id];if(b&&(Math.abs(fin(b.like,0))>=45||fin(b.interact,0)>0||fin(b.favor,0)!==0))prot[id]=1;});}
+  try{if(window.HX&&HX.worldArc&&HX.worldArc._watch){(HX.worldArc._watch(G)||[]).forEach(function(id){prot[id]=1;});}}catch(eW){}
+  var arc=G.world.deadArchive||(G.world.deadArchive={});
+  var moved=Object.create(null), keep=[], cnt=0;
+  G.world.npcs.forEach(function(p){
+    if(!p){return;}
+    if(p.alive!==false||p.hist||p.close||p.fixed||p.villain||prot[p.id]){keep.push(p);return;}
+    if(!p.deadYear)p.deadYear=y;
+    if(y-p.deadYear<8){keep.push(p);return;}
+    arc[p.id]={id:p.id,name:p.name,gender:p.gender,tier:p.tier,title:p.title,level:p.level,
+      age:p.age,deadYear:p.deadYear,alive:false,status:"dead",home:p.home||"",note:p.note||""};
+    moved[p.id]=1; cnt++;
+  });
+  if(cnt>0){
+    try{if(window.HX&&HX.worldArc&&HX.worldArc.syncAll)HX.worldArc.syncAll(G);}catch(eS){}
+    G.world.npcs=keep;
+    if(G.rel){Object.keys(moved).forEach(function(id){if(!prot[id])delete G.rel[id];});}
+    if(Array.isArray(G.world.bonds)){
+      G.world.bonds=G.world.bonds.filter(function(b){return b&&!moved[b.a]&&!moved[b.b];});
+    }
+    var aKeys=Object.keys(arc);
+    if(aKeys.length>1200){
+      aKeys.sort(function(a,b){return fin(arc[a].deadYear,0)-fin(arc[b].deadYear,0);});
+      for(var di=0;di<aKeys.length-1000;di++)delete arc[aKeys[di]];
+    }
+  }
+  return cnt;
+}
 function fillWorldVacancies(out){
   var drawn=0;
   var cadTook=0;
@@ -46260,18 +46326,19 @@ function fillWorldVacancies(out){
       }
     }
   }
-  /* 乡镇科室的空位先给候补名册上的新一代：一年至多两人。
-     乡镇这一层的名额早被正副职占满，科室空着也轮不到配额那一路补 ——
-     这里是专门盯着空科室的一处，名册空了才让给下面的旧规则。 */
+  /* 基层（乡镇/县区/地市）空科室优先从候补名册录年轻干部，避免百年后基层老龄化断档。 */
   if(typeof cohortCadreTake==="function"){
     var usedT={};
-    G.world.npcs.forEach(function(x){if(x&&x.tier==="town"&&x.alive&&x.status==="active")usedT[x.title]=1;});
-    var freeT=W_TITLES.town.depts.filter(function(z){return !usedT[z];});
-    for(var fi=0;fi<freeT.length&&cadTook<COHORT_INTAKE;fi++){
-      if(famTookT[freeT[fi]])continue;
-      var rf=new RNG(G.seed+G.year*71+fi*17+29);
-      if(cohortHire("town",freeT[fi],rf,out))cadTook++;
-      else break;
+    G.world.npcs.forEach(function(x){if(x&&x.alive&&x.status==="active")usedT[x.tier+"|"+x.title]=1;});
+    var hireTiers=["town","county","city"];
+    for(var hi=0;hi<hireTiers.length&&cadTook<COHORT_INTAKE;hi++){
+      var ht=hireTiers[hi];
+      var freeT=W_TITLES[ht].depts.filter(function(z){return !usedT[ht+"|"+z]&&!(ht==="town"&&famTookT[z]);});
+      for(var fi=0;fi<freeT.length&&cadTook<COHORT_INTAKE;fi++){
+        var rf=new RNG(G.seed+G.year*71+hi*31+fi*17+29);
+        if(cohortHire(ht,freeT[fi],rf,out))cadTook++;
+        else break;
+      }
     }
   }
   TIER_ORDER.forEach(function(tier){
@@ -46283,10 +46350,12 @@ function fillWorldVacancies(out){
       var pool=T.depts.filter(function(z){return !used[z];});
       if(!pool.length)break;
       var r=new RNG(G.seed+G.year*71+tier.length*13+guard*7);
-      var p=(tier==="town"&&cadTook<COHORT_INTAKE)?cohortHire(tier,pool[0],r,out):null;
+      var p=((tier==="town"||tier==="county"||tier==="city")&&cadTook<COHORT_INTAKE)?cohortHire(tier,pool[0],r,out):null;
       if(p)cadTook++;
       else{
-        p=makePerson(r,{id:"w"+(++G.world.seq),tier:tier,title:pool[0],place:W_PLACE[tier],level:TIER_LEVEL[tier],age:r.range(28,46)});
+        var youngN=here.filter(function(x){return fin(x.age,40)<=38;}).length;
+        var ageLo=youngN<5?26:30, ageHi=youngN<5?40:46;
+        p=makePerson(r,{id:"w"+(++G.world.seq),tier:tier,title:pool[0],place:W_PLACE[tier],level:TIER_LEVEL[tier],age:r.range(ageLo,ageHi)});
         G.world.npcs.push(p);
         out.push({kind:"newcomer",depth:0,related:[p.id],
           text:"新来了位"+pool[0]+"，叫"+p.name+"，是上面交流下来的。"});
@@ -51699,11 +51768,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.135";
-var GAME_BUILD="2026-12-27.91";
+var GAME_VERSION="0.93.136";
+var GAME_BUILD="2026-12-27.92";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.136",name:"代谢",date:"2026-12-27",
+   lead: "解除相对年 999 硬顶、补齐退休及退场干部自然衰老离世与冷热名册分层归档、拓宽基层年轻干部考录管线，百年以上超长世界不再滞留高龄退休群或锁死国际推演。",
+   groups:[
+    {kind:"fix",items:[
+      "解除相对年 G.year 上限 999 硬顶（扩至 99999），千年跨代世界推进不再回弹锁死国际引擎年结。",
+      "修复退休/退场/出狱人物不再自然衰老离世的缺口，消除百岁退休群体长期占用热名册与年龄越界反复修复。"
+    ]},
+    {kind:"tune",items:[
+      "新增长局热名册归档（archiveDeadNpcs + G.world.deadArchive）：离世满 8 年且非重点/史料人物在世界档案同步后转入冷归档，findNpc 透明回查并同步清理陈旧关系边，保持百年推演流畅。",
+      "年轻干部候补名册（cohortHire）扩至乡镇/县区/地市三级考录与每年 4 人管线；世界档案退休生活记事收敛为退休后第 1 年与第 5 年两次留痕。"
+    ]}
+   ]},
   {v:"0.93.135",name:"续脉",date:"2026-12-27",
    lead: "打通玩家家庭常规生育与多代接棒闭环：大龄未婚自动牵线、婚后自然添丁、幼子可护持快进至成年接棒，退休后被倒查单列一档门荫受限接棒，百年家族传承不再轻易绝嗣。",
    groups:[
@@ -148512,7 +148593,7 @@ function meetOrdersCardHtml(){
       if (rec.cat === "official" && rec.alive !== false && rec.status === "retire") {
         if (!rec.retire) rec.retire = { y: y, title: rec.title || "" };
         var rdelta = y - fin(rec.retire.y, y);
-        if (rdelta > 0 && (rdelta === 1 || rdelta % 3 === 0)) {
+        if (rdelta === 1 || rdelta === 5) {
           var has = (rec.events || []).some(function (e) { return e.y === y && e.type === "retireLife"; });
           if (!has) {
             var acts = ["回原籍修养，偶尔参加老干部座谈会并建言献策", "受聘为地方发展顾问，不定期到基层调研提出建议", "整理回忆录与旧笔记，向档案部门捐赠了一批工作资料", "在社区与老年大学义务授课，关心下一代成长", "养花种菜、读书看报，每年清明回单位看看老同事"];
