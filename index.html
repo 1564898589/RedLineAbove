@@ -51477,11 +51477,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.114";
-var GAME_BUILD="2026-12-25.70";
+var GAME_VERSION="0.93.115";
+var GAME_BUILD="2026-12-25.71";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.115",name:"精盘",date:"2026-12-26",
+   lead:"「股票」行情页点板块筛选或排序时，不再把综指大图、月度柱图、领涨领跌卡整页重画：只换下面那张行情表与「共 N 只」计数，筛选/排序按钮原地亮灯带过渡，页面滚动位置不动，看盘切换更利落。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.stock 拆出 boardInnerHtml(G,S,cells) 返回行数与行情行 HTML，新增 refreshStockBoard() 局部刷新：处于 stock 列表视图且 .stk-board/.stk-ctl 在 DOM 中时，setFilter/setSort 只更新行情板与计数，板块/排序胶囊（新增 data-sec/data-sort）原位同步 on 与 aria-pressed，不调用 root.render() 重画顶部综指 SVG 与图表。",
+      "局部刷新保留 window 页面滚动位置（instant 定位防平滑回弹），若焦点在行情板内输入框则按 id 恢复焦点（preventScroll）；胶囊补 0.16s 过渡与 aria-pressed 同步。"
+    ]},
+    {kind:"fix",items:[
+      "setFilter/setSort 点击当前已生效的键时返回 false 不重复刷新；看盘详情视图、非 stock 屏或容器缺失时回退原 root.render() 并返回 true。"
+    ]}
+   ]
+  },
   {v:"0.93.114",name:"即览",date:"2026-12-26",
    lead:"「出行」里换选目的地城市时不再重绘整屏：城市胶囊原地高亮并带过渡，上方位置小图与下方城市名片、路费方式表即时替换，常去速达、行程记录和页面滚动位置原样不动，挨个比价选城更顺滑。",
    groups:[
@@ -135904,7 +135916,7 @@ var HX_GD = (function () {
       ".stk-stat b.up{color:#B03A2E}.stk-stat b.dn{color:#3C6E47}",
       ".stk-ctl{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:14px}",
       ".stk-ctl-l{font-size:12px;color:var(--ink-3,#8A8375);margin-right:2px}",
-      ".stk-chip{all:unset;cursor:pointer;font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--line-2,#D8D2C2);color:var(--ink-2);background:var(--paper-2,#FBF8EF);white-space:nowrap}",
+      ".stk-chip{all:unset;cursor:pointer;font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--line-2,#D8D2C2);color:var(--ink-2);background:var(--paper-2,#FBF8EF);white-space:nowrap;transition:background .16s,color .16s,border-color .16s}",
       ".stk-chip:hover{border-color:var(--ink-3,#8A8375);color:var(--ink)}",
       ".stk-chip.on{background:var(--navy);border-color:var(--navy);color:#F2ECDD}",
       ".stk-ctl-sep{width:1px;height:16px;background:var(--line);margin:0 2px}",
@@ -136041,16 +136053,49 @@ var HX_GD = (function () {
     });
     return out;
   }
-  function setFilter(k) {
-    var G = root.G; if (!G) return;
+  function refreshStockBoard() {
+    if (typeof document === "undefined" || !root.document) return false;
+    var G = root.G; if (!G || G.screen !== "stock") return false;
     var S = ensure(G);
-    S.filter = (typeof k === "string" && k) ? k : "all";
+    if (S.focus) return false;
+    var board = document.querySelector(".stk-board"), cntEl = document.querySelector(".stk-ctl-n"), ctl = document.querySelector(".stk-ctl");
+    if (!board || !cntEl || !ctl) return false;
+    var wy = _stkWinScroll(), ae = document.activeElement, aid = (ae && board.contains(ae) && ae.id) ? ae.id : "";
+    var bd = boardInnerHtml(G, S, cellsOf(G, S));
+    board.innerHTML = bd.html;
+    cntEl.textContent = "共 " + bd.n + " 只 · 点名称或走势图看盘";
+    var sc = ctl.querySelectorAll(".stk-chip[data-sec]"), so = ctl.querySelectorAll(".stk-chip[data-sort]");
+    for (var i = 0; i < sc.length; i++) {
+      var on = sc[i].getAttribute("data-sec") === S.filter;
+      if (sc[i].classList.contains("on") !== on) sc[i].classList.toggle("on", on);
+      sc[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    for (var j = 0; j < so.length; j++) {
+      var on2 = so[j].getAttribute("data-sort") === S.sort;
+      if (so[j].classList.contains("on") !== on2) so[j].classList.toggle("on", on2);
+      so[j].setAttribute("aria-pressed", on2 ? "true" : "false");
+    }
+    if (aid) { var el = document.getElementById(aid); if (el && el.focus) { try { el.focus({ preventScroll: true }); } catch (eF) { } } }
+    try { window.scrollTo({ top: wy || 0, behavior: "instant" }); } catch (eS) { _stkScrollTo(wy); }
+    return true;
+  }
+  function setFilter(k) {
+    var G = root.G; if (!G) return false;
+    var S = ensure(G), nf = (typeof k === "string" && k) ? k : "all";
+    if (S.filter === nf) return false;
+    S.filter = nf;
+    if (refreshStockBoard()) return true;
     try { if (root.render) root.render(); } catch (e) { }
+    return true;
   }
   function setSort(k) {
-    var G = root.G; if (!G) return;
-    ensure(G).sort = (k === "list" || k === "chg" || k === "px" || k === "pe" || k === "name" || k === "cap") ? k : "list";
+    var G = root.G; if (!G) return false;
+    var S = ensure(G), ns = (k === "list" || k === "chg" || k === "px" || k === "pe" || k === "name" || k === "cap") ? k : "list";
+    if (S.sort === ns) return false;
+    S.sort = ns;
+    if (refreshStockBoard()) return true;
     try { if (root.render) root.render(); } catch (e) { }
+    return true;
   }
   function estLine(px, sh) {
     sh = Math.floor(fin(sh, 0) / 100) * 100;
@@ -136081,6 +136126,46 @@ var HX_GD = (function () {
     else sh = Math.max(100, Math.floor(fin(kind, 100) / 100) * 100);
     el.value = String(sh);
     est(id);
+  }
+
+  function boardInnerHtml(G, S, cells) {
+    var out = '', lastAbs = fin(S.lastAbs, curAbs(G));
+    var show = cells.filter(function (o) { return S.filter === "all" || o.c.sector === S.filter; });
+    show.sort(function (a, b) {
+      if (S.sort === "px") return b.px - a.px;
+      if (S.sort === "cap") return b.cap - a.cap;
+      if (S.sort === "pe") return b.pe - a.pe;
+      if (S.sort === "name") return a.c.name < b.c.name ? -1 : a.c.name > b.c.name ? 1 : 0;
+      if (S.sort === "chg") return b.pc - a.pc || b.px - a.px;
+      return 0;
+    });
+
+    if (!show.length) out += '<div class="stk-empty">这个板块眼下没有挂牌的公司。</div>';
+    show.forEach(function (o) {
+      var c = o.c, px = o.px, pc = o.pc, h = o.h;
+      var flTxt = (o.fl >= 0 ? "净买 " : "净卖 ") + Math.abs(o.fl).toFixed(1) + " 万";
+      var mv = h && h.sh > 0 ? h.sh * px : 0, flv = mv - (h ? h.cost : 0);
+      out += '<div class="stk-row' + (o.del ? " off" : "") + '" data-k="' + c.id + '">'
+        + '<div class="stk-id"><div class="stk-name" onclick="HX.stock.openDetail(\'' + c.id + '\')">' + esc(c.name) + ' <span class="stk-code">' + esc(c.code) + '</span>'
+        + (c.entId ? ' <b class="stk-tag new">新股</b>' : "")
+        + (S.st[c.id] && !o.del ? ' <b class="stk-tag warn">ST</b>' : "")
+        + (o.del ? ' <b class="stk-tag off">已退市</b>' : (o.hal ? ' <b class="stk-tag warn">停牌</b>' : "")) + '</div>'
+        + '<div class="stk-sub">' + esc(c.sector) + ' · 上市 ' + c.listed + ' 年' + (c.prov ? ' · ' + esc(c.prov) + '改制' : "") + ' · 股本 ' + c.sh + ' 亿股 · 市值 ' + (o.cap >= 10000 ? (o.cap / 10000).toFixed(2) + ' 万亿' : Math.round(o.cap) + ' 亿') + '</div></div>'
+        + '<div class="stk-quote"><b class="stk-px ' + clsOf(pc) + '">' + px.toFixed(2) + '</b>'
+        + '<span class="stk-pill ' + (pc > 0 ? "up" : pc < 0 ? "dn" : "ft") + '">' + pctTxt(pc) + '</span>'
+        + '<span class="stk-tiny">较上月 ' + (px - o.pv >= 0 ? "+" : "") + (px - o.pv).toFixed(2) + '</span></div>'
+        + '<div class="stk-spark" role="button" tabindex="0" aria-label="查看' + esc(c.name) + '行情详情" onclick="HX.stock.openDetail(\'' + c.id + '\')"><span class="stk-mini">' + candleChart(barsOf(S, c, 36), 150, 48, { mini: true, lastAbs: lastAbs, aria: esc(c.name) + "月K线" }) + '</span></div>'
+        + '<div class="stk-metrics"><span>市盈 <b>' + (o.pe > 0 ? o.pe.toFixed(1) + ' 倍' : "亏损") + '</b></span><span>股息率 <b>' + o.dy.toFixed(2) + '%</b></span><span>每股收益 <b>' + o.eps.toFixed(2) + '</b></span><span>机构 <b>' + flTxt + '</b></span></div>'
+        + '<div class="stk-trade">'
+        + '<button class="stk-btn ghost" onclick="HX.stock.openDetail(\'' + c.id + '\')">看盘</button>'
+        + (o.del ? "" : '<input id="stq_' + c.id + '" type="number" min="100" step="100" value="100" aria-label="股数"> 股'
+          + '<button class="stk-btn buy" onclick="HX.stock.act(\'buy\',\'' + c.id + '\')">买入</button>'
+          + '<button class="stk-btn sell" onclick="HX.stock.act(\'sell\',\'' + c.id + '\')">卖出</button>')
+        + '<span class="stk-hold">' + (h && h.sh > 0 ? "持有 <b>" + h.sh + "</b> 股 · 成本 " + money(h.cost) + ' · 市值 ' + money(mv) + ' · 浮动 <b class="' + clsOf(flv) + '">' + (flv >= 0 ? "+" : "") + money(flv) + '</b>' : "未持有") + '</span></div>'
+        + (o.ev ? '<div class="stk-evt">' + dateTxt(o.ev.abs) + ' · ' + esc(o.ev.text) + '</div>' : "")
+        + '</div>';
+    });
+    return { n: show.length, html: out };
   }
 
   function listHtml(G, S) {
@@ -136138,52 +136223,17 @@ var HX_GD = (function () {
 
     /* 板块筛选与排序 */
     out += '<div class="stk-ctl"><span class="stk-ctl-l">板块</span>';
-    out += '<button class="stk-chip' + (S.filter === "all" ? " on" : "") + '" aria-pressed="' + (S.filter === "all" ? "true" : "false") + '" onclick="HX.stock.setFilter(\'all\')">全部</button>';
+    out += '<button class="stk-chip' + (S.filter === "all" ? " on" : "") + '" data-sec="all" aria-pressed="' + (S.filter === "all" ? "true" : "false") + '" onclick="HX.stock.setFilter(\'all\')">全部</button>';
     allSecs(S).forEach(function (k) {
-      out += '<button class="stk-chip' + (S.filter === k ? " on" : "") + '" aria-pressed="' + (S.filter === k ? "true" : "false") + '" onclick="HX.stock.setFilter(\'' + esc(k) + '\')">' + esc(k) + '</button>';
+      out += '<button class="stk-chip' + (S.filter === k ? " on" : "") + '" data-sec="' + esc(k) + '" aria-pressed="' + (S.filter === k ? "true" : "false") + '" onclick="HX.stock.setFilter(\'' + esc(k) + '\')">' + esc(k) + '</button>';
     });
     out += '<span class="stk-ctl-sep"></span><span class="stk-ctl-l">排序</span>';
     [["list", "挂牌"], ["chg", "涨幅"], ["px", "现价"], ["cap", "市值"], ["pe", "市盈"], ["name", "名称"]].forEach(function (t) {
-      out += '<button class="stk-chip' + (S.sort === t[0] ? " on" : "") + '" aria-pressed="' + (S.sort === t[0] ? "true" : "false") + '" onclick="HX.stock.setSort(\'' + t[0] + '\')">' + t[1] + '</button>';
+      out += '<button class="stk-chip' + (S.sort === t[0] ? " on" : "") + '" data-sort="' + t[0] + '" aria-pressed="' + (S.sort === t[0] ? "true" : "false") + '" onclick="HX.stock.setSort(\'' + t[0] + '\')">' + t[1] + '</button>';
     });
-    var show = cells.filter(function (o) { return S.filter === "all" || o.c.sector === S.filter; });
-    show.sort(function (a, b) {
-      if (S.sort === "px") return b.px - a.px;
-      if (S.sort === "cap") return b.cap - a.cap;
-      if (S.sort === "pe") return b.pe - a.pe;
-      if (S.sort === "name") return a.c.name < b.c.name ? -1 : a.c.name > b.c.name ? 1 : 0;
-      if (S.sort === "chg") return b.pc - a.pc || b.px - a.px;
-      return 0;
-    });
-    out += '<span class="stk-ctl-n">共 ' + show.length + ' 只 · 点名称或走势图看盘</span></div>';
-
-    out += '<div class="stk-board">';
-    if (!show.length) out += '<div class="stk-empty">这个板块眼下没有挂牌的公司。</div>';
-    show.forEach(function (o) {
-      var c = o.c, px = o.px, pc = o.pc, h = o.h;
-      var flTxt = (o.fl >= 0 ? "净买 " : "净卖 ") + Math.abs(o.fl).toFixed(1) + " 万";
-      var mv = h && h.sh > 0 ? h.sh * px : 0, flv = mv - (h ? h.cost : 0);
-      out += '<div class="stk-row' + (o.del ? " off" : "") + '" data-k="' + c.id + '">'
-        + '<div class="stk-id"><div class="stk-name" onclick="HX.stock.openDetail(\'' + c.id + '\')">' + esc(c.name) + ' <span class="stk-code">' + esc(c.code) + '</span>'
-        + (c.entId ? ' <b class="stk-tag new">新股</b>' : "")
-        + (S.st[c.id] && !o.del ? ' <b class="stk-tag warn">ST</b>' : "")
-        + (o.del ? ' <b class="stk-tag off">已退市</b>' : (o.hal ? ' <b class="stk-tag warn">停牌</b>' : "")) + '</div>'
-        + '<div class="stk-sub">' + esc(c.sector) + ' · 上市 ' + c.listed + ' 年' + (c.prov ? ' · ' + esc(c.prov) + '改制' : "") + ' · 股本 ' + c.sh + ' 亿股 · 市值 ' + (o.cap >= 10000 ? (o.cap / 10000).toFixed(2) + ' 万亿' : Math.round(o.cap) + ' 亿') + '</div></div>'
-        + '<div class="stk-quote"><b class="stk-px ' + clsOf(pc) + '">' + px.toFixed(2) + '</b>'
-        + '<span class="stk-pill ' + (pc > 0 ? "up" : pc < 0 ? "dn" : "ft") + '">' + pctTxt(pc) + '</span>'
-        + '<span class="stk-tiny">较上月 ' + (px - o.pv >= 0 ? "+" : "") + (px - o.pv).toFixed(2) + '</span></div>'
-        + '<div class="stk-spark" role="button" tabindex="0" aria-label="查看' + esc(c.name) + '行情详情" onclick="HX.stock.openDetail(\'' + c.id + '\')"><span class="stk-mini">' + candleChart(barsOf(S, c, 36), 150, 48, { mini: true, lastAbs: lastAbs, aria: esc(c.name) + "月K线" }) + '</span></div>'
-        + '<div class="stk-metrics"><span>市盈 <b>' + (o.pe > 0 ? o.pe.toFixed(1) + ' 倍' : "亏损") + '</b></span><span>股息率 <b>' + o.dy.toFixed(2) + '%</b></span><span>每股收益 <b>' + o.eps.toFixed(2) + '</b></span><span>机构 <b>' + flTxt + '</b></span></div>'
-        + '<div class="stk-trade">'
-        + '<button class="stk-btn ghost" onclick="HX.stock.openDetail(\'' + c.id + '\')">看盘</button>'
-        + (o.del ? "" : '<input id="stq_' + c.id + '" type="number" min="100" step="100" value="100" aria-label="股数"> 股'
-          + '<button class="stk-btn buy" onclick="HX.stock.act(\'buy\',\'' + c.id + '\')">买入</button>'
-          + '<button class="stk-btn sell" onclick="HX.stock.act(\'sell\',\'' + c.id + '\')">卖出</button>')
-        + '<span class="stk-hold">' + (h && h.sh > 0 ? "持有 <b>" + h.sh + "</b> 股 · 成本 " + money(h.cost) + ' · 市值 ' + money(mv) + ' · 浮动 <b class="' + clsOf(flv) + '">' + (flv >= 0 ? "+" : "") + money(flv) + '</b>' : "未持有") + '</span></div>'
-        + (o.ev ? '<div class="stk-evt">' + dateTxt(o.ev.abs) + ' · ' + esc(o.ev.text) + '</div>' : "")
-        + '</div>';
-    });
-    out += '</div>';
+    var bd = boardInnerHtml(G, S, cells);
+    out += '<span class="stk-ctl-n">共 ' + bd.n + ' 只 · 点名称或走势图看盘</span></div>';
+    out += '<div class="stk-board">' + bd.html + '</div>';
 
     out += '<div class="stk-log"><h4>近来的成交</h4>';
     if (!S.trades.length) out += "<div>还没有递过单子。</div>";
@@ -136350,7 +136400,7 @@ var HX_GD = (function () {
     ensure: ensure, tick: tick, value: value, buy: buy, sell: sell,
     screenHtml: screenHtml, navHint: navHint, act: act,
     openDetail: openDetail, closeDetail: closeDetail, setRange: setRange,
-    setFilter: setFilter, setSort: setSort, qty: qty, est: est,
+    setFilter: setFilter, setSort: setSort, refreshLocal: refreshStockBoard, qty: qty, est: est,
     COMPANIES: COMPANIES, all: allCos, _company: company
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
