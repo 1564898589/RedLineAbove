@@ -51477,11 +51477,23 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.116";
-var GAME_BUILD="2026-12-25.72";
+var GAME_VERSION="0.93.117";
+var GAME_BUILD="2026-12-25.73";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.117",name:"易居",date:"2026-12-26",
+   lead:"「房与车」四个页签（总览/买房/租房/车市）切换时不再整屏重绘：页签胶囊原地换高亮并带过渡，只替换下方表单与资产列表，新页签自动回顶，连点切换更顺手。",
+   groups:[
+    {kind:"tune",items:[
+      "HX.estate 拆出 tabBodyHtml(G,S) 片段与 refreshEstateTab() 局部刷新：处于 estate 屏且 .es-body/.es-tabs 在 DOM 中时，setTab 仅更新页签体并原位同步 .es-tab（新增 data-t 与边框过渡）的 on 与 aria-pressed，外层 .screen、顶部标题、回执卡与胶囊节点不重建，不调用 root.render()。",
+      "局部切换页签后将外层 .screen 滚动位置归零（切标签回顶），胶囊节点不替换因此焦点不丢。"
+    ]},
+    {kind:"fix",items:[
+      "在 estate 屏且目标页签与当前相同时返回 false 不重复刷新；非 estate 屏或容器缺失时回退原 root.render() 并返回 true。"
+    ]}
+   ]
+  },
   {v:"0.93.116",name:"顺账",date:"2026-12-26",
    lead:"「个人财务」七个页签（总览/账户/存款/理财/基金债券/贷款/流水）互相切换时不再重绘整屏：页签胶囊原地切换高亮并带过渡，只换下方表单与列表区，新页签自动回到顶部，切换更轻快。",
    groups:[
@@ -136853,7 +136865,13 @@ var HX_GD = (function () {
 
   /* ================= 界面 ================= */
   var TAB = "home";
-  function setTab(t) { TAB = t; try { root.render(); } catch (e) { } }
+  function setTab(t) {
+    if (t === TAB && root.G && root.G.screen === "estate" && typeof document !== "undefined" && document.querySelector(".es-body")) return false;
+    TAB = t;
+    if (refreshEstateTab()) return true;
+    try { root.render(); } catch (e) { }
+    return true;
+  }
   function readNum(id) { var el = document.getElementById(id); if (!el) return 0; var v = parseFloat(el.value); return isFinite(v) ? v : 0; }
   function readSel(id) { var el = document.getElementById(id); return el ? el.value : ""; }
   function done(res, okMsg) {
@@ -136907,7 +136925,7 @@ var HX_GD = (function () {
     st.id = CSS_ID;
     st.textContent = [
       ".es-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px}",
-      ".es-tab{padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2);font-size:12.5px;color:var(--ink-2);cursor:pointer;transition:background .18s ease,color .18s ease}",
+      ".es-tab{padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--paper-2);font-size:12.5px;color:var(--ink-2);cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease}",
       ".es-tab:hover{background:var(--paper-3)}",
       ".es-tab.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}",
       ".es-receipt{display:flex;gap:8px;align-items:baseline;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--paper-2);font-size:12.5px;color:var(--ink-2);margin-bottom:4px}",
@@ -137070,16 +137088,35 @@ var HX_GD = (function () {
     return '<div class="es-card"><div class="es-h">车行 <span class="s">落地八五折，之后每年再跌一成；保险年缴，油修月结</span></div>' + rows + "</div>"
       + '<div class="es-card"><div class="es-h">名下的车 <span class="s">' + S.cars.length + " 辆</span></div>" + mine + "</div>";
   }
+  var ES_TABS = [["home", "总览"], ["buy", "买房"], ["rent", "租房"], ["car", "车市"]];
+  function tabBodyHtml(G, S) {
+    return TAB === "buy" ? tabBuy(G, S) : TAB === "rent" ? tabRent(G, S) : TAB === "car" ? tabCar(G, S) : tabHome(G, S);
+  }
+  function refreshEstateTab() {
+    if (typeof document === "undefined" || !root.document) return false;
+    var G = root.G;
+    if (!G || G.screen !== "estate") return false;
+    var bodyEl = document.querySelector(".es-body"), tabsEl = document.querySelector(".es-tabs");
+    if (!bodyEl || !tabsEl) return false;
+    var S = ensure(G);
+    bodyEl.innerHTML = tabBodyHtml(G, S);
+    var btns = tabsEl.querySelectorAll(".es-tab[data-t]");
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute("data-t") === TAB;
+      if (btns[i].classList.contains("on") !== on) btns[i].classList.toggle("on", on);
+      btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    try { var sc = document.querySelector(".screen"); if (sc) sc.scrollTop = 0; } catch (eS) { }
+    return true;
+  }
   function screenHtml() {
     var G = root.G; if (!G) return "";
     var S = ensure(G);
     ensureStyle();
-    var tabs = [["home", "总览"], ["buy", "买房"], ["rent", "租房"], ["car", "车市"]];
-    var bar = tabs.map(function (t) { return '<button class="es-tab' + (TAB === t[0] ? " on" : "") + '" aria-pressed="' + (TAB === t[0] ? "true" : "false") + '" onclick="HX.estate.setTab(\'' + t[0] + '\')">' + t[1] + "</button>"; }).join("");
-    var body = TAB === "buy" ? tabBuy(G, S) : TAB === "rent" ? tabRent(G, S) : TAB === "car" ? tabCar(G, S) : tabHome(G, S);
+    var bar = ES_TABS.map(function (t) { return '<button class="es-tab' + (TAB === t[0] ? " on" : "") + '" data-t="' + t[0] + '" aria-pressed="' + (TAB === t[0] ? "true" : "false") + '" onclick="HX.estate.setTab(\'' + t[0] + '\')">' + t[1] + "</button>"; }).join("");
     return '<div class="screen"><div class="screen-in">'
       + (typeof root.screenTop === "function" ? root.screenTop("房与车", esc(cityOf(G)) + " · " + esc(residence(G).label) + " · 不动产与车产 " + money(value(G)), '<button class="icon-btn" onclick="closeScreen()">返回</button>') : '<div class="screen-h"><h2>房与车</h2></div>')
-      + '<div class="screen-body">' + receiptHtml(S) + '<div class="es-tabs">' + bar + "</div>" + body + "</div></div></div>";
+      + '<div class="screen-body">' + receiptHtml(S) + '<div class="es-tabs">' + bar + '</div><div class="es-body">' + tabBodyHtml(G, S) + "</div></div></div></div>";
   }
   function navHint(G) {
     try {
@@ -137101,7 +137138,7 @@ var HX_GD = (function () {
     buyCar: buyCar, sellCar: sellCar, useCar: useCar, payArrears: payArrears,
     carNow: carNow, serviceCost: serviceCost, serviceCar: serviceCar,
     residence: residence, monthlyFixed: monthlyFixed,
-    screenHtml: screenHtml, navHint: navHint, setTab: setTab, calcPreview: calcPreview,
+    screenHtml: screenHtml, navHint: navHint, setTab: setTab, refreshLocal: refreshEstateTab, calcPreview: calcPreview,
     actBuy: actBuy, actRent: actRent, actMoveOut: actMoveOut, actSellHouse: actSellHouse,
     actDecorate: actDecorate, actLive: actLive, actRentOut: actRentOut,
     actBuyCar: actBuyCar, actSellCar: actSellCar, actUseCar: actUseCar, actArrears: actArrears, actService: actService, goBankLoan: goBankLoan,
