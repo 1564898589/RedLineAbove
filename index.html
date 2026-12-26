@@ -51477,11 +51477,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.103";
-var GAME_BUILD="2026-12-25.58";
+var GAME_VERSION="0.93.104";
+var GAME_BUILD="2026-12-25.60";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.104",name:"盛会",date:"2026-12-26",
+   lead:"主页右侧边栏「时代与大会」以前除了「？」只能干看，三行大会倒计时也不是按钮；现在三行都能点，还配了「大会看板」和「时代政策」直达钮，点开后是一套三页签的「时代与大会」弹层：全国两会看会期倒计时、换届年提示、本级钱袋子与会议新闻，党代会展望看下次大会与届次、本局历届调子与是谁定下的，中央全会看下次会期与本地民生经济各项指标条，并且每页都能一键跳到财政预算、领导班子、政策、邸报或编年史。",
+   groups:[
+    {kind:"new",items:[
+      "侧边栏 meetingCountdownHtml 三行 mtg-row 改为可点击行（保留原 mtg-row 类与文案、倒计时正则自检完全兼容，键盘 Enter/Space 亦可触发），卡底新增「时代与大会看板」「时代政策」两个直达按钮；地方态势 localCardHtml 卡底补「进地图细看本地」按钮",
+      "新增全局 openMeetingHub(k) 与 HX.mtgHub（open/tab/closeDom/go/goBudget）：弹层容器 id hxMtgHubOv 带 overlay 类并接入 _MODAL_SEL 背景滚轮锁、Tab 焦点圈定与 Esc 关闭链，局部刷新走 hxModalRefreshKeep 保留滚动与按钮焦点",
+      "弹层三页签均读真实存档数据：sc 页含下次三月会期/本月会期状态/换届年提示/本级财政收支与 queueSpend 摘要/近期会议预算类真实新闻列表；con 页含下次五年党代会年月与届次（与侧栏同一公式）/eraLineSoFar 本局已定各届调子时间线与 eraSetBy 出处/当前班子常提与重点核查方向；pl 页含下次十月全会倒计时/LOCAL_BARS 本地治理指标条/当前考核主线与常提方向；con 页附本届班子倾向评估表、sc 页含结余与债务实账；支持底栏一键跳转 budget/gazette/timeline/leadership/policy/annals/command/map 并自动关闭弹层解锁"
+    ]}
+   ]},
   {v:"0.93.103",name:"补短",date:"2026-12-26",
    lead:"分区环境与居民需求里，公共服务、居住就业这两项最短板以前只能看着分数干着急或跑别的屏盖楼；现在哪一片区的最短板落在公共服务或居住就业上，治理栏会直接亮出「公服补短板」「稳岗带岗」专线按钮，花本级财政开工、按期施工完工后实实在在地抬高这一片的对应分，并照样按到任基准慢慢反哺本级民生与信访。",
    groups:[
@@ -55043,6 +55052,7 @@ document.addEventListener("keydown",function(e){
     if(document.getElementById("hxIntGroupsOv")&&window.HX&&HX.intGroups&&HX.intGroups.closeDom){HX.intGroups.closeDom();return;}
     if(document.getElementById("hxExtPolOv")&&window.HX&&HX.extPol&&HX.extPol.closeDom){HX.extPol.closeDom();return;}
     if(document.getElementById("hxHhDetailOv")&&window.HX&&HX.hhDetail&&HX.hhDetail.closeDom){HX.hhDetail.closeDom();return;}
+    if(document.getElementById("hxMtgHubOv")&&window.HX&&HX.mtgHub){HX.mtgHub.closeDom();return;}
   }catch(eModEsc){}
   if(_sideOpen){toggleSide(false);return;}
   try{
@@ -55970,6 +55980,7 @@ function localCardHtml(){
         ?'你在省一级，这本账就是全省的账，每年直接记进省账本。'
         :'你管的这块地方干得怎么样，每年按 '+Math.round(w*100)+'% 折进本省账本。')+'</div>';
     })()
+    +'<div class="mtg-hub-acts"><button type="button" class="mini-btn ghost" onclick="openScreen(\'map\')">进地图细看本地</button></div>'
     +'</div></div>';
 }
 /* 举报热值过去只活在数据层：它实实在在决定身边人会不会写你的材料（_p10.txt exposeRateOf），
@@ -69395,26 +69406,207 @@ function meetingCountdownHtml(){
   /* 全国两会：每年 3 月 */
   var scY=ay,scM=3;
   if(ay*12+am>ay*12+3)scY=ay+1;
-  rows.push({n:"全国两会（议会 · 协商会议）",d:monthDist(ay,am,scY,scM),tag:"每年 3 月"});
+  rows.push({k:"sc",n:"全国两会（议会 · 协商会议）",d:monthDist(ay,am,scY,scM),tag:"每年 3 月"});
   /* 党的全国代表大会：每 5 年，落在每一代的第一年 */
   var cy=nextCongressYear(ay);
-  rows.push({n:"党的第"+congressNumber(cy)+"次全国代表大会",d:monthDist(ay,am,cy,10),tag:"每 5 年 · 换一次风向"});
+  rows.push({k:"con",n:"党的第"+congressNumber(cy)+"次全国代表大会",d:monthDist(ay,am,cy,10),tag:"每 5 年 · 换一次风向"});
   /* 中央全会：每年 10 月 */
   var py=ay,pm=10;
   if(ay*12+am>ay*12+10)py=ay+1;
-  rows.push({n:"中央委员会全体会议（全会）",d:monthDist(ay,am,py,pm),tag:"每年 10 月"});
+  rows.push({k:"pl",n:"中央委员会全体会议（全会）",d:monthDist(ay,am,py,pm),tag:"每年 10 月"});
   return '<div class="card"><div class="card-h"><h2>时代与大会'+mechChipHtml("era")+'</h2><span class="right">按制度间隔</span></div><div class="card-b">'+mechNoteHtml("era")+''
     +eraStripHtml()
     +'<div class="mtg-list">'+rows.map(function(r){
-      return '<div class="mtg-row"><div class="mtg-name">'+esc(r.n)+'</div>'
+      return '<div class="mtg-row mtg-link" role="button" tabindex="0" onclick="openMeetingHub(\'' + r.k + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openMeetingHub(\'' + r.k + '\');}"><div class="mtg-name">'+esc(r.n)+'</div>'
         +'<div class="mtg-dist">距召开还有 <b>'+fmtDist(r.d)+'</b></div>'
         +'<div class="mtg-tag">'+esc(r.tag)+'</div></div>';
     }).join("")+'</div>'
     +'<div class="delta-note">'+((typeof isTopRank==="function"&&isTopRank())
       ?"这些会议决定国家的走向，也决定很多人的去向 —— 而你现在就坐在其中一张椅子上。"
       :"这些会议决定国家的走向，也决定很多人的去向。等你站得足够高，也许有一天，会坐在其中一张椅子上。")+'</div>'
+    +'<div class="mtg-hub-acts"><button type="button" class="mini-btn" onclick="openMeetingHub(\'sc\')">时代与大会看板</button><button type="button" class="mini-btn ghost" onclick="openScreen(\'policy\')">时代政策</button></div>'
     +'</div></div>';
 }
+
+
+
+function openMeetingHub(k) { try { if (typeof HX !== "undefined" && HX.mtgHub) HX.mtgHub.open(k); } catch (e) {} }
+(function (root) {
+  if (typeof HX === "undefined" || HX.mtgHub) return;
+  var TAB = "sc";
+  var CSS_TXT = "\n.mtg-row.mtg-link{position:relative;cursor:pointer;padding-right:22px;transition:border-color .15s ease,background .15s ease,box-shadow .15s ease;}\n.mtg-row.mtg-link::after{content:\"›\";position:absolute;right:10px;top:9px;font-size:15px;line-height:1;color:#8A5F1E;font-weight:700;}\n.mtg-row.mtg-link:hover{background:#FFFBF1;border-color:#B98B4A;box-shadow:0 2px 8px rgba(60,45,20,.08);}\n.mtg-row.mtg-link:focus-visible{outline:2px solid #8C3A2B;outline-offset:2px;}\n.mtg-hub-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}\n.mtg-hub-acts .mini-btn{min-height:30px;font-size:12px;cursor:pointer;}\n.mtg-hub-acts .mini-btn.ghost{background:#FBF8F0;color:#33475B;border:1px solid #C9BFA9;}\n#hxMtgHubOv .mh-panel{max-width:980px;width:100%;box-sizing:border-box;margin:0 auto;background:#F7F3E8;border:1px solid #D3C7B0;border-radius:14px;box-shadow:0 20px 50px rgba(15,22,30,.32);overflow:hidden;color:#27384B;}\n#hxMtgHubOv .mh-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 20px 12px;background:#23374B;color:#F8F3E6;}\n#hxMtgHubOv .mh-top h2{margin:0;font-size:20px;font-family:var(--serif);letter-spacing:1px;}\n#hxMtgHubOv .mh-top p{margin:4px 0 0;font-size:12px;color:#D9E2EC;}\n#hxMtgHubOv .mh-x{background:rgba(255,255,255,.12);color:#F8F3E6;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:6px 12px;font-size:12.5px;cursor:pointer;flex:none;}\n#hxMtgHubOv .mh-tabs{display:flex;gap:6px;padding:10px 16px;background:#EDE6D5;border-bottom:1px solid #D3C7B0;overflow-x:auto;scrollbar-width:none;}\n#hxMtgHubOv .mh-tabs button{flex:0 0 auto;padding:7px 14px;border-radius:8px;border:1px solid #CBBFA6;background:#FAF7EF;color:#33475B;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}\n#hxMtgHubOv .mh-tabs button.on{background:#8C3A2B;border-color:#8C3A2B;color:#FFFDF8;}\n#hxMtgHubOv .mh-body{padding:16px 20px 18px;}\n#hxMtgHubOv .mh-sheet{background:#FCF9F2;border:1px solid #D8CEB9;border-radius:10px;padding:8px 12px;}\n#hxMtgHubOv .mh-banner{background:#FCF9F2;border:1px solid #D8CEB9;border-left:4px solid #8C3A2B;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.65;margin-bottom:12px;}\n#hxMtgHubOv .mh-hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#FFFBF2,#F1E8D2);border:1px solid #D4C5A5;border-radius:12px;padding:14px 16px;margin-bottom:12px;}\n#hxMtgHubOv .mh-hero-t{font-size:16px;font-weight:700;color:#27384B;}\n#hxMtgHubOv .mh-hero-d{font-size:12.5px;color:#4E5A64;margin-top:4px;}\n#hxMtgHubOv .mh-cd{font-size:24px;font-weight:800;color:#8C3A2B;font-variant-numeric:tabular-nums;white-space:nowrap;}\n#hxMtgHubOv .mh-pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:#E7EFE9;color:#2F6B4F;font-weight:600;margin-left:6px;vertical-align:middle;}\n#hxMtgHubOv .mh-pill.warn{background:#F5E6E1;color:#8C3A2B;}\n#hxMtgHubOv .mh-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px;}\n#hxMtgHubOv .mh-mini{background:#FCF9F2;border:1px solid #D8CEB9;border-radius:10px;padding:10px 12px;min-width:0;}\n#hxMtgHubOv .mh-mini b{display:block;font-size:13px;color:#27384B;margin-bottom:4px;}\n#hxMtgHubOv .mh-mini p{margin:0;font-size:12px;color:#4E5A64;line-height:1.65;}\n#hxMtgHubOv .mh-sec-t{font-size:13.5px;font-weight:700;color:#27384B;margin:14px 0 8px;display:flex;align-items:center;gap:6px;}\n#hxMtgHubOv .mh-sec-t::before{content:\"\";width:3px;height:14px;background:#8C3A2B;border-radius:2px;}\n#hxMtgHubOv .mh-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px;}\n#hxMtgHubOv .mh-kpi{background:#FCF9F2;border:1px solid #D8CEB9;border-radius:9px;padding:8px 10px;min-width:0;}\n#hxMtgHubOv .mh-kpi em{display:block;font-style:normal;font-size:11px;color:#4E5A64;}\n#hxMtgHubOv .mh-kpi b{display:block;font-size:15px;color:#1F3448;margin-top:2px;font-variant-numeric:tabular-nums;}\n#hxMtgHubOv .mh-news{list-style:none;margin:0;padding:0;background:#FCF9F2;border:1px solid #D8CEB9;border-radius:10px;overflow:hidden;}\n#hxMtgHubOv .mh-news li{padding:8px 12px;border-bottom:1px dashed #E2D8C4;font-size:12.5px;line-height:1.5;color:#27384B;}\n#hxMtgHubOv .mh-news li:last-child{border-bottom:0;}\n#hxMtgHubOv .mh-news li span{font-size:11px;color:#5C554B;margin-right:8px;white-space:nowrap;}\n#hxMtgHubOv .mh-era{list-style:none;margin:0;padding:0;}\n#hxMtgHubOv .mh-era-item{display:grid;grid-template-columns:110px 1fr;gap:10px;background:#FCF9F2;border:1px solid #D8CEB9;border-radius:9px;padding:9px 12px;margin-bottom:6px;font-size:12.5px;}\n#hxMtgHubOv .mh-era-item.cur{border-color:#B98B4A;background:#FFF9EB;}\n#hxMtgHubOv .mh-era-y{color:#4E5A64;font-variant-numeric:tabular-nums;}\n#hxMtgHubOv .mh-era-n{font-weight:700;color:#27384B;}\n#hxMtgHubOv .mh-era-s{grid-column:2;font-size:12px;color:#4E5A64;line-height:1.5;}\n#hxMtgHubOv .mh-bar-row{display:grid;grid-template-columns:70px 1fr 42px;gap:10px;align-items:center;padding:5px 0;font-size:12.5px;color:#27384B;}#hxMtgHubOv .mh-bar-row>b{white-space:nowrap}\n#hxMtgHubOv .mh-bar{height:10px;background:#E8E0CE;border-radius:6px;overflow:hidden;}\n#hxMtgHubOv .mh-bar i{display:block;height:100%;border-radius:6px;}\n#hxMtgHubOv .mh-foot{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px 16px;border-top:1px solid #D8CEB9;background:#EFE8D8;}\n#hxMtgHubOv .mh-foot button{padding:7px 13px;border-radius:8px;border:1px solid #BFAF90;background:#FCF9F2;color:#27384B;font-size:12.5px;font-weight:600;cursor:pointer;}\n#hxMtgHubOv .mh-foot button.pri{background:#8C3A2B;border-color:#8C3A2B;color:#FFFDF8;}\n@media (max-width:720px){\n  #hxMtgHubOv{padding:10px 8px 28px !important;}\n  #hxMtgHubOv .mh-grid3{grid-template-columns:1fr;}\n  #hxMtgHubOv .mh-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}\n  #hxMtgHubOv .mh-era-item{grid-template-columns:1fr;gap:3px;}\n  #hxMtgHubOv .mh-era-s{grid-column:1;}\n  #hxMtgHubOv .mh-top{padding:12px 14px 10px;}\n  #hxMtgHubOv .mh-body{padding:12px;}\n  #hxMtgHubOv .mh-cd{font-size:20px;}\n}\n";
+  function ensureCss() {
+    if (typeof document === "undefined" || document.getElementById("hx-mtghub-093104")) return;
+    var st = document.createElement("style"); st.id = "hx-mtghub-093104"; st.textContent = CSS_TXT;
+    (document.head || document.documentElement).appendChild(st);
+  }
+  var TITLES = { sc: "全国两会", con: "党的全国代表大会", pl: "中央委员会全体会议" };
+  function wanFmt(w) {
+    var v = Number(w); if (!isFinite(v)) return "—";
+    return Math.abs(v) >= 10000 ? (v / 10000).toFixed(2) + " 亿元" : Math.round(v) + " 万元";
+  }
+  function escH(x) { return typeof esc === "function" ? esc(x) : String(x == null ? "" : x); }
+  function curBannerHtml() {
+    var e = (typeof curEra === "function") ? curEra() : null;
+    if (!e) return "";
+    var praise = (typeof eraPraiseText === "function") ? eraPraiseText(e) : "";
+    return '<div class="mh-banner">当前班子与时代重心：<b>' + escH(e.name || "本届") + '</b>'
+      + (e.span ? '（' + escH(e.span) + '）' : '') + ' · 常挂嘴边的几样：' + escH(praise || "稳中求进")
+      + '<div style="font-size:12px;color:#4E5A64;margin-top:4px">大会定风向，全会抓落实：会期按制度走，班子的重点也随着一次次大会换届与平时政绩账在变。</div></div>';
+  }
+  function scHtml(ay, am) {
+    var scY = (ay * 12 + am > ay * 12 + 3) ? ay + 1 : ay, d = monthDist(ay, am, scY, 3);
+    var quint = (typeof isQuintYear === "function" && isQuintYear(ay));
+    var row = (typeof selfJurisRow === "function") ? selfJurisRow() : null, led = (row && row.ledger) || {};
+    var items = (typeof G !== "undefined" && G.news && G.news.items) || [];
+    var hits = items.filter(function (it) {
+      if (!it || !it.title) return false;
+      return /两会|会议|预算|议案|施政|全会|报告/.test(String(it.title));
+    }).slice(0, 5);
+    if (!hits.length) hits = items.slice(0, 3);
+    var h = '<div class="mh-hero"><div><div class="mh-hero-t">下一次全国两会：' + scY + ' 年 3 月'
+      + (am === 3 ? '<span class="mh-pill warn">本月正值 3 月会期</span>' : '') + '</div>'
+      + '<div class="mh-hero-d">固定每年 3 月召开 · 每年一届例行审议' + (quint ? ' · <b style="color:#8C3A2B">今年恰逢五年换届年，涉及领导集体换届与国家议程交接</b>' : '') + '</div></div>'
+      + '<div class="mh-cd">' + escH(fmtDist(d)) + '</div></div>';
+    h += '<div class="mh-grid3">'
+      + '<div class="mh-mini"><b>审钱袋子</b><p>审议上年度预算执行与本年度预算草案，财政收支盘子、赤字与重点项目拨款在会上过堂。</p></div>'
+      + '<div class="mh-mini"><b>定一年议程</b><p>政府工作报告定下全年施政重点，与各地方、各部门的执行任务与考核口径直接挂钩。</p></div>'
+      + '<div class="mh-mini"><b>换届与立法</b><p>逢五年换届年选出或确认新一届领导机构与人事安排，平时年份则以议程审议和表决为主。</p></div></div>';
+    h += '<div class="mh-sec-t">本级账本对照（辖区同一本 ledger 实账）</div><div class="mh-kpis">'
+      + '<div class="mh-kpi"><em>本级年收入口径</em><b>' + wanFmt(led.revenue) + '</b></div>'
+      + '<div class="mh-kpi"><em>年度累计支出</em><b>' + wanFmt(led.expenditure) + '</b></div>'
+      + '<div class="mh-kpi"><em>账面收支结余</em><b>' + wanFmt(led.balance) + '</b></div>'
+      + '<div class="mh-kpi"><em>本级债务余额</em><b>' + wanFmt(led.debt) + '</b></div>'
+      + '<div class="mh-kpi"><em>本年追加支出已排</em><b>' + wanFmt(led.queueSpend) + '</b></div></div>'
+      + '<div style="font-size:12px;color:#4E5A64;margin-bottom:6px">钱袋子在会上审议，到了本级就是这一本收支、结余与债务账；预算分档安排在「财政预算」里排。</div>';
+    h += '<div class="mh-sec-t">近期会议与预算报道（新闻中心真实记录）</div><ul class="mh-news">'
+      + (hits.length ? hits.map(function (it) {
+        var sub = ""; try { var b = it.body; if (b) sub = Array.isArray(b) ? String(b[0] || "") : String(b); } catch (e0) { }
+        return '<li>' + (it.tag ? '<span>[' + escH(it.tag) + ']</span>' : '') + escH(it.title) + (sub ? '<div style="font-size:11.5px;color:#4E5A64;margin-top:2px">' + escH(sub.slice(0, 56)) + '</div>' : '') + '</li>';
+      }).join("") : '<li>近期暂无相关会议报道。</li>') + '</ul>';
+    return h;
+  }
+  function conHtml(ay, am) {
+    var cy = nextCongressYear(ay), d = monthDist(ay, am, cy, 10);
+    var sofar = (typeof eraLineSoFar === "function") ? eraLineSoFar().filter(function (x) { return x && !x.unwritten; }) : [];
+    var e = (typeof curEra === "function") ? curEra() : null;
+    var h = '<div class="mh-hero"><div><div class="mh-hero-t">下一次：党的第 ' + congressNumber(cy) + ' 次全国代表大会</div>'
+      + '<div class="mh-hero-d">' + cy + ' 年 10 月召开 · 每 5 年一届 · 决定下一届领导集体与时代风向（届次按本局制度口径推算）</div></div>'
+      + '<div class="mh-cd">' + escH(fmtDist(d)) + '</div></div>';
+    h += '<div class="mh-sec-t">本局已定下的历届调子与出处（共 ' + sofar.length + ' 届在册）</div><ul class="mh-era">'
+      + (sofar.length ? sofar.map(function (s) {
+        var cur = e && s.id === e.id;
+        var praise = (typeof eraPraiseText === "function") ? eraPraiseText(s) : "";
+        return '<li class="mh-era-item' + (cur ? ' cur' : '') + '"><div class="mh-era-y">' + (s.from || eraTermStart(s.term)) + '—' + (s.to || eraTermEnd(s.term)) + '</div>'
+          + '<div><span class="mh-era-n">' + escH(s.span || ("第 " + (s.term + 1) + " 届")) + ' · ' + escH(s.name) + '</span>'
+          + (cur ? '<span class="mh-pill">当前这届</span>' : '') + '<div style="font-size:11.5px;color:#5C554B">' + escH(eraSetBy(s)) + '</div></div>'
+          + '<div class="mh-era-s">常提方向：' + escH(praise || "—") + '</div></li>';
+      }).join("") : '<li class="mh-mini">本届开局第一年，换届档案将在经历大会后逐届记入。</li>') + '</ul>';
+    if (e) {
+      var wt = typeof eraListText === "function" ? eraListText(e.watch, 6) : "", sl = typeof eraListText === "function" ? eraListText(e.sleep, 6) : "";
+      h += '<div class="mh-grid3" style="margin-top:12px">'
+        + '<div class="mh-mini"><b>本届常提</b><p>' + escH((typeof eraPraiseText === "function") ? eraPraiseText(e) : "") + '</p></div>'
+        + '<div class="mh-mini"><b>重点核查</b><p>' + escH(wt || "这一届没有点名要查的事项") + '</p></div>'
+        + '<div class="mh-mini"><b>暂未进入议程</b><p>' + escH(sl || "没有成批搁下的事项") + '</p></div></div>';
+      var sh = (typeof eraSheetHtml === "function") ? eraSheetHtml(e.term, 4) : "";
+      if (sh) h += '<div class="mh-sec-t">本届风向是怎么定下来的（班子倾向评估前几名）</div><div class="mh-sheet">' + sh + '</div>';
+    }
+    return h;
+  }
+  function plHtml(ay, am) {
+    var py = (ay * 12 + am > ay * 12 + 10) ? ay + 1 : ay, d = monthDist(ay, am, py, 10);
+    var e = (typeof curEra === "function") ? curEra() : null, lo = (typeof G !== "undefined" && G.local) || {};
+    var bars = (typeof LOCAL_BARS !== "undefined") ? LOCAL_BARS.slice(0, 8) : [];
+    var h = '<div class="mh-hero"><div><div class="mh-hero-t">下一次中央委员会全体会议：' + py + ' 年 10 月'
+      + (am === 10 ? '<span class="mh-pill warn">本月正值 10 月全会期</span>' : '') + '</div>'
+      + '<div class="mh-hero-d">每年 10 月 · 检查年中至秋季执行进度，盘点施政短板与地方治理账</div></div>'
+      + '<div class="mh-cd">' + escH(fmtDist(d)) + '</div></div>';
+    h += '<div class="mh-sec-t">本地治理各项指标现状（与右侧「地方态势」同源）</div><div class="mh-mini" style="margin-bottom:10px">';
+    h += bars.map(function (b) {
+      var v = Math.max(0, Math.min(100, Number(lo[b.k]) || 0));
+      var col = (typeof barColor === "function") ? barColor(b.k, v, b.neg) : "#2F6B52";
+      return '<div class="mh-bar-row"><span>' + escH(b.l) + '</span><div class="mh-bar"><i style="width:' + v.toFixed(1) + '%;background:' + col + '"></i></div><b style="text-align:right;font-variant-numeric:tabular-nums">' + Math.round(v) + '</b></div>';
+    }).join("") + '</div>';
+    var hls = (typeof activeHeadlines === "function") ? activeHeadlines() : [];
+    if (hls.length) {
+      h += '<div class="mh-sec-t">当前考核表吃重的主线（与右侧时代条同源）</div><div class="mh-grid3">'
+        + hls.slice(0, 2).map(function (hh, i) {
+          return '<div class="mh-mini"><b>' + (i === 0 ? '头条：' : '并着盯：') + escH(hh.name) + '</b><p>' + escH(hh.line) + '</p><p style="margin-top:4px;color:#6B5B45">' + escH(hh.gauge || '') + '</p></div>';
+        }).join("") + '</div>';
+    }
+    if (e) {
+      h += '<div class="mh-grid3"><div class="mh-mini"><b>常提方向</b><p>' + escH((typeof eraPraiseText === "function") ? eraPraiseText(e) : "") + '</p></div>'
+        + '<div class="mh-mini"><b>支撑派系</b><p>' + escH(e.fac || "本届无单一指定支撑派系，多方平衡") + '</p></div>'
+        + '<div class="mh-mini"><b>任期区间</b><p>' + (e.from || "") + '—' + (e.to || "") + ' 年 · ' + escH(e.span || "") + '</p></div></div>';
+    }
+    return h;
+  }
+  function bodyHtml() {
+    var ay = (typeof absYear === "function") ? absYear() : 2000, am = (typeof G !== "undefined" && G.month) || 1;
+    var keys = ["sc", "con", "pl"];
+    var h = '<div class="mh-panel"><div class="mh-top"><div><h2>时代与大会 · 会议与时代看板</h2><p>' + ay + ' 年 ' + am + ' 月 · 按制度间隔召开，点击查看各场会管什么、下一届何时开</p></div>'
+      + '<button type="button" class="mh-x" onclick="HX.mtgHub.closeDom()">关闭</button></div>';
+    h += '<div class="mh-tabs" role="tablist">' + keys.map(function (k) {
+      return '<button type="button" role="tab" aria-selected="' + (TAB === k ? 'true' : 'false') + '" class="' + (TAB === k ? 'on' : '') + '" onclick="HX.mtgHub.tab(\'' + k + '\')">' + TITLES[k] + '</button>';
+    }).join("") + '</div><div class="mh-body">' + curBannerHtml();
+    if (TAB === "con") h += conHtml(ay, am);
+    else if (TAB === "pl") h += plHtml(ay, am);
+    else h += scHtml(ay, am);
+    h += '</div><div class="mh-foot">'
+      + '<button type="button" class="pri" onclick="HX.mtgHub.go(\'policy\')">时代政策</button>'
+      + '<button type="button" onclick="HX.mtgHub.go(\'leadership\')">中央领导班子</button>'
+      + '<button type="button" onclick="HX.mtgHub.goBudget()">财政预算</button>'
+      + '<button type="button" onclick="HX.mtgHub.go(\'gazette\')">中央邸报</button>'
+      + '<button type="button" onclick="HX.mtgHub.go(\'timeline\')">历史年表</button>'
+      + '<button type="button" onclick="HX.mtgHub.go(\'annals\')">国家编年史</button>'
+      + '<button type="button" onclick="HX.mtgHub.go(\'command\')">运行总览</button>'
+      + '</div></div>';
+    return h;
+  }
+  function open(k) {
+    if (typeof document === "undefined") return false;
+    ensureCss();
+    TAB = (k === "con" || k === "pl") ? k : "sc";
+    var el = document.getElementById("hxMtgHubOv");
+    if (!el) {
+      el = document.createElement("div"); el.id = "hxMtgHubOv"; el.className = "overlay";
+      el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);display:block;box-sizing:border-box;overflow-y:auto;padding:18px 10px 36px";
+      el.setAttribute("onclick", "if(event.target===this)HX.mtgHub.closeDom()");
+      document.body.appendChild(el);
+    }
+    el.innerHTML = bodyHtml();
+    if (typeof syncModalLock === "function") { try { syncModalLock(); } catch (e) {} }
+    el.scrollTop = 0;
+    var f = el.querySelector(".mh-tabs button.on"); if (f) { try { f.focus({ preventScroll: true }); } catch (e2) {} }
+    scrollTabIn(el);
+    return true;
+  }
+  function refresh(resetScroll) {
+    var el = document.getElementById("hxMtgHubOv"); if (!el) return;
+    if (typeof hxModalRefreshKeep === "function") { try { hxModalRefreshKeep(el, bodyHtml(), resetScroll === true); return; } catch (eK) {} }
+    el.innerHTML = bodyHtml();
+  }
+  function scrollTabIn(el) {
+    try {
+      var box = el && el.querySelector(".mh-tabs"), b = box && box.querySelector("button.on");
+      if (!box || !b) return;
+      var br = b.getBoundingClientRect(), xr = box.getBoundingClientRect();
+      if (br.right > xr.right - 8) box.scrollLeft += (br.right - (xr.right - 8));
+      else if (br.left < xr.left + 8) box.scrollLeft -= (xr.left + 8 - br.left);
+    } catch (e) { }
+  }
+  function tab(k) { if (k !== "sc" && k !== "con" && k !== "pl") return; TAB = k; refresh(true); var el = document.getElementById("hxMtgHubOv"); scrollTabIn(el); }
+  function closeDom() {
+    var el = document.getElementById("hxMtgHubOv");
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+    if (typeof syncModalLock === "function") { try { syncModalLock(); } catch (e) {} }
+    return true;
+  }
+  function go(sc) { closeDom(); try { if (typeof openScreen === "function") openScreen(sc); } catch (e) {} }
+  function goBudget() { closeDom(); try { if (typeof openBudget === "function") openBudget(); } catch (e) {} }
+  HX.mtgHub = { open: open, tab: tab, closeDom: closeDom, go: go, goBudget: goBudget, _tab: function () { return TAB; } };
+})(typeof window !== "undefined" ? window : this);
+
 
 /* ============================================================
    三十五·C、本局调子线（G.eraLine）
