@@ -6840,6 +6840,7 @@ function pickBg(dim,key){
     if(typeof toast==="function")toast("「"+(t?t.name:"")+"」和新的家庭/学历背景对不上 —— "+bgTraitBlockWhy(_traitPick));
     _traitPick="";
   }
+  if(startLocal())return;
   render();
 }
 function bgOfG(){return (G&&G.bg&&!G.bg.neutral)?G.bg:null;}
@@ -51565,11 +51566,22 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.130";
-var GAME_BUILD="2026-12-25.86";
+var GAME_VERSION="0.93.131";
+var GAME_BUILD="2026-12-25.87";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.131",name:"轻启",date:"2026-12-26",
+   lead:"开局七步向导里切步骤、选性别、挑家庭与学历背景、点入职起点与岗位分口、选来路与存档位、挑肖像时，只原地更新向导面板，不再整页重画：上方标题台与更新公告不动，输入框文字、文件选择与页面滚动位置保留。",
+   groups:[
+    {kind:"tune",items:[
+      "新增 startLocal()：在入局页用最新 startHtml() 只替换 .start-card 内部内容并补跑 armClickables/armLandmarks；保留窗口滚动位置、输入框值（_pcName/_seedTxt 本就随输入同步）、文件选择节点与 textarea 内容，并按 id 或 onclick 归还焦点。",
+      "startStepGo、pickGender（含肖像模块接管版）、pickBg、pickOrigin、pickSec、pickTrait、pickSlot、setImpSlot 与 HX.portraits.pickPor 在入局页改走 startLocal() 免 render()；选性别重复点同一项不再触发重画。"
+    ]},
+    {kind:"fix",items:[
+      "非入局页（如游戏内「存档 · 卷宗」屏）或 .start-card 容器缺失时回退原 render() 全量路径；toast 提示、背景/起点冲突收回与槽位说明文案逻辑保持不变。"
+    ]}
+   ]},
   {v:"0.93.130",name:"轻筛",date:"2026-12-26",
    lead:"同级榜切职级与榜单模式、会议屏按靠拢/不明/反对筛选与会人员、人物档案点年代牌翻人生时间线、入局页展开更新公告与切换版本号时，只原地更新对应列表或面板：不再整屏重画与即时写盘，按钮选中态即时同步，焦点与滚动位置保留。",
    groups:[
@@ -53819,7 +53831,7 @@ function briefNameSync(v){
   if(ageTxt){var e2=document.createElement("em");e2.textContent=ageTxt;bn.appendChild(e2);}
 }
 function onSeedInput(v){ _seedTxt=v; }
-function pickGender(g){_genderPick=g;render();}
+function pickGender(g){if(_genderPick===g)return;_genderPick=g;if(startLocal())return;render();}
 /* 姓名清洗：先剥掉 HTML 标签，再只留中文、字母与间隔号，避免奇怪符号进履历 */
 function cleanName(v){
   return String(v==null?"":v)
@@ -53875,7 +53887,7 @@ function spouseWord(){return playerGender()==="女"?"丈夫":"妻子";}
 var _originPick="township";
 /* 入局写进哪一档（只在入局页出现，不进存档） */
 var _slotPick=0;
-function pickSlot(i){_slotPick=i;render();}
+function pickSlot(i){_slotPick=i;if(startLocal())return;render();}
 function curSlotPick(){
   if(!(_slotPick>=1&&_slotPick<=SLOT_MAX))_slotPick=(firstFreeSlot()||curSlot());
   return _slotPick;
@@ -53939,6 +53951,7 @@ function pickOrigin(k){
       toast("「"+(t?t.name:"这一栏")+"」与这条履历说不通 —— "+why);
     }
   }
+  if(startLocal())return;
   render();
 }
 /* perk 是设计者写死的机制口径，里面已经报过的数字就不再从字段重复一遍 */
@@ -54044,6 +54057,7 @@ var _secPick="";
 function pickSec(k){
   if(!(typeof secOfNode==="function"&&secOfNode(_originPick,k)))return;
   _secPick=k;
+  if(startLocal())return;
   render();
 }
 function secTiltText(s){
@@ -54129,10 +54143,11 @@ function originPickHtml(hk){
    ============================================================ */
 var _traitPick="";
 function pickTrait(k){
-  if(_traitPick===k){_traitPick="";render();return;}   /* 再点一次取消：让人看得见"不填"这条路 */
+  if(_traitPick===k){_traitPick="";if(startLocal())return;render();return;}   /* 再点一次取消：让人看得见"不填"这条路 */
   var why=bgTraitBlocked(_originPick,k);
   if(why){toast(why);return;}                          /* 说不通的组合点不动，理由就是这一句 */
   _traitPick=k;
+  if(startLocal())return;
   render();
 }
 /* 出身对某格动作的长期修正，翻成玩家看得见的一行。
@@ -54509,9 +54524,35 @@ var START_STEPS=[
   {t:"人物预览", s:"姓名 · 相貌 · 完整档案"},
   {t:"确认进入游戏", s:"存档位 · 种子 · 按印入局"}
 ];
+function startLocal(){
+  try{
+    if((location.hash||"")==="#/game")return false;
+    var app=document.getElementById("app");
+    if(!app||!app.querySelector(".start-wiz"))return false;
+    var card=app.querySelector(".start-wiz > .start-card")||app.querySelector(".start-card");
+    if(!card)return false;
+    var tmp=document.createElement("div");tmp.innerHTML=startHtml();
+    var fresh=tmp.querySelector(".start-card");if(!fresh)return false;
+    var sy=(window.scrollY||window.pageYOffset||0);
+    var _ae=document.activeElement,id=(_ae&&card.contains(_ae)&&_ae.id)?_ae.id:null;
+    var oc=(_ae&&card.contains(_ae)&&_ae.getAttribute)?_ae.getAttribute("onclick"):null;
+    var tg=_ae?_ae.tagName:"";
+    var oldFile=card.querySelector("#impFile"),oldBox=card.querySelector("#impBox"),boxVal=oldBox?oldBox.value:null;
+    card.innerHTML=fresh.innerHTML;
+    var newFile=card.querySelector("#impFile");
+    if(oldFile&&newFile&&newFile.parentNode)try{newFile.parentNode.replaceChild(oldFile,newFile);}catch(eF0){}
+    var newBox=card.querySelector("#impBox");
+    if(newBox&&boxVal!==null&&newBox.value!==boxVal)newBox.value=boxVal;
+    armClickables(card);armLandmarks(card);
+    try{window.scrollTo(0,sy);}catch(eW){}
+    if(id){var bi=document.getElementById(id);if(bi&&bi.focus)try{bi.focus({preventScroll:true});}catch(eF1){}}
+    else if(oc){var all=card.querySelectorAll("[onclick]");for(var i=0;i<all.length;i++){if(all[i].getAttribute("onclick")===oc&&(!tg||all[i].tagName===tg)){try{all[i].focus({preventScroll:true});}catch(eF2){}break;}}}
+    return true;
+  }catch(eS){return false;}
+}
 function startStepGo(i){
   _startStep=clamp(i,0,START_STEPS.length-1);
-  render();
+  if(!startLocal())render();
   /* 落点在这张分步台案的顶上，而不是整页最顶：点「下一步」是为了看新的一步，
      不是为了再看一遍标题台。牌子本身吸顶，滚到 wiz 顶上它就停在视口最上沿。 */
   try{
@@ -57068,7 +57109,7 @@ function schemePickHtml(){
    要往下翻两屏才找得着导出 —— 现在并成这一处。 */
 var SLOT_CN=["","一","二","三"];
 var _impSlot=1;
-function setImpSlot(i){_impSlot=i;render();}
+function setImpSlot(i){_impSlot=i;if(startLocal())return;render();}
 function slotPanelHtml(pick){
   var live=!!G,p=!!pick,sel=p?curSlotPick():0;
   var rows=[];
@@ -114052,7 +114093,9 @@ var HX_GD = (function () {
   }
   function pickPor(id) {
     if (!BY[id]) return;
+    if (root._porPick === BY[id].root) return;
     root._porPick = BY[id].root;
+    if (typeof root.startLocal === "function" && root.startLocal()) return;
     if (typeof root.render === "function") root.render();
   }
 
@@ -114074,7 +114117,7 @@ var HX_GD = (function () {
     root.officialPortraitHtml = function (r, o) { try { return officialPortraitHtml(r, o); } catch (e) { return prev.official ? prev.official(r, o) : ""; } };
     root.npcPortraitHtml = function (n, o) { try { return npcPortraitHtml(n, o); } catch (e) { return prev.npc ? prev.npc(n, o) : ""; } };
     root.npcFaceHtml = function (n) { try { return npcFaceHtml(n); } catch (e) { return prev.face ? prev.face(n) : ""; } };
-    try { root.pickGender = function (g) { root._genderPick = g; root._porPick = null; if (typeof root.render === "function") root.render(); }; } catch (e) {}
+    try { root.pickGender = function (g) { if (root._genderPick === g) return; root._genderPick = g; root._porPick = null; if (typeof root.startLocal === "function" && root.startLocal()) return; if (typeof root.render === "function") root.render(); }; } catch (e) {}
   }
 
   function injectCss() {
