@@ -51859,8 +51859,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.151";
-var GAME_BUILD="2026-12-27.107";
+var GAME_VERSION="0.93.152";
+var GAME_BUILD="2026-12-27.108";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51890,6 +51890,15 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.152",name:"去套",date:"2026-12-27",
+   lead: "文本去模板（P3 第一阶段）：同一家媒体的文末按语、次稿导语、财经快讯的因果句不再每条一字不差，按稿件与时间取不同写法；新闻正文里的系统口吻改成记者口吻。",
+   groups:[
+    {kind:"tune",items:[
+      "七家媒体的次稿导语与文末按语各备三套写法，按标题与时间轮换，不再每条都是同一句。",
+      "全球财经快讯的因果说明改成自然叙述（起因—结果），去掉「本条由……触发」这类后台口吻。",
+      "督办回应稿结尾改为报馆口吻的跟进说明。"
+    ]}
+   ]},
   {v:"0.93.151",name:"词压",date:"2026-12-27",
    lead: "存档压缩换词表（P0 存档瘦身第二批）：长局档案改按字符词表压缩，中文与数字混排的档案块体积约降三分之一，读档仍兼容旧档。",
    groups:[
@@ -131024,16 +131033,70 @@ var HX_GD = (function () {
     var map = { zsrb: "ggpl", dfrb: "mszk", cjgc: "ggpl", hqss: "zsrb", cygc: "cjgc", mszk: "dfrb", ggpl: "zsrb" };
     return map[outletId] || "ggpl";
   }
-  function outletLine(id) {
-    return {
-      zsrb: "（《中枢日报》在文末强调，这一进展与年度整体部署保持一致。）",
-      dfrb: "（地方媒体更关心的是：这些变化到了基层，具体落在谁头上。）",
-      cjgc: "（《财经观察》提醒，单看一年的数字不够，还要看后续财源与支出结构能否支撑。）",
-      hqss: "（环球通讯社将把这条消息编入面向海外的每日快讯。）",
-      cygc: "（《产业前沿》认为，真正值得跟踪的是订单、用工与上下游的连带反应。）",
-      mszk: "（《民生周刊》将继续走访受影响最直接的普通人。）",
-      ggpl: "（《公共评论》认为，成绩之外，代价同样值得追问。）"
-    }[id] || "";
+  /* 0.93.152 去套：同一家媒体的文末按语、次稿导语不再每条一字不差，按标题+时间取一句 */
+  function hsh(s) {
+    s = String(s === undefined || s === null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0);
+  }
+  var OUTLET_TAIL = {
+    zsrb: ["（《中枢日报》在文末强调，这一进展与年度整体部署保持一致。）",
+      "（通稿最后照例落到部署上：各地各部门要抓好落实。）",
+      "（《中枢日报》把这条稿子放在要闻版偏下的位置，配了一段编后话。）"],
+    dfrb: ["（地方媒体更关心的是：这些变化到了基层，具体落在谁头上。）",
+      "（稿子见报前，编辑又给乡镇打了个电话，把报上来的数核了一遍。）",
+      "（地方媒体追问的是执行：文件到了县里，谁来干、钱从哪出。）"],
+    cjgc: ["（《财经观察》提醒，单看一年的数字不够，还要看后续财源与支出结构能否支撑。）",
+      "（《财经观察》在文末附了一张表，把前后三年的数摆在一起看。）",
+      "（《财经观察》的结论留了余地：账面上过得去，结构上还有疑问。）"],
+    hqss: ["（环球通讯社将把这条消息编入面向海外的每日快讯。）",
+      "（环球通讯社的英文稿比中文稿短，重点放在对境外投资者的影响。）",
+      "（这条消息先由环球通讯社发出，随后被几家海外媒体转引。）"],
+    cygc: ["（《产业前沿》认为，真正值得跟踪的是订单、用工与上下游的连带反应。）",
+      "（《产业前沿》跑了几家配套厂，听到的说法不完全一致。）",
+      "（《产业前沿》把这条归入产业观察栏，附了一份上下游企业名单。）"],
+    mszk: ["（《民生周刊》将继续走访受影响最直接的普通人。）",
+      "（《民生周刊》的记者在稿子末尾留了读者来电的号码。）",
+      "（《民生周刊》更在意的是菜价、学费和药费这些具体的账。）"],
+    ggpl: ["（《公共评论》认为，成绩之外，代价同样值得追问。）",
+      "（《公共评论》的稿子没有下结论，只把几个问题摆了出来。）",
+      "（《公共评论》在文末点名追问：这件事由谁拍板，出了问题谁负责。）"]
+  };
+  function outletLine(id, seed) {
+    var arr = OUTLET_TAIL[id];
+    if (!arr || !arr.length) return "";
+    if (seed === undefined) return arr[0];
+    return arr[hsh(seed + "|" + id) % arr.length];
+  }
+  /* 次稿导语：换一家媒体看同一件事，各写各的开头 */
+  var OUTLET_LEAD = {
+    ggpl: ["同一件事，《公共评论》换了另一个角度来写。",
+      "《公共评论》的稿子放在评论版，开头先摆了两个疑问。",
+      "换到《公共评论》的版面，落笔不在成绩上，先算这笔账的代价。"],
+    zsrb: ["《中枢日报》把这条消息放回年度部署里看。",
+      "同一件事，《中枢日报》的稿子写得更短，落点全在落实。",
+      "《中枢日报》照例按通稿的口气处理，标题比原稿平一些。"],
+    mszk: ["《民生周刊》的记者换了个问法：这事落到普通人身上是什么样。",
+      "同一件事，《民生周刊》从街面上写起，先去了两户人家。",
+      "《民生周刊》的稿子不谈大盘，只记了几户人家的说法。"],
+    dfrb: ["地方媒体的稿子从基层执行写起，先问县里接不接得住。",
+      "同一件事，地方媒体更关心落到乡镇这一级还剩多少。",
+      "稿子从街道和村里写起，头一段就是干部的原话。"],
+    hqss: ["环球通讯社把这条消息编成外电，措辞比原稿中性。",
+      "同一件事，环球通讯社的稿子把镜头拉到了境外。",
+      "环球通讯社的稿子先引了外方分析人士的一句话。"],
+    cjgc: ["《财经观察》把账重新算了一遍，得数与原稿略有出入。",
+      "同一件事，《财经观察》更在意钱从哪来、往哪去。",
+      "《财经观察》的稿子先列了三个数，再谈这意味着什么。"],
+    cygc: ["《产业前沿》从车间和订单写起，先问了上游配套厂。",
+      "同一件事，《产业前沿》关心的是产能和用工。",
+      "《产业前沿》的稿子附了一份产业链名单，逐家问了交期。"]
+  };
+  function outletLead(altId, it) {
+    var arr = OUTLET_LEAD[altId];
+    if (arr && arr.length) return arr[hsh((it.title || "") + "|" + altId + "|" + it.abs) % arr.length];
+    return "同一件事，" + outlets()[altId].name + "换了另一个角度来写。";
   }
 
   /* 新闻来源与可信度（0.35.0）：每条稿都写明是怎么来的。
@@ -131130,7 +131193,7 @@ var HX_GD = (function () {
         cat: it.cat,
         title: o.altTitle || it.title,
         sub: o.altSub || ("另一种视角：" + it.sub),
-        body: [o.altLead || ("同一件事，" + outlets()[altId].name + "把目光放在了别处。")].concat(it.body.slice(0, 1), [outletLine(altId)]),
+        body: [o.altLead || outletLead(altId, it)].concat(it.body.slice(0, 1), [outletLine(altId, (it.title || "") + it.abs)]),
         outlet: altId,
         src: (o.altSrc && SRC[o.altSrc]) ? o.altSrc : (SRC_BY_OUTLET[altId] || it.src),
         year: year, month: month, abs: it.abs,
@@ -131752,7 +131815,11 @@ var HX_GD = (function () {
       body: [
         "针对此前报道「" + w.title + "」，有关方面今日作出回应，表示已责成相关地区和部门开展核查。",
         "回应称，核查结果将及时向社会公布；对反映属实的问题将依规处理，对不实信息也将予以澄清。",
-        "本条为督办回应稿，后续进展将纳入同事件追踪。"
+        (function () {
+          return ["（本报将继续跟踪此事进展。）",
+            "有关方面表示，后续进展将及时向社会公布。",
+            "（此事已列入本报督办台账，有回音再报。）"][hsh(w.id + (w.title || "")) % 3];
+        })()
       ],
       eventKey: w.eventKey || ("watch:" + w.id),
       facts: [{ k: "来源报道", v: short }, { k: "办理方式", v: "批转核查" }],
@@ -151567,10 +151634,27 @@ function meetOrdersCardHtml(){
       st.newsKeys.push(key); if (st.newsKeys.length > 160) st.newsKeys.shift();
       var cat = ev.type === "rate" || ev.type === "fx" || ev.type === "flow" ? "intl" : "finance";
       var co = metaOf(ev.country);
+      var cTxt = String(ev.cause || "").replace(/[。；;，,]+$/, ""), eTxt = String(ev.effect || "").replace(/[。；;，,]+$/, "");
+      var ceTxt = "";
+      if (cTxt && eTxt) {
+        ceTxt = [
+          "起因是" + cTxt + "；落到结果上，" + eTxt + "。",
+          "事情起于" + cTxt + "，带来的变化是：" + eTxt + "。",
+          cTxt + "，这是起因。后头的影响是" + eTxt + "。",
+          "缘由在" + cTxt + "。于是有了这样的结果：" + eTxt + "。"
+        ][Math.floor(h01((ev.title || "") + ev.abs + ev.type) * 4) % 4];
+      } else if (cTxt) ceTxt = "起因是" + cTxt + "。";
+      else if (eTxt) ceTxt = "影响是：" + eTxt + "。";
+      var whoTxt = (f ? "企业「" + f.name + "」与" : "") + "「" + (co.name || ev.country) + "」";
+      var noteTxt = [
+        "（本报据交易所公告与行业数据整理，涉及" + whoTxt + "。）",
+        "这条消息牵涉" + whoTxt + "的市场，记者已向多方核对。",
+        "（以上数据来自公开披露与行业统计，涉及" + whoTxt + "。）"
+      ][Math.floor(h01((ev.title || "") + ev.abs + (f ? f.id : ev.country)) * 3) % 3];
       var body = [
         ev.detail || ev.title,
-        (ev.cause ? "成因：" + ev.cause + "。" : "") + (ev.effect ? "影响：" + ev.effect + "。" : ""),
-        "本条由真实市场与经营状态触发，关联" + (f ? "企业「" + f.name + "」与" : "") + "国家/地区「" + (co.name || ev.country) + "」。"
+        ceTxt,
+        noteTxt
       ];
       HX.news.add(G, {
         cat: cat, importance: ev.imp || 2, outlet: f ? "cygc" : "cjgc", src: "tongbao",
