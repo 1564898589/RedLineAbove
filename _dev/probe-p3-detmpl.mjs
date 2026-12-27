@@ -10,7 +10,13 @@ export default async function (page) {
   await page.waitFor("G && G.world && G.world.npcs.length");
   await page.eval("(function(){try{G.observe={on:true};G.ended='retire';}catch(e){}return 1;})()");
   const r = await page.eval(`(function(){
-    try{ HX.worldClock.fastForward(G,144,{allowEnded:true}); }catch(e){ return {err:String(e)}; }
+    var y0 = G.startYear ? (G.startYear + G.year - 1) : (2000 + G.year - 1);
+    try{
+      var Wwc = HX.worldClock.ensure(G);
+      if(Wwc && Wwc.watch){ Object.keys(Wwc.watch).forEach(function(k){ Wwc.watch[k] = false; }); }
+      for(var fi=0; fi<2; fi++){ HX.worldClock.fastForward(G, 120, {allowEnded:true}); }
+    }catch(e){ return {err:String(e)}; }
+    var y1 = G.startYear ? (G.startYear + G.year - 1) : (2000 + G.year - 1);
     var items=((G.news&&G.news.items)||[]).concat(((G.worldArc&&G.worldArc.news)||[]));
     var all=[], alt=[], seenT={};
     items.forEach(function(x){
@@ -29,8 +35,39 @@ export default async function (page) {
     var domMV=MV.filter(function(e){return e.voices&&e.voices.length===4;}).length;
     var plArr=all.filter(function(x){return /全体会议公报/.test(x.t);}).map(function(x){return x.b[0]||'';});
     var plenumU=uniq(plArr);
+    var ann=(typeof annalsAll==='function'?annalsAll(G):(G.annals||[]));
+    var econA=ann.filter(function(e){return e.k==='econ';});
+    var facA=ann.filter(function(e){return e.k==='fac';});
+    var econNew=econA.filter(function(e){return /^全国 GDP [\\d.]+ 万亿元/.test(e.t)&&e.t.indexOf('；在营企业 ')>=0&&e.t.slice(-1)==='。';}).length;
+    var econDot=econA.filter(function(e){return e.t.indexOf(' · ')>=0||/^全国GDP /.test(e.t);}).length;
+    /* 隔离直测一次派系编年生成器（快照引用后还原，不留痕） */
+    var facSynNew=0, facSynOld=0, facSynTxt='';
+    try{
+      var bakA=G.annals, bakM=G.annalsMeta, bakFL=G.factionLedger, bakArc=G.annalsArc;
+      try{
+        G.annals=bakA.slice();
+        G.annalsMeta=Object.assign({},bakM);
+        G.factionLedger=(bakFL||[]).concat([{y:G.year,act:'转投'},{y:G.year,act:'转投'},{y:G.year,act:'散伙'}]);
+        if(bakArc)G.annalsArc=Object.assign({},bakArc,{chunks:(bakArc.chunks||[]).slice()});
+        hxAnnalsYear();
+        var syn=G.annals.filter(function(e){return e.k==='fac';});
+        facSynTxt=syn.length?syn[syn.length-1].t:'';
+        if(/^派系这年动静：/.test(facSynTxt)&&facSynTxt.indexOf('转投 ')>=0&&facSynTxt.indexOf('散伙 ')>=0&&facSynTxt.slice(-1)==='。')facSynNew=1;
+        if(/ · |^派系动向：/.test(facSynTxt))facSynOld=1;
+      }finally{
+        G.annals=bakA; G.annalsMeta=bakM; G.factionLedger=bakFL; G.annalsArc=bakArc;
+      }
+    }catch(eF){ facSynTxt='ERR:'+String(eF); }
+    var facOld=facA.filter(function(e){return e.t.indexOf(' · ')>=0||/^派系动向：/.test(e.t);}).length;
+    var badSamples=[];
+    all.forEach(function(x){ if(badSamples.length<5 && x.b.some(function(s){return /undefined|NaN|\\[object/.test(s);})) badSamples.push({t:x.t, s:x.b.filter(function(s){return /undefined|NaN|\\[object/.test(s);})[0]}); });
+    var natEcon=econA.filter(function(e){return /^全国 GDP /.test(e.t);});
+    var natEconNew=natEcon.filter(function(e){return /^全国 GDP [\\d.]+ 万亿元/.test(e.t)&&e.t.indexOf('；在营企业 ')>=0&&e.t.slice(-1)==='。';}).length;
     return {
-      n:all.length, altN:alt.length, mvN:MV.length, foreignMV:foreignMV, domMV:domMV, plenumN:plArr.length, plenumU:plenumU,
+      badSamples:badSamples, natEconN:natEcon.length, natEconNew:natEconNew,
+      advYears:y1-y0, n:all.length, altN:alt.length, mvN:MV.length, foreignMV:foreignMV, domMV:domMV, plenumN:plArr.length, plenumU:plenumU,
+      econN:econA.length, econNew:econNew, econDot:econDot, econSample:econA.slice(-2).map(function(e){return e.t;}),
+      facN:facA.length, facOld:facOld, facSynNew:facSynNew, facSynOld:facSynOld, facSynTxt:facSynTxt,
       legacy:cnt(/把目光放在了别处/),
       meta:cnt(/本条由真实市场|真实市场与经营状态触发|本条为督办回应稿/),
       causeLabel:cnt(/成因：/),
@@ -52,12 +89,14 @@ export default async function (page) {
   ok("P3T-4 次稿导语不雷同（去重数 ≥ min(3, 次稿数)）", r.leadU >= Math.min(3, r.altN), { leadU: r.leadU, sample: r.leadSample });
   ok("P3T-5 文末按语不雷同（去重数 ≥ min(2, 次稿数)）", r.tailU >= Math.min(2, r.altN), { tailU: r.tailU, sample: r.tailSample });
   ok("P3T-6 快讯因果句用自然叙述且无「成因：」标签", r.causeLabel === 0 && r.naturalCE >= 1, { causeLabel: r.causeLabel, naturalCE: r.naturalCE });
-  ok("P3T-7 正文无 undefined/NaN/[object 字样", r.badTxt === 0, { badTxt: r.badTxt });
-  ok("P3T-8 采样量足够（12 年新闻 ≥ 20 条）", r.n >= 20, { n: r.n });
+  ok("P3T-7 正文无 undefined/NaN/[object 字样", r.badTxt === 0, { badTxt: r.badTxt, samples: r.badSamples });
+  ok("P3T-8 采样量足够（推进 ≥18 年且新闻 ≥ 20 条）", r.advYears >= 18 && r.n >= 20, { advYears: r.advYears, n: r.n });
   ok("P3T-9 政策/公报稿无「本条来自/本条据年度公报整理」台账口吻且公报稿有新写法", r.meta2 === 0 && r.gazN >= 1, { meta2: r.meta2, gazN: r.gazN });
   ok("P3T-10 涉外稿件不再套国内四份自述", r.foreignMV === 0, { mvN: r.mvN, foreignMV: r.foreignMV });
   ok("P3T-11 国内事件四份自述仍齐全", r.domMV >= 1, { domMV: r.domMV });
   ok("P3T-12 全会公报不再年年一字不差（≥3 份且去重 ≥2）", r.plenumN >= 3 && r.plenumU >= 2, { plenumN: r.plenumN, plenumU: r.plenumU });
+  ok("P3T-13 全国经济编年为完整句式且无「 · 」拼接", r.natEconN >= 18 && r.econDot === 0 && r.natEconNew === r.natEconN, { natEconN: r.natEconN, natEconNew: r.natEconNew, econN: r.econN, econDot: r.econDot, sample: r.econSample });
+  ok("P3T-14 编年派系条为完整句式且无中点拼接（含生成器隔离直测）", r.facOld === 0 && r.facSynNew === 1 && r.facSynOld === 0, { facN: r.facN, facOld: r.facOld, facSynTxt: r.facSynTxt });
   out.forEach(function (s) { console.log(s); });
   console.log("SUMMARY " + out.filter(function (s) { return s.indexOf("PASS ") === 0; }).length + "/" + out.length);
   return r;

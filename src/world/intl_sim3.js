@@ -31,7 +31,7 @@
     var eff = treatyGain(I, id, kind);
     return logPush(G, I, {
       title: "东澜与" + co.name + "签署" + TR_NAME[kind], sub: kind === "trade" ? "关税与通关便利化安排落地" : (kind === "energy" ? "约定长期供应与价格稳定机制" : "双向合作安排落地"),
-      body: ["东澜与" + co.name + "在" + co.capital + "签署" + TR_NAME[kind] + "，涵盖" + co.industry + "等领域。", "按对方经济体量与产业互补测算，协定生效后预计每年带动全国经济总量约 " + (eff >= 0 ? "+" : "") + r2(eff) + "%。", co.lead + "表示，这一安排「对两国有利」；东澜方面称将继续扩大开放。"],
+      body: ["东澜与" + co.name + "在" + co.capital + "签署" + TR_NAME[kind] + "，涵盖" + co.industry + "等领域。", "按对方经济体量与产业互补测算，协定生效后预计每年带动全国经济总量约 " + (eff >= 0 ? "+" : "") + r2(eff) + "%。", (c.lead || co.leader || "对方领导人") + "表示，这一安排「对两国有利」；东澜方面称将继续扩大开放。"],
       place: co.capital, related: { country: id }, importance: 2, month: fin(month, 6),
       facts: [{ k: "协定", v: TR_NAME[kind] }, { k: "GDP 拉动", v: "+" + r2(eff) + "%/年" }], eventKey: "intl:" + id + ":" + kind, kind: "treaty"
     });
@@ -147,7 +147,7 @@
       if (lv >= 3) emit(G, "aid", { id: aidC.id });
       else if (r() < 0.5) {
         ac.rel = clamp(ac.rel + 6, 0, 100); o.prestige = clamp(o.prestige + 2, 0, 100);
-        L({ title: "东澜向" + aidC.name + "提供人道主义援助", sub: "援助物资启运，双边关系升至 " + Math.round(ac.rel), body: ["东澜宣布向" + aidC.name + "提供一批人道主义援助，用于民生与基础设施抢修。", aidC.lead + "表示感谢，称这体现了两国友好关系。"], importance: 2, place: aidC.capital, related: { country: aidC.id }, month: 1 + Math.floor(r() * 12), facts: [{ k: "双边关系", v: Math.round(ac.rel) }] });
+        L({ title: "东澜向" + aidC.name + "提供人道主义援助", sub: "援助物资启运，双边关系升至 " + Math.round(ac.rel), body: ["东澜宣布向" + aidC.name + "提供一批人道主义援助，用于民生与基础设施抢修。", (ac.lead || aidC.leader || "对方领导人") + "表示感谢，称这体现了两国友好关系。"], importance: 2, place: aidC.capital, related: { country: aidC.id }, month: 1 + Math.floor(r() * 12), facts: [{ k: "双边关系", v: Math.round(ac.rel) }] });
       }
     }
     /* —— 中洲邻国的边境/海上事端 —— */

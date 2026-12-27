@@ -192,7 +192,7 @@
       co = countryOf(d.id); c = I.c[d.id]; if (!co || !c) return null;
       var names = { trade: "贸易协定", invest: "投资合作", tech: "科技合作", energy: "能源协议" }, kn = names[d.kind] || "协定";
       return card(G, "intl_offer:" + d.id + ":" + year, co.name + "递来" + kn + "草案",
-        co.name + "通过外交渠道转来" + kn + "草案，希望本月内完成签署。" + co.lead + "在附信里写：「两国往来到了这一步，水到渠成。」"
+        co.name + "通过外交渠道转来" + kn + "草案，希望本月内完成签署。" + (c.lead || co.leader || "对方领导人") + "在附信里写：「两国往来到了这一步，水到渠成。」"
         + "按对方经济体量与产业互补测算，签署后每年约带动全国经济总量 +" + r2(S.treatyGain(I, d.id, d.kind)) + "%。",
         [
           { t: "签署" + kn, d: "关系再进一步，协定收益当年生效", fx: { achievement: [1, 2] }, runKey: "intl.offer.accept" },
@@ -230,7 +230,7 @@
       co = countryOf(d.id); c = I.c[d.id]; if (!co || !c) return null;
       return card(G, "intl_aid:" + d.id + ":" + year, co.name + "请求" + ownName() + "伸出援手",
         co.name + "遭遇困难（当前稳定度 " + Math.round(c.stability) + "、通胀 " + S.r1(c.infl) + "%），正式请求" + ownName() + "提供援助。"
-        + co.lead + "的来信只有一句话：「朋友这时候在不在，看得最清楚。」",
+        + (c.lead || co.leader || "对方领导人") + "的来信只有一句话：「朋友这时候在不在，看得最清楚。」",
         [
           { t: "提供一批援助（5 精力）", d: "关系 +10、威望 +3，对方局势回稳", fx: { achievement: [1, 2] }, runKey: "intl.aid.give" },
           { t: "只派技术组，不出钱物（3 精力）", d: "关系 +5、威望 +1", fx: {}, runKey: "intl.aid.team" },

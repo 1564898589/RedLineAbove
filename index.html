@@ -51859,8 +51859,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.155";
-var GAME_BUILD="2026-12-27.111";
+var GAME_VERSION="0.93.156";
+var GAME_BUILD="2026-12-27.112";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51890,6 +51890,17 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.156",name:"编年",date:"2026-12-27",
+   lead: "编年史条目不再用「 · 」拼接字段（P3 文本去模板第五批）：经济与派系条目改成完整句子，读史像读记事，不像看表格。",
+   groups:[
+    {kind:"tune",items:[
+      "经济条目改为「全国 GDP X 万亿元，同比 +Y%；在营企业 N 家，本年破产 M 家；中央债务 …」的完整句式。",
+      "派系条目改为「派系这年动静：转投 X 人、散伙 Y 起。」"
+    ]},
+    {kind:"fix",items:[
+      "修复国际科技/贸易协定、对外援助新闻末尾及协定/援助事件卡附信中人物姓名显示为 undefined 的问题（原误读静态国别配置的 lead 字段，改读列国现任领导人运行态姓名）。"
+    ]}
+   ]},
   {v:"0.93.155",name:"公报",date:"2026-12-27",
    lead: "全会公报不再年年一字不差（P3 文本去模板第四批）：非换届年的中央全会公报按年份轮换四种写法，方向名与届别照旧。",
    groups:[
@@ -72478,11 +72489,12 @@ function hxAnnalsYear(reports){
         if(en.status==="bankrupt"&&en.closedYear===G.year)bank++;
       });
     });
-    var parts=["全国GDP "+(Math.round(g1/100)/100)+" 万亿元"+
-      (g0>0?("（"+(g1>=g0?"+":"")+Math.round((g1/g0-1)*1000)/10+"%）"):"")];
-    parts.push("在营企业 "+ents+" 家 · 本年破产 "+bank+" 家");
-    if(nat.ledger&&nat.ledger.debt)parts.push("中央债务 "+fmtWan(nat.ledger.debt));
-    hxAnnalsLine("econ",parts.join(" · "));
+    /* 0.93.156 去套：编年经济条不用中点拼接的字段串，写成一句通顺的话 */
+    var gLine="全国 GDP "+(Math.round(g1/100)/100)+" 万亿元"+
+      (g0>0?("，同比"+(g1>=g0?"+":"")+Math.round((g1/g0-1)*1000)/10+"%"):"")+
+      "；在营企业 "+ents+" 家，本年破产 "+bank+" 家"+
+      ((nat.ledger&&nat.ledger.debt)?("；中央债务 "+fmtWan(nat.ledger.debt)):"")+"。";
+    hxAnnalsLine("econ",gLine);
     M.gdp=g1;
   }
   /* 派系：本年台账动作统计（转投/分裂/散伙）与分裂出去的派名 */
@@ -72494,7 +72506,7 @@ function hxAnnalsYear(reports){
     if(cnt["转投"])seg.push("转投 "+cnt["转投"]+" 人");
     if(cnt["分裂"])seg.push("分裂 "+cnt["分裂"]+" 起");
     if(cnt["散伙"])seg.push("散伙 "+cnt["散伙"]+" 起");
-    if(seg.length)hxAnnalsLine("fac","派系动向："+seg.join(" · "));
+    if(seg.length)hxAnnalsLine("fac","派系这年动静："+seg.join("、")+"。");
   }
   /* 旧事：本年真被翻出来的历史回声 */
   (G.echoes||[]).filter(function(e){return e.lastRevisitYear===G.year;}).slice(0,2).forEach(function(e){
@@ -126848,7 +126860,7 @@ var HX_GD = (function () {
     var eff = treatyGain(I, id, kind);
     return logPush(G, I, {
       title: "东澜与" + co.name + "签署" + TR_NAME[kind], sub: kind === "trade" ? "关税与通关便利化安排落地" : (kind === "energy" ? "约定长期供应与价格稳定机制" : "双向合作安排落地"),
-      body: ["东澜与" + co.name + "在" + co.capital + "签署" + TR_NAME[kind] + "，涵盖" + co.industry + "等领域。", "按对方经济体量与产业互补测算，协定生效后预计每年带动全国经济总量约 " + (eff >= 0 ? "+" : "") + r2(eff) + "%。", co.lead + "表示，这一安排「对两国有利」；东澜方面称将继续扩大开放。"],
+      body: ["东澜与" + co.name + "在" + co.capital + "签署" + TR_NAME[kind] + "，涵盖" + co.industry + "等领域。", "按对方经济体量与产业互补测算，协定生效后预计每年带动全国经济总量约 " + (eff >= 0 ? "+" : "") + r2(eff) + "%。", (c.lead || co.leader || "对方领导人") + "表示，这一安排「对两国有利」；东澜方面称将继续扩大开放。"],
       place: co.capital, related: { country: id }, importance: 2, month: fin(month, 6),
       facts: [{ k: "协定", v: TR_NAME[kind] }, { k: "GDP 拉动", v: "+" + r2(eff) + "%/年" }], eventKey: "intl:" + id + ":" + kind, kind: "treaty"
     });
@@ -126964,7 +126976,7 @@ var HX_GD = (function () {
       if (lv >= 3) emit(G, "aid", { id: aidC.id });
       else if (r() < 0.5) {
         ac.rel = clamp(ac.rel + 6, 0, 100); o.prestige = clamp(o.prestige + 2, 0, 100);
-        L({ title: "东澜向" + aidC.name + "提供人道主义援助", sub: "援助物资启运，双边关系升至 " + Math.round(ac.rel), body: ["东澜宣布向" + aidC.name + "提供一批人道主义援助，用于民生与基础设施抢修。", aidC.lead + "表示感谢，称这体现了两国友好关系。"], importance: 2, place: aidC.capital, related: { country: aidC.id }, month: 1 + Math.floor(r() * 12), facts: [{ k: "双边关系", v: Math.round(ac.rel) }] });
+        L({ title: "东澜向" + aidC.name + "提供人道主义援助", sub: "援助物资启运，双边关系升至 " + Math.round(ac.rel), body: ["东澜宣布向" + aidC.name + "提供一批人道主义援助，用于民生与基础设施抢修。", (ac.lead || aidC.leader || "对方领导人") + "表示感谢，称这体现了两国友好关系。"], importance: 2, place: aidC.capital, related: { country: aidC.id }, month: 1 + Math.floor(r() * 12), facts: [{ k: "双边关系", v: Math.round(ac.rel) }] });
       }
     }
     /* —— 中洲邻国的边境/海上事端 —— */
@@ -127469,7 +127481,7 @@ var HX_GD = (function () {
       co = countryOf(d.id); c = I.c[d.id]; if (!co || !c) return null;
       var names = { trade: "贸易协定", invest: "投资合作", tech: "科技合作", energy: "能源协议" }, kn = names[d.kind] || "协定";
       return card(G, "intl_offer:" + d.id + ":" + year, co.name + "递来" + kn + "草案",
-        co.name + "通过外交渠道转来" + kn + "草案，希望本月内完成签署。" + co.lead + "在附信里写：「两国往来到了这一步，水到渠成。」"
+        co.name + "通过外交渠道转来" + kn + "草案，希望本月内完成签署。" + (c.lead || co.leader || "对方领导人") + "在附信里写：「两国往来到了这一步，水到渠成。」"
         + "按对方经济体量与产业互补测算，签署后每年约带动全国经济总量 +" + r2(S.treatyGain(I, d.id, d.kind)) + "%。",
         [
           { t: "签署" + kn, d: "关系再进一步，协定收益当年生效", fx: { achievement: [1, 2] }, runKey: "intl.offer.accept" },
@@ -127507,7 +127519,7 @@ var HX_GD = (function () {
       co = countryOf(d.id); c = I.c[d.id]; if (!co || !c) return null;
       return card(G, "intl_aid:" + d.id + ":" + year, co.name + "请求" + ownName() + "伸出援手",
         co.name + "遭遇困难（当前稳定度 " + Math.round(c.stability) + "、通胀 " + S.r1(c.infl) + "%），正式请求" + ownName() + "提供援助。"
-        + co.lead + "的来信只有一句话：「朋友这时候在不在，看得最清楚。」",
+        + (c.lead || co.leader || "对方领导人") + "的来信只有一句话：「朋友这时候在不在，看得最清楚。」",
         [
           { t: "提供一批援助（5 精力）", d: "关系 +10、威望 +3，对方局势回稳", fx: { achievement: [1, 2] }, runKey: "intl.aid.give" },
           { t: "只派技术组，不出钱物（3 精力）", d: "关系 +5、威望 +1", fx: {}, runKey: "intl.aid.team" },
