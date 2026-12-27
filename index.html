@@ -34717,7 +34717,7 @@ function advanceMonth(){
   if(typeof letterMonthResolve==="function"){try{letterMonthResolve();}catch(eLT){}}
   /* 跨年那一月拿不到下面 livingTickMonth 的末段（直接 return），资金月结在这里补一次，
      否则每年一月没有工资、没有结息、没有月供，一年凭空少记十二分之一。 */
-  if(G.month>12){G.month=1;G.year++;G.age++;livingTickYear();if(window.HX&&HX.wealth){try{HX.wealth.monthTick(G);}catch(eBW){}}if(window.HX&&HX.stock){try{HX.stock.tick(G);}catch(eSt){}}yearEnd();return;}
+  if(G.month>12){G.month=1;G.year++;G.age++;livingTickYear();if(window.HX&&HX.wealth){try{HX.wealth.monthTick(G);}catch(eBW){}}if(window.HX&&HX.stock){try{HX.stock.tick(G);}catch(eSt){}}if(window.HX&&HX.familyBiz){try{HX.familyBiz.monthTick(G);}catch(eFB){}}yearEnd();return;}
   if(digest)G.queue.push({endMonthConfirm:true,remain:0,digest:digest});
   startOfMonth();
   /* 连载的下文：上一张卡上定过 then 的那几段，到月就自己找回来。
@@ -45548,6 +45548,7 @@ function livingTickMonth(){
   if(window.HX&&HX.wealth){try{HX.wealth.monthTick(G);}catch(eBW){}}
   /* 东澜证券交易所收市：股价、综指、财报与派息跟着月份走（world/stock.js） */
   if(window.HX&&HX.stock){try{HX.stock.tick(G);}catch(eSt){}}
+  if(window.HX&&HX.familyBiz){try{HX.familyBiz.monthTick(G);}catch(eFB){}}
   if(window.HX&&HX.globe){try{HX.globe.tick(G);}catch(eGl){}}
   /* 交办单对期：上会定了的事到期没回告就转「逾期未回」，记一条警告（见 world/meet_exec.js） */
   if(typeof meetExecTick==="function"){try{meetExecTick();}catch(eMx){}}
@@ -51068,6 +51069,7 @@ var SAVE_DEFAULTS={
   hhChain:{seq:0,lastYm:0,events:[],seen:{}},
   dynasty:{v:1,gen:1,ancestors:[],clanN:0},
   observe:null,
+  familyBiz:null,
   annalsArc:{v:1,chunks:[]},
   /* 0.93.138 独立世界时钟与大事自动暂停状态（HX.worldClock） */
   worldClock:null,
@@ -51783,11 +51785,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.140";
-var GAME_BUILD="2026-12-27.96";
+var GAME_VERSION="0.93.141";
+var GAME_BUILD="2026-12-27.97";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.141",name:"家业",date:"2026-12-27",
+   lead: "新增家族基金与私企轻量引擎：三档基金、五业私企、增资/分红/职业经理人/出售、在职利益冲突风评，以及下海/退休后的「退场经营」模式。",
+   groups:[
+    {kind:"new",items:[
+      "新增家族基金（稳健/平衡/进取三档，按宏观景气月度计息，可申购赎回）与家族私企（商贸/餐饮/制造/科技/农业五业，按本金、景气、口碑与经理人质量月度结算，可增资、分红、聘职业经理人、出售，连续亏损会破产）。",
+      "新增「退场经营」：下海、归隐或退休等落幕后可接手家族产业，用独立世界时钟推进年月并处理经营结算；在职期间家族产业总值超过 50 万元每年记 1 点纪律风险（利益冲突风评）。",
+      "主界面新增「家族产业」入口，结局卡片新增「家族产业与基金」入口；个人财务净资产并入家族产业估值；非家族接续不继承前尘家族产业。"
+    ]}
+   ]},
   {v:"0.93.140",name:"薪传",date:"2026-12-27",
    lead: "新增非家族多路径接续：在位门生可承接政治流派与旧部人脉、落幕后可从世界人物中自由附身续行，或退场观世用世界时钟继续推进历史。",
    groups:[
@@ -54076,6 +54087,7 @@ function renderInto(){
     if(G.screen==="music"&&window.HX&&HX.music){app.innerHTML=HX.music.screenHtml();return;}
     if(G.screen==="stock"&&window.HX&&HX.stock){app.innerHTML=HX.stock.screenHtml();return;}
     if(G.screen==="estate"&&window.HX&&HX.estate){app.innerHTML=HX.estate.screenHtml();return;}
+    if(G.screen==="familyBiz"&&window.HX&&HX.familyBiz){app.innerHTML=HX.familyBiz.screenHtml();return;}
     if(G.screen==="timeline"&&window.HX&&HX.timeline){app.innerHTML=HX.timeline.screenHtml();return;}
     if(G.screen==="factions"&&window.HX&&HX.factions){app.innerHTML=HX.factions.screenHtml();return;}
     if(G.screen==="annals"){app.innerHTML=annalsHtml();return;}
@@ -55513,6 +55525,7 @@ function navbarHtml(){
     nbBtn({go:"openScreen('stock')",icon:"budget",label:"证券账户",desc:esc((window.HX&&HX.stock&&HX.stock.navHint)?HX.stock.navHint(G):"东澜证券交易所 · 买卖与持仓")}),
     nbBtn({go:"openScreen('globe')",icon:"budget",label:"全球经济",desc:esc((window.HX&&HX.globe&&HX.globe.navHint)?HX.globe.navHint(G):"全球多交易所 · 股市/企业/宏观/历史")}),
     nbBtn({go:"openScreen('estate')",icon:"family",label:"房与车",desc:esc((window.HX&&HX.estate&&HX.estate.navHint)?HX.estate.navHint(G):"居处 · 买房租房 · 车市")}),
+    nbBtn({go:"openScreen('familyBiz')",icon:"budget",label:"家族产业",desc:esc((window.HX&&HX.familyBiz&&HX.familyBiz.summary)?HX.familyBiz.summary(G):"家族基金 · 私企经营 · 退场经营")}),
     nbBtn({go:"openScreen('poker')",icon:"convene",label:"牌桌",desc:esc((window.HX&&HX.poker&&HX.poker.navHint)?HX.poker.navHint(G):"茶馆或会所 · 买入定盲注 · 现金下桌")}),
     nbBtn({go:"openScreen('items')",icon:"family",label:"物件",desc:esc((window.HX&&HX.items&&HX.items.navHint)?HX.items.navHint(G):"商城 · 背包 · 送礼与寄卖")}),
     nbBtn({go:"openScreen('leadership')",icon:"seal",label:"中央领导",desc:"本届班子 · "+(G.leadership?G.leadership.length:0)+" 个职位 · 每 5 年换届"}),
@@ -119879,6 +119892,7 @@ var HX_GD = (function () {
     buildHeirFamily(G, q, { name: prevName, gender: prevGender, age: prevAge, mode: q.mode });
     /* 5. 清理上一代私人状态与队列 */
     G.ended = null; G.endReason = ""; G.endLeft = 0; G.endPick = null; G.endMark = null; G.finalePick = null;
+    G.observe = null; G.bizMode = null;
     G.queue = []; G.screen = null; G.flow = null; G.fired = []; G.projects = []; G.cases = []; G.clues = [];
     G.schemes = []; G.schemeAfter = []; G.npcPlots = []; G.secrets = []; G.askDocs = [];
     G.hoTally = { keep: 0, undo: 0, shelve: 0 }; G.hoSaid = {};
@@ -120190,7 +120204,8 @@ var HX_GD = (function () {
       { name: prevName, gender: prevGender, age: prevAge, mode: q.mode, relLabel: (q.kind === "disciple" ? "恩师" : "前任"), alive: q.mode === "living" });
     /* 4. 清理上一代私人状态与队列 */
     G.ended = null; G.endReason = ""; G.endLeft = 0; G.endPick = null; G.endMark = null; G.finalePick = null;
-    G.observe = null;
+    G.observe = null; G.bizMode = null;
+    G.familyBiz = null;
     G.queue = []; G.screen = null; G.flow = null; G.fired = []; G.projects = []; G.cases = []; G.clues = [];
     G.schemes = []; G.schemeAfter = []; G.npcPlots = []; G.secrets = []; G.askDocs = [];
     G.hoTally = { keep: 0, undo: 0, shelve: 0 }; G.hoSaid = {};
@@ -120462,8 +120477,9 @@ var HX_GD = (function () {
       + '<p style="line-height:1.8;font-size:13px">你这一生的荣辱已经写定，但家门还能往下传。由成年子女或族中晚辈接棒，不必退回开局：你修过的桥路、治过的省情、攒下的家产与全部编年史都会留给下一代。若这一代曾有污点，后辈也能接，只是要从更底层自己爬起来。</p>'
       + '<div class="btn-row" style="margin-top:10px"><button type="button" class="btn seal" onclick="HX.succession.openDom()">选择接棒人 / 看子女培养</button> '
       + '<button type="button" class="btn ghost" onclick="HX.succession.observeDom()">退场观世 · 世界继续走</button> '
+      + '<button type="button" class="btn ghost" onclick="HX.familyBiz.openDom()">家族产业与基金</button> '
       + '<button type="button" class="btn ghost" onclick="HX.worldClock.openDom()">独立世界时钟 · 观世快进</button></div>'
-      + '<div style="font-size:12.5px;color:#6B5A3E;margin-top:8px">血脉之外，还可由在位门生接续政治流派（当前 ' + discN + ' 人可选），或在落幕后续行世界人物（当前 ' + posN + ' 人可选）。</div>'
+      + '<div style="font-size:12.5px;color:#6B5A3E;margin-top:8px">血脉之外，还可由在位门生接续政治流派（当前 ' + discN + ' 人可选），或在落幕后续行世界人物（当前 ' + posN + ' 人可选）；下海或退场后也可接手家族产业继续经营。</div>'
       + '</div></div>';
   }
   function familyEntryHtml() {
@@ -120483,6 +120499,406 @@ var HX_GD = (function () {
     openDom: openDom, closeDom: closeDom, refreshIfOpen: refreshIfOpen, cultDom: cultDom, adoptDom: adoptDom, waitHeirDom: waitHeirDom, succeedDom: succeedDom,
     discipleDom: discipleDom, possessDom: possessDom, observeDom: observeDom,
     bodyHtml: bodyHtml, endingCardHtml: endingCardHtml, familyEntryHtml: familyEntryHtml, CULT: CULT
+  };
+
+  /* ============================================================
+     HX.familyBiz —— 家族基金与私企轻量引擎（P2-2，0.93.141「家业」）
+     · 家族基金：稳健/平衡/进取三档，按宏观景气月度计息，可申购赎回；
+     · 家族私企：商贸/餐饮/制造/科技/农业五业，投入本金创办，按景气与经营质量月度结算，
+       可增资、分红、聘职业经理人、出售；在职期间产业与基金规模过大每年记 1 点纪律风险；
+     · 退场经营：生涯落幕后可接手家族产业，用独立世界时钟推进经营并处理月/年结算。
+     ============================================================ */
+  var FB_SECTORS = {
+    trade: { name: "商贸流通", min: 20000, rev: 0.62, margin: 0.11, risk: 0.22, suffix: "商贸行" },
+    catering: { name: "餐饮服务", min: 20000, rev: 0.72, margin: 0.13, risk: 0.28, suffix: "饭庄" },
+    manufacture: { name: "加工制造", min: 50000, rev: 0.55, margin: 0.10, risk: 0.34, suffix: "制造厂" },
+    tech: { name: "科技服务", min: 50000, rev: 0.48, margin: 0.17, risk: 0.46, suffix: "科技公司" },
+    agri: { name: "农业种植", min: 30000, rev: 0.38, margin: 0.15, risk: 0.40, suffix: "农业合作社" }
+  };
+  var FB_FUNDS = {
+    steady: { name: "稳健型", exp: 0.030, vol: 0.020, min: 5000, desc: "以存款与债券为主，波动小" },
+    balanced: { name: "平衡型", exp: 0.050, vol: 0.070, min: 10000, desc: "股债搭配，收益与波动适中" },
+    aggressive: { name: "进取型", exp: 0.075, vol: 0.150, min: 20000, desc: "偏重成长资产，波动较大" }
+  };
+  var FB_CONFLICT_LINE = 500000;
+  function fbHash01(str) {
+    var h = 2166136261, s0 = String(str);
+    for (var i = 0; i < s0.length; i++) { h ^= s0.charCodeAt(i); h = Math.imul(h, 16777619) | 0; }
+    return ((h >>> 0) % 10000) / 10000;
+  }
+  function fbMonthIdx(G) { return absY(G) * 12 + fin(G && G.month, 1); }
+  function fbEnsure(G) {
+    G = G || G0(); if (!G) return null;
+    if (!G.familyBiz || typeof G.familyBiz !== "object") G.familyBiz = {};
+    var B = G.familyBiz;
+    if (!B.fund || typeof B.fund !== "object") B.fund = { balance: 0, style: "steady", retHist: [] };
+    if (typeof B.fund.balance !== "number" || !isFinite(B.fund.balance)) B.fund.balance = 0;
+    if (!FB_FUNDS[B.fund.style]) B.fund.style = "steady";
+    if (!Array.isArray(B.fund.retHist)) B.fund.retHist = [];
+    if (!Array.isArray(B.firms)) B.firms = [];
+    if (!Array.isArray(B.soldFirms)) B.soldFirms = [];
+    if (!Array.isArray(B.ledger)) B.ledger = [];
+    if (typeof B.seq !== "number") B.seq = 0;
+    if (typeof B.lastM !== "number" || !B.lastM) B.lastM = fbMonthIdx(G);
+    if (typeof B.lastConflictY !== "number") B.lastConflictY = 0;
+    return B;
+  }
+  function fbCycleFactor(G) {
+    try {
+      var c = root.HX && root.HX.macro && root.HX.macro.cycle ? root.HX.macro.cycle(G) : null;
+      var ph = c && c.phase;
+      if (ph === "过热") return 1.12;
+      if (ph === "扩张") return 1.06;
+      if (ph === "收缩") return 0.82;
+      if (ph === "放缓") return 0.94;
+    } catch (e) { }
+    return 1.0;
+  }
+  function fbAvail(G) {
+    try { var W = root.HX && root.HX.wealth && root.HX.wealth.ensure ? root.HX.wealth.ensure(G) : null; return W ? fin(W.cash, 0) + fin(W.demand, 0) : 0; } catch (e) { return 0; }
+  }
+  function fbLedger(B, txt, amt) {
+    B.ledger.unshift({ y: absY(G0()), m: fin(G0() && G0().month, 1), txt: txt, amt: Math.round(fin(amt, 0)) });
+    if (B.ledger.length > 40) B.ledger.length = 40;
+  }
+  function fbTake(G, amt, note) {
+    var W = null; try { W = root.HX.wealth.ensure(G); } catch (e) { return false; }
+    var rem = Math.round(fin(amt, 0) * 100) / 100, B = fbEnsure(G);
+    if (rem <= 0) return false;
+    var k = "fb|" + (++B.seq);
+    if (fin(W.demand, 0) >= rem - 0.005) {
+      if (!root.HX.wealth.post(G, { key: k + "|d", amt: rem, from: "demand", to: "ext", note: note }).ok) return false;
+      return true;
+    }
+    if (fin(W.demand, 0) > 0) {
+      var d = Math.round(fin(W.demand, 0) * 100) / 100;
+      if (root.HX.wealth.post(G, { key: k + "|d", amt: d, from: "demand", to: "ext", note: note }).ok) rem = Math.round((rem - d) * 100) / 100;
+    }
+    if (rem > 0.005) {
+      if (!root.HX.wealth.post(G, { key: k + "|c", amt: rem, from: "cash", to: "ext", note: note }).ok) return false;
+    }
+    return true;
+  }
+  function fbGive(G, amt, note) {
+    var W = null; try { W = root.HX.wealth.ensure(G); } catch (e) { return false; }
+    var rem = Math.round(fin(amt, 0) * 100) / 100; if (rem <= 0) return false;
+    var B = fbEnsure(G);
+    return root.HX.wealth.post(G, { key: "fbg|" + (++B.seq), amt: rem, from: "ext", to: "cash", note: note }).ok;
+  }
+  function fbFirmValue(f) { return Math.max(0, fin(f && f.capital, 0) + fin(f && f.cash, 0)); }
+  function fbValue(G) {
+    G = G || G0(); if (!G || !G.familyBiz) return 0;
+    var B = fbEnsure(G), v = fin(B.fund.balance, 0);
+    (B.firms || []).forEach(function (f) { if (f && f.status === "active") v += fbFirmValue(f); });
+    return Math.round(v * 100) / 100;
+  }
+  function fbSummary(G) {
+    G = G || G0(); if (!G) return "家族基金 · 私企经营 · 退场经营";
+    if (!G.familyBiz) return "尚未设立 · 基金/私企/退场经营";
+    var B = fbEnsure(G), n = (B.firms || []).filter(function (f) { return f.status === "active"; }).length;
+    return "基金 " + Math.round(fin(B.fund.balance, 0)).toLocaleString() + " 元 · 私企 " + n + " 家 · 总值 " + Math.round(fbValue(G)).toLocaleString() + " 元";
+  }
+  function fundDeposit(G, amt) {
+    G = G || G0(); var B = fbEnsure(G); amt = Math.round(fin(amt, 0));
+    if (amt < 1000) return { ok: false, err: "申购金额至少 1000 元" };
+    if (fbAvail(G) + 0.005 < amt) return { ok: false, err: "家庭活期与手头现金不足（现有约 " + Math.round(fbAvail(G)) + " 元）" };
+    if (!fbTake(G, amt, "家族基金申购")) return { ok: false, err: "扣款未完成" };
+    B.fund.balance = Math.round((fin(B.fund.balance, 0) + amt) * 100) / 100;
+    fbLedger(B, "申购家族基金", -amt);
+    return { ok: true, balance: B.fund.balance };
+  }
+  function fundWithdraw(G, amt) {
+    G = G || G0(); var B = fbEnsure(G); amt = Math.round(fin(amt, 0));
+    if (amt < 1000) return { ok: false, err: "赎回金额至少 1000 元" };
+    if (amt > fin(B.fund.balance, 0) + 0.005) return { ok: false, err: "基金余额不足（现有约 " + Math.round(fin(B.fund.balance, 0)) + " 元）" };
+    if (!fbGive(G, amt, "家族基金赎回")) return { ok: false, err: "入账未完成" };
+    B.fund.balance = Math.round((fin(B.fund.balance, 0) - amt) * 100) / 100;
+    fbLedger(B, "赎回家族基金", amt);
+    return { ok: true, balance: B.fund.balance };
+  }
+  function fundSetStyle(G, style) {
+    G = G || G0(); var B = fbEnsure(G);
+    if (!FB_FUNDS[style]) return { ok: false, err: "未知基金风格" };
+    B.fund.style = style; fbLedger(B, "基金风格改为「" + FB_FUNDS[style].name + "」", 0);
+    return { ok: true, style: style };
+  }
+  function foundFirm(G, sector, capital, name) {
+    G = G || G0(); var B = fbEnsure(G), sec = FB_SECTORS[sector];
+    if (!sec) return { ok: false, err: "未知行业" };
+    capital = Math.round(fin(capital, sec.min));
+    if (capital < sec.min) return { ok: false, err: sec.name + "起步本金至少 " + sec.min + " 元" };
+    if (capital > 50000000) return { ok: false, err: "单家私企本金上限 5000 万元" };
+    if (fbAvail(G) + 0.005 < capital) return { ok: false, err: "家庭活期与手头现金不足（需 " + capital + " 元，现有约 " + Math.round(fbAvail(G)) + " 元）" };
+    if (!fbTake(G, capital, "创办家族私企·" + sec.name)) return { ok: false, err: "出资未完成" };
+    var sur = (typeof root.pcSurname === "function" && G.pcName) ? root.pcSurname() : String(G.pcName || "华").slice(0, 1);
+    var nm = String(name || "").trim().slice(0, 18) || (sur + sec.suffix);
+    if (B.firms.some(function (x) { return x.name === nm; })) nm = nm + (B.firms.length + 1);
+    var id = "fb" + (++B.seq);
+    var f = { id: id, name: nm, sector: sector, sectorName: sec.name, capital: capital, cash: 0, manager: "family",
+      rep: 55, risk: sec.risk, status: "active", foundedAbsY: absY(G), lastM: B.lastM,
+      yrRev: 0, yrProfit: 0, totalProfit: 0, lastRev: 0, lastProfit: 0, hist: [],
+      city: (G.place2 && G.place2.city) || (root.WORLD && root.WORLD.city) || "", prov: (G.place2 && G.place2.prov) || (root.WORLD && root.WORLD.province) || "" };
+    B.firms.push(f);
+    fbLedger(B, "创办" + sec.name + "「" + nm + "」", -capital);
+    return { ok: true, firm: f };
+  }
+  function fbFindFirm(G, id) { var B = fbEnsure(G); return (B.firms || []).filter(function (x) { return x && x.id === id && x.status === "active"; })[0] || null; }
+  function injectCapital(G, firmId, amt) {
+    G = G || G0(); var B = fbEnsure(G), f = fbFindFirm(G, firmId); amt = Math.round(fin(amt, 0));
+    if (!f) return { ok: false, err: "找不到这家在营企业" };
+    if (amt < 1000) return { ok: false, err: "增资金额至少 1000 元" };
+    if (fbAvail(G) + 0.005 < amt) return { ok: false, err: "家庭活期与手头现金不足" };
+    if (!fbTake(G, amt, "增资·" + f.name)) return { ok: false, err: "出资未完成" };
+    var cover = Math.min(amt, Math.max(0, -fin(f.cash, 0)));
+    f.cash = Math.round((fin(f.cash, 0) + cover) * 100) / 100;
+    f.capital = Math.round((fin(f.capital, 0) + amt - cover) * 100) / 100;
+    fbLedger(B, "向「" + f.name + "」增资", -amt);
+    return { ok: true, firm: f };
+  }
+  function payDividend(G, firmId, amt) {
+    G = G || G0(); var B = fbEnsure(G), f = fbFindFirm(G, firmId); amt = Math.round(fin(amt, 0));
+    if (!f) return { ok: false, err: "找不到这家在营企业" };
+    if (amt < 500) return { ok: false, err: "分红金额至少 500 元" };
+    var maxDiv = Math.max(0, fin(f.cash, 0) - fin(f.capital, 0) * 0.05);
+    if (amt > maxDiv + 0.005) return { ok: false, err: "可分红现金不足（最多约 " + Math.round(maxDiv) + " 元，须留足 5% 资本留存）" };
+    if (!fbGive(G, amt, "家族企业分红·" + f.name)) return { ok: false, err: "入账未完成" };
+    f.cash = Math.round((fin(f.cash, 0) - amt) * 100) / 100;
+    fbLedger(B, "「" + f.name + "」分红", amt);
+    return { ok: true, firm: f };
+  }
+  function toggleManager(G, firmId) {
+    G = G || G0(); var B = fbEnsure(G), f = fbFindFirm(G, firmId);
+    if (!f) return { ok: false, err: "找不到这家在营企业" };
+    f.manager = f.manager === "pro" ? "family" : "pro";
+    fbLedger(B, "「" + f.name + "」改由" + (f.manager === "pro" ? "职业经理人" : "家人") + "经营", 0);
+    return { ok: true, firm: f, manager: f.manager };
+  }
+  function sellFirm(G, firmId) {
+    G = G || G0(); var B = fbEnsure(G), f = fbFindFirm(G, firmId);
+    if (!f) return { ok: false, err: "找不到这家在营企业" };
+    var proceeds = Math.round(fbFirmValue(f) * 0.92);
+    if (proceeds > 0) fbGive(G, proceeds, "出售企业·" + f.name);
+    f.status = "sold"; f.soldAbsY = absY(G); f.soldPrice = proceeds;
+    B.firms = B.firms.filter(function (x) { return x !== f; });
+    B.soldFirms.unshift(f); if (B.soldFirms.length > 20) B.soldFirms.length = 20;
+    fbLedger(B, "出售「" + f.name + "」", proceeds);
+    return { ok: true, proceeds: proceeds };
+  }
+  function fbMonthTick(G) {
+    G = G || G0(); if (!G) return;
+    var B = fbEnsure(G), m = fbMonthIdx(G);
+    if (m <= B.lastM) return;
+    B.lastM = m;
+    var cyc = fbCycleFactor(G);
+    /* 基金月度计息 */
+    if (fin(B.fund.balance, 0) > 0) {
+      var fst = FB_FUNDS[B.fund.style] || FB_FUNDS.steady;
+      var fnoise = fbHash01("fbfund|" + G.seed + "|" + B.fund.style + "|" + m);
+      var annual = fst.exp * (0.55 + 0.45 * cyc) + (fnoise - 0.5) * fst.vol * 2;
+      annual = clamp(annual, -0.35, 0.35);
+      var delta = Math.round(B.fund.balance * annual / 12 * 100) / 100;
+      B.fund.balance = Math.round((B.fund.balance + delta) * 100) / 100;
+      B.fund.retHist.push({ y: absY(G), m: fin(G.month, 1), pct: Math.round(annual * 1000) / 10, delta: delta });
+      if (B.fund.retHist.length > 24) B.fund.retHist.shift();
+    }
+    /* 私企月度经营 */
+    (B.firms || []).forEach(function (f) {
+      if (!f || f.status !== "active") return;
+      var sec = FB_SECTORS[f.sector] || FB_SECTORS.trade;
+      var noise = fbHash01("fbfirm|" + G.seed + "|" + f.id + "|" + m);
+      var seasonal = 0.88 + noise * 0.24;
+      var mgr = f.manager === "pro" ? 1.08 : 1.0;
+      var scale = Math.pow(Math.max(0.35, fin(f.rep, 55) / 60), 0.25);
+      var rev = fin(f.capital, 0) * sec.rev / 12 * cyc * seasonal * mgr * scale;
+      var margin = sec.margin * (f.manager === "pro" ? 1.12 : 1.0) * (0.9 + noise * 0.2);
+      var salary = f.manager === "pro" ? Math.min(20000, Math.max(2000, Math.round(fin(f.capital, 0) * 0.0012))) : 0;
+      var profit = rev * margin - salary;
+      f.lastRev = Math.round(rev * 100) / 100; f.lastProfit = Math.round(profit * 100) / 100;
+      f.cash = Math.round((fin(f.cash, 0) + profit) * 100) / 100;
+      f.totalProfit = Math.round((fin(f.totalProfit, 0) + profit) * 100) / 100;
+      f.yrRev = Math.round((fin(f.yrRev, 0) + rev) * 100) / 100;
+      f.yrProfit = Math.round((fin(f.yrProfit, 0) + profit) * 100) / 100;
+      f.rep = clamp(fin(f.rep, 55) + (profit > 0 ? 0.25 : -0.4), 10, 95);
+      f.risk = clamp(fin(f.risk, sec.risk) + (profit > 0 ? -0.004 : 0.02), 0.05, 0.95);
+      f.distress = f.cash < 0 ? fin(f.distress, 0) + 1 : 0;
+      if (f.cash < -fin(f.capital, 0) * 0.6 && f.distress >= 6) {
+        f.status = "bankrupt"; f.bankruptAbsY = absY(G);
+        fbLedger(B, "「" + f.name + "」连续亏损，资金链断裂破产", 0);
+        try { if (typeof root.pushLog === "function") root.pushLog("家族产业·" + f.name + "因连续亏损破产清算，本金与留存现金归零。", "bad"); } catch (eL) { }
+      }
+      if (fin(G.month, 1) === 12) {
+        f.hist.push({ y: absY(G), rev: f.yrRev, profit: f.yrProfit });
+        if (f.hist.length > 20) f.hist.shift();
+        f.yrRev = 0; f.yrProfit = 0;
+      }
+    });
+    if (B.firms.some(function (f) { return f && f.status === "bankrupt"; })) {
+      B.firms = B.firms.filter(function (f) { return f && f.status === "active"; });
+    }
+    /* 在职家庭产业利益冲突风评：年末规模超过 50 万记 1 点纪律风险 */
+    if (fin(G.month, 1) === 12 && !G.ended && !(G.observe && G.observe.on) && !(G.bizMode && G.bizMode.on)) {
+      if (B.lastConflictY !== absY(G) && fbValue(G) >= FB_CONFLICT_LINE) {
+        B.lastConflictY = absY(G);
+        G.hidden = G.hidden || root.baseHidden();
+        G.hidden.discipline = clamp(fin(G.hidden.discipline, 10) + 1, 0, 100);
+        try { if (typeof root.pushLog === "function") root.pushLog("家事·家族产业与基金规模已超 50 万元，在职期间未做回避申报，纪委与同僚间多了几句风评（纪律风险 +1）。", "warn"); } catch (eL2) { }
+      }
+    }
+  }
+  function enterBizMode(G) {
+    G = G || G0(); if (!G) return { ok: false, err: "无存档" };
+    if (!G.ended) return { ok: false, err: "当前仍在任，请照常处理政务；离任、下海或退休后再接手家族产业" };
+    fbEnsure(G);
+    if (G.bizMode && G.bizMode.on) return { ok: true, bizMode: G.bizMode };
+    G.bizMode = { on: true, sinceAbsY: absY(G), sinceMonth: fin(G.month, 1), ended: G.ended, endReason: G.endReason || "" };
+    try { if (typeof root.pushLog === "function") root.pushLog("退场经营：不再过问政务，接手家族基金与私企，往后的年月按经营盈亏过日子。", "info"); } catch (e) { }
+    try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("pol", "【退场经营】" + (G.pcName || "前任") + "于" + absY(G) + "年退场接手家族产业，东澜政经与市场继续按年月运转。"); } catch (e2) { }
+    try { if (typeof root.save === "function") root.save(); } catch (e3) { }
+    return { ok: true, bizMode: G.bizMode };
+  }
+  function fbStep(G, mode) {
+    G = G || G0(); if (!G) return { ok: false, err: "无存档" };
+    if (!G.ended) return { ok: false, err: "当前仍在任，不能以退场经营方式快进世界" };
+    if (!(G.bizMode && G.bizMode.on)) { var e = enterBizMode(G); if (!e.ok) return e; }
+    if (!(root.HX && root.HX.worldClock && root.HX.worldClock.step)) return { ok: false, err: "世界时钟不可用" };
+    var r = root.HX.worldClock.step(G, mode);
+    try { if (typeof root.save === "function") root.save(); } catch (eS) { }
+    return r;
+  }
+  function fbBodyHtml(G) {
+    G = G || G0(); if (!G) return "";
+    var B = fbEnsure(G), fund = B.fund, fst = FB_FUNDS[fund.style] || FB_FUNDS.steady;
+    var inOffice = !G.ended && !(G.observe && G.observe.on) && !(G.bizMode && G.bizMode.on);
+    var total = fbValue(G), avail = fbAvail(G);
+    var styleBtns = Object.keys(FB_FUNDS).map(function (k) {
+      var x = FB_FUNDS[k];
+      return '<button type="button" class="btn ' + (fund.style === k ? "seal" : "ghost") + ' fb-style" data-style="' + k + '" onclick="HX.familyBiz.styleDom(this)">' + esc(x.name) + '</button>';
+    }).join(" ");
+    var firmRows = (B.firms || []).filter(function (f) { return f && f.status === "active"; }).map(function (f) {
+      var val = fbFirmValue(f), debt = Math.max(0, -fin(f.cash, 0));
+      return '<div class="card fb-firm" data-id="' + esc(f.id) + '" style="margin:0 0 10px;padding:10px 12px;border:1px solid #C8BFA9">'
+        + '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><b>' + esc(f.name) + '</b><span class="pill">' + esc(f.sectorName) + '</span><span class="pill">' + esc(f.manager === "pro" ? "职业经理人" : "家人经营") + '</span><span class="pill">' + esc(f.city || f.prov || "本地") + '</span></div>'
+        + '<div style="font-size:12.5px;line-height:1.8;margin-top:5px">本金 ' + Math.round(f.capital).toLocaleString() + ' 元 · 留存现金 ' + Math.round(f.cash).toLocaleString() + ' 元' + (debt > 0 ? '（欠款 ' + Math.round(debt).toLocaleString() + ' 元）' : '') + ' · 估值 ' + Math.round(val).toLocaleString() + ' 元<br>'
+        + '上月营收 ' + Math.round(fin(f.lastRev, 0)).toLocaleString() + ' 元 · 上月利润 ' + Math.round(fin(f.lastProfit, 0)).toLocaleString() + ' 元 · 累计利润 ' + Math.round(fin(f.totalProfit, 0)).toLocaleString() + ' 元 · 口碑 ' + Math.round(fin(f.rep, 55)) + ' · 风险 ' + Math.round(fin(f.risk, 0.3) * 100) + '%</div>'
+        + '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">'
+        + '<button type="button" class="btn ghost fb-inject" data-id="' + esc(f.id) + '" onclick="HX.familyBiz.injectDom(this)">增资</button>'
+        + '<button type="button" class="btn ghost fb-dividend" data-id="' + esc(f.id) + '" onclick="HX.familyBiz.dividendDom(this)">分红</button>'
+        + '<button type="button" class="btn ghost fb-manager" data-id="' + esc(f.id) + '" onclick="HX.familyBiz.managerDom(this)">' + (f.manager === "pro" ? "改由家人经营" : "聘职业经理人") + '</button>'
+        + '<button type="button" class="btn ghost fb-sell" data-id="' + esc(f.id) + '" onclick="HX.familyBiz.sellDom(this)">出售</button></div></div>';
+    }).join("") || '<div class="stat-help" style="margin:4px 0 10px">名下暂无在营私企。可在下方选一个行业，以家庭资金出资创办。</div>';
+    var foundBtns = Object.keys(FB_SECTORS).map(function (k) {
+      var x = FB_SECTORS[k];
+      return '<button type="button" class="btn ghost fb-found" data-sector="' + k + '" onclick="HX.familyBiz.foundDom(this)">' + esc(x.name) + '（' + Math.round(x.min / 10000) + ' 万起）</button>';
+    }).join(" ");
+    var led = (B.ledger || []).slice(0, 10).map(function (x) {
+      return '<div style="font-size:12px;padding:4px 0;border-bottom:1px solid #EEE7D6">' + x.y + ' 年 ' + x.m + ' 月 · ' + esc(x.txt) + (x.amt ? '（' + (x.amt > 0 ? '+' : '') + Math.round(x.amt).toLocaleString() + ' 元）' : '') + '</div>';
+    }).join("") || '<div style="font-size:12px;color:#777">尚无家族产业流水。</div>';
+    var stepHtml = "";
+    if (G.ended) {
+      if (G.bizMode && G.bizMode.on) {
+        stepHtml = '<div class="sec-t" style="margin:12px 0 6px">退场经营 · 推进年月</div><div style="font-size:12.5px;color:#5B5246;margin-bottom:6px">已接手家族产业（自 ' + (G.bizMode.sinceAbsY || absY(G)) + ' 年起）。推进世界时间，基金与私企按月/年结算，遇大事由世界时钟暂停。</div>'
+          + '<div class="btn-row" style="flex-wrap:wrap;gap:8px"><button type="button" class="btn ghost fb-step" data-mode="month" onclick="HX.familyBiz.stepDom(this)">经营 1 个月</button>'
+          + '<button type="button" class="btn ghost fb-step" data-mode="quarter" onclick="HX.familyBiz.stepDom(this)">经营 1 季度</button>'
+          + '<button type="button" class="btn seal fb-step" data-mode="year" onclick="HX.familyBiz.stepDom(this)">经营 1 年</button></div>';
+      } else {
+        stepHtml = '<div class="sec-t" style="margin:12px 0 6px">退场经营</div><div style="font-size:12.5px;line-height:1.7;margin-bottom:6px">下海、归隐或退休不是终点：可接手家族基金与私企，用独立世界时钟推进往后的年月，按经营盈亏过日子。</div>'
+          + '<button type="button" class="btn seal fb-enterbiz" onclick="HX.familyBiz.enterBizDom()">接手家族产业 · 退场经营</button>';
+      }
+    }
+    var conflictTip = inOffice && total >= FB_CONFLICT_LINE
+      ? '<div style="font-size:12.5px;color:#9A5B13;margin-top:6px">在职期间家族产业与基金总值已达 ' + Math.round(total).toLocaleString() + ' 元（超过 50 万），年末将记 1 点纪律风险（利益冲突风评），注意回避申报或退场经营。</div>'
+      : (inOffice ? '<div style="font-size:12.5px;color:#6B655A;margin-top:6px">在职期间家族产业总值达到 50 万元后，每年年末会记 1 点纪律风险（利益冲突风评）。</div>' : '');
+    return '<div class="succ-in fb-in" style="max-width:900px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 30px rgba(0,0,0,.22)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px">'
+      + '<div><b style="font-size:20px">家族产业 · 基金与私企</b><div style="font-size:12px;color:#6B655A">' + absY(G) + ' 年 ' + fin(G.month, 1) + ' 月 · 家族产业总值 ' + Math.round(total).toLocaleString() + ' 元 · 家庭可用 ' + Math.round(avail).toLocaleString() + ' 元</div></div>'
+      + '<button type="button" class="btn ghost" onclick="HX.familyBiz.closeDom()">关闭返回</button></div>'
+      + conflictTip
+      + '<div class="sec-t" style="margin:12px 0 6px">一、家族基金</div>'
+      + '<div class="card" style="margin:0 0 12px;padding:10px 12px"><div style="font-size:13px;line-height:1.8">当前余额：<b>' + Math.round(fin(fund.balance, 0)).toLocaleString() + ' 元</b> · 风格：<b>' + esc(fst.name) + '</b>（年化参考 ' + (fst.exp * 100).toFixed(1) + '%，波动 ' + (fst.vol * 100).toFixed(1) + '%）<br><span style="color:#6B655A;font-size:12px">' + esc(fst.desc) + '；按宏观景气月度计息，可随时申购赎回（每次至少 1000 元）。</span></div>'
+      + '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">' + styleBtns
+      + '<input id="fbAmt" type="number" min="0" step="1000" placeholder="金额（元）" style="width:130px;padding:5px 8px;border:1px solid #C8BFA9;border-radius:6px;font-size:12.5px">'
+      + '<button type="button" class="btn seal fb-dep" onclick="HX.familyBiz.depositDom()">申购</button>'
+      + '<button type="button" class="btn ghost fb-wd" onclick="HX.familyBiz.withdrawDom()">赎回</button></div></div>'
+      + '<div class="sec-t" style="margin:12px 0 6px">二、家族私企</div>' + firmRows
+      + '<div style="margin:4px 0 12px"><div style="font-size:12.5px;color:#5B5246;margin-bottom:4px">创办新企业（使用上方金额框的金额，留空按该行业最低本金）：</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + foundBtns + '</div></div>'
+      + '<div class="sec-t" style="margin:12px 0 6px">三、家族产业流水</div>' + led
+      + stepHtml
+      + '</div>';
+  }
+  function fbOverlay() {
+    if (typeof document === "undefined") return null;
+    var el = document.getElementById("hxBizOv");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "hxBizOv";
+      el.style.cssText = "position:fixed;inset:0;z-index:99996;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px;-webkit-overflow-scrolling:touch";
+      (document.body || document.documentElement).appendChild(el);
+    }
+    return el;
+  }
+  function fbOpenDom() { var el = fbOverlay(); if (!el) return false; el.innerHTML = fbBodyHtml(G0()); return true; }
+  function fbCloseDom() { var el = document.getElementById("hxBizOv"); if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
+  function fbRefresh() {
+    var ov = typeof document !== "undefined" ? document.getElementById("hxBizOv") : null;
+    if (ov) { ov.innerHTML = fbBodyHtml(G0()); return; }
+    try { if (root.G && root.G.screen === "familyBiz" && typeof root.render === "function") root.render(); } catch (e) { }
+  }
+  function fbReadAmt(def) {
+    var el = typeof document !== "undefined" ? document.getElementById("fbAmt") : null;
+    var v = el ? Number(el.value) : NaN;
+    return isFinite(v) && v > 0 ? v : def;
+  }
+  function fbActionDom(fn, note) {
+    var r = fn();
+    if (!r || !r.ok) { try { if (typeof root.toast === "function") root.toast((r && r.err) || "操作未完成"); } catch (e) { } }
+    fbRefresh();
+    try { if (r && r.ok && typeof root.save === "function") root.save(); } catch (e2) { }
+    return r;
+  }
+  function fbDepositDom() { return fbActionDom(function () { return fundDeposit(G0(), fbReadAmt(10000)); }); }
+  function fbWithdrawDom() { return fbActionDom(function () { return fundWithdraw(G0(), fbReadAmt(10000)); }); }
+  function fbStyleDom(btn) { var s = btn && btn.getAttribute("data-style"); return fbActionDom(function () { return fundSetStyle(G0(), s); }); }
+  function fbFoundDom(btn) {
+    var sec = btn && btn.getAttribute("data-sector");
+    var def = FB_SECTORS[sec] ? FB_SECTORS[sec].min : 20000;
+    return fbActionDom(function () { return foundFirm(G0(), sec, fbReadAmt(def)); });
+  }
+  function fbInjectDom(btn) { var id = btn && btn.getAttribute("data-id"); return fbActionDom(function () { return injectCapital(G0(), id, fbReadAmt(10000)); }); }
+  function fbDividendDom(btn) { var id = btn && btn.getAttribute("data-id"); return fbActionDom(function () { return payDividend(G0(), id, fbReadAmt(5000)); }); }
+  function fbManagerDom(btn) { var id = btn && btn.getAttribute("data-id"); return fbActionDom(function () { return toggleManager(G0(), id); }); }
+  function fbSellDom(btn) { var id = btn && btn.getAttribute("data-id"); return fbActionDom(function () { return sellFirm(G0(), id); }); }
+  function fbEnterBizDom() {
+    var r = enterBizMode(G0());
+    if (!r.ok) { try { if (typeof root.toast === "function") root.toast(r.err); } catch (e) { } return r; }
+    var el = fbOverlay();
+    if (el) el.innerHTML = fbBodyHtml(G0());
+    return r;
+  }
+  function fbStepDom(btn) {
+    var mode = btn ? btn.getAttribute("data-mode") : "month";
+    var r = fbStep(G0(), mode || "month");
+    if (!r || !r.ok) { try { if (typeof root.toast === "function") root.toast((r && r.err) || "推进失败"); } catch (e) { } }
+    else if (r.paused && r.event) { try { if (typeof root.toast === "function") root.toast("世界时钟已暂停：" + r.event.title); } catch (e2) { } }
+    fbRefresh();
+    return r;
+  }
+  function fbScreenHtml() {
+    var G = G0(); if (!G) return "";
+    fbEnsure(G);
+    return '<div class="screen"><div class="screen-in">'
+      + (typeof root.screenTop === "function" ? root.screenTop("家族产业", esc(fbSummary(G)), '<button class="icon-btn" onclick="closeScreen()">返回</button>') : '<div class="screen-h"><h2>家族产业</h2></div>')
+      + '<div class="screen-body">' + fbBodyHtml(G) + '</div></div></div>';
+  }
+  root.HX.familyBiz = {
+    SECTORS: FB_SECTORS, FUNDS: FB_FUNDS, CONFLICT_LINE: FB_CONFLICT_LINE,
+    ensure: fbEnsure, value: fbValue, summary: fbSummary, monthTick: fbMonthTick,
+    fundDeposit: fundDeposit, fundWithdraw: fundWithdraw, fundSetStyle: fundSetStyle,
+    foundFirm: foundFirm, injectCapital: injectCapital, payDividend: payDividend, toggleManager: toggleManager, sellFirm: sellFirm,
+    enterBizMode: enterBizMode, step: fbStep,
+    bodyHtml: fbBodyHtml, screenHtml: fbScreenHtml, openDom: fbOpenDom, closeDom: fbCloseDom, refreshIfOpen: fbRefresh,
+    depositDom: fbDepositDom, withdrawDom: fbWithdrawDom, styleDom: fbStyleDom, foundDom: fbFoundDom,
+    injectDom: fbInjectDom, dividendDom: fbDividendDom, managerDom: fbManagerDom, sellDom: fbSellDom,
+    enterBizDom: fbEnterBizDom, stepDom: fbStepDom
   };
 
   /* ============================================================
@@ -120559,7 +120975,7 @@ var HX_GD = (function () {
     opts = opts || {};
     if (!G) return { ok: false, err: "无存档" };
     var prev = wcSnap(G), W = wcEnsure(G);
-    var observing = !!(G.observe && G.observe.on);
+    var observing = !!((G.observe && G.observe.on) || (G.bizMode && G.bizMode.on));
     if (G.ended && !observing && !(opts.allowEnded || (W.watch && W.watch.ending === false))) {
       return { ok: true, advancedMo: 0, absYBefore: prev.absY, absYAfter: prev.absY, paused: true,
         event: { cat: "ending", catName: "仕途终局触发", title: "当前人物已终局（" + G.ended + "）", detail: "可切换家族接棒或关闭终局暂停继续观世", absY: prev.absY } };
@@ -120577,8 +120993,8 @@ var HX_GD = (function () {
       if (typeof root.advanceMonth === "function") root.advanceMonth();
     } finally {
       if (observing) {
-        G.ended = (G.observe && G.observe.ended) || keepEnded || G.ended;
-        G.endReason = (G.observe && G.observe.endReason) || keepEndReason || G.endReason || "";
+        G.ended = (G.observe && G.observe.ended) || (G.bizMode && G.bizMode.ended) || keepEnded || G.ended;
+        G.endReason = (G.observe && G.observe.endReason) || (G.bizMode && G.bizMode.endReason) || keepEndReason || G.endReason || "";
         G.age = keepAge;
         if (G.stats) G.stats.health = keepHealth;
         G.queue = []; G.screen = null; G.flow = null;
@@ -137078,6 +137494,7 @@ var HX_GD = (function () {
     /* 证券交易所的持仓按市值并进这一本账（world/stock.js） */
     try { if (root.HX && root.HX.stock && root.HX.stock.value) v += root.HX.stock.value(G); } catch (eS) { }
     try { if (root.HX && root.HX.estate && root.HX.estate.value) v += root.HX.estate.value(G); } catch (eE) { }
+    try { if (root.HX && root.HX.familyBiz && root.HX.familyBiz.value) v += root.HX.familyBiz.value(G); } catch (eFB) { }
     return r2(v);
   }
   function snapHist(G) {
