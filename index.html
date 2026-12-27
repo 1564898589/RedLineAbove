@@ -43046,6 +43046,8 @@ function rankUpdate(reports){
     if(nat)nat.self=isNational();
   }
   /* 自上而下：省 → 市 → 县 → 乡。父级先涨完，子级才好折回父级那一格。 */
+  /* 人口长期结构（0.93.159）：先按 18 个五岁组队列推进全省人口结构与城镇化，再按各省自然增速更新省账人口 */
+  try{if(window.HX&&HX.popStruct)HX.popStruct.yearTick(G);}catch(ePS){}
   ["prov","city","county","town"].forEach(function(tier){
     var board=G.juris[tier];
     if(!board||!board.list)return;
@@ -43093,7 +43095,9 @@ function rankUpdate(reports){
       var pcRatio = 0.25;
       try { var ptPot = (typeof HX !== "undefined" && HX.macro && HX.macro.potential) ? HX.macro.potential(G) : null; if (ptPot && ptPot.pc > 0) pcRatio = ptPot.pc / 32; } catch (ePot) { }
       var demoT = 0.55 - 0.70 * clamp((pcRatio - 0.25) / 0.75, 0, 1) - 0.20 * clamp((pcRatio - 1.0) / 0.6, 0, 1);
-      e.pop=Math.round(clamp(e.pop*(1+(demoT+r.range(-3,5)/1000)/100),0,1e9)*10)/10;
+      var psG=(tier==="prov"&&typeof window!=="undefined"&&window.HX&&HX.popStruct)?HX.popStruct.growthOf(e.name):null;
+      if(psG!==null&&typeof psG==="number"&&isFinite(psG))e.pop=Math.round(clamp(e.pop*(1+psG/100),0,1e9)*10)/10;
+      else e.pop=Math.round(clamp(e.pop*(1+(demoT+r.range(-3,5)/1000)/100),0,1e9)*10)/10;
     });
     sortBoard(board);
     /* 子级折回父级：省 = Σ市、市 = Σ县、县 = Σ乡。
@@ -51134,6 +51138,8 @@ var SAVE_DEFAULTS={
   transport:{seq:0,lines:[],logi:{},base:{},uplift:{},lastYear:0},
   /* 城市人口动态（0.93.19）：各市占比、净迁移与年内增减；旧档缺省空册，推进一年即生成。 */
   cityPopDyn:{y:0,prov:{}},
+  /* 人口长期结构（0.93.159）：18 个五岁年龄组队列、城镇化与人力资本；旧档缺省空册，推进一年即生成。 */
+  popStruct:{v:1,y:0,startY:0,prov:{},nat:null,hist:[]},
   /* 玩家通道规划（0.93.21）：自选城市间高铁/高速走廊的立项、施工与通车档案。 */
   roadPlan:{seq:0,list:[]},
   hhChain:{seq:0,lastYm:0,events:[],seen:{}},
@@ -51859,8 +51865,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.158";
-var GAME_BUILD="2026-12-27.114";
+var GAME_VERSION="0.93.159";
+var GAME_BUILD="2026-12-27.115";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51890,6 +51896,18 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.159",name:"人丁",date:"2026-12-27",
+   lead: "省账人口改由 18 个五岁年龄组队列的出生减死亡推演，并接入城镇化率、人力资本与生育/教育政策联动（P1 人口长期结构）。",
+   groups:[
+    {kind:"new",items:[
+      "新增 HX.popStruct 队列模型：18 个五岁组按年龄别存活率先存续、再 4/5 留本组与 1/5 升入下一年龄组，85 岁及以上为开放组；年度出生由 15–49 岁育龄女性与总和生育率决定，省账人口自然增速直接由出生减死亡得出。",
+      "总和生育率随不变价人均收入与城镇化率上升而回落（下限 1.94 托底），在办生育支持与普惠托育政策给定向加成；城镇化率与人力资本随发展水平收敛，教育在办政策加速人力资本积累。",
+      "全国地图省层在「城市人口流向」下新增「人口结构与城镇化」面板，对照展示本省与全国的老龄化、少儿占比、城镇化、人力资本、生育率与出生死亡率。"
+    ]},
+    {kind:"tune",items:[
+      "省级榜单常住人口改按 HX.popStruct 各省自然增速推进，市/县/乡仍折回上级；新增字段登记进 SAVE_DEFAULTS，年结按年份幂等。"
+    ]}
+   ]},
   {v:"0.93.158",name:"回话",date:"2026-12-27",
    lead: "约谈台词、后账回执与回忆录履历/故地文字不再年年一句（P3 文本去模板第七批）：多套写法按事件确定性轮换，履历按真实升降分说法。",
    groups:[
@@ -66307,6 +66325,7 @@ function mapScreenHtml(){
     body+=mapNodeHtml(s);
     body+=((window.HX&&HX.transport&&HX.transport.screenHtml)?HX.transport.screenHtml(s):"");
     body+=((window.HX&&HX.cityPop)?HX.cityPop.panelHtml(s):"");
+    body+=((window.HX&&HX.popStruct)?HX.popStruct.panelHtml(s):"");
     body+='<div class="map-note">'+esc(GEO_NOTE)+'</div>';
   }
   return '<div class="screen"><div class="screen-in">'
@@ -101677,6 +101696,224 @@ function attachTier(list,tier){
     return h;
   }
   HX.cityPop = { ensure: ensure, yearTick: yearTick, applyList: applyList, flowOf: flowOf, panelHtml: panelHtml, baseShares: baseShares };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+
+/* 人口长期结构（第二阶段 P1，0.93.159）：
+   18 个五岁年龄组的队列留存模型：每年先按年龄别存活率存续，再 4/5 留本组、1/5 升入下一组，85 岁及以上为开放组；
+   年度出生由 15–49 岁育龄女性与总和生育率决定，人口自然增速直接由当年出生减死亡算出，不再另套脱节斜率。
+   城镇化率与人力资本随实际人均收入（不变价）收敛并反向作用于生育意愿，在办生育/托育与教育政策给定向加成。 */
+(function (root) {
+  var HX = root.HX = root.HX || {};
+  var INIT_C = [6.4, 7.5, 9.0, 8.4, 8.0, 8.8, 9.6, 8.4, 6.6, 6.1, 6.6, 4.7, 5.0, 2.8, 1.95, 1.2, 0.66, 0.37];
+  var MORT = [0.0055, 0.0004, 0.0004, 0.00065, 0.0009, 0.0011, 0.0014, 0.0021, 0.0032, 0.0050, 0.0082, 0.0135, 0.0205, 0.0310, 0.0480, 0.0760, 0.1150];
+  var M85 = 0.155, TFR_FLOOR = 1.94, TFR_CAP = 2.65;
+
+  function psFin(v, d) { return (typeof v === "number" && isFinite(v)) ? v : d; }
+  function psCl(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function r3(v) { return Math.round(v * 1000) / 1000; }
+  function r4(v) { return Math.round(v * 10000) / 10000; }
+  function psEsc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function psHash(s) {
+    s = String(s == null ? "" : s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h;
+  }
+  function normC(arr) {
+    var s = 0, i, out = [];
+    for (i = 0; i < 18; i++) { var v = Math.max(0, psFin(arr && arr[i], 0)); out.push(v); s += v; }
+    if (!(s > 0)) { s = 0; for (i = 0; i < 18; i++) { out[i] = INIT_C[i]; s += out[i]; } }
+    for (i = 0; i < 18; i++) out[i] = out[i] / s * 100;
+    return out;
+  }
+  function pcRatioOf(G) {
+    try {
+      var pt = (HX.macro && HX.macro.potential) ? HX.macro.potential(G) : null;
+      if (pt && pt.pc > 0) return pt.pc / 32;
+    } catch (e) { }
+    return 0.236;
+  }
+  function policyInfo(G) {
+    var popB = 0, eduB = 0;
+    var pol = G && G.policy && G.policy.policies;
+    if (pol) {
+      Object.keys(pol).forEach(function (k) {
+        var p = pol[k]; if (!p) return;
+        if (p.stage !== "implementing" && p.stage !== "adjusting") return;
+        var id = String(p.id || k), nm = String(p.name || "");
+        if (id === "p_population") popB += 0.16;
+        else if (/生育/.test(nm)) popB += 0.12;
+        if (id === "p_childcare") popB += 0.08;
+        else if (/托育/.test(nm)) popB += 0.06;
+        if (id === "p_edu" || /教育/.test(nm)) eduB += 1;
+      });
+    }
+    return { popB: Math.min(0.22, popB), eduN: Math.min(3, eduB) };
+  }
+  function initProvRow(name, row, provNat, year) {
+    var dev0 = (row && provNat && provNat.pop > 0) ? (psFin(row.gdp, 0) / Math.max(1, psFin(row.pop, 0))) / (psFin(provNat.gdp, 0) / Math.max(1, psFin(provNat.pop, 1))) : 1;
+    dev0 = psCl(dev0, 0.3, 3);
+    var urb0 = psCl(36.5 + 11 * (dev0 - 1) + ((psHash(name + "|urb") % 1000) / 1000 - 0.5) * 8, 24, 56);
+    var edu0 = psCl(50 + 10 * (dev0 - 1) + ((psHash(name + "|edu") % 100) / 100 - 0.5) * 6, 38, 66);
+    var c0 = INIT_C.map(function (v, i) { return v * (1 + ((psHash(name + "#" + i) % 11) - 5) / 100); });
+    c0 = normC(c0);
+    return {
+      c: c0.map(r4), urb: r2(urb0), urbOff: r2(urb0 - 36.5), edu: r2(edu0),
+      tfr: r3(2.12 + (psHash(name + "|tfr") % 13 - 6) / 100),
+      fertOff: r3((psHash(name + "|fo") % 13 - 6) / 100),
+      b: 0, d: 0, natPct: 0, old65: r2(sumN(c0, 13, 18)), young14: r2(sumN(c0, 0, 3))
+    };
+  }
+  function sumN(c, a, b) { var s = 0; for (var i = a; i < b && i < c.length; i++) s += psFin(c[i], 0); return s; }
+
+  /* 单年队列推进（纯函数）：输入占比合计 100 的 18 组数组、tfr 与医疗存活改善 med(0–0.45)，返回新占比与自然变动指标 */
+  function stepCohort(cIn, tfr, med) {
+    var c = normC(cIn);
+    tfr = psCl(psFin(tfr, 1.94), 0.5, 3.5);
+    med = psCl(psFin(med, 0), 0, 0.5);
+    var B = sumN(c, 3, 10) * 0.49 * (tfr / 35.0);
+    var n = [], i;
+    for (i = 0; i < 18; i++) n.push(0);
+    for (i = 0; i < 17; i++) {
+      var sv = 1 - MORT[i] * (1 - med);
+      n[i] += c[i] * sv * 0.8;
+      n[i + 1] += c[i] * sv * 0.2;
+    }
+    n[17] += c[17] * (1 - M85 * (1 - med * 0.8));
+    n[0] += B;
+    var S0 = sumN(c, 0, 18), S = sumN(n, 0, 18);
+    var nc = n.map(function (x) { return x / S * 100; });
+    return {
+      c: nc, tfr: tfr, med: med,
+      b: B / S0 * 1000, d: (S0 - (S - B)) / S0 * 1000,
+      natPct: (S / S0 - 1) * 100,
+      old65: sumN(nc, 13, 18), young14: sumN(nc, 0, 3)
+    };
+  }
+
+  function ensure(G) {
+    if (!G) return null;
+    var P = G.popStruct;
+    if (!P || typeof P !== "object" || Array.isArray(P)) P = G.popStruct = { v: 1, y: 0, startY: 0, prov: {}, nat: null, hist: [] };
+    P.v = 1;
+    if (typeof P.y !== "number") P.y = 0;
+    if (typeof P.startY !== "number" || P.startY <= 0) P.startY = Math.max(1, Math.floor(psFin(G.year, 1)));
+    if (!P.prov || typeof P.prov !== "object") P.prov = {};
+    if (!Array.isArray(P.hist)) P.hist = [];
+    return P;
+  }
+
+  function yearTick(G) {
+    var P = ensure(G); if (!P) return null;
+    var year = Math.floor(psFin(G.year, 1));
+    if (P.y === year && P.nat) return P.last || { y: year, skip: true };
+    var pb = G.juris && G.juris.prov && G.juris.prov.list ? G.juris.prov.list.filter(function (e) { return e && !e.isNation && e.name; }) : [];
+    if (!pb.length) return null;
+    var provNat = (G.juris && G.juris.prov && G.juris.prov.list ? G.juris.prov.list : []).filter(function (e) { return e && e.isNation; })[0] || null;
+    var pcRatio = pcRatioOf(G), rel = Math.max(1, pcRatio / 0.236);
+    var devY = Math.max(0, year - P.startY);
+    var med = Math.min(0.45, 0.0045 * devY);
+    var urbNatT = 36.5 + 45.5 * (1 - Math.exp(-0.032 * devY));
+    var pol = policyInfo(G);
+
+    var natC = [], i, k;
+    for (i = 0; i < 18; i++) natC.push(0);
+    var sumUrb = 0, sumEdu = 0, sumTfr = 0, sumWPop = 0;
+
+    pb.forEach(function (e) {
+      var st = P.prov[e.name];
+      if (!st || !Array.isArray(st.c) || st.c.length !== 18) st = P.prov[e.name] = initProvRow(e.name, e, provNat, year);
+      var urbT = psCl(urbNatT + psFin(st.urbOff, 0), 22, 85);
+      st.urbOff = r3(psFin(st.urbOff, 0) * 0.985);
+      st.urb = psCl(psFin(st.urb, urbT) + (urbT - psFin(st.urb, urbT)) * 0.35, 20, 86);
+      var eduT = psCl(52 + 36 * (1 - Math.exp(-0.028 * devY)) + pol.eduN * 4 + 3 * Math.log(rel), 40, 94);
+      st.edu = psCl(psFin(st.edu, eduT) + (eduT - psFin(st.edu, eduT)) * 0.10, 30, 96);
+      var tt = psCl(2.15 - 0.1142 * Math.log(rel) - 0.008 * (st.urb - 36.5) + pol.popB + psFin(st.fertOff, 0), TFR_FLOOR, TFR_CAP);
+      st.tfr = psCl(psFin(st.tfr, tt) + (tt - psFin(st.tfr, tt)) * 0.35, TFR_FLOOR - 0.05, TFR_CAP);
+
+      var res = stepCohort(st.c, st.tfr, med);
+      st.c = res.c.map(r4);
+      st.b = r2(res.b); st.d = r2(res.d); st.natPct = r3(res.natPct);
+      st.old65 = r2(res.old65); st.young14 = r2(res.young14);
+
+      var w = Math.max(1, psFin(e.pop, 1));
+      for (k = 0; k < 18; k++) natC[k] += res.c[k] * w;
+      sumUrb += st.urb * w; sumEdu += st.edu * w; sumTfr += st.tfr * w; sumWPop += w;
+    });
+
+    /* 全国汇总：各省人口加权年龄结构、城镇化与人力资本；全国自然增速取各省加权自然增速 */
+    var natC0 = natC.map(function (x) { return x / sumWPop; });
+    var natUrb = r2(sumUrb / sumWPop), natEdu = r2(sumEdu / sumWPop);
+    /* 全国总量增速：由各省自然增速的人口加权均值给出（与 rankUpdate 省账更新口径一致） */
+    var wNat = 0, wOld = 0;
+    pb.forEach(function (e) {
+      var st = P.prov[e.name], w = Math.max(1, psFin(e.pop, 1));
+      wNat += w * (1 + st.natPct / 100); wOld += w;
+    });
+    var natPctAll = (wNat / wOld - 1) * 100;
+    P.natCum = psFin(P.natCum, 1) * (wNat / wOld);
+    P.nat = {
+      c: natC0.map(r4), urb: natUrb, edu: natEdu, tfr: r3(sumTfr / sumWPop),
+      old65: r2(sumN(natC0, 13, 18)), young14: r2(sumN(natC0, 0, 3)),
+      natPct: r3(natPctAll), popRatio: r4(P.natCum), pop: Math.round(wNat * 10) / 10
+    };
+    /* 全国出生率/死亡率按各省人口加权 */
+    var wb = 0, wd = 0;
+    pb.forEach(function (e) { var st = P.prov[e.name], w = Math.max(1, psFin(e.pop, 1)); wb += st.b * w; wd += st.d * w; });
+    P.nat.b = r2(wb / sumWPop); P.nat.d = r2(wd / sumWPop);
+
+    P.y = year;
+    P.hist.push({ y: year, absY: (typeof root.absYearOf === "function") ? root.absYearOf(year) : (2000 + year - 1), pop: P.nat.pop, old65: P.nat.old65, urb: natUrb, edu: natEdu, tfr: P.nat.tfr, b: P.nat.b, d: P.nat.d, natPct: P.nat.natPct });
+    if (P.hist.length > 320) P.hist.splice(0, P.hist.length - 320);
+    P.last = { y: year, natPct: P.nat.natPct, old65: P.nat.old65, urb: P.nat.urb, edu: P.nat.edu, tfr: P.nat.tfr };
+    return P.last;
+  }
+
+  function growthOf(name) {
+    var P = root.G && root.G.popStruct;
+    var st = P && P.prov ? P.prov[name] : null;
+    return st && typeof st.natPct === "number" && isFinite(st.natPct) ? st.natPct : null;
+  }
+  function provOf(name) {
+    var P = root.G && root.G.popStruct;
+    return P && P.prov ? (P.prov[name] || null) : null;
+  }
+  function fmtPct(v, d) { return psFin(v, 0).toFixed(d == null ? 2 : d) + "%"; }
+  function panelHtml(s) {
+    var G = root.G;
+    if (!G || !s || !s.k || !(s.d >= 1)) return "";
+    var P = G.popStruct;
+    if (!P || !P.prov || !P.nat) return "";
+    var rs = root.MAP_REGIONS || [], reg = null;
+    for (var i = 0; i < rs.length; i++) if (rs[i].k === s.k) reg = rs[i];
+    var nm = reg ? reg.n : s.k;
+    var st = P.prov[nm] || P.prov[G.WORLD && G.WORLD.province];
+    if (!st) {
+      var ks = Object.keys(P.prov);
+      if (ks.length === 1) st = P.prov[ks[0]]; else return "";
+    }
+    var N = P.nat;
+    var h = '<div class="sec-t" style="margin-top:14px">人口结构与城镇化 <span class="pill">五岁队列推演 · 出生减死亡</span><span class="pill">' + psEsc(nm) + '</span></div>'
+      + '<div class="result"><table class="popst-tb"><thead><tr><th>指标</th><th>本省</th><th>全国</th></tr></thead><tbody>'
+      + '<tr><td>65 岁及以上占比</td><td>' + fmtPct(st.old65) + '</td><td>' + fmtPct(N.old65) + '</td></tr>'
+      + '<tr><td>0–14 岁占比</td><td>' + fmtPct(st.young14) + '</td><td>' + fmtPct(N.young14) + '</td></tr>'
+      + '<tr><td>城镇化率</td><td>' + fmtPct(st.urb, 1) + '</td><td>' + fmtPct(N.urb, 1) + '</td></tr>'
+      + '<tr><td>人力资本指数</td><td>' + st.edu.toFixed(1) + '</td><td>' + N.edu.toFixed(1) + '</td></tr>'
+      + '<tr><td>总和生育率</td><td>' + st.tfr.toFixed(2) + '</td><td>' + N.tfr.toFixed(2) + '</td></tr>'
+      + '<tr><td>出生率 / 死亡率</td><td>' + st.b.toFixed(2) + '‰ / ' + st.d.toFixed(2) + '‰</td><td>' + N.b.toFixed(2) + '‰ / ' + N.d.toFixed(2) + '‰</td></tr>'
+      + '<tr><td>人口自然增速</td><td>' + (st.natPct >= 0 ? "+" : "") + st.natPct.toFixed(3) + '%</td><td>' + (N.natPct >= 0 ? "+" : "") + N.natPct.toFixed(3) + '%</td></tr>'
+      + '</tbody></table>';
+    var segs = [['0–14 岁', st.young14, '#6aa6d8'], ['15–49 岁', sumN(st.c, 3, 10), '#4f9a74'], ['50–64 岁', sumN(st.c, 10, 13), '#d9a44e'], ['65+ 岁', st.old65, '#c56b5d']];
+    h += '<div style="display:flex;height:14px;border-radius:3px;overflow:hidden;margin-top:8px">';
+    segs.forEach(function (g) { h += '<div style="width:' + Math.max(0.2, g[1]).toFixed(2) + '%;background:' + g[2] + '" title="' + g[0] + ' ' + g[1].toFixed(1) + '%"></div>'; });
+    h += '</div><div class="stat-help" style="margin-top:4px">';
+    h += segs.map(function (g) { return g[0] + ' ' + g[1].toFixed(1) + '%'; }).join(' · ');
+    h += '<br>生育率随人均收入与城镇化上升回落，在办生育/托育政策托底；城镇化与人力资本随发展水平推进，人口按本省队列出生减死亡演进。</div></div>';
+    return h;
+  }
+
+  HX.popStruct = { ensure: ensure, yearTick: yearTick, growthOf: growthOf, provOf: provOf, panelHtml: panelHtml, stepCohort: stepCohort, MORT: MORT, M85: M85, INIT_C: INIT_C };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
 /* 一个省当年的地市名录。entry 存在 = 这一行就在榜单上（有主官、有综合分）。 */
