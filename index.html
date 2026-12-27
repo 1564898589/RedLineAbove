@@ -51854,8 +51854,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.148";
-var GAME_BUILD="2026-12-27.104";
+var GAME_VERSION="0.93.149";
+var GAME_BUILD="2026-12-27.105";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51885,6 +51885,14 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.149",name:"轻档",date:"2026-12-27",
+   lead: "三百年存档瘦身第一批：「各说」去重表只留最近 500 条，三十余个逐月累积的档案块改走无损压缩打包，读档后原样还原。",
+   groups:[
+    {kind:"tune",items:[
+      "「各说」已见去重表由无限累积改为保留最近 500 条（300 年实测曾涨到 53 万字）。",
+      "人物政治轴、编年归档、故事、银行、军费、股市等三十余个长局档案块在存档超过 360 万字符时统一走无损压缩打包，读档时还原。"
+    ]}
+   ]},
   {v:"0.93.148",name:"同频",date:"2026-12-27",
    lead: "三百年长局收口：省账 GDP 上限由 1e9 提到 1e12（旧上限在 2200 年后把各省钉死、本国实际增速转负），列国成熟期实际增速随追赶空间回落，「其余世界」与成熟期列国的名义增速改为与本国已实现名义增速同频（长期约 5%–6%），本国占世界比不再一路归零。",
    groups:[
@@ -62826,6 +62834,9 @@ function hxFacTick(){
     if (input.eventKey) M.seen["key:" + input.eventKey] = ev.id;
     if (input.newsId) M.seen["news:" + input.newsId] = ev.id;
     if (input.ref) M.seen["ref:" + input.ref] = ev.id;
+    /* 0.93.149 存档瘦身：seen 只做「最近别重复」的去重，保留最近 500 条（300 年实测曾涨到 53 万字） */
+    var seenKeys = Object.keys(M.seen);
+    if (seenKeys.length > 500) seenKeys.slice(0, seenKeys.length - 500).forEach(function (sk) { delete M.seen[sk]; });
     ev.acts.forEach(function (a) {
       M.acts.unshift({ y: ev.y, m: ev.m, id: ev.id, title: ev.title, role: a.role, who: a.who, k: a.k, name: a.name, fx: a.fx });
     });
@@ -69095,7 +69106,12 @@ function firstFreeSlot(){
    写字盘失败以前是被 catch 吞掉的：档太满时玩家照点照玩，刷新才发现这一局没了，
    一个字都没听见。现在把原因留在 SAVE_FAIL 里，存档屏念一句，调试台也读这一句。 */
 var SAVE_OMIT=["hxNpcGoals"];
-var SAVE_PACK_FIELDS=["juris","world","globecon","macro","worldArc","policy","news","intl","hh"];
+var SAVE_PACK_FIELDS=["juris","world","globecon","macro","worldArc","policy","news","intl","hh",
+  /* 0.93.149 存档瘦身：长局里逐月累积、文本重复度高的档案块一并走 LZW 打包（短局存档不足 360 万字符时不触发，行为不变） */
+  "multiVoice","hxNpcAxis","annalsArc","arcLight","story","banking","military","stock","eraSheets","cd","evPlays","rel",
+  "wealth","regEv","live","leadership","cityPopDyn","politicalAxisLog","annals","hhChain","cabVotes","eraVar","budgetMix",
+  "storyRegistry","warHome","gazette","transport","statTrend","intGroups","labFactor","dyn","politicalProfileHistory",
+  "hxZone","factionLedger","extPol","npcPlots","migLedger","xChain"];
 var SAVE_PACK_AFTER=3600000;
 var SAVE_PACK_CACHE=Object.create(null);
 var SAVE_IDB_MEM=Object.create(null);
