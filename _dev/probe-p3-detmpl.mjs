@@ -31,6 +31,8 @@ export default async function (page) {
       causeLabel:cnt(/成因：/),
       naturalCE:cnt(/起因是|事情起于|缘由在|这是起因|影响是：|落到结果上/),
       badTxt:cnt(/undefined|NaN|\\[object/),
+      meta2:cnt(/本条来自|本条据年度公报整理|实施范围：|本年度记录：/),
+      gazN:cnt(/年度公报整理|公报摘编|公报汇编/),
       emptyHead:all.filter(function(x){return !x.b.length||!x.b[0].trim();}).length,
       leadU:uniq(leadArr), tailU:uniq(tailArr),
       leadSample:leadArr.slice(0,3), tailSample:tailArr.slice(0,3)
@@ -47,6 +49,7 @@ export default async function (page) {
   ok("P3T-6 快讯因果句用自然叙述且无「成因：」标签", r.causeLabel === 0 && r.naturalCE >= 1, { causeLabel: r.causeLabel, naturalCE: r.naturalCE });
   ok("P3T-7 正文无 undefined/NaN/[object 字样", r.badTxt === 0, { badTxt: r.badTxt });
   ok("P3T-8 采样量足够（12 年新闻 ≥ 20 条）", r.n >= 20, { n: r.n });
+  ok("P3T-9 政策/公报稿无「本条来自/本条据年度公报整理」台账口吻且公报稿有新写法", r.meta2 === 0 && r.gazN >= 1, { meta2: r.meta2, gazN: r.gazN });
   out.forEach(function (s) { console.log(s); });
   console.log("SUMMARY " + out.filter(function (s) { return s.indexOf("PASS ") === 0; }).length + "/" + out.length);
   return r;

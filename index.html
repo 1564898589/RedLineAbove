@@ -51859,8 +51859,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.152";
-var GAME_BUILD="2026-12-27.108";
+var GAME_VERSION="0.93.153";
+var GAME_BUILD="2026-12-27.109";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51890,6 +51890,14 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.153",name:"稿风",date:"2026-12-27",
+   lead: "文本去模板第二批（P3）：政策稿与公报稿不再套用「本条来自……台账」「本条据年度公报整理」的台账口吻，改按报馆口吻轮换；政策记录正文与年内记录也换了写法。",
+   groups:[
+    {kind:"tune",items:[
+      "政策操作稿、政策记录稿、年度公报稿的固定尾巴各备三套写法，按政策与年份轮换。",
+      "政策记录里的部门、范围、预算改成完整句子，不再用「实施范围：」「年度预算：」这类表格口吻。"
+    ]}
+   ]},
   {v:"0.93.152",name:"去套",date:"2026-12-27",
    lead: "文本去模板（P3 第一阶段）：同一家媒体的文末按语、次稿导语、财经快讯的因果句不再每条一字不差，按稿件与时间取不同写法；新闻正文里的系统口吻改成记者口吻。",
    groups:[
@@ -131377,7 +131385,11 @@ var HX_GD = (function () {
           cat: "politics", importance: 2, outlet: "zsrb", ticker: true,
           title: head,
           sub: "【" + (o.who || "干部") + "】" + (msg.length > 60 ? msg.slice(0, 60) + "…" : msg),
-          body: [msg, "本条来自年度政策操作台账（" + absY(o.y || year) + " 年）。政策执行与调整情况将进入下一年度评估。"],
+          body: [msg, [
+            "（据" + absY(o.y || year) + "年度政策操作台账，具体执行与调整将在下一年度评估中一并说明。）",
+            "这项操作已记入" + absY(o.y || year) + "年度政策台账，明年评估时会有交代。",
+            "（本报从年度政策操作台账中查到这一条，执行情况待明年评估。）"
+          ][hsh(head + absY(o.y || year)) % 3]],
           related: { policy: o.arg || "" },
           facts: [{ k: "年度", v: absY(o.y || year) + " 年" }, { k: "操作", v: o.op || "" }],
           eventKey: "polop:" + (o.y || year) + ":" + (o.op || "")
@@ -131400,8 +131412,16 @@ var HX_GD = (function () {
           sub: "牵头部门：" + (p.dept || "—") + " · 年度预算 " + wan(p.budgetAlloc || 0) + " · 累计支出 " + wan(p.spent || 0),
           body: [
             String(rec.text || ""),
-            "该政策由" + (p.dept || "有关部门") + "牵头，实施范围：" + (p.scope || "全国") + "；年度预算 " + wan(p.budgetAlloc || 0) + "，累计支出 " + wan(p.spent || 0) + "。",
-            "本年度记录：" + recs.slice(-3).map(function (x) { return x.phase + "—" + x.text; }).join("；")
+            [
+              "这项政策由" + (p.dept || "有关部门") + "牵头，覆盖" + (p.scope || "全国") + "；今年安排 " + wan(p.budgetAlloc || 0) + "，已支出 " + wan(p.spent || 0) + "。",
+              "牵头单位是" + (p.dept || "有关部门") + "，范围限于" + (p.scope || "全国") + "。年度预算 " + wan(p.budgetAlloc || 0) + "，到目前花掉 " + wan(p.spent || 0) + "。",
+              "按" + (p.dept || "有关部门") + "的口径，这项政策管" + (p.scope || "全国") + "，今年预算 " + wan(p.budgetAlloc || 0) + "，累计支出 " + wan(p.spent || 0) + "。"
+            ][hsh(p.id + phase) % 3],
+            [
+              "今年的几笔记录：" + recs.slice(-3).map(function (x) { return x.phase + "—" + x.text; }).join("；") + "。",
+              "翻今年这份台账，依次是：" + recs.slice(-3).map(function (x) { return x.text; }).join("；") + "。",
+              "今年走到这一步：" + recs.slice(-3).map(function (x) { return x.phase + "。" + x.text; }).join("；") + "。"
+            ][hsh(p.id + "log" + phase) % 3]
           ],
           related: { policy: p.id },
           facts: [{ k: "政策", v: p.name }, { k: "阶段", v: phase }, { k: "预算", v: wan(p.budgetAlloc || 0) }],
@@ -131431,7 +131451,11 @@ var HX_GD = (function () {
       add(G, {
         cat: cat, importance: imp, outlet: g.type === "local" ? "dfrb" : "zsrb",
         title: g.title, sub: String(g.text || "").slice(0, 48),
-        body: [String(g.text || g.title), "本条据年度公报整理（" + absY(g.year || year) + " 年" + (g.month ? g.month + " 月" : "") + "）。"],
+        body: [String(g.text || g.title), [
+          "（据" + absY(g.year || year) + "年度公报整理" + (g.month ? "，" + g.month + " 月" : "") + "。）",
+          "（本报根据" + absY(g.year || year) + "年" + (g.month ? g.month + " 月" : "") + "公报摘编，原文以公报为准。）",
+          "公报原文见" + absY(g.year || year) + "年度公报汇编" + (g.month ? "第 " + g.month + " 期" : "") + "。"
+        ][hsh((g.title || "") + absY(g.year || year)) % 3]],
         facts: [{ k: "公报类型", v: g.type || "general" }],
         year: fin(g.year, year), month: fin(g.month, 1),
         eventKey: "gz:" + g.type + ":" + (g.year || year)
