@@ -225,7 +225,7 @@ export default async function (page) {
     var exp = head1.getAttribute('aria-expanded'), focusHead = document.activeElement === head1;
     // switch to an older version tab
     var tabs = box1.querySelectorAll('.pn-tab');
-    var pickT = tabs.length > 1 ? tabs[1] : null, wantV = null;
+    var pickT = tabs.length > 1 ? tabs[1] : (tabs.length ? tabs[0] : null), wantV = null;
     if (pickT) { wantV = (pickT.getAttribute('onclick') || '').match(/'([^']+)'/)[1]; pickT.click(); }
     window.render = oR;
     var box2 = document.querySelector('.start-card .pn');

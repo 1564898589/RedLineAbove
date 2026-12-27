@@ -51801,6 +51801,32 @@ function topPowerScreenHtml(){
 
 var GAME_VERSION="0.93.142";
 var GAME_BUILD="2026-12-27.98";
+/* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
+   GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
+var GAME_RELEASE="1.0";
+function playerVersion(){ return (typeof GAME_RELEASE!=="undefined"&&GAME_RELEASE)?GAME_RELEASE:GAME_VERSION; }
+var RELEASE_NOTES=[
+  {v:"1.0",name:"正式版",date:"2026-12-27",
+   lead: "《红线之上》v1.0 正式版：把已经做成的世界做稳、做实、做完整——世界不再有预设终点，家族、事业与国家都能接着往下走。",
+   groups:[
+    {kind:"new",items:[
+      "三种开局模式：标准生涯、家族长篇（自带一笔祖上留下的家族基金）、自由沙盒（年满 28 岁可随时主动退场，把世界交给后来人）。",
+      "跨代与多路径接续：子女自然成家生育、多代接棒、门生承接政治流派与旧部、落幕后自由附身世界人物、退场观世。",
+      "家族基金与私企经营：三档基金、五业私企、增资分红、职业经理人、出售与破产；下海或退休后可接手家业继续经营，在职期间产业规模过大有利益冲突风评。",
+      "独立世界时钟：按月、季、年或三年推进历史，遇战事、宏观危机、高层更替、家族变故等大事自动暂停。"
+    ]},
+    {kind:"tune",items:[
+      "长局世界底盘：存档分层与编年无损归档，世界新闻分块保存；企业与股市恢复新陈代谢，宏观景气周期驱动通胀、就业与创业；列国科技与稳定度保持分化。",
+      "百年之后退休官员会自然老去、离世并归档，世界名册保持吐故纳新；千年前后的时间推进不再回弹。",
+      "开局页与应知应会同步更新到 v1.0，旧开发期公告从玩家界面收起，只保留本版正式说明。"
+    ]},
+    {kind:"fix",items:[
+      "修复长局存档超过浏览器容量后静默写不进去的问题，多槽并存与接棒读档均保留完整编年与家族记录。",
+      "修复退休人物不再衰老、旧家族第三代必断代、股市满十八家后永久不再上新等长局问题。"
+    ]}
+   ]}
+];
+function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTES&&RELEASE_NOTES.length)?RELEASE_NOTES:PATCHNOTES; }
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
@@ -53884,7 +53910,7 @@ function pnHasNew(n){
 }
 function pnScale(n){return pnMajor(n)?"大型更新":(pnHasNew(n)?"小更新":"补丁");}
 function pnScaleCls(n){return pnMajor(n)?" pn-scale-maj":(pnHasNew(n)?" pn-scale-min":"");}
-function pnMajors(){var c=0;PATCHNOTES.forEach(function(n){if(pnMajor(n))c++;});return c;}
+function pnMajors(list){var c=0;(list||PATCHNOTES).forEach(function(n){if(pnMajor(n))c++;});return c;}
 
 /* 只渲染一版 */
 function pnBodyHtml(n){
@@ -53897,21 +53923,20 @@ function pnBodyHtml(n){
 
 /* 入局页：更新公告框 */
 function patchNotesHtml(){
-  var latest=PATCHNOTES[0];
-  var tabs=PATCHNOTES.map(function(n){
+  var NOTES=playerNotes(), latest=NOTES[0];
+  var tabs=NOTES.map(function(n){
     var on=(n.v===latest.v&&!_pnVer)||n.v===_pnVer;
     return '<button class="pn-tab'+(on?" on":"")+(pnMajor(n)?" pn-maj":"")+'" aria-pressed="'+(on?"true":"false")
-      +'" onclick="pnShow(\''+esc(n.v)+'\')"><span>'+esc(n.v)+'</span>'
+      +'" onclick="pnShow(\''+esc(n.v)+'\')"><span>v'+esc(n.v)+'</span>'
       +(pnMajor(n)?'<i>'+esc(n.name)+'</i>':'')+'</button>';
   }).join("");
-  var shown=_pnVer?(PATCHNOTES.filter(function(n){return n.v===_pnVer;})[0]||latest):latest;
-  var hist=('<div class="pn-hist">共 '+PATCHNOTES.length+' 版 · 大型更新 '+pnMajors()
-    +' 次 · 点上方版本号查看。</div>');
+  var shown=_pnVer?(NOTES.filter(function(n){return n.v===_pnVer;})[0]||latest):latest;
+  var hist=('<div class="pn-hist">当前为 v'+esc(playerVersion())+' 正式版；开发期的逐版记录已归档，不再在入局页展示。</div>');
   return '<div class="pn'+(_pnOpen?" pn-open":"")+'">'
     +'<div class="pn-head" role="button" tabindex="0" aria-expanded="'+(_pnOpen?"true":"false")+'" aria-controls="pn-in" onclick="pnToggle()">'
       +'<span class="pn-dot"></span>'
-      +'<span class="pn-t">更新公告</span>'
-      +'<span class="pn-v">当前版本 '+esc(GAME_VERSION)
+      +'<span class="pn-t">正式版公告</span>'
+      +'<span class="pn-v">当前版本 v'+esc(playerVersion())
         +(pnMajor(latest)?'「'+esc(latest.name)+'」':'')
         +(_pnOpen?'':' · 本次 '+pnItemCount(latest)+' 条')+'</span>'
       +'<span class="pn-chev">'+(_pnOpen?"收起":"展开")+'</span>'
@@ -53931,7 +53956,7 @@ function patchNotesHtml(){
 
 /* 顶栏版本号：让人知道现在玩的是哪一版（公告在入局页） */
 function versionTagHtml(){
-  return '<span class="tb-ver" title="更新公告在入局页">v'+esc(GAME_VERSION)+'</span>';
+  return '<span class="tb-ver" title="更新公告在入局页">v'+esc(playerVersion())+'</span>';
 }
 
 /* ============================================================
@@ -54781,7 +54806,7 @@ function heroHtml(){
         +'<h1 class="hero-title">红线之上</h1>'
       +'</div>'
       +'<span class="hero-act">'+loadTopHtml()
-        +'<span class="hero-ver">v'+esc(GAME_VERSION)+'</span>'
+        +'<span class="hero-ver">v'+esc(playerVersion())+'</span>'
       +'</span>'
     +'</div>'
     +'<div class="hero-rule"></div>'
@@ -55599,7 +55624,7 @@ function navbarHtml(){
   ];
   if(G.warHome&&G.warHome.log&&G.warHome.log.length)world.splice(2,0,nbBtn({go:"openScreen('warhome')",icon:"seal",label:"战火家户",desc:esc((window.HX&&HX.warHome&&HX.warHome.navHint)?HX.warHome.navHint(G):"战火下的家户")}));
   var desk=[
-    nbBtn({go:"openScreen('handbook')",icon:"study",label:"应知应会",desc:"全册 "+HB_TOC.length+" 格 · 第 "+esc(GAME_VERSION)+" 版改了什么"}),
+    nbBtn({go:"openScreen('handbook')",icon:"study",label:"应知应会",desc:"全册 "+HB_TOC.length+" 格 · v"+esc(playerVersion())+" 正式版说明"}),
     nbBtn({go:"openScreen('music')",icon:"study",label:"音乐鉴赏室",desc:esc((window.HX&&HX.music&&HX.music.navHint)?HX.music.navHint():"原创配乐与曲目档案")})
   ];
   if(charterUnlocked()||(G.charter&&G.charter.amended)){
@@ -67634,8 +67659,8 @@ function hbBarHtml(){
     +'</div>'
     +'<button class="hb-fold" onclick="hbNav('+(!_hbNav)+')">'
       +(_hbNav?"收起目录":"目录")+'</button>'
-    +(typeof GAME_VERSION!=="undefined"
-      ?('<span class="hb-cue">随第 '+esc(GAME_VERSION)+' 版印发</span>'):"")+'</div>';
+    +(typeof playerVersion==="function"
+      ?('<span class="hb-cue">随 v'+esc(playerVersion())+' 正式版印发</span>'):"")+'</div>';
 }
 /* 正文那一栏：一次只摊开一格，底下给上一格 / 下一格。
    叁级那一格没坐到位子，这一栏换成一句"什么时候该回来翻"。
@@ -68257,11 +68282,10 @@ function hbMetaBody(){
 
 /* 贰肆 这一版（直接读更新公告，不在这里另抄一份） */
 function hbVerBody(){
-  var pn=(typeof PATCHNOTES!=="undefined"&&PATCHNOTES&&PATCHNOTES[0])?PATCHNOTES[0]:null;
+  var pn=(typeof playerNotes==="function"&&playerNotes()[0])?playerNotes()[0]:null;
   var KIND={new:"新增",tune:"调整",fix:"修复"};
   if(!pn)return hbNote("公告还没写。");
-  return '<div class="hb-ver-h">第 '+esc(pn.v)+' 版 · '+esc(pn.date)
-    +(pn.name?(' 《'+esc(pn.name)+'》'):"")+'</div>'
+  return '<div class="hb-ver-h">v'+esc(pn.v)+' '+esc(pn.name||"正式版")+' · '+esc(pn.date)+'</div>'
     +(pn.lead?('<div class="hb-ver-lead">'+esc(pn.lead)+'</div>'):"")
     +pn.groups.map(function(g){
       return '<div class="hb-ver-g"><span class="hb-kind k-'+esc(g.kind)+'">'
@@ -73706,8 +73730,9 @@ function debugCheckHandbook(){
         /* 四十字的地板是给正文那一类格的。「这一版」那一格写的就是最新一条公告，
            补丁日只有一句话是常态。对它该提的要求是报对版本号，不是凑字数。 */
         if(key==="ver"){
-          if(text.indexOf(String(GAME_VERSION))<0)
-            flags.push("「这一版」那格没写出当前版本 "+GAME_VERSION);
+          var pv=(typeof playerVersion==="function")?playerVersion():GAME_VERSION;
+          if(text.indexOf(String(pv))<0)
+            flags.push("「这一版」那格没写出当前版本 "+pv);
         }else if(text.replace(/\s/g,"").length<40){
           flags.push(key+" 那一格只有 "+text.length+" 个字");
         }
