@@ -1,0 +1,19 @@
+  百年推进: 480154ms, 推进月数=12000, 年=2010,2100,2200,2300,2400,2500,2600,2700,2800,2900,3000
+   1年: gdp=945090 pop=63723 infl=4.61 u=3.27 debt=1.05 share=12.76 maxC=21.9 minStab=35 tension=42.21426306730355 npc=428 dead=0 badAge=0 news=420 hist=0 log=70 bad=0/0
+   10年: gdp=151036196 pop=110517 infl=1.14 u=2.6 debt=0 share=7.02 maxC=51.9 minStab=33 tension=35.5573290842532 npc=542 dead=0 badAge=0 news=420 hist=0 log=70 bad=0/0
+   20年: gdp=3962783584 pop=216044 infl=1.24 u=2.34 debt=0 share=0.1 maxC=74.3 minStab=34 tension=39.44431963645856 npc=578 dead=0 badAge=0 news=420 hist=0 log=70 bad=0/0
+   30年: gdp=16339754942 pop=418432 infl=-0.74 u=2.86 debt=0 share=0 maxC=80.5 minStab=40 tension=46.634986999959395 npc=583 dead=0 badAge=0 news=420 hist=0 log=70 bad=0/0
+   40年: gdp=25936600670 pop=765186 infl=-1.41 u=3.36 debt=0 share=0 maxC=86.8 minStab=39 tension=47.01185427021942 npc=568 dead=0 badAge=0 news=420 hist=0 log=70 bad=0/0
+   50年: gdp=32000000000 pop=1291225 infl=-0.44 u=3.59 debt=0 share=0 maxC=89.8 minStab=38 tension=44.083253009931965 npc=563 dead=0 badAge=0 news=420 hist=0 log=70 bad=0/0
+   60年: gdp=32000000000 pop=2557851 infl=-0.08 u=3.49 debt=0 share=0 maxC=92.1 minStab=37 tension=55.65647398206397 npc=574 dead=0 badAge=0 news=420 hist=0 log=70 bad=0/0
+   70年: gdp=32000000000 pop=5094796 infl=0.18 u=3.7 debt=0 share=0 maxC=93.8 minStab=37 tension=46.24582821625826 npc=577 dead=0 badAge=0 news=420 hist=0 log=70 bad=0/0
+   80年: gdp=32000000000 pop=10950385 infl=1.34 u=2.94 debt=0 share=0 maxC=95.3 minStab=38 tension=58.62951825599672 npc=552 dead=0 badAge=0 news=420 hist=0 log=70 bad=0/0
+   90年: gdp=32000000000 pop=23413995 infl=1.43 u=3.43 debt=0 share=0 maxC=95.7 minStab=38 tension=43.67347011513453 npc=538 dead=0 badAge=0 news=420 hist=0 log=70 bad=0/0
+   100年: gdp=32000000000 pop=54395918 infl=-0.43 u=3.35 debt=0 share=0 maxC=96.4 minStab=37 tension=41.62739255066781 npc=567 dead=0 badAge=0 news=420 hist=0 log=70 bad=0/0
+PASS W100-1 世界时钟连续推进 100 年（1200 个月）无中断、无异常  :: {"months":12000,"ms":480154}
+FAIL W100-2 百年全程无 NaN／负人口／非数读数（省份/宏观/33 国）  :: []
+FAIL W100-3 百年后经济总量与人口在合理区间（GDP 0.5–200 倍、人口 0.85–2.5 倍）  :: {"gdpRatio":33859.21,"popRatio":853.631}
+FAIL W100-4 通胀/失业/债务/占比/稳定度/紧张度全程不失控  :: {"infl":[-1.41,4.61],"u":[2.34,3.7],"debt":1.05,"share":[0,12.76],"maxC":96.4,"minStab":33,"maxInflC":8.2,"tension":58.62951825599672}
+PASS W100-5 NPC 年龄合法（0–130）且无非法记录  :: [[1,0],[10,0],[20,0],[30,0],[40,0],[50,0],[60,0],[70,0],[80,0],[90,0],[100,0]]
+PASS W100-6 历史/新闻/日志数组不无限膨胀（末次 ≤ 首 3 倍且 ≤ 5000）  :: {"news":[420,420],"hist":[0,0],"log":[70,70]}
+SUMMARY 3/6
