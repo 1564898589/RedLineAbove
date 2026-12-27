@@ -51859,8 +51859,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.150";
-var GAME_BUILD="2026-12-27.106";
+var GAME_VERSION="0.93.151";
+var GAME_BUILD="2026-12-27.107";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51890,6 +51890,13 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.151",name:"词压",date:"2026-12-27",
+   lead: "存档压缩换词表（P0 存档瘦身第二批）：长局档案改按字符词表压缩，中文与数字混排的档案块体积约降三分之一，读档仍兼容旧档。",
+   groups:[
+    {kind:"tune",items:[
+      "存档压缩算法升级：本段文本用到的字先排词表，再按词表下标做 LZW；解包同时认新旧两种格式。"
+    ]}
+   ]},
   {v:"0.93.150",name:"人丁",date:"2026-12-27",
    lead: "人口长期结构（P1）：生育率随实际人均收入向前沿靠拢而回落——早期约 +0.6%/年、中段持平、高收入阶段约 -0.2%/年，三百年人口不再按固定斜率膨胀到 6 倍以上。",
    groups:[
@@ -153315,10 +153322,68 @@ function meetOrdersCardHtml(){
     }
     return out.join("");
   }
+  /* 0.93.151 词表版 LZW：旧版把文本转 UTF-8 字节再逐字节编码（汉字 3 字节、ASCII 也占 1 码 = 16 位），
+     存档里大半是中文 JSON，码位浪费近一倍。新版直接按 UTF-16 字符编码：先把本段用到的字符排成词表
+     （表头每字符 2 个安全 BMP 字符），字面量就是词表下标，字典从 A 起排到清码前，解包端按同一张表还原。
+     旧档无  前缀，仍走 lzwDec 老路；新档以 U+0001 打头。 */
+  function lzwEnc2(str) {
+    var seen = Object.create(null), alpha = [], i, ch;
+    for (i = 0; i < str.length; i++) { ch = str.charAt(i); if (seen[ch] === undefined) { seen[ch] = alpha.length; alpha.push(ch); } }
+    var A = alpha.length;
+    if (A > 60000) return null;
+    var dict = Object.create(null), next = A, w = null, codes = [];
+    for (i = 0; i < str.length; i++) {
+      ch = str.charAt(i);
+      if (w === null) { w = ch; continue; }
+      var key = w + ch;
+      if (dict[key] !== undefined) { w = key; continue; }
+      codes.push(w.length === 1 ? seen[w] : dict[w]);
+      dict[key] = next++;
+      if (next >= LZW_CLEAR) { codes.push(LZW_CLEAR); dict = Object.create(null); next = A; w = ch; continue; }
+      w = ch;
+    }
+    if (w !== null) codes.push(w.length === 1 ? seen[w] : dict[w]);
+    var head = [lzwCh(A >> 8), lzwCh(A & 255)];
+    for (i = 0; i < A; i++) { var cc = alpha[i].charCodeAt(0); head.push(lzwCh(cc >> 8), lzwCh(cc & 255)); }
+    var out = new Array(codes.length + head.length);
+    for (i = 0; i < head.length; i++) out[i] = head[i];
+    for (i = 0; i < codes.length; i++) out[head.length + i] = lzwCh(codes[i]);
+    return out.join("");
+  }
+  function lzwDec2(s) {
+    if (s.length < 2) return "";
+    var A = (lzwId(s.charCodeAt(0)) << 8) | lzwId(s.charCodeAt(1));
+    if (!(A >= 0)) return "";
+    var p = 2, alpha = [], i;
+    if (s.length < p + A * 2) return "";
+    for (i = 0; i < A; i++) {
+      var hi = lzwId(s.charCodeAt(p)), lo = lzwId(s.charCodeAt(p + 1)); p += 2;
+      if (hi < 0 || lo < 0) return "";
+      alpha.push(String.fromCharCode((hi << 8) | lo));
+    }
+    var dict = [], next = A, prev = null, out = [];
+    for (; p < s.length; p++) {
+      var id = lzwId(s.charCodeAt(p));
+      if (id < 0) continue;
+      if (id === LZW_CLEAR) { dict = []; next = A; prev = null; continue; }
+      var entry;
+      if (id < A) entry = alpha[id];
+      else if (dict[id] !== undefined) entry = dict[id];
+      else if (prev !== null && id === next) entry = prev + prev.charAt(0);
+      else return "";
+      out.push(entry);
+      if (prev !== null && next < LZW_CLEAR) { dict[next] = prev + entry.charAt(0); next++; }
+      prev = entry;
+    }
+    return out.join("");
+  }
   function compressSaveText(text) {
+    var z = lzwEnc2(text);
+    if (z !== null) return "\u0001" + z;
     return lzwEnc(unescape(encodeURIComponent(text)));
   }
   function decompressSaveText(packed) {
+    if (typeof packed === "string" && packed.charCodeAt(0) === 1) return lzwDec2(packed.slice(1));
     return decodeURIComponent(escape(lzwDec(packed)));
   }
   function packH(H) {
