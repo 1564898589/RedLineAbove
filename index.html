@@ -33471,7 +33471,35 @@ function homeExpect(){
   var h=homeRegion(G.home);return h&&h.expect?h.expect:1;
 }
 
-function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,diffOpts,modeKey){
+/* 0.93.144 可选开局年代的世界推演：按年调用 yearEnd 走 years 年（不渲染、不写档、不让玩家离场），
+   再把玩家这一侧的属性、职级、辖区读数、履历与日志还原成刚报到时的样子；
+   世界侧（省市账本、列国、班子、政策、人物生老、新闻编年）保留推演结果。 */
+function prepAltEraWorld(years){
+  if(!(years>0))return;
+  var oR=window.render,oS=window.save,oE=window.endGame;
+  var cl=function(v){try{return JSON.parse(JSON.stringify(v));}catch(e){return v;}};
+  var keep={stats:cl(G.stats),rank:G.rank,tenure:G.tenure,terms:G.terms,stall:G.stall,demoteCount:G.demoteCount,
+    flatCount:G.flatCount,merit:G.merit,prevRank:G.prevRank,age:G.age,energy:G.energy,hidden:cl(G.hidden),local:cl(G.local),
+    expose:cl(G.expose),conn:G.conn,history:cl(G.history),log:cl(G.log),facts:cl(G.facts),fired:cl(G.fired),
+    projects:cl(G.projects),queue:cl(G.queue),dynasty:cl(G.dynasty)};
+  try{eraFillToNow();}catch(e0){}
+  try{
+    window.render=function(){};window.save=function(){};window.endGame=function(){};
+    for(var i=0;i<years;i++){
+      G.year++;G.month=1;G.queue=[];G.ended=null;
+      try{yearEnd();}catch(e1){}
+    }
+  }finally{
+    window.render=oR;window.save=oS;window.endGame=oE;
+  }
+  G.stats=keep.stats;G.rank=keep.rank;G.tenure=keep.tenure;G.terms=keep.terms;G.stall=keep.stall;
+  G.demoteCount=keep.demoteCount;G.flatCount=keep.flatCount;G.merit=keep.merit;G.prevRank=keep.prevRank;
+  G.age=keep.age;G.energy=keep.energy;G.hidden=keep.hidden;G.local=keep.local;G.expose=keep.expose;
+  G.conn=keep.conn;G.history=keep.history;G.log=keep.log;G.facts=keep.facts;G.fired=keep.fired;
+  G.projects=keep.projects;G.queue=keep.queue;G.dynasty=keep.dynasty;
+  G.ended=null;G.endReason="";
+}
+function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,diffOpts,modeKey,eraYear){
   var origin=ORIGINS.filter(function(o){return o.key===originKey;})[0]||ORIGINS[0];
   /* 难度（V14 P3）：入局第一屏显式传进来；不传就是标准档 —— 内置模拟、
      旧入口与自动化走的都是这一条，与从前逐位一致。 */
@@ -33547,10 +33575,13 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
      路线可以刷，而生涯不能因为入行早晚被拆成六条不同的游戏。
      eraYear 这一头现在只当旧入口的兼容位：传什么都不看。
      开局那一届由谁定调，见 _p17b 的 eraCabinetOf —— 那几张椅子上坐的是真生出来的人。 */
-  var sy=START_YEAR;
-  /* 0.93.142 玩法模式：standard 标准生涯 / dynasty 家族长篇 / sandbox 自由沙盒。
-     不传（内置模拟、旧入口、旧档）一律按 standard，数值与从前逐位一致。 */
+  /* 0.93.142 玩法模式：standard 标准生涯 / dynasty 家族长篇 / sandbox 自由沙盒 / term 任期剧本。
+     不传（内置模拟、旧入口、旧档）一律按 standard，数值与从前逐位一致。
+     0.93.144 可选开局年代：仅 dynasty / sandbox 接受 2010 或 2025，其余一律 2000。 */
   var mode=(modeKey==="dynasty"||modeKey==="sandbox"||modeKey==="term")?modeKey:"standard";
+  var eraY=(mode==="dynasty"||mode==="sandbox")?(+eraYear||0):0;
+  if(eraY!==2010&&eraY!==2025)eraY=0;
+  var sy=eraY||START_YEAR;
   /* 属地链：入局页一级一级点出来的那一条（省下面的市 / 县 / 乡镇）。
      传不进来就落回本省的老口径那一套名字，模拟与旧入口都照旧能跑。 */
   var psel=null;
@@ -33713,6 +33744,19 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
   buildWorld(r);
   buildJurisdictions(r);
   initRelations();
+  /* 0.93.144 可选开局年代（仅家族长篇/自由沙盒）：世界先按年真实推演到所选年头，
+     再把日历拨回那一年、从基层入行；玩家属性、身边人与家口都在推演之后才生成。 */
+  if(sy>START_YEAR){
+    try{prepAltEraWorld(sy-START_YEAR);}catch(ePa){}
+    /* 推演期间身边人会变老甚至离世：换掉开局前那批 close 人物，按推演后的世界重配一班子人 */
+    try{
+      if(G.world&&G.world.npcs)G.world.npcs=G.world.npcs.filter(function(n){return !(n&&n.close);});
+      G.npc={};G.rel={};
+      makeClosePeople(r);
+      initRelations();
+    }catch(ePc){}
+    G.startYear=sy;G.year=1;G.month=1;
+  }
   /* 本局调子线：开局（以及从中间某一年入行）到今年为止的那几届一次填定，
      往后每一届等党代会那年由当届班子算。填完就落存档 —— 刷新、读档都不重抽。 */
   try{eraFillToNow();}catch(e){}
@@ -33774,7 +33818,8 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
       +"同样的政绩在这里折成 "+homeR.achMul.toFixed(2)+" 倍，考核的尺子是全国基准的 "
       +homeR.expect.toFixed(2)+" 倍。\n"
       +"日子怎么过、头一个月先办哪件事，都写在「应知应会」那一格里，随时可查。"
-      +(mode==="term"?"\n任期剧本：十年任期已开始，四项责任状见左侧「任期答卷」，每年年报里都会记一笔进度。":""),
+      +(mode==="term"?"\n任期剧本：十年任期已开始，四项责任状见左侧「任期答卷」，每年年报里都会记一笔进度。":"")
+      +(sy>START_YEAR?("\n这一局从 "+sy+" 年入行：此前的年月世界已经走过，省市账本、列国格局与人事更替都接着那一年往下算。"):""),
     html:(typeof firstDaySay==="function"?firstDaySay():""),ok:true}});
   triggerFestival();
   if(window.HX&&HX.admin&&HX.admin.boot)HX.admin.boot(G);
@@ -51808,8 +51853,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.143";
-var GAME_BUILD="2026-12-27.99";
+var GAME_VERSION="0.93.144";
+var GAME_BUILD="2026-12-27.100";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51819,7 +51864,7 @@ var RELEASE_NOTES=[
    lead: "《红线之上》v1.0 正式版：把已经做成的世界做稳、做实、做完整——世界不再有预设终点，家族、事业与国家都能接着往下走。",
    groups:[
     {kind:"new",items:[
-      "四种开局模式：标准生涯、家族长篇（自带一笔祖上留下的家族基金）、自由沙盒（年满 28 岁可随时主动退场，把世界交给后来人）、任期剧本（十年任期四项责任状，届满考评后可留任或退场）。",
+      "四种开局模式：标准生涯、家族长篇（自带一笔祖上留下的家族基金）、自由沙盒（年满 28 岁可随时主动退场，把世界交给后来人）、任期剧本（十年任期四项责任状，届满考评后可留任或退场）；家族长篇与自由沙盒还可选 2010／2025 年开局，世界先真实推演到那一年再入行。",
       "跨代与多路径接续：子女自然成家生育、多代接棒、门生承接政治流派与旧部、落幕后自由附身世界人物、退场观世。",
       "家族基金与私企经营：三档基金、五业私企、增资分红、职业经理人、出售与破产；下海或退休后可接手家业继续经营，在职期间产业规模过大有利益冲突风评。",
       "独立世界时钟：按月、季、年或三年推进历史，遇战事、宏观危机、高层更替、家族变故等大事自动暂停。"
@@ -51839,6 +51884,15 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.144",name:"年代",date:"2026-12-27",
+   lead: "家族长篇与自由沙盒新增可选开局年代（2000 千禧／2010 新程／2025 廿五载）：世界先按年真实推演到所选年头，省市账本、列国、人物年龄与更替、历届政策都已走过那十年或二十五年，玩家仍从基层起步；标准生涯与任期剧本固定 2000 年不变。",
+   groups:[
+    {kind:"new",items:[
+      "入局第一屏在「家族长篇／自由沙盒」下新增开局年代三选一：2000 千禧（默认）、2010 新程、2025 廿五载。",
+      "选 2010 或 2025 时，世界先按年推演 10 年或 25 年：省级账本、列国格局、领导班子换届、政策档案与人物生老更替都真实发生，再以那一年为起点从基层入行。",
+      "开局年代记在存档的入行年份里，旧档与标准模式、任期剧本不受影响。"
+    ]}
+   ]},
   {v:"0.93.143",name:"答卷",date:"2026-12-27",
    lead: "新增第四种玩法「任期剧本 · 一任主政十年」：开局发一份发展、民生、平安、家底四项责任状，逐年记账，届满（或任内满两年提前）考评优秀／称职／基本称职／不称职，考完可继续留任或就此退场。",
    groups:[
@@ -54424,7 +54478,8 @@ function placeAccountHtml(n,ps){
    走一个函数而不是在 onclick 里拼 JSON —— 属性里转义一次就多漏一次。 */
 function enterGameWithPlace(hk,originKey){
   var sel=(typeof placeSelFor==="function")?placeSelFor(hk):null;
-  startGame(originKey,null,hk,sel,_traitPick,_secPick,curBgPick(),diffPickForSave(),modePickForSave());
+  startGame(originKey,null,hk,sel,_traitPick,_secPick,curBgPick(),diffPickForSave(),modePickForSave(),
+    (typeof altStartYearForPick==="function")?altStartYearForPick():START_YEAR);
 }
 /* ---------- 开局那一句 ----------
    从前这一屏是一排六个年头加一张牌面：挑了哪一年，就等于提前看完了
@@ -54433,7 +54488,8 @@ function enterGameWithPlace(hk,originKey){
    那几张椅子之后算出来（见 _p17b 的 eraCabinetOf），报到之后从
    领导讲话、内部文件、会议通知、基层传闻里一格一格露出来。 */
 function startYearNoteHtml(){
-  return '<div class="ep-lead"><b>公元 '+START_YEAR+' 年，你从基层起步。</b>'
+  var y=(typeof altStartYearForPick==="function")?altStartYearForPick():START_YEAR;
+  return '<div class="ep-lead"><b>公元 '+y+' 年，你从基层起步。</b>'
     +'这一年上头看重什么，此刻谁也说不好——它要由坐进那几间屋子的人，一件一件办出来。'
     +'等你报到，才会从文件、讲话和旁人的只言片语里，慢慢看出眼下的风向。</div>';
 }
@@ -54802,7 +54858,7 @@ function enterRowHtml(hk){
   return '<div class="enter-row">'
     +'<div class="er-sum"><span class="er-k">这一局</span>'
       +esc(n?n.label:"")+' · '+(ch?esc(originPlace(n,ch)):"")
-      +' · '+B.age+'岁起步 · '+START_YEAR+'年入行'
+      +' · '+B.age+'岁起步 · '+(typeof altStartYearForPick==="function"?altStartYearForPick():START_YEAR)+'年入行'
       +' · 来路'+(t?esc(t.name):"空着")
       +' · 背景'+esc(tags.join("／"))
       +' · 难度'+esc(diffPickName())+'</div>'
@@ -54927,6 +54983,36 @@ function modeBlockHtml(){
     +'<span class="ps-hint">只改开局设定与退场自由 · 标准模式与从前一致</span></div>'
     +'<div class="diff-grid">'+cards+'</div>'
     +'<div class="diff-note">四种模式共用同一套 2000 年世界与存档；无论选哪一种，都不会预设通关年份，也不会强制结束你的故事。</div>'
+    +'</div>';
+}
+/* 0.93.144 可选开局年代（仅家族长篇／自由沙盒，模式分支隔离）：
+   世界先按年推演到所选年头，玩家再从基层入行。标准生涯与任期剧本固定 2000 年。 */
+var _eraAltPick=2000;
+var ERA_ALT_OPTS=[
+  {y:2000, n:"千禧", d:"2000 年入行，从基层起步；与从前逐位一致。"},
+  {y:2010, n:"新程", d:"世界先走十年：2010 年入行，省市账本、列国与班子都已走过那十年。"},
+  {y:2025, n:"廿五载", d:"世界先走二十五年：2025 年入行，人物换过几茬，政策档案齐备。"}
+];
+function altEraOn(){ return _modePick==="dynasty"||_modePick==="sandbox"; }
+function altStartYearForPick(){ var y=altEraOn()?_eraAltPick:2000; return (y===2010||y===2025)?y:2000; }
+function eraAltForSave(){ return altStartYearForPick(); }
+function pickAltEra(y){
+  if(y!==2000&&y!==2010&&y!==2025)return;
+  _eraAltPick=y;
+  if(startLocal())return;
+  render();
+}
+function eraAltBlockHtml(){
+  if(!altEraOn())return "";
+  var cards=ERA_ALT_OPTS.map(function(o){
+    return '<button class="diff-card'+(_eraAltPick===o.y?" on":"")+'" aria-pressed="'+(_eraAltPick===o.y?"true":"false")+'" onclick="pickAltEra('+o.y+')">'
+      +'<b>'+esc(o.n)+' · '+o.y+' 年</b><span>'+esc(o.d)+'</span></button>';
+  }).join("");
+  return '<div class="diff-wrap">'
+    +'<div class="pane-sub"><span class="ps-t">开局年代</span>'
+    +'<span class="ps-hint">家族长篇与自由沙盒可选 · 世界先真实推演到那一年</span></div>'
+    +'<div class="diff-grid">'+cards+'</div>'
+    +'<div class="diff-note">选 2010 或 2025 时，开局前会先把世界按年推演 10 年或 25 年（省市账本、列国、换届、政策与人物更替都会真实发生），再从那一年从基层入行；标准生涯与任期剧本固定 2000 年。</div>'
     +'</div>';
 }
 var START_STEPS=[
@@ -55203,6 +55289,7 @@ function startStepBodyHtml(hk){
       +'<div class="mp-pick era-pick">'+startYearNoteHtml()+'</div>'
       +diffBlockHtml()
       +modeBlockHtml()
+      +eraAltBlockHtml()
       +'</section>';
   }
   if(_startStep===1){
