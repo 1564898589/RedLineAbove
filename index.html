@@ -51853,8 +51853,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.145";
-var GAME_BUILD="2026-12-27.101";
+var GAME_VERSION="0.93.146";
+var GAME_BUILD="2026-12-27.102";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51884,6 +51884,13 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.146",name:"长世",date:"2026-12-27",
+   lead: "三百年长局实测：列国长期通胀向 2% 锚收敛（不再常年 7% 以上永续复利），三百年后列国体量与本国占比重新稳住，不再出现一国独大、本国占比归零。",
+   groups:[
+    {kind:"tune",items:[
+      "列国通胀按科技追赶空间向 2% 收敛：欠发达国只在追赶阶段维持较高通胀，接近科技上限后回归常态，三百年名义复利不再甩开世界。"
+    ]}
+   ]},
   {v:"0.93.145",name:"百年",date:"2026-12-27",
    lead: "长篇与沙盒深化：世界时钟新增快进 5 年与 10 年（遇大事仍自动停下），列国百年格局加入体量均衡（不再出现一国独大半个世界），并实测百年观世下省市账本、列国与人物更替保持稳定。",
    groups:[
@@ -126168,6 +126175,14 @@ var HX_GD = (function () {
     else if (dev === 1) pot = 3.6 + clamp(5.5 - pc * 0.32, 0, 2.2);
     else pot = 4.6 + clamp(9 - pc * 2.0, 0, 3.2);
     if (pc > 42) pot = 1.5;
+    /* 0.93.146 长世：后发追赶空间用尽（科技逼近本档上限）后潜在增速回落到 1.6% 的常态，
+       避免欠发达国 7% 以上实际增速永续复利，三百年后世界总量被少数追赶国甩开、本国占比归零 */
+    var coPc0 = fin(co.gdp, 1000) / Math.max(1, fin(co.pop, 100));
+    var structTier = (coPc0 >= 5.5 && fin(co.tech, 40) >= 46) ? 2 : ((coPc0 >= 2.0 || fin(co.tech, 40) >= 38) ? 1 : 0);
+    var effTier = Math.min(dev, structTier);
+    var tcap = effTier === 2 ? 96 : (effTier === 1 ? 79 : 58);
+    var room = clamp((tcap - fin(c.tech, 40)) / 26, 0, 1);
+    pot = 1.6 + (pot - 1.6) * room;
     return pot;
   }
   /* 难度（V14 P3）· 他国智能：只挪潜在增速这一格，标准档加 0。 */
@@ -126328,7 +126343,15 @@ var HX_GD = (function () {
       g = clamp(g, -13, 15);
       var pg = (dev === 2 ? 0.15 + r() * 0.5 : (dev === 1 ? 0.6 + r() * 0.7 : 1.1 + r() * 1.3)) - (wars ? 0.6 : 0) - (pc < 1 && c.stability < 35 ? 0.3 : 0);
       c.pop = Math.max(20, Math.round(c.pop * (1 + pg / 100)));
-      var it = (dev === 2 ? 1.8 : (dev === 1 ? 4.2 : 7.5)) + (W.food / 100 - 1) * (dev === 2 ? 2 : 7) + (W.oil / 100 - 1) * (co.res > 0.04 ? 3 : 1.5)
+      /* 0.93.146 长世：列国长期通胀向 2% 锚收敛（科技逼近上限、追赶空间用尽后不再常年 7% 以上），
+         避免三百年里欠发达国以 10% 以上名义增速永续复利，把世界总量甩开并挤干本国占比 */
+      var coPc0 = fin(co.gdp, 1000) / Math.max(1, fin(co.pop, 100));
+      var structTier = (coPc0 >= 5.5 && fin(co.tech, 40) >= 46) ? 2 : ((coPc0 >= 2.0 || fin(co.tech, 40) >= 38) ? 1 : 0);
+      var effTier = Math.min(dev, structTier);
+      var techCap = effTier === 2 ? 96 : (effTier === 1 ? 79 : 58);
+      var devInfl = dev === 2 ? 1.8 : (dev === 1 ? 4.2 : 7.5);
+      var inflGap = clamp((techCap - fin(c.tech, 60)) / 36, 0, 1);
+      var it = (2.0 + (devInfl - 2.0) * inflGap) + (W.food / 100 - 1) * (dev === 2 ? 2 : 7) + (W.oil / 100 - 1) * (co.res > 0.04 ? 3 : 1.5)
         + wars * 3 + sancIn * 2.5 + (c.stability < 35 ? 4 : 0) + (c.debt > 120 ? 5 : 0) + ii + se.infl;
       c.infl = r1(clamp(c.infl * 0.42 + Math.min(26, it) * 0.5 + (r() - 0.5) * 1.6, -2, 30));
       c.g = r1(g); c.gdp = Math.max(50, Math.round(c.gdp * (1 + (g + c.infl) / 100)));
@@ -126338,11 +126361,7 @@ var HX_GD = (function () {
       var rel = I.own.gdp0 > 0 && I.own.gdp > 0 ? (c.gdp / Math.max(1, I.own.gdp)) / (co.gdp / I.own.gdp0) - 1 : 0;
       var milT = S.milTarget(co, rel, wars);
       c.mil = clamp(c.mil + (milT - c.mil) * 0.08 + (r() - 0.5) * 0.8, 5, 98);
-      /* 0.93.138/139 防收敛：按静态初始禀赋与当前发展阶段取较低者定科技上限，避免百年名义GDP通胀致33国全部升档趋同 */
-      var coPc0 = fin(co.gdp, 1000) / Math.max(1, fin(co.pop, 100));
-      var structTier = (coPc0 >= 5.5 && fin(co.tech, 40) >= 46) ? 2 : ((coPc0 >= 2.0 || fin(co.tech, 40) >= 38) ? 1 : 0);
-      var effTier = Math.min(dev, structTier);
-      var techCap = effTier === 2 ? 96 : (effTier === 1 ? 79 : 58);
+      /* 科技上限 techCap 与结构档 effTier 已在上面通胀锚之前算好（0.93.138/139 防收敛，0.93.146 复用） */
       var techErode = (wars > 0 ? 0.45 * wars : 0) + (sancIn > 0 ? 0.2 * sancIn : 0) + (c.stability < 40 ? 0.35 : 0);
       var techRoom = clamp(1 - c.tech / techCap, -0.15, 1);
       c.tech = clamp(c.tech + (0.28 + (dev === 2 ? 0.52 : (dev === 1 ? 0.24 : 0.10)) + itc + r() * 0.42) * se.techMul * techRoom * 1.8 - techErode, 12, 97);
