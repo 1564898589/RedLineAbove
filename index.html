@@ -51067,6 +51067,7 @@ var SAVE_DEFAULTS={
   roadPlan:{seq:0,list:[]},
   hhChain:{seq:0,lastYm:0,events:[],seen:{}},
   dynasty:{v:1,gen:1,ancestors:[],clanN:0},
+  observe:null,
   annalsArc:{v:1,chunks:[]},
   /* 0.93.138 独立世界时钟与大事自动暂停状态（HX.worldClock） */
   worldClock:null,
@@ -51782,11 +51783,19 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.139";
-var GAME_BUILD="2026-12-27.95";
+var GAME_VERSION="0.93.140";
+var GAME_BUILD="2026-12-27.96";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.140",name:"薪传",date:"2026-12-27",
+   lead: "新增非家族多路径接续：在位门生可承接政治流派与旧部人脉、落幕后可从世界人物中自由附身续行，或退场观世用世界时钟继续推进历史。",
+   groups:[
+    {kind:"new",items:[
+      "家族接棒之外新增「门生接续」：在位时亲手提拔、结下靠山·门生关系的门生，可在落幕或年满 50 岁在世交班时接续为下一代，承接政治流派与部分旧部人脉（按在世/正常/问责/落马折算），不承家产与亲属关系，以他本人的姓名、年龄、职级与履历继续。",
+      "新增「自由附身」与「退场观世」：生涯落幕后可从世界 22~45 岁科级至地市级在岗干部中选一人续行此世，或保留世界时间线用独立世界时钟继续观世；世界时钟在观世状态下不再被终局拦停。"
+    ]}
+   ]},
   {v:"0.93.139",name:"清流",date:"2026-12-27",
    lead: "300 年长局统一验收精修：世界档案旧普通新闻无损分块压缩归档（A.newsArc）与已故基层官员冗余明细瘦身、国际 33 国按静态初始禀赋防 300 年升档趋同、股市 IPO 循环严守 18 家在市上限。",
    groups:[
@@ -119803,8 +119812,8 @@ var HX_GD = (function () {
         }
       } catch (eB) { f.spouse = null; f.marry = 0; f.kids = []; f.stage = "single"; }
     }
-    var relTitle = (prevInfo.gender === "女") ? "母亲" : "父亲";
-    f.parents = [{ rel: relTitle, name: prevInfo.name, alive: q.mode === "living", age: prevInfo.age }];
+    var relTitle = (prevInfo.relLabel !== undefined) ? prevInfo.relLabel : ((prevInfo.gender === "女") ? "母亲" : "父亲");
+    f.parents = relTitle ? [{ rel: relTitle, name: prevInfo.name, alive: (prevInfo.alive !== undefined ? !!prevInfo.alive : q.mode === "living"), age: prevInfo.age }] : [];
     G.fam = f;
   }
 
@@ -119944,14 +119953,320 @@ var HX_GD = (function () {
     var adultElig = alive.filter(function (x) { return x.age >= 22; }).length;
     var minorKids = alive.filter(function (x) { return x.age < 22; }).length;
     var dTier = disgraceTierOf(G);
-    var canCont = adultElig > 0 || minorKids > 0 || D.clanN < 2;
+    var discN = discipleList(G).length;
+    var posN = possessCandidates(G).length;
+    var canCont = adultElig > 0 || minorKids > 0 || D.clanN < 2 || discN > 0;
     return {
       gen: D.gen, curAbsY: y, ancestorsN: (D.ancestors || []).length,
       livingKids: alive.length, adultEligible: adultElig, minorKids: minorKids,
       clanN: D.clanN, clanTotal: fin(D.clanTotal, D.clanN), regencyWait: fin(D.regencyWait, 0),
       disgraced: !!dTier, disgraceTier: dTier,
-      canContinue: canCont, extinctRisk: alive.length === 0 && D.clanN >= 2
+      canContinue: canCont, extinctRisk: alive.length === 0 && D.clanN >= 2 && discN === 0,
+      altPaths: { disciples: discN, possess: posN }
     };
+  }
+
+  /* ---------- P2-1 非家族接续：门生 / 自由附身 / 退场观世（0.93.140「薪传」） ----------
+     血脉之外，政治流派与历史本身也要能继续：
+       · 门生接续：在位时亲手提拔的「靠山·门生」边（a=PC_ID）上的门生，可在落幕/在世交班时
+         承接政治流派与部分旧部人脉（不承家产），以他本人的姓名、年龄、职级与履历继续；
+       · 自由附身：落幕或观世后，从世界现役 22~45 岁科级至地市级干部中选一人续行此世；
+       · 退场观世：不接手任何人，保留世界时间线与全部历史，用世界时钟继续看东往年月。 */
+  function PCID0() { return root.PC_ID || "pc"; }
+  function blankRelNew() { return { like: 0, fear: 0, trust: 30, favor: 0, known: 0, cSeen: [], cSaid: 0 }; }
+  function findNpcSafe(id) { try { return root.findNpc ? root.findNpc(id) : null; } catch (e) { return null; } }
+  function npcEduLv(n) {
+    var e = String((n && n.edu) || "");
+    if (/博士/.test(e)) return 3;
+    if (/硕士|研究生/.test(e)) return 2;
+    if (/本科|大学/.test(e)) return 1;
+    return 0;
+  }
+  function npcRankOf(n) {
+    if (!n) return 0;
+    if (typeof n.rank === "number" && n.rank >= 0 && n.rank <= 14) return n.rank;
+    var t = String(n.title || ""), tier = String(n.tier || "town"), dep = /副/.test(t);
+    if (tier === "town") {
+      if (/^(镇长|乡长)/.test(t) || (/书记/.test(t) && !dep)) return 2;
+      if (/副镇长|副乡长|副书记/.test(t)) return 1;
+      return 0;
+    }
+    if (tier === "county") return (/县长|区长|市长|县委书记|区委书记|市委书记/.test(t) && !dep) ? 4 : 3;
+    if (tier === "city") return (/市长|市委书记/.test(t) && !dep) ? 6 : 5;
+    if (tier === "prov") return (/省长|省委书记/.test(t) && !dep) ? 8 : 7;
+    if (tier === "nation") return (/部长/.test(t) && !dep) ? 10 : 9;
+    if (tier === "state") return 11;
+    return 0;
+  }
+  function npcTraitKey(n) {
+    var lv = npcEduLv(n);
+    if (lv >= 2) return "alumni";
+    if (lv === 1) return "topscorer";
+    if ((n && (n.tier === "town" || n.tier === "county")) && (n.terms || []).length >= 2) return "floodrescue";
+    return "ordinary";
+  }
+  function npcAbilityOf(n) {
+    var lv = fin(n && n.level, 0), edu = npcEduLv(n), age = fin(n && n.age, 30);
+    var base = 46 + edu * 4 + lv * 4 + Math.max(0, Math.min(10, Math.round((age - 25) * 0.4)))
+      + (n && n.persona && n.persona.amb ? Math.round(n.persona.amb * 8) : 0)
+      + (n && n.probity ? Math.round((n.probity - 0.5) * 10) : 0);
+    return clamp(base, 32, 94);
+  }
+  function npcBondCount(G, id) {
+    var c = 0;
+    ((G && G.world && G.world.bonds) || []).forEach(function (b) { if (b && (b.a === id || b.b === id)) c++; });
+    return c;
+  }
+  function discipleList(G) {
+    G = G || G0(); if (!G || !G.world) return [];
+    var pid = PCID0(), out = [], seen = {};
+    (G.world.bonds || []).forEach(function (b) {
+      if (!b || b.type !== "patron" || b.a !== pid) return;
+      var n = findNpcSafe(b.b);
+      if (!n || n.alive === false || seen[n.id]) return;
+      if (n.status === "removed" || n.status === "investigate" || n.status === "dead") return;
+      seen[n.id] = 1; out.push({ n: n, bond: b });
+    });
+    return out;
+  }
+  function discipleQuote(G, npcId) {
+    G = G || G0(); if (!G) return { ok: false, err: "无存档" };
+    ensure(G);
+    var mode = G.ended ? "after" : "living";
+    if (mode === "living" && !(fin(G.age, 0) >= 50 || (fin(G.stats && G.stats.health, 50) < 40 && fin(G.age, 0) >= 40))) {
+      return { ok: false, err: "在世交班给门生须年满 50 岁（健康低于 40 时满 40 岁也可提前）" };
+    }
+    var hit = discipleList(G).filter(function (x) { return x.n.id === npcId; })[0];
+    if (!hit) return { ok: false, err: "此人不在你的门下（须是你在位时亲手提拔、结下靠山·门生关系的门生）" };
+    var n = hit.n;
+    if (n.status !== "active") return { ok: false, err: "此人当前不在现职，暂不能接续" };
+    if (fin(n.age, 0) < 22 || fin(n.age, 0) > 58) return { ok: false, err: "门生年龄须在 22~58 岁之间" };
+    var rank = npcRankOf(n);
+    if (rank > 12) return { ok: false, err: "门生已位极中枢，不宜再作接续" };
+    var dTier = disgraceTierOf(G), disgraced = !!dTier;
+    var relScale = mode === "living" ? 0.50 : (dTier === "severe" ? 0.12 : (dTier === "review" ? 0.22 : 0.35));
+    var startRank = rank;
+    if (dTier === "severe") startRank = Math.max(0, Math.min(2, rank - 2));
+    else if (dTier === "review") startRank = Math.max(0, Math.min(4, rank - 1));
+    var ability = npcAbilityOf(n), eduLv = npcEduLv(n), traitKey = npcTraitKey(n);
+    var connAfter = Math.max(0, Math.round(fin(G.conn, 0) * relScale * 0.5 + ability * 0.08 + npcBondCount(G, n.id) * 1.5));
+    var titleStr = ""; try { titleStr = root.titleOf(startRank); } catch (eT) { titleStr = ((root.ROLES || [])[startRank] || {}).title || ""; }
+    return { ok: true, kind: "disciple", npcId: n.id, name: n.name, gender: n.gender || "男", age: Math.max(22, Math.round(fin(n.age, 30))),
+      mode: mode, disgraced: disgraced, disgraceTier: dTier, eduLv: eduLv, eduName: EDU_NAMES[clamp(eduLv, 0, 3)],
+      startRank: startRank, startTitle: titleStr, ability: ability, traitKey: traitKey, traitName: traitName(traitKey),
+      relScale: relScale, connBefore: fin(G.conn, 0), connAfter: connAfter, prevRank: G.rank, prevName: G.pcName,
+      npcTitle: n.title || "干部", npcPlace: n.place || "" };
+  }
+  function possessCandidates(G) {
+    G = G || G0(); if (!G || !G.world || !Array.isArray(G.world.npcs)) return [];
+    var out = [];
+    G.world.npcs.forEach(function (n) {
+      if (!n || n.alive === false || n.status !== "active") return;
+      if (n.close || n.fixed || n.villain || n.hist) return;
+      if (fin(n.age, 0) < 22 || fin(n.age, 0) > 45) return;
+      if (n.tier !== "town" && n.tier !== "county" && n.tier !== "city") return;
+      var rk = npcRankOf(n);
+      if (rk > 6) return;
+      out.push(n);
+    });
+    out.sort(function (a, b) {
+      var ra = (G.rel && G.rel[a.id]) || {}, rb = (G.rel && G.rel[b.id]) || {};
+      var sa = fin(ra.like, 0) + fin(ra.trust, 0) * 0.5, sb = fin(rb.like, 0) + fin(rb.trust, 0) * 0.5;
+      if (sa !== sb) return sb - sa;
+      return (fin(a.age, 99) - fin(b.age, 99)) || String(a.id).localeCompare(String(b.id));
+    });
+    return out.slice(0, 8);
+  }
+  function possessQuote(G, npcId) {
+    G = G || G0(); if (!G) return { ok: false, err: "无存档" };
+    if (!G.ended) return { ok: false, err: "自由附身仅在当前生涯落幕后可选（在世请先交班、退休或落幕）" };
+    var n = findNpcSafe(npcId);
+    if (!n) return { ok: false, err: "找不到这名人物" };
+    var ok = possessCandidates(G).some(function (x) { return x.id === n.id; });
+    if (!ok) return { ok: false, err: "此人不符合附身条件（须为 22~45 岁、科级至地市级在岗干部，且非近臣、固定人物或特殊人物）" };
+    var rank = npcRankOf(n), ability = npcAbilityOf(n), eduLv = npcEduLv(n), traitKey = npcTraitKey(n);
+    var relScale = 0.10;
+    var connAfter = Math.max(0, Math.round(fin(G.conn, 0) * relScale * 0.5 + ability * 0.08 + npcBondCount(G, n.id) * 1.5));
+    var titleStr = ""; try { titleStr = root.titleOf(rank); } catch (eT) { titleStr = ((root.ROLES || [])[rank] || {}).title || ""; }
+    return { ok: true, kind: "possess", npcId: n.id, name: n.name, gender: n.gender || "男", age: Math.max(22, Math.round(fin(n.age, 30))),
+      mode: "after", disgraced: false, disgraceTier: "", eduLv: eduLv, eduName: EDU_NAMES[clamp(eduLv, 0, 3)],
+      startRank: rank, startTitle: titleStr, ability: ability, traitKey: traitKey, traitName: traitName(traitKey),
+      relScale: relScale, connBefore: fin(G.conn, 0), connAfter: connAfter, prevRank: G.rank, prevName: G.pcName,
+      npcTitle: n.title || "干部", npcPlace: n.place || "" };
+  }
+  function takeOverNonFamily(G, q) {
+    G = G || G0(); if (!G) return { ok: false, err: "无存档" };
+    var D = ensure(G), y = absY(G), pid = PCID0();
+    var n = findNpcSafe(q.npcId);
+    var prevName = G.pcName, prevGender = G.gender || "男", prevAge = fin(G.age, 30), prevRank = fin(G.rank, 0);
+    var prevTitle = "", prevPlace = "";
+    try { prevTitle = root.titleOf(prevRank); prevPlace = root.placeOf(prevRank); } catch (eP) { }
+    var histCopy = []; try { histCopy = JSON.parse(JSON.stringify(G.history || [])); } catch (eH) { }
+    var oldKidsBrief = listKids(G).map(function (x) { return { name: x.name, age: x.age, birth: x.k.birth, gender: x.gender, inOffice: x.idx === -1 }; });
+    var anc = { gen: D.gen, name: prevName, gender: prevGender, age: prevAge, endAge: prevAge, rank: prevRank, title: prevTitle, place: prevPlace,
+      ended: G.ended || "handover", endReason: G.endReason || (q.mode === "living" ? "在世主动交班" : "生涯落幕"),
+      endAbsY: y, endRelYear: fin(G.year, 1), disgraced: q.disgraced, history: histCopy, kidsBrief: oldKidsBrief,
+      mode: q.kind, relation: (q.kind === "disciple" ? "门生" : "接任"), npcId: q.npcId || "", npcTitle: q.npcTitle || "", npcPlace: q.npcPlace || "" };
+    D.ancestors.push(anc);
+    D.gen = fin(D.gen, 1) + 1; D.clanN = 0; D.path = q.kind;
+    /* 1. 关系网：门生自身的人脉转为玩家边；旧主其余旧部按系数折算；旧主家产/亲属边不随新户 */
+    var oldRel = G.rel || {}, newRel = {};
+    var oldBonds = (G.world && G.world.bonds) || [];
+    var ownBonds = [], keepBonds = [], legacy = [];
+    oldBonds.forEach(function (b) {
+      if (!b) return;
+      var hasN = (b.a === q.npcId || b.b === q.npcId), hasP = (b.a === pid || b.b === pid);
+      if (hasN && hasP) return;
+      if (hasN) {
+        var other = b.a === q.npcId ? b.b : b.a;
+        if (other && other !== pid) ownBonds.push({ other: other, type: b.type, w: fin(b.w, 0), src: b.src || "", pub: b.pub, since: b.since, ev: b.ev, evt: b.evt });
+        return;
+      }
+      if (hasP) {
+        if (b.type === "kin" || b.type === "inlaw") return;
+        var otherP = b.a === pid ? b.b : b.a;
+        if (otherP === q.npcId) return;
+        var w = fin(b.w, 0) * q.relScale;
+        if (w > 0.04) legacy.push({ other: otherP, type: b.type, w: w, src: (b.src || "") + "·承自旧主", pub: b.pub, since: b.since, ev: b.ev, evt: b.evt });
+        return;
+      }
+      keepBonds.push(b);
+    });
+    var byOther = {};
+    legacy.forEach(function (e) { if (!byOther[e.other] || e.w > byOther[e.other].w) byOther[e.other] = e; });
+    ownBonds.forEach(function (e) { if (!byOther[e.other] || e.w >= byOther[e.other].w) byOther[e.other] = e; });
+    Object.keys(byOther).forEach(function (other) {
+      var e = byOther[other];
+      keepBonds.push({ a: pid, b: other, type: e.type, w: clamp(e.w, 0, 1), src: e.src || "接续", since: e.since || G.year, ev: e.ev || 0,
+        pub: e.pub === undefined ? 0.7 : e.pub, evt: e.evt || 0 });
+      var rel = blankRelNew();
+      rel.like = clamp(Math.round((e.w - 0.45) * 100), -60, 80);
+      rel.trust = clamp(Math.round(e.w * 85), 10, 95);
+      rel.known = 20;
+      newRel[other] = rel;
+    });
+    Object.keys(oldRel).forEach(function (id) {
+      if (id === q.npcId || newRel[id]) return;
+      var b = oldRel[id]; if (!b) return;
+      var like = fin(b.like, 0) * q.relScale, trust = fin(b.trust, 0) * q.relScale;
+      if (Math.abs(like) < 2 && trust < 4) return;
+      var rel = blankRelNew();
+      rel.like = Math.round(like); rel.trust = Math.round(trust);
+      rel.favor = Math.round(fin(b.favor, 0) * q.relScale); rel.fear = Math.round(fin(b.fear, 0) * q.relScale);
+      rel.known = fin(b.known, 0);
+      newRel[id] = rel;
+    });
+    G.rel = newRel;
+    if (G.world) {
+      G.world.bonds = keepBonds;
+      if (q.npcId) G.world.npcs = (G.world.npcs || []).filter(function (x) { return x && x.id !== q.npcId; });
+    }
+    /* 2. 换身份（先定姓名/年龄，buildHeirFamily 的配偶年龄与子女姓氏要读 G） */
+    G.pcName = q.name; G.gender = q.gender || "男"; G.age = q.age; G.startAge = q.age; G.porPick = null;
+    G.trait = q.traitKey || "ordinary"; G.playStyle = null;
+    G.rank = q.startRank; G.tenure = 0; G.terms = 0; G.stall = 0; G.demoteCount = 0; G.flatCount = 0; G.prevRank = q.startRank;
+    G.ministry = null; G.dept = null; G.track = null; G.trackPick = null; G.trackHistory = []; G.pickState = null;
+    G.power = null; G.energyBonus = 0;
+    G.stats = root.baseStats();
+    var st = G.stats;
+    st.health = clamp(Math.round(fin(n && n.health, 78)), 36, 96);
+    st.integrity = clamp(Math.round(fin(n && n.probity, 0.6) * 80 + 14), 20, 94);
+    st.competence = clamp(Math.round(fin(q.ability, 55)), 30, 92);
+    st.popularity = clamp(Math.round(44 + (fin(n && n.probity, 0.6) - 0.5) * 26), 25, 82);
+    st.peers = clamp(Math.round(42 + (fin(q.ability, 55) - 50) * 0.45), 25, 82);
+    st.trust = clamp(Math.round(46 + (fin(n && n.probity, 0.6) - 0.5) * 18), 25, 82);
+    st.achievement = clamp(24 + fin(q.startRank, 0) * 2, 20, 52);
+    st.family = 60;
+    try {
+      var pt = root.pcTraitOf(q.traitKey);
+      if (pt && pt.stats) Object.keys(pt.stats).forEach(function (kk) { if (st[kk] !== undefined) st[kk] = clamp(st[kk] + pt.stats[kk], 5, 95); });
+    } catch (eT) { }
+    G.conn = q.connAfter;
+    try { var pt2 = root.pcTraitOf(q.traitKey); if (pt2 && pt2.conn) G.conn = Math.max(0, G.conn + pt2.conn); } catch (eC2) { }
+    G.energy = (root.BAL && root.BAL.energyMax) ? root.BAL.energyMax : 90;
+    G.hidden = root.baseHidden();
+    /* 3. 新家庭（非家族接续：保留自己的小家庭，不承旧主亲属） */
+    buildHeirFamily(G, { name: q.name, gender: q.gender, age: q.age, traitKey: q.traitKey, mode: q.mode },
+      { name: prevName, gender: prevGender, age: prevAge, mode: q.mode, relLabel: (q.kind === "disciple" ? "恩师" : "前任"), alive: q.mode === "living" });
+    /* 4. 清理上一代私人状态与队列 */
+    G.ended = null; G.endReason = ""; G.endLeft = 0; G.endPick = null; G.endMark = null; G.finalePick = null;
+    G.observe = null;
+    G.queue = []; G.screen = null; G.flow = null; G.fired = []; G.projects = []; G.cases = []; G.clues = [];
+    G.schemes = []; G.schemeAfter = []; G.npcPlots = []; G.secrets = []; G.askDocs = [];
+    G.hoTally = { keep: 0, undo: 0, shelve: 0 }; G.hoSaid = {};
+    G.pendingBudget = null; G.meetState = null; G.personView = null; if (G.elect) G.elect.st = null;
+    G.rolePlaceOverride = {};
+    /* 5. 非家族接续不承前尘家产（房产、存款、股票持仓清空，由新户自己攒） */
+    G.wealth = null; G.estate = null;
+    if (G.stock && G.stock.hold) G.stock.hold = {};
+    /* 6. 异地落位新职 */
+    var ch = pickPlace(G, q.disgraced);
+    var tier = (root.ROLES[q.startRank] && root.ROLES[q.startRank].tier) || "town";
+    placeChainOnBoards(G, ch, tier);
+    var curTitle = root.titleOf(G.rank), curPlace = root.placeOf(G.rank);
+    var hist = [];
+    if (n && Array.isArray(n.terms)) {
+      n.terms.forEach(function (t) {
+        if (!t) return;
+        var ty = fin(t.y, G.year);
+        hist.push({ year: ty, age: Math.max(22, G.age - Math.max(0, G.year - ty)), title: t.title || "干部", place: n.place || "" });
+      });
+    }
+    hist.push({ year: G.year, age: G.age, title: curTitle, place: curPlace });
+    G.history = hist;
+    /* 7. 旧部托付（仅门生接续：给旧主最亲的两位在位旧部留一句话） */
+    var memoN = 0;
+    if (q.kind === "disciple") {
+      var pos = [];
+      Object.keys(oldRel).forEach(function (id) { if (id === q.npcId) return; var b = oldRel[id]; if (b && fin(b.like, 0) > 0) pos.push({ id: id, like: b.like }); });
+      pos.sort(function (a, b) { return b.like - a.like; });
+      for (var i = 0; i < pos.length && memoN < 2; i++) {
+        var nObj = findNpcSafe(pos[i].id);
+        if (!nObj || nObj.alive === false || nObj.status !== "active") continue;
+        try {
+          if (typeof root.remember === "function") root.remember(nObj, "老领导" + prevName + "离场前把门生" + G.pcName + "托付给你，望你看顾一二。", "good");
+          if (typeof root.getRel === "function") { var rb = root.getRel(nObj.id); if (rb) rb.like = clamp(fin(rb.like, 0) + 6, -100, 100); }
+          memoN++;
+        } catch (eM) { }
+      }
+    }
+    /* 8. 留痕 */
+    var kindWord = q.kind === "disciple" ? "门生接续" : "自由附身";
+    try { if (typeof root.pushLog === "function") root.pushLog(kindWord + "·第" + D.gen + "代 " + G.pcName + "接任" + curTitle + "（" + curPlace + "）：" + (q.kind === "disciple" ? "承接" + prevName + "留下的政治流派与门生故吏情谊，旧部人脉按 " + Math.round(q.relScale * 100) + "% 折算，家产不入新户。" : "以世界人物身份续行此世，前尘家产不随行，自身履历与人脉保留。"), "up"); } catch (eL2) { }
+    try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("pol", "【" + kindWord + "】第" + anc.gen + "代" + prevName + "（至" + prevTitle + "止）谢幕，第" + D.gen + "代" + G.pcName + "于" + y + "年接任" + curTitle + "（" + curPlace + "），世界时间线继续向前。"); } catch (eA2) { }
+    D.lastSucc = { gen: D.gen, name: G.pcName, prevName: prevName, absY: y, startRank: G.rank, startTitle: curTitle, place: curPlace, disgraced: q.disgraced, disgraceTier: q.disgraceTier || "", mode: q.kind };
+    try { if (G.story && Array.isArray(G.story.chron)) G.story.chron.push({ y: y, m: fin(G.month, 1), k: "dynasty", t: "第" + D.gen + "代" + G.pcName + "以" + (q.kind === "disciple" ? "门生" : "附身") + "接续" + curTitle + "（承第" + anc.gen + "代" + prevName + "遗志）" }); } catch (eSt) { }
+    try { if (typeof root.save === "function") root.save(); } catch (eS) { }
+    return { ok: true, kind: q.kind, gen: D.gen, prevName: prevName, name: G.pcName, age: G.age, rank: G.rank, title: curTitle, place: curPlace,
+      placeChain: ch, relScale: q.relScale, memoN: memoN, trait: q.traitKey, disgraced: q.disgraced, disgraceTier: q.disgraceTier || "" };
+  }
+  function succeedAsDisciple(G, npcId) {
+    var q = discipleQuote(G, npcId); if (!q.ok) return q;
+    return takeOverNonFamily(G, q);
+  }
+  function succeedAsNpc(G, npcId) {
+    var q = possessQuote(G, npcId); if (!q.ok) return q;
+    return takeOverNonFamily(G, q);
+  }
+  function observeQuote(G) {
+    G = G || G0(); if (!G) return { ok: false, err: "无存档" };
+    if (!G.ended) return { ok: false, err: "当前生涯尚未落幕，无需退场观世" };
+    return { ok: true, sinceAbsY: absY(G) };
+  }
+  function enterObserve(G) {
+    G = G || G0(); var q = observeQuote(G); if (!q.ok) return q;
+    G.observe = { on: true, sinceAbsY: absY(G), sinceMonth: fin(G.month, 1), ended: G.ended, endReason: G.endReason || "" };
+    try { if (typeof root.pushLog === "function") root.pushLog("退场观世：从此不再过问具体政务，只随世界时钟看东澜往后的年月。", "info"); } catch (e) { }
+    try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("pol", "【退场观世】" + G.pcName + "于" + absY(G) + "年谢幕，此后不掌实职，世界仍按其自身轨迹继续运转。"); } catch (e2) { }
+    try { if (typeof root.save === "function") root.save(); } catch (e3) { }
+    return { ok: true, observe: G.observe };
+  }
+  function observeDom() {
+    var r = enterObserve(G0());
+    if (!r.ok) { try { if (typeof root.toast === "function") root.toast(r.err); } catch (e) { } return r; }
+    closeDom();
+    try { if (root.HX && root.HX.worldClock && root.HX.worldClock.openDom) root.HX.worldClock.openDom(); } catch (e4) { }
+    return r;
   }
 
   /* ---------- UI：全屏弹层，不依赖 G.screen 路由，结局态与在任态都能开 ---------- */
@@ -120011,10 +120326,41 @@ var HX_GD = (function () {
     });
     if (!succCards) succCards = '<div class="stat-help" style="margin:6px 0 12px">暂无年满 22 岁且未任过家主的接棒人。可先培养家中未成年子女等其成年，或用上面的「族中立嗣」。</div>';
 
+    var discHtml = "";
+    var discList = discipleList(G);
+    if (!discList.length) {
+      discHtml = '<div class="stat-help" style="margin:6px 0 12px">尚未有在位门生。在位时提拔、照拂下属（结下靠山·门生关系）后，这里会出现可接续政治流派的人选。</div>';
+    } else {
+      discList.forEach(function (x) {
+        var q = discipleQuote(G, x.n.id);
+        if (!q.ok) { discHtml += '<div style="font-size:12.5px;color:#6B5A3E;margin:4px 0 8px">' + esc(x.n.name) + '：' + esc(q.err) + '</div>'; return; }
+        discHtml += '<div class="card" style="margin:0 0 10px;padding:11px 12px;border:1px solid #C8BFA9">'
+          + '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><b style="font-size:15px">' + esc(q.name) + '</b><span class="pill">' + q.age + ' 岁</span><span class="pill">' + esc(q.npcTitle) + '</span><span class="pill">' + esc(q.startTitle) + '</span></div>'
+          + '<div style="font-size:12.5px;line-height:1.8;margin-top:6px">接续起点：<b>' + esc(q.startTitle) + '</b>（职级 ' + q.startRank + '） · 承接政治流派与门生故吏，旧部人脉按 ' + Math.round(q.relScale * 100) + '% 折算<br>不承前尘家产、房产与股票；以他本人的年龄、职级与履历继续。</div>'
+          + '<div style="margin-top:8px"><button type="button" class="btn seal succ-disciple" data-idx="' + esc(q.npcId) + '" onclick="HX.succession.discipleDom(this)">由 ' + esc(q.name) + ' 接续为第 ' + (D.gen + 1) + ' 代</button></div></div>';
+      });
+    }
+    var possHtml = "";
+    if (G.ended) {
+      var posList = possessCandidates(G);
+      if (!posList.length) possHtml = '<div class="stat-help" style="margin:6px 0 12px">当前世界暂无符合条件的年轻在岗干部可供附身。</div>';
+      else posList.forEach(function (n) {
+        var q = possessQuote(G, n.id);
+        if (!q.ok) return;
+        possHtml += '<div class="card" style="margin:0 0 10px;padding:11px 12px;border:1px solid #C8BFA9">'
+          + '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><b style="font-size:15px">' + esc(q.name) + '</b><span class="pill">' + q.age + ' 岁</span><span class="pill">' + esc(q.npcTitle) + '</span><span class="pill">' + esc(q.startTitle) + '</span></div>'
+          + '<div style="font-size:12.5px;line-height:1.8;margin-top:6px">所在：' + esc(q.npcPlace || "—") + ' · 附身起点：<b>' + esc(q.startTitle) + '</b>（职级 ' + q.startRank + '）<br>保留其自身履历与人脉，不承前尘家产；世界时间线与全部历史继续。</div>'
+          + '<div style="margin-top:8px"><button type="button" class="btn ghost succ-possess" data-idx="' + esc(q.npcId) + '" onclick="HX.succession.possessDom(this)">附身 ' + esc(q.name) + ' 续行此世</button></div></div>';
+      });
+    }
+    var observeHtml = G.ended ? '<div style="margin:4px 0 14px;padding:10px 12px;background:#F2EDE2;border-radius:10px;font-size:12.5px;line-height:1.7">'
+      + '若暂不想接手任何人，可退场观世：保留当前世界时间线、国史与所有人物，用独立世界时钟继续看东澜往后的年月。'
+      + '<div style="margin-top:6px"><button type="button" class="btn ghost succ-observe" onclick="HX.succession.observeDom()">退场观世 · 世界继续走</button></div></div>' : "";
+
     var ancHtml = "";
     (D.ancestors || []).slice().reverse().forEach(function (a) {
       ancHtml += '<div style="font-size:12px;padding:7px 0;border-bottom:1px solid #EEE7D6"><b>第 ' + a.gen + ' 代 · ' + esc(a.name) + '</b>（谢幕时 ' + a.age + ' 岁，' + esc(a.title) + '）'
-        + '<div style="color:#6B655A">' + esc(a.endAbsY) + ' 年落幕：' + esc(a.endReason || a.ended) + (a.disgraced ? ' · 家族受挫' : '') + ' · 履历任数 ' + (a.history || []).length + '</div></div>';
+        + '<div style="color:#6B655A">' + esc(a.endAbsY) + ' 年落幕：' + esc(a.endReason || a.ended) + (a.mode === "disciple" ? ' · 门生接续' : (a.mode === "possess" ? ' · 自由附身' : '')) + (a.disgraced ? ' · 家族受挫' : '') + ' · 履历任数 ' + (a.history || []).length + '</div></div>';
     });
     var modeTxt = G.ended ? "这一代已落幕（结局：当前结算）——接棒后世界时间不回退，你以接棒人的身份继续。" : "当前仍在世：年满 50 岁可主动提前交棒（人脉传承 50%）；也可离任/退休后在结局页接棒。";
     return '<div class="succ-in" style="max-width:880px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
@@ -120025,7 +120371,10 @@ var HX_GD = (function () {
       + esc(modeTxt) + '<br>培养改变接棒人的起点职级、能力与履历标签；选谁接棒，谁就成为你之后亲手操作的人物。你修的路、治过的省、企业池与家产账本全部延续。</div>'
       + '<div class="sec-t" style="margin:12px 0 8px">一、子女培养（花家资与精力，同一人每 ' + CD_MO + ' 个月一轮）</div>' + stRows + adoptHtml
       + '<div class="sec-t" style="margin:14px 0 8px">二、选择接棒人</div>' + succCards
-      + (ancHtml ? '<div class="sec-t" style="margin:14px 0 6px">三、历代家主谱系</div>' + ancHtml : '')
+      + '<div class="sec-t" style="margin:14px 0 8px">三、门生接续（政治流派延续）</div>' + discHtml
+      + (G.ended ? '<div class="sec-t" style="margin:14px 0 8px">四、自由附身（续行世界人物）</div>' + possHtml : '')
+      + (G.ended ? '<div class="sec-t" style="margin:14px 0 8px">五、退场观世</div>' + observeHtml : '')
+      + (ancHtml ? '<div class="sec-t" style="margin:14px 0 6px">历代家主谱系</div>' + ancHtml : '')
       + '</div>';
   }
   function openDom() { var el = overlayEl(); if (!el) return false; el.innerHTML = bodyHtml(); return true; }
@@ -120072,13 +120421,49 @@ var HX_GD = (function () {
     }
     return r;
   }
+  function discipleDom(btn) {
+    if (!btn) return { ok: false };
+    var id = btn.getAttribute("data-idx"), q = discipleQuote(G0(), id);
+    if (!q.ok) { try { if (typeof root.toast === "function") root.toast(q.err); } catch (e) { } return q; }
+    var msg = "确认由门生 " + q.name + "（" + q.age + " 岁，" + (q.npcTitle || "干部") + "）接续为第 " + (ensure(G0()).gen + 1) + " 代？\n\n" + q.name + "将以「" + q.startTitle + "」异地履新，承接你留下的政治流派与门生故吏（人脉按 " + Math.round(q.relScale * 100) + "% 折算）；家产、房产与股票不随新户，上一代落幕不可撤回。";
+    try { if (typeof root.confirm === "function" && !root.confirm(msg)) return { ok: false, canceled: true }; } catch (eC) { }
+    var r = succeedAsDisciple(G0(), id);
+    if (r.ok) {
+      closeDom();
+      try { if (typeof location !== "undefined") location.hash = "#/game"; } catch (eL) { }
+      try { if (typeof root.render === "function") root.render(); } catch (eR) { }
+    } else {
+      refreshIfOpen();
+      try { if (typeof root.toast === "function") root.toast(r.err || "暂不能接续"); } catch (e2) { }
+    }
+    return r;
+  }
+  function possessDom(btn) {
+    if (!btn) return { ok: false };
+    var id = btn.getAttribute("data-idx"), q = possessQuote(G0(), id);
+    if (!q.ok) { try { if (typeof root.toast === "function") root.toast(q.err); } catch (e) { } return q; }
+    var msg = "确认附身 " + q.name + "（" + q.age + " 岁，" + (q.npcTitle || "干部") + "，" + (q.npcPlace || "现职") + "）续行此世？\n\n将以「" + q.startTitle + "」接任，保留其自身履历与人脉，不承前尘家产；世界时间线与全部历史继续。";
+    try { if (typeof root.confirm === "function" && !root.confirm(msg)) return { ok: false, canceled: true }; } catch (eC) { }
+    var r = succeedAsNpc(G0(), id);
+    if (r.ok) {
+      closeDom();
+      try { if (typeof location !== "undefined") location.hash = "#/game"; } catch (eL) { }
+      try { if (typeof root.render === "function") root.render(); } catch (eR) { }
+    } else {
+      refreshIfOpen();
+      try { if (typeof root.toast === "function") root.toast(r.err || "暂不能附身"); } catch (e2) { }
+    }
+    return r;
+  }
   function endingCardHtml() {
     if (!G0() || !G0().ended) return "";
-    var D = ensure(G0());
+    var D = ensure(G0()), discN = discipleList(G0()).length, posN = possessCandidates(G0()).length;
     return '<div class="card"><div class="card-h"><h2>家族传承 · 接棒续局</h2><span class="tagline">已传承至第 ' + D.gen + ' 代</span></div><div class="card-b">'
       + '<p style="line-height:1.8;font-size:13px">你这一生的荣辱已经写定，但家门还能往下传。由成年子女或族中晚辈接棒，不必退回开局：你修过的桥路、治过的省情、攒下的家产与全部编年史都会留给下一代。若这一代曾有污点，后辈也能接，只是要从更底层自己爬起来。</p>'
       + '<div class="btn-row" style="margin-top:10px"><button type="button" class="btn seal" onclick="HX.succession.openDom()">选择接棒人 / 看子女培养</button> '
+      + '<button type="button" class="btn ghost" onclick="HX.succession.observeDom()">退场观世 · 世界继续走</button> '
       + '<button type="button" class="btn ghost" onclick="HX.worldClock.openDom()">独立世界时钟 · 观世快进</button></div>'
+      + '<div style="font-size:12.5px;color:#6B5A3E;margin-top:8px">血脉之外，还可由在位门生接续政治流派（当前 ' + discN + ' 人可选），或在落幕后续行世界人物（当前 ' + posN + ' 人可选）。</div>'
       + '</div></div>';
   }
   function familyEntryHtml() {
@@ -120092,7 +120477,11 @@ var HX_GD = (function () {
     ensure: ensure, listKids: listKids, cultWhy: cultWhy, cultivate: cultivate, adoptQuote: adoptQuote, adoptClan: adoptClan,
     waitHeirQuote: waitHeirQuote, waitHeirAdult: waitHeirAdult, lineageSummary: lineageSummary, disgraceTierOf: disgraceTierOf,
     quote: quote, succeedWith: succeedWith, pickPlace: pickPlace,
+    discipleList: discipleList, discipleQuote: discipleQuote, succeedAsDisciple: succeedAsDisciple,
+    possessCandidates: possessCandidates, possessQuote: possessQuote, succeedAsNpc: succeedAsNpc,
+    observeQuote: observeQuote, enterObserve: enterObserve,
     openDom: openDom, closeDom: closeDom, refreshIfOpen: refreshIfOpen, cultDom: cultDom, adoptDom: adoptDom, waitHeirDom: waitHeirDom, succeedDom: succeedDom,
+    discipleDom: discipleDom, possessDom: possessDom, observeDom: observeDom,
     bodyHtml: bodyHtml, endingCardHtml: endingCardHtml, familyEntryHtml: familyEntryHtml, CULT: CULT
   };
 
@@ -120170,19 +120559,31 @@ var HX_GD = (function () {
     opts = opts || {};
     if (!G) return { ok: false, err: "无存档" };
     var prev = wcSnap(G), W = wcEnsure(G);
-    if (G.ended && !(opts.allowEnded || (W.watch && W.watch.ending === false))) {
+    var observing = !!(G.observe && G.observe.on);
+    if (G.ended && !observing && !(opts.allowEnded || (W.watch && W.watch.ending === false))) {
       return { ok: true, advancedMo: 0, absYBefore: prev.absY, absYAfter: prev.absY, paused: true,
         event: { cat: "ending", catName: "仕途终局触发", title: "当前人物已终局（" + G.ended + "）", detail: "可切换家族接棒或关闭终局暂停继续观世", absY: prev.absY } };
     }
-    var origRender = root.render, origSave = root.save, wrapped = false;
+    var origRender = root.render, origSave = root.save, origEnd = root.endGame, wrapped = false;
+    var keepEnded = G.ended, keepEndReason = G.endReason, keepAge = G.age, keepHealth = (G.stats ? G.stats.health : 0);
     try {
       if (typeof origRender === "function") { root.render = function () {}; wrapped = true; }
       if (typeof origSave === "function") root.save = function () {};
+      if (observing && typeof origEnd === "function") root.endGame = function () {};
       if (G.queue && G.queue.length) G.queue = [];
       if (G.screen) G.screen = null;
       if (G.sched && fin(G.sched.cur, 0) < 4) G.sched.cur = 4;
+      if (observing) { G.ended = null; G.endReason = ""; }
       if (typeof root.advanceMonth === "function") root.advanceMonth();
     } finally {
+      if (observing) {
+        G.ended = (G.observe && G.observe.ended) || keepEnded || G.ended;
+        G.endReason = (G.observe && G.observe.endReason) || keepEndReason || G.endReason || "";
+        G.age = keepAge;
+        if (G.stats) G.stats.health = keepHealth;
+        G.queue = []; G.screen = null; G.flow = null;
+      }
+      if (observing && typeof origEnd === "function") root.endGame = origEnd;
       if (wrapped) { root.render = origRender; root.save = origSave; }
     }
     W.totalMo++;
@@ -120250,7 +120651,7 @@ var HX_GD = (function () {
     }).join("") || '<div style="font-size:12px;color:#777">尚无大事暂停记录。</div>';
     return '<div class="wc-in" style="max-width:820px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #2C4A6E;padding-bottom:10px">'
-      + '<div><b style="font-size:19px">独立世界时钟 · 观世快进</b><div style="font-size:12px;color:#5B5246">当前 ' + absY(G) + ' 年 ' + fin(G.month, 1) + ' 月 · 第 ' + D.gen + ' 代 · 宏观景气：' + esc(cyc.phase) + ' · 累计快进 ' + W.totalMo + ' 月</div></div>'
+      + '<div><b style="font-size:19px">独立世界时钟 · 观世快进</b><div style="font-size:12px;color:#5B5246">当前 ' + absY(G) + ' 年 ' + fin(G.month, 1) + ' 月 · 第 ' + D.gen + ' 代 · 宏观景气：' + esc(cyc.phase) + ' · 累计快进 ' + W.totalMo + ' 月' + (G.observe && G.observe.on ? ' · 观世中' : '') + '</div></div>'
       + '<button type="button" class="btn ghost" onclick="HX.worldClock.closeDom()">关闭返回</button></div>'
       + '<div style="margin-top:12px">' + pauseBox + '</div>'
       + '<div class="btn-row" style="margin:0 0 12px;flex-wrap:wrap;gap:8px">'
