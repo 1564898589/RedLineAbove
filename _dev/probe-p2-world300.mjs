@@ -53,7 +53,7 @@ export default async function (page) {
           initInList: initInList, aliveInit: aliveInit, young: young,
           eraN: (G.eraLine || []).length, termNow: eraTermOf(absYear()),
           newsN: (G.news && G.news.items) ? G.news.items.length : 0,
-          histN: (G.hist && G.hist.length) ? G.hist.length : 0,
+          histN: (function () { var a = G.annals; if (Array.isArray(a)) return a.length; if (a && Array.isArray(a.arr)) return a.arr.length; return (G.hist && G.hist.length) ? G.hist.length : 0; })(),
           logN: (G.log && G.log.length) ? G.log.length : 0,
           saveLen: saveLen };
       } catch (e) { return { err: String(e) }; }
@@ -86,7 +86,7 @@ export default async function (page) {
   rec("P2W300-5 NPC 年龄合法（0–130）且无非法记录", S.every((s) => s.badAge === 0), S.map((s) => [s.atYear, s.badAge]));
   rec("P2W300-6 2150 年后世界不再依赖 2000 年初始人物（初始在册人物存活占比 < 30%）", S.filter((s) => s.absY >= 2150).every((s) => s.npcN > 0 && s.aliveInit / Math.max(1, s.npcN) < 0.30),
     S.map((s) => [s.absY, s.aliveInit, s.npcN]));
-  rec("P2W300-7 新闻/日志数组不无限膨胀（末次 ≤ 首 3 倍且 ≤ 5000，且非空）", S.every((s) => s.newsN > 0 && s.logN > 0 && s.newsN <= Math.max(5000, S[0].newsN * 3) && s.logN <= Math.max(5000, S[0].logN * 3)),
+  rec("P2W300-7 新闻/日志/编年数组不无限膨胀（末次 ≤ 首 3 倍且 ≤ 5000，且非空）", S.every((s) => s.newsN > 0 && s.logN > 0 && s.histN > 0 && s.newsN <= Math.max(5000, S[0].newsN * 3) && s.logN <= Math.max(5000, S[0].logN * 3) && s.histN <= Math.max(5000, S[0].histN * 3)),
     { news: [S[0] && S[0].newsN, last.newsN], hist: [S[0] && S[0].histN, last.histN], log: [S[0] && S[0].logN, last.logN] });
   rec("P2W300-8 调子线覆盖到 2300 年（届数 ≥ 60 且无空缺）", (last.eraN || 0) >= 60 && (last.termNow || 0) >= 59, { eraN: last.eraN, termNow: last.termNow });
   rec("P2W300-9 2300 年存档体量受控（0.93.151 词表压缩后 ≤ 580 万字）", last.saveLen > 0 && last.saveLen <= 5800000, { saveLen: last.saveLen });
