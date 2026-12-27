@@ -43088,7 +43088,12 @@ function rankUpdate(reports){
       /* GDP 与人口逐年演进 */
       /* 0.93.148 同频：上限由 1e9 提到 1e12（约三百年后省账量级），旧上限会在 2200 年后把各省 GDP 钉死、本国实际增速转负 */
       e.gdp=Math.round(clamp(e.gdp*(1+econGrowth(e,r,pcMean)),0,1e12)*10)/10;
-      e.pop=Math.round(clamp(e.pop*(1+r.range(-4,9)/1000),0,1e9)*10)/10;
+      /* 0.93.150 人丁：人口转型——生育率随实际人均收入向前沿靠拢而回落（早期约 +0.6%/年、中段持平、
+         高收入阶段约 -0.2%/年），三百年人口不再按固定斜率膨胀到 6 倍以上 */
+      var pcRatio = 0.25;
+      try { var ptPot = (typeof HX !== "undefined" && HX.macro && HX.macro.potential) ? HX.macro.potential(G) : null; if (ptPot && ptPot.pc > 0) pcRatio = ptPot.pc / 32; } catch (ePot) { }
+      var demoT = 0.55 - 0.70 * clamp((pcRatio - 0.25) / 0.75, 0, 1) - 0.20 * clamp((pcRatio - 1.0) / 0.6, 0, 1);
+      e.pop=Math.round(clamp(e.pop*(1+(demoT+r.range(-3,5)/1000)/100),0,1e9)*10)/10;
     });
     sortBoard(board);
     /* 子级折回父级：省 = Σ市、市 = Σ县、县 = Σ乡。
@@ -51854,8 +51859,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.149";
-var GAME_BUILD="2026-12-27.105";
+var GAME_VERSION="0.93.150";
+var GAME_BUILD="2026-12-27.106";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51885,6 +51890,13 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.150",name:"人丁",date:"2026-12-27",
+   lead: "人口长期结构（P1）：生育率随实际人均收入向前沿靠拢而回落——早期约 +0.6%/年、中段持平、高收入阶段约 -0.2%/年，三百年人口不再按固定斜率膨胀到 6 倍以上。",
+   groups:[
+    {kind:"tune",items:[
+      "省账人口年度增长改为随发展水平回落（人口转型）：高收入阶段自然负增长，长局人口规模趋于稳定。"
+    ]}
+   ]},
   {v:"0.93.149",name:"轻档",date:"2026-12-27",
    lead: "三百年存档瘦身第一批：「各说」去重表只留最近 500 条，三十余个逐月累积的档案块改走无损压缩打包，读档后原样还原。",
    groups:[
