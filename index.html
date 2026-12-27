@@ -33471,7 +33471,7 @@ function homeExpect(){
   var h=homeRegion(G.home);return h&&h.expect?h.expect:1;
 }
 
-function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,diffOpts){
+function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,diffOpts,modeKey){
   var origin=ORIGINS.filter(function(o){return o.key===originKey;})[0]||ORIGINS[0];
   /* 难度（V14 P3）：入局第一屏显式传进来；不传就是标准档 —— 内置模拟、
      旧入口与自动化走的都是这一条，与从前逐位一致。 */
@@ -33548,6 +33548,9 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
      eraYear 这一头现在只当旧入口的兼容位：传什么都不看。
      开局那一届由谁定调，见 _p17b 的 eraCabinetOf —— 那几张椅子上坐的是真生出来的人。 */
   var sy=START_YEAR;
+  /* 0.93.142 玩法模式：standard 标准生涯 / dynasty 家族长篇 / sandbox 自由沙盒。
+     不传（内置模拟、旧入口、旧档）一律按 standard，数值与从前逐位一致。 */
+  var mode=(modeKey==="dynasty"||modeKey==="sandbox")?modeKey:"standard";
   /* 属地链：入局页一级一级点出来的那一条（省下面的市 / 县 / 乡镇）。
      传不进来就落回本省的老口径那一套名字，模拟与旧入口都照旧能跑。 */
   var psel=null;
@@ -33609,6 +33612,7 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
        日历上别处一律走 absYear()/absYearOf() 读它，不许再就近加 2000。
        旧档没有这一格 → 补 START_YEAR，读进来的老局照旧落在第一代，一年都不差。 */
     startYear:sy,
+    playMode:mode,
     stall:0, demoteCount:0, flatCount:0, merit:0,
     /* 开局身份差异：人脉 / 成长 / 专长，真正进入玩法。
        人脉再按选中的地方校一格：城关人多、乡下人少；
@@ -33661,6 +33665,7 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
     dynasty:{v:1,gen:1,ancestors:[],clanN:0},
     annalsArc:{v:1,chunks:[]},
     worldClock:null,
+    familyBiz:null, bizMode:null, observe:null,
     queue:[], lowFamilyStreak:0, ended:null,
     sched:null, rel:{}, personView:null,
     meetState:null, screen:null, tab:"overview",
@@ -33715,6 +33720,13 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
      一是家里人的名字跟满世界的人不重名，二是它单独走一条随机流，
      不动主序列：身边那一班子人是谁、什么脾性，与本层出现之前一模一样。 */
   G.fam=makeFamily(new RNG(G.seed*1000003+47323));
+  /* 0.93.142 家族长篇：祖上留下一笔家族基金作底，记进流水；标准/沙盒不动家底。 */
+  if(mode==="dynasty"){
+    try{
+      var fb0=(window.HX&&HX.familyBiz&&HX.familyBiz.ensure)?HX.familyBiz.ensure(G):null;
+      if(fb0){fb0.fund.balance=50000;fb0.fund.style="balanced";fb0.ledger.unshift({y:absYear(),m:G.month,txt:"祖上留下的家族基金",amt:50000});}
+    }catch(eMd){}
+  }
   /* 人脉资源（conn）：背景越深，开局身边人的初始关系越好 */
   if(G.conn>0){
     [G.npc.boss,G.npc.disc].concat(G.npc.peers,G.npc.staff||[]).forEach(function(p){
@@ -51069,6 +51081,8 @@ var SAVE_DEFAULTS={
   hhChain:{seq:0,lastYm:0,events:[],seen:{}},
   dynasty:{v:1,gen:1,ancestors:[],clanN:0},
   observe:null,
+  playMode:"standard",
+  bizMode:null,
   familyBiz:null,
   annalsArc:{v:1,chunks:[]},
   /* 0.93.138 独立世界时钟与大事自动暂停状态（HX.worldClock） */
@@ -51785,11 +51799,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.141";
-var GAME_BUILD="2026-12-27.97";
+var GAME_VERSION="0.93.142";
+var GAME_BUILD="2026-12-27.98";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.142",name:"开卷",date:"2026-12-27",
+   lead: "新增开局玩法模式：标准生涯、家族长篇（自带 5 万元家族基金）与自由沙盒（年满 28 岁可随时主动退场，转入观世、接续或经营）；原有标准模式数值与流程不变。",
+   groups:[
+    {kind:"new",items:[
+      "入局第一屏新增「玩法模式」三选一：标准生涯与从前逐位一致；家族长篇开局自带 5 万元家族基金（平衡型，记入家族流水）；自由沙盒年满 28 岁后可在家族页「主动退场 · 把世界交给后来人」。",
+      "主动退场按平稳退休落幕并可直接进入退场观世、独立世界时钟、家族接棒或家族产业经营；只有自由沙盒模式开放，标准/家族长篇仍按原规则自然收束。",
+      "玩法模式写入存档（旧档自动补 standard），三种模式共用同一套 2000 年世界、事件与存档结构。"
+    ]}
+   ]},
   {v:"0.93.141",name:"家业",date:"2026-12-27",
    lead: "新增家族基金与私企轻量引擎：三档基金、五业私企、增资/分红/职业经理人/出售、在职利益冲突风评，以及下海/退休后的「退场经营」模式。",
    groups:[
@@ -54358,7 +54381,7 @@ function placeAccountHtml(n,ps){
    走一个函数而不是在 onclick 里拼 JSON —— 属性里转义一次就多漏一次。 */
 function enterGameWithPlace(hk,originKey){
   var sel=(typeof placeSelFor==="function")?placeSelFor(hk):null;
-  startGame(originKey,null,hk,sel,_traitPick,_secPick,curBgPick(),diffPickForSave());
+  startGame(originKey,null,hk,sel,_traitPick,_secPick,curBgPick(),diffPickForSave(),modePickForSave());
 }
 /* ---------- 开局那一句 ----------
    从前这一屏是一排六个年头加一张牌面：挑了哪一年，就等于提前看完了
@@ -54837,6 +54860,31 @@ function diffBlockHtml(){
       +'财政回旋、外交达成、他国经营、开战概率、制裁概率与随机事件。标准档与从前逐位相同。</div>'
     +'</div>';
 }
+var _modePick="standard";
+var PLAY_MODES=[
+  {k:"standard", n:"标准生涯", d:"2000 年入行，从基层走完一代仕途；终局后可接棒、观世、附身或退场经营。"},
+  {k:"dynasty", n:"家族长篇", d:"2000 年入行，祖上留下 5 万元家族基金作底；适合两三代人、上百年的跨代经营。"},
+  {k:"sandbox", n:"自由沙盒", d:"2000 年入行，年满 28 岁后可随时主动退场，把位子交出去，用世界时钟继续看世界或经营家业。"}
+];
+function modePickForSave(){ return (_modePick==="dynasty"||_modePick==="sandbox")?_modePick:"standard"; }
+function pickMode(k){
+  if(!PLAY_MODES.some(function(x){return x.k===k;}))return;
+  _modePick=k;
+  if(startLocal())return;
+  render();
+}
+function modeBlockHtml(){
+  var cards=PLAY_MODES.map(function(m){
+    return '<button class="diff-card'+(_modePick===m.k?" on":"")+'" aria-pressed="'+(_modePick===m.k?"true":"false")+'" onclick="pickMode(\''+m.k+'\')">'
+      +'<b>'+esc(m.n)+'</b><span>'+esc(m.d)+'</span></button>';
+  }).join("");
+  return '<div class="diff-wrap">'
+    +'<div class="pane-sub"><span class="ps-t">玩法模式</span>'
+    +'<span class="ps-hint">只改开局设定与退场自由 · 标准模式与从前一致</span></div>'
+    +'<div class="diff-grid">'+cards+'</div>'
+    +'<div class="diff-note">三种模式共用同一套 2000 年世界与存档；无论选哪一种，都不会预设通关年份，也不会强制结束你的故事。</div>'
+    +'</div>';
+}
 var START_STEPS=[
   {t:"世界与时代背景", s:"这是怎样一个时代"},
   {t:"家庭与成长环境", s:"城乡 · 家底 · 资源 · 家风"},
@@ -55110,6 +55158,7 @@ function startStepBodyHtml(hk){
       +worldIntroHtml(hk)
       +'<div class="mp-pick era-pick">'+startYearNoteHtml()+'</div>'
       +diffBlockHtml()
+      +modeBlockHtml()
       +'</section>';
   }
   if(_startStep===1){
@@ -120263,6 +120312,26 @@ var HX_GD = (function () {
     var q = possessQuote(G, npcId); if (!q.ok) return q;
     return takeOverNonFamily(G, q);
   }
+  function exitEarlyQuote(G) {
+    G = G || G0(); if (!G) return { ok: false, err: "无存档" };
+    if (G.playMode !== "sandbox") return { ok: false, err: "只有自由沙盒模式可以随时主动退场" };
+    if (G.ended) return { ok: false, err: "这一局已经落幕" };
+    if (fin(G.age, 0) < 28) return { ok: false, err: "年满 28 岁后再谈主动退场" };
+    return { ok: true, age: G.age };
+  }
+  function exitEarly(G) {
+    G = G || G0(); var q = exitEarlyQuote(G); if (!q.ok) return q;
+    var eg = (root && typeof root.endGame === "function") ? root.endGame : (typeof endGame === "function" ? endGame : null);
+    if (!eg) return { ok: false, err: "终局接口不可用" };
+    eg("retire", "主动退场，把往后的年月交给世界。", false);
+    return { ok: true, ended: G.ended, endReason: G.endReason };
+  }
+  function exitEarlyDom() {
+    var r = exitEarly(G0());
+    if (!r.ok) { try { if (typeof root.toast === "function") root.toast(r.err); } catch (e) { } return r; }
+    closeDom();
+    return r;
+  }
   function observeQuote(G) {
     G = G || G0(); if (!G) return { ok: false, err: "无存档" };
     if (!G.ended) return { ok: false, err: "当前生涯尚未落幕，无需退场观世" };
@@ -120485,7 +120554,9 @@ var HX_GD = (function () {
   function familyEntryHtml() {
     if (!G0()) return "";
     var D = ensure(G0());
-    return '<p style="margin-top:10px"><button type="button" class="btn seal" onclick="HX.succession.openDom()">子女培养与家族接棒（当前第 ' + D.gen + ' 代）</button> '
+    var sb = (G0().playMode === "sandbox" && !G0().ended && fin(G0().age, 0) >= 28)
+      ? '<button type="button" class="btn ghost" onclick="HX.succession.exitEarlyDom()">主动退场 · 把世界交给后来人</button> ' : '';
+    return '<p style="margin-top:10px">' + sb + '<button type="button" class="btn seal" onclick="HX.succession.openDom()">子女培养与家族接棒（当前第 ' + D.gen + ' 代）</button> '
       + '<button type="button" class="btn ghost" onclick="HX.worldClock.openDom()">独立世界时钟 · 观世快进</button></p>';
   }
 
@@ -120496,6 +120567,7 @@ var HX_GD = (function () {
     discipleList: discipleList, discipleQuote: discipleQuote, succeedAsDisciple: succeedAsDisciple,
     possessCandidates: possessCandidates, possessQuote: possessQuote, succeedAsNpc: succeedAsNpc,
     observeQuote: observeQuote, enterObserve: enterObserve,
+    exitEarlyQuote: exitEarlyQuote, exitEarly: exitEarly, exitEarlyDom: exitEarlyDom,
     openDom: openDom, closeDom: closeDom, refreshIfOpen: refreshIfOpen, cultDom: cultDom, adoptDom: adoptDom, waitHeirDom: waitHeirDom, succeedDom: succeedDom,
     discipleDom: discipleDom, possessDom: possessDom, observeDom: observeDom,
     bodyHtml: bodyHtml, endingCardHtml: endingCardHtml, familyEntryHtml: familyEntryHtml, CULT: CULT
