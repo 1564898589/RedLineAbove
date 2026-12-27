@@ -51853,8 +51853,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.146";
-var GAME_BUILD="2026-12-27.102";
+var GAME_VERSION="0.93.147";
+var GAME_BUILD="2026-12-27.103";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51884,6 +51884,13 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.147",name:"稳锚",date:"2026-12-27",
+   lead: "长局物价不再长期转通缩：本国通胀在高物价阶段改为封顶回落（最终锚在 2.2%），三百年后本国与列国名义增速同量级，本国占世界比不再一路归零。",
+   groups:[
+    {kind:"tune",items:[
+      "本国物价在高位时只压上限、不扣成负值：通胀目标随物价回落封顶并稳定在 2.2% 左右，避免百年后长期通缩。"
+    ]}
+   ]},
   {v:"0.93.146",name:"长世",date:"2026-12-27",
    lead: "三百年长局实测：列国长期通胀向 2% 锚收敛（不再常年 7% 以上永续复利），三百年后列国体量与本国占比重新稳住，不再出现一国独大、本国占比归零。",
    groups:[
@@ -111876,8 +111883,12 @@ var HX_GD = (function () {
          + 财政缺口 + 景气过热 + 输入性成本。原先把名义产出与工资增速整项加进来（9% × 0.22 + 9% × 0.26），
          等于把实际增长也当成通胀，二十年全国物价涨到 3 倍。 */
       var cycWave = macroCycle(G).wave;
-      var matDrag = fin(prev.cpi, 100) > 240 ? Math.min(7.0, Math.log(fin(prev.cpi, 100) / 180) * 3.0) : 0;
-      var targetInf = 1.4 + cycWave * 2.1 - matDrag + clamp(5.5 - fin(prev.unemployment, 5), -4, 4) * 0.28 + clamp(outG, -0.1, 0.2) * 5.0 + defRatio * 1.8 + (econ - 50) * 0.012 + extInfl + (r() - 0.5) * 0.85;
+      /* 0.93.147 稳锚：旧 matDrag 在 CPI>240 后常年扣 1.4~7 个点，让百年后的本国长期转通缩（约 -0.7%）、
+         名义增速掉到 1% 上下，被列国 4% 上下的常态名义增速甩开（本国占世界比 12%→0）。
+         现在改为封顶：物价越高上限越低，最终回落到 2.2% 的长期常态，与列国 2% 锚同量级。 */
+      var cpiPrev = fin(prev.cpi, 100);
+      var infCap = cpiPrev > 240 ? 2.2 + Math.max(0, 5.0 - Math.log(cpiPrev / 180) * 2.5) : 12;
+      var targetInf = 1.4 + cycWave * 2.1 + clamp(5.5 - fin(prev.unemployment, 5), -4, 4) * 0.28 + clamp(outG, -0.1, 0.2) * 5.0 + defRatio * 1.8 + (econ - 50) * 0.012 + extInfl + (r() - 0.5) * 0.85;
 
       /* 2) 物流与口岸：从交通网络取物流成本，口岸省份出口更顺 */
       var logiCost = 0;
@@ -111891,6 +111902,7 @@ var HX_GD = (function () {
       var gm = null;
       try { gm = goodsClear(eList, payroll, g, pop, ext, tradeOpen, led); } catch (eG) { gm = null; }
       if (gm) targetInf += clamp(gm.infl * 0.35, -1.2, 1.5);
+      if (targetInf > infCap) targetInf = infCap;
       var inflation = r2(clamp(fin(prev.inflation, 1.8) * 0.5 + targetInf * 0.5, -1.5, 12));
       var cpi = r2(fin(prev.cpi, 100) * (1 + inflation / 100));
       var realIncome = Math.round(payroll / (cpi / 100));
