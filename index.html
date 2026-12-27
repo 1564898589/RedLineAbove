@@ -33550,7 +33550,7 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
   var sy=START_YEAR;
   /* 0.93.142 玩法模式：standard 标准生涯 / dynasty 家族长篇 / sandbox 自由沙盒。
      不传（内置模拟、旧入口、旧档）一律按 standard，数值与从前逐位一致。 */
-  var mode=(modeKey==="dynasty"||modeKey==="sandbox")?modeKey:"standard";
+  var mode=(modeKey==="dynasty"||modeKey==="sandbox"||modeKey==="term")?modeKey:"standard";
   /* 属地链：入局页一级一级点出来的那一条（省下面的市 / 县 / 乡镇）。
      传不进来就落回本省的老口径那一套名字，模拟与旧入口都照旧能跑。 */
   var psel=null;
@@ -33665,7 +33665,7 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
     dynasty:{v:1,gen:1,ancestors:[],clanN:0},
     annalsArc:{v:1,chunks:[]},
     worldClock:null,
-    familyBiz:null, bizMode:null, observe:null,
+    familyBiz:null, bizMode:null, observe:null, termQuest:null,
     queue:[], lowFamilyStreak:0, ended:null,
     sched:null, rel:{}, personView:null,
     meetState:null, screen:null, tab:"overview",
@@ -33727,6 +33727,10 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
       if(fb0){fb0.fund.balance=50000;fb0.fund.style="balanced";fb0.ledger.unshift({y:absYear(),m:G.month,txt:"祖上留下的家族基金",amt:50000});}
     }catch(eMd){}
   }
+  /* 0.93.143 任期剧本：开局发一份十年责任状（基线取当前辖区账），逐年记账，届满考评。 */
+  if(mode==="term"){
+    try{if(window.HX&&HX.termQuest&&HX.termQuest.begin)HX.termQuest.begin(G);}catch(eTq){}
+  }
   /* 人脉资源（conn）：背景越深，开局身边人的初始关系越好 */
   if(G.conn>0){
     [G.npc.boss,G.npc.disc].concat(G.npc.peers,G.npc.staff||[]).forEach(function(p){
@@ -33769,7 +33773,8 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
       +(tr?("档案上那一栏写着「"+tr.name+"」。"+tr.line+"\n"):"")
       +"同样的政绩在这里折成 "+homeR.achMul.toFixed(2)+" 倍，考核的尺子是全国基准的 "
       +homeR.expect.toFixed(2)+" 倍。\n"
-      +"日子怎么过、头一个月先办哪件事，都写在「应知应会」那一格里，随时可查。",
+      +"日子怎么过、头一个月先办哪件事，都写在「应知应会」那一格里，随时可查。"
+      +(mode==="term"?"\n任期剧本：十年任期已开始，四项责任状见左侧「任期答卷」，每年年报里都会记一笔进度。":""),
     html:(typeof firstDaySay==="function"?firstDaySay():""),ok:true}});
   triggerFestival();
   if(window.HX&&HX.admin&&HX.admin.boot)HX.admin.boot(G);
@@ -35143,6 +35148,8 @@ function yearEnd(){
   if(typeof crYearTick==="function"){try{crYearTick();}catch(e){}}
   /* 编年史落页：放在所有年度结算之后，摘的就是这一年全部的账
      （邸报/经济/派系台账/旧事回访），不与任何分支抢占执行顺序。 */
+  /* 任期剧本（0.93.143）：每年年末记一份责任状进度，满十年自动届末考评 */
+  try{if(window.HX&&HX.termQuest&&HX.termQuest.tickYear)HX.termQuest.tickYear(G,reports);}catch(eTQ){}
   if(typeof hxAnnalsYear==="function"){try{hxAnnalsYear(reports);}catch(e){}}
   /* V13：国际世界年度演变（外交/贸易/战争）先结算，新闻中心随后读取其事件编发报道 */
   try{if(window.HX&&HX.intl&&HX.intl.yearTick)HX.intl.yearTick(G,reports);}catch(eIntl){}
@@ -51084,6 +51091,8 @@ var SAVE_DEFAULTS={
   playMode:"standard",
   bizMode:null,
   familyBiz:null,
+  /* 0.93.143 任期剧本「一任主政十年」：责任状基线、逐年进度与考评结果（仅任期剧本模式非空）。 */
+  termQuest:null,
   annalsArc:{v:1,chunks:[]},
   /* 0.93.138 独立世界时钟与大事自动暂停状态（HX.worldClock） */
   worldClock:null,
@@ -51799,8 +51808,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.142";
-var GAME_BUILD="2026-12-27.98";
+var GAME_VERSION="0.93.143";
+var GAME_BUILD="2026-12-27.99";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51810,7 +51819,7 @@ var RELEASE_NOTES=[
    lead: "《红线之上》v1.0 正式版：把已经做成的世界做稳、做实、做完整——世界不再有预设终点，家族、事业与国家都能接着往下走。",
    groups:[
     {kind:"new",items:[
-      "三种开局模式：标准生涯、家族长篇（自带一笔祖上留下的家族基金）、自由沙盒（年满 28 岁可随时主动退场，把世界交给后来人）。",
+      "四种开局模式：标准生涯、家族长篇（自带一笔祖上留下的家族基金）、自由沙盒（年满 28 岁可随时主动退场，把世界交给后来人）、任期剧本（十年任期四项责任状，届满考评后可留任或退场）。",
       "跨代与多路径接续：子女自然成家生育、多代接棒、门生承接政治流派与旧部、落幕后自由附身世界人物、退场观世。",
       "家族基金与私企经营：三档基金、五业私企、增资分红、职业经理人、出售与破产；下海或退休后可接手家业继续经营，在职期间产业规模过大有利益冲突风评。",
       "独立世界时钟：按月、季、年或三年推进历史，遇战事、宏观危机、高层更替、家族变故等大事自动暂停。"
@@ -51830,6 +51839,15 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.143",name:"答卷",date:"2026-12-27",
+   lead: "新增第四种玩法「任期剧本 · 一任主政十年」：开局发一份发展、民生、平安、家底四项责任状，逐年记账，届满（或任内满两年提前）考评优秀／称职／基本称职／不称职，考完可继续留任或就此退场。",
+   groups:[
+    {kind:"new",items:[
+      "入局玩法模式新增「任期剧本」：十年任期，开局即下达四项责任状，每年年报里记一笔进度。",
+      "主界面新增「任期答卷」入口：随时查看四项进度与综合得分，任内满两年可提前申请考评。",
+      "届满考评结果记入履历、邸报与编年；考评后可选择继续留任（按常规生涯接着走）或就此退场。"
+    ]}
+   ]},
   {v:"0.93.142",name:"开卷",date:"2026-12-27",
    lead: "新增开局玩法模式：标准生涯、家族长篇（自带 5 万元家族基金）与自由沙盒（年满 28 岁可随时主动退场，转入观世、接续或经营）；原有标准模式数值与流程不变。",
    groups:[
@@ -54889,9 +54907,10 @@ var _modePick="standard";
 var PLAY_MODES=[
   {k:"standard", n:"标准生涯", d:"2000 年入行，从基层走完一代仕途；终局后可接棒、观世、附身或退场经营。"},
   {k:"dynasty", n:"家族长篇", d:"2000 年入行，祖上留下 5 万元家族基金作底；适合两三代人、上百年的跨代经营。"},
-  {k:"sandbox", n:"自由沙盒", d:"2000 年入行，年满 28 岁后可随时主动退场，把位子交出去，用世界时钟继续看世界或经营家业。"}
+  {k:"sandbox", n:"自由沙盒", d:"2000 年入行，年满 28 岁后可随时主动退场，把位子交出去，用世界时钟继续看世界或经营家业。"},
+  {k:"term", n:"任期剧本", d:"十年任期，一任主政：开局发一份发展、民生、平安、家底四项责任状，逐年记账，届满考评；考完可留任或退场。"}
 ];
-function modePickForSave(){ return (_modePick==="dynasty"||_modePick==="sandbox")?_modePick:"standard"; }
+function modePickForSave(){ return (_modePick==="dynasty"||_modePick==="sandbox"||_modePick==="term")?_modePick:"standard"; }
 function pickMode(k){
   if(!PLAY_MODES.some(function(x){return x.k===k;}))return;
   _modePick=k;
@@ -54907,7 +54926,7 @@ function modeBlockHtml(){
     +'<div class="pane-sub"><span class="ps-t">玩法模式</span>'
     +'<span class="ps-hint">只改开局设定与退场自由 · 标准模式与从前一致</span></div>'
     +'<div class="diff-grid">'+cards+'</div>'
-    +'<div class="diff-note">三种模式共用同一套 2000 年世界与存档；无论选哪一种，都不会预设通关年份，也不会强制结束你的故事。</div>'
+    +'<div class="diff-note">四种模式共用同一套 2000 年世界与存档；无论选哪一种，都不会预设通关年份，也不会强制结束你的故事。</div>'
     +'</div>';
 }
 var START_STEPS=[
@@ -55593,6 +55612,9 @@ function navbarHtml(){
     nbBtn({go:"openScreen('map')",icon:"map",label:"全国地图",desc:esc(GEO_COUNTRY)+" · "+MAP_REGIONS.length+" 个省级区域"}),
     nbBtn({go:"openScreen('rank')",icon:"rank",label:esc(rankTierLabel(boardKey()))+"排名",desc:esc(boardName())})
   ];
+  if(G.playMode==="term"&&window.HX&&HX.termQuest){
+    gov.unshift(nbBtn({go:"HX.termQuest.openDom()",icon:"seal",label:"任期答卷",desc:esc(HX.termQuest.navDesc(G)),badge:HX.termQuest.navBadge(G),hot:HX.termQuest.navHot(G)}));
+  }
   var folk=[
     nbBtn({go:"openScreen('dossier')",icon:"people",label:"干部档案",desc:"项目 "+actCnt+" · 隐患 "+riskCnt+" · 把柄 "+intelCnt}),
     nbBtn({go:"openScreen('bank')",icon:"budget",label:"个人财务"+((function(){try{if(window.HX&&HX.wealth&&HX.wealth.netWorth){if(HX.wealth._state)HX.wealth._state();var _nw=HX.wealth.netWorth(G);return '<span class="nbl-nw">¥'+String(Math.round(_nw)).replace(/\B(?=(\d{3})+(?!\d))/g,",")+'</span>';}}catch(eNW){}return "";})()),desc:esc((window.HX&&HX.bank&&HX.bank.navHint)?HX.bank.navHint(G):"账户 · 存款 · 理财 · 贷款")+((function(){try{if(window.HX&&HX.wealth&&HX.wealth.netWorth){if(HX.wealth._state)HX.wealth._state();var _nw=HX.wealth.netWorth(G);return " · 净资产 ¥"+String(Math.round(_nw)).replace(/\B(?=(\d{3})+(?!\d))/g,",");}}catch(eNW){}return "";})())}),
@@ -121202,6 +121224,208 @@ var HX_GD = (function () {
     step: wcStep, fastForward: wcFastForward,
     openDom: wcOpen, closeDom: wcClose, refreshIfOpen: wcRefresh,
     stepDom: wcStepDom, ffDom: wcFfDom, toggleCatDom: wcToggleCat, bodyHtml: wcBodyHtml
+  };
+
+  /* ============================================================
+     HX.termQuest —— 任期剧本「一任主政 · 十年答卷」（P2 余项，0.93.143「答卷」）
+     · 只在「任期剧本」模式启用：十年任期（两届），开局发一份四项责任状；
+     · 每年年末记一份进度，满十年自动届末考评：优秀 / 称职 / 基本称职 / 不称职；
+     · 任内满两年可提前申请考评；考评后可继续留任，也可就此退场。
+     ============================================================ */
+  var TQ_YEARS = 10;
+  var TQ_ITEMS = [
+    { k: "econ", n: "发展账", tgt: 5, desc: "辖区经济指数较开局提升 5 点以上" },
+    { k: "live", n: "民生账", tgt: 12, desc: "民生指数较开局提升 12 点以上" },
+    { k: "safe", n: "平安账", tgt: 10, desc: "安全指数较开局提升 10 点以上" },
+    { k: "fin", n: "家底账", tgt: 3, desc: "财政指数较开局提升 3 点以上，且负债指数不超过开局 5 点以上" }
+  ];
+  function tqG() { return root.G || null; }
+  function tqNum(v) { v = +v; return isFinite(v) ? v : 0; }
+  function tqSnap(G) {
+    var l = G.local || {}, h = G.hidden || {};
+    return { y: fin(G.year, 1), absY: absY(G), economy: tqNum(l.economy), livelihood: tqNum(l.livelihood), safety: tqNum(l.safety),
+      finance: tqNum(l.finance), debt: tqNum(l.debt), discipline: tqNum(h.discipline) };
+  }
+  function tqEnsure(G) {
+    if (!G) return null;
+    if (!G.termQuest || typeof G.termQuest !== "object") G.termQuest = null;
+    return G.termQuest;
+  }
+  function tqScore(G) {
+    var Q = G.termQuest; if (!Q || !Q.base) return { score: 0, items: [], okN: 0, bad: false };
+    var b = Q.base, c = tqSnap(G), p = {};
+    p.econ = clamp((c.economy - b.economy) / 5, 0, 1);
+    p.live = clamp((c.livelihood - b.livelihood) / 12, 0, 1);
+    p.safe = clamp((c.safety - b.safety) / 10, 0, 1);
+    p.fin = 0.5 * clamp((c.finance - b.finance) / 3, 0, 1) + 0.5 * (c.debt <= b.debt + 5 ? 1 : clamp((b.debt + 15 - c.debt) / 10, 0, 1));
+    var TKMAP = { econ: "economy", live: "livelihood", safe: "safety", fin: "finance" };
+    var items = TQ_ITEMS.map(function (it) {
+      var cur = c[TKMAP[it.k]], base = b[TKMAP[it.k]];
+      var ok = it.k === "fin" ? (c.finance >= b.finance + 3 && c.debt <= b.debt + 5) : (cur >= base + it.tgt);
+      return { k: it.k, n: it.n, cur: Math.round(cur * 10) / 10, base: Math.round(base * 10) / 10, ok: ok, p: p[it.k], desc: it.desc };
+    });
+    var raw = Math.round((p.econ + p.live + p.safe + p.fin) / 4 * 100);
+    var bad = (G.ended === "fall" || G.ended === "purge" || G.ended === "fire") || c.discipline >= 80;
+    return { score: raw, items: items, okN: items.filter(function (x) { return x.ok; }).length, bad: bad };
+  }
+  function tqGrade(sc) {
+    if (sc.bad) return { g: "不称职", c: "#8C3A2B", note: "任内触及底线：受处分、落马、被辞退，或纪律关注过重" };
+    if (sc.score >= 90) return { g: "优秀", c: "#2C6E49", note: "四项责任状全面兑现，组织评价很高" };
+    if (sc.score >= 70) return { g: "称职", c: "#2C4A6E", note: "主要目标达成，任内有实绩" };
+    if (sc.score >= 55) return { g: "基本称职", c: "#9A7426", note: "有进展，但短板明显" };
+    return { g: "不称职", c: "#8C3A2B", note: "责任状大多没有兑现" };
+  }
+  function tqBegin(G) {
+    G = G || tqG(); if (!G) return null;
+    if (G.termQuest && G.termQuest.v === 1) return G.termQuest;
+    var s = tqSnap(G);
+    G.termQuest = { v: 1, years: TQ_YEARS, startAbsY: absY(G), base: s, hist: [], done: false, result: null, continued: false };
+    try { if (typeof root.pushLog === "function") root.pushLog("任期剧本·一任主政：十年责任状已下达，发展、民生、平安、家底四项逐年记账。", "info"); } catch (e0) { }
+    return G.termQuest;
+  }
+  function tqTickYear(G, reports) {
+    G = G || tqG(); if (!G) return null;
+    var Q = tqEnsure(G); if (!Q || Q.done) return null;
+    var c = tqSnap(G), sc = tqScore(G);
+    Q.hist.push({ y: c.y, absY: c.absY, economy: c.economy, livelihood: c.livelihood, safety: c.safety, finance: c.finance, debt: c.debt, discipline: c.discipline, score: sc.score, okN: sc.okN });
+    if (Q.hist.length > 12) Q.hist.splice(0, Q.hist.length - 12);
+    if (Array.isArray(reports)) {
+      var line = "任期责任状：第 " + Math.min(c.y, Q.years) + " 年 / " + Q.years + " 年，已达标 " + sc.okN + "/4 项（综合 " + sc.score + " 分）。";
+      var miss = sc.items.filter(function (x) { return !x.ok; }).map(function (x) { return x.n; });
+      if (miss.length) line += "未达标：" + miss.join("、") + "。";
+      reports.push(line);
+    }
+    if (c.y >= Q.years && !Q.done) tqSettle(G, reports);
+    return Q;
+  }
+  function tqSettle(G, reports) {
+    G = G || tqG(); if (!G) return null;
+    var Q = tqEnsure(G); if (!Q) return null;
+    if (Q.done) return Q.result;
+    var sc = tqScore(G), gd = tqGrade(sc);
+    Q.done = true;
+    Q.result = { grade: gd.g, color: gd.c, note: gd.note, score: sc.score, okN: sc.okN, absY: absY(G), atYear: fin(G.year, 1),
+      items: sc.items.map(function (x) { return { k: x.k, n: x.n, cur: x.cur, base: x.base, ok: x.ok }; }) };
+    var st = G.stats || {};
+    var eff = gd.g === "优秀" ? { achievement: 4, trust: 3, popularity: 3 } : gd.g === "称职" ? { achievement: 2, trust: 1 } : gd.g === "基本称职" ? { trust: -1 } : { achievement: -2, trust: -3 };
+    Object.keys(eff).forEach(function (k) { if (typeof st[k] === "number") st[k] = clamp(st[k] + eff[k], 0, 100); });
+    try { if (typeof root.pushLog === "function") root.pushLog("任期届满考评：" + gd.g + "（综合 " + sc.score + " 分，达标 " + sc.okN + "/4 项）。", gd.g === "不称职" ? "down" : "up"); } catch (e1) { }
+    try { if (typeof root.hxAnnalsLine === "function") root.hxAnnalsLine("pol", "【任期考评】" + (G.pcName || "本官") + "十年任期届满，届末考评「" + gd.g + "」（综合 " + sc.score + " 分，达标 " + sc.okN + "/4 项）。"); } catch (e2) { }
+    if (Array.isArray(reports)) reports.push("任期届满考评：" + gd.g + "（综合 " + sc.score + " 分，达标 " + sc.okN + "/4 项）。" + gd.note + "。");
+    try { if (typeof root.save === "function") root.save(); } catch (e3) { }
+    return Q.result;
+  }
+  function tqEarlyQuote(G) {
+    G = G || tqG(); if (!G) return { ok: false, err: "无存档" };
+    var Q = tqEnsure(G); if (!Q) return { ok: false, err: "当前不是任期剧本" };
+    if (Q.done) return { ok: false, err: "任期已考评完毕" };
+    if (fin(G.year, 1) < 3) return { ok: false, err: "任内满两年后才好申请提前考评" };
+    return { ok: true, year: fin(G.year, 1) };
+  }
+  function tqNavDesc(G) {
+    G = G || tqG(); var Q = G ? tqEnsure(G) : null;
+    if (!Q) return "任期责任状";
+    if (Q.done && Q.result) return "届末考评「" + Q.result.grade + "」· 综合 " + Q.result.score + " 分 · 点击查看答卷";
+    var sc = tqScore(G);
+    return "第 " + Math.min(fin(G.year, 1), Q.years) + " / " + Q.years + " 年 · 已达标 " + sc.okN + "/4 项 · 综合 " + sc.score + " 分";
+  }
+  function tqNavBadge(G) {
+    G = G || tqG(); var Q = G ? tqEnsure(G) : null;
+    if (!Q) return "";
+    if (Q.done && Q.result) return '<span class="badge">' + esc(Q.result.grade.slice(0, 1)) + '</span>';
+    return '<span class="badge">' + Math.max(0, Q.years - Math.min(fin(G.year, 1), Q.years)) + '</span>';
+  }
+  function tqNavHot(G) {
+    G = G || tqG(); var Q = G ? tqEnsure(G) : null;
+    return !!(Q && Q.done && Q.result && !Q.continued);
+  }
+  function tqBodyHtml(G) {
+    G = G || tqG(); if (!G) return "";
+    var Q = tqEnsure(G);
+    if (!Q) return '<div style="padding:16px;font-size:13px">当前这一局不是任期剧本模式。</div>';
+    var sc = tqScore(G), res = Q.result;
+    var yr = Math.min(fin(G.year, 1), Q.years);
+    var bar = function (p) {
+      var w = Math.round(clamp(p, 0, 1) * 100);
+      return '<div style="height:7px;background:#E8E1D2;border-radius:4px;overflow:hidden;margin-top:4px"><div style="height:100%;width:' + w + '%;background:' + (w >= 100 ? "#2C6E49" : "#2C4A6E") + '"></div></div>';
+    };
+    var itemsHtml = sc.items.map(function (it) {
+      var pct = Math.round(clamp(it.p, 0, 1) * 100);
+      return '<div class="card" style="margin:0 0 8px;padding:9px 11px">'
+        + '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + esc(it.n) + '</b>'
+        + '<span class="pill" style="background:' + (it.ok ? "#E7F3EC;color:#2C6E49" : "#F3EEE2;color:#6B655A") + '">' + (it.ok ? "已达标" : "未达标") + ' · ' + pct + '%</span></div>'
+        + '<div style="font-size:12.5px;line-height:1.7;margin-top:4px">' + esc(it.desc) + '<br>开局 <b>' + it.base + '</b> → 现在 <b>' + it.cur + '</b>'
+        + (it.k === "fin" ? '（负债指数 ' + Math.round(tqNum((G.local || {}).debt) * 10) / 10 + '，开局 ' + Math.round(Q.base.debt * 10) / 10 + '）' : '') + '</div>'
+        + bar(it.p) + '</div>';
+    }).join("");
+    var resHtml = "";
+    if (res) {
+      resHtml = '<div class="card" style="margin:10px 0 12px;padding:12px 14px;border:1px solid ' + res.color + ';background:#FBF9F4">'
+        + '<div style="font-size:18px;font-weight:700;color:' + res.color + '">届末考评：' + esc(res.grade) + ' <span style="font-size:13px;color:#5B5246;font-weight:400">综合 ' + res.score + ' 分 · 达标 ' + res.okN + '/4 项 · ' + res.absY + ' 年</span></div>'
+        + '<div style="font-size:12.5px;line-height:1.8;margin-top:6px">' + esc(res.note) + '。考评结果已记入履历、邸报与编年。</div>'
+        + (Q.continued ? '<div style="font-size:12.5px;color:#2C6E49;margin-top:6px">已选择继续留任：往后按常规生涯继续走，任期答卷保留可查。</div>'
+          : '<div class="btn-row" style="margin-top:8px"><button type="button" class="btn seal tq-continue" onclick="HX.termQuest.continueDom()">继续留任 · 按常规生涯接着走</button>'
+            + '<button type="button" class="btn ghost tq-retire" onclick="HX.termQuest.retireDom()">就此退场 · 交班给后来人</button></div>')
+        + '</div>';
+    } else {
+      var eq = tqEarlyQuote(G);
+      resHtml = '<div style="margin:10px 0 12px;font-size:12.5px;line-height:1.7;color:#5B5246">任期还剩 <b>' + Math.max(0, Q.years - yr) + '</b> 年。'
+        + '满 ' + Q.years + ' 年自动考评；任内满两年可提前交卷。'
+        + (eq.ok ? '<div class="btn-row" style="margin-top:6px"><button type="button" class="btn ghost tq-settle" onclick="HX.termQuest.settleDom()">提前申请届末考评</button></div>'
+          : '<div style="margin-top:4px;color:#9A7426">' + esc(eq.err) + '</div>') + '</div>';
+    }
+    return '<div class="tq-in" style="max-width:820px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px">'
+      + '<div><b style="font-size:19px">任期答卷 · 一任主政十年</b><div style="font-size:12px;color:#5B5246">' + absY(G) + ' 年 ' + fin(G.month, 1) + ' 月 · ' + esc(G.pcName || "") + ' · 第 ' + yr + ' 年 / ' + Q.years + ' 年</div></div>'
+      + '<button type="button" class="btn ghost" onclick="HX.termQuest.closeDom()">关闭返回</button></div>'
+      + '<div style="margin-top:10px">' + itemsHtml + '</div>' + resHtml + '</div>';
+  }
+  function tqOverlay() {
+    if (typeof document === "undefined") return null;
+    var el = document.getElementById("hxTqOv");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "hxTqOv";
+      el.style.cssText = "position:fixed;inset:0;z-index:99997;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px;-webkit-overflow-scrolling:touch";
+      (document.body || document.documentElement).appendChild(el);
+    }
+    return el;
+  }
+  function tqOpenDom() { var el = tqOverlay(); if (!el) return false; el.innerHTML = tqBodyHtml(tqG()); return true; }
+  function tqCloseDom() { var el = (typeof document !== "undefined") ? document.getElementById("hxTqOv") : null; if (el && el.parentNode) el.parentNode.removeChild(el); return true; }
+  function tqRefresh() { var el = (typeof document !== "undefined") ? document.getElementById("hxTqOv") : null; if (el) el.innerHTML = tqBodyHtml(tqG()); }
+  function tqSettleDom() {
+    var G = tqG(); var r = tqSettle(G);
+    tqRefresh();
+    try { if (r && typeof root.toast === "function") root.toast("届末考评：" + r.grade + "（综合 " + r.score + " 分）"); } catch (e) { }
+    try { if (typeof root.save === "function") root.save(); } catch (e2) { }
+    return r;
+  }
+  function tqContinueDom() {
+    var G = tqG(); var Q = tqEnsure(G); if (!Q) return { ok: false };
+    Q.continued = true;
+    try { if (typeof root.pushLog === "function") root.pushLog("任期届满，考评后选择继续留任。", "info"); } catch (e) { }
+    tqRefresh();
+    try { if (typeof root.save === "function") root.save(); } catch (e2) { }
+    try { if (typeof root.render === "function") root.render(); } catch (e3) { }
+    return { ok: true };
+  }
+  function tqRetireDom() {
+    var G = tqG(); var Q = tqEnsure(G);
+    var eg = (root && typeof root.endGame === "function") ? root.endGame : null;
+    if (!eg) return { ok: false };
+    var g = Q && Q.result ? Q.result.grade : "";
+    eg("retire", "十年任期届满" + (g ? ("，考评" + g) : "") + "，就此交班给后来人。", false);
+    tqCloseDom();
+    return { ok: true, ended: G && G.ended };
+  }
+  HX.termQuest = {
+    YEARS: TQ_YEARS, ITEMS: TQ_ITEMS,
+    ensure: tqEnsure, begin: tqBegin, tickYear: tqTickYear, settle: tqSettle, earlyQuote: tqEarlyQuote,
+    score: tqScore, grade: tqGrade,
+    navDesc: tqNavDesc, navBadge: tqNavBadge, navHot: tqNavHot,
+    bodyHtml: tqBodyHtml, openDom: tqOpenDom, closeDom: tqCloseDom, refreshIfOpen: tqRefresh,
+    settleDom: tqSettleDom, continueDom: tqContinueDom, retireDom: tqRetireDom
   };
 })(typeof window !== "undefined" ? window : this);
 
