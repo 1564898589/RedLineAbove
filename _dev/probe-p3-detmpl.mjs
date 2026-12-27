@@ -24,8 +24,11 @@ export default async function (page) {
     function uniq(arr){ var m={},n=0; arr.forEach(function(s){ if(!m[s]){m[s]=1;n++;} }); return n; }
     var leadArr=alt.map(function(x){return x.b[0]||'';});
     var tailArr=alt.map(function(x){return x.b[x.b.length-1]||'';});
+    var MV=((G.multiVoice&&G.multiVoice.events)||[]);
+    var foreignMV=MV.filter(function(e){return /王国|共和国|联盟|制裁|通讯社|外电|央行/.test(e.title||'');}).length;
+    var domMV=MV.filter(function(e){return e.voices&&e.voices.length===4;}).length;
     return {
-      n:all.length, altN:alt.length,
+      n:all.length, altN:alt.length, mvN:MV.length, foreignMV:foreignMV, domMV:domMV,
       legacy:cnt(/把目光放在了别处/),
       meta:cnt(/本条由真实市场|真实市场与经营状态触发|本条为督办回应稿/),
       causeLabel:cnt(/成因：/),
@@ -50,6 +53,8 @@ export default async function (page) {
   ok("P3T-7 正文无 undefined/NaN/[object 字样", r.badTxt === 0, { badTxt: r.badTxt });
   ok("P3T-8 采样量足够（12 年新闻 ≥ 20 条）", r.n >= 20, { n: r.n });
   ok("P3T-9 政策/公报稿无「本条来自/本条据年度公报整理」台账口吻且公报稿有新写法", r.meta2 === 0 && r.gazN >= 1, { meta2: r.meta2, gazN: r.gazN });
+  ok("P3T-10 涉外稿件不再套国内四份自述", r.foreignMV === 0, { mvN: r.mvN, foreignMV: r.foreignMV });
+  ok("P3T-11 国内事件四份自述仍齐全", r.domMV >= 1, { domMV: r.domMV });
   out.forEach(function (s) { console.log(s); });
   console.log("SUMMARY " + out.filter(function (s) { return s.indexOf("PASS ") === 0; }).length + "/" + out.length);
   return r;

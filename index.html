@@ -51859,8 +51859,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.153";
-var GAME_BUILD="2026-12-27.109";
+var GAME_VERSION="0.93.154";
+var GAME_BUILD="2026-12-27.110";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51890,6 +51890,13 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.154",name:"涉外",date:"2026-12-27",
+   lead: "各说去错配（P3 文本去模板第三批）：涉外新闻不再硬套国内四份自述——外国遭灾、别国被制裁的稿子不会再被写成「上面说……是为我们好」。",
+   groups:[
+    {kind:"fix",items:[
+      "国际频道稿件与全球财经快讯不再生成国内四份立场自述（直接当事人/受损群体/对手派系/上级组织者），国内政策、事故灾害、人事任免照旧。"
+    ]}
+   ]},
   {v:"0.93.153",name:"稿风",date:"2026-12-27",
    lead: "文本去模板第二批（P3）：政策稿与公报稿不再套用「本条来自……台账」「本条据年度公报整理」的台账口吻，改按报馆口吻轮换；政策记录正文与年内记录也换了写法。",
    groups:[
@@ -62883,6 +62890,10 @@ function hxFacTick(){
   function onNews(G, it) {
     if (!G || !it || it.same) return null;
     if (fin(it.importance, 1) < 2) return null;
+    /* 0.93.154 涉外稿不套国内四声：四份自述写的是本国官场里的当事人/受损群体/对手派系/上级，
+       外国遭灾、别国被制裁这类稿子硬套会变成「上面说某国被制裁是为我们好」，与事实不符 */
+    if (it.cat === "intl") return null;
+    if (/^(glb|intl):/.test(String(it.eventKey || ""))) return null;
     var kind = classify(it);
     if (!kind) return null;
     return land(G, { kind: kind, title: it.title, sub: it.sub || "", place: it.place || "", outlet: it.outlet || "", newsId: it.id, eventKey: it.eventKey || "", cat: it.cat, facts: it.facts || [], people: it.people || [] });
