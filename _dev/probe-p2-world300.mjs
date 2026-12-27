@@ -48,7 +48,7 @@ export default async function (page) {
         try { var t = grabSaveText(G); if (t) saveLen = t.length; } catch (eS) {}
         return { absY: absYear(), gdp: Math.round(gdp), pop: Math.round(pop), minPop: Math.round(minPop), bad: bad, cbad: cbad, infl: N.inflation, cpi: N.cpi, u: N.unemployment,
           debt: +maxDebt.toFixed(2), share: (I && I.own) ? +(I.own.share*100).toFixed(2) : null,
-          maxCountry: world > 0 ? +(maxCountry/world*100).toFixed(1) : null, minStab: +minStab.toFixed(1), maxInfl: +maxInfl.toFixed(1),
+          maxCountry: world > 0 ? +(maxCountry/world*100).toFixed(1) : null, minStab: +minStab.toFixed(1), maxInfl: +maxInfl.toFixed(1), world: Math.round(world),
           tension: (I && I.w) ? I.w.tension : null, npcN: npcN, deadN: deadN, badAge: badAge,
           initInList: initInList, aliveInit: aliveInit, young: young,
           eraN: (G.eraLine || []).length, termNow: eraTermOf(absYear()),
@@ -73,13 +73,13 @@ export default async function (page) {
   const r = await page.eval(`window.__w300go(300)`);
   const S = r.snaps || [];
   console.log("  三百年推进: " + r.ms + "ms, 推进月数=" + r.months + ", 年=" + S.map((x) => x.absY).join(","));
-  for (const s of S) console.log("   " + s.atYear + "年(" + s.absY + "): gdp=" + s.gdp + " pop=" + s.pop + " infl=" + s.infl + " u=" + s.u + " debt=" + s.debt + " share=" + s.share + " maxC=" + s.maxCountry + " minStab=" + s.minStab + " npc=" + s.npcN + " dead=" + s.deadN + " init=" + s.initInList + "/" + s.aliveInit + " era=" + s.eraN + " news=" + s.newsN + " hist=" + s.histN + " save=" + s.saveLen + " bad=" + s.bad + "/" + s.cbad + (s.err ? " ERR=" + s.err : ""));
+  for (const s of S) console.log("   " + s.atYear + "年(" + s.absY + "): gdp=" + s.gdp + " world=" + s.world + " pop=" + s.pop + " infl=" + s.infl + " u=" + s.u + " debt=" + s.debt + " share=" + s.share + " maxC=" + s.maxCountry + " minStab=" + s.minStab + " npc=" + s.npcN + " dead=" + s.deadN + " init=" + s.initInList + "/" + s.aliveInit + " era=" + s.eraN + " news=" + s.newsN + " hist=" + s.histN + " save=" + s.saveLen + " bad=" + s.bad + "/" + s.cbad + (s.err ? " ERR=" + s.err : ""));
   const num = (k) => S.map((s) => s[k]).filter((v) => typeof v === "number" && isFinite(v));
   const mn = (k) => Math.min(...num(k)), mx = (k) => Math.max(...num(k));
   const last = S[S.length - 1] || {};
   rec("P2W300-1 世界时钟连续推进 300 年（3600 个月）无中断、无异常", S.length > 0 && r.months >= 3600 && S.every((s) => !s.err), { months: r.months, ms: r.ms, nowAbs: r.nowAbs });
   rec("P2W300-2 三百年全程无 NaN／负人口／非数读数（省份/宏观/33 国）", S.every((s) => !s.err && s.bad === 0 && s.cbad === 0 && s.minPop > 0), S.filter((s) => s.bad || s.cbad).map((s) => [s.atYear, s.bad, s.cbad]));
-  rec("P2W300-3 三百年后经济总量与人口在合理区间（名义 GDP 0.5–1e7 倍、人口 0.5–8 倍）", S.length > 1 && last.gdp / S[0].gdp >= 0.5 && last.gdp / S[0].gdp <= 1e7 && last.pop / S[0].pop >= 0.5 && last.pop / S[0].pop <= 8,
+  rec("P2W300-3 三百年后经济总量与人口在合理区间（名义 GDP 0.5–5e7 倍≈年化 6% 上限、人口 0.5–8 倍）", S.length > 1 && last.gdp / S[0].gdp >= 0.5 && last.gdp / S[0].gdp <= 5e7 && last.pop / S[0].pop >= 0.5 && last.pop / S[0].pop <= 8,
     { gdpRatio: +(last.gdp / S[0].gdp).toFixed(1), popRatio: +(last.pop / S[0].pop).toFixed(3) });
   rec("P2W300-4 通胀/失业/债务/占比/稳定度/紧张度全程不失控", S.every((s) => s.infl >= -3 && s.infl <= 15 && s.u >= 1.5 && s.u <= 20 && s.debt < 8 && s.share >= 6 && s.share <= 30 && s.maxCountry < 45 && s.minStab >= 5 && s.maxInfl <= 40 && s.tension <= 100),
     { infl: [mn("infl"), mx("infl")], u: [mn("u"), mx("u")], debt: mx("debt"), share: [mn("share"), mx("share")], maxC: mx("maxCountry"), minStab: mn("minStab"), maxInflC: mx("maxInfl"), tension: mx("tension") });

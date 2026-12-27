@@ -43086,7 +43086,8 @@ function rankUpdate(reports){
         e.total=dimTotal(e.dims);
       }
       /* GDP 与人口逐年演进 */
-      e.gdp=Math.round(clamp(e.gdp*(1+econGrowth(e,r,pcMean)),0,1e9)*10)/10;
+      /* 0.93.148 同频：上限由 1e9 提到 1e12（约三百年后省账量级），旧上限会在 2200 年后把各省 GDP 钉死、本国实际增速转负 */
+      e.gdp=Math.round(clamp(e.gdp*(1+econGrowth(e,r,pcMean)),0,1e12)*10)/10;
       e.pop=Math.round(clamp(e.pop*(1+r.range(-4,9)/1000),0,1e9)*10)/10;
     });
     sortBoard(board);
@@ -51853,8 +51854,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.147";
-var GAME_BUILD="2026-12-27.103";
+var GAME_VERSION="0.93.148";
+var GAME_BUILD="2026-12-27.104";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51884,6 +51885,17 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.148",name:"同频",date:"2026-12-27",
+   lead: "三百年长局收口：省账 GDP 上限由 1e9 提到 1e12（旧上限在 2200 年后把各省钉死、本国实际增速转负），列国成熟期实际增速随追赶空间回落，「其余世界」与成熟期列国的名义增速改为与本国已实现名义增速同频（长期约 5%–6%），本国占世界比不再一路归零。",
+   groups:[
+    {kind:"fix",items:[
+      "修复 2200 年后各省 GDP 撞上 1e9 上限被钉死、本国经济停滞的问题。"
+    ]},
+    {kind:"tune",items:[
+      "列国在科技追赶空间用尽后，实际增速随追赶空间回落（成熟期约为常态四分之三），不再以 4% 上下的名义增速把本国占比挤干。",
+      "「其余世界」名义增速由固定 8.9%/年改为跟随本国已实现名义增速（长期约 5%–6%），成熟期列国同样同频，三百年后不再把本国占比甩开。"
+    ]}
+   ]},
   {v:"0.93.147",name:"稳锚",date:"2026-12-27",
    lead: "长局物价不再长期转通缩：本国通胀在高物价阶段改为封顶回落（最终锚在 2.2%），三百年后本国与列国名义增速同量级，本国占世界比不再一路归零。",
    groups:[
@@ -109476,7 +109488,7 @@ var HX_GD = (function () {
       var stG = (row._polG && row._polG.y === G.year) ? row._polG : (row._polG = { y: G.year, v: 0 });
       var useG = Math.max(0, Math.min(eff.gdpPct * mult, POL_GDP_CAP - stG.v));
       stG.v += useG;
-      if (useG > 0) row.gdp = Math.round(clamp(fin(row.gdp, 0) * (1 + useG), 0, 1e9) * 10) / 10;
+      if (useG > 0) row.gdp = Math.round(clamp(fin(row.gdp, 0) * (1 + useG), 0, 1e12) * 10) / 10;
     }
     if (eff.popPct) row.pop = Math.round(clamp(fin(row.pop, 0) * (1 + eff.popPct * mult), 0, 1e9) * 10) / 10;
     if (eff.debtReduce) {
@@ -126345,9 +126357,19 @@ var HX_GD = (function () {
       var prevSk = (c.stage && typeof c.stage.k === "number") ? c.stage.k : null;
       var stg = techStage(c, prevSk), se = stageEffect(c, stg.k);
       var sancDrag = Math.min(2.5, sancIn * 0.9 * sancFade(I, co.id, year)) + (c.sanction ? clamp(1.5 * Math.pow(I.own.gdp / Math.max(1, c.gdp), 0.35), 0.3, 2.6) * clamp(1 - (year - fin(c.sanctionY, year)) / 8, 0.2, 1) : 0);
+      /* 0.93.146 长世 / 0.93.148 同频：科技上限与追赶空间（inflGap）提前算好，增速与通胀锚共用 */
+      var coPc0 = fin(co.gdp, 1000) / Math.max(1, fin(co.pop, 100));
+      var structTier = (coPc0 >= 5.5 && fin(co.tech, 40) >= 46) ? 2 : ((coPc0 >= 2.0 || fin(co.tech, 40) >= 38) ? 1 : 0);
+      var effTier = Math.min(dev, structTier);
+      var techCap = effTier === 2 ? 96 : (effTier === 1 ? 79 : 58);
+      var devInfl = dev === 2 ? 1.8 : (dev === 1 ? 4.2 : 7.5);
+      var inflGap = clamp((techCap - fin(c.tech, 60)) / 36, 0, 1);
       var g = aiGrowth(co, c) + 2.6 * W.cyc + dl
         + (co.res > 0.04 ? (W.oil / 100 - 1) * 3.2 : -(W.oil / 100 - 1) * 1.0)
         + (c.stability - 50) * 0.035 + (c.tech - 60) * 0.012 - wars * 2.4 - sancDrag + ig + se.g + (r() - 0.5) * 2.4;
+      /* 0.93.148 同频：成熟期（追赶空间用尽）实际增速随 inflGap 回落，与本国长期常态（前沿 0.6% + 通胀 2.2%）同量级，
+         避免三百年后列国 4% 上下的名义增速把本国占世界比从 12% 一路挤到 0 */
+      g = g * (0.75 + 0.25 * inflGap);
       /* 0.93.145 体量均衡：占世界比重超过 20% 后每多一个百分点增速降 0.42，避免百年后一超独大 */
       var wShare = worldGdp0 > 0 ? fin(c.gdp, 0) / worldGdp0 : 0;
       if (wShare > 0.20) g -= (wShare - 0.20) * 42;
@@ -126357,15 +126379,14 @@ var HX_GD = (function () {
       c.pop = Math.max(20, Math.round(c.pop * (1 + pg / 100)));
       /* 0.93.146 长世：列国长期通胀向 2% 锚收敛（科技逼近上限、追赶空间用尽后不再常年 7% 以上），
          避免三百年里欠发达国以 10% 以上名义增速永续复利，把世界总量甩开并挤干本国占比 */
-      var coPc0 = fin(co.gdp, 1000) / Math.max(1, fin(co.pop, 100));
-      var structTier = (coPc0 >= 5.5 && fin(co.tech, 40) >= 46) ? 2 : ((coPc0 >= 2.0 || fin(co.tech, 40) >= 38) ? 1 : 0);
-      var effTier = Math.min(dev, structTier);
-      var techCap = effTier === 2 ? 96 : (effTier === 1 ? 79 : 58);
-      var devInfl = dev === 2 ? 1.8 : (dev === 1 ? 4.2 : 7.5);
-      var inflGap = clamp((techCap - fin(c.tech, 60)) / 36, 0, 1);
       var it = (2.0 + (devInfl - 2.0) * inflGap) + (W.food / 100 - 1) * (dev === 2 ? 2 : 7) + (W.oil / 100 - 1) * (co.res > 0.04 ? 3 : 1.5)
         + wars * 3 + sancIn * 2.5 + (c.stability < 35 ? 4 : 0) + (c.debt > 120 ? 5 : 0) + ii + se.infl;
       c.infl = r1(clamp(c.infl * 0.42 + Math.min(26, it) * 0.5 + (r() - 0.5) * 1.6, -2, 30));
+      /* 0.93.148 同频：成熟期（追赶空间用尽）列国名义增速与本国已实现名义增速同频，三百年后世界格局不再单向漂移 */
+      if (inflGap < 0.25) {
+        var ownNomPct2 = (I.own && isFinite(I.own.growth) && I.own.growth > 0) ? clamp(I.own.growth * 100, 0.5, 12) : 5.4;
+        g = clamp(ownNomPct2 - c.infl, -10, 12);
+      }
       c.g = r1(g); c.gdp = Math.max(50, Math.round(c.gdp * (1 + (g + c.infl) / 100)));
       var deficit = (dev === 2 ? -1.2 : (dev === 1 ? 0.8 : 2.2)) + wars * 4 + sancIn * 1.5 + (W.shock ? 3 : 0) - (co.res > 0.1 && W.oil > 120 ? 3 : 0) - clamp(g - 3, 0, 5) * 0.5 - (c.infl > 8 ? 1.5 : 0) - (c.debt > 90 ? 1.2 : 0) + idf + se.def;
       c.debt = clamp(c.debt + deficit, 3, 140);
@@ -126937,7 +126958,10 @@ var HX_GD = (function () {
     o.prestige = clamp(o.prestige + TMP.prest + cl.trade * 1.5 + cl.invest * 1.0 + cl.tech * 1.0 - ownWars * 3 - sancN * 0.8 - (o.prestige - 40) * 0.12, 0, 100);
     TMP.prest = 0; TMP.kick = 0; TMP.drag = {};
     /* 世界其余经济体按常态增长，保证世界合计口径连贯 */
-    var rg = clamp(3.4 + W.cyc * 1.6 + (W.shock ? -2 : 0), -6, 8) + 5.5; /* 其余世界：实际增速 + 物价（现价口径） */
+    /* 0.93.148 同频：旧口径实际 3.4% + 物价 5.5% = 名义约 8.9%/年永续复利，三百年后「其余世界」
+       占世界总量九成以上，本国占世界比被挤到 0.04%；改为与本国已实现名义增速同频（长期约 5%–6%） */
+    var ownNomPct = (o.growth > 0 && isFinite(o.growth)) ? clamp(o.growth * 100, 0.5, 12) : 5.4;
+    var rg = clamp(ownNomPct + W.cyc * 0.8 + (W.shock ? -2 : 0), -5, 14); /* 其余世界：名义增速（现价口径） */
     W.restGdp = Math.round(fin(W.restGdp, REST.gdp) * (1 + rg / 100)); W.restPop = Math.round(fin(W.restPop, REST.pop) * 1.009);
     var world = W.restGdp + o.gdp;
     C.forEach(function (co) { world += I.c[co.id].gdp; });
