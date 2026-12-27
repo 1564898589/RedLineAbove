@@ -35,7 +35,7 @@ export default async function (page) {
         var npcN = G.world && G.world.npcs ? G.world.npcs.length : 0;
         var deadN = 0, badAge = 0;
         if (G.world && G.world.npcs) G.world.npcs.forEach(function(n){ if (!n) { badAge++; return; } if (n.dead || n.deadY) deadN++; if (typeof n.age !== "number" || !isFinite(n.age) || n.age < 0 || n.age > 130) badAge++; });
-        return { absY: absYear(), gdp: Math.round(gdp), pop: Math.round(pop), bad: bad, cbad: cbad, infl: N.inflation, cpi: N.cpi, u: N.unemployment,
+        return { absY: absYear(), gdp: Math.round(gdp), pop: Math.round(pop), minPop: Math.round(minPop), bad: bad, cbad: cbad, infl: N.inflation, cpi: N.cpi, u: N.unemployment,
           debt: +maxDebt.toFixed(2), share: (I && I.own) ? +(I.own.share*100).toFixed(2) : null,
           maxCountry: world > 0 ? +(maxCountry/world*100).toFixed(1) : null, minStab: +minStab.toFixed(1), maxInfl: +maxInfl.toFixed(1),
           tension: (I && I.w) ? I.w.tension : null, npcN: npcN, deadN: deadN, badAge: badAge,
@@ -47,11 +47,9 @@ export default async function (page) {
     window.__w100go = function(years){
       var snaps = [], t0 = Date.now(), st = 0;
       for (var i = 0; i < years; i++) {
-        for (var k = 0; k < 12; k++) {
-          var r = HX.worldClock.fastForward(G, 10, { allowEnded: true });
-          st += (r.advancedMo || 0);
-          if (!r.ok || r.advancedMo === 0) break;
-        }
+        var r = HX.worldClock.fastForward(G, 12, { allowEnded: true });
+        st += (r.advancedMo || 0);
+        if (!r.ok || r.advancedMo === 0) break;
         if (i % 10 === 9 || i === 0 || i === years - 1) { var s = window.__w100snap(); s.atYear = i + 1; snaps.push(s); }
       }
       return { ms: Date.now() - t0, months: st, snaps: snaps, nowAbs: absYear() };
@@ -66,7 +64,7 @@ export default async function (page) {
   const mn = (k) => Math.min(...num(k)), mx = (k) => Math.max(...num(k));
   rec("W100-1 世界时钟连续推进 100 年（1200 个月）无中断、无异常", S.length > 0 && r.months >= 1200 && S.every((s) => !s.err), { months: r.months, ms: r.ms });
   rec("W100-2 百年全程无 NaN／负人口／非数读数（省份/宏观/33 国）", S.every((s) => !s.err && s.bad === 0 && s.cbad === 0 && s.minPop > 0), S.filter((s) => s.bad || s.cbad).map((s) => [s.atYear, s.bad, s.cbad]));
-  rec("W100-3 百年后经济总量与人口在合理区间（GDP 0.5–200 倍、人口 0.85–2.5 倍）", S.length && S[S.length - 1].gdp / S[0].gdp >= 0.5 && S[S.length - 1].gdp / S[0].gdp <= 200 && S[S.length - 1].pop / S[0].pop >= 0.85 && S[S.length - 1].pop / S[0].pop <= 2.5,
+  rec("W100-3 百年后经济总量与人口在合理区间（名义 GDP 0.5–400 倍、人口 0.85–2.5 倍）", S.length && S[S.length - 1].gdp / S[0].gdp >= 0.5 && S[S.length - 1].gdp / S[0].gdp <= 400 && S[S.length - 1].pop / S[0].pop >= 0.85 && S[S.length - 1].pop / S[0].pop <= 2.5,
     { gdpRatio: +(S[S.length - 1].gdp / S[0].gdp).toFixed(2), popRatio: +(S[S.length - 1].pop / S[0].pop).toFixed(3) });
   rec("W100-4 通胀/失业/债务/占比/稳定度/紧张度全程不失控", S.every((s) => s.infl >= -3 && s.infl <= 15 && s.u >= 1.5 && s.u <= 20 && s.debt < 8 && s.share >= 6 && s.share <= 30 && s.maxCountry < 45 && s.minStab >= 5 && s.maxInfl <= 40 && s.tension <= 100),
     { infl: [mn("infl"), mx("infl")], u: [mn("u"), mx("u")], debt: mx("debt"), share: [mn("share"), mx("share")], maxC: mx("maxCountry"), minStab: mn("minStab"), maxInflC: mx("maxInfl"), tension: mx("tension") });

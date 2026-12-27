@@ -135,7 +135,7 @@ export default async function (page) {
     return { hasOv: !!ov, btns: btns, cats: cats, moved: moved, shapeMiss: miss };
   })()`);
   ok("P1-2.5 独立世界时钟弹层渲染、点击步进真实推进、存档 SHAPE_MISS=0",
-    r5.hasOv && r5.btns === 4 && r5.cats === 6 && r5.moved && r5.shapeMiss.length === 0, r5);
+    r5.hasOv && r5.btns === 6 && r5.cats === 6 && r5.moved && r5.shapeMiss.length === 0, r5);
 
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await page.eval("HX.worldClock.refreshIfOpen()");

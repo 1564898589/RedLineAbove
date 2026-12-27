@@ -51853,8 +51853,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.144";
-var GAME_BUILD="2026-12-27.100";
+var GAME_VERSION="0.93.145";
+var GAME_BUILD="2026-12-27.101";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51884,6 +51884,16 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.145",name:"百年",date:"2026-12-27",
+   lead: "长篇与沙盒深化：世界时钟新增快进 5 年与 10 年（遇大事仍自动停下），列国百年格局加入体量均衡（不再出现一国独大半个世界），并实测百年观世下省市账本、列国与人物更替保持稳定。",
+   groups:[
+    {kind:"new",items:[
+      "独立世界时钟新增「快进 5 年」「快进 10 年」两档，命中战事、宏观危机、高层更替、家族变故等大事仍会自动停下。"
+    ]},
+    {kind:"tune",items:[
+      "列国格局加入体量均衡：一国占世界经济比重过高时增速自然放缓，小国保持追赶，百年后仍是多极世界。"
+    ]}
+   ]},
   {v:"0.93.144",name:"年代",date:"2026-12-27",
    lead: "家族长篇与自由沙盒新增可选开局年代（2000 千禧／2010 新程／2025 廿五载）：世界先按年真实推演到所选年头，省市账本、列国、人物年龄与更替、历届政策都已走过那十年或二十五年，玩家仍从基层起步；标准生涯与任期剧本固定 2000 年不变。",
    groups:[
@@ -121280,7 +121290,9 @@ var HX_GD = (function () {
       + '<button type="button" class="btn ghost wc-step" data-mode="month" onclick="HX.worldClock.stepDom(this)">推进 1 个月</button>'
       + '<button type="button" class="btn ghost wc-step" data-mode="quarter" onclick="HX.worldClock.stepDom(this)">推进 1 季度</button>'
       + '<button type="button" class="btn seal wc-step" data-mode="year" onclick="HX.worldClock.stepDom(this)">推进 1 年</button>'
-      + '<button type="button" class="btn ghost wc-ff" data-mo="36" onclick="HX.worldClock.ffDom(this)">快进 3 年（遇大事即停）</button></div>'
+      + '<button type="button" class="btn ghost wc-ff" data-mo="36" onclick="HX.worldClock.ffDom(this)">快进 3 年（遇大事即停）</button>'
+      + '<button type="button" class="btn ghost wc-ff" data-mo="60" onclick="HX.worldClock.ffDom(this)">快进 5 年（遇大事即停）</button>'
+      + '<button type="button" class="btn ghost wc-ff" data-mo="120" onclick="HX.worldClock.ffDom(this)">快进 10 年（遇大事即停）</button></div>'
       + '<div class="sec-t" style="margin:10px 0 6px">六类大事自动暂停开关</div><div style="background:#F2EDE2;padding:8px 10px;border-radius:8px">' + catHtml + '</div>'
       + '<div class="sec-t" style="margin:12px 0 6px">最近大事暂停记录</div>' + histHtml + '</div>';
   }
@@ -126295,6 +126307,9 @@ var HX_GD = (function () {
   }
   function stepCountries(G, I, r, L, minor, year) {
     var W = I.w, TMP = S.TMP;
+    /* 0.93.145 体量均衡：先算列国经济总量，供下面按占比给过高者减速（多极格局） */
+    var worldGdp0 = 0;
+    C.forEach(function (co) { var cw = I.c[co.id]; if (cw) worldGdp0 += fin(cw.gdp, 0); });
     C.forEach(function (co) {
       var c = I.c[co.id], dev = devOf(c), pc = pcOf(c), wars = warsOf(I, co.id).length, sancIn = sanctionsOn(I, co.id).length;
       var dl = TMP.drag[co.id] || 0; /* 贸易战等事件预记的增速拖累 */
@@ -126306,6 +126321,9 @@ var HX_GD = (function () {
       var g = aiGrowth(co, c) + 2.6 * W.cyc + dl
         + (co.res > 0.04 ? (W.oil / 100 - 1) * 3.2 : -(W.oil / 100 - 1) * 1.0)
         + (c.stability - 50) * 0.035 + (c.tech - 60) * 0.012 - wars * 2.4 - sancDrag + ig + se.g + (r() - 0.5) * 2.4;
+      /* 0.93.145 体量均衡：占世界比重超过 20% 后每多一个百分点增速降 0.42，避免百年后一超独大 */
+      var wShare = worldGdp0 > 0 ? fin(c.gdp, 0) / worldGdp0 : 0;
+      if (wShare > 0.20) g -= (wShare - 0.20) * 42;
       if (W.shock === "跨洲疫病大流行") g -= 2.6;
       g = clamp(g, -13, 15);
       var pg = (dev === 2 ? 0.15 + r() * 0.5 : (dev === 1 ? 0.6 + r() * 0.7 : 1.1 + r() * 1.3)) - (wars ? 0.6 : 0) - (pc < 1 && c.stability < 35 ? 0.3 : 0);
