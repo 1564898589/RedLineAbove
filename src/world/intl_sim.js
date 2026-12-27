@@ -345,8 +345,11 @@
       var rel = I.own.gdp0 > 0 && I.own.gdp > 0 ? (c.gdp / Math.max(1, I.own.gdp)) / (co.gdp / I.own.gdp0) - 1 : 0;
       var milT = clamp(co.mil + clamp(rel, -0.4, 0.4) * 2 + (wars ? 6 : 0), 10, 97);
       c.mil = clamp(c.mil + (milT - c.mil) * 0.08 + (r() - 0.5) * 0.8, 5, 98);
-      /* 0.93.138 防收敛：按禀赋/发展阶段/制度分化的科技上限与稳态锚，叠加周期与战乱侵蚀 */
-      var techCap = dev === 2 ? 96 : (dev === 1 ? 82 : 66);
+      /* 0.93.138/139 防收敛：按静态初始禀赋与当前发展阶段取较低者定科技上限，避免百年名义GDP通胀致33国全部升档趋同 */
+      var coPc0 = fin(co.gdp, 1000) / Math.max(1, fin(co.pop, 100));
+      var structTier = (coPc0 >= 5.5 && fin(co.tech, 40) >= 46) ? 2 : ((coPc0 >= 2.0 || fin(co.tech, 40) >= 38) ? 1 : 0);
+      var effTier = Math.min(dev, structTier);
+      var techCap = effTier === 2 ? 96 : (effTier === 1 ? 79 : 58);
       var techErode = (wars > 0 ? 0.45 * wars : 0) + (sancIn > 0 ? 0.2 * sancIn : 0) + (c.stability < 40 ? 0.35 : 0);
       var techRoom = clamp(1 - c.tech / techCap, -0.15, 1);
       c.tech = clamp(c.tech + (0.28 + (dev === 2 ? 0.52 : (dev === 1 ? 0.24 : 0.10)) + itc + r() * 0.42) * se.techMul * techRoom * 1.8 - techErode, 12, 97);

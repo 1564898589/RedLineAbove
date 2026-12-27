@@ -51782,11 +51782,20 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.138";
-var GAME_BUILD="2026-12-27.94";
+var GAME_VERSION="0.93.139";
+var GAME_BUILD="2026-12-27.95";
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.139",name:"清流",date:"2026-12-27",
+   lead: "300 年长局统一验收精修：世界档案旧普通新闻无损分块压缩归档（A.newsArc）与已故基层官员冗余明细瘦身、国际 33 国按静态初始禀赋防 300 年升档趋同、股市 IPO 循环严守 18 家在市上限。",
+   groups:[
+    {kind:"tune",items:[
+      "世界档案（HX.worldArc）新增 A.newsArc LZW 分块无损归档与 newsAll 透明全量检索，超 900 条后自动折叠早期普通新闻并精简逝世满 8 年基层官员琐事，300 年长局存档体积显著收敛且不丢历史。",
+      "国际模拟防收敛改以静态初始禀赋（初始人均产出与初始科技）限定科技上限档位，防止 250 年后所有国家因名义 GDP 通胀全部升入发达档趋同。",
+      "全球股市 ipoYear 循环内实时校核在市家数上限（<18），避免单年批量 IPO 突破 18 家上限。"
+    ]}
+   ]},
   {v:"0.93.138",name:"长流",date:"2026-12-27",
    lead: "上线独立世界时钟（HX.worldClock）支持按月/季/年观世快进与六类大事自动暂停；历史原型支持 15 年长周期重演、新闻年度宏观稿件去模板化轮换、列国科技与稳定度防收敛分化。",
    groups:[
@@ -125086,8 +125095,11 @@ var HX_GD = (function () {
       var rel = I.own.gdp0 > 0 && I.own.gdp > 0 ? (c.gdp / Math.max(1, I.own.gdp)) / (co.gdp / I.own.gdp0) - 1 : 0;
       var milT = S.milTarget(co, rel, wars);
       c.mil = clamp(c.mil + (milT - c.mil) * 0.08 + (r() - 0.5) * 0.8, 5, 98);
-      /* 0.93.138 防收敛：按禀赋/发展阶段/制度分化的科技上限与稳态锚，叠加周期与战乱侵蚀 */
-      var techCap = dev === 2 ? 96 : (dev === 1 ? 82 : 66);
+      /* 0.93.138/139 防收敛：按静态初始禀赋与当前发展阶段取较低者定科技上限，避免百年名义GDP通胀致33国全部升档趋同 */
+      var coPc0 = fin(co.gdp, 1000) / Math.max(1, fin(co.pop, 100));
+      var structTier = (coPc0 >= 5.5 && fin(co.tech, 40) >= 46) ? 2 : ((coPc0 >= 2.0 || fin(co.tech, 40) >= 38) ? 1 : 0);
+      var effTier = Math.min(dev, structTier);
+      var techCap = effTier === 2 ? 96 : (effTier === 1 ? 79 : 58);
       var techErode = (wars > 0 ? 0.45 * wars : 0) + (sancIn > 0 ? 0.2 * sancIn : 0) + (c.stability < 40 ? 0.35 : 0);
       var techRoom = clamp(1 - c.tech / techCap, -0.15, 1);
       c.tech = clamp(c.tech + (0.28 + (dev === 2 ? 0.52 : (dev === 1 ? 0.24 : 0.10)) + itc + r() * 0.42) * se.techMul * techRoom * 1.8 - techErode, 12, 97);
@@ -137241,8 +137253,8 @@ var HX_GD = (function () {
     } catch (e) { }
     if (!cands.length) return;
     cands.sort(function (a, b) { return fin(b.en.profit, 0) - fin(a.en.profit, 0); });
-    var made = 0;
-    for (var k = 0; k < cands.length && made < 2; k++) {
+    var made = 0, capAdd = Math.min(2, 18 - actN);
+    for (var k = 0; k < cands.length && made < capAdd; k++) {
       var c0 = cands[k], en = c0.en;
       var h = hash01("ipo|" + fin(G.seed, 0) + "|" + en.id + "|" + y);
       if (h > 0.45) continue;
@@ -147831,6 +147843,7 @@ function meetOrdersCardHtml(){
     if (!A.v) A.v = V;
     if (!A.people || typeof A.people !== "object") A.people = {};
     if (!Array.isArray(A.news)) A.news = [];
+    if (!A.newsArc || typeof A.newsArc !== "object" || !Array.isArray(A.newsArc.chunks)) A.newsArc = { chunks: [] };
     if (!A.newsSeen || typeof A.newsSeen !== "object") A.newsSeen = {};
     if (!A.countries || typeof A.countries !== "object") A.countries = {};
     if (!Array.isArray(A.pending)) A.pending = [];
@@ -147902,13 +147915,14 @@ function meetOrdersCardHtml(){
     });
     var seen = {};
     Object.keys(A.newsSeen || {}).forEach(function (k) { if (String(k).indexOf("ah:") !== 0) seen[k] = 1; });
-    return { v: V, z: 2, s: pool, p: pp, n: nn, w: seen, f: (A.watch || []).slice(),
-      e: A.emergency || null, m: A.mourning || null, q: (A.pending || []).slice() };
+    return { v: V, z: 2, s: pool, p: pp, n: nn, na: (A.newsArc && Array.isArray(A.newsArc.chunks) ? A.newsArc.chunks.slice() : []),
+      w: seen, f: (A.watch || []).slice(), e: A.emergency || null, m: A.mourning || null, q: (A.pending || []).slice() };
   }
   function unpackArc(G, P) {
     var pool = P.s || [];
     function U(x) { return typeof x === "number" ? pool[x] : x; }
-    var A = { v: P.v || V, people: {}, news: [], newsSeen: P.w || {}, countries: {}, pending: P.q || [], watch: P.f || [],
+    var A = { v: P.v || V, people: {}, news: [], newsArc: { chunks: Array.isArray(P.na) ? P.na.slice() : [] },
+      newsSeen: P.w || {}, countries: {}, pending: P.q || [], watch: P.f || [],
       emergency: P.e || null, mourning: P.m || null };
     Object.keys(P.p || {}).forEach(function (id) {
       var a = P.p[id]; if (!a) return;
@@ -148513,21 +148527,104 @@ function meetOrdersCardHtml(){
     A.news.push(c); A.newsSeen[it.id] = 1;
     compact(G);
   }
-  function compact(G) {
-    var A = ensure(G); if (!A || A.news.length <= 420) return;
-    var lim = Math.max(0, A.news.length - 300);
-    for (var i = 0; i < lim; i++) {
-      var x = A.news[i];
-      if (!x || x.hist || x.slim) continue;
-      if (x.body && x.body.length > 1) x.body = x.body.slice(0, 1);
-      if (x.sub) x.sub = "";
-      if (x.facts && x.facts.length > 1) x.facts = x.facts.slice(0, 1);
-      if (x.img) x.img = "";
-      if (x.follow && x.follow.length) x.follow = [];
-      if (x.mirroredAt) delete x.mirroredAt;
-      if (x.ticker) delete x.ticker;
-      x.slim = 1;
+  function newsAll(A) {
+    A = A || ensure(G_()); if (!A) return [];
+    var ch = (A.newsArc && Array.isArray(A.newsArc.chunks)) ? A.newsArc.chunks : [];
+    var sig = A.news.length + ":" + ch.length;
+    if (A._nc && A._ncSig === sig) return A._nc;
+    var base = [];
+    for (var c = 0; c < ch.length; c++) {
+      var raw = ch[c];
+      try {
+        var txt = (typeof raw === "string" && window.HX && HX.histsim && HX.histsim.decompressSaveText) ? HX.histsim.decompressSaveText(raw) : raw;
+        var obj = typeof txt === "string" ? JSON.parse(txt) : txt;
+        if (obj && Array.isArray(obj.n)) {
+          var pl = obj.s || [];
+          function U(x) { return typeof x === "number" ? pl[x] : x; }
+          for (var i = 0; i < obj.n.length; i++) {
+            var x = obj.n[i], pn = {};
+            (x[12] || []).forEach(function (kv) { pn[U(kv[0])] = U(kv[1]); });
+            var rel = {};
+            (x[13] || []).forEach(function (kv) { rel[U(kv[0])] = kv[1] && kv[1][0] === 1 ? (kv[1][1] || []).map(U) : (kv[1] ? U(kv[1][1]) : ""); });
+            base.push({ id: U(x[0]), cat: U(x[1]), title: U(x[2]), sub: U(x[3]), body: (x[4] || []).map(U),
+              outlet: U(x[5]), src: U(x[6]), year: x[7], month: x[8], abs: x[9], place: U(x[10]),
+              people: (x[11] || []).map(U), pn: pn, related: rel, eventKey: U(x[14]), facts: [],
+              importance: x[16], img: "", ticker: false, same: "", follow: [], arc: 1 });
+          }
+        } else if (Array.isArray(obj)) {
+          for (var j = 0; j < obj.length; j++) base.push(obj[j]);
+        }
+      } catch (e) { }
     }
+    var all = base.concat(A.news);
+    try {
+      Object.defineProperty(A, "_nc", { value: all, enumerable: false, configurable: true, writable: true });
+      Object.defineProperty(A, "_ncSig", { value: sig, enumerable: false, configurable: true, writable: true });
+    } catch (e) { }
+    return all;
+  }
+  function newsArcFold(A) {
+    if (!A || !Array.isArray(A.news) || A.news.length <= 900) return;
+    if (!A.newsArc || !Array.isArray(A.newsArc.chunks)) A.newsArc = { chunks: [] };
+    var lim = A.news.length - 600, keep = [], fold = [];
+    for (var i = 0; i < A.news.length; i++) {
+      var x = A.news[i];
+      if (i < lim && x && !x.hist && fin(x.importance, 1) < 4) fold.push(x);
+      else keep.push(x);
+    }
+    if (fold.length < 120) return;
+    var pool = [], idx = Object.create(null);
+    function S(v) {
+      if (v === undefined || v === null) return v;
+      if (typeof v !== "string") return v;
+      if (v === "") return "";
+      var k = idx[v]; if (k === undefined) { k = pool.length; pool.push(v); idx[v] = k; }
+      return k;
+    }
+    var nn = fold.map(function (x) {
+      var pn = [], rel = [];
+      if (x.pn) Object.keys(x.pn).forEach(function (k) { pn.push([S(k), S(x.pn[k])]); });
+      if (x.related) Object.keys(x.related).forEach(function (k) { var v = x.related[k]; rel.push([S(k), Array.isArray(v) ? [1, v.map(S)] : [0, S(v)]]); });
+      return [S(x.id), S(x.cat), S(x.title), S(x.sub), (x.body || []).slice(0, 1).map(S), S(x.outlet), S(x.src),
+        x.year || 0, x.month || 0, x.abs || 0, S(x.place), (x.people || []).map(S), pn, rel, S(x.eventKey), 0, x.importance || 1];
+    });
+    var payload = JSON.stringify({ s: pool, n: nn });
+    var z = (typeof window !== "undefined" && window.HX && HX.histsim && HX.histsim.compressSaveText) ? HX.histsim.compressSaveText(payload) : payload;
+    A.newsArc.chunks.push(z);
+    A.news = keep;
+    if (A._ncSig) A._ncSig = "";
+  }
+  function compact(G) {
+    var A = ensure(G); if (!A) return;
+    if (A.news.length > 420) {
+      var lim = Math.max(0, A.news.length - 300);
+      for (var i = 0; i < lim; i++) {
+        var x = A.news[i];
+        if (!x || x.hist || x.slim) continue;
+        if (x.body && x.body.length > 1) x.body = x.body.slice(0, 1);
+        if (x.sub) x.sub = "";
+        if (x.facts && x.facts.length > 1) x.facts = x.facts.slice(0, 1);
+        if (x.img) x.img = "";
+        if (x.follow && x.follow.length) x.follow = [];
+        if (x.mirroredAt) delete x.mirroredAt;
+        if (x.ticker) delete x.ticker;
+        x.slim = 1;
+      }
+      newsArcFold(A);
+    }
+    /* 长局已故基层普通官员（无讣告/非重要人物）精简冗余履职与琐事明细，保留完整生卒/身份/地区供检索 */
+    var yNow = ay();
+    Object.keys(A.people || {}).forEach(function (id) {
+      var rec = A.people[id];
+      if (!rec || rec._slim || rec.alive !== false || rec.cat !== "official") return;
+      if (fin(rec.imp, 1) >= 3 || (rec.obitNews && rec.obitNews.length)) return;
+      if (!rec.death || (yNow - fin(rec.death.y, yNow)) < 8) return;
+      if (rec.posts && rec.posts.length > 3) rec.posts = rec.posts.slice(-3);
+      if (rec.events && rec.events.length > 5) rec.events = rec.events.slice(-5);
+      if (rec.relations && rec.relations.length > 5) rec.relations = rec.relations.slice(0, 5);
+      if (rec.bio && rec.bio.length > 80) rec.bio = rec.bio.slice(0, 80);
+      rec._slim = 1;
+    });
   }
   function syncNews(G) {
     var A = ensure(G); if (!A) return;
@@ -148537,9 +148634,10 @@ function meetOrdersCardHtml(){
     G = G || G_(); if (!G) return []; f = f || {};
     var A = ensure(G); syncNews(G);
     var k = String(f.q || "").trim().toLowerCase();
+    var allN = newsAll(A);
     var out = [];
-    for (var i = 0; i < A.news.length; i++) {
-      var x = A.news[i]; if (!x) continue;
+    for (var i = 0; i < allN.length; i++) {
+      var x = allN[i]; if (!x) continue;
       if (f.year !== "" && f.year !== undefined && f.year !== null && String(x.abs) !== String(f.year)) continue;
       if (f.cat && x.cat !== f.cat) continue;
       if (f.imp !== "" && f.imp !== undefined && f.imp !== null) {
@@ -149012,9 +149110,9 @@ function meetOrdersCardHtml(){
   function personNews(G, rec) {
     G = G || G_(); if (!G || !rec) return [];
     var A = ensure(G); syncNews(G);
-    var out = [];
-    for (var i = 0; i < A.news.length; i++) {
-      var x = A.news[i]; if (!x) continue;
+    var allN = newsAll(A), out = [];
+    for (var i = 0; i < allN.length; i++) {
+      var x = allN[i]; if (!x) continue;
       var hit = (x.people || []).indexOf(rec.id) >= 0 || (x.pn && x.pn[rec.id]);
       if (!hit && rec.name && String(x.title + " " + (x.body || []).join(" ")).indexOf(rec.name) >= 0) hit = true;
       if (hit) out.push(x);
@@ -149342,9 +149440,10 @@ function meetOrdersCardHtml(){
     return h;
   }
   function newsTab(G, A) {
+    var allN = newsAll(A);
     if (ui.nv) {
       var itx = null;
-      for (var i = 0; i < A.news.length; i++) if (A.news[i] && A.news[i].id === ui.nv) { itx = A.news[i]; break; }
+      for (var i = 0; i < allN.length; i++) if (allN[i] && allN[i].id === ui.nv) { itx = allN[i]; break; }
       if (itx) return archivedArticleHtml(itx);
       ui.nv = null;
     }
@@ -149368,7 +149467,7 @@ function meetOrdersCardHtml(){
       + histList().filter(function (c) { return c.id !== "donglan"; }).map(function (c) { return '<option value="' + esc(c.id) + '"' + (ui.nf.country === c.id ? " selected" : "") + '>' + esc(c.name) + '</option>'; }).join("")
       + '</select></div>';
     var list = newsSearch(G, { q: ui.nf.q, year: ui.nf.year, cat: ui.nf.cat, imp: ui.nf.imp, country: ui.nf.country });
-    h += '<div class="wa-count">永久新闻档案共 ' + A.news.length + ' 条 · 当前筛选 ' + list.length + ' 条（含' + (A.news.filter(function (x) { return x && x.hist; }).length) + '条 1950—1990 历史报道）</div>';
+    h += '<div class="wa-count">永久新闻档案共 ' + allN.length + ' 条 · 当前筛选 ' + list.length + ' 条（含' + (A.news.filter(function (x) { return x && x.hist; }).length) + '条 1950—1990 历史报道）</div>';
     if (!list.length) h += '<div class="wa-empty">没有符合筛选条件的报道。可清除条件或切换年份 / 类型 / 级别。</div>';
     else h += list.slice(0, 120).map(function (x) {
       var pn = x.pn || {}; var names = Object.keys(pn).map(function (k) { return pn[k]; }).slice(0, 3).join("、");
@@ -149595,7 +149694,7 @@ function meetOrdersCardHtml(){
 
   HX.worldArc = {
     V: V, ensure: ensure, syncAll: syncAll, syncNpc: syncNpc, search: search, record: record,
-    personNews: personNews, newsSearch: newsSearch, mirror: mirror, judicial: judicial, stages: ST_J,
+    personNews: personNews, newsSearch: newsSearch, newsAll: function (G) { return newsAll(ensure(G)); }, mirror: mirror, judicial: judicial, stages: ST_J,
     tick: tickDue, annual: annualArchive, countryHistory: countryHistory, histories: ensureHistories,
     histList: histList, nameOf: nameOf, setVis: setVis, canSee: canSee, list: personList,
     screenHtml: screenHtml, setTab: setTab, setQ: setQ, setFilter: setFilter, clearFilters: clearFilters,
