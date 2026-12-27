@@ -51859,8 +51859,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.157";
-var GAME_BUILD="2026-12-27.113";
+var GAME_VERSION="0.93.158";
+var GAME_BUILD="2026-12-27.114";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51890,6 +51890,15 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.158",name:"回话",date:"2026-12-27",
+   lead: "约谈台词、后账回执与回忆录履历/故地文字不再年年一句（P3 文本去模板第七批）：多套写法按事件确定性轮换，履历按真实升降分说法。",
+   groups:[
+    {kind:"tune",items:[
+      "各说「单独约谈」四角色现场描写各由 1 句固定句扩为 4 套写法，按事件确定轮换；约谈收益、动作名与回执数值摘要完全不变。",
+      "各说「后账回执」（照单处置/交办核查/冷处理）各由 1 句固定播报扩为 4 套自然回访叙述，回账后真值数值照旧写入。",
+      "「人生纪事」履历条目不再统一套「任某职，时年X岁」，按真实职级对比分升任/转任/续任与首任说法；地方记忆与家事末尾的数字标签串改为回望句子（原数值保留）。"
+    ]}
+   ]},
   {v:"0.93.157",name:"心声",date:"2026-12-27",
    lead: "各说四份自述不再念仪表盘小数、不再千件同腔（P3 文本去模板第六批）：人物引语按真实档位说人话，因果注脚保留真实数值，每种角色口吻各有四套写法按事件轮换。",
    groups:[
@@ -62685,6 +62694,7 @@ function hxFacTick(){
     return { k: "", name: "在野派系", members: 0, trust: r1(fin(G && G.stats && G.stats.trust, 50)), leaderId: "", leaderName: "" };
   }
 
+  function mvHash(s) { s = String(s == null ? "" : s); var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
   function buildVoices(G, kind, input) {
     var lo = G.local || {}, st = G.stats || {};
     var grp = pickGroup(G), fac = pickRivalFaction(G);
@@ -62722,7 +62732,6 @@ function hxFacTick(){
     var rTitle = fName + " · 在册 " + fMem + " 人 · 平均信任 " + fTrust;
 
     /* 0.93.157 心声：cause 保留真实数值锚点（因果注脚），text 是人物真开口说的话——不念仪表盘小数、不千件同腔 */
-    function mvHash(s) { s = String(s == null ? "" : s); var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
     function pv(roleKey, part, arr) { return arr[mvHash(kind + "|" + roleKey + "|" + part + "|" + title + "|" + place) % arr.length]; }
     var livW = liv < 38 ? "日子紧得揭不开锅" : (liv < 58 ? "日子过得紧巴巴" : "日子还算有盼头");
     var livW2 = liv < 38 ? "锅都快揭不开了" : (liv < 58 ? "手里余钱没几个" : "手头本还宽裕些");
@@ -63277,12 +63286,30 @@ function hxFacTick(){
   }
 
   function followText(G, ev) {
+    /* 0.93.158 回话：后账回执保留关键锚词与回账后真值，句式按事件确定轮换，不再件件同一句 */
     var k = ev.resp.k, lo = G.local || {}, st = G.stats || {};
     var pet = r1(fin(lo.petition, 50)), pop = r1(fin(st.popularity, 50)), tr = r1(fin(st.trust, 50)), integ = r1(fin(st.integrity, 50));
     var dis = r1(fin(G.hidden && G.hidden.discipline, 0));
-    if (k === "handle") return "「" + ev.title + "」照单处置的回访到了：该改的改了、该补的补了。信访 " + pet + "、口碑 " + pop + "、廉洁 " + integ + "。";
-    if (k === "check") return "核查组把「" + ev.title + "」的账翻完回了话：纪律热度 " + dis + "、廉洁 " + integ + "，底下人知道这回不是走过场。";
-    return "「" + ev.title + "」压下去的事没完：当事人又把材料递了上来，信访 " + pet + "、口碑 " + pop + "、信任 " + tr + "。";
+    var arr;
+    if (k === "handle") arr = [
+      "「" + ev.title + "」照单处置后的回访到了：答应改的改了、答应补的补了，办事的人回了个准话。眼下信访 " + pet + "、口碑 " + pop + "、廉洁 " + integ + "。",
+      "到日子回访到了「" + ev.title + "」的后续：处置单上列的几条都落了地，现场没再起争执。账面信访 " + pet + "、口碑 " + pop + "、廉洁 " + integ + "。",
+      "回访到了！「" + ev.title + "」交办的事项有了着落，当事人领了反馈，围着的也渐渐散了。回访记录里信访 " + pet + "、口碑 " + pop + "、廉洁 " + integ + "。",
+      "一个月期满，「" + ev.title + "」回访到了结果：该兑现的兑现了，没再留尾巴。回访台账上信访 " + pet + "、口碑 " + pop + "、廉洁 " + integ + "。"
+    ];
+    else if (k === "check") arr = [
+      "核查组把「" + ev.title + "」的账从头翻到尾，回话说该认的认、该纠的纠。眼下纪律热度 " + dis + "、廉洁 " + integ + "，底下人知道这回不是走过场。",
+      "核查组把「" + ev.title + "」的卷宗和流水查了个遍，回来的话很实在：该整改的几处都点了名。纪律热度 " + dis + "、廉洁 " + integ + "，风气紧了一扣。",
+      "核查组把「" + ev.title + "」涉及的几笔账对清楚了才回来交差，没讲场面话。如今纪律热度 " + dis + "、廉洁 " + integ + "，大家心里都有数。",
+      "核查组把「" + ev.title + "」的来龙去脉核完回了话：白纸黑字写清了几条问题。纪律热度 " + dis + "、廉洁 " + integ + "，混日子的人不敢再装糊涂。"
+    ];
+    else arr = [
+      "「" + ev.title + "」当时硬压下去，事并没消停：当事人不服，又把材料递了上来，这回越过了咱们直接往上送。信访 " + pet + "、口碑 " + pop + "、信任 " + tr + "。",
+      "本以为「" + ev.title + "」冷一冷就过去了，结果没用：人家又把材料递了上来，还附了新的说法。信访 " + pet + "、口碑 " + pop + "、信任 " + tr + "，更不好交代了。",
+      "压着不办终究压不住。「" + ev.title + "」那头的当事人四处喊冤，又把材料递了上来。眼下信访 " + pet + "、口碑 " + pop + "、信任 " + tr + "。",
+      "「" + ev.title + "」冷处理的账到期了：风头没过去，当事人又把材料递了上来，话说得比上次更重。信访 " + pet + "、口碑 " + pop + "、信任 " + tr + "。"
+    ];
+    return arr[mvHash(String(ev.id || ev.title || "") + "|follow|" + k) % arr.length];
   }
 
   function applyFollow(G, ev) {
@@ -63397,23 +63424,43 @@ function hxFacTick(){
         var ar = HX.arcLight.shiftBy(G, v.whoId, 3, 1, "各说：单独约谈安抚");
         if (ar) { fx.arcScore = ar.dScore; fx.arcMoral = ar.dMoral; if (ar.changed) fx.arcToName = ar.toName; }
       }
-      text = "你把" + v.who + "拉到一边，把这件事的难处和后续安排原原本本说了一遍，他脸色缓和了些，没再当场顶回去。";
+      text = [
+        "你把" + v.who + "拉到一边，把这件事的难处和后续安排原原本本说了一遍，他脸色缓和了些，没再当场顶回去。",
+        "关上门，你单独跟" + v.who + "谈了半个时辰，该交底的都交了底。对方听进去了，语气比方才平和不少。",
+        "你没在众人面前驳" + v.who + "的面子，散会后把他留下来单聊。把前因后果摆透以后，他点头应下了后续配合。",
+        "趁着走廊没人，你把" + v.who + "叫住，把心里的打算和盘托出。话说开了，彼此那点疙瘩也就解了几分。"
+      ][mvHash(String(ev.id || "") + "|talk|direct") % 4];
       sg("relLike", "好感"); sg("relTrust", "信任"); sg("popularity", "口碑");
       if (fx.arcScore !== undefined) bits.push("弧光关系分 +" + fx.arcScore + "、善度 +" + fx.arcMoral + (fx.arcToName ? "，转为" + fx.arcToName : ""));
     } else if (role === "hurt") {
       fx.petition = tBump(G.local, "petition", -0.7, 0, 100);
       fx.popularity = tBump(G.stats, "popularity", 0.3 + 0.1 * standBoost, 0, 100);
-      text = "你坐下来把" + v.who + "代表提的几条委屈逐条记在本子上，当场给了答复时限，人群里的火气明显小了一截。";
+      text = [
+        "你坐下来把" + v.who + "代表提的几条委屈逐条记在本子上，当场给了答复时限，人群里的火气明显小了一截。",
+        "你没端架子，搬了条板凳坐下听" + v.who + "把话说完，能当场拍板的当场拍板，办不了的也说清了时间表。",
+        "面对" + v.who + "的质问，你没拿官话挡回去，而是把补偿和安置的步骤一条条掰开讲。听完的人互相看看，没人再往前挤。",
+        "你把" + v.who + "请到屋里喝茶细聊，让他们把最难的那几户情况先报上来。有个盼头在，大家的情绪总算稳住了。"
+      ][mvHash(String(ev.id || "") + "|talk|hurt") % 4];
       sg("petition", "信访"); sg("popularity", "口碑");
     } else if (role === "rival") {
       if (v.whoId && G.rel && G.rel[v.whoId]) fx.rivalTrust = tBump(G.rel[v.whoId], "trust", 2 + standBoost, 0, 100);
       fx.integrity = tBump(G.stats, "integrity", -0.2, 0, 100);
-      text = "你托话给" + v.who + "，希望这件事点到为止、双方各退半步；对方应下了，只是你们私下通气的事也让旁人看了去。";
+      text = [
+        "你托话给" + v.who + "，希望这件事点到为止、双方各退半步；对方应下了，只是你们私下通气的事也让旁人看了去。",
+        "找了个不显眼的由头，你和" + v.who + "在电话里通了气。两边把底线摆了摆，总算各让了一步——可风声也漏了一点出去。",
+        "你递话给" + v.who + "，劝对方别把火烧到不可收拾。那边权衡过后收了口，只是你这一番私下斡旋，已传进了第三个人的耳朵。",
+        "借着中间人的场合，你跟" + v.who + "把话挑明了一半，对方顺势下了台阶。不过私下接触的痕迹，还是落到了有心人眼里。"
+      ][mvHash(String(ev.id || "") + "|talk|rival") % 4];
       sg("rivalTrust", "对方信任"); sg("integrity", "廉洁");
     } else {
       fx.trust = tBump(G.stats, "trust", 0.4 + 0.1 * standBoost, 0, 100);
       if (G.hidden && typeof G.hidden.discipline === "number") fx.discipline = tBump(G.hidden, "discipline", -0.2, 0, 100);
-      text = "你提前向" + v.who + "把这件事的前因后果与你的处置思路汇报了一遍，口径对齐了，他点头让你放手去办。";
+      text = [
+        "你提前向" + v.who + "把这件事的前因后果与你的处置思路汇报了一遍，口径对齐了，他点头让你放手去办。",
+        "正式动手前，你先给" + v.who + "去了一个长电话，把要用的口径和可能招来的议论讲透了。对方很认可，让你放手去办。",
+        "你带着简明的处理方案去见了" + v.who + "，把最坏的打算也一并摆上桌面。领导听完点了头：照这个思路办，别留尾巴。",
+        "约了个汇报的间隙，你把「" + ev.title + "」的处置算盘向" + v.who + "当面理清。上下想法对齐了，后面的动作自然顺了。"
+      ][mvHash(String(ev.id || "") + "|talk|superior") % 4];
       sg("trust", "高层信任"); sg("discipline", "纪律热度");
     }
     if (standBoost) bits.push("场合声望加成");
@@ -117502,8 +117549,32 @@ var HX_GD = (function () {
     var hist = (g.history || []).slice();
     /* 把真实的履历节点也作为纪事进入相应章节，只用已有字段，不补写不存在的事 */
     var histEntries = hist.map(function (h, i) {
+      /* 0.93.158 履历不念干部任免表：升降方向按真实 rank 对比，句式多套轮换 */
+      var prev = i > 0 ? hist[i - 1] : null;
+      var dir = (prev && typeof h.rank === "number" && typeof prev.rank === "number")
+        ? (h.rank > prev.rank ? "up" : (h.rank < prev.rank ? "move" : "same")) : (i === 0 ? "first" : "same");
+      var ti = h.title || "职务", pl = h.place || "", full = ti + (pl ? "（" + pl + "）" : "");
+      var ageTxt = "时年" + (h.age != null ? h.age + "岁" : "不详");
+      var arr;
+      if (dir === "up") arr = [
+        "升任" + full + "，" + ageTxt + "。肩上的担子又重了一分。",
+        "这年提拔为" + full + "，" + ageTxt + "，迈上了新的台阶。",
+        "组织上任命自己为" + full + "，" + ageTxt + "，手里的权责跟着变了。",
+        "进到" + full + "的位置上，" + ageTxt + "，经手的事更大了。"
+      ];
+      else if (dir === "move") arr = [
+        "改任" + full + "，" + ageTxt + "，换了一处摊子接着干。",
+        "转任" + full + "，" + ageTxt + "，到新的岗位报到。",
+        "工作调动，出任" + full + "，" + ageTxt + "，身边人与事换了一茬。"
+      ];
+      else arr = [
+        (i === 0 ? "初入仕途，任" : "任") + full + "，" + ageTxt + "，在这一岗位上履职。",
+        "履新" + full + "，" + ageTxt + "，把这一摊事正式接了过来。",
+        "在" + (pl || ti) + "任职（" + ti + "），" + ageTxt + "，案头的日子接着过。"
+      ];
+      var memTxt = arr[memHash("hist|" + i + "|" + (h.year || 1) + "|" + ti + "|" + h.rank) % arr.length];
       return { y: h.year, absY: (g.startYear || 2000) + (h.year || 1) - 1, kind: "履历", cat: "仕途",
-        title: h.title || h.place || "任职", text: "任" + (h.title || "职务") + (h.place ? "（" + h.place + "）" : "") + "，时年" + (h.age != null ? h.age + "岁" : "不详") + "。",
+        title: h.title || h.place || "任职", text: memTxt,
         ch: i === 0 ? 1 : (i >= hist.length - 1 ? 8 : 0), tags: ["履历"], _hist: true };
     });
     var all = chron.concat(histEntries).sort(function (a, b) { return (a.absY || 0) - (b.absY || 0); });
@@ -117589,13 +117660,20 @@ var HX_GD = (function () {
       var x = lh[k];
       if (x.place) out.push('<p class="v9-local-place"><b>' + esc(x.place) + '</b>：' + esc(x.mem && x.mem.length ? x.mem.slice(-3).map(function (m) { return m.y + "年，" + m.t; }).join("；") : "这里的日子照旧过着。") + '</p>');
       if (x.hist && x.hist.length >= 2) {
-        var a = x.hist[0], b = x.hist[x.hist.length - 1];
-        out.push('<p class="v9-local-snap">' + esc(a.y + "年→" + b.y + "年") + '：经济 ' + esc(fmt(a.gdp) + "→" + fmt(b.gdp)) + '，民生 ' + esc(fmt(a.livelihood) + "→" + fmt(b.livelihood)) + '，债务 ' + esc(fmt(a.debt) + "→" + fmt(b.debt)) + '</p>');
+        var a = x.hist[0], b = x.hist[x.hist.length - 1], plc = x.place || k;
+        var locArr = [
+          "从 " + a.y + " 年到 " + b.y + " 年再回望 " + plc + "：经济总量从 " + fmt(a.gdp) + " 走到 " + fmt(b.gdp) + "，民生从 " + fmt(a.livelihood) + " 变成 " + fmt(b.livelihood) + "，债务也从 " + fmt(a.debt) + " 走到 " + fmt(b.debt) + "。",
+          "若拿 " + a.y + " 年的 " + plc + " 和 " + b.y + " 年比一比：当年经济 " + fmt(a.gdp) + "、民生 " + fmt(a.livelihood) + "、债务 " + fmt(a.debt) + "，如今分别是 " + fmt(b.gdp) + "、" + fmt(b.livelihood) + "、" + fmt(b.debt) + "。",
+          "在 " + plc + " 那些年，开头的 " + a.y + " 年经济 " + fmt(a.gdp) + "、民生 " + fmt(a.livelihood) + "、债务 " + fmt(a.debt) + "；到了 " + b.y + " 年，账上已写成经济 " + fmt(b.gdp) + "、民生 " + fmt(b.livelihood) + "、债务 " + fmt(b.debt) + "。",
+          "岁月留给 " + plc + " 的变化写在三组数里：自 " + a.y + "（经济 " + fmt(a.gdp) + "、民生 " + fmt(a.livelihood) + "、债务 " + fmt(a.debt) + "）到 " + b.y + "（经济 " + fmt(b.gdp) + "、民生 " + fmt(b.livelihood) + "、债务 " + fmt(b.debt) + "）。"
+        ];
+        out.push('<p class="v9-local-snap">' + esc(locArr[memHash("loc|" + String(k) + "|" + String(plc)) % locArr.length]) + '</p>');
       }
     });
     return out.length ? out.join("") : '<p class="v9-mem-empty">还没到回望故地的时候。</p>';
   }
   function fmt(v) { return (v === null || v === undefined || v === "") ? "—" : String(Math.round(+v)); }
+  function memHash(s) { s = String(s == null ? "" : s); var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
   function familyHtml() {
     var fam = G.fam;
     if (!fam) return '<p class="v9-mem-empty">家事未入档。</p>';
@@ -117604,7 +117682,7 @@ var HX_GD = (function () {
     (fam.kids || []).forEach(function (k) { out.push('<p><b>子女</b> ' + esc(k.name || "") + ' · ' + (k.birth ? "生于" + esc((G.startYear || 2000) + (k.birth || 1) - 1) + "年" : "") + '</p>'); });
     if (window.HX && HX.succession) out.push(HX.succession.familyEntryHtml());
     (fam.parents || []).forEach(function (p) { out.push('<p><b>' + esc(p.rel || "亲人") + '</b> ' + esc(p.name || "") + (p.alive === false ? ' <span class="v9-tag">已故' + (p.deadYear ? "·" + esc(p.deadYear) : "") + '</span>' : '') + '</p>'); });
-    out.push('<p class="v9-local-snap">家庭牵挂 ' + esc(fmt(G.stats && G.stats.family)) + (fam.bond != null ? '，夫妻感情 ' + esc(Math.round(fam.bond)) : '') + '</p>');
+    out.push('<p class="v9-local-snap">' + esc("回头想想，最放不下的还是一家老小的冷暖，家里那份牵挂足有 " + fmt(G.stats && G.stats.family) + (fam.bond != null ? "，两个人一路走来的情分也有 " + Math.round(fam.bond) + " 分厚。" : "。")) + '</p>');
     return out.join("");
   }
 
