@@ -42994,7 +42994,20 @@ function econGrowth(e,r,pcMean){
   /* 基准增速（0.21.1）：全国潜在增速（现价口径＝实际 × 物价，见 HX.macro.potential），
      随不变价人均收入向前沿收敛而回落；本辖区只在活力与追赶项上加减。 */
   var pot=((typeof HX!=="undefined")&&HX.macro&&HX.macro.potential)?HX.macro.potential(G).nom:8.5;
-  return clamp((pot/100+(eco-50)*0.00010+r.range(-40,40)/10000)*catchUp,0,0.2);
+  /* 0.93.162 人口结构反馈（P1）：抚养比高于全国的省（老的多、小的也多）增速略慢，低于全国的略快。
+     只做省与全国的相对差，不动全国潜在增速，避免几百年复利把总量拉偏。 */
+  var ageAdj=0;
+  try{
+    if(typeof HX!=="undefined"&&HX.popStruct&&HX.popStruct.provOf&&G&&G.popStruct&&G.popStruct.nat){
+      var stP=HX.popStruct.provOf(e.name), natP=G.popStruct.nat;
+      if(stP&&natP&&typeof stP.old65==="number"&&typeof stP.young14==="number"&&typeof natP.old65==="number"&&typeof natP.young14==="number"){
+        var depP=(stP.old65+stP.young14)/Math.max(1,100-stP.old65-stP.young14);
+        var depN=(natP.old65+natP.young14)/Math.max(1,100-natP.old65-natP.young14);
+        ageAdj=clamp((depN-depP)*0.30,-0.03,0.03);
+      }
+    }
+  }catch(eAge){}
+  return clamp((pot/100+(eco-50)*0.00010+ageAdj*0.01+r.range(-40,40)/10000)*catchUp,0,0.2);
 }
 /* 榜上的主官不能一退到底。
    chiefId 从前只在建榜时写一次，以后没人改：跑到第二十年，整张榜上
@@ -51865,8 +51878,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.161";
-var GAME_BUILD="2026-12-28.117";
+var GAME_VERSION="0.93.162";
+var GAME_BUILD="2026-12-28.118";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51899,6 +51912,13 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.162",name:"红利",date:"2026-12-28",
+   lead: "人口结构反哺经济（P1 玩法深度）：抚养比高于全国的省份增速略慢、低于全国的略快，人口红利差进入省榜竞争；只做相对差，不动全国潜在增速。",
+   groups:[
+    {kind:"new",items:[
+      "省账增速加入人口抚养比相对项：老幼占比高、劳动年龄人口少的省，名义增速比全国均值低约 0.03 个百分点以内，反之略高；每省面板同步说明。"
+    ]}
+   ]},
   {v:"0.93.161",name:"通报",date:"2026-12-28",
    lead: "各说去错配（P3 文本修复）：督办台账与办理情况通报不再被当成人事任免，不会再给这类工作通报配上「我不服，按程序申诉」的人事自述。",
    groups:[
@@ -101933,7 +101953,7 @@ function attachTier(list,tier){
     segs.forEach(function (g) { h += '<div style="width:' + Math.max(0.2, g[1]).toFixed(2) + '%;background:' + g[2] + '" title="' + g[0] + ' ' + g[1].toFixed(1) + '%"></div>'; });
     h += '</div><div class="stat-help" style="margin-top:4px">';
     h += segs.map(function (g) { return g[0] + ' ' + g[1].toFixed(1) + '%'; }).join(' · ');
-    h += '<br>生育率随人均收入与城镇化上升回落，在办生育/托育政策托底；城镇化与人力资本随发展水平推进，人口按本省队列出生减死亡演进。</div></div>';
+    h += '<br>生育率随人均收入与城镇化上升回落，在办生育/托育政策托底；城镇化与人力资本随发展水平推进，人口按本省队列出生减死亡演进。抚养比高于全国的省增速略慢、低于全国的略快（人口红利差）。</div></div>';
     return h;
   }
 
