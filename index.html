@@ -42981,6 +42981,19 @@ function boardPcGdp(list){
   return n&&p>0?g/p:0;
 }
 /* 经济增速：与本地经济活力挂钩，多年累积成 GDP 差距 */
+/* 0.93.163 人口结构反哺民生与财政（P1 玩法深度）：老龄化重的省，民生与财政两项每年被往下拽一点，
+   轻的省略轻；按省与全国 65+ 占比之差算，限幅 ±0.45 / ±0.30，配合维度回归（aiDevPull 0.13）把均衡位
+   拉低/抬高约 2–3 分，属于均值回归项，不会像乘性增速那样在几百年里复利漂移。 */
+function ageDimAdj(e,tier){
+  try{
+    if(tier!=="prov"||!e||e.isNation)return {liv:0,fin:0};
+    if(typeof HX==="undefined"||!HX.popStruct||!HX.popStruct.provOf||!G||!G.popStruct||!G.popStruct.nat)return {liv:0,fin:0};
+    var s=HX.popStruct.provOf(e.name), n=G.popStruct.nat;
+    if(!s||!n||typeof s.old65!=="number"||typeof n.old65!=="number")return {liv:0,fin:0};
+    var dOld=clamp(s.old65-n.old65,-8,8);
+    return {liv:clamp(-dOld*0.05,-0.45,0.45),fin:clamp(-dOld*0.033,-0.30,0.30)};
+  }catch(err){return {liv:0,fin:0};}
+}
 function econGrowth(e,r,pcMean){
   var eco=e.dims.economy===undefined?50:e.dims.economy;
   /* 欠发达地区增速更快（追赶效应），富庶地区增量趋缓 —— 让"穷地方变富"更有成就感。
@@ -43076,6 +43089,7 @@ function rankUpdate(reports){
         var cRisk=chief?chief.risk:50;
         var ability=amb*0.42+prof.warm*0.22+(1-cRisk/100)*0.26+(prob-0.5)*0.20;
         e.probity=prob;e.amb=amb;
+        var ageD=ageDimAdj(e,tier);
         Object.keys(e.dims).forEach(function(k){
           /* 回归目标是该辖区自身的基础水平（baseDims），而不是固定值 50。
              旧实现里所有辖区都向 50 收敛，结果玩家只要原地不动，
@@ -43096,6 +43110,8 @@ function rankUpdate(reports){
           if(k==="debt")        d+=(0.62-prob)*1.3;
           if(k==="petition")    d+=(0.62-prob)*0.95;
           if(k==="livelihood")  d-=(0.62-prob)*0.75;
+          if(k==="livelihood")  d+=ageD.liv;
+          if(k==="finance")     d+=ageD.fin;
           e.dims[k]=clamp(e.dims[k]+d,BAL.aiDimClamp[0],BAL.aiDimClamp[1]);
         });
         e.total=dimTotal(e.dims);
@@ -51878,8 +51894,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.162";
-var GAME_BUILD="2026-12-28.118";
+var GAME_VERSION="0.93.163";
+var GAME_BUILD="2026-12-28.119";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51912,6 +51928,14 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.163",name:"养老",date:"2026-12-28",
+   lead: "老龄化压民生与财政（P1 玩法深度）：65 岁以上占比高于全国的省，民生与财政两项每年被往下拽一点，低于全国的略占便宜；属于均值回归项，不会在长局里复利漂移。",
+   groups:[
+    {kind:"new",items:[
+      "省榜维度加入老龄化项：65 岁以上占比每高于全国 1 个百分点，民生每年约 −0.05、财政约 −0.033（限幅 ±0.45 / ±0.30），均衡位约拉低 2–3 分。",
+      "省人口结构面板说明同步更新。"
+    ]}
+   ]},
   {v:"0.93.162",name:"红利",date:"2026-12-28",
    lead: "人口结构反哺经济（P1 玩法深度）：抚养比高于全国的省份增速略慢、低于全国的略快，人口红利差进入省榜竞争；只做相对差，不动全国潜在增速。",
    groups:[
@@ -101953,7 +101977,7 @@ function attachTier(list,tier){
     segs.forEach(function (g) { h += '<div style="width:' + Math.max(0.2, g[1]).toFixed(2) + '%;background:' + g[2] + '" title="' + g[0] + ' ' + g[1].toFixed(1) + '%"></div>'; });
     h += '</div><div class="stat-help" style="margin-top:4px">';
     h += segs.map(function (g) { return g[0] + ' ' + g[1].toFixed(1) + '%'; }).join(' · ');
-    h += '<br>生育率随人均收入与城镇化上升回落，在办生育/托育政策托底；城镇化与人力资本随发展水平推进，人口按本省队列出生减死亡演进。抚养比高于全国的省增速略慢、低于全国的略快（人口红利差）。</div></div>';
+    h += '<br>生育率随人均收入与城镇化上升回落，在办生育/托育政策托底；城镇化与人力资本随发展水平推进，人口按本省队列出生减死亡演进。抚养比高于全国的省增速略慢、民生与财政也被老龄化拖着往下走，低于全国的略快（人口红利差）。</div></div>';
     return h;
   }
 

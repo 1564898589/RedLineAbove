@@ -66,6 +66,38 @@ export default async function (page) {
   ok("AE-4 抚养比低于全国的省增速高于中性", r.dYoung > 0, { gYoung: r.gYoung, dYoung: r.dYoung });
   ok("AE-5 相对项幅度受控（|Δ| ≤ 0.0004，约 0.04 个百分点）", Math.abs(r.dOld) <= 0.0004 && Math.abs(r.dYoung) <= 0.0004 && Math.abs(r.dOld) < 0.01 && Math.abs(r.dYoung) < 0.01, { dOld: r.dOld, dYoung: r.dYoung });
   ok("AE-6 非省份辖区不受抚养比项影响", r.otherSame === true, { gOther: r.gOther, gOther2: r.gOther2 });
+
+  const d = await page.eval(`(function(){
+    try {
+      var out = {};
+      out.fn = typeof ageDimAdj;
+      if (out.fn !== "function") return out;
+      var P = G.popStruct;
+      var names = Object.keys(P.prov || {});
+      var nm = names[0] || "测试省";
+      var savedProv = P.prov[nm] ? Object.assign({}, P.prov[nm]) : null;
+      var savedNat = { old65: P.nat.old65 };
+      P.nat.old65 = 15;
+      P.prov[nm] = { old65: 15 };
+      var base = ageDimAdj({ name: nm }, "prov");
+      P.prov[nm] = { old65: 23 };
+      var high = ageDimAdj({ name: nm }, "prov");
+      P.prov[nm] = { old65: 7 };
+      var low = ageDimAdj({ name: nm }, "prov");
+      out.base = base; out.high = high; out.low = low;
+      out.city = ageDimAdj({ name: nm }, "city");
+      out.nat = ageDimAdj({ name: nm, isNation: true }, "prov");
+      out.unknown = ageDimAdj({ name: "不存在的辖区" }, "prov");
+      P.nat.old65 = savedNat.old65;
+      if (savedProv) P.prov[nm] = savedProv; else delete P.prov[nm];
+      return out;
+    } catch (e) { return { err: String(e) }; }
+  })()`);
+  if (d.err) { console.log("FAIL 探针运行(维度) :: " + JSON.stringify(d)); console.log("SUMMARY 0/10"); return; }
+  ok("AD-1 ageDimAdj 可用，同全国时民生/财政均为 0", d.fn === "function" && d.base.liv === 0 && d.base.fin === 0, d.base);
+  ok("AD-2 老龄化重的省民生与财政被往下拽", d.high.liv < 0 && d.high.fin < 0, d.high);
+  ok("AD-3 老龄化轻的省民生与财政略占便宜", d.low.liv > 0 && d.low.fin > 0, d.low);
+  ok("AD-4 幅度受控（|liv|≤0.45、|fin|≤0.30），非省/全国行恒 0", Math.abs(d.high.liv) <= 0.45 && Math.abs(d.high.fin) <= 0.30 && Math.abs(d.low.liv) <= 0.45 && Math.abs(d.low.fin) <= 0.30 && d.city.liv === 0 && d.city.fin === 0 && d.nat.liv === 0 && d.unknown.liv === 0, { high: d.high, low: d.low, city: d.city });
   out.forEach(function (s) { console.log(s); });
   console.log("SUMMARY " + out.filter(function (s) { return s.indexOf("PASS ") === 0; }).length + "/" + out.length);
   return r;
