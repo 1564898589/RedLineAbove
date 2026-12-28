@@ -214,6 +214,15 @@ export default async function (page) {
       var tEl=document.getElementById("toast");
       if(tEl){tEl.textContent="";tEl.classList.remove("show");}
       var domBefore=app.innerHTML;
+      function ovSig(){
+        try{
+          var sel=(typeof _MODAL_SEL==="string")?_MODAL_SEL:".overlay,.hs-modal";
+          var ovs=document.querySelectorAll(sel), s="";
+          for(var oi=0;oi<ovs.length;oi++){ s+=(ovs[oi].id||ovs[oi].className||"ov")+"|"; }
+          return document.body.children.length+":"+s;
+        }catch(e){ return ""; }
+      }
+      var ovBefore=ovSig();
       var gBefore="";try{gBefore=JSON.stringify(G);}catch(e){}
       /* 只认文本变化：toast 的自动收起定时器只摘 show 类，不能算反馈 */
       var toastBefore=tEl?tEl.textContent:"";
@@ -233,6 +242,8 @@ export default async function (page) {
         if(tEl&&tEl.textContent!==toastBefore){hit="toast";break;}
         var domNow=app.innerHTML;
         if(domNow!==domBefore){hit="dom";break;}
+        /* 挂在 body 上的弹层（各说/弧光/外部政局/场面演出/会议枢纽）不在 #app 里，也算反馈 */
+        if(ovSig()!==ovBefore){hit="modal";break;}
         var gNow="";try{gNow=JSON.stringify(G);}catch(e){}
         if(gNow!==gBefore){hit="g";break;}
       }

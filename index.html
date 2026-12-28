@@ -51894,8 +51894,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.164";
-var GAME_BUILD="2026-12-28.120";
+var GAME_VERSION="0.93.165";
+var GAME_BUILD="2026-12-28.121";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51928,6 +51928,14 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.165",name:"歇脚",date:"2026-12-28",
+   lead: "修复在外歇脚点不动（全屏点击审计发现）：出行屏「招待所 / 宾馆」两个按钮把档位当成存档对象传进去，点击直接抛错，现在只传档位也能正常住店回精力。",
+   groups:[
+    {kind:"fix",items:[
+      "HX.travel.stay 兼容两种调法：stay('guest') 与 stay(G,'guest')；修复 ensure 里对字符串取 G.travel 的 TypeError。",
+      "配套：probe-clickgate 的「点了有没有反馈」判定补上挂在 body 上的弹层（各说/弧光/外部政局/场面演出/会议枢纽等弹窗），此前只比 #app 内 HTML 会把正常弹窗误判成无反馈。"
+    ]}
+   ]},
   {v:"0.93.164",name:"国图",date:"2026-12-28",
    lead: "会谈稿配图回到当事国首都（P3 表现修复）：标题写明哪国首都的会谈、会见、访问，优先配该国首都图，不再一律落到通用峰会图。",
    groups:[
@@ -144576,6 +144584,9 @@ function meetOrdersCardHtml(){
      人在外地又把精力走空了，可以花钱在城里歇一晚；一个月只歇一次。 */
   var STAYS = { guest: { n: "招待所", cost: 25, en: 8 }, hotel: { n: "宾馆", cost: 90, en: 18 } };
   function stay(G, tier) {
+    /* 0.93.165：界面按钮写的是 HX.travel.stay('guest')（只传档位），旧签名按 (G, tier) 读，
+       第一个参数成了字符串 'guest'，ensure(G) 里 G.travel 直接抛 TypeError；这里两种调法都认 */
+    if (typeof G === "string" && tier === undefined) { tier = G; G = root.G; }
     G = G || root.G;
     if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
     var T = ensure(G), home = homeLoc(G);

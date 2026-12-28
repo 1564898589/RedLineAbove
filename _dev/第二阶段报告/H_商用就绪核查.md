@@ -44,3 +44,11 @@
 - 场景库 `HX_SCENE_LIB`：177 条 `source:"aigen"` + 1 条 `source:"svg"`，全部 `license:"project"`；肖像 273 张、音乐封面 28 张、结局图等由项目内 ImageGen 生成并登记（`_dev/ART_ASSETS.md`、`_dev/视听审计/01_资源盘点与审计报告.md`）。
 - 无第三方版权照片/插画入库；外部素材仅：Noto Serif SC（OFL 1.1，许可文件随包）、GeneralUser GS 音源渲染的原创配乐（许可全文随包、须署名）、CC0 音效与环境音。
 - **待办（非代码）**：按所用生成平台当前服务条款确认商业发布范围，并把生成记录/提示词清单与条款存档（建议随发布包附 `THIRD_PARTY_NOTICES.md`，列出上述三项许可与署名）。
+
+## 六、多引擎/多端矩阵（2026-12-28 补）
+| 引擎/视口 | 探针 | 结果 |
+|---|---|---|
+| Chrome（无头）桌面 1280×860 | 批量 27 探针（报告 G） | 全过 |
+| Edge（Chromium，`CHROME=msedge.exe`）桌面 | `probe-v8start` 15/15、`probe-uiflow` ALL OK | 通过 |
+| Chrome 390 宽窄屏 | `probe-uiflow`/`probe-uiframework`/`probe-uipeople` 内含 390 检查 | ALL OK |
+| 真机 iOS Safari / 低端安卓 | — | **未测**（本机无真机/无 Safari；建议上线前补） |
