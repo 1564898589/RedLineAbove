@@ -51898,8 +51898,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.170";
-var GAME_BUILD="2026-12-28.126";
+var GAME_VERSION="0.93.171";
+var GAME_BUILD="2026-12-28.127";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51932,6 +51932,15 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.171",name:"合卷",date:"2026-12-28",
+   lead: "旧闻档案不再一块块各自压（P0 存档瘦身第三批）：分块归档的旧新闻落盘时并回同一本档一起压，重复的报刊名、人名与句式只存一份，长局存档再轻一截。",
+   groups:[
+    {kind:"tune",items:[
+      "世界档案的旧新闻分块落盘时解块并入同一张字符串池、整包压一次（原先块内各压、外层再压，外层压不动已压数据）；读档照旧还原成一块可读档案，检索与编年不变。",
+      "已折叠进档案的旧闻编号不再留在去重表里，去重表只记在册新闻。",
+      "旧存档（分块压缩格式）读入照旧，下次存档自动转新格式。"
+    ]}
+   ]},
   {v:"0.93.170",name:"接代",date:"2026-12-28",
    lead: "人口年龄结构往下传（P1 人口延伸）：省里十八组年龄结构不只留在省账——新晋干部的年纪、每户样本家庭的成员与医疗教育负担、各市老龄化折算都跟着它走。",
    groups:[
@@ -150105,7 +150114,7 @@ function meetOrdersCardHtml(){
     if (!Array.isArray(A.watch)) A.watch = [];
     if (A.emergency === undefined) A.emergency = null;
     if (A.mourning === undefined) A.mourning = null;
-    if (A.z === 2) return unpackArc(G, A);
+    if (A.z >= 2) return unpackArc(G, A);
     decorateArc(A);
     return A;
   }
@@ -150168,15 +150177,55 @@ function meetOrdersCardHtml(){
         x.importance || 1, S(x.img || ""), x.ticker ? 1 : 0, S(x.same || ""), (x.follow || []).map(S)
       ]);
     });
-    var seen = {};
-    Object.keys(A.newsSeen || {}).forEach(function (k) { if (String(k).indexOf("ah:") !== 0) seen[k] = 1; });
-    return { v: V, z: 2, s: pool, p: pp, n: nn, na: (A.newsArc && Array.isArray(A.newsArc.chunks) ? A.newsArc.chunks.slice() : []),
+    /* 0.93.171 存档瘦身第三批：旧闻分块原先块内各压一次、外层整包再压一次，外层对已压数据几乎压不动；
+       落盘时把各块解回行、并进同一张字符串池，由外层整包压一次（z:3），读档端仍按一块可读档案挂回。 */
+    var naRows = [], naBad = [];
+    var chs = (A.newsArc && Array.isArray(A.newsArc.chunks)) ? A.newsArc.chunks : [];
+    for (var ci = 0; ci < chs.length; ci++) {
+      var chRaw = chs[ci];
+      try {
+        var chObj = chRaw;
+        if (typeof chRaw === "string") {
+          var chTxt = (typeof window !== "undefined" && window.HX && HX.histsim && HX.histsim.decompressSaveText) ? HX.histsim.decompressSaveText(chRaw) : chRaw;
+          chObj = (typeof chTxt === "string") ? JSON.parse(chTxt) : chTxt;
+        }
+        if (chObj && Array.isArray(chObj.n)) {
+          var chPl = chObj.s || [];
+          var Uc = function (x) { return typeof x === "number" ? chPl[x] : x; };
+          for (var ri = 0; ri < chObj.n.length; ri++) {
+            var rx = chObj.n[ri]; if (!rx) continue;
+            naRows.push([
+              S(Uc(rx[0])), S(Uc(rx[1])), S(Uc(rx[2])), S(Uc(rx[3])), (rx[4] || []).map(function (v) { return S(Uc(v)); }), S(Uc(rx[5])), S(Uc(rx[6])),
+              rx[7] || 0, rx[8] || 0, rx[9] || 0, S(Uc(rx[10])), (rx[11] || []).map(function (v) { return S(Uc(v)); }),
+              (rx[12] || []).map(function (kv) { return [S(Uc(kv[0])), S(Uc(kv[1]))]; }),
+              (rx[13] || []).map(function (kv) { var v = kv[1]; return [S(Uc(kv[0])), (Array.isArray(v) && v[0] === 1) ? [1, (v[1] || []).map(function (z) { return S(Uc(z)); })] : [0, S(Uc(v[1]))]]; }),
+              S(Uc(rx[14])), 0, rx[16] || 1
+            ]);
+          }
+        } else if (Array.isArray(chObj)) {
+          for (var ai = 0; ai < chObj.length; ai++) if (chObj[ai] && typeof chObj[ai] === "object") naRows.push(chObj[ai]);
+        } else naBad.push(chRaw);
+      } catch (eCh) { naBad.push(chRaw); }
+    }
+    /* 去重表只留在册新闻的编号：折叠进档案的旧闻编号永不复用，留着白占地方 */
+    var seen = {}, liveIds = {};
+    (A.news || []).forEach(function (x) { if (x && x.id) liveIds[x.id] = 1; });
+    Object.keys(A.newsSeen || {}).forEach(function (k) { if (String(k).indexOf("ah:") !== 0 && liveIds[k]) seen[k] = 1; });
+    var outP = { v: V, z: 3, s: pool, p: pp, n: nn, na: naRows,
       w: seen, f: (A.watch || []).slice(), e: A.emergency || null, m: A.mourning || null, q: (A.pending || []).slice() };
+    if (naBad.length) outP.naX = naBad;
+    return outP;
   }
   function unpackArc(G, P) {
     var pool = P.s || [];
     function U(x) { return typeof x === "number" ? pool[x] : x; }
-    var A = { v: P.v || V, people: {}, news: [], newsArc: { chunks: Array.isArray(P.na) ? P.na.slice() : [] },
+    var arcChunks = [];
+    if (Array.isArray(P.na)) {
+      if ((P.z || 2) >= 3) { if (P.na.length) arcChunks.push({ s: P.s || [], n: P.na }); }
+      else arcChunks = P.na.slice();
+    }
+    if (Array.isArray(P.naX)) P.naX.forEach(function (x) { if (typeof x === "string") arcChunks.push(x); });
+    var A = { v: P.v || V, people: {}, news: [], newsArc: { chunks: arcChunks },
       newsSeen: P.w || {}, countries: {}, pending: P.q || [], watch: P.f || [],
       emergency: P.e || null, mourning: P.m || null };
     Object.keys(P.p || {}).forEach(function (id) {

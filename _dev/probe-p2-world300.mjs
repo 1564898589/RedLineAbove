@@ -103,7 +103,7 @@ export default async function (page) {
   rec("P2W300-7 新闻/日志/编年数组不无限膨胀（末次 ≤ 首 3 倍且 ≤ 5000，且非空）", S.every((s) => s.newsN > 0 && s.logN > 0 && s.histN > 0 && s.newsN <= Math.max(5000, S[0].newsN * 3) && s.logN <= Math.max(5000, S[0].logN * 3) && s.histN <= Math.max(5000, S[0].histN * 3)),
     { news: [S[0] && S[0].newsN, last.newsN], hist: [S[0] && S[0].histN, last.histN], log: [S[0] && S[0].logN, last.logN] });
   rec("P2W300-8 调子线覆盖到 2300 年（届数 ≥ 60 且无空缺）", (last.eraN || 0) >= 60 && (last.termNow || 0) >= 59, { eraN: last.eraN, termNow: last.termNow });
-  rec("P2W300-9 2300 年存档体量受控（0.93.151 词表压缩后 ≤ 580 万字）", last.saveLen > 0 && last.saveLen <= 5800000, { saveLen: last.saveLen });
+  rec("P2W300-9 2300 年存档体量受控（0.93.151 词表压缩 + 0.93.171 旧闻合卷后 ≤ 500 万字）", last.saveLen > 0 && last.saveLen <= 5000000, { saveLen: last.saveLen });
   const rt = await page.eval(`(function(){
     try {
       setSlot(1); save(); flushSave();
