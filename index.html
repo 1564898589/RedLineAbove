@@ -51865,8 +51865,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.159";
-var GAME_BUILD="2026-12-27.115";
+var GAME_VERSION="0.93.160";
+var GAME_BUILD="2026-12-28.116";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51879,16 +51879,19 @@ var RELEASE_NOTES=[
       "四种开局模式：标准生涯、家族长篇（自带一笔祖上留下的家族基金）、自由沙盒（年满 28 岁可随时主动退场，把世界交给后来人）、任期剧本（十年任期四项责任状，届满考评后可留任或退场）；家族长篇与自由沙盒还可选 2010／2025 年开局，世界先真实推演到那一年再入行。",
       "跨代与多路径接续：子女自然成家生育、多代接棒、门生承接政治流派与旧部、落幕后自由附身世界人物、退场观世。",
       "家族基金与私企经营：三档基金、五业私企、增资分红、职业经理人、出售与破产；下海或退休后可接手家业继续经营，在职期间产业规模过大有利益冲突风评。",
-      "独立世界时钟：按月、季、年或三年推进历史，遇战事、宏观危机、高层更替、家族变故等大事自动暂停。"
+      "独立世界时钟：按月、季、年或三年推进历史，遇战事、宏观危机、高层更替、家族变故等大事自动暂停。",
+      "省账人口按年龄组推演：出生、死亡、老龄化、城镇化与教育水平逐年联动，生育与教育政策会改变人口走势；省地图可查看本省与全国人口结构对照。"
     ]},
     {kind:"tune",items:[
       "长局世界底盘：存档分层与编年无损归档，世界新闻分块保存；企业与股市恢复新陈代谢，宏观景气周期驱动通胀、就业与创业；列国科技与稳定度保持分化。",
       "百年之后退休官员会自然老去、离世并归档，世界名册保持吐故纳新；千年前后的时间推进不再回弹。",
-      "开局页与应知应会同步更新到 v1.0，旧开发期公告从玩家界面收起，只保留本版正式说明。"
+      "开局页与应知应会同步更新到 v1.0，旧开发期公告从玩家界面收起，只保留本版正式说明。",
+      "人物寒暄、自述、约谈、编年与新闻改去模板腔：同一话题多套句式轮换，回忆旧事按事件本身叙述，不再把事件摘要当成你的原话引用。"
     ]},
     {kind:"fix",items:[
       "修复长局存档超过浏览器容量后静默写不进去的问题，多槽并存与接棒读档均保留完整编年与家族记录。",
-      "修复退休人物不再衰老、旧家族第三代必断代、股市满十八家后永久不再上新等长局问题。"
+      "修复退休人物不再衰老、旧家族第三代必断代、股市满十八家后永久不再上新等长局问题。",
+      "修复国际新闻稿署名空缺、编年条念数腔与人物旧事引语失真等文字问题。"
     ]}
    ]}
 ];
@@ -51896,6 +51899,17 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.160",name:"旧话",date:"2026-12-28",
+   lead: "人物寒暄时提起旧事改按事件本身回望，不再把事件摘要放进引号冒充玩家原话；同步补全 v1.0 正式版玩家公告（P3 对话文本）。",
+   groups:[
+    {kind:"fix",items:[
+      "重写 HX.talk 的回忆钩子 memHook：先剥离括号说明、姓名前缀与句末标点，过滤纯寒暄摘要与第三人称条目，再用四套回望句式按种子确定性轮换，不再拼出「上回你说「谈了一次」」这类失真引语。",
+      "HX.talk 导出 _memHook 供探针直接校验。"
+    ]},
+    {kind:"tune",items:[
+      "RELEASE_NOTES 的 v1.0 正式版说明补充人口长期结构、文本去模板与署名/引语修复三类玩家可见条目（不暴露内部开发编号）。"
+    ]}
+   ]},
   {v:"0.93.159",name:"人丁",date:"2026-12-27",
    lead: "省账人口改由 18 个五岁年龄组队列的出生减死亡推演，并接入城镇化率、人力资本与生育/教育政策联动（P1 人口长期结构）。",
    groups:[
@@ -146672,11 +146686,30 @@ function meetOrdersCardHtml(){
     return list[h];
   }
   function memHook(n, seed) {
-    var mem = (n && n.mem || []).filter(function (m) { return fin(m.w, 0) >= 45 && String(m.text || "").length <= 30; });
+    var raw = (n && n.mem || []).filter(function (m) { return fin(m.w, 0) >= 45; });
+    var mem = [];
+    for (var i = 0; i < raw.length; i++) {
+      var t = String(raw[i].text || "").replace(/（[^）]*）/g, "").replace(/\([^)]*\)/g, "");
+      if (n && n.name) {
+        var nm = String(n.name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        t = t.replace(new RegExp("^" + nm + "："), "");
+      }
+      t = t.replace(/^[^：:]{1,6}[：:]/, "").replace(/[。，、；,.;\s]+$/g, "").replace(/\s+/g, " ").trim();
+      if (t.length < 4 || t.length > 26) continue;
+      if (/^谈了一次/.test(t)) continue;
+      if (/(^|[^其])他|她/.test(t)) continue;
+      mem.push(t);
+    }
     if (!mem.length) return "";
     if (hash32(seed + "|mh") % 100 >= 26) return "";
-    var mm = mem[hash32(seed + "|mi") % mem.length];
-    return "上回你说「" + String(mm.text || "").replace(/[。，]$/, "") + "」，我一直记着。";
+    var t = mem[hash32(seed + "|mi") % mem.length];
+    var TPL = [
+      "上回" + t + "，我一直记着。",
+      "先前" + t + "，我到现在还记得。",
+      "有件事我一直记着——" + t + "。",
+      "有时候还会想起，" + t + "。"
+    ];
+    return TPL[hash32(seed + "|mv") % TPL.length];
   }
   function factionLine(n, seed) {
     try {
@@ -147311,7 +147344,7 @@ function meetOrdersCardHtml(){
   HX.talk = {
     V: V, start: start, say: say, end: end, screenHtml: screenHtml,
     opt: opt, go: go, follow: follow, filter: filter, refreshLocal: refreshTalkMid, TOPICS: TOPICS, OPT: OPT,
-    _pickBlock: pickBlock, _bandOf: bandOf
+    _pickBlock: pickBlock, _bandOf: bandOf, _memHook: memHook
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 </script><script data-build="world/dice.js">
