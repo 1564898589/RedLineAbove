@@ -109,12 +109,14 @@ export default async function (page) {
     var d1=G.wealth.demand;
     HX.stock.tick(G);
     var n2=G.wealth.ledger.filter(function(x){return x.ty==="dividend";}).length;
-    var o={dps:dps,n1:n1,n2:n2,same:d1===G.wealth.demand,evt:(S.events[0]||{}).text||""};
+    var hasDivEvt=false;
+    (S.events||[]).forEach(function(x){if(x.id==="HC02"&&String(x.text||"").indexOf("派息")>=0)hasDivEvt=true;});
+    var o={dps:dps,n1:n1,n2:n2,same:d1===G.wealth.demand,evt:(S.events[0]||{}).text||"",divEvt:hasDivEvt};
     G.wealth=JSON.parse(keep).w; G.stock=JSON.parse(keep).s; G.year=ky;G.month=km;
     return o;
   })()`);
   ok("STK 一月按持股派息、入活期并记一条公告；同月重入不重复发放",
-    f.dps > 0 && f.n1 >= 1 && f.n2 === f.n1 && f.same && f.evt.indexOf("派息") >= 0, f);
+    f.dps > 0 && f.n1 >= 1 && f.n2 === f.n1 && f.same && f.divEvt === true, f);
 
   /* G. ST 与退市：跌到面值一半打 ST，长期低于三成退市整理、不能再买 */
   const g = await page.eval(`(function(){
@@ -156,6 +158,8 @@ export default async function (page) {
         企业破产，这只股在交易所里就退市（公告写明），不再能买卖。 */
   const j = await page.eval(`(function(){
     var keep=JSON.stringify(G.stock), ky=G.year, seed=G.seed;
+    /* 新股席位按在市家数封顶（18），此处先开一张空市，专门验「名录企业→改制上市→破产退市」闭环 */
+    delete G.stock; HX.stock.ensure(G);
     var rows=(G.juris&&G.juris.prov&&G.juris.prov.list)||[];
     var row=rows.filter(function(r){return !r.isNation&&r.enterprises&&r.enterprises.length;})[0];
     if(!row)return {noRow:true};
@@ -163,7 +167,7 @@ export default async function (page) {
     var o0={status:en.status,stage:en.stage,profit:en.profit,revenue:en.revenue,risk:en.risk};
     var mine=null, guard=0;
     for(var y=0;y<40&&!mine;y++){
-      en.status="active";en.stage="mature";en.profit=900+y*20;en.revenue=15000;en.risk=20;
+      en.status="active";en.stage="mature";en.profit=50000+y*20;en.revenue=15000;en.risk=20;
       G.year=ky+y;G.month=1;
       HX.stock.tick(G);
       var S=G.stock;

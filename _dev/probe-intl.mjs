@@ -211,7 +211,7 @@ export default async function (page) {
   rec("旧档迁移 v1→v2：补齐 33 国与 528 对，体量按新口径换算（保留 +10% 增长），关系/协定/制裁/交往记录保留", mig.v === 2 && mig.n === 33 && mig.pairsOk && Math.abs(mig.yt - mig.ytBase * 1.1) < 2 && mig.rel === 66 && mig.sel === "yuntai" && mig.trade && mig.sanc && mig.hist === 1 && mig.last === 3, mig);
 
   /* 10. 存档往返 + 无异常 */
-  const rt = await page.eval(`(async()=>{var I=HX.intl.ensure(G),n0=I.log.length,p0=Object.keys(I.p).length;save();flushSave();var raw=localStorage.getItem(SAVE_KEY);var j=JSON.parse(raw);var I2=j.intl||j.data&&j.data.intl;return {len:raw.length,has:I2&&I2.v===2,log:I2?I2.log.length:-1,pairs:I2?Object.keys(I2.p).length:-1,n0:n0,p0:p0};})()`);
+  const rt = await page.eval(`(async()=>{var I=HX.intl.ensure(G),n0=I.log.length,p0=Object.keys(I.p).length;save();flushSave();var raw=localStorage.getItem(SAVE_KEY);var j=JSON.parse(raw);try{if(typeof inflateSave==="function")j=inflateSave(j);}catch(eI){}var I2=j.intl||j.data&&j.data.intl;return {len:raw.length,has:I2&&I2.v===2,log:I2?I2.log.length:-1,pairs:I2?Object.keys(I2.p).length:-1,n0:n0,p0:p0};})()`);
   rec("存档往返：国际世界 v2 状态完整落盘", rt.has && rt.log === rt.n0 && rt.pairs === rt.p0, { KB: Math.round(rt.len / 1024), log: rt.log, pairs: rt.pairs });
   await page.eval(`(async()=>{G.screen='intl';HX.intl.setView('list');HX.intl.select('nanyu');render();return true;})()`);
   await page.shot(join(process.cwd(), "_dev", "shots", "intl-detail.png"));

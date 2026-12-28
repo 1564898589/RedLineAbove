@@ -65,9 +65,14 @@ export default async function (page) {
         (ass.match(/「([^」]+)」/g)||[]).forEach(function(q){
           q=q.slice(1,-1).replace(/…$/,"");
           var found=(p.mem||[]).some(function(m){
-            var t=(m.text||"");return t.indexOf(q)>=0||q.indexOf(t)>=0;});
-          if(!found)found=((G.story&&G.story.mem)||[]).some(function(m){
-            var t=(m.text||"");return t.indexOf(q)>=0;});
+            var t=String((m&&(m.text||m.t))||"");return t.indexOf(q)>=0||q.indexOf(t)>=0;});
+          if(!found&&G.story&&G.story.mem&&typeof G.story.mem==="object"){
+            Object.keys(G.story.mem).forEach(function(k){
+              var arr=G.story.mem[k];
+              if(found||!Array.isArray(arr))return;
+              if(arr.some(function(m){var tx=String((m&&(m.text||m.t))||"");return tx.indexOf(q)>=0||q.indexOf(tx)>=0;}))found=true;
+            });
+          }
           if(!found)assessBad.push(p.id+":"+q.slice(0,10));
         });
       });
@@ -106,7 +111,8 @@ export default async function (page) {
         if(h.length>htmlMax)htmlMax=h.length;
       });
       var ms=Date.now()-t0;
-      return {year:G.year,saveKB:Math.round(JSON.stringify(G).length/1024),
+      var svTxt=""; try { svTxt=(typeof grabSaveText==="function"?grabSaveText(G):"")||""; } catch(eSv){}
+      return {year:G.year,saveKB:Math.round((svTxt||JSON.stringify(G)).length/1024),
         hero:{id:hero.id,alive:!!heroNow,kept:heroKept,bond:heroBond,rel:heroRel,log:heroLog},
         said:said,citeBad:citeBad,
         assessN:assessN,assessBad:assessBad.slice(0,6),

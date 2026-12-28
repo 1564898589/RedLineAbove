@@ -51894,8 +51894,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.163";
-var GAME_BUILD="2026-12-28.119";
+var GAME_VERSION="0.93.164";
+var GAME_BUILD="2026-12-28.120";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51928,6 +51928,14 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.164",name:"国图",date:"2026-12-28",
+   lead: "会谈稿配图回到当事国首都（P3 表现修复）：标题写明哪国首都的会谈、会见、访问，优先配该国首都图，不再一律落到通用峰会图。",
+   groups:[
+    {kind:"fix",items:[
+      "修复国别首都规则表建而未用（insertCountryRules 无调用点，33 国首都图此前在新闻配图里从未命中），并按需在首次匹配时补建。",
+      "新闻/事件配图匹配顺序：国际语境且标题含「首都/会谈/会晤/会见/国事访问/正式访问/接见」时，先查 33 国首都图规则，再走通用事件规则。"
+    ]}
+   ]},
   {v:"0.93.163",name:"养老",date:"2026-12-28",
    lead: "老龄化压民生与财政（P1 玩法深度）：65 岁以上占比高于全国的省，民生与财政两项每年被往下拽一点，低于全国的略占便宜；属于均值回归项，不会在长局里复利漂移。",
    groups:[
@@ -114894,6 +114902,9 @@ var HX_GD = (function () {
     var sTitle = [ev.id, ev.kicker, ev.title, ev.series && (ev.series.name || "")].join(" ");
     var sAll = sTitle + " " + String(ev.text || "");
     var intl = isIntlEv(ev, sTitle);
+    /* 0.93.164：国别首都规则表以前建了却从没调用（insertCountryRules 无调用点），33 国首都图在新闻里一张都出不来；
+       这里按需补建一次 */
+    if (!COUNTRY_RULES.length) { try { insertCountryRules(); } catch (eCR) { } }
     function okImg(id) { return !!(BY_ID[id] || /^story-/.test(id)); }
     function ret(id, kind) { st[kind]++; return id; }
     var i, j;
@@ -114911,6 +114922,13 @@ var HX_GD = (function () {
         if (X.has("story", sk)) return ret("story-" + sk, "story");
         X.probe("story", sk);
         if (X.has("story", sk)) return ret("story-" + sk, "story");
+      }
+    }
+    /* 3a. 0.93.164：标题写明哪国首都的会谈/访问/会晤，先用该国首都图；
+       此前这类标题会被泛化的 intl-summit（关键词含「会谈」）抢走，33 国首都图在会谈稿里永远出不来 */
+    if (intl && /首都|会谈|会晤|会见|国事访问|正式访问|接见/.test(sTitle)) {
+      for (j = 0; j < COUNTRY_RULES.length; j++) {
+        if (COUNTRY_RULES[j].re.test(sTitle) && okImg(COUNTRY_RULES[j].id)) return ret(COUNTRY_RULES[j].id, "cap");
       }
     }
     /* 3. 标题命中事件主规则（intl-* 非国际标题一律跳过） */
