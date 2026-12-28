@@ -39,3 +39,10 @@ cdc5e83 feat 0.93.146 长世：300 年世界压力测试…（第二阶段 P2）
 5. **省 18 组年龄结构**尚未传导到市/县年龄金字塔与干部/家庭样本池。
 6. **人物详档自述 / 回忆录长文**未逐句去模板抽检；企业类多年同名新闻标题仍会重复。
 7. 部分旧探针把 `GAME_VERSION` 钉死在历史版本号（如 `probe-mvtalk`），复跑只作行为参考。
+
+## 修改文件清单（本阶段 0.93.146–0.93.164）
+- 运行时：`index.html`（唯一运行时；全部功能与文本改动都在此文件，另有 0.93.156 同步 `src/world/intl_sim3.js`、`src/world/intl.js` 的静态配置读取修复——如存在同名文件）。
+- 新增探针：`_dev/probe-p2-world300.mjs`、`_dev/probe-p3-detmpl.mjs`、`_dev/probe-p3-memhook.mjs`、`_dev/probe-p1-ageecon.mjs`、`_dev/probe-perf-load.mjs`（及并行会话新增的 `probe-p1-popstruct`、`probe-p3-voices`、`probe-p3-tale`）。
+- 修订探针：`_dev/probe-v10-world100.mjs`、`_dev/probe-p0-save.mjs`（阈值随口径校准）、`_dev/probe-stock.mjs`、`_dev/probe-intl.mjs`、`_dev/probe-v17audit.mjs`。
+- 证据：`_dev/v1.0-audit/14_world100.json`、`14_world300.json`、`14_longsim.json`。
+- 文档：`_dev/第二阶段总纲.md`、`_dev/接管进度.md`、`_dev/交接口令.md`、`_dev/第二阶段指令原文.md`、`_dev/第二阶段报告/`（00、A–H）。

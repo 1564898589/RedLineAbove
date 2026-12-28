@@ -16,3 +16,12 @@
 ## 未解决问题
 - 省 18 组年龄结构尚未传导到市/县独立年龄金字塔与干部/家庭样本池（`cohortTick`、`HX.hh`）。
 - 人物详档自述与回忆录长文正文未逐句去模板抽检。
+
+## 第 46 章 B 报告逐项
+- **NPC 生命周期**：出生/求学/参加工作/升迁/退休/死亡/讣告全链（`HX.world`、`HX.npcLife`）；`world300` P2W300-5 年龄非法 0、P2W300-6 2300 年 600 名册里 2000 年初始人物仅存 94 人。
+- **职业系统**：既有 `probe-lifecycle-career`、`probe-p0-worldnpc` 沿用；`probe-p1-popstruct` 8/8 提供年龄队列底座。
+- **家庭关系**：`HX.famTree`、`HX.npcMarriage`、`HX.marrStory`；既有 `probe-v15family` 16/16、`probe-v15tree` 9/9、`probe-v15npcmar` 21/21 沿用。
+- **家族代际延续**：既有 `probe-followlife`、`probe-v17mem`、`probe-v17memory` 沿用；`probe-v17audit` 13/13（隔四年再见先提年数再引原话、升迁履历添行）。
+- **历史记忆**：`HX.talk.memHook` 重写（0.93.160，`probe-p3-memhook` 5/5）；`probe-v17audit` 评语引语全部能在 `n.mem`/`G.story.mem` 账上找到（13/13）；各说/约谈/后账多套轮换（0.93.157/158）。
+- **长期人物数据测试**：`world300` 300 年（600 名册、初始人物 94/600）；`probe-v10-longsim` 7/7（10–100 年 7 组配置全程 badRows=0）。
+- **仍缺**：省 18 组年龄结构未传导到市/县独立年龄金字塔与干部/家庭样本池；人物详档自述与回忆录长文未逐句去模板抽检。

@@ -46,6 +46,17 @@ export default async function (page) {
         });
         var saveLen = 0;
         try { var t = grabSaveText(G); if (t) saveLen = t.length; } catch (eS) {}
+        /* 第 46 章 E 报告节点数据：在营/退出企业数与产业构成、列国平均科技 */
+        var entAct = 0, entDead = 0, indMix = {}, techSum = 0, techN = 0;
+        G.juris.prov.list.forEach(function(e){
+          if (e.isNation || !Array.isArray(e.enterprises)) return;
+          e.enterprises.forEach(function(en){
+            if (!en) return;
+            if (en.status === "active") { entAct++; var kk = en.industry || "other"; indMix[kk] = (indMix[kk] || 0) + 1; }
+            else entDead++;
+          });
+        });
+        if (I && I.c) C.forEach(function(co){ var cc = I.c[co.id]; if (cc && typeof cc.tech === "number" && isFinite(cc.tech)) { techSum += cc.tech; techN++; } });
         return { absY: absYear(), gdp: Math.round(gdp), pop: Math.round(pop), minPop: Math.round(minPop), bad: bad, cbad: cbad, infl: N.inflation, cpi: N.cpi, u: N.unemployment,
           debt: +maxDebt.toFixed(2), share: (I && I.own) ? +(I.own.share*100).toFixed(2) : null,
           maxCountry: world > 0 ? +(maxCountry/world*100).toFixed(1) : null, minStab: +minStab.toFixed(1), maxInfl: +maxInfl.toFixed(1), world: Math.round(world),
@@ -55,25 +66,28 @@ export default async function (page) {
           newsN: (G.news && G.news.items) ? G.news.items.length : 0,
           histN: (function () { var a = G.annals; if (Array.isArray(a)) return a.length; if (a && Array.isArray(a.arr)) return a.arr.length; return (G.hist && G.hist.length) ? G.hist.length : 0; })(),
           logN: (G.log && G.log.length) ? G.log.length : 0,
+          entN: entAct, entDead: entDead, indMix: indMix, techAvg: techN ? +(techSum / techN).toFixed(1) : null,
           saveLen: saveLen };
       } catch (e) { return { err: String(e) }; }
     };
     window.__w300go = function(years){
       var snaps = [], t0 = Date.now(), st = 0;
+      var init0 = window.__w300snap(); init0.atYear = 0;
       for (var i = 0; i < years; i++) {
         var r = HX.worldClock.fastForward(G, 12, { allowEnded: true });
         st += (r.advancedMo || 0);
         if (!r.ok || r.advancedMo === 0) break;
-        if (i % 50 === 49 || i === 0 || i === years - 1) { var s = window.__w300snap(); s.atYear = i + 1; snaps.push(s); }
+        /* 第 40 章观察节点：2001(起点快照) / 2025 / 2050 / 2100 / 2150 / 2200 / 2250 / 2300 */
+        if (i % 50 === 49 || i === 0 || i === 24 || i === years - 1) { var s = window.__w300snap(); s.atYear = i + 1; snaps.push(s); }
       }
-      return { ms: Date.now() - t0, months: st, snaps: snaps, nowAbs: absYear() };
+      return { ms: Date.now() - t0, months: st, snaps: snaps, init0: init0, nowAbs: absYear() };
     };
     return true;
   })()`);
   const r = await page.eval(`window.__w300go(300)`);
   const S = r.snaps || [];
   console.log("  三百年推进: " + r.ms + "ms, 推进月数=" + r.months + ", 年=" + S.map((x) => x.absY).join(","));
-  for (const s of S) console.log("   " + s.atYear + "年(" + s.absY + "): gdp=" + s.gdp + " world=" + s.world + " pop=" + s.pop + " infl=" + s.infl + " u=" + s.u + " debt=" + s.debt + " share=" + s.share + " maxC=" + s.maxCountry + " minStab=" + s.minStab + " npc=" + s.npcN + " dead=" + s.deadN + " init=" + s.initInList + "/" + s.aliveInit + " era=" + s.eraN + " news=" + s.newsN + " hist=" + s.histN + " save=" + s.saveLen + " bad=" + s.bad + "/" + s.cbad + (s.err ? " ERR=" + s.err : ""));
+  for (const s of S) console.log("   " + s.atYear + "年(" + s.absY + "): gdp=" + s.gdp + " world=" + s.world + " pop=" + s.pop + " infl=" + s.infl + " u=" + s.u + " debt=" + s.debt + " share=" + s.share + " maxC=" + s.maxCountry + " minStab=" + s.minStab + " npc=" + s.npcN + " dead=" + s.deadN + " init=" + s.initInList + "/" + s.aliveInit + " era=" + s.eraN + " ent=" + s.entN + "/" + s.entDead + " tech=" + s.techAvg + " news=" + s.newsN + " hist=" + s.histN + " save=" + s.saveLen + " bad=" + s.bad + "/" + s.cbad + (s.err ? " ERR=" + s.err : ""));
   const num = (k) => S.map((s) => s[k]).filter((v) => typeof v === "number" && isFinite(v));
   const mn = (k) => Math.min(...num(k)), mx = (k) => Math.max(...num(k));
   const last = S[S.length - 1] || {};
