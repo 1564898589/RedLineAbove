@@ -51894,8 +51894,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.165";
-var GAME_BUILD="2026-12-28.121";
+var GAME_VERSION="0.93.166";
+var GAME_BUILD="2026-12-28.122";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51928,6 +51928,14 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.166",name:"年齿",date:"2026-12-28",
+   lead: "说话按岁数分档（P3 文本去模板第六批）：二十多岁的干部不再张口就是「我是从乡里一步步上来的」，快退休的人也不再念叨「我才来几年」——经历、近况、家里、工作、日常、闲聊六个话题按少壮/当打/年长三档分开说话。",
+   groups:[
+    {kind:"tune",items:[
+      "闲话按岁数分三档：32 岁以下、32–54 岁、55 岁及以上；少壮与年长在经历、近况、家里、工作、日常、闲聊六个话题各有一套自己的说法，当打之年仍按领导/机关/基层/生意/亲近五路语域开口。",
+      "岁数取人物年龄，缺省按 40 岁（当打）处理。"
+    ]}
+   ]},
   {v:"0.93.165",name:"歇脚",date:"2026-12-28",
    lead: "修复在外歇脚点不动（全屏点击审计发现）：出行屏「招待所 / 宾馆」两个按钮把档位当成存档对象传进去，点击直接抛错，现在只传档位也能正常住店回精力。",
    groups:[
@@ -146612,6 +146620,37 @@ function meetOrdersCardHtml(){
     }
   };
 
+  /* ---------- 0.93.166 年齿：同一话题，不同岁数的人说法不一样 ----------
+     原先只有五路语域（领导/机关/基层/生意/亲近），不问年纪：二十多岁的
+     人说「我是从乡里一步步上来的」，快退休的人说「我才来几年」。按岁数
+     分少壮（≤31）/ 当打（32–54）/ 年长（≥55）三档，六个最容易露年纪的
+     话题（经历/近况/家里/工作/日常/闲聊）给少壮与年长各备一套；当打的
+     仍走五路语域池。 */
+  var AGE_POOLS = {
+    young: {
+      past: ["我才来几年，说不上什么经历，还在跟着学。", "从学校出来没几年，履历单薄，没什么可讲的。", "路还没走几步，哪谈得上从前。", "刚进门那会儿，连材料格式都摸不清。"],
+      life: ["年轻，身体倒没什么毛病，就是觉不够睡。", "还没成家，一人吃饱全家不饿。", "正攒钱呢，别的都还好。", "住的地方还没安顿好，凑合着过。"],
+      family: ["还没成家，家里催得紧。", "父母身子还硬朗，不用我操心。", "一个人在外头，家不常回。", "家里就盼着我早点安定下来。"],
+      work: ["刚上手，很多事得跟着老同志跑。", "手头这些活还在学，怕出错。", "领导交办的事，先干起来再说。", "年轻人多干点，不吃亏。"],
+      daily: ["下了班就想歇着，周末补个觉。", "年轻人熬夜多，白天靠茶顶着。", "最近开始跑步了，怕以后熬不住。", "食堂的饭还行，就是花样少。"],
+      chat: ["外头的事听得多，真到跟前，还得靠老同志带。", "这一摊我还在熟悉，不敢乱开口。", "看得多，说得少，先学着。", "我们这拨人刚来，规矩还得慢慢摸。"]
+    },
+    elder: {
+      past: ["干了一辈子，回头一看，也就那么几步路。", "我这一辈子，差不多都耗在这一摊上了。", "到了这个岁数，从前的事记得清，眼前的事倒容易忘。", "年轻时也下过乡，那会儿条件比现在苦多了。"],
+      life: ["上了岁数，血压血糖都得盯着。", "老了，天一变膝盖先知道。", "别的都好，就是精力不比从前了。", "每天药盒一格一格吃，记性反倒练出来了。"],
+      family: ["孩子都成家了，家里就剩我们老两口。", "孙辈都能满地跑了，日子过得快。", "家里没什么大事，就是老伴的身体要多照看。", "儿女各有各的日子，不常回来也正常。"],
+      work: ["到了这个年纪，不求有功，但求不出错。", "手上这点事，慢慢交出去一半了。", "快到站了，站好最后一班岗。", "经验是有一点，可新东西也得跟年轻人学。"],
+      daily: ["早睡早起，学着养生了。", "饭后走两圈，医生交代的。", "天一变凉，老毛病就犯。", "茶淡了，酒也戒了，日子慢下来了。"],
+      chat: ["这些年见得多了，什么风浪都经过一些。", "年轻人有年轻人的想法，我们那会儿不是这么办事的。", "到了我这个岁数，话就说得少了。", "见过几轮起落，很多事不稀奇了。"]
+    }
+  };
+  function ageBandOf(n) {
+    var age = fin(n && n.age, 40);
+    if (age <= 31) return "young";
+    if (age >= 55) return "elder";
+    return "mid";
+  }
+
   var SOCIAL = {
     bond: {
       win: ["行，那就这么说定，晚上我做东。", "你这个人，处着舒服。往后有事就来。"],
@@ -146883,7 +146922,10 @@ function meetOrdersCardHtml(){
       var _fr = flavorReply(S, n, rel, seed, tone);
       if (_fr) return _fr;
     }
-    var text = pickFresh(POOLS[topic.k][band], seed + "|c", S);
+    var _ab = ageBandOf(n), _at = AGE_POOLS[_ab];
+    var text = (_at && _at[topic.k])
+      ? pickFresh(_at[topic.k], seed + "|age", S)
+      : pickFresh(POOLS[topic.k][band], seed + "|c", S);
     if (hash32(seed + "|g") % 100 < 24) text = pickFresh(GESTURE[band], seed + "|gg", S) + text;
     var mh = memHook(n, seed);
     if (mh) text = mh + text;
@@ -147427,7 +147469,7 @@ function meetOrdersCardHtml(){
   HX.talk = {
     V: V, start: start, say: say, end: end, screenHtml: screenHtml,
     opt: opt, go: go, follow: follow, filter: filter, refreshLocal: refreshTalkMid, TOPICS: TOPICS, OPT: OPT,
-    _pickBlock: pickBlock, _bandOf: bandOf, _memHook: memHook
+    _pickBlock: pickBlock, _bandOf: bandOf, _memHook: memHook, _ageBandOf: ageBandOf, _AGE_POOLS: AGE_POOLS
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 </script><script data-build="world/dice.js">
