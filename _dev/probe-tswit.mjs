@@ -17,12 +17,12 @@ export default async function (page) {
     var TS = HX.toneShow, pn = PATCHNOTES[0], p67 = PATCHNOTES.filter(function(x){return x && x.v==='0.93.67';})[0], k = {};
     if (p67) (p67.groups||[]).forEach(function(g){ k[g.kind] = (g.items||[]).length; });
     var sizes = ['official','cold','micro'].map(function(f){ return TS.OCC_KEYS.every(function(o){ return (TS.POOLS[f][o]||[]).length === 6; }); }).every(Boolean);
-    return {ver:GAME_VERSION, pnV:pn.v, pnName:pn.name, nw:k.new||0, tn:k.tune||0, sizes:sizes,
+    return {ver:GAME_VERSION, pnV:pn.v, pnName:pn.name, hName:p67&&p67.name, nw:k.new||0, tn:k.tune||0, sizes:sizes,
       crowdKeys:['followHi','followLo','callHi','callLo','dig'].every(function(kk){return TS.CROWD && Array.isArray(TS.CROWD[kk]);}),
       fns: typeof TS.crowdFor === 'function' && typeof TS.speakerArcHtml === 'function', costs:[TS.REACT.follow.cost, TS.REACT.callout.cost, TS.REACT.dig.cost].join(',')};
   }catch(e){return {err:String(e)};}})()`);
-  ok("A1 版本 0.93.67「机锋」、公告置顶、三池各 6 句不变、CROWD 与导出函数齐备、接话精力成本不变",
-    !A.err && A.ver === "0.93.67" && A.pnV === A.ver && A.pnName === "机锋" && A.nw >= 3 && A.tn >= 1 && A.sizes && A.crowdKeys && A.fns && A.costs === "0,0,1", A);
+  ok("A1 版本号合法且公告置顶、0.93.67「机锋」条目仍在（历史版本兼容）、三池各 6 句不变、CROWD 与导出函数齐备、接话精力成本不变",
+    !A.err && /^0\.93\.\d+$/.test(A.ver) && A.pnV === A.ver && A.hName === "机锋" && A.nw >= 3 && A.tn >= 1 && A.sizes && A.crowdKeys && A.fns && A.costs === "0,0,1", A);
 
   /* B. 同月同场合前 6 张官话/冷评/微表情互不重复，跨池不串场，幂等与确定性不破 */
   const B = await page.eval(`(function(){try{

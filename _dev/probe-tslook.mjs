@@ -16,9 +16,9 @@ export default async function (page) {
   const A = await page.eval(`(function(){try{
     var IG = HX.infoGate, pn = PATCHNOTES[0], p70 = PATCHNOTES.filter(function(x){return x && x.v==='0.93.70';})[0], k = {};
     if (p70) (p70.groups||[]).forEach(function(g){ k[g.kind] = (g.items||[]).length; });
-    return {ver:GAME_VERSION, pnV:pn.v, pnName:pn.name, nw:k.new||0, tn:k.tune||0, gc: typeof IG.gateCoverage==='function'};
+    return {ver:GAME_VERSION, pnV:pn.v, pnName:pn.name, hName:p70&&p70.name, nw:k.new||0, tn:k.tune||0, gc: typeof IG.gateCoverage==='function'};
   }catch(e){return {err:String(e)};}})()`);
-  ok("A1 版本 0.93.70「看准」、公告置顶、gateCoverage 导出", !A.err && A.ver === "0.93.70" && A.pnV === A.ver && A.pnName === "看准" && A.nw >= 3 && A.tn >= 1 && A.gc, A);
+  ok("A1 版本号合法且公告置顶、0.93.70「看准」条目仍在（历史版本兼容）、gateCoverage 导出", !A.err && /^0\.93\.\d+$/.test(A.ver) && A.pnV === A.ver && A.hName === "看准" && A.nw >= 3 && A.tn >= 1 && A.gc, A);
 
   /* B1. 主屏胶囊真实点击 → openDom 定位高亮 debt 行、滚动生效、层叠 z-index 100002 */
   const B1 = await page.eval(`(function(){try{

@@ -12273,6 +12273,10 @@ function makePerson(r,opt){
      t0==="prov"?r.range(49,59):
      t0==="city"?r.range(44,55):
      senior?r.range(41,53):r.range(27,50));
+  /* 0.93.171 人口结构传导：人口老龄化后新晋干部年龄整体上移；开局无人口台账时 shift=0，世界生成序列不变 */
+  if(opt.age===undefined&&typeof HX!=="undefined"&&HX.popStruct&&HX.popStruct.cadreShift){
+    try{var _cs=HX.popStruct.cadreShift()||0;if(_cs>0){var _cap=(t0==="state"||t0==="nation")?3:5;age=Math.max(18,Math.min(72,age+Math.min(_cs,_cap)));}}catch(eAS){}
+  }
   var probity=clamp(r.range(32,93)/100+(trait==="爱惜羽毛"?0.14:0)+(trait==="谨小慎微"?0.10:0)
     -(trait==="敢闯敢干"?0.10:0)-(trait==="锋芒毕露"?0.08:0),0.08,0.98);
   var risk=clamp(Math.round((1-probity)*72+prof.risk*24+r.range(-9,9)),2,98);
@@ -51894,8 +51898,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.169";
-var GAME_BUILD="2026-12-28.125";
+var GAME_VERSION="0.93.170";
+var GAME_BUILD="2026-12-28.126";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51928,6 +51932,15 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.170",name:"接代",date:"2026-12-28",
+   lead: "人口年龄结构往下传（P1 人口延伸）：省里十八组年龄结构不只留在省账——新晋干部的年纪、每户样本家庭的成员与医疗教育负担、各市老龄化折算都跟着它走。",
+   groups:[
+    {kind:"tune",items:[
+      "新晋干部年龄随全国老龄化整体上移（县级最多加五岁、省级以上最多加三岁）；开局与无人口台账的旧档保持原样。",
+      "样本家庭：老人同住、子女同住概率与户主年龄按本省老龄与少儿占比折算；年结医疗负担增速随老龄化放大、教育负担增速随少儿占比回落。",
+      "地图屏城市人口流向表加一列各市六十五岁以上占比折算：按本省年龄结构与净迁移偏斜，净流入城市偏年轻、净流出偏老。"
+    ]}
+   ]},
   {v:"0.93.169",name:"自述",date:"2026-12-28",
    lead: "人物详档自述不再千人一面（P3 文本去模板第十批）：性情、派系、操守三栏每档各备三套说法，同一个人每次打开还是同一句，不同的人各说各的。",
    groups:[
@@ -101798,16 +101811,18 @@ function attachTier(list,tier){
     var provName = (regOf(s.k) || {}).n || "";
     var h = '<div class="sec-t" style="margin-top:14px">城市人口流向 <span class="pill">人随业走 · 按人均产出与规模年年重分</span>'
       + '<span class="pill">' + cpEsc(provName) + '</span></div>'
-      + '<div class="result"><table class="cp-tb"><thead><tr><th>地市</th><th>常住人口（万人）</th><th>今年净迁移</th><th>较上年增减</th></tr></thead><tbody>';
+      + '<div class="result"><table class="cp-tb"><thead><tr><th>地市</th><th>常住人口（万人）</th><th>今年净迁移</th><th>较上年增减</th><th>65岁+（折算）</th></tr></thead><tbody>';
     list.forEach(function (c) {
       var f = flowOf(s.k, c.n);
       var fv = f ? f.flow : 0, cv = f ? f.chg : 0;
       var cls = fv > 0.005 ? "cp-in" : (fv < -0.005 ? "cp-out" : "");
+      var cst = null; try { cst = (HX.popStruct && HX.popStruct.cityStruct) ? HX.popStruct.cityStruct(s.k, c.n) : null; } catch (eCS) { cst = null; }
       h += '<tr><td>' + cpEsc(c.n) + '</td><td>' + (cpFin(c.pop, 0)).toFixed(1) + '</td>'
         + '<td class="' + cls + '">' + (f ? ((fv > 0 ? "+" : "") + fv.toFixed(2)) : "未结算") + '</td>'
-        + '<td>' + (f ? ((cv >= 0 ? "+" : "") + cv.toFixed(2)) : "—") + '</td></tr>';
+        + '<td>' + (f ? ((cv >= 0 ? "+" : "") + cv.toFixed(2)) : "—") + '</td>'
+        + '<td>' + (cst ? cst.old65.toFixed(1) + '%' : '—') + '</td></tr>';
     });
-    h += '</tbody></table><div class="stat-help" style="margin-top:6px">人口往人均产出高的城市聚，占比过高的大城市有人口疏解；各市净迁移加总受人口自然增长抵消，全省常住人口总量不变。</div></div>';
+    h += '</tbody></table><div class="stat-help" style="margin-top:6px">人口往人均产出高的城市聚，占比过高的大城市有人口疏解；各市净迁移加总受人口自然增长抵消，全省常住人口总量不变。末列按本省 18 组年龄结构折算：净流入城市偏年轻、净流出偏老。</div></div>';
     return h;
   }
   HX.cityPop = { ensure: ensure, yearTick: yearTick, applyList: applyList, flowOf: flowOf, panelHtml: panelHtml, baseShares: baseShares };
@@ -101994,6 +102009,55 @@ function attachTier(list,tier){
     var P = root.G && root.G.popStruct;
     return P && P.prov ? (P.prov[name] || null) : null;
   }
+  /* 0.93.171 人口结构传导：省 18 组年龄结构 -> 干部样本池 / 家庭样本池 / 市县年龄折算（只读派生，不改队列推进与 cityPop 公式） */
+  function ageShiftOf(old65) {
+    var v = psCl(psFin(old65, 6.98), 3, 45);
+    return Math.max(0, Math.min(5, Math.round((v - 6.98) / 4)));
+  }
+  function cadreShift() {
+    var P = root.G && root.G.popStruct;
+    var o = (P && P.nat) ? psFin(P.nat.old65, 6.98) : 6.98;
+    return ageShiftOf(o);
+  }
+  function hhFactors(name) {
+    var P = root.G && root.G.popStruct;
+    var st = (P && P.prov && name) ? P.prov[name] : null;
+    var has = !!(P && P.nat);
+    var old = st ? psFin(st.old65, 6.98) : (has ? psFin(P.nat.old65, 6.98) : 6.98);
+    var yng = st ? psFin(st.young14, 22.9) : (has ? psFin(P.nat.young14, 22.9) : 22.9);
+    return {
+      old65: old, young14: yng, headShift: ageShiftOf(old),
+      pChild: psCl(0.75 * yng / 22.9, 0.35, 0.92),
+      pElder: psCl(0.45 * old / 6.98, 0.12, 0.9),
+      medK: psCl(old / 6.98, 0.6, 2.4),
+      eduK: psCl(yng / 22.9, 0.5, 1.3)
+    };
+  }
+  function cityStruct(k, cityName) {
+    var P = root.G && root.G.popStruct;
+    if (!P || !P.nat) return null;
+    var regs = root.MAP_REGIONS || [], provName = null;
+    for (var i = 0; i < regs.length; i++) if (regs[i].k === k) { provName = regs[i].n; break; }
+    var st = provName && P.prov ? P.prov[provName] : null;
+    var base = (st && st.c && st.c.length === 18) ? st.c : P.nat.c;
+    if (!base || base.length !== 18) return null;
+    var rel = 0;
+    try {
+      var fl = (HX.cityPop && HX.cityPop.flowOf) ? HX.cityPop.flowOf(k, cityName) : null;
+      if (fl && fl.pop > 0) rel = psCl((fl.flow || 0) / fl.pop * 300, -0.6, 1.6);
+    } catch (eCS) { }
+    var w = [], s = 0;
+    for (var j = 0; j < 18; j++) {
+      var coef = (j >= 3 && j <= 12) ? 0.25 : (j >= 13 ? -0.15 : -0.05);
+      var wj = Math.max(0.05, 1 + coef * rel);
+      w.push(wj * psFin(base[j], 0)); s += w[j];
+    }
+    if (!(s > 0)) return null;
+    var nc = w.map(function (x) { return x / s * 100; });
+    var cum = 0, medAge = 0;
+    for (var m = 0; m < 18; m++) { cum += nc[m]; if (cum >= 50) { medAge = m * 5 + 2.5; break; } }
+    return { c: nc, old65: r2(sumN(nc, 13, 18)), young14: r2(sumN(nc, 0, 3)), workShare: r2(sumN(nc, 3, 13)), medAge: medAge, rel: r4(rel), prov: provName };
+  }
   function fmtPct(v, d) { return psFin(v, 0).toFixed(d == null ? 2 : d) + "%"; }
   function panelHtml(s) {
     var G = root.G;
@@ -102028,7 +102092,8 @@ function attachTier(list,tier){
     return h;
   }
 
-  HX.popStruct = { ensure: ensure, yearTick: yearTick, growthOf: growthOf, provOf: provOf, panelHtml: panelHtml, stepCohort: stepCohort, MORT: MORT, M85: M85, INIT_C: INIT_C };
+  HX.popStruct = { ensure: ensure, yearTick: yearTick, growthOf: growthOf, provOf: provOf, panelHtml: panelHtml, stepCohort: stepCohort, MORT: MORT, M85: M85, INIT_C: INIT_C,
+    ageShiftOf: ageShiftOf, cadreShift: cadreShift, hhFactors: hhFactors, cityStruct: cityStruct };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
 /* 一个省当年的地市名录。entry 存在 = 这一行就在榜单上（有主官、有综合分）。 */
@@ -130479,14 +130544,16 @@ var HX_GD = (function () {
   function makeSampleAt(G, row, i) {
     var econ = fin(row.dims && row.dims.economy, 50), live = fin(row.dims && row.dims.livelihood, 50);
     var r = rng(fin(G.seed, 0) + "|hh|" + row.name + "|" + i);
+    /* 0.93.171 人口结构传导：本省年龄结构决定户主年龄偏移与子女/老人同住概率（无台账时退回原基准） */
+    var hf = (root.HX && root.HX.popStruct && root.HX.popStruct.hhFactors) ? root.HX.popStruct.hhFactors(row.name) : null;
     var sur = SUR[Math.floor(r() * SUR.length)];
-    var age = 32 + Math.floor(r() * 22);
+    var age = 32 + Math.floor(r() * 22) + (hf ? hf.headShift : 0);
     var j0 = jobForTier(TIER_SLOTS[i % TIER_SLOTS.length], r);
     var income = Math.round((2600 + econ * 32) * j0.pay * (0.82 + r() * 0.36) + 400);
     var members = [{ role: "户主", name: sur + GN[Math.floor(r() * GN.length)], age: age, job: j0.n, tier: j0.tier }];
     if (r() < 0.85) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)].n });
-    if (r() < 0.75) members.push({ role: "子女", name: sur + GN[Math.floor(r() * GN.length)], age: 6 + Math.floor(r() * 14), job: "在读" });
-    if (r() < 0.45) members.push({ role: "老人", name: sur + GN[Math.floor(r() * GN.length)], age: 60 + Math.floor(r() * 18), job: "退休/务农" });
+    if (r() < (hf ? hf.pChild : 0.75)) members.push({ role: "子女", name: sur + GN[Math.floor(r() * GN.length)], age: 6 + Math.floor(r() * 14), job: "在读" });
+    if (r() < (hf ? hf.pElder : 0.45)) members.push({ role: "老人", name: sur + GN[Math.floor(r() * GN.length)], age: 60 + Math.floor(r() * 18), job: "退休/务农" });
     if (members.length < 2) members.push({ role: "配偶", name: SUR[Math.floor(r() * SUR.length)] + GN[Math.floor(r() * GN.length)], age: age - 2 + Math.floor(r() * 5), job: JOBS[Math.floor(r() * JOBS.length)].n });
     var edu = members.some(function (m) { return m.role === "子女" && m.age >= 6 && m.age <= 22; }) ? Math.round(500 + r() * 1600) : 0;
     var med = Math.round(r() * 700 + (members.length >= 4 ? 300 : 0));
@@ -130521,12 +130588,15 @@ var HX_GD = (function () {
       scores.push({ name: row.name, score: score, pop: fin(row.pop, 0), row: row });
       avgScore += score;
       var pack = H.prov[row.name] || (H.prov[row.name] = { samples: makeSamples(G, row) });
+      /* 0.93.171 人口结构传导：老龄化抬升医疗负担增速、少儿占比下降放缓教育负担增速 */
+      var hfY = (root.HX && root.HX.popStruct && root.HX.popStruct.hhFactors) ? root.HX.popStruct.hhFactors(row.name) : null;
+      var medK = hfY ? hfY.medK : 1, eduK = hfY ? hfY.eduK : 1;
       pack.samples.forEach(function (h) {
         var growth = clamp(g, -0.08, 0.08) + (fin(d.livelihood, 50) - 50) * 0.0008 + (r() - 0.5) * 0.02;
         h.income = Math.max(1200, Math.round(h.income * (1 + growth)));
         h.consumption = Math.round(h.income * 0.6);
-        h.eduBurden = Math.round(h.eduBurden * (1 + 0.02 * r()));
-        h.medBurden = Math.round(h.medBurden * (1 + 0.03 * r()));
+        h.eduBurden = Math.round(h.eduBurden * (1 + 0.02 * r() * eduK));
+        h.medBurden = Math.round(h.medBurden * (1 + 0.03 * r() * medK));
         var baseSat = satisfaction(h, fin(d.livelihood, 50));
         h.baseSat = baseSat;
         if (!h.zone) h.zone = TIER_ZONE[h.tier] || "居";
