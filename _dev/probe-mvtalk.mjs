@@ -21,7 +21,7 @@ export default async function (page) {
       cols4:new Set(cols).size === 4, fns:typeof MV.talkRole==='function' && typeof MV.talkHtml==='function'};
   }catch(e){return {err:String(e)};}})()`);
   ok("A1 版本号合法且公告置顶、0.93.68「分头」条目仍在（历史版本兼容）、TALK.cost=1、四角色配色互不相同、导出齐备",
-    !A.err && /^0\.93\.\d+$/.test(A.ver) && A.pnV === A.ver && A.hName === "分头" && A.nw >= 3 && A.tn >= 1 && A.cost === 1 && A.cols4 && A.fns, A);
+    !A.err && /^\d+\.\d+\.\d+$/.test(A.ver) && A.pnV === A.ver && A.hName === "分头" && A.nw >= 3 && A.tn >= 1 && A.cost === 1 && A.cols4 && A.fns, A);
 
   /* B1. 直接当事人约谈 + 拒绝条件 */
   const B1 = await page.eval(`(function(){try{

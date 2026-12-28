@@ -22,7 +22,7 @@ export default async function (page) {
       fns: typeof TS.crowdFor === 'function' && typeof TS.speakerArcHtml === 'function', costs:[TS.REACT.follow.cost, TS.REACT.callout.cost, TS.REACT.dig.cost].join(',')};
   }catch(e){return {err:String(e)};}})()`);
   ok("A1 版本号合法且公告置顶、0.93.67「机锋」条目仍在（历史版本兼容）、三池各 6 句不变、CROWD 与导出函数齐备、接话精力成本不变",
-    !A.err && /^0\.93\.\d+$/.test(A.ver) && A.pnV === A.ver && A.hName === "机锋" && A.nw >= 3 && A.tn >= 1 && A.sizes && A.crowdKeys && A.fns && A.costs === "0,0,1", A);
+    !A.err && /^\d+\.\d+\.\d+$/.test(A.ver) && A.pnV === A.ver && A.hName === "机锋" && A.nw >= 3 && A.tn >= 1 && A.sizes && A.crowdKeys && A.fns && A.costs === "0,0,1", A);
 
   /* B. 同月同场合前 6 张官话/冷评/微表情互不重复，跨池不串场，幂等与确定性不破 */
   const B = await page.eval(`(function(){try{

@@ -110,22 +110,23 @@ export default async function (page) {
     !D.err && D.stOk && D.nLines >= 20 && D.nHits >= 3 && D.bogus.length === 0
       && D.badChars.length === 0 && D.uniq >= 8, D);
 
-  // MH-5 正式版公告：v1.0 说明含第二阶段玩家可见条目且不含内部 0.93. 编号
+  // MH-5 1.0.0 官方公告：首发公告含人口/文本/存档三类内容，playerVersion 为 1.0.0 且不泄露内部编号
   const E = await page.eval(`(function(){
     try {
-      var rn = (typeof RELEASE_NOTES !== "undefined" ? RELEASE_NOTES : []);
-      var txt = JSON.stringify(rn);
+      var A = (window.HX && HX.announce) ? HX.announce : null;
+      var latest = A ? A.latest() : null;
+      var txt = JSON.stringify((typeof HX_ANNOUNCEMENTS !== "undefined" ? HX_ANNOUNCEMENTS : []).filter(function(x){return x && x.published === true;}));
       var pv = (typeof playerVersion === "function" ? playerVersion() : "");
       var pn = (typeof playerNotes === "function" ? playerNotes() : []);
-      var hasPop = txt.indexOf("省账人口按年龄组推演") >= 0;
-      var hasTalk = txt.indexOf("去模板腔") >= 0;
-      var hasFix = txt.indexOf("署名空缺") >= 0;
-      return { pv: pv, rnLen: rn.length, hasPop: hasPop, hasTalk: hasTalk, hasFix: hasFix,
-        leak: /0\\.93\\./.test(txt), pnIsRn: pn === rn };
+      var hasPop = txt.indexOf("人口") >= 0;
+      var hasTalk = txt.indexOf("句式轮换") >= 0;
+      var hasFix = txt.indexOf("存档") >= 0;
+      return { pv: pv, rnLen: latest ? 1 : 0, ver: latest ? latest.version : "", hasPop: hasPop, hasTalk: hasTalk, hasFix: hasFix,
+        leak: /0\\.93\\./.test(txt), pnOk: pn.length >= 1 && pn[0].v === "1.0.0" };
     } catch (e) { return { err: String(e) }; }
   })()`);
-  ok("MH-5 正式版公告补充人口/文本/署名三类条目，playerVersion 为 1.0 且不泄露内部编号",
-    !E.err && E.pv === "1.0" && E.rnLen >= 1 && E.hasPop && E.hasTalk && E.hasFix && !E.leak && E.pnIsRn, E);
+  ok("MH-5 1.0.0 官方公告含人口/文本/存档三类内容，playerVersion 为 1.0.0 且不泄露内部编号",
+    !E.err && E.pv === "1.0.0" && E.rnLen >= 1 && E.ver === "1.0.0" && E.hasPop && E.hasTalk && E.hasFix && !E.leak && E.pnOk, E);
 
   console.log("SUMMARY " + pass + "/" + (pass + bad));
   if (bad > 0) process.exitCode = 1;
