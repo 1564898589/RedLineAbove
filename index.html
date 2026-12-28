@@ -51894,8 +51894,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.167";
-var GAME_BUILD="2026-12-28.123";
+var GAME_VERSION="0.93.168";
+var GAME_BUILD="2026-12-28.124";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51928,6 +51928,14 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.168",name:"脸色",date:"2026-12-28",
+   lead: "脸色有前因有下文（P3 情绪变化）：坐下时他的脸色接着上次谈完时的样子，半年内不重掷；每说一句记一笔，谈话屏写明这趟比坐下时高了还是低了多少。",
+   groups:[
+    {kind:"tune",items:[
+      "谈话开场脸色取上次散场时的六成、当月基准的四成（隔半年以上不再沿用）。",
+      "谈话屏「他此刻」旁加一句这趟的脸色变化（比坐下时高/低 N），旧档读入自动补齐记录。"
+    ]}
+   ]},
   {v:"0.93.167",name:"厂报",date:"2026-12-28",
    lead: "企业月度观察不再年年一句（P3 文本去模板第九批）：同一家企业连年上版，标题、导语与首段按年份轮换，数字照实。",
    groups:[
@@ -146898,6 +146906,7 @@ function meetOrdersCardHtml(){
     if (S.v !== V) return null;
     if (!Array.isArray(S.log)) S.log = [];
     if (!Array.isArray(S.recent)) S.recent = [];
+    if (!Array.isArray(S.mhist)) S.mhist = [fin(S.mood, 50)];
     if (!S.used || typeof S.used !== "object") S.used = {};
     return S;
   }
@@ -146909,9 +146918,18 @@ function meetOrdersCardHtml(){
     if (!n) return { ok: false, err: "没有这个人" };
     opts = opts || {};
     var rel = relOf(id), d = HX.persona.of(G, n), band = bandOf(n);
+    var _m0 = HX.persona.moodOf(G, n);
+    /* 0.93.168 脸色：上次谈完时的脸色半年内还带着，不每个月重新掷一遍 */
+    try {
+      var _tm = n && n.tm, _ymNow = fin(G.year, 1) * 12 + fin(G.month, 1);
+      if (_tm && fin(_tm.m, 0) > 0 && fin(_tm.ym, 0) > 0) {
+        var _gap = _ymNow - fin(_tm.ym, 0);
+        if (_gap >= 0 && _gap <= 6) _m0 = Math.round(clamp(_m0 * 0.4 + fin(_tm.m, 0) * 0.6, 5, 95));
+      }
+    } catch (eTm) { }
     var S = G.talk = {
-      id: id, v: V, round: 0, e: 0, log: [], used: {}, recent: [],
-      mood: HX.persona.moodOf(G, n), via: opts.via || "", appt: !!opts.appt,
+      id: id, v: V, round: 0, e: 0, log: [], used: {}, recent: [], mhist: [_m0],
+      mood: _m0, via: opts.via || "", appt: !!opts.appt,
       wrap: false, plainN: 0, likeGain: 0, pick: "", last: null
     };
     var hi = "";
@@ -147212,6 +147230,10 @@ function meetOrdersCardHtml(){
       if (hash32(seed + "|t") % 100 < 55) text += " " + pickFresh(TAILS[bandOf(n)][PRESS_TONE[tone] || "blunt"], seed + "|pt", S);
       tags = pressFx(G, S, n, rel, tier, rng);
     }
+    /* 0.93.168 脸色：每说一句记一次当下脸色，谈话屏可看这趟是升是降 */
+    if (!Array.isArray(S.mhist)) S.mhist = [fin(S.mood, 50)];
+    S.mhist.push(Math.round(fin(S.mood, 0)));
+    if (S.mhist.length > 40) S.mhist.shift();
 
     S.round++;
     S.e += topic.cost;
@@ -147248,6 +147270,7 @@ function meetOrdersCardHtml(){
     if (!S) { try { root.closeScreen(); root.render(); } catch (e) { } return { ok: true }; }
     var n = root.findNpc(S.id);
     if (n) {
+      try { n.tm = { m: Math.round(fin(S.mood, 0)), ym: fin(G.year, 1) * 12 + fin(G.month, 1) }; } catch (eTm2) { }
       var names = Object.keys(S.used).map(function (k) {
         var t = TOPICS.filter(function (x) { return x.k === k; })[0];
         return t ? t.n : "";
@@ -147292,6 +147315,7 @@ function meetOrdersCardHtml(){
     ".tl2-bar em{font-style:normal;text-align:right;color:var(--ink-2,#6b6154);font-variant-numeric:tabular-nums}",
     ".tl2-mood{font-size:11px;color:var(--ink-3,#8a8072);margin-top:2px}",
     ".tl2-mood b{color:var(--ink,#2b2620);font-weight:600}",
+    ".tl2-mtrend{font-size:10.5px;color:var(--ink-3,#8a8072);margin-left:4px}",
     ".tl2-log{display:flex;flex-direction:column-reverse;gap:7px;max-height:44vh;overflow:auto;margin-top:12px;padding:2px 1px}",
     ".tl2-b{max-width:84%;padding:8px 11px;border-radius:11px;font-size:13px;line-height:1.75;word-break:break-word}",
     ".tl2-b.n{background:var(--paper-2,#f8f3e8);border:1px solid var(--line,#d9cfbd);border-top-left-radius:4px;align-self:flex-start}",
@@ -147414,7 +147438,12 @@ function meetOrdersCardHtml(){
       + barHtml("好感", "", rel.like, -100, 100)
       + barHtml("信任", "t", rel.trust, 0, 100)
       + barHtml("了解", "k", rel.known, 0, 100)
-      + "<div class='tl2-mood'>他此刻 <b>" + moodWord(S.mood) + "</b>" + (S.appt ? " · 约好的" : "") + "</div>"
+      + "<div class='tl2-mood'>他此刻 <b>" + moodWord(S.mood) + "</b>" + (function () {
+        var mh = S.mhist || [];
+        if (mh.length < 2) return "";
+        var dd = Math.round(fin(S.mood, 0) - fin(mh[0], 0));
+        return "<span class='tl2-mtrend'>" + (dd > 0 ? "比坐下时高 " + dd : (dd < 0 ? "比坐下时低 " + (-dd) : "与坐下时一样")) + "</span>";
+      })() + (S.appt ? " · 约好的" : "") + "</div>"
       + "</div></div>";
     h += "<div class='tl2-mid'>" + midHtml(G, S, n, rel) + "</div>";
     h += "</div></div></div>";
