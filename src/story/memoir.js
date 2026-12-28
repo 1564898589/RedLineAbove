@@ -223,7 +223,7 @@
     var place = "";
     try { var j = (typeof myJurisdiction === "function") ? myJurisdiction() : null; place = j ? (j.n || j.name || "") : ""; } catch (e) {}
     paras.push((g.pcName || "你") + "，自" + (g.startYear || 2000) + "年入仕，在" + (place || "这片土地") + "上走过了" + Math.max(1, S.absY() - (g.startYear || 2000)) + "年。"
-      + "如今回望，人们记住的不是某一次会议上的表态，而是" + (a.title === "失去初心者" ? "那些在权力面前没守住的界线。" : (a.title === "孤独掌权者" ? "那个总在深夜亮着灯、却很少有人敲门的窗口。" : (a.title === "理想主义者" ? "那些即使吃了亏也不肯改口的坚持。" : (a.title === "妥协政治家" ? "那些在原则与人情之间反复权衡留下的折痕。" : "那些落在具体人家门口的变化。")))));
+      + "如今回头想，某一次会上的表态大多忘了。老同事还记得的，是" + (a.title === "失去初心者" ? "那些在权力面前没守住的界线。" : (a.title === "孤独掌权者" ? "他办公室里那盏总亮到后半夜的灯。" : (a.title === "理想主义者" ? "那些吃了亏也不肯改口的坚持。" : (a.title === "妥协政治家" ? "那些在原则和人情之间来回掂量留下的折痕。" : "那些落在具体人家门口的变化。")))));
     var ev = (s.ledger || []).slice(-6).map(function (x) { return x.title; }).filter(Boolean);
     if (ev.length) paras.push("这一生真正留下字据的决定有：" + ev.join("、") + "。其中有些后来被证明是对的，有些到今天仍有人议论。");
     else if ((s.chron || []).length) paras.push("生涯里记下的第一件事，是" + s.chron[0].title + "；最后一件事，是" + s.chron[s.chron.length - 1].title + "。其余的日子，都在路上过去了。");

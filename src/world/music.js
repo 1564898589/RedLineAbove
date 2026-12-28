@@ -1,8 +1,8 @@
 /* ============================================================
    HX.music —— 音乐鉴赏室与统一声音设置（V9.0 第十三章 · 视听整改 v3 版）
    ------------------------------------------------------------
-   · 43 首正式配乐全部上线（原创谱面编曲 + GeneralUser GS 多声部采样离线渲染），
-     覆盖 10 类场景、5 组人物常态/命运低谷变奏、7 首独立结局曲与 2 首特殊曲。
+   · 72 首正式配乐全部上线（原创谱面编曲 + GeneralUser GS 多声部采样离线渲染），
+     覆盖 10 首场景主题、9 首国际场景、34 首国家专属、10 首人物常态/命运变奏与 9 首独立结局曲。
    · 鉴赏室试听走 HX.musicdyn 唯一 BGM 引擎（与自动场景配乐互斥），离开音乐屏
      或点「回到场景配乐」即恢复随场景切换；不再自动探测或播放临时合成音。
    · 本屏同时提供玩家向四项独立声音设置：音乐开关、音乐音量、音效开关、音效音量。
@@ -23,7 +23,7 @@
   var CATS = [["all", "全部"], ["theme", "场景主题"], ["ending", "结局与特殊曲"], ["intl", "国际外交"], ["country", "国家主题"], ["npc", "人物与命运"], ["fav", "我的收藏"]];
   var CAT_NAME = { theme: "场景主题", ending: "结局与特殊曲", intl: "国际外交", country: "国家主题", npc: "人物与命运" };
 
-  /* 全部 43 首正式交付曲目：file、dur、loop 与 music/manifest.json 一致 */
+  /* 全部 72 首正式交付曲目：file、dur、loop 与 music/manifest.json 一致 */
   var TRACKS = [
   {
     "id": "shanhe",
@@ -922,7 +922,7 @@
       else if (typeof root.playMusic === "function") { root.playMusic(e.file, !!t.loop); ok = true; }
     } catch (e2) { }
     var M = ensure(G);
-    if (M && ok) { M.played[t.id] = (M.played[t.id] || 0) + 1; M.last = t.id; }
+    if (M && ok && !D) { M.played[t.id] = (M.played[t.id] || 0) + 1; M.last = t.id; }
     if (typeof root.save === "function") { try { root.save(); } catch (e3) { } }
     if (typeof root.render === "function") root.render();
     return !!ok;
@@ -1069,7 +1069,7 @@
       + '<div class="mus-hero-btns">'
       + '<button type="button" class="mus-btn' + (st.playing ? " on" : "") + '" onclick="HX.music.' + (st.playing ? "stop()" : "backToAuto()") + '">' + (st.playing ? "■ 停止" : "▶ 恢复场景配乐") + '</button>'
       + (st.manual ? '<button type="button" class="mus-btn nav" onclick="HX.music.backToAuto()">↻ 回到场景自动配乐</button>' : "")
-      + '<button type="button" class="mus-btn" onclick="HX.music.setTab(\'theme\')">场景主题 9 首</button>'
+      + '<button type="button" class="mus-btn" onclick="HX.music.setTab(\'theme\')">场景主题 10 首</button>'
       + '<button type="button" class="mus-btn" onclick="HX.music.setTab(\'npc\')">人物与命运 10 首</button>'
       + '</div></div></div>' + settings + '</div>';
 
@@ -1079,11 +1079,11 @@
 
     var credits = '<details class="mus-credits"><summary>作曲、音源与商业授权说明（GeneralUser GS License v2.0）</summary>'
       + '<p><b>统一美学「庙堂与人间」</b>：山河（M1）、仕途（M2）、暗流（M3）、人间（M4）四组核心动机贯穿场景与人物曲。人物曲提供「常态 + 命运低谷」双版本，随人物审查、落马、病弱、退休或关系破裂自动切换变奏；七种结局各有独立成曲，自然收束不再循环。</p>'
-      + '<p><b>作曲与编曲</b>：《红线之上》项目组原创谱面与编曲，不含现成商业歌曲旋律。41 首器乐采用 <b>GeneralUser GS SoundFont</b>（作者 <b>S. Christian Collins</b>，许可证 <b>GeneralUser GS License v2.0</b>，允许商业使用与再分发，须保留署名）经 tinysoundfont 多声部离线采样渲染；另 2 首特殊曲（《冷水》《画像之前》）为项目自有录音经厅堂卷积立体声重建。</p>'
-      + '<p><b>交付规格</b>：44.1kHz 立体声 MP3（160kbps），循环曲 RMS 统一对齐（曲目间响度差 &lt; 0.3dB），首尾无缝交叠。署名与许可全文见 <a href="music/LICENSE-GeneralUser-GS.txt" target="_blank" rel="noopener">GeneralUser GS License v2.0 全文</a> 与 <code>music/CREDITS.md</code>。音效使用 CC0 1.0 公共领域拟音素材加工（详见 <code>audio/sfx/CREDITS.md</code>）。</p></details>';
+      + '<p><b>作曲与编曲</b>：《红线之上》项目组原创谱面与编曲，不含现成商业歌曲旋律。70 首器乐采用 <b>GeneralUser GS SoundFont</b>（作者 <b>S. Christian Collins</b>，许可证 <b>GeneralUser GS License v2.0</b>，允许商业使用与再分发，须保留署名）经 tinysoundfont 多声部离线采样渲染；另 2 首特殊曲（《冷水》《画像之前》）为项目自有录音经厅堂卷积立体声重建。</p>'
+      + '<p><b>交付规格</b>：44.1kHz 立体声 MP3（160kbps），循环曲 RMS 统一到同一响度（曲目间响度差 &lt; 0.3dB），首尾无缝交叠。署名与许可全文见 <a href="music/LICENSE-GeneralUser-GS.txt" target="_blank" rel="noopener">GeneralUser GS License v2.0 全文</a> 与 <code>music/CREDITS.md</code>。音效使用 CC0 1.0 公共领域拟音素材加工（详见 <code>audio/sfx/CREDITS.md</code>）。</p></details>';
 
     var top = (typeof root.screenTop === "function")
-      ? root.screenTop("音乐鉴赏室", "原创配乐 43 首全上线 · 10 类场景 · 人物命运变奏 · 独立结局", '<button type="button" class="icon-btn" onclick="closeScreen()">返回</button>')
+      ? root.screenTop("音乐鉴赏室", "原创配乐 " + TRACKS.length + " 首全上线 · 34 国专属 · 人物命运变奏 · 独立结局", '<button type="button" class="icon-btn" onclick="closeScreen()">返回</button>')
       : "";
     return '<div class="screen mus-wrap"><style>' + CSS + '</style><div class="screen-in">' + top
       + '<div class="screen-body">' + hero + tabs + body + credits + '</div></div></div>';

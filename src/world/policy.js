@@ -619,7 +619,7 @@
       bias.livelihood = (bias.livelihood || 0) + 2; bias.aging = (bias.aging || 0) + 2;
       inheritTolerance = Math.min(0.75, inheritTolerance + 0.10);
     }
-    if (trait) traits.unshift({ n: "作风：" + trait, d: "个性底色「" + trait + "」，影响政策排序、预算松紧与取舍方式。" });
+    if (trait) traits.unshift({ n: "作风：" + trait, d: "个性底子「" + trait + "」，影响政策排序、预算松紧与取舍方式。" });
     return { traits: traits, style: style, label: style + "型", bias: bias, budgetCapShare: budgetCapShare, adjustThreshold: adjustThreshold, inheritTolerance: inheritTolerance };
   }
   function leaderFromLeadership(G) {
@@ -1323,11 +1323,11 @@
     tasks.push("交接任务：承接在建项目 " + legacy.projectsActive + " 个与在建设施 " + legacy.facIng + " 处，优先补齐" +
       legacy.lowDims.map(function (x) { return x.name; }).join("、") + "短板" +
       (legacy.feedbackCount > 0 ? ("，回应上届收集的 " + legacy.feedbackCount + " 条地方反馈") : "") + "。");
-    var philosophy = "执政底色：" + (leader.traits || []).slice(0, 3).map(function (x) { return x.n; }).join("、") +
+    var philosophy = "执政路数：" + (leader.traits || []).slice(0, 3).map(function (x) { return x.n; }).join("、") +
       "。发展理念：" + (t0.id === "growth" ? "在发展中保障和改善民生，兼顾速度与质量" :
         t0.id === "livelihood" ? "民生优先，把有限财力用在群众最急需处" :
         t0.id === "infra" ? "基础设施先行，以联通换发展空间" :
-        t0.id === "green" ? "绿水青山就是发展底色，先立后破" :
+        t0.id === "green" ? "生态先守住，发展慢一点也认，不搞一刀切" :
         t0.id === "safety" ? "底线思维，平安是发展的前提" :
         t0.id === "reform" ? "以改革提效、向制度要红利" :
         t0.id === "open" ? "以开放促改革、以创新提能级" : "人口均衡发展，一老一小一起抓") +

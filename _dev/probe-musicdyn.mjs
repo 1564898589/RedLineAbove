@@ -55,16 +55,26 @@ export default async function (page) {
 
   /* E. 人物主题：老领导 / 对手 */
   const e = await page.eval(`(function(){
-    var n=G.world.npcs.filter(function(x){return x.alive!==false;})[0];
-    if(!n)return {no:1};
-    var old=n.closeTag;
-    n.closeTag='boss';G.personView=n.id;var w1=HX.musicdyn._want();
-    n.closeTag='rival';var w2=HX.musicdyn._want();
-    n.closeTag='peer';var w3=HX.musicdyn._want();
-    n.closeTag=old;G.personView=null;
-    return {w1:w1.id,w2:w2.id,w3:w3.id};
+    var list=G.world.npcs||[];
+    function clean(x){ return x && x.alive!==false && x.status!=="dead" && !/jail|convict|investig|suspend|remov|retire|fall|prison|arrest/i.test(String(x.status||"")) && !(x.health<45) && !(x.risk>=74); }
+    var nf=list.filter(function(x){ return clean(x) && x.faction; })[0];
+    if(!nf) return {no:1};
+    var oldF=nf.closeTag, oldFac=nf.faction, oldRelF, hadRel=!!G.rel;
+    if(!G.rel) G.rel={};
+    oldRelF=G.rel[nf.id];
+    G.rel[nf.id]={like:0,trust:50};
+    nf.closeTag='boss';G.personView=nf.id;var w1=HX.musicdyn._want();
+    nf.closeTag='rival';var w2=HX.musicdyn._want();
+    nf.closeTag='peer';var w3=HX.musicdyn._want();
+    nf.faction='';var w4=HX.musicdyn._want();
+    nf.closeTag=oldF; nf.faction=oldFac;
+    if(oldRelF===undefined) delete G.rel[nf.id]; else G.rel[nf.id]=oldRelF;
+    if(!hadRel) G.rel=undefined;
+    G.personView=null;
+    return {w1:w1.id,w2:w2.id,w3:w3.id,w4:w4.id};
   })()`);
-  ok("点开老领导 / 对手各放人物主题，同僚不硬换曲子（留在主界面的底曲）", e.w1 === "npc-boss" && e.w2 === "npc-rival" && e.w3 === "shanhe", e);
+  ok("点开老领导 / 对手各放人物主题，有派系同僚放派系曲，无派系同僚不硬换曲（留主界面底曲）",
+    e.w1 === "npc-boss" && e.w2 === "npc-rival" && e.w3 === "npc-faction" && e.w4 === "shanhe", e);
 
   /* F. 事件：自带曲子让路、危机、国际、民生 */
   const f = await page.eval(`(function(){
@@ -78,8 +88,8 @@ export default async function (page) {
       office:w({id:'o',title:'干部考核',cat:'office'})
     };
   })()`);
-  ok("事件选曲：自带曲子不抢、危机→暗流、国际按事挑、民生→人间烟火、政务→漫漫仕途",
-    f.bgm === null && f.crisis === "anliu" && f.war === "intl-war" && f.treaty === "intl-coop" && f.folk === "renjian" && f.office === "shitu", f);
+  ok("事件选曲：自带事件曲→冷水、危机→风暴前线、国际按事挑、民生→人间烟火、政务回落场景曲（主界面→山河）",
+    f.bgm === "cold-water" && f.crisis === "crisis-front" && f.war === "intl-war" && f.treaty === "intl-coop" && f.folk === "renjian" && f.office === "shanhe", f);
 
   /* G. 关掉自动配乐：停、并且进别的屏也不启动 */
   await page.eval("(function(){HX.musicdyn.toggle();return true;})()");
@@ -92,30 +102,33 @@ export default async function (page) {
   await page.eval("(function(){closeScreen();G.screen=null;render();return true;})()");
   await sleep(1400);
   const g2 = await page.eval("HX.musicdyn.status()");
-  ok("关掉后不再起曲子，再打开又接着放", g0.enabled === false && g0.playing === false && g1.id === null && g2.enabled === true && g2.id === "shanhe" && g2.playing, { g0, g1, g2 });
+  ok("关掉配乐：停播且切屏不再起曲（状态 id 保留），再打开回主界面重新播放",
+    g0.enabled === false && g0.playing === false && g1.enabled === false && g1.playing === false && g1.id === "shanhe" && g2.enabled === true && g2.id === "shanhe" && g2.playing, { g0, g1, g2 });
 
   /* H. 音乐鉴赏室：顶部有开关，进去不抢试听 */
   await page.eval("(function(){openScreen('music');return true;})()");
   await sleep(900);
   const h = await page.eval(`(function(){
-    var bar=document.querySelector('.mus-dyn');
-    var txt=bar?bar.textContent:'';
-    var btn=bar?bar.querySelector('button'):null;
-    var card=document.querySelector('.mus-card');
-    return {hasBar:!!bar,hasBtn:!!btn,txt:txt.slice(0,40),cards:document.querySelectorAll('.mus-card').length,
-      id:HX.musicdyn.status().id};
+    var box=document.querySelector('.mus-wrap .mx-set');
+    var txt=box?box.textContent:'';
+    var btn=box?box.querySelector('[data-mus-act="musicOn"]'):null;
+    var sfx=box?box.querySelector('[data-mus-act="sfxOn"]'):null;
+    var st=HX.musicdyn.status();
+    return {hasBox:!!box,hasBtn:!!btn,hasSfx:!!sfx,txt:txt.slice(0,60),cards:document.querySelectorAll('.mus-card').length,
+      id:st.id,playing:st.playing,manual:st.manual};
   })()`);
-  ok("音乐鉴赏室顶部有「自动配乐」开关，开着鉴赏室不抢试听", h.hasBar && h.hasBtn && /自动配乐/.test(h.txt) && h.cards >= 28 && h.id === null, h);
+  ok("音乐鉴赏室顶部有音乐/音效设置区，开着鉴赏室不抢试听（自动配乐保留场景曲《漫漫仕途》）",
+    h.hasBox && h.hasBtn && h.hasSfx && /音乐配乐/.test(h.txt) && h.cards === 72 && h.id === "shitu" && h.playing && h.manual === false, h);
 
   /* I. 390 窄屏：开关条不撑破 */
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(300);
   const i9 = await page.eval(`(function(){
-    var bar=document.querySelector('.mus-dyn');if(!bar)return {no:1};
-    var r=bar.getBoundingClientRect();
+    var box=document.querySelector('.mus-wrap .mx-set');if(!box)return {no:1};
+    var r=box.getBoundingClientRect();
     return {w:Math.round(r.width),vw:innerWidth,ovf:document.documentElement.scrollWidth>innerWidth+1};
   })()`);
-  ok("390 窄屏：开关条收在屏内，页面不横向溢出", !i9.no && i9.w <= i9.vw && !i9.ovf, i9);
+  ok("390 窄屏：设置区收在屏内，页面不横向溢出", !i9.no && i9.w <= i9.vw && !i9.ovf, i9);
   await page.send("Emulation.clearDeviceMetricsOverride");
   await page.eval("(function(){closeScreen();G.screen=null;render();return true;})()");
   await sleep(600);

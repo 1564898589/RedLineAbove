@@ -370,7 +370,11 @@
         c.lastElec = year;
         if (r() < (c.stability < 40 ? 0.7 : 0.45)) {
           var nm = newLeader(co, c, r);
-          L({ title: co.name + "大选：" + nm.replace(co.leadTitle + " ", "") + "出任" + co.leadTitle, sub: (c.lean > 4 ? "新领导人主张加强与东澜往来" : (c.lean < -4 ? "新领导人对东澜立场转趋强硬" : "新领导人称对外政策保持连续")), body: [co.name + "举行大选，" + nm + "击败对手当选，将于近期完成组阁。", "分析人士指出，此次选举主要围绕国内经济与民生议题展开，对外政策是否调整仍待观察。", "东澜外交部表示尊重" + co.name + "人民的选择，愿与新一届政府保持沟通。"], place: co.capital, related: { country: co.id }, importance: 2, month: 1 + Math.floor(r() * 12), facts: [{ k: "新任领导人", v: nm }, { k: "对东澜立场", v: (c.lean > 4 ? "倾向友好" : (c.lean < -4 ? "转趋强硬" : "保持连续")) }], kind: "election" });
+          var eSubs = c.lean > 4 ? ["新领导人主张加强与东澜往来", "新领导人表示愿同东澜扩大经贸合作", "新领导人把东澜看作重要伙伴", "新领导人上台后先派经贸团去了东澜"] : (c.lean < -4 ? ["新领导人对东澜立场转趋强硬", "新领导人指责东澜抢了本地市场", "新领导人称要重新审查对东澜的协议", "新领导人竞选时就放话要对东澜硬起来"] : ["新领导人称对外政策保持连续", "新领导人表示对外路线不会有大的改动", "新领导人上任后先强调平稳过渡", "新领导人说外交上不急着转向"]);
+          var eIdx = (year * 3 + co.name.length + nm.length) % 4;
+          var eBod = ["分析人士指出，此次选举主要围绕国内经济与民生议题展开，对外政策是否调整仍待观察。", "竞选期间，就业、物价和医疗是最常被提起的话题，外交并不是选民最关心的。", "这次投票率不低，支持者和反对者都认为，新政府先要解决的是国内的钱袋子问题。", "当地媒体评论说，选举结果算不上意外，真正的考验在组阁之后。"];
+          var eBIdx = (year + co.name.length + Math.round(Math.abs(c.lean))) % eBod.length;
+          L({ title: co.name + "大选：" + nm.replace(co.leadTitle + " ", "") + "出任" + co.leadTitle, sub: eSubs[eIdx], body: [co.name + "举行大选，" + nm + "击败对手当选，将于近期完成组阁。", eBod[eBIdx], "东澜外交部表示尊重" + co.name + "人民的选择，愿与新一届政府保持沟通。"], place: co.capital, related: { country: co.id }, importance: 2, month: 1 + Math.floor(r() * 12), facts: [{ k: "新任领导人", v: nm }, { k: "对东澜立场", v: (c.lean > 4 ? "倾向友好" : (c.lean < -4 ? "转趋强硬" : "保持连续")) }], kind: "election" });
         }
       } else if (co.term === 0) {
         if (c.stability < 25 && r() < 0.35) {
@@ -395,7 +399,7 @@
       }
       if (r() < 0.035) {
         c.g = r1(c.g - 1.8); c.gdp = Math.max(50, Math.round(c.gdp * 0.982)); c.stability = clamp(c.stability - 5, 5, 99); c.needAid = true;
-        L({ title: co.name + "遭遇特大自然灾害", sub: "受灾人口数以百万计，多处基础设施损毁", body: [co.name + "部分地区遭遇罕见的自然灾害，房屋、道路与电力设施大面积受损。", "该国政府已启动最高级别应急响应，多个国际组织表示将提供人道主义援助。"], place: co.capital, related: { country: co.id }, importance: 2, cat: "breaking", month: 1 + Math.floor(r() * 12), facts: [{ k: "救援", v: "最高级别应急响应" }], kind: "disaster" });
+        L({ title: co.name + "遭遇特大自然灾害", sub: ["受灾人口数以百万计，多处基础设施损毁", "暴雨与山洪冲毁道路桥梁，数万人紧急转移", "地震波及多个城镇，救援队伍已连夜抵达", "台风过境带来大面积停电，农田与港口受损", "严寒与暴雪压垮部分民房，交通干线一度中断"][(year + co.name.length + Math.round(c.gdp)) % 5], body: [co.name + "部分地区遭遇罕见的自然灾害，房屋、道路与电力设施大面积受损。", "该国政府已启动最高级别应急响应，多个国际组织表示将提供人道主义援助。"], place: co.capital, related: { country: co.id }, importance: 2, cat: "breaking", month: 1 + Math.floor(r() * 12), facts: [{ k: "救援", v: "最高级别应急响应" }], kind: "disaster" });
       }
       if (c.g > 8.5) minor.push({ w: 1, o: { title: co.name + "经济高速增长：全年增速 " + r1(c.g) + "%", sub: "人均产出 " + r1(pc) + " 万元，投资与出口同步扩张", body: [co.name + "统计部门公布，本年经济增长 " + r1(c.g) + "%，为主要经济体中最高。", co.industry + "等领域投资活跃，就业形势明显改善。"], place: co.capital, related: { country: co.id }, importance: 1, cat: "finance", outlet: "hqss", facts: [{ k: "增速", v: r1(c.g) + "%" }] } });
       else if (c.g < -6) L({ title: co.name + "经济陷入衰退", sub: "全年经济收缩 " + r1(-c.g) + "%，失业率快速攀升", body: [co.name + "经济本年出现明显收缩，" + co.industry.split(" · ")[0] + "行业受冲击最大。", "政府正酝酿新一轮刺激措施，但财政空间有限。"], place: co.capital, related: { country: co.id }, importance: 2, cat: "finance", outlet: "cjgc", facts: [{ k: "增速", v: r1(c.g) + "%" }], kind: "recession" });

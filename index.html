@@ -2090,7 +2090,7 @@ table.rank tr:last-child td{border-bottom:none;}
 .sl-m .sl-ts{color:var(--ink-3); font-size:10.5px; font-variant-numeric:tabular-nums;}
 .sl-m .sl-size{color:var(--ink-3); font-variant-numeric:tabular-nums;}
 .sl-m .sl-recent{flex:1 0 100%; min-width:0; font-size:11px; line-height:1.5; color:#5E5748;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  white-space:normal; word-break:break-word;}
 .sl-m .sl-recent em{font-style:normal; color:#8C4A1E; margin-right:4px;}
 .sl-warn{color:var(--seal);}
 .sl-a{flex:none; display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end;}
@@ -3147,7 +3147,8 @@ button:focus-visible, .pact:focus-visible{outline:1.5px dashed var(--navy); outl
 /* 身份区 */
 .dz-id{display:flex; gap:14px; align-items:flex-start; margin-bottom:12px;}
 .dz-por{flex:0 0 auto; width:clamp(96px,22%,126px);}
-.dz-por .por{--pw:100%; margin:0;}
+.dz-por .por{--pw:100% !important; margin:0; max-width:100%;}
+.dz-por .por-ph{width:100% !important; max-width:100%;}
 .dz-por svg{width:100%; height:auto; display:block;}
 .dz-idmain{flex:1; min-width:0;}
 .dz-name{
@@ -4303,7 +4304,7 @@ button{font-family:inherit;}
 .topbar .pace-chip{height:30px; display:inline-flex; align-items:center; padding:0 10px; border-radius:8px; font-size:11.5px;}
 
 /* ---------- 主布局：左导航 / 中工作区 / 右栏 ---------- */
-@media (min-width:1320px){
+@media (min-width:1040px){
   .layout{max-width:1440px; padding:20px 22px 40px; gap:20px; grid-template-columns:minmax(0,1fr) 344px;}
   .main.has-nav{
     display:grid; grid-template-columns:228px minmax(0,1fr);
@@ -4324,7 +4325,7 @@ button{font-family:inherit;}
   .main.has-nav > .navbar::-webkit-scrollbar-thumb{background:var(--line-2); border-radius:3px;}
 }
 /* 导航项：左栏形态（仅桌面左栏断点内生效） */
-@media (min-width:1320px){
+@media (min-width:1040px){
 .main.has-nav > .navbar .nav-toggle{
   order:-9; display:flex; align-items:center; gap:8px; width:100%; height:34px; margin-bottom:4px;
   padding:0 9px; border:0; border-radius:8px; background:transparent; color:var(--ink-3);
@@ -4384,7 +4385,7 @@ body.nav-min .main.has-nav > .navbar .nb .badge{
 #nav-tip.on{display:block;}
 
 /* ---------- 窄屏：导航回到一条可横滑的常用条 ---------- */
-@media (max-width:1319px){
+@media (max-width:1039px){
   .main.has-nav{display:flex; flex-direction:column; gap:16px;}
   .main.has-nav > .navbar{
     display:flex; flex-direction:row; flex-wrap:nowrap; gap:6px;
@@ -6363,48 +6364,48 @@ var ORIGINS=[
   {key:"township", name:"乡镇新兵", age:24, place:"town", workYears:2,
    priorWork:"毕业后在县里一家企业办公室做了两年文书，跑过镇上的报表和材料。",
    initialJob:"乡镇党政办一级科员（按所选分口定岗）",
-   pitch:"乡里十年没分来年轻干部。群众认你，县里还不认识你。",
-   desc:"报到那天，书记亲自下楼来接——乡里快十年没分来年轻干部了。群众肯跟你掏心窝子；县里，没有一个人记得你的名字。",
+   pitch:"乡里十年没分来年轻干部。村里人肯跟你说话，县里还没人认得你。",
+   desc:"报到那天，书记亲自下楼来接——乡里快十年没分来年轻干部了。村里人肯跟你说实话；县里开会，还没人叫得出你的名字。",
    perk:"上任多接一条遗留工程 · 群众口碑高 · 县里没有熟人",
    stats:{popularity:56,competence:42,trust:36,health:82,integrity:70,family:56,peers:46,achievement:30},
    resources:{conn:1}, proj:1},
   {key:"county", name:"机关笔杆子", age:25, place:"county", workYears:3,
    priorWork:"在县委办信息科借调三年，跟着老秘书写了三年讲话稿和信息简报。",
    initialJob:"县府办综合科一级科员",
-   pitch:"写了三年讲话稿。离权力最近，离群众最远。",
-   desc:"你在县府办写了三年材料，领导的讲话稿比他自己还熟。离权力最近，离群众最远——稿子里的“群众”两个字，你写过一千遍。",
+   pitch:"在县委办写了三年讲话稿，领导的口气学得最像。",
+   desc:"你在县府办写了三年材料，领导讲话爱用什么词、在哪儿停顿，你都摸清了。稿子里“群众”两个字写过上千遍，真正下村的日子却数得出来。",
    perk:"上级信任高 · 材料能力强 · 群众基础薄",
    stats:{competence:60,trust:60,peers:50,popularity:34,health:70,integrity:64,achievement:36,family:50},
    resources:{conn:2}},
   {key:"student", name:"选调生", age:23, place:"town", workYears:1,
    priorWork:"应届毕业即通过选调生统一考试，在市委党校参加了三个月岗前培训。",
    initialJob:"下派乡镇一级科员（选调生）",
-   pitch:"名单上的“重点培养”。长得快，也一直被看着。",
-   desc:"名单上写着“重点培养”。同一批人散在各县，组织部的电话会定期打来。长得快，是因为每一步都有人看着。",
+   pitch:"名单上括着“重点培养”，每一步都有人记着。",
+   desc:"同一批选调生散在各县，组织部每季度打一次电话问情况。轮岗、培训先想到你，出了问题也先点你的名。",
    perk:"长得快 · 每级可少熬一年 · 精力起点高",
    stats:{competence:54,health:84,energyBonus:8,integrity:74,trust:48,popularity:42,achievement:24,peers:44,family:58},
    resources:{conn:1}, growth:1},
   {key:"connected", name:"故旧先容", age:25, place:"county", workYears:3,
    priorWork:"在县直部门做过三年编外文书，转正的手续一直卡着，直到有人替你开口。",
    initialJob:"县直机关一级科员（按所选分口定岗）",
-   pitch:"有人替你开了口。人情要还，眼睛也多。",
-   desc:"报到手续的备注栏里多了一行字。是谁开的口，纸面上看不出来——起步顺，认识的人多，盯着你的眼睛也多。",
+   pitch:"有人替你说了话，手续办得比同批人顺。",
+   desc:"报到手续的备注栏里多了一行字，是谁开的口，纸面上看不出来。起步时认识的人多，背后议论你的人也早就有。",
    perk:"现成人脉 4 条 · 起手就有人缘 · 举报热值起手就高",
    stats:{trust:64,peers:46,family:60,integrity:58,competence:46,popularity:38,achievement:30,health:74},
    resources:{conn:4}, watched:true, heat:2},
   {key:"tech", name:"技术官僚", age:28, place:"county", workYears:6,
    priorWork:"在县水利局技术股做了六年技术员，画过图纸、验过工程量、守过汛期。",
    initialJob:"县直业务部门一级科员（技术岗）",
-   pitch:"图纸和数据骗不了你；饭桌上该坐哪，得现学。",
-   desc:"从业务岗位转任。图纸、台账、检测数据骗不了你；饭桌上该坐哪一桌，你得现学。",
+   pitch:"图纸和检测数据看得懂，酒桌上哪句话该接还在学。",
+   desc:"从水利局技术岗转任，图纸、台账、检测数据你一眼能看出毛病。到了机关，开会坐哪一排、敬酒先敬谁，这些得从头学。",
    perk:"项目推进 +15% · 专业判断硬 · 会上分量低",
    stats:{competence:68,trust:42,peers:38,health:70,integrity:74,popularity:44,achievement:40,family:58},
    resources:{conn:1}, skill:"pro"},
   {key:"veteran", name:"老乡镇", age:33, place:"town", workYears:11,
    priorWork:"当兵三年、回乡后一直在乡里做事，包过村、守过卡口，前后十一年。",
    initialJob:"乡镇一级科员（安排任前基层经历）",
-   pitch:"十年乡镇熬出来的活地图。年龄是硬账。",
-   desc:"在乡里干了十来年才解决职级。谁家的地界、哪条路欠着工钱、哪个村主任服谁，都在你脑子里。年龄是硬账，路熟也是硬账。",
+   pitch:"在乡里跑了十一年，哪个村什么脾气你心里有数。",
+   desc:"当兵三年，回乡后在乡里包村、守卡口，前后十一年才解决职级。谁家地界在哪儿、哪条路还欠着工钱，不用翻本子。年龄摆在这儿，往后每一步都拖不起。",
    perk:"现成人脉 3 条 · 经验足 · 起步偏晚，每一步都拖不起",
    stats:{competence:54,popularity:60,peers:68,family:68,health:60,integrity:66,trust:38,achievement:46},
    resources:{conn:3}},
@@ -6412,32 +6413,32 @@ var ORIGINS=[
   {key:"worker", name:"工薪子弟", age:26, place:"county", workYears:3,
    priorWork:"父母一个在纺织厂、一个在超市理货，你学校毕业后在县直单位做了三年合同工，才等到这一次招录。",
    initialJob:"县直机关一级科员（按所选分口定岗）",
-   pitch:"家里没门路，也没欠谁的人情。稳当，是从小就会的事。",
-   desc:"父母都是拿工资的人，家里最怕的是“出事”。你从小学会看人脸色、把事做稳，也学会了一件事：没有人会替你开口，所以每一步都得自己踩实。",
+   pitch:"家里没人当过干部，招录考试是自己一页页看书的。",
+   desc:"父母一个在纺织厂、一个在超市理货，家里最怕听到“出事”两个字。你从小知道没人会替你开口，工作上的事宁可自己多跑一趟。",
    perk:"踏实稳当 · 家庭关系稳 · 起手没有额外人脉",
    stats:{competence:48,trust:40,peers:40,popularity:46,health:78,integrity:68,family:66,achievement:30},
    resources:{conn:1}},
   {key:"farmer", name:"农家子弟", age:25, place:"town", workYears:2,
    priorWork:"在村里长到十八岁，考出去念了几年书；毕业回到镇上，先当了一年驻村工作队员。",
    initialJob:"乡镇一级科员（按所选分口定岗）",
-   pitch:"你听得懂村里的话，也知道村里人最怕什么。",
-   desc:"从小跟着家里下地，谁家几亩田、哪条渠该清，你心里有数。回到镇上，乡亲们见你先递烟——他们知道你是从哪块地里走出来的。",
+   pitch:"在村里长到十八岁，谁家什么难处你大概知道。",
+   desc:"从小跟着家里下地，哪条渠淤了、谁家老人独居，你心里有数。回到镇上，乡亲见了先递烟，也有人当面就问补贴什么时候到。",
    perk:"群众口碑好 · 身体底子硬 · 县里没有熟人",
    stats:{competence:44,trust:34,peers:34,popularity:58,health:84,integrity:72,family:70,achievement:28},
    resources:{conn:1}, proj:1},
   {key:"teacher", name:"教师家庭", age:24, place:"county", workYears:2,
    priorWork:"父母都是县中学教师。你在家里被要求“先把字写好、把话说清楚”，毕业后在县教育局办公室帮了两年忙。",
    initialJob:"县直机关一级科员（按所选分口定岗）",
-   pitch:"规矩多、面子薄，写材料比谁都认真。",
-   desc:"家里书架比衣柜大。你从小被教着“话要说清楚、理要讲明白”，进机关后写的每一份材料都像在交作业——挑不出错，但也还没人记住你的名字。",
+   pitch:"父母都是教书匠，从小被要求字写端正、话说清楚。",
+   desc:"家里书架比衣柜大。父母教了一辈子书，你进机关写的每份材料都像交作业，工整是工整，只是还没人记住你写的哪一句。",
    perk:"材料能力强 · 廉洁底子好 · 拉关系不擅长",
    stats:{competence:56,trust:46,peers:42,popularity:44,health:76,integrity:74,family:60,achievement:30},
    resources:{conn:1}},
   {key:"enterprise", name:"经商子弟", age:27, place:"county", workYears:4,
    priorWork:"家里经营一家建材门市，你跟着跑了四年业务，账本、工地、饭桌都熟；后来自己考进了县直单位。",
    initialJob:"县直机关一级科员（按所选分口定岗）",
-   pitch:"你见过钱怎么转，也见过人情怎么欠。",
-   desc:"从小在门市里写作业，听着大人算账、敬酒、打电话。你比同龄人更早明白：事情能不能办成，往往不在文件上。进了机关，这份精明既是本事，也是别人防着你的理由。",
+   pitch:"家里开建材门市，账本和酒桌你从小看到大。",
+   desc:"从小在门市柜台边写作业，听大人算账、赊货、打电话。事情怎么办成，不全在纸上，这个道理你早就懂。进了机关，这份精明有人用得着，也有人防着。",
    perk:"人脉起点高 · 懂经济账 · 廉洁评价起点偏低",
    stats:{competence:50,trust:42,peers:54,popularity:42,health:74,integrity:54,family:64,achievement:40},
    resources:{conn:3}, heat:1}
@@ -6574,7 +6575,7 @@ var BG_MAJOR=[
    acts:[{act:"research",d:{popularity:[1,1]}},{act:"petition",d:{health:[0,1]}}],
    gives:["下乡下田像回自己家","技术推广、卫健的事说得上话"],
    takes:["机关材料那一套弱一些","往上走常被归到“业务口”"]},
-  {k:"law",n:"法学",d:"读的是法学，条文、程序、边界感刻在脑子里，办事先想合不合规。",
+  {k:"law",n:"法学",d:"读的是法学，条文和程序记在脑子里，办事情先翻规定。",
    stats:{integrity:2,competence:1,trust:1,popularity:-2,peers:-1},
    acts:[{act:"inspect",d:{integrity:[1,1]}},{act:"coordinate",d:{integrity:[0,1]}}],
    gives:["程序上挑不出毛病","查账、审合同有硬功夫"],
@@ -7292,7 +7293,7 @@ var ORIGIN_NODES=[
    cons:["每一步都有人替你记着","做得好是“应该的”，慢了就有人问","同届之间被比较的时间最长"],
    res:["后备干部名单","一次轮岗名额"],
    routes:["党务组织","行政治理"], events:["该交的那份心得","期满那一天","一个名额，两个人"],
-   meaning:"“培养”的好处和代价，是同一年交给你的。"},
+   meaning:"“培养”两个字，好处和代价一起来。"},
 
   {key:"veteran", band:"town", cx:536, no:"03", shortLabel:"老同志",
    label:"基层资深岗", level:"乡科级副职候补 · 已解决职级", secs:["shb","ncb","jdb"],
@@ -7302,7 +7303,7 @@ var ORIGIN_NODES=[
    cons:["起步比同批人晚，每一级都不能再拖","上面的位置先让给了年轻人","经验折算不进考核分"],
    res:["三条旧交情","一次急难任务的现场判断"],
    routes:["民生治理","基层治理"], events:["比你小十岁的同桌","老领导的一通电话","换届以后"],
-   meaning:"这一次不是从头开始，是把手上的牌打完。"},
+   meaning:"这一步是接着干，把手上的事收尾。"},
 
   {key:"county", band:"county", cx:220, no:"04", shortLabel:"县机关",
    label:"县级机关", level:"乡科级以下 · 县直部门", secs:["mzb","mzsg","mzzs"],
@@ -7313,7 +7314,7 @@ var ORIGIN_NODES=[
    cons:["离群众稍远，口碑要靠别人转述","同样的成绩先记在签发人身上","熬夜写的材料换不来一句公道"],
    res:["一次独立起草权","一份内部通报口径"],
    routes:["行政治理","党务组织"], events:["纪要上那句是谁说的","要不要接改革试点","上面还是想看你写的"],
-   meaning:"你以为自己在写材料，其实是在替别人定性。"},
+   meaning:"材料写的是别人的话，签下去却算你的。"},
 
   {key:"connected", band:"county", cx:378, no:"05", shortLabel:"故旧先容",
    label:"故旧先容", level:"乡科级以下 · 县直部门", secs:["zws","zwd","zwf"],
@@ -7324,18 +7325,18 @@ var ORIGIN_NODES=[
    cons:["事情办成后，别人先想的是你凭什么","组织评价长期低于同僚评价","帮过你的人，日后都有账要算"],
    res:["四条现成人脉","一次被担保的机会"],
    routes:["行政治理","财经发展"], events:["备注栏那半行字","亲戚想“借个名头”","当年开口的人来敲门"],
-   meaning:"关系是资源，也是欠条。"},
+   meaning:"有人领进门是好事，欠下的人情迟早要还。"},
 
   {key:"tech", band:"county", cx:536, no:"06", shortLabel:"技术岗",
    label:"专业技术岗位", level:"乡科级以下 · 业务局属", secs:["zad","zaj","zan"],
    boss:"质安站长",disc:"派驻纪检监察组长",
-   line:"你桌上的第一摞东西不是文件，是检测报告和一张待签字的验收单。",
+   line:"你桌上头一摞是检测报告和一张待签字的验收单，文件反倒压在底下。",
    life:"图纸、台账、检测数据都归你核。会上你讲的那个专业问题，往往要等出事后才被重新翻出来读一遍。",
    pros:["项目推进更顺","图纸、数据与台账骗不了你","签字之前你是唯一看得懂的人"],
    cons:["会上的分量一直偏低","“你不懂全局”是常被拿出的一句话","专业意见常被改写成领导意图"],
    res:["一项专业资质","一条隐患线索"],
    routes:["财经发展","民生治理","纪检监察"], events:["只剩你那一格","监理报告上的隐患","工期不等标准"],
-   meaning:"技术官僚的价值和天花板，往往是同一件事。"},
+   meaning:"懂技术让你站得住，也常把你钉在技术岗上。"},
 
   {key:"worker", band:"county", cx:220, no:"07", shortLabel:"工薪",
    label:"工薪家庭", level:"乡科级以下 · 县直部门", secs:["mzb","mzsg","mzzs"],
@@ -7345,7 +7346,7 @@ var ORIGIN_NODES=[
    cons:["起手没有能替你说话的人","提拔时容易被当成“还年轻，再等等”","遇事习惯忍，容易吃闷亏"],
    res:["一份踏实的口碑","一次被临时抽调的机会"],
    routes:["行政治理","民生治理"], events:["借调通知下来那天","工资条上的数字","家里打来的电话"],
-   meaning:"没有背景的人，每一步都要留下脚印。"},
+   meaning:"没有背景的人，每一步都有人看着。"},
 
   {key:"farmer", band:"town", cx:378, no:"08", shortLabel:"农家",
    label:"农家子弟", level:"乡科级以下 · 乡镇机关", secs:["dzb","jdb","ncb"],
@@ -7355,7 +7356,7 @@ var ORIGIN_NODES=[
    cons:["县里市里没有熟人，消息慢半拍","有些场合你插不上话","家里帮不上忙，反而需要你贴补"],
    res:["一次驻村工作经历","一本记满村民诉求的旧本子"],
    routes:["民生治理","基层治理"], events:["村口那盏不亮的路灯","母亲塞来的鸡蛋","一亩地引发的纠纷"],
-   meaning:"出身不是包袱，是你听得懂的那部分世界。"},
+   meaning:"你熟悉村里的说话方式，这是别人学不来的。"},
 
   {key:"teacher", band:"county", cx:536, no:"09", shortLabel:"教师家庭",
    label:"教师家庭", level:"乡科级以下 · 县直部门", secs:["mzb","mzsg","mzzs"],
@@ -7365,7 +7366,7 @@ var ORIGIN_NODES=[
    cons:["不擅长饭局和人情往来","脸皮薄，不好意思开口求人","遇到强硬的人容易退让"],
    res:["一手好材料","一次被点名起草的机会"],
    routes:["党务组织","行政治理"], events:["那份被改了三遍的稿子","父亲的叮嘱","评优名单上的名字"],
-   meaning:"读书人家的孩子，先学会的是守规矩。"},
+   meaning:"家里教的是守规矩，场面上的应酬你不太会。"},
 
   {key:"enterprise", band:"county", cx:378, no:"10", shortLabel:"经商",
    label:"经商家庭", level:"乡科级以下 · 县直部门", secs:["zws","zwd","zwf"],
@@ -7375,7 +7376,7 @@ var ORIGIN_NODES=[
    cons:["廉洁评价起点偏低，容易被人盯着","家里生意可能成为别人的把柄","有人会通过你找家里办事"],
    res:["三条现成人脉","一次项目对接的机会"],
    routes:["财经发展","行政治理"], events:["门市里来的那笔账","谁在替你父亲说话","第一次有人托你办事"],
-   meaning:"会算账是本事，算得太清也是麻烦。"},
+   meaning:"会算账能办成事，算得太清也容易让人防着。"},
 
   /* 以下三位尚未开放：给后面的部门入口留着位子 */
   {key:"_city",  band:"city",  cx:378, locked:true, shortLabel:"市级机关",
@@ -7383,7 +7384,7 @@ var ORIGIN_NODES=[
   {key:"_prov",  band:"prov",  cx:378, locked:true, shortLabel:"省直厅局",
    label:"省直厅局", line:"一份文件下去，八个市有八种做法。"},
   {key:"_nation",band:"nation",cx:378, locked:true, shortLabel:"中央部委",
-   label:"中央部委", line:"“全国”不是一个更大的省。"}
+   label:"中央部委", line:"到了这一层，“全国”两个字压下来，每个省的情况都不一样。"}
 ];
 /* ============================================================
    一·B、报到分口 —— 那一处单位里的哪一间
@@ -7581,7 +7582,7 @@ var HOME_REGIONS=[
    base:{economy:+6,finance:+2,livelihood:-4,petition:+10}, achMul:0.96, expect:1.02},
   {k:"P05",   tag:"老工业基地", talent:"industry", note:"重工业与能源起家，转型包袱重，债务与环保两头紧。",
    base:{economy:+2,finance:-6,environment:-12,debt:+14,livelihood:-2}, achMul:1.02, expect:0.98},
-  {k:"P20",     tag:"生态屏障", talent:"eco", note:"生态与粮食的压舱石，发展受约束，但民生底子不差。",
+  {k:"P20",     tag:"生态屏障", talent:"eco", note:"生态和粮食这一块稳得住，发展受些约束，民生底子不差。",
    base:{economy:-6,finance:-8,environment:+14,livelihood:+2}, achMul:1.06, expect:0.96},
   {k:"P07",   tag:"山区省份", talent:"mountain", note:"交通是最大瓶颈，资源出去难、人才留不住。",
    base:{economy:-8,finance:-10,environment:+10,livelihood:-8,safety:-4}, achMul:1.12, expect:0.92},
@@ -9398,7 +9399,7 @@ var ROUTE_NEW=[
 /* 老八条在哪些层级出现：属地四级 + 中央部委 + 政务院。
    行政治理线在政务院层级留着（总理、总议事长本来就是"全面工作"，那一栏只有它接得住）；
    其余七条也留着，因为**副总理本来就是按口分的**：常务管财经、一位管工交、一位管农水、
-   一位管宣教、一位管政法。只给"政务院行政 / 中央党务"两条，就不是选择而是通知了
+   一位管宣教、一位管政法。只给"政务院行政 / 中央党务"两条，就谈不上选择，只是通知了
    （需求 716：每次晋升至少两个真实不同的职位或路线）。
    ★ 这里只动"这一层给出哪些线"，不动 trackForRole —— 该函数第 117 行见 state 一律返
      party，所以旧存档与模拟里推导出来的路线一个字不变。 */
@@ -12095,6 +12096,7 @@ var GIVEN_M=["景明","承宇","怀瑾","伯安","仲平","叔达","彦清","修
 var GIVEN_F=["淑芬","秀英","丽华","桂英","玉兰","秀兰","凤霞","玉梅","秀珍","桂兰","秀荣","玉华","秀云","春梅","秀华","淑珍","秀芳","玉珍","桂珍","淑兰","秀梅","小燕","晓燕","丽娟","丽萍","海燕","春燕","文静","文娟","雅静","雅琴","雅芳","静怡","静雯","梦洁","梦琪","诗涵","诗雨","雨欣","雨薇","若雪","若彤","紫薇","紫涵","佳怡","佳琪","思颖","思彤","嘉怡","欣怡","欣然","悦然","婉如","婉清","婉婷","惠芳","惠兰","秀君","玉君","淑君","君兰","雅君","丽君","素芬","素华","素云","青云","晓青","晓岚","晓芸","晓晴","晴岚","云舒","云霞","海霞","红霞","彩霞","丹霞","明霞","映雪","映月","望月","听月","问月","新月","素月","如月","沁怡","沁雪","怀瑾","佩瑜","佩兰","佩瑶","玉瑶","瑶琴","韵琴","韵如","如韵","书瑶","书宁","书慧","慧敏","慧兰","慧心","敏慧","睿敏","静敏","敏之","敏行","兰心","心怡","心安","安琪","安澜","安然","安然","怡然","悠然","陶然","恬然","恬静","静娴","娴雅","舒雅","雅雯","雯静","雯丽","丽雯"];
 var GIVEN_S=["伟","强","军","磊","洋","勇","杰","峰","涛","超","明","刚","平","辉","鹏","华","飞","鑫","波","斌","宇","浩","亮","政","谦","毅","俊","帆","龙","健","宁","航","翔","阳","旭","阳","曦","淼","岩","松","柏","楠","枫","桐","桦","彬","森","霖","霆","雷","电","风","云","霄","辰","晨","晓","晗","昀","旭","晖","晗","岳","岐","崇","峻","巍","屹","峥","嵘","跃","越","征","进","达","通","恒","坚","固","础","石","田","野","原","川","河","海","江","湖","溪","泉","源","渊","汇","泽","润","沁","洁","清","澄","澈","澈","白","素","简","朴","拙","真","诚","信","义","礼","智","勇","严","肃","静","安","宁","和","平","泰","康","健","寿","福","禄","祥","瑞","吉","庆","喜","乐","欢","欣","悦","怡","恬","愉","畅","舒","适","逸","逍","遥","然","之","者","也","中","正","直","方","圆","满","全","备","周","密","详","明","晰","朗","亮","昭","显","彰","著","扬","传","承","继","绍","述","作","创","建","立","树","植","培","育","养","成","就","功","业","绩","勋","劳","效","用","能","力","才","智","慧","谋","略","策","计","筹","算","度","量","衡","权","柄","枢","机","要","重","大","宏","伟","巨","浩","瀚","渺","远","长","久","永","恒","常","恒"];
 var GIVEN_S2=GIVEN_S.filter(function(v,i,a){return a.indexOf(v)===i;});
+var GIVEN_SF=("怡欣悦慧敏静丽娟秀英梅兰芳珍琴瑶琪雯涵薇雪婉淑娴雅宁洁云霞月华玲燕媛妍琳璐蕊婷蓉倩").split("").filter(function(v,i,a){return a.indexOf(v)===i;});
 var EDU=["大专","本科","硕士","博士","在职研究生","党校研究生"];
 var BG_LIST=["考公出身","基层出身","交流空降","专业技术","军转出身","选调出身","国企转任","高校调任"];
 var HOMES=["原籍江左","原籍河朔","原籍淮南","原籍岭表","原籍陇西","原籍三吴","原籍闽中","原籍齐鲁","原籍荆楚","原籍巴蜀","原籍关中","原籍云滇","原籍燕北","原籍淮右","本地成长"];
@@ -12249,10 +12251,12 @@ function worldName(r,gender){
   var n,t=0;
   do{
     var s=r.chance(.04)?r.pick(SURNAMES2):r.pick(SURNAMES);
-    var g,fem=gender?(gender==="女"):r.chance(.26);
+    var fr=r.chance(.26);
+    var g,fem=gender?(gender==="女"):fr;
     var roll=r.next();
-    if(roll<0.16){g=r.pick(GIVEN_S2);}
-    else if(roll<0.24){g=r.pick(GIVEN_S2)+r.pick(GIVEN_S2);}
+    var SM=fem?GIVEN_SF:GIVEN_S2;
+    if(roll<0.16){g=r.pick(SM);}
+    else if(roll<0.24){g=r.pick(SM)+r.pick(SM);}
     else{g=r.pick(fem?GIVEN_F:GIVEN_M);}
     n=s+g;t++;
   }while((_usedNames[n]||nameGuardHit(n))&&t<200);
@@ -12282,7 +12286,7 @@ function makePerson(r,opt){
   var risk=clamp(Math.round((1-probity)*72+prof.risk*24+r.range(-9,9)),2,98);
   var level=opt.level!==undefined?opt.level:TIER_LEVEL[opt.tier||"county"];
   var p={
-    id:opt.id, name:opt.name||worldName(r), gender:gender, age:age,
+    id:opt.id, name:opt.name||worldName(r,gender), gender:gender, age:age,
     tier:opt.tier||"county", level:level, title:opt.title||"干部", place:opt.place||"",
     trait:trait, persona:prof, probity:probity, risk:risk,
     health:clamp(r.range(58,96)-(age>52?r.range(0,10):0),20,100),
@@ -14709,7 +14713,7 @@ var POLITICAL_CALENDAR=[
    note:"岁末定明年经济盘子，指标从这里出。",
    availableActions:["te_econ_conf"],
    makeupName:"补开经济工作会 · 衔接明年目标",
-   makeupDesc:"会没在岁末开成，明年的盘子就没定。补开一次，各口还得重新对齐。",
+   makeupDesc:"会没在岁末开成，明年的盘子就没定。补开一次，各口还得重新对一遍数。",
    followUp:"次年经济目标"},
 
   {id:"cal_appraisal",    month:12, eventType:"review",
@@ -14864,36 +14868,36 @@ function calBadgesHtml(){
   return '<div class="cal-bar"><span class="cal-lead">本月制度性安排</span>'+items+'</div>';
 }
 var ACTIONS=[
-  {key:"meeting",  time:"day",  name:"开会学习", cost:4, desc:"传达精神、集中学习，也混个脸熟。",
-  effects:"学时记进了培训档案，散会时你跟在主要领导后面出门。",
+  {key:"meeting",  time:"day",  name:"开会学习", cost:4, desc:"念文件、听传达，散会时能跟邻座说上两句话。",
+  effects:"签到表上有你的名字，笔记本记了三页，散会时跟着人群往外走。",
    fx:{competence:[2,4],trust:[0,2]},
-   by:{county:{name:"学习研讨",desc:"集中学习、专题研讨，把上面的精神吃透。"},
-       prov:{name:"参加省委学习",desc:"省委理论学习中心组，坐进去就是态度。"},
-       nation:{name:"参加集体学习",desc:"中央常委会集体学习、政务院党组学习，学习也是站位。"}}},
-  {key:"convene",  time:"day",  name:"上会议事", cost:6, desc:"把这一摊的事带上会，当场议、当场举一次手。会议室里的一票，比办公室里的十句话管用。",
+   by:{county:{name:"学习研讨",desc:"念完文件再分组讨论，每个人都要说两句。"},
+       prov:{name:"参加省委学习",desc:"省委理论学习中心组扩大学习，通知上写了你的名字。"},
+       nation:{name:"参加集体学习",desc:"中央常委会集体学习、政务院党组学习，座位按名次排。"}}},
+  {key:"convene",  time:"day",  name:"上会议事", cost:6, desc:"把手上的事报上会，等人到齐了议，最后举一次手。",
    /* 会期一月一场，跟 meetingDue 那个「会」字角标同一个数：
       原来只有角标管得住，行动格里随时能再点一场，模拟于是十年开了 560 场会。 */
    cooldown:1,
    fx:{}, open:"meeting"},
-  {key:"petition", time:"day",  name:"接待信访", cost:6, desc:"当面听群众倒苦水，能疏导就是本事。",
+  {key:"petition", time:"day",  name:"接待信访", cost:6, desc:"到信访室坐下，听来的人把话说完。",
    fx:{petition:[-9,-5],popularity:[2,5],safety:[1,3]}, hp:-1, requiredRank:1, maxRank:9,
    timeCost:"一个时段", politicalCost:4,
-   effects:"当面把来意听完，答应转办的那件当天开了单子。",
-   delayedEffects:"当面许下的承诺，日后要有人来兑现",
-   followUpEvents:["接访时答应过的事会被翻出来"],
+   effects:"来的人说了一个多钟头，答应转办的那件登了记。",
+   delayedEffects:"今天答应转办的事，过些日子还会有人来问下文",
+   followUpEvents:["接访时答应过的事有人来问下文"],
    by:{county:{name:"接访群众"},
-       prov:{name:"接访 · 阅批来信",desc:"重点信访件亲自接、亲自批，下面才知道你盯着。"},
-       nation:{name:"接见来访 · 阅批来信",desc:"接见来访代表、阅批群众来信，民情要有一条直通的路。"}}},
-  {key:"research", time:"day",  name:"下乡调研", cost:6, desc:"到田间地头、项目现场看实情。",
+       prov:{name:"接访 · 阅批来信",desc:"重点信访件自己接、自己批，下面的人知道你在看。"},
+       nation:{name:"接见来访 · 阅批来信",desc:"见来访代表、批群众来信，有些话得当面听见。"}}},
+  {key:"research", time:"day",  name:"下乡调研", cost:6, desc:"到村里、工地转一圈，别光听汇报。",
   effects:"鞋上带了泥，回来的车上你记了两个要改的数。",
    fx:{popularity:[3,6],competence:[1,3],livelihood:[1,3]},
    /* ★ 调研是"带队下去看问题"的事。一级科员是跟着跑腿的记录员，
       自己"下乡调研"不合现实 —— 那是科员档的「跟随调研」。 */
    requiredRank:1,
-   by:{county:{name:"下基层调研",desc:"到乡镇、园区、项目现场看实情。"},
-       prov:{name:"到市县调研",desc:"下到市县看真问题，省里的政策才知道准不准。"},
-       nation:{name:"赴地方考察",desc:"到省区市、重点企业实地考察。看得见的才算数。"}}},
-  {key:"invest",   time:"day",  name:"招商引资", cost:8, desc:"陪考察、谈落地，一念之差可能越线。",
+   by:{county:{name:"下基层调研",desc:"到乡镇、园区、工地走走，看到的跟材料上对一对。"},
+       prov:{name:"到市县调研",desc:"下到市县看政策落地没有，哪里卡住记回来。"},
+       nation:{name:"赴地方考察",desc:"到省区市、重点企业走一走，现场问几句。"}}},
+  {key:"invest",   time:"day",  name:"招商引资", cost:8, desc:"陪人看地块、谈条件，有些话在酒桌上不好推。",
    fx:{economy:[3,6],finance:[3,6],achievement:[2,4]}, may:"invest",
    /* ★ 招商引资是"有项目审批权的人"的事。一级科员去招商不合现实，
       所以给一个下限 —— 副科级以上才谈得上招商引资。 */
@@ -14902,33 +14906,33 @@ var ACTIONS=[
       为什么敢加：它们不进 applyFx、不进 computeAppraisal、不进随机序列，
       所以 240 局平衡数字一个字不变（批次 3 的"纯增量"原则继续）。 */
    politicalCost:6, timeCost:"一个时段",
-   effects:"意向落进台账，陪同的那位临走留下半张名片。",
-   delayedEffects:"债务与人情尾账会在数年后显形",
+   effects:"意向记进了招商台账，临走时对方塞来一张名片。",
+   delayedEffects:"项目落地后欠下的人情和账，几年后会找上门",
    followUpEvents:["项目落地后的债务压力","人情往来的账"],
-   by:{prov:{name:"推进重大项目",desc:"盯落地、盯开工、盯投产，全省的大盘子看这个。"},
-       nation:{name:"会见企业界 · 推动央地合作",desc:"会见企业家、推动重大项目落地，一念之差可能越线。"}}},
-  {key:"enterprise",time:"day", name:"走访企业", cost:5, desc:"进车间、听诉求，把营商环境的口碑做实。",
+   by:{prov:{name:"推进重大项目",desc:"盯签约、盯开工、盯投产，隔几天就要问一次进度。"},
+       nation:{name:"会见企业界 · 推动央地合作",desc:"见企业家、推动大项目落地，说的话第二天会传出去。"}}},
+  {key:"enterprise",time:"day", name:"走访企业", cost:5, desc:"进车间转一圈，听听厂长和工人都在愁什么。",
    fx:{economy:[3,5],popularity:[1,3],competence:[1,2]},
    requiredRank:1,
    timeCost:"一个时段",
-   effects:"车间里的诉求问了一圈，回来的清单交到分管口。",
+   effects:"车间里问来的几条意见，当天整理好交到了分管领导桌上。",
    by:{prov:{name:"走访龙头企业"},
-       nation:{name:"考察重点企业",desc:"到重点企业、园区看运行，一手的情况最准。"}}},
-  {key:"coordinate",time:"day",name:"召集部门会商", cost:5, desc:"条块之间最容易踢皮球。把相关科室叫齐，当场定主办。",
+       nation:{name:"考察重点企业",desc:"到重点企业、园区看生产线开没开，报表之外的账当面问。"}}},
+  {key:"coordinate",time:"day",name:"召集部门会商", cost:5, desc:"两边都说不是自己的事。把人都叫来，当面把牵头单位定下。",
    fx:{peers:[4,7]},
    /* ★ 科员协调不动部门 —— 那是有分管权的人的事 */
    requiredRank:1,
    timeCost:"一个时段", politicalCost:4,
-   effects:"两件互不相让的事叫到一张桌上，当场定了牵头人。",
+   effects:"推来推去的两件事摆到一张桌上，散会前定下了谁牵头。",
    followUpEvents:["欠下的人情要还"],
-   by:{prov:{name:"协调省直厅局",desc:"横向打通厅局关节，事情才推得动。"},
-       nation:{name:"协调部委 · 会商要事",desc:"跨部门会商、定分止争。部委之间的结，得有个人来解。"}}},
-  {key:"visit",    time:"day",  name:"私下走动", cost:5, desc:"找同僚单独聊聊，既联络也试探。",
-  effects:"茶换了两道，说的比会上多几句。",
+   by:{prov:{name:"协调省直厅局",desc:"把几个厅局叫到一处，谁出人谁出钱当面说清。"},
+       nation:{name:"协调部委 · 会商要事",desc:"几个部委坐不下来，只能由你出面把话说到桌面上。"}}},
+  {key:"visit",    time:"day",  name:"私下走动", cost:5, desc:"提点东西上门，或者约个地方坐坐，听听对方最近的口风。",
+  effects:"茶续了两回，有些会上不能说的话，这会儿说出来了。",
    fx:{peers:[2,4]}, may:"visit",
    by:{prov:{name:"与班子成员谈心",desc:"找班子成员单独聊聊，既联络也试探。"},
-       nation:{name:"与领导同志谈心",desc:"找领导同志单独谈，既联络也试探。"}}},
-  {key:"reportup", time:"day",  name:"向上汇报", cost:6, desc:"主动去汇报工作，让主要领导看得见你。",
+       nation:{name:"与领导同志谈心",desc:"到领导同志办公室坐一坐，说说工作，也看看态度。"}}},
+  {key:"reportup", time:"day",  name:"向上汇报", cost:6, desc:"把手上的进度当面报一遍，顺便听听口气。",
    fx:{trust:[3,6],achievement:[1,2]},
    politicalCost:5, timeCost:"一个时段",
    effects:"进度摊在桌上，他追问了两处你没写进材料的。",
@@ -14941,51 +14945,51 @@ var ACTIONS=[
           · 主席接受使节递交国书 —— 按外事安排，常年在
           · 总议事长向中央委员会报告 —— 按全会节奏，不是每月都有
           所以这三条不只是换词，各自的 availableMonths 也不同。 */
-       premier:{name:"向全国议会报告工作",desc:"一年一度的那场报告，稿子由你念。台上两个小时，台下有人对着本子核。",
+       premier:{name:"向全国议会报告工作",desc:"一年一次的政府工作报告，稿子由你念，台下代表拿着本子逐条对。",
          kind:"calendar",availableMonths:[3]},
-       chair:{name:"接受使节 · 报告工作",desc:"接受外国使节递交国书，并按法律向全国议会报告工作。",
+       chair:{name:"接受使节 · 报告工作",desc:"接受外国使节递交国书，并向全国议会作报告。",
          kind:"calendar"},
-       gensec:{name:"向中央委员会报告",desc:"全会那一年报一次。重大事项得在集体讨论里过一遍，不是一句话定。",
+       gensec:{name:"向中央委员会报告",desc:"在中央全会上报告工作，大事要由集体讨论后定。",
          kind:"calendar",availableMonths:[10,11]}}},
-  {key:"inspect",  time:"day",  name:"留痕查账", cost:6, desc:"把流程台账补规范，也能借机调档看看。这是压风险的硬功夫。",
+  {key:"inspect",  time:"day",  name:"留痕查账", cost:6, desc:"把台账翻出来补齐，也顺带看看哪些旧账经不起查。",
    fx:{audit:[-9,-5],discipline:[-9,-5],integrity:[1,3]}, peersFx:-1,
    /* ★ 组织留痕查账是"管人的人"才能干的事。科员只能被查，不能查人。 */
    requiredRank:2,
    timeCost:"一个时段", politicalCost:5,
    effects:"台账一格一格补齐，被调过档的人记着这一笔。",
-   delayedEffects:"查得越勤，越容易碰上不愿被查的人",
+   delayedEffects:"查得勤了，总有人不愿让你翻他的旧账",
    followUpEvents:["被查过的人记着这笔账"]},
-  {key:"desk",     time:"frag", name:"处理日常", cost:3, desc:"批阅、拟办、归档等机关日常，一个时段一并办。",
-  effects:"批阅、拟办、归档，一叠纸到时段末见了底。",
+  {key:"desk",     time:"frag", name:"处理日常", cost:3, desc:"看文件、签拟办、归档，桌上的事情一件件清。",
+  effects:"一摞文件批完，归档的盒子满了半格。",
    fx:{competence:[1,2],achievement:[1,2]},
    by:{county:{name:"处理公文"},
        prov:{name:"阅批文件"},
-       nation:{name:"批阅文件 · 审定报告",desc:"阅批重要文件、审定上报材料，落笔就是定论。"}}},
-  {key:"banquet",  time:"night",name:"应酬饭局", cost:5, desc:"酒桌上好说话，也容易出事。",
-  effects:"酒桌上话好说了，第二天胃里还记得这一顿。",
+       nation:{name:"批阅文件 · 审定报告",desc:"批重要文件、定上报材料，签了字就要负责。"}}},
+  {key:"banquet",  time:"night",name:"应酬饭局", cost:5, desc:"订个包间请人吃饭，酒过三巡话就好说些。",
+  effects:"散席时对方拍着肩膀说好说，第二天醒来头还发沉。",
    fx:{peers:[2,4],trust:[1,3]}, may:"banquet", hp:-2,
-   by:{prov:{name:"接待 · 宴请",desc:"酒桌上好说话，也容易出事。"},
-       nation:{name:"会见 · 宴请来宾",desc:"外事礼宾、接待重要来宾。分寸比酒量重要。"}}},
-  {key:"overtime", time:"night",name:"加班赶工", cost:8, desc:"灯又亮到深夜，材料不等人。",
-  effects:"材料赶在报送期限之前发出去，楼里就剩你那一盏灯。",
+   by:{prov:{name:"接待 · 宴请",desc:"订个包间请人吃饭，酒过三巡话就好说些。"},
+       nation:{name:"会见 · 宴请来宾",desc:"外事礼宾、接待来宾，喝多少、说什么都得有数。"}}},
+  {key:"overtime", time:"night",name:"加班赶工", cost:8, desc:"明天一早要报的材料还没收尾，只能留下来接着写。",
+  effects:"稿子赶在截止前发出去，整层楼只剩你屋里还亮着灯。",
    fx:{achievement:[3,6]}, hp:-3,
-   by:{prov:{name:"加班处理急件",desc:"灯又亮到深夜，材料不等人。"},
-       nation:{name:"连夜处置要务",desc:"突发情况、紧急公文连夜办，这个位子没有下班时间。"}}},
-  {key:"study",    time:"night",name:"晚间学习", cost:3, desc:"翻翻政策、业务，给自己充充电。",
-  effects:"政策翻到后半夜，第二天那份稿子你自己改得动。",
+   by:{prov:{name:"加班处理急件",desc:"明天一早要报的材料还没收尾，只能留下来接着写。"},
+       nation:{name:"连夜处置要务",desc:"突发情况、紧急公文夜里也得办，电话随时会响。"}}},
+  {key:"study",    time:"night",name:"晚间学习", cost:3, desc:"夜里翻翻文件和业务书，有些地方白天没看懂。",
+  effects:"笔记记了半本，第二天改稿时心里有了底。",
    fx:{competence:[2,4]}},
-  {key:"family",   time:"night",name:"陪伴家人", cost:3, desc:"吃顿饭、说说话，后方稳了前方才稳。",
-  effects:"这顿饭人在，手机扣在桌上，家里的事头一回是你听的。",
+  {key:"family",   time:"night",name:"陪伴家人", cost:3, desc:"早点回去，陪家里人吃顿饭，听他们说说这一天的事。",
+  effects:"饭桌上听孩子说了学校的事，老人念叨的话你也接了几句。",
    fx:{family:[5,8]}},
-  {key:"rest",     time:"night",name:"直接休息", cost:-10,desc:"睡个好觉，精力和身体都缓一缓。",
-  effects:"一觉睡到闹钟响，再进会议室没打瞌睡。",
+  {key:"rest",     time:"night",name:"直接休息", cost:-10,desc:"关灯睡觉，什么都不想。",
+  effects:"一夜没醒，早上闹钟响时身上轻了些。",
   /* 这一格的回能是**一格换一格**：夜里歇一觉，回的钱只够再干一格重的。
      从前写 -22（≈七格日常），十二格排下来精力永远花不完，一百点等于没有。
      健康那一头仍按 fx 走 —— 睡觉既回精力也养身体，但都不能白送。
      fx 的 [3,6] 是拿四十年生涯长度换来的（3~6 走到 63 岁，1~2 只到 53 岁），别顺手往下削。 */
    fx:{health:[3,6]}},
-  {key:"nap",      time:"day",  name:"歇一歇", cost:-8, desc:"上午或下午实在撑不住了，把这一格让出来，靠在椅子上缓一缓。",
-  effects:"眼睛闭上二十分钟，下午的会才坐得住。",
+  {key:"nap",      time:"day",  name:"歇一歇", cost:-8, desc:"实在睁不开眼，把门掩上，在椅子上靠一会儿。",
+  effects:"眯了二十来分钟，下午开会总算没打瞌睡。",
   /* 白天精力见底时的退路：不养身体，只把这一格换回一点力气，
      好让玩家在"空熬一个白天"和"养着力气去开晚上的会"之间有个选择。 */
    fx:{}},
@@ -15022,65 +15026,65 @@ var TIER_ACTIONS=[
        起草材料 / 整理数据 要给足 achievement（科员的成绩单就是材料写得好不好），
        而不是给一点点表示一下。这与现实一致，也补回了被拿掉的那部分分数。 */
   {key:"ta_draft", kind:"post", time:"frag", name:"起草材料", cost:4,
-   desc:"写材料、拟稿子。笔杆子是新人的第一块敲门砖。",
+   desc:"领导交下来的稿子，从拉提纲写到能交差。",
    effects:"稿子改到第三遍，他只在末尾添了两个逗号。",
    fx:{competence:[2,4],achievement:[2,4]},
    requiredRank:0, maxRank:1},
   {key:"ta_data", kind:"post", time:"frag", name:"整理数据", cost:3,
-   desc:"把报表、台账、数据汇总起来。数字里的问题，最先看见的是整理的人。",
-   effects:"报表汇总上来，哪一格对不上，你比谁都先知道。",
+   desc:"把各口报来的报表和台账并到一张表上，对不上的地方圈出来。",
+   effects:"表并完了，有两格数对不上，你拿红笔圈了出来。",
    fx:{competence:[2,3],achievement:[1,3]},
    requiredRank:0, maxRank:2},
   {key:"ta_archive", kind:"post", time:"day", name:"调阅档案", cost:4,
-   desc:"翻旧卷宗。很多说清楚的事，档案里另有说法。",
+   desc:"到档案室调旧卷宗，把年份和文号对上。",
    effects:"卷宗按年份码在案头，归档编号抄进了你自己的本子。",
    fx:{competence:[1,3]}, may:"probe",
    requiredRank:0, maxRank:3},
   {key:"ta_follow", kind:"post", time:"day", name:"跟随调研", cost:4,
-   desc:"跟着领导下去，拎包、记录、跑腿。看得多，学得也快。",
+   desc:"跟着领导下去，拎包、记笔记，回来路上听他们怎么议。",
    effects:"跟着下去拎包、记录，中途被点了名让你说一句。",
    fx:{trust:[2,4],competence:[1,2],livelihood:[1,3]},
    requiredRank:0, maxRank:2},
   {key:"ta_assist", kind:"post", time:"day", name:"协助会议", cost:3,
-   desc:"布置会场、做记录、跟会议纪要。坐后排，但听得到全场。",
-   effects:"会场摆好、纪要当晚印发，落款在最后一行。",
+   desc:"摆桌牌、试话筒、做记录，散会后留下来整纪要。",
+   effects:"桌牌摆齐、话筒试过，纪要当晚发下去，你在末尾校了一遍。",
    fx:{peers:[2,4],competence:[1,2],achievement:[1,2]},
    requiredRank:0, maxRank:2},
   {key:"ta_report_boss", kind:"post", time:"day", name:"向直属领导汇报", cost:4,
-   desc:"把手上的事当着领导说一遍。做得好，也要说得清。",
+   desc:"敲领导办公室的门，把手里几件事的进度当面说清楚。",
    effects:"手上的事当面说了一遍，他让你回去写成三页。",
    fx:{trust:[3,5],achievement:[1,2]},
    requiredRank:0, maxRank:2},
 
   /* ---------- 乡镇正副职（rank 1~2）：直接面对群众与现场 ---------- */
   {key:"ta_petition_desk", kind:"post", time:"day", name:"坐班接访", cost:5,
-   desc:"在信访室坐着，一个一个地接。群众的火气，当面才能消。",
+   desc:"在信访室守着，来一个接一个，能劝的先劝住。",
    effects:"在信访室坐满一天，走的时候门口少了一个堵着的人。",
    fx:{petition:[-8,-4],popularity:[2,5],safety:[1,3]}, hp:-1,
    requiredRank:1, maxRank:3},
   {key:"ta_team", kind:"post", time:"day", name:"召集班子", cost:6,
-   desc:"把班子成员叫齐，把事定下来。乡镇的会短，但得开实。",
+   desc:"通知班子成员到会议室，几件事一件件过。",
    effects:"班子到齐，散会时分工写在白板上没擦。",
    fx:{peers:[3,6],trust:[1,2]},
    requiredRank:1, maxRank:3},
   {key:"ta_local_proj", kind:"post", time:"day", name:"推进基层项目", cost:7,
-   desc:"修路、改水、建广场。钱不多，但群众看得见。",
+   desc:"修哪段路、换哪截水管，盯着施工队干完。",
    effects:"路平了、水通了，钱不多，验收单上签的是你。",
    fx:{livelihood:[3,6],achievement:[2,4],popularity:[1,3]}, may:"invest",
    proj:"touch",
    requiredRank:1, maxRank:3},
   {key:"ta_emergency", kind:"post", time:"day", name:"部署应急", cost:7,
-   desc:"汛期、火情、事故 —— 乡镇这一级，出事就得马上到场。",
+   desc:"哪里出了险情就往哪里赶，先保住人。",
    effects:"雨夜里人到了现场，第二天上报的数字是你报的。",
    fx:{safety:[4,7],popularity:[2,4]}, hp:-2, may:"crisis",
    requiredRank:1, maxRank:3},
   {key:"ta_coord_dept", kind:"post", time:"day", name:"请县直科室到镇上", cost:5,
-   desc:"镇上的事要县直科室点头。把人请到镇里，当面把口径对齐。",
-   effects:"科室的人到了镇上，一句口头同意当天就写进了纪要。",
+   desc:"镇上的事卡在县直科室，把人请来当面问清楚要什么材料。",
+   effects:"科室的人来了一趟，当场点了头，你把这句话记进了纪要。",
    fx:{peers:[3,6],competence:[1,2]},
    requiredRank:1, maxRank:4},
   {key:"ta_report_county", kind:"post", time:"day", name:"向县级部门汇报", cost:5,
-   desc:"到县里去汇报，把乡镇的难处摆出来。不说，就没人知道。",
+   desc:"到县里找对口部门，把镇上的难处和要的钱说清楚。",
    effects:"到县里把难处摆出来，答复是先研究。",
    fx:{trust:[3,5],achievement:[1,2]},
    requiredRank:1, maxRank:3},
@@ -15092,7 +15096,7 @@ var TIER_ACTIONS=[
        所以把县级这批格子的 achievement / trust / peers 拉齐到总量 2.14 上下
        （县级本来就该是全游戏"最能出成绩"的一档 —— 项目、预算、发展都在这一级落地）。 */
   {key:"ta_budget", kind:"calendar", time:"day", name:"编制预算", cost:7,
-   desc:"一整年的钱怎么花，从这张表上定。谁伸手、谁排队，都要有说法。",
+   desc:"把各口报来的开支拢成一张表，一项项砍、一项项留。",
    fx:{finance:[4,7],achievement:[3,5],competence:[1,3]},
    /* ★ 批次5：预算编制是**年初**的事，不是全年随时都能编。
       需求原文点名"预算审议不应全年显示"，所以给它月份门控。
@@ -15100,43 +15104,43 @@ var TIER_ACTIONS=[
       而这是一件"定了全年、年底要交账"的制度性行动，值得留记录。 */
    requiredRank:3, maxRank:6, availableMonths:[1],
    politicalCost:6, timeCost:"一个时段",
-   effects:"全年收支盘子就此定下，各部门按此排队",
+   effects:"收支表定了稿，各站所来问自己那笔排在第几",
    delayedEffects:"预算执行情况年中要被检查，年底要被审计",
    followUpEvents:["预算执行情况年中检查","年末审计"],
    chain:"budget"},
   {key:"ta_gov_meet", kind:"post", time:"day", name:"召开政府会议", cost:6,
-   desc:"把局面上的事摆到会上过。会开得实，下面才好动。",
+   desc:"把这一阶段的几件事提交政府会议，议出个办法。",
    effects:"政府会议开完，三件事各有了议定人。",
    fx:{peers:[4,7],trust:[2,4],exec:[1,3]},
    requiredRank:3, maxRank:6},
   {key:"ta_key_proj", kind:"post", time:"day", name:"推进重点项目", cost:7,
-   desc:"盯落地、盯开工。重点项目是县长最硬的一张脸。",
+   desc:"重点项目卡在哪一环，你就去哪一环盯着。",
    effects:"围挡立起来了，里头有塔吊在转，开工牌写着你盯的那条。",
    fx:{economy:[5,8],achievement:[3,5],finance:[2,4]}, may:"invest",
    proj:"key",
    requiredRank:3, maxRank:6},
   {key:"ta_talk_dept", kind:"post", time:"day", name:"约谈部门负责人", cost:5,
-   desc:"把人叫到办公室，把话说明白。约谈是最轻的问责，也是最常用的。",
+   desc:"把部门负责人叫到办公室，把问题摊开，让他给个期限。",
    effects:"约谈记录归进纪检那头的台账，他出门先打了个电话。",
    fx:{peers:[4,7],trust:[2,4],exec:[1,3]}, hp:-1,
    requiredRank:3, maxRank:6},
   {key:"ta_county_crisis", kind:"post", time:"day", name:"处理县域危机", cost:7,
-   desc:"县域里出的事，你得第一个到场。处置得快，才压得住。",
+   desc:"县里出了事，不管几点都得往现场赶。",
    effects:"事压住了，事后谁在场、谁没到，都有人对账。",
    fx:{safety:[5,8],popularity:[3,5],crisis:[3,6],achievement:[2,4]}, hp:-2, may:"crisis",
    requiredRank:3, maxRank:6},
   {key:"ta_npc_report", kind:"calendar", time:"day", name:"向县议会作政府工作报告", cost:7,
-   desc:"一年一度，向县人民议会报告工作。台下坐的都是本地人。",
+   desc:"在县人民议会念政府工作报告，台下坐的是本地代表。",
    fx:{trust:[5,8],popularity:[3,5],achievement:[3,5]},
    requiredRank:3, maxRank:6, availableMonths:[1],
    once:false, cooldown:12,
    politicalCost:6, timeCost:"一个时段",
-   effects:"报告念完，承诺的实事列成一张表贴在会议室。",
+   effects:"报告念完，代表提的几条意见记了下来，说年底要逐条回话。",
    delayedEffects:"报告里承诺的民生实事，年末要逐项交账",
    followUpEvents:["议会审议意见办理","年末向议会交账"],
    chain:"govReport"},
   {key:"ta_report_city", kind:"post", time:"day", name:"向市级领导汇报", cost:6,
-   desc:"到市里去汇报工作。让上面知道你在干什么，比干得好更重要。",
+   desc:"到市里向分管领导汇报，把今年做的事拣要紧的说。",
    fx:{trust:[5,7],achievement:[2,4]},
    requiredRank:3, maxRank:6,
    politicalCost:4, timeCost:"一个时段",
@@ -15154,47 +15158,47 @@ var TIER_ACTIONS=[
        所以补**名字不重复、内容确实是省级独有**的格子：
        听汇报、定盘子、抓党建、稳班子、对中央报告 —— 都是"省长/省委书记才有的事"。 */
   {key:"ta_prov_risk", kind:"post", time:"day", name:"处理区域性风险", cost:8,
-   desc:"金融、债务、安全 —— 区域性的风险一旦冒头，就是省长的事。",
+   desc:"金融、债务、安全生产，哪里冒头就盯哪里，不能等它闹大。",
    effects:"那笔风险按住了，处置记录上是你签的字。",
    fx:{safety:[5,8],finance:[3,6],crisis:[4,7]}, hp:-2, may:"crisis",
    requiredRank:7, maxRank:8},
   {key:"ta_call_mayors", kind:"post", time:"day", name:"召集市级主要负责人会议", cost:7,
-   desc:"把各市的书记市长叫到省里来。这个会一开，全省都得动。",
+   desc:"通知各市主要负责同志到省里开会，把任务当面压下去。",
    effects:"各市的人到齐，散会时各自领了一条回去要交的账。",
    fx:{peers:[4,7],trust:[2,4],exec:[2,4]},
    requiredRank:7, maxRank:8},
   {key:"ta_prov_hear", kind:"post", time:"day", name:"听取省直厅局汇报", cost:6,
-   desc:"各厅局一个一个进来报。全省的家底、堵点，听一遍心里才有数。",
+   desc:"按顺序叫厅局进来汇报，听到哪里卡住就追问两句。",
    effects:"厅局一个一个进来报，堵在哪一格你圈在本子上。",
    fx:{competence:[3,6],exec:[2,4],trust:[2,4]},
    requiredRank:7, maxRank:8},
   {key:"ta_prov_plan", kind:"post", time:"day", name:"研究全省发展盘子", cost:7,
-   desc:"一年投什么、保什么、压什么，这张盘子定下来，全省都要跟着走。",
+   desc:"把明年的投资、支出和重点项目排一排，哪些先上、哪些往后放。",
    effects:"这一页发到各市，谁排在前、谁被压住，当月就看得出来。",
    fx:{economy:[4,7],achievement:[3,5],competence:[1,3]},
    requiredRank:7, maxRank:8},
   {key:"ta_prov_org", kind:"post", time:"day", name:"抓全省班子和干部", cost:7,
-   desc:"人事是最要紧的事。谁能干、谁要动，省委这一层才看得全。",
+   desc:"把各市各部门报上来的人事方案摊开，一个一个过。",
    effects:"名单过了一遍，谁动谁不动，会后各有各的说法。",
    fx:{peers:[5,8],appoint:[2,4],trust:[1,3]},
    requiredRank:7, maxRank:8},
   {key:"ta_prov_stabilize", kind:"post", time:"day", name:"排查全省风险点", cost:7,
-   desc:"信访、舆情、安全生产 —— 全省不能出系统性的事，这是底线。",
+   desc:"把信访积案、舆情苗头和安全隐患过一遍，能处理的先处理。",
    effects:"全省没出系统性的事，这种平安没人表扬，出事才提。",
    fx:{safety:[5,8],popularity:[3,5],exec:[2,4],achievement:[1,3]}, hp:-1,
    requiredRank:7, maxRank:8},
   {key:"ta_prov_to_central", kind:"post", time:"day", name:"向中央报告全省工作", cost:6,
-   desc:"全省这一年的账，要向中央报清楚。报得好，才有下一步。",
+   desc:"把全省这一年的工作写成报告报上去，数据要能对上。",
    effects:"全省的年报上去，退回一处要补口径。",
    fx:{trust:[5,8],achievement:[2,4]},
    requiredRank:7, maxRank:8},
   {key:"ta_prov_pilot", kind:"calendar", time:"day", name:"研究省级政策试点", cost:7,
-   desc:"申报试点、研究方案。报上了就有政策和资金。",
+   desc:"把试点方案改到能报上去，等上面批。",
    effects:"试点申报书交上去，批不批要等一季。",
    fx:{competence:[3,6],economy:[2,5],trust:[2,4]},
    requiredRank:5, maxRank:8, availableMonths:[4]},
   {key:"ta_prov_report", kind:"calendar", time:"day", name:"向省议会作政府工作报告", cost:8,
-   desc:"一年一度，向省人民议会报告工作。字字都要能兑现。",
+   desc:"在省人民议会作政府工作报告，说的话代表都记着。",
    fx:{trust:[5,8],popularity:[3,5],achievement:[3,5]},
    requiredRank:7, maxRank:8, availableMonths:[1], cooldown:12,
    politicalCost:7, timeCost:"一个时段",
@@ -15210,16 +15214,16 @@ var TIER_ACTIONS=[
        cal_project_start 才有对应的行动可挂 —— 错过才能转成补救行动。
      ★ 数值口径：与同档现有格子对齐（单项 2~6），不因为"多一格"就变强。 */
   {key:"ta_org_review", kind:"calendar", time:"day", name:"配合组织考察", cost:5,
-   desc:"考察组下来了。谈什么、怎么说，这一年干的活要在这里过一遍。",
+   desc:"考察组进驻，找人谈话、翻台账，你这一年干的事都在里面。",
    fx:{trust:[3,6],integrity:[1,3],peers:[2,4]},
    requiredRank:3, maxRank:8, availableMonths:[9],
    politicalCost:5, timeCost:"一个时段",
-   effects:"一年的工作被考察组记进档案",
+   effects:"考察组找你谈了话，翻过的材料记进了考察意见",
    delayedEffects:"考察结论会跟着你到下一次调整",
    followUpEvents:["考察材料归档","干部调整窗口"],
    chain:"orgReview"},
   {key:"ta_proj_start", kind:"calendar", time:"day", name:"重大项目集中开工", cost:7,
-   desc:"开春抢工期，一批项目集中动土。开工容易，收尾才是本事。",
+   desc:"开春集中开工一批项目，剪彩、埋桩、见报。",
    fx:{economy:[6,10],achievement:[4,6],finance:[-2,0]},
    proj:"start",
    requiredRank:3, maxRank:8, availableMonths:[5],
@@ -15235,48 +15239,48 @@ var TIER_ACTIONS=[
      ★ needsProject 那句 blockedReason 直接读 projSeat —— 科员与三条监督线
        为什么没有这一格，答案在同一个地方，不另写一套。 */
   {key:"ta_proj_apply", kind:"post", time:"day", name:"申报新项目立项", cost:7,
-   desc:"把一件想干的事写成材料报上去。批下来那天起，工期和账就都写你的名字。",
+   desc:"打报告、跑前期，把想上的项目报进计划盘子里。",
    fx:{achievement:[1,2],trust:[-1,1]}, may:"invest",
    proj:"apply", needsProject:true, cooldown:12,
    requiredRank:1, maxRank:10,
    politicalCost:4, timeCost:"一个时段",
-   effects:"一条新的工地落到名下，从「谋划」这一关起走",
+   effects:"项目进了盘子，前期手续从第一张表开始跑",
    delayedEffects:"申报时承诺的开工与竣工时间，年底要逐项对账",
    followUpEvents:["项目进度考核"]},
 
   /* ---------- 中央部长（rank 9~10）：管一个行业的全国政策 ---------- */
   {key:"ta_ministry_meet", kind:"dept", time:"day", name:"召开部务会议", cost:6,
-   desc:"把司局长叫齐，过一遍部里的大事。这是部长最基本的动作。",
+   desc:"通知司局长到部务会，把部里几件大事过一遍。",
    effects:"部务会定了司局分工，纪要当天印发。",
    fx:{peers:[5,8],exec:[2,5],trust:[1,3]},
    requiredRank:9, maxRank:10},
   {key:"ta_industry_report", kind:"dept", time:"day", name:"听取全国行业汇报", cost:6,
-   desc:"全国这个行业什么情况，听各地报上来的数。数字里的水分，得自己挤。",
+   desc:"把各地报来的行业数据听一遍，对不上的地方当场问。",
    effects:"各省厅局报上来，数字对不齐的那两处被点了名。",
    fx:{competence:[3,6],economy:[3,6],achievement:[2,4]},
    requiredRank:9, maxRank:10},
   {key:"ta_industry_visit", kind:"dept", time:"day", name:"赴行业一线调研", cost:6,
-   desc:"到企业、到车间、到一线去看。行业里的真问题，汇报里听不到。",
-   effects:"看了两家厂、一个园区，回来那份报告不用别人润。",
+   desc:"到企业和车间走一走，看看机器开得怎么样、工人怎么说。",
+   effects:"看了两家厂、一个园区，回来写报告时手边全是记下的细节。",
    fx:{popularity:[3,6],competence:[2,4],economy:[1,3]},
    requiredRank:9, maxRank:10},
   {key:"ta_policy_make", kind:"dept", time:"day", name:"制定行业政策", cost:8,
-   desc:"一份文件下去，全国这个行业都要跟着调。分量越重，回头看的人越多。",
+   desc:"起草行业政策文件，一条一条推敲，发出去就要执行。",
    effects:"政策稿发出征求意见，电话一天比一天多。",
    fx:{economy:[5,8],competence:[3,6],achievement:[3,5]}, may:"policy",
    requiredRank:9, maxRank:10},
   {key:"ta_local_dev", kind:"dept", time:"day", name:"处理地方执行偏差", cost:7,
-   desc:"政策到了地方就走了样。纠正偏差，是最容易得罪人、也最容易见效的事。",
+   desc:"下面执行走了样，发通报、要整改，难免得罪人。",
    effects:"偏差按通报处理，地方第二天交了整改单。",
    fx:{exec:[5,8],peers:[-3,-1],audit:[1,3],achievement:[2,4]},
    requiredRank:9, maxRank:10},
   {key:"ta_report_statecouncil", kind:"post", time:"day", name:"向政务院汇报", cost:6,
-   desc:"到政务院去汇报本行业的工作。上面的评价，直接决定明年的盘子。",
+   desc:"到政务院汇报本行业的工作，明年给多少钱、上什么项目看这一趟。",
    effects:"专题材料报上去，会上被引用了一段。",
    fx:{trust:[5,8],exec:[2,4],achievement:[1,3]},
    requiredRank:9, maxRank:10},
   {key:"ta_industry_crisis", kind:"dept", time:"day", name:"处理全国性行业危机", cost:8,
-   desc:"全行业出了事，你这一部就得顶上。顶不住，这个行业和你一起栽。",
+   desc:"全行业出了乱子，部里得连夜拿办法，先止损再说。",
    effects:"行业上的事连夜调度，第二条指令已经下去了。",
    fx:{safety:[5,8],crisis:[5,8],trust:[2,4],achievement:[2,4]}, hp:-3, may:"crisis",
    requiredRank:9, maxRank:10},
@@ -15290,33 +15294,33 @@ var TIER_ACTIONS=[
        副国级的现实工作内容很清楚：分管一个领域、协调若干部委、
        受总理委托处理专项、列席政务院常务会议 —— 按这个补。 */
   {key:"ta_charge_field", kind:"post", time:"day", name:"专题研究分管领域", cost:7,
-   desc:"自己分管的这一块，得拿出自己的判断。上面的决策，常常就等这一句话。",
+   desc:"把分管领域的事找来研究，拿出一个能报上去的意见。",
    effects:"专题研究过了一遍，明年盘子里有了这一项。",
    fx:{competence:[3,6],exec:[3,6],trust:[4,7],achievement:[3,5],popularity:[2,4]},
    requiredRank:11, maxRank:11},
   {key:"ta_coord_govdepts", kind:"post", time:"day", name:"协调政务院部门", cost:7,
-   desc:"几个部委的事凑到一起，由你出面拉平。拉得动，才叫分管。",
+   desc:"几个部委各说各的理，由你召集开会，把牵头和分工商定。",
    effects:"两部门的件摆在一起，当场定牵头单位和期限。",
    fx:{exec:[5,8],peers:[5,8],achievement:[2,4],trust:[1,3]},
    requiredRank:11, maxRank:11},
   {key:"ta_attend_sc", kind:"post", time:"day", name:"列席政务院常务会议", cost:6,
-   desc:"总理主持的会，你列席、你发言。坐进去，才有那个分量。",
+   desc:"总理主持的政务院常务会议，你列席，轮到相关议题时说几句。",
    effects:"列席的位置在边上，你说的意见进了会议记录。",
    fx:{trust:[5,8],exec:[3,6],achievement:[1,3]},
    requiredRank:11, maxRank:11},
   {key:"ta_special_task", kind:"post", time:"day", name:"受委托处理专项", cost:8,
-   desc:"总理交办的专项：一件事、一个口子，交给你就得办成。",
+   desc:"总理交办一件事，期限定死，办完要当面回话。",
    effects:"交办的事项有了结果，报告以你的名字报上去。",
    fx:{exec:[5,8],achievement:[4,7],trust:[3,5]}, hp:-1,
    requiredRank:11, maxRank:11},
   {key:"ta_field_report", kind:"post", time:"day", name:"向总理汇报分管工作", cost:6,
-   desc:"分管这一块干得怎么样，要向总理当面报告。报得清楚，才有下一步。",
+   desc:"向总理当面报告分管工作，进度、难处和下一步打算都得说清。",
    effects:"分管的工作当面报一次，追问落在进度的那一个月。",
    fx:{trust:[5,8],achievement:[2,4],exec:[1,3]},
    requiredRank:11, maxRank:11},
   {key:"ta_field_visit", kind:"post", time:"day", name:"赴分管领域地方视察", cost:6,
-   desc:"到分管的领域走一走、看一看。上面的关心，群众看得见。",
-   effects:"到现场看了一处，随行的记了话，回去要交回话。",
+   desc:"到分管的口子下去看一看，现场问、现场答。",
+   effects:"到现场看了一处，随行人员记下几条意见，回去要逐条办。",
    fx:{popularity:[4,7],livelihood:[2,4],competence:[1,3]},
    requiredRank:11, maxRank:11},
   /* ★ 副国级的分管方向含"环境"（见 ROLES[11].focus）。
@@ -15324,12 +15328,12 @@ var TIER_ACTIONS=[
      否则副国级玩家永远缺一块考核分（实测正是卡在 79 分门槛上的原因）。
      副总理分管生态环保是现实设定，补上。 */
   {key:"ta_field_green", kind:"post", time:"day", name:"算清分管领域的环保账", cost:7,
-   desc:"发展与保护两条线都要顾。分管这一块，绿色转型的账得你来算。",
-   effects:"绿色转型的账摊开算，关停的那几家名下都有人。",
+   desc:"减排指标、关停名单、企业改造，一笔一笔算清楚。",
+   effects:"减排账摊开算，要关停的几家上门来要说法。",
    fx:{environment:[5,8],economy:[2,4],achievement:[2,4]},
    requiredRank:11, maxRank:11},
   {key:"ta_field_crisis", kind:"post", time:"day", name:"处置分管领域重大事件", cost:8,
-   desc:"分管的口子出了大事，出面处置的是你。处置得好是功劳，处置不好是责任。",
+   desc:"分管的口子出了大事，你得赶到现场，怎么处置当场拍板。",
    effects:"大事出面处置，事后论功过，该肯定的肯定，该问责的问责。",
    fx:{safety:[5,8],crisis:[4,7],exec:[3,6],achievement:[2,4],popularity:[2,4]}, hp:-3, may:"crisis",
    requiredRank:11, maxRank:11},
@@ -15343,32 +15347,32 @@ var TIER_ACTIONS=[
        accident 到市、old_case 到省、invest_burst 只到县 —— 县里才有的项目，
        省委书记不会因为它多出一格。 */
   {key:"ta_after_accident", kind:"event", time:"day", name:"事故善后", cost:7,
-   desc:"人撤了、火熄了，安置、赔付、问责一样也没落下。",
+   desc:"人救出来了，接下来是安置、赔付和追责，一件件来。",
    fx:{safety:[3,6],popularity:[2,4],petition:[-4,-1]}, hp:-2,
    requiredEvent:"accident", requiredRank:0, maxRank:6,
    timeCost:"一个时段", politicalCost:5,
-   effects:"现场的账清得比舆论快",
+   effects:"现场的账先理清了，赔付和问责名单随后报了上去",
    delayedEffects:"善后名单上的人，往后见着你都记得那一晚"},
   {key:"ta_after_talk", kind:"event", time:"day", name:"递交情况说明", cost:5,
-   desc:"被请去说过话之后，自己再写一份交上去。等着被问和自己先讲，是两笔账。",
+   desc:"谈完话回来，把涉及的事写成书面说明交上去。",
    fx:{integrity:[1,3],suspicion:[-4,-1],trust:[-1,2]},
    requiredEvent:"discipline_talk", requiredRank:0, maxRank:8,
    timeCost:"一个时段", politicalCost:5,
-   effects:"纪委那头的卷宗厚了一寸，风声薄了一寸",
+   effects:"说明交上去，纪委那边的卷宗里多了几页纸",
    delayedEffects:"写进去的每一句，往后既是你的凭据，也是别人手里的把柄"},
   {key:"ta_after_oldcase", kind:"event", time:"day", name:"把旧账核一遍", cost:6,
-   desc:"卷宗里那一笔，先自己查清楚。它变成别人手里的材料之前，只有你翻得动。",
+   desc:"把多年前那笔旧账翻出来，一笔一笔核对清楚。",
    fx:{audit:[-6,-3],competence:[1,3],suspicion:[-3,-1]},
    requiredEvent:"old_case", requiredRank:0, maxRank:8,
    timeCost:"一个时段", politicalCost:4,
-   effects:"审计风险被压住一截，也把那笔账又摸了一遍",
+   effects:"几处对不上的凭证补齐了，旧账又从头过了一遍",
    delayedEffects:"核过的东西记在你自己脑子里 —— 它同时也记在别人能查到的地方"},
   {key:"ta_after_burst", kind:"event", time:"day", name:"处置停摆工地", cost:7,
-   desc:"资金链断了，塔吊停在那儿。先稳住要钱的，再看热闹的那些人。",
+   desc:"工地停了工，材料商和工人堵在门口，先把人稳住。",
    fx:{debt:[-5,-2],popularity:[1,3],petition:[-3,-1]}, hp:-1,
    requiredEvent:"invest_burst", requiredRank:0, maxRank:4,
    timeCost:"一个时段", politicalCost:5,
-   effects:"债务与信访同时往下压一寸",
+   effects:"欠款先付了一部分，堵门的人散了，后面的债还得想办法",
    delayedEffects:"工地重新动土那天，当初承诺的日子会被再提一次"}
 ];
 
@@ -16080,46 +16084,46 @@ var EVENTS=[
    ============================================================ */
 var PROJ_TEMPLATES=[
  {key:"road",   n:"农村公路提升工程", type:"infra", tier:["town","county"], cost:900, months:7,
-  desc:"硬化、拓宽、安防配套，直接改善群众出行。", riskName:"征地与青苗补偿",
+  desc:"把坑洼的乡道硬化拓宽，装上护栏和警示牌。", riskName:"征地与青苗补偿",
   gain:{achievement:9,popularity:7,economy:3,livelihood:4}},
  {key:"water",  n:"城乡供水一体化", type:"livelihood", tier:["town","county","city"], cost:1500, months:9,
-  desc:"并网供水、管网改造，群众最认这类实事。", riskName:"管网穿越与迁改",
+  desc:"接管并网，换掉老化管道，让村里和城里喝一样的水。", riskName:"管网穿越与迁改",
   gain:{achievement:8,popularity:9,livelihood:8}},
  {key:"school", n:"中小学改扩建", type:"livelihood", tier:["town","county","city"], cost:1800, months:10,
-  desc:"新增学位、改善条件，家长最关心。", riskName:"施工期教学安置",
+  desc:"加盖教学楼和宿舍，添学位，把操场和厕所一并修好。", riskName:"施工期教学安置",
   gain:{achievement:8,popularity:8,livelihood:9}},
  {key:"park",   n:"产业园区标准厂房", type:"industry", tier:["county","city"], cost:2600, months:12,
-  desc:"筑巢引凤，直接撬动招商和税源。", riskName:"招商不及预期、厂房空置",
+  desc:"先建标准厂房，再拿租金和配套去谈招商。", riskName:"招商不及预期、厂房空置",
   gain:{achievement:11,economy:9,finance:4}},
  {key:"sewage", n:"污水处理厂及管网", type:"eco", tier:["county","city"], cost:2200, months:11,
-  desc:"治水的关键工程，排名榜上最直观的一项。", riskName:"选址邻避与达标风险",
+  desc:"把污水接进厂里处理，达标后再排，管网上岸。", riskName:"选址邻避与达标风险",
   gain:{achievement:7,environment:11,livelihood:4}},
  {key:"river",  n:"流域综合治理", type:"eco", tier:["county","city","prov"], cost:3400, months:14,
-  desc:"防洪、生态、景观一体推进，一任接着一任干。", riskName:"跨区域协调与工期",
+  desc:"清淤、护岸、修闸，上游下游一起管。", riskName:"跨区域协调与工期",
   gain:{achievement:10,environment:12,safety:5,popularity:4}},
  {key:"hospital",n:"医院住院楼建设", type:"livelihood", tier:["county","city"], cost:2800, months:13,
-  desc:"补上医疗短板，留住本地患者。", riskName:"资金拨付与配套人才",
+  desc:"添住院床位和设备，把常见大病留在县里治。", riskName:"资金拨付与配套人才",
   gain:{achievement:8,livelihood:10,popularity:6}},
  {key:"market", n:"农贸市场改造提升", type:"livelihood", tier:["town","county"], cost:600, months:6,
-  desc:"小切口、大民生，群众天天看得见。", riskName:"摊位安置与过渡经营",
+  desc:"棚顶翻新、摊位划行归市，加建排水和停车场。", riskName:"摊位安置与过渡经营",
   gain:{achievement:5,popularity:8,livelihood:5}},
  {key:"bridge", n:"跨江（跨河）大桥", type:"infra", tier:["city","prov"], cost:5200, months:18,
-  desc:"一桥飞架，重塑城市格局，也重塑你的履历。", riskName:"质量与安全风险极高",
+  desc:"桥一通，两岸往来不用再绕远路，过江时间省一半。", riskName:"质量与安全风险极高",
   gain:{achievement:15,economy:10,finance:3}},
- {key:"data",   n:"城市大数据中心", type:"industry", tier:["city","prov"], cost:3000, months:12,
-  desc:"数字政府与产业数字化的底座。", riskName:"重复建设与利用率不足",
+ {key:"data",   n:"城市数据中心", type:"industry", tier:["city","prov"], cost:3000, months:12,
+  desc:"建机房和政务数据平台，把各部门的系统接进来。", riskName:"重复建设与利用率不足",
   gain:{achievement:9,economy:8,competence:3}},
  {key:"renew",  n:"老旧小区改造", type:"livelihood", tier:["county","city"], cost:1600, months:9,
-  desc:"群众获得感最直接的一项工程。", riskName:"居民意见协调",
+  desc:"外墙保温、换水管电线、加装电梯，一项项跟住户商量着改。", riskName:"居民意见协调",
   gain:{achievement:7,popularity:9,livelihood:7}},
  {key:"farm",   n:"高标准农田建设", type:"infra", tier:["town","county"], cost:1200, months:8,
-  desc:"藏粮于地，也是农业县最实的政绩。", riskName:"地块调整与群众工作",
+  desc:"小田并大田，修灌渠和机耕道，旱能浇、涝能排。", riskName:"地块调整与群众工作",
   gain:{achievement:8,economy:4,livelihood:5,popularity:3}},
  {key:"green",  n:"生态廊道与口袋公园", type:"eco", tier:["county","city"], cost:1100, months:8,
-  desc:"城市颜值与群众口碑双收。", riskName:"后期管护责任不清",
+  desc:"沿河沿路种树铺道，街角空地上建小公园，配好座椅和路灯。", riskName:"后期管护责任不清",
   gain:{achievement:6,environment:8,popularity:6}},
  {key:"logi",   n:"物流园区建设", type:"industry", tier:["county","city"], cost:2400, months:11,
-  desc:"打通物流节点，降低企业成本。", riskName:"运营主体与货源不足",
+  desc:"建仓库和装卸场，把公路、铁路和快递网点接起来。", riskName:"运营主体与货源不足",
   gain:{achievement:9,economy:10,finance:5}},
  /* 省一级名下的那几摊：一个口至少要有一两条接得住，
     否则副省长按分工该压的两条就压不齐（以前省级只有三条模板，
@@ -19667,7 +19671,7 @@ archDef({
   period:"近代官僚制·信访归口之后",region:"架空·中部农业县",
   politicalMechanism:"党争",
   triggerConditions:{tier:["county","city"],rankMin:3,focus:["achievement","economy"],local:{petition:{min:34}}},
-  keyActors:{push:"刚调来、急着找抓手的新任领导",gain:"旧案能被拿出来做文章的一方",blame:"多年收发申诉件的接件员",
+  keyActors:{push:"刚调来、急着做出动静的新任领导",gain:"旧案能被拿出来做文章的一方",blame:"多年收发申诉件的接件员",
     truth:"记得这叠材料每一次寄往何处的档案室人员",watch:"历任都只批“转办”的承办科室",flip:"上次承诺“不会再石沉大海”的干部",
     reopen:"另一派得势、旧案又变得有用时",relationship:"第十二次的收件人和第一次的收件人是同一个人"},
   typicalMotivations:"材料不是被打动的，是被谁正好用得上",
@@ -19965,7 +19969,7 @@ archDef({
   typicalMotivations:"避险要一块平、通路、不在隐患区的地，全县只有那一块，而那块地早已被答应给别人",
   commonTactics:["用安全论证覆盖用途变更","先定搬迁批次再补办用地手续","地上附着物按“无”核算","把原协议的违约方变成被审查方"],
   publicNarrative:"经地质灾害危险性评估，安置点选址场地平整、交通便捷、市政条件成熟，用地手续已办理完毕。",
-  hiddenConflict:"所谓“市政条件成熟”，是六年前许诺给投资商却没做完的那部分三通一平。选它真正的理由是：只有这块地不占新耕地。",
+  hiddenConflict:"所谓“市政条件成熟”，是六年前许诺给投资商却没做完的那部分三通一平。选它，是因为只有这块地不占新耕地。",
   possibleOutcomes:["就地定址，人先搬进来","另择地块走新增建设用地","把旧协议一并提交审查"],
   developments:[
     {t:"定在这块地，人先搬进来",d:"当年入住了，代价是那份旧协议第二天就成了问题",
@@ -20369,14 +20373,14 @@ archDef({
   period:"近代官僚制·属地责任",region:"架空·城郊街道与乡镇交界片",
   politicalMechanism:"牺牲替罪羊",
   triggerConditions:{tier:["city","prov"],rankMin:6,focus:["achievement","economy","livelihood"],local:{petition:{min:42},safety:{max:72}}},
-  keyActors:{push:"要责任闭环清单的编办与督查口",gain:"把事项写进别人的清单的那一级",blame:"没有执法权的街道主任",
+  keyActors:{push:"要责任清单和办结回执的编办与督查口",gain:"把事项写进别人的清单的那一级",blame:"没有执法权的街道主任",
     truth:"把清单与法条逐条对过的那个人",watch:"司法局与政府法制机构",flip:"上一轮替下级签过检查意见的那位",
     reopen:"下一次调查组",relationship:"清单最后一栏那两个字，从印发到追责没人解释过"},
   typicalMotivations:"上面要一张没有空格的清单，下面要一个能签字的人，中间那一级只求别写在自己名下",
   commonTactics:["审批权留在本级，巡查责任写成属地","清单末尾统一加“其他未尽事项由属地负责”","以属地考核代替条线履责","一出事就倒查属地那一份签字"],
-  publicNarrative:"我市已印发属地管理事项责任清单，共明确事项 87 项，做到边界清晰、责任到人、闭环可查。",
-  hiddenConflict:"87 项里 31 项街道既无执法权也无经费，只能发现、报告，然后等条线来。“闭环”那一栏的最后一格是空的。",
-  possibleOutcomes:["照清单印发，责任先闭环","把没权限的 31 项退回条线","清单照发，同步给授权"],
+  publicNarrative:"我市已印发属地管理事项责任清单，共明确事项 87 项，做到边界清晰、责任到人、每件事有人跟到底。",
+  hiddenConflict:"87 项里 31 项街道既无执法权也无经费，只能发现、报告，然后等条线来。“办结”那一栏的最后一格是空的。",
+  possibleOutcomes:["照清单印发，先把责任压下去","把没权限的 31 项退回条线","清单照发，同步给授权"],
   developments:[
     {t:"照清单印发",d:"责任表齐了，接不住的那一级没人问",
      fx:{achievement:[4,6],integrity:[-5,-3],petition:[4,6],safety:[-3,-1]},
@@ -20787,7 +20791,7 @@ archDef({
     reopen:"下一次专项督查进场",relationship:"两位分管同一年提上来，会上从没同时点过头"},
   typicalMotivations:"两边都希望这件事办成，谁都不希望签字的只有自己",
   commonTactics:["把责任写成共同承担","两份批文互为挡箭牌","以“并联”名义取消牵头","把不同意的部分写成“另行研究”"],
-  publicNarrative:"该项目实行提级办理、并联审批，相关部门按职责分别出具意见，衔接顺畅，形成工作闭环。",
+  publicNarrative:"该项目实行提级办理、并联审批，相关部门按职责分别出具意见，衔接顺畅，事情有人跟到底。",
   hiddenConflict:"两份同意意见落款相差十一天，其中一份写的是“原则同意，具体由牵头部门把关”。牵头部门有两家，都在等同一家先动。",
   possibleOutcomes:["两份都认，项目落地","逼出一句谁牵头","把两份原样一并上报"],
   developments:[
@@ -21109,7 +21113,7 @@ archDef({
   triggerConditions:{tier:["city","prov"],rankMin:5,focus:["achievement"],months:[4,5,6]},
   keyActors:{push:"牵头科室的那位",gain:"总结里写上名字的几家",blame:"发通知的文员",
     truth:"当天值班的那位",watch:"同样没被通知的另外两家",flip:"上次替演练签过协同意见的人",
-    reopen:"真出事那一年的复盘组",relationship:"发通知的文员与值班的那位是同届同学"},
+    reopen:"真出事那年的调查组",relationship:"发通知的文员与值班的那位是同届同学"},
   typicalMotivations:"演练要的是“联动”这两个字，不是把每一条转诊路径真跑通一遍",
   commonTactics:["通知只发到牵头单位","总结先写好再补现场照片","把没参加的写成参加的"],
   publicNarrative:"全市突发事件应急联动演练圆满完成，13 家单位参与，响应时间压缩至 18 分钟。",
@@ -21124,9 +21128,9 @@ archDef({
      fact:{id:"fc_drill_rerun",title:"不带镜头的那半天",detail:"你只叫了牵头单位和医院，没有搭台",kind:"governance",arm:[1,3]}},
     {t:"改成实名签收",d:"以后每一份通知都得有人签收",
      fx:{integrity:[3,5],competence:[3,4],trust:[-3,0],achievement:[-3,-1]}},
-    {t:"请医院那位一起来复盘",d:"没通知到的那家，也得坐在桌边",
+    {t:"请医院那位一起来查流程",d:"没通知到的那家，也得坐在桌边",
      fx:{integrity:[3,5],safety:[2,4],competence:[2,4],peers:[-3,-1]},
-     fact:{id:"fc_drill_present",title:"复盘桌边坐着的医院那位",detail:"你把没被通知到的医院值班那位请进了演练复盘",kind:"governance",arm:[2,4]}}],
+     fact:{id:"fc_drill_present",title:"调查桌边坐着的医院那位",detail:"你把没被通知到的医院值班那位请进了演练总结会",kind:"governance",arm:[2,4]}}],
   longTermConsequences:"预案的缺口不在纸上，在于哪一个环节永远没人签收。第二年改的是参与单位数目，不是签收。",
   suitableDepartments:["nhc","mem"],tone:"冷",
   sourceNotes:"参考跨部门演练中'牵头单位分发通知、协同单位默认参与'的流程缺口；架空为城市联动演练台账，不指向任何具体演练。"
@@ -21258,7 +21262,7 @@ archDef({
   politicalMechanism:"功劳上收",
   triggerConditions:{tier:["city","prov"],rankMin:6,focus:["achievement","economy"]},
   keyActors:{push:"要一份好材料的办公室",gain:"念稿的那几位",blame:"第一次署名的替写人",
-    truth:"同一批毕业的同学",watch:"组织口管调配的那位",flip:"说他“还需要沉淀”的推荐人",
+    truth:"同一批毕业的同学",watch:"组织口管调配的那位",flip:"说他“还得再磨一磨”的推荐人",
     reopen:"多年后编材料汇编时加脚注的人",relationship:"他与同期最不会写的那个现在是搭档"},
   typicalMotivations:"材料要的是不出错，写材料的人要的是能被调走",
   commonTactics:["先要一稿，再署别人的名","汇报只署单位不署起草人","把会写的留在原岗不动"],
@@ -21274,9 +21278,9 @@ archDef({
      fact:{id:"fc_writer_sign",title:"第一次加进去的名字",detail:"你在汇报末尾加了“起草人”一栏",kind:"governance",arm:[2,4]}},
     {t:"申请去一个要签字的岗",d:"走了，那套材料三年没人接得住",
      fx:{competence:[4,6],energy:[3,5],trust:[-4,-1],achievement:[-3,-1]}},
-    {t:"请推荐那位给句准话",d:"沉淀到哪年，得由说这话的人写清",
+    {t:"请推荐那位给句准话",d:"磨到哪年，得由说这话的人写清",
      fx:{integrity:[3,5],competence:[2,4],peers:[-3,-1],trust:[-2,1]},
-     fact:{id:"fc_writer_word",title:"推荐人给的那句准话",detail:"你请说他还需沉淀的推荐人写清到底还要熬几年",kind:"faction",arm:[2,5]}}],
+     fact:{id:"fc_writer_word",title:"推荐人给的那句准话",detail:"你请说他还要再磨一磨的推荐人写清到底还要等几年",kind:"faction",arm:[2,5]}}],
   longTermConsequences:"这批人退下去之后，能写那种材料的人没了；此后每一年都要重新找一位“文字功底扎实”的。",
   suitableDepartments:["*"],tone:"淡",
   sourceNotes:"参考机关文字岗'成果上收、作者匿名、留岗不用'的用人结构；同一批毕业生的出身只作设定，不写任何办案情节。"
@@ -21288,8 +21292,8 @@ archDef({
   politicalMechanism:"公开拥护、私下掣肘",
   triggerConditions:{tier:["prov","nation"],rankMin:9,focus:["safety","livelihood"]},
   keyActors:{push:"每一条线都要设指挥部的口径",gain:"不必再当牵头的那一级",blame:"接三道令的现场经办",
-    truth:"记了三套会议记录的那位",watch:"第四家还没到的单位",flip:"事后写复盘的那个人",
-    reopen:"下一次同类处置时的复盘组",relationship:"三个指挥部的联络员都喊那位经办叫同一句称呼"},
+    truth:"记了三套会议记录的那位",watch:"第四家还没到的单位",flip:"事后写调查报告的那个人",
+    reopen:"下一次同类处置时的调查组",relationship:"三个指挥部的联络员都喊那位经办叫同一句称呼"},
   typicalMotivations:"每一家都得到场，因为不到场就等于不负责",
   commonTactics:["只挂一块统一的牌子","各发各的指令编号","把协调写成“已沟通”"],
   publicNarrative:"现场成立统一指挥部，实行扁平化指挥，各方协同有序。",
@@ -21306,8 +21310,8 @@ archDef({
      fact:{id:"fc_threehq_log",title:"被并成一套的会议记录",detail:"三套记录合成一套时少了 11 条",kind:"severe",arm:[2,4]}},
     {t:"请接三道令那位到会讲",d:"路口那天到底听谁的，只有他在场",
      fx:{integrity:[3,5],competence:[2,4],peers:[-3,-1],suspicion:[1,3]},
-     fact:{id:"fc_threehq_front",title:"到会讲那天的现场经办",detail:"你把路口那天接了三道令的经办请到复盘会讲",kind:"severe",arm:[2,4]}}],
-  longTermConsequences:"复盘会把“统一指挥”再写一遍。下一年现场还是那块牌子，只是编号规则改了一条。",
+     fact:{id:"fc_threehq_front",title:"到会讲那天的现场经办",detail:"你把路口那天接了三道令的经办请到总结会上讲",kind:"severe",arm:[2,4]}}],
+  longTermConsequences:"总结会把“统一指挥”又写了一遍。下一年现场还是那块牌子，只是编号规则改了一条。",
   suitableDepartments:["mem","mot"],tone:"沉",
   sourceNotes:"参考多线并存时'机构在场、指令分头'的协调缺口与指令编号并行的结构；只写指挥序列与记录，不写事件本身与任何伤亡情形。"
 });
@@ -21428,7 +21432,7 @@ archDef({
      fact:{id:"hr_two_on_table_min",title:"写进纪要的那次比较",detail:"结论一栏空着，比较过程被完整记下",kind:"governance",arm:[3,5]}}],
   longTermConsequences:"这次谁也没被定下来；但此后每一次配备，都会拿这两个人互相参照，一直参照到其中一人退下。",
   suitableDepartments:["*"],tone:"辣",
-  sourceNotes:"参考差额考察与并列比较的机制：把两个人放在一起，多数场合不是选拔手段而是抑制单一人选过强的手段，被比较者越有成绩越容易被写成'需再锤炼'。改造为架空省市两级考察，只用职级与口碑数值，不涉任何真实人选。门控要求口碑与政绩都高，因为这条只对已经显出来的那个人成立。"
+  sourceNotes:"参考差额考察与并列比较的机制：把两个人放在一起，多数场合是用来压一压单一强人选，被比较者越有成绩越容易被写成'需再锤炼'。改造为架空省市两级考察，只用职级与口碑数值，不涉任何真实人选。门控要求口碑与政绩都高，因为这条只对已经显出来的那个人成立。"
 });
 archDef({
   id:"hr_three_posts",name:"接班要先换三个岗",pool:"heir",
@@ -21672,13 +21676,13 @@ archDef({
   keyActors:{push:"按分办流程走的案管室",gain:"要在换届前“了结”的那一位",blame:"逐条核对回复的纪检干事",
     truth:"看过原件又看过回函的收发内勤",watch:"组织部干部科",flip:"上次同样被函询的那个人",
     reopen:"两年后同一来源再次举报的人",relationship:"收发内勤是干事从乡镇带出来的"},
-  typicalMotivations:"上面要一条闭环的处置流程，谁也不想去核第二遍",
+  typicalMotivations:"上面要一条从头跟到尾的处置流程，谁也不想去核第二遍",
   commonTactics:["把核实件降成函询件","要求“逐条说明”但不要求凭证","回函由本人书写签名、单位盖章","到期未回复视为已说明"],
   publicNarrative:"反映问题线索按干部管理权限函询处置，被函询人已就反映问题逐项作出说明，予以了结。",
   hiddenConflict:"说明是他自己写的，一条凭证都没附。“予以了结”四个字，等于让被问的人给自己盖章。",
   possibleOutcomes:["照了结归档","退回要求附凭证","先做外围客观核对"],
   developments:[
-    {t:"照说明归档了结",d:"闭环好看，两年后同一件事会再来一遍",
+    {t:"照说明归档了结",d:"流程写得再漂亮，两年后同一件事会再来一遍",
      fx:{achievement:[2,4],integrity:[-5,-3],discipline:[3,5],suspicion:[2,4]},
      fact:{id:"in_selfreply_file",title:"没附凭证的那份说明",detail:"逐条说明由被函询人本人书写",kind:"governance",arm:[2,4]}},
     {t:"退回，要求附客观凭证",d:"程序多一道，得罪的是整条线",
@@ -22948,7 +22952,7 @@ archDef({
     {t:"末尾加一句另附",d:"只多一行字，此后每一轮拟稿环节都要先问你",
      fx:{integrity:[5,8],competence:[3,5],peers:[-4,-2],trust:[-3,-1]},
      fact:{id:"sc_circ_note",title:"那句“会议决定事项另附”",detail:"你在通报结尾留了一个指向会议记录的口径",kind:"faction",arm:[3,5]}},
-    {t:"退回重拟，在场人都列",d:"最直的一条，代价是这条线上从此再无你的抓手",cls:"danger",
+    {t:"退回重拟，在场人都列",d:"最直的一条，代价是这条线上从此再没有你能使得上劲的地方",cls:"danger",
      fx:{integrity:[7,11],peers:[-6,-3],trust:[-4,-2],discipline:[-4,-2]}},
     {t:"请主持那位自己审一遍",d:"他签了字，这一页就不再是你写他的",
      fx:{trust:[1,3],integrity:[3,5],peers:[-3,-1],suspicion:[1,3]},
@@ -23360,7 +23364,7 @@ archDef({
      fact:{id:"sq_dz_paired",title:"并排的那两页",detail:"你把两次的时间戳印在同一张纸上",kind:"governance",arm:[2,4]}},
     {t:"让值班员自己讲",d:"他讲的会比你想听的更难听",
      fx:{popularity:[3,5],integrity:[3,5],peers:[-2,1],suspicion:[-1,2]},
-     fact:{id:"sq_dz_operator",title:"值班员说的那一段",detail:"你让他在复盘会上讲了四十分钟",kind:"social",arm:[2,4]}},
+     fact:{id:"sq_dz_operator",title:"值班员说的那一段",detail:"你让他在总结会上讲了四十分钟",kind:"social",arm:[2,4]}},
     {t:"把日志权限交出去",d:"从此没人能改，也没人能替你圆",
      fx:{competence:[2,4],integrity:[2,4],control:[-3,-1],safety:[1,3]}}],
   longTermConsequences:"第三次警报来的时候，接电话的可能还是他。",
@@ -23390,7 +23394,7 @@ archDef({
      fx:{livelihood:[4,7],popularity:[3,5],finance:[-3,-1],health:[-2,-1]}},
     {t:"让抄名单的人到场",d:"他一开口，去年那份签收单就站不住",
      fx:{integrity:[5,8],peers:[-5,-2],petition:[1,3],trust:[-2,1]},
-     fact:{id:"sq_dz_clerk",title:"到场的那个村会计",detail:"他在复盘会上承认自己抄了六十一个名字",kind:"severe",arm:[1,3]}},
+     fact:{id:"sq_dz_clerk",title:"到场的那个村会计",detail:"他在总结会上承认自己抄了六十一个名字",kind:"severe",arm:[1,3]}},
     {t:"把签收改成拍照",d:"照片做不了假，也最耗人",
      fx:{competence:[3,5],integrity:[2,4],health:[-3,-1],achievement:[-1,2]},
      fact:{id:"sq_dz_photo",title:"每户一张的那批照片",detail:"新办法要求逐户拍照留档",kind:"social",arm:[3,5]}}],
@@ -23946,7 +23950,7 @@ archDef({
      fx:{integrity:[6,9],competence:[3,5],achievement:[-4,-1],trust:[-3,-1]}},
     {t:"让剔掉量那个先说",d:"他一开口，别人报的就成了问题",
      fx:{popularity:[3,5],integrity:[3,5],peers:[-4,-1],petition:[1,2]},
-     fact:{id:"sq_ps_honest",title:"自己剔掉的那部分",detail:"垫底的县主动扣掉了机器流量",kind:"social",arm:[3,5]}},
+     fact:{id:"sq_ps_honest",title:"自己剔掉的那部分",detail:"垫底的县把机器刷的量自己剔掉了",kind:"social",arm:[3,5]}},
     {t:"把这项指标撤掉",d:"撤掉，去年那份成绩要跟着撤",
      fx:{control:[-2,1],integrity:[5,8],achievement:[-5,-2],popularity:[1,3]}}],
   longTermConsequences:"指标一年加一项，加到第五年，没人说得清这些数加起来是什么。",
@@ -23991,19 +23995,19 @@ archDef({
 /* ---------- 接 in_voucher_flow：拼出来的凭证流水 ---------- */
 archDef({
   id:"sq_in_voucher_two",name:"同一张票的第二回",pool:"inspect",
-  period:"近代官僚制·整改闭环",region:"架空·省直机关",
+  period:"近代官僚制·整改销号",region:"架空·省直机关",
   politicalMechanism:"先定性、再找证据",
   triggerConditions:{tier:["county","city","prov"],rankMin:3,facts:["in_voucher_flow"],focus:["achievement","economy","finance","livelihood","safety"]},
-  keyActors:{push:"要整改闭环的那一组",gain:"报销顺了的两个科室",blame:"贴票的经办",
+  keyActors:{push:"要整改销号的那一组",gain:"报销顺了的两个科室",blame:"贴票的经办",
     truth:"知道票是从哪来的人",watch:"机关事务中心",flip:"上次拒签的那位",
     reopen:"下一次巡察",relationship:"票是真的，事是拼的"},
   typicalMotivations:"整改要凭据，凭据要好凑",
   commonTactics:["以补充说明替代原始凭证","把三张票凑成一件事","让经办自己写情况说明"],
   publicNarrative:"该问题已完成整改，相关凭证齐全并归档。",
   hiddenConflict:"归档的凭证里有七张连号，开票日期在同一天，事由分属三个季度。",
-  possibleOutcomes:["按闭环归档","把连号的抽出来","让开票的一方说明"],
+  possibleOutcomes:["按销号归档","把连号的抽出来","让开票的一方说明"],
   developments:[
-    {t:"按闭环归档",d:"归了档，连号就只是巧合",
+    {t:"按销号归档",d:"归了档，连号就只是巧合",
      fx:{achievement:[3,5],integrity:[-4,-2],audit:[-2,1]},
      fact:{id:"sq_in_serial",title:"那七张连号票",detail:"同日开票、分属三个季度的报销凭证",kind:"severe",arm:[1,3]}},
     {t:"把连号的抽出来",d:"抽出来，整改就算没完成",
@@ -24392,7 +24396,7 @@ archDef({
     {t:"撤回，让要件缺着",d:"撤一张纸，退三百件已经在办的",
      fx:{integrity:[5,8],competence:[3,5],achievement:[-5,-3],peers:[-3,-1]},
      fact:{id:"sq_rf_withdrawn",title:"被撤回的那份答复函",detail:"你停止引用并撤回，前置要件重新成为缺口",kind:"severe",arm:[1,3]}},
-    {t:"请三个县各说一句",d:"三县说法不一，缺的就不是要件而是办法",
+    {t:"请三个县各说一句",d:"三县说法不一，事情卡在怎么办上",
      fx:{competence:[4,6],audit:[2,4],peers:[-2,1],exec:[1,3]},
      fact:{id:"sq_rf_jointnote",title:"三个县各写的那一份",detail:"你让引用同一答复的三个县分别说明各自怎么办",kind:"social",arm:[2,4]}},
     {t:"照实报交叉检查",d:"合格率掉了两个点，你换回一句格式规范",
@@ -24643,7 +24647,7 @@ archDef({
   triggerConditions:{tier:["prov","nation","state"],rankMin:11},
   keyActors:{push:"主持会议程序的组织线经办",gain:"把议程抢出来的那几位",blame:"临时补写议题说明的工作人员",
     truth:"手上还有名单草稿的秘书处长",watch:"旁听席上从头到尾不表态的列席",flip:"上一秒还反对临时动议的代表",
-    reopen:"两年后翻这份会议记录复盘的人",relationship:"提议加议程的人，原本连草案都没看过"},
+    reopen:"两年后翻这份会议记录追问的人",relationship:"提议加议程的人，原本连草案都没看过"},
   typicalMotivations:"谁都不想在名单定了以后才被通知有这么一档事",
   commonTactics:["动议在散会前十分钟提出","先表决加不加议程再谈内容","表决记录里只留程序性措辞"],
   publicNarrative:"会议应部分同志提议增加一项议题，与会同志一致同意，程序合规。",
@@ -33586,6 +33590,8 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
   var eraY=(mode==="dynasty"||mode==="sandbox")?(+eraYear||0):0;
   if(eraY!==2010&&eraY!==2025)eraY=0;
   var sy=eraY||START_YEAR;
+  /* 任期剧本：不从科员起步，按受命起点直接落到中枢（见 TERM_RANKS）。 */
+  var _tc=(mode==="term"&&typeof termStartCfg==="function")?termStartCfg():null;
   /* 属地链：入局页一级一级点出来的那一条（省下面的市 / 县 / 乡镇）。
      传不进来就落回本省的老口径那一套名字，模拟与旧入口都照旧能跑。 */
   var psel=null;
@@ -33629,6 +33635,7 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
   if(sec&&sec.tilt)Object.keys(sec.tilt).forEach(function(k){
     st[k]=clamp((st[k]||0)+sec.tilt[k],5,95);
   });
+  if(_tc)st=_tc.st;
   G={
     seed:seed, origin:origin.key, originName:origin.name,
     bg:bgR,
@@ -33642,7 +33649,7 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
     porPick:(typeof _porPick!=="undefined"&&_porPick)?_porPick:null,
     /* 开局选中的那条属地链；老档没有这一格，读进来按 WORLD 现名兜底（见 startPlace） */
     place:psel,
-    rank:0, age:bgR?bgR.age:origin.age, startAge:bgR?bgR.age:origin.age, year:1, month:1, tenure:0, terms:0,
+    rank:_tc?_tc.rank:0, age:_tc?_tc.age:(bgR?bgR.age:origin.age), startAge:_tc?_tc.age:(bgR?bgR.age:origin.age), year:1, month:1, tenure:0, terms:0,
     /* 这一局的开局年：入局挑的那一代的头一年（见 _p17 的时代表）。
        日历上别处一律走 absYear()/absYearOf() 读它，不许再就近加 2000。
        旧档没有这一格 → 补 START_YEAR，读进来的老局照旧落在第一代，一年都不差。 */
@@ -33734,13 +33741,14 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
     lobby:{used:0,quota:0,leak:0}
   };
   G.local=baseLocal();
+  if(_tc){G.conn=_tc.conn;G.growth=false;G.watched=true;G.expose.heat=0;}
   /* 地方的底子跟着选中的那一格走：这一段与 econGrowth 的追赶效应是同一件事的两头 ——
      起点低，涨得才快；起点高，表好看但挪不动名次。 */
   if(pstart)Object.keys(pstart.local).forEach(function(k){
     if(k in G.local)G.local[k]=clamp(G.local[k]+pstart.local[k],4,92);
   });
-  /* 所在路线：开局为一级科员，综合岗位，归党政综合线 */
-  G.track=trackForRole(0);
+  /* 所在路线：按开局职级取线（科员归党政综合线，受命起点按该职级） */
+  G.track=trackForRole(G.rank||0);
   /* G.sec 就位后重算一次单位名：applyHome 那次还算不到（那时 G 还不存在），
      不重算就会拿到 ROLES[0] 自带的镇大院，牌子上的那一间屋子白选了。 */
   if(typeof rebuildPlaces==="function")rebuildPlaces();
@@ -33804,26 +33812,32 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
   initSched();
   /* 到任那一刻的家底（0.38.0）：以后这一段的离任评价，"任期前后"就从这一页算 */
   try{G.postSnap=(typeof postSnapTake==="function")?postSnapTake():null;}catch(eLv){G.postSnap=null;}
-  G.history.push({year:1,age:G.age,rank:0,title:ROLES[0].title,place:rolePlace(0)});
-  pushLog("入职，任"+ROLES[0].title+(tr?("（"+tr.name+"）"):""),"up");
+  var _r0=_tc?_tc.rank:0;
+  G.history.push({year:1,age:G.age,rank:_r0,title:ROLES[_r0].title,place:rolePlace(_r0)});
+  pushLog(_tc?("受命出任"+ROLES[_r0].title+"，任期剧本一任十年"):("入职，任"+ROLES[0].title+(tr?("（"+tr.name+"）"):"")),"up");
   /* 第一天也要在邸报上留一格：打开报纸就能看到自己的名字在任免栏里，
      这份报从此是跟着你一起走的，不是只有上面的人在动。 */
-  if(typeof gzMyPost==="function")gzMyPost(ROLES[0].tier,rolePlace(0),ROLES[0].title,"");
+  if(typeof gzMyPost==="function")gzMyPost(ROLES[_r0].tier,rolePlace(_r0),ROLES[_r0].title,"");
   var homeR=homeRegion(hk);
   var homeT=homeTalent(hk);
   /* 上任这一屏只交代"你是谁、你在哪儿、这里的账怎么折"，报到那天谁开口说了什么，
      由那一边的人决定（_p20 的三道门）；玩法与教学挪进侧栏《应知应会》，随时可查。 */
-  G.queue.push({tip:{title:"走马上任",
-    msg:"你到"+placeOf(0)+"报到，任"+titleOf(0)+"。\n"
-      +(sec?("这一级分在「"+sec.n+"」，往后给你派活的是"+sec.lead+"。\n"):"")
-      +"现在是"+absYear()+"年，"+WORLD.province+"（"+homeR.tag+"）。\n"
-      +(homeT?("这里的禀赋是「"+homeT.n+"」。"+homeT.d+"\n"):"")
-      +(tr?("档案上那一栏写着「"+tr.name+"」。"+tr.line+"\n"):"")
-      +"同样的政绩在这里折成 "+homeR.achMul.toFixed(2)+" 倍，考核的尺子是全国基准的 "
-      +homeR.expect.toFixed(2)+" 倍。\n"
-      +"日子怎么过、头一个月先办哪件事，都写在「应知应会」那一格里，随时可查。"
-      +(mode==="term"?"\n任期剧本：十年任期已开始，四项责任状见左侧「任期答卷」，每年年报里都会记一笔进度。":"")
-      +(sy>START_YEAR?("\n这一局从 "+sy+" 年入行：此前的年月世界已经走过，省市账本、列国格局与人事更替都接着那一年往下算。"):""),
+  G.queue.push({tip:{title:_tc?"受命上任":"走马上任",
+    msg:_tc
+      ? ("你奉调进中枢，出任"+titleOf(G.rank)+"。\n"
+        +"履历上写着：「"+_tc.career.n+"」出身。"+_tc.career.d+"\n"
+        +"现在是"+absYear()+"年，一任十年，发展、民生、平安、家底四项责任状已经摆上案头。\n"
+        +"任期考绩在左侧，每年年报里都会记一笔进度；满十年或满两年可申请提前考评。\n"
+        +"日子怎么过、头一个月先办哪件事，都写在「应知应会」那一格里，随时可查。")
+      : ("你到"+placeOf(0)+"报到，任"+titleOf(0)+"。\n"
+        +(sec?("这一级分在「"+sec.n+"」，往后给你派活的是"+sec.lead+"。\n"):"")
+        +"现在是"+absYear()+"年，"+WORLD.province+"（"+homeR.tag+"）。\n"
+        +(homeT?("这里的禀赋是「"+homeT.n+"」。"+homeT.d+"\n"):"")
+        +(tr?("档案上那一栏写着「"+tr.name+"」。"+tr.line+"\n"):"")
+        +"同样的政绩在这里折成 "+homeR.achMul.toFixed(2)+" 倍，考核的尺子是全国基准的 "
+        +homeR.expect.toFixed(2)+" 倍。\n"
+        +"日子怎么过、头一个月先办哪件事，都写在「应知应会」那一格里，随时可查。"
+        +(sy>START_YEAR?("\n这一局从 "+sy+" 年入行：此前的年月世界已经走过，省市账本、列国格局与人事更替都接着那一年往下算。"):"")),
     html:(typeof firstDaySay==="function"?firstDaySay():""),ok:true}});
   triggerFestival();
   if(window.HX&&HX.admin&&HX.admin.boot)HX.admin.boot(G);
@@ -42252,7 +42266,7 @@ function localBookWriteback(G){
     var H = HX.hh && HX.hh.ensure ? HX.hh.ensure(G) : null;
     var lm = H && H.lastMig;
 
-    var h = '<div class="sec-t" style="margin-top:14px">人口迁移下沉台账 <span class="pill">市 / 县 / 乡三级名单</span>' + (B.hhMig.count ? '<span class="pill b">遭遇外迁已对齐 ' + B.hhMig.count + ' 户</span>' : '') + '</div>';
+    var h = '<div class="sec-t" style="margin-top:14px">人口迁移下沉台账 <span class="pill">市 / 县 / 乡三级名单</span>' + (B.hhMig.count ? '<span class="pill b">遭遇外迁已核对 ' + B.hhMig.count + ' 户</span>' : '') + '</div>';
     h += '<div class="result"><div class="scene-text" style="font-size:12.5px">人随机会与生活条件走：每月在同一张榜单内按经济与民生表现重新分流出与吸纳，<b>流出多少人就吸纳多少人，同级总人口严格不变</b>。家庭遭遇链里欠账外迁的抽样户单独核减到归属乡镇与所属县、市，并连同原生省级扣减逐笔对账。</div>';
 
     h += '<div class="fac-sub" style="margin-top:10px"><b>① 本年度（' + curY + ' 年累计）三级吸纳地与流出地名单</b><span>括号内为净迁移人数</span></div>';
@@ -42271,11 +42285,11 @@ function localBookWriteback(G){
     }
 
     /* hhChain 外迁对账 */
-    h += '<div class="fac-sub" style="margin-top:10px"><b>② 家庭外迁人口核减与辖区人口账对齐</b><span>累计外迁样本 ' + B.hhMig.count + ' 户 · 核减代表人口折算 ' + B.hhMig.personsWan.toFixed(4) + ' 万人</span></div>';
+    h += '<div class="fac-sub" style="margin-top:10px"><b>② 家庭外迁人口核减与辖区人口账核对</b><span>累计外迁样本 ' + B.hhMig.count + ' 户 · 核减代表人口折算 ' + B.hhMig.personsWan.toFixed(4) + ' 万人</span></div>';
     var es = B.hhMig.entries || [];
     if (es.length) {
       h += '<div style="overflow-x:auto"><table class="rank-tbl" style="width:100%;font-size:11.5px"><thead><tr>'
-        + '<th style="text-align:left">外迁家庭</th><th>归属与成员</th><th>人口账核减差（万人）</th><th>对齐核对</th><th style="text-align:left">迁往吸纳地</th></tr></thead><tbody>';
+        + '<th style="text-align:left">外迁家庭</th><th>归属与成员</th><th>人口账核减差（万人）</th><th>核对结果</th><th style="text-align:left">迁往吸纳地</th></tr></thead><tbody>';
       es.slice(0, 8).forEach(function (e) {
         h += '<tr>'
           + '<td style="text-align:left"><b>' + esc(e.hName) + '</b><br><span class="stat-help">' + e.y + '年' + e.m + '月 · ' + esc(e.provName) + '</span></td>'
@@ -44512,7 +44526,7 @@ function placeFixedNames(r){
   /* 玩家自己占了某个固定人名：这一位改用随机名，绝不让两人重名 */
   function nameFor(nm,seq){
     if(nm!==G.pcName)return nm;
-    return worldName(new RNG(G.seed+G.year*77+seq));
+    return worldName(new RNG(G.seed+G.year*77+seq),"男");
   }
   /* 反派：与主角同岁、基层起步，隐忍多年，随主角一起一步步往上爬。
      游戏内绝不点破他是"反派"——他看起来只是一个不声不响、办事妥帖的同期干部。 */
@@ -46741,7 +46755,7 @@ var TIER_INTEL=[
   ["部里一个处室管一个领域，全国的账都要在这里算。",
    "跨部委的协调，牵头和配合，责任怎么分，会开很多次。",
    "中央的文件一个字都改不得，改一个字，全国的理解都不一样。",
-   "部里的司局之间，口径要先对齐，再往上报。",
+   "部里的司局之间，说法要先统一，再往上报。",
    "全国的政策落地，最怕层层加码，也最怕层层打折。"],
   ["中枢的事，看的不是一省一市，是全国的盘子怎么摆。",
    "大事定下来之前，风早就放出去了，只是没人明说。",
@@ -46818,7 +46832,7 @@ var INTERACT=[
     "，明面上别走太近，外头眼睛尖。心里有数就行。",
     "，我在这个位子上六年，头一回有人空着手来坐这半晌。"],
   sayNo:["，今天不巧，改天再坐吧。","，你坐会儿，我接个电话，马上回来。",
-    "，迎检的材料压头，咱们长话短说。","，先对齐工作，别的不论。",
+    "，迎检的材料压头，咱们长话短说。","，先说工作，别的不论。",
     "，难为你来。只是我这儿最近不太平，少来为好。"],
   sayOkSub:["，你来这一趟，比批十条条子都管用。明儿我就知道该怎么往下讲了。",
     "，坐。屋里乱，别嫌。这些话在我心里搁了半年，今天跟你说完，踏实了。",
@@ -51410,19 +51424,19 @@ function migrateAmbitions(){
 var TOP_ACTIONS=[
   /* ===== 政务院总理：经济 / 执行 / 危机 ===== */
   {top:true,post:"premier",key:"tp_sc",pkey:"exec",time:"day",cost:6,
-   name:"主持政务院常务会议",desc:"把各部委叫到一起过事。会开得实，政令才落得下去。",
-   effects:"常务会议过完事，政令这一旬顺了些。",
+   name:"主持政务院常务会议",desc:"把各部委负责人叫到会上，几件大事当场议、当场定。",
+   effects:"会开了一上午，定下的事当天就发到了各部委。",
    fx:{exec:[4,7],peers:[1,2]}},
   {top:true,post:"premier",key:"tp_econ",pkey:"econ",time:"day",cost:8,
-   name:"经济调度",desc:"看数据、调政策、盯大盘。经济是政务院的第一张脸。",
-   effects:"数据调了一轮，大盘那一栏当月起色。",
+   name:"经济调度",desc:"听经济部门报数，哪些指标掉了、该动什么政策，会上定。",
+   effects:"几项政策调完，下个月报上来的数有了起色。",
    fx:{econ:[5,8],finance:[1,3]}},
   {top:true,post:"premier",key:"tp_crisis",pkey:"crisis",time:"day",cost:7,
-   name:"处置突发事态",desc:"事情来了总得有人拍板。处置得快，下面才不慌。",
+   name:"处置突发事态",desc:"突发事态报上来，先问清人在哪、伤没伤，再定怎么处置。",
    effects:"突发的事拍了板，下面有人连夜动了起来。",
    fx:{crisis:[5,8],trust:[0,2]}},
   {top:true,post:"premier",key:"tp_decree",time:"day",cost:9,once:true,
-   name:"签发政务院令",desc:"一纸政令下去，全国都要动。见效快，也把话说死了。",
+   name:"签发政务院令",desc:"签一份政务院令，全国照此执行，话也就说出去了。",
    effects:"令当天见报，部委连夜报落实，反对的话收进了记录。",
    fx:{econ:[9,14],exec:[8,12],debt:[4,8]},
    after:function(r){
@@ -51434,19 +51448,19 @@ var TOP_ACTIONS=[
 
   /* ===== 国家主席：军事 / 外交 / 任命 ===== */
   {top:true,post:"chair",key:"tp_army",pkey:"army",time:"day",cost:6,
-   name:"下部队调研",desc:"到基层连队走一走。军心这东西，看不见，但关键时候说了算。",
+   name:"下部队调研",desc:"到连队看看训练和伙食，跟战士坐一条板凳聊几句。",
    effects:"连队走了一圈，炊事班说的比汇报材料实在。",
    fx:{army:[4,7],trust:[0,2]}},
   {top:true,post:"chair",key:"tp_diplo",pkey:"diplo",time:"day",cost:7,
-   name:"会见外方 · 出访",desc:"国际场合的分量，是一趟一趟跑出来的。",
-   effects:"会见与出访排进日程，外局那一栏松了一点。",
+   name:"会见外方 · 出访",desc:"见外宾、安排出访，有些事得当面谈。",
+   effects:"会见和出访排进了日程，外交部那边先动了起来。",
    fx:{diplo:[5,8],popularity:[1,3]}},
   {top:true,post:"chair",key:"tp_appoint",pkey:"appoint",time:"day",cost:7,
-   name:"调整关键岗位",desc:"把合适的人放到合适的位置上 —— 或者，放到信得过的位置上。",
+   name:"调整关键岗位",desc:"几个关键岗位空着，名单拿出来，一个一个掂量。",
    effects:"岗位上的名单定了，谁上谁下会后各有说法。",
    fx:{appoint:[4,7],peers:[-2,-1]}},
   {top:true,post:"chair",key:"tp_reshuffle",time:"day",cost:9,once:true,
-   name:"任免一批要职",desc:"一次动几个人。名单出来那天，很多人会重新掂量跟你的距离。",
+   name:"任免一批要职",desc:"一次调整几个要职，名单报上去，等批下来。",
    effects:"名单见报那天，办公室多收了几份汇报材料。",
    fx:{appoint:[9,14],army:[2,5],discipline:[3,6]},
    after:function(r){
@@ -51472,19 +51486,19 @@ var TOP_ACTIONS=[
 
   /* ===== 东澜国总议事长：人事 / 路线 / 全局 ===== */
   {top:true,post:"gensec",key:"tp_cadre",pkey:"cadre",time:"day",cost:6,
-   name:"谈干部 · 听汇报",desc:"一个一个谈。谁在想什么、谁站在哪一边，只有当面才知道。",
+   name:"谈干部 · 听汇报",desc:"把干部一个一个叫来谈，听他们怎么说，也看他们怎么站。",
    effects:"一个一个谈过，第二天汇报材料就送到了案头。",
    fx:{cadre:[4,7],peers:[1,2]}},
   {top:true,post:"gensec",key:"tp_line",pkey:"line",time:"day",cost:7,
-   name:"调研定调",desc:"把调子先说出来，再看有多少人跟上。",
+   name:"调研定调",desc:"到下面调研时把话说出来，试探各方反应。",
    effects:"调子说出去了，跟上来的人当天就数得清。",
    fx:{line:[5,8],popularity:[1,2]}},
   {top:true,post:"gensec",key:"tp_control",pkey:"control",time:"day",cost:8,
-   name:"主持中央全会",desc:"重大事项要在这里过。能不能过、过成什么样，看的就是这一项。",
-   effects:"公报当晚见报，会上的分歧被写成一句原则。",
+   name:"主持中央全会",desc:"主持中央全会，重大事项拿到会上议，最后形成公报。",
+   effects:"公报当晚播发，会上的不同意见最后写成了一句话的原则。",
    fx:{control:[5,8],trust:[0,2]}},
   {top:true,post:"gensec",key:"tp_setline",time:"day",cost:9,once:true,
-   name:"为全党定调",desc:"定下一个方向，全党都朝那边走。定对了是功，定错了是账。",
+   name:"为全党定调",desc:"在全会上定下今后几年的方向，全党照此办。",
    effects:"新的调子定下，全会公报当天发了出去。",
    fx:{line:[12,18],cadre:[3,6],control:[4,8]},
    after:function(r){
@@ -51898,22 +51912,79 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="1.0.0";
-var GAME_BUILD="2026-12-28.128";
+var GAME_VERSION="1.0.1";
+var GAME_BUILD="2026-12-28.129";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格。
    自 1.0.0 起 GAME_VERSION 与玩家可见版本号一致；1.0.0 之前的 0.93.x
    条目保留在 PATCHNOTES 里作为内部开发档案，不再进入任何玩家可见界面。 */
-var GAME_RELEASE="1.0.0";
+var GAME_RELEASE="1.0.1";
 function playerVersion(){ return (typeof GAME_RELEASE!=="undefined"&&GAME_RELEASE)?GAME_RELEASE:GAME_VERSION; }
 /* <ANNOUNCEMENT_DATA_BEGIN> */
 var HX_ANNOUNCEMENTS=[
+  {
+    "id": "RL-1.0.1-20261228",
+    "version": "1.0.1",
+    "title": "《红线之上》1.0.1 版本更新说明",
+    "category": "update",
+    "date": "2026-12-28",
+    "summary": "全游戏文本专项整改，重写开局、行动、人物闲谈与动态新闻文案，清理口号、对举句和网络词。",
+    "pinned": false,
+    "published": true,
+    "isNew": true,
+    "important": false,
+    "saveCompat": {
+      "status": "compatible",
+      "label": "存档兼容性说明",
+      "text": "本次更新与 1.0.0 正式版存档兼容，可继续读取原有存档。"
+    },
+    "body": [
+      {
+        "quote": "各位玩家：\n感谢大家体验《红线之上》。本次更新主要针对实际发现的问题进行调整，具体内容如下。"
+      },
+      {
+        "h": "一、系统优化"
+      },
+      {
+        "list": [
+          "**开局与行动文案重写**：开局十种出身的自述、日常行动与岗位专属安排的说明和结果文案重新写过：去掉口号、金句和对仗句，改成具体的人、具体的事、具体的处境。",
+          "**人物闲谈更像真人**：同一话题按五路身份各备多句，少壮与年长两档各六话题扩到八句；聊工作、家庭、身体和日常各有各的口吻。",
+          "**动态新闻不再复读**：报纸与动态新闻去掉重复套句：民生走访、企业月度观察、地方财政账本、国际选举与贸易摩擦、资本市场资金流向、灾害快讯等改用多套说法轮换，长局阅读不再千篇一律。",
+          "**公文与回忆录去腔**：会议、汇报、批示、谈话记录与回忆录中清理对举句、宣传口号和不合年代的网络用语；相关同步文本源一并修正。",
+          "**名称调整**：「任期答卷」入口更名为「任期考绩」。"
+        ]
+      },
+      {
+        "h": "二、问题修复"
+      },
+      {
+        "list": [
+          "**音乐鉴赏室**：补齐曲库中部分曲目的封面，并整理曲目登记与署名说明，展示与切换更稳定。",
+          "**操作反馈**：修复部分按钮点击后反馈不明显的问题，操作响应更清楚。"
+        ]
+      },
+      {
+        "h": "三、其他调整"
+      },
+      {
+        "list": [
+          "本次文本整改只改玩家可见文字，不改数值、属性计算、事件触发条件与存档结构，也不删除已有事件、人物与历史记录。"
+        ]
+      },
+      {
+        "h": "四、存档兼容性说明"
+      },
+      {
+        "p": "本次更新与 1.0.0 正式版存档兼容，可继续读取原有存档。"
+      }
+    ]
+  },
   {
     "id": "RL-1.0.0-20261228",
     "version": "1.0.0",
     "title": "《红线之上》1.0.0 正式发布",
     "category": "release",
     "date": "2026-12-28",
-    "summary": "《红线之上》正式与大家见面。感谢一路以来的关注与等待，以下是 1.0.0 正式版的完整说明。",
+    "summary": "《红线之上》正式与大家见面。这是一个由一个人开发、一个人测试的作品，以下是 1.0.0 正式版的完整说明，后续也会继续更新。",
     "pinned": true,
     "published": true,
     "isNew": true,
@@ -51925,7 +51996,7 @@ var HX_ANNOUNCEMENTS=[
     },
     "body": [
       {
-        "quote": "各位玩家：\n《红线之上》1.0.0 正式版今天发布。从最初的一个想法，到今天这一版，我们反复打磨的是一个很朴素的问题：如果一个人从基层科员做起，在真实的制度约束、人情往来与时代变迁里一路走下去，会经历什么？现在，这个版本终于可以完整地交到你们手里。"
+        "quote": "各位玩家：\n《红线之上》1.0.0 正式版今天发布。这个游戏从最简陋的一个版本一路改到今天，开发和测试都只有我一个人，中间没有别人给过意见和反馈。我一直反复打磨的是一个很朴素的问题：如果一个人从基层科员做起，在真实的制度约束、人情往来与时代变迁里一路走下去，会经历什么？现在，这个版本终于可以完整地交到你们手里。"
       },
       {
         "h": "一、关于这款游戏"
@@ -51958,7 +52029,7 @@ var HX_ANNOUNCEMENTS=[
       },
       {
         "list": [
-          "**四种开局**：标准生涯、家族长篇（带着祖上留下的一笔家族基金入局）、自由沙盒（年满二十八岁后可主动退场观世）、任期剧本（十年任期、四项责任状与届满考评）。家族长篇与自由沙盒还可以选择从 2010 年或 2025 年开始。",
+          "**四种开局**：标准生涯、家族长篇（带着祖上留下的一笔家族基金入局）、自由沙盒（年满二十八岁后可主动退场观世）、任期剧本（从副国级或正国级起步，一任主政十年，四项责任状与届满考评）。家族长篇、自由沙盒与任期剧本还可以选择不同的开工年代或起点配置。",
           "**政务与治理**：开会、议事、表态、批预算、跑项目、迎检、调研、处置突发与舆情，每一项选择都会留下记录。",
           "**经济与产业**：地方财政、辖区经济、企业经营、招商与产业链、证券交易、房产与车辆，以及下海或退休后的家族产业经营。",
           "**人物与关系**：同事、上级、下属、对手与故人各有性情、立场与记忆；谈话有闲话、交涉与摊牌，也有婚恋、成家、子女与多代接续。",
@@ -51970,7 +52041,7 @@ var HX_ANNOUNCEMENTS=[
         "h": "四、正式版重点做的事"
       },
       {
-        "p": "从开发到正式发布，我们花了很长时间在「让长局站得住」上。这一版最重要的变化有三类："
+        "p": "从开发到正式发布，我花了很长时间在「让长局站得住」上。这一版最重要的变化有三类："
       },
       {
         "list": [
@@ -51995,7 +52066,7 @@ var HX_ANNOUNCEMENTS=[
         "h": "六、开发目标与后续维护"
       },
       {
-        "p": "我们的目标不是把游戏做成一份不断加长的清单，而是让「从科员到高层、从青年到暮年、从一个人到一家人」的过程足够可信、足够耐读。正式版不是终点：后续会以 1.0.x 修复版本和 1.1.x 及以上的内容版本持续更新，优先处理影响游玩的错误与长局稳定性问题，再逐步补充新的系统与内容。"
+        "p": "最终呈现的是一段可信的仕途与人生：从科员到高层，从青年到暮年，从一个人到一家人。正式版之后还会继续更新：1.0.x 修错误和长局稳定性，1.1.x 起加内容，先把影响游玩的问题处理好，再补新系统。"
       },
       {
         "p": "所有版本更新都会以正式公告的形式发布在这里，不再使用开发阶段的内部编号。"
@@ -52004,13 +52075,13 @@ var HX_ANNOUNCEMENTS=[
         "h": "七、感谢"
       },
       {
-        "p": "谢谢每一位在开发阶段提出意见、反馈问题、陪我们一遍遍跑长局的玩家，也谢谢愿意在正式版里从头走一遍的你。"
+        "p": "这个游戏一直是我一个人开发、一个人测试，没有别人给过意见和反馈，所以难免还有没想到、没做好的地方。谢谢愿意在正式版里从头走一遍的你。"
       },
       {
-        "p": "如果遇到问题或有想法，欢迎通过后续开放的反馈渠道告诉我们。愿你在《红线之上》里，走出属于自己的那条路。"
+        "p": "如果遇到问题或者有想法，欢迎告诉我，每一条反馈都会是我继续改下去的重要参考。愿你在《红线之上》里，走出属于自己的那条路。"
       },
       {
-        "sig": "《红线之上》开发团队\n2026 年 12 月 28 日"
+        "sig": "《红线之上》开发者\n2026 年 12 月 28 日"
       }
     ]
   }
@@ -52424,6 +52495,21 @@ function playerNotes(){ return (window.HX&&HX.announce)?HX.announce.legacyNotes(
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"1.0.1",name:"去腔",date:"2026-12-28",
+   lead: "全游戏文本专项整改：开局出身、日常行动、人物闲谈、新闻与动态文案按真人说话的路子重写，清掉口号、对举套句与现代网络词；补齐闲话与新闻的多套说法。",
+   groups:[
+    {kind:"tune",items:[
+      "开局十种出身的自述、十七项日常行动与五十项岗位专属行动、十二项顶层安排的说明和结果文案重写，去掉口号与对仗金句，改为具体事、具体处境。",
+      "人物闲谈语库扩充：同一话题按五路身份各备多句，少壮与年长两档各六话题扩到八句，谈工作、家庭、身体、日常各有各的口吻。",
+      "报纸与动态新闻去掉重复套句：民生走访、企业月度观察、地方财政账本、国际选举与贸易摩擦、资本市场资金流向、灾害快讯等改用多套说法轮换，长局阅读不再千篇一律。",
+      "会议、汇报、批示、谈话记录与回忆录里清理对举句、宣传口号和不合年代的网络用语；相关同步文本源一并修正。",
+      "「任期答卷」入口更名为「任期考绩」。"
+    ]},
+    {kind:"fix",items:[
+      "补齐曲库部分曲目封面并整理曲目登记与署名说明，音乐鉴赏室展示与切换更稳定。",
+      "修复部分按钮点击后反馈不明显的问题，操作响应更清楚。"
+    ]}
+   ]},
   {v:"1.0.0",name:"正式发布",date:"2026-12-28",
    lead: "《红线之上》1.0.0 正式发布：首个正式版本，玩家可见公告改由官方公告中心统一发布；开发期逐版记录自此归档为内部档案。",
    groups:[
@@ -53716,7 +53802,7 @@ var PATCHNOTES=[
    ]
   },
   {v:"0.93.53",name:"弧光",date:"2026-12-25",
-   lead:"没有谁天生是反派，也没有谁永远是盟友。宽恕、让利、联手能把宿敌拉上桌，背刺与利益冲突也能把盟友推成变质；人变了，办事的成色也跟着变。",
+   lead:"关系不是定死的。宽恕、让利、联手能让宿敌坐回一张桌子；背刺和利益冲突也会把盟友推远。人变了，办出来的事也跟着变。",
    groups:[
     {kind:"new",items:[
       "五段人物弧光：敌对 → 戒备 → 有限合作 → 盟友 → 变质。每个核心人物（领导、纪委、宿敌、同僚、下属与各派系领袖）按真实关系（G.rel 的 like/trust/favor）、利益冲突（宿敌位、纪委位、与领导不同派系）与共同危机（HX.extPol 外压与 G.local.petition）计算关系分与善度，动态落在五段之一。",
@@ -55170,7 +55256,7 @@ function placeAccountHtml(n,ps){
   var li=function(arr){return (arr||[]).map(function(s){return '<li>'+esc(s)+'</li>';}).join("");};
   return '<div class="on-place">'
     +'<div class="op-h">这块地的家底'
-      +'<span class="op-sub">报到那天领到的表，底色是这块地铺的</span></div>'
+      +'<span class="op-sub">报到那天领到的表，底图就是照着这块地画的</span></div>'
     +'<div class="mp-kv">'+cells.join("")+'</div>'
     +'<div class="on-stats op-chips">'+dip(dm)+'</div>'
     +'<div class="op-note">个人起点的账：'+(dip(dstats,"、")||'<span>这块地不额外给什么，也不额外收什么</span>')+'</div>'
@@ -55195,6 +55281,11 @@ function enterGameWithPlace(hk,originKey){
    领导讲话、内部文件、会议通知、基层传闻里一格一格露出来。 */
 function startYearNoteHtml(){
   var y=(typeof altStartYearForPick==="function")?altStartYearForPick():START_YEAR;
+  if(_modePick==="term"){
+    return '<div class="ep-lead"><b>公元 '+y+' 年，你从中枢受命主政。</b>'
+      +'这一年上头看重什么，此刻谁也说不好——它要由坐进那几间屋子的人，一件一件办出来。'
+      +'任期只有十年，四项责任状就摆在你案头。</div>';
+  }
   return '<div class="ep-lead"><b>公元 '+y+' 年，你从基层起步。</b>'
     +'这一年上头看重什么，此刻谁也说不好——它要由坐进那几间屋子的人，一件一件办出来。'
     +'等你报到，才会从文件、讲话和旁人的只言片语里，慢慢看出眼下的风向。</div>';
@@ -55558,6 +55649,17 @@ function enterRowHtml(hk){
   var ch=(typeof placeChain==="function")?placeChain(hk,sel):null;
   var B=startBriefStats();
   var tags=[];
+  if(B.term){
+    var cf=B.cfg;
+    return '<div class="enter-row">'
+      +'<div class="er-sum"><span class="er-k">这一局</span>'
+      +esc(cf.start.n)+' · 任期剧本 · '+B.age+'岁受命 · '+(typeof altStartYearForPick==="function"?altStartYearForPick():START_YEAR)+'年 · 侧重'+esc(cf.career.n)
+      +' · 难度'+esc(diffPickName())+'</div>'
+      +'<div class="btn-row">'
+        +'<button class="btn seal" onclick="enterGameWithPlace(\''+hk+'\',\''+(_originPick||"township")+'\')">受命入局</button>'
+        +'<span class="stat-help">起点职务、履职侧重、难度与姓名肖像都会带进游戏：任期考绩在左侧，四项责任状按年记账。</span>'
+      +'</div></div>';
+  }
   BG_DIMS.forEach(function(d){
     var it=bgItem(d[0],B.bgP[d[0]]);if(it)tags.push(it.n);
   });
@@ -55667,15 +55769,83 @@ function diffBlockHtml(){
 }
 var _modePick="standard";
 var PLAY_MODES=[
-  {k:"standard", n:"标准生涯", d:"2000 年入行，从基层走完一代仕途；终局后可接棒、观世、附身或退场经营。"},
-  {k:"dynasty", n:"家族长篇", d:"2000 年入行，祖上留下 5 万元家族基金作底；适合两三代人、上百年的跨代经营。"},
-  {k:"sandbox", n:"自由沙盒", d:"2000 年入行，年满 28 岁后可随时主动退场，把位子交出去，用世界时钟继续看世界或经营家业。"},
-  {k:"term", n:"任期剧本", d:"十年任期，一任主政：开局发一份发展、民生、平安、家底四项责任状，逐年记账，届满考评；考完可留任或退场。"}
+  {k:"standard", n:"标准生涯", d:"2000 年入行，从一级科员做起，在会议、项目、迎检与人事里一级一级往上走。"},
+  {k:"dynasty", n:"家族长篇", d:"祖上留下一笔 5 万元家族基金作底，适合两三代人接着经营；开工年代可选 2000 / 2010 / 2025。"},
+  {k:"sandbox", n:"自由沙盒", d:"年满 28 岁后可主动退场观世，也可以接着经营家业；开工年代可选 2000 / 2010 / 2025。"},
+  {k:"term", n:"任期剧本", d:"从副国级或正国级起步，受命主政，一任十年：发展、民生、平安、家底四项责任状，届满考评。"}
 ];
+/* 任期剧本起点：不是从科员熬上来，而是已经在位子上受命。 */
+var TERM_RANKS=[
+  {k:"vice", rank:11, age:55, n:"副国级 · 政务院副总理",
+   d:"分管若干部委，一任十年；跨部门协调与专项治理是主课。",
+   pros:["手里有实权，也有回旋余地","届满考评优秀可留任，或就此退场"],
+   cons:["头衔是副职，重大事项仍要总理点头","十年要同时把四本账做好，不容易"]},
+  {k:"top", rank:12, age:56, n:"正国级 · 政务院总理",
+   d:"主持政务院全面工作，一任十年；全国这本账都由你签。",
+   pros:["主持政务院全面工作，签下的每一笔都算数","正国级起点，调配资源的余地最大"],
+   cons:["站位最高，出了事最先被问责","一任只有十年，既要出成绩也不能出事"]}
+];
+var TERM_CAREERS=[
+  {k:"econ", n:"经济与产业", d:"长期在发改、工信口任职，懂项目也懂账本。",
+   stats:{competence:6,achievement:3,popularity:-2}, conn:24,
+   pros:["看项目、批盘子手到擒来"],cons:["人情上欠一分温度，口碑要自己补"]},
+  {k:"live", n:"民生与基层", d:"从民政、教育、卫健口一路上来，说话有人听。",
+   stats:{popularity:6,integrity:2,trust:-1}, conn:20,
+   pros:["下到基层接得住话，民望起得快"],cons:["到了中央，账本上的硬数字要多费些劲"]},
+  {k:"safe", n:"安全与应急", d:"政法与应急口出身，遇事不慌，纪律这根弦绷得紧。",
+   stats:{trust:4,integrity:3,popularity:2,health:-2}, conn:26,
+   pros:["上面信得过，平安这一本账省心"],cons:["事事求稳，发展上容易慢半拍"]}
+];
+var _termRankPick="vice", _termCareerPick="econ";
+function termRankOf(){ for(var i=0;i<TERM_RANKS.length;i++) if(TERM_RANKS[i].k===_termRankPick) return TERM_RANKS[i]; return TERM_RANKS[0]; }
+function termCareerOf(){ for(var i=0;i<TERM_CAREERS.length;i++) if(TERM_CAREERS[i].k===_termCareerPick) return TERM_CAREERS[i]; return TERM_CAREERS[0]; }
+function termStartCfg(){
+  var rk=termRankOf(), cr=termCareerOf(), hi=rk.rank>=12;
+  var st=baseStats();
+  var base={health:74,integrity:66,competence:72+(hi?4:0),achievement:56+(hi?3:0),trust:56+(hi?4:0),popularity:52,peers:56,family:58};
+  Object.keys(base).forEach(function(k){st[k]=base[k];});
+  Object.keys(cr.stats||{}).forEach(function(k){st[k]=clamp((st[k]||0)+cr.stats[k],5,95);});
+  return {rank:rk.rank, age:rk.age, start:rk, career:cr, st:st, conn:cr.conn||20};
+}
+function pickTermRank(k){
+  if(!TERM_RANKS.some(function(x){return x.k===k;}))return;
+  _termRankPick=k;
+  if(startLocal())return;
+  render();
+}
+function pickTermCareer(k){
+  if(!TERM_CAREERS.some(function(x){return x.k===k;}))return;
+  _termCareerPick=k;
+  if(startLocal())return;
+  render();
+}
+function termRankBlockHtml(){
+  if(_modePick!=="term")return "";
+  var rk=termRankOf(), cr=termCareerOf();
+  var rc=TERM_RANKS.map(function(x){
+    return '<button class="diff-card'+(rk.k===x.k?" on":"")+'" aria-pressed="'+(rk.k===x.k?"true":"false")+'" onclick="pickTermRank(\''+x.k+'\')">'
+      +'<b>'+esc(x.n)+'</b><span>'+esc(x.d)+'</span></button>';
+  }).join("");
+  var cc=TERM_CAREERS.map(function(x){
+    return '<button class="diff-card'+(cr.k===x.k?" on":"")+'" aria-pressed="'+(cr.k===x.k?"true":"false")+'" onclick="pickTermCareer(\''+x.k+'\')">'
+      +'<b>'+esc(x.n)+'</b><span>'+esc(x.d)+'</span></button>';
+  }).join("");
+  return '<div class="diff-wrap">'
+    +'<div class="pane-sub"><span class="ps-t">受命起点</span>'
+    +'<span class="ps-hint">任期剧本不从科员做起 · 直接由中枢受命主政</span></div>'
+    +'<div class="diff-grid">'+rc+'</div>'
+    +'<div class="pane-sub"><span class="ps-t">履职侧重</span>'
+    +'<span class="ps-hint">决定起步属性偏向与手头人脉</span></div>'
+    +'<div class="diff-grid">'+cc+'</div>'
+    +'<div class="diff-note">选定起点职务与履职侧向后，履历页只补姓名、性别与肖像，按印即入中枢受命；一任十年，'
+    +'四项责任状按年记账，满十年或满两年提前考评，评完可留任或退场。</div>'
+    +'</div>';
+}
 function modePickForSave(){ return (_modePick==="dynasty"||_modePick==="sandbox"||_modePick==="term")?_modePick:"standard"; }
 function pickMode(k){
   if(!PLAY_MODES.some(function(x){return x.k===k;}))return;
   _modePick=k;
+  _startStep=clamp(_startStep,0,activeSteps().length-1);
   if(startLocal())return;
   render();
 }
@@ -55688,7 +55858,7 @@ function modeBlockHtml(){
     +'<div class="pane-sub"><span class="ps-t">玩法模式</span>'
     +'<span class="ps-hint">只改开局设定与退场自由 · 标准模式与从前一致</span></div>'
     +'<div class="diff-grid">'+cards+'</div>'
-    +'<div class="diff-note">四种模式共用同一套 2000 年世界与存档；无论选哪一种，都不会预设通关年份，也不会强制结束你的故事。</div>'
+    +'<div class="diff-note">四种模式各有各的开局口径，世界与存档通用；无论选哪一种，都不会预设通关年份，也不会强制结束你的故事。</div>'
     +'</div>';
 }
 /* 0.93.144 可选开局年代（仅家族长篇／自由沙盒，模式分支隔离）：
@@ -55730,6 +55900,12 @@ var START_STEPS=[
   {t:"人物预览", s:"姓名 · 相貌 · 完整档案"},
   {t:"确认进入游戏", s:"存档位 · 种子 · 按印入局"}
 ];
+var START_STEPS_TERM=[
+  {t:"受命起点", s:"起点职务 · 履职侧重 · 难度"},
+  {t:"人物预览", s:"姓名 · 相貌 · 任前档案"},
+  {t:"确认进入游戏", s:"存档位 · 种子 · 按印入局"}
+];
+function activeSteps(){ return _modePick==="term"?START_STEPS_TERM:START_STEPS; }
 function startLocal(){
   try{
     if((location.hash||"")==="#/game")return false;
@@ -55757,7 +55933,7 @@ function startLocal(){
   }catch(eS){return false;}
 }
 function startStepGo(i){
-  _startStep=clamp(i,0,START_STEPS.length-1);
+  _startStep=clamp(i,0,activeSteps().length-1);
   if(!startLocal())render();
   /* 落点在这张分步台案的顶上，而不是整页最顶：点「下一步」是为了看新的一步，
      不是为了再看一遍标题台。牌子本身吸顶，滚到 wiz 顶上它就停在视口最上沿。 */
@@ -55767,19 +55943,20 @@ function startStepGo(i){
     else window.scrollTo(0,0);
   }catch(e){window.scrollTo(0,0);}
 }
-function startNext(){if(_startStep<START_STEPS.length-1)startStepGo(_startStep+1);}
+function startNext(){var L=activeSteps().length;if(_startStep<L-1)startStepGo(_startStep+1);}
 function startBack(){if(_startStep>0)startStepGo(_startStep-1);}
 function wizStepsHtml(){
   var no=["壹","贰","叁","肆","伍","陆","柒"];
+  var STEPS=activeSteps();
   var B=startBriefStats(), n=originNode(_originPick);
-  var dots=START_STEPS.map(function(s,i){
+  var dots=STEPS.map(function(s,i){
     return '<i class="dot'+(i<_startStep?" done":i===_startStep?" on":"")+'"></i>';
   }).join("");
-  var sub=(n?n.shortLabel:"")+" · "+B.age+" 岁 · 人脉 "+B.conn;
+  var sub=B.term?(B.cfg.start.n+" · "+B.age+" 岁"):((n?n.shortLabel:"")+" · "+B.age+" 岁 · 人脉 "+B.conn);
   return '<div class="wiz-mini"><span class="dots">'+dots+'</span>'
-    +'<b>'+esc(START_STEPS[_startStep].t)+'</b>'
-    +'<span>'+(_startStep+1)+"/"+START_STEPS.length+' · '+esc(sub)+'</span></div>'
-    +'<div class="wiz-steps">'+START_STEPS.map(function(s,i){
+    +'<b>'+esc(STEPS[_startStep].t)+'</b>'
+    +'<span>'+(_startStep+1)+"/"+STEPS.length+' · '+esc(sub)+'</span></div>'
+    +'<div class="wiz-steps">'+STEPS.map(function(s,i){
     var on=(i===_startStep),done=(i<_startStep);
     return '<button class="wstep'+(on?" on":"")+(done?" done":"")+'" aria-current="'+(on?"step":"false")+'" onclick="startStepGo('+i+')">'
       +'<i>'+(done?"✓":no[i])+'</i>'
@@ -55787,11 +55964,17 @@ function wizStepsHtml(){
   }).join("")+'</div>';
 }
 function wizNavHtml(){
+  var STEPS=activeSteps();
   var back=_startStep>0?'<button class="btn ghost" onclick="startBack()">上一步</button>':'';
-  var next=_startStep<START_STEPS.length-1
-    ?'<button class="btn seal" onclick="startNext()">下一步 · '+esc(START_STEPS[_startStep+1].t)+'</button>'
+  var next=_startStep<STEPS.length-1
+    ?'<button class="btn seal" onclick="startNext()">下一步 · '+esc(STEPS[_startStep+1].t)+'</button>'
     :'';
-  var tips=[
+  var termTips=[
+    "先定起点：副国级还是正国级、哪一口出身，再选难度；任期剧本不从科员做起，按印即由中枢受命，一任十年。",
+    "这里补姓名、性别与肖像；履历页把起点职务、履职侧重与八项属性摆在一起核对。",
+    "选一档存档位、填命运种子（或留空），按印入局；任期考绩在左侧，四项责任状按年记账。"
+  ];
+  var tips=_modePick==="term"?termTips:[
     "先看这个国度与年头：三十二个省级区域的家底、你报到的省份和入职的年份，都写在这一屏；下面顺手把这一局的难度定了。",
     "城乡、家底、资源、家风四格：决定起步属性偏向、办事效率与学习成本，每一项都给一点收一点。",
     "学历与专业决定报到年龄、能报哪条入职途径，也决定哪类事情你上手就比别人快。",
@@ -55806,6 +55989,10 @@ function wizNavHtml(){
 /* 履历草稿与 startGame 用同一本账：起点属性 → 属地加减 → 来路 → 组合 → 分口。
    不另算一套，否则草稿上写的数进游戏就对不上。 */
 function startBriefStats(){
+  if(_modePick==="term"){
+    var cf0=termStartCfg();
+    return {term:true,cfg:cf0,st:cf0.st,conn:cf0.conn,heat:0,watch:true,age:cf0.age,bgP:null,bgE:null,m:null,sel:null,band:"",ps:null,tr:null,sec:null};
+  }
   var hk=_homePick||"P06";
   var m=originMech(_originPick)||ORIGINS[0];
   var sel=placeSelFor(hk);
@@ -55831,11 +56018,36 @@ function startBriefStats(){
   var age=bgAgeOf(bgP,m);
   return {m:m,sel:sel,band:band,ps:ps,tr:tr,sec:sec,st:st,conn:conn,heat:heat,watch:watch,age:age,bgP:bgP,bgE:bgE};
 }
+function termBriefHtml(B){
+  var cf=B.cfg, nm=String(_pcName||"").trim();
+  var chips=ORIGIN_STAT_ORDER.map(function(k){
+    var v=Math.round(B.st[k]||0);
+    return '<span><em>'+esc(statName(k))+'</em><i class="bcbar"><u style="width:'
+      +clamp(v,0,100)+'%"></u></i><b>'+v+'</b></span>';
+  }).join("");
+  return '<div class="brief">'
+    +'<div class="brief-h"><b>任前草稿</b><span>点一格，它跟着改</span></div>'
+    +'<div class="brief-b">'
+    +(nm?'<div class="brief-name">'+esc(nm)+'<em>'+esc(_genderPick||"男")+' · '+B.age+' 岁</em></div>'
+       :'<div class="brief-name brief-wait">姓名还没填<em>'+B.age+' 岁</em></div>')
+    +'<div class="brief-row"><span class="pill b">'+esc(cf.start.n)+'</span>'
+      +'<span class="pill">'+esc(cf.career.n)+'</span>'
+      +'<span class="pill'+(_diffPick==="std"?"":" y")+'">难度 · '+esc(diffPickName())+'</span></div>'
+    +'<div class="brief-trait">任期：一任十年 · 四项责任状</div>'
+    +'<div class="brief-unit">政务院</div>'
+    +'<div class="brief-sec">公元 '+((typeof altStartYearForPick==="function")?altStartYearForPick():START_YEAR)+' 年 · 受命主政</div>'
+    +((window.HX&&HX.viz)?('<div class="brief-radar">'+HX.viz.radar(ORIGIN_STAT_ORDER.map(function(k){return {l:statName(k),v:B.st[k]||0};}),{aria:"起步八项属性雷达图"})+'</div>'):"")
+    +'<div class="brief-chips">'+chips+'</div>'
+    +'<div class="brief-hand"><span>'+B.age+' 岁受命</span><span>手头人脉 '+B.conn+' 人</span></div>'
+    +'<div class="brief-note">'+esc(cf.start.d||"")+'</div>'
+    +'</div></div>';
+}
 function startBriefHtml(){
   var hk=_homePick||"P06";
   var n=originNode(_originPick);
-  if(!n)return "";
   var B=startBriefStats();
+  if(B.term)return termBriefHtml(B);
+  if(!n)return "";
   var ch=placeChain(hk,B.sel);
   var nm=String(_pcName||"").trim();
   var watch=B.watch;
@@ -55876,12 +56088,13 @@ function worldIntroHtml(hk){
   var hp=regionByKey(hk)||MAP_REGIONS[0];
   var hr=homeRegion(hk)||{};
   var gdp=0,pop=0;
+  var wy=(typeof altStartYearForPick==="function")?altStartYearForPick():START_YEAR;
   MAP_REGIONS.forEach(function(x){gdp+=(+x.gdp||0);pop+=(+x.pop||0);});
   return '<div class="bg-world">'
     +'<div class="bw-lead">从沿海口岸到内陆腹地，层级分明，贫富各异。'
     +'经济在长，老问题也在：基层财政、项目债务、群众信访，桩桩件件最后都压在具体的人身上。</div>'
     +'<div class="mp-kv">'
-    +'<div class="cell"><div class="k">时代</div><div class="v">公元 '+START_YEAR+' 年</div></div>'
+    +'<div class="cell"><div class="k">时代</div><div class="v">公元 '+wy+' 年</div></div>'
     +'<div class="cell"><div class="k">省份</div><div class="v">'+MAP_REGIONS.length+' 个 <small>省级单位</small></div></div>'
     +'<div class="cell"><div class="k">经济总量</div><div class="v">'+esc(fmtGdp(gdp))+'</div></div>'
     +'<div class="cell"><div class="k">常住人口</div><div class="v">'+esc(fmtPop(pop))+'</div></div>'
@@ -55966,7 +56179,23 @@ function nameGenderPortraitHtml(){
     +((window.HX&&HX.portraits)?HX.portraits.pickerHtml():"")+'</div></div>'
     +'<div class="sr-note">选像是在给档案留一张脸：随年龄换档，同一张脸不换人。</div>';
 }
+function termPreviewStepHtml(){
+  var B=startBriefStats(), cf=B.cfg;
+  var li=function(a){return (a||[]).map(function(s){return '<li>'+esc(s)+'</li>';}).join("");};
+  return '<div class="pv-wrap">'
+    +'<div class="pv-card"><div class="pv-h">'+esc(cf.start.n)+' <span class="pill">'+B.age+' 岁</span></div>'
+    +'<div class="pv-unit">政务院 · '+esc(cf.career.n)+'出身 · 一任十年</div>'
+    +'<div class="pv-hand">'+B.age+' 岁受命 · 一任十年 · 四项责任状 · 手头人脉 '+B.conn+' 人</div>'
+    +previewStatsHtml(B)
+    +'<div class="on-ac"><div class="on-col plus"><div class="on-col-t">机会</div><ul>'+li(cf.start.pros)+li(cf.career.pros)+'</ul></div>'
+      +'<div class="on-col minus"><div class="on-col-t">限制</div><ul>'+li(cf.start.cons)+li(cf.career.cons)
+      +'<li>任期考绩每满一年记一笔进度，满十年或满两年提前考评，评完可留任或退场。</li></ul></div></div>'
+    +'</div>'
+    +'<div class="setup">'+nameGenderPortraitHtml()+'</div>'
+    +'</div>';
+}
 function previewStepHtml(hk){
+  if(_modePick==="term")return termPreviewStepHtml();
   var n=originNode(_originPick)||ORIGIN_NODES[0];
   var B=startBriefStats(), ch=placeChain(hk,B.sel);
   var en=ORIGIN_ENTRY[_originPick]||ORIGIN_ENTRY.township;
@@ -55995,8 +56224,21 @@ function startStepBodyHtml(hk){
       +'<div class="mp-pick era-pick">'+startYearNoteHtml()+'</div>'
       +diffBlockHtml()
       +modeBlockHtml()
+      +termRankBlockHtml()
       +eraAltBlockHtml()
       +'</section>';
+  }
+  if(_modePick==="term"){
+    if(_startStep===1){
+      return '<section class="pane"><div class="pane-h"><span class="pane-n">贰</span><h2>人物预览</h2>'
+        +'<span class="pane-hint">任前档案 · 可回看修改</span></div>'
+        +'<p class="pane-lede">起点职务、履职侧重与八项属性，合成的是一份<b>任前档案</b>。'
+        +'哪一格不满意，点上方步骤牌回去改；这里只补姓名、性别和肖像。</p>'
+        +stepImpactHtml("姓名性别肖像只改称谓和相貌，都不动数值；起点职务与履职侧重决定起步属性偏向与手头人脉。")
+        +previewStepHtml(hk)
+        +'</section>';
+    }
+    return confirmStepHtml(hk);
   }
   if(_startStep===1){
     return '<section class="pane"><div class="pane-h"><span class="pane-n">贰</span><h2>家庭与成长环境</h2>'
@@ -56111,10 +56353,17 @@ function startStepBodyHtml(hk){
       +previewStepHtml(hk)
       +'</section>';
   }
-  return '<section class="pane"><div class="pane-h"><span class="pane-n">柒</span><h2>确认进入游戏</h2>'
+  return confirmStepHtml(hk);
+}
+function confirmStepHtml(hk){
+  var STEPS=activeSteps();
+  var no=["壹","贰","叁","肆","伍","陆","柒"];
+  var sn=no[Math.min(STEPS.length-1,6)];
+  var pre=STEPS.length-1;
+  return '<section class="pane"><div class="pane-h"><span class="pane-n">'+sn+'</span><h2>确认进入游戏</h2>'
     +'<span class="pane-hint">存档位 · 种子 · 按印入局</span></div>'
     +'<p class="pane-lede">最后定两件事：这一局落在哪一档存档位，以及这一局的世界种子。'
-    +'按印之后，前六步的选择全部带进游戏，并能在干部身份卡里回看。</p>'
+    +'按印之后，前面 '+pre+' 步的选择全部带进游戏，并能在干部身份卡里回看。</p>'
     +'<div class="pane-sub"><span class="ps-t">存档 · 卷宗</span>'
     +'<span class="ps-hint">点「写这档」定下开局落在哪 · 旧局从这里载入</span></div>'
     +'<div class="sl-wrap">'+slotPanelHtml(1)+'</div>'
@@ -56122,7 +56371,7 @@ function startStepBodyHtml(hk){
       +'<input id="seedInput" inputmode="numeric" aria-label="命运种子" placeholder="留空则每局都不一样" value="'+esc(_seedTxt)+'" oninput="onSeedInput(this.value)">'
       +'<button class="sr-btn" onclick="rollSeed()">摇一个</button>'
     +'</div></div><div class="sr-note">同一个种子是同一个世界。想重走一条路就填同一个数；留空，每局都是新的命。</div></div>'
-    +stepImpactHtml("选定这一局写入哪一档和命运种子；按印入局后，前六步的全部选择带进游戏并落在档案里。")
+    +stepImpactHtml("选定这一局写入哪一档和命运种子；按印入局后，前面各步的全部选择带进游戏并落在档案里。")
     +enterRowHtml(hk)
     +'</section>';
 }
@@ -56406,7 +56655,7 @@ function navbarHtml(){
     nbBtn({go:"openScreen('rank')",icon:"rank",label:esc(rankTierLabel(boardKey()))+"排名",desc:esc(boardName())})
   ];
   if(G.playMode==="term"&&window.HX&&HX.termQuest){
-    gov.unshift(nbBtn({go:"HX.termQuest.openDom()",icon:"seal",label:"任期答卷",desc:esc(HX.termQuest.navDesc(G)),badge:HX.termQuest.navBadge(G),hot:HX.termQuest.navHot(G)}));
+    gov.unshift(nbBtn({go:"HX.termQuest.openDom()",icon:"seal",label:"任期考绩",desc:esc(HX.termQuest.navDesc(G)),badge:HX.termQuest.navBadge(G),hot:HX.termQuest.navHot(G)}));
   }
   var folk=[
     nbBtn({go:"openScreen('dossier')",icon:"people",label:"干部档案",desc:"项目 "+actCnt+" · 隐患 "+riskCnt+" · 把柄 "+intelCnt}),
@@ -58028,7 +58277,7 @@ function personMenuHtml(){
       if(VOICE_ACTS[a.key]&&window.HX&&HX.voice){try{hint=HX.voice.actHint(a.key,n);}catch(e){}}
       return '<button class="pact '+(dis?"dis":"")+'" '+(dis?"disabled":"")+' onclick="interact(\''+n.id+'\',\''+a.key+'\')">'
         +'<div class="pact-top"><span class="pact-name">'+esc(a.name)+'</span>'
-        +'<span class="pact-rate">'+(dis?esc(reasons[0]):(interactDiceOn(a.key)?("成的把握 "+rate+"%"):"坐下来谈，成色听他回话"))+'</span></div>'
+        +'<span class="pact-rate">'+(dis?esc(reasons[0]):(interactDiceOn(a.key)?("成的把握 "+rate+"%"):"坐下来谈，听他话里几分真心"))+'</span></div>'
         +'<div class="pact-desc">'+esc(a.desc)+'</div>'
         +(hint?'<div class="pact-hint">'+esc(hint)+'</div>':"")
         +'<div class="pact-cost">'+(a.time==="night"?"晚上":"白天")+' · 费精力 '+a.cost+'</div></button>';
@@ -58983,7 +59232,7 @@ function rankHtml(){
     head='你翻的是 <b>'+esc(rankScopeOf(board))+'</b> 那一级的榜，考核不算这一级。'
       +'你被考核的是 <b>'+esc(rankScopeOf(G.juris[bk]))+'</b>。';
   }else if(nat){
-    head='你分管全国。榜上各省的成色，最后一行是你的成绩单。';
+    head='你分管全国。榜上各省的底子，最后一行是你的成绩单。';
   }else{
     head=(leadsLocalBoard()?"你主政的":"你任职的")+' <b>'+esc(me?me.name:"—")+'</b> 在 '
       +'<b>'+esc(rankScopeOf(board))+'</b> 这一榜排第 <b>'+(me?me.rank:"—")+'</b> / '+board.list.length+'。';
@@ -60555,7 +60804,7 @@ function hxFacTick(){
         + '<div class="hhd-kv"><span>公家就业帮扶轮次</span><b>' + ((C.aidJob ? 1 : 0) + "（私人托门路促成 " + fin(C.privateRef, 0) + " 次）") + '</b></div>' + clogs;
     } else {
       var ZN = { "居": "居住区", "工": "工业区", "商": "商业区", "农": "农业片区", "公": "公共服务区" }, zoneTxt = h.zone ? ('住在' + (ZN[h.zone] || h.zone) + (h.zoneSat !== undefined ? "（片区满意 " + Math.round(h.zoneSat) + " 分）" : "")) : "按平常日子过";
-      chHtml = '<div class="stat-help" style="margin:2px 0 6px">家里眼下没挂在大事件遭遇链上，收入按省里经济与民生底色走。</div>'
+      chHtml = '<div class="stat-help" style="margin:2px 0 6px">家里眼下没挂在大事件遭遇链上，收入按省里经济与民生情况走。</div>'
         + '<div class="hhd-kv"><span>居住与环境</span><b>' + esc(zoneTxt) + '</b></div>'
         + (h.zoneGap ? '<div class="hhd-kv"><span>片区最短板</span><b>' + esc(h.zoneGap + "（" + h.zoneGapVal + " 分）") + '</b></div>' : '');
     }
@@ -61969,8 +62218,12 @@ function hxFacTick(){
   function preset(name) {
     var G = root.G, B = ensure(G), P = PRESETS[name];
     if (!B || !P) return { ok: false, err: "没有这套方案" };
+    var same = JSON.stringify(B.draft) === JSON.stringify(P.s);
     B.draft = clone(P.s);
-    return { ok: true, draft: clone(B.draft), sum: sumObj(B.draft) };
+    var msg = same
+      ? "草案已经是「" + P.n + "」，五本账比例没有变化。"
+      : "已套用「" + P.n + "」到草案：" + KEYS.map(function (k) { return BOOKS[k].n + " " + B.draft[k] + "%"; }).join(" · ") + "。";
+    return { ok: true, draft: clone(B.draft), sum: sumObj(B.draft), same: same, msg: msg };
   }
 
   function toggleShield(k) {
@@ -63092,7 +63345,7 @@ function hxFacTick(){
     return '<div id="hxArcLightBody" style="max-width:920px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
       + '<div class="hxm-head"><b class="hxm-title">人物弧光 · 敌友与手段善恶</b><div class="hxm-sub">敌对 → 戒备 → 有限合作 → 盟友 → 变质：按利益冲突、共同危机与玩家恩怨互动动态演化，每次转变改变其后续行为概率</div>'
       + '<button type="button" class="btn ghost hxm-close" onclick="HX.arcLight.closeDom()">关闭返回</button></div>'
-      + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">没有谁天生是反派，也没有谁永远是盟友：宽恕、让利、联手能把宿敌拉上桌，背刺与利益冲突也能把盟友推成变质。分数与善度每月按真实关系、派系冲突与外部危机漂移，四类互动由你的私下动作直接写入。</div>'
+      + '<div style="font-size:12.5px;line-height:1.8;margin:10px 0;background:#F2EDE2;padding:9px 12px;border-radius:8px">关系不是定死的：宽恕、让利、联手能让宿敌坐回一张桌子，背刺和利益冲突也会把盟友推远。分数与善度每月按真实关系、派系冲突与外部危机漂移，四类互动由你的私下动作直接写入。</div>'
       + eventsHtml(G, A)
       + '<div class="al-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + tabs + '</div>'
       + '<div class="al-list">' + cards + '</div></div>';
@@ -63362,7 +63615,7 @@ function hxFacTick(){
           fName + "在册 " + fMem + " 人、平均信任只有 " + fTrust + "，眼下信访 " + pet + "，这政策把好处给了别人，正好给了我们说话的由头。",
           "信访 " + pet + " 摆在那儿，人心本来就不齐；" + fName + "在册 " + fMem + " 人、平均信任只有 " + fTrust + "，不借这事说两句更待何时。",
           "看的就是这股气：" + fName + "在册 " + fMem + " 人、平均信任只有 " + fTrust + "，加上信访 " + pet + " 没下去，敲打他们正占理。",
-          fName + "在册 " + fMem + " 人、平均信任只有 " + fTrust + "，手里正缺一张牌，幸好信访 " + pet + " 和这份文件送来了抓手。"
+          fName + "在册 " + fMem + " 人、平均信任只有 " + fTrust + "，手里正缺一张牌，幸好信访 " + pet + " 和这份文件给了他一个由头。"
         ]),
         text: pv("rival", "text", [
           "「" + title + "」这步棋走得好不好，群众心里有杆秤。如今" + petW2 + "，出了纰漏他们可别想轻轻揭过。",
@@ -63966,8 +64219,8 @@ function hxFacTick(){
   /* ---- 单独约谈（0.93.68「分头」）：处置整件事之外，可先单独找某一方私下聊 ---- */
   var TALK = {
     cost: 1,
-    tip: { direct: "私下把难处与安排说开，拉近当事人关系", hurt: "坐下听完诉求给时限，压一压信访", rival: "跟对手递话各退半步（略损廉洁观感）", superior: "提前对齐口径汇报思路，稳上级信任" },
-    n: { direct: "单独交底", hurt: "听诉安抚", rival: "私下递话", superior: "对齐口径" }
+    tip: { direct: "私下把难处与安排说开，拉近当事人关系", hurt: "坐下听完诉求给时限，压一压信访", rival: "跟对手递话各退半步（略损廉洁观感）", superior: "提前跟上级对好说法再汇报，稳住信任" },
+    n: { direct: "单独交底", hurt: "听诉安抚", rival: "私下递话", superior: "先通口气" }
   };
   var ROLE_STYLE = {
     direct: { col: "#2F5D7C", bg: "#F1F6FA", bar: "#4A7FA5" },
@@ -64043,10 +64296,10 @@ function hxFacTick(){
       fx.trust = tBump(G.stats, "trust", 0.4 + 0.1 * standBoost, 0, 100);
       if (G.hidden && typeof G.hidden.discipline === "number") fx.discipline = tBump(G.hidden, "discipline", -0.2, 0, 100);
       text = [
-        "你提前向" + v.who + "把这件事的前因后果与你的处置思路汇报了一遍，口径对齐了，他点头让你放手去办。",
+        "你提前向" + v.who + "把这件事的前因后果与你的处置思路汇报了一遍，说法对上了，他点头让你放手去办。",
         "正式动手前，你先给" + v.who + "去了一个长电话，把要用的口径和可能招来的议论讲透了。对方很认可，让你放手去办。",
         "你带着简明的处理方案去见了" + v.who + "，把最坏的打算也一并摆上桌面。领导听完点了头：照这个思路办，别留尾巴。",
-        "约了个汇报的间隙，你把「" + ev.title + "」的处置算盘向" + v.who + "当面理清。上下想法对齐了，后面的动作自然顺了。"
+        "约了个汇报的间隙，你把「" + ev.title + "」的处置算盘向" + v.who + "当面理清。上面点了头，后面的动作自然顺了。"
       ][mvHash(String(ev.id || "") + "|talk|superior") % 4];
       sg("trust", "高层信任"); sg("discipline", "纪律热度");
     }
@@ -69357,7 +69610,7 @@ function hbCpgBody(){
   return hbRow("摊子从哪儿来",names+"。哪一摊在这一届的调子上开得起来，还要看底下的读数真到了那一步——台账压不动、线索接不上、隐患没人对着查，单子就不会送到你桌上。同一届里这一摊只开一回，要等下一次大会把调子定回来才轮得到它重开。")
     +hbRow("坐的位子换的是话不是门","职级定的是你在这一摊上坐哪一把椅子；这一摊轮不轮得到你，看的还是底下那几格读数。顶上那几格才轮得到牵头，在底下的年头多半是被抽进专班经办——活是你的，字不是你的。牵头那一名交账时立规矩、报成绩都记在你头上；经办那一名只把办过的那几笔写清，名字排在第二个，章程也留不在你名下。报一句这块地另有更要紧的事，单子就转到旁人手上，你也少一条被上面看见的路。")
     +hbRow("一格一格走",steps+"。每一格三条路：照文件原样往下转、自己写一遍落到人头、先挑两处硬的动手。哪一格选成哪一路，往后挨的就是选的人。")
-    +hbRow("一季一笔","铺开那几个月里，每三个月要交一笔规定动作。期限挂在政治日历上——当月没交出去，日历上就多一桩要补的，补一份还得说清为什么拖了一个月，年底有人把每一笔对齐着数。")
+    +hbRow("一季一笔","铺开那几个月里，每三个月要交一笔规定动作。期限挂在政治日历上——当月没交出去，日历上就多一桩要补的，补一份还得说清为什么拖了一个月，年底有人把每一笔对着数。")
     +hbRow("日子可以自己挪","这一摊上不只有等：下一格没到日子可以提前摆上桌，这一季那一笔可以向上头递话往后推一个月，这个月的人手和钱可以往这摊挪一把。三样都花精力，也都留痕——牌上写着延过几笔、抢过几格；抢满两格的那一摊，交账那天拿不到「实」，日子是压出来的，材料对不上日子。")
     +hbRow("亮点要被人带到上面","一个月做拿得出手的一件，底子得是真材料：手上在施的项目、台账上没了结的那条、挂在纸上的那几件。做完不算——当月还得向上汇报一回，这一件才算被上面看见，才进得了考核。")
     +hbRow("跟日常抢同一份精力","摊子上的卡写着这个月要交几笔、你手上还剩多少精力。手上最多同时顶"+hbCn(CPG_MAX_LIVE)+"摊；两摊一起接，一个月四笔，日常那几格就点不动了。")
@@ -75126,7 +75379,7 @@ var NPC_FLAVOR_POOLS = {
   "爱惜羽毛": { nickChance: .22, likes: ["讲究饮食，少油少盐", "爱吃素，说清清爽爽舒服"], hobbies: ["写毛笔字，一笔一画不肯将就", "念古诗词，抄了厚厚几本", "每天跑步健身，雷打不动"], nicks: ["书袋子", "正派人"] },
   "长袖善舞": { nickChance: .38, likes: ["爱张罗饭局，酒量好，谁都能喝两杯", "爱吃火锅，越热闹越好"], hobbies: ["打桥牌，不算钱纯图个乐", "唱歌，聚会必被推上台", "爱结交各路朋友，手机里存满了号码"], nicks: ["张罗王", "酒桌通"] },
   "书生气重": { nickChance: .26, likes: ["爱喝清茶，吃饭讲究个名堂", "偏爱甜口，包里常揣两块点心"], hobbies: ["看书，一屋子藏书", "写诗填词，出了小册子不肯送人", "逛旧书摊，一蹲就是半天"], nicks: ["书袋子", "老夫子"] },
-  "老成持重": { nickChance: .32, likes: ["爱吃家常面，饭后一杯茶", "吃饭慢条斯理，从不多话"], hobbies: ["养花养鸟，清早起来先伺候它们", "听戏曲，跟着哼两句", "下象棋，残局能琢磨一晚上"], nicks: ["定盘星", "老黄牛"] },
+  "老成持重": { nickChance: .32, likes: ["爱吃家常面，饭后一杯茶", "吃饭慢条斯理，从不多话"], hobbies: ["养花养鸟，清早起来先伺候它们", "听戏曲，跟着哼两句", "下象棋，残局能琢磨一晚上"], nicks: ["老黄牛", "稳当人"] },
   "锋芒毕露": { nickChance: .34, likes: ["爱吃辣，说话也冲", "吃饭快，口味越重越对胃口"], hobbies: ["爱辩论，一聊时政就停不下来", "打篮球，非要争个输赢", "背着相机到处拍，取景讲究"], nicks: ["炮筒子", "刺头"] },
   "城府极深": { nickChance: .22, likes: ["不显山不露水，吃什么都行", "爱喝陈茶，味越浓越好"], hobbies: ["独来独往去钓鱼，不让人跟着", "收藏老物件，懂行却从不显摆", "清晨一个人爬山，从不约伴"], nicks: ["笑面虎", "深水"] }
 };
@@ -76870,7 +77123,7 @@ var RANK_VOICE=[
   head:"到你这一行是要转下去的那一份：全国的尺子由你定细，报上来的数由你核。",
   re:"你转发下去的那一份，今年要收回来对一遍。",
   foot:["各地报上来的数会走形，走到哪一步要派人去查。",
-        "口径得跟另外几个部门对齐。一家发文、一家不认，等于没发。",
+        "说法得先跟另外几个部门通个气。一家发文、一家不认，等于没发。",
         "压减多少、留出多少，这一格由你定。",
         "年底评估那张表上，这一行算在你名下。"]},
  {k:"center",n:"政务院及以上",chain:"发文",own:true,rlo:11,rhi:14,info:5,hl:false,
@@ -77443,7 +77696,7 @@ department:{
      n:["你什么也没多留。表还在，字段还在，谁接手都会照着填。",
         "第三年有人嫌那一栏麻烦，把它合并进了备注。"],
      h:"合并掉的那一栏，正是出事前唯一能提前看出问题的地方。",
-     l:"第五年出了一次事。事后复盘，有人提了一句：以前好像有一栏专门管这个。",
+     l:"第五年出了一次事。事后总结，有人提了一句：以前好像有一栏专门管这个。",
      v:"把话留在了表格里头"}
   ]},
 
@@ -90280,7 +90533,7 @@ var SUBFACTIONS={
     {k:"dev_prag",n:"发展派务实派",need:function(ax,p){return (p&&p.guile>=.5);},focus:"可落地的项目与招商",bottom:"不接没有还款来源的账",foes:["eco_left"],friends:["prag_tech"]},
     {k:"dev_ref",n:"发展派右倾改革派",need:function(ax){return (ax.reform>=20&&ax.authority>=20);},focus:"营商效率与审批提速",bottom:"效率优先可以谈，买官卖官没得谈",foes:["stab_prog"],friends:["dev_prag"]},
     {k:"dev_local",n:"地方增长派",need:function(ax,p){return (ax.economic>=40&&(!p||p.risk>=.5));},focus:"本地税源与就业",bottom:"可以负点债，不能砸了饭碗",foes:["eco_left","live_eq"],friends:["dev_left"]},
-    {k:"dev_tech",n:"技术官僚发展派",need:function(ax,p){return (p&&p.risk<.45);},focus:"产业规划与要素配置",bottom:"规划要经得起复盘",foes:[],friends:["prag_tech"]}
+    {k:"dev_tech",n:"技术官僚发展派",need:function(ax,p){return (p&&p.risk<.45);},focus:"产业规划与要素配置",bottom:"规划要经得起几年后再看",foes:[],friends:["prag_tech"]}
   ],
   stab:[
     {k:"stab_order",n:"稳定派秩序派",need:function(ax){return (ax.authority>=35);},focus:"治安、信访、舆情三条线",bottom:"稳定压倒一切的时候没有例外",foes:["dev_ref"],friends:["stab_prog"]},
@@ -94869,7 +95122,7 @@ var APP_LOCAL_DIMS=[
       "生态环境质量稳中向好，整改事项按期销号。"]},
   {k:"safety",l:"平安建设",neg:false,
    n:["安全底线守得不牢，事故苗头反复出现。",
-      "安全隐患还不少，整改闭环不完整。",
+      "安全隐患还不少，有些整改还没做到位。",
       "安全形势总体平稳，隐患排查按计划推进。",
       "平安建设抓得紧，全年没有出大的事故。"]},
   {k:"petition",l:"信访压力",neg:true,
@@ -95645,7 +95898,7 @@ var DUTY_PLAN={
   debt:"逐笔核对到期债务，落实偿债来源，新增举债严格按程序报批。",
   livelihood:"梳理群众反映最集中的上学、看病、养老等问题，排出一批当年能见着结果的民生实事。",
   environment:"对上级点名和群众反映的环境问题逐项建账，整改一件、销号一件。",
-  safety:"把隐患排查台账与整改闭环补齐，重点领域专人盯守，防止小隐患拖成大事故。",
+  safety:"把隐患排查台账补齐、整改一项项销号，重点领域专人盯守，防止小隐患拖成大事故。",
   petition:"对重复访、越级访逐案落实包案负责，能化解的限期化解，一时解不了的把政策讲清楚。",
   sentiment:"对敏感话题提前研判，回应讲清事实，不躲不拖。"
 };
@@ -95662,7 +95915,7 @@ function dutyOpening(){
   var m={town:"一年来，我在乡镇分管一摊，直接面对群众，重点把具体事办成。",
     county:"一年来，我在县里分管一摊，把上面的要求与下面的实情对到一处。",
     city:"一年来，我在地市分管一摊，日常功课是部门之间的协调。",
-    prov:"一年来，我在省里分管一摊，把政策与全省的盘子对齐。",
+    prov:"一年来，我在省里分管一摊，把省里的政策同各市的实际接上。",
     nation:"一年来，我在部委分管一个领域，把政策与监管的全国尺度拿准。"};
   return m[t]||m.county;
 }
@@ -98566,7 +98819,7 @@ function letterDocStep(delta){
         return '<button class="pact ' + (dis ? "dis" : "") + '" ' + (dis ? "disabled" : "")
           + ' onclick="interact(\'' + n.id + '\',\'' + a.key + '\')">'
           + '<div class="pact-top"><span class="pact-name">' + esc(a.name) + '</span>'
-          + '<span class="pact-rate">' + (dis ? esc(reasons[0]) : (diceOn ? ("成的把握 " + rateTxt + (lvl >= 3 ? " · D20" : "")) : "坐下来谈，成色听他回话")) + '</span></div>'
+          + '<span class="pact-rate">' + (dis ? esc(reasons[0]) : (diceOn ? ("成的把握 " + rateTxt + (lvl >= 3 ? " · D20" : "")) : "坐下来谈，听他话里几分真心")) + '</span></div>'
           + '<div class="pact-desc">' + esc(a.desc) + '</div>'
           + (hint ? '<div class="pact-hint">' + esc(hint) + '</div>' : "")
           + '<div class="pact-cost">' + (a.time === "night" ? "晚上" : "白天") + ' · 费精力 ' + a.cost + '</div></button>';
@@ -100631,7 +100884,7 @@ var GEO_BASE={"src":"Natural Earth 1:50m（公有领域）· AWS Terrain Tiles (
     logi: ["物流", "物流集团", "港务", "供应链管理", "交通运输", "铁路物流"],
     trade: ["商贸", "贸易", "百货", "商业集团", "电商", "市场管理"],
     svc: ["生活服务", "物业集团", "餐饮管理", "文旅服务", "家政服务", "养老服务"],
-    tech: ["科技", "信息技术", "软件", "大数据", "生物科技", "智能科技", "芯片技术"],
+    tech: ["科技", "信息技术", "软件", "数据服务", "生物科技", "智能科技", "芯片技术"],
     tour: ["文旅集团", "旅游发展", "景区管理", "文化旅游", "旅业"],
     pub: ["公用事业", "水务集团", "燃气", "公共交通集团", "城投", "医疗健康"]
   };
@@ -108364,7 +108617,7 @@ var HX_GD = (function () {
     ],
     prop: [
       { t: "一条短视频把本地推上热搜", src: "舆情快报", dim: "sentiment",
-        d: "一条吐槽本地窗口服务的短视频播放量迅速攀升，评论区出现大量跟帖，官方账号尚未回应。" },
+        d: "一条抱怨本地窗口服务的短视频播放量迅速攀升，评论区出现大量跟帖，官方账号尚未回应。" },
       { t: "景区宰客投诉集中冒头", src: "游客投诉", dim: "popularity",
         d: "假期刚过，关于本地景区周边餐饮宰客的投诉集中出现，旅游平台评分下滑。" },
       { t: "基层宣讲照本宣科", src: "调研发现", dim: "sentiment",
@@ -108460,7 +108713,7 @@ var HX_GD = (function () {
     law: { n: "平安会商", tasks: [
       { k: "law_check", n: "隐患排查整治", d: "对重点场所、重点行业过筛子", cost: 5, fx: { safety: [1, 2], petition: [-1, 0] } },
       { k: "law_case", n: "接访包案化解", d: "包一件信访积案，盯到化解为止", cost: 6, fx: { petition: [-2, -1], popularity: [0, 1] } },
-      { k: "law_drill", n: "应急演练复盘", d: "把预案拿出来真演一遍", cost: 4, fx: { safety: [1, 2], competence: [0, 1] } }
+      { k: "law_drill", n: "应急演练总结", d: "把预案拿出来真演一遍", cost: 4, fx: { safety: [1, 2], competence: [0, 1] } }
     ] },
     prop: { n: "舆情研判", tasks: [
       { k: "prop_judge", n: "舆情日研判", d: "把苗头性话题圈出来，提前定口径", cost: 4, fx: { sentiment: [-2, -1], competence: [0, 1] } },
@@ -108938,7 +109191,7 @@ var HX_GD = (function () {
       + '<div class="adm-tone">' + esc0(m.tone) + (m.deptName ? (" · 所在部门：" + esc0(m.deptName)) : "") + "</div>"
       + taskButtonsHtml(A, am)
       + '<div class="btn-row" style="margin-top:10px">'
-      + '<button class="btn ghost" onclick="openScreen(\'admin\')">政务运行 · 批办闭环（在办 ' + live.length + " 件"
+      + '<button class="btn ghost" onclick="openScreen(\'admin\')">政务运行 · 批办事项（在办 ' + live.length + " 件"
       + (nNew ? (" · 待批示 " + nNew + " 件") : "") + (od ? (" · 逾期 " + od + " 件") : "") + "）</button>"
       + "</div></div></div>";
   }
@@ -110314,7 +110567,7 @@ var HX_GD = (function () {
       bias.livelihood = (bias.livelihood || 0) + 2; bias.aging = (bias.aging || 0) + 2;
       inheritTolerance = Math.min(0.75, inheritTolerance + 0.10);
     }
-    if (trait) traits.unshift({ n: "作风：" + trait, d: "个性底色「" + trait + "」，影响政策排序、预算松紧与取舍方式。" });
+    if (trait) traits.unshift({ n: "作风：" + trait, d: "个性底子「" + trait + "」，影响政策排序、预算松紧与取舍方式。" });
     return { traits: traits, style: style, label: style + "型", bias: bias, budgetCapShare: budgetCapShare, adjustThreshold: adjustThreshold, inheritTolerance: inheritTolerance };
   }
   function leaderFromLeadership(G) {
@@ -111018,11 +111271,11 @@ var HX_GD = (function () {
     tasks.push("交接任务：承接在建项目 " + legacy.projectsActive + " 个与在建设施 " + legacy.facIng + " 处，优先补齐" +
       legacy.lowDims.map(function (x) { return x.name; }).join("、") + "短板" +
       (legacy.feedbackCount > 0 ? ("，回应上届收集的 " + legacy.feedbackCount + " 条地方反馈") : "") + "。");
-    var philosophy = "执政底色：" + (leader.traits || []).slice(0, 3).map(function (x) { return x.n; }).join("、") +
+    var philosophy = "执政路数：" + (leader.traits || []).slice(0, 3).map(function (x) { return x.n; }).join("、") +
       "。发展理念：" + (t0.id === "growth" ? "在发展中保障和改善民生，兼顾速度与质量" :
         t0.id === "livelihood" ? "民生优先，把有限财力用在群众最急需处" :
         t0.id === "infra" ? "基础设施先行，以联通换发展空间" :
-        t0.id === "green" ? "绿水青山就是发展底色，先立后破" :
+        t0.id === "green" ? "生态先守住，发展慢一点也认，不搞一刀切" :
         t0.id === "safety" ? "底线思维，平安是发展的前提" :
         t0.id === "reform" ? "以改革提效、向制度要红利" :
         t0.id === "open" ? "以开放促改革、以创新提能级" : "人口均衡发展，一老一小一起抓") +
@@ -118645,7 +118898,7 @@ var HX_GD = (function () {
     var place = "";
     try { var j = (typeof myJurisdiction === "function") ? myJurisdiction() : null; place = j ? (j.n || j.name || "") : ""; } catch (e) {}
     paras.push((g.pcName || "你") + "，自" + (g.startYear || 2000) + "年入仕，在" + (place || "这片土地") + "上走过了" + Math.max(1, S.absY() - (g.startYear || 2000)) + "年。"
-      + "如今回望，人们记住的不是某一次会议上的表态，而是" + (a.title === "失去初心者" ? "那些在权力面前没守住的界线。" : (a.title === "孤独掌权者" ? "那个总在深夜亮着灯、却很少有人敲门的窗口。" : (a.title === "理想主义者" ? "那些即使吃了亏也不肯改口的坚持。" : (a.title === "妥协政治家" ? "那些在原则与人情之间反复权衡留下的折痕。" : "那些落在具体人家门口的变化。")))));
+      + "如今回头想，某一次会上的表态大多忘了。老同事还记得的，是" + (a.title === "失去初心者" ? "那些在权力面前没守住的界线。" : (a.title === "孤独掌权者" ? "他办公室里那盏总亮到后半夜的灯。" : (a.title === "理想主义者" ? "那些吃了亏也不肯改口的坚持。" : (a.title === "妥协政治家" ? "那些在原则和人情之间来回掂量留下的折痕。" : "那些落在具体人家门口的变化。")))));
     var ev = (s.ledger || []).slice(-6).map(function (x) { return x.title; }).filter(Boolean);
     if (ev.length) paras.push("这一生真正留下字据的决定有：" + ev.join("、") + "。其中有些后来被证明是对的，有些到今天仍有人议论。");
     else if ((s.chron || []).length) paras.push("生涯里记下的第一件事，是" + s.chron[0].title + "；最后一件事，是" + s.chron[s.chron.length - 1].title + "。其余的日子，都在路上过去了。");
@@ -118853,7 +119106,7 @@ var HX_GD = (function () {
       win: "种粮大户、粮食主产区县、承担保供任务的供销与仓储体系",
       lose: "被划入红线而无法开发的城郊村镇、财政配套压力",
       short: "高标准农田与水利项目开工，播种面积先稳住。",
-      long: "粮仓稳则物价稳，是慢变量里的压舱石；若只保面积不提收益，撂荒与种树会暗中发生。",
+      long: "粮仓稳，物价才稳，这是慢变量里最要紧的一头；若只保面积不提收益，撂荒与种树会暗中发生。",
       legacy: "后世不常提起这项政策，直到某一年的粮价替它说话。"
     },
     p_admin: {
@@ -118885,7 +119138,7 @@ var HX_GD = (function () {
       win: "外贸企业、口岸与物流城市、相关就业群体",
       lose: "内陆起点弱的小省、对外部环境高度敏感的配套小厂",
       short: "口岸通关与展会支持到位，外贸订单与货运量先回升。",
-      long: "通道与客户关系沉淀下来，抗外部波动能力增强；若只补沿海，区域差距会继续拉大。",
+      long: "通道与客户关系积攒下来，抗外部波动能力增强；若只补沿海，区域差距会继续拉大。",
       legacy: "后世看港口集装箱与内陆班列，评这项政策是不是只肥了本来就富的地方。"
     },
     p_tech: {
@@ -118893,7 +119146,7 @@ var HX_GD = (function () {
       win: "科研人员、高新技术企业、年轻人创业团队",
       lose: "短期看不到成果的换届政绩、被挤占的普惠民生经费",
       short: "实验室、人才公寓与攻关项目启动，只见投入不见产出。",
-      long: "关键领域突破后收益巨大且长期；若只重申报不重转化，经费会沉淀成空楼与报表。",
+      long: "关键领域突破后收益巨大且长期；若只重申报不重转化，经费花出去只剩空楼和报表。",
       legacy: "后世评科技投入，看的是十年后有没有一项技术当初只有这里肯投钱。"
     },
     p_childcare: {
@@ -118949,7 +119202,7 @@ var HX_GD = (function () {
     soe: { debate: "国企改革触及利益最深：一派主张重组减亏，一派担心失业与国有资产流失。", win: "有竞争力的国资业务板块、债权人、地方财政", lose: "被重组企业的冗员、依赖补贴与垄断资源的旧业务", short: "重组与清退启动，职工安置与债务处置压力集中显现。", long: "机制理顺后国资收益反哺财政；只换牌子则亏损照旧。", legacy: "后世翻国资账，看那些企业自己能不能活，不是换过几任董事长。" },
     rural: { debate: "乡村振兴投入大、见效慢，争的是先修路饮水还是先搞产业，示范村与普通村怎么分钱。", win: "农村居民、种养大户、返乡创业青年", lose: "被集中资源打造示范村挤占的普通村、短期财政", short: "道路、饮水与人居环境项目开工，村容先起变化。", long: "基础设施与产业留人，乡村才不至于空心；只刷墙造景，几年后照样衰败。", legacy: "后世看村里还有没有年轻人回来，看自来水通不通，不看示范牌坊多高。" },
     eco: { debate: "环保指标与增长目标常打架：一派要关停整改，一派主张给企业过渡期与技术资金。", win: "沿河沿湖居民、绿色产业、生态旅游从业者", lose: "被限产整改的纳税大户、依赖高污染企业的乡镇就业", short: "整改令下，局部税收与就业承压，水质空气数据先改善。", long: "生态底线守住后绿色产业才能进来；一刀切断了生计则会积压反弹与信访。", legacy: "后世看这条河清不清，就能猜出那一届环保是真干还是走过场。" },
-    talent: { debate: "引才投入回报慢，争的是给安家费还是给平台与岗位，以及本地培养与外部引进如何平衡。", win: "高层次人才、高新技术企业、青年创业团队", lose: "短期看不到成果的政绩考核、被挤占的普惠经费", short: "人才公寓与项目资助落地，引进数字先上升。", long: "人才与平台沉淀后产业创新能力增强；只给钱不给舞台，引来的人会再走。", legacy: "后世评人才政策，看十年后有没有一项产业是当初引进的人撑起来的。" }
+    talent: { debate: "引才投入回报慢，争的是给安家费还是给平台与岗位，以及本地培养与外部引进如何平衡。", win: "高层次人才、高新技术企业、青年创业团队", lose: "短期看不到成果的政绩考核、被挤占的普惠经费", short: "人才公寓与项目资助落地，引进数字先上升。", long: "人才与平台稳住后产业创新能力增强；只给钱不给舞台，引来的人会再走。", legacy: "后世评人才政策，看十年后有没有一项产业是当初引进的人撑起来的。" }
   };
 
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
@@ -120146,7 +120399,8 @@ var HX_GD = (function () {
   if (HX.dossier) return;
 
   var SUR = "王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾肖田董袁潘于蒋蔡余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦方白邹孟熊秦邱江尹薛段雷侯龙史陶黎贺顾毛郝龚邵万钱严武戴莫孔向汤";
-  var GIV = "国华建军明伟芳秀英敏静丽强磊军洋勇艳杰娟涛超霞平刚桂兰文辉力鹏华宇浩晨欣怡雨涵子轩嘉怡思远志强海燕春梅玉兰红梅晓东立新";
+  var GIV_M = "国华建军明伟强磊洋勇杰涛超平刚桂文辉力鹏宇浩晨子轩思远志强晓东立新";
+  var GIV_F = "芳秀英敏静丽艳娟霞兰梅怡雨涵欣嘉海燕春玉红晓桂珍玲婷雪琴";
   var FOCUS_CN = { economy: "经济", achievement: "政绩", petition: "信访", safety: "安全", livelihood: "民生", popularity: "口碑", environment: "生态", competence: "能力", finance: "财政", audit: "审计", debt: "债务", trust: "上级信任" };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
@@ -120163,11 +120417,13 @@ var HX_GD = (function () {
     return function () { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; };
   }
   function pick(r, arr) { return arr[Math.floor(r() * arr.length) % arr.length]; }
-  function genName(r, surname) {
-    var g = pick(r, ["男", "女"]);
+  function genName(r, surname, gforce) {
+    var gr = pick(r, ["男", "女"]);
+    var g = gforce || gr;
     var len = r() < 0.6 ? 2 : 1;
-    var name = surname + GIV[Math.floor(r() * GIV.length) % GIV.length];
-    if (len === 2) name += GIV[Math.floor(r() * GIV.length) % GIV.length];
+    var P = g === "女" ? GIV_F : GIV_M;
+    var name = surname + P[Math.floor(r() * P.length) % P.length];
+    if (len === 2) name += P[Math.floor(r() * P.length) % P.length];
     return { name: name, gender: g };
   }
   function surnameOf(n) {
@@ -120310,7 +120566,7 @@ var HX_GD = (function () {
     var base = { v: 2, res: res, y: now };
     /* 配偶：适婚年龄以上大概率有；年龄相差不超过几岁 */
     if (age >= 25 && r() < 0.88) {
-      var sp = genName(r, r() < 0.55 ? surn : pick(r, SUR.split("")));
+      var sp = genName(r, r() < 0.55 ? surn : pick(r, SUR.split("")), "女");
       var spAge = Math.max(21, age + Math.floor(r() * 9) - 5);
       var spState = spAge >= 60 ? "退休在家" : (r() < 0.45 ? "在职" : (r() < 0.5 ? "操持家务" : "打零工"));
       var spHealth = spAge >= 68 && r() < 0.5 ? "身体不大好，常年吃药" : (r() < 0.15 ? "有些慢性病" : "身体尚可");
@@ -122564,7 +122820,7 @@ var HX_GD = (function () {
   };
 
   /* ============================================================
-     HX.termQuest —— 任期剧本「一任主政 · 十年答卷」（P2 余项，0.93.143「答卷」）
+     HX.termQuest —— 任期剧本「一任主政 · 十年考绩」（P2 余项，0.93.143「答卷」）
      · 只在「任期剧本」模式启用：十年任期（两届），开局发一份四项责任状；
      · 每年年末记一份进度，满十年自动届末考评：优秀 / 称职 / 基本称职 / 不称职；
      · 任内满两年可提前申请考评；考评后可继续留任，也可就此退场。
@@ -122662,7 +122918,7 @@ var HX_GD = (function () {
   function tqNavDesc(G) {
     G = G || tqG(); var Q = G ? tqEnsure(G) : null;
     if (!Q) return "任期责任状";
-    if (Q.done && Q.result) return "届末考评「" + Q.result.grade + "」· 综合 " + Q.result.score + " 分 · 点击查看答卷";
+    if (Q.done && Q.result) return "届末考评「" + Q.result.grade + "」· 综合 " + Q.result.score + " 分 · 点击查看考绩";
     var sc = tqScore(G);
     return "第 " + Math.min(fin(G.year, 1), Q.years) + " / " + Q.years + " 年 · 已达标 " + sc.okN + "/4 项 · 综合 " + sc.score + " 分";
   }
@@ -122700,7 +122956,7 @@ var HX_GD = (function () {
       resHtml = '<div class="card" style="margin:10px 0 12px;padding:12px 14px;border:1px solid ' + res.color + ';background:#FBF9F4">'
         + '<div style="font-size:18px;font-weight:700;color:' + res.color + '">届末考评：' + esc(res.grade) + ' <span style="font-size:13px;color:#5B5246;font-weight:400">综合 ' + res.score + ' 分 · 达标 ' + res.okN + '/4 项 · ' + res.absY + ' 年</span></div>'
         + '<div style="font-size:12.5px;line-height:1.8;margin-top:6px">' + esc(res.note) + '。考评结果已记入履历、邸报与编年。</div>'
-        + (Q.continued ? '<div style="font-size:12.5px;color:#2C6E49;margin-top:6px">已选择继续留任：往后按常规生涯继续走，任期答卷保留可查。</div>'
+        + (Q.continued ? '<div style="font-size:12.5px;color:#2C6E49;margin-top:6px">已选择继续留任：往后按常规生涯继续走，任期考绩保留可查。</div>'
           : '<div class="btn-row" style="margin-top:8px"><button type="button" class="btn seal tq-continue" onclick="HX.termQuest.continueDom()">继续留任 · 按常规生涯接着走</button>'
             + '<button type="button" class="btn ghost tq-retire" onclick="HX.termQuest.retireDom()">就此退场 · 交班给后来人</button></div>')
         + '</div>';
@@ -122713,7 +122969,7 @@ var HX_GD = (function () {
     }
     return '<div class="tq-in" style="max-width:820px;margin:0 auto;background:#FBF9F4;border-radius:14px;padding:16px 18px 22px;box-shadow:0 10px 36px rgba(0,0,0,.28)">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #8C3A2B;padding-bottom:10px">'
-      + '<div><b style="font-size:19px">任期答卷 · 一任主政十年</b><div style="font-size:12px;color:#5B5246">' + absY(G) + ' 年 ' + fin(G.month, 1) + ' 月 · ' + esc(G.pcName || "") + ' · 第 ' + yr + ' 年 / ' + Q.years + ' 年</div></div>'
+      + '<div><b style="font-size:19px">任期考绩 · 一任主政十年</b><div style="font-size:12px;color:#5B5246">' + absY(G) + ' 年 ' + fin(G.month, 1) + ' 月 · ' + esc(G.pcName || "") + ' · 第 ' + yr + ' 年 / ' + Q.years + ' 年</div></div>'
       + '<button type="button" class="btn ghost" onclick="HX.termQuest.closeDom()">关闭返回</button></div>'
       + '<div style="margin-top:10px">' + itemsHtml + '</div>' + resHtml + '</div>';
   }
@@ -126967,6 +127223,8 @@ var HX_GD = (function () {
   var D = HX.intlData;
   var byId = {};
   (D.COUNTRIES || []).forEach(function (c) { byId[c.id] = c; });
+  /* 本国（东澜共和国）的旗面由同一套生成器绘制，列国对比表与组织结构里与三十三国同一画风 */
+  byId["own"] = { id: "own", name: "东澜共和国", short: "东澜", flag: ["#8C2F2A", "#1E3550", "#E8C26A"], fl: { l: "dl", e: "star5", c: "#E8C26A" } };
   var uriCache = {}, svgCache = {};
 
   function hstr(s) { s = String(s); var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
@@ -127042,6 +127300,13 @@ var HX_GD = (function () {
       case "pal": return rect(0, 0, 80, H, a) + rect(80, 0, 160, H, b) + rect(240, 0, 80, H, a);
       case "split": return rect(0, 0, W, H, a) + '<polygon points="320,0 320,200 0,200" fill="' + b + '"/>';
       case "circle": return rect(0, 0, W, H, a) + '<circle cx="196" cy="100" r="58" fill="' + b + '"/>';
+      case "dl": return rect(0, 0, W, H, a)
+        + rect(0, 142, W, 58, b)
+        + rect(0, 135, W, 5, d)
+        + '<path d="M0,159 C40,150 72,168 112,159 S184,150 224,159 S288,168 320,159" fill="none" stroke="' + d + '" stroke-width="6" stroke-linecap="round"/>'
+        + '<path d="M0,179 C40,170 72,188 112,179 S184,170 224,179 S288,188 320,179" fill="none" stroke="' + d + '" stroke-width="6" stroke-linecap="round" opacity="0.82"/>'
+        + rect(0, 0, 26, H, b)
+        + rect(26, 0, 5, H, d);
       default: return rect(0, 0, W, 67, a) + rect(0, 67, W, 66, b) + rect(0, 133, W, 67, d);
     }
   }
@@ -127049,7 +127314,7 @@ var HX_GD = (function () {
     h3: [160, 100, 0.62], v3: [160, 100, 0.6], h2: [160, 100, 0.6], v2: [160, 100, 0.58], pale: [160, 100, 0.6], fess: [160, 100, 0.6],
     canton: [70, 50, 0.5], chev: [216, 100, 0.62], cross: [238, 100, 0.5], saltire: [160, 100, 0.5], band: [160, 100, 0.56],
     border: [160, 100, 0.6], quad: [160, 100, 0.56], tri: [212, 100, 0.6], hor: [160, 100, 0.58], pal: [160, 100, 0.6],
-    split: [160, 100, 0.54], circle: [160, 100, 0]
+    split: [160, 100, 0.54], circle: [160, 100, 0], dl: [150, 66, 0.5]
   };
   function flagSvg(id) {
     var co = (typeof id === "string") ? byId[id] : id;
@@ -127057,7 +127322,7 @@ var HX_GD = (function () {
     if (svgCache["f:" + co.id]) return svgCache["f:" + co.id];
     var fl = co.fl || { l: "h3", e: "none" }, pos = EM_POS[fl.l] || EM_POS.h3;
     var em = pos[2] > 0 && EM[fl.e] ? '<g transform="translate(' + pos[0] + "," + pos[1] + ") scale(" + pos[2] + ')">' + EM[fl.e](fl.c || co.flag[2]) + '</g>' : "";
-    var s = '<svg class="itl-fsvg" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' + flagBg(fl.l, co.flag) + em + '<rect x="0" y="0" width="320" height="64" fill="#FFFFFF" opacity="0.05" pointer-events="none"/><rect x="0" y="136" width="320" height="64" fill="#0B1622" opacity="0.06" pointer-events="none"/><rect x="1.5" y="1.5" width="317" height="197" fill="none" stroke="#14202E" stroke-opacity="0.2" stroke-width="3" pointer-events="none"/></svg>';
+    var s = '<svg class="itl-fsvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' + flagBg(fl.l, co.flag) + em + '<rect x="0" y="0" width="320" height="64" fill="#FFFFFF" opacity="0.05" pointer-events="none"/><rect x="0" y="136" width="320" height="64" fill="#0B1622" opacity="0.06" pointer-events="none"/><rect x="1.5" y="1.5" width="317" height="197" fill="none" stroke="#14202E" stroke-opacity="0.2" stroke-width="3" pointer-events="none"/></svg>';
     svgCache["f:" + co.id] = s;
     return s;
   }
@@ -127622,7 +127887,11 @@ var HX_GD = (function () {
         c.lastElec = year;
         if (r() < (c.stability < 40 ? 0.7 : 0.45)) {
           var nm = newLeader(co, c, r);
-          L({ title: co.name + "大选：" + nm.replace(co.leadTitle + " ", "") + "出任" + co.leadTitle, sub: (c.lean > 4 ? "新领导人主张加强与东澜往来" : (c.lean < -4 ? "新领导人对东澜立场转趋强硬" : "新领导人称对外政策保持连续")), body: [co.name + "举行大选，" + nm + "击败对手当选，将于近期完成组阁。", "分析人士指出，此次选举主要围绕国内经济与民生议题展开，对外政策是否调整仍待观察。", "东澜外交部表示尊重" + co.name + "人民的选择，愿与新一届政府保持沟通。"], place: co.capital, related: { country: co.id }, importance: 2, month: 1 + Math.floor(r() * 12), facts: [{ k: "新任领导人", v: nm }, { k: "对东澜立场", v: (c.lean > 4 ? "倾向友好" : (c.lean < -4 ? "转趋强硬" : "保持连续")) }], kind: "election" });
+          var eSubs = c.lean > 4 ? ["新领导人主张加强与东澜往来", "新领导人表示愿同东澜扩大经贸合作", "新领导人把东澜看作重要伙伴", "新领导人上台后先派经贸团去了东澜"] : (c.lean < -4 ? ["新领导人对东澜立场转趋强硬", "新领导人指责东澜抢了本地市场", "新领导人称要重新审查对东澜的协议", "新领导人竞选时就放话要对东澜硬起来"] : ["新领导人称对外政策保持连续", "新领导人表示对外路线不会有大的改动", "新领导人上任后先强调平稳过渡", "新领导人说外交上不急着转向"]);
+          var eIdx = (year * 3 + co.name.length + nm.length) % 4;
+          var eBod = ["分析人士指出，此次选举主要围绕国内经济与民生议题展开，对外政策是否调整仍待观察。", "竞选期间，就业、物价和医疗是最常被提起的话题，外交并不是选民最关心的。", "这次投票率不低，支持者和反对者都认为，新政府先要解决的是国内的钱袋子问题。", "当地媒体评论说，选举结果算不上意外，真正的考验在组阁之后。"];
+          var eBIdx = (year + co.name.length + Math.round(Math.abs(c.lean))) % eBod.length;
+          L({ title: co.name + "大选：" + nm.replace(co.leadTitle + " ", "") + "出任" + co.leadTitle, sub: eSubs[eIdx], body: [co.name + "举行大选，" + nm + "击败对手当选，将于近期完成组阁。", eBod[eBIdx], "东澜外交部表示尊重" + co.name + "人民的选择，愿与新一届政府保持沟通。"], place: co.capital, related: { country: co.id }, importance: 2, month: 1 + Math.floor(r() * 12), facts: [{ k: "新任领导人", v: nm }, { k: "对东澜立场", v: (c.lean > 4 ? "倾向友好" : (c.lean < -4 ? "转趋强硬" : "保持连续")) }], kind: "election" });
         }
       } else if (co.term === 0) {
         if (c.stability < 25 && r() < 0.35) {
@@ -127647,7 +127916,7 @@ var HX_GD = (function () {
       }
       if (r() < 0.035) {
         c.g = r1(c.g - 1.8); c.gdp = Math.max(50, Math.round(c.gdp * 0.982)); c.stability = clamp(c.stability - 5, 5, 99); c.needAid = true;
-        L({ title: co.name + "遭遇特大自然灾害", sub: "受灾人口数以百万计，多处基础设施损毁", body: [co.name + "部分地区遭遇罕见的自然灾害，房屋、道路与电力设施大面积受损。", "该国政府已启动最高级别应急响应，多个国际组织表示将提供人道主义援助。"], place: co.capital, related: { country: co.id }, importance: 2, cat: "breaking", month: 1 + Math.floor(r() * 12), facts: [{ k: "救援", v: "最高级别应急响应" }], kind: "disaster" });
+        L({ title: co.name + "遭遇特大自然灾害", sub: ["受灾人口数以百万计，多处基础设施损毁", "暴雨与山洪冲毁道路桥梁，数万人紧急转移", "地震波及多个城镇，救援队伍已连夜抵达", "台风过境带来大面积停电，农田与港口受损", "严寒与暴雪压垮部分民房，交通干线一度中断"][(year + co.name.length + Math.round(c.gdp)) % 5], body: [co.name + "部分地区遭遇罕见的自然灾害，房屋、道路与电力设施大面积受损。", "该国政府已启动最高级别应急响应，多个国际组织表示将提供人道主义援助。"], place: co.capital, related: { country: co.id }, importance: 2, cat: "breaking", month: 1 + Math.floor(r() * 12), facts: [{ k: "救援", v: "最高级别应急响应" }], kind: "disaster" });
       }
       if (c.g > 8.5) minor.push({ w: 1, o: { title: co.name + "经济高速增长：全年增速 " + r1(c.g) + "%", sub: "人均产出 " + r1(pc) + " 万元，投资与出口同步扩张", body: [co.name + "统计部门公布，本年经济增长 " + r1(c.g) + "%，为主要经济体中最高。", co.industry + "等领域投资活跃，就业形势明显改善。"], place: co.capital, related: { country: co.id }, importance: 1, cat: "finance", outlet: "hqss", facts: [{ k: "增速", v: r1(c.g) + "%" }] } });
       else if (c.g < -6) L({ title: co.name + "经济陷入衰退", sub: "全年经济收缩 " + r1(-c.g) + "%，失业率快速攀升", body: [co.name + "经济本年出现明显收缩，" + co.industry.split(" · ")[0] + "行业受冲击最大。", "政府正酝酿新一轮刺激措施，但财政空间有限。"], place: co.capital, related: { country: co.id }, importance: 2, cat: "finance", outlet: "cjgc", facts: [{ k: "增速", v: r1(c.g) + "%" }], kind: "recession" });
@@ -127781,7 +128050,7 @@ var HX_GD = (function () {
       if (p.rel < -8 && ca.gdp > 40000 && cb.gdp > 40000 && year - fin(p.tw, -9) >= 4 && r() < 0.08) {
         p.tw = year; p.rel = clamp(p.rel - 8, -100, 100); TMP.drag[a.id] = (TMP.drag[a.id] || 0) - 0.6; TMP.drag[b.id] = (TMP.drag[b.id] || 0) - 0.6;
         L({ title: a.name + "与" + b.name + "互相加征关税，贸易摩擦升级", sub: "两个经济体的年产出合计 " + r1((ca.gdp + cb.gdp) / 10000) + " 万亿，全球产业链承压",
-          body: [a.name + "宣布对自" + b.name + "进口的部分商品加征关税，" + b.name + "随后公布反制清单。", "受影响的企业开始评估调整供应链，市场担心两国关系进一步滑向「脱钩」。"],
+          body: [a.name + "宣布对自" + b.name + "进口的部分商品加征关税，" + b.name + "随后公布反制清单。", ["受影响的企业开始评估调整供应链，市场担心两国关系进一步滑向「脱钩」。", "两国商会都接到企业问询，航运与报关订单出现观望，谁也不敢把长期合同签死。", "港口和货代最先感到风向，几家出口商开始打听第三国转口的路子。", "分析机构下调了两国双边贸易预期，企业财务部门忙着重算成本。", "边境口岸的货车排起长队，清关时间拉长，部分订单被推迟或取消。", "消息一出，相关行业股价走低，两国商界呼吁尽快回到谈判桌。"][(year * 3 + a.name.length + b.name.length + Math.round(Math.abs(p.rel))) % 6]],
           importance: 2, cat: "finance", outlet: "cjgc", related: { country: a.id, country2: b.id }, month: 1 + Math.floor(r() * 12), facts: [{ k: "两国关系", v: Math.round(p.rel) }] });
         return;
       }
@@ -128306,10 +128575,10 @@ var HX_GD = (function () {
       general: ["有关问题应在公认原则基础上，通过协商与对话妥善处理。", "我方主张按既有约定办理，不宜单方面改变现状。"]
     },
     manifest: {
-      treaty: ["今天签下的不只是文件，更是对开放与合作的再一次确认。我们欢迎所有愿意平等相待的伙伴。", "这份协议向世界发出了清楚的信息：愿意合作的人会有朋友，选择封闭的人只会更孤单。"],
+      treaty: ["今天签下的这份文件，把开放与合作再确认了一次。愿意平等相待的伙伴，我们都欢迎。", "这份协议向世界发出了清楚的信息：愿意合作的人会有朋友，选择封闭的人只会更孤单。"],
       sanction: ["面对不公正的限制，我们不会沉默，也不会退让半步。", "他们以为压力能让我们低头，但历史一次次证明，这样的算盘打错了。"],
       war: ["我们坚信，任何靠武力改变现状的企图，都得不到时代的承认。", "炮声盖不住人民的呼声。我们站在和平与正义的一边，毫不动摇。"],
-      peace: ["和平不是退让换来的，而是各方选择克制的共同结果。我们愿意为此尽一份力。", "今天我们选择握手，但不会忘记是谁把战火点燃。和平需要所有人共同守护。"],
+      peace: ["和平靠各方都克制一步，单靠谁退让换不来。我们愿意出一份力。", "今天我们选择握手，但不会忘记是谁把战火点燃。和平需要所有人共同守护。"],
       internal: ["人民的意愿高于一切。我们对本国的道路充满信心。", "风雨只会让我们更团结。任何风浪，都动摇不了我们对未来的信念。"],
       general: ["世界足够大，容得下各国共同发展，而不是零和的较量。", "原则不能交易，公道自在人心。我们支持一切有利于和平的努力。"]
     },
@@ -128725,7 +128994,11 @@ var HX_GD = (function () {
   /* 国旗：33 国统一使用矢量旗面（零网络请求，杜绝无 PNG 的 23 国 404 与两套画风叠加） */
   function flagHtml(co, lg, sm) {
     var art = root.HX && HX.intlArt;
-    var svg = (art && co && BY[co.id]) ? art.flagSvg(co.id) : "";
+    var svg = "";
+    if (art && co) {
+      if (!co.id || co.id === "own") svg = art.flagSvg("own");
+      else if (BY[co.id]) svg = art.flagSvg(co.id);
+    }
     if (!svg && co && co.flag && co.flag.length) svg = '<svg class="itl-fsvg" viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="' + co.flag[0] + '"/><circle cx="160" cy="100" r="34" fill="' + (co.flag[1] || "#F3EFE6") + '"/></svg>';
     return '<span class="itl-flag' + (lg ? " lg" : (sm ? " sm" : "")) + '" title="' + esc(co && (co.name || co.short) || "") + '">' + svg + '</span>';
   }
@@ -128976,7 +129249,7 @@ var HX_GD = (function () {
     var s = '<div class="itl-tblwrap"><table class="itl-table"><thead><tr>' + h("", "国家", true) + h("", "洲 / 档位", true, 1) + h("pop", "人口") + h("gdp", "经济总量") + h("pc", "人均") + h("g", "增速", 0, 1) + h("", "通胀", 0, 1) + h("mil", "军力", 0, 1) + h("tech", "科技", 0, 1) + h("", "稳定", 0, 1) + h("rel", "对东澜关系") + h("", "状态", true, 1) + '</tr></thead><tbody>';
     function tr(r, cls) {
       var co = r.co, c = r.c, st = co.id === "own" ? ["本国", "own"] : statusOf(c);
-      var name = co.id === "own" ? '<span class="itl-name">' + esc(co.name) + '</span>' : '<span class="itl-link" onclick="HX.intl.select(\'' + co.id + '\')">' + (root.HX.intl.flagHtml(co, false, true)) + ' <b>' + esc(co.name) + '</b></span>';
+      var name = co.id === "own" ? '<span class="itl-link" style="cursor:default">' + (root.HX.intl.flagHtml(co, false, true)) + ' <b>' + esc(co.name) + '</b></span>' : '<span class="itl-link" onclick="HX.intl.select(\'' + co.id + '\')">' + (root.HX.intl.flagHtml(co, false, true)) + ' <b>' + esc(co.name) + '</b></span>';
       return '<tr class="' + cls + '" data-id="' + co.id + '"><td class="l">' + name + '</td><td class="l m2">' + (co.id === "own" ? "—" : esc(U.contName(co).slice(0, 1) + "洲 · " + U.tierName(co))) + '</td>'
         + '<td>' + fmtPop(c.pop) + '</td><td>' + fmtGdp(c.gdp) + '</td><td>' + fmtPc(c.gdp / c.pop) + '</td><td class="m2" style="color:' + (c.g >= 0 ? "#2F6B52" : "#B03A2E") + '">' + sgn(c.g) + '%</td><td class="m2">' + (co.id === "own" ? "—" : S.r1(c.infl) + "%") + '</td>'
         + '<td class="m2">' + Math.round(c.mil) + '</td><td class="m2">' + Math.round(c.tech) + '</td><td class="m2">' + (co.id === "own" ? "—" : Math.round(c.stability)) + '</td><td style="color:' + relColor(co.id === "own" ? 100 : c.rel) + ';font-weight:700">' + (co.id === "own" ? "—" : Math.round(c.rel)) + '</td>'
@@ -130094,7 +130367,7 @@ var HX_GD = (function () {
       opp: "短期不会挑战体制根本，重点在把执政阵营的失误转成下次选举或预算表决的筹码。",
       reform: "愿意推进有限改革，但一旦触及执政联盟核心利益就会收缩；不宜高估其独立推进能力。",
       security: "愿以安全议题换取预算与人事话语权，对外强硬表态往往先于实际动作，需防擦枪走火。",
-      business: "把对东澜的经贸开放当作增长抓手，但在本国产业受损时会迅速转向保护主义。",
+      business: "把对东澜的经贸开放当作拉动增长的办法，但本国产业受损时会迅速转向保护主义。",
       labor: "真实压力来自就业与物价；若执政阵营无法兑现福利承诺，可能转向更大规模的街头动员。",
       local: "以地方财政与项目落地为交换条件，在中央需要票数或维稳支持时议价能力最强。",
       tech: "倾向用产业政策与技术指标争取预算，政治站队随项目与职级而动，缺乏独立动员基础。",
@@ -131835,7 +132108,7 @@ var HX_GD = (function () {
       ".cmd-card h3{margin:0 0 8px;font-size:14px;color:var(--ink,#27384B);display:flex;justify-content:space-between;align-items:baseline}",
       ".cmd-card h3 em{font-style:normal;font-weight:400;font-size:11.5px;color:var(--ink-3,#5F676E)}",
       ".cmd-row{display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:1.9}",
-      ".cmd-row .nm{flex:none;width:76px;color:var(--ink-2,#4A5666);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".cmd-row .nm{flex:none;width:92px;color:var(--ink-2,#4A5666);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
       ".cmd-row .bar{flex:1;height:8px;border-radius:4px;background:#EDE7D8;overflow:hidden}",
       ".cmd-row .bar i{display:block;height:100%;background:var(--seal,#8C3A2B)}",
       ".cmd-row .vv{flex:none;min-width:84px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink,#27384B)}",
@@ -131937,7 +132210,7 @@ var HX_GD = (function () {
         var fb = (fst.list || []).slice(0, 5).map(function (r) {
           var sh = Math.round(fin(r.share, 0) * 100);
           var col = (FX.PLATFORM && FX.PLATFORM[r.home || r.k] && FX.PLATFORM[r.home || r.k].color) || "#8C3A2B";
-          return '<div class="cmd-row"><span class="nm" style="width:64px">' + esc(r.n || r.k) + '</span><div class="bar"><i style="width:' + clamp(sh, 0, 100) + '%;background:' + col + '"></i></div><span class="vv">' + sh + '%</span></div>';
+          return '<div class="cmd-row"><span class="nm" style="width:96px">' + esc(r.n || r.k) + '</span><div class="bar"><i style="width:' + clamp(sh, 0, 100) + '%;background:' + col + '"></i></div><span class="vv">' + sh + '%</span></div>';
         }).join("");
         facHtml = '<div class="cmd-card"><h3>派系格局 <em>在册 ' + fst.total + ' 人</em></h3>' + (fb || '<div class="stat-help">尚未形成派系分布。</div>')
           + '<div class="cmd-tags" style="margin-top:8px"><span class="cmd-tag">合流 ' + mN + ' 对</span><span class="cmd-tag">角力 ' + rN + ' 对</span></div>'
@@ -132211,25 +132484,39 @@ var HX_GD = (function () {
   var OUTLET_TAIL = {
     zsrb: ["（《中枢日报》在文末强调，这一进展与年度整体部署保持一致。）",
       "（通稿最后照例落到部署上：各地各部门要抓好落实。）",
-      "（《中枢日报》把这条稿子放在要闻版偏下的位置，配了一段编后话。）"],
+      "（《中枢日报》把这条稿子放在要闻版偏下的位置，配了一段编后话。）",
+      "（《中枢日报》在末尾附了短评：方向已经明确，接下来看各地怎么落。）",
+      "（通稿没有展开细节，只在最后一句点了几个责任部门。）"],
     dfrb: ["（地方媒体更关心的是：这些变化到了基层，具体落在谁头上。）",
       "（稿子见报前，编辑又给乡镇打了个电话，把报上来的数核了一遍。）",
-      "（地方媒体追问的是执行：文件到了县里，谁来干、钱从哪出。）"],
+      "（地方媒体追问的是执行：文件到了县里，谁来干、钱从哪出。）",
+      "（稿子发在地方新闻版，编辑在标题里加了“落实”两个字。）",
+      "（记者回程时又去了一趟现场，工人们说，先看下个月钱到不到账。）"],
     cjgc: ["（《财经观察》提醒，单看一年的数字不够，还要看后续财源与支出结构能否支撑。）",
       "（《财经观察》在文末附了一张表，把前后三年的数摆在一起看。）",
-      "（《财经观察》的结论留了余地：账面上过得去，结构上还有疑问。）"],
+      "（《财经观察》的结论留了余地：账面上过得去，结构上还有疑问。）",
+      "（《财经观察》采访的两位研究员看法不一，争论点落在明年的付息压力上。）",
+      "（《财经观察》把这条放在二版，标题下加了一行小字：数据来自公开账本。）"],
     hqss: ["（环球通讯社将把这条消息编入面向海外的每日快讯。）",
       "（环球通讯社的英文稿比中文稿短，重点放在对境外投资者的影响。）",
-      "（这条消息先由环球通讯社发出，随后被几家海外媒体转引。）"],
+      "（这条消息先由环球通讯社发出，随后被几家海外媒体转引。）",
+      "（环球通讯社在快讯末尾标了汇率与大宗商品价格，供海外客户参考。）",
+      "（驻当地记者补充说，街头反应平淡，市场还在等更具体的细则。）"],
     cygc: ["（《产业前沿》认为，真正值得跟踪的是订单、用工与上下游的连带反应。）",
       "（《产业前沿》跑了几家配套厂，听到的说法不完全一致。）",
-      "（《产业前沿》把这条归入产业观察栏，附了一份上下游企业名单。）"],
+      "（《产业前沿》把这条归入产业观察栏，附了一份上下游企业名单。）",
+      "（《产业前沿》在文末列了三家可比公司，提醒读者留意毛利率变化。）",
+      "（《产业前沿》记者了解到，协会下周打算开一场小范围座谈会。）"],
     mszk: ["（《民生周刊》将继续走访受影响最直接的普通人。）",
       "（《民生周刊》的记者在稿子末尾留了读者来电的号码。）",
-      "（《民生周刊》更在意的是菜价、学费和药费这些具体的账。）"],
+      "（《民生周刊》更在意的是菜价、学费和药费这些具体的账。）",
+      "（《民生周刊》在稿子旁边配了一张照片：菜市场里人不多。）",
+      "（《民生周刊》的编辑说，读者最常问的还是这些事跟自己家有什么关系。）"],
     ggpl: ["（《公共评论》认为，成绩之外，代价同样值得追问。）",
       "（《公共评论》的稿子没有下结论，只把几个问题摆了出来。）",
-      "（《公共评论》在文末点名追问：这件事由谁拍板，出了问题谁负责。）"]
+      "（《公共评论》在文末点名追问：这件事由谁拍板，出了问题谁负责。）",
+      "（《公共评论》把不同意见并排放在一起，没有替读者做判断。）",
+      "（《公共评论》的编辑在按语里提醒：数字好看，也要看谁承担了成本。）"]
   };
   function outletLine(id, seed) {
     var arr = OUTLET_TAIL[id];
@@ -132241,13 +132528,19 @@ var HX_GD = (function () {
   var OUTLET_LEAD = {
     ggpl: ["同一件事，《公共评论》换了另一个角度来写。",
       "《公共评论》的稿子放在评论版，开头先摆了两个疑问。",
-      "换到《公共评论》的版面，落笔不在成绩上，先算这笔账的代价。"],
+      "换到《公共评论》的版面，落笔不在成绩上，先算这笔账的代价。",
+      "《公共评论》开篇先引了两位当事人的话，随后才摆出编辑部的看法。",
+      "这篇评论写得克制，只问了三件事：钱从哪来、事谁来办、后果谁担。"],
     zsrb: ["《中枢日报》把这条消息放回年度部署里看。",
       "同一件事，《中枢日报》的稿子写得更短，落点全在落实。",
-      "《中枢日报》照例按通稿的口气处理，标题比原稿平一些。"],
+      "《中枢日报》照例按通稿的口气处理，标题比原稿平一些。",
+      "《中枢日报》把它放在二版头条，标题下面署了本报记者。",
+      "《中枢日报》的处理很稳：先引文件，再列事实，最后提了一句要求。"],
     mszk: ["《民生周刊》的记者换了个问法：这事落到普通人身上是什么样。",
       "同一件事，《民生周刊》从街面上写起，先去了两户人家。",
-      "《民生周刊》的稿子不谈大盘，只记了几户人家的说法。"],
+      "《民生周刊》的稿子不谈大盘，只记了几户人家的说法。",
+      "《民生周刊》的记者在菜市场蹲了一上午，稿子从一把青菜的价格写起。",
+      "《民生周刊》把话筒递给了一位排队交费的老人，先听他把话说完。"],
     dfrb: ["地方媒体的稿子从基层执行写起，先问县里接不接得住。",
       "同一件事，地方媒体更关心落到乡镇这一级还剩多少。",
       "稿子从街道和村里写起，头一段就是干部的原话。"],
@@ -132685,7 +132978,7 @@ var HX_GD = (function () {
           sub: "两派在预算与项目上的口径明显靠近",
           body: [
             txt + "。",
-            "接近两派的人士说，所谓合流不是签了字，而是彼此开始替对方说话：预算会上递话、项目清单上互相照应，表态的顺序也渐渐一致。",
+            "接近两派的人士说，所谓合流，先是从互相替对方说话开始的：预算会上递个话，项目清单上互相照应，表态的顺序也慢慢一致了。",
             outletLine("ggpl")
           ],
           facts: [{ k: "派系", v: an }, { k: "另一派", v: bn }, { k: "动态", v: "合流" }],
@@ -132899,7 +133192,7 @@ var HX_GD = (function () {
             en.name + "目前处于" + _stageTxt + "阶段。企业池数据显示，其年营收约 " + rev + " 万元，纳税约 " + _tax + " 万元。",
             "按企业池月度口径，" + en.name + "属" + _stageTxt + "阶段，一年营收约 " + rev + " 万元，纳税约 " + _tax + " 万元。"
           ][_ev],
-          "企业用工与订单情况总体平稳；产业链上下游与出口变化仍是后续需要关注的因素。"
+          ["企业用工与订单情况总体平稳；产业链上下游与出口变化仍是后续需要关注的因素。", "眼下车间开工正常，订单排到下一季度，但原料价格和外需走势还得盯着。", "企业负责人说，今年产销大体平稳，最担心的是回款慢和熟练工流失。", "从用电、用工和纳税数据看，经营暂稳；出口订单的波动还没有完全传导过来。", "厂里今年没裁人，还添了几台设备；至于明年，得看上下游需求能不能接上。", "产销数字看着平稳，利润薄了不少，企业正打算把一部分产能转到内销。"][(year * 11 + month * 5 + en.name.length + Math.round(fin(en.employees, 0))) % 6]
         ],
         facts: [{ k: "企业", v: en.name }, { k: "营收", v: rev + " 万元" }, { k: "员工", v: _emp + " 人" }],
         eventKey: "ment:" + en.name + ":" + year
@@ -132914,11 +133207,11 @@ var HX_GD = (function () {
         made = {
           cat: "society", importance: 1, outlet: "mszk", ticker: true, year: year, month: month,
           title: pv + "居民账本：" + h.name + "月收入 " + inc + " 元，教育医疗支出占 " + share + "%",
-          sub: "《民生周刊》月度走访：一户普通家庭的收支与盼头",
+          sub: ["《民生周刊》月度走访：一户普通家庭的收支与盼头", "《民生周刊》记者入户：这个月的钱花在哪儿了", "《民生周刊》样本户手记：收入、开销与一点念想", "《民生周刊》月度账本：普通人家的进项与难处", "《民生周刊》记者蹲点：一户人家的一个月", "《民生周刊》走访手记：账本背后的日子", "《民生周刊》月度回访：这一家今年过得怎样", "《民生周刊》入户调查：吃穿用度与孩子学费"][(year * 13 + month * 7 + pv.length * 3 + h.name.length + inc) % 8],
           body: [
             h.name + "住在" + pv + "，家庭住房为「" + (h.housing || "住房") + "」，面积约 " + Math.round(fin(h.area, 0)) + " 平方米；家庭月收入约 " + inc + " 元，月消费约 " + Math.round(fin(h.consumption, 0)) + " 元，教育月支出 " + edu + " 元、医疗月支出 " + med + " 元。",
-            "按此计算，教育医疗两项约占家庭月收入的 " + share + "%。" + (fin(h.sat, 0) >= 70 ? "受访者表示日子还算过得去，最大的盼头是孩子。" : (fin(h.sat, 0) >= 50 ? "受访者说，紧巴巴地过，最怕家里有人生病。" : "受访者说，账算到月底总是差一截。")),
-            "家庭生活满意度 " + Math.round(fin(h.sat, 0)) + "（百分制）。样本随本省经济与民生状况逐年变化。"
+            "按此计算，教育医疗两项约占家庭月收入的 " + share + "%。" + [["受访者表示日子还算过得去，最大的盼头是孩子。", "这家人说，吃穿不愁，就是房价和学费还得慢慢攒。", "男主人说，今年收入比去年强一点，想给家里添台冰箱。", "女主人笑着说，日子过得去，盼着孩子能考上好学校。"], ["受访者说，紧巴巴地过，最怕家里有人生病。", "家里老人说，每月药费占去一大块，别的都能省，这个省不了。", "女主人算了算账，说最怕厂里效益不好，工资一拖就是几个月。", "这家人说，平常还能维持，一遇上学费或住院就得东拼西凑。"], ["受访者说，账算到月底总是差一截。", "男主人叹了口气，说这个月工钱还没结清，只能先紧着孩子用。", "家里人说，能省的都省了，再往下不知道还能从哪里抠。", "女主人说，眼下靠打零工撑着，心里没底，怕忽然没活干。"]][fin(h.sat, 0) >= 70 ? 0 : (fin(h.sat, 0) >= 50 ? 1 : 2)][(year + month + h.name.length + inc) % 4],
+            "家庭生活满意度 " + Math.round(fin(h.sat, 0)) + "（百分制）。" + ["样本随本省经济与民生状况逐年变化。", "以上数据来自本月入户抽样，不同家庭差别不小。", "记者的记录本上还有几户不愿具名，情况与此相近。", "这组数字只代表这一户，放到全省只能作个参照。"][(year * 7 + month + h.name.length) % 4]
           ],
           facts: [{ k: "地区", v: pv }, { k: "月收入", v: inc + " 元" }, { k: "教育医疗占比", v: share + "%" }, { k: "满意度", v: Math.round(fin(h.sat, 0)) }],
           eventKey: "mhh:" + pv + ":" + year
@@ -132934,7 +133227,7 @@ var HX_GD = (function () {
         sub: "地区财政月度观察：债务余额 " + wan(debt2),
         body: [
           "据地区财政账本，" + row.name + "当前财政收入 " + wan(rev2) + "、支出 " + wan(exp2) + "，收支" + (rev2 >= exp2 ? "结余 " : "缺口 ") + wan(Math.abs(rev2 - exp2)) + "；债务余额 " + wan(debt2) + "。",
-          "财政支出优先保障基本民生、工资与运转；债务付息与刚性支出对建设空间的挤压，仍是各地面临的共同约束。"
+          ["财政支出优先保障基本民生、工资与运转；债务付息与刚性支出对建设空间的挤压，仍是各地面临的共同约束。", "从账面上看，保工资、保运转、保基本民生排在前面，能留给新项目的钱不多。", "当地财政人士说，今年收支持平已属不易，明年的付息压力还得提前打算。", "支出的大头是教育和社保，项目建设的钱主要靠上级转移支付和专项债。", "收入端受企业效益影响明显，支出端刚性又强，腾挪空间比数字上看起来更窄。", "财政部门表示，将继续压减一般性支出，把有限的钱先用在民生兜底上。"][(year + month + row.name.length + Math.round(debt2)) % 6]
         ],
         facts: [{ k: "地区", v: row.name }, { k: "财政收入", v: wan(rev2) }, { k: "债务余额", v: wan(debt2) }],
         related: { regions: [row.name] }, eventKey: "mfis:" + row.name + ":" + year
@@ -133208,7 +133501,7 @@ var HX_GD = (function () {
       var art = add(G, {
         cat: w.cat || "nation", importance: 2, outlet: "zsrb", ticker: true,
         title: "专项督查通报：" + regTxt + dim.d + "问题整改完成率 " + rate + "%",
-        sub: "督办闭环 · " + (rate >= 85 ? "整改总体到位，个别问题挂牌督办" : "多数问题已整改，仍有事项限期补课"),
+        sub: "督办情况 · " + (rate >= 85 ? "整改总体到位，个别问题挂牌督办" : "多数问题已整改，仍有事项限期补课"),
         body: [
           "专项督查组通报：针对「" + w.title + "」的" + dim.d + "专项督查已完成，问题清单逐项销号，整改完成率 " + rate + "%。",
           (rate >= 85 ? "通报指出，多数问题已整改到位，对个别反复出现的问题实行挂牌督办。" : "通报指出，仍有部分事项未按期整改，已责成有关方面限期补课并报送说明。"),
@@ -134102,13 +134395,13 @@ var HX_GD = (function () {
         { at: 0, tag: "预警", head: isFlood ? "水文部门升级发布预警" : "气象部门发布干旱橙色预警", text: (isFlood ? "受上游来水与本地强降雨叠加影响，" + prov + "多处河段水位快速上涨，部分站点超过警戒水位。" : prov + "连续少雨，主要水库蓄水量低于常年同期，部分灌区出现旱情。") + "应急部门已向重点乡镇发出通知，要求提前转移危险区域群众。", ticker: prov + "发布" + (isFlood ? "洪水" : "干旱") + "预警", map: "地图变化：" + prov + "受灾风险图层亮起" },
         { at: 0, tag: "灾情", head: "受灾人口约 " + moved + " 万人，紧急转移安置", text: "据初步统计，" + prov + "受灾人口约 " + moved + " 万人，紧急转移安置 " + moved + " 万人，部分低洼地段进水，若干道路与供电线路中断。", quote: { who: "受灾村民", role: prov + "居民", say: "水来得快，村干部半夜敲门叫我们往高处走，家里东西没顾上拿。" }, ticker: "紧急转移安置 " + moved + " 万人", map: "地图变化：" + prov + "部分道路中断、安置点启用" },
         { at: 1, tag: "抢险", head: "抢险力量集结，重点部位昼夜值守", text: "救援队伍、民兵与基层干部投入抢险，重点堤段与险工险段安排专人值守。物资调拨与群众安置同步展开。", quote: l1 ? { who: l1.name, role: l1.post + " · " + l1.dept, say: "先保人，再保财产。每一个转移群众的安置点都要有人负责到底。" } : { who: "应急指挥部负责人", role: "属地应急部门", say: "先保人，再保财产，安置点必须有人负责到底。" }, ticker: "抢险力量抵达重点险段", map: "地图变化：抢险通道与安置点标注更新" },
-        { at: 2, tag: "复盘", head: "险情趋缓，转入安置与灾后复盘", text: "随着天气过程减弱，险情总体趋缓。卫生防疫、房屋安全鉴定与农业补种陆续展开；此次灾害暴露出的排涝与预警短板，将进入整改清单。", ticker: "灾后安置与复盘启动", map: "地图变化：灾情图层逐步降级" }
+        { at: 2, tag: "总结", head: "险情趋缓，转入安置与灾后总结", text: "随着天气过程减弱，险情总体趋缓。卫生防疫、房屋安全鉴定与农业补种陆续展开；此次灾害暴露出的排涝与预警短板，将进入整改清单。", ticker: "灾后安置与总结启动", map: "地图变化：灾情图层逐步降级" }
       ],
       total: 3,
       result: {
         head: "后续结果", text: prov + "灾情总体得到控制，转移群众陆续返回或得到安置。灾害造成的直接损失与重建支出，将体现在地方财政与来年预算中。",
         facts: [{ k: "地区", v: prov }, { k: "受灾人口", v: moved + " 万人" }, { k: "转移安置", v: moved + " 万人" }],
-        news: { cat: "breaking", title: prov + (isFlood ? "汛情趋缓：转移群众得到安置，重建与复盘启动" : "旱情趋缓：抗旱调度持续，农业损失待评估"), sub: "突发灾害追踪报道", body: [prov + "遭遇" + kind + "，紧急转移安置 " + moved + " 万人。", "目前险情总体趋缓，卫生防疫、房屋鉴定与农业补种陆续展开。", "此次灾害暴露的排涝与预警短板已列入整改清单，相关重建支出将体现在来年财政预算中。"], outlet: "hqss", importance: 3, img: "ev-flood", ticker: true, facts: [{ k: "地区", v: prov }, { k: "转移安置", v: moved + " 万人" }] }
+        news: { cat: "breaking", title: prov + (isFlood ? "汛情趋缓：转移群众得到安置，重建与总结启动" : "旱情趋缓：抗旱调度持续，农业损失待评估"), sub: "突发灾害追踪报道", body: [prov + "遭遇" + kind + "，紧急转移安置 " + moved + " 万人。", "目前险情总体趋缓，卫生防疫、房屋鉴定与农业补种陆续展开。", "此次灾害暴露的排涝与预警短板已列入整改清单，相关重建支出将体现在来年财政预算中。"], outlet: "hqss", importance: 3, img: "ev-flood", ticker: true, facts: [{ k: "地区", v: prov }, { k: "转移安置", v: moved + " 万人" }] }
       }
     };
   }
@@ -136407,8 +136700,8 @@ var HX_GD = (function () {
 /* ============================================================
    HX.music —— 音乐鉴赏室与统一声音设置（V9.0 第十三章 · 视听整改 v3 版）
    ------------------------------------------------------------
-   · 43 首正式配乐全部上线（原创谱面编曲 + GeneralUser GS 多声部采样离线渲染），
-     覆盖 10 类场景、5 组人物常态/命运低谷变奏、7 首独立结局曲与 2 首特殊曲。
+   · 72 首正式配乐全部上线（原创谱面编曲 + GeneralUser GS 多声部采样离线渲染），
+     覆盖 10 首场景主题、9 首国际场景、34 首国家专属、10 首人物常态/命运变奏与 9 首独立结局曲。
    · 鉴赏室试听走 HX.musicdyn 唯一 BGM 引擎（与自动场景配乐互斥），离开音乐屏
      或点「回到场景配乐」即恢复随场景切换；不再自动探测或播放临时合成音。
    · 本屏同时提供玩家向四项独立声音设置：音乐开关、音乐音量、音效开关、音效音量。
@@ -136429,7 +136722,7 @@ var HX_GD = (function () {
   var CATS = [["all", "全部"], ["theme", "场景主题"], ["ending", "结局与特殊曲"], ["intl", "国际外交"], ["country", "国家主题"], ["npc", "人物与命运"], ["fav", "我的收藏"]];
   var CAT_NAME = { theme: "场景主题", ending: "结局与特殊曲", intl: "国际外交", country: "国家主题", npc: "人物与命运" };
 
-  /* 全部 43 首正式交付曲目：file、dur、loop 与 music/manifest.json 一致 */
+  /* 全部 72 首正式交付曲目：file、dur、loop 与 music/manifest.json 一致 */
   var TRACKS = [
   {
     "id": "shanhe",
@@ -137328,7 +137621,7 @@ var HX_GD = (function () {
       else if (typeof root.playMusic === "function") { root.playMusic(e.file, !!t.loop); ok = true; }
     } catch (e2) { }
     var M = ensure(G);
-    if (M && ok) { M.played[t.id] = (M.played[t.id] || 0) + 1; M.last = t.id; }
+    if (M && ok && !D) { M.played[t.id] = (M.played[t.id] || 0) + 1; M.last = t.id; }
     if (typeof root.save === "function") { try { root.save(); } catch (e3) { } }
     if (typeof root.render === "function") root.render();
     return !!ok;
@@ -137534,7 +137827,7 @@ var HX_GD = (function () {
       + '<div class="mus-hero-btns">'
       + '<button type="button" class="mus-btn' + (st.playing ? " on" : "") + '" onclick="HX.music.' + (st.playing ? "stop()" : "backToAuto()") + '">' + (st.playing ? "■ 停止" : "▶ 恢复场景配乐") + '</button>'
       + (st.manual ? '<button type="button" class="mus-btn nav" onclick="HX.music.backToAuto()">↻ 回到场景自动配乐</button>' : "")
-      + '<button type="button" class="mus-btn" onclick="HX.music.setTab(\'theme\')">场景主题 9 首</button>'
+      + '<button type="button" class="mus-btn" onclick="HX.music.setTab(\'theme\')">场景主题 10 首</button>'
       + '<button type="button" class="mus-btn" onclick="HX.music.setTab(\'npc\')">人物与命运 10 首</button>'
       + '</div></div></div>' + settings + '</div>';
 
@@ -137542,11 +137835,11 @@ var HX_GD = (function () {
 
     var credits = '<details class="mus-credits"><summary>作曲、音源与商业授权说明（GeneralUser GS License v2.0）</summary>'
       + '<p><b>统一美学「庙堂与人间」</b>：山河（M1）、仕途（M2）、暗流（M3）、人间（M4）四组核心动机贯穿场景与人物曲。人物曲提供「常态 + 命运低谷」双版本，随人物审查、落马、病弱、退休或关系破裂自动切换变奏；七种结局各有独立成曲，自然收束不再循环。</p>'
-      + '<p><b>作曲与编曲</b>：《红线之上》项目组原创谱面与编曲，不含现成商业歌曲旋律。41 首器乐采用 <b>GeneralUser GS SoundFont</b>（作者 <b>S. Christian Collins</b>，许可证 <b>GeneralUser GS License v2.0</b>，允许商业使用与再分发，须保留署名）经 tinysoundfont 多声部离线采样渲染；另 2 首特殊曲（《冷水》《画像之前》）为项目自有录音经厅堂卷积立体声重建。</p>'
-      + '<p><b>交付规格</b>：44.1kHz 立体声 MP3（160kbps），循环曲 RMS 统一对齐（曲目间响度差 &lt; 0.3dB），首尾无缝交叠。署名与许可全文见 <a href="music/LICENSE-GeneralUser-GS.txt" target="_blank" rel="noopener">GeneralUser GS License v2.0 全文</a> 与 <code>music/CREDITS.md</code>。音效使用 CC0 1.0 公共领域拟音素材加工（详见 <code>audio/sfx/CREDITS.md</code>）。</p></details>';
+      + '<p><b>作曲与编曲</b>：《红线之上》项目组原创谱面与编曲，不含现成商业歌曲旋律。70 首器乐采用 <b>GeneralUser GS SoundFont</b>（作者 <b>S. Christian Collins</b>，许可证 <b>GeneralUser GS License v2.0</b>，允许商业使用与再分发，须保留署名）经 tinysoundfont 多声部离线采样渲染；另 2 首特殊曲（《冷水》《画像之前》）为项目自有录音经厅堂卷积立体声重建。</p>'
+      + '<p><b>交付规格</b>：44.1kHz 立体声 MP3（160kbps），循环曲 RMS 统一到同一响度（曲目间响度差 &lt; 0.3dB），首尾无缝交叠。署名与许可全文见 <a href="music/LICENSE-GeneralUser-GS.txt" target="_blank" rel="noopener">GeneralUser GS License v2.0 全文</a> 与 <code>music/CREDITS.md</code>。音效使用 CC0 1.0 公共领域拟音素材加工（详见 <code>audio/sfx/CREDITS.md</code>）。</p></details>';
 
     var top = (typeof root.screenTop === "function")
-      ? root.screenTop("音乐鉴赏室", "原创配乐 43 首全上线 · 10 类场景 · 人物命运变奏 · 独立结局", '<button type="button" class="icon-btn" onclick="closeScreen()">返回</button>')
+      ? root.screenTop("音乐鉴赏室", "原创配乐 " + TRACKS.length + " 首全上线 · 34 国专属 · 人物命运变奏 · 独立结局", '<button type="button" class="icon-btn" onclick="closeScreen()">返回</button>')
       : "";
     return '<div class="screen mus-wrap"><style>' + CSS + '</style><div class="screen-in">' + top
       + '<div class="screen-body">' + hero + tabs + body + credits + '</div></div></div>';
@@ -144494,7 +144787,7 @@ function meetOrdersCardHtml(){
     },
     cost: ["一顿饭的工夫，外加一句往后要还的话。", "要挑时辰，也要挑地方，办公室谈不了这件事。"],
     cond: {
-      hi: ["你得先有让他欠你一次的机会。", "你得让他明白让这一手不是白让，往后还有得还。"],
+      hi: ["你得先有让他欠你一次的机会。", "你得让他知道，这一手不是白让的，往后得还。"],
       lo: ["他手上得欠着你至少一份人情，不然这一口开不了。", "他自家也得有一条退路，才敢把这一格让出来。"]
     },
     risk: ["他若觉得你在逼人，这个人情就变成了仇。", "让了一次就有第二次，他会防着你年年开口。"],
@@ -145876,7 +146169,14 @@ function meetOrdersCardHtml(){
   }
 
   function setDest(k) {
-    if (SEL === k) return false;
+    if (SEL === k) {
+      try {
+        var d0 = dests(root.G).filter(function (d) { return d.id === k; })[0];
+        var lbl = d0 ? (d0.title + (d0.km == null ? "" : "（约 " + d0.km + " km）")) : "当前选中项";
+        root.toast("目的地已经是 " + lbl + "，下方行程安排与到站信息保持展开。");
+      } catch (eT) { }
+      return false;
+    }
     SEL = k;
     if (refreshTravelDest()) return true;
     try { root.render(); } catch (e) { }
@@ -147152,60 +147452,60 @@ function meetOrdersCardHtml(){
   /* ---------- 语域底子：同一话题，五路人五套话 ---------- */
   var POOLS = {
     greet: {
-      leader: ["来了？坐。", "这一段忙什么去了，也不见你上来。"],
-      organ: ["哟，稀客。今天怎么想起上我这儿来了？", "坐吧，茶杯在柜子里，自己倒。"],
-      grass: ["来了啊，快坐，别站着。", "正说这两天怎么没见着你呢。"],
-      biz: ["稀客稀客，快进来。", "来得正好，茶刚泡上。"],
-      close: ["你来了？吃饭没有？", "来了就好，坐下说。"]
+      leader: ["进来吧，门没锁。坐。", "这一阵没见你上来，手头的事忙完了？", "先等我把这个电话接完。坐，茶自己倒。", "哟，今天怎么有空过来？"],
+      organ: ["哟，稀客。今天怎么想起上我这儿来了？", "坐吧，茶杯在柜子里，自己拿。", "正好，我这份材料看了一半，脑子发胀，陪我说两句话。", "你来得巧，再晚十分钟我就去开会了。"],
+      grass: ["来了啊，快坐，别站着。", "正说这两天怎么没见着你呢。", "外头风大，把门带上。坐，喝水不？", "你来得正好，我这儿刚蒸了一锅红薯。"],
+      biz: ["稀客稀客，快进来。", "来得正好，茶刚泡上。", "今天不忙？坐，烟在桌上。", "你可是有阵子没露面了。坐吧。"],
+      close: ["你来了？吃饭没有？", "来了就好，坐下说。", "怎么瘦了？最近没好好吃饭吧。", "外头冷不冷？先把外套脱了。"],
     },
     chat: {
-      leader: ["这一摊局面，看着平，底下暗流不少。", "你年轻，多看多听，少表态。"],
-      organ: ["机关里这些天，材料比人多。", "会一场接一场，正经事都在会外头。"],
-      grass: ["今年雨水还行，庄稼有指望。", "街面上安稳，没出什么大事。"],
-      biz: ["今年生意难做，做一单是一单。", "外头看着热闹，钱都压在账上。"],
-      close: ["老样子，忙归忙，日子还得过。", "家里都好，就是老人年纪大了。"]
+      leader: ["最近上面抓得紧，谁也不敢松口气。", "有些话听听就过，别往心里搁。", "你年轻，多下去走走，比在办公室里听汇报强。", "这几件事凑在一块儿，不好办。"],
+      organ: ["材料比人多，一份接一份。", "会一场接一场，正经事都在会外头。", "我们这科室，忙的忙死，闲的闲死。", "这阵子光顾着应付检查，正经活没干多少。"],
+      grass: ["今年雨水还行，庄稼有指望。", "街上倒安稳，就是年轻人都出去打工了。", "这几天村里为修路占地的事，又在嘀咕。", "集上菜价涨了一点，还能过。"],
+      biz: ["今年生意难做，做一单是一单。", "外头看着热闹，钱都压在账上。", "原材料又涨价了，报价都不敢报死。", "最近查得严，能不开的票就不开了。"],
+      close: ["老样子，忙归忙，日子还得过。", "家里都好，就是老人年纪大了。", "孩子最近不听话，气得我够呛。", "也没啥新鲜的，一天天就这么过。"],
     },
     life: {
-      leader: ["身体还撑得住，就是觉少。", "孩子在外头读书，一年见不着一回。"],
-      organ: ["还行，前阵子体检，血压有点高。", "老人刚出院，家里事压着。"],
-      grass: ["都挺好，就是老娘这两年不利索。", "孩子上学要花钱，愁一阵是一阵。"],
-      biz: ["忙，人也累，钱还紧。", "家里都好，就是顾不上。"],
-      close: ["老毛病，不碍事。", "孩子今年升了学，学费不少。"]
+      leader: ["身体还撑得住，就是觉少。", "孩子在外头读书，一年见不着一回。", "前阵子体检，医生让少喝酒，少不得还得喝。", "老母亲住在我这儿，晚上起夜两回，我也跟着醒。"],
+      organ: ["还行，前阵子体检，血压有点高。", "老人刚出院，家里单位两头跑。", "腰椎不好，坐久了站不起来。", "最近睡得浅，一点动静就醒。"],
+      grass: ["都挺好，就是老娘这两年不利索。", "孩子上学要花钱，愁一阵是一阵。", "今年收成还成，就是腰累坏了。", "家里喂了两头猪，过年能卖个价。"],
+      biz: ["忙，人也累，钱还紧。", "家里都好，就是顾不上。", "天天陪客户喝酒，胃早喝坏了。", "孩子送寄宿学校了，省得跟着我熬夜。"],
+      close: ["老毛病，不碍事。", "孩子今年升了学，学费不少。", "最近腰疼，贴了几贴膏药。", "还行，就是家里事多，顾不上你。"],
     },
     family: {
-      leader: ["家里的事我管得少，都是你嫂子操心。", "孩子考学那阵，我一次也没陪过。"],
-      organ: ["老人身体最要紧，别的都好说。", "家里还过得去，不叫我操心。"],
-      grass: ["老人孩子都在跟前，热热闹闹。", "家里事多，钱不够花也是常事。"],
-      biz: ["家里还行，孩子在外头念书。", "爱人在家看着摊子，也累。"],
-      close: ["家里都好，就是念叨你。", "老人这两天还问起你。"]
+      leader: ["家里的事我管得少，都是你嫂子操心。", "孩子考学那阵，我一次也没陪过。", "老人接来住了，可我一早出门，到晚上才见着面。", "闺女打电话来，说周末回来吃饭，我让厨房多备两个菜。"],
+      organ: ["老人身体最要紧，别的都好说。", "家里还过得去，不叫我操心。", "孩子写作业得盯着，不然就磨洋工。", "爱人在医院上班，两口子都忙，饭常凑合。"],
+      grass: ["老人孩子都在跟前，热热闹闹。", "家里事多，钱不够花也是常事。", "儿子儿媳出去打工了，孙子丢给我们带。", "老娘耳朵背了，跟她说话得喊。"],
+      biz: ["家里还行，孩子在外头念书。", "爱人在家看着摊子，也累。", "闺女说不愿接我的班，嫌这行太累。", "老人过寿，亲戚来了四桌，忙了三天。"],
+      close: ["家里都好，就是念叨你。", "老人这两天还问起你。", "你上次送来的茶叶，我爸舍不得喝。", "孩子说想你了，哪天有空来家里吃个饭。"],
     },
     work: {
-      leader: ["手上的事千头万绪，一根线都不能松。", "会上定了的，落到下面就打了折扣。"],
-      organ: ["材料、报表、检查，一样压一样。", "我这摊看着顺，窟窿只有自己知道。"],
-      grass: ["上面千条线，下面一根针。", "事不难，难在没人手、没钱。"],
-      biz: ["政策一年一变，我们得跟着转。", "项目压着，资金还没到位。"],
-      close: ["还是那份活，忙不完。", "干着呗，还能咋样。"]
+      leader: ["手上的事千头万绪，一根线都不能松。", "会上定了的，落到下面就打了折扣。", "最怕的是事多，出了事还没人敢报。", "有些部门报喜不报忧，我只能自己下去看。"],
+      organ: ["材料、报表、检查，一样压一样。", "我这摊看着顺，窟窿只有自己知道。", "昨天加班到十一点，今天一早又来一摞文件。", "上面要的口径和下面报的情况，常常对不上。"],
+      grass: ["上面千条线，下面一根针。", "事不难，难在没人手、没钱。", "一天接了七个电话，五个都是催表的。", "有些事我们说了不算，可群众只找我们。"],
+      biz: ["政策一年一变，我们得跟着转。", "项目压着，资金还没到位。", "招人难，年轻人干两天嫌累就走了。", "货款拖了半年，工人工资还得发。"],
+      close: ["还是那份活，忙不完。", "干着呗，还能咋样。", "最近老加班，家里都埋怨了。", "凑合干，等过两年看有没有机会换个岗。"],
     },
     past: {
-      leader: ["我是从乡里一步步上来的，哪个坎都没躲过。", "年轻时在乡政府住过三年，铺盖卷一放就是家。"],
-      organ: ["科员一干八年，那几年最难熬。", "换过三个地方，每回都从头学起。"],
-      grass: ["我就在这儿干了半辈子，土都熟了。", "从村里会计做起，一步一步走到今天。"],
-      biz: ["起家那会儿摆过地摊，赔得底掉也没回头。", "从车间干起来的，什么活都摸过。"],
-      close: ["这些年走过来，也就这么回事。", "苦都吃过，不提了。"]
+      leader: ["我在乡里待过几年，那时候下村全靠自行车。", "刚参加工作那会儿，一个月工资几十块，还得寄一半回家。", "年轻时也在办公室熬夜写过材料，写到天亮是常有的事。", "这些年挨过的批评不少，有几回到现在还记得。"],
+      organ: ["科员一干八年，同批的人早调走了。", "换过三个地方，每回都从头学起。", "刚来那会儿，连会议纪要的格式都写不对，被科长退回来三次。", "熬过两回机构改革，岗位说没就没了。"],
+      grass: ["我就在这儿干了半辈子，哪条路是啥时候修的我都记得。", "从村里会计做起，一步一步走到今天。", "以前收提留、搞计生，什么难事都上过手。", "刚参加工作那阵，下村吃饭还得自己带粮票。"],
+      biz: ["起家那会儿摆过地摊，赔得底掉也没回头。", "从车间干起来的，什么活都摸过。", "第一笔生意赚了三百块，高兴得一晚上没睡着。", "早些年跑供销，火车一坐就是两天两夜。"],
+      close: ["这些年走过来，也就这么回事。", "苦都吃过，不提了。", "你小时候还老跟着我去单位，记得不？", "你爸当年那股犟劲，跟你一模一样。"],
     },
     thanks: {
-      leader: ["跟我还客气？该做的我做。", "你有这份心就够了，别学外头那套。"],
-      organ: ["谢什么，都是一条船上的人。", "你这话说得我不好意思。"],
-      grass: ["说这些见外了不是。", "你能想着我，比什么都强。"],
-      biz: ["客气啥，往后有事招呼一声。", "这份心意我记着。"],
-      close: ["跟我还说这个。", "行了行了，我领你的情。"]
+      leader: ["跟我还客气？该做的我做。", "你有这份心就够了，别学外头那套。", "行了，别站着了，坐下说。", "谢就不用了，把手上的事干好就行。"],
+      organ: ["谢什么，都是一条船上的人。", "你这话说得我不好意思。", "举手之劳，换个人也会这么做。", "别往外说就行，我不图这个。"],
+      grass: ["说这些见外了不是。", "你能想着我，比什么都强。", "乡里乡亲的，客气啥。", "行了行了，再谢我可就不高兴了。"],
+      biz: ["客气啥，往后有事招呼一声。", "这份心意我记着。", "说谢就远了，咱俩谁跟谁。", "不用不用，下回吃饭你请。"],
+      close: ["跟我还说这个。", "行了行了，我领你的情。", "一家人说两家话。", "你再谢我可不理你了。"],
     },
     daily: {
-      leader: ["今天食堂的鱼不新鲜，我吃两口就放下了。", "天一冷，老骨头就不听使唤。"],
-      organ: ["早上开会迟了十分钟，堵在路上。", "办公室暖气刚修好，前几天冻得够呛。"],
-      grass: ["这两天降温，地里该盖膜了。", "集上人不多，都忙着收秋。"],
-      biz: ["最近应酬多，酒喝得胃疼。", "车又该保养了，跑得太勤。"],
-      close: ["家里腌的咸菜给你留了一坛。", "你那件大衣该换了，袖口都磨了。"]
+      leader: ["今天食堂的鱼不新鲜，我吃两口就放下了。", "天一冷，老骨头就不听使唤。", "早上路上堵了半小时，差点迟到。", "昨晚没睡好，脑子里全是今天会上要讲的事。"],
+      organ: ["早上开会迟了十分钟，堵在路上。", "办公室暖气刚修好，前几天冻得够呛。", "食堂今天包的包子，我多拿了两个。", "最近眼睛花得厉害，看小字得摘眼镜。"],
+      grass: ["这两天降温，地里该盖膜了。", "集上人不多，都忙着收秋。", "昨晚上下了点雨，地里的墒情正好。", "村头老李家的牛下崽了，围了一堆人看。"],
+      biz: ["最近应酬多，酒喝得胃疼。", "车又该保养了，跑得太勤。", "昨晚上陪客户吃饭，两点才回家。", "店里新招了个小姑娘，手脚还算麻利。"],
+      close: ["家里腌的咸菜给你留了一坛。", "你那件大衣该换了，袖口都磨了。", "今天包了饺子，你走的时候带一盒。", "路过菜市场看见有卖你爱吃的桃酥，买了两斤。"],
     }
   };
 
@@ -147217,20 +147517,20 @@ function meetOrdersCardHtml(){
      仍走五路语域池。 */
   var AGE_POOLS = {
     young: {
-      past: ["我才来几年，说不上什么经历，还在跟着学。", "从学校出来没几年，履历单薄，没什么可讲的。", "路还没走几步，哪谈得上从前。", "刚进门那会儿，连材料格式都摸不清。"],
-      life: ["年轻，身体倒没什么毛病，就是觉不够睡。", "还没成家，一人吃饱全家不饿。", "正攒钱呢，别的都还好。", "住的地方还没安顿好，凑合着过。"],
-      family: ["还没成家，家里催得紧。", "父母身子还硬朗，不用我操心。", "一个人在外头，家不常回。", "家里就盼着我早点安定下来。"],
-      work: ["刚上手，很多事得跟着老同志跑。", "手头这些活还在学，怕出错。", "领导交办的事，先干起来再说。", "年轻人多干点，不吃亏。"],
-      daily: ["下了班就想歇着，周末补个觉。", "年轻人熬夜多，白天靠茶顶着。", "最近开始跑步了，怕以后熬不住。", "食堂的饭还行，就是花样少。"],
-      chat: ["外头的事听得多，真到跟前，还得靠老同志带。", "这一摊我还在熟悉，不敢乱开口。", "看得多，说得少，先学着。", "我们这拨人刚来，规矩还得慢慢摸。"]
+      past: ["我才来两年，哪有什么过去可讲。", "刚毕业那会儿投了七八份简历，最后考进这儿。", "上学时觉得机关清闲，来了才知道天天加班。", "去年下村蹲点一个月，晒得同事都不认得我了。", "刚进门那会儿，连材料格式都摸不清。", "以前在私企干过半年，天天提心吊胆怕被裁。", "试用期那阵天天早到半小时，现在也改成踩点了。", "要说经历，也就是从学校门直接进了机关门。"],
+      life: ["年轻倒没什么毛病，就是觉不够睡。", "还没成家，一人吃饱全家不饿。", "正攒钱呢，房租一交工资就没了大半。", "住的地方还没安顿好，跟人合租，晚上有点吵。", "最近老点外卖，吃腻了，也懒得做。", "工资刚够花，月底还得靠花呗撑两天。", "周末就想躺着刷手机，谁约都不去。", "前两天感冒硬扛过去了，不敢请假。"],
+      family: ["还没成家，我妈一周打三个电话催。", "父母身子还硬朗，叫我别操心家里。", "一个人在外头，过年才回一趟。", "我妹还在念高中，家里供两个学生，紧巴。", "爸妈总说让我考回家乡，可这边刚上手。", "家里就盼着我早点安定下来。", "上回回去，我爸头发白了一大半。", "我妈寄了两罐辣酱来，说我不会做饭。"],
+      work: ["刚上手，很多事得跟着老同志跑。", "手头这些活还在学，怕出错。", "领导交办的事，先干起来再说。", "有回把文号写错了，被退回来重打，丢死人了。", "天天写材料，大学学的东西一点没用上。", "老同志说多干点不吃亏，我就当是真的。", "下村最难，老乡问的事我一半答不上来。", "已经连着加了一礼拜班，周末又泡汤了。"],
+      daily: ["下了班就想躺着，周末补个觉。", "最近熬夜多，白天靠浓茶顶着。", "开始跑步了，跑三天歇四天。", "食堂的饭还行，就是花样少。", "刷手机刷到两点，第二天后悔得不行。", "快递堆了好几件没拆，都是网上买的。", "周末去逛了趟超市，速冻饺子打了折。", "手机套餐又超了，一个月话费小两百。"],
+      chat: ["外头的事听得多，真到跟前还得靠老同志带。", "这一摊我还在熟悉，不敢乱开口。", "看得多，说得少，先学着。", "我们这批刚来，规矩还得慢慢摸。", "听说要调整岗位，不知道会不会动到我们。", "同批进来的人，有的已经借调走了。", "同学在外企，一个月挣我三个月工资，说不羡慕是假的。", "单位里谁跟谁近，我到现在还没看明白。"],
     },
     elder: {
-      past: ["干了一辈子，回头一看，也就那么几步路。", "我这一辈子，差不多都耗在这一摊上了。", "到了这个岁数，从前的事记得清，眼前的事倒容易忘。", "年轻时也下过乡，那会儿条件比现在苦多了。"],
-      life: ["上了岁数，血压血糖都得盯着。", "老了，天一变膝盖先知道。", "别的都好，就是精力不比从前了。", "每天药盒一格一格吃，记性反倒练出来了。"],
-      family: ["孩子都成家了，家里就剩我们老两口。", "孙辈都能满地跑了，日子过得快。", "家里没什么大事，就是老伴的身体要多照看。", "儿女各有各的日子，不常回来也正常。"],
-      work: ["到了这个年纪，不求有功，但求不出错。", "手上这点事，慢慢交出去一半了。", "快到站了，站好最后一班岗。", "经验是有一点，可新东西也得跟年轻人学。"],
-      daily: ["早睡早起，学着养生了。", "饭后走两圈，医生交代的。", "天一变凉，老毛病就犯。", "茶淡了，酒也戒了，日子慢下来了。"],
-      chat: ["这些年见得多了，什么风浪都经过一些。", "年轻人有年轻人的想法，我们那会儿不是这么办事的。", "到了我这个岁数，话就说得少了。", "见过几轮起落，很多事不稀奇了。"]
+      past: ["干了一辈子，回头一看，也就那么几步路。", "我这一辈子，差不多都耗在这一摊上了。", "到了这个岁数，从前的事记得清，眼前的事倒容易忘。", "年轻时也下过乡，那会儿条件比现在苦多了。", "刚参加工作那阵，一个月工资三十七块五，发下来先寄回家。", "以前开会没话筒，几十号人坐一屋子，全靠嗓子喊。", "我最早在公社当文书，钢笔字写得不好要挨批。", "熬到现在，送走过好几任领导了。"],
+      life: ["上了岁数，血压血糖都得盯着。", "老了，天一变膝盖先知道。", "别的都好，就是精力不比从前了。", "每天药盒一格一格吃，记性反倒练出来了。", "去年住了回院，出来以后酒就戒了。", "早上五点准醒，比闹钟还准。", "医生说多走路，我每天绕着院子走十圈。", "老伴嫌我唠叨，我说她比我还唠叨。"],
+      family: ["孩子都成家了，家里就剩我们老两口。", "孙辈都能满地跑了，日子过得快。", "家里没什么大事，就是老伴的身体要多照看。", "儿女各有各的日子，不常回来也正常。", "孙子放暑假住过来，家里闹腾得不行。", "闺女劝我们搬去城里住，我不愿意，楼上楼下憋得慌。", "老伴前阵子摔了一跤，现在走路还得拄拐。", "老家的房子漏雨，儿子说翻修，我让他再等等。"],
+      work: ["到了这个年纪，不求有功，但求不出错。", "手上这点事，慢慢交出去一半了。", "快到站了，站好最后一班岗。", "经验是有一点，可新东西也得跟年轻人学。", "电脑上的新系统我弄不明白，还得找小年轻帮忙。", "现在开会坐着就犯困，年轻时哪这样。", "有些事我看不惯，也懒得说了。", "再有两年就退，退了回老家种两畦菜。"],
+      daily: ["早睡早起，学着养生了。", "饭后走两圈，医生交代的。", "天一变凉，老毛病就犯。", "茶淡了，酒也戒了，日子慢下来了。", "早上在公园跟人下两盘棋，输多赢少。", "最近爱听收音机，戏匣子里天天唱。", "菜市场早上便宜，我六点就去转一圈。", "眼睛不行了，看报纸得拿放大镜。"],
+      chat: ["这些年见得多了，什么风浪都经过一些。", "年轻人有年轻人的想法，我们那会儿不是这么办事的。", "到了我这个岁数，话就说得少了。", "见过几轮起落，很多事不稀奇了。", "现在条件好了，可人情味淡了。", "单位里那些事，我早就看开了。", "退了休就图个清净，不想再掺和。", "你们赶上了好时候，也赶上了难时候。"],
     }
   };
   function ageBandOf(n) {
@@ -147928,7 +148228,7 @@ function meetOrdersCardHtml(){
     if (!t) return "";
     var toneIds = t.kind === "risky" ? ["hard", "reveal", "offer"] : ["soft", "blunt", "probe"];
     var note = t.kind === "plain" ? "闲聊不掷骰子：他照自己的性子回话，能一直往下说。"
-      : t.kind === "social" ? "交涉不在界面上报数：他回的话就是回音，成色听得出。"
+      : t.kind === "social" ? "交涉不在界面上报数：他回的话就是回音，几分真心听得出。"
         : "摊牌要摊骰面：成了他怕你，败了他记你一笔。";
     return "<div class='tl2-pick'>"
       + "<div class='tl2-pick-h'>" + esc(t.n) + "<span>" + esc(t.d) + " · 费精力 " + t.cost + "</span></div>"
@@ -151111,7 +151411,7 @@ function meetOrdersCardHtml(){
     var indLow = String(ind);
     addE(fy, "founding", nm + (sysLow ? "确立" + sys : "独立建国与宪法体制确立"),
       "历经战后秩序重组，" + nm + "在" + cap + "宣布" + (sysLow ? "新体制" : "独立") + "，确立「" + sys + "」。" + (co.trait ? "该国特征：" + co.trait + "。" : ""),
-      "制度底色：" + sys);
+      "制度路数：" + sys);
     addE(fy + 4 + Math.floor(h01(seed + "lin") * 5), "economy",
       /农业|粮食/.test(indLow) ? "土地改革与农业合作化" : (/采矿|能源|资源/.test(indLow) ? "矿产能源国有化与出口起步" : "战后重建与工业化起步"),
       (co.id === "donglan" ? "全国范围完成土地改革与工商业恢复，" : "新政权推行土地改革与基础工业建设，") + (co.exp === "agri" ? "粮食产量稳步提高，成为地区重要粮仓。" : (/能源|资源/.test(indLow) ? "以资源出口换取设备与资金，奠定资源型财政。" : "第一批国营工厂在" + cap + "周边建成，产业工人队伍开始形成。")),
@@ -152972,12 +153272,15 @@ function meetOrdersCardHtml(){
       var cTxt = String(ev.cause || "").replace(/[。；;，,]+$/, ""), eTxt = String(ev.effect || "").replace(/[。；;，,]+$/, "");
       var ceTxt = "";
       if (cTxt && eTxt) {
+        var ceSubj = f ? "「" + f.name + "」" : ((co && co.name) ? "「" + co.name + "」" : "这桩事");
         ceTxt = [
           "起因是" + cTxt + "；落到结果上，" + eTxt + "。",
-          "事情起于" + cTxt + "，带来的变化是：" + eTxt + "。",
-          cTxt + "，这是起因。后头的影响是" + eTxt + "。",
-          "缘由在" + cTxt + "。于是有了这样的结果：" + eTxt + "。"
-        ][Math.floor(h01((ev.title || "") + ev.abs + ev.type) * 4) % 4];
+          ceSubj + "这件事，起于" + cTxt + "，带来的变化是：" + eTxt + "。",
+          cTxt + "，这是起因。" + ceSubj + "后头的影响是" + eTxt + "。",
+          "缘由在" + cTxt + "。" + ceSubj + "于是有了这样的结果：" + eTxt + "。",
+          "按披露的说法，" + cTxt + "；往后看，" + eTxt + "。",
+          ceSubj + "这边的情况是：" + cTxt + "。接下来的变化，" + eTxt + "。"
+        ][Math.floor(h01((ev.title || "") + ev.abs + ev.type + (f ? f.id : "")) * 6) % 6];
       } else if (cTxt) ceTxt = "起因是" + cTxt + "。";
       else if (eTxt) ceTxt = "影响是：" + eTxt + "。";
       var whoTxt = (f ? "企业「" + f.name + "」与" : "") + "「" + (co.name || ev.country) + "」";
@@ -153469,7 +153772,7 @@ function meetOrdersCardHtml(){
       Object.keys(byC).forEach(function (k) { if (Math.abs(byC[k]) > Math.abs(bigVal)) { bigVal = byC[k]; bigCid = k; } });
       if (Math.abs(cur - pv) > Math.max(180, Math.abs(pv) * 0.3) || (bigCid && Math.abs(bigVal) > Math.max(120, Math.abs(cur) * 0.16))) {
         st._flowNewsY = Y;
-        pushEvt(G, st, null, { y: Y, m: 4, country: bigCid || "own", type: "flow", imp: 3, title: "全球跨境证券资本" + (cur >= pv ? "加速流入" : "加速流出") + (bigCid ? "，" + cidName(bigCid) + (bigVal >= 0 ? "最受外资青睐" : "遭遇净流出") : ""),
+        pushEvt(G, st, null, { y: Y, m: 4, country: bigCid || "own", type: "flow", imp: 3, title: (function () { var fb = bigCid ? cidName(bigCid) : ""; var fup = cur >= pv; var fpos = bigCid && bigVal >= 0; var hs = fup ? (fpos ? ["全球跨境证券资本加速流入，" + fb + "最受外资青睐", "跨境证券资金加快入场，" + fb + "获外资增持", "海外资金加仓，" + fb + "净流入居前", "外资回流证券市场，" + fb + "吸金最多"] : (bigCid ? ["全球跨境证券资本加速流入，" + fb + "仍遭净流出", "跨境证券资金加快入场，但" + fb + "遭减持", "外资回流证券市场，" + fb + "却未见起色"] : ["全球跨境证券资本加速流入", "跨境证券资金加快入场", "海外资金加仓风险资产", "外资回流全球证券市场"])) : (bigCid && bigVal < 0 ? ["全球跨境证券资本加速流出，" + fb + "失血最多", "跨境证券资金加快撤出，" + fb + "净流出居前", "海外资金减持风险资产，" + fb + "遭抛售", "外资撤离证券市场，" + fb + "流出明显"] : (bigCid ? ["全球跨境证券资本加速流出，" + fb + "逆势获增持", "跨境证券资金加快撤出，唯独" + fb + "仍有净流入", "外资撤离证券市场，" + fb + "却接到买盘"] : ["全球跨境证券资本加速流出", "跨境证券资金加快撤出", "海外资金减持风险资产", "外资撤离全球证券市场"])); return hs[(Y + Math.abs(Math.round(cur - pv)) + fb.length) % hs.length]; })(),
           detail: "本年全球主要交易所外资净流 " + cur.toFixed(0) + " 亿元（上年 " + pv.toFixed(0) + " 亿元）" + (bigCid ? "；" + cidName(bigCid) + " 净流 " + bigVal.toFixed(0) + " 亿元" : "") + "。",
           cause: "利差、汇率预期、国家风险与盈利估值变化", effect: "东道国汇率、股指与融资条件随之调整" }, true);
       }
@@ -154244,7 +154547,7 @@ function meetOrdersCardHtml(){
       h += (f.ybars && f.ybars.length ? '<div class="gl-fin-l wide"><span>年度股价区间（高/低/收）</span><div class="gl-yearbars">' + f.ybars.slice(-10).map(function (b) { return '<div class="gl-ybar"><i style="bottom:' + clamp((b[3] / Math.max(0.1, b[2]) - 0.7) * 100, 0, 65).toFixed(0) + '%;height:' + clamp((b[2] - b[3]) / Math.max(0.1, b[2]) * 100, 6, 70).toFixed(0) + '%"></i><b>' + b[4].toFixed(1) + '</b><em>' + yearOf(b[0]) + '</em></div>'; }).join("") + '</div></div>' : "") + '</div></div>';
     }
     /* 事件时间线 */
-    h += '<div class="gl-sec-h">事件与公告<span class="gl-note">对齐 K 线标记，含成因与影响</span></div><div class="gl-evtlist">';
+    h += '<div class="gl-sec-h">事件与公告<span class="gl-note">对应 K 线标记，含成因与影响</span></div><div class="gl-evtlist">';
     (f.events || []).slice(0, 12).forEach(function (e) {
       h += '<div class="gl-evte"><span class="gl-nt">' + esc(typeName(e.type)) + '</span><div><b>' + esc(e.title) + '</b> <em>' + dateTxt(e.abs) + '</em><p>' + esc(e.detail || "") + '</p>' + (e.cause || e.effect ? '<span class="gl-cause">成因：' + esc(e.cause || "—") + ' · 影响：' + esc(e.effect || "—") + '</span>' : "") + '</div></div>';
     });
@@ -157246,7 +157549,7 @@ html:root{
 .eco-axis .ea-m{flex:1;min-width:0;text-align:center;white-space:nowrap;color:#4E5A64}
 .itl-chips{display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px;margin-top:2px}
 .itl-chip{display:inline-block;white-space:nowrap;background:rgba(140,58,43,.055);border:1px solid #E6DEC9;border-radius:6px;padding:2px 8px;font-size:12px;color:#3B4652;line-height:1.55}
-@media (max-width:1319px){
+@media (max-width:767px){
   .main.has-nav > .navbar{scrollbar-width:none;-ms-overflow-style:none;-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%);mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%);}
   .main.has-nav > .navbar::-webkit-scrollbar{display:none;width:0;height:0;}
 }
@@ -157631,6 +157934,43 @@ button.icon-btn.mv-card-btn:hover{background:#EFE8D9 !important;border-color:#B8
 }
 @media (prefers-reduced-motion:reduce){
   .annc-shell,.annc-rem{animation:none !important;}
+}
+</style>
+<style id="hx-laptop-fit">
+/* 笔记本宽度：1120–1319 仍用左侧竖导航（三栏收窄），顶栏品牌不再被压折行；768–1119 导航换行铺开 */
+.topbar .brand{flex:none;}
+.brand h1,.brand .sub{white-space:nowrap;}
+@media (min-width:1040px) and (max-width:1319px){
+  .layout{max-width:none; padding:16px 16px 36px; gap:16px; grid-template-columns:minmax(0,1fr) 308px;}
+  .main.has-nav{grid-template-columns:204px minmax(0,1fr); column-gap:16px; row-gap:16px;}
+  body.nav-min .main.has-nav{grid-template-columns:52px minmax(0,1fr);}
+  .main.has-nav > .navbar{padding:8px 6px 10px;}
+  .main.has-nav > .navbar .nb{padding:7px 8px;}
+  .main.has-nav > .navbar .nb .nbt{font-size:12.4px; gap:8px;}
+  .main.has-nav > .navbar .nb .nbt svg{width:15px; height:15px;}
+  .main.has-nav > .navbar .nb .nbl-nw{display:none;}
+  .main.has-nav > .navbar .nav-gh{padding:12px 8px 4px; letter-spacing:2px;}
+  .main.has-nav > .navbar .nav-toggle{height:32px; padding:0 8px;}
+  body.nav-min .main.has-nav > .navbar .nb{padding:9px 0;}
+}
+@media (min-width:768px) and (max-width:1039px){
+  .main.has-nav > .navbar{flex-wrap:wrap; row-gap:6px; overflow-y:visible;}
+  .main.has-nav > .navbar .nav-gh{padding:4px 2px 2px 6px;}
+}
+@media (min-width:481px) and (max-width:1280px){
+  .topbar-in{gap:8px; padding:0 14px;}
+  .brand{gap:8px;}
+  .brand .seal-mark{width:32px; height:32px;}
+  .brand h1{font-size:17px; letter-spacing:2px;}
+  .tb-chip{padding:0 9px; gap:6px;}
+  .icon-btn{padding:0 9px;}
+}
+@media (min-width:481px) and (max-width:1080px){
+  .topbar-in{gap:6px; padding:0 12px;}
+  .topbar-in > .tb-div{display:none;}
+  .tb-chip{padding:0 8px;}
+  .icon-btn{padding:0 8px;}
+  .tb-acts{gap:4px;}
 }
 </style>
 <script>

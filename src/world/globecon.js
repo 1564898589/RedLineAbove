@@ -1004,7 +1004,7 @@
       Object.keys(byC).forEach(function (k) { if (Math.abs(byC[k]) > Math.abs(bigVal)) { bigVal = byC[k]; bigCid = k; } });
       if (Math.abs(cur - pv) > Math.max(180, Math.abs(pv) * 0.3) || (bigCid && Math.abs(bigVal) > Math.max(120, Math.abs(cur) * 0.16))) {
         st._flowNewsY = Y;
-        pushEvt(G, st, null, { y: Y, m: 4, country: bigCid || "own", type: "flow", imp: 3, title: "全球跨境证券资本" + (cur >= pv ? "加速流入" : "加速流出") + (bigCid ? "，" + cidName(bigCid) + (bigVal >= 0 ? "最受外资青睐" : "遭遇净流出") : ""),
+        pushEvt(G, st, null, { y: Y, m: 4, country: bigCid || "own", type: "flow", imp: 3, title: (function () { var fb = bigCid ? cidName(bigCid) : ""; var fup = cur >= pv; var fpos = bigCid && bigVal >= 0; var hs = fup ? (fpos ? ["全球跨境证券资本加速流入，" + fb + "最受外资青睐", "跨境证券资金加快入场，" + fb + "获外资增持", "海外资金加仓，" + fb + "净流入居前", "外资回流证券市场，" + fb + "吸金最多"] : (bigCid ? ["全球跨境证券资本加速流入，" + fb + "仍遭净流出", "跨境证券资金加快入场，但" + fb + "遭减持", "外资回流证券市场，" + fb + "却未见起色"] : ["全球跨境证券资本加速流入", "跨境证券资金加快入场", "海外资金加仓风险资产", "外资回流全球证券市场"])) : (bigCid && bigVal < 0 ? ["全球跨境证券资本加速流出，" + fb + "失血最多", "跨境证券资金加快撤出，" + fb + "净流出居前", "海外资金减持风险资产，" + fb + "遭抛售", "外资撤离证券市场，" + fb + "流出明显"] : (bigCid ? ["全球跨境证券资本加速流出，" + fb + "逆势获增持", "跨境证券资金加快撤出，唯独" + fb + "仍有净流入", "外资撤离证券市场，" + fb + "却接到买盘"] : ["全球跨境证券资本加速流出", "跨境证券资金加快撤出", "海外资金减持风险资产", "外资撤离全球证券市场"])); return hs[(Y + Math.abs(Math.round(cur - pv)) + fb.length) % hs.length]; })(),
           detail: "本年全球主要交易所外资净流 " + cur.toFixed(0) + " 亿元（上年 " + pv.toFixed(0) + " 亿元）" + (bigCid ? "；" + cidName(bigCid) + " 净流 " + bigVal.toFixed(0) + " 亿元" : "") + "。",
           cause: "利差、汇率预期、国家风险与盈利估值变化", effect: "东道国汇率、股指与融资条件随之调整" }, true);
       }
@@ -1728,7 +1728,7 @@
       h += (f.ybars && f.ybars.length ? '<div class="gl-fin-l wide"><span>年度股价区间（高/低/收）</span><div class="gl-yearbars">' + f.ybars.slice(-10).map(function (b) { return '<div class="gl-ybar"><i style="bottom:' + clamp((b[3] / Math.max(0.1, b[2]) - 0.7) * 100, 0, 65).toFixed(0) + '%;height:' + clamp((b[2] - b[3]) / Math.max(0.1, b[2]) * 100, 6, 70).toFixed(0) + '%"></i><b>' + b[4].toFixed(1) + '</b><em>' + yearOf(b[0]) + '</em></div>'; }).join("") + '</div></div>' : "") + '</div></div>';
     }
     /* 事件时间线 */
-    h += '<div class="gl-sec-h">事件与公告<span class="gl-note">对齐 K 线标记，含成因与影响</span></div><div class="gl-evtlist">';
+    h += '<div class="gl-sec-h">事件与公告<span class="gl-note">对应 K 线标记，含成因与影响</span></div><div class="gl-evtlist">';
     (f.events || []).slice(0, 12).forEach(function (e) {
       h += '<div class="gl-evte"><span class="gl-nt">' + esc(typeName(e.type)) + '</span><div><b>' + esc(e.title) + '</b> <em>' + dateTxt(e.abs) + '</em><p>' + esc(e.detail || "") + '</p>' + (e.cause || e.effect ? '<span class="gl-cause">成因：' + esc(e.cause || "—") + ' · 影响：' + esc(e.effect || "—") + '</span>' : "") + '</div></div>';
     });

@@ -113,7 +113,7 @@
       if (p.rel < -8 && ca.gdp > 40000 && cb.gdp > 40000 && year - fin(p.tw, -9) >= 4 && r() < 0.08) {
         p.tw = year; p.rel = clamp(p.rel - 8, -100, 100); TMP.drag[a.id] = (TMP.drag[a.id] || 0) - 0.6; TMP.drag[b.id] = (TMP.drag[b.id] || 0) - 0.6;
         L({ title: a.name + "与" + b.name + "互相加征关税，贸易摩擦升级", sub: "两个经济体的年产出合计 " + r1((ca.gdp + cb.gdp) / 10000) + " 万亿，全球产业链承压",
-          body: [a.name + "宣布对自" + b.name + "进口的部分商品加征关税，" + b.name + "随后公布反制清单。", "受影响的企业开始评估调整供应链，市场担心两国关系进一步滑向「脱钩」。"],
+          body: [a.name + "宣布对自" + b.name + "进口的部分商品加征关税，" + b.name + "随后公布反制清单。", ["受影响的企业开始评估调整供应链，市场担心两国关系进一步滑向「脱钩」。", "两国商会都接到企业问询，航运与报关订单出现观望，谁也不敢把长期合同签死。", "港口和货代最先感到风向，几家出口商开始打听第三国转口的路子。", "分析机构下调了两国双边贸易预期，企业财务部门忙着重算成本。", "边境口岸的货车排起长队，清关时间拉长，部分订单被推迟或取消。", "消息一出，相关行业股价走低，两国商界呼吁尽快回到谈判桌。"][(year * 3 + a.name.length + b.name.length + Math.round(Math.abs(p.rel))) % 6]],
           importance: 2, cat: "finance", outlet: "cjgc", related: { country: a.id, country2: b.id }, month: 1 + Math.floor(r() * 12), facts: [{ k: "两国关系", v: Math.round(p.rel) }] });
         return;
       }

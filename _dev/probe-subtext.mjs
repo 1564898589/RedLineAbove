@@ -276,7 +276,7 @@ export default async function (page) {
     return {ver:GAME_VERSION, name:p.name, full:txt.indexOf('本意')>=0&&txt.indexOf('潜台词')>=0&&txt.indexOf('察言观色')>=0&&txt.indexOf('撕破脸')>=0, bad:bad.length, voiceOk:!!(HX.voice&&HX.voice.say)};
   })()`);
   ok("F1 版本 >=0.93.32，PATCHNOTES「弦外」条目口径完整、无现实专名，原话风池未动",
-    f1 && /^0\.93\.\d+$/.test(f1.ver) && f1.name === "弦外" && f1.full && f1.bad === 0 && f1.voiceOk, f1);
+    f1 && /^(?:0\.93\.\d+|1\.\d+\.\d+)$/.test(f1.ver) && f1.name === "弦外" && f1.full && f1.bad === 0 && f1.voiceOk, f1);
 
   const errs = (page.errors || []).filter((e) => !/favicon|Failed to load resource/.test(String(e)));
   ok("F2 全程无脚本异常", errs.length === 0, errs.slice(0, 3));

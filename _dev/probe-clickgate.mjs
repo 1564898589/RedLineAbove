@@ -51,6 +51,16 @@ export default async function (page) {
         _apDoc=null;_meetDoc=null;_leaveDoc=null;_dutyDoc=null;_talkDoc=null;_aptDoc=null;
         _deptDoc=null;_invDoc=null;_sumDoc=null;_repDoc=null;_noticeDoc=null;_askDoc=null;_letterDoc=null;_briefKey=null;
       }catch(e){}
+      /* 挂在 body 上的弹层（场面/外部政局/大会看板/各说/弧光等）每次点前收掉：旧节点复用时只换 innerHTML，不再算作新弹层 */
+      try{
+        var sel=((typeof _MODAL_SEL==="string")?_MODAL_SEL:".overlay,.hs-modal")+",.annc-ov,.annc-rem-ov";
+        var kids=document.body.children;
+        for(var ci=kids.length-1;ci>=0;ci--){
+          var kk=kids[ci];
+          if(!kk||kk.id==="app")continue;
+          try{ if(kk.matches&&kk.matches(sel))kk.parentNode.removeChild(kk); }catch(eRm){}
+        }
+      }catch(e){}
       try{if(location.hash!=="#/game")location.hash="#/game";}catch(e){}
     };
 
@@ -216,9 +226,9 @@ export default async function (page) {
       var domBefore=app.innerHTML;
       function ovSig(){
         try{
-          var sel=(typeof _MODAL_SEL==="string")?_MODAL_SEL:".overlay,.hs-modal";
+          var sel=((typeof _MODAL_SEL==="string")?_MODAL_SEL:".overlay,.hs-modal")+",.annc-ov,.annc-rem-ov";
           var ovs=document.querySelectorAll(sel), s="";
-          for(var oi=0;oi<ovs.length;oi++){ s+=(ovs[oi].id||ovs[oi].className||"ov")+"|"; }
+          for(var oi=0;oi<ovs.length;oi++){ s+=(ovs[oi].id||ovs[oi].className||"ov")+"#"+String(ovs[oi].innerHTML||"").length+"|"; }
           return document.body.children.length+":"+s;
         }catch(e){ return ""; }
       }
@@ -363,10 +373,17 @@ export default async function (page) {
   await new Promise(r => setTimeout(r, 200));
 
   const totals = { states: 0, buttons: 0, clickable: 0, disabled: 0, whitelist: 0, undef: [], badsyn: [], noTitle: [], nofeedback: [], cerr: [], missed: [] };
-  for (const rank of [12, 3]) {
+  /* 抽检开关：HX_CG_ONLY=board,screen:budget 只跑指定状态；HX_CG_RANKS=12 只跑指定职级档。不设时为全量 90 状态。 */
+  const onlyStates = String(process.env.HX_CG_ONLY || "").split(",").map(s => s.trim()).filter(Boolean);
+  const rankList = String(process.env.HX_CG_RANKS || "12,3").split(",").map(s => Number(s.trim())).filter(x => isFinite(x));
+  for (const rank of rankList) {
     await page.eval(`(function(){var keep=G.rank;G.rank=${rank};window.__cgSnap=JSON.stringify(G);G.rank=keep;return true;})()`);
     const n = await page.eval("window.__cgStatesList.length");
     for (let i = 0; i < n; i++) {
+      if (onlyStates.length) {
+        const nm = await page.eval(`window.__cgStatesList[${i}].name`);
+        if (onlyStates.indexOf(nm) < 0) continue;
+      }
       const r = await page.eval(`window.__cgRunIdx(${i})`);
       totals.states++;
       totals.buttons += r.buttons; totals.clickable += r.clickable; totals.disabled += r.disabled; totals.whitelist += r.whitelist;

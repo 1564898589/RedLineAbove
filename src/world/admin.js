@@ -108,7 +108,7 @@
     ],
     prop: [
       { t: "一条短视频把本地推上热搜", src: "舆情快报", dim: "sentiment",
-        d: "一条吐槽本地窗口服务的短视频播放量迅速攀升，评论区出现大量跟帖，官方账号尚未回应。" },
+        d: "一条抱怨本地窗口服务的短视频播放量迅速攀升，评论区出现大量跟帖，官方账号尚未回应。" },
       { t: "景区宰客投诉集中冒头", src: "游客投诉", dim: "popularity",
         d: "假期刚过，关于本地景区周边餐饮宰客的投诉集中出现，旅游平台评分下滑。" },
       { t: "基层宣讲照本宣科", src: "调研发现", dim: "sentiment",
@@ -204,7 +204,7 @@
     law: { n: "平安会商", tasks: [
       { k: "law_check", n: "隐患排查整治", d: "对重点场所、重点行业过筛子", cost: 5, fx: { safety: [1, 2], petition: [-1, 0] } },
       { k: "law_case", n: "接访包案化解", d: "包一件信访积案，盯到化解为止", cost: 6, fx: { petition: [-2, -1], popularity: [0, 1] } },
-      { k: "law_drill", n: "应急演练复盘", d: "把预案拿出来真演一遍", cost: 4, fx: { safety: [1, 2], competence: [0, 1] } }
+      { k: "law_drill", n: "应急演练总结", d: "把预案拿出来真演一遍", cost: 4, fx: { safety: [1, 2], competence: [0, 1] } }
     ] },
     prop: { n: "舆情研判", tasks: [
       { k: "prop_judge", n: "舆情日研判", d: "把苗头性话题圈出来，提前定口径", cost: 4, fx: { sentiment: [-2, -1], competence: [0, 1] } },
@@ -682,7 +682,7 @@
       + '<div class="adm-tone">' + esc0(m.tone) + (m.deptName ? (" · 所在部门：" + esc0(m.deptName)) : "") + "</div>"
       + taskButtonsHtml(A, am)
       + '<div class="btn-row" style="margin-top:10px">'
-      + '<button class="btn ghost" onclick="openScreen(\'admin\')">政务运行 · 批办闭环（在办 ' + live.length + " 件"
+      + '<button class="btn ghost" onclick="openScreen(\'admin\')">政务运行 · 批办事项（在办 ' + live.length + " 件"
       + (nNew ? (" · 待批示 " + nNew + " 件") : "") + (od ? (" · 逾期 " + od + " 件") : "") + "）</button>"
       + "</div></div></div>";
   }
