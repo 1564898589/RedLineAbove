@@ -33,6 +33,7 @@ export default async function (page) {
     var MV=((G.multiVoice&&G.multiVoice.events)||[]);
     var foreignMV=MV.filter(function(e){return /王国|共和国|联盟|制裁|通讯社|外电|央行/.test(e.title||'');}).length;
     var domMV=MV.filter(function(e){return e.voices&&e.voices.length===4;}).length;
+    var badMVT=MV.filter(function(e){return /督办台账|办理情况通报|工作情况通报/.test(e.title||'');}).length;
     var plArr=all.filter(function(x){return /全体会议公报/.test(x.t);}).map(function(x){return x.b[0]||'';});
     var plenumU=uniq(plArr);
     var ann=(typeof annalsAll==='function'?annalsAll(G):(G.annals||[]));
@@ -65,7 +66,7 @@ export default async function (page) {
     var natEconNew=natEcon.filter(function(e){return /^全国 GDP [\\d.]+ 万亿元/.test(e.t)&&e.t.indexOf('；在营企业 ')>=0&&e.t.slice(-1)==='。';}).length;
     return {
       badSamples:badSamples, natEconN:natEcon.length, natEconNew:natEconNew,
-      advYears:y1-y0, n:all.length, altN:alt.length, mvN:MV.length, foreignMV:foreignMV, domMV:domMV, plenumN:plArr.length, plenumU:plenumU,
+      advYears:y1-y0, n:all.length, altN:alt.length, mvN:MV.length, foreignMV:foreignMV, domMV:domMV, badMVT:badMVT, plenumN:plArr.length, plenumU:plenumU,
       econN:econA.length, econNew:econNew, econDot:econDot, econSample:econA.slice(-2).map(function(e){return e.t;}),
       facN:facA.length, facOld:facOld, facSynNew:facSynNew, facSynOld:facSynOld, facSynTxt:facSynTxt,
       legacy:cnt(/把目光放在了别处/),
@@ -97,6 +98,7 @@ export default async function (page) {
   ok("P3T-12 全会公报不再年年一字不差（≥3 份且去重 ≥2）", r.plenumN >= 3 && r.plenumU >= 2, { plenumN: r.plenumN, plenumU: r.plenumU });
   ok("P3T-13 全国经济编年为完整句式且无「 · 」拼接", r.natEconN >= 18 && r.econDot === 0 && r.natEconNew === r.natEconN, { natEconN: r.natEconN, natEconNew: r.natEconNew, econN: r.econN, econDot: r.econDot, sample: r.econSample });
   ok("P3T-14 编年派系条为完整句式且无中点拼接（含生成器隔离直测）", r.facOld === 0 && r.facSynNew === 1 && r.facSynOld === 0, { facN: r.facN, facOld: r.facOld, facSynTxt: r.facSynTxt });
+  ok("P3T-15 督办台账/办理情况通报不再配人事自述", r.badMVT === 0, { mvN: r.mvN, badMVT: r.badMVT });
   out.forEach(function (s) { console.log(s); });
   console.log("SUMMARY " + out.filter(function (s) { return s.indexOf("PASS ") === 0; }).length + "/" + out.length);
   return r;

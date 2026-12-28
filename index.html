@@ -51865,8 +51865,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.160";
-var GAME_BUILD="2026-12-28.116";
+var GAME_VERSION="0.93.161";
+var GAME_BUILD="2026-12-28.117";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51899,6 +51899,13 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.161",name:"通报",date:"2026-12-28",
+   lead: "各说去错配（P3 文本修复）：督办台账与办理情况通报不再被当成人事任免，不会再给这类工作通报配上「我不服，按程序申诉」的人事自述。",
+   groups:[
+    {kind:"fix",items:[
+      "各说分类排除「督办台账」「办理情况通报」「工作情况通报」类标题；邸报通知稿同口径过滤，真实任免、处分、表彰稿不受影响。"
+    ]}
+   ]},
   {v:"0.93.160",name:"旧话",date:"2026-12-28",
    lead: "人物寒暄时提起旧事改按事件本身回望，不再把事件摘要放进引号冒充玩家原话；同步补全 v1.0 正式版玩家公告（P3 对话文本）。",
    groups:[
@@ -62662,6 +62669,8 @@ function hxFacTick(){
   function classify(it) {
     if (!it) return "";
     var t = [it.title || "", it.sub || "", (it.body || []).join(" ").slice(0, 160)].join(" ");
+    /* 0.93.161：督办台账通报、办理情况通报是工作汇报不是人事任免，别配「我不服，按程序申诉」的人事自述 */
+    if (/督办台账|办理情况通报|工作情况通报/.test(it.title || "")) return "";
     if (/事故|灾情|灾害|洪|火灾|塌|泄漏|抢险|伤亡|疫情|风暴|地震|决堤|汛情|险情/.test(t) || it.cat === "breaking") return "accident";
     if (/任免|任命|免职|调任|履新|提拔|被查|落马|双开|通报|换届|辞职|退休|讣告|追悼|处分|当选|就任/.test(t)) return "personnel";
     if (/政策|办法|方案|规划|条例|措施|规定|意见|决定|通知|批复|实施|新政|改革|整治|行动|部署/.test(t) || it.cat === "policy") return "policy";
@@ -63120,7 +63129,8 @@ function hxFacTick(){
   }
   function onGazette(G, type, title, text) {
     if (!G || (type !== "personnel" && type !== "notice")) return null;
-    if (!title || !/任|免|调|提|查|通|退|辞|换|选|就|奖|处/.test(title)) return null;
+    if (!title || /督办台账|办理情况通报|工作情况通报/.test(title)) return null;
+    if (!/任|免|调|提|查|通|退|辞|换|选|就|奖|处/.test(title)) return null;
     return land(G, { kind: "personnel", title: title, sub: String(text || "").slice(0, 60), place: "", outlet: "", ref: "gz:" + absY(G, G.year) + "|" + fin(G.month, 1) + "|" + title });
   }
   function onDisaster(G, ev) {
