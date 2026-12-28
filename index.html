@@ -51894,8 +51894,8 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="0.93.166";
-var GAME_BUILD="2026-12-28.122";
+var GAME_VERSION="0.93.167";
+var GAME_BUILD="2026-12-28.123";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格；
    GAME_VERSION / PATCHNOTES 继续保留为内部开发编号与完整开发记录，不混给玩家看。 */
 var GAME_RELEASE="1.0";
@@ -51928,6 +51928,13 @@ function playerNotes(){ return (typeof RELEASE_NOTES!=="undefined"&&RELEASE_NOTE
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"0.93.167",name:"厂报",date:"2026-12-28",
+   lead: "企业月度观察不再年年一句（P3 文本去模板第九批）：同一家企业连年上版，标题、导语与首段按年份轮换，数字照实。",
+   groups:[
+    {kind:"tune",items:[
+      "企业月度简讯（经营承压 / 产销平稳两类）各备四套标题、导语与首段写法，按企业+年份轮换；风险指数、营收、员工、纳税口径与事件编号不变。"
+    ]}
+   ]},
   {v:"0.93.166",name:"年齿",date:"2026-12-28",
    lead: "说话按岁数分档（P3 文本去模板第八批）：二十多岁的干部不再张口就是「我是从乡里一步步上来的」，快退休的人也不再念叨「我才来几年」——经历、近况、家里、工作、日常、闲聊六个话题按少壮/当打/年长三档分开说话。",
    groups:[
@@ -132294,25 +132301,59 @@ var HX_GD = (function () {
       var en = ens[Math.floor(r() * ens.length) % ens.length];
       var bad = en.stage === "declining" || en.stage === "bankrupt" || fin(en.risk, 0) >= 70;
       var rev = Math.round(fin(en.revenue, 0));
+      /* 0.93.167 去套：企业月度观察不再年年套同一句标题骨架（同一家企业连年上同一条模板），
+         承压与平稳各备四套标题、导语与首段，按企业 id + 年份轮换；数字口径与 eventKey 不变 */
+      var _ek = String(en.id || en.name) + "|entn|" + year + (bad ? "|b" : "|o"), _eh = 0, _ei;
+      for (_ei = 0; _ei < _ek.length; _ei++) _eh = (Math.imul(_eh, 31) + _ek.charCodeAt(_ei)) | 0;
+      var _ev = (_eh >>> 0) % 4;
+      var _risk = Math.round(fin(en.risk, 0)), _emp = Math.round(fin(en.employees, 0)), _tax = Math.round(fin(en.tax, 0));
+      var _stageTxt = en.stage === "new" ? "筹建/起步" : (en.stage === "mature" ? "成熟稳定" : "成长");
+      var _ind = en.industryName || en.industry || "制造业", _pv = en._prov || "";
+      var _subs = [
+        "企业月度观察：" + _pv + " · " + _ind,
+        "《产业前沿》跟踪：" + _pv + " · " + _ind + "企业池",
+        _pv + "企业池月度记录 · " + _ind,
+        "月度企业风险简报 · " + _ind
+      ];
       made = bad ? {
         cat: "finance", importance: 1, outlet: "cygc", ticker: true, year: year, month: month,
-        title: en.name + "经营承压：风险指数 " + Math.round(fin(en.risk, 0)) + "，" + (en.stage === "bankrupt" ? "已停产" : "订单与利润走弱"),
-        sub: "企业月度观察：" + (en._prov || "") + " · " + (en.industryName || en.industry || "制造业"),
+        title: [
+          en.name + "经营承压：风险指数 " + _risk + "，" + (en.stage === "bankrupt" ? "已停产" : "订单与利润走弱"),
+          (en.stage === "bankrupt" ? en.name + "已停产：风险指数 " + _risk + "，职工安置待属地牵头" : en.name + "订单走弱：风险指数升至 " + _risk + "，利润承压"),
+          "风险指数 " + _risk + "：" + en.name + "经营吃紧，" + (en.stage === "bankrupt" ? "产线已停" : "回款放慢"),
+          en.name + "月度观察：风险 " + _risk + "，" + (en.stage === "bankrupt" ? "企业停产、债权待处置" : "订单与利润两头受压")
+        ][_ev],
+        sub: _subs[_ev],
         body: [
-          "据企业池月度跟踪，" + en.name + "当前经营风险指数 " + Math.round(fin(en.risk, 0)) + "，员工约 " + Math.round(fin(en.employees, 0)) + " 人，年营收约 " + rev + " 万元。",
+          [
+            "据企业池月度跟踪，" + en.name + "当前经营风险指数 " + _risk + "，员工约 " + _emp + " 人，年营收约 " + rev + " 万元。",
+            "《产业前沿》从企业池月度数据中看到，" + en.name + "的风险指数已到 " + _risk + "，在册员工约 " + _emp + " 人，年营收约 " + rev + " 万元。",
+            en.name + "本月的风险指数报 " + _risk + "。企业池记录显示，它在册员工约 " + _emp + " 人，年营收约 " + rev + " 万元。",
+            "翻开企业池本月台账，" + en.name + "的风险指数为 " + _risk + "，员工约 " + _emp + " 人，年营收约 " + rev + " 万元。"
+          ][_ev],
           (en.stage === "bankrupt" ? "企业已停产，职工安置与债权处置由属地牵头。" : "企业订单与利润走弱，若后续融资与市场不能改善，可能影响用工与本地税源。")
         ],
-        facts: [{ k: "企业", v: en.name }, { k: "风险指数", v: Math.round(fin(en.risk, 0)) }, { k: "员工", v: Math.round(fin(en.employees, 0)) + " 人" }],
+        facts: [{ k: "企业", v: en.name }, { k: "风险指数", v: _risk }, { k: "员工", v: _emp + " 人" }],
         eventKey: "ment:" + en.name + ":" + year
       } : {
         cat: "finance", importance: 1, outlet: "cygc", ticker: true, year: year, month: month,
-        title: en.name + "产销平稳：员工 " + Math.round(fin(en.employees, 0)) + " 人，年营收约 " + rev + " 万元",
-        sub: "企业月度观察：" + (en._prov || "") + " · " + (en.industryName || en.industry || "制造业"),
+        title: [
+          en.name + "产销平稳：员工 " + _emp + " 人，年营收约 " + rev + " 万元",
+          en.name + "产销两稳：年营收约 " + rev + " 万元，用工 " + _emp + " 人",
+          "用工 " + _emp + " 人、年营收约 " + rev + " 万元：" + en.name + "本月运行平稳",
+          en.name + "月度观察：营收约 " + rev + " 万元，用工与订单持平"
+        ][_ev],
+        sub: _subs[_ev],
         body: [
-          "据企业池月度跟踪，" + en.name + "当前处于" + (en.stage === "new" ? "筹建/起步" : (en.stage === "mature" ? "成熟稳定" : "成长")) + "阶段，年营收约 " + rev + " 万元，纳税约 " + Math.round(fin(en.tax, 0)) + " 万元。",
+          [
+            "据企业池月度跟踪，" + en.name + "当前处于" + _stageTxt + "阶段，年营收约 " + rev + " 万元，纳税约 " + _tax + " 万元。",
+            "企业池本月的记录里，" + en.name + "处在" + _stageTxt + "阶段，年营收约 " + rev + " 万元，纳税约 " + _tax + " 万元。",
+            en.name + "目前处于" + _stageTxt + "阶段。企业池数据显示，其年营收约 " + rev + " 万元，纳税约 " + _tax + " 万元。",
+            "按企业池月度口径，" + en.name + "属" + _stageTxt + "阶段，一年营收约 " + rev + " 万元，纳税约 " + _tax + " 万元。"
+          ][_ev],
           "企业用工与订单情况总体平稳；产业链上下游与出口变化仍是后续需要关注的因素。"
         ],
-        facts: [{ k: "企业", v: en.name }, { k: "营收", v: rev + " 万元" }, { k: "员工", v: Math.round(fin(en.employees, 0)) + " 人" }],
+        facts: [{ k: "企业", v: en.name }, { k: "营收", v: rev + " 万元" }, { k: "员工", v: _emp + " 人" }],
         eventKey: "ment:" + en.name + ":" + year
       };
     } else if (kind === "hh") {

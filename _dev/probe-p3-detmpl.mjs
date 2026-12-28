@@ -62,6 +62,23 @@ export default async function (page) {
     var facOld=facA.filter(function(e){return e.t.indexOf(' · ')>=0||/^派系动向：/.test(e.t);}).length;
     var badSamples=[];
     all.forEach(function(x){ if(badSamples.length<5 && x.b.some(function(s){return /undefined|NaN|\\[object/.test(s);})) badSamples.push({t:x.t, s:x.b.filter(function(s){return /undefined|NaN|\\[object/.test(s);})[0]}); });
+    /* 企业月度简讯：四套标题骨架的种类（0.93.167 去套） */
+    var entRe=/经营承压：风险指数|订单走弱：风险指数|已停产：风险指数|^风险指数 [0-9]+：|月度观察：风险 [0-9]+|产销平稳：员工|产销两稳：|本月运行平稳|月度观察：营收约/;
+    var entTitles=all.filter(function(x){return entRe.test(x.t);}).map(function(x){return x.t;});
+    function entType(s){
+      if(/经营承压：风险指数/.test(s))return 'b0';
+      if(/订单走弱：风险指数|已停产：风险指数/.test(s))return 'b1';
+      if(/^风险指数 [0-9]+：/.test(s))return 'b2';
+      if(/月度观察：风险 [0-9]+/.test(s))return 'b3';
+      if(/产销平稳：员工/.test(s))return 'o0';
+      if(/产销两稳：/.test(s))return 'o1';
+      if(/本月运行平稳/.test(s))return 'o2';
+      if(/月度观察：营收约/.test(s))return 'o3';
+      return '';
+    }
+    var entT={}; entTitles.forEach(function(s){ var k=entType(s); if(k)entT[k]=1; });
+    var entTypeN=Object.keys(entT).length;
+    var entBad=entTitles.filter(function(s){return /undefined|NaN/.test(s);}).length;
     var natEcon=econA.filter(function(e){return /^全国 GDP /.test(e.t);});
     var natEconNew=natEcon.filter(function(e){return /^全国 GDP [\\d.]+ 万亿元/.test(e.t)&&e.t.indexOf('；在营企业 ')>=0&&e.t.slice(-1)==='。';}).length;
     return {
@@ -69,6 +86,7 @@ export default async function (page) {
       advYears:y1-y0, n:all.length, altN:alt.length, mvN:MV.length, foreignMV:foreignMV, domMV:domMV, badMVT:badMVT, plenumN:plArr.length, plenumU:plenumU,
       econN:econA.length, econNew:econNew, econDot:econDot, econSample:econA.slice(-2).map(function(e){return e.t;}),
       facN:facA.length, facOld:facOld, facSynNew:facSynNew, facSynOld:facSynOld, facSynTxt:facSynTxt,
+      entN:entTitles.length, entTypeN:entTypeN, entBad:entBad, entSample:entTitles.slice(0,5),
       legacy:cnt(/把目光放在了别处/),
       meta:cnt(/本条由真实市场|真实市场与经营状态触发|本条为督办回应稿/),
       causeLabel:cnt(/成因：/),
@@ -99,6 +117,7 @@ export default async function (page) {
   ok("P3T-13 全国经济编年为完整句式且无「 · 」拼接", r.natEconN >= 18 && r.econDot === 0 && r.natEconNew === r.natEconN, { natEconN: r.natEconN, natEconNew: r.natEconNew, econN: r.econN, econDot: r.econDot, sample: r.econSample });
   ok("P3T-14 编年派系条为完整句式且无中点拼接（含生成器隔离直测）", r.facOld === 0 && r.facSynNew === 1 && r.facSynOld === 0, { facN: r.facN, facOld: r.facOld, facSynTxt: r.facSynTxt });
   ok("P3T-15 督办台账/办理情况通报不再配人事自述", r.badMVT === 0, { mvN: r.mvN, badMVT: r.badMVT });
+  ok("P3T-16 企业月度简讯标题按企业+年份轮换（≥4 条、命中 ≥3 种骨架、无 undefined）", r.entN >= 4 && r.entTypeN >= 3 && r.entBad === 0, { entN: r.entN, entTypeN: r.entTypeN, entBad: r.entBad, sample: r.entSample });
   out.forEach(function (s) { console.log(s); });
   console.log("SUMMARY " + out.filter(function (s) { return s.indexOf("PASS ") === 0; }).length + "/" + out.length);
   return r;
