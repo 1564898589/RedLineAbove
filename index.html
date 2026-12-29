@@ -5304,7 +5304,22 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
   .start-wiz .wiz-grid.wiz-preview .pv-wrap{grid-template-columns:1fr;}
 }
 </style>
-<link rel="stylesheet" href="assets/fonts/noto-serif-sc/fonts.css">
+<link rel="stylesheet" href="assets/fonts/noto-serif-sc/fonts.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="assets/fonts/noto-serif-sc/fonts.css"></noscript>
+<style id="hx-boot-loader-css">
+#hxBootLoad{flex:1 1 auto; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:28px 18px; background:var(--paper,#F4F0E6); background-image:radial-gradient(rgba(60,50,30,.035) 1px, transparent 1px),radial-gradient(rgba(60,50,30,.02) 1px, transparent 1px); background-size:22px 22px,11px 11px; background-position:0 0,5px 6px; text-align:center;}
+.hx-boot-in{max-width:320px;}
+.hx-boot-seal{width:58px; height:58px; margin:0 auto 16px; border:2.5px solid var(--seal,#B03A2E); border-radius:10px; display:grid; place-items:center; color:var(--seal,#B03A2E); font-family:var(--serif,"Songti SC","STSong","SimSun",serif); font-weight:700; font-size:18px; letter-spacing:2px; line-height:1.1;}
+.hx-boot-title{font-family:var(--serif,"Songti SC","STSong","SimSun",serif); font-weight:900; font-size:30px; letter-spacing:8px; color:var(--navy,#27384B); line-height:1.25; text-indent:8px;}
+.hx-boot-sub{margin-top:6px; font-size:11.5px; letter-spacing:4px; color:var(--ink-3,#8C8F93); text-indent:4px;}
+.hx-boot-bar{width:168px; height:3px; margin:22px auto 0; border-radius:2px; background:rgba(176,58,46,.16); overflow:hidden;}
+.hx-boot-bar i{display:block; width:42%; height:100%; border-radius:2px; background:var(--seal,#B03A2E); animation:hxBootSlide 1.15s ease-in-out infinite;}
+.hx-boot-tip{margin-top:12px; font-size:12px; color:var(--ink-2,#545B63); letter-spacing:1px;}
+.hx-boot-retry{margin-top:16px; padding:7px 14px; border:1px solid var(--line-2,#CFC5AC); border-radius:8px; background:var(--paper-2,#FCFAF3); color:var(--navy,#27384B); font-size:12px; letter-spacing:.5px; opacity:0; visibility:hidden; animation:hxBootRetry 0s linear 9s forwards;}
+@keyframes hxBootSlide{0%{transform:translateX(-105%)}100%{transform:translateX(340%)}}
+@keyframes hxBootRetry{to{opacity:.9; visibility:visible}}
+@media (prefers-reduced-motion:reduce){.hx-boot-bar i{animation:none; width:100%; opacity:.55;}}
+</style>
 <style id="hx-modals-09395">body.modal-lock .screen{overscroll-behavior:contain}.hs-modal,.hs-modal-in{overscroll-behavior:contain}@media(max-width:760px){.hs-wrap .hs-tabs{flex-wrap:nowrap;overflow-x:auto;margin:6px -4px 10px;padding:4px 4px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.hs-wrap .hs-tabs::-webkit-scrollbar{display:none}.hs-wrap .hs-tab{flex:0 0 auto;white-space:nowrap;padding:5px 11px}}</style>
 <style id="hx-extpol-09396">.ep-sec-t{display:flex;align-items:flex-start;gap:8px;margin:12px 0 6px;font-size:14px;font-weight:700;line-height:1.55;color:#27384B;letter-spacing:.02em}.ep-sec-t::before{content:"";flex:0 0 3px;width:3px;height:1.05em;margin-top:.26em;background:#8C3A2B;border-radius:2px}.ep-sec-t>span{flex:1;min-width:0;text-wrap:pretty}.ep-hist-bar{display:flex;align-items:flex-end;height:52px;line-height:1;margin:6px 0 2px}.ep-hist-note{font-size:11px;color:#7A6A58;line-height:1.5;margin:0 0 4px}</style>
 <style id="hx-ui-nav-and-clean">
@@ -5351,7 +5366,16 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
 </head>
 
 <body>
-<div id="app"></div>
+<div id="app"><div id="hxBootLoad" role="status" aria-label="正在加载">
+  <div class="hx-boot-in">
+    <div class="hx-boot-seal" aria-hidden="true">红线</div>
+    <div class="hx-boot-title">红线之上</div>
+    <div class="hx-boot-sub">架空仕途模拟</div>
+    <div class="hx-boot-bar" aria-hidden="true"><i></i></div>
+    <div class="hx-boot-tip">正在展开卷宗…</div>
+    <button class="hx-boot-retry" type="button" onclick="location.reload()">加载较慢？点这里刷新</button>
+  </div>
+</div></div>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <button id="mobNavBtn" class="mob-nav-fab" type="button" aria-label="全部功能" title="全部功能" onclick="navToggleClick()"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 <button id="toTopBtn" class="to-top" type="button" aria-label="回到顶部" title="回到顶部" onclick="toTopClick()"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
@@ -55192,7 +55216,7 @@ function hxEnsureScreenHist(){
     }else if(!G.screen&&st.hxScreen&&!_hxBackTimer){history.replaceState(null,"",location.href);}
   }catch(e){}
 }
-function render(){hxEnsureScreenHist();if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _newScr=(G&&G.screen&&!G.ended)?G.screen:null;if(_newScr&&!_renderedScreen){try{var _ae=document.activeElement;if(_ae&&_ae!==document.body&&_ae.getAttribute&&_ae.hasAttribute("onclick"))_homeOpenerAttr=_ae.getAttribute("onclick");}catch(eFO){}}var _same=(_rk===_lastRenderKey);if(!_same)_rkAt=Date.now();if(_app)_app.classList.toggle("rerender",_same&&(Date.now()-_rkAt>150));var _scy=0,_scw=0,_scs=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}if(_same){try{_scw=window.scrollY||window.pageYOffset||0;}catch(eSW){}}else{try{if(_lastRenderKey){_rscroll[_lastRenderKey]=window.scrollY||window.pageYOffset||0;var _oldSc=_app&&_app.querySelector(".screen");if(_oldSc)_rscrollScreen[_lastRenderKey]=_oldSc.scrollTop||0;}var _rm=_rscroll[_rk];_scw=(typeof _rm==="number")?_rm:0;_scs=_rscrollScreen[_rk];if(typeof _scs!=="number")_scs=0;}catch(eSW){}}_refocusSnap=null;if(_same&&_app&&!document.querySelector(".overlay,.hs-modal")){try{var _afe=document.activeElement;if(_afe&&_afe!==document.body&&_app.contains(_afe)){_refocusSnap={id:_afe.id||"",tag:_afe.tagName,cls:typeof _afe.className==="string"?_afe.className:"",oc:_afe.getAttribute?_afe.getAttribute("onclick"):null,txt:(_afe.textContent||"").replace(/\s+/g," ").trim().slice(0,80)};}}catch(eRF){}}try{var _pfa=document.activeElement;_preOnclick=(_pfa&&_pfa!==document.body&&_pfa.getAttribute&&_pfa.hasAttribute("onclick"))?_pfa.getAttribute("onclick"):null;}catch(ePO){}_lastRenderKey=_rk;var _nb0=_app&&_app.querySelector?_app.querySelector(".navbar"):null;if(_nb0){_hxNavMem.t=_nb0.scrollTop||0;_hxNavMem.l=_nb0.scrollLeft||0;}var _sd0=document.getElementById("side");if(_sd0)_hxSideMem=_sd0.scrollTop||0;renderInto();try{var _nb1=_app&&_app.querySelector?_app.querySelector(".navbar"):null;if(_nb1){if(_nb1.scrollTop!==_hxNavMem.t)_nb1.scrollTop=_hxNavMem.t;if(_nb1.scrollLeft!==_hxNavMem.l)_nb1.scrollLeft=_hxNavMem.l;}var _sd1=document.getElementById("side");if(_sd1&&_sd1.scrollTop!==_hxSideMem)_sd1.scrollTop=_hxSideMem;}catch(eNS){}attachQueueOverlay();armClickables(_app);armLandmarks(_app);syncModalLock();try{var _sc2=_app.querySelector(".screen");if(_sc2){if(_same){if(_scy)_sc2.scrollTop=_scy;}else if(_scs){_sc2.scrollTop=_scs;}}}catch(eR){}try{window.scrollTo(0,_scw);}catch(eSW2){}syncSideChrome();syncToTop();syncScreenFocus(_app,_newScr);syncRefocus(_app);paceArm();try{if(window.HX&&HX.musicdyn)HX.musicdyn.frame();}catch(eM){}}
+function render(){hxEnsureScreenHist();if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _newScr=(G&&G.screen&&!G.ended)?G.screen:null;if(_newScr&&!_renderedScreen){try{var _ae=document.activeElement;if(_ae&&_ae!==document.body&&_ae.getAttribute&&_ae.hasAttribute("onclick"))_homeOpenerAttr=_ae.getAttribute("onclick");}catch(eFO){}}var _same=(_rk===_lastRenderKey);if(!_same)_rkAt=Date.now();if(_app)_app.classList.toggle("rerender",_same&&(Date.now()-_rkAt>150));var _scy=0,_scw=0,_scs=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}if(_same){try{_scw=window.scrollY||window.pageYOffset||0;}catch(eSW){}}else{try{if(_lastRenderKey){_rscroll[_lastRenderKey]=window.scrollY||window.pageYOffset||0;var _oldSc=_app&&_app.querySelector(".screen");if(_oldSc)_rscrollScreen[_lastRenderKey]=_oldSc.scrollTop||0;}var _rm=_rscroll[_rk];_scw=(typeof _rm==="number")?_rm:0;_scs=_rscrollScreen[_rk];if(typeof _scs!=="number")_scs=0;}catch(eSW){}}_refocusSnap=null;if(_same&&_app&&!document.querySelector(".overlay,.hs-modal")){try{var _afe=document.activeElement;if(_afe&&_afe!==document.body&&_app.contains(_afe)){_refocusSnap={id:_afe.id||"",tag:_afe.tagName,cls:typeof _afe.className==="string"?_afe.className:"",oc:_afe.getAttribute?_afe.getAttribute("onclick"):null,txt:(_afe.textContent||"").replace(/\s+/g," ").trim().slice(0,80)};}}catch(eRF){}}try{var _pfa=document.activeElement;_preOnclick=(_pfa&&_pfa!==document.body&&_pfa.getAttribute&&_pfa.hasAttribute("onclick"))?_pfa.getAttribute("onclick"):null;}catch(ePO){}_lastRenderKey=_rk;var _nb0=_app&&_app.querySelector?_app.querySelector(".navbar"):null;if(_nb0){_hxNavMem.t=_nb0.scrollTop||0;_hxNavMem.l=_nb0.scrollLeft||0;}var _sd0=document.getElementById("side");if(_sd0)_hxSideMem=_sd0.scrollTop||0;renderInto();try{hxLazyImgs(_app);}catch(eLI){}try{var _nb1=_app&&_app.querySelector?_app.querySelector(".navbar"):null;if(_nb1){if(_nb1.scrollTop!==_hxNavMem.t)_nb1.scrollTop=_hxNavMem.t;if(_nb1.scrollLeft!==_hxNavMem.l)_nb1.scrollLeft=_hxNavMem.l;}var _sd1=document.getElementById("side");if(_sd1&&_sd1.scrollTop!==_hxSideMem)_sd1.scrollTop=_hxSideMem;}catch(eNS){}attachQueueOverlay();armClickables(_app);armLandmarks(_app);syncModalLock();try{var _sc2=_app.querySelector(".screen");if(_sc2){if(_same){if(_scy)_sc2.scrollTop=_scy;}else if(_scs){_sc2.scrollTop=_scs;}}}catch(eR){}try{window.scrollTo(0,_scw);}catch(eSW2){}syncSideChrome();syncToTop();syncScreenFocus(_app,_newScr);syncRefocus(_app);paceArm();try{if(window.HX&&HX.musicdyn)HX.musicdyn.frame();}catch(eM){}}
 /* 某一屏开着的时候，队列里又排进了东西（会议屏里点"集体吹风"就是这样）：
    以前整屏分支直接 return，弹窗根本不画，玩家点完没有任何回执，
    队列还堵在那里让各处按钮静默失效 —— 这一层把队首那张卡补画到屏上方。 */
@@ -55266,6 +55290,13 @@ function renderInto(){
   else if(h==="#/scene"&&G&&G.ended){app.innerHTML=endScreenHtml();}
   else if(h==="#/ending"&&G&&G.ended){app.innerHTML=endScreenHtml();}
   else{app.innerHTML=startHtml();}
+}
+function hxLazyImgs(root){
+  if(!root||!root.querySelectorAll)return;
+  var imgs=root.querySelectorAll("img:not([loading])");
+  for(var i=0;i<imgs.length;i++){
+    try{imgs[i].setAttribute("loading","lazy");if(!imgs[i].hasAttribute("decoding"))imgs[i].setAttribute("decoding","async");}catch(e){}
+  }
 }
 var _homePick="P06";
 /* 开局页表单值必须存全局：点出生地会触发 render() 重建 DOM，
@@ -138266,7 +138297,13 @@ var HX_GD = (function () {
   var fadeTimer = null, fadeGen = 0, fadeOutActive = false;
   var startSeq = 0, lastSwitch = 0, lastAnySwitch = 0;
   var cooldownMs = 450;          /* 非紧急切歌最小间隔；交叉淡化本身可取消 */
-  var armed = false, timer = null;
+  var armed = false, timer = null, gestured = false;
+  try {
+    var _markGestured = function () { gestured = true; };
+    document.addEventListener("pointerdown", _markGestured, true);
+    document.addEventListener("touchstart", _markGestured, true);
+    document.addEventListener("keydown", _markGestured, true);
+  } catch (e) { }
   var lastFail = {}, oneShotDone = {};
   var override = null;           /* 手动试听/指定播放 {id,file,loop,title,source} */
   var manualPaused = false;      /* 鉴赏室点停止后保持暂停，直到再次播放或离开音乐屏 */
@@ -138387,6 +138424,12 @@ var HX_GD = (function () {
     armed = true;
     try {
       var handler = function () {
+        gestured = true;
+        if (cur && cur.deferred) {
+          cur.deferred = false;
+          setTimeout(function () { try { frame(true); } catch (eF) { } }, 0);
+          return;
+        }
         if (cfg.musicOn && cur && cur.el) {
           var pr = cur.el.play();
           if (pr && pr.then) pr.then(function () {
@@ -138432,6 +138475,20 @@ var HX_GD = (function () {
       /* 关音乐时只登记状态，不出声；鉴赏室点试听视为玩家明确要听，自动打开音乐开关 */
       if (opts.forceUnmute) { cfg.musicOn = true; persistCfg(); applyMirrors(); }
       else return false;
+    }
+    /* 主菜单《山河序曲》约 3.2MB：首次打开还没有任何用户操作时先不下载，
+       等第一次触碰/点击后再决定放主菜单曲还是直接进场景曲，不拖慢首屏 */
+    if (!gestured && opts.kind === "menu") {
+      if (cur && cur.deferred && cur.file === t.file) return true;
+      var dIdx = (activeIdx + 1) % slots.length, dSlot = slots[dIdx];
+      if (!dSlot) return false;
+      activeIdx = dIdx;
+      try { dSlot.pause(); } catch (eDP) { }
+      cur = { id: t.id, file: t.file, title: t.title || t.id, loop: t.loop !== false, el: dSlot,
+        kind: "menu", manual: !!opts.manual, reason: opts.reason || "", startedAt: Date.now(), error: false, deferred: true };
+      armGesture();
+      syncMUSIC();
+      return true;
     }
     var el = cur && cur.el;
     if (cur && cur.file === t.file && el && !el.paused && !el.ended && !cur.error) {
@@ -158652,6 +158709,20 @@ button.icon-btn.mv-card-btn:hover{background:#EFE8D9 !important;border-color:#B8
   window.hxAnnSearch=function(v){window._annQ=String(v||"");return window.hxAnnApply();};
   try{applySeasonAtmosphere();applyNpcMoodRings();}catch(e){}
   window.HX=window.HX||{};window.HX.fx={version:"0.93.49",activeNumCount:function(){return Object.keys(numActive).length;},afterBars:afterBars,_barWidths:barWidths,fxScreenTransition:fxScreenTransition,scrKey:scrKey,_state:fxState,applySeason:applySeasonAtmosphere,applyMoodRings:applyNpcMoodRings,moodShadowOf:moodShadowOf};
+})();
+</script>
+<script>
+/* 离线缓存：首次打开后把页面与常用素材缓存在本机，之后先出缓存再后台更新；file:// 或不支持时静默跳过 */
+(function(){
+  try{
+    if(!("serviceWorker" in navigator))return;
+    var h=location.hostname;
+    if(location.protocol!=="https:"&&h!=="localhost"&&h!=="127.0.0.1")return;
+    var v=(typeof GAME_BUILD!=="undefined"&&GAME_BUILD)?GAME_BUILD:"1";
+    window.addEventListener("load",function(){
+      try{navigator.serviceWorker.register("sw.js?v="+encodeURIComponent(v),{updateViaCache:"none"}).catch(function(){});}catch(e){}
+    });
+  }catch(e){}
 })();
 </script>
 </body>
