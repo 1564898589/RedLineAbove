@@ -527,7 +527,7 @@ button.sr-btn:active{transform:scale(.95);}
 /* 抽屉这一层必须压在事件弹窗（.overlay z60）之下：曾经它是 66/70，
    抽屉一开就把弹窗的选项整片盖住，遮罩又吃掉所有点击——玩家看到的就是"点不动了"。 */
 #side-backdrop{
-  position:fixed; inset:0; z-index:52; background:rgba(24,28,34,.44);
+  position:fixed; top:0; right:0; bottom:0; left:0; inset:0; z-index:52; background:rgba(24,28,34,.44);
   opacity:0; pointer-events:none; transition:opacity .2s;
 }
 #side-backdrop.on{opacity:1; pointer-events:auto;}
@@ -1872,7 +1872,7 @@ table.rank tr:last-child td{border-bottom:none;}
 .dev-hint{font-size:10.5px;color:var(--ink-3);flex-basis:100%;}
 .dev-warn{flex-basis:100%;font-size:10.5px;line-height:1.6;color:var(--navy);
           border-left:2px solid var(--line-2);padding-left:8px;}
-.dbg{position:fixed;inset:0;z-index:90;background:rgba(28,32,44,.44);
+.dbg{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:90;background:rgba(28,32,44,.44);
      display:flex;align-items:flex-start;justify-content:center;padding:26px 14px;overflow:auto;}
 .dbg-in{width:min(1000px,100%);background:var(--paper);border:1px solid var(--line-2);border-radius:10px;
         box-shadow:0 18px 48px rgba(20,24,34,.3);padding:12px 14px 15px;text-align:left;}
@@ -5315,6 +5315,8 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
 .hx-boot-bar{width:168px; height:3px; margin:22px auto 0; border-radius:2px; background:rgba(176,58,46,.16); overflow:hidden;}
 .hx-boot-bar i{display:block; width:42%; height:100%; border-radius:2px; background:var(--seal,#B03A2E); animation:hxBootSlide 1.15s ease-in-out infinite;}
 .hx-boot-tip{margin-top:12px; font-size:12px; color:var(--ink-2,#545B63); letter-spacing:1px;}
+.hx-boot-mirror{margin:10px 4px 0; display:inline-block; padding:7px 14px; border:1px solid var(--line-2,#CFC5AC); border-radius:8px; background:var(--paper-2,#FCFAF3); color:var(--navy,#27384B); font-size:12px; letter-spacing:.5px; text-decoration:none; opacity:0; visibility:hidden; animation:hxBootRetry 0s linear 9s forwards;}
+.hx-boot-mirror.show{opacity:.92; visibility:visible; animation:none;}
 .hx-boot-retry{margin-top:16px; padding:7px 14px; border:1px solid var(--line-2,#CFC5AC); border-radius:8px; background:var(--paper-2,#FCFAF3); color:var(--navy,#27384B); font-size:12px; letter-spacing:.5px; opacity:0; visibility:hidden; animation:hxBootRetry 0s linear 9s forwards;}
 @keyframes hxBootSlide{0%{transform:translateX(-105%)}100%{transform:translateX(340%)}}
 @keyframes hxBootRetry{to{opacity:.9; visibility:visible}}
@@ -5534,8 +5536,40 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
     <div class="hx-boot-bar" aria-hidden="true"><i></i></div>
     <div class="hx-boot-tip">正在展开卷宗…</div>
     <button class="hx-boot-retry" type="button" onclick="location.reload()">加载较慢？点这里刷新</button>
+    <a class="hx-boot-mirror" id="hxBootMirror" href="https://cdn.jsdelivr.net/gh/1564898589/RedLineAbove@v1.0.8/index.html" rel="noopener">换用国内镜像线路</a>
   </div>
 </div></div>
+<script id="hx-boot-guard">
+/* 启动兜底：慢网/旧 iOS 时给提示与镜像线路，不让玩家对着空白干等；脚本报错时把原因写在启动屏上 */
+(function(){
+  try{ if(typeof globalThis==="undefined") window.globalThis=window; }catch(e){}
+  function booting(){ try{ return !!document.getElementById("hxBootLoad"); }catch(e){ return false; } }
+  function setTip(s){ try{ if(!booting())return; var el=document.querySelector("#hxBootLoad .hx-boot-tip"); if(el)el.textContent=s; }catch(e){} }
+  function showMirror(){ try{ var m=document.getElementById("hxBootMirror"); if(m)m.className="hx-boot-mirror show"; }catch(e){} }
+  try{
+    var m0=document.getElementById("hxBootMirror");
+    if(m0 && /(^|\.)jsdelivr\.net$/.test(location.hostname)) m0.href="https://1564898589.github.io/RedLineAbove/index.html";
+  }catch(e){}
+  try{
+    window.addEventListener("error",function(ev){
+      try{
+        if(!booting())return;
+        var tg=ev&&ev.target;
+        if(tg&&tg!==window&&tg.tagName&&tg.tagName!=="SCRIPT")return;
+        var msg=(ev&&ev.message)||"脚本加载失败";
+        if(!/^[\x20-\x7e\u4e00-\u9fa5，。：（）「」…]+$/.test(msg)||msg.length>80)msg="脚本加载失败";
+        setTip("启动出错："+msg+"（可刷新或换线路）");
+        showMirror();
+      }catch(e){}
+    },true);
+    window.addEventListener("unhandledrejection",function(){
+      try{ if(!booting())return; setTip("启动出错，请刷新或换线路重试"); showMirror(); }catch(e){}
+    });
+    setTimeout(function(){ if(booting())setTip("网络较慢，仍在展开卷宗…"); },8000);
+    setTimeout(function(){ if(!booting())return; setTip("网络较慢，可点下方刷新或换用镜像线路"); showMirror(); },18000);
+  }catch(e){}
+})();
+</script>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <button id="mobNavBtn" class="mob-nav-fab" type="button" aria-label="全部功能" title="全部功能" onclick="navToggleClick()"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 <button id="toTopBtn" class="to-top" type="button" aria-label="回到顶部" title="回到顶部" onclick="toTopClick()"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
@@ -39525,7 +39559,7 @@ function localBookWriteback(G){
     var el = document.getElementById("hxExtTradeOv");
     if (!el) {
       el = document.createElement("div"); el.id = "hxExtTradeOv";
-      el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
+      el.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
       document.body.appendChild(el);
     }
     el.innerHTML = bodyHtml(); return true;
@@ -52345,15 +52379,76 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="1.0.7";
-var GAME_BUILD="2026-12-29.136";
+var GAME_VERSION="1.0.8";
+var GAME_BUILD="2026-12-29.137";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格。
    自 1.0.0 起 GAME_VERSION 与玩家可见版本号一致；1.0.0 之前的 0.93.x
    条目保留在 PATCHNOTES 里作为内部开发档案，不再进入任何玩家可见界面。 */
-var GAME_RELEASE="1.0.7";
+var GAME_RELEASE="1.0.8";
 function playerVersion(){ return (typeof GAME_RELEASE!=="undefined"&&GAME_RELEASE)?GAME_RELEASE:GAME_VERSION; }
 /* <ANNOUNCEMENT_DATA_BEGIN> */
 var HX_ANNOUNCEMENTS=[
+  {
+    "id": "RL-1.0.8-20261229",
+    "version": "1.0.8",
+    "title": "《红线之上》1.0.8 版本更新说明",
+    "category": "update",
+    "date": "2026-12-29",
+    "summary": "启动屏新增慢加载提示与国内镜像线路入口；补旧版 iOS 弹层定位与 globalThis 兜底。",
+    "pinned": false,
+    "published": true,
+    "isNew": true,
+    "important": false,
+    "saveCompat": {
+      "status": "compatible",
+      "label": "存档兼容性说明",
+      "text": "本次更新与 1.0.0 至 1.0.7 正式版存档兼容，可继续读取原有存档。"
+    },
+    "body": [
+      {
+        "quote": "各位玩家：\n感谢大家体验《红线之上》。本次更新主要优化国内网络与手机端的打开体验：启动屏会提示加载进度并可换用国内镜像线路，旧版 iOS 的弹层定位也补上了兜底，具体内容如下。"
+      },
+      {
+        "h": "一、新增内容"
+      },
+      {
+        "list": [
+          "启动屏新增「换用国内镜像线路」入口：慢网时可一键改走 jsDelivr 镜像（与 GitHub Pages 同内容），国内网络不必死等 GitHub Pages。"
+        ]
+      },
+      {
+        "h": "二、系统优化"
+      },
+      {
+        "list": [
+          "启动屏新增慢加载提示：加载超过 8 秒提示「网络较慢，仍在展开卷宗…」，超过 18 秒提示可刷新或换用镜像线路，不再让人对着空白干等；启动脚本报错时也会把出错原因写在启动屏上，并给出刷新与换线路入口。",
+          "补上旧版 iOS 兜底：全屏遮罩同时写 top/right/bottom/left 与 inset，避免 iOS 14.1 之前的 Safari 弹层错位或看不见；并补 globalThis 兜底，兼容更老的 iOS。"
+        ]
+      },
+      {
+        "h": "三、问题修复"
+      },
+      {
+        "list": [
+          "修正旧版 iOS Safari 只认 inset 导致全屏遮罩定位失效、弹层错位或看不见的问题。"
+        ]
+      },
+      {
+        "h": "四、其他调整"
+      },
+      {
+        "list": [
+          "README 补充国内镜像线路与手机端打开说明；版本升至 1.0.8。"
+        ]
+      },
+      {
+        "h": "五、存档兼容性说明"
+      },
+      {
+        "p": "本次更新与 1.0.0 至 1.0.7 正式版存档兼容，可继续读取原有存档。"
+      }
+    ]
+  },
   {
     "id": "RL-1.0.7-20261229",
     "version": "1.0.7",
@@ -53317,6 +53412,14 @@ function playerNotes(){ return (window.HX&&HX.announce)?HX.announce.legacyNotes(
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"1.0.8",date:"2026-12-29",
+   lead: "国内网络与苹果手机打开体验优化：启动屏新增慢加载提示与国内镜像线路入口，补上旧版 iOS 的弹层定位与全局对象兜底。",
+   groups:[
+    {kind:"tune",items:[
+      "启动屏新增慢加载提示：网络较慢时提示仍在展开卷宗，并给出刷新与「换用国内镜像线路」入口（jsDelivr 镜像），国内网络可直接走镜像打开。",
+      "补上旧版 iOS 兜底：全屏遮罩同时写 top/right/bottom/left 与 inset，避免 iOS 14.1 之前的 Safari 弹层错位或看不见；并补 globalThis 兜底，兼容更老的 iOS。"
+    ]}
+   ]},
   {v:"1.0.7",date:"2026-12-29",
    lead: "上级视察按来人写正文与规格、月度动态来人并带冷却；长局存档换用区间压缩，2300 年从约 511 万字降到约 356 万字；应知应会补四条。",
    groups:[
@@ -61304,7 +61407,7 @@ function hxFacTick(){
   function openDom(mode) {
     if (typeof document === "undefined") return false;
     var el = document.getElementById("hxIntGroupsOv");
-    if (!el) { el = document.createElement("div"); el.id = "hxIntGroupsOv"; el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px"; document.body.appendChild(el); }
+    if (!el) { el = document.createElement("div"); el.id = "hxIntGroupsOv"; el.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px"; document.body.appendChild(el); }
     el.innerHTML = bodyHtml(); return true;
   }
   function refreshDom(resetScroll) { var el = document.getElementById("hxIntGroupsOv"); if (el) { if (typeof hxModalRefreshKeep === "function") { try { hxModalRefreshKeep(el, bodyHtml(), resetScroll === true); return; } catch (eK) { } } el.innerHTML = bodyHtml(); } }
@@ -61953,7 +62056,7 @@ function hxFacTick(){
   function openDom() {
     if (typeof document === "undefined" || !SEL) return false;
     var el = document.getElementById("hxHhDetailOv");
-    if (!el) { el = document.createElement("div"); el.id = "hxHhDetailOv"; el.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px"; document.body.appendChild(el); }
+    if (!el) { el = document.createElement("div"); el.id = "hxHhDetailOv"; el.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:100000;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px"; document.body.appendChild(el); }
     el.innerHTML = bodyHtml(root.G);
     return true;
   }
@@ -62340,7 +62443,7 @@ function hxFacTick(){
     stopPlay();
     injectRCss();
     var el = document.getElementById("hxFollowOv");
-    if (!el) { el = document.createElement("div"); el.id = "hxFollowOv"; el.style.cssText = "position:fixed;inset:0;z-index:100001;background:rgba(18,26,36,.64);overflow-y:auto;padding:18px 10px 36px"; document.body.appendChild(el); }
+    if (!el) { el = document.createElement("div"); el.id = "hxFollowOv"; el.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:100001;background:rgba(18,26,36,.64);overflow-y:auto;padding:18px 10px 36px"; document.body.appendChild(el); }
     el.innerHTML = replayHtml(G);
     return true;
   }
@@ -64428,7 +64531,7 @@ function hxFacTick(){
     if (!el) {
       el = document.createElement("div");
       el.id = "hxArcLightOv";
-      el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
+      el.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
       document.body.appendChild(el);
     }
     el.innerHTML = bodyHtml();
@@ -65462,7 +65565,7 @@ function hxFacTick(){
     if (!el) {
       el = document.createElement("div");
       el.id = "hxMultiVoiceOv";
-      el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
+      el.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
       document.body.appendChild(el);
     }
     el.innerHTML = bodyHtml();
@@ -66260,7 +66363,7 @@ function hxFacTick(){
     if (!el) {
       el = document.createElement("div");
       el.id = "hxToneShowOv";
-      el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
+      el.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
       document.body.appendChild(el);
     }
     el.innerHTML = bodyHtml();
@@ -66925,7 +67028,7 @@ function hxFacTick(){
     if (!el) {
       el = document.createElement("div");
       el.id = "hxExtPolOv";
-      el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
+      el.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
       document.body.appendChild(el);
     }
     el.innerHTML = bodyHtml();
@@ -67385,7 +67488,7 @@ function hxFacTick(){
     var el = document.getElementById("hxInfoGateOv");
     if (!el) {
       el = document.createElement("div"); el.id = "hxInfoGateOv";
-      el.style.cssText = "position:fixed;inset:0;z-index:100002;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
+      el.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:100002;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px";
     }
     el.style.zIndex = "100002";
     if (el.parentNode !== document.body || document.body.lastElementChild !== el) document.body.appendChild(el);
@@ -73180,7 +73283,7 @@ function openMeetingHub(k) { try { if (typeof HX !== "undefined" && HX.mtgHub) H
     var el = document.getElementById("hxMtgHubOv");
     if (!el) {
       el = document.createElement("div"); el.id = "hxMtgHubOv"; el.className = "overlay";
-      el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);display:block;box-sizing:border-box;overflow-y:auto;padding:18px 10px 36px";
+      el.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:99999;background:rgba(18,26,36,.62);display:block;box-sizing:border-box;overflow-y:auto;padding:18px 10px 36px";
       el.setAttribute("onclick", "if(event.target===this)HX.mtgHub.closeDom()");
       document.body.appendChild(el);
     }
@@ -123545,7 +123648,7 @@ var HX_GD = (function () {
     if (!el) {
       el = document.createElement("div");
       el.id = "hxSuccOv";
-      el.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px;-webkit-overflow-scrolling:touch";
+      el.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:99999;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px;-webkit-overflow-scrolling:touch";
       (document.body || document.documentElement).appendChild(el);
     }
     return el;
@@ -124088,7 +124191,7 @@ var HX_GD = (function () {
     if (!el) {
       el = document.createElement("div");
       el.id = "hxBizOv";
-      el.style.cssText = "position:fixed;inset:0;z-index:99996;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px;-webkit-overflow-scrolling:touch";
+      el.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:99996;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px;-webkit-overflow-scrolling:touch";
       (document.body || document.documentElement).appendChild(el);
     }
     return el;
@@ -124301,7 +124404,7 @@ var HX_GD = (function () {
     if (!el) {
       el = document.createElement("div");
       el.id = "hxWcOv";
-      el.style.cssText = "position:fixed;inset:0;z-index:99998;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px;-webkit-overflow-scrolling:touch";
+      el.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:99998;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px;-webkit-overflow-scrolling:touch";
       (document.body || document.documentElement).appendChild(el);
     }
     return el;
@@ -124526,7 +124629,7 @@ var HX_GD = (function () {
     if (!el) {
       el = document.createElement("div");
       el.id = "hxTqOv";
-      el.style.cssText = "position:fixed;inset:0;z-index:99997;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px;-webkit-overflow-scrolling:touch";
+      el.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:99997;background:rgba(18,26,36,.62);overflow-y:auto;padding:18px 10px 36px;-webkit-overflow-scrolling:touch";
       (document.body || document.documentElement).appendChild(el);
     }
     return el;
@@ -150783,7 +150886,7 @@ function meetOrdersCardHtml(){
 
   var CSS_ID = "hx-dice-css";
   var CSS = [
-    ".hxd-ov{position:fixed;inset:0;z-index:160;background:rgba(18,22,28,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:grid;place-items:center;padding:14px;animation:hxd-fade .18s ease both}",
+    ".hxd-ov{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:160;background:rgba(18,22,28,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:grid;place-items:center;padding:14px;animation:hxd-fade .18s ease both}",
     "@keyframes hxd-fade{from{opacity:0}to{opacity:1}}",
     ".hxd{width:min(430px,95vw);max-height:92vh;overflow:auto;background:var(--paper,#f8f3e8);color:var(--ink,#2b2620);border-radius:16px;border:1px solid rgba(43,38,32,.16);box-shadow:0 24px 64px rgba(0,0,0,.4);padding:15px 15px 13px}",
     ".hxd-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}",
@@ -159010,7 +159113,7 @@ function meetOrdersCardHtml(){
       + ".hs-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}"
       + ".hs-chip{font-size:12px;border:1px solid rgba(120,100,70,.25);background:#fffdf7;padding:3px 9px;border-radius:999px;cursor:pointer}"
       + ".hs-chip.on{background:#2f6b4f;color:#fff;border-color:#2f6b4f}"
-      + ".hs-modal{position:fixed;inset:0;background:rgba(30,20,10,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}"
+      + ".hs-modal{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;background:rgba(30,20,10,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}"
       + ".hs-modal-in{background:#fbf7ef;max-width:760px;width:100%;max-height:82vh;overflow:auto;border-radius:14px;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.25)}"
       + ".hs-kv{display:grid;grid-template-columns:110px 1fr;gap:5px 10px;font-size:13px;margin:8px 0}"
       + ".hs-kv i{font-style:normal;color:#5F676E}.hs-kv b{font-weight:600;word-break:break-word}"
@@ -160091,7 +160194,7 @@ button.icon-btn.mv-card-btn:hover{background:#EFE8D9 !important;border-color:#B8
    独立浮层，不占游戏操作区；入局页公告条、顶栏「公告」与
    主界面「官方公告」入口共用同一份公告数据。
    ============================================================ */
-.annc-ov{position:fixed;inset:0;z-index:260;display:none;align-items:center;justify-content:center;
+.annc-ov{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:260;display:none;align-items:center;justify-content:center;
   padding:22px 18px;background:rgba(15,21,29,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);}
 .annc-shell{width:min(1120px,100%);height:min(88vh,880px);display:flex;flex-direction:column;overflow:hidden;
   background:linear-gradient(180deg,#FCF9F2 0%,#F5F0E4 100%);border:1px solid rgba(207,197,172,.9);
@@ -160227,7 +160330,7 @@ button.icon-btn.mv-card-btn:hover{background:#EFE8D9 !important;border-color:#B8
   box-shadow:0 0 0 2px rgba(255,180,166,.28);}
 
 /* 重要更新一次性提醒 */
-.annc-rem-ov{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:18px;
+.annc-rem-ov{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:18px;
   background:rgba(15,21,29,.56);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
 .annc-rem{width:min(470px,100%);background:linear-gradient(180deg,#FFFDF8,#F7F2E6);border:1px solid var(--line-2);
   border-top:3px solid var(--seal);border-radius:14px;padding:22px 24px 20px;box-shadow:0 30px 80px -24px rgba(8,12,18,.65);
