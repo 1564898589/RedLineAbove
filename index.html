@@ -5536,7 +5536,7 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
     <div class="hx-boot-bar" aria-hidden="true"><i></i></div>
     <div class="hx-boot-tip">正在展开卷宗…</div>
     <button class="hx-boot-retry" type="button" onclick="location.reload()">加载较慢？点这里刷新</button>
-    <a class="hx-boot-mirror" id="hxBootMirror" href="https://gcore.jsdelivr.net/gh/1564898589/RedLineAbove@v1.0.8/index.html" rel="noopener">换用国内镜像线路</a>
+    <a class="hx-boot-mirror" id="hxBootMirror" href="https://gcore.jsdelivr.net/gh/1564898589/RedLineAbove@v1.0.9/index.html" rel="noopener">换用国内镜像线路</a>
   </div>
 </div></div>
 <script id="hx-boot-guard">
@@ -52379,15 +52379,75 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="1.0.8";
-var GAME_BUILD="2026-12-29.138";
+var GAME_VERSION="1.0.9";
+var GAME_BUILD="2026-12-29.139";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格。
    自 1.0.0 起 GAME_VERSION 与玩家可见版本号一致；1.0.0 之前的 0.93.x
    条目保留在 PATCHNOTES 里作为内部开发档案，不再进入任何玩家可见界面。 */
-var GAME_RELEASE="1.0.8";
+var GAME_RELEASE="1.0.9";
 function playerVersion(){ return (typeof GAME_RELEASE!=="undefined"&&GAME_RELEASE)?GAME_RELEASE:GAME_VERSION; }
 /* <ANNOUNCEMENT_DATA_BEGIN> */
 var HX_ANNOUNCEMENTS=[
+  {
+    "id": "RL-1.0.9-20261229",
+    "version": "1.0.9",
+    "title": "《红线之上》1.0.9 版本更新说明",
+    "category": "update",
+    "date": "2026-12-29",
+    "summary": "镜像线路改走 gcore.jsdelivr.net 节点，国内点开即可用。",
+    "pinned": false,
+    "published": true,
+    "isNew": true,
+    "important": false,
+    "saveCompat": {
+      "status": "compatible",
+      "label": "存档兼容性说明",
+      "text": "本次更新与 1.0.0 至 1.0.8 正式版存档兼容，可继续读取原有存档。"
+    },
+    "body": [
+      {
+        "quote": "各位玩家：\n感谢大家体验《红线之上》。本次更新修正启动屏国内镜像线路的节点，国内网络点开即可使用，具体内容如下。"
+      },
+      {
+        "h": "一、新增内容"
+      },
+      {
+        "list": [
+          "启动屏「换用国内镜像线路」固定指向 gcore.jsdelivr.net 节点，国内点开即可用。"
+        ]
+      },
+      {
+        "h": "二、系统优化"
+      },
+      {
+        "list": [
+          "镜像线路改走 gcore.jsdelivr.net（jsDelivr 的 Gcore 节点），大文件不再被跳回 raw.githubusercontent.com。"
+        ]
+      },
+      {
+        "h": "三、问题修复"
+      },
+      {
+        "list": [
+          "修正 1.0.8 镜像线路指向 cdn.jsdelivr.net 时对大文件返回 301 跳回 raw.githubusercontent.com、国内打不开的问题。"
+        ]
+      },
+      {
+        "h": "四、其他调整"
+      },
+      {
+        "list": [
+          "版本升至 1.0.9。"
+        ]
+      },
+      {
+        "h": "五、存档兼容性说明"
+      },
+      {
+        "p": "本次更新与 1.0.0 至 1.0.8 正式版存档兼容，可继续读取原有存档。"
+      }
+    ]
+  },
   {
     "id": "RL-1.0.8-20261229",
     "version": "1.0.8",
@@ -53412,6 +53472,13 @@ function playerNotes(){ return (window.HX&&HX.announce)?HX.announce.legacyNotes(
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"1.0.9",date:"2026-12-29",
+   lead: "镜像线路改走 gcore.jsdelivr.net 节点，国内点开即可用。",
+   groups:[
+    {kind:"fix",items:[
+      "修正启动屏镜像线路：改用 gcore.jsdelivr.net 节点（jsDelivr 的 cdn 节点对大文件会 301 跳回 raw.githubusercontent，国内打不开）。"
+    ]}
+   ]},
   {v:"1.0.8",date:"2026-12-29",
    lead: "国内网络与苹果手机打开体验优化：启动屏新增慢加载提示与国内镜像线路入口，补上旧版 iOS 的弹层定位与全局对象兜底。",
    groups:[
