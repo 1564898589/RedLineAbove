@@ -8098,25 +8098,25 @@ function applyHome(homeKey,sel){
    ============================================================ */
 /* 个人属性 */
 var BARS=[
-  {k:"health",     l:"健康",    c:"#3E6B5E", help:"这身子骨要是趴下，什么都白搭。撑不住 20 就老有麻烦找上门。"},
-  {k:"integrity",  l:"廉洁",    c:"#B03A2E", help:"底裤兜没兜住，出事时就没人肯替你开口。"},
-  {k:"competence", l:"能力",    c:"#27384B", help:"磨出来的本事，没人能一步到位。"},
-  {k:"achievement",l:"政绩",    c:"#3E6B5E", help:"年终算总账那一项，实打实的硬指标。"},
-  {k:"trust",      l:"上级信任",c:"#27384B", help:"领导心里你这人能不能用。关键时候他一句话就能定调子。"},
-  {k:"popularity", l:"民望",    c:"#A9792B", help:"底下人怎么嚼舌根很要紧。真遇上事，这张脸面能救你。"},
-  {k:"peers",      l:"同僚关系",c:"#545B63", help:"班子内部谁跟你一条心。到了表决那会儿就知道差多少票。"},
-  {k:"family",     l:"家庭",    c:"#8C5E3E", help:"后院要是起火，前头再稳也站不住。"}
+  {k:"health",     l:"健康",    c:"#3E6B5E", help:"健康低于 20 后，会频繁触发健康相关的麻烦事件。"},
+  {k:"integrity",  l:"廉洁",    c:"#B03A2E", help:"廉洁越低，出事时越少有人愿意保你。"},
+  {k:"competence", l:"能力",    c:"#27384B", help:"办事能力，靠处理事务和行动逐步提高。"},
+  {k:"achievement",l:"政绩",    c:"#3E6B5E", help:"年终考核的主要依据，靠实际政绩提高。"},
+  {k:"trust",      l:"上级信任",c:"#27384B", help:"上级对你的信任程度，影响升迁和关键时刻的表态。"},
+  {k:"popularity", l:"民望",    c:"#A9792B", help:"群众对你的评价，关键时刻会影响你的位置。"},
+  {k:"peers",      l:"同僚关系",c:"#545B63", help:"同僚对你的支持程度，表决和评议时按这个计算。"},
+  {k:"family",     l:"家庭",    c:"#8C5E3E", help:"家庭状态；家里出事会占精力，也会触发家事事件。"}
 ];
 /* 地方态势（越低越好或越高越好，见 neg 标记） */
 var LOCAL_BARS=[
-  {k:"economy",    l:"经济活力", c:"#27384B", neg:false, help:"税源活不活就看这盘生意。死水一潭的话财政跟着遭殃。"},
-  {k:"finance",    l:"财政健康", c:"#3E6B5E", neg:false, help:"账上有没有余粮。不够发工资的日子谁都怕。"},
-  {k:"debt",       l:"债务压力", c:"#B03A2E", neg:true,  help:"欠债太多上面会约谈、审计天天盯着。"},
-  {k:"livelihood", l:"民生福祉", c:"#A9792B", neg:false, help:"老百姓心里那本账——社保医疗养老哪样都绕不过。"},
-  {k:"environment",l:"生态环境", c:"#3E6B5E", neg:false, help:"空气水质土质要是有问题，会上点名挨批跑不掉。"},
-  {k:"safety",     l:"平安建设", c:"#545B63", neg:false, help:"出不出事是底线。真有事它就是护城河。"},
-  {k:"petition",   l:"信访压力", c:"#B03A2E", neg:true,  help:"积压的诉求像雷，爆了容易上访热搜。"},
-  {k:"sentiment",  l:"舆情温度", c:"#B03A2E", neg:true,  help:"舆论场里你被怎么议论。负面一出就烧起来。"}
+  {k:"economy",    l:"经济活力", c:"#27384B", neg:false, help:"本地企业的经营状况，影响税收和财政。"},
+  {k:"finance",    l:"财政健康", c:"#3E6B5E", neg:false, help:"财政余额是否充足，太低会影响工资和项目支出。"},
+  {k:"debt",       l:"债务压力", c:"#B03A2E", neg:true,  help:"债务越高，越容易招来上级约谈、审计和考核压力。"},
+  {k:"livelihood", l:"民生福祉", c:"#A9792B", neg:false, help:"社保、医疗、养老等民生指标，年终考核会看。"},
+  {k:"environment",l:"生态环境", c:"#3E6B5E", neg:false, help:"空气、水质等环境指标，出问题会被通报批评。"},
+  {k:"safety",     l:"平安建设", c:"#545B63", neg:false, help:"安全生产和平安建设情况，出事会被追责。"},
+  {k:"petition",   l:"信访压力", c:"#B03A2E", neg:true,  help:"信访积压越多，越容易引发群体事件和舆情。"},
+  {k:"sentiment",  l:"舆情温度", c:"#B03A2E", neg:true,  help:"公众和媒体对你的评价，越负面越容易发酵。"}
 ];
 /* 隐藏值：discipline / audit 只以线索呈现，不显示数字。
    "哪些键是越高越坏"这个口径统一在 isNegKey()（_p8.txt）里，
@@ -38598,7 +38598,7 @@ function ledgerCardHtml(){  if(!G||!G.agendaLedger||!G.agendaLedger.length)retur
     +'<h2 style="margin-left:4px">决议台账'+mechChipHtml("ledger")+'</h2></summary>'
     +'<div class="card-b">'+mechNoteHtml("ledger")+'<div class="log" style="max-height:210px">'
     +list.slice(0,10).map(row).join("")+'</div>'
-    +'<div class="delta-note">'+(open?("挂着 "+open+" 件，定下来的事还没过完。"):"这一届定的事都过完了。")
+    +'<div class="delta-note">'+(open?("还有 "+open+" 件事没有办完。"):"这一届定下来的事都办完了。")
     +(list.length>10?" 只列最近 10 件，共 "+list.length+" 件。":"")+'</div>'
     +'</div></details>';
 }
@@ -50393,35 +50393,35 @@ function confirm2(msg){return window.confirm(msg);}
    ============================================================ */
 var MECH_TIPS=[
  {k:"lever",host:"clueCardHtml",n:"线索与把柄",
-  t:"别人手里那点东西是有账的：谁握着、握着几头、什么时候会递上去。"},
+  t:"这里列着你手上的线索和隐患：事情是什么、谁知道、风声有多紧，都能点开看。"},
  {k:"scheme",host:"schemeCardHtml",n:"谋划",
-  t:"谋划是你自己安排的事，办成了有人记着，露了痕迹会有人来问。"},
+  t:"你私下安排的谋划列在这里：办成了会记下功劳，走漏消息会有人来查问。"},
  {k:"rumor",host:"rumorCardHtml",n:"风闻与邸报",
-  t:"这一格念的全是旁人的事 —— 谁上去、谁被查、谁调走，都是给你的参照。"},
+  t:"这里收着别人的升迁、被查和调任消息，可以点开看邸报，当个参照。"},
  {k:"recent3",host:"trSideHtml",n:"近三年",
-  t:"往上走那年，组织上翻的是紧挨着的三张成绩单，不是你这十几年的风光。"},
+  t:"提拔考察主要看最近三年的年度考核成绩，更早的年份不再计入。"},
  {k:"auth",host:"paceRowHtml",n:"授权这一档",
-  t:"切到这一档，常规事按你的主责替你批掉，一年只打断你几回。"},
+  t:"这一档下常规事自动批办，一年最多为这类事打断你 4 次，要紧事仍会交给你。"},
  {k:"ledger",host:"ledgerCardHtml",n:"议题台账",
-  t:"会上定下来的事要往下走：谁办的、走到哪一步、几年后回头查，记在这一本上。"},
+  t:"会上定下来的事都记在这里：谁在办、有没有回音、办到了哪一步。"},
  {k:"campaign",host:"cpgCardHtml",n:"专项",
-  t:"专项是上面压下来的一段时间，规定动作要交出去，亮点也得有人看得见。"},
+  t:"上级布置的专项任务列在这里，进度和办理结果都会记下来。"},
  {k:"crisis",host:"fengCardHtml",n:"那一阵风",
-  t:"地方的气压低到一定程度就要出事，出了事怎么走，看你在会场里说的那几句话。"},
+  t:"这里记着本地四类作风问题各有多少分；最高的一格到 24 分就会收到整改通知。"},
  {k:"case",host:"caseCardHtml",n:"查办那几桩",
-  t:"查办这一摊动手前先定调子，调子一定，材料长得快慢、最后落笔多重就都跟着走。"},
+  t:"查案前可先定调子（从严从快、深挖彻查、留有余地），它会影响查证进度和报批结果。"},
  {k:"debt",host:"settledCardHtml",n:"结过账的人",
-  t:"这一格里的人是你办过的案子留下的，谁记恨谁感激，往后都要还。"},
+  t:"经你办案结下的人列在这里，分记恨和认账两种；以后怎么待你看当时怎么结账。"},
  {k:"net",host:"myBondsCardHtml",n:"关系网",
-  t:"网里每个人都有了自己的位置与心思，你往上走一步，身边这套人要换一遍。"},
+  t:"关系网按共事月数、好感和信任自动算出靠山、盟友和对手；条件不再满足时会自动取消。"},
  {k:"era",host:"meetingCountdownHtml",n:"时代与大会",
-  t:"哪一年刮什么风不由你，这一格告诉你今年的调子，还有按制度该开的那几场会。"},
+  t:"这一格显示当前的时代形势，以及全国两会、党的全国代表大会、中央全会离召开还有多久。"},
  {k:"family",host:"famCardHtml",n:"家口",
-  t:"家里那一头稳不稳，会在你要往上走的那几年里回来找你还账。"},
+  t:"这一栏记着配偶、子女、老人的工作和近况；家里出事会生成对应事件，由你来处理。"},
  {k:"style",host:"idStyleRowHtml",n:"路子",
-  t:"你这些年怎么办事实，组织上会归成一条路子，往后用到你的地方跟着这条路走。"},
+  t:"这一栏记着你平时办事的路子；到一定级别后自动归档，也会影响往后的人事安排。"},
  {k:"ladder",host:"peerBoardHtml",n:"同僚顺位",
-  t:"同一格上还坐着谁、谁排在你前头、今年那一格给了谁 —— 争的就这一本册子。"}
+  t:"同一级里有多少人、你排第几、今年能上去几个，都在这一本册子里。"}
 ];
 function mechOf(k){
   var hit=null;
@@ -52213,7 +52213,7 @@ var HX_ANNOUNCEMENTS=[
     },
     "body": [
       {
-        "quote": "各位玩家：\n《红线之上》1.0.0 正式版今天发布。这个游戏从最简陋的一个版本一路改到今天，开发和测试都只有我一个人，中间没有别人给过意见和反馈。我一直反复打磨的是一个很朴素的问题：如果一个人从基层科员做起，在真实的制度约束、人情往来与时代变迁里一路走下去，会经历什么？现在，这个版本终于可以完整地交到你们手里。"
+        "quote": "各位玩家：\n《红线之上》1.0.0 正式版今天发布。这个游戏从最初一个很简陋的版本一路改到今天，设计、开发和测试都由我一个人完成，没有团队，也没有外部反馈，遇到问题只能自己一点点试、一点点改。我做这个游戏其实只想做成一件事：让玩家真实体验一个人从基层科员做起，在制度约束、人情往来与时代变迁里一路走下去，会经历什么。现在，这个版本终于可以完整地交到你们手里，希望你们玩得开心。"
       },
       {
         "h": "一、关于这款游戏"
@@ -57571,17 +57571,17 @@ function myBondsCardHtml(){
     +'<div class="sh-row"><span class="sh-k">靠山</span><span class="sh-v">跟着直接上级共事满 '+BOND_RULE.patron.months+' 个月，好感 '+BOND_RULE.patron.like+' 以上、信任 '+BOND_RULE.patron.trust+' 以上</span></div>'
     +'<div class="sh-row"><span class="sh-k">盟友</span><span class="sh-v">共事满 '+BOND_RULE.ally.months+' 个月，好感 '+BOND_RULE.ally.like+' 以上、信任 '+BOND_RULE.ally.trust+' 以上；同期只算一位</span></div>'
     +'<div class="sh-row"><span class="sh-k">对手</span><span class="sh-v">共事满 '+BOND_RULE.rival.months+' 个月之后，好感跌到 '+BOND_RULE.rival.like+' 以下</span></div>'
-    +'<div class="sh-note">名分是共事共出来的，不是报到那天发下来的。走动、汇报、会上替对方说话都在挪这几个数；凉了的会自己收回，不挂空名分。换了岗位，「盟友」「对手」留在旧班子里，老领导那一份跟着你走。</div>'
+    +'<div class="sh-note">名分要靠共事攒：走动、汇报、在会上替对方说话，都会改变好感和信任；条件不再满足时，名分会自动取消。换岗位后，「盟友」「对手」留在原单位，「靠山」跟着你走。</div>'
     +'</div></details>';
   if(!list.length){
     var bn=G.npc||{},boss=bn.boss?findNpc(bn.boss.wid):null;
     var gone=boss?Math.max(0,BOND_RULE.patron.months-closeMonths(boss)):BOND_RULE.patron.months;
     return '<div class="card"><div class="card-h"><h2>我的关系网'+mechChipHtml("net")+'</h2>'
-      +'<span class="tagline">谁来替你说话，要往后走才知道</span></div>'
-      +'<div class="card-b">'+mechNoteHtml("net")+'<div class="empty">这一栏眼下是空的。'
-        +(boss&&boss.title?('身边的'+esc(boss.title)+'眼下只是你的直接上级 —— 名分要靠共事的月数、好感与信任攒出来。')
-             :'名分是共事共出来的，报到那天发不下来。')
-        +'先把手头的事办干净，再把人认全。</div>'+rule+'</div></div>';
+      +'<span class="tagline">共事久了才会有名分</span></div>'
+      +'<div class="card-b">'+mechNoteHtml("net")+'<div class="empty">'
+        +(boss&&boss.title?('身边的'+esc(boss.title)+'目前只是你的直接上级；共事满 '+BOND_RULE.patron.months+' 个月、好感和信任达标后，才会成为靠山。')
+             :'目前还没有记下关系。共事时间、好感和信任达标后，会自动列出靠山、盟友或对手。')
+        +'</div>'+rule+'</div></div>';
   }
   var rows=list.map(function(q){
     var b=q.bond,o=q.other;
@@ -58149,9 +58149,9 @@ function statCardHtml(){
       +'<div class="bar"><i style="width:'+(G.merit/3*100)+'%;background:var(--gold)"></i></div></div>'):"")
     +(typeof trSideHtml==="function"?trSideHtml():"")
     +'<details class="stat-fold"><summary>展开八项数值</summary><div class="stat-list" style="margin-top:8px">'+bars+'</div></details>'
-    +'<div class="delta-note">精力按身体的底子每月回一回。一百点是这一个月的总预算：'
-    +'日常一格五点上下，重活一格十来点，夜里歇一觉回十点 —— 排满一整套活就差不多用光，开大会、赶应酬都得从别处让出一格。'
-    +(G.merit>0?'攒下的优秀抵得下降职。':'')
+    +'<div class="delta-note">精力每月按身体底子重算，上限 100 点。'
+    +'平时一格行动约花 5 点，重活约 13 到 14 点，夜里休息回 10 点；一个月 12 格排满大致刚好用完，要开会或应酬得留出余量。'
+    +(G.merit>0?'攒下的优秀能抵一次降职。':'')
     +(typeof famSideLine==="function"?"<br>"+esc(famSideLine()):"")+'</div>'
     +statHelpFoldHtml()
     +'</div></div>';
@@ -58164,7 +58164,7 @@ function statHelpFoldHtml(){
   return '<details class="sh-fold"><summary>这些指标各管什么</summary><div class="sh-body">'
     +'<div class="sh-sub">个人</div>'+BARS.map(row).join("")
     +'<div class="sh-sub">辖区</div>'+LOCAL_BARS.map(row).join("")
-    +'<div class="sh-note">一味讨好上级会掉群众口碑；廉洁换不来政绩，却决定你出事时有没有人保。</div>'
+    +'<div class="sh-note">只顾讨好上级会拉低民望；廉洁不直接增加政绩，但出事时决定有没有人愿意保你。</div>'
     +'</div></details>';
 }
 function localCardHtml(){
@@ -71656,6 +71656,26 @@ var ERAS=[
 var ERA_IDS=ERAS.map(function(e){return e.id;});
 var ERA_BY_ID={};
 ERAS.forEach(function(e){ERA_BY_ID[e.id]=e;});
+/* 时代方向 → 施政纲领主题的相合表（1.0.4）：每一格调子有它天然的施政侧重；
+   纲领主线按这一格加分并置顶，免得出现「本届方向是立规矩、纲领主线却写强基建」的脱节。 */
+var ERA_THEME_FIT={
+  speed:{growth:14,infra:6},
+  open:{open:12,growth:8},
+  attract:{growth:10,open:8},
+  youth:{reform:9,growth:4,livelihood:4},
+  quality:{livelihood:10,green:6,safety:4},
+  state:{reform:12,livelihood:4},
+  harvest:{infra:8,growth:6,reform:4},
+  crisis:{growth:10,livelihood:8},
+  storm:{green:10,safety:8,reform:6},
+  poverty:{livelihood:14,aging:4},
+  discipline:{reform:10,safety:6},
+  rigor:{reform:12,aging:4},
+  audit:{reform:12},
+  netizen:{safety:8,livelihood:8},
+  longnow:{reform:12},
+  longterm:{green:10,livelihood:8,aging:6,safety:4}
+};
 /* 开局年不再由玩家挑：每一局都从 ERA_FIRST 那年从基层起步（见 _p8 的 startGame）。
    哪一格调子坐在第几届写在 G.eraLine 里，由那几个人办出来的事决定（_p17b）。 */
 /* eraOfYear / curEra 在 _p17b.txt：那一届坐的是调色板里的哪一格，
@@ -72244,7 +72264,7 @@ function meetingCountdownHtml(){
   rows.push({k:"sc",n:"全国两会（议会 · 协商会议）",d:monthDist(ay,am,scY,scM),tag:"每年 3 月"});
   /* 党的全国代表大会：每 5 年，落在每一代的第一年 */
   var cy=nextCongressYear(ay);
-  rows.push({k:"con",n:"党的第"+congressNumber(cy)+"次全国代表大会",d:monthDist(ay,am,cy,10),tag:"每 5 年 · 换一次风向"});
+  rows.push({k:"con",n:"党的第"+congressNumber(cy)+"次全国代表大会",d:monthDist(ay,am,cy,10),tag:"每 5 年一次"});
   /* 中央全会：每年 10 月 */
   var py=ay,pm=10;
   if(ay*12+am>ay*12+10)py=ay+1;
@@ -72257,8 +72277,8 @@ function meetingCountdownHtml(){
         +'<div class="mtg-tag">'+esc(r.tag)+'</div></div>';
     }).join("")+'</div>'
     +'<div class="delta-note">'+((typeof isTopRank==="function"&&isTopRank())
-      ?"这些会议决定国家的走向，也决定很多人的去向 —— 而你现在就坐在其中一张椅子上。"
-      :"这些会议决定国家的走向，也决定很多人的去向。等你站得足够高，也许有一天，会坐在其中一张椅子上。")+'</div>'
+      ?"这些会议按固定周期召开，会上的决定会影响时代走向和很多人的位置；你现在已经可以参加其中的会议。"
+      :"这些会议按固定周期召开，会上的决定会影响时代走向和很多人的位置。级别够高时，你也能参加对应的会议。")+'</div>'
     +'<div class="mtg-hub-acts"><button type="button" class="mini-btn" onclick="openMeetingHub(\'sc\')">时代与大会看板</button><button type="button" class="mini-btn ghost" onclick="openScreen(\'policy\')">时代政策</button></div>'
     +'</div></div>';
 }
@@ -95104,12 +95124,12 @@ function trSideHtml(){
   rows+=t.cards.length
     ?('<b>'+t.cards.map(function(x){return x.a;}).join(" · ")+'</b>'
       +'<div class="delta-note" style="margin-top:4px;">'+esc(t.wordShort||t.word)+
-        (t.dir==="up"?"，组织上多看你一眼。":t.dir==="down"?"，材料上这一栏不好看。":"")
+        (t.dir==="up"?"，对考察有帮助。":t.dir==="down"?"，考核材料上不好看。":"")
       +(cp?('<br>'+esc(cp)+'。'):"")
       +(b.yes?('<br><span style="color:var(--seal);">'+esc(trBlockWhy())+'。</span>'):"")
       +'</div>')
-    :('<b>还没有一张单子</b><div class="delta-note" style="margin-top:4px;">考察要看近三年，'
-      +(b.yes?esc(trBlockWhy())+'。':'年底才落第一张。')+'</div>');
+    :('<b>还没有一张单子</b><div class="delta-note" style="margin-top:4px;">考察主要看最近三年的年度考核，'
+      +(b.yes?esc(trBlockWhy())+'。':'第一张年度考核单要到年底才出。')+'</div>');
   if(ks.length)
     rows+='<div class="delta-note" style="margin-top:6px;">'
       +'<a href="javascript:void(0)" onclick="openAppDoc('+attrCallArg(ks[ks.length-1])+')" '
@@ -110915,17 +110935,35 @@ var HX_GD = (function () {
       inheritTolerance: prof.inheritTolerance, members: members
     };
   }
-  function evaluateThemes(snap, leader) {
+  /* 1.0.4：纲领主题与时代方向对齐——时代方向（G.eraLine 当前格）给相合主题加分，
+     并把相合主题里得分最高的一格列为纲领主线，避免方向与纲领各说各话。 */
+  function themesEraNow() {
+    try { if (typeof curEra === "function") { var e = curEra(); if (e && e.id) return e; } } catch (e) { }
+    return null;
+  }
+  function evaluateThemes(snap, leader, era) {
     var bias = (leader && leader.bias) || {};
+    era = era || themesEraNow();
+    var fit = (era && typeof ERA_THEME_FIT !== "undefined" && ERA_THEME_FIT[era.id]) || {};
     var out = THEMES.map(function (t) {
+      var bonus = fin(fit[t.id], 0);
+      var why = t.why(snap);
+      if (bonus > 0 && era) why += " 本届时代方向「" + era.name + "」与这一方向相合，评估另加 " + bonus + " 分。";
       return {
         id: t.id, name: t.name, short: t.short, type: t.type, keyDims: t.keyDims.slice(),
-        score: r1(t.score(snap, bias)), why: t.why(snap), task: t.task, strategy: t.strategy,
+        score: r1(t.score(snap, bias) + bonus), baseScore: r1(t.score(snap, bias)), eraBonus: bonus, eraFit: bonus > 0,
+        why: why, task: t.task, strategy: t.strategy,
         benefit: t.benefit, cost: t.cost, risk: t.risk, duration: t.duration, exit: t.exit,
         need: t.need, picks: t.picks.slice()
       };
     });
     out.sort(function (a, b) { return (b.score - a.score) || (a.id < b.id ? -1 : 1); });
+    if (era && Object.keys(fit).length) {
+      var fi = -1;
+      for (var i = 0; i < out.length; i++) { if (out[i].eraFit) { fi = i; break; } }
+      if (fi > 0) { var pick = out.splice(fi, 1)[0]; pick.eraPromoted = true; out.unshift(pick); }
+      else if (fi === 0) out[0].eraPromoted = true;
+    }
     return out;
   }
 
@@ -111582,6 +111620,8 @@ var HX_GD = (function () {
     var t0 = themes[0] || {}, t1 = themes[1] || {};
     var title = (leader.style || "统筹") + "·" + (t0.short || "施政") + (t1.short ? ("+" + t1.short) : "");
     var legacy = legacyOf(G, term, snap, leader);
+    var eraNow = themesEraNow();
+    var eraFit0 = !!(eraNow && t0.eraFit);
     var background = "第" + displayTerm(G, term.idx) + "届中央领导集体于 " + term.absStart + " 年接任。接任底账：全国 GDP " +
       fmtG(snap.gdp) + "、人口 " + fmtPop(snap.pop) + "，政府债务率 " + pct(snap.debtRatio) +
       "，经济活力 " + num1(snap.dims.economy) + "、财政质量 " + num1(snap.dims.finance) + "、民生保障 " + num1(snap.dims.livelihood) +
@@ -111591,7 +111631,8 @@ var HX_GD = (function () {
       " 上届移交存量：在建项目 " + legacy.projectsActive + " 个、已完工 " + legacy.projectsDone + " 个；辖区公共服务设施已竣工 " + legacy.facDone +
       " 处、在建 " + legacy.facIng + " 处；上届政策累计地方反馈 " + legacy.feedbackCount + " 次（涉及 " + legacy.feedbackPolicies + " 项）；" +
       (legacy.prevLeader ? ("上一届领导集体：" + legacy.prevLeader + (legacy.leaderChanged ? "（本届换任）" : "（连任）")) : "接续既有国史，开局前政策交接见国家编年史") +
-      "；接任短板：" + legacy.lowDims.map(function (x) { return x.name + " " + num1(x.v) + " 分"; }).join("、") + "。";
+      "；接任短板：" + legacy.lowDims.map(function (x) { return x.name + " " + num1(x.v) + " 分"; }).join("、") + "。" +
+      (eraNow ? (" 本届时代方向「" + eraNow.name + "」：" + eraNow.thrust + " 纲领主线「" + (t0.name || "") + "」" + (eraFit0 ? "与这一方向相合。" : "与这一方向侧重不同，执行中须兼顾。")) : "");
     var tasks = themes.map(function (t, i) { return "任务" + (i + 1) + "（" + t.type + "）：" + t.task + "（依据：" + t.why + "）"; });
     tasks.push("交接任务：承接在建项目 " + legacy.projectsActive + " 个与在建设施 " + legacy.facIng + " 处，优先补齐" +
       legacy.lowDims.map(function (x) { return x.name; }).join("、") + "短板" +
@@ -111604,11 +111645,13 @@ var HX_GD = (function () {
         t0.id === "safety" ? "底线思维，平安是发展的前提" :
         t0.id === "reform" ? "以改革提效、向制度要红利" :
         t0.id === "open" ? "以开放促改革、以创新提能级" : "人口均衡发展，一老一小一起抓") +
-      "；主线为「" + (t0.name || "") + "」" + (t1.name ? ("，支撑为「" + t1.name + "」") : "") + "。";
+      "；主线为「" + (t0.name || "") + "」" + (t1.name ? ("，支撑为「" + t1.name + "」") : "") +
+      (eraNow ? ("；本届时代方向为「" + eraNow.name + "」" + (eraFit0 ? "，纲领主线与之相合。" : "，纲领主线另有所重，须与时代要求并行。")) : "。");
     var strategy = {
       name: (t0.short || "施政") + (t1.short ? ("+" + t1.short) : "") + "·" + (leader.style || ""),
       line: "国家战略：以「" + (t0.name || "") + "」为主线——" + (t0.strategy || "") + "；以「" + (t1.name || "") + "」为支撑——" + (t1.strategy || "") +
-        (themes[2] ? ("；同时统筹「" + themes[2].name + "」——" + themes[2].strategy + "。") : "。")
+        (themes[2] ? ("；同时统筹「" + themes[2].name + "」——" + themes[2].strategy + "。") : "。") +
+        (eraNow ? (" 本届时代方向为「" + eraNow.name + "」" + (eraFit0 ? "，国家战略主线与之相合。" : "，国家战略主线另有所重，须与时代要求并行。")) : "")
     };
     var goals = [], evEvery = every();
     function addDimGoal(k, delta) {
@@ -111635,6 +111678,7 @@ var HX_GD = (function () {
     if (snap.dims.finance < 48) risks.push("财源偏弱：财政质量 " + num1(snap.dims.finance) + " 分，政策资金到位不足将导致部分省份延迟执行或打折。");
     return {
       title: title, background: background, tasks: tasks, philosophy: philosophy, strategy: strategy,
+      era: eraNow ? { id: eraNow.id, name: eraNow.name, thrust: eraNow.thrust, fit: eraFit0 } : null,
       goals: goals, depts: [], fiscal: { capacity: snap.rev, committed: 0, share: 0, debtRatio: snap.debtRatio, plan: [] },
       projects: [], stageGoals: stageGoals, risks: risks, legacyRead: legacy
     };
@@ -111698,9 +111742,10 @@ var HX_GD = (function () {
       absStart: absYOf(G, startYear), absEnd: absYOf(G, endYear), entryYear: G.year,
       partialEntry: G.year > startYear, leader: leader, members: leader.members,
       accession: cloneSnap(snap),
-      themes: chosen.map(function (t) { return { id: t.id, name: t.name, short: t.short, type: t.type, keyDims: t.keyDims.slice(), score: t.score, why: t.why, task: t.task, strategy: t.strategy, benefit: t.benefit, cost: t.cost, risk: t.risk, duration: t.duration, exit: t.exit, need: t.need, picks: t.picks.slice() }; }),
+      themes: chosen.map(function (t) { return { id: t.id, name: t.name, short: t.short, type: t.type, keyDims: t.keyDims.slice(), score: t.score, baseScore: t.baseScore, eraBonus: t.eraBonus, eraFit: !!t.eraFit, eraPromoted: !!t.eraPromoted, why: t.why, task: t.task, strategy: t.strategy, benefit: t.benefit, cost: t.cost, risk: t.risk, duration: t.duration, exit: t.exit, need: t.need, picks: t.picks.slice() }; }),
       themeScores: all.map(function (t) { return { id: t.id, name: t.name, score: t.score, why: t.why }; }),
-      policies: [], inherit: [], program: null, midReview: null, summary: null, createdAt: G.year
+      policies: [], inherit: [], program: null, midReview: null, summary: null, createdAt: G.year,
+      era: (function () { try { var e = (typeof curEra === "function") ? curEra() : null; return e && e.id ? e.id : null; } catch (eE) { return null; } })()
     };
     var prev = P.terms.length ? P.terms[P.terms.length - 1] : null;
     /* --- 跨届接续：上届未完结政策，新一届逐项决定去留 --- */
@@ -112183,6 +112228,12 @@ var HX_GD = (function () {
       + '</div>'
       + '<div class="polx-prog">'
       + '<div class="polx-ptitle">' + esc(prog.title || "") + '</div>'
+      + (function () {
+          var pe = prog.era || (function () { try { var ce = (typeof curEra === "function") ? curEra() : null; return ce && ce.id ? { id: ce.id, name: ce.name, thrust: ce.thrust, fit: null } : null; } catch (eE) { return null; } })();
+          if (!pe) return "";
+          var tag = pe.fit === true ? "（纲领主线与之相合）" : (pe.fit === false ? "（纲领主线另有所重，执行中须兼顾）" : "");
+          return '<div class="polx-pline"><i>时代方向</i><span>' + esc("「" + pe.name + "」" + (pe.thrust ? "：" + pe.thrust : "") + tag) + '</span></div>';
+        })()
       + '<div class="polx-pline"><i>时代背景</i><span>' + esc(prog.background || "") + '</span></div>'
       + '<div class="polx-pline"><i>发展理念</i><span>' + esc(prog.philosophy || "") + '</span></div>'
       + '<div class="polx-pstrat"><b>' + esc(prog.strategy ? prog.strategy.name : "") + '</b><span>' + esc(prog.strategy ? prog.strategy.line : "") + '</span></div>'
