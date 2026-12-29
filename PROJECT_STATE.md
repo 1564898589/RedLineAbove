@@ -192,4 +192,4 @@
 
 - 启动兜底：`#hx-boot-guard` 内联小脚本（启动屏之后、大脚本之前执行）—— 8 秒/18 秒慢加载提示、脚本报错写进启动屏、提供「换用国内镜像线路」入口（jsDelivr `@v1.0.8`）；补 `globalThis` 兜底。
 - 旧版 iOS 兼容：19 处 JS 内联 `position:fixed;inset:0;` 与 1 处 CSS `position:fixed; inset:0;` 补 `top/right/bottom/left` 兜底。
-- 版本 1.0.8 build 2026-12-29.137，公告 RL-1.0.8-20261229 已发布；README 补国内镜像与手机端说明。
+- 版本 1.0.8 build 2026-12-29.138，公告 RL-1.0.8-20261229 已发布；README 补国内镜像与手机端说明。
