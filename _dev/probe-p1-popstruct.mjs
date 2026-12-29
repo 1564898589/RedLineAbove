@@ -155,16 +155,17 @@ export default async function (page) {
       var prevScreen = G.screen;
       G.screen = 'map'; render(); mapPick(k); render();
       var t = document.body.innerText;
-      var trs = document.querySelectorAll('.popst-tb tbody tr').length;
+      var trs = document.querySelectorAll('.popst-tb:not(.ps-rank-tb) tbody tr').length;
+      var rankTrs = document.querySelectorAll('.popst-tb.ps-rank-tb tbody tr').length;
       var cpTrs = document.querySelectorAll('.cp-tb tbody tr').length;
       var wantCp = liveCitiesOf(k).length;
       G.screen = prevScreen || 'main'; render();
-      return { trs: trs, hasT: t.indexOf('人口结构与城镇化') >= 0 && t.indexOf('人力资本指数') >= 0 && t.indexOf('总和生育率') >= 0,
+      return { trs: trs, rankTrs: rankTrs, hasT: t.indexOf('人口结构与城镇化') >= 0 && t.indexOf('人力资本指数') >= 0 && t.indexOf('总和生育率') >= 0,
         cpTrs: cpTrs, wantCp: wantCp, d: mapSelGet ? mapSelGet().d : -1 };
     } catch(e){ return { err: String(e), st: String(e && e.stack || "").slice(0, 250) }; }
   })()`);
-  ok("P1S-7 地图省层渲染人口结构面板（7 行指标）且城市人口流向表行数不变",
-    !U.err && U.trs === 7 && U.hasT && U.cpTrs === U.wantCp, U);
+  ok("P1S-7 地图省层渲染人口结构面板（7 行指标 + 分榜表 ≥1 行）且城市人口流向表行数不变",
+    !U.err && U.trs === 7 && U.rankTrs >= 1 && U.hasT && U.cpTrs === U.wantCp, U);
 
   // 7) 存档往返一致 + SAVE_DEFAULTS/SHAPE 覆盖
   const SV = await page.eval(`(function(){

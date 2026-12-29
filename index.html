@@ -55868,7 +55868,7 @@ function originDetailHtml(n,hk){
   var sel=(typeof placeSelFor==="function")?placeSelFor(hk):null;
   var ch=(typeof placeChain==="function")?placeChain(hk,sel):null;
   var ps=(typeof placeStart==="function")
-    ?placeStart(hk,sel,(n.band==="county"?"county":"town")):null;
+    ?placeStart(hk,sel,(n.band==="city"?"city":(n.band==="county"?"county":"town"))):null;
   return '<div class="mp-info">'
     +'<div class="sec-t">'+esc(m.name)
       +' <span class="pill">'+(n.label&&n.label!==m.name?esc(n.label)+" · ":"")+esc(n.level)+'</span>'
@@ -55889,17 +55889,24 @@ function originDetailHtml(n,hk){
    两列一给一收，没有哪一块地是纯加成 —— 与地图上那四档色同一套说法。 */
 function placeAccountHtml(n,ps){
   if(!ps||!ps.chain)return "";
-  var ch=ps.chain,townBand=(n&&n.band!=="county");
+  var ch=ps.chain,band=(n&&n.band)||"town",townBand=(band==="town"),cityBand=(band==="city");
   var cells=[];
   cells.push('<div class="cell"><div class="k">所在市</div><div class="v">'+esc(ch.city)+'</div></div>');
-  cells.push('<div class="cell"><div class="k">县（区）</div><div class="v">'+esc(ch.county)
-    +'<small>本市第 '+ps.countyRank+'/'+ps.countyN+'</small></div></div>');
-  if(townBand)cells.push('<div class="cell"><div class="k">乡级</div><div class="v">'+esc(ch.town)
-    +'<small>本县第 '+ps.townRank+'/'+ps.townN+'</small></div></div>');
-  cells.push('<div class="cell"><div class="k">本县人均</div><div class="v">'+(ps.pcCty||0).toFixed(1)
-    +'<small>万 / 人</small></div></div>');
-  cells.push('<div class="cell"><div class="k">相对同级</div><div class="v">'+vsTxt(ps.wealth,"高 %","低 %","持平")
-    +'<small>'+(townBand?"乡对全市":"县对全市")+'</small></div></div>');
+  if(cityBand){
+    /* 市级起点报到在市直机关，不落县乡：只摊本市人均与报到去处，不比哪一块地富贫 */
+    cells.push('<div class="cell"><div class="k">本市人均</div><div class="v">'+(ps.pcCity||0).toFixed(1)
+      +'<small>万 / 人</small></div></div>');
+    cells.push('<div class="cell"><div class="k">报到去处</div><div class="v">市直机关<small>市本级</small></div></div>');
+  }else{
+    cells.push('<div class="cell"><div class="k">县（区）</div><div class="v">'+esc(ch.county)
+      +'<small>本市第 '+ps.countyRank+'/'+ps.countyN+'</small></div></div>');
+    if(townBand)cells.push('<div class="cell"><div class="k">乡级</div><div class="v">'+esc(ch.town)
+      +'<small>本县第 '+ps.townRank+'/'+ps.townN+'</small></div></div>');
+    cells.push('<div class="cell"><div class="k">本县人均</div><div class="v">'+(ps.pcCty||0).toFixed(1)
+      +'<small>万 / 人</small></div></div>');
+    cells.push('<div class="cell"><div class="k">相对同级</div><div class="v">'+vsTxt(ps.wealth,"高 %","低 %","持平")
+      +'<small>'+(townBand?"乡对全市":"县对全市")+'</small></div></div>');
+  }
   var dm=[["经济",ps.local.economy],["财政",ps.local.finance],["民生",ps.local.livelihood],
           ["债务",ps.local.debt],["环境",ps.local.environment],["信访",ps.local.petition||0]];
   var dstats=[["政绩",ps.stats.achievement],["口碑",ps.stats.popularity],
@@ -55993,7 +56000,7 @@ function secPickHtml(hk){
 function ogCardHtml(n){
   var m=originMech(n.key);
   var conn=(m.resources&&m.resources.conn)||0;
-  var bandName=n.band==="county"?"县级":"乡镇";
+  var bandName=n.band==="city"?"市级":(n.band==="county"?"县级":"乡镇");
   var on=(n.key===_originPick), dots="";
   var age=bgAgeOf(curBgPick(),m), block=bgRouteBlock(n.key,_bgPick);
   for(var i=0;i<conn;i++)dots+='<u></u>';
@@ -56756,7 +56763,7 @@ function startBriefHtml(){
       +'<dt>岗位</dt><dd>'+esc(n.label)+' · '+esc(B.sec?B.sec.n:"待分口")+'</dd>'
     +'</dl>'
     +'<div class="brief-unit">'+esc(originPlace(n,ch))+'</div>'
-    +'<div class="brief-sec">'+esc(ch.city)+' · '+esc(ch.county)+(B.band==="town"?' · '+esc(ch.town):'')+'</div>'
+    +'<div class="brief-sec">'+(B.band==="city"?(esc(ch.city)+' · 市直机关'):(esc(ch.city)+' · '+esc(ch.county)+(B.band==="town"?' · '+esc(ch.town):'')))+'</div>'
     +((window.HX&&HX.viz)?('<div class="brief-radar">'+HX.viz.radar(ORIGIN_STAT_ORDER.map(function(k){return {l:statName(k),v:B.st[k]||0};}),{aria:"起步八项属性雷达图"})+'</div>'):"")
     +'<div class="brief-chips">'+chips+'</div>'
     +'<div class="brief-hand">'+hand+'</div>'
@@ -104112,9 +104119,10 @@ function pickDrillTown(nm){
   }
   ["pickDrillCity","pickDrillCounty","pickDrillTown"].forEach(wrapDive);
 })();
-/* 起点落在哪一层，取决于选的那条履历：乡镇基层要钻到乡，县机关到县就停 */
+/* 起点落在哪一层，取决于选的那条履历：乡镇基层要钻到乡，县机关到县就停，市直机关到市就停 */
 function drillDepth(){
   var n=originNode(_originPick);
+  if(n&&n.band==="city")return 1;
   return (n&&n.band==="county")?2:3;
 }
 /* 交给 applyHome 的那份选择：多出来的一律砍掉，免得县级的履历带着一个乡镇走 */
@@ -104453,13 +104461,19 @@ function pdColHtml(title,items,selName,fn,rankNote){
       :'<div class="pd-rows pd-empty">这一级还没有可点的地方。</div>')
     +'</div>';
 }
+function drillTipText(d){
+  if(d<=1)return '市级起点：点到地市为止，报到那天你在市直机关。';
+  if(d===2)return '县级起点：点到县（区）为止，报到那天你在县直机关。';
+  return '乡级起点：一路点到乡镇（街道），报到那天你就要去那个院子上班。';
+}
 function placeDrillHtml(k){
   var d=drillDepth();
   var city=drillCityOf(k),county=drillCountyOf(k,city),town=drillTownOf(k,city,county);
   var cs=citiesOfProvince(k),cts=countiesOfCity(k,city),ts=townsOfCounty(k,city,county);
   /* 上面的真地图切的是"你现在要点的那一层"（V8-1b：真底图 + 幂图剖分，不再是砖排方块） */
-  var target=(d<=2)?{items:cts,fn:"pickDrillCounty",sel:county}
-                  :{items:ts,fn:"pickDrillTown",sel:town};
+  var target=(d<=1)?{items:cs,fn:"pickDrillCity",sel:city}
+            :(d===2)?{items:cts,fn:"pickDrillCounty",sel:county}
+                    :{items:ts,fn:"pickDrillTown",sel:town};
   var gr=(window.HX&&HX.drill)?HX.drill.render({k:k,city:city,county:county,d:d,items:target.items,fn:target.fn,sel:target.sel,pick:true}):null;
   var mapHtml=gr?gr.html:placeMapSvg(pdCells(target.items),target.fn,target.sel);
   var crumbs=[esc((regionByKey(k)||{n:"本省"}).n)];
@@ -104469,8 +104483,7 @@ function placeDrillHtml(k){
   if(d>=3)crumbs.push('<button class="cur" onclick="pickDrillTown(\''+esc(town)+'\')">'+esc(town)+'</button>');
   return '<div class="pd">'
     +'<div class="pd-crumb"><span class="pd-cv">'+crumbs.join('<i>›</i>')+'</span>'
-      +'<span class="pd-tip">'+(d<=2?'县级起点：点到县（区）为止，报到那天你在县直机关。'
-        :'乡级起点：一路点到乡镇（街道），报到那天你就要去那个院子上班。')+'</span></div>'
+      +'<span class="pd-tip">'+drillTipText(d)+'</span></div>'
     +mapHtml
     +'<div class="map-legend"><span><i class="lg-tick"></i>压角的这一格 · 报到去处</span>'+pdCapSpan(PD_CAP)+'</div>'
     +mapFileBar((regionByKey(k)||{n:""}).n,"")
@@ -104502,17 +104515,18 @@ function homePickMapHtml(k){
     d:lv,items:target.items,fn:target.fn,sel:target.sel,pick:true}):null;
   if(!gr||!gr.cells.length)return placeDrillHtml(k);
   var pn=(regionByKey(k)||{n:"本省"}).n;
+  var dmax=drillDepth();
   var crumbs=['<button class="on" onclick="homeDrillGo(0)">全国</button>',
-    '<button class="'+(lv===1?"cur":"on")+'" onclick="homeDrillGo(1)">'+esc(pn)+'</button>'];
+    '<button class="'+(lv===1&&dmax>1?"cur":"on")+'" onclick="homeDrillGo(1)">'+esc(pn)+'</button>'];
   if(lv>=2)crumbs.push('<button class="'+(lv===2?"cur":"on")+'" onclick="homeDrillGo(2)">'+esc(city)+'</button>');
+  else if(lv===1&&dmax<=1)crumbs.push('<button class="cur" onclick="homeDrillGo(1)">'+esc(city)+'</button>');
   if(lv>=3){
     crumbs.push('<button class="on" onclick="homeDrillGo(3)">'+esc(county)+'</button>');
     crumbs.push('<button class="cur" onclick="homeDrillGo(3)">'+esc(town)+'</button>');
   }
   return '<div class="pd pd-pickmap">'
     +'<div class="pd-crumb"><span class="pd-cv">'+crumbs.join('<i>›</i>')+'</span>'
-      +'<span class="pd-tip">'+(drillDepth()<=2?'县级起点：点到县（区）为止，报到那天你在县直机关。'
-        :'乡级起点：一路点到乡镇（街道），报到那天你就要去那个院子上班。')+'</span></div>'
+      +'<span class="pd-tip">'+drillTipText(drillDepth())+'</span></div>'
     +gr.html
     +'<div class="map-legend"><span><i class="lg-tick"></i>压角的这一格 · 报到去处</span>'+pdCapSpan(PD_CAP)+'</div>'
     +mapFileBar(pn,"")
