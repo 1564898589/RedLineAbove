@@ -137,7 +137,7 @@ export default async function (page) {
     try{
       var T=HX.travel.ensure(G);
       var far=(regionByKey('P16')||{}).cap?{k:'P16',city:regionByKey('P16').cap}:null;
-      T.loc=far;
+      T.loc=far;T.stayYm=0;
       var h=HX.travel.screenHtml();
       return {stay:/在外歇脚/.test(h)&&/招待所/.test(h)&&/宾馆/.test(h),
         ev:/碰见|听来一耳朵|耽搁/.test(h)};

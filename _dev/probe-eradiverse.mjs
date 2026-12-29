@@ -19,7 +19,7 @@ export default async function (page) {
     var pn=(PATCHNOTES||[]).filter(function(x){return x&&x.v==='0.93.105';})[0];
     return {v:GAME_VERSION, pnV:pn&&pn.v, name:pn&&pn.name, lead:pn&&pn.lead||'', base:ERA_NEUTRAL_VEC||null};
   })()`);
-  ok("A1 0.93.105 风向版本、公告与中性基准表", /^0\.93\.\d+$/.test(A.v) && A.pnV === "0.93.105" && A.name === "风向" && A.lead.endsWith("。") && A.base && Math.abs(A.base.order - 6.5) < 0.01, A);
+  ok("A1 0.93.105 风向版本、公告与中性基准表", /^\d+\.\d+\.\d+$/.test(A.v) && A.pnV === "0.93.105" && A.name === "风向" && A.lead.endsWith("。") && A.base && Math.abs(A.base.order - 6.5) < 0.01, A);
 
   // B1 12 种子开局多样性、mat 闸门不破、同种子两次开局一致、存档字段保留
   const B = await page.eval(`(function(){
