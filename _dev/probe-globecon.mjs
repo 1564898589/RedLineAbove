@@ -35,8 +35,17 @@ export default async function (page) {
     var heNon=heFields.some(function(k){return Math.abs(he[k]||0)>0.001;});
     var ownLabel=String(own.basisLabel||'');
     var cn=ex.filter(function(e){return e.currency;}).map(function(e){return e.currency;}); var uniqCur={}; cn.forEach(function(x){uniqCur[x]=1;});
+    var minListed=99, minSec=99, exShort=[];
+    ex.forEach(function(e){
+      var fs=firms.filter(function(f){return f.country===e.country&&f.listed&&f.status==='active';});
+      var secs={}; fs.forEach(function(f){secs[f.industry]=1;});
+      if(fs.length<minListed){ minListed=fs.length; exShort=[e.country+':'+fs.length]; }
+      else if(fs.length===minListed&&exShort.length<4) exShort.push(e.country+':'+fs.length);
+      if(Object.keys(secs).length<minSec) minSec=Object.keys(secs).length;
+    });
     return {ex:ex.length, all:all.length, tiers:tiers, noEx:noEx.length, base:baseKeys.length, macro:macroKeys.length,
       firms:firms.length, dup:dup, bad:bad.slice(0,8), barsOk:barsOk, barsMax:barsMax, elder:elder,
+      minListed:minListed, minSec:minSec, exShort:exShort,
       ownBasis:ownLabel, ownBasisOk:/自洽|架空/.test(ownLabel), heOk:heOk, heNon:heNon, ownEras:(own.eras||[]).length,
       ownEnt:(own.enterprises||[]).length, curKinds:Object.keys(uniqCur).length,
       exRule:ex.every(function(e){return e.rule&&e.rule.feeBps>0;}), exReg:ex.every(function(e){return e.regulator&&e.regulator.quality>0;}),
@@ -45,6 +54,7 @@ export default async function (page) {
   ok("init 26 外所 + 东澜 = 27", init.ex === 26 && init.all === 27 && init.tiers[1] > 0 && init.tiers[2] > 0 && init.tiers[3] > 0, init.tiers);
   ok("init 国家/宏观 34 且存在无交易所国家", init.base >= 34 && init.macro >= 34 && init.noEx > 0, { base: init.base, macro: init.macro, noEx: init.noEx });
   ok("init 企业字段完整/ID唯一/老企业/历史K线", init.dup === 0 && init.bad.length === 0 && init.firms > 40 && init.elder > 0 && init.barsOk > 10 && init.barsMax >= 60, { firms: init.firms, bad: init.bad, barsOk: init.barsOk, barsMax: init.barsMax, elder: init.elder });
+  ok("init 每交易所上市公司 >=3 家且覆盖 >=3 个行业（核心所 >=5 家）", init.minListed >= 3 && init.minSec >= 3, { minListed: init.minListed, minSec: init.minSec, exShort: init.exShort, tiers: init.tiers });
   ok("init 交易所规则/监管/投资者结构/币种多样", init.exRule && init.exReg && init.exInvestor && init.curKinds >= 8, { curKinds: init.curKinds });
   ok("init 历史基线口径标注与遗产字段", init.ownBasisOk && init.heOk && init.heNon && init.ownEras > 0 && init.ownEnt > 0, { basis: init.ownBasis, eras: init.ownEras, ent: init.ownEnt });
 

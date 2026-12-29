@@ -399,7 +399,9 @@
     if (f.shares <= 0) f.shares = 1;
     f.freeSh = r2(clamp(f.shares * fin(f.freeRatio, 0.35), 0.08, f.shares));
     ex.listed = (ex.listed || 0) + 1;
-    pushEvt(G, st, f, { y: ay(), m: fin(root.G && root.G.month, 1), type: "ipo", title: f.name + "在" + ex.name + "挂牌上市", detail: "发行价 " + px.toFixed(2) + " 元，发行流通股 " + f.freeSh + " 亿股，募资用于" + (reason || "扩产与研发") + "。", cause: "成长阶段盈利与融资需求", effect: "股份可公开交易，融资能力上升" }, h01(seedOf(G) + "|glbIpoNews|" + f.id + "|" + ay()) < 0.38);
+    var ipoEffects = ["股份可公开交易，融资能力上升", "股票进入公开市场，后续融资渠道拓宽", "流通股可在交易所买卖，估值有了市价", "挂牌后可用增发与配股补充项目资金", "公众持股比例提高，股权结构更分散"];
+    var ipoEffect = ipoEffects[Math.floor(h01(seedOf(G) + "|glbIpoEff|" + f.id) * ipoEffects.length) % ipoEffects.length];
+    pushEvt(G, st, f, { y: ay(), m: fin(root.G && root.G.month, 1), type: "ipo", title: f.name + "在" + ex.name + "挂牌上市", detail: "发行价 " + px.toFixed(2) + " 元，发行流通股 " + f.freeSh + " 亿股，募资用于" + (reason || "扩产与研发") + "。", cause: "成长阶段盈利与融资需求", effect: f.name + ipoEffect + "，本次发行 " + f.freeSh + " 亿股" }, h01(seedOf(G) + "|glbIpoNews|" + f.id + "|" + ay()) < 0.55);
     return true;
   }
 
@@ -425,30 +427,49 @@
   function seedFirms(G, st) {
     st.ex.forEach(function (ex) {
       var cid = ex.country, raw = rawCountry(G, cid);
-      var n = ex.tier === 1 ? 4 : ex.tier === 2 ? 3 : 2;
+      /* 每个交易所有足够多的企业底座：核心所 10 家、区域所 7 家、新兴所 5 家，
+         覆盖本国主要行业，避免一国只有一两家公司、板块与上市退市无从谈起 */
+      var n = ex.tier === 1 ? 10 : ex.tier === 2 ? 7 : 5;
       var seed = seedOf(G) + "|glbSeedFirms|" + cid, r = rng(seed);
-      var made = 0;
+      var inds = seedIndustrial(cid);
+      var newly = [];
       for (var k = 0; k < n; k++) {
         var founded = 1950 + Math.floor(r() * Math.max(1, ay() - 1954));
         if (k === 0) founded = Math.min(founded, 1985); /* 每国至少一家老牌企业，接入 1950—1999 历史 */
-        var f = makeFirm(G, st, cid, { founded: founded, stage: k === 0 ? "mature" : undefined });
-        st.firms.push(f);
-        made++;
+        else if (k < inds.length) founded = Math.min(founded, ay() - 9); /* 每个主要行业至少一家够条件挂牌的企业 */
+        var f = makeFirm(G, st, cid, { founded: founded, stage: k === 0 ? "mature" : undefined, sector: inds[k % inds.length] });
+        st.firms.push(f); newly.push(f);
       }
-      /* 上市条件：成熟/成长且盈利、满足交易所监管门槛 */
-      var listedN = 0;
-      for (var j = 0; j < st.firms.length; j++) {
-        var f2 = st.firms[j]; if (f2.country !== cid || f2.listed) continue;
+      /* 上市条件：成熟/成长且盈利、满足交易所监管门槛；按盈利与成熟度排序，
+         每家交易所至少保留 minList 家上市公司，保证一国不是只有一两只股票可看 */
+      var ranked = newly.slice().sort(function (a, b) {
+        function w(x) { return (x.stage === "mature" ? 3 : x.stage === "growing" ? 2 : 1) * 1e12 + x.profit; }
+        return w(b) - w(a);
+      });
+      var listedN = 0, minList = ex.tier === 1 ? 5 : 3;
+      /* 首批挂牌先保证每个行业至少一家（有合格企业的行业），再按盈利与成熟度补齐 */
+      function canListFirm(x) { return x.stage === "mature" || x.stage === "growing" || x.founded < ay() - 8; }
+      var perSec = {}, preferred = [], rest = [];
+      ranked.forEach(function (f0) { if (!perSec[f0.industry] && canListFirm(f0)) perSec[f0.industry] = f0; });
+      Object.keys(perSec).forEach(function (sec) { preferred.push(perSec[sec]); });
+      ranked.forEach(function (f0) { if (preferred.indexOf(f0) < 0) rest.push(f0); });
+      var order = preferred.concat(rest);
+      order.forEach(function (f2, idx) {
+        if (f2.listed) return;
         var h = h01(seedOf(G) + "|glbInitList|" + f2.id);
-        var canList = f2.stage === "mature" || f2.stage === "growing" || f2.founded < ay() - 8;
-        if (canList && (j === st.firms.length - made ? false : true) && h < (ex.tier === 1 ? 0.62 : ex.tier === 2 ? 0.48 : 0.36)) {
-          listFirm(G, st, f2, Math.max(2, f2.eps * (10 + h * 16) + f2.bvps * 0.6), "既有产能改造");
+        if (!canListFirm(f2)) return;
+        var p = ex.tier === 1 ? 0.68 : ex.tier === 2 ? 0.58 : 0.50;
+        if (idx < minList || h < p) {
+          listFirm(G, st, f2, Math.max(2, f2.eps * (10 + h * 16) + f2.bvps * 0.6), idx < minList ? "交易所首批挂牌" : "既有产能改造");
           listedN++;
         }
-      }
-      if (listedN === 0 && st.firms.length) {
-        var f3 = st.firms[st.firms.length - 1];
-        listFirm(G, st, f3, Math.max(2, f3.eps * 13 + f3.bvps * 0.5), "交易所首批挂牌");
+      });
+      if (listedN < minList) {
+        ranked.forEach(function (f3) {
+          if (listedN >= minList || f3.listed) return;
+          listFirm(G, st, f3, Math.max(2, f3.eps * 13 + f3.bvps * 0.5), "交易所首批挂牌");
+          listedN++;
+        });
       }
       var exFirms = st.firms.filter(function (x) { return x.country === cid && x.listed; });
       var cap = 0;
@@ -521,10 +542,30 @@
       st.newsKeys.push(key); if (st.newsKeys.length > 160) st.newsKeys.shift();
       var cat = ev.type === "rate" || ev.type === "fx" || ev.type === "flow" ? "intl" : "finance";
       var co = metaOf(ev.country);
+      var cTxt = String(ev.cause || "").replace(/[。；;，,]+$/, ""), eTxt = String(ev.effect || "").replace(/[。；;，,]+$/, "");
+      var ceTxt = "";
+      if (cTxt && eTxt) {
+        var ceSubj = f ? "「" + f.name + "」" : ((co && co.name) ? "「" + co.name + "」" : "这桩事");
+        ceTxt = [
+          ceSubj + "这边，起因是" + cTxt + "；落到结果上，" + eTxt + "。",
+          ceSubj + "这件事，起于" + cTxt + "，带来的变化是：" + eTxt + "。",
+          ceSubj + "的起因是" + cTxt + "，后头的影响是" + eTxt + "。",
+          ceSubj + "的缘由在" + cTxt + "，于是有了这样的结果：" + eTxt + "。",
+          "按披露的说法，" + ceSubj + "起于" + cTxt + "；往后看，" + eTxt + "。",
+          ceSubj + "这边的情况是：" + cTxt + "。接下来的变化，" + eTxt + "。"
+        ][Math.floor(h01((ev.title || "") + ev.abs + ev.type + (f ? f.id : "")) * 6) % 6];
+      } else if (cTxt) ceTxt = "起因是" + cTxt + "。";
+      else if (eTxt) ceTxt = "影响是：" + eTxt + "。";
+      var whoTxt = (f ? "企业「" + f.name + "」与" : "") + "「" + (co.name || ev.country) + "」";
+      var noteTxt = [
+        "（本报据交易所公告与行业数据整理，涉及" + whoTxt + "。）",
+        "这条消息牵涉" + whoTxt + "的市场，记者已向多方核对。",
+        "（以上数据来自公开披露与行业统计，涉及" + whoTxt + "。）"
+      ][Math.floor(h01((ev.title || "") + ev.abs + (f ? f.id : ev.country)) * 3) % 3];
       var body = [
         ev.detail || ev.title,
-        (ev.cause ? "成因：" + ev.cause + "。" : "") + (ev.effect ? "影响：" + ev.effect + "。" : ""),
-        "本条由真实市场与经营状态触发，关联" + (f ? "企业「" + f.name + "」与" : "") + "国家/地区「" + (co.name || ev.country) + "」。"
+        ceTxt,
+        noteTxt
       ];
       HX.news.add(G, {
         cat: cat, importance: ev.imp || 2, outlet: f ? "cygc" : "cjgc", src: "tongbao",
@@ -881,9 +922,9 @@
     });
     cands.sort(function (a, b) { return b.profit - a.profit; });
     var made = 0;
-    for (var i = 0; i < cands.length && made < 3; i++) {
+    for (var i = 0; i < cands.length && made < 8; i++) {
       var f = cands[i], ex = exByCountry(st, f.country);
-      if (r() > clamp(0.12 + ex.tier * 0.04 + (st.macro[f.country].growth > 4 ? 0.06 : 0) - (ex.haltedAll ? 0.3 : 0), 0.03, 0.38)) continue;
+      if (r() > clamp(0.16 + ex.tier * 0.05 + (st.macro[f.country].growth > 4 ? 0.08 : 0) + (fin(st.cyc, 0) > 0 ? 0.03 : 0) - (ex.haltedAll ? 0.3 : 0), 0.05, 0.50)) continue;
       var px = Math.max(1.2, r2((f.eps * (12 + r() * 14) + f.bvps * 0.6) * (ex.tier === 1 ? 1.1 : 0.9)));
       var raise = Math.round(f.shares * f.freeRatio * px * 10000 * 0.3);
       f.cash += Math.round(raise * 0.6); f.assets += Math.round(raise * 0.4);
@@ -898,8 +939,8 @@
       if (!f.listed || f.status !== "active") return;
       if (f.status === "active" && f.eps <= 0 && f.lossStreak >= 3) f.lowMonths += 1;
       if (f.price < 0.5 || f.price / Math.max(0.01, f.ipoPx) < 0.22) f.lowMonths += 1;
-      if (f.lowMonths >= 18) delistFirm(G, st, f, abs, f.price, "连续亏损或股价长期低于面值，交易所终止上市", "delisted");
-      else if (f.lowMonths >= 6 && !f.st) { f.st = 1; pushEvt(G, st, f, { y: Y, m: 1, type: "st", title: f.name + "被实施退市风险警示", detail: "因连续亏损/股价低迷被冠以 ST，涨跌幅限制收紧。", cause: "财务状况恶化", effect: "风险警示、流动性下降" }, true); }
+      if (f.lowMonths >= 12) delistFirm(G, st, f, abs, f.price, "连续亏损或股价长期低于面值，交易所终止上市", "delisted");
+      else if (f.lowMonths >= 4 && !f.st) { f.st = 1; pushEvt(G, st, f, { y: Y, m: 1, type: "st", title: f.name + "被实施退市风险警示", detail: "因连续亏损/股价低迷被冠以 ST，涨跌幅限制收紧。", cause: "财务状况恶化", effect: "风险警示、流动性下降" }, true); }
     });
   }
 
@@ -1141,12 +1182,13 @@
     if (f.hist && f.hist.length > 2) f.hist.splice(0, f.hist.length - 2);
     if (f.events && f.events.length > 1) f.events.length = 1;
   }
-  function trimBars(f) { var cap = f.closedYear ? 0 : 60; if (f.bars.length > cap) f.bars.splice(0, f.bars.length - cap); }
+  function trimBars(f) { var cap = f.closedYear ? 0 : 48; if (f.bars.length > cap) f.bars.splice(0, f.bars.length - cap); }
   function tick(G) {
     if (!G) return;
     var st = ensure(G); if (!st) return;
     var target = curAbs(G);
     if (target - fin(st.lastAbs, target) > 720) st.lastAbs = target - 720; /* 旧档最多补 60 年，不卡死 */
+    (st.firms || []).forEach(function (f) { if (f && f.closedYear && (ay() - f.closedYear) >= 2 && ((f.bars && f.bars.length) || (f.actions && f.actions.length))) slimClosed(f); });
     var guard = 0;
     while (st.lastAbs < target && guard < 760) { st.lastAbs++; guard++; try { stepOne(G, st, st.lastAbs); } catch (e) { st.lastErr = String(e && e.message || e); break; } }
   }
@@ -1511,22 +1553,71 @@
   function _glScroll() { var sc = _glScreen(); return sc ? sc.scrollTop : 0; }
   function _glSetScroll(y) { var sc = _glScreen(); if (sc) sc.scrollTop = y || 0; }
   function setUi(patch) { var G = root.G; var st = G ? ensure(G) : null; for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) ui[k] = patch[k]; if (st) st.ui = { tab: ui.tab, q: ui.q, ex: ui.ex, sector: ui.sector, sort: ui.sort, firm: ui.firm, tf: ui.tf, span: ui.span, histCtry: ui.histCtry, macroCtry: ui.macroCtry, newsId: ui.newsId }; }
+  function refreshGlobeLocal(opts) {
+    var G = root.G, doc = root.document;
+    if (!G || !doc || G.screen !== "globe") return false;
+    var sc = doc.querySelector(".scr-globe"); if (!sc) return false;
+    var slot = sc.querySelector(".gl-body-slot"), tabsBox = sc.querySelector(".gl-tabs");
+    if (!slot || !tabsBox) return false;
+    opts = opts || {};
+    var prevTop = _glScroll(), active = doc.activeElement, restoreKey = null, restoreKind = "";
+    if (active && slot.contains(active)) {
+      if (active.id) { restoreKey = active.id; restoreKind = "id"; }
+      else if (active.getAttribute("onchange")) { restoreKey = active.getAttribute("onchange"); restoreKind = "onchange"; }
+      else if (active.getAttribute("onclick")) { restoreKey = active.getAttribute("onclick"); restoreKind = "onclick"; }
+    }
+    if (ui.tab === "exchanges" || ui.tab === "firms") ui.lastTab = ui.tab;
+    slot.innerHTML = bodyHtml(G, ensure(G));
+    if (typeof root.armClickables === "function") { try { root.armClickables(slot); } catch (eA) { } }
+    if (typeof root.armLandmarks === "function") { try { root.armLandmarks(slot); } catch (eL) { } }
+    var btns = tabsBox.querySelectorAll(".gl-tab[data-gt]");
+    for (var i = 0; i < btns.length; i++) {
+      var on = ui.tab === btns[i].getAttribute("data-gt");
+      if (btns[i].classList.contains("on") !== on) btns[i].classList.toggle("on", on);
+      btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    if (opts.qFocus) {
+      var qel = doc.getElementById("gl-q");
+      if (qel && qel.focus) {
+        try { qel.focus({ preventScroll: true }); var L = qel.value ? qel.value.length : 0; if (qel.setSelectionRange) qel.setSelectionRange(L, L); } catch (e2) { }
+      }
+    } else if (restoreKey) {
+      var cands = slot.querySelectorAll("[id],[onchange],[onclick]"), hit = null;
+      for (var j = 0; j < cands.length; j++) {
+        if (restoreKind === "id" && cands[j].id === restoreKey) { hit = cands[j]; break; }
+        if (restoreKind !== "id" && cands[j].getAttribute(restoreKind) === restoreKey) { hit = cands[j]; break; }
+      }
+      if (hit && hit.focus) { try { hit.focus({ preventScroll: true }); } catch (e3) { } }
+    }
+    if (opts.scrollTop) _glSetScroll(0);
+    else if (typeof opts.scrollY === "number") _glSetScroll(opts.scrollY);
+    else _glSetScroll(prevTop);
+    return true;
+  }
   function act(k, v, ev) {
-    var G = root.G; if (!G) return;
+    var G = root.G; if (!G) return false;
     if (ev && ev.stopPropagation) ev.stopPropagation();
-    if (k === "tab") { setUi({ tab: v, firm: null }); }
-    else if (k === "open") { if (ui.tab !== "detail") _listScroll = _glScroll(); setUi({ tab: "detail", firm: v }); _restoreScroll = 0; }
-    else if (k === "back") { setUi({ tab: ui.lastTab || "firms", firm: null }); _restoreScroll = _listScroll || 0; }
-    else if (k === "tf") { var st0 = ensure(G); var f0 = findInst(G, st0, ui.firm); setUi({ tf: v }); }
-    else if (k === "span") { setUi({ span: parseInt(v, 10) || 60 }); }
-    else if (k === "ex") { setUi({ ex: v, tab: "firms" }); }
-    else if (k === "sector") { setUi({ sector: v, tab: "firms" }); }
-    else if (k === "sort") { setUi({ sort: v }); }
-    else if (k === "q") { var inp = document.getElementById("gl-q"); setUi({ q: inp ? String(inp.value || "").trim() : "" , tab: "firms" }); }
-    else if (k === "hctry") { setUi({ histCtry: v, tab: "history" }); }
-    else if (k === "mctry") { setUi({ macroCtry: v, tab: "macro" }); }
-    else if (k === "news") { setUi({ newsId: v, tab: "news" }); }
-    else if (k === "trade") {
+    var isView = (k === "tab" || k === "open" || k === "back" || k === "tf" || k === "span" || k === "ex" || k === "sector" || k === "sort" || k === "q" || k === "hctry" || k === "mctry" || k === "news");
+    if (isView) {
+      if (k === "tab") { setUi({ tab: v, firm: null }); }
+      else if (k === "open") { if (ui.tab !== "detail") _listScroll = _glScroll(); setUi({ tab: "detail", firm: v }); }
+      else if (k === "back") { setUi({ tab: ui.lastTab || "firms", firm: null }); }
+      else if (k === "tf") { setUi({ tf: v }); }
+      else if (k === "span") { setUi({ span: parseInt(v, 10) || 60 }); }
+      else if (k === "ex") { setUi({ ex: v, tab: "firms" }); }
+      else if (k === "sector") { setUi({ sector: v, tab: "firms" }); }
+      else if (k === "sort") { setUi({ sort: v }); }
+      else if (k === "q") { var inp = document.getElementById("gl-q"); setUi({ q: inp ? String(inp.value || "").trim() : "" , tab: "firms" }); }
+      else if (k === "hctry") { setUi({ histCtry: v, tab: "history" }); }
+      else if (k === "mctry") { setUi({ macroCtry: v, tab: "macro" }); }
+      else if (k === "news") { setUi({ newsId: v, tab: "news" }); }
+      var lopts = {};
+      if (k === "open" || k === "tab" || k === "ex" || k === "sector" || k === "q" || k === "hctry" || k === "mctry" || k === "news") lopts.scrollTop = true;
+      else if (k === "back") lopts.scrollY = _listScroll || 0;
+      if (k === "q") lopts.qFocus = true;
+      if (refreshGlobeLocal(lopts)) { _restoreScroll = null; return true; }
+      _restoreScroll = k === "open" ? 0 : (k === "back" ? (_listScroll || 0) : null);
+    } else if (k === "trade") {
       var st = ensure(G); var inp = document.getElementById(v === "b" ? "gl-buy" : "gl-sell");
       var sh = inp ? parseInt(inp.value, 10) : 0;
       if (!sh || sh <= 0) { st.ui = { t: "请先填写整手股数（100 的整数倍）。", cls: "dn" }; }
@@ -1543,6 +1634,7 @@
       if (_restoreScroll !== null) { _glSetScroll(_restoreScroll); _restoreScroll = null; }
       else if (k === "tab" || k === "ex" || k === "sector" || k === "q" || k === "hctry" || k === "mctry" || k === "news") _glSetScroll(0);
     } catch (e) { _restoreScroll = null; }
+    return false;
   }
   function refresh() { try { if (root.save) root.save(); if (root.render) root.render(); } catch (e) { } }
 
@@ -1556,8 +1648,8 @@
   function topbar(G, st, title) {
     var tabs = [["home", "行情首页"], ["exchanges", "交易所"], ["firms", "全球个股"], ["chain", "产业链"], ["macro", "宏观外资"], ["history", "历史基线"], ["news", "财经新闻"]];
     var h = '<div class="gl-head"><div class="gl-title"><button class="gl-back" onclick="closeScreen()">返回</button><span>' + esc(title || "全球经济与全球市场") + '</span><span class="gl-sub">' + esc((GEO_COUNTRY || "东澜")) + " · " + ay() + "年" + fin(G && G.month, 1) + "月</span></div><div class=\"gl-tabs\">";
-    tabs.forEach(function (t) { h += '<button class="gl-tab' + (ui.tab === t[0] ? " on" : "") + '" aria-pressed="' + (ui.tab === t[0] ? "true" : "false") + '" onclick="HX.globe.act(\'tab\',\'' + t[0] + '\')">' + t[1] + '</button>'; });
-    h += '<button class="gl-tab' + (ui.tab === "detail" ? " on" : "") + '" aria-pressed="' + (ui.tab === "detail" ? "true" : "false") + '" onclick="HX.globe.act(\'tab\',\'detail\')">个股详情</button>';
+    tabs.forEach(function (t) { h += '<button class="gl-tab' + (ui.tab === t[0] ? " on" : "") + '" data-gt="' + t[0] + '" aria-pressed="' + (ui.tab === t[0] ? "true" : "false") + '" onclick="HX.globe.act(\'tab\',\'' + t[0] + '\')">' + t[1] + '</button>'; });
+    h += '<button class="gl-tab' + (ui.tab === "detail" ? " on" : "") + '" data-gt="detail" aria-pressed="' + (ui.tab === "detail" ? "true" : "false") + '" onclick="HX.globe.act(\'tab\',\'detail\')">个股详情</button>';
     h += '</div></div>';
     if (st.ui && st.ui.t) h += '<div class="gl-msg ' + esc(st.ui.cls || "up") + '">' + esc(st.ui.t) + '</div>';
     return h;
@@ -1879,7 +1971,7 @@
       '.gl-back{padding:5px 11px;border-radius:8px;border:1px solid var(--line-2,#CFC5AC);background:var(--paper-2,#FCFAF3);color:var(--navy,#27384B);cursor:pointer;font-size:12px;font-family:inherit;line-height:1.5}',
       '.gl-back:hover{background:var(--paper-3,#EFE9DA);border-color:var(--navy,#27384B)}',
       '.gl-tabs{display:flex;gap:4px;flex-wrap:wrap}',
-      '.gl-tab{padding:5px 12px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--ink-2,#545B63);font-size:12.5px;cursor:pointer;font-family:inherit;line-height:1.5}',
+      '.gl-tab{padding:5px 12px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--ink-2,#545B63);font-size:12.5px;cursor:pointer;font-family:inherit;line-height:1.5;transition:background-color .16s,color .16s,border-color .16s}',
       '.gl-tab:hover{background:var(--paper-3,#EFE9DA);color:var(--navy,#27384B)}',
       '.gl-tab.on{background:var(--navy,#27384B);color:#F6F1E4;border-color:var(--navy,#27384B);font-weight:600}',
       '.gl-msg{padding:8px 12px;border-radius:9px;background:var(--seal-soft,#F3E2DF);border:1px solid #E6C3BD;color:#7E2A21;font-size:12px;margin-bottom:10px;line-height:1.5}',
@@ -2085,14 +2177,7 @@
       var s = document.createElement("style"); s.id = "hx-globe-css"; s.textContent = cssText(); document.head.appendChild(s);
     } catch (e) { }
   }
-  function screenHtml() {
-    var G = root.G; if (!G) return "";
-    installCss();
-    var st = ensure(G);
-    try { tick(G); } catch (e) { }
-    if (!ui.tab) ui.tab = "home";
-    if (ui.tab === "exchanges") ui.lastTab = "exchanges";
-    if (ui.tab === "firms") ui.lastTab = "firms";
+  function bodyHtml(G, st) {
     var body = "";
     try {
       if (ui.tab === "exchanges") body = exchangesHtml(G, st);
@@ -2104,7 +2189,17 @@
       else if (ui.tab === "news") body = newsHtml(G, st);
       else body = homeHtml(G, st);
     } catch (e) { body = '<div class="gl-empty">页面渲染出错：' + esc(e && (e.stack || e.message) || e) + '</div>'; }
-    return '<div class="screen scr-globe" data-screen="globe"><div class="gl-wrap">' + topbar(G, st) + body + '</div></div>';
+    return body;
+  }
+  function screenHtml() {
+    var G = root.G; if (!G) return "";
+    installCss();
+    var st = ensure(G);
+    try { tick(G); } catch (e) { }
+    if (!ui.tab) ui.tab = "home";
+    if (ui.tab === "exchanges") ui.lastTab = "exchanges";
+    if (ui.tab === "firms") ui.lastTab = "firms";
+    return '<div class="screen scr-globe" data-screen="globe"><div class="gl-wrap">' + topbar(G, st) + '<div class="gl-body-slot">' + bodyHtml(G, st) + '</div></div></div>';
   }
 
   HX.globe = {
@@ -2133,6 +2228,7 @@
   HX.globe.screenHtml = screenHtml;
   HX.globe.navHint = navHint;
   HX.globe.act = act;
+  HX.globe.refreshLocal = function () { return refreshGlobeLocal({}); };
   function openDetail(id) {
     if (ui.tab !== "detail") _listScroll = _glScroll();
     setUi({ tab: "detail", firm: id });

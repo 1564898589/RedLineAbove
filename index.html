@@ -328,7 +328,7 @@ details.fold summary::after{content:"展开"; float:right; color:var(--ink-3);}
 details.fold[open] summary::after{content:"收起";}
 
 /* ---------- 模态事件 ---------- */
-.overlay{position:fixed; inset:0; background:rgba(24,28,33,.5); backdrop-filter:blur(2px); z-index:80; /* 0.18.22：在 .screen(70) 之上——档案/班子/榜单屏里点「接触」，人物卡不再被压在屏后面 */ display:grid; place-items:center; padding:18px; animation:fade .2s;}
+.overlay{position:fixed; top:0; right:0; bottom:0; left:0; inset:0; background:rgba(24,28,33,.5); backdrop-filter:blur(2px); z-index:80; /* 0.18.22：在 .screen(70) 之上——档案/班子/榜单屏里点「接触」，人物卡不再被压在屏后面 */ display:grid; place-items:center; padding:18px; animation:fade .2s;}
 .modal{width:100%; max-width:560px; max-height:90vh; overflow:auto; background:var(--paper-2); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow-lg); animation:pop .22s ease;}
 .modal .card-h{border-radius:14px 14px 0 0;}
 .modal .card-b{padding:17px 18px;}
@@ -780,7 +780,7 @@ button.mini-btn:active{transform:scale(.96);}
 /* ============================================================
    新增：全屏视图层（会议 / 预算 / 排名 / 档案 / 视察）
    ============================================================ */
-.screen{position:fixed; inset:0; z-index:70; background:var(--paper); overflow-y:auto; overflow-x:hidden; animation:fade .18s;}
+.screen{position:fixed; top:0; right:0; bottom:0; left:0; inset:0; z-index:70; background:var(--paper); overflow-y:auto; overflow-x:hidden; animation:fade .18s;}
 .screen-in{max-width:1080px; margin:0 auto; padding:0 16px 46px;}
 .screen-top{position:sticky; top:0; z-index:6; background:linear-gradient(180deg,var(--navy),#2C4056); color:#EDE7D8;
   padding:11px 16px; display:flex; align-items:center; gap:12px; border-bottom:3px solid var(--seal); box-shadow:0 2px 14px -8px rgba(20,28,38,.6);}
@@ -5307,11 +5307,53 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
 <link rel="stylesheet" href="assets/fonts/noto-serif-sc/fonts.css">
 <style id="hx-modals-09395">body.modal-lock .screen{overscroll-behavior:contain}.hs-modal,.hs-modal-in{overscroll-behavior:contain}@media(max-width:760px){.hs-wrap .hs-tabs{flex-wrap:nowrap;overflow-x:auto;margin:6px -4px 10px;padding:4px 4px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.hs-wrap .hs-tabs::-webkit-scrollbar{display:none}.hs-wrap .hs-tab{flex:0 0 auto;white-space:nowrap;padding:5px 11px}}</style>
 <style id="hx-extpol-09396">.ep-sec-t{display:flex;align-items:flex-start;gap:8px;margin:12px 0 6px;font-size:14px;font-weight:700;line-height:1.55;color:#27384B;letter-spacing:.02em}.ep-sec-t::before{content:"";flex:0 0 3px;width:3px;height:1.05em;margin-top:.26em;background:#8C3A2B;border-radius:2px}.ep-sec-t>span{flex:1;min-width:0;text-wrap:pretty}.ep-hist-bar{display:flex;align-items:flex-end;height:52px;line-height:1;margin:6px 0 2px}.ep-hist-note{font-size:11px;color:#7A6A58;line-height:1.5;margin:0 0 4px}</style>
+<style id="hx-ui-nav-and-clean">
+/* 手机：导航收成一枚「全部功能」按钮，点开分组面板 */
+.main.has-nav > .navbar .nav-toggle .nv-txt-m{display:none;}
+@media (max-width:767px){
+  .main.has-nav > .navbar{gap:0; padding:0; overflow:visible;}
+  .main.has-nav > .navbar .nav-grp{display:none;}
+  .main.has-nav > .navbar .nav-toggle{
+    display:flex; align-items:center; justify-content:center; gap:8px; width:100%;
+    height:auto; padding:10px 12px; border:1px solid var(--line); border-radius:10px;
+    background:var(--paper-2); color:var(--navy); font-size:13px; font-weight:600;
+    letter-spacing:.4px; box-shadow:none; text-align:center;
+  }
+  .main.has-nav > .navbar .nav-toggle .nv-txt{display:none;}
+  .main.has-nav > .navbar .nav-toggle .nv-txt-m{display:inline;}
+}
+.overlay.hx-navsheet{display:block; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 12px calc(24px + env(safe-area-inset-bottom)); z-index:94;}
+.hx-navsheet-panel{max-width:560px; margin:0 auto; background:var(--paper); border:1px solid var(--line); border-radius:16px; box-shadow:0 24px 60px -22px rgba(24,28,34,.5); padding:14px 14px 16px;}
+.hx-navsheet-h{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:2px 4px 10px; border-bottom:1px solid var(--line);}
+.hx-navsheet-h b{font-family:var(--serif); font-size:17px; letter-spacing:1.5px; color:var(--navy);}
+.hx-navsheet-h .icon-btn{color:var(--navy); border-color:var(--line); background:var(--paper-2);}
+.hx-navsheet-h .icon-btn:hover{background:var(--paper-3); border-color:var(--line-2);}
+.mob-nav-fab{position:fixed; left:18px; bottom:22px; width:44px; height:44px; z-index:55; display:none; align-items:center; justify-content:center; border-radius:50%; border:1px solid var(--line-2,#CFC5AC); background:var(--paper-2); color:var(--navy); box-shadow:var(--shadow); cursor:pointer; opacity:0; visibility:hidden; transition:opacity .18s ease, visibility .18s ease;}
+.mob-nav-fab.show{display:flex; opacity:1; visibility:visible;}
+.mob-nav-fab:hover{box-shadow:0 8px 24px -12px rgba(39,56,75,.5);}
+@media(max-width:640px){.mob-nav-fab{left:12px; bottom:16px; width:42px; height:42px;}}
+.hx-navsheet-g{margin-top:12px;}
+.hx-navsheet-gt{font-size:10.5px; font-weight:700; letter-spacing:2px; color:var(--ink-3); margin:0 4px 7px;}
+.hx-navsheet-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
+.hx-navsheet-it{display:flex; align-items:center; gap:8px; width:100%; min-width:0; padding:11px 10px; border:1px solid var(--line); border-radius:10px; background:var(--paper-2); color:var(--ink); font-size:13px; text-align:left; cursor:pointer;}
+.hx-navsheet-it .nbi{flex:none; display:inline-flex; color:var(--navy);}
+.hx-navsheet-it .nbl-s{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; color:var(--navy);}
+.hx-navsheet-it .nbb{flex:none; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--seal); color:#fff; font-size:10px; display:grid; place-items:center;}
+.hx-navsheet-it.hot{background:var(--gold-soft); border-color:#E4CFA6;}
+@media (max-width:360px){.hx-navsheet-grid{grid-template-columns:1fr;}}
+/* 近况：九项数值条与上方雷达重复，默认折叠，想看再展开 */
+.stat-fold{margin-top:12px; border-top:1px dashed var(--line); padding-top:8px;}
+.stat-fold>summary{cursor:pointer; font-size:11.5px; color:var(--ink-3); letter-spacing:.5px; padding:3px 0; list-style:none;}
+.stat-fold>summary::-webkit-details-marker{display:none;}
+.stat-fold>summary::before{content:"\25B8 "; color:var(--ink-3);}
+.stat-fold[open]>summary::before{content:"\25BE ";}
+</style>
 </head>
 
 <body>
 <div id="app"></div>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+<button id="mobNavBtn" class="mob-nav-fab" type="button" aria-label="全部功能" title="全部功能" onclick="navToggleClick()"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 <button id="toTopBtn" class="to-top" type="button" aria-label="回到顶部" title="回到顶部" onclick="toTopClick()"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
 
 <script data-hx="1">
@@ -6365,23 +6407,23 @@ var ORIGINS=[
    priorWork:"毕业后在县里一家企业办公室做了两年文书，跑过镇上的报表和材料。",
    initialJob:"乡镇党政办一级科员（按所选分口定岗）",
    pitch:"乡里十年没分来年轻干部。村里人肯跟你说话，县里还没人认得你。",
-   desc:"报到那天，书记亲自下楼来接——乡里快十年没分来年轻干部了。村里人肯跟你说实话；县里开会，还没人叫得出你的名字。",
+   desc:"报到那天，书记亲自下楼来接你。乡里快十年没分来年轻干部了，村里人肯跟你说实话，县里开会还没人叫得出你的名字。",
    perk:"上任多接一条遗留工程 · 群众口碑高 · 县里没有熟人",
    stats:{popularity:56,competence:42,trust:36,health:82,integrity:70,family:56,peers:46,achievement:30},
    resources:{conn:1}, proj:1},
   {key:"county", name:"机关笔杆子", age:25, place:"county", workYears:3,
    priorWork:"在县委办信息科借调三年，跟着老秘书写了三年讲话稿和信息简报。",
    initialJob:"县府办综合科一级科员",
-   pitch:"在县委办写了三年讲话稿，领导的口气学得最像。",
-   desc:"你在县府办写了三年材料，领导讲话爱用什么词、在哪儿停顿，你都摸清了。稿子里“群众”两个字写过上千遍，真正下村的日子却数得出来。",
+   pitch:"在县委办写了三年讲话稿，领导爱用什么词、在哪儿停顿，你都摸清了。",
+   desc:"你在县府办写了三年材料，领导讲话爱用什么词、在哪儿停顿，你都摸清了。这三年你下村的次数不多，多半是跟着领导去看点、听汇报，回来再写稿。",
    perk:"上级信任高 · 材料能力强 · 群众基础薄",
    stats:{competence:60,trust:60,peers:50,popularity:34,health:70,integrity:64,achievement:36,family:50},
    resources:{conn:2}},
   {key:"student", name:"选调生", age:23, place:"town", workYears:1,
    priorWork:"应届毕业即通过选调生统一考试，在市委党校参加了三个月岗前培训。",
    initialJob:"下派乡镇一级科员（选调生）",
-   pitch:"名单上括着“重点培养”，每一步都有人记着。",
-   desc:"同一批选调生散在各县，组织部每季度打一次电话问情况。轮岗、培训先想到你，出了问题也先点你的名。",
+   pitch:"名册上名字后头括着“选调”两个字，每季度有人打电话来问情况。",
+   desc:"同一批选调生散在各县，组织部每季度打一次电话，问工作、问锻炼。轮岗、培训先想到你；出了岔子，也先点你的名。",
    perk:"长得快 · 每级可少熬一年 · 精力起点高",
    stats:{competence:54,health:84,energyBonus:8,integrity:74,trust:48,popularity:42,achievement:24,peers:44,family:58},
    resources:{conn:1}, growth:1},
@@ -6389,7 +6431,7 @@ var ORIGINS=[
    priorWork:"在县直部门做过三年编外文书，转正的手续一直卡着，直到有人替你开口。",
    initialJob:"县直机关一级科员（按所选分口定岗）",
    pitch:"有人替你说了话，手续办得比同批人顺。",
-   desc:"报到手续的备注栏里多了一行字，是谁开的口，纸面上看不出来。起步时认识的人多，背后议论你的人也早就有。",
+   desc:"报到那天，办公室已经有人替你打过招呼。院里几个科长见了你都点头，也有人转头就去打听你家里跟谁熟。",
    perk:"现成人脉 4 条 · 起手就有人缘 · 举报热值起手就高",
    stats:{trust:64,peers:46,family:60,integrity:58,competence:46,popularity:38,achievement:30,health:74},
    resources:{conn:4}, watched:true, heat:2},
@@ -6414,7 +6456,7 @@ var ORIGINS=[
    priorWork:"父母一个在纺织厂、一个在超市理货，你学校毕业后在县直单位做了三年合同工，才等到这一次招录。",
    initialJob:"县直机关一级科员（按所选分口定岗）",
    pitch:"家里没人当过干部，招录考试是自己一页页看书的。",
-   desc:"父母一个在纺织厂、一个在超市理货，家里最怕听到“出事”两个字。你从小知道没人会替你开口，工作上的事宁可自己多跑一趟。",
+   desc:"父母一个在纺织厂、一个在超市理货，家里最怕听到“出事”两个字。进了机关，遇上难办的事，你习惯自己多跑一趟。",
    perk:"踏实稳当 · 家庭关系稳 · 起手没有额外人脉",
    stats:{competence:48,trust:40,peers:40,popularity:46,health:78,integrity:68,family:66,achievement:30},
    resources:{conn:1}},
@@ -6430,7 +6472,7 @@ var ORIGINS=[
    priorWork:"父母都是县中学教师。你在家里被要求“先把字写好、把话说清楚”，毕业后在县教育局办公室帮了两年忙。",
    initialJob:"县直机关一级科员（按所选分口定岗）",
    pitch:"父母都是教书匠，从小被要求字写端正、话说清楚。",
-   desc:"家里书架比衣柜大。父母教了一辈子书，你进机关写的每份材料都像交作业，工整是工整，只是还没人记住你写的哪一句。",
+   desc:"父母教了一辈子书，你进机关写的每份材料都要先在家里给他们看一遍，字句改得工整，科长看了说挑不出错，也说不上好在哪。",
    perk:"材料能力强 · 廉洁底子好 · 拉关系不擅长",
    stats:{competence:56,trust:46,peers:42,popularity:44,health:76,integrity:74,family:60,achievement:30},
    resources:{conn:1}},
@@ -6438,7 +6480,7 @@ var ORIGINS=[
    priorWork:"家里经营一家建材门市，你跟着跑了四年业务，账本、工地、饭桌都熟；后来自己考进了县直单位。",
    initialJob:"县直机关一级科员（按所选分口定岗）",
    pitch:"家里开建材门市，账本和酒桌你从小看到大。",
-   desc:"从小在门市柜台边写作业，听大人算账、赊货、打电话。事情怎么办成，不全在纸上，这个道理你早就懂。进了机关，这份精明有人用得着，也有人防着。",
+   desc:"从小在门市柜台边写作业，听大人算账、赊货、打电话。事情怎么办成，不全在纸上，这个道理你早就懂。进了机关，有人觉得你懂门道，也有人一见面就防着你。",
    perk:"人脉起点高 · 懂经济账 · 廉洁评价起点偏低",
    stats:{competence:50,trust:42,peers:54,popularity:42,health:74,integrity:54,family:64,achievement:40},
    resources:{conn:3}, heat:1}
@@ -7283,7 +7325,7 @@ var ORIGIN_NODES=[
    cons:["责任最先落到具体执行的人头上","机关里的人默认你是“下面的”","往上走一步，要先离开你最熟的那批人"],
    res:["一条待接的遗留工程","一次真实接访"],
    routes:["民生治理","行政治理"], events:["补偿要按人头算","工资发不出来的那个月","那句只有你说得出来"],
-   meaning:"“基层出身”这四个字，将来在考察材料里会被反复解释。"},
+   meaning:"往后填表，「基层工作经历」这一栏要写明在哪个乡镇、干了几年。"},
 
   {key:"student", band:"town", cx:378, no:"02", shortLabel:"选调",
    label:"选调培养系统", level:"乡科级以下 · 下派锻炼", secs:["dzb","jdb","ncb"],
@@ -7293,7 +7335,7 @@ var ORIGIN_NODES=[
    cons:["每一步都有人替你记着","做得好是“应该的”，慢了就有人问","同届之间被比较的时间最长"],
    res:["后备干部名单","一次轮岗名额"],
    routes:["党务组织","行政治理"], events:["该交的那份心得","期满那一天","一个名额，两个人"],
-   meaning:"“培养”两个字，好处和代价一起来。"},
+   meaning:"每季度的思想汇报要交，每年的谈话记录也会放进档案。"},
 
   {key:"veteran", band:"town", cx:536, no:"03", shortLabel:"老同志",
    label:"基层资深岗", level:"乡科级副职候补 · 已解决职级", secs:["shb","ncb","jdb"],
@@ -7303,7 +7345,7 @@ var ORIGIN_NODES=[
    cons:["起步比同批人晚，每一级都不能再拖","上面的位置先让给了年轻人","经验折算不进考核分"],
    res:["三条旧交情","一次急难任务的现场判断"],
    routes:["民生治理","基层治理"], events:["比你小十岁的同桌","老领导的一通电话","换届以后"],
-   meaning:"这一步是接着干，把手上的事收尾。"},
+   meaning:"越往后的年头，能再挪一步的机会越少。"},
 
   {key:"county", band:"county", cx:220, no:"04", shortLabel:"县机关",
    label:"县级机关", level:"乡科级以下 · 县直部门", secs:["mzb","mzsg","mzzs"],
@@ -7314,29 +7356,29 @@ var ORIGIN_NODES=[
    cons:["离群众稍远，口碑要靠别人转述","同样的成绩先记在签发人身上","熬夜写的材料换不来一句公道"],
    res:["一次独立起草权","一份内部通报口径"],
    routes:["行政治理","党务组织"], events:["纪要上那句是谁说的","要不要接改革试点","上面还是想看你写的"],
-   meaning:"材料写的是别人的话，签下去却算你的。"},
+   meaning:"材料署的是单位的名，出了差错，问到的是起草的人。"},
 
   {key:"connected", band:"county", cx:378, no:"05", shortLabel:"故旧先容",
    label:"故旧先容", level:"乡科级以下 · 县直部门", secs:["zws","zwd","zwf"],
    boss:"政府办主任",disc:"派驻纪检监察组长",
    line:"带你认门的人在路上就说了：这院里，谁跟谁近，你慢慢会知道。",
-   life:"报到手续的备注栏里多了一行字，是谁开的口看不出来。同事对你客气，领导对你笑，只有考核表上的名次是冷的。",
+   life:"报到手续的备注栏里多了一行字，是谁开的口看不出来。同事见了你都客气，领导也肯点头，年底考核的名次却按规矩排。",
    pros:["第一批电话打得通","推不动的事有人替你问一句","关键场合总给你留着位置"],
    cons:["事情办成后，别人先想的是你凭什么","组织评价长期低于同僚评价","帮过你的人，日后都有账要算"],
    res:["四条现成人脉","一次被担保的机会"],
    routes:["行政治理","财经发展"], events:["备注栏那半行字","亲戚想“借个名头”","当年开口的人来敲门"],
-   meaning:"有人领进门是好事，欠下的人情迟早要还。"},
+   meaning:"替你开口的人，过些日子多半会托你办一件事。"},
 
   {key:"tech", band:"county", cx:536, no:"06", shortLabel:"技术岗",
    label:"专业技术岗位", level:"乡科级以下 · 业务局属", secs:["zad","zaj","zan"],
    boss:"质安站长",disc:"派驻纪检监察组长",
    line:"你桌上头一摞是检测报告和一张待签字的验收单，文件反倒压在底下。",
-   life:"图纸、台账、检测数据都归你核。会上你讲的那个专业问题，往往要等出事后才被重新翻出来读一遍。",
+   life:"图纸、台账、检测数据都归你核。会上轮到你发言只有几分钟，讲完数据和标准，就等领导拍板。",
    pros:["项目推进更顺","图纸、数据与台账骗不了你","签字之前你是唯一看得懂的人"],
    cons:["会上的分量一直偏低","“你不懂全局”是常被拿出的一句话","专业意见常被改写成领导意图"],
    res:["一项专业资质","一条隐患线索"],
    routes:["财经发展","民生治理","纪检监察"], events:["只剩你那一格","监理报告上的隐患","工期不等标准"],
-   meaning:"懂技术让你站得住，也常把你钉在技术岗上。"},
+   meaning:"业务上的事离不开你，轮到提拔时，领导常说再等等。"},
 
   {key:"worker", band:"county", cx:220, no:"07", shortLabel:"工薪",
    label:"工薪家庭", level:"乡科级以下 · 县直部门", secs:["mzb","mzsg","mzzs"],
@@ -7346,17 +7388,17 @@ var ORIGIN_NODES=[
    cons:["起手没有能替你说话的人","提拔时容易被当成“还年轻，再等等”","遇事习惯忍，容易吃闷亏"],
    res:["一份踏实的口碑","一次被临时抽调的机会"],
    routes:["行政治理","民生治理"], events:["借调通知下来那天","工资条上的数字","家里打来的电话"],
-   meaning:"没有背景的人，每一步都有人看着。"},
+   meaning:"家里帮不上忙，评优和提拔都要靠自己一年一年熬。"},
 
   {key:"farmer", band:"town", cx:378, no:"08", shortLabel:"农家",
    label:"农家子弟", level:"乡科级以下 · 乡镇机关", secs:["dzb","jdb","ncb"],
-   line:"你进镇政府大院那天，母亲送到村口，看你的眼神跟送你上学时一样。",
+   line:"你进镇政府大院那天，母亲送到村口，往你包里塞了一兜煮鸡蛋，才转身回去。",
    life:"宿舍在镇政府后院，周末骑电动车回村。母亲总往你包里塞鸡蛋，父亲只说一句“别给公家添麻烦”。",
    pros:["群众见了你不绕道，愿意说真话","身体好，跑村入户扛得住","对基层的难处有切身体会"],
    cons:["县里市里没有熟人，消息慢半拍","有些场合你插不上话","家里帮不上忙，反而需要你贴补"],
    res:["一次驻村工作经历","一本记满村民诉求的旧本子"],
    routes:["民生治理","基层治理"], events:["村口那盏不亮的路灯","母亲塞来的鸡蛋","一亩地引发的纠纷"],
-   meaning:"你熟悉村里的说话方式，这是别人学不来的。"},
+   meaning:"村里人把你当自家人，县里的人却未必知道你的名字。"},
 
   {key:"teacher", band:"county", cx:536, no:"09", shortLabel:"教师家庭",
    label:"教师家庭", level:"乡科级以下 · 县直部门", secs:["mzb","mzsg","mzzs"],
@@ -7366,7 +7408,7 @@ var ORIGIN_NODES=[
    cons:["不擅长饭局和人情往来","脸皮薄，不好意思开口求人","遇到强硬的人容易退让"],
    res:["一手好材料","一次被点名起草的机会"],
    routes:["党务组织","行政治理"], events:["那份被改了三遍的稿子","父亲的叮嘱","评优名单上的名字"],
-   meaning:"家里教的是守规矩，场面上的应酬你不太会。"},
+   meaning:"父母问得最多的是材料写完了没有，很少问你在外面认识谁。"},
 
   {key:"enterprise", band:"county", cx:378, no:"10", shortLabel:"经商",
    label:"经商家庭", level:"乡科级以下 · 县直部门", secs:["zws","zwd","zwf"],
@@ -7376,7 +7418,7 @@ var ORIGIN_NODES=[
    cons:["廉洁评价起点偏低，容易被人盯着","家里生意可能成为别人的把柄","有人会通过你找家里办事"],
    res:["三条现成人脉","一次项目对接的机会"],
    routes:["财经发展","行政治理"], events:["门市里来的那笔账","谁在替你父亲说话","第一次有人托你办事"],
-   meaning:"会算账能办成事，算得太清也容易让人防着。"},
+   meaning:"家里的门市还在开着，来托你办事的人也会一年比一年多。"},
 
   /* 以下三位尚未开放：给后面的部门入口留着位子 */
   {key:"_city",  band:"city",  cx:378, locked:true, shortLabel:"市级机关",
@@ -46984,6 +47026,7 @@ var INTERACT=[
   desc:"借分工、议事和人事话语权，把他从关键位子上挪走。",
   rate:function(n,rel){return clamp(18+(G.rank-npcRankFine(n))*42+rel.fear*.25+G.stats.peers*.15-(n.probity>0.6?12:0),4,85);},
   need:function(n,rel){if(G.rank<4)return "你现在位子不够，还没有排挤人的本钱";
+    if(n.status!=="active")return "他已经不在原来的位子上了，再压也压不出结果";
     if(npcRankFine(n)>=G.rank&&n.tier===ROLES[G.rank].tier)return "他与你平级或更高，你压不动他";return null;},
   done:function(n,rel,r,ok){
     if(ok){n.status="transfer";n.note=absYear()+"年被调往闲职";
@@ -47004,7 +47047,9 @@ var INTERACT=[
  {key:"frame", grp:"权力", time:"day", cost:10, name:"安排罪名", evil:true,
   desc:"利用职权和渠道，把一桩说不清的案子扣到他头上，走的是“组织程序”。",
   rate:function(n,rel){return clamp(12+(G.rank-npcRankFine(n))*30+(1-n.probity)*30+G.stats.competence*.1,4,75);},
-  need:function(n,rel){if(G.rank<5)return "你的位子还不够高，安排不了这种罪名";return null;},
+  need:function(n,rel){if(G.rank<5)return "你的位子还不够高，安排不了这种罪名";
+    if(n.status==="investigate"||n.status==="removed")return "他已经立了案，再往案子里添东西只会引火烧身";
+    if(n.status!=="active")return "他已经不在位子上了，安排罪名也落不到实处";return null;},
   done:function(n,rel,r,ok){
     if(ok){n.status="investigate";n.caseBy="power";n.caseUntil=(G.year*12+G.month)+r.range(2,4);
       G.stats.integrity=clamp(G.stats.integrity-8,0,100);
@@ -47019,6 +47064,8 @@ var INTERACT=[
   desc:"把他推到关键岗位上。他欠你一个前程，从此也绑在你这头。",
   rate:function(n,rel){return clamp(35+rel.like*.3+rel.trust*.2+G.stats.peers*.12,5,90);},
   need:function(n,rel){if(G.rank<4)return "你现在位子不够，没有提拔人的本钱";
+    if(n.closeTag==="appointee")return "他已经是你提拔上来的人，再提一次也还是这一位";
+    if(n.status!=="active")return "他已经不在原来的位子上了，这一手落不下去";
     if(npcRankFine(n)>=G.rank)return "他不在你的下级位子上，这个位子你给不了";
     if(rel.trust<30)return "他还不够信任你，不会接这烫手山芋";return null;},
   done:function(n,rel,r,ok){
@@ -47697,10 +47744,16 @@ function agentRate(n,evil){
   if(n.probity>0.6)base-=8; /* 清官更不愿掺和邪道 */
   return Math.round(clamp(base,3,75));
 }
+function schemeRefused(s){
+  if(!s)return [];
+  if(!Array.isArray(s.refused))s.refused=[];
+  return s.refused;
+}
 function agentCandidates(sid){
   var s=G.schemes.filter(function(x){return x.id===sid;})[0];if(!s)return [];
+  var ref=schemeRefused(s);
   return G.world.npcs.filter(function(n){
-    return n.close&&n.alive&&n.status==="active"&&n.id!==s.target&&s.agents.indexOf(n.id)<0;
+    return n.close&&n.alive&&n.status==="active"&&n.id!==s.target&&s.agents.indexOf(n.id)<0&&ref.indexOf(n.id)<0;
   }).sort(function(a,b){return agentRate(b,s.evil)-agentRate(a,s.evil);});
 }
 function agentGain(k){return [5,3,2,1][Math.min(k,3)];}
@@ -47716,6 +47769,15 @@ function addAgent(sid,aid){
     cand=list[0];
   }
   if(s.agents.indexOf(cand.id)>=0)return;
+  if(!cand.close||!cand.alive||cand.status!=="active"||cand.id===s.target){
+    enqueueTip("没有帮手","这个人眼下帮不上这桩事，换一个身边信得过的人。",false);
+    return;
+  }
+  var refused=schemeRefused(s);
+  if(refused.indexOf(cand.id)>=0){
+    enqueueTip("已经回绝过 · "+cand.name,cand.name+"先前已经回绝了这桩事，再去找他也不会改口。换个人试试，或者等这桩事了结。",false);
+    return;
+  }
   if(G.energy<3){toast("私下找人也要留点精力，改天再约");return;}
   G.energy=clamp(G.energy-3,0,100);
   var r=new RNG(strHash(s.id+cand.id)+G.year*131+G.month*17);
@@ -47733,6 +47795,7 @@ function addAgent(sid,aid){
       cand.name+"答应暗中相助，成的把握加 "+gain+"%（现 "+s.power+"%）。\n"
       +"只是多一个知情人，就多一分走漏的风险——尤其当你和这个人日后翻脸的时候。",true);
   }else{
+    if(refused.indexOf(cand.id)<0)refused.push(cand.id);
     rel.like=clamp(rel.like-4,-100,100);
     s.leak=clamp((s.leak||0)+0.10,0,0.7);
     remember(cand,"你找他合伙做一件事，他没有答应。","scheme");
@@ -47901,9 +47964,11 @@ function openPerson(id){
      够不着、又没有过往来的人，点开只是翻邸报名录，不能算见了面。 */
   if(personMetOk(n0)&&typeof markFirstMet==="function"){try{markFirstMet(n0);}catch(e){}}
   if(G.personView!==id){G.personDecade=null;try{window._dzTab="";}catch(e){}}
-  G.personView=id;G.sowPick=null;save();render();
+  G.personView=id;G.sowPick=null;
+  try{clearTimeout(_hxBackTimer);_hxBackTimer=0;var hst=history.state||{};if(hst.hxPerson){history.replaceState({hxPerson:id},"",location.href);}else{history.pushState({hxPerson:id},"",location.href);}}catch(eH){}
+  save();render();
 }
-function closePerson(){G.personView=null;G.sowPick=null;if(G._personBack){G.screen=G._personBack;G._personBack=null;}save();render();}
+function closePerson(){G.personView=null;G.sowPick=null;var pback=G._personBack||null;if(pback){G.screen=pback;G._personBack=null;}try{clearTimeout(_hxBackTimer);_hxBackTimer=0;var st=history.state||{};if(pback){history.replaceState({hxScreen:pback},"",location.href);}else if(st.hxPerson){hxHistoryArmBack();}}catch(eH){}save();render();}
 function interact(id,key){
   if(!G||G.ended)return;
   /* 手上有事没看完就点了按钮：给一句话，不要静默吞掉这一次点击 */
@@ -47971,7 +48036,7 @@ function interact(id,key){
   /* 他是从档案屏点开的也好，走完这一件就从结果卡接着走，不再记着回哪一屏 ——
      留着这个记号，下次从主界面点开别人、一关就跳到档案屏去了。 */
   G._personBack=null;
-  G.queue.push({personResult:{name:n.name,act:act.name,ok:ok,msg:msg,say:say,voiceLead:voiceLead,voiceAfter:voiceAfter,check:chk,revealed:!chk}});
+  G.queue.push({personResult:{name:n.name,act:act.name,ok:ok,msg:msg,say:say,voiceLead:voiceLead,voiceAfter:voiceAfter,check:chk,revealed:!chk,key:act.key}});
   save();render();
 }
 /* 同一次点击派发两遍（原生确认框挡住主线程时排队的第二击真实存在）：
@@ -51912,15 +51977,72 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="1.0.1";
-var GAME_BUILD="2026-12-28.129";
+var GAME_VERSION="1.0.2";
+var GAME_BUILD="2026-12-29.130";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格。
    自 1.0.0 起 GAME_VERSION 与玩家可见版本号一致；1.0.0 之前的 0.93.x
    条目保留在 PATCHNOTES 里作为内部开发档案，不再进入任何玩家可见界面。 */
-var GAME_RELEASE="1.0.1";
+var GAME_RELEASE="1.0.2";
 function playerVersion(){ return (typeof GAME_RELEASE!=="undefined"&&GAME_RELEASE)?GAME_RELEASE:GAME_VERSION; }
 /* <ANNOUNCEMENT_DATA_BEGIN> */
 var HX_ANNOUNCEMENTS=[
+  {
+    "id": "RL-1.0.2-20261229",
+    "version": "1.0.2",
+    "title": "《红线之上》1.0.2 版本更新说明",
+    "category": "update",
+    "date": "2026-12-29",
+    "summary": "全球交易所企业扩容，修正重复点击的拉拢与人物互动、回执配图，场面语调演出改为每场合每月限生成一张。",
+    "pinned": false,
+    "published": true,
+    "isNew": true,
+    "important": false,
+    "saveCompat": {
+      "status": "compatible",
+      "label": "存档兼容性说明",
+      "text": "本次更新与 1.0.0、1.0.1 正式版存档兼容，可继续读取原有存档；旧存档缺少的新记录会在读档时自动补齐。"
+    },
+    "body": [
+      {
+        "quote": "各位玩家：\n感谢大家体验《红线之上》。本次更新主要针对实际发现的问题进行调整，具体内容如下。"
+      },
+      {
+        "h": "一、系统优化"
+      },
+      {
+        "list": [
+          "**全球交易所企业扩容**：每个国家的交易所按核心、区域、新兴三档分别有更多在册企业，首批挂牌覆盖本国多个行业；上市、退市、并购与破产随经营状况更常发生，相关财经新闻一并跟进。",
+          "**资本市场新闻更多说法**：资本市场新闻与企业上市公告改用多套叙述说法轮换，长局阅读不再反复同一句。",
+          "**场面语调演出限额**：「场面·幽默与讽刺语调演出」每个场合每个自然月只能现场生成一张，按钮显示本月已生成状态；跨月或换场合可再生成。",
+          "**开局、评语与人物见面台词继续去腔**：开局出身自述、选岗说明与性格标签评语进一步改写成具体处境叙述；人物初次见面与交谈的台词按老干部、基层干部、技术官员、圆滑官员、强势领导、年轻干部、搁下的人与街面上的普通人八类声口整批重写，去掉金句、口号和套话。"
+        ]
+      },
+      {
+        "h": "二、问题修复"
+      },
+      {
+        "list": [
+          "**谋划拉人入伙**：被回绝的人不再反复出现在候选里，回绝后不扣精力也不增加泄露，谋划卡上记为已回绝。",
+          "**人物互动重复操作**：「打压排挤」「栽赃安排」「提拔亲信」等动作对已不合适或已离职的对象会拦下，不扣精力也不重复生效。",
+          "**回执与现场配图**：提示回执、人物互动结果与事件现场配图按具体动作与事由匹配场景，不再把「他没有答应」这类回执配成会议汇报等不相干画面；窄幅提示卡不再被高度样式裁切。"
+        ]
+      },
+      {
+        "h": "三、其他调整"
+      },
+      {
+        "list": [
+          "本次更新不改动原有存档结构，也不删除已有事件、人物与历史记录；旧存档缺少的新记录会在读档时自动补齐。"
+        ]
+      },
+      {
+        "h": "四、存档兼容性说明"
+      },
+      {
+        "p": "本次更新与 1.0.0、1.0.1 正式版存档兼容，可继续读取原有存档；旧存档缺少的新记录会在读档时自动补齐。"
+      }
+    ]
+  },
   {
     "id": "RL-1.0.1-20261228",
     "version": "1.0.1",
@@ -52337,8 +52459,9 @@ var HX_ANNOUNCEMENTS=[
       if(f&&f.focus)f.focus({preventScroll:true});
     }catch(e2){}
     refreshBadges();
+    try{var _hstO=history.state||{};if(_hstO.hxModal!=="annc")history.pushState({hxModal:"annc"},"",location.href);}catch(eHO){}
   }
-  function close(){
+  function close(silent){
     state.open=false;
     var ov=document.getElementById("hxAncOv");
     if(ov)ov.style.display="none";
@@ -52346,6 +52469,7 @@ var HX_ANNOUNCEMENTS=[
       if(!document.getElementById("hxAncRem")&&!document.querySelector(".overlay:not([style*='display: none'])")&&!document.querySelector(".hx-modal"))document.body.classList.remove("modal-lock");
     }catch(e){}
     refreshBadges();
+    if(!silent){try{var _hstC=history.state||{};if(_hstC.hxModal==="annc"&&!_hxBackTimer){_hxBackTimer=setTimeout(function(){_hxBackTimer=0;try{var _hs2=history.state||{};if(_hs2.hxModal==="annc"&&!(window.HX&&HX.announce&&HX.announce.state&&HX.announce.state.open))history.back();}catch(eHB){}},80);}}catch(eHC){}}
   }
   function setTab(k){
     if(!TAB[k])return;
@@ -52495,6 +52619,21 @@ function playerNotes(){ return (window.HX&&HX.announce)?HX.announce.legacyNotes(
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"1.0.2",date:"2026-12-29",
+   lead: "全球交易所扩容与操作回执修补：每家交易所的企业与上市公司更多，上市退市随经营变化；重复点击的拉拢、打压与张贴类操作会拦下，提示回执与人物结果配图按场合对上号；场面语调演出每场合每月限生成一张。",
+   groups:[
+    {kind:"tune",items:[
+      "全球交易所企业扩容：每国交易所按核心、区域、新兴三档分别有更多在册企业，首批挂牌覆盖本国多个行业，上市、退市、并购与破产随经营状况更常发生，相关财经新闻一并跟进。",
+      "资本市场新闻与企业上市公告改用多套叙述说法轮换，减少长局里重复同一句。",
+      "「场面·幽默与讽刺语调演出」每个场合每个自然月只能现场生成一张，按钮会显示本月已生成状态，跨月或换场合可再生成。",
+      "开局出身自述、选岗说明与性格标签评语进一步改写成具体处境叙述，去掉口号、金句和对仗腔。"
+    ]},
+    {kind:"fix",items:[
+      "谋划「拉拢别人入伙」：被回绝的人不再反复出现在候选里，回绝后不扣精力也不增加泄露，谋划卡上记为已回绝。",
+      "人物互动「打压排挤」「栽赃安排」「提拔亲信」等动作对已不合适或已离职的对象会拦下，不扣精力也不重复生效。",
+      "提示回执、人物互动结果与事件现场配图按具体动作与事由匹配场景，不再把「他没有答应」这类回执配成会议汇报等不相干画面；窄幅提示卡不再被高度样式裁切。"
+    ]}
+   ]},
   {v:"1.0.1",name:"去腔",date:"2026-12-28",
    lead: "全游戏文本专项整改：开局出身、日常行动、人物闲谈、新闻与动态文案按真人说话的路子重写，清掉口号、对举套句与现代网络词；补齐闲话与新闻的多套说法。",
    groups:[
@@ -54833,7 +54972,7 @@ function toast(msg){
   clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2100);
 }
 function go(h){location.hash=h;setTimeout(render,0);}
-var _lastRenderKey=null,_rscroll={},_rscrollScreen={},_rkAt=0;
+var _lastRenderKey=null,_rscroll={},_rscrollScreen={},_rkAt=0,_hxNavMem={t:0,l:0},_hxSideMem=0;
 function _toTopHost(){try{var sc=document.querySelector(".screen");if(sc&&sc.scrollHeight>sc.clientHeight+2)return sc;}catch(e){}return null;}
 function _toTopNow(){var sc=null;try{sc=_toTopHost();}catch(e){}if(sc)return sc.scrollTop||0;return window.scrollY||window.pageYOffset||0;}
 function syncFloatChrome(){
@@ -54880,7 +55019,7 @@ function syncFloatChrome(){
     }
   }catch(eFC){}
 }
-function syncToTopCls(){try{var b=document.getElementById("toTopBtn");if(!b)return;var blocked=!!document.querySelector(".overlay,.hs-modal,.person-overlay,#side.open");b.classList.toggle("show",_toTopNow()>360&&!blocked);}catch(e){}}
+function syncToTopCls(){try{var b=document.getElementById("toTopBtn");var blocked=!!document.querySelector(".overlay,.hs-modal,.person-overlay,#side.open");if(b)b.classList.toggle("show",_toTopNow()>360&&!blocked);var mb=document.getElementById("mobNavBtn");if(mb){var onM=window.innerWidth<=767&&!!document.querySelector(".main.has-nav > .navbar")&&!blocked;mb.classList.toggle("show",onM);}}catch(e){}}
 function syncToTop(){try{syncFloatChrome();}catch(eF){}try{syncToTopCls();}catch(e){}}
 (function(){
   try{
@@ -54954,7 +55093,19 @@ function hxModalRefreshKeep(el,html,resetScroll){
   return true;
 }
 var _renderedScreen=null,_homeOpenerAttr=null,_refocusSnap=null;
-function render(){if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _newScr=(G&&G.screen&&!G.ended)?G.screen:null;if(_newScr&&!_renderedScreen){try{var _ae=document.activeElement;if(_ae&&_ae!==document.body&&_ae.getAttribute&&_ae.hasAttribute("onclick"))_homeOpenerAttr=_ae.getAttribute("onclick");}catch(eFO){}}var _same=(_rk===_lastRenderKey);if(!_same)_rkAt=Date.now();if(_app)_app.classList.toggle("rerender",_same&&(Date.now()-_rkAt>150));var _scy=0,_scw=0,_scs=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}if(_same){try{_scw=window.scrollY||window.pageYOffset||0;}catch(eSW){}}else{try{if(_lastRenderKey){_rscroll[_lastRenderKey]=window.scrollY||window.pageYOffset||0;var _oldSc=_app&&_app.querySelector(".screen");if(_oldSc)_rscrollScreen[_lastRenderKey]=_oldSc.scrollTop||0;}var _rm=_rscroll[_rk];_scw=(typeof _rm==="number")?_rm:0;_scs=_rscrollScreen[_rk];if(typeof _scs!=="number")_scs=0;}catch(eSW){}}_refocusSnap=null;if(_same&&_app&&!document.querySelector(".overlay,.hs-modal")){try{var _afe=document.activeElement;if(_afe&&_afe!==document.body&&_app.contains(_afe)){_refocusSnap={id:_afe.id||"",tag:_afe.tagName,cls:typeof _afe.className==="string"?_afe.className:"",oc:_afe.getAttribute?_afe.getAttribute("onclick"):null,txt:(_afe.textContent||"").replace(/\s+/g," ").trim().slice(0,80)};}}catch(eRF){}}try{var _pfa=document.activeElement;_preOnclick=(_pfa&&_pfa!==document.body&&_pfa.getAttribute&&_pfa.hasAttribute("onclick"))?_pfa.getAttribute("onclick"):null;}catch(ePO){}_lastRenderKey=_rk;renderInto();attachQueueOverlay();armClickables(_app);armLandmarks(_app);syncModalLock();try{var _sc2=_app.querySelector(".screen");if(_sc2){if(_same){if(_scy)_sc2.scrollTop=_scy;}else if(_scs){_sc2.scrollTop=_scs;}}}catch(eR){}try{window.scrollTo(0,_scw);}catch(eSW2){}syncSideChrome();syncToTop();syncScreenFocus(_app,_newScr);syncRefocus(_app);paceArm();try{if(window.HX&&HX.musicdyn)HX.musicdyn.frame();}catch(eM){}}
+function hxEnsureScreenHist(){
+  try{
+    if(typeof G==="undefined"||!G)return;
+    var st=history.state||{};
+    if(G.personView){if(!st.hxPerson&&!st.hxScreen)history.pushState({hxPerson:G.personView},"",location.href);return;}
+    if(st.hxPerson)return;
+    if(G.screen&&!G.ended){
+      if(!st.hxScreen){history.pushState({hxScreen:G.screen},"",location.href);}
+      else if(st.hxScreen!==G.screen){history.replaceState({hxScreen:G.screen},"",location.href);}
+    }else if(!G.screen&&st.hxScreen&&!_hxBackTimer){history.replaceState(null,"",location.href);}
+  }catch(e){}
+}
+function render(){hxEnsureScreenHist();if(window.HX_AUDIO&&window.HX_AUDIO_ENABLED){try{hxAudioFrame();}catch(e){}}var _rk=(location.hash||"")+"|"+(G?(G.screen||""):"")+"|"+(G&&G.ended?"end":"");var _app=document.getElementById("app");var _newScr=(G&&G.screen&&!G.ended)?G.screen:null;if(_newScr&&!_renderedScreen){try{var _ae=document.activeElement;if(_ae&&_ae!==document.body&&_ae.getAttribute&&_ae.hasAttribute("onclick"))_homeOpenerAttr=_ae.getAttribute("onclick");}catch(eFO){}}var _same=(_rk===_lastRenderKey);if(!_same)_rkAt=Date.now();if(_app)_app.classList.toggle("rerender",_same&&(Date.now()-_rkAt>150));var _scy=0,_scw=0,_scs=0;if(_same&&_app)try{var _sc=_app.querySelector(".screen");if(_sc)_scy=_sc.scrollTop;}catch(eS){}if(_same){try{_scw=window.scrollY||window.pageYOffset||0;}catch(eSW){}}else{try{if(_lastRenderKey){_rscroll[_lastRenderKey]=window.scrollY||window.pageYOffset||0;var _oldSc=_app&&_app.querySelector(".screen");if(_oldSc)_rscrollScreen[_lastRenderKey]=_oldSc.scrollTop||0;}var _rm=_rscroll[_rk];_scw=(typeof _rm==="number")?_rm:0;_scs=_rscrollScreen[_rk];if(typeof _scs!=="number")_scs=0;}catch(eSW){}}_refocusSnap=null;if(_same&&_app&&!document.querySelector(".overlay,.hs-modal")){try{var _afe=document.activeElement;if(_afe&&_afe!==document.body&&_app.contains(_afe)){_refocusSnap={id:_afe.id||"",tag:_afe.tagName,cls:typeof _afe.className==="string"?_afe.className:"",oc:_afe.getAttribute?_afe.getAttribute("onclick"):null,txt:(_afe.textContent||"").replace(/\s+/g," ").trim().slice(0,80)};}}catch(eRF){}}try{var _pfa=document.activeElement;_preOnclick=(_pfa&&_pfa!==document.body&&_pfa.getAttribute&&_pfa.hasAttribute("onclick"))?_pfa.getAttribute("onclick"):null;}catch(ePO){}_lastRenderKey=_rk;var _nb0=_app&&_app.querySelector?_app.querySelector(".navbar"):null;if(_nb0){_hxNavMem.t=_nb0.scrollTop||0;_hxNavMem.l=_nb0.scrollLeft||0;}var _sd0=document.getElementById("side");if(_sd0)_hxSideMem=_sd0.scrollTop||0;renderInto();try{var _nb1=_app&&_app.querySelector?_app.querySelector(".navbar"):null;if(_nb1){if(_nb1.scrollTop!==_hxNavMem.t)_nb1.scrollTop=_hxNavMem.t;if(_nb1.scrollLeft!==_hxNavMem.l)_nb1.scrollLeft=_hxNavMem.l;}var _sd1=document.getElementById("side");if(_sd1&&_sd1.scrollTop!==_hxSideMem)_sd1.scrollTop=_hxSideMem;}catch(eNS){}attachQueueOverlay();armClickables(_app);armLandmarks(_app);syncModalLock();try{var _sc2=_app.querySelector(".screen");if(_sc2){if(_same){if(_scy)_sc2.scrollTop=_scy;}else if(_scs){_sc2.scrollTop=_scs;}}}catch(eR){}try{window.scrollTo(0,_scw);}catch(eSW2){}syncSideChrome();syncToTop();syncScreenFocus(_app,_newScr);syncRefocus(_app);paceArm();try{if(window.HX&&HX.musicdyn)HX.musicdyn.frame();}catch(eM){}}
 /* 某一屏开着的时候，队列里又排进了东西（会议屏里点"集体吹风"就是这样）：
    以前整屏分支直接 return，弹窗根本不画，玩家点完没有任何回执，
    队列还堵在那里让各处按钮静默失效 —— 这一层把队首那张卡补画到屏上方。 */
@@ -56480,6 +56631,34 @@ function hxNotiGo(){
   else if(/openBudget/.test(go))openBudget();
   else openScreen('admin');
 }
+var _navSheetBtns=[];
+function navSheetClose(){try{var ov=document.getElementById("hxNavSheet");if(ov&&ov.parentNode)ov.parentNode.removeChild(ov);try{if(typeof syncModalLock==="function")syncModalLock();}catch(e0){}}catch(e){}}
+function navSheetPick(i){var b=_navSheetBtns[i];navSheetClose();if(b&&b.click){try{b.click();}catch(e){}}}
+function navToggleClick(){if(window.innerWidth<=1039){navSheetOpen();return;}navMinToggle();}
+function navSheetOpen(){
+  try{
+    var nb=document.getElementById("navbar");if(!nb)return;
+    var grps=nb.querySelectorAll(".nav-grp");_navSheetBtns=[].slice.call(nb.querySelectorAll(".nb"));
+    var idx=0,html="";
+    for(var g=0;g<grps.length;g++){
+      var gt=grps[g].querySelector(".nav-gh"),btns=grps[g].querySelectorAll(".nb");
+      if(!btns.length)continue;
+      html+='<div class="hx-navsheet-g"><div class="hx-navsheet-gt">'+esc(gt?gt.textContent:"")+'</div><div class="hx-navsheet-grid">';
+      for(var j=0;j<btns.length;j++){
+        var b=btns[j],lbl=b.querySelector(".nbl"),svg=b.querySelector(".nbt svg"),bd=b.querySelector(".badge");
+        html+='<button type="button" class="hx-navsheet-it'+(b.classList.contains("hot")?" hot":"")+'" onclick="navSheetPick('+(idx++)+')"><span class="nbi">'+(svg?svg.outerHTML:"")+'</span><span class="nbl-s">'+esc(lbl?lbl.textContent:"")+'</span>'+(bd&&bd.textContent?'<span class="nbb">'+esc(bd.textContent)+'</span>':"")+'</button>';
+      }
+      html+='</div></div>';
+    }
+    navSheetClose();
+    var ov=document.createElement("div");
+    ov.id="hxNavSheet";ov.className="overlay hx-navsheet";
+    ov.setAttribute("onclick","if(event.target===this)navSheetClose()");
+    ov.innerHTML='<div class="hx-navsheet-panel" role="dialog" aria-modal="true" aria-label="全部功能"><div class="hx-navsheet-h"><b>全部功能</b><button class="icon-btn" type="button" onclick="navSheetClose()">关闭</button></div>'+html+'</div>';
+    document.body.appendChild(ov);
+    try{if(typeof syncModalLock==="function")syncModalLock();}catch(e1){}
+  }catch(e){}
+}
 function navMinToggle(){
   var on=!document.body.classList.contains("nav-min");
   document.body.classList.toggle("nav-min",on);
@@ -56638,9 +56817,9 @@ function navbarHtml(){
   var liveAll=((G.live&&G.live.ev)?G.live.ev.length:0);
   var newsN=((G.news&&G.news.items)?G.news.items.length:0);
   var navMin=document.body.classList.contains("nav-min");
-  var toggle='<button class="nav-toggle" onclick="navMinToggle()" title="收起或展开导航栏" aria-label="收起或展开导航栏" aria-controls="navbar" aria-expanded="'+(navMin?"false":"true")+'">'
+  var toggle='<button class="nav-toggle" onclick="navToggleClick()" title="收起或展开导航栏" aria-label="收起或展开导航栏" aria-controls="navbar" aria-expanded="'+(navMin?"false":"true")+'">'
     +'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
-    +'<span class="nv-txt">导航</span></button>';
+    +'<span class="nv-txt">导航</span><span class="nv-txt-m">全部功能</span></button>';
   var seat=[
     nbBtn({go:"openMeetingPicker()",icon:"convene",label:"上会议事",desc:meetingAvailable().length+" 类会议可选 · 定下来的事记进台账",badge:meetBadge,hot:!!meetBadge}),
     nbBtn({go:"openScreen('admin')",icon:"inspect",label:"政务运行",desc:"在办 "+admLive+" 件 · 已办结 "+(_adm?_adm.tally.closed:0)+" 件 · 本职要务",badge:admBadge,hot:!!admLive}),
@@ -56957,6 +57136,7 @@ function toggleSide(force){
 document.addEventListener("keydown",function(e){
   if(e.key!=="Escape")return;
   try{
+    if(document.getElementById("hxNavSheet")){navSheetClose();return;}
     if(document.getElementById("hxInfoGateOv")&&window.HX&&HX.infoGate&&HX.infoGate.closeDom){HX.infoGate.closeDom();return;}
     if(document.getElementById("hxToneShowOv")&&window.HX&&HX.toneShow&&HX.toneShow.closeDom){HX.toneShow.closeDom();return;}
     if(document.getElementById("hxMultiVoiceOv")&&window.HX&&HX.multiVoice&&HX.multiVoice.closeDom){HX.multiVoice.closeDom();return;}
@@ -57033,8 +57213,21 @@ window.addEventListener("resize",function(){syncSideChrome();syncToTop();});
   document.addEventListener("scroll",_onScrollChrome,{capture:true,passive:true});
   window.addEventListener("scroll",_onScrollChrome,{passive:true});
 })();
-function openScreen(name){if(!G||G.ended)return;_sideOpen=false;G.screen=name;render();}
-function closeScreen(){G.screen=null;G.flow=null;render();}
+var _hxBackTimer=0;
+function hxHistoryArmBack(){if(_hxBackTimer)return;_hxBackTimer=setTimeout(function(){_hxBackTimer=0;try{if(history.state&&(history.state.hxScreen||history.state.hxPerson)&&!(G&&(G.screen||G.personView)))history.back();}catch(e){}},80);}
+function openScreen(name){if(!G||G.ended)return;_sideOpen=false;var same=(G.screen===name);G.screen=name;try{clearTimeout(_hxBackTimer);_hxBackTimer=0;var st=history.state||{};if(st.hxScreen||st.hxPerson){history.replaceState({hxScreen:name},"",location.href);}else if(!same){history.pushState({hxScreen:name},"",location.href);}}catch(e){}render();}
+function closeScreen(){G.screen=null;G.flow=null;try{if(history.state&&history.state.hxScreen)hxHistoryArmBack();}catch(e){}render();}
+window.addEventListener("popstate",function(ev){
+  try{
+    if(!G)return;
+    var cur=null;try{cur=history.state;}catch(e){}
+    if(window.HX&&HX.announce&&HX.announce.state&&HX.announce.state.open&&!(cur&&cur.hxModal==="annc"))HX.announce.close(true);
+    if(cur&&cur.hxPerson)return;
+    if(G.personView){closePerson();if(!G.screen&&cur&&cur.hxScreen){G.screen=cur.hxScreen;render();}return;}
+    if(cur&&cur.hxScreen){if(!G.screen){G.screen=cur.hxScreen;render();}return;}
+    if(G.screen){G.screen=null;G.flow=null;render();}
+  }catch(e){}
+});
 
 /* ---------- 日程 ---------- */
 function schedCardHtml(){
@@ -57401,10 +57594,13 @@ function schemeCardHtml(){
   if(!act.length)body='<div class="empty">眼下没有在施的谋划。点右上角「定一计」挑对象，或在人物卡里对他定下一计。</div>';
   else body='<div class="sch-list">'+act.map(function(s){
     var cands=agentCandidates(s.id).slice(0,4);
+    var refIds=schemeRefused(s);
+    var refNames=refIds.map(function(id){var n=findNpc(id);return n?n.name:"";}).filter(Boolean);
     var candHtml=cands.length?cands.map(function(n){
       return '<button class="ibtn" onclick="addAgent(\''+s.id+'\',\''+n.id+'\')">'
         +esc(n.name)+' <span class="tagline">'+esc(n.title)+'</span> <b>'+agentRate(n,s.evil)+'%</b></button>';
     }).join(""):'<span class="stat-help">这桩事上，眼下没人肯替你去办——关系还没到那一步。</span>';
+    if(refNames.length)candHtml+='<span class="stat-help sch-refused">已回绝：'+esc(refNames.join("、"))+'</span>';
     var expN=Math.round(Number(s.exposure)||0);
     var decHtml="";
     if(s.dec){
@@ -57834,7 +58030,7 @@ function statCardHtml(){
     +(G.merit>0?('<div class="energy-wrap" style="margin-top:10px"><div class="energy-top"><span>历年优秀</span><b>'+G.merit+' / 3</b></div>'
       +'<div class="bar"><i style="width:'+(G.merit/3*100)+'%;background:var(--gold)"></i></div></div>'):"")
     +(typeof trSideHtml==="function"?trSideHtml():"")
-    +'<div class="stat-list" style="margin-top:14px">'+bars+'</div>'
+    +'<details class="stat-fold"><summary>展开八项数值</summary><div class="stat-list" style="margin-top:8px">'+bars+'</div></details>'
     +'<div class="delta-note">精力按身体的底子每月回一回。一百点是这一个月的总预算：'
     +'日常一格五点上下，重活一格十来点，夜里歇一觉回十点 —— 排满一整套活就差不多用光，开大会、赶应酬都得从别处让出一格。'
     +(G.merit>0?'攒下的优秀抵得下降职。':'')
@@ -64594,6 +64790,7 @@ function hxFacTick(){
     if (!T.seen || typeof T.seen !== "object") T.seen = {};
     if (!T.stand || typeof T.stand !== "object") T.stand = { meet: 0, inspect: 0, banquet: 0, approve: 0 };
     if (!T.standGot || typeof T.standGot !== "object") T.standGot = {};
+    if (!T.made || typeof T.made !== "object") T.made = {};
     OCC_KEYS.forEach(function (k) { if (typeof T.stand[k] !== "number") T.stand[k] = 0; });
     if (typeof T.seq !== "number") T.seq = T.cards.length;
     if (typeof T.lastYm !== "number") T.lastYm = 0;
@@ -65158,6 +65355,7 @@ function hxFacTick(){
     var list = T.cards.filter(function (c) { return c.occ === cur; }).slice(-6).reverse();
     var cardsHtml = list.length ? list.map(cardHtml).join("") : '<div style="font-size:12.5px;color:#7A6A58;padding:8px 0">这一场合还没有演出卡，点下面按钮现场生成一张。</div>';
     var st = standOf(G, cur);
+    var madeNow = !!(T.made && T.made[cur] === curYmT(G));
     var sPct = 100;
     if (st.tier < 3) {
       var prevAt = st.tier === 0 ? 0 : STAND_TIERS[st.tier - 1].at;
@@ -65189,7 +65387,7 @@ function hxFacTick(){
       + standBar
       + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
       + '<div style="font-size:12.5px;color:#5C6570">当前场合：<b>' + esc(OCC[cur].n) + '</b> — ' + esc(OCC[cur].d) + '</div>'
-      + '<button type="button" class="fac-go" onclick="HX.toneShow.actDom(\'make\',\'' + cur + '\')">现场生成一张 · ' + esc(OCC[cur].n) + '</button></div>'
+      + '<button type="button" class="fac-go" data-made="' + (madeNow ? "1" : "0") + '"' + (madeNow ? " disabled" : "") + ' onclick="HX.toneShow.actDom(\'make\',\'' + cur + '\')">' + (madeNow ? '本月已生成 · ' : '现场生成一张 · ') + esc(OCC[cur].n) + '</button></div>'
       + '<div class="ts-cards">' + cardsHtml + '</div>'
       + '</div>';
   }
@@ -65212,7 +65410,17 @@ function hxFacTick(){
     var G = G0(); if (!G) return { ok: false, err: "没有游戏" };
     var r = { ok: true };
     if (fn === "tab" && OCC[a1]) { _cur = a1; r.occ = a1; r.skipMain = true; }
-    else if (fn === "make" && OCC[a1]) { _cur = a1; r.card = makeCard(G, a1); r.occ = a1; }
+    else if (fn === "make" && OCC[a1]) {
+      _cur = a1;
+      var Tm = ensure(G), ymM = curYmT(G);
+      if (Tm.made && Tm.made[a1] === ymM) {
+        try { if (typeof root.toast === "function") root.toast("这一场合本月已经现场生成过一张了，下个月再来"); } catch (eTm) { }
+        return { ok: false, err: "本月已生成过", occ: a1 };
+      }
+      r.card = makeCard(G, a1);
+      if (r.card && Tm.made) Tm.made[a1] = ymM;
+      r.occ = a1;
+    }
     else if (fn === "react") {
       var parts = String(a1 || "").split("|"), r2 = reactCard(G, parts[0], parts[1]);
       if (!r2.ok) { try { if (typeof root.toast === "function") root.toast(r2.err); } catch (eT4) { } return { ok: false, err: r2.err }; }
@@ -69857,7 +70065,7 @@ function personResultHtml(head){
   var say=pr.say?('<div class="say-line">「'+esc(pr.say)+'」</div>'):"";
   var lead=pr.voiceLead?('<div class="pr-more">'+esc(pr.voiceLead)+'</div>'):"";
   var after=pr.voiceAfter?('<div class="pr-note">'+esc(pr.voiceAfter)+'</div>'):"";
-  var _ban=(window.HX&&HX.assets&&HX.assets.tipBanner)?HX.assets.tipBanner({title:pr.act,msg:pr.msg}):"";
+  var _ban=(window.HX&&HX.assets&&HX.assets.tipBanner)?HX.assets.tipBanner({title:pr.act,msg:pr.msg,key:pr.key||""}):"";
   return '<div class="overlay"><div class="modal"><div class="card-h"><h2>'+esc(pr.act)+' · '+esc(pr.name)+'</h2></div>'
    +'<div class="card-b">'+_ban+lead+'<div class="scene-text '+(pr.ok?"good-text":"bad-text")+'">'+esc(pr.msg)+'</div>'
    +(pr.check&&window.HX&&HX.d20&&HX.d20.cardHtml?HX.d20.cardHtml(pr.check):"")
@@ -70480,7 +70688,7 @@ function debugArchiveWeight(){
 var LEGACY_OFFICE_NAMES=[["中央总书记","东澜国总议事长"],["总书记","总议事长"],["中央纪委书记","中枢监察长"],["中共中央","东澜中央议事机构"],["中央政治局","中央议事局"]]; // legacy-title-migration
 function migrateOfficeNames(save){
   function rename(text){
-    LEGACY_OFFICE_NAMES.forEach(function(p){if(text.includes(p[0]))text=text.replaceAll(p[0],p[1]);});
+    LEGACY_OFFICE_NAMES.forEach(function(p){if(text.includes(p[0]))text=text.split(p[0]).join(p[1]);});
     return text;
   }
   function apply(o){
@@ -74069,13 +74277,13 @@ var TRAIT_REMARK={
   topscorer:{
     lift:[
       {s:"笔试第一分到我们这儿，我跟人说起过。",addr:1},
-      {s:"这个方案你念一遍。念得下来，就说明你自己想清楚了。",addr:1}],
+      {s:"这个方案你念一遍。念不顺的地方，回去改了再拿来。",addr:1}],
     probe:[
       {s:"考第一那年，第二名叫什么，你还记得吗？",g:"他没看你，看着窗外。",addr:1}],
     apart:[
       {s:"分数高的人我见过不少。能在这儿待住的，不多。"}],
     sting:[
-      {s:"第一名的字我也见过。在这儿写三年材料，还提得动笔，才算本事。"},
+      {s:"第一名的分我也见过。先把这礼拜的三份简报写出来再说。"},
       {s:"这儿不看分数。你先把这一个月的活干完。"}],
     cover:[
       {s:"第一名只是个开头。往后别老提它，提多了招人烦。",addr:1}]
@@ -74083,15 +74291,15 @@ var TRAIT_REMARK={
   humble:{
     lift:[
       {s:"家里头一个出来吃公家饭的？不容易。",addr:1},
-      {s:"没人替你说话，凡事就多留个心眼。"}],
+      {s:"以后有事，先弄清科里谁管哪一块，别上来就往领导办公室跑。"}],
     probe:[
       {s:"社会关系那一栏空着？行，我知道了。",g:"他把表翻到那一页，看了一会儿，又合上了。",addr:1}],
     apart:[
-      {s:"像你这样的，往后要么拼命往上，要么谁也不信。你自己拿捏。"}],
+      {s:"这种事我见过。干好了是应该的，出点岔子，先问的是你家里有没有人。"}],
     sting:[
-      {s:"苦日子里出来的人，钱看得紧。真松起来，也比谁都快。",g:"这话不是冲你说的，是对着满屋子说的。"}],
+      {s:"这表我看过了。家里那边要是有事，别往科里打电话。",g:"他说完把表合上，推回你手边。"}],
     cover:[
-      {s:"你家里那点情况我知道。别自己先把它当成短处。",addr:1}]
+      {s:"你家里的事不用跟人解释。有人问，就说我说的，先看工作。",addr:1}]
   },
   lateedu:{
     lift:[
@@ -74100,7 +74308,7 @@ var TRAIT_REMARK={
       {s:"全日制那一栏是空的。后头这个学历，哪一年补的？",g:"他念得很平，像在核对一个日期。",addr:1},
       {s:"补的学历组织上认。就是有人问起来，我得答得上来。",addr:1}],
     apart:[
-      {s:"你比他们多熬了几年。这几年不算白熬。"}],
+      {s:"你这一路读上来不容易。往后别在材料上让人挑出错。"}],
     sting:[
       {s:"表上写着呢。会下有人翻过两回了。",g:"他说得很轻，像提醒，又像记下一笔。"}],
     cover:[
@@ -74109,36 +74317,36 @@ var TRAIT_REMARK={
   floodrescue:{
     lift:[
       {s:"那年水里的事，报上登过。我当时没记住名字，今天对上了。",addr:1},
-      {s:"背过人的人，说的话我信。"}],
+      {s:"那年水里的事我听说过。你能在那儿站住，不简单。"}],
     probe:[
       {s:"那天在场的，一共几个人？",addr:1},
-      {s:"我不是查你。我是想知道，当时还有谁看见了。"}],
+      {s:"那天在场的还有谁？我想听另一个人的说法。"}],
     apart:[
-      {s:"救人是好事。可这一行干久了，一件事撑不了一辈子。"}],
+      {s:"那件事组织上已经记过了。往后还得看你现在手上这一摊。"}],
     sting:[
       {s:"那年的事，讲了这些年，也该讲够了。",g:"他说完低头看材料，像这句不算话。"},
-      {s:"那天岸上站的记者，比水里的人多。"}],
+      {s:"那回的事报上写了三天。后来呢，谁还记得。"}],
     cover:[
       {s:"外头又有人提那年的事，我给挡回去了。你自己心里有数就行。",addr:1}]
   },
   compound:{
     lift:[
-      {s:"院里长大的孩子，规矩懂得早。这点省心。",addr:1}],
+      {s:"你父亲以前在哪个处？……行，先不说这个，把这几份文件按顺序送给各处。",addr:1}],
     probe:[
       {s:"你父亲那时候在哪个处？",addr:1},
       {s:"我就是问问。往后安排起来，心里好有个数。",g:"他把最后几个字说得很清楚。"}],
     apart:[
       {s:"院里那些话我听不懂，也不打听。你把这儿的事办好就行。"},
-      {s:"我们这种一步一步上来的，跟你不是一条路。不是一条路，也能共事。"}],
+      {s:"你办你的事，我跑我的村。碰上了按规矩来。"}],
     sting:[
-      {s:"那通电话是谁打的，纸上没有。可这院里，纸以外的事大家都看得见。"},
-      {s:"你进来的时候，门是别人替你推开的。这一点别忘了，也别拿它当本事。"}],
+      {s:"你进来那阵子，楼下都在猜是谁打的电话。"},
+      {s:"门是谁替你推开的，你自己心里有数就行。"}],
     cover:[
       {s:"有人问我你家里的事。我说，他自己考来的。",addr:1}]
   },
   /* 寻常人家：本就没有谈资。真有人问起来，问的也是"没什么可问的"这件事本身。 */
   ordinary:{
-    lift:[{s:"寻常人家出来的，知道一碗饭来得不容易。"}],
+    lift:[{s:"寻常人家出来的，手脚勤快些，没坏处。"}],
     probe:[{s:"家里……没什么可写的？行，这样也好。",g:"他合上表，像松了一口气。",addr:1}]
   }
 };
@@ -74160,20 +74368,20 @@ function traitSayChance(n,ctx,rel){
    没选来路的玩家、和选了"寻常人家"的玩家，见到的人也是活的。 */
 var TRAIT_FIRST={
   lift:[
-    {s:"往后一个处里共事。你年轻，先看着，不明白就问。",addr:1},
-    {s:"坐吧，茶自己倒。我这儿不讲究这些。",addr:1}],
+    {s:"你分到我们处，往后活儿不少。先跟着看，拿不准的问我。",addr:1},
+    {s:"坐吧。杯子在柜子里，自己拿。",addr:1}],
   probe:[
-    {s:"你原先在哪个单位？……行，那这条线上的事，得从头学。",g:"他把你的名字记在了本子上。",addr:1},
-    {s:"来了就好。这摊子里的规矩，比文件上写的多。",addr:1}],
+    {s:"你之前在哪个单位？……行，这一块得重新熟。",g:"他把你名字写到台历边上。",addr:1},
+    {s:"先说眼下。你手里这一摊归谁管、找谁签字，下午我让人领你走一遍。",addr:1}],
   apart:[
-    {s:"你的桌子在那边。有事喊一声。",g:"他抬了下下巴，又低头看材料。"},
-    {s:"刚来的都这么站着。坐吧，站着像来检查工作的。"}],
+    {s:"你桌子靠窗那张。缺什么找行政。",g:"他抬了下下巴，手里的笔没停。"},
+    {s:"刚到都爱站着。坐下吧，门口风大。"}],
   sting:[
-    {s:"又来一个。",g:"他说这话时头都没抬。"},
-    {s:"活不难，就是杂。先干一个月，再问为什么。"}],
+    {s:"又来一个。",g:"他头没抬，翻过一页。"},
+    {s:"先把打印室的纸认全。活儿不难，就是碎。"}],
   cover:[
-    {s:"来了。先把话说前头：这儿不兴谁替谁办事，我看见了是要说的。",addr:1},
-    {s:"头一个月别急着出主意。先把院里的人名认全。",addr:1}]
+    {s:"来了。头几天别急着表态，先听。",addr:1},
+    {s:"这层楼哪儿打水、找谁领东西，问小周。你坐我对面那间。",addr:1}]
 };
 
 /* 取一句。返回 {s,g,addr,st,trait} 或 null。
@@ -74371,12 +74579,12 @@ function plainFirstSay(n,rel,i,skip){
    故旧先容没人当面问你来路、技术岗在会上的分量一直偏低、
    老同志报到表上那一栏年龄。 */
 var ORIGIN_D1={
-  township:  "下午两点，办上把两份征地摸底表送到你桌上，封皮上已经写了你的名字。",
-  county:    "党政办给你的头一样东西，是去年那份没写完的材料，末尾还空着半句。",
-  student:   "组织科留了一个号码给你，说材料的事随时打；乡镇给你的是一间单人宿舍。",
-  connected: "一天下来没有一个人问你是怎么来的。这本身就是有人先打过招呼的样子。",
-  tech:      "业务口开会没人叫你。散会后有人抱来一摞检测台账，说这一屋里只有你看得懂。",
-  veteran:   "报到表上年龄那一栏填着三十三。经办的人看了一眼，又看了一眼职级那一栏，什么也没说。"
+  township:  "下午两点，党政办把两份征地摸底表搁到你桌上，封皮上已经写了你的名字。",
+  county:    "党政办交给你的头一样活，是去年那份没写完的材料，末尾还空着半句。",
+  student:   "组织科给你留了个电话，说材料上的事随时打；宿舍是乡镇腾出来的一间单间。",
+  connected: "一天下来，没人问你从哪儿调来的，也没人提你的介绍信。",
+  tech:      "业务口开会没人叫你。散会后有人抱来一摞检测台账，搁在你桌角。",
+  veteran:   "报到表上年龄那栏写着三十三。经办的人看了一眼，又看了看职级，把表压在了一摞底下。"
 };
 function originDayOne(){
   if(!G)return "";
@@ -74435,8 +74643,8 @@ function firstDaySay(){
       +'</div>';
   }).join("");
   var note=traitUsed
-    ? "一个院子三个人，当天只有一人为那一栏开了口。往后的日子里，这样的话你还会听到很多遍。"
-    : "报到这一天，几个人跟你打了照面，话都说得客气，还没人提你档案上那一栏。";
+    ? "报到头一天，就有人当面提了你档案上那一栏。往后这样的话还会有人提，只是未必都这么直白。"
+    : "报到那天几个人跟你照了面，客套了一通，没人提你档案上怎么写。";
   return originDayOne()+'<div class="fd-box"><div class="fd-cap">报到这一天</div>'+out
     +'<div class="fd-note">'+esc(note)+'</div></div>';
 }
@@ -76210,7 +76418,7 @@ var CV_JOKE=0.45;       /* 玩笑读到这儿，这句才当玩笑讲 */
 var CV_LOSE=0.5;        /* 忍住不露低到这儿，才许他当场失一次态 */
 
 var NPC_VOICE={
-  /* 退了的人：见过的事比你多，所以话绕。他谈的是旧人与名分。 */
+  /* 退了的人：见过的事比你多，说话慢，常提起从前的人和自己的身体。 */
   vet:{n:"老干部",
     vocabulary:["那年","那位","名分","棋","药"],
     sentenceLength:[16,42],
@@ -76220,28 +76428,28 @@ var NPC_VOICE={
     historicalMemoryStyle:{k:"total",n:"通例",cols:[0,3,4],
       g:"他说这话的时候没看你，看的是窗外那排树——那年头种下的。"},
     open:[
-      {s:"新来的？坐。我如今不管事了，这院里的事，还是那年那些人打下的底子。",tp:"旧人"},
-      {s:"那年我也带过两个年轻人，如今都不在了。你来得晚，赶上我闲的时候。",tp:"旧人"},
-      {s:"你坐。药在这儿，棋也在这儿——那位走了以后，这屋子空得很。",tp:"身体"},
-      {s:"我如今只管两件事：一副药，一盘棋。院里的名分，来问我的人少了。",tp:"名分"},
-      {s:"坐近点。那年的事不比现在难，难的是如今肯听的人少了。",tp:"规矩"},
-      {s:"棋摆好了，人没来。你要是肯下，就多坐一会儿。",tp:"身体"},
-      {s:"那位走的时候，名分也没给留。如今提起他，没几个人接话。",tp:"旧人"}],
+      {s:"新来的吧，坐。我这屋里好久没人来，桌上的药你别动，暖壶里有水自己倒。",tp:"旧人"},
+      {s:"那年我也带过两个年轻人，一个调去市里了，一个前年退了，逢年过节还打个电话。",tp:"旧人"},
+      {s:"你坐。药刚吃过，棋摆着也没人下，那位走了以后，这屋子就空下来了。",tp:"身体"},
+      {s:"我现在也管不了什么事，天天就是吃药、看报，院里名分上的事，来问我的人少了。",tp:"名分"},
+      {s:"坐近点说话。那年修水渠的事，现在年轻人都不爱听了，我讲两句你就嫌烦吧。",tp:"规矩"},
+      {s:"棋摆好了，老陈说好来的，到底没来。你要是不忙，就坐下陪我走两步。",tp:"身体"},
+      {s:"那位走的时候，名分上的事没人提，追悼会上也没讲他从前干过什么。如今谁还提他。",tp:"旧人"}],
     say:{
       cover:[
-        {s:"这事要讲个名分。我如今不管事，可这话是我说的，出了岔子你来找我。",tp:"名分"},
-        {s:"那年跟我一起修堤的那几位，你要动他们，先跟我把名分说清楚。",tp:"旧人",dir:1},
-        {s:"我年纪大了，护不了许多事。这一件我护，别的我一件也不管。",tp:"旧人"}],
+        {s:"这事按老规矩得有个名分，我如今退了，说不上话，你要办就去办公室问王主任。",tp:"名分"},
+        {s:"那年跟我一块修堤的几个人，现在还在工地上，你要动他们，先跟我把话讲明白。",tp:"旧人",dir:1},
+        {s:"我年纪大了，护不住几个人。那位在职的时候还能说上话，如今我也就是问一句。",tp:"旧人"}],
       apart:[
-        {s:"我这儿没什么好讲的。你问的那位，我一个也联系不上了。",tp:"旧人"},
-        {s:"药我吃了，你回吧。这种事往后不必来，我这儿只剩一个陪我下棋的。",tp:"身体",joke:1},
-        {s:"你走你的路。我这条路已经走完了，不想再看人走弯路。",tp:"规矩"}],
+        {s:"我这儿真没什么好讲的。你问的那位早搬走了，电话换了几回，我也联系不上。",tp:"旧人"},
+        {s:"药我吃了，你回吧。下棋的老孙这两天也不来了，我一个人坐着倒清静，你有事明天再说。",tp:"身体",joke:1},
+        {s:"你走你的路。我这把年纪，名分上的事看不惯也管不了，就不留你吃饭了。",tp:"规矩"}],
       lift:[
-        {s:"你走到这一步，比我那时候快。我那年也觉得自己快，后来才知道不是。",tp:"名分"},
-        {s:"会场最后一排坐着的那位，眼睛尖。他把你看到眼里，是好事，也是担子。",tp:"规矩"},
-        {s:"我这一身病是那年落下的，不怪谁。你那点过不去的坎，也别都记在别人头上。",tp:"身体",plain:1}]
+        {s:"你升得比我那年快。我那年也以为再熬两年就上去了，结果在副职上坐到退休。",tp:"名分"},
+        {s:"会场后排坐着的那位老领导，看人准。他多看了你两眼，你说话就得留点神。",tp:"规矩"},
+        {s:"我这腰是那年冬天在堤上落下的，阴天就疼。你还年轻，别为了点小事往心里去。",tp:"身体",plain:1}]
     }},
-  /* 乡里县里办事的人：句子短，事在脚下。他谈的是地、人、钱、时间。 */
+  /* 乡里县里办事的人：句子短，事在脚下，张口就是地、人、表、钱。 */
   grass:{n:"基层干部",
     vocabulary:["地里","这几户","明天","人","表"],
     sentenceLength:[10,26],
@@ -76251,30 +76459,30 @@ var NPC_VOICE={
     historicalMemoryStyle:{k:"count",n:"报数",cols:[0,5,2],
       g:"他说这几句的时候在裤子上擦了手，手心里全是汗。"},
     open:[
-      {s:"你是新分来的？先坐。地里的东西不长熟，人就都来问我。",tp:"地上"},
-      {s:"这几户人家的事，往后少不得要跑。先坐下说。",tp:"人头"},
-      {s:"先把人认下。明天我领你把这几个户走一遍，认了门户，往后话就好说了。",tp:"人头"},
-      {s:"地里的事最实。表填得再漂亮，也得有人下地。",tp:"地上"},
-      {s:"人熟了，地里的活就好安排了。",tp:"地上"},
-      {s:"明天开春要清表，你那份表得先备出来。",tp:"时限"},
-      {s:"表先翻一遍吧。表上这些数，说到底就是这几户人家一年到头的日子。",tp:"数目"},
-      {s:"地里刚化冻。你要下地，明天跟我走。",tp:"地上"},
-      {s:"钱的事一句话：谁在这张表上签字，谁往上报。",tp:"钱"}],
+      {s:"新分来的吧？先坐。地里这几天下雨，明天带你去认认门。",tp:"地上"},
+      {s:"这几户人家的事，往后少不了要跑。先喝口水，我慢慢跟你说。",tp:"人头"},
+      {s:"明天我领你把这几个户走一遍，认了门，往后找人就好找了。",tp:"人头"},
+      {s:"地里的活耽误不得。表填得好看，到了地头还得看庄稼长什么样。",tp:"地上"},
+      {s:"人熟了地里的活好派，去年叫不动的那几家，今年自己找上来了。",tp:"地上"},
+      {s:"明天开春要清表，你手上那份表先理出来，别到时候抓瞎。",tp:"时限"},
+      {s:"表你先翻一遍。上头的数目别抄错，错一格，底下就要多跑好几户。",tp:"数目"},
+      {s:"地里刚化冻，路还泥着。你要下地，明天换双旧鞋跟我走。",tp:"地上"},
+      {s:"钱的事简单，谁在表上签字谁报上去，报了就得认，别又推给村里。",tp:"钱"}],
     say:{
       sting:[
-        {s:"这话你在上头讲讲就行，别到我这两千户人面前讲。",tp:"人头",dir:1},
-        {s:"表我填了，字我签了。人真出了事，这张表拦不住。",tp:"时限",dir:1},
-        {s:"上面千条线，底下我一根针。针就这么一根。",tp:"人头",joke:1}],
+        {s:"这话你在会上讲讲就行了，真拿到这几户人跟前去说，人家不认。",tp:"人头",dir:1},
+        {s:"表我填了字也签了，真出了事，这张表拦不住，还得有人到现场去。",tp:"时限",dir:1},
+        {s:"上头千条线，底下就我一个人，明天来检查，连倒水的都找不出。",tp:"人头",joke:1}],
       probe:[
-        {s:"给我句准话：明天要不要人？要，我叫；不要，你叫。",tp:"时限",dir:1},
-        {s:"钱在哪儿我不问。我只问开工那天，谁把机器推起来。",tp:"钱"},
-        {s:"这一条到底办到哪一步，你说个数，我照着办。",tp:"数目"}],
+        {s:"给句准话，明天要不要人？要我就去叫，不要就让他们回地里。",tp:"时限",dir:1},
+        {s:"钱从哪儿出先放一边，我就问开工那天，这几户的工钱谁来结。",tp:"钱"},
+        {s:"这一条要办到哪一步，你给个数，表上我也好照着填。",tp:"数目"}],
       cover:[
-        {s:"村里那两个人骂得难听，可他们也没别的法子找到你。",tp:"人头",plain:1},
-        {s:"我的事你不用管。我这点工资，还不够在这儿生一场气的。",tp:"钱",joke:1},
-        {s:"地里的东西不长熟，人就都来问我。我答不上来，只能陪着站。",tp:"地上"}]
+        {s:"村里那两个人说话难听，可他们也是没法子，才堵门口找人的。",tp:"人头",plain:1},
+        {s:"我的事你别操心，这点工资扣来扣去，还不够我往地里贴的。",tp:"钱",joke:1},
+        {s:"地里的事我答不上来，人家站门口等，我也只能陪着站到天黑。",tp:"地上"}]
     }},
-  /* 看图纸出身的：他只信自己算过的那一头。他谈工艺、标准、工期。 */
+  /* 看图纸出身的：信自己算过的数，张口不离图纸和尺寸。 */
   tech:{n:"技术官员",
     vocabulary:["这一格","图纸","算过","几年","压力"],
     sentenceLength:[12,34],
@@ -76284,28 +76492,28 @@ var NPC_VOICE={
     historicalMemoryStyle:{k:"cause",n:"归因",cols:[2,5,1],
       g:"他说完把那页图摊平，用指头顺着其中一条线划到底。"},
     open:[
-      {s:"先看图纸。哪一步算错了，回头我跟你讲。",tp:"工艺"},
-      {s:"你是学什么的？这摊子上的事，先得算过才说得准。",tp:"工艺"},
-      {s:"图纸先看第三页，那一格我改过，改的理由写在边上。",tp:"工艺"},
-      {s:"我不问你从哪来。我只问一句：你算过没有？",tp:"数目"},
-      {s:"压力这一项，别信嘴上说的，信算过的数。",tp:"数目"},
-      {s:"这几年图纸改了几回。改一回，底下的活就重一回。",tp:"工艺"},
-      {s:"地上那段坡度，图纸上没画。没画的地方最容易出事。",tp:"地上"}],
+      {s:"你先坐，等我把这张图纸看完。上头有一处尺寸对不上，我得再核一遍。",tp:"工艺"},
+      {s:"你学什么专业的？要是没下过工地也没关系，先跟着看几天图纸再说。",tp:"工艺"},
+      {s:"你翻到图纸第三页，这一格去年改过，旁边写着为什么改，你先看那个。",tp:"工艺"},
+      {s:"你从哪个单位来的我先不问，我就问一句，这个数你算过没有。",tp:"数目"},
+      {s:"这段管子的压力我算过，按现在这个口径，撑不了几年就得换。",tp:"数目"},
+      {s:"这几年图纸前后改了三回，每改一回，底下干活的人就得返一次工。",tp:"工艺"},
+      {s:"地上那段坡没画进图纸，施工队就按平地做的，下雨天你去看就知道。",tp:"地上"}],
     say:{
       probe:[
-        {s:"这个方案我没意见。我有意见的是那根管子，按这个压力，它撑不了几年。",tp:"工艺"},
-        {s:"你问我可不可行，我得先问三个数。三个数不齐，我说什么都算猜。",tp:"数目",dir:1},
-        {s:"这一段我算过两回，两回都对不上。对不上就再算，算到对上为止。",tp:"工艺"}],
+        {s:"方案我看过了，大体没意见。就是那根管子的压力算得偏小，用不了几年。",tp:"工艺"},
+        {s:"你问能不能干，我得先算过。数不齐，我签了字也是给自己找麻烦。",tp:"数目",dir:1},
+        {s:"这一段我算过两回，两回结果不一样。我让小王又核了一遍，还是差一点。",tp:"工艺"}],
       sting:[
-        {s:"外行不怕，怕的是外行定了还要人照着念。这一条我不签。",tp:"工艺",dir:1},
-        {s:"把这一格改大是省事，明年还得有人修。修的时候不叫你的名字。",tp:"时限"},
-        {s:"我不跟人争这个。图纸上写着什么就是什么，图不会替人改口。",tp:"数目",dir:1}],
+        {s:"这一条我不签。图纸上明明是另一个尺寸，会上定了就要照改，出事谁负责。",tp:"工艺",dir:1},
+        {s:"把这一格改大是省事，可明年汛期还得有人来修，到时候你我都跑不掉。",tp:"时限"},
+        {s:"这个我不跟你争，按图纸来。图上标多少就是多少，谁来说都一样。",tp:"数目",dir:1}],
       apart:[
-        {s:"这个会我不参加。会上的话得按我的口径讲，我的口径就在那张图纸上。",tp:"工艺"},
-        {s:"你请我吃饭我不去。你把那份计算书从头看一遍，比请我强。",tp:"数目",dir:1},
-        {s:"那件事是谁的责任我不评。我只说得清哪一步算错了。",tp:"工艺",plain:1}]
+        {s:"这个会我就不去了。我的意见都在那份图纸上，会上照着念就行。",tp:"工艺"},
+        {s:"饭就不用吃了。你把那份算过的计算书从头翻一遍，比请我吃什么都强。",tp:"数目",dir:1},
+        {s:"责任怎么定我不评，我只知道第三页这一格我算过两遍，数确实不对。",tp:"工艺",plain:1}]
     }},
-  /* 会做人的人：两头都不肯得罪。他谈分寸、口气、两边、体面。 */
+  /* 会做人的人：话不说满，两头都留余地，开口就是听说和场合。 */
   smooth:{n:"圆滑官员",
     vocabulary:["我听说","两头","不是我不","分寸","这话"],
     sentenceLength:[14,36],
@@ -76315,29 +76523,29 @@ var NPC_VOICE={
     historicalMemoryStyle:{k:"owed",n:"记好",cols:[3,4,0],
       g:"他说这话时先把茶给你满上，自己那杯一口没动。"},
     open:[
-      {s:"先坐。院里的事，讲究个分寸。",tp:"分寸"},
-      {s:"我听说你分到这边。往后两头的事，慢慢就熟了。",tp:"两边"},
-      {s:"这话得慢慢听。院里的话听出门道，事才好办。",tp:"分寸"},
-      {s:"这话我本不该先讲。可两头都是熟人，我不讲，反倒不体面。",tp:"体面"},
-      {s:"不是我不肯说，是这话得看场合。今天先坐坐。",tp:"分寸"},
-      {s:"两头的话我都听了一耳朵。哪一头先动，你心里有数就行。",tp:"两边"},
-      {s:"我听说院里要动一动。这话你别往外传，传了就是我的不是。",tp:"分寸"},
-      {s:"这话今天不能说死。时候不对，帮了反倒害你。",tp:"分寸"}],
+      {s:"先坐先坐，茶刚泡的。院里的事急不得，说话办事都要讲个分寸。",tp:"分寸"},
+      {s:"我听说你分到这边来了。往后两头跑的事多，慢慢就熟了，不急。",tp:"两边"},
+      {s:"这话你先别急着往外说。院里的话得慢慢听，听出门道了事才好办。",tp:"分寸"},
+      {s:"这话本来不该我先讲。可两头都是熟人，我装不知道，反倒显得不体面。",tp:"体面"},
+      {s:"不是我不肯说，是这话得看场合。今天咱们先喝茶，改天找个地方再聊。",tp:"分寸"},
+      {s:"两头的话我都听了一耳朵。哪边先动、哪边后动，你心里有数就好。",tp:"两边"},
+      {s:"我听说院里最近要动一动，具体怎么动还没定。这话你别往外传，传了就是我的不是。",tp:"分寸"},
+      {s:"这话今天不能说死。时候不对，我说多了，帮不上忙反倒害了你。",tp:"分寸"}],
     say:{
       cover:[
-        {s:"这话说到我这儿就够了。我出去不认得你，你出去也不认得我。",tp:"两边"},
-        {s:"明天开会我不提这一条。不是我不帮你，是你要的名目还没到。",tp:"分寸"},
-        {s:"你要的那位，我替你说一句，只说一句。第二句就不像我的话了。",tp:"口气"}],
+        {s:"这话说到我这儿就打住。出了这扇门，我不认得你，你也别认得我。",tp:"两边"},
+        {s:"明天开会这条我就不提了。不是我不帮你，是眼下名目还不对，提了也通不过。",tp:"分寸"},
+        {s:"你要找的那位，我找机会替你递句话。这话只递一句，多了不像我的口气。",tp:"口气"}],
       lift:[
-        {s:"你这一手漂亮。我只提一处：这种事要拿捏分寸，别人学，也容易学歪。",tp:"分寸"},
-        {s:"年轻人肯认错，比我们这一辈多。这话不是客气。",tp:"口气"},
-        {s:"这回你把体面挣下来了。往后的路，别让人再拿回去。",tp:"体面"}],
+        {s:"你这一手办得漂亮。我就提一句，这种事分寸要拿捏好，别人看着呢。",tp:"分寸"},
+        {s:"年轻人肯当面认错的不多了。这话不是跟你客气，我听了心里也舒服。",tp:"口气"},
+        {s:"这回体面是挣下来了。往后分寸还得拿稳，别让人再挑出毛病来。",tp:"体面"}],
       probe:[
-        {s:"我听说有这么个说法。你要不要听听另一种？两种都不是我说的。",tp:"两边",joke:1},
-        {s:"我不问你要干什么。我问你打算什么时候让人看见。",tp:"分寸"},
-        {s:"他如今怎么想你，我不知道。我怎么想你，你也不用知道。",tp:"口气",plain:1}]
+        {s:"我听说外头有这么个说法。你要不要听听另一种？两种都不是我说的。",tp:"两边",joke:1},
+        {s:"我不问你要干什么，这话也不该我问。我就想知道你打算什么时候让人看见。",tp:"分寸"},
+        {s:"我听说他现在对你有些看法，真假我不知道。我这边你不用担心，先把事办妥。",tp:"口气",plain:1}]
     }},
-  /* 桌上拍板的那一位：句子短，不要过程。他谈责任、时限、结果、人手。 */
+  /* 桌上拍板的那一位：句子短，不要过程，张口就是日期、结果和人手。 */
   boss:{n:"强势领导",
     vocabulary:["我不要","哪一天","你定","我认","这一摊"],
     sentenceLength:[7,24],
@@ -76347,29 +76555,29 @@ var NPC_VOICE={
     historicalMemoryStyle:{k:"name",n:"记名",cols:[3,4,0],
       g:"他记住的是那天坐在哪一边的人，这句话他说得很平。"},
     open:[
-      {s:"你就是新来的？坐。这一摊往后归你跟着办。",tp:"责任"},
-      {s:"我不要场面话，有事直接说。",tp:"结果"},
-      {s:"坐。这一摊我不问过程，哪一天办成，你定。",tp:"时限"},
-      {s:"我不要你表态。结果拿来，我认。",tp:"结果"},
-      {s:"哪一天到位，你报个日期。我认日期不认理由。",tp:"时限"},
-      {s:"我认事，不认人。事办成了，人自然站得住。",tp:"责任"},
-      {s:"人手我先给你两个，不够再来要。要几个、怎么派，你拿主意。",tp:"人头"},
-      {s:"哪一天开工，你来问我。晚了别怪我。",tp:"时限"}],
+      {s:"新来的？坐。这一摊往后你跟着老周，先把账摸熟。",tp:"责任"},
+      {s:"我这儿不兴说场面话，这一摊有事你就直接讲，讲完就去办。",tp:"结果"},
+      {s:"坐。这一摊的过程我不管，哪一天能办完，你给我个日子。",tp:"时限"},
+      {s:"表态的话就不用说了。东西拿出来，行不行的我认。",tp:"结果"},
+      {s:"哪一天能到位，你报个日期。到了那天我只看东西，不听理由。",tp:"时限"},
+      {s:"谁办的我不问，办成了我认。办不成，咱们在班子会上再说。",tp:"责任"},
+      {s:"人手先给你两个，不够再来找我。怎么派、派谁去，你定。",tp:"人头"},
+      {s:"哪一天开工提前报给我，别等上头催下来才说，晚了不好看。",tp:"时限"}],
     say:{
       sting:[
-        {s:"我不要道理，我要一个日期。哪一天办成，你说。",tp:"时限",dir:1},
-        {s:"这话我只问一遍。你还得想一想，那就别答。",tp:"结果",dir:1},
-        {s:"散了会再来讲你难。会上那一句怎么不讲？",tp:"责任",raw:1}],
+        {s:"道理回头再讲。我就问一个日期，哪一天能办成，你当面说。",tp:"时限",dir:1},
+        {s:"这话我只问一遍。回去掂量，哪一天想好哪一天答。",tp:"结果",dir:1},
+        {s:"会上问你你不讲，散了会来诉苦。这一摊的活到底谁干？",tp:"责任",raw:1}],
       cover:[
-        {s:"是你办的，我认。这一场我替你顶，下回不许这样。",tp:"责任",dir:1},
-        {s:"这儿只有你我。出了这道门，我一个字的账也不认。",tp:"责任"},
-        {s:"人手不够我去说。话说完你就得办，办不成别来讲第二遍。",tp:"人头"}],
+        {s:"这回是你办的，我认。我替你顶过去，下回别再出这种岔子。",tp:"责任",dir:1},
+        {s:"今天这话就咱俩说。出了这道门，怎么说你定，我这边不认。",tp:"责任"},
+        {s:"人手不够我去要。派谁去、怎么干你定，干不成别来讲第二遍。",tp:"人头"}],
       lift:[
-        {s:"这一摊你先接着。接不住再来找我，别在外头说接不住。",tp:"责任",dir:1},
-        {s:"我看过你写的那两页，写得实在。实在话如今不多。",tp:"结果"},
-        {s:"那场事之后，谁站哪一边我都看见了。你站对了，别到处讲。",tp:"责任",plain:1}]
+        {s:"这一摊你先接着。接得住接不住，干完再说，别在外头先叫苦。",tp:"责任",dir:1},
+        {s:"你写的那两页我看了，结果清楚，往后报表我认这个路子。",tp:"结果"},
+        {s:"那场事我都看在眼里。你办得对，我认，不用到处去说。",tp:"责任",plain:1}]
     }},
-  /* 野心未已的年轻人：他想往前走，也知道自己在等。他谈机会、位子、成绩。 */
+  /* 野心未已的年轻人：想往前走，也承认自己在等，谈位子、机会和考核。 */
   rising:{n:"年轻干部",
     vocabulary:["我等","往前","这一局","不算","换路"],
     sentenceLength:[12,32],
@@ -76379,28 +76587,28 @@ var NPC_VOICE={
     historicalMemoryStyle:{k:"wait",n:"记等",cols:[4,0,2],
       g:"他说完自己笑了一下，那种笑不像是给这张桌子看的。"},
     open:[
-      {s:"你刚来，我也没几年。这一局办完，名字记在谁那一栏？",tp:"成绩"},
-      {s:"往后一起往前走。有不懂的，问我。",tp:"机会"},
-      {s:"你来得正好，这一局缺人手。往前的事，咱们边走边说。",tp:"机会"},
-      {s:"我等这一天等了几年。你来了，路就多一条。",tp:"位子"},
-      {s:"这一局缺人，你不算外人。往前的事，一起看着办。",tp:"机会"},
-      {s:"这一局还没散。谁的名字在前，年底见分晓。",tp:"成绩"},
-      {s:"我等一个位子等了三年。这话说给你，是因为你也在等。",tp:"位子"}],
+      {s:"你刚来，我也才来两年。这一局办完，成绩算谁的，你想过没有？",tp:"成绩"},
+      {s:"往后咱们一块往前走。有不懂的地方就来问我，我比你早来几天。",tp:"机会"},
+      {s:"你来得正好，这一局正缺人手。往后怎么干，咱俩边走边说。",tp:"机会"},
+      {s:"我等这个位子等了两年多，这回总算轮上了。你来了，往后路宽一些。",tp:"位子"},
+      {s:"这一局缺人，你来了就不算外人。往后的事咱们一起商量着办。",tp:"机会"},
+      {s:"这一局还没完呢。到年底考核谁的名字排前面，现在谁也不敢说。",tp:"成绩"},
+      {s:"我等一个位子等了三年，这话不瞒你。你还年轻，机会比我多。",tp:"位子"}],
     say:{
       probe:[
-        {s:"我想听句实话：这一局算不算我？不算你早说，我好换路。",tp:"机会",dir:1},
-        {s:"你走过的那一段我还没走。哪一步最险，你挑一步讲给我。",tp:"位子"},
-        {s:"我不问你要我做什么。我问这一件事办完，名字记在谁那一栏。",tp:"成绩"}],
+        {s:"我想听句实话，这一局到底算不算我。不算的话你早点讲，我好换条路。",tp:"机会",dir:1},
+        {s:"你往前走过的那几年我还没走过，哪一步最难，你挑一步讲给我听。",tp:"位子"},
+        {s:"你让我做什么都行。我就想知道，这一局办完，成绩记在谁名下。",tp:"成绩"}],
       lift:[
-        {s:"我要的不是你那把椅子。我要一个能把事办成的位子，别的我拿不住。",tp:"位子",dir:1},
-        {s:"你比我早到十年。这一局我等不起，也不会在原地站二十年。",tp:"机会",lose:1},
-        {s:"风气这东西，上一辈人说变就变。我们这一辈不说这种话，只往前走。",tp:"风气"}],
+        {s:"你那把椅子我不抢。让我往前再走一步，有个能干事的位子就知足。",tp:"位子",dir:1},
+        {s:"你比我早来十年，我比不了。这一局我等不起，再等几年年纪就过了。",tp:"机会",lose:1},
+        {s:"都说风气会变，可我们这些人等不起。眼下能做的，就是往前多走一步。",tp:"风气"}],
       sting:[
-        {s:"会开完了，讲过的话就得算数。不算数的话我听过许多回，不想再听。",tp:"成绩",dir:1},
-        {s:"你把这一格让给我，我叫人在会上说清是谁让的。这一样我不含糊。",tp:"位子",raw:1},
-        {s:"那几个人走了，走了以后没人提。提了也没人认账。",tp:"风气",plain:1}]
+        {s:"会都开完了，会上讲的话总得算数吧。不算数的话我听过太多回了。",tp:"成绩",dir:1},
+        {s:"你把这个位子让出来，我一定记着。这话我不含糊，往前有机会我帮你说话。",tp:"位子",raw:1},
+        {s:"这一局那几个人调走以后，就再没人提了。风气怎么样，大家心里清楚。",tp:"风气",plain:1}]
     }},
-  /* 被搁下的人：没有代价可付了，所以他敢说。他只谈旧事与那一纸。 */
+  /* 被搁下的人：没有多少事可做，说话慢，常提家里、旧事和那张通知。 */
   shelved:{n:"搁下的人",
     vocabulary:["不叫我了","那一纸","这把椅子","没人来","家里"],
     sentenceLength:[10,30],
@@ -76410,29 +76618,28 @@ var NPC_VOICE={
     historicalMemoryStyle:{k:"wrong",n:"记屈",cols:[4,0,3],
       g:"他说这些的时候声音很平，平得不像是在讲自己的事。"},
     open:[
-      {s:"不用来看我。我家里的电话，一天响不了一回。",tp:"名分"},
-      {s:"你分到哪个口？他们开会不叫我了，我这里只听得到半截话。",tp:"风气"},
-      {s:"没人来我这儿坐的。那一纸还压在抽屉里，谁都不提。",tp:"旧人"},
-      {s:"家里让我搬到清静地方。清静——他们说这话时没看我。",tp:"风气"},
-      {s:"你坐。这把椅子我坐了二十年，如今留给我自己坐。",tp:"名分"},
-      {s:"家里的米还是我买。别的事，都不归我管了。",tp:"名分"},
-      {s:"那一纸我看了八遍。看八遍，也看不出我错在哪儿。",tp:"旧人"}],
+      {s:"不用特意来看我。我家里的电话一天也响不了一回，你来了倒稀奇。",tp:"名分"},
+      {s:"你分到哪个口了？他们开会不叫我了，我这里消息慢，只听得到半截话。",tp:"风气"},
+      {s:"我这儿平时没人来坐。那一纸还在抽屉里压着，来的人也不提。",tp:"旧人"},
+      {s:"家里让我搬到清静点的地方住，说对养病好。其实就是嫌我天天在家。",tp:"风气"},
+      {s:"你坐吧，椅子有点旧了。这把椅子我坐了二十年，如今也没人替我搬。",tp:"名分"},
+      {s:"家里日常的东西还是我买，别的我也插不上手，单位的事更不问。",tp:"名分"},
+      {s:"那一纸调职通知我看了好几遍，字都认得了，还是不明白自己错在哪。",tp:"旧人"}],
     say:{
       apart:[
-        {s:"你不必来看我。我这个牌子，如今连一间办公室都占不满。",tp:"名分",joke:1},
-        {s:"你问的那件事我知道。我不讲——讲了，我明天连这把椅子也没有。",tp:"旧人",dir:1},
-        {s:"如今谁来我都不见。来的都是有事求我，我这儿没东西给人求。",tp:"名分",lose:1}],
+        {s:"你不用老来看我。这把椅子还在，屋里就我一个人，连个串门的都没有。",tp:"名分",joke:1},
+        {s:"你问的那件事我知道一些。我不讲，讲了明天连这把椅子也保不住。",tp:"旧人",dir:1},
+        {s:"如今没人来我也不见。以前来的人有事求我，现在我也办不了什么了。",tp:"名分",lose:1}],
       probe:[
-        {s:"他们开会不叫我了。你猜这是谁定的规矩？我不猜，我想知道。",tp:"风气",dir:1},
-        {s:"那一纸最后落的是谁的名字？我只要这一个字，别的我不问。",tp:"旧人"},
-        {s:"我那年签的那一页还在不在卷里？在，你去翻；不在，这话就别提。",tp:"名分"}],
+        {s:"他们开会不叫我了，连通知都不发。我也懒得问是谁的意思，问了更难看。",tp:"风气",dir:1},
+        {s:"那一纸当初是谁签的字，你知道就行，我不打听。我就想把事情弄明白。",tp:"旧人"},
+        {s:"那一纸后面我签过一页，不知道还在不在卷里。你有空帮我去档案室翻翻。",tp:"名分"}],
       cover:[
-        {s:"我这头你不用顾虑，没人来找我。你要找的那位，过两年未必肯见你。",tp:"旧人"},
-        {s:"你要动他那几笔，先把那年那张纸找出来。我这儿有，我不白给。",tp:"旧人",dir:1},
-        {s:"那年没人替我说一句话。我不怪他们——他们如今也不敢。",tp:"风气",plain:1}]
+        {s:"我这边你不用顾忌，平时没人来，说不上什么话。你要找的人得自己谈。",tp:"旧人"},
+        {s:"你要查他那几笔账，先去找当年那张纸。那一纸我这儿有复印件，可以给你。",tp:"旧人",dir:1},
+        {s:"那年家里的事没人替我说一句话。我不怪他们，换谁在位上也不敢开口。",tp:"风气",plain:1}]
     }},
-  /* 街面上的人：这一格不在名册上——一局里的名册全是干部，没有群众可点。
-     他们的话落在风闻那一头：底账最沉的那一格，就是他们在讲的那一件事。 */
+  /* 街面上的人：名册上没有他们，话落在风闻里，说的是自家日子和身边事。 */
   mass:{n:"街面上的人",
     vocabulary:["听说","自家","家里","孩子","钱","排队","厂子"],
     sentenceLength:[8,26],
@@ -76443,29 +76650,29 @@ var NPC_VOICE={
       g:"这话是巷口排队那几个人讲的，讲到一半有人把话头掐了。"},
     say:{
       money:[
-        {s:"听说这片铺子又关了两家，开门的都是外头来的。",tp:"钱",dir:1},
-        {s:"工资拖了两个月，说是走程序。程序走到哪一步，没人给咱看。",tp:"钱",plain:1},
-        {s:"钱是真没有。谁家拿得出那一笔，谁家就不来排队了。",tp:"钱",lose:1}],
+        {s:"听说了吗，街口两家铺子又关了，现在开门的都是外地人。",tp:"钱",dir:1},
+        {s:"工资拖了两个月，问就说走程序。家里等着钱用，也没人给个准话。",tp:"钱",plain:1},
+        {s:"家里实在拿不出钱。孩子学费还差一半，能借的都借过了。",tp:"钱",lose:1}],
       live:[
-        {s:"孩子上学要个证明，我跑了三趟。第三趟说还缺一样。",tp:"孩子",plain:1},
-        {s:"看一回病排半天的队。队里的人都在讲同一句话。",tp:"病"},
-        {s:"楼是盖起来了，水管冬天冻裂。我们自家烧水。",tp:"日子"}],
+        {s:"孩子上学要开个证明，我跑了三趟。第三趟又说还缺一样东西。",tp:"孩子",plain:1},
+        {s:"去医院看回病要排半天队，窗口只开一个，排队的人直叹气。",tp:"病"},
+        {s:"楼盖起来了，冬天水管冻裂，我们自家拎水烧饭。",tp:"日子"}],
       risk:[
-        {s:"那块地方塌了以后，围着看了几天，后来就没人提了。",tp:"日子",plain:1},
-        {s:"出了那样的事，家里的人连个说话的地方都找不着。",tp:"日子"},
-        {s:"我们不敢说。说了，自家那点事还得往下办。",tp:"日子",lose:1}],
+        {s:"听说那块地方塌了，头几天有人围着看，现在没人提了。",tp:"日子",plain:1},
+        {s:"出了那样的事，家里人去问都说不知道，连个接待的人都没有。",tp:"日子"},
+        {s:"我们不敢多讲。讲了，自家的事更没人管，孩子上学还得求人。",tp:"日子",lose:1}],
       plea:[
-        {s:"信寄出去好几封。回音倒是有，就是没人来。",tp:"钱",dir:1},
-        {s:"排了一天的队，见着人的时候又不让讲了。",tp:"日子"},
-        {s:"告到哪儿去我也不知道。自家那点日子，还得往下过。",tp:"日子",plain:1}],
+        {s:"信寄了好几封，回信就说在研究，到现在也没人来，钱也没见着。",tp:"钱",dir:1},
+        {s:"排队排了一上午，好不容易见着人，说两句就说这事不归他管。",tp:"日子"},
+        {s:"该往哪儿反映我也摸不着门。自家那点日子，还得照常往下过。",tp:"日子",plain:1}],
       talk:[
-        {s:"网上讲的那些我们看不清。看得清的是自家门口那条沟。",tp:"日子",joke:1},
-        {s:"水有味儿那阵，家里孩子起了一身疹子。这话讲给谁听？",tp:"孩子",raw:1},
-        {s:"上头来了一趟，走的时候说挺好。我们站在那儿听着。",tp:"钱",plain:1}],
+        {s:"听说网上都在讲这事，我们也不会看。自家门口那条沟还是臭的。",tp:"日子",joke:1},
+        {s:"水有味儿那阵子，家里孩子起了一身红疹，去医院看了也不见好。",tp:"孩子",raw:1},
+        {s:"听说上头来人转了一圈，说情况挺好，我们站路边也不知道说啥。",tp:"钱",plain:1}],
       work:[
-        {s:"厂子说搬就搬。搬走几百号人，这些人谁管？",tp:"做工",dir:1},
-        {s:"做活的今年少了大半。少下来的那些人不吭声。",tp:"做工",plain:1},
-        {s:"地让征了，钱到手了，可往后靠什么，没人讲。",tp:"钱"}]
+        {s:"厂子说搬就搬走了，几百号人一下子没了活干，也没人给个说法。",tp:"做工",dir:1},
+        {s:"今年厂子里的活少了大半，工钱按天算，好多人就在家里闲着。",tp:"做工",plain:1},
+        {s:"地征走了，补偿款到手没多少，厂子也没影，往后靠什么没人讲。",tp:"钱"}]
     }}
 };
 var VOICE_ORDER=["vet","grass","tech","smooth","boss","rising","shelved","mass"];
@@ -115747,6 +115954,32 @@ var HX_GD = (function () {
       if (!intl && t1.indexOf("intl-") === 0) continue;
       if (EV_RULES[i][0].test(sAll)) return ret(t1, "body");
     }
+    /* 5b. 回执与私下互动：人物结果与提示卡按动作/事由配专用实景，不让「他没有答应」这类回执落到会议汇报等不相干画面 */
+    var KEY_SCENE = {
+      visit: "reception-room", dine: "reception-room", gift: "reception-room",
+      praise: "office-leader", probe: "office-staff", investigate: "archive-room",
+      warn: "office-leader", boundary: "office-staff", suppress: "meet-appoint",
+      frame: "v9-ev-investigation", appoint: "meet-appoint",
+      peerword: "meet-org", peeryield: "meet-org"
+    };
+    if (ev.key && KEY_SCENE[ev.key] && okImg(KEY_SCENE[ev.key])) return ret(KEY_SCENE[ev.key], "body");
+    var RECEIPT_RULES = [
+      [/他没有答应|已经回绝过|不掺和|拉来帮手|没有帮手|帮手已满|拉人入伙/, "office-staff"],
+      [/安排罪名|立案核查|安排好的“证据”/, "v9-ev-investigation"],
+      [/打压排挤|调往闲职|挪去了闲职/, "meet-appoint"],
+      [/提拔亲信|受你提携|扶了上去/, "meet-appoint"],
+      [/当面敲打|脸色变了变/, "office-leader"],
+      [/旁敲侧击|警觉地把话岔开|话说到这儿/, "office-staff"],
+      [/暗中查访|把柄与暗线|摸到些新证据|查到了端倪/, "archive-room"],
+      [/替他美言|话递到了/, "office-leader"],
+      [/私下走动|走动看望|聊得投机|上门坐坐|土特产|收下了心意/, "reception-room"],
+      [/单独宴请|酒过三巡|酒桌/, "reception-room"],
+      [/划清界限|把分寸摆明/, "office-staff"],
+      [/考察谈话里放一句|托他让一手|推荐名单|让了一手|让一手/, "meet-org"]
+    ];
+    for (i = 0; i < RECEIPT_RULES.length; i++) {
+      if (RECEIPT_RULES[i][0].test(sAll) && okImg(RECEIPT_RULES[i][1])) return ret(RECEIPT_RULES[i][1], "body");
+    }
     if (intl && BY_ID["intl-summit"]) return ret("intl-summit", "body");
     if (ev.crisis) return ret("command-center", "fb");
     /* 6. 收尾：用机关办公/会议/调研/基层室内实景替代千事件一图的街景兜底 */
@@ -115763,7 +115996,7 @@ var HX_GD = (function () {
   /* 提示回执与人物结果卡复用同一套类目图规则，挑一张现场图压成窄幅 */
   function tipBanner(t) {
     if (!t) return "";
-    var id = forEvent({ title: t.title, text: t.msg, kicker: t.src || "", id: t.id || "" });
+    var id = forEvent({ title: t.title, text: t.msg, kicker: t.src || "", id: t.id || "", key: t.key || "" });
     return banner(id, { t: "办理回执", h: 112, cls: "hxa-tip" });
   }
   var V9_SCENE = {
@@ -153147,7 +153380,9 @@ function meetOrdersCardHtml(){
     if (f.shares <= 0) f.shares = 1;
     f.freeSh = r2(clamp(f.shares * fin(f.freeRatio, 0.35), 0.08, f.shares));
     ex.listed = (ex.listed || 0) + 1;
-    pushEvt(G, st, f, { y: ay(), m: fin(root.G && root.G.month, 1), type: "ipo", title: f.name + "在" + ex.name + "挂牌上市", detail: "发行价 " + px.toFixed(2) + " 元，发行流通股 " + f.freeSh + " 亿股，募资用于" + (reason || "扩产与研发") + "。", cause: "成长阶段盈利与融资需求", effect: "股份可公开交易，融资能力上升" }, h01(seedOf(G) + "|glbIpoNews|" + f.id + "|" + ay()) < 0.38);
+    var ipoEffects = ["股份可公开交易，融资能力上升", "股票进入公开市场，后续融资渠道拓宽", "流通股可在交易所买卖，估值有了市价", "挂牌后可用增发与配股补充项目资金", "公众持股比例提高，股权结构更分散"];
+    var ipoEffect = ipoEffects[Math.floor(h01(seedOf(G) + "|glbIpoEff|" + f.id) * ipoEffects.length) % ipoEffects.length];
+    pushEvt(G, st, f, { y: ay(), m: fin(root.G && root.G.month, 1), type: "ipo", title: f.name + "在" + ex.name + "挂牌上市", detail: "发行价 " + px.toFixed(2) + " 元，发行流通股 " + f.freeSh + " 亿股，募资用于" + (reason || "扩产与研发") + "。", cause: "成长阶段盈利与融资需求", effect: f.name + ipoEffect + "，本次发行 " + f.freeSh + " 亿股" }, h01(seedOf(G) + "|glbIpoNews|" + f.id + "|" + ay()) < 0.55);
     return true;
   }
 
@@ -153173,30 +153408,49 @@ function meetOrdersCardHtml(){
   function seedFirms(G, st) {
     st.ex.forEach(function (ex) {
       var cid = ex.country, raw = rawCountry(G, cid);
-      var n = ex.tier === 1 ? 4 : ex.tier === 2 ? 3 : 2;
+      /* 每个交易所有足够多的企业底座：核心所 10 家、区域所 7 家、新兴所 5 家，
+         覆盖本国主要行业，避免一国只有一两家公司、板块与上市退市无从谈起 */
+      var n = ex.tier === 1 ? 10 : ex.tier === 2 ? 7 : 5;
       var seed = seedOf(G) + "|glbSeedFirms|" + cid, r = rng(seed);
-      var made = 0;
+      var inds = seedIndustrial(cid);
+      var newly = [];
       for (var k = 0; k < n; k++) {
         var founded = 1950 + Math.floor(r() * Math.max(1, ay() - 1954));
         if (k === 0) founded = Math.min(founded, 1985); /* 每国至少一家老牌企业，接入 1950—1999 历史 */
-        var f = makeFirm(G, st, cid, { founded: founded, stage: k === 0 ? "mature" : undefined });
-        st.firms.push(f);
-        made++;
+        else if (k < inds.length) founded = Math.min(founded, ay() - 9); /* 每个主要行业至少一家够条件挂牌的企业 */
+        var f = makeFirm(G, st, cid, { founded: founded, stage: k === 0 ? "mature" : undefined, sector: inds[k % inds.length] });
+        st.firms.push(f); newly.push(f);
       }
-      /* 上市条件：成熟/成长且盈利、满足交易所监管门槛 */
-      var listedN = 0;
-      for (var j = 0; j < st.firms.length; j++) {
-        var f2 = st.firms[j]; if (f2.country !== cid || f2.listed) continue;
+      /* 上市条件：成熟/成长且盈利、满足交易所监管门槛；按盈利与成熟度排序，
+         每家交易所至少保留 minList 家上市公司，保证一国不是只有一两只股票可看 */
+      var ranked = newly.slice().sort(function (a, b) {
+        function w(x) { return (x.stage === "mature" ? 3 : x.stage === "growing" ? 2 : 1) * 1e12 + x.profit; }
+        return w(b) - w(a);
+      });
+      var listedN = 0, minList = ex.tier === 1 ? 5 : 3;
+      /* 首批挂牌先保证每个行业至少一家（有合格企业的行业），再按盈利与成熟度补齐 */
+      function canListFirm(x) { return x.stage === "mature" || x.stage === "growing" || x.founded < ay() - 8; }
+      var perSec = {}, preferred = [], rest = [];
+      ranked.forEach(function (f0) { if (!perSec[f0.industry] && canListFirm(f0)) perSec[f0.industry] = f0; });
+      Object.keys(perSec).forEach(function (sec) { preferred.push(perSec[sec]); });
+      ranked.forEach(function (f0) { if (preferred.indexOf(f0) < 0) rest.push(f0); });
+      var order = preferred.concat(rest);
+      order.forEach(function (f2, idx) {
+        if (f2.listed) return;
         var h = h01(seedOf(G) + "|glbInitList|" + f2.id);
-        var canList = f2.stage === "mature" || f2.stage === "growing" || f2.founded < ay() - 8;
-        if (canList && (j === st.firms.length - made ? false : true) && h < (ex.tier === 1 ? 0.62 : ex.tier === 2 ? 0.48 : 0.36)) {
-          listFirm(G, st, f2, Math.max(2, f2.eps * (10 + h * 16) + f2.bvps * 0.6), "既有产能改造");
+        if (!canListFirm(f2)) return;
+        var p = ex.tier === 1 ? 0.68 : ex.tier === 2 ? 0.58 : 0.50;
+        if (idx < minList || h < p) {
+          listFirm(G, st, f2, Math.max(2, f2.eps * (10 + h * 16) + f2.bvps * 0.6), idx < minList ? "交易所首批挂牌" : "既有产能改造");
           listedN++;
         }
-      }
-      if (listedN === 0 && st.firms.length) {
-        var f3 = st.firms[st.firms.length - 1];
-        listFirm(G, st, f3, Math.max(2, f3.eps * 13 + f3.bvps * 0.5), "交易所首批挂牌");
+      });
+      if (listedN < minList) {
+        ranked.forEach(function (f3) {
+          if (listedN >= minList || f3.listed) return;
+          listFirm(G, st, f3, Math.max(2, f3.eps * 13 + f3.bvps * 0.5), "交易所首批挂牌");
+          listedN++;
+        });
       }
       var exFirms = st.firms.filter(function (x) { return x.country === cid && x.listed; });
       var cap = 0;
@@ -153274,11 +153528,11 @@ function meetOrdersCardHtml(){
       if (cTxt && eTxt) {
         var ceSubj = f ? "「" + f.name + "」" : ((co && co.name) ? "「" + co.name + "」" : "这桩事");
         ceTxt = [
-          "起因是" + cTxt + "；落到结果上，" + eTxt + "。",
+          ceSubj + "这边，起因是" + cTxt + "；落到结果上，" + eTxt + "。",
           ceSubj + "这件事，起于" + cTxt + "，带来的变化是：" + eTxt + "。",
-          cTxt + "，这是起因。" + ceSubj + "后头的影响是" + eTxt + "。",
-          "缘由在" + cTxt + "。" + ceSubj + "于是有了这样的结果：" + eTxt + "。",
-          "按披露的说法，" + cTxt + "；往后看，" + eTxt + "。",
+          ceSubj + "的起因是" + cTxt + "，后头的影响是" + eTxt + "。",
+          ceSubj + "的缘由在" + cTxt + "，于是有了这样的结果：" + eTxt + "。",
+          "按披露的说法，" + ceSubj + "起于" + cTxt + "；往后看，" + eTxt + "。",
           ceSubj + "这边的情况是：" + cTxt + "。接下来的变化，" + eTxt + "。"
         ][Math.floor(h01((ev.title || "") + ev.abs + ev.type + (f ? f.id : "")) * 6) % 6];
       } else if (cTxt) ceTxt = "起因是" + cTxt + "。";
@@ -153649,9 +153903,9 @@ function meetOrdersCardHtml(){
     });
     cands.sort(function (a, b) { return b.profit - a.profit; });
     var made = 0;
-    for (var i = 0; i < cands.length && made < 3; i++) {
+    for (var i = 0; i < cands.length && made < 8; i++) {
       var f = cands[i], ex = exByCountry(st, f.country);
-      if (r() > clamp(0.12 + ex.tier * 0.04 + (st.macro[f.country].growth > 4 ? 0.06 : 0) - (ex.haltedAll ? 0.3 : 0), 0.03, 0.38)) continue;
+      if (r() > clamp(0.16 + ex.tier * 0.05 + (st.macro[f.country].growth > 4 ? 0.08 : 0) + (fin(st.cyc, 0) > 0 ? 0.03 : 0) - (ex.haltedAll ? 0.3 : 0), 0.05, 0.50)) continue;
       var px = Math.max(1.2, r2((f.eps * (12 + r() * 14) + f.bvps * 0.6) * (ex.tier === 1 ? 1.1 : 0.9)));
       var raise = Math.round(f.shares * f.freeRatio * px * 10000 * 0.3);
       f.cash += Math.round(raise * 0.6); f.assets += Math.round(raise * 0.4);
@@ -153666,8 +153920,8 @@ function meetOrdersCardHtml(){
       if (!f.listed || f.status !== "active") return;
       if (f.status === "active" && f.eps <= 0 && f.lossStreak >= 3) f.lowMonths += 1;
       if (f.price < 0.5 || f.price / Math.max(0.01, f.ipoPx) < 0.22) f.lowMonths += 1;
-      if (f.lowMonths >= 18) delistFirm(G, st, f, abs, f.price, "连续亏损或股价长期低于面值，交易所终止上市", "delisted");
-      else if (f.lowMonths >= 6 && !f.st) { f.st = 1; pushEvt(G, st, f, { y: Y, m: 1, type: "st", title: f.name + "被实施退市风险警示", detail: "因连续亏损/股价低迷被冠以 ST，涨跌幅限制收紧。", cause: "财务状况恶化", effect: "风险警示、流动性下降" }, true); }
+      if (f.lowMonths >= 12) delistFirm(G, st, f, abs, f.price, "连续亏损或股价长期低于面值，交易所终止上市", "delisted");
+      else if (f.lowMonths >= 4 && !f.st) { f.st = 1; pushEvt(G, st, f, { y: Y, m: 1, type: "st", title: f.name + "被实施退市风险警示", detail: "因连续亏损/股价低迷被冠以 ST，涨跌幅限制收紧。", cause: "财务状况恶化", effect: "风险警示、流动性下降" }, true); }
     });
   }
 
@@ -153909,7 +154163,7 @@ function meetOrdersCardHtml(){
     if (f.hist && f.hist.length > 2) f.hist.splice(0, f.hist.length - 2);
     if (f.events && f.events.length > 1) f.events.length = 1;
   }
-  function trimBars(f) { var cap = f.closedYear ? 0 : 60; if (f.bars.length > cap) f.bars.splice(0, f.bars.length - cap); }
+  function trimBars(f) { var cap = f.closedYear ? 0 : 48; if (f.bars.length > cap) f.bars.splice(0, f.bars.length - cap); }
   function tick(G) {
     if (!G) return;
     var st = ensure(G); if (!st) return;
@@ -154973,7 +155227,6 @@ function meetOrdersCardHtml(){
   HX.globe._css = cssText;
   try { HX.globe._install && HX.globe._install(); } catch (e) { }
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
-
 </script>
 <script data-build="world/histsim.js">
 /* ============================================================
@@ -157481,6 +157734,7 @@ html:root{
 .map-svg[data-layer]:not([data-layer="terrain"]) .mp-reg:hover{fill-opacity:.80;}
 /* 场景横幅：高度自适应 + 保头焦点 + 真变更淡入 */
 .hxa-banner{height:clamp(184px,21vw,226px);}
+.hxa-banner.hxa-tip{height:var(--hxa-h,112px);}
 .hxa-banner .hxa-img,.hxa-banner>img{object-position:center 26%;}
 @keyframes hxBannerIn{from{opacity:0;transform:scale(1.022);}to{opacity:1;transform:scale(1);}}
 @keyframes hxPorIn{from{opacity:.2;}to{opacity:1;}}
@@ -157656,7 +157910,7 @@ button.icon-btn.mv-card-btn:hover{background:#EFE8D9 !important;border-color:#B8
 .an-cards{display:flex;flex-direction:column;gap:8px;min-width:0;}
 .an-item{background:rgba(253,251,246,.92);border:1px solid var(--line-2);border-left:3px solid var(--an-c,#27384B);border-radius:8px;padding:9px 13px 10px;box-shadow:0 1px 3px rgba(39,56,75,.04);}
 .an-item-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;}
-.an-pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;padding:1px 7px;border-radius:4px;color:var(--an-c,#27384B);background:color-mix(in srgb,var(--an-c,#27384B) 10%,transparent);border:1px solid color-mix(in srgb,var(--an-c,#27384B) 26%,transparent);}
+.an-pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;padding:1px 7px;border-radius:4px;color:var(--an-c,#27384B);background:rgba(39,56,75,.08);background:color-mix(in srgb,var(--an-c,#27384B) 10%,transparent);border:1px solid color-mix(in srgb,var(--an-c,#27384B) 26%,transparent);}
 .an-yr-btn{font-size:11px;padding:2px 8px;}
 .an-txt{margin:0;font-size:13px;line-height:1.78;color:var(--ink);overflow-wrap:anywhere;}
 .an-none{padding:26px 12px;text-align:center;color:var(--ink-3);font-size:13px;border:1px dashed var(--line-2);border-radius:8px;margin-top:10px;}
@@ -157972,6 +158226,43 @@ button.icon-btn.mv-card-btn:hover{background:#EFE8D9 !important;border-color:#B8
   .icon-btn{padding:0 8px;}
   .tb-acts{gap:4px;}
 }
+<style id="hx-fit-refresh">
+/* 768–1039：导航也收成一枚「全部功能」按钮，点开分组面板，不再换行铺一大块 */
+@media (max-width:1039px){
+  .main.has-nav > .navbar{flex-wrap:nowrap; row-gap:0; overflow:visible; padding:0; align-items:center;}
+  .main.has-nav > .navbar .nav-grp{display:none;}
+  .main.has-nav > .navbar .nav-toggle{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; width:auto;
+    height:auto; padding:8px 14px; border:1px solid var(--line); border-radius:10px;
+    background:var(--paper-2); color:var(--navy); font-size:12.5px; font-weight:600;
+    letter-spacing:.4px; box-shadow:none; text-align:center;
+  }
+  .main.has-nav > .navbar .nav-toggle:hover{background:var(--paper-3);}
+  .main.has-nav > .navbar .nav-toggle .nv-txt{display:none;}
+  .main.has-nav > .navbar .nav-toggle .nv-txt-m{display:inline;}
+}
+/* 开局页步骤条 601–1100：去掉横向滚动条与省略号，七步自动排开换行 */
+@media (min-width:601px) and (max-width:1100px){
+  .wiz-steps{grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); overflow:visible; scrollbar-width:none;}
+  .wstep{min-width:0; padding:8px 8px; gap:6px;}
+  .wstep i{display:none;}
+  .wiz-steps .wstep span{font-size:12px; letter-spacing:.3px; white-space:nowrap; overflow:visible; text-overflow:clip;}
+  .wiz-steps .wstep em{display:none;}
+}
+/* 768–899（竖放平板/窄窗口）：右栏不再挤在正文旁，改为正文下方整宽排开 */
+@media (min-width:768px) and (max-width:899px){
+  .layout{grid-template-columns:minmax(0,1fr);}
+  .side{position:static; top:auto; max-height:none; overflow:visible; padding-right:0;}
+  .side-toggle{display:none;}
+}
+/* 761–1100：配乐坞收成小圆钮，不再压住正文 */
+@media (min-width:761px) and (max-width:1100px){
+  .mx-dock:not(.in-bar){left:12px; bottom:14px;}
+  .mx-dock:not(.in-bar) .mx-dock-btn{padding:0; width:38px; height:38px; justify-content:center; border-radius:50%; background:rgba(248,245,237,.95); box-shadow:0 2px 10px rgba(20,26,34,.18);}
+  .mx-dock:not(.in-bar) .mx-dock-name{display:none;}
+  .mx-dock:not(.in-bar) .mx-dock-dot{width:10px; height:10px;}
+}
+</style>
 </style>
 <script>
 /* HX.fx：innerHTML 重绘环境下只在内容真变更时加过渡类（避免每次 render 全屏乱闪） */

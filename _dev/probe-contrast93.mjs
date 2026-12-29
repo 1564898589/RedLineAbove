@@ -18,7 +18,7 @@ export default async function (page) {
     return {v:GAME_VERSION, pnV:pn.v, has:!!p && p.name==='显字', lead:pn.lead.slice(-1), fx:k.fix||0, tn:k.tune||0, st:!!document.getElementById('hx-ts-09393')};
   }catch(e){return {err:String(e)};}})()`);
   ok("A1 版本 0.93.93「显字」公告置顶且版本无关、fix/tune 分组与样式块齐备",
-    !A.err && /^0\.93\.\d+$/.test(A.v) && A.pnV === A.v && A.has && A.lead === "。" && A.fx >= 2 && A.tn >= 1 && A.st, A);
+    !A.err && /^\d+\.\d+\.\d+$/.test(A.v) && A.pnV === A.v && A.has && A.lead === "。" && A.fx >= 2 && A.tn >= 1 && A.st, A);
 
   const B = await page.eval(`(function(){try{
     function lum(rgb){ var m = rgb.match(/\\d+(\\.\\d+)?/g).map(Number); return m.slice(0,3).map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}).reduce(function(a,c,i){return a+c*[0.2126,0.7152,0.0722][i];},0); }

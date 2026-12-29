@@ -531,6 +531,32 @@
       if (!intl && t1.indexOf("intl-") === 0) continue;
       if (EV_RULES[i][0].test(sAll)) return ret(t1, "body");
     }
+    /* 5b. 回执与私下互动：人物结果与提示卡按动作/事由配专用实景，不让「他没有答应」这类回执落到会议汇报等不相干画面 */
+    var KEY_SCENE = {
+      visit: "reception-room", dine: "reception-room", gift: "reception-room",
+      praise: "office-leader", probe: "office-staff", investigate: "archive-room",
+      warn: "office-leader", boundary: "office-staff", suppress: "meet-appoint",
+      frame: "v9-ev-investigation", appoint: "meet-appoint",
+      peerword: "meet-org", peeryield: "meet-org"
+    };
+    if (ev.key && KEY_SCENE[ev.key] && okImg(KEY_SCENE[ev.key])) return ret(KEY_SCENE[ev.key], "body");
+    var RECEIPT_RULES = [
+      [/他没有答应|已经回绝过|不掺和|拉来帮手|没有帮手|帮手已满|拉人入伙/, "office-staff"],
+      [/安排罪名|立案核查|安排好的“证据”/, "v9-ev-investigation"],
+      [/打压排挤|调往闲职|挪去了闲职/, "meet-appoint"],
+      [/提拔亲信|受你提携|扶了上去/, "meet-appoint"],
+      [/当面敲打|脸色变了变/, "office-leader"],
+      [/旁敲侧击|警觉地把话岔开|话说到这儿/, "office-staff"],
+      [/暗中查访|把柄与暗线|摸到些新证据|查到了端倪/, "archive-room"],
+      [/替他美言|话递到了/, "office-leader"],
+      [/私下走动|走动看望|聊得投机|上门坐坐|土特产|收下了心意/, "reception-room"],
+      [/单独宴请|酒过三巡|酒桌/, "reception-room"],
+      [/划清界限|把分寸摆明/, "office-staff"],
+      [/考察谈话里放一句|托他让一手|推荐名单|让了一手|让一手/, "meet-org"]
+    ];
+    for (i = 0; i < RECEIPT_RULES.length; i++) {
+      if (RECEIPT_RULES[i][0].test(sAll) && okImg(RECEIPT_RULES[i][1])) return ret(RECEIPT_RULES[i][1], "body");
+    }
     if (intl && BY_ID["intl-summit"]) return ret("intl-summit", "body");
     if (ev.crisis) return ret("command-center", "fb");
     /* 6. 收尾：用机关办公/会议/调研/基层室内实景替代千事件一图的街景兜底 */
@@ -547,7 +573,7 @@
   /* 提示回执与人物结果卡复用同一套类目图规则，挑一张现场图压成窄幅 */
   function tipBanner(t) {
     if (!t) return "";
-    var id = forEvent({ title: t.title, text: t.msg, kicker: t.src || "", id: t.id || "" });
+    var id = forEvent({ title: t.title, text: t.msg, kicker: t.src || "", id: t.id || "", key: t.key || "" });
     return banner(id, { t: "办理回执", h: 112, cls: "hxa-tip" });
   }
   var V9_SCENE = {
