@@ -34,8 +34,8 @@ export default async function (page) {
   })()`);
   ok("开局页进入向导态：标题台压到 170px 以内，首屏能看见正文（正文顶在 370px 以上）",
     a.wiz && a.heroH > 0 && a.heroH <= 170 && a.paneTop > 0 && a.paneTop <= 370, a);
-  ok("七步牌只留序号与步名（副标题隐藏）、整条不高于 70px；草稿标签收到 5 枚以内并单列来路",
-    a.steps === 7 && a.stepsH <= 70 && a.emDisp === "none" && a.ledeDisp === "none" && a.pills <= 5 && a.trait, a);
+  ok("1.0.5 左栏竖向七步牌：序号步名副标题齐备；草稿标签 5 枚以内并单列来路",
+    a.steps === 7 && a.stepsH > 100 && a.emDisp !== "none" && a.pills <= 5 && a.trait, a);
 
   /* A2. 预览步收起重复侧栏 */
   const a2 = await page.eval(`(function(){
@@ -51,8 +51,8 @@ export default async function (page) {
     r.sideBack=getComputedStyle(document.querySelector('.wiz-side')).display;
     return r;
   })()`);
-  ok("人物预览步收掉重复的草稿侧栏，档案与肖像两栏铺开；切回别步侧栏照旧出现",
-    a2.prev && a2.sideDisp === "none" && a2.pvCols === 2 && a2.after === false && a2.sideBack !== "none", a2);
+  ok("1.0.5 人物预览步右侧档案常驻、正文单列铺开；切回别步侧栏仍在",
+    a2.prev && a2.sideDisp !== "none" && a2.pvCols === 1 && a2.after === false && a2.sideBack !== "none", a2);
 
   /* A3. 七步仍可点、下一步/上一步可用 */
   const a3 = await page.eval(`(function(){
@@ -181,7 +181,7 @@ export default async function (page) {
     var p=PATCHNOTES.filter(function(x){return x.v==="0.93.8";})[0]||{};
     return {ver:GAME_VERSION, pv:p.v, name:p.name, items:(p.groups||[]).reduce(function(a,g){return a+g.items.length;},0), build:GAME_BUILD};
   })()`);
-  ok("版本不低于 0.93.8，公告里「清爽与充实」在册且有条目", /^0\.93\.\d+$/.test(c.ver) && c.pv === "0.93.8" && c.name === "清爽与充实" && c.items >= 5, c);
+  ok("版本不低于 0.93.8，公告里「清爽与充实」在册且有条目", (function(){var m=String(c.ver||"").split(".").map(Number);return (m[0]>0)||(m[0]===0&&m[1]===93&&(m[2]||0)>=8);})() && c.pv === "0.93.8" && c.name === "清爽与充实" && c.items >= 5, c);
 
   const errs = page.errors.filter((e) => String(e).indexOf("favicon") < 0);
   ok("无控制台/运行时错误", errs.length === 0, errs.slice(0, 3));

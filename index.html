@@ -5363,6 +5363,166 @@ table.rank tr.me td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
 .stat-fold>summary::before{content:"\25B8 "; color:var(--ink-3);}
 .stat-fold[open]>summary::before{content:"\25BE ";}
 </style>
+<style id="hx-startui-v2">
+/* ============================================================
+   1.0.5 电脑端开局界面重构：顶部世界栏 / 左导航 / 中央主区 / 右人物档案
+   ============================================================ */
+.start-wiz2{padding:22px 26px 52px;align-items:start;}
+.start-wiz2 .sw-card{max-width:1560px;width:100%;background:var(--paper-2);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-lg);overflow:hidden;text-align:left;position:relative;}
+.start-wiz2 .sw-card::before{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:linear-gradient(90deg,var(--seal) 0,var(--seal) 88px,var(--gold) 88px,var(--gold) 100%);z-index:5;}
+.start-wiz2 .hero.sw-top{margin:0;border:0;border-radius:0;padding:15px 26px 13px;background:linear-gradient(135deg,#1D2C3C 0%,#24374A 55%,#1B2836 100%);box-shadow:none;overflow:hidden;}
+.start-wiz2 .hero.sw-top .hero-wm{font-size:170px;bottom:-58px;right:24px;opacity:.045;}
+.start-wiz2 .sw-top-row{display:flex;align-items:center;gap:14px;position:relative;z-index:1;}
+.start-wiz2 .hero-mark svg{width:40px;height:40px;display:block;}
+.start-wiz2 .hero-kicker{font-size:9.5px;letter-spacing:5px;color:#9DB0C4;}
+.start-wiz2 .hero-title{font-size:clamp(22px,2.4vw,28px);letter-spacing:7px;margin-top:1px;color:#F4EEE0;}
+.start-wiz2 .hero-act{margin-left:auto;align-self:center;gap:10px;}
+.start-wiz2 .hero-ver{margin:0;font-size:10.5px;color:#D6E2EE;border-color:rgba(244,238,224,.22);}
+.start-wiz2 .sw-worldbar{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:11px;position:relative;z-index:1;}
+.start-wiz2 .sw-wcell{display:flex;align-items:baseline;gap:6px;padding:4px 11px;border:1px solid rgba(244,238,224,.14);border-radius:999px;background:rgba(255,255,255,.045);}
+.start-wiz2 .sw-wcell span{font-size:10px;letter-spacing:1.6px;color:#93A6BA;}
+.start-wiz2 .sw-wcell b{font-size:12px;font-weight:600;color:#EFE3C8;letter-spacing:.6px;}
+.start-wiz2 .sw-strip{background:linear-gradient(180deg,#F7F3E8,#F2EDDF);border-bottom:1px solid var(--line);padding:9px 26px 6px;}
+.start-wiz2 .sw-strip .hxa-ribbon{margin:0 0 4px;gap:7px;}
+.start-wiz2 .sw-strip .hxa-rib{height:50px;border-radius:7px;}
+.start-wiz2 .sw-strip .hxa-rib figcaption{padding:1px 7px;font-size:9.5px;}
+.start-wiz2 .sw-annc .annc-strip{margin:0;}
+.start-wiz2 .wiz.sw-body{display:grid;grid-template-columns:214px minmax(0,1fr);margin:0;align-items:start;}
+.start-wiz2 .sw-rail{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:18px 12px 20px;background:linear-gradient(180deg,#F6F2E7 0%,#F1EBDD 100%);border-right:1px solid var(--line);}
+.start-wiz2 .sw-rail-h{display:flex;align-items:baseline;justify-content:space-between;padding:0 8px 10px;margin-bottom:8px;border-bottom:1px solid var(--line);}
+.start-wiz2 .sw-rail-h span{font-family:var(--serif);font-size:12px;font-weight:800;letter-spacing:3px;color:var(--navy);}
+.start-wiz2 .sw-rail-h b{font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums;letter-spacing:1px;}
+.start-wiz2 .wiz-steps{display:flex;flex-direction:column;gap:5px;position:static;padding:0;margin:0;background:none;grid-template-columns:none;}
+.start-wiz2 .wstep{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border:1px solid transparent;border-radius:10px;background:transparent;box-shadow:none;transition:background .16s ease,border-color .16s ease,transform .16s ease;}
+.start-wiz2 .wstep:hover{background:#FBF8F0;border-color:var(--line);transform:translateX(2px);}
+.start-wiz2 .wstep i{flex:none;width:25px;height:25px;border-radius:7px;font-size:11.5px;line-height:25px;text-align:center;background:#E7DFCC;color:#6A6252;font-family:var(--serif);font-style:normal;font-weight:700;}
+.start-wiz2 .wstep span{display:block;min-width:0;font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:.8px;color:var(--ink-2);line-height:1.45;white-space:normal;}
+.start-wiz2 .wstep em{display:block;font-style:normal;font-size:10.5px;font-weight:400;letter-spacing:.2px;color:var(--ink-3);margin-top:2px;line-height:1.5;}
+.start-wiz2 .wstep.done i{background:var(--navy);color:#F7F2E6;}
+.start-wiz2 .wstep.done span{color:var(--ink);}
+.start-wiz2 .wstep.on{background:linear-gradient(135deg,#FFFBF2,#FBF1E0);border-color:var(--seal);box-shadow:inset 3px 0 0 var(--seal),0 10px 22px -18px rgba(176,58,46,.55);}
+.start-wiz2 .wstep.on i{background:var(--seal);color:#F7F2E6;}
+.start-wiz2 .wstep.on span{color:var(--navy);}
+.start-wiz2 .sw-rail-foot{margin-top:14px;padding:10px 9px 0;border-top:1px dashed var(--line-2);display:flex;flex-direction:column;gap:2px;}
+.start-wiz2 .sw-rail-foot span{font-size:10.5px;font-weight:700;letter-spacing:1px;color:var(--ink-2);}
+.start-wiz2 .sw-rail-foot em{font-style:normal;font-size:10px;line-height:1.6;color:var(--ink-3);}
+.start-wiz2 .wiz-mini{display:none;}
+.start-wiz2 .wiz-grid{grid-template-columns:minmax(0,1fr) 330px;gap:22px;margin:0;padding:18px 24px 26px;align-items:start;}
+.start-wiz2 .wiz-grid.wiz-preview{grid-template-columns:minmax(0,1fr) 330px;}
+.start-wiz2 .wiz-grid.wiz-preview .wiz-side{display:flex;}
+.start-wiz2 .wiz-grid.wiz-preview .pv-wrap{grid-template-columns:minmax(0,1fr);gap:14px;}
+.start-wiz2 .wiz-grid.wiz-preview .porpick{max-width:none;}
+.start-wiz2 .sw-crumb{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:10px;font-size:11px;color:var(--ink-3);}
+.start-wiz2 .sw-crumb-n{padding:2px 9px;border-radius:999px;background:var(--navy);color:#F4EEE0;font-size:10.5px;letter-spacing:1.2px;}
+.start-wiz2 .sw-crumb b{font-family:var(--serif);font-size:13px;letter-spacing:2px;color:var(--navy);}
+.start-wiz2 .sw-crumb-s{font-size:10.5px;letter-spacing:.4px;}
+.start-wiz2 .sw-crumb-bar{margin-left:auto;width:120px;height:4px;border-radius:3px;background:var(--paper-3);overflow:hidden;}
+.start-wiz2 .sw-crumb-bar u{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--seal),var(--gold));transition:width .3s ease;}
+.start-wiz2 .wiz-main{min-width:0;animation:swPaneIn .28s ease both;}
+@keyframes swPaneIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.start-wiz2 .pane{margin-top:0;}
+.start-wiz2 .pane-h{margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line);}
+.start-wiz2 .pane-h h2{font-size:23px;letter-spacing:4px;}
+.start-wiz2 .pane-lede{font-size:13.5px;line-height:1.9;max-width:760px;margin-bottom:12px;}
+.start-wiz2 .step-impact{background:#FBF7EC;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;padding:8px 12px;}
+.start-wiz2 .step-impact b{color:var(--gold);}
+.start-wiz2 .diff-wrap{margin-top:18px;}
+.start-wiz2 .diff-wrap .pane-sub{margin-bottom:8px;}
+.start-wiz2 .diff-grid{gap:10px;}
+.start-wiz2 .diff-card{position:relative;min-height:78px;padding:13px 14px 12px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(180deg,#FFFDF8,#F8F3E7);transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;}
+.start-wiz2 .diff-card:hover{transform:translateY(-2px);border-color:var(--gold);box-shadow:0 10px 24px -18px rgba(60,45,20,.45);}
+.start-wiz2 .diff-card.on{border-color:var(--seal);background:linear-gradient(180deg,#FFF9EF,#FBEFE1);box-shadow:inset 0 0 0 1px rgba(176,58,46,.55),0 12px 26px -20px rgba(176,58,46,.55);}
+.start-wiz2 .diff-card.on::after{content:"";position:absolute;right:11px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--seal);box-shadow:0 0 0 3px rgba(176,58,46,.16);}
+.start-wiz2 .diff-card b{font-family:var(--serif);font-size:15px;letter-spacing:1.6px;color:var(--navy);padding-right:18px;}
+.start-wiz2 .diff-card span{font-size:11.5px;line-height:1.65;color:var(--ink-2);margin-top:5px;}
+.start-wiz2 .diff-card.cust{min-height:0;padding:11px 14px;}
+.start-wiz2 .bg-group{border-radius:13px;background:#FFFDF8;box-shadow:0 1px 2px rgba(35,28,16,.04);}
+.start-wiz2 .bg-gh{padding:12px 15px 3px;}
+.start-wiz2 .bg-gh b{font-size:15px;letter-spacing:2px;}
+.start-wiz2 .bg-cards{padding:2px 13px 12px;gap:9px;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));}
+.start-wiz2 .bg-card{min-height:62px;padding:11px 12px 10px;border-radius:11px;background:linear-gradient(180deg,#FFFDF8,#F8F4EA);transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease;}
+.start-wiz2 .bg-card:hover{transform:translateY(-2px);border-color:var(--gold);box-shadow:0 8px 20px -16px rgba(60,45,20,.4);}
+.start-wiz2 .bg-card b{font-size:14px;letter-spacing:1px;}
+.start-wiz2 .bg-card span{font-size:10.5px;margin-top:3px;}
+.start-wiz2 .bg-card.on{border-color:var(--seal);background:linear-gradient(180deg,#FFF8EE,#FBEFE0);box-shadow:inset 0 0 0 1px rgba(176,58,46,.5);}
+.start-wiz2 .wiz-side{position:sticky;top:14px;gap:12px;}
+.start-wiz2 .brief{border-radius:14px;border-color:var(--line);box-shadow:0 10px 30px -22px rgba(35,28,16,.4);overflow:hidden;background:var(--paper-2);}
+.start-wiz2 .brief-h{padding:11px 15px 10px;background:linear-gradient(135deg,#1D2C3C,#263A4E);border-bottom:2px solid var(--gold);}
+.start-wiz2 .brief-h b{font-size:13px;letter-spacing:4px;color:#F4EEE0;}
+.start-wiz2 .brief-h span{color:#9DB0C4;font-size:10px;}
+.start-wiz2 .brief-b{padding:13px 15px 14px;}
+.start-wiz2 .brief-top{display:flex;gap:12px;align-items:flex-start;}
+.start-wiz2 .brief-face{flex:none;width:78px;border-radius:9px;overflow:hidden;border:1px solid var(--line-2);background:#E4E8ED;box-shadow:0 2px 8px -4px rgba(20,25,30,.35);}
+.start-wiz2 .brief-face .por{width:100%;}
+.start-wiz2 .brief-face .por-ph{width:100%;border-radius:0;border:0;}
+.start-wiz2 .brief-id{flex:1;min-width:0;}
+.start-wiz2 .brief-name{font-size:22px;line-height:1.25;}
+.start-wiz2 .brief-name em{font-size:11px;color:var(--ink-3);}
+.start-wiz2 .brief-kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 9px;margin:9px 0 0;padding-top:8px;border-top:1px dashed var(--line);font-size:11.5px;line-height:1.55;}
+.start-wiz2 .brief-kv dt{color:var(--ink-3);font-size:10.5px;letter-spacing:1px;}
+.start-wiz2 .brief-kv dd{margin:0;color:var(--ink);font-weight:600;}
+.start-wiz2 .brief-radar{margin-top:10px;display:flex;justify-content:center;}
+.start-wiz2 .brief-radar svg{width:100%;max-width:230px;max-height:200px;}
+.start-wiz2 .brief-chips{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;}
+.start-wiz2 .brief-chips span{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px;}
+.start-wiz2 .brief-chips em{font-size:10.5px;color:var(--ink-2);white-space:nowrap;}
+.start-wiz2 .brief-chips .bcbar{height:5px;border-radius:3px;background:#E8E0CE;}
+.start-wiz2 .brief-chips .bcbar u{background:linear-gradient(90deg,var(--navy),var(--seal));}
+.start-wiz2 .brief-chips b{font-size:11.5px;}
+.start-wiz2 .brief-note{font-size:10.5px;line-height:1.75;color:var(--ink-2);}
+.start-wiz2 .wiz-nav{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);gap:10px;}
+.start-wiz2 .wiz-nav .btn{min-width:112px;padding:10px 18px;font-size:13px;border-radius:9px;}
+.start-wiz2 .wiz-nav .btn.seal{background:linear-gradient(180deg,#BC4437,#A5342A);box-shadow:0 8px 20px -12px rgba(176,58,46,.6);}
+.start-wiz2 .wiz-nav .btn.seal:hover{filter:brightness(1.05);}
+@media (prefers-reduced-motion:reduce){.start-wiz2 .wiz-main{animation:none;}}
+@media (max-width:1180px){
+  .start-wiz2{padding:16px 16px 44px;}
+  .start-wiz2 .wiz-grid,.start-wiz2 .wiz-grid.wiz-preview{grid-template-columns:minmax(0,1fr) 300px;padding:16px 18px 22px;gap:16px;}
+  .start-wiz2 .wiz.sw-body{grid-template-columns:minmax(0,1fr);}
+  .start-wiz2 .sw-rail{position:static;max-height:none;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line);overflow:visible;}
+  .start-wiz2 .sw-rail-h,.start-wiz2 .sw-rail-foot{display:none;}
+  .start-wiz2 .wiz-steps{flex-direction:row;gap:6px;overflow-x:auto;padding-bottom:2px;}
+  .start-wiz2 .wstep{flex:none;min-width:140px;padding:7px 10px;}
+  .start-wiz2 .wstep em{display:none;}
+}
+@media (max-width:960px){
+  .start-wiz2 .wiz-grid,.start-wiz2 .wiz-grid.wiz-preview{grid-template-columns:minmax(0,1fr);}
+  .start-wiz2 .wiz-side{position:static;order:0;}
+  .start-wiz2 .wiz-grid.wiz-preview .wiz-side{display:flex;}
+}
+@media (max-width:640px){
+  .start-wiz2{padding:8px 0 36px;}
+  .start-wiz2 .sw-card{border-radius:0;border-left:0;border-right:0;}
+  .start-wiz2 .hero.sw-top{padding:11px 14px 10px;}
+  .start-wiz2 .hero.sw-top .hero-wm{display:none;}
+  .start-wiz2 .hero-title{font-size:21px;letter-spacing:5px;}
+  .start-wiz2 .sw-worldbar{gap:4px 5px;margin-top:8px;}
+  .start-wiz2 .sw-wcell{padding:2px 8px;}
+  .start-wiz2 .sw-wcell span{font-size:9px;letter-spacing:1px;}
+  .start-wiz2 .sw-wcell b{font-size:10.5px;}
+  .start-wiz2 .sw-strip{padding:6px 14px 4px;}
+  .start-wiz2 .sw-strip .hxa-ribbon{display:none;}
+  .start-wiz2 .sw-rail{display:none;}
+  .start-wiz2 .wiz-mini{display:flex;align-items:center;gap:8px;padding:8px 14px 4px;background:transparent;}
+  .start-wiz2 .wiz-grid,.start-wiz2 .wiz-grid.wiz-preview{padding:8px 13px 20px;gap:14px;}
+  .start-wiz2 .sw-crumb{margin-bottom:8px;}
+  .start-wiz2 .sw-crumb-bar{display:none;}
+  .start-wiz2 .pane-h h2{font-size:19px;}
+  .start-wiz2 .wiz-nav .btn{min-width:0;flex:1;}
+}
+</style>
+<style id="hx-popst-v2">
+.ps-py{display:flex;width:110px;height:8px;border-radius:3px;overflow:hidden;background:#e8e0ce}
+.ps-py u{display:block;height:100%;text-decoration:none}
+.ps-rank-tb td{white-space:nowrap}
+.pn-ledger{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#FFFDF8}
+.pn-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 10px}
+.pn-kpi>div{border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:linear-gradient(180deg,#FFFDF8,#F8F4EA)}
+.pn-kpi span{display:block;font-size:10.5px;letter-spacing:1px;color:var(--ink-3)}
+.pn-kpi b{display:block;font-family:var(--serif);font-size:17px;color:var(--navy);margin-top:2px}
+.pn-kpi i{display:block;font-style:normal;font-size:10.5px;line-height:1.55;color:var(--ink-2);margin-top:3px}
+@media (max-width:760px){.pn-kpi{grid-template-columns:1fr 1fr}}
+</style>
 </head>
 
 <body>
@@ -34983,6 +35143,7 @@ function startOfMonth(){
   try{if(window.HX&&HX.multiVoice&&HX.multiVoice.tickMonth)HX.multiVoice.tickMonth(G);}catch(eMVm){}
   try{if(window.HX&&HX.toneShow&&HX.toneShow.tickMonth)HX.toneShow.tickMonth(G);}catch(eTSm){}
   try{if(window.HX&&HX.budgetMix)HX.budgetMix.tickMonth(G);}catch(eBM){}
+  try{if(window.HX&&HX.pension)HX.pension.tickMonth(G);}catch(ePNm){}
   try{if(window.HX&&HX.xChain)HX.xChain.tickMonth(G);}catch(eXCm){}
   try{if(window.HX&&HX.labFactor)HX.labFactor.tickMonth(G);}catch(eLFm){}
   if(window.HX&&HX.admin&&HX.admin.tick){try{HX.admin.tick(G);}catch(e){}}
@@ -43214,6 +43375,7 @@ function rankUpdate(reports){
   /* 自上而下：省 → 市 → 县 → 乡。父级先涨完，子级才好折回父级那一格。 */
   /* 人口长期结构（0.93.159）：先按 18 个五岁组队列推进全省人口结构与城镇化，再按各省自然增速更新省账人口 */
   try{if(window.HX&&HX.popStruct)HX.popStruct.yearTick(G);}catch(ePS){}
+  try{if(window.HX&&HX.pension)HX.pension.yearTick(G);}catch(ePN){}
   ["prov","city","county","town"].forEach(function(tier){
     var board=G.juris[tier];
     if(!board||!board.list)return;
@@ -51333,6 +51495,7 @@ var SAVE_DEFAULTS={
   cityPopDyn:{y:0,prov:{}},
   /* 人口长期结构（0.93.159）：18 个五岁年龄组队列、城镇化与人力资本；旧档缺省空册，推进一年即生成。 */
   popStruct:{v:1,y:0,startY:0,prov:{},nat:null,hist:[]},
+  pension:null,
   /* 玩家通道规划（0.93.21）：自选城市间高铁/高速走廊的立项、施工与通车档案。 */
   roadPlan:{seq:0,list:[]},
   hhChain:{seq:0,lastYm:0,events:[],seen:{}},
@@ -52058,15 +52221,80 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="1.0.4";
-var GAME_BUILD="2026-12-29.133";
+var GAME_VERSION="1.0.5";
+var GAME_BUILD="2026-12-29.134";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格。
    自 1.0.0 起 GAME_VERSION 与玩家可见版本号一致；1.0.0 之前的 0.93.x
    条目保留在 PATCHNOTES 里作为内部开发档案，不再进入任何玩家可见界面。 */
-var GAME_RELEASE="1.0.4";
+var GAME_RELEASE="1.0.5";
 function playerVersion(){ return (typeof GAME_RELEASE!=="undefined"&&GAME_RELEASE)?GAME_RELEASE:GAME_VERSION; }
 /* <ANNOUNCEMENT_DATA_BEGIN> */
 var HX_ANNOUNCEMENTS=[
+  {
+    "id": "RL-1.0.5-20261229",
+    "version": "1.0.5",
+    "title": "《红线之上》1.0.5 版本更新说明",
+    "category": "update",
+    "date": "2026-12-29",
+    "summary": "电脑端开局界面重构（左导航/顶部世界信息/中央主区/右侧人物档案）；人口结构新增市县年龄金字塔分榜与养老金支出账面；时代方向长期轮换不再锁死两格；拜访新增「带礼登门」。",
+    "pinned": false,
+    "published": true,
+    "isNew": true,
+    "important": false,
+    "saveCompat": {
+      "status": "compatible",
+      "label": "存档兼容性说明",
+      "text": "本次更新与 1.0.0 至 1.0.4 正式版存档兼容，可继续读取原有存档；旧存档缺少的新账目会在读档或跨年时自动补齐。"
+    },
+    "body": [
+      {
+        "quote": "各位玩家：\n感谢大家体验《红线之上》。本次更新主要针对实际发现的问题进行调整，具体内容如下。"
+      },
+      {
+        "h": "一、新增内容"
+      },
+      {
+        "list": [
+          "电脑端开局界面重新排布：左侧固定建档步骤，顶部一条世界信息栏，中央主操作区，右侧人物档案；选省份、出身、入职途径时，右侧头像、籍贯、学历、岗位与属性条随选择即时改写。宽屏按 1920 基准展开，1366×768 与 2560×1440 都能正常使用，手机端保留原单列流程。",
+          "全国地图人口结构面板新增「年龄金字塔分榜」：各地市与所在县区按 65 岁及以上占比排序，可看各市的老龄化、少儿占比、劳动年龄占比与净迁移。市与县区改按各自队列单独推进，不再只按本省结构折算。",
+          "财政预算屏新增「养老金支出账面」：列全国与本级养老金支出、占本级财政收入的比例与同比增减，附最近六年账目；月度拨款不足的部分按季度记进本级财政缺口、推高信访，并影响退休群体的看法。",
+          "拜访同城人物新增「带礼」入口：备一份 120 元薄礼上门，门好进些，对方收下后记情更深（好感与了解小幅上升、欠一份人情）；活期加现金不够时明确提示，不扣精力也不改交情。"
+        ]
+      },
+      {
+        "h": "二、系统优化"
+      },
+      {
+        "list": [
+          "时代方向在 2025 年以后不再只在一两格之间来回：同一调子坐过的届数越多，下一次再上桌要让出越多的分；班子倾向领先很多的老调子仍可连坐，咬得紧的让给还没试过的调子。",
+          "「应知应会」同步补上带礼登门、出门歇脚、人口底账、养老金账面与时代方向让位五条说明。"
+        ]
+      },
+      {
+        "h": "三、问题修复"
+      },
+      {
+        "list": [
+          "修正长局后段时代方向只走过两格的问题，四十年推演后半程能持续换出新的调子。",
+          "修正出行页「在外歇脚」提示在部分状态下不显示的问题。"
+        ]
+      },
+      {
+        "h": "四、其他调整"
+      },
+      {
+        "list": [
+          "本次更新涉及开局界面排布、人口与养老金账目、时代方向轮换与拜访新增入口；不改动原有核心数值与存档结构，旧存档可继续读取。"
+        ]
+      },
+      {
+        "h": "五、存档兼容性说明"
+      },
+      {
+        "p": "本次更新与 1.0.0 至 1.0.4 正式版存档兼容，可继续读取原有存档；旧存档缺少的新账目会在读档或跨年时自动补齐。"
+      }
+    ]
+  },
   {
     "id": "RL-1.0.4-20261229",
     "version": "1.0.4",
@@ -52837,6 +53065,23 @@ function playerNotes(){ return (window.HX&&HX.announce)?HX.announce.legacyNotes(
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"1.0.5",date:"2026-12-29",
+   lead: "电脑端开局界面重构、人口结构两项延伸（市县年龄分榜与养老金支出账面）、时代方向长期轮换，以及拜访新增「带礼登门」。",
+   groups:[
+    {kind:"new",items:[
+      "电脑端开局界面重新排布：左侧固定建档步骤，顶部一条世界信息栏，中央主操作区，右侧人物档案；选省份、出身、入职途径时，右侧头像、籍贯、学历、岗位与属性条随选择即时改写。宽屏按 1920 基准展开，1366×768 与 2560×1440 都能正常使用，手机端保留原单列流程。",
+      "全国地图人口结构面板新增「年龄金字塔分榜」：各地市与所在县区按 65 岁及以上占比排序，可看各市的老龄化、少儿占比、劳动年龄占比与净迁移。市与县区改按各自队列单独推进，不再只按本省结构折算。",
+      "财政预算屏新增「养老金支出账面」：列全国与本级养老金支出、占本级财政收入的比例与同比增减，附最近六年账目；月度拨款不足的部分按季度记进本级财政缺口、推高信访，并影响退休群体的看法。",
+      "拜访同城人物新增「带礼」入口：备一份 120 元薄礼上门，门好进些，对方收下后记情更深（好感与了解小幅上升、欠一份人情）；活期加现金不够时明确提示，不扣精力也不改交情。"
+    ]},
+    {kind:"tune",items:[
+      "时代方向在 2025 年以后不再只在一两格之间来回：同一调子坐过的届数越多，下一次再上桌要让出越多的分；班子倾向领先很多的老调子仍可连坐，咬得紧的让给还没试过的调子。"
+    ]},
+    {kind:"fix",items:[
+      "修正长局后段时代方向只走过两格的问题，四十年推演后半程能持续换出新的调子。",
+      "修正出行页「在外歇脚」提示在部分状态下不显示的问题。"
+    ]}
+   ]},
   {v:"1.0.4",date:"2026-12-29",
    lead: "市级机关入职途径与新闻月更：新增「市直笔杆」起点，新闻中心逐月编发物价就业、交易所行情与地方民生稿并收住单月快讯上限，报到与交谈台词去掉固定人名。",
    groups:[
@@ -56364,7 +56609,8 @@ function wizStepsHtml(){
     return '<i class="dot'+(i<_startStep?" done":i===_startStep?" on":"")+'"></i>';
   }).join("");
   var sub=B.term?(B.cfg.start.n+" · "+B.age+" 岁"):((n?n.shortLabel:"")+" · "+B.age+" 岁 · 人脉 "+B.conn);
-  return '<div class="wiz-mini"><span class="dots">'+dots+'</span>'
+  return '<div class="sw-rail-h"><span>建档流程</span><b>'+(_startStep+1)+' / '+STEPS.length+'</b></div>'
+    +'<div class="wiz-mini"><span class="dots">'+dots+'</span>'
     +'<b>'+esc(STEPS[_startStep].t)+'</b>'
     +'<span>'+(_startStep+1)+"/"+STEPS.length+' · '+esc(sub)+'</span></div>'
     +'<div class="wiz-steps">'+STEPS.map(function(s,i){
@@ -56372,7 +56618,8 @@ function wizStepsHtml(){
     return '<button class="wstep'+(on?" on":"")+(done?" done":"")+'" aria-current="'+(on?"step":"false")+'" onclick="startStepGo('+i+')">'
       +'<i>'+(done?"✓":no[i])+'</i>'
       +'<span>'+esc(s.t)+'<em>'+esc(s.s)+'</em></span></button>';
-  }).join("")+'</div>';
+  }).join("")+'</div>'
+    +'<div class="sw-rail-foot"><span>每一步都可回改</span><em>改动即时写进右侧人物档案</em></div>';
 }
 function wizNavHtml(){
   var STEPS=activeSteps();
@@ -56429,6 +56676,17 @@ function startBriefStats(){
   var age=bgAgeOf(bgP,m);
   return {m:m,sel:sel,band:band,ps:ps,tr:tr,sec:sec,st:st,conn:conn,heat:heat,watch:watch,age:age,bgP:bgP,bgE:bgE};
 }
+function briefFaceHtml(B){
+  try{
+    if(window.HX&&HX.portraits&&HX.portraits.portraitHtml){
+      var n=B.term?null:(originNode(_originPick)||{});
+      var grade=B.term?B.cfg.start.n:(n.label||"科员级");
+      var p=HX.portraits.portraitHtml({grade:grade,track:"party",gender:(_genderPick==="女"?"女":"男")},{player:true,age:B.age,w:78,label:false});
+      if(p)return '<div class="brief-face">'+p+'</div>';
+    }
+  }catch(e){}
+  return "";
+}
 function termBriefHtml(B){
   var cf=B.cfg, nm=String(_pcName||"").trim();
   var chips=ORIGIN_STAT_ORDER.map(function(k){
@@ -56439,14 +56697,17 @@ function termBriefHtml(B){
   return '<div class="brief">'
     +'<div class="brief-h"><b>任前草稿</b><span>点一格，它跟着改</span></div>'
     +'<div class="brief-b">'
+    +'<div class="brief-top">'+briefFaceHtml(B)+'<div class="brief-id">'
     +(nm?'<div class="brief-name">'+esc(nm)+'<em>'+esc(_genderPick||"男")+' · '+B.age+' 岁</em></div>'
        :'<div class="brief-name brief-wait">姓名还没填<em>'+B.age+' 岁</em></div>')
     +'<div class="brief-row"><span class="pill b">'+esc(cf.start.n)+'</span>'
       +'<span class="pill">'+esc(cf.career.n)+'</span>'
       +'<span class="pill'+(_diffPick==="std"?"":" y")+'">难度 · '+esc(diffPickName())+'</span></div>'
     +'<div class="brief-trait">任期：一任十年 · 四项责任状</div>'
-    +'<div class="brief-unit">政务院</div>'
-    +'<div class="brief-sec">公元 '+((typeof altStartYearForPick==="function")?altStartYearForPick():START_YEAR)+' 年 · 受命主政</div>'
+    +'</div></div>'
+    +'<dl class="brief-kv"><dt>初始身份</dt><dd>'+esc(cf.start.n)+'</dd>'
+      +'<dt>履职侧重</dt><dd>'+esc(cf.career.n)+'</dd>'
+      +'<dt>报到地</dt><dd>政务院 · 公元 '+((typeof altStartYearForPick==="function")?altStartYearForPick():START_YEAR)+' 年受命</dd></dl>'
     +((window.HX&&HX.viz)?('<div class="brief-radar">'+HX.viz.radar(ORIGIN_STAT_ORDER.map(function(k){return {l:statName(k),v:B.st[k]||0};}),{aria:"起步八项属性雷达图"})+'</div>'):"")
     +'<div class="brief-chips">'+chips+'</div>'
     +'<div class="brief-hand"><span>'+B.age+' 岁受命</span><span>手头人脉 '+B.conn+' 人</span></div>'
@@ -56471,9 +56732,14 @@ function startBriefHtml(){
     +(B.ps&&B.ps.proj?'<span>待接工程 '+B.ps.proj+' 项</span>':'')
     +(watch?'<span>上任即被关注</span>':'')
     +(B.heat?'<span>举报热值 +'+B.heat+' 起手</span>':'');
+  var hp=regionByKey(hk)||{};
+  var ur=(bgItem("urban",B.bgE.pick.urban)||{}).n||"";
+  var ec=(bgItem("econ",B.bgE.pick.econ)||{}).n||"";
+  var ed=(bgItem("edu",B.bgE.pick.edu)||{}).n||"";
   return '<div class="brief">'
-    +'<div class="brief-h"><b>履历草稿</b><span>点一格，它跟着改</span></div>'
+    +'<div class="brief-h"><b>人物档案</b><span>随选择实时改写</span></div>'
     +'<div class="brief-b">'
+    +'<div class="brief-top">'+briefFaceHtml(B)+'<div class="brief-id">'
     +(nm?'<div class="brief-name">'+esc(nm)+'<em>'+esc(_genderPick||"男")+' · '+B.age+' 岁</em></div>'
        :'<div class="brief-name brief-wait">姓名还没填<em>'+B.age+' 岁</em></div>')
     +'<div class="brief-row"><span class="pill b">'+esc(n.shortLabel)+'</span>'
@@ -56482,6 +56748,13 @@ function startBriefHtml(){
       +(B.sec?'<span class="pill">'+esc(B.sec.n)+'</span>':'')
       +'<span class="pill'+(_diffPick==="std"?"":" y")+'">难度 · '+esc(diffPickName())+'</span></div>'
       +'<div class="brief-trait">来路：'+(B.tr?'<b>'+esc(B.tr.name)+'</b>':'<span>还没选，空着也不欠谁的人情</span>')+'</div>'
+    +'</div></div>'
+    +'<dl class="brief-kv">'
+      +'<dt>籍贯</dt><dd>'+esc(hp.n||"")+' · '+esc(ch.city)+'</dd>'
+      +'<dt>家庭</dt><dd>'+esc([ur,ec].filter(Boolean).join(" · ")||"—")+'</dd>'
+      +'<dt>学历</dt><dd>'+esc(ed||"—")+'</dd>'
+      +'<dt>岗位</dt><dd>'+esc(n.label)+' · '+esc(B.sec?B.sec.n:"待分口")+'</dd>'
+    +'</dl>'
     +'<div class="brief-unit">'+esc(originPlace(n,ch))+'</div>'
     +'<div class="brief-sec">'+esc(ch.city)+' · '+esc(ch.county)+(B.band==="town"?' · '+esc(ch.town):'')+'</div>'
     +((window.HX&&HX.viz)?('<div class="brief-radar">'+HX.viz.radar(ORIGIN_STAT_ORDER.map(function(k){return {l:statName(k),v:B.st[k]||0};}),{aria:"起步八项属性雷达图"})+'</div>'):"")
@@ -56787,22 +57060,58 @@ function confirmStepHtml(hk){
     +'</section>';
 }
 
+function startWorldBarHtml(hk){
+  var hp=regionByKey(hk)||MAP_REGIONS[0];
+  var B=startBriefStats();
+  var wy=(typeof altStartYearForPick==="function")?altStartYearForPick():START_YEAR;
+  var modeN="标准生涯";
+  for(var i=0;i<PLAY_MODES.length;i++)if(PLAY_MODES[i].k===_modePick)modeN=PLAY_MODES[i].n;
+  var pn=B.term?B.cfg.start.n:((originNode(_originPick)||{}).shortLabel||"待定");
+  var cells=[
+    {k:"时代",v:"公元 "+wy+" 年"},
+    {k:"玩法",v:modeN},
+    {k:"难度",v:diffPickName()},
+    {k:"报到省份",v:hp.n},
+    {k:"人物",v:pn+" · "+B.age+" 岁"}
+  ];
+  return '<div class="sw-worldbar">'+cells.map(function(c){
+    return '<div class="sw-wcell"><span>'+esc(c.k)+'</span><b>'+esc(c.v)+'</b></div>';
+  }).join("")+'</div>';
+}
+function startCrumbHtml(){
+  var STEPS=activeSteps(), i=_startStep, pct=Math.round((i+1)/STEPS.length*100);
+  return '<div class="sw-crumb"><span class="sw-crumb-n">第 '+(i+1)+' / '+STEPS.length+' 步</span>'
+    +'<b>'+esc(STEPS[i].t)+'</b><span class="sw-crumb-s">'+esc(STEPS[i].s)+'</span>'
+    +'<i class="sw-crumb-bar"><u style="width:'+pct+'%"></u></i></div>';
+}
 function startHtml(){
   var hk=_homePick||"P06";
   if(!(_startStep>=0&&_startStep<=START_STEPS.length-1))_startStep=0;
-  return '<div class="start start-wiz"><div class="start-card">'
-    +heroHtml()
-    +((window.HX&&HX.assets)?HX.assets.startRibbon():"")
-    /* 官方公告条：一进页就能看到最新公告并进入公告中心，只占一行。 */
-    +patchNotesHtml()
-    +'<div class="wiz">'+wizStepsHtml()
-    +'<div class="wiz-grid'+(_startStep===5?' wiz-preview':'')+'"><div class="wiz-main">'
-      +startStepBodyHtml(hk)
-      +wizNavHtml()
-    +'</div><aside class="wiz-side">'+startBriefHtml()+'</aside></div></div>'
+  var STEPS=activeSteps();
+  return '<div class="start start-wiz start-wiz2"><div class="start-card sw-card">'
+    +'<header class="hero sw-top">'
+      +'<span class="hero-wm" aria-hidden="true">批</span>'
+      +'<div class="sw-top-row">'
+        +'<span class="hero-mark">'+markSvg(42)+'</span>'
+        +'<div class="hero-id"><div class="hero-kicker">架空干部仕途模拟</div><h1 class="hero-title">红线之上</h1></div>'
+        +'<span class="hero-act">'+loadTopHtml()+'<span class="hero-ver">v'+esc(playerVersion())+'</span></span>'
+      +'</div>'
+      +startWorldBarHtml(hk)
+    +'</header>'
+    +'<div class="sw-strip">'
+      +((window.HX&&HX.assets)?HX.assets.startRibbon():"")
+      +'<div class="sw-annc">'+patchNotesHtml()+'</div>'
+    +'</div>'
+    +'<div class="wiz sw-body">'
+      +'<nav class="sw-rail" aria-label="建档步骤">'+wizStepsHtml()+'</nav>'
+      +'<div class="wiz-grid sw-grid'+(_startStep===STEPS.length-2?' wiz-preview':'')+'">'
+        +'<div class="wiz-main sw-main">'+startCrumbHtml()+startStepBodyHtml(hk)+wizNavHtml()+'</div>'
+        +'<aside class="wiz-side sw-side">'+startBriefHtml()+'</aside>'
+      +'</div>'
+    +'</div>'
     +devBarHtml()
     +'<div class="disc">本作人物、地名、机构与事件均为虚构，与现实无关；含严肃写实与克制的讽刺笔法。</div>'
-    +'</div></div></div>';
+    +'</div></div>';
 }
 /* 开发自检入口：默认不出现在页面上（玩家看到的入局页不该有"跑 N 组模拟"那样的按钮）。
    自己要看时在地址后加 ?dev=1（或 &dev=1）。
@@ -67616,6 +67925,7 @@ function mapScreenHtml(){
     body+=((window.HX&&HX.transport&&HX.transport.screenHtml)?HX.transport.screenHtml(s):"");
     body+=((window.HX&&HX.cityPop)?HX.cityPop.panelHtml(s):"");
     body+=((window.HX&&HX.popStruct)?HX.popStruct.panelHtml(s):"");
+    body+=((window.HX&&HX.popStruct&&HX.popStruct.rankPanelHtml)?HX.popStruct.rankPanelHtml(s):"");
     body+='<div class="map-note">'+esc(GEO_NOTE)+'</div>';
   }
   return '<div class="screen"><div class="screen-in">'
@@ -69455,6 +69765,8 @@ function hbTimeBody(){
     +hbRow("磨损","位子越高、年纪越大，身体掉得越快。调去闲职身体损耗会放缓，在要紧的位子上则逐年加重。")
     +hbRow("年底","十二月过完算一年。考核在此定，名次在此定，旧账也在此被人重新对一遍。")
     +hbRow("换届","隔几年一次，整个班子重排。你的位子也在被重排的那一份里。")
+    +hbRow("出门与登门","出一趟门吃一个时段，路费从活期出，不够拿现金补；在外的月份可以住招待所或宾馆歇脚，一月一次。登门同城才去得成，门房按那人的作息挡不挡人；要更稳妥，可在同城那一行点「带礼」，备一份 ¥120 薄礼，门好进些，对方收下也记情。")
+    +hbRow("人口底账","全国地图的人口面板按十八段年龄队列逐年推：出生、死亡、迁移分开算，各省、各市与所在县区各推各的。面板里另有年龄金字塔分榜，按 65 岁及以上占比把地市与县区排开。")
     +hbRow("元旦","一月定这一年的工作口径：本阶段重点核查什么，相关事项就会进入年度记录与评价。");
 }
 
@@ -69690,7 +70002,8 @@ function hbMoneyBody(){
     +hbRow("还债","「债务还本付息」是刚性支出。这一档不给够，到期那一笔就一直往上顶。")
     +hbRow("挤压","债务过线之后会开始挤占你想花的别的科目。那不是提示。")
     +hbRow("本省的底子","同样的钱落在不同的省上，效果不一样。本省的底子见「财政预算」那一屏。")
-    +hbRow("审计","产业扶持与债务这类科目天生招审计。账面好看的那一年，往往是留痕最多的一年。");
+    +hbRow("审计","产业扶持与债务这类科目天生招审计。账面好看的那一年，往往是留痕最多的一年。")
+    +hbRow("养老金账面","财政预算屏底下有一本养老金账：全国与本级各年支出、占本级财政收入的比例与同比增减。月度拨款看当年医疗与社保那一档的安排，拨不足的那一截按季度记进本级财政缺口、推高信访，退休群体的看法也跟着往下走。");
 }
 
 /* 拾 定下来的事：议题落地链 */
@@ -69839,6 +70152,7 @@ function hbEraBody(){
     +hbRow("入行那一年","每一局都从公元 "+START_YEAR+" 年从基层起步，年头与调子都不在入局那一屏挑。开局那几年的风向，由报到时坐在椅子上的那几个人名下的账和这块地眼下疼在哪一头算出来；报到之前屏上不写它叫什么。")
     +hbRow("调子谁定","往后每一届由那一届坐在椅子上的十张桌子各投一次，分最高的那一格上桌；分数表在时代条和中央领导那一屏都翻得到。")
     +hbRow("为什么不连着坐","上一届那一格进冷却，分再高也不许连着坐。哪一头偏得厉害、上一届的账重不重、今年什么在出事，三样都算进分里。")
+    +hbRow("坐久了要让位","同一格在线上坐过的届数越多，下一届再上桌要让出越多的分：按当届分数表的跨度折成几档扣，领先很多的老调子仍可再坐，咬得紧的让给还没试过的调子。")
     +hbRow("同一个名字再来","调色板就这么些格，走到后面必然有格子重来。重来的那一届在屏上标成新的轮次，认的、在查的、放过的那几样与它回来时地上疼在哪一格，都按当届桌上的人和这块地的现值另算，不照抄上一轮。")
     +hbRow("风向改三件事","你能收到哪一批上级文件；你早年埋下的旧账落在哪一年被人翻；下一届走哪一路调子。账面数字本身不按年代改。")
     +hbRow("旧账为什么睡得着","只有大家开始在意这件事的年代才有人去查。早年签下的那一下，可能要等十几年才爆。")
@@ -73107,8 +73421,24 @@ function eraSheetFor(term,recent,fat,pain){
     if(recent[0]===e.id){cool=-99;note="上一届就是它";}
     else if(recent[1]===e.id){cool=-6;note="隔一届又坐";}
     else if(recent[2]===e.id){cool=-2;note="隔两届再坐";}
-    return {id:e.id,name:e.name,team:team,soc:soc,swing:swing,mat:mat,cool:cool,note:note,
+    /* 1.0.5 长期轮换：同一格在线上坐过的届数越多，越往后越要让位给还没试过的调子 ——
+       只罚最近三届会让班子与民情不变的长局在后段锁死在两格之间来回换。
+       罚分不写死点数：班子那一列动辄拉开几十分，固定几分压不住；按本届表上的
+       总分跨度取四成多作一档，领先得够狠的老格子照样能再坐，咬得紧的就让给没试过的。 */
+    var usedN=0;
+    try{var ln=(G&&G.eraLine)?G.eraLine:[];for(var tq=0;tq<term;tq++)if(ln[tq]===e.id)usedN++;}catch(eUN){}
+    return {id:e.id,name:e.name,team:team,soc:soc,swing:swing,mat:mat,cool:cool,note:note,usedN:usedN,
       total:Math.round((team+soc+swing+mat+cool)*10)/10,veto:cool<=-99};
+  });
+  var loT=1e9,hiT=-1e9;
+  rows.forEach(function(r){if(r.veto)return;if(r.total<loT)loT=r.total;if(r.total>hiT)hiT=r.total;});
+  var unitT=Math.max(2.5,(hiT-loT)*0.42);
+  rows.forEach(function(r){
+    if(r.veto||!(r.usedN>0))return;
+    var pen=Math.min(unitT*6,r.usedN*unitT);
+    r.cool=Math.round((r.cool-pen)*10)/10;
+    r.note=(r.note?r.note+"；":"")+"此前已坐过 "+r.usedN+" 届";
+    r.total=Math.round((r.total-pen)*10)/10;
   });
   rows.sort(function(a,b){
     if(b.total!==a.total)return b.total-a.total;
@@ -103112,6 +103442,10 @@ function attachTier(list,tier){
     if (typeof P.startY !== "number" || P.startY <= 0) P.startY = Math.max(1, Math.floor(psFin(G.year, 1)));
     if (!P.prov || typeof P.prov !== "object") P.prov = {};
     if (!Array.isArray(P.hist)) P.hist = [];
+    if (!P.city || typeof P.city !== "object" || Array.isArray(P.city)) P.city = { y: 0, prov: {} };
+    if (!P.city.prov || typeof P.city.prov !== "object") P.city.prov = {};
+    if (!P.county || typeof P.county !== "object" || Array.isArray(P.county)) P.county = { y: 0, prov: {} };
+    if (!P.county.prov || typeof P.county.prov !== "object") P.county.prov = {};
     return P;
   }
 
@@ -103174,6 +103508,9 @@ function attachTier(list,tier){
     pb.forEach(function (e) { var st = P.prov[e.name], w = Math.max(1, psFin(e.pop, 1)); wb += st.b * w; wd += st.d * w; });
     P.nat.b = r2(wb / sumWPop); P.nat.d = r2(wd / sumWPop);
 
+    /* 1.0.5 市/县独立 18 组队列：各市按本省生育率按人均产出修正后独立存续/出生/迁移；
+       县区对玩家原籍省与属地省逐年独立推进，其余省按需折算。 */
+    try { stepSubRegions(G, P, year, med); } catch (eSR) { }
     P.y = year;
     P.hist.push({ y: year, absY: (typeof root.absYearOf === "function") ? root.absYearOf(year) : (2000 + year - 1), pop: P.nat.pop, old65: P.nat.old65, urb: natUrb, edu: natEdu, tfr: P.nat.tfr, b: P.nat.b, d: P.nat.d, natPct: P.nat.natPct });
     if (P.hist.length > 320) P.hist.splice(0, P.hist.length - 320);
@@ -103214,9 +103551,187 @@ function attachTier(list,tier){
       eduK: psCl(yng / 22.9, 0.5, 1.3)
     };
   }
+  /* ---- 1.0.5 市/县独立 18 组队列与分榜（只读派生 + 年度独立推进） ---- */
+  function subHash(s) { return (psHash(s) % 1000) / 1000; }
+  function subOld60(c) { return sumN(c, 12, 18); }
+  function skewByMig(base, rel, seed) {
+    var w = [], s = 0, j;
+    for (j = 0; j < 18; j++) {
+      var coef = (j >= 3 && j <= 12) ? 0.25 : (j >= 13 ? -0.15 : -0.05);
+      var jt = 1 + (subHash(seed + "#" + j) - 0.5) * 0.06;
+      var wj = Math.max(0.05, (1 + coef * rel) * jt) * psFin(base[j], 0);
+      w.push(wj); s += wj;
+    }
+    if (!(s > 0)) return normC(base);
+    return w.map(function (x) { return x / s * 100; });
+  }
+  function subTfr(provTfr, gdp, pop, pGdp, pPop) {
+    var pc = psFin(gdp, 0) / Math.max(1, psFin(pop, 1)), pcP = psFin(pGdp, 0) / Math.max(1, psFin(pPop, 1));
+    var dev = pcP > 0 ? pc / pcP : 1;
+    return psCl(psFin(provTfr, 2.1) + 0.10 * (psCl(dev, 0.4, 2.5) - 1), TFR_FLOOR - 0.05, TFR_CAP);
+  }
+  function stepSubRow(prev, seed, tfr, med, rel, pop) {
+    var c0 = (prev && prev.c && prev.c.length === 18) ? prev.c : skewByMig(INIT_C, rel, seed);
+    var res = stepCohort(c0, tfr, med);
+    var c = skewByMig(res.c, rel, seed);
+    var cum = 0, medAge = 0, m;
+    for (m = 0; m < 18; m++) { cum += c[m]; if (cum >= 50) { medAge = m * 5 + 2.5; break; } }
+    return { c: c.map(r4), old65: r2(sumN(c, 13, 18)), young14: r2(sumN(c, 0, 3)), old60: r2(subOld60(c)),
+      workShare: r2(sumN(c, 3, 13)), medAge: medAge, b: r2(res.b), d: r2(res.d), natPct: r3(res.natPct),
+      mig: r4(rel), pop: pop == null ? null : r2(pop) };
+  }
+  function stepSubRegions(G, P, year, med) {
+    var pb = G.juris && G.juris.prov && G.juris.prov.list ? G.juris.prov.list.filter(function (e) { return e && !e.isNation && e.name; }) : [];
+    if (!pb.length) return;
+    var regs = root.MAP_REGIONS || [];
+    var homeProv = (root.WORLD && root.WORLD.province) || "";
+    var selfProv = "";
+    try {
+      var sr = pb.filter(function (x) { return x.self; })[0];
+      if (sr) selfProv = sr.name;
+    } catch (e0) { }
+    var kOf = {};
+    for (var ri = 0; ri < regs.length; ri++) kOf[regs[ri].n] = regs[ri].k;
+    pb.forEach(function (e) {
+      var k = kOf[e.name]; if (!k) return;
+      var st = P.prov[e.name]; if (!st || !st.c) return;
+      var cities = root.citiesOfProvince ? (root.citiesOfProvince(k) || []) : [];
+      if (!cities.length) return;
+      var pGdp = Math.max(1, psFin(e.gdp, 1)), pPop = Math.max(1, psFin(e.pop, 1));
+      var prevC = (P.city.prov[k] && P.city.prov[k].rows) ? P.city.prov[k].rows : {};
+      var rowsC = {};
+      var tmp = cities.map(function (c) {
+        var f = null;
+        try { f = (HX.cityPop && HX.cityPop.flowOf) ? HX.cityPop.flowOf(k, c.n) : null; } catch (e1) { }
+        var rel = (f && f.pop > 0) ? psCl((f.flow || 0) / f.pop * 300, -0.6, 1.6) : 0;
+        var cpop = (f && f.pop > 0) ? f.pop : psFin(c.pop, pPop / cities.length);
+        var tf = subTfr(st.tfr, psFin(c.gdp, 0), Math.max(1, cpop), pGdp, pPop);
+        var row = stepSubRow(prevC[c.n], k + "|" + c.n, tf, med, rel, cpop);
+        row.tfr = r3(tf);
+        rowsC[c.n] = row;
+        return { c: c, rel: rel, pop: cpop, row: row };
+      });
+      P.city.prov[k] = { y: year, rows: rowsC };
+      if (e.name === homeProv || e.name === selfProv) {
+        var prevK = (P.county.prov[k] && P.county.prov[k].byCity) ? P.county.prov[k].byCity : {};
+        var byCity = {};
+        tmp.forEach(function (t) {
+          var cts = root.countiesOfCity ? (root.countiesOfCity(k, t.c.n) || []) : [];
+          if (!cts.length) return;
+          var prevRows = prevK[t.c.n] || {};
+          var rows = {}, csum = 0;
+          cts.forEach(function (ct) { csum += Math.max(0, psFin(ct.pop, 0)); });
+          var cgdp = Math.max(1, psFin(t.c.gdp, 1)), cpop = Math.max(1, t.pop);
+          cts.forEach(function (ct) {
+            var share = csum > 0 ? Math.max(0, psFin(ct.pop, 0)) / csum : 1 / cts.length;
+            var ctPop = cpop * share;
+            var dev = (psFin(ct.gdp, 0) / Math.max(1, psFin(ct.pop, 1))) / (cgdp / cpop);
+            var rel2 = psCl((psCl(dev, 0.3, 2.5) - 1) * 0.6 + t.rel * 0.5, -0.6, 1.6);
+            var tf2 = subTfr(t.row.tfr, psFin(ct.gdp, 0), Math.max(1, psFin(ct.pop, 1)), cgdp, cpop);
+            var row2 = stepSubRow(prevRows[ct.n], k + "|" + t.c.n + "|" + ct.n, tf2, med, rel2, ctPop);
+            row2.tfr = r3(tf2);
+            rows[ct.n] = row2;
+          });
+          byCity[t.c.n] = rows;
+        });
+        P.county.prov[k] = { y: year, byCity: byCity };
+      }
+    });
+    P.city.y = year; P.county.y = year;
+  }
+  function cityRow(k, cityName) {
+    var P = root.G && root.G.popStruct;
+    return (P && P.city && P.city.prov && P.city.prov[k] && P.city.prov[k].rows) ? (P.city.prov[k].rows[cityName] || null) : null;
+  }
+  function countyRow(k, cityName, countyName) {
+    var P = root.G && root.G.popStruct;
+    return (P && P.county && P.county.prov && P.county.prov[k] && P.county.prov[k].byCity && P.county.prov[k].byCity[cityName]) ? (P.county.prov[k].byCity[cityName][countyName] || null) : null;
+  }
+  function countyStruct(k, cityName, countyName) {
+    var r = countyRow(k, cityName, countyName);
+    if (r && r.c && r.c.length === 18) {
+      return { c: r.c.slice(), old65: r.old65, young14: r.young14, workShare: r.workShare, medAge: r.medAge, rel: r.mig, prov: null, src: "county" };
+    }
+    var cs = cityStruct(k, cityName);
+    if (!cs) return null;
+    var h = subHash(k + "|" + cityName + "|" + countyName) - 0.5;
+    var w = [], s = 0, j;
+    for (j = 0; j < 18; j++) {
+      var jt = 1 + ((j >= 3 && j <= 12) ? 0.12 : (j >= 13 ? -0.10 : 0.04)) * h;
+      var wj = Math.max(0.05, jt) * psFin(cs.c[j], 0);
+      w.push(wj); s += wj;
+    }
+    if (!(s > 0)) return null;
+    var nc = w.map(function (x) { return x / s * 100; });
+    return { c: nc, old65: r2(sumN(nc, 13, 18)), young14: r2(sumN(nc, 0, 3)), workShare: r2(sumN(nc, 3, 13)), medAge: cs.medAge, rel: cs.rel, prov: cs.prov, src: "derived" };
+  }
+  function rankBoard(kind, k, cityName) {
+    var out = [], P = root.G && root.G.popStruct;
+    if (!P) return out;
+    if (kind === "city") {
+      var rows = (P.city && P.city.prov && P.city.prov[k] && P.city.prov[k].rows) ? P.city.prov[k].rows : {};
+      Object.keys(rows).forEach(function (n) {
+        var r = rows[n];
+        out.push({ name: n, old65: r.old65, old60: r.old60, young14: r.young14, workShare: r.workShare, medAge: r.medAge, pop: r.pop, mig: r.mig, natPct: r.natPct });
+      });
+    } else if (kind === "county") {
+      var bc = (P.county && P.county.prov && P.county.prov[k] && P.county.prov[k].byCity) ? P.county.prov[k].byCity[cityName] : null;
+      if (bc) Object.keys(bc).forEach(function (n) {
+        var r = bc[n];
+        out.push({ name: n, old65: r.old65, old60: r.old60, young14: r.young14, workShare: r.workShare, medAge: r.medAge, pop: r.pop, mig: r.mig, natPct: r.natPct });
+      });
+    }
+    out.sort(function (a, b) { return b.old65 - a.old65; });
+    return out;
+  }
+  function pyramidBarHtml(r) {
+    var work = psCl(100 - r.young14 - r.old65, 0, 100);
+    var seg = [[r.young14, "#6aa6d8"], [work, "#4f9a74"], [r.old65, "#c56b5d"]];
+    return '<i class="ps-py">' + seg.map(function (x) { return '<u style="width:' + Math.max(0.5, x[0]).toFixed(1) + '%;background:' + x[1] + '"></u>'; }).join("") + '</i>';
+  }
+  function rankPanelHtml(s) {
+    var G = root.G;
+    if (!G || !s || !s.k || !(s.d >= 1)) return "";
+    var P = G.popStruct;
+    if (!P || !P.city || !P.city.prov) return "";
+    var k = s.k;
+    var city = (root.WORLD && root.WORLD.city) || "";
+    if (!city) { try { var hr = root.homeRegion ? root.homeRegion(k) : null; if (hr && hr.cap) city = hr.cap; } catch (e0) { } }
+    var cb = rankBoard("city", k), kb = city ? rankBoard("county", k, city) : [];
+    if (!cb.length && !kb.length) return "";
+    var reg = null, rs = root.MAP_REGIONS || [];
+    for (var i = 0; i < rs.length; i++) if (rs[i].k === k) reg = rs[i];
+    var h = '<div class="sec-t" style="margin-top:14px">年龄金字塔分榜 <span class="pill">市/县独立 18 组队列</span><span class="pill">' + psEsc(reg ? reg.n : k) + '</span></div>';
+    function table(title, rows, note) {
+      if (!rows.length) return '';
+      var out = '<div class="result"><table class="popst-tb ps-rank-tb"><thead><tr><th>' + title + '</th><th>常住（万）</th><th>0–14 岁</th><th>15–64 岁</th><th>65 岁+</th><th>中位年龄</th><th>年龄构成</th></tr></thead><tbody>';
+      rows.forEach(function (r, idx) {
+        out += '<tr><td>' + (idx + 1) + '. ' + psEsc(r.name) + '</td><td>' + (r.pop != null ? psFin(r.pop, 0).toFixed(1) : '—') + '</td><td>' + r.young14.toFixed(1) + '%</td><td>' + r.workShare.toFixed(1) + '%</td><td><b>' + r.old65.toFixed(1) + '%</b></td><td>' + r.medAge.toFixed(1) + '</td><td>' + pyramidBarHtml(r) + '</td></tr>';
+      });
+      return out + '</tbody></table>' + (note ? '<div class="stat-help" style="margin-top:5px">' + note + '</div>' : '') + '</div>';
+    }
+    h += table('地市（按 65 岁+ 占比降序）', cb, '各市按自己的生育率、存活率与净迁移独立推进 18 组队列，不再只按本省结构折算。');
+    h += table('县区 · ' + psEsc(city) + '（按 65 岁+ 占比降序）', kb, '县区队列同样逐年独立推进（按常住人口加权）；净流入的县偏年轻，净流出的县偏老。');
+    return h;
+  }
   function cityStruct(k, cityName) {
     var P = root.G && root.G.popStruct;
     if (!P || !P.nat) return null;
+    var cr = cityRow(k, cityName);
+    if (cr && cr.c && cr.c.length === 18) {
+      var relNow = 0;
+      try {
+        var flc = (HX.cityPop && HX.cityPop.flowOf) ? HX.cityPop.flowOf(k, cityName) : null;
+        if (flc && flc.pop > 0) relNow = psCl((flc.flow || 0) / flc.pop * 300, -0.6, 1.6);
+      } catch (eFl) { }
+      if (Math.abs(relNow - psFin(cr.mig, 0)) > 0.02) {
+        var sc = skewByMig(cr.c, relNow, k + "|" + cityName);
+        var cm = 0, med2 = 0, mi;
+        for (mi = 0; mi < 18; mi++) { cm += sc[mi]; if (cm >= 50) { med2 = mi * 5 + 2.5; break; } }
+        return { c: sc, old65: r2(sumN(sc, 13, 18)), young14: r2(sumN(sc, 0, 3)), workShare: r2(sumN(sc, 3, 13)), medAge: med2, rel: r4(relNow), prov: null, src: "city" };
+      }
+      return { c: cr.c.slice(), old65: cr.old65, young14: cr.young14, workShare: cr.workShare, medAge: cr.medAge, rel: cr.mig, prov: null, src: "city" };
+    }
     var regs = root.MAP_REGIONS || [], provName = null;
     for (var i = 0; i < regs.length; i++) if (regs[i].k === k) { provName = regs[i].n; break; }
     var st = provName && P.prov ? P.prov[provName] : null;
@@ -103274,7 +103789,189 @@ function attachTier(list,tier){
   }
 
   HX.popStruct = { ensure: ensure, yearTick: yearTick, growthOf: growthOf, provOf: provOf, panelHtml: panelHtml, stepCohort: stepCohort, MORT: MORT, M85: M85, INIT_C: INIT_C,
-    ageShiftOf: ageShiftOf, cadreShift: cadreShift, hhFactors: hhFactors, cityStruct: cityStruct };
+    ageShiftOf: ageShiftOf, cadreShift: cadreShift, hhFactors: hhFactors, cityStruct: cityStruct,
+    countyStruct: countyStruct, cityRow: cityRow, countyRow: countyRow, rankBoard: rankBoard, rankPanelHtml: rankPanelHtml };
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+
+/* ===== 养老金绝对支出账面（1.0.5） =====
+   按「60 岁及以上领取人数 × 人均年标准」逐年算绝对额：全国口径与玩家本级口径两本账；
+   领取人数取人口队列真实结果（市/县独立队列、省级队列、全国汇总），人均标准随发展逐年抬升；
+   医疗养老账实际拨款（五本账执行比例 × 执行率 × 约 56% 用于养老发放）低于当月应发额时形成缺口，
+   季末转为财政、信访与退休群体满意度压力，年末账面留档可回看。 */
+(function (root) {
+  "use strict";
+  var HX = root.HX = root.HX || {};
+  function fin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
+  function r1(v) { return Math.round(fin(v, 0) * 10) / 10; }
+  function r2(v) { return Math.round(fin(v, 0) * 100) / 100; }
+  function fmtYi(wan) { var v = fin(wan, 0) / 10000; return (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1)) + " 亿元"; }
+  function ensure(G) {
+    if (!G) return null;
+    var P = G.pension;
+    if (!P || typeof P !== "object" || Array.isArray(P)) P = G.pension = { v: 1, y: 0, rows: [], last: null, acc: null };
+    if (!Array.isArray(P.rows)) P.rows = [];
+    P.v = 1;
+    return P;
+  }
+  function benefitOf(G) {
+    var P = G && G.popStruct;
+    var y0 = (P && P.startY) ? P.startY : Math.floor(fin(G && G.year, 1));
+    var devY = Math.max(0, Math.floor(fin(G && G.year, 1)) - y0);
+    return r2(1.15 * Math.pow(1.045, Math.min(60, devY)));
+  }
+  function share60(c, fallback) {
+    if (!c || c.length !== 18) return fallback == null ? 16.5 : fallback;
+    var s = 0; for (var i = 12; i < 18; i++) s += fin(c[i], 0);
+    return s;
+  }
+  function yearTick(G) {
+    var P = ensure(G); if (!P) return null;
+    var PS = G.popStruct;
+    if (!PS || !PS.nat || !PS.nat.c) return P.last;
+    var year = Math.floor(fin(G.year, 1));
+    if (P.y === year && P.last) return P.last;
+    var ben = benefitOf(G);
+    var natPop = fin(PS.nat.pop, 0);
+    var natShare = share60(PS.nat.c, PS.nat.old65);
+    var natRet = natPop * natShare / 100;
+    var natSpend = natRet * ben * 10000;
+    var selfRow = null; try { if (typeof root.selfJurisRow === "function") selfRow = root.selfJurisRow(); } catch (e0) { }
+    var tier = "county";
+    try { if (root.ROLES && G && root.ROLES[G.rank]) tier = root.ROLES[G.rank].tier || "county"; } catch (eT) { }
+    var locName = selfRow && selfRow.name ? selfRow.name : "";
+    var locPop = selfRow ? fin(selfRow.pop, 0) : 0;
+    var locShare = natShare, src = "全国均值折算";
+    try {
+      var k = G.home || (root.WORLD && root.WORLD.home) || "P06";
+      var cityN = (G.place2 && G.place2.city) || (root.WORLD && root.WORLD.city) || "";
+      var ctyN = (G.place2 && G.place2.county) || (root.WORLD && root.WORLD.county) || "";
+      if (tier === "nation" || tier === "state") {
+        locShare = natShare; src = "全国队列";
+      } else if (tier === "town" || tier === "county") {
+        var ks = (HX.popStruct && HX.popStruct.countyStruct) ? HX.popStruct.countyStruct(k, cityN, ctyN) : null;
+        if (ks && ks.c) { locShare = share60(ks.c, locShare); src = ks.src === "county" ? "县区独立队列" : "县区折算队列"; }
+      } else if (tier === "city") {
+        var kc = (HX.popStruct && HX.popStruct.cityStruct) ? HX.popStruct.cityStruct(k, cityN) : null;
+        if (kc && kc.c) { locShare = share60(kc.c, locShare); src = kc.src === "city" ? "地市独立队列" : "地市折算队列"; }
+      } else {
+        var provName = (root.WORLD && root.WORLD.province) || "";
+        var pst = PS.prov && PS.prov[provName];
+        if (pst && pst.c) { locShare = share60(pst.c, locShare); src = "本省队列"; }
+      }
+    } catch (e1) { }
+    var locRet = locPop * locShare / 100;
+    var locSpend = locRet * ben * 10000;
+    var rev = 0;
+    try { var led = (typeof root.selfJurisLedger === "function") ? root.selfJurisLedger() : null; rev = led ? fin(led.revenue, 0) : 0; } catch (e2) { }
+    var ratio = rev > 0 ? r2(locSpend / rev * 100) : null;
+    var prev = P.rows.length ? P.rows[P.rows.length - 1] : null;
+    var grow = (prev && prev.natSpend > 0) ? r2((natSpend / prev.natSpend - 1) * 100) : null;
+    var row = {
+      y: year, absY: (typeof root.absYearOf === "function") ? root.absYearOf(year) : year, ben: ben,
+      natPop: r1(natPop), natRet: r1(natRet), natSpend: Math.round(natSpend), natShare: r2(natShare),
+      locName: locName, locTier: tier, locPop: r1(locPop), locRet: r1(locRet), locSpend: Math.round(locSpend), locShare: r2(locShare), src: src,
+      rev: Math.round(rev), ratio: ratio, grow: grow, paid: 0, gap: 0
+    };
+    P.rows.push(row);
+    while (P.rows.length > 40) P.rows.shift();
+    P.y = year; P.last = row;
+    P.acc = { y: year, due: 0, funded: 0, gap: 0 };
+    P._gapLogged = 0;
+    return row;
+  }
+  function tickMonth(G) {
+    var P = ensure(G); if (!P) return null;
+    var yr = Math.floor(fin(G.year, 1));
+    var row = P.last;
+    if (!row || row.y !== yr) { try { row = yearTick(G); } catch (e0) { } }
+    if (!row) return null;
+    var due = row.locSpend / 12;
+    var pool = 0, shareMed = 26, rate = 1;
+    try {
+      if (HX.budgetMix && HX.budgetMix.ensure) {
+        var B = HX.budgetMix.ensure(G);
+        var pw = HX.budgetMix.poolWanOf ? HX.budgetMix.poolWanOf(G) : null;
+        pool = pw ? fin(pw.pool, 0) : 0;
+        shareMed = fin(B.applied && B.applied.med, 26);
+        rate = fin(B.execRate && B.execRate.med, 1);
+      }
+    } catch (e1) { }
+    var funded = pool * shareMed / 100 * rate * 0.56;
+    if (!P.acc || P.acc.y !== yr) P.acc = { y: yr, due: 0, funded: 0, gap: 0 };
+    P.acc.due += due; P.acc.funded += funded;
+    var gapM = Math.max(0, due - funded);
+    P.acc.gap += gapM;
+    row.paid = Math.round(P.acc.funded);
+    row.gap = Math.round(P.acc.gap);
+    if (fin(G.month, 1) % 3 === 0 && P.acc.gap > 0) {
+      var sev = clamp(P.acc.gap / Math.max(1, row.locSpend / 12) / 3, 0, 1);
+      if (sev > 0.08) {
+        try {
+          if (G.local) {
+            G.local.finance = clamp(fin(G.local.finance, 50) - sev * 1.5, 0, 100);
+            G.local.petition = clamp(fin(G.local.petition, 30) + sev * 1.8, 0, 100);
+          }
+        } catch (e2) { }
+        try {
+          if (HX.intGroups && HX.intGroups.ensure) {
+            var IG = HX.intGroups.ensure(G);
+            if (IG && IG.impulses) IG.impulses.push({ gid: "retired", amt: -r1(sev * 12), left: 2, src: "养老金发放缺口" });
+          }
+        } catch (e3) { }
+        try {
+          if (typeof root.pushLog === "function" && P._gapLogged !== yr) {
+            P._gapLogged = yr;
+            root.pushLog("医疗养老账实际拨款不足，养老金当年出现缺口约 " + fmtYi(P.acc.gap) + "，退休群体议论纷纷。", "warn");
+          }
+        } catch (e4) { }
+      }
+    }
+    return { due: r1(due), funded: r1(funded), gap: r1(gapM) };
+  }
+  function panelHtml() {
+    var G = root.G; if (!G) return "";
+    var P = ensure(G);
+    var row = P.last;
+    if (!row) { try { row = yearTick(G); } catch (e) { row = null; } }
+    if (!row) return "";
+    var hist = P.rows.slice(-6).reverse();
+    var h = '<div class="pn-ledger"><div class="sec-t">养老金支出账面 <span class="pill">领取人数 × 人均标准 · 绝对额</span><span class="pill">' + esc(row.absY) + ' 年</span></div>';
+    h += '<div class="pn-kpi">'
+      + '<div><span>全国养老金支出</span><b>' + fmtYi(row.natSpend) + '</b><i>领取 ' + row.natRet.toFixed(1) + ' 万人 · 人均 ' + row.ben.toFixed(2) + ' 万元/年</i></div>'
+      + '<div><span>本级养老金支出</span><b>' + fmtYi(row.locSpend) + '</b><i>' + esc(row.locName || "本级") + ' · 领取 ' + row.locRet.toFixed(1) + ' 万人（' + esc(row.src) + '）</i></div>'
+      + '<div><span>占本级财政收入</span><b>' + (row.ratio != null ? row.ratio.toFixed(1) + '%' : '—') + '</b><i>本年已拨 ' + fmtYi(row.paid || 0) + ' · 缺口 ' + fmtYi(row.gap || 0) + '</i></div>'
+      + '<div><span>支出同比</span><b>' + (row.grow != null ? (row.grow >= 0 ? '+' : '') + row.grow.toFixed(1) + '%' : '—') + '</b><i>随领取人数与标准逐年抬升</i></div>'
+      + '</div>';
+    h += '<div class="result"><table class="popst-tb pn-tb"><thead><tr><th>年度</th><th>全国支出</th><th>本级支出</th><th>本级领取（万人）</th><th>人均标准（万元/年）</th><th>占本级收入</th><th>同比</th></tr></thead><tbody>';
+    hist.forEach(function (r) {
+      h += '<tr><td>' + r.absY + '</td><td>' + fmtYi(r.natSpend) + '</td><td>' + fmtYi(r.locSpend) + '</td><td>' + r.locRet.toFixed(1) + '</td><td>' + r.ben.toFixed(2) + '</td><td>' + (r.ratio != null ? r.ratio.toFixed(1) + '%' : '—') + '</td><td>' + (r.grow != null ? ((r.grow >= 0 ? '+' : '') + r.grow.toFixed(1) + '%') : '—') + '</td></tr>';
+    });
+    h += '</tbody></table><div class="stat-help" style="margin-top:6px">养老金按「60 岁及以上领取人数 × 人均年标准」逐年算绝对额，领取人数取人口队列真实结果（市/县按独立队列，省级按本省队列，中央按全国）；医疗养老账约 56% 用于养老发放，实际拨款低于当月应发额时形成缺口，季末转为财政、信访与退休群体满意度压力。</div></div></div>';
+    return h;
+  }
+  HX.pension = { ensure: ensure, yearTick: yearTick, tickMonth: tickMonth, panelHtml: panelHtml, benefitOf: benefitOf };
+  function wire() {
+    if (root.__pensionWired) return true;
+    if (typeof root.budgetHtml !== "function") return false;
+    var orig = root.budgetHtml;
+    root.budgetHtml = function () {
+      var h = orig.apply(this, arguments);
+      try {
+        var tag = '</div></div></div>';
+        var ix = h.lastIndexOf(tag);
+        if (ix >= 0) return h.slice(0, ix) + panelHtml() + h.slice(ix);
+      } catch (e) { }
+      return h;
+    };
+    root.__pensionWired = true;
+    return true;
+  }
+  if (typeof setTimeout === "function") {
+    var tries = 0, tm = setInterval(function () { tries++; if (wire() || tries > 20) clearInterval(tm); }, 120);
+    setTimeout(wire, 0);
+  }
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
 /* 一个省当年的地市名录。entry 存在 = 这一行就在榜单上（有主官、有综合分）。 */
@@ -147482,7 +148179,7 @@ function meetOrdersCardHtml(){
   }
 
   /* 登门：门房 → D20 → 进谈话 */
-  function meet(G, id) {
+  function meet(G, id, opt) {
     if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
     if (G.screen !== "visit") return { ok: false, err: "先在拜访页上" };
     var n = root.findNpc(id);
@@ -147520,9 +148217,23 @@ function meetOrdersCardHtml(){
       try { root.save(); root.render(); } catch (e) { }
       return { ok: false, err: line, gate: true };
     }
+    /* 1.0.5 带礼登门：空手上门是日常，提一份薄礼是心意 —— 花的是自己的钱，换的是门好进一点 */
+    var gift = !!(opt && opt.gift), giftAmt = 0;
+    if (gift) {
+      var ymG = fin(G.year, 1) * 12 + fin(G.month, 1);
+      var gk = "gift|" + id + "|" + ymG + "|" + fin(G.sched && G.sched.cur, 0);
+      var Wg = null;
+      try { Wg = root.HX.wealth.ensure(G); } catch (eG) { Wg = null; }
+      if (!Wg) return { ok: false, err: "账户读不出来" };
+      var needG = 120, postG = null;
+      if (Wg.demand + 0.005 >= needG) postG = root.HX.wealth.post(G, { t: "gift", from: "demand", to: "ext", amt: needG, key: gk + "|d", note: "登门带礼（" + n.name + "）" });
+      else if (Wg.cash + 0.005 >= needG) postG = root.HX.wealth.post(G, { t: "gift", from: "cash", to: "ext", amt: needG, key: gk + "|c", note: "登门带礼（" + n.name + "）" });
+      if (!postG || !postG.ok) return { ok: false, err: "手头活期加现金凑不齐一份薄礼（¥120）" };
+      giftAmt = needG;
+    }
     /* 见不见：交情深、约过的、脾气对路的，门就好进 */
     var rate = 50 + rel.like * .35 + rel.trust * .12 + fin(rel.known, 0) * .15
-      - d.pride * 14 - d.guile * 6 + (appt ? 12 : 0) + (dr.free ? 0 : -6);
+      - d.pride * 14 - d.guile * 6 + (appt ? 12 : 0) + (dr.free ? 0 : -6) + (gift ? 18 : 0);
     rate = clamp(rate, 8, 95);
     /* 见没见着心里照算，不摊骰面：登门是日常往来，不是赌一把 */
     var ok = (hash32("v|" + id + "|" + fin(G.year, 1) + fin(G.month, 1) + "|" + fin(G.sched && G.sched.cur, 0)) % 100 < rate);
@@ -147540,6 +148251,12 @@ function meetOrdersCardHtml(){
     S.n++;
     S.appts = S.appts.filter(function (a) { return a.id !== id; });
     G.energy = clamp(fin(G.energy, 0) - 5, 0, 100);
+    if (giftAmt > 0) {
+      rel.like = clamp(fin(rel.like, 0) + 2, -100, 100);
+      rel.known = clamp(fin(rel.known, 0) + 2, 0, 100);
+      rel.favor = fin(rel.favor, 0) + 1;
+      try { if (typeof root.pushLog === "function") root.pushLog("登门带了一份薄礼（¥" + giftAmt + "），" + n.name + "收下了。", "up"); } catch (eGf) { }
+    }
     try { if (typeof root.remember === "function") root.remember(n, "你登门拜访（" + (w.city || "") + "）", "good"); } catch (e) { }
     try { if (typeof root.closeScreen === "function") root.closeScreen(); } catch (e) { }
     try { if (HX.items && HX.items.visApply) HX.items.visApply(G, n); } catch (eVG) { }
@@ -147661,7 +148378,8 @@ function meetOrdersCardHtml(){
           + "<em>" + esc(proxLabel(x.prox, a, x.w)) + " · " + esc(locTxt(x.w)) + "</em></span>"
           + "<span class='vs-btns'>" + st
           + (x.appt ? "" : "<button class='mini-btn' onclick=\"HX.visit.actBook('" + x.id + "')\">递话</button>")
-          + "<button class='mini-btn' onclick=\"HX.visit.actMeet('" + x.id + "')\">登门</button></span></div>";
+          + "<button class='mini-btn' onclick=\"HX.visit.actMeet('" + x.id + "')\">登门</button>"
+          + "<button class='mini-btn' onclick=\"HX.visit.actMeetGift('" + x.id + "')\" title='备一份 ¥120 薄礼，门好进些，对方也记情'>带礼</button></span></div>";
       }).join("") : "<div class='vs-row'><span class='vs-st'>这一市眼下没有能当面见的人。</span></div>")
       + (same.length > 12 ? "<div class='vs-more'><button class='mini-btn' onclick=\"HX.visit.toggleMore('same')\">" + (MORE.same ? "收起，只看前 12 位" : "展开其余 " + (same.length - 12) + " 人") + "</button></div>" : "")
       + "</div>";
@@ -147735,11 +148453,12 @@ function meetOrdersCardHtml(){
     try { root.toast(r.ok ? "话递进去了" : r.err); } catch (e) { }
     try { root.render(); } catch (e) { }
   }
-  function actMeet(id) {
-    var r = meet(root.G, id);
+  function actMeet(id, gift) {
+    var r = meet(root.G, id, gift ? { gift: true } : null);
     if (!r.ok) { try { root.toast(r.err); } catch (e) { } }
     try { root.render(); } catch (e) { }
   }
+  function actMeetGift(id) { actMeet(id, true); }
   function navHint(G) {
     var list = roster(G), same = list.filter(function (x) { return x.same; });
     return "当面见得到 " + same.length + " 人 · 异地 " + (list.length - same.length) + " 人";
@@ -147749,7 +148468,7 @@ function meetOrdersCardHtml(){
   HX.visit = {
     V: V, ensure: ensure, whereOf: whereOf, sameCity: sameCity, apptOf: apptOf,
     book: book, meet: meet, roster: roster, screenHtml: screenHtml, navHint: navHint,
-    go: go, actBook: actBook, actMeet: actMeet, setPick: setPick, errands: errandsOf, deliverHere: deliverHere,
+    go: go, actBook: actBook, actMeet: actMeet, actMeetGift: actMeetGift, setPick: setPick, errands: errandsOf, deliverHere: deliverHere,
     anchorOf: anchorOf, locTxt: locTxt, toggleMore: toggleMore, proxLabel: proxLabel
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
