@@ -50477,10 +50477,37 @@ function spendPage(v,what){
 /* ============================================================
    二十二、引擎 · 三步式剧本（上级视察 / 招商谈判 / 巡视整改）
    ============================================================ */
+/* 上级来视察也分级别：市长来、省长来、部长来、主席来，规格与落账不是一个量级。
+   来的人按你此刻的位子往上取（不会让市长去视察省长），你干得越出彩，越容易招来更高级别。 */
+function inspectWho(G){
+  var rk=fin(G&&G.rank,0), r=new RNG((fin(G&&G.seed,1)*31+fin(G&&G.year,1)*733+fin(G&&G.month,1)*17+7)>>>0);
+  var spot=(fin(G.stats.achievement,30)+fin(G.stats.popularity,45))/2;
+  var pool;
+  if(rk<=4) pool=[{t:"市长",rk:6,mul:0.9,why:"带着市直部门看项目"},
+                   {t:"副省长",rk:7,mul:1.2,why:"听汇报、看现场"},
+                   {t:"省长",rk:8,mul:1.55,why:"带厅局一把手现场办公"}];
+  else if(rk<=6) pool=[{t:"副省长",rk:7,mul:1.05,why:"看分管领域"},
+                       {t:"省长",rk:8,mul:1.45,why:"看全市盘子"},
+                       {t:"部长",rk:10,mul:1.7,why:"带司局调研行业"}];
+  else if(rk<=8) pool=[{t:"部长",rk:10,mul:1.5,why:"对口部委下来看"},
+                       {t:"副总理",rk:11,mul:1.9,why:"带多个部委联合调研"},
+                       {t:"总理",rk:12,mul:2.2,why:"随行一大群，记者跟着"}];
+  else pool=[{t:"总理",rk:12,mul:1.7,why:"听中枢部署落实"},
+             {t:"主席",rk:13,mul:2.2,why:"随行规格最高，镜头全程跟着"},
+             {t:"总议事长",rk:14,mul:2.4,why:"最高规格，一言一行都记在册上"}];
+  var i=0;
+  if(spot>=62&&r.chance(0.5))i=2;
+  else if(spot>=50&&r.chance(0.35))i=1;
+  else{i=r.next()<0.35?1:0;if(i>=pool.length)i=pool.length-1;}
+  var w=pool[i];
+  return {title:w.t,rk:w.rk,mul:w.mul,why:w.why};
+}
 function openFlow(kind,afterSlot){
   if(!G)return;
   var f={kind:kind,step:0,log:[],done:false,meter:0,acc:{},after:!!afterSlot};
-  if(kind==="inspect"){f.title="上级视察";f.script=deep(INSPECT_SCRIPT);}
+  if(kind==="inspect"){f.title="上级视察";f.script=deep(INSPECT_SCRIPT);
+    try{f.who=inspectWho(G);f.title=f.who.title+"视察";
+      f.script[0].d=f.who.title+"明天到（"+f.who.why+"），行程只有半天。你手里的看点不少，但时间只够两三个。";}catch(eW){f.who=null;}}
   else if(kind==="nego"){f.title="招商谈判";f.script=deep(NEGO_SCRIPT);f.meter=42;
     var _r=new RNG(G.seed+G.year*137+G.month*11+3);
     f.company=_r.pick(NEGO_COMPANIES);}
@@ -50509,9 +50536,13 @@ function flowPick(i,el){
     var st=f.script[f.step];
     var op=st.opts[i];
     if(!op)return;
-    applyFx(op.fx,r);
+    var _ofx=op.fx;
+    if(f.kind==="inspect"&&f.who&&f.who.mul&&f.who.mul!==1){
+      try{var _o={};Object.keys(op.fx||{}).forEach(function(k){var v=op.fx[k],a=Array.isArray(v)?v[0]:v,b=Array.isArray(v)?v[1]:v;if(a>0)a=Math.max(1,Math.round(a*f.who.mul));if(b>0)b=Math.max(a,Math.round(b*f.who.mul));_o[k]=Array.isArray(v)?[a,b]:(a>0?a:v);});_ofx=_o;}catch(eX){_ofx=op.fx;}
+    }
+    applyFx(_ofx,r);
     if(typeof behavEvent==="function"){try{
-      behavEvent({id:"flow."+f.kind+"#"+f.step},i,{t:st.t,d:op.t,fx:op.fx});
+      behavEvent({id:"flow."+f.kind+"#"+f.step},i,{t:st.t,d:op.t,fx:_ofx});
       if(op.tone)behavAdd(op.tone>0?"reform":"stability",Math.min(2,Math.abs(op.tone)));
     }catch(e){}}
     if(f.kind==="nego"){f.meter=clamp(f.meter+(op.deal||0),0,100);}
@@ -50526,10 +50557,16 @@ function flowFinish(f,r){
   f.done=true;
   var res={};
   if(f.kind==="inspect"){
-    var good=f.acc.margin;
-    if(good>=2){res={t:"视察圆满",ok:true,msg:"上级对这次视察评价很好，回去后在多个场合表扬了本地工作。"};G.stats.trust=clamp(G.stats.trust+4,0,100);}
-    else if(good>=0){res={t:"视察顺利",ok:true,msg:"视察平稳结束，上级提了几条要求，总体认可。"};G.stats.trust=clamp(G.stats.trust+1,0,100);}
-    else{res={t:"视察出了岔子",ok:false,msg:"现场出了状况，上级临走时脸色不太好，秘书连夜打电话追问细节。"};G.stats.trust=clamp(G.stats.trust-5,0,100);}
+    var good=f.acc.margin, mul=(f.who&&f.who.mul)||1, who=(f.who&&f.who.title)||"上级";
+    if(good>=2){res={t:"视察圆满",ok:true,msg:who+"对这次视察评价很好，回去后在多个场合表扬了本地工作。"};
+      G.stats.trust=clamp(G.stats.trust+Math.max(1,Math.round(4*mul)),0,100);
+      if(mul>=1.5)G.stats.achievement=clamp(G.stats.achievement+Math.round(2*mul),0,100);}
+    else if(good>=0){res={t:"视察顺利",ok:true,msg:who+"视察平稳结束，提了几条要求，总体认可。"};
+      G.stats.trust=clamp(G.stats.trust+Math.max(1,Math.round(1*mul)),0,100);}
+    else{res={t:"视察出了岔子",ok:false,msg:who+"临走时脸色不太好，秘书连夜打电话追问细节。"};
+      G.stats.trust=clamp(G.stats.trust-Math.round(5*mul),0,100);
+      if(mul>=1.5)G.stats.popularity=clamp(G.stats.popularity-Math.round(3*mul),0,100);}
+    res.who=who;res.mul=mul;
   }else if(f.kind==="nego"){
     var m=f.meter,cname=f.company||"企业",_newEnt=null;
     /* 招商成果走 applyFx：政绩倍率（穷地方的增量更显眼）、主责方向加成、
@@ -52228,15 +52265,80 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="1.0.5";
-var GAME_BUILD="2026-12-29.134";
+var GAME_VERSION="1.0.6";
+var GAME_BUILD="2026-12-29.135";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格。
    自 1.0.0 起 GAME_VERSION 与玩家可见版本号一致；1.0.0 之前的 0.93.x
    条目保留在 PATCHNOTES 里作为内部开发档案，不再进入任何玩家可见界面。 */
-var GAME_RELEASE="1.0.5";
+var GAME_RELEASE="1.0.6";
 function playerVersion(){ return (typeof GAME_RELEASE!=="undefined"&&GAME_RELEASE)?GAME_RELEASE:GAME_VERSION; }
 /* <ANNOUNCEMENT_DATA_BEGIN> */
 var HX_ANNOUNCEMENTS=[
+  {
+    "id": "RL-1.0.6-20261229",
+    "version": "1.0.6",
+    "title": "《红线之上》1.0.6 版本更新说明",
+    "category": "update",
+    "date": "2026-12-29",
+    "summary": "出行新增「出差事由」按职务层级开放视察调研、外出招商、跑项目要资金与考察学习；上级来视察按来的人定规格，拜访托人办事按级别差落账。",
+    "pinned": false,
+    "published": true,
+    "isNew": true,
+    "important": false,
+    "saveCompat": {
+      "status": "compatible",
+      "label": "存档兼容性说明",
+      "text": "本次更新与 1.0.0 至 1.0.5 正式版存档兼容，可继续读取原有存档。"
+    },
+    "body": [
+      {
+        "quote": "各位玩家：\n感谢大家体验《红线之上》。本次更新围绕出行、视察与拜访三件事展开：出门办事要按你的职务层级来，上级来视察也按来的人定规格，拜访托人办事同样看级别差，具体内容如下。"
+      },
+      {
+        "h": "一、新增内容"
+      },
+      {
+        "list": [
+          "出行新增「出差事由」：出门前可选只赶路，或办一件公事——下去视察调研、外出招商、跑项目要资金、考察学习。四件事按你的职务与目的地层级开放：副县长去本省邻市是考察取经、去本省省城与中枢是跑资金，下地市视察要省一级才行，中枢领导到省里是视察、不再出去招商或取经；办不成的会写明缘由，不白跑。",
+          "出差办事当场算成色（成算很大/有几分把握/看运气/多半白跑），办成的事落进政绩、口碑、能力、财政、地方经济与在建项目，办砸也照实记一笔；出行屏顶部新增「最近一趟办事」结果卡，写清年月城市、成色、正文、落地项目与每项落账，行程记录也逐段带出。",
+          "视察与调研按位子分分量：省长下地市调研、中枢领导到省城视察，落账比平常重一截；正文按你的职务名称写明这一趟是谁去视察。",
+          "上级来视察按来的人定规格：县级会请来市长、副省长或省长，省级会请来部长、副总理或总理，中枢会请来总理、主席或总议事长；来的人级别越高，现场每一句选择的落账越重，视察圆满或出岔子的后果也随之放大，结果与日志写明是谁来视察。",
+          "拜访谈话里的「争取支持」「求助」「探听消息」「说服」按对方与你的级别差落账：对方高你两级以上应下，才真能顶你跑半年——信任、政绩、财政记进同一本账并写进日志；平级或下级应下只算递了句话。"
+        ]
+      },
+      {
+        "h": "二、系统优化"
+      },
+      {
+        "list": [
+          "出行事由的成算按你的能力、位子、那边认得的人与当地实账当场算，同一个目的地不同月份结果不同，不写死。",
+          "外出招商办成时按概率在本级落地一个在建项目进项目清单，跑项目要资金办成时按概率批下基建、民生或生态项目。"
+        ]
+      },
+      {
+        "h": "三、问题修复"
+      },
+      {
+        "list": [
+          "修正电脑端开局「入职途径」里市级起点副标题误标为「乡镇」的问题，并补齐市级起点的钻孔层级、报到去处与人物档案属地显示。"
+        ]
+      },
+      {
+        "h": "四、其他调整"
+      },
+      {
+        "list": [
+          "本次更新涉及出行事由、上级视察与拜访谈话的落账；不改动存档结构，旧存档可继续读取。"
+        ]
+      },
+      {
+        "h": "五、存档兼容性说明"
+      },
+      {
+        "p": "本次更新与 1.0.0 至 1.0.5 正式版存档兼容，可继续读取原有存档。"
+      }
+    ]
+  },
   {
     "id": "RL-1.0.5-20261229",
     "version": "1.0.5",
@@ -53072,6 +53174,24 @@ function playerNotes(){ return (window.HX&&HX.announce)?HX.announce.legacyNotes(
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"1.0.6",date:"2026-12-29",
+   lead: "出差办事按职务层级来：下去视察调研、外出招商、跑项目要资金、考察学习各按位子开放，上级来视察也按来的人定规格；拜访托人办事同样按位子落账。",
+   groups:[
+    {kind:"new",items:[
+      "出行新增「出差事由」：出门前可选只赶路，或办一件公事——下去视察调研、外出招商、跑项目要资金、考察学习。四件事按你的职务与目的地层级开放：副县长去本省邻市是考察取经、去本省省城与中枢是跑资金，下地市视察要省一级才行，中枢领导到省里是视察、不再出去招商或取经；办不成的会写明缘由，不白跑。",
+      "出差办事当场算成色（成算很大/有几分把握/看运气/多半白跑），办成的事落进政绩、口碑、能力、财政、地方经济与在建项目，办砸也照实记一笔；出行屏顶部新增「最近一趟办事」结果卡，写清年月城市、成色、正文、落地项目与每项落账，行程记录也逐段带出。",
+      "视察与调研按位子分分量：省长下地市调研、中枢领导到省城视察，落账比平常重一截；正文按你的职务名称写明这一趟是谁去视察。",
+      "上级来视察按来的人定规格：县级会请来市长、副省长或省长，省级会请来部长、副总理或总理，中枢会请来总理、主席或总议事长；来的人级别越高，现场每一句选择的落账越重，视察圆满或出岔子的后果也随之放大，结果与日志写明是谁来视察。",
+      "拜访谈话里的「争取支持」「求助」「探听消息」「说服」按对方与你的级别差落账：对方高你两级以上应下，才真能顶你跑半年——信任、政绩、财政记进同一本账并写进日志；平级或下级应下只算递了句话。"
+    ]},
+    {kind:"tune",items:[
+      "出行事由的成算按你的能力、位子、那边认得的人与当地实账当场算，同一个目的地不同月份结果不同，不写死。",
+      "外出招商办成时按概率在本级落地一个在建项目进项目清单，跑项目要资金办成时按概率批下基建、民生或生态项目。"
+    ]},
+    {kind:"fix",items:[
+      "修正电脑端开局「入职途径」里市级起点副标题误标为「乡镇」的问题，并补齐市级起点的钻孔层级、报到去处与人物档案属地显示。"
+    ]}
+   ]},
   {v:"1.0.5",date:"2026-12-29",
    lead: "电脑端开局界面重构、人口结构两项延伸（市县年龄分榜与养老金支出账面）、时代方向长期轮换，以及拜访新增「带礼登门」。",
    groups:[
@@ -146877,6 +146997,272 @@ function meetOrdersCardHtml(){
     try { if (typeof root.pushLog === "function") root.pushLog("在" + labelOf(T.loc) + "的" + st.n + "住了一晚，缓过来 " + (fin(G.energy, 0) - e0) + " 点精力。", "up"); } catch (e) { }
     return { ok: true, cost: st.cost, gained: fin(G.energy, 0) - e0, stay: st.n };
   }
+  /* ---------------- 公务事由（1.0.6） ----------------
+     出一趟门得有一件要办的事：下去调研、外出招商、跑项目要资金、到外省考察学习。
+     事由不写死结果：成色按你此刻的属性、位子、那边认得的人与那地方的实账当场算，
+     办成的事落进政绩、口碑、地方账和在建工地，办砸了也照实记一笔。 */
+  var AGENDA = "";
+  function destKind(loc) {
+    var r = regionByKey(loc && loc.k) || {};
+    return (loc && loc.city && r.cap === loc.city) ? "cap" : "city";
+  }
+  function seedRng(seed) {
+    try { if (typeof root.RNG === "function") return new root.RNG(seed); } catch (e) { }
+    var s = (hash32(String(seed)) >>> 0) || 1;
+    return { next: function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; },
+      range: function (a, b) { return a + Math.floor(this.next() * (b - a + 1)); },
+      chance: function (p) { return this.next() < p; } };
+  }
+  function localTier(G) { try { return ((root.ROLES && root.ROLES[fin(G && G.rank, 0)]) || {}).tier || ""; } catch (e) { return ""; } }
+  function canOwnProj(G) {
+    var rk = fin(G && G.rank, 0), t = localTier(G);
+    return rk >= 1 && rk <= 8 && (t === "town" || t === "county" || t === "city" || t === "prov");
+  }
+  function contactsAt(G, loc) {
+    var ns = (G && G.world && G.world.npcs) || [], n = 0, best = null, bestV = -1e9;
+    for (var i = 0; i < ns.length; i++) {
+      var x = ns[i];
+      if (!x || x.alive === false || x.hist) continue;
+      var w = null; try { w = (HX.visit && HX.visit.whereOf) ? HX.visit.whereOf(x) : null; } catch (e) { w = null; }
+      if (!w || w.unknown || w.k !== loc.k || w.city !== loc.city) continue;
+      var rl = null; try { rl = root.getRel ? root.getRel(x.id) : null; } catch (e2) { rl = null; }
+      var kn = rl ? fin(rl.known, 0) : 0;
+      if (kn >= 8) {
+        n++;
+        var v = kn + (rl ? fin(rl.like, 0) * 0.5 + fin(rl.trust, 0) * 0.3 : 0);
+        if (v > bestV) { bestV = v; best = x; }
+      }
+    }
+    return { n: n, best: best };
+  }
+  function destFacts(G, loc) {
+    var reg = regionByKey(loc.k) || {};
+    var ce = null; try { ce = root.cityEntry ? root.cityEntry(loc.k, loc.city) : null; } catch (e) { ce = null; }
+    var gdp = ce ? fin(ce.gdp, 0) : fin(reg.gdp, 0), pop = ce ? fin(ce.pop, 0) : fin(reg.pop, 0);
+    var pc = pop > 0 ? gdp / pop : 0;
+    var provPc = fin(reg.pop, 0) > 0 ? fin(reg.gdp, 0) / fin(reg.pop, 0) : 0;
+    var relPc = provPc > 0 && pc > 0 ? pc / provPc : 1;
+    return { reg: reg, city: loc.city, prov: reg.n || "", gdp: gdp, pop: pop, pc: pc, provPc: provPc, relPc: relPc };
+  }
+  function tierOf(score) { return score >= 70 ? "win" : (score >= 46 ? "ok" : (score >= 28 ? "half" : "no")); }
+  function rateWord(score) { return score >= 70 ? "成算很大" : (score >= 46 ? "有几分把握" : (score >= 28 ? "看运气" : "多半白跑")); }
+  function pickProj(G, types, seed) {
+    try {
+      if (!root.PROJ_TEMPLATES || !canOwnProj(G)) return null;
+      var t = localTier(G), pool = root.PROJ_TEMPLATES.filter(function (p) {
+        return p && (!types || types.indexOf(p.type) >= 0) && (!p.tier || p.tier.indexOf(t) >= 0);
+      });
+      if (!pool.length) return null;
+      var tpl = pool[hash32("pj|" + seed) % pool.length];
+      var r = seedRng(seed + "|p");
+      var p = root.projNew(tpl, "本地申报", r, r.range(8, 20));
+      G.projects = G.projects || [];
+      G.projects.push(p);
+      try { if (root.bumpProjType) root.bumpProjType(p.type); } catch (e2) { }
+      return p;
+    } catch (e) { return null; }
+  }
+  /* ---- 位子与层级（1.0.6）：视察、跑项目、招商都得对得上你的职务 ----
+     同一个目的地，你是副县长、市长还是省长，能办的事、办成的分量都不一样：
+     县长下地市是去汇报对接，省领导下地市才是调研，中枢领导下省里是视察。 */
+  var TIER_IDX = { town: 0, county: 1, city: 2, prov: 3, nation: 4, state: 5 };
+  function myTier(G) { var t = localTier(G); return (t in TIER_IDX) ? TIER_IDX[t] : 0; }
+  function myTitle(G) {
+    try {
+      var rk = fin(G && G.rank, 0);
+      if (root.roleTitle) return root.roleTitle(rk);
+      var r = (root.ROLES || [])[rk] || {};
+      return r.title || "干部";
+    } catch (e) { return "干部"; }
+  }
+  function homeProvKey(G) { return homeLoc(G).k; }
+  function homeCityOf(G) {
+    var h = homeLoc(G), reg = regionByKey(h.k) || {};
+    if (h.k === capKey()) return "";
+    if (h.city && h.city !== reg.cap) return h.city;
+    return "";
+  }
+  function destLevel(loc) {
+    if (!loc || !loc.k) return 2;
+    if (loc.k === capKey()) return 4;      /* 中枢 / 部委 */
+    if (destKind(loc) === "cap") return 3; /* 省城 */
+    return 2;                              /* 地市 */
+  }
+  function agMult(G, loc) {
+    var mt = myTier(G), dl = destLevel(loc);
+    if (mt >= 4 && dl === 3) return 2.0;
+    if (mt >= 4 && dl === 2) return 1.7;
+    if (mt === 3 && dl === 2) return 1.5;
+    return 1 + Math.max(0, mt - dl) * 0.2;
+  }
+  function scaleFx(fx, mul) {
+    if (!fx || !mul || mul === 1) return fx;
+    var o = {};
+    Object.keys(fx).forEach(function (k) {
+      var v = fx[k], a = Array.isArray(v) ? v[0] : v, b = Array.isArray(v) ? v[1] : v;
+      if (a > 0) a = Math.max(1, Math.round(a * mul));
+      if (b > 0) b = Math.max(a, Math.round(b * mul));
+      o[k] = Array.isArray(v) ? [a, b] : (a > 0 ? a : v);
+    });
+    return o;
+  }
+  var AGENDAS = [
+    { k: "survey", n: "下去视察调研", en: 4, d: "按你的位子往下走：听汇报，也自己看点。",
+      fit: function (G, loc) {
+        var mt = myTier(G), dl = destLevel(loc), hp = homeProvKey(G);
+        if (mt >= 4) {
+          if (dl === 4) return "人就在中枢，用不着出门视察";
+          return "";
+        }
+        if (mt === 3) {
+          if (dl === 2 && loc.k === hp) return "";
+          if (dl === 3) return "省城是平级，跨省更轮不到你去视察";
+          return "省领导下地市调研，去外省的地市名不正";
+        }
+        if (mt === 2) return "你是地市的干部，去别的市是考察取经，不是下去视察";
+        if (dl === 4) return "去部委是汇报要钱，不是去视察";
+        return myTitle(G) + "下地市是去汇报对接，不是去视察";
+      },
+      rate: function (G, loc, f, ct, r) {
+        var poor = f.relPc > 0 && f.relPc < 0.9, mt = myTier(G);
+        return clamp(40 + (fin(G.stats.competence, 50) - 50) * 0.35 + fin(G.rank, 0) * 2.2 + mt * 3 + ct.n * 2.5 + (poor ? 6 : 0) + r.range(-14, 14), 5, 95);
+      },
+      run: function (G, loc, f, ct, r, seed, score) {
+        var tier = tierOf(score), poor = f.relPc > 0 && f.relPc < 0.9, mul = agMult(G, loc), role = myTitle(G);
+        var dl = destLevel(loc);
+        var fx = scaleFx(tier === "win" ? { achievement: [3, 6], popularity: [2, 4], competence: [1, 3] }
+          : tier === "ok" ? { achievement: [2, 4], popularity: [1, 3], competence: [0, 2] }
+            : tier === "half" ? { achievement: [1, 2], competence: [0, 1] }
+              : { achievement: [0, 1], popularity: [-1, 0] }, mul);
+        var note = { pc: Math.round(f.pc * 10) / 10, relPc: Math.round(f.relPc * 100) / 100, poor: poor, contacts: ct.n, mul: mul, role: role };
+        var lead = f.city + "人均 " + (f.pc > 0 ? f.pc.toFixed(1) : "—") + " 万，"
+          + (poor ? "比全省均值低 " + Math.round((1 - f.relPc) * 100) + "%" : (f.relPc > 1.08 ? "比全省均值高 " + Math.round((f.relPc - 1) * 100) + "%" : "与全省均值差不多"));
+        var who = ct.best ? ("那边认得的" + ct.best.name + "替你多问了两句") : "没人带路，下面安排的路线都挑好了";
+        var act = dl === 3 ? "到" + f.city + "视察" : "到" + f.city + "调研";
+        var tail = tier === "win" ? role + act + "，绕开安排好的点，在县里看出了真问题：" + lead + "；" + who + "。"
+          : tier === "ok" ? role + act + "，把材料上的数和现场对了对：" + lead + "。"
+            : tier === "half" ? role + act + "，看了几个点，听到的还是挑好的话：" + lead + "。"
+              : role + act + "，一路都有人陪着，脚没沾到土；" + lead + "，可底下的实话一句没问出来。";
+        return { tier: tier, text: tail, fx: fx, note: note };
+      }
+    },
+    { k: "invest", n: "外出招商", en: 6, d: "带着本地的地块与政策出去，找企业谈落地。",
+      fit: function (G) {
+        var mt = myTier(G);
+        if (mt <= 0) return "你还在办文办会，招商轮不到你出面";
+        if (mt >= 4) return "招商是地方的事，中枢不出去谈项目";
+        return "";
+      },
+      rate: function (G, loc, f, ct, r) {
+        var dw = clamp((f.relPc - 0.8) * 0.8, -0.2, 0.5);
+        return clamp(36 + (fin(G.local.economy, 50) - 50) * 0.25 + (fin(G.stats.achievement, 30) - 30) * 0.2
+          + fin(G.rank, 0) * 2 + fin(G.stats.competence, 50) * 0.15 + ct.n * 3 + dw * 30 + r.range(-12, 18), 5, 94);
+      },
+      run: function (G, loc, f, ct, r, seed, score) {
+        var tier = tierOf(score);
+        var fx = tier === "win" ? { economy: [3, 7], finance: [2, 6], achievement: [2, 5] }
+          : tier === "ok" ? { economy: [2, 4], finance: [1, 4], achievement: [1, 3] }
+            : tier === "half" ? { finance: [0, 2], achievement: [0, 1] }
+              : { finance: [-2, 0] };
+        var pj = null;
+        if (tier === "win" && r.chance(0.72)) pj = pickProj(G, ["industry", "logi"], seed + "|iv");
+        var who = ct.best ? ("托" + ct.best.name + "牵的线") : "自己按名录一家家找上门";
+        var tail = tier === "win" ? "在" + f.city + "谈了几家企业，" + who + (pj ? "，签下一份落地意向：" + pj.name + " 进了你的工地。" : "，签下两份投资意向，账上见了回头钱。")
+          : tier === "ok" ? "在" + f.city + "见了几个老板，" + who + "，留了名片与资料，回去再跟。"
+            : tier === "half" ? "在" + f.city + "转了一圈，人家客气，话没谈实。"
+              : "在" + f.city + "吃了闭门羹，这一趟盘缠算是白花了。";
+        return { tier: tier, text: tail, fx: fx, project: pj ? pj.name : "", note: { city: f.city, relPc: Math.round(f.relPc * 100) / 100, contacts: ct.n } };
+      }
+    },
+    { k: "fund", n: "跑项目要资金", en: 5, d: "到上级机关当面汇报，争取资金、试点或立项。",
+      fit: function (G, loc) {
+        var mt = myTier(G), hp = homeProvKey(G), dl = destLevel(loc);
+        if (mt >= 4) return "你在中枢，资金是别人来向你跑，用不着你出门要";
+        if (dl === 4) return "";
+        if (dl === 3 && loc.k === hp) return mt >= 3 ? "你在省里，资金是你批给别人，不是去要" : "";
+        if (dl === 2 && loc.k === hp && loc.city === homeCityOf(G) && mt <= 1) return "";
+        if (dl === 3) return "跑项目要资金得去省城或部委，外省省会不办这个";
+        return "跑项目要资金得去上级机关，同级地市办不了";
+      },
+      rate: function (G, loc, f, ct, r) {
+        var cap = loc.k === capKey(), homeK = homeLoc(G).k, dl = destLevel(loc);
+        if (!cap && loc.k !== homeK) return 8;
+        return clamp(30 + (fin(G.stats.trust, 50) - 50) * 0.45 + (fin(G.stats.achievement, 30) - 30) * 0.2
+          + fin(G.rank, 0) * 1.5 + fin(G.stats.competence, 50) * 0.15 + ct.n * 3.5 + (cap ? -6 : 5) + (dl === 2 ? 2 : 0) + r.range(-14, 14), 5, 92);
+      },
+      run: function (G, loc, f, ct, r, seed, score) {
+        var tier = tierOf(score), cap = loc.k === capKey(), dl = destLevel(loc);
+        var mul = dl === 4 ? 1.4 : (dl === 2 ? 0.85 : 1);
+        var fx = scaleFx(tier === "win" ? { finance: [4, 8], achievement: [2, 4], trust: [1, 3] }
+          : tier === "ok" ? { finance: [2, 5], achievement: [1, 2], trust: [0, 2] }
+            : tier === "half" ? { finance: [1, 2], trust: [-1, 0] }
+              : { trust: [-2, 0] }, mul);
+        var pj = null;
+        if (tier === "win" && r.chance(0.66)) pj = pickProj(G, ["infra", "livelihood", "eco"], seed + "|fd");
+        var where = cap ? "部委" : (dl === 2 ? "市里" : "省里");
+        var who = ct.best ? ("那边" + ct.best.name + "替你引了路") : "只能按程序递材料等回话";
+        var tail = tier === "win" ? "到" + where + "当面把盘子摆开，" + who + (pj ? "，批下来一个项目：" + pj.name + "。" : "，专项资金有了着落。")
+          : tier === "ok" ? "到" + where + "把材料递上去，口子松了一点，还要等下文。"
+            : tier === "half" ? "到" + where + "坐了一上午冷板凳，只听到一句“研究研究”。"
+              : "到" + where + "没找对人，材料退回来，连句话也没带回来。";
+        return { tier: tier, text: tail, fx: fx, project: pj ? pj.name : "", note: { cap: cap, level: dl, contacts: ct.n } };
+      }
+    },
+    { k: "study", n: "考察学习", en: 3, d: "看人家怎么干，把经验带回来。",
+      fit: function (G, loc) {
+        var mt = myTier(G), hp = homeProvKey(G), dl = destLevel(loc);
+        if (mt >= 4) return "你在中枢，到省里市里是视察，不是去取经";
+        if (dl === 4) return "去部委是汇报要钱，不是考察学习";
+        if (dl === 3) return loc.k === hp ? "本省省城不算外省，学不到新东西" : "";
+        if (loc.k !== hp) return "外省地市太远，考察学习是去外省省城";
+        if (loc.city === homeCityOf(G)) return "那是管着你的市里，去那是汇报对接";
+        return mt >= 3 ? "你在省里，去地市是调研，不是去学人家" : "";
+      },
+      rate: function (G, loc, f, ct, r) {
+        return clamp(48 + (fin(G.stats.competence, 50) - 50) * 0.4 + fin(G.rank, 0) * 1.5 + r.range(-12, 12), 10, 94);
+      },
+      run: function (G, loc, f, ct, r, seed, score) {
+        var tier = tierOf(score);
+        var fx = tier === "win" ? { competence: [3, 6], achievement: [1, 3] }
+          : tier === "ok" ? { competence: [2, 4], achievement: [0, 2] }
+            : tier === "half" ? { competence: [1, 2] }
+              : { competence: [0, 1] };
+        var tail = tier === "win" ? "在" + f.city + "蹲了几个点，把人家的做法一条条记下来，回来就能用。"
+          : tier === "ok" ? "在" + f.city + "看了几个现场，记了半本笔记。"
+            : tier === "half" ? "在" + f.city + "走马观花转了一圈，印象不深。"
+              : "到" + f.city + "人生地不熟，接待的人只带你看了一处展板。";
+        return { tier: tier, text: tail, fx: fx, note: { city: f.city, contacts: ct.n } };
+      }
+    }
+  ];
+  function agendasFor(G, loc) {
+    if (!G || !loc || !loc.k || !loc.city) return [];
+    var out = [], f = destFacts(G, loc), ct = contactsAt(G, loc);
+    AGENDAS.forEach(function (a) {
+      var why = "";
+      try { why = a.fit(G, loc) || ""; } catch (e) { why = "这一趟办不了"; }
+      var r = seedRng("agr|" + ay(G) + "|" + fin(G.month, 1) + "|" + fin(G.sched && G.sched.cur, 0) + "|" + loc.k + "|" + loc.city + "|" + a.k);
+      var sc = 0;
+      try { sc = Math.round(a.rate(G, loc, f, ct, r)); } catch (e) { sc = 30; }
+      out.push({ k: a.k, n: a.n, d: a.d, en: a.en, ok: !why, why: why, score: sc, word: rateWord(sc) });
+    });
+    return out;
+  }
+  function resolveAgenda(G, loc, key, idx) {
+    var def = null;
+    for (var i = 0; i < AGENDAS.length; i++) if (AGENDAS[i].k === key) def = AGENDAS[i];
+    if (!def) return null;
+    var f = destFacts(G, loc), ct = contactsAt(G, loc);
+    var seed = "ag|" + ay(G) + "|" + fin(G.month, 1) + "|" + fin(G.sched && G.sched.cur, 0) + "|" + idx + "|" + loc.k + "|" + loc.city + "|" + key;
+    var rr = seedRng("agr|" + ay(G) + "|" + fin(G.month, 1) + "|" + fin(G.sched && G.sched.cur, 0) + "|" + loc.k + "|" + loc.city + "|" + key);
+    var score = Math.round(def.rate(G, loc, f, ct, rr));
+    var r2 = seedRng(seed);
+    var res = def.run(G, loc, f, ct, r2, seed, score);
+    var r3 = seedRng(seed + "|fx");
+    var got = [];
+    try { got = root.applyFx ? root.applyFx(res.fx, r3) : []; } catch (e) { got = []; }
+    return { key: key, n: def.n, tier: res.tier, score: score, text: res.text, fx: got, project: res.project || "", note: res.note || {} };
+  }
   function capKey() {
     var rs = regions();
     for (var i = 0; i < rs.length; i++) {
@@ -146973,7 +147359,7 @@ function meetOrdersCardHtml(){
     return { ok: false, err: "路费 " + yuan(amt) + "，活期加现金不够" };
   }
 
-  function depart(G, k, city, modeK) {
+  function depart(G, k, city, modeK, agendaKey) {
     if (!G || G.ended) return { ok: false, err: "这一局已经收场" };
     if (G.screen && G.screen !== "travel" && G.screen !== "visit") return { ok: false, err: "先在别的页面" };
     var T = ensure(G), from = T.loc, to = { k: k, city: city };
@@ -146985,14 +147371,23 @@ function meetOrdersCardHtml(){
     var m = modesFor(G, km).filter(function (x) { return x.k === modeK; })[0];
     if (!m) return { ok: false, err: "没有这种走法" };
     if (m.why) return { ok: false, err: m.why };
-    if (fin(G.energy, 0) < 6) return { ok: false, err: "精力不够，先歇一口再上路" };
+    var agDef = null;
+    if (agendaKey) {
+      var ags = agendasFor(G, to), hitA = null;
+      for (var ai = 0; ai < ags.length; ai++) if (ags[ai].k === agendaKey) hitA = ags[ai];
+      if (!hitA) return { ok: false, err: "没有这件公事" };
+      if (!hitA.ok) return { ok: false, err: hitA.why };
+      agDef = hitA;
+    }
+    var needEn = 6 + (agDef ? agDef.en : 0);
+    if (fin(G.energy, 0) < needEn) return { ok: false, err: agDef ? "精力不够，办这趟事得先歇一口" : "精力不够，先歇一口再上路" };
     var pr = payTrip(G, T, m.cost, m.n + "去" + city);
     if (!pr.ok) { try { root.toast(pr.err); } catch (e) { } return pr; }
     var idx = T.seq + 1;
     T.seq = idx;
     T.loc = to;
     T.prefMode = m.k;
-    G.energy = clamp(fin(G.energy, 0) - 6, 0, 100);
+    G.energy = clamp(fin(G.energy, 0) - needEn, 0, 100);
     T.trips.unshift({ id: "T" + idx, fk: from.k, fc: from.city, tk: to.k, tc: city, mode: m.n, km: km, cost: m.cost, hours: Math.round(m.hours * 10) / 10, y: ay(G), m: fin(G.month, 1), slot: fin(G.sched && G.sched.cur, 0) });
     if (T.trips.length > 24) T.trips.length = 24;
     var ev0 = null;
@@ -147032,8 +147427,20 @@ function meetOrdersCardHtml(){
       var erN = (HX.visit && HX.visit.deliverHere) ? HX.visit.deliverHere(G, to) : 0;
       if (erN > 0) T.trips[0].errand = erN;
     } catch (eERD) { }
+    var agRes = null;
+    if (agDef) {
+      try { agRes = resolveAgenda(G, to, agDef.k, idx); } catch (eAG) { agRes = null; }
+      if (agRes) {
+        T.last = { y: ay(G), m: fin(G.month, 1), k: to.k, city: to.city, agenda: agRes.key, n: agRes.n, tier: agRes.tier, text: agRes.text, fx: agRes.fx, project: agRes.project };
+        T.trips[0].agenda = agRes.key; T.trips[0].agN = agRes.n; T.trips[0].agTier = agRes.tier; T.trips[0].agText = agRes.text;
+        if (agRes.fx && agRes.fx.length) T.trips[0].agFx = agRes.fx.map(function (g) { return { k: g.k, d: Math.round(g.d * 10) / 10 }; });
+        if (agRes.project) T.trips[0].agProj = agRes.project;
+        try { if (typeof root.pushLog === "function") root.pushLog("出差办事（" + agRes.n + " · " + to.city + "）：" + agRes.text, (agRes.tier === "win" || agRes.tier === "ok") ? "up" : "warn"); } catch (eLg) { }
+        try { if (typeof root.toast === "function") root.toast("出差办事：" + agRes.n + " · " + (agRes.tier === "win" ? "办成了" : agRes.tier === "ok" ? "有眉目" : agRes.tier === "half" ? "只办成一半" : "没办成")); } catch (eT) { }
+      }
+    }
     try {
-      if (G.sched && G.sched.cells) G.sched.cells[G.sched.cur] = { key: "travel", name: m.n + "赴" + city };
+      if (G.sched && G.sched.cells) G.sched.cells[G.sched.cur] = { key: "travel", name: m.n + "赴" + city + (agRes ? " · " + agRes.n : "") };
       if (typeof root.pushLog === "function") root.pushLog(labelOf(from) + "动身，" + m.n + "走了 " + fmtH(m.hours) + "（" + km + " 公里，" + yuan(m.cost) + "），到了" + labelOf(to) + "。", "up");
     } catch (e) { }
     /* 时间按主循环走：一次出行吃掉一个时段（远途记账时已按两段标出） */
@@ -147390,7 +147797,24 @@ function meetOrdersCardHtml(){
     "@media(max-width:760px){.tr-grid{grid-template-columns:1fr}.tr-ppl-list{grid-template-columns:1fr}.tr-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}",
     "@media(max-width:640px){.tr-dests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.tr-chip{border-radius:8px;padding:6px 6px;text-align:center;justify-content:center;flex-wrap:wrap;line-height:1.25;white-space:nowrap;overflow:hidden}.tr-chip em{display:none}.tr-fq-grid{grid-template-columns:1fr}}",
     "@media(min-width:641px){.tr-dests{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:6px}.tr-chip{display:inline-flex;justify-content:space-between;align-items:center;border-radius:8px;white-space:nowrap}}",
-    "@media(max-width:640px){.tr-way .row{grid-template-columns:78px 1fr 64px auto;padding:8px 8px}.tr-way .row:first-child{display:none}.tr-way .row .d{display:none}}"
+    "@media(max-width:640px){.tr-way .row{grid-template-columns:78px 1fr 64px auto;padding:8px 8px}.tr-way .row:first-child{display:none}.tr-way .row .d{display:none}}",
+    ".tr-ags{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;margin-top:8px}",
+    ".tr-ag{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--paper-2);cursor:pointer;min-width:0;font:inherit;color:inherit;transition:border-color .16s ease,background .16s ease,box-shadow .16s ease}",
+    ".tr-ag:hover{border-color:var(--navy,#27384B)}",
+    ".tr-ag b{font-size:13.5px;color:var(--navy);letter-spacing:.5px}",
+    ".tr-ag em{font-style:normal;font-size:11.5px;line-height:1.55;color:var(--ink-2)}",
+    ".tr-ag span{font-size:11px;color:var(--ink-3)}",
+    ".tr-ag.on{background:rgba(39,56,75,.06);border-color:var(--navy,#27384B);box-shadow:0 0 0 1px var(--navy,#27384B) inset}",
+    ".tr-ag.off{opacity:.55;cursor:not-allowed}",
+    ".tr-res{margin-top:10px;border:1px solid var(--line);border-left:4px solid var(--seal,#9a3324);border-radius:10px;padding:10px 13px;background:var(--paper-2)}",
+    ".tr-res.good{border-left-color:#2f5d4a}",
+    ".tr-res-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}",
+    ".tr-res-h b{font-family:var(--serif);font-size:14px;color:var(--navy)}",
+    ".tr-res-h span{font-size:11px;color:var(--ink-3)}",
+    ".tr-res-h em{font-style:normal;margin-left:auto;font-size:11px;color:#2f5d4a;background:rgba(47,93,74,.1);padding:1px 8px;border-radius:10px}",
+    ".tr-res-t{margin-top:5px;font-size:12.5px;line-height:1.75;color:var(--ink-2)}",
+    ".tr-res-fx{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}",
+    ".tr-res-fx span{font-size:11px;padding:1px 8px;border-radius:10px;background:rgba(39,56,75,.07);color:var(--navy)}"
   ].join("");
 
   function screenHtml() {
@@ -147420,6 +147844,14 @@ function meetOrdersCardHtml(){
               + "<button class='mini-btn' onclick=\"HX.travel.stay('hotel')\">宾馆 ¥90 · 回 18</button><em style='font-style:normal;opacity:.65;font-size:11.5px'>一月一次</em>") + "</span>"
         : "<span style='font-size:12px;color:var(--ink-3)'>人在常驻地的可以直接选城出发；在外时这里会出现回常驻地与住店歇脚。</span>")
       + "</div>";
+    if (T.last && T.last.text) {
+      var goodL = (T.last.tier === "win" || T.last.tier === "ok");
+      h += "<div class='tr-res " + (goodL ? "good" : "bad") + "'><div class='tr-res-h'><b>最近一趟办事 · " + esc(T.last.n || "公务") + "</b><span>" + esc(T.last.y + "年" + T.last.m + "月 · " + T.last.city) + "</span>"
+        + (T.last.project ? "<em>落地项目：" + esc(T.last.project) + "</em>" : "") + "</div>"
+        + "<div class='tr-res-t'>" + esc(T.last.text) + "</div>"
+        + ((T.last.fx && T.last.fx.length) ? "<div class='tr-res-fx'>" + T.last.fx.map(function (g) { var nm = ""; try { nm = root.statName ? root.statName(g.k) : g.k; } catch (eS) { nm = g.k; } return "<span>" + esc(nm) + " " + (g.d > 0 ? "+" : "") + (Math.round(g.d * 10) / 10) + "</span>"; }).join("") + "</div>" : "")
+        + "</div>";
+    }
     h += "<div class='tr-map-slot'>" + miniMapHtml(T.loc, cur ? { k: cur.k, city: cur.city } : null, "去") + "</div>";
 
     /* 常去速达：按 T.trips 实账统计最常去的 3 个可达目的地；没有记录时给最近的两座城作起步建议 */
@@ -147489,9 +147921,11 @@ function meetOrdersCardHtml(){
         var extra = [];
         if (t.errand) extra.push("顺手把 " + t.errand + " 句托人带的话带给了那边");
         if (t.carCond !== undefined) extra.push("到站车况剩 " + t.carCond + "%");
+        if (t.agN) extra.push("办事：" + t.agN + "（" + (t.agTier === "win" ? "办成" : t.agTier === "ok" ? "有眉目" : t.agTier === "half" ? "一半" : "没成") + "）");
         return "<div class='it'><span>" + t.y + "年" + t.m + "月 · <b>" + esc(t.mode) + "</b> · " + esc(f) + " → " + esc(to) + "</span><span>" + t.km + " km · " + yuan(t.cost) + "</span>"
           + (extra.length ? "<div class='tr-sub'>" + esc(extra.join("；")) + "</div>" : "")
-          + (t.evt ? "<div class='tr-ev'>" + esc(t.evt) + "</div>" : "") + "</div>";
+          + (t.evt ? "<div class='tr-ev'>" + esc(t.evt) + "</div>" : "")
+          + (t.agText ? "<div class='tr-ev'>" + esc(t.agText) + "</div>" : "") + "</div>";
       }).join("") : "<div class='it'><span>还没有出过远门。上面选一座城、挑一种走法点出发，行程、盘缠、车上见闻与顺路捎话都会记进这本账。</span></div>")
       + "</div></div></div></div>";
     return h;
@@ -147501,14 +147935,22 @@ function meetOrdersCardHtml(){
     var T = ensure(G), cs = [];
     try { cs = (root.citiesOfProvince ? root.citiesOfProvince(T.loc.k) : []) || []; } catch (e) { cs = []; }
     var near = cs.filter(function (c) { return c && c.n && c.n !== T.loc.city; }).length;
-    return "身在 " + labelOf(T.loc) + " · 本省 " + near + " 市可去 · " + regions().length + " 省会可达";
+    return "身在 " + labelOf(T.loc) + " · 本省 " + near + " 市可去 · " + regions().length + " 省会可达 · 出门可办调研/招商/跑项目/考察";
   }
   function previewInnerHtml(G, T, cur) {
     if (!cur) return "";
     var h = "", di = destInfo(G, cur);
     h += destCardHtml(G, cur, di);
+    var ags = agendasFor(G, cur);
+    if (AGENDA && !ags.some(function (a) { return a.k === AGENDA && a.ok; })) AGENDA = "";
+    h += "<div class='tr-h'>此行事由<span>出这趟门要办的事 · 不选就只是赶路</span></div><div class='tr-ags'>";
+    h += "<button type='button' class='tr-ag" + (AGENDA === "" ? " on" : "") + "' onclick=\"HX.travel.setAgenda('')\"><b>只赶路</b><em>不办公事，到了就走人</em><span>不另耗精力</span></button>";
+    ags.forEach(function (a) {
+      h += "<button type='button' class='tr-ag" + (a.ok ? "" : " off") + (AGENDA === a.k ? " on" : "") + "'" + (a.ok ? " onclick=\"HX.travel.setAgenda('" + a.k + "')\"" : " aria-disabled='true'") + "><b>" + esc(a.n) + "</b><em>" + esc(a.ok ? a.d : a.why) + "</em><span>耗精力 " + a.en + (a.ok ? " · " + esc(a.word) + " " + a.score + "%" : "") + "</span></button>";
+    });
+    h += "</div>";
     var modes = modesFor(G, cur.km == null ? 0 : cur.km);
-    h += "<div class='tr-h'>怎么走<span>挑一种 · 到站后世界前进一个时段" + (T.prefMode ? " · 常用走法已标角标" : "") + "</span></div>";
+    h += "<div class='tr-h'>怎么走<span>挑一种 · 到站后世界前进一个时段" + (T.prefMode ? " · 常用走法已标角标" : "") + (AGENDA ? " · 此行办事：" + esc((ags.filter(function (a) { return a.k === AGENDA; })[0] || {}).n || "") : "") + "</span></div>";
     h += "<div class='tr-way'><div class='row'><span>方式</span><span>路上</span><span>路费</span><span>说明</span><span></span></div>"
       + modes.map(function (m) {
         return "<div class='row" + (m.why ? " off" : "") + (m.k === T.prefMode ? " fav" : "") + "'>"
@@ -147516,7 +147958,7 @@ function meetOrdersCardHtml(){
           + "<span>" + (m.hours > 48 ? "两段 · " + fmtH(m.hours) : fmtH(m.hours)) + "</span>"
           + "<span>" + yuan(m.cost) + "</span>"
           + "<span class='d'>" + esc(m.why || m.d) + "</span>"
-          + (m.why ? "<span></span>" : "<span><button class='mini-btn' onclick=\"HX.travel.act('" + cur.k + "','" + esc(cur.city) + "','" + m.k + "')\">出发</button></span>")
+          + (m.why ? "<span></span>" : "<span><button class='mini-btn' onclick=\"HX.travel.act('" + cur.k + "','" + esc(cur.city) + "','" + m.k + "','" + AGENDA + "')\">出发</button></span>")
           + "</div>";
       }).join("") + "</div>";
     h += "<div class='es-note' style='margin-top:8px;font-size:12px'>去到 " + esc(di.cityMode ? cur.city : (cur.n + " · " + cur.city)) + "：一段行程占一个时段，世界照常运转；到站扣 6 点精力" + (di.erHere.length ? "，手上 " + di.erHere.length + " 句托你带的话一到就自动带到。" : "。") + "</div>";
@@ -147565,13 +148007,18 @@ function meetOrdersCardHtml(){
     try { root.render(); } catch (e) { }
     return true;
   }
-  function act(k, city, mode) {
-    var r = depart(root.G, k, city, mode);
+  function act(k, city, mode, agenda) {
+    var ag = (agenda === undefined || agenda === null) ? AGENDA : agenda;
+    var r = depart(root.G, k, city, mode, ag);
     if (!r.ok) { try { root.toast(r.err); } catch (e) { } return; }
     try { root.render(); } catch (e) { }
   }
+  function setAgenda(k) {
+    AGENDA = k || "";
+    if (!refreshTravelDest()) { try { root.render(); } catch (e) { } }
+  }
 
-  HX.travel = { ensure: ensure, depart: depart, modes: modesFor, km: kmOf, homeLoc: homeLoc, label: labelOf, screenHtml: screenHtml, navHint: navHint, setDest: setDest, refreshLocal: refreshTravelDest, act: act, stay: stay, miniMap: miniMapHtml, MODES: MODES, destInfo: destInfo, goVisit: goVisit };
+  HX.travel = { ensure: ensure, depart: depart, modes: modesFor, km: kmOf, homeLoc: homeLoc, label: labelOf, screenHtml: screenHtml, navHint: navHint, setDest: setDest, refreshLocal: refreshTravelDest, act: act, stay: stay, miniMap: miniMapHtml, MODES: MODES, destInfo: destInfo, goVisit: goVisit, agendas: agendasFor, setAgenda: setAgenda, AGENDAS: AGENDAS };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 
 </script>
@@ -149349,6 +149796,47 @@ function meetOrdersCardHtml(){
     } catch (e) { }
   }
 
+  /* 拜访托人办事按位子来（1.0.6）：同一句「争取支持」，对方比你高两级和低一级，
+     能替你办成的事完全不同 —— 前者一句话顶你跑半年，后者只能应个声。
+     应下的结果走 applyFx，进的是同一本账（信任/政绩/财政），不是只涨一点好感。 */
+  function visitBacking(G, S, n, rel, topic, tier, rng) {
+    if (!G || !n || !topic) return null;
+    if (["support", "help", "intel", "persuade"].indexOf(topic.k) < 0) return null;
+    if (tier !== "win" && tier !== "ok") return null;
+    var my = fin(G.rank, 0), theirs = my;
+    try { if (typeof root.npcRankFine === "function") theirs = fin(root.npcRankFine(n), my); } catch (e) { }
+    var gap = theirs - my;
+    if (gap < 1) {
+      if (tier === "win" && topic.k === "support") {
+        var t0 = rng.range(0, 1);
+        if (t0 > 0) { try { root.applyFx({ trust: [1, 1] }, rng); } catch (e) { } return { gap: gap, tags: ["替你递了句话"] }; }
+      }
+      return { gap: gap, tags: [] };
+    }
+    var tags = [], fx = {};
+    if (topic.k === "support") {
+      if (gap >= 2) { fx = { trust: [1, 2], achievement: [1, 2] }; tags.push("他一句话顶你跑半年"); }
+      else { fx = { trust: [1, 1] }; tags.push("他答应在关键时候替你说话"); }
+    } else if (topic.k === "help") {
+      if (gap >= 2) { fx = { achievement: [1, 2], finance: [1, 2] }; tags.push("他替你打了招呼，事办下来一截"); }
+      else { fx = { achievement: [0, 1] }; tags.push("他给你指了条路"); }
+    } else if (topic.k === "intel") {
+      fx = { competence: [0, 1] }; tags.push("他透的底让你少走弯路");
+    } else if (topic.k === "persuade") {
+      fx = { trust: [1, 1] }; tags.push("他改了主意");
+    }
+    try {
+      var got = root.applyFx(fx, rng);
+      if (got && got.length) {
+        var nm = function (k) { try { return root.statName ? root.statName(k) : k; } catch (e) { return k; } };
+        tags = tags.concat(got.map(function (g) { return nm(g.k) + (g.d > 0 ? "+" : "") + (Math.round(g.d * 10) / 10); }));
+      }
+    } catch (e) { }
+    try { if (typeof root.pushLog === "function") root.pushLog(n.name + "（" + (root.roleTitle ? root.roleTitle(theirs) : "上级") + "）应下了你的事：" + tags.join("、") + "。", "up"); } catch (e2) { }
+    try { if (typeof root.remember === "function") root.remember(n, "替你办了件事（" + topic.n + "）", "good"); } catch (e3) { }
+    return { gap: gap, tags: tags };
+  }
+
   function socialFx(G, S, n, rel, d, topic, tier, seed, rng) {
     var tags = [];
     var T = {
@@ -149468,6 +149956,7 @@ function meetOrdersCardHtml(){
       chk = dec.chk; tier = dec.tier;
       text = socialReply(G, S, n, rel, d, topic, tone, seed, tier);
       tags = socialFx(G, S, n, rel, d, topic, tier, seed, rng);
+      try { var bk = visitBacking(G, S, n, rel, topic, tier, rng); if (bk && bk.tags && bk.tags.length) tags = tags.concat(bk.tags); } catch (eBk) { }
     } else {
       var pd = pressDecide(G, S, n, rel, d, tone, seed);
       chk = pd.chk; tier = pd.tier; dice = true;
