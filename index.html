@@ -52058,15 +52058,80 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="1.0.3";
-var GAME_BUILD="2026-12-29.131";
+var GAME_VERSION="1.0.4";
+var GAME_BUILD="2026-12-29.132";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格。
    自 1.0.0 起 GAME_VERSION 与玩家可见版本号一致；1.0.0 之前的 0.93.x
    条目保留在 PATCHNOTES 里作为内部开发档案，不再进入任何玩家可见界面。 */
-var GAME_RELEASE="1.0.3";
+var GAME_RELEASE="1.0.4";
 function playerVersion(){ return (typeof GAME_RELEASE!=="undefined"&&GAME_RELEASE)?GAME_RELEASE:GAME_VERSION; }
 /* <ANNOUNCEMENT_DATA_BEGIN> */
 var HX_ANNOUNCEMENTS=[
+  {
+    "id": "RL-1.0.4-20261229",
+    "version": "1.0.4",
+    "title": "《红线之上》1.0.4 版本更新说明",
+    "category": "update",
+    "date": "2026-12-29",
+    "summary": "新增「市直笔杆」市级机关入职途径；新闻中心改为逐月编发月度稿并收住单月快讯上限；人物台词去掉固定人名。",
+    "pinned": false,
+    "published": true,
+    "isNew": true,
+    "important": false,
+    "saveCompat": {
+      "status": "compatible",
+      "label": "存档兼容性说明",
+      "text": "本次更新与 1.0.0 至 1.0.3 正式版存档兼容，可继续读取原有存档；旧存档缺少的新记录会在读档时自动补齐。"
+    },
+    "body": [
+      {
+        "quote": "各位玩家：\n感谢大家体验《红线之上》。本次更新新增一条入职途径，并调整新闻中心的编发节奏与部分人物台词，具体内容如下。"
+      },
+      {
+        "h": "一、新增内容"
+      },
+      {
+        "list": [
+          "新增「市直笔杆」入职途径：全日制本科及以上学历可从市级机关起步，在市府办综合科、市委组织部干部科、市发改委规划科三间分口里任选一间；起点单位与升迁榜单都按市级机关排。",
+          "开局可选入职途径从 10 张增加到 11 张，开局页与「应知应会」同步补上市级起点的学历门槛、分口去向与落位说明。"
+        ]
+      },
+      {
+        "h": "二、系统优化"
+      },
+      {
+        "list": [
+          "新闻中心改为逐月编发：每个月固定有当月物价与就业简报、交易所月度行情、地方季节性民生记事，再搭配原有的项目、企业、财政、居民账本与国际动态轮换，不再出现整月没有新闻、或一年稿子全挤在正月的情况。",
+          "年度新闻改在当年 12 月编发归档，跨年后的 1 月只保留新年当月稿，翻看新闻时不会再觉得「一年只出一回报」。",
+          "单月一般快讯数量收住上限：企业上市、市场异动等快讯每月最多四条，年度结算也不再一次性塞进几十条一般稿；重要消息不受此限。",
+          "报到当天与人物交谈里的固定人名（老周、小王一类）改为按在场身份称呼，不再出现名册里查无此人的名字。"
+        ]
+      },
+      {
+        "h": "三、问题修复"
+      },
+      {
+        "list": [
+          "修复项目、企业、居民账本、财政与国际动态等月度稿事件键只到年份、同年各月互相顶掉，导致一年只出一篇的问题。",
+          "修复新开局首月新闻中心一次涌入九十余条快讯的问题。"
+        ]
+      },
+      {
+        "h": "四、其他调整"
+      },
+      {
+        "list": [
+          "本次更新新增一条入职途径，调整新闻编发节奏与部分人物台词的称呼；不改动玩法规则、数值、事件触发条件与存档结构。"
+        ]
+      },
+      {
+        "h": "五、存档兼容性说明"
+      },
+      {
+        "p": "本次更新与 1.0.0 至 1.0.3 正式版存档兼容，可继续读取原有存档；旧存档缺少的新记录会在读档时自动补齐。"
+      }
+    ]
+  },
   {
     "id": "RL-1.0.3-20261229",
     "version": "1.0.3",
@@ -52771,6 +52836,24 @@ function playerNotes(){ return (window.HX&&HX.announce)?HX.announce.legacyNotes(
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"1.0.4",date:"2026-12-29",
+   lead: "市级机关入职途径与新闻月更：新增「市直笔杆」起点，新闻中心逐月编发物价就业、交易所行情与地方民生稿并收住单月快讯上限，报到与交谈台词去掉固定人名。",
+   groups:[
+    {kind:"new",items:[
+      "新增「市直笔杆」入职途径：全日制本科及以上学历可从市级机关起步，在市府办综合科、市委组织部干部科、市发改委规划科三间分口里任选一间；起点单位与升迁榜单都按市级机关排。",
+      "开局可选入职途径从 10 张增加到 11 张，开局页与「应知应会」同步补上市级起点的学历门槛、分口去向与落位说明。"
+    ]},
+    {kind:"tune",items:[
+      "新闻中心改为逐月编发：每个月固定有当月物价与就业简报、交易所月度行情、地方季节性民生记事，再搭配原有的项目、企业、财政、居民账本与国际动态轮换，不再出现整月没有新闻、或一年稿子全挤在正月的情况。",
+      "年度新闻改在当年 12 月编发归档，跨年后的 1 月只保留新年当月稿，翻看新闻时不会再觉得「一年只出一回报」。",
+      "单月一般快讯数量收住上限：企业上市、市场异动等快讯每月最多四条，年度结算也不再一次性塞进几十条一般稿；重要消息不受此限。",
+      "报到当天与人物交谈里的固定人名（老周、小王一类）改为按在场身份称呼，不再出现名册里查无此人的名字。"
+    ]},
+    {kind:"fix",items:[
+      "修复项目、企业、居民账本、财政与国际动态等月度稿事件键只到年份、同年各月互相顶掉，导致一年只出一篇的问题。",
+      "修复新开局首月新闻中心一次涌入九十余条快讯的问题。"
+    ]}
+   ]},
   {v:"1.0.3",date:"2026-12-29",
    lead: "界面与导航专项：桌面左栏与右栏近况记住滚动位置，平板与窄窗口导航收成「全部功能」按钮，手机与窄屏开局步骤条、配乐圆钮与右栏排布收整，返回键可关闭页面与人物卡。",
    groups:[
@@ -74576,7 +74659,7 @@ var TRAIT_FIRST={
     {s:"先把打印室的纸认全。活儿不难，就是碎。"}],
   cover:[
     {s:"来了。头几天别急着表态，先听。",addr:1},
-    {s:"这层楼哪儿打水、找谁领东西，问小周。你坐我对面那间。",addr:1}]
+    {s:"这层楼哪儿打水、找谁领东西，问隔壁办公室的人。你坐我对面那间。",addr:1}]
 };
 
 /* 取一句。返回 {s,g,addr,st,trait} 或 null。
@@ -76628,16 +76711,16 @@ var NPC_VOICE={
       {s:"你坐。药刚吃过，棋摆着也没人下，那位走了以后，这屋子就空下来了。",tp:"身体"},
       {s:"我现在也管不了什么事，天天就是吃药、看报，院里名分上的事，来问我的人少了。",tp:"名分"},
       {s:"坐近点说话。那年修水渠的事，现在年轻人都不爱听了，我讲两句你就嫌烦吧。",tp:"规矩"},
-      {s:"棋摆好了，老陈说好来的，到底没来。你要是不忙，就坐下陪我走两步。",tp:"身体"},
+      {s:"棋摆好了，说好来的人到底没来。你要是不忙，就坐下陪我走两步。",tp:"身体"},
       {s:"那位走的时候，名分上的事没人提，追悼会上也没讲他从前干过什么。如今谁还提他。",tp:"旧人"}],
     say:{
       cover:[
-        {s:"这事按老规矩得有个名分，我如今退了，说不上话，你要办就去办公室问王主任。",tp:"名分"},
+        {s:"按老规矩这事得有个名分，我如今退了，说不上话，你要办就去办公室找负责人。",tp:"名分"},
         {s:"那年跟我一块修堤的几个人，现在还在工地上，你要动他们，先跟我把话讲明白。",tp:"旧人",dir:1},
         {s:"我年纪大了，护不住几个人。那位在职的时候还能说上话，如今我也就是问一句。",tp:"旧人"}],
       apart:[
         {s:"我这儿真没什么好讲的。你问的那位早搬走了，电话换了几回，我也联系不上。",tp:"旧人"},
-        {s:"药我吃了，你回吧。下棋的老孙这两天也不来了，我一个人坐着倒清静，你有事明天再说。",tp:"身体",joke:1},
+        {s:"药我吃了，你回吧。下棋的老伙计这两天也不来了，我一个人坐着倒清静，你有事明天再说。",tp:"身体",joke:1},
         {s:"你走你的路。我这把年纪，名分上的事看不惯也管不了，就不留你吃饭了。",tp:"规矩"}],
       lift:[
         {s:"你升得比我那年快。我那年也以为再熬两年就上去了，结果在副职上坐到退休。",tp:"名分"},
@@ -76698,7 +76781,7 @@ var NPC_VOICE={
       probe:[
         {s:"方案我看过了，大体没意见。就是那根管子的压力算得偏小，用不了几年。",tp:"工艺"},
         {s:"你问能不能干，我得先算过。数不齐，我签了字也是给自己找麻烦。",tp:"数目",dir:1},
-        {s:"这一段我算过两回，两回结果不一样。我让小王又核了一遍，还是差一点。",tp:"工艺"}],
+        {s:"这一段我算过两回，两回结果不一样。我又让科里的人核了一遍，还是差一点。",tp:"工艺"}],
       sting:[
         {s:"这一条我不签。图纸上明明是另一个尺寸，会上定了就要照改，出事谁负责。",tp:"工艺",dir:1},
         {s:"把这一格改大是省事，可明年汛期还得有人来修，到时候你我都跑不掉。",tp:"时限"},
@@ -76750,7 +76833,7 @@ var NPC_VOICE={
     historicalMemoryStyle:{k:"name",n:"记名",cols:[3,4,0],
       g:"他记住的是那天坐在哪一边的人，这句话他说得很平。"},
     open:[
-      {s:"新来的？坐。这一摊往后你跟着老周，先把账摸熟。",tp:"责任"},
+      {s:"新来的？坐。这一摊往后你跟着我，先把账摸熟。",tp:"责任"},
       {s:"我这儿不兴说场面话，这一摊有事你就直接讲，讲完就去办。",tp:"结果"},
       {s:"坐。这一摊的过程我不管，哪一天能办完，你给我个日子。",tp:"时限"},
       {s:"表态的话就不用说了。东西拿出来，行不行的我认。",tp:"结果"},
@@ -133069,10 +133152,19 @@ var HX_GD = (function () {
   }
 
   /* 追加一条新闻；重大新闻（importance>=3）自动配一篇不同媒体视角的次稿 */
+  /* 年度稿在跨年那一月编发（此时 G.month 已翻到 1）：不给年份的稿子按「上一年 12 月」落章，
+     否则全年稿都堆在 1 月，看着像一年只在正月出一次新闻。月度稿自带 year/month 不受影响。 */
+  var _tickStamp = null, _addBudget = null;
   function add(G, o) {
     var N = ensure(G);
     if (!N || !o || !o.title) return null;
-    var year = fin(o.year, fin(G.year, 0)), month = fin(o.month, fin(G.month, 1));
+    /* 1.0.4：编发批次里的低重要度稿有上限（重要稿不受限），避免年度结算一次塞进几十条一般稿 */
+    if (_addBudget && fin(o.importance, 1) <= 1) {
+      if (_addBudget.n <= 0) return null;
+      _addBudget.n--;
+    }
+    var year = fin(o.year, _tickStamp ? _tickStamp.y : fin(G.year, 0));
+    var month = fin(o.month, _tickStamp ? _tickStamp.m : fin(G.month, 1));
     var outletId = o.outlet || OUTLET_BY_CAT[o.cat] || "zsrb";
     var it = {
       id: "nw" + (++N.seq),
@@ -133554,6 +133646,77 @@ var HX_GD = (function () {
     provRows(G).forEach(function (pr) { (pr.enterprises || []).forEach(function (en) { if (en && en.name) { en._prov = pr.name; out.push(en); } }); });
     return out;
   }
+  /* 1.0.4 月度稿三件：宏观物价就业、交易所行情、地方季节民生 —— 数据都取当月真值 */
+  function monthMacro(G, N, year, month) {
+    var M = (G.macro && G.macro.nation) || {};
+    var infl = fin(M.inflation, NaN), un = fin(M.unemployment, NaN);
+    if (!isFinite(infl) && !isFinite(un)) return null;
+    var inflTxt = isFinite(infl) ? (n1(infl) + "%") : "—";
+    var unTxt = isFinite(un) ? (n1(un) + "%") : "—";
+    var iDir = infl >= 3 ? "物价涨幅偏高" : (infl <= 1 ? "物价低位运行" : "物价总体平稳");
+    return add(G, {
+      cat: "finance", importance: 1, outlet: "cjgc", ticker: true, year: year, month: month,
+      title: month + "月物价与就业简报：CPI 同比 " + inflTxt + "，城镇调查失业率 " + unTxt,
+      sub: "月度宏观数据 · " + iDir,
+      body: [
+        "月度数据显示，居民消费价格同比 " + inflTxt + "，城镇调查失业率 " + unTxt + "。" +
+          (infl >= 3 ? "食品与能源价格是主要推手，中低收入家庭感受更明显。" : (infl <= 1 ? "需求偏弱，工业品价格仍在低位徘徊。" : "供需大体平衡，价格没有明显异动。")),
+        "就业方面，城镇调查失业率 " + unTxt + "。" +
+          (un >= 5 ? "部分传统行业招工收缩，灵活就业人员占比上升。" : "重点群体就业总体稳定，服务业吸纳就业较多。")
+      ],
+      facts: [{ k: "CPI同比", v: inflTxt }, { k: "失业率", v: unTxt }, { k: "月份", v: year + "年" + month + "月" }],
+      eventKey: "mmac:" + year + ":" + month
+    });
+  }
+  function monthMarket(G, N, year, month) {
+    try {
+      var S = (root.HX && HX.stock && HX.stock.ensure) ? HX.stock.ensure(G) : null;
+      if (!S) return null;
+      var cur = fin(S.idx, 0);
+      if (!(cur > 0)) return null;
+      if (!N.seen) N.seen = {};
+      var last = fin(N.seen.mktLast, 0);
+      N.seen.mktLast = cur;
+      if (!(last > 0)) {
+        if (Array.isArray(S.idxHist) && S.idxHist.length) {
+          var p = S.idxHist[S.idxHist.length - 1];
+          if (p && fin(p.v, 0) > 0) last = fin(p.v, 0);
+        }
+      }
+      var ch = last > 0 ? (cur / last - 1) * 100 : 0;
+      var dir = ch >= 0.5 ? "收涨" : (ch <= -0.5 ? "收跌" : "窄幅震荡");
+      return add(G, {
+        cat: "finance", importance: 1, outlet: "cjgc", ticker: true, year: year, month: month,
+        title: "东澜综指" + month + "月" + dir + "：收于 " + Math.round(cur) + " 点" + (last > 0 ? ("，环比" + (ch >= 0 ? "+" : "") + n1(ch) + "%") : ""),
+        sub: "交易所月度行情" + (last > 0 ? (" · 指数 " + Math.round(last) + " → " + Math.round(cur)) : " · 开月点位 " + Math.round(cur)),
+        body: [
+          "本月东澜综指收于 " + Math.round(cur) + " 点" + (last > 0 ? ("，较上月" + (ch >= 0 ? "上涨" : "下跌") + " " + Math.abs(n1(ch)) + "%。" + (ch >= 0 ? "成交活跃度回升，权重股表现较强。" : "交投偏淡，资金观望情绪较浓。")) : "，本月为开局首月，暂以开月点位为基准。"),
+          "交易所提示，指数涨跌不构成投资建议，投资者应关注上市公司经营与风险披露。"
+        ],
+        facts: [{ k: "综指", v: Math.round(cur) + " 点" }, { k: "月涨跌", v: last > 0 ? ((ch >= 0 ? "+" : "") + n1(ch) + "%") : "—" }],
+        eventKey: "mmkt:" + year + ":" + month
+      });
+    } catch (e) { return null; }
+  }
+  function monthSeason(G, N, year, month) {
+    var rows = provRows(G); if (!rows.length) return null;
+    var r = mRng(fin(G.seed, 0) + "|nwsS|" + year + "-" + month);
+    var row = rows[Math.floor(r() * rows.length) % rows.length];
+    var L = row.ledger || {}, pop = fin(row.pop, 0), debt = fin(L.debt, 0);
+    var theme = month <= 2 ? "春运与保供" : (month <= 5 ? "春耕与汛前检查" : (month <= 8 ? "防汛与高温保供" : (month <= 10 ? "秋收与秋粮收购" : "冬储与供暖保障")));
+    var focus = month <= 2 ? "道路与物资" : (month <= 5 ? "灌溉与播种" : (month <= 8 ? "水库与工地" : (month <= 10 ? "收购与仓储" : "管网与煤电")));
+    return add(G, {
+      cat: "local", importance: 1, outlet: "dfrb", ticker: true, year: year, month: month,
+      title: row.name + theme + "：常住人口 " + Math.round(pop) + " 万，本月重点盯" + focus,
+      sub: "地方月度记事 · " + year + "年" + month + "月",
+      body: [
+        row.name + "本月按惯例抓" + theme + "，重点在" + focus + "。当地常住人口约 " + Math.round(pop) + " 万人，政府债务余额 " + wan(debt) + "。",
+        "基层干部表示，这类季节性工作每年都做，难的是钱和人手：既要保进度，也要防出岔子被追责。"
+      ],
+      facts: [{ k: "地区", v: row.name }, { k: "常住人口", v: Math.round(pop) + " 万" }, { k: "主题", v: theme }],
+      related: { regions: [row.name] }, eventKey: "msn:" + row.name + ":" + year + ":" + month
+    });
+  }
   function monthTick(G) {
     var N = ensure(G); if (!N) return null;
     var key = fin(G.year, 0) + "-" + fin(G.month, 1);
@@ -133569,7 +133732,12 @@ var HX_GD = (function () {
     try { if (root.HX && root.HX.intl && root.HX.intl.ensure) root.HX.intl.ensure(G); } catch (e1) { }
     try { if (root.HX && root.HX.hh && root.HX.hh.ensure) root.HX.hh.ensure(G); } catch (e2) { }
     var rows = provRows(G);
-    var made = null;
+    _addBudget = { n: 5 };
+    /* 1.0.4：每月固定补三类真实月度稿（物价就业 / 交易所行情 / 地方季节性民生），再叠原有轮换类目两篇 */
+    try { monthMacro(G, N, year, month); } catch (eMM) { }
+    try { monthMarket(G, N, year, month); } catch (eMK) { }
+    try { monthSeason(G, N, year, month); } catch (eMS) { }
+    var made = null, madeList = [];
     var kinds = [];
     var ps = (G.projects || []).filter(function (p) { return p && !p.done; });
     var ens = allEnts(G);
@@ -133579,8 +133747,11 @@ var HX_GD = (function () {
     if (hhProv.length) kinds.push("hh");
     if (rows.length) kinds.push("fiscal");
     if (root.HX && root.HX.intl && root.HX.intl.COUNTRIES && G.intl && G.intl.c) kinds.push("intl");
-    if (!kinds.length) return null;
-    var kind = kinds[Math.floor(r() * kinds.length) % kinds.length];
+    if (!kinds.length) { _addBudget = null; return madeList[0] || null; }
+    var _kOff = Math.floor(r() * kinds.length) % kinds.length;
+    for (var _ki = 0; _ki < kinds.length && madeList.length < 2; _ki++) {
+    var kind = kinds[(_kOff + _ki) % kinds.length];
+    made = null;
     if (kind === "project") {
       var p = ps[Math.floor(r() * ps.length) % ps.length];
       var prog = Math.round(clamp(fin(p.progress, 0), 0, 100));
@@ -133595,7 +133766,7 @@ var HX_GD = (function () {
           "项目由属地与主管部门共同推进；建设进度、资金拨付与质量安全情况将按月更新。"
         ],
         facts: [{ k: "项目", v: p.name }, { k: "进度", v: prog + "%" }, { k: "状态", v: late ? "超期" : "在建" }],
-        eventKey: "mproj:" + p.name + ":" + year
+        eventKey: "mproj:" + p.name + ":" + year + ":" + month
       };
     } else if (kind === "ent") {
       var en = ens[Math.floor(r() * ens.length) % ens.length];
@@ -133634,7 +133805,7 @@ var HX_GD = (function () {
           (en.stage === "bankrupt" ? "企业已停产，职工安置与债权处置由属地牵头。" : "企业订单与利润走弱，若后续融资与市场不能改善，可能影响用工与本地税源。")
         ],
         facts: [{ k: "企业", v: en.name }, { k: "风险指数", v: _risk }, { k: "员工", v: _emp + " 人" }],
-        eventKey: "ment:" + en.name + ":" + year
+        eventKey: "ment:" + en.name + ":" + year + ":" + month
       } : {
         cat: "finance", importance: 1, outlet: "cygc", ticker: true, year: year, month: month,
         title: [
@@ -133654,7 +133825,7 @@ var HX_GD = (function () {
           ["企业用工与订单情况总体平稳；产业链上下游与出口变化仍是后续需要关注的因素。", "眼下车间开工正常，订单排到下一季度，但原料价格和外需走势还得盯着。", "企业负责人说，今年产销大体平稳，最担心的是回款慢和熟练工流失。", "从用电、用工和纳税数据看，经营暂稳；出口订单的波动还没有完全传导过来。", "厂里今年没裁人，还添了几台设备；至于明年，得看上下游需求能不能接上。", "产销数字看着平稳，利润薄了不少，企业正打算把一部分产能转到内销。"][(year * 11 + month * 5 + en.name.length + Math.round(fin(en.employees, 0))) % 6]
         ],
         facts: [{ k: "企业", v: en.name }, { k: "营收", v: rev + " 万元" }, { k: "员工", v: _emp + " 人" }],
-        eventKey: "ment:" + en.name + ":" + year
+        eventKey: "ment:" + en.name + ":" + year + ":" + month
       };
     } else if (kind === "hh") {
       var pv = hhProv[Math.floor(r() * hhProv.length) % hhProv.length];
@@ -133673,7 +133844,7 @@ var HX_GD = (function () {
             "家庭生活满意度 " + Math.round(fin(h.sat, 0)) + "（百分制）。" + ["样本随本省经济与民生状况逐年变化。", "以上数据来自本月入户抽样，不同家庭差别不小。", "记者的记录本上还有几户不愿具名，情况与此相近。", "这组数字只代表这一户，放到全省只能作个参照。"][(year * 7 + month + h.name.length) % 4]
           ],
           facts: [{ k: "地区", v: pv }, { k: "月收入", v: inc + " 元" }, { k: "教育医疗占比", v: share + "%" }, { k: "满意度", v: Math.round(fin(h.sat, 0)) }],
-          eventKey: "mhh:" + pv + ":" + year
+          eventKey: "mhh:" + pv + ":" + year + ":" + month
         };
       }
     } else if (kind === "fiscal") {
@@ -133689,7 +133860,7 @@ var HX_GD = (function () {
           ["财政支出优先保障基本民生、工资与运转；债务付息与刚性支出对建设空间的挤压，仍是各地面临的共同约束。", "从账面上看，保工资、保运转、保基本民生排在前面，能留给新项目的钱不多。", "当地财政人士说，今年收支持平已属不易，明年的付息压力还得提前打算。", "支出的大头是教育和社保，项目建设的钱主要靠上级转移支付和专项债。", "收入端受企业效益影响明显，支出端刚性又强，腾挪空间比数字上看起来更窄。", "财政部门表示，将继续压减一般性支出，把有限的钱先用在民生兜底上。"][(year + month + row.name.length + Math.round(debt2)) % 6]
         ],
         facts: [{ k: "地区", v: row.name }, { k: "财政收入", v: wan(rev2) }, { k: "债务余额", v: wan(debt2) }],
-        related: { regions: [row.name] }, eventKey: "mfis:" + row.name + ":" + year
+        related: { regions: [row.name] }, eventKey: "mfis:" + row.name + ":" + year + ":" + month
       };
     } else if (kind === "intl") {
       var cs = root.HX.intl.COUNTRIES;
@@ -133705,12 +133876,14 @@ var HX_GD = (function () {
             "该国核心关切为「" + co.interest + "」。当前与我国双边关系 " + Math.round(fin(st.rel, 0)) + " / 100" + (st.treaties && (st.treaties.trade || st.treaties.invest || st.treaties.tech) ? "，已签有贸易/投资/科技协定。" : "，尚未签署专项协定。")
           ],
           facts: [{ k: "国家", v: co.name }, { k: "双边关系", v: Math.round(fin(st.rel, 0)) + " / 100" }, { k: "经济总量", v: (fin(st.gdp, 0) >= 10000 ? Math.round(fin(st.gdp, 0) / 1000) / 10 + " 万亿" : Math.round(fin(st.gdp, 0)) + " 亿") + "（" + Math.round(fin(st.pop, 0) / 100) / 100 + " 亿人）" }],
-          related: { country: co.id }, eventKey: "mintl:" + co.id + ":" + year
+          related: { country: co.id }, eventKey: "mintl:" + co.id + ":" + year + ":" + month
         };
       }
     }
-    if (!made) return null;
-    return add(G, made);
+    if (made) { var _ad = add(G, made); if (_ad) madeList.push(_ad); }
+    }
+    _addBudget = null;
+    return madeList[0] || null;
   }
 
   /* ---------- 新闻督办台账（新闻 → 玩法联动） ----------
@@ -134039,25 +134212,30 @@ var HX_GD = (function () {
     if (N.lastYear === year) return;
     if (N._ticking) return;
     N._ticking = true;
+    /* 跨年编发：年度稿记在上一年 12 月，不再全部落进新一年 1 月 */
+    var wrap = (fin(G.month, 1) === 1 && year > 1);
+    var ly = wrap ? year - 1 : year;
+    _tickStamp = wrap ? { y: ly, m: 12 } : null;
+    _addBudget = { n: 6 };
     try {
       var prev = N.lastSnap, cur = snapOf(G);
-      genEconomy(G, N, prev, cur, year);
-      genPolicy(G, N, year);
-      genGazette(G, N, year);
-      genIntl(G, N, year);
-      genFactions(G, N, year);
-      genSociety(G, N, prev, cur, year);
+      genEconomy(G, N, prev, cur, ly);
+      genPolicy(G, N, ly);
+      genGazette(G, N, ly);
+      genIntl(G, N, ly);
+      genFactions(G, N, ly);
+      genSociety(G, N, prev, cur, ly);
       N.lastSnap = cur;
       N.lastYear = year;
       if (!Array.isArray(N.hist)) N.hist = [];
-      if (!N.hist.some(function (x) { return x.y === year; })) {
-        N.hist.push({ y: year, gdp: Math.round(cur.gdp), pop: Math.round(cur.pop), rev: Math.round(cur.rev), exp: Math.round(cur.exp), debt: Math.round(cur.debt), founded: Math.round(cur.founded), closed: Math.round(cur.closed), jobs: Math.round(cur.jobs) });
+      if (!N.hist.some(function (x) { return x.y === ly; })) {
+        N.hist.push({ y: ly, gdp: Math.round(cur.gdp), pop: Math.round(cur.pop), rev: Math.round(cur.rev), exp: Math.round(cur.exp), debt: Math.round(cur.debt), founded: Math.round(cur.founded), closed: Math.round(cur.closed), jobs: Math.round(cur.jobs) });
         if (N.hist.length > 30) N.hist.splice(0, N.hist.length - 30);
       }
     } catch (e) {
       N.lastYear = year;
-    } finally { N._ticking = false; }
-    if (reports && reports.push) reports.push("新闻中心本年编发 " + N.items.filter(function (x) { return x.year === year; }).length + " 条稿件。");
+    } finally { N._ticking = false; _tickStamp = null; _addBudget = null; }
+    if (reports && reports.push) reports.push("新闻中心本年编发 " + N.items.filter(function (x) { return x.year === ly; }).length + " 条稿件。");
     var yn = watchYearNote(G, year), ynGz = watchYearNote(G, year, true);
     if (yn) {
       if (reports && reports.push) reports.push(yn);
@@ -153773,6 +153951,11 @@ function meetOrdersCardHtml(){
       if (!st.newsKeys) st.newsKeys = [];
       if (st.newsKeys.indexOf(key) >= 0) return;
       st.newsKeys.push(key); if (st.newsKeys.length > 160) st.newsKeys.shift();
+      /* 1.0.4：同一市场每月最多编发 4 条快讯 —— 开局年与换届年企业动作集中，曾一次往新闻中心灌进 90 余条 */
+      if (!st._emitCap) st._emitCap = { ym: "", n: 0 };
+      var _ymk = fin(G.year, 1) * 12 + fin(G.month, 1);
+      if (st._emitCap.ym === _ymk) { if (st._emitCap.n >= 4) return; } else { st._emitCap = { ym: _ymk, n: 0 }; }
+      st._emitCap.n++;
       var cat = ev.type === "rate" || ev.type === "fx" || ev.type === "flow" ? "intl" : "finance";
       var co = metaOf(ev.country);
       var cTxt = String(ev.cause || "").replace(/[。；;，,]+$/, ""), eTxt = String(ev.effect || "").replace(/[。；;，,]+$/, "");
