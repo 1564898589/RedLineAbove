@@ -6387,6 +6387,7 @@ function originStartPlace(){
 function originBandOf(k){
   if(typeof originNode!=="function")return "town";
   var n=originNode(k||(G?G.origin:""));
+  if(n&&n.band==="city")return "city";
   return (n&&n.band==="county")?"county":"town";
 }
 /* 出生地（WORLD 字段）变化后，重算所有职务的单位名，
@@ -6507,7 +6508,15 @@ var ORIGINS=[
    desc:"从小在门市柜台边写作业，听大人算账、赊货、打电话。事情怎么办成，不全在纸上，这个道理你早就懂。进了机关，有人觉得你懂门道，也有人一见面就防着你。",
    perk:"人脉起点高 · 懂经济账 · 廉洁评价起点偏低",
    stats:{competence:50,trust:42,peers:54,popularity:42,health:74,integrity:54,family:64,achievement:40},
-   resources:{conn:3}, heat:1}
+   resources:{conn:3}, heat:1},
+  {key:"city", name:"市直笔杆", age:25, place:"city", workYears:3,
+   priorWork:"本科毕业后在区直机关借调两年，又跟着市里的专项工作组跑了一年材料，才正式考进市直。",
+   initialJob:"市直部门一级科员（按所选分口定岗）",
+   pitch:"在区里写过两年材料，又被抽到市专项组跑了一年，才考进市直机关。",
+   desc:"区里的会你记过，市里的专项督查你也跟过。报到那天，处长翻了翻你带的材料说：字还行，先跟着写。市里的材料不像县里只写一个乡一个镇，一份稿子下去，几个县市都得照着报。",
+   perk:"上级口径近 · 材料与项目起点高 · 群众基础薄、竞争更挤",
+   stats:{competence:62,trust:58,peers:52,popularity:30,health:68,integrity:66,achievement:40,family:56},
+   resources:{conn:2}}
 ];
 
 /* ============================================================
@@ -6721,7 +6730,14 @@ var ORIGIN_ENTRY={
     adv:["懂经济账，项目测算看得懂","人脉起点高，跑得动","酒桌上不怯场"],
     lim:["廉洁评价起点偏低，总先被多看一眼","机关里的规矩要重新学","生意场的做派容易招议"],
     sw:"任满 3 年可转任发改、财政等业务部门或下派园区",
-    future:"发改财政业务科室、园区管委会、招商一线"}
+    future:"发改财政业务科室、园区管委会、招商一线"},
+  city:{cond:"全日制本科及以上，且有两年以上基层或相关岗位经历",
+    post:"市直部门一级科员（按所选分口定岗）",
+    work:["市长讲话稿、政府工作报告与全市性材料起草","重点项目调度与督查督办","跨县市协调与政策落地"],
+    adv:["上级口径近，材料与项目起点高","全市的盘子看得清","往省直遴选时履历在市级平台"],
+    lim:["离群众远，口碑要靠下面转述","市里能写会写的人多，同批竞争更细","下面报上来的数要自己多问一句"],
+    sw:"任满 3 年可参加省直遴选、下派县区挂职或转任综合科室",
+    future:"市直科室负责人、下派县区班子、省直机关遴选"}
 };
 var _bgPick={urban:"county",econ:"basic",res:"kin",env:"plain",edu:"bachelor",major:"human"};
 function bgList(dim){for(var i=0;i<BG_DIMS.length;i++)if(BG_DIMS[i][0]===dim)return BG_DIMS[i][2];return [];}
@@ -6820,7 +6836,7 @@ function bgResolve(p,originKey,originObj){
    理由按“哪一栏写了什么、和哪一栏对不上”写，玩家看得到自己错在哪一格。 */
 var EDU_RANK={zhongzhuan:1,dazhuan:2,bachelor:3,master:4};
 var ORIGIN_EDU_MIN={township:"zhongzhuan",county:"dazhuan",student:"bachelor",connected:"zhongzhuan",
-  tech:"dazhuan",veteran:"zhongzhuan",worker:"dazhuan",farmer:"dazhuan",teacher:"dazhuan",enterprise:"dazhuan"};
+  tech:"dazhuan",veteran:"zhongzhuan",worker:"dazhuan",farmer:"dazhuan",teacher:"dazhuan",enterprise:"dazhuan",city:"bachelor"};
 function eduRankOf(k){return EDU_RANK[k]||2;}
 function bgRouteBlock(originKey,p){
   var q=bgPickClean(p), ed=bgItem("edu",q.edu), mj=bgItem("major",q.major);
@@ -7444,9 +7460,17 @@ var ORIGIN_NODES=[
    routes:["财经发展","行政治理"], events:["门市里来的那笔账","谁在替你父亲说话","第一次有人托你办事"],
    meaning:"家里的门市还在开着，来托你办事的人也会一年比一年多。"},
 
-  /* 以下三位尚未开放：给后面的部门入口留着位子 */
-  {key:"_city",  band:"city",  cx:378, locked:true, shortLabel:"市级机关",
-   label:"市级机关", line:"看得到项目，也看得到项目的账。"},
+  {key:"city", band:"city", cx:378, no:"11", shortLabel:"市机关",
+   label:"市级机关", level:"乡科级以下 · 市直部门", secs:["c_zfb","c_zzb","c_fgw"],
+   line:"报到那天，门卫把调令看了三遍：分到市府的，要么笔试靠前，要么有人打过招呼。",
+   life:"市直机关大楼比县里高，也比县里静。一份请示从处长签到你手上，再往市长案头走，中间要过四五道门。",
+   pros:["上级口径近，全市的盘子看得清","材料与项目起点比县乡高一级","往省里遴选时，履历在市级平台上"],
+   cons:["离群众远，口碑要靠下面转述","市里能写会写的人多，同批竞争更细","下面报上来的账，真伪要自己多问一句"],
+   res:["一份全市口径的材料底稿","一次随市领导调研的机会"],
+   routes:["行政治理","党务组织"], events:["下面报上来的数","市长的讲话稿谁执笔","一个借调名额"],
+   meaning:"市级机关的履历往上走得快，往下走也要能放得下身段。"},
+
+  /* 以下两位尚未开放：给后面的部门入口留着位子 */
   {key:"_prov",  band:"prov",  cx:378, locked:true, shortLabel:"省直厅局",
    label:"省直厅局", line:"一份文件下去，八个市有八种做法。"},
   {key:"_nation",band:"nation",cx:378, locked:true, shortLabel:"中央部委",
@@ -7556,7 +7580,27 @@ var SECS=[
    staff:[["内业资料员","材料骨干"],["监督股股长","基层联络员"]],
    line:"验收要的那一摞资料，缺页就过不了。",
    edge:"全城的工地你都有卷宗 · 就是没亲眼见过几个工地",
-   tilt:{competence:3,health:3,popularity:-4}}
+   tilt:{competence:3,health:3,popularity:-4}},
+
+  /* ---- 市级机关 ---- */
+  {k:"c_zfb",n:"市府办综合科",place:"{city}人民政府办公室综合科",lead:"市政府办公室主任",
+   peers:["市政府办公室主任","分管副市长","市发改委主任"],
+   staff:[["综合科科长","材料把关"],["督查室副主任","督办联络"]],
+   line:"市长讲话、政府工作报告和年度重点任务，都从这一间起草下发。",
+   edge:"离市领导最近 · 全市的盘子怎么定你最早知道",
+   tilt:{trust:4,competence:3}},
+  {k:"c_zzb",n:"市委组织部干部科",place:"{city}委组织部干部科",lead:"市委组织部部长",
+   peers:["市委组织部部长","分管副书记","市人社局局长"],
+   staff:[["干部一科科长","考察组联络"],["市委编办副主任","职数台账"]],
+   line:"干部考察、任免材料与职数台账都在这间过，谁动谁不动你先知道。",
+   edge:"先知道人事风向 · 人情账也最先找上门",
+   tilt:{peers:4,trust:2,popularity:-2}},
+  {k:"c_fgw",n:"市发改委规划科",place:"{city}发展和改革委员会规划科",lead:"市发改委主任",
+   peers:["市发改委主任","分管副市长","市财政局局长"],
+   staff:[["重点项目办主任","项目调度"],["市财政局预算科科长","资金盘子"]],
+   line:"全市项目盘子、专项债和年度投资计划都在这里排。",
+   edge:"项目从立项就经你的手 · 容易出成绩也容易踩线",
+   tilt:{achievement:5,competence:2,popularity:-3}}
 ];
 var SEC_MAP={};
 SECS.forEach(function(s){SEC_MAP[s.k]=s;});
@@ -8003,7 +8047,7 @@ function startPlace(){
    ============================================================ */
 function placeStart(k,sel,band){
   var p=placeProfile(k,sel);
-  var w=(band==="county")?(p.pcCity>0?p.pcCty/p.pcCity:1):(p.wealth||1);
+  var w=(band==="city")?1:((band==="county")?(p.pcCity>0?p.pcCty/p.pcCity:1):(p.wealth||1));
   var dd=Math.round(clamp((w-1)*16,-14,14));
   var thin=w<0.88,thick=w>=1.12;
   var out={wealth:Math.round(w*100)/100,thin:thin,thick:thick,seat:p.seat,
@@ -8014,6 +8058,18 @@ function placeStart(k,sel,band){
            debt:-Math.round(dd*0.5),environment:Math.round(dd*0.35)},
     stats:{achievement:Math.round(dd*0.4),popularity:0,trust:0},
     conn:0,proj:0,watched:false,gives:[],takes:[]};
+  if(band==="city"){
+    /* 市级机关起点：报到就在全市的盘子上，不比哪一块地富贫；给的是口径与平台，收的是口碑与竞争 */
+    out.wealth=1;out.dd=0;out.thin=false;out.thick=false;
+    out.local={economy:0,finance:0,livelihood:0,debt:0,environment:0};
+    out.stats={achievement:2,popularity:0,trust:2};
+    out.conn+=1;
+    out.gives.push("市直机关离全市的盘子近：一份材料下去，各县市都要照着报",
+      "起步就在市级平台，见到的项目与口径比县乡大一级");
+    out.takes.push("离群众远：口碑这一栏要靠下面替你转述",
+      "市里能写会写的人多，同批之间比得更细");
+    return out;
+  }
   if(thin){
     out.stats.popularity+=5;out.conn-=1;out.proj+=1;out.local.petition=3;
     if(band==="county"){
@@ -33669,7 +33725,7 @@ function startGame(originKey,seedInput,homeKey,placeSel,traitKey,secKey,bgOpts,d
   }
   applyHome(hk,psel);
   var pstart=(typeof placeStart==="function")
-    ?placeStart(hk,psel,(origin.place==="county"?"county":"town")):null;
+    ?placeStart(hk,psel,(origin.place==="city"?"city":(origin.place==="county"?"county":"town"))):null;
   var st=baseStats();
   var energyBonus=0;
   Object.keys(origin.stats).forEach(function(k){
@@ -43304,6 +43360,7 @@ function boardKey(){
   if(tier==="town"){
     /* 一级科员落在县直那一院：考的是全县这张表，不是本县各乡镇之间的名次。
        职级没变，变的是"你这处地方属于哪一层" —— 与报到单位同一口径。 */
+    if(!G.rank&&typeof originBandOf==="function"&&originBandOf()==="city")return "city";
     if(!G.rank&&typeof originBandOf==="function"&&originBandOf()==="county")return "county";
     return (G.juris&&G.juris.town)?"town":"county";
   }
@@ -43433,7 +43490,7 @@ function projPlaceExtra(){
   if(o.proj)n++;
   if(typeof placeStart==="function"&&typeof startPlace==="function"){
     try{
-      var band=(o.place==="county")?"county":"town";
+      var band=(o.place==="city")?"city":((o.place==="county")?"county":"town");
       var ps=placeStart(G.home,startPlace(),band);
       if(ps&&ps.proj)n++;
     }catch(e){}
@@ -55637,7 +55694,7 @@ function originPickHtml(hk){
   var cards=ORIGIN_NODES.filter(function(x){return !isLockedOrigin(x);})
     .map(function(x){return ogCardHtml(x);}).join("");
   return '<div class="og-stair">'+rungs+'</div>'
-    +'<div class="og-note">市、省、中央不是选出来的，是走上去的。点定一张牌，下面的细账跟着换。</div>'
+    +'<div class="og-note">省、中央不是起步的地方，是走上去的；市级机关已开放，够条件就能报到。点定一张牌，下面的细账跟着换。</div>'
     +'<div class="og-grid">'+cards+'</div>'
     +'<div class="og-detail">'+originDetailHtml(n,hk)+'</div>';
 }
@@ -56265,7 +56322,7 @@ function startBriefStats(){
   var hk=_homePick||"P06";
   var m=originMech(_originPick)||ORIGINS[0];
   var sel=placeSelFor(hk);
-  var band=(m.place==="county")?"county":"town";
+  var band=(m.place==="city")?"city":((m.place==="county")?"county":"town");
   var ps=placeStart(hk,sel,band);
   var tr=pcTraitOf(_traitPick);
   var sec=(typeof secOfNode==="function"&&secOfNode(_originPick,_secPick))||nodeSec(originNode(_originPick));
@@ -69350,7 +69407,7 @@ function hbLadderBody(){
 function hbOriginBody(){
   var out=hbGrp("起点 · 在哪座院子报到，从哪一级起步");
   ORIGINS.forEach(function(o){
-    out+=hbLi(o.name,esc(o.desc)+"<i>"+esc(o.age+" 岁报到 · "+(o.place==="county"?"县直机关":"乡镇")+" · "+o.perk)+"</i>");
+    out+=hbLi(o.name,esc(o.desc)+"<i>"+esc(o.age+" 岁报到 · "+(o.place==="county"?"县直机关":(o.place==="city"?"市级机关":"乡镇"))+" · "+o.perk)+"</i>");
   });
   out+=hbGrp("报到头一年多半撞上的那一桩：只有走这一格才碰得上");
   ORIGINS.forEach(function(o){
