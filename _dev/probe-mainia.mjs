@@ -82,19 +82,24 @@ export default async function (page) {
   // 390 窄屏：分组标签仍可见，案头回归单列
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(360);
-  const m = await page.eval(`(function(){
-    var ghs=[].slice.call(document.querySelectorAll('.navbar .nav-gh')).map(function(x){var r=x.getBoundingClientRect();return {t:x.textContent,w:Math.round(r.width),h:Math.round(r.height),d:getComputedStyle(x).display};});
-    var nbs=[].slice.call(document.querySelectorAll('.navbar .nb')).filter(function(x){var r=x.getBoundingClientRect();return r.width>0&&r.height>0;}).length;
+  const m = await page.eval(`(async function(){
+    var tg=document.querySelector('.navbar .nav-toggle');
+    if(tg)tg.click(); await new Promise(r=>setTimeout(r,220));
+    var ov=document.getElementById('hxNavSheet');
+    var ghs=ov?[].slice.call(ov.querySelectorAll('.hx-navsheet-gt')).map(function(x){return x.textContent.trim();}):[];
+    var nbs=ov?ov.querySelectorAll('.hx-navsheet-it').length:0;
+    var fit=ov?[].every.call(ov.querySelectorAll('.hx-navsheet-it'),function(b){var r=b.getBoundingClientRect();return r.right<=innerWidth+1&&r.left>=-1;}):false;
+    if(typeof navSheetClose==='function')navSheetClose();
     var grid=document.querySelector('.main.has-nav > .desk-grid');var gs=grid?getComputedStyle(grid):null;
     var cells=grid?[].slice.call(grid.children).map(function(c){return Math.round(c.getBoundingClientRect().width);}):[];
     var first=document.querySelector('.main.has-nav > .desk-primary');
     return {sw:document.documentElement.scrollWidth,iw:window.innerWidth,
-      ghVis:ghs.filter(function(x){return x.w>20&&x.h>8;}).length,ghs:ghs.map(function(x){return x.t;}),
-      nb:nbs,disp:gs?gs.display:'',maxW:cells.length?Math.max.apply(null,cells):0,
+      ghVis:ghs.length,ghs:ghs,nb:nbs,fit:fit,tgOk:!!tg&&tg.getBoundingClientRect().width>0,
+      disp:gs?gs.display:'',maxW:cells.length?Math.max.apply(null,cells):0,
       first:!!first,firstTop:first?Math.round(first.getBoundingClientRect().top):0,
       gridTop:grid?Math.round(grid.getBoundingClientRect().top):0};
   })()`);
-  chk("M390 无横向溢出，导航仍显示五组标签与全部入口", m.sw <= m.iw + 1 && m.ghVis === 5 && m.ghs.join('|') === '会务与日常|治理与调度|人与格局|世界与史料|案头与制度' && m.nb >= 19, m);
+  chk("M390 无横向溢出，全部功能面板仍显示五组标签与全部入口", m.sw <= m.iw + 1 && m.tgOk && m.ghVis === 5 && m.ghs.join('|') === '会务与日常|治理与调度|人与格局|世界与史料|案头与制度' && m.nb >= 19 && m.fit, m);
   chk("M390 行动卡置顶、案头单列且卡片不越界", m.first && m.disp === 'flex' && m.firstTop < m.gridTop && m.maxW <= m.iw, { first: m.first, disp: m.disp, maxW: m.maxW, vw: m.iw });
   await page.shot("_dev/shots/mainia-390.png");
 

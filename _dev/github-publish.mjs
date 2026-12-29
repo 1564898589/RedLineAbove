@@ -81,22 +81,24 @@ if (!owner) { console.error("无法确定 GitHub 账号，请加 --owner <账号
       has_wiki: false,
       auto_init: false
     });
-    if (!r.ok) { console.error("创建仓库失败 " + r.status + " " + r.text); process.exit(1); }
+    if (!r.ok) { console.error("创建仓库失败 " + r.status + " " + String(r.text).split(token).join("***")); process.exit(1); }
     console.log("   已创建仓库：" + r.json.html_url);
   } else {
     console.log("   仓库已存在：" + (r.json && r.json.html_url));
   }
+  const remoteUrl = `https://github.com/${owner}/${REPO}.git`;
+  const mask = (x) => String(x || "").split(token).join("***").slice(0, 300);
   console.log("2/5 推送分支 " + BRANCH + " → main ...");
   try {
-    git(["push", "--no-verify", `https://x-access-token:${token}@github.com/${owner}/${REPO}.git`, `${BRANCH}:refs/heads/main`], { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
+    git(["push", "--no-verify", remoteUrl, `${BRANCH}:refs/heads/main`], { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
   } catch (e) {
-    console.error("推送分支失败：" + String(e.stderr || e.message).slice(0, 300)); process.exit(1);
+    console.error("推送分支失败：" + mask(e.stderr || e.message)); process.exit(1);
   }
   console.log("3/5 推送标签 " + TAG + " ...");
   try {
-    git(["push", `https://x-access-token:${token}@github.com/${owner}/${REPO}.git`, `refs/tags/${TAG}:refs/tags/${TAG}`], { stdio: ["ignore", "pipe", "pipe"] });
+    git(["push", remoteUrl, `refs/tags/${TAG}:refs/tags/${TAG}`], { stdio: ["ignore", "pipe", "pipe"] });
   } catch (e) {
-    console.error("推送标签失败：" + String(e.stderr || e.message).slice(0, 300)); process.exit(1);
+    console.error("推送标签失败：" + mask(e.stderr || e.message)); process.exit(1);
   }
   console.log("4/5 开启 GitHub Pages（main / root）...");
   r = await api("POST", `/repos/${owner}/${REPO}/pages`, { source: { branch: "main", path: "/" } });

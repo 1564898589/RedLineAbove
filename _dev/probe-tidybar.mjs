@@ -26,7 +26,7 @@ export default async function (page) {
     var st=document.getElementById('hx-polish-093101');
     return {v:GAME_VERSION, pnV:pn&&pn.v, name:pn&&pn.name, lead:pn&&pn.lead||'', style:!!st};
   })()`);
-  ok("A1 0.93.101 清朗版本、公告与样式块挂载", /^0\.93\.\d+$/.test(A.v) && A.pnV === "0.93.101" && A.name === "清朗" && A.lead.endsWith("。") && A.style, A);
+  ok("A1 0.93.101 清朗版本、公告与样式块挂载", /^(1\.\d+\.\d+|0\.93\.\d+)$/.test(A.v) && A.pnV === "0.93.101" && A.name === "清朗" && A.lead.endsWith("。") && A.style, A);
 
   // B1 国际屏外部冲击胶囊词条不拆词、不溢出、原关键数值与措辞保留
   await page.eval("(function(){openScreen('intl');var sc=document.querySelector('.screen');if(sc)sc.scrollTop=0;return true;})()");
@@ -65,15 +65,20 @@ export default async function (page) {
   await new Promise(r => setTimeout(r, 80));
   await shot("eco");
 
-  // D1 窄屏主导航横滑条：右缘渐隐、无横向滚动条、仍可横滑
+  // D1 窄屏主导航：收成一枚「全部功能」按钮，点开面板列全分组入口且不溢出
   await page.eval("(function(){closeScreen();var sc=document.querySelector('.screen');window.scrollTo(0,0);return true;})()");
   await new Promise(r => setTimeout(r, 150));
-  const D = await page.eval(`(function(){
+  const D = await page.eval(`(async function(){
     var nb=document.querySelector('.main.has-nav > .navbar');if(!nb)return {err:'no navbar'};
-    var cs=getComputedStyle(nb), mi=cs.maskImage||cs.webkitMaskImage||'';
-    return {mi:mi, sbw:cs.scrollbarWidth, ox:cs.overflowX, scrollable:nb.scrollWidth>nb.clientWidth, sw:document.documentElement.scrollWidth, iw:window.innerWidth};
+    var tg=nb.querySelector('.nav-toggle');var tr=tg?tg.getBoundingClientRect():null;
+    if(tg)tg.click(); await new Promise(r=>setTimeout(r,220));
+    var ov=document.getElementById('hxNavSheet');
+    var its=ov?ov.querySelectorAll('.hx-navsheet-it').length:0, gts=ov?ov.querySelectorAll('.hx-navsheet-gt').length:0;
+    var fit=ov?[].every.call(ov.querySelectorAll('.hx-navsheet-it'),function(b){var r=b.getBoundingClientRect();return r.right<=innerWidth+1&&r.left>=-1;}):false;
+    if(typeof navSheetClose==='function')navSheetClose();
+    return {tgOk:!!tr&&tr.width>0&&tr.height>0&&/全部功能/.test(tg.innerText),its:its,groups:gts,fit:fit,sw:document.documentElement.scrollWidth,iw:window.innerWidth};
   })()`);
-  ok("D1 窄屏导航条右缘 mask 渐隐、隐藏滚动条且保留横向滚动", D.mi.indexOf("linear-gradient") >= 0 && D.sbw === "none" && D.ox === "auto" && D.sw <= D.iw, D);
+  ok("D1 窄屏导航收成「全部功能」按钮，点开面板列全分组入口且不溢出", D.tgOk && D.its >= 19 && D.groups === 5 && D.fit && D.sw <= D.iw, D);
   await shot("home");
 
   console.log("SUMMARY " + pass + "/" + (pass + fail));

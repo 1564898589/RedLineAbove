@@ -83,6 +83,21 @@
     if (n && typeof remember === "function") { try { remember(n, (n.name || "") + "：" + text.slice(0, 80), "v9"); } catch (e) {} }
     return arr;
   }
+  /* 只进故事层记忆，不动人物档案那 14 格 —— 旁人之间的恩怨不该把"你做过的事"挤出去 */
+  function addMemQuiet(npcOrId, kind, text, weight) {
+    var s = ensure(); if (!G) return null;
+    var id = typeof npcOrId === "string" ? npcOrId : (npcOrId && npcOrId.id);
+    if (!id) return null;
+    var arr = s.mem[id] || (s.mem[id] = []);
+    arr.unshift({ k: kind || "经历", t: String(text || "").slice(0, 180), y: absY(), m: G.month || 1, w: weight || 1 });
+    if (arr.length > 12) s.mem[id] = arr.slice(0, 12);
+    var keys = Object.keys(s.mem);
+    if (keys.length > 260) {
+      keys.sort(function (a, b) { return (s.mem[a][0] ? s.mem[a][0].y : 0) - (s.mem[b][0] ? s.mem[b][0].y : 0); });
+      for (var i = 0; i < keys.length - 220; i++) delete s.mem[keys[i]];
+    }
+    return arr;
+  }
   function ledger(type, title, text, opt) {
     opt = opt || {};
     var s = ensure();
@@ -236,7 +251,9 @@
     var s = c.st;
     while (s.pendingLife.length) {
       var it = s.pendingLife.shift();
-      var pid = it.kind === "death" ? "v9-funeral" : ((it.kind === "famdeath" || it.kind === "familyDeath") ? "v9-famdeath" : (it.kind === "retire" ? "v9-retire" : (it.kind === "spousesick" ? "v9-spousesick" : "")));
+      /* 婚姻事件库（V15 M5）落下的条目自己带 pid：同一类人生事要按实况落到
+         婚礼 / 再婚 / 联姻不同的包上，不能只按 kind 一一对应。 */
+      var pid = (it.pid && packById[it.pid]) ? it.pid : (it.kind === "death" ? "v9-funeral" : ((it.kind === "famdeath" || it.kind === "familyDeath") ? "v9-famdeath" : (it.kind === "retire" ? "v9-retire" : (it.kind === "spousesick" ? "v9-spousesick" : ""))));
       var p = pid && packById[pid];
       if (!p) continue;
       if (p.when && !p.when(c, it)) continue;
@@ -467,6 +484,7 @@
         try {
           var ev = head && head.event;
           if (ev && ev.v9) h = decorateEventHtml(h, ev);
+          else if (ev) h = bookEventHtml(h, ev);
         } catch (e) {}
         return h;
       };
@@ -534,29 +552,60 @@
     if (!banner && h.indexOf('hxa-banner') < 0 && typeof HX !== "undefined" && HX.assets && HX.assets.storyBanner) {
       try { banner = HX.assets.storyBanner(ev); } catch (e) { banner = ""; }
     }
-    var out = h.replace('<div class="scene-text"', head + banner + '<div class="scene-text"');
+    /* 长事件按自然段拆成 <p>，每段首行缩进两字、两端对齐；正文在 eventHtml 里已转义，这里只按换行切段，不再解包。 */
+    var prose = h.replace(/<div class="scene-text"[^>]*>([\s\S]*?)<\/div>/, function (m, inner) {
+      if (inner.indexOf("<") >= 0) return m;
+      var lines = inner.split(/\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 0; });
+      if (!lines.length) return m;
+      return '<div class="scene-text v9-prose">' + lines.map(function (x) { return '<p>' + x + '</p>'; }).join("") + '</div>';
+    });
+    var out = prose.replace('<div class="scene-text', head + banner + '<div class="scene-text');
     if (out.indexOf('class="modal"') >= 0) out = out.replace('class="modal"', 'class="modal v9-ev"');
     return out;
+  }
+  function bookEventHtml(h, ev) {
+    /* 主事件库事件：与 V9 故事卡同一套书页排版，按换行分段；只改弹窗呈现，不动事件本身。 */
+    var prose = h.replace(/<div class="scene-text"[^>]*>([\s\S]*?)<\/div>/, function (m, inner) {
+      if (inner.indexOf("<") >= 0) return m;
+      var lines = inner.split(/\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 0; });
+      if (!lines.length) return m;
+      return '<div class="scene-text v9-prose">' + lines.map(function (x) { return '<p>' + x + '</p>'; }).join("") + '</div>';
+    });
+    if (prose.indexOf('class="modal"') >= 0) prose = prose.replace('class="modal"', 'class="modal ev-book"');
+    return prose;
   }
   function injectPersonStory(h) {
     if (!G || !G.personView) return h;
     var n = (typeof findNpc === "function") ? findNpc(G.personView) : null;
     if (!n) return h;
-    var block = personStoryHtml(n);
+    var p = personStoryParts(n);
+    var block = p.main + p.detailed + p.life + p.mem;
     if (!block) return h;
+    if (h.indexOf('data-dz-slot="id"') >= 0) {
+      var slots = { id: p.main + p.detailed, life: p.life, mem: p.mem };
+      Object.keys(slots).forEach(function (k) {
+        var marker = '<div class="dz-slot" data-dz-slot="' + k + '"></div>';
+        if (h.indexOf(marker) >= 0) h = h.replace(marker, function () { return slots[k] || ""; });
+      });
+      return h;
+    }
     if (h.indexOf('class="dz-foot"') >= 0) return h.replace('<div class="dz-foot"', block + '<div class="dz-foot"');
     return h.replace(/<\/div>\s*$/, block + '</div>');
   }
   function personStoryHtml(n) {
+    var p = personStoryParts(n);
+    return p.main + p.detailed + p.life + p.mem;
+  }
+  function personStoryParts(n) {
     var s = ensure(), mem = s.mem[n.id] || [];
     var rel = (typeof getRel === "function") ? getRel(n.id) : null;
-    var terms = (n.terms || []).slice(-4).map(function (t) { return (t.y || "") + " " + (t.title || ""); }).join("；");
+    var terms = (n.terms || []).slice(-4).map(function (t) { var yy = t.y == null ? 1 : t.y; var ay = (typeof absYearOf === "function") ? absYearOf(yy) : (((G && G.startYear) || 2000) + yy - 1); return ay + "年 " + (t.title || ""); }).join("；");
     var health = (n.health != null) ? (n.health <= 30 ? "身子已不大撑得住" : (n.health <= 55 ? "常年带病，精神尚可" : "康健")) : "";
     var status = n.alive === false ? "已故" : (n.status === "retire" ? "已退休" : (n.status === "removed" ? "已去职" : "在职"));
     var lines = [];
     if (mem.length) {
       lines.push('<div class="v9-pm-sec"><h4>他记得的事</h4><ul>' + mem.slice(0, 8).map(function (x) {
-        return '<li><em>' + esc(x.y + "年") + '</em><span class="v9-pm-k">' + esc(x.k) + '</span>' + esc(x.t) + '</li>';
+        return '<li><em>' + esc((typeof absYearOf === "function" ? absYearOf(x.y) : x.y) + "年") + '</em><span class="v9-pm-k">' + esc(x.k) + '</span>' + esc(x.t) + '</li>';
       }).join("") + '</ul></div>');
     }
     var att = [];
@@ -581,7 +630,7 @@
     try { if (HX.npcLife && HX.npcLife.dossierHtml) lifeH = HX.npcLife.dossierHtml(n); } catch (e) {}
     var detailed = "";
     try { if (HX.dossier && HX.dossier.dossierHtml) detailed = HX.dossier.dossierHtml(n); } catch (e) {}
-    return html + detailed + lifeH + lines.join("");
+    return { main: html, detailed: detailed, life: lifeH, mem: lines.join("") };
   }
 
   /* ---------- 年度：地方记忆快照 / 人物档案补全 / 时代政策评述 ---------- */
@@ -612,11 +661,11 @@
       if (sum.debtRatioAfter != null) ev.push("债务率落点 " + Math.round(sum.debtRatioAfter) + "%");
       if (sum.exec != null) ev.push("政策执行度 " + Math.round(sum.exec));
       if (sum.legacy) ev.push("自评：" + String(sum.legacy).slice(0, 60));
-      var verdict = "后任翻看这一届时，先看账面，再看街头。";
-      if (sum.gdpChg > 4 && (sum.debtRatioAfter || 0) > 60) verdict = "增长快，账也埋得深；后任接过算盘时皱了眉。";
-      else if ((sum.gdpChg || 0) < 1 && (sum.debtRatioAfter || 0) < 35) verdict = "步子慢，但底子稳；街面上没出大乱子。";
-      else if ((sum.exec || 0) >= 70) verdict = "定下的事办成了大半，基层提起这一届仍能说出几件实事。";
-      else if ((sum.exec || 0) < 40) verdict = "文件发了不少，落到乡镇时已走了样。";
+      var verdict = "接任的人翻完这一届的账，又去街上转了一圈。";
+      if (sum.gdpChg > 4 && (sum.debtRatioAfter || 0) > 60) verdict = "数字涨得快，债也借得多。后任接手时先问了利息。";
+      else if ((sum.gdpChg || 0) < 1 && (sum.debtRatioAfter || 0) < 35) verdict = "几年下来数字不算亮眼，街上没出大乱子。";
+      else if ((sum.exec || 0) >= 70) verdict = "定下的事办成了大半，乡镇干部还能说出几件实事。";
+      else if ((sum.exec || 0) < 40) verdict = "文件发了一摞，到乡镇就走样了。";
       s.policyEval[i] = { y: absY(), lines: ev, verdict: verdict,
         achievements: (sum.achievements || []).slice(0, 4), shortfalls: (sum.shortfalls || []).slice(0, 4) };
     });
@@ -642,7 +691,8 @@
       if (!n || n.close !== true) return;
       if (n.alive === false) return;
       if (!n._v9age) n._v9age = 1;
-      n.age = (+n.age || 45) + 1;
+      var _ayC = absYear();
+      if (n._agedY !== _ayC) { n.age = (+n.age || 45) + 1; n._agedY = _ayC; }
       if (n.age >= 50 && n.health == null) n.health = 70;
       if (n.health != null && n.age >= 50) n.health = clamp(n.health - (rnd(n.id + ":health:" + cur)() < 0.3 ? 1 : 0), 0, 100);
       if (n.status === "active" && n.age >= 63) retCands.push(n);
@@ -703,7 +753,7 @@
   HX.story = {
     _core: true, ensure: ensure, emptyState: emptyState, def: def, packs: packs, packById: packById,
     tick: tick, fire: fire, ctx: ctx, selfTest: selfTest, cats: cats, THEME: THEME, BANNED: BANNED,
-    pushChron: pushChron, addMem: addMem, ledger: ledger, addPromise: addPromise, addRegret: addRegret,
+    pushChron: pushChron, addMem: addMem, addMemQuiet: addMemQuiet, ledger: ledger, addPromise: addPromise, addRegret: addRegret,
     onLife: onLife, install: install, esc: esc, clamp: clamp, tmpl: tmpl, ym: ym, absY: absY, rnd: rnd,
     personStoryHtml: personStoryHtml, applyChoiceMeta: applyChoiceMeta,
     decorateEventHtml: decorateEventHtml, _closeAging: closeAging, _yearTick: yearTick, installDone: false

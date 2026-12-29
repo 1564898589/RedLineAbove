@@ -37,6 +37,9 @@ export default async function (page) {
       labels:nb.map(function(b){return (b.querySelector('.nbl')||{}).textContent||'';})};
   })()`);
   chk("NAV 19 项分 5 组进左栏", nav.cnt >= 19 && nav.groups.length === 5 && nav.vertical && nav.grid === 'grid', { cnt: nav.cnt, groups: nav.groups, railW: nav.railW });
+  const brandTop = await page.eval(`(function(){var h1=document.querySelector('.brand h1');var r=h1.getBoundingClientRect();var tb=document.querySelector('.topbar').getBoundingClientRect();
+    return {h1Lines:Math.round(r.height/parseFloat(getComputedStyle(h1).lineHeight||20)),topFit:document.querySelector('.topbar-in').scrollWidth<=document.querySelector('.topbar-in').clientWidth+1,inside:r.top>=tb.top-1&&r.bottom<=tb.bottom+1};})()`);
+  chk("TOP 品牌单行且不超出顶栏", brandTop.h1Lines <= 1 && brandTop.topFit && brandTop.inside, brandTop);
   chk("NAV 关键入口未丢", ["上会议事", "财政预算", "政务运行", "全国地图", "干部档案", "应知应会"].every(x => nav.labels.indexOf(x) >= 0), nav.labels.slice(0, 6));
 
   const tip = await page.eval(`(function(){
@@ -77,27 +80,50 @@ export default async function (page) {
   chk("DESK 1600 无横向溢出", ov1.sw <= ov1.iw + 1, ov1);
   await page.shot("_dev/shots/uifw-desktop.png");
 
-  for (const w of [1280, 1024, 768]) {
+  for (const w of [1280, 1180, 1024, 768]) {
     await page.send("Emulation.setDeviceMetricsOverride", { width: w, height: 900, deviceScaleFactor: 1, mobile: w < 800 });
     await sleep(220);
     const st = await page.eval(`(function(){var nav=document.querySelector('.navbar');var cs=getComputedStyle(nav);
-      return {sw:document.documentElement.scrollWidth,iw:window.innerWidth,dir:cs.flexDirection,ox:cs.overflowX,
-        navCnt:nav.querySelectorAll('.nb').length,side:!!document.getElementById('side')};})()`);
-    chk("RESP " + w + " 不溢出且导航横滑条", st.sw <= st.iw + 1 && st.dir === 'row' && st.ox === 'auto' && st.navCnt >= 19, st);
+      var main=document.querySelector('.main.has-nav');
+      return {sw:document.documentElement.scrollWidth,iw:window.innerWidth,dir:cs.flexDirection,ox:cs.overflowX,wrap:cs.flexWrap,
+        navCnt:nav.querySelectorAll('.nb').length,navSW:nav.scrollWidth,navCW:nav.clientWidth,
+        navW:Math.round(nav.getBoundingClientRect().width),mainDisp:main?getComputedStyle(main).display:'',
+        side:!!document.getElementById('side')};})()`);
+    const topFit = await page.eval("document.querySelector('.topbar-in').scrollWidth<=document.querySelector('.topbar-in').clientWidth+1");
+    if (w >= 1040) chk("RESP " + w + " 笔记本仍为左竖导航不溢出", st.sw <= st.iw + 1 && st.dir === 'column' && st.ox === 'hidden' && st.mainDisp === 'grid' && st.navCnt >= 19 && st.navW >= 180 && topFit, st);
+    else {
+      const tgm = await page.eval(`(async function(){
+        var tg=document.querySelector('.navbar .nav-toggle');var tr=tg.getBoundingClientRect();
+        var grpVis=[].filter.call(document.querySelectorAll('.navbar .nav-grp'),function(g){return g.getBoundingClientRect().width>0;}).length;
+        var ok=tr.width>0&&tr.height>0&&/全部功能/.test(tg.innerText)&&grpVis===0;
+        tg.click(); await new Promise(r=>setTimeout(r,200));
+        var ov=document.getElementById('hxNavSheet');
+        var its=ov?ov.querySelectorAll('.hx-navsheet-it').length:0, gts=ov?ov.querySelectorAll('.hx-navsheet-gt').length:0;
+        var fit=ov?[].every.call(ov.querySelectorAll('.hx-navsheet-it'),function(b){var r=b.getBoundingClientRect();return r.right<=innerWidth+1&&r.left>=-1;}):false;
+        var sw=document.documentElement.scrollWidth,iw=innerWidth;
+        if(typeof navSheetClose==='function')navSheetClose();
+        return {ok:ok,its:its,gts:gts,fit:fit,sw:sw,iw:iw};
+      })()`);
+      chk("RESP " + w + " 导航收成「全部功能」按钮，面板列全入口不溢出", st.sw <= st.iw + 1 && topFit && tgm.ok && tgm.its >= 19 && tgm.gts === 5 && tgm.fit && tgm.sw <= tgm.iw + 1, {st:st,tgm:tgm});
+    }
     if (w === 1024) await page.shot("_dev/shots/uifw-1024.png");
   }
 
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(260);
-  const m = await page.eval(`(function(){
-    var tb=document.querySelector('.topbar');var nav=document.querySelector('.navbar');
-    var btns=[].slice.call(document.querySelectorAll('.navbar .nb')).map(function(b){return b.getBoundingClientRect();});
-    var vis=btns.filter(function(r){return r.width>0&&r.height>0;}).length;
+  const m = await page.eval(`(async function(){
+    var tb=document.querySelector('.topbar');var tg=document.querySelector('.navbar .nav-toggle');
+    var tr=tg.getBoundingClientRect();var fab=document.getElementById('mobNavBtn');
+    tg.click(); await new Promise(r=>setTimeout(r,220));
+    var ov=document.getElementById('hxNavSheet');
+    var its=ov?ov.querySelectorAll('.hx-navsheet-it').length:0, gts=ov?ov.querySelectorAll('.hx-navsheet-gt').length:0;
+    var fit=ov?[].every.call(ov.querySelectorAll('.hx-navsheet-it'),function(b){var r=b.getBoundingClientRect();return r.right<=innerWidth+1&&r.left>=-1;}):false;
+    if(typeof navSheetClose==='function')navSheetClose();
     return {sw:document.documentElement.scrollWidth,iw:window.innerWidth,tbH:Math.round(tb.getBoundingClientRect().height),
-      navScroll:nav.scrollWidth>nav.clientWidth,navW:Math.round(nav.getBoundingClientRect().width),
-      vis:vis,brand:document.querySelector('.brand h1').textContent};
+      tgOk:tr.width>0&&tr.height>0&&/全部功能/.test(tg.innerText),fab:!!fab&&fab.classList.contains('show'),
+      sheet:its,groups:gts,fit:fit,brand:document.querySelector('.brand h1').textContent};
   })()`);
-  chk("MOBILE 390 无横向溢出且导航可横滑", m.sw <= m.iw + 1 && m.navScroll && m.vis >= 19 && m.brand === "红线之上", m);
+  chk("MOBILE 390 无横向溢出、全面板功能可开且列全入口", m.sw <= m.iw + 1 && m.tgOk && m.sheet >= 19 && m.groups === 5 && m.fit && m.brand === "红线之上", m);
   await page.shot("_dev/shots/uifw-390.png");
 
   const errs = page.errors.filter(e => String(e).indexOf("favicon") < 0);

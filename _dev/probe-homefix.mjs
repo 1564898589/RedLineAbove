@@ -168,7 +168,7 @@ export default async function (page) {
 
   // D. 公告与版本
   const D = await page.eval("(function(){var p=PATCHNOTES.filter(function(x){return x&&x.v==='0.93.71';})[0]; return {v:GAME_VERSION, pnV:PATCHNOTES[0].v, has071:!!p&&p.name==='归位', lead:PATCHNOTES[0].lead.slice(-1)};})()");
-  ok("D1 公告含 0.93.71「归位」且头条为当前版本", /^0\.93\.\d+$/.test(D.v) && D.pnV === D.v && D.has071 && D.lead === "。", D);
+  ok("D1 公告含 0.93.71「归位」且头条为当前版本", /^(1\.\d+\.\d+|0\.93\.\d+)$/.test(D.v) && D.pnV === D.v && D.has071 && D.lead === "。", D);
 
   console.log("SUMMARY " + pass + "/" + (pass + fail));
 }

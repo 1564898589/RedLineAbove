@@ -6,15 +6,15 @@
 
   var CN_NUM = ["一", "二", "三", "四", "五", "六", "七", "八", "九"];
   var CHAPTERS = [
-    { n: 1, t: "初入仕途", sub: "报到那天，办公楼里的茶还是温的。" },
-    { n: 2, t: "基层历练", sub: "脚上沾过的泥，比任何材料都记得清楚。" },
-    { n: 3, t: "第一次重大改革", sub: "有些决定签下去的时候，手是悬着的。" },
-    { n: 4, t: "政治风波", sub: "会上会下，有些人远了，有些话再也说不回去。" },
-    { n: 5, t: "主政一方", sub: "一方水土的重量，落在了肩上。" },
-    { n: 6, t: "时代转折", sub: "风是从哪一年开始变的，事后才看得清。" },
-    { n: 7, t: "权力与责任", sub: "位子越高，夜里越静。" },
-    { n: 8, t: "离任与交接", sub: "钥匙交出去时，才发现抽屉里还留着旧东西。" },
-    { n: 9, t: "晚年回望", sub: "有些人先走了，有些话留到了最后。" }
+    { n: 1, t: "初入仕途", sub: "报到头一天，办公室里人还没认全，文件先堆了一桌。" },
+    { n: 2, t: "基层历练", sub: "下乡跑村，鞋底沾的泥干了又湿。" },
+    { n: 3, t: "第一次重大改革", sub: "方案改了七八稿，会上还是有人不点头。" },
+    { n: 4, t: "政治风波", sub: "那几年会多，散了会还肯一起吃饭的人少了。" },
+    { n: 5, t: "主政一方", sub: "一个县的家底、人事和烂账，都摆到了你桌上。" },
+    { n: 6, t: "时代转折", sub: "风向变了，好些事得重新学、重新办。" },
+    { n: 7, t: "权力与责任", sub: "签字的分量越来越重，能商量的人越来越少。" },
+    { n: 8, t: "离任与交接", sub: "清单列了三页，没办完的事还是写不下。" },
+    { n: 9, t: "晚年回望", sub: "退下来以后，旧人旧事一件件找上门来。" }
   ];
 
   function yrOf(e) { return e && (e.absY || e.y) ? String(e.absY || e.y) : ""; }
@@ -48,8 +48,32 @@
     var hist = (g.history || []).slice();
     /* 把真实的履历节点也作为纪事进入相应章节，只用已有字段，不补写不存在的事 */
     var histEntries = hist.map(function (h, i) {
+      /* 0.93.158 履历不念干部任免表：升降方向按真实 rank 对比，句式多套轮换 */
+      var prev = i > 0 ? hist[i - 1] : null;
+      var dir = (prev && typeof h.rank === "number" && typeof prev.rank === "number")
+        ? (h.rank > prev.rank ? "up" : (h.rank < prev.rank ? "move" : "same")) : (i === 0 ? "first" : "same");
+      var ti = h.title || "职务", pl = h.place || "", full = ti + (pl ? "（" + pl + "）" : "");
+      var ageTxt = "时年" + (h.age != null ? h.age + "岁" : "不详");
+      var arr;
+      if (dir === "up") arr = [
+        "升任" + full + "，" + ageTxt + "。头一件是去新办公室认门，第二件是把前任留下的材料搬出来。",
+        "这年调到" + full + "，" + ageTxt + "。报到那天开了个短会，各科室的人见了一遍。",
+        "组织上定了由自己任" + full + "，" + ageTxt + "，签字的事从这周起过手。",
+        "进了" + full + "，" + ageTxt + "，手头的摊子大了一圈。"
+      ];
+      else if (dir === "move") arr = [
+        "改任" + full + "，" + ageTxt + "，换了地方，还是那些事。",
+        "转任" + full + "，" + ageTxt + "，到新的岗位报到。",
+        "工作调动，任" + full + "，" + ageTxt + "，认识的熟人少了，生面孔多了。"
+      ];
+      else arr = [
+        (i === 0 ? "初入仕途，任" : "任") + full + "，" + ageTxt + "，在岗上干着。",
+        "到" + full + "报到，" + ageTxt + "，这一摊事接过来了。",
+        "在" + (pl || ti) + "任职（" + ti + "），" + ageTxt + "，日子照常上班下班。"
+      ];
+      var memTxt = arr[memHash("hist|" + i + "|" + (h.year || 1) + "|" + ti + "|" + h.rank) % arr.length];
       return { y: h.year, absY: (g.startYear || 2000) + (h.year || 1) - 1, kind: "履历", cat: "仕途",
-        title: h.title || h.place || "任职", text: "任" + (h.title || "职务") + (h.place ? "（" + h.place + "）" : "") + "，时年" + (h.age != null ? h.age + "岁" : "不详") + "。",
+        title: h.title || h.place || "任职", text: memTxt,
         ch: i === 0 ? 1 : (i >= hist.length - 1 ? 8 : 0), tags: ["履历"], _hist: true };
     });
     var all = chron.concat(histEntries).sort(function (a, b) { return (a.absY || 0) - (b.absY || 0); });
@@ -61,14 +85,14 @@
     return { s: s, all: all, byCh: byCh };
   }
   function entryHtml(e) {
-    return '<li class="v9-mem-li"><span class="v9-mem-y">' + esc((e.absY || e.y || "") + (e.m ? "年" + e.m + "月" : "")) + '</span>'
-      + '<b>' + esc(e.title || e.cat || "") + '</b>'
+    return '<li class="v9-mem-li"><div class="v9-mem-head"><span class="v9-mem-y">' + esc((e.absY || e.y || "") + (e.m ? "年" + e.m + "月" : "")) + '</span>'
+      + '<b>' + esc(e.title || e.cat || "") + '</b></div>'
       + (e.text ? '<p>' + esc(e.text) + '</p>' : '') + '</li>';
   }
   function peopleHtml() {
     var s = ensure(), g = G;
     var ids = Object.keys(s.mem || {});
-    if (!ids.length) return '<p class="v9-mem-empty">还没有谁被仔细记住。人和人的事，要一起经过才算数。</p>';
+    if (!ids.length) return '<p class="v9-mem-empty">还没有记下谁的事。</p>';
     var list = ids.map(function (id) {
       var n = (typeof findNpc === "function") ? findNpc(id) : null;
       var mem = s.mem[id] || [];
@@ -135,35 +159,64 @@
       var x = lh[k];
       if (x.place) out.push('<p class="v9-local-place"><b>' + esc(x.place) + '</b>：' + esc(x.mem && x.mem.length ? x.mem.slice(-3).map(function (m) { return m.y + "年，" + m.t; }).join("；") : "这里的日子照旧过着。") + '</p>');
       if (x.hist && x.hist.length >= 2) {
-        var a = x.hist[0], b = x.hist[x.hist.length - 1];
-        out.push('<p class="v9-local-snap">' + esc(a.y + "年→" + b.y + "年") + '：经济 ' + esc(fmt(a.gdp) + "→" + fmt(b.gdp)) + '，民生 ' + esc(fmt(a.livelihood) + "→" + fmt(b.livelihood)) + '，债务 ' + esc(fmt(a.debt) + "→" + fmt(b.debt)) + '</p>');
+        var a = x.hist[0], b = x.hist[x.hist.length - 1], plc = x.place || k;
+        var locArr = [
+          "从 " + a.y + " 年到 " + b.y + " 年，" + plc + "的经济总量从 " + fmt(a.gdp) + " 变到 " + fmt(b.gdp) + "，民生从 " + fmt(a.livelihood) + " 变到 " + fmt(b.livelihood) + "，债务从 " + fmt(a.debt) + " 变到 " + fmt(b.debt) + "。",
+          "拿 " + a.y + " 年和 " + b.y + " 年的 " + plc + " 比：" + a.y + " 年经济 " + fmt(a.gdp) + "、民生 " + fmt(a.livelihood) + "、债务 " + fmt(a.debt) + "；到 " + b.y + " 年分别是 " + fmt(b.gdp) + "、" + fmt(b.livelihood) + "、" + fmt(b.debt) + "。",
+          "在 " + plc + " 那些年，" + a.y + " 年经济 " + fmt(a.gdp) + "、民生 " + fmt(a.livelihood) + "、债务 " + fmt(a.debt) + "；到 " + b.y + " 年，账上是经济 " + fmt(b.gdp) + "、民生 " + fmt(b.livelihood) + "、债务 " + fmt(b.debt) + "。",
+          "用三个数看" + plc + "：" + a.y + "年经济 " + fmt(a.gdp) + "、民生 " + fmt(a.livelihood) + "、债务 " + fmt(a.debt) + "，到" + b.y + "年是经济 " + fmt(b.gdp) + "、民生 " + fmt(b.livelihood) + "、债务 " + fmt(b.debt) + "。"
+        ];
+        out.push('<p class="v9-local-snap">' + esc(locArr[memHash("loc|" + String(k) + "|" + String(plc)) % locArr.length]) + '</p>');
       }
     });
     return out.length ? out.join("") : '<p class="v9-mem-empty">还没到回望故地的时候。</p>';
   }
   function fmt(v) { return (v === null || v === undefined || v === "") ? "—" : String(Math.round(+v)); }
+  function memHash(s) { s = String(s == null ? "" : s); var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
   function familyHtml() {
     var fam = G.fam;
     if (!fam) return '<p class="v9-mem-empty">家事未入档。</p>';
     var out = [];
-    if (fam.spouse) out.push('<p><b>伴侣</b> ' + esc(fam.spouse.name || "") + (fam.spouse.job ? " · " + esc(fam.spouse.job) : "") + (fam.spouse.alive === false ? "（已故）" : (fam.spouse.sick ? "（抱病）" : "")) + '</p>');
+    if (fam.spouse) out.push('<p><b>伴侣</b> ' + esc(fam.spouse.name || "") + (fam.spouse.job ? " · " + esc(fam.spouse.job) : "") + (fam.spouse.alive === false ? "（已故" + (fam.spouse.deadYear ? "·" + esc(fam.spouse.deadYear) + "年" : "") + "）" : (fam.spouse.sick ? "（抱病）" : "")) + '</p>');
     (fam.kids || []).forEach(function (k) { out.push('<p><b>子女</b> ' + esc(k.name || "") + ' · ' + (k.birth ? "生于" + esc((G.startYear || 2000) + (k.birth || 1) - 1) + "年" : "") + '</p>'); });
+    if (window.HX && HX.succession) out.push(HX.succession.familyEntryHtml());
     (fam.parents || []).forEach(function (p) { out.push('<p><b>' + esc(p.rel || "亲人") + '</b> ' + esc(p.name || "") + (p.alive === false ? ' <span class="v9-tag">已故' + (p.deadYear ? "·" + esc(p.deadYear) : "") + '</span>' : '') + '</p>'); });
-    out.push('<p class="v9-local-snap">家庭牵挂 ' + esc(fmt(G.stats && G.stats.family)) + (fam.bond != null ? '，夫妻感情 ' + esc(Math.round(fam.bond)) : '') + '</p>');
+    out.push('<p class="v9-local-snap">' + esc("回头看，家里老小的冷暖最挂心，家里这头记着 " + fmt(G.stats && G.stats.family) + (fam.bond != null ? " 分，两口子这些年的情分记了 " + Math.round(fam.bond) + " 分。" : " 分。")) + '</p>');
     return out.join("");
   }
 
+  /* 序（0.92.8）：档案头一页 —— 出生、小时候、读书那些年，只念现成的早年履历，不另编；
+     行头按九章的纪事体写公历年（0.92.11），出生行写「出生在 + 地名」；
+     末了接上考入/毕业/报到几笔（0.92.12），序一直落到入仕那天 */
+  function preludeHtml() {
+    var rows = [];
+    try { if (typeof pcYearRows === "function") rows = pcYearRows() || []; } catch (e) { rows = []; }
+    if (!rows.length) return "";
+    try {
+      if (typeof bgTimeline === "function" && typeof originMech === "function") {
+        rows = (bgTimeline(G.bg, originMech(G.origin)) || []).concat(rows).sort(function (x, y) { return (x.y || 0) - (y.y || 0); });
+      }
+    } catch (e) {}
+    var b0 = null;
+    try { b0 = absYear() - fin(G.age, 30); } catch (e) { b0 = null; }
+    var lis = rows.map(function (r) {
+      var lab = (b0 != null && isFinite(b0)) ? (b0 + (r.y || 0)) + "年" : (r.y > 0 ? r.y + " 岁" : "出生");
+      return '<li class="v9-mem-li"><div class="v9-mem-head"><span class="v9-mem-y">' + esc(lab) + '</span></div><p>' + esc(r.y === 0 ? "出生在" + r.t : r.t) + '</p></li>';
+    }).join("");
+    return '<section class="v9-pre"><div class="v9-ch-head"><span class="v9-ch-num">序</span><h3>入仕之前</h3><p>档案头一页写着的那些年 —— 出生、小时候、读书，一直记到报到那天。</p></div>'
+      + '<ul class="v9-mem-list">' + lis + '</ul></section>';
+  }
   function screenHtml() {
     var s = ensure(), g = G;
     var d = memoirData();
     var title = (g.pcName || "我") + " · 人生纪事";
-    var top = (typeof screenTop === "function") ? screenTop("人生纪事", "九章 · 从履历到故人，只记真正发生过的事", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : '<div class="screen-h"><h2>人生纪事</h2></div>';
+    var top = (typeof screenTop === "function") ? screenTop("人生纪事", "九章 · 从上班头一天到退下来，只写档案里有的", '<button class="icon-btn" onclick="closeScreen()">返回</button>') : '<div class="screen-h"><h2>人生纪事</h2></div>';
     var chHtml = CHAPTERS.map(function (c) {
       var arr = d.byCh[c.n] || [];
       return '<section class="v9-chapter"><div class="v9-ch-head"><span class="v9-ch-num">第' + CN_NUM[c.n - 1] + '章</span><h3>' + esc(c.t) + '</h3><p>' + esc(c.sub) + '</p></div>'
         + '<div class="v9-ch-photo">' + ((typeof HX !== "undefined" && HX.assets && HX.assets.memoirImg) ? HX.assets.memoirImg(c.n) : "") + '</div>'
         + (arr.length ? '<ul class="v9-mem-list">' + arr.map(entryHtml).join("") + '</ul>'
-          : '<p class="v9-mem-empty">此章尚无记载。有些年份不是没发生什么，只是还没被写下来。</p>')
+          : '<p class="v9-mem-empty">这一章还没有记事。</p>')
         + '</section>';
     }).join("");
     var statsLine = [];
@@ -175,7 +228,7 @@
     return '<div class="screen v9-mem-screen"><div class="screen-in">' + top
       + '<div class="screen-body">'
       + '<div class="v9-mem-cover"><div class="v9-mem-seal">纪事</div><h1>' + esc(title) + '</h1>'
-      + '<p class="v9-mem-sub">' + esc((g.startYear || 2000) + "年入仕 · 至今" + S.absY() + "年 · 时年" + (g.age || "") + "岁") + '</p>'
+      + '<p class="v9-mem-sub">' + esc((g.startYear || 2000) + "年参加工作 · 至今" + S.absY() + "年 · 时年" + (g.age || "") + "岁") + '</p>'
       + '<p class="v9-mem-stats">' + esc(statsLine.join(" · ")) + '</p>'
       + '<p class="v9-mem-count">纪事 ' + d.all.length + ' 条 · 故人 ' + Object.keys(s.mem || {}).length + ' 位 · 决定 ' + (s.ledger || []).length + ' 项 · 忏悔 ' + (s.conf || []).length + ' 件</p>'
       + '<div class="btn-row"><button class="btn ghost" onclick="window.print()">打印这一册</button></div></div>'
@@ -183,7 +236,7 @@
       + '<div class="v9-mem-block"><h3>交代 · 承诺 · 遗憾</h3>' + ledgerHtml() + '</div>'
       + '<div class="v9-mem-two"><div class="v9-mem-block"><h3>时代政策与后任评说</h3>' + policyHtml() + '</div>'
       + '<div class="v9-mem-block"><h3>家人 · 家事</h3>' + familyHtml() + '<h3 style="margin-top:14px">地方记忆</h3>' + localHtml() + '</div></div>'
-      + '<div class="v9-chapters">' + chHtml + '</div>'
+      + '<div class="v9-chapters">' + preludeHtml() + chHtml + '</div>'
       + '</div></div></div>';
   }
 
@@ -222,32 +275,32 @@
     var paras = [];
     var place = "";
     try { var j = (typeof myJurisdiction === "function") ? myJurisdiction() : null; place = j ? (j.n || j.name || "") : ""; } catch (e) {}
-    paras.push((g.pcName || "你") + "，自" + (g.startYear || 2000) + "年入仕，在" + (place || "这片土地") + "上走过了" + Math.max(1, S.absY() - (g.startYear || 2000)) + "年。"
-      + "如今回头想，某一次会上的表态大多忘了。老同事还记得的，是" + (a.title === "失去初心者" ? "那些在权力面前没守住的界线。" : (a.title === "孤独掌权者" ? "他办公室里那盏总亮到后半夜的灯。" : (a.title === "理想主义者" ? "那些吃了亏也不肯改口的坚持。" : (a.title === "妥协政治家" ? "那些在原则和人情之间来回掂量留下的折痕。" : "那些落在具体人家门口的变化。")))));
+    paras.push((g.pcName || "你") + "从" + (g.startYear || 2000) + "年参加工作，在" + (place || "这片地方") + "待了" + Math.max(1, S.absY() - (g.startYear || 2000)) + "年。"
+      + "如今回头想，会上说过的话大多不记得了。老同事私下提起，倒常说起" + (a.title === "失去初心者" ? "那些没守住原则的事。" : (a.title === "孤独掌权者" ? "他办公室那盏总亮到半夜的灯。" : (a.title === "理想主义者" ? "那几回吃了亏也不肯松口的劲。" : (a.title === "妥协政治家" ? "他在原则和人情之间来回为难的样子。" : "几件落到具体人家门口的变化。")))));
     var ev = (s.ledger || []).slice(-6).map(function (x) { return x.title; }).filter(Boolean);
-    if (ev.length) paras.push("这一生真正留下字据的决定有：" + ev.join("、") + "。其中有些后来被证明是对的，有些到今天仍有人议论。");
-    else if ((s.chron || []).length) paras.push("生涯里记下的第一件事，是" + s.chron[0].title + "；最后一件事，是" + s.chron[s.chron.length - 1].title + "。其余的日子，都在路上过去了。");
+    if (ev.length) paras.push("档案里留下字据的决定有：" + ev.join("、") + "。其中有些后来证明做对了，也有些至今还有人议论。");
+    else if ((s.chron || []).length) paras.push("生涯里记下的头一件事是" + s.chron[0].title + "，最后一件事是" + s.chron[s.chron.length - 1].title + "。中间那些年，多半平常。");
     if (s.ledger && s.ledger.length >= 3) {
-      paras.push("从档案里翻得到" + (s.chron || []).length + "条纪事、" + (s.conf || []).length + "件需要交代的旧事。"
-        + (a.opened ? "其中" + a.opened + "件你选择了重新面对，或纠正，或补救，或改制度。" : (a.refused ? "其中一些，你选择了不再提起。" : ""))
-        + (s.promises && s.promises.length ? "许下过" + s.promises.length + "句话，兑现了" + a.kept + "句，未竟" + a.broken + "句。" : ""));
+      paras.push("档案里翻得出" + (s.chron || []).length + "条纪事、" + (s.conf || []).length + "件要交代的旧事。"
+        + (a.opened ? "其中" + a.opened + "件你后来重新管了，该纠正的纠正，该补的补，该改规矩的改规矩。" : (a.refused ? "其中有些，你后来没再提。" : ""))
+        + (s.promises && s.promises.length ? "许过" + s.promises.length + "句话，做到了" + a.kept + "句，没做到" + a.broken + "句。" : ""));
     }
     var names = Object.keys(s.mem || {}).slice(0, 6).map(function (id) { var n = (typeof findNpc === "function") ? findNpc(id) : null; return n ? n.name : null; }).filter(Boolean);
-    if (names.length) paras.push("档案上留下名字的人有：" + names.join("、") + "。他们中的一些人还健在，一些人已经退下来，也有人先走了一步。他们记得的事，与你的自述未必相同。");
-    if (s.regrets && s.regrets.length) paras.push("至于遗憾——" + a.reg.slice(-2).map(function (r) { return "“" + r.text + "”"; }).join("；") + "。有些还来得及补，有些只能留在纸上。");
+    if (names.length) paras.push("记在档案里的名字有：" + names.join("、") + "。有的人还在，有的人退了，也有人先走了。他们记得的版本，跟你的自述未必一样。");
+    if (s.regrets && s.regrets.length) paras.push("没过去的事：" + a.reg.slice(-2).map(function (r) { return "“" + r.text + "”"; }).join("；") + "。有的还来得及补，有的只能留在纸上。");
     if (g.fam) {
       var sp = g.fam.spouse ? g.fam.spouse.name : "";
-      paras.push("家里" + (sp ? "有" + sp : "的人") + "，有" + ((g.fam.kids || []).length) + "个孩子。" + ((st.family || 0) >= 60 ? "这一生算不上白忙，家里那盏灯一直替他留着。" : ((st.family || 0) <= 35 ? "只是这些年，家里那盏灯常常等不到人。" : "家里的事，算不上圆满，也还过得去。")));
+      paras.push("家里" + (sp ? "有" + sp : "的人") + "，有" + ((g.fam.kids || []).length) + "个孩子。" + ((st.family || 0) >= 60 ? "这些年家里那头一直给他留着灯。" : ((st.family || 0) <= 35 ? "只是那些年家里常等不到人。" : "家里的事谈不上圆满，还过得去。")));
     }
     var pol = [];
     if (g.policy && Array.isArray(g.policy.terms)) {
       g.policy.terms.forEach(function (t, i) { var e = s.policyEval && s.policyEval[i]; if (e && e.verdict) pol.push("第" + (i + 1) + "届：" + e.verdict); });
     }
-    if (pol.length) paras.push("时代对他的政策的评价——" + pol.slice(0, 3).join(" "));
+    if (pol.length) paras.push("后来的政策评价：" + pol.slice(0, 3).join(" "));
     return '<section class="v9-end-narrative"><div class="v9-end-seal">盖棺</div><h2>历史评价 · ' + esc(a.title) + '</h2>'
-      + '<blockquote>' + esc(a.title) + '——根据' + esc((s.chron || []).length) + '条生涯纪事、' + esc((s.ledger || []).length) + '项决定、' + esc((s.conf || []).length) + '件忏悔、' + esc(Object.keys(s.mem || {}).length) + '位故人及历届政策账目写成。</blockquote>'
+      + '<blockquote>' + esc(a.title) + '——据' + esc((s.chron || []).length) + '条生涯纪事、' + esc((s.ledger || []).length) + '项决定、' + esc((s.conf || []).length) + '件忏悔、' + esc(Object.keys(s.mem || {}).length) + '位故人及历届政策账目整理。</blockquote>'
       + paras.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join("")
-      + '<p class="v9-end-note">以上字句只取自已发生的记录；没有经历过的功绩与人物，未写入一字。</p></section>';
+      + '<p class="v9-end-note">以上内容只取自档案里记下的事；没经历过的功绩和人物，这里一个字没写。</p></section>';
   }
   function injectEnding(h) {
     try {
@@ -259,50 +312,56 @@
   }
 
   var CSS = [
-    '.v9-ev .scene-text{font-family:"Songti SC","SimSun",Georgia,serif;line-height:1.9;letter-spacing:.2px}',
+    '.v9-ev .scene-text,.ev-book .scene-text{font-family:"Songti SC","SimSun",Georgia,serif;line-height:2;letter-spacing:.3px;font-size:15.5px;color:#2f2a22;margin-top:4px}',
+    '.v9-prose p{margin:0 0 .55em;text-indent:2em;text-align:justify;text-justify:inter-ideograph}',
+    '.v9-prose p:last-child{margin-bottom:0}',
+    '.v9-ev .card-h h2,.ev-book .card-h h2{font-family:"Songti SC","SimSun",serif;letter-spacing:1.5px}',
+    '@media(max-width:480px){.v9-ev .scene-text,.ev-book .scene-text{font-size:15px;line-height:1.95;letter-spacing:.2px}.v9-prose p{margin-bottom:.45em}}',
     '.v9-ev-head{display:flex;align-items:center;gap:12px;margin:6px 0 12px;padding:8px 12px;border-left:3px solid var(--seal,#B03A2E);background:linear-gradient(90deg,rgba(176,58,46,.06),transparent)}',
     '.v9-seal{width:32px;height:32px;border:1px solid var(--seal,#B03A2E);color:var(--seal,#B03A2E);display:flex;align-items:center;justify-content:center;font-family:"Songti SC",serif;font-weight:700;border-radius:4px;flex:none}',
     '.v9-ev-meta{display:flex;flex-direction:column;line-height:1.3}.v9-ev-meta b{font-size:13px;color:var(--ink,#21262C)}.v9-ev-meta span{font-size:11px;color:#7a7160}',
     '.v9-ev-por{margin-left:auto;display:flex;align-items:center;gap:6px}.v9-ev-por img{width:40px;height:52px;object-fit:cover;border:1px solid var(--line,#DED6C2)}.v9-ev-por span{font-size:11px;color:#555}',
     '.v9-pm-sec{margin:10px 0;padding:10px 12px;border:1px solid var(--line,#DED6C2);background:rgba(255,253,247,.6)}',
     '.v9-pm-sec h4{margin:0 0 6px;font-size:12px;letter-spacing:1px;color:var(--seal,#B03A2E)}',
-    '.v9-pm-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px}.v9-pm-grid label{color:#8a7f6c;margin-right:4px}',
-    '.v9-pm-bg{font-size:12px;color:#5b554a;margin:6px 0 0}',
-    '.v9-pm-sec ul{margin:0;padding:0;list-style:none;font-size:12px}.v9-pm-sec li{margin:3px 0;line-height:1.5}',
-    '.v9-pm-sec li em{font-style:normal;color:#8a7f6c;margin-right:5px}.v9-pm-k{color:var(--seal,#B03A2E);margin-right:4px}',
+    '.v9-pm-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px}.v9-pm-grid label{color:var(--ink-3,#5F676E);margin-right:4px}',
+    '.v9-pm-bg{font-family:"Songti SC","SimSun",serif;font-size:13.5px;line-height:1.9;letter-spacing:.2px;text-indent:2em;text-align:justify;text-justify:inter-ideograph;color:#453f34;margin:6px 0 0}',
+    '.v9-pm-sec ul{margin:0;padding:0;list-style:none;font-size:12.5px}.v9-pm-sec li{margin:4px 0;line-height:1.7}',
+    '.v9-pm-sec li em{font-style:normal;color:var(--ink-3,#5F676E);margin-right:5px}.v9-pm-k{color:var(--seal,#B03A2E);margin-right:4px}',
     '.v9-mem-screen{background:var(--paper,#F4F0E6)}.v9-mem-screen .screen-body{max-width:980px;margin:0 auto}',
     '.v9-mem-cover{text-align:center;padding:22px 16px 16px;border-bottom:1px solid var(--line,#DED6C2);position:relative}',
-    '.v9-mem-seal{position:absolute;right:8px;top:8px;border:1px solid var(--seal,#B03A2E);color:var(--seal,#B03A2E);padding:3px 8px;font-family:"Songti SC",serif;border-radius:3px;transform:rotate(2deg);opacity:.85}',
+    '.v9-mem-seal{position:absolute;right:8px;top:8px;border:1px solid var(--seal,#B03A2E);color:var(--seal,#B03A2E);padding:3px 8px;font-family:"Songti SC",serif;border-radius:3px;transform:rotate(2deg);opacity:1}',
     '.v9-mem-cover h1{font-family:"Songti SC","SimSun",serif;font-size:26px;margin:4px 0 6px;letter-spacing:3px}',
     '.v9-mem-sub,.v9-mem-stats,.v9-mem-count{font-size:12px;color:#716857;margin:3px 0}',
     '.v9-mem-block{margin:16px 0;padding:12px 14px;border:1px solid var(--line,#DED6C2);background:var(--paper-2,#FCFAF3)}',
     '.v9-mem-block h3{font-family:"Songti SC",serif;font-size:15px;margin:0 0 8px;border-left:3px solid var(--seal,#B03A2E);padding-left:8px}',
     '.v9-mem-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){.v9-mem-two{grid-template-columns:1fr}}',
-    '.v9-mem-empty{font-size:12px;color:#928874;font-style:italic;margin:4px 0}',
+    '.v9-mem-empty{font-size:12px;color:var(--ink-3,#5F676E);font-style:italic;margin:4px 0}',
     '.v9-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}',
-    '.v9-person-card{border:1px solid var(--line,#DED6C2);padding:8px 10px;background:#fff}.v9-pc-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}.v9-pc-head span{font-size:11px;color:#8a7f6c}',
+    '.v9-person-card{border:1px solid var(--line,#DED6C2);padding:8px 10px;background:#fff}.v9-pc-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}.v9-pc-head span{font-size:11px;color:var(--ink-3,#5F676E)}',
     '.v9-person-card ul{margin:0;padding:0;list-style:none;font-size:11.5px;color:#544d40}.v9-person-card li{margin:2px 0;line-height:1.5}.v9-person-card em{font-style:normal;color:#968b78;margin-right:4px}',
-    '.v9-lg-ul{margin:0 0 10px;padding:0;list-style:none;font-size:12.5px}.v9-lg-ul li{margin:4px 0;line-height:1.6}.v9-lg-ul em{font-style:normal;color:#938873;margin-right:6px}',
+    '.v9-lg-ul{margin:0 0 10px;padding:0;list-style:none;font-size:13px}.v9-lg-ul li{margin:5px 0;line-height:1.7}.v9-lg-ul em{font-style:normal;color:#938873;margin-right:6px}',
     '.v9-tag{display:inline-block;font-size:10.5px;padding:1px 6px;margin-left:6px;border:1px solid #c9bfa9;border-radius:2px;color:#7c705b}',
     '.v9-tag.ok{border-color:#6f9a86;color:#3E6B5E}.v9-tag.warn{border-color:#c38e52;color:#A9792B}',
-    '.v9-pol-item{border-bottom:1px dashed var(--line,#DED6C2);padding:6px 0;font-size:12.5px}.v9-pol-item p{margin:3px 0}.v9-pol-verdict{color:var(--seal,#B03A2E)}.v9-pol-gap{color:#7a6b55}',
-    '.v9-depth-head{font-size:12px;color:var(--seal,#B03A2E);margin:10px 0 4px;letter-spacing:1px}.v9-depth-item{border:1px solid var(--line,#DED6C2);background:#fff;margin:5px 0;padding:4px 8px;font-size:12.5px}.v9-depth-item summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center}.v9-depth-status{font-size:11px;color:#8a7f6c}.v9-depth-body p{margin:4px 0;line-height:1.65;font-size:12px;color:#4d463a}.v9-depth-body label{display:inline-block;min-width:68px;color:var(--seal,#B03A2E);font-weight:600}',
+    '.v9-pol-item{border-bottom:1px dashed var(--line,#DED6C2);padding:6px 0;font-size:13px;line-height:1.7}.v9-pol-item p{margin:3px 0}.v9-pol-verdict{color:var(--seal,#B03A2E)}.v9-pol-gap{color:#7a6b55}',
+    '.v9-depth-head{font-size:12px;color:var(--seal,#B03A2E);margin:10px 0 4px;letter-spacing:1px}.v9-depth-item{border:1px solid var(--line,#DED6C2);background:#fff;margin:5px 0;padding:4px 8px;font-size:12.5px}.v9-depth-item summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center}.v9-depth-status{font-size:11px;color:var(--ink-3,#5F676E)}.v9-depth-body p{margin:4px 0;line-height:1.75;font-size:12.5px;color:#4d463a}.v9-depth-body label{display:inline-block;min-width:68px;color:var(--seal,#B03A2E);font-weight:600}',
     '.v9-scene-banner{display:flex;align-items:center;gap:16px;margin:8px 0 14px;padding:12px 16px;border:1px solid var(--line,#DED6C2);background:#FCFAF3;position:relative;overflow:hidden}',
     '.v9-sb-por{flex:0 0 auto;border:3px solid #FBF7EE;box-shadow:0 2px 10px rgba(60,45,30,.18)}.v9-scene-funeral .v9-sb-por img{filter:grayscale(1) contrast(1.05)}.v9-scene-reunion .v9-sb-por img{filter:sepia(.25) saturate(.9)}',
-    '.v9-sb-txt{flex:1;min-width:0;font-family:"Songti SC","SimSun",serif}.v9-sb-txt b{display:block;font-size:17px;letter-spacing:2px;margin:2px 0}.v9-sb-txt p{margin:3px 0;font-size:12px;line-height:1.6;color:#5b5345}.v9-sb-meta{color:#8a7f6c}.v9-sb-line{font-style:italic;color:#6f6553}',
+    '.v9-sb-txt{flex:1;min-width:0;font-family:"Songti SC","SimSun",serif}.v9-sb-txt b{display:block;font-size:17px;letter-spacing:2px;margin:2px 0}.v9-sb-txt p{margin:3px 0;font-size:12px;line-height:1.6;color:#5b5345}.v9-sb-meta{color:var(--ink-3,#5F676E)}.v9-sb-line{font-style:italic;color:#6f6553}',
     '.v9-sb-stamp{display:inline-block;font-size:11px;letter-spacing:3px;padding:2px 8px;border:1px solid var(--seal,#B03A2E);color:var(--seal,#B03A2E);font-family:"Songti SC",serif}',
     '.v9-scene-funeral{border-left:4px solid #2b2b2b;background:linear-gradient(90deg,#F2EEE4,#FCFAF3)}.v9-sb-ribbon{position:absolute;right:-28px;top:10px;transform:rotate(32deg);background:#2b2b2b;color:#F6F1E4;font-size:10px;letter-spacing:2px;padding:2px 28px}',
     '.v9-scene-reunion{border-left:4px solid var(--seal,#B03A2E)}',
-    '.v9-life-list{list-style:none;margin:4px 0 0;padding:0;border-left:2px solid var(--line,#DED6C2)}.v9-life-list li{padding:3px 0 3px 12px;font-size:12px;color:#4d463a;position:relative}.v9-life-list li:before{content:"";position:absolute;left:-4px;top:9px;width:6px;height:6px;border-radius:50%;background:#B03A2E}.v9-life-list em{font-style:normal;color:#8a7f6c;margin-right:5px}.v9-life-code{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:#EFE8D8;color:#6b5f4a;font-size:11px;margin-right:6px}.v9-life-code.k-dead{background:#2b2b2b;color:#F6F1E4}.v9-life-code.k-retire{background:#B03A2E;color:#fff}',
-    '.v9-chapter{margin:22px 0 16px}.v9-ch-head{margin-bottom:8px}.v9-ch-num{font-size:11px;color:var(--seal,#B03A2E);letter-spacing:1px}',
+    '.v9-life-list{list-style:none;margin:4px 0 0;padding:0;border-left:2px solid var(--line,#DED6C2)}.v9-life-list li{padding:4px 0 4px 12px;font-size:12.5px;line-height:1.7;color:#453f34;position:relative}.v9-life-list li:before{content:"";position:absolute;left:-4px;top:10px;width:6px;height:6px;border-radius:50%;background:#B03A2E}.v9-life-list em{font-style:normal;color:var(--ink-3,#5F676E);margin-right:5px}.v9-life-code{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:#EFE8D8;color:#6b5f4a;font-size:11px;margin-right:6px}.v9-life-meta{margin-top:2px;font-size:11.5px;line-height:1.6;color:var(--ink-3,#5F676E)}.v9-life-note{margin-top:6px;font-size:11px;line-height:1.6;color:var(--ink-3,#5F676E)}.v9-life-code.k-dead{background:#2b2b2b;color:#F6F1E4}.v9-life-code.k-retire{background:#B03A2E;color:#fff}',
+    '.v9-chapter,.v9-pre{margin:22px 0 16px}.v9-ch-head{margin-bottom:8px}.v9-ch-num{font-size:11px;color:var(--seal,#B03A2E);letter-spacing:1px}',
+    '.v9-pre{border-bottom:1px dashed rgba(150,140,120,.4);padding-bottom:10px}',
     '.v9-ch-photo{height:96px;border-radius:8px;overflow:hidden;margin:6px 0 2px;background:#E7E2D6}.v9-ch-photo .hxa-img{width:100%;height:100%;object-fit:cover;display:block}',
-    '.v9-ch-head h3{font-family:"Songti SC",serif;font-size:19px;margin:2px 0;letter-spacing:2px}.v9-ch-head p{font-size:12px;color:#8a7f6c;margin:0}',
+    '.v9-ch-head h3{font-family:"Songti SC",serif;font-size:19px;margin:2px 0;letter-spacing:2px}.v9-ch-head p{font-size:12px;color:var(--ink-3,#5F676E);margin:0}',
     '.v9-mem-list{list-style:none;margin:0;padding:0;border-left:2px solid var(--line,#DED6C2)}',
-    '.v9-mem-li{position:relative;padding:5px 0 5px 16px;font-size:13px}.v9-mem-li:before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--paper,#F4F0E6);border:2px solid var(--seal,#B03A2E)}',
-    '.v9-mem-y{display:inline-block;min-width:76px;font-size:11px;color:#8a7f6c;margin-right:6px}.v9-mem-li b{font-weight:600}.v9-mem-li p{margin:2px 0 0;color:#5c5548;line-height:1.6}',
+    '.v9-mem-li{position:relative;padding:7px 0 7px 18px;font-size:14px}.v9-mem-li:before{content:"";position:absolute;left:-5px;top:13px;width:8px;height:8px;border-radius:50%;background:var(--paper,#F4F0E6);border:2px solid var(--seal,#B03A2E)}',
+    '.v9-mem-head{display:flex;align-items:baseline;gap:8px}.v9-mem-y{flex:none;font-size:11.5px;color:var(--ink-3,#5F676E)}.v9-mem-li b{font-weight:600;font-size:14px;line-height:1.5}.v9-mem-li p{margin:3px 0 0;font-family:"Songti SC","SimSun",serif;font-size:14.5px;line-height:1.9;letter-spacing:.2px;text-indent:2em;text-align:justify;text-justify:inter-ideograph;color:#4f4839}',
+    '@media(max-width:480px){.v9-mem-li{padding-left:15px}.v9-mem-li p{font-size:14px;line-height:1.85}.v9-pm-grid{grid-template-columns:1fr}.v9-pm-bg{font-size:13px;line-height:1.8}}',
     '.v9-end-narrative{margin:18px 0;padding:16px 18px;border:1px solid var(--line,#DED6C2);background:var(--paper-2,#FCFAF3);font-family:"Songti SC","SimSun",serif;position:relative}',
     '.v9-end-narrative h2{font-size:19px;margin:0 0 8px;letter-spacing:2px}.v9-end-narrative blockquote{margin:0 0 10px;padding:6px 10px;border-left:3px solid var(--seal,#B03A2E);font-size:12px;color:#6f6655}',
-    '.v9-end-narrative p{font-size:13.5px;line-height:1.95;margin:7px 0;color:#3b352b}.v9-end-note{font-size:11.5px;color:#8a7f6c}',
+    '.v9-end-narrative p{font-size:13.5px;line-height:1.95;margin:7px 0;color:#3b352b}.v9-end-note{font-size:11.5px;color:var(--ink-3,#5F676E)}',
     '.v9-end-seal{position:absolute;right:14px;top:12px;border:1px solid var(--seal,#B03A2E);color:var(--seal,#B03A2E);padding:2px 6px;font-size:11px;border-radius:3px;transform:rotate(3deg);opacity:.8}',
     '@media print{.v9-mem-screen .screen-h,.v9-mem-cover .btn-row{display:none}}'
   ].join("\n");
