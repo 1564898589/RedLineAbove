@@ -103,19 +103,29 @@ export default async function (page) {
   rec("P2W300-7 新闻/日志/编年数组不无限膨胀（末次 ≤ 首 3 倍且 ≤ 5000，且非空）", S.every((s) => s.newsN > 0 && s.logN > 0 && s.histN > 0 && s.newsN <= Math.max(5000, S[0].newsN * 3) && s.logN <= Math.max(5000, S[0].logN * 3) && s.histN <= Math.max(5000, S[0].histN * 3)),
     { news: [S[0] && S[0].newsN, last.newsN], hist: [S[0] && S[0].histN, last.histN], log: [S[0] && S[0].logN, last.logN] });
   rec("P2W300-8 调子线覆盖到 2300 年（届数 ≥ 60 且无空缺）", (last.eraN || 0) >= 60 && (last.termNow || 0) >= 59, { eraN: last.eraN, termNow: last.termNow });
-  rec("P2W300-9 2300 年存档体量受控（0.93.151 词表压缩 + 0.93.171 旧闻合卷后 ≤ 500 万字）", last.saveLen > 0 && last.saveLen <= 5000000, { saveLen: last.saveLen });
+  rec("P2W300-9 2300 年存档体量受控（1.0.7 HXZ2 区间压缩 + 词表 LZW 后 < 480 万字）", last.saveLen > 0 && last.saveLen < 4800000, { saveLen: last.saveLen });
   const rt = await page.eval(`(function(){
     try {
       setSlot(1); save(); flushSave();
       var before = { absY: absYear(), npcN: (G.world && G.world.npcs ? G.world.npcs.length : 0) };
+      var hb = null, pb = null;
+      try { hb = G.histsim ? { n: Object.keys(G.histsim.provinces || {}).length, y: (G.histsim.years || []).length, json: JSON.stringify(G.histsim.provinces) } : null; } catch (e1) {}
+      try { pb = G.popStruct ? JSON.stringify(G.popStruct) : null; } catch (e2) {}
       G = null; continueGame();
       var badAge = 0, arr = (G.world && G.world.npcs) ? G.world.npcs : [];
       arr.forEach(function(n){ if (!n || typeof n.age !== 'number' || !isFinite(n.age) || n.age < 0 || n.age > 130) badAge++; });
-      return { ok: true, before: before, absY: absYear(), npcN: arr.length, badAge: badAge, eraN: (G.eraLine || []).length, observe: !!(G.observe && G.observe.on), ended: G.ended };
+      var ha = null, pa = null;
+      try { ha = G.histsim ? { n: Object.keys(G.histsim.provinces || {}).length, y: (G.histsim.years || []).length, json: JSON.stringify(G.histsim.provinces) } : null; } catch (e3) {}
+      try { pa = G.popStruct ? JSON.stringify(G.popStruct) : null; } catch (e4) {}
+      var histSame = !!(hb && ha && hb.json === ha.json && hb.n === ha.n && hb.y === ha.y);
+      var popSame = !!(pb && pa && pb === pa);
+      return { ok: true, before: before, absY: absYear(), npcN: arr.length, badAge: badAge, eraN: (G.eraLine || []).length, observe: !!(G.observe && G.observe.on), ended: G.ended,
+        histSame: histSame, popSame: popSame, histChars: hb && hb.json ? hb.json.length : 0, popChars: pb ? pb.length : 0, provN: ha ? ha.n : 0, yearN: ha ? ha.y : 0 };
     } catch (e) { return { ok: false, err: String(e) }; }
   })()`);
   rec("P2W300-10 2300 年存档写入并读回一致（年份/NPC 数/调子线/观世态不变、无非法年龄）",
     rt.ok && rt.absY === r.nowAbs && rt.npcN === last.npcN && rt.eraN === last.eraN && rt.badAge === 0 && rt.observe === true, rt);
+  rec("P2W300-11 2300 年存档写回读后 histsim 省份全量账与人口结构逐字一致（HXZ2 无损）", rt.ok && rt.histSame === true && rt.popSame === true && rt.provN > 0 && rt.yearN > 0, { histSame: rt.histSame, popSame: rt.popSame, histChars: rt.histChars, popChars: rt.popChars, provN: rt.provN, yearN: rt.yearN });
   try { fs.mkdirSync("_dev/v1.0-audit", { recursive: true }); fs.writeFileSync("_dev/v1.0-audit/14_world300.json", JSON.stringify(r, null, 1)); } catch (e) {}
   console.log("SUMMARY " + res.filter(Boolean).length + "/" + res.length);
 }

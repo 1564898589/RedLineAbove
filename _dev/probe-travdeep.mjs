@@ -19,7 +19,7 @@ export default async function (page) {
     var pn=(PATCHNOTES||[]).filter(function(x){return x&&x.v==='0.93.106';})[0];
     return {v:GAME_VERSION, pnV:pn&&pn.v, name:pn&&pn.name, lead:pn&&pn.lead||''};
   })()`);
-  ok("A1 0.93.106 在途版本与公告", /^0\.93\.\d+$/.test(A.v) && A.pnV === "0.93.106" && A.name === "在途" && A.lead.endsWith("。"), A);
+  ok("A1 0.93.106 在途历史公告存在且当前版本为合法 semver", /^\d+\.\d+\.\d+$/.test(A.v) && A.pnV === "0.93.106" && A.name === "在途" && A.lead.endsWith("。"), A);
 
   // B1 位置小图：640×206 宽画幅、胶囊标签互不重叠、里程徽章与图底路费区间上屏
   const B = await page.eval(`(function(){
@@ -104,7 +104,9 @@ export default async function (page) {
     D.scr === "visit" && D.eSame && D.nSame && D.depOk && D.prefAfter === "rail", D);
 
   // E1 歇脚状态与桌面/390 溢出
-  await page.eval("(function(){G.queue=[];document.querySelectorAll('.overlay').forEach(function(o){o.remove();});document.body.classList.remove('modal-lock');var T=HX.travel.ensure(G);T.loc={k:'P01',city:'云津市'};T.stayYm=G.year*12+G.month;openScreen('travel');render();return true;})()");
+  // D1 的 depart 会关屏并可能挂 80ms 的历史回退定时器；先等它落定再清历史状态，避免 popstate 把新开的出行屏关掉
+  await new Promise(r => setTimeout(r, 180));
+  await page.eval("(function(){G.queue=[];G.flow=null;document.querySelectorAll('.overlay').forEach(function(o){o.remove();});document.body.classList.remove('modal-lock');try{clearTimeout(window._hxBackTimer);window._hxBackTimer=0;history.replaceState(null,'',location.href);}catch(eH){}var T=HX.travel.ensure(G);T.loc={k:'P01',city:'云津市'};T.stayYm=G.year*12+G.month;openScreen('travel');render();return true;})()");
   await new Promise(r => setTimeout(r, 120));
   const Ed = await page.eval(`(function(){
     return {restTxt:document.getElementById('app').innerText.indexOf('本月已在外歇过脚')>=0, sw:document.documentElement.scrollWidth, iw:window.innerWidth};

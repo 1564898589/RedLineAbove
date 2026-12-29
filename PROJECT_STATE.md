@@ -18,7 +18,7 @@
 
 ## 基线
 
-- 分支 rebuild-v2，版本 1.0.5（2026-12-29；版本号以 `index.html` 的 `GAME_VERSION` 与 `git log -1` 为准，本页不逐批更新）。可运行产物 `index.html`（80 个内联 script 标签，其中 75 个 data-build 块，2026-12-23 复核仍为此数）。禁止运行 `_dev/build.mjs`。
+- 分支 rebuild-v2，版本 1.0.7（2026-12-29；版本号以 `index.html` 的 `GAME_VERSION` 与 `git log -1` 为准，本页不逐批更新）。可运行产物 `index.html`（80 个内联 script 标签，其中 75 个 data-build 块，2026-12-23 复核仍为此数）。禁止运行 `_dev/build.mjs`。
 - 结构：G 为运行及存档主状态。`G.juris.prov.list` 持省账本和企业，`G.macro` 持宏观与招商，`G.world` 持人物、风闻、关系边、关系留痕（`G.world.bondLog`）、人物生平（`npc.lifeEv`）、人物生年档案（`npc.bio`，0.92.3：出生年/求学各段校名与起止/毕业/首任一次落定）与各家人口底账（`G.world.famStat`），`G.annals` 持编年，`G.story.kin` 为家口账（`HX.dossier.kinOf` 生成），`G.story.famTree` 为 V15 家族关系数据层版本记号（`HX.famTree` 从 kin 账与 world.npcs 派生户号 F|头人/配偶 sid/子女 nid/姻亲边，不存第二本人物账；玩家这一户 `F|pc` 由 `G.fam` 现译 `pcKin`，子女镜像进配偶那一页 kin 账），`G.story.romRoster` 为社会面适龄未婚人家名册（`HX.romance` 生成、随档走），`G.fam.rom` 为玩家婚恋追求状态，`G.fam.marEv` 为玩家婚事流水（上限 48 条，旧档无此账时由家口账年份现推）。`G.stock` 为东澜证券交易所（`HX.stock`，旧档缺账时当场开市），持仓市值并进 `HX.wealth.netWorth` 与月结快照；`G.estate` 为房与车（`HX.estate`，旧档缺账当场立账），房产车辆押金欠费并进 `netWorth` 并接月结。年度入口 yearEnd 联结 `HX.intl`、`HX.economy`、`HX.macro`、`HX.dyn`，年结跑 `npcLifeTick`、`famTickYear`（含 `HX.romance.yearTick`）与 `HX.npcMarriage.yearTick`；`G.warHome` 持战火家户账本（`HX.warHome`，旧档缺账当场立账）。
 - 已交付基线模块：仕途与治理、地图、国际模拟、政策、会议及交办、个人财务、牌桌、人物语域（含档案卡月出口风）、人物记忆 MEM v2、关系变化留痕与人生时间线、人物自己的目标与十三类人生节点（`family` 节点现也承载婚育丧离）、婚恋阶段机与配偶筛查、家族关系数据层、家族联姻与族谱 UI、婚姻事件库（17 类，含世上婚事按实况落卡）、谈话系统 v2（闲话/交涉/摊牌三档，`HX.talk`）。实现细节与缺口查 `_dev/V13_逐条对账.md`。
 
@@ -173,3 +173,17 @@
 - 时代方向长期轮换：`eraSheetFor` 对已坐过的调子按当届总分跨度折算让位罚分，修掉 2025 年后只走两格；`probe-eradiverse` F1 通过、`probe-p1-erapol` 6/6。
 - 拜访新增「带礼登门」：¥120 薄礼提高成功率、成功后记情（like/known/favor），钱不够明确报错；`probe-p1-visitgift` 4/4。
 - 版本 1.0.5 build 2026-12-29.134，公告 RL-1.0.5-20261229 已发布；`_dev/第二阶段总纲.md`、`_dev/接管进度.md`、`CHANGELOG.md` 已同步。
+
+## 1.0.6 批次（2026-12-29）
+
+- 出行「出差事由」按职务层级开放：四件事由（下去视察调研 / 外出招商 / 跑项目要资金 / 考察学习），成色按属性、位子、当地关系与实账当场算，落进政绩、口碑、地方账与在建项目；出行屏新增「最近一趟办事」结果卡与事由选项。`probe-p1-travelagenda` 19/19。
+- 上级视察按来人定规格：`inspectWho` 按位子取市长/副省长/省长/部长/副总理/总理/主席/总议事长，视察剧本正文、开场白与落账倍数随来人走；汇报会主持人同步。`probe-p1-travelagenda` I1/I2。
+- 拜访托人办事按级别差落账：对方高你一级以上应下时走 `applyFx` 落信任/政绩/财政并写日志。`probe-p1-visitrank` 3/3。
+- 版本 1.0.6 build 2026-12-29.135，公告 RL-1.0.6-20261229 已发布；`_dev/第二阶段总纲.md`、`_dev/接管进度.md`、`CHANGELOG.md` 已同步。
+
+## 1.0.7 批次（2026-12-29）
+
+- 存档压缩升级 HXZ2（LZ77 + 自适应区间编码，UTF-8 字节流，15 位/安全 BMP 字符打包，前缀 U+0002；旧 U+0001 词表 LZW 与无前缀旧档照旧解）；`popStruct` 纳入 `SAVE_PACK_FIELDS`；2300 年存档从 5,113,406 降到 3,560,627 字（-30.4%），写回读 histsim 省份全量账与 popStruct 逐字一致。`probe-p2-world300` 11/11。
+- 上级视察收尾：`inspectSubst` 把视察剧本正文里的「上级领导/上级」按实际来人替换；`inspectWho` 按压力（信访/债务/安全/审计/纪律）与亮点（考核排名/项目落地/口碑政绩）上调来视规格；新增 `inspectMonthTick` 月度动态来人（3 个月冷却 + 队列去重）；汇报会主持人随来人。`probe-p1-travelagenda` 19/19。
+- 应知应会补 4 条（出差事由 / 上级视察规格 / 拜访托人 / 出门结果卡）；精力说明补「这 100 点是这一个月的总预算」；`probe-energy` 7/7。
+- 版本 1.0.7 build 2026-12-29.136，公告 RL-1.0.7-20261229 已发布。

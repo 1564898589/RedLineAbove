@@ -35088,6 +35088,8 @@ function advanceMonth(){
   if(G.month>12){G.month=1;G.year++;G.age++;livingTickYear();if(window.HX&&HX.wealth){try{HX.wealth.monthTick(G);}catch(eBW){}}if(window.HX&&HX.stock){try{HX.stock.tick(G);}catch(eSt){}}if(window.HX&&HX.familyBiz){try{HX.familyBiz.monthTick(G);}catch(eFB){}}yearEnd();return;}
   if(digest)G.queue.push({endMonthConfirm:true,remain:0,digest:digest});
   startOfMonth();
+  /* 地方账与世界动态带出来的视察：放在月初，和年度触发共用冷却与去重 */
+  try{if(typeof inspectMonthTick==="function")inspectMonthTick();}catch(eIM){}
   /* 连载的下文：上一张卡上定过 then 的那几段，到月就自己找回来。
      排在随机事件之前 —— 玩家先看见自己那件事的后话，再应付新上门的。 */
   if(window.HX&&HX.chain&&HX.chain.tick){try{HX.chain.tick();}catch(e){}}
@@ -50482,6 +50484,18 @@ function spendPage(v,what){
 function inspectWho(G){
   var rk=fin(G&&G.rank,0), r=new RNG((fin(G&&G.seed,1)*31+fin(G&&G.year,1)*733+fin(G&&G.month,1)*17+7)>>>0);
   var spot=(fin(G.stats.achievement,30)+fin(G.stats.popularity,45))/2;
+  /* 地方账也会把规格抬上去：信访/债务/平安/审计哪一条吃紧，上面就越可能派更重的人下来查；
+     亮点突出（政绩口碑高、榜上靠前、项目落地多）则更容易招来高规格的看。 */
+  var _lo=(G&&G.local)||{}, _hd=(G&&G.hidden)||{};
+  var pressure=Math.max(fin(_lo.petition,0),fin(_lo.debt,0),fin(_lo.safety,0),fin(_hd.audit,0),fin(_hd.discipline,0));
+  var rankTop=0;try{
+    if(typeof boardRankBy==="function"&&typeof boardKey==="function"){
+      var _arr=boardRankBy(boardKey(),"total");
+      for(var _bi=0;_bi<_arr.length;_bi++)if(_arr[_bi].self){rankTop=_arr[_bi].rank;break;}
+    }
+  }catch(eRt){}
+  var _doneP=0;try{_doneP=(typeof doneProjects==="function")?doneProjects():0;}catch(eDp){}
+  var shine=(spot>=62)||(rankTop>0&&rankTop<=3&&fin(G.stats.achievement,0)>=45)||(_doneP>=3);
   var pool;
   if(rk<=4) pool=[{t:"市长",rk:6,mul:0.9,why:"带着市直部门看项目"},
                    {t:"副省长",rk:7,mul:1.2,why:"听汇报、看现场"},
@@ -50499,14 +50513,25 @@ function inspectWho(G){
   if(spot>=62&&r.chance(0.5))i=2;
   else if(spot>=50&&r.chance(0.35))i=1;
   else{i=r.next()<0.35?1:0;if(i>=pool.length)i=pool.length-1;}
+  /* 问题越重，来的人越往上靠一档；亮点越突出，也越可能请到更高规格来看。 */
+  var _up=(pressure>=68||(shine&&spot>=62))?1:0;
+  if(_up&&i<pool.length-1&&r.chance(0.55))i++;
   var w=pool[i];
-  return {title:w.t,rk:w.rk,mul:w.mul,why:w.why};
+  return {title:w.t,rk:w.rk,mul:w.mul,why:w.why,pressure:pressure,shine:!!shine};
+}
+/* 剧本正文里写死的「上级领导」「上级」按实际来的人换掉：省长来就是省长，主席来就是主席。 */
+function inspectSubst(v,title){
+  if(typeof v==="string")return v.replace(/上级领导/g,title).replace(/上级/g,title);
+  if(Array.isArray(v)){for(var i=0;i<v.length;i++)v[i]=inspectSubst(v[i],title);return v;}
+  if(v&&typeof v==="object"){for(var k in v)if(Object.prototype.hasOwnProperty.call(v,k))v[k]=inspectSubst(v[k],title);return v;}
+  return v;
 }
 function openFlow(kind,afterSlot){
   if(!G)return;
   var f={kind:kind,step:0,log:[],done:false,meter:0,acc:{},after:!!afterSlot};
   if(kind==="inspect"){f.title="上级视察";f.script=deep(INSPECT_SCRIPT);
     try{f.who=inspectWho(G);f.title=f.who.title+"视察";
+      f.script=inspectSubst(f.script,f.who.title);
       f.script[0].d=f.who.title+"明天到（"+f.who.why+"），行程只有半天。你手里的看点不少，但时间只够两三个。";}catch(eW){f.who=null;}}
   else if(kind==="nego"){f.title="招商谈判";f.script=deep(NEGO_SCRIPT);f.meter=42;
     var _r=new RNG(G.seed+G.year*137+G.month*11+3);
@@ -50608,12 +50633,67 @@ function flowNext(el){
   else{save();render();}
 }
 
+/* 视察与整改的冷却：同一季只来一回，队列里已有这类流程就不重复排。 */
+function inspectBusy(){
+  if(!G)return true;
+  if(G.queue&&G.queue.length)return true;
+  var q=G.queue||[];
+  for(var i=0;i<q.length;i++){
+    var f=q[i]&&q[i].flow;
+    if(f&&(f.kind==="inspect"||f.kind==="xunshi"))return true;
+  }
+  return false;
+}
+function inspectCooling(){
+  if(!G)return true;
+  var ym=fin(G.year,1)*12+fin(G.month,1), last=fin(G.inspectCd,0);
+  return last>0&&(ym-last)<3;
+}
 /* 年度触发：视察 / 巡视整改 */
 function yearFlowTrigger(){
+  if(inspectBusy()||inspectCooling())return;
   var r=new RNG(G.seed+G.year*613+29);
   var risk=(G.hidden.audit+G.hidden.discipline)/2;
-  if(risk>34&&r.chance(0.42)){openFlow("xunshi");}
-  else if(r.chance(0.30)){openFlow("inspect");}
+  var ym=fin(G.year,1)*12+fin(G.month,1);
+  if(risk>34&&r.chance(0.42)){G.inspectCd=ym;openFlow("xunshi");}
+  else if(r.chance(0.30)){G.inspectCd=ym;openFlow("inspect");}
+}
+/* 月度动态：地方账吃紧（信访/债务/平安过线，或审计纪律抬头）时上面会来人查；
+   项目集中落地、考核靠前、政绩口碑突出时，也可能来人看亮点、做推广。
+   与年度触发共用同一套冷却与队列去重，不连环打断玩家。 */
+function inspectMonthTick(){
+  if(!G||G.ended||G.screen||G.personView)return;
+  if(inspectBusy()||inspectCooling())return;
+  var lo=G.local||{}, hd=G.hidden||{};
+  var pressure=Math.max(fin(lo.petition,0),fin(lo.debt,0),fin(lo.safety,0),fin(hd.audit,0),fin(hd.discipline,0));
+  var spot=(fin(G.stats.achievement,30)+fin(G.stats.popularity,45))/2;
+  var rankTop=0;try{
+    if(typeof boardRankBy==="function"&&typeof boardKey==="function"){
+      var arr=boardRankBy(boardKey(),"total");
+      for(var bi=0;bi<arr.length;bi++)if(arr[bi].self){rankTop=arr[bi].rank;break;}
+    }
+  }catch(eRt2){}
+  var doneP=0;try{doneP=(typeof doneProjects==="function")?doneProjects():0;}catch(eDp2){}
+  var shine=(spot>=62)||(rankTop>0&&rankTop<=3&&fin(G.stats.achievement,0)>=45)||(doneP>=3);
+  var r=new RNG((fin(G.seed,1)*977+fin(G.year,1)*131+fin(G.month,1)*53+11)>>>0);
+  var ym=fin(G.year,1)*12+fin(G.month,1);
+  if(pressure>=68&&r.chance(0.34)){
+    G.inspectCd=ym;
+    try{G.inspectMode="check";}catch(eM1){}
+    openFlow("inspect");
+    return;
+  }
+  if(pressure<58&&shine&&r.chance(0.20)){
+    G.inspectCd=ym;
+    try{G.inspectMode="praise";}catch(eM2){}
+    openFlow("inspect");
+    return;
+  }
+  if(pressure<60&&r.chance(0.05)){
+    G.inspectCd=ym;
+    try{G.inspectMode="";}catch(eM3){}
+    openFlow("inspect");
+  }
 }
 
 /* ============================================================
@@ -52265,15 +52345,78 @@ function topPowerScreenHtml(){
      ⑤ 带 name 的是大型更新，name 就是这一批的名号；不带的是补丁。
    ============================================================ */
 
-var GAME_VERSION="1.0.6";
-var GAME_BUILD="2026-12-29.135";
+var GAME_VERSION="1.0.7";
+var GAME_BUILD="2026-12-29.136";
 /* 正式版对外版本号：玩家界面、公告、手册与关于页统一读这一格。
    自 1.0.0 起 GAME_VERSION 与玩家可见版本号一致；1.0.0 之前的 0.93.x
    条目保留在 PATCHNOTES 里作为内部开发档案，不再进入任何玩家可见界面。 */
-var GAME_RELEASE="1.0.6";
+var GAME_RELEASE="1.0.7";
 function playerVersion(){ return (typeof GAME_RELEASE!=="undefined"&&GAME_RELEASE)?GAME_RELEASE:GAME_VERSION; }
 /* <ANNOUNCEMENT_DATA_BEGIN> */
 var HX_ANNOUNCEMENTS=[
+  {
+    "id": "RL-1.0.7-20261229",
+    "version": "1.0.7",
+    "title": "《红线之上》1.0.7 版本更新说明",
+    "category": "update",
+    "date": "2026-12-29",
+    "summary": "上级视察按来人写正文与规格、改为月度动态来人；长局存档换用区间压缩，2300 年存档约省三成；应知应会补四条。",
+    "pinned": false,
+    "published": true,
+    "isNew": true,
+    "important": false,
+    "saveCompat": {
+      "status": "compatible",
+      "label": "存档兼容性说明",
+      "text": "本次更新与 1.0.0 至 1.0.6 正式版存档兼容，可继续读取原有存档。"
+    },
+    "body": [
+      {
+        "quote": "各位玩家：\n感谢大家体验《红线之上》。本次更新围绕上级视察、长局存档与应知应会展开：来视察的是谁就按谁的规格来，长局存档更轻，具体内容如下。"
+      },
+      {
+        "h": "一、新增内容"
+      },
+      {
+        "list": [
+          "上级来视察按来的人写正文：市长、副省长、省长、部长、副总理、总理、主席或总议事长到场，视察剧本里原来笼统的「上级领导」都换成实际来人的称谓，汇报会的主持人也随来人对上号。",
+          "视察不再只在年终按固定概率来一次：地方信访、债务、安全、审计与纪律账吃紧时，更容易在月度里来人查；考核排名靠前、重点项目集中落地、口碑与政绩突出时，更容易招来高规格来人看亮点。同一季度内不会连环来人，队列里已有视察时也不再叠加。",
+          "应知应会新增四条：出差事由、上级视察规格、拜访托人、出门结果卡。"
+        ]
+      },
+      {
+        "h": "二、系统优化"
+      },
+      {
+        "list": [
+          "存档压缩换用新的区间压缩：长局（例如 2300 年）存档体量从约 511 万字降到约 356 万字，省下约三成；写回读后历史账本与人口结构逐字一致。",
+          "精力说明补上「每月 100 点是这一个月的总预算」的表述，与主界面行动格口径一致。"
+        ]
+      },
+      {
+        "h": "三、问题修复"
+      },
+      {
+        "list": [
+          "修正上级视察剧本与汇报会仍写死「上级领导」的问题，来人是谁就按谁的称谓与规格落账。"
+        ]
+      },
+      {
+        "h": "四、其他调整"
+      },
+      {
+        "list": [
+          "本次更新升级了存档压缩格式，1.0.0 至 1.0.6 的旧存档仍可照常读取。"
+        ]
+      },
+      {
+        "h": "五、存档兼容性说明"
+      },
+      {
+        "p": "本次更新与 1.0.0 至 1.0.6 正式版存档兼容，可继续读取原有存档。"
+      }
+    ]
+  },
   {
     "id": "RL-1.0.6-20261229",
     "version": "1.0.6",
@@ -53174,6 +53317,22 @@ function playerNotes(){ return (window.HX&&HX.announce)?HX.announce.legacyNotes(
 
 /* kind: new 新增 / fix 修复 / tune 调整 */
 var PATCHNOTES=[
+  {v:"1.0.7",date:"2026-12-29",
+   lead: "上级视察按来人写正文与规格、月度动态来人并带冷却；长局存档换用区间压缩，2300 年从约 511 万字降到约 356 万字；应知应会补四条。",
+   groups:[
+    {kind:"new",items:[
+      "上级来视察按来的人写正文：市长、副省长、省长、部长、副总理、总理、主席或总议事长到场，视察剧本里原来笼统的「上级领导」都换成实际来人的称谓，视察汇报会的主持人也随来人对上号。",
+      "视察不再只在年终按固定概率来一次：地方信访、债务、安全、审计与纪律账吃紧时，更容易在月度里来人查；考核排名靠前、重点项目集中落地、口碑与政绩突出时，更容易招来高规格来人看亮点。同一季度内不会连环来人，队列里已有视察时也不再叠加。",
+      "应知应会新增四条：出差事由、上级视察规格、拜访托人、出门结果卡。"
+    ]},
+    {kind:"tune",items:[
+      "存档压缩换用新的区间压缩：长局（例如 2300 年）存档体量从约 511 万字降到约 356 万字，省下约三成；写回读后历史账本与人口结构逐字一致。",
+      "精力说明补上「每月 100 点是这一个月的总预算」的表述，与主界面行动格口径一致。"
+    ]},
+    {kind:"fix",items:[
+      "修正上级视察剧本与汇报会仍写死「上级领导」的问题，来人是谁就按谁的称谓与规格落账。"
+    ]}
+   ]},
   {v:"1.0.6",date:"2026-12-29",
    lead: "出差办事按职务层级来：下去视察调研、外出招商、跑项目要资金、考察学习各按位子开放，上级来视察也按来的人定规格；拜访托人办事同样按位子落账。",
    groups:[
@@ -55664,7 +55823,7 @@ function syncToTop(){try{syncFloatChrome();}catch(eF){}try{syncToTopCls();}catch
 })();
 function toTopClick(){try{var sc=null;try{sc=_toTopHost();}catch(e){}var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;var opts={top:0,behavior:reduce?"auto":"smooth"};if(sc){if(sc.scrollTo)sc.scrollTo(opts);else sc.scrollTop=0;}else{if(window.scrollTo)window.scrollTo(opts);else window.scrollTo(0,0);}}catch(e){}try{syncToTop();}catch(e2){}}
 var _mlWas=false,_mlFocus=null,_mlOpenAttr=null,_preOnclick=null;
-var _MODAL_SEL=".overlay,.hs-modal,#hxInfoGateOv,#hxToneShowOv,#hxMultiVoiceOv,#hxArcLightOv,#hxExtTradeOv,#hxIntGroupsOv,#hxExtPolOv,#hxHhDetailOv";
+var _MODAL_SEL=".overlay,.hs-modal,#hxInfoGateOv,#hxToneShowOv,#hxMultiVoiceOv,#hxArcLightOv,#hxExtTradeOv,#hxIntGroupsOv,#hxExtPolOv,#hxHhDetailOv,#hxSuccOv";
 function _modalFocusables(top){var out=[],els=top?top.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]'):[];for(var i=0;i<els.length;i++){var e=els[i];if(e.getClientRects&&e.getClientRects().length)out.push(e);}return out;}
 function syncModalLock(){try{var ovs=document.querySelectorAll(_MODAL_SEL),on=ovs.length>0,top=on?ovs[ovs.length-1]:null;document.body.classList.toggle("modal-lock",on);if(top){if(!top.hasAttribute("role"))top.setAttribute("role","dialog");top.setAttribute("aria-modal","true");if(!top.getAttribute("aria-label")&&!top.getAttribute("aria-labelledby")){var hd=top.querySelector(".ph-name,.dz-name,.ts-title,.hxm-title,.modal h2,.modal h3,.modal-title,h2,h3"),tx=hd?(hd.textContent||"").trim().replace(/\s+/g," ").slice(0,60):"";if(tx)top.setAttribute("aria-label",tx);}}if(on){if(!_mlWas){_mlFocus=document.activeElement;_mlOpenAttr=((!_mlFocus||_mlFocus===document.body||!_mlFocus.closest||!_mlFocus.closest("#app"))&&_preOnclick)?_preOnclick:null;}var fs=_modalFocusables(top);if(fs.length&&!top.contains(document.activeElement)){try{fs[0].focus({preventScroll:true});}catch(eF){try{fs[0].focus();}catch(eF2){}}}}else if(!on&&_mlWas){var p=_mlFocus;if(p&&p!==document.body&&document.contains(p)&&typeof p.focus==="function"){try{p.focus({preventScroll:true});}catch(eR){try{p.focus();}catch(eR2){}}}else{try{var ocp=(p&&p.getAttribute?p.getAttribute("onclick"):null)||_mlOpenAttr;var rp=null;if(ocp){var cs=document.querySelectorAll("#app [onclick]");for(var ci=0;ci<cs.length;ci++){if(cs[ci].getAttribute("onclick")===ocp&&cs[ci].getClientRects().length){rp=cs[ci];break;}}}if(rp&&rp.focus){try{rp.focus({preventScroll:true});}catch(eR3){try{rp.focus();}catch(eR4){}}}else{var m=document.getElementById("main")||document.querySelector(".screen .screen-top button:not([disabled]),.screen button:not([disabled])");if(m&&m.focus)m.focus({preventScroll:true});}}catch(eM2){}}_mlFocus=null;_mlOpenAttr=null;}_mlWas=on;try{if(typeof syncToTop==="function")syncToTop();}catch(eTT){}}catch(eML){}}
 (function(){
@@ -58734,7 +58893,7 @@ function statCardHtml(){
       +'<div class="bar"><i style="width:'+(G.merit/3*100)+'%;background:var(--gold)"></i></div></div>'):"")
     +(typeof trSideHtml==="function"?trSideHtml():"")
     +'<details class="stat-fold"><summary>展开八项数值</summary><div class="stat-list" style="margin-top:8px">'+bars+'</div></details>'
-    +'<div class="delta-note">精力每月按身体底子重算，上限 100 点。'
+    +'<div class="delta-note">精力每月按身体底子重算，这 100 点是这一个月的总预算。'
     +'平时一格行动约花 5 点，重活约 13 到 14 点，夜里休息回 10 点；一个月 12 格排满大致刚好用完，要开会或应酬得留出余量。'
     +(G.merit>0?'攒下的优秀能抵一次降职。':'')
     +(typeof famSideLine==="function"?"<br>"+esc(famSideLine()):"")+'</div>'
@@ -69901,6 +70060,10 @@ function hbTimeBody(){
     +hbRow("换届","隔几年一次，整个班子重排。你的位子也在被重排的那一份里。")
     +hbRow("出门与登门","出一趟门吃一个时段，路费从活期出，不够拿现金补；在外的月份可以住招待所或宾馆歇脚，一月一次。登门同城才去得成，门房按那人的作息挡不挡人；要更稳妥，可在同城那一行点「带礼」，备一份 ¥120 薄礼，门好进些，对方收下也记情。")
     +hbRow("人口底账","全国地图的人口面板按十八段年龄队列逐年推：出生、死亡、迁移分开算，各省、各市与所在县区各推各的。面板里另有年龄金字塔分榜，按 65 岁及以上占比把地市与县区排开。")
+    +hbRow("出差事由","出门前先在事由里挑一件公事：下去视察调研、外出招商、跑项目要资金、考察学习。位子与目的地层级决定哪几件办得成；办成的事按你此刻的属性、那边认得的人与当地实账当场落账，办不成的只当赶路。")
+    +hbRow("上级视察规格","来视察的人按你这一级的位子往上请：市长、副省长、省长、部长、副总理、总理、主席，规格越高，表态落账与视察结果的分量越重；地方账吃紧时更容易来人查，亮点突出时更容易招来高规格来看。")
+    +hbRow("拜访托人","登门托人办事看对方级别：对方高你一级以上，开口应下时才会把信任、政绩或财政记到实处；同级或更低只当寻常往来。")
+    +hbRow("出门结果卡","出行屏顶上「最近一趟办事」记着上一趟的事由、成色、落到哪些账与落地的项目；没挑事由出门的不记。")
     +hbRow("元旦","一月定这一年的工作口径：本阶段重点核查什么，相关事项就会进入年度记录与评价。");
 }
 
@@ -70100,8 +70263,10 @@ function hbMeetBody(){
   var out="";
   Object.keys(MEETINGS).forEach(function(k){
     var m=MEETINGS[k];
+    var hostN=m.hostName;
+    if(k==="report"&&typeof inspectWho==="function"){try{hostN=inspectWho(G).title;}catch(eHN){hostN="上级";}}
     out+=hbLi(m.name,esc(m.desc)
-      +'<i>'+esc("主持 "+m.hostName+" · 与会 "+m.size[0]+"~"+m.size[1]+" 人 · 议题 "+m.agendaN[0]+"~"+m.agendaN[1]+" 项 · 费 "+m.energy+" 点精力")
+      +'<i>'+esc("主持 "+hostN+" · 与会 "+m.size[0]+"~"+m.size[1]+" 人 · 议题 "+m.agendaN[0]+"~"+m.agendaN[1]+" 项 · 费 "+m.energy+" 点精力")
       +'</i>'+esc("到会须 "+quorumName(m.quorum)+" 才可开会 · 通过须 "+barName(m.bar)+"。")+(m.deleg?esc("这一场按代表团到场，唱票唱到团。"):"")+esc(m.note||""));
   });
   return out
@@ -71132,7 +71297,7 @@ var SAVE_PACK_FIELDS=["juris","world","globecon","macro","worldArc","policy","ne
   "multiVoice","hxNpcAxis","annalsArc","arcLight","story","banking","military","stock","eraSheets","cd","evPlays","rel",
   "wealth","regEv","live","leadership","cityPopDyn","politicalAxisLog","annals","hhChain","cabVotes","eraVar","budgetMix",
   "storyRegistry","warHome","gazette","transport","statTrend","intGroups","labFactor","dyn","politicalProfileHistory",
-  "hxZone","factionLedger","extPol","npcPlots","migLedger","xChain"];
+  "hxZone","factionLedger","extPol","npcPlots","migLedger","xChain","popStruct"];
 var SAVE_PACK_AFTER=3600000;
 var SAVE_PACK_CACHE=Object.create(null);
 var SAVE_IDB_MEM=Object.create(null);
@@ -113461,11 +113626,11 @@ var HX_GD = (function () {
       var tip = esc(m.n + " · " + (STATUS_N[st] || "") + (r.exec !== undefined ? (" · 执行 " + Math.round(fin(r.exec, 0) * 100) + "%") : "") + "：" + (r.reason || ""));
       var sh = SH[m.k];
       if (sh && sh.d) {
-        return '<g style="cursor:pointer" onclick="HX.policy.uiPickRegion(\'' + esc(m.n) + '\')">'
+        return '<g' + (sel ? ' class="on"' : '') + ' style="cursor:pointer" onclick="HX.policy.uiPickRegion(\'' + esc(m.n) + '\')">'
           + '<path d="' + sh.d + '" fill="' + fill + '" fill-opacity="' + (sel ? 0.96 : 0.84) + '" stroke="' + (sel ? "#27384B" : "#F6F1E4") + '" stroke-width="' + (sel ? 5 : 1.8) + '"/>'
           + '<title>' + tip + '</title></g>';
       }
-      return '<g style="cursor:pointer" onclick="HX.policy.uiPickRegion(\'' + esc(m.n) + '\')">'
+      return '<g' + (sel ? ' class="on"' : '') + ' style="cursor:pointer" onclick="HX.policy.uiPickRegion(\'' + esc(m.n) + '\')">'
         + '<rect x="' + m.x0 + '" y="' + m.y0 + '" width="' + (m.x1 - m.x0) + '" height="' + (m.y1 - m.y0) + '" rx="6" fill="' + fill + '" fill-opacity="' + (sel ? 0.96 : 0.84) + '" stroke="' + (sel ? "#27384B" : "#F6F1E4") + '" stroke-width="' + (sel ? 3 : 1.5) + '"/>'
         + '<title>' + tip + '</title></g>';
     }).join("");
@@ -113475,7 +113640,7 @@ var HX_GD = (function () {
         var r = reg[m.n] || { status: "none", reason: "尚未安排", exec: 0, spend: 0, alloc: 0 };
         var st = r.status || "none";
         var tip = esc(m.n + " · " + (STATUS_N[st] || "") + (r.exec !== undefined ? (" · 执行 " + Math.round(fin(r.exec, 0) * 100) + "%") : "") + "：" + (r.reason || ""));
-        return '<g onclick="HX.policy.uiPickRegion(\'' + esc(m.n) + '\')"><path class="mp-hit" style="fill:none;pointer-events:stroke;stroke-width:10" d="' + SH[m.k].d + '" aria-hidden="true"/><title>' + tip + '</title></g>';
+        return '<g' + (_selRegion === m.n ? ' class="on"' : '') + ' onclick="HX.policy.uiPickRegion(\'' + esc(m.n) + '\')"><path class="mp-hit" style="fill:none;pointer-events:stroke;stroke-width:10" d="' + SH[m.k].d + '" aria-hidden="true"/><title>' + tip + '</title></g>';
       }).join("");
     var labels = mapReg.map(function (m) {
       var sh = SH[m.k]; if (!sh || !sh.c) return "";
@@ -157018,12 +157183,266 @@ function meetOrdersCardHtml(){
     }
     return out.join("");
   }
+  /* 1.0.7 HXZ2 存档压缩：LZ77（4M 窗口、哈希链）+ 自适应区间编码，按 UTF-8 字节流压缩。
+     比 0.93.151 词表 LZW 再省四到五成体量；输出串以 U+0002 打头，旧档 U+0001/无前缀照旧解。
+     打包：4 个 15 位头字符（原文 UTF-8 字节数、压缩字节数）+ 每 15 位一个安全 BMP 字符的位流。 */
+  var Z2_W = 1 << 22, Z2_WM = Z2_W - 1, Z2_HB = 20, Z2_HS = 1 << Z2_HB;
+  var Z2_head = null, Z2_prev = null;
+  function z2Pk(id) { return String.fromCharCode(0x100 + id); }
+  function z2Utf8(str) {
+    var n = str.length, out = new Uint8Array(n * 3 + 8), p = 0, i, c, c2, cp;
+    for (i = 0; i < n; i++) {
+      c = str.charCodeAt(i);
+      if (c < 0x80) out[p++] = c;
+      else if (c < 0x800) { out[p++] = 0xC0 | (c >> 6); out[p++] = 0x80 | (c & 63); }
+      else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < n) {
+        c2 = str.charCodeAt(i + 1);
+        if (c2 >= 0xDC00 && c2 <= 0xDFFF) { cp = 0x10000 + ((c - 0xD800) << 10) + (c2 - 0xDC00); out[p++] = 0xF0 | (cp >> 18); out[p++] = 0x80 | ((cp >> 12) & 63); out[p++] = 0x80 | ((cp >> 6) & 63); out[p++] = 0x80 | (cp & 63); i++; }
+        else { out[p++] = 0xE0 | (c >> 12); out[p++] = 0x80 | ((c >> 6) & 63); out[p++] = 0x80 | (c & 63); }
+      } else { out[p++] = 0xE0 | (c >> 12); out[p++] = 0x80 | ((c >> 6) & 63); out[p++] = 0x80 | (c & 63); }
+    }
+    return out.subarray(0, p);
+  }
+  function z2Str(bytes, len) {
+    var parts = [], cur = [], i = 0, b, cp;
+    while (i < len) {
+      b = bytes[i++];
+      if (b < 0x80) cp = b;
+      else if (b < 0xE0) cp = ((b & 31) << 6) | (bytes[i++] & 63);
+      else if (b < 0xF0) cp = ((b & 15) << 12) | ((bytes[i++] & 63) << 6) | (bytes[i++] & 63);
+      else cp = ((b & 7) << 18) | ((bytes[i++] & 63) << 12) | ((bytes[i++] & 63) << 6) | (bytes[i++] & 63);
+      if (cp < 0x10000) cur.push(cp);
+      else { cp -= 0x10000; cur.push(0xD800 + (cp >> 10), 0xDC00 + (cp & 1023)); }
+      if (cur.length >= 8192) { parts.push(String.fromCharCode.apply(null, cur)); cur = []; }
+    }
+    if (cur.length) parts.push(String.fromCharCode.apply(null, cur));
+    return parts.join("");
+  }
+  function z2Probs(n) { var a = new Uint16Array(n); for (var i = 0; i < n; i++) a[i] = 1024; return a; }
+  function Z2Enc() { this.low = 0; this.range = 0xFFFFFFFF; this.cache = 0; this.cacheSize = 1; this.out = []; }
+  Z2Enc.prototype.shiftLow = function () {
+    var low = this.low;
+    if (low < 0xFF000000 || low >= 0x100000000) {
+      var carry = low >= 0x100000000 ? 1 : 0, temp = this.cache;
+      do { this.out.push((temp + carry) & 0xFF); temp = 0xFF; this.cacheSize--; } while (this.cacheSize !== 0);
+      this.cache = (low >>> 24) & 0xFF;
+    }
+    this.cacheSize++;
+    this.low = (low & 0x00FFFFFF) * 256;
+  };
+  Z2Enc.prototype.bit = function (probs, i, bit) {
+    var p = probs[i], bound = (this.range >>> 11) * p;
+    if (bit === 0) { this.range = bound; probs[i] = p + ((2048 - p) >>> 5); }
+    else { this.low += bound; this.range -= bound; probs[i] = p - (p >>> 5); }
+    while (this.range < 0x1000000) { this.range *= 256; this.shiftLow(); }
+  };
+  Z2Enc.prototype.direct = function (v, n) {
+    for (var i = n - 1; i >= 0; i--) {
+      this.range = this.range >>> 1;
+      if ((v >>> i) & 1) this.low += this.range;
+      while (this.range < 0x1000000) { this.range *= 256; this.shiftLow(); }
+    }
+  };
+  Z2Enc.prototype.tree = function (probs, base, bits, v) {
+    var node = 1;
+    for (var k = bits - 1; k >= 0; k--) { var b = (v >>> k) & 1; this.bit(probs, base + node, b); node = (node << 1) | b; }
+  };
+  Z2Enc.prototype.flush = function () { for (var i = 0; i < 5; i++) this.shiftLow(); return this.out; };
+  function Z2Dec(bytes, compLen) {
+    this.b = bytes; this.p = 0; this.len = compLen; this.range = 0xFFFFFFFF; this.code = 0;
+    for (var i = 0; i < 5; i++) this.code = ((this.code * 256) + (this.p < this.len ? this.b[this.p++] : 0)) >>> 0;
+  }
+  Z2Dec.prototype.bit = function (probs, i) {
+    var p = probs[i], bound = (this.range >>> 11) * p, bit;
+    if (this.code < bound) { this.range = bound; probs[i] = p + ((2048 - p) >>> 5); bit = 0; }
+    else { this.code -= bound; this.range -= bound; probs[i] = p - (p >>> 5); bit = 1; }
+    while (this.range < 0x1000000) { this.range *= 256; this.code = ((this.code * 256) + (this.p < this.len ? this.b[this.p++] : 0)) >>> 0; }
+    return bit;
+  };
+  Z2Dec.prototype.direct = function (n) {
+    var v = 0;
+    for (var i = 0; i < n; i++) {
+      this.range = this.range >>> 1;
+      var t = this.code >= this.range ? 1 : 0;
+      if (t) this.code -= this.range;
+      v = (v << 1) | t;
+      while (this.range < 0x1000000) { this.range *= 256; this.code = ((this.code * 256) + (this.p < this.len ? this.b[this.p++] : 0)) >>> 0; }
+    }
+    return v;
+  };
+  Z2Dec.prototype.tree = function (probs, base, bits) {
+    var node = 1;
+    for (var k = 0; k < bits; k++) node = (node << 1) | this.bit(probs, base + node);
+    return node - (1 << bits);
+  };
+  function z2CompressBytes(b, n) {
+    if (!Z2_head) { Z2_head = new Int32Array(Z2_HS); Z2_prev = new Int32Array(Z2_W); }
+    var head = Z2_head, prev = Z2_prev;
+    head.fill(-1); prev.fill(-1);
+    var enc = new Z2Enc();
+    var isMatch = z2Probs(32), isRep = z2Probs(2), repIdx = z2Probs(8), lit = z2Probs(2048);
+    var lenP = z2Probs(1024), repLenP = z2Probs(1024), slotP = z2Probs(64), alignP = z2Probs(512), smallP = z2Probs(512);
+    var reps = [1, 1, 1, 1], pos = 0, st = 0, maxLen = 273, depthMax = 24;
+    function insert(p) {
+      if (p + 2 >= n) return -1;
+      var h = (Math.imul(b[p], 0x9E3779B1) ^ Math.imul(b[p + 1], 0x85EBCA77) ^ Math.imul(b[p + 2], 0xC2B2AE3D)) >>> (32 - Z2_HB);
+      var cur = head[h];
+      prev[p & Z2_WM] = cur;
+      head[h] = p;
+      return cur;
+    }
+    function matchLen(p, q, lim) {
+      var l = 0;
+      while (l < lim && b[p + l] === b[q + l]) l++;
+      return l;
+    }
+    function encDist(dist) {
+      var slot = 31 - Math.clz32(dist);
+      enc.tree(slotP, st * 32, 5, slot);
+      if (slot === 0) return;
+      var rem = dist - (1 << slot);
+      if (slot <= 4) enc.tree(smallP, slot * 16, slot, rem);
+      else { enc.direct(rem >> 4, slot - 4); enc.tree(alignP, slot * 16, 4, rem & 15); }
+    }
+    while (pos < n) {
+      var lim = maxLen < n - pos ? maxLen : n - pos;
+      var bestLen = 0, bestDist = 0, bestRep = -1, r, d, l, k;
+      for (r = 0; r < 4; r++) {
+        d = reps[r];
+        if (d <= pos && b[pos] === b[pos - d]) {
+          l = matchLen(pos, pos - d, lim);
+          if (l >= 2 && l > bestLen) { bestLen = l; bestDist = d; bestRep = r; }
+        }
+      }
+      var cur = insert(pos);
+      if (bestLen < lim) {
+        var dep = depthMax;
+        while (cur >= 0 && pos - cur <= Z2_W && dep-- > 0) {
+          if (b[cur + bestLen] === b[pos + bestLen]) {
+            var l2 = matchLen(pos, cur, lim);
+            if (l2 > bestLen) { bestLen = l2; bestDist = pos - cur; bestRep = -1; if (l2 >= lim) break; }
+          }
+          cur = prev[cur & Z2_WM];
+        }
+      }
+      var ps = pos & 15;
+      if (bestLen >= 3) {
+        var endPos = pos + bestLen, q;
+        for (q = pos + 1; q < endPos && q + 2 < n; q++) {
+          var hh = (Math.imul(b[q], 0x9E3779B1) ^ Math.imul(b[q + 1], 0x85EBCA77) ^ Math.imul(b[q + 2], 0xC2B2AE3D)) >>> (32 - Z2_HB);
+          prev[q & Z2_WM] = head[hh]; head[hh] = q;
+        }
+        enc.bit(isMatch, st * 16 + ps, 1);
+        if (bestRep >= 0) {
+          enc.bit(isRep, st, 1);
+          enc.tree(repIdx, st * 4, 2, bestRep);
+          enc.tree(repLenP, st * 512, 9, bestLen - 2);
+          var rd = reps[bestRep];
+          for (k = bestRep; k > 0; k--) reps[k] = reps[k - 1];
+          reps[0] = rd;
+        } else {
+          enc.bit(isRep, st, 0);
+          enc.tree(lenP, st * 512, 9, bestLen - 2);
+          encDist(bestDist);
+          reps[3] = reps[2]; reps[2] = reps[1]; reps[1] = reps[0]; reps[0] = bestDist;
+        }
+        pos = endPos; st = 1;
+      } else {
+        enc.bit(isMatch, st * 16 + ps, 0);
+        var ctx = (pos > 0 ? b[pos - 1] : 0) >> 5;
+        enc.tree(lit, ctx * 256, 8, b[pos]);
+        pos++; st = 0;
+      }
+    }
+    return enc.flush();
+  }
+  function z2DecompressBytes(bytes, compLen, outLen) {
+    var dec = new Z2Dec(bytes, compLen);
+    var isMatch = z2Probs(32), isRep = z2Probs(2), repIdx = z2Probs(8), lit = z2Probs(2048);
+    var lenP = z2Probs(1024), repLenP = z2Probs(1024), slotP = z2Probs(64), alignP = z2Probs(512), smallP = z2Probs(512);
+    var reps = [1, 1, 1, 1], pos = 0, st = 0;
+    var out = new Uint8Array(outLen);
+    function decDist() {
+      var slot = dec.tree(slotP, st * 32, 5);
+      if (slot === 0) return 1;
+      var rem;
+      if (slot <= 4) rem = dec.tree(smallP, slot * 16, slot);
+      else { var hi = dec.direct(slot - 4); rem = (hi << 4) | dec.tree(alignP, slot * 16, 4); }
+      return (1 << slot) + rem;
+    }
+    while (pos < outLen) {
+      var ps = pos & 15, m = dec.bit(isMatch, st * 16 + ps), i;
+      if (!m) {
+        var ctx = (pos > 0 ? out[pos - 1] : 0) >> 5;
+        out[pos++] = dec.tree(lit, ctx * 256, 8);
+        st = 0;
+      } else {
+        var isr = dec.bit(isRep, st), rlen, dist;
+        if (isr) {
+          var ri = dec.tree(repIdx, st * 4, 2);
+          rlen = dec.tree(repLenP, st * 512, 9) + 2;
+          dist = reps[ri];
+          for (i = ri; i > 0; i--) reps[i] = reps[i - 1];
+          reps[0] = dist;
+        } else {
+          rlen = dec.tree(lenP, st * 512, 9) + 2;
+          dist = decDist();
+          reps[3] = reps[2]; reps[2] = reps[1]; reps[1] = reps[0]; reps[0] = dist;
+        }
+        if (pos + rlen > outLen) return null;
+        for (i = 0; i < rlen; i++) out[pos + i] = out[pos + i - dist];
+        pos += rlen; st = 1;
+      }
+    }
+    return out;
+  }
+  function hx2Enc(text) {
+    if (typeof text !== "string" || !text.length) return null;
+    var b = z2Utf8(text), B = b.length;
+    var z = z2CompressBytes(b, B), M = z.length;
+    if (!(M > 0) || B >= 0x40000000 || M >= 0x40000000) return null;
+    var parts = [z2Pk((B >>> 15) & 0x7FFF) + z2Pk(B & 0x7FFF) + z2Pk((M >>> 15) & 0x7FFF) + z2Pk(M & 0x7FFF)];
+    var acc = 0, nb = 0, buf = [], i;
+    for (i = 0; i < M; i++) {
+      acc = (acc << 8) | z[i]; nb += 8;
+      while (nb >= 15) { nb -= 15; buf.push(0x100 + ((acc >>> nb) & 0x7FFF)); acc &= (1 << nb) - 1; }
+      if (buf.length >= 8192) { parts.push(String.fromCharCode.apply(null, buf)); buf = []; }
+    }
+    if (nb > 0) buf.push(0x100 + ((acc << (15 - nb)) & 0x7FFF));
+    if (buf.length) parts.push(String.fromCharCode.apply(null, buf));
+    return parts.join("");
+  }
+  function hx2Dec(s) {
+    if (typeof s !== "string" || s.length < 4) return null;
+    var B = ((s.charCodeAt(0) - 0x100) << 15) | (s.charCodeAt(1) - 0x100);
+    var M = ((s.charCodeAt(2) - 0x100) << 15) | (s.charCodeAt(3) - 0x100);
+    if (!(B >= 0) || !(M > 0)) return null;
+    var z = new Uint8Array(M), p = 4, acc = 0, nb = 0, i;
+    for (i = 0; i < M; i++) {
+      while (nb < 8) { acc = (acc << 15) | (s.charCodeAt(p++) - 0x100); nb += 15; }
+      nb -= 8; z[i] = (acc >>> nb) & 0xFF; acc &= (1 << nb) - 1;
+    }
+    var raw = z2DecompressBytes(z, M, B);
+    if (!raw) return null;
+    return z2Str(raw, B);
+  }
   function compressSaveText(text) {
+    try {
+      if (typeof text === "string" && text.length >= 256) {
+        var hz = hx2Enc(text);
+        if (hz !== null && hz.length < text.length) return "\u0002" + hz;
+      }
+    } catch (eZ2) { }
     var z = lzwEnc2(text);
     if (z !== null) return "\u0001" + z;
     return lzwEnc(unescape(encodeURIComponent(text)));
   }
   function decompressSaveText(packed) {
+    if (typeof packed === "string" && packed.length && packed.charCodeAt(0) === 2) {
+      var hd = hx2Dec(packed.slice(1));
+      if (hd === null) throw new Error("存档压缩块损坏");
+      return hd;
+    }
     if (typeof packed === "string" && packed.charCodeAt(0) === 1) return lzwDec2(packed.slice(1));
     return decodeURIComponent(escape(lzwDec(packed)));
   }
