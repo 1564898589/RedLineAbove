@@ -113,13 +113,167 @@
 
 ---
 
-## 后续批次已定位、尚未修复的问题（转入 `BUG_TRACKER.md` 跟踪）
+## 批次 2：统一正式权力管辖矩阵、`appoint` 真落子防刷、记忆类别纠偏与档案卡真实入口接管（2026-12-31）
 
-> 以下问题已完成源码级定位，部分已确认调用链，但**尚未完成本批修复与运行时闭环验证**，不冒充已解决：
+**基线推进说明**：并行会话已将 1.4.2 正式提交（含我方批 1 `db7fce4`），批 2 基于新 HEAD `d8a7794`（`GAME_VERSION=1.4.2`、`build 2026-12-31.169`）开发与做阴性对照；批 2 未升版本号。
 
-1. **`appoint`（提拔亲信）假提拔（疑似 P1，结果文案与世界状态不符）**：`done`（原 49815–49822）只改 `rel.like/trust/favor`、`G.stats.peers`、`n.closeTag="appointee"`、`n.note` 与 `remember`，`applyInteractImpact138` 建门生边（`ensurePlayerTie(...,"patron",...,true)`，第 5 参方向已核实正确）；但 **`n.title`/`n.tier`/`npcRankFine`/`n.terms`/辖区职位 holder 全都没变**，结果文案却说「把他推到关键岗位上」/「被你扶了上去」并挂晋升叙事。代码库已有可复用的真实晋升函数 `npcMoveUp`（48960）与 `applyAmbRung`（47189，同步改 `tier/title/level/place/jur`、`terms`、`lifeEv`、邸报），下一批复用它们落地，并补目标层级/管辖权限上限。
-2. **`suppress`（打压排挤）跨层级跨辖区越权（疑似 P1）**：`need`（49772）只查 `G.rank>=4` 与 `n.status==="active"`，判「压不动」的条件是 `npcRankFine(n)>=G.rank && n.tier===postTier()`——若对方级别不低于你但 `tier` 不同（如相邻层级的副省长），`need` 放行；加 `reachOf` 对 `abs(tierGap)<=1` 无需引荐，县处级玩家可对不同辖区高官直接 `n.status="transfer"`。且 `done` 直接把对方状态改掉，缺正式任免权限矩阵与管辖关系约束。
-3. **`frame`（安排罪名）缺调查权限与目标层级上限（P1 待运行时验证失败/反噬闭环）**：`need` 只要求 `G.rank>=5` 与目标 `active`，高级别目标只降低 `rate` 而不设权限上限；虽有调查期与 `resolveInvestigation` 结案及构陷反噬分支（48539–48552，含 `caseBy==="fabricate"` 败露扣好感/恐惧/热度与结仇记忆），但仍需核对权限矩阵与「不能一键定命运」要求。
-4. **`schemeThird`（50283 一带）只查 `n.alive` 未查 `status`**：离间等后果挑第三方时可能把已退休/服刑者拉进来互动，待运行时复核后收紧。
-5. **`applyAmbRung` 的 `displace`（47193）把同职现任直接设 `retire`**：筛选只查 `x.tier===g.tier && x.title===g.displace && x.alive && x!==p` 未查 `x.status==="active"`，可能误改同名非在职档案，待核对。
-6. **`perform` 门禁失败提示误报为精力不足（文案类，待用户拍板）**：`perform`（35011 一带）在 `!canDo(a)` 时非休息动作一律 toast `"精神还没回过来，歇一格再看"`，导致职级不够、部门不符、月份不对、在押停权全部显示成精力不足。逻辑门禁本批已修，但**把提示语改成显示真实 `blockedReason` 属于界面提示文案修改，按用户规则须先给清单获批后再动**。
+**测试证据**：`probe-audit-b2.mjs`（30 项断言）在批 2 补丁版 **30/30**（`_dev/audit-b2-evidence.json`），在批 2 前纯 HEAD `d8a7794` **6/30**（`_dev/audit-b2-head-evidence.json`——24 项 bug 断言全部失败，通过的 6 项全部为预先设定的阳性对照）；批 1 永久回归 `probe-audit-b1.mjs` 复跑 **17/17** 无回退；`_audit_gates` GATES/DUPS/EVGATE 全 `ok:true`；`chk.mjs` 83 script 语法 0 失败、裸 LF 0。工作区 `index.html` 哈希与干净 HEAD 补丁 blob 完全一致（`1c01e13f...`），提交零混入并行改动。全程**零新增面向玩家的文案**。
+
+### B2-01 `appoint` 提拔亲信「假提拔」+ 同一人无限重复刷属性（BUG-012，P1）——已修复
+
+- **现象与基线运行时证据**：原 `done`（49846–49853）只加 `rel.like+18/trust+15/favor+2`、`G.stats.peers+2`、`n.closeTag=n.closeTag||"appointee"`、`n.note` 与一条 `good` 记忆，再靠 `applyInteractImpact138` 建门生边；**`n.tier/title/level/place/jur/terms/lifeEv` 完全没变**，返回文案却写「被你扶了上去」。另外当 `n.closeTag` 原本是 `"staff"`/`"peer"` 等非空值时，`n.closeTag||"appointee"` 保留原值，`need` 里 `n.closeTag==="appointee"` 永远为假 → 可无限重复提拔。基线探针实测：首提后职务原封不动，第二次 `interact` 再扣 8 精力，把 `like` 从 29 刷到 48、`trust` 68→84、`peers` 22.6→24.6、`favor` 2→4；且无任何邸报/风闻（`rumorHit:false`）。
+- **根因**：`INTERACT` 里 `appoint` 是早期写的「关系加成动作」，未接入后来成熟的世界阶梯晋升机制；防重复错用了「圈层标签 `closeTag`」（它身兼 `boss/peer/staff` 等多个含义）。
+- **修复**（复用成熟机制，零新文案）：
+  - 新增纯函数 **`appointTargetPost(n)`**（零随机消费，`need` 与 `done` 共用同一结果）：候选岗位来自运行期 `W_TITLES`，用全局统一尺 `npcGradeRank` 筛选「严格高于现职 `curG < cg`、且严格低于玩家职级 `cg < G.rank`、岗位层级不超过玩家 `myTierLevel()`」；排序先同层后紧邻上一层（跨层最多高 1–2 档），按职级升幅升序；只返回 `!seatHolder(tier,title)` 的空位（与 `fillWorldVacancies` 同一查座口径，不顶人、不造同名双 holder）。无合规空位返回 `null`。
+  - `need` 增加 `if(n.appointedByPc||n.closeTag==="appointee")return "他已经是你提拔上来的人，再提一次也还是这一位"`（原句）与 `if(!appointTargetPost(n))return "他不在你的下级位子上，这个位子你给不了"`（原句），保留原 `G.rank>=4`、active、下级与 `trust>=30` 门槛。
+  - `done` 成功时调用既有 **`applyAmbRung(n,{tier,title},out)`** 真实改写职务/层级/`place`/`jur`/`terms` 任期并写 `promotion` 生平；再照抄 `livingTickYear`/`cadreSettle` 的发布方式 `out.forEach(pushRumor)` + `gazettePersonnel(out)` 发风闻与邸报；设自有布尔字段 `n.appointedByPc=true`（不动原 `closeTag` 圈层标签，随档 JSON 持久化），保留原好感/信任/人情/`peers` 奖励、`done` 内原有的那一条具体提携记忆与门生边（因终身只能提一次，刷属性自然消失）。`done` 内对绕过 `need` 直接调且 `!post` 的情况也做了防御性拒绝。
+  - `publicWord`（39002）改为 `if(n.closeTag==="appointee"||n.appointedByPc)`，原句「你提上来的人，当众不会驳你」对提拔后仍保留 `staff` 标签的人也生效。
+  - 不调用重型 `fillWorldVacancies`：原单位空出的位子留给年末既有补位机制统一补人，避免单次私下操作带出无关新人风闻。
+- **回归**：A1–A4 共 5 组断言全 PASS（预览与落子完全一致、`terms` 新增一条当前年新任期、`jur/level` 同步、该座 active 持有人唯一且是他、`lifeEv` 有 promotion、`rumor` 含其新职务、门生边 `patron a===PC_ID` 建成、`publicWord` 命中、JSON 往返字段不丢且只有 1 条具体提携记忆；二次提拔属性/精力/任期零变化；无空位时不改职不扣精力；D20 失败不落子）。基线上前 5 组中 4 组失败（1 组「D20 未过」属两侧都应通过的阳性对照，基线正常通过）。
+
+### B2-02 `suppress` / `frame` 跨层级与跨辖区越权（BUG-013 / BUG-014，P1）——已修复
+
+- **现象与基线运行时证据**：
+  - `suppress.need` 原条件 `npcRankFine(n)>=G.rank && n.tier===postTier()` 含 `&& n.tier===postTier()`：目标级别不低于你、但 `tier` 与你不同即放行。且 `npcRankFine` 靠标题里有没有「副」字做 ±1 修正（`常务副县长` 被算成 2 而非 3），不如 `npcGradeRank` 精确。
+  - 对同 `tier` 但已交流到外辖区（`n.jur` 为外县地名）的人，原 `need` 也完全不管。基线实测：县长（`G.rank=4`）对跨 tier 的 `city` 副职对象与 `jur="外县探针县"` 的副县长执行 `interact` 均成功把对方改成 `status:"transfer"`、精力从 100 扣到 92。
+  - `frame.need` 原只查 `G.rank>=5` 与 `active`。基线实测 `G.rank=5` 对平级对象执行 `frame` 直接成功，把对方改成 `status="investigate"`、精力扣到 90。
+- **修复**：
+  - 新增纯函数 **`formalPowerWhy(n,kind)`** 返回 `null`（有权管）或现成提示串：
+    1. `npcGradeRank(n)>=G.rank` 或目标 `TIER_LEVEL[n.tier]` 高于玩家当前 `postTier` 的 `myTL` → `suppress` 返回原句 `他与你平级或更高，你压不动他`，`frame` 返回原句 `你的位子还不够高，安排不了这种罪名`；
+    2. 非 `close` 对象若 `n.jur` 与 `W_PLACE[n.tier]` 不一致（已被跨地区交流调出原单位）→ 返回 `actionGate` 既有原句 `不是你管的那个口子`。
+  - 两个 `need` 在原 `status==="active"`（及 `frame` 原有重复立案检查）之后接 `formalPowerWhy`，其余 D20 `rate`、精力成本、`done` 概率与后果**一概不改**：
+    - `suppress` 只对**本辖区正式下级**可把人调闲职（`transfer`）；
+    - `frame` 成功依然只进入 `status="investigate"`、`caseBy="power"`、`caseUntil = now + 2~4 月` 的调查期，**绝不当场定罪/撤职**，后续交由 `investigateTick → resolveInvestigation` 按目标自身廉洁概率判定，未查实有既有反噬。
+- **回归**：跨 tier 平级/上级、外辖区 `jur`、平级 `frame` 三组在基线全部越权成功、补丁版全部被 `need` 与 `interact` 双重拦截且不扣精力不改状态；本辖区下级 `suppress` 仍正常去闲职、`frame` 下级仍正常进入 2–4 月调查期（阳性对照不被误伤）；对已立案对象重复 `frame` 拦截。另实测边界：city 出身的 `rank 4` 走 `orgTrackPost`（市政府办公室主任，`postTier="city"`，`myTL=2`），所以判层级统一用 `TIER_LEVEL` 与 `postTier` 而不用静态 `ROLES` 猜。
+
+### B2-03 `polCheck` / `polAct` 在押可请托与「挡风洗案」，且服刑/一审盟友能出面挡风（BUG-023 / BUG-024，P1，批 2 新发现）——已修复
+
+- **现象与基线运行时证据**：`polCheck` 原完全不检查玩家 `G.ended` 或 `playerCustody()`。基线探针在设置 `crimeCase`（在押）后调用 `polAct`：先 `shelter` 再 `ask` 真实生效——纪律 `40→34`、审计 `40→32`、风闻 `40→29`、嫌疑 `30→24`（靠盟友把自己在押涉案的压力洗低），同时还 `trust:44→46`、`ach:28→30`（请托办事加政绩信任）、精力 `100→91`。此外 `polCheck` 原写 `if(kind!=="shelter"&&n.status!=="active")` 特意豁免了 `shelter` 的在职要求，基线实测 `jailed`（服刑中）与 `convicted`（一审已判）的盟友执行 `shelter` 均返回 `ok:true` 并真实削减玩家压力项。
+- **根因**：`polAct` 把 5 种动作当作「纯私人关系往来」处理，忽略了 `ask` 加的是组织信任/政绩、`shelter` 改的是官方纪律/审计/嫌疑指标（本质仍是借权力网络影响组织处理结果）；同时对帮忙出面的 `shelter` 方缺少「他本人在押/在查/已撤职就没有出面名分」的校验。
+- **修复**（只改 `polCheck` 一处，UI 与执行自动同源）：
+  - `polCheck` 在 `def/n` 检查后加 `if(!G||G.ended||(typeof playerCustody==="function"&&playerCustody()))return {ok:false,why:"这纸文件落不到你手里"};`（原串）。
+  - 新增 `if(n.status==="jailed"||n.status==="convicted"||n.status==="investigate"||n.status==="removed")return {ok:false,why:"他眼下不在位子上，这名分落不下去"};`（原句），保留原 `kind!=="shelter"&&n.status!=="active"`——因此非在押时退休 `retire` 老领导出面 `shelter`（个人威望、属非正式人脉）仍保留，与「退休留人脉不留正式行政权限」一致。
+  - 因 `polMenuBlock` 每个按钮都调 `polCheck` 画 `disabled` 和 `chk.why`、`polAct` 首行调 `polCheck` 拦截后才扣精力和写冷却，一处修复三处同步。
+- **回归**：非在押且关系达标时 `ask`/`shelter` 正常 `ok:true`（前置阳性对照 PASS）；进入在押后连点 `shelter`/`ask` 后精力、纪律、审计、风闻、嫌疑、信任、政绩与冷却表**全部零变化**、`polMenuBlock` 5 个按钮全 `disabled` 且显示现成原因；四种非自由/非在职状态的 `shelter` 全拒且不扣账，而同组全新盟友在 `active` 与 `retire`（非在押）下 `shelter` 正常生效、`retire` 的 `ask` 仍被拒。
+
+### B2-04 `interact` 把打压/构陷/敲打成功写成「恩情」，并给没经历事件的人写记忆（BUG-025，P1/P2，批 2 新发现）——已修复
+
+- **现象与基线运行时证据**：`interact` 末尾统一 `remember(n,act.name+(ok?"":"（似乎有所保留）"),ok?"good":"")`。基线实测：
+  - `suppress` 成功后目标记忆为 `["good:打压排挤:7"]`（`MEM_META.good`：`k:"恩情", w:78, att:"记着这份好", imp:+7`）——同一次操作刚给他 `like-25`、设了 `rival` 梁子，却在他心里记了一笔 `imp:+7` 的**恩情**！
+  - `investigate`（暗中查访）`ok`（叙事明写「没惊动/未抓到什么实据」的暗中调查成功分支）也照样给对方写 `cls:"good"` 恩情（`imp:7`）；
+  - `warn`（当面敲打成功 `like` 下降）写 `good` 恩情；`boundary`（划清界限）成功降好感也写 `good`；
+  - `praise`（替他美言）`!ok` 分支注释明写「话没递上去，他自然没有反应」，却也写一条「替他美言（似乎有所保留）」。
+  - 后果：代码本有成熟的负向记忆驱动链——`MEM_META.grievance`（`w:90, imp:-9`）满足 `hasGriev`/`hasGrievance`（`cls==="grievance"&&w>=45`）后，在谈话系统里 `calcVeil` 遮掩分 **+12**（对你更戒备）、`intentOf` 易转为 `yuan` 怨怼口风、低好感走 `COLD` 冷档；`npcStressYear` 统计近 3 年 `imp<0` 条数累加压力（每条 +2、最多 +8），压力 ≥60 触发 `TRAIT_DRIFT` 性格漂移。错写 `good` 让这套因果链对打压/构陷完全失效甚至反向生效。
+- **修复**：新增纯函数 `interactMemCls(key,ok)` 返回 `MEM_META` 现成的类别码（或 `null` 表示不写通用记忆），`act.name` 与记忆文本一字不改：
+  - `appoint`：`ok` 返回 `null`（`done` 已写具体提携记忆，不再叠一条通用「提拔亲信」），`!ok` 写 `""`（往来，imp 0）；
+  - `praise`：`ok` 写 `good`，`!ok` 跳过（话没递上去他不记得）；
+  - `investigate`：`ok` 跳过（暗中未惊动），`!ok` 写 `scheme`（算计/心里挂了号，`imp:-4`）；
+  - `suppress` / `frame`：`ok` 写 `grievance`（积怨，`imp:-9`），`!ok` 写 `bad`（冲突，`imp:-6`）；
+  - `warn`：`ok` 写 `warn`（敲打，`imp:-3`），`!ok` 写 `bad`；`probe`：`ok` 写 `good`，`!ok` 写 `scheme`；
+  - `boundary`：写 `""`（往来，`imp:0`，客气保持距离，不算恩情也不结死仇）；其余联络动作（`visit/dine/gift` 等）保持 `ok?"good":""` 不变。
+- **回归**：基线上「`investigate` ok 无记忆」「`investigate` !ok 有 `scheme`」「`warn` ok 有 `warn` 无 `good`」「`suppress`/`frame` ok 有 `grievance` 无 `good`」「纯函数映射含 `praise`/`boundary`」6 组全部失败；补丁版全部通过，且 `visit` 日常好感正向记忆阳性对照正常保留（基线也通过，证明没把好记忆一起关掉）。
+
+### B2-05 `schemeThird` 与 `applyAmbRung displace` 非在职者混入（BUG-015 / BUG-016，P2）——已修复
+
+- **证据**：基线实测 `schemeThird` 在 `t` 的盟友 `j1` 状态为 `jailed` 且 `alive:true` 时直接返回 `j1`（即使同派系也无 active 人选，返回一个 `jailed` 人）；`applyAmbRung` `displace` 在同名 `jailed`（排前）与 `active`（排后）并存时把 `jailed` 者改 `retire`、留下 `active` 旧现任与新官并存（`oldJ:"retire", oldA:"active"`）。
+- **修复**：`schemeThird` 两处候选过滤改 `n.alive!==false && n.status==="active"`（调用处原本就有 `if(third)` 空值保护）；`applyAmbRung` `displace` 现任筛选加 `&& x.status==="active"`。
+- **回归**：全非 active 时 `schemeThird` 返回 `null`、补入 active 同派系人时正常返回该 active 者；`displace` 后 `oldJ` 保持 `jailed`、`oldA` 变 `retire`、新官落座。三项在基线全 FAIL、补丁版全 PASS。
+
+### B2-06 档案卡被后置脚本接管 + 在押下按钮看似可点但点击静默（BUG-026，P2）——已修复
+
+- **现象与运行时证据**：批 2 首轮给旧 `function personMenuHtml`（64184）加了在押 `reasons` 后，探针在 `playerCustody()===true` 下调用 `personMenuHtml()`，仍测出 **18 个职权按钮中 8 个没有 `disabled`**。全文件检索发现：`index.html` **105607** 行 `takeover()` 用 `window.personMenuHtml = function(){ return dossierHtml(n, orig); }` 覆盖了它，真正出按钮的是 **`pactBlocks(n, rel)`（105425–105485）**，其 `reasons` 只判时段/精力/`a.need`，不查在押与终局。
+  - 同时 `schemeLaunchBlock` 原只按 `d.req` 决定 `ok` 与 `onclick`，在押下渲染带 `onclick="startScheme(...)"` 的可点按钮；而 `interact` 与 `startScheme` 批 1 的入口守卫是 `return` 静默返回——玩家在押点这些按钮**没有任何提示就被吞掉点击**（基线实测 `interactToasts:[]`、`schemeToasts:[]`）。`personMenuHtml` 也漏了「够不着（`reachOf>=2`）」的按钮禁用原因。
+- **修复**（全部复用现成串 `"这纸文件落不到你手里"` 与 `"以你现在的位子，够不着他"`）：
+  - 真实生效的 `pactBlocks` 与回落备份的旧 `personMenuHtml` 的 `reasons` 首位都加在押/终局原因；旧版同步补 `reachOf` 够不着原因（真实 `pactBlocks` 本身对 `reach>=2` 直接返回说明卡，本就有边界）。
+  - `schemeLaunchBlock` 增加 `var noPower=!G||G.ended||playerCustody();`，`noPower` 时 `ok=false`（不输出 `onclick`，`startScheme` 与 `sow` 的 `openSowPick` 全不出现）并在 `pact-rate` 位置显示 `这纸文件落不到你手里`。
+  - `interact` 与 `startScheme` 入口把在押改为 `if(playerCustody()){toast("这纸文件落不到你手里");return;}`（`G.ended` 仍直接 `return`），执行层不生效同时给出明确反馈。
+- **回归**：在押下 `personMenuHtml` 中 `interact(`/`polAct(` 按钮数恰为 `13+5=18` 且 18 个全带 `disabled`；`schemeLaunchBlock` 含现成停权句且无 `startScheme(`/`openSowPick(`；直接调用 `interact("...","visit")` 与 `startScheme` 在押零副作用且 `toast` 收到现成句；`G.ended` 下同样锁定，解除 `G.ended` 后恢复可用（恢复阳性对照 PASS）。
+
+### B2-07 测试环境注意：`personMenuHtml` 接管链与 `simSandbox` 边界（方法论沉淀）
+
+- 改界面按钮逻辑前必须先查 `window.<fn> =` / `takeover()` 是否有后置覆盖，并以运行时 `window.fn.toString()` 或按钮 HTML 实测为准（本批用探针实测抓出了 105607 接管层）。
+- `interact` 内 D20 检定走 `HX.d20.forInteract`（`INTERACT_DICE` 开启的 5 个 key）；探针通过临时替换 `forInteract` 并 `finally` 恢复，在 `simSandbox` 内确定性测试成功与失败两个分支（`visit/praise/boundary` 不在 `INTERACT_DICE` 中，探针对其用纯映射断言或高概率实跑，不写依赖运气的硬编码断言）。
+
+## 批次 3（2026-12-31，基线 HEAD `b1d7fd1` / 1.4.3）：世界名册/辖区一致、选举落地与落选账、政府主官补位、点名方向
+
+> 统一探针 `_dev/probe-audit-b3.mjs`（20 项断言，证据 `_dev/audit-b3-evidence.json`）：补丁版 **20/20**，纯 `git show b1d7fd1:index.html` 基线 **2/20**（`_dev/audit-b3-head-evidence.json`；通过的 A2/D1 为防退化项，在基线开局下本就成立）。下述 7 条全部满足「基线运行时失败 + 根因定位 + 补丁通过 + b1/b2/gates/meet 防回退」。
+
+### B3-01 榜单 `chiefId` 平行造人，31 个省出现双「省委书记」（BUG-027，P1）——已修复
+
+- **根因与基线铁证**：`jurisChiefFor` 原实现只在 `isSelf` 时返回 `G.npc.boss.wid`，其余一律 `jurisMkChief` 新建 `jc...` 人物塞进 `G.world.npcs`；`buildJurisdictions` 建省级行时 `isSelf` 参数写死 `false`。而世界开局已按 `W_PLACE` 建有 `w` 主名册主官、按各省建有 `pv`（`省委书记/省长/常务副省长`，`jur=provK=省名`）主官。结果榜单 `chiefId` 指向新造的 `jc` 人，与名册里真正坐那个位子的人并存——`rankUpdate` 又按 `findNpc(e.chiefId)` 的 `persona/probity` 驱动该地区经济，形成**两套治理现实**。基线 `A1` 实测 `MAP_REGIONS` 中 **31/31 个非首都省 `active` 且 `title==="省委书记"` 且 `jur===省名` 的人数恰为 2**（`multiChief:31`）。
+- **为什么 `A2` 在基线也通过（如实记录）**：`jurisMkChief` 造出的 `jc` 自身 `jur` 确实等于行名且 `active`，所以单看「`chiefId` 指向本行 active 人物」基线不破；破坏在**同一辖区出现了第二个同职主官**。因此 `A1`（每省恰 1 名 `省委书记`）才是抓双黄蛋的判据，`A2` 留作「任何榜单行都不得指向 `PC_ID` 或非 active 人物」的防退化底线。
+- **修复**：新增 `npcHoldingPost(tier,title,jur,excludeIds)` 查找本地同岗 active 真人（优先 `close` / `provK` / 非 `jc` id）；`jurisChiefFor` 依次：① `isSelf` 且 `G.npc.boss` 满足 `active && b.title===title` 且 `jur` 属本行或当前任职地时复用；② `npcHoldingPost` 认领；③ 真无人才 `jurisMkChief`。`buildJurisdictions` 省级 `isSelf` 改 `p.n===WORLD.province`。
+- **回归**：`A1`（0 省多主官）、`A3`（跨市调动 + `rankUpdate` 后四层榜 `chiefMismatch=0`）补丁版 PASS、基线 FAIL。
+
+### B3-02 异地交流 / 平调的「职务-辖区-身边人-下级链-权力」断链（BUG-028，P1）——已修复
+
+- **基线运行时铁证**（多条独立链路实测）：
+  - **跨建制选县**：12 个种子跑 `hxMoveJurisdiction("county")` 全部换县（`moved:12`），`crossPicks:12`（区玩家被换到县、或职位名与县/区形态错位）。
+  - **新班子挂老家 `jur`**：`closeJur(rank)` 恒返回 `W_PLACE`（出生地），晋升 `promote` 到 `target:4` 异地交流到 `玉山县` 后，新 `boss`（`区委书记`）`jur` 仍是老家 `岭山区`，9 名 `close` 身边人全部 `jur` 挂老家（`badJur:9, totalClose:9`）。
+  - **`PC_ID` 写进 `chiefId` 被次年度刷成别人**：原 `hxMoveJurisdiction` 写 `to.self=true; to.chiefId=PC_ID`，清空 `old` 行主官。`PC_ID="pc"` 不是 NPC（`findNpc` 为 `undefined`），下一次 `rankUpdate → rotateBoardChiefs` 发现 self 行 `chiefId` 不存在便调 `jurisChiefFor` 退回 `G.npc.boss`：基线实测 `玉山县` self 行 `chiefId` 从 `"pc"` 变成 `"n168"`，而 `n168.title="区委书记", n168.jur="岭山区"`（`cTitle !== boardChiefTitle("county","玉山县")="县委书记"`，`cJur !== rowName`）。
+  - **`flatTransfer` 不刷新班子与下级链**：city 起点平调跨市后 `j.city` 变 `丹隆市`，但 `j.county` 仍 `岭山区`（不属于丹隆市，`countyBelongs:false`）、`j.town` 不属于新县（`townBelongs:false`）、`bossJur` 留在 `临澜市`、8 名 close 人 `jur` 全不在新任职链上。
+  - **权限与会议辖区边界**：`formalPowerWhy` 只认 `W_PLACE`，玩家异地后对新辖区下级发动正式手段被误拒（基线 `D2`：`mv="苍溪经开区", sub.jur=curJ="苍溪经开区"` 仍返回 `为什么...` 实为 `不是你管的那个口子`，同时对外省目标也返回同一句，区分度为 0）。
+- **修复**：① county 目标池过滤 `countyFormOf(e.name)===curF`，无同建制备选返回 `""` 原地不动（宁可不动也不错配建制）；② `chiefId` 不再写 `PC_ID`，目标行已有有效 active 主官则保留，无效才走修好的 `jurisChiefFor`；③ `closeJur` 改读 `jurisNow()[层级]`（回落 `W_PLACE`）；④ `makeClosePeople` 的 `fresh` 先经 `npcHoldingPost` 认领本地同岗 active 真人（排除已占用、`staffRole` 冲突），认领后打 `close/closeTag`，避免新 boss 与本地已有主官重复并存，`keep` 同时校验 `status==="active"` 与辖区一致且防重入；⑤ `hxMoveJurisdiction` 在 city 调动时同步下钻 `j.county=countiesOfCity(hk,to.name)[0].n` 与 `j.town`、county 调动时校验 `j.town` 属于新县，末尾统一调 `makeClosePeople + relinkAllToWorld + rebuildPlayerBonds`（使不经过 `promote` 的 `flatTransfer` 平调也刷新身边人）；⑥ `openMeeting` 补人池排除 `x.jur` 明确非当前会议辖区者；⑦ `formalPowerWhy` 允许 `n.jur` 等于 `jurisNow()[n.tier]`（当前任职地）或 `W_PLACE[n.tier]`（老家世界名册在册），其余辖区仍返回现成句 `不是你管的那个口子`。
+- **回归**：`B1–B4、D2` 在基线全部 FAIL、补丁版全 PASS；`D1`（本地会议 `roll` 无跨辖区人且不抽空人数）两侧均过。注意：`W_PLACE` 与 `W_TITLES` 仍按出生地建制维护（`fillWorldVacancies`/`seatHolder` 全局依赖），本次**刻意不改** `W_PLACE` 全局定义，避免为了迁就单人异地交流把整个世界名册补位机制搞错位。
+
+### B3-03 大会正职选举对手赢时的三重假相与落选无账（BUG-029，P1）——已修复
+
+- **基线运行时铁证**：用真实 `startPromoteElection`（`G.rank=3 → target=4`）并控制选票倾向让对手 `w31` 过半胜出：
+  - 结果页 `htmlRtClass='class="rt ok"'`、`htmlHasRivalNameTitle:false`、`htmlHasSelfPromotePromise:true`（出现「程序走完你就是新一任…」）、`htmlHasLoseHint:false`，`myLine` 把胜者票数说成「你拿到」；根因是 `meetElectVote` 的 `pass` 定义是「最高票者过半且唯一」，对手当选时 `pass===true, winnerKey!=="you"`，而结果页三处只判 `v.pass`。
+  - 宣布结果（`meetingNext → meetPromoElectFinish`）后，对手 `w31` 职务 `rBefore="常务副区长" → rAfter="常务副区长"` 根本没落座，本地原 `区长` 仍在（`holdersIds:["w22"]`），出现「大会宣布你赢了，但位子还是别人的、赢家还在原位」。
+  - 胜选组（`F4` 阳性对照：玩家赢确实升 `G.rank=4`、绿屏 `当选` 正常）与落选组的 `G.electLog` 长度均为 **0**（`logLen:0`）——`meetPromoElectFinish` 从不写 `G.electLog`，而 `electFailsFor`、`electPrior`/`electPriorHtml`、`electScore`/`electNeed` 全都读它；结果正职选举落选账完全没进系统。
+  - `planDecision` 对 `MEET_ELECT_RANKS` 正职抽签概率写死 `BAL.promoChance-trCut+bgChance`，基线精确捕获传入 `chance` 的概率数组：预置 `target:4` 落选 0 次与落选 4 次得到**完全相同的数组**（基线 `r0ps==r4ps`，`d04.diffs:0`），而原有的 `ELECTIONS[target]` 副国级选举分支有 `electFailsFor` 提名折减，正职这一轨漏接。
+- **修复**：① `meetElectResultHtml` 的 `title/cls`、`myLine`、底部提示三处统一改判 `v.pass && v.winnerKey==="you"`，对手胜时标题用原有补选拼法 `win.name+" 当选"+v.seat`、`cls="no"`，提示走原有落选句与「你拿到 X 票；对手 Y 票过了 N 票线」原句（零新增文字）；② `meetPromoElectFinish` 在 `_electFin` 防重入后、且 `lv.elect` 存在时写一条 `G.electLog`（含 `y/ay/age/target/score/sup/total/rate(0–100)/need(0–100)/pass:won/by/via:"org"` 等与既有 `electPriorHtml` 完全对齐的字段）；③ 落选且对手胜出且 `rn` 仍 `active` 时，把 `rn` 按 `rn.tier`（与 `startPromoteElection` 选人池同层，兼容 `orgTrackPost`）与 `seatR=d.toTitle` 落座：本地同辖区同 `title` 的其他 active 持有者按 `applyAmbRung` `displace` 退休口径置 `status="retire", note=离任, close=false`，再写 `rn` 的 `tier/title/level/jur/place/note/terms`（相邻同 title 不重复 push）、`lifeEvAdd("promotion",...)`、邸报 `gazettePersonnel` 与风闻 `pushRumor`，并刷新玩家 `makeClosePeople/relinkAllToWorld/rebuildPlayerBonds`（胜出的对手若成为本地主官可自然进入新班子关系）；④ `planDecision` 该级抽签概率改为 `clamp(BAL.promoChance-trCut+bgChance-efMeet*0.15+pushCh, 0.08, 0.97)`，其中 `efMeet` 仅在该 `target` 属于 `MEET_ELECT_RANKS` 时取 `electFailsFor(target)`，并与并行刚加的递材料 `pushCh` 正确相加合并（保底 8%，单次落选中该正职后续被推上选举概率折 15 个百分点）。
+- **回归**：`F1–F3`（对手胜 UI/落座唯一且原旧岗退休/落选入账与 `electPriorHtml` 可读无 `undefined`）、`F4`（玩家胜阳性对照：升 4 级 + `electLog` 记 `pass:true`）、`F5`（精确断言：4 次落选使概率数组仅一项减少 `0.60` 或触底 `0.08`，其余元素逐个相等；对非本级 `target:5` 的 4 次落选则整数组零变化）全部基线 FAIL、补丁 PASS。
+
+### B3-04 补选跨辖区抓正职降级、建制错位与落座缺字段（BUG-030，P1）——已修复（含自纠记录）
+
+- **基线运行时铁证**：`E1` 在 town/county/city/prov 四层各抽 30 次（年份步进保证覆盖 `%5` 换届年与非换届年）：基线共生成 53 场补选、145 名候选人，其中 **29 人**的 `npcGradeRank` 达到甚至超过正职线（正职被拉来选副职，一旦当选反而降职，如 `county` 正职 grade 4 进副职 grade 3 的位子），**38 人**的 `jur` 不属于当前辖区（外省/外县被拉进本地补选且当选后 `jur` 不改），**11 场**补选职务名与辖区建制不符（如 `区` 里出 `副县长`）。`E2` 基线当选者 `lifeEv` 无晋升记录（`hasLifeEv:false`）。
+- **源码根因**：`buildByElectAgenda` 的 `seat` 取死表 `ELECT_OFFICE[tier]`（不随区/县/乡/街道改写），`seatRank` 再用 `ROLES` 去查这个名字（区里 `ROLES` 已改写成 `副区长`，查 `副县长` 得到 0），于是 `npcGradeRank(x)>=0` 全员放行，正职也能进池；池子也不查 `x.jur`。`meetElectSettleByl` 落座只写 `n.title=E.seat` 和一条 `place` 为空/`y` 口径不一的 `terms`，`jur` 仍是原外县、`level/note/lifeEv` 未同步。
+- **修复（含开发期自纠）**：第一版补丁曾用 `W_TITLES[tier].vice` 中首个 `t.indexOf("副")===0` 取 `seat`，静态预检发现 `vice` 数组里 `"市委副书记"` 排在 `"副市长"` 前面且 `npcGradeRank` 同为 `g[0]`，会把补选位选成党委副书记；且 `W_TITLES` 只按老家 `WORLD.county` 改写一次。最终改为**按当前任职辖区 `curJur` 的建制表 `TOWN_FORM / COUNTY_FORM` 取 `.deputy`**（精确得到 `副镇长/副乡长/街道办事处副主任/副县长/副区长/管委会副主任`，市/省取 `副市长/副省长`）；`seatG/chiefG` 直取 `GRADE_TIER[tier]`（`[1,2]/[3,4]/[5,6]/[7,8]`）；池子要求 `x.tier===tier`、本辖区（`!x.jur || x.jur===curJ`）、非出席名单内、职级 `cg>=seatG-1 && cg<chiefG`、非 `书记` 后缀、非 `seat` 本身、非玩家 boss；`seatPlace` 写 `curJur`。当选落座同步 `title/level/place/jur/note/terms/lifeEv`（先查 `n` 仍 `active` 且未死亡）。同步补 `npcGradeRank` 识别全部 `TOWN_FORM / COUNTY_FORM` 的正副职名（这样异地到街道/区/管委会后，`npcGradeRank` 不会把不在老家 `W_TITLES` 里的 `副区长` 错算成 `g[0]-1` 低档）。
+- **副职多员额边界说明（未误改）**：普通副职（如 `副区长`、`副镇长`）本来就是多员额岗，`standingSeats` 不含普通副职，`fillWorldVacancies` 也不按单坑给普通副职补人。因此本次**没有**给补选加「退掉本地其他副职」的逻辑（避免误伤正常多员额结构），只修掉正职降级、跨辖区与建制名错位；`E2` 也相应断言落座后 `title/level/jur/place/terms/lifeEv` 一致且 `afterG>=beforeG`、绝不降职。
+
+### B3-05 现任 `boss/staff` 因包装对象比较恒 false 被误退休（BUG-031，P1）——已修复
+
+- **基线铁证与根因**：`livingTickYear` 中 `p.close && p.status==="active"` 分支用 `inCurCircle` 保护现任身边人免遭 `age>=68` 非在圈旧人退休线（84 岁硬上限除外）。但 `G.npc.boss` 与 `G.npc.staff` 存的是 `{name,wid,role,trait}` 包装对象，代码却写 `G.npc.boss===p` 与 `G.npc.staff.indexOf(p)>=0` 与 NPC 本体比引用，永远为 `false`。基线 `C1` 实测设 69 岁的现任 boss、现任 staff 与一名非在圈 69 岁 `close` 旧人，跑完 `livingTickYear()` 后三者**全部**变成 `status:"retire", close:false`。
+- **修复**：改为按 NPC id 比较 `G.npc.boss.wid===p.id` 和 `staff.some(function(w){return w&&w.wid===p.id;})`。
+- **回归**：`C1` 断言现任 boss 与现任 staff 69 岁保持 `active` 且 `boss.close===true`，同时圈外 69 岁 `close` 旧人正常退出（`outStatus!=="active"`）——既防误退，也验证非在圈退休规则没有被一刀切关掉。基线 FAIL、补丁 PASS。
+
+### B3-06 点名发言加分无方向与 `probe-meet` CALL 既有失败闭环（BUG-032 / 关闭 BUG-020，P2）——已修复
+
+- **两层根因分开实证（不把测试问题赖给业务，也不拿业务规则替测试遮掩）**：
+  1. **业务逻辑真 bug**：`stanceDetail` 里 `if(n.calledOn===ag.id) s+=0.10;` 对当前议题的**所有选项**（无论主持人倾向哪个）都加 `0.10`。基线 `G1` 直接验证：设 `n.calledOn=ag.id` 前后，`options[0]` 增量 `d0=0.1`，对立选项 `options[1]` 增量也是 `d1=0.1`；基线 `probe-meet` CALL 即便找到摇摆者也算出 `otherDelta:0.1`。点名发言应是把人往主持人的方案（首选项 `options[0]`）上推，而不是给他所有选项一起加同分。
+  2. **测试夹具脆弱**：`probe-meet` 原实现固定只看 `ms.agendas[0]`，若该题所有非主持出席者都不是 `swing` 就返回 `{err:"no swing"}` 判 FAIL（1.3.14 起历史失败记录的来源）。批 3 前探针复刻前序步骤实测：该桌 `openMeeting` 实到者仅 3 人，第 0 题三人分数为 `+0.425 / -0.585 / -0.564`（阈值下确无 `swing`），此时 `meetStepAct("call")` 不执行假点名、`calledThis` 不消耗是**正确的真实规则**（`meetActAvail("call")` 返回可用给主持人保留裁量入口也是 GATE 断言 `a1` 所要求的）。
+- **修复**：业务侧改为 `if(n.calledOn===ag.id && ag.options.indexOf(opt)===0) s+=0.10;`；探针侧**不降低标准反而加严**：遍历 `ms.agendas` 切到首个存在 `swing` 的议题测试点名，断言 `called && s1>s0 && otherDelta===0 && !again && /点过名/`；若整桌所有议题都无 `swing`，则断言「不假点」（调用后无人 `calledOn` 被设置且 `ms.calledThis` 不变）。
+- **回归**：补丁版 `probe-meet` **12/12**（实测摇摆者 `何海霞` `s0:-0.079 → s1:0.021`、`otherDelta:0`），基线同探针 **11/12**（CALL 项 FAIL，`otherDelta:0.1`）；`G1` 基线 `d0:0.1, d1:0.1` FAIL、补丁 `d0:0.1, d1:0` PASS；`GATE` 项 `a1/a2/a3` 全部维持原断言通过。
+
+### B3-07 `lineHeadTitle` 漏 `"gov"` 致政府一把手永不补位 + `successorFor` 跨县认错（BUG-033，P1）——已修复
+
+- **新发现的深层断链（批 3 预检 B5 结果时顺藤摸瓜抓到）**：
+  - `lineHeadTitle(tier,k,def)` 只有 `"disc"/"rnd"/"cppcc"/"head"/"cab"` 分支，**没有 `"gov"` 分支**，落到末尾 `return def`。
+  - 而 `standingSeats()`（文件注释明写「一套班子里空不得的位子……一把手、**政府主官**、议会……」）用 `lineHeadTitle(tier,"gov",boss)` 去补政府主官——拿到的 `def` 是 `closeSetFor(t).boss`（党委书记，本就已由 `W_TITLES[tier].chiefs` push 过一遍被 `seen` 去重）。结果 `rebuildTownTables`/`rebuildCountyTables` 每次按乡/街道、县/区/管委会改写好的 `TIER_GOVTOP`（镇长/乡长/街道办事处主任、县长/区长/管委会主任、市长、省长）**完全没进 `standingSeats()`**！`fillWorldVacancies` 遍历 `standingSeats()` 自然永远不给政府一把手补人。
+  - 基线 `B6` 铁证：`standingSeats()` 缺失 `["town:镇长","county:区长","city:市长","prov:省长"]`；把所有 `jur` 在本地的 `区长`（`TIER_GOVTOP.county`）退休使岗位空缺（`seatHolder` 返回 null，`vacantBefore:true`）后调用 `fillWorldVacancies([])`，结果 `refilled:false`（仍是空位）。
+  - `successorFor` 基线铁证：构造非主县榜行（`瑞泉县`）的台账 `ho`，把该行 `chiefId` 置空（旧主官已退休）并在瑞泉县放一名新的 active `县委书记` `b5_local_chief`，基线 `successorFor` 返回的却是 `w21`（`jur:"岭山区"` 老家，`title:"区委书记"`，`sBelongsLocal:false`）。原因是 `e.chiefId` 为空时走 `npcAtTitle(tier, head)`，而 `npcAtTitle` 写死按 `W_PLACE[tier]`（老家）过滤。另外当 `ho.place` 不在任何榜行名前缀里时，`hoBoardEntry` 会兜底返回玩家**当前 `self` 行**，异地后旧县封存的台账就会被新县主官「接班」（正是代码内置自检 31312 行 `l.ho.place !== e.name` 抓的 `drifted`「风闻里的摊子认错了地方」）。
+- **修复**：
+  - `lineHeadTitle` 补 `if(k==="gov")return (typeof TIER_GOVTOP!=="undefined"&&TIER_GOVTOP[tier])||def;`（放在 `tier==="nation"` 之后、`disc` 之前）。影响面核查：`lineHeadTitle` 全局仅 4 处调用（`nomSeats` 10435、`standingSeats` 49325/49327、`successorFor`），`nomSeats` 的 `k` 为 `TRACK_MAP` 路线键（`party/drc/fiscal/social/...`）或 `null`（`planDecision` 调 `nomination(G.rank+1,null)`），从不传 `"gov"`，因此提名「谁拍板」的 `decide` 位（仍由 `set.boss` 党委书记担任）**完全不变**；`standingSeats` 补上各层 `TIER_GOVTOP` 后，政府正职与党委书记一起进入单坑补位名单（`seatHolder` 同 `jur=W_PLACE[tier]` 判空，不造双黄蛋）。
+  - `successorFor` 重写为按台账所属辖区 `ho.place` 认人：榜行 `e` 仅当其 `e.name` 与 `ho.place` 相符时采纳（拒绝 `hoBoardEntry` 的错位 `self` 兜底），若 `e.chiefId` 对应人 `active` 且职务名为 `boardChiefTitle(tier, e.name)` 且 `jur` 不越界则返回之；否则在**台账自己的 `curJ=ho.place`** 内用 `npcHoldingPost` 找 `boardChiefTitle(tier,curJ)` 或 `head`（`hoHeadTitle`）的 active 持有人，最后才回落到 `npcAtTitle` 保非空。
+- **回归**：`B5`（`otherCounty:"瑞泉县"` 下返回本县新安置主官 `b5_local_chief` 且 `directOk:true` 认 `e.chiefId` 有效项）与 `B6`（四层 `TIER_GOVTOP` 全部入 `standingSeats`、`区长` 退休后 `fillWorldVacancies` 真实补出 active 持有人）均基线 FAIL、补丁 PASS。
+
+### B3-附 批 3 方法论：自写补丁也经过静态预检与运行时证伪
+
+批 3 开发过程中，我们自己写入或准备写入的补丁有 4 处在提交前被预检或首轮探针拦下并修正（未流入提交）：
+1. 补选 `seat` 初版按 `W_TITLES.vice` 前缀 `"副"` 取最小职级，预检发现会误中排在前面的 `市委副书记/副书记`，且不认目标县建制——改为读 `TOWN_FORM/COUNTY_FORM.deputy` 并补 `npcGradeRank` 全建制映射。
+2. 对手落座 `tierR` 初版取 `ROLES[tgt].tier`，预检发现 `orgTrackPost` 分轨下与候选人池所用 `postTier()`/`rn.tier` 可能不同层——改为取候选人自身 `rn.tier`。
+3. `inCurCircle` 测试初版调 `npcFamTickYear()`，核对源码行号后发现 `inCurCircle` 退休循环实际位于 `livingTickYear()` 内——改为调用真实外层函数。
+4. `successorFor` 初版误判「`e.chiefId` 返回党委书记就是 bug」，核对 `boardChiefTitle` 与 `ho.place/hoBoardEntry` 后纠正：县级榜 `chiefId` 本来就是党委一把手，真正的问题是跨县兜底回老家与 `hoBoardEntry` 的 self 错位兜底——B5 测试也随之改成针对真 bug 设计（修正后基线立刻给出跨县抓人的铁证）。
+
+---
+
+## 后续批次已定位、尚未修复 / 待验证的问题（转入 `BUG_TRACKER.md` 跟踪）
+
+1. **`perform` 门禁失败提示误报为精力不足（BUG-017 / 文案-1，待用户拍板）**：`perform` 在 `!canDo(a)` 时非休息动作一律 toast `精神还没回过来，歇一格再看`，把职级不够、部门不符、月份不对、在押停权全说成精力不足。逻辑门禁批 1–2 已修好，改提示语属界面文案，须按用户规则获批后再动（拟复用 `actionGate` 现成 `blockedReason`）。
+2. **在押/终局子系统按钮显示后缀（BUG-018，部分已修）**：人物档案内 `interact`/`polAct`/`startScheme` 按钮在押已全禁用并显示现成原因；`HX.policy`/`HX.intl` 页面按钮的禁用后缀措辞留 Task #5 真实 UI 点击验收逐页核对（文案-2 一并待批）。
+3. **正式大会逐票关系/派系兑现（`probe-meet` CALL 既有失败 BUG-020 已于批 3 闭环，见 B3-06）**：`nomSeats`/`seatVoice` 的门生盟友加成与会议内 `bondStanceShift`/`sameFactionElectBoost` 源码已接通，但全部会议类型（尤其高级别大会）逐票「关系好替你说话、同派系竞争推举你」的端到端实测与多种选举规则/落选长期后果完整性，排入 Task #4 继续深审。
+4. **对手主动反制 AI 与跨年度政治报复强度**：`suppress`/`frame` 发动后的 `rival` 边、负向记忆、调查期与未查实反噬已核通；对手在调查期主动串联反告、派系集体施压的自动化强度未在本批做长局统计验证，排入 Task #4/#6。
+5. **长局存档体积与配额（BUG-019）**：100/300 年 `statusHistory`/`lifeEv`/`worldArc` 增长后的存档字符数、`SAVE_FAIL` 与读回一致性未测，排入 Task #6。
+6. **其余基线既有观察（BUG-021 / BUG-022）**：`_audit_events`/`probe-artmatch`/`_audit_events2` 的 200 条硬编码与 rank0 口径、`smoke.mjs` 收尾空 `G` 报错，待 Task #4/#5/#7 分别核查，不在本批冒然改动。
