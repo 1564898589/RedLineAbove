@@ -1,4 +1,4 @@
-/* 《红线之上》离线缓存 Service Worker（build 2026-12-31.172）
+/* 《红线之上》离线缓存 Service Worker（build 2027-01-01.188）
    · 页面（index.html）：联网优先（绕过 HTTP 缓存），断网才回退本地缓存
    · 同源静态素材（图片/字体/样式/脚本）：缓存优先，首次用到时自动入缓存
    · 音频（music/ audio/）与 Range 请求不拦截，交给浏览器直连，兼容 iOS Safari 的分段播放
@@ -52,8 +52,8 @@ self.addEventListener("fetch", function (event) {
   var scopePath = new URL(SCOPE).pathname;
   if (url.pathname.indexOf(scopePath) !== 0) return;
   var rel = url.pathname.slice(scopePath.length);
-  /* 音频与分段请求直连：Safari 播放音频依赖 Range，不走缓存 */
-  if (/^(music|audio)\//.test(rel)) return;
+  /* 音频与分段请求直连：Safari 播放音频依赖 Range，不走缓存（古风曲库在 assets/audio/ 下，同理） */
+  if (/^(music|audio|assets\/audio)\//.test(rel)) return;
   try { if (req.headers.get("range")) return; } catch (eR) { }
 
   var isNav = req.mode === "navigate" || rel === "" || rel === "index.html";
